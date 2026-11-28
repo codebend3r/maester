@@ -1,8 +1,8 @@
-// Who is signed in: the facts about the account, and Sign out at their end.
+// Who is signed in: the facts about the account, and its actions at their end.
 .account {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'facts signOut';
+  grid-template-areas: 'facts actions';
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
@@ -13,7 +13,7 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'facts'
-      'signOut';
+      'actions';
     justify-items: start;
   }
 }
@@ -34,6 +34,13 @@
   }
 }
 
-.signOut {
-  grid-area: signOut;
+.actions {
+  grid-area: actions;
+  display: grid;
+  grid-auto-flow: column;
+  gap: var(--space-2);
+
+  @media (max-width: 30rem) {
+    grid-auto-flow: row;
+  }
 }

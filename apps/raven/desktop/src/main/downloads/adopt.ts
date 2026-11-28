@@ -27,15 +27,12 @@ const movableOf = ({ state, serverId, adopted }: MovableOfProps): DownloadEntry[
   const held = new Set(
     state.entries.filter((entry) => entry.serverId === serverId).map(({ mediaId }) => mediaId),
   )
-  return state.entries
-    .filter((entry) => adopted.includes(entry.serverId))
-    .reduce<DownloadEntry[]>(
-      (movable, entry) =>
-        held.has(entry.mediaId) || movable.some(({ mediaId }) => mediaId === entry.mediaId)
-          ? movable
-          : [...movable, entry],
-      [],
-    )
+  const movable = state.entries.filter(
+    (entry) => adopted.includes(entry.serverId) && !held.has(entry.mediaId),
+  )
+  return movable.filter(
+    (entry, index) => movable.findIndex(({ mediaId }) => mediaId === entry.mediaId) === index,
+  )
 }
 
 type SettleDownloadsProps = {

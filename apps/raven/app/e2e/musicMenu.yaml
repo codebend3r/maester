@@ -32,13 +32,29 @@ tags:
 - extendedWaitUntil:
     visible: Open Now Playing
     timeout: 30000
-- tapOn:
-    text: Open Now Playing
-    waitToSettleTimeoutMs: 500
-# Paused, the bars rest still and the screen settles again for the presses below.
-- tapOn:
-    text: Pause
-    waitToSettleTimeoutMs: 500
+# Paused, the bars rest still and the screen settles again for the presses below. The strip's
+# Pause is the one pressed: a phone's Now Playing stacks its transport under the cover, where an
+# iPhone's tab bar can cover it while iOS still reports it on screen, so a press there landed on
+# the Favourites tab. A press that changed nothing is made once more.
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          text: Pause
+          rightOf: Open Now Playing
+          waitToSettleTimeoutMs: 500
+      - extendedWaitUntil:
+          visible:
+            text: Play
+            rightOf: Open Now Playing
+          timeout: 10000
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: Open Now Playing
+      - extendedWaitUntil:
+          visible: '(.*[Aa]lbum cover.*|The equalizer.*)'
+          timeout: 10000
 # Now Playing's cover takes a press for the equalizer and a long press for the track's menu. The
 # fixture's tracks have no artwork, so the cover reads as the equalizer; either label holds it.
 - longPressOn: '(.*[Aa]lbum cover.*|The equalizer.*)'

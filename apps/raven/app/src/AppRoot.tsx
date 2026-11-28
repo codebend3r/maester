@@ -202,6 +202,7 @@ const AppRoutes = () => {
               <Stack.Screen name={APP_SCREENS.libraries} />
               <Stack.Screen name={APP_SCREENS.settings} />
               <Stack.Screen name={APP_SCREENS.downloads} />
+              <Stack.Screen name={APP_SCREENS.link} />
             </Stack.Protected>
           </Stack>
         </SafeAreaInsetsContext.Provider>

@@ -80,13 +80,18 @@ describe('stepSpeed', () => {
 })
 
 describe('stepSkip', () => {
-  const run = (presses: ReadonlyArray<{ direction: 1 | -1; at: number }>) =>
-    presses
-      .reduce<SkipStep[]>(
-        (steps, skip) => [...steps, stepSkip({ last: steps.at(-1) ?? null, ...skip })],
-        [],
-      )
-      .map((step) => step.seconds * step.direction)
+  type Press = { direction: 1 | -1; at: number }
+  type StepsProps = { presses: readonly Press[]; last: SkipStep | null }
+
+  const steps = ({ presses, last }: StepsProps): SkipStep[] => {
+    const [next, ...rest] = presses
+    if (!next) return []
+    const step = stepSkip({ last, ...next })
+    return [step, ...steps({ presses: rest, last: step })]
+  }
+
+  const run = (presses: readonly Press[]) =>
+    steps({ presses, last: null }).map((step) => step.seconds * step.direction)
 
   it('goes 10 seconds on a lone press', () => {
     expect(run([{ direction: 1, at: 0 }])).toEqual([10])

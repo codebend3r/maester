@@ -35,13 +35,17 @@ const openInBrowser = (url: string): void => {
   })
 }
 
-/** Every web contents: only the permissions it needs, no webview, and it stays on the page. */
+/** Every web contents: only the permissions it needs (the camera alone among them), no webview, and it stays on the page. */
 const secureContents = (): void => {
-  session.defaultSession.setPermissionRequestHandler((_contents, permission, callback) => {
-    callback(isPermissionAllowed(permission))
+  session.defaultSession.setPermissionRequestHandler((_contents, permission, callback, details) => {
+    const mediaTypes = 'mediaTypes' in details ? (details.mediaTypes ?? []) : []
+    callback(isPermissionAllowed({ permission, mediaTypes }))
   })
-  session.defaultSession.setPermissionCheckHandler((_contents, permission) =>
-    isPermissionAllowed(permission),
+  session.defaultSession.setPermissionCheckHandler((_contents, permission, _origin, details) =>
+    isPermissionAllowed({
+      permission,
+      mediaTypes: details.mediaType === undefined ? [] : [details.mediaType],
+    }),
   )
 
   type KeepOnPageProps = { url: string; preventDefault: () => void }

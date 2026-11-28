@@ -213,6 +213,7 @@ export const focusSettings: SettingsKit = {
   SettingsTabs,
   SettingsProfile,
   canEditProfile: false,
+  canSignInTv: false,
 }
 
 const useStyles = themedStyles((colours) =>

@@ -320,15 +320,20 @@ const changeEach = ({ state, isTouched, change }: ChangeEachProps): DownloadsSta
   }
 }
 
+type SameMediaProps = { left: DownloadEntry; right: DownloadEntry }
+
+const isSameMedia = ({ left, right }: SameMediaProps): boolean =>
+  left.serverId === right.serverId && left.mediaId === right.mediaId
+
 type QueueProps = WithState<{ entries: readonly DownloadEntry[] }>
 
+/** Each entry not yet known, the first of any the list repeats. */
 export const queue = ({ state, entries }: QueueProps): DownloadsState => {
-  const added = entries.reduce<DownloadEntry[]>((kept, entry) => {
-    const isKnown = [...state.entries, ...kept].some(
-      (known) => known.serverId === entry.serverId && known.mediaId === entry.mediaId,
-    )
-    return isKnown ? kept : [...kept, entry]
-  }, [])
+  const added = entries.filter(
+    (entry, index) =>
+      !state.entries.some((known) => isSameMedia({ left: known, right: entry })) &&
+      entries.findIndex((first) => isSameMedia({ left: first, right: entry })) === index,
+  )
   if (added.length === 0) return state
   return { ...state, entries: [...state.entries, ...added] }
 }

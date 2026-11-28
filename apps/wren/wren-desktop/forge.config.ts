@@ -5,7 +5,7 @@ import { MakerZIP } from '@electron-forge/maker-zip'
 import { FusesPlugin } from '@electron-forge/plugin-fuses'
 import type { ForgeConfig } from '@electron-forge/shared-types'
 import { FuseV1Options, FuseVersion } from '@electron/fuses'
-import { MakerDmg, PLATFORMS } from '@shared/desktop/build'
+import { MakerDmg, PLATFORMS, macInfoFor } from '@shared/desktop/build'
 // Forge loads this file through jiti, which reads no tsconfig `paths`: relative imports only.
 import {
   AD_HOC_SIGNER,
@@ -28,6 +28,8 @@ const config: ForgeConfig = {
     executableName: APP_NAME,
     appBundleId: 'io.github.codebend3r.wren',
     appCategoryType: 'public.app-category.music',
+    // Sign in a TV reads the TV's QR code with the camera, which macOS asks about by this.
+    extendInfo: macInfoFor({ appName: APP_NAME }),
     icon: APP_ICON,
     // Bun's node_modules is symlinks into a shared store; main is bundled, so the asar holds dist and package.json alone.
     prune: false,

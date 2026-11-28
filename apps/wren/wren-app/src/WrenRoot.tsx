@@ -35,6 +35,7 @@ import { configureWrenPrefs, useWrenPrefs } from '@/stores/wrenPrefs'
 import { CHROMES } from '@/shell/chrome'
 import { SuspensionBanner } from '@/shell/SuspensionBanner'
 import { TabletPlayerBar } from '@/shell/TabletPlayerBar'
+import { LINK_ROUTE } from '@/screens/link/linkRoutes'
 import { TabletSidebar } from '@/shell/TabletSidebar'
 import { useChrome } from '@/shell/useShell'
 import { type WrenTheme, themedStyles, useFormFactor, useWrenTheme } from '@/theme/wrenTheme'
@@ -130,6 +131,7 @@ export function WrenRoot() {
                 <Stack.Screen name={WREN_SCREENS.playlist} />
                 <Stack.Screen name={WREN_SCREENS.collection} />
                 <Stack.Screen name={WREN_SCREENS.nowPlaying} options={nowPlayingOptions} />
+                <Stack.Screen name={LINK_ROUTE.screen} />
               </Stack.Protected>
               <Stack.Screen name={WREN_SCREENS.signIn} />
             </Stack>

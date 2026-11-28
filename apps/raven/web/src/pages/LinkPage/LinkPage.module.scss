@@ -18,3 +18,12 @@
   font-weight: 600;
   letter-spacing: var(--tracking-wide);
 }
+
+// The camera's picture, square so a QR code held anywhere in it is seen whole.
+.camera {
+  inline-size: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  background: var(--color-deep);
+}

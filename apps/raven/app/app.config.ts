@@ -10,6 +10,7 @@ import packageJson from '#package'
  * `paths`, and Node's resolver adds no `.ts`, so the modules it shares with
  * the app come in by their relative path and extension.
  */
+import { CAMERA_MODULE } from './src/config/cameraLinking.ts'
 import { APP_SCHEME } from './src/config/linkScheme.ts'
 import { TV_ENV, isTvPrebuild } from './src/config/tvPrebuild.ts'
 import { PALETTE_TOKENS } from './src/theme/tokenNames.ts'
@@ -18,6 +19,7 @@ import { withTvBannerDensities } from './plugins/withTvBannerDensities.ts'
 import { withTvRemoteTests } from './plugins/withTvRemoteTests.ts'
 import { withTvTopShelf } from './plugins/withTvTopShelf.ts'
 import { withoutTvAudioService } from './plugins/withoutTvAudioService.ts'
+import { withoutTvCamera } from './plugins/withoutTvCamera.ts'
 import { withUploadSigning } from './plugins/withUploadSigning.ts'
 
 const APP_ID = 'io.github.codebend3r.raven.app'
@@ -32,6 +34,20 @@ const isTv = isTvPrebuild({ value: process.env[TV_ENV.tv] })
 const appleTeamId = process.env[BUILD_ENV.appleTeamId]?.trim() ?? ''
 
 const LOCAL_NETWORK_USE = 'raven reaches your raven server on your local network.'
+
+/**
+ * What a phone or a tablet asks the camera for, the one use it has: reading the QR code a TV
+ * shows, to approve its sign-in. It records nothing, so no microphone is asked for.
+ */
+const CAMERA_USE = {
+  cameraPermission:
+    'Raven uses the camera only to read the QR code a TV shows, to sign that TV in.',
+  microphonePermission: false,
+  recordAudioAndroid: false,
+} as const
+
+/** The plugins only a phone's or a tablet's native project takes. */
+const PHONE_PLUGINS: NonNullable<ExpoConfig['plugins']> = [[CAMERA_MODULE, CAMERA_USE]]
 
 /** Where `scripts/tv_apple_icons.sh` draws the Apple TV's icon layers and Top Shelf images. */
 const APPLE_TV_IMAGES = './assets/images/tv_apple'
@@ -152,6 +168,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
        * pauses when the app leaves the screen without it (`playInBackground` off): this is video.
        */
       ['react-native-video', { enableBackgroundAudio: true, enableAndroidPictureInPicture: !isTv }],
+      // A TV has no camera, so only a phone's or a tablet's project asks for one.
+      ...(isTv ? [] : PHONE_PLUGINS),
       // Held up by `AppRoot` until the stores are read, so the theme picked is the first frame.
       ['expo-splash-screen', { backgroundColor: ground }],
       /*
@@ -175,13 +193,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   /*
    * The Apple TV's remote-driven end to end test and its Top Shelf extension join only the TV's
    * native project, and the Android TV's banner at each density and its manifest without the
-   * phone's music service only the TV's.
+   * phone's music service only the TV's; neither TV links the phones' camera.
    */
   const withTests = isTv
-    ? withoutTvAudioService(
-        withTvTopShelf(withTvRemoteTests(withTvBannerDensities(app), REMOTE_TESTS), {
-          signIn: TOP_SHELF_SIGN_IN,
-        }),
+    ? withoutTvCamera(
+        withoutTvAudioService(
+          withTvTopShelf(withTvRemoteTests(withTvBannerDensities(app), REMOTE_TESTS), {
+            signIn: TOP_SHELF_SIGN_IN,
+          }),
+        ),
       )
     : app
   const withAndroid = withUploadSigning(withAndroidFonts(withTests))

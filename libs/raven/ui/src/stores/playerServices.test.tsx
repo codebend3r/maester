@@ -27,9 +27,9 @@ const Probe = ({ firsts }: ProbeProps) => {
 
 type HostProps = { services: PlayerServices; firsts?: string[] }
 
-const Host = ({ services, firsts = [] }: HostProps) => {
+const Host = ({ services, firsts }: HostProps) => {
   const isHosting = useHostPlayer(services)
-  return isHosting && <Probe firsts={firsts} />
+  return isHosting && <Probe firsts={firsts ?? []} />
 }
 
 describe('useHostPlayer', () => {

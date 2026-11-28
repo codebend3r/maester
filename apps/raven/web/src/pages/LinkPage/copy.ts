@@ -3,6 +3,13 @@ export const LINK_COPY = {
   enterLead: 'Type the code your TV is showing.',
   code: 'Code',
   continue: 'Continue',
+  scan: 'Scan the QR code',
+  scanTitle: 'Scan the code on your TV',
+  scanStarting: 'Starting the camera',
+  scanLead: 'Hold the QR code on your TV in front of the camera.',
+  scanDenied: 'raven could not use the camera. Type the code your TV is showing instead.',
+  camera: 'Camera',
+  typeInstead: 'Type the code instead',
   checking: 'Looking for your TV',
   unknownTitle: 'That code is not waiting',
   unknownLead:

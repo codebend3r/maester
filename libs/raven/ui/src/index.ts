@@ -33,6 +33,7 @@ export {
   useSoundBars,
 } from '@/lib/useSoundBars'
 export { LESS_MOTION, asksForLessMotion, useAsksForLessMotion } from '@/lib/lessMotion'
+export { QR_SCANNER_STATES, type QrScannerState, canScanQr, useQrScanner } from '@/lib/useQrScanner'
 export { watchPageHide } from '@/components/Player/watchPageHide'
 export { type Toast, useToasts } from '@/stores/toasts'
 export {

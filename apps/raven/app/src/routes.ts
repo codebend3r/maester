@@ -1,4 +1,9 @@
-import { type TitleRequestAsk, type ViewingSession, sessionQueryOf } from '@raven/core'
+import {
+  DEVICE_LINK_PATH,
+  type TitleRequestAsk,
+  type ViewingSession,
+  sessionQueryOf,
+} from '@raven/core'
 
 /** The app's route paths, one per file under `app/`. */
 export const APP_ROUTES = {
@@ -21,6 +26,8 @@ export const APP_ROUTES = {
   libraries: '/libraries',
   settings: '/settings',
   downloads: '/downloads',
+  /** Where a phone or a tablet approves the code a TV shows, the path raven web approves it at. */
+  link: DEVICE_LINK_PATH,
 } as const
 
 /**
@@ -64,6 +71,7 @@ export const APP_SCREENS = {
   libraries: 'libraries',
   settings: 'settings',
   downloads: 'downloads',
+  link: 'link',
 } as const
 
 /**

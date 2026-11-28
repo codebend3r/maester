@@ -66,6 +66,9 @@ type WriteNameProps = RenameProps & { client: AccountDataClient }
 
 type SetPinProps = { serverId: ServerId; libraryId: number; shouldPin: boolean }
 
+/** The code a TV shows, as the account's two calls about it take it. */
+type DeviceCodeProps = Parameters<AccountDataClient['approveDeviceSignIn']>[0]
+
 /**
  * How a rename ended: done, refused because `renamedServers` would not take the name, or with no
  * account to keep it (accounts off, no one signed in, or a server the account cannot name).
@@ -202,6 +205,20 @@ export const accountServersFor = ({ servers, session, fetch }: AccountServersFor
       const client = await accountData()
       if (client === null) throw new Error('There is no account to keep the profile for.')
       return client.setProfile(changes)
+    },
+
+    /** The device showing `code`, null for one no TV waits on; throws while there is no account to ask. */
+    deviceSignInRequest: async ({ code }: DeviceCodeProps): Promise<string | null> => {
+      const client = await accountData()
+      if (client === null) throw new Error('There is no account to ask about the code with.')
+      return client.deviceSignInRequest({ code })
+    },
+
+    /** Signs the TV showing `code` in as the account; false when the code no longer stands. */
+    approveDeviceSignIn: async ({ code }: DeviceCodeProps): Promise<boolean> => {
+      const client = await accountData()
+      if (client === null) throw new Error('There is no account to sign the TV in as.')
+      return client.approveDeviceSignIn({ code })
     },
 
     /** Adds the server at `address` to the account, named after its address, and reads the list again. */

@@ -17,6 +17,9 @@ import { useAuthSession } from '@/stores/authSession'
 import { toastFailure } from '@/stores/toast'
 import { BUTTON_VARIANTS, Button } from '@/ui/Button/Button'
 import { Card } from '@/ui/Card/Card'
+import { GroupedList } from '@/ui/GroupedList/GroupedList'
+import { NAVIGATION_ROW_VARIANTS, NavigationRow } from '@/ui/NavigationRow/NavigationRow'
+import { WREN_ROUTES } from '@/routes'
 import styles from '@/screens/Settings/AccountCard.module.scss'
 
 /** Ends the session; the routes then land on sign-in. A sign-out that fails says why. */
@@ -43,7 +46,8 @@ const DISCS = {
  * username set in raven's Settings, else its email), and Sign out, which ends the session, after
  * which the routes land on sign-in. The email is the server's `/api/me` and the profile the
  * account's database, so the card shows Sign out at once and the rest as it is read. A server
- * with accounts off has nobody signed in, and no card.
+ * with accounts off has nobody signed in, and no card. Under it, Sign in a TV opens `/link`,
+ * which approves the code a TV shows so it signs in as this listener.
  */
 export function AccountCard() {
   const userId = useAuthSession((state) => state.session?.userId ?? null)
@@ -55,13 +59,22 @@ export function AccountCard() {
   const Disc = DISCS[profileFaceOf(avatar)]
   return (
     userId !== null && (
-      <Card className={styles.card}>
-        <span aria-hidden="true" className={styles.avatar}>
-          <Disc initial={profileInitialOf({ profile, email })} avatar={avatar} />
-        </span>
-        <p className={styles.name}>{shownNameOf({ profile, email })}</p>
-        <Button label={SETTINGS_COPY.signOut} onPress={leave} variant={BUTTON_VARIANTS.ghost} />
-      </Card>
+      <>
+        <Card className={styles.card}>
+          <span aria-hidden="true" className={styles.avatar}>
+            <Disc initial={profileInitialOf({ profile, email })} avatar={avatar} />
+          </span>
+          <p className={styles.name}>{shownNameOf({ profile, email })}</p>
+          <Button label={SETTINGS_COPY.signOut} onPress={leave} variant={BUTTON_VARIANTS.ghost} />
+        </Card>
+        <GroupedList>
+          <NavigationRow
+            href={WREN_ROUTES.link}
+            label={SETTINGS_COPY.signInTv}
+            variant={NAVIGATION_ROW_VARIANTS.settings}
+          />
+        </GroupedList>
+      </>
     )
   )
 }

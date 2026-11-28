@@ -30,11 +30,47 @@ export const SIGN_IN_COPY = {
   tvName: 'Wren on your TV',
 } as const
 
+type DeviceAskProps = { device: string; email: string }
+
+/** Approving the code a TV shows, so it signs in as the account this Wren is signed in to. */
+export const LINK_COPY = {
+  title: 'Sign in a TV',
+  enterNote: 'Scan the QR code on your TV, or type the code it shows.',
+  code: 'Code',
+  codePlaceholder: 'BCDF-GHJK',
+  continue: 'Continue',
+  scan: 'Scan the QR code',
+  scanNote: 'Hold the QR code on your TV in front of the camera.',
+  starting: 'Starting the camera',
+  noCamera: "Wren can't use the camera. Type the code your TV shows instead.",
+  /** The camera's picture, said aloud. */
+  camera: 'Camera',
+  typeInstead: 'Type the code instead',
+  checking: 'Looking for your TV',
+  unknownTitle: 'That code is not waiting',
+  unknownNote:
+    'It may have run out, or have a letter wrong. Check your TV, or ask it for a new code.',
+  confirmTitle: 'Sign in on this TV?',
+  asks: ({ device, email }: DeviceAskProps) => `${device} wants to sign in as ${email}.`,
+  /** The check that stops someone else's code being approved by mistake. */
+  onlyIf: 'Only approve if your TV shows this code right now:',
+  approve: 'Approve',
+  notMine: 'Not my TV',
+  approvedTitle: 'Your TV is signing in',
+  approvedNote: 'You can put this down. Your TV opens in a few seconds.',
+  failedTitle: "Couldn't check that code",
+  failedNote: "Wren couldn't reach your account. Try again in a moment.",
+  tryAgain: 'Try again',
+  done: 'Done',
+} as const
+
 type RemoveAllBodyProps = { size: string; server: string }
 
 export const SETTINGS_COPY = {
   title: 'Settings',
   signOut: 'Sign out',
+  /** Opens the screen that approves a TV's code. */
+  signInTv: 'Sign in a TV',
   server: 'Server',
   /** The label of the field that names the server on the account. */
   serverName: 'Name',

@@ -35,6 +35,16 @@ const appleTeamId = process.env[BUILD_ENV.appleTeamId]?.trim() ?? ''
 
 const LOCAL_NETWORK_USE = 'Wren reaches your raven server on your local network.'
 
+/** The camera module, which reads the QR code a TV shows to approve its sign-in. */
+const CAMERA_MODULE = 'expo-camera'
+
+/** The camera's one use, said when it is asked for; it records nothing, so no microphone is asked for. */
+export const CAMERA_USE = {
+  cameraPermission: 'Wren uses the camera only to read the QR code a TV shows, to sign that TV in.',
+  microphonePermission: false,
+  recordAudioAndroid: false,
+} as const
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const base: ExpoConfig = {
     ...config,
@@ -109,6 +119,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
        * on iOS and Android alike.
        */
       ['expo-font', { fonts: FONT_FILES }],
+      [CAMERA_MODULE, CAMERA_USE],
     ],
   }
   /*

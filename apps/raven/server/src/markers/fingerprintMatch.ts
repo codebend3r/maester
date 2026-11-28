@@ -1,3 +1,5 @@
+import { type Run, runsAcross } from '@/markers/runs'
+
 /**
  * Raw Chromaprint, as ffmpeg's `chromaprint` muxer writes it with
  * `-fp_format raw`: one 32 bit point per 4096 / 3 samples of mono audio at
@@ -40,18 +42,10 @@ const bitsSet = (value: number): number => {
   return (((b + (b >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24
 }
 
-type Span = { from: number; to: number }
-
 /** The longest stretch of matching point indices, allowing gaps up to `MAX_GAP_S`. */
-const longestSpan = (indices: readonly number[]): Span | null => {
-  const gap = MAX_GAP_S / POINT_SECONDS
-  const spans = indices.reduce<Span[]>((acc, index) => {
-    const last = acc.at(-1)
-    if (last && index - last.to <= gap)
-      return acc.with(acc.length - 1, { from: last.from, to: index })
-    return [...acc, { from: index, to: index }]
-  }, [])
-  return spans.reduce<Span | null>(
+const longestSpan = (indices: readonly number[]): Run | null => {
+  const spans = runsAcross({ values: indices, gap: MAX_GAP_S / POINT_SECONDS })
+  return spans.reduce<Run | null>(
     (best, span) => (best == null || span.to - span.from > best.to - best.from ? span : best),
     null,
   )

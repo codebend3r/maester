@@ -53,6 +53,8 @@ export const remuxPlan = ({ keyframes, duration }: RemuxPlanProps): SegmentPlan 
   const boundariesMs = inside.reduce<number[]>(
     (boundaries, keyframe) => {
       const last = boundaries[boundaries.length - 1] ?? first
+      // A greedy scan: each boundary hangs on the last one kept, and the rule's only fix mutates.
+      // oxlint-disable-next-line oxc/no-accumulating-spread
       return keyframe >= last + SEGMENT_MS ? [...boundaries, keyframe] : boundaries
     },
     [first],

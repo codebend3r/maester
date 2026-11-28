@@ -18,17 +18,13 @@ export const useDownloadSpeeds = create<DownloadSpeeds>()(
       samples: {},
       observe: ({ downloads, now }) =>
         set((state) => ({
-          samples: downloads.reduce<Record<string, SpeedSample>>((samples, view) => {
-            if (view.status.kind !== DOWNLOAD_STATUS_KINDS.downloading) return samples
-            return {
-              ...samples,
-              [view.downloadId]: nextSample({
-                previous: state.samples[view.downloadId],
-                bytes: view.status.bytes,
-                now,
-              }),
-            }
-          }, {}),
+          samples: Object.fromEntries(
+            downloads.flatMap((view) => {
+              if (view.status.kind !== DOWNLOAD_STATUS_KINDS.downloading) return []
+              const previous = state.samples[view.downloadId]
+              return [[view.downloadId, nextSample({ previous, bytes: view.status.bytes, now })]]
+            }),
+          ),
         })),
     }),
     { name: 'raven/downloadSpeeds' },

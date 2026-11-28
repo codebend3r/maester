@@ -292,6 +292,9 @@ const gridRowViewOf = <K extends GridRowKind>({
   grid,
 }: GridRowViewOfProps<K>): ViewOf<GridRowViewsProps<K>, K> => ({ key: kind, props: { row, grid } })
 
+/** No tabs, one stable list so a grid handed none keeps the same one across renders. */
+const NO_TABS: NonNullable<GridProps['tabs']> = []
+
 /**
  * A library under the thumb: the way back, its name and what it holds, its search box and the
  * pickers, then its cards in as many columns as the screen's width fits, the buckets folded
@@ -305,7 +308,7 @@ const Grid = ({
   notice,
   search,
   toolbar,
-  tabs = [],
+  tabs = NO_TABS,
   sections,
   view,
   jump,

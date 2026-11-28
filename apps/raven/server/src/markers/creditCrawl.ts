@@ -1,4 +1,5 @@
 import type { PictureStat } from '@/ffmpeg/pictureStats'
+import { type Run, runsAcross } from '@/markers/runs'
 
 /** A crawl frame's mean saturation is at most this: white text on black has next to no colour. */
 const CRAWL_SATURATION = 3
@@ -27,21 +28,11 @@ const SCENE_MIN_S = 10
 /** Above this share of colourless frames the film is black and white, and the score cannot tell crawl from picture. */
 const MONOCHROME_SHARE = 0.8
 
-type Run = { from: number; to: number }
-
 type RunsOfProps = { times: readonly number[]; gap: number; min: number }
 
 /** The times joined into runs across gaps up to `gap`, keeping those at least `min` long. */
 const runsOf = ({ times, gap, min }: RunsOfProps): Run[] =>
-  times
-    .reduce<Run[]>((runs, at) => {
-      const last = runs.at(-1)
-      if (last !== undefined && at - last.to <= gap) {
-        return runs.with(runs.length - 1, { from: last.from, to: at })
-      }
-      return [...runs, { from: at, to: at }]
-    }, [])
-    .filter(({ from, to }) => to - from >= min)
+  runsAcross({ values: times, gap }).filter(({ from, to }) => to - from >= min)
 
 /** Where a film's credits start by its crawl, and where a scene after them starts, if one does. */
 export type Crawl = { start: number; sceneAt: number | null }

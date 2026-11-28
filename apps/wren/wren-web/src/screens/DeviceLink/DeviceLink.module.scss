@@ -1,0 +1,50 @@
+// One card, as wide as a sign-in form, so a code and the camera read at a glance.
+.card {
+  display: grid;
+  gap: var(--space-4);
+  max-inline-size: var(--size-sign-in-form);
+  padding: var(--space-6);
+}
+
+.title {
+  font: var(--type-card-title);
+  color: var(--color-text);
+}
+
+.note {
+  font: var(--type-body);
+  color: var(--color-text-2);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.actions {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: var(--space-3);
+
+  @media (max-width: 30rem) {
+    grid-auto-flow: row;
+    justify-content: stretch;
+  }
+}
+
+// The code as the TV shows it, set large so the two can be compared letter by letter.
+.code {
+  font: var(--type-dialog-title);
+  color: var(--color-text);
+  letter-spacing: var(--tracking-section);
+}
+
+// The camera's picture, square so a QR code held anywhere in it is seen whole.
+.camera {
+  inline-size: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}

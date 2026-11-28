@@ -210,13 +210,18 @@ const eachInTurn = <T>({ items, step }: EachInTurnProps<T>): Promise<boolean> =>
 
 /** Each title and album whose pictures are not settled, once however many downloads share them. */
 const wantsOf = (entries: readonly DownloadEntry[]): Want[] =>
-  entries.reduce<Want[]>((wants, entry) => {
-    const key = keyOf(entry)
-    if (key === null || key === undefined || !!entry.pictures?.isComplete) return wants
-    const folder = folderOf(key)
-    const isKnown = wants.some((want) => want.serverId === entry.serverId && want.folder === folder)
-    return isKnown ? wants : [...wants, { serverId: entry.serverId, key, folder }]
-  }, [])
+  entries
+    .flatMap((entry): Want[] => {
+      const key = keyOf(entry)
+      if (key === null || key === undefined || !!entry.pictures?.isComplete) return []
+      return [{ serverId: entry.serverId, key, folder: folderOf(key) }]
+    })
+    .filter(
+      (want, index, wants) =>
+        wants.findIndex(
+          (first) => first.serverId === want.serverId && first.folder === want.folder,
+        ) === index,
+    )
 
 /** What saving one picture came to: the picture, and whether there is nothing left to ask for. */
 type Saved = { picture: SavedPicture | null; isSettled: boolean }

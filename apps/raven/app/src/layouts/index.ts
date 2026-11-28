@@ -1,3 +1,5 @@
+import { focusCodeCamera } from '@/layouts/CodeCamera.focus'
+import { touchCodeCamera } from '@/layouts/CodeCamera.touch'
 import { focusDownloads } from '@/layouts/Downloads.focus'
 import { touchDownloads } from '@/layouts/Downloads.touch'
 import { focusForm } from '@/layouts/Form.focus'
@@ -131,7 +133,17 @@ export const {
   SettingsTabs,
   SettingsProfile,
   canEditProfile,
+  canSignInTv,
 } = byInput({ [INPUT_KINDS.focus]: focusSettings, [INPUT_KINDS.touch]: touchSettings })
+
+/**
+ * The camera that reads a TV's QR code, to approve its sign-in, under the thumb; a TV, which is
+ * what signs in, has none and never opens it.
+ */
+export const { CodeCamera } = byInput({
+  [INPUT_KINDS.focus]: focusCodeCamera,
+  [INPUT_KINDS.touch]: touchCodeCamera,
+})
 
 /**
  * The music pages: an album's, a playlist's and Now Playing, rows and plates the remote moves

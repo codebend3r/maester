@@ -91,6 +91,17 @@ describe('Settings', () => {
     mocks.getMe?.mockRestore()
   })
 
+  it("offers to sign a TV in as the listener, at the page that approves a TV's code", async () => {
+    renderSignedIn()
+    const row = await screen.findByRole('link', { name: SETTINGS_COPY.signInTv })
+    expect(row).toHaveAttribute('href', WREN_ROUTES.link)
+  })
+
+  it('offers no TV sign-in on a server with accounts off, where nobody is signed in', () => {
+    renderOpen()
+    expect(screen.queryByRole('link', { name: SETTINGS_COPY.signInTv })).toBeNull()
+  })
+
   it('says who is signed in, to which server, whether it answers, and which Wren this is', async () => {
     renderSignedIn()
     expect(screen.getByRole('heading', { name: SETTINGS_COPY.title })).toBeInTheDocument()

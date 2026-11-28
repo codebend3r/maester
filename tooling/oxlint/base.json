@@ -28,6 +28,8 @@
     "prefer-const": "error",
     "eqeqeq": ["error", "always", { "null": "ignore" }],
     "no-console": ["warn", { "allow": ["warn", "error"] }],
+    // Its only fix for `items.map((item) => ({ ...item, x }))` is to mutate each item, which CLAUDE.md forbids.
+    "oxc/no-map-spread": "off",
     "no-iterator": "error",
     "unicorn/prefer-array-flat-map": "error",
     "import/no-default-export": "error",

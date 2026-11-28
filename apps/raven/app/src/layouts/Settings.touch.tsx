@@ -193,6 +193,7 @@ export const touchSettings: SettingsKit = {
   SettingsTabs,
   SettingsProfile,
   canEditProfile: true,
+  canSignInTv: true,
 }
 
 const useStyles = themedStyles((colours) =>

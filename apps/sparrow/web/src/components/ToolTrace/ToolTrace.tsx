@@ -22,6 +22,7 @@ type ToolTraceProps = { tools: ToolCall[] }
 export const ToolTrace = ({ tools }: ToolTraceProps) => (
   <ul className={styles.chips} aria-label={TOOL_TRACE_COPY.label}>
     {tools.map((tool, index) => (
+      // oxlint-disable-next-line react/no-array-index-key -- a turn can call one tool twice
       <li key={`${tool.name}-${index}`} className={styles.call}>
         <details className={styles.details}>
           <summary className={tool.ok ? styles.chip : styles.failedChip}>

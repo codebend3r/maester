@@ -3,7 +3,7 @@ import { MakerZIP } from '@electron-forge/maker-zip'
 import { FusesPlugin } from '@electron-forge/plugin-fuses'
 import type { ForgeConfig } from '@electron-forge/shared-types'
 import { FuseV1Options, FuseVersion } from '@electron/fuses'
-import { MakerDmg } from '@shared/desktop/build'
+import { MakerDmg, macInfoFor } from '@shared/desktop/build'
 // Forge loads this file through jiti, which reads no tsconfig `paths`: relative imports only.
 import {
   adHocApps,
@@ -51,6 +51,8 @@ const config: ForgeConfig = {
     prune: false,
     ignore: (file) => !isPackagedPath(file),
     protocols: [{ name: 'raven link', schemes: [LINK_SCHEME] }],
+    // Settings' Sign in a TV reads the TV's QR code with the camera, which macOS asks about by this.
+    extendInfo: macInfoFor({ appName: APP_NAME }),
     // Task Manager and the Start menu shortcut Squirrel makes read Raven.exe's version info.
     win32metadata: { ProductName: APP_NAME, FileDescription: APP_NAME, CompanyName: AUTHOR },
     /*

@@ -134,7 +134,7 @@ export const servePictures = ({ pictures }: ServePicturesProps): void => {
 
 type SecureContentsProps = { warn: AppLog['warn'] }
 
-/** Every web contents: no permission, no webview, and a navigation stays on the page or goes to the browser. */
+/** Every web contents: only its few permissions, no webview, and a navigation stays on the page or goes to the browser. */
 export const secureContents = ({ warn }: SecureContentsProps): void => {
   const openInBrowser = (url: string): void => {
     shell.openExternal(url).catch((error: unknown) => {
@@ -142,11 +142,15 @@ export const secureContents = ({ warn }: SecureContentsProps): void => {
     })
   }
 
-  session.defaultSession.setPermissionRequestHandler((_contents, permission, callback) => {
-    callback(isPermissionAllowed(permission))
+  session.defaultSession.setPermissionRequestHandler((_contents, permission, callback, details) => {
+    const mediaTypes = 'mediaTypes' in details ? (details.mediaTypes ?? []) : []
+    callback(isPermissionAllowed({ permission, mediaTypes }))
   })
-  session.defaultSession.setPermissionCheckHandler((_contents, permission) =>
-    isPermissionAllowed(permission),
+  session.defaultSession.setPermissionCheckHandler((_contents, permission, _origin, details) =>
+    isPermissionAllowed({
+      permission,
+      mediaTypes: details.mediaType === undefined ? [] : [details.mediaType],
+    }),
   )
 
   type KeepOnPageProps = { url: string; preventDefault: () => void }

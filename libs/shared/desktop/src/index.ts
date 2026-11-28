@@ -5,6 +5,7 @@
  * bundle never takes in Forge.
  */
 export { ERROR_CODES, errorCodeOf, errorText, isPortTaken } from '@/errors'
+export { isCameraRequest } from '@/permissions'
 export { type Timers, createNodeTimers } from '@/timers'
 export {
   ALLOWED_METHODS,

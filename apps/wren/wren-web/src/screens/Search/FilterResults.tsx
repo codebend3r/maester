@@ -20,6 +20,7 @@ function SongResults(props: ResultsProps) {
           <FoundSong
             actions={actions}
             index={index}
+            // oxlint-disable-next-line react/no-array-index-key -- results can hold a song twice
             key={`${track.id}:${index}`}
             playingId={playingId}
             track={track}

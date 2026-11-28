@@ -7,6 +7,8 @@ import {
   AUTH_PATHS,
   AUTH_SCHEME,
   CHECK_OUTCOMES,
+  DEVICE_SIGN_IN_ARGS,
+  DEVICE_SIGN_IN_RPCS,
   type AccountServer,
   type FetchInit,
   type FetchLike,
@@ -59,6 +61,10 @@ const MELEYS_ROW: AccountServer = {
   addedAt: '2026-11-23T10:00:00.000Z',
 }
 
+/** The TV waiting on a code, and the code it shows. */
+const TV = 'Living room TV'
+const TV_CODE = 'BCDFGHJK'
+
 type Call = { url: string; init: FetchInit }
 
 type FakeFetchProps = {
@@ -97,6 +103,14 @@ const fakeFetch = ({
           ? [{ serverId: written[ACCOUNT_COLUMNS.serverId], name: written[ACCOUNT_COLUMNS.name] }]
           : names(),
       })
+    }
+    if (url.startsWith(SUPABASE) && url.endsWith(`/${DEVICE_SIGN_IN_RPCS.request}`)) {
+      const { [DEVICE_SIGN_IN_ARGS.code]: code } = JSON.parse(init.body ?? '{}')
+      return responseOf({ status: HTTP_STATUSES.ok, body: code === TV_CODE ? TV : null })
+    }
+    if (url.startsWith(SUPABASE) && url.endsWith(`/${DEVICE_SIGN_IN_RPCS.approve}`)) {
+      const { [DEVICE_SIGN_IN_ARGS.code]: code } = JSON.parse(init.body ?? '{}')
+      return responseOf({ status: HTTP_STATUSES.ok, body: code === TV_CODE })
     }
     if (url.startsWith(SUPABASE) && url.includes(`/${ACCOUNT_TABLES.profiles}`)) {
       const isWrite = (init.method ?? HTTP_METHODS.get) !== HTTP_METHODS.get
@@ -317,6 +331,21 @@ describe('accountServersFor', () => {
     const signedOut = accountOf({ isSignedIn: false }).account
     expect(await signedOut.readProfile()).toBeNull()
     await expect(signedOut.setProfile({ username: 'lovelace' })).rejects.toThrow()
+  })
+
+  it("asks the account's database which TV shows a code and approves it, and asks nothing signed out", async () => {
+    const { account, calls } = accountOf()
+    expect(await account.deviceSignInRequest({ code: TV_CODE })).toBe(TV)
+    expect(await account.deviceSignInRequest({ code: 'ZZZZZZZZ' })).toBeNull()
+    expect(await account.approveDeviceSignIn({ code: TV_CODE })).toBe(true)
+    expect(await account.approveDeviceSignIn({ code: 'ZZZZZZZZ' })).toBe(false)
+    expect(calls.at(-1)?.init.headers ?? {}).toMatchObject({
+      [HEADERS.authorization]: `${AUTH_SCHEME} token`,
+    })
+
+    const signedOut = accountOf({ isSignedIn: false }).account
+    await expect(signedOut.deviceSignInRequest({ code: TV_CODE })).rejects.toThrow()
+    await expect(signedOut.approveDeviceSignIn({ code: TV_CODE })).rejects.toThrow()
   })
 })
 

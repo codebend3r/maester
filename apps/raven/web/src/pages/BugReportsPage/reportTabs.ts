@@ -16,11 +16,7 @@ export const tabOf = (report: BugReport): ReportTab =>
 export type ReportsByTab = Readonly<Record<ReportTab, readonly BugReport[]>>
 
 /** The reports sorted onto their tabs, each keeping the order they came in. */
-export const reportsByTab = (reports: readonly BugReport[]): ReportsByTab =>
-  reports.reduce<ReportsByTab>(
-    (byTab, report) => {
-      const tab = tabOf(report)
-      return { ...byTab, [tab]: [...byTab[tab], report] }
-    },
-    { [REPORT_TABS.current]: [], [REPORT_TABS.archived]: [] },
-  )
+export const reportsByTab = (reports: readonly BugReport[]): ReportsByTab => ({
+  [REPORT_TABS.current]: reports.filter((report) => tabOf(report) === REPORT_TABS.current),
+  [REPORT_TABS.archived]: reports.filter((report) => tabOf(report) === REPORT_TABS.archived),
+})

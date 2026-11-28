@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { Account } from '@raven/core'
-import { Button } from '@raven/ui'
+import { Button, ButtonLink } from '@raven/ui'
+import { APP_PATHS } from '@/lib/appPaths'
 import { useSignOut } from '@/lib/useSignOut'
 import { STATUS_NAMES } from '@/pages/SettingsPage/memberStatus'
 import { Titled } from '@/pages/SettingsPage/Titled'
@@ -11,7 +12,7 @@ import { COMMON_COPY } from '@/lib/copy'
 
 type AccountSectionProps = { account: Account }
 
-/** Who is signed in, and the way out. */
+/** Who is signed in, the way to sign a TV in as them, and the way out. */
 export const AccountSection = ({ account }: AccountSectionProps) => {
   const headingId = useId()
   const end = useSignOut()
@@ -31,13 +32,14 @@ export const AccountSection = ({ account }: AccountSectionProps) => {
           <dt>{SETTINGS_COPY.account.access}</dt>
           <dd>{STATUS_NAMES[account.status]}</dd>
         </dl>
-        <Button
-          className={accountStyles.signOut}
-          disabled={end.isPending}
-          onClick={() => end.mutate()}
-        >
-          {end.isPending ? COMMON_COPY.signingOut : COMMON_COPY.signOut}
-        </Button>
+        <div className={accountStyles.actions}>
+          <ButtonLink to={APP_PATHS.link} icon="tv">
+            {SETTINGS_COPY.account.signInTv}
+          </ButtonLink>
+          <Button disabled={end.isPending} onClick={() => end.mutate()}>
+            {end.isPending ? COMMON_COPY.signingOut : COMMON_COPY.signOut}
+          </Button>
+        </div>
       </div>
       {end.isError && (
         <p className={styles.error} role="alert">

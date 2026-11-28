@@ -190,11 +190,13 @@ export const MetadataEditor = ({
      * which shows nothing, as null would bring TMDB's back. A field left out
      * of the change keeps what it has, so the rating, tagline and summary are never sent.
      */
-    const change = FIELDS.reduce<ItemMetadataChange>((sent, field) => {
-      const value = valueOf({ key: field.key, text: draft[field.key] })
-      const empty = field.key === FIELD_KEYS.year ? 0 : ''
-      return { ...sent, [field.key]: value === original[field.key] ? null : (value ?? empty) }
-    }, {})
+    const change: ItemMetadataChange = Object.fromEntries(
+      FIELDS.map((field) => {
+        const value = valueOf({ key: field.key, text: draft[field.key] })
+        const empty = field.key === FIELD_KEYS.year ? 0 : ''
+        return [field.key, value === original[field.key] ? null : (value ?? empty)]
+      }),
+    )
     save.mutate(change)
   }
 
