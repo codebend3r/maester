@@ -5,12 +5,12 @@ Each `ci:*` command runs one CI job on this machine, so a check that fails on a 
 | Command                     | Script                          | What it runs                                                                                                                                                 |
 | --------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `bun run ci:docker`         | `scripts/ci_docker.sh`          | The ✅ Checks job inside an Ubuntu 24.04 container with a fresh install, CI's pinned ffmpeg and Nx Cloud off. Use it for failures that only show up on Linux CI. |
-| `bun run ci:app:ios`        | `scripts/ci_app_ios.sh`         | The 🎬 Build Raven iPhone job and its end to end job: the iPhone simulator, the Release build, the pods check and the Maestro flows.                                             |
-| `bun run ci:app:tvos`       | `scripts/ci_app_tvos.sh`        | The 🎬 Build Raven Apple TV job and its end to end job: the Release build for the Apple TV simulator, the pods check and the XCUITest driven by the Siri Remote.                          |
-| `bun run ci:app:android-tv` | `scripts/ci_app_android_tv.sh`  | The 🎬 Build Raven Android TV job and its end to end job: the Android TV emulator (arm64), the Release APK and the Maestro flows. It leaves the emulator running so the next run skips the boot. |
-| `bun run ci:app:android`    | `scripts/ci_app_android.sh`     | The 🎬 Build Raven Android phone job and its end to end job: the Android phone emulator `raven_phone` (arm64), the Release APK and the touch Maestro flows. It always drives that emulator, never an attached phone, and leaves it running. |
-| `bun run ci:app:ipad`       | `scripts/ci_app_ipad.sh`        | The 🎬 E2E Raven iPad job: the iPhone job's build on an iPad simulator, `raven-pad`, with the same touch flows under a target of their own. |
-| `bun run ci:wren`           | `scripts/ci_wren.sh`            | The 🎵 Build Wren iPhone job and its end to end job: the iPhone simulator, Wren's Release build, the pods check and the Maestro flows.                                          |
+| `bun run ci:raven:ios`        | `scripts/ci_raven_ios.sh`         | The 🎬 Build Raven iPhone job and its end to end job: the iPhone simulator, the Release build, the pods check and the Maestro flows.                                             |
+| `bun run ci:raven:tvos`       | `scripts/ci_raven_tvos.sh`        | The 🎬 Build Raven Apple TV job and its end to end job: the Release build for the Apple TV simulator, the pods check and the XCUITest driven by the Siri Remote.                          |
+| `bun run ci:raven:android-tv` | `scripts/ci_raven_android_tv.sh`  | The 🎬 Build Raven Android TV job and its end to end job: the Android TV emulator (arm64), the Release APK and the Maestro flows. It leaves the emulator running so the next run skips the boot. |
+| `bun run ci:raven:android`    | `scripts/ci_raven_android.sh`     | The 🎬 Build Raven Android phone job and its end to end job: the Android phone emulator `raven_phone` (arm64), the Release APK and the touch Maestro flows. It always drives that emulator, never an attached phone, and leaves it running. |
+| `bun run ci:raven:ipad`       | `scripts/ci_raven_ipad.sh`        | The 🎬 E2E Raven iPad job: the iPhone job's build on an iPad simulator, `raven-pad`, with the same touch flows under a target of their own. |
+| `bun run ci:wren:ios`           | `scripts/ci_wren_ios.sh`            | The 🎵 Build Wren iPhone job and its end to end job: the iPhone simulator, Wren's Release build, the pods check and the Maestro flows.                                          |
 | `bun run ci:wren:ipad`      | `scripts/ci_wren_ipad.sh`       | The 🎵 E2E Wren iPad job: the iPhone job's build and flows on an iPad simulator, `wren-pad`. |
 | `bun run ci:wren:android`   | `scripts/ci_wren_android.sh`    | The 🎵 Build Wren Android job and its end to end job: the Android phone emulator `wren_phone` (arm64), Wren's Release APK and its Maestro flows. It leaves the emulator running. |
 | `bun run ci:desktop:e2e`    | `scripts/ci_desktop_e2e.sh`     | The 🎬 E2E Raven Mac desktop check from `e2e-tests.yml`: Playwright tests against the unpackaged Raven.                                                          |
@@ -19,7 +19,7 @@ The ✅ Checks job lives in `.github/workflows/pull-request-checks.yml`. The nat
 
 ## Options
 
-- `ci:app:ios`, `ci:app:ipad`, `ci:app:tvos`, `ci:app:android-tv`, `ci:app:android`, `ci:wren`, `ci:wren:ipad` and `ci:wren:android` take `-- --skip-nx-cache`, which runs the flows for real even when Nx has a cached pass.
+- `ci:raven:ios`, `ci:raven:ipad`, `ci:raven:tvos`, `ci:raven:android-tv`, `ci:raven:android`, `ci:wren:ios`, `ci:wren:ipad` and `ci:wren:android` take `-- --skip-nx-cache`, which runs the flows for real even when Nx has a cached pass.
 - `ci:docker` runs `format:check`, `typecheck`, `spellcheck`, `lint`, `test`, `dead-code`, `dead-css`, `test:screens` and `build` in that order, stopping at the first failure. Name steps to run only those: `bun run ci:docker -- test lint`.
 - `ci:docker` runs on arm64 by default. `PLATFORM=linux/amd64 bun run ci:docker` matches CI's x86_64, slowly, under emulation.
 
@@ -28,12 +28,12 @@ The ✅ Checks job lives in `.github/workflows/pull-request-checks.yml`. The nat
 | Command             | Needs                              |
 | ------------------- | ---------------------------------- |
 | `ci:docker`         | Docker running                     |
-| `ci:app:ios`        | macOS and Xcode                    |
-| `ci:app:tvos`       | macOS and Xcode                    |
-| `ci:app:android-tv` | The Android SDK and its emulator   |
-| `ci:app:android`    | The Android SDK and its emulator   |
-| `ci:app:ipad`       | macOS and Xcode                    |
-| `ci:wren`           | macOS and Xcode                    |
+| `ci:raven:ios`        | macOS and Xcode                    |
+| `ci:raven:tvos`       | macOS and Xcode                    |
+| `ci:raven:android-tv` | The Android SDK and its emulator   |
+| `ci:raven:android`    | The Android SDK and its emulator   |
+| `ci:raven:ipad`       | macOS and Xcode                    |
+| `ci:wren:ios`           | macOS and Xcode                    |
 | `ci:wren:ipad`      | macOS and Xcode                    |
 | `ci:wren:android`   | The Android SDK and its emulator   |
 | `ci:desktop:e2e`    | macOS                              |

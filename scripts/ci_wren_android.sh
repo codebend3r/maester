@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the 🎵 Build Wren Android job and its end to end job on this Mac, as raven's
-# ci_app_android.sh does for raven: the libraries, the fixture server, an Android phone emulator
+# ci_raven_android.sh does for raven: the libraries, the fixture server, an Android phone emulator
 # of Wren's own, Wren's Release APK, the install and the Maestro flows. Each step is a root
 # script of its own, which the whole job runs in order:
 #

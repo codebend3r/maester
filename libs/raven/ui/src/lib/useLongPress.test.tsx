@@ -11,11 +11,11 @@ const Harness = ({ calls }: HarnessProps) => {
   const press = useLongPress({ onLongPress: () => calls.holds.push('hold') })
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events
-    <div onClick={() => calls.clicks.push('click')}>
+    <section onClick={() => calls.clicks.push('click')}>
       <a href="#cover" data-testid="cover" {...press}>
         Cover
       </a>
-    </div>
+    </section>
   )
 }
 

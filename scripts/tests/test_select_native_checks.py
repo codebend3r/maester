@@ -36,7 +36,7 @@ def test_project_selection(projects, expected):
         ".github/workflows/pull-request-checks.yml",
         ".github/actions/raven-native-select/action.yml",
         ".github/actions/raven-app-setup/action.yml",
-        "scripts/ci_app_ios.sh",
+        "scripts/ci_raven_ios.sh",
         "scripts/select_native_checks.py",
         "tooling/tsconfig/node.json",
     ],

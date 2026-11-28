@@ -317,10 +317,10 @@ export const createAudioService = ({
     })
   }
 
-  const reportPause = (paused: boolean) => {
-    isPaused = paused
-    emit({ type: AUDIO_EVENTS.paused, paused })
-    onPlaying(!paused)
+  const reportPause = (isNowPaused: boolean) => {
+    isPaused = isNowPaused
+    emit({ type: AUDIO_EVENTS.paused, paused: isNowPaused })
+    onPlaying(!isNowPaused)
     syncMeter()
     showNowPlaying()
   }

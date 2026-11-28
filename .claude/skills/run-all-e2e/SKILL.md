@@ -23,13 +23,13 @@ It is `scripts/run_all_e2e.sh`. Run it yourself in the background (two to three 
 | 3   | maester.tv              | `splash:e2e`            | Playwright, Chrome                 |                      |
 | 4   | Raven for Mac           | `ci:desktop:e2e`        | Playwright, Electron               | `run-desktop-e2e`    |
 | 5   | Wren for Mac            | `wren:desktop:e2e`      | Playwright, Electron               |                      |
-| 6   | Raven on iPhone         | `ci:app:ios`            | Maestro, iPhone simulator          | `run-ios-e2e`        |
-| 7   | Raven on iPad           | `ci:app:ipad`           | Maestro, iPad simulator, 6's build | `run-ios-e2e`        |
-| 8   | Wren on iPhone          | `ci:wren`               | Maestro, iPhone simulator          |                      |
-| 9   | Wren on iPad            | `ci:wren:ipad`          | Maestro, iPad simulator, 8's build |                      |
-| 10  | Raven on Apple TV       | `ci:app:tvos`           | XCUITest, Apple TV simulator       | `run-tvos-e2e`       |
-| 11  | Raven on Android TV     | `ci:app:android-tv`     | Maestro, `raven_tv` emulator       | `run-android-tv-e2e` |
-| 12  | Raven on Android phones | `ci:app:android`        | Maestro, `raven_phone` emulator    | `run-android-e2e`    |
+| 6   | Raven on iPhone         | `ci:raven:ios`          | Maestro, iPhone simulator          | `run-ios-e2e`        |
+| 7   | Raven on iPad           | `ci:raven:ipad`         | Maestro, iPad simulator, 6's build | `run-ios-e2e`        |
+| 8   | Wren on iPhone          | `ci:wren:ios`           | Maestro, iPhone simulator          | `run-ios-e2e`        |
+| 9   | Wren on iPad            | `ci:wren:ipad`          | Maestro, iPad simulator, 8's build | `run-ios-e2e`        |
+| 10  | Raven on Apple TV       | `ci:raven:tvos`         | XCUITest, Apple TV simulator       | `run-tvos-e2e`       |
+| 11  | Raven on Android TV     | `ci:raven:android-tv`   | Maestro, `raven_tv` emulator       | `run-android-tv-e2e` |
+| 12  | Raven on Android phones | `ci:raven:android`      | Maestro, `raven_phone` emulator    | `run-android-e2e`    |
 | 13  | Wren on Android phones  | `ci:wren:android`       | Maestro, `wren_phone` emulator     |                      |
 | 14  | Wren on Apple TV        | `ci:wren:tv:tvos`       | XCUITest, Apple TV simulator       |                      |
 | 15  | Wren on Android TV      | `ci:wren:tv:android-tv` | Maestro, `raven_tv` emulator       |                      |

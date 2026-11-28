@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What the device app's iPhone and iPad jobs share on top of local_ci_app.sh, sourced by
-# ci_app_ios.sh and ci_app_ipad.sh once each has named its own:
+# ci_raven_ios.sh and ci_raven_ipad.sh once each has named its own:
 #
 #   JOB          the root script of the whole job, whose own steps are `$JOB:<step>`
 #   DEVICE       how the step names call it: "iPhone", "iPad"
@@ -8,7 +8,7 @@
 #   FAMILY       the simulator's product family, and CI_TYPE the device type CI boots
 #   E2E_TARGET   the Nx target that runs the flows
 #
-# One build runs on both, so the tools, the build and the pods check are `ci:app:ios:<step>`
+# One build runs on both, so the tools, the build and the pods check are `ci:raven:ios:<step>`
 # for either job; the simulator, the install and the flows are the job's own.
 # shellcheck source=scripts/local_ci_app.sh
 source "$(dirname "${BASH_SOURCE[0]}")/local_ci_app.sh"
@@ -69,10 +69,10 @@ step_e2e() {
 
 # The whole job, each step through its own root script.
 run_job() {
-  start_job ci:app:ios:tools
+  start_job ci:raven:ios:tools
   bun run "$JOB:simulator"
-  bun run ci:app:ios:build
-  bun run ci:app:ios:pods
+  bun run ci:raven:ios:build
+  bun run ci:raven:ios:pods
   bun run "$JOB:install"
   bun run ci:app:fixture:wait
   bun run "$JOB:e2e" "$@"

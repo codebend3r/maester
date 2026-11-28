@@ -342,7 +342,7 @@ jobs:
     env:
       APP_SETUP: tvos
       APP_PROJECT: apps/raven/app
-      APP_BUILD: bun run ci:app:tvos:build
+      APP_BUILD: bun run ci:raven:tvos:build
       APP_ARTIFACT: raven-app-tvos-simulator
       APP_BUNDLE: build/tvos/Build/Products/Release-appletvsimulator/Raven.app
       APP_RUNTIME: tvOS

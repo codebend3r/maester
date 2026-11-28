@@ -5,21 +5,21 @@
 # CI's is x86_64 on KVM, and the flows run on the AVD raven_tv alone (local_ci_android.sh).
 # Each step is a root script of its own, which the whole job runs in order:
 #
-#   bun run ci:app:android-tv                         every step
-#   bun run ci:app:android-tv -- --skip-nx-cache      the flows for real, even on a cached pass
-#   bun run ci:app:android-tv:tools                   Android Studio, the SDK, the TV image, Maestro
+#   bun run ci:raven:android-tv                         every step
+#   bun run ci:raven:android-tv -- --skip-nx-cache      the flows for real, even on a cached pass
+#   bun run ci:raven:android-tv:tools                   Android Studio, the SDK, the TV image, Maestro
 #   bun run ci:app:install                            bun install
 #   bun run ci:app:libraries                          the libraries' build
 #   bun run ci:app:fixture                            the fixture server, in the foreground
-#   bun run ci:app:android-tv:emulator                starts the Android TV emulator
-#   bun run ci:app:android-tv:build                   the Release APK
-#   bun run ci:app:android-tv:emulator:wait           waits for the emulator to boot
-#   bun run ci:app:android-tv:install                 installs the APK on the emulator
+#   bun run ci:raven:android-tv:emulator                starts the Android TV emulator
+#   bun run ci:raven:android-tv:build                   the Release APK
+#   bun run ci:raven:android-tv:emulator:wait           waits for the emulator to boot
+#   bun run ci:raven:android-tv:install                 installs the APK on the emulator
 #   bun run ci:app:fixture:wait                       waits for the fixture server
-#   bun run ci:app:android-tv:e2e                     the Maestro flows (takes --skip-nx-cache)
+#   bun run ci:raven:android-tv:e2e                     the Maestro flows (takes --skip-nx-cache)
 set -euo pipefail
 
-JOB=ci:app:android-tv
+JOB=ci:raven:android-tv
 DEVICE='Android TV'
 AVD=raven_tv
 IMAGE='system-images;android-36;android-tv;arm64-v8a'

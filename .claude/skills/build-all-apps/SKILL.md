@@ -113,6 +113,6 @@ Report per device and per app: the branch and commit (`git log --oneline -1`), w
 
 - Installing the desktop app: this skill packages Raven for Mac and leaves `/Applications` alone.
 - Deploying raven and leaving Wren out: every device gets both.
-- Treating a `ci:app:*` run as a deploy: it installs the fixture build, never on a device, and that build cannot reach a real server.
+- Treating a `ci:raven:*` or `ci:wren:*` run as a deploy: it installs the fixture build, never on a device, and that build cannot reach a real server.
 - Running two deploys at once: the prebuilds collide.
 - Asking before taking a TV, a tablet or a phone over, or asking for a device's address: the scripts find them.

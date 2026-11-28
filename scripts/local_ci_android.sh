@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What the device app's Android jobs share on top of local_ci_app.sh, sourced by
-# ci_app_android_tv.sh and ci_app_android.sh once each has named its own:
+# ci_raven_android_tv.sh and ci_raven_android.sh once each has named its own:
 #
 #   JOB           the root script of the whole job, whose steps are `$JOB:<step>`
 #   DEVICE        how the step names and messages call it: "Android TV", "Android phone"
