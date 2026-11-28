@@ -115,17 +115,22 @@ const REFUSALS = {
   [CALLER_KINDS.unverified]: { status: 403, reason: AUTH_REFUSALS.pending },
   [CALLER_KINDS.pending]: { status: 403, reason: AUTH_REFUSALS.pending },
   [CALLER_KINDS.revoked]: { status: 403, reason: AUTH_REFUSALS.revoked },
+  [CALLER_KINDS.suspended]: { status: 403, reason: AUTH_REFUSALS.suspended },
 } as const
 
 type RefusesProps = { route: Route; caller: keyof typeof REFUSALS }
 
+/** The callers with an account that is not approved, whom `me` still answers their own status. */
+const UNAPPROVED_ACCOUNTS: ReadonlySet<keyof typeof REFUSALS> = new Set([
+  CALLER_KINDS.pending,
+  CALLER_KINDS.revoked,
+  CALLER_KINDS.suspended,
+])
+
 /** Whether a route refuses `caller`: every one not open to anyone, but `me` answers any account its own status. */
 const refuses = ({ route, caller }: RefusesProps): boolean =>
   route.account !== ACCOUNT_REQUIREMENTS.anyone &&
-  !(
-    route.account === ACCOUNT_REQUIREMENTS.session &&
-    (caller === CALLER_KINDS.pending || caller === CALLER_KINDS.revoked)
-  )
+  !(route.account === ACCOUNT_REQUIREMENTS.session && UNAPPROVED_ACCOUNTS.has(caller))
 
 it('declares every route exactly as the inventory says', () => {
   const declared = routeMarks(CONTROLLERS)
@@ -195,12 +200,13 @@ it('counts the secret routes as strict and the media plane as media, and every o
 })
 
 describe('the default-deny gate', () => {
-  it('refuses every protected route to anonymous, unverified, pending and revoked callers', async () => {
+  it('refuses every protected route to anonymous, unverified, pending, revoked and suspended callers', async () => {
     const callers = [
       CALLER_KINDS.anonymous,
       CALLER_KINDS.unverified,
       CALLER_KINDS.pending,
       CALLER_KINDS.revoked,
+      CALLER_KINDS.suspended,
     ] as const
     const observed = await Promise.all(
       callers.map(async (caller) => {

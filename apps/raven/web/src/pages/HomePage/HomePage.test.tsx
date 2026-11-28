@@ -405,6 +405,14 @@ describe('HomePage', () => {
     expect(await screen.findByText(/Pin a library/)).toBeInTheDocument()
   })
 
+  it("tells a member the owner's pins fill it, since a member pins nothing", async () => {
+    spies.home.mockImplementation(async () => ({ inProgress: [], shelves: [] }))
+    spies.libraries.mockImplementation(async () => LIBRARIES)
+    renderWithProviders({ ui: <HomePage />, account: fakeAccount({ isOwner: false }) })
+    expect(await screen.findByText(/libraries the owner pins/)).toBeInTheDocument()
+    expect(screen.queryByText(/Pin a library/)).toBeNull()
+  })
+
   // The box is the shell's, over every page; home shows what it finds.
   describe('searching every library', () => {
     const HOME: Home = {
@@ -563,6 +571,20 @@ describe('HomePage', () => {
       renderWithProviders({ ui: <HomePage />, account: fakeAccount() })
       expect(await screen.findByRole('region', { name: 'Films' })).toBeInTheDocument()
       await waitFor(() => expect(screen.queryByRole('region', { name: 'Clips' })).toBeNull())
+    })
+
+    it("leaves out the owner's pin on a library this server does not list for the viewer", async () => {
+      accountPins.mockImplementation(async () => [pin({ libraryId: 7 }), pin({ libraryId: 2 })])
+      renderWithProviders({ ui: <HomePage />, account: fakeAccount({ isOwner: false }) })
+      expect(await screen.findByRole('region', { name: 'Films' })).toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'Clips' })).toBeNull())
+    })
+
+    it('shows every row while the owner pinned only libraries the viewer may not see', async () => {
+      accountPins.mockImplementation(async () => [pin({ libraryId: 7 })])
+      renderWithProviders({ ui: <HomePage />, account: fakeAccount({ isOwner: false }) })
+      expect(await screen.findByRole('region', { name: 'Films' })).toBeInTheDocument()
+      expect(await screen.findByRole('region', { name: 'Clips' })).toBeInTheDocument()
     })
 
     it('shows every library its row while the account pinned none on this server', async () => {

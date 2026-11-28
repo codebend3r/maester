@@ -16,6 +16,9 @@ export const BRAND = {
   paper: '#f1ece2',
 } as const
 
+/** The suspension banner's fill and words, red in every theme, as raven's is. */
+export const SUSPENSION = { fill: '#a8262f', ink: '#ffffff' } as const
+
 /** The handoff's art colours, fixed in every theme: Search's Browse tiles wear them in pairs. */
 export const ART = {
   ink: '#1e1f22',

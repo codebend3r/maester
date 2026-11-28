@@ -94,6 +94,8 @@ type RemoveProps = { table: string; where: Where }
 
 type RpcProps<T> = { name: string; args: Record<string, unknown>; guard: Guard<T> }
 
+type RpcRowsProps<T> = Omit<ListProps<T>, 'table'> & { name: string }
+
 type ReadRowsProps<T> = { response: FetchResponse; guard: Guard<T> }
 
 /** The rows of an answer that pass `guard`; one that does not is left out alone. */
@@ -149,19 +151,25 @@ export const createPostgrest = ({
     })
   }
 
+  /** A table's rows the caller may see, ordered by one column, lowest first. */
+  const list = async <T>({ table, select, guard, orderBy }: ListProps<T>): Promise<T[]> => {
+    const response = await request({
+      path: table,
+      method: HTTP_METHODS.get,
+      query: {
+        [POSTGREST.select]: select,
+        [POSTGREST.order]: `${orderBy}${POSTGREST.ascending}`,
+      },
+    })
+    return readRows({ response, guard })
+  }
+
   return {
-    /** A table's rows the caller may see, ordered by one column, lowest first. */
-    list: async <T>({ table, select, guard, orderBy }: ListProps<T>): Promise<T[]> => {
-      const response = await request({
-        path: table,
-        method: HTTP_METHODS.get,
-        query: {
-          [POSTGREST.select]: select,
-          [POSTGREST.order]: `${orderBy}${POSTGREST.ascending}`,
-        },
-      })
-      return readRows({ response, guard })
-    },
+    list,
+
+    /** The rows a database function with no arguments returns, renamed and ordered as `list` reads a table's. */
+    rpcRows: <T>({ name, ...read }: RpcRowsProps<T>): Promise<T[]> =>
+      list({ table: `${RPC_ROOT}${name}`, ...read }),
 
     /** Adds a row and answers it as the table wrote it. */
     insert: async <T>({ table, row, returning }: InsertProps<T>): Promise<T[]> => {

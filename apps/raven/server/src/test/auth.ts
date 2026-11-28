@@ -30,7 +30,10 @@ export const AUTH_TEST_IDS = {
   revoked: '20000000-0000-4000-8000-000000000004',
   missing: '20000000-0000-4000-8000-000000000005',
   guest: '20000000-0000-4000-8000-000000000006',
+  suspended: '20000000-0000-4000-8000-000000000007',
 } as const
+/** When every fixture account signed up, as the owner's list and a status change answer it. */
+export const AUTH_TEST_SIGNED_UP_AT = '2026-11-28T14:04:00.123456+00:00'
 export const AUTH_TEST_ALGORITHM = 'ES256'
 export const AUTH_TEST_KID = 'raven-auth-test'
 export const AUTH_TEST_CONFIG = {
@@ -114,6 +117,12 @@ export const authFixture = async () => {
       status: MEMBER_STATUSES.revoked,
       isOwner: false,
     },
+    [AUTH_TEST_IDS.suspended]: {
+      id: AUTH_TEST_IDS.suspended,
+      email: 'held@maester.test',
+      status: MEMBER_STATUSES.suspended,
+      isOwner: false,
+    },
   }
   const state: { failure: (typeof AUTH_TEST_FAILURES)[keyof typeof AUTH_TEST_FAILURES] } = {
     failure: AUTH_TEST_FAILURES.none,
@@ -123,6 +132,10 @@ export const authFixture = async () => {
     email,
     status,
     is_owner: isOwner,
+  })
+  const listedRow = (account: Account) => ({
+    ...row(account),
+    signed_up_at: AUTH_TEST_SIGNED_UP_AT,
   })
   const fetcher = vi.fn<AuthFetch>(async ({ url, init }) => {
     if (state.failure === AUTH_TEST_FAILURES.network) throw new Error('Network unavailable')
@@ -158,7 +171,7 @@ export const authFixture = async () => {
       return Response.json(
         Object.values(accounts)
           .slice(body.page_offset, body.page_offset + body.page_size)
-          .map(row),
+          .map(listedRow),
       )
     }
     if (
@@ -172,7 +185,7 @@ export const authFixture = async () => {
       if (target.isOwner) return Response.json({ code: SQL_ERRORS.forbidden }, { status: 403 })
       const changed = { ...target, status: body.member_status }
       accounts[body.member_id] = changed
-      return Response.json([row(changed)])
+      return Response.json([listedRow(changed)])
     }
     throw new Error(`Unexpected auth URL: ${url}`)
   })

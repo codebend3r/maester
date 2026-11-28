@@ -8,6 +8,7 @@ export {
   COVER_MENU_COPY,
   DOWNLOAD_BUTTON_COPY,
   DOWNLOAD_COPY,
+  SUSPENSION_COPY,
   TRACK_MENU_COPY,
   WREN_LOCKUP_COPY,
 } from '@/copy/components'
@@ -210,7 +211,7 @@ export {
 } from '@/menuGroups'
 export { SONG_LEADS, type ShownLead, type SongLead, type SongLeadOf, songLeadOf } from '@/songLead'
 export { TOP_RESULT_KINDS, type TopResult, topResultOf } from '@/search/topResult'
-export { ART, BRAND, ON_PICTURE, type Palette, WREN_PALETTES } from '@/palettes'
+export { ART, BRAND, ON_PICTURE, type Palette, SUSPENSION, WREN_PALETTES } from '@/palettes'
 export {
   COVER_SIZE_OPTIONS,
   HOME_RECENT_CHOICES,

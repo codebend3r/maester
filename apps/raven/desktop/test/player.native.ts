@@ -938,8 +938,9 @@ describe('the desktop player service against headless libmpv', () => {
           await previous
           await load({ fileId: 't1' })
           await sleep(gap)
-          events.splice(0)
           await load({ fileId: 't2' })
+          // Cleared once the load is answered: an event of the first file before the reply is one the page drops.
+          events.splice(0)
           await waitFor({
             label: `the second file playing after a ${gap} ms gap`,
             check: hasSidecar,

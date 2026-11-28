@@ -122,6 +122,9 @@
   --color-range-dv5: #f7a35c;
   // Dolby Vision profile 7, a 4K Blu-ray's dual layer: chartreuse, 13:1, a hue no other chip wears.
   --color-range-dv7: #d4e86a;
+  // The suspension banner is red in every theme, so it never reads as a theme's accent: 6.5:1.
+  --color-suspension: #a8262f;
+  --color-on-suspension: #ffffff;
   // Brand marks keep their own colours in every theme.
   --color-brand-rotten-tomatoes: #d8414a;
   --color-brand-imdb: #e3b45f;

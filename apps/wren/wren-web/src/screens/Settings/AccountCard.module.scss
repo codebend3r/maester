@@ -18,6 +18,14 @@
   background: var(--color-accent);
   color: var(--color-accent-ink);
   font: var(--type-dialog-title);
+  overflow: hidden;
+}
+
+// The picture fills the disc, cut to its circle.
+.picture {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
 }
 
 .name {

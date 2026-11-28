@@ -97,6 +97,7 @@ const ACCOUNT_DATA_PARTS = {
   servers: 'servers',
   serverNames: 'server-names',
   preferences: 'preferences',
+  profile: 'profile',
   pins: 'pins',
   serverLibraries: 'server-libraries',
 } as const
@@ -129,6 +130,8 @@ export const queryKeys = {
     ACCOUNT_DATA_PARTS.preferences,
     userId,
   ],
+  /** The account's own username and picture. */
+  profile: (userId: string | null) => [ACCOUNT_DATA_KEY, ACCOUNT_DATA_PARTS.profile, userId],
   /** The prefix the account's pins share, whoever is signed in. */
   accountPins: [ACCOUNT_DATA_KEY, ACCOUNT_DATA_PARTS.pins],
   /** The libraries the account pinned, on every server. */

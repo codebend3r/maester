@@ -102,6 +102,12 @@ describe('the Pin toggle on the Libraries page', () => {
     expect(spies.pinLibrary).toHaveBeenCalledWith({ serverId: MELEYS_ID, libraryId: 1 })
   })
 
+  it("offers a member no Pin, since everyone reads the owner's pins", async () => {
+    renderWithProviders({ ui: <LibrariesPage />, account: fakeAccount({ isOwner: false }) })
+    await openAll()
+    expect(screen.queryByRole('button', { name: /^Pin / })).toBeNull()
+  })
+
   it("offers no Pin with accounts off, since pins are the account's", async () => {
     renderWithProviders({ ui: <LibrariesPage /> })
     await openAll()

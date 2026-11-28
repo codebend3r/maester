@@ -1,10 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { HTTP_METHODS, APP_CLIENT_CALLS, MEMBER_STATUSES, TRANSCODINGS } from '@raven/core'
+import {
+  HTTP_METHODS,
+  APP_CLIENT_CALLS,
+  MEMBER_STATUSES,
+  TRANSCODINGS,
+  signedUpLabel,
+} from '@raven/core'
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import type { AppServer } from '@raven/native/headless'
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { ActionSheetIOS, StyleSheet } from 'react-native'
+import { ActionSheetIOS, Alert, type AlertButton, StyleSheet } from 'react-native'
 
 import { useAccountSession } from '@/account/session'
 import { Settings } from '@/screens/Settings'
@@ -16,6 +22,7 @@ import {
   PLAYBACK,
   SIGNED_IN,
   WAITING,
+  WAITING_SIGNED_UP_AT,
   adminApi,
 } from '@/test/adminServer'
 import { FILMS, NAS } from '@/test/homeServer'
@@ -136,6 +143,40 @@ describe("the owner's settings on a phone or tablet", () => {
           method: HTTP_METHODS.post,
           path: APP_CLIENT_CALLS.setMemberStatus.path.replace(':id', WAITING.id),
           body: { status: MEMBER_STATUSES.approved },
+        },
+      ]),
+    )
+  })
+
+  it('says when each account signed up', async () => {
+    await renderScreen({ ui: <Settings />, client })
+    await openAdmin()
+    expect(
+      await screen.findByText(signedUpLabel({ signedUpAt: WAITING_SIGNED_UP_AT }) ?? ''),
+    ).toBeTruthy()
+  })
+
+  it('asks before removing access, offering to suspend the account instead', async () => {
+    const asked: { title: string; buttons: AlertButton[] } = { title: '', buttons: [] }
+    jest.spyOn(Alert, 'alert').mockImplementation((title, _message, buttons) => {
+      asked.title = title ?? ''
+      asked.buttons = buttons ?? []
+    })
+    await renderScreen({ ui: <Settings />, client })
+    await openAdmin()
+    await fireEvent.press(
+      await screen.findByRole('button', { name: `Remove access for ${WAITING.email}` }),
+    )
+    expect(asked.title).toBe(`Remove access for ${WAITING.email}?`)
+    expect(asked.buttons.map(({ text }) => text)).toEqual(['Cancel', 'Suspend', 'Remove access'])
+    expect(writes()).toEqual([])
+    asked.buttons.find(({ text }) => text === 'Suspend')?.onPress?.()
+    await waitFor(() =>
+      expect(writes()).toEqual([
+        {
+          method: HTTP_METHODS.post,
+          path: APP_CLIENT_CALLS.setMemberStatus.path.replace(':id', WAITING.id),
+          body: { status: MEMBER_STATUSES.suspended },
         },
       ]),
     )

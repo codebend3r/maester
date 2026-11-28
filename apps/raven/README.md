@@ -13,6 +13,8 @@ raven is the `apps/raven/` folder of an Nx workspace; the [root README](../../RE
 
 Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `RAVEN_WEB_URL` in `apps/raven/.env` and raven runs with accounts `ready`. Both URLs are origins, with HTTPS required except on loopback. No service-role key is used or accepted. Compose already passes the product env file to the server. For a local stack, use `http://127.0.0.1:54321`, the local publishable key and `http://localhost:5175`. See the [database runbook](supabase/README.md) for setup, owner bootstrap and the cutover steps.
 
+A suspended account sees a banner across every app asking it to email the admin. The address is `RAVEN_ADMIN_EMAIL`, which `GET /api/auth/config` hands every client as `adminEmail`; unset, empty or not an email address (which logs a warning at start), it is `admin@maester.tv`, and a client talking to an older server that sends none shows that default too.
+
 With none of the three set, raven runs `off`: open to anyone who reaches it, with the [admin lock](#admin-lock) and the per-browser PIN, exactly as before accounts. With only some set, or set badly, it runs `unavailable`.
 
 | State | When | What the server does |
@@ -38,7 +40,7 @@ The first `ready` start writes `accounts.enforcedAt` into the database. From the
 
 | Endpoint | Access |
 |---|---|
-| `GET /api/auth/config` | Public, safe connection settings only; `off`, `unavailable` or `ready` |
+| `GET /api/auth/config` | Public, safe connection settings only; `off`, `unavailable` or `ready`, the server's id, and the address a suspended account is told to email (`adminEmail`) |
 | `GET /api/me` | Any account session; pending and removed accounts see their own status |
 | `GET /api/auth/members?pageSize=100&pageOffset=0` | Owner only |
 | `POST /api/auth/members/:id/status` | Owner with Bearer; body `{"status":"approved"}` or `{"status":"revoked"}` |

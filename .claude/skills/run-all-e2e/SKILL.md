@@ -39,10 +39,25 @@ A Mac runs 1 to 15; suite 16 runs only on Windows. `bun run e2e --list` prints t
 
 | Flag         | Does                                                                                                |
 | ------------ | --------------------------------------------------------------------------------------------------- |
+| `--parallel` | Runs in lanes: web and Mac (1 to 5) first, then Apple (6 to 10, 14) beside Android (11 to 13, 15)   |
 | `--only 6,7` | Those suites alone, by number                                                                       |
 | `--from 10`  | From that suite on, after a run that stopped                                                        |
 | `--cached`   | Lets Nx restore a suite that already passed with the same inputs: a quick check, not a verification |
 | `--no-retry` | A failure is a failure, with no second try                                                          |
+
+## Cleaning up
+
+Every suite closes what it opened before the next one starts, whether it passed or failed: the simulators it booted (`xcrun simctl shutdown`), the emulators it started (`adb emu kill`), and Simulator, DeviceHub, Xcode or Android Studio if it launched them. The runner takes a snapshot of what is open before each suite and closes only what is new after it, so anything open before the run stays open, and in `--parallel` each device lane closes only its own kind. Each closing is a line in the suite's log.
+
+## Lanes (`--parallel`)
+
+`bun run e2e --parallel` runs the same suites, with the same retry, logs and table, in less time:
+
+1. The web and Mac lane (1 to 5) runs first and alone, since its Playwright suites rebuild the libraries past the cache and a build starts by deleting its `dist`.
+2. The runner then installs, builds the device libraries once and starts the fixture server on 8490, which both device lanes share.
+3. The Apple lane (6 to 10, 14) and the Android lane (11 to 13, 15) run side by side, each in its own order. `RAVEN_E2E_PREPARED=1` tells the device jobs to skip their own install and library build. Their output goes to their logs only; the screen shows each suite's start and result.
+
+Expect it to take about as long as the web lane plus the longer device lane. Both device lanes at once load the Mac heavily (Xcode, Gradle, simulators and emulators): when a flow fails on a timeout here and passes alone, it is load, not the change; rerun it with `--only N`.
 
 ## Before starting
 

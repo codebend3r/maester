@@ -33,6 +33,7 @@ import {
 import { WREN_ROUTES, WREN_SCREENS, configureLibraryChoice } from '@raven/wren-native/headless'
 import { configureWrenPrefs, useWrenPrefs } from '@/stores/wrenPrefs'
 import { CHROMES } from '@/shell/chrome'
+import { SuspensionBanner } from '@/shell/SuspensionBanner'
 import { TabletPlayerBar } from '@/shell/TabletPlayerBar'
 import { TabletSidebar } from '@/shell/TabletSidebar'
 import { useChrome } from '@/shell/useShell'
@@ -133,6 +134,8 @@ export function WrenRoot() {
               <Stack.Screen name={WREN_SCREENS.signIn} />
             </Stack>
           </WrenShell>
+          {/* Over every screen and the chrome, while the signed-in account is suspended. */}
+          {session !== null && <SuspensionBanner session={session} />}
           <ToastHost />
         </GestureHandlerRootView>
       </QueryClientProvider>

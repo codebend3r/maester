@@ -84,10 +84,11 @@ export default {
        * Deno runs the Edge Functions and resolves their imports through each
        * function's deno.json, which knip does not read.
        */
-      entry: ['functions/*/index.ts', 'functions/*/*.test.ts'],
+      entry: ['functions/*/index.ts', 'functions/*/*.test.ts', 'e2e/*.test.ts'],
       paths: {
         '@/alert': ['functions/signup-alert/alert.ts'],
         '@/claim': ['functions/device-sign-in/claim.ts'],
+        '@/env': ['functions/signup-alert/env.ts'],
         '@/template': ['functions/signup-alert/template.ts'],
       },
       ignoreDependencies: ['nodemailer'],

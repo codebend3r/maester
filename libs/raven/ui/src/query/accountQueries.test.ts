@@ -5,18 +5,22 @@ import {
   accountPreferencesQuery,
   accountServersQuery,
   libraryPinsQuery,
+  profileQuery,
   serverNamesQuery,
 } from '@/query/accountQueries'
-import { afterServersChanged } from '@/query/invalidate'
+import { afterPins, afterServersChanged } from '@/query/invalidate'
 import { queryKeys } from '@/query/queryClient'
 
 const SERVER_ID = '30000000-0000-4000-8000-000000000001'
 
+const OWNER_PIN = { serverId: SERVER_ID, libraryId: 2, pinnedAt: '2026-11-28T10:00:00+00:00' }
+
 const client = {
   listServers: mock(async () => []),
-  listPins: mock(async () => []),
+  listPins: mock(async () => [OWNER_PIN]),
   listServerNames: mock(async () => [{ serverId: SERVER_ID, name: 'Vhagar' }]),
   readPreferences: mock(async () => ({ showPinServers: false })),
+  readProfile: mock(async () => ({ username: 'ada_99', avatar: null })),
 }
 
 describe('the account queries', () => {
@@ -25,6 +29,29 @@ describe('the account queries', () => {
     expect(accountPreferencesQuery({ client: null, userId: 'account-1' }).queryFn).toBe(skipToken)
     expect(accountServersQuery({ client: null, userId: 'account-1' }).queryFn).toBe(skipToken)
     expect(libraryPinsQuery({ client, userId: null }).queryFn).toBe(skipToken)
+    expect(profileQuery({ client, userId: null }).queryFn).toBe(skipToken)
+  })
+
+  it("read the owner's pins, which every account sees, under the viewer's own key", async () => {
+    const queryClient = new QueryClient()
+    const pins = libraryPinsQuery({ client, userId: 'member-1' })
+    expect([...pins.queryKey]).toEqual(queryKeys.libraryPins('member-1'))
+    expect(await queryClient.fetchQuery(pins)).toEqual([OWNER_PIN])
+  })
+
+  it('mark the pins stale once the owner pins or unpins, so the next read has the change', async () => {
+    const queryClient = new QueryClient()
+    const { queryKey } = libraryPinsQuery({ client, userId: 'owner-1' })
+    queryClient.setQueryData(queryKey, [])
+    await afterPins(queryClient)
+    expect(queryClient.getQueryState(queryKey)?.isInvalidated ?? false).toBe(true)
+  })
+
+  it("read the account's profile under its own key", async () => {
+    const queryClient = new QueryClient()
+    const profile = profileQuery({ client, userId: 'account-1' })
+    expect([...profile.queryKey]).toEqual(queryKeys.profile('account-1'))
+    expect(await queryClient.fetchQuery(profile)).toEqual({ username: 'ada_99', avatar: null })
   })
 
   it("read the account's server names and preferences, the defaults standing until then", async () => {

@@ -123,6 +123,16 @@ describe('Settings', () => {
     ).toBeTruthy()
   })
 
+  it("wears the account's username from raven in place of its email", async () => {
+    const read = jest
+      .spyOn(accountServers, 'readProfile')
+      .mockResolvedValue({ username: 'ada_99', avatar: 'data:image/webp;base64,UklGRg==' })
+    await openSettings()
+    expect(await screen.findByText('ada_99')).toBeTruthy()
+    expect(screen.queryByText(LISTENER.email)).toBeNull()
+    read.mockRestore()
+  })
+
   it("says when the server can't be reached", async () => {
     mockApi.listLibraries.mockRejectedValue(new Error("raven can't be reached."))
     await openSettings()

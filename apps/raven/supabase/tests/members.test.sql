@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(53);
+select plan(67);
 
 -- Most cases run after the auto-approval window; the window has its own cases below.
 update private.enrolment set approve_until = '-infinity';
@@ -85,6 +85,17 @@ select ok(not has_function_privilege('authenticated', 'private.mail_approval()',
 select ok(not has_function_privilege('authenticated', 'private.post_member_mail(jsonb)', 'EXECUTE'), 'Clients cannot post member emails');
 select ok(not has_table_privilege('authenticated', 'private.enrolment', 'UPDATE'), 'Clients cannot move the approval cutoff');
 
+select throws_ok(
+  $$update public.members set status = 'paused' where id = '10000000-0000-4000-8000-000000000003'$$,
+  '23514', null, 'An unknown status is refused'
+);
+select lives_ok(
+  $$update public.members set status = 'suspended' where id = '10000000-0000-4000-8000-000000000003'$$,
+  'A member can be suspended'
+);
+update public.members set status = 'revoked' where id = '10000000-0000-4000-8000-000000000003';
+update auth.users set created_at = '2026-11-28 14:04:00+00' where id = '10000000-0000-4000-8000-000000000002';
+
 -- Bootstrap uses database-operator privileges, never a public first-signup rule.
 delete from private.owner;
 insert into private.owner (account_id) values ('10000000-0000-4000-8000-000000000001');
@@ -113,7 +124,7 @@ select is(
   'The owner approving a member emails them'
 );
 select throws_ok($$select * from public.set_member_status('10000000-0000-4000-8000-000000000001', 'revoked')$$, '42501', 'The owner cannot be changed here', 'Owner cannot revoke themselves');
-select throws_ok($$select * from public.set_member_status('10000000-0000-4000-8000-000000000002', 'pending')$$, '22023', 'Expected approved or revoked', 'No unsupported status transition');
+select throws_ok($$select * from public.set_member_status('10000000-0000-4000-8000-000000000002', 'pending')$$, '22023', 'Expected approved, revoked or suspended', 'No unsupported status transition');
 select throws_ok($$select * from public.set_member_status('90000000-0000-4000-8000-000000000001', 'approved')$$, 'P0002', 'Verified member not found', 'Nonexistent or unverified account cannot be approved');
 
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
@@ -126,6 +137,52 @@ select is((select status from public.set_member_status('10000000-0000-4000-8000-
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
 select is((select status from public.current_membership()), 'revoked', 'Revocation visible with the same identity');
 select throws_ok($$select * from public.list_members()$$, '42501', 'Only the owner can list members', 'Revoked member cannot list members');
+
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select is(
+  (select signed_up_at from public.list_members() where id = '10000000-0000-4000-8000-000000000002'),
+  '2026-11-28 14:04:00+00'::timestamptz,
+  'The member list says when each account signed up'
+);
+select ok(
+  (select bool_and(signed_up_at is not null) from public.list_members()),
+  'Every member has a sign-up time'
+);
+select is(
+  (select status from public.set_member_status('10000000-0000-4000-8000-000000000002', 'suspended')),
+  'suspended',
+  'Owner can suspend a removed member'
+);
+select is(
+  (select signed_up_at from public.set_member_status('10000000-0000-4000-8000-000000000002', 'suspended')),
+  '2026-11-28 14:04:00+00'::timestamptz,
+  'A status change answers with the sign-up time'
+);
+select throws_ok($$select * from public.set_member_status('10000000-0000-4000-8000-000000000001', 'suspended')$$, '42501', 'The owner cannot be changed here', 'Owner cannot suspend themselves');
+select is(
+  (select count(*)::integer from net.http_request_queue
+    where convert_from(body, 'UTF8')::jsonb = '{"event": "approved", "email": "test-member@maester.test"}'::jsonb),
+  1,
+  'Suspending a member sends nothing'
+);
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+select is((select status from public.current_membership()), 'suspended', 'A suspended member can still read their membership');
+select is((select is_owner from public.current_membership()), false, 'A suspended member owns nothing');
+select throws_ok($$select * from public.list_members()$$, '42501', 'Only the owner can list members', 'Suspended member cannot list members');
+select throws_ok($$select * from public.set_member_status('10000000-0000-4000-8000-000000000002', 'approved')$$, '42501', 'Only the owner can change access', 'A suspended member cannot restore themselves');
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select is(
+  (select status from public.set_member_status('10000000-0000-4000-8000-000000000002', 'approved')),
+  'approved',
+  'Owner can restore a suspended member'
+);
+select is(
+  (select count(*)::integer from net.http_request_queue
+    where convert_from(body, 'UTF8')::jsonb = '{"event": "approved", "email": "test-member@maester.test"}'::jsonb),
+  2,
+  'Restoring a suspended member welcomes them again'
+);
+
 select set_config('request.jwt.claim.sub', '90000000-0000-4000-8000-000000000001', true);
 select is((select count(*)::integer from public.current_membership()), 0, 'Missing membership grants no access');
 

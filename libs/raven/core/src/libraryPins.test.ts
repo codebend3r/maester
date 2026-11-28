@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test'
-import { pinnedIdsOn, pinnedLibrariesOn, pinnedShelvesOf, pinsToggled } from '@/libraryPins'
+import {
+  pinnedIdsListedOn,
+  pinnedIdsOn,
+  pinnedLibrariesOn,
+  pinnedShelvesOf,
+  pinsToggled,
+} from '@/libraryPins'
 
 const HERE = '11111111-2222-4333-8444-555555555555'
 const THERE = '66666666-7777-4888-9999-000000000000'
@@ -18,6 +24,22 @@ describe('pinnedIdsOn', () => {
 
   it('lists none for a server with no id', () => {
     expect(pinnedIdsOn({ pins: PINS, serverId: null })).toEqual([])
+  })
+})
+
+describe('pinnedIdsListedOn', () => {
+  it('leaves out a pin on a library the server does not list for the viewer', () => {
+    expect(pinnedIdsListedOn({ pins: PINS, serverId: HERE, libraries: [{ id: 1 }] })).toEqual([1])
+  })
+
+  it('leaves no pin standing when the viewer sees none of them, so every shelf shows', () => {
+    const pinnedHere = pinnedIdsListedOn({ pins: PINS, serverId: HERE, libraries: [{ id: 2 }] })
+    expect(pinnedHere).toEqual([])
+    expect(pinnedShelvesOf({ shelves: [{ libraryId: 2 }], pinnedHere })).toEqual([{ libraryId: 2 }])
+  })
+
+  it('keeps every pin until the list has been read', () => {
+    expect(pinnedIdsListedOn({ pins: PINS, serverId: HERE, libraries: undefined })).toEqual([3, 1])
   })
 })
 

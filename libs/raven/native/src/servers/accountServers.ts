@@ -7,6 +7,8 @@ import {
   CHECK_OUTCOMES,
   type FetchLike,
   type LibraryPin,
+  type Profile,
+  type ProfileChanges,
   SERVER_CHECK_PROBLEMS,
   type ServerId,
   type ServerName,
@@ -190,6 +192,16 @@ export const accountServersFor = ({ servers, session, fetch }: AccountServersFor
       await (shouldPin
         ? client.pinLibrary({ serverId, libraryId })
         : client.unpinLibrary({ serverId, libraryId }))
+    },
+
+    /** The account's username and picture, or null while there is no account to ask. */
+    readProfile: async (): Promise<Profile | null> => (await accountData())?.readProfile() ?? null,
+
+    /** Writes the parts of the account's profile `changes` names; throws while there is no account to keep it. */
+    setProfile: async (changes: ProfileChanges): Promise<Profile> => {
+      const client = await accountData()
+      if (client === null) throw new Error('There is no account to keep the profile for.')
+      return client.setProfile(changes)
     },
 
     /** Adds the server at `address` to the account, named after its address, and reads the list again. */

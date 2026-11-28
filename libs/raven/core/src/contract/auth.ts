@@ -11,12 +11,15 @@ import {
   optional,
   union,
   literal,
+  matching,
 } from '@/schema'
 
 export const MEMBER_STATUSES = {
   pending: 'pending',
   approved: 'approved',
   revoked: 'revoked',
+  /** Signed in and kept, but served nothing until the owner restores access. */
+  suspended: 'suspended',
 } as const
 export const isMemberStatus = oneOf(Object.values(MEMBER_STATUSES))
 
@@ -66,17 +69,24 @@ export const AUTH_ROUTES = {
 
 export const isAccountId = isUuid
 
-/** The server's own id beside its auth state; left out by a server older than multi-server support. */
-const serverIdField = { serverId: optional(isServerId) }
+/** One address, `name@host.tld`, with no space and one `@`: the shape a `mailto:` link takes. */
+export const isEmailAddress = matching(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)
+
+/**
+ * What the server says beside its auth state in every state: its own id, left out by a server
+ * older than multi-server support, and the address a suspended account writes to, left out by a
+ * server older than `RAVEN_ADMIN_EMAIL`.
+ */
+const serverFields = { serverId: optional(isServerId), adminEmail: optional(isEmailAddress) }
 
 export const isAuthConfig = union(
   object({
     state: oneOf([AUTH_CONFIG_STATES.off, AUTH_CONFIG_STATES.unavailable]),
-    ...serverIdField,
+    ...serverFields,
   }),
   object({
     state: literal(AUTH_CONFIG_STATES.ready),
-    ...serverIdField,
+    ...serverFields,
     supabaseUrl: isString,
     publishableKey: isString,
     webUrl: isString,
@@ -90,11 +100,13 @@ export const isAccount = object({
   email: isString,
   status: isMemberStatus,
   isOwner: isBoolean,
+  /** When the account signed up, an ISO timestamp: on the owner's member list, left out by `/api/me` and an older server. */
+  signedUpAt: optional(isString),
 })
 export type Account = Infer<typeof isAccount>
 export const isAccountList = listOf(isAccount)
 export const isMemberStatusChange = object({
-  status: oneOf([MEMBER_STATUSES.approved, MEMBER_STATUSES.revoked]),
+  status: oneOf([MEMBER_STATUSES.approved, MEMBER_STATUSES.revoked, MEMBER_STATUSES.suspended]),
 })
 export type MemberStatusChange = Infer<typeof isMemberStatusChange>
 
@@ -102,6 +114,7 @@ export const AUTH_REFUSALS = {
   signedOut: 'signed_out',
   pending: 'pending',
   revoked: 'revoked',
+  suspended: 'suspended',
   notOwner: 'not_owner',
   unavailable: 'unavailable',
 } as const

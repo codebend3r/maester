@@ -3,7 +3,9 @@ import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   type Account,
+  type AuthConfig,
   ApiError,
+  DEFAULT_ADMIN_EMAIL,
   AUTH_CONFIG_STATES,
   AUTH_REFUSALS,
   MEMBER_STATUSES,
@@ -24,6 +26,8 @@ type SignOutResult = Awaited<ReturnType<AuthClient['signOut']>>
 
 const WAITING = { name: 'Waiting for approval' } as const
 const REMOVED = { name: 'Your access was removed' } as const
+const SUSPENDED = { name: 'Your access is suspended' } as const
+const BANNER = { name: 'Account suspended' } as const
 const CHECK_FAILED = 'Could not check. Try again.'
 
 type RefusalProps = { status: number; reason: ApiError['refusal'] }
@@ -103,6 +107,24 @@ describe('PendingPage', () => {
       renderPending()
 
       expect(await screen.findByRole('heading', { level: 1, ...REMOVED })).toBeVisible()
+    })
+  })
+
+  describe('a suspended account', () => {
+    it('says so and offers the same two buttons', async () => {
+      answers(fakeAccount({ status: MEMBER_STATUSES.suspended }))
+      renderPending()
+
+      expect(await screen.findByRole('heading', { level: 1, ...SUSPENDED })).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Check again' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled()
+    })
+
+    it('says so when the server refuses with suspended', async () => {
+      getMe.mockRejectedValue(refused({ reason: AUTH_REFUSALS.suspended }))
+      renderPending()
+
+      expect(await screen.findByRole('heading', { level: 1, ...SUSPENDED })).toBeVisible()
     })
   })
 
@@ -322,14 +344,53 @@ describe('PendingPage', () => {
   })
 
   describe('in the app', () => {
-    type RenderAppProps = { route: string }
+    type RenderAppProps = { route: string; authConfig?: AuthConfig }
 
-    const renderApp = ({ route }: RenderAppProps) =>
-      renderAuthPage({ path: '*', page: <AppRoutes />, route, isSignedIn: true })
+    const renderApp = ({ route, authConfig }: RenderAppProps) =>
+      renderAuthPage({ path: '*', page: <AppRoutes />, route, isSignedIn: true, authConfig })
+
+    it("lays the suspension banner over the page, with a link to email the server's admin", async () => {
+      getMe.mockResolvedValue(fakeAccount({ status: MEMBER_STATUSES.suspended }))
+      renderApp({
+        route: '/libraries/3',
+        authConfig: { ...readyConfig, adminEmail: 'owner@example.com' },
+      })
+
+      const banner = await screen.findByRole('complementary', BANNER)
+      expect(banner).toHaveTextContent(
+        'Your account is currently suspended. Email owner@example.com to ask about it.',
+      )
+      expect(screen.getByRole('link', { name: 'owner@example.com' })).toHaveAttribute(
+        'href',
+        'mailto:owner@example.com',
+      )
+    })
+
+    it('links the default address when the server names none', async () => {
+      getMe.mockResolvedValue(fakeAccount({ status: MEMBER_STATUSES.suspended }))
+      renderApp({ route: '/libraries/3' })
+
+      expect(await screen.findByRole('complementary', BANNER)).toHaveTextContent(
+        `Email ${DEFAULT_ADMIN_EMAIL} to ask about it.`,
+      )
+      expect(screen.getByRole('link', { name: DEFAULT_ADMIN_EMAIL })).toHaveAttribute(
+        'href',
+        `mailto:${DEFAULT_ADMIN_EMAIL}`,
+      )
+    })
+
+    it('shows no banner to an account that is not suspended', async () => {
+      getMe.mockResolvedValue(fakeAccount({ status: MEMBER_STATUSES.pending }))
+      renderApp({ route: '/libraries/3' })
+
+      expect(await screen.findByRole('heading', { level: 1, ...WAITING })).toBeVisible()
+      expect(screen.queryByRole('complementary', BANNER)).toBeNull()
+    })
 
     it.each([
       ['pending', MEMBER_STATUSES.pending, WAITING],
       ['revoked', MEMBER_STATUSES.revoked, REMOVED],
+      ['suspended', MEMBER_STATUSES.suspended, SUSPENDED],
     ])(
       'takes a %s account from the library to this page and stays, with no shell or library data',
       async (_name, status, heading) => {

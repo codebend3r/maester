@@ -9,6 +9,7 @@ import type { ShelfCard } from '@/queries/cards'
 import { type HeroSlide, heroSlidesOf } from '@/queries/heroSlides'
 import { type ShelfView, homeShelvesOf } from '@/queries/homeShelves'
 import { showArtIdsOf } from '@/queries/showArt'
+import { useOwnerId } from '@/account/useOwnerId'
 import { usePinnedHere } from '@/queries/accountPins'
 import { openPinned, usePinnedLibraries } from '@/queries/pinnedLibraries'
 import { useShowArts } from '@/queries/useShowArts'
@@ -108,7 +109,8 @@ const NO_ALBUMS: readonly AlbumShelf[] = []
 const ServerHome = ({ session }: ServerHomeProps) => {
   const { server, api, queries } = session
   const home = useQuery(queries.homeQuery)
-  const pinnedHere = usePinnedHere()
+  const pinnedHere = usePinnedHere({ queries })
+  const isOwner = useOwnerId(session) !== null
   const pinnedLibraries = usePinnedLibraries({ queries })
   const hero = useQuery(queries.heroQuery)
   const albums = useQuery(queries.homeAlbumsQuery)
@@ -194,7 +196,8 @@ const ServerHome = ({ session }: ServerHomeProps) => {
   const isLoading = failure === null && ((!isBare && shelves.length === 0) || hero.isPending)
   const notice = ((): string | null => {
     if (failure !== null) return failure.message
-    return isBare ? HOME_COPY.bare : null
+    if (!isBare) return null
+    return isOwner ? HOME_COPY.bare : HOME_COPY.bareForMembers
   })()
 
   const view: ViewOf<HomeViewProps> = isLoading

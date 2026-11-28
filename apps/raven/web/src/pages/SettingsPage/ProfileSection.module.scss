@@ -1,0 +1,87 @@
+// The picture above the username, spaced as a section's settings are.
+.profile {
+  display: grid;
+  gap: var(--space-5);
+}
+
+// The picture beside what changes it.
+.picture {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  grid-template-areas: 'face controls';
+  align-items: center;
+  gap: var(--space-3);
+}
+
+// The letter grows to fill the circle it wears when there is no picture.
+.face {
+  grid-area: face;
+  width: 5rem;
+  height: 5rem;
+  background: var(--color-moss);
+  color: var(--color-bark);
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+}
+
+.pictureControls {
+  grid-area: controls;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.pictureActions {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: var(--space-2);
+}
+
+// The username field and Save beside it, what it takes under them.
+.username {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 36rem;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'input save';
+  gap: var(--space-2);
+}
+
+.input {
+  grid-area: input;
+  background-color: var(--color-deep);
+}
+
+.save {
+  grid-area: save;
+}
+
+.hint {
+  color: var(--color-lichen);
+  font-size: var(--font-size-sm);
+}
+
+.message {
+  font-size: var(--font-size-sm);
+}
+
+@media (max-width: 30rem) {
+  .picture {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'face'
+      'controls';
+  }
+
+  .pictureActions {
+    grid-auto-flow: row;
+  }
+}

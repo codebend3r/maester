@@ -25,11 +25,18 @@ describe('account contract boundaries', () => {
     expect(isAccount({ ...account, status: 'invented-status' })).toBe(false)
     expect(isAccount({ ...account, isOwner: 'true' })).toBe(false)
     expect(isAccount({ ...account, isOwner: undefined })).toBe(false)
+    expect(isAccount({ ...account, status: MEMBER_STATUSES.suspended })).toBe(true)
+  })
+
+  it('reads the sign-up time the member list sends, and an account without one', () => {
+    expect(isAccount({ ...account, signedUpAt: '2026-11-28T14:04:00+00:00' })).toBe(true)
+    expect(isAccount({ ...account, signedUpAt: 1764338640 })).toBe(false)
   })
 
   it('allows approval/removal but not an invented role or pending write', () => {
     expect(isMemberStatusChange({ status: MEMBER_STATUSES.approved })).toBe(true)
     expect(isMemberStatusChange({ status: MEMBER_STATUSES.revoked })).toBe(true)
+    expect(isMemberStatusChange({ status: MEMBER_STATUSES.suspended })).toBe(true)
     expect(isMemberStatusChange({ status: MEMBER_STATUSES.pending })).toBe(false)
     expect(isMemberStatusChange({ role: 'admin' })).toBe(false)
   })
@@ -53,6 +60,17 @@ describe('account contract boundaries', () => {
     const serverId = '30000000-0000-4000-8000-000000000001'
     expect(isAuthConfig({ state: AUTH_CONFIG_STATES.off, serverId })).toBe(true)
     expect(isAuthConfig({ state: AUTH_CONFIG_STATES.off, serverId: 'not-a-uuid' })).toBe(false)
+  })
+
+  it('carries the admin address in every state, and lets an older server leave it out', () => {
+    const adminEmail = 'owner@example.com'
+    expect(isAuthConfig({ state: AUTH_CONFIG_STATES.off, adminEmail })).toBe(true)
+    expect(isAuthConfig({ state: AUTH_CONFIG_STATES.unavailable, adminEmail })).toBe(true)
+    expect(isAuthConfig({ state: AUTH_CONFIG_STATES.off })).toBe(true)
+    expect(isAuthConfig({ state: AUTH_CONFIG_STATES.off, adminEmail: 'not an address' })).toBe(
+      false,
+    )
+    expect(isAuthConfig({ state: AUTH_CONFIG_STATES.off, adminEmail: 42 })).toBe(false)
   })
 
   it('validates machine-readable refusals without accepting unknown reasons', () => {

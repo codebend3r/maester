@@ -1,10 +1,12 @@
-import { type Account, PAGE_PATHS } from '@raven/core'
+import { type Account, PAGE_PATHS, shownNameOf } from '@raven/core'
 import { Icon } from '@raven/ui'
 import { useId } from 'react'
 import { Link } from 'react-router-dom'
 import { ACCOUNT_MENU_COPY } from '@/components/AccountMenu/copy'
+import { Avatar } from '@/components/Avatar/Avatar'
 import { ACCESS_KINDS, useAccessState } from '@/lib/accessState'
 import { useMenu } from '@/lib/useMenu'
+import { useProfile } from '@/lib/profile'
 import { useSignOut } from '@/lib/useSignOut'
 import styles from '@/components/AccountMenu/AccountMenu.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
@@ -15,6 +17,9 @@ const Menu = ({ account }: MenuProps) => {
   const id = useId()
   const { isOpen, toggle, close, root, trigger, list, onKeyDown } = useMenu()
   const end = useSignOut()
+  const profile = useProfile().data
+  const name = shownNameOf({ profile, email: account.email })
+  const hasUsername = !!profile?.username
 
   return (
     <div ref={root} className={styles.account}>
@@ -26,17 +31,18 @@ const Menu = ({ account }: MenuProps) => {
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls={id}
-        title={account.email}
+        title={name}
         onClick={toggle}
       >
-        {account.email.charAt(0).toUpperCase()}
+        <Avatar profile={profile} email={account.email} />
       </button>
       {isOpen && (
         <section className={styles.popover} aria-labelledby={`${id}-email`}>
           <header className={styles.head}>
             <p id={`${id}-email`} className={styles.email}>
-              {account.email}
+              {name}
             </p>
+            {hasUsername && <p className={styles.address}>{account.email}</p>}
             <p className={styles.role}>
               {account.isOwner ? ACCOUNT_MENU_COPY.owner : ACCOUNT_MENU_COPY.member}
             </p>
@@ -85,10 +91,11 @@ const Menu = ({ account }: MenuProps) => {
 }
 
 /**
- * The round button in a page's corner for whoever is signed in, wearing the
- * first letter of their address, and the menu it opens: the address and
- * whether it is the owner's, then Settings and Sign out. Escape, Tab or a
- * click elsewhere closes it. Only an approved account has one.
+ * The round button in a page's corner for whoever is signed in, wearing their
+ * profile picture or the first letter of their username or address, and the
+ * menu it opens: their username and address and whether it is the owner's,
+ * then Settings and Sign out. Escape, Tab or a click elsewhere closes it. Only
+ * an approved account has one.
  */
 export const AccountMenu = () => {
   const access = useAccessState()

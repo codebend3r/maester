@@ -49,6 +49,7 @@ export {
   accountPreferencesQuery,
   accountServersQuery,
   libraryPinsQuery,
+  profileQuery,
   serverLibrariesQuery,
   serverNamesQuery,
 } from '@/query/accountQueries'
@@ -128,6 +129,7 @@ export { mediaMutationsFor, useServerMediaMutations } from '@/query/useMediaMuta
 export { useTrackFavourite } from '@/query/useTrackFavourite'
 export { useChooseArtistBackground } from '@/query/useChooseArtistBackground'
 export { useIsOwner } from '@/query/useIsOwner'
+export { type Suspension, useSuspension } from '@/query/useSuspension'
 export {
   musicFavouritesFor,
   useServerAlbumFavourite,

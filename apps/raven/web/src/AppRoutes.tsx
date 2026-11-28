@@ -7,6 +7,7 @@ import { AuthGate } from '@/components/AuthGate/AuthGate'
 import { RavenLoader } from '@/components/RavenLoader/RavenLoader'
 import { HomeSkeleton } from '@/pages/HomePage/HomeSkeleton'
 import { PendingPage } from '@/pages/PendingPage/PendingPage'
+import { SuspensionBanner } from '@/components/SuspensionBanner/SuspensionBanner'
 import { NOW_PLAYING_PATH, PLAYLIST_ROUTE } from '@/lib/music'
 import { MUSIC_PATHS } from '@/lib/musicPaths'
 import { MUSIC_LIBRARY_SECTIONS } from '@/pages/MusicLibraryPage/sections'
@@ -340,6 +341,8 @@ export const AppRoutes = () => {
           <Route path={APP_PATHS.get} element={<GetPage />} />
         </Routes>
       </Suspense>
+      {/* Over every page, the gate's own included, while the account is suspended. */}
+      <SuspensionBanner />
       {/* Over any page, the player too: whatever sits in a locked library asks for the PIN. */}
       {/* Toasts outlast the page that raised them, as Report this error's does the player. */}
       <Toaster />

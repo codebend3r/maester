@@ -10,6 +10,9 @@ export const HOME_COPY = {
   gatheringHero: 'Gathering the newest titles',
   gatheringLibraries: 'Gathering your libraries',
   bare: 'Nothing to show yet. Pin a library in its settings and its newest videos show here, and whatever you start watching waits at the top.',
+  /** A member pins nothing: the owner's pins choose everyone's rows. */
+  bareForMembers:
+    'Nothing to show yet. The newest videos of the libraries the owner pins show here, and whatever you start watching waits at the top.',
   continueWatching: 'Continue watching',
   timeLeft: (left: string) => `${left} left`,
   playTitle: (title: string) => `Play ${title}`,

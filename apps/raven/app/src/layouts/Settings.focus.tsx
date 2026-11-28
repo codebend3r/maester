@@ -24,12 +24,12 @@ import { TV_GUTTER, TV_SIZES } from '@/theme/tvSizes'
 import { themedStyles } from '@/theme/useTheme'
 import { type SettingsPartStyles, settingsPartsFor } from '@/layouts/settingsParts'
 
-const usePartStyles = (): SettingsPartStyles => {
-  const styles = useStyles()
-  return { section: styles.section, heading: styles.heading, note: styles.note, line: styles.line }
-}
+// A function, since `useStyles` is made further down, after the parts are.
+const usePartStyles = (): SettingsPartStyles => useStyles()
 
-const { SettingsSection, SettingsLine } = settingsPartsFor({ useStyles: usePartStyles })
+const { SettingsSection, SettingsLine, SettingsProfile } = settingsPartsFor({
+  useStyles: usePartStyles,
+})
 
 /** What a TV toggle says it is set to. */
 const TOGGLE_STATES = { on: 'On', off: 'Off' } as const
@@ -211,6 +211,8 @@ export const focusSettings: SettingsKit = {
   SettingsFact,
   SettingsChoice,
   SettingsTabs,
+  SettingsProfile,
+  canEditProfile: false,
 }
 
 const useStyles = themedStyles((colours) =>
@@ -222,6 +224,23 @@ const useStyles = themedStyles((colours) =>
       paddingHorizontal: TV_GUTTER,
     },
     title: { color: colours.text, fontSize: TV_SIZES.textXl, fontWeight: 'bold' },
+    profile: { flexDirection: 'row', alignItems: 'center', gap: TV_SIZES.space4 },
+    avatar: { width: TV_SIZES.space8, height: TV_SIZES.space8, borderRadius: TV_SIZES.radiusPill },
+    initialPlate: {
+      width: TV_SIZES.space8,
+      height: TV_SIZES.space8,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: TV_SIZES.radiusPill,
+      backgroundColor: colours.quiet,
+    },
+    initial: { color: colours.text, fontSize: TV_SIZES.textXl, fontWeight: '600' },
+    profileName: {
+      flexShrink: 1,
+      color: colours.text,
+      fontSize: TV_SIZES.textXl,
+      fontWeight: '600',
+    },
     section: { gap: TV_SIZES.space3 },
     heading: { color: colours.text, fontSize: TV_SIZES.textXl, fontWeight: 'bold' },
     note: { color: colours.muted, fontSize: TV_SIZES.text },

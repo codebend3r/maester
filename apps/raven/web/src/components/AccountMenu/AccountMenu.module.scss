@@ -4,10 +4,11 @@
   display: grid;
 }
 
-// The theme button's shape, filled with moss so the letter reads.
+// The theme button's shape, filled with moss so the letter reads; a picture covers it.
 .trigger {
   display: grid;
   place-items: center;
+  overflow: hidden;
   width: var(--field-size);
   height: var(--field-size);
   padding: 0;
@@ -54,6 +55,12 @@
 .email {
   font-size: var(--font-size-sm);
   font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.address {
+  color: var(--color-lichen);
+  font-size: var(--font-size-xs);
   overflow-wrap: anywhere;
 }
 

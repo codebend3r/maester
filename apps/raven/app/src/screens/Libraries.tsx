@@ -17,7 +17,7 @@ import { ROUTE_TARGETS, hrefOf } from '@/routes'
 import { LIBRARIES_COPY } from '@/screens/copy'
 import { useLibraryCardWork } from '@/screens/libraryCardWork'
 
-/** Whose card it is: the owner's carries the library's buttons, folded away until opened; anyone else's only opens the library. */
+/** Whose card it is: the owner's carries Pin and the library's buttons, folded away until opened; anyone else's only opens the library. */
 const CARD_ROLES = { owner: 'owner', viewer: 'viewer' } as const
 
 type CardRole = (typeof CARD_ROLES)[keyof typeof CARD_ROLES]
@@ -64,11 +64,13 @@ const OwnerLibraryCard = ({ api, library, card, onToggle }: LibraryEntryProps) =
   )
 }
 
-/** Anyone else's card: its picture, icon, name and counts, pressed to open the library, and Pin. */
-const ViewerLibraryCard = ({ library, card }: LibraryEntryProps) => {
-  const pin = useCardPin(library)
-  return <LibraryCard {...card} actions={[]} lines={[]} pin={pin} toggle={null} />
-}
+/**
+ * Anyone else's card: its picture, icon, name and counts, pressed to open the library. It has no
+ * Pin, since every account reads the owner's pins and only the owner chooses them.
+ */
+const ViewerLibraryCard = ({ card }: LibraryEntryProps) => (
+  <LibraryCard {...card} actions={[]} lines={[]} pin={null} toggle={null} />
+)
 
 const LIBRARY_CARDS = {
   [CARD_ROLES.owner]: OwnerLibraryCard,
@@ -168,8 +170,9 @@ const ServerLibraries = ({ session }: ServerLibrariesProps) => {
  * the web's Libraries page lays them out: a card each, stacked full width, with its newest
  * video's picture, its icon, its name and its counts, opening it as the side menu's row does (a
  * music library on its albums). The owner's cards also open, by their chevron, onto the
- * library's scans and the rest of its work. Each card's Pin keeps the library in the account's
- * pins for this server, which the menus list and Home's shelves follow. Each server gets a page
+ * library's scans and the rest of its work, and carry Pin, which keeps the library in the owner's
+ * pins for this server: every account's menus list them and its Home's shelves follow, so a
+ * member's card has no Pin. Each server gets a page
  * of its own, which lists that server's libraries only.
  */
 export const Libraries = () => {

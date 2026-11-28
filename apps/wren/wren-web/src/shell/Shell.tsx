@@ -10,6 +10,7 @@ import { NowPlayingBar } from '@/shell/NowPlayingBar/NowPlayingBar'
 import { TABS } from '@/shell/places'
 import { PlayerBar } from '@/shell/PlayerBar/PlayerBar'
 import { Sidebar } from '@/shell/Sidebar/Sidebar'
+import { SuspensionBanner } from '@/shell/SuspensionBanner/SuspensionBanner'
 import { usePlayPauseKey } from '@/shell/usePlayPauseKey'
 import { useScrollReset } from '@/shell/useScrollReset'
 import { FORM_FACTORS, type FormFactor, useFormFactor } from '@/theme/formFactor'
@@ -109,6 +110,7 @@ export function Shell() {
         <>
           <AudioHost api={api} deviceSpotOf={deviceSpotOf} />
           <KeepSongProgress />
+          <SuspensionBanner />
         </>
       )}
       <Frame chrome={isOpen ? chrome : CHROMES.bare}>

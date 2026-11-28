@@ -10,7 +10,13 @@ import {
 import { tokenReaderOf } from '@raven/native/headless'
 import { designTokenValues, themeTokens } from '@raven/ui/designTokens'
 
-import { CHIP_TOKENS, OVER_PICTURE_TOKENS, PALETTE_TOKENS, RATING_TOKENS } from '@/theme/tokenNames'
+import {
+  CHIP_TOKENS,
+  OVER_PICTURE_TOKENS,
+  PALETTE_TOKENS,
+  RATING_TOKENS,
+  SUSPENSION_TOKENS,
+} from '@/theme/tokenNames'
 
 const READER = "raven's app"
 
@@ -45,6 +51,12 @@ export const RATING_COLOURS = {
   [RATING_SOURCES.metacritic]: fixed(RATING_TOKENS.metacritic),
   [RATING_SOURCES.tmdb]: fixed(RATING_TOKENS.tmdb),
 } as const satisfies Record<RatingSource, string>
+
+/** The suspension banner's red and its words, the same in every theme. */
+export const SUSPENSION_COLOURS = {
+  fill: fixed(SUSPENSION_TOKENS.fill),
+  ink: fixed(SUSPENSION_TOKENS.ink),
+} as const satisfies Record<keyof typeof SUSPENSION_TOKENS, string>
 
 /**
  * A theme as the app wears it: its colours, the ones it wears over the video, and whether its

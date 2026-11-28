@@ -664,7 +664,7 @@ export const heroPickEdits = ({ itemId, isShown }: HeroPickChange): Edit[] => [
 
 type MemberStatusEditsProps = { userId: string; id: string; change: MemberStatusChange }
 
-/** An account approved or revoked by the owner `userId`: its row moves to its new tab. */
+/** An account approved, revoked or suspended by the owner `userId`: its row moves to its new tab. */
 export const memberStatusEdits = ({ userId, id, change }: MemberStatusEditsProps): Edit[] => [
   editKey<Account[]>({
     queryKey: queryKeys.members(userId),

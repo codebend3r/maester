@@ -34,6 +34,7 @@ import {
 } from '@/layouts'
 import { COMING_SOON_COPY } from '@/queries/comingSoonCopy'
 import type { AppQueries } from '@/queries/useAppQueries'
+import { ProfileSettings } from '@/screens/ProfileSettings'
 import { SETTINGS_COPY } from '@/screens/copy'
 import { useAppPrefs } from '@/stores/appPrefs'
 import { THEME_PICKER } from '@/theme/themeOptions'
@@ -184,17 +185,24 @@ export const SubtitlesPanel = () => {
   )
 }
 
-/** Account: who is signed in, and Sign out, which sends the viewer back to sign-in. */
+/**
+ * Account: the account's profile while someone is signed in, then who is signed in and Sign
+ * out, which sends the viewer back to sign-in.
+ */
 export const AccountPanel = () => {
   const email = useAccountSession((state) => state.session?.email ?? null)
+  const userId = useAccountSession((state) => state.session?.userId ?? null)
   const signOut = useAccountSession((state) => state.signOut)
   return (
-    <SettingsSection
-      note={email === null ? null : SETTINGS_COPY.signedInAs(email)}
-      title={SETTINGS_COPY.account}
-    >
-      <SettingsButton isDisabled={false} onPress={signOut} text={SETTINGS_COPY.signOut} />
-    </SettingsSection>
+    <>
+      {email !== null && userId !== null && <ProfileSettings email={email} userId={userId} />}
+      <SettingsSection
+        note={email === null ? null : SETTINGS_COPY.signedInAs(email)}
+        title={SETTINGS_COPY.account}
+      >
+        <SettingsButton isDisabled={false} onPress={signOut} text={SETTINGS_COPY.signOut} />
+      </SettingsSection>
+    </>
   )
 }
 

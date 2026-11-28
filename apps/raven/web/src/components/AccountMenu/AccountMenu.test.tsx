@@ -1,13 +1,14 @@
-import { afterEach, describe, expect, it, mock } from 'bun:test'
+import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { type Account, MEMBER_STATUSES } from '@raven/core'
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { AccountMenu } from '@/components/AccountMenu/AccountMenu'
+import { accountDataFor } from '@/lib/accountData'
 import type { AuthClient } from '@/lib/authClient'
 import { queryKeys } from '@raven/ui/headless'
 import { useAuthSession } from '@/stores/authSession'
-import { ACCOUNT_ID, fakeAccount, fakeAuthClient } from '@/test/authClient'
+import { ACCOUNT_ID, fakeAccount, fakeAuthClient, readyConfig } from '@/test/authClient'
 import { held } from '@/test/held'
 import { renderWithProviders } from '@/test/render'
 
@@ -69,6 +70,20 @@ describe('AccountMenu', () => {
     expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute('href', '/settings')
     expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveFocus()
     expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeEnabled()
+  })
+
+  it("wears the account's picture and goes by its username, its address under it", async () => {
+    const readProfile = spyOn(accountDataFor(readyConfig), 'readProfile').mockImplementation(
+      async () => ({ username: 'lovelace', avatar: 'data:image/webp;base64,UklGRg==' }),
+    )
+    const user = userEvent.setup()
+    renderMenu()
+    await waitFor(() => expect(trigger()).toHaveAttribute('title', 'lovelace'))
+    expect(trigger().querySelector('img')).toHaveAttribute('src', 'data:image/webp;base64,UklGRg==')
+    await user.click(trigger())
+    expect(screen.getByText('lovelace')).toBeVisible()
+    expect(screen.getByText('jordan@example.com')).toBeVisible()
+    readProfile.mockRestore()
   })
 
   it('names the owner as the owner', async () => {

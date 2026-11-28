@@ -142,6 +142,7 @@ export type MediaSources = {
 export const ACCOUNT_ACCESS_MESSAGES = {
   signInAgain: (name: string): string => `Sign in to ${name} again.`,
   removed: (name: string): string => `Your access to ${name} was removed.`,
+  suspended: (name: string): string => `Your access to ${name} is suspended.`,
 } as const
 
 type AccountAccessMessageOfProps = { reason: AuthRefusal['reason']; name: string }
@@ -159,6 +160,8 @@ const accountAccessMessageOf = ({ reason, name }: AccountAccessMessageOfProps): 
     case AUTH_REFUSALS.revoked:
     case AUTH_REFUSALS.notOwner:
       return ACCOUNT_ACCESS_MESSAGES.removed(name)
+    case AUTH_REFUSALS.suspended:
+      return ACCOUNT_ACCESS_MESSAGES.suspended(name)
     case AUTH_REFUSALS.unavailable:
       return null
     default: {

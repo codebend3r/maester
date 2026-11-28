@@ -243,6 +243,25 @@ describe('Settings', () => {
     named.mockRestore()
   })
 
+  it("wears the account's username and picture from raven, else its email and initial", async () => {
+    const avatar = 'data:image/webp;base64,UklGRg=='
+    const read = spyOn(accountDataFor(readyConfig), 'readProfile').mockResolvedValue({
+      username: 'ada_99',
+      avatar,
+    })
+    renderNamed()
+    expect(await screen.findByText('ada_99')).toBeInTheDocument()
+    expect(screen.queryByText(LISTENER.email)).toBeNull()
+    expect(document.querySelector(`img[src="${avatar}"]`)).not.toBeNull()
+    cleanup()
+    read.mockResolvedValue({ username: null, avatar: null })
+    renderNamed()
+    expect(await screen.findByText(LISTENER.email)).toBeInTheDocument()
+    expect(screen.getByText('L')).toBeInTheDocument()
+    expect(document.querySelector('img[src^="data:"]')).toBeNull()
+    read.mockRestore()
+  })
+
   it('has nothing of the downloads or the cellular stream', () => {
     renderSignedIn()
     expect(screen.queryByRole('heading', { name: SETTINGS_COPY.downloads })).toBeNull()

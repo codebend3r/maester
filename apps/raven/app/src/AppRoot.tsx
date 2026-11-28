@@ -19,6 +19,7 @@ import { Appearance, StatusBar, StyleSheet, View } from 'react-native'
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAccountSession } from '@/account/session'
+import { SuspensionBanner } from '@/account/SuspensionBanner'
 import { DOWNLOAD_DEVICE } from '@/downloads/downloadDevice'
 import { clearOnServerSwitch } from '@/queries/serverCache'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
@@ -208,6 +209,8 @@ const AppRoutes = () => {
         {stripEdge === STRIP_EDGES.bottom && strip}
         {/* An iPhone's tab bar along the foot, or an iPad's side menu over the routes and the strip. */}
         {hasNav && <DeviceNav key={session.server.id} session={session} />}
+        {/* Over every screen and the navigation, while the signed-in account is suspended. */}
+        {hasNav && <SuspensionBanner session={session} />}
         {/* The sheets raven draws where the system has none, over everything else. */}
         <DrawnSheetHost />
       </View>

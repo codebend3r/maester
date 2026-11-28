@@ -7,4 +7,5 @@ export const STATUS_NAMES = {
   [MEMBER_STATUSES.pending]: 'Pending',
   [MEMBER_STATUSES.approved]: 'Approved',
   [MEMBER_STATUSES.revoked]: 'Removed',
+  [MEMBER_STATUSES.suspended]: 'Suspended',
 } as const satisfies Record<MemberStatus, string>

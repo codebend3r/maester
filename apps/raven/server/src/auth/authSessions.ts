@@ -41,6 +41,8 @@ export const requireApproved = (account: Account): void => {
       throw authFailure(AUTH_REFUSALS.pending)
     case MEMBER_STATUSES.revoked:
       throw authFailure(AUTH_REFUSALS.revoked)
+    case MEMBER_STATUSES.suspended:
+      throw authFailure(AUTH_REFUSALS.suspended)
     default: {
       const unreachable: never = account.status
       throw new Error(`Unknown membership: ${unreachable}`)

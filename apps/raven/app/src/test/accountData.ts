@@ -1,6 +1,8 @@
 import {
   ACCOUNT_COLUMNS,
   ACCOUNT_REST_PATH,
+  ACCOUNT_RPCS,
+  ACCOUNT_RPC_PATH,
   ACCOUNT_TABLES,
   AUTH_CONFIG_STATES,
   AUTH_COOKIE,
@@ -11,6 +13,7 @@ import {
   HTTP_METHODS,
   type LibraryPin,
   POSTGREST,
+  type Profile,
   ROUTES,
   type ServerName,
   isRecord,
@@ -51,6 +54,10 @@ export type AccountData = {
   names: ServerName[]
   /** Each server's id on its open health, by origin; a server not named does not answer. */
   health: Record<string, string>
+  /** The account's username and picture, or null for an account that never set one. */
+  profile: Profile | null
+  /** The usernames other accounts go by, which a save refuses whatever the case. */
+  takenUsernames: string[]
 }
 
 export const accountDataOf = ({
@@ -58,7 +65,16 @@ export const accountDataOf = ({
   pins = [],
   names = [],
   health = {},
-}: Partial<AccountData> = {}): AccountData => ({ rows, pins, names, health })
+  profile = null,
+  takenUsernames = [],
+}: Partial<AccountData> = {}): AccountData => ({
+  rows,
+  pins,
+  names,
+  health,
+  profile,
+  takenUsernames,
+})
 
 /** The account's row for Meleys, as its database lists it. */
 export const meleysRow = (): AccountServer => ({ ...MELEYS_ROW })
@@ -97,7 +113,9 @@ const TABLE_STATUSES = { ...STATUSES, created: HTTP_STATUSES.created } as const
 const TABLES = {
   servers: `${SUPABASE_URL}${ACCOUNT_REST_PATH}${ACCOUNT_TABLES.servers}`,
   pins: `${SUPABASE_URL}${ACCOUNT_REST_PATH}${ACCOUNT_TABLES.pins}`,
+  ownerPins: `${SUPABASE_URL}${ACCOUNT_RPC_PATH}${ACCOUNT_RPCS.ownerPins}`,
   names: `${SUPABASE_URL}${ACCOUNT_REST_PATH}${ACCOUNT_TABLES.serverNames}`,
+  profiles: `${SUPABASE_URL}${ACCOUNT_REST_PATH}${ACCOUNT_TABLES.profiles}`,
 } as const
 
 type AnswerProps = { body: unknown; status?: number }
@@ -173,9 +191,41 @@ const namesTable = ({ data, init }: TableProps) => {
   return answer({ body: [named], status: TABLE_STATUSES.created })
 }
 
+/** A profile part as a write sent it: kept as it was when left out, cleared by null. */
+type PartOfProps = { body: Record<string, unknown>; column: string; kept: string | null }
+
+const partOf = ({ body, column, kept }: PartOfProps): string | null => {
+  const value = body[column]
+  if (value === undefined) return kept
+  return isString(value) ? value : null
+}
+
+/** The account's profile: read as its one row, or upserted, refused for a username another account goes by. */
+const profilesTable = ({ data, init }: TableProps) => {
+  if ((init.method ?? HTTP_METHODS.get) === HTTP_METHODS.get) {
+    return answer({ body: data.profile === null ? [] : [data.profile] })
+  }
+  const body = bodyOf(init)
+  const kept = data.profile ?? { username: null, avatar: null }
+  const profile = {
+    username: partOf({ body, column: ACCOUNT_COLUMNS.username, kept: kept.username }),
+    avatar: partOf({ body, column: ACCOUNT_COLUMNS.avatar, kept: kept.avatar }),
+  }
+  const asked = profile.username?.toLowerCase() ?? null
+  const isTaken = data.takenUsernames.some((taken) => taken.toLowerCase() === asked)
+  if (isTaken) {
+    return answer({
+      body: { code: '23505', message: 'duplicate key value' },
+      status: HTTP_STATUSES.conflict,
+    })
+  }
+  data.profile = profile
+  return answer({ body: [profile], status: TABLE_STATUSES.created })
+}
+
 /**
  * Answers the app's account calls as a device would hear them: home's auth config, each
- * server's open health and the account's three tables, which it keeps in `data` as the database
+ * server's open health and the account's four tables, which it keeps in `data` as the database
  * would. A test hands it to `accountServersFor` in place of the device's `fetch`.
  */
 export const accountFetchOf =
@@ -191,11 +241,18 @@ export const accountFetchOf =
     if (url.startsWith(TABLES.servers)) {
       return serversTable({ data, url, init })
     }
+    // The owner's pins are the test account's own: what it pins is what every account reads.
+    if (url.startsWith(TABLES.ownerPins)) {
+      return answer({ body: data.pins })
+    }
     if (url.startsWith(TABLES.pins)) {
       return pinsTable({ data, url, init })
     }
     if (url.startsWith(TABLES.names)) {
       return namesTable({ data, url, init })
+    }
+    if (url.startsWith(TABLES.profiles)) {
+      return profilesTable({ data, url, init })
     }
     throw new TypeError('Network request failed')
   }

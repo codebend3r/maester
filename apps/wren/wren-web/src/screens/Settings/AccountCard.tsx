@@ -1,5 +1,15 @@
+import {
+  PROFILE_FACES,
+  type ProfileFace,
+  profileFaceOf,
+  profileInitialOf,
+  shownNameOf,
+} from '@raven/core'
+import { profileQuery } from '@raven/ui/headless'
 import { SETTINGS_COPY } from '@raven/wren'
 import { useQuery } from '@tanstack/react-query'
+import type { ComponentType } from 'react'
+import { useAccountData } from '@/lib/accountData'
 import { queries } from '@/lib/queries'
 import { queryClient } from '@/lib/queryClient'
 import { signOut } from '@/lib/session'
@@ -14,23 +24,42 @@ const leave = (): void => {
   signOut({ queryClient }).catch(toastFailure)
 }
 
+type DiscProps = { initial: string; avatar: string | null }
+
+const Picture = ({ avatar }: DiscProps) => (
+  <img className={styles.picture} src={avatar ?? undefined} alt="" />
+)
+
+const Initial = ({ initial }: DiscProps) => <>{initial}</>
+
+/** What the disc wears: the account's picture, or the initial of its name where it set none. */
+const DISCS = {
+  [PROFILE_FACES.picture]: Picture,
+  [PROFILE_FACES.initial]: Initial,
+} as const satisfies Record<ProfileFace, ComponentType<DiscProps>>
+
 /**
- * The account signed in: its initial on a red disc, its email, and Sign out, which ends the
- * session, after which the routes land on sign-in. The email is the server's `/api/me`, so the
- * card shows Sign out at once and the email as it is read. A server with accounts off has
- * nobody signed in, and no card.
+ * The account signed in: its picture, else its initial on a red disc, the name it goes by (the
+ * username set in raven's Settings, else its email), and Sign out, which ends the session, after
+ * which the routes land on sign-in. The email is the server's `/api/me` and the profile the
+ * account's database, so the card shows Sign out at once and the rest as it is read. A server
+ * with accounts off has nobody signed in, and no card.
  */
 export function AccountCard() {
   const userId = useAuthSession((state) => state.session?.userId ?? null)
   const account = useQuery(queries.accountQuery(userId))
+  const { client } = useAccountData()
+  const profile = useQuery(profileQuery({ client, userId })).data
   const email = account.data?.email ?? ''
+  const avatar = profile?.avatar ?? null
+  const Disc = DISCS[profileFaceOf(avatar)]
   return (
     userId !== null && (
       <Card className={styles.card}>
         <span aria-hidden="true" className={styles.avatar}>
-          {email.charAt(0).toUpperCase()}
+          <Disc initial={profileInitialOf({ profile, email })} avatar={avatar} />
         </span>
-        <p className={styles.name}>{email}</p>
+        <p className={styles.name}>{shownNameOf({ profile, email })}</p>
         <Button label={SETTINGS_COPY.signOut} onPress={leave} variant={BUTTON_VARIANTS.ghost} />
       </Card>
     )
