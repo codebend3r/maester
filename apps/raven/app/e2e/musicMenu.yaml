@@ -29,8 +29,9 @@ tags:
     visible: Open Now Playing
     timeout: 30000
 - tapOn: Open Now Playing
-# Now Playing's cover takes a press for the equalizer and a long press for the track's menu.
-- longPressOn: '.*Album cover.*'
+# Now Playing's cover takes a press for the equalizer and a long press for the track's menu. The
+# fixture's tracks have no artwork, so the cover reads as the equalizer; either label holds it.
+- longPressOn: '(.*[Aa]lbum cover.*|The equalizer.*)'
 - extendedWaitUntil:
     visible: Go to artist
     timeout: 30000

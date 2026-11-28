@@ -5,21 +5,21 @@
 # (local_ci_android.sh). Each step is a root script of its own, which the whole job runs in
 # order:
 #
-#   bun run ci:app:android                         every step
-#   bun run ci:app:android -- --skip-nx-cache      the flows for real, even on a cached pass
-#   bun run ci:app:android:tools                   Android Studio, the SDK, the phone image, Maestro
+#   bun run ci:raven:android                         every step
+#   bun run ci:raven:android -- --skip-nx-cache      the flows for real, even on a cached pass
+#   bun run ci:raven:android:tools                   Android Studio, the SDK, the phone image, Maestro
 #   bun run ci:app:install                         bun install
 #   bun run ci:app:libraries                       the libraries' build
 #   bun run ci:app:fixture                         the fixture server, in the foreground
-#   bun run ci:app:android:emulator                starts the Android phone emulator
-#   bun run ci:app:android:build                   the Release APK
-#   bun run ci:app:android:emulator:wait           waits for the emulator to boot
-#   bun run ci:app:android:install                 installs the APK on the emulator
+#   bun run ci:raven:android:emulator                starts the Android phone emulator
+#   bun run ci:raven:android:build                   the Release APK
+#   bun run ci:raven:android:emulator:wait           waits for the emulator to boot
+#   bun run ci:raven:android:install                 installs the APK on the emulator
 #   bun run ci:app:fixture:wait                    waits for the fixture server
-#   bun run ci:app:android:e2e                     the Maestro flows (takes --skip-nx-cache)
+#   bun run ci:raven:android:e2e                     the Maestro flows (takes --skip-nx-cache)
 set -euo pipefail
 
-JOB=ci:app:android
+JOB=ci:raven:android
 DEVICE='Android phone'
 AVD=raven_phone
 IMAGE='system-images;android-36;google_apis;arm64-v8a'

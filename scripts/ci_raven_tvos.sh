@@ -3,8 +3,8 @@
 # Mac: the libraries, the fixture server, the Release build for the Apple TV simulator through
 # ccache, the pods check, the simulator and the XCUITest the Siri Remote drives.
 #
-#   bun run ci:app:tvos                         every step
-#   bun run ci:app:tvos -- --skip-nx-cache      the flow for real, even on a cached pass
+#   bun run ci:raven:tvos                         every step
+#   bun run ci:raven:tvos -- --skip-nx-cache      the flow for real, even on a cached pass
 set -euo pipefail
 # shellcheck source=scripts/local_ci_app.sh
 source "$(dirname "$0")/local_ci_app.sh"
@@ -17,7 +17,7 @@ require_apple_tools tvOS appletvsimulator
 prepare_app
 
 step 'Build for the Apple TV simulator'
-CURL_HOME="$WORK" bun run ci:app:tvos:build
+CURL_HOME="$WORK" bun run ci:raven:tvos:build
 
 # `expo prebuild` exits 0 when `pod install` fails, and ios/ is shared with the iPhone
 # build, so this checks it is the TV project with its pods installed.

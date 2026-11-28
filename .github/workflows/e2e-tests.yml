@@ -415,7 +415,7 @@ jobs:
     steps: *e2e-steps
 
   # Every flow in `apps/wren/wren-app/e2e`: open on Home, play the fixture's album, and download it,
-  # on a simulator of Wren's own, as `ci:wren` makes one.
+  # on a simulator of Wren's own, as `ci:wren:ios` makes one.
   e2e-wren-iphone:
     name: 🎵 E2E Wren iPhone
     needs: select

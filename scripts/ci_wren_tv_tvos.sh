@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the 🎵 Build Wren Apple TV job and its end to end job on this Mac, as raven's
-# ci_app_tvos.sh does for raven: the libraries, the fixture server, Wren on TV's Release build
+# ci_raven_tvos.sh does for raven: the libraries, the fixture server, Wren on TV's Release build
 # for the Apple TV simulator through ccache, the pods check, the simulator and the XCUITest the
 # Siri Remote drives.
 #

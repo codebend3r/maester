@@ -1,7 +1,7 @@
 ---
 name: run-tvos-e2e
 description: >-
-  Use when running the `🎬 Build Raven Apple TV` and `🎬 E2E Raven Apple TV` CI jobs locally on a Mac, or `app:e2e:tvos`: "run the Apple TV CI locally", "run the tvOS e2e", "run the Siri Remote test", "reproduce the Apple TV build and E2E jobs", "the Apple TV check failed, run it here", "run ci:app:tvos". Covers the one command that runs the whole job, what it installs, its Nx caching, and what appears on screen.
+  Use when running the `🎬 Build Raven Apple TV` and `🎬 E2E Raven Apple TV` CI jobs locally on a Mac, or `app:e2e:tvos`: "run the Apple TV CI locally", "run the tvOS e2e", "run the Siri Remote test", "reproduce the Apple TV build and E2E jobs", "the Apple TV check failed, run it here", "run ci:raven:tvos". Covers the one command that runs the whole job, what it installs, its Nx caching, and what appears on screen.
 ---
 
 # Run the Apple TV check locally
@@ -9,10 +9,10 @@ description: >-
 The `🎬 Build Raven Apple TV` and `🎬 E2E Raven Apple TV` jobs (the build in `.github/workflows/pull-request-checks.yml` alone, the flow in `e2e-tests.yml` alone, on main; CI builds on one runner and runs the flow on a second), on macOS with Apple silicon. One command runs every step, from the repo root:
 
 ```bash
-bun run ci:app:tvos
+bun run ci:raven:tvos
 ```
 
-It is `scripts/ci_app_tvos.sh`. Run it yourself in the background (it takes up to 30 minutes cold) and report its steps as they print. Before starting, tell the user what will appear on screen (below).
+It is `scripts/ci_raven_tvos.sh`. Run it yourself in the background (it takes up to 30 minutes cold) and report its steps as they print. Before starting, tell the user what will appear on screen (below).
 
 The flow is not Maestro (it cannot drive tvOS) but an XCUITest, `apps/raven/app/tvos-e2e/RemoteFlowTests.swift`, which the tvOS prebuild adds as the `RavenRemoteTests` scheme.
 
@@ -34,14 +34,14 @@ It sets `APP_VARIANT=development`, `EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=http://127.0
 
 CI's last steps (zipping and uploading the simulator app and the screenshot) are left out: the build stays at `apps/raven/app/build/tvos/Build/Products/Release-appletvsimulator/Raven.app`, and the script prints where the screenshot went.
 
-`ios/` is shared with the iPhone build. A cached `build:tvos` restores the TV project over an iPhone one, so `ci:app:ios` and `ci:app:tvos` can run one after the other, never at the same time.
+`ios/` is shared with the iPhone build. A cached `build:tvos` restores the TV project over an iPhone one, so `ci:raven:ios` and `ci:raven:tvos` can run one after the other, never at the same time.
 
 ## Caching
 
 With the app (the Swift test included), its dependencies, the server's `src/`, the variables and the Xcode version unchanged, the build is restored and a passing test replays in seconds. The tools, the simulator and the fixture server still run, since they are not tasks Nx can cache. A failure is never cached. For a real run of a passing state, only when the user asks:
 
 ```bash
-bun run ci:app:tvos -- --skip-nx-cache
+bun run ci:raven:tvos -- --skip-nx-cache
 ```
 
 The arguments go to the test's `nx run`, so the build stays cached.
@@ -61,6 +61,6 @@ On a failure, report the failing assertion and point at `apps/raven/app/build/tv
 
 ## Common mistakes
 
-- Running `ci:app:ios` and `ci:app:tvos` at once: both write `apps/raven/app/ios/`.
-- Running the steps by hand with `bun run` inside `apps/raven/app`: that skips the Nx cache. Go through `bun run ci:app:tvos`, or `bunx nx run` for one target.
+- Running `ci:raven:ios` and `ci:raven:tvos` at once: both write `apps/raven/app/ios/`.
+- Running the steps by hand with `bun run` inside `apps/raven/app`: that skips the Nx cache. Go through `bun run ci:raven:tvos`, or `bunx nx run` for one target.
 - A run stopped part way leaves the film under Continue watching; a fresh fixture server clears it, so let the script start its own.

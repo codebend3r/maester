@@ -23,13 +23,13 @@ SUITES='1|mac|Raven web|web:e2e
 3|mac|maester.tv|splash:e2e
 4|mac|Raven for Mac|ci:desktop:e2e
 5|mac|Wren for Mac|wren:desktop:e2e
-6|mac|Raven on iPhone|ci:app:ios
-7|mac|Raven on iPad|ci:app:ipad
-8|mac|Wren on iPhone|ci:wren
+6|mac|Raven on iPhone|ci:raven:ios
+7|mac|Raven on iPad|ci:raven:ipad
+8|mac|Wren on iPhone|ci:wren:ios
 9|mac|Wren on iPad|ci:wren:ipad
-10|mac|Raven on Apple TV|ci:app:tvos
-11|mac|Raven on Android TV|ci:app:android-tv
-12|mac|Raven on Android phones|ci:app:android
+10|mac|Raven on Apple TV|ci:raven:tvos
+11|mac|Raven on Android TV|ci:raven:android-tv
+12|mac|Raven on Android phones|ci:raven:android
 13|mac|Wren on Android phones|ci:wren:android
 14|mac|Wren on Apple TV|ci:wren:tv:tvos
 15|mac|Wren on Android TV|ci:wren:tv:android-tv

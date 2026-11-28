@@ -132,7 +132,7 @@ The CI-built runtime resources alone are sufficient for ordinary desktop setup, 
 
 ### Device app e2e, step by step
 
-The root `ci:app:ios`, `ci:app:tvos`, `ci:app:android-tv`, `ci:wren` and `ci:desktop:e2e` scripts run each PR job end to end on this Mac the way CI does: they set the build environment, start and stop the fixture server, make the simulator or emulator, build, check the pods, install and run the flows. Prefer them for a pass/fail answer, and add `-- --skip-nx-cache` to run the flows for real on a cached pass. `ci:app:android-tv` leaves its emulator running. The manual steps below are for iterating on one flow.
+The root `ci:raven:ios`, `ci:raven:tvos`, `ci:raven:android-tv`, `ci:wren:ios` and `ci:desktop:e2e` scripts run each PR job end to end on this Mac the way CI does: they set the build environment, start and stop the fixture server, make the simulator or emulator, build, check the pods, install and run the flows. Prefer them for a pass/fail answer, and add `-- --skip-nx-cache` to run the flows for real on a cached pass. `ci:raven:android-tv` leaves its emulator running. The manual steps below are for iterating on one flow.
 
 `bun run app:e2e` runs Maestro's flows in `apps/raven/app/e2e`. It needs three things in place first, the way the PR checks set them up:
 

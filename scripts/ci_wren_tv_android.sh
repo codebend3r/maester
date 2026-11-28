@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the 🎵 Build Wren Android TV job and its end to end job on this Mac, as raven's
-# ci_app_android_tv.sh does for raven: the libraries, the fixture server, the Android TV emulator
+# ci_raven_android_tv.sh does for raven: the libraries, the fixture server, the Android TV emulator
 # (the same raven_tv AVD), Wren on TV's Release APK, the install and the Maestro flows the remote
 # drives. Each step is a root script of its own, which the whole job runs in order:
 #

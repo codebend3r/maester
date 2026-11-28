@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The steps the device app's local jobs share, one per root script, so each runs on its
-# own with the job's environment (`ci_app_ios.sh` and `ci_app_android_tv.sh` run them in
+# own with the job's environment (`ci_raven_ios.sh` and `ci_raven_android_tv.sh` run them in
 # order):
 #
 #   bun run ci:app:install         bun install --frozen-lockfile

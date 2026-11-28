@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Wren's iPhone and iPad jobs, top to bottom, sourced by ci_wren.sh and ci_wren_ipad.sh once each
+# Wren's iPhone and iPad jobs, top to bottom, sourced by ci_wren_ios.sh and ci_wren_ipad.sh once each
 # has named its own:
 #
 #   DEVICE          how the step names call it: "iPhone", "iPad"
