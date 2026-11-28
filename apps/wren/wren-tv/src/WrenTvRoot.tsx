@@ -17,6 +17,7 @@ import { StatusBar, View } from 'react-native'
 import { TvMusicHost } from '@/music/TvMusicHost'
 import { forgetWrenAccount, queryClient } from '@/queryClient'
 import { useMediaKeys } from '@/remote/useMediaKeys'
+import { SuspensionBanner } from '@/shell/SuspensionBanner'
 import { WrenLaunch } from '@/shell/WrenLaunch'
 import {
   useWrenAccount,
@@ -121,6 +122,8 @@ export function WrenTvRoot() {
               </Stack.Protected>
               <Stack.Screen name={WREN_SCREENS.signIn} />
             </Stack>
+            {/* Over every screen, while the signed-in account is suspended. */}
+            {isOpen && <SuspensionBanner session={session} />}
             <ToastHost />
           </View>
         </QueryClientProvider>

@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { Logger } from '@nestjs/common'
+import { DEFAULT_ADMIN_EMAIL } from '@raven/core'
+import { describe, expect, it, vi } from 'vitest'
 import { ACCOUNTS_OPT_OUT, AUTH_ENV } from '@/auth/authConfig'
 import { RAVEN_ENV, readServerConfig } from '@/config'
 import { REQUEST_LOG_ENV } from '@/requestLog'
@@ -25,6 +27,28 @@ describe('readServerConfig', () => {
     expect(readServerConfig({ [RAVEN_ENV.deviceDownloadCacheGb]: 'lots' })).toMatchObject({
       deviceDownloadCacheBytes: 300 * gib,
     })
+  })
+
+  it('tells suspended accounts to write to RAVEN_ADMIN_EMAIL, trimmed, or the default without one', () => {
+    expect(readServerConfig({}).adminEmail).toBe(DEFAULT_ADMIN_EMAIL)
+    expect(readServerConfig({ [RAVEN_ENV.adminEmail]: '  ' }).adminEmail).toBe(DEFAULT_ADMIN_EMAIL)
+    expect(readServerConfig({ [RAVEN_ENV.adminEmail]: ' owner@example.com ' }).adminEmail).toBe(
+      'owner@example.com',
+    )
+  })
+
+  it('warns and keeps the default when RAVEN_ADMIN_EMAIL is not an address', () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+    try {
+      expect(readServerConfig({ [RAVEN_ENV.adminEmail]: 'the owner' }).adminEmail).toBe(
+        DEFAULT_ADMIN_EMAIL,
+      )
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(readServerConfig({}).adminEmail).toBe(DEFAULT_ADMIN_EMAIL)
+      expect(warn).toHaveBeenCalledTimes(1)
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   it('measures loudness unless LOUDNESS_SCAN turns it off', () => {

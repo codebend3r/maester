@@ -40,7 +40,7 @@ export const SETTINGS_COPY = {
   movieTitles: 'Movie titles',
   server: {
     heading: 'Servers',
-    help: 'Where this app finds its media. The server in use gives every library, picture and stream; your servers and pins follow your account to every device.',
+    help: 'Where this app finds its media. The server in use gives every library, picture and stream; your servers follow your account to every device, and the libraries the owner pins show on every one.',
     list: 'Your servers',
     home: 'Home',
     inUse: 'In use',
@@ -197,10 +197,6 @@ export const SETTINGS_COPY = {
     reading: 'Reading the accounts',
     tabs: 'Accounts',
     owner: 'Owner',
-    confirmRemove: 'Remove access for this account?',
-    yesRemove: 'Yes, remove',
-    yesRemoveFor: (email: string) => `Yes, remove access for ${email}`,
-    cancelRemovingFor: (email: string) => `Cancel removing ${email}`,
   },
 } as const
 
@@ -260,12 +256,15 @@ export const USERS_NOBODY_COPY = {
   [MEMBER_STATUSES.pending]: 'No one is waiting for approval.',
   [MEMBER_STATUSES.approved]: 'No one is approved yet.',
   [MEMBER_STATUSES.revoked]: 'No one has been removed.',
+  [MEMBER_STATUSES.suspended]: 'No one is suspended.',
 } as const
 
-/** What Accounts' two actions say, and how a screen reader names each among many rows. */
+/** What Accounts' actions say, and how a screen reader names each among many rows. */
 export const USERS_ACTION_COPY = {
   approve: 'Approve',
   approveFor: (email: string) => `Approve ${email}`,
   remove: 'Remove access',
   removeFor: (email: string) => `Remove access for ${email}`,
+  restore: 'Restore access',
+  restoreFor: (email: string) => `Restore access for ${email}`,
 } as const

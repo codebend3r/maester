@@ -1,6 +1,15 @@
 import { resolve } from 'node:path'
 import type { Anthropic } from '@anthropic-ai/sdk'
-import { type AuthConfig, HW_ACCELS, type HwAccel, isHwAccel, oneOf } from '@raven/core'
+import { Logger } from '@nestjs/common'
+import {
+  type AuthConfig,
+  DEFAULT_ADMIN_EMAIL,
+  HW_ACCELS,
+  type HwAccel,
+  isEmailAddress,
+  isHwAccel,
+  oneOf,
+} from '@raven/core'
 import { ACCOUNTS_OPT_OUT, AUTH_ENV, readAuthConfig } from '@/auth/authConfig'
 import { readMediaPlaneConfig, type MediaPlaneConfig } from '@/media/mediaPlaneConfig'
 import { REQUEST_LOG_ENV } from '@/requestLog'
@@ -64,6 +73,7 @@ export const RAVEN_ENV = {
   lastFmApiSecret: 'LASTFM_API_SECRET',
   libraryPin: 'LIBRARY_PIN',
   adminPassword: 'ADMIN_PASSWORD',
+  adminEmail: 'RAVEN_ADMIN_EMAIL',
 } as const
 
 /** TheAudioDB's public key, which anyone may use without signing up, at 30 calls a minute. */
@@ -173,6 +183,8 @@ export type ServerConfig = ListenConfig & {
   libraryPin: string | null
   /** The password that turns the admin lock off; null, or too weak, keeps it on. Never logged or sent to a client. */
   adminPassword: string | null
+  /** The address a suspended account is told to write to, sent to every client in `/api/auth/config`. */
+  adminEmail: string
   /** Where the browser fetches media straight from the server, and who may ask: all off until configured. */
   mediaPlane: MediaPlaneConfig
   /** Where raven is checked from outside its network. */
@@ -200,6 +212,16 @@ const hwAccelFrom = (value: string | undefined): HwAccel => {
 const aiEffortFrom = (value: string | undefined): AiMatchEffort => {
   const trimmed = value?.trim() ?? ''
   return isAiMatchEffort(trimmed) ? trimmed : AI_MATCH_EFFORT_LEVELS.low
+}
+
+/** A missing or empty RAVEN_ADMIN_EMAIL means the default address, and so does one that is not an address, with a warning. */
+const adminEmailFrom = (value: string | undefined): string => {
+  const trimmed = text({ value, fallback: DEFAULT_ADMIN_EMAIL })
+  if (isEmailAddress(trimmed)) return trimmed
+  new Logger(adminEmailFrom.name).warn(
+    `${RAVEN_ENV.adminEmail} is not an email address; suspended accounts are told to write to ${DEFAULT_ADMIN_EMAIL}.`,
+  )
+  return DEFAULT_ADMIN_EMAIL
 }
 
 export const readServerConfig = (env: NodeJS.ProcessEnv = process.env): ServerConfig => ({
@@ -256,6 +278,7 @@ export const readServerConfig = (env: NodeJS.ProcessEnv = process.env): ServerCo
   lastFm: lastFmKeysFrom(env),
   libraryPin: text({ value: env[RAVEN_ENV.libraryPin], fallback: null }),
   adminPassword: text({ value: env[RAVEN_ENV.adminPassword], fallback: null }),
+  adminEmail: adminEmailFrom(env[RAVEN_ENV.adminEmail]),
   mediaPlane: readMediaPlaneConfig(env),
   remoteAccess: readRemoteAccessConfig(env),
   requests: readRequestsConfig(env),

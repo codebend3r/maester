@@ -27,6 +27,7 @@ import {
   AUTH_TEST_CONFIG,
   AUTH_TEST_FAILURES,
   AUTH_TEST_IDS,
+  AUTH_TEST_SIGNED_UP_AT,
   authCookie,
   authFixture,
   bearerHeaders,
@@ -40,6 +41,8 @@ import { injectFetch } from '@/test/server'
 const ADMIN_COOKIE_BEFORE_ACCOUNTS = `${SERVER_COOKIES.admin}=1.2.${'x'.repeat(43)}`
 
 const LIBRARY_PIN = '3001'
+/** The address `RAVEN_ADMIN_EMAIL` names, which the open config hands every client for the suspension banner. */
+const ADMIN_EMAIL = 'owner@example.com'
 /** These tests change accounts, and the state of the auth service, under tokens they have already used. */
 const NO_REUSE_MS = 0
 
@@ -67,6 +70,7 @@ beforeAll(async () => {
       ...testConfig({ dataDir: join(root, 'data'), mediaDir }),
       auth: AUTH_TEST_CONFIG,
       libraryPin: LIBRARY_PIN,
+      adminEmail: ADMIN_EMAIL,
     },
     authKeys: fixture.keys,
     authFetch: fixture.fetcher,
@@ -111,6 +115,7 @@ describe('account endpoints', () => {
     expect(response.json()).toEqual({
       ...AUTH_TEST_CONFIG,
       serverId: app.get(SettingsRepository).serverId(),
+      adminEmail: ADMIN_EMAIL,
     })
     expect(response.headers[HEADERS.cacheControl]).toBe(CACHE_POLICIES.noStore)
     expect(fixture.fetcher).not.toHaveBeenCalled()
@@ -146,9 +151,9 @@ describe('account endpoints', () => {
     expect(JSON.stringify(response.json())).not.toContain(friendToken)
   })
 
-  it('lets a pending or removed account see only its own status', async () => {
+  it('lets a pending, removed or suspended account see only its own status', async () => {
     await Promise.all(
-      [AUTH_TEST_IDS.pending, AUTH_TEST_IDS.revoked].map(async (id) => {
+      [AUTH_TEST_IDS.pending, AUTH_TEST_IDS.revoked, AUTH_TEST_IDS.suspended].map(async (id) => {
         const response = await app.inject({
           url: AUTH_PATHS.me,
           headers: bearerHeaders({ token: await fixture.mint({ id }) }),
@@ -197,13 +202,21 @@ describe('account endpoints', () => {
   it('allows only the approved owner to list members, with bounded pagination', async () => {
     const client = createApiClient({ fetch: injectFetch({ app }), accessToken: () => ownerToken })
     expect(await client.listMembers({ pageSize: 1, pageOffset: 1 })).toHaveLength(1)
+    expect((await client.listMembers()).map(({ signedUpAt }) => signedUpAt)).toEqual(
+      Object.keys(fixture.accounts).map(() => AUTH_TEST_SIGNED_UP_AT),
+    )
     const invalid = await app.inject({
       url: `${AUTH_PATHS.members}?${AUTH_PARAMS.pageSize}=101`,
       headers: bearerHeaders({ token: ownerToken }),
     })
     expect(invalid.statusCode).toBe(400)
     await Promise.all(
-      [AUTH_TEST_IDS.friend, AUTH_TEST_IDS.pending, AUTH_TEST_IDS.revoked].map(async (id) => {
+      [
+        AUTH_TEST_IDS.friend,
+        AUTH_TEST_IDS.pending,
+        AUTH_TEST_IDS.revoked,
+        AUTH_TEST_IDS.suspended,
+      ].map(async (id) => {
         const response = await app.inject({
           url: AUTH_PATHS.members,
           headers: bearerHeaders({ token: await fixture.mint({ id }) }),
@@ -257,6 +270,38 @@ describe('account endpoints', () => {
       change: { status: MEMBER_STATUSES.revoked },
     })
     expect((await member.getMe()).status).toBe(MEMBER_STATUSES.revoked)
+  })
+
+  it('suspends a member, who keeps signing in but is served nothing, and restores them', async () => {
+    const client = createApiClient({ fetch: injectFetch({ app }), accessToken: () => ownerToken })
+    const token = await fixture.mint({ id: AUTH_TEST_IDS.friend })
+    const member = createApiClient({ fetch: injectFetch({ app }), accessToken: () => token })
+    const suspended = await client.setMemberStatus({
+      id: AUTH_TEST_IDS.friend,
+      change: { status: MEMBER_STATUSES.suspended },
+    })
+    expect(suspended).toMatchObject({
+      status: MEMBER_STATUSES.suspended,
+      signedUpAt: AUTH_TEST_SIGNED_UP_AT,
+    })
+    const me = await member.getMe()
+    expect(me.status).toBe(MEMBER_STATUSES.suspended)
+    expect(me.signedUpAt).toBeUndefined()
+    const refused = await app.inject({
+      url: ROUTES.libraries.path,
+      headers: bearerHeaders({ token }),
+    })
+    expect(refused.statusCode).toBe(403)
+    expect(refused.json()).toMatchObject({ reason: AUTH_REFUSALS.suspended })
+    await client.setMemberStatus({
+      id: AUTH_TEST_IDS.friend,
+      change: { status: MEMBER_STATUSES.approved },
+    })
+    expect((await member.getMe()).status).toBe(MEMBER_STATUSES.approved)
+    expect(
+      (await app.inject({ url: ROUTES.libraries.path, headers: bearerHeaders({ token }) }))
+        .statusCode,
+    ).toBe(200)
   })
 
   it('rejects malformed account changes, missing users and owner removal', async () => {
@@ -386,7 +431,7 @@ describe('account-bound playback tickets', () => {
       ).statusCode,
     ).toBe(401)
     await Promise.all(
-      [AUTH_TEST_IDS.pending, AUTH_TEST_IDS.revoked].map(async (id) => {
+      [AUTH_TEST_IDS.pending, AUTH_TEST_IDS.revoked, AUTH_TEST_IDS.suspended].map(async (id) => {
         expect(
           (
             await app.inject({

@@ -5,15 +5,23 @@ import {
   type AccountPreferences,
   type AccountServer,
   DEFAULT_ACCOUNT_PREFERENCES,
+  EMPTY_PROFILE,
   type LibraryPin,
+  type Profile,
+  type ProfileChanges,
   type ServerId,
   type ServerName,
   DEVICE_SIGN_IN_ARGS,
   DEVICE_SIGN_IN_RPCS,
   isAccountPreferences,
   isAccountServer,
+  isAvatarDataUrl,
   isLibraryPin,
+  isProfile,
   isServerName,
+  typedUsernameOf,
+  AVATAR_RULES,
+  USERNAME_RULES,
 } from '@/contract'
 import { cleanName } from '@/names'
 import { isBoolean, isString, nullable } from '@/schema'
@@ -27,6 +35,13 @@ export const ACCOUNT_TABLES = {
   pins: 'library_pins',
   serverNames: 'server_names',
   preferences: 'account_preferences',
+  profiles: 'profiles',
+} as const
+
+/** The database functions the account's client reads rows from. */
+export const ACCOUNT_RPCS = {
+  /** The owner's pinned libraries, which every approved account sees; none for anyone else. */
+  ownerPins: 'owner_library_pins',
 } as const
 
 /**
@@ -48,6 +63,8 @@ export const ACCOUNT_COLUMNS = {
   userId: 'user_id',
   namedAt: 'named_at',
   showPinServers: 'show_pin_servers',
+  username: 'username',
+  avatar: 'avatar',
 } as const
 
 /** A server row read back in the contract's names: PostgREST renames `alias:column`. */
@@ -84,11 +101,19 @@ const PREFERENCES_ROWS = {
   guard: isAccountPreferences,
 } as const satisfies RowsRead<AccountPreferences>
 
+/** The account's profile row read back in the contract's names. */
+const PROFILE_ROWS = {
+  select: [ACCOUNT_COLUMNS.username, ACCOUNT_COLUMNS.avatar].join(','),
+  guard: isProfile,
+} as const satisfies RowsRead<Profile>
+
 /** Why a write to the account's rows was refused: before it was sent, or for matching no row of the account's. */
 const ACCOUNT_DATA_PROBLEMS = {
   name: 'A server name must be 1 to 80 characters with no hidden characters.',
   origin: 'A server address must be an http or https origin.',
   notFound: 'That is not on this account.',
+  username: `A username must be ${USERNAME_RULES.minLength} to ${USERNAME_RULES.maxLength} letters, digits, dots, dashes or underscores.`,
+  avatar: `A profile picture must be a WebP, JPEG or PNG of at most ${AVATAR_RULES.maxLength / 1024} KB.`,
 } as const
 
 type AddServerProps = { serverId: ServerId; name: string; origin: string }
@@ -125,6 +150,39 @@ const cleanOriginOrThrow = (origin: string): string => {
   }
   return cleaned
 }
+
+/** `username` trimmed, null for one left empty, refused before it is sent when it will not do. */
+const cleanUsernameOrThrow = (typed: string | null): string | null => {
+  const { username, problem } = typedUsernameOf(typed ?? '')
+  if (problem !== null) {
+    throw new ApiError({
+      status: HTTP_STATUSES.badRequest,
+      message: ACCOUNT_DATA_PROBLEMS.username,
+    })
+  }
+  return username
+}
+
+/** `avatar` as it is, refused before it is sent when the database would not keep it. */
+const checkedAvatarOrThrow = (avatar: string | null): string | null => {
+  if (avatar === null || isAvatarDataUrl(avatar)) return avatar
+  throw new ApiError({ status: HTTP_STATUSES.badRequest, message: ACCOUNT_DATA_PROBLEMS.avatar })
+}
+
+type ProfileColumn = typeof ACCOUNT_COLUMNS.username | typeof ACCOUNT_COLUMNS.avatar
+
+/** The columns a profile change writes: only the parts it names. */
+const profileRowOf = ({
+  username,
+  avatar,
+}: ProfileChanges): Partial<Record<ProfileColumn, string | null>> => ({
+  ...(username === undefined ? {} : { [ACCOUNT_COLUMNS.username]: cleanUsernameOrThrow(username) }),
+  ...(avatar === undefined ? {} : { [ACCOUNT_COLUMNS.avatar]: checkedAvatarOrThrow(avatar) }),
+})
+
+/** Whether a profile write was refused for a username another account already goes by, in any case. */
+export const isUsernameTaken = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === HTTP_STATUSES.conflict
 
 /** The one row a write answered with, or a 404 when no row of the caller's matched. */
 const writtenRow = <T>([row]: readonly T[]): T => {
@@ -226,11 +284,43 @@ export const createAccountDataClient = (props: CreatePostgrestProps) => {
         }),
       ),
 
-    /** The account's pinned libraries on every server, in the order they were pinned. */
-    listPins: (): Promise<LibraryPin[]> =>
-      rest.list({ table: ACCOUNT_TABLES.pins, ...PIN_ROWS, orderBy: ACCOUNT_COLUMNS.pinnedAt }),
+    /** The account's profile, or an empty one for an account that never set one. */
+    readProfile: async (): Promise<Profile> => {
+      const [row] = await rest.list({
+        table: ACCOUNT_TABLES.profiles,
+        ...PROFILE_ROWS,
+        orderBy: ACCOUNT_COLUMNS.userId,
+      })
+      return row ?? EMPTY_PROFILE
+    },
 
-    /** Pins a library; pinning one already pinned changes nothing. */
+    /**
+     * Writes the parts of the profile `changes` names, making its row the first time; null clears
+     * a part. A username another account goes by rejects with a 409, which `isUsernameTaken` reads.
+     */
+    setProfile: async (changes: ProfileChanges): Promise<Profile> =>
+      writtenRow(
+        await rest.upsert({
+          table: ACCOUNT_TABLES.profiles,
+          row: profileRowOf(changes),
+          returning: PROFILE_ROWS,
+          onConflict: [ACCOUNT_COLUMNS.userId],
+        }),
+      ),
+
+    /**
+     * The libraries the owner pinned on every server, in the order they were pinned: what every
+     * approved account's side menu and Home follow. A pending, revoked or suspended account reads
+     * none. Each viewer still leaves out a pin its server does not list for it (a locked library).
+     */
+    listPins: (): Promise<LibraryPin[]> =>
+      rest.rpcRows({
+        name: ACCOUNT_RPCS.ownerPins,
+        ...PIN_ROWS,
+        orderBy: ACCOUNT_COLUMNS.pinnedAt,
+      }),
+
+    /** Pins a library for the account; only the owner's pins are read, so only the owner pins. */
     pinLibrary: ({ serverId, libraryId }: PinProps): Promise<void> =>
       rest.insertOnce({
         table: ACCOUNT_TABLES.pins,

@@ -1,0 +1,26 @@
+// Fixed over the top of the viewport, above the shell's bars, whatever page is open.
+.banner {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: calc(var(--layer-chrome) + 1);
+  display: grid;
+  justify-items: center;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-suspension);
+  color: var(--color-on-suspension);
+}
+
+.notice {
+  font: var(--type-small);
+  text-align: center;
+}
+
+.contact {
+  color: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline;
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+  }
+}

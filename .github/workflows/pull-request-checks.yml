@@ -552,7 +552,7 @@ jobs:
     permissions:
       actions: write
       contents: read
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       # Keep outbound connections from claiming Supabase's ports before Docker binds them.
       - name: Reserve local stack ports
@@ -573,13 +573,17 @@ jobs:
         run: bunx nx run @raven/supabase:check:functions
       - name: Test Edge Functions
         run: bunx nx run @raven/supabase:test:functions
-      # One cached target starts local auth and the database, runs the membership
+      # One cached target starts local auth, the database and Mailpit, runs the membership
       # authorization tests and lints the database, so a PR that leaves `@raven/supabase` alone
-      # restores the pass and starts no containers. No Mailpit: the checks send no mail, and its
-      # port 54324 sits in the runner's ephemeral range, where a stray connection can hold it
-      # and fail the bind.
+      # restores the pass and starts no containers. Mailpit's port 54324 sits in the runner's
+      # ephemeral range, which the first step reserves so no stray connection holds it.
       - name: Start the local stack, test membership authorization and lint the database
         run: bunx nx run @raven/supabase:test:db:ci
+      # A sign-up end to end: Auth's confirmation, then the signup-alert function, served on the
+      # Edge Runtime, mailing the owner and the member through pg_net, all read back from Mailpit.
+      # Its own cached target starts the stack too, in case the step above was restored.
+      - name: Test sign-up emails end to end
+        run: bunx nx run @raven/supabase:test:signup:ci
       # `supabase stop` fails without the signing keys the start writes, so a run restored
       # from the cache, which started nothing, has nothing to stop.
       - name: Stop local stack

@@ -106,6 +106,17 @@ describe('accessStateOf', () => {
     })
   })
 
+  it('is suspended for a suspended membership and for a 403 suspended refusal', () => {
+    const suspended = fakeAccount({ status: MEMBER_STATUSES.suspended })
+    expect(
+      accessStateOf({ config: known, session, account: { data: suspended, error: null } }),
+    ).toEqual({ kind: ACCESS_KINDS.suspended })
+    const account = { data: undefined, error: refusal(AUTH_REFUSALS.suspended) }
+    expect(accessStateOf({ config: known, session, account })).toEqual({
+      kind: ACCESS_KINDS.suspended,
+    })
+  })
+
   it('is signed out for a 401 signed_out refusal', () => {
     const account = {
       data: undefined,

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import {
+  ACCOUNT_RPCS,
   AUTH_HEADERS,
   type FetchLike,
   SERVER_COOKIES,
@@ -60,7 +61,12 @@ const mockWindowWidth = jest.fn(() => PHONE_WIDTH)
 const mockNavKind = jest.fn<() => NavKind>(() => NAV_KINDS.tabs)
 
 let mockAccount: AccountData = accountDataOf()
-const mockAccountFetch: FetchLike = (url, init) => accountFetchOf(mockAccount)(url, init)
+/** Every address the account's fetch was asked for, so a test can wait for the pins to be read. */
+const mockAccountAsks: string[] = []
+const mockAccountFetch: FetchLike = (url, init) => {
+  mockAccountAsks.push(url)
+  return accountFetchOf(mockAccount)(url, init)
+}
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('@/platform/devicePlatform', () => ({
@@ -149,6 +155,20 @@ describe('Home on a phone or tablet', () => {
     expect(await screen.findByRole('header', { name: 'Series' })).toBeTruthy()
     await waitFor(() => expect(screen.queryByRole('header', { name: 'Films' })).toBeNull())
     expect(screen.getByRole('header', { name: 'Continue watching' })).toBeTruthy()
+  })
+
+  it("leaves out the owner's pin on a library this server does not list for the viewer", async () => {
+    // Library 99 is the owner's locked one, which the server leaves out of a member's list.
+    mockAccount.pins = [{ serverId: NAS.id, libraryId: 99, pinnedAt: '1' }]
+    mockAccountAsks.length = 0
+    signInTestAccount()
+    await renderHome()
+    await waitFor(() =>
+      expect(mockAccountAsks.some((url) => url.includes(ACCOUNT_RPCS.ownerPins))).toBe(true),
+    )
+    await act(async () => {})
+    expect(await screen.findByRole('header', { name: 'Series' })).toBeTruthy()
+    expect(screen.getByRole('header', { name: 'Films' })).toBeTruthy()
   })
 
   it('names every card by its title', async () => {

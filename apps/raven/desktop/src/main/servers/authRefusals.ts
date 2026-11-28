@@ -15,6 +15,7 @@ export const isAccountRefusal = oneOf([
   AUTH_REFUSALS.signedOut,
   AUTH_REFUSALS.pending,
   AUTH_REFUSALS.revoked,
+  AUTH_REFUSALS.suspended,
   AUTH_REFUSALS.notOwner,
 ] as const satisfies readonly Exclude<AuthRefusal['reason'], typeof AUTH_REFUSALS.unavailable>[])
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import type { FetchLike } from '@raven/core'
+import { type FetchLike, MEMBER_STATUSES } from '@raven/core'
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import type { AppServer } from '@raven/native/headless'
@@ -42,6 +42,13 @@ const mockPush = jest.fn()
 const mockApi = jest.fn((server: AppServer) => ({
   ...homeApi(server),
   listLibraries: async () => [FILMS, ARCHIVE, SERIES],
+  // The owner, who alone pins: every account reads the owner's pins.
+  getMe: async () => ({
+    id: '11111111-2222-4333-8444-555555555555',
+    email: 'owner@raven.test',
+    status: MEMBER_STATUSES.approved,
+    isOwner: true,
+  }),
 }))
 
 // The layouts pick their variant once, as they load, so the TV is set before anything does.

@@ -47,6 +47,7 @@ export const DOWNLOAD_MESSAGES = {
   signInAgain: `Sign in to ${SERVER_NAME} again`,
   waiting: `Your account on ${SERVER_NAME} is waiting for approval`,
   removed: `Your access to ${SERVER_NAME} was removed`,
+  suspended: `Your access to ${SERVER_NAME} is suspended`,
   unreachable: `${SERVER_NAME} could not be reached`,
   downloaded: (label: string): string => `Downloaded ${label}`,
   failed: ({ label, why }: FailedProps): string => `Could not download ${label}: ${why}`,
@@ -58,6 +59,7 @@ const ACCOUNT_REFUSED_MESSAGES = {
   [AUTH_REFUSALS.signedOut]: DOWNLOAD_MESSAGES.signInAgain,
   [AUTH_REFUSALS.pending]: DOWNLOAD_MESSAGES.waiting,
   [AUTH_REFUSALS.revoked]: DOWNLOAD_MESSAGES.removed,
+  [AUTH_REFUSALS.suspended]: DOWNLOAD_MESSAGES.suspended,
   [AUTH_REFUSALS.notOwner]: DOWNLOAD_MESSAGES.removed,
 } as const satisfies Record<AccountRefusal, string>
 

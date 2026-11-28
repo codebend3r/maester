@@ -2,9 +2,12 @@ appId: app.netlify.wren
 name: Holding a cover opens what the music is, and goes to its artist or its album
 ---
 - runFlow: steps/signIn.yaml
-# Home's tile is read out as "Morning Chorus, The Fixture Birds"; the middle of the tile is its
-# cover, which takes the long press in place of the tile.
-- longPressOn: Morning Chorus, The Fixture Birds
+# Home's tile is read out as "Morning Chorus, The Fixture Birds", then the date it was added. Its
+# cover takes the long press, so the flow holds the cover inside the tile: on an iPad's narrow
+# tiles the middle of the tile falls on the words under the cover, where a hold opens the album.
+- longPressOn:
+    id: held-cover
+    childOf: Morning Chorus, The Fixture Birds.*
 - extendedWaitUntil:
     visible: Go to artist
     timeout: 10000
@@ -18,7 +21,9 @@ name: Holding a cover opens what the music is, and goes to its artist or its alb
 - assertNotVisible: Go to artist
 # iOS has no back key to press, so the album's own menu is held again from a fresh launch.
 - runFlow: steps/signIn.yaml
-- longPressOn: Morning Chorus, The Fixture Birds
+- longPressOn:
+    id: held-cover
+    childOf: Morning Chorus, The Fixture Birds.*
 - tapOn: Go to album
 - extendedWaitUntil:
     visible: Shuffle

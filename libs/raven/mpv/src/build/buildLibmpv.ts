@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fetchSources } from '@/build/fetchSources'
 import { refreshSourceBundle } from '@/build/sourceBundle'
 import { auditNative } from '@/build/auditNative'
-import { moltenvkBuildCommands } from '@/build/moltenvk'
+import { moltenvkBuildCommands, moltenvkDerivedDataOf } from '@/build/moltenvk'
 import { libmpvLinkLibraries, RPATHS, withLinkLibraries } from '@/build/linkage'
 import {
   digest,
@@ -52,6 +52,7 @@ const env = {
   GIT_CEILING_DIRECTORIES: resolve(work, 'sources'),
 }
 await rm(resolve(work, 'sources'), { recursive: true, force: true })
+await rm(moltenvkDerivedDataOf({ buildRoot: work }), { recursive: true, force: true })
 await rm(prefix, { recursive: true, force: true })
 await rm(resources, { recursive: true, force: true })
 await mkdir(prefix, { recursive: true })

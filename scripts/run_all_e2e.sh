@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Runs every end to end suite CI has, one after another on this machine, and says which passed.
-# Unlike a chain that stops at the first failure, it runs them all, tries a failed suite once more
-# (a pass then is called flaky), keeps each suite's whole output in a log of its own, and ends with
-# a table. Each suite is the root script its CI job's local twin is, so a failure here is debugged
-# with that script and its skill. A Mac runs suites 1 to 15; Windows runs 16 alone.
+# Runs every end to end suite CI has on this machine, and says which passed. Unlike a chain that
+# stops at the first failure, it runs them all, tries a failed suite once more (a pass then is
+# called flaky), keeps each suite's whole output in a log of its own, and ends with a table. Each
+# suite is the root script its CI job's local twin is, so a failure here is debugged with that
+# script and its skill. Every suite closes what it opened, pass or fail: the simulators it booted,
+# the emulators it started, and Simulator, DeviceHub, Xcode or Android Studio if it launched them. A Mac runs suites 1 to 15; Windows runs 16 alone.
 #
-#   bun run e2e                     every suite this system can run, past Nx's cache
-#   bun run e2e --list              the suites in order, and nothing run
+#   bun run e2e                     every suite this system can run, one after another, past Nx's cache
+#   bun run e2e --parallel          the same in lanes: web and Mac first, then Apple beside Android
+#   bun run e2e --list              the suites in order, with their lanes, and nothing run
 #   bun run e2e --only 6,7          those suites alone, by number
 #   bun run e2e --from 10           from that suite on
 #   bun run e2e --cached            let Nx restore a suite that passed with the same inputs
@@ -15,32 +17,42 @@ set -uo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 
-# Number, the system it runs on, its name, and the root script that runs it, in the order run:
-# the quick browser and desktop suites first, then each app's build and flows, the iPhone's build
-# before the iPad's, which reuses it.
-SUITES='1|mac|Raven web|web:e2e
-2|mac|Wren web|wren:web:e2e
-3|mac|maester.tv|splash:e2e
-4|mac|Raven for Mac|ci:desktop:e2e
-5|mac|Wren for Mac|wren:desktop:e2e
-6|mac|Raven on iPhone|ci:raven:ios
-7|mac|Raven on iPad|ci:raven:ipad
-8|mac|Wren on iPhone|ci:wren:ios
-9|mac|Wren on iPad|ci:wren:ipad
-10|mac|Raven on Apple TV|ci:raven:tvos
-11|mac|Raven on Android TV|ci:raven:android-tv
-12|mac|Raven on Android phones|ci:raven:android
-13|mac|Wren on Android phones|ci:wren:android
-14|mac|Wren on Apple TV|ci:wren:tv:tvos
-15|mac|Wren on Android TV|ci:wren:tv:android-tv
-16|windows|Raven for Windows|desktop:e2e:windows'
+# Number, the system it runs on, its lane, its name, and the root script that runs it, in the
+# order run: the quick browser and desktop suites first, then each app's build and flows, the
+# iPhone's build before the iPad's, which reuses it. A lane's suites always run in this order.
+SUITES='1|mac|web|Raven web|web:e2e
+2|mac|web|Wren web|wren:web:e2e
+3|mac|web|maester.tv|splash:e2e
+4|mac|web|Raven for Mac|ci:desktop:e2e
+5|mac|web|Wren for Mac|wren:desktop:e2e
+6|mac|apple|Raven on iPhone|ci:raven:ios
+7|mac|apple|Raven on iPad|ci:raven:ipad
+8|mac|apple|Wren on iPhone|ci:wren:ios
+9|mac|apple|Wren on iPad|ci:wren:ipad
+10|mac|apple|Raven on Apple TV|ci:raven:tvos
+11|mac|android|Raven on Android TV|ci:raven:android-tv
+12|mac|android|Raven on Android phones|ci:raven:android
+13|mac|android|Wren on Android phones|ci:wren:android
+14|mac|apple|Wren on Apple TV|ci:wren:tv:tvos
+15|mac|android|Wren on Android TV|ci:wren:tv:android-tv
+16|windows|windows|Raven for Windows|desktop:e2e:windows'
+
+# The lanes --parallel runs. The web lane goes first and alone: its Playwright suites rebuild the
+# libraries past the cache, and a build starts by deleting its dist. The device lanes then run
+# side by side on those libraries, which `prepare_lanes` installs and builds once and tells the
+# device jobs not to touch (RAVEN_E2E_PREPARED), beside one fixture server both lanes share.
+SERIAL_LANES='web windows'
+PARALLEL_LANES='apple android'
 
 # The ports the desktop apps' web hosts take, fixed in each app; a running app fails its suite.
 RAVEN_HOST_PORT=47484
 WREN_HOST_PORT=47485
 
+# The device apps' fixture server, which every device job reads (`scripts/local_ci_app.sh`).
+FIXTURE_PORT=8490
+
 usage() {
-  echo 'Usage: bun run e2e [--list] [--only N,N] [--from N] [--cached] [--no-retry]' >&2
+  echo 'Usage: bun run e2e [--parallel] [--list] [--only N,N] [--from N] [--cached] [--no-retry]' >&2
   exit 2
 }
 
@@ -51,6 +63,7 @@ case "$(uname -s)" in
 esac
 
 IS_LIST=false
+IS_PARALLEL=false
 ONLY=''
 FROM=1
 CACHE_ARGS=(--skip-nx-cache)
@@ -58,6 +71,7 @@ TRIES=2
 while [ $# -gt 0 ]; do
   case "$1" in
     --list) IS_LIST=true ;;
+    --parallel) IS_PARALLEL=true ;;
     --only) ONLY=",${2:-},"; shift ;;
     --from) FROM="${2:-}"; shift ;;
     --cached) CACHE_ARGS=() ;;
@@ -79,12 +93,12 @@ is_picked() {
 }
 
 if [ "$IS_LIST" = true ]; then
-  printf '%-3s %-25s %-23s %s\n' '#' 'Suite' 'Root script' 'Here'
-  while IFS='|' read -r number system name script; do
+  printf '%-3s %-25s %-23s %-8s %s\n' '#' 'Suite' 'Root script' 'Lane' 'Here'
+  while IFS='|' read -r number system lane name script; do
     here='not picked'
     [ "$system" = "$SYSTEM" ] || here="no, $system only"
     is_picked "$number" "$system" && here='yes'
-    printf '%-3s %-25s %-23s %s\n' "$number" "$name" "$script" "$here"
+    printf '%-3s %-25s %-23s %-8s %s\n' "$number" "$name" "$script" "$lane" "$here"
   done <<< "$SUITES"
   exit 0
 fi
@@ -93,7 +107,7 @@ fi
 is_listening() { (exec 3<> "/dev/tcp/127.0.0.1/$1") 2> /dev/null; }
 
 picked_count=0
-while IFS='|' read -r number system _ _; do
+while IFS='|' read -r number system _ _ _; do
   is_picked "$number" "$system" && picked_count=$((picked_count + 1))
 done <<< "$SUITES"
 if [ "$picked_count" -eq 0 ]; then
@@ -114,38 +128,185 @@ fi
 
 LOGS="${TMPDIR:-/tmp}/maester-e2e-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$LOGS"
+# One line per finished suite, appended by every lane, read back for the table.
+RESULTS_FILE="$LOGS/results"
+: > "$RESULTS_FILE"
 echo "Each suite's output goes to $LOGS"
 
-RESULTS=''
-failed=0
-while IFS='|' read -r number system name script; do
-  is_picked "$number" "$system" || continue
+# What a suite may leave open, by lane, so each suite closes what it opened and nothing else: a
+# lane running beside another never closes that lane's simulator or emulator. Each kind is a
+# command that lists what is open now, one item a line, and one that closes an item.
+APPLE_APPS='Simulator DeviceHub Xcode'
+ANDROID_APPS='Android Studio'
+ADB="${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb"
+
+open_simulators() { xcrun simctl list devices booted 2> /dev/null | grep -oE '[0-9A-F-]{36}'; }
+close_simulator() { xcrun simctl shutdown "$1" > /dev/null 2>&1; }
+
+open_emulators() { [ -x "$ADB" ] && "$ADB" devices 2> /dev/null | awk '/^emulator-/ { print $1 }'; }
+close_emulator() { "$ADB" -s "$1" emu kill > /dev/null 2>&1; }
+
+# The apps of a list (one name a line) that are running, asked without launching any.
+open_apps_of() {
+  while IFS= read -r app; do
+    [ -n "$app" ] || continue
+    [ "$(osascript -e "application \"$app\" is running" 2> /dev/null)" = true ] && echo "$app"
+  done
+}
+open_apple_apps() { tr ' ' '\n' <<< "$APPLE_APPS" | open_apps_of; }
+open_android_apps() { printf '%s\n' "$ANDROID_APPS" | open_apps_of; }
+close_app() { osascript -e "quit app \"$1\"" > /dev/null 2>&1; }
+
+# The kinds each lane cleans up, as `<lister>:<closer>` pairs.
+cleanup_kinds_of() {
+  case "$1" in
+    apple) echo 'open_simulators:close_simulator open_apple_apps:close_app' ;;
+    android) echo 'open_emulators:close_emulator open_android_apps:close_app' ;;
+    *) echo '' ;;
+  esac
+}
+
+# snapshot_open <lane> <file>: what the lane's kinds have open now, `<lister>|<item>` a line.
+snapshot_open() {
+  local lane="$1" file="$2" pair lister
+  : > "$file"
+  for pair in $(cleanup_kinds_of "$lane"); do
+    lister="${pair%%:*}"
+    "$lister" | sed "s/^/$lister|/" >> "$file"
+  done
+}
+
+# close_opened <lane> <before file> <log>: closes what the lane's kinds opened since the snapshot.
+close_opened() {
+  local lane="$1" before="$2" log="$3" pair lister closer item
+  for pair in $(cleanup_kinds_of "$lane"); do
+    lister="${pair%%:*}"
+    closer="${pair#*:}"
+    while IFS= read -r item; do
+      [ -n "$item" ] || continue
+      grep -qxF "$lister|$item" "$before" && continue
+      echo "Closing $item, which the suite opened" | tee -a "$log"
+      "$closer" "$item"
+    done < <("$lister")
+  done
+}
+
+# run_suite <number> <name> <script> <echo|quiet>: runs a suite with its retry and records its
+# result. A lane running beside another keeps its output to the log alone (quiet), so the two
+# never interleave on the screen, and says only when each suite starts and ends.
+run_suite() {
+  local number="$1" name="$2" script="$3" output="$4" lane="$5"
+  local log result=failed started=$SECONDS try=1 before
   log="$LOGS/$(printf '%02d' "$number")-${script//:/-}.log"
-  result=failed
-  started=$SECONDS
-  try=1
+  before="$LOGS/$(printf '%02d' "$number")-open-before"
+  snapshot_open "$lane" "$before"
+  [ "$output" = quiet ] && echo "$number. $name started, logging to $log"
   while [ "$try" -le "$TRIES" ]; do
-    printf '\n=== %s. %s (bun run %s), try %s ===\n' "$number" "$name" "$script" "$try" | tee -a "$log"
-    # stdin from /dev/null, so no suite reads the rest of this loop's list.
-    if bun run "$script" "${CACHE_ARGS[@]}" < /dev/null 2>&1 | tee -a "$log"; then
+    printf '\n=== %s. %s (bun run %s), try %s ===\n' "$number" "$name" "$script" "$try" >> "$log"
+    [ "$output" = echo ] && printf '\n=== %s. %s (bun run %s), try %s ===\n' "$number" "$name" "$script" "$try"
+    # stdin from /dev/null, so no suite reads the rest of a loop's list.
+    local status
+    if [ "$output" = echo ]; then
+      bun run "$script" "${CACHE_ARGS[@]}" < /dev/null 2>&1 | tee -a "$log"
+      status=${PIPESTATUS[0]}
+    else
+      bun run "$script" "${CACHE_ARGS[@]}" < /dev/null >> "$log" 2>&1
+      status=$?
+    fi
+    if [ "$status" -eq 0 ]; then
       result=passed
       [ "$try" -gt 1 ] && result=flaky
       break
     fi
     try=$((try + 1))
   done
-  minutes=$(((SECONDS - started + 59) / 60))
-  [ "$result" = failed ] && failed=$((failed + 1))
-  RESULTS="$RESULTS$number|$name|$result|$minutes|$log
-"
-done <<< "$SUITES"
+  # Pass or fail, whatever the suite opened is closed before the next one starts.
+  close_opened "$lane" "$before" "$log" > /dev/null
+  local minutes=$(((SECONDS - started + 59) / 60))
+  [ "$output" = quiet ] && echo "$number. $name $result in $minutes min"
+  printf '%s|%s|%s|%s|%s\n' "$number" "$name" "$result" "$minutes" "$log" >> "$RESULTS_FILE"
+}
+
+# run_lane <lane> <echo|quiet>: the lane's picked suites, in order.
+run_lane() {
+  local wanted="$1" output="$2"
+  while IFS='|' read -r number system lane name script; do
+    [ "$lane" = "$wanted" ] || continue
+    is_picked "$number" "$system" || continue
+    run_suite "$number" "$name" "$script" "$output" "$lane"
+  done <<< "$SUITES"
+}
+
+# Whether any suite of the given lanes is picked.
+has_picked_in() {
+  local lanes=" $1 "
+  while IFS='|' read -r number system lane _ _; do
+    case "$lanes" in *" $lane "*) is_picked "$number" "$system" && return 0 ;; esac
+  done <<< "$SUITES"
+  return 1
+}
+
+fixture_pid=''
+stop_fixture() {
+  [ -n "$fixture_pid" ] || return 0
+  kill "$fixture_pid" 2> /dev/null
+  pkill -f 'src/e2e/fixtureServer.ts' 2> /dev/null
+  fixture_pid=''
+}
+trap stop_fixture EXIT
+
+# prepare_lanes: what every device job would do first, done once so the lanes never do it at the
+# same time: the install, the libraries, and the fixture server they share, up until it answers.
+prepare_lanes() {
+  echo
+  echo '=== Preparing the device lanes: install, libraries, fixture server ==='
+  bun install --frozen-lockfile < /dev/null || return 1
+  bun run ci:app:libraries < /dev/null || return 1
+  if ! is_listening "$FIXTURE_PORT"; then
+    bun run ci:app:fixture < /dev/null > "$LOGS/fixture.log" 2>&1 &
+    fixture_pid=$!
+    echo "The fixture server runs in the background, logging to $LOGS/fixture.log"
+  fi
+  bun run ci:app:fixture:wait < /dev/null
+}
+
+if [ "$IS_PARALLEL" = true ]; then
+  for lane in $SERIAL_LANES; do
+    run_lane "$lane" echo
+  done
+  if has_picked_in "$PARALLEL_LANES"; then
+    if prepare_lanes; then
+      export RAVEN_E2E_PREPARED=1
+      lane_pids=()
+      for lane in $PARALLEL_LANES; do
+        run_lane "$lane" quiet &
+        lane_pids+=("$!")
+      done
+      wait "${lane_pids[@]}"
+    else
+      echo 'Preparing the device lanes failed, so none of their suites ran.' >&2
+      while IFS='|' read -r number system lane name _; do
+        case " $PARALLEL_LANES " in *" $lane "*) ;; *) continue ;; esac
+        is_picked "$number" "$system" || continue
+        printf '%s|%s|failed|0|%s\n' "$number" "$name" "$LOGS/fixture.log" >> "$RESULTS_FILE"
+      done <<< "$SUITES"
+    fi
+    stop_fixture
+  fi
+else
+  while IFS='|' read -r number system lane name script; do
+    is_picked "$number" "$system" || continue
+    run_suite "$number" "$name" "$script" echo "$lane"
+  done <<< "$SUITES"
+fi
 
 printf '\n%-3s %-25s %-7s %5s  %s\n' '#' 'Suite' 'Result' 'Min' 'Log'
-while IFS='|' read -r number name result minutes log; do
+sort -t '|' -k1,1n "$RESULTS_FILE" | while IFS='|' read -r number name result minutes log; do
   [ -n "$number" ] || continue
   printf '%-3s %-25s %-7s %5s  %s\n' "$number" "$name" "$result" "$minutes" "$log"
-done <<< "$RESULTS"
+done
 
+failed=$(grep -c '|failed|' "$RESULTS_FILE")
 if [ "$failed" -gt 0 ]; then
   echo "$failed suite(s) failed. Run one again with its root script, as the log's first line names it." >&2
   exit 1

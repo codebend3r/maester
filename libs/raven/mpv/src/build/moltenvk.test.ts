@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
-import { moltenvkBuildCommands } from '@/build/moltenvk'
+import { moltenvkBuildCommands, moltenvkDerivedDataOf } from '@/build/moltenvk'
 
 type ArgumentProps = { args: string[]; name: string }
 
@@ -23,6 +23,9 @@ test('MoltenVK packaging cannot remove either active Xcode build database', asyn
     const databases = commands.map((command) => {
       const derivedData = argument({ args: command.args, name: '-derivedDataPath' })
       const fromCleanup = relative(cleanupPath, derivedData)
+      expect(relative(moltenvkDerivedDataOf({ buildRoot }), derivedData).startsWith('..')).toBe(
+        false,
+      )
       expect(fromCleanup.startsWith(`..${sep}`)).toBe(true)
       expect(command.cwd).toBe(source)
       expect(command.args.some((value) => value.startsWith('SKIP_PACKAGING='))).toBe(false)

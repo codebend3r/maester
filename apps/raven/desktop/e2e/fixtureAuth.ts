@@ -98,6 +98,7 @@ const REFUSALS = {
   [AUTH_REFUSALS.signedOut]: { status: 401, message: 'Sign in to continue.' },
   [AUTH_REFUSALS.pending]: { status: 403, message: 'Your account is awaiting approval.' },
   [AUTH_REFUSALS.revoked]: { status: 403, message: 'Your access has been removed.' },
+  [AUTH_REFUSALS.suspended]: { status: 403, message: 'Your access is suspended.' },
   [AUTH_REFUSALS.notOwner]: { status: 403, message: 'Only the owner can manage accounts.' },
   [AUTH_REFUSALS.unavailable]: {
     status: 503,
@@ -118,6 +119,8 @@ const refusalOfStatus = (member: Account['status']): Refusal | null => {
       return refusalFor(AUTH_REFUSALS.pending)
     case MEMBER_STATUSES.revoked:
       return refusalFor(AUTH_REFUSALS.revoked)
+    case MEMBER_STATUSES.suspended:
+      return refusalFor(AUTH_REFUSALS.suspended)
     default: {
       const unreachable: never = member
       return unreachable

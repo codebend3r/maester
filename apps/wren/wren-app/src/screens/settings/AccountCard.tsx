@@ -1,7 +1,7 @@
-import { Text, View } from 'react-native'
+import { Text } from 'react-native'
 
 import { SETTINGS_COPY } from '@raven/wren'
-import { useWrenAccount } from '@raven/wren-native'
+import { AccountDisc, useAccountProfile, useWrenAccount } from '@raven/wren-native'
 import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { BUTTON_VARIANTS, Button } from '@/ui/Button'
@@ -20,6 +20,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
     borderRadius: RADIUS.pill,
     height: SIZE.avatar,
     justifyContent: 'center',
+    overflow: 'hidden',
     width: SIZE.avatar,
   },
   initial: { ...TYPE.dialogTitle, color: colors.accentInk },
@@ -28,22 +29,25 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 }))
 
 /**
- * The account signed in: its initial on a red disc, its email, and Sign out, which forgets it
- * and lands on sign-in. A build that opens with no sign-in (the end to end fixture's) has none.
+ * The account signed in: its picture, else its initial on a red disc, the name it goes by (the
+ * username set in raven, else its email), and Sign out, which forgets it and lands on sign-in. A
+ * build that opens with no sign-in (the end to end fixture's) has none.
  */
 export function AccountCard() {
   const styles = useStyles()
-  const email = useWrenAccount((state) => state.session?.email ?? '')
   const signOut = useWrenAccount((state) => state.signOut)
-  // TODO(redesign): the account carries no display name yet, so its email stands in for one.
+  const { name, initial, avatar } = useAccountProfile()
   return (
-    email !== '' && (
+    name !== '' && (
       <Card style={styles.card}>
-        <View accessibilityElementsHidden importantForAccessibility="no" style={styles.avatar}>
-          <Text style={styles.initial}>{email.charAt(0).toUpperCase()}</Text>
-        </View>
+        <AccountDisc
+          avatar={avatar}
+          initial={initial}
+          initialStyle={styles.initial}
+          style={styles.avatar}
+        />
         <Text numberOfLines={1} style={[styles.who, styles.name]}>
-          {email}
+          {name}
         </Text>
         <Button label={SETTINGS_COPY.signOut} onPress={signOut} variant={BUTTON_VARIANTS.ghost} />
       </Card>

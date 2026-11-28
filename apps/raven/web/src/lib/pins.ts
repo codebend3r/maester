@@ -4,7 +4,7 @@ import {
   type Library,
   type LibraryPin,
   type ServerId,
-  pinnedIdsOn,
+  pinnedIdsListedOn,
   pinnedLibrariesOn,
 } from '@raven/core'
 import {
@@ -28,7 +28,7 @@ import {
 import { useDesktopBridge } from '@/stores/desktop'
 import { useServerReach } from '@/stores/serverReach'
 
-/** A library the account pinned, with the server it is on. */
+/** A library the owner pinned, with the server it is on. */
 export type PinnedLibrary = {
   /** Unique across servers, as two servers may each have a library 3. */
   key: string
@@ -45,14 +45,18 @@ export const followPin = ({ server, isOnActiveServer }: PinnedLibrary): void => 
   if (!isOnActiveServer) switchTo(server)
 }
 
-/** The account's pins on every server, as its database holds them; none while there is none. */
+/** The owner's pins on every server, which every approved account reads; none while there is none. */
 export const usePins = (): LibraryPin[] => useQuery(libraryPinsQuery(useAccountData())).data ?? []
 
-/** The ids of the libraries pinned on the server in use. */
+/**
+ * The ids of the libraries pinned on the server in use that it lists for this viewer, so the
+ * owner's pin on a library a member may not see never empties the member's Home.
+ */
 export const usePinnedHere = (): readonly number[] => {
   const pins = usePins()
   const serverId = useActiveServerId()
-  return pinnedIdsOn({ pins, serverId })
+  const { data: libraries } = useQuery(librariesQuery)
+  return pinnedIdsListedOn({ pins, serverId, libraries })
 }
 
 type PinnedOnProps = Omit<PinnedLibrary, 'key' | 'library'> & {
@@ -79,7 +83,7 @@ type NamedServer = ServerEntry & { serverId: ServerId }
 const isNamed = (server: ServerEntry): server is NamedServer => server.serverId !== null
 
 /**
- * The side menu's pinned libraries: the account's pins on every server it keeps, server by server
+ * The side menu's pinned libraries: the owner's pins on every server the account keeps, server by server
  * in the list's order, each server's in its own order of its libraries. The server in use gives
  * its libraries from the page's own listing; another server is asked for its list through its
  * own client. A pin whose library is gone from its server (deleted, or locked for this account)

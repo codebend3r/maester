@@ -3,11 +3,11 @@
   gap: var(--space-1);
 }
 
-// An account's address at the left, what can be done to it at the right.
+// An account's address at the left, when it signed up, then what can be done to it at the right.
 .member {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'email actions';
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'email signedUp actions';
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
@@ -18,8 +18,15 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'email'
+      'signedUp'
       'actions';
   }
+}
+
+.signedUp {
+  grid-area: signedUp;
+  color: var(--color-lichen);
+  font-size: var(--font-size-sm);
 }
 
 .email {
@@ -41,8 +48,17 @@
   }
 }
 
-// The question Remove access asks, and whose row has no buttons.
+// Whose row has no buttons.
 .aside {
   color: var(--color-lichen);
+  font-size: var(--font-size-sm);
+}
+
+// A suspended row says so beside its buttons, in the suspension banner's red.
+.tag {
+  padding: var(--space-0) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-suspension);
+  color: var(--color-on-suspension);
   font-size: var(--font-size-sm);
 }

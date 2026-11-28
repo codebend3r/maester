@@ -1,0 +1,31 @@
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: 400;
+  line-height: var(--line-tight);
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  color: var(--color-lichen);
+}
+
+// Cancel, then the choices, the destructive one last.
+.actions {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: end;
+  gap: var(--space-1);
+
+  @media (max-width: 30rem) {
+    grid-auto-flow: row;
+    justify-content: stretch;
+  }
+}

@@ -42,7 +42,19 @@ export const accountPreferencesQuery = ({
     placeholderData: DEFAULT_ACCOUNT_PREFERENCES,
   })
 
-/** The libraries the account pinned, on every server, oldest pin first. */
+type ProfileQueryProps<T> = Omit<AccountDataQueryProps<'readProfile'>, 'client'> & {
+  /** The account database's client, or a device's account servers, which answer null with no account to ask. */
+  client: { readProfile: () => Promise<T> } | null
+}
+
+/** The account's username and picture; it waits while there is no client or no one signed in. */
+export const profileQuery = <T>({ client, userId }: ProfileQueryProps<T>) =>
+  queryOptions({
+    queryKey: queryKeys.profile(userId),
+    queryFn: client === null || userId === null ? skipToken : () => client.readProfile(),
+  })
+
+/** The libraries the owner pinned, on every server, oldest pin first: what every approved account's menus and Home follow. */
 export const libraryPinsQuery = ({ client, userId }: AccountDataQueryProps<'listPins'>) =>
   queryOptions({
     queryKey: queryKeys.libraryPins(userId),

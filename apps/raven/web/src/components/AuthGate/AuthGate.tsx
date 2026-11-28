@@ -82,6 +82,8 @@ const ACCESS_VIEWS = {
   [ACCESS_KINDS.signedOut]: GATE_VIEWS.signIn,
   [ACCESS_KINDS.pending]: GATE_VIEWS.pending,
   [ACCESS_KINDS.revoked]: GATE_VIEWS.pending,
+  // A suspended account waits with the others, under the suspension banner every page shows it.
+  [ACCESS_KINDS.suspended]: GATE_VIEWS.pending,
 } as const satisfies Record<AccessState['kind'], GateView>
 
 type GateViewOfProps = {

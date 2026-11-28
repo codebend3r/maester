@@ -4,6 +4,7 @@ import {
   HTTP_METHODS,
   MEMBER_EVENTS,
   type MemberMail,
+  RAVEN_FEATURES,
   SIGNUP_ALERT_HEADER,
   handleMemberMail,
 } from '@/alert'
@@ -11,6 +12,7 @@ import { escapeHtml, mailHtml } from '@/template'
 
 const SECRET = 'test-secret'
 const OWNER = 'owner@maester.test'
+const CONTACT = 'admin@maester.test'
 const LINKS = { admin: 'https://raven.test/admin', signIn: 'https://raven.test/' }
 
 type MailRequestProps = {
@@ -39,6 +41,7 @@ const run = async (request: Request) => {
     request,
     secret: SECRET,
     owner: OWNER,
+    contact: CONTACT,
     links: LINKS,
     send: async (mail) => {
       sent.push(mail)
@@ -56,36 +59,44 @@ Deno.test('emails the owner that an approved sign-up can be revoked', async () =
   deepEqual(sent.map(wordsOf), [
     {
       to: OWNER,
-      subject: 'raven: friend@maester.test signed up and is now a member',
-      text: 'friend@maester.test signed up for raven, confirmed their email and wants to become a member.\n\nThey signed up before the approval window closed, so raven approved them automatically. To remove their access, sign in as the owner and open Users on the Admin page.\n\nOpen Users: https://raven.test/admin\n',
+      subject: 'Raven: friend@maester.test signed up and is now a member',
+      text: 'friend@maester.test signed up for Raven, confirmed their email and wants to become a member.\n\nThey signed up before the approval window closed, so Raven approved them automatically. To remove their access, sign in as the owner and open Users on the Admin page.\n\nOpen Users: https://raven.test/admin\n',
     },
   ])
 })
 
-Deno.test('emails the owner that a pending sign-up wants to become a member', async () => {
+Deno.test('emails the owner that a pending sign-up wants to become a member, and thanks the member', async () => {
   const { status, sent } = await run(mailRequest({ body: signedUp(ENROLMENT_STATUSES.pending) }))
   equal(status, 204)
   deepEqual(sent.map(wordsOf), [
     {
       to: OWNER,
-      subject: 'raven: friend@maester.test signed up and wants to become a member',
-      text: 'friend@maester.test signed up for raven, confirmed their email and wants to become a member.\n\nThey cannot use raven until you approve them. To approve them, sign in as the owner and open Users on the Admin page.\n\nOpen Users: https://raven.test/admin\n',
+      subject: 'Raven: friend@maester.test signed up and wants to become a member',
+      text: 'friend@maester.test signed up for Raven, confirmed their email and wants to become a member.\n\nThey cannot use Raven until you approve them. To approve them, sign in as the owner and open Users on the Admin page.\n\nOpen Users: https://raven.test/admin\n',
+    },
+    {
+      to: 'friend@maester.test',
+      subject: 'Thanks for signing up for Raven',
+      text: 'Your email is confirmed, friend@maester.test. The library owner approves every account, and yours is now waiting for them.\n\nWe will email you as soon as you are approved, with a short guide to everything Raven does.\n\nQuestions? Write to admin@maester.test.\n\nOpen Raven: https://raven.test/\n',
     },
   ])
 })
 
-Deno.test('emails a member that the owner approved them, with the way to sign in', async () => {
+Deno.test('welcomes an approved member with how Raven works and the way to sign in', async () => {
   const body = JSON.stringify({ event: MEMBER_EVENTS.approved, email: 'friend@maester.test' })
   const { status, sent } = await run(mailRequest({ body }))
   equal(status, 204)
+  const guide = RAVEN_FEATURES.map(({ title, text }) => `${title}: ${text}`).join('\n\n')
   deepEqual(sent.map(wordsOf), [
     {
       to: 'friend@maester.test',
-      subject: 'Your raven account is approved',
-      text: 'The owner approved your raven account, friend@maester.test. Everything in the libraries is yours to watch and listen to.\n\nSign in with the email and password you signed up with.\n\nOpen raven: https://raven.test/\n',
+      subject: 'Welcome to Raven',
+      text: `Thanks for signing up, friend@maester.test. Your account is approved, so everything in the libraries is yours to watch and listen to. Here is how Raven works.\n\n${guide}\n\nSign in with the email and password you signed up with. Questions? Write to admin@maester.test.\n\nOpen Raven: https://raven.test/\n`,
     },
   ])
-  ok((sent[0]?.html ?? '').includes('href="https://raven.test/"'))
+  const html = sent[0]?.html ?? ''
+  ok(html.includes('href="https://raven.test/"'))
+  ok(RAVEN_FEATURES.every(({ title }) => html.includes(title)))
 })
 
 Deno.test('sends each email as HTML too, with the address escaped', async () => {
@@ -100,6 +111,7 @@ Deno.test('sends each email as HTML too, with the address escaped', async () => 
   ok(html.includes('&lt;b&gt;friend&lt;/b&gt;@maester.test'))
   ok(!html.includes('<b>friend</b>'))
   ok(html.includes('href="https://raven.test/admin"'))
+  ok(html.includes('src="https://raven.test/brand/raven-mark-on-dark.png"'))
 })
 
 Deno.test('escapes every character that could become markup', () => {
@@ -110,7 +122,9 @@ Deno.test('escapes every character that could become markup', () => {
   const html = mailHtml({
     heading: 'Hi & welcome',
     paragraphs: ['One', 'Two'],
+    features: [],
     action: { label: 'Go', url: 'https://raven.test/?a=1&b=2' },
+    logo: 'https://raven.test/brand/raven-mark-on-dark.png',
   })
   ok(html.includes('Hi &amp; welcome'))
   ok(html.includes('href="https://raven.test/?a=1&amp;b=2"'))

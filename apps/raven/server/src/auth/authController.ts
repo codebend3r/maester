@@ -34,6 +34,7 @@ import { AuthBackend } from '@/auth/authBackend'
 import { AuthSessions } from '@/auth/authSessions'
 import { MembershipLookups } from '@/auth/membershipLookups'
 import { AUTH_STATE } from '@/auth/effectiveAuth'
+import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { PrivateBy, Public } from '@/lock/lockGuard'
 import { PRIVACIES } from '@/lock/lockService'
 import { MediaIndex } from '@/media/mediaIndex'
@@ -54,13 +55,14 @@ export class AuthController {
     @Inject(AccountTickets) private readonly tickets: AccountTickets,
     @Inject(MediaIndex) private readonly media: MediaIndex,
     @Inject(SettingsRepository) private readonly settings: SettingsRepository,
+    @Inject(SERVER_CONFIG) private readonly config: ServerConfig,
   ) {}
 
   @OpenToAnyone()
   @Header(HEADERS.cacheControl, CACHE_POLICIES.noStore)
   @Get(AUTH_PATHS.config)
   authConfig(): AuthConfig {
-    return { ...this.auth, serverId: this.settings.serverId() }
+    return { ...this.auth, serverId: this.settings.serverId(), adminEmail: this.config.adminEmail }
   }
 
   @RequireAccount(ACCOUNT_REQUIREMENTS.session)
@@ -107,7 +109,7 @@ export class AuthController {
     const change = parseBody({
       guard: isMemberStatusChange,
       body,
-      message: 'Expected approved or revoked status.',
+      message: 'Expected approved, revoked or suspended status.',
     })
     const accountId = id.toLowerCase()
     type SettleProps = { isRefused: boolean }

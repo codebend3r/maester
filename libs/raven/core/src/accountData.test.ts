@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { HEADERS, HTTP_METHODS, HTTP_STATUSES } from '@shared/http'
-import { createAccountDataClient } from '@/accountData'
+import { createAccountDataClient, isUsernameTaken } from '@/accountData'
 import { ApiError, type FetchResponse } from '@/apiClient'
 import { AUTH_HEADERS, AUTH_SCHEME } from '@/contract'
 import { type Call, respond } from '@/test/apiClientFakes'
@@ -17,6 +17,8 @@ const server = {
   origin: 'https://meleys.example:8443',
   addedAt: '2026-11-23T10:00:00+00:00',
 }
+
+const EMPTY = { username: null, avatar: null }
 
 const pin = { serverId: SERVER_ID, libraryId: 2, pinnedAt: '2026-11-23T10:00:00+00:00' }
 
@@ -134,12 +136,23 @@ describe('createAccountDataClient', () => {
     expect(calls[0]!.init?.method).toBe(HTTP_METHODS.delete)
   })
 
-  it('lists the pins, oldest first', async () => {
+  it("lists the owner's pins through the database function, oldest first", async () => {
     const { client, calls } = clientWith({ response: respond({ body: [pin] }) })
     expect(await client.listPins()).toEqual([pin])
     expect(decoded(calls[0]!.url)).toBe(
-      'https://project.supabase.co/rest/v1/library_pins?select=serverId:server_id,libraryId:library_id,pinnedAt:pinned_at&order=pinned_at.asc',
+      'https://project.supabase.co/rest/v1/rpc/owner_library_pins?select=serverId:server_id,libraryId:library_id,pinnedAt:pinned_at&order=pinned_at.asc',
     )
+    expect(calls[0]!.init).toMatchObject({
+      method: HTTP_METHODS.get,
+      headers: { [AUTH_HEADERS.authorization]: `${AUTH_SCHEME} ${TOKEN}` },
+    })
+  })
+
+  it('reads no pins for an account the database gives none, and leaves out a row it does not understand', async () => {
+    const none = clientWith({ response: respond({ body: [] }) })
+    expect(await none.client.listPins()).toEqual([])
+    const mixed = clientWith({ response: respond({ body: [pin, { ...pin, libraryId: 0 }] }) })
+    expect(await mixed.client.listPins()).toEqual([pin])
   })
 
   it('pins a library, keeping a pin already there', async () => {
@@ -252,5 +265,52 @@ describe('createAccountDataClient', () => {
     expect(approved.calls[0]!.url).toBe(
       'https://project.supabase.co/rest/v1/rpc/approve_device_sign_in',
     )
+  })
+
+  it('reads an empty profile for an account that never set one', async () => {
+    const { client, calls } = clientWith({ response: respond({ body: [] }) })
+    expect(await client.readProfile()).toEqual({ username: null, avatar: null })
+    expect(decoded(calls[0]!.url)).toBe(
+      'https://project.supabase.co/rest/v1/profiles?select=username,avatar&order=user_id.asc',
+    )
+  })
+
+  it('writes only the profile parts a change names, the username trimmed', async () => {
+    const kept = { username: 'ada_99', avatar: null }
+    const { client, calls } = clientWith({ response: respond({ body: [kept] }) })
+    expect(await client.setProfile({ username: '  ada_99 ' })).toEqual(kept)
+    expect(decoded(calls[0]!.url)).toBe(
+      'https://project.supabase.co/rest/v1/profiles?on_conflict=user_id&select=username,avatar',
+    )
+    expect(JSON.parse(calls[0]!.init?.body ?? '')).toEqual({ username: 'ada_99' })
+  })
+
+  it('clears a username left empty and a picture taken away', async () => {
+    const { client, calls } = clientWith({ response: respond({ body: [EMPTY] }) })
+    await client.setProfile({ username: '   ', avatar: null })
+    expect(JSON.parse(calls[0]!.init?.body ?? '')).toEqual({ username: null, avatar: null })
+  })
+
+  it('refuses a username or a picture the database would not keep before sending', async () => {
+    const { client, calls } = clientWith({ response: respond({ body: [EMPTY] }) })
+    await expect(client.setProfile({ username: 'ada lovelace' })).rejects.toMatchObject({
+      status: HTTP_STATUSES.badRequest,
+    })
+    await expect(
+      client.setProfile({ avatar: 'data:image/svg+xml;base64,PHN2Zz4=' }),
+    ).rejects.toMatchObject({ status: HTTP_STATUSES.badRequest })
+    expect(calls).toEqual([])
+  })
+
+  it('reads a refusal for a taken username as one', async () => {
+    const { client } = clientWith({
+      response: respond({
+        status: HTTP_STATUSES.conflict,
+        body: { code: '23505', message: 'duplicate key' },
+      }),
+    })
+    const refusal = await client.setProfile({ username: 'ada_99' }).catch((error: unknown) => error)
+    expect(isUsernameTaken(refusal)).toBe(true)
+    expect(isUsernameTaken(new Error('offline'))).toBe(false)
   })
 })

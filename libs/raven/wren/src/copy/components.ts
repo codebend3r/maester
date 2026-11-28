@@ -1,4 +1,5 @@
 import type { MusicFactKey } from '@raven/core'
+import { SUSPENSION_NOTICE } from '@raven/core'
 
 import { KIT_COPY } from '@/copy/kit'
 
@@ -80,3 +81,6 @@ export const DOWNLOAD_COPY = {
     `Downloads would pass the ${limitGb} GB limit. Remove some, or raise the limit in Settings.`,
   unreachable: 'The server this track is on is not signed in.',
 } as const
+
+/** The banner every Wren lays over its screens while the account is suspended: raven's words, the address the server names between `ask` and `askEnd`. */
+export const SUSPENSION_COPY = { ...SUSPENSION_NOTICE } as const

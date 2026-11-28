@@ -24,12 +24,12 @@ import { CODE_FONT } from '@/theme/fonts'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { type SettingsPartStyles, settingsPartsFor } from '@/layouts/settingsParts'
 
-const usePartStyles = (): SettingsPartStyles => {
-  const styles = useStyles()
-  return { section: styles.section, heading: styles.heading, note: styles.note, line: styles.line }
-}
+// A function, since `useStyles` is made further down, after the parts are.
+const usePartStyles = (): SettingsPartStyles => useStyles()
 
-const { SettingsSection, SettingsLine } = settingsPartsFor({ useStyles: usePartStyles })
+const { SettingsSection, SettingsLine, SettingsProfile } = settingsPartsFor({
+  useStyles: usePartStyles,
+})
 
 const SettingsPage = ({ title, onBack, children }: SettingsPageProps) => {
   const insets = useSafeAreaInsets()
@@ -191,6 +191,8 @@ export const touchSettings: SettingsKit = {
   SettingsFact,
   SettingsChoice,
   SettingsTabs,
+  SettingsProfile,
+  canEditProfile: true,
 }
 
 const useStyles = themedStyles((colours) =>
@@ -199,6 +201,18 @@ const useStyles = themedStyles((colours) =>
     page: { gap: SIZES.space4, width: '100%' },
     measured: { maxWidth: SIZES.measure, alignSelf: 'center' },
     title: { color: colours.text, fontSize: SIZES.textXl, fontWeight: 'bold' },
+    profile: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space3 },
+    avatar: { width: SIZES.space8, height: SIZES.space8, borderRadius: SIZES.radiusPill },
+    initialPlate: {
+      width: SIZES.space8,
+      height: SIZES.space8,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: SIZES.radiusPill,
+      backgroundColor: colours.quiet,
+    },
+    initial: { color: colours.text, fontSize: SIZES.textXl, fontWeight: '600' },
+    profileName: { flexShrink: 1, color: colours.text, fontSize: SIZES.textLg, fontWeight: '600' },
     section: { gap: SIZES.space2 },
     heading: { color: colours.text, fontSize: SIZES.textLg, fontWeight: 'bold' },
     note: { color: colours.muted, fontSize: SIZES.textSm },

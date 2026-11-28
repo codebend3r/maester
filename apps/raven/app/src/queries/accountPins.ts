@@ -1,4 +1,4 @@
-import { type LibraryPin, pinnedIdsOn } from '@raven/core'
+import { type LibraryPin, pinnedIdsListedOn } from '@raven/core'
 import { activePinServerIdOf } from '@raven/native/headless'
 import {
   type PinToggle,
@@ -9,28 +9,39 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { useAccountSession } from '@/account/session'
+import type { AppQueries } from '@/queries/useAppQueries'
 import { accountServers, useActiveServer } from '@/stores/activeServer'
 
 // One empty list while there are no pins, so what is built from them is not built again.
 const NO_PINS: readonly LibraryPin[] = []
 
-/** The account's pins on every server, as its database holds them. */
+/** The owner's pins on every server, which every approved account reads. */
 export const usePins = (): readonly LibraryPin[] => {
   const userId = useAccountSession((state) => state.session?.userId ?? null)
   return useQuery(libraryPinsQuery({ client: accountServers, userId })).data ?? NO_PINS
 }
 
-/** The ids of the libraries the account pinned on the server in use. */
-export const usePinnedHere = (): readonly number[] => {
+type PinnedHereProps = Pick<AppQueries, 'queries'>
+
+/**
+ * The ids of the libraries pinned on the server in use that it lists for this viewer, so the
+ * owner's pin on a library a member may not see never empties the member's Home.
+ */
+export const usePinnedHere = ({ queries }: PinnedHereProps): readonly number[] => {
   const pins = usePins()
   const serverId = useActiveServer(activePinServerIdOf)
-  return useMemo(() => pinnedIdsOn({ pins, serverId }), [pins, serverId])
+  const { data: libraries } = useQuery(queries.librariesQuery)
+  return useMemo(
+    () => pinnedIdsListedOn({ pins, serverId, libraries }),
+    [pins, serverId, libraries],
+  )
 }
 
 /**
- * Pin as a toggle for a library on the server in use, kept in the account's database for that
- * server and library, so it shows in the menus of every device the account signs in on. Null
- * while no one is signed in, or on a home too old to say its id.
+ * Pin as a toggle for a library on the server in use, kept in the owner's rows for that server
+ * and library; every approved account reads the owner's pins, so it shows in the menus and on
+ * Home of everyone, on every device. Only the owner's card asks for it. Null while no one is
+ * signed in, or on a home too old to say its id.
  */
 export const usePinToggle = (libraryId: number): PinToggle | null =>
   usePinToggleOn({

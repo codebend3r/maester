@@ -29,7 +29,12 @@ const GONE_KAI = fakeAccount({
   email: 'kai@example.com',
   status: MEMBER_STATUSES.revoked,
 })
-const EVERYONE = [OWNER, WAITING_PAT, WAITING_SAM, MEMBER_LEE, GONE_KAI]
+const HELD_ROBIN = fakeAccount({
+  id: '1d5b9c1e-6f55-4c53-8d51-0a8d2f6f0a05',
+  email: 'robin@example.com',
+  status: MEMBER_STATUSES.suspended,
+})
+const EVERYONE = [OWNER, WAITING_PAT, WAITING_SAM, MEMBER_LEE, GONE_KAI, HELD_ROBIN]
 
 type RefusedProps = { reason: (typeof AUTH_REFUSALS)[keyof typeof AUTH_REFUSALS] }
 
@@ -118,7 +123,7 @@ describe('UsersSection', () => {
   })
 
   describe('the tabs', () => {
-    it('has Pending, Approved and Removed, with Pending first and chosen', async () => {
+    it('has Pending, Approved, Removed and Suspended, with Pending first and chosen', async () => {
       renderUsers()
 
       const tabs = await screen.findAllByRole('tab')
@@ -126,6 +131,7 @@ describe('UsersSection', () => {
         'Pending',
         'Approved',
         'Removed',
+        'Suspended',
       ])
       expect(tab(/^Pending/)).toHaveAttribute('aria-selected', 'true')
       expect(tab(/^Approved/)).toHaveAttribute('aria-selected', 'false')
@@ -139,6 +145,7 @@ describe('UsersSection', () => {
       expect(within(tab(/^Pending/)).getByText('2')).toBeVisible()
       expect(within(tab(/^Approved/)).getByText('2')).toBeVisible()
       expect(within(tab(/^Removed/)).getByText('1')).toBeVisible()
+      expect(within(tab(/^Suspended/)).getByText('1')).toBeVisible()
     })
 
     it('lists the pending accounts first, then the approved, then the removed', async () => {
@@ -151,6 +158,8 @@ describe('UsersSection', () => {
       expect(emailsShown()).toEqual(['owner@example.com', 'lee@example.com'])
       await user.click(tab(/^Removed/))
       expect(emailsShown()).toEqual(['kai@example.com'])
+      await user.click(tab(/^Suspended/))
+      expect(emailsShown()).toEqual(['robin@example.com'])
     })
 
     it('ties the panel to the tab that names it', async () => {
@@ -174,8 +183,8 @@ describe('UsersSection', () => {
       expect(tab(/^Approved/)).toHaveFocus()
       expect(tab(/^Approved/)).toHaveAttribute('aria-selected', 'true')
       await user.keyboard('{ArrowLeft}{ArrowLeft}')
-      expect(tab(/^Removed/)).toHaveFocus()
-      expect(emailsShown()).toEqual(['kai@example.com'])
+      expect(tab(/^Suspended/)).toHaveFocus()
+      expect(emailsShown()).toEqual(['robin@example.com'])
     })
 
     it('says so when a tab has nobody', async () => {
@@ -220,6 +229,41 @@ describe('UsersSection', () => {
       const row = within(rowOf('kai@example.com'))
       expect(row.getByRole('button', { name: /^Approve/ })).toBeEnabled()
       expect(row.queryByRole('button', { name: /^Remove access/ })).toBeNull()
+    })
+
+    it('lets a suspended account have its access restored, or be removed', async () => {
+      const user = userEvent.setup()
+      renderUsers()
+
+      await user.click(await screen.findByRole('tab', { name: /^Suspended/ }))
+      const row = within(rowOf('robin@example.com'))
+      expect(row.getByText('Suspended')).toBeVisible()
+      expect(
+        row.getByRole('button', { name: 'Restore access for robin@example.com' }),
+      ).toBeEnabled()
+      expect(row.getByRole('button', { name: 'Remove access for robin@example.com' })).toBeEnabled()
+      expect(row.queryByRole('button', { name: /^Approve/ })).toBeNull()
+    })
+
+    it('says when each account signed up, the owner too', async () => {
+      const user = userEvent.setup()
+      server.members = EVERYONE.map((member) => ({
+        ...member,
+        signedUpAt: '2026-11-28T14:04:00+00:00',
+      }))
+      renderUsers()
+
+      await user.click(await screen.findByRole('tab', { name: /^Approved/ }))
+      const owner = within(rowOf('owner@example.com')).getByText(/^Signed up Nov 2[78], 2026, /)
+      expect(owner).toHaveAttribute('datetime', '2026-11-28T14:04:00+00:00')
+      expect(within(rowOf('lee@example.com')).getByText(/^Signed up /)).toBeVisible()
+    })
+
+    it('says nothing of a sign-up an older server does not send', async () => {
+      renderUsers()
+
+      await screen.findByRole('tablist')
+      expect(within(rowOf('pat@example.com')).queryByText(/^Signed up /)).toBeNull()
     })
 
     it("gives the owner's own row no buttons, and says whose it is", async () => {
@@ -327,30 +371,21 @@ describe('UsersSection', () => {
       )
     }
 
-    it('asks first, and changes nothing until it is confirmed', async () => {
+    it('asks first, in a dialog naming the account, and changes nothing until a choice is made', async () => {
       const user = userEvent.setup()
       renderUsers()
 
       await askAboutSam({ user })
 
-      const row = within(rowOf('sam@example.com'))
-      expect(row.getByText('Remove access for this account?')).toBeVisible()
+      const dialog = within(
+        screen.getByRole('dialog', { name: 'Remove access for sam@example.com?' }),
+      )
       expect(
-        row.getByRole('button', { name: 'Yes, remove access for sam@example.com' }),
+        dialog.getByRole('button', { name: 'Yes, remove access for sam@example.com' }),
       ).toBeVisible()
-      expect(row.queryByRole('button', { name: /^Approve/ })).toBeNull()
+      expect(dialog.getByRole('button', { name: 'Suspend sam@example.com' })).toBeVisible()
+      expect(dialog.getByRole('button', { name: 'Cancel removing sam@example.com' })).toBeVisible()
       expect(setMemberStatus).not.toHaveBeenCalled()
-    })
-
-    it('asks about one account at a time and leaves the others alone', async () => {
-      const user = userEvent.setup()
-      renderUsers()
-
-      await askAboutSam({ user })
-
-      const other = within(rowOf('pat@example.com'))
-      expect(other.getByRole('button', { name: 'Approve pat@example.com' })).toBeEnabled()
-      expect(other.queryByText('Remove access for this account?')).toBeNull()
     })
 
     it('moves focus to Cancel, and puts it back on Remove access when cancelled', async () => {
@@ -363,10 +398,21 @@ describe('UsersSection', () => {
       await user.click(cancel)
 
       expect(setMemberStatus).not.toHaveBeenCalled()
+      expect(screen.queryByRole('dialog')).toBeNull()
       expect(
         screen.getByRole('button', { name: 'Remove access for sam@example.com' }),
       ).toHaveFocus()
-      expect(screen.queryByText('Remove access for this account?')).toBeNull()
+    })
+
+    it('closes on Escape and changes nothing', async () => {
+      const user = userEvent.setup()
+      renderUsers()
+
+      await askAboutSam({ user })
+      await user.keyboard('{Escape}')
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(setMemberStatus).not.toHaveBeenCalled()
     })
 
     it('removes the account once confirmed, and moves it to Removed', async () => {
@@ -379,12 +425,48 @@ describe('UsersSection', () => {
       )
 
       await waitFor(() => expect(emailsShown()).toEqual(['pat@example.com']))
+      expect(screen.queryByRole('dialog')).toBeNull()
       expect(setMemberStatus).toHaveBeenCalledWith({
         id: WAITING_SAM.id,
         change: { status: MEMBER_STATUSES.revoked },
       })
       await user.click(tab(/^Removed/))
       expect(emailsShown()).toEqual(['sam@example.com', 'kai@example.com'])
+    })
+
+    it('suspends the account instead when asked, and moves it to Suspended', async () => {
+      const user = userEvent.setup()
+      renderUsers()
+
+      await user.click(await screen.findByRole('tab', { name: /^Approved/ }))
+      await user.click(screen.getByRole('button', { name: 'Remove access for lee@example.com' }))
+      await user.click(screen.getByRole('button', { name: 'Suspend lee@example.com' }))
+
+      await waitFor(() => expect(emailsShown()).toEqual(['owner@example.com']))
+      expect(setMemberStatus).toHaveBeenCalledWith({
+        id: MEMBER_LEE.id,
+        change: { status: MEMBER_STATUSES.suspended },
+      })
+      await user.click(tab(/^Suspended/))
+      expect(emailsShown()).toEqual(['lee@example.com', 'robin@example.com'])
+    })
+
+    it('offers a suspended account only removal, and restores it without asking', async () => {
+      const user = userEvent.setup()
+      renderUsers()
+
+      await user.click(await screen.findByRole('tab', { name: /^Suspended/ }))
+      await user.click(screen.getByRole('button', { name: 'Remove access for robin@example.com' }))
+      const dialog = within(screen.getByRole('dialog'))
+      expect(dialog.queryByRole('button', { name: /^Suspend/ })).toBeNull()
+      await user.click(dialog.getByRole('button', { name: 'Cancel removing robin@example.com' }))
+      await user.click(screen.getByRole('button', { name: 'Restore access for robin@example.com' }))
+
+      await waitFor(() => expect(screen.getByText('No one is suspended.')).toBeVisible())
+      expect(setMemberStatus).toHaveBeenCalledWith({
+        id: HELD_ROBIN.id,
+        change: { status: MEMBER_STATUSES.approved },
+      })
     })
 
     it('says what went wrong when the removal fails, and asks no more', async () => {
@@ -399,7 +481,7 @@ describe('UsersSection', () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent('Supabase did not answer')
       expect(emailsShown()).toEqual(['pat@example.com', 'sam@example.com'])
-      expect(screen.queryByText('Remove access for this account?')).toBeNull()
+      expect(screen.queryByRole('dialog')).toBeNull()
       expect(
         screen.getByRole('button', { name: 'Remove access for sam@example.com' }),
       ).toBeEnabled()

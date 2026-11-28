@@ -54,6 +54,12 @@ export const CHIP_TOKENS = {
   dolbyVisionDualLayer: '--color-range-dv7',
 } as const
 
+/** The suspension banner's fill and words, red in every theme. */
+export const SUSPENSION_TOKENS = {
+  fill: '--color-suspension',
+  ink: '--color-on-suspension',
+} as const
+
 /** Each rating source's colour, from globals.scss and the same in every theme, as the web's ratings panel wears them. */
 export const RATING_TOKENS = {
   rottenTomatoes: '--color-brand-rotten-tomatoes',

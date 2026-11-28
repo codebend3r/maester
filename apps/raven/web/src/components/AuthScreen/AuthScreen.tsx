@@ -27,6 +27,7 @@ type Answered = Extract<
   | typeof ACCESS_KINDS.signedOut
   | typeof ACCESS_KINDS.pending
   | typeof ACCESS_KINDS.revoked
+  | typeof ACCESS_KINDS.suspended
   | typeof ACCESS_KINDS.approved
 >
 
@@ -36,9 +37,10 @@ const ADMITTED: Record<Audience, readonly Answered[]> = {
     ACCESS_KINDS.signedOut,
     ACCESS_KINDS.pending,
     ACCESS_KINDS.revoked,
+    ACCESS_KINDS.suspended,
     ACCESS_KINDS.approved,
   ],
-  [AUDIENCES.waiting]: [ACCESS_KINDS.pending, ACCESS_KINDS.revoked],
+  [AUDIENCES.waiting]: [ACCESS_KINDS.pending, ACCESS_KINDS.revoked, ACCESS_KINDS.suspended],
 }
 
 /** Where a visitor a page does not admit belongs, by where the server says they stand. */
@@ -46,6 +48,7 @@ const DESTINATIONS = {
   [ACCESS_KINDS.signedOut]: () => signInPath({ returnTo: HOME_PATH }),
   [ACCESS_KINDS.pending]: () => AUTH_ROUTES.pending,
   [ACCESS_KINDS.revoked]: () => AUTH_ROUTES.pending,
+  [ACCESS_KINDS.suspended]: () => AUTH_ROUTES.pending,
   [ACCESS_KINDS.approved]: (approvedTo: string) => approvedTo,
 } as const satisfies Record<Answered, (approvedTo: string) => string>
 
@@ -133,6 +136,7 @@ const SCREEN_VIEWS = {
   [ACCESS_KINDS.signedOut]: answeredView(ACCESS_KINDS.signedOut),
   [ACCESS_KINDS.pending]: answeredView(ACCESS_KINDS.pending),
   [ACCESS_KINDS.revoked]: answeredView(ACCESS_KINDS.revoked),
+  [ACCESS_KINDS.suspended]: answeredView(ACCESS_KINDS.suspended),
   [ACCESS_KINDS.approved]: answeredView(ACCESS_KINDS.approved),
 } as const satisfies Record<AccessKind, ComponentType<ScreenViewProps>>
 

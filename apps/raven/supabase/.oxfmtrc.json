@@ -9,5 +9,5 @@
   "bracketSpacing": true,
   "endOfLine": "lf",
   "insertFinalNewline": true,
-  "ignorePatterns": ["dist", "data", "bun.lock"]
+  "ignorePatterns": ["dist", "data", "bun.lock", "templates"]
 }

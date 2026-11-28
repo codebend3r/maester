@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import type { FetchLike } from '@raven/core'
+import { type FetchLike, MEMBER_STATUSES } from '@raven/core'
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import type { AppServer } from '@raven/native/headless'
@@ -37,8 +37,16 @@ const mockLibraries = {
   isFailing: false,
 }
 const mockPush = jest.fn()
+/** Who `GET /api/me` says is signed in: the owner, unless a test makes them a member. */
+const mockMe = { isOwner: true }
 const mockApi = jest.fn((server: AppServer) => ({
   ...homeApi(server),
+  getMe: async () => ({
+    id: '11111111-2222-4333-8444-555555555555',
+    email: 'owner@raven.test',
+    status: MEMBER_STATUSES.approved,
+    isOwner: mockMe.isOwner,
+  }),
   listLibraries: async () => {
     await mockLibraries.answer
     if (mockLibraries.isFailing) throw new Error(LIBRARIES_FAILURE)
@@ -71,6 +79,7 @@ describe('Libraries on a phone or tablet', () => {
     mockLibraries.isFailing = false
     useActiveServer.setState({ servers: [NAS], activeId: NAS.id })
     mockAccount = accountDataOf()
+    mockMe.isOwner = true
     useAccountSession.setState({ session: null })
   })
 
@@ -93,6 +102,16 @@ describe('Libraries on a phone or tablet', () => {
     await waitFor(() =>
       expect(mockAccount.pins.some(({ libraryId }) => libraryId === FILMS.id)).toBe(false),
     )
+  })
+
+  it("offers a member no Pin, since every account reads the owner's pins", async () => {
+    mockAccount.pins = [{ serverId: NAS.id, libraryId: FILMS.id, pinnedAt: '1' }]
+    mockMe.isOwner = false
+    signInTestAccount()
+    await renderScreen({ ui: <Libraries /> })
+    expect(await screen.findByRole('button', { name: 'Archive' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: LIBRARIES_COPY.pinName(FILMS.name) })).toBeNull()
+    expect(screen.queryByRole('button', { name: LIBRARIES_COPY.pinName(ARCHIVE.name) })).toBeNull()
   })
 
   it('offers no Pin while nobody is signed in', async () => {

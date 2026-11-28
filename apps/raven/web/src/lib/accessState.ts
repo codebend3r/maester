@@ -18,6 +18,7 @@ export const ACCESS_KINDS = {
   failed: 'failed',
   pending: 'pending',
   revoked: 'revoked',
+  suspended: 'suspended',
   approved: 'approved',
 } as const
 
@@ -30,6 +31,7 @@ export type AccessState =
   | { kind: typeof ACCESS_KINDS.failed }
   | { kind: typeof ACCESS_KINDS.pending }
   | { kind: typeof ACCESS_KINDS.revoked }
+  | { kind: typeof ACCESS_KINDS.suspended }
   | { kind: typeof ACCESS_KINDS.approved; account: Account }
 
 export type AccessKind = AccessState['kind']
@@ -48,6 +50,8 @@ const accountState = (account: QueryView<Account>): AccessState => {
       return { kind: ACCESS_KINDS.pending }
     case AUTH_REFUSALS.revoked:
       return { kind: ACCESS_KINDS.revoked }
+    case AUTH_REFUSALS.suspended:
+      return { kind: ACCESS_KINDS.suspended }
     case AUTH_REFUSALS.notOwner:
     case AUTH_REFUSALS.unavailable:
     case undefined:
@@ -67,6 +71,8 @@ const accountState = (account: QueryView<Account>): AccessState => {
       return { kind: ACCESS_KINDS.pending }
     case MEMBER_STATUSES.revoked:
       return { kind: ACCESS_KINDS.revoked }
+    case MEMBER_STATUSES.suspended:
+      return { kind: ACCESS_KINDS.suspended }
     default: {
       const unreachable: never = account.data.status
       return unreachable

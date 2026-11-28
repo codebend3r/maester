@@ -26,6 +26,9 @@ enabled = false
 [local_smtp]
 enabled = true
 port = 54324
+# Auth's local emails come from the sender production uses, as the signup-alert function's do.
+admin_email = "admin@maester.tv"
+sender_name = "Raven"
 
 [storage]
 enabled = false
@@ -69,20 +72,20 @@ otp_length = 6
 otp_expiry = 3600
 
 [auth.email.template.confirmation]
-subject = "Confirm your raven account"
+subject = "Confirm your Raven account"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Reset your raven password"
+subject = "Reset your Raven password"
 content_path = "./supabase/templates/recovery.html"
 
 [auth.email.template.email_change]
-subject = "Confirm your raven email change"
+subject = "Confirm your Raven email change"
 content_path = "./supabase/templates/email-change.html"
 
 [auth.email.notification.password_changed]
 enabled = true
-subject = "Your raven password has changed"
+subject = "Your Raven password has changed"
 content_path = "./supabase/templates/password-changed.html"
 
 [auth.sessions]

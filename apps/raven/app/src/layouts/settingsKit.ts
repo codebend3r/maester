@@ -48,6 +48,17 @@ export type SettingsFactProps = {
   isCode?: boolean
 }
 
+/** Who is signed in, as their profile shows them: their picture or the letter in its place, and their name. */
+export type SettingsProfileProps = {
+  /** The picture as a data URL, or null for none, which shows `initial` in its place. */
+  avatar: string | null
+  initial: string
+  /** The username, else the email address. */
+  name: string
+  /** What a screen reader calls the picture. */
+  pictureName: string
+}
+
 /** A setting picked from a list: its row shows the label and what is chosen now. */
 export type SettingsChoiceProps<K extends string> = Pick<
   PickerProps<K>,
@@ -85,4 +96,7 @@ export type SettingsKit = {
   SettingsFact: (props: SettingsFactProps) => ReactNode
   SettingsChoice: <K extends string>(props: SettingsChoiceProps<K>) => ReactNode
   SettingsTabs: <T extends string>(props: SettingsTabsProps<T>) => ReactNode
+  SettingsProfile: (props: SettingsProfileProps) => ReactNode
+  /** Whether the profile is changed here: under the thumb; a TV only shows it. */
+  canEditProfile: boolean
 }

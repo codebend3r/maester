@@ -15,6 +15,7 @@ import {
   isString,
   listOf,
   object,
+  optional,
 } from '@raven/core'
 import { CACHE_POLICIES, CONTENT_TYPES, HEADERS, HTTP_STATUSES } from '@shared/server'
 import { INTEGRITY_FAILURES, IntegrityFailure, authFailure } from '@/auth/authFailure'
@@ -29,7 +30,14 @@ const RPCS = {
 } as const
 const SQL_ERRORS = { forbidden: '42501', invalid: '22023', missing: 'P0002' } as const
 const isRows = listOf(
-  object({ id: isAccountId, email: isString, status: isMemberStatus, is_owner: isBoolean }),
+  object({
+    id: isAccountId,
+    email: isString,
+    status: isMemberStatus,
+    is_owner: isBoolean,
+    // Only the owner's list and a status change answer it; `current_membership` leaves it out.
+    signed_up_at: optional(isString),
+  }),
 )
 
 type AuthBackendCurrentProps = { token: string }
@@ -127,11 +135,12 @@ export class AuthBackend {
     if (!isRows(value)) {
       throw new IntegrityFailure({ failure: INTEGRITY_FAILURES.malformedMembership })
     }
-    return value.map(({ id, email, status, is_owner }) => ({
+    return value.map(({ id, email, status, is_owner, signed_up_at }) => ({
       id,
       email,
       status,
       isOwner: is_owner,
+      signedUpAt: signed_up_at,
     }))
   }
 }

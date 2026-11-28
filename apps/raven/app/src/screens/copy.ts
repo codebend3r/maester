@@ -1,3 +1,4 @@
+import { USERNAME_RULES, type UsernameProblem } from '@raven/core'
 import { REQUESTS_COPY, type RangeHintProps, playbackPrefsCopy } from '@raven/ui/headless'
 
 import { LIBRARIES_ENTRY } from '@/layouts/copy'
@@ -8,6 +9,9 @@ export const HOME_COPY = {
   title: 'Home',
   loading: 'Gathering your libraries',
   bare: 'Nothing to show yet. Pin a library in its settings and its newest videos show here, and whatever you start watching waits at the top.',
+  /** A member pins nothing: the owner's pins choose everyone's rows. */
+  bareForMembers:
+    'Nothing to show yet. The newest videos of the libraries the owner pins show here, and whatever you start watching waits at the top.',
 } as const
 
 type ResumeFromProps = { at: string }
@@ -173,10 +177,31 @@ export const SETTINGS_COPY = {
   requests: REQUESTS_COPY,
 } as const
 
+/** Settings' Profile, at the top of Account: the account's username and picture, which follow it to every app. */
+export const PROFILE_COPY = {
+  heading: 'Profile',
+  help: 'Your username and picture follow your account to every app. Choose a picture in Raven on the web.',
+  tvHelp:
+    'Your username and picture follow your account to every app. Change them in Raven on a phone or the web.',
+  username: 'Username',
+  noUsername: 'None yet',
+  pictureOf: (name: string) => `Profile picture of ${name}`,
+  save: 'Save username',
+  saving: 'Saving',
+  saved: 'Username saved.',
+  taken: 'That username is taken. Try another.',
+  failed: (message: string) => `Could not save your profile: ${message}`,
+  problems: {
+    tooShort: `A username needs at least ${USERNAME_RULES.minLength} characters.`,
+    tooLong: `A username has at most ${USERNAME_RULES.maxLength} characters.`,
+    characters: 'A username uses only letters, digits, dots, dashes and underscores.',
+  } as const satisfies Record<UsernameProblem, string>,
+} as const
+
 /** Settings' Servers section, in the web's words but the https ones, which a device has no page to need. */
 export const SERVERS_COPY = {
   heading: 'Servers',
-  help: 'Where this app finds its media. The server in use gives every library, picture and stream; your servers and pins follow your account to every device.',
+  help: 'Where this app finds its media. The server in use gives every library, picture and stream; your servers follow your account to every device, and the libraries the owner pins show on every one.',
   home: 'Home',
   inUse: 'In use',
   tags: (tags: readonly string[]) => tags.join(' · '),

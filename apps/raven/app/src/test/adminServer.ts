@@ -1,5 +1,6 @@
 import {
   type Account,
+  AUTH_CONFIG_STATES,
   HTTP_METHODS,
   APP_CLIENT_CALLS,
   type ApiClient,
@@ -50,6 +51,9 @@ export const WAITING: Account = {
   isOwner: false,
 }
 
+/** When `WAITING` signed up, as the owner's list says. */
+export const WAITING_SIGNED_UP_AT = '2026-11-28T14:04:00+00:00'
+
 /** The server's playback settings as a fresh install has them. */
 export const PLAYBACK: PlaybackSettingsState = {
   settings: DEFAULT_PLAYBACK_SETTINGS,
@@ -72,6 +76,8 @@ export type AdminServerState = {
   playback: PlaybackSettingsState
   /** Every request the server heard, in order. */
   heard: HeardRequest[]
+  /** The address `GET /api/auth/config` names for a suspended account; left out, as an older server does. */
+  adminEmail?: string
 }
 
 const bodyOf = (body: string | undefined): unknown =>
@@ -100,6 +106,10 @@ export const adminApi =
           }
         const answers: Record<string, unknown> = {
           [`${get} ${APP_CLIENT_CALLS.getMe.path}`]: state.account,
+          [`${get} ${APP_CLIENT_CALLS.getAuthConfig.path}`]: {
+            state: AUTH_CONFIG_STATES.off,
+            adminEmail: state.adminEmail,
+          },
           [`${get} ${APP_CLIENT_CALLS.getPlaybackSettings.path}`]: state.playback,
           [`${put} ${APP_CLIENT_CALLS.setPlaybackSettings.path}`]: state.playback,
           [`${get} ${APP_CLIENT_CALLS.getDisplaySettings.path}`]: DEFAULT_DISPLAY_SETTINGS,
@@ -109,7 +119,7 @@ export const adminApi =
             FILMS,
           [`${get} ${APP_CLIENT_CALLS.listMembers.path}?pageSize=100&pageOffset=0`]: [
             OWNER,
-            WAITING,
+            { ...WAITING, signedUpAt: WAITING_SIGNED_UP_AT },
           ],
         }
         const answer = answers[`${method} ${path}`]

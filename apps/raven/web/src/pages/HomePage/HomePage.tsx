@@ -27,6 +27,7 @@ import { PosterCard } from '@/components/PosterCard/PosterCard'
 import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
 import { ShowCard } from '@/components/ShowCard/ShowCard'
 import { usePinnedHere } from '@/lib/pins'
+import { useCanManage } from '@/lib/management'
 import { useDrawnFirst } from '@/lib/useDrawnFirst'
 import { POSTER_SIZES } from '@/lib/posters'
 import {
@@ -340,6 +341,7 @@ const Shelves = ({ libraries, areLibrariesPending }: ShelvesProps) => {
   const orders = useShelfOrders((state) => state.orders)
   const released = useReleasedShelves({ queries: ravenQueries, orders })
   const pinnedHere = usePinnedHere()
+  const canPin = useCanManage()
   const shelves = withLibraries({
     shelves: shelvesInOrder({
       shelves: pinnedShelvesOf({ shelves: home.data?.shelves ?? [], pinnedHere }),
@@ -376,7 +378,9 @@ const Shelves = ({ libraries, areLibrariesPending }: ShelvesProps) => {
             {home.error.message}
           </p>
         )}
-        {isBare && <p className={styles.message}>{HOME_COPY.bare}</p>}
+        {isBare && (
+          <p className={styles.message}>{canPin ? HOME_COPY.bare : HOME_COPY.bareForMembers}</p>
+        )}
         {shelves.map(({ shelf, library }) => (
           <LibraryRow
             key={library.id}

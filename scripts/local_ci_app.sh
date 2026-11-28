@@ -56,7 +56,15 @@ install_maestro() {
 
 # The fixture server and an app build would each run the libraries' build (it starts
 # with `rm -rf dist`) at once, so they are built once here and both skip their own.
+# RAVEN_E2E_PREPARED=1 is `bun run e2e --parallel`'s: it installed and built the libraries once
+# before its lanes started, so a lane never rebuilds a dist another lane is reading.
+is_prepared() { [ "${RAVEN_E2E_PREPARED:-}" = 1 ]; }
+
 build_libraries() {
+  if is_prepared; then
+    echo 'The libraries were built before the lanes started.'
+    return
+  fi
   step 'Build the libraries'
   bunx nx run-many -t build -p @raven/core @raven/ui @raven/audio @raven/keys @raven/native @raven/wren @raven/wren-native @shared/server
 }
@@ -122,6 +130,10 @@ require_build_tools() {
 }
 
 install_dependencies() {
+  if is_prepared; then
+    echo 'Installed before the lanes started.'
+    return
+  fi
   step 'Install'
   bun install --frozen-lockfile
 }

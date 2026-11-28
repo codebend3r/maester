@@ -36,6 +36,7 @@ export const managementOf = ({
     case ACCESS_KINDS.failed:
     case ACCESS_KINDS.pending:
     case ACCESS_KINDS.revoked:
+    case ACCESS_KINDS.suspended:
       return { mode: MANAGEMENT_MODES.none, canManage: false }
     default: {
       const unreachable: never = access

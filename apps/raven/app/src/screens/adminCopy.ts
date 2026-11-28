@@ -64,12 +64,14 @@ export const ADMIN_COPY = {
   accounts: 'Accounts',
   owner: 'Owner',
   changeFailed: 'Could not change access: ',
-  confirmRemove: 'Remove access for this account?',
-  yesRemove: 'Yes, remove',
-  yesRemoveFor: (email: string) => `Yes, remove access for ${email}`,
-  cancelRemovingFor: (email: string) => `Cancel removing ${email}`,
+  removeAsk: (email: string) => `Remove access for ${email}?`,
+  removeHint:
+    'Remove access takes the account off this raven. Suspend keeps it: they can still sign in, but see only a notice to email you until you restore their access.',
+  suspend: 'Suspend',
   approve: 'Approve',
   approveFor: (email: string) => `Approve ${email}`,
+  restore: 'Restore access',
+  restoreFor: (email: string) => `Restore access for ${email}`,
   remove: 'Remove access',
   removeFor: (email: string) => `Remove access for ${email}`,
   tabLabel: ({ status, count }: TabLabelProps) => `${status} (${count})`,
@@ -122,12 +124,14 @@ export const MEMBER_STATUS_LABELS = {
   [MEMBER_STATUSES.pending]: 'Pending',
   [MEMBER_STATUSES.approved]: 'Approved',
   [MEMBER_STATUSES.revoked]: 'Removed',
+  [MEMBER_STATUSES.suspended]: 'Suspended',
 } as const
 
 export const NOBODY_LABELS = {
   [MEMBER_STATUSES.pending]: 'No one is waiting for approval.',
   [MEMBER_STATUSES.approved]: 'No one is approved yet.',
   [MEMBER_STATUSES.revoked]: 'No one has been removed.',
+  [MEMBER_STATUSES.suspended]: 'No one is suspended.',
 } as const
 
 /** Remote Access's words, the web's where the app shows the same thing, to read only. */

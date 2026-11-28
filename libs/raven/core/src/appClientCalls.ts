@@ -50,6 +50,8 @@ export const APP_CLIENT_CALLS = {
   unlockAdmin: ROUTES.unlockAdmin,
 
   getMe: ROUTES.getMe,
+  /** Open to anyone; read for the address the suspension banner names. */
+  getAuthConfig: ROUTES.getAuthConfig,
 
   getHome: ROUTES.getHome,
   getHero: ROUTES.getHero,

@@ -98,6 +98,14 @@ const fakeFetch = ({
           : names(),
       })
     }
+    if (url.startsWith(SUPABASE) && url.includes(`/${ACCOUNT_TABLES.profiles}`)) {
+      const isWrite = (init.method ?? HTTP_METHODS.get) !== HTTP_METHODS.get
+      const written = JSON.parse(isWrite ? (init.body ?? '{}') : '{}')
+      return responseOf({
+        status: HTTP_STATUSES.ok,
+        body: [{ username: written[ACCOUNT_COLUMNS.username] ?? 'ada_99', avatar: null }],
+      })
+    }
     if (url.startsWith(SUPABASE)) {
       const isWrite = (init.method ?? HTTP_METHODS.get) !== HTTP_METHODS.get
       return responseOf({
@@ -297,6 +305,18 @@ describe('accountServersFor', () => {
     await expect(
       account.setPin({ serverId: MELEYS_ID, libraryId: 3, shouldPin: true }),
     ).rejects.toThrow()
+  })
+
+  it("reads and writes the account's profile, and keeps none while there is no account", async () => {
+    const { account } = accountOf()
+    expect(await account.readProfile()).toEqual({ username: 'ada_99', avatar: null })
+    expect(await account.setProfile({ username: 'lovelace' })).toEqual({
+      username: 'lovelace',
+      avatar: null,
+    })
+    const signedOut = accountOf({ isSignedIn: false }).account
+    expect(await signedOut.readProfile()).toBeNull()
+    await expect(signedOut.setProfile({ username: 'lovelace' })).rejects.toThrow()
   })
 })
 

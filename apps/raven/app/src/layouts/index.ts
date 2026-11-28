@@ -129,6 +129,8 @@ export const {
   SettingsFact,
   SettingsChoice,
   SettingsTabs,
+  SettingsProfile,
+  canEditProfile,
 } = byInput({ [INPUT_KINDS.focus]: focusSettings, [INPUT_KINDS.touch]: touchSettings })
 
 /**

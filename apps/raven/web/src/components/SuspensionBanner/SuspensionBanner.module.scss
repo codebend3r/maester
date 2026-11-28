@@ -1,0 +1,27 @@
+// Fixed over the top of the viewport, above the shell and its menus, whatever page is open.
+.banner {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  display: grid;
+  justify-items: center;
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-suspension);
+  color: var(--color-on-suspension);
+}
+
+.notice {
+  font-size: var(--font-size-sm);
+  line-height: var(--line-tight);
+  text-align: center;
+}
+
+.contact {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+  }
+}

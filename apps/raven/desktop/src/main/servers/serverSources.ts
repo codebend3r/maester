@@ -54,6 +54,7 @@ export const SOURCE_MESSAGES = {
   signInAgain: `Sign in to ${SERVER_NAME} again.`,
   pending: `Your account on ${SERVER_NAME} is waiting for approval.`,
   removed: `Your access to ${SERVER_NAME} was removed.`,
+  suspended: `Your access to ${SERVER_NAME} is suspended.`,
 } as const
 
 export const EXPLAIN_TIMEOUT_MS = 5000
@@ -90,6 +91,10 @@ const ACCOUNT_FAILURES = {
     reason: PLAYER_ERROR_REASONS.account,
     message: SOURCE_MESSAGES.removed,
   },
+  [AUTH_REFUSALS.suspended]: {
+    reason: PLAYER_ERROR_REASONS.account,
+    message: SOURCE_MESSAGES.suspended,
+  },
   [AUTH_REFUSALS.notOwner]: {
     reason: PLAYER_ERROR_REASONS.account,
     message: SOURCE_MESSAGES.removed,
@@ -103,6 +108,7 @@ const ACCOUNT_START_REFUSALS = {
   [AUTH_REFUSALS.signedOut]: { reason: TITLE_REFUSALS.signedOut, message: SOURCE_MESSAGES.signIn },
   [AUTH_REFUSALS.pending]: { reason: TITLE_REFUSALS.denied, message: SOURCE_MESSAGES.pending },
   [AUTH_REFUSALS.revoked]: { reason: TITLE_REFUSALS.denied, message: SOURCE_MESSAGES.removed },
+  [AUTH_REFUSALS.suspended]: { reason: TITLE_REFUSALS.denied, message: SOURCE_MESSAGES.suspended },
   [AUTH_REFUSALS.notOwner]: { reason: TITLE_REFUSALS.denied, message: SOURCE_MESSAGES.removed },
 } as const satisfies Record<AccountRefusal, StartRefusal>
 

@@ -1,6 +1,6 @@
 import { SETTINGS_COPY } from '@raven/wren'
 import { Text, View } from 'react-native'
-import { useWrenAccount } from '@raven/wren-native'
+import { AccountDisc, useAccountProfile, useWrenAccount } from '@raven/wren-native'
 
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/tvTokens'
 import { themedStyles } from '@/theme/wrenTheme'
@@ -21,28 +21,34 @@ const useStyles = themedStyles(({ colors }) => ({
     borderRadius: RADIUS.pill,
     height: SIZE.button,
     justifyContent: 'center',
+    overflow: 'hidden',
     width: SIZE.button,
   },
   initial: { ...TYPE.cardTitle, color: colors.accentInk },
-  email: { ...TYPE.row, color: colors.text, flex: 1 },
+  name: { ...TYPE.row, color: colors.text, flex: 1 },
 }))
 
 /**
- * The account signed in: its initial on a red disc, its email, and Sign out, which forgets it and
- * lands on sign-in. A build that opens with no sign-in (the end to end fixture's) has none.
+ * The account signed in: its picture, else its initial on a red disc, the name it goes by (the
+ * username set in raven, else its email), and Sign out, which forgets it and lands on sign-in. The
+ * TV only shows the profile; it is changed in raven on a phone, a tablet or the web. A build that
+ * opens with no sign-in (the end to end fixture's) has none.
  */
 export function AccountGroup() {
   const styles = useStyles()
-  const email = useWrenAccount((state) => state.session?.email ?? '')
   const signOut = useWrenAccount((state) => state.signOut)
+  const { name, initial, avatar } = useAccountProfile()
   return (
-    email !== '' && (
+    name !== '' && (
       <View style={styles.card}>
-        <View accessibilityElementsHidden importantForAccessibility="no" style={styles.avatar}>
-          <Text style={styles.initial}>{email.charAt(0).toUpperCase()}</Text>
-        </View>
-        <Text numberOfLines={1} style={styles.email}>
-          {email}
+        <AccountDisc
+          avatar={avatar}
+          initial={initial}
+          initialStyle={styles.initial}
+          style={styles.avatar}
+        />
+        <Text numberOfLines={1} style={styles.name}>
+          {name}
         </Text>
         <FocusButton label={SETTINGS_COPY.signOut} onPress={signOut} text={SETTINGS_COPY.signOut} />
       </View>

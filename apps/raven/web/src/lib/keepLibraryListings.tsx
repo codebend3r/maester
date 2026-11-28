@@ -21,6 +21,7 @@ const accountScopeOf = (access: AccessState): string | null => {
     case ACCESS_KINDS.failed:
     case ACCESS_KINDS.pending:
     case ACCESS_KINDS.revoked:
+    case ACCESS_KINDS.suspended:
       return null
     default: {
       const unreachable: never = access

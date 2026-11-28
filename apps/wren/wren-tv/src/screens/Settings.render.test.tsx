@@ -80,6 +80,16 @@ describe('Settings', () => {
     ).toBeTruthy()
   })
 
+  it("wears the account's username from raven in place of its email", async () => {
+    const read = jest
+      .spyOn(accountServers, 'readProfile')
+      .mockResolvedValue({ username: 'ada_99', avatar: 'data:image/webp;base64,UklGRg==' })
+    await openSettings()
+    expect(await screen.findByText('ada_99')).toBeTruthy()
+    expect(screen.queryByText(LISTENER.email)).toBeNull()
+    read.mockRestore()
+  })
+
   it('has no downloads group, which a TV keeps none of', async () => {
     await openSettings()
     expect(screen.queryByRole('header', { name: SETTINGS_COPY.downloads })).toBeNull()
