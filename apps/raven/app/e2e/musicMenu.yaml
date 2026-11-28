@@ -24,11 +24,21 @@ tags:
 - extendedWaitUntil:
     visible: '1. First Light'
     timeout: 30000
-- tapOn: '1. First Light'
+# The equalizer's bars follow the music, so a screen that plays never settles: each press caps
+# Maestro's wait for it, or the fixture's three 20 second tracks end while it waits.
+- tapOn:
+    text: '1. First Light'
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible: Open Now Playing
     timeout: 30000
-- tapOn: Open Now Playing
+- tapOn:
+    text: Open Now Playing
+    waitToSettleTimeoutMs: 500
+# Paused, the bars rest still and the screen settles again for the presses below.
+- tapOn:
+    text: Pause
+    waitToSettleTimeoutMs: 500
 # Now Playing's cover takes a press for the equalizer and a long press for the track's menu. The
 # fixture's tracks have no artwork, so the cover reads as the equalizer; either label holds it.
 - longPressOn: '(.*[Aa]lbum cover.*|The equalizer.*)'

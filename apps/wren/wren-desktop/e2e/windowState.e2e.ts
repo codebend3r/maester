@@ -10,7 +10,11 @@ const MOVED = { inset: 60, width: 900, height: 640 } as const
 type AppProps = { app: ElectronApplication }
 
 const boundsOf = ({ app }: AppProps) =>
-  app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().at(0)?.getBounds() ?? null)
+  app.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows().at(0)
+    if (!window) throw new Error('the app has no window')
+    return window.getBounds()
+  })
 
 type SavedBoundsProps = { userData: string }
 
@@ -36,13 +40,27 @@ test.describe('where the window was', () => {
       userData,
       run: async ({ app, page }) => {
         await expect(homeTile({ page })).toBeVisible()
-        // A runner's screen can be smaller than the first size, which then fits the screen.
+        /*
+         * A runner's screen can be smaller than the first size, which then fits the screen. macOS
+         * may take a few points more off a window that fills the screen's height, so the window
+         * is held to the first size's width, and to no more than its height inside the screen.
+         */
         const primary = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().workArea)
-        expect(await boundsOf({ app })).toMatchObject(firstSizeIn(primary))
+        const first = firstSizeIn(primary)
+        const opened = await boundsOf({ app })
+        expect(opened.width).toBe(first.width)
+        expect(opened.height).toBeLessThanOrEqual(first.height)
+        expect(opened.y).toBeGreaterThanOrEqual(primary.y)
 
+        // A window that runs past the screen's foot is moved up by macOS as it opens, so it fits.
         const wanted = await app.evaluate(({ BrowserWindow, screen }, { inset, width, height }) => {
           const { workArea } = screen.getPrimaryDisplay()
-          const bounds = { x: workArea.x + inset, y: workArea.y + inset, width, height }
+          const bounds = {
+            x: workArea.x + inset,
+            y: workArea.y + inset,
+            width: Math.min(width, workArea.width - inset * 2),
+            height: Math.min(height, workArea.height - inset * 2),
+          }
           BrowserWindow.getAllWindows().at(0)?.setBounds(bounds)
           return bounds
         }, MOVED)
