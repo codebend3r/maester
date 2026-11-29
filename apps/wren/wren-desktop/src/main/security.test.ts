@@ -46,9 +46,11 @@ describe('security', () => {
   })
 
   it('grants only the permissions the page needs', () => {
-    expect(isPermissionAllowed(PERMISSIONS.fullscreen)).toBe(true)
-    expect(isPermissionAllowed(PERMISSIONS.clipboardWrite)).toBe(true)
-    expect(isPermissionAllowed('geolocation')).toBe(false)
-    expect(isPermissionAllowed('media')).toBe(false)
+    expect(isPermissionAllowed({ permission: PERMISSIONS.fullscreen })).toBe(true)
+    expect(isPermissionAllowed({ permission: PERMISSIONS.clipboardWrite })).toBe(true)
+    expect(isPermissionAllowed({ permission: 'media', mediaTypes: ['video'] })).toBe(true)
+    expect(isPermissionAllowed({ permission: 'geolocation' })).toBe(false)
+    expect(isPermissionAllowed({ permission: 'media' })).toBe(false)
+    expect(isPermissionAllowed({ permission: 'media', mediaTypes: ['audio'] })).toBe(false)
   })
 })

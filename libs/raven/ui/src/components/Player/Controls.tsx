@@ -221,7 +221,7 @@ export const Controls = ({
   isVolumeFixed = false,
   fullscreen,
   subtitlesOn,
-  menuValues = {},
+  menuValues,
   menuOpen,
   settingsButton,
   previous,
@@ -244,11 +244,11 @@ export const Controls = ({
   const fixedNote = useId()
   const values: Record<MenuSection, string | null> = {
     subtitles:
-      menuValues.subtitles ??
+      menuValues?.subtitles ??
       (subtitlesOn ? CONTROLS_COPY.subtitlesOn : CONTROLS_COPY.subtitlesOff),
-    audio: menuValues.audio ?? null,
-    playback: menuValues.playback ?? null,
-    queue: menuValues.queue ?? null,
+    audio: menuValues?.audio ?? null,
+    playback: menuValues?.playback ?? null,
+    queue: menuValues?.queue ?? null,
   }
   const sections = Object.values(MENU_SECTIONS).filter(
     (section) => hasQueue || section !== MENU_SECTIONS.queue,

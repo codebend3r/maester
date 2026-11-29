@@ -48,5 +48,6 @@ type RichTextProps = { text: string }
 /** A reply's text with its links clickable, its bold bold and its italics italic. */
 export const RichText = ({ text }: RichTextProps) =>
   parseRichText(text).map((segment, index) => (
+    // oxlint-disable-next-line react/no-array-index-key -- a reply can repeat a segment's text
     <SegmentView key={`${index}-${segment.text}`} segment={segment} />
   ))

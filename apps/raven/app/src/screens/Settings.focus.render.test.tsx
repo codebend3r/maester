@@ -8,6 +8,7 @@ import { ActionSheetIOS, StyleSheet } from 'react-native'
 import { Settings } from '@/screens/Settings'
 import { useActiveServer } from '@/stores/activeServer'
 import { DEFAULT_APP_PREFS, useAppPrefs } from '@/stores/appPrefs'
+import { signInTestAccount } from '@/test/accountData'
 import { NAS, OTHER, homeApi } from '@/test/homeServer'
 import type * as NavigationFocus from '@/test/navigationFocus'
 import { resetTestScreen } from '@/test/navigationFocus'
@@ -83,6 +84,14 @@ describe('Settings on a TV', () => {
     })
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
     expect(screen.queryByRole('switch', { name: 'Allow transcoding' })).toBeNull()
+  })
+
+  it('offers no Sign in a TV, since a TV is what signs in', async () => {
+    signInTestAccount()
+    await renderScreen({ ui: <Settings /> })
+    await fireEvent(screen.getByRole('tab', { name: 'Account' }), NATIVE_EVENTS.focus)
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Sign in a TV' })).toBeNull()
   })
 
   it('puts the way Home at the top left, which leaves the opening focus on the tab', async () => {

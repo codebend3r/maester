@@ -11,6 +11,8 @@ export {
   type DeviceLink,
   type ScanPanelProps,
 } from '@/account/deviceLink'
+export { CAMERA_SCAN_STATES, type CameraScanState, cameraScanStateOf } from '@/account/cameraScan'
+export { DEVICE_APPROVAL_VIEWS, type DeviceApprovalView } from '@/account/deviceApproval'
 export { signInFlowFor } from '@/account/signInFlow'
 export {
   SIGN_IN_ERRORS,
@@ -19,6 +21,7 @@ export {
   signInErrorTextOf,
 } from '@raven/core'
 export { tokenRenewalFor } from '@/account/tokenRenewal'
+export { type DeviceApproval, useDeviceApproval } from '@/account/useDeviceApproval'
 export { useSubmit } from '@/account/useSubmit'
 export { isDevelopmentVariant } from '@/config/appVariant'
 export { BUILD_ENV, buildNumberOf } from '@/config/buildNumber'

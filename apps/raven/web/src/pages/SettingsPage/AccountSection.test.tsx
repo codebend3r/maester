@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test'
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Account } from '@raven/core'
+import { type Account, DEVICE_LINK_PATH } from '@raven/core'
 import type { AuthClient } from '@/lib/authClient'
 import { queryKeys } from '@raven/ui/headless'
 import { AccountSection } from '@/pages/SettingsPage/AccountSection'
@@ -32,6 +32,13 @@ describe('AccountSection', () => {
   afterEach(() => {
     cleanup()
     useAuthSession.setState({ client: null, session: null })
+  })
+
+  it("offers to sign a TV in, at the page that approves a TV's code", async () => {
+    renderAccount()
+
+    const link = await screen.findByRole('link', { name: 'Sign in a TV' })
+    expect(link).toHaveAttribute('href', DEVICE_LINK_PATH)
   })
 
   it('shows the signed in address and that the account is approved', async () => {

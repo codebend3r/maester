@@ -21,6 +21,7 @@ import {
   usePlayerPrefs,
 } from '@raven/ui/headless'
 import { type UseQueryResult, useQuery } from '@tanstack/react-query'
+import { useRouter } from 'expo-router'
 import type { ComponentType } from 'react'
 
 import { useAccountSession } from '@/account/session'
@@ -31,8 +32,10 @@ import {
   SettingsLine,
   SettingsSection,
   SettingsToggle,
+  canSignInTv,
 } from '@/layouts'
 import { COMING_SOON_COPY } from '@/queries/comingSoonCopy'
+import { APP_ROUTES } from '@/routes'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { ProfileSettings } from '@/screens/ProfileSettings'
 import { SETTINGS_COPY } from '@/screens/copy'
@@ -186,10 +189,12 @@ export const SubtitlesPanel = () => {
 }
 
 /**
- * Account: the account's profile while someone is signed in, then who is signed in and Sign
- * out, which sends the viewer back to sign-in.
+ * Account: the account's profile while someone is signed in, then who is signed in, Sign in a TV
+ * on a phone or a tablet, which approves the code a TV shows, and Sign out, which sends the
+ * viewer back to sign-in.
  */
 export const AccountPanel = () => {
+  const router = useRouter()
   const email = useAccountSession((state) => state.session?.email ?? null)
   const userId = useAccountSession((state) => state.session?.userId ?? null)
   const signOut = useAccountSession((state) => state.signOut)
@@ -200,6 +205,13 @@ export const AccountPanel = () => {
         note={email === null ? null : SETTINGS_COPY.signedInAs(email)}
         title={SETTINGS_COPY.account}
       >
+        {canSignInTv && userId !== null && (
+          <SettingsButton
+            isDisabled={false}
+            onPress={() => router.push(APP_ROUTES.link)}
+            text={SETTINGS_COPY.signInTv}
+          />
+        )}
         <SettingsButton isDisabled={false} onPress={signOut} text={SETTINGS_COPY.signOut} />
       </SettingsSection>
     </>

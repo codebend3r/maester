@@ -1,5 +1,14 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "extends": ["../../../tooling/oxlint/nest.json"],
-  "ignorePatterns": ["dist", "data"]
+  "ignorePatterns": ["dist", "data"],
+  "overrides": [
+    {
+      // A command line script: what it prints is its report.
+      "files": ["src/markers/markerAccuracy.ts"],
+      "rules": {
+        "no-console": "off"
+      }
+    }
+  ]
 }

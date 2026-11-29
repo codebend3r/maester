@@ -111,6 +111,46 @@ describe('LinkPage', () => {
     ).toBeVisible()
   })
 
+  describe('with a camera', () => {
+    const withCamera = (getUserMedia: () => Promise<unknown>) =>
+      Object.defineProperty(navigator, 'mediaDevices', {
+        value: { getUserMedia },
+        configurable: true,
+      })
+
+    afterEach(() => {
+      Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true })
+    })
+
+    it('offers to scan the TV, and goes back to the typed code', async () => {
+      withCamera(() => new Promise(() => undefined))
+      renderLink({ route: DEVICE_LINK_PATH })
+      await userEvent.click(await screen.findByRole('button', { name: 'Scan the QR code' }))
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Scan the code on your TV' }),
+      ).toBeVisible()
+      expect(screen.getByText('Starting the camera')).toBeVisible()
+      await userEvent.click(screen.getByRole('button', { name: 'Type the code instead' }))
+      expect(await screen.findByLabelText('Code')).toBeVisible()
+    })
+
+    it('says so when the camera is refused, and keeps the typed code to hand', async () => {
+      withCamera(() => Promise.reject(new Error('NotAllowedError')))
+      renderLink({ route: DEVICE_LINK_PATH })
+      await userEvent.click(await screen.findByRole('button', { name: 'Scan the QR code' }))
+
+      expect(await screen.findByText(/could not use the camera/)).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Type the code instead' })).toBeVisible()
+    })
+  })
+
+  it('offers no scan where the browser has no camera', async () => {
+    renderLink({ route: DEVICE_LINK_PATH })
+    expect(await screen.findByLabelText('Code')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Scan the QR code' })).toBeNull()
+  })
+
   it('offers to try again when the account database does not answer', async () => {
     request.mockRejectedValueOnce(new ApiError({ status: 503, message: 'Down' }))
     renderLink()

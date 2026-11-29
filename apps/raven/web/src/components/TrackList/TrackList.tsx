@@ -136,6 +136,9 @@ type TrackListProps = {
   label: string
 }
 
+/** A track's own number, the list's default. */
+const ownNumber: NonNullable<TrackListProps['numberOf']> = ({ track }) => track.number
+
 /**
  * Tracks as a list: a number, or the equalizer for the queue's track, a play
  * button, the title (and artists), the length, and any controls of the
@@ -144,7 +147,7 @@ type TrackListProps = {
 export const TrackList = ({
   tracks,
   onPlay,
-  numberOf = ({ track }) => track.number,
+  numberOf = ownNumber,
   Trail,
   currentPlace,
   shouldShowArtists = true,
@@ -164,6 +167,7 @@ export const TrackList = ({
           isCurrent && (state === AUDIO_STATES.playing || state === AUDIO_STATES.loading)
         return (
           <TrackRow
+            // oxlint-disable-next-line react/no-array-index-key -- a list can hold a track twice
             key={`${track.id}-${index}`}
             track={track}
             number={numberOf({ track, index })}

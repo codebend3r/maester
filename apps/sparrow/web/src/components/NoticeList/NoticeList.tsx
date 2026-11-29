@@ -9,6 +9,7 @@ type NoticeListProps = { notices: Notice[] }
 export const NoticeList = ({ notices }: NoticeListProps) => (
   <ul className={styles.notices} aria-label={NOTICE_LIST_COPY.label}>
     {notices.map((notice, index) => (
+      // oxlint-disable-next-line react/no-array-index-key -- notices carry no id and only grow
       <li key={`${notice.kind}-${index}`} className={styles.notice}>
         <p className={styles.heading}>
           {NOTICE_LIST_COPY.headings[notice.kind]}

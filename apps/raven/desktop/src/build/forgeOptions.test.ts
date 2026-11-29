@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { MAC_ENTITLEMENTS } from '@shared/desktop/build'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -33,10 +34,11 @@ describe('signingFrom', () => {
     expect(signingFrom({ RAVEN_NOTARIZE_PROFILE: 'raven' })).toEqual({})
   })
 
-  it('signs with the identity alone', () => {
-    expect(signingFrom({ RAVEN_SIGN_IDENTITY: 'Developer ID Application: CJ' })).toEqual({
-      osxSign: { identity: 'Developer ID Application: CJ' },
-    })
+  it('signs with the identity alone, with the entitlements the camera needs', () => {
+    const signing = signingFrom({ RAVEN_SIGN_IDENTITY: 'Developer ID Application: CJ' })
+    expect(signing).toMatchObject({ osxSign: { identity: 'Developer ID Application: CJ' } })
+    expect(signing.osxNotarize).toBeUndefined()
+    expect(signing.osxSign?.optionsForFile() ?? null).toEqual({ entitlements: MAC_ENTITLEMENTS })
   })
 
   it('signs and notarizes when both are set', () => {
@@ -45,7 +47,7 @@ describe('signingFrom', () => {
         RAVEN_SIGN_IDENTITY: 'Developer ID Application: CJ',
         RAVEN_NOTARIZE_PROFILE: 'raven',
       }),
-    ).toEqual({
+    ).toMatchObject({
       osxSign: { identity: 'Developer ID Application: CJ' },
       osxNotarize: { keychainProfile: 'raven' },
     })
@@ -65,7 +67,7 @@ describe('adHocApps', () => {
     expect(
       adHocApps({
         platform: 'darwin',
-        signing: { osxSign: { identity: 'Developer ID Application: Someone' } },
+        signing: signingFrom({ RAVEN_SIGN_IDENTITY: 'Developer ID Application: Someone' }),
         outputPaths,
         appName: 'Raven',
       }),

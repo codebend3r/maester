@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { MAC_ENTITLEMENTS } from '@shared/desktop/build'
 
 /*
  * The tested half of forge.config.ts. Forge loads its config with jiti, which does not read
@@ -50,7 +51,15 @@ export const FUSES = {
   EnableCookieEncryption: true,
 } as const
 
-export type Signing = { osxSign?: { identity: string }; osxNotarize?: { keychainProfile: string } }
+/** Each file of the app signs with the entitlements a Developer ID build needs, the camera's among them. */
+type MacSign = { identity: string; optionsForFile: () => { entitlements: string } }
+
+export type Signing = { osxSign?: MacSign; osxNotarize?: { keychainProfile: string } }
+
+const macSignAs = (identity: string): MacSign => ({
+  identity,
+  optionsForFile: () => ({ entitlements: MAC_ENTITLEMENTS }),
+})
 
 /**
  * Developer ID signing and notarization, read from the environment: with no
@@ -61,8 +70,8 @@ export const signingFrom = (env: Readonly<Record<string, string | undefined>>): 
   const identity = env.RAVEN_SIGN_IDENTITY ?? ''
   if (identity === '') return {}
   const keychainProfile = env.RAVEN_NOTARIZE_PROFILE ?? ''
-  if (keychainProfile === '') return { osxSign: { identity } }
-  return { osxSign: { identity }, osxNotarize: { keychainProfile } }
+  if (keychainProfile === '') return { osxSign: macSignAs(identity) }
+  return { osxSign: macSignAs(identity), osxNotarize: { keychainProfile } }
 }
 
 /**

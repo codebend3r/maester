@@ -23,6 +23,7 @@ import { Home } from '@/screens/Home'
 import { Settings } from '@/screens/Settings'
 import { useActiveServer } from '@/stores/activeServer'
 import { DEFAULT_APP_PREFS, useAppPrefs } from '@/stores/appPrefs'
+import { signInTestAccount } from '@/test/accountData'
 import { NAS, OTHER, homeApi } from '@/test/homeServer'
 import { NATIVE_EVENTS } from '@/test/nativeEvents'
 import { renderScreen } from '@/test/renderScreen'
@@ -30,6 +31,7 @@ import { appThemeOf } from '@/theme/appTheme'
 
 const mockBack = jest.fn()
 const mockDismissTo = jest.fn()
+const mockPush = jest.fn()
 /** The paths each server was asked for, by its origin. */
 const mockAsked: string[] = []
 /** What the server answers for the caller's requests. */
@@ -68,7 +70,7 @@ const mockApi = jest.fn((server: AppServer) => {
 })
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, dismissTo: mockDismissTo }),
+  useRouter: () => ({ back: mockBack, dismissTo: mockDismissTo, push: mockPush }),
 }))
 jest.mock('@raven/native', () => ({
   ...jest.requireActual<typeof Native>('@raven/native'),
@@ -141,6 +143,14 @@ describe('Settings on a phone or tablet', () => {
     expect(screen.getByRole('tab', { name: 'Account' }).props.accessibilityState).toMatchObject({
       selected: true,
     })
+  })
+
+  it("opens Sign in a TV from Account, to approve a TV's code with this device", async () => {
+    signInTestAccount()
+    await renderScreen({ ui: <Settings /> })
+    await openTab('Account')
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sign in a TV' }))
+    expect(mockPush).toHaveBeenCalledWith(APP_ROUTES.link)
   })
 
   it("turns autoplay and skipping intros off, and sets the up next countdown, in the player's preferences", async () => {

@@ -97,8 +97,10 @@ type TracksByIdProps = {
   tracks: readonly Track[]
 }
 
-const tracksById = ({ known, tracks }: TracksByIdProps): Record<number, Track> =>
-  tracks.reduce((all, track) => ({ ...all, [track.id]: track }), known)
+const tracksById = ({ known, tracks }: TracksByIdProps): Record<number, Track> => ({
+  ...known,
+  ...Object.fromEntries(tracks.map((track) => [track.id, track])),
+})
 
 type AfterMoveProps = {
   before: Queue

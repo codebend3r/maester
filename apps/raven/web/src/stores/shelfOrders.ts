@@ -13,10 +13,10 @@ type ShelfOrdersState = {
 /** The orders read back from localStorage, each library's kept only where it is an order. */
 const restoredOrders = (saved: unknown): Pick<ShelfOrdersState, 'orders'> => {
   if (!isRecord(saved) || !isRecord(saved.orders)) return { orders: {} }
-  const orders = Object.entries(saved.orders).reduce<ShelfOrders>(
-    (kept, [libraryId, order]) =>
-      isShelfOrder(order) ? { ...kept, [Number(libraryId)]: order } : kept,
-    {},
+  const orders: ShelfOrders = Object.fromEntries(
+    Object.entries(saved.orders).flatMap(([libraryId, order]) =>
+      isShelfOrder(order) ? [[Number(libraryId), order]] : [],
+    ),
   )
   return { orders }
 }

@@ -1,4 +1,5 @@
 import { PAGE_ORIGIN, URL_PROTOCOLS } from '@raven/core'
+import { isCameraRequest } from '@shared/desktop'
 
 /** The permissions the page may have; Electron names permissions as plain strings. */
 export const PERMISSIONS = {
@@ -43,8 +44,15 @@ export const navigationFor = (
   return { isAllowed: false, shouldOpenExternally: isElsewhere(url) }
 }
 
-export const isPermissionAllowed = (permission: string): boolean =>
-  ALLOWED_PERMISSIONS.has(permission)
+type PermissionAsk = {
+  permission: string
+  /** What a `media` request asks for; left out for every other permission. */
+  mediaTypes?: readonly string[]
+}
+
+/** What the page may use: its own few permissions, and the camera alone to scan a TV's QR code. */
+export const isPermissionAllowed = ({ permission, mediaTypes = [] }: PermissionAsk): boolean =>
+  ALLOWED_PERMISSIONS.has(permission) || isCameraRequest({ permission, mediaTypes })
 
 export const isTrustedSender = (frameUrl: string | null | undefined): boolean =>
   !!frameUrl && isPageUrl(frameUrl)

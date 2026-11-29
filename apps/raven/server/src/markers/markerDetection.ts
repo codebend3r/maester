@@ -22,16 +22,16 @@ import { SettingsRepository } from '@/settings/settingsRepository'
 type Grouped = { primaries: EpisodeFile[]; extras: { at: number; file: EpisodeFile }[] }
 
 /** Each episode's first file, its biggest picture, and the other versions beside it by episode position. */
-const byEpisode = (files: readonly EpisodeFile[]): Grouped =>
-  files.reduce<Grouped>(
-    (grouped, file) => {
-      const at = grouped.primaries.findIndex(({ episode }) => episode === file.episode)
-      return at < 0
-        ? { ...grouped, primaries: [...grouped.primaries, file] }
-        : { ...grouped, extras: [...grouped.extras, { at, file }] }
-    },
-    { primaries: [], extras: [] },
+const byEpisode = (files: readonly EpisodeFile[]): Grouped => {
+  const firstOf = files.map((file) => files.findIndex(({ episode }) => episode === file.episode))
+  const primaries = files.filter((_file, index) => firstOf[index] === index)
+  const extras = files.flatMap((file, index) =>
+    firstOf[index] === index
+      ? []
+      : [{ at: primaries.findIndex(({ episode }) => episode === file.episode), file }],
   )
+  return { primaries, extras }
+}
 
 type RunJobProps<File extends { id: number }> = {
   /** What the job is, for the log. */

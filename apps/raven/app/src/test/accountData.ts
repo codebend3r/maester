@@ -8,6 +8,8 @@ import {
   AUTH_COOKIE,
   AUTH_PATHS,
   type AccountServer,
+  DEVICE_SIGN_IN_ARGS,
+  DEVICE_SIGN_IN_RPCS,
   type FetchInit,
   type FetchLike,
   HTTP_METHODS,
@@ -58,6 +60,10 @@ export type AccountData = {
   profile: Profile | null
   /** The usernames other accounts go by, which a save refuses whatever the case. */
   takenUsernames: string[]
+  /** The TVs waiting to be signed in, by the code each shows. */
+  waitingTvs: Record<string, string>
+  /** The codes approved, in turn. */
+  approvedCodes: string[]
 }
 
 export const accountDataOf = ({
@@ -67,6 +73,8 @@ export const accountDataOf = ({
   health = {},
   profile = null,
   takenUsernames = [],
+  waitingTvs = {},
+  approvedCodes = [],
 }: Partial<AccountData> = {}): AccountData => ({
   rows,
   pins,
@@ -74,6 +82,8 @@ export const accountDataOf = ({
   health,
   profile,
   takenUsernames,
+  waitingTvs,
+  approvedCodes,
 })
 
 /** The account's row for Meleys, as its database lists it. */
@@ -116,6 +126,8 @@ const TABLES = {
   ownerPins: `${SUPABASE_URL}${ACCOUNT_RPC_PATH}${ACCOUNT_RPCS.ownerPins}`,
   names: `${SUPABASE_URL}${ACCOUNT_REST_PATH}${ACCOUNT_TABLES.serverNames}`,
   profiles: `${SUPABASE_URL}${ACCOUNT_REST_PATH}${ACCOUNT_TABLES.profiles}`,
+  deviceRequest: `${SUPABASE_URL}${ACCOUNT_RPC_PATH}${DEVICE_SIGN_IN_RPCS.request}`,
+  deviceApprove: `${SUPABASE_URL}${ACCOUNT_RPC_PATH}${DEVICE_SIGN_IN_RPCS.approve}`,
 } as const
 
 type AnswerProps = { body: unknown; status?: number }
@@ -223,9 +235,29 @@ const profilesTable = ({ data, init }: TableProps) => {
   return answer({ body: [profile], status: TABLE_STATUSES.created })
 }
 
+const codeOf = (init: FetchInit): string => {
+  const code = bodyOf(init)[DEVICE_SIGN_IN_ARGS.code]
+  return isString(code) ? code : ''
+}
+
+/** Which TV waits on a code, or null for one none does. */
+const deviceRequest = ({ data, init }: TableProps) =>
+  answer({ body: data.waitingTvs[codeOf(init)] ?? null })
+
+/** Signs the TV waiting on a code in, once: a code is spent as it is approved. */
+const deviceApprove = ({ data, init }: TableProps) => {
+  const code = codeOf(init)
+  if (data.waitingTvs[code] === undefined) return answer({ body: false })
+  data.waitingTvs = Object.fromEntries(
+    Object.entries(data.waitingTvs).filter(([waiting]) => waiting !== code),
+  )
+  data.approvedCodes = [...data.approvedCodes, code]
+  return answer({ body: true })
+}
+
 /**
  * Answers the app's account calls as a device would hear them: home's auth config, each
- * server's open health and the account's four tables, which it keeps in `data` as the database
+ * server's open health, the account's four tables and its two calls about a TV's code, which it keeps in `data` as the database
  * would. A test hands it to `accountServersFor` in place of the device's `fetch`.
  */
 export const accountFetchOf =
@@ -253,6 +285,12 @@ export const accountFetchOf =
     }
     if (url.startsWith(TABLES.profiles)) {
       return profilesTable({ data, url, init })
+    }
+    if (url.startsWith(TABLES.deviceRequest)) {
+      return deviceRequest({ data, url, init })
+    }
+    if (url.startsWith(TABLES.deviceApprove)) {
+      return deviceApprove({ data, url, init })
     }
     throw new TypeError('Network request failed')
   }

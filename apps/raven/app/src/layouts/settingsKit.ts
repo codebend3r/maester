@@ -99,4 +99,6 @@ export type SettingsKit = {
   SettingsProfile: (props: SettingsProfileProps) => ReactNode
   /** Whether the profile is changed here: under the thumb; a TV only shows it. */
   canEditProfile: boolean
+  /** Whether Account offers Sign in a TV: under the thumb, where a camera reads the TV's code. */
+  canSignInTv: boolean
 }

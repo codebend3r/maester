@@ -1,4 +1,4 @@
-import { oneOf, orElse } from '@raven/core'
+import { DEVICE_LINK_PATH, oneOf, orElse } from '@raven/core'
 import {
   ALBUMS_ORDER_PARAM,
   LIBRARY_SEGMENTS,
@@ -19,6 +19,8 @@ export const WREN_ROUTES = {
   artist: '/artist/:id',
   playlist: '/playlist/:id',
   collection: '/collection/:kind',
+  /** Where a TV's code is approved, the path raven's own web app approves it at. */
+  link: DEVICE_LINK_PATH,
 } as const
 
 /**

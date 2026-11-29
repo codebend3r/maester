@@ -68,11 +68,13 @@ type ShelfOrdersOnProps = { choices: Choices; serverId: string }
 
 /** The order each library's shelf on Home is turned to on a server, by library id. */
 export const shelfOrdersOn = ({ choices, serverId }: ShelfOrdersOnProps): ShelfOrders =>
-  Object.entries(choices).reduce<ShelfOrders>((orders, [key, { shelfOrder }]) => {
-    const [server, libraryId] = key.split('/')
-    if (server !== serverId || shelfOrder === undefined) return orders
-    return { ...orders, [Number(libraryId)]: shelfOrder }
-  }, {})
+  Object.fromEntries(
+    Object.entries(choices).flatMap(([key, { shelfOrder }]) => {
+      const [server, libraryId] = key.split('/')
+      if (server !== serverId || shelfOrder === undefined) return []
+      return [[Number(libraryId), shelfOrder]]
+    }),
+  )
 
 /** What was read back, kept only where it is a choice. */
 const choicesOf = (saved: unknown): Choices => {

@@ -141,6 +141,7 @@ export const SETTINGS_COPY = {
     email: 'Email',
     access: 'Access',
     signOutFailed: 'Could not sign out: ',
+    signInTv: 'Sign in a TV',
   },
   advanced: {
     heading: 'Advanced',

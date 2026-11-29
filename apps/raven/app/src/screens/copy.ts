@@ -137,6 +137,8 @@ export const SETTINGS_COPY = {
   account: 'Account',
   signedInAs: (email: string) => `Signed in as ${email}.`,
   signOut: 'Sign out',
+  /** Opens the screen that approves the code a TV shows, so it signs in as this account. */
+  signInTv: 'Sign in a TV',
   themeNote: 'How raven looks on this device.',
   playback: 'Playback',
   preferDirect: 'Prefer direct play',
@@ -175,6 +177,42 @@ export const SETTINGS_COPY = {
       `How long the controls stay over the video once the screen or the remote goes quiet, from ${min} to ${max} seconds.`,
   },
   requests: REQUESTS_COPY,
+} as const
+
+type DeviceAskProps = { device: string; email: string }
+
+/** Approving the code a TV shows, in the words of raven web's `/link`, which does the same. */
+export const LINK_COPY = {
+  title: 'Sign in on your TV',
+  enterLead: 'Type the code your TV is showing.',
+  code: 'Code',
+  codePlaceholder: 'BCDF-GHJK',
+  continue: 'Continue',
+  scan: 'Scan the QR code',
+  scanTitle: 'Scan the code on your TV',
+  scanStarting: 'Starting the camera',
+  scanLead: 'Hold the QR code on your TV in front of the camera.',
+  scanDenied: 'raven could not use the camera. Type the code your TV is showing instead.',
+  /** The camera's picture, said aloud. */
+  camera: 'Camera',
+  typeInstead: 'Type the code instead',
+  checking: 'Looking for your TV',
+  unknownTitle: 'That code is not waiting',
+  unknownLead:
+    'It may have run out, or have a letter wrong. Check the code on your TV, or ask it for a new one.',
+  confirmTitle: 'Sign in on this TV?',
+  asks: ({ device, email }: DeviceAskProps) => `${device} wants to sign in to raven as ${email}.`,
+  /** The check that stops someone else's code being approved by mistake. */
+  onlyIf: 'Only approve if your TV is showing this code right now:',
+  approve: 'Approve',
+  approving: 'Approving',
+  cancel: 'Not my TV',
+  approvedTitle: 'Your TV is signing in',
+  approvedLead: 'You can put your phone down. The TV opens raven in a few seconds.',
+  done: 'Done',
+  failedTitle: 'Could not reach your account',
+  failedLead: 'raven could not check that code. Try again in a moment.',
+  tryAgain: 'Try again',
 } as const
 
 /** Settings' Profile, at the top of Account: the account's username and picture, which follow it to every app. */

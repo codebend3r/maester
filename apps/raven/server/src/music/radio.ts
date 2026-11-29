@@ -93,6 +93,17 @@ const roundRobin = ({ groups }: RoundRobinProps): number[] =>
     groups.flatMap((group) => group[at] ?? []),
   ).flat()
 
+type FilledFromProps = { tiers: readonly (() => number[])[]; picked: readonly number[] }
+
+/** Each tier's new tracks in turn until the radio is full, asking no tier after that. */
+const filledFrom = ({ tiers, picked }: FilledFromProps): readonly number[] => {
+  const [tier, ...rest] = tiers
+  if (tier === undefined || picked.length >= MIX_LIMITS.tracks) return picked
+  const taken = new Set(picked)
+  const added = [...new Set(tier().filter((id) => !taken.has(id)))]
+  return filledFrom({ tiers: rest, picked: [...picked, ...added].slice(0, MIX_LIMITS.tracks) })
+}
+
 /**
  * A radio around a track, an artist or an album: up to 50 tracks, first the
  * seed's artists', then those of the artists ListenBrainz finds similar
@@ -237,14 +248,7 @@ export class Radio {
       () => seeds.slice(RADIO_CAPS.seed),
       () => roundRobin({ groups: similars.map((group) => group.slice(RADIO_CAPS.similar)) }),
     ]
-    const ids = tiers.reduce<number[]>((picked, tier) => {
-      if (picked.length >= MIX_LIMITS.tracks) return picked
-      const taken = new Set(picked)
-      return [...picked, ...new Set(tier().filter((id) => !taken.has(id)))].slice(
-        0,
-        MIX_LIMITS.tracks,
-      )
-    }, [])
+    const ids = filledFrom({ tiers, picked: [] })
     return {
       outcome: RADIO_OUTCOMES.found,
       tracks: interleaved({ tracks: this.music.tracksInOrder(ids) }),

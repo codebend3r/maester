@@ -27,28 +27,28 @@ type CountedNameProps = {
   label: string
   taken: ReadonlySet<string>
   count: number
+  /** Which free count to give, 1 for the first free one from `count` on. */
+  nth: number
 }
 
-/** The label with the first count from `count` on that names nothing in `taken`. */
-const countedName = ({ label, taken, count }: CountedNameProps): string => {
+/** The label with the `nth` count from `count` on that names nothing in `taken`. */
+const countedName = ({ label, taken, count, nth }: CountedNameProps): string => {
   const name = `${label} ${count}`
-  return taken.has(name) ? countedName({ label, taken, count: count + 1 }) : name
+  if (taken.has(name)) return countedName({ label, taken, count: count + 1, nth })
+  return nth === 1 ? name : countedName({ label, taken, count: count + 1, nth: nth - 1 })
 }
 
 /**
  * `NAME` must be unique within a group: a repeat of a label gets the first
  * count after it that is neither a name given yet nor another track's label.
  */
-const uniqueNames = (labels: readonly string[]): string[] =>
-  labels.reduce<string[]>(
-    (names, label) => [
-      ...names,
-      names.includes(label)
-        ? countedName({ label, taken: new Set([...labels, ...names]), count: 2 })
-        : label,
-    ],
-    [],
-  )
+const uniqueNames = (labels: readonly string[]): string[] => {
+  const taken = new Set(labels)
+  return labels.map((label, index) => {
+    const repeats = labels.slice(0, index).filter((earlier) => earlier === label).length
+    return repeats === 0 ? label : countedName({ label, taken, count: 2, nth: repeats })
+  })
+}
 
 const renditionName = (track: SubtitleTrack): string => {
   const { name, details } = subtitleLabel({ track })

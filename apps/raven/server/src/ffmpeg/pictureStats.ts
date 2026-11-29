@@ -11,7 +11,15 @@ const FRAME_LINE = /^frame:\d+\s+pts:\S+\s+pts_time:(-?[\d.]+)/u
 
 const STAT_LINE = /^([\w.]+)=(-?[\d.]+)$/u
 
-type Draft = { at: number; saturation: number | null; dark: number | null }
+type StatOfProps = { lines: readonly string[]; key: string }
+
+/** What the last of a frame's lines for `key` says, or null when none does. */
+const statOf = ({ lines, key }: StatOfProps): number | null => {
+  const stat = lines
+    .map((line) => STAT_LINE.exec(line))
+    .findLast((match) => (match?.[1] ?? null) === key)
+  return stat ? Number(stat[2]) : null
+}
 
 type ParsePictureStatsProps = {
   text: string
@@ -24,23 +32,16 @@ type ParsePictureStatsProps = {
  * its saturation and darkness. A frame missing either statistic is left
  * out.
  */
-export const parsePictureStats = ({ text, start }: ParsePictureStatsProps): PictureStat[] =>
-  text
-    .split('\n')
-    .reduce<Draft[]>((frames, line) => {
-      const frame = FRAME_LINE.exec(line.trim())
-      if (frame) return [...frames, { at: start + Number(frame[1]), saturation: null, dark: null }]
-      const stat = STAT_LINE.exec(line.trim())
-      const last = frames.at(-1)
-      if (stat == null || last === undefined) return frames
-      const value = Number(stat[2])
-      if (stat[1] === STAT_KEYS.saturation) {
-        return frames.with(frames.length - 1, { ...last, saturation: value })
-      }
-      if (stat[1] === STAT_KEYS.dark)
-        return frames.with(frames.length - 1, { ...last, dark: value })
-      return frames
-    }, [])
-    .flatMap(({ at, saturation, dark }) =>
-      saturation === null || dark === null ? [] : [{ at, saturation, dark }],
-    )
+export const parsePictureStats = ({ text, start }: ParsePictureStatsProps): PictureStat[] => {
+  const lines = text.split('\n').map((line) => line.trim())
+  const frames = lines.flatMap((line, index) => {
+    const time = FRAME_LINE.exec(line)?.[1] ?? null
+    return time === null ? [] : [{ index, at: start + Number(time) }]
+  })
+  return frames.flatMap(({ index, at }, nth) => {
+    const own = lines.slice(index + 1, frames[nth + 1]?.index ?? lines.length)
+    const saturation = statOf({ lines: own, key: STAT_KEYS.saturation })
+    const dark = statOf({ lines: own, key: STAT_KEYS.dark })
+    return saturation === null || dark === null ? [] : [{ at, saturation, dark }]
+  })
+}

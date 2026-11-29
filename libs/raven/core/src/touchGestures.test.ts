@@ -14,13 +14,16 @@ describe('touchSideOf', () => {
 type Tap = { side: TouchSide; at: number }
 
 describe('stepTap', () => {
-  const run = (taps: readonly Tap[]) =>
-    taps
-      .reduce<SurfaceTap[]>(
-        (steps, tap) => [...steps, stepTap({ last: steps.at(-1) ?? null, ...tap })],
-        [],
-      )
-      .map((tap) => tap.isSkip)
+  type StepsProps = { taps: readonly Tap[]; last: SurfaceTap | null }
+
+  const steps = ({ taps, last }: StepsProps): SurfaceTap[] => {
+    const [tap, ...rest] = taps
+    if (!tap) return []
+    const step = stepTap({ last, ...tap })
+    return [step, ...steps({ taps: rest, last: step })]
+  }
+
+  const run = (taps: readonly Tap[]) => steps({ taps, last: null }).map((tap) => tap.isSkip)
 
   it('takes a lone tap as no skip', () => {
     expect(run([{ side: 1, at: 0 }])).toEqual([false])

@@ -100,13 +100,15 @@ describe('navigationFor', () => {
 })
 
 describe('isPermissionAllowed', () => {
-  it("allows fullscreen and the web app's clipboard writes, and nothing else", () => {
-    expect(isPermissionAllowed(PERMISSIONS.fullscreen)).toBe(true)
-    expect(isPermissionAllowed(PERMISSIONS.clipboardWrite)).toBe(true)
+  it("allows fullscreen, the web app's clipboard writes and the camera alone, and nothing else", () => {
+    expect(isPermissionAllowed({ permission: PERMISSIONS.fullscreen })).toBe(true)
+    expect(isPermissionAllowed({ permission: PERMISSIONS.clipboardWrite })).toBe(true)
     expect(PERMISSIONS.clipboardWrite).toBe('clipboard-sanitized-write')
+    expect(isPermissionAllowed({ permission: 'media', mediaTypes: ['video'] })).toBe(true)
+    expect(isPermissionAllowed({ permission: 'media', mediaTypes: ['video', 'audio'] })).toBe(false)
     expect(
       ['media', 'notifications', 'clipboard-read', 'openExternal', 'geolocation', ''].map(
-        isPermissionAllowed,
+        (permission) => isPermissionAllowed({ permission }),
       ),
     ).toEqual([false, false, false, false, false, false])
   })

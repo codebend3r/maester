@@ -290,6 +290,7 @@ type DottedProps = { parts: readonly ReactNode[] }
  */
 export const Dotted = ({ parts }: DottedProps) =>
   parts.map((part, index) => (
+    // oxlint-disable-next-line react/no-array-index-key -- the parts are a fixed list, as above
     <Fragment key={index}>
       <span className={styles.part}>
         {part}

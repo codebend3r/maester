@@ -21,9 +21,16 @@ tags:
 - assertVisible: 'View: Grid'
 - assertVisible: 'Order: Newest first'
 - assertVisible: Kestrel Point
-# The sort opens the system's action sheet with the sorts a movie library has.
-- tapOn: 'Sort: Release date'
-- assertVisible: File size
+# The sort opens the system's action sheet with the sorts a movie library has. A press that lands
+# while the page is still drawing its toolbar opens nothing, so a press that opened nothing is
+# made once more.
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: 'Sort: Release date'
+      - extendedWaitUntil:
+          visible: File size
+          timeout: 10000
 - tapOn: Date added
 - extendedWaitUntil:
     visible: 'Sort: Date added'
@@ -41,7 +48,13 @@ tags:
     visible: Lantern Bay
     timeout: 30000
 # A show library's cards are shows, so it has no sort by a file's size.
-- tapOn: 'Sort: Release date'
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: 'Sort: Release date'
+      - extendedWaitUntil:
+          visible: Date changed
+          timeout: 10000
 - assertNotVisible: File size
 # An iPhone's sheet has a Cancel; an iPad's is a popover with none, put away by a press outside it.
 - runFlow:

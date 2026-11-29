@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { MAC_ENTITLEMENTS } from '@shared/desktop/build'
 
 /*
  * What forge.config.ts and the main process share. Forge loads its config with jiti, which does
@@ -45,7 +46,15 @@ export const SIGNING_ENV = {
 /** The environment a build reads, `process.env` or a test's own. */
 type BuildEnv = Readonly<Record<string, string | undefined>>
 
-export type Signing = { osxSign?: { identity: string }; osxNotarize?: { keychainProfile: string } }
+/** Each file of the app signs with the entitlements a Developer ID build needs, the camera's among them. */
+type MacSign = { identity: string; optionsForFile: () => { entitlements: string } }
+
+export type Signing = { osxSign?: MacSign; osxNotarize?: { keychainProfile: string } }
+
+const macSignAs = (identity: string): MacSign => ({
+  identity,
+  optionsForFile: () => ({ entitlements: MAC_ENTITLEMENTS }),
+})
 
 /**
  * Developer ID signing and notarization, read from the environment, by the names Raven's build
@@ -56,8 +65,8 @@ export const signingFrom = (env: BuildEnv): Signing => {
   const identity = env[SIGNING_ENV.identity] ?? ''
   if (identity === '') return {}
   const keychainProfile = env[SIGNING_ENV.notarizeProfile] ?? ''
-  if (keychainProfile === '') return { osxSign: { identity } }
-  return { osxSign: { identity }, osxNotarize: { keychainProfile } }
+  if (keychainProfile === '') return { osxSign: macSignAs(identity) }
+  return { osxSign: macSignAs(identity), osxNotarize: { keychainProfile } }
 }
 
 /**

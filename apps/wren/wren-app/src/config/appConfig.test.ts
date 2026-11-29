@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 
 import { join } from 'node:path'
 
-import wrenConfig, { WREN_ICONS } from '#app-config'
+import wrenConfig, { CAMERA_USE, WREN_ICONS } from '#app-config'
 
 const PACKAGE_ROOT = join(import.meta.dir, '..', '..')
 
@@ -32,6 +32,14 @@ describe("Wren's Expo config", () => {
     expect(config.icon).toBe(WREN_ICONS.app)
     expect(config.android?.adaptiveIcon?.foregroundImage).toBe(WREN_ICONS.adaptive)
     expect(config.android?.adaptiveIcon?.monochromeImage).toBe(WREN_ICONS.monochrome)
+  })
+
+  it("asks for the camera only to read a TV's QR code, and never for the microphone", () => {
+    const camera = (configOf().plugins ?? []).find(
+      (plugin) => Array.isArray(plugin) && plugin[1] === CAMERA_USE,
+    )
+    expect(camera).toBeDefined()
+    expect(CAMERA_USE).toMatchObject({ microphonePermission: false, recordAudioAndroid: false })
   })
 
   it('names icon files that exist', async () => {

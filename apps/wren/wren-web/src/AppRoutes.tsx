@@ -29,6 +29,9 @@ const Collection = lazyPage(() =>
   import('@/screens/Collection/Collection').then((module) => module.Collection),
 )
 const Design = lazyPage(() => import('@/screens/Design/Design').then((module) => module.Design))
+const DeviceLink = lazyPage(() =>
+  import('@/screens/DeviceLink/DeviceLink').then((module) => module.DeviceLink),
+)
 const NowPlaying = lazyPage(() =>
   import('@/screens/NowPlaying/NowPlaying').then((module) => module.NowPlaying),
 )
@@ -94,6 +97,7 @@ export function AppRoutes() {
           <Route element={<Playlist />} path={WREN_ROUTES.playlist} />
           <Route element={<Collection />} path={WREN_ROUTES.collection} />
           <Route element={<NowPlaying />} path={WREN_ROUTES.nowPlaying} />
+          <Route element={<DeviceLink />} path={WREN_ROUTES.link} />
         </Route>
         <Route element={<Page />}>
           <Route element={<Design />} path={WREN_WEB_ONLY_ROUTES.design} />

@@ -47,7 +47,17 @@ const asLineComments = (scss: string): string =>
       .join('\n'),
   )
 
-type Reading = { tokens: DesignToken[]; comment: string[] }
+type CommentAboveProps = { lines: readonly string[]; index: number }
+
+/** The run of `//` lines right above `lines[index]`, joined into one note. */
+const commentAbove = ({ lines, index }: CommentAboveProps): string => {
+  const start = lines.findLastIndex((line, at) => at < index && !COMMENT.test(line)) + 1
+  return lines
+    .slice(start, index)
+    .map((line) => COMMENT.exec(line)?.[1] ?? '')
+    .join(' ')
+    .trim()
+}
 
 /**
  * Reads the design tokens out of a stylesheet's `:root` block, in the order
@@ -62,21 +72,13 @@ export const parseTokens = (scss: string): DesignToken[] => {
   const lines = asLineComments(scss.slice(start + ':root {'.length, end === -1 ? undefined : end))
     .split('\n')
     .map((line) => line.trim())
-  return lines.reduce<Reading>(
-    (reading, line) => {
-      const comment = COMMENT.exec(line)
-      if (comment) return { ...reading, comment: [...reading.comment, comment[1] ?? ''] }
-      const declaration = DECLARATION.exec(line)
-      if (!declaration) return { ...reading, comment: [] }
-      const [, name = '', value = ''] = declaration
-      const note = reading.comment.join(' ').trim()
-      return {
-        tokens: [...reading.tokens, { name, value, group: groupOf(name), note: note || null }],
-        comment: [],
-      }
-    },
-    { tokens: [], comment: [] },
-  ).tokens
+  return lines.flatMap((line, index) => {
+    const declaration = DECLARATION.exec(line)
+    if (!declaration) return []
+    const [, name = '', value = ''] = declaration
+    const note = commentAbove({ lines, index })
+    return [{ name, value, group: groupOf(name), note: note || null }]
+  })
 }
 
 const THEME_BLOCK = /^\[data-theme=(['"])([\w-]+)\1\] \{$([\s\S]*?)^\}/gm
