@@ -88,6 +88,18 @@ test.describe('the security baseline', () => {
     expect(kinds).toEqual(['undefined', 'undefined'])
   })
 
+  test("grants the page the camera, to scan a TV's QR code, and no microphone or notifications", async () => {
+    const states = await running().page.evaluate(async () => {
+      const asked = await Promise.all([
+        navigator.permissions.query({ name: 'camera' }),
+        navigator.permissions.query({ name: 'microphone' }),
+        navigator.permissions.query({ name: 'notifications' }),
+      ])
+      return asked.map(({ state }) => state)
+    })
+    expect(states).toEqual(['granted', 'denied', 'denied'])
+  })
+
   test('refuses a request for any Host but its own, which blocks DNS rebinding', async () => {
     expect(await statusFor({ host: `localhost:${WEB_HOST_PORT}` })).toBe(200)
     expect(await statusFor({ host: `evil.example:${WEB_HOST_PORT}` })).toBe(421)

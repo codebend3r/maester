@@ -2,7 +2,7 @@
 
 Which features each Wren app's end to end suite exercises, so the gaps show at a glance. A row is a feature of Wren's; a column is one of the apps Wren ships as. raven's video apps have a table of their own, [raven's end to end coverage](../../raven/docs/e2e-coverage.md). It lists what the suites run, not what unit tests cover.
 
-Read on 2026-11-27 from the suites themselves. A new end to end test, or a new Wren app, changes this table: update it in the same change.
+Read on 2026-11-28 from the suites themselves. A new end to end test, or a new Wren app, changes this table: update it in the same change.
 
 | Mark | Meaning |
 | :-: | --- |
@@ -33,6 +33,7 @@ Every suite opens on `@raven/server`'s `serve:fixture`, whose open music library
 | Sign in with an account | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Sign out | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Open straight onto the server with no account | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
+| Sign in a TV: the camera reads its QR code, or the code is typed without it | ❌ | ⚠️ 14 | ⚠️ 14 | ✅ | ➖ | ➖ |
 | **Home** | | | | | | |
 | Home lists the album under Recently added | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | Home's tile opens the album | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
@@ -113,10 +114,11 @@ Every suite opens on `@raven/server`'s `serve:fixture`, whose open music library
 11. The Apple TV test opens Library from the sidebar; the Android TV flows open Library and Search. Neither opens Home or Settings from it.
 12. The web suite holds the mini player's cover at phone width and follows its Go to artist; it never holds Now Playing's cover or the player bar's.
 13. The flow holds Now Playing's cover and reads the song's album off its menu; it never holds the mini player's or the tablet player bar's, and presses neither place.
+14. A simulator has no camera, so `scanTvCode.yaml` checks the camera opens once allowed and the typed code is offered once refused; it reads a QR code only on the Android phone emulator, from its virtual scene's wall.
 
 ## The widest gaps
 
-- **The iPad and Android phones run only the iPhone's four flows.** They reach the album through the tablet's sidebar, but the two column Now Playing is never driven.
+- **The iPad and Android phones run only the iPhone's five flows.** They reach the album through the tablet's sidebar, but the two column Now Playing is never driven.
 - **Wren signs in nowhere.** Both suites open on the accountless fixture, so the sign-in page, sign out and a refused account are never driven.
 - **The iPhone is tested far less than the web.** It plays, steps, pauses and downloads one album; search, favourites, playlists, Now Playing, Up next and Settings are driven on the web alone, though both apps have them.
 - **Downloads are tested once,** on the iPhone: an album downloaded and listed. Removing one, the storage limit and playing offline are untested.

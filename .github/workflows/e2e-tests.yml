@@ -202,6 +202,7 @@ jobs:
         with:
           target: ${{ env.APP_AVD_TARGET }}
           profile: ${{ env.APP_AVD_PROFILE }}
+          camera: ${{ env.APP_AVD_CAMERA }}
 
       # A fresh simulator on the runtime of the selected Xcode's SDK, booted, with the build
       # on it. A runner with no such runtime fails here rather than testing on another. A new
@@ -387,6 +388,7 @@ jobs:
       APP_LOGS: raven-app-android-tv-e2e-logs
       APP_AVD_TARGET: android-tv
       APP_AVD_PROFILE: tv_1080p
+      APP_AVD_CAMERA: none
       ANDROID_SERIAL: emulator-5554
     steps: *e2e-steps
 
@@ -411,6 +413,7 @@ jobs:
       APP_LOGS: raven-app-android-e2e-logs
       APP_AVD_TARGET: google_apis
       APP_AVD_PROFILE: pixel_7
+      APP_AVD_CAMERA: virtualscene
       ANDROID_SERIAL: emulator-5554
     steps: *e2e-steps
 
@@ -485,6 +488,7 @@ jobs:
       APP_LOGS: raven-music-android-e2e-logs
       APP_AVD_TARGET: google_apis
       APP_AVD_PROFILE: pixel_7
+      APP_AVD_CAMERA: virtualscene
       ANDROID_SERIAL: emulator-5554
     steps: *e2e-steps
 
@@ -533,6 +537,7 @@ jobs:
       APP_LOGS: wren-tv-android-tv-e2e-logs
       APP_AVD_TARGET: android-tv
       APP_AVD_PROFILE: tv_1080p
+      APP_AVD_CAMERA: none
       ANDROID_SERIAL: emulator-5554
     steps: *e2e-steps
 

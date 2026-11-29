@@ -158,9 +158,11 @@ jobs:
           - name: 📺 Android TV emulator cache
             target: android-tv
             profile: tv_1080p
+            camera: none
           - name: 📱 Android phone emulator cache
             target: google_apis
             profile: pixel_7
+            camera: virtualscene
     steps:
       - name: 📥 Checkout
         uses: actions/checkout@v7
@@ -173,6 +175,7 @@ jobs:
         with:
           target: ${{ matrix.emulator.target }}
           profile: ${{ matrix.emulator.profile }}
+          camera: ${{ matrix.emulator.camera }}
           lookup-only: 'true'
 
       - name: 💾 Save the Android AVD

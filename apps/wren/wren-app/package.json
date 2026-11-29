@@ -16,7 +16,8 @@
     "dev:android": "APP_VARIANT=development expo run:android",
     "dev:ios": "APP_VARIANT=development NODE_PATH=$PWD/node_modules DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} expo run:ios --device wren-phone",
     "e2e": "DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} maestro test --platform ios e2e",
-    "e2e:android": "bun run --sequential e2e:reverse e2e:android:flows",
+    "e2e:android": "bun run --sequential e2e:reverse e2e:camera e2e:android:flows",
+    "e2e:camera": "../../raven/app/scripts/camera_scene.sh",
     "e2e:android:flows": "maestro test --platform android --udid ${ANDROID_SERIAL:?set ANDROID_SERIAL to the Android phone emulator, as bun run ci:wren:android does} e2e",
     "e2e:ipad": "bun run e2e",
     "e2e:reverse": "${ANDROID_HOME:?set ANDROID_HOME to the Android SDK folder}/platform-tools/adb reverse tcp:8490 tcp:8490",
@@ -249,6 +250,8 @@
           "gradle",
           "{workspaceRoot}/.github/actions/raven-android-avd/**/*",
           "{workspaceRoot}/.github/actions/raven-app-setup/**/*",
+          "{workspaceRoot}/apps/raven/app/scripts/camera_scene.sh",
+          "{workspaceRoot}/apps/raven/app/e2e/assets/tvCode.png",
           "againstServer"
         ],
         "cache": true
