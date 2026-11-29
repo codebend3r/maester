@@ -32,7 +32,6 @@ export { ACCOUNT_REST_PATH, ACCOUNT_RPC_PATH, POSTGREST } from '@/accountData/po
 /** The account's tables in its Supabase database, under PostgREST's `/rest/v1`. */
 export const ACCOUNT_TABLES = {
   servers: 'account_servers',
-  pins: 'library_pins',
   serverNames: 'server_names',
   preferences: 'account_preferences',
   profiles: 'profiles',
@@ -40,9 +39,18 @@ export const ACCOUNT_TABLES = {
 
 /** The database functions the account's client reads rows from. */
 export const ACCOUNT_RPCS = {
-  /** The owner's pinned libraries, which every approved account sees; none for anyone else. */
-  ownerPins: 'owner_library_pins',
+  /** The caller's pinned libraries in their order: their own list, or the owner's while they follow it. */
+  myPins: 'my_library_pins',
+  /** Whether the caller keeps a pin list of their own instead of following the owner's. */
+  pinsAreCustom: 'my_pins_are_custom',
+  /** Replaces the caller's pins with an ordered list; a member keeps it as their own from then on. */
+  setPins: 'set_library_pins',
+  /** Puts the caller back on the owner's pins. */
+  resetPins: 'reset_library_pins',
 } as const
+
+/** The argument `set_library_pins` takes its list in. */
+const SET_PINS_ARGS = { pins: 'pins' } as const
 
 /**
  * How often an open app reads the account's servers and their names again, so a rename made on
@@ -60,6 +68,7 @@ export const ACCOUNT_COLUMNS = {
   origin: 'origin',
   addedAt: 'added_at',
   pinnedAt: 'pinned_at',
+  place: 'place',
   userId: 'user_id',
   namedAt: 'named_at',
   showPinServers: 'show_pin_servers',
@@ -122,7 +131,7 @@ type RenameServerProps = { id: string; name: string }
 
 type RemoveServerProps = { id: string }
 
-type PinProps = { serverId: ServerId; libraryId: number }
+type SetPinsProps = { pins: readonly Pick<LibraryPin, 'serverId' | 'libraryId'>[] }
 
 type NameServerProps = { serverId: ServerId; name: string }
 
@@ -309,30 +318,43 @@ export const createAccountDataClient = (props: CreatePostgrestProps) => {
       ),
 
     /**
-     * The libraries the owner pinned on every server, in the order they were pinned: what every
-     * approved account's side menu and Home follow. A pending, revoked or suspended account reads
-     * none. Each viewer still leaves out a pin its server does not list for it (a locked library).
+     * The libraries pinned on every server, in the account's order: its own list, or the owner's
+     * while it follows the owner's, as every account does until it changes its pins. A pending,
+     * revoked or suspended account reads none. Each viewer still leaves out a pin its server does
+     * not list for it (a locked library).
      */
     listPins: (): Promise<LibraryPin[]> =>
       rest.rpcRows({
-        name: ACCOUNT_RPCS.ownerPins,
+        name: ACCOUNT_RPCS.myPins,
         ...PIN_ROWS,
-        orderBy: ACCOUNT_COLUMNS.pinnedAt,
+        orderBy: ACCOUNT_COLUMNS.place,
       }),
 
-    /** Pins a library for the account; only the owner's pins are read, so only the owner pins. */
-    pinLibrary: ({ serverId, libraryId }: PinProps): Promise<void> =>
-      rest.insertOnce({
-        table: ACCOUNT_TABLES.pins,
-        row: { [ACCOUNT_COLUMNS.serverId]: serverId, [ACCOUNT_COLUMNS.libraryId]: libraryId },
-      }),
+    /** Whether the account keeps a pin list of its own; false while it follows the owner's, and always for the owner. */
+    pinsAreCustom: (): Promise<boolean> =>
+      rest.rpc({ name: ACCOUNT_RPCS.pinsAreCustom, args: {}, guard: isBoolean }),
 
-    /** Unpins a library; one not pinned changes nothing. */
-    unpinLibrary: ({ serverId, libraryId }: PinProps): Promise<void> =>
-      rest.remove({
-        table: ACCOUNT_TABLES.pins,
-        where: { [ACCOUNT_COLUMNS.serverId]: serverId, [ACCOUNT_COLUMNS.libraryId]: libraryId },
-      }),
+    /**
+     * Replaces the account's pins with `pins`, in that order. The owner's list is every account's
+     * default; any other account keeps the list as its own from then on.
+     */
+    setPins: async ({ pins }: SetPinsProps): Promise<void> => {
+      await rest.rpc({
+        name: ACCOUNT_RPCS.setPins,
+        args: {
+          [SET_PINS_ARGS.pins]: pins.map(({ serverId, libraryId }) => ({
+            [ACCOUNT_COLUMNS.serverId]: serverId,
+            [ACCOUNT_COLUMNS.libraryId]: libraryId,
+          })),
+        },
+        guard: isBoolean,
+      })
+    },
+
+    /** Puts the account back on the owner's pins, which it then follows; the owner's own list stays. */
+    resetPins: async (): Promise<void> => {
+      await rest.rpc({ name: ACCOUNT_RPCS.resetPins, args: {}, guard: isBoolean })
+    },
 
     /** The name of the device showing `code`, or null for a code that is unknown, spent or past its time. */
     deviceSignInRequest: ({ code }: DeviceCodeProps): Promise<string | null> =>

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 
 import { Grid } from '@/layouts'
+import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import type { ShelfCard } from '@/queries/cards'
 import { favouriteSectionsOf } from '@/queries/favouriteCards'
 import { showArtIdsOf } from '@/queries/showArt'
@@ -43,10 +44,12 @@ const ServerFavourites = ({ session }: ServerFavouritesProps) => {
         })
   const count = sections.reduce((total, { cards }) => total + cards.length, 0)
   const failure = reads.find((read) => read.error !== null)?.error ?? null
-  const notice = ((): string | null => {
+  const notice = ((): PageNotice | null => {
     if (count > 0) return null
-    if (failure !== null) return failure.message
-    return reads.every((read) => read.isSuccess) ? FAVOURITES_COPY.none : FAVOURITES_COPY.gathering
+    if (failure !== null) return wordsNotice(failure.message)
+    return reads.every((read) => read.isSuccess)
+      ? wordsNotice(FAVOURITES_COPY.none)
+      : loadingNotice(FAVOURITES_COPY.gathering)
   })()
 
   return (

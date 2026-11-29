@@ -99,6 +99,7 @@ const ACCOUNT_DATA_PARTS = {
   preferences: 'preferences',
   profile: 'profile',
   pins: 'pins',
+  pinsCustom: 'custom',
   serverLibraries: 'server-libraries',
 } as const
 
@@ -136,6 +137,13 @@ export const queryKeys = {
   accountPins: [ACCOUNT_DATA_KEY, ACCOUNT_DATA_PARTS.pins],
   /** The libraries the account pinned, on every server. */
   libraryPins: (userId: string | null) => [ACCOUNT_DATA_KEY, ACCOUNT_DATA_PARTS.pins, userId],
+  /** Whether the account keeps pins of its own, or follows the owner's. */
+  pinsCustom: (userId: string | null) => [
+    ACCOUNT_DATA_KEY,
+    ACCOUNT_DATA_PARTS.pins,
+    ACCOUNT_DATA_PARTS.pinsCustom,
+    userId,
+  ],
   /** Another server's libraries, read for the pins the account keeps on it. */
   serverLibraries: (serverId: string) => [
     ACCOUNT_DATA_KEY,

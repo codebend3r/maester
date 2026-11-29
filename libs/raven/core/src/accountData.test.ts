@@ -136,11 +136,11 @@ describe('createAccountDataClient', () => {
     expect(calls[0]!.init?.method).toBe(HTTP_METHODS.delete)
   })
 
-  it("lists the owner's pins through the database function, oldest first", async () => {
+  it('lists the account pins through the database function, in their order', async () => {
     const { client, calls } = clientWith({ response: respond({ body: [pin] }) })
     expect(await client.listPins()).toEqual([pin])
     expect(decoded(calls[0]!.url)).toBe(
-      'https://project.supabase.co/rest/v1/rpc/owner_library_pins?select=serverId:server_id,libraryId:library_id,pinnedAt:pinned_at&order=pinned_at.asc',
+      'https://project.supabase.co/rest/v1/rpc/my_library_pins?select=serverId:server_id,libraryId:library_id,pinnedAt:pinned_at&order=place.asc',
     )
     expect(calls[0]!.init).toMatchObject({
       method: HTTP_METHODS.get,
@@ -155,24 +155,30 @@ describe('createAccountDataClient', () => {
     expect(await mixed.client.listPins()).toEqual([pin])
   })
 
-  it('pins a library, keeping a pin already there', async () => {
-    const { client, calls } = clientWith({ response: respond({ status: HTTP_STATUSES.created }) })
-    await client.pinLibrary({ serverId: SERVER_ID, libraryId: 2 })
-    expect(calls[0]!.url).toBe('https://project.supabase.co/rest/v1/library_pins')
-    expect(calls[0]!.init?.headers).toHaveProperty(
-      HEADERS.prefer,
-      'resolution=ignore-duplicates,return=minimal',
-    )
-    expect(JSON.parse(calls[0]!.init?.body ?? '')).toEqual({ server_id: SERVER_ID, library_id: 2 })
+  it('writes the whole list of pins in its order', async () => {
+    const { client, calls } = clientWith({ response: respond({ body: true }) })
+    await client.setPins({
+      pins: [
+        { serverId: SERVER_ID, libraryId: 2 },
+        { serverId: SERVER_ID, libraryId: 1 },
+      ],
+    })
+    expect(calls[0]!.url).toBe('https://project.supabase.co/rest/v1/rpc/set_library_pins')
+    expect(JSON.parse(calls[0]!.init?.body ?? '')).toEqual({
+      pins: [
+        { server_id: SERVER_ID, library_id: 2 },
+        { server_id: SERVER_ID, library_id: 1 },
+      ],
+    })
   })
 
-  it('unpins a library by its server and id', async () => {
-    const { client, calls } = clientWith({ response: respond({ status: HTTP_STATUSES.noContent }) })
-    await client.unpinLibrary({ serverId: SERVER_ID, libraryId: 2 })
-    expect(decoded(calls[0]!.url)).toBe(
-      `https://project.supabase.co/rest/v1/library_pins?server_id=eq.${SERVER_ID}&library_id=eq.2`,
-    )
-    expect(calls[0]!.init?.method).toBe(HTTP_METHODS.delete)
+  it('reads whether the pins are the account own, and resets them to the default', async () => {
+    const custom = clientWith({ response: respond({ body: true }) })
+    expect(await custom.client.pinsAreCustom()).toBe(true)
+    expect(custom.calls[0]!.url).toBe('https://project.supabase.co/rest/v1/rpc/my_pins_are_custom')
+    const reset = clientWith({ response: respond({ body: true }) })
+    await reset.client.resetPins()
+    expect(reset.calls[0]!.url).toBe('https://project.supabase.co/rest/v1/rpc/reset_library_pins')
   })
 
   it('names a server by upserting on the account and the server', async () => {

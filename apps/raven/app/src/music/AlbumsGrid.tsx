@@ -22,6 +22,7 @@ import { useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { Grid, Picker, SearchField, ToolButton } from '@/layouts'
+import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { MUSIC_COPY } from '@/layouts/copy'
 import { ALBUMS_GRID_COPY } from '@/music/copy'
 import { albumSectionsOf } from '@/music/musicCards'
@@ -130,11 +131,13 @@ export const AlbumsGrid = ({
     albums.data === undefined || pictures === null
       ? []
       : albumSectionsOf({ api, headersFor: pictures.headersFor, albums: albums.data })
-  const notice = ((): string | null => {
-    if (albums.error !== null && albums.data === undefined) return albums.error.message
-    if (albums.data === undefined) return ALBUMS_GRID_COPY.gathering
+  const notice = ((): PageNotice | null => {
+    if (albums.error !== null && albums.data === undefined) return wordsNotice(albums.error.message)
+    if (albums.data === undefined) return loadingNotice(ALBUMS_GRID_COPY.gathering)
     if (albums.data.length > 0) return null
-    return search.query === '' ? ALBUMS_GRID_COPY.none : ALBUMS_GRID_COPY.noMatch(search.query)
+    return wordsNotice(
+      search.query === '' ? ALBUMS_GRID_COPY.none : ALBUMS_GRID_COPY.noMatch(search.query),
+    )
   })()
   const open = ({ target }: ShelfCard) => router.push(hrefOf(target))
   const playTracks = useAudioQueue((store) => store.playTracks)

@@ -10,7 +10,8 @@ import { SPACE } from '@/theme/wrenTokens'
 import { EmptyState } from '@/ui/EmptyState'
 
 const useStyles = themedStyles(() => ({
-  searching: { paddingVertical: SPACE.s8 },
+  // The mark sits centred in the room under the field and the chips.
+  searching: { flex: 1, justifyContent: 'center', paddingVertical: SPACE.s8 },
 }))
 
 function Searching({ contentStyle }: ResultsProps) {

@@ -49,6 +49,7 @@ export {
   accountPreferencesQuery,
   accountServersQuery,
   libraryPinsQuery,
+  pinsCustomQuery,
   profileQuery,
   serverLibrariesQuery,
   serverNamesQuery,
@@ -104,6 +105,8 @@ export {
 export { edit, editAll, useOptimisticMutation } from '@/query/optimistic'
 export type { Edit } from '@/query/optimistic'
 export { usePinToggle } from '@/query/usePinToggle'
+export { type PinList, usePinList } from '@/query/usePinList'
+export type { SetPins } from '@/query/usePinsWrite'
 export { useReleasedShelves } from '@/query/useReleasedShelves'
 export type { ReleasedShelves } from '@/query/useReleasedShelves'
 export type { PinToggle } from '@/query/usePinToggle'
@@ -184,7 +187,13 @@ export {
   STAGE_COPY,
 } from '@/components/Player/copy'
 export { MENU_TITLES } from '@/components/Player/menus'
-export { REQUESTS_COPY, type RangeHintProps, playbackPrefsCopy } from '@/settings/copy'
+export {
+  PIN_LIST_COPY,
+  REQUESTS_COPY,
+  type RangeHintProps,
+  pinStandingOf,
+  playbackPrefsCopy,
+} from '@/settings/copy'
 export type { TabEntry } from '@/settings/tabEntry'
 export {
   UnplayableTrackError,

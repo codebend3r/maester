@@ -8,6 +8,7 @@ import { libraryShelvesOf } from '@/queries/homeShelves'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 import { usePictures } from '@/queries/usePictures'
 import { SearchLayout, Shelf } from '@/layouts'
+import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { APP_ROUTE_PARAMS, APP_ROUTES, ROUTE_TARGETS, hrefOf } from '@/routes'
 import { SEARCH_COPY } from '@/screens/copy'
 
@@ -28,15 +29,17 @@ const ServerSearch = ({ session, asked }: ServerSearchProps) => {
     !isAsked || results.data === undefined || libraries.data === undefined || pictures === null
       ? []
       : libraryShelvesOf({ rows: results.data, libraries: libraries.data, ...pictures })
-  const notice = ((): string | null => {
+  const notice = ((): PageNotice | null => {
     if (!isAsked) return null
     const failure = results.error ?? libraries.error
-    if (failure !== null) return failure.message
+    if (failure !== null) return wordsNotice(failure.message)
     if (shelves.length > 0) return null
     // The last search's answer stands in while this one is read: it says nothing of this one.
     const isRead =
       results.isSuccess && !results.isPlaceholderData && libraries.isSuccess && pictures !== null
-    return isRead ? SEARCH_COPY.nothingMatches(query) : SEARCH_COPY.searching
+    return isRead
+      ? wordsNotice(SEARCH_COPY.nothingMatches(query))
+      : loadingNotice(SEARCH_COPY.searching)
   })()
 
   const open = ({ target }: ShelfCard) => router.push(hrefOf(target))

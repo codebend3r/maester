@@ -1,0 +1,18 @@
+appId: app.netlify.wren
+name: Clear what the system lays over the app as it launches
+# A CI emulator just booted can starve Google's own apps of CPU, and Android then leaves its
+# "System UI isn't responding" dialog over every screen; waiting it out is what a person would do.
+# Google TV's launcher can also open a dialog of its own (Buy and rent movies on your TV) over an
+# app it has just launched, so the flow dismisses it and brings the app back to the front.
+---
+- runFlow:
+    when:
+      visible: '.* isn.t responding'
+    commands:
+      - tapOn: Wait
+- runFlow:
+    when:
+      visible: Buy and rent movies on your TV
+    commands:
+      - tapOn: Dismiss
+      - launchApp

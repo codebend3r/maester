@@ -1,9 +1,10 @@
 import {
   type ApiClient,
   type Library,
+  type PinRef,
   libraryIconOf,
   pinnedIdsOn,
-  pinnedLibrariesOn,
+  pinsInOrder,
 } from '@raven/core'
 import { apiFor } from '@raven/native'
 import { type AppServer, hasSeveralServers, pinServerIdOf } from '@raven/native/headless'
@@ -53,14 +54,17 @@ const menuLibraryOf = ({
 
 type PinnedLibrariesProps = Pick<AppQueries, 'queries'>
 
+/** A pinned library as the menus list it, with the pin it stands for, which Settings moves and unpins. */
+export type PinnedRow = { menu: MenuLibrary; pin: PinRef }
+
 /**
- * The menus' pinned libraries: the account's pins on every server it keeps, server by server
- * in the list's order, each server's in its own order of its libraries. The server in use gives
+ * The menus' pinned libraries: the account's pins on every server it keeps, in the account's own
+ * order across servers, so each opens its library from whichever server is in use. The server in use gives
  * its own listing; another is asked for its list through its own client. A pin whose library is
  * gone from its server, and the pins on a server that does not answer, are left out rather than
  * shown as links that open nothing; they come back once their server lists them again.
  */
-export const usePinnedLibraries = ({ queries }: PinnedLibrariesProps): MenuLibrary[] => {
+export const usePinnedRows = ({ queries }: PinnedLibrariesProps): PinnedRow[] => {
   const pins = usePins()
   const servers = useActiveServer((state) => state.servers)
   const activeId = useActiveServer((state) => state.activeId)
@@ -86,14 +90,20 @@ export const usePinnedLibraries = ({ queries }: PinnedLibrariesProps): MenuLibra
     others.map(({ server }, index) => [server.id, answers[index]?.data ?? []] as const),
   )
   const hasSeveral = hasSeveralServers({ servers })
-  return listed.flatMap(({ server, serverId }) =>
-    pinnedLibrariesOn({
-      libraries: server.id === activeId ? here : (theirs.get(server.id) ?? []),
-      pins,
-      serverId,
-    }).map((library) => menuLibraryOf({ library, server, hasSeveral })),
-  )
+  const places = listed.map(({ server, serverId }) => ({
+    server,
+    serverId,
+    libraries: server.id === activeId ? here : (theirs.get(server.id) ?? []),
+  }))
+  return pinsInOrder({ pins, places }).map(({ pin, library, place: { server } }) => ({
+    menu: menuLibraryOf({ library, server, hasSeveral }),
+    pin: { serverId: pin.serverId, libraryId: pin.libraryId },
+  }))
 }
+
+/** The menus' pinned libraries, `usePinnedRows`' without their pins. */
+export const usePinnedLibraries = ({ queries }: PinnedLibrariesProps): MenuLibrary[] =>
+  usePinnedRows({ queries }).map(({ menu }) => menu)
 
 type OpenPinnedProps = { library: MenuLibrary; go: (href: Href) => void }
 

@@ -28,11 +28,10 @@ const RPC_ROOT = 'rpc/'
 /** Where a project answers a function's call: the function's name follows. */
 export const ACCOUNT_RPC_PATH = `${ACCOUNT_REST_PATH}${RPC_ROOT}`
 
-/** What a write asks PostgREST to answer: the row written, nothing, or nothing for a row already there. */
+/** What a write asks PostgREST to answer: the row written, or nothing. */
 const PREFERENCES = {
   row: 'return=representation',
   nothing: 'return=minimal',
-  keepExisting: 'resolution=ignore-duplicates,return=minimal',
   replaceExisting: 'resolution=merge-duplicates,return=representation',
 } as const
 
@@ -75,8 +74,6 @@ type ListProps<T> = RowsRead<T> & {
 }
 
 type InsertProps<T> = { table: string; row: Record<string, unknown>; returning: RowsRead<T> }
-
-type InsertOnceProps = { table: string; row: Record<string, unknown> }
 
 type UpsertProps<T> = InsertProps<T> & {
   /** The columns of the key a row already there is found by, the caller's own left to the database. */
@@ -181,17 +178,6 @@ export const createPostgrest = ({
         prefer: PREFERENCES.row,
       })
       return readRows({ response, guard: returning.guard })
-    },
-
-    /** Adds a row; one already there under the same key changes nothing. */
-    insertOnce: async ({ table, row }: InsertOnceProps): Promise<void> => {
-      await request({
-        path: table,
-        method: HTTP_METHODS.post,
-        query: {},
-        body: row,
-        prefer: PREFERENCES.keepExisting,
-      })
     },
 
     /** Adds a row, or changes the one already there under the same key, and answers it as the table wrote it. */

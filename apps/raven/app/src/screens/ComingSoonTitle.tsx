@@ -12,8 +12,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useAccountSession } from '@/account/session'
 import { useOwnerId } from '@/account/useOwnerId'
-import { ItemLayout, ItemNotice } from '@/layouts'
+import { ItemLayout, ItemNotice, Loading } from '@/layouts'
 import { ITEM_ACTIONS, type ItemAction, type ItemNoticeProps } from '@/layouts/itemKit'
+import type { LoadingProps } from '@/layouts/loadingKit'
 import type { Pictures } from '@/queries/cards'
 import { COMING_SOON_COPY } from '@/queries/comingSoonCopy'
 import { requestControlOf } from '@/queries/requestControl'
@@ -118,15 +119,17 @@ const UpcomingTitle = ({ session, ask, details, pictures, onBack }: UpcomingTitl
   )
 }
 
-/** What the page shows: a word in place of the title, or the title. */
-const TITLE_VIEW_KEYS = { notice: 'notice', title: 'title' } as const
+/** What the page shows: the loading mark while it is read, a word in place of the title, or the title. */
+const TITLE_VIEW_KEYS = { loading: 'loading', notice: 'notice', title: 'title' } as const
 
 type TitleViewProps = {
+  [TITLE_VIEW_KEYS.loading]: LoadingProps
   [TITLE_VIEW_KEYS.notice]: ItemNoticeProps
   [TITLE_VIEW_KEYS.title]: UpcomingTitleProps
 }
 
 const TITLE_VIEWS = {
+  [TITLE_VIEW_KEYS.loading]: Loading,
   [TITLE_VIEW_KEYS.notice]: ItemNotice,
   [TITLE_VIEW_KEYS.title]: UpcomingTitle,
 } as const satisfies ViewsOf<TitleViewProps>
@@ -138,16 +141,18 @@ const ServerTitle = ({ session, ask, onBack }: ServerTitleProps) => {
   const { server, api, queries } = session
   const pictures = usePictures({ server, api })
   const details = useQuery(queries.upcomingDetailsQuery(ask))
-  const view: ViewOf<TitleViewProps> =
-    details.data !== undefined && pictures !== null
-      ? {
-          key: TITLE_VIEW_KEYS.title,
-          props: { session, ask, details: details.data, pictures, onBack },
-        }
-      : {
-          key: TITLE_VIEW_KEYS.notice,
-          props: { notice: details.error?.message ?? COMING_SOON_COPY.loading, onBack },
-        }
+  const view = ((): ViewOf<TitleViewProps> => {
+    if (details.data !== undefined && pictures !== null) {
+      return {
+        key: TITLE_VIEW_KEYS.title,
+        props: { session, ask, details: details.data, pictures, onBack },
+      }
+    }
+    if (details.error !== null) {
+      return { key: TITLE_VIEW_KEYS.notice, props: { notice: details.error.message, onBack } }
+    }
+    return { key: TITLE_VIEW_KEYS.loading, props: { label: COMING_SOON_COPY.loading, onBack } }
+  })()
   return <KeyedView<TitleViewProps> view={view} views={TITLE_VIEWS} />
 }
 

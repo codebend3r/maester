@@ -27,8 +27,13 @@ function WordsNotice({ listing, empty }: ListNoticeProps) {
   )
 }
 
+/** The list on its way: the loading mark, said aloud as Loading. */
+function LoadingNotice() {
+  return <Loading />
+}
+
 const LIST_NOTICE_VIEWS = {
-  [LIST_NOTICE_KEYS.loading]: Loading,
+  [LIST_NOTICE_KEYS.loading]: LoadingNotice,
   [LIST_NOTICE_KEYS.words]: WordsNotice,
 } as const satisfies Record<ListNoticeKey, ComponentType<ListNoticeProps>>
 

@@ -1,6 +1,6 @@
 import { type DetailStandInProps, type DetailViews, detailRouteWith } from '@raven/wren-native'
 import type { ReactNode } from 'react'
-import { ScrollView, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { LoadingMark } from '@/components/LoadingMark'
 import { Notice } from '@/components/Notice'
@@ -12,6 +12,7 @@ import { SPACE } from '@/theme/wrenTokens'
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   ground: { backgroundColor: colors.bg, flex: 1 },
   content: { gap: SPACE.s4 },
+  centre: { alignItems: 'center', justifyContent: 'center' },
 }))
 
 type DetailFrameProps = { children: ReactNode }
@@ -30,12 +31,24 @@ function DetailFrame({ children }: DetailFrameProps) {
   )
 }
 
-/** The page while it is read: the loading mark, its words said aloud. */
+/*
+ * The page while it is read: the loading mark dead centre of the screen, its words said aloud,
+ * under the way back.
+ */
 function DetailLoading({ text }: DetailStandInProps) {
+  const styles = useStyles()
+  const insets = usePageInsets()
   return (
-    <DetailFrame>
-      <LoadingMark label={text} />
-    </DetailFrame>
+    <View style={styles.ground}>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.centre]}>
+        <LoadingMark label={text} />
+      </View>
+      <View style={[styles.content, insets]}>
+        <View>
+          <BackButton />
+        </View>
+      </View>
+    </View>
   )
 }
 

@@ -21,7 +21,7 @@ import {
   remoteQualityFor,
   remoteStreamsAt,
 } from '@raven/core'
-import { BUTTON_TONES, Button } from '@raven/ui'
+import { BUTTON_TONES, Button, Icon, type IconName } from '@raven/ui'
 import { useServerRemoteAccess } from '@raven/ui/headless'
 import { type FormEvent, type InputHTMLAttributes, type ReactNode, useId, useState } from 'react'
 import { api } from '@/lib/api'
@@ -45,6 +45,17 @@ const STATUS_TONES = {
 } as const satisfies Record<RemoteAccessStatus['state'], string | undefined>
 
 const SINGLE_SPACE = ' '
+
+/** The big mark before the status line's words, in their colour: a check once reachable, a warning once not. */
+const STATUS_ICONS = {
+  [REMOTE_ACCESS_STATES.disabled]: null,
+  [REMOTE_ACCESS_STATES.unconfigured]: null,
+  [REMOTE_ACCESS_STATES.unchecked]: null,
+  [REMOTE_ACCESS_STATES.reachable]: 'check',
+  [REMOTE_ACCESS_STATES.unreachable]: 'alert',
+} as const satisfies Record<RemoteAccessStatus['state'], IconName | null>
+
+const STATUS_ICON_SIZE = '2em'
 
 /** A limit's words: Original, or a size with the bitrate it is held under. */
 const limitLabel = (limit: RemoteLimit): string =>
@@ -71,19 +82,23 @@ const UPLOAD_INPUT = {
 type StatusProps = { status: RemoteAccessStatus }
 
 /** The status line, as Plex's: whether raven is reachable from outside, and what to do when not. */
-const RemoteAccessStatusLine = ({ status }: StatusProps) => (
-  <div className={styles.status} aria-live="polite">
-    <p className={[styles.headline, STATUS_TONES[status.state]].join(SINGLE_SPACE)}>
-      {REMOTE_ACCESS_STATUS_COPY[status.state]}
-    </p>
-    {status.state === REMOTE_ACCESS_STATES.unreachable && (
-      <p className={pageStyles.hint}>{REACHABILITY_PROBLEM_COPY[status.problem]}</p>
-    )}
-    {status.state === REMOTE_ACCESS_STATES.reachable && !status.isClientAddressForwarded && (
-      <p className={pageStyles.hint}>{REMOTE_ACCESS_COPY.notForwarded}</p>
-    )}
-  </div>
-)
+const RemoteAccessStatusLine = ({ status }: StatusProps) => {
+  const icon = STATUS_ICONS[status.state]
+  return (
+    <div className={styles.status} aria-live="polite">
+      <p className={[styles.headline, STATUS_TONES[status.state]].join(SINGLE_SPACE)}>
+        {icon !== null && <Icon name={icon} size={STATUS_ICON_SIZE} />}
+        {REMOTE_ACCESS_STATUS_COPY[status.state]}
+      </p>
+      {status.state === REMOTE_ACCESS_STATES.unreachable && (
+        <p className={pageStyles.hint}>{REACHABILITY_PROBLEM_COPY[status.problem]}</p>
+      )}
+      {status.state === REMOTE_ACCESS_STATES.reachable && !status.isClientAddressForwarded && (
+        <p className={pageStyles.hint}>{REMOTE_ACCESS_COPY.notForwarded}</p>
+      )}
+    </div>
+  )
+}
 
 type RouteProps = { state: RemoteAccessState }
 

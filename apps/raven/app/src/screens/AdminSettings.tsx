@@ -19,7 +19,6 @@ import {
 import type { AppQueries } from '@/queries/useAppQueries'
 import { AdminLibraries } from '@/screens/AdminLibraries'
 import { AdminRemoteAccess } from '@/screens/AdminRemoteAccess'
-import { AdminUsers } from '@/screens/AdminUsers'
 import {
   ADMIN_COPY,
   DIRECT_PLAY_LABELS,
@@ -154,14 +153,14 @@ type FailureLineProps = { failure: Error | null }
 const SaveFailure = ({ failure }: FailureLineProps) =>
   failure !== null && <SettingsLine isAlert text={`${ADMIN_COPY.saveFailed}${failure.message}`} />
 
-type AdminSettingsProps = { session: AppQueries; ownerId: string }
+type AdminSettingsProps = { session: AppQueries }
 
 /**
  * The owner's settings, the web's Admin page: Reset to defaults, Playback, Display, Remote
- * Access, the library scans and Users. Changes save as they are made and show at once; the
+ * Access and the library scans; Users is a tab of its own. Changes save as they are made and show at once; the
  * server is the authority on every one, so a refusal puts the change back and says why.
  */
-export const AdminSettings = ({ session, ownerId }: AdminSettingsProps) => {
+export const AdminSettings = ({ session }: AdminSettingsProps) => {
   const { api, queries } = session
   const [isConfirming, setConfirming] = useState(false)
   const { playback, display, save, saveDisplay, reset, isBusy, isAllAtDefaults } =
@@ -205,7 +204,6 @@ export const AdminSettings = ({ session, ownerId }: AdminSettingsProps) => {
       </SettingsSection>
       <AdminRemoteAccess session={session} />
       <AdminLibraries session={session} />
-      <AdminUsers ownerId={ownerId} session={session} />
     </>
   )
 }

@@ -26,8 +26,7 @@ describe('the Pin toggle on the Libraries page', () => {
     list: spyOn(api, 'listLibraries'),
     lock: spyOn(api, 'getLock'),
     pins: spyOn(accountData, 'listPins'),
-    pinLibrary: spyOn(accountData, 'pinLibrary'),
-    unpinLibrary: spyOn(accountData, 'unpinLibrary'),
+    setPins: spyOn(accountData, 'setPins'),
     servers: spyOn(accountData, 'listServers'),
   }
 
@@ -38,14 +37,20 @@ describe('the Pin toggle on the Libraries page', () => {
     ])
     spies.lock.mockImplementation(async () => ({ available: false, unlocked: false }))
     spies.pins.mockImplementation(async () => [pin({ libraryId: 1 })])
-    spies.pinLibrary.mockImplementation(async () => undefined)
-    spies.unpinLibrary.mockImplementation(async () => undefined)
+    spies.setPins.mockImplementation(async () => undefined)
     spies.servers.mockImplementation(async () => [])
   })
 
   afterEach(() => Object.values(spies).forEach((spy) => spy.mockReset()))
 
   afterAll(() => Object.values(spies).forEach((spy) => spy.mockRestore()))
+
+  /** The pins the last write sent, by their server and library. */
+  const written = () =>
+    (spies.setPins.mock.calls.at(-1)?.[0].pins ?? []).map(({ serverId, libraryId }) => ({
+      serverId,
+      libraryId,
+    }))
 
   const renderSignedIn = () =>
     renderWithProviders({ ui: <LibrariesPage />, account: fakeAccount({ isOwner: true }) })
@@ -62,13 +67,16 @@ describe('the Pin toggle on the Libraries page', () => {
   })
 
   it("pins at once, before the account's database answers, for this server and library", async () => {
-    spies.pinLibrary.mockImplementation(() => held<undefined>().promise)
+    spies.setPins.mockImplementation(() => held<undefined>().promise)
     renderSignedIn()
     await openAll()
     const clips = await screen.findByRole('button', { name: 'Pin Clips' })
     await userEvent.click(clips)
     await waitFor(() => expect(clips).toHaveAttribute('aria-pressed', 'true'))
-    expect(spies.pinLibrary).toHaveBeenCalledWith({ serverId: HOME_ID, libraryId: 2 })
+    expect(written()).toEqual([
+      { serverId: HOME_ID, libraryId: 1 },
+      { serverId: HOME_ID, libraryId: 2 },
+    ])
   })
 
   it('unpins a pinned library', async () => {
@@ -77,11 +85,11 @@ describe('the Pin toggle on the Libraries page', () => {
     const films = await screen.findByRole('button', { name: 'Pin Films' })
     await waitFor(() => expect(films).toHaveAttribute('aria-pressed', 'true'))
     await userEvent.click(films)
-    expect(spies.unpinLibrary).toHaveBeenCalledWith({ serverId: HOME_ID, libraryId: 1 })
+    await waitFor(() => expect(written()).toEqual([]))
   })
 
   it('takes the pin back when the database refuses it', async () => {
-    spies.pinLibrary.mockImplementation(async () => {
+    spies.setPins.mockImplementation(async () => {
       throw new Error('The database is away.')
     })
     renderSignedIn()
@@ -99,13 +107,16 @@ describe('the Pin toggle on the Libraries page', () => {
     // The account's pin of Films is home's, not this server's.
     expect(films).toHaveAttribute('aria-pressed', 'false')
     await userEvent.click(films)
-    expect(spies.pinLibrary).toHaveBeenCalledWith({ serverId: MELEYS_ID, libraryId: 1 })
+    expect(written()).toEqual([
+      { serverId: HOME_ID, libraryId: 1 },
+      { serverId: MELEYS_ID, libraryId: 1 },
+    ])
   })
 
-  it("offers a member no Pin, since everyone reads the owner's pins", async () => {
+  it('offers a member Pin too, since every account may make the list its own', async () => {
     renderWithProviders({ ui: <LibrariesPage />, account: fakeAccount({ isOwner: false }) })
     await openAll()
-    expect(screen.queryByRole('button', { name: /^Pin / })).toBeNull()
+    expect(await screen.findByRole('button', { name: 'Pin Clips' })).toBeInTheDocument()
   })
 
   it("offers no Pin with accounts off, since pins are the account's", async () => {

@@ -1,6 +1,6 @@
 import { ROUTE_STATES, type RouteQuery } from '@raven/core'
 
-import { ItemNotice } from '@/layouts'
+import { ItemNotice, Loading } from '@/layouts'
 
 /** What a page says while it has nothing of its own to show. */
 type RouteNoticeCopy = { opening: string; missing: string }
@@ -27,7 +27,7 @@ export const RouteError = ({ page, onBack }: RouteErrorProps) =>
 
 type RouteLoadingProps = RouteViewProps<unknown>
 
-/** The page is on its way. */
+/** The page is on its way: the loading mark, dead centre, its words said aloud. */
 export const RouteLoading = ({ copy, onBack }: RouteLoadingProps) => (
-  <ItemNotice notice={copy.opening} onBack={onBack} />
+  <Loading label={copy.opening} onBack={onBack} />
 )

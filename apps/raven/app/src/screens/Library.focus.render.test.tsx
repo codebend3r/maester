@@ -36,6 +36,7 @@ import {
   resetTestScreen,
   returnToTestScreen,
 } from '@/test/navigationFocus'
+import { heldAnswer } from '@/test/heldAnswer'
 import { renderScreen } from '@/test/renderScreen'
 import { NATIVE_EVENTS } from '@/test/nativeEvents'
 
@@ -43,10 +44,16 @@ const mockParams = jest.fn((): Record<string, string> => ({
   [APP_ROUTE_PARAMS.id]: String(FILMS.id),
 }))
 /** What the server heard, and the libraries it answers with in place of its own, per test. */
-const mockServer: { requests: string[]; libraries: LibraryRecord[]; inProgress: PosterEntry[] } = {
+const mockServer: {
+  requests: string[]
+  libraries: LibraryRecord[]
+  inProgress: PosterEntry[]
+  reads: (path: string) => Promise<void>
+} = {
   requests: [],
   libraries: [],
   inProgress: [],
+  reads: async () => undefined,
 }
 const mockApi = jest.fn((_server: AppServer) =>
   libraryApi({
@@ -55,6 +62,7 @@ const mockApi = jest.fn((_server: AppServer) =>
     },
     libraries: () => mockServer.libraries,
     inProgress: () => mockServer.inProgress,
+    reads: (path) => mockServer.reads(path),
   }),
 )
 
@@ -142,6 +150,7 @@ describe('Library on a TV', () => {
     mockServer.requests = []
     mockServer.libraries = []
     mockServer.inProgress = []
+    mockServer.reads = async () => undefined
     resetTestScreen()
     useActiveServer.setState({ servers: [NAS], activeId: NAS.id })
     useLibraryViews.setState({
@@ -150,6 +159,19 @@ describe('Library on a TV', () => {
         [`${NAS.id}/${SERIES.id}`]: { sort: MEDIA_SORTS.title },
       },
     })
+  })
+
+  it("shows raven's loading mark, never a line of words, while the library's videos are read", async () => {
+    const answer = heldAnswer()
+    const listing = `${libraryPath({ call: APP_CLIENT_CALLS.listMedia, library: FILMS })}?`
+    mockServer.reads = (path) => (path.startsWith(listing) ? answer.answer : Promise.resolve())
+    await renderLibrary({ id: FILMS.id })
+    expect(await screen.findByRole('progressbar', { name: 'Gathering the videos' })).toBeTruthy()
+    expect(screen.queryByText('Gathering the videos')).toBeNull()
+
+    answer.release()
+    expect(await screen.findByRole('button', { name: 'Night Train' })).toBeTruthy()
+    expect(screen.queryByRole('progressbar', { name: 'Gathering the videos' })).toBeNull()
   })
 
   it('focuses the newest release when this device has no sort preference', async () => {

@@ -1,6 +1,8 @@
 import type { Search } from '@raven/ui/headless'
 import type { ReactNode } from 'react'
 
+import type { PageNotice } from '@/layouts/loadingKit'
+
 export type SearchFieldProps = {
   /** The box's state, from headless `useSearch`, so it searches only once typing pauses. */
   search: Search
@@ -20,8 +22,8 @@ export type SearchLayoutProps = {
   /** The field's label: "Search every library". */
   label: string
   search: Search
-  /** A line in place of the results: while they are read, when they fail, or when none match. */
-  notice: string | null
+  /** In place of the results: the loading mark while they are read, else a line when they fail or none match. */
+  notice: PageNotice | null
   onBack: () => void
   /** The results, as shelves. */
   children: ReactNode

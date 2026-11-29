@@ -1,5 +1,10 @@
 import { USERNAME_RULES, type UsernameProblem } from '@raven/core'
-import { REQUESTS_COPY, type RangeHintProps, playbackPrefsCopy } from '@raven/ui/headless'
+import {
+  PIN_LIST_COPY,
+  REQUESTS_COPY,
+  type RangeHintProps,
+  playbackPrefsCopy,
+} from '@raven/ui/headless'
 
 import { LIBRARIES_ENTRY } from '@/layouts/copy'
 import { BINGE_COPY } from '@/queries/bingeCards'
@@ -155,7 +160,7 @@ export const SETTINGS_COPY = {
   subtitlesNote: 'How subtitles look on this device, on every video. Each device keeps its own.',
   subtitleSize: 'Size',
   subtitleColour: 'Colour',
-  /** Settings' tabs, the web's, each a group of related settings; the owner's Admin last. */
+  /** Settings' tabs, the web's, each a group of related settings; the owner's Admin and Users last. */
   tabs: {
     label: 'Settings',
     playback: 'Playback',
@@ -166,6 +171,7 @@ export const SETTINGS_COPY = {
     advanced: 'Advanced',
     requests: 'Requests',
     admin: 'Admin',
+    users: 'Users',
   },
   ...playbackPrefsCopy({ press: 'press' }),
   upNext: 'Up next',
@@ -234,6 +240,15 @@ export const PROFILE_COPY = {
     tooLong: `A username has at most ${USERNAME_RULES.maxLength} characters.`,
     characters: 'A username uses only letters, digits, dots, dashes and underscores.',
   } as const satisfies Record<UsernameProblem, string>,
+} as const
+
+/** Settings' Pinned libraries, in the web's words. */
+export const PINS_COPY = {
+  ...PIN_LIST_COPY,
+  help: 'The libraries in your menu and on Home, in this order, on every device, whichever server is in use.',
+  up: 'Up',
+  down: 'Down',
+  unpin: 'Unpin',
 } as const
 
 /** Settings' Servers section, in the web's words but the https ones, which a device has no page to need. */

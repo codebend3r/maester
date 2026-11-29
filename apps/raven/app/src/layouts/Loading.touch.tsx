@@ -1,17 +1,20 @@
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import type { LoadingKit, LoadingProps } from '@/layouts/loadingKit'
-import { LoadingMark } from '@/layouts/LoadingMark'
+import type { LoadingKit, LoadingLayerProps, LoadingProps } from '@/layouts/loadingKit'
+import { LoadingLayer, LoadingMark } from '@/layouts/LoadingMark'
 import { TouchNav } from '@/layouts/TouchNav'
 import { SIZES } from '@/theme/appTheme'
+
+/** The mark's size under the thumb. */
+const MARK = { gap: SIZES.space4, markWidth: SIZES.space6 * 2 } as const
 
 /** The loading screen under the thumb, with the header at the top while a page opens. */
 const Loading = ({ label, onBack, isHome = false }: LoadingProps) => {
   const insets = useSafeAreaInsets()
   return (
     <View style={styles.screen}>
-      <LoadingMark gap={SIZES.space4} label={label} markWidth={SIZES.space6 * 2} />
+      <LoadingMark {...MARK} label={label} />
       <View
         style={[
           styles.nav,
@@ -34,3 +37,8 @@ const styles = StyleSheet.create({
 })
 
 export const touchLoading: LoadingKit = { Loading }
+
+/** A page's cards on their way under the thumb: the loading screen's mark, dead centre, under the page's header. */
+export const TouchLoadingLayer = ({ label }: LoadingLayerProps) => (
+  <LoadingLayer {...MARK} label={label} />
+)

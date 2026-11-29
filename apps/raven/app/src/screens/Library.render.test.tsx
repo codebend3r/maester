@@ -569,6 +569,19 @@ describe('Library on a phone or tablet', () => {
     answer.release()
     expect(await screen.findByRole('button', { name: 'Busboys' })).toBeTruthy()
   })
+  it("shows raven's loading mark, never a line of words, while the library's videos are read", async () => {
+    const answer = heldAnswer()
+    const listing = `${libraryPath({ call: listMedia, library: FILMS })}?`
+    mockServer.reads = (path) => (path.startsWith(listing) ? answer.answer : Promise.resolve())
+    await renderLibrary({ id: FILMS.id })
+    expect(await screen.findByRole('progressbar', { name: 'Gathering the videos' })).toBeTruthy()
+    expect(screen.queryByText('Gathering the videos')).toBeNull()
+    expect(screen.getByRole('header', { name: 'Films' })).toBeTruthy()
+
+    answer.release()
+    expect(await screen.findByRole('button', { name: 'Night Train' })).toBeTruthy()
+    expect(screen.queryByRole('progressbar', { name: 'Gathering the videos' })).toBeNull()
+  })
   it('lets the cards take the first tap while the keyboard is up', async () => {
     await renderLibrary({ id: FILMS.id })
     const card = await screen.findByRole('button', { name: 'Night Train' })

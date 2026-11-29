@@ -38,9 +38,11 @@
   min-inline-size: 0;
 }
 
-// The loading mark a search shows while its results are on their way.
+// The loading mark a search shows while its results are on their way, dead centre of the screen.
 .searching {
+  position: fixed;
+  inset: 0;
   display: grid;
-  justify-items: center;
-  padding-block: var(--space-8);
+  place-items: center;
+  pointer-events: none;
 }

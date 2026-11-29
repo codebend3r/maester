@@ -13,6 +13,8 @@ import { Chip } from '@/layouts/Chip.touch'
 import { RowRatings, rowRatingsHeightOf } from '@/layouts/RatingPanel'
 import { SCROLL_EVERY_MS, ScrollHomeButton, useScrollHome } from '@/layouts/ScrollHome.touch'
 import { TouchNav } from '@/layouts/TouchNav'
+import { TouchLoadingLayer } from '@/layouts/Loading.touch'
+import { loadingLabelOf, noticeWordsOf } from '@/layouts/loadingKit'
 import { TouchCard, isCaptionless, touchCaptionHeightOf } from '@/layouts/TouchCard'
 import { PanelFace, type PanelScale, panelHeightOf } from '@/layouts/PanelCard'
 import { fitJumpMarks } from '@/layouts/jumpMarks'
@@ -319,6 +321,8 @@ const Grid = ({
   const insets = useSafeAreaInsets()
   const styles = useStyles()
   const text = useTheme((theme) => theme.palette.text)
+  const noticeWords = noticeWordsOf(notice)
+  const loading = loadingLabelOf(notice)
   const [top, setTop] = useState(0)
   /*
    * The strip's slot runs between the top and bottom insets; until it is laid out, that is
@@ -422,12 +426,13 @@ const Grid = ({
             </View>
             {line !== null && <Text style={styles.line}>{line}</Text>}
             <View style={styles.toolbar}>{toolbar}</View>
-            {notice !== null && <Text style={styles.notice}>{notice}</Text>}
+            {noticeWords !== null && <Text style={styles.notice}>{noticeWords}</Text>}
           </View>
         }
         renderItem={renderRow}
         style={styles.ground}
       />
+      {loading !== null && <TouchLoadingLayer label={loading} />}
       <ScrollHomeButton
         isAway={home.isAway}
         onPress={() => list.current?.scrollToOffset({ offset: 0, animated: !isReduced })}

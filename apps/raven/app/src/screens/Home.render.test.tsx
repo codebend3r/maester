@@ -164,7 +164,7 @@ describe('Home on a phone or tablet', () => {
     signInTestAccount()
     await renderHome()
     await waitFor(() =>
-      expect(mockAccountAsks.some((url) => url.includes(ACCOUNT_RPCS.ownerPins))).toBe(true),
+      expect(mockAccountAsks.some((url) => url.includes(ACCOUNT_RPCS.myPins))).toBe(true),
     )
     await act(async () => {})
     expect(await screen.findByRole('header', { name: 'Series' })).toBeTruthy()

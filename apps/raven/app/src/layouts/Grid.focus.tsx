@@ -20,6 +20,8 @@ import { FocusBand } from '@/layouts/FocusBand'
 import { PanelFace, type PanelScale, panelHeightOf } from '@/layouts/PanelCard'
 import { RowRatings, rowRatingsHeightOf } from '@/layouts/RatingPanel'
 import { HomePlate } from '@/layouts/HomePlate.focus'
+import { FocusLoadingLayer } from '@/layouts/Loading.focus'
+import { loadingLabelOf, noticeWordsOf } from '@/layouts/loadingKit'
 import { GRID_SIZE_COPY } from '@/layouts/copy'
 import { focusPicker } from '@/layouts/Picker.focus'
 import { useAppPrefs } from '@/stores/appPrefs'
@@ -356,6 +358,8 @@ const Grid = ({
   const styles = useStyles()
   const text = useTheme((theme) => theme.palette.text)
   const isRows = isRowView(view)
+  const noticeWords = noticeWordsOf(notice)
+  const loading = loadingLabelOf(notice)
   const size = useAppPrefs((prefs) => prefs.gridSize)
   const changePrefs = useAppPrefs((prefs) => prefs.change)
   const [listHeight, setListHeight] = useState(0)
@@ -501,7 +505,7 @@ const Grid = ({
             />
           )}
         </View>
-        {notice !== null && <Text style={styles.notice}>{notice}</Text>}
+        {noticeWords !== null && <Text style={styles.notice}>{noticeWords}</Text>}
       </View>
       {/* On a TV the fork wraps the list's ScrollView in a TVFocusGuideView that takes no
           style, so `flex` never reaches it: the list is given the height left below the header. */}
@@ -527,6 +531,7 @@ const Grid = ({
           />
         )}
       </View>
+      {loading !== null && <FocusLoadingLayer label={loading} />}
     </View>
   )
 }

@@ -53,7 +53,12 @@ import {
   PageTools,
   pageTabsOf,
 } from '@/screens/PageTools'
-import type { LoadingProps } from '@/layouts/loadingKit'
+import {
+  type LoadingProps,
+  type PageNotice,
+  loadingNotice,
+  wordsNotice,
+} from '@/layouts/loadingKit'
 import { useLibraryView } from '@/screens/useLibraryView'
 import { APP_ICONS } from '@/theme/icons'
 
@@ -158,7 +163,7 @@ const ContinueGrid = ({ session, library, entries, frame }: ContinueGridProps) =
       icon={libraryIconOf(library.settings)}
       jump={null}
       line={plural({ n: entries.length, ...LIBRARY_COPY.inProgress })}
-      notice={entries.length === 0 ? LIBRARY_COPY.nothingInProgress : null}
+      notice={entries.length === 0 ? wordsNotice(LIBRARY_COPY.nothingInProgress) : null}
       onBack={() => router.back()}
       onOpen={({ target }) => router.push(hrefOf(target))}
       search={null}
@@ -216,11 +221,13 @@ const LibraryGrid = ({ session, library, asked, frame }: LibraryGridProps) => {
           query: search.query,
           isScanning: isScanning(library.scan),
         })
-  const notice = ((): string | null => {
-    if (error !== null && listed === null) return error.message
-    if (empty !== null) return empty
+  const notice = ((): PageNotice | null => {
+    if (error !== null && listed === null) return wordsNotice(error.message)
+    if (empty !== null) return wordsNotice(empty)
     if (sections.length > 0) return null
-    return listsShows(settings.kind) ? LIBRARY_COPY.gathering.shows : LIBRARY_COPY.gathering.videos
+    return loadingNotice(
+      listsShows(settings.kind) ? LIBRARY_COPY.gathering.shows : LIBRARY_COPY.gathering.videos,
+    )
   })()
   // The strip follows the order: letters for titles, steps of the value sorted by for the rest.
   const jump =
@@ -365,7 +372,7 @@ const LibraryPages = (props: LibraryPagesProps) => {
 
 type LibraryNoticeProps = { notice: string }
 
-/** The grid's frame with only a line in it: while the library is read, or when it is not there. */
+/** The grid's frame with only a line in it: when the library is not there or could not be read. */
 const LibraryNotice = ({ notice }: LibraryNoticeProps) => {
   const router = useRouter()
   return (
@@ -373,7 +380,7 @@ const LibraryNotice = ({ notice }: LibraryNoticeProps) => {
       icon={null}
       jump={null}
       line={null}
-      notice={notice}
+      notice={wordsNotice(notice)}
       onBack={() => router.back()}
       onOpen={() => undefined}
       search={null}

@@ -3,6 +3,8 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { useScreenFocusScope } from '@/layouts/focus'
 import { HomePlate } from '@/layouts/HomePlate.focus'
+import { FocusLoadingLayer } from '@/layouts/Loading.focus'
+import { loadingLabelOf, noticeWordsOf } from '@/layouts/loadingKit'
 import {
   CLEAR_SEARCH,
   type SearchFieldProps,
@@ -57,18 +59,23 @@ const SearchField = ({
 const SearchLayout = ({ title, label, search, notice, children }: SearchLayoutProps) => {
   const { isOpening, settle } = useScreenFocusScope()
   const styles = useStyles()
+  const words = noticeWordsOf(notice)
+  const loading = loadingLabelOf(notice)
   return (
-    <ScrollView contentContainerStyle={styles.page} style={styles.ground}>
-      <View style={styles.header}>
-        <HomePlate />
-        <Text variant={TEXT_VARIANTS.display} accessibilityRole="header" style={styles.title}>
-          {title}
-        </Text>
-        <SearchField isPreferred={isOpening} label={label} onFocused={settle} search={search} />
-        {notice !== null && <Text style={styles.notice}>{notice}</Text>}
-      </View>
-      {children}
-    </ScrollView>
+    <View style={styles.ground}>
+      <ScrollView contentContainerStyle={styles.page} style={styles.ground}>
+        <View style={styles.header}>
+          <HomePlate />
+          <Text variant={TEXT_VARIANTS.display} accessibilityRole="header" style={styles.title}>
+            {title}
+          </Text>
+          <SearchField isPreferred={isOpening} label={label} onFocused={settle} search={search} />
+          {words !== null && <Text style={styles.notice}>{words}</Text>}
+        </View>
+        {children}
+      </ScrollView>
+      {loading !== null && <FocusLoadingLayer label={loading} />}
+    </View>
   )
 }
 

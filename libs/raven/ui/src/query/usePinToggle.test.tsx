@@ -3,7 +3,8 @@ import { QueryClient } from '@tanstack/react-query'
 import { act, waitFor } from '@testing-library/react'
 import { type LibraryPin, PINS_CAP, type ServerId } from '@raven/core'
 import { libraryPinsQuery } from '@/query/accountQueries'
-import { type PinChange, usePinToggle } from '@/query/usePinToggle'
+import { usePinToggle } from '@/query/usePinToggle'
+import type { SetPins } from '@/query/usePinsWrite'
 import { MELEYS } from '@/test/fixtures'
 import { renderQueryHook } from '@/test/renderQueryHook'
 
@@ -12,11 +13,12 @@ const PINNED_AT = '2026-11-01T00:00:00.000Z'
 const FILMS: LibraryPin = { serverId: MELEYS.serverId, libraryId: 1, pinnedAt: PINNED_AT }
 
 type SetUpProps = {
-  pins: readonly LibraryPin[]
+  /** The account's pins in the cache; undefined while they have not been read. */
+  pins: readonly LibraryPin[] | undefined
   libraryId: number
   userId?: string | null
   serverId?: ServerId | null
-  setPin?: (change: PinChange) => Promise<unknown>
+  setPins?: SetPins
 }
 
 /** The toggle for one library over a cache holding the account's pins, and what it wrote. */
@@ -25,23 +27,23 @@ const setUp = ({
   libraryId,
   userId = USER_ID,
   serverId = MELEYS.serverId,
-  setPin = async () => undefined,
+  setPins = async () => undefined,
 }: SetUpProps) => {
   const client = new QueryClient()
   const { queryKey } = libraryPinsQuery({ client: null, userId: USER_ID })
-  client.setQueryData(queryKey, [...pins])
-  const written: PinChange[] = []
+  if (pins !== undefined) client.setQueryData(queryKey, [...pins])
+  const written: number[][] = []
   const { result } = renderQueryHook({
     client,
     hook: () =>
       usePinToggle({
+        client: null,
         userId,
         serverId,
         libraryId,
-        pins: client.getQueryData(queryKey) ?? [],
-        setPin: (change) => {
-          written.push(change)
-          return setPin(change)
+        setPins: (next) => {
+          written.push(next.map((pin) => pin.libraryId))
+          return setPins(next)
         },
       }),
   })
@@ -55,12 +57,12 @@ describe('usePinToggle', () => {
     const { result, written, held } = setUp({
       pins: [FILMS],
       libraryId: 2,
-      setPin: () => answer.promise,
+      setPins: () => answer.promise,
     })
     expect(result.current).toMatchObject({ isPinned: false, isFull: false })
     act(() => result.current?.toggle())
     await waitFor(() => expect(held()).toEqual([1, 2]))
-    expect(written).toEqual([{ serverId: MELEYS.serverId, libraryId: 2, shouldPin: true }])
+    expect(written).toEqual([[1, 2]])
     answer.resolve(undefined)
   })
 
@@ -68,15 +70,13 @@ describe('usePinToggle', () => {
     const { result, written, held } = setUp({
       pins: [FILMS],
       libraryId: 1,
-      setPin: async () => {
+      setPins: async () => {
         throw new Error('The database is away.')
       },
     })
     expect(result.current?.isPinned ?? null).toBe(true)
     act(() => result.current?.toggle())
-    await waitFor(() =>
-      expect(written).toEqual([{ serverId: MELEYS.serverId, libraryId: 1, shouldPin: false }]),
-    )
+    await waitFor(() => expect(written).toEqual([[]]))
     await waitFor(() => expect(held()).toEqual([1]))
   })
 
@@ -92,5 +92,9 @@ describe('usePinToggle', () => {
   it('is null where the account cannot pin: no one signed in, or a server with no id', () => {
     expect(setUp({ pins: [], libraryId: 1, userId: null }).result.current).toBeNull()
     expect(setUp({ pins: [], libraryId: 1, serverId: null }).result.current).toBeNull()
+  })
+
+  it('is null until the pins are read, so a press never writes a list built from none', () => {
+    expect(setUp({ pins: undefined, libraryId: 1 }).result.current).toBeNull()
   })
 })

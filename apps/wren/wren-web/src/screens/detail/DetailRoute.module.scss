@@ -2,3 +2,12 @@
   gap: var(--space-4);
   justify-items: start;
 }
+
+// The page's own wait: the loading mark dead centre of the screen, clear of the way back over it.
+.loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}

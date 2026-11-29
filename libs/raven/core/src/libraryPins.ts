@@ -2,7 +2,7 @@ import type { LibraryPin, ServerId } from '@/contract'
 
 type PinnedIdsOnProps = { pins: readonly LibraryPin[]; serverId: ServerId | null }
 
-/** The ids of the libraries pinned on one server (the owner's pins); none for a server with no id. */
+/** The ids of the libraries pinned on one server, in the account's order; none for a server with no id. */
 export const pinnedIdsOn = ({ pins, serverId }: PinnedIdsOnProps): number[] =>
   pins.filter((pin) => pin.serverId === serverId).map((pin) => pin.libraryId)
 
@@ -26,21 +26,33 @@ export const pinnedIdsListedOn = ({
   return ids.filter((id) => libraries.some((library) => library.id === id))
 }
 
-type PinnedLibrariesOnProps<T extends { id: number }> = {
-  libraries: readonly T[]
-  pins: readonly LibraryPin[]
-  serverId: ServerId | null
+/** A server a pin may name, with the libraries it lists for this viewer. */
+type PinPlace = { serverId: ServerId | null; libraries: readonly { id: number }[] }
+
+type PinsInOrderProps<P extends PinPlace> = { pins: readonly LibraryPin[]; places: readonly P[] }
+
+/** A pin shown: the pin itself, its library, and the place it is on. */
+export type PlacedPin<P extends PinPlace> = {
+  pin: LibraryPin
+  library: P['libraries'][number]
+  place: P
 }
 
-/** A server's pinned libraries, in that server's own order of them. */
-export const pinnedLibrariesOn = <T extends { id: number }>({
-  libraries,
+/**
+ * The pinned libraries in the account's order, across every server: one list, so a pin opens its
+ * library from whichever server is in use. A pin whose server is not among `places`, or whose
+ * library that server does not list for this viewer (gone, or locked to them), is left out.
+ */
+export const pinsInOrder = <P extends PinPlace>({
   pins,
-  serverId,
-}: PinnedLibrariesOnProps<T>): T[] => {
-  const ids = pinnedIdsOn({ pins, serverId })
-  return libraries.filter((library) => ids.includes(library.id))
-}
+  places,
+}: PinsInOrderProps<P>): PlacedPin<P>[] =>
+  pins.flatMap((pin) => {
+    const place = places.find((candidate) => candidate.serverId === pin.serverId)
+    if (place === undefined) return []
+    const library = place.libraries.find(({ id }) => id === pin.libraryId)
+    return library === undefined ? [] : [{ pin, library, place }]
+  })
 
 type PinnedShelvesOfProps<T extends { libraryId: number }> = {
   shelves: readonly T[]
@@ -49,9 +61,9 @@ type PinnedShelvesOfProps<T extends { libraryId: number }> = {
 }
 
 /**
- * Home's shelves of the libraries pinned on this server, or every library's while none is pinned
- * here. The server sends a shelf for every library it lets the account see; the pins are the
- * owner's, kept beside the servers, so they choose.
+ * Home's shelves of the libraries pinned on this server, in the account's order of its pins, or
+ * every library's while none is pinned here. The server sends a shelf for every library it lets
+ * the account see; the pins, kept beside the servers, choose.
  */
 export const pinnedShelvesOf = <T extends { libraryId: number }>({
   shelves,
@@ -59,7 +71,7 @@ export const pinnedShelvesOf = <T extends { libraryId: number }>({
 }: PinnedShelvesOfProps<T>): T[] =>
   pinnedHere.length === 0
     ? [...shelves]
-    : shelves.filter((shelf) => pinnedHere.includes(shelf.libraryId))
+    : pinnedHere.flatMap((id) => shelves.filter((shelf) => shelf.libraryId === id))
 
 type PinsToggledProps = {
   pins: readonly LibraryPin[]
@@ -80,4 +92,28 @@ export const pinsToggled = ({
 }: PinsToggledProps): LibraryPin[] => {
   const others = pins.filter((pin) => pin.serverId !== serverId || pin.libraryId !== libraryId)
   return shouldPin ? [...others, { serverId, libraryId, pinnedAt }] : others
+}
+
+/** One pin, by its server and library. */
+export type PinRef = Pick<LibraryPin, 'serverId' | 'libraryId'>
+
+type PinsSwappedProps = { pins: readonly LibraryPin[]; first: PinRef; second: PinRef }
+
+type IndexOfProps = { pins: readonly LibraryPin[]; ref: PinRef }
+
+const indexOf = ({ pins, ref }: IndexOfProps): number =>
+  pins.findIndex((pin) => pin.serverId === ref.serverId && pin.libraryId === ref.libraryId)
+
+/**
+ * The account's pins with two swapped: how a pin moves past the one shown beside it, which need
+ * not be its neighbour in the list when a pin between them is hidden (a library locked to this
+ * viewer, or a server out of reach). The list as it was when either is not in it.
+ */
+export const pinsSwapped = ({ pins, first, second }: PinsSwappedProps): LibraryPin[] => {
+  const from = indexOf({ pins, ref: first })
+  const to = indexOf({ pins, ref: second })
+  const moving = pins[from]
+  const swapped = pins[to]
+  if (moving === undefined || swapped === undefined) return [...pins]
+  return pins.with(from, swapped).with(to, moving)
 }

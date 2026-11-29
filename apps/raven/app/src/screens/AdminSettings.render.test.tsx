@@ -56,6 +56,9 @@ const answerSheet = (answer: string) =>
 /** Opens Settings' Admin tab once the account is known to be the owner's. */
 const openAdmin = async () => fireEvent.press(await screen.findByRole('tab', { name: 'Admin' }))
 
+/** Opens Settings' Users tab, the owner's alone, beside Admin. */
+const openUsers = async () => fireEvent.press(await screen.findByRole('tab', { name: 'Users' }))
+
 const writes = () => mockServer.heard.filter(({ method }) => method !== HTTP_METHODS.get)
 
 describe("the owner's settings on a phone or tablet", () => {
@@ -74,7 +77,7 @@ describe("the owner's settings on a phone or tablet", () => {
     useAccountSession.setState({ session: SIGNED_IN })
   })
 
-  it("shows the owner the web's Admin sections, in its order, under an Admin tab of their own", async () => {
+  it("shows the owner the web's Admin sections, in its order, under an Admin tab, and Users last in a tab of its own", async () => {
     await renderScreen({ ui: <Settings />, client })
     await openAdmin()
     await screen.findByRole('header', { name: 'Admin' })
@@ -85,8 +88,8 @@ describe("the owner's settings on a phone or tablet", () => {
         .filter((name) =>
           ['Theme', 'Admin', 'Display', 'Remote Access', 'Library scans', 'Users'].includes(name),
         ),
-    ).toEqual(['Admin', 'Display', 'Remote Access', 'Library scans', 'Users'])
-    expect(screen.getAllByRole('tab').at(-1)?.props.accessibilityLabel).toBe('Admin')
+    ).toEqual(['Admin', 'Display', 'Remote Access', 'Library scans'])
+    expect(screen.getAllByRole('tab').at(-1)?.props.accessibilityLabel).toBe('Users')
     expect(
       await screen.findByRole('button', { name: 'Server conversion: Remux and transcode' }),
     ).toBeTruthy()
@@ -135,7 +138,7 @@ describe("the owner's settings on a phone or tablet", () => {
 
   it('approves an account waiting for it', async () => {
     await renderScreen({ ui: <Settings />, client })
-    await openAdmin()
+    await openUsers()
     await fireEvent.press(await screen.findByRole('button', { name: `Approve ${WAITING.email}` }))
     await waitFor(() =>
       expect(writes()).toEqual([
@@ -150,7 +153,7 @@ describe("the owner's settings on a phone or tablet", () => {
 
   it('says when each account signed up', async () => {
     await renderScreen({ ui: <Settings />, client })
-    await openAdmin()
+    await openUsers()
     expect(
       await screen.findByText(signedUpLabel({ signedUpAt: WAITING_SIGNED_UP_AT }) ?? ''),
     ).toBeTruthy()
@@ -163,7 +166,7 @@ describe("the owner's settings on a phone or tablet", () => {
       asked.buttons = buttons ?? []
     })
     await renderScreen({ ui: <Settings />, client })
-    await openAdmin()
+    await openUsers()
     await fireEvent.press(
       await screen.findByRole('button', { name: `Remove access for ${WAITING.email}` }),
     )
@@ -191,6 +194,7 @@ describe("the owner's settings on a phone or tablet", () => {
       ),
     )
     expect(screen.queryByRole('tab', { name: 'Admin' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'Users' })).toBeNull()
     expect(screen.queryByRole('header', { name: 'Remote Access' })).toBeNull()
   })
 })
