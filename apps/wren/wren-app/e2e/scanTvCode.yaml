@@ -1,0 +1,71 @@
+appId: app.netlify.wren
+name: Sign in a TV reads the TV's QR code with the camera, and offers the typed code without it
+# The accountless build signs in no one, so Settings shows no Sign in a TV and the flow opens
+# `/link` by its deep link; a code read there stays on Looking for your TV, with no account to ask.
+---
+# Refused the camera, the screen says so and goes back to the typed code.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      camera: deny
+- extendedWaitUntil:
+    visible: Recently added
+    timeout: 120000
+- openLink: wren://link
+# iOS asks before an app's own link opens it; Android opens it at once.
+- tapOn:
+    text: Open
+    optional: true
+- extendedWaitUntil:
+    visible: Scan the QR code on your TV, or type the code it shows.
+    timeout: 30000
+- tapOn: Scan the QR code
+# iOS answers for the system at once; Android asks, since it was only told no before.
+- tapOn:
+    text: Don.t allow
+    optional: true
+- extendedWaitUntil:
+    visible: Wren can.t use the camera. Type the code your TV shows instead.
+    timeout: 30000
+- tapOn: Type the code instead
+- assertVisible: Scan the QR code on your TV, or type the code it shows.
+# Allowed the camera, the screen opens it.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      camera: allow
+- extendedWaitUntil:
+    visible: Recently added
+    timeout: 120000
+- openLink: wren://link
+# iOS asks before an app's own link opens it; Android opens it at once.
+- tapOn:
+    text: Open
+    optional: true
+- extendedWaitUntil:
+    visible: Scan the QR code on your TV, or type the code it shows.
+    timeout: 30000
+- tapOn: Scan the QR code
+# A simulator has no camera to read with, so on an iPhone and an iPad the flow checks the
+# camera's view is up, then leaves it for the typed code.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: Hold the QR code on your TV in front of the camera.
+          timeout: 30000
+      - assertVisible: Camera
+      - tapOn: Type the code instead
+      - assertVisible: Scan the QR code on your TV, or type the code it shows.
+# The phone emulator's camera faces the TV's QR code on its virtual scene's wall (e2e:camera),
+# so it reads the code at once and asks after the TV.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: Looking for your TV
+          timeout: 60000

@@ -762,11 +762,17 @@ def test_each_device_s_flows_are_a_target_of_their_own():
 def test_each_android_job_boots_the_emulator_its_flows_need():
     jobs = load_workflow(MAIN)["jobs"]
     emulators = {
-        device: (job["env"]["APP_AVD_TARGET"], job["env"]["APP_AVD_PROFILE"])
+        device: (
+            job["env"]["APP_AVD_TARGET"],
+            job["env"]["APP_AVD_PROFILE"],
+            job["env"]["APP_AVD_CAMERA"],
+        )
         for device in E2E_NAMES
         if (job := jobs[f"e2e-{device}"])["env"]["APP_BUNDLE"] == ""
     }
-    tv, phone = ("android-tv", "tv_1080p"), ("google_apis", "pixel_7")
+    # A phone's back camera looks into the virtual scene, where the scan flows hang a TV's QR code.
+    tv = ("android-tv", "tv_1080p", "none")
+    phone = ("google_apis", "pixel_7", "virtualscene")
     assert emulators == {
         "android-tv": tv,
         "android-phone": phone,
@@ -777,10 +783,13 @@ def test_each_android_job_boots_the_emulator_its_flows_need():
     assert avd["with"] == {
         "target": "${{ env.APP_AVD_TARGET }}",
         "profile": "${{ env.APP_AVD_PROFILE }}",
+        "camera": "${{ env.APP_AVD_CAMERA }}",
     }
     # Main saves a snapshot of each, and a snapshot supersedes only its own target's.
     legs = load_workflow("app-caches.yml")["jobs"]["android-avd"]["strategy"]["matrix"]["emulator"]
-    assert {(leg["target"], leg["profile"]) for leg in legs} == set(emulators.values())
+    assert {(leg["target"], leg["profile"], leg["camera"]) for leg in legs} == set(
+        emulators.values()
+    )
     key = next(
         step
         for step in load_action("raven-android-avd")["runs"]["steps"]

@@ -17,6 +17,12 @@ inputs:
     description: The hardware profile, `tv_1080p` for the TV or `pixel_7` for a phone
     required: false
     default: tv_1080p
+  camera:
+    description: >-
+      The back camera, `none` for the TV or `virtualscene` for a phone, whose scan flows point it
+      at a TV's QR code hung on the scene's wall
+    required: false
+    default: none
   lookup-only:
     description: "'true' to only check whether the snapshot is cached, without downloading it"
     required: false
@@ -68,7 +74,7 @@ runs:
         EMULATOR_BUILD: '15261927'
         CORES: '4'
         RAM_SIZE: '4096'
-        OPTIONS: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+        OPTIONS: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ inputs.camera }}
       run: |
         image="system-images;android-$API_LEVEL;$TARGET;$ARCH"
         revision="$("$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2>/dev/null | awk -F'|' -v image="$image" '{ gsub(/ /, "", $1); gsub(/ /, "", $2) } $1 == image { print $2; exit }')"

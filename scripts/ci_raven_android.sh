@@ -22,6 +22,8 @@ set -euo pipefail
 JOB=ci:raven:android
 DEVICE='Android phone'
 AVD=raven_phone
+# The back camera looks into the emulator's virtual scene, where the scan flows hang a TV's QR code.
+CAMERA=virtualscene
 IMAGE='system-images;android-36;google_apis;arm64-v8a'
 PROFILE=pixel_7
 BUILD_SCRIPT=app:build:android

@@ -2,7 +2,7 @@
 
 Which features each raven app's end to end suite exercises, so the gaps show at a glance. A row is a feature some suite tests; a column is an app. It covers raven's video apps only: Wren, raven's music app, has a table of its own, [Wren's end to end coverage](../../wren/docs/e2e-coverage.md), and sparrow has none. It lists what the suites run, not what unit tests cover.
 
-Read on 2026-11-21 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
+Read on 2026-11-28 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
 
 | Mark | Meaning |
 | :-: | --- |
@@ -32,6 +32,7 @@ Read on 2026-11-21 from the suites themselves. A new end to end test, or a new a
 | Sign in with an account | ❌ | ⚠️ 1 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Stay signed in across a relaunch | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Open straight onto the server with no account | ❌ | ➖ | ➖ | ✅ | ❌ | ❌ | ✅ | ✅ |
+| Sign in a TV: the camera reads its QR code, or the code is typed without it | ❌ | ⚠️ 13 | ⚠️ 13 | ⚠️ 12 | ⚠️ 12 | ✅ | ➖ | ➖ |
 | **Home** | | | | | | | | |
 | Home shows a shelf for each library | ✅ | ⚠️ 2 | ❌ | ✅ | ❌ | ❌ | ✅ | ⚠️ 3 |
 | Hero steps to the next title and opens it | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -115,6 +116,8 @@ Read on 2026-11-21 from the suites themselves. A new end to end test, or a new a
 9. The device app has no Previous that goes to the video before, no Queue menu and no shuffle inside its player yet. Those were added to the web's shared player on 2026-11-21, so here the gap is the feature as well as its test.
 10. mpv plays the original file, so Raven offers no other quality. The macOS suite asserts exactly that: the Playback menu names direct play and holds no choice. Raven Windows runs the same spec.
 11. The web suite presses only `k` for play and pause and `End` to reach a video's end. Raven macOS also presses the number keys, `?`, `i`, Escape and the arrows.
+12. A simulator has no camera, so `scanTvCode.yaml` checks the camera opens once allowed and the typed code is offered once refused; it reads a QR code only on the Android phone emulator, from its virtual scene's wall.
+13. The security spec checks the page is granted the camera and refused the microphone; nothing scans a code there.
 
 ## The widest gaps
 

@@ -87,7 +87,7 @@ test.describe('the security the main process promises', () => {
     expect(STYLE_SOURCES.exec(answer.policy)?.[0] ?? '').toMatch(HASHED_SOURCES)
   })
 
-  test('grants the page no camera, microphone or notifications', async () => {
+  test("grants the page the camera, to scan a TV's QR code, and no microphone or notifications", async () => {
     const states = await running().page.evaluate(async () => {
       const asked = await Promise.all([
         navigator.permissions.query({ name: 'camera' }),
@@ -96,7 +96,7 @@ test.describe('the security the main process promises', () => {
       ])
       return asked.map(({ state }) => state)
     })
-    expect(states).toEqual(['denied', 'denied', 'denied'])
+    expect(states).toEqual(['granted', 'denied', 'denied'])
   })
 
   test('opens no window of its own, and a web link in the browser', async () => {

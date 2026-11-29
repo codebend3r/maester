@@ -101,7 +101,7 @@ step_emulator() {
     return
   fi
   # Detached, so it outlives this step and a rerun skips the boot.
-  nohup emulator -avd "$AVD" -no-audio -no-boot-anim -no-snapshot-save -camera-back none > "$EMULATOR_LOG" 2>&1 &
+  nohup emulator -avd "$AVD" -no-audio -no-boot-anim -no-snapshot-save -camera-back "${CAMERA:-none}" > "$EMULATOR_LOG" 2>&1 &
   disown
   echo "Booting $AVD, logging to $EMULATOR_LOG"
 }
