@@ -5,8 +5,8 @@ name: 🗄️ Supabase migrations
 # ships. Only the migrations: the auth config and the Edge Function stay with
 # the operator's `bunx nx run @raven/supabase:deploy` (apps/raven/supabase/README.md).
 #
-# The job runs in the `supabase-production` environment, which holds the two
-# secrets and waits for the owner's approval: a migration has no down
+# The job runs in the `supabase-production` environment, which holds the access
+# token and waits for the owner's approval: a migration has no down
 # migration, so none reaches production unseen. A merge ships before the next
 # release, so a migration must leave the running clients working.
 on:
@@ -32,8 +32,8 @@ jobs:
     environment: supabase-production
     env:
       SUPABASE_PROJECT_REF: vivskxurcsejkgtzuxsm
+      # No database password: without one the CLI signs in through a temporary login role it makes with the access token.
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
     steps:
       - name: 📥 Checkout
         uses: actions/checkout@v7
