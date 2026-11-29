@@ -88,12 +88,16 @@ const SERVER_ROWS = {
   guard: isAccountServer,
 } as const satisfies RowsRead<AccountServer>
 
-/** A pin row read back in the contract's names. */
+/**
+ * A pin row read back in the contract's names, with its place: PostgREST orders a database
+ * function's rows only by a column the request selects, so `order=place` needs `place` here.
+ */
 const PIN_ROWS = {
   select: [
     `serverId:${ACCOUNT_COLUMNS.serverId}`,
     `libraryId:${ACCOUNT_COLUMNS.libraryId}`,
     `pinnedAt:${ACCOUNT_COLUMNS.pinnedAt}`,
+    ACCOUNT_COLUMNS.place,
   ].join(','),
   guard: isLibraryPin,
 } as const satisfies RowsRead<LibraryPin>
@@ -323,12 +327,14 @@ export const createAccountDataClient = (props: CreatePostgrestProps) => {
      * revoked or suspended account reads none. Each viewer still leaves out a pin its server does
      * not list for it (a locked library).
      */
-    listPins: (): Promise<LibraryPin[]> =>
-      rest.rpcRows({
+    listPins: async (): Promise<LibraryPin[]> => {
+      const rows = await rest.rpcRows({
         name: ACCOUNT_RPCS.myPins,
         ...PIN_ROWS,
         orderBy: ACCOUNT_COLUMNS.place,
-      }),
+      })
+      return rows.map(({ serverId, libraryId, pinnedAt }) => ({ serverId, libraryId, pinnedAt }))
+    },
 
     /** Whether the account keeps a pin list of its own; false while it follows the owner's, and always for the owner. */
     pinsAreCustom: (): Promise<boolean> =>

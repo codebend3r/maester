@@ -7,7 +7,7 @@ import {
   showEntryKey,
   showPath,
 } from '@raven/core'
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps, ReactNode, Ref } from 'react'
 import { CardLink } from '@/components/CardLink/CardLink'
 import { ItemPoster, PosterImage } from '@/components/PosterImage/PosterImage'
 import { SelectCheckbox } from '@/components/SelectCheckbox/SelectCheckbox'
@@ -19,6 +19,7 @@ import styles from '@/components/CoverGrid/CoverGrid.module.scss'
 import { CARD_PICTURES, type CardPicture } from '@/lib/cardPictures'
 import { classNames } from '@raven/ui'
 import { useDrawnFirst } from '@/lib/useDrawnFirst'
+import { useScreenfulCount } from '@/lib/useScreenfulCount'
 
 type CoverProps = {
   entry: string
@@ -54,11 +55,17 @@ const COVER_CLASSES = {
   [CARD_PICTURES.frame]: styles.grid,
 } as const satisfies Record<CardPicture, string>
 
-type CoverListProps = { picture: CardPicture; children: ReactNode }
+type CoverListProps = {
+  picture: CardPicture
+  children: ReactNode
+  ref?: Ref<HTMLUListElement>
+}
 
 /** The grid of covers, posters or frame grabs, side by side with little between. */
-const CoverList = ({ picture, children }: CoverListProps) => (
-  <ul className={COVER_CLASSES[picture]}>{children}</ul>
+const CoverList = ({ picture, children, ref }: CoverListProps) => (
+  <ul ref={ref} className={COVER_CLASSES[picture]}>
+    {children}
+  </ul>
 )
 
 type MediaCoversProps = { items: MediaItem[]; picture: CardPicture }
@@ -107,18 +114,21 @@ export const ShowCovers = ({ shows }: ShowCoversProps) => {
   )
 }
 
-/** How many blank covers stand in: a screen's worth at 1440 wide. */
+/** How many blank covers stand in before the grid is measured: a screen's worth at 1440 wide. */
 const SKELETON_COUNT = 24
 
 type CoverGridSkeletonProps = { picture: CardPicture }
 
-/** The covers while they are on their way: blank pictures in their places. */
-export const CoverGridSkeleton = ({ picture }: CoverGridSkeletonProps) => (
-  <CoverList picture={picture}>
-    {Array.from({ length: SKELETON_COUNT }, (_, index) => (
-      <li key={index} className={styles.cover}>
-        <Bone shape={picture} />
-      </li>
-    ))}
-  </CoverList>
-)
+/** The covers while they are on their way: blank pictures in their places, down to the window's bottom. */
+export const CoverGridSkeleton = ({ picture }: CoverGridSkeletonProps) => {
+  const { holdList, count: screenful } = useScreenfulCount({ fallback: SKELETON_COUNT })
+  return (
+    <CoverList ref={holdList} picture={picture}>
+      {Array.from({ length: screenful }, (_, index) => (
+        <li key={index} className={styles.cover}>
+          <Bone shape={picture} />
+        </li>
+      ))}
+    </CoverList>
+  )
+}
