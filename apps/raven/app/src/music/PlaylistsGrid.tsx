@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 
 import { Grid, NewPlaylistButton } from '@/layouts'
+import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { MUSIC_COPY } from '@/layouts/copy'
 import { PLAYLISTS_GRID_COPY } from '@/music/copy'
 import type { MusicFrame } from '@/music/MusicPages'
@@ -34,10 +35,12 @@ export const PlaylistsGrid = ({
   const router = useRouter()
   const playlists = useQuery(queries.playlistsQuery)
   const { create } = useServerPlaylistMutations({ api })
-  const notice = ((): string | null => {
-    if (playlists.error !== null && playlists.data === undefined) return playlists.error.message
-    if (playlists.data === undefined) return PLAYLISTS_GRID_COPY.gathering
-    return playlists.data.length > 0 ? null : PLAYLISTS_GRID_COPY.none
+  const notice = ((): PageNotice | null => {
+    if (playlists.error !== null && playlists.data === undefined) {
+      return wordsNotice(playlists.error.message)
+    }
+    if (playlists.data === undefined) return loadingNotice(PLAYLISTS_GRID_COPY.gathering)
+    return playlists.data.length > 0 ? null : wordsNotice(PLAYLISTS_GRID_COPY.none)
   })()
   const make = (name: string) =>
     create.mutate(name, {

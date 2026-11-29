@@ -54,11 +54,24 @@ export const profileQuery = <T>({ client, userId }: ProfileQueryProps<T>) =>
     queryFn: client === null || userId === null ? skipToken : () => client.readProfile(),
   })
 
-/** The libraries the owner pinned, on every server, oldest pin first: what every approved account's menus and Home follow. */
+/**
+ * The account's pinned libraries on every server, in its order: its own list, or the owner's
+ * while it follows them. Read again every `ACCOUNT_DATA_REFRESH_MS`, so a change made on another
+ * device, or by the owner for every account that follows the owner's, shows here without a relaunch.
+ */
 export const libraryPinsQuery = ({ client, userId }: AccountDataQueryProps<'listPins'>) =>
   queryOptions({
     queryKey: queryKeys.libraryPins(userId),
     queryFn: client === null || userId === null ? skipToken : () => client.listPins(),
+    refetchInterval: ACCOUNT_DATA_REFRESH_MS,
+  })
+
+/** Whether the account keeps pins of its own (false while it follows the owner's, and for the owner), read as the pins are. */
+export const pinsCustomQuery = ({ client, userId }: AccountDataQueryProps<'pinsAreCustom'>) =>
+  queryOptions({
+    queryKey: queryKeys.pinsCustom(userId),
+    queryFn: client === null || userId === null ? skipToken : () => client.pinsAreCustom(),
+    refetchInterval: ACCOUNT_DATA_REFRESH_MS,
   })
 
 /** How long another server's library list stands before the side menu asks it again. */

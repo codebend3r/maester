@@ -9,7 +9,8 @@ import { ListFrame } from '@/ui/ListFrame'
 
 const useStyles = themedStyles(({ colors }) => ({
   ground: { backgroundColor: colors.bg, flex: 1 },
-  content: { gap: SPACE.s4, padding: SPACE.gutter },
+  // It grows to the list's height, so the stand-in for no tiles, the loading mark, sits centred.
+  content: { flexGrow: 1, gap: SPACE.s4, padding: SPACE.gutter },
   columns: { gap: SPACE.s4 },
 }))
 

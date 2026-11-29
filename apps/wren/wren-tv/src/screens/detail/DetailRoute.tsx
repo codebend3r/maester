@@ -14,8 +14,8 @@ const useStyles = themedStyles(({ colors }) => ({
 function DetailLoading({ text }: DetailStandInProps) {
   const styles = useStyles()
   return (
-    <View accessibilityLabel={text} style={styles.ground}>
-      <Loading />
+    <View style={styles.ground}>
+      <Loading label={text} />
     </View>
   )
 }

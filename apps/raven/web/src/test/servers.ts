@@ -55,6 +55,7 @@ export const pinnedOf = ({
   isServerNamed = false,
 }: PinnedOfProps): PinnedLibrary => ({
   key: `${server.key}:${library.id}`,
+  pin: { serverId: server.serverId ?? HOME_ID, libraryId: library.id },
   library,
   server,
   serverNote: isServerNamed ? server.name : undefined,

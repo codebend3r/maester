@@ -702,12 +702,13 @@ jobs:
           if-no-files-found: ignore
 
   # Wren for Mac's Playwright suite: `electron .` on the web app's build, against the server's
-  # fixture on a port of its own, which encodes its clips with ffmpeg. It needs no native build,
-  # so it waits for no selection and no pull request's artifact: Nx builds Wren on the web and
-  # the main process here, and restores the pass while they and the server are unchanged.
+  # fixture on a port of its own, which encodes its clips with ffmpeg. It waits for the selection
+  # so it sits with the other apps' suites, skipped with it on a release, but reads none of its
+  # outputs: it needs no pull request's artifact, since Nx builds Wren on the web and the main
+  # process here and restores the pass while they and the server are unchanged.
   wren-desktop-e2e:
     name: 🎵 E2E Wren Mac desktop
-    if: *not-a-release
+    needs: select
     runs-on: macos-26
     timeout-minutes: 30
     steps:

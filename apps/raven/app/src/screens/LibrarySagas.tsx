@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 
 import { Grid } from '@/layouts'
+import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { sagaSectionsOf } from '@/queries/sagaCards'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { usePictures } from '@/queries/usePictures'
@@ -16,10 +17,12 @@ type SagasNoticeOfProps = {
   error: Error | null
 }
 
-/** The line in place of the cards: while the sagas are read, when they fail, or when there are none. */
-const sagasNoticeOf = ({ library, count, error }: SagasNoticeOfProps): string | null => {
-  if (count === null) return error === null ? LIBRARY_COPY.gathering.sagas : error.message
-  return count === 0 ? LIBRARY_COPY.sagasEmpty(library.name) : null
+/** What stands in place of the cards: the loading mark while the sagas are read, else a line when they fail, or when there are none. */
+const sagasNoticeOf = ({ library, count, error }: SagasNoticeOfProps): PageNotice | null => {
+  if (count === null) {
+    return error === null ? loadingNotice(LIBRARY_COPY.gathering.sagas) : wordsNotice(error.message)
+  }
+  return count === 0 ? wordsNotice(LIBRARY_COPY.sagasEmpty(library.name)) : null
 }
 
 export type SagasGridProps<P extends string> = {

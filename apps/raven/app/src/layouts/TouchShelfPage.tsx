@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { TouchLoadingLayer } from '@/layouts/Loading.touch'
+import { type PageNotice, loadingLabelOf, noticeWordsOf } from '@/layouts/loadingKit'
 import { HomeScrollView } from '@/layouts/ScrollHome.touch'
 import { Logo } from '@/layouts/Logo'
 import { Text } from '@/layouts/Text'
@@ -24,7 +26,8 @@ type TouchShelfPageProps = {
   isHome?: boolean
   /** The search field under the header's buttons. */
   search: ReactNode
-  notice: string | null
+  /** In place of the shelves: the loading mark while they are read, else a line. */
+  notice: PageNotice | null
   /** The page's shelves. */
   children: ReactNode
 }
@@ -45,34 +48,39 @@ export const TouchShelfPage = ({
 }: TouchShelfPageProps) => {
   const insets = useSafeAreaInsets()
   const styles = useStyles()
+  const words = noticeWordsOf(notice)
+  const loading = loadingLabelOf(notice)
   return (
-    <HomeScrollView
-      contentContainerStyle={[
-        styles.shelves,
-        {
-          paddingTop: insets.top + SIZES.space3,
-          paddingBottom: insets.bottom + SIZES.space5,
-          // Clear of the Dynamic Island and the corners of a phone held sideways.
-          paddingLeft: insets.left,
-          paddingRight: insets.right,
-        },
-      ]}
-      keyboardDismissMode="on-drag"
-      keyboardShouldPersistTaps="handled"
-      style={styles.ground}
-    >
-      <View style={styles.header}>
-        <TouchNav isHome={isHome} onBack={onBack} search={search} />
-        <View style={styles.brand}>
-          <Logo width={SIZES.textXl} />
-          <Text accessibilityRole="header" style={styles.pageTitle}>
-            {title}
-          </Text>
+    <View style={styles.ground}>
+      <HomeScrollView
+        contentContainerStyle={[
+          styles.shelves,
+          {
+            paddingTop: insets.top + SIZES.space3,
+            paddingBottom: insets.bottom + SIZES.space5,
+            // Clear of the Dynamic Island and the corners of a phone held sideways.
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
+        ]}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        style={styles.ground}
+      >
+        <View style={styles.header}>
+          <TouchNav isHome={isHome} onBack={onBack} search={search} />
+          <View style={styles.brand}>
+            <Logo width={SIZES.textXl} />
+            <Text accessibilityRole="header" style={styles.pageTitle}>
+              {title}
+            </Text>
+          </View>
         </View>
-      </View>
-      {notice !== null && <TouchNotice>{notice}</TouchNotice>}
-      {children}
-    </HomeScrollView>
+        {words !== null && <TouchNotice>{words}</TouchNotice>}
+        {children}
+      </HomeScrollView>
+      {loading !== null && <TouchLoadingLayer label={loading} />}
+    </View>
   )
 }
 

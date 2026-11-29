@@ -19,7 +19,9 @@ type NoticeKey = (typeof NOTICE_KEYS)[keyof typeof NOTICE_KEYS]
 type NoticeBodyProps = { text: string }
 
 const LoadingNotice = ({ text }: NoticeBodyProps) => (
-  <LoadingMark label={text} size={SIZES.loadingMark} />
+  <section className={styles.loading}>
+    <LoadingMark label={text} size={SIZES.loadingMark} />
+  </section>
 )
 
 const WordsNotice = ({ text }: NoticeBodyProps) => <Notice text={text} />

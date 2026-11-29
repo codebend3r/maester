@@ -2,8 +2,9 @@ import { describe, expect, it } from 'bun:test'
 import {
   pinnedIdsListedOn,
   pinnedIdsOn,
-  pinnedLibrariesOn,
   pinnedShelvesOf,
+  pinsInOrder,
+  pinsSwapped,
   pinsToggled,
 } from '@/libraryPins'
 
@@ -43,21 +44,58 @@ describe('pinnedIdsListedOn', () => {
   })
 })
 
-describe('pinnedLibrariesOn', () => {
-  it("keeps the server's own order of its libraries", () => {
-    const libraries = [{ id: 1 }, { id: 2 }, { id: 3 }]
-    expect(pinnedLibrariesOn({ libraries, pins: PINS, serverId: HERE })).toEqual([
-      { id: 1 },
-      { id: 3 },
+describe('pinsInOrder', () => {
+  const here = { serverId: HERE, libraries: [{ id: 1 }, { id: 2 }, { id: 3 }] }
+  const there = { serverId: THERE, libraries: [{ id: 1 }] }
+
+  it("keeps the account's order of its pins across servers", () => {
+    expect(pinsInOrder({ pins: PINS, places: [here, there] })).toEqual([
+      { pin: PINS[0], library: { id: 3 }, place: here },
+      { pin: PINS[1], library: { id: 1 }, place: there },
+      { pin: PINS[2], library: { id: 1 }, place: here },
     ])
+  })
+
+  it('leaves out a pin on a server not listed, or on a library its server does not list', () => {
+    expect(
+      pinsInOrder({ pins: PINS, places: [{ serverId: HERE, libraries: [{ id: 1 }] }] }),
+    ).toEqual([
+      { pin: PINS[2], library: { id: 1 }, place: { serverId: HERE, libraries: [{ id: 1 }] } },
+    ])
+  })
+})
+
+describe('pinsSwapped', () => {
+  it('swaps two pins, whatever lies between them', () => {
+    expect(
+      pinsSwapped({
+        pins: PINS,
+        first: { serverId: HERE, libraryId: 3 },
+        second: { serverId: HERE, libraryId: 1 },
+      }),
+    ).toEqual([PINS[2], PINS[1], PINS[0]])
+  })
+
+  it('leaves the list as it was for a pin not in it', () => {
+    expect(
+      pinsSwapped({
+        pins: PINS,
+        first: { serverId: HERE, libraryId: 3 },
+        second: { serverId: HERE, libraryId: 9 },
+      }),
+    ).toEqual(PINS)
   })
 })
 
 describe('pinnedShelvesOf', () => {
   const shelves = [{ libraryId: 1 }, { libraryId: 2 }]
 
-  it("keeps the pinned libraries' shelves", () => {
+  it("keeps the pinned libraries' shelves, in the order of the pins", () => {
     expect(pinnedShelvesOf({ shelves, pinnedHere: [2] })).toEqual([{ libraryId: 2 }])
+    expect(pinnedShelvesOf({ shelves, pinnedHere: [2, 1] })).toEqual([
+      { libraryId: 2 },
+      { libraryId: 1 },
+    ])
   })
 
   it('keeps every shelf while none is pinned here', () => {

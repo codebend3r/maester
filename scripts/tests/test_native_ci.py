@@ -312,6 +312,9 @@ def test_every_main_push_runs_the_end_to_end_jobs_without_cancellation():
     assert workflow["env"]["NATIVE_BUILD_SHA"] == "${{ github.sha }}"
     assert workflow["env"]["NATIVE_SELECT_BASE"] == ""
     assert "needs" not in workflow["jobs"]["select"]
+    # Wren for Mac waits on the selection, so the graph draws it with the other apps' suites.
+    assert workflow["jobs"]["wren-desktop-e2e"]["needs"] == "select"
+    assert "if" not in workflow["jobs"]["wren-desktop-e2e"]
     # The browser suites run here too, on every push, and Nx restores an unchanged pass. Each
     # job runs its own app's suite alone, through the one list of steps they share.
     browser_projects = {

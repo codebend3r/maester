@@ -2,6 +2,7 @@ import { type JumpScale, LIBRARY_VIEWS, type LibraryIconName, type LibraryView }
 import type { IconName } from '@raven/ui/iconDrawings'
 import type { ReactNode } from 'react'
 
+import type { PageNotice } from '@/layouts/loadingKit'
 import type { ShelfCard } from '@/queries/cards'
 import type { GridSection } from '@/queries/libraryGrid'
 
@@ -21,8 +22,8 @@ export type GridProps = {
   icon: LibraryIconName | null
   /** What the library is and holds: "Movies, 1,204 videos". */
   line: string | null
-  /** A line in place of the cards: while they load, when they fail, or when there are none. */
-  notice: string | null
+  /** In place of the cards: the loading mark while they load, else a line when they fail or there are none. */
+  notice: PageNotice | null
   /** The library's search box, over the pickers. */
   search: ReactNode
   /** The pickers over the cards. */

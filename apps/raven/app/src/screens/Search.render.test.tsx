@@ -171,7 +171,9 @@ describe('Search on a phone or tablet', () => {
     await fireEvent(field, NATIVE_EVENTS.submitEditing, { nativeEvent: { text: DUNE_QUERY } })
     expect(searches()).toContain(searchPathFor(DUNE_QUERY))
     expect(screen.queryByText(/^Nothing in any library matches/)).toBeNull()
-    expect(screen.getByText('Searching every library')).toBeTruthy()
+    // The wait is raven's mark, said aloud, never a line of words.
+    expect(screen.getByRole('progressbar', { name: 'Searching every library' })).toBeTruthy()
+    expect(screen.queryByText('Searching every library')).toBeNull()
 
     answer.release()
     expect(await screen.findByRole('header', { name: 'Films' })).toBeTruthy()

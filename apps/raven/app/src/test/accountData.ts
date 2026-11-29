@@ -122,8 +122,10 @@ const TABLE_STATUSES = { ...STATUSES, created: HTTP_STATUSES.created } as const
 /** The account database's tables, under PostgREST's `/rest/v1`. */
 const TABLES = {
   servers: `${SUPABASE_URL}${ACCOUNT_REST_PATH}${ACCOUNT_TABLES.servers}`,
-  pins: `${SUPABASE_URL}${ACCOUNT_REST_PATH}${ACCOUNT_TABLES.pins}`,
-  ownerPins: `${SUPABASE_URL}${ACCOUNT_RPC_PATH}${ACCOUNT_RPCS.ownerPins}`,
+  myPins: `${SUPABASE_URL}${ACCOUNT_RPC_PATH}${ACCOUNT_RPCS.myPins}`,
+  pinsAreCustom: `${SUPABASE_URL}${ACCOUNT_RPC_PATH}${ACCOUNT_RPCS.pinsAreCustom}`,
+  setPins: `${SUPABASE_URL}${ACCOUNT_RPC_PATH}${ACCOUNT_RPCS.setPins}`,
+  resetPins: `${SUPABASE_URL}${ACCOUNT_RPC_PATH}${ACCOUNT_RPCS.resetPins}`,
   names: `${SUPABASE_URL}${ACCOUNT_REST_PATH}${ACCOUNT_TABLES.serverNames}`,
   profiles: `${SUPABASE_URL}${ACCOUNT_REST_PATH}${ACCOUNT_TABLES.profiles}`,
   deviceRequest: `${SUPABASE_URL}${ACCOUNT_RPC_PATH}${DEVICE_SIGN_IN_RPCS.request}`,
@@ -168,30 +170,18 @@ const serversTable = ({ data, url, init }: TableProps) => {
   return answer({ body: [added], status: TABLE_STATUSES.created })
 }
 
-const pinsTable = ({ data, url, init }: TableProps) => {
-  const method = init.method ?? HTTP_METHODS.get
-  if (method === HTTP_METHODS.get) return answer({ body: data.pins })
-  if (method === HTTP_METHODS.delete) {
-    const filters = filtersOf(url)
-    data.pins = data.pins.filter(
-      (pin) =>
-        pin.serverId !== filters[ACCOUNT_COLUMNS.serverId] ||
-        String(pin.libraryId) !== filters[ACCOUNT_COLUMNS.libraryId],
-    )
-    return answer({ body: null, status: TABLE_STATUSES.noContent })
-  }
-  const body = bodyOf(init)
-  const serverId = body[ACCOUNT_COLUMNS.serverId]
-  const libraryId = body[ACCOUNT_COLUMNS.libraryId]
-  data.pins = [
-    ...data.pins,
-    {
-      serverId: isString(serverId) ? serverId : '',
-      libraryId: typeof libraryId === 'number' ? libraryId : 0,
-      pinnedAt: '2026-11-23T11:00:00.000Z',
-    },
-  ]
-  return answer({ body: null, status: TABLE_STATUSES.created })
+/** The pins `set_library_pins` is handed, in their order, as the database keeps them. */
+const setPins = ({ data, init }: Omit<TableProps, 'url'>) => {
+  const listed = bodyOf(init).pins
+  data.pins = (Array.isArray(listed) ? listed : []).flatMap((entry: unknown) => {
+    if (!isRecord(entry)) return []
+    const serverId = entry[ACCOUNT_COLUMNS.serverId]
+    const libraryId = entry[ACCOUNT_COLUMNS.libraryId]
+    return isString(serverId) && typeof libraryId === 'number'
+      ? [{ serverId, libraryId, pinnedAt: '2026-11-23T11:00:00.000Z' }]
+      : []
+  })
+  return answer({ body: true })
 }
 
 /** The account's names: read whole, or one upserted by its server's id. */
@@ -273,12 +263,18 @@ export const accountFetchOf =
     if (url.startsWith(TABLES.servers)) {
       return serversTable({ data, url, init })
     }
-    // The owner's pins are the test account's own: what it pins is what every account reads.
-    if (url.startsWith(TABLES.ownerPins)) {
+    // The test account's pins are its own list: what it pins is what it reads back.
+    if (url.startsWith(TABLES.myPins)) {
       return answer({ body: data.pins })
     }
-    if (url.startsWith(TABLES.pins)) {
-      return pinsTable({ data, url, init })
+    if (url.startsWith(TABLES.pinsAreCustom)) {
+      return answer({ body: false })
+    }
+    if (url.startsWith(TABLES.setPins)) {
+      return setPins({ data, init })
+    }
+    if (url.startsWith(TABLES.resetPins)) {
+      return answer({ body: true })
     }
     if (url.startsWith(TABLES.names)) {
       return namesTable({ data, url, init })

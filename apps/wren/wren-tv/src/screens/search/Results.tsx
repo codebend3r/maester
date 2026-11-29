@@ -207,10 +207,15 @@ function NoMusic() {
   )
 }
 
+/** The search on its way: the loading mark, said aloud as Searching. */
+function Searching() {
+  return <Loading label={SEARCH_COPY.searching} />
+}
+
 const STATE_VIEWS = {
   [RESULT_STATES.noMusic]: NoMusic,
   [RESULT_STATES.failed]: Failed,
-  [RESULT_STATES.searching]: Loading,
+  [RESULT_STATES.searching]: Searching,
   [RESULT_STATES.empty]: NoMatches,
   [RESULT_STATES.found]: FilterResults,
 } as const satisfies Record<ResultState, ComponentType<ResultsProps>>

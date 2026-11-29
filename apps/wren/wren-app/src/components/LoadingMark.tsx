@@ -18,8 +18,10 @@ const RING = SIZE.loadingMark * 2
 const TURN_DEGREES = 360
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
+  // Centred across whatever holds it, never at its start.
   ground: {
     alignItems: 'center',
+    alignSelf: 'center',
     height: SIZE.touchTarget,
     justifyContent: 'center',
     width: SIZE.touchTarget,

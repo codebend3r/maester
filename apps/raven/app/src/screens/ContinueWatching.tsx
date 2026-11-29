@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router'
 
 import { Grid, Loading } from '@/layouts'
 import type { GridProps } from '@/layouts/gridKit'
-import type { LoadingProps } from '@/layouts/loadingKit'
+import { type LoadingProps, type PageNotice, wordsNotice } from '@/layouts/loadingKit'
 import type { ShelfCard } from '@/queries/cards'
 import { continueSectionsOf } from '@/queries/libraryGrid'
 import { showArtIdsOf } from '@/queries/showArt'
@@ -39,9 +39,9 @@ const ServerContinueWatching = ({ session }: ServerContinueWatchingProps) => {
   const arts = useShowArts({ queries, ids: showArtIdsOf(entries), pictures })
   const sections = pictures === null ? [] : continueSectionsOf({ entries, arts, ...pictures })
   const back = () => router.back()
-  const notice = ((): string | null => {
-    if (home.error !== null) return home.error.message
-    return entries.length === 0 ? CONTINUE_WATCHING_COPY.none : null
+  const notice = ((): PageNotice | null => {
+    if (home.error !== null) return wordsNotice(home.error.message)
+    return entries.length === 0 ? wordsNotice(CONTINUE_WATCHING_COPY.none) : null
   })()
 
   const line =

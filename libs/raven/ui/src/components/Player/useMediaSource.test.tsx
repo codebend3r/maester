@@ -171,14 +171,14 @@ describe('useMediaSource', () => {
     expect(srcOf(container)).toBe('https://raven.home.example/api/media/7/file?t=abc.def')
   })
 
-  it('points the file at a new ticket when the ticket changes', async () => {
+  it('keeps playing the file it opened when a new ticket arrives, so a renewal never reloads it', async () => {
     const { container, rerender } = render(
       <Harness mode="direct" mediaPlane={planeWith(access('abc.def'))} />,
     )
     await act(async () => {})
     rerender(<Harness mode="direct" mediaPlane={planeWith(access('ghi.jkl'))} />)
     await act(async () => {})
-    expect(srcOf(container)).toBe('https://raven.home.example/api/media/7/file?t=ghi.jkl')
+    expect(srcOf(container)).toBe('https://raven.home.example/api/media/7/file?t=abc.def')
   })
 
   it('plays the file through the web host when there is no access', async () => {

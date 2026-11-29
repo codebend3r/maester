@@ -87,8 +87,13 @@ describe('Libraries on a phone or tablet', () => {
     mockAccount.pins = [{ serverId: NAS.id, libraryId: FILMS.id, pinnedAt: '1' }]
     signInTestAccount()
     await renderScreen({ ui: <Libraries /> })
-    const films = await screen.findByRole('button', { name: LIBRARIES_COPY.pinName(FILMS.name) })
-    await waitFor(() => expect(films.props.accessibilityState).toMatchObject({ selected: true }))
+    // The card turns into the owner's once `GET /api/me` answers, so the toggle is read afresh.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: LIBRARIES_COPY.pinName(FILMS.name) }).props
+          .accessibilityState,
+      ).toMatchObject({ selected: true }),
+    )
     expect(screen.getByText(LIBRARIES_COPY.pinned)).toBeTruthy()
     const archive = screen.getByRole('button', { name: LIBRARIES_COPY.pinName(ARCHIVE.name) })
     expect(archive.props.accessibilityState).toMatchObject({ selected: false })
@@ -104,14 +109,18 @@ describe('Libraries on a phone or tablet', () => {
     )
   })
 
-  it("offers a member no Pin, since every account reads the owner's pins", async () => {
+  it('offers a member Pin too, since every account may make the pins its own', async () => {
     mockAccount.pins = [{ serverId: NAS.id, libraryId: FILMS.id, pinnedAt: '1' }]
     mockMe.isOwner = false
     signInTestAccount()
     await renderScreen({ ui: <Libraries /> })
-    expect(await screen.findByRole('button', { name: 'Archive' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: LIBRARIES_COPY.pinName(FILMS.name) })).toBeNull()
-    expect(screen.queryByRole('button', { name: LIBRARIES_COPY.pinName(ARCHIVE.name) })).toBeNull()
+    const archive = await screen.findByRole('button', {
+      name: LIBRARIES_COPY.pinName(ARCHIVE.name),
+    })
+    await fireEvent.press(archive)
+    await waitFor(() =>
+      expect(mockAccount.pins.map(({ libraryId }) => libraryId)).toEqual([FILMS.id, ARCHIVE.id]),
+    )
   })
 
   it('offers no Pin while nobody is signed in', async () => {

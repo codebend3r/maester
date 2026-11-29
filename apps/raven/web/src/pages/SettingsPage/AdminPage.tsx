@@ -77,24 +77,36 @@ const ResetControl = (props: ResetControlProps) => {
 /** Admin's second tab: the scans running across the server's libraries. */
 const ServerPanel = () => <ScanSwitch />
 
-/** Admin's third tab: who reaches raven and how. Remote access, the accounts for their owner, and the admin lock where it is what guards managing. */
+/** Admin's third tab: how raven is reached. Remote access, and the admin lock where it is what guards managing. */
 const AccessPanel = () => {
-  // Accounts show only to an approved viewer; the other states have a screen of their own.
-  const access = useAccessState()
   const { mode } = useManagement()
   return (
     <>
       <RemoteAccessSection />
-      {access.kind === ACCESS_KINDS.approved && access.account.isOwner && (
-        <UsersSection key={access.account.id} userId={access.account.id} />
-      )}
       {mode === MANAGEMENT_MODES.adminLock && <AdminLockSection />}
     </>
   )
 }
 
+/** The signed-in account's id while it is the approved owner, who alone sees the accounts; else null. */
+const useOwnerId = (): string | null => {
+  const access = useAccessState()
+  return access.kind === ACCESS_KINDS.approved && access.account.isOwner ? access.account.id : null
+}
+
+/** Admin's fourth tab, the owner's alone: who may use raven. */
+const UsersPanel = () => {
+  const ownerId = useOwnerId()
+  return ownerId !== null && <UsersSection key={ownerId} userId={ownerId} />
+}
+
 /** Admin's tabs, each a group of settings that belong together; the address names any but the first, so a reload keeps it. */
-const ADMIN_TABS = { playback: 'playback', server: 'server', access: 'access' } as const
+const ADMIN_TABS = {
+  playback: 'playback',
+  server: 'server',
+  access: 'access',
+  users: 'users',
+} as const
 
 type AdminTab = (typeof ADMIN_TABS)[keyof typeof ADMIN_TABS]
 
@@ -110,6 +122,7 @@ const ADMIN_PANELS = {
   [ADMIN_TABS.playback]: AdminPlaybackPanel,
   [ADMIN_TABS.server]: ServerPanel,
   [ADMIN_TABS.access]: AccessPanel,
+  [ADMIN_TABS.users]: UsersPanel,
 } as const satisfies Record<AdminTab, ComponentType<AdminPanelProps>>
 
 /**
@@ -122,7 +135,9 @@ const ServerSettings = () => {
   const titleId = useId()
   const [isConfirming, setConfirming] = useState(false)
   const [asked, setAsked] = useAddressValue(ADMIN_SEARCH.tab)
-  const tab = isAdminTab(asked) ? asked : ADMIN_TABS.playback
+  const isOwner = useOwnerId() !== null
+  const tabs = ADMIN_TAB_VALUES.filter((value) => isOwner || value !== ADMIN_TABS.users)
+  const tab = isAdminTab(asked) && tabs.includes(asked) ? asked : ADMIN_TABS.playback
   const Panel = ADMIN_PANELS[tab]
   const saves = useServerSettingsSaves({
     api,
@@ -160,7 +175,7 @@ const ServerSettings = () => {
       )}
       <Tabs
         label={ADMIN_COPY.tabs.label}
-        tabs={ADMIN_TAB_VALUES.map((value) => ({ value, label: ADMIN_COPY.tabs[value] }))}
+        tabs={tabs.map((value) => ({ value, label: ADMIN_COPY.tabs[value] }))}
         chosen={tab}
         onChoose={(next) => setAsked(next === ADMIN_TABS.playback ? null : next)}
       >

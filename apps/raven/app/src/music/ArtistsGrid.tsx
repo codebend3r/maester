@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 
 import { Grid, SearchField } from '@/layouts'
+import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { MUSIC_COPY } from '@/layouts/copy'
 import { ARTISTS_GRID_COPY } from '@/music/copy'
 import type { MusicFrame } from '@/music/MusicPages'
@@ -25,11 +26,15 @@ export const ArtistsGrid = ({ session: { queries }, library, frame }: ArtistsGri
   const router = useRouter()
   const search = useSearch({ initial: '' })
   const artists = useQuery(queries.artistsQuery({ libraryId: library.id, search: search.query }))
-  const notice = ((): string | null => {
-    if (artists.error !== null && artists.data === undefined) return artists.error.message
-    if (artists.data === undefined) return ARTISTS_GRID_COPY.gathering
+  const notice = ((): PageNotice | null => {
+    if (artists.error !== null && artists.data === undefined) {
+      return wordsNotice(artists.error.message)
+    }
+    if (artists.data === undefined) return loadingNotice(ARTISTS_GRID_COPY.gathering)
     if (artists.data.length > 0) return null
-    return search.query === '' ? ARTISTS_GRID_COPY.none : ARTISTS_GRID_COPY.noMatch(search.query)
+    return wordsNotice(
+      search.query === '' ? ARTISTS_GRID_COPY.none : ARTISTS_GRID_COPY.noMatch(search.query),
+    )
   })()
   return (
     <Grid

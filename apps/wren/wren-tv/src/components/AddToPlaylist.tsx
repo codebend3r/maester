@@ -53,7 +53,7 @@ export function AddToPlaylist({ session, tracksOf, name, onDone }: AddToPlaylist
         />
       )}
       {isNaming && <NewPlaylistForm onCreated={add} session={session} />}
-      {playlists.isPending && <Loading />}
+      {playlists.isPending && <Loading label={TRACK_MENU_COPY.loading} />}
       {playlists.error !== null && <Text style={styles.notice}>{playlists.error.message}</Text>}
       {isEmpty && (
         <EmptyState

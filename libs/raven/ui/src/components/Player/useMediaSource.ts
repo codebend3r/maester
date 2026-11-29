@@ -148,18 +148,17 @@ export const useMediaSource = ({
   }, [access])
   const originUrl = access?.origin.url ?? null
   /*
-   * A stream reads the newest ticket on its next request; a <video src> holds
-   * its address and would keep asking with the old ticket until it died.
-   */
-  const fileTicket = mode === PLAYBACK_MODES.direct ? (access?.ticket ?? null) : null
-  /*
    * The source this render wants, and the one attached. They differ from
    * the commit that picks a new source until the effect swaps it in, and a
    * failure the browser queued for the old one can land in between; it
-   * must not count against the new one. A file's ticket is part of the
-   * key because a new ticket re-attaches it.
+   * must not count against the new one. The ticket is not part of the key:
+   * a stream reads the newest one on its next request, and the server keeps
+   * a file a ticket opened open for that ticket past its five minutes, so a
+   * <video src> plays on with the ticket it started with. Keying on it
+   * re-attached the file at every renewal, every two minutes and on every
+   * session refresh, dropping the buffer and showing the loading mark.
    */
-  const wanted = JSON.stringify([id, mode, audio, quality, burn, originUrl, fileTicket])
+  const wanted = JSON.stringify([id, mode, audio, quality, burn, originUrl])
   const attached = useRef<string | null>(null)
   const report = (message: string) => {
     if (attached.current === wanted) onFailure(message)

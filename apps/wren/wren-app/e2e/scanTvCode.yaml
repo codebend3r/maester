@@ -9,17 +9,23 @@ name: Sign in a TV reads the TV's QR code with the camera, and offers the typed 
     clearKeychain: true
     permissions:
       camera: deny
+- runFlow: steps/systemDialogs.yaml
 - extendedWaitUntil:
     visible: Recently added
     timeout: 120000
-- openLink: wren://link
-# iOS asks before an app's own link opens it; Android opens it at once.
-- tapOn:
-    text: Open
-    optional: true
-- extendedWaitUntil:
-    visible: Scan the QR code on your TV, or type the code it shows.
-    timeout: 30000
+# iOS asks before an app's own link opens it; Android opens it at once. A tap on Open made
+# before iOS has asked misses, and the link is left on Home, so a link that opened nothing is
+# opened once more.
+- retry:
+    maxRetries: 1
+    commands:
+      - openLink: wren://link
+      - tapOn:
+          text: Open
+          optional: true
+      - extendedWaitUntil:
+          visible: Scan the QR code on your TV, or type the code it shows.
+          timeout: 30000
 - tapOn: Scan the QR code
 # iOS answers for the system at once; Android asks, since it was only told no before.
 - tapOn:
@@ -36,18 +42,28 @@ name: Sign in a TV reads the TV's QR code with the camera, and offers the typed 
     clearKeychain: true
     permissions:
       camera: allow
+- runFlow: steps/systemDialogs.yaml
 - extendedWaitUntil:
     visible: Recently added
     timeout: 120000
-- openLink: wren://link
-# iOS asks before an app's own link opens it; Android opens it at once.
-- tapOn:
-    text: Open
-    optional: true
-- extendedWaitUntil:
-    visible: Scan the QR code on your TV, or type the code it shows.
-    timeout: 30000
+# iOS asks before an app's own link opens it; Android opens it at once. A tap on Open made
+# before iOS has asked misses, and the link is left on Home, so a link that opened nothing is
+# opened once more.
+- retry:
+    maxRetries: 1
+    commands:
+      - openLink: wren://link
+      - tapOn:
+          text: Open
+          optional: true
+      - extendedWaitUntil:
+          visible: Scan the QR code on your TV, or type the code it shows.
+          timeout: 30000
 - tapOn: Scan the QR code
+# Told to allow the camera, a simulator can still ask, as the iPad's did on CI.
+- tapOn:
+    text: Allow
+    optional: true
 # A simulator has no camera to read with, so on an iPhone and an iPad the flow checks the
 # camera's view is up, then leaves it for the typed code.
 - runFlow:

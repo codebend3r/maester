@@ -28,3 +28,28 @@ export const REQUESTS_COPY = {
   failed: 'Could not read your requests: ',
   none: 'You have not requested anything yet. Ask for a title on its Coming soon page.',
 } as const
+
+/** Settings' Pinned libraries, in the same words on every host but the help line, which names its menu. */
+export const PIN_LIST_COPY = {
+  heading: 'Pinned libraries',
+  ownerDefault:
+    'Your pins are the default for every account. Everyone who has not changed theirs sees your changes.',
+  following:
+    'You follow the default pins, so they change when the admin changes them. Moving or unpinning one makes the list your own.',
+  custom: 'These are your own pins. The default pins no longer change them.',
+  none: 'Nothing is pinned. Pin a library from the Libraries page.',
+  reset: 'Use the default pins',
+  resetting: 'Going back',
+  moveUp: (name: string) => `Move ${name} up`,
+  moveDown: (name: string) => `Move ${name} down`,
+  unpinName: (name: string) => `Unpin ${name}`,
+  failed: (message: string) => `That did not work: ${message}`,
+} as const
+
+type PinStandingProps = { isOwner: boolean; isCustom: boolean }
+
+/** Whose pins these are, in a line: the owner's default, the default followed, or the account's own. */
+export const pinStandingOf = ({ isOwner, isCustom }: PinStandingProps): string => {
+  if (isOwner) return PIN_LIST_COPY.ownerDefault
+  return isCustom ? PIN_LIST_COPY.custom : PIN_LIST_COPY.following
+}

@@ -13,6 +13,7 @@ import { CaptionSettings } from '@/pages/SettingsPage/CaptionSettings'
 import { ProfileSection } from '@/pages/SettingsPage/ProfileSection'
 import { RequestsTab } from '@/pages/SettingsPage/RequestsTab'
 import { ScrobblingSection } from '@/pages/SettingsPage/ScrobblingSection'
+import { PinsSection } from '@/pages/SettingsPage/PinsSection'
 import { ServerSection } from '@/pages/SettingsPage/ServerSection'
 import { SoundSettings } from '@/pages/SettingsPage/SoundSettings'
 import { Titled } from '@/pages/SettingsPage/Titled'
@@ -137,6 +138,14 @@ const AccountPanel = ({ access }: PanelProps) => (
   </>
 )
 
+/** Where the media comes from, and the pinned libraries, which open from any of the servers. */
+const ServersPanel = () => (
+  <>
+    <ServerSection />
+    <PinsSection />
+  </>
+)
+
 /** Settings' tabs, each a group of related settings, and the titles asked Coming soon for. */
 const SETTINGS_TABS = {
   playback: 'playback',
@@ -158,7 +167,7 @@ const SETTINGS_PANELS = {
   [SETTINGS_TABS.playback]: BrowserPlayback,
   [SETTINGS_TABS.subtitles]: CaptionSettings,
   [SETTINGS_TABS.audio]: SoundSettings,
-  [SETTINGS_TABS.servers]: ServerSection,
+  [SETTINGS_TABS.servers]: ServersPanel,
   [SETTINGS_TABS.account]: AccountPanel,
   [SETTINGS_TABS.host]: HostSettings,
   [SETTINGS_TABS.advanced]: AdvancedSection,

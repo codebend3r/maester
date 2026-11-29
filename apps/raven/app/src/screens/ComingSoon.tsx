@@ -15,6 +15,7 @@ import { useState } from 'react'
 
 import { useOwnerId } from '@/account/useOwnerId'
 import { Grid, ToolButton } from '@/layouts'
+import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import type { Pictures, ShelfCard } from '@/queries/cards'
 import type { GridSection } from '@/queries/libraryGrid'
 import { COMING_SOON_COPY, COMING_SOON_PAGES, type ComingSoonPage } from '@/queries/comingSoonCopy'
@@ -131,11 +132,11 @@ const PAGE_BODIES = {
   }),
 } as const satisfies Record<ComingSoonPage, (reads: PageReads) => PageBody>
 
-/** What stands in place of the cards: nothing with some, else that they are read, why not, or that there are none. */
-const noticeOf = ({ sections, words, read }: PageBody): string | null => {
+/** What stands in place of the cards: nothing with some, else the loading mark while they are read, why not, or that there are none. */
+const noticeOf = ({ sections, words, read }: PageBody): PageNotice | null => {
   if (sections.length > 0) return null
-  if (read.error !== null) return `${words.failed}${read.error.message}`
-  return read.isPending ? words.reading : words.none
+  if (read.error !== null) return wordsNotice(`${words.failed}${read.error.message}`)
+  return read.isPending ? loadingNotice(words.reading) : wordsNotice(words.none)
 }
 
 type AsksOnProps = { page: ComingSoonPage; list: TitleRequests | undefined }
@@ -180,7 +181,7 @@ const ServerComingSoon = ({ session }: ServerComingSoonProps) => {
       icon={null}
       jump={null}
       line={lineOf([COMING_SOON_COPY.pages[page], body?.line ?? null])}
-      notice={body === null ? COMING_SOON_COPY.loading : noticeOf(body)}
+      notice={body === null ? loadingNotice(COMING_SOON_COPY.loading) : noticeOf(body)}
       onBack={() => router.back()}
       onOpen={({ target }: ShelfCard) => router.push(hrefOf(target))}
       search={null}

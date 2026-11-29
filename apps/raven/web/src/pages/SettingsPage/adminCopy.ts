@@ -15,6 +15,7 @@ export const ADMIN_COPY = {
     playback: 'Playback and display',
     server: 'Server',
     access: 'Access',
+    users: 'Users',
   },
   scans: 'Library scans',
   stop: 'Cancel all running scans',

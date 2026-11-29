@@ -1,0 +1,48 @@
+.pins {
+  display: grid;
+  gap: var(--space-1);
+  max-width: var(--measure-form-wide);
+  padding: 0;
+  list-style: none;
+}
+
+// A pin's name and server beside what can be done with it.
+.pin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'facts actions';
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+}
+
+.facts {
+  grid-area: facts;
+  display: grid;
+  gap: var(--space-0);
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.server {
+  color: var(--color-lichen);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  grid-area: actions;
+  display: grid;
+  grid-auto-flow: column;
+  gap: var(--space-1);
+}
+
+.reset {
+  justify-self: start;
+}

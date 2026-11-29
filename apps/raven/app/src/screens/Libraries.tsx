@@ -17,7 +17,7 @@ import { ROUTE_TARGETS, hrefOf } from '@/routes'
 import { LIBRARIES_COPY } from '@/screens/copy'
 import { useLibraryCardWork } from '@/screens/libraryCardWork'
 
-/** Whose card it is: the owner's carries Pin and the library's buttons, folded away until opened; anyone else's only opens the library. */
+/** Whose card it is: the owner's carries Pin and the library's buttons, folded away until opened; anyone else's carries Pin and opens the library. */
 const CARD_ROLES = { owner: 'owner', viewer: 'viewer' } as const
 
 type CardRole = (typeof CARD_ROLES)[keyof typeof CARD_ROLES]
@@ -65,12 +65,13 @@ const OwnerLibraryCard = ({ api, library, card, onToggle }: LibraryEntryProps) =
 }
 
 /**
- * Anyone else's card: its picture, icon, name and counts, pressed to open the library. It has no
- * Pin, since every account reads the owner's pins and only the owner chooses them.
+ * Anyone else's card: its picture, icon, name and counts, pressed to open the library, and Pin,
+ * since every account may make the owner's default pins its own.
  */
-const ViewerLibraryCard = ({ card }: LibraryEntryProps) => (
-  <LibraryCard {...card} actions={[]} lines={[]} pin={null} toggle={null} />
-)
+const ViewerLibraryCard = ({ library, card }: LibraryEntryProps) => {
+  const pin = useCardPin(library)
+  return <LibraryCard {...card} actions={[]} lines={[]} pin={pin} toggle={null} />
+}
 
 const LIBRARY_CARDS = {
   [CARD_ROLES.owner]: OwnerLibraryCard,

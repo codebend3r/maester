@@ -316,9 +316,11 @@ describe('accountServersFor', () => {
   it('lists no pins while there is no account to ask, and keeps none', async () => {
     const { account } = accountOf({ isSignedIn: false })
     expect(await account.listPins()).toEqual([])
+    expect(await account.pinsAreCustom()).toBe(false)
     await expect(
-      account.setPin({ serverId: MELEYS_ID, libraryId: 3, shouldPin: true }),
+      account.setPins([{ serverId: MELEYS_ID, libraryId: 3, pinnedAt: '2026-11-28T00:00:00Z' }]),
     ).rejects.toThrow()
+    await expect(account.resetPins()).rejects.toThrow()
   })
 
   it("reads and writes the account's profile, and keeps none while there is no account", async () => {

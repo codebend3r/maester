@@ -35,6 +35,7 @@ import {
 } from '@/layouts/shelfKit'
 import { BINGE_COPY } from '@/queries/bingeCards'
 import { SHELF_LAYOUTS, type ShelfLayout } from '@/queries/homeShelves'
+import { wordsNotice } from '@/layouts/loadingKit'
 import { TouchNotice, TouchShelfPage } from '@/layouts/TouchShelfPage'
 import { SearchEveryLibrary } from '@/layouts/TouchSearchBar'
 import { searchHrefOf } from '@/routes'
@@ -85,7 +86,7 @@ const Shelves = ({ title, notice, children }: ShelvesProps) => {
   return (
     <TouchShelfPage
       isHome
-      notice={notice}
+      notice={notice === null ? null : wordsNotice(notice)}
       search={<SearchEveryLibrary onSearch={(query) => router.push(searchHrefOf(query))} />}
       title={title}
     >

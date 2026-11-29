@@ -87,6 +87,8 @@ export const SIZE = {
   sidebarOpen: tvSize(360),
   sidebarClosed: tvSize(128),
   logo: tvSize(56),
+  /** The bird over the spinner while anything is on its way. */
+  loadingMark: tvSize(96),
   /** The lockup's height as Wren opens, over the splash. */
   launchLogo: tvSize(200),
   field: tvSize(84),

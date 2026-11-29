@@ -10,7 +10,6 @@ import {
   type Profile,
   type ProfileChanges,
   SERVER_CHECK_PROBLEMS,
-  type ServerId,
   type ServerName,
   createAccountDataClient,
   isAuthConfig,
@@ -63,8 +62,6 @@ export type AddProblem = (typeof ADD_PROBLEMS)[keyof typeof ADD_PROBLEMS]
 type RenameProps = { id: string; name: string }
 
 type WriteNameProps = RenameProps & { client: AccountDataClient }
-
-type SetPinProps = { serverId: ServerId; libraryId: number; shouldPin: boolean }
 
 /** The code a TV shows, as the account's two calls about it take it. */
 type DeviceCodeProps = Parameters<AccountDataClient['approveDeviceSignIn']>[0]
@@ -188,13 +185,21 @@ export const accountServersFor = ({ servers, session, fetch }: AccountServersFor
     /** The account's pins on every server, none while there is no account to ask. */
     listPins: async (): Promise<LibraryPin[]> => (await accountData())?.listPins() ?? [],
 
-    /** Pins a library on a server for the account, or unpins it; throws while there is no account to keep it. */
-    setPin: async ({ serverId, libraryId, shouldPin }: SetPinProps): Promise<void> => {
+    /** Whether the account keeps pins of its own, or follows the owner's; false while there is no account to ask. */
+    pinsAreCustom: async (): Promise<boolean> => (await accountData())?.pinsAreCustom() ?? false,
+
+    /** Writes the account's whole list of pins in its order; throws while there is no account to keep it. */
+    setPins: async (pins: readonly LibraryPin[]): Promise<void> => {
       const client = await accountData()
-      if (client === null) throw new Error('There is no account to keep the pin for.')
-      await (shouldPin
-        ? client.pinLibrary({ serverId, libraryId })
-        : client.unpinLibrary({ serverId, libraryId }))
+      if (client === null) throw new Error('There is no account to keep the pins for.')
+      await client.setPins({ pins })
+    },
+
+    /** Puts the account back on the owner's pins; throws while there is no account to ask. */
+    resetPins: async (): Promise<void> => {
+      const client = await accountData()
+      if (client === null) throw new Error('There is no account to reset the pins for.')
+      await client.resetPins()
     },
 
     /** The account's username and picture, or null while there is no account to ask. */

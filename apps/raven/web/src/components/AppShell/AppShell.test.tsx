@@ -532,7 +532,7 @@ describe('AppShell', () => {
       spies.pins.mockImplementation(pinEveryListed)
     })
 
-    it("lists the pins on every server, each server's in its order, with its server's name", async () => {
+    it("lists the pins on every server in the account's order, each with its server's name", async () => {
       withMeleys()
       renderShell({ route: APP_PATHS.home })
       await within(nav()).findByRole('link', { name: /Concerts/ })
@@ -542,7 +542,7 @@ describe('AppShell', () => {
         within(pinned)
           .getAllByRole('link')
           .map((link) => link.textContent),
-      ).toEqual([`Movieson ${host}`, 'Movieson Meleys', 'Concertson Meleys'])
+      ).toEqual([`Movieson ${host}`, 'Concertson Meleys', 'Movieson Meleys'])
     })
 
     it('switches to a pin on another server as it opens it', async () => {

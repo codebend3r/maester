@@ -11,6 +11,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 
 import { Grid } from '@/layouts'
+import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { favouriteSectionsOf } from '@/queries/favouriteCards'
 import { type GridSection, continueSectionsOf } from '@/queries/libraryGrid'
 import { showArtIdsOf } from '@/queries/showArt'
@@ -33,9 +34,14 @@ type MarksNoticeOfProps = {
 }
 
 /** The line in place of the cards: while they are read, when the read fails, or when there are none. */
-const marksNoticeOf = ({ count, error, gathering, empty }: MarksNoticeOfProps): string | null => {
-  if (count === null) return error === null ? gathering : error.message
-  return count === 0 ? empty : null
+const marksNoticeOf = ({
+  count,
+  error,
+  gathering,
+  empty,
+}: MarksNoticeOfProps): PageNotice | null => {
+  if (count === null) return error === null ? loadingNotice(gathering) : wordsNotice(error.message)
+  return count === 0 ? wordsNotice(empty) : null
 }
 
 export type MarksGridProps<P extends string> = {
@@ -48,7 +54,7 @@ export type MarksGridProps<P extends string> = {
 type MarksPageProps<P extends string> = Pick<MarksGridProps<P>, 'library' | 'frame'> & {
   sections: GridSection[]
   line: string | null
-  notice: string | null
+  notice: PageNotice | null
 }
 
 /** A page of a library's marked videos: its cards under the library's name and the way to its other pages. */
