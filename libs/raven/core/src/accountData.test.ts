@@ -137,10 +137,10 @@ describe('createAccountDataClient', () => {
   })
 
   it('lists the account pins through the database function, in their order', async () => {
-    const { client, calls } = clientWith({ response: respond({ body: [pin] }) })
+    const { client, calls } = clientWith({ response: respond({ body: [{ ...pin, place: 0 }] }) })
     expect(await client.listPins()).toEqual([pin])
     expect(decoded(calls[0]!.url)).toBe(
-      'https://project.supabase.co/rest/v1/rpc/my_library_pins?select=serverId:server_id,libraryId:library_id,pinnedAt:pinned_at&order=place.asc',
+      'https://project.supabase.co/rest/v1/rpc/my_library_pins?select=serverId:server_id,libraryId:library_id,pinnedAt:pinned_at,place&order=place.asc',
     )
     expect(calls[0]!.init).toMatchObject({
       method: HTTP_METHODS.get,

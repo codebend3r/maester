@@ -31,6 +31,7 @@ import { ViewportImage } from '@/components/ViewportImage/ViewportImage'
 import { MEDIA_TILES_COPY } from '@/components/MediaTiles/copy'
 import styles from '@/components/MediaTiles/MediaTiles.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
+import { useScreenfulCount } from '@/lib/useScreenfulCount'
 
 const PICTURE_KINDS = {
   poster: 'poster',
@@ -279,11 +280,14 @@ const TileSkeleton = () => (
 
 type MediaTilesSkeletonProps = { count?: number }
 
-/** The tiles while they are on their way, as tiles of stand-ins; a list stands in the same. */
-export const MediaTilesSkeleton = ({ count = 6 }: MediaTilesSkeletonProps) => (
-  <ul className={styles.tiles}>
-    {Array.from({ length: count }, (_, index) => (
-      <TileSkeleton key={index} />
-    ))}
-  </ul>
-)
+/** The tiles while they are on their way, as tiles of stand-ins down to the window's bottom; a list stands in the same. */
+export const MediaTilesSkeleton = ({ count = 6 }: MediaTilesSkeletonProps) => {
+  const { holdList, count: screenful } = useScreenfulCount({ fallback: count })
+  return (
+    <ul ref={holdList} className={styles.tiles}>
+      {Array.from({ length: screenful }, (_, index) => (
+        <TileSkeleton key={index} />
+      ))}
+    </ul>
+  )
+}

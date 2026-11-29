@@ -133,8 +133,6 @@ const matchAgainTitle = ({ matchType, canMatch, unmatched }: MatchAgainTitleProp
 type LibraryActionsProps = {
   library: Library
   isShut: boolean
-  /** What goes first in the row of buttons: the Libraries page's Pin. */
-  lead?: ReactNode
   /** What goes last in it: the library page's Lock. */
   trail?: ReactNode
   actions: ReturnType<typeof useLibraryActions>
@@ -149,7 +147,6 @@ type LibraryActionsProps = {
 export const LibraryActions = ({
   library,
   isShut,
-  lead,
   trail,
   actions: {
     quickScan,
@@ -177,7 +174,6 @@ export const LibraryActions = ({
   return (
     <>
       <div className={styles.row}>
-        {lead}
         <ButtonLink
           icon="history"
           to={libraryHistoryPath(library.id)}

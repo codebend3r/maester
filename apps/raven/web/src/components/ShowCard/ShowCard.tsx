@@ -28,6 +28,7 @@ import { SHOW_CARD_COPY } from '@/components/ShowCard/copy'
 import styles from '@/components/ShowCard/ShowCard.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { useDrawnFirst } from '@/lib/useDrawnFirst'
+import { useScreenfulCount } from '@/lib/useScreenfulCount'
 
 type UseShowCardProps = {
   entry: ShowEntry
@@ -276,11 +277,14 @@ const WideShowSkeleton = () => (
 
 type ShowGridSkeletonProps = { count?: number }
 
-/** The show grid while its shows are on their way, as wide cards of stand-ins. */
-export const ShowGridSkeleton = ({ count = 6 }: ShowGridSkeletonProps) => (
-  <ul className={styles.grid}>
-    {Array.from({ length: count }, (_, index) => (
-      <WideShowSkeleton key={index} />
-    ))}
-  </ul>
-)
+/** The show grid while its shows are on their way, as wide cards of stand-ins down to the window's bottom. */
+export const ShowGridSkeleton = ({ count = 6 }: ShowGridSkeletonProps) => {
+  const { holdList, count: screenful } = useScreenfulCount({ fallback: count })
+  return (
+    <ul ref={holdList} className={styles.grid}>
+      {Array.from({ length: screenful }, (_, index) => (
+        <WideShowSkeleton key={index} />
+      ))}
+    </ul>
+  )
+}

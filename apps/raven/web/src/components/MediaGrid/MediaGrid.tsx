@@ -8,6 +8,7 @@ import styles from '@/components/MediaGrid/MediaGrid.module.scss'
 import { CARD_PICTURES, type CardPicture } from '@/lib/cardPictures'
 import { classNames } from '@raven/ui'
 import { useDrawnFirst } from '@/lib/useDrawnFirst'
+import { useScreenfulCount } from '@/lib/useScreenfulCount'
 
 type GridCardProps = {
   media: MediaItem
@@ -83,12 +84,15 @@ type MediaGridSkeletonProps = {
   count?: number
 }
 
-/** The grid while its cards are on their way: stand-ins shaped as its cards, posters or frame grabs. */
+/** The grid while its cards are on their way: stand-ins shaped as its cards, posters or frame grabs, down to the window's bottom. */
 export const MediaGridSkeleton = ({
   picture = CARD_PICTURES.frame,
-  count,
-}: MediaGridSkeletonProps) => (
-  <ul className={GRID_CLASSES[picture]}>
-    <SkeletonCards picture={picture} count={count} />
-  </ul>
-)
+  count = 12,
+}: MediaGridSkeletonProps) => {
+  const { holdList, count: screenful } = useScreenfulCount({ fallback: count })
+  return (
+    <ul ref={holdList} className={GRID_CLASSES[picture]}>
+      <SkeletonCards picture={picture} count={screenful} />
+    </ul>
+  )
+}

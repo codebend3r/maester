@@ -117,11 +117,11 @@
 .details {
   z-index: 1;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   grid-template-areas:
-    'icon name toggle'
-    'icon count toggle'
-    'more more more';
+    'icon name pin toggle'
+    'icon count pin toggle'
+    'more more more more';
   gap: var(--space-1) var(--space-3);
   align-content: start;
   padding: var(--space-4);
@@ -129,8 +129,14 @@
 
 .folded {
   grid-template-areas:
-    'icon name toggle'
-    'icon count toggle';
+    'icon name pin toggle'
+    'icon count pin toggle';
+}
+
+// Pin sits beside the toggle, so it shows whether the card is open or folded.
+.pinSlot {
+  grid-area: pin;
+  align-self: center;
 }
 
 .toggle {
