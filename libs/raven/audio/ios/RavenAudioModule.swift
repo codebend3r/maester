@@ -166,6 +166,20 @@ public final class RavenAudioModule: Module {
     let made = AVPlayerItem(asset: asset)
     // Keeps a voice's pitch at any rate, as an audiobook's speed needs; at 1 it changes nothing.
     made.audioTimePitchAlgorithm = .timeDomain
+    asset.loadTracks(withMediaType: .audio) { [weak self, weak made] tracks, _ in
+      guard let track = tracks?.first else { return }
+      DispatchQueue.main.async {
+        guard let self, let made else { return }
+        let meter = AudioMeter { [weak self, weak made] levels in
+          DispatchQueue.main.async {
+            guard let self, let made, self.player.currentItem === made,
+              !self.isStopped, self.player.timeControlStatus == .playing else { return }
+            self.sendEvent(audioEvent, ["type": "levels", "spectrum": levels])
+          }
+        }
+        made.audioMix = meter.mix(for: track)
+      }
+    }
     return made
   }
 

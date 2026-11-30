@@ -195,6 +195,7 @@ describe('the media index', () => {
       mtimeMs: 1,
       duration: 60,
       videoCodec: 'h264',
+      videoBitDepth: 8,
       hdr: true,
       thumbnail: 'pending',
     })

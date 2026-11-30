@@ -23,6 +23,7 @@ object AudioEventTypes {
   const val ENDED = "ended"
   const val ERROR = "error"
   const val REMOTE = "remote"
+  const val LEVELS = "levels"
   const val BROWSE = "browse"
   const val PLAY_FROM_BROWSE = "playFromBrowse"
 }

@@ -111,6 +111,30 @@ describe('streamArgs', () => {
       expect(args).not.toContain('-pix_fmt')
     })
 
+    it('decodes High 10 H.264 on the CPU while keeping VAAPI encoding', () => {
+      const args = streamArgs({
+        ...base,
+        video: transcodeHevc({ videoCodec: 'h264', videoBitDepth: 10, encoder: vaapi }),
+      })
+      expect(beforeInput(args)).not.toContain('-hwaccel')
+      expect(after({ args, flag: '-vf' })).toBe("scale=w=-2:h='min(1080,ih)',format=nv12,hwupload")
+      expect(after({ args, flag: '-c:v' })).toBe('h264_vaapi')
+    })
+
+    it.each([
+      ['h264', 8],
+      ['hevc', 10],
+    ])('keeps %s at %i bits on the GPU', (videoCodec, videoBitDepth) => {
+      const args = streamArgs({
+        ...base,
+        video: transcodeHevc({ videoCodec, videoBitDepth, encoder: vaapi }),
+      })
+      expect(beforeInput(args)).toEqual(
+        expect.arrayContaining(['-hwaccel', 'vaapi', '-hwaccel_output_format', 'vaapi']),
+      )
+      expect(after({ args, flag: '-vf' })).toBe("scale_vaapi=w=-2:h='min(1080,ih)':format=nv12")
+    })
+
     it('keeps HDR on the GPU too, converting its colours to BT.709 rather than tone mapping on the CPU', () => {
       const args = streamArgs({ ...base, video: transcodeHevc({ tonemap: true, encoder: vaapi }) })
       expect(beforeInput(args)).toEqual(expect.arrayContaining(['-hwaccel_output_format', 'vaapi']))

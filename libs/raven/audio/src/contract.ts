@@ -8,6 +8,7 @@ import {
   oneOf,
   isRemoteCommand,
   union,
+  listOf,
 } from '@raven/core'
 
 /**
@@ -34,6 +35,7 @@ export const AUDIO_PLAYER_EVENTS = {
   remote: 'remote',
   browse: 'browse',
   playFromBrowse: 'playFromBrowse',
+  levels: 'levels',
 } as const
 
 /** The ids of the browse tree's top: what CarPlay and Android Auto ask for first, and its tabs. */
@@ -78,6 +80,10 @@ export const isAudioPlayerEvent = union(
     duration: nullable(isNumber),
     isPlaying: isBoolean,
     isBuffering: isBoolean,
+  }),
+  object({
+    type: oneOf([AUDIO_PLAYER_EVENTS.levels]),
+    spectrum: listOf((value): value is number => isNumber(value) && value >= 0 && value <= 1),
   }),
   // The player went on to the next item of its window by itself.
   object({ type: oneOf([AUDIO_PLAYER_EVENTS.advanced]) }),

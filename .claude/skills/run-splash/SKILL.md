@@ -1,6 +1,7 @@
 ---
 name: run-splash
-description: Use when running raven's splash page (`@raven/splash`, maester.tv) locally to try a change in the browser: "run the splash page", "start the splash dev server", "preview the splash build", "open the releases page locally", "run the front door", or http://localhost:5190 not answering.
+description: >-
+  Use when running raven's splash page (`@raven/splash`, maester.tv) locally to try a change in the browser: "run the splash page", "start the splash dev server", "preview the splash build", "open the releases page locally", "run the front door", or http://localhost:5190 not answering.
 ---
 
 # Run the splash page

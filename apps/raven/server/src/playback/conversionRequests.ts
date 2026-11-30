@@ -110,6 +110,7 @@ const pictureOf = async ({
       kind: VIDEO_PLAN_KINDS.transcode,
       encoder: encoding.encoder,
       videoCodec: file.videoCodec,
+      videoBitDepth: file.videoBitDepth,
       tonemap: encoding.tonemap,
       maxHeight,
       quality: playback.quality,
