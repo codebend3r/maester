@@ -267,7 +267,7 @@ class RavenAudioModule : Module() {
       if (!isStopped) sendEvent(AUDIO_EVENT, mapOf("type" to AudioEventTypes.REMOTE, "command" to command))
     }
     service.onLevels = { spectrum ->
-      if (!isStopped) sendEvent(AUDIO_EVENT, mapOf("type" to "levels", "spectrum" to spectrum))
+      if (!isStopped) sendEvent(AUDIO_EVENT, mapOf("type" to AudioEventTypes.LEVELS, "spectrum" to spectrum))
     }
     gate.attach(service)
   }

@@ -1,12 +1,12 @@
-import { useSoundMeter } from '@raven/ui/headless'
-import { Fragment, useEffect, useMemo, useState } from 'react'
-import { AccessibilityInfo, StyleSheet, View } from 'react-native'
+import { useNativeSpectrum } from '@raven/native'
+import { Fragment, useMemo } from 'react'
+import { StyleSheet, View } from 'react-native'
 import Svg, { Circle, Rect } from 'react-native-svg'
 
 import { useTheme } from '@/theme/useTheme'
 
 /** The cover visualizers in the handoff, all driven by the same decoded-audio spectrum. */
-export const EQUALIZER_VISUALIZERS = {
+const EQUALIZER_VISUALIZERS = {
   rounded: 'rounded',
   mirrored: 'mirrored',
   led: 'led',
@@ -26,45 +26,10 @@ type EqualizerProps = {
 
 const BAR_COUNT = 24
 const LED_COUNT = 8
-const POLL_MS = 50
 const MIN_LEVEL = 0.08
-const ACCESSIBILITY_EVENTS = { reduceMotionChanged: 'reduceMotionChanged' } as const
 const clamp = (value: number): number => Math.min(1, Math.max(0, value))
 const raised = (value: number): number => MIN_LEVEL + (1 - MIN_LEVEL) * clamp(value)
 const bandKey = (index: number): string => `band-${index}`
-
-const useSpectrum = (isPlaying: boolean): readonly number[] => {
-  const reader = useSoundMeter((meter) => meter.levels)
-  const [isReduced, setIsReduced] = useState(false)
-  const [levels, setLevels] = useState<readonly number[]>([])
-
-  useEffect(() => {
-    let isActive = true
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .then((value) => {
-        if (isActive) setIsReduced(value)
-      })
-      .catch(() => undefined)
-    const subscription = AccessibilityInfo.addEventListener(
-      ACCESSIBILITY_EVENTS.reduceMotionChanged,
-      setIsReduced,
-    )
-    return () => {
-      isActive = false
-      subscription.remove()
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!isPlaying || isReduced || reader === null) return
-    const read = () => setLevels(reader({ count: BAR_COUNT }))
-    read()
-    const timer = setInterval(read, POLL_MS)
-    return () => clearInterval(timer)
-  }, [isPlaying, reader, isReduced])
-
-  return levels
-}
 
 type DrawingProps = { levels: readonly number[]; width: number; height: number; color: string }
 type Drawing = (props: DrawingProps) => React.JSX.Element
@@ -232,7 +197,7 @@ export const Equalizer = ({
   variant = EQUALIZER_VISUALIZERS.skyline,
 }: EqualizerProps) => {
   const played = useTheme((theme) => theme.palette.played)
-  const levels = useSpectrum(isPlaying)
+  const levels = useNativeSpectrum({ count: BAR_COUNT, isPlaying })
   const Drawing = DRAWINGS[variant]
   return (
     <View

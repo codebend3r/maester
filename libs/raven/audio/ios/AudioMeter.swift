@@ -37,11 +37,11 @@ final class AudioMeter {
         meter.read(buffers, frames: Int(frames.pointee))
       }
     )
-    var made: Unmanaged<MTAudioProcessingTap>?
+    var made: MTAudioProcessingTap?
     let status = MTAudioProcessingTapCreate(
       kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PostEffects, &made
     )
-    guard status == noErr, let tap = made?.takeRetainedValue() else {
+    guard status == noErr, let tap = made else {
       owner.release()
       return nil
     }

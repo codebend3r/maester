@@ -1,6 +1,5 @@
-import { useSoundMeter } from '@raven/ui/headless'
-import { useEffect, useState } from 'react'
-import { AccessibilityInfo, View } from 'react-native'
+import { useNativeSpectrum } from '@raven/native'
+import { View } from 'react-native'
 
 import { ON_PICTURE } from '@raven/wren'
 import { SIZE } from '@/theme/wrenTokens'
@@ -8,42 +7,8 @@ import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
 
 const BAR_COUNT = 4
 const FLOOR = 0.12
-const ACCESSIBILITY_EVENTS = { reduceMotionChanged: 'reduceMotionChanged' } as const
 const clamp = (value: number): number => Math.min(1, Math.max(0, value))
 const bandKey = (index: number): string => `bar-${index}`
-
-const useSpectrum = (isPlaying: boolean): readonly number[] => {
-  const reader = useSoundMeter((meter) => meter.levels)
-  const [isReduced, setIsReduced] = useState(false)
-  const [levels, setLevels] = useState<readonly number[]>([])
-
-  useEffect(() => {
-    let isActive = true
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .then((value) => {
-        if (isActive) setIsReduced(value)
-      })
-      .catch(() => undefined)
-    const subscription = AccessibilityInfo.addEventListener(
-      ACCESSIBILITY_EVENTS.reduceMotionChanged,
-      setIsReduced,
-    )
-    return () => {
-      isActive = false
-      subscription.remove()
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!isPlaying || isReduced || reader === null) return
-    const read = () => setLevels(reader({ count: BAR_COUNT }))
-    read()
-    const timer = setInterval(read, 50)
-    return () => clearInterval(timer)
-  }, [isPlaying, reader, isReduced])
-
-  return levels
-}
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   bars: {
@@ -67,7 +32,7 @@ type EqualizerIndicatorProps = {
 
 export function EqualizerIndicator({ isPlaying, isOnPicture = false }: EqualizerIndicatorProps) {
   const styles = useStyles()
-  const levels = useSpectrum(isPlaying)
+  const levels = useNativeSpectrum({ count: BAR_COUNT, isPlaying })
   return (
     <View
       accessibilityElementsHidden
