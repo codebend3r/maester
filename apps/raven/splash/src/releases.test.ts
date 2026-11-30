@@ -177,6 +177,29 @@ describe('parseReleases with the device catalog', () => {
 })
 
 describe('parseReleases with the Wren catalog', () => {
+  test('separates Wren desktop downloads from its phone and TV APKs', () => {
+    const release = {
+      ...latest,
+      assets: [
+        ...latest.assets,
+        asset({ name: 'wren-0.8.0-arm64.dmg' }),
+        asset({ name: 'wren-0.8.0-arm64.zip' }),
+        asset({ name: 'wren-0.8.0-android.apk' }),
+        asset({ name: 'wren-0.8.0-android-tv.apk' }),
+      ],
+    }
+    const [desktop] = parseReleases({ releases: [release], catalogs: [CATALOGS.wrenDesktop] })
+    expect(desktop?.files.map((file) => file.url)).toEqual([
+      url('wren-0.8.0-arm64.dmg'),
+      url('wren-0.8.0-arm64.zip'),
+    ])
+    const [devices] = parseReleases({ releases: [release], catalogs: [CATALOGS.wren] })
+    expect(devices?.files.map((file) => file.url)).toEqual([
+      url('wren-0.8.0-android.apk'),
+      url('wren-0.8.0-android-tv.apk'),
+    ])
+  })
+
   test("keeps Wren's APK and leaves raven's files out", () => {
     const release = {
       ...latest,

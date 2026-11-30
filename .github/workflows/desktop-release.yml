@@ -1,8 +1,8 @@
 name: 🖥️ Desktop release
 
-# Builds Raven for macOS arm64 and Windows x64 and attaches both to the release of each
-# pushed vX.Y.Z tag (scripts/bump_version.sh --push): the dmg and the setup exe, the two
-# zips, the libmpv sources tarball and one SHA256SUMS over all of them. release.yml still creates that release from the commit log;
+# Builds Raven for macOS arm64 and Windows x64, plus Wren for macOS arm64, for each
+# pushed vX.Y.Z tag (scripts/bump_version.sh --push): the dmgs, setup exe, zips, libmpv
+# sources tarball and one SHA256SUMS. release.yml creates that release from the commit log;
 # this workflow waits for it, uploads the assets with --clobber (a re-run replaces
 # them) and appends the install notes once, then `homebrew` points the Raven cask in
 # maester-tv/homebrew-tap at the new dmg. Only three-number tags run it, so a
@@ -87,7 +87,30 @@ jobs:
       - name: 🗂️ Gather the release assets
         run: bunx nx run @raven/desktop:release:assets
 
-      - name: 📤 Raven release assets
+      - name: 🏷️ Check Wren's tag
+        if: github.event_name == 'push'
+        run: |
+          version=$(jq -r .version apps/wren/wren-desktop/package.json)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::$GITHUB_REF_NAME is not v$version, the version in apps/wren/wren-desktop/package.json."
+            exit 1
+          fi
+
+      # Shares Raven's Developer ID and notarization setup above.
+      - name: 🎵 Make Wren for Mac
+        run: bun run wren:desktop:make
+
+      - name: 🗂️ Gather Wren's release assets
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version apps/wren/wren-desktop/package.json)
+          cp "apps/wren/wren-desktop/out/make/dmg/darwin/arm64/wren-$version-arm64.dmg" \
+            "apps/raven/desktop/out/release/wren-$version-arm64.dmg"
+          ditto -c -k --sequesterRsrc --keepParent \
+            apps/wren/wren-desktop/out/Wren-darwin-arm64/Wren.app \
+            "apps/raven/desktop/out/release/wren-$version-arm64.zip"
+
+      - name: 📤 Raven and Wren release assets
         uses: actions/upload-artifact@v7
         with:
           name: raven-player-release-darwin-arm64-${{ github.sha }}

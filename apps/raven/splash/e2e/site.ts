@@ -41,6 +41,7 @@ export const LINKS = {
   latestRelease: `${REPO_URL}/releases/latest`,
   releasesOnGitHub: `${REPO_URL}/releases`,
   webApp: 'https://raven.maester.tv',
+  wrenWebApp: 'https://wren.maester.tv',
 } as const
 
 /** What each page's navigation is called aloud. */
@@ -63,7 +64,10 @@ export const PAGE_COPY = {
   latestOnGitHub: 'Latest release on GitHub',
   everyVersion: 'Every version',
   forComputers: 'For Macs with Apple silicon and Windows PCs.',
-  wrenUnreleased: 'Wren is still being built and has no release yet',
+  downloadWren: 'Download Wren',
+  forWrenComputers: 'For Macs with Apple silicon.',
+  wrenTvDownload: 'Get Wren for Android TV',
+  wrenTvInstall: 'Install on Android TV',
   asking: 'Asking GitHub for the list.',
   installNotes: 'How to install',
   installOn: ['Android TV', 'Android phones', 'Apple TV, iPhone and iPad'],

@@ -859,3 +859,16 @@ def test_the_standard_checks_run_every_check_at_once_and_cancel_on_a_failure():
     for project in ("apps/raven/web", "apps/wren/wren-web"):
         targets = json.loads((ROOT / project / "package.json").read_text())["nx"]["targets"]
         assert targets["lighthouse"]["cache"] is True
+
+
+def test_android_releases_ship_wrens_tv_apk_beside_its_phone_apk():
+    job = load_workflow("device-release.yml")["jobs"]["android"]
+    wren = {
+        apk["download"]: (apk["project"], apk["folder"], apk["target"])
+        for apk in job["strategy"]["matrix"]["apk"]
+        if apk["prefix"] == "wren"
+    }
+    assert wren == {
+        "android.apk": ("@wren/app", "apps/wren/wren-app", "build:android"),
+        "android-tv.apk": ("@wren/tv", "apps/wren/wren-tv", "build:android-tv"),
+    }

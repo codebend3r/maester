@@ -4,9 +4,9 @@ name: 📱 Android releases
 # (scripts/bump_version.sh --push), for the splash's dev builds page (maester.tv/dev-builds/)
 # to list: raven's device app for Android TV as raven-app-<version>-android-tv.apk, the same
 # app for Android phones as raven-app-<version>-android.apk, and Wren as
-# wren-<version>-android.apk. release.yml creates that release; each job waits for it and
-# uploads with --clobber, so a re-run replaces its APK. Only three-number tags run it: a
-# vX.Y.Z.N build tag never builds the apps.
+# wren-<version>-android.apk and wren-<version>-android-tv.apk. release.yml creates that
+# release; each job waits for it and uploads with --clobber, so a re-run replaces its APK.
+# Only three-number tags run it: a vX.Y.Z.N build tag never builds the apps.
 #
 # A run from the Actions tab names a tag and builds that tag's apps, to give a release that
 # came out before this workflow its APKs: `gh workflow run device-release.yml -f tag=v0.8.10`.
@@ -73,6 +73,12 @@ jobs:
             target: build:android
             prefix: wren
             download: android.apk
+          - name: 🎵 Build and attach the Wren Android TV APK
+            project: '@wren/tv'
+            folder: apps/wren/wren-tv
+            target: build:android-tv
+            prefix: wren
+            download: android-tv.apk
     steps:
       - name: 📥 Checkout the tag
         uses: actions/checkout@v7
