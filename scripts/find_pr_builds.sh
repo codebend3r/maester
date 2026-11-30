@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Finds the builds a push to main can run its end to end jobs on, for the raven-native-select
-# action: the pull request the pushed commit merged, that pull request's head commit, and its passing
-# pull request checks run, whose artifacts are named for the head commit. Run from a checkout of the
-# pushed commit.
+# action: the pull request the pushed commit merged, that pull request's head commit, and its
+# pull request checks run whose ✅ Checks job passed, whose artifacts are named for the head
+# commit. Run from a checkout of the pushed commit.
 #
 # Prints, as lines for GITHUB_OUTPUT: `run_id` and `sha` (the run and the head commit), and
 # `app`, `music` or `desktop` as `true` for each group whose every build the end to end jobs read
@@ -13,6 +13,8 @@
 # Reads GH_TOKEN, REPO (owner/name), SHA (the pushed commit) and EVENT (the workflow's event).
 set -uo pipefail
 
+CHECKS_JOB="✅ Checks"
+
 nothing() {
   echo "::notice::$1, so this run builds what it tests." >&2
   exit 0
@@ -22,8 +24,11 @@ nothing() {
 merged="$(gh api "repos/$REPO/commits/$SHA/pulls" --jq 'map(select(.merged_at != null)) | .[0] // empty | "\(.number) \(.head.sha)"' || true)"
 [ -n "$merged" ] || nothing "No merged pull request names $SHA"
 read -r number head <<< "$merged"
-run="$(gh api "repos/$REPO/actions/workflows/pull-request-checks.yml/runs?head_sha=$head&event=pull_request&status=success&per_page=1" --jq '.workflow_runs[0].id // empty' || true)"
-[ -n "$run" ] || nothing "Pull request #$number has no passing checks run for $head"
+# The run whose ✅ Checks job passed, the check the "Protect main" ruleset requires, not a run that
+# ended green: one job outside it (a cancelled runner) marks the whole run failed after the
+# pull request merged on that check, and main would then find none of its builds.
+run="$(gh api "repos/$REPO/commits/$head/check-runs?check_name=$(jq -rn --arg n "$CHECKS_JOB" '$n|@uri')&per_page=100" --jq '.check_runs | map(select(.conclusion == "success" and (.details_url | test("/actions/runs/")))) | .[0].details_url // empty | capture("/actions/runs/(?<id>[0-9]+)").id' || true)"
+[ -n "$run" ] || nothing "Pull request #$number has no run whose ✅ Checks job passed for $head"
 built="$(gh api --paginate "repos/$REPO/actions/runs/$run/artifacts?per_page=100" --jq '.artifacts[] | select(.expired | not) | .name' || true)"
 
 # Whether the run holds every artifact named, each under the head commit.
