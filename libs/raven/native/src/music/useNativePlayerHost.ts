@@ -1,4 +1,9 @@
-import { AUDIO_PLAYER_EVENTS, type AudioItem, type AudioPlayerEvent, audioPlayer } from '@raven/audio'
+import {
+  AUDIO_PLAYER_EVENTS,
+  type AudioItem,
+  type AudioPlayerEvent,
+  audioPlayer,
+} from '@raven/audio'
 import { type ApiClient, type Track, resampleSpectrum } from '@raven/core'
 import {
   AUDIO_STATES,
@@ -37,17 +42,18 @@ export const useNativePlayerHost = ({
   const rate = useTrackRate({ api, track })
   const spectrum = useRef<readonly number[]>([])
 
-  useEffect(() => {
-    spectrum.current = []
-  }, [track?.id])
-
   useEffect(
-    () => useSoundMeter.getState().claim(({ count }) => resampleSpectrum({ spectrum: spectrum.current, count })),
+    () =>
+      useSoundMeter
+        .getState()
+        .claim(({ count }) => resampleSpectrum({ spectrum: spectrum.current, count })),
     [],
   )
 
   useEffect(() => {
-    audioPlayer.setRate(rate).catch(() => console.warn('Raven could not set how fast the track plays.'))
+    audioPlayer
+      .setRate(rate)
+      .catch(() => console.warn('Raven could not set how fast the track plays.'))
   }, [rate])
 
   const onEvent = useEffectEvent((event: AudioPlayerEvent) => {

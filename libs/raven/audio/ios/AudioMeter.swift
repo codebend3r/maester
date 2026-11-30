@@ -11,9 +11,10 @@ final class AudioMeter {
   init(report: @escaping ([Double]) -> Void) { self.report = report }
 
   func mix(for track: AVAssetTrack) -> AVAudioMix? {
+    let owner = Unmanaged.passRetained(self)
     var callbacks = MTAudioProcessingTapCallbacks(
       version: kMTAudioProcessingTapCallbacksVersion_0,
-      clientInfo: Unmanaged.passRetained(self).toOpaque(),
+      clientInfo: owner.toOpaque(),
       init: { _, info, storage in storage.pointee = info },
       finalize: { tap in
         Unmanaged<AudioMeter>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).release()
@@ -41,7 +42,7 @@ final class AudioMeter {
       kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PostEffects, &made
     )
     guard status == noErr, let tap = made?.takeRetainedValue() else {
-      Unmanaged.passUnretained(self).release()
+      owner.release()
       return nil
     }
     let parameters = AVMutableAudioMixInputParameters(track: track)

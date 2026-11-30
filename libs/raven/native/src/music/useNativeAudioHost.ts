@@ -26,15 +26,21 @@ type UseNativeAudioHostProps = {
 
 /** Opens ticketed tracks or downloads through the shared native player, with its lock-screen and car controls. */
 export const useNativeAudioHost = ({
-  api, server, sourcesFor, plan, car, deviceSpotOf,
+  api,
+  server,
+  sourcesFor,
+  plan,
+  car,
+  deviceSpotOf,
 }: UseNativeAudioHostProps): void => {
   const itemOf = useMemo(
-    () => (track: Track) => audioItemOf({
-      server: { api, sources: sourcesFor(server) },
-      track,
-      platform: DEVICE_AUDIO_PLATFORM,
-      plan,
-    }),
+    () => (track: Track) =>
+      audioItemOf({
+        server: { api, sources: sourcesFor(server) },
+        track,
+        platform: DEVICE_AUDIO_PLATFORM,
+        plan,
+      }),
     [api, server, sourcesFor, plan],
   )
   useNativePlayerHost({ api, itemOf, car, deviceSpotOf })
