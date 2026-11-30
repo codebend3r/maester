@@ -446,7 +446,8 @@ def test_main_reads_a_found_group_from_the_pull_request_s_run_and_builds_the_res
 def test_the_lookup_never_fails_the_run_and_reads_the_pull_request_s_checks(event: str):
     script = FIND_SCRIPT.read_text()
     assert "set -e" not in script
-    assert "pull-request-checks.yml/runs" in script
+    assert "check-runs" in script
+    assert "CHECKS_JOB" in script
     # Not a push: nothing is found, with no call made.
     result = subprocess.run(
         ["bash", str(FIND_SCRIPT)],

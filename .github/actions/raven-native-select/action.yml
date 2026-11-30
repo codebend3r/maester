@@ -11,7 +11,7 @@ description: >-
 # selects every group too.
 #
 # On a push to main it looks for the pull request the pushed commit merged, that pull request's
-# head commit and its passing checks run, whose artifacts are named for the head commit. A group
+# head commit and its checks run whose ✅ Checks job passed, whose artifacts are named for the head commit. A group
 # is found only when every build main's flows read is among them and has not expired; a group not
 # found is planned as one to build, which main, building nothing, fails its end to end job on. A
 # lookup that fails finds nothing, so it never fails the run, and a run that is no push finds
