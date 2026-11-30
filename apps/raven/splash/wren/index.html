@@ -70,6 +70,10 @@
             <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#github" /></svg>
             <span>Source</span>
           </a>
+          <a href="/dev-builds/">
+            <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#flask-conical" /></svg>
+            <span>Dev builds</span>
+          </a>
           <a href="/raven/">
             <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#film" /></svg>
             <span>Raven</span>
@@ -86,15 +90,28 @@
           screen locked.
         </p>
         <div class="actions">
-          <a class="action action-quiet" href="/raven/">
-            <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#hard-drive" /></svg>
-            <span>Start with Raven</span>
+          <details class="download" id="download">
+            <summary class="action action-primary">
+              <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#download" /></svg>
+              <span id="download-title">Download Wren</span>
+            </summary>
+            <ul class="download-menu" id="download-menu">
+              <li>
+                <a class="file-link" href="https://github.com/codebend3r/maester/releases/latest">
+                  <span>Latest release on GitHub</span>
+                </a>
+              </li>
+            </ul>
+          </details>
+          <a class="action action-quiet" href="https://wren.maester.tv">
+            <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#globe" /></svg>
+            <span>Open the web app</span>
           </a>
         </div>
-        <p class="fine">
-          For iPhone, iPad and Android phones. Wren is still being built and has no release yet; it
-          signs in with your Raven account.
+        <p class="fine" id="release-note">
+          <span>For Macs with Apple silicon. </span><a href="/dev-builds/">Every version</a>
         </p>
+        <p class="fine">Wren signs in with your Raven account.</p>
       </div>
     </header>
 
@@ -133,6 +150,34 @@
           </li>
         </ul>
       </section>
+
+      <section class="screens" aria-labelledby="dev-builds-title">
+        <div class="screens-card">
+          <div class="screens-copy">
+            <h2 id="dev-builds-title">Dev builds</h2>
+            <p>
+              Listen on Android TV with Wren's APK. These are test builds and need an approved Raven
+              account.
+            </p>
+            <a class="action action-primary" href="/dev-builds/">
+              <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#tv-minimal" /></svg>
+              <span>Get Wren for Android TV</span>
+            </a>
+          </div>
+          <article class="install-note">
+            <h2>Install on Android TV</h2>
+            <ol>
+              <li>Install Downloader from the Play Store on the TV.</li>
+              <li>In the TV's settings, allow Downloader to install unknown apps.</li>
+              <li>
+                In Downloader, open <strong>maester.tv/tv</strong> and pick the newest
+                <strong>Wren for Android TV, APK</strong>.
+              </li>
+            </ol>
+            <p>A newer APK installs over the one you have and keeps your sign-in.</p>
+          </article>
+        </div>
+      </section>
     </main>
 
     <footer class="colophon">
@@ -143,6 +188,7 @@
       <nav class="colophon-links" aria-label="Footer">
         <a href="https://github.com/codebend3r/maester">Source</a>
         <a href="/raven/">Raven</a>
+        <a href="/dev-builds/">Dev builds</a>
       </nav>
     </footer>
 

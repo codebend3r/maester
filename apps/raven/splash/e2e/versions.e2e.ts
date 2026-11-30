@@ -100,9 +100,7 @@ test.describe('Dev builds', () => {
 
     const newestFiles = items.first().getByRole('list').getByRole('link')
     await expect(newestFiles).toHaveCount(
-      [CATALOGS.desktop, CATALOGS.devices, CATALOGS.wren].flatMap((catalog) =>
-        Object.keys(catalog.downloads),
-      ).length,
+      Object.values(CATALOGS).flatMap((catalog) => Object.keys(catalog.downloads)).length,
     )
     await expect(
       newestFiles.filter({ hasText: CATALOGS.wren.downloads['android.apk'].label }),

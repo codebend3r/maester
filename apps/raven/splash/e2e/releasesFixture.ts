@@ -75,6 +75,9 @@ export const GITHUB_RELEASES = [
       asset({ tag: 'v1.2.0', name: 'raven-app-1.2.0-android-tv.apk', size: 64_700_000 }),
       asset({ tag: 'v1.2.0', name: 'raven-app-1.2.0-android.apk', size: 61_200_000 }),
       asset({ tag: 'v1.2.0', name: 'wren-1.2.0-android.apk', size: 48_900_000 }),
+      asset({ tag: 'v1.2.0', name: 'wren-1.2.0-android-tv.apk', size: 49_100_000 }),
+      asset({ tag: 'v1.2.0', name: 'wren-1.2.0-arm64.dmg', size: 95_000_000 }),
+      asset({ tag: 'v1.2.0', name: 'wren-1.2.0-arm64.zip', size: 92_000_000 }),
     ],
   },
   {

@@ -4,7 +4,7 @@ import { SPLASH_COPY } from '@/copy'
 const REPO_URL = 'https://github.com/codebend3r/maester'
 
 /** The splash's own pages. */
-export const PATHS = { versions: '/releases/' } as const
+export const PATHS = { versions: '/releases/', devBuilds: '/dev-builds/' } as const
 
 /*
  * GitHub's releases, newest first, a page at a time. CI tags every merge as a build
@@ -43,6 +43,9 @@ type Download = { platform: Platform; label: string }
 /** How one workflow names its files, `<prefix>-<version>-<download>`, and the downloads it ships. */
 export type Catalog = { fileName: RegExp; downloads: Readonly<Record<string, Download>> }
 
+// Wren's desktop and device files share one naming scheme and differ by suffix.
+const WREN_FILE_NAME = /^wren-\d+\.\d+\.\d+-(.+)$/
+
 /**
  * The files each release workflow ships, one row per download. desktop-release.yml names
  * Raven's raven-player-<version>-<download>; Intel Macs are not built, so x64 is always
@@ -66,10 +69,18 @@ export const CATALOGS = {
       'android.apk': { platform: PLATFORMS.androidPhone, label: 'Android phones, APK' },
     },
   },
+  wrenDesktop: {
+    fileName: WREN_FILE_NAME,
+    downloads: {
+      'arm64.dmg': { platform: PLATFORMS.mac, label: 'Wren for Mac, disk image' },
+      'arm64.zip': { platform: PLATFORMS.mac, label: 'Wren for Mac, zip archive' },
+    },
+  },
   wren: {
-    fileName: /^wren-\d+\.\d+\.\d+-(.+)$/,
+    fileName: WREN_FILE_NAME,
     downloads: {
       'android.apk': { platform: PLATFORMS.androidPhone, label: 'Wren for Android phones, APK' },
+      'android-tv.apk': { platform: PLATFORMS.androidTv, label: 'Wren for Android TV, APK' },
     },
   },
 } as const satisfies Record<string, Catalog>
