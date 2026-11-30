@@ -2,7 +2,7 @@ import { type ApiClient, type Library, libraryIconOf } from '@raven/core'
 import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
-import { type ComponentType, useState } from 'react'
+import { useState } from 'react'
 
 import { useOwnerId } from '@/account/useOwnerId'
 import { LibrariesPage, LibraryCard, Loading } from '@/layouts'
@@ -17,16 +17,12 @@ import { ROUTE_TARGETS, hrefOf } from '@/routes'
 import { LIBRARIES_COPY } from '@/screens/copy'
 import { useLibraryCardWork } from '@/screens/libraryCardWork'
 
-/** Whose card it is: the owner's carries Pin and the library's buttons, folded away until opened; anyone else's carries Pin and opens the library. */
-const CARD_ROLES = { owner: 'owner', viewer: 'viewer' } as const
-
-type CardRole = (typeof CARD_ROLES)[keyof typeof CARD_ROLES]
-
 /** What every card is drawn from, whoever's it is. */
 type LibraryEntryProps = {
   api: ApiClient
   library: Library
   card: Omit<LibraryCardProps, 'toggle' | 'pin' | 'lines' | 'actions'>
+  isOwner: boolean
   onToggle: () => void
 }
 
@@ -44,39 +40,29 @@ const useCardPin = (library: Library): LibraryCardPin | null => {
   )
 }
 
-/** The owner's card: the chevron opens its buttons and how its work stands, as the web's card does. */
-const OwnerLibraryCard = ({ api, library, card, onToggle }: LibraryEntryProps) => {
+/**
+ * One card for every account: Pin for anyone, and for the owner the chevron that opens the
+ * library's buttons and how its work stands, as the web's card does. Who the owner is comes
+ * from `GET /api/me`, which can answer after the cards are drawn, so the card never changes its
+ * component for it, or every card would mount again under a press that landed meanwhile and
+ * lose the opener the remote returns to.
+ */
+const LibraryEntry = ({ api, library, card, isOwner, onToggle }: LibraryEntryProps) => {
   const { actions, lines } = useLibraryCardWork({ api, library })
   const pin = useCardPin(library)
+  const showMore = card.isOpen
+    ? LIBRARIES_COPY.showLess(library.name)
+    : LIBRARIES_COPY.showMore(library.name)
   return (
     <LibraryCard
       {...card}
       pin={pin}
-      actions={actions}
-      lines={lines}
-      toggle={{
-        name: card.isOpen
-          ? LIBRARIES_COPY.showLess(library.name)
-          : LIBRARIES_COPY.showMore(library.name),
-        onPress: onToggle,
-      }}
+      actions={isOwner ? actions : []}
+      lines={isOwner ? lines : []}
+      toggle={isOwner ? { name: showMore, onPress: onToggle } : null}
     />
   )
 }
-
-/**
- * Anyone else's card: its picture, icon, name and counts, pressed to open the library, and Pin,
- * since every account may make the owner's default pins its own.
- */
-const ViewerLibraryCard = ({ library, card }: LibraryEntryProps) => {
-  const pin = useCardPin(library)
-  return <LibraryCard {...card} actions={[]} lines={[]} pin={pin} toggle={null} />
-}
-
-const LIBRARY_CARDS = {
-  [CARD_ROLES.owner]: OwnerLibraryCard,
-  [CARD_ROLES.viewer]: ViewerLibraryCard,
-} as const satisfies Record<CardRole, ComponentType<LibraryEntryProps>>
 
 type LibraryCardsProps = {
   session: AppQueries
@@ -90,7 +76,6 @@ const LibraryCards = ({ session, libraries, notice }: LibraryCardsProps) => {
   const ownerId = useOwnerId(session)
   const pictures = usePictures({ server: session.server, api: session.api })
   const [openIds, setOpenIds] = useState<ReadonlySet<number>>(new Set())
-  const Card = LIBRARY_CARDS[ownerId === null ? CARD_ROLES.viewer : CARD_ROLES.owner]
   const pictureOf = ({ backdrop }: Library): Picture | null =>
     backdrop === null || pictures === null
       ? null
@@ -110,9 +95,10 @@ const LibraryCards = ({ session, libraries, notice }: LibraryCardsProps) => {
       title={LIBRARIES_COPY.title}
     >
       {libraries.map((library, index) => (
-        <Card
+        <LibraryEntry
           key={library.id}
           api={session.api}
+          isOwner={ownerId !== null}
           card={{
             place: `library:${library.id}`,
             name: library.name,
