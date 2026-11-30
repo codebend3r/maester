@@ -22,7 +22,6 @@
     "lighthouse:mobile": "lhci autorun --upload.outputDir=.lighthouseci/mobile",
     "lint:css": "gale \"src/**/*.scss\"",
     "lint:css:fix": "gale --fix \"src/**/*.scss\"",
-    "lint:py": "uv run --project ../../sparrow/api ruff check --config ../../sparrow/api/pyproject.toml .",
     "lint:ts": "oxlint",
     "lint:ts:fix": "oxlint --fix",
     "one-command-per-script": "bash ../../../scripts/check_one_command_per_script.sh",
@@ -88,7 +87,6 @@
       "test:watch",
       "dead-code",
       "dead-css",
-      "lint:py",
       "one-command-per-script",
       "spellcheck",
       "lighthouse",
@@ -156,13 +154,6 @@
               "typescript"
             ]
           }
-        ]
-      },
-      "lint:py": {
-        "cache": true,
-        "inputs": [
-          "{projectRoot}/**/*.py",
-          "{workspaceRoot}/apps/sparrow/api/pyproject.toml"
         ]
       },
       "one-command-per-script": {
