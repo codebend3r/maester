@@ -24,6 +24,7 @@ export const transcodeOf = (over: TranscodeOfProps = {}): TranscodePlan => ({
   kind: VIDEO_PLAN_KINDS.transcode,
   encoder: SOFTWARE,
   videoCodec: VIDEO_CODECS.h264,
+  videoBitDepth: 8,
   tonemap: false,
   maxHeight: MAX_HEIGHTS.fullHd,
   quality: QUALITIES.medium,

@@ -1,6 +1,7 @@
 ---
 name: run-wren-web
-description: Use when running Wren's web app (`@wren/web`) locally to try a change in the browser: "run wren", "start the wren dev server", "run wren web", "start wren locally", "run wren on the fixture", or http://localhost:5185 not answering or answering 502 on /api because nothing listens on :8484.
+description: >-
+  Use when running Wren's web app (`@wren/web`) locally to try a change in the browser: "run wren", "start the wren dev server", "run wren web", "start wren locally", "run wren on the fixture", or http://localhost:5185 not answering or answering 502 on /api because nothing listens on :8484.
 ---
 
 # Run Wren on the web

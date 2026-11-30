@@ -1,6 +1,7 @@
 ---
 name: run-raven-web
-description: Use when running raven's web app locally against a local backend to try a change in the browser: "run raven web", "run raven locally", "start the raven dev server", "run the web app with a local backend", "start raven's server and Vite", "get started on this worktree", a local Home that says "Nothing to show yet" because the database is empty, or http://localhost:5175 answering 502 on /api because nothing listens on :8484.
+description: >-
+  Use when running raven's web app locally against a local backend to try a change in the browser: "run raven web", "run raven locally", "start the raven dev server", "run the web app with a local backend", "start raven's server and Vite", "get started on this worktree", a local Home that says "Nothing to show yet" because the database is empty, or http://localhost:5175 answering 502 on /api because nothing listens on :8484.
 ---
 
 # Run raven web with a local backend

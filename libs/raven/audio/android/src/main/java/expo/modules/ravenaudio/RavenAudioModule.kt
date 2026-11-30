@@ -266,6 +266,9 @@ class RavenAudioModule : Module() {
     service.onRemote = { command ->
       if (!isStopped) sendEvent(AUDIO_EVENT, mapOf("type" to AudioEventTypes.REMOTE, "command" to command))
     }
+    service.onLevels = { spectrum ->
+      if (!isStopped) sendEvent(AUDIO_EVENT, mapOf("type" to "levels", "spectrum" to spectrum))
+    }
     gate.attach(service)
   }
 
@@ -275,6 +278,7 @@ class RavenAudioModule : Module() {
     ticker.removeCallbacks(tick)
     service.player.removeListener(listener)
     service.onRemote = null
+    service.onLevels = null
     attached = null
     isStopped = true
     window.close()

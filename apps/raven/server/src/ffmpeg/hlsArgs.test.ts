@@ -166,6 +166,39 @@ describe('hlsArgs', () => {
     )
   })
 
+  it.each([PLAYBACK_MODES.remux, PLAYBACK_MODES.transcode])(
+    'keeps FLAC audio in %s segments with FFmpeg experimental compatibility',
+    (mode) => {
+      const args = argsFor({
+        from: 0,
+        mode,
+        audio: { ...aac, codec: HLS_COPY_AUDIO_CODECS.flac },
+      })
+      expect(args[args.indexOf('-c:a') + 1]).toBe('copy')
+      expect(args[args.indexOf('-segment_format_options') + 1]).toContain('strict=experimental')
+    },
+  )
+
+  it('transcodes High 10 H.264 with CPU decoding and VAAPI encoding', () => {
+    const args = hlsArgs({
+      source: {
+        ...source,
+        video: transcodeOf({
+          videoCodec: VIDEO_CODECS.h264,
+          videoBitDepth: 10,
+          encoder: { kind: ENCODER_KINDS.vaapi, device: '/dev/dri/renderD128' },
+        }),
+      },
+      from: 0,
+      folder: '/d/hls/abc',
+      seekKeyframes: null,
+      dialect: DIALECT,
+    })
+    expect(args).not.toContain('-hwaccel')
+    expect(args[args.indexOf('-vf') + 1]).toBe("scale=w=-2:h='min(1080,ih)',format=nv12,hwupload")
+    expect(args[args.indexOf('-c:v') + 1]).toBe('h264_vaapi')
+  })
+
   it('lets the last segment run to the end', () => {
     const args = argsFor({ from: 8, mode: PLAYBACK_MODES.remux })
     const [end = ''] = (args[args.indexOf('-segment_times') + 1] ?? '').split(',')

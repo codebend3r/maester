@@ -1,7 +1,10 @@
 package expo.modules.ravenaudio
 
+import android.content.Context
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -13,7 +16,12 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioCapabilities
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.session.LibraryResult
@@ -221,6 +229,9 @@ class RavenAudioService : MediaLibraryService() {
   /** Hears the remote commands; the module sets it while it lives. */
   var onRemote: ((RemoteCommand) -> Unit)? = null
 
+  /** A read-only spectrum of the decoded music, independent of the UI drawing it. */
+  var onLevels: ((List<Double>) -> Unit)? = null
+
   override fun onCreate() {
     super.onCreate()
     val attributes = AudioAttributes.Builder()
@@ -231,7 +242,22 @@ class RavenAudioService : MediaLibraryService() {
      * ExoPlayer takes audio focus and pauses for a call or when headphones come out; the
      * module reports that pause through its state events.
      */
-    val made = ExoPlayer.Builder(this)
+    val main = Handler(Looper.getMainLooper())
+    val meter = AudioMeter { spectrum ->
+      main.post { if (player.isPlaying) onLevels?.invoke(spectrum) }
+    }
+    val renderers = object : DefaultRenderersFactory(this) {
+      override fun buildAudioSink(
+        context: Context,
+        enableFloatOutput: Boolean,
+        enableAudioOutputPlaybackParams: Boolean,
+      ): AudioSink = DefaultAudioSink.Builder(context)
+        .setAudioCapabilities(AudioCapabilities.DEFAULT_AUDIO_CAPABILITIES)
+        .setEnableFloatOutput(false)
+        .setAudioProcessors(arrayOf(TeeAudioProcessor(meter)))
+        .build()
+    }
+    val made = ExoPlayer.Builder(this, renderers)
       .setAudioAttributes(attributes, true)
       .setHandleAudioBecomingNoisy(true)
       .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -253,6 +279,7 @@ class RavenAudioService : MediaLibraryService() {
     RavenBrowse.onLateAnswer = null
     observers.forEach { it.onDestroyed(this) }
     onRemote = null
+    onLevels = null
     session?.release()
     session = null
     player.release()

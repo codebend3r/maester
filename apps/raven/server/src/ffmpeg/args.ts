@@ -225,6 +225,7 @@ export type TranscodePlan = {
   kind: typeof VIDEO_PLAN_KINDS.transcode
   encoder: VideoEncoder
   videoCodec: string | null
+  videoBitDepth: number | null
   tonemap: boolean
   /** The frame it is scaled down to, and how hard it is squeezed: the playback settings. */
   maxHeight: number
@@ -313,8 +314,9 @@ type TranscodeVideoProps = Omit<TranscodePlan, 'kind' | 'burn'> & {
  *
  * - Software: libx264 on the CPU, as fast as quality allows.
  * - VideoToolbox: the Mac's media engine decodes (HEVC included) and encodes.
- * - VAAPI: an H.264 or HEVC file stays on the GPU from decode through scale
- *   to encode. HDR stays there too, its colours converted to BT.709 instead
+ * - VAAPI: 8-bit H.264 and HEVC stay on the GPU from decode through scale
+ *   to encode. High 10 H.264 decodes on the CPU and uploads for encoding.
+ *   HDR stays on the GPU too, its colours converted to BT.709 instead
  *   of tone mapped: a NAS-class CPU tone maps 1080p at about 1.6 fps (seen
  *   on a Celeron J4125), and the GPU's own tone mapper takes HDR10 only. HLG,
  *   what phones record, is made to look right on SDR screens without it.
@@ -323,6 +325,7 @@ type TranscodeVideoProps = Omit<TranscodePlan, 'kind' | 'burn'> & {
 const transcodeVideo = ({
   encoder,
   videoCodec,
+  videoBitDepth,
   tonemap,
   maxHeight,
   quality,
@@ -357,8 +360,10 @@ const transcodeVideo = ({
 
   if (encoder.kind === ENCODER_KINDS.vaapi) {
     const device = ['-init_hw_device', `vaapi=va:${encoder.device}`, '-filter_hw_device', 'va']
-    // A subtitle is laid over frames in memory, so a burn decodes on the CPU and uploads after.
-    const gpuDecode = burn === null && videoCodec != null && GPU_DECODES.has(videoCodec)
+    // VAAPI cannot decode High 10 H.264; a subtitle burn also needs frames in CPU memory.
+    const isHigh10 = videoCodec === VIDEO_CODECS.h264 && (videoBitDepth ?? 8) > 8
+    const gpuDecode =
+      burn === null && !isHigh10 && videoCodec != null && GPU_DECODES.has(videoCodec)
     const toBt709 = tonemap
       ? ':out_color_matrix=bt709:out_color_primaries=bt709:out_color_transfer=bt709:out_range=tv'
       : ''
@@ -415,6 +420,7 @@ export const encoderTestArgs = (encoder: VideoEncoder): string[] => {
   const { input, output } = transcodeVideo({
     encoder,
     videoCodec: null,
+    videoBitDepth: null,
     tonemap: false,
     maxHeight: MAX_HEIGHTS.fullHd,
     quality: QUALITIES.medium,

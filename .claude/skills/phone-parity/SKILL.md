@@ -1,6 +1,7 @@
 ---
 name: phone-parity
-description: Use when raven's web app on a phone should look and behave like the device app on an iPhone or an Android phone, or to audit and fix the drift between them: "phone parity", "run the phone parity skill", "the web app on mobile looks terrible", "make mobile web match the iOS app", "mobile web vs the iPhone app", "check the phone layouts match", "parity between mobile web and the phone apps", or after a change to a touch layout in `apps/raven/app` or to a page of `apps/raven/web` at phone width.
+description: >-
+  Use when raven's web app on a phone should look and behave like the device app on an iPhone or an Android phone, or to audit and fix the drift between them: "phone parity", "run the phone parity skill", "the web app on mobile looks terrible", "make mobile web match the iOS app", "mobile web vs the iPhone app", "check the phone layouts match", "parity between mobile web and the phone apps", or after a change to a touch layout in `apps/raven/app` or to a page of `apps/raven/web` at phone width.
 ---
 
 # Phone parity: the web on a phone, iPhone and Android phone

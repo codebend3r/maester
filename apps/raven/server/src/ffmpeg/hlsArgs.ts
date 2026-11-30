@@ -47,15 +47,20 @@ export const hlsAudioArgs = (track: Pick<AudioTrack, 'codec' | 'channels'>): str
 const SEGMENT_MP4_OPTIONS =
   'movflags=frag_keyframe+empty_moov+default_base_moof+frag_discont+delay_moov:use_editlist=0:avoid_negative_ts=disabled'
 
+const EXPERIMENTAL_COMPLIANCE = 'experimental'
+
 /**
- * The segment muxer hands its MP4 muxer these options but not its own
- * compliance level, so a Dolby Vision copy's `strict=unofficial`, without
- * which the init segment gets no `dvcC` box, goes in here as well.
+ * Compliance must reach the inner MP4 muxer: FFmpeg 5.1 requires experimental for FLAC,
+ * and a Dolby Vision copy needs unofficial to keep its configuration box.
  */
-const segmentMp4Options = (video: PicturePlan): string =>
-  video.kind === VIDEO_PLAN_KINDS.copy && isDolbyVisionCopy(video)
+const segmentMp4Options = ({ video, audio }: HlsSource): string => {
+  if (audio?.codec === HLS_COPY_AUDIO_CODECS.flac) {
+    return `${SEGMENT_MP4_OPTIONS}:strict=${EXPERIMENTAL_COMPLIANCE}`
+  }
+  return video.kind === VIDEO_PLAN_KINDS.copy && isDolbyVisionCopy(video)
     ? `${SEGMENT_MP4_OPTIONS}:strict=${UNOFFICIAL_COMPLIANCE}`
     : SEGMENT_MP4_OPTIONS
+}
 
 /** How far a remux's cut may sit from its boundary: the truncated keyframe times' error. */
 const REMUX_CUT_TOLERANCE = 0.005
@@ -316,7 +321,7 @@ export const hlsArgs = ({
     '-segment_format',
     'mp4',
     '-segment_format_options',
-    segmentMp4Options(source.video),
+    segmentMp4Options(source),
     '-segment_times',
     times.map(secondsArg).join(','),
     '-segment_time_delta',

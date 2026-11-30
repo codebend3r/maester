@@ -1,6 +1,7 @@
 ---
 name: build-all-apps
-description: Use when building every app, raven and Wren, and putting them on every physical device at once: "build all the apps", "build and deploy everything", "put this branch on all my devices", "build raven and Wren for the Apple TV, Google TV, iPads and iPhone", "update every device", "check everything builds". Builds the working tree and installs raven on the Google TV Streamer, the Apple TV, both iPads and the iPhone, and Wren on the Google TV Streamer, the Apple TV, both iPads and the iPhone. Packages Raven for Mac without installing it. Covers the order, the commands, what a Mac cannot build (Windows) and how long each takes.
+description: >-
+  Use when building every app, raven and Wren, and putting them on every physical device at once: "build all the apps", "build and deploy everything", "put this branch on all my devices", "build raven and Wren for the Apple TV, Google TV, iPads and iPhone", "update every device", "check everything builds". Builds the working tree and installs raven on the Google TV Streamer, the Apple TV, both iPads and the iPhone, and Wren on the Google TV Streamer, the Apple TV, both iPads and the iPhone. Packages Raven for Mac without installing it. Covers the order, the commands, what a Mac cannot build (Windows) and how long each takes.
 ---
 
 # Build every app and put it on every device

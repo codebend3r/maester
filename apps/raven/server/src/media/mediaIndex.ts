@@ -46,6 +46,7 @@ export type MediaFile = {
   mtimeMs: number
   duration: number | null
   videoCodec: string | null
+  videoBitDepth: number | null
   hdr: boolean
   thumbnail: ThumbnailState
 }
@@ -59,6 +60,7 @@ type FileRow = {
   mtime_ms: number
   duration: number | null
   video_codec: string | null
+  video_bit_depth: number | null
   hdr: number
   thumbnail: string
 }
@@ -144,8 +146,8 @@ export class MediaIndex {
   fileOf(id: number): MediaFile | null {
     const row = this.db
       .prepare<[number], FileRow>(
-        `SELECT id, library_id, path, file_name, container, mtime_ms, duration, video_codec, hdr,
-                thumbnail
+        `SELECT id, library_id, path, file_name, container, mtime_ms, duration, video_codec,
+                video_bit_depth, hdr, thumbnail
            FROM media WHERE id = ?`,
       )
       .get(id)
@@ -159,6 +161,7 @@ export class MediaIndex {
       mtimeMs: row.mtime_ms,
       duration: row.duration,
       videoCodec: row.video_codec,
+      videoBitDepth: row.video_bit_depth,
       hdr: row.hdr === 1,
       thumbnail: isThumbnailState(row.thumbnail) ? row.thumbnail : 'pending',
     }
