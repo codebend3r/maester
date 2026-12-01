@@ -84,13 +84,15 @@ KINDS: dict[TitleKind, frozenset[str]] = {
     "movie": frozenset({"movies", "animeMovies", "familyMovies", "documentaries"}),
     "show": frozenset({"shows", "animeShows", "familyShows"}),
 }
+# The narrowest file width that counts as 4K.
+UHD_WIDTH = 3000
 
 
 def quality_of(width: int | None) -> str | None:
     """The resolution a file's width means, the way release names say it."""
     if not width:
         return None
-    if width >= 3000:
+    if width >= UHD_WIDTH:
         return "4K"
     if width >= 1800:
         return "1080p"
@@ -276,7 +278,6 @@ def _listed(kind: TitleKind, listing: Any, library_id: int, name: str) -> list[R
     return [RavenTitle.from_movie(m, name) for m in listing]
 
 
-UHD_WIDTH = 3000
 CODEC_NAMES = {"h264": "H.264", "hevc": "HEVC", "av1": "AV1", "vp9": "VP9", "mpeg4": "MPEG-4"}
 
 

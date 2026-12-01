@@ -1,6 +1,7 @@
 import { mkdir, open, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import type { PartFile } from '@/main/downloads/fetchFile'
-import { isMissingFile, type StateFs } from '@/main/stateStore'
+import { isMissingFile } from '@shared/desktop'
+import type { StateFs } from '@/main/stateStore'
 
 // Node's file system as main's services take it: each call shaped for the seam it fills.
 

@@ -4,7 +4,7 @@ import {
   FORMER_LIST_MS,
   formerPartitions,
 } from '@/main/servers/formerSessions'
-import { ERROR_CODES } from '@/main/stateStore'
+import { ERROR_CODES } from '@shared/desktop'
 import { fakeTimers } from '@/main/test/playerFakes'
 
 const ID_A = '0f4e2a4c-1b8c-4f9e-9e21-6f1f0f1d2c3a'
@@ -66,7 +66,7 @@ describe('clearFormerPartitions', () => {
       dir: DIR,
       fs: {
         readdir: () =>
-          Promise.reject(Object.assign(new Error('missing'), { code: ERROR_CODES.enoent })),
+          Promise.reject(Object.assign(new Error('missing'), { code: ERROR_CODES.missingFile })),
         remove: async () => {},
       },
       warn: (message) => {

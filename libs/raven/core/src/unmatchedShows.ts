@@ -1,5 +1,5 @@
 import type { MediaItem } from '@/contract'
-import { parseEpisodeName, seasonFolderNumber } from '@/naming'
+import { parseEpisodeName, seasonFolderNumber } from '@/naming/episodeNames'
 
 /** A show folder's files no show was found for, as one entry. */
 export type UnmatchedShow = {

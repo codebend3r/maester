@@ -339,8 +339,9 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
     const { downloadId } = entry
     // Only the server in use is fetched from: another's file waits for it, as it stands.
     if (!deps.server.isInUse(entry.serverId)) return
+    const parts = partsOf(entry)
     // A crash between the rename and the next save leaves the video whole and the file not ready.
-    const whole = await fs.size(mediaPathFor(partsOf(entry)))
+    const whole = await fs.size(mediaPathFor(parts))
     if (signal.aborted) return
     if (whole === entry.size) {
       store.update((state) => finish({ state, downloadId }))
@@ -354,7 +355,7 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
     // A pause or a failure that came while the ticket was read stands, and this run lets go.
     const started = entryById({ state: store.read(), downloadId })
     if (started === null || started.status.kind !== DOWNLOAD_STATUS_KINDS.downloading) return
-    await fs.mkdir(entryDirFor(partsOf(entry)))
+    await fs.mkdir(entryDirFor(parts))
     if (signal.aborted) return
     /*
      * The server checks an account ticket when each request starts and keeps it five minutes, so
@@ -363,7 +364,7 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
     const sidecars = await sidecarsFor({ job, access })
     if (signal.aborted) return
     if (!(await fetchVideo({ job, access, hasRetried: false })) || signal.aborted) return
-    await fs.rename({ from: partPathFor(partsOf(entry)), to: mediaPathFor(partsOf(entry)) })
+    await fs.rename({ from: partPathFor(parts), to: mediaPathFor(parts) })
     // The video is in place, so the file is ready whatever was asked of it meanwhile.
     store.update((state) =>
       finish({ state: setSidecars({ state, downloadId, sidecars }), downloadId }),

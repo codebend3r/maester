@@ -25,8 +25,8 @@ import {
   DOWNLOAD_STATUSES,
   type DownloadEntry,
   downloadKeyOf,
-  useDownloads,
-} from '@/downloads/downloadStore'
+} from '@/downloads/downloadEntries'
+import { useDownloads } from '@/downloads/downloadStore'
 import { queryClient } from '@/queryClient'
 import { useWrenAccount } from '@raven/wren-native'
 import { WREN_PAGES } from '@raven/wren-native/headless'

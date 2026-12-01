@@ -2,7 +2,7 @@ import { type Track, artistNames, playlistFactsOf } from '@raven/core'
 import { BROWSE_KINDS, type BrowseTarget, browseIdOf } from '@raven/native/headless'
 
 import { COUNTS_COPY, countsLineOf, factsLineOf } from '@raven/wren'
-import { type DownloadsValues, downloadKeyOf, usedBytesOf } from '@/downloads/downloadStore'
+import { type DownloadsValues, downloadKeyOf, usedBytesOf } from '@/downloads/downloadEntries'
 import { downloadedLibraryOf } from '@/downloads/downloadViews'
 
 /** One downloaded album or playlist as its row shows it, and what it plays. */

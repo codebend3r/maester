@@ -1,10 +1,10 @@
 import { type ComponentRef, useEffect, useRef, useState } from 'react'
 import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import { useReduceMotion } from '@/stores/reduceMotion'
 import { useSearchFocus } from '@/stores/searchFocus'
 import { useTheme } from '@/theme/useTheme'
+import { type FadeStop, VerticalFade } from '@/layouts/VerticalFade'
 
 /** How far down the screen the fade reaches, as the web's `25dvh`. */
 const FADE_SHARE = 0.25
@@ -15,7 +15,10 @@ const FADE_MS = 200
 const FADE_ID = 'searchFade'
 
 /** The fade's two ends: the deep ground, solid at the screen's top, clear at its foot. */
-const FADE_STOPS = { solid: 1, clear: 0 } as const
+const FADE_STOPS = [
+  { offset: 0, opacity: 1 },
+  { offset: 1, opacity: 0 },
+] as const satisfies readonly FadeStop[]
 
 /**
  * The web search's focus fade: while a search field holds the focus, the deepest ground fades
@@ -48,15 +51,13 @@ export const SearchFade = () => {
           { left: -origin.x, top: -origin.y, width, height: fadeHeight, opacity },
         ]}
       >
-        <Svg height={fadeHeight} width={width}>
-          <Defs>
-            <LinearGradient id={FADE_ID} x1="0" x2="0" y1="0" y2="1">
-              <Stop offset={0} stopColor={deep} stopOpacity={FADE_STOPS.solid} />
-              <Stop offset={1} stopColor={deep} stopOpacity={FADE_STOPS.clear} />
-            </LinearGradient>
-          </Defs>
-          <Rect fill={`url(#${FADE_ID})`} height={fadeHeight} width={width} />
-        </Svg>
+        <VerticalFade
+          colour={deep}
+          height={fadeHeight}
+          id={FADE_ID}
+          stops={FADE_STOPS}
+          width={width}
+        />
       </Animated.View>
     </View>
   )

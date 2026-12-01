@@ -1,5 +1,5 @@
 import { parseJson } from '@/main/parseJson'
-import type { Timers } from '@shared/desktop'
+import { isMissingFile, type Timers } from '@shared/desktop'
 import { EMPTY_STATE, isPlayerState, type PlayerState, upgradeState } from '@/main/playerState'
 
 type WriteFileProps = { path: string; data: string }
@@ -31,18 +31,6 @@ export type JsonStoreOptions<T> = {
   /** `initial` is not what the file holds (an upgrade read it), so the next flush writes it. */
   isInitialUnsaved?: boolean
 }
-
-/** The `code` of the Node system errors Raven tells apart. */
-export const ERROR_CODES = {
-  enoent: 'ENOENT',
-  noSpace: 'ENOSPC',
-} as const
-
-/** The `code` a Node system error carries; null for an error without one, or anything else thrown. */
-export const errorCodeOf = (error: unknown): string | null =>
-  error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : null
-
-export const isMissingFile = (error: unknown): boolean => errorCodeOf(error) === ERROR_CODES.enoent
 
 /** What a JSON file held: nothing, a value its guard accepts, or something else, now set aside. */
 export const JSON_READ_KINDS = { missing: 'missing', read: 'read', setAside: 'setAside' } as const

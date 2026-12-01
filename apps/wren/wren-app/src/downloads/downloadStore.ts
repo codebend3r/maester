@@ -1,103 +1,49 @@
+import type { Track } from '@raven/core'
 import {
-  type AlbumSummary,
-  type AudioBitrate,
-  type Infer,
-  type PlaylistSummary,
-  type Track,
-  isAlbumSummary,
-  isAudioBitrate,
-  isNumber,
-  isPlaylistSummary,
-  isRecord,
-  isString,
-  isTrack,
-  listOf,
-  nullable,
-  object,
-  oneOf,
-} from '@raven/core'
-import {
-  DOWNLOADS_FOLDER,
   type DiskSource,
   type DownloadDisk,
   IGNORED,
   type MediaSources,
   UNCONFIGURED_DISK,
-  folderOf,
   folderOfPath,
-  inFolder,
   keepForOwner,
   keepReconciled,
   loadPersisted,
   reconcileDownloads,
-  savedOwnerOf,
 } from '@raven/native/headless'
 import { UNCONFIGURED_STORAGE } from '@raven/ui/headless'
 import { DOWNLOAD_COPY } from '@raven/wren'
 import { create } from 'zustand'
 import { type StateStorage, createJSONStorage, persist } from 'zustand/middleware'
 
+import {
+  BYTES_PER_GB,
+  DOWNLOAD_SOURCES,
+  DOWNLOAD_STATUSES,
+  type DownloadCollection,
+  type DownloadEntry,
+  type DownloadsValues,
+  committedBytesOf,
+  coverPathOf,
+  downloadKeyOf,
+  downloadsOf,
+  estimateOf,
+  foldersLeftOf,
+  foldersOfEntry,
+  heldFoldersOf,
+  isDone,
+  isFetchWanted,
+  keyOfEntry,
+  queuedEntryOf,
+  unheldOf,
+} from '@/downloads/downloadEntries'
 import { useWrenPrefs } from '@/stores/wrenPrefs'
 
 /** The key the downloads are stored under in AsyncStorage. */
 export const DOWNLOADS_KEY = 'wren.downloads'
 
-/** The one file a downloaded track is: the server's AAC transcode, in an `.m4a`. */
-const MEDIA_FILE = 'media.m4a'
-
-/** Its album's cover, for the Downloads list, the lock screen and the car offline. */
-const COVER_FILE = 'cover.jpg'
-
-/** What an album's cover folder is called under its server's, before the album's id: one cover for all its tracks. */
-const COVER_FOLDER_PREFIX = 'cover-'
-
-const KEY_SEPARATOR = ':'
-
-export const DOWNLOAD_STATUSES = {
-  queued: 'queued',
-  downloading: 'downloading',
-  done: 'done',
-  failed: 'failed',
-} as const
-
-/** What a download was asked for from: an album's page, or a playlist's. */
-export const DOWNLOAD_SOURCES = { album: 'album', playlist: 'playlist' } as const
-
 /** How many tracks download at once: the server transcodes two at a time, and a request queued behind them past iOS's 60 s would time out. */
 const DOWNLOADS_AT_ONCE = 2
-
-const BYTES_PER_KBPS_SECOND = 125
-
-/** A storage limit counts decimal gigabytes, as `formatBytes` does. */
-export const BYTES_PER_GB = 1_000_000_000
-
-const isDownloadEntry = object({
-  mediaId: isNumber,
-  serverId: isString,
-  kbps: isAudioBitrate,
-  bytes: isNumber,
-  /** Under the app's documents, since the documents folder's own address moves on an update. */
-  path: isString,
-  /** The album cover's path beside it; null when the album has none or it could not be fetched. */
-  coverPath: nullable(isString),
-  track: isTrack,
-  /** The album's summary when it was downloaded from its page; null for a playlist's track. */
-  album: nullable(isAlbumSummary),
-  status: oneOf(Object.values(DOWNLOAD_STATUSES)),
-  /** Which time this track was queued: a fetch lands only on the entry it was started for. */
-  queueStamp: isNumber,
-})
-
-export type DownloadEntry = Infer<typeof isDownloadEntry>
-
-const isDownloadedPlaylist = object({
-  serverId: isString,
-  playlist: isPlaylistSummary,
-  mediaIds: listOf(isNumber),
-})
-
-/** A downloaded playlist: its summary, and its tracks in order, each a download of its own. */
-type DownloadedPlaylist = Infer<typeof isDownloadedPlaylist>
 
 /** Where a server's tracks download from; null for a server this device no longer holds. */
 type SourcesOf = (serverId: string) => Pick<MediaSources, 'trackSource'> | null
@@ -113,10 +59,6 @@ type DownloadDevice = {
   coverOf: CoverOf
 }
 
-export type DownloadCollection =
-  | { kind: typeof DOWNLOAD_SOURCES.album; album: AlbumSummary }
-  | { kind: typeof DOWNLOAD_SOURCES.playlist; playlist: PlaylistSummary }
-
 type DownloadTracksProps = {
   serverId: string
   tracks: readonly Track[]
@@ -126,15 +68,6 @@ type DownloadTracksProps = {
 type RemoveProps = { serverId: string; collection: DownloadCollection }
 
 type KeepForProps = { accountId: string | null }
-
-export type DownloadsValues = {
-  /** The account this device's downloads belong to, claimed as it signs in; null until one has. */
-  ownerId: string | null
-  /** Each track by `downloadKeyOf`, so one server's media id never stands for another's. */
-  entries: Record<string, DownloadEntry>
-  /** Each playlist by `downloadKeyOf` of its server and its id. */
-  playlists: Record<string, DownloadedPlaylist>
-}
 
 type Downloads = DownloadsValues & {
   device: DownloadDevice
@@ -155,127 +88,11 @@ type Downloads = DownloadsValues & {
   keepFor: (props: KeepForProps) => Promise<boolean>
 }
 
-type DownloadKeyOfProps = { serverId: string; id: number }
-
-/** A download's key: its server and its id, `<serverId>:<id>`. */
-export const downloadKeyOf = ({ serverId, id }: DownloadKeyOfProps): string =>
-  [serverId, id].join(KEY_SEPARATOR)
-
-const keyOfEntry = (entry: DownloadEntry): string =>
-  downloadKeyOf({ serverId: entry.serverId, id: entry.mediaId })
-
-type CoverFolderOfProps = { serverId: string; albumId: number }
-
-/** An album's cover folder, `downloads/<serverId>/cover-<albumId>`, which every track of it shares. */
-const coverFolderOf = ({ serverId, albumId }: CoverFolderOfProps): string =>
-  inFolder({
-    folder: inFolder({ folder: DOWNLOADS_FOLDER, file: serverId }),
-    file: `${COVER_FOLDER_PREFIX}${albumId}`,
-  })
-
-/*
- * The folders a track's files are in: its own, and its cover's where that is its album's
- * (a download kept from before covers were shared has its cover in its own folder).
- */
-const foldersOfEntry = (entry: DownloadEntry): string[] => [
-  ...new Set([
-    folderOfPath(entry.path),
-    ...(entry.coverPath === null ? [] : [folderOfPath(entry.coverPath)]),
-  ]),
-]
-
-export const isDone = (entry: DownloadEntry): boolean => entry.status === DOWNLOAD_STATUSES.done
-
-type IsUnderwayProps = DownloadEntry
-
-export const isUnderway = ({ status }: IsUnderwayProps): boolean =>
-  status === DOWNLOAD_STATUSES.queued || status === DOWNLOAD_STATUSES.downloading
-
-/*
- * The folders a kept track holds on to: its files', and its album's cover folder while it is
- * still on its way, since its cover is fetched there once its file is whole.
- */
-const heldFoldersOf = (entry: DownloadEntry): string[] =>
-  isUnderway(entry)
-    ? [
-        ...foldersOfEntry(entry),
-        coverFolderOf({ serverId: entry.serverId, albumId: entry.track.albumId }),
-      ]
-    : foldersOfEntry(entry)
-
-type UnheldFoldersOfProps = { entry: DownloadEntry; entries: DownloadsValues['entries'] }
-
-/** The folders `entry` held that no entry in `entries` holds any more. */
-const unheldFoldersOf = ({ entry, entries }: UnheldFoldersOfProps): string[] => {
-  const held = new Set(Object.values(entries).flatMap(heldFoldersOf))
-  return heldFoldersOf(entry).filter((folder) => !held.has(folder))
-}
-
-/** The bytes the finished downloads take. */
-export const usedBytesOf = (entries: DownloadsValues['entries']): number =>
-  Object.values(entries)
-    .filter(isDone)
-    .reduce((sum, entry) => sum + entry.bytes, 0)
-
-type EstimateOfProps = { tracks: readonly Track[]; kbps: AudioBitrate }
-
-/** What the tracks will take once transcoded, from their length. */
-const estimateOf = ({ tracks, kbps }: EstimateOfProps): number =>
-  tracks.reduce((sum, track) => sum + (track.duration ?? 0) * kbps * BYTES_PER_KBPS_SECOND, 0)
-
-/** What the downloads take once those on their way are done: the finished bytes, and an estimate of the rest. */
-const committedBytesOf = (entries: DownloadsValues['entries']): number =>
-  usedBytesOf(entries) +
-  Object.values(entries)
-    .filter(isUnderway)
-    .reduce((sum, entry) => sum + estimateOf({ tracks: [entry.track], kbps: entry.kbps }), 0)
-
-type UnheldOfProps = Pick<DownloadsValues, 'entries' | 'playlists'> & { keys: readonly string[] }
-
-/*
- * The entries among `keys` no download holds any more: one is held by its album, once that was
- * downloaded, or by a downloaded playlist that lists it.
- */
-const unheldOf = ({ entries, playlists, keys }: UnheldOfProps): string[] =>
-  keys.filter((key) => {
-    const entry = entries[key]
-    if (entry === undefined || entry.album !== null) return false
-    return !Object.values(playlists).some(
-      (each) => each.serverId === entry.serverId && each.mediaIds.includes(entry.mediaId),
-    )
-  })
-
 /** Holds the place of the device until `configureDownloads`: every fetch fails, and nothing is on disk. */
 const UNCONFIGURED_DEVICE: DownloadDevice = {
   disk: UNCONFIGURED_DISK,
   sourcesOf: () => null,
   coverOf: async () => null,
-}
-
-/*
- * What was read back, each entry kept only where it is one. A download the app was stopped in
- * the middle of failed with it, so it reads back failed, to be tried again.
- */
-const downloadsOf = (saved: unknown): DownloadsValues => {
-  const kept = isRecord(saved) ? saved : {}
-  const entries = isRecord(kept.entries) ? Object.values(kept.entries) : []
-  const playlists = isRecord(kept.playlists) ? Object.values(kept.playlists) : []
-  return {
-    ownerId: savedOwnerOf(kept),
-    entries: Object.fromEntries(
-      entries
-        .filter(isDownloadEntry)
-        .map((entry) => [
-          keyOfEntry(entry),
-          { ...entry, status: isDone(entry) ? entry.status : DOWNLOAD_STATUSES.failed },
-        ]),
-    ),
-    playlists: Object.fromEntries(
-      playlists
-        .filter(isDownloadedPlaylist)
-        .map((each) => [downloadKeyOf({ serverId: each.serverId, id: each.playlist.id }), each]),
-    ),
-  }
 }
 
 /**
@@ -301,10 +118,7 @@ export const useDownloads = create<Downloads>()(
       /** The album cover's path once on disk, or null; a cover that fails costs the track nothing. */
       const fetchCover = async (entry: DownloadEntry): Promise<string | null> => {
         const { disk, coverOf } = get().device
-        const path = inFolder({
-          folder: coverFolderOf({ serverId: entry.serverId, albumId: entry.track.albumId }),
-          file: COVER_FILE,
-        })
+        const path = coverPathOf(entry)
         if (disk.exists(path)) return path
         const underway = coversUnderway.get(path)
         if (underway !== undefined) return underway
@@ -365,7 +179,13 @@ export const useDownloads = create<Downloads>()(
          * failed, lands nowhere.
          */
         if (now === undefined) {
-          await removeFolders(unheldFoldersOf({ entry: next, entries: get().entries }))
+          await removeFolders(
+            foldersLeftOf({
+              released: [next],
+              remaining: Object.values(get().entries),
+              foldersOf: heldFoldersOf,
+            }),
+          )
         }
         if (isCurrent && fetched.status === DOWNLOAD_STATUSES.failed) {
           await removeFolders([folderOfPath(next.path)])
@@ -384,20 +204,19 @@ export const useDownloads = create<Downloads>()(
         const { entries, playlists } = get()
         const gone = new Set(unheldOf({ entries, playlists, keys }))
         if (gone.size === 0) return
-        const kept = Object.entries(entries).filter(([key]) => !gone.has(key))
-        const stillHeld = new Set(kept.flatMap(([, entry]) => heldFoldersOf(entry)))
-        const folders = [...gone].flatMap((key) => {
-          const entry = entries[key]
-          return entry === undefined
-            ? []
-            : foldersOfEntry(entry).filter((folder) => !stillHeld.has(folder))
+        const folders = foldersLeftOf({
+          released: [...gone].flatMap((key) => entries[key] ?? []),
+          remaining: Object.entries(entries).flatMap(([key, entry]) =>
+            gone.has(key) ? [] : [entry],
+          ),
+          foldersOf: foldersOfEntry,
         })
         set((state) => ({
           entries: Object.fromEntries(
             Object.entries(state.entries).filter(([key]) => !gone.has(key)),
           ),
         }))
-        await removeFolders([...new Set(folders)])
+        await removeFolders(folders)
       }
 
       const worker = async (): Promise<void> => {
@@ -418,13 +237,10 @@ export const useDownloads = create<Downloads>()(
         queuedCount: 0,
         downloadTracks: async ({ serverId, tracks, collection }) => {
           const { downloadKbps, storageLimitGb } = useWrenPrefs.getState()
-          const { entries } = get()
-          const kept = (track: Track): DownloadEntry | undefined =>
+          const { entries, playlists, queuedCount } = get()
+          const keptOf = (track: Track): DownloadEntry | undefined =>
             entries[downloadKeyOf({ serverId, id: track.id })]
-          const wanted = tracks.filter((track) => {
-            const entry = kept(track)
-            return entry === undefined || entry.status === DOWNLOAD_STATUSES.failed
-          })
+          const wanted = tracks.filter((track) => isFetchWanted(keptOf(track)))
           const needed = estimateOf({ tracks: wanted, kbps: downloadKbps })
           if (
             storageLimitGb !== null &&
@@ -433,7 +249,7 @@ export const useDownloads = create<Downloads>()(
             return DOWNLOAD_COPY.full(storageLimitGb)
           }
           const album = collection.kind === DOWNLOAD_SOURCES.album ? collection.album : null
-          const queueStamp = get().queuedCount + 1
+          const queueStamp = queuedCount + 1
           const saved =
             collection.kind === DOWNLOAD_SOURCES.playlist
               ? {
@@ -446,30 +262,19 @@ export const useDownloads = create<Downloads>()(
                 }
               : null
           // A playlist downloaded again lets go of the tracks that have left it since.
-          const left = (saved === null ? [] : (get().playlists[saved.key]?.mediaIds ?? []))
+          const left = (saved === null ? [] : (playlists[saved.key]?.mediaIds ?? []))
             .filter((id) => !tracks.some((track) => track.id === id))
             .map((id) => downloadKeyOf({ serverId, id }))
-          const queued = tracks.map((track): DownloadEntry => {
-            const entry = kept(track)
-            if (entry !== undefined && entry.status !== DOWNLOAD_STATUSES.failed) {
-              return { ...entry, album: entry.album ?? album }
-            }
-            return {
-              mediaId: track.id,
+          const queued = tracks.map((track) =>
+            queuedEntryOf({
               serverId,
-              kbps: downloadKbps,
-              bytes: 0,
-              path: inFolder({
-                folder: folderOf({ serverId, mediaId: track.id }),
-                file: MEDIA_FILE,
-              }),
-              coverPath: null,
               track,
-              album: entry?.album ?? album,
-              status: DOWNLOAD_STATUSES.queued,
+              kept: keptOf(track),
+              album,
+              kbps: downloadKbps,
               queueStamp,
-            }
-          })
+            }),
+          )
           set((state) => ({
             queuedCount: queueStamp,
             entries: {

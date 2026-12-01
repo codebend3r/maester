@@ -15,7 +15,7 @@ import {
   DOWNLOAD_STATUSES,
   type DownloadEntry,
   downloadKeyOf,
-} from '@/downloads/downloadStore'
+} from '@/downloads/downloadEntries'
 import {
   DOWNLOAD_PROGRESS,
   downloadProgressOf,

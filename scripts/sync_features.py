@@ -21,14 +21,14 @@ from collections.abc import Callable
 from datetime import date, timedelta
 from typing import TypedDict
 
-from features import FEATURES, DraftStory, Feature, Status
-from tracker import OWNER, REPO, RateLimited, gh, gh_json
+from features import FEATURES, DraftStory, Feature
+from tracker import DONE, IN_PROGRESS, OWNER, REPO, STATUS_FIELD, RateLimited, Status, gh, gh_json
 
 PR_FIELDS = "number,title,url,body,state,headRefName,mergedAt,projectItems"
 FEATURE_LINE = re.compile(r"^Feature:\s*(.+?)\s*$", re.M | re.I)
 TITLE_PREFIX = re.compile(r"^MAE:\s*")
-OPEN: Status = "In Progress"
-MERGED: Status = "Done"
+OPEN = IN_PROGRESS
+MERGED = DONE
 
 
 class ProjectItemRef(TypedDict):
@@ -191,7 +191,7 @@ class Projects:
     def detail(self, number: int) -> ProjectDetail:
         if number not in self.details:
             fields = project_json("field-list", str(number), "--owner", OWNER)["fields"]
-            status = next(f for f in fields if f["name"] == "Status")
+            status = next(f for f in fields if f["name"] == STATUS_FIELD)
             items = project_json("item-list", str(number), "--owner", OWNER, "--limit", "500")
             self.details[number] = {
                 "status": status,

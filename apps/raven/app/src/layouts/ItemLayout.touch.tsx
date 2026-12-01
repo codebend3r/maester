@@ -1,6 +1,5 @@
-import type { ComponentType, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Icon } from '@raven/native'
@@ -10,7 +9,6 @@ import { HomeScrollView } from '@/layouts/ScrollHome.touch'
 import { TouchFactChips } from '@/layouts/FactChips'
 import { RATING_PANEL_SIZES, RatingPanel } from '@/layouts/RatingPanel'
 import { Text } from '@/layouts/Text'
-import { TitleArt } from '@/layouts/TitleArt'
 import { CARD_SHAPES, type ShelfCard } from '@/queries/cards'
 import {
   type EpisodeRow,
@@ -19,11 +17,12 @@ import {
   type PersonCard,
   type VersionRow,
 } from '@/queries/itemPage'
-import { CardPicture, PICTURE_STATES, type PictureState, pictureStateOf } from '@/layouts/Card'
+import { CardPicture } from '@/layouts/Card'
 import { ITEM_LAYOUT_COPY } from '@/layouts/copy'
 import { HeroHome } from '@/layouts/HeroHome'
 import { TouchNav } from '@/layouts/TouchNav'
 import { TouchCard } from '@/layouts/TouchCard'
+import { type FadeStop, VerticalFade } from '@/layouts/VerticalFade'
 import { useToneStyles } from '@/layouts/formStyles'
 import {
   ITEM_ACTIONS,
@@ -40,9 +39,6 @@ import {
   heroFactsOf,
   heroPictureOf,
   playLabelOf,
-  TITLE_LOOKS,
-  type TitleLook,
-  titleLookOf,
 } from '@/layouts/itemKit'
 import { isTablet } from '@/layouts/screenSizes'
 import { LINE_RATIO } from '@/layouts/textHeights'
@@ -64,12 +60,13 @@ const usePartStyles = (): ItemPartStyles => {
   }
 }
 
-const { Heading, HeroTitleWords, ProgressLine, PersonPicture, PersonInitials } = itemPartsFor({
-  useStyles: usePartStyles,
-})
-
 /** How tall a show's title art stands over an episode's name. */
 const LOGO_HEIGHT = 56
+
+const { Heading, HeroTitle, ProgressLine, PersonPhoto } = itemPartsFor({
+  useStyles: usePartStyles,
+  logoHeight: LOGO_HEIGHT,
+})
 
 /** How wide the heading's picture stands: a poster, or an episode's wider still. */
 const HERO_WIDTHS = {
@@ -98,6 +95,11 @@ const BACKDROP_REACH = 0.8
 const BACKDROP_OPACITY = 0.5
 
 const BACKDROP_GRADIENT_ID = 'item-backdrop-fade'
+
+const BACKDROP_FADE = [
+  { offset: 0, opacity: 0 },
+  { offset: 1, opacity: 1 },
+] as const satisfies readonly FadeStop[]
 
 /** How much of the theme's raised colour the synopsis plate keeps, so the backdrop shows faintly through. */
 const PLATE_ALPHA = 0.75
@@ -138,31 +140,6 @@ const ActionButton = ({ action }: ActionButtonProps) => {
   )
 }
 
-type HeroTitleProps = { hero: ItemHero; maxWidth: number }
-
-type HeroTitleArtProps = HeroTitleProps
-
-/** The title as the item's own title art, said as a header. */
-const HeroTitleArt = ({ hero, maxWidth }: HeroTitleArtProps) => {
-  const styles = useStyles()
-  return (
-    <View accessibilityLabel={hero.title} accessibilityRole="header" accessible>
-      <TitleArt
-        height={LOGO_HEIGHT}
-        logo={hero.logo?.picture ?? null}
-        maxWidth={maxWidth}
-        name={hero.title}
-        textStyle={styles.title}
-      />
-    </View>
-  )
-}
-
-const HERO_TITLES = {
-  [TITLE_LOOKS.art]: HeroTitleArt,
-  [TITLE_LOOKS.words]: HeroTitleWords,
-} as const satisfies Record<TitleLook, ComponentType<HeroTitleProps>>
-
 type SynopsisProps = { hero: ItemHero; isBeside?: boolean }
 
 /** The tagline and summary on their plate: beside the poster on a tablet, below the actions on a phone. */
@@ -186,7 +163,6 @@ const Hero = ({ hero, actions, links, onOpen }: HeroProps) => {
   const isWide = isTablet({ width, height })
   const widths = isWide ? HERO_WIDTHS.tablet : HERO_WIDTHS.phone
   const facts = heroFactsOf(hero)
-  const Title = HERO_TITLES[titleLookOf(hero.logo)]
   return (
     <View style={styles.hero}>
       <View style={styles.headRow}>
@@ -200,7 +176,7 @@ const Hero = ({ hero, actions, links, onOpen }: HeroProps) => {
             maxWidth={width}
             onOpen={onOpen}
           />
-          <Title hero={hero} maxWidth={width} />
+          <HeroTitle hero={hero} maxWidth={width} />
           {hero.byline !== null && <Text style={styles.byline}>{hero.byline}</Text>}
           {facts !== '' && <Text style={styles.small}>{facts}</Text>}
           {hero.progress !== null && <ProgressLine progress={hero.progress} />}
@@ -365,19 +341,12 @@ const Episodes = ({ episodes, onOpen }: EpisodesProps) => {
 
 type PersonProps = { person: PersonCard }
 
-/** A person's photo, else their initials. */
-const PERSON_PHOTOS = {
-  [PICTURE_STATES.shown]: PersonPicture,
-  [PICTURE_STATES.missing]: PersonInitials,
-} as const satisfies Record<PictureState, ComponentType<PersonProps>>
-
 const Person = ({ person }: PersonProps) => {
   const styles = useStyles()
-  const Photo = PERSON_PHOTOS[pictureStateOf(person.picture)]
   return (
     <View style={styles.person}>
       <View style={styles.photo}>
-        <Photo person={person} />
+        <PersonPhoto person={person} />
       </View>
       <Text numberOfLines={2} style={styles.personName}>
         {person.name}
@@ -427,15 +396,14 @@ const Backdrop = ({ backdrop }: BackdropProps) => {
         style={[StyleSheet.absoluteFill, styles.backdrop]}
         testID={ITEM_TEST_IDS.backdrop}
       />
-      <Svg height={height} style={StyleSheet.absoluteFill} width={width}>
-        <Defs>
-          <LinearGradient id={BACKDROP_GRADIENT_ID} x1="0" x2="0" y1="0" y2="1">
-            <Stop offset={0} stopColor={ground} stopOpacity={0} />
-            <Stop offset={1} stopColor={ground} stopOpacity={1} />
-          </LinearGradient>
-        </Defs>
-        <Rect fill={`url(#${BACKDROP_GRADIENT_ID})`} height={height} width={width} x={0} y={0} />
-      </Svg>
+      <VerticalFade
+        colour={ground}
+        height={height}
+        id={BACKDROP_GRADIENT_ID}
+        stops={BACKDROP_FADE}
+        style={StyleSheet.absoluteFill}
+        width={width}
+      />
     </View>
   )
 }

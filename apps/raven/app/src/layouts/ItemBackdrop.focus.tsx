@@ -1,7 +1,7 @@
 import { Image, StyleSheet, View, useWindowDimensions } from 'react-native'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import { type ItemPage } from '@/queries/itemPage'
+import { type FadeStop, VerticalFade } from '@/layouts/VerticalFade'
 import { tvSize } from '@/theme/tvSizes'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 
@@ -19,6 +19,12 @@ const BACKDROP_HEIGHT = tvSize(700)
 const BACKDROP_FADE_FROM = 0.45
 
 const BACKDROP_GRADIENT_ID = 'tv-item-backdrop-fade'
+
+const BACKDROP_FADE = [
+  { offset: 0, opacity: 0 },
+  { offset: BACKDROP_FADE_FROM, opacity: 0 },
+  { offset: 1, opacity: 1 },
+] as const satisfies readonly FadeStop[]
 
 type BackdropProps = { backdrop: NonNullable<ItemPage['hero']['backdrop']> }
 
@@ -39,22 +45,14 @@ export const Backdrop = ({ backdrop }: BackdropProps) => {
         source={backdrop}
         style={[styles.backdrop, { width, height: width * BACKDROP_RATIO }]}
       />
-      <Svg height={BACKDROP_HEIGHT} style={StyleSheet.absoluteFill} width={width}>
-        <Defs>
-          <LinearGradient id={BACKDROP_GRADIENT_ID} x1="0" x2="0" y1="0" y2="1">
-            <Stop offset={0} stopColor={ground} stopOpacity={0} />
-            <Stop offset={BACKDROP_FADE_FROM} stopColor={ground} stopOpacity={0} />
-            <Stop offset={1} stopColor={ground} stopOpacity={1} />
-          </LinearGradient>
-        </Defs>
-        <Rect
-          fill={`url(#${BACKDROP_GRADIENT_ID})`}
-          height={BACKDROP_HEIGHT}
-          width={width}
-          x={0}
-          y={0}
-        />
-      </Svg>
+      <VerticalFade
+        colour={ground}
+        height={BACKDROP_HEIGHT}
+        id={BACKDROP_GRADIENT_ID}
+        stops={BACKDROP_FADE}
+        style={StyleSheet.absoluteFill}
+        width={width}
+      />
     </View>
   )
 }

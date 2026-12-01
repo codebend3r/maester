@@ -291,9 +291,11 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     accountIdOf: deps.accountIdOf,
   })
 
+  // Through `change`, so the page hears of each picture, library and step of the queue.
+  const announcedStore: DownloadsStore = { ...store, update: change }
+
   const pictures = createDownloadPictures({
-    // Through `change`, so the page hears of each picture and library as it is kept.
-    store: { ...store, update: change },
+    store: announcedStore,
     calls: deps.calls,
     fetch: deps.fetch,
     server,
@@ -339,8 +341,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
   })
 
   const queue = createDownloadQueue({
-    // The queue's changes go through `change` too, so its progress reaches the page.
-    store: { ...store, update: change },
+    store: announcedStore,
     server,
     access: deps.access,
     fetch: deps.fetch,
@@ -389,10 +390,15 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     isSignedIn: () => deps.accountIdOf() !== null,
   })
 
-  // Only the page asking for the list sends what is pending; the list that events and replies carry does not.
-  const listAndSync: DownloadService['list'] = () => {
+  /** Sends what every server in reach is owed and asks for the pictures not yet saved. */
+  const catchUp = (): void => {
     runSync(sync.runAll())
     keepPictures(pictures.fill())
+  }
+
+  // Only the page asking for the list sends what is pending; the list that events and replies carry does not.
+  const listAndSync: DownloadService['list'] = () => {
+    catchUp()
     return list()
   }
 
@@ -510,8 +516,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     const accountId = deps.accountIdOf()
     keepLastAccount(accountId)
     change((state) => oweOtherAccounts({ state, serverId: server.current().id, accountId }))
-    runSync(sync.runAll())
-    keepPictures(pictures.fill())
+    catchUp()
   }
 
   const serverSwitched: DownloadService['serverSwitched'] = () => {
@@ -519,8 +524,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     queue.serverSwitched().catch((error: unknown) => {
       deps.warn(`Raven could not move its downloads to the server: ${loggable(errorText(error))}`)
     })
-    runSync(sync.runAll())
-    keepPictures(pictures.fill())
+    catchUp()
     // A track of the new server can queue now, and the last one's cannot.
     announce()
   }

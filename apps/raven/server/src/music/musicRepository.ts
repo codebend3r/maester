@@ -7,10 +7,7 @@ import {
   type MediaAlbum,
   type Artist,
   type ArtistDetails,
-  MUSIC_SORTS,
-  SORT_DIRECTIONS,
   type MusicListParams,
-  type MusicSort,
   type Track,
   isAlbumType,
   isMatchState,
@@ -28,6 +25,20 @@ import { type Filing, albumTypeOf, albumFolderOf, discOfPath, filingOf } from '@
 import { REPLAYGAIN_SOURCES } from '@/music/loudness'
 import { CREDITS, creditArtists, creditsOf } from '@/music/musicCredits'
 import { type AlbumCover, COVER_SOURCES, type CoverOfProps, coverOf } from '@/music/musicCoverStore'
+import {
+  ALBUM_SEARCH,
+  APPEARS_ON_ALBUMS,
+  BY_ALBUM,
+  OWN_ALBUMS,
+  SELECT_ACCOUNT_ALBUM_DETAILS,
+  SELECT_ALBUM_DETAILS,
+  SELECT_ALBUMS,
+  SELECT_TRACKS,
+  SHOWN_TRACK,
+  TRACK_SEARCH,
+  albumOrderOf,
+  trackOrderOf,
+} from '@/music/musicSql'
 import { reconcileAlbums } from '@/music/reconcileAlbums'
 
 type AlbumRow = {
@@ -100,154 +111,6 @@ type ArtistRow = {
   album_count: number
   track_count: number
 }
-
-/** An album's artists in credit order, as one JSON list per row. */
-const ALBUM_ARTISTS = `(SELECT json_group_array(json_object('id', credited.id, 'name', credited.name))
-                           FROM (SELECT ar.id, ar.name
-                                   FROM album_artists aa
-                                   JOIN artists ar ON ar.id = aa.artist_id
-                                  WHERE aa.album_id = a.id
-                                  ORDER BY aa.position) credited)`
-
-/** A track's artists in credit order, as one JSON list per row of media `m`. */
-export const TRACK_ARTISTS = `(SELECT json_group_array(json_object('id', credited.id, 'name', credited.name))
-                           FROM (SELECT ar.id, ar.name
-                                   FROM track_artists ta
-                                   JOIN artists ar ON ar.id = ta.artist_id
-                                  WHERE ta.media_id = m.id
-                                  ORDER BY ta.position) credited)`
-
-/**
- * A track unless the album holds another copy of it (same disc, number and title)
- * that is better: more bits, then a higher sample rate, then the earlier file.
- * Merged albums hold both copies of a release's files; each track shows once.
- */
-const SHOWN_TRACK = `NOT EXISTS (
-  SELECT 1 FROM tracks copy
-   WHERE copy.album_id = t.album_id AND copy.media_id <> t.media_id AND copy.disc = t.disc
-     AND copy.number = t.number AND lower(copy.title) = lower(t.title)
-     AND (COALESCE(copy.bit_depth, 0) * 10000000 + COALESCE(copy.sample_rate, 0), -copy.media_id)
-       > (COALESCE(t.bit_depth, 0) * 10000000 + COALESCE(t.sample_rate, 0), -t.media_id))`
-
-/** The account's plays of album `a`'s tracks, each found by the account's key. */
-const ALBUM_PLAYS = `FROM tracks listened
-  JOIN plays pl INDEXED BY plays_account ON pl.account_id = @account AND pl.media_id = listened.media_id
-  WHERE listened.album_id = a.id`
-const LAST_PLAY = `(SELECT MAX(pl.played_at) ${ALBUM_PLAYS})`
-const PLAY_COUNT = `(SELECT COUNT(*) ${ALBUM_PLAYS})`
-
-/** The calling account's plays of an album's tracks: a query that adds them binds `@account`. */
-const ACCOUNT_PLAYS = `, ${LAST_PLAY} AS played_at, ${PLAY_COUNT} AS play_count`
-
-/** An album with its credits, track count and length; `more` adds columns the album's page reads. */
-const selectAlbums = (more = ''): string =>
-  `SELECT a.id, a.library_id, a.title, a.sort_title, a.year, a.release_date, a.type, a.is_compilation,
-          a.cover_source, a.cover_ref, a.cover_stamp, a.mbid, a.match, a.added_at, ${ALBUM_ARTISTS} AS artists,
-          COUNT(t.media_id) AS track_count, SUM(m.duration) AS duration,
-          MAX(m.mtime_ms) AS modified_ms${more}
-     FROM albums a
-     LEFT JOIN tracks t ON t.album_id = a.id AND ${SHOWN_TRACK}
-     LEFT JOIN media m ON m.id = t.media_id`
-
-const SELECT_ALBUMS = selectAlbums(ACCOUNT_PLAYS)
-
-const ALBUM_DETAILS = ', a.label, a.genres, a.mbid, COUNT(DISTINCT t.disc) AS disc_count'
-
-/** An album's page with no account to bind, so without its plays. */
-const SELECT_ALBUM_DETAILS = selectAlbums(ALBUM_DETAILS)
-
-const SELECT_ACCOUNT_ALBUM_DETAILS = selectAlbums(`${ALBUM_DETAILS}${ACCOUNT_PLAYS}`)
-
-const SELECT_TRACKS = `SELECT m.id AS media_id, m.library_id, t.album_id, t.title, t.disc, t.number,
-                              m.duration, m.container, m.audio_codec, m.bitrate, t.sample_rate,
-                              t.bit_depth, t.is_lossless, t.mbid, m.added_at,
-                              ${TRACK_ARTISTS} AS artists,
-                              a.title AS album_title, a.cover_source AS album_cover_source,
-                              a.cover_ref AS album_cover_ref, a.cover_stamp AS album_cover_stamp, a.mbid AS album_mbid,
-                              t.replaygain_gain AS track_gain, t.replaygain_peak AS track_peak,
-                              a.replaygain_gain AS album_gain, a.replaygain_peak AS album_peak
-                         FROM tracks t
-                         JOIN media m ON m.id = t.media_id
-                         JOIN albums a ON a.id = t.album_id`
-
-/** The first album artist's sort name, for a listing by artist. */
-const FIRST_ARTIST = `(SELECT ar.sort_name FROM album_artists aa JOIN artists ar ON ar.id = aa.artist_id
-                        WHERE aa.album_id = a.id ORDER BY aa.position LIMIT 1)`
-
-/** Albums as a discography reads: by year, the undated last, then by title. */
-const BY_ALBUM = 'a.year IS NULL, a.year, a.sort_title COLLATE NOCASE'
-
-const RELEASE_DATE = 'COALESCE(a.release_date, CAST(a.year AS TEXT))'
-/** When the album's newest file last changed on disk; a subquery, since a track listing orders by it ungrouped. */
-const MODIFIED = `(SELECT MAX(mm.mtime_ms) FROM tracks mt JOIN media mm ON mm.id = mt.media_id
-  WHERE mt.album_id = a.id)`
-
-const ALBUM_FIELDS = {
-  [MUSIC_SORTS.title]: 'a.sort_title COLLATE NOCASE',
-  [MUSIC_SORTS.artist]: `${FIRST_ARTIST} COLLATE NOCASE`,
-  [MUSIC_SORTS.year]: 'a.year',
-  [MUSIC_SORTS.added]: 'a.added_at',
-  [MUSIC_SORTS.release]: RELEASE_DATE,
-  [MUSIC_SORTS.modified]: MODIFIED,
-  [MUSIC_SORTS.played]: LAST_PLAY,
-  [MUSIC_SORTS.plays]: PLAY_COUNT,
-  [MUSIC_SORTS.random]: '((a.id * (1103515245 + @seed * 2)) % 2147483647)',
-} as const satisfies Record<MusicSort, string>
-
-const ALBUM_ORDER: Record<MusicSort, string> = {
-  [MUSIC_SORTS.title]: 'a.sort_title COLLATE NOCASE, a.id',
-  [MUSIC_SORTS.artist]: `${FIRST_ARTIST} COLLATE NOCASE, ${BY_ALBUM}, a.id`,
-  [MUSIC_SORTS.year]: `${BY_ALBUM}, a.id`,
-  [MUSIC_SORTS.added]: 'a.added_at DESC, a.id DESC',
-  [MUSIC_SORTS.release]: `${RELEASE_DATE} IS NULL, ${RELEASE_DATE} DESC, a.id`,
-  [MUSIC_SORTS.modified]: `${MODIFIED} IS NULL, ${MODIFIED} DESC, a.id`,
-  [MUSIC_SORTS.played]: `${LAST_PLAY} IS NULL, ${LAST_PLAY} DESC, a.id`,
-  [MUSIC_SORTS.plays]: `${PLAY_COUNT} DESC, a.id`,
-  [MUSIC_SORTS.random]: `${ALBUM_FIELDS[MUSIC_SORTS.random]}, a.id`,
-}
-
-type AlbumOrderOfProps = Pick<MusicListParams, 'sort' | 'order'>
-
-const albumOrderOf = ({ sort, order }: AlbumOrderOfProps): string => {
-  if (order === undefined) return ALBUM_ORDER[sort]
-  const field = ALBUM_FIELDS[sort]
-  const direction = order === SORT_DIRECTIONS.ascending ? 'ASC' : 'DESC'
-  const tieBreak = sort === MUSIC_SORTS.artist ? BY_ALBUM : 'a.sort_title COLLATE NOCASE'
-  return `${field} IS NULL, ${field} ${direction}, ${tieBreak}, a.id`
-}
-
-/** Where an album's or a track's search looks: the title, and the names of its artists. */
-const ALBUM_SEARCH = `(a.title LIKE @pattern ESCAPE '\\' OR EXISTS (
-                         SELECT 1 FROM album_artists aa JOIN artists ar ON ar.id = aa.artist_id
-                          WHERE aa.album_id = a.id AND ar.name LIKE @pattern ESCAPE '\\'))`
-
-type TrackOrderOfProps = AlbumOrderOfProps & Pick<MusicListParams, 'byAlbum'>
-
-/**
- * Each track's place in a random listing, the albums' hash over the track's own id, so a
- * shuffle of the library draws its tracks from every album rather than an album at a time.
- */
-const TRACK_RANDOM = '((m.id * (1103515245 + @seed * 2)) % 2147483647)'
-
-const trackOrderOf = ({ sort, order, byAlbum = false }: TrackOrderOfProps): string => {
-  const direction = order === SORT_DIRECTIONS.descending ? 'DESC' : 'ASC'
-  if (!byAlbum && sort === MUSIC_SORTS.random) return `${TRACK_RANDOM}, m.id`
-  if (!byAlbum && sort === MUSIC_SORTS.title) return `t.title COLLATE NOCASE ${direction}, m.id`
-  if (!byAlbum && sort === MUSIC_SORTS.added) {
-    const addedDirection = order === SORT_DIRECTIONS.ascending ? 'ASC' : 'DESC'
-    return `m.added_at ${addedDirection}, m.id`
-  }
-  if (!byAlbum && sort === MUSIC_SORTS.modified) {
-    const modifiedDirection = order === SORT_DIRECTIONS.ascending ? 'ASC' : 'DESC'
-    return `m.mtime_ms ${modifiedDirection}, m.id`
-  }
-  return `${albumOrderOf({ sort, order })}, t.disc, t.number IS NULL, t.number, t.title COLLATE NOCASE, m.id`
-}
-
-const TRACK_SEARCH = `(t.title LIKE @pattern ESCAPE '\\' OR a.title LIKE @pattern ESCAPE '\\'
-                       OR EXISTS (
-                         SELECT 1 FROM track_artists ta JOIN artists ar ON ar.id = ta.artist_id
-                          WHERE ta.media_id = m.id AND ar.name LIKE @pattern ESCAPE '\\'))`
 
 type MusicRepositoryAlbumOfReleaseProps = { libraryId: number; mbid: string | null }
 
@@ -947,28 +810,16 @@ export class MusicRepository implements OnModuleInit {
       )
       .get(id)
     if (!row) return null
-    const albums = this.db
-      .prepare<{ id: number; account: string }, AlbumRow>(
-        `${SELECT_ALBUMS}
-          WHERE a.id IN (SELECT album_id FROM album_artists WHERE artist_id = @id)
-          GROUP BY a.id
-          ORDER BY ${BY_ALBUM}, a.id`,
-      )
-      .all({ id, account })
-      .map((album) => this.toAlbum(album))
-      .filter((album) => seesLibrary(album.libraryId))
-    const appearsOn = this.db
-      .prepare<{ id: number; account: string }, AlbumRow>(
-        `${SELECT_ALBUMS}
-          WHERE a.id IN (SELECT t2.album_id FROM track_artists ta JOIN tracks t2 ON t2.media_id = ta.media_id
-                          WHERE ta.artist_id = @id)
-            AND a.id NOT IN (SELECT album_id FROM album_artists WHERE artist_id = @id)
-          GROUP BY a.id
-          ORDER BY ${BY_ALBUM}, a.id`,
-      )
-      .all({ id, account })
-      .map((album) => this.toAlbum(album))
-      .filter((album) => seesLibrary(album.libraryId))
+    const discography = (where: string): AlbumSummary[] =>
+      this.db
+        .prepare<{ id: number; account: string }, AlbumRow>(
+          `${SELECT_ALBUMS} WHERE ${where} GROUP BY a.id ORDER BY ${BY_ALBUM}, a.id`,
+        )
+        .all({ id, account })
+        .map((album) => this.toAlbum(album))
+        .filter((album) => seesLibrary(album.libraryId))
+    const albums = discography(OWN_ALBUMS)
+    const appearsOn = discography(APPEARS_ON_ALBUMS)
     const featured =
       this.db
         .prepare<[number, string], { count: number }>(

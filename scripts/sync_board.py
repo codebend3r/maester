@@ -33,9 +33,13 @@ from typing import TypedDict
 from catalog import EPICS, Epic
 from tracker import (
     BOARD_TITLE,
+    DONE,
+    IN_PROGRESS,
     OWNER,
     REPO,
     ROADMAP_PATH,
+    STATUS_FIELD,
+    TODO,
     Issue,
     by_key,
     epic_body,
@@ -72,10 +76,6 @@ class StepKind(StrEnum):
 
 
 KIND_ORDER = list(StepKind)
-STATUS_FIELD = "Status"
-DONE = "Done"
-IN_PROGRESS = "In Progress"
-TODO = "Todo"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -417,6 +417,11 @@ def target(step: Step) -> str:
     return step.to
 
 
+def options_of(step: Step) -> list[str]:
+    """A step's options, for the kind that creates a field with them."""
+    return step.to if isinstance(step.to, list) else []
+
+
 def run_board(board: Board, step: Step) -> None:
     out = gh("project", "create", "--owner", OWNER, "--title", BOARD_TITLE, "--format", "json")
     number = str(json.loads(out)["number"])
@@ -424,10 +429,9 @@ def run_board(board: Board, step: Step) -> None:
 
 
 def run_create_field(board: Board, step: Step) -> None:
-    options = step.to if isinstance(step.to, list) else []
     gh("project", "field-create", str(board["number"]), "--owner", OWNER,
        "--name", str(step.field), "--data-type", "SINGLE_SELECT",
-       "--single-select-options", ",".join(options))  # fmt: skip
+       "--single-select-options", ",".join(options_of(step)))  # fmt: skip
 
 
 def run_add(board: Board, step: Step) -> None:
@@ -456,37 +460,31 @@ def run_field(board: Board, step: Step) -> None:
        "--field-id", field["id"], "--single-select-option-id", option)  # fmt: skip
 
 
-RUNS: dict[StepKind, Callable[[Board, Step], None]] = {
-    StepKind.BOARD: run_board,
-    StepKind.CREATE_FIELD: run_create_field,
-    StepKind.ADD: run_add,
-    StepKind.FIELD: run_field,
-    StepKind.TICK: run_tick,
-    StepKind.CLOSE: run_close,
-    StepKind.STATUS: run_field,
-    StepKind.ROADMAP: run_roadmap,
-}
+@dataclass(frozen=True)
+class Action:
+    """How a kind of step runs, and how the plan describes it."""
 
-DESCRIPTIONS: dict[StepKind, Callable[[Step], str]] = {
-    StepKind.BOARD: lambda s: "create the board and link it to the repo",
-    StepKind.CREATE_FIELD: lambda s: (
-        f"create the field with options {', '.join(s.to if isinstance(s.to, list) else [])}"
+    run: Callable[[Board, Step], None]
+    describe: Callable[[Step], str]
+
+
+ACTIONS: dict[StepKind, Action] = {
+    StepKind.BOARD: Action(run_board, lambda s: "create the board and link it to the repo"),
+    StepKind.CREATE_FIELD: Action(
+        run_create_field,
+        lambda s: f"create the field with options {', '.join(options_of(s))}",
     ),
-    StepKind.ADD: lambda s: "add to the board",
-    StepKind.FIELD: lambda s: f"set {s.field} to {s.to}",
-    StepKind.TICK: lambda s: "update the story checklist",
-    StepKind.CLOSE: lambda s: "close the issue as completed",
-    StepKind.STATUS: lambda s: f"set Status to {s.to}",
-    StepKind.ROADMAP: lambda s: "re-render the checkboxes",
+    StepKind.ADD: Action(run_add, lambda s: "add to the board"),
+    StepKind.FIELD: Action(run_field, lambda s: f"set {s.field} to {s.to}"),
+    StepKind.TICK: Action(run_tick, lambda s: "update the story checklist"),
+    StepKind.CLOSE: Action(run_close, lambda s: "close the issue as completed"),
+    StepKind.STATUS: Action(run_field, lambda s: f"set Status to {s.to}"),
+    StepKind.ROADMAP: Action(run_roadmap, lambda s: "re-render the checkboxes"),
 }
-
-
-def run(board: Board, step: Step) -> None:
-    RUNS[step.kind](board, step)
 
 
 def describe(step: Step) -> str:
-    return DESCRIPTIONS[step.kind](step)
+    return ACTIONS[step.kind].describe(step)
 
 
 def ref(entry: Step | Flag, title: bool = False) -> str:
@@ -552,7 +550,7 @@ def main() -> None:
         step = saved[i - 1]
         # Run the freshly planned step, not the saved one, so its data is current.
         if fresh := current.get(step.key):
-            run(board, fresh)
+            ACTIONS[fresh.kind].run(board, fresh)
             print(f"✓ {i}. {ref(step)} {describe(fresh)}")
         else:
             print(f"· {i}. {ref(step)} {describe(step)}: already done, skipped")

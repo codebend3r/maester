@@ -145,6 +145,19 @@ const DEAD = { phase: PLAYER_PHASES.dead } as const satisfies AudioState
 const hasTrack = (state: AudioState): state is TrackState =>
   state.phase === PLAYER_PHASES.loading || state.phase === PLAYER_PHASES.loaded
 
+type LoadingOfProps = { playing: Held; filter: string; lastTime: number }
+
+/** A track mpv has just been told to open, with nothing queued after it yet. */
+const loadingOf = ({ playing, filter, lastTime }: LoadingOfProps): AudioState => ({
+  phase: PLAYER_PHASES.loading,
+  playing,
+  queued: null,
+  filter,
+  pendingFilter: null,
+  lastTime,
+  duration: null,
+})
+
 type QueueNextProps = Omit<Extract<AudioCommand, { type: typeof AUDIO_COMMANDS.queueNext }>, 'type'>
 
 type SetSoundProps = Extract<AudioCommand, { type: typeof AUDIO_COMMANDS.sound }>
@@ -295,13 +308,18 @@ export const createAudioService = ({
     }
   }
 
+  /** Both of a track's relay loads: the playing one's and the queued one's. */
+  const retireTrack = (track: Track | null) => {
+    retire(track?.playing ?? null)
+    retire(track?.queued ?? null)
+  }
+
   /** Back to nothing playing: both relay loads retired, the page told it stopped. */
   const settle = (next: typeof IDLE | typeof DEAD) => {
     const track = trackOf()
     state = next
     epoch += 1
-    retire(track?.playing ?? null)
-    retire(track?.queued ?? null)
+    retireTrack(track)
     onPlaying(false)
     syncMeter()
   }
@@ -396,15 +414,7 @@ export const createAudioService = ({
            * It started with the `af` it was queued with, so the page's `sound` for it is no news.
            */
           retire(playing)
-          state = {
-            phase: PLAYER_PHASES.loading,
-            playing: queued,
-            queued: null,
-            filter: queued.filter,
-            pendingFilter: null,
-            lastTime: 0,
-            duration: null,
-          }
+          state = loadingOf({ playing: queued, filter: queued.filter, lastTime: 0 })
           emit({ type: AUDIO_EVENTS.advanced })
           return
         }
@@ -566,20 +576,14 @@ export const createAudioService = ({
     const isHardened = await hardening
     if (!isHardened) return refuse(PLAYER_MESSAGES.failed)
     if (token !== epoch) return overtaken()
-    const replaced = trackOf()
-    retire(replaced?.playing ?? null)
-    retire(replaced?.queued ?? null)
+    retireTrack(trackOf())
     const start = Math.max(0, command.start)
     const filter = soundFilterOf({ level: command.level, eq })
-    state = {
-      phase: PLAYER_PHASES.loading,
+    state = loadingOf({
       playing: { mediaId: command.mediaId, target: resolved.target },
-      queued: null,
       filter,
-      pendingFilter: null,
       lastTime: start,
-      duration: null,
-    }
+    })
     syncMeter()
     await mpv.set({ name: MPV_PROPERTIES.pause, value: false })
     if (token !== epoch) return overtaken()

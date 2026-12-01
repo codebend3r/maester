@@ -16,7 +16,7 @@ import { LETTERS, type Letter, SPECIAL_LETTERS, letterOf, mediaLetter, showLette
 import { RESOLUTIONS, type Resolution, resolutionLabel } from '@/media'
 import { releaseYearOf } from '@/musicDates'
 import { MUSIC_SORTS, type MusicSort } from '@/musicListQuery'
-import { sortTitle } from '@/naming'
+import { sortTitle } from '@/naming/titles'
 import { sortParts } from '@/sortFields'
 
 /** One step of the jump strip. */

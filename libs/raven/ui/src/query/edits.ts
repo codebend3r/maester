@@ -55,6 +55,17 @@ const mapWhere = <T>({ items, matches, change }: MapWhereProps<T>): T[] => {
   return items.map((item) => (matches(item) ? change(item) : item))
 }
 
+type KeepWhereProps<T> = {
+  items: T[]
+  keeps: (item: T) => boolean
+}
+
+/** `items` that `keeps` keeps, or the very same list where it keeps them all. */
+const keepWhere = <T>({ items, keeps }: KeepWhereProps<T>): T[] => {
+  const kept = items.filter(keeps)
+  return kept.length === items.length ? items : kept
+}
+
 type WithoutEntryProps = {
   entries: PosterEntry[]
   id: number
@@ -67,10 +78,8 @@ export const withoutEntry = ({ entries, id }: WithoutEntryProps): PosterEntry[] 
 type WithoutIdProps<T> = { items: T[]; id: number }
 
 /** `items` without the one whose `id` is `id`, or the very same list where none is. */
-const withoutId = <T extends { id: number }>({ items, id }: WithoutIdProps<T>): T[] => {
-  const kept = items.filter((item) => item.id !== id)
-  return kept.length === items.length ? items : kept
-}
+const withoutId = <T extends { id: number }>({ items, id }: WithoutIdProps<T>): T[] =>
+  keepWhere({ items, keeps: (item) => item.id !== id })
 
 type ItemFavouriteEditsProps = {
   item: ItemDetails
@@ -107,10 +116,10 @@ type VideoPlacesProps = {
 
 type MarkEntriesProps = Pick<VideoPlacesProps, 'matches' | 'change'>
 
-/** Poster entries with `change` made to the video of each one `matches`. */
+/** Entries (posters, history, a card's files) with `change` made to the video of each one `matches`. */
 const markEntriesWith =
   ({ matches, change }: MarkEntriesProps) =>
-  (entries: PosterEntry[]): PosterEntry[] =>
+  <T extends { media: MediaItem }>(entries: T[]): T[] =>
     mapWhere({
       items: entries,
       matches: (entry) => matches(entry.media),
@@ -205,11 +214,10 @@ export const favouriteEdits = ({ media, favourite }: FavouriteEditsProps): Edit[
       matches,
       change: mark,
       inProgress: markEntries,
-      favourites: (entries) => {
-        if (favourite) return markEntries(entries)
-        const kept = withoutEntry({ entries, id: media.id })
-        return kept.length === entries.length ? entries : kept
-      },
+      favourites: (entries) =>
+        favourite
+          ? markEntries(entries)
+          : keepWhere({ items: entries, keeps: (entry) => entry.media.id !== media.id }),
     }),
   ]
 }
@@ -236,18 +244,11 @@ export const watchedEdits = ({ media, watched }: WatchedEditsProps): Edit[] => {
   const needsMark = (item: MediaItem): boolean =>
     isOnCard(item) && (item.watched !== watched || item.position !== 0)
   const mark = (item: MediaItem): MediaItem => ({ ...item, watched, position: 0 })
-  const dropEntries = (entries: PosterEntry[]): PosterEntry[] => {
-    const kept = entries.filter((entry) => !isOnCard(entry.media))
-    return kept.length === entries.length ? entries : kept
-  }
+  const dropEntries = (entries: PosterEntry[]): PosterEntry[] =>
+    keepWhere({ items: entries, keeps: (entry) => !isOnCard(entry.media) })
   const markAll = (items: MediaItem[]): MediaItem[] =>
     mapWhere({ items, matches: needsMark, change: mark })
-  const markHistory = (entries: HistoryEntry[]): HistoryEntry[] =>
-    mapWhere({
-      items: entries,
-      matches: (entry) => needsMark(entry.media),
-      change: (entry) => ({ ...entry, media: mark(entry.media) }),
-    })
+  const markEntries = markEntriesWith({ matches: needsMark, change: mark })
   const markSagas = (sagas: Saga[]): Saga[] =>
     mapWhere({
       items: sagas,
@@ -260,11 +261,7 @@ export const watchedEdits = ({ media, watched }: WatchedEditsProps): Edit[] => {
       entry: needsMark(card.entry.media)
         ? { ...card.entry, media: mark(card.entry.media) }
         : card.entry,
-      files: mapWhere({
-        items: card.files,
-        matches: (file) => needsMark(file.media),
-        change: (file) => ({ ...file, media: mark(file.media) }),
-      }),
+      files: markEntries(card.files),
     })),
   })
   const markDuplicates = (duplicates: Duplicates): Duplicates =>
@@ -290,18 +287,18 @@ export const watchedEdits = ({ media, watched }: WatchedEditsProps): Edit[] => {
       matches: needsMark,
       change: mark,
       inProgress: dropEntries,
-      favourites: markEntriesWith({ matches: needsMark, change: mark }),
+      favourites: markEntries,
     }),
     editKey<Saga[]>({ queryKey: queryKeys.sagas(libraryId), update: markSagas }),
     editKey<Duplicates>({ queryKey: queryKeys.duplicates(libraryId), update: markDuplicates }),
     // The library's history, and the one across every library.
     editAll<HistoryEntry[]>({
       filters: { queryKey: queryKeys.historyLists(libraryId) },
-      update: markHistory,
+      update: markEntries,
     }),
     editAll<HistoryEntry[]>({
       filters: { queryKey: queryKeys.historyLists(null) },
-      update: markHistory,
+      update: markEntries,
     }),
   ]
 }
@@ -488,21 +485,24 @@ type LibrarySettingsEditsProps = {
 }
 
 /** A library's settings changed: on its own page, and in the libraries list the side menu reads. */
-export const librarySettingsEdits = ({ libraryId, change }: LibrarySettingsEditsProps): Edit[] => [
-  editKey<Library>({
-    queryKey: queryKeys.library(libraryId),
-    update: (library) => ({ ...library, settings: { ...library.settings, ...change } }),
-  }),
-  editKey<Library[]>({
-    queryKey: queryKeys.libraries,
-    update: (libraries) =>
-      mapWhere({
-        items: libraries,
-        matches: (library) => library.id === libraryId,
-        change: (library) => ({ ...library, settings: { ...library.settings, ...change } }),
-      }),
-  }),
-]
+export const librarySettingsEdits = ({ libraryId, change }: LibrarySettingsEditsProps): Edit[] => {
+  const settle = (library: Library): Library => ({
+    ...library,
+    settings: { ...library.settings, ...change },
+  })
+  return [
+    editKey<Library>({ queryKey: queryKeys.library(libraryId), update: settle }),
+    editKey<Library[]>({
+      queryKey: queryKeys.libraries,
+      update: (libraries) =>
+        mapWhere({
+          items: libraries,
+          matches: (library) => library.id === libraryId,
+          change: settle,
+        }),
+    }),
+  ]
+}
 
 type MarkedEditsProps = {
   /** The album's or artist's page. */
@@ -557,6 +557,23 @@ export const artistFavouriteEdits = ({ artistId, favourite }: ArtistFavouriteEdi
     favourite,
   })
 
+type PlaylistLineEditProps = {
+  id: number
+  change: (playlist: PlaylistSummary) => PlaylistSummary
+}
+
+/** The playlist `id`'s line in the list of the account's playlists, with `change` made to it. */
+const playlistLineEdit = ({ id, change }: PlaylistLineEditProps): Edit =>
+  editKey<PlaylistSummary[]>({
+    queryKey: queryKeys.playlistList,
+    update: (playlists) =>
+      mapWhere({ items: playlists, matches: (playlist) => playlist.id === id, change }),
+  })
+
+/** How long `tracks` play together, a track of unknown length counting none. */
+const durationOf = (tracks: readonly Track[]): number =>
+  tracks.reduce((total, track) => total + (track.duration ?? 0), 0)
+
 type PlaylistRenameEditsProps = { id: number; name: string }
 
 /** A playlist renamed: its page, and the list of the account's playlists. */
@@ -571,11 +588,7 @@ export const playlistRenameEdits = ({ id, name }: PlaylistRenameEditsProps): Edi
         return playlist === details.playlist ? details : { ...details, playlist }
       },
     }),
-    editKey<PlaylistSummary[]>({
-      queryKey: queryKeys.playlistList,
-      update: (playlists) =>
-        mapWhere({ items: playlists, matches: (playlist) => playlist.id === id, change: rename }),
-    }),
+    playlistLineEdit({ id, change: rename }),
   ]
 }
 
@@ -587,7 +600,7 @@ type PlaylistTracksEditsProps = { id: number; tracks: readonly Track[] }
  */
 export const playlistTracksEdits = ({ id, tracks }: PlaylistTracksEditsProps): Edit[] => {
   const trackCount = tracks.length
-  const duration = tracks.reduce((total, track) => total + (track.duration ?? 0), 0)
+  const duration = durationOf(tracks)
   const recount = (playlist: PlaylistSummary): PlaylistSummary =>
     playlist.trackCount === trackCount && playlist.duration === duration
       ? playlist
@@ -600,11 +613,7 @@ export const playlistTracksEdits = ({ id, tracks }: PlaylistTracksEditsProps): E
         tracks: [...tracks],
       }),
     }),
-    editKey<PlaylistSummary[]>({
-      queryKey: queryKeys.playlistList,
-      update: (playlists) =>
-        mapWhere({ items: playlists, matches: (playlist) => playlist.id === id, change: recount }),
-    }),
+    playlistLineEdit({ id, change: recount }),
   ]
 }
 
@@ -616,7 +625,7 @@ type PlaylistAppendEditsProps = { id: number; tracks: readonly Track[] }
  */
 export const playlistAppendEdits = ({ id, tracks }: PlaylistAppendEditsProps): Edit[] => {
   if (tracks.length === 0) return []
-  const added = tracks.reduce((total, track) => total + (track.duration ?? 0), 0)
+  const added = durationOf(tracks)
   const grow = (playlist: PlaylistSummary): PlaylistSummary => ({
     ...playlist,
     trackCount: playlist.trackCount + tracks.length,
@@ -630,11 +639,7 @@ export const playlistAppendEdits = ({ id, tracks }: PlaylistAppendEditsProps): E
         tracks: [...details.tracks, ...tracks],
       }),
     }),
-    editKey<PlaylistSummary[]>({
-      queryKey: queryKeys.playlistList,
-      update: (playlists) =>
-        mapWhere({ items: playlists, matches: (playlist) => playlist.id === id, change: grow }),
-    }),
+    playlistLineEdit({ id, change: grow }),
   ]
 }
 

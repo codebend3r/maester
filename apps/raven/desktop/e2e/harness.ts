@@ -19,7 +19,7 @@ import { E2E_PLATFORM, E2E_SYSTEM, makeTempDir } from '@/e2e/platform'
 import { withoutTestHooks } from '@/build/smokeVerdict'
 import { LOG_FILE } from '@/main/log/log'
 import { ENGINE_MODES } from '@/main/player/engine'
-import { ERROR_CODES } from '@/main/stateStore'
+import { isMissingFile } from '@shared/desktop'
 import { AUTH_ORIGIN_HOOK } from '@/main/origins'
 
 export { browserOpens, hasExited, processHasExited, stubBrowser } from '@tooling/web/electron'
@@ -70,9 +70,6 @@ export const freshUserData = (): Promise<string> => makeTempDir('raven-e2e-user-
 export const removeDir = (path: string): Promise<void> =>
   removeFolder({ path, maxRetries: E2E_SYSTEM.removeRetries })
 
-const isMissing = (error: unknown): boolean =>
-  error instanceof Error && 'code' in error && error.code === ERROR_CODES.enoent
-
 type LogPathForProps = { userData: string }
 
 /** main's log under the test hook's userData (Ruling 11). */
@@ -84,7 +81,7 @@ type ReadLogProps = { userData: string }
 /** The lines main has written to its log so far; none before it has made the file. */
 export const readLog = async ({ userData }: ReadLogProps): Promise<string[]> => {
   const text = await readFile(logPathFor({ userData }), 'utf8').catch((error: unknown) => {
-    if (isMissing(error)) return ''
+    if (isMissingFile(error)) return ''
     throw error
   })
   return text.split('\n').filter((line) => line !== '')

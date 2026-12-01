@@ -309,6 +309,9 @@ type TranscodeVideoProps = Omit<TranscodePlan, 'kind' | 'burn'> & {
   burn: number | null
 }
 
+/** An encoder fed from the CPU's filters: its flags before `-i`, and its codec and rate flags. */
+type FromCpuProps = { input: readonly string[]; encode: readonly string[] }
+
 /**
  * The flags before `-i` and the video encoding after it, for a transcode.
  *
@@ -339,75 +342,76 @@ const transcodeVideo = ({
   const cpuAfter = [`scale=${scale}`, ...(tonemap ? [TONEMAP_FILTER] : [])]
   // A keyframe every two seconds keeps fragments small, so playback starts and seeks quickly.
   const shared = ['-profile:v', 'high', '-g', '48']
-
-  if (encoder.kind === ENCODER_KINDS.videotoolbox) {
-    return {
-      input: ['-hwaccel', 'videotoolbox'],
-      output: [
-        '-c:v',
-        'h264_videotoolbox',
-        '-b:v',
-        String(transcodeBitrate({ quality, bitrate })),
-        ...ceiling(bitrate),
-        ...shared,
-        '-pix_fmt',
-        'yuv420p',
-        ...filtersOf({ before: trim, after: cpuAfter, burn }).output,
-      ],
-      map: filtersOf({ before: trim, after: cpuAfter, burn }).map,
-    }
-  }
-
-  if (encoder.kind === ENCODER_KINDS.vaapi) {
-    const device = ['-init_hw_device', `vaapi=va:${encoder.device}`, '-filter_hw_device', 'va']
-    // VAAPI cannot decode High 10 H.264; a subtitle burn also needs frames in CPU memory.
-    const isHigh10 = videoCodec === VIDEO_CODECS.h264 && (videoBitDepth ?? 8) > 8
-    const gpuDecode =
-      burn === null && !isHigh10 && videoCodec != null && GPU_DECODES.has(videoCodec)
-    const toBt709 = tonemap
-      ? ':out_color_matrix=bt709:out_color_primaries=bt709:out_color_transfer=bt709:out_range=tv'
-      : ''
-    const filters = filtersOf({
-      before: trim,
-      after: gpuDecode
-        ? [`scale_vaapi=${scale}:format=nv12${toBt709}`]
-        : [...cpuAfter, 'format=nv12', 'hwupload'],
-      burn,
-    })
-    return {
-      input: [
-        ...device,
-        ...(gpuDecode
-          ? ['-hwaccel', 'vaapi', '-hwaccel_device', 'va', '-hwaccel_output_format', 'vaapi']
-          : []),
-      ],
-      output: [
-        '-c:v',
-        'h264_vaapi',
-        ...(bitrate == null ? ['-qp', squeeze.qp] : ['-b:v', String(bitrate), ...ceiling(bitrate)]),
-        ...shared,
-        ...filters.output,
-      ],
-      map: filters.map,
-    }
-  }
-
-  return {
-    input: [],
+  const cpuFilters = filtersOf({ before: trim, after: cpuAfter, burn })
+  // VideoToolbox and libx264 both take 8-bit frames from the CPU's filters.
+  const fromCpu = ({ input, encode }: FromCpuProps): VideoArgs => ({
+    input: [...input],
     output: [
-      '-c:v',
-      'libx264',
-      '-preset',
-      'veryfast',
-      '-crf',
-      squeeze.crf,
+      ...encode,
       ...ceiling(bitrate),
       ...shared,
       '-pix_fmt',
       'yuv420p',
-      ...filtersOf({ before: trim, after: cpuAfter, burn }).output,
+      ...cpuFilters.output,
     ],
-    map: filtersOf({ before: trim, after: cpuAfter, burn }).map,
+    map: cpuFilters.map,
+  })
+
+  switch (encoder.kind) {
+    case ENCODER_KINDS.software:
+      return fromCpu({
+        input: [],
+        encode: ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', squeeze.crf],
+      })
+    case ENCODER_KINDS.videotoolbox:
+      return fromCpu({
+        input: ['-hwaccel', 'videotoolbox'],
+        encode: [
+          '-c:v',
+          'h264_videotoolbox',
+          '-b:v',
+          String(transcodeBitrate({ quality, bitrate })),
+        ],
+      })
+    case ENCODER_KINDS.vaapi: {
+      const device = ['-init_hw_device', `vaapi=va:${encoder.device}`, '-filter_hw_device', 'va']
+      // VAAPI cannot decode High 10 H.264; a subtitle burn also needs frames in CPU memory.
+      const isHigh10 = videoCodec === VIDEO_CODECS.h264 && (videoBitDepth ?? 8) > 8
+      const gpuDecode =
+        burn === null && !isHigh10 && videoCodec != null && GPU_DECODES.has(videoCodec)
+      const toBt709 = tonemap
+        ? ':out_color_matrix=bt709:out_color_primaries=bt709:out_color_transfer=bt709:out_range=tv'
+        : ''
+      const filters = filtersOf({
+        before: trim,
+        after: gpuDecode
+          ? [`scale_vaapi=${scale}:format=nv12${toBt709}`]
+          : [...cpuAfter, 'format=nv12', 'hwupload'],
+        burn,
+      })
+      return {
+        input: [
+          ...device,
+          ...(gpuDecode
+            ? ['-hwaccel', 'vaapi', '-hwaccel_device', 'va', '-hwaccel_output_format', 'vaapi']
+            : []),
+        ],
+        output: [
+          '-c:v',
+          'h264_vaapi',
+          ...(bitrate == null
+            ? ['-qp', squeeze.qp]
+            : ['-b:v', String(bitrate), ...ceiling(bitrate)]),
+          ...shared,
+          ...filters.output,
+        ],
+        map: filters.map,
+      }
+    }
+    default: {
+      const unknown: never = encoder
+      return unknown
+    }
   }
 }
 
