@@ -293,23 +293,21 @@ export const Playing = ({
     canDrawPictureSubtitles,
   })
   const { style: captionStyle } = useCaptionStyle()
+  // The one video both kinds of cue are read for, through the same access as its subtitles.
+  const cueVideo = {
+    api: session.api,
+    mediaId: media.id,
+    readAccess: () => sources.subtitleAccess(media.id),
+  }
   const { cues } = useTrackCues({
-    video: {
-      api: session.api,
-      mediaId: media.id,
-      readAccess: () => sources.subtitleAccess(media.id),
-    },
+    video: cueVideo,
     track: captions.cueTrack,
     time: video.time,
     duration,
   })
   const showing = activeCues({ cues, time: video.time })
   const pictureCues = usePictureCues({
-    video: {
-      api: session.api,
-      mediaId: media.id,
-      readAccess: () => sources.subtitleAccess(media.id),
-    },
+    video: cueVideo,
     track: captions.pictureTrack,
     time: video.time,
     duration,

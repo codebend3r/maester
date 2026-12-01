@@ -1,10 +1,10 @@
 import { Icon } from '@raven/native'
 import { Image, Pressable, StyleSheet, View } from 'react-native'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import { useTouchCard } from '@/cardMenu/useTouchCard'
 import { CardPicture, pictureHeightOf } from '@/layouts/Card'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
+import { VerticalFade, shadeStopsOf } from '@/layouts/VerticalFade'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import { type ShelfCard, cardLabelOf } from '@/queries/cards'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
@@ -22,7 +22,7 @@ const LOGO_SHARE = { width: 0.5, height: 0.28 } as const
  * The card's gradient: dark at the top so the title art reads on a bright picture, clear through
  * the middle, and dark at the foot under the words.
  */
-const GRADIENT = { top: 0.5, topEnd: 0.3, from: 0.45, clear: 0, dark: 0.92 } as const
+const GRADIENT = shadeStopsOf({ top: 0.5, topEnd: 0.3, from: 0.45, dark: 0.92 })
 
 const SHADOW = { opacity: 0.25, offset: 4, radius: 12 } as const
 
@@ -74,17 +74,14 @@ export const ResumeCard = ({ card, width, onPress }: ResumeCardProps) => {
           radius={SIZES.radiusLg}
           width={width}
         />
-        <Svg height={height} style={StyleSheet.absoluteFill} width={width}>
-          <Defs>
-            <LinearGradient id={GRADIENT_ID} x1="0" x2="0" y1="0" y2="1">
-              <Stop offset={0} stopColor={ground} stopOpacity={GRADIENT.top} />
-              <Stop offset={GRADIENT.topEnd} stopColor={ground} stopOpacity={GRADIENT.clear} />
-              <Stop offset={GRADIENT.from} stopColor={ground} stopOpacity={GRADIENT.clear} />
-              <Stop offset={1} stopColor={ground} stopOpacity={GRADIENT.dark} />
-            </LinearGradient>
-          </Defs>
-          <Rect fill={`url(#${GRADIENT_ID})`} height={height} width={width} x={0} y={0} />
-        </Svg>
+        <VerticalFade
+          colour={ground}
+          height={height}
+          id={GRADIENT_ID}
+          stops={GRADIENT}
+          style={StyleSheet.absoluteFill}
+          width={width}
+        />
         {logo !== null && (
           <View pointerEvents="none" style={[styles.logoSlot, styles.logoShadow]}>
             <Image

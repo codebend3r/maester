@@ -158,6 +158,12 @@ export const ravenQueriesFor = (api: ApiClient) => {
       staleTime: Infinity,
     })
 
+  /** The account's playlists and every account's shared ones, most recently changed first. */
+  const playlistsQuery = queryOptions({
+    queryKey: queryKeys.playlistList,
+    queryFn: () => api.listPlaylists(),
+  })
+
   return {
     librariesQuery: queryOptions({
       queryKey: queryKeys.libraries,
@@ -562,19 +568,14 @@ export const ravenQueriesFor = (api: ApiClient) => {
       queryFn: () => api.listFavouriteArtists(),
     }),
 
-    /** The account's playlists and every account's shared ones, most recently changed first. */
-    playlistsQuery: queryOptions({
-      queryKey: queryKeys.playlistList,
-      queryFn: () => api.listPlaylists(),
-    }),
+    playlistsQuery,
 
     /**
      * Only the account's own playlists, the ones it may add to; under the
      * same key as `playlistsQuery`, so they share the cache and its invalidations.
      */
     ownPlaylistsQuery: queryOptions({
-      queryKey: queryKeys.playlistList,
-      queryFn: () => api.listPlaylists(),
+      ...playlistsQuery,
       select: (list) => list.filter(({ isOwn }) => isOwn),
     }),
 

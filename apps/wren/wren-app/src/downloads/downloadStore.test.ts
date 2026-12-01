@@ -13,14 +13,12 @@ import { DOWNLOAD_COPY } from '@raven/wren'
 import type { StateStorage } from 'zustand/middleware'
 
 import {
-  DOWNLOADS_KEY,
   downloadKeyOf,
   DOWNLOAD_SOURCES,
   DOWNLOAD_STATUSES,
-  configureDownloads,
   isUnderway,
-  useDownloads,
-} from '@/downloads/downloadStore'
+} from '@/downloads/downloadEntries'
+import { DOWNLOADS_KEY, configureDownloads, useDownloads } from '@/downloads/downloadStore'
 import { DEFAULT_WREN_PREFS, useWrenPrefs } from '@/stores/wrenPrefs'
 
 const SERVER_ID = 'raven'

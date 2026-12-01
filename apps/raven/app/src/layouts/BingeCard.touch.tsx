@@ -1,9 +1,9 @@
 import { Icon } from '@raven/native'
 import { Image, Pressable, StyleSheet, View } from 'react-native'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import { TouchFactChips } from '@/layouts/FactChips'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
+import { VerticalFade, shadeStopsOf } from '@/layouts/VerticalFade'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import { BINGE_COPY, type BingeCard, bingeArtLabelOf } from '@/queries/bingeCards'
 import { cardLabelOf } from '@/queries/cards'
@@ -19,7 +19,7 @@ const PRESSED_SCALE = 0.98
 const LOGO_SHARE = { width: 0.42, height: 0.24 } as const
 
 /** Dark at the top for the title art, clear through the middle, dark at the foot under the words. */
-const GRADIENT = { top: 0.55, topEnd: 0.25, from: 0.35, clear: 0, dark: 0.95 } as const
+const GRADIENT = shadeStopsOf({ top: 0.55, topEnd: 0.25, from: 0.35, dark: 0.95 })
 
 const SHADOW = { opacity: 0.25, offset: 4, radius: 12 } as const
 
@@ -71,17 +71,14 @@ export const BingeCardView = ({ card, width, height, onOpen }: BingeCardViewProp
             style={StyleSheet.absoluteFill}
           />
         )}
-        <Svg height={height} style={StyleSheet.absoluteFill} width={width}>
-          <Defs>
-            <LinearGradient id={GRADIENT_ID} x1="0" x2="0" y1="0" y2="1">
-              <Stop offset={0} stopColor={ground} stopOpacity={GRADIENT.top} />
-              <Stop offset={GRADIENT.topEnd} stopColor={ground} stopOpacity={GRADIENT.clear} />
-              <Stop offset={GRADIENT.from} stopColor={ground} stopOpacity={GRADIENT.clear} />
-              <Stop offset={1} stopColor={ground} stopOpacity={GRADIENT.dark} />
-            </LinearGradient>
-          </Defs>
-          <Rect fill={`url(#${GRADIENT_ID})`} height={height} width={width} x={0} y={0} />
-        </Svg>
+        <VerticalFade
+          colour={ground}
+          height={height}
+          id={GRADIENT_ID}
+          stops={GRADIENT}
+          style={StyleSheet.absoluteFill}
+          width={width}
+        />
         <Pressable
           accessibilityLabel={bingeArtLabelOf(card)}
           accessibilityRole="link"

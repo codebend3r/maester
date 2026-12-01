@@ -21,7 +21,7 @@ import {
   withoutTestHooks,
 } from '@/build/smokeVerdict'
 import { LOG_FILE } from '@/main/log/log'
-import { isMissingFile } from '@/main/stateStore'
+import { isMissingFile } from '@shared/desktop'
 
 const POLL_MS = 250
 const RUNNING_PATTERN = 'Raven.app/Contents/MacOS/Raven'

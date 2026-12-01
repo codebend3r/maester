@@ -9,10 +9,9 @@ Windows stack sits on top of the splash page, which sits on top of a review bran
 branch. A draft is added once, by title, and left alone after that.
 """
 
-from typing import Literal, NotRequired, TypedDict
+from typing import NotRequired, TypedDict
 
-# A project item's Status, as the feature projects name it.
-Status = Literal["Todo", "In Progress", "Done"]
+from tracker import IN_PROGRESS, Status
 
 
 class DraftStory(TypedDict):
@@ -51,7 +50,7 @@ FEATURES: list[Feature] = [
             {
                 "title": "Spike credit detection",
                 "body": "Try ways to find intro and credit ranges in a file, on `credit-detection-spike`.",
-                "status": "In Progress",
+                "status": IN_PROGRESS,
             },
         ],
     },

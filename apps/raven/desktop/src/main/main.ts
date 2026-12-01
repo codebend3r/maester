@@ -103,6 +103,11 @@ const USER_DATA_HOOK = 'RAVEN_DESKTOP_USER_DATA'
 /** Where an older Raven kept its own sign-ins, encrypted: the page signs in now. */
 const FORMER_ACCOUNTS_DIR = 'accounts'
 
+/** What `withWindow` hands its action: the open window, and what the page asked of it. */
+type WindowActProps<A> = { window: BrowserWindow; input: A }
+
+type WindowAct<A> = (props: WindowActProps<A>) => void
+
 // A burst of links (several `open-url`s, a second launch's arguments) is gathered into one batch.
 const OPEN_BATCH_MS = 100
 
@@ -255,6 +260,14 @@ const startApp = (): void => {
     if (window === null || window.isDestroyed()) return null
     return window
   }
+  /** Runs `act` on the window while it is open; a closed window has nothing to act on. */
+  const withWindow =
+    <A>(act: WindowAct<A>) =>
+    (input: A): void => {
+      const window = liveWindow()
+      if (window === null) return
+      act({ window, input })
+    }
   const toggleDevTools = (): void => {
     const window = liveWindow()
     if (window === null) return
@@ -515,26 +528,12 @@ const startApp = (): void => {
           ])
         },
       },
-      setWindowButtons: (isVisible) => {
-        const window = liveWindow()
-        if (window === null) return
-        showWindowButtons({ window, isVisible, platform })
-      },
-      controlWindow: (action) => {
-        const window = liveWindow()
-        if (window === null) return
-        controlWindow({ window, action })
-      },
-      startWindowResize: ({ edge, at }) => {
-        const window = liveWindow()
-        if (window === null) return
-        resizer.start({ window, edge, at })
-      },
-      moveWindowResize: ({ to }) => {
-        const window = liveWindow()
-        if (window === null) return
-        resizer.move({ window, to })
-      },
+      setWindowButtons: withWindow(({ window, input: isVisible }) =>
+        showWindowButtons({ window, isVisible, platform }),
+      ),
+      controlWindow: withWindow(({ window, input: action }) => controlWindow({ window, action })),
+      startWindowResize: withWindow(({ window, input }) => resizer.start({ window, ...input })),
+      moveWindowResize: withWindow(({ window, input }) => resizer.move({ window, ...input })),
       links: createLinkOpener({
         // A link names the home server's titles, so it opens only while that one is in use.
         isServerOrigin: (origin) =>

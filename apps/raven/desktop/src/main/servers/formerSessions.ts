@@ -2,8 +2,7 @@ import { join } from 'node:path'
 import { isOpaqueId } from '@raven/core'
 import { BOUNDED_OUTCOMES, within } from '@/main/bounded'
 import { loggable } from '@/main/servers/serverCalls'
-import { isMissingFile } from '@/main/stateStore'
-import type { Timers } from '@shared/desktop'
+import { isMissingFile, type Timers } from '@shared/desktop'
 import { messageOf } from '@/shared/messageOf'
 
 /** The folder under userData where Electron keeps each `persist:` partition. */

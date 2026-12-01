@@ -1,12 +1,8 @@
 import { beforeEach, describe, expect, it } from 'bun:test'
 import { AUDIO_BITRATES, AUDIO_CODECS, type Track } from '@raven/core'
 import { TRACK_STREAM_KINDS } from '@raven/native/headless'
-import {
-  DOWNLOAD_STATUSES,
-  type DownloadEntry,
-  downloadKeyOf,
-  useDownloads,
-} from '@/downloads/downloadStore'
+import { DOWNLOAD_STATUSES, type DownloadEntry, downloadKeyOf } from '@/downloads/downloadEntries'
+import { useDownloads } from '@/downloads/downloadStore'
 import { trackPlanFor } from '@/music/trackPlan'
 import { usePlayedStreams } from '@raven/native/headless'
 import { DEFAULT_WREN_PREFS, useWrenPrefs } from '@/stores/wrenPrefs'

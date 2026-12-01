@@ -17,12 +17,8 @@ import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-librar
 import { Dimensions } from 'react-native'
 
 import { wrenVersion } from '@/about/version'
-import {
-  DOWNLOAD_STATUSES,
-  type DownloadEntry,
-  downloadKeyOf,
-  useDownloads,
-} from '@/downloads/downloadStore'
+import { DOWNLOAD_STATUSES, type DownloadEntry, downloadKeyOf } from '@/downloads/downloadEntries'
+import { useDownloads } from '@/downloads/downloadStore'
 import { queryClient } from '@/queryClient'
 import { useWrenAccount, accountServers, useActiveServer } from '@raven/wren-native'
 import { WREN_ROUTES } from '@raven/wren-native/headless'

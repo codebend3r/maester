@@ -89,9 +89,8 @@ export {
 export { allowlistedFetch } from '@/servers/allowlist'
 export type { ServerCookies } from '@/servers/cookieJar'
 export { APP_STATE_EVENTS, isForegroundState } from '@/servers/eventSource'
+export { ACCOUNT_ACCESS_MESSAGES, MEDIA_ACCESS_MESSAGES } from '@/servers/mediaRefusals'
 export {
-  ACCOUNT_ACCESS_MESSAGES,
-  MEDIA_ACCESS_MESSAGES,
   type MediaSources,
   type SidecarSource,
   type SourceOutcome,

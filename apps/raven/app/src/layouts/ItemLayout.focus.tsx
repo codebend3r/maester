@@ -5,10 +5,9 @@ import { Icon } from '@raven/native'
 import { BUTTON_TONES } from '@raven/native/headless'
 
 import { Text } from '@/layouts/Text'
-import { TitleArt } from '@/layouts/TitleArt'
 import { CARD_SHAPES, type ShelfCard } from '@/queries/cards'
 import { type ItemHero, type ItemPage, type PersonCard, type VersionRow } from '@/queries/itemPage'
-import { CardPicture, PICTURE_STATES, type PictureState, pictureStateOf } from '@/layouts/Card'
+import { CardPicture } from '@/layouts/Card'
 import { ITEM_LAYOUT_COPY } from '@/layouts/copy'
 import { FocusBand } from '@/layouts/FocusBand'
 import { FocusFactChips } from '@/layouts/FactChips'
@@ -28,9 +27,6 @@ import {
   heroFactsOf,
   heroPictureOf,
   playLabelOf,
-  TITLE_LOOKS,
-  type TitleLook,
-  titleLookOf,
 } from '@/layouts/itemKit'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import { RATING_PANEL_SIZES, RatingPanel } from '@/layouts/RatingPanel'
@@ -54,12 +50,13 @@ const usePartStyles = (): ItemPartStyles => {
   }
 }
 
-const { Heading, HeroTitleWords, ProgressLine, PersonPicture, PersonInitials } = itemPartsFor({
-  useStyles: usePartStyles,
-})
-
 /** How tall a show's title art stands over an episode's name: larger than the player's. */
 const LOGO_HEIGHT = tvSize(150)
+
+const { Heading, HeroTitle, ProgressLine, PersonPhoto } = itemPartsFor({
+  useStyles: usePartStyles,
+  logoHeight: LOGO_HEIGHT,
+})
 
 /** How much of the synopsis plate's colour covers the backdrop; the words over it stay whole. */
 const SYNOPSIS_ALPHA = 0.72
@@ -137,31 +134,6 @@ const ActionRow = ({ actions, isFirstRow }: ActionRowProps) => {
   )
 }
 
-type HeroTitleProps = { hero: ItemHero }
-
-type HeroTitleArtProps = HeroTitleProps
-
-/** The title as the item's own title art, said as a header. */
-const HeroTitleArt = ({ hero }: HeroTitleArtProps) => {
-  const styles = useStyles()
-  return (
-    <View accessibilityLabel={hero.title} accessibilityRole="header" accessible>
-      <TitleArt
-        height={LOGO_HEIGHT}
-        logo={hero.logo?.picture ?? null}
-        maxWidth={WORDS_WIDTH}
-        name={hero.title}
-        textStyle={styles.title}
-      />
-    </View>
-  )
-}
-
-const HERO_TITLES = {
-  [TITLE_LOOKS.art]: HeroTitleArt,
-  [TITLE_LOOKS.words]: HeroTitleWords,
-} as const satisfies Record<TitleLook, ComponentType<HeroTitleProps>>
-
 /** Whether a file's fact holds no words past its chips, one value, or several. */
 const FACT_COUNTS = { none: 'none', one: 'one', several: 'several' } as const
 
@@ -220,7 +192,6 @@ type HeroProps = {
 const Hero = ({ hero, actions, links, file, onOpen }: HeroProps) => {
   const styles = useStyles()
   const facts = heroFactsOf(hero)
-  const Title = HERO_TITLES[titleLookOf(hero.logo)]
   return (
     <View style={styles.hero}>
       <CardPicture
@@ -237,7 +208,7 @@ const Hero = ({ hero, actions, links, file, onOpen }: HeroProps) => {
           maxWidth={WORDS_WIDTH}
           onOpen={onOpen}
         />
-        <Title hero={hero} />
+        <HeroTitle hero={hero} maxWidth={WORDS_WIDTH} />
         {hero.byline !== null && <Text style={styles.byline}>{hero.byline}</Text>}
         {facts !== '' && <Text style={styles.line}>{facts}</Text>}
         {hero.progress !== null && <ProgressLine progress={hero.progress} />}
@@ -358,18 +329,11 @@ const Versions = ({ versions, onOpen }: VersionsProps) => {
 
 type PersonProps = { person: PersonCard }
 
-/** A person's photo, else their initials. */
-const PERSON_PHOTOS = {
-  [PICTURE_STATES.shown]: PersonPicture,
-  [PICTURE_STATES.missing]: PersonInitials,
-} as const satisfies Record<PictureState, ComponentType<PersonProps>>
-
 /** A person the remote can move to, so the row scrolls along with the focus. */
 const Person = ({ person }: PersonProps) => {
   const { settle } = useOpeningFocus()
   const styles = useStyles()
   const [isFocused, setFocused] = useState(false)
-  const Photo = PERSON_PHOTOS[pictureStateOf(person.picture)]
   return (
     /*
      * Deliberately inert until the app has a person page: it takes the focus only so the
@@ -387,7 +351,7 @@ const Person = ({ person }: PersonProps) => {
       style={styles.person}
     >
       <View style={[styles.photo, isFocused && styles.focusedPhoto]}>
-        <Photo person={person} />
+        <PersonPhoto person={person} />
       </View>
       <Text numberOfLines={2} style={[styles.personName, isFocused && styles.focusedName]}>
         {person.name}

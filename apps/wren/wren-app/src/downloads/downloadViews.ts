@@ -10,7 +10,7 @@ import {
   downloadKeyOf,
   isDone,
   isUnderway,
-} from '@/downloads/downloadStore'
+} from '@/downloads/downloadEntries'
 
 type DownloadedOfProps = Pick<DownloadsValues, 'entries'> & { serverId: string; mediaId: number }
 

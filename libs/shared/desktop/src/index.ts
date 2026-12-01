@@ -4,7 +4,7 @@
  * on. The dmg maker their Forge configs read is `@shared/desktop/build`, kept apart so a main
  * bundle never takes in Forge.
  */
-export { ERROR_CODES, errorCodeOf, errorText, isPortTaken } from '@/errors'
+export { ERROR_CODES, errorCodeOf, errorText, isMissingFile, isPortTaken } from '@/errors'
 export { isCameraRequest } from '@/permissions'
 export { type Timers, createNodeTimers } from '@/timers'
 export {

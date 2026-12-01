@@ -203,14 +203,16 @@ const nextEvent = ({ target, types, signal }: NextEventProps): Promise<void> =>
 
 const updateEnd = (buffer: SourceBufferLike): Promise<void> =>
   new Promise((resolve, reject) => {
-    const finish = () => {
+    const stopListening = () => {
       buffer.removeEventListener(BUFFER_EVENTS.updateEnd, finish)
       buffer.removeEventListener(BUFFER_EVENTS.error, fail)
+    }
+    const finish = () => {
+      stopListening()
       resolve()
     }
     const fail = () => {
-      buffer.removeEventListener(BUFFER_EVENTS.updateEnd, finish)
-      buffer.removeEventListener(BUFFER_EVENTS.error, fail)
+      stopListening()
       reject(new Error('The browser could not take the converted video.'))
     }
     buffer.addEventListener(BUFFER_EVENTS.updateEnd, finish)
@@ -438,17 +440,16 @@ export const createStreamSession = <S extends MediaSourceLike>({
   }
 
   const pump = async ({ reader, buffer, generation }: PumpProps): Promise<void> => {
-    if (!current(generation)) {
+    const isStale = async (): Promise<boolean> => {
+      if (current(generation)) return false
       await reader.cancel().catch(() => undefined)
-      return
+      return true
     }
+    if (await isStale()) return
     const { done, value } = await reader.read().catch((error: unknown) => {
       throw isAbort(error) ? error : new StreamCut(error)
     })
-    if (!current(generation)) {
-      await reader.cancel().catch(() => undefined)
-      return
-    }
+    if (await isStale()) return
     if (done) {
       await settle(buffer)
       if (current(generation) && source?.readyState === MEDIA_SOURCE_STATES.open) {

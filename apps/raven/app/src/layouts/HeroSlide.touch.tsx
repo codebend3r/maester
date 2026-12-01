@@ -1,10 +1,10 @@
 import { Icon } from '@raven/native'
 import { Image, Pressable, StyleSheet, View } from 'react-native'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import { useTouchCard } from '@/cardMenu/useTouchCard'
 import { HERO_COPY, TITLE_SIZES, type TitleSize, titleSizeOf } from '@/layouts/heroKit'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
+import { VerticalFade, shadeStopsOf } from '@/layouts/VerticalFade'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import type { HeroSlide } from '@/queries/heroSlides'
 import type { RouteTarget } from '@/routes'
@@ -16,7 +16,7 @@ import { APP_ICONS } from '@/theme/icons'
  * The slide's gradient: a little dark at the top under the status bar, clear through the
  * middle, and dark at the foot under the words.
  */
-const GRADIENT = { top: 0.45, topEnd: 0.2, from: 0.35, clear: 0, dark: 0.95 } as const
+const GRADIENT = shadeStopsOf({ top: 0.45, topEnd: 0.2, from: 0.35, dark: 0.95 })
 
 const GRADIENT_ID = 'heroFade'
 
@@ -90,17 +90,14 @@ export const HeroSlideView = ({ slide, width, height, isTablet, onOpen }: HeroSl
         style={StyleSheet.absoluteFill}
       >
         <Image resizeMode="cover" source={slide.backdrop} style={{ width, height }} />
-        <Svg height={height} style={StyleSheet.absoluteFill} width={width}>
-          <Defs>
-            <LinearGradient id={GRADIENT_ID} x1="0" x2="0" y1="0" y2="1">
-              <Stop offset={0} stopColor={ground} stopOpacity={GRADIENT.top} />
-              <Stop offset={GRADIENT.topEnd} stopColor={ground} stopOpacity={GRADIENT.clear} />
-              <Stop offset={GRADIENT.from} stopColor={ground} stopOpacity={GRADIENT.clear} />
-              <Stop offset={1} stopColor={ground} stopOpacity={GRADIENT.dark} />
-            </LinearGradient>
-          </Defs>
-          <Rect fill={`url(#${GRADIENT_ID})`} height={height} width={width} x={0} y={0} />
-        </Svg>
+        <VerticalFade
+          colour={ground}
+          height={height}
+          id={GRADIENT_ID}
+          stops={GRADIENT}
+          style={StyleSheet.absoluteFill}
+          width={width}
+        />
         <View pointerEvents="none" style={styles.words}>
           <Text numberOfLines={1} style={styles.eyebrow}>
             {slide.eyebrow.toUpperCase()}

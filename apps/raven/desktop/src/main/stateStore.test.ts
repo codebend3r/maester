@@ -5,14 +5,12 @@ import { SERVER, configFor } from '@/main/test/configFakes'
 import {
   createJsonStore,
   createStateStore,
-  ERROR_CODES,
-  isMissingFile,
   loadJson,
   readJsonFile,
   loadState,
   type StateFs,
 } from '@/main/stateStore'
-import type { Timers } from '@shared/desktop'
+import { ERROR_CODES, type Timers } from '@shared/desktop'
 
 const EMPTY_CONFIG = configFor(SERVER)
 const FILE = '/data/player-state.json'
@@ -28,7 +26,7 @@ type Call = { op: keyof StateFs; args: string[] }
 
 const missing = (path: string): Error =>
   Object.assign(new Error(`ENOENT: no such file or directory, open '${path}'`), {
-    code: ERROR_CODES.enoent,
+    code: ERROR_CODES.missingFile,
   })
 
 const createFakeFs = (initial: Record<string, string> = {}) => {
@@ -125,20 +123,6 @@ const setup = (initial: Record<string, string> = {}) => {
   })
   return { ...fake, ...clock, store, errors }
 }
-
-describe('isMissingFile', () => {
-  it('is true for an Error with code ENOENT', () => {
-    expect(isMissingFile(missing('/x'))).toBe(true)
-  })
-
-  it('is false for other errors and non-errors', () => {
-    expect(isMissingFile(Object.assign(new Error('x'), { code: 'EACCES' }))).toBe(false)
-    expect(isMissingFile(new Error('x'))).toBe(false)
-    expect(isMissingFile({ code: 'ENOENT' })).toBe(false)
-    expect(isMissingFile('ENOENT')).toBe(false)
-    expect(isMissingFile(null)).toBe(false)
-  })
-})
 
 describe('loadState', () => {
   const now = () => 1700000000000

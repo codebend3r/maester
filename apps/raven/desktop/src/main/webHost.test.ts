@@ -12,7 +12,6 @@ import { createServer as createNetServer } from 'node:net'
 import { text } from 'node:stream/consumers'
 import { HTTP_METHODS, WEB_HOST, AUTH_PATHS, ROUTES, WEB_HOST_ERRORS } from '@raven/core'
 import { type InlineHashes, type Timers, ERROR_CODES, contentSecurityPolicy } from '@shared/desktop'
-import { ERROR_CODES as STATE_ERROR_CODES } from '@/main/stateStore'
 import { createRavenHostHandler, policySourcesFor, webHostFailureText } from '@/main/webHost'
 import { HEADERS } from '@shared/http'
 
@@ -154,7 +153,7 @@ const host = async ({
       reads.push(path)
       const body = FILES[path]
       if (body === undefined)
-        throw Object.assign(new Error('ENOENT'), { code: STATE_ERROR_CODES.enoent })
+        throw Object.assign(new Error('ENOENT'), { code: ERROR_CODES.missingFile })
       return new TextEncoder().encode(body)
     },
     timers,

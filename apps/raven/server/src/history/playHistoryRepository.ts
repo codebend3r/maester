@@ -14,7 +14,7 @@ import { DatabaseService } from '@/db/database'
 import { PLAY_HISTORY_KINDS } from '@/history/playHistorySql'
 import { MediaRepository } from '@/media/mediaRepository'
 import { creditsOf } from '@/music/musicCredits'
-import { TRACK_ARTISTS } from '@/music/musicRepository'
+import { TRACK_ARTISTS } from '@/music/musicSql'
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 import type { ListenerScope } from '@/music/listenerScope'
 

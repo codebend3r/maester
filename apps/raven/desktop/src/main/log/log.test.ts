@@ -20,8 +20,7 @@ import {
   rotationMoves,
   type LogFs,
 } from '@/main/log/log'
-import { ERROR_CODES, isMissingFile } from '@/main/stateStore'
-import type { Timers } from '@shared/desktop'
+import { ERROR_CODES, isMissingFile, type Timers } from '@shared/desktop'
 
 const DIR = '/logs'
 const FILE = `${DIR}/${LOG_FILE}`
@@ -80,14 +79,14 @@ const createFakeFs = (initial: Record<string, string> = {}) => {
       calls.push({ op: LOG_FS_OPS.rename, args: [from, to] })
       check({ op: LOG_FS_OPS.rename, path: from })
       const text = disk.get(from)
-      if (text === undefined) throw fsError({ code: ERROR_CODES.enoent, path: from })
+      if (text === undefined) throw fsError({ code: ERROR_CODES.missingFile, path: from })
       disk.delete(from)
       disk.set(to, text)
     },
     remove: async (path) => {
       calls.push({ op: LOG_FS_OPS.remove, args: [path] })
       check({ op: LOG_FS_OPS.remove, path })
-      if (!disk.has(path)) throw fsError({ code: ERROR_CODES.enoent, path })
+      if (!disk.has(path)) throw fsError({ code: ERROR_CODES.missingFile, path })
       disk.delete(path)
     },
   }

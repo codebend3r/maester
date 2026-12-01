@@ -11,7 +11,7 @@ import re
 import subprocess
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 from catalog import EPICS, MILESTONES, PRIORITIES, SIZES, Epic
 
@@ -24,6 +24,13 @@ ROADMAP_PATH = ROOT / "docs" / "roadmap.md"
 ISSUE_FIELDS = "number,title,id,url,body,state,stateReason,labels,milestone"
 KEY = re.compile(r"^\[([^\]]+)\]")
 TICK = re.compile(r"^- \[[ xX]\] ", re.M)
+
+# A project item's Status field and its options, as every board and feature project names them.
+STATUS_FIELD = "Status"
+Status = Literal["Todo", "In Progress", "Done"]
+TODO: Status = "Todo"
+IN_PROGRESS: Status = "In Progress"
+DONE: Status = "Done"
 
 
 class Label(TypedDict):

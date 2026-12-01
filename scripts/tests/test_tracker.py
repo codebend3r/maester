@@ -285,5 +285,4 @@ class TestSavedPlan:
 
     def test_every_kind_is_ordered_runnable_and_described(self):
         assert sync_board.KIND_ORDER[-1] == sync_board.StepKind.ROADMAP
-        assert set(sync_board.RUNS) == set(sync_board.StepKind)
-        assert set(sync_board.DESCRIPTIONS) == set(sync_board.StepKind)
+        assert set(sync_board.ACTIONS) == set(sync_board.StepKind)

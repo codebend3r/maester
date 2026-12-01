@@ -4,7 +4,7 @@ import type { DownloadsStore } from '@/main/downloads/downloadStore'
 import { downloadsDirFor } from '@/main/downloads/space'
 import { errorText } from '@/main/log/errorText'
 import { loggable } from '@/main/servers/serverCalls'
-import { isMissingFile } from '@/main/stateStore'
+import { isMissingFile } from '@shared/desktop'
 
 /** The parts of `node:fs/promises` the sweep uses; main passes a forced, recursive `rm`. */
 type SweepFs = {

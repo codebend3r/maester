@@ -10,7 +10,7 @@ import {
 } from '@raven/core'
 
 import { COUNTS_COPY, KIT_COPY } from '@raven/wren'
-import { DOWNLOAD_STATUSES, type DownloadEntry, downloadKeyOf } from '@/downloads/downloadStore'
+import { DOWNLOAD_STATUSES, type DownloadEntry, downloadKeyOf } from '@/downloads/downloadEntries'
 import { allTracksOf, downloadRowsOf, downloadsSummaryOf } from '@/screens/library/downloadRows'
 
 const SERVER_ID = 'raven'

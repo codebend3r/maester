@@ -1,7 +1,7 @@
 import { HTTP_METHODS } from '@raven/core'
 
 import { checkAppCall } from '@/servers/allowlist'
-import type { ProbeFetch } from '@/servers/mediaAccess'
+import type { ProbeFetch } from '@/servers/originPick'
 import { FETCH_CREDENTIALS } from '@/servers/serverFetch'
 
 const SIGNAL_EVENTS = { abort: 'abort' } as const

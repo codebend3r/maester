@@ -165,6 +165,8 @@ type ScannerServiceUpdateProps = { libraryId: number; patch: ScanPatch }
 
 type ScannerServiceRequestProps = { libraryId: number; scope: Scope }
 
+type ScannerServiceRequestQuickScanProps = { libraryId: number; reason: QuickScanReason }
+
 type ScannerServiceStartProps = { libraryId: number; scope: Scope }
 
 type ScannerServiceRunProps = {
@@ -292,18 +294,12 @@ export class ScannerService implements OnApplicationBootstrap {
 
   /** Starts a quick scan, or queues one behind the scan under way. */
   quickScan(libraryId: number): void {
-    this.request({
-      libraryId,
-      scope: { kind: SCOPE_KINDS.quick, places: [], reason: QUICK_SCAN_REASONS.boot },
-    })
+    this.requestQuickScan({ libraryId, reason: QUICK_SCAN_REASONS.boot })
   }
 
   /** A quiet quick scan, or one queued behind the scan under way: see `QUICK_SCAN_REASONS`. */
   checkForChanges(libraryId: number): void {
-    this.request({
-      libraryId,
-      scope: { kind: SCOPE_KINDS.quick, places: [], reason: QUICK_SCAN_REASONS.check },
-    })
+    this.requestQuickScan({ libraryId, reason: QUICK_SCAN_REASONS.check })
   }
 
   /**
@@ -311,11 +307,12 @@ export class ScannerService implements OnApplicationBootstrap {
    * matching of the videos it added, and returns the status.
    */
   quickScanNow(libraryId: number): ScanStatus {
-    this.request({
-      libraryId,
-      scope: { kind: SCOPE_KINDS.quick, places: [], reason: QUICK_SCAN_REASONS.asked },
-    })
+    this.requestQuickScan({ libraryId, reason: QUICK_SCAN_REASONS.asked })
     return this.status(libraryId)
+  }
+
+  private requestQuickScan({ libraryId, reason }: ScannerServiceRequestQuickScanProps): void {
+    this.request({ libraryId, scope: { kind: SCOPE_KINDS.quick, places: [], reason } })
   }
 
   /** Looks again at just the places that changed, after any scan of the library under way. */

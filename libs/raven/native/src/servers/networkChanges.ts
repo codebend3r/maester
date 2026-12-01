@@ -6,7 +6,7 @@ import {
 } from '@react-native-community/netinfo'
 import { isRecord, isString } from '@raven/core'
 
-import type { WatchNetwork } from '@/servers/mediaAccess'
+import type { WatchNetwork } from '@/servers/originPick'
 
 /** What the key reads of a state NetInfo reports. */
 type NetworkState = { type: string; isConnected: boolean | null; details: unknown }

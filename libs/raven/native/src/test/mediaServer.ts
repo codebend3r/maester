@@ -14,7 +14,7 @@ import {
 
 import { allowlistedFetch } from '@/servers/allowlist'
 import type { ServerCookies } from '@/servers/cookieJar'
-import type { ProbeFetch, WatchNetwork } from '@/servers/mediaAccess'
+import type { ProbeFetch, WatchNetwork } from '@/servers/originPick'
 import type { AppServer } from '@/servers/serverList'
 import { type Answer, NOT_FOUND, STATUSES, responseOf } from '@/test/fixtureFetch'
 
