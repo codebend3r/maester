@@ -59,11 +59,11 @@ type AlbumRow = {
   artists: string
   track_count: number
   duration: number | null
-  /** The newest `mtime_ms` among its tracks' files; null when it has none. */
+  // The newest `mtime_ms` among its tracks' files; null when it has none.
   modified_ms: number | null
-  /** The account's last play of one of its tracks, null for never; left out where no account is bound. */
+  // The account's last play of one of its tracks, null for never; left out where no account is bound.
   played_at?: string | null
-  /** How many times the account played its tracks; left out where no account is bound. */
+  // How many times the account played its tracks; left out where no account is bound.
   play_count?: number
 }
 
@@ -116,7 +116,7 @@ type MusicRepositoryAlbumOfReleaseProps = { libraryId: number; mbid: string | nu
 
 type MusicRepositoryArtistsProps = {
   ids: readonly number[]
-  /** Libraries whose albums and tracks the counts leave out. */
+  // Libraries whose albums and tracks the counts leave out.
   hidden: readonly number[]
 }
 
@@ -126,7 +126,7 @@ type MusicRepositoryRecordProps = {
   path: string
   tags: AudioTags
   format: AudioFormat
-  /** A cover found in the file's folder, for an album with none whose file embeds none. */
+  // A cover found in the file's folder, for an album with none whose file embeds none.
   folderCover: string | null
   coverStamp?: string
   at?: Date
@@ -159,26 +159,26 @@ type MusicRepositoryAlbumsProps = { ids: readonly number[] } & ByAccount
 
 type MusicRepositoryAlbumProps = {
   id: number
-  /** Whose plays the album answers; left out, it answers none. */
+  // Whose plays the album answers; left out, it answers none.
   account?: AccountKey
 }
 
 type MusicRepositoryArtistProps = ByAccount & {
   id: number
-  /** Whether the caller sees a library, so a locked one's albums stay out of the page. */
+  // Whether the caller sees a library, so a locked one's albums stay out of the page.
   seesLibrary: (libraryId: number) => boolean
 }
 
-/** An album's page as the music tables alone know it; whether it is a favourite is the account's. */
+// An album's page as the music tables alone know it; whether it is a favourite is the account's.
 type AlbumPage = Omit<AlbumDetails, 'isFavourite'>
 
-/** An artist's page as the music tables alone know it; whether they are a favourite is the account's. */
+// An artist's page as the music tables alone know it; whether they are a favourite is the account's.
 type ArtistPage = Omit<ArtistDetails, 'isFavourite'>
 
-/** An album row's id. */
+// An album row's id.
 type AlbumId = { id: number }
 
-/** A page of tracks, and how many there are in all. */
+// A page of tracks, and how many there are in all.
 type TrackPage = {
   tracks: Track[]
   total: number
@@ -292,7 +292,7 @@ export class MusicRepository implements OnModuleInit {
     }
   }
 
-  /** The album already filed under a MusicBrainz release, unless the owner matched it by hand: a file of that release joins it, from whichever folder. */
+  // The album already filed under a MusicBrainz release, unless the owner matched it by hand: a file of that release joins it, from whichever folder.
   private albumOfRelease({
     libraryId,
     mbid,
@@ -305,7 +305,7 @@ export class MusicRepository implements OnModuleInit {
       .get(libraryId, mbid, MATCH_STATES.manual)
   }
 
-  /** The first file of an album names it, its artists and everything else its tags say. */
+  // The first file of an album names it, its artists and everything else its tags say.
   private insertAlbum({
     libraryId,
     filing,
@@ -359,7 +359,7 @@ export class MusicRepository implements OnModuleInit {
     return id
   }
 
-  /** A later file fills in what the album did not know, its ids and its cover above all, and never overwrites what it did. */
+  // A later file fills in what the album did not know, its ids and its cover above all, and never overwrites what it did.
   private fillAlbum({ id, tags, cover }: MusicRepositoryFillAlbumProps): void {
     this.db
       .prepare(
@@ -413,7 +413,7 @@ export class MusicRepository implements OnModuleInit {
       })
   }
 
-  /** Prefer explicit album credits, then a stable file path, independent of scan completion order. */
+  // Prefer explicit album credits, then a stable file path, independent of scan completion order.
   private recreditAlbum({ id, filing, path }: MusicRepositoryRecreditAlbumProps): void {
     const changed = this.db
       .prepare(`UPDATE albums SET credited_by_tags = @credited, metadata_path = @path,
@@ -563,7 +563,7 @@ export class MusicRepository implements OnModuleInit {
     })()
   }
 
-  /** The library an album is in, or null when there is no such album. */
+  // The library an album is in, or null when there is no such album.
   libraryOfAlbum(id: number): number | null {
     return (
       this.db
@@ -572,7 +572,7 @@ export class MusicRepository implements OnModuleInit {
     )
   }
 
-  /** The album each of these files is a track of, by file id, with its cover's version; a file that is no track is left out. */
+  // The album each of these files is a track of, by file id, with its cover's version; a file that is no track is left out.
   albumsOfMedia(mediaIds: readonly number[]): Map<number, MediaAlbum> {
     if (mediaIds.length === 0) return new Map()
     return new Map(
@@ -625,7 +625,7 @@ export class MusicRepository implements OnModuleInit {
       .map((row) => this.toArtist(row))
   }
 
-  /** How many albums a library holds, as its unsearched listing lists them. */
+  // How many albums a library holds, as its unsearched listing lists them.
   countAlbums(libraryId: number): number {
     return (
       this.db
@@ -636,7 +636,7 @@ export class MusicRepository implements OnModuleInit {
     )
   }
 
-  /** How many album artists a library holds, as its unsearched `listArtists` lists them. */
+  // How many album artists a library holds, as its unsearched `listArtists` lists them.
   countArtists(libraryId: number): number {
     return (
       this.db
@@ -649,7 +649,7 @@ export class MusicRepository implements OnModuleInit {
     )
   }
 
-  /** A library's albums in `sort` order; search matches the title and the artists' names. */
+  // A library's albums in `sort` order; search matches the title and the artists' names.
   listAlbums({
     libraryId,
     search,
@@ -669,7 +669,7 @@ export class MusicRepository implements OnModuleInit {
       .map((row) => this.toAlbum(row))
   }
 
-  /** One page of a library's tracks in `sort` order, and how many the listing holds in all. */
+  // One page of a library's tracks in `sort` order, and how many the listing holds in all.
   listTracks({
     libraryId,
     search,
@@ -702,7 +702,7 @@ export class MusicRepository implements OnModuleInit {
     return { tracks, total }
   }
 
-  /** The tracks among `ids`, by id; an id that is no track is not in the map. */
+  // The tracks among `ids`, by id; an id that is no track is not in the map.
   tracks(ids: readonly number[]): Map<number, Track> {
     const tracks = this.db
       .prepare<[string], TrackRow>(
@@ -713,19 +713,19 @@ export class MusicRepository implements OnModuleInit {
     return new Map(tracks.map((track) => [track.id, track]))
   }
 
-  /** The tracks among `ids` in the order `ids` lists them; an id that is no track is left out. */
+  // The tracks among `ids` in the order `ids` lists them; an id that is no track is left out.
   tracksInOrder(ids: readonly number[]): Track[] {
     const byId = this.tracks(ids)
     return ids.flatMap((id) => byId.get(id) ?? [])
   }
 
-  /** The albums among `ids` in the order `ids` lists them; an id that is no album is left out. */
+  // The albums among `ids` in the order `ids` lists them; an id that is no album is left out.
   albumsInOrder({ ids, account }: MusicRepositoryAlbumsProps): AlbumSummary[] {
     const byId = this.albums({ ids, account })
     return ids.flatMap((id) => byId.get(id) ?? [])
   }
 
-  /** The albums among `ids`, by id; an id that is no album is not in the map. */
+  // The albums among `ids`, by id; an id that is no album is not in the map.
   albums({ ids, account }: MusicRepositoryAlbumsProps): Map<number, AlbumSummary> {
     const albums = this.db
       .prepare<{ ids: string; account: string }, AlbumRow>(
@@ -764,7 +764,7 @@ export class MusicRepository implements OnModuleInit {
     return new Map(artists.map((artist) => [artist.id, artist]))
   }
 
-  /** An album with its tracks in disc and number order, or null when there is no such album. */
+  // An album with its tracks in disc and number order, or null when there is no such album.
   album({ id, account }: MusicRepositoryAlbumProps): AlbumPage | null {
     const row =
       account === undefined

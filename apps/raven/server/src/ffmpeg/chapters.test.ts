@@ -4,7 +4,7 @@ import { chapterMarkers, parseChapters } from '@/ffmpeg/chapters'
 
 type ChapterProps = { start: string; end: string; title?: string }
 
-/** ffprobe's `-show_chapters` entry, as it writes one. */
+// ffprobe's `-show_chapters` entry, as it writes one.
 const chapter = ({ start, end, title }: ChapterProps) => ({
   id: 0,
   time_base: '1/1000000000',

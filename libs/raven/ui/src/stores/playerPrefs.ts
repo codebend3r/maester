@@ -18,28 +18,28 @@ import { create } from 'zustand'
 import { createJSONStorage, devtools, persist } from 'zustand/middleware'
 import { UNCONFIGURED_STORAGE } from '@/stores/storage'
 
-/** The key the prefs are stored under. */
+// The key the prefs are stored under.
 export const PLAYER_PREFS_KEY = 'raven-player'
 
-/** How many seconds the player's controls linger once nothing stirs: the slider's ends and where it starts. */
+// How many seconds the player's controls linger once nothing stirs: the slider's ends and where it starts.
 export const CONTROLS_LINGER_SECONDS = { min: 3, max: 10, initial: 5 } as const
 
-/** How many seconds the countdown to what is up next runs: the slider's ends and where it starts. */
+// How many seconds the countdown to what is up next runs: the slider's ends and where it starts.
 export const AUTOPLAY_COUNTDOWN_SECONDS = { min: 5, max: 60, initial: 15 } as const
 
-/** The speeds an audiobook plays at, slowest first; 1 is as it was read. */
+// The speeds an audiobook plays at, slowest first; 1 is as it was read.
 export const AUDIOBOOK_SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2] as const
 
 export type AudiobookSpeed = (typeof AUDIOBOOK_SPEEDS)[number]
 
-/** The offered speed nearest `speed`, so a stored value from elsewhere still plays at one of them. */
+// The offered speed nearest `speed`, so a stored value from elsewhere still plays at one of them.
 const nearestSpeed = (speed: number): AudiobookSpeed =>
   AUDIOBOOK_SPEEDS.reduce<AudiobookSpeed>(
     (best, offered) => (Math.abs(offered - speed) < Math.abs(best - speed) ? offered : best),
     1,
   )
 
-/** What music plays from: the file as it is, or an AAC transcode at one of its bitrates. */
+// What music plays from: the file as it is, or an AAC transcode at one of its bitrates.
 export const MUSIC_QUALITIES = { original: 'original', ...AUDIO_BITRATES } as const
 
 export type MusicQuality = (typeof MUSIC_QUALITIES)[keyof typeof MUSIC_QUALITIES]
@@ -53,7 +53,7 @@ type WithinProps = {
   range: { min: number; max: number }
 }
 
-/** A whole number of seconds within a slider's ends. */
+// A whole number of seconds within a slider's ends.
 const within = ({ seconds, range }: WithinProps): number =>
   Math.min(range.max, Math.max(range.min, Math.round(seconds)))
 
@@ -64,31 +64,31 @@ type SetSubtitlesProps = { on: boolean; language: string | null }
 type PlayerPrefs = {
   volume: number
   muted: boolean
-  /** This device's subtitle size and colour; each device keeps its own. `useCaptionStyle` reads it. */
+  // This device's subtitle size and colour; each device keeps its own. `useCaptionStyle` reads it.
   captionStyle: CaptionStyle
-  /** Whether subtitles were last on, and in which language. */
+  // Whether subtitles were last on, and in which language.
   subtitles: { on: boolean; language: string | null }
-  /** The audio language last picked by hand; null while the file's default has been fine. */
+  // The audio language last picked by hand; null while the file's default has been fine.
   audioLanguage: string | null
-  /** Whether this browser offers "Open in Raven"; off, since a page cannot tell the app is installed. */
+  // Whether this browser offers "Open in Raven"; off, since a page cannot tell the app is installed.
   opensInRavenPlayer: boolean
-  /** How many seconds the controls and cursor linger after the last mouse move, key press or click. */
+  // How many seconds the controls and cursor linger after the last mouse move, key press or click.
   controlsLingerSeconds: number
-  /** Whether what is up next starts by itself once the countdown to it runs out. */
+  // Whether what is up next starts by itself once the countdown to it runs out.
   autoplay: boolean
-  /** How many seconds the countdown to what is up next runs before it plays. */
+  // How many seconds the countdown to what is up next runs before it plays.
   autoplayCountdownSeconds: number
-  /** Whether a known intro is skipped without asking, once per title, with a moment to undo it. */
+  // Whether a known intro is skipped without asking, once per title, with a moment to undo it.
   autoSkipIntro: boolean
-  /** Whether the first video's tip about the keyboard has shown; it shows once, ever. */
+  // Whether the first video's tip about the keyboard has shown; it shows once, ever.
   hasSeenShortcutsTip: boolean
-  /** How fast audiobooks play; music always plays at 1. */
+  // How fast audiobooks play; music always plays at 1.
   audiobookSpeed: AudiobookSpeed
-  /** Whether music plays from its file or a transcode at a bitrate. */
+  // Whether music plays from its file or a transcode at a bitrate.
   musicQuality: MusicQuality
-  /** How loudness is levelled from track to track. */
+  // How loudness is levelled from track to track.
   levelling: LevellingMode
-  /** How many seconds one track fades into the next; 0 for none. */
+  // How many seconds one track fades into the next; 0 for none.
   crossfade: CrossfadeSeconds
   equalizer: Equalizer
   setVolume: ({ volume, muted }: SetVolumeProps) => void

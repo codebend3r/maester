@@ -11,10 +11,10 @@ import { useDesktop } from '@/stores/desktop'
 
 const UNREADABLE = 'Raven could not read its sound settings.'
 
-/** How Raven sends sound from this Mac, the devices it can send it to, and whether mpv runs. */
+// How Raven sends sound from this Mac, the devices it can send it to, and whether mpv runs.
 export type OutputRead = { output: OutputSettings; devices: AudioDevice[]; isEngineReady: boolean }
 
-/** Main's sound output, read once: Settings writes it back into the cache as it changes. */
+// Main's sound output, read once: Settings writes it back into the cache as it changes.
 export const outputQuery = (client: DesktopClient) => ({
   queryKey: DESKTOP_QUERY_KEYS.output,
   queryFn: (): Promise<OutputRead> =>

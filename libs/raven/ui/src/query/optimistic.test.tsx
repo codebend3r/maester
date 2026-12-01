@@ -4,7 +4,7 @@ import { act, waitFor } from '@testing-library/react'
 import { edit, editAll, editKey, useOptimisticMutation } from '@/query/optimistic'
 import { renderQueryHook } from '@/test/renderQueryHook'
 
-/** A stored count of 1, and a hook that changes it, sending each change through `save`. */
+// A stored count of 1, and a hook that changes it, sending each change through `save`.
 const setUp = (save: (n: number) => Promise<number>) => {
   const client = new QueryClient()
   client.setQueryData(['count'], 1)

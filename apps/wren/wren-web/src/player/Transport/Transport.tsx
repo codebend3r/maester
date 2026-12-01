@@ -14,7 +14,7 @@ import styles from '@/player/Transport/Transport.module.scss'
 
 type PlayButtonProps = { size: Size; isLifted: boolean }
 
-/** Play or Pause, a circle filled in the text colour. */
+// Play or Pause, a circle filled in the text colour.
 function PlayButton({ size, isLifted }: PlayButtonProps) {
   const isPlaying = useAudioQueue(isPlayingOf)
   const toggle = useAudioQueue((store) => store.toggle)
@@ -41,7 +41,7 @@ const STEP_SPECS = {
 
 type StepButtonProps = { step: Step; size: Size }
 
-/** Previous, back to the song before or the start of this one, or Next. */
+// Previous, back to the song before or the start of this one, or Next.
 function StepButton({ step, size }: StepButtonProps) {
   const onPress = useAudioQueue((store) => store[step])
   const { icon, label } = STEP_SPECS[step]
@@ -49,11 +49,11 @@ function StepButton({ step, size }: StepButtonProps) {
 }
 
 type TransportLook = {
-  /** Play or Pause's circle. */
+  // Play or Pause's circle.
   play: Size
-  /** Previous's and Next's. */
+  // Previous's and Next's.
   step: Size
-  /** Whether Play or Pause rides above the row, past the player bar's top edge. */
+  // Whether Play or Pause rides above the row, past the player bar's top edge.
   isPlayLifted: boolean
 }
 

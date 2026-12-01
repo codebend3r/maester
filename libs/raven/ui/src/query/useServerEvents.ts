@@ -15,10 +15,10 @@ import {
   afterWatched,
 } from '@/query/invalidate'
 
-/** What an event stream says happened to it, as `EventSource` names it. */
+// What an event stream says happened to it, as `EventSource` names it.
 export const SERVER_STREAM_EVENTS = { message: 'message', error: 'error', open: 'open' } as const
 
-/** The states an event stream is in, with `EventSource`'s `readyState` values. */
+// The states an event stream is in, with `EventSource`'s `readyState` values.
 export const SERVER_STREAM_STATES = { connecting: 0, open: 1, closed: 2 } as const
 
 type ServerStreamEvent = (typeof SERVER_STREAM_EVENTS)[keyof typeof SERVER_STREAM_EVENTS]
@@ -46,7 +46,7 @@ export type ServerEventSource = {
  */
 export const EVENTS_RETRY_MS = 5_000
 
-/** What a host does with a notification the server sent: shows it as a toast, already logged. */
+// What a host does with a notification the server sent: shows it as a toast, already logged.
 type OnNotification = (notification: Notification) => void
 
 type FollowProps = {
@@ -55,7 +55,7 @@ type FollowProps = {
   onNotification: OnNotification
 }
 
-/** Reads again what an event says changed. */
+// Reads again what an event says changed.
 const follow = ({ queryClient, event, onNotification }: FollowProps): Promise<unknown> => {
   switch (event.type) {
     case SERVER_EVENT_TYPES.library:
@@ -82,32 +82,32 @@ type Connection = {
   isDropped: boolean
 }
 
-/** Calls the listener with the access token each time it changes, null on sign out; returns the unsubscribe. */
+// Calls the listener with the access token each time it changes, null on sign out; returns the unsubscribe.
 type AccessTokenChanges = (listener: (token: string | null) => void) => () => void
 
-/** A host with no access token, whose stream rides cookies alone. */
+// A host with no access token, whose stream rides cookies alone.
 const NO_ACCESS_TOKEN: AccessTokenChanges = () => () => undefined
 
-/** Calls the listener each time the app moves to another server; returns the unsubscribe. */
+// Calls the listener each time the app moves to another server; returns the unsubscribe.
 type ServerChanges = (listener: () => void) => () => void
 
-/** A host that talks to one server only. */
+// A host that talks to one server only.
 const ONE_SERVER: ServerChanges = () => () => undefined
 
-/** A host that shows no toasts; the notification is still on the account's log. */
+// A host that shows no toasts; the notification is still on the account's log.
 const NO_TOASTS: OnNotification = () => undefined
 
-/** Whether this device is playing a video right now. */
+// Whether this device is playing a video right now.
 type IsWatching = () => boolean
 
-/** A host that never says it is playing, so every viewing change is read again. */
+// A host that never says it is playing, so every viewing change is read again.
 const NEVER_WATCHING: IsWatching = () => false
 
 type ServerEventsForProps = {
   api: ApiClient
   openEvents: (url: string) => ServerEventSource
   onAccessTokenChange?: AccessTokenChanges
-  /** For a host that switches servers: the stream is opened again on the new one at each switch. */
+  // For a host that switches servers: the stream is opened again on the new one at each switch.
   onServerChange?: ServerChanges
   onNotification?: OnNotification
   /**

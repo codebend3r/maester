@@ -12,22 +12,22 @@ import {
 
 import { FINISHED_SHOWN } from '@/library/libraryCounts'
 
-/** The key the songs' progress is stored under on the device. */
+// The key the songs' progress is stored under on the device.
 export const SONG_PROGRESS_KEY = 'wren.songProgress'
 
-/** How many songs the device remembers, the most recently played first; the oldest go past it. */
+// How many songs the device remembers, the most recently played first; the oldest go past it.
 export const SONG_PROGRESS_KEPT = 1000
 
-/** How far into a song its spot is saved again while it plays, in seconds. */
+// How far into a song its spot is saved again while it plays, in seconds.
 export const SONG_SAVE_EVERY_S = 10
 
-/** How far into a song it counts as begun, in seconds, unless 5% of it comes first. */
+// How far into a song it counts as begun, in seconds, unless 5% of it comes first.
 const BEGUN_AFTER_S = 5
 
-/** How much of a song counts as begun when that comes before `BEGUN_AFTER_S`. */
+// How much of a song counts as begun when that comes before `BEGUN_AFTER_S`.
 const BEGUN_SHARE = 0.05
 
-/** Where a song was left partway: seconds in, and when, as an ISO time. */
+// Where a song was left partway: seconds in, and when, as an ISO time.
 const isLeftSpot = object({ position: isNumber, at: isString })
 
 /**
@@ -41,22 +41,22 @@ const isSongProgress = object({
   trackId: wholeNumberIn({ min: 0 }),
   albumId: wholeNumberIn({ min: 0 }),
   libraryId: wholeNumberIn({ min: 0 }),
-  /** Where it was left, while it is partway; null when it is not. */
+  // Where it was left, while it is partway; null when it is not.
   left: nullable(isLeftSpot),
-  /** When it last played to its end, as an ISO time; null when it never has here. */
+  // When it last played to its end, as an ISO time; null when it never has here.
   finishedAt: nullable(isString),
 })
 
 export type SongProgress = Infer<typeof isSongProgress>
 
-/** What a moment of a song's play means for its progress. */
+// What a moment of a song's play means for its progress.
 export const SONG_NOTES = {
   notBegun: 'notBegun',
   partway: 'partway',
   finished: 'finished',
 } as const
 
-/** A song not yet begun, left partway at a spot, or played to its end. */
+// A song not yet begun, left partway at a spot, or played to its end.
 export type SongNote =
   | { kind: typeof SONG_NOTES.notBegun }
   | { kind: typeof SONG_NOTES.partway; position: number }
@@ -80,29 +80,29 @@ export const songNoteOf = ({ position, duration }: SongNoteOfProps): SongNote =>
 
 type IsSongSaveDueProps = { lastSaved: number; position: number }
 
-/** Whether a playing song has moved `SONG_SAVE_EVERY_S` from the spot last saved, either way. */
+// Whether a playing song has moved `SONG_SAVE_EVERY_S` from the spot last saved, either way.
 export const isSongSaveDue = ({ lastSaved, position }: IsSongSaveDueProps): boolean =>
   Math.abs(position - lastSaved) >= SONG_SAVE_EVERY_S
 
-/** The least of a track a song's keeper reads: which it is, and how long. */
+// The least of a track a song's keeper reads: which it is, and how long.
 type HeardTrack = Pick<Track, 'id' | 'duration'>
 
-/** What a song's keeper last heard of the playing song, and what it last saved of it. */
+// What a song's keeper last heard of the playing song, and what it last saved of it.
 export type HeardSong<T extends HeardTrack> = {
   track: T
   position: number
   lastSaved: number
   isPlaying: boolean
-  /** Whether it was noted played to its end, so its end is noted once a play. */
+  // Whether it was noted played to its end, so its end is noted once a play.
   isFinished: boolean
 }
 
-/** A spot of a song to note. */
+// A spot of a song to note.
 export type SongSave<T extends HeardTrack> = { track: T; position: number }
 
 type SongStepOfProps<T extends HeardTrack> = {
   heard: HeardSong<T> | null
-  /** What plays now, if anything. */
+  // What plays now, if anything.
   track: T | null
   position: number
   isPlaying: boolean
@@ -110,7 +110,7 @@ type SongStepOfProps<T extends HeardTrack> = {
 
 type SongStep<T extends HeardTrack> = { heard: HeardSong<T> | null; saves: SongSave<T>[] }
 
-/** The spot a song was left at, unless it was noted played to its end. */
+// The spot a song was left at, unless it was noted played to its end.
 export const songLeftOf = <T extends HeardTrack>(heard: HeardSong<T> | null): SongSave<T>[] =>
   heard === null || heard.isFinished ? [] : [{ track: heard.track, position: heard.position }]
 
@@ -120,7 +120,7 @@ type PlayingStepOfProps<T extends HeardTrack> = {
   isPlaying: boolean
 }
 
-/** One moment of the same song: its end noted once, else its spot on a pause and every save step. */
+// One moment of the same song: its end noted once, else its spot on a pause and every save step.
 const playingStepOf = <T extends HeardTrack>({
   heard,
   position,
@@ -170,11 +170,11 @@ const isSong =
   (song: SongProgress): boolean =>
     song.serverId === serverId && song.trackId === trackId
 
-/** When a song last played here: the later of when it was left and when it finished. */
+// When a song last played here: the later of when it was left and when it finished.
 const lastPlayedOf = ({ left, finishedAt }: SongProgress): string =>
   [left?.at ?? '', finishedAt ?? ''].toSorted().at(-1) ?? ''
 
-/** The newest first, so the songs past `SONG_PROGRESS_KEPT` are the ones least recently played. */
+// The newest first, so the songs past `SONG_PROGRESS_KEPT` are the ones least recently played.
 const newestFirst = (a: SongProgress, b: SongProgress): number =>
   lastPlayedOf(b).localeCompare(lastPlayedOf(a))
 
@@ -183,7 +183,7 @@ type WithSongNoteProps = {
   serverId: string
   track: Pick<Track, 'id' | 'albumId' | 'libraryId'>
   note: SongNote
-  /** When it was noted, as an ISO time. */
+  // When it was noted, as an ISO time.
   at: string
 }
 
@@ -218,20 +218,20 @@ export const withSongNote = ({
     .slice(0, SONG_PROGRESS_KEPT)
 }
 
-/** What was read back: every entry that is a song's progress, the rest dropped. */
+// What was read back: every entry that is a song's progress, the rest dropped.
 export const songProgressOf = (saved: unknown): SongProgress[] => {
   const entries = isRecord(saved) && Array.isArray(saved.songs) ? saved.songs : []
   return entries.filter(isSongProgress).toSorted(newestFirst).slice(0, SONG_PROGRESS_KEPT)
 }
 
 type MergedSongProgressOfProps = {
-  /** What was noted since the device started, before what it kept was read back. */
+  // What was noted since the device started, before what it kept was read back.
   current: readonly SongProgress[]
-  /** What was read back, unchecked. */
+  // What was read back, unchecked.
   saved: unknown
 }
 
-/** The songs read back with those noted meanwhile, which stand over the same song read back. */
+// The songs read back with those noted meanwhile, which stand over the same song read back.
 export const mergedSongProgressOf = ({
   current,
   saved,
@@ -248,14 +248,14 @@ export const mergedSongProgressOf = ({
 type SongsOfProps = {
   songs: readonly SongProgress[]
   serverId: string
-  /** The music libraries worn; a song of any other is left out. */
+  // The music libraries worn; a song of any other is left out.
   libraryIds: readonly number[]
 }
 
 const shownOf = ({ songs, serverId, libraryIds }: SongsOfProps): SongProgress[] =>
   songs.filter((song) => song.serverId === serverId && libraryIds.includes(song.libraryId))
 
-/** A song with the time it is listed by: when it was left, or when it finished. */
+// A song with the time it is listed by: when it was left, or when it finished.
 type Dated = { song: SongProgress; at: string }
 
 const byNewest = (a: Dated, b: Dated): number => b.at.localeCompare(a.at)
@@ -268,32 +268,32 @@ const datedFinishedOf = (props: SongsOfProps): Dated[] =>
     song.finishedAt === null ? [] : [{ song, at: song.finishedAt }],
   )
 
-/** The songs left partway through on this device, the most recently left first. */
+// The songs left partway through on this device, the most recently left first.
 export const inProgressSongsOf = (props: SongsOfProps): SongProgress[] =>
   datedLeftOf(props)
     .toSorted(byNewest)
     .map(({ song }) => song)
 
-/** The songs played to their end on this device, the newest first, as many as Recently finished shows. */
+// The songs played to their end on this device, the newest first, as many as Recently finished shows.
 export const finishedSongsOf = (props: SongsOfProps): SongProgress[] =>
   datedFinishedOf(props)
     .toSorted(byNewest)
     .slice(0, FINISHED_SHOWN)
     .map(({ song }) => song)
 
-/** How many songs are partway and how many finished on this device, every one counted. */
+// How many songs are partway and how many finished on this device, every one counted.
 export const songCountsOf = (props: SongsOfProps) => ({
   inProgress: datedLeftOf(props).length,
   finished: datedFinishedOf(props).length,
 })
 
-/** The albums a list of songs needs read to play them as tracks, each once, in the order first met. */
+// The albums a list of songs needs read to play them as tracks, each once, in the order first met.
 export const songAlbumIdsOf = (songs: readonly SongProgress[]): number[] => [
   ...new Set(songs.map(({ albumId }) => albumId)),
 ]
 
 type ResumeAtOfProps = { songs: readonly SongProgress[] } & SongRef
 
-/** Where a song left partway on this device starts again; null for one that is not. */
+// Where a song left partway on this device starts again; null for one that is not.
 export const resumeAtOf = ({ songs, serverId, trackId }: ResumeAtOfProps): number | null =>
   songs.find(isSong({ serverId, trackId }))?.left?.position ?? null

@@ -11,7 +11,7 @@ import {
 
 const { direct, remux, transcode } = PLAYBACK_MODES
 
-/** A 4K HEVC MKV at 40 Mb/s. */
+// A 4K HEVC MKV at 40 Mb/s.
 const UHD_HEVC = mediaItemFor({
   container: CONTAINERS.mkv,
   videoCodec: VIDEO_CODECS.hevc,
@@ -21,7 +21,7 @@ const UHD_HEVC = mediaItemFor({
   bitrate: 40_000_000,
 })
 
-/** A 720p file at 3.5 Mb/s: no 1080p size, and only the 720p ones under its bitrate. */
+// A 720p file at 3.5 Mb/s: no 1080p size, and only the 720p ones under its bitrate.
 const HD_720 = mediaItemFor({
   container: CONTAINERS.mp4,
   videoCodec: VIDEO_CODECS.h264,

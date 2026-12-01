@@ -9,13 +9,13 @@ import styles from '@/screens/Home/ShortcutCard.module.scss'
 type ShortcutCardProps = DisablablePress & {
   icon: WrenIconName
   title: string
-  /** What it holds: "4,812 songs", "2 playlists"; left out while it is not known. */
+  // What it holds: "4,812 songs", "2 playlists"; left out while it is not known.
   value?: string
-  /** Whether its icon sits on red: Shuffle all. */
+  // Whether its icon sits on red: Shuffle all.
   isAccent?: boolean
 }
 
-/** One of Home's shortcuts: an icon on a tile, its name and what it holds. */
+// One of Home's shortcuts: an icon on a tile, its name and what it holds.
 export function ShortcutCard({
   icon,
   title,

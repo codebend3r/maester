@@ -1,7 +1,7 @@
 import type { ServerId } from '@/contract'
 import { SERVERS_CAP } from '@/serverList'
 
-/** Why a new server's address will not do, whichever client asks. */
+// Why a new server's address will not do, whichever client asks.
 export const SERVER_CHECK_PROBLEMS = {
   address: 'address',
   listed: 'listed',
@@ -14,21 +14,21 @@ export type ServerCheckProblem = (typeof SERVER_CHECK_PROBLEMS)[keyof typeof SER
 
 export const CHECK_OUTCOMES = { ready: 'ready', refused: 'refused' } as const
 
-/** A new server's address read and its id confirmed, or why it will not do. */
+// A new server's address read and its id confirmed, or why it will not do.
 export type ServerCheck =
   | { kind: typeof CHECK_OUTCOMES.ready; serverId: ServerId; origin: string }
   | { kind: typeof CHECK_OUTCOMES.refused; problem: ServerCheckProblem }
 
-/** A server already on a client's list, by its address and its own id (null for one too old to say). */
+// A server already on a client's list, by its address and its own id (null for one too old to say).
 type ListedServer = { origin: string; serverId: ServerId | null }
 
-/** What a server's open `/api/health` said of its id, or null when it did not answer. */
+// What a server's open `/api/health` said of its id, or null when it did not answer.
 type HealthId = { serverId: ServerId | null } | null
 
 type CheckServerAtProps = {
-  /** The new server's origin, as `serverOriginOf` read it. */
+  // The new server's origin, as `serverOriginOf` read it.
   origin: string
-  /** Every server on the list, home among them. */
+  // Every server on the list, home among them.
   servers: readonly ListedServer[]
   healthIdAt: (origin: string) => Promise<HealthId>
 }

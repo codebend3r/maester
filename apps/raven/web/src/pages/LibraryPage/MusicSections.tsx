@@ -42,14 +42,14 @@ type AlbumsToolbarProps = {
   seed: number
   onSort: (sort: MusicSort) => void
   onOrder: () => void
-  /** Whether there is anything to play. */
+  // Whether there is anything to play.
   isPlayable: boolean
 }
 
-/** The year as the section opens: read once, so render stays pure. */
+// The year as the section opens: read once, so render stays pure.
 const useThisYear = (): number => useState(() => new Date().getFullYear())[0]
 
-/** Search, the sort, and Play and Shuffle, which queue the library's tracks in the order shown. */
+// Search, the sort, and Play and Shuffle, which queue the library's tracks in the order shown.
 const AlbumsToolbar = ({
   library,
   search,
@@ -138,7 +138,7 @@ const AlbumsToolbar = ({
 
 type AlbumsSectionProps = { library: Library }
 
-/** A music library's albums: searched and sorted, with Play and Shuffle. */
+// A music library's albums: searched and sorted, with Play and Shuffle.
 export const AlbumsSection = ({ library }: AlbumsSectionProps) => {
   const cards = useRef<HTMLDivElement>(null)
   const thisYear = useThisYear()
@@ -217,7 +217,7 @@ export const AlbumsSection = ({ library }: AlbumsSectionProps) => {
 
 type UnmatchedAlbumsSectionProps = { library: Library }
 
-/** Albums whose MusicBrainz match pass found no confident release, alphabetically. */
+// Albums whose MusicBrainz match pass found no confident release, alphabetically.
 export const UnmatchedAlbumsSection = ({ library }: UnmatchedAlbumsSectionProps) => {
   const cards = useRef<HTMLDivElement>(null)
   const thisYear = useThisYear()
@@ -289,7 +289,7 @@ export const UnmatchedAlbumsSection = ({ library }: UnmatchedAlbumsSectionProps)
 
 type ArtistsSectionProps = { library: Library }
 
-/** A music library's album artists by name, each with how many of its albums are theirs and their tracks. */
+// A music library's album artists by name, each with how many of its albums are theirs and their tracks.
 export const ArtistsSection = ({ library }: ArtistsSectionProps) => {
   const search = useAddressSearch()
   const artists = useQuery(artistsQuery({ libraryId: library.id, search: search.query }))

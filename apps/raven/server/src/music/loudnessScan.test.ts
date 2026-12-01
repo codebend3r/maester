@@ -19,7 +19,7 @@ import { apiFor } from '@/test/server'
 
 const ALBUM = { title: 'Parklife', artist: 'Blur', album: 'Parklife' } as const
 
-/** The files, by name: two tagless tracks of one album, one tagged with its gains, and one emptied after it was read. */
+// The files, by name: two tagless tracks of one album, one tagged with its gains, and one emptied after it was read.
 const FILES = {
   quiet: '01 Quiet.flac',
   loud: '02 Loud.flac',
@@ -51,7 +51,7 @@ describe('the loudness scan', () => {
     if (!state.app) throw new Error('app not started')
     return state.app
   }
-  /** A scan over the app's own stores that is switched on, as the app's own is not under test. */
+  // A scan over the app's own stores that is switched on, as the app's own is not under test.
   const scan = (): LoudnessScan =>
     new LoudnessScan(
       { ...app().get<ServerConfig>(SERVER_CONFIG), shouldScanLoudness: true },

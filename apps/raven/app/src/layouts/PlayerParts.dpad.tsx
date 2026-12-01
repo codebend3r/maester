@@ -38,7 +38,7 @@ export type Focusable = RefObject<ComponentRef<typeof Pressable> | null>
 type ScrubberProps = {
   view: Focusable
   transport: Transport
-  /** The file's chapters, notched along the line, the one playing a shade lighter than the rest. */
+  // The file's chapters, notched along the line, the one playing a shade lighter than the rest.
   chapters: PlayerChromeProps['chapters']
   onScrubbing: (isScrubbing: boolean) => void
 }
@@ -58,7 +58,7 @@ export const Scrubber = ({ view, transport, chapters, onScrubbing }: ScrubberPro
   const share = playedShareOf({ at: position, duration })
   const marks = chapterMarksOf({ chapters, duration, at: position })
   return (
-    /*
+    /**
      * Left and right are the scrubber's own: they seek, and a hold runs the playhead. Without the
      * trap the system moves the focus on the key going down, before the press reaches the player,
      * and left carried it off to Back, up and to the left, so it never skipped back.
@@ -106,7 +106,7 @@ type TrackButtonProps = {
   onPicking: (isPicking: boolean) => void
 }
 
-/** A track picker as an icon on the player's glass, said with its choice, opening its list over the video. */
+// A track picker as an icon on the player's glass, said with its choice, opening its list over the video.
 export const TrackButton = ({ icon, label, picker, onPicking }: TrackButtonProps) => {
   const {
     open,

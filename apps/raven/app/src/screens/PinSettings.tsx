@@ -14,7 +14,7 @@ type PinRowProps = {
   list: PinList
 }
 
-/** One pin: its name and server, then Up, Down and Unpin, as the web's row has them. */
+// One pin: its name and server, then Up, Down and Unpin, as the web's row has them.
 const PinRow = ({ row: { menu, pin }, above, below, list }: PinRowProps) => (
   <>
     <SettingsFact label={menu.name} value={menu.serverName ?? ''} />

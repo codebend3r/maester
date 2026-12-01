@@ -36,25 +36,25 @@ import { BottomSheet } from '@/ui/BottomSheet'
 import { tileWidthOf } from '@/ui/tileWidth'
 import { WrenIcon } from '@/ui/WrenIcon'
 
-/** What a picture does under a finger or a pointer: it grows by this much. */
+// What a picture does under a finger or a pointer: it grows by this much.
 const LIFT_SCALE = 1.04
 
-/** A picture's width for its height, as the hero crops it: wider than tall. */
+// A picture's width for its height, as the hero crops it: wider than tall.
 const TILE_ASPECT = 1.6
 
-/** How many pictures a row of the grid holds on each form factor. */
+// How many pictures a row of the grid holds on each form factor.
 const BACKGROUND_COLUMNS = {
   [FORM_FACTORS.phone]: 2,
   [FORM_FACTORS.tablet]: 4,
 } as const satisfies Record<FormFactor, number>
 
-/** The room each side of the grid: the sheet's padding and the body's. */
+// The room each side of the grid: the sheet's padding and the body's.
 const SHEET_SIDES = SPACE.s2 + SPACE.s3
 
-/** The share of the window's height the grid may take before it scrolls. */
+// The share of the window's height the grid may take before it scrolls.
 const GRID_HEIGHT_SHARE = 0.55
 
-/** What the picker is showing: the options while they load, once they failed, or once found, by the query's status. */
+// What the picker is showing: the options while they load, once they failed, or once found, by the query's status.
 const BACKGROUND_STATES = {
   loading: 'pending',
   failed: 'error',
@@ -95,18 +95,18 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 }))
 
 type BackgroundTileProps = {
-  /** What the tile is called aloud. */
+  // What the tile is called aloud.
   label: string
   isWorn: boolean
-  /** Whether a choice is being saved, so no other can be pressed meanwhile. */
+  // Whether a choice is being saved, so no other can be pressed meanwhile.
   isDisabled: boolean
   width: number
   onPress: () => void
-  /** The tile's picture, or the default's words. */
+  // The tile's picture, or the default's words.
   children: ReactNode
 }
 
-/** One choice in the grid: it grows a little under a finger or a pointer, and says when it is the one worn. */
+// One choice in the grid: it grows a little under a finger or a pointer, and says when it is the one worn.
 function BackgroundTile({
   label,
   isWorn,
@@ -156,12 +156,12 @@ type PickerViewProps = {
   chosen: string | null
   artistId: number
   session: WrenSession
-  /** Whether a choice is being saved. */
+  // Whether a choice is being saved.
   isChoosing: boolean
   onChoose: (key: string | null) => void
 }
 
-/*
+/**
  * Every option, and the default photo first, in a grid; the one worn is marked. With no other
  * picture the default stays, so an owner can always go back to it.
  */
@@ -219,7 +219,7 @@ function ReadyView({ options, chosen, artistId, session, isChoosing, onChoose }:
   )
 }
 
-/** The options are on their way. */
+// The options are on their way.
 function LoadingView() {
   const styles = useStyles()
   return (
@@ -229,7 +229,7 @@ function LoadingView() {
   )
 }
 
-/** The server did not answer; opening the sheet again asks again. */
+// The server did not answer; opening the sheet again asks again.
 function FailedView() {
   const styles = useStyles()
   return (
@@ -247,7 +247,7 @@ const PICKER_VIEWS = {
 
 type BackgroundPickerProps = { session: WrenSession; artistId: number; onDone: () => void }
 
-/** The options, asked for only while the sheet is up, and the choice sent when one is pressed. */
+// The options, asked for only while the sheet is up, and the choice sent when one is pressed.
 function BackgroundPicker({ session, artistId, onDone }: BackgroundPickerProps) {
   const styles = useStyles()
   const backgrounds = useQuery(session.queries.artistBackgroundsQuery(artistId))
@@ -279,13 +279,13 @@ function BackgroundPicker({ session, artistId, onDone }: BackgroundPickerProps) 
 type EditBackgroundSheetProps = {
   session: WrenSession
   artistId: number
-  /** Whose background it is, under the sheet's title. */
+  // Whose background it is, under the sheet's title.
   artistName: string
   isOpen: boolean
   onClose: () => void
 }
 
-/** The owner's sheet of pictures to put behind an artist's name; choosing one sets it and closes the sheet. */
+// The owner's sheet of pictures to put behind an artist's name; choosing one sets it and closes the sheet.
 export function EditBackgroundSheet({
   session,
   artistId,

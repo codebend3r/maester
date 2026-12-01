@@ -4,7 +4,7 @@ import type { RavenQueries } from '@/query/ravenQueries'
 
 type UseReleasedShelvesProps = { queries: RavenQueries; orders: ShelfOrders }
 
-/** Each library's shelf by its newest releases, and each music library's albums; null until read. */
+// Each library's shelf by its newest releases, and each music library's albums; null until read.
 export type ReleasedShelves = {
   shelves: readonly HomeShelf[] | null
   albums: readonly AlbumShelf[] | null

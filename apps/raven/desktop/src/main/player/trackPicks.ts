@@ -10,28 +10,28 @@ import { aidFor, sidFor } from '@/main/player/tracksFromMpv'
 type CreateTrackPicksProps = {
   mpv: MpvControl
   quiet: Pick<ReturnType<typeof createQuietMpv>, 'readOr' | 'set'>
-  /** The open file's tracks; none while no file is loaded. */
+  // The open file's tracks; none while no file is loaded.
   trackList: () => readonly MpvTrack[]
-  /** The title on screen, or null. */
+  // The title on screen, or null.
   title: () => Title | null
-  /** Whether the title is still opening, so a pick waits for its snapshot. */
+  // Whether the title is still opening, so a pick waits for its snapshot.
   isLoading: () => boolean
-  /** Keeps a pick with the title on screen. */
+  // Keeps a pick with the title on screen.
   keep: (wanted: Partial<Wanted>) => void
-  /** The service's epoch, so a pick overtaken while mpv answered is not kept. */
+  // The service's epoch, so a pick overtaken while mpv answered is not kept.
   epoch: () => number
   overtaken: () => PlayerOutcome
 }
 
 type PickProps = {
   wanted: Partial<Wanted>
-  /** What mpv is set to for the pick, or null when the file has no such track. */
+  // What mpv is set to for the pick, or null when the file has no such track.
   choice: () => MpvOption | null
 }
 
 type SelectLateSubtitleProps = { pending: Promise<boolean>; token: number; id: string }
 
-/** The page's audio and subtitle picks, kept with the title and set on mpv once its file is open. */
+// The page's audio and subtitle picks, kept with the title and set on mpv once its file is open.
 export const createTrackPicks = ({
   mpv,
   quiet,
@@ -55,7 +55,7 @@ export const createTrackPicks = ({
     return sidFor({ list: trackList(), id }) ?? MPV_CHOICES.no
   }
 
-  /** Picks a track: kept for the snapshot while the file opens, else set and then kept. */
+  // Picks a track: kept for the snapshot while the file opens, else set and then kept.
   const pick = async ({ wanted, choice }: PickProps): Promise<PlayerOutcome> => {
     if (title() === null) return refuse(PLAYER_MESSAGES.noTrack)
     if (isLoading()) {

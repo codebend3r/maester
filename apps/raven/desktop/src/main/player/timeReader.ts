@@ -3,32 +3,32 @@ import { createThrottle } from '@/main/player/throttle'
 import type { Timers } from '@shared/desktop'
 import { messageOf } from '@/shared/messageOf'
 
-/** The quiet page hears `time` at most this often, whichever path sends it: the addon's own pace. */
+// The quiet page hears `time` at most this often, whichever path sends it: the addon's own pace.
 export const TIME_MS = MPV_TIME_THROTTLE_MS
 
 type CreateTimeReaderProps = {
   timers: Timers
-  /** Tells the page the time. */
+  // Tells the page the time.
   show: (time: number) => void
-  /** Reads mpv's time-pos, null when it has none. */
+  // Reads mpv's time-pos, null when it has none.
   read: () => Promise<number | null>
-  /** The service's epoch, so a read that answers after another step goes no further. */
+  // The service's epoch, so a read that answers after another step goes no further.
   epoch: () => number
-  /** Whether a file is loaded, the only time a read asked for meanwhile is worth reading. */
+  // Whether a file is loaded, the only time a read asked for meanwhile is worth reading.
   isLoaded: () => boolean
-  /** A read that is still the newest: the service notes it, then shows it. */
+  // A read that is still the newest: the service notes it, then shows it.
   onRead: (time: number) => void
   warn: (message: string) => void
 }
 
 export type TimeReader = {
-  /** Hands the page a time, sent now or held for the end of the quiet period. */
+  // Hands the page a time, sent now or held for the end of the quiet period.
   show: (time: number) => void
-  /** Forgets what was shown and held, as a file opens or closes. */
+  // Forgets what was shown and held, as a file opens or closes.
   clear: () => void
-  /** A seek went out: a time held from before it is dropped, and a read under way is stale. */
+  // A seek went out: a time held from before it is dropped, and a read under way is stale.
   seeking: () => void
-  /** Reads where mpv is now, since the addon sends no trailing time-pos after a seek or a pause. */
+  // Reads where mpv is now, since the addon sends no trailing time-pos after a seek or a pause.
   readNow: () => void
 }
 

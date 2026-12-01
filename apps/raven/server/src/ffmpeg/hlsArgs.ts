@@ -25,7 +25,7 @@ import { type SegmentPlan, runSegmentTimes } from '@/hls/segmentPlan'
 const copiedCodec = (track: Pick<AudioTrack, 'codec'>): string | null =>
   HLS_COPY_AUDIO.find((codec) => codec === track.codec) ?? null
 
-/** The codec an HLS stream's audio comes out in, by ffprobe's name: E-AC-3 when it is not copied. */
+// The codec an HLS stream's audio comes out in, by ffprobe's name: E-AC-3 when it is not copied.
 export const hlsAudioCodec = (track: Pick<AudioTrack, 'codec'>): string =>
   copiedCodec(track) ?? HLS_COPY_AUDIO_CODECS.eac3
 
@@ -62,28 +62,28 @@ const segmentMp4Options = ({ video, audio }: HlsSource): string => {
     : SEGMENT_MP4_OPTIONS
 }
 
-/** How far a remux's cut may sit from its boundary: the truncated keyframe times' error. */
+// How far a remux's cut may sit from its boundary: the truncated keyframe times' error.
 const REMUX_CUT_TOLERANCE = 0.005
 
-/** What every run of an HLS session reads and makes of it: the file, its plan, and how it is converted. */
+// What every run of an HLS session reads and makes of it: the file, its plan, and how it is converted.
 export type HlsSource = {
   input: string
   plan: SegmentPlan
-  /** Where the file's clock begins, `format.start_time`, which a transcode seeks from. */
+  // Where the file's clock begins, `format.start_time`, which a transcode seeks from.
   startTime: number
-  /** The video's frame rate, whose frames a transcode's plan is on; null when unknown. */
+  // The video's frame rate, whose frames a transcode's plan is on; null when unknown.
   frameRate: number | null
-  /** The track to play, or null when the file has no audio. */
+  // The track to play, or null when the file has no audio.
   audio: AudioTrack | null
-  /** The picture: copied for a remux, encoded again for a transcode. */
+  // The picture: copied for a remux, encoded again for a transcode.
   video: PicturePlan
 }
 
-/** How a run reads its file: the inputs, which one the audio comes from, and how it cuts. */
+// How a run reads its file: the inputs, which one the audio comes from, and how it cuts.
 type RunCut = {
   inputs: string[]
   audioInput: number
-  /** Where the video filter drops frames from, when the seek alone cannot. */
+  // Where the video filter drops frames from, when the seek alone cannot.
   trimFrom: number | null
   video: string[]
   tolerance: number
@@ -144,7 +144,7 @@ const runCut = ({ source, from, seekKeyframes, timeBase }: RunCutProps): RunCut 
     }
   }
   const tolerance = frameRate == null ? REMUX_CUT_TOLERANCE : 0.5 / frameRate
-  /*
+  /**
    * The seek counts from `format.start_time` as ffprobe read it, so ffprobe
    * and ffmpeg must agree on it (FfmpegService warns when they differ).
    */
@@ -181,10 +181,10 @@ const runCut = ({ source, from, seekKeyframes, timeBase }: RunCutProps): RunCut 
 
 type BurnCutProps = RunCutProps & { burn: BurnSubtitle; tolerance: number }
 
-/** Where a burn seeks to, on the file's clock, and the flags that seek there. */
+// Where a burn seeks to, on the file's clock, and the flags that seek there.
 type BurnSeek = { at: number; seek: string[] }
 
-/** A burn's cut, on a clock from the point it sought to: see `runCut`. */
+// A burn's cut, on a clock from the point it sought to: see `runCut`.
 const burnCut = ({
   source: { input, plan, startTime },
   burn,
@@ -249,12 +249,12 @@ const burnCut = ({
 
 type HlsArgsProps = {
   source: HlsSource
-  /** The segment the run starts at. */
+  // The segment the run starts at.
   from: number
   folder: string
-  /** The keyframes of a file whose seek lands mid-GOP (MPEG-TS), which a transcode seeks to; null for any other. */
+  // The keyframes of a file whose seek lands mid-GOP (MPEG-TS), which a transcode seeks to; null for any other.
   seekKeyframes: readonly number[] | null
-  /** How this ffmpeg takes the version-dependent flags. */
+  // How this ffmpeg takes the version-dependent flags.
   dialect: HlsDialect
 }
 

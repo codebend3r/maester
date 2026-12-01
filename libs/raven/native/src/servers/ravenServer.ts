@@ -2,7 +2,7 @@ import { DEFAULT_SERVER_ORIGIN } from '@raven/core'
 
 import type { AppServer } from '@/servers/serverList'
 
-/*
+/**
  * A test build names a server that takes no sign-in (a local raven with accounts off) in
  * `EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN`, which Expo writes into the bundle, and goes straight to
  * Home on it. Unset, as in every real build, the app asks for the account.

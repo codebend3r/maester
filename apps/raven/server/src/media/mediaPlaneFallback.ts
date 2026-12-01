@@ -3,7 +3,7 @@ type ProxiedMediaWarningProps = {
   hasMediaOrigins: boolean
 }
 
-/** What the log says the first time a web origin's media comes through its proxy. */
+// What the log says the first time a web origin's media comes through its proxy.
 export const proxiedMediaWarning = ({
   webOrigin,
   hasMediaOrigins,

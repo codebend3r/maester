@@ -31,7 +31,7 @@ const { SettingsSection, SettingsLine, SettingsProfile } = settingsPartsFor({
   useStyles: usePartStyles,
 })
 
-/** What a TV toggle says it is set to. */
+// What a TV toggle says it is set to.
 const TOGGLE_STATES = { on: 'On', off: 'Off' } as const
 
 /**
@@ -79,7 +79,7 @@ const SettingsToggle = ({ label, hint, isOn, onToggle }: SettingsToggleProps) =>
   )
 }
 
-/** A button at the start of its line, in a band as wide as the page. */
+// A button at the start of its line, in a band as wide as the page.
 const SettingsButton = ({ text, isDisabled, onPress, name = text }: SettingsButtonProps) => {
   const { settle } = useOpeningFocus()
   const styles = useStyles()
@@ -107,7 +107,7 @@ const SettingsButton = ({ text, isDisabled, onPress, name = text }: SettingsButt
   )
 }
 
-/** A fact the remote passes by: laid out as a setting is, with no plate, since nothing opens. */
+// A fact the remote passes by: laid out as a setting is, with no plate, since nothing opens.
 const SettingsFact = ({ label, value, isCode = false }: SettingsFactProps) => {
   const styles = useStyles()
   return (
@@ -150,7 +150,7 @@ type TabPlateProps<T extends string> = {
   onChoose: (value: T) => void
 }
 
-/** A tab on a plate, filled in the primary tone while chosen; the remote landing on it chooses it. */
+// A tab on a plate, filled in the primary tone while chosen; the remote landing on it chooses it.
 const TabPlate = <T extends string>({ tab, isChosen, onChoose }: TabPlateProps<T>) => {
   const { isOpening, settle } = useOpeningFocus()
   const styles = useStyles()
@@ -201,7 +201,7 @@ const SettingsTabs = <T extends string>({
   )
 }
 
-/** Settings on a TV: plates the remote moves down through, and the TV's picker lists. */
+// Settings on a TV: plates the remote moves down through, and the TV's picker lists.
 export const focusSettings: SettingsKit = {
   SettingsPage,
   SettingsSection,

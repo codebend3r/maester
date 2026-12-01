@@ -2,15 +2,15 @@ import { MEDIA_SORTS, type MediaSort, isMediaSort } from '@/contract'
 import { fromQueryString, toQueryString } from '@/query'
 import { isString } from '@/schema'
 
-/** What a client asks a library's listing for; anything left out takes its default. */
+// What a client asks a library's listing for; anything left out takes its default.
 export type MediaListOptions = {
   search?: string
   sort?: MediaSort
-  /** Only counts with a random sort: the same seed deals the same order. */
+  // Only counts with a random sort: the same seed deals the same order.
   seed?: number
 }
 
-/** A listing's options as the server reads them, every one filled in. */
+// A listing's options as the server reads them, every one filled in.
 export type MediaListParams = Required<MediaListOptions>
 
 /**
@@ -28,12 +28,12 @@ const mediaListParams = ({
 })
 
 export const mediaListQuery = {
-  /** The query's parameters, before they are written out. */
+  // The query's parameters, before they are written out.
   params: mediaListParams,
 
   encode: (options: MediaListOptions): string => toQueryString(mediaListParams(options)),
 
-  /** Takes a query string, or the record a server framework parsed it into. */
+  // Takes a query string, or the record a server framework parsed it into.
   decode: (query: string | Record<string, unknown>): MediaListParams => {
     const params: Record<string, unknown> = isString(query) ? fromQueryString(query) : query
     const seed = isString(params.seed) ? Number.parseInt(params.seed, 10) : Number.NaN

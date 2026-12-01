@@ -19,7 +19,7 @@ const WASH = { blur: 24, glow: 0.5, solidTo: 0.4 } as const
 
 const WASH_ID = 'panel-wash'
 
-/** How a panel is sized: its poster's width, the room inside it and between its parts, and its words. */
+// How a panel is sized: its poster's width, the room inside it and between its parts, and its words.
 export type PanelScale = {
   poster: number
   padding: number
@@ -30,15 +30,15 @@ export type PanelScale = {
   line: number
 }
 
-/** A panel's title runs to two lines, as the web's wide card clamps it. */
+// A panel's title runs to two lines, as the web's wide card clamps it.
 const TITLE_LINES = 2
 
-/** The lines under the title: the sorted value, the facts and All watched. */
+// The lines under the title: the sorted value, the facts and All watched.
 const WORD_LINES = 3
 
 type PanelHeightOfProps = { scale: PanelScale; fontScale: number }
 
-/** How tall a panel stands: its poster, or its words where they run taller, inside its padding. */
+// How tall a panel stands: its poster, or its words where they run taller, inside its padding.
 export const panelHeightOf = ({ scale, fontScale }: PanelHeightOfProps): number => {
   const poster = pictureHeightOf({ shape: CARD_SHAPES.poster, width: scale.poster })
   const words = linesHeightOf({
@@ -53,7 +53,7 @@ export const panelHeightOf = ({ scale, fontScale }: PanelHeightOfProps): number 
 
 type PanelWashProps = { picture: NonNullable<ShelfCard['picture']> }
 
-/** The poster blurred behind the panel, under the ground's gradient, as the web's `.wash`. */
+// The poster blurred behind the panel, under the ground's gradient, as the web's `.wash`.
 const PanelWash = ({ picture }: PanelWashProps) => {
   const raised = useTheme((theme) => theme.palette.raised)
   return (
@@ -87,7 +87,7 @@ const PanelWash = ({ picture }: PanelWashProps) => {
 type PanelFaceProps = {
   card: ShelfCard
   scale: PanelScale
-  /** The panel's width, which its wash fills. */
+  // The panel's width, which its wash fills.
   width: number
 }
 

@@ -1,26 +1,26 @@
 import { DEFAULT_SERVER_ORIGIN } from '@raven/core'
 import { CACHE_POLICIES, CONTENT_TYPES, HEADERS } from '@shared/http'
 
-/** Netlify's own headers, beside the shared `HEADERS`. */
+// Netlify's own headers, beside the shared `HEADERS`.
 const NETLIFY_HEADERS = {
   cacheId: 'netlify-cache-id',
   cdnCacheControl: 'netlify-cdn-cache-control',
 } as const
 
-/** Kept by every Netlify edge node through the shared durable cache. */
+// Kept by every Netlify edge node through the shared durable cache.
 const DURABLE_POLICY = 'public, durable, max-age=31536000, immutable'
 
-/** Opts the pictures out of the purge every deploy runs, since an address never changes what it names. */
+// Opts the pictures out of the purge every deploy runs, since an address never changes what it names.
 const CACHE_ID = 'raven-pictures'
 
 type UpstreamInit = { method: string }
 
-/** The one call the function makes to raven; `fetch` is one. */
+// The one call the function makes to raven; `fetch` is one.
 type FetchUpstream = (url: URL, init: UpstreamInit) => Promise<Response>
 
 type ProxyPictureProps = {
   request: Request
-  /** raven's public origin, the one `netlify.toml` proxies /api to. */
+  // raven's public origin, the one `netlify.toml` proxies /api to.
   origin: string
   fetchUpstream: FetchUpstream
 }
@@ -64,5 +64,5 @@ export const proxyPicture = async ({
 export default (request: Request): Promise<Response> =>
   proxyPicture({ request, origin: DEFAULT_SERVER_ORIGIN, fetchUpstream: fetch })
 
-/** Ahead of the `/api/*` proxy in `netlify.toml`, which still carries every other call. */
+// Ahead of the `/api/*` proxy in `netlify.toml`, which still carries every other call.
 export const config = { path: '/api/pictures/*', method: ['GET', 'HEAD'] }

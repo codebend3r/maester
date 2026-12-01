@@ -36,7 +36,7 @@ import type { MarkTargets } from '@/routeMarks'
 
 const ACCOUNT_ACCESS = Symbol('ACCOUNT_ACCESS')
 
-/** What a route asks of the caller once accounts are `ready`. */
+// What a route asks of the caller once accounts are `ready`.
 export const ACCOUNT_REQUIREMENTS = {
   anyone: 'anyone',
   session: 'session',
@@ -63,7 +63,7 @@ export const OpenToAnyone = () => RequireAccount(ACCOUNT_REQUIREMENTS.anyone)
 
 const decorators = new Reflector()
 
-/** What a route asks of its caller, and whether it says so itself. */
+// What a route asks of its caller, and whether it says so itself.
 type RouteRequirement = { requirement: AccountRequirement; isExplicit: boolean }
 
 /**
@@ -85,7 +85,7 @@ export const accountRuleOf = (targets: MarkTargets): RouteRequirement => {
 
 const AUTH_VARY = [AUTH_HEADERS.authorization, AUTH_HEADERS.cookie] as const
 
-/** `existing` Vary with the account headers added, keeping what CORS and others put there. */
+// `existing` Vary with the account headers added, keeping what CORS and others put there.
 const varyByAccount = (existing: string | number | string[] | undefined): string => {
   const names = (Array.isArray(existing) ? existing : [String(existing ?? '')])
     .flatMap((value) => value.split(','))
@@ -103,7 +103,7 @@ type AccountTicketOfProps = {
   targets: MarkTargets
 }
 
-/** An account ticket in `?t=` on a media plane route, or null; a legacy ticket is never one. */
+// An account ticket in `?t=` on a media plane route, or null; a legacy ticket is never one.
 const accountTicketOf = ({ query, targets }: AccountTicketOfProps): string | null => {
   if (!isMediaPlaneRoute(targets)) return null
   const ticket = query[MEDIA_TICKET_PARAM]
@@ -115,7 +115,7 @@ type CapabilityOfProps = {
   targets: MarkTargets
 }
 
-/** An HLS session's capability in `?t=` on a route that names the session, or null. */
+// An HLS session's capability in `?t=` on a route that names the session, or null.
 const capabilityOf = ({ query, targets }: CapabilityOfProps): string | null => {
   if (passKindOf(targets) !== PASS_KINDS.capability) return null
   const capability = query[MEDIA_TICKET_PARAM]
@@ -281,13 +281,13 @@ export class AccountGuard implements CanActivate {
     this.admitGrant({ request, grant, requirement })
   }
 
-  /** Holds the account a ticket or a pass stands for to the route's requirement, and binds it. */
+  // Holds the account a ticket or a pass stands for to the route's requirement, and binds it.
   private admitGrant({ request, grant, requirement }: AccountGuardAdmitGrantProps): void {
     admit({ requirement, account: grant.account })
     this.sessions.bindTicket({ request, grant })
   }
 
-  /** Authenticates Bearer, or the session cookie on a GET or HEAD, and binds its session. */
+  // Authenticates Bearer, or the session cookie on a GET or HEAD, and binds its session.
   private async admitSession({
     request,
     requirement,

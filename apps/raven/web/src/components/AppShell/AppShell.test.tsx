@@ -39,7 +39,7 @@ import { APP_PATHS } from '@/lib/appPaths'
 type RenderShellProps = {
   route: string
   adminLock?: AdminLock
-  /** Who is signed in: the owner unless named, and no one, with accounts off, for null. */
+  // Who is signed in: the owner unless named, and no one, with accounts off, for null.
   account?: Account | null
 }
 
@@ -80,7 +80,7 @@ const iconsOf = (element: HTMLElement) =>
 
 const SCREEN_SIZES = { wide: 'wide', medium: 'medium' } as const
 
-/*
+/**
  * `all` matches any screen and `not all` none, so only a medium screen
  * matches the side menu's query for one.
  */
@@ -90,7 +90,7 @@ const screenOf =
   (query: string): MediaQueryList =>
     real(size === SCREEN_SIZES.medium && query === MEDIUM_SCREEN ? 'all' : 'not all')
 
-/** The row of browsing places along the top of the page. */
+// The row of browsing places along the top of the page.
 const browse = () => screen.findByRole('navigation', { name: 'Browse' })
 
 describe('AppShell', () => {

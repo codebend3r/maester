@@ -6,12 +6,12 @@ import {
   type ShelfOrder,
 } from '@raven/core'
 
-/*
+/**
  * The icons' drawings alone, on a 24 unit square, with nothing of the web's: the web's `Icon`
  * draws them as SVG, and the device app draws the same paths through react-native-svg.
  */
 
-/** The square every drawing is made on, and the width its outline is stroked at. */
+// The square every drawing is made on, and the width its outline is stroked at.
 export const ICON_VIEW_BOX = '0 0 24 24'
 export const ICON_STROKE_WIDTH = 1.6
 
@@ -39,7 +39,7 @@ const circle = ({ cx, cy, r }: CircleProps) =>
 
 type SparkProps = { cx: number; cy: number; r: number }
 
-/** A four-pointed spark, the mark inside the anime icons and the wand. */
+// A four-pointed spark, the mark inside the anime icons and the wand.
 const spark = ({ cx, cy, r }: SparkProps) =>
   `M${cx} ${cy - r}c${r * 0.15} ${r * 0.6} ${r * 0.4} ${r * 0.85} ${r} ${r}c-${r * 0.6} ${r * 0.15} -${r * 0.85} ${r * 0.4} -${r} ${r}c-${r * 0.15} -${r * 0.6} -${r * 0.4} -${r * 0.85} -${r} -${r}c${r * 0.6} -${r * 0.15} ${r * 0.85} -${r * 0.4} ${r} -${r}z`
 
@@ -53,7 +53,7 @@ type SmallPlayProps = { x: number; y: number; h: number }
 const smallPlay = ({ x, y, h }: SmallPlayProps) =>
   `M${x} ${y + 0.5}v${h - 1}a.6.6 0 0 0 .9.5l${h * 0.8} -${h / 2 - 0.5}a.6.6 0 0 0 0-1l-${h * 0.8} -${h / 2 - 0.5}a.6.6 0 0 0 -.9.5z`
 
-/** The popcorn bucket: its rim wider than its foot, the kernels heaped over the rim. */
+// The popcorn bucket: its rim wider than its foot, the kernels heaped over the rim.
 const POPCORN_BUCKET = 'M4.5 10.5h15l-1.4 10.5H5.9z'
 
 // The frames the film and TV icons share; each variant draws its mark inside one.
@@ -65,7 +65,7 @@ const HEART =
   'M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z'
 // Its box sits half a unit right of centre, so the triangle's weight reads centred in a round plate.
 const PLAY = 'M6.5 5.6v12.8a1 1 0 0 0 1.5.9l10.2-6.4a1 1 0 0 0 0-1.8L8 4.7A1 1 0 0 0 6.5 5.6z'
-/** Two arrows chasing each other round, for repeat. */
+// Two arrows chasing each other round, for repeat.
 const REPEAT = 'M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3'
 
 const SPEAKER = 'M4.5 10a1 1 0 0 1 1-1h2.5l4-3.5v13L8 15H5.5a1 1 0 0 1-1-1z'
@@ -396,25 +396,25 @@ export const DRAWINGS = {
   audiobook: { stroke: `${BOOK}M12 6.5v13`, fill: BOOK },
 } satisfies Record<LibraryIconName, Drawing> & Record<string, Drawing>
 
-/** Every icon a library can wear, and the app's own. */
+// Every icon a library can wear, and the app's own.
 export type IconName = keyof typeof DRAWINGS
 
-/** Under this much of full volume the speaker shows one wave instead of two. */
+// Under this much of full volume the speaker shows one wave instead of two.
 const QUIET_BELOW = 0.5
 
 type VolumeIconOfProps = { volume: number; isMuted: boolean }
 
-/** The speaker as the volume stands: crossed out while silent, one wave while quiet. */
+// The speaker as the volume stands: crossed out while silent, one wave while quiet.
 export const volumeIconOf = ({ volume, isMuted }: VolumeIconOfProps): IconName => {
   if (isMuted || volume === 0) return 'muted'
   return volume < QUIET_BELOW ? 'volumeLow' : 'volume'
 }
 
-/** The repeat button's icon: the loop, with a one inside while one track repeats. */
+// The repeat button's icon: the loop, with a one inside while one track repeats.
 export const repeatIconOf = (repeat: RepeatMode): IconName =>
   repeat === REPEAT_MODES.one ? 'repeatOne' : 'repeat'
 
-/** A Home shelf's order toggle's icon: something new for Recently added, the calendar for Newly released. */
+// A Home shelf's order toggle's icon: something new for Recently added, the calendar for Newly released.
 export const SHELF_ORDER_ICONS = {
   [SHELF_ORDERS.added]: 'plus',
   [SHELF_ORDERS.released]: 'calendar',

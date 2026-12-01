@@ -102,7 +102,7 @@ const useStyles = themedStyles((colours) =>
 
 type QueueEntryProps = { row: QueueRow; onJump: (place: number) => void }
 
-/** A track in the queue, pressed to play from it. */
+// A track in the queue, pressed to play from it.
 const QueueEntry = ({ row, onJump }: QueueEntryProps) => {
   const styles = useMusicStyles()
   const own = useStyles()
@@ -120,7 +120,7 @@ const QueueEntry = ({ row, onJump }: QueueEntryProps) => {
   )
 }
 
-/** The crossfade length on a plate, which opens the TV's list of lengths; the choice is the player preferences'. */
+// The crossfade length on a plate, which opens the TV's list of lengths; the choice is the player preferences'.
 const CrossfadePlate = () => {
   const crossfade = usePlayerPrefs((prefs) => prefs.crossfade)
   const setCrossfade = usePlayerPrefs((prefs) => prefs.setCrossfade)
@@ -147,7 +147,7 @@ const CrossfadePlate = () => {
 
 type PlayedLineProps = Pick<NowPlayingLayoutProps, 'position' | 'duration'>
 
-/*
+/**
  * Where the track is, which a TV shows and never drags: the time played at the line's start
  * and the time left, with a minus before it, at its end. Empty until the length is known.
  */
@@ -222,7 +222,7 @@ const PlaylistPlate = ({ playlists, onAddToPlaylist, title }: PlaylistPlateProps
 
 type PlayerProps = NowPlayingLayoutProps & { isOpening: boolean; size: number }
 
-/*
+/**
  * What plays, in groups the remote moves down through: the cover with the equalizer over it;
  * the track's words, its format and quality and where it is; Previous, Play or Pause and Next
  * alone in their row, opening on Play or Pause; a book's own skips; then the track's own
@@ -318,19 +318,19 @@ const NothingPlaying = () => {
   return <Text style={styles.line}>{MUSIC_COPY.nothingPlaying}</Text>
 }
 
-/** What stands under the heading: what plays, or a word that nothing does. */
+// What stands under the heading: what plays, or a word that nothing does.
 const PLAYING_VIEWS = {
   [PLAYING_STATES.idle]: NothingPlaying,
   [PLAYING_STATES.playing]: Player,
 } as const satisfies Record<PlayingState, ComponentType<PlayerProps>>
 
 type PaneViewProps = NowPlayingLayoutProps & {
-  /** How large the lyrics are drawn; a select on their plate switches between the two. */
+  // How large the lyrics are drawn; a select on their plate switches between the two.
   lyricSize: LyricSize
   onLyricSize: () => void
 }
 
-/*
+/**
  * Up next: how much is queued, with what changes how it plays beside it, Shuffle, Repeat
  * (`repeat`, or `repeatOne` for one track) and Crossfade as icons, and Clear; then the queue,
  * to move down through and play from, scrolled in the pane.
@@ -395,7 +395,7 @@ const QueuePane = ({
   )
 }
 
-/** The other tab: the lyrics on their plate, or a book's chapters. */
+// The other tab: the lyrics on their plate, or a book's chapters.
 const ExtrasPane = ({ aside, lyricSize, onLyricSize }: PaneViewProps) => (
   <NowPlayingAside aside={aside} onLyricSize={onLyricSize} size={lyricSize} />
 )
@@ -407,7 +407,7 @@ const PANE_VIEWS = {
 
 type PaneTabsProps = { aside: Aside; pane: PlayingPane; onPane: (pane: PlayingPane) => void }
 
-/** The pane's two tabs as plates in a band of their own, the one shown filled in the primary tone. */
+// The pane's two tabs as plates in a band of their own, the one shown filled in the primary tone.
 const PaneTabs = ({ aside, pane, onPane }: PaneTabsProps) => {
   const styles = useMusicStyles()
   return (

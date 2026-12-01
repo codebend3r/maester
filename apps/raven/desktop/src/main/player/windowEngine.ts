@@ -28,12 +28,12 @@ export const engineMode = () => engineModeFrom({ isPackaged: app.isPackaged, env
 
 type OpenAppMpvProps<T> = {
   surface: MpvSurface
-  /** The addon build this process loads, or null where raven has none. */
+  // The addon build this process loads, or null where raven has none.
   nativeTarget: NativeTarget | null
-  /** Set after the engine's own options, before `setUp`. */
+  // Set after the engine's own options, before `setUp`.
   options: readonly MpvOption[]
   onEvent: (event: MpvEvent) => void
-  /** Makes the engine from its mpv; a throw destroys the mpv. */
+  // Makes the engine from its mpv; a throw destroys the mpv.
   setUp: (mpv: Mpv) => Promise<T>
 }
 
@@ -69,7 +69,7 @@ export const openAppMpv = async <T>({
   }
 }
 
-/** Electron's port behind the bridge's `PortLike`, so the bridge never sees Electron. */
+// Electron's port behind the bridge's `PortLike`, so the bridge never sees Electron.
 const portLike = (port: MessagePortMain): PortLike => ({
   onMessage: (listener) => {
     port.on('message', (event) => listener(event.data))
@@ -95,14 +95,14 @@ type AttachWindowEngineProps<
   T extends { service: WindowService<C, E> },
 > = {
   window: BrowserWindow
-  /** The channel the page's preload forwards this engine's port on. */
+  // The channel the page's preload forwards this engine's port on.
   channel: (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]
   isRequest: Guard<PortRequest<C>>
   words: EngineWords
-  /** Opens the engine once, under the page; what it answers when it cannot is the slot's. */
+  // Opens the engine once, under the page; what it answers when it cannot is the slot's.
   open: () => Promise<OpenedEngine<T>>
   destroyOf: (engine: T) => Promise<void>
-  /** Told once the engine stops for good, before the slot is. */
+  // Told once the engine stops for good, before the slot is.
   onDied: () => void
   timers: Timers
   warn: (message: string) => void
@@ -165,7 +165,7 @@ export const attachWindowEngine = <
       warn(`Raven could not open its ${words.name}: ${errorText(error)}`)
     })
   })
-  /*
+  /**
    * A new page load drops the port the last page's `ready` is still waiting on the engine for.
    * Handed over late, it would reach the new page, which keeps the first port it gets, and
    * the new page's own `ready` would then close it under it.

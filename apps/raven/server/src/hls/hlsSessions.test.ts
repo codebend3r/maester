@@ -47,7 +47,7 @@ const CUES = '1\n00:00:01,000 --> 00:00:02,000\nHello\n'
  */
 const PACE = 8
 
-/** How many times the 40-second clip plays in the long one: about 21 minutes, 213 segments. */
+// How many times the 40-second clip plays in the long one: about 21 minutes, 213 segments.
 const LONG_LOOPS = 32
 
 /**
@@ -68,7 +68,7 @@ class WatchedFfmpeg extends FfmpegService {
     return child
   }
 
-  /** The run started `n`th, which the test needs to have started. */
+  // The run started `n`th, which the test needs to have started.
   runAt(n: number): WatchedFfmpeg['runs'][number] {
     const started = this.runs[n]
     if (!started) throw new Error(`Run ${n} never started`)
@@ -93,7 +93,7 @@ describe('HlsSessions', () => {
     long: string
     plan: SegmentPlan
     longPlan: SegmentPlan
-    /** The 40-second clip cut at every keyframe, two seconds apart. */
+    // The 40-second clip cut at every keyframe, two seconds apart.
     keyframePlan: SegmentPlan
     audio: AudioTrack | null
     hasBFrames: boolean
@@ -245,7 +245,7 @@ describe('HlsSessions', () => {
 
   type VideoOfProps = { init: Uint8Array; media: Uint8Array }
 
-  /** ffprobe's reading of the video in a segment played after its init. */
+  // ffprobe's reading of the video in a segment played after its init.
   const videoOf = async ({ init, media }: VideoOfProps) => {
     state.probes += 1
     const path = join(state.root, `probe-${state.probes}.mp4`)
@@ -295,7 +295,7 @@ describe('HlsSessions', () => {
     expect(stdout.trim().split(',')[0]).toBe('eac3')
   })
 
-  /** A clip a transcode plan is cut from, as the HLS route reads it. */
+  // A clip a transcode plan is cut from, as the HLS route reads it.
   type Source = {
     path: string
     plan: SegmentPlan
@@ -315,7 +315,7 @@ describe('HlsSessions', () => {
     isTransportStream: boolean
   }
 
-  /** Probes a clip and plans its transcode, with its keyframes when it is a transport stream. */
+  // Probes a clip and plans its transcode, with its keyframes when it is a transport stream.
   const transcodeSource = async ({
     path,
     isTransportStream,
@@ -340,7 +340,7 @@ describe('HlsSessions', () => {
     from: number
   }
 
-  /** Every transcoded segment from `from` to the end, asked for in turn, as ffprobe reads each. */
+  // Every transcoded segment from `from` to the end, asked for in turn, as ffprobe reads each.
   const segmentsFrom = async ({ sessions, source, from }: SegmentsFromProps) => {
     const session = mintIn({
       sessions,
@@ -501,7 +501,7 @@ describe('HlsSessions', () => {
   describe('a segment past the run', () => {
     const restart: {
       runs: WatchedFfmpeg['runs']
-      /** The signals the first run got, read before the next test clears its spy. */
+      // The signals the first run got, read before the next test clears its spy.
       firstSignals: unknown[]
       alive: number
       init: Uint8Array
@@ -694,7 +694,7 @@ describe('HlsSessions', () => {
   })
 
   it('pauses a run ten segments past the furthest asked, and resumes it when asked further', async () => {
-    /*
+    /**
      * Two-second segments at the pace: one every quarter second, and the run
      * lasts five seconds, so it is alive and mid-file when it is paused.
      */

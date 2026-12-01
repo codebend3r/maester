@@ -5,15 +5,15 @@ import type { StateFs } from '@/main/stateStore'
 
 // Node's file system as main's services take it: each call shaped for the seam it fills.
 
-/** Makes the folder and every missing parent; nothing when it is there already. */
+// Makes the folder and every missing parent; nothing when it is there already.
 export const makeDir = (path: string): Promise<void> =>
   mkdir(path, { recursive: true }).then(() => undefined)
 
-/** Removes a file or a whole folder; nothing when there is no such path. */
+// Removes a file or a whole folder; nothing when there is no such path.
 export const removeTree = (path: string): Promise<void> =>
   rm(path, { recursive: true, force: true })
 
-/** A file's size in bytes, 0 when there is no such file. */
+// A file's size in bytes, 0 when there is no such file.
 export const sizeOf = (path: string): Promise<number> =>
   stat(path).then(
     ({ size }) => size,
@@ -29,14 +29,14 @@ export const exists = (path: string): Promise<boolean> =>
     () => false,
   )
 
-/** The JSON stores' files, read and written as UTF-8 text and swapped in by rename. */
+// The JSON stores' files, read and written as UTF-8 text and swapped in by rename.
 export const TEXT_FS: StateFs = {
   readFile: (path) => readFile(path, 'utf8'),
   writeFile: ({ path, data }) => writeFile(path, data, 'utf8'),
   rename: ({ from, to }) => rename(from, to),
 }
 
-/** A download's `.part`, opened to append; its size is read from disk each time. */
+// A download's `.part`, opened to append; its size is read from disk each time.
 export const openPart = async (path: string): Promise<PartFile> => {
   const handle = await open(path, 'a+')
   return {

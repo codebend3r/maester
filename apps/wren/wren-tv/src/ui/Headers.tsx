@@ -15,13 +15,13 @@ const useStyles = themedStyles(({ colors }) => ({
 
 type PageHeaderProps = {
   title: string
-  /** A small line over the title: Home's date, a category's kind. */
+  // A small line over the title: Home's date, a category's kind.
   eyebrow?: string | null
-  /** A quiet line under it: a count, the server. */
+  // A quiet line under it: a count, the server.
   line?: string | null
 }
 
-/** A screen's title in the display face, read out as its header. */
+// A screen's title in the display face, read out as its header.
 export function PageHeader({ title, eyebrow = null, line = null }: PageHeaderProps) {
   const styles = useStyles()
   return (
@@ -35,11 +35,11 @@ export function PageHeader({ title, eyebrow = null, line = null }: PageHeaderPro
   )
 }
 
-/** What a section's heading offers beside it: See all, Clear. */
+// What a section's heading offers beside it: See all, Clear.
 type SectionAction = {
-  /** Its words on screen. */
+  // Its words on screen.
   text: string
-  /** What it is called aloud, named for its section: "See all, Recently added". */
+  // What it is called aloud, named for its section: "See all, Recently added".
   label: string
   onPress: () => void
 }
@@ -49,7 +49,7 @@ type SectionHeaderProps = {
   action?: SectionAction
 }
 
-/** A section's heading, read out as a header, with the action it offers beside it. */
+// A section's heading, read out as a header, with the action it offers beside it.
 export function SectionHeader({ title, action }: SectionHeaderProps) {
   const styles = useStyles()
   return (

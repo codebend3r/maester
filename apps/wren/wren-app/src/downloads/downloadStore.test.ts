@@ -77,10 +77,10 @@ const trackFor = ({ id, number, duration }: TrackForProps): Track => ({
 const FIRST = trackFor({ id: 31, number: 1, duration: 20 })
 const SECOND = trackFor({ id: 32, number: 2, duration: 20 })
 
-/** A track twenty hours long, which at 256 kbps takes 2.3 GB. */
+// A track twenty hours long, which at 256 kbps takes 2.3 GB.
 const LONG = trackFor({ id: 40, number: 3, duration: 72_000 })
 
-/** Two tracks ten hours long, 1.15 GB each at 256 kbps: each fits a 2 GB limit, both do not. */
+// Two tracks ten hours long, 1.15 GB each at 256 kbps: each fits a 2 GB limit, both do not.
 const HALF_A = trackFor({ id: 41, number: 4, duration: 36_000 })
 const HALF_B = trackFor({ id: 42, number: 5, duration: 36_000 })
 
@@ -103,7 +103,7 @@ const keyOf = (id: number) => downloadKeyOf({ serverId: SERVER_ID, id })
 
 const folderOf = (path: string) => path.split('/').slice(0, -1).join('/')
 
-/*
+/**
  * A disk in memory: a fetch writes the `.part`, then fails for an address in `failing` or moves
  * it into place. `files` is every path on it.
  */
@@ -137,12 +137,12 @@ const memoryDisk = (failing: readonly string[] = []) => {
 
 type SetUpProps = {
   failing?: readonly string[]
-  /** What each track's source waits on before it answers; resolved at once by default. */
+  // What each track's source waits on before it answers; resolved at once by default.
   hold?: Promise<void>
   storage?: StateStorage
-  /** Files already on the disk before the downloads are read back. */
+  // Files already on the disk before the downloads are read back.
   onDisk?: readonly string[]
-  /** What each fetch of a track waits on before it writes; resolved at once by default. */
+  // What each fetch of a track waits on before it writes; resolved at once by default.
   writeHold?: (path: string) => Promise<void>
 }
 
@@ -189,18 +189,18 @@ const setUp = async ({
   return { files, asked, coversAsked }
 }
 
-/** Waits a turn of the event loop at a time until `isDone` holds. */
+// Waits a turn of the event loop at a time until `isDone` holds.
 const until = async (isDone: () => boolean): Promise<void> => {
   if (isDone()) return
   await new Promise((resolve) => setTimeout(resolve, 0))
   return until(isDone)
 }
 
-/** Waits for the queued tracks to land: `downloadTracks` answers as soon as they are queued. */
+// Waits for the queued tracks to land: `downloadTracks` answers as soon as they are queued.
 const untilSettled = () =>
   until(() => !Object.values(useDownloads.getState().entries).some(isUnderway))
 
-/** Waits for every fetch to end, a stale one's included. */
+// Waits for every fetch to end, a stale one's included.
 const untilIdle = () => until(() => useDownloads.getState().running === 0)
 
 const albumOf = { kind: DOWNLOAD_SOURCES.album, album: ALBUM } as const
@@ -209,7 +209,7 @@ const playlistOf = { kind: DOWNLOAD_SOURCES.playlist, playlist: PLAYLIST } as co
 
 const trackFolder = (id: number) => `${DOWNLOADS_FOLDER}/${SERVER_ID}/${id}`
 
-/** The album's one cover, which each of its tracks wears. */
+// The album's one cover, which each of its tracks wears.
 const ALBUM_COVER = `${DOWNLOADS_FOLDER}/${SERVER_ID}/cover-${ALBUM.id}/cover.jpg`
 
 describe('useDownloads', () => {

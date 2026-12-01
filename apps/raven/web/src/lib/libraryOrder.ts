@@ -18,6 +18,6 @@ export const moveId = ({ ids, id, to }: MoveIdProps): readonly number[] => {
 
 type SameOrderProps = { a: readonly number[]; b: readonly number[] }
 
-/** Whether `a` and `b` list the same ids in the same places. */
+// Whether `a` and `b` list the same ids in the same places.
 export const sameOrder = ({ a, b }: SameOrderProps): boolean =>
   a.length === b.length && a.every((id, index) => id === b[index])

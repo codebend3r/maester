@@ -13,10 +13,10 @@ import { canPlayFor } from '@/platform/canPlay'
 import type { AppPlatform } from '@/platform/platform'
 import type { AppPrefsValues } from '@/stores/appPrefs'
 
-/** The viewer's playback choices on this device, which narrow the server's policy. */
+// The viewer's playback choices on this device, which narrow the server's policy.
 export type PlaybackPrefs = Pick<AppPrefsValues, 'shouldPreferDirectPlay' | 'isTranscodeAllowed'>
 
-/** Why a file has no way to play once this device's Settings took the transcode away. */
+// Why a file has no way to play once this device's Settings took the transcode away.
 export const TRANSCODING_OFF_HERE = "Transcoding is off in this device's Settings."
 
 type PlanForProps = {
@@ -24,7 +24,7 @@ type PlanForProps = {
   media: MediaItem
   policy: PlaybackPolicy
   prefs: PlaybackPrefs
-  /** Where the video plays from, as `mediaAccessFor`'s `networkFor` tells it. */
+  // Where the video plays from, as `mediaAccessFor`'s `networkFor` tells it.
   network: PlayNetwork
 }
 
@@ -46,7 +46,7 @@ export const planFor = ({ network, ...props }: PlanForProps): PlaybackPlan =>
 
 type PlanHereProps = Omit<PlanForProps, 'network'>
 
-/** The plan on this device under its prefs, wherever it plays from. */
+// The plan on this device under its prefs, wherever it plays from.
 const planHere = ({ platform, media, policy, prefs }: PlanHereProps): PlaybackPlan => {
   const { canPlay, canPlaySurely, canStream } = canPlayFor(platform)
   const isTranscodeTaken = !prefs.isTranscodeAllowed && policy.transcoding === TRANSCODINGS.on

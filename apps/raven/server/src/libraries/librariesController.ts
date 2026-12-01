@@ -51,7 +51,7 @@ type LibrariesControllerSaveSettingsProps = {
   request: FastifyRequest
 }
 
-/** The libraries themselves: listing them, and creating, changing, ordering and deleting one. */
+// The libraries themselves: listing them, and creating, changing, ordering and deleting one.
 @Controller(LIBRARY_ROUTES)
 @PrivateBy(PRIVACIES.library)
 export class LibrariesController {
@@ -67,7 +67,7 @@ export class LibrariesController {
     @Inject(Management) private readonly management: Management,
   ) {}
 
-  /** A library can only be locked behind a PIN that can open it again. */
+  // A library can only be locked behind a PIN that can open it again.
   private parseLockable(body: unknown): LibraryInput {
     const input = parseInput(body)
     if (input.settings?.locked && !this.lock.available) {
@@ -76,7 +76,7 @@ export class LibrariesController {
     return input
   }
 
-  /** Saves settings that no scan, match or watcher reads, answered as the caller sees the library. */
+  // Saves settings that no scan, match or watcher reads, answered as the caller sees the library.
   private saveSettings({
     library,
     settings,
@@ -92,7 +92,7 @@ export class LibrariesController {
     })
   }
 
-  /** Every library, but a locked one the viewer may not see: all of them unless the caller can manage. */
+  // Every library, but a locked one the viewer may not see: all of them unless the caller can manage.
   @Public()
   @Get()
   list(@Req() request: FastifyRequest): Library[] {
@@ -128,7 +128,7 @@ export class LibrariesController {
     })
   }
 
-  /** Creating a library starts its first scan; the response already reports it as scanning. */
+  // Creating a library starts its first scan; the response already reports it as scanning.
   @Public()
   @AdminOnly()
   @Post()
@@ -183,7 +183,7 @@ export class LibrariesController {
     return this.saveSettings({ library, settings, request })
   }
 
-  /** Lists the libraries in the admin's order: `ids` names every library once. */
+  // Lists the libraries in the admin's order: `ids` names every library once.
   @Public()
   @AdminOnly()
   @Put('order')
@@ -199,7 +199,7 @@ export class LibrariesController {
     }
   }
 
-  /** Includes the library's titles in home's hero, or leaves them out. */
+  // Includes the library's titles in home's hero, or leaves them out.
   @AdminOnly()
   @Put(':id/hero')
   setInHero(

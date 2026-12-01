@@ -53,7 +53,7 @@ const shape = <T>({ response, guard }: ShapeProps<T>): T => {
   return body
 }
 
-/** Two of the films in one collection, as TMDB has none that fits them both. */
+// Two of the films in one collection, as TMDB has none that fits them both.
 const CRIME_SAGA = { id: 9001, name: 'Crime Classics Collection' }
 
 // As a browser with the admin lock off, so files can be matched and items edited.
@@ -88,7 +88,7 @@ describe('movie metadata', () => {
     if (!state.app) throw new Error('app not started')
     return state.app
   }
-  /** A request by hand as the admin, for a route the admin lock holds back. */
+  // A request by hand as the admin, for a route the admin lock holds back.
   const asAdmin = (options: InjectOptions) => injectAs({ app: app(), cookie: state.admin })(options)
   const settle = async () => {
     await app().get(ScannerService).whenIdle(state.library)
@@ -104,7 +104,7 @@ describe('movie metadata', () => {
       }),
       guard: isMediaList,
     })
-  /** A file by name, whether it is listed or one of a movie's other versions. */
+  // A file by name, whether it is listed or one of a movie's other versions.
   const byFile = async (fileName: string): Promise<MediaItem> => {
     const listed = await list()
     const versions = await Promise.all(
@@ -488,7 +488,7 @@ describe('movie metadata', () => {
       ]),
     })
 
-    /*
+    /**
      * TMDB is slow the first time anyone asks for Keanu: the page says it is on its way, and
      * the next ask, as the page polls, waits on the same fetch.
      */

@@ -1,4 +1,4 @@
-/*
+/**
  * Server-sent events read from a fetch body. The chat routes are POSTs, which
  * `EventSource` can't send, so the stream is parsed here: blocks split on a
  * blank line, each with an `event:` name and `data:` lines.
@@ -43,6 +43,6 @@ type ReadEventsProps = {
   onEvent: (event: RawEvent) => void
 }
 
-/** Hands each event in `body` to `onEvent` as it arrives; resolves when the stream ends. */
+// Hands each event in `body` to `onEvent` as it arrives; resolves when the stream ends.
 export const readEvents = async ({ body, onEvent }: ReadEventsProps): Promise<void> =>
   pump({ reader: body.getReader(), decoder: new TextDecoder(), buffer: '', onEvent })

@@ -23,7 +23,7 @@ import { createOnce } from '@/once'
 import { type Gate, createGate } from '@/scanner/concurrency'
 import { removeFiles } from '@/fileSweep'
 
-/** What a picture is for: an item's, or a person's photo. */
+// What a picture is for: an item's, or a person's photo.
 export type ImageUse = ItemImageKind | 'photo'
 
 /**
@@ -39,7 +39,7 @@ export const IMAGE_WIDTHS = {
   logo: 500,
 } as const satisfies Record<ImageUse, number>
 
-/** Every width a picture is kept at: each use's own, and the narrower ones a poster comes in. */
+// Every width a picture is kept at: each use's own, and the narrower ones a poster comes in.
 export type ImageWidth = (typeof IMAGE_WIDTHS)[ImageUse] | PosterWidth
 
 const KEPT_WIDTHS: readonly ImageWidth[] = [
@@ -62,10 +62,10 @@ type ImageCacheWarnOnceProps = { key: string; message: string }
 type ImageCacheTmdbProps = { path: string; width: ImageWidth }
 
 type ImageCacheDownloadedProps = {
-  /** Where the picture is kept; its folder exists. */
+  // Where the picture is kept; its folder exists.
   target: string
   url: string
-  /** What the picture is, for the warning when it cannot be had. */
+  // What the picture is, for the warning when it cannot be had.
   what: string
 }
 
@@ -80,14 +80,14 @@ type ImageCacheArtistProps = { artistId: number; source: string }
 
 type ImageCacheAlbumProps = {
   albumId: number
-  /** The file the cover is read from: the one that embeds it, or the picture itself. */
+  // The file the cover is read from: the one that embeds it, or the picture itself.
   source: string
   width: ImageWidth
 }
 
 type ImageCacheScaledProps = {
   dir: (typeof SCALED_DIRS)[keyof typeof SCALED_DIRS]
-  /** What names the picture's owner in the file name, up to the mtime: `<item>-<kind>-`, `<album>-`. */
+  // What names the picture's owner in the file name, up to the mtime: `<item>-<kind>-`, `<album>-`.
   prefix: string
   source: string
   width: ImageWidth
@@ -97,20 +97,20 @@ type ImageCacheSweepProps = {
   tmdbPaths: ReadonlySet<string>
   itemIds: ReadonlySet<number>
   albumIds: ReadonlySet<number>
-  /** The release ids whose archive covers albums still show. */
+  // The release ids whose archive covers albums still show.
   coverArtIds: ReadonlySet<string>
 }
 
-/** The folders under `images/` that hold pictures scaled from files beside or inside the media. */
+// The folders under `images/` that hold pictures scaled from files beside or inside the media.
 const SCALED_DIRS = { local: 'local', albums: 'albums' } as const
 
-/** The item or album a scale belongs to: what its file name starts with, before the mtime. */
+// The item or album a scale belongs to: what its file name starts with, before the mtime.
 const ownerOf = (file: string): number => Number(file.split('-')[0])
 
-/** The folder under `images/` that holds the Cover Art Archive's covers as fetched, named by release id. */
+// The folder under `images/` that holds the Cover Art Archive's covers as fetched, named by release id.
 const COVER_ART_DIR = 'cover-art'
 
-/** Where TMDB's pictures are kept, a folder for each width. */
+// Where TMDB's pictures are kept, a folder for each width.
 const TMDB_DIR = 'tmdb'
 const ARTIST_DIR = 'artists'
 
@@ -148,7 +148,7 @@ export class ImageCache {
     scaled.forEach((dir) => mkdirSync(join(this.root, dir), { recursive: true }))
   }
 
-  /** Poster warming outlives a match, so shutdown must wait for its queued writes too. */
+  // Poster warming outlives a match, so shutdown must wait for its queued writes too.
   async onModuleDestroy(): Promise<void> {
     await this.working.settled()
   }
@@ -159,7 +159,7 @@ export class ImageCache {
     this.logger.warn(message)
   }
 
-  /** A TMDB picture's cached file at `width`, downloaded on first use; null when TMDB cannot serve it. */
+  // A TMDB picture's cached file at `width`, downloaded on first use; null when TMDB cannot serve it.
   tmdb({ path, width }: ImageCacheTmdbProps): Promise<string | null> {
     if (!TMDB_IMAGE_PATH.test(path)) return Promise.resolve(null)
     const size = `w${width}`
@@ -198,7 +198,7 @@ export class ImageCache {
     })
   }
 
-  /** A picture fetched from `url` into `target` once; null when it cannot be had, warned of once. */
+  // A picture fetched from `url` into `target` once; null when it cannot be had, warned of once.
   private downloaded({ target, url, what }: ImageCacheDownloadedProps): Promise<string | null> {
     return this.working.run({
       key: target,
@@ -232,7 +232,7 @@ export class ImageCache {
     })
   }
 
-  /** An artist photo from Wikimedia Commons, fanart.tv or TheAudioDB, cached once as it is served. */
+  // An artist photo from Wikimedia Commons, fanart.tv or TheAudioDB, cached once as it is served.
   artist({ artistId, source }: ImageCacheArtistProps): Promise<string | null> {
     const identity = createHash('sha256').update(source).digest('hex').slice(0, 12)
     return this.downloaded({
@@ -242,7 +242,7 @@ export class ImageCache {
     })
   }
 
-  /** A picture beside the media, scaled once to `width`; null when it is gone or will not decode. */
+  // A picture beside the media, scaled once to `width`; null when it is gone or will not decode.
   local({ itemId, kind, source, width }: ImageCacheLocalProps): Promise<string | null> {
     return this.scaled({ dir: SCALED_DIRS.local, prefix: `${itemId}-${kind}-`, source, width })
   }
@@ -277,7 +277,7 @@ export class ImageCache {
         const current = `${prefix}${identity}-${Math.round(info.mtimeMs)}-`
         const target = join(dir, `${current}${width}.jpg`)
         if (await exists(target)) return target
-        /*
+        /**
          * A scale made before the name carried the source's identity is the same picture
          * (it names the same mtime), so it moves to its new name instead of being made again.
          */

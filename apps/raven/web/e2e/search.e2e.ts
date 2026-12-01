@@ -7,7 +7,7 @@ import { openLibraryFromHome } from '@/e2e/shell'
 
 const { movie, show } = FIXTURE_SERVER
 
-/** A word no fixture title holds. */
+// A word no fixture title holds.
 const NO_TITLE = 'quokka'
 
 test.describe('Search', () => {

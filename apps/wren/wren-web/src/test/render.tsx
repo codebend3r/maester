@@ -11,14 +11,14 @@ import { SIGNED_IN, fakeAuthClient, readyConfig } from '@/test/authClient'
 import { atFormFactor } from '@/test/viewport'
 import { FORM_FACTORS, type FormFactor } from '@/theme/formFactor'
 
-/** The server with accounts off, as the local fixture server runs: no sign-in, every page open. */
+// The server with accounts off, as the local fixture server runs: no sign-in, every page open.
 const ACCOUNTS_OFF: AuthConfig = { state: AUTH_CONFIG_STATES.off }
 
-/** A fresh cache that never retries, so a failure a test answers with shows at once. */
+// A fresh cache that never retries, so a failure a test answers with shows at once.
 export const testQueryClient = (): QueryClient =>
   new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
-/** What stands for each page a kit piece can open, under `renderKitWithRoutes`. */
+// What stands for each page a kit piece can open, under `renderKitWithRoutes`.
 export const KIT_PAGES = {
   album: 'An album is showing',
   artist: 'An artist is showing',
@@ -26,15 +26,15 @@ export const KIT_PAGES = {
 } as const
 
 type SignInAsProps = {
-  /** The cache the pages read the server's config from. */
+  // The cache the pages read the server's config from.
   client: QueryClient
-  /** The auth client the session holds; a fake that expects no call unless this names one. */
+  // The auth client the session holds; a fake that expects no call unless this names one.
   auth?: AuthClient
 }
 
 type WithSessionProps = SignInAsProps & { session: SessionSummary | null }
 
-/** A server with accounts on, its auth client built and the session it holds already read. */
+// A server with accounts on, its auth client built and the session it holds already read.
 const withSession = ({
   client,
   auth = fakeAuthClient().client,
@@ -49,19 +49,19 @@ const withSession = ({
   })
 }
 
-/** A server with accounts on and the listener signed in to it, their session already read. */
+// A server with accounts on and the listener signed in to it, their session already read.
 export const signedIn = (props: SignInAsProps): void =>
   withSession({ ...props, session: SIGNED_IN })
 
-/** A server with accounts on and nobody signed in, the auth client built and waiting. */
+// A server with accounts on and nobody signed in, the auth client built and waiting.
 export const signedOut = (props: SignInAsProps): void => withSession({ ...props, session: null })
 
 type RenderWithProvidersProps = {
   ui: ReactNode
   route?: string
-  /** Pages already in history before `route`, oldest first, as if the app had been browsed there. */
+  // Pages already in history before `route`, oldest first, as if the app had been browsed there.
   behind?: string[]
-  /** The layout the window is as wide as: the wide one, the apps' tablet's, unless this says phone. */
+  // The layout the window is as wide as: the wide one, the apps' tablet's, unless this says phone.
   formFactor?: FormFactor
   /**
    * What the server says about accounts, already read: off, so every page is open, unless this
@@ -69,7 +69,7 @@ type RenderWithProvidersProps = {
    * passes `null` and calls `signedIn` or `signedOut` with its `client`.
    */
   authConfig?: AuthConfig | null
-  /** The cache to render over, for a test that fills it first. */
+  // The cache to render over, for a test that fills it first.
   client?: QueryClient
 }
 
@@ -98,7 +98,7 @@ export const renderWithProviders = ({
   return { ...rendered, client }
 }
 
-/** Renders a kit piece with a page for each address a press on it can open. */
+// Renders a kit piece with a page for each address a press on it can open.
 export const renderKitWithRoutes = (ui: ReactNode) =>
   renderWithProviders({
     ui: (

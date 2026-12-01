@@ -5,7 +5,7 @@ import { keepSynced } from '@/servers/keepSynced'
 import { deviceActivity } from '@/servers/serverClient'
 
 type FollowAccountServersProps = {
-  /** Reads the account's servers and their names into the app's list (`accountServersFor`'s). */
+  // Reads the account's servers and their names into the app's list (`accountServersFor`'s).
   sync: () => Promise<unknown>
   session: Pick<AccountSessionStore, 'subscribe'>
 }

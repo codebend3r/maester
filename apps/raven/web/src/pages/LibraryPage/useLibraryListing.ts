@@ -39,7 +39,7 @@ const LISTINGS = {
 type UseLibraryListingProps = {
   libraryId: number
   settings: LibrarySettings
-  /** What a TV library lists; any other lists its files, as a TV library's episodes are. */
+  // What a TV library lists; any other lists its files, as a TV library's episodes are.
   level: ShowLevel
   search: string
   seed: number

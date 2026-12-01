@@ -29,16 +29,16 @@ type ReadProps = {
 
 type Read = ({ libraries, libraryId }: ReadProps) => unknown
 
-/** The reads that count each library's files. */
+// The reads that count each library's files.
 const READS = {
   'every library': ({ libraries }) => libraries.list(),
   'one library': ({ libraries, libraryId }) => libraries.get(libraryId),
 } as const satisfies Record<string, Read>
 
-/** A step that reads the files, `m`. */
+// A step that reads the files, `m`.
 const readsFiles = (step: PlanStep): boolean => /^[A-Z-]+ m\b/.test(step.detail)
 
-/*
+/**
  * How SQLite counts each library's files for the side menu, the Libraries
  * page and Home: all of them, those no match was found for, and how many of
  * the probed ones are 4K. Reading the files themselves to count them costs
@@ -53,7 +53,7 @@ describe.each([
   const database = testDatabase('raven-count-plans-')
   const state = { libraryId: 0 }
 
-  /** Every step SQLite took for `read`. */
+  // Every step SQLite took for `read`.
   const stepsOf = (read: Read): PlanStep[] => {
     const traced = tracedDatabase(database.get())
     try {

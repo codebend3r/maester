@@ -22,25 +22,25 @@ import {
   unquoted,
 } from './xcodeTargets.ts'
 
-/** The invitation's picture a signed out Top Shelf shows, at 1x (1940 by 692) and 2x, from the app's folder. */
+// The invitation's picture a signed out Top Shelf shows, at 1x (1940 by 692) and 2x, from the app's folder.
 type TvTopShelf = { signIn: { picture: string; picture2x: string } }
 
-/*
+/**
  * The extension's target, its folder in `ios/` and its product. Never the module's pod's name,
  * `RavenTopShelf`: the extension's Swift module would then answer the app's `import RavenTopShelf`.
  */
 const TARGET = 'RavenTopShelfExtension'
 
-/** `@raven/top-shelf`, as bun links it beside the app; its Swift is copied into the target. */
+// `@raven/top-shelf`, as bun links it beside the app; its Swift is copied into the target.
 const PACKAGE = join('node_modules', '@raven', 'top-shelf')
 
-/** The Swift the extension compiles: its provider, and the store it shares with the module's pod. */
+// The Swift the extension compiles: its provider, and the store it shares with the module's pod.
 const SWIFT_SOURCES = [
   join('extension', 'RavenTopShelfProvider.swift'),
   join('ios', 'RavenTopShelfStore.swift'),
 ] as const
 
-/** One of the invitation's pictures: the scale the app names it under, and the file the provider looks it up by in its bundle. */
+// One of the invitation's pictures: the scale the app names it under, and the file the provider looks it up by in its bundle.
 type SignInPicture = { scale: keyof TvTopShelf['signIn']; file: string }
 
 const SIGN_IN_PICTURES = [
@@ -50,11 +50,11 @@ const SIGN_IN_PICTURES = [
 
 const SIGN_IN_FILES = SIGN_IN_PICTURES.map(({ file }) => file)
 
-/** Named for the target, since the `xcode` package reuses any file reference whose path matches. */
+// Named for the target, since the `xcode` package reuses any file reference whose path matches.
 const INFO_PLIST = `${TARGET}-Info.plist`
 const ENTITLEMENTS = `${TARGET}.entitlements`
 
-/** The Info.plist key both the app and the extension read the App Group's id from: `RavenTopShelfStore.groupKey`. */
+// The Info.plist key both the app and the extension read the App Group's id from: `RavenTopShelfStore.groupKey`.
 const GROUP_KEY = 'RavenTopShelfGroup'
 const APP_GROUPS = 'com.apple.security.application-groups'
 
@@ -72,7 +72,7 @@ const XCODE_EXTENSION = {
   png: 'image.png',
 } as const
 
-/** The app's own target, the one product of type application. */
+// The app's own target, the one product of type application.
 const appTargetOf = (project: XcodeProjectApi): string | null =>
   targetOf({
     project,
@@ -81,7 +81,7 @@ const appTargetOf = (project: XcodeProjectApi): string | null =>
 
 type InfoPlistOfProps = { group: string; version: string; build: string; name: string }
 
-/** The extension's Info.plist: the app's version, the Top Shelf extension point and the App Group. */
+// The extension's Info.plist: the app's version, the Top Shelf extension point and the App Group.
 const infoPlistOf = ({
   group,
   version,
@@ -136,7 +136,7 @@ const entitlementsOf = (group: string): string => `<?xml version="1.0" encoding=
 
 type ExtensionSettingsOfProps = { bundleId: string; team: string | null }
 
-/*
+/**
  * The extension's settings: a tvOS app extension, signed as the app is (the deploy scripts pass
  * the team and automatic signing on the command line, which reaches every target).
  */
@@ -155,7 +155,7 @@ const extensionSettingsOf = ({ bundleId, team }: ExtensionSettingsOfProps) => ({
   ),
 })
 
-/** Makes sure the sections a target dependency is written into exist; a fresh Expo project has neither. */
+// Makes sure the sections a target dependency is written into exist; a fresh Expo project has neither.
 const withDependencySections = (project: XcodeProjectApi): void => {
   const { objects } = project.hash.project
   ;[XCODE_EXTENSION.targetDependency, XCODE_EXTENSION.itemProxy]
@@ -163,7 +163,7 @@ const withDependencySections = (project: XcodeProjectApi): void => {
     .forEach((section) => Reflect.set(objects, section, {}))
 }
 
-/** Marks the invitation's pictures as PNGs, which the `xcode` package leaves of unknown type. */
+// Marks the invitation's pictures as PNGs, which the `xcode` package leaves of unknown type.
 const markPictures = (project: XcodeProjectApi): void =>
   Object.values(project.pbxFileReferenceSection())
     .filter(isRecord)
@@ -178,7 +178,7 @@ type AddTopShelfProps = {
   swift: string[]
 }
 
-/** Adds the extension's target, builds it before the app and embeds it in the app's PlugIns. */
+// Adds the extension's target, builds it before the app and embeds it in the app's PlugIns.
 const addTopShelf = ({ project, app, bundleId, team, swift }: AddTopShelfProps): void => {
   const { uuid, product } = addNativeTarget({
     project,

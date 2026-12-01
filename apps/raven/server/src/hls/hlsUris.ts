@@ -27,7 +27,7 @@ type SessionUrisProps = {
   key: string | null
 }
 
-/** Every URI one session's playlists name. */
+// Every URI one session's playlists name.
 export const sessionUris = ({ session, key }: SessionUrisProps) => {
   type OfProps = {
     path: HlsPath

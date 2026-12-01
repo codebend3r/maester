@@ -6,7 +6,7 @@ import {
   type WrenIconName,
 } from '@raven/wren'
 
-/** One of Library's categories: its kind, its name and its drawing. */
+// One of Library's categories: its kind, its name and its drawing.
 export type Category = { kind: LibrarySegment; label: string; icon: WrenIconName }
 
 /**

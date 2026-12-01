@@ -59,7 +59,7 @@ const ALBUM_LINES = {
  */
 type ActionProps = { onResume: () => void }
 
-/** The phone's round red play button, read out as Resume. */
+// The phone's round red play button, read out as Resume.
 function PlayCircle({ onResume }: ActionProps) {
   const { colors } = useWrenTheme()
   return (
@@ -74,7 +74,7 @@ function PlayCircle({ onResume }: ActionProps) {
   )
 }
 
-/** The tablet's Resume. */
+// The tablet's Resume.
 function ResumeButton({ onResume }: ActionProps) {
   return <Button icon={WREN_ICONS.play} label={HOME_COPY.resume} onPress={onResume} />
 }
@@ -84,7 +84,7 @@ const ACTIONS = {
   [FORM_FACTORS.tablet]: ResumeButton,
 } as const satisfies Record<FormFactor, ComponentType<ActionProps>>
 
-/** The art's size on each layout. */
+// The art's size on each layout.
 const ART_SIZES = {
   [FORM_FACTORS.phone]: HOME_SIZES.continueArt,
   [FORM_FACTORS.tablet]: HOME_SIZES.tabletContinueArt,
@@ -101,7 +101,7 @@ const PLACE_LINES = {
     HOME_COPY.continueLine({ artists: line, track: track.title }),
 } as const satisfies Record<FormFactor, (props: PlaceLineProps) => string>
 
-/** "Sia · Track 11 of 20", and on a tablet the track's title after it. */
+// "Sia · Track 11 of 20", and on a tablet the track's title after it.
 const lineOf = ({ track, at, count, formFactor }: LineOfProps): string =>
   PLACE_LINES[formFactor]({
     line: HOME_COPY.continueLine({
@@ -154,7 +154,7 @@ function ContinueCardOf({ track, covers }: ContinueCardOfProps) {
 
 type ContinueCardProps = { covers: Covers }
 
-/** Continue listening: the queue's track, where it stands in the queue, and Resume. None while nothing is queued. */
+// Continue listening: the queue's track, where it stands in the queue, and Resume. None while nothing is queued.
 export function ContinueCard({ covers }: ContinueCardProps) {
   const track = useAudioQueue(playingTrackOf)
   return track !== null && <ContinueCardOf covers={covers} track={track} />

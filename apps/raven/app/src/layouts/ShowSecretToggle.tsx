@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native'
 import { Text } from '@/layouts/Text'
 import type { FormStyles } from '@/layouts/formStyles'
 
-/** The mark in a ticked box: a check mark, in text presentation so no emoji draws. */
+// The mark in a ticked box: a check mark, in text presentation so no emoji draws.
 const TICK = '\u2713\uFE0E'
 
 type ShowSecretToggleProps = {

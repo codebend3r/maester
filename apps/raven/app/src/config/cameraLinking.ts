@@ -1,7 +1,7 @@
-/** The camera module, which only the phone and tablet builds link. */
+// The camera module, which only the phone and tablet builds link.
 export const CAMERA_MODULE = 'expo-camera'
 
-/** Where Expo's templates start autolinking: the Podfile's call and `settings.gradle`'s. */
+// Where Expo's templates start autolinking: the Podfile's call and `settings.gradle`'s.
 const PODFILE_LINKING = 'use_expo_modules!'
 const SETTINGS_LINKING = 'expoAutolinking.useExpoModules()'
 
@@ -9,7 +9,7 @@ type WithoutProps = { contents: string }
 
 type LinkingInProps = WithoutProps & { anchor: string }
 
-/** Fails a prebuild whose template no longer links where the exclusion goes, rather than link the camera. */
+// Fails a prebuild whose template no longer links where the exclusion goes, rather than link the camera.
 const linkingIn = ({ contents, anchor }: LinkingInProps): void => {
   if (!contents.includes(anchor)) throw new Error(`The native project no longer calls ${anchor}.`)
 }

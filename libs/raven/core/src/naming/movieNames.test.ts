@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 
 import { canSplitByCut, isExtra, parseMovieName, readCut, readRelease } from '@/naming/movieNames'
 
-/** Splits `Folder/Sub/file.mkv` the way the scanner stores it: a relative folder and a name. */
+// Splits `Folder/Sub/file.mkv` the way the scanner stores it: a relative folder and a name.
 const movie = (path: string) => {
   const parts = path.split('/')
   return parseMovieName({ fileName: parts.at(-1) ?? '', folder: parts.slice(0, -1).join('/') })

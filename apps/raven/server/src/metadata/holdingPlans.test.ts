@@ -15,16 +15,16 @@ type ReadProps = {
 
 type Read = (from: ReadProps) => Map<number, number[]>
 
-/** The reads that find which libraries hold a file of an item. */
+// The reads that find which libraries hold a file of an item.
 const READS = {
   'one item': ({ metadata, ids }) => new Map([[ids.show, metadata.librariesHolding(ids.show)]]),
   'several items': ({ metadata, ids }) => metadata.librariesHoldingEach([ids.show, ids.movie]),
 } as const satisfies Record<string, Read>
 
-/** A step that reads every file, `m`, or every file's items, `mi`, rather than an item's own. */
+// A step that reads every file, `m`, or every file's items, `mi`, rather than an item's own.
 const readsEveryFile = (step: PlanStep): boolean => /^SCAN (m|mi)\b/.test(step.detail)
 
-/*
+/**
  * How SQLite finds the libraries holding an item, which the PIN lock asks
  * of every movie and show a page names while a library is locked. Reading
  * every file to answer it cost a tenth of a second a title on a real
@@ -38,7 +38,7 @@ describe.each([
   const database = testDatabase('raven-holding-plans-')
   const state = { libraryId: 0, show: 0, movie: 0 }
 
-  /** Every step SQLite took for `read`, and what it answered. */
+  // Every step SQLite took for `read`, and what it answered.
   const run = (read: Read) => {
     const traced = tracedDatabase(database.get())
     try {

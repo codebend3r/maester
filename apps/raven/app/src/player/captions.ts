@@ -46,11 +46,11 @@ type CaptionsForProps = {
   mode: PlaybackMode | null
   tracks: MediaTracks | null
   subtitle: string | null
-  /** Whether the server burns the picked picture subtitle into the picture, which then draws it. */
+  // Whether the server burns the picked picture subtitle into the picture, which then draws it.
   isBurning: boolean
-  /** Whether this device's chrome draws the cues itself, from the server's WebVTT. */
+  // Whether this device's chrome draws the cues itself, from the server's WebVTT.
   shouldDrawCaptions: boolean
-  /** Whether this device's player draws a picture track of the file it plays as it is. */
+  // Whether this device's player draws a picture track of the file it plays as it is.
   canDrawPictureSubtitles: boolean
 }
 
@@ -92,14 +92,14 @@ export const captionsFor = ({
   }
 }
 
-/** The sidecar tracks a player that draws the subtitles itself loads beside the file, by id. */
+// The sidecar tracks a player that draws the subtitles itself loads beside the file, by id.
 export const sidecarIdsOf = (tracks: MediaTracks | null): string[] =>
   (tracks?.subtitles ?? [])
     .filter((track) => track.source === SUBTITLE_SOURCES.external && track.supported)
     .map((track) => track.id)
 
 type SidecarTracksOfProps = {
-  /** The sidecars the source came with, each addressed by the source's own ticket. */
+  // The sidecars the source came with, each addressed by the source's own ticket.
   sidecars: readonly SidecarSource[]
   tracks: MediaTracks | null
 }

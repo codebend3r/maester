@@ -15,7 +15,7 @@ export type OpenedTitle =
 // Anything else after the last dot is part of a name, which the log never holds.
 const EXTENSION = /^\.[a-z0-9]{1,8}$/
 
-/** `open file .mkv`, `open file (no extension)`, `open server title 7 on raven`: never a path or a file name. */
+// `open file .mkv`, `open file (no extension)`, `open server title 7 on raven`: never a path or a file name.
 export const openLine = (opened: OpenedTitle): string => {
   switch (opened.kind) {
     case PLAYER_SOURCE_KINDS.file: {
@@ -34,7 +34,7 @@ export const openLine = (opened: OpenedTitle): string => {
 type LogsDirForProps = {
   platform: DesktopPlatform
   home: string
-  /** The profile in use, the test hook's when it is set. */
+  // The profile in use, the test hook's when it is set.
   userData: string
   hasUserDataOverride: boolean
 }
@@ -53,7 +53,7 @@ export const logsDirFor = ({
     ? join(home, 'Library', 'Logs', 'raven')
     : join(userData, 'logs')
 
-/** The file a page asks to describe, which it does as it opens one; null for anything else. */
+// The file a page asks to describe, which it does as it opens one; null for anything else.
 export const describedFileId = (request: unknown): string | null => {
   if (!isDesktopRequest(request)) return null
   return request.type === DESKTOP_REQUESTS.describeFile ? request.fileId : null

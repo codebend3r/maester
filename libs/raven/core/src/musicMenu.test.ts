@@ -36,7 +36,7 @@ const TWO_ARTISTS = [
   { id: 2, name: 'Thom Yorke' },
 ]
 
-/** A wording other than Raven's, as Wren's is: a bare count, genres on a dotted line, minutes. */
+// A wording other than Raven's, as Wren's is: a bare count, genres on a dotted line, minutes.
 const OTHER_WORDING = {
   albumFacts: [
     MUSIC_FACTS.kind,

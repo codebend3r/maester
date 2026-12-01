@@ -14,7 +14,7 @@ import {
 
 type Listener = () => void
 
-/** addEventListener and friends over a plain map, for the fakes below. */
+// addEventListener and friends over a plain map, for the fakes below.
 const listeners = () => {
   const map = new Map<string, Set<Listener>>()
   return {
@@ -57,7 +57,7 @@ const fakeBuffer = ({ source, onReopen, quotaSeconds }: FakeBufferProps) => {
     updating: boolean
     appended: number
     quotaFailures: number
-    /** Where the cut-off fragment the parser holds carries on, if it holds one. */
+    // Where the cut-off fragment the parser holds carries on, if it holds one.
     cutAt: number | null
   } = {
     ranges: [],
@@ -161,7 +161,7 @@ type SetupProps = {
   quotaSeconds?: number
 }
 
-/** Responses by start time; each is a list of [from, to] chunks. */
+// Responses by start time; each is a list of [from, to] chunks.
 const setup = ({ streams = {}, ok = true, quotaSeconds = Infinity }: SetupProps = {}) => {
   const sourceEvents = listeners()
   const sourceState: { readyState: string; ended: number; duration: number; mime: string } = {
@@ -228,7 +228,7 @@ const setup = ({ streams = {}, ok = true, quotaSeconds = Infinity }: SetupProps 
   return { environment, bufferState, sourceState, fetched, aborted, clock }
 }
 
-/** A response body the test feeds by hand, chunk by chunk. */
+// A response body the test feeds by hand, chunk by chunk.
 const handFed = () => {
   const held: { controller: ReadableStreamDefaultController<Uint8Array<ArrayBuffer>> | null } = {
     controller: null,
@@ -245,7 +245,7 @@ const handFed = () => {
   return { body, push }
 }
 
-/** The URL a test's stream starts at `start` from, the key of its chunks in `setup`. */
+// The URL a test's stream starts at `start` from, the key of its chunks in `setup`.
 const streamUrl = (start: number) => `from-${start}`
 
 const settle = async () => {
@@ -642,7 +642,7 @@ describe('createStreamSession', () => {
     expect(calls).toEqual(['error: network error'])
   })
 
-  /** A body that delivers `chunks`, then breaks off with a network error. */
+  // A body that delivers `chunks`, then breaks off with a network error.
   const cutBody = (chunks: Array<[number, number]>) => {
     // Erroring a stream drops what it queued, so each chunk is handed over only when read.
     const left = { chunks }

@@ -9,7 +9,7 @@ export const MINUTE = 60_000
 
 type FsErrorProps = { code: string; syscall?: string }
 
-/** A Node file system error, as `errorText` reads one. */
+// A Node file system error, as `errorText` reads one.
 export const fsError = ({ code, syscall = 'open' }: FsErrorProps): Error =>
   Object.assign(new Error(`${code}: failed, ${syscall} '/data/downloads/secret'`), {
     code,
@@ -18,7 +18,7 @@ export const fsError = ({ code, syscall = 'open' }: FsErrorProps): Error =>
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
-/** Waits a turn of the event loop at a time until `check` holds, and fails the test if it never does. */
+// Waits a turn of the event loop at a time until `check` holds, and fails the test if it never does.
 export const until = async (check: () => boolean, tries = 200): Promise<void> => {
   if (check()) return
   if (tries === 0) throw new Error('what the test waited for never happened')
@@ -26,7 +26,7 @@ export const until = async (check: () => boolean, tries = 200): Promise<void> =>
   return until(check, tries - 1)
 }
 
-/** Lets `count` turns of the event loop go by, for a test that checks something did not happen. */
+// Lets `count` turns of the event loop go by, for a test that checks something did not happen.
 export const ticks = async (count: number): Promise<void> => {
   if (count === 0) return
   await tick()
@@ -52,11 +52,11 @@ export const fakeDisk = (seed: Record<string, number> = {}) => {
   const dirs = new Set<string>(Object.keys(seed).map(parentOf))
   const removed: string[] = []
   const appendError: { value: unknown } = { value: undefined }
-  /** Folders whose making fails. */
+  // Folders whose making fails.
   const unmakeable = new Set<string>()
-  /** Folders whose removal fails, as Windows fails one holding a file still open. */
+  // Folders whose removal fails, as Windows fails one holding a file still open.
   const unremovable = new Set<string>()
-  /** What a listing waits on before it answers, so a test can hold one. */
+  // What a listing waits on before it answers, so a test can hold one.
   const listing: { hold: Promise<void> } = { hold: Promise.resolve() }
 
   const sizeOf = (path: string): number =>
@@ -147,7 +147,7 @@ export type FetchRequest = {
   signal: AbortSignal
 }
 
-/** A body that sends `chunks` and then waits, the way a long download does. */
+// A body that sends `chunks` and then waits, the way a long download does.
 export const held = (chunks: Uint8Array[] = []): ReadableStream<Uint8Array> =>
   new ReadableStream<Uint8Array>({
     start(controller) {
@@ -155,7 +155,7 @@ export const held = (chunks: Uint8Array[] = []): ReadableStream<Uint8Array> =>
     },
   })
 
-/** A body that sends `chunks` and ends. */
+// A body that sends `chunks` and ends.
 export const whole = (chunks: Uint8Array[]): ReadableStream<Uint8Array> =>
   new ReadableStream<Uint8Array>({
     start(controller) {
@@ -164,7 +164,7 @@ export const whole = (chunks: Uint8Array[]): ReadableStream<Uint8Array> =>
     },
   })
 
-/** A body that sends `chunks` and then breaks, the way a response the server ends mid-file does. */
+// A body that sends `chunks` and then breaks, the way a response the server ends mid-file does.
 export const brokenBody = (chunks: Uint8Array[]): ReadableStream<Uint8Array> => {
   const sent = { count: 0 }
   return new ReadableStream<Uint8Array>({
@@ -211,7 +211,7 @@ const answerFrom = ({ request, size, sent, bodyOf }: AnswerFromProps): Answer =>
 
 type ServingProps = { size: number; sent?: number; isEnding?: boolean }
 
-/** `sent` of the bytes asked for arrive, then the body ends when `isEnding`, or waits. */
+// `sent` of the bytes asked for arrive, then the body ends when `isEnding`, or waits.
 export const serving =
   ({ size, sent = size, isEnding = true }: ServingProps) =>
   (request: FetchRequest): Answer =>
@@ -219,13 +219,13 @@ export const serving =
 
 type CuttingProps = { size: number; sent: number }
 
-/** `sent` of the bytes asked for arrive, then the server ends the response mid-file. */
+// `sent` of the bytes asked for arrive, then the server ends the response mid-file.
 export const cutting =
   ({ size, sent }: CuttingProps) =>
   (request: FetchRequest): Answer =>
     answerFrom({ request, size, sent, bodyOf: brokenBody })
 
-/** Answers each call with the next of `answers`, the last one for every call after. */
+// Answers each call with the next of `answers`, the last one for every call after.
 export const inTurn = <T>(answers: readonly T[]): (() => T) => {
   const next = { index: 0 }
   return () => {
@@ -238,7 +238,7 @@ export const inTurn = <T>(answers: readonly T[]): (() => T) => {
 
 const isSidecar = (url: string): boolean => url.includes('/subtitles/')
 
-/** The title a fetch asked for, read off its URL's `/api/media/<id>/`. */
+// The title a fetch asked for, read off its URL's `/api/media/<id>/`.
 export const mediaOfRequest = ({ url }: Pick<FetchRequest, 'url'>): number | null => {
   const digits = /\/api\/media\/(\d+)\//u.exec(url)?.[1] ?? null
   return digits === null ? null : Number(digits)
@@ -272,13 +272,13 @@ export const fakeNetwork = () => {
   return { fetch, requests, answers, fileRequests, sidecarRequests }
 }
 
-/** An account ticket on the media origin. */
+// An account ticket on the media origin.
 export const accountTicket = (ticket = 'account.one'): AccessOutcome => ({
   ok: true,
   access: { url: ORIGIN, ticket },
 })
 
-/** Media access answered by `answer`; every read and every forget is recorded. */
+// Media access answered by `answer`; every read and every forget is recorded.
 export const fakeAccess = (answer: MediaAccess['accessFor']) => {
   const asked: { mediaId: number }[] = []
   const forgets = { count: 0 }

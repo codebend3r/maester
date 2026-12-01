@@ -12,7 +12,7 @@ import { continueShelfOf } from '@/topShelf/topShelf'
 // One empty list while Home is read, so the art's ids are not worked out again for a new one.
 const NO_ENTRIES: readonly PosterEntry[] = []
 
-/** Keeps raven's Top Shelf on Continue watching, read through the cache Home reads it from. */
+// Keeps raven's Top Shelf on Continue watching, read through the cache Home reads it from.
 export const ContinueShelf = ({ session }: SignedInShelfProps<AppQueries>) => {
   const home = useQuery(session.queries.homeQuery)
   const pictures = usePictures(session)

@@ -9,7 +9,7 @@ import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { APP_ICONS } from '@/theme/icons'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 
-/** The poster's width, and its height over it: a poster stands two wide to three tall. */
+// The poster's width, and its height over it: a poster stands two wide to three tall.
 const POSTER = { width: SIZES.space8 + SIZES.space4, ratio: 3 / 2 } as const
 
 const PLAY_SIZE = 20

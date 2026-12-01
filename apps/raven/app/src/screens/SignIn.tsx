@@ -23,7 +23,7 @@ import { APP_ROUTES } from '@/routes'
 import { SIGN_IN_COPY } from '@/screens/copy'
 import { useActiveServer } from '@/stores/activeServer'
 
-/** What each sign-in error says; a refusal says the service's or the server's own words. */
+// What each sign-in error says; a refusal says the service's or the server's own words.
 const SIGN_IN_ERROR_COPY = {
   [SIGN_IN_ERRORS.missing]: SIGN_IN_COPY.badAccount,
   [SIGN_IN_ERRORS.badCredentials]: SIGN_IN_COPY.wrongAccount,
@@ -32,7 +32,7 @@ const SIGN_IN_ERROR_COPY = {
   [SIGN_IN_ERRORS.notAdded]: SIGN_IN_COPY.notAdded,
 } as const satisfies SignInErrorCopy
 
-/*
+/**
  * What each TV calls itself to the phone approving its code. A phone or a tablet has none: it
  * signs in with its own keyboard, so it starts no code and shows none.
  */
@@ -43,7 +43,7 @@ const DEVICE_NAMES = {
   [APP_PLATFORMS.androidPhone]: null,
 } as const satisfies Record<AppPlatform, string | null>
 
-/** How to fill a field without the remote's keyboard, where the remote has no button for it on screen. */
+// How to fill a field without the remote's keyboard, where the remote has no button for it on screen.
 const ENTRY_HINTS = {
   [APP_PLATFORMS.tvos]: SIGN_IN_COPY.appleTvHint,
   // Android TV draws a "say it" button under each field (`ListenButton`), which says it all.
@@ -56,7 +56,7 @@ const ENTRY_HINT = ENTRY_HINTS[DEVICE_PLATFORM]
 
 type ErrorLineProps = { error: string | null }
 
-/** What went wrong with the last submit, read out as it changes. */
+// What went wrong with the last submit, read out as it changes.
 const ErrorLine = ({ error }: ErrorLineProps) => {
   const formStyles = useFormStyles()
   return (
@@ -80,7 +80,7 @@ type AccountFormProps = {
   onRenewLink: () => void
 }
 
-/** The account's email and password, and on a TV the code a phone scans to skip both. */
+// The account's email and password, and on a TV the code a phone scans to skip both.
 const AccountForm = ({
   email,
   setEmail,
@@ -131,7 +131,7 @@ const AccountForm = ({
 
 type TicketsOffFormProps = { onContinue: () => void }
 
-/** A server without media tickets, said in the spec's words before Home. */
+// A server without media tickets, said in the spec's words before Home.
 const TicketsOffForm = ({ onContinue }: TicketsOffFormProps) => {
   const formStyles = useFormStyles()
   return (

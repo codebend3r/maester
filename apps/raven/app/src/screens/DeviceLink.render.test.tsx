@@ -27,7 +27,7 @@ const SHOWN = 'BCDF-GHJK'
 const EMAIL = 'viewer@example.com'
 
 let mockAccount: AccountData = accountDataOf()
-/** Whether the account's database fails the next look at a code, as when it is out of reach. */
+// Whether the account's database fails the next look at a code, as when it is out of reach.
 let mockIsDown = false
 const mockAccountFetch: FetchLike = async (url, init) => {
   if (mockIsDown && url.endsWith(DEVICE_SIGN_IN_RPCS.request)) {
@@ -51,7 +51,7 @@ jest.mock('@raven/native', () => ({
 const mockBack = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }))
 
-/** What the system says of the camera, which a test sets before it opens it. */
+// What the system says of the camera, which a test sets before it opens it.
 let mockCamera = { granted: true, canAskAgain: true }
 
 type CameraViewProps = ComponentProps<typeof NativeView> & {
@@ -74,7 +74,7 @@ jest.mock('@/layouts/CodeCamera.touch', () => ({
   },
 }))
 
-/** Types a code into the field and sends it with Continue. */
+// Types a code into the field and sends it with Continue.
 const typeCode = async (typed: string) => {
   await fireEvent.changeText(await screen.findByLabelText(LINK_COPY.code), typed)
   await fireEvent.press(screen.getByRole('button', { name: LINK_COPY.continue }))

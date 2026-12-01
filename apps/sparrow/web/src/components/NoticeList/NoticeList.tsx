@@ -5,7 +5,7 @@ import type { Notice } from '@/lib/events'
 
 type NoticeListProps = { notices: Notice[] }
 
-/** What a turn or a press sent outside the reply: notes for the admin, DMs. */
+// What a turn or a press sent outside the reply: notes for the admin, DMs.
 export const NoticeList = ({ notices }: NoticeListProps) => (
   <ul className={styles.notices} aria-label={NOTICE_LIST_COPY.label}>
     {notices.map((notice, index) => (

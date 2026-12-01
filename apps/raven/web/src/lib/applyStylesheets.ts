@@ -1,4 +1,4 @@
-/** The stylesheets the build preloads in place of linking them (vite.config.ts's `preloadStylesheets`). */
+// The stylesheets the build preloads in place of linking them (vite.config.ts's `preloadStylesheets`).
 const PRELOADED_STYLESHEETS = 'link[rel="preload"][as="style"]'
 
 const LINK_RELS = { stylesheet: 'stylesheet' } as const
@@ -6,7 +6,7 @@ const LINK_RELS = { stylesheet: 'stylesheet' } as const
 const LINK_EVENTS = { load: 'load', error: 'error' } as const
 
 type ApplyStylesheetsProps = {
-  /** Where the preloads are: the page's document. */
+  // Where the preloads are: the page's document.
   root: ParentNode
 }
 

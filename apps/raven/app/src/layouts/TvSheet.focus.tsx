@@ -9,7 +9,7 @@ import { themedStyles } from '@/theme/useTheme'
 type TvSheetProps = {
   title: string
   isOverPicture?: boolean
-  /** Menu or Back, which close the sheet without choosing. */
+  // Menu or Back, which close the sheet without choosing.
   onClose: () => void
   children: ReactNode
 }
@@ -41,7 +41,7 @@ export const TvSheet = ({ title, isOverPicture = false, onClose, children }: TvS
   )
 }
 
-/** The sheet's own styles, and the row styles its lists share: `options`, `option`, `focused`. */
+// The sheet's own styles, and the row styles its lists share: `options`, `option`, `focused`.
 export const useSheetStyles = themedStyles((colours) =>
   StyleSheet.create({
     backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center' },

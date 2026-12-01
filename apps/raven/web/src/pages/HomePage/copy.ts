@@ -10,14 +10,14 @@ export const HOME_COPY = {
   gatheringHero: 'Gathering the newest titles',
   gatheringLibraries: 'Gathering your libraries',
   bare: 'Nothing to show yet. Pin a library in its settings and its newest videos show here, and whatever you start watching waits at the top.',
-  /** A member pins nothing: the owner's pins choose everyone's rows. */
+  // A member pins nothing: the owner's pins choose everyone's rows.
   bareForMembers:
     'Nothing to show yet. The newest videos of the libraries the owner pins show here, and whatever you start watching waits at the top.',
   continueWatching: 'Continue watching',
   timeLeft: (left: string) => `${left} left`,
   playTitle: (title: string) => `Play ${title}`,
   seeAll: (count: number) => `See all ${count}`,
-  /** A shelf heading's way into its library on a phone, the phone app's words. */
+  // A shelf heading's way into its library on a phone, the phone app's words.
   seeAllShelf: 'See all',
   seeAllLabel: (count: number) => `See all ${count} in Continue watching, on a page of its own`,
   carousel: 'carousel',

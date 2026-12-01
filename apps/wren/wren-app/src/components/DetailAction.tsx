@@ -5,12 +5,12 @@ import { type WrenTheme, themedStyles, useFormFactor } from '@/theme/wrenTheme'
 import { RADIUS, SIZE, SPACE, TYPE, FORM_FACTORS, type FormFactor } from '@/theme/wrenTokens'
 import { pressedStyleOf } from '@/ui/press'
 
-/** How an action is drawn: its icon over its word, or its icon alone in an outlined circle. */
+// How an action is drawn: its icon over its word, or its icon alone in an outlined circle.
 export const ACTION_SHAPES = { labelled: 'labelled', circle: 'circle' } as const
 
 type ActionShape = (typeof ACTION_SHAPES)[keyof typeof ACTION_SHAPES]
 
-/** A phone shows an action's word under its icon; a tablet draws it in a circle. */
+// A phone shows an action's word under its icon; a tablet draws it in a circle.
 const SHAPE_OF_FORM = {
   [FORM_FACTORS.phone]: ACTION_SHAPES.labelled,
   [FORM_FACTORS.tablet]: ACTION_SHAPES.circle,
@@ -40,18 +40,18 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 }))
 
 type DetailActionProps = {
-  /** The word under the icon on a phone: "Download", "Like", "2 of 3". */
+  // The word under the icon on a phone: "Download", "Like", "2 of 3".
   label: string
-  /** What it is called aloud, when that says more than the word: "Downloading 2 of 3". */
+  // What it is called aloud, when that says more than the word: "Downloading 2 of 3".
   spoken?: string
-  /** The icon, or a progress ring in its place. */
+  // The icon, or a progress ring in its place.
   glyph: ReactNode
   onPress: () => void
-  /** Shown but not pressable, and said as dimmed: a download on its way. */
+  // Shown but not pressable, and said as dimmed: a download on its way.
   isDisabled?: boolean
-  /** A switch's state, for Like and Follow; left out for a plain button. */
+  // A switch's state, for Like and Follow; left out for a plain button.
   isOn?: boolean
-  /** Its shape whatever the form factor: an artist's Follow is always a circle. */
+  // Its shape whatever the form factor: an artist's Follow is always a circle.
   shape?: ActionShape
 }
 
@@ -62,7 +62,7 @@ const roleOf = (isOn: boolean | undefined) => (isOn === undefined ? 'button' : '
 const stateOf = ({ isOn, isDisabled = false }: Pick<DetailActionProps, 'isOn' | 'isDisabled'>) =>
   isOn === undefined ? { disabled: isDisabled } : { checked: isOn, disabled: isDisabled }
 
-/** A phone's action under Play and Shuffle: its icon over its word. */
+// A phone's action under Play and Shuffle: its icon over its word.
 function LabelledAction({ label, spokenLabel, glyph, onPress, isDisabled, isOn }: ActionViewProps) {
   const styles = useStyles()
   return (
@@ -82,7 +82,7 @@ function LabelledAction({ label, spokenLabel, glyph, onPress, isDisabled, isOn }
   )
 }
 
-/** A tablet's action beside the others: its icon in an outlined circle, its word said aloud. */
+// A tablet's action beside the others: its icon in an outlined circle, its word said aloud.
 function CircleAction({ spokenLabel, glyph, onPress, isDisabled, isOn }: ActionViewProps) {
   const styles = useStyles()
   return (

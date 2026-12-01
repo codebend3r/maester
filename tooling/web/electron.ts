@@ -16,7 +16,7 @@ type AppProps = { app: ElectronApplication }
 export const processHasExited = (child: ChildProcess): boolean =>
   child.exitCode !== null || child.signalCode !== null
 
-/** Whether the app's process has exited or been killed by a signal. */
+// Whether the app's process has exited or been killed by a signal.
 export const hasExited = (app: ElectronApplication): boolean => processHasExited(app.process())
 
 type RemoveFolderProps = {
@@ -41,15 +41,15 @@ const killChild = async ({ child }: ChildProps): Promise<void> => {
 }
 
 type QuitWithinProps = AppProps & {
-  /** How long the quit may take; one that takes longer is a bug, not a slow test. */
+  // How long the quit may take; one that takes longer is a bug, not a slow test.
   ms: number
-  /** What the error calls the app. */
+  // What the error calls the app.
   name: string
-  /** Ends an app that would not quit; SIGKILL by default. */
+  // Ends an app that would not quit; SIGKILL by default.
   forceEnd?: (input: ChildProps) => Promise<void>
 }
 
-/** Quits the app as a person would and waits for its process to end, ending it by force past `ms`. */
+// Quits the app as a person would and waits for its process to end, ending it by force past `ms`.
 export const quitWithin = async ({
   app,
   ms,
@@ -74,7 +74,7 @@ type WithLaunchedProps<Launched extends AppProps, Result> = {
   run: (launched: Launched) => Promise<Result>
 }
 
-/** Launches an app, runs `run` against it and always quits it after, so no process outlives a test. */
+// Launches an app, runs `run` against it and always quits it after, so no process outlives a test.
 export const withLaunched = async <Launched extends AppProps, Result>({
   launch,
   close,
@@ -108,7 +108,7 @@ export const stubBrowser = async ({ app }: AppProps): Promise<void> => {
   }, BROWSER_OPENS_KEY)
 }
 
-/** What main handed the browser since `stubBrowser`, in order. */
+// What main handed the browser since `stubBrowser`, in order.
 export const browserOpens = async ({ app }: AppProps): Promise<string[]> => {
   const opened = await app.evaluate((_modules, key) => {
     const value: unknown = Reflect.get(globalThis, key)

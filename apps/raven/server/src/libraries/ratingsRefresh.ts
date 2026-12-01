@@ -25,7 +25,7 @@ type RatingsRefreshAfterQuickScanProps = {
 export class RatingsRefresh {
   private readonly logger = new Logger(RatingsRefresh.name)
 
-  /** The quick scans the admin started that have yet to hand their new titles to the sweep. */
+  // The quick scans the admin started that have yet to hand their new titles to the sweep.
   private readonly quickScans = new Map<number, { isCancelled: boolean }>()
 
   constructor(
@@ -82,7 +82,7 @@ export class RatingsRefresh {
     this.start({ libraryId, since })
   }
 
-  /** Stops a quick scan the admin started, and the scores that would follow it. */
+  // Stops a quick scan the admin started, and the scores that would follow it.
   cancelQuickScan(libraryId: number): void {
     const job = this.quickScans.get(libraryId)
     if (job) job.isCancelled = true

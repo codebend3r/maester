@@ -1,8 +1,8 @@
-/** What each app's `app.config.ts` reads from the environment at prebuild. */
+// What each app's `app.config.ts` reads from the environment at prebuild.
 export const BUILD_ENV = {
   runNumber: 'GITHUB_RUN_NUMBER',
   appVariant: 'APP_VARIANT',
-  /** The Apple team that signs a device build, written into the Xcode project so no one picks it in Xcode. */
+  // The Apple team that signs a device build, written into the Xcode project so no one picks it in Xcode.
   appleTeamId: 'APPLE_TEAM_ID',
 } as const
 

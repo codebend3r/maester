@@ -42,7 +42,7 @@ describe("a library's sagas", () => {
     files: readonly string[]
   }
 
-  /** A movie of `saga` and a file for each name, the first the biggest, so best. */
+  // A movie of `saga` and a file for each name, the first the biggest, so best.
   const addMovie = ({ title, year, files }: AddMovieProps): void => {
     const { metadata } = repositories(database.get())
     const index = new MediaIndex(database.get())

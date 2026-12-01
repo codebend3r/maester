@@ -7,7 +7,7 @@ import { Notice } from '@/components/Notice'
 type ListNoticeProps = {
   listing: ListState
   empty: string
-  /** The shape of the entries on their way, which the stand-ins take while the list is read. */
+  // The shape of the entries on their way, which the stand-ins take while the list is read.
   shape: ListShape
 }
 
@@ -29,7 +29,7 @@ const LIST_NOTICE_VIEWS = {
 const noticeKeyOf = (listing: ListState): ListNoticeKey =>
   isListLoading(listing) ? LIST_NOTICE_KEYS.loading : LIST_NOTICE_KEYS.words
 
-/** A list's notice, standing where its entries would: stand-ins in their shape while it is read, else its words. */
+// A list's notice, standing where its entries would: stand-ins in their shape while it is read, else its words.
 export function ListNotice(props: ListNoticeProps) {
   const Body = LIST_NOTICE_VIEWS[noticeKeyOf(props.listing)]
   return <Body {...props} />

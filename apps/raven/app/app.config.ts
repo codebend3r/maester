@@ -5,7 +5,7 @@ import type { ConfigContext, ExpoConfig } from 'expo/config'
 import { type ConfigPlugin, withAndroidManifest } from 'expo/config-plugins'
 
 import packageJson from '#package'
-/*
+/**
  * Expo loads this file with its own require hook, which reads no tsconfig
  * `paths`, and Node's resolver adds no `.ts`, so the modules it shares with
  * the app come in by their relative path and extension.
@@ -27,7 +27,7 @@ const APP_ID = 'io.github.codebend3r.raven.app'
 const buildNumber = buildNumberOf({ runNumber: process.env[BUILD_ENV.runNumber] })
 const isDevelopment = isDevelopmentVariant({ variant: process.env[BUILD_ENV.appVariant] })
 const isTv = isTvPrebuild({ value: process.env[TV_ENV.tv] })
-/*
+/**
  * The team a device build is signed under, from `scripts/deploy_tvos.sh` or the shell; a prebuild
  * rewrites `ios/`, and with no team written Xcode asks for one on every regeneration.
  */
@@ -46,10 +46,10 @@ const CAMERA_USE = {
   recordAudioAndroid: false,
 } as const
 
-/** The plugins only a phone's or a tablet's native project takes. */
+// The plugins only a phone's or a tablet's native project takes.
 const PHONE_PLUGINS: NonNullable<ExpoConfig['plugins']> = [[CAMERA_MODULE, CAMERA_USE]]
 
-/** Where `scripts/tv_apple_icons.sh` draws the Apple TV's icon layers and Top Shelf images. */
+// Where `scripts/tv_apple_icons.sh` draws the Apple TV's icon layers and Top Shelf images.
 const APPLE_TV_IMAGES = './assets/images/tv_apple'
 
 // The signed out Top Shelf's invitation, which `withTvTopShelf` copies into the extension.
@@ -58,14 +58,14 @@ const TOP_SHELF_SIGN_IN = {
   picture2x: `${APPLE_TV_IMAGES}/top-shelf-sign-in-2x.png`,
 } as const
 
-/** The Siri Remote's UI test target `tvos-e2e/` compiles into. */
+// The Siri Remote's UI test target `tvos-e2e/` compiles into.
 const REMOTE_TESTS = { target: 'RavenRemoteTests' } as const
 
 type AppleTVIconLayers = { front: string; back: string }
 
 type AppleTVIconLayersProps = { name: string }
 
-/** One Apple TV icon size as its two layers: the mark in front, the ground behind. */
+// One Apple TV icon size as its two layers: the mark in front, the ground behind.
 const appleTVIconLayersOf = ({ name }: AppleTVIconLayersProps): AppleTVIconLayers => ({
   front: `${APPLE_TV_IMAGES}/${name}-front.png`,
   back: `${APPLE_TV_IMAGES}/${name}-back.png`,
@@ -114,7 +114,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         NSLocalNetworkUsageDescription: LOCAL_NETWORK_USE,
         // raven's only encryption is the system's HTTPS, which is exempt, so TestFlight never asks.
         ITSAppUsesNonExemptEncryption: false,
-        /*
+        /**
          * Expo's template allows local networking in every build, so the whole dictionary is
          * written here: a LAN server without TLS is for development, and a release keeps ATS.
          */
@@ -132,7 +132,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         foregroundImage: './assets/images/adaptive-icon.png',
         backgroundColor: ground,
       },
-      /*
+      /**
        * The window's own colour, under the app. iOS reads its counterpart only through
        * expo-system-ui; there the splash covers the window until raven draws.
        */
@@ -140,7 +140,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     plugins: [
       'expo-router',
-      /*
+      /**
        * config-tv acts only when EXPO_TV=1, which the TV prebuild scripts set. The banner is the
        * tile the Android TV launcher shows in its apps row: 320 by 180 dp, the mark and the
        * wordmark, drawn by `scripts/tv_banner.sh` at every density (`withTvBannerDensities`).
@@ -162,7 +162,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           },
         },
       ],
-      /*
+      /**
        * Picture in Picture needs the audio background mode on iOS, and on an Android phone the
        * activity's `supportsPictureInPicture`, which a TV build leaves out. The player still
        * pauses when the app leaves the screen without it (`playInBackground` off): this is video.
@@ -172,7 +172,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ...(isTv ? [] : PHONE_PLUGINS),
       // Held up by `AppRoot` until the stores are read, so the theme picked is the first frame.
       ['expo-splash-screen', { backgroundColor: ground }],
-      /*
+      /**
        * Apple's fonts, Young Serif and Instrument Sans: a family is the one inside its file.
        * Android's are copied by `withAndroidFonts`, which names a family by its file instead.
        */
@@ -190,7 +190,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ],
     ],
   }
-  /*
+  /**
    * The Apple TV's remote-driven end to end test and its Top Shelf extension join only the TV's
    * native project, and the Android TV's banner at each density and its manifest without the
    * phone's music service only the TV's; neither TV links the phones' camera.

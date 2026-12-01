@@ -27,7 +27,7 @@ const shape = <T>({ response, guard }: ShapeProps<T>): T => {
   return body
 }
 
-/** The titles a hero shows, in order. */
+// The titles a hero shows, in order.
 const titlesOf = (hero: Hero): string[] =>
   hero.map(
     (entry) => (entry.type === HOME_SHELF_TYPES.media ? entry.media.item?.title : null) ?? '',
@@ -70,7 +70,7 @@ describe('home hero', () => {
           payload: { itemId, isShown },
         })
       : app().inject({ method: 'PUT', url: '/api/hero/picks', payload: { itemId, isShown } })
-  /** The item ids by title, read off the library's own listing. */
+  // The item ids by title, read off the library's own listing.
   const idOf = async (title: string): Promise<number> => {
     const entries = await app()
       .inject({ method: 'GET', url: `/api/libraries/${state.library}/media` })

@@ -17,7 +17,7 @@ const LOCAL = VIEWING_ACCOUNTS.local
 
 type PlayKind = (typeof PLAY_KINDS)[keyof typeof PLAY_KINDS]
 
-/** Midday UTC on that day of October 2026, as the tables store it. */
+// Midday UTC on that day of October 2026, as the tables store it.
 const day = (date: number): string => new Date(Date.UTC(2026, 9, date, 12)).toISOString()
 
 const NOTHING = {
@@ -31,7 +31,7 @@ const NOTHING = {
   playlists: 0,
 } as const satisfies AdoptedCounts
 
-/** One of every row `recordThePast` leaves, but two plays. */
+// One of every row `recordThePast` leaves, but two plays.
 const THE_PAST = {
   spots: 1,
   plays: 2,
@@ -146,7 +146,7 @@ describe('the owner adopting the viewing from before accounts', () => {
       )
       .all(account)
 
-  /** Every viewing row, in a fixed order, so two reads compare whole. */
+  // Every viewing row, in a fixed order, so two reads compare whole.
   const rows = () => ({
     spots: db()
       .prepare(
@@ -181,17 +181,17 @@ describe('the owner adopting the viewing from before accounts', () => {
 
   type CountsOfProps = { account: AccountKey }
 
-  /** How many rows `account` holds in each table. */
+  // How many rows `account` holds in each table.
   const countsOf = ({ account }: CountsOfProps) =>
     viewingCountsOf({ database: database.get(), account })
 
-  /** The stored `viewing` setting, as written. */
+  // The stored `viewing` setting, as written.
   const viewingSetting = () =>
     db()
       .prepare<[string], { value: string }>('SELECT value FROM settings WHERE key = ?')
       .get(SETTINGS_KEYS.viewing)?.value ?? null
 
-  /** Two videos and a show, and what the one shared viewer did with them before accounts. */
+  // Two videos and a show, and what the one shared viewer did with them before accounts.
   const recordThePast = () => {
     spot({ account: LOCAL, mediaId: ids.first, position: 30, at: day(1) })
     play({ account: LOCAL, mediaId: ids.first, at: day(1), kind: PLAY_KINDS.played })

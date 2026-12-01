@@ -21,16 +21,16 @@ import { PageHeader } from '@/ui/PageHeader/PageHeader'
 import { TextField } from '@/ui/TextField/TextField'
 import styles from '@/screens/DeviceLink/DeviceLink.module.scss'
 
-/** The query that asks which device a code belongs to; never kept, since a code is spent in minutes. */
+// The query that asks which device a code belongs to; never kept, since a code is spent in minutes.
 const DEVICE_QUERY_KEY = 'device-sign-in'
 
-/** What the screen shows: where the approval stands, or the camera while it looks for the code. */
+// What the screen shows: where the approval stands, or the camera while it looks for the code.
 const VIEW_KEYS = { ...DEVICE_APPROVAL_STATES, scan: 'scan' } as const
 
 type ViewKey = (typeof VIEW_KEYS)[keyof typeof VIEW_KEYS]
 
 type ViewProps = {
-  /** The whole code being asked about, as the TV shows it, or the empty string. */
+  // The whole code being asked about, as the TV shows it, or the empty string.
   shown: string
   deviceName: string
   email: string
@@ -46,7 +46,7 @@ type ViewProps = {
 
 type CodeFormProps = Pick<ViewProps, 'onEnter' | 'onScan'> & { title: string; note: string }
 
-/** The code typed, and the camera where the browser has one. */
+// The code typed, and the camera where the browser has one.
 function CodeForm({ title, note, onEnter, onScan }: CodeFormProps) {
   const [typed, setTyped] = useState('')
   const submit = (event: FormEvent) => {
@@ -104,7 +104,7 @@ function Unknown({ onEnter, onScan }: ViewProps) {
   )
 }
 
-/** What the camera's card says as it starts, looks, or cannot look. */
+// What the camera's card says as it starts, looks, or cannot look.
 const SCAN_NOTES = {
   [QR_SCANNER_STATES.starting]: LINK_COPY.starting,
   [QR_SCANNER_STATES.scanning]: LINK_COPY.scanNote,
@@ -112,7 +112,7 @@ const SCAN_NOTES = {
   [QR_SCANNER_STATES.unavailable]: LINK_COPY.noCamera,
 } as const satisfies Record<QrScannerState, string>
 
-/** The camera, looking for the TV's QR code; a code it reads goes straight to the confirm step. */
+// The camera, looking for the TV's QR code; a code it reads goes straight to the confirm step.
 function Scan({ onScanned, onType }: ViewProps) {
   const { videoRef, state } = useQrScanner({ onScan: onScanned })
   return (
@@ -149,7 +149,7 @@ function Checking() {
   )
 }
 
-/*
+/**
  * The ask itself. It names the device, the account it would sign in as and the code, because a
  * scanned link says nothing about who made it: the listener checks the code against their own TV.
  */

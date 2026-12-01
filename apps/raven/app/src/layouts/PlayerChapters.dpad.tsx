@@ -12,12 +12,12 @@ import { TV_SIZES, tvSize } from '@/theme/tvSizes'
 import { pictureStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** How wide a chapter's tile stands in the row. */
+// How wide a chapter's tile stands in the row.
 const TILE_WIDTH = tvSize(320)
 
 type ChapterNameOfProps = { chapter: Chapter; place: number }
 
-/** What a chapter is called: its own title, else its place, "Chapter 3". */
+// What a chapter is called: its own title, else its place, "Chapter 3".
 const chapterNameOf = ({ chapter, place }: ChapterNameOfProps): string =>
   chapter.title ?? PLAYER_COPY.chapter(place + 1)
 
@@ -28,7 +28,7 @@ type ChapterTileProps = {
   onChoose: (start: number) => void
 }
 
-/** One chapter: its place, its name and where it starts; the one playing takes the focus as the row opens. */
+// One chapter: its place, its name and where it starts; the one playing takes the focus as the row opens.
 const ChapterTile = ({ chapter, place, isCurrent, onChoose }: ChapterTileProps) => {
   const tile = useRef<ComponentRef<typeof Pressable>>(null)
   useFocusOnMount({ view: tile, isAsked: isCurrent })
@@ -55,7 +55,7 @@ const ChapterTile = ({ chapter, place, isCurrent, onChoose }: ChapterTileProps) 
 
 type ChaptersBandProps = {
   chapters: readonly Chapter[]
-  /** Where the video is, so the chapter playing is marked and takes the focus as the row opens. */
+  // Where the video is, so the chapter playing is marked and takes the focus as the row opens.
   position: number
   isOpen: boolean
   onOpen: () => void

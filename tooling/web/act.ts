@@ -1,10 +1,10 @@
 import { configure, getConfig } from '@testing-library/react'
 import { unstable_IdlePriority, unstable_scheduleCallback } from 'scheduler'
 
-/** How long a waitFor or findBy keeps trying before it fails the test. */
+// How long a waitFor or findBy keeps trying before it fails the test.
 const ASYNC_UTIL_TIMEOUT_MS = 5_000
 
-/** Resolves once React's scheduler has run every render and effect queued ahead of it. */
+// Resolves once React's scheduler has run every render and effect queued ahead of it.
 const reactIdle = (): Promise<void> =>
   new Promise((resolve) => {
     unstable_scheduleCallback(unstable_IdlePriority, () => resolve())
@@ -37,7 +37,7 @@ type Heard = { warnings: string[] }
 
 const heard: Heard = { warnings: [] }
 
-/** Notes each act warning React logs, so the test that caused it fails instead of passing noisily. */
+// Notes each act warning React logs, so the test that caused it fails instead of passing noisily.
 export const listenForActWarnings = (): void => {
   const consoleError = console.error
   console.error = (...args: unknown[]) => {
@@ -49,7 +49,7 @@ export const listenForActWarnings = (): void => {
   }
 }
 
-/** Fails the test that just ran if React warned of an update outside act. */
+// Fails the test that just ran if React warned of an update outside act.
 export const failOnActWarnings = (): void => {
   const { warnings } = heard
   heard.warnings = []

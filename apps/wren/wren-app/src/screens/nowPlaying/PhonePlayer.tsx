@@ -32,13 +32,13 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 type PaneProps = { playing: Playing; actions: SongActions }
 
 type CompactPaneProps = Pick<PaneProps, 'playing'> & {
-  /** What fills the middle: the lyrics, or Up next. */
+  // What fills the middle: the lyrics, or Up next.
   body: ReactNode
-  /** What sits under it: the scrubber and the transport, or the transport alone. */
+  // What sits under it: the scrubber and the transport, or the transport alone.
   controls: ReactNode
 }
 
-/** A pane under the song's compact head, its controls along its foot. */
+// A pane under the song's compact head, its controls along its foot.
 function CompactPane({ playing, body, controls }: CompactPaneProps) {
   const styles = useStyles()
   return (
@@ -52,7 +52,7 @@ function CompactPane({ playing, body, controls }: CompactPaneProps) {
   )
 }
 
-/** The lyrics, the scrubber and transport under them. */
+// The lyrics, the scrubber and transport under them.
 function LyricsPane({ playing }: PaneProps) {
   const styles = useStyles()
   return (
@@ -73,7 +73,7 @@ function LyricsPane({ playing }: PaneProps) {
   )
 }
 
-/** What plays next, under what changes the queue, the transport under it. */
+// What plays next, under what changes the queue, the transport under it.
 function UpNextPane({ playing }: PaneProps) {
   return (
     <CompactPane
@@ -90,7 +90,7 @@ function UpNextPane({ playing }: PaneProps) {
   )
 }
 
-/** The player itself, as wide as the window. */
+// The player itself, as wide as the window.
 function PlayerPane({ playing, actions }: PaneProps) {
   const { width } = useWindowDimensions()
   return <PlayerStack actions={actions} playing={playing} width={width} />

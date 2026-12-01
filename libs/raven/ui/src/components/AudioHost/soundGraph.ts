@@ -1,7 +1,7 @@
 import { EQ_BANDS, type EqGains } from '@raven/core'
 import type { SoundLevels } from '@/stores/soundMeter'
 
-/** Each band's filter: a peak about an octave wide. */
+// Each band's filter: a peak about an octave wide.
 export const EQ_FILTER = { type: 'peaking', q: 1.41 } as const satisfies {
   type: BiquadFilterType
   q: number
@@ -19,10 +19,10 @@ export const SOUND_ANALYSER = {
   highestHz: 16000,
 } as const
 
-/** The loudest a byte of the analyser's frequency data reads. */
+// The loudest a byte of the analyser's frequency data reads.
 const BYTE_MAX = 255
 
-/** The part of an `AudioParam` the graph moves. */
+// The part of an `AudioParam` the graph moves.
 type SoundParam = {
   value: number
   setValueAtTime(value: number, startTime: number): unknown
@@ -31,7 +31,7 @@ type SoundParam = {
   setTargetAtTime(target: number, startTime: number, timeConstant: number): unknown
 }
 
-/** How fast a band glides to a new gain, so a slider dragged across it does not click. */
+// How fast a band glides to a new gain, so a slider dragged across it does not click.
 const EQ_SMOOTHING_SECONDS = 0.02
 
 type SoundNode = { connect(destination: SoundNode): unknown }
@@ -52,7 +52,7 @@ type SoundAnalyser = SoundNode & {
   getByteFrequencyData(array: Uint8Array<ArrayBuffer>): void
 }
 
-/** The part of an `AudioContext` the graph is built from, so a test can hand it a fake. */
+// The part of an `AudioContext` the graph is built from, so a test can hand it a fake.
 type SoundContext = {
   readonly currentTime: number
   readonly sampleRate: number
@@ -63,18 +63,18 @@ type SoundContext = {
   createAnalyser(): SoundAnalyser
 }
 
-/** A band's bins in the analyser's data, `to` left out. */
+// A band's bins in the analyser's data, `to` left out.
 type BinRange = { from: number; to: number }
 
 type BinRangesProps = {
   count: number
-  /** How wide one bin is, in Hz. */
+  // How wide one bin is, in Hz.
   binHz: number
-  /** How many bins the data holds. */
+  // How many bins the data holds.
   bins: number
 }
 
-/** Splits the spectrum into `count` bands spaced evenly in pitch, each at least one bin wide. */
+// Splits the spectrum into `count` bands spaced evenly in pitch, each at least one bin wide.
 const binRangesOf = ({ count, binHz, bins }: BinRangesProps): readonly BinRange[] => {
   const ratio = SOUND_ANALYSER.highestHz / SOUND_ANALYSER.lowestHz
   const edge = (band: number): number => SOUND_ANALYSER.lowestHz * ratio ** (band / count)
@@ -87,7 +87,7 @@ const binRangesOf = ({ count, binHz, bins }: BinRangesProps): readonly BinRange[
 
 type MeterProps = { context: SoundContext; analyser: SoundAnalyser }
 
-/** Reads the analyser's spectrum as `count` levels from 0 to 1, each its band's mean. */
+// Reads the analyser's spectrum as `count` levels from 0 to 1, each its band's mean.
 const meterOf = ({ context, analyser }: MeterProps): SoundLevels => {
   // One buffer the reader fills on every frame, rather than a new one each time.
   const data = new Uint8Array(analyser.frequencyBinCount)
@@ -113,22 +113,22 @@ const meterOf = ({ context, analyser }: MeterProps): SoundLevels => {
 type CrossfadeProps = {
   from: HTMLMediaElement
   to: HTMLMediaElement
-  /** How long the fade runs; 0 moves the sound over at once. */
+  // How long the fade runs; 0 moves the sound over at once.
   seconds: number
 }
 
 export type SoundGraph = {
-  /** Turns each band to its gain in dB, from 32 Hz up. */
+  // Turns each band to its gain in dB, from 32 Hz up.
   setEq: (gains: EqGains) => void
-  /** Fades `from` out and `to` in, linearly, over `seconds`. */
+  // Fades `from` out and `to` in, linearly, over `seconds`.
   crossfade: (props: CrossfadeProps) => void
-  /** What the listener hears now, after the equalizer, band by band. */
+  // What the listener hears now, after the equalizer, band by band.
   levels: SoundLevels
 }
 
 type SoundGraphProps = {
   context: SoundContext
-  /** The elements whose sound goes through the graph; a browser routes an element only once. */
+  // The elements whose sound goes through the graph; a browser routes an element only once.
   elements: readonly HTMLMediaElement[]
 }
 

@@ -1,13 +1,13 @@
 import type { Query, QueryClient } from '@tanstack/react-query'
 
-/** How long after a saved query changes before the device's copy is brought up to date, so a burst of reads writes once. */
+// How long after a saved query changes before the device's copy is brought up to date, so a burst of reads writes once.
 const SAVE_DELAY_MS = 5_000
 
 const keepers = new Set<() => void>()
 
 type KeepSavedProps = {
   queryClient: QueryClient
-  /** Whether a query that was just read is one this save keeps. */
+  // Whether a query that was just read is one this save keeps.
   isSaved: (query: Query) => boolean
   save: () => Promise<void>
 }

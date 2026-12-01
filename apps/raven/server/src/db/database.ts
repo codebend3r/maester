@@ -6,7 +6,7 @@ import type Sqlite from 'better-sqlite3'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { MIGRATIONS } from '@/db/migrations'
 
-/** The index's file in the data folder. Before raven was renamed it was `weirwood.db`. */
+// The index's file in the data folder. Before raven was renamed it was `weirwood.db`.
 const DATABASE_FILE = 'raven.db'
 const LEGACY_FILE = 'weirwood.db'
 
@@ -37,7 +37,7 @@ export const adoptLegacyDatabase = ({ dataDir }: AdoptLegacyDatabaseProps): void
   )
 }
 
-/** The one SQLite connection: libraries and their settings, media metadata, playback progress, favourites and plays. */
+// The one SQLite connection: libraries and their settings, media metadata, playback progress, favourites and plays.
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
   readonly db: Sqlite.Database

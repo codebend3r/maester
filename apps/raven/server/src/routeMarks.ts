@@ -9,10 +9,10 @@ import { type LockMark, lockMarkOf, lockMarkProblems } from '@/lock/lockGuard'
 import { isMediaPlaneRoute } from '@/media/mediaPlaneMark'
 import { type RateTier, rateTierOf } from '@/rateLimits/rateTiers'
 
-/** Where a route's mark is read: its handler, then its controller, the first mark found winning. */
+// Where a route's mark is read: its handler, then its controller, the first mark found winning.
 export type MarkTargets = Parameters<Reflector['getAllAndOverride']>[1]
 
-/** A route as its decorators declare it, with what it says to the PIN lock, to the admin lock and to the account gate, whether it is on the media plane, which account pass opens it, if any, and the tier its requests are counted in. */
+// A route as its decorators declare it, with what it says to the PIN lock, to the admin lock and to the account gate, whether it is on the media plane, which account pass opens it, if any, and the tier its requests are counted in.
 export type RouteMark = {
   method: string
   path: string
@@ -36,7 +36,7 @@ const joinPath = (parts: readonly unknown[]): string =>
 const methodName = (value: unknown): string =>
   isNumber(value) ? (RequestMethod[value] ?? 'ALL') : 'ALL'
 
-/** Every route the controllers declare, read from their decorators. */
+// Every route the controllers declare, read from their decorators.
 export const routeMarks = (controllers: readonly Type[]): RouteMark[] =>
   controllers.flatMap((controller) => {
     const prototype: unknown = controller.prototype

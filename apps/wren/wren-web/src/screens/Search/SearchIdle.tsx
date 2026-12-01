@@ -24,7 +24,7 @@ import { SectionHeader } from '@/ui/SectionHeader/SectionHeader'
 import { WrenIcon } from '@/ui/WrenIcon/WrenIcon'
 import styles from '@/screens/Search/SearchIdle.module.scss'
 
-/** A Browse tile: the list it opens, and the art colours it wears. */
+// A Browse tile: the list it opens, and the art colours it wears.
 type BrowseTile = {
   kind: CollectionKind
   label: string
@@ -63,7 +63,7 @@ const tileStyleOf = ({ ground, ink }: BrowseTile): TokenStyle => ({
   '--tile-ink': ink,
 })
 
-/** Albums, Artists and Songs, each opening Library's list of them. */
+// Albums, Artists and Songs, each opening Library's list of them.
 function Browse() {
   return (
     <section className={styles.section}>
@@ -84,19 +84,19 @@ function Browse() {
 
 type RecentViewProps = { recent: RecentSearch }
 
-/** The page each kind of recent search opens, by its id. */
+// The page each kind of recent search opens, by its id.
 const RECENT_PATHS = {
   [RECENT_KINDS.artist]: artistPath,
   [RECENT_KINDS.album]: albumPath,
 } as const satisfies Record<RecentPage['kind'], (id: number) => string>
 
-/** The page a recent artist or album opens, a link's address; a search has none and runs here. */
+// The page a recent artist or album opens, a link's address; a search has none and runs here.
 const recentHrefOf = ({ recent }: RecentViewProps): string | undefined =>
   isRecentPage(recent) ? RECENT_PATHS[recent.kind](recent.id) : undefined
 
 type RecentRowProps = RecentViewProps & { onSearch: (text: string) => void }
 
-/*
+/**
  * A recent search: a press searches again, or is a link to its artist's or album's page, either
  * way moving it back to the top of the list, and its x forgets it.
  */
@@ -135,7 +135,7 @@ function RecentRow({ recent, onSearch }: RecentRowProps) {
 
 type SearchIdleProps = { onSearch: (text: string) => void }
 
-/** The searches made here lately, newest first, with Clear; nothing while there are none. */
+// The searches made here lately, newest first, with Clear; nothing while there are none.
 function RecentList({ onSearch }: SearchIdleProps) {
   const recents = useRecentSearches((state) => state.recents)
   const clear = useRecentSearches((state) => state.clear)
@@ -160,7 +160,7 @@ function RecentList({ onSearch }: SearchIdleProps) {
   )
 }
 
-/** Search before anything is typed: the Browse tiles and the recent searches. */
+// Search before anything is typed: the Browse tiles and the recent searches.
 export function SearchIdle({ onSearch }: SearchIdleProps) {
   return (
     <div className={styles.idle}>

@@ -17,7 +17,7 @@ import { useDownloadsHostOrNone } from '@/stores/downloadsHost'
 import { COMMON_COPY } from '@/lib/copy'
 import { askMain } from '@/desktop/client'
 
-/** Where the button hands the title: the page's own downloads, Raven beside the browser, or nowhere; `unsupported` is a title the host keeps none of. */
+// Where the button hands the title: the page's own downloads, Raven beside the browser, or nowhere; `unsupported` is a title the host keeps none of.
 const DOWNLOAD_WAYS = {
   host: 'host',
   link: 'link',
@@ -31,7 +31,7 @@ type DownloadWayProps = { target: DownloadTarget }
 
 type HostDownloadButtonProps = DownloadWayProps
 
-/** Where the page keeps downloads: the host reads the title and asks before it downloads. */
+// Where the page keeps downloads: the host reads the title and asks before it downloads.
 const HostDownloadButton = ({ target }: HostDownloadButtonProps) => {
   const host = useDownloadsHostOrNone()
   const openReply = useOpenReply()
@@ -63,7 +63,7 @@ const HostDownloadButton = ({ target }: HostDownloadButtonProps) => {
 
 type LinkDownloadButtonProps = DownloadWayProps
 
-/** In a browser that keeps none of its own: a `raven://download` link the installed Raven opens. */
+// In a browser that keeps none of its own: a `raven://download` link the installed Raven opens.
 const LinkDownloadButton = ({ target }: LinkDownloadButtonProps) => (
   <Button
     icon="download"
@@ -107,7 +107,7 @@ const downloadWayOf = ({
 
 type DownloadButtonProps = {
   target: DownloadTarget
-  /** The title is one video in Dolby Vision profile 5, which only some hosts keep; a title of many files leaves it out. */
+  // The title is one video in Dolby Vision profile 5, which only some hosts keep; a title of many files leaves it out.
   isDolbyVisionOnly?: boolean
 }
 

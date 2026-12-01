@@ -9,7 +9,7 @@ import {
 import type { DownloadServer } from '@/browserDownloads/server'
 import type { DownloadStore } from '@/browserDownloads/store'
 
-/** Where object URLs come from and go, so a test counts them. */
+// Where object URLs come from and go, so a test counts them.
 export type ObjectUrls = { create: (blob: Blob) => string; revoke: (url: string) => void }
 
 type DownloadPicturesDeps = {
@@ -21,20 +21,20 @@ type DownloadPicturesDeps = {
 }
 
 export type DownloadPictures = {
-  /** The object URL of a saved picture; null until it is read from disk. */
+  // The object URL of a saved picture; null until it is read from disk.
   urlOf: (pictureId: string) => string | null
   /**
    * A title's poster and title art, saved once for every download that wears them. One that
    * fails leaves the entry incomplete, so the next fill asks again; it never fails the download.
    */
   save: (downloadId: string) => Promise<void>
-  /** Reads the pictures the account's downloads show into object URLs, once each; says whether any was asked for. */
+  // Reads the pictures the account's downloads show into object URLs, once each; says whether any was asked for.
   load: () => Promise<boolean>
-  /** Asks again for the pictures a download could not get when it ran; says whether any was lacking. */
+  // Asks again for the pictures a download could not get when it ran; says whether any was lacking.
   fill: () => Promise<boolean>
-  /** Lets go of the object URLs no download of the account shows any more. */
+  // Lets go of the object URLs no download of the account shows any more.
   drop: () => void
-  /** Removes a title's pictures from disk once the last download that wore them is gone. */
+  // Removes a title's pictures from disk once the last download that wore them is gone.
   removeOf: (entry: BrowserEntry) => Promise<void>
 }
 
@@ -123,7 +123,7 @@ export const createDownloadPictures = ({
     })
   }
 
-  /** One title at a time, so a fill and a run that want the same title's pictures save them once. */
+  // One title at a time, so a fill and a run that want the same title's pictures save them once.
   const save: DownloadPictures['save'] = (downloadId) => {
     const saved = turns.last.then(() => saveNow(downloadId))
     turns.last = saved.catch(() => undefined)

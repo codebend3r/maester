@@ -2,11 +2,11 @@ import { SYNC_RETRY_MS } from '@/main/downloads/sync'
 import type { PlayerActivity } from '@/main/player/playerService'
 import type { Timers } from '@shared/desktop'
 
-/** How long a page with no video, or a pause, lasts before its mark (Ruling 13). */
+// How long a page with no video, or a pause, lasts before its mark (Ruling 13).
 export const BUDGET_WINDOW_MS = 60_000
-/** How often memory is marked while a video plays. */
+// How often memory is marked while a video plays.
 export const PLAYING_SAMPLE_MS = 10_000
-/** The spec's budgets, in MB and in percent of one core. */
+// The spec's budgets, in MB and in percent of one core.
 export const BUDGETS = { idleMemoryMb: 300, playingMemoryMb: 700, pausedCpuPercent: 2 } as const
 
 const BUDGET_HOOK = 'RAVEN_DESKTOP_BUDGET_MS'
@@ -15,10 +15,10 @@ const HOOK_MIN_MS = 100
 const HOOK_MAX_MS = 600_000
 const WHOLE_NUMBER = /^\d+$/
 
-/** The part of Electron's `ProcessMetric` the budgets read. */
+// The part of Electron's `ProcessMetric` the budgets read.
 export type MetricLike = { memory: { workingSetSize: number }; cpu: { percentCPUUsage: number } }
 
-/** Working sets are in KB; 100 percent is one full core. */
+// Working sets are in KB; 100 percent is one full core.
 export const sumMetrics = (
   metrics: readonly MetricLike[],
 ): { memoryMb: number; cpuPercent: number } => {
@@ -136,7 +136,7 @@ type BudgetWindowFromProps = {
   env: Readonly<Record<string, string | undefined>>
 }
 
-/** The test hook's window, read only unpackaged; null leaves the spec's 60 s and 10 s. */
+// The test hook's window, read only unpackaged; null leaves the spec's 60 s and 10 s.
 export const budgetWindowFrom = ({ isPackaged, env }: BudgetWindowFromProps): number | null => {
   if (isPackaged) return null
   const value = env[BUDGET_HOOK] ?? ''

@@ -1,6 +1,6 @@
 import { CREDIT_JOBS, type Credit, type CreditJob } from '@/contract'
 
-/** A person once, with every role they have on this item. */
+// A person once, with every role they have on this item.
 export type CastMember = {
   personId: number
   name: string
@@ -38,7 +38,7 @@ export const castMembers = (credits: readonly Credit[]): CastMember[] => {
   return [...byPerson.values()]
 }
 
-/** What stands in for a person's photo: the first letters of the first two words of their name. */
+// What stands in for a person's photo: the first letters of the first two words of their name.
 export const initialsOf = (name: string): string =>
   name
     .split(/\s+/)

@@ -24,7 +24,7 @@ import { RouteError, RouteLoading, RouteMissing, type RouteViewProps } from '@/s
 
 type ArtistGridProps = { session: AppQueries; details: ArtistDetails }
 
-/** The artist's albums as a grid, then the albums of others they appear on, and their favourite mark. */
+// The artist's albums as a grid, then the albums of others they appear on, and their favourite mark.
 const ArtistGrid = ({ session: { server, api }, details }: ArtistGridProps) => {
   const router = useRouter()
   const pictures = usePictures({ server, api })
@@ -63,7 +63,7 @@ type ArtistReadyProps = ServerArtistViewProps
 const ArtistReady = ({ page, session }: ArtistReadyProps) =>
   page.state === ROUTE_STATES.ready && <ArtistGrid details={page.data} session={session} />
 
-/** What the page draws in each state its read is in. */
+// What the page draws in each state its read is in.
 const SERVER_ARTIST_VIEWS = {
   [ROUTE_STATES.missing]: RouteMissing,
   [ROUTE_STATES.error]: RouteError,
@@ -85,7 +85,7 @@ const ServerArtist = ({ session, id }: ServerArtistProps) => {
   return <PageView copy={ARTIST_COPY} onBack={back} page={page} session={session} />
 }
 
-/** `/artist/[id]`: the artist's albums, and the albums of others they appear on. */
+// `/artist/[id]`: the artist's albums, and the albums of others they appear on.
 export const Artist = () => {
   const session = useAppQueries()
   const params = useLocalSearchParams()

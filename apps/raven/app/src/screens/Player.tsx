@@ -42,7 +42,7 @@ import { PLAYER_SCREEN_COPY } from '@/screens/copy'
 import { useAppPrefs } from '@/stores/appPrefs'
 import { useDownloads } from '@/stores/downloads'
 
-/** The cache key where a video plays from sits under, with the server and the video. */
+// The cache key where a video plays from sits under, with the server and the video.
 const PLAY_NETWORK_KEY = 'playNetwork'
 
 const NO_CHAPTERS: readonly Chapter[] = []
@@ -56,7 +56,7 @@ type WaitingProps = {
   onBack: () => void
 }
 
-/** The player's chrome with only a line on it and Back. */
+// The player's chrome with only a line on it and Back.
 const Waiting = ({ notice, onBack }: WaitingProps) => (
   <PlayerChrome
     artwork={null}
@@ -96,7 +96,7 @@ const READY_PLAYER_VIEWS = {
 } as const satisfies ViewsOf<ReadyPlayerViewProps>
 
 type ReadyPlayerViewOfProps = ReadyPlayerProps & {
-  /** How the video plays, once the server has said enough to plan it; null while it is still asked. */
+  // How the video plays, once the server has said enough to plan it; null while it is still asked.
   way: PlayWay | null
   details: Pick<UseQueryResult<ItemDetails>, 'isLoading' | 'data'>
 }
@@ -171,12 +171,12 @@ const useServerWay = ({
   )
 }
 
-/** A video once the server's playback settings, its tracks and where it plays from are known. */
+// A video once the server's playback settings, its tracks and where it plays from are known.
 const ReadyPlayer = (props: ReadyPlayerProps) => {
   const { session, media } = props
   const policy = usePlaybackPolicy({ queries: session.queries })
   const tracks = useQuery(session.queries.tracksQuery(media.id))
-  /*
+  /**
    * Read before the plan is made, which starts a file over the remote limit at the transcode
    * away from home; the pick and the ticket are the ones its first source then plays by.
    */
@@ -187,7 +187,7 @@ const ReadyPlayer = (props: ReadyPlayerProps) => {
     gcTime: 0,
     retry: false,
   })
-  /*
+  /**
    * Read before the source is handed over, which carries the synopsis on a TV: a source that
    * changes once playing reloads the video.
    */
@@ -205,7 +205,7 @@ type ServerPlayerProps = {
   isFromStart: boolean
 }
 
-/** A video once it is known, drawn afresh for each video. */
+// A video once it is known, drawn afresh for each video.
 const KeyedReadyPlayer = (props: ReadyPlayerProps) => (
   <ReadyPlayer key={props.media.id} {...props} />
 )
@@ -231,15 +231,15 @@ const SERVER_PLAYER_VIEWS = {
   [SERVER_PLAYER_VIEW_KEYS.local]: LocalPlayer,
 } as const satisfies ViewsOf<ServerPlayerViewProps>
 
-/** What every way of playing the video takes, wherever its bytes come from. */
+// What every way of playing the video takes, wherever its bytes come from.
 type ReadyProps = Omit<ReadyPlayerProps, 'media' | 'onBack'>
 
 type ServerPlayerViewOfProps = ReadyProps & {
   page: RouteQuery<MediaItem>
   onBack: () => void
-  /** The video's download on this device; null for none. */
+  // The video's download on this device; null for none.
   kept: KeptVideo | null
-  /** Whether a download still waits for the server's word on the video. */
+  // Whether a download still waits for the server's word on the video.
   isPatient: boolean
 }
 
@@ -250,7 +250,7 @@ const waitingView = ({ notice, onBack }: WaitingProps): ViewOf<ServerPlayerViewP
 
 type ServerPageViewOfProps = ReadyProps & { page: RouteQuery<MediaItem>; onBack: () => void }
 
-/** The server's video as its page stands: not there, refused, still read, or ready to play. */
+// The server's video as its page stands: not there, refused, still read, or ready to play.
 const serverPageViewOf = ({
   page,
   onBack,
@@ -278,7 +278,7 @@ const serverPageViewOf = ({
   }
 }
 
-/** Where the video's bytes come from decides the view, once; the page's state decides the server's. */
+// Where the video's bytes come from decides the view, once; the page's state decides the server's.
 const serverPlayerViewOf = ({
   page,
   onBack,
@@ -328,7 +328,7 @@ const ServerPlayer = ({ session, chosen, mediaId, at, isFromStart }: ServerPlaye
   )
   const isPatient = usePatience(kept !== null)
   const onBack = () => router.back()
-  /*
+  /**
    * The next takes this video's place, so Back from it still goes to the page that pressed Play,
    * and it plays in the same session, so a saga's films keep walking the saga.
    */

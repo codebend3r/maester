@@ -13,10 +13,10 @@ import { HOME_COPY } from '@/pages/HomePage/copy'
 import styles from '@/pages/HomePage/HomeHero.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 
-/** How long each arrival holds before the next takes its place. */
+// How long each arrival holds before the next takes its place.
 export const HERO_MS = 7000
 
-/** The sizes a title is set at, from the hero's own down. */
+// The sizes a title is set at, from the hero's own down.
 const TITLE_SIZE_NAMES = { display: 'display', long: 'long', longest: 'longest' } as const
 
 type TitleSize = (typeof TITLE_SIZE_NAMES)[keyof typeof TITLE_SIZE_NAMES]
@@ -41,7 +41,7 @@ export const titleSize = (title: string): TitleSize => {
     : TITLE_SIZE_NAMES.display
 }
 
-/** A poster's place in the fan: on top, tilted out to either side, or tucked away behind. */
+// A poster's place in the fan: on top, tilted out to either side, or tucked away behind.
 const FAN_PLACES = { front: 'front', next: 'next', previous: 'previous', away: 'away' } as const
 
 type FanPlace = (typeof FAN_PLACES)[keyof typeof FAN_PLACES]
@@ -53,7 +53,7 @@ const FAN = {
   [FAN_PLACES.away]: styles.away,
 } as const satisfies Record<FanPlace, string | undefined>
 
-/** How far past the front a poster is still fetched: the next, and the one after it. */
+// How far past the front a poster is still fetched: the next, and the one after it.
 const FAN_LOADED = 2
 
 type FanPlaceProps = { offset: number; count: number }
@@ -87,12 +87,12 @@ export const WASH_SIZES = '(max-width: 47.5rem) 100vw, 47.5rem'
 
 const STEPS: Readonly<Partial<Record<string, number>>> = { ArrowLeft: -1, ArrowRight: 1 }
 
-/** How far a finger travels sideways across the hero before it counts as a swipe, in CSS pixels. */
+// How far a finger travels sideways across the hero before it counts as a swipe, in CSS pixels.
 const SWIPE_DISTANCE = 48
 
 type DotsProps = { count: number; at: number }
 
-/** Which arrival is up, as a row of dots over the picture's foot; a phone's in place of Previous and Next. */
+// Which arrival is up, as a row of dots over the picture's foot; a phone's in place of Previous and Next.
 const Dots = ({ count, at }: DotsProps) => (
   <span className={styles.dots} aria-hidden="true">
     {Array.from({ length: count }, (_, index) => (
@@ -133,7 +133,7 @@ const useAttention = (node: HTMLElement | null): boolean => {
 
 type SlideProps = {
   entry: Featured
-  /** "2 of 5". */
+  // "2 of 5".
   place: string
   isCurrent: boolean
 }

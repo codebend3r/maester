@@ -27,15 +27,15 @@ import { encodeClip } from '@/test/clips'
 describe('open responses once access goes', () => {
   const RECHECK_MS = 100
   const PIN = '8008'
-  /** Several rechecks long, and the bound a test holds the server to. */
+  // Several rechecks long, and the bound a test holds the server to.
   const CUT_WITHIN_MS = 1_000
-  /** Larger than every buffer between the server and a body left unread, so the response stays open. */
+  // Larger than every buffer between the server and a body left unread, so the response stays open.
   const LARGE_FILE_BYTES = 64 * 1024 * 1024
   const SHORT_TOKEN_SECONDS = 2
   const RESUMED_BYTES = 100
   const LONG_CLIP = 'Long Stream (2026).mp4'
   const LONG_CLIP_SIZE = '1280x720'
-  /** Approved accounts of their own, so no other test's token counts as fresher. */
+  // Approved accounts of their own, so no other test's token counts as fresher.
   const QUIET_IDS = {
     cut: '20000000-0000-4000-8000-000000000011',
     kept: '20000000-0000-4000-8000-000000000012',
@@ -81,7 +81,7 @@ describe('open responses once access goes', () => {
   })
 
   afterAll(async () => {
-    /*
+    /**
      * A body read to its end can leave its keep-alive socket not yet idle
      * when the server closes, which would then wait out the keep-alive timeout.
      */
@@ -112,7 +112,7 @@ describe('open responses once access goes', () => {
     received: number
   }
 
-  /** Reads to the end; `isCut` when a read fails, as it does on a response destroyed mid-body. */
+  // Reads to the end; `isCut` when a read fails, as it does on a response destroyed mid-body.
   const drain = async ({ reader, received }: DrainProps): Promise<Drained> => {
     const chunk = await reader.read().catch(() => null)
     if (chunk === null) return { received, isCut: true }
@@ -126,7 +126,7 @@ describe('open responses once access goes', () => {
     read?: string
   }
 
-  /** Whether `text` arrives before the body ends. */
+  // Whether `text` arrives before the body ends.
   const readUntil = async ({ reader, text, read = '' }: ReadUntilProps): Promise<boolean> => {
     if (read.includes(text)) return true
     const chunk = await reader.read()
@@ -136,7 +136,7 @@ describe('open responses once access goes', () => {
 
   type DrainWithinProps = { reader: Reader; ms: number }
 
-  /** What `drain` found within `ms`, or null when the body was still open then. */
+  // What `drain` found within `ms`, or null when the body was still open then.
   const drainWithin = ({ reader, ms }: DrainWithinProps): Promise<Drained | null> =>
     Promise.race([drain({ reader, received: 0 }), pause({ ms }).then(() => null)])
 
@@ -146,7 +146,7 @@ describe('open responses once access goes', () => {
     signal: AbortSignal
   }
 
-  /** Opens `path` and reads its first chunk, then leaves the rest unread, as a slow player does. */
+  // Opens `path` and reads its first chunk, then leaves the rest unread, as a slow player does.
   const openBody = async ({
     path,
     headers = {},
@@ -172,7 +172,7 @@ describe('open responses once access goes', () => {
 
   type ShortTicketProps = { id: string }
 
-  /** A ticket minted from a token of `SHORT_TOKEN_SECONDS`, and when that token expires. */
+  // A ticket minted from a token of `SHORT_TOKEN_SECONDS`, and when that token expires.
   const shortTicket = async ({ id }: ShortTicketProps) => {
     const token = await live.mint({ id, expiresIn: SHORT_TOKEN_SECONDS })
     return {

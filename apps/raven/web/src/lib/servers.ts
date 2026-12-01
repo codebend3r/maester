@@ -25,40 +25,40 @@ import { otherServerReadsFor } from '@/lib/otherServers'
 import { authConfigQuery } from '@/lib/queries'
 import { useDesktopBridge, useIsDesktop } from '@/stores/desktop'
 
-/** The two kinds of server on the list: the one the page came from, and the account's others. */
+// The two kinds of server on the list: the one the page came from, and the account's others.
 export const SERVER_KINDS = { home: 'home', account: 'account' } as const
 
 type ServerFacts = {
-  /** What the list keys it by: the server's id, or the home kind for a home server too old to have one. */
+  // What the list keys it by: the server's id, or the home kind for a home server too old to have one.
   key: string
   name: string
-  /** The server's own address, as it is shown and linked. */
+  // The server's own address, as it is shown and linked.
   origin: string
-  /** Where its API is called: '' for the page's own `/api`, else its origin. */
+  // Where its API is called: '' for the page's own `/api`, else its origin.
   apiBase: string
 }
 
-/** The server the page came from. */
+// The server the page came from.
 export type HomeEntry = ServerFacts & {
   kind: typeof SERVER_KINDS.home
-  /** Left out by a server older than multi-server support, which no pin or row can name. */
+  // Left out by a server older than multi-server support, which no pin or row can name.
   serverId: ServerId | null
 }
 
-/** One of the account's own servers on the list. */
+// One of the account's own servers on the list.
 export type AccountEntry = ServerFacts & {
   kind: typeof SERVER_KINDS.account
   serverId: ServerId
-  /** The account's row for it, which a rename or a removal names. */
+  // The account's row for it, which a rename or a removal names.
   rowId: string
 }
 
-/** A server on the viewer's list. */
+// A server on the viewer's list.
 export type ServerEntry = HomeEntry | AccountEntry
 
 type IsReachableFromPageProps = {
   origin: string
-  /** The page's own protocol, `window.location`'s unless a test names another. */
+  // The page's own protocol, `window.location`'s unless a test names another.
   pageProtocol?: string
 }
 
@@ -114,7 +114,7 @@ export const useServers = (): ServerEntry[] => {
   return [home, ...rows.filter((row) => row.serverId !== home.serverId).map(accountEntryOf)]
 }
 
-/** Whether the account keeps more than the home server, so each place names which one it means. */
+// Whether the account keeps more than the home server, so each place names which one it means.
 export const keepsSeveralServers = (servers: readonly ServerEntry[]): boolean => servers.length > 1
 
 /**
@@ -128,28 +128,28 @@ export const useActiveServerName = (): string | null => {
   return servers.find((server) => isActiveEntry({ server, active }))?.name ?? null
 }
 
-/** The active server's id: the home one's (null for one too old to have one) or the one chosen. */
+// The active server's id: the home one's (null for one too old to have one) or the one chosen.
 export const useActiveServerId = (): ServerId | null => {
   const active = useActiveServer((state) => state.active)
   const home = useHomeServer()
   return active?.serverId ?? home.serverId
 }
 
-/** `server` as the store holds the one in use: null for the home one. */
+// `server` as the store holds the one in use: null for the home one.
 const activeOf = (server: ServerEntry): ActiveServer | null =>
   server.kind === SERVER_KINDS.home ? null : { serverId: server.serverId, origin: server.origin }
 
 type IsActiveEntryProps = { server: ServerEntry; active: ActiveServer | null }
 
-/** Whether `server` is the one in use, by the active server the store holds. */
+// Whether `server` is the one in use, by the active server the store holds.
 export const isActiveEntry = ({ server, active }: IsActiveEntryProps): boolean =>
   (activeOf(server)?.serverId ?? null) === (active?.serverId ?? null)
 
-/** Uses `server` from now on, which `followActiveServer` (main.tsx) follows. */
+// Uses `server` from now on, which `followActiveServer` (main.tsx) follows.
 export const switchTo = (server: ServerEntry): void =>
   useActiveServer.getState().choose(activeOf(server))
 
-/** Whether the page is on another server than its home one. */
+// Whether the page is on another server than its home one.
 export const useIsAway = (): boolean => useActiveServer((state) => state.active !== null)
 
 /**
@@ -165,12 +165,12 @@ export const useOpenServer = (): ((server: ServerEntry) => void) => {
   }
 }
 
-/** Why a new server was not added: core's reasons, and the web's own for an http server an https page could never call. */
+// Why a new server was not added: core's reasons, and the web's own for an http server an https page could never call.
 export const ADD_PROBLEMS = { ...SERVER_CHECK_PROBLEMS, needsHttps: 'needsHttps' } as const
 
 export type AddProblem = (typeof ADD_PROBLEMS)[keyof typeof ADD_PROBLEMS]
 
-/** Core's check of a new server, or the web's own refusal of an address this page could never call. */
+// Core's check of a new server, or the web's own refusal of an address this page could never call.
 type NewServerCheck =
   | ServerCheck
   | { kind: typeof CHECK_OUTCOMES.refused; problem: typeof ADD_PROBLEMS.needsHttps }
@@ -178,7 +178,7 @@ type NewServerCheck =
 type CheckNewServerProps = {
   address: string
   servers: readonly ServerEntry[]
-  /** The page's own protocol, `window.location`'s unless a test names another. */
+  // The page's own protocol, `window.location`'s unless a test names another.
   pageProtocol?: string
 }
 

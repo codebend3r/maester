@@ -8,17 +8,17 @@ const PASSWORD = 'Kestrel-Hall-42'
 
 const database = testDatabase('raven-admin-')
 
-/** The service as the server makes it on start, so a second one stands for a restart. */
+// The service as the server makes it on start, so a second one stands for a restart.
 const serviceWith = (adminPassword: string | null): AdminService =>
   new AdminService(
     { ...readServerConfig({}), adminPassword },
     new SettingsRepository(database.get()),
   )
 
-/** The cookie as a browser sends it back: its name and value, no attributes. */
+// The cookie as a browser sends it back: its name and value, no attributes.
 const sent = (cookie: string): string => cookie.split(';')[0] ?? ''
 
-/** The session cookie a browser gets for the right password. */
+// The session cookie a browser gets for the right password.
 const unlocked = (admin: AdminService): string => {
   const unlocking = admin.unlock(PASSWORD)
   if (!unlocking.ok) throw new Error(unlocking.message)

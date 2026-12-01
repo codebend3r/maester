@@ -12,7 +12,7 @@ const useStyles = themedStyles(({ colors }) => ({
   body: { ...TYPE.body, color: colors.text2, maxWidth: SIZE.fieldWidth, textAlign: 'center' },
 }))
 
-/** The button an empty state offers: what it says, and what a press does. */
+// The button an empty state offers: what it says, and what a press does.
 type EmptyAction = { text: string; onPress: () => void }
 
 type EmptyStateProps = {
@@ -22,7 +22,7 @@ type EmptyStateProps = {
   action?: EmptyAction
 }
 
-/** What a list says when it holds nothing, or could not be read: an icon, a heading, what to do. */
+// What a list says when it holds nothing, or could not be read: an icon, a heading, what to do.
 export function EmptyState({ icon, title, body, action }: EmptyStateProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()

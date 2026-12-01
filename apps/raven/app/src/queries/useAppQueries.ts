@@ -7,7 +7,7 @@ import { useAccountSession } from '@/account/session'
 import { useActiveServer } from '@/stores/activeServer'
 import { useWatching } from '@/stores/watching'
 
-/** Everything the screens ask one server through: its client, its queries and its events. */
+// Everything the screens ask one server through: its client, its queries and its events.
 export type AppQueries = {
   server: AppServer
   api: ApiClient

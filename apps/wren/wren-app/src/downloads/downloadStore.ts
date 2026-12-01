@@ -39,18 +39,18 @@ import {
 } from '@/downloads/downloadEntries'
 import { useWrenPrefs } from '@/stores/wrenPrefs'
 
-/** The key the downloads are stored under in AsyncStorage. */
+// The key the downloads are stored under in AsyncStorage.
 export const DOWNLOADS_KEY = 'wren.downloads'
 
-/** How many tracks download at once: the server transcodes two at a time, and a request queued behind them past iOS's 60 s would time out. */
+// How many tracks download at once: the server transcodes two at a time, and a request queued behind them past iOS's 60 s would time out.
 const DOWNLOADS_AT_ONCE = 2
 
-/** Where a server's tracks download from; null for a server this device no longer holds. */
+// Where a server's tracks download from; null for a server this device no longer holds.
 type SourcesOf = (serverId: string) => Pick<MediaSources, 'trackSource'> | null
 
 type CoverOfProps = { serverId: string; track: Track }
 
-/** Where a track's album cover is fetched from, with its headers; null when it has none. */
+// Where a track's album cover is fetched from, with its headers; null when it has none.
 type CoverOf = (props: CoverOfProps) => Promise<DiskSource | null>
 
 type DownloadDevice = {
@@ -71,15 +71,15 @@ type KeepForProps = { accountId: string | null }
 
 type Downloads = DownloadsValues & {
   device: DownloadDevice
-  /** How many tracks are being fetched now. */
+  // How many tracks are being fetched now.
   running: number
-  /** How many tracks this run has queued, which stamps each with its own `queueStamp`. */
+  // How many tracks this run has queued, which stamps each with its own `queueStamp`.
   queuedCount: number
-  /** Queues the tracks not yet downloaded and fetches them; resolves the refusal's words, or null. */
+  // Queues the tracks not yet downloaded and fetches them; resolves the refusal's words, or null.
   downloadTracks: (props: DownloadTracksProps) => Promise<string | null>
-  /** Lets go of an album or a playlist: its tracks go, files too, unless another download holds them. */
+  // Lets go of an album or a playlist: its tracks go, files too, unless another download holds them.
   remove: (props: RemoveProps) => Promise<void>
-  /** Removes every download, keeping their owner. */
+  // Removes every download, keeping their owner.
   removeAll: () => Promise<void>
   /**
    * Claims the downloads for `accountId`, signed in, when they have no owner; removes them all
@@ -88,7 +88,7 @@ type Downloads = DownloadsValues & {
   keepFor: (props: KeepForProps) => Promise<boolean>
 }
 
-/** Holds the place of the device until `configureDownloads`: every fetch fails, and nothing is on disk. */
+// Holds the place of the device until `configureDownloads`: every fetch fails, and nothing is on disk.
 const UNCONFIGURED_DEVICE: DownloadDevice = {
   disk: UNCONFIGURED_DISK,
   sourcesOf: () => null,
@@ -112,10 +112,10 @@ export const useDownloads = create<Downloads>()(
       const put = ({ entry }: PutProps) =>
         set((state) => ({ entries: { ...state.entries, [keyOfEntry(entry)]: entry } }))
 
-      /** The covers being fetched now, by path, so two tracks of one album fetch it once. */
+      // The covers being fetched now, by path, so two tracks of one album fetch it once.
       const coversUnderway = new Map<string, Promise<string | null>>()
 
-      /** The album cover's path once on disk, or null; a cover that fails costs the track nothing. */
+      // The album cover's path once on disk, or null; a cover that fails costs the track nothing.
       const fetchCover = async (entry: DownloadEntry): Promise<string | null> => {
         const { disk, coverOf } = get().device
         const path = coverPathOf(entry)
@@ -134,7 +134,7 @@ export const useDownloads = create<Downloads>()(
         return fetching
       }
 
-      /** What a fetch learns of its track: whether it is whole, and its bytes and cover. */
+      // What a fetch learns of its track: whether it is whole, and its bytes and cover.
       type Fetched = Pick<DownloadEntry, 'bytes' | 'coverPath' | 'status'>
 
       const fetchOne = async (entry: DownloadEntry): Promise<Fetched> => {
@@ -162,7 +162,7 @@ export const useDownloads = create<Downloads>()(
         await Promise.allSettled(folders.map((folder) => disk.remove(folder)))
       }
 
-      /** Fetches the queued tracks one after another, until none is left. */
+      // Fetches the queued tracks one after another, until none is left.
       const runQueue = async (): Promise<void> => {
         const next = Object.values(get().entries).find(
           ({ status }) => status === DOWNLOAD_STATUSES.queued,
@@ -172,7 +172,7 @@ export const useDownloads = create<Downloads>()(
         const fetched = await fetchOne(next)
         const now = get().entries[keyOfEntry(next)]
         const isCurrent = now !== undefined && now.queueStamp === next.queueStamp
-        /*
+        /**
          * Removed while it downloaded, what it wrote goes too, its album's cover with it unless
          * another track still holds that, and a failure leaves no file.
          * Removed and queued again, the folder is the newer fetch's, and this one, done or
@@ -196,7 +196,7 @@ export const useDownloads = create<Downloads>()(
 
       type DropUnheldProps = { keys: readonly string[] }
 
-      /*
+      /**
        * Deletes the entries among `keys` no download holds any more, and their folders: each
        * track's own, and its album's cover once no track left wears it or is on its way to.
        */
@@ -353,7 +353,7 @@ export const useDownloads = create<Downloads>()(
   ),
 )
 
-/*
+/**
  * Brings what was read back and what is on disk into line: a finished download whose file has
  * gone (the system cleared space, or the app was restored) is failed, to be fetched again, and
  * every folder no finished download holds, a stopped one's `.part` among them, is deleted.
@@ -375,7 +375,7 @@ const reconcileDisk = async (): Promise<void> => {
 
 type ConfigureDownloadsProps = { storage: StateStorage } & DownloadDevice
 
-/** Gives the downloads their storage, disk and servers, reads them back, and squares them with the disk. */
+// Gives the downloads their storage, disk and servers, reads them back, and squares them with the disk.
 export const configureDownloads = async ({
   storage,
   disk,

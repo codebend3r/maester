@@ -17,20 +17,20 @@ import type { PlaybackPlan } from '@/playback'
 
 const BITS_PER_MEGABIT = 1_000_000
 
-/** How far the owner's settings get raven's public origin: off, missing a hostname or a port, or set. */
+// How far the owner's settings get raven's public origin: off, missing a hostname or a port, or set.
 export const PUBLIC_ORIGIN_STATES = {
   disabled: REMOTE_ACCESS_STATES.disabled,
   unconfigured: REMOTE_ACCESS_STATES.unconfigured,
   configured: 'configured',
 } as const
 
-/** The public origin, with the hostname and the port it is made of once configured. */
+// The public origin, with the hostname and the port it is made of once configured.
 export type PublicOrigin =
   | { state: typeof PUBLIC_ORIGIN_STATES.disabled }
   | { state: typeof PUBLIC_ORIGIN_STATES.unconfigured }
   | {
       state: typeof PUBLIC_ORIGIN_STATES.configured
-      /** `https://<hostname>`, with the port unless it is 443. */
+      // `https://<hostname>`, with the port unless it is 443.
       origin: string
       hostname: string
       publicPort: number
@@ -38,7 +38,7 @@ export type PublicOrigin =
 
 type PublicOriginProps = Pick<RemoteAccessSettings, 'isEnabled' | 'hostname' | 'publicPort'>
 
-/** Where viewers away from home reach raven, or why there is nowhere yet: off, or missing a hostname or a port. */
+// Where viewers away from home reach raven, or why there is nowhere yet: off, or missing a hostname or a port.
 export const publicOriginStateOf = ({
   isEnabled,
   hostname,
@@ -51,19 +51,19 @@ export const publicOriginStateOf = ({
   return { state: PUBLIC_ORIGIN_STATES.configured, origin, hostname, publicPort }
 }
 
-/** `publicOriginStateOf`'s origin, null until enabled and configured. */
+// `publicOriginStateOf`'s origin, null until enabled and configured.
 export const publicOriginOf = (settings: PublicOriginProps): string | null => {
   const publicOrigin = publicOriginStateOf(settings)
   return publicOrigin.state === PUBLIC_ORIGIN_STATES.configured ? publicOrigin.origin : null
 }
 
-/** What a reachability check saw, and when: the home network's address, where the hostname points. */
+// What a reachability check saw, and when: the home network's address, where the hostname points.
 export type CheckFacts = Pick<
   Extract<RemoteAccessStatus, { state: typeof REMOTE_ACCESS_STATES.reachable }>,
   'publicAddress' | 'resolved' | 'checkedAt'
 >
 
-/** What the last check saw, for a status that comes from one; null for a status no check made. */
+// What the last check saw, for a status that comes from one; null for a status no check made.
 export const checkFactsOf = (status: RemoteAccessStatus): CheckFacts | null => {
   switch (status.state) {
     case REMOTE_ACCESS_STATES.disabled:
@@ -86,7 +86,7 @@ export const checkFactsOf = (status: RemoteAccessStatus): CheckFacts | null => {
 
 type RemoteCeilingProps = Pick<RemoteAccessSettings, 'remoteLimit' | 'uploadMbps'>
 
-/** The bits a second one remote stream may take: under the limit and the upload; Infinity for none. */
+// The bits a second one remote stream may take: under the limit and the upload; Infinity for none.
 const remoteCeilingOf = ({ remoteLimit, uploadMbps }: RemoteCeilingProps): number => {
   const limit =
     remoteLimit === REMOTE_LIMITS.original ? Infinity : STREAM_QUALITIES[remoteLimit].bitrate
@@ -115,22 +115,22 @@ export const remoteQualityFor = (settings: RemoteCeilingProps): StreamQuality | 
 
 type RemoteStreamsProps = { quality: StreamQuality; uploadMbps: number }
 
-/** How many remote streams at `quality` the upload carries at once. */
+// How many remote streams at `quality` the upload carries at once.
 export const remoteStreamsAt = ({ quality, uploadMbps }: RemoteStreamsProps): number =>
   Math.floor((uploadMbps * BITS_PER_MEGABIT) / STREAM_QUALITIES[quality].bitrate)
 
-/** Where a video plays from, as the remote limit reads it. */
+// Where a video plays from, as the remote limit reads it.
 export type PlayNetwork = {
-  /** The media origin the player plays from; null for the server's own address. */
+  // The media origin the player plays from; null for the server's own address.
   origin: Pick<MediaOrigin, 'kind'> | null
-  /** What `GET /api/media-origins` said of remote play; null from a server that says nothing. */
+  // What `GET /api/media-origins` said of remote play; null from a server that says nothing.
   remote: RemotePlayback | null
 }
 
-/** The play nothing could be read for: the server's own address, held to nothing. */
+// The play nothing could be read for: the server's own address, held to nothing.
 export const AT_HOME: PlayNetwork = { origin: null, remote: null }
 
-/** Whether a play is away from home: from a `public` origin, or from the server's own address reached from outside. */
+// Whether a play is away from home: from a `public` origin, or from the server's own address reached from outside.
 export const isAwayPlay = ({ origin, remote }: PlayNetwork): boolean =>
   origin === null ? !!remote?.isOutside : origin.kind === MEDIA_ORIGIN_KINDS.public
 

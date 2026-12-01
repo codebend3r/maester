@@ -1,13 +1,13 @@
 import { type ArtistCredit, MUSIC_LINKS, type MusicLink, musicLinksOf } from '@raven/core'
 import { TRACK_MENU_COPY } from '@/copy/components'
 
-/** Where the menu can go from what it is about: the album, and the first of its artists. */
+// Where the menu can go from what it is about: the album, and the first of its artists.
 export type MenuPlaces = { albumId?: number; artists?: readonly ArtistCredit[] }
 
-/** One of the menu's rows. `Icon` is each app's own drawing. */
+// One of the menu's rows. `Icon` is each app's own drawing.
 type MenuAction<Icon> = { icon: Icon; label: string; onPress: () => void }
 
-/** The drawings the menu's rows wear, which each app's `ICONS` holds under these names. */
+// The drawings the menu's rows wear, which each app's `ICONS` holds under these names.
 type MenuIcons<Icon> = {
   heart: Icon
   heartFilled: Icon
@@ -18,38 +18,38 @@ type MenuIcons<Icon> = {
   artist: Icon
 }
 
-/** A song's favourite as the menu turns it: whether it is one, and the press that flips it. */
+// A song's favourite as the menu turns it: whether it is one, and the press that flips it.
 export type MenuLike = { isLiked: boolean; onToggle: () => void }
 
-/** What the menu shows: its actions, or the listener's playlists to add the tracks to. */
+// What the menu shows: its actions, or the listener's playlists to add the tracks to.
 export const MENU_VIEWS = { actions: 'actions', playlists: 'playlists' } as const
 
 export type MenuView = (typeof MENU_VIEWS)[keyof typeof MENU_VIEWS]
 
-/** What a listener does with the playing song from Now Playing itself. */
+// What a listener does with the playing song from Now Playing itself.
 export type SongActions = {
-  /** The song's heart, which its menu's Like shows too. */
+  // The song's heart, which its menu's Like shows too.
   like: MenuLike
-  /** Opens the listener's playlists, to add the song to one. */
+  // Opens the listener's playlists, to add the song to one.
   onAddToPlaylist: () => void
-  /** Opens the song's menu, for everything else. */
+  // Opens the song's menu, for everything else.
   onMore: () => void
 }
 
 type MenuGroupsOfProps<Icon> = {
   icons: MenuIcons<Icon>
-  /** Like or Unlike, first, on a song's menu; left out where the menu is about more than one. */
+  // Like or Unlike, first, on a song's menu; left out where the menu is about more than one.
   like?: MenuLike
-  /** Whether Add to playlist shows. */
+  // Whether Add to playlist shows.
   canAddToPlaylist: boolean
   places: MenuPlaces
   onPlayNext: () => void
   onAddToQueue: () => void
-  /** Shows the listener's playlists, to add the tracks to one. */
+  // Shows the listener's playlists, to add the tracks to one.
   onPlaylists: () => void
-  /** Opens the page of the album with this id. */
+  // Opens the page of the album with this id.
   onAlbum: (albumId: number) => void
-  /** Opens the page of the artist with this id. */
+  // Opens the page of the artist with this id.
   onArtist: (artistId: number) => void
 }
 
@@ -60,7 +60,7 @@ type PlaceActionsOfProps<Icon> = Pick<
 
 type PlaceActionOfProps<Icon> = Omit<PlaceActionsOfProps<Icon>, 'places'> & { link: MusicLink }
 
-/** A link as the menu's row: Go to album or Go to artist, opening its page. */
+// A link as the menu's row: Go to album or Go to artist, opening its page.
 const placeActionOf = <Icon>({
   icons,
   link,
@@ -91,7 +91,7 @@ export const placeActionsOf = <Icon>({
 
 type LikingOfProps<Icon> = Pick<MenuGroupsOfProps<Icon>, 'icons' | 'like'>
 
-/** A song's Like, or its Unlike while it is a favourite; none where the menu has no like. */
+// A song's Like, or its Unlike while it is a favourite; none where the menu has no like.
 const likingOf = <Icon>({ icons, like }: LikingOfProps<Icon>): MenuAction<Icon> | null => {
   if (like === undefined) return null
   return like.isLiked

@@ -29,26 +29,26 @@ import {
 import { useDesktopBridge } from '@/stores/desktop'
 import { useServerReach } from '@/stores/serverReach'
 
-/** A library the account pinned (or the owner, while the account follows the owner's pins), with the server it is on. */
+// A library the account pinned (or the owner, while the account follows the owner's pins), with the server it is on.
 export type PinnedLibrary = {
-  /** Unique across servers, as two servers may each have a library 3. */
+  // Unique across servers, as two servers may each have a library 3.
   key: string
-  /** The pin it stands for, which Settings moves and unpins. */
+  // The pin it stands for, which Settings moves and unpins.
   pin: PinRef
   library: Library
   server: ServerEntry
-  /** Its server's name, shown under it while the account keeps several servers and has not turned that off. */
+  // Its server's name, shown under it while the account keeps several servers and has not turned that off.
   serverNote: string | undefined
-  /** Whether its server is the one in use, so it opens without a switch. */
+  // Whether its server is the one in use, so it opens without a switch.
   isOnActiveServer: boolean
 }
 
-/** Opening a pin on another server than the one in use switches to it first. */
+// Opening a pin on another server than the one in use switches to it first.
 export const followPin = ({ server, isOnActiveServer }: PinnedLibrary): void => {
   if (!isOnActiveServer) switchTo(server)
 }
 
-/** The account's pins on every server in its order: its own, or the owner's while it follows them; none while there is none. */
+// The account's pins on every server in its order: its own, or the owner's while it follows them; none while there is none.
 const usePins = (): LibraryPin[] => useQuery(libraryPinsQuery(useAccountData())).data ?? []
 
 /**
@@ -63,12 +63,12 @@ export const usePinnedHere = (): readonly number[] => {
   return pinnedIdsListedOn({ pins, serverId, libraries })
 }
 
-/** Whether pins name their server: the account's choice, on until it turns it off. */
+// Whether pins name their server: the account's choice, on until it turns it off.
 const useShowPinServers = (): boolean =>
   useQuery(accountPreferencesQuery(useAccountData())).data?.showPinServers ??
   DEFAULT_ACCOUNT_PREFERENCES.showPinServers
 
-/** A server that says its id, which a pin can name. */
+// A server that says its id, which a pin can name.
 type NamedServer = ServerEntry & { serverId: ServerId }
 
 const isNamed = (server: ServerEntry): server is NamedServer => server.serverId !== null

@@ -27,12 +27,12 @@ import { api } from '@/lib/api'
 import { useBrowserDownloads } from '@/stores/browserDownloads'
 import { useServerReach } from '@/stores/serverReach'
 
-/** Whether the server answers now, read as each report is made, not when the player opened. */
+// Whether the server answers now, read as each report is made, not when the player opened.
 const isReached = (): boolean => !useServerReach.getState().isOffline
 
 type ServicesForProps = { engine: BrowserDownloads; download: PlayableDownload }
 
-/*
+/**
  * A download's services. Where it was left is kept with the download, so it resumes with no
  * server; while the server answers, the play and each position also go to it as a watch page's
  * do, and what is watched out of its reach stays on this browser alone.
@@ -82,7 +82,7 @@ const servicesFor = ({ engine, download }: ServicesForProps): PlayerServices => 
 
 type PlayingProps = { engine: BrowserDownloads; download: PlayableDownload; url: string }
 
-/** The browser's own video on the file's object URL, hosted for as long as it plays. */
+// The browser's own video on the file's object URL, hosted for as long as it plays.
 const Playing = ({ engine, download, url }: PlayingProps) => {
   const services = useMemo(() => servicesFor({ engine, download }), [engine, download])
   // The subtitles saved with the download, since a browser draws none of an MP4's own.
@@ -110,7 +110,7 @@ type Opened = { download: PlayableDownload; url: string }
 
 type UseOpenedProps = { engine: BrowserDownloads; downloadId: string; isReady: boolean }
 
-/*
+/**
  * The download's file as an object URL, made when the page opens it and let go of when the page
  * leaves, so the browser frees it. The file stays on disk behind the URL: seeking reads it there.
  */
@@ -145,12 +145,12 @@ const useOpened = ({ engine, downloadId, isReady }: UseOpenedProps) => {
 type MessageOfProps = {
   view: DownloadView | null
   isHidden: boolean
-  /** Whether the list is whole: read from disk, for the account the page shows. */
+  // Whether the list is whole: read from disk, for the account the page shows.
   isListed: boolean
   refusal: string | null
 }
 
-/** Why a download does not play; null for one that does, or while the list is still being read. */
+// Why a download does not play; null for one that does, or while the list is still being read.
 const messageOf = ({ view, isHidden, isListed, refusal }: MessageOfProps): string | null => {
   if (isHidden) return DOWNLOADS_PAGE_COPY.hidden
   if (view === null) return isListed ? BROWSER_DOWNLOAD_COPY.unknown : null
@@ -181,7 +181,7 @@ const PAGE_VIEWS = {
 
 type BrowserPlayPageProps = { engine: BrowserDownloads; downloadId: string }
 
-/*
+/**
  * A download playing with no server. It reads the same list the Downloads page does, so a
  * private library's download stays shut until the PIN is entered. While the list is still being
  * read from disk the page waits; once it is whole, a download it does not hold is refused, with

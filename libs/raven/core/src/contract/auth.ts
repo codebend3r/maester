@@ -18,7 +18,7 @@ export const MEMBER_STATUSES = {
   pending: 'pending',
   approved: 'approved',
   revoked: 'revoked',
-  /** Signed in and kept, but served nothing until the owner restores access. */
+  // Signed in and kept, but served nothing until the owner restores access.
   suspended: 'suspended',
 } as const
 export const isMemberStatus = oneOf(Object.values(MEMBER_STATUSES))
@@ -29,7 +29,7 @@ export const AUTH_CONFIG_STATES = {
   ready: 'ready',
 } as const
 export const AUTH_COOKIE = 'maester-auth'
-/** The cookies raven's server sets, each `Path=/api; HttpOnly; SameSite=Strict`: the PIN's, naming the account that entered it, and the admin lock's. */
+// The cookies raven's server sets, each `Path=/api; HttpOnly; SameSite=Strict`: the PIN's, naming the account that entered it, and the admin lock's.
 export const SERVER_COOKIES = { unlock: 'raven_unlock', admin: 'raven_admin' } as const
 export const UNLOCK_COOKIE_PATH = '/api'
 export const AUTH_HEADERS = {
@@ -69,7 +69,7 @@ export const AUTH_ROUTES = {
 
 export const isAccountId = isUuid
 
-/** One address, `name@host.tld`, with no space and one `@`: the shape a `mailto:` link takes. */
+// One address, `name@host.tld`, with no space and one `@`: the shape a `mailto:` link takes.
 export const isEmailAddress = matching(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)
 
 /**
@@ -100,7 +100,7 @@ export const isAccount = object({
   email: isString,
   status: isMemberStatus,
   isOwner: isBoolean,
-  /** When the account signed up, an ISO timestamp: on the owner's member list, left out by `/api/me` and an older server. */
+  // When the account signed up, an ISO timestamp: on the owner's member list, left out by `/api/me` and an older server.
   signedUpAt: optional(isString),
 })
 export type Account = Infer<typeof isAccount>

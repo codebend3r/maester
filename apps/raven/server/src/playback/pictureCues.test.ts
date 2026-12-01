@@ -15,7 +15,7 @@ const sup = Buffer.from(
   }),
 )
 
-/** Where the box sits: centred, eight pixels above the foot of the frame. */
+// Where the box sits: centred, eight pixels above the foot of the frame.
 const BOX_AT = {
   x: (FRAME.width - PGS_BOX.width) / 2,
   y: FRAME.height - PGS_BOX.height - 8,
@@ -25,7 +25,7 @@ type Chunk = { type: string; data: Buffer }
 
 type ChunkRead = { at: number; chunks: Chunk[] }
 
-/** A PNG's chunks, after its eight byte signature, read as far as the file goes. */
+// A PNG's chunks, after its eight byte signature, read as far as the file goes.
 const chunksOf = (png: Buffer): Chunk[] =>
   Array.from({ length: Math.floor(png.length / 12) }).reduce<ChunkRead>(
     (read) => {
@@ -41,7 +41,7 @@ const chunksOf = (png: Buffer): Chunk[] =>
     { at: 8, chunks: [] },
   ).chunks
 
-/** The colour and opacity of a PNG's top left pixel, read back through its palette. */
+// The colour and opacity of a PNG's top left pixel, read back through its palette.
 const firstPixelOf = (base64: string) => {
   const chunks = chunksOf(Buffer.from(base64, 'base64'))
   const dataOf = (type: string): Buffer =>

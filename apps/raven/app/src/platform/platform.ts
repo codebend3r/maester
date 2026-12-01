@@ -1,4 +1,4 @@
-/** The builds the app ships, which differ in what they can play and how they are driven. */
+// The builds the app ships, which differ in what they can play and how they are driven.
 export const APP_PLATFORMS = {
   ios: 'ios',
   tvos: 'tvos',
@@ -8,7 +8,7 @@ export const APP_PLATFORMS = {
 
 export type AppPlatform = (typeof APP_PLATFORMS)[keyof typeof APP_PLATFORMS]
 
-/** What React Native's `Platform.OS` reports on the systems the app is built for. */
+// What React Native's `Platform.OS` reports on the systems the app is built for.
 export const SYSTEMS = { ios: 'ios', android: 'android' } as const
 
 type PlatformOfProps = { os: string; isTV: boolean }
@@ -44,7 +44,7 @@ export const navKindOf = ({ isTV, isPad }: NavKindOfProps): NavKind => {
   return isPad ? NAV_KINDS.drawer : NAV_KINDS.tabs
 }
 
-/** How a device is driven: the remote's focus on a TV, a finger everywhere else. */
+// How a device is driven: the remote's focus on a TV, a finger everywhere else.
 export const INPUT_KINDS = { focus: 'focus', touch: 'touch' } as const
 
 export type InputKind = (typeof INPUT_KINDS)[keyof typeof INPUT_KINDS]
@@ -58,9 +58,9 @@ export const ECOSYSTEMS = { android: 'android', apple: 'apple' } as const
 
 export type Ecosystem = (typeof ECOSYSTEMS)[keyof typeof ECOSYSTEMS]
 
-/** What sets one build apart from the others, read once wherever the platform matters. */
+// What sets one build apart from the others, read once wherever the platform matters.
 type PlatformTraits = {
-  /** How it is driven, which picks every layout kit. */
+  // How it is driven, which picks every layout kit.
   input: InputKind
   ecosystem: Ecosystem
   /**
@@ -81,7 +81,7 @@ type PlatformTraits = {
   shouldJudgeDroppedAudio: boolean
 }
 
-/** What AVPlayer's builds share, on iPhone, iPad and Apple TV alike. */
+// What AVPlayer's builds share, on iPhone, iPad and Apple TV alike.
 const APPLE_TRAITS = {
   ecosystem: ECOSYSTEMS.apple,
   shouldSeekToResume: true,
@@ -89,7 +89,7 @@ const APPLE_TRAITS = {
   shouldJudgeDroppedAudio: false,
 } as const satisfies Omit<PlatformTraits, 'input'>
 
-/** What ExoPlayer's builds share, on Android TV and Android phones alike. */
+// What ExoPlayer's builds share, on Android TV and Android phones alike.
 const ANDROID_TRAITS = {
   ecosystem: ECOSYSTEMS.android,
   shouldSeekToResume: false,
@@ -97,7 +97,7 @@ const ANDROID_TRAITS = {
   shouldJudgeDroppedAudio: true,
 } as const satisfies Omit<PlatformTraits, 'input'>
 
-/** Each build's traits: its system's, and how it is driven. */
+// Each build's traits: its system's, and how it is driven.
 export const PLATFORM_TRAITS = {
   [APP_PLATFORMS.ios]: { ...APPLE_TRAITS, input: INPUT_KINDS.touch },
   [APP_PLATFORMS.tvos]: { ...APPLE_TRAITS, input: INPUT_KINDS.focus },

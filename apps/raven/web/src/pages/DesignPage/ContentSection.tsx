@@ -11,7 +11,7 @@ const COPY = DESIGN_COPY.content
 
 type SampleDialogProps = { onClose: () => void }
 
-/** The dialog specimen: the frame every modal dialog in raven opens in. */
+// The dialog specimen: the frame every modal dialog in raven opens in.
 const SampleDialog = ({ onClose }: SampleDialogProps) => {
   const { dialog, keepKeys, close } = useModal()
   const titleId = useId()

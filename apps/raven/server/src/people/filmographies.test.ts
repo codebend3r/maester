@@ -40,7 +40,7 @@ const PERSON: FetchedPerson = {
   ],
 }
 
-/** TMDB as `Filmographies` sees it: on or off, failing or not, and held when a test says. */
+// TMDB as `Filmographies` sees it: on or off, failing or not, and held when a test says.
 const stubTmdb = () => {
   const state: { enabled: boolean; calls: number; error: Error | null; until: Promise<void> } = {
     enabled: true,
@@ -59,7 +59,7 @@ const stubTmdb = () => {
       return { ...PERSON, tmdbId }
     },
   }
-  /** Keeps every call waiting until the function it answers with is called. */
+  // Keeps every call waiting until the function it answers with is called.
   const hold = (): (() => void) => {
     const gate = { open: () => {} }
     state.until = new Promise((resolve) => {
@@ -75,7 +75,7 @@ describe("a person's filmography from TMDB", () => {
   const people = () => peopleRepositoryOf(database.get())
   const counter = { next: 0 }
 
-  /** A person with one credit, as matching leaves them, whose filmography is yet to be fetched. */
+  // A person with one credit, as matching leaves them, whose filmography is yet to be fetched.
   const newPerson = (): number => {
     counter.next += 1
     const { metadata } = repositories(database.get())
@@ -107,7 +107,7 @@ describe("a person's filmography from TMDB", () => {
       people(),
       repositories(database.get()).metadata,
     )
-    /** What a page would say of the filmography. */
+    // What a page would say of the filmography.
     const stateOf = (personId: number) =>
       filmographies.read({ personId, sees: () => true, localCredits: [] }).state
     return { tmdb, filmographies, stateOf, personId: newPerson() }

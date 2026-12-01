@@ -6,11 +6,11 @@ import styles from '@/ui/Shelf/Shelf.module.scss'
 type ShelfProps = {
   albums: readonly AlbumSummary[]
   coverOf: CoverOf
-  /** What else a press on a tile does on the way to the album's page. */
+  // What else a press on a tile does on the way to the album's page.
   onOpen?: (album: AlbumSummary) => void
 }
 
-/** Albums in a row of tiles that scrolls sideways, running out to the page's edges. */
+// Albums in a row of tiles that scrolls sideways, running out to the page's edges.
 export function Shelf({ albums, coverOf, onOpen }: ShelfProps) {
   return (
     <ul className={styles.shelf}>

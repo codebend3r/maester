@@ -21,7 +21,7 @@ export const keptRead = <T,>({ data, error }: ReadSoFar<T>): QueryRead<T> => {
   return { isError: false, isPending: true }
 }
 
-/** What an answer that holds nothing to show shows instead, and how to tell one. */
+// What an answer that holds nothing to show shows instead, and how to tell one.
 export type QueryEmpty<T> = {
   isEmpty: (data: T) => boolean
   shown: ReactNode
@@ -29,20 +29,20 @@ export type QueryEmpty<T> = {
 
 type QueryViewProps<T> = {
   query: QueryRead<T>
-  /** What stands in while the read is on its way. */
+  // What stands in while the read is on its way.
   pending: ReactNode
-  /** Why the read failed. */
+  // Why the read failed.
   renderFailed: (error: Error) => ReactNode
-  /** What an empty answer shows; an answer is never empty when left out. */
+  // What an empty answer shows; an answer is never empty when left out.
   empty?: QueryEmpty<T>
-  /** What an answer worth showing shows. */
+  // What an answer worth showing shows.
   children: (data: T) => ReactNode
 }
 
-/** Whether a list holds nothing: the `isEmpty` of a read that answers a list. */
+// Whether a list holds nothing: the `isEmpty` of a read that answers a list.
 export const isNone = (list: readonly unknown[]): boolean => list.length === 0
 
-/** The four places a read can stand, each with a view of its own. */
+// The four places a read can stand, each with a view of its own.
 const QUERY_STATES = {
   failed: 'failed',
   pending: 'pending',
@@ -63,7 +63,7 @@ type QueryViewsProps = {
   [QUERY_STATES.answered]: AnsweredProps
 }
 
-/** What each place a read stands renders, called in place so moving between them keeps the tree. */
+// What each place a read stands renders, called in place so moving between them keeps the tree.
 type QueryRenders = {
   readonly [Key in keyof QueryViewsProps]: (props: QueryViewsProps[Key]) => ReactNode
 }
@@ -86,7 +86,7 @@ const renderShown = <Key extends keyof QueryViewsProps>({ shown }: RenderShownPr
 
 type QueryShownOf = { [Key in keyof QueryViewsProps]: QueryShown<Key> }[keyof QueryViewsProps]
 
-/** Where a read stands, checked in order: failed, on its way, empty, answered. */
+// Where a read stands, checked in order: failed, on its way, empty, answered.
 const viewOf = <T,>({
   query,
   pending,

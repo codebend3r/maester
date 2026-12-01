@@ -8,14 +8,14 @@ export const HTTP_METHODS = { get: 'GET', post: 'POST' } as const
 export const ENROLMENT_STATUSES = { approved: 'approved', pending: 'pending' } as const
 type EnrolmentStatus = (typeof ENROLMENT_STATUSES)[keyof typeof ENROLMENT_STATUSES]
 
-/** What the database tells the function happened: someone signed up, or a member was approved. */
+// What the database tells the function happened: someone signed up, or a member was approved.
 export const MEMBER_EVENTS = { signedUp: 'signedUp', approved: 'approved' } as const
 
 type SignedUp = { event: typeof MEMBER_EVENTS.signedUp; email: string; status: EnrolmentStatus }
 type Approved = { event: typeof MEMBER_EVENTS.approved; email: string }
 type MemberEvent = SignedUp | Approved
 
-/** One email to send: to whom, its subject, and its words as plain text and as HTML. */
+// One email to send: to whom, its subject, and its words as plain text and as HTML.
 export type MemberMail = { to: string; subject: string; text: string; html: string }
 
 const isEnrolmentStatus = (value: unknown): value is EnrolmentStatus =>
@@ -49,13 +49,13 @@ type IsSameSecretProps = { given: string; expected: string }
 const isSameSecret = ({ given, expected }: IsSameSecretProps) =>
   timingSafeEqual(digest(given), digest(expected))
 
-/** Where the emails lead: the owner's Users section, and Raven itself for a member to sign in. */
+// Where the emails lead: the owner's Users section, and Raven itself for a member to sign in.
 type MailLinks = { admin: string; signIn: string }
 
-/** One email before it is addressed: its subject and its words. */
+// One email before it is addressed: its subject and its words.
 type Wording = { subject: string; page: MailWords }
 
-/** Who reads an email: the owner, who hears of every sign-up, or the member it is about. */
+// Who reads an email: the owner, who hears of every sign-up, or the member it is about.
 const READERS = { owner: 'owner', member: 'member' } as const
 type Reader = (typeof READERS)[keyof typeof READERS]
 
@@ -63,7 +63,7 @@ type AddressedWording = Wording & { reader: Reader }
 
 type WordingProps = {
   links: MailLinks
-  /** The address members write to with a question, the one every email is sent from. */
+  // The address members write to with a question, the one every email is sent from.
   contact: string
 }
 
@@ -71,7 +71,7 @@ type SignedUpWordingProps = WordingProps & { event: SignedUp }
 
 type ApprovedWordingProps = WordingProps & { event: Approved }
 
-/** What Raven does, for the welcome: each feature's name and a line on how it works. */
+// What Raven does, for the welcome: each feature's name and a line on how it works.
 export const RAVEN_FEATURES = [
   {
     title: 'Continue watching',
@@ -136,7 +136,7 @@ const ownerAlert = ({ event, links }: SignedUpWordingProps): Wording => {
   }
 }
 
-/** The member's thanks while they wait for the owner; an approved sign-up gets the welcome instead. */
+// The member's thanks while they wait for the owner; an approved sign-up gets the welcome instead.
 const waitingThanks = ({ event, links, contact }: SignedUpWordingProps): Wording => ({
   subject: 'Thanks for signing up for Raven',
   page: {
@@ -151,7 +151,7 @@ const waitingThanks = ({ event, links, contact }: SignedUpWordingProps): Wording
   },
 })
 
-/** The welcome once a member is approved, by the window at sign-up or by the owner: how Raven works. */
+// The welcome once a member is approved, by the window at sign-up or by the owner: how Raven works.
 const welcome = ({ event, links, contact }: ApprovedWordingProps): Wording => ({
   subject: 'Welcome to Raven',
   page: {
@@ -167,7 +167,7 @@ const welcome = ({ event, links, contact }: ApprovedWordingProps): Wording => ({
 
 type WordingsOfProps = WordingProps & { event: MemberEvent }
 
-/** Every email an event sends: a sign-up alerts the owner and thanks a waiting member; an approval welcomes them. */
+// Every email an event sends: a sign-up alerts the owner and thanks a waiting member; an approval welcomes them.
 const wordingsOf = ({ event, links, contact }: WordingsOfProps): readonly AddressedWording[] => {
   switch (event.event) {
     case MEMBER_EVENTS.signedUp: {
@@ -186,7 +186,7 @@ const wordingsOf = ({ event, links, contact }: WordingsOfProps): readonly Addres
   }
 }
 
-/** The plain text beside the HTML, for a client that shows no HTML: the words in order, then the link. */
+// The plain text beside the HTML, for a client that shows no HTML: the words in order, then the link.
 const textOf = ({ paragraphs, features, action, closing }: MailWords): string =>
   [
     ...paragraphs,
@@ -196,7 +196,7 @@ const textOf = ({ paragraphs, features, action, closing }: MailWords): string =>
   ].join('\n\n') + '\n'
 
 type ComposeMailsProps = WordingsOfProps & {
-  /** The owner's address, who hears of every sign-up. */
+  // The owner's address, who hears of every sign-up.
   owner: string
 }
 

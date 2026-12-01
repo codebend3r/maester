@@ -1,6 +1,6 @@
 import type { Configuration } from 'lint-staged'
 
-/*
+/**
  * oxfmt skips the files a project's .oxfmtrc.json ignores, and exits with an
  * error when that leaves it nothing to format.
  */

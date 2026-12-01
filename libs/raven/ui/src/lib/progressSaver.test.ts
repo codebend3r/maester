@@ -2,7 +2,7 @@ import { describe, expect, it, mock } from 'bun:test'
 import type { ProgressReport } from '@raven/core'
 import { SAVE_RETRY_MS, createProgressSaver } from '@/lib/progressSaver'
 
-/** A send each of whose calls waits until the test answers it. */
+// A send each of whose calls waits until the test answers it.
 const heldSend = () => {
   const calls: { position: number; answer: (isSaved: boolean) => void }[] = []
   const send = mock(

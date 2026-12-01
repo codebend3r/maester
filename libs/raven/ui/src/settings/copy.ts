@@ -1,12 +1,12 @@
-/** A range's ends, as a hint names them. */
+// A range's ends, as a hint names them.
 export type RangeHintProps = { min: number; max: number }
 
 type PlaybackPrefsCopyProps = {
-  /** What a viewer does to a button where the hint is read: a click in a browser, a press on a device. */
+  // What a viewer does to a button where the hint is read: a click in a browser, a press on a device.
   press: string
 }
 
-/** Settings' up next and intro choices, in the same words on every host but the way a button is pressed. */
+// Settings' up next and intro choices, in the same words on every host but the way a button is pressed.
 export const playbackPrefsCopy = ({ press }: PlaybackPrefsCopyProps) =>
   ({
     secondsFor: (seconds: number) => `${seconds} seconds`,
@@ -20,7 +20,7 @@ export const playbackPrefsCopy = ({ press }: PlaybackPrefsCopyProps) =>
     skipIntrosHint: `Jumps past an episode's intro, once per episode, with a moment to undo it. Off, Skip intro waits for a ${press}.`,
   }) as const
 
-/** Settings' list of the caller's Coming soon requests, in the same words on every host. */
+// Settings' list of the caller's Coming soon requests, in the same words on every host.
 export const REQUESTS_COPY = {
   heading: 'Your requests',
   help: 'The movies and TV shows you asked Coming soon to download, and where each one stands.',
@@ -29,7 +29,7 @@ export const REQUESTS_COPY = {
   none: 'You have not requested anything yet. Ask for a title on its Coming soon page.',
 } as const
 
-/** Settings' Pinned libraries, in the same words on every host but the help line, which names its menu. */
+// Settings' Pinned libraries, in the same words on every host but the help line, which names its menu.
 export const PIN_LIST_COPY = {
   heading: 'Pinned libraries',
   ownerDefault:
@@ -48,7 +48,7 @@ export const PIN_LIST_COPY = {
 
 type PinStandingProps = { isOwner: boolean; isCustom: boolean }
 
-/** Whose pins these are, in a line: the owner's default, the default followed, or the account's own. */
+// Whose pins these are, in a line: the owner's default, the default followed, or the account's own.
 export const pinStandingOf = ({ isOwner, isCustom }: PinStandingProps): string => {
   if (isOwner) return PIN_LIST_COPY.ownerDefault
   return isCustom ? PIN_LIST_COPY.custom : PIN_LIST_COPY.following

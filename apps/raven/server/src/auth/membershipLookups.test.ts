@@ -23,7 +23,7 @@ type Lookup = (args: LookupProps) => Promise<Account | null>
 
 type SetupProps = { answer?: Lookup }
 
-/** Lookups over a backend that answers for the friend, or for whoever `answer` names. */
+// Lookups over a backend that answers for the friend, or for whoever `answer` names.
 const setup = ({
   answer = async () => accountOf({ id: AUTH_TEST_IDS.friend }),
 }: SetupProps = {}) => {

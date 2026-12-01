@@ -42,7 +42,7 @@ import { searchHrefOf } from '@/routes'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { themedStyles } from '@/theme/useTheme'
 
-/** Card widths in points: about two and a half posters across a phone, more on a tablet. */
+// Card widths in points: about two and a half posters across a phone, more on a tablet.
 const CARD_WIDTHS = {
   phone: { [CARD_SHAPES.poster]: 128, [CARD_SHAPES.wide]: 288, [CARD_SHAPES.square]: 128 },
   tablet: { [CARD_SHAPES.poster]: 168, [CARD_SHAPES.wide]: 400, [CARD_SHAPES.square]: 168 },
@@ -53,10 +53,10 @@ const useCardWidths = () => {
   return width >= BREAKPOINTS.tablet ? CARD_WIDTHS.tablet : CARD_WIDTHS.phone
 }
 
-/** Whether the window is wide enough for two columns of wide cards, as on a tablet. */
+// Whether the window is wide enough for two columns of wide cards, as on a tablet.
 const useIsWide = (): boolean => useWindowDimensions().width >= BREAKPOINTS.tablet
 
-/** A grid's columns: two where there is room, one stacked column on a phone. */
+// A grid's columns: two where there is room, one stacked column on a phone.
 const columnsOf = (isWide: boolean): number => (isWide ? 2 : 1)
 
 /**
@@ -137,12 +137,12 @@ const ShelfTitle = ({ shelf, onOpenLibrary, onOpenContinue, onTurnOrder }: Shelf
   )
 }
 
-/** A shelf with no cards: its line in place of the row. */
+// A shelf with no cards: its line in place of the row.
 const EmptyRow = () => <TouchNotice>{NOTHING_HERE}</TouchNotice>
 
 type CardsRowProps = ShelfProps
 
-/** A shelf's row, which scrolls sideways and comes to rest on a card's edge. */
+// A shelf's row, which scrolls sideways and comes to rest on a card's edge.
 const CardsRow = ({ shelf, onOpen }: CardsRowProps) => {
   const widths = useCardWidths()
   const styles = useStyles()
@@ -155,7 +155,7 @@ const CardsRow = ({ shelf, onOpen }: CardsRowProps) => {
       contentContainerStyle={styles.row}
       decelerationRate="fast"
       horizontal
-      /*
+      /**
        * Under a search box the keyboard may be up: a card's first tap opens it, not only
        * puts the keyboard away.
        */
@@ -279,7 +279,7 @@ const bingeRatioOf = ({ isWide, columns }: BingeRatioOfProps): number => {
   return columns === 1 ? BINGE_RATIOS.full : BINGE_RATIOS.half
 }
 
-/** A page of shelves under the thumb, as the search page is laid out, with no search box. */
+// A page of shelves under the thumb, as the search page is laid out, with no search box.
 const ShelfPage = ({ title, onBack, note, children }: ShelfPageProps) => {
   const styles = useStyles()
   return (
@@ -294,7 +294,7 @@ const ShelfPage = ({ title, onBack, note, children }: ShelfPageProps) => {
   )
 }
 
-/** The Binge page's list under the thumb: a row a show, stacked down the page. */
+// The Binge page's list under the thumb: a row a show, stacked down the page.
 const BingeRows = ({ cards, onOpen }: BingeShelfProps) => {
   const styles = useStyles()
   return (
@@ -308,7 +308,7 @@ const BingeRows = ({ cards, onOpen }: BingeShelfProps) => {
   )
 }
 
-/** Home on a phone or tablet: Binge, then the shelves stacked down the page, each scrolled sideways. */
+// Home on a phone or tablet: Binge, then the shelves stacked down the page, each scrolled sideways.
 export const touchShelf: ShelfKit = { Shelves, Shelf, BingeShelf, BingeRows, ShelfPage }
 
 const useStyles = themedStyles((colours) =>

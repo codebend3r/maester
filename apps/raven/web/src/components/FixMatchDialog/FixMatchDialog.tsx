@@ -54,7 +54,7 @@ const yearFrom = (text: string): number | null => {
 
 type CandidateProps = {
   candidate: MatchCandidate
-  /** The first result, when it is Strong: named the best match. */
+  // The first result, when it is Strong: named the best match.
   isBest: boolean
   disabled: boolean
   onChoose: () => void
@@ -100,22 +100,22 @@ const Candidate = ({ candidate, isBest, disabled, onChoose }: CandidateProps) =>
 }
 
 type FixMatchDialogProps<T> = {
-  /** What the dialog searches for: a movie, or a show. */
+  // What the dialog searches for: a movie, or a show.
   type: MatchItemType
-  /** What the search box starts with: the parsed title. */
+  // What the search box starts with: the parsed title.
   title: string
   year: number | null
-  /** Named under the heading, so the viewer knows which file this is for. */
+  // Named under the heading, so the viewer knows which file this is for.
   fileName?: string
-  /** Why the AI lookup matched what is being fixed, being sure; null or left out when it did not. */
+  // Why the AI lookup matched what is being fixed, being sure; null or left out when it did not.
   aiMatch?: AiMatch | null
-  /** The library the file is in: the results its type prefers are listed first. */
+  // The library the file is in: the results its type prefers are listed first.
   libraryId?: number
-  /** The file (and its show folder) or the show being fixed: the results are scored against what it has on disk. */
+  // The file (and its show folder) or the show being fixed: the results are scored against what it has on disk.
   subject: MatchSubject
-  /** Points the file or show at `tmdbId`, or at nothing for null. */
+  // Points the file or show at `tmdbId`, or at nothing for null.
   match: (tmdbId: string | null) => Promise<T>
-  /** Whether "Not a movie" (or show) is offered. */
+  // Whether "Not a movie" (or show) is offered.
   allowNone?: boolean
   onClose: () => void
   onMatched?: (result: T) => void

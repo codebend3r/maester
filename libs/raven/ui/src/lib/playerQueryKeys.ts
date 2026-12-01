@@ -18,6 +18,6 @@ export const playerQueryKeys = {
     trackId,
     window,
   ],
-  /** How the server plays video, for every viewer. */
+  // How the server plays video, for every viewer.
   playbackSettings: ['settings', 'playback'],
 }

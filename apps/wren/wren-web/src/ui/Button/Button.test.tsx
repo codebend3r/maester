@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BUTTON_VARIANTS, Button } from '@/ui/Button/Button'
 
-/** What the form hands its submit handler, as far as the test reads it. */
+// What the form hands its submit handler, as far as the test reads it.
 type Submitted = { preventDefault: () => void }
 
 describe('Button', () => {

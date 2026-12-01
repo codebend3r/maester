@@ -3,7 +3,7 @@ import { createQueryClient } from '@raven/ui/headless'
 
 import { forgetSongProgressOnAccountChange, useWrenAccount } from '@raven/wren-native'
 
-/** Wren on TV's one cache: it talks to one server. */
+// Wren on TV's one cache: it talks to one server.
 export const queryClient = createQueryClient()
 
 /**

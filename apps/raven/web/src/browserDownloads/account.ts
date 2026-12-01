@@ -2,12 +2,12 @@ import { AUTH_CONFIG_STATES, type AuthConfig } from '@raven/core'
 import { isAccountId, LOCAL_ACCOUNT } from '@/browserDownloads/entries'
 
 type DownloadsAccountOfProps = {
-  /** What the server last said of its accounts; null when this browser never heard. */
+  // What the server last said of its accounts; null when this browser never heard.
   authState: AuthConfig['state'] | null
-  /** The signed-in account, or null when nobody is. */
+  // The signed-in account, or null when nobody is.
   userId: string | null
   isOffline: boolean
-  /** The account that last signed in here and has not signed out since. */
+  // The account that last signed in here and has not signed out since.
   remembered: string | null
 }
 

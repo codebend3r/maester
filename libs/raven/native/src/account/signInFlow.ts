@@ -18,13 +18,13 @@ type SignInFlowForProps = {
   account: Pick<AccountSessionStore, 'getState'>
   servers: Pick<ActiveServerStore, 'getState'>
   apiOf: (server: AppServer) => ApiClient
-  /** The one server the account signs in to, `RAVEN_SERVER`. */
+  // The one server the account signs in to, `RAVEN_SERVER`.
   server: AppServer
 }
 
 type UseSignInFlowProps = {
   initial: { email: string; password: string }
-  /** Where a finished sign-in goes, and the tickets-off Continue. */
+  // Where a finished sign-in goes, and the tickets-off Continue.
   onDone: () => void
   /**
    * What a TV calls itself to whoever approves its code, as "Raven on Apple TV". Given, the
@@ -77,7 +77,7 @@ export const signInFlowFor = ({
       }
     }
 
-    /** `password` is the one just typed, when the field's submit comes before its state. */
+    // `password` is the one just typed, when the field's submit comes before its state.
     const submitAccount = ({ password: typed = password }: SubmitAccountProps = {}) => {
       const trimmed = email.trim()
       if (trimmed === '' || typed === '') {
@@ -115,9 +115,9 @@ export const signInFlowFor = ({
     })
 
     return {
-      /** A TV's code to scan, or null where there is none to show. */
+      // A TV's code to scan, or null where there is none to show.
       link,
-      /** Asks for a new code once the last ran out. */
+      // Asks for a new code once the last ran out.
       renewLink,
       step,
       email,

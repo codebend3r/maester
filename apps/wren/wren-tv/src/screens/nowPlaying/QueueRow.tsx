@@ -6,13 +6,13 @@ import { ListRow } from '@/ui/ListRow'
 import { Sheet } from '@/ui/Sheet'
 import { SongRow } from '@/ui/SongRow'
 
-/** A row's move, from its place to another. */
+// A row's move, from its place to another.
 type RowMove = { from: number; to: number }
 
 type QueueRowProps = {
   row: UpNextRow
   trackCoverOf: Covers['trackCoverOf']
-  /** The first and last places a row may move to: the songs after the one playing. */
+  // The first and last places a row may move to: the songs after the one playing.
   first: number
   last: number
   onJump: (place: number) => void

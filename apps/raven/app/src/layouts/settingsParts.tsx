@@ -11,14 +11,14 @@ import type {
 } from '@/layouts/settingsKit'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 
-/** The styles the shared parts of Settings wear, at each layout's own scale. */
+// The styles the shared parts of Settings wear, at each layout's own scale.
 export type SettingsPartStyles = {
   section: StyleProp<ViewStyle>
   heading: StyleProp<TextStyle>
   note: StyleProp<TextStyle>
   line: StyleProp<TextStyle>
   profile: StyleProp<ViewStyle>
-  /** The round picture, and the round plate the letter sits on in its place. */
+  // The round picture, and the round plate the letter sits on in its place.
   avatar: StyleProp<ImageStyle>
   initialPlate: StyleProp<ViewStyle>
   initial: StyleProp<TextStyle>
@@ -42,14 +42,14 @@ const ProfileInitial = ({ initial, styles }: ProfilePictureProps) => (
   </View>
 )
 
-/** What stands for the account at the start of its profile: its picture, or the letter in its place. */
+// What stands for the account at the start of its profile: its picture, or the letter in its place.
 const PROFILE_PICTURES = {
   [PROFILE_FACES.picture]: ProfileImage,
   [PROFILE_FACES.initial]: ProfileInitial,
 } as const satisfies Record<ProfileFace, ComponentType<ProfilePictureProps>>
 
 type SettingsPartsForProps = {
-  /** The layout's styles for the parts, in the theme worn now. */
+  // The layout's styles for the parts, in the theme worn now.
   useStyles: () => SettingsPartStyles
 }
 

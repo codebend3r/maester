@@ -1,40 +1,40 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native'
 
-/** The intro's beats, in milliseconds, and how far the logo travels as it comes in and goes. */
+// The intro's beats, in milliseconds, and how far the logo travels as it comes in and goes.
 const LAUNCH_INTRO = {
-  /** The mark grows into place and fades in, overshooting a little as it settles. */
+  // The mark grows into place and fades in, overshooting a little as it settles.
   enterMs: 620,
-  /** What follows the mark (Wren's wordmark) starts this long after it, sliding in from the left. */
+  // What follows the mark (Wren's wordmark) starts this long after it, sliding in from the left.
   followDelayMs: 260,
   followMs: 460,
-  /** The shortest time the logo stays up, so a fast load still shows the whole of it. */
+  // The shortest time the logo stays up, so a fast load still shows the whole of it.
   shownMs: 1500,
-  /** Once the app is ready, the logo fades and lifts away to show it. */
+  // Once the app is ready, the logo fades and lifts away to show it.
   leaveMs: 380,
   fromScale: 0.7,
   leaveScale: 1.08,
   followShift: -32,
-  /** How far the mark overshoots its size as it lands: Easing.back's tension. */
+  // How far the mark overshoots its size as it lands: Easing.back's tension.
   overshoot: 1.5,
 } as const
 
-/** How a test finds the intro. */
+// How a test finds the intro.
 export const LAUNCH_INTRO_TEST_ID = 'launch-intro'
 
 type LaunchIntroProps = {
-  /** The splash's own colour, so the native splash hands over to the intro without a flash. */
+  // The splash's own colour, so the native splash hands over to the intro without a flash.
   ground: string
   mark: ReactNode
-  /** Drawn over the mark's box once the mark is in: Wren's wordmark beside its bird. */
+  // Drawn over the mark's box once the mark is in: Wren's wordmark beside its bird.
   follow?: ReactNode
-  /** Whether the app under it has loaded and can be shown. */
+  // Whether the app under it has loaded and can be shown.
   isReady: boolean
-  /** The intro has drawn its first frame: the native splash can go. */
+  // The intro has drawn its first frame: the native splash can go.
   onShown: () => void
 }
 
-/** What an app's launch takes from its root: whether the app is ready, and how to hide the splash. */
+// What an app's launch takes from its root: whether the app is ready, and how to hide the splash.
 export type LaunchProps = Pick<LaunchIntroProps, 'isReady' | 'onShown'>
 
 type TimingProps = Omit<Animated.TimingAnimationConfig, 'useNativeDriver'> & {

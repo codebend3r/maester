@@ -46,12 +46,12 @@ const MODE_LABELS = STREAMS_MODE_COPY satisfies Record<PlaybackMode, string>
 
 type Fact = { term: string; value: ReactNode }
 
-/** A fact worth a line: one with a value. */
+// A fact worth a line: one with a value.
 const hasValue = ({ value }: Fact): boolean => value != null && value !== false
 
 type PictureRangeProps = { video: VideoStream | null; media: MediaItem }
 
-/** The picture's range as the probe read it (profiles 5 and 7 as `DV5`, `DV7`), else as the scan saw it. */
+// The picture's range as the probe read it (profiles 5 and 7 as `DV5`, `DV7`), else as the scan saw it.
 const pictureRange = ({ video, media }: PictureRangeProps): string | null => {
   if (video == null) return rangeLabel(media)
   return (
@@ -64,7 +64,7 @@ const pictureRange = ({ video, media }: PictureRangeProps): string | null => {
 
 type PictureTagsProps = { media: MediaItem }
 
-/** The file's resolution, range and video codec, each a chip among a row's tags, as the scan saw them. */
+// The file's resolution, range and video codec, each a chip among a row's tags, as the scan saw them.
 const PictureTags = ({ media }: PictureTagsProps) =>
   pictureParts(media).map((part) => (
     <li key={part.kind} className={styles.chip}>
@@ -77,7 +77,7 @@ const joined = (parts: ReadonlyArray<string | null>): string =>
 
 type ProgressWordsProps = { stream: LiveStream }
 
-/** Where playback is, as "12:04 of 45:30"; "Starting" until the player first reports. */
+// Where playback is, as "12:04 of 45:30"; "Starting" until the player first reports.
 const progressWords = ({ stream }: ProgressWordsProps): string => {
   if (stream.position == null) return STREAMS_COPY.starting
   if (stream.media.duration == null) return formatDuration(stream.position)
@@ -89,7 +89,7 @@ const progressWords = ({ stream }: ProgressWordsProps): string => {
 
 type WatcherWordsProps = { stream: LiveStream }
 
-/** Who is watching on what: "sam@example.com on iPhone", or the client alone on a server without accounts. */
+// Who is watching on what: "sam@example.com on iPhone", or the client alone on a server without accounts.
 const watcherWords = ({ stream }: WatcherWordsProps): string =>
   stream.viewer == null
     ? STREAMS_COPY.client({ device: stream.device, browser: stream.browser })
@@ -100,7 +100,7 @@ type SentVideoProps = {
   quality: StreamQuality | null
 }
 
-/** The picture the player gets: the file's own, or what a conversion makes of it. */
+// The picture the player gets: the file's own, or what a conversion makes of it.
 const sentVideo = ({ mode, quality }: SentVideoProps): string => {
   switch (mode) {
     case PLAYBACK_MODES.direct:
@@ -120,7 +120,7 @@ const sentVideo = ({ mode, quality }: SentVideoProps): string => {
 
 type SentAudioProps = { mode: PlaybackMode; track: AudioTrack }
 
-/** The sound the player gets: the track as it is on direct play, stereo AAC from a conversion. */
+// The sound the player gets: the track as it is on direct play, stereo AAC from a conversion.
 const sentAudio = ({ mode, track }: SentAudioProps): string =>
   mode === PLAYBACK_MODES.direct
     ? joined([codecLabel(track.codec), formatChannels(track.channels)])
@@ -128,7 +128,7 @@ const sentAudio = ({ mode, track }: SentAudioProps): string =>
 
 type FactsProps = { title: string; facts: readonly Fact[] }
 
-/** A titled group of terms and values; a fact with no value is left out. */
+// A titled group of terms and values; a fact with no value is left out.
 const Facts = ({ title, facts }: FactsProps) => (
   <section className={styles.panel}>
     <h4 className={styles.panelTitle}>{title}</h4>
@@ -233,7 +233,7 @@ const StreamDetails = ({ id, stream, track }: StreamDetailsProps) => {
 
 type UseStopProps = { stream: LiveStream }
 
-/** Stop cuts the connections; the client is free to ask again, and the list shows it if it does. */
+// Stop cuts the connections; the client is free to ask again, and the list shows it if it does.
 const useStop = ({ stream }: UseStopProps) => {
   const queryClient = useQueryClient()
   return useMutation({
@@ -244,7 +244,7 @@ const useStop = ({ stream }: UseStopProps) => {
 
 type CardTopProps = { stream: LiveStream; title: string }
 
-/** A card's picture, its name and who is asking for it, from where. */
+// A card's picture, its name and who is asking for it, from where.
 const CardTop = ({ stream, title }: CardTopProps) => {
   const thumbnail = api.thumbnailUrl(stream.media)
   return (
@@ -415,12 +415,12 @@ const DownloadRow = ({ stream }: DownloadRowProps) => {
 
 type SectionProps = {
   heading: string
-  /** How many there are, or the line for none. */
+  // How many there are, or the line for none.
   summary: string
   children: ReactNode
 }
 
-/** One kind of stream under its heading and count, its cards below when it has any. */
+// One kind of stream under its heading and count, its cards below when it has any.
 const Section = ({ heading, summary, children }: SectionProps) => {
   const headingId = useId()
   return (
@@ -446,7 +446,7 @@ const isDownload = (stream: LiveStream): stream is LiveDownload =>
 
 type SectionsProps = { streams: readonly LiveStream[] }
 
-/** The streams being watched over the downloads, each kind in a section of its own. */
+// The streams being watched over the downloads, each kind in a section of its own.
 const Sections = ({ streams }: SectionsProps) => {
   const downloads = streams.filter(isDownload)
   const plays = streams.filter((stream) => !isDownload(stream))
@@ -490,7 +490,7 @@ const Sections = ({ streams }: SectionsProps) => {
   )
 }
 
-/** Two cards on their way, each a line for its name over one for its facts. */
+// Two cards on their way, each a line for its name over one for its facts.
 const RowsSkeleton = () => (
   <Loading label={STREAMS_COPY.lookingForStreams}>
     <ul className={styles.list}>
@@ -504,7 +504,7 @@ const RowsSkeleton = () => (
   </Loading>
 )
 
-/** The streams themselves, asked for only while the viewer may manage. */
+// The streams themselves, asked for only while the viewer may manage.
 const StreamsList = () => {
   const streams = useQuery(liveStreamsQuery)
   return (

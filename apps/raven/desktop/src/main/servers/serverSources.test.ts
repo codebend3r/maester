@@ -68,7 +68,7 @@ const reply = ({ status, body }: ReplyProps): ServerCallResult => ({
 
 type FakeCallsProps = { answer: (call: AllowedCall) => ServerCallResult | null }
 
-/** Calls answered by `answer`, or held until the test settles them when it gives null. */
+// Calls answered by `answer`, or held until the test settles them when it gives null.
 const fakeCalls = ({ answer }: FakeCallsProps) => {
   const made: { call: AllowedCall }[] = []
   type CallsCallProps = { call: AllowedCall }
@@ -91,7 +91,7 @@ type FakeRelayProps = {
   isOpenFailing?: boolean
 }
 
-/** A relay that answers fixed URLs, keeping what it was asked. */
+// A relay that answers fixed URLs, keeping what it was asked.
 const fakeRelay = ({ refusal = null, isOpenFailing = false }: FakeRelayProps) => {
   const opened: Parameters<MediaRelay['open']>[0][] = []
   const closed: string[] = []
@@ -123,9 +123,9 @@ type SetupProps = {
   ticket?: TicketOutcome
   refusal?: ReturnType<MediaRelay['refusalOf']>
   isOpenFailing?: boolean
-  /** The media origin picked; unset, each server's own address. */
+  // The media origin picked; unset, each server's own address.
   origin?: MediaOrigin
-  /** What the server says of remote play; unset, nothing. */
+  // What the server says of remote play; unset, nothing.
   remote?: RemotePlayback
 }
 
@@ -549,7 +549,7 @@ describe('resolve away from home', () => {
 
   type AnswerOfProps = { bitrate: number | null }
 
-  /** The server: the tracks, and the title at `bitrate`. */
+  // The server: the tracks, and the title at `bitrate`.
   const answerOf =
     ({ bitrate }: AnswerOfProps) =>
     (call: AllowedCall): ServerCallResult =>

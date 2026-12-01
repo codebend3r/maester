@@ -22,7 +22,7 @@ const albumWordOf = (count: number): string => (count === 1 ? 'album' : 'albums'
 
 type CouldNotProps = { verb: string; message: string }
 
-/** The words of the owner's settings, the web's Admin page's own. */
+// The words of the owner's settings, the web's Admin page's own.
 export const ADMIN_COPY = {
   heading: 'Admin',
   help: 'How the server works for every viewer. Only the owner sees these.',
@@ -77,7 +77,7 @@ export const ADMIN_COPY = {
   tabLabel: ({ status, count }: TabLabelProps) => `${status} (${count})`,
 } as const
 
-/** What each value of a server playback setting is called, as the web's Admin names it. */
+// What each value of a server playback setting is called, as the web's Admin names it.
 export const DIRECT_PLAY_LABELS = {
   [DIRECT_PLAYS.auto]: 'When the browser can',
   [DIRECT_PLAYS.force]: 'Always',
@@ -119,7 +119,7 @@ export const ENCODER_NAMES = {
   videotoolbox: 'VideoToolbox',
 } as const
 
-/** The tabs of the web's Users section, each a list here. */
+// The tabs of the web's Users section, each a list here.
 export const MEMBER_STATUS_LABELS = {
   [MEMBER_STATUSES.pending]: 'Pending',
   [MEMBER_STATUSES.approved]: 'Approved',
@@ -134,7 +134,7 @@ export const NOBODY_LABELS = {
   [MEMBER_STATUSES.suspended]: 'No one is suspended.',
 } as const
 
-/** Remote Access's words, the web's where the app shows the same thing, to read only. */
+// Remote Access's words, the web's where the app shows the same thing, to read only.
 export const REMOTE_ACCESS_COPY = {
   heading: 'Remote Access',
   help: 'How raven is reached from outside your home network. Change it in raven on the web or the desktop.',
@@ -173,7 +173,7 @@ export const REACHABILITY_PROBLEM_COPY = {
     'The check from outside could not run. Try again in a moment.',
 } as const satisfies Record<ReachabilityProblem, string>
 
-/** A library's long actions, the web's library actions' words. */
+// A library's long actions, the web's library actions' words.
 export const LIBRARY_ACTIONS_COPY = {
   quickScan: 'Quick scan',
   fullScan: 'Full scan',

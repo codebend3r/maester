@@ -54,7 +54,7 @@ const useStyles = themedStyles((colours) =>
 
 type BarButtonProps = { label: string; onPress: () => void }
 
-/** Play or Pause, or Next, beside the strip's words: its word, with room round it for a thumb. */
+// Play or Pause, or Next, beside the strip's words: its word, with room round it for a thumb.
 const BarButton = ({ label, onPress }: BarButtonProps) => {
   const music = useMusicStyles()
   const styles = useStyles()

@@ -32,9 +32,9 @@ type PosterFrameProps = {
   media: MediaItem
   poster?: ItemSummary | null
   sizes: PosterSizes
-  /** Off where the card's note already says. */
+  // Off where the card's note already says.
   withWatched?: boolean
-  /** On where the poster is large enough to carry the heart as well. */
+  // On where the poster is large enough to carry the heart as well.
   withFavourite?: boolean
 }
 
@@ -62,15 +62,15 @@ export const PosterFrame = ({
 
 type PosterCardProps = {
   media: MediaItem
-  /** The item whose poster the card shows, when not the video's own: an episode's season. */
+  // The item whose poster the card shows, when not the video's own: an episode's season.
   poster?: ItemSummary | null
-  /** How wide the list holding the card shows its poster. */
+  // How wide the list holding the card shows its poster.
   sizes: PosterSizes
-  /** What the library matches its files to, for the menu's Fix match. */
+  // What the library matches its files to, for the menu's Fix match.
   matchType?: MatchItemType | null
-  /** The order the listing is in, whose value the card shows. */
+  // The order the listing is in, whose value the card shows.
   sort?: MediaSort
-  /** Whose score the card shows among its facts; none when absent. */
+  // Whose score the card shows among its facts; none when absent.
   ratingsSource?: RatingSource
 }
 

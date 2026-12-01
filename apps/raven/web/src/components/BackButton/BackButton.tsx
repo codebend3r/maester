@@ -7,13 +7,13 @@ import { COMMON_COPY } from '@/lib/copy'
 import { APP_PATHS } from '@/lib/appPaths'
 import { MUSIC_PATHS } from '@/lib/musicPaths'
 
-/** Where a page goes back to when nothing of the app is behind it, and what it is called. */
+// Where a page goes back to when nothing of the app is behind it, and what it is called.
 export type BackFallback = { to: string; label: string }
 
-/** The way back for a page that hangs off the home page. */
+// The way back for a page that hangs off the home page.
 export const HOME = { to: APP_PATHS.home, label: COMMON_COPY.home } as const satisfies BackFallback
 
-/** Which way back there is: the app's own history, the fallback, or none. */
+// Which way back there is: the app's own history, the fallback, or none.
 const BACK_WAYS = { history: 'history', fallback: 'fallback', none: 'none' } as const
 
 type BackWay = (typeof BACK_WAYS)[keyof typeof BACK_WAYS]
@@ -68,10 +68,10 @@ type BackButtonProps = {
 
 type HasHomeButtonProps = { way: BackWay; fallback: BackFallback | null; pathname: string }
 
-/** The Homes a way back may already lead to: raven's own, and the music mode's. */
+// The Homes a way back may already lead to: raven's own, and the music mode's.
 const HOMES: ReadonlySet<string> = new Set([APP_PATHS.home, MUSIC_PATHS.root])
 
-/** Whether a Home button stands beside the way back: not on Home, nor where the way back already goes to a Home. */
+// Whether a Home button stands beside the way back: not on Home, nor where the way back already goes to a Home.
 const hasHomeButton = ({ way, fallback, pathname }: HasHomeButtonProps): boolean => {
   if (pathname === APP_PATHS.home || way === BACK_WAYS.none) return false
   return way === BACK_WAYS.history || !HOMES.has(fallback?.to ?? APP_PATHS.home)

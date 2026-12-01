@@ -8,10 +8,10 @@ import { isTabletLayout } from '@/layouts/tabletKit'
 import { LIBRARY_COPY } from '@/screens/copy'
 import { RelockButton } from '@/screens/LockedLibrary'
 
-/** What a page's button shows: the page's name, and the web's icon for it. */
+// What a page's button shows: the page's name, and the web's icon for it.
 export type PageTab = { name: string; icon: IconName }
 
-/** A main page, and what it is called as an iPad's tab beside the library's name. */
+// A main page, and what it is called as an iPad's tab beside the library's name.
 export type MainPage<P extends string> = { page: P; label: string }
 
 /**
@@ -21,7 +21,7 @@ export type MainPage<P extends string> = { page: P; label: string }
 const tabbedPagesOf = <P extends string>(frame: PageFrame<P>): readonly MainPage<P>[] =>
   isTabletLayout() ? (frame.mainPages ?? []) : []
 
-/** The grid's tabs: an iPad's main pages, in the order the frame names them. */
+// The grid's tabs: an iPad's main pages, in the order the frame names them.
 export const pageTabsOf = <P extends string>(frame: PageFrame<P>): GridTab[] =>
   tabbedPagesOf(frame).map(({ page, label }) => ({
     key: page,
@@ -40,7 +40,7 @@ export type PageFrame<P extends string> = {
   page: P
   pages: readonly P[]
   tabs: Record<P, PageTab>
-  /** The pages an iPad draws as tabs beside the library's name, in the tabs' order; a music library names none. */
+  // The pages an iPad draws as tabs beside the library's name, in the tabs' order; a music library names none.
   mainPages?: readonly MainPage<P>[]
   onChange: (page: P) => void
   library: LibraryRecord
@@ -49,7 +49,7 @@ export type PageFrame<P extends string> = {
 
 type PageTogglesProps<P extends string> = { frame: PageFrame<P> }
 
-/** A press to each of the other pages, each named for where it goes, but those the tabs hold. */
+// A press to each of the other pages, each named for where it goes, but those the tabs hold.
 const PageToggles = <P extends string>({ frame }: PageTogglesProps<P>) => {
   const tabbed = new Set(tabbedPagesOf(frame).map(({ page }) => page))
   return frame.pages
@@ -67,7 +67,7 @@ const PageToggles = <P extends string>({ frame }: PageTogglesProps<P>) => {
 
 type PageToolsProps<P extends string> = {
   frame: PageFrame<P>
-  /** The page's own buttons, between the page toggles and Lock. */
+  // The page's own buttons, between the page toggles and Lock.
   children?: ReactNode
 }
 

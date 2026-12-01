@@ -3,24 +3,24 @@ import { fileURLToPath } from 'node:url'
 import { Glob } from 'bun'
 import { WREN_ROUTES, WREN_WEB_ONLY_ROUTES } from '@/routes'
 
-/** The phone and tablet apps' expo-router tree, whose every file but a layout is a page. */
+// The phone and tablet apps' expo-router tree, whose every file but a layout is a page.
 const APP_DIR = fileURLToPath(new URL('../../wren-app/app', import.meta.url))
 
 const ROUTE_FILES = new Glob('**/*.tsx')
 
-/** A layout frames the pages beside it and is no page itself. */
+// A layout frames the pages beside it and is no page itself.
 const LAYOUT = '_layout'
 
-/** The file expo-router serves at its folder's own path. */
+// The file expo-router serves at its folder's own path.
 const INDEX = 'index'
 
-/** A group, `(tabs)`, sorts files without showing in the path. */
+// A group, `(tabs)`, sorts files without showing in the path.
 const isGroup = (segment: string): boolean => /^\(.+\)$/.test(segment)
 
-/** A param, `[id]` in a file's name, is `:id` in a web route. */
+// A param, `[id]` in a file's name, is `:id` in a web route.
 const webSegmentOf = (segment: string): string => segment.replace(/^\[(.+)\]$/, ':$1')
 
-/** The path a route file is served at, in the shape the web's routes are written in. */
+// The path a route file is served at, in the shape the web's routes are written in.
 const pathOf = (file: string): string => {
   const segments = file
     .replace(/\.tsx$/, '')

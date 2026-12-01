@@ -6,7 +6,7 @@ import { promisify } from 'node:util'
 import { MakerBase, type MakerOptions } from '@electron-forge/maker-base'
 import type { ForgePlatform } from '@electron-forge/shared-types'
 
-/*
+/**
  * Makes the dmg with macOS's own `ditto` and `hdiutil` rather than
  * `@electron-forge/maker-dmg`, whose `appdmg` backend needs node-gyp addons that Bun never
  * builds. Each desktop app's forge.config.ts makes one with its own file stem.
@@ -14,10 +14,10 @@ import type { ForgePlatform } from '@electron-forge/shared-types'
 
 export const PLATFORMS = { darwin: 'darwin' } as const satisfies Record<string, NodeJS.Platform>
 
-/** The macOS tools the dmg is made with. */
+// The macOS tools the dmg is made with.
 export const DMG_TOOLS = { ditto: 'ditto', hdiutil: 'hdiutil' } as const
 
-/** What a dmg's file is named from: `<stem>-<version>-<arch>.dmg`. */
+// What a dmg's file is named from: `<stem>-<version>-<arch>.dmg`.
 type DmgFileNameProps = { fileStem: string; version: string; arch: string }
 
 export const dmgFileName = ({ fileStem, version, arch }: DmgFileNameProps): string =>
@@ -56,7 +56,7 @@ export const versionOf = (packageJSON: unknown): string => {
 
 type RunCommandProps = { command: string; args: string[] }
 
-/** Runs a command to its end; rejects when it fails. */
+// Runs a command to its end; rejects when it fails.
 type RunCommand = (command: RunCommandProps) => Promise<unknown>
 
 const execFileAsync = promisify(execFile)
@@ -103,7 +103,7 @@ export const makeDmg = async ({
   return [output]
 }
 
-/** What a desktop app's dmg maker is made with: the stem its files are named by. */
+// What a desktop app's dmg maker is made with: the stem its files are named by.
 export type DmgConfig = { fileStem: string }
 
 export class MakerDmg extends MakerBase<DmgConfig> {

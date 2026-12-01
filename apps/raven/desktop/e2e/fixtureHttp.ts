@@ -6,7 +6,7 @@ import { HEADERS } from '@shared/http'
 // Only parses a request's own path and query; nothing is ever fetched from it.
 export const URL_BASE = 'http://fixture.invalid'
 
-/** A request's path and query, split as the server reads them; one it cannot read names nothing. */
+// A request's path and query, split as the server reads them; one it cannot read names nothing.
 export const partsOf = (url: string): { pathname: string; query: URLSearchParams } => {
   if (!URL.canParse(url, URL_BASE)) return { pathname: '', query: new URLSearchParams() }
   const parsed = new URL(url, URL_BASE)
@@ -34,14 +34,14 @@ export const fieldOf = ({ body, name }: FieldOfProps): string | null => {
   return isString(field) ? field : null
 }
 
-/** The CORS headers the stand-in Auth answers the page's cross-origin calls with, as Supabase does. */
+// The CORS headers the stand-in Auth answers the page's cross-origin calls with, as Supabase does.
 const CORS_HEADERS = {
   allowOrigin: 'access-control-allow-origin',
   allowMethods: 'access-control-allow-methods',
   allowHeaders: 'access-control-allow-headers',
 } as const
 
-/** The preflight a browser sends before a cross-origin call with headers of its own. */
+// The preflight a browser sends before a cross-origin call with headers of its own.
 export const PREFLIGHT_METHOD = 'OPTIONS'
 
 type AllowCrossOriginProps = {
@@ -49,7 +49,7 @@ type AllowCrossOriginProps = {
   origin: string
 }
 
-/** Lets `origin` call what `response` answers, with the headers supabase-js sends. */
+// Lets `origin` call what `response` answers, with the headers supabase-js sends.
 export const allowCrossOrigin = ({ response, origin }: AllowCrossOriginProps): void => {
   response.setHeader(CORS_HEADERS.allowOrigin, origin)
   response.setHeader(CORS_HEADERS.allowMethods, 'GET, POST, PUT, DELETE, OPTIONS')

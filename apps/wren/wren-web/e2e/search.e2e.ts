@@ -7,7 +7,7 @@ import { WREN_ROUTES } from '@/routes'
 const { album } = FIXTURE_SERVER
 const [, secondTrack] = album.tracks
 
-/** A word only the second track's title holds, and one only the album's does. */
+// A word only the second track's title holds, and one only the album's does.
 const [SONG_WORD] = secondTrack.split(' ')
 const [ALBUM_WORD] = album.title.split(' ')
 const NO_MATCH = 'zzzz'

@@ -21,7 +21,7 @@ const CONTROLS = [
   { action: WINDOW_ACTIONS.close, label: COMMON_COPY.close, icon: 'close' },
 ] as const satisfies readonly { action: WindowAction; label: string; icon: IconName }[]
 
-/** The page draws the controls itself. */
+// The page draws the controls itself.
 const DrawnControls = () => {
   const { client } = useDesktop()
   const isShown = useWindowChrome((state) => state.isShown)
@@ -46,7 +46,7 @@ const DrawnControls = () => {
   )
 }
 
-/** The system draws the controls, as macOS's traffic lights. */
+// The system draws the controls, as macOS's traffic lights.
 const SystemControls = () => null
 
 const CONTROLS_BY_CHROME = {

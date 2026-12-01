@@ -16,16 +16,16 @@ import { AudioReader } from '@/music/audioReader'
 import { LrclibClient, LrclibError, type LrclibLyrics } from '@/music/lrclibClient'
 import { MusicRepository } from '@/music/musicRepository'
 
-/** The extension of the synced lyrics file kept beside a track, with the track's own name. */
+// The extension of the synced lyrics file kept beside a track, with the track's own name.
 const SIDECAR_EXTENSION = '.lrc'
 
-/** `song.flac`'s sidecar, `song.lrc`. */
+// `song.flac`'s sidecar, `song.lrc`.
 const sidecarOf = (path: string): string =>
   `${path.slice(0, path.length - extname(path).length)}${SIDECAR_EXTENSION}`
 
 type FromLrclibProps = LrclibLyrics
 
-/** The lyrics LRCLIB keeps, as a client reads them: its LRC file first, else its plain text. */
+// The lyrics LRCLIB keeps, as a client reads them: its LRC file first, else its plain text.
 const fromLrclib = ({ synced, plain }: FromLrclibProps): Lyrics => {
   const timed =
     synced === null ? NO_LYRICS : lyricsOfText({ text: synced, source: LYRICS_SOURCES.lrclib })
@@ -48,7 +48,7 @@ type TrackLyricsAskLrclibProps = { track: Track }
 @Injectable()
 export class TrackLyrics {
   private readonly logger = new Logger(TrackLyrics.name)
-  /** LRCLIB calls in flight, by track, so two asks for one track make one call. */
+  // LRCLIB calls in flight, by track, so two asks for one track make one call.
   private readonly asking = new Map<number, Promise<Lyrics>>()
 
   constructor(
@@ -63,7 +63,7 @@ export class TrackLyrics {
     return this.database.db
   }
 
-  /** The track's lyrics, or null when `mediaId` is no track. */
+  // The track's lyrics, or null when `mediaId` is no track.
   async of(mediaId: number): Promise<Lyrics | null> {
     const file = this.index.fileOf(mediaId)
     const track = this.music.tracks([mediaId]).get(mediaId)
@@ -93,7 +93,7 @@ export class TrackLyrics {
     return asked
   }
 
-  /** LRCLIB's lyrics for the track, kept for next time; none, uncached, while LRCLIB is away. */
+  // LRCLIB's lyrics for the track, kept for next time; none, uncached, while LRCLIB is away.
   private async askLrclib({ track }: TrackLyricsAskLrclibProps): Promise<Lyrics> {
     const [artist] = track.artists
     if (artist === undefined || track.duration === null) return NO_LYRICS

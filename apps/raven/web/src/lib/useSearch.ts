@@ -6,7 +6,7 @@ import { handled } from '@/lib/handled'
 
 type UseAddressSearchProps = {
   page?: string
-  /** The address follows only what Enter asked for, or an emptied box, while the box suggests on the pause. */
+  // The address follows only what Enter asked for, or an emptied box, while the box suggests on the pause.
   shouldWaitForEnter?: boolean
 }
 

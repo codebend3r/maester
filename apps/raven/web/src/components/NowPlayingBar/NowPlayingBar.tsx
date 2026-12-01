@@ -133,7 +133,7 @@ export const NowPlayingBar = () => {
   return useIsBarShown() && track !== null && <PlayingStrip track={track} />
 }
 
-/** Whether the bar shows: while a track is queued, anywhere but Now Playing. */
+// Whether the bar shows: while a track is queued, anywhere but Now Playing.
 export const useIsBarShown = (): boolean => {
   const isQueued = useAudioQueue(hasPlayingTrackOf)
   const { pathname } = useLocation()

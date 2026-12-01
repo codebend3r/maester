@@ -4,12 +4,12 @@ const PAGE_EVENTS = { load: 'load' } as const
 
 const READY_STATES = { complete: 'complete' } as const
 
-/** The part of the browser's `ServiceWorkerContainer` the page uses. */
+// The part of the browser's `ServiceWorkerContainer` the page uses.
 type WorkerContainer = {
   register: (path: string, options: RegistrationOptions) => Promise<unknown>
 }
 
-/** The part of `window` the start reads: its workers, whether it has loaded, its load event. */
+// The part of `window` the start reads: its workers, whether it has loaded, its load event.
 type WorkerPage = {
   navigator: { serviceWorker?: WorkerContainer }
   document: { readyState: DocumentReadyState }
@@ -18,9 +18,9 @@ type WorkerPage = {
 
 type StartServiceWorkerProps = {
   target: WorkerPage
-  /** Only a build has `/sw.js`; the dev server serves no worker. */
+  // Only a build has `/sw.js`; the dev server serves no worker.
   isProduction: boolean
-  /** Raven serves the page itself from its loopback host and keeps its own offline shell. */
+  // Raven serves the page itself from its loopback host and keeps its own offline shell.
   isDesktop: boolean
 }
 

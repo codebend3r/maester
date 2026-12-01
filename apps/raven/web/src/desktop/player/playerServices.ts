@@ -17,10 +17,10 @@ import { type DownloadsPage, playPathOf } from '@/desktop/paths'
 import { useWindowChrome } from '@/stores/windowChrome'
 import { NO_HOST_EXTRAS, NO_TITLE_EXTRAS } from '@raven/ui/headless'
 
-/** What the page leaves in `location.state` when it opens a file: the files to play after it. */
+// What the page leaves in `location.state` when it opens a file: the files to play after it.
 export const isPlayState = object({ queue: listOf(isOpaqueId) })
 
-/** Which engine plays a file, and for the html one, why: the native one never started, or it stopped. */
+// Which engine plays a file, and for the html one, why: the native one never started, or it stopped.
 export const ENGINE_USES = { native: 'native', fallback: 'fallback', stopped: 'stopped' } as const
 
 export type EngineUse = (typeof ENGINE_USES)[keyof typeof ENGINE_USES]
@@ -34,10 +34,10 @@ export const ENGINE_NOTES = {
 export const ENGINE_MOVED =
   "Raven's video engine stopped, so this video moved to the built-in player."
 
-/** What the Playback menu's Video Info says when the built-in player, which has no overlay, plays. */
+// What the Playback menu's Video Info says when the built-in player, which has no overlay, plays.
 export const STATS_UNAVAILABLE = 'Video info is not available in the built-in player.'
 
-/** The Playback menu's actions as the player's own; Next is the page's, not the player's. */
+// The Playback menu's actions as the player's own; Next is the page's, not the player's.
 export const playerActionFor = (action: MenuPlayerAction): PlayerAction | null => {
   switch (action) {
     case MENU_PLAYER_ACTIONS.togglePlay:
@@ -131,11 +131,11 @@ type FileServicesForProps = {
   client: DesktopClient
   menu: MenuHub
   engine: EngineUse
-  /** The Downloads a download goes back to: raven's, or the music mode's it was opened from. */
+  // The Downloads a download goes back to: raven's, or the music mode's it was opened from.
   downloadsPage: DownloadsPage
 }
 
-/** A download's services, as main described its file. */
+// A download's services, as main described its file.
 export const fileServicesFor = ({
   file,
   client,

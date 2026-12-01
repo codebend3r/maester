@@ -41,7 +41,7 @@ import { renderWithProviders } from '@/test/render'
 
 const MOVIE = mediaItem({ id: 7, container: CONTAINERS.mp4, size: 10, duration: 600, item: null })
 
-/** What stands in for the download's player, so a test sees the page went to it. */
+// What stands in for the download's player, so a test sees the page went to it.
 const PLAYING = 'Download playing'
 
 const serverOf = (props: Parameters<typeof fakeServer>[0] = {}) =>

@@ -7,7 +7,7 @@ import { Titled } from '@/pages/SettingsPage/Titled'
 import { SETTINGS_COPY } from '@/pages/SettingsPage/copy'
 import styles from '@/pages/SettingsPage/SettingsPage.module.scss'
 
-/** Every value a setting takes, with its words; a value added in `@raven/core` cannot go unlabelled. */
+// Every value a setting takes, with its words; a value added in `@raven/core` cannot go unlabelled.
 export type Choices<V extends string | number> = Record<V, { label: string; hint: string }>
 
 type SettingProps<V extends string | number> = {
@@ -17,11 +17,11 @@ type SettingProps<V extends string | number> = {
   choices: Choices<V>
   value: V
   onChange: (value: V) => void
-  /** What follows the cards inside the setting's group. */
+  // What follows the cards inside the setting's group.
   children?: ReactNode
 }
 
-/** One setting as a group of radio cards, each with a line saying what it means; the chosen one is filled. */
+// One setting as a group of radio cards, each with a line saying what it means; the chosen one is filled.
 export const Setting = <V extends string | number>({
   label,
   icon,
@@ -58,7 +58,7 @@ export const Setting = <V extends string | number>({
 
 type SettingsSkeletonProps = { count: number }
 
-/** `count` settings on their way: each a title over a card or two. */
+// `count` settings on their way: each a title over a card or two.
 export const SettingsSkeleton = ({ count }: SettingsSkeletonProps) =>
   Array.from({ length: count }, (_, index) => (
     <span key={index} className={styles.choices}>

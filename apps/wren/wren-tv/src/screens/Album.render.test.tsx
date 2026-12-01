@@ -49,7 +49,7 @@ const ALBUM_URL = pagePathOf({ page: WREN_PAGES.album, id: OK_COMPUTER.id })
 
 const SOURCE = { kind: QUEUE_SOURCE_KINDS.album, id: OK_COMPUTER.id }
 
-/** Opens Airbag's menu from its More, then Add to playlist. */
+// Opens Airbag's menu from its More, then Add to playlist.
 const openAddToPlaylist = async () => {
   await fireEvent.press(await screen.findByRole('button', { name: KIT_COPY.more(AIRBAG.title) }))
   await fireEvent.press(await screen.findByRole('button', { name: TRACK_MENU_COPY.addToPlaylist }))

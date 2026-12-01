@@ -12,20 +12,20 @@ import { APP_ICONS } from '@/theme/icons'
 
 const MARK_ICON = 24
 
-/** Where a mark stands: in the middle for a skip, of the picture or of an album's cover, or along the top for a hold. */
+// Where a mark stands: in the middle for a skip, of the picture or of an album's cover, or along the top for a hold.
 const MARK_PLACES = { centre: 'centre', top: 'top' } as const
 
 type MarkPlace = (typeof MARK_PLACES)[keyof typeof MARK_PLACES]
 
 type SideLook = {
   icon: IconName
-  /** What a skip that way is called aloud, by its seconds. */
+  // What a skip that way is called aloud, by its seconds.
   skipped: (seconds: number) => string
-  /** What a finger held on that side is called aloud, by its speed. */
+  // What a finger held on that side is called aloud, by its speed.
   held: (rate: number) => string
 }
 
-/** Each side of the picture as its marks show it: back on the left, forward on the right. */
+// Each side of the picture as its marks show it: back on the left, forward on the right.
 const SIDE_LOOKS = {
   [-1]: {
     icon: APP_ICONS.rewind,
@@ -45,11 +45,11 @@ type PictureMarkProps = {
   label: string
   place: MarkPlace
   isFading: boolean
-  /** The safe area's padding, so the mark keeps clear of the screen's edges. */
+  // The safe area's padding, so the mark keeps clear of the screen's edges.
   sides: ViewStyle
 }
 
-/** A mark on the player's glass over the picture or a cover. Said aloud as it appears. */
+// A mark on the player's glass over the picture or a cover. Said aloud as it appears.
 const PictureMark = ({ icon, text, label, place, isFading, sides }: PictureMarkProps) => {
   const styles = useStyles()
   const colour = useTheme((theme) => theme.overPicture.text)
@@ -98,7 +98,7 @@ export const SkipMark = ({ step, sides }: SkipMarkProps) => {
 
 type HoldMarkProps = Pick<PictureMarkProps, 'sides'> & { side: TouchSide }
 
-/** The speed a held finger plays at, along the top for as long as it is held. */
+// The speed a held finger plays at, along the top for as long as it is held.
 export const HoldMark = ({ side, sides }: HoldMarkProps) => (
   <PictureMark
     icon={SIDE_LOOKS[side].icon}
@@ -110,10 +110,10 @@ export const HoldMark = ({ side, sides }: HoldMarkProps) => (
   />
 )
 
-/** How strongly the wash over a tapped half shows at its brightest, 0 to 1. */
+// How strongly the wash over a tapped half shows at its brightest, 0 to 1.
 const AREA_WASH = 0.16
 
-/** What a test finds the wash over a tapped half by. */
+// What a test finds the wash over a tapped half by.
 export const TAP_AREA_TEST_ID = 'tap-area-flash'
 
 type TapAreaFlashProps = { side: TouchSide }

@@ -6,7 +6,7 @@ import { IconButton } from '@/ui/IconButton/IconButton'
 
 type QueueToggleProps = { isOn: boolean; icon: WrenIconName; label: string; onPress: () => void }
 
-/** A toggle in Up next's head: red on a soft red circle while on, quiet while off. */
+// A toggle in Up next's head: red on a soft red circle while on, quiet while off.
 function QueueToggle({ isOn, icon, label, onPress }: QueueToggleProps) {
   return (
     <IconButton
@@ -20,7 +20,7 @@ function QueueToggle({ isOn, icon, label, onPress }: QueueToggleProps) {
   )
 }
 
-/** Shuffle, the queue's. */
+// Shuffle, the queue's.
 export function ShuffleToggle() {
   const isShuffled = useAudioQueue((store) => store.queue.isShuffled)
   const toggleShuffle = useAudioQueue((store) => store.toggleShuffle)

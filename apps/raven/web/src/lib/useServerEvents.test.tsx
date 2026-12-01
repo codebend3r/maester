@@ -11,7 +11,7 @@ import { MELEYS_ID, MELEYS_ORIGIN } from '@/test/servers'
 import { AUTH_SCHEME, ROUTES } from '@raven/core'
 import { HEADERS } from '@shared/http'
 
-/** A stream the page opened through fetch: where, and the Bearer it sent. */
+// A stream the page opened through fetch: where, and the Bearer it sent.
 type AskedStream = { url: string; authorization: string | null }
 
 const render = () => {
@@ -24,7 +24,7 @@ const render = () => {
   return { client, ...renderHook(() => useServerEvents(), { wrapper }) }
 }
 
-/** The stream the page opened `index`th, failing the test when there is none. */
+// The stream the page opened `index`th, failing the test when there is none.
 const stream = (index: number): FakeEventSource => {
   const opened = FakeEventSource.opened[index]
   if (!opened) throw new Error(`No stream ${index} was opened`)

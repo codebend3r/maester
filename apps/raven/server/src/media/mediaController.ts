@@ -98,7 +98,7 @@ type ReadFileProps = { path: string; start?: number; end?: number }
 const readFile = ({ path, start, end }: ReadFileProps) =>
   createReadStream(path, { start, end, highWaterMark: READ_CHUNK })
 
-/** What a client is told when the file stays put. Never the path: that stays server-side. */
+// What a client is told when the file stays put. Never the path: that stays server-side.
 const deleteFailure = (error: unknown): string => {
   const code = errorCode(error)
   if (code === ERROR_CODES.erofs) {
@@ -112,13 +112,13 @@ const deleteFailure = (error: unknown): string => {
 
 const MISSING_FILE = 'The file is no longer on disk'
 
-/** What a copy's download is counted as among the streams: the picture copied, or encoded again. */
+// What a copy's download is counted as among the streams: the picture copied, or encoded again.
 const DEVICE_DOWNLOAD_MODES = {
   [DEVICE_DOWNLOAD_VARIANTS.copy]: PLAYBACK_MODES.remux,
   [DEVICE_DOWNLOAD_VARIANTS.sdr]: PLAYBACK_MODES.transcode,
 } as const satisfies Record<DeviceDownloadVariant, PlaybackMode>
 
-/** The copy `?variant=` names, the picture's own when it names none, or a 400. */
+// The copy `?variant=` names, the picture's own when it names none, or a 400.
 const deviceDownloadVariantOf = (asked: unknown): DeviceDownloadVariant => {
   if (asked === undefined) return DEFAULT_DEVICE_DOWNLOAD_VARIANT
   if (!isDeviceDownloadVariant(asked)) {
@@ -131,7 +131,7 @@ const deviceDownloadVariantOf = (asked: unknown): DeviceDownloadVariant => {
 
 type MediaControllerFindProps = { id: number; account: AccountKey }
 
-/** A media's indexed file and what it is on disk now, which may have changed since the last scan. */
+// A media's indexed file and what it is on disk now, which may have changed since the last scan.
 type MediaSource = { file: MediaFile; source: Stats }
 
 type MediaControllerSendRangesProps = {
@@ -143,7 +143,7 @@ type MediaControllerSendRangesProps = {
   purpose: unknown
   request: FastifyRequest
   reply: FastifyReply
-  /** Runs once the response has closed, or at once when it never opens. */
+  // Runs once the response has closed, or at once when it never opens.
   onEnd?: () => void
 }
 
@@ -179,7 +179,7 @@ export class MediaController {
     return item
   }
 
-  /** The file as it is on disk, for what is made of it; 404 when the index names one that is gone. */
+  // The file as it is on disk, for what is made of it; 404 when the index names one that is gone.
   private async sourceOf(id: number): Promise<MediaSource> {
     const file = this.index.requireFile(id)
     const source = await stat(file.path).catch(() => null)
@@ -219,7 +219,7 @@ export class MediaController {
     })
   }
 
-  /** Where the file lives, for the card's menu: the one call that hands a client a path. */
+  // Where the file lives, for the card's menu: the one call that hands a client a path.
   @AdminOnly()
   @Get(':id/location')
   location(@Param(ROUTE_PARAMS.id, ParseIntPipe) id: number): MediaLocation {

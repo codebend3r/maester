@@ -11,7 +11,7 @@ export const DEVICE_DOWNLOAD_PATHS = {
   file: '/api/media/:id/device-download/file',
 } as const
 
-/** The placeholders `DEVICE_DOWNLOAD_PATHS` name. */
+// The placeholders `DEVICE_DOWNLOAD_PATHS` name.
 export const DEVICE_DOWNLOAD_PARAMS = { id: 'id' } as const
 
 /**
@@ -26,13 +26,13 @@ export const isDeviceDownloadVariant = oneOf(Object.values(DEVICE_DOWNLOAD_VARIA
 
 export type DeviceDownloadVariant = Infer<typeof isDeviceDownloadVariant>
 
-/** The query parameter both routes take to name the copy; without it the copy is `copy`. */
+// The query parameter both routes take to name the copy; without it the copy is `copy`.
 export const DEVICE_DOWNLOAD_VARIANT_PARAM = 'variant'
 
-/** The copy a client that names none gets, as the apps shipped before `sdr` ask. */
+// The copy a client that names none gets, as the apps shipped before `sdr` ask.
 export const DEFAULT_DEVICE_DOWNLOAD_VARIANT = DEVICE_DOWNLOAD_VARIANTS.copy
 
-/** Where the server's MP4 copy of a video stands. */
+// Where the server's MP4 copy of a video stands.
 export const DEVICE_DOWNLOAD_STATES = {
   preparing: 'preparing',
   ready: 'ready',

@@ -10,7 +10,7 @@ import { WrenIcon } from '@/ui/WrenIcon'
 
 type StorageLimitGb = (typeof STORAGE_LIMITS_GB)[number]
 
-/** A storage limit as Settings says it: "Off", or "5 GB". */
+// A storage limit as Settings says it: "Off", or "5 GB".
 export const storageLimitLabelOf = (gigabytes: StorageLimitGb): string =>
   gigabytes === null ? STORAGE_COPY.off : STORAGE_COPY.gigabytes(gigabytes)
 
@@ -28,7 +28,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type StorageLimitSheetProps = { isOpen: boolean; onClose: () => void }
 
-/** The storage limits to pick from, the one kept checked; picking one keeps it and closes. */
+// The storage limits to pick from, the one kept checked; picking one keeps it and closes.
 export function StorageLimitSheet({ isOpen, onClose }: StorageLimitSheetProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()

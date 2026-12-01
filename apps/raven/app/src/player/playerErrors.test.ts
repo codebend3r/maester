@@ -13,7 +13,7 @@ import {
 
 const CORE_MEDIA = APPLE_ERROR_DOMAINS.coreMedia
 
-/** Failures that are no HTTP answer: AVFoundation's own codes, and ExoPlayer's decoder failing to start. */
+// Failures that are no HTTP answer: AVFoundation's own codes, and ExoPlayer's decoder failing to start.
 const OTHER_FAILURES = {
   avFoundationDomain: 'AVFoundationErrorDomain',
   cannotDecode: -11821,
@@ -21,10 +21,10 @@ const OTHER_FAILURES = {
 } as const
 const AV_FOUNDATION = OTHER_FAILURES.avFoundationDomain
 
-/** The statuses the server lets go of a source with, and two it fails one with. */
+// The statuses the server lets go of a source with, and two it fails one with.
 const { unauthorized, forbidden, notFound, conflict, locked, failed } = STATUSES
 
-/** What AVPlayer reports through `react-native-video` on iOS and tvOS. */
+// What AVPlayer reports through `react-native-video` on iOS and tvOS.
 const apple = (error: OnVideoErrorData['error']): OnVideoErrorData => ({ error, target: 12 })
 
 type ExoProps = {
@@ -32,7 +32,7 @@ type ExoProps = {
   code?: string
 }
 
-/** What ExoPlayer reports through `react-native-video` on Android TV for an HTTP status. */
+// What ExoPlayer reports through `react-native-video` on Android TV for an HTTP status.
 const exo = ({ status, code = EXO_ERROR_CODES.badHttpStatus }: ExoProps) => ({
   error: {
     errorString: 'ExoPlaybackException: ERROR_CODE_IO_BAD_HTTP_STATUS',
@@ -51,7 +51,7 @@ const exo = ({ status, code = EXO_ERROR_CODES.badHttpStatus }: ExoProps) => ({
   },
 })
 
-/** What AVPlayer reported on the iOS 27 simulator once the server had forgotten its HLS session. */
+// What AVPlayer reported on the iOS 27 simulator once the server had forgotten its HLS session.
 const SESSION_GONE_ON_APPLE = apple({
   localizedRecoverySuggestion: '',
   code: URL_ERROR_HTTP_CODES.notFound,

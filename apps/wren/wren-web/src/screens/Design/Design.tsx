@@ -14,7 +14,7 @@ import styles from '@/screens/Design/Design.module.scss'
 
 type ScrollToSectionProps = { id: SectionId }
 
-/** Brings a section into view by its id, where the page holds it. */
+// Brings a section into view by its id, where the page holds it.
 const scrollToSection = ({ id }: ScrollToSectionProps) => {
   const section = document.getElementById(id)
   if (section === null) return

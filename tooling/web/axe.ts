@@ -1,7 +1,7 @@
 import { type Page, test } from '@playwright/test'
-import AxeBuilder from '@axe-core/playwright'
+import { AxeBuilder } from '@axe-core/playwright'
 
-/** The WCAG levels a page is held to: A and AA, through 2.2. */
+// The WCAG levels a page is held to: A and AA, through 2.2.
 export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] as const
 
 type AxePageProps = { page: Page }
@@ -24,7 +24,7 @@ export const expectNoAxeViolations = async ({ page }: AxePageProps) => {
 
 type AxeSuiteProps = { paths: readonly string[] }
 
-/** One test a page: opens it, lets it settle, and holds it to `expectNoAxeViolations`. */
+// One test a page: opens it, lets it settle, and holds it to `expectNoAxeViolations`.
 export const defineAxeSuite = ({ paths }: AxeSuiteProps) =>
   test.describe('Accessibility', () => {
     paths.forEach((path) => {

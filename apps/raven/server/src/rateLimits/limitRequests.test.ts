@@ -25,7 +25,7 @@ const HOME = '192.168.1.5'
 const tierOf = (request: FastifyRequest): Tier =>
   request.url === PATHS.tight ? TIERS.tight : TIERS.loose
 
-/** The tier, or null for the home network, which this server never counts. */
+// The tier, or null for the home network, which this server never counts.
 const countedTierOf = (request: FastifyRequest): Tier | null =>
   request.ip === HOME ? null : tierOf(request)
 
@@ -53,7 +53,7 @@ const boot = (): Booted => {
 
 type StatusesProps = { fastify: FastifyInstance; url: string; from: string; times: number }
 
-/** Each request's status, sent one after another so they are counted in order. */
+// Each request's status, sent one after another so they are counted in order.
 const statuses = async ({ fastify, url, from, times }: StatusesProps): Promise<number[]> =>
   Array.from({ length: times }).reduce<Promise<number[]>>(async (sent) => {
     const before = await sent

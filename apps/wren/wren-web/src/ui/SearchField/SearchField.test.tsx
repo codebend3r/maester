@@ -8,7 +8,7 @@ import { SearchField } from '@/ui/SearchField/SearchField'
 
 type HeldSearchProps = { onCancel?: () => void }
 
-/** The field as a screen holds it: by `useSearch`, which asks only once typing pauses. */
+// The field as a screen holds it: by `useSearch`, which asks only once typing pauses.
 function HeldSearch({ onCancel }: HeldSearchProps) {
   const search = useSearch()
   return (

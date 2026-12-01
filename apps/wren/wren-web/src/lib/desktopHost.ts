@@ -8,5 +8,5 @@ export const desktopServerAddress = (): string | null =>
   document.querySelector(`meta[name="${WREN_HOST_META.serverAddress}"]`)?.getAttribute('content') ??
   null
 
-/** Whether the page runs in Wren for Mac rather than a browser. */
+// Whether the page runs in Wren for Mac rather than a browser.
 export const isOnDesktop = (): boolean => desktopServerAddress() !== null

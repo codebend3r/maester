@@ -7,7 +7,7 @@ import { PageHeader } from '@/ui/PageHeader/PageHeader'
 import { SearchField } from '@/ui/SearchField/SearchField'
 import styles from '@/screens/Collection/CollectionHeader.module.scss'
 
-/** A list's search box: what is typed and what it asks for. */
+// A list's search box: what is typed and what it asks for.
 export type CollectionSearch = {
   value: string
   onChangeText: (text: string) => void
@@ -16,16 +16,16 @@ export type CollectionSearch = {
 
 type CollectionHeaderProps = {
   title: string
-  /** What sits at the title's end: New playlist. */
+  // What sits at the title's end: New playlist.
   actions?: ReactNode
   search?: CollectionSearch
-  /** How many the list holds, "1,980 albums", or null until it is known. */
+  // How many the list holds, "1,980 albums", or null until it is known.
   count: string | null
-  /** The list's choices: Sort, and on Albums Cover size. */
+  // The list's choices: Sort, and on Albums Cover size.
   tools?: ReactNode
-  /** What sits between the title and the list's tools: Play and Shuffle. */
+  // What sits between the title and the list's tools: Play and Shuffle.
   children?: ReactNode
-  /** The header's own element, for a page that measures it: the artists' A to Z rail. */
+  // The header's own element, for a page that measures it: the artists' A to Z rail.
   ref?: Ref<HTMLDivElement>
 }
 
@@ -42,7 +42,7 @@ function Search({ search }: SearchProps) {
   )
 }
 
-/*
+/**
  * The narrow header: "< Library", the title, what sits under it, the search, then the count and
  * sort. The way back is the narrow layout's alone; the sidebar is the wide one's.
  */
@@ -76,7 +76,7 @@ function PhoneHeader({
   )
 }
 
-/** The wide header: the title with the search and the choices at its end, the count under it. */
+// The wide header: the title with the search and the choices at its end, the count under it.
 function TabletHeader({
   title,
   actions,
@@ -111,7 +111,7 @@ const HEADERS = {
   [FORM_FACTORS.tablet]: TabletHeader,
 } as const satisfies Record<FormFactor, ComponentType<CollectionHeaderProps>>
 
-/** A category page's header, laid out for the narrow layout or the wide. */
+// A category page's header, laid out for the narrow layout or the wide.
 export function CollectionHeader(props: CollectionHeaderProps) {
   const Header = HEADERS[useFormFactor()]
   return <Header {...props} />

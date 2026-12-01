@@ -2,25 +2,25 @@ import type { PlayerErrorReason } from '@raven/core'
 import { MPV_END_FILE_REASONS } from '@raven/mpv'
 import { PLAYER_PHASES, type ShowingPhase } from '@/main/player/phases'
 
-/** How long before its end a file may stop and still count as having played through. */
+// How long before its end a file may stop and still count as having played through.
 export const EOF_SHORT_S = 5
 
-/** A failure the page hears: why, and the words it shows. */
+// A failure the page hears: why, and the words it shows.
 export type Failure = { reason: PlayerErrorReason; message: string }
 
-/** What a file's end comes to for the title on screen. */
+// What a file's end comes to for the title on screen.
 export const ENDINGS = {
-  /** Nothing: the title goes on as it was. */
+  // Nothing: the title goes on as it was.
   stays: 'stays',
-  /** The relay saw the server refuse the account. */
+  // The relay saw the server refuse the account.
   refused: 'refused',
-  /** The file never opened. */
+  // The file never opened.
   cannotOpen: 'cannotOpen',
-  /** The file stopped short of its end. */
+  // The file stopped short of its end.
   stopped: 'stopped',
-  /** The file played to its end. */
+  // The file played to its end.
   ended: 'ended',
-  /** mpv quit: the title is over, with nothing to tell. */
+  // mpv quit: the title is over, with nothing to tell.
   quit: 'quit',
 } as const
 
@@ -32,7 +32,7 @@ export type Ending =
   | { kind: typeof ENDINGS.ended }
   | { kind: typeof ENDINGS.quit }
 
-/** The reasons an end-file is read for; a redirect is a playlist, which ends the title its own way. */
+// The reasons an end-file is read for; a redirect is a playlist, which ends the title its own way.
 export type EndReason = Exclude<
   (typeof MPV_END_FILE_REASONS)[keyof typeof MPV_END_FILE_REASONS],
   typeof MPV_END_FILE_REASONS.redirect
@@ -59,7 +59,7 @@ const loadedEof = ({ refused, isShort }: EndFacts): Ending => {
   return isShort ? STOPPED : ENDED
 }
 
-/*
+/**
  * By the phase the title was in and why mpv ended the file. mpv reports `stop` for a file
  * replaced by a load or ended by our own stop, which belongs to a file the service already left.
  * An eof while a title opens is only the end of a stream the server refused.

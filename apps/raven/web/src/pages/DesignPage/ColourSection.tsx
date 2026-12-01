@@ -13,13 +13,13 @@ import { DESIGN_COPY } from '@/pages/DesignPage/copy'
 import { DesignSection } from '@/pages/DesignPage/DesignSection'
 import styles from '@/pages/DesignPage/ColourSection.module.scss'
 
-/** The grounds text sits on, which every swatch is measured against. */
+// The grounds text sits on, which every swatch is measured against.
 const GROUNDS = [
   { name: '--color-night', on: 'night' },
   { name: '--color-canopy', on: 'canopy' },
 ] as const
 
-/** The four colours most of a screen is made of, shown large. */
+// The four colours most of a screen is made of, shown large.
 const BAND = [
   { name: '--color-night', word: 'Night' },
   { name: '--color-canopy', word: 'Canopy' },
@@ -27,7 +27,7 @@ const BAND = [
   { name: '--color-bark', word: 'Bark' },
 ] as const
 
-/** What a theme's tile shows of it besides its ground and text. */
+// What a theme's tile shows of it besides its ground and text.
 const THEME_CHIPS = [
   '--color-canopy',
   '--color-moss',
@@ -36,7 +36,7 @@ const THEME_CHIPS = [
   '--color-leaf-bright',
 ] as const
 
-/** Body text needs 4.5:1 (WCAG AA); a ratio under it is marked as falling short. */
+// Body text needs 4.5:1 (WCAG AA); a ratio under it is marked as falling short.
 const BODY_TEXT_RATIO = 4.5
 
 const COPY = DESIGN_COPY.colour
@@ -46,7 +46,7 @@ const ratio = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 })
 const SHORT_HEX = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i
 const HEX = /^#[0-9a-f]{6}$/i
 
-/** A colour as the built stylesheet may shorten it, `#fff`, written out as `#ffffff`. */
+// A colour as the built stylesheet may shorten it, `#fff`, written out as `#ffffff`.
 const longHex = (value: string): string =>
   value.replace(SHORT_HEX, (_, red: string, green: string, blue: string) =>
     `#${red}${red}${green}${green}${blue}${blue}`.toLowerCase(),
@@ -71,7 +71,7 @@ const useWornColours = () => {
 
 type InkOnProps = { value: string; bark: string; night: string }
 
-/** Bark or night, whichever reads better on `value`. */
+// Bark or night, whichever reads better on `value`.
 const inkOn = ({ value, bark, night }: InkOnProps): string => {
   const onBark = contrastRatio({ foreground: bark, background: value }) ?? 0
   const onNight = contrastRatio({ foreground: night, background: value }) ?? 0
@@ -80,7 +80,7 @@ const inkOn = ({ value, bark, night }: InkOnProps): string => {
 
 type ContrastOfProps = { value: string; against: string }
 
-/** How a colour reads on a ground: its ratio, and whether that is enough for body text. */
+// How a colour reads on a ground: its ratio, and whether that is enough for body text.
 const contrastOf = ({ value, against }: ContrastOfProps) => {
   const measured = contrastRatio({ foreground: value, background: against })
   if (measured == null) return { text: COPY.varies, className: styles.varies }
@@ -92,7 +92,7 @@ const contrastOf = ({ value, against }: ContrastOfProps) => {
 
 type ThemeStripProps = { worn: ThemeId }
 
-/** Every theme in miniature, each tile wearing its own: the ground, the text, play and the rest. */
+// Every theme in miniature, each tile wearing its own: the ground, the text, play and the rest.
 const ThemeStrip = ({ worn }: ThemeStripProps) => (
   <div className={styles.themes}>
     <div className={styles.themesHeader}>

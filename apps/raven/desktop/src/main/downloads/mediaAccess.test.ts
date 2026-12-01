@@ -26,7 +26,7 @@ const SERVER: ServerEntry = {
 
 const NOW = 1_700_000_000_000
 
-/** A run nothing stops. */
+// A run nothing stops.
 const LIVE = new AbortController().signal
 const MINUTE_MS = 60_000
 const MB = 1_000_000
@@ -53,7 +53,7 @@ type RunProps = {
   replies: Record<string, Reply>
   answers: Record<string, PingAnswer>
   now?: number
-  /** What each account ticket mint answers. */
+  // What each account ticket mint answers.
   minted?: () => TicketOutcome
 }
 

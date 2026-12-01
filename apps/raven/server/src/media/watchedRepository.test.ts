@@ -20,7 +20,7 @@ const EVERYONE: Viewer = {
   sees: () => true,
 }
 
-/** A browser that sees every library but `hidden`. */
+// A browser that sees every library but `hidden`.
 const hiding = (hidden: number): Viewer => ({
   ...EVERYONE,
   seesLibrary: (libraryId) => libraryId !== hidden,
@@ -97,7 +97,7 @@ describe('marking cards watched', () => {
     libraryId?: number
   }
 
-  /** A movie with a file for each height, the tallest best. */
+  // A movie with a file for each height, the tallest best.
   const addMovie = ({
     title,
     heights,
@@ -112,7 +112,7 @@ describe('marking cards watched', () => {
   }
   type AddShowProps = { title: string; count: number }
 
-  /** A show of `count` episodes; the files link by `fileIn`. */
+  // A show of `count` episodes; the files link by `fileIn`.
   const addShow = ({ title, count }: AddShowProps) => {
     const { metadata } = stores()
     const showId = metadata.save({ item: fetched({ type: 'show', tmdbId: title, title }) })

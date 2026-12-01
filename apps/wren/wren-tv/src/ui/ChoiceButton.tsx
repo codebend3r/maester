@@ -6,10 +6,10 @@ import { FOCUS_ROLES } from '@/ui/Focusable'
 import { ListRow } from '@/ui/ListRow'
 import { Sheet } from '@/ui/Sheet'
 
-/** One of the choices offered, as it is kept and as it is called, with a quiet line under it. */
+// One of the choices offered, as it is kept and as it is called, with a quiet line under it.
 type ChoiceOption<Choice extends string> = { value: Choice; label: string; line?: string }
 
-/** How the choice in use shows: a pill among a list's tools, or a row of a group of settings. */
+// How the choice in use shows: a pill among a list's tools, or a row of a group of settings.
 export const CHOICE_LOOKS = { button: 'button', row: 'row' } as const
 
 type ChoiceLook = (typeof CHOICE_LOOKS)[keyof typeof CHOICE_LOOKS]
@@ -17,19 +17,19 @@ type ChoiceLook = (typeof CHOICE_LOOKS)[keyof typeof CHOICE_LOOKS]
 type TriggerProps = {
   title: string
   icon: WrenIconName
-  /** The choice in use's word. */
+  // The choice in use's word.
   chosenLabel: string
-  /** What the pill is called aloud, from the choice in use's word: "Sort by, Title". */
+  // What the pill is called aloud, from the choice in use's word: "Sort by, Title".
   spokenLabel: string
   onOpen: () => void
 }
 
-/** A pill showing the choice in use: a list's sort or cover size. */
+// A pill showing the choice in use: a list's sort or cover size.
 function ButtonTrigger({ icon, chosenLabel, spokenLabel, onOpen }: TriggerProps) {
   return <FocusButton icon={icon} label={spokenLabel} onPress={onOpen} text={chosenLabel} />
 }
 
-/** A row named for what it chooses, the choice in use at its end: Appearance's theme. */
+// A row named for what it chooses, the choice in use at its end: Appearance's theme.
 function RowTrigger({ title, icon, chosenLabel, onOpen }: TriggerProps) {
   return <ListRow icon={icon} onPress={onOpen} canOpen title={title} value={chosenLabel} />
 }
@@ -84,7 +84,7 @@ const OPTIONS = {
 } as const satisfies Record<ChoiceLook, ComponentType<OptionProps<string>>>
 
 type ChoiceButtonProps<Choice extends string> = {
-  /** What it chooses: the sheet's title, and a row's name. */
+  // What it chooses: the sheet's title, and a row's name.
   title: string
   icon: WrenIconName
   /**

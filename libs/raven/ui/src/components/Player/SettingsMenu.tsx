@@ -40,10 +40,10 @@ type OptionProps = {
   name: string
   checked: boolean
   disabled?: boolean
-  /** Whether the detail sits beside the label instead of under it. */
+  // Whether the detail sits beside the label instead of under it.
   isInline?: boolean
   label: string
-  /** What the radio is called when the label on screen is a short form of it. */
+  // What the radio is called when the label on screen is a short form of it.
   accessibleName?: string
   details?: string
   onSelect: () => void
@@ -86,13 +86,13 @@ type RowChoice = Pick<OptionProps, 'label' | 'accessibleName' | 'onSelect'> & {
 }
 
 type ChoiceRowProps = {
-  /** Names the radio group, so the arrow keys move within it. */
+  // Names the radio group, so the arrow keys move within it.
   name: string
   legend: string
   choices: readonly RowChoice[]
 }
 
-/** A row of short choices side by side under their legend: the speeds, autoplay, the subtitle look. */
+// A row of short choices side by side under their legend: the speeds, autoplay, the subtitle look.
 const ChoiceRow = ({ name, legend, choices }: ChoiceRowProps) => (
   <fieldset className={styles.group}>
     <legend className={styles.legend}>{legend}</legend>
@@ -105,14 +105,14 @@ const ChoiceRow = ({ name, legend, choices }: ChoiceRowProps) => (
 )
 
 type GroupProps = {
-  /** Names the radio group; the menu's heading where the group is the whole menu. */
+  // Names the radio group; the menu's heading where the group is the whole menu.
   labelledBy: string
   selection: TrackSelection
   mode: PlaybackMode
   subtitleStatus: SubtitleStatus
-  /** The ways the server offers; its `pictures` says whether a picture subtitle can be picked. */
+  // The ways the server offers; its `pictures` says whether a picture subtitle can be picked.
   choices: PlayChoices | null
-  /** How this device's subtitles look, on every video. */
+  // How this device's subtitles look, on every video.
   captionStyle: CaptionStyle
   onPickCaption: (change: Partial<CaptionStyle>) => void
 }
@@ -122,7 +122,7 @@ const tracksNoteOf = ({ tracksFailed, tracksPending }: TrackSelection): string |
   return tracksPending ? SETTINGS_MENU_COPY.readingTracks : null
 }
 
-/** Whether the audio group has tracks to list, or only a note. */
+// Whether the audio group has tracks to list, or only a note.
 const AUDIO_LISTS = { tracks: 'tracks', note: 'note' } as const
 
 type AudioList = (typeof AUDIO_LISTS)[keyof typeof AUDIO_LISTS]
@@ -174,7 +174,7 @@ type SubtitleGroupProps = GroupProps
 
 type CaptionLookProps = Pick<GroupProps, 'labelledBy' | 'captionStyle' | 'onPickCaption'>
 
-/** This device's subtitle size and colour: one look for every video, kept as it is picked. */
+// This device's subtitle size and colour: one look for every video, kept as it is picked.
 const CaptionLook = ({ labelledBy, captionStyle, onPickCaption }: CaptionLookProps) => (
   <>
     <ChoiceRow
@@ -292,14 +292,14 @@ const SpeedGroup = ({ name, rate, onPickRate }: SpeedGroupProps) => (
 )
 
 type SwitchGroupProps = {
-  /** Names the radio group. */
+  // Names the radio group.
   name: string
   legend: string
   isOn: boolean
   onPick: (isOn: boolean) => void
 }
 
-/** A setting that is on or off, as two choices side by side. */
+// A setting that is on or off, as two choices side by side.
 const SwitchGroup = ({ name, legend, isOn, onPick }: SwitchGroupProps) => (
   <ChoiceRow
     name={name}
@@ -327,7 +327,7 @@ type AutoplayGroupProps = {
   onPickAutoplay: (isOn: boolean) => void
 }
 
-/** Whether what is up next starts by itself once the video ends. */
+// Whether what is up next starts by itself once the video ends.
 const AutoplayGroup = ({ name, autoplay, onPickAutoplay }: AutoplayGroupProps) => (
   <SwitchGroup
     name={`${name}-autoplay`}
@@ -339,7 +339,7 @@ const AutoplayGroup = ({ name, autoplay, onPickAutoplay }: AutoplayGroupProps) =
 
 type QueueRowProps = { entry: QueueEntry; onPlay: (entry: QueueEntry) => void }
 
-/** One video of the queue: a press plays it, but for the one on screen. */
+// One video of the queue: a press plays it, but for the one on screen.
 const QueueRow = ({ entry, onPlay }: QueueRowProps) => (
   <li>
     <button
@@ -358,7 +358,7 @@ const QueueRow = ({ entry, onPlay }: QueueRowProps) => (
 )
 
 type MenuBodyProps = GroupProps & {
-  /** Names the menu's own radio groups. */
+  // Names the menu's own radio groups.
   name: string
   rate: number
   steppedDown: StepDown | null
@@ -374,7 +374,7 @@ type MenuBodyProps = GroupProps & {
 
 type PlaybackBodyProps = MenuBodyProps
 
-/** How the file is reaching the browser, Playback info, a host's handoff, then the speed and autoplay. */
+// How the file is reaching the browser, Playback info, a host's handoff, then the speed and autoplay.
 const PlaybackBody = ({
   mode,
   name,
@@ -418,7 +418,7 @@ const PlaybackBody = ({
 
 type QueueBodyProps = MenuBodyProps
 
-/** The session's videos in the order they play, then whether the next starts itself and whether they are shuffled. */
+// The session's videos in the order they play, then whether the next starts itself and whether they are shuffled.
 const QueueBody = ({
   labelledBy,
   name,
@@ -460,7 +460,7 @@ type SettingsMenuProps = {
   rate: number
   mode: PlaybackMode
   steppedDown?: StepDown | null
-  /** The ways the file can play, when the viewer may pick one; a local file has one. */
+  // The ways the file can play, when the viewer may pick one; a local file has one.
   choices?: PlayChoices | null
   captionStyle: CaptionStyle
   onPickCaption: (change: Partial<CaptionStyle>) => void
@@ -471,7 +471,7 @@ type SettingsMenuProps = {
   onClose: () => void
   onHandoff?: () => void
   handoffLabel?: string
-  /** The session's videos, for the Queue menu; null where the video plays on its own. */
+  // The session's videos, for the Queue menu; null where the video plays on its own.
   queue: PlayerQueue | null
   onPlayEntry: (entry: QueueEntry) => void
 }

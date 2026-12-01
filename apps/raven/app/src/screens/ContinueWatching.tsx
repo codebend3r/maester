@@ -15,7 +15,7 @@ import { useShowArts } from '@/queries/useShowArts'
 import { hrefOf } from '@/routes'
 import { CONTINUE_WATCHING_COPY, LIBRARY_COPY } from '@/screens/copy'
 
-/** What the page draws: the mark while Home's list is read, then the cards. */
+// What the page draws: the mark while Home's list is read, then the cards.
 const CONTINUE_VIEW_KEYS = { loading: 'loading', grid: 'grid' } as const
 
 type ContinueViewProps = {

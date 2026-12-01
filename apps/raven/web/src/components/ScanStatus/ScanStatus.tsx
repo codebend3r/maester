@@ -15,7 +15,7 @@ const since = (iso: string): string => {
   return new Date(iso).toLocaleDateString()
 }
 
-/** The bar's fill, or no value for a bar that sweeps, with nothing to measure against. */
+// The bar's fill, or no value for a bar that sweeps, with nothing to measure against.
 type Bar = { max: number; value: number | undefined }
 
 type Progress = { note: string; bar: Bar }
@@ -88,7 +88,7 @@ const scannedNote = ({ finishedAt, quickScannedAt }: Status): string | null => {
   ].join(COMMON_COPY.separator)
 }
 
-/** Whether the scan is running, shown as its progress, or done, shown as when it last ran. */
+// Whether the scan is running, shown as its progress, or done, shown as when it last ran.
 const SCAN_VIEWS = { scanning: 'scanning', scanned: 'scanned' } as const
 type ScanView = (typeof SCAN_VIEWS)[keyof typeof SCAN_VIEWS]
 
@@ -122,7 +122,7 @@ const SCAN_STATUS_VIEWS = {
 
 type ScanStatusProps = {
   scan: Status
-  /** The library's video count before the scan, which a full scan's walk is measured against; 0 for none. */
+  // The library's video count before the scan, which a full scan's walk is measured against; 0 for none.
   expected: number
   isMusic?: boolean
 }

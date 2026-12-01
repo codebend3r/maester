@@ -22,7 +22,7 @@ export const ACCESS_KINDS = {
   approved: 'approved',
 } as const
 
-/** Where the viewer stands: what the route guard switches on. */
+// Where the viewer stands: what the route guard switches on.
 export type AccessState =
   | { kind: typeof ACCESS_KINDS.disabled }
   | { kind: typeof ACCESS_KINDS.unavailable }
@@ -36,7 +36,7 @@ export type AccessState =
 
 export type AccessKind = AccessState['kind']
 
-/** What `accessStateOf` reads of a query; a `useQuery` result is one. */
+// What `accessStateOf` reads of a query; a `useQuery` result is one.
 type QueryView<T> = { data: T | undefined; error: Error | null }
 
 type SessionView = Pick<AuthSessionState, 'status' | 'session'>
@@ -114,7 +114,7 @@ export const accessStateOf = ({ config, session, account }: AccessStateOfProps):
   return accountState(account)
 }
 
-/** The signed-in account's `/api/me`, asked for only while accounts are on and someone is signed in. */
+// The signed-in account's `/api/me`, asked for only while accounts are on and someone is signed in.
 export const useAccount = () => {
   const config = useQuery(authConfigQuery)
   const session = useAuthSession((state) => state.session)
@@ -130,7 +130,7 @@ export const useAccessState = (): AccessState => {
   return accessStateOf({ config, session: { status, session }, account })
 }
 
-/** Whether the server answers the viewer's calls: accounts are off, or the account is approved. */
+// Whether the server answers the viewer's calls: accounts are off, or the account is approved.
 export const useIsServed = (): boolean => {
   const { kind } = useAccessState()
   return kind === ACCESS_KINDS.disabled || kind === ACCESS_KINDS.approved

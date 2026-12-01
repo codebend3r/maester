@@ -13,7 +13,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   camera: { aspectRatio: 1, borderRadius: RADIUS.lg, overflow: 'hidden', width: '100%' },
 }))
 
-/** What the line over the camera says as it starts, looks, or cannot look. */
+// What the line over the camera says as it starts, looks, or cannot look.
 const CAMERA_NOTES = {
   [CAMERA_SCAN_STATES.starting]: LINK_COPY.starting,
   [CAMERA_SCAN_STATES.scanning]: LINK_COPY.scanNote,
@@ -21,7 +21,7 @@ const CAMERA_NOTES = {
 } as const satisfies Record<CameraScanState, string>
 
 type CodeCameraProps = {
-  /** Heard with the text of each QR code the camera reads. */
+  // Heard with the text of each QR code the camera reads.
   onScanned: (text: string) => void
 }
 

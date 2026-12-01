@@ -75,7 +75,7 @@ export const LibraryActionErrors = ({
 
 type LongActionProps = {
   label: string
-  /** What the button wears until it runs, when the spinner takes its place. */
+  // What the button wears until it runs, when the spinner takes its place.
   icon: IconName
   whose: ReactNode
   title: string
@@ -123,7 +123,7 @@ type MatchAgainTitleProps = {
   unmatched: number
 }
 
-/** What Match again says on hover: what it does, or why it cannot now. */
+// What Match again says on hover: what it does, or why it cannot now.
 const matchAgainTitle = ({ matchType, canMatch, unmatched }: MatchAgainTitleProps): string => {
   if (!canMatch) return LIBRARY_ACTIONS_COPY.tmdbDown
   if (unmatched === 0) return LIBRARY_ACTIONS_COPY.nothingToMatch(matchType)
@@ -133,7 +133,7 @@ const matchAgainTitle = ({ matchType, canMatch, unmatched }: MatchAgainTitleProp
 type LibraryActionsProps = {
   library: Library
   isShut: boolean
-  /** What goes last in it: the library page's Lock. */
+  // What goes last in it: the library page's Lock.
   trail?: ReactNode
   actions: ReturnType<typeof useLibraryActions>
 }

@@ -21,7 +21,7 @@ const useStyles = themedStyles(() => ({
 
 type PlayButtonProps = { hasPreferredFocus: boolean }
 
-/** Play or Pause, the screen's loudest button, named for what a press does. */
+// Play or Pause, the screen's loudest button, named for what a press does.
 function PlayButton({ hasPreferredFocus }: PlayButtonProps) {
   const isPlaying = useAudioQueue(isPlayingOf)
   const toggle = useAudioQueue((store) => store.toggle)
@@ -45,14 +45,14 @@ const STEP_SPECS = {
 
 type StepButtonProps = { step: Step }
 
-/** Previous, back to the song before or the start of this one, or Next. */
+// Previous, back to the song before or the start of this one, or Next.
 function StepButton({ step }: StepButtonProps) {
   const onPress = useAudioQueue((store) => store[step])
   const { icon, label } = STEP_SPECS[step]
   return <FocusButton icon={icon} label={label} onPress={onPress} />
 }
 
-/** Shuffle, the queue's: picked while it is on. */
+// Shuffle, the queue's: picked while it is on.
 export function ShuffleToggle() {
   const isShuffled = useAudioQueue((store) => store.queue.isShuffled)
   const toggleShuffle = useAudioQueue((store) => store.toggleShuffle)
@@ -84,7 +84,7 @@ export function RepeatToggle() {
 }
 
 type TransportProps = {
-  /** Whether the remote starts on Play or Pause as Now Playing opens. */
+  // Whether the remote starts on Play or Pause as Now Playing opens.
   hasPreferredFocus?: boolean
 }
 

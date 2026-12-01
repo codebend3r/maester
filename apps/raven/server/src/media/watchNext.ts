@@ -15,7 +15,7 @@ import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 type WatchNextNextInSessionProps = {
   media: MediaItem
   session: ViewingSession
-  /** The libraries the viewer may see, where a shuffle draws its episodes from. */
+  // The libraries the viewer may see, where a shuffle draws its episodes from.
   libraryIds: readonly number[]
   roll?: () => number
   account: AccountKey
@@ -49,7 +49,7 @@ type WatchNextShuffledEpisodesProps = {
   account: AccountKey
 }
 
-/** What plays next in a viewing session, and a show's or season's episodes dealt for a shuffle. */
+// What plays next in a viewing session, and a show's or season's episodes dealt for a shuffle.
 @Injectable()
 export class WatchNext {
   constructor(
@@ -189,7 +189,7 @@ export class WatchNext {
     return drawn ? this.media.get({ id: drawn.media_id, account }) : null
   }
 
-  /** The film after `media`'s in saga `sagaId` of its library, oldest first, as the saga's page lists them. */
+  // The film after `media`'s in saga `sagaId` of its library, oldest first, as the saga's page lists them.
   private nextInSaga({ media, sagaId, account }: WatchNextNextInSagaProps): MediaItem | null {
     const films =
       this.media

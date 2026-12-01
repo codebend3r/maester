@@ -28,7 +28,7 @@ const requestedOn = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 
 type RequestCardProps = { request: TitleRequest }
 
-/** What a tab of requests is: which of the caller's it holds, its words, its card, and whether it says what is left today. */
+// What a tab of requests is: which of the caller's it holds, its words, its card, and whether it says what is left today.
 type RequestsPlan = {
   pick: (list: TitleRequests | undefined) => TitleRequest[]
   copy: { none: string; list: string }
@@ -39,7 +39,7 @@ type RequestsPlan = {
 type RequestsViewProps = {
   query: UseQueryResult<TitleRequests>
   copy: RequestsPlan['copy']
-  /** The posters, rendered by the tab's own card. */
+  // The posters, rendered by the tab's own card.
   cards: ReactNode
 }
 
@@ -60,11 +60,11 @@ const Failed = ({ query }: RequestsViewProps) => (
 
 const Nothing = ({ copy }: RequestsViewProps) => <p className={styles.message}>{copy.none}</p>
 
-/** Where a card leads and what it says under its facts. */
+// Where a card leads and what it says under its facts.
 type CardStanding = {
   to: AppPath
   status: string
-  /** The download's status, which the card colours a note by; null for a request in a library. */
+  // The download's status, which the card colours a note by; null for a request in a library.
   tone: RequestStatus | null
 }
 
@@ -106,14 +106,14 @@ const PosterCard = ({ request, to, status, tone }: PosterCardProps) => {
   )
 }
 
-/** A request no library holds yet says how far its download got. */
+// A request no library holds yet says how far its download got.
 const onItsWay = (request: TitleRequest): CardStanding => ({
   to: requestPathOf(request),
   status: REQUEST_STATUS_COPY[request.status].label,
   tone: request.status,
 })
 
-/** An added request says it is in the library, or stands as one on its way while its download moves there. */
+// An added request says it is in the library, or stands as one on its way while its download moves there.
 const addedStanding = (request: TitleRequest): CardStanding => {
   if (!isLibraryRequest(request)) return onItsWay(request)
   return {
@@ -160,7 +160,7 @@ const ADDED_PLAN = {
 
 type RequestsGridProps = { plan: RequestsPlan }
 
-/** The titles on their way for the caller that a tab holds, newest first, as a grid of posters. */
+// The titles on their way for the caller that a tab holds, newest first, as a grid of posters.
 const RequestsGrid = ({ plan }: RequestsGridProps) => {
   const query = useQuery(requestsQuery)
   const shown = plan.pick(query.data)
@@ -176,8 +176,8 @@ const RequestsGrid = ({ plan }: RequestsGridProps) => {
   )
 }
 
-/** Coming soon's Pending tab: the caller's requests and the titles the downloaders hold that are still on their way, each saying where it stands, under how many requests are left today. */
+// Coming soon's Pending tab: the caller's requests and the titles the downloaders hold that are still on their way, each saying where it stands, under how many requests are left today.
 export const PendingRequests = () => <RequestsGrid plan={PENDING_PLAN} />
 
-/** Coming soon's Added tab: the same titles once they are in a library, each opening the title there, or downloaded and moving into one. */
+// Coming soon's Added tab: the same titles once they are in a library, each opening the title there, or downloaded and moving into one.
 export const AddedRequests = () => <RequestsGrid plan={ADDED_PLAN} />

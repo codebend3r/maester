@@ -17,15 +17,15 @@ export type SdrPicture = (typeof SDR_PICTURES)[keyof typeof SDR_PICTURES]
 
 type SdrPictureOfProps = {
   isHdr: boolean
-  /** Whether zscale's tone map is there: `FfmpegService.canTonemap`. */
+  // Whether zscale's tone map is there: `FfmpegService.canTonemap`.
   canTonemap: boolean
 }
 
-/** The way this server turns a picture into SDR. HDR without the tone map is encoded as it is, washed out, as a live transcode is. */
+// The way this server turns a picture into SDR. HDR without the tone map is encoded as it is, washed out, as a live transcode is.
 export const sdrPictureOf = ({ isHdr, canTonemap }: SdrPictureOfProps): SdrPicture =>
   isHdr && canTonemap ? SDR_PICTURES.tonemap : SDR_PICTURES.plain
 
-/*
+/**
  * The frame fitted inside 1920 by 1080 without ever growing, its shape kept and both sides
  * even, as H.264 in 4:2:0 needs.
  */
@@ -40,16 +40,16 @@ const FILTERS = {
   [SDR_PICTURES.plain]: `scale=${FIT},${EIGHT_BIT}`,
 } as const satisfies Record<SdrPicture, string>
 
-/** Every browser decodes AAC in stereo; surround in an MP4 is left to the players that take the original. */
+// Every browser decodes AAC in stereo; surround in an MP4 is left to the players that take the original.
 const AUDIO = ['-c:a', 'aac', '-ac', '2', '-b:a', '192k']
 
 type AudioOrderProps = {
   audio: readonly AudioTrack[]
-  /** The `0:a:N` track the file plays by default, or null for a file without sound. */
+  // The `0:a:N` track the file plays by default, or null for a file without sound.
   defaultAudio: number | null
 }
 
-/** The `0:a:N` tracks in the order the copy carries them: the file's default first, then the rest as they come. */
+// The `0:a:N` tracks in the order the copy carries them: the file's default first, then the rest as they come.
 const audioOrder = ({ audio, defaultAudio }: AudioOrderProps): number[] => {
   const indexes = audio.map((track) => track.index)
   return [
@@ -62,7 +62,7 @@ type SdrDownloadArgsProps = AudioOrderProps & {
   input: string
   output: string
   picture: SdrPicture
-  /** The `0:s:N` text subtitle tracks to carry as `mov_text`; picture ones are never listed. */
+  // The `0:s:N` text subtitle tracks to carry as `mov_text`; picture ones are never listed.
   textSubtitles: readonly number[]
 }
 

@@ -8,8 +8,8 @@ import type { Account } from '@raven/core'
  */
 export const VIEWING_ACCOUNTS = { local: 'local' } as const
 
-/** Whose progress, plays, watched marks and favourites a read or write is for. */
+// Whose progress, plays, watched marks and favourites a read or write is for.
 export type AccountKey = Account['id'] | typeof VIEWING_ACCOUNTS.local
 
-/** What a statement over spots, favourites or plays binds as `@account`, beside its `?` values. */
+// What a statement over spots, favourites or plays binds as `@account`, beside its `?` values.
 export type ByAccount = { account: AccountKey }

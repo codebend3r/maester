@@ -3,7 +3,7 @@ import { type Library, type LibrarySettings, MEDIA_SORTS, listsShows } from '@ra
 import { LISTING_GC_MS, queryKeys } from '@raven/ui/headless'
 import { mediaListQuery, showListQuery } from '@/lib/queries'
 
-/** What of a library decides whether and how its listing is read ahead, so a scan's progress changes none of it. */
+// What of a library decides whether and how its listing is read ahead, so a scan's progress changes none of it.
 export type ListedLibrary = Pick<Library, 'id'> & {
   settings: Pick<LibrarySettings, 'kind' | 'sort' | 'locked'>
 }
@@ -22,7 +22,7 @@ export const listedLibraryOf = ({
 export const isCacheable = (library: ListedLibrary): boolean =>
   !library.settings.locked && library.settings.sort !== MEDIA_SORTS.random
 
-/** The listing a library opens on: its own sort, nothing searched, and the seed every sort but random shares. */
+// The listing a library opens on: its own sort, nothing searched, and the seed every sort but random shares.
 const listingOf = (library: ListedLibrary) => ({
   libraryId: library.id,
   search: '',
@@ -30,7 +30,7 @@ const listingOf = (library: ListedLibrary) => ({
   seed: 0,
 })
 
-/** The cache key of the listing a library opens on: its shows for a TV library, its items otherwise. */
+// The cache key of the listing a library opens on: its shows for a TV library, its items otherwise.
 export const listingKeyOf = (library: ListedLibrary) =>
   listsShows(library.settings.kind)
     ? queryKeys.shows(listingOf(library))
@@ -41,7 +41,7 @@ type PrefetchListingProps = {
   library: ListedLibrary
 }
 
-/** Reads the listing a library opens on into the cache, unless it is still fresh. */
+// Reads the listing a library opens on into the cache, unless it is still fresh.
 export const prefetchListing = async ({
   queryClient,
   library,

@@ -22,19 +22,19 @@ import { DailyBudget } from '@/metadata/dailyBudget'
 
 const API = 'https://www.omdbapi.com/'
 
-/** OMDb's `Response` field, a string, when it has nothing to give. */
+// OMDb's `Response` field, a string, when it has nothing to give.
 const OMDB_RESPONSES = { false: 'False' } as const
 
 const TIMEOUT_MS = 10_000
 
-/** OMDb's names for each source, and how its string reads: "7.5/10", "85%", "74/100". */
+// OMDb's names for each source, and how its string reads: "7.5/10", "85%", "74/100".
 const SOURCES: Record<string, { source: ExternalScore['source']; scale: number }> = {
   'Internet Movie Database': { source: RATING_SOURCES.imdb, scale: 1 },
   'Rotten Tomatoes': { source: RATING_SOURCES.rottenTomatoes, scale: 10 },
   Metacritic: { source: RATING_SOURCES.metacritic, scale: 10 },
 }
 
-/** The scores in an OMDb answer, each brought to a mark out of 10. */
+// The scores in an OMDb answer, each brought to a mark out of 10.
 export const parseOmdbRatings = (body: unknown): ExternalScore[] => {
   const ratings = isRecord(body) && Array.isArray(body.Ratings) ? body.Ratings : []
   return ratings.flatMap((entry): ExternalScore[] => {
@@ -70,17 +70,17 @@ export class OmdbClient implements ScoreSource {
     this.budget = new DailyBudget({ limit: config.omdbDailyLimit })
   }
 
-  /** Whether there is a key, it has not been refused, and today's calls are not spent. */
+  // Whether there is a key, it has not been refused, and today's calls are not spent.
   enabled(): boolean {
     return this.hasUsableKey() && this.budget.left() > 0
   }
 
-  /** Whether there is a key it has not had refused, whether or not today's calls are spent. */
+  // Whether there is a key it has not had refused, whether or not today's calls are spent.
   hasUsableKey(): boolean {
     return this.config.omdbApiKey != null && !this.status.refused
   }
 
-  /** How many calls are left today. */
+  // How many calls are left today.
   remaining(): number {
     return this.budget.left()
   }
@@ -90,13 +90,13 @@ export class OmdbClient implements ScoreSource {
     return this.status.error == null ? METADATA_SERVICE_STATES.ok : METADATA_SERVICE_STATES.failing
   }
 
-  /** OMDb is asked by IMDb id, so a title without one is not known to it. */
+  // OMDb is asked by IMDb id, so a title without one is not known to it.
   async lookUp({ imdbId }: ScoreTitle): Promise<ScoreAnswer> {
     if (imdbId == null) return SCORE_ANSWERS.unknown
     return this.ratings(imdbId)
   }
 
-  /** The scores OMDb has for an IMDb id; none when it knows nothing of it. */
+  // The scores OMDb has for an IMDb id; none when it knows nothing of it.
   async ratings(imdbId: string): Promise<ExternalScore[]> {
     const key = this.config.omdbApiKey
     if (key == null || !this.enabled()) throw new Error('OMDb is not available right now.')
@@ -146,7 +146,7 @@ export class OmdbClient implements ScoreSource {
     return parseOmdbRatings(body)
   }
 
-  /** Counts today as used up once OMDb says so, so calls wait for midnight UTC. */
+  // Counts today as used up once OMDb says so, so calls wait for midnight UTC.
   private spend(reason: string): never {
     this.budget.exhaust()
     this.status.error = `OMDb's daily limit is spent: ${reason}`

@@ -17,7 +17,7 @@ export const TICKET_READS = { issued: 'issued', off: 'off', refused: 'refused' }
 
 type HeldTicket = { ticket: string; renewAt: number }
 
-/** A video's ticket: one held or just read, none from a server that hands out none, or the server's refusal. */
+// A video's ticket: one held or just read, none from a server that hands out none, or the server's refusal.
 export type TicketRead =
   | ({ kind: typeof TICKET_READS.issued } & HeldTicket)
   | { kind: typeof TICKET_READS.off }
@@ -25,7 +25,7 @@ export type TicketRead =
 
 type RefusalOfProps = { error: unknown; server: AppServer }
 
-/** Why a ticket was not read: the server hands out none, or refused it, in core's words. */
+// Why a ticket was not read: the server hands out none, or refused it, in core's words.
 const refusalOf = ({ error, server }: RefusalOfProps): TicketRead => {
   const refused = (refusal: AccessRefusal): TicketRead => ({ kind: TICKET_READS.refused, refusal })
   const refusedFor = (reason: AccessRefusalReason): TicketRead =>
@@ -49,7 +49,7 @@ type TicketCacheProps = {
   now: () => number
 }
 
-/** The ticket for one video: the one held while it is fresh, else one read anew. Never rejects. */
+// The ticket for one video: the one held while it is fresh, else one read anew. Never rejects.
 type TicketFor = (mediaId: number) => Promise<TicketRead>
 
 /**

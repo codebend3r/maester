@@ -53,7 +53,7 @@ const track = (id: number): Track => gainedTrack({ id })
 
 const ALBUM = [track(1), track(2)]
 
-/** An API whose plays are counted and whose fetch never runs. */
+// An API whose plays are counted and whose fetch never runs.
 const apiWith = (plays: number[]): ApiClient => {
   const api = createApiClient({ fetch: () => new Promise(() => undefined) })
   spyOn(api, 'recordPlay').mockImplementation(async (id: number) => {
@@ -62,7 +62,7 @@ const apiWith = (plays: number[]): ApiClient => {
   return api
 }
 
-/** A cache that already holds the tracks' library, of `kind`, so a track need not wait to learn it. */
+// A cache that already holds the tracks' library, of `kind`, so a track need not wait to learn it.
 const clientWith = (kind: LibraryKind): QueryClient => {
   const client = new QueryClient()
   client.setQueryData(queryKeys.libraries, [
@@ -333,7 +333,7 @@ describe('AudioHost sound', () => {
 
   type PlayAtProps = { element: HTMLMediaElement; seconds: number; duration?: number }
 
-  /** Puts `element` `seconds` into a track of `duration` and says so, as a browser's clock would. */
+  // Puts `element` `seconds` into a track of `duration` and says so, as a browser's clock would.
   const playAt = ({ element, seconds, duration = 200 }: PlayAtProps) => {
     Object.defineProperty(element, 'duration', { value: duration, configurable: true })
     element.currentTime = seconds

@@ -27,7 +27,7 @@ const migrate = ({ db, migrations }: MigrateProps): void => {
 
 const logger = new Logger('SQLite')
 
-/** A refresh slower than this is logged, so its cost on a slow disk shows. */
+// A refresh slower than this is logged, so its cost on a slow disk shows.
 const SLOW_REFRESH_MS = 100
 
 type RefreshStatisticsProps = { db: Sqlite.Database }

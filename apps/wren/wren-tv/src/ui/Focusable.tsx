@@ -11,10 +11,10 @@ import { OPACITIES, SIZE } from '@/theme/tvTokens'
 import { themedStyles } from '@/theme/wrenTheme'
 import { useFocusOnceDrawn } from '@/ui/useFocusOnceDrawn'
 
-/** What a focusable control knows of itself as it draws: whether the remote is on it. */
+// What a focusable control knows of itself as it draws: whether the remote is on it.
 type FocusState = { isFocused: boolean }
 
-/** The roles a focusable control takes, as React Native's accessibility names them. */
+// The roles a focusable control takes, as React Native's accessibility names them.
 export const FOCUS_ROLES = {
   button: 'button',
   link: 'link',
@@ -38,7 +38,7 @@ const CHECKED_ROLES: ReadonlySet<FocusRole> = new Set([
 
 type StateOfProps = { role: FocusRole; isSelected: boolean | undefined; isDisabled: boolean }
 
-/** What a screen reader hears of a control's state: whether it is off, and whether it is on. */
+// What a screen reader hears of a control's state: whether it is off, and whether it is on.
 const stateOf = ({ role, isSelected, isDisabled }: StateOfProps): AccessibilityState => {
   if (isSelected === undefined) return { disabled: isDisabled }
   return CHECKED_ROLES.has(role)
@@ -53,25 +53,25 @@ const useStyles = themedStyles(({ colors }) => ({
 }))
 
 export type FocusableProps = {
-  /** What a screen reader says, and what an end to end test finds it by. */
+  // What a screen reader says, and what an end to end test finds it by.
   label: string
-  /** A second line it says after the label, such as a count. */
+  // A second line it says after the label, such as a count.
   hint?: string
   role?: FocusRole
   onPress: () => void
-  /** Holding select: a song's menu. */
+  // Holding select: a song's menu.
   onLongPress?: () => void
-  /** Whether a choice is the one picked, or a toggle is on; left out of a plain button. */
+  // Whether a choice is the one picked, or a toggle is on; left out of a plain button.
   isSelected?: boolean
   isDisabled?: boolean
-  /** Whether the remote starts on this control as its screen opens. */
+  // Whether the remote starts on this control as its screen opens.
   hasPreferredFocus?: boolean
   onFocus?: () => void
   onBlur?: () => void
   style?: StyleProp<ViewStyle>
-  /** How it looks with the remote on it, beyond the kit's ring and lift. */
+  // How it looks with the remote on it, beyond the kit's ring and lift.
   focusedStyle?: StyleProp<ViewStyle>
-  /** Whether it wears the kit's ring and lift; a control that draws its own focus says no. */
+  // Whether it wears the kit's ring and lift; a control that draws its own focus says no.
   hasRing?: boolean
   children: ReactNode | ((state: FocusState) => ReactNode)
   testID?: string

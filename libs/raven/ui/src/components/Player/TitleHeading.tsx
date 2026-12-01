@@ -9,12 +9,12 @@ const HEADINGS = { words: 'words', art: 'art' } as const
 
 type HomeLinkProps = {
   name: string
-  /** The title's page; null where it has none, and the heading links nowhere. */
+  // The title's page; null where it has none, and the heading links nowhere.
   homeTo: string | null
   children: ReactNode
 }
 
-/** The heading's words or art, as a link to the title's page where it has one: an episode's show's, a film's own. */
+// The heading's words or art, as a link to the title's page where it has one: an episode's show's, a film's own.
 const HomeLink = ({ name, homeTo, children }: HomeLinkProps) => (
   <>
     {homeTo != null && (
@@ -38,7 +38,7 @@ const WordsHeading = ({ name, homeTo }: WordsHeadingProps) => (
 
 type ArtHeadingProps = { logo: TitleLogo; homeTo: string | null; onFail: (url: string) => void }
 
-/** The title's art on a row of its own; its name is read in its place. */
+// The title's art on a row of its own; its name is read in its place.
 const ArtHeading = ({ logo, homeTo, onFail }: ArtHeadingProps) => (
   <h1 className={styles.titleArt}>
     <HomeLink name={logo.name} homeTo={homeTo}>
@@ -64,11 +64,11 @@ const HEADING_VIEWS = {
 } as const satisfies ViewsOf<HeadingProps>
 
 type TitleHeadingProps = {
-  /** The words the heading spells out without art: an episode's show's name, a film's. */
+  // The words the heading spells out without art: an episode's show's name, a film's.
   name: string
-  /** The art to draw, null where there is none or it failed to load. */
+  // The art to draw, null where there is none or it failed to load.
   logo: TitleLogo | null
-  /** Where the heading links, null for nowhere. */
+  // Where the heading links, null for nowhere.
   homeTo: string | null
   onFail: (url: string) => void
 }
@@ -78,7 +78,7 @@ const headingOf = ({ name, logo, homeTo, onFail }: TitleHeadingProps): ViewOf<He
   return { key: HEADINGS.art, props: { logo, homeTo, onFail } }
 }
 
-/** The player's heading: the title's art where the host has some, else its name in display type. */
+// The player's heading: the title's art where the host has some, else its name in display type.
 export const TitleHeading = (props: TitleHeadingProps) => (
   <KeyedView<HeadingProps> views={HEADING_VIEWS} view={headingOf(props)} />
 )

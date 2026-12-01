@@ -53,13 +53,13 @@ const SectionLink = ({ to, label }: SectionLinkProps) => {
 
 type EmptyOfProps<T> = { listing: MusicListing<T>; empty: string }
 
-/** What an empty list says: that raven holds no music, or the list's own line. */
+// What an empty list says: that raven holds no music, or the list's own line.
 const emptyOf = <T,>({ listing, empty }: EmptyOfProps<T>): string =>
   listing.hasNoMusic ? MUSIC_COPY.noMusic : empty
 
 type AlbumsSectionProps = { isShown: (album: AlbumSummary) => boolean; empty: string }
 
-/** Every music library's albums that `isShown` keeps, by title. */
+// Every music library's albums that `isShown` keeps, by title.
 const AlbumsSection = ({ isShown, empty }: AlbumsSectionProps) => {
   const albums = useAllAlbums({ search: '' })
   return (
@@ -76,7 +76,7 @@ const AlbumsSection = ({ isShown, empty }: AlbumsSectionProps) => {
 
 const AlbumsList = () => <AlbumsSection isShown={() => true} empty={MUSIC_LIBRARY_COPY.noAlbums} />
 
-/** The albums with no cover. */
+// The albums with no cover.
 const NoArtworkList = () => (
   <AlbumsSection
     isShown={(album) => album.coverVersion == null}
@@ -84,7 +84,7 @@ const NoArtworkList = () => (
   />
 )
 
-/** Every music library's artists, each once, by name. */
+// Every music library's artists, each once, by name.
 const ArtistsList = () => {
   const artists = useAllArtists({ search: '' })
   return (
@@ -99,7 +99,7 @@ const ArtistsList = () => {
   )
 }
 
-/** Every music library's tracks, by title, a page at a time. */
+// Every music library's tracks, by title, a page at a time.
 const SongsList = () => {
   const songs = useAllSongs({ search: '' })
   return (

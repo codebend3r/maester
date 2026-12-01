@@ -16,13 +16,13 @@ const LOCKUP_HEIGHT = 64
 const { x, y, width, height } = LOCKUP_VIEW_BOX
 
 type WrenLockupProps = {
-  /** How tall it is drawn: 64 on sign-in, 34 atop the tablet's sidebar. */
+  // How tall it is drawn: 64 on sign-in, 34 atop the tablet's sidebar.
   size?: number
-  /** The bird's and the name's colour; the scheme's (`BRAND_INKS`) unless a ground fixes it. */
+  // The bird's and the name's colour; the scheme's (`BRAND_INKS`) unless a ground fixes it.
   ink?: string
 }
 
-/** The ink a logo is drawn in: the one asked for, else the one for the scheme of the theme showing. */
+// The ink a logo is drawn in: the one asked for, else the one for the scheme of the theme showing.
 const useInk = (ink: string | undefined): string => {
   const { scheme } = useWrenTheme()
   return ink ?? BRAND_INKS[scheme]
@@ -30,7 +30,7 @@ const useInk = (ink: string | undefined): string => {
 
 type BirdProps = { ink: string }
 
-/** The bird's shapes, in the lockup's and the mark's shared coordinates. */
+// The bird's shapes, in the lockup's and the mark's shared coordinates.
 function Bird({ ink }: BirdProps) {
   return (
     <>
@@ -43,7 +43,7 @@ function Bird({ ink }: BirdProps) {
   )
 }
 
-/** Wren's mark beside its name, from the brand's lockup, read out as a header. */
+// Wren's mark beside its name, from the brand's lockup, read out as a header.
 export function WrenLockup({ size = LOCKUP_HEIGHT, ink }: WrenLockupProps) {
   const color = useInk(ink)
   return (
@@ -62,9 +62,9 @@ export function WrenLockup({ size = LOCKUP_HEIGHT, ink }: WrenLockupProps) {
 }
 
 type WrenMarkProps = {
-  /** How wide it is drawn; the full cut is for 64 and up. */
+  // How wide it is drawn; the full cut is for 64 and up.
   size: number
-  /** The bird's colour; the scheme's unless a ground fixes it. */
+  // The bird's colour; the scheme's unless a ground fixes it.
   ink?: string
 }
 

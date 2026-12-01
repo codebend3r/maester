@@ -5,9 +5,9 @@ import { useToast } from '@/stores/toast'
 
 type UseTracklistProps = {
   tracks: readonly Track[]
-  /** The album or the playlist the queue says it plays from. */
+  // The album or the playlist the queue says it plays from.
   source: QueueSource
-  /** What the toast says once the tracks are queued. */
+  // What the toast says once the tracks are queued.
   queued: string
 }
 

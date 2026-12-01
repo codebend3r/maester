@@ -64,7 +64,7 @@ import { SEASON_COPY } from '@/pages/SeasonPage/copy'
 import styles from '@/pages/SeasonPage/SeasonPage.module.scss'
 import { ViewportImage } from '@/components/ViewportImage/ViewportImage'
 
-/** A season's page plays the rest of that season, then stops. */
+// A season's page plays the rest of that season, then stops.
 const SEASON_SESSION: ViewingSession = { kind: SESSION_KINDS.season }
 
 const STILL_KEYS = { picture: 'picture', number: 'number' } as const
@@ -91,7 +91,7 @@ const STILLS = {
 
 type StillOfProps = { episode: EpisodeSummary }
 
-/** An episode's still where it has one, else its number in the still's place. */
+// An episode's still where it has one, else its number in the still's place.
 const stillOf = ({ episode }: StillOfProps): ViewOf<StillProps> => {
   const picture = episodeStillUrl({ api, episode })
   if (picture) return { key: STILL_KEYS.picture, props: { picture } }
@@ -267,7 +267,7 @@ const SeasonView = ({ show, season }: SeasonViewProps) => {
 
 type SeasonRouteProps = { show: RouteQuery<ItemDetails>; season: RouteQuery<ItemDetails> }
 
-/** The show then the season on their way, failing or not there, else both. */
+// The show then the season on their way, failing or not there, else both.
 const seasonRoute = ({ show, season }: SeasonRouteProps): RouteQuery<SeasonViewProps> => {
   if (show.state !== ROUTE_STATES.ready) return show
   if (season.state !== ROUTE_STATES.ready) return season

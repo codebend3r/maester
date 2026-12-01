@@ -28,7 +28,7 @@ type UseNativePlayerHostProps = {
   deviceSpotOf?: DeviceSpotOf
 }
 
-/** One native music driver on phones, tablets and TVs, including the read-only spectrum the UI draws. */
+// One native music driver on phones, tablets and TVs, including the read-only spectrum the UI draws.
 export const useNativePlayerHost = ({
   api,
   itemOf,

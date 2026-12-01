@@ -2,7 +2,7 @@ import { classNames } from '@raven/ui'
 import type { KeyboardEvent, ReactNode, RefObject } from 'react'
 import styles from '@/components/DialogFrame/DialogFrame.module.scss'
 
-/** How wide a dialog is, from a pad of keys to a match's search. */
+// How wide a dialog is, from a pad of keys to a match's search.
 export const DIALOG_WIDTHS = {
   narrow: 'narrow',
   question: 'question',
@@ -22,16 +22,16 @@ const WIDTH_CLASSES = {
 } as const satisfies Record<DialogWidth, string | undefined>
 
 type DialogFrameProps = {
-  /** The dialog `useModal` opens as it mounts. */
+  // The dialog `useModal` opens as it mounts.
   dialog: RefObject<HTMLDialogElement | null>
   width: DialogWidth
   labelledBy: string
   describedBy?: string
-  /** Heard on every way out: Escape, a button that closes it, or its close event. */
+  // Heard on every way out: Escape, a button that closes it, or its close event.
   onClose: () => void
-  /** What a key pressed inside does: `useModal`'s `keepKeys`, unless the dialog answers keys itself. */
+  // What a key pressed inside does: `useModal`'s `keepKeys`, unless the dialog answers keys itself.
   onKeyDown: (event: KeyboardEvent) => void
-  /** What the dialog adds to the frame's look, as a padded one does. */
+  // What the dialog adds to the frame's look, as a padded one does.
   className?: string
   children: ReactNode
 }

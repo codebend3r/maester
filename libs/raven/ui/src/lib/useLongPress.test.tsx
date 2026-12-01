@@ -34,7 +34,7 @@ const press = ({ target, pointerType = 'touch' }: PressProps) =>
 
 const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms))
 
-/** Whether the browser's own menu would open: a context menu event nobody cancelled. */
+// Whether the browser's own menu would open: a context menu event nobody cancelled.
 const isMenuLeftToBrowser = (target: HTMLElement): boolean => {
   const event = createEvent.contextMenu(target)
   fireEvent(target, event)

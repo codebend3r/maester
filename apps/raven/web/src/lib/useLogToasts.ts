@@ -6,7 +6,7 @@ import { api } from '@/lib/api'
 
 type NewToastsProps = { toasts: readonly Toast[]; before: readonly Toast[] }
 
-/** The toasts that just appeared and that the server has not logged yet. */
+// The toasts that just appeared and that the server has not logged yet.
 export const unloggedToasts = ({ toasts, before }: NewToastsProps): Toast[] => {
   const seen = new Set(before.map(({ id }) => id))
   return toasts.filter((toast) => !toast.isLogged && !seen.has(toast.id))

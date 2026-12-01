@@ -15,7 +15,7 @@ import { SIZE } from '@/theme/wrenTokens'
 import { BottomSheet } from '@/ui/BottomSheet'
 import { WrenIcon } from '@/ui/WrenIcon'
 
-/** What the button shows and does in one state of its download. */
+// What the button shows and does in one state of its download.
 type DownloadAction = {
   label: string
   spoken: string
@@ -28,7 +28,7 @@ type DownloadButtonProps = {
   serverId: string
   tracks: readonly Track[]
   collection: DownloadCollection
-  /** The album's or playlist's name and cover, at the top of the Remove download sheet. */
+  // The album's or playlist's name and cover, at the top of the Remove download sheet.
   title: string
   cover: Cover | null
 }

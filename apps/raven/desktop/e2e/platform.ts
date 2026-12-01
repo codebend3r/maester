@@ -6,10 +6,10 @@ import { DESKTOP_PLATFORMS, type DesktopPlatform } from '@raven/core'
 import { type NativeTarget, nativeTargetOf } from '@raven/mpv'
 import { desktopPlatformFor } from '@/shared/platform'
 
-/** The system the suite runs on, which is the one the app it launches runs on. */
+// The system the suite runs on, which is the one the app it launches runs on.
 export const E2E_PLATFORM = desktopPlatformFor({ platform: process.platform })
 
-/** The native build the launched app loads, as main names it; throws where raven has none. */
+// The native build the launched app loads, as main names it; throws where raven has none.
 export const e2eTarget = (): NativeTarget => {
   const target = nativeTargetOf({ platform: process.platform, arch: process.arch })
   if (target === null) {
@@ -20,7 +20,7 @@ export const e2eTarget = (): NativeTarget => {
 
 type Tool = { command: string; args: string[] }
 
-/** Runs a system tool to its end, failing with what it printed. */
+// Runs a system tool to its end, failing with what it printed.
 const runTool = ({ command, args }: Tool): Promise<void> =>
   new Promise((resolve, reject) => {
     execFile(command, args, (error, stdout, stderr) => {
@@ -34,7 +34,7 @@ type PidProps = { pid: number }
 
 type ChildProps = { child: ChildProcess }
 
-/** What the suite does its own way on each system. */
+// What the suite does its own way on each system.
 type E2eSystem = {
   /**
    * ffmpeg's H.264 encoder for the clips, at the same bitrate on both. VideoToolbox exists only
@@ -96,7 +96,7 @@ type E2eSystem = {
   isRefusedFileNamed: boolean
 }
 
-/** Everyone, by its well-known SID, so the rule does not depend on the system's language. */
+// Everyone, by its well-known SID, so the rule does not depend on the system's language.
 const EVERYONE = '*S-1-1-0'
 
 const SYSTEMS = {
@@ -141,9 +141,9 @@ const SYSTEMS = {
   },
 } as const satisfies Record<DesktopPlatform, E2eSystem>
 
-/** How the suite does those things on the system it runs on. */
+// How the suite does those things on the system it runs on.
 export const E2E_SYSTEM: E2eSystem = SYSTEMS[E2E_PLATFORM]
 
-/** A fresh folder under the system's temp folder, named from `prefix`. */
+// A fresh folder under the system's temp folder, named from `prefix`.
 export const makeTempDir = async (prefix: string): Promise<string> =>
   E2E_SYSTEM.resolveTemp(await mkdtemp(join(tmpdir(), prefix)))

@@ -6,9 +6,9 @@ import { useWrenPrefs } from '@/stores/wrenPrefs'
 
 type TrackPlanForProps = {
   serverId: string
-  /** Whether the device is on a mobile network now. */
+  // Whether the device is on a mobile network now.
   isOnCellular: () => Promise<boolean>
-  /** The `file://` address a download's path is at now. */
+  // The `file://` address a download's path is at now.
   uriOf: (path: string) => string
 }
 

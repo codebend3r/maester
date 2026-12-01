@@ -20,7 +20,7 @@ type MediaGroupsProps = {
   sort?: MediaSort
 }
 
-/** The card grid split into a bucket per group, each a folded row that opens on a click. */
+// The card grid split into a bucket per group, each a folded row that opens on a click.
 export const MediaGroups = ({
   items,
   by,

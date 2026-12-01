@@ -11,7 +11,7 @@ import type { AppQueries } from '@/queries/useAppQueries'
 import { useDownloads } from '@/stores/downloads'
 import { keepPlayedStream } from '@raven/native/headless'
 
-/** What a music host reads of the active server. */
+// What a music host reads of the active server.
 type MusicSession = Pick<AppQueries, 'server' | 'api'>
 
 type NativeAudioHostProps = { session: MusicSession }
@@ -41,7 +41,7 @@ const NativeAudioHost = ({ session: { server, api } }: NativeAudioHostProps) => 
 
 type MusicHostProps = { session: MusicSession }
 
-/** The player each kind of device plays music through: the video player on a TV, `@raven/audio` under the thumb. */
+// The player each kind of device plays music through: the video player on a TV, `@raven/audio` under the thumb.
 const MUSIC_HOSTS = {
   [INPUT_KINDS.focus]: TvMusicHost,
   [INPUT_KINDS.touch]: NativeAudioHost,

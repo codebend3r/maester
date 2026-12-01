@@ -16,14 +16,14 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   time: { ...TYPE.small, color: colors.text3 },
 }))
 
-/** Where the scrubber is drawn: Now Playing's, its times under it, or the tablet bar's, beside it. */
+// Where the scrubber is drawn: Now Playing's, its times under it, or the tablet bar's, beside it.
 export const SCRUBBERS = { player: 'player', bar: 'bar' } as const
 
 type ScrubberKind = (typeof SCRUBBERS)[keyof typeof SCRUBBERS]
 
 type TimeProps = { text: string }
 
-/** A time at the line's end, quiet to a screen reader, which hears the line's own value. */
+// A time at the line's end, quiet to a screen reader, which hears the line's own value.
 function Time({ text }: TimeProps) {
   const styles = useStyles()
   return (
@@ -35,13 +35,13 @@ function Time({ text }: TimeProps) {
 
 type ScrubLayoutProps = {
   line: ReactElement
-  /** How far in it is, "1:02". */
+  // How far in it is, "1:02".
   played: string
-  /** How long is left, "-3:42". */
+  // How long is left, "-3:42".
   left: string
 }
 
-/** Now Playing's: the line over how far in it is and how long is left. */
+// Now Playing's: the line over how far in it is and how long is left.
 function StackedScrub({ line, played, left }: ScrubLayoutProps) {
   const styles = useStyles()
   return (
@@ -55,7 +55,7 @@ function StackedScrub({ line, played, left }: ScrubLayoutProps) {
   )
 }
 
-/** The tablet bar's: how far in it is, the line, and how long is left, along one row. */
+// The tablet bar's: how far in it is, the line, and how long is left, along one row.
 function InlineScrub({ line, played, left }: ScrubLayoutProps) {
   const styles = useStyles()
   return (
@@ -73,7 +73,7 @@ const SCRUB_LAYOUTS = {
 } as const satisfies Record<ScrubberKind, ComponentType<ScrubLayoutProps>>
 
 type ScrubberProps = {
-  /** The track's length, in seconds. */
+  // The track's length, in seconds.
   length: number
   kind: ScrubberKind
 }

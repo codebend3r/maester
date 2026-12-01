@@ -106,7 +106,7 @@ export class PlaybackController {
     return tracks
   }
 
-  /** The intro, credits and chapters the player skips and rolls on by. */
+  // The intro, credits and chapters the player skips and rolls on by.
   @Get(':id/markers')
   listMarkers(@Param(ROUTE_PARAMS.id, ParseIntPipe) id: number): Promise<MediaMarkers> {
     return this.markers.markersFor(this.index.requireFile(id))
@@ -200,7 +200,7 @@ export class PlaybackController {
         streamShift: STREAM_TIME_SHIFT,
       }),
     )
-    /*
+    /**
      * The response closes when it finishes or when the client goes away;
      * killing an ffmpeg that already exited does nothing.
      */

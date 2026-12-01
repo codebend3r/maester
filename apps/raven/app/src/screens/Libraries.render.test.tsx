@@ -22,7 +22,7 @@ import { renderScreen } from '@/test/renderScreen'
 
 const LIBRARIES_FAILURE = 'The server is resting.'
 
-/** Another library, which this screen lists. */
+// Another library, which this screen lists.
 const ARCHIVE = {
   ...SERIES,
   id: 3,
@@ -30,14 +30,14 @@ const ARCHIVE = {
   settings: SERIES.settings,
 }
 
-/** What the libraries' read waits on before it is answered, what it answers, and whether it fails. */
+// What the libraries' read waits on before it is answered, what it answers, and whether it fails.
 const mockLibraries = {
   answer: Promise.resolve(),
   listed: [FILMS, ARCHIVE, SERIES],
   isFailing: false,
 }
 const mockPush = jest.fn()
-/** Who `GET /api/me` says is signed in: the owner, unless a test makes them a member. */
+// Who `GET /api/me` says is signed in: the owner, unless a test makes them a member.
 const mockMe = { isOwner: true }
 const mockApi = jest.fn((server: AppServer) => ({
   ...homeApi(server),

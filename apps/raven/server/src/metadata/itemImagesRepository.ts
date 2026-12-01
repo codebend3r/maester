@@ -12,7 +12,7 @@ export const STORED_IMAGE_SOURCES = { ...IMAGE_SOURCES, chosen: 'chosen' } as co
 
 type StoredImageSource = (typeof STORED_IMAGE_SOURCES)[keyof typeof STORED_IMAGE_SOURCES]
 
-/** Where an item's picture comes from: a file beside the media wins over TMDB's. */
+// Where an item's picture comes from: a file beside the media wins over TMDB's.
 export type ImageRef = { source: StoredImageSource; ref: string }
 
 /**
@@ -36,10 +36,10 @@ type ImageRefsParams = { library: number | null; kind: string; ids: string }
 
 type ImageRefRow = { item_id: number; source: string; ref: string }
 
-/** An item and the two above it, where it has them: an episode's season and show. */
+// An item and the two above it, where it has them: an episode's season and show.
 export type ItemLine = { id: number; parent: number | null; grandparent: number | null }
 
-/** The items a poster or backdrop may come from, nearest first. */
+// The items a poster or backdrop may come from, nearest first.
 export const lineOf = (line: ItemLine): number[] =>
   [line.id, line.parent, line.grandparent].filter((id): id is number => id != null)
 
@@ -54,7 +54,7 @@ type ItemImagesRepositorySetLocalImagesProps = {
 type ItemImagesRepositoryImageProps = {
   itemId: number
   kind: ItemImageKind
-  /** The library whose card it is; null for none, which shows no library's choice. */
+  // The library whose card it is; null for none, which shows no library's choice.
   libraryId: number | null
 }
 
@@ -73,7 +73,7 @@ type ItemImagesRepositoryChooseImageProps = {
 
 type ItemImagesRepositoryCandidatesProps = { itemId: number; kind: ItemImageKind }
 
-/** A picture an item is shown with somewhere, and the version its address names it by. */
+// A picture an item is shown with somewhere, and the version its address names it by.
 type PictureCandidate = { image: ImageRef; version: string }
 
 type ItemImagesRepositorySetTmdbLogoProps = { itemId: number; logo: string | null }
@@ -88,13 +88,13 @@ type ItemImagesRepositoryReplaceImageProps = {
 type ItemImagesRepositoryVersionsProps = {
   ids: readonly number[]
   kind: ItemImageKind
-  /** The library whose cards these are; null for none, which shows no library's choice. */
+  // The library whose cards these are; null for none, which shows no library's choice.
   libraryId: number | null
 }
 
 type ItemImagesRepositoryBackdropForProps = { itemId: number; libraryId: number | null }
 
-/** The item whose backdrop is shown, and the version its address carries. */
+// The item whose backdrop is shown, and the version its address carries.
 type BackdropPick = { id: number; version: string }
 
 /**
@@ -113,7 +113,7 @@ export class ItemImagesRepository {
     return this.database.db
   }
 
-  /** Replaces an item's pictures from beside the media; a kind left out has none. */
+  // Replaces an item's pictures from beside the media; a kind left out has none.
   setLocalImages({ itemId, images }: ItemImagesRepositorySetLocalImagesProps): void {
     this.db.transaction(() => {
       this.db.prepare(`DELETE FROM item_images WHERE item_id = ? AND source = 'local'`).run(itemId)
@@ -124,7 +124,7 @@ export class ItemImagesRepository {
     })()
   }
 
-  /** The picture an item shows for `kind` in `libraryId`, or null when it has none. */
+  // The picture an item shows for `kind` in `libraryId`, or null when it has none.
   image({ itemId, kind, libraryId }: ItemImagesRepositoryImageProps): ImageRef | null {
     const row = this.db
       .prepare<ImageRefsParams, ImageRefRow>(IMAGE_REFS)
@@ -133,7 +133,7 @@ export class ItemImagesRepository {
     return { source: toImageSource(row.source), ref: row.ref }
   }
 
-  /** The picture of `source` an item holds for `kind`, whatever it shows. */
+  // The picture of `source` an item holds for `kind`, whatever it shows.
   imageFrom({ itemId, kind, source }: ItemImagesRepositoryImageFromProps): string | null {
     return (
       this.db
@@ -184,7 +184,7 @@ export class ItemImagesRepository {
     }))
   }
 
-  /** Keeps TMDB's logo for a movie, or, for null, notes that TMDB has none. */
+  // Keeps TMDB's logo for a movie, or, for null, notes that TMDB has none.
   setTmdbLogo({ itemId, logo }: ItemImagesRepositorySetTmdbLogoProps): void {
     this.replaceImage({
       itemId,
@@ -194,7 +194,7 @@ export class ItemImagesRepository {
     })
   }
 
-  /** The item's picture of `source` for `kind` becomes `ref`, or goes for null. */
+  // The item's picture of `source` for `kind` becomes `ref`, or goes for null.
   private replaceImage({ itemId, kind, source, ref }: ItemImagesRepositoryReplaceImageProps): void {
     this.db.transaction(() => {
       this.db
@@ -208,7 +208,7 @@ export class ItemImagesRepository {
     })()
   }
 
-  /** The version of the picture each item shows for `kind` in `libraryId`; one with none is left out. */
+  // The version of the picture each item shows for `kind` in `libraryId`; one with none is left out.
   versions({ ids, kind, libraryId }: ItemImagesRepositoryVersionsProps): Map<number, string> {
     const rows = this.db
       .prepare<ImageRefsParams, ImageRefRow>(IMAGE_REFS)
@@ -230,7 +230,7 @@ export class ItemImagesRepository {
     )
   }
 
-  /** Each item with the two above it, for a picture to come from the nearest that has one. */
+  // Each item with the two above it, for a picture to come from the nearest that has one.
   lines(ids: readonly number[]): ItemLine[] {
     return this.db
       .prepare<[string], ItemLine>(

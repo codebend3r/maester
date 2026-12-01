@@ -86,7 +86,7 @@ test.describe.serial('Wren for Mac', () => {
 
     await nowPlaying.click()
     await expect(heading({ page, name: firstTrack })).toBeVisible()
-    /*
+    /**
      * Past 64rem Now Playing says where it plays in its own line; a runner's screen can hold the
      * window narrower than that, where the output's button names the Mac instead.
      */

@@ -10,7 +10,7 @@ import { APP_ICONS } from '@/theme/icons'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 
 type ServerRowsProps = {
-  /** Hears a server picked once it is the one in use, so the menu can shut and open its Home. */
+  // Hears a server picked once it is the one in use, so the menu can shut and open its Home.
   onChosen: () => void
 }
 

@@ -24,21 +24,21 @@ export const pageWithoutLayout = () => {
   type PageWithoutLayoutPlaceProps = { element: Element; top: number; height?: number }
 
   return {
-    /** Puts `element` `top` px down the page, `height` tall. */
+    // Puts `element` `top` px down the page, `height` tall.
     place: ({ element, top, height = 300 }: PageWithoutLayoutPlaceProps) => {
       spots.set(element, { top, height })
     },
-    /** Scrolls the page to `y` as the browser would, with no call to scroll it. */
+    // Scrolls the page to `y` as the browser would, with no call to scroll it.
     scrollTo: (y: number) => {
       document.documentElement.scrollTop = y
     },
-    /** Runs the frames asked for so far, then those they ask for in turn, `count` frames in all. */
+    // Runs the frames asked for so far, then those they ask for in turn, `count` frames in all.
     frame: (count = 1) => {
       Array.from({ length: count }).forEach(() =>
         queued.splice(0).forEach((callback) => callback(performance.now())),
       )
     },
-    /** Whether anything waits on the next frame. */
+    // Whether anything waits on the next frame.
     isWaiting: () => queued.length > 0,
     restore: () => {
       frames.mockRestore()

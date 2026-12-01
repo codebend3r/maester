@@ -148,7 +148,7 @@ const SAMPLE_VIEWS = {
 
 type TokenSampleProps = { name: string; sample: Sample }
 
-/** A token drawn at its true size, read through var() so it is the live value. */
+// A token drawn at its true size, read through var() so it is the live value.
 const TokenSample = ({ name, sample }: TokenSampleProps) => {
   const View = SAMPLE_VIEWS[sample]
   return <View value={`var(${name})`} />

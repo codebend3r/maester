@@ -12,7 +12,7 @@ import { ImageCache } from '@/metadata/imageCache'
 import { encodeImage, jpegSize } from '@/test/clips'
 import { FAKE_JPEG } from '@/test/fakeTmdb'
 
-/** ffmpeg as the cache runs it, counting the most scales that ran at once. */
+// ffmpeg as the cache runs it, counting the most scales that ran at once.
 class CountingFfmpeg extends FfmpegService {
   running = 0
   most = 0

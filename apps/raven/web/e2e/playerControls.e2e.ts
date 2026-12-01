@@ -22,13 +22,13 @@ import {
 
 const { cues, intro } = FIXTURE_SERVER.show
 
-/** How near a seek lands to where it was sent: a keyframe's worth. */
+// How near a seek lands to where it was sent: a keyframe's worth.
 const SEEK_SLACK_SECONDS = 2.5
 
-/** Longer than the second within which another skip the same way goes further. */
+// Longer than the second within which another skip the same way goes further.
 const BETWEEN_SKIPS_MS = 1_200
 
-/** Long enough for a next that plays itself to have started. */
+// Long enough for a next that plays itself to have started.
 const HOLD_MS = 3_000
 
 const LANGUAGES = { english: 'English', spanish: 'Spanish', japanese: 'Japanese' } as const

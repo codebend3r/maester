@@ -6,7 +6,7 @@ type NextPageOfProps = {
   fetchNextPage: () => Promise<unknown>
 }
 
-/** What a list does near its end: asks for the next page, once, while there is one. */
+// What a list does near its end: asks for the next page, once, while there is one.
 export const nextPageOf =
   ({ hasNextPage, isFetchingNextPage, fetchNextPage }: NextPageOfProps) =>
   (): void => {
@@ -15,9 +15,9 @@ export const nextPageOf =
     fetchNextPage().catch(() => undefined)
   }
 
-/** A page as it holds its tracks: a page of songs, or an album read whole. */
+// A page as it holds its tracks: a page of songs, or an album read whole.
 type TracksPage = { tracks: readonly Track[] }
 
-/** The tracks of several pages as one list, in the pages' order. */
+// The tracks of several pages as one list, in the pages' order.
 export const tracksOfPages = (pages: readonly TracksPage[]): Track[] =>
   pages.flatMap(({ tracks }) => tracks)

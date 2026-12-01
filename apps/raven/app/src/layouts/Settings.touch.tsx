@@ -58,7 +58,7 @@ const SettingsPage = ({ title, onBack, children }: SettingsPageProps) => {
   )
 }
 
-/** A setting turned on and off with the system's own switch. */
+// A setting turned on and off with the system's own switch.
 const SettingsToggle = ({ label, hint, isOn, onToggle }: SettingsToggleProps) => {
   const styles = useStyles()
   const { quiet, accent } = useTheme((theme) => theme.palette)
@@ -96,7 +96,7 @@ const SettingsButton = ({ text, isDisabled, onPress, name = text }: SettingsButt
   )
 }
 
-/** A fact read, not set: a row laid out as a setting is, that nothing presses. */
+// A fact read, not set: a row laid out as a setting is, that nothing presses.
 const SettingsFact = ({ label, value, isCode = false }: SettingsFactProps) => {
   const styles = useStyles()
   return (
@@ -134,7 +134,7 @@ type TouchTabProps<T extends string> = {
   onChoose: (value: T) => void
 }
 
-/** A tab's label over its rule, in the text colour over the played line while chosen. */
+// A tab's label over its rule, in the text colour over the played line while chosen.
 const TouchTab = <T extends string>({ tab, isChosen, onChoose }: TouchTabProps<T>) => {
   const styles = useStyles()
   return (
@@ -181,7 +181,7 @@ const SettingsTabs = <T extends string>({
   )
 }
 
-/** Settings on a phone or tablet: one page under the thumb, the system's switches and sheets. */
+// Settings on a phone or tablet: one page under the thumb, the system's switches and sheets.
 export const touchSettings: SettingsKit = {
   SettingsPage,
   SettingsSection,

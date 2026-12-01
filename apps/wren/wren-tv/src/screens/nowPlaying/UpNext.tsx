@@ -30,7 +30,7 @@ const useStyles = themedStyles(({ colors }) => ({
 
 type UpNextProps = {
   session: WrenSession
-  /** The source's name for the line under the heading, or null when it has none. */
+  // The source's name for the line under the heading, or null when it has none.
   sourceName: string | null
 }
 

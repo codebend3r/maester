@@ -15,7 +15,7 @@ import { type SeasonEntry, seasonNext } from '@/pages/LibraryPage/seasons'
  */
 export type Listing = { shows: ShowEntry[]; seasons: SeasonEntry[]; files: MediaItem[] }
 
-/** What Play, Shuffle and the jump strip see while nothing is listed yet. */
+// What Play, Shuffle and the jump strip see while nothing is listed yet.
 export const NOTHING_LISTED: Listing = { shows: [], seasons: [], files: [] }
 
 type PlayQueueProps = {

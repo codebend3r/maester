@@ -25,7 +25,7 @@ import { apiFor } from '@/test/server'
 
 const PIN = '3001'
 
-/** As a browser with the admin lock on, which is who marks: the route is for viewers. */
+// As a browser with the admin lock on, which is who marks: the route is for viewers.
 type WatchedState = {
   root: string
   admin: string
@@ -53,7 +53,7 @@ describe('marking videos watched', () => {
   const at = (...parts: string[]) => join(state.root, 'media', ...parts)
   const id = (name: string): number => state.ids.get(name) ?? -1
   const item = (name: string): number => state.items.get(name) ?? -1
-  /** A browser holding `cookie`, or none: the admin lock is on for it either way. */
+  // A browser holding `cookie`, or none: the admin lock is on for it either way.
   const api = (cookie?: string): ApiClient => apiFor({ app: app(), cookie })
   const admin = (): ApiClient => apiFor({ app: app(), cookie: state.admin })
   type PutProps = { body: unknown; cookie?: string }

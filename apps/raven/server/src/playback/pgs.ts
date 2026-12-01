@@ -1,4 +1,4 @@
-/** A PGS segment's type, as a Blu-ray's subtitle stream names it. */
+// A PGS segment's type, as a Blu-ray's subtitle stream names it.
 export const PGS_SEGMENTS = {
   palette: 0x14,
   object: 0x15,
@@ -7,13 +7,13 @@ export const PGS_SEGMENTS = {
   end: 0x80,
 } as const
 
-/** The 90 kHz clock PGS stamps its segments with. */
+// The 90 kHz clock PGS stamps its segments with.
 export const PGS_CLOCK = 90_000
 
-/** "PG", which opens every segment of a `.sup` stream. */
+// "PG", which opens every segment of a `.sup` stream.
 const MAGIC = 0x5047
 
-/** A segment's header: the magic, its time, a decode time, its type and its data's size. */
+// A segment's header: the magic, its time, a decode time, its type and its data's size.
 const HEADER_BYTES = 13
 
 type Segment = { pts: number; type: number; data: Buffer }
@@ -44,7 +44,7 @@ const segmentsOf = (sup: Buffer): Segment[] =>
 
 type SetRead = { open: Segment[] | null; sets: Segment[][] }
 
-/** The segments by display set: each runs from its presentation segment to its end segment. */
+// The segments by display set: each runs from its presentation segment to its end segment.
 const displaySetsOf = (segments: readonly Segment[]): Segment[][] =>
   segments.reduce<SetRead>(
     ({ open, sets }, segment) => {
@@ -57,16 +57,16 @@ const displaySetsOf = (segments: readonly Segment[]): Segment[][] =>
     { open: null, sets: [] },
   ).sets
 
-/** One palette entry as a picture file takes it: red, green, blue and how opaque, each 0 to 255. */
+// One palette entry as a picture file takes it: red, green, blue and how opaque, each 0 to 255.
 type PgsColour = { red: number; green: number; blue: number; alpha: number }
 
-/** A palette: its entries by the index a pixel names. */
+// A palette: its entries by the index a pixel names.
 export type PgsPalette = ReadonlyMap<number, PgsColour>
 
-/** A picture as the disc holds it: its size, and its pixels as run-length coded palette indexes. */
+// A picture as the disc holds it: its size, and its pixels as run-length coded palette indexes.
 export type PgsObject = { width: number; height: number; rle: Buffer }
 
-/** The part of an object a composition shows. */
+// The part of an object a composition shows.
 export type PgsCrop = { x: number; y: number; width: number; height: number }
 
 type Composition = { objectId: number; x: number; y: number; crop: PgsCrop | null }
@@ -79,13 +79,13 @@ type Presentation = {
   compositions: Composition[]
 }
 
-/** A composition's flags: whether it shows only a part of its object. */
+// A composition's flags: whether it shows only a part of its object.
 const CROPPED = 0x80
 
-/** A presentation segment's state, when it opens an epoch: nothing before it is used again. */
+// A presentation segment's state, when it opens an epoch: nothing before it is used again.
 const EPOCH_START = 0x80
 
-/** Where a presentation segment's compositions begin, and how long each is, uncropped and cropped. */
+// Where a presentation segment's compositions begin, and how long each is, uncropped and cropped.
 const COMPOSITIONS_AT = 11
 const COMPOSITION_BYTES = 8
 const CROP_BYTES = 8
@@ -131,7 +131,7 @@ const presentationOf = (data: Buffer): Presentation | null => {
   }
 }
 
-/** Frames this tall or shorter are standard definition, whose colours are BT.601's; taller ones are BT.709's. */
+// Frames this tall or shorter are standard definition, whose colours are BT.601's; taller ones are BT.709's.
 const SD_HEIGHT = 576
 
 type Matrix = { redCr: number; greenCb: number; greenCr: number; blueCb: number }
@@ -141,7 +141,7 @@ const BT709 = { redCr: 1.793, greenCb: 0.213, greenCr: 0.533, blueCb: 2.112 } as
 
 const channel = (value: number): number => Math.max(0, Math.min(255, Math.round(value)))
 
-/** SMPTE ST 2084's constants, the PQ curve an HDR10 picture's values are on. */
+// SMPTE ST 2084's constants, the PQ curve an HDR10 picture's values are on.
 const PQ = {
   m1: 0.1593017578125,
   m2: 78.84375,
@@ -150,7 +150,7 @@ const PQ = {
   c3: 18.6875,
 } as const
 
-/** The light a PQ signal of 1 stands for, and the light of an HDR picture's reference white, in nits. */
+// The light a PQ signal of 1 stands for, and the light of an HDR picture's reference white, in nits.
 const PQ_PEAK_NITS = 10_000
 const REFERENCE_WHITE_NITS = 203
 
@@ -168,12 +168,12 @@ const pqToScreen = (value: number): number => {
   return (light <= 0.0031308 ? light * 12.92 : 1.055 * light ** (1 / 2.4) - 0.055) * 255
 }
 
-/** How a palette's values become a screen's: by the frame's matrix, and off the PQ curve for an HDR picture. */
+// How a palette's values become a screen's: by the frame's matrix, and off the PQ curve for an HDR picture.
 type Colours = { matrix: Matrix; isHdr: boolean }
 
 type ColourOfProps = { luma: number; cr: number; cb: number; alpha: number; colours: Colours }
 
-/** A palette entry's limited-range Y'CbCr as full-range RGB. */
+// A palette entry's limited-range Y'CbCr as full-range RGB.
 const colourOf = ({ luma, cr, cb, alpha, colours }: ColourOfProps): PgsColour => {
   const { matrix, isHdr } = colours
   const light = (luma - 16) * 1.164
@@ -186,7 +186,7 @@ const colourOf = ({ luma, cr, cb, alpha, colours }: ColourOfProps): PgsColour =>
   }
 }
 
-/** A palette segment's entries begin after its id and version, five bytes each. */
+// A palette segment's entries begin after its id and version, five bytes each.
 const PALETTE_ENTRIES_AT = 2
 const PALETTE_ENTRY_BYTES = 5
 
@@ -210,14 +210,14 @@ const paletteEntriesOf = ({ data, colours }: PaletteEntriesOfProps): [number, Pg
     },
   )
 
-/** An object segment's flags: the first fragment of its object, which says the object's size. */
+// An object segment's flags: the first fragment of its object, which says the object's size.
 const FIRST_FRAGMENT = 0x80
 
-/** Where an object's pixels begin in its first fragment (after its size) and in each later one. */
+// Where an object's pixels begin in its first fragment (after its size) and in each later one.
 const FIRST_PIXELS_AT = 11
 const NEXT_PIXELS_AT = 4
 
-/** What an epoch has defined so far, which a later display set of the epoch may show again. */
+// What an epoch has defined so far, which a later display set of the epoch may show again.
 type Epoch = {
   objects: ReadonlyMap<number, PgsObject>
   palettes: ReadonlyMap<number, PgsPalette>
@@ -227,7 +227,7 @@ const NEW_EPOCH: Epoch = { objects: new Map(), palettes: new Map() }
 
 type ObjectOfProps = { data: Buffer; before: PgsObject | undefined }
 
-/** The object an object segment leaves: a first fragment's own, or `before` with a later one's pixels. */
+// The object an object segment leaves: a first fragment's own, or `before` with a later one's pixels.
 const objectOf = ({ data, before }: ObjectOfProps): PgsObject | null => {
   if ((data.readUInt8(3) & FIRST_FRAGMENT) !== 0) {
     return data.length < FIRST_PIXELS_AT
@@ -245,7 +245,7 @@ const objectOf = ({ data, before }: ObjectOfProps): PgsObject | null => {
 
 type DefineProps = { epoch: Epoch; segment: Segment; colours: Colours }
 
-/** The epoch with what a palette or object segment defines; any other segment changes nothing. */
+// The epoch with what a palette or object segment defines; any other segment changes nothing.
 const define = ({ epoch, segment: { type, data }, colours }: DefineProps): Epoch => {
   if (type === PGS_SEGMENTS.palette && data.length >= PALETTE_ENTRIES_AT) {
     const id = data.readUInt8(0)
@@ -258,7 +258,7 @@ const define = ({ epoch, segment: { type, data }, colours }: DefineProps): Epoch
   return object === null ? epoch : { ...epoch, objects: new Map([...epoch.objects, [id, object]]) }
 }
 
-/** One picture a display set shows: the object, its colours, the part shown and where on the canvas. */
+// One picture a display set shows: the object, its colours, the part shown and where on the canvas.
 export type PgsPicture = {
   x: number
   y: number

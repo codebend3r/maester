@@ -23,15 +23,15 @@ import { Shelf } from '@/ui/Shelf/Shelf'
 import styles from '@/screens/Search/SearchResults.module.scss'
 
 type ResultSectionProps = Pick<ResultsProps, 'onFilter'> & {
-  /** The kind this section shows the start of: its title, and what its See all narrows to. */
+  // The kind this section shows the start of: its title, and what its See all narrows to.
   filter: SearchFilter
-  /** How many of that kind were found; none, and the section is not drawn. */
+  // How many of that kind were found; none, and the section is not drawn.
   count: number
   className: string
   children: ReactNode
 }
 
-/** One kind of result in All: its title, See all, and the start of what was found. */
+// One kind of result in All: its title, See all, and the start of what was found.
 function ResultSection({ filter, count, onFilter, className, children }: ResultSectionProps) {
   return (
     count > 0 && (
@@ -44,11 +44,11 @@ function ResultSection({ filter, count, onFilter, className, children }: ResultS
 }
 
 type SongsSectionProps = Pick<ResultsProps, 'results' | 'onFilter' | 'actions'> & {
-  /** How many of the songs All shows; See all opens the rest. */
+  // How many of the songs All shows; See all opens the rest.
   shown: number
 }
 
-/** All's songs: the first few found, and See all. */
+// All's songs: the first few found, and See all.
 function SongsSection({ results, onFilter, actions, shown }: SongsSectionProps) {
   const playingId = useAudioQueue(playingIdOf)
   const { songs } = results
@@ -75,7 +75,7 @@ function SongsSection({ results, onFilter, actions, shown }: SongsSectionProps) 
   )
 }
 
-/** What a search found, as All shows it on the narrow layout: the top result, then each kind in turn. */
+// What a search found, as All shows it on the narrow layout: the top result, then each kind in turn.
 function PhoneAll({ results, query, onFilter, actions }: ResultsProps) {
   const { coverOf } = useCovers()
   const { albums, artists, songs } = results
@@ -109,7 +109,7 @@ function PhoneAll({ results, query, onFilter, actions }: ResultsProps) {
   )
 }
 
-/** All on the wide layout: the songs and albums on the left, the artists on the right. */
+// All on the wide layout: the songs and albums on the left, the artists on the right.
 function TabletAll({ results, onFilter, actions }: ResultsProps) {
   const { albums, artists } = results
   return (
@@ -149,13 +149,13 @@ function TabletAll({ results, onFilter, actions }: ResultsProps) {
   )
 }
 
-/** Each layout's All. */
+// Each layout's All.
 const ALL_VIEWS = {
   [FORM_FACTORS.phone]: PhoneAll,
   [FORM_FACTORS.tablet]: TabletAll,
 } as const satisfies Record<FormFactor, ComponentType<ResultsProps>>
 
-/** Everything a search found, the start of each kind, laid out for the window's width. */
+// Everything a search found, the start of each kind, laid out for the window's width.
 export function AllResults(props: ResultsProps) {
   const All = ALL_VIEWS[useFormFactor()]
   return <All {...props} />

@@ -2,7 +2,7 @@ import { act } from '@testing-library/react'
 import { sizeWindow } from '@tooling/web/viewport'
 import { FORM_FACTORS, type FormFactor } from '@/theme/formFactor'
 
-/** A window as wide as each layout's reference frame: the handoff's phone, and its tablet. */
+// A window as wide as each layout's reference frame: the handoff's phone, and its tablet.
 const WIDTHS = {
   [FORM_FACTORS.phone]: 390,
   [FORM_FACTORS.tablet]: 1194,
@@ -20,7 +20,7 @@ export const atFormFactor = (formFactor: FormFactor): void => {
   act(() => sizeWindow({ width: WIDTHS[formFactor], height: HEIGHT }))
 }
 
-/** Puts the window back at the wide layout's width, where every test starts. */
+// Puts the window back at the wide layout's width, where every test starts.
 export const resetViewport = (): void =>
   sizeWindow({ width: WIDTHS[FORM_FACTORS.tablet], height: HEIGHT })
 

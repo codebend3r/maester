@@ -11,7 +11,7 @@ import {
 
 type SummaryForProps = Partial<ItemSummary> & Pick<ItemSummary, 'id' | 'title'>
 
-/** A title's summary, a 2026 movie unless a test says otherwise, with versioned pictures. */
+// A title's summary, a 2026 movie unless a test says otherwise, with versioned pictures.
 export const summaryFor = (overrides: SummaryForProps) =>
   ({
     type: ITEM_TYPES.movie,
@@ -26,7 +26,7 @@ export const summaryFor = (overrides: SummaryForProps) =>
     ...overrides,
   }) satisfies ItemSummary
 
-/** A whole server title, as `GET /api/media/:id` answers it, with what a test cares about changed. */
+// A whole server title, as `GET /api/media/:id` answers it, with what a test cares about changed.
 export const mediaItemFor = (overrides: Partial<MediaItem> = {}): MediaItem => ({
   id: 7,
   libraryId: 1,

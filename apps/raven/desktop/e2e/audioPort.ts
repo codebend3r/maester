@@ -10,7 +10,7 @@ import {
 
 const TAP_KEY = 'ravenE2eAudioTap'
 
-/** The event a window and a port hand their messages over as. */
+// The event a window and a port hand their messages over as.
 const MESSAGE_EVENT = 'message' as const
 
 type Keys = { tapKey: string; portMessage: string; messageEvent: typeof MESSAGE_EVENT }
@@ -59,7 +59,7 @@ const NO_TRAFFIC: AudioTraffic = { ports: 0, events: [] }
 
 type AudioEventsOfProps = { page: Page }
 
-/** What main's music engine sent on the audio port in this page load, narrowed by the protocol's guard. */
+// What main's music engine sent on the audio port in this page load, narrowed by the protocol's guard.
 const audioEventsOf = async ({ page }: AudioEventsOfProps): Promise<AudioTraffic> => {
   const record = await page.evaluate((key) => {
     const found: unknown = Reflect.get(window, key)
@@ -73,7 +73,7 @@ const audioEventsOf = async ({ page }: AudioEventsOfProps): Promise<AudioTraffic
 
 type LevelsOfProps = { page: Page }
 
-/** The RMS level of each `levels` event main has sent so far, in order. */
+// The RMS level of each `levels` event main has sent so far, in order.
 export const levelsOf = async ({ page }: LevelsOfProps): Promise<number[]> => {
   const { events } = await audioEventsOf({ page })
   return events.flatMap((event) => (event.type === AUDIO_EVENTS.levels ? [event.measure.rms] : []))

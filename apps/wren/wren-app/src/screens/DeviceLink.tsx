@@ -30,15 +30,15 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 }))
 
 type ViewProps = DeviceApproval & {
-  /** The account the TV would sign in as. */
+  // The account the TV would sign in as.
   email: string
-  /** Leaves the screen, for Not my TV and Done. */
+  // Leaves the screen, for Not my TV and Done.
   onLeave: () => void
 }
 
 type StepCardProps = { title?: string; note: string; children?: ReactNode }
 
-/** A step of the approval: its title, what it says, and its controls. */
+// A step of the approval: its title, what it says, and its controls.
 function StepCard({ title, note, children }: StepCardProps) {
   const styles = useStyles()
   return (
@@ -58,7 +58,7 @@ function StepCard({ title, note, children }: StepCardProps) {
 
 type CodeFormProps = Pick<ViewProps, 'enter' | 'scan'> & { title?: string; note: string }
 
-/** The code typed, or the camera, to read it off the TV's QR code instead. */
+// The code typed, or the camera, to read it off the TV's QR code instead.
 function CodeForm({ title, note, enter, scan }: CodeFormProps) {
   const styles = useStyles()
   const [typed, setTyped] = useState('')
@@ -102,7 +102,7 @@ function Unknown({ enter, scan }: ViewProps) {
   )
 }
 
-/** The camera, looking for the TV's QR code; a code it reads goes straight on to the confirm step. */
+// The camera, looking for the TV's QR code; a code it reads goes straight on to the confirm step.
 function Scan({ scanned, type }: ViewProps) {
   const styles = useStyles()
   return (
@@ -120,7 +120,7 @@ function Checking() {
   return <StepCard note={LINK_COPY.checking} />
 }
 
-/*
+/**
  * The ask itself. It names the device, the account it would sign in as and the code, because a
  * scanned code says nothing about who made it: the listener checks the code against their own TV.
  */

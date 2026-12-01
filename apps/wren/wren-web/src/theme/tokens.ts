@@ -1,4 +1,4 @@
-/*
+/**
  * The names of the tokens in `@/styles/globals.scss` a component is handed as a prop: a size,
  * a radius or a colour. Each value is the token's `var()`, so the stylesheet stays the one place
  * a value is written and a prop never carries a number; `tokens.test.ts` checks every name here
@@ -8,7 +8,7 @@
 
 import type { CSSProperties } from 'react'
 
-/** A fixed size of the kit or of one area, by the apps' `SIZE` names: `SIZES.rowArt`. */
+// A fixed size of the kit or of one area, by the apps' `SIZE` names: `SIZES.rowArt`.
 export const SIZES = {
   touchTarget: 'var(--size-touch-target)',
   button: 'var(--size-button)',
@@ -46,7 +46,7 @@ export const SIZES = {
 
 export type Size = (typeof SIZES)[keyof typeof SIZES]
 
-/** A corner radius: `RADII.thumb`. */
+// A corner radius: `RADII.thumb`.
 export const RADII = {
   xs: 'var(--radius-xs)',
   thumb: 'var(--radius-thumb)',
@@ -58,7 +58,7 @@ export const RADII = {
 
 export type Radius = (typeof RADII)[keyof typeof RADII]
 
-/** A colour of the palette showing, or one of the brand's fixed ones: `COLORS.text2`. */
+// A colour of the palette showing, or one of the brand's fixed ones: `COLORS.text2`.
 export const COLORS = {
   bg: 'var(--color-bg)',
   surface2: 'var(--color-surface-2)',
@@ -94,5 +94,5 @@ export const COLOR_TOKEN_NAMES = {
   accentText: '--color-accent-text',
 } as const
 
-/** An inline style that sets a component's own custom properties from token names. */
+// An inline style that sets a component's own custom properties from token names.
 export type TokenStyle = CSSProperties & Record<`--${string}`, string | undefined>

@@ -5,7 +5,7 @@ import { Dimensions } from 'react-native'
 import { setUpTests } from 'react-native-reanimated'
 import 'react-native-gesture-handler/jestSetup'
 
-/*
+/**
  * A loaded CI runner can spend seconds on a file's first render while jest compiles what
  * the screen imports, past the library's one second wait.
  */
@@ -16,7 +16,7 @@ globalThis.fetch = async () => {
   throw new TypeError('Network request failed')
 }
 
-/*
+/**
  * Reanimated's and Worklets' documented jest setup: worklets run on the JS thread, from
  * Worklets' own mock, and animations on jest's timers.
  */
@@ -31,7 +31,7 @@ export const PHONE_WINDOW = { width: 393, height: 852, scale: 3, fontScale: 1 } 
 
 Dimensions.set({ window: PHONE_WINDOW, screen: PHONE_WINDOW })
 
-/*
+/**
  * `WrenRoot` mounts the audio host on every screen, and jest has no native player: each call
  * resolves, and a test reads what the host asked of it.
  */
@@ -52,7 +52,7 @@ jest.mock('@raven/audio', () => ({
   },
 }))
 
-/*
+/**
  * jest has no AsyncStorage native module: Wren's prefs and downloads read nothing back and
  * keep what they write for the test alone.
  */

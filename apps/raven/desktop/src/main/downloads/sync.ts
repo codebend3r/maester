@@ -17,9 +17,9 @@ import { loggable, type ServerCalls } from '@/main/servers/serverCalls'
 import type { Timers } from '@shared/desktop'
 import { HTTP_STATUSES, isSuccessStatus } from '@shared/http'
 
-/** A play or a position waits this long before it goes out, so a playing download reports as a stream would. */
+// A play or a position waits this long before it goes out, so a playing download reports as a stream would.
 export const SYNC_DEBOUNCE_MS = 2000
-/** While anything is pending, the server is tried again this often. */
+// While anything is pending, the server is tried again this often.
 export const SYNC_RETRY_MS = 300_000
 
 export type SyncDeps = {
@@ -32,9 +32,9 @@ export type SyncDeps = {
   calls: Pick<ServerCalls, 'call'>
   timers: Timers
   warn: (message: string) => void
-  /** How often the server is tried again; `SYNC_RETRY_MS` unless main's test hook shortens it. */
+  // How often the server is tried again; `SYNC_RETRY_MS` unless main's test hook shortens it.
   retryMs: number
-  /** The account the page is signed in with, or null. */
+  // The account the page is signed in with, or null.
   accountIdOf: () => string | null
 }
 
@@ -43,11 +43,11 @@ type TouchProps = { downloadId: string }
 type RunForProps = { downloadIds: readonly string[] }
 
 export type Sync = {
-  /** A download has something new pending; it goes out once the debounce has run. */
+  // A download has something new pending; it goes out once the debounce has run.
   touch: (input: TouchProps) => void
-  /** Sends what every download, and every removed one, has pending now; settles once the answers are in. */
+  // Sends what every download, and every removed one, has pending now; settles once the answers are in.
   runAll: () => Promise<void>
-  /** Sends what these downloads have pending now; settles once the answers are in. */
+  // Sends what these downloads have pending now; settles once the answers are in.
   runFor: (input: RunForProps) => Promise<void>
   /**
    * Clears every timer; a send already out finishes and is not followed up. Quitting waits on
@@ -58,7 +58,7 @@ export type Sync = {
   dispose: () => void
 }
 
-/** The statuses that say the server will never take this, or not yet, and are worth a line in the log. */
+// The statuses that say the server will never take this, or not yet, and are worth a line in the log.
 const isLogged = (status: number): boolean =>
   status === HTTP_STATUSES.forbidden || status === HTTP_STATUSES.notFound
 
@@ -77,14 +77,14 @@ const DELIVERIES = {
 
 type Delivery = (typeof DELIVERIES)[keyof typeof DELIVERIES]
 
-/** What a send is for: a download, or what a removed download still owed its server. */
+// What a send is for: a download, or what a removed download still owed its server.
 const OWING_KINDS = { entry: 'entry', owed: 'owed' } as const
 
 type Owing =
   | { kind: typeof OWING_KINDS.entry; downloadId: string }
   | { kind: typeof OWING_KINDS.owed; serverId: string; mediaId: number; accountId: string | null }
 
-/** What an owing has pending now, with what its calls need. A removed download has no title. */
+// What an owing has pending now, with what its calls need. A removed download has no title.
 type Due = {
   owing: Owing
   serverId: string
@@ -95,7 +95,7 @@ type Due = {
 
 const entryOwing = (downloadId: string): Owing => ({ kind: OWING_KINDS.entry, downloadId })
 
-/** One string per owing, so the maps can key by it: a download id, or its server, media and account. */
+// One string per owing, so the maps can key by it: a download id, or its server, media and account.
 const keyOf = (owing: Owing): string => {
   switch (owing.kind) {
     case OWING_KINDS.entry:
@@ -135,10 +135,10 @@ const dueIn = (state: DownloadsState, owing: Owing): Due | null => {
   }
 }
 
-/** What a call that was not taken means for the round: one that met no server ends it. */
+// What a call that was not taken means for the round: one that met no server ends it.
 const isReachedBy = (delivery: Delivery): boolean => delivery !== DELIVERIES.unreachable
 
-/** What is pending, and for whom: an owing's server and the account its pending belongs to. */
+// What is pending, and for whom: an owing's server and the account its pending belongs to.
 type Sendable = { serverId: string; pending: Pending }
 
 export const createSync = ({
@@ -151,11 +151,11 @@ export const createSync = ({
   accountIdOf,
 }: SyncDeps): Sync => {
   const debouncing = new Map<string, unknown>()
-  /** Each send while it is out, by `keyOf`; it settles false when its server could not be reached. */
+  // Each send while it is out, by `keyOf`; it settles false when its server could not be reached.
   const inFlight = new Map<string, Promise<boolean>>()
-  /** Downloads touched while their calls were out, which owe another send once the answers land. */
+  // Downloads touched while their calls were out, which owe another send once the answers land.
   const touchedDuring = new Set<string>()
-  /** Owings whose 403 or 404 was logged, by `keyOf`, so a server that keeps answering so is heard of once. */
+  // Owings whose 403 or 404 was logged, by `keyOf`, so a server that keeps answering so is heard of once.
   const logged = new Map<string, Owing>()
   /**
    * Whether the server's last call could not reach it. The downloads' touches wait for the retry
@@ -177,7 +177,7 @@ export const createSync = ({
 
   type DeliverProps = { due: Due; call: AllowedCall }
 
-  /** Sends one call; `taken` when the server took it, so what it carried can be cleared. */
+  // Sends one call; `taken` when the server took it, so what it carried can be cleared.
   const deliver = async ({ due, call }: DeliverProps): Promise<Delivery> => {
     // Read again before each call: the account may have signed out while the last was out.
     if (!isSendable(due)) return DELIVERIES.waiting
@@ -252,7 +252,7 @@ export const createSync = ({
       warn(`Raven could not tell its server what was watched${what}: ${loggable(errorText(error))}`)
     }
 
-  /** Forgets the logged owings that are gone, so the map holds only those still held. */
+  // Forgets the logged owings that are gone, so the map holds only those still held.
   const pruneLogged = (): void => {
     ;[...logged].filter(([, owing]) => dueOf(owing) === null).forEach(([key]) => logged.delete(key))
   }
@@ -290,7 +290,7 @@ export const createSync = ({
     const first = dueOf(owing)
     if (first === null || !hasPending(first)) return true
     const { accountId } = first.pending
-    /** What the download holds now, unless it now belongs to another account: the next round's. */
+    // What the download holds now, unless it now belongs to another account: the next round's.
     const dueAsFirst = (): Due | null => {
       const due = dueOf(owing)
       return due !== null && due.pending.accountId === accountId ? due : null
@@ -300,7 +300,7 @@ export const createSync = ({
         due: first,
         call: { name: CALL_NAMES.recordPlay, mediaId: first.mediaId },
       })
-      /*
+      /**
        * The play stays pending when the answer was lost, though the server may have taken it:
        * delivery is at least once, so a play can be recorded twice but never none.
        */
@@ -331,7 +331,7 @@ export const createSync = ({
 
   const isSendableNow = (item: Sendable): boolean => hasPending(item) && isSendable(item)
 
-  /** Whether anything could go now; what waits on an account goes when that account signs in. */
+  // Whether anything could go now; what waits on an account goes when that account signs in.
   const isAnythingPending = (): boolean => {
     const { entries, owed } = store.read()
     return entries.some(isSendableNow) || owed.some(isSendableNow)
@@ -352,7 +352,7 @@ export const createSync = ({
     if (isDisposed || debouncing.has(downloadId)) return
     // A server that could not be reached hears this download at the retry, not every save.
     if (isUnreachable) return
-    /*
+    /**
      * A timer already running is left alone, not pushed back: positions arrive every few
      * seconds, and one that kept resetting it would send nothing while a title plays.
      */
@@ -421,7 +421,7 @@ export const createSync = ({
         Promise.resolve(true),
       )
 
-  /** Runs these owings in turn; one already out is awaited however it stands now. */
+  // Runs these owings in turn; one already out is awaited however it stands now.
   const runEach = async (owings: readonly Owing[]): Promise<void> => {
     if (isDisposed) return
     pruneLogged()

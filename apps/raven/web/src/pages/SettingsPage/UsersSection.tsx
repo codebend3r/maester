@@ -23,11 +23,11 @@ const TABS: readonly MemberStatus[] = Object.values(MEMBER_STATUSES)
 
 const NOBODY = USERS_NOBODY_COPY satisfies Record<MemberStatus, string>
 
-/** The changes a row makes at once, by the status each leaves the account in. */
+// The changes a row makes at once, by the status each leaves the account in.
 const CHANGE_KEYS = { approve: 'approve', restore: 'restore' } as const
 type ChangeKey = (typeof CHANGE_KEYS)[keyof typeof CHANGE_KEYS]
 
-/** What each change says and how it looks, which status it leaves the account in, and how a screen reader names it among many rows. */
+// What each change says and how it looks, which status it leaves the account in, and how a screen reader names it among many rows.
 const CHANGES = {
   [CHANGE_KEYS.approve]: {
     label: USERS_ACTION_COPY.approve,

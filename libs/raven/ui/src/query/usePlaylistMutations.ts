@@ -29,7 +29,7 @@ type UseServerPlaylistMutationsProps = { api: ApiClient }
  */
 export const useServerPlaylistMutations = ({ api }: UseServerPlaylistMutationsProps) => {
   const queryClient = useQueryClient()
-  /*
+  /**
    * The answer is the new playlist's page, so only the list is read again, and
    * not waited on: the caller goes on with the playlist as soon as it exists.
    */
@@ -90,7 +90,7 @@ export const useServerPlaylistMutations = ({ api }: UseServerPlaylistMutationsPr
 
 type PlaylistMutationsForProps = { api: ApiClient }
 
-/** The playlist hook over one server's `api`, for a host with one server. */
+// The playlist hook over one server's `api`, for a host with one server.
 export const playlistMutationsFor = ({ api }: PlaylistMutationsForProps) => ({
   usePlaylistMutations: () => useServerPlaylistMutations({ api }),
 })

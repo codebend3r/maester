@@ -9,7 +9,7 @@ import styles from '@/pages/ContinueWatchingPage/ContinueWatchingPage.module.scs
 import { ContinueTiles } from '@/pages/HomePage/ContinueWatching'
 import { ContinueTileShapes } from '@/pages/HomePage/HomeSkeleton'
 
-/** How many tiles stand in while the list is read: three rows of two. */
+// How many tiles stand in while the list is read: three rows of two.
 const SKELETON_COUNT = 6
 
 /**

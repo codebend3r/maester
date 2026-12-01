@@ -12,7 +12,7 @@ import { LOCAL } from '@/metadata/localItems'
 import type { ExternalScore, ScoreProvider, ScoreTitle } from '@/metadata/scoreSources'
 import type { FetchedItem } from '@/metadata/tmdbShapes'
 
-/** The column that notes when each provider last answered for an item. */
+// The column that notes when each provider last answered for an item.
 const FETCHED_AT = {
   omdb: 'omdb_fetched_at',
   mdblist: 'mdblist_fetched_at',
@@ -72,7 +72,7 @@ const SCORES_ORDER = {
   omdb: "MAX(COALESCE(omdb_fetched_at, ''), COALESCE(mdblist_fetched_at, '')), id",
 } as const satisfies Record<ScoreProvider, string>
 
-/** Rotten Tomatoes and Metacritic are critics; TMDB and IMDb are audiences. */
+// Rotten Tomatoes and Metacritic are critics; TMDB and IMDb are audiences.
 const RATING_KIND_OF: Record<RatingSource, Rating['kind']> = {
   tmdb: RATING_KINDS.audience,
   imdb: RATING_KINDS.audience,
@@ -82,14 +82,14 @@ const RATING_KIND_OF: Record<RatingSource, Rating['kind']> = {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** How old a provider's answer gets before its scores are due again. */
+// How old a provider's answer gets before its scores are due again.
 const SCORES_DUE_DAYS = 30
 
-/** The time before which a provider's answer is due again, as `scoresDue` takes it. */
+// The time before which a provider's answer is due again, as `scoresDue` takes it.
 export const scoresDueBefore = (): string =>
   new Date(Date.now() - SCORES_DUE_DAYS * DAY_MS).toISOString()
 
-/** A movie or show whose scores are due, and whether a Refresh asked for it. */
+// A movie or show whose scores are due, and whether a Refresh asked for it.
 export type DueScores = ScoreTitle & { itemId: number; isRequested: boolean }
 
 type DueRow = {
@@ -146,7 +146,7 @@ export class ScoresRepository {
     return this.database.db
   }
 
-  /** Every score each item has, keyed by item, sources in the order the page shows them. */
+  // Every score each item has, keyed by item, sources in the order the page shows them.
   ratingsFor(ids: readonly number[]): Map<number, Rating[]> {
     return this.db
       .prepare<[string], { item_id: number; source: string; value: number; votes: number | null }>(
@@ -202,7 +202,7 @@ export class ScoresRepository {
     })()
   }
 
-  /** Replaces an item's TMDB score, or drops it for none; nothing for an item that has gone. */
+  // Replaces an item's TMDB score, or drops it for none; nothing for an item that has gone.
   saveTmdbRating({ itemId, rating }: ScoresRepositorySaveTmdbRatingProps): void {
     this.db.transaction(() => {
       this.db.prepare(`DELETE FROM ratings WHERE item_id = ? AND source = 'tmdb'`).run(itemId)
@@ -232,7 +232,7 @@ export class ScoresRepository {
       .flatMap(toDueScores)
   }
 
-  /** How many titles a library's Refresh asked for are still waiting. */
+  // How many titles a library's Refresh asked for are still waiting.
   requestsLeft(libraryId: number): number {
     return (
       this.db
@@ -243,17 +243,17 @@ export class ScoresRepository {
     )
   }
 
-  /** Whether any library's Refresh still waits on a title. */
+  // Whether any library's Refresh still waits on a title.
   hasRequests(): boolean {
     return !!this.db.prepare('SELECT 1 FROM score_requests LIMIT 1').get()
   }
 
-  /** Whether a Refresh still waits on the item. */
+  // Whether a Refresh still waits on the item.
   isRequested(itemId: number): boolean {
     return !!this.db.prepare('SELECT 1 FROM score_requests WHERE item_id = ? LIMIT 1').get(itemId)
   }
 
-  /** The titles a Refresh still waits on, as far as `limit` goes. */
+  // The titles a Refresh still waits on, as far as `limit` goes.
   requestedTitles(limit: number): DueScores[] {
     return this.db
       .prepare<[number], DueRow>(
@@ -266,17 +266,17 @@ export class ScoresRepository {
       .flatMap(toDueScores)
   }
 
-  /** Settles every library's request for the item's scores. */
+  // Settles every library's request for the item's scores.
   clearRequest(itemId: number): void {
     this.db.prepare('DELETE FROM score_requests WHERE item_id = ?').run(itemId)
   }
 
-  /** Drops a library's requests, for a Refresh the admin cancelled. */
+  // Drops a library's requests, for a Refresh the admin cancelled.
   clearLibraryRequests(libraryId: number): void {
     this.db.prepare('DELETE FROM score_requests WHERE library_id = ?').run(libraryId)
   }
 
-  /** Drops every request, for when no source could ever answer one. */
+  // Drops every request, for when no source could ever answer one.
   clearRequests(): void {
     this.db.prepare('DELETE FROM score_requests').run()
   }
@@ -296,7 +296,7 @@ export class ScoresRepository {
       .run()
   }
 
-  /** Whether an item's scores from `provider` are still due, by the rule `scoresDue` lists them by. */
+  // Whether an item's scores from `provider` are still due, by the rule `scoresDue` lists them by.
   isScoreDue({ itemId, provider, before }: ScoresRepositoryIsScoreDueProps): boolean {
     return !!this.db
       .prepare<{ id: number; local: string; before: string }, { id: number }>(

@@ -27,7 +27,7 @@ const withCamera = ({ getUserMedia }: CameraProps) =>
     configurable: true,
   })
 
-/** A stream the video element takes, whose one track counts its stops. */
+// A stream the video element takes, whose one track counts its stops.
 const streamOf = () => {
   const stop = mock(() => undefined)
   const stream = new MediaStream()

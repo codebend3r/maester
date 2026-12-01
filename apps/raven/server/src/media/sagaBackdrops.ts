@@ -9,7 +9,7 @@ type SagaBackdropsSaveProps = {
   backdrop: SagaBackdrop
 }
 
-/** What each library's saga pages show behind their titles. */
+// What each library's saga pages show behind their titles.
 @Injectable()
 export class SagaBackdrops {
   constructor(@Inject(DatabaseService) private readonly database: DatabaseService) {}
@@ -18,7 +18,7 @@ export class SagaBackdrops {
     return this.database.db
   }
 
-  /** The backdrop each of a library's sagas picked, by the saga's TMDB id; one not here never picked. */
+  // The backdrop each of a library's sagas picked, by the saga's TMDB id; one not here never picked.
   ofLibrary(libraryId: number): Map<string, SagaBackdrop> {
     return new Map(
       this.db

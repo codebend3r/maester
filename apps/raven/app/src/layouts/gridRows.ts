@@ -1,10 +1,10 @@
 import type { CardShape, ShelfCard } from '@/queries/cards'
 import type { GridSection } from '@/queries/libraryGrid'
 
-/** A grid as a list draws it: one row at a time, a bucket's heading or a run of cards. */
+// A grid as a list draws it: one row at a time, a bucket's heading or a run of cards.
 export const GRID_ROWS = { header: 'header', cards: 'cards' } as const
 
-/** How a run of cards is drawn, which sets how many fit a row: their shape, and whether they are panels. */
+// How a run of cards is drawn, which sets how many fit a row: their shape, and whether they are panels.
 export type CardRun = { shape: CardShape; hasPanels: boolean }
 
 export type GridRow =
@@ -13,7 +13,7 @@ export type GridRow =
 
 export type GridRowKind = GridRow['kind']
 
-/** The row of one kind, as a grid's row component for that kind draws it. */
+// The row of one kind, as a grid's row component for that kind draws it.
 export type GridRowOf<K extends GridRowKind> = Extract<GridRow, { kind: K }>
 
 type GridColumnsOfProps = {
@@ -36,10 +36,10 @@ export const gridColumnsOf = ({ room, gap, leastOf }: GridColumnsOfProps) => {
   return { columnsOf, widthOf }
 }
 
-/** Whether a section folds: a bucket does, and the untitled run of a plain grid never. */
+// Whether a section folds: a bucket does, and the untitled run of a plain grid never.
 export const isBucket = (section: GridSection): boolean => section.title !== null
 
-/** How a section's cards are drawn. */
+// How a section's cards are drawn.
 const cardRunOf = (section: GridSection): CardRun => ({
   shape: section.shape,
   hasPanels: !!section.hasPanels,
@@ -61,9 +61,7 @@ type GridRowsOfProps = {
   columnsOf: (run: CardRun) => number
 }
 
-/**
- * The rows of a grid: each bucket's heading, then its cards when it is open, `columnsOf` to a row.
- */
+// The rows of a grid: each bucket's heading, then its cards when it is open, `columnsOf` to a row.
 export const gridRowsOf = ({ sections, open, columnsOf }: GridRowsOfProps): GridRow[] =>
   sections.flatMap((section) => {
     const cards = cardRows({ section, columns: columnsOf(cardRunOf(section)) })
@@ -78,7 +76,7 @@ type JumpTargetOfProps = {
   keys: ReadonlySet<string>
 }
 
-/** The first card the grid shows of those under a jump mark, and the section it is in. */
+// The first card the grid shows of those under a jump mark, and the section it is in.
 export const jumpTargetOf = ({
   sections,
   keys,

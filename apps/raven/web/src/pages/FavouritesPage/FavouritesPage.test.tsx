@@ -153,7 +153,7 @@ describe('FavouritesPage', () => {
       poster: null,
     }
 
-    /** Where the page's address stands, so a test can see what rides in it. */
+    // Where the page's address stands, so a test can see what rides in it.
     const Address = () => <output data-testid="address">{useLocation().search}</output>
 
     type ServeProps = {

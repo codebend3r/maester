@@ -15,7 +15,7 @@ import { themedStyles } from '@/theme/wrenTheme'
 
 const useStyles = themedStyles(() => ({ albums: { gap: SPACE.s6 } }))
 
-/** An album's year, or nothing for one the server has no year for. */
+// An album's year, or nothing for one the server has no year for.
 const yearOf = ({ year }: AlbumSummary): string | null => (year === null ? null : String(year))
 
 type ArtistPageProps = { session: WrenSession; details: ArtistDetails }

@@ -14,11 +14,11 @@ import { useWrenTheme } from '@/theme/wrenTheme'
 const { x, y, width, height } = LOCKUP_VIEW_BOX
 
 type WrenLockupProps = {
-  /** How tall it is drawn. */
+  // How tall it is drawn.
   size?: number
 }
 
-/** Wren's mark beside its name, from the brand's lockup, in the ink of the theme's scheme. */
+// Wren's mark beside its name, from the brand's lockup, in the ink of the theme's scheme.
 export function WrenLockup({ size = SIZE.logo }: WrenLockupProps) {
   const { scheme } = useWrenTheme()
   const ink = BRAND_INKS[scheme]
@@ -39,7 +39,7 @@ export function WrenLockup({ size = SIZE.logo }: WrenLockupProps) {
 
 type BirdProps = { ink: string }
 
-/** The bird's shapes, in the lockup's and the mark's shared coordinates. */
+// The bird's shapes, in the lockup's and the mark's shared coordinates.
 function Bird({ ink }: BirdProps) {
   return (
     <>
@@ -53,11 +53,11 @@ function Bird({ ink }: BirdProps) {
 }
 
 type WrenMarkProps = {
-  /** How wide it is drawn. */
+  // How wide it is drawn.
   size: number
 }
 
-/** Wren's mark alone, the bird without its name, in the ink of the theme's scheme; decorative. */
+// Wren's mark alone, the bird without its name, in the ink of the theme's scheme; decorative.
 export function WrenMark({ size }: WrenMarkProps) {
   const { scheme } = useWrenTheme()
   return (

@@ -8,11 +8,11 @@ import { COMMON_COPY } from '@/lib/copy'
 type Counted = {
   watched: number
   total: number
-  /** What the card holds: its episodes, or a saga's movies. */
+  // What the card holds: its episodes, or a saga's movies.
   unit?: 'episode' | 'movie'
 }
 
-/** "Watched", or "6 unwatched episodes"; null when none is watched. */
+// "Watched", or "6 unwatched episodes"; null when none is watched.
 const wordsOf = ({ watched, total, unit = 'episode' }: Counted): string | null => {
   const state = watchedStateOf({ watched, total })
   if (state === WATCHED_STATES.unwatched) return null
@@ -22,7 +22,7 @@ const wordsOf = ({ watched, total, unit = 'episode' }: Counted): string | null =
 
 type WatchedCountWordsProps = Counted
 
-/** The words of the count, for a screen reader; the count itself is only a picture. */
+// The words of the count, for a screen reader; the count itself is only a picture.
 export const WatchedCountWords = (counted: WatchedCountWordsProps) => {
   const words = wordsOf(counted)
   return words != null && <span className="visually-hidden">{words}</span>
@@ -38,7 +38,7 @@ const LeftToWatch = ({ counted }: LeftToWatchProps) => (
   <span aria-hidden="true">{counted.total - counted.watched}</span>
 )
 
-/** What the mark shows for each state but unwatched, which shows none. */
+// What the mark shows for each state but unwatched, which shows none.
 const COUNT_MARKS = {
   [WATCHED_STATES.watched]: WatchedCheck,
   [WATCHED_STATES.partly]: LeftToWatch,

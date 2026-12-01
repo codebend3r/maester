@@ -1,4 +1,4 @@
-/** What the browser's downloads say of themselves: in a row, a toast or the dialog. */
+// What the browser's downloads say of themselves: in a row, a toast or the dialog.
 export const BROWSER_DOWNLOAD_COPY = {
   locked: 'raven keeps that behind its PIN.',
   gone: 'That title is not on raven any more.',

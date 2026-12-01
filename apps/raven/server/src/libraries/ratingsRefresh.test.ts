@@ -14,7 +14,7 @@ import type { ScannerService } from '@/scanner/scannerService'
 import { testDatabase } from '@/test/database'
 import { repositories } from '@/test/repositories'
 
-/** TMDB turning the token down, as it does a wrong one. */
+// TMDB turning the token down, as it does a wrong one.
 const refusing: MetadataFetch = async () =>
   new Response(JSON.stringify({ status_code: 7 }), { status: 401 })
 
@@ -29,7 +29,7 @@ describe("a library's ratings", () => {
     cancel: vi.fn<ScannerService['cancel']>(),
   })
 
-  /** A movies library of its own, holding two movies, each in a file. */
+  // A movies library of its own, holding two movies, each in a file.
   const library = (name: string): { id: number; itemIds: number[] } => {
     const { id } = libraries().create({ name, paths: [`/${name}`], settings: { kind: 'movies' } })
     const index = new MediaIndex(database.get())
@@ -60,7 +60,7 @@ describe("a library's ratings", () => {
 
   type SweepWithProps = { tmdb: TmdbClient }
 
-  /** The real sweep, with no score source that has a key, and `tmdb` for TMDB's own score. */
+  // The real sweep, with no score source that has a key, and `tmdb` for TMDB's own score.
   const sweepWith = ({ tmdb }: SweepWithProps): ScoreSweep => {
     const config = readServerConfig({})
     const fetching = new Scores(
@@ -193,7 +193,7 @@ describe("a library's ratings", () => {
   })
 
   describe('after a quick scan', () => {
-    /** A scan that ends when `release` is called. */
+    // A scan that ends when `release` is called.
     const scanEndingLater = () => {
       const scanning = scanner()
       const gate: { release: () => void } = { release: () => undefined }

@@ -6,7 +6,7 @@ import type { MatchFacts } from '@/metadata/tmdbShapes'
 const DAY_MS = 24 * 60 * 60 * 1000
 const MOST_KEPT = 500
 
-/** Nothing for details TMDB could not give; any other error is a bug, and goes on. */
+// Nothing for details TMDB could not give; any other error is a bug, and goes on.
 const unlessTmdbFailed = (error: unknown): null => {
   if (error instanceof TmdbError) return null
   throw error

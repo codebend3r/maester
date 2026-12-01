@@ -11,11 +11,11 @@ export const SCRUB_STEP_SECONDS = 15
 
 type ProgressOfProps = { position: number; length: number }
 
-/** How far through the track it is, from 0 to 1, and none while its length is unknown. */
+// How far through the track it is, from 0 to 1, and none while its length is unknown.
 export const progressOf = ({ position, length }: ProgressOfProps): number =>
   length > 0 ? Math.min(1, position / length) : 0
 
-/** Where the scrubber stands, read out: "1:02 of 4:44". */
+// Where the scrubber stands, read out: "1:02 of 4:44".
 export const scrubTextOf = ({ position, length }: ProgressOfProps): string =>
   PLAYER_COPY.scrubText({ at: formatDuration(position), length: formatDuration(length) })
 
@@ -32,12 +32,12 @@ export const TRANSPORTS = {
 
 export type TransportKind = (typeof TRANSPORTS)[keyof typeof TRANSPORTS]
 
-/** The transport's two steps through the queue, each named as the queue's own action is. */
+// The transport's two steps through the queue, each named as the queue's own action is.
 export const STEPS = { previous: 'previous', next: 'next' } as const
 
 export type Step = (typeof STEPS)[keyof typeof STEPS]
 
-/** A queue toggle's ink and ground, by the name each app's palette holds the colour under. */
+// A queue toggle's ink and ground, by the name each app's palette holds the colour under.
 const TOGGLE_LOOKS = {
   on: { color: 'accentText', fill: 'accentSoft' },
   off: { color: 'text3', fill: 'surface2' },
@@ -45,16 +45,16 @@ const TOGGLE_LOOKS = {
 
 type ToggleLookKeys = (typeof TOGGLE_LOOKS)[keyof typeof TOGGLE_LOOKS]
 
-/** A queue toggle's ink and ground. `Color` is each app's own colour. */
+// A queue toggle's ink and ground. `Color` is each app's own colour.
 type ToggleLook<Color> = { color: Color; fill: Color }
 
 type ToggleLookOfProps<Color> = {
   isOn: boolean
-  /** The app's palette, which holds the toggles' colours under these names. */
+  // The app's palette, which holds the toggles' colours under these names.
   colors: Record<ToggleLookKeys[keyof ToggleLookKeys], Color>
 }
 
-/** Shuffle's and Repeat's ink and ground: red on a soft red circle while on, quiet while off. */
+// Shuffle's and Repeat's ink and ground: red on a soft red circle while on, quiet while off.
 export const toggleLookOf = <Color>({
   isOn,
   colors,
@@ -63,12 +63,12 @@ export const toggleLookOf = <Color>({
   return { color: colors[color], fill: colors[fill] }
 }
 
-/** The drawings Repeat wears, which each app's `ICONS` holds under these names. */
+// The drawings Repeat wears, which each app's `ICONS` holds under these names.
 type RepeatIcons<Icon> = { repeat: Icon; repeatOne: Icon }
 
 type RepeatIconOfProps<Icon> = { repeat: RepeatMode; icons: RepeatIcons<Icon> }
 
-/** The drawing for a repeat mode, so repeating one song never looks like repeating them all. */
+// The drawing for a repeat mode, so repeating one song never looks like repeating them all.
 export const repeatIconOf = <Icon>({ repeat, icons }: RepeatIconOfProps<Icon>): Icon =>
   repeat === REPEAT_MODES.one ? icons.repeatOne : icons.repeat
 
@@ -81,14 +81,14 @@ export const PAGE_PLAYS = { start: 'start', pause: 'pause', resume: 'resume' } a
 export type PagePlay = (typeof PAGE_PLAYS)[keyof typeof PAGE_PLAYS]
 
 type PagePlayOfProps = {
-  /** Where the page's songs come from; none for a list of songs, whose Play always starts. */
+  // Where the page's songs come from; none for a list of songs, whose Play always starts.
   source: QueueSource | undefined
-  /** Where the queue plays from, if anywhere. */
+  // Where the queue plays from, if anywhere.
   queued: QueueSource | null | undefined
   isPlaying: boolean
 }
 
-/** What a page's Play does now, by whether the queue plays from that page and is playing. */
+// What a page's Play does now, by whether the queue plays from that page and is playing.
 export const pagePlayOf = ({ source, queued, isPlaying }: PagePlayOfProps): PagePlay => {
   const isFromPage =
     source !== undefined && sourceIdOf({ source: queued ?? null, kind: source.kind }) === source.id

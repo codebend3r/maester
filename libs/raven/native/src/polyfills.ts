@@ -1,4 +1,4 @@
-/*
+/**
  * Hermes has no Intl.Locale, Intl.PluralRules, Intl.RelativeTimeFormat or
  * Intl.DisplayNames on Apple TV or Android TV, and @raven/core builds the
  * last two at module scope. Each `polyfill.js` entry installs itself only when

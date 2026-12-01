@@ -18,7 +18,7 @@ import { TabBar } from '@/ui/TabBar/TabBar'
 import { ToastHost } from '@/ui/Toast/Toast'
 import styles from '@/shell/Shell.module.scss'
 
-/** Wren's four tabs, Home, Library, Search and Settings, on the kit's bar. */
+// Wren's four tabs, Home, Library, Search and Settings, on the kit's bar.
 function Tabs() {
   const pathname = useShownPath()
   return (
@@ -35,12 +35,12 @@ function Tabs() {
 }
 
 type FrameProps = {
-  /** What surrounds the page showing; bare until the listener is let in. */
+  // What surrounds the page showing; bare until the listener is let in.
   chrome: Chrome
   children: ReactNode
 }
 
-/*
+/**
  * The narrow layout, the apps' phone's: the page over the tab bar on a tab, with the mini player
  * floating above it while a track is queued, and at the foot of any other page.
  */
@@ -62,7 +62,7 @@ function PhoneFrame({ chrome, children }: FrameProps) {
   )
 }
 
-/*
+/**
  * The wide layout, the apps' tablet's: the sidebar beside the page and the player bar under
  * both, neither on sign-in or Now Playing.
  */
@@ -81,7 +81,7 @@ function WideFrame({ chrome, children }: FrameProps) {
   )
 }
 
-/** Keeps each song's progress in this browser, apart from the shell, which redraws on no tick. */
+// Keeps each song's progress in this browser, apart from the shell, which redraws on no tick.
 function KeepSongProgress() {
   useKeepSongProgress()
   return null

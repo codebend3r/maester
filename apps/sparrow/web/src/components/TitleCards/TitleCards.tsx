@@ -5,7 +5,7 @@ import type { TitleCard } from '@/lib/events'
 
 type CardProps = { card: TitleCard }
 
-/** One title: its name, then its year and a link to each copy. */
+// One title: its name, then its year and a link to each copy.
 const Card = ({ card }: CardProps) => (
   <li className={styles.card}>
     <p className={styles.name}>{card.title}</p>
@@ -31,7 +31,7 @@ const Card = ({ card }: CardProps) => (
 
 type TitleCardsProps = { cards: TitleCard[] }
 
-/** The titles a reply's tools found, each shown once. */
+// The titles a reply's tools found, each shown once.
 export const TitleCards = ({ cards }: TitleCardsProps) => (
   <ul className={styles.cards} aria-label={TITLE_CARDS_COPY.label}>
     {cards.map((card) => (

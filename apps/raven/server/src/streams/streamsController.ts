@@ -25,7 +25,7 @@ import type { AccountKey } from '@/media/viewingAccountKeys'
 
 type LiveStreamsOfProps = { sessions: readonly StreamSession[]; account: AccountKey }
 
-/** Who is streaming what: the admin sees and stops everyone's, an account sees its own. */
+// Who is streaming what: the admin sees and stops everyone's, an account sees its own.
 @Controller()
 export class StreamsController {
   constructor(
@@ -35,7 +35,7 @@ export class StreamsController {
     @Inject(AuthSessions) private readonly auth: Pick<AuthSessions, 'callerOf'>,
   ) {}
 
-  /** Live as of this request, so never cached; each video as the owner asking sees it. */
+  // Live as of this request, so never cached; each video as the owner asking sees it.
   @AdminOnly()
   @Header(HEADERS.cacheControl, CACHE_POLICIES.noStore)
   @Get(LIVE_STREAM_PATHS.everyone)

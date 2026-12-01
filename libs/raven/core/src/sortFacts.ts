@@ -64,7 +64,7 @@ type ShowSortFactProps = {
   now?: Date
 }
 
-/** The fields whose fact is the card's release day. */
+// The fields whose fact is the card's release day.
 const DATE_FIELDS: ReadonlySet<SortFieldName> = new Set([
   SORT_FIELD_NAMES.release,
   SORT_FIELD_NAMES.firstAired,

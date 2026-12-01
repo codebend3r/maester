@@ -1,6 +1,6 @@
 import { CATALOGS, parseReleases } from '@/releases'
 
-/** The repository the site's links and its releases lead to, as GitHub names it. */
+// The repository the site's links and its releases lead to, as GitHub names it.
 export const REPO = 'codebend3r/maester'
 export const REPO_URL = `https://github.com/${REPO}`
 
@@ -15,26 +15,26 @@ const asset = ({ tag, name, size }: AssetProps) => ({
   size,
 })
 
-/** The newest version's Mac disk image, which Raven's page offers a Mac's visitor first. */
+// The newest version's Mac disk image, which Raven's page offers a Mac's visitor first.
 export const MAC_DISK_IMAGE = {
   url: `${DOWNLOADS}/v1.2.0/raven-player-1.2.0-arm64.dmg`,
   size: '120 MB',
 } as const
 
-/** The newest version's Windows installer, which Raven's page offers a Windows visitor first. */
+// The newest version's Windows installer, which Raven's page offers a Windows visitor first.
 export const WINDOWS_INSTALLER = {
   url: `${DOWNLOADS}/v1.2.0/raven-player-1.2.0-x64-setup.exe`,
   size: '98 MB',
 } as const
 
-/** The newest version as the pages word it. */
+// The newest version as the pages word it.
 export const LATEST = {
   version: '1.2.0',
   date: 'March 14, 2026',
   notesUrl: `${REPO_URL}/releases/tag/v1.2.0`,
 } as const
 
-/** The versions each page lists, newest first: the desktop's alone, and every catalog's. */
+// The versions each page lists, newest first: the desktop's alone, and every catalog's.
 export const LISTED_VERSIONS = {
   desktop: ['1.2.0', '1.1.0'],
   all: ['1.2.0', '1.1.0', '1.0.5'],
@@ -96,7 +96,7 @@ export const GITHUB_RELEASES = [
   },
 ] as const
 
-/** The fixture as each page reads it, through the page's own parser. */
+// The fixture as each page reads it, through the page's own parser.
 export const PARSED_RELEASES = {
   desktop: parseReleases({ releases: GITHUB_RELEASES, catalogs: [CATALOGS.desktop] }),
   all: parseReleases({ releases: GITHUB_RELEASES, catalogs: Object.values(CATALOGS) }),

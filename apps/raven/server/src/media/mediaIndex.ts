@@ -29,7 +29,7 @@ import { namedAs } from '@/media/namedAs'
 import type { IndexedFile, Reconciled } from '@/scanner/reconcile'
 import type { FoundFile } from '@/scanner/walk'
 
-/** A file waiting on ffprobe. */
+// A file waiting on ffprobe.
 export type ProbeTarget = { id: number; path: string }
 
 /**
@@ -42,7 +42,7 @@ export type MediaFile = {
   path: string
   fileName: string
   container: string
-  /** Changes whenever the file does, so it keys what is cached of it. */
+  // Changes whenever the file does, so it keys what is cached of it.
   mtimeMs: number
   duration: number | null
   videoCodec: string | null
@@ -69,10 +69,10 @@ const isKeyframes = listOf(isNumber)
 
 const isChapters = listOf(isChapter)
 
-/** Where a found file sits: its name and the folder it is in. */
+// Where a found file sits: its name and the folder it is in.
 type FilePlace = { fileName: string; folder: string }
 
-/** Its name, and the folder it sits in under the folder its titles sit in (a library path, or a letter or group folder). */
+// Its name, and the folder it sits in under the folder its titles sit in (a library path, or a letter or group folder).
 const placeOf = (file: FoundFile): FilePlace => ({
   fileName: basename(file.path),
   folder: relative(file.root, dirname(file.path)),
@@ -135,14 +135,14 @@ export class MediaIndex {
     return this.database.db
   }
 
-  /** The file behind a video, or a 404 when there is no such video. */
+  // The file behind a video, or a 404 when there is no such video.
   requireFile(id: number): MediaFile {
     const file = this.fileOf(id)
     if (!file) throw new NotFoundException(`No media ${id}`)
     return file
   }
 
-  /** The file behind a video, or null when there is no such video. */
+  // The file behind a video, or null when there is no such video.
   fileOf(id: number): MediaFile | null {
     const row = this.db
       .prepare<[number], FileRow>(
@@ -167,7 +167,7 @@ export class MediaIndex {
     }
   }
 
-  /** The library a video is in, or null when there is no such video. */
+  // The library a video is in, or null when there is no such video.
   libraryOf(id: number): number | null {
     return (
       this.db
@@ -207,7 +207,7 @@ export class MediaIndex {
     )
   }
 
-  /** A file new to the library; it changed when it came. */
+  // A file new to the library; it changed when it came.
   insert({ libraryId, kind, file, at = new Date() }: MediaIndexInsertProps): number {
     const { fileName, folder } = placeOf(file)
     const named = namedAs({ kind, fileName, folder })
@@ -307,7 +307,7 @@ export class MediaIndex {
     })()
   }
 
-  /** What a probe found: the file's facts, its tracks, its chapters and the markers they name. */
+  // What a probe found: the file's facts, its tracks, its chapters and the markers they name.
   saveProbe({ id, probe, tracks, chapters }: MediaIndexSaveProbeProps): void {
     this.db.transaction(() => {
       this.db
@@ -344,7 +344,7 @@ export class MediaIndex {
       .run(error, id)
   }
 
-  /** The embedded tracks a probe stored, or null when there are none yet (or they no longer read). */
+  // The embedded tracks a probe stored, or null when there are none yet (or they no longer read).
   storedTracks(id: number): MediaTracks | null {
     const row = this.db
       .prepare<[number], { tracks: string | null }>('SELECT tracks FROM media WHERE id = ?')
@@ -357,7 +357,7 @@ export class MediaIndex {
     this.db.prepare('UPDATE media SET tracks = ? WHERE id = ?').run(JSON.stringify(tracks), id)
   }
 
-  /** The chapters a probe stored, or null when the file's have not been read yet (or no longer read). */
+  // The chapters a probe stored, or null when the file's have not been read yet (or no longer read).
   storedChapters(id: number): Chapter[] | null {
     const row = this.db
       .prepare<[number], { chapters: string | null }>('SELECT chapters FROM media WHERE id = ?')
@@ -367,18 +367,18 @@ export class MediaIndex {
     return parseJsonAs({ json: chapters, guard: isChapters })
   }
 
-  /** The file's chapters, and the intro and credits their titles name. */
+  // The file's chapters, and the intro and credits their titles name.
   saveChapters({ id, chapters }: MediaIndexSaveChaptersProps): void {
     this.db.prepare('UPDATE media SET chapters = ? WHERE id = ?').run(JSON.stringify(chapters), id)
     offerMarkers({ db: this.db, mediaId: id, markers: chapterMarkers(chapters) })
   }
 
-  /** The intro and credits stored for the file, each null when it has none. */
+  // The intro and credits stored for the file, each null when it has none.
   storedMarkers(id: number): StoredMarkers {
     return readMarkers({ db: this.db, mediaId: id })
   }
 
-  /** The video keyframes a probe stored, in seconds, or null when none are stored (or they no longer read). */
+  // The video keyframes a probe stored, in seconds, or null when none are stored (or they no longer read).
   storedKeyframes(id: number): number[] | null {
     const row = this.db
       .prepare<[number], { keyframes: string | null }>('SELECT keyframes FROM media WHERE id = ?')
@@ -398,7 +398,7 @@ export class MediaIndex {
     this.db.prepare('UPDATE media SET thumbnail = ? WHERE id = ?').run(state, id)
   }
 
-  /** Probed files still waiting on a thumbnail, oldest first, so a restart picks the queue back up. */
+  // Probed files still waiting on a thumbnail, oldest first, so a restart picks the queue back up.
   pendingThumbnailIds(): number[] {
     return this.db
       .prepare<[], { id: number }>(
@@ -408,7 +408,7 @@ export class MediaIndex {
       .map((row) => row.id)
   }
 
-  /** Drops the rows, and with them each video's progress, favourite and plays. */
+  // Drops the rows, and with them each video's progress, favourite and plays.
   remove(ids: readonly number[]): void {
     const remove = this.db.prepare('DELETE FROM media WHERE id = ?')
     this.db.transaction(() => ids.forEach((id) => remove.run(id)))()

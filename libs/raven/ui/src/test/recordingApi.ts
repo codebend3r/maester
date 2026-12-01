@@ -4,7 +4,7 @@ type Call = { url: string; init?: FetchInit }
 
 type RecordingApiProps = { body: unknown }
 
-/** An `ApiClient` whose every call is recorded and answered with `body`, as a server would. */
+// An `ApiClient` whose every call is recorded and answered with `body`, as a server would.
 export const recordingApi = ({ body }: RecordingApiProps) => {
   const calls: Call[] = []
   const api = createApiClient({

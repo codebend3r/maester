@@ -20,7 +20,7 @@ import { queueEntryOf } from '@/pages/WatchPage/queue'
 
 type UseSessionVideosProps = { media: MediaItem; session: ViewingSession }
 
-/*
+/**
  * The session's videos in its own order, and the season `media` is in: a season's episodes for a
  * season or a show, a saga's films for a saga. Null for a session with no order to read, and
  * until it is in.
@@ -47,9 +47,9 @@ type UseWatchQueueProps = {
   media: MediaItem
   session: ViewingSession
   played: readonly MediaItem[]
-  /** A queue's videos after this one. */
+  // A queue's videos after this one.
   upNext: readonly MediaItem[]
-  /** What the server says plays next in the session. */
+  // What the server says plays next in the session.
   found: MediaItem | null
   shuffledFrom: ViewingSession | null
 }

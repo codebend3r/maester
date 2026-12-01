@@ -8,12 +8,12 @@ import {
 import { type ItemImagesRepository, STORED_IMAGE_SOURCES } from '@/metadata/itemImagesRepository'
 import type { TmdbImages } from '@/metadata/tmdbShapes'
 
-/** What TMDB offers for an item it was not asked about: a made-up one, or with no token. */
+// What TMDB offers for an item it was not asked about: a made-up one, or with no token.
 export const NO_TMDB_IMAGES: TmdbImages = { poster: [], backdrop: [], logo: [] }
 
 type ImageOptionsOfProps = {
   itemId: number
-  /** The library whose cards' pictures are being chosen. */
+  // The library whose cards' pictures are being chosen.
   libraryId: number
   stored: Pick<ItemImagesRepository, 'image' | 'imageFrom'>
   fetched: TmdbImages

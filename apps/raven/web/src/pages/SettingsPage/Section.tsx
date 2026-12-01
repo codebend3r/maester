@@ -10,7 +10,7 @@ type SectionProps = {
   children: ReactNode
 }
 
-/** A settings section with a plain heading and help line, for one that reads no settings source. */
+// A settings section with a plain heading and help line, for one that reads no settings source.
 export const Section = ({ icon, title, help, children }: SectionProps) => {
   const headingId = useId()
   return (

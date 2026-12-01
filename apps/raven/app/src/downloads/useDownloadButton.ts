@@ -24,9 +24,9 @@ const EVERY: EntryMatch = () => true
 
 type UseDownloadButtonProps = {
   serverId: string
-  /** The library the page or card asked from, filed on each download; null when it is not known. */
+  // The library the page or card asked from, filed on each download; null when it is not known.
   library: DownloadLibrary | null
-  /** What the button stands for: a movie's file, a season's episodes, an album's tracks. */
+  // What the button stands for: a movie's file, a season's episodes, an album's tracks.
   target: DownloadTarget
 }
 

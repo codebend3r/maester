@@ -12,7 +12,7 @@ import type { AppServer } from '@/servers/serverList'
 
 type ServerMessage = (name: string) => string
 
-/** What a player says when the server refuses the account its media is played under. */
+// What a player says when the server refuses the account its media is played under.
 export const ACCOUNT_ACCESS_MESSAGES = {
   signInAgain: (name: string): string => `Sign in to ${name} again.`,
   removed: (name: string): string => `Your access to ${name} was removed.`,

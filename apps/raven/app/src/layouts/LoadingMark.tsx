@@ -7,13 +7,13 @@ type LoadingMarkProps = {
   label: string
   markWidth: number
   gap: number
-  /** On the player's dark stage, whatever the theme: the video opening. */
+  // On the player's dark stage, whatever the theme: the video opening.
   isOverPicture?: boolean
 }
 
 type MarkAndSpinnerProps = LoadingMarkProps & { ground: ViewStyle }
 
-/** The mark over its spinner, said aloud as what is loading. */
+// The mark over its spinner, said aloud as what is loading.
 const MarkAndSpinner = ({
   label,
   markWidth,

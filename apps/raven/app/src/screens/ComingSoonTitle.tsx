@@ -30,7 +30,7 @@ type RequestActionOfProps = { isAsking: boolean; onRequest: () => void }
 
 const nothing = (): void => undefined
 
-/** The button that asks, for a title free to request. */
+// The button that asks, for a title free to request.
 const openAction = ({ isAsking, onRequest }: RequestActionOfProps): ItemAction => ({
   kind: ITEM_ACTIONS.play,
   key: REQUEST_KEY,
@@ -60,7 +60,7 @@ const greyedAction = ({ isRequested }: GreyedActionProps): ItemAction => {
   }
 }
 
-/** The page's one action in each state of its request; none while it is read. */
+// The page's one action in each state of its request; none while it is read.
 const REQUEST_ACTIONS = {
   [REQUEST_STATES.loading]: () => [],
   [REQUEST_STATES.open]: (props) => [openAction(props)],
@@ -119,7 +119,7 @@ const UpcomingTitle = ({ session, ask, details, pictures, onBack }: UpcomingTitl
   )
 }
 
-/** What the page shows: the loading mark while it is read, a word in place of the title, or the title. */
+// What the page shows: the loading mark while it is read, a word in place of the title, or the title.
 const TITLE_VIEW_KEYS = { loading: 'loading', notice: 'notice', title: 'title' } as const
 
 type TitleViewProps = {
@@ -136,7 +136,7 @@ const TITLE_VIEWS = {
 
 type ServerTitleProps = { session: AppQueries; ask: TitleRequestAsk; onBack: () => void }
 
-/** The title once its details are read, and until then that they are on their way or why they could not be read. */
+// The title once its details are read, and until then that they are on their way or why they could not be read.
 const ServerTitle = ({ session, ask, onBack }: ServerTitleProps) => {
   const { server, api, queries } = session
   const pictures = usePictures({ server, api })
@@ -168,7 +168,7 @@ const ROUTE_VIEWS = {
 
 type TitleRouteProps = { session: AppQueries }
 
-/** The title the address names, on a page of its own a server and a title; an address that names none says so. */
+// The title the address names, on a page of its own a server and a title; an address that names none says so.
 const TitleRoute = ({ session }: TitleRouteProps) => {
   const router = useRouter()
   const params = useLocalSearchParams()

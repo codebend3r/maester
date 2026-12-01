@@ -7,7 +7,7 @@ import { type Cover } from '@raven/wren-native'
 
 type SongTrackRowProps = {
   track: Track
-  /** Null while the track has no cover. */
+  // Null while the track has no cover.
   cover: Cover | null
   onPress: () => void
 }

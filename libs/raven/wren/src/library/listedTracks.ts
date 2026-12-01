@@ -8,11 +8,11 @@ import {
 
 import type { ListState } from '@/library/listState'
 
-/** A music library's albums no MusicBrainz release was found for, as raven's Unmatched albums tab lists them. */
+// A music library's albums no MusicBrainz release was found for, as raven's Unmatched albums tab lists them.
 export const unmatchedAlbumsOf = (albums: readonly AlbumSummary[]): AlbumSummary[] =>
   albums.filter(({ match }) => match === MATCH_STATES.unmatched)
 
-/** Entries of several libraries in the order each library sent them, one library after another. */
+// Entries of several libraries in the order each library sent them, one library after another.
 export const inLibraryOrder = <T>(entries: readonly T[]): T[] => [...entries]
 
 /**
@@ -23,15 +23,15 @@ export const albumIdsOf = (media: readonly MediaItem[]): number[] => [
   ...new Set(media.flatMap(({ album }) => (album === null ? [] : [album.id]))),
 ]
 
-/** Where one album's page stands, as `useQueries` reports it. */
+// Where one album's page stands, as `useQueries` reports it.
 type AlbumRead = { data: AlbumDetails | undefined; error: Error | null; isSuccess: boolean }
 
 type ListedTracksOfProps = {
-  /** The files listed, by their media ids, in the list's order. */
+  // The files listed, by their media ids, in the list's order.
   media: readonly Pick<MediaItem, 'id'>[]
-  /** Where the listing of those files stands. */
+  // Where the listing of those files stands.
   listing: ListState
-  /** Each album `albumIdsOf` named, as it is read. */
+  // Each album `albumIdsOf` named, as it is read.
   albums: readonly AlbumRead[]
 }
 

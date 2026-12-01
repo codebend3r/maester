@@ -12,14 +12,14 @@ export const DEVICE_SIGN_IN_RPCS = {
   approve: 'approve_device_sign_in',
 } as const
 
-/** The functions' argument names, as the database declares them. */
+// The functions' argument names, as the database declares them.
 export const DEVICE_SIGN_IN_ARGS = { deviceName: 'device_name', code: 'code' } as const
 
-/** The web page a scanned code opens, and the query key the code rides in. */
+// The web page a scanned code opens, and the query key the code rides in.
 export const DEVICE_LINK_PATH = '/link'
 export const DEVICE_LINK_PARAM = 'code'
 
-/** The letters a code is made of: consonants only, so none spells a word. */
+// The letters a code is made of: consonants only, so none spells a word.
 const CODE_LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'
 const CODE_LENGTH = 8
 const CODE_HALF = CODE_LENGTH / 2
@@ -35,15 +35,15 @@ export const cleanDeviceCode = (typed: string): string | null => {
   return CODE_PATTERN.test(letters) ? letters : null
 }
 
-/** A code as a screen shows it and a voice reads it: two groups of four, `BCDF-GHJK`. */
+// A code as a screen shows it and a voice reads it: two groups of four, `BCDF-GHJK`.
 export const shownDeviceCode = (code: string): string =>
   `${code.slice(0, CODE_HALF)}-${code.slice(CODE_HALF)}`
 
-/** A shown code a letter at a time, `B C D F G H J K`, so a screen reader does not say it as a word. */
+// A shown code a letter at a time, `B C D F G H J K`, so a screen reader does not say it as a word.
 export const spokenDeviceCode = (shown: string): string =>
   Array.from(shown.replace('-', '')).join(' ')
 
-/** What `start_device_sign_in` answers: one row, in the database's names, its clock in seconds. */
+// What `start_device_sign_in` answers: one row, in the database's names, its clock in seconds.
 export const isStartedDeviceSignIns = listOf(
   object({
     device_code: isString,
@@ -67,10 +67,10 @@ const isDeviceSession = object({
   email: isString,
 })
 
-/** The session an approved TV is handed, in the Edge Function's names. */
+// The session an approved TV is handed, in the Edge Function's names.
 export type DeviceSession = Infer<typeof isDeviceSession>
 
-/** The field a claim's answer names its status in, which tells the three answers apart. */
+// The field a claim's answer names its status in, which tells the three answers apart.
 export const DEVICE_CLAIM_TAG = { status: 'status' } as const
 
 export const isDeviceClaim = tagged({
@@ -82,5 +82,5 @@ export const isDeviceClaim = tagged({
   },
 })
 
-/** What a waiting TV hears: nobody has approved yet, the session, or a code that no longer stands. */
+// What a waiting TV hears: nobody has approved yet, the session, or a code that no longer stands.
 export type DeviceClaim = Infer<typeof isDeviceClaim>

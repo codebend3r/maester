@@ -12,15 +12,15 @@ type FetchBareProps = {
   init: { headers: Record<string, string>; signal: AbortSignal }
 }
 
-/** No cookie rides along, a redirect fails rather than carry the request elsewhere, and nothing is cached. */
+// No cookie rides along, a redirect fails rather than carry the request elsewhere, and nothing is cached.
 const BARE_REQUEST = { credentials: 'omit', redirect: 'error', cache: 'no-store' } as const
 
-/** A bare request: the releases list, a media origin's probe and a ticketed download. */
+// A bare request: the releases list, a media origin's probe and a ticketed download.
 const fetchBare = ({ url, init }: FetchBareProps) => net.fetch(url, { ...init, ...BARE_REQUEST })
 
 export const fetchReleases: UpdateFetch = fetchBare
 
-/** The relay's requests to a server: the ticket rides on the URL, never a cookie, and a redirect fails. */
+// The relay's requests to a server: the ticket rides on the URL, never a cookie, and a redirect fails.
 export const fetchRelayed: UpstreamFetch = ({ url, method, headers, signal }) =>
   net.fetch(url, {
     method,
@@ -36,7 +36,7 @@ export const fetchRelayed: UpstreamFetch = ({ url, method, headers, signal }) =>
 export const fetchProbe: ProbeFetch = ({ url, timeoutMs }) =>
   fetchBare({ url, init: { headers: {}, signal: AbortSignal.timeout(timeoutMs) } })
 
-/** A download's bytes: the ticket in the URL is the file's only key, so it sends no cookie. */
+// A download's bytes: the ticket in the URL is the file's only key, so it sends no cookie.
 export const fetchDownload: StreamFetch = ({ url, headers, signal }) =>
   fetchBare({ url, init: { headers, signal } })
 

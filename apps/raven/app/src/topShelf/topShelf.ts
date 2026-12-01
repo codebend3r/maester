@@ -13,21 +13,21 @@ import { CONTINUE_WATCHING, HOME_CONTINUE_COUNT, continueCard } from '@/queries/
 import type { ShowArts } from '@/queries/showArt'
 import { APP_ROUTES, ROUTE_TARGETS, type RouteTarget, hrefOf } from '@/routes'
 
-/** What the Top Shelf says while nobody is signed in. */
+// What the Top Shelf says while nobody is signed in.
 export const TOP_SHELF_COPY = { signIn: 'Sign in to Raven' } as const
 
-/** A route as the deep link the system opens it by. */
+// A route as the deep link the system opens it by.
 const linkTo = (target: RouteTarget): string =>
   deepLinkOf({ scheme: APP_SCHEME, ...hrefOf(target) })
 
-/** Signed out: the invitation, which opens sign-in. */
+// Signed out: the invitation, which opens sign-in.
 export const SIGNED_OUT_SHELF: TopShelfInvitation = {
   kind: TOP_SHELF_KINDS.signedOut,
   title: TOP_SHELF_COPY.signIn,
   openUrl: deepLinkOf({ scheme: APP_SCHEME, pathname: APP_ROUTES.signIn, params: {} }),
 }
 
-/** The line under a slide's title: an episode's place and name, or a film's year, then what is left. */
+// The line under a slide's title: an episode's place and name, or a film's year, then what is left.
 const summaryOf = (card: ShelfCard): string | null => {
   const words = [
     card.episode?.mark ?? null,

@@ -53,7 +53,7 @@ import { renderWithProviders } from '@/test/render'
 import { forgetSongs, keepSongs } from '@/test/songProgress'
 import { FORM_FACTORS, type FormFactor } from '@/theme/formFactor'
 
-/** A full first page of a library holding more songs than one page. */
+// A full first page of a library holding more songs than one page.
 const FIRST_PAGE = Array.from({ length: MUSIC_PAGE.most }, (_, at) =>
   trackFor({ id: 1000 + at, title: `Song ${at + 1}` }),
 )
@@ -69,11 +69,11 @@ const sortButtonOf = (sort: MusicSort): string =>
 type RenderCollectionProps = {
   kind: CollectionKind
   formFactor?: FormFactor
-  /** Whether Library is behind the page, as when it was opened from its row. */
+  // Whether Library is behind the page, as when it was opened from its row.
   isFromLibrary?: boolean
 }
 
-/** A category page beside the pages it opens. */
+// A category page beside the pages it opens.
 const renderCollection = ({
   kind,
   formFactor = FORM_FACTORS.tablet,

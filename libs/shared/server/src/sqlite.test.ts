@@ -20,11 +20,11 @@ const addNotes = ({ db, bodies }: AddNotesProps): void => {
   db.transaction(() => bodies.forEach((body) => insert.run(body)))()
 }
 
-/** `count` notes taking turns between two bodies, so the body index holds two values. */
+// `count` notes taking turns between two bodies, so the body index holds two values.
 const twoBodies = (count: number): string[] =>
   Array.from({ length: count }, (_, at) => (at % 2 === 0 ? 'a' : 'b'))
 
-/** What the query planner knows of each index, by name: none before anything was analyzed. */
+// What the query planner knows of each index, by name: none before anything was analyzed.
 const statistics = (db: Database): Record<string, string> => {
   const isAnalyzed = !!db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'sqlite_stat1'").get()
   if (!isAnalyzed) return {}
@@ -40,7 +40,7 @@ const statistics = (db: Database): Record<string, string> => {
 
 describe('openSqlite', () => {
   const state = { dir: '' }
-  /** Every table but the statistics opening it gathers. */
+  // Every table but the statistics opening it gathers.
   const tables = (db: Database): unknown[] =>
     db
       .prepare(
@@ -128,7 +128,7 @@ describe('refreshStatistics', () => {
     addNotes({ db, bodies: twoBodies(4) })
     refreshStatistics({ db })
     expect(statistics(db)).toEqual({ notes_body: '4 2' })
-    /*
+    /**
      * Nothing has read the table on this connection, which SQLite's default
      * optimize waits for before it looks at a table's size again.
      */

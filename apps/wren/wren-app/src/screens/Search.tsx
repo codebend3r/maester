@@ -33,14 +33,14 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   scroller: { backgroundColor: colors.bg, flex: 1 },
 }))
 
-/** What Search shows: the Browse tiles and recent searches, or what a search found. */
+// What Search shows: the Browse tiles and recent searches, or what a search found.
 const SEARCH_MODES = { idle: 'idle', results: 'results' } as const
 
 type SearchMode = (typeof SEARCH_MODES)[keyof typeof SEARCH_MODES]
 
 type BodyProps = ResultsProps & {
   onSearch: (text: string) => void
-  /** The width inside the page's padding. */
+  // The width inside the page's padding.
   width: number
 }
 

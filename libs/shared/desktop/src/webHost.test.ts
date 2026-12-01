@@ -127,7 +127,7 @@ describe('listenWebHost', () => {
     expect(answers).toEqual(['raven', 'raven'])
   })
 
-  /** A server that fails to listen on `::1` as a Mac with IPv6 off does, and on nothing else. */
+  // A server that fails to listen on `::1` as a Mac with IPv6 off does, and on nothing else.
   const withoutIpv6 = (handler: (request: IncomingMessage, response: ServerResponse) => void) => {
     const server = tracked(handler)
     const listenForReal = server.listen.bind(server)

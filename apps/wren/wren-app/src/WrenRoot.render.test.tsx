@@ -100,7 +100,7 @@ describe('WrenRoot', () => {
     expect(useDownloads.getState().ownerId).toBe('u2')
   })
 
-  /** Airbag downloaded under the listener's account, on a disk a test can look at. */
+  // Airbag downloaded under the listener's account, on a disk a test can look at.
   const downloaded = () => {
     const folder = 'downloads/raven/101'
     const files = new Set([`${folder}/media.m4a`, `${folder}/cover.jpg`])

@@ -6,7 +6,7 @@ import {
   type RequestStatus,
 } from '@raven/core'
 
-/** What each status says: a short label for a card, and a line under it on the title's page. */
+// What each status says: a short label for a card, and a line under it on the title's page.
 export const REQUEST_STATUS_COPY = {
   [REQUEST_STATUSES.searching]: {
     label: 'Searching',
@@ -42,18 +42,18 @@ export const REQUEST_COPY = {
   heading: 'Request',
   request: 'Request download',
   requesting: 'Requesting',
-  /** Who asked for a title, and the day they did; a title only its arr holds has no day. */
+  // Who asked for a title, and the day they did; a title only its arr holds has no day.
   requestedByOn: ({ who, day }: RequestedByOnProps) => `Requested by ${who} on ${day}.`,
   requestedBy: (who: string) => `Requested by ${who}.`,
-  /** Who asked, where the viewer may not know their email. */
+  // Who asked, where the viewer may not know their email.
   you: 'you',
   someone: 'someone',
-  /** The info button beside a request's status, whose tooltip says what the status means. */
+  // The info button beside a request's status, whose tooltip says what the status means.
   aboutStatus: 'What this status means',
   requested: 'Requested',
-  /** What the green check on a requested title's poster says to a screen reader. */
+  // What the green check on a requested title's poster says to a screen reader.
   requestedMark: 'Requested',
-  /** What is left of the day's requests; whoever manages raven has no limit. */
+  // What is left of the day's requests; whoever manages raven has no limit.
   left: ({ left, limit, isUnlimited }: RequestBudget) =>
     isUnlimited ? 'Unlimited requests' : `${left} of ${limit} requests left today`,
   spent: (limit: number) => `You have used all ${limit} of today's requests.`,

@@ -27,7 +27,7 @@ type RequestLinkProps = {
   redirectTo: string
 }
 
-/*
+/**
  * Only a rate limit changes what the page says. Success, an unknown address
  * and every other failure read the same, so the page gives nothing away about
  * who has an account.

@@ -39,19 +39,19 @@ const itemFor = ({ id, title }: ItemForProps): AudioItem => ({
   duration: 200,
 })
 
-/** One turn of the event loop, so a step that was queued has started. */
+// One turn of the event loop, so a step that was queued has started.
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 type HarnessProps = {
-  /** The tracks whose ticket waits until `release` is called. */
+  // The tracks whose ticket waits until `release` is called.
   held?: readonly number[]
-  /** The tracks the server refuses. */
+  // The tracks the server refuses.
   refused?: readonly number[]
-  /** The tracks the device cannot decode. */
+  // The tracks the device cannot decode.
   unplayable?: readonly number[]
 }
 
-/** A player whose calls are written down, over tickets a test can hold back or refuse. */
+// A player whose calls are written down, over tickets a test can hold back or refuse.
 const harness = ({ held = [], refused = [], unplayable = [] }: HarnessProps = {}) => {
   const calls: string[] = []
   const waiting: (() => void)[] = []
@@ -82,7 +82,7 @@ const harness = ({ held = [], refused = [], unplayable = [] }: HarnessProps = {}
       return itemFor(asked)
     },
   })
-  /** Lets the held tickets through, once the steps that wait on them have started. */
+  // Lets the held tickets through, once the steps that wait on them have started.
   const release = async () => {
     await tick()
     waiting.splice(0).forEach((resolve) => resolve())

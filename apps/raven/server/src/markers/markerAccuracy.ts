@@ -1,4 +1,4 @@
-/*
+/**
  * Scores marker detection against the spike's hand labels, on the real
  * files: `bun run markers:accuracy <labels.json> <media root> [cache.json]`.
  * Each show of the fixture is one season; its episodes are fingerprinted,
@@ -36,10 +36,10 @@ import { REGIONS, type Region } from '@/markers/seasonListen'
 import { detectSeasonMarkers } from '@/markers/seasonMarkers'
 import { withSecretFiles } from '@shared/server'
 
-/** An intro's ends, or an end theme's start, within this many seconds count as right. */
+// An intro's ends, or an end theme's start, within this many seconds count as right.
 const WITHIN_S = 2
 
-/** A film's credits within this many seconds count as right (spike 2's bar). */
+// A film's credits within this many seconds count as right (spike 2's bar).
 const FILM_WITHIN_S = 10
 
 const isLabel = object({ start: isNumber, end: nullable(isNumber) })
@@ -64,7 +64,7 @@ const isFixture = listOf(isRecord)
 
 const isKept = object({ seconds: isNumber, points: listOf(isNumber) })
 
-/** A cache file this script wrote: each region and path, and the fingerprint kept for it. */
+// A cache file this script wrote: each region and path, and the fingerprint kept for it.
 const isCache = (value: unknown): value is Record<string, KeptFingerprint> =>
   isRecord(value) && Object.values(value).every(isKept)
 
@@ -74,7 +74,7 @@ const cacheKey = ({ region, path }: CacheKeyProps): string => `${region}:${path}
 
 type ShowOf = { title: string; entries: EpisodeEntry[] }
 
-/** The fixture's shows, each one season of episodes in file order. */
+// The fixture's shows, each one season of episodes in file order.
 const showsOf = (fixture: readonly unknown[]): ShowOf[] =>
   Array.from(
     fixture
@@ -117,7 +117,7 @@ const introVerdict = ({ label, found }: IntroVerdictProps): Verdict => {
 
 type StartVerdictProps = { label: number; found: number | null; within: number }
 
-/** A start against its label: right within `within`, else early or late; missed when nothing was found. */
+// A start against its label: right within `within`, else early or late; missed when nothing was found.
 const startVerdict = ({ label, found, within }: StartVerdictProps): Verdict => {
   if (found === null) return VERDICTS.missed
   if (Math.abs(found - label) <= within) return VERDICTS.right
@@ -128,7 +128,7 @@ const seconds = (value: number): string => value.toFixed(1)
 
 type Row = { group: string; verdict: Verdict; line: string }
 
-/** An episode of the fixture as detection reads it, with the credits its chapters name. */
+// An episode of the fixture as detection reads it, with the credits its chapters name.
 type ScoredEpisode = {
   id: number
   path: string
@@ -139,7 +139,7 @@ type ScoredEpisode = {
 
 type ThemeVerdictProps = { named: Marker | null; found: Marker | null }
 
-/** An end theme against a credits chapter where the file names one; without one, only whether a theme was found. */
+// An end theme against a credits chapter where the file names one; without one, only whether a theme was found.
 const themeVerdict = ({ named, found }: ThemeVerdictProps): Verdict => {
   if (named !== null) {
     return startVerdict({ label: named.start, found: found?.start ?? null, within: WITHIN_S })
@@ -156,7 +156,7 @@ type MarkerOfProps = {
   kind: MarkerKind
 }
 
-/** The marker of a kind detection found for a file, or null. */
+// The marker of a kind detection found for a file, or null.
 const markerOf = ({ markers, id, kind }: MarkerOfProps): Marker | null =>
   (markers.get(id) ?? []).find((marker) => marker.kind === kind) ?? null
 

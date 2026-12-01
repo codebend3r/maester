@@ -6,11 +6,11 @@ import { COMMON_COPY } from '@/lib/copy'
 
 type TransportProps = {
   className: string
-  /** How large play or pause stands between the skips. */
+  // How large play or pause stands between the skips.
   playSize?: ComponentProps<typeof Button>['size']
 }
 
-/** Previous, play or pause, next: what moves the queue, wherever the player shows. */
+// Previous, play or pause, next: what moves the queue, wherever the player shows.
 export const Transport = ({ className, playSize }: TransportProps) => {
   const state = useAudioQueue((store) => store.state)
   const toggle = useAudioQueue((store) => store.toggle)

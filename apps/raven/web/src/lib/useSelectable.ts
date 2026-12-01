@@ -2,7 +2,7 @@ import type { ChangeEvent, MouseEvent } from 'react'
 import { useSelection, useSelectionScope } from '@/components/SelectionScope/SelectionScope'
 import { ENTRY_SELECTOR } from '@/lib/useScrollReset'
 
-/** The keys of the cards on show, in the order the page stacks them: what a range runs along. */
+// The keys of the cards on show, in the order the page stacks them: what a range runs along.
 const keysOnPage = (): string[] =>
   Array.from(document.querySelectorAll<HTMLElement>(ENTRY_SELECTOR))
     // The selector already leaves out a closed bucket's cards; happy-dom, which the tests run in, cannot match a nested :not().
@@ -48,7 +48,7 @@ export const useSelectable = ({ key, title }: UseSelectableProps) => {
       'data-selecting': selecting ? 'true' : undefined,
       'data-selected': selected ? 'true' : undefined,
     },
-    /** One tab stop per card while selecting: its checkbox, not its links. */
+    // One tab stop per card while selecting: its checkbox, not its links.
     linkTabIndex: selecting ? -1 : undefined,
     checkboxProps: {
       checked: selected,

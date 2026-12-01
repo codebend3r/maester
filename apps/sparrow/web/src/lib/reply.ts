@@ -1,4 +1,4 @@
-/*
+/**
  * A reply as the page shows it, rebuilt from the events its entry keeps: each
  * one read through the stream's guards, then applied in order.
  */
@@ -31,15 +31,15 @@ export type Reply = {
   notices: Notice[]
   titles: TitleCard[]
   failure: string | null
-  /** Why the turn broke on sparrow's side, as the sandbox reports it. */
+  // Why the turn broke on sparrow's side, as the sandbox reports it.
   cause: string | null
-  /** The case message this answers, when it was sent from the case's list. */
+  // The case message this answers, when it was sent from the case's list.
   expected: CaseTurn | null
 }
 
 type ApplyEventProps = { reply: Reply; event: ChatEvent }
 
-/** `reply` with one more of its stream's events applied. */
+// `reply` with one more of its stream's events applied.
 const applyEvent = ({ reply, event }: ApplyEventProps): Reply => {
   switch (event.name) {
     case CHAT_EVENTS.tool:
@@ -72,7 +72,7 @@ const readChatEvents = (events: RawEvent[]): ChatEvent[] =>
 
 type ToReplyProps = { entry: ReplyEntry }
 
-/** The reply `entry` keeps, as its events and the page's own failure build it. */
+// The reply `entry` keeps, as its events and the page's own failure build it.
 export const toReply = ({ entry }: ToReplyProps): Reply => {
   const start: Reply = {
     state: REPLY_STATES.running,
@@ -94,7 +94,7 @@ export const toReply = ({ entry }: ToReplyProps): Reply => {
   return { ...reply, state: REPLY_STATES.failed, failure: entry.failure }
 }
 
-/** The notices among `events`, as a decision keeps them. */
+// The notices among `events`, as a decision keeps them.
 export const noticesOf = (events: RawEvent[]): Notice[] =>
   readChatEvents(events).flatMap((event) =>
     event.name === CHAT_EVENTS.notice ? [event.notice] : [],

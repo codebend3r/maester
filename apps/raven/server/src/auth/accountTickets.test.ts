@@ -29,7 +29,7 @@ const setup = async ({ unlockedUntil = null }: SetupProps = {}) => {
   const lock = { unlockedUntil: () => unlockedUntil, relocks: new Subject<string>() }
   type RequestForProps = { bound: Session; isBearer?: boolean }
 
-  /** A request the account gate bound to `bound`, sent by Bearer unless it says otherwise. */
+  // A request the account gate bound to `bound`, sent by Bearer unless it says otherwise.
   const requestFor = ({ bound, isBearer = true }: RequestForProps) => {
     const request = { headers: bearerHeaders({ token: bound.token }) }
     sessions.bindSession({ request, session: bound, isBearer })

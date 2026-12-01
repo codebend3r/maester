@@ -18,7 +18,7 @@ import { CAN_DOWNLOAD } from '@/layouts/downloadKind'
 type CardMenuListProps = {
   title: string
   options: readonly CardMenuOption[]
-  /** Lines under the title: what is known of an album or a track, or while the title is read. */
+  // Lines under the title: what is known of an album or a track, or while the title is read.
   note: string | null
   onClose: () => void
 }
@@ -67,17 +67,17 @@ const CardMenuList = ({ title, options, note, onClose }: CardMenuListProps) => {
   )
 }
 
-/** The menu once its title is read: what is known of an album over its options, each a line. */
+// The menu once its title is read: what is known of an album over its options, each a line.
 const CardMenuView = ({ title, about, options, onClose }: CardMenuViewProps) => (
   <CardMenuList note={about} onClose={onClose} options={options} title={title} />
 )
 
-/** The menu while its title is read, or once the read failed: the title and a line, no marks. */
+// The menu while its title is read, or once the read failed: the title and a line, no marks.
 const ReadingMenu = ({ title, isFailed, onClose }: ReadingMenuProps) => (
   <CardMenuList note={readingNoteOf(isFailed)} onClose={onClose} options={[]} title={title} />
 )
 
-/** A card's menu on a TV: a sheet the remote moves through, with no Download, as the TVs' downloads kit has none. */
+// A card's menu on a TV: a sheet the remote moves through, with no Download, as the TVs' downloads kit has none.
 export const focusCardMenu: CardMenuKit = {
   CardMenuView,
   ReadingMenu,

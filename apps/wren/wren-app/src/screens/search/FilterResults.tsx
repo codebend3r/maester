@@ -16,7 +16,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   gridGap: { height: SPACE.s5 },
 }))
 
-/** Every song found, a page at a time, the next asked for near the end. */
+// Every song found, a page at a time, the next asked for near the end.
 function SongResults(props: ResultsProps) {
   const { results, covers, actions, contentStyle } = props
   const styles = useStyles()
@@ -42,13 +42,13 @@ function SongResults(props: ResultsProps) {
   )
 }
 
-/** The room between two rows of album tiles. */
+// The room between two rows of album tiles.
 function GridGap() {
   const styles = useStyles()
   return <View style={styles.gridGap} />
 }
 
-/** Every album found, as a grid of tiles. */
+// Every album found, as a grid of tiles.
 function AlbumResults(props: ResultsProps) {
   const { results, covers, actions, contentStyle } = props
   const styles = useStyles()
@@ -78,7 +78,7 @@ function AlbumResults(props: ResultsProps) {
   )
 }
 
-/** Every artist found, a row each. */
+// Every artist found, a row each.
 function ArtistResults(props: ResultsProps) {
   const { results, covers, actions, contentStyle } = props
   const styles = useStyles()
@@ -102,7 +102,7 @@ const FILTER_VIEWS = {
   [SEARCH_FILTERS.artists]: ArtistResults,
 } as const satisfies Record<SearchFilter, ComponentType<ResultsProps>>
 
-/** What a search found, as the chosen chip narrows it. */
+// What a search found, as the chosen chip narrows it.
 export function FilterResults(props: ResultsProps) {
   const FilterView = FILTER_VIEWS[props.filter]
   return <FilterView {...props} />

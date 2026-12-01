@@ -20,7 +20,7 @@ const initialPlayerPrefs = usePlayerPrefs.getInitialState()
 const initialRecentSearches = useRecentSearches.getInitialState()
 const initialWrenPrefs = useWrenPrefs.getInitialState()
 
-/*
+/**
  * Bun test does not unmount between tests the way vitest globals do. The stores reset after the
  * unmount, or a store still subscribed to redraws outside act(). A test file's own afterEach
  * runs before this one, so one that resets its api spies calls cleanup() first.

@@ -7,7 +7,7 @@ type SessionView = Pick<AuthSessionState, 'status' | 'session'>
 
 type IsSameForMainProps = { before: SessionView; after: SessionView }
 
-/** Whether two reads of the session hand main the same thing; a booting one hands it nothing. */
+// Whether two reads of the session hand main the same thing; a booting one hands it nothing.
 const isSameForMain = ({ before, after }: IsSameForMainProps) =>
   before.status === after.status &&
   (before.session?.accessToken ?? null) === (after.session?.accessToken ?? null) &&

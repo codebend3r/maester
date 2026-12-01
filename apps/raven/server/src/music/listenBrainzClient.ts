@@ -7,13 +7,13 @@ import { RAVEN_USER_AGENT } from '@/music/userAgent'
 import { type RateLimit, createRateLimit, sleep } from '@/scanner/concurrency'
 import { errorMessage } from '@/errorMessage'
 
-/** ListenBrainz's labs API, where its similarity datasets are served. */
+// ListenBrainz's labs API, where its similarity datasets are served.
 export const LISTENBRAINZ_LABS = 'https://labs.api.listenbrainz.org'
 
-/** ListenBrainz's core API, where listens are submitted and user tokens checked. */
+// ListenBrainz's core API, where listens are submitted and user tokens checked.
 export const LISTENBRAINZ_API = 'https://api.listenbrainz.org'
 
-/** The labs API's routes this client asks. */
+// The labs API's routes this client asks.
 export const LISTENBRAINZ_LABS_ROUTES = { similarArtists: '/similar-artists/json' } as const
 
 /**
@@ -23,25 +23,25 @@ export const LISTENBRAINZ_LABS_ROUTES = { similarArtists: '/similar-artists/json
 const ALGORITHM =
   'session_based_days_7500_session_300_contribution_5_threshold_10_limit_100_filter_True_skip_30'
 
-/** How long one call may take before ListenBrainz counts as away; a test gives less. */
+// How long one call may take before ListenBrainz counts as away; a test gives less.
 export const DEFAULT_LISTENBRAINZ_TIMEOUT_MS = 5_000
 
-/** The DI token the call's timeout is provided under. */
+// The DI token the call's timeout is provided under.
 export const LISTENBRAINZ_TIMEOUT_MS = Symbol('LISTENBRAINZ_TIMEOUT_MS')
 
-/** How long ListenBrainz is left alone after it timed out, refused with a 429 or failed with a 5xx. */
+// How long ListenBrainz is left alone after it timed out, refused with a 429 or failed with a 5xx.
 export const LISTENBRAINZ_AWAY_MS = 15 * 60 * 1000
 
-/** How often a 503 is asked again before ListenBrainz counts as away. */
+// How often a 503 is asked again before ListenBrainz counts as away.
 const RETRIES = 1
 
-/** The fields of a similar artist ListenBrainz answers that the client reads. */
+// The fields of a similar artist ListenBrainz answers that the client reads.
 export const LB_FIELDS = { mbid: 'artist_mbid', score: 'score' } as const
 
-/** The similar-artists query's parameters. */
+// The similar-artists query's parameters.
 export const LB_PARAMS = { artists: 'artist_mbids', algorithm: 'algorithm' } as const
 
-/** An artist ListenBrainz finds similar: its MusicBrainz id, and how strongly, higher being closer. */
+// An artist ListenBrainz finds similar: its MusicBrainz id, and how strongly, higher being closer.
 export type SimilarArtist = { mbid: string; score: number }
 
 const toSimilar = (value: unknown): SimilarArtist[] => {
@@ -71,7 +71,7 @@ export class ListenBrainzClient {
     @Inject(LISTENBRAINZ_TIMEOUT_MS) private readonly timeoutMs: number,
   ) {}
 
-  /** Whether ListenBrainz failed lately enough to be left alone. */
+  // Whether ListenBrainz failed lately enough to be left alone.
   get isAway(): boolean {
     return this.clock.now() < this.state.awayUntil
   }
@@ -81,7 +81,7 @@ export class ListenBrainzClient {
     return new Error(`ListenBrainz is away: ${reason}`)
   }
 
-  /** The artists similar to the one MusicBrainz knows as `mbid`, closest first. */
+  // The artists similar to the one MusicBrainz knows as `mbid`, closest first.
   async similarArtists(mbid: string): Promise<SimilarArtist[]> {
     const query = new URLSearchParams({
       [LB_PARAMS.artists]: mbid,

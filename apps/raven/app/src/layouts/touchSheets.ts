@@ -13,12 +13,12 @@ import {
 } from '@/stores/drawnSheet'
 import { themeNow } from '@/theme/useTheme'
 
-/** The view a sheet points at as a popover on an iPad. */
+// The view a sheet points at as a popover on an iPad.
 export type SheetAnchor = RefObject<ComponentRef<typeof View> | null>
 
 type ShowChoiceProps = ChoiceSheet & { anchor: SheetAnchor | null }
 
-/** How a platform shows a choice sheet and a name's prompt. */
+// How a platform shows a choice sheet and a name's prompt.
 type SheetKit = {
   showChoice: (props: ShowChoiceProps) => void
   askText: (props: PromptSheet) => void
@@ -65,7 +65,7 @@ const appleSheets: SheetKit = {
   },
 }
 
-/** raven's own, drawn by `DrawnSheetHost`, where the system has neither (Android). */
+// raven's own, drawn by `DrawnSheetHost`, where the system has neither (Android).
 const drawnSheets: SheetKit = {
   showChoice: ({ title, message, options, isOverPicture }) =>
     useDrawnSheet
@@ -79,5 +79,5 @@ const SHEET_KITS = {
   [ECOSYSTEMS.android]: drawnSheets,
 } as const satisfies Record<Ecosystem, SheetKit>
 
-/** This device's choice sheet and prompt, used by every touch picker, menu and name. */
+// This device's choice sheet and prompt, used by every touch picker, menu and name.
 export const { showChoice, askText } = SHEET_KITS[DEVICE_TRAITS.ecosystem]

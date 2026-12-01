@@ -69,13 +69,13 @@ const mockReplace = jest.fn()
 const mockParams = jest.fn((): Record<string, string> => ({
   [APP_ROUTE_PARAMS.mediaId]: String(BUSBOYS_UNSUBTITLED.id),
 }))
-/** What the server heard, per test. */
+// What the server heard, per test.
 const mockServer: { heard: HeardRequest[]; directPlay: PlaybackSettings['directPlay'] } = {
   heard: [],
   directPlay: DIRECT_PLAYS.auto,
 }
 
-/*
+/**
  * The layouts pick their variant once, as they load, so the TV is set before anything does,
  * and the platform is Android TV's, whose chrome is raven's own under the d-pad.
  */
@@ -137,7 +137,7 @@ const shown = { client: createScreenClient() }
 
 let servers = 0
 
-/** How long the controls linger in the tests that watch them go, in seconds: short. */
+// How long the controls linger in the tests that watch them go, in seconds: short.
 const BRIEF_LINGER_SECONDS = 0.2
 
 const renderPlayer = async (params: Record<string, string>) => {
@@ -146,7 +146,7 @@ const renderPlayer = async (params: Record<string, string>) => {
   return renderScreen({ ui: <Player />, client: shown.client })
 }
 
-/** The player's props once it has a source to play. */
+// The player's props once it has a source to play.
 const loadedVideo = async (): Promise<ReactVideoProps> =>
   waitFor(() => {
     const { props } = drawnVideo
@@ -154,19 +154,19 @@ const loadedVideo = async (): Promise<ReactVideoProps> =>
     return props
   })
 
-/** Where the player's source points, or null before it has one. */
+// Where the player's source points, or null before it has one.
 const sourceUri = ({ source }: ReactVideoProps): string | null =>
   source !== undefined && typeof source.uri === 'string' ? source.uri : null
 
 type AudioPickedProps = { count: number; picked: number | null }
 
-/** What ExoPlayer says of a file's audio tracks: which of them, by place, it picked. */
+// What ExoPlayer says of a file's audio tracks: which of them, by place, it picked.
 const audioPicked = ({ count, picked }: AudioPickedProps) =>
   Array.from({ length: count }, (_, index) => ({ index, selected: index === picked }))
 
 type LoadWithProps = { audioTracks: ReturnType<typeof audioPicked> }
 
-/** Fires what the player says as it opens its source, with the audio tracks it reports then. */
+// Fires what the player says as it opens its source, with the audio tracks it reports then.
 const loadWith = async ({ audioTracks }: LoadWithProps) => {
   const { onLoad } = await loadedVideo()
   if (onLoad === undefined) throw new Error('The player hears no load')
@@ -182,7 +182,7 @@ const loadWith = async ({ audioTracks }: LoadWithProps) => {
   })
 }
 
-/** The player's props as last drawn. */
+// The player's props as last drawn.
 const videoProps = (): ReactVideoProps => {
   const { props } = drawnVideo
   if (props === null) throw new Error('No player drawn')
@@ -200,13 +200,13 @@ const playing = async ({ id }: PlayingProps): Promise<ReactVideoProps> => {
 
 const scrubber = () => screen.getByRole('adjustable', { name: 'Position' })
 
-/** A light theme, whose page colours would vanish over a bright picture. */
+// A light theme, whose page colours would vanish over a bright picture.
 const PATINA = THEMES.find((theme) => theme.name === 'Patina')?.id ?? DEFAULT_THEME
 
-/** What a drawn element is painted with. */
+// What a drawn element is painted with.
 const styleOf = (node: ReturnType<typeof screen.getByRole>) => StyleSheet.flatten(node.props.style)
 
-/** The fixture's one audio track, which every save names as the one playing. */
+// The fixture's one audio track, which every save names as the one playing.
 const AUDIO_PLAYED = 0
 
 const progressPath = pathWithId({
@@ -498,7 +498,7 @@ describe('Player on Android TV', () => {
     await waitFor(() => expect(savedSpots().at(-1)).toEqual({ position: 42, audio: AUDIO_PLAYED }))
   })
 
-  /** Where the next episode's play goes, in the current one's place. */
+  // Where the next episode's play goes, in the current one's place.
   const nextHref = {
     pathname: APP_ROUTES.play,
     params: {
@@ -526,7 +526,7 @@ describe('Player on Android TV', () => {
     expect(screen.queryByText(PLAYER_COPY.upNext)).toBeNull()
   })
 
-  /** Moves the player's clock to `secondsFromEnd` before the video's end. */
+  // Moves the player's clock to `secondsFromEnd` before the video's end.
   const playTo = async (secondsFromEnd: number) => {
     const length = BUSBOYS_MP4.duration ?? 0
     await act(async () =>
@@ -643,7 +643,7 @@ describe('Player on Android TV', () => {
     expect(StyleSheet.flatten(corner.props.style)?.maxWidth).toBeUndefined()
   })
 
-  /** What the middle of the picture says now, as it is read out. */
+  // What the middle of the picture says now, as it is read out.
   const centre = (label: string) =>
     screen
       .queryAllByLabelText(label)

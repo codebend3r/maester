@@ -19,16 +19,16 @@ import { librariesQuery } from '@/lib/queries'
 import { ravenVersion } from '@/lib/version'
 import { warmLibraries } from '@/lib/warmLibraries'
 
-/** A saved listing older than this is not trusted to be worth showing first. */
+// A saved listing older than this is not trusted to be worth showing first.
 const MAX_AGE_MS = 24 * 60 * 60_000
 
-/** Whose listings these are when accounts are off. */
+// Whose listings these are when accounts are off.
 export const OPEN_SCOPE = 'open'
 
 const isListing = (value: unknown): value is MediaItem[] | ShowListing =>
   isMediaList(value) || isShowListing(value)
 
-/** What is kept for one account: every cacheable library's listing as last read, and the build that read it. */
+// What is kept for one account: every cacheable library's listing as last read, and the build that read it.
 const isRecord = object({
   version: isString,
   savedAt: isNumber,
@@ -45,7 +45,7 @@ type SaveListingsProps = {
   now?: number
 }
 
-/** Keeps every cacheable library's cached listing under `scope`. */
+// Keeps every cacheable library's cached listing under `scope`.
 export const saveListings = async ({
   store,
   scope,
@@ -104,7 +104,7 @@ type KeepListingsSavedProps = {
   queryClient: QueryClient
 }
 
-/** Saves the listings again after the libraries are read, so a scan's polling writes once, not on every poll. */
+// Saves the listings again after the libraries are read, so a scan's polling writes once, not on every poll.
 export const keepListingsSaved = ({
   store,
   scope,

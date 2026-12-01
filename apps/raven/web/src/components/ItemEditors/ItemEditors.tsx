@@ -5,14 +5,14 @@ import { MetadataEditor } from '@/components/MetadataEditor/MetadataEditor'
 import { Modal } from '@/components/Modal/Modal'
 import { COMMON_COPY } from '@/lib/copy'
 
-/** The editors an item's page opens, one at a time. */
+// The editors an item's page opens, one at a time.
 const ITEM_EDITORS = { images: 'images', metadata: 'metadata' } as const
 
 type ItemEditor = (typeof ITEM_EDITORS)[keyof typeof ITEM_EDITORS]
 
 type EditorModalProps = {
   images: ComponentProps<typeof ImageEditor>
-  /** Edit metadata closes the modal itself once it saves. */
+  // Edit metadata closes the modal itself once it saves.
   metadata: Omit<ComponentProps<typeof MetadataEditor>, 'onDone'>
   onClose: () => void
 }
@@ -37,9 +37,9 @@ const EDITOR_MODALS = {
 type UseItemEditorsProps = Omit<EditorModalProps, 'onClose'>
 
 type ItemEditors = {
-  /** Edit images and Edit metadata, for the page's header. */
+  // Edit images and Edit metadata, for the page's header.
   buttons: ReactNode
-  /** The open editor in its modal, or nothing while neither is open. */
+  // The open editor in its modal, or nothing while neither is open.
   modal: ReactNode
 }
 

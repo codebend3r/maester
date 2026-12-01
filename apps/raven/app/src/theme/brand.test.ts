@@ -10,7 +10,7 @@ const webMark = (file: string): string => readFileSync(join(WEB_BRAND, file), 'u
 
 type AttributeOfProps = { svg: string; name: string }
 
-/** The one value an attribute holds in an SVG, or null when it is not there. */
+// The one value an attribute holds in an SVG, or null when it is not there.
 const attributeOf = ({ svg, name }: AttributeOfProps): string | null =>
   new RegExp(` ${name}="([^"]+)"`, 'u').exec(svg)?.[1] ?? null
 

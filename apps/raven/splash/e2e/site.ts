@@ -4,7 +4,7 @@ import { SPLASH_COPY } from '@/copy'
 import { GITHUB_RELEASES, REPO, REPO_URL } from '@/e2e/releasesFixture'
 import { type ReleaseFile, formatBytes } from '@/releases'
 
-/** Every page of the site: its address, its tab's title and its heading. */
+// Every page of the site: its address, its tab's title and its heading.
 export const SITE_PAGES = {
   home: {
     path: '/',
@@ -35,7 +35,7 @@ export const SITE_PAGES = {
 
 type SitePage = (typeof SITE_PAGES)[keyof typeof SITE_PAGES]
 
-/** Where the pages' links off the site lead. */
+// Where the pages' links off the site lead.
 export const LINKS = {
   source: REPO_URL,
   latestRelease: `${REPO_URL}/releases/latest`,
@@ -44,10 +44,10 @@ export const LINKS = {
   wrenWebApp: 'https://wren.maester.tv',
 } as const
 
-/** What each page's navigation is called aloud. */
+// What each page's navigation is called aloud.
 export const NAVS = { site: 'Site', project: 'Project', footer: 'Footer' } as const
 
-/** The words the pages' own markup holds, which no script writes. */
+// The words the pages' own markup holds, which no script writes.
 export const PAGE_COPY = {
   raven: 'Raven',
   wren: 'Wren',
@@ -86,14 +86,14 @@ const isReleasesRequest = (url: URL): boolean =>
 
 type PageProps = { page: Page }
 
-/** GitHub refuses the list, as it does past a visitor's 60 asks an hour. */
+// GitHub refuses the list, as it does past a visitor's 60 asks an hour.
 export const refuseReleases = async ({ page }: PageProps): Promise<void> => {
   await page.route(isReleasesRequest, (route) =>
     route.fulfill({ status: HTTP_STATUSES.forbidden, headers: CORS_HEADERS, json: {} }),
   )
 }
 
-/** GitHub cannot be reached at all. */
+// GitHub cannot be reached at all.
 export const dropReleases = async ({ page }: PageProps): Promise<void> => {
   await page.route(isReleasesRequest, (route) => route.abort())
 }
@@ -119,13 +119,13 @@ export const test = base.extend({
 
 type OpenProps = { page: Page; sitePage: SitePage }
 
-/** Opens a page and waits for its heading. */
+// Opens a page and waits for its heading.
 export const open = async ({ page, sitePage }: OpenProps): Promise<void> => {
   await page.goto(sitePage.path)
   await expectPage({ page, sitePage })
 }
 
-/** The browser is on the page: its address, its tab's title and its heading. */
+// The browser is on the page: its address, its tab's title and its heading.
 export const expectPage = async ({ page, sitePage }: OpenProps): Promise<void> => {
   await expect(page).toHaveURL(sitePage.path)
   await expect(page).toHaveTitle(sitePage.title)
@@ -141,19 +141,19 @@ type NavLinkProps = NavProps & { name: string }
 export const navLink = ({ page, nav, name }: NavLinkProps): Locator =>
   navigation({ page, nav }).getByRole('link', { name, exact: true })
 
-/** The list items that are versions: each ends in its link to the notes on GitHub. */
+// The list items that are versions: each ends in its link to the notes on GitHub.
 export const versionItems = ({ page }: PageProps): Locator =>
   page
     .getByRole('listitem')
     .filter({ has: page.getByRole('link', { name: SPLASH_COPY.whatsNew, exact: true }) })
 
 type ExpectFilesProps = {
-  /** The download links, in the order they are drawn. */
+  // The download links, in the order they are drawn.
   links: Locator
   files: readonly ReleaseFile[]
 }
 
-/** The links are these files, in this order: each one's label, its size and its download. */
+// The links are these files, in this order: each one's label, its size and its download.
 export const expectFiles = async ({ links, files }: ExpectFilesProps): Promise<void> => {
   await expect(links).toHaveText(
     files.map((file) => new RegExp(`^${file.label}\\s*${formatBytes({ bytes: file.bytes })}$`)),

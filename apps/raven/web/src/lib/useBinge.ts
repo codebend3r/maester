@@ -24,7 +24,7 @@ export const useBingeProfile = () => {
 
 type SetBingeVariables = { id: number; binge: boolean }
 
-/** Adds a show to the binge list or removes it; the list refreshes from the server either way. */
+// Adds a show to the binge list or removes it; the list refreshes from the server either way.
 export const useSetBinge = () => {
   const client = useQueryClient()
   const { account } = useBingeProfile()
@@ -36,7 +36,7 @@ export const useSetBinge = () => {
   })
 }
 
-/** Records that the account has seen the binge tip. */
+// Records that the account has seen the binge tip.
 export const useDismissBingeTip = () => {
   const client = useQueryClient()
   const { account } = useBingeProfile()

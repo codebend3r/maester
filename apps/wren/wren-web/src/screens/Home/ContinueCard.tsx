@@ -19,7 +19,7 @@ import styles from '@/screens/Home/ContinueCard.module.scss'
  */
 type ActionProps = { onResume: () => void }
 
-/** The narrow layout's round red play button, read out as Resume. */
+// The narrow layout's round red play button, read out as Resume.
 function PlayCircle({ onResume }: ActionProps) {
   return (
     <IconButton
@@ -33,7 +33,7 @@ function PlayCircle({ onResume }: ActionProps) {
   )
 }
 
-/** The wide layout's Resume. */
+// The wide layout's Resume.
 function ResumeButton({ onResume }: ActionProps) {
   return <Button icon={WREN_ICONS.play} label={HOME_COPY.resume} onPress={onResume} />
 }
@@ -43,7 +43,7 @@ const ACTIONS = {
   [FORM_FACTORS.tablet]: ResumeButton,
 } as const satisfies Record<FormFactor, ComponentType<ActionProps>>
 
-/** The art's size on each layout. */
+// The art's size on each layout.
 const ART_SIZES = {
   [FORM_FACTORS.phone]: SIZES.continueArt,
   [FORM_FACTORS.tablet]: SIZES.continueArtWide,
@@ -62,7 +62,7 @@ const PLACE_LINES = {
 
 type LineOfProps = { track: Track; at: number; count: number; formFactor: FormFactor }
 
-/** "Sia · Track 11 of 20", and on the wide layout the track's title after it. */
+// "Sia · Track 11 of 20", and on the wide layout the track's title after it.
 const lineOf = ({ track, at, count, formFactor }: LineOfProps): string =>
   PLACE_LINES[formFactor]({
     line: HOME_COPY.continueLine({
@@ -101,7 +101,7 @@ function ContinueCardOf({ track }: ContinueCardOfProps) {
   )
 }
 
-/** Continue listening: the queue's track, where it stands in the queue, and Resume. None while nothing is queued. */
+// Continue listening: the queue's track, where it stands in the queue, and Resume. None while nothing is queued.
 export function ContinueCard() {
   const track = useAudioQueue(playingTrackOf)
   return track !== null && <ContinueCardOf track={track} />

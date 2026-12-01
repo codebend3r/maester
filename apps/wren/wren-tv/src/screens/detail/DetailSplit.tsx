@@ -16,13 +16,13 @@ const useStyles = themedStyles(({ colors }) => ({
 }))
 
 type DetailSplitProps = {
-  /** The head, which keeps its column whole and scrolls on its own when it is taller. */
+  // The head, which keeps its column whole and scrolls on its own when it is taller.
   head: ReactNode
-  /** The tracks, or an artist's albums, laid out in the rest of the width. */
+  // The tracks, or an artist's albums, laid out in the rest of the width.
   list: ReactNode
 }
 
-/** An album's, a playlist's or an artist's page on a TV: the head at the left, the list beside it. */
+// An album's, a playlist's or an artist's page on a TV: the head at the left, the list beside it.
 export function DetailSplit({ head, list }: DetailSplitProps) {
   const styles = useStyles()
   return (

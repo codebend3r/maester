@@ -21,14 +21,14 @@ import type { RegionFingerprint } from '@/markers/seasonMarkers'
  */
 export const MARKER_DETECTOR_VERSION = 2
 
-/** The fingerprint format's version; a kept fingerprint of another is made again. */
+// The fingerprint format's version; a kept fingerprint of another is made again.
 const FINGERPRINT_VERSION = 1
 
 const isChapters = listOf(isChapter)
 
-/** One file of a season's episodes, as detection reads it. */
+// One file of a season's episodes, as detection reads it.
 export type EpisodeFile = SeasonFile & {
-  /** The episode's number in its season; a file of several counts as its first. */
+  // The episode's number in its season; a file of several counts as its first.
   episode: number
 }
 
@@ -40,7 +40,7 @@ type EpisodeRow = {
   chapters: string | null
 }
 
-/** A film waiting for detection. */
+// A film waiting for detection.
 export type FilmFile = { id: number; path: string; duration: number }
 
 type MarkerJobsStoredProps = { id: number; region: Region }
@@ -56,7 +56,7 @@ type MarkerJobsFinishProps = {
   failed: ReadonlySet<number>
 }
 
-/** Packs fingerprint points as little-endian uint32, four bytes each. */
+// Packs fingerprint points as little-endian uint32, four bytes each.
 const pack = (points: readonly number[]): Buffer =>
   points.reduce(
     (buffer, point, index) => {
@@ -110,7 +110,7 @@ export class MarkerJobs {
       .map(({ season_id }) => season_id)
   }
 
-  /** The films with a file waiting for detection, as `seasonsDue` reads episodes. */
+  // The films with a file waiting for detection, as `seasonsDue` reads episodes.
   filmsDue(libraryId: number | null = null): FilmFile[] {
     return this.db
       .prepare<[string, string, number, number | null, number | null], FilmFile>(
@@ -126,12 +126,12 @@ export class MarkerJobs {
       .all(ITEM_TYPES.movie, MARKER_STATES.pending, MARKER_DETECTOR_VERSION, libraryId, libraryId)
   }
 
-  /** Whether a marker from `source` would be stored over what the file holds, so is worth looking for. */
+  // Whether a marker from `source` would be stored over what the file holds, so is worth looking for.
   wouldTake({ id, kind, source }: MarkerJobsWouldTakeProps): boolean {
     return wouldTake({ db: this.db, mediaId: id, kind, source })
   }
 
-  /** The files of a season's episodes, in episode order, the biggest picture first among an episode's versions. */
+  // The files of a season's episodes, in episode order, the biggest picture first among an episode's versions.
   episodesOf({ seasonId, libraryId = null }: MarkerJobsEpisodesOfProps): EpisodeFile[] {
     const rows = this.db
       .prepare<[number, number | null, number | null], EpisodeRow>(
@@ -158,7 +158,7 @@ export class MarkerJobs {
     }))
   }
 
-  /** The kept fingerprint of a region of a file, or null when none of this format is kept. */
+  // The kept fingerprint of a region of a file, or null when none of this format is kept.
   stored({ id, region }: MarkerJobsStoredProps): KeptFingerprint | null {
     const row = this.db
       .prepare<[number, string, number], { seconds: number; data: Buffer }>(
@@ -180,7 +180,7 @@ export class MarkerJobs {
       .run(id, region, FINGERPRINT_VERSION, seconds, pack(points))
   }
 
-  /** A season or film analysed: the markers found offered, and every file marked done or failed by this detector. */
+  // A season or film analysed: the markers found offered, and every file marked done or failed by this detector.
   finish({ ids, markers, failed }: MarkerJobsFinishProps): void {
     const mark = this.db.prepare('UPDATE media SET markers = ?, markers_version = ? WHERE id = ?')
     this.db.transaction(() => {

@@ -8,20 +8,20 @@ import {
 
 type StreamEvent = (typeof SERVER_STREAM_EVENTS)[keyof typeof SERVER_STREAM_EVENTS]
 
-/** What a listener hears: the event's data, or null for one that carries none. */
+// What a listener hears: the event's data, or null for one that carries none.
 type StreamMessage = { data: unknown }
 
 type StreamListener = (event: StreamMessage) => void
 
-/** The field a server-sent event's payload rides in, one line of it at a time. */
+// The field a server-sent event's payload rides in, one line of it at a time.
 const DATA_FIELD = 'data:'
 
-/** What ends one event and starts the next: a blank line, whichever line ending the server writes. */
+// What ends one event and starts the next: a blank line, whichever line ending the server writes.
 const EVENT_END = /\r?\n\r?\n/
 
 const LINE_END = /\r?\n/
 
-/** An event's `data` lines joined as the spec joins them, or null for one with none (a comment, a keep-alive). */
+// An event's `data` lines joined as the spec joins them, or null for one with none (a comment, a keep-alive).
 const dataOf = (block: string): string | null => {
   const lines = block
     .split(LINE_END)
@@ -31,7 +31,7 @@ const dataOf = (block: string): string | null => {
 }
 
 type EventsInProps = {
-  /** The part of an event that had not ended when the last piece was read. */
+  // The part of an event that had not ended when the last piece was read.
   pending: string
   text: string
   isDone: boolean
@@ -63,7 +63,7 @@ type ReadProps = {
 
 type FetchEventSourceProps = {
   url: string
-  /** The Bearer the stream opens with; null opens it with none, which the server refuses. */
+  // The Bearer the stream opens with; null opens it with none, which the server refuses.
   accessToken: string | null
   fetch?: typeof globalThis.fetch
 }

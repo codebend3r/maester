@@ -35,7 +35,7 @@ import { library, mediaItem } from '@/test/fixtures'
 import { track } from '@/test/music'
 import { renderWithProviders } from '@/test/render'
 
-/** A music engine whose commands are recorded and answered at once; `emit` plays main's events. */
+// A music engine whose commands are recorded and answered at once; `emit` plays main's events.
 const fakeAudio = () => {
   const listeners = new Set<(event: AudioEvent) => void>()
   const send = mock<NativeAudio['send']>(async () => {})

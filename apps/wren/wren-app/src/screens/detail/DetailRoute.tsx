@@ -17,7 +17,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type DetailFrameProps = { children: ReactNode }
 
-/** A page that has nothing to show yet, or will not: what stands in for it, and the way back. */
+// A page that has nothing to show yet, or will not: what stands in for it, and the way back.
 function DetailFrame({ children }: DetailFrameProps) {
   const styles = useStyles()
   const insets = usePageInsets()
@@ -31,7 +31,7 @@ function DetailFrame({ children }: DetailFrameProps) {
   )
 }
 
-/*
+/**
  * The page while it is read: the loading mark dead centre of the screen, its words said aloud,
  * under the way back.
  */
@@ -52,7 +52,7 @@ function DetailLoading({ text }: DetailStandInProps) {
   )
 }
 
-/** The page missing from the server or not read: its words. */
+// The page missing from the server or not read: its words.
 function DetailNotice({ text }: DetailStandInProps) {
   return (
     <DetailFrame>
@@ -66,5 +66,5 @@ const PHONE_DETAIL_VIEWS = {
   notice: DetailNotice,
 } as const satisfies DetailViews
 
-/** A page reading one thing from its address, in the phone's stand-ins, each with the way back. */
+// A page reading one thing from its address, in the phone's stand-ins, each with the way back.
 export const DetailRoute = detailRouteWith({ views: PHONE_DETAIL_VIEWS })

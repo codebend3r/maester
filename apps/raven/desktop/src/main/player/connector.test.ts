@@ -6,7 +6,7 @@ import type { PlayerService } from '@/main/player/playerService'
 import { fakePort, fakeService, fakeTimers } from '@/main/test/playerFakes'
 
 type Engine = { service: PlayerService }
-/** Stands in for Electron's `MessagePortMain`: the connector passes it on without knowing its type. */
+// Stands in for Electron's `MessagePortMain`: the connector passes it on without knowing its type.
 type RemotePort = { name: string }
 type Posted = { connection: PlayerConnectionStatus; ports: RemotePort[] }
 

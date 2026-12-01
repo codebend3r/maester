@@ -36,16 +36,16 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 }))
 
 type ResultSectionProps = Pick<ResultsProps, 'onFilter'> & {
-  /** The kind this section shows the start of: its title, and what its See all narrows to. */
+  // The kind this section shows the start of: its title, and what its See all narrows to.
   filter: SearchFilter
-  /** How many of that kind were found; none, and the section is not drawn. */
+  // How many of that kind were found; none, and the section is not drawn.
   count: number
-  /** The room under the heading; rows bring their own height and take none. */
+  // The room under the heading; rows bring their own height and take none.
   style?: StyleProp<ViewStyle>
   children: ReactNode
 }
 
-/** One kind of result in All: its title, See all, and the start of what was found. */
+// One kind of result in All: its title, See all, and the start of what was found.
 function ResultSection({ filter, count, onFilter, style, children }: ResultSectionProps) {
   return (
     count > 0 && (
@@ -58,11 +58,11 @@ function ResultSection({ filter, count, onFilter, style, children }: ResultSecti
 }
 
 type SongsSectionProps = Pick<ResultsProps, 'results' | 'onFilter' | 'covers' | 'actions'> & {
-  /** How many of the songs All shows; See all opens the rest. */
+  // How many of the songs All shows; See all opens the rest.
   shown: number
 }
 
-/** All's songs: the first few found, and See all. */
+// All's songs: the first few found, and See all.
 function SongsSection({ results, onFilter, covers, actions, shown }: SongsSectionProps) {
   const { songs } = results
   return (
@@ -81,7 +81,7 @@ function SongsSection({ results, onFilter, covers, actions, shown }: SongsSectio
   )
 }
 
-/** What a search found, as All shows it on a phone: the top result, then each kind in turn. */
+// What a search found, as All shows it on a phone: the top result, then each kind in turn.
 function PhoneAll({ results, query, onFilter, covers, actions, contentStyle }: ResultsProps) {
   const styles = useStyles()
   const { albums, artists, songs } = results
@@ -122,7 +122,7 @@ function PhoneAll({ results, query, onFilter, covers, actions, contentStyle }: R
   )
 }
 
-/** All on a tablet: the songs and albums on the left, the artists on the right. */
+// All on a tablet: the songs and albums on the left, the artists on the right.
 function TabletAll({ results, onFilter, covers, actions, contentStyle }: ResultsProps) {
   const styles = useStyles()
   const { albums, artists } = results
@@ -174,13 +174,13 @@ function TabletAll({ results, onFilter, covers, actions, contentStyle }: Results
   )
 }
 
-/** Each form factor's All. */
+// Each form factor's All.
 const ALL_VIEWS = {
   [FORM_FACTORS.phone]: PhoneAll,
   [FORM_FACTORS.tablet]: TabletAll,
 } as const satisfies Record<FormFactor, ComponentType<ResultsProps>>
 
-/** Everything a search found, the start of each kind, laid out for the form factor. */
+// Everything a search found, the start of each kind, laid out for the form factor.
 export function AllResults(props: ResultsProps) {
   const All = ALL_VIEWS[useFormFactor()]
   return <All {...props} />

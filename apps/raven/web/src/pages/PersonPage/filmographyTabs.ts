@@ -1,6 +1,6 @@
 import { type FilmographyEntry, type FilmographyDepartment, type Infer, oneOf } from '@raven/core'
 
-/** The tabs a filmography table offers, in order; `crew` credits show on `all` only. */
+// The tabs a filmography table offers, in order; `crew` credits show on `all` only.
 export const FILMOGRAPHY_TAB_NAMES = {
   all: 'all',
   acting: 'acting',
@@ -54,7 +54,7 @@ type TabCountsProps = {
   isSelfShown: boolean
 }
 
-/** How many entries each tab lists under the same toggle. */
+// How many entries each tab lists under the same toggle.
 export const tabCounts = ({
   entries,
   isSelfShown,
@@ -66,7 +66,7 @@ export const tabCounts = ({
   producing: entriesOn({ entries, tab: FILMOGRAPHY_TAB_NAMES.producing, isSelfShown }).length,
 })
 
-/** The entries whose every credit is as themselves: what the toggle hides. */
+// The entries whose every credit is as themselves: what the toggle hides.
 export const selfCount = (entries: readonly FilmographyEntry[]): number =>
   entries.filter((entry) => entry.credits.every((credit) => credit.isSelf)).length
 

@@ -25,7 +25,7 @@ const hosted = async (server = fakeServer({ media: [MOVIE], files: { 7: bytesOfL
 
 type Host = Awaited<ReturnType<typeof hosted>>['host']
 
-/** Asks and confirms through the host, as the button and the dialog do; answers the list. */
+// Asks and confirms through the host, as the button and the dialog do; answers the list.
 const download = async (host: Host) => {
   const asked = await host.request({ type: DESKTOP_REQUESTS.askDownload, target: TARGET })
   if (asked.type !== DESKTOP_REPLIES.downloadAsk) throw new Error('The host did not ask.')
@@ -36,7 +36,7 @@ const download = async (host: Host) => {
   })
 }
 
-/** The requests that change one download's status and answer the list. */
+// The requests that change one download's status and answer the list.
 type StatusRequest = (typeof DESKTOP_REQUESTS)['pauseDownload' | 'resumeDownload' | 'retryDownload']
 
 const listOf = async (host: Host) => {

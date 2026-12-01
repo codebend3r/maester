@@ -7,17 +7,17 @@ import { Pressable } from '@/ui/Pressable/Pressable'
 import { WrenIcon } from '@/ui/WrenIcon/WrenIcon'
 import styles from '@/screens/Collection/ChoiceButton.module.scss'
 
-/** One choice and its word. */
+// One choice and its word.
 type ChoiceOption<T extends string> = { value: T; label: string }
 
 type ChoiceButtonProps<T extends string> = {
-  /** The choice in use, which the button shows and the sheet checks. */
+  // The choice in use, which the button shows and the sheet checks.
   chosen: T
-  /** Every choice with its word, in the order the sheet lists them. */
+  // Every choice with its word, in the order the sheet lists them.
   options: readonly ChoiceOption<T>[]
-  /** The sheet's title and its group's name: "Sort by". */
+  // The sheet's title and its group's name: "Sort by".
   title: string
-  /** The button's spoken name for the choice in use: "Sort by, Title". */
+  // The button's spoken name for the choice in use: "Sort by, Title".
   spokenLabelOf: (label: string) => string
   icon: WrenIconName
   onChoose: (choice: T) => void

@@ -6,7 +6,7 @@ import { albumJumpScale, jumpScale, niceStep } from '@/jumpScale'
 import { MUSIC_SORTS } from '@/musicListQuery'
 import { itemSummary, mediaItem, showEntry } from '@/test/fixtures'
 
-/** The strip's marks as `label` for the pressable ones and `(label)` for the rest. */
+// The strip's marks as `label` for the pressable ones and `(label)` for the rest.
 const strip = (scale: ReturnType<typeof jumpScale>): string[] =>
   scale?.marks.map((mark) => (scale.entries.has(mark.key) ? mark.label : `(${mark.label})`)) ?? []
 
@@ -15,7 +15,7 @@ type UnderProps = {
   label: string
 }
 
-/** The entries under the mark labelled `label`. */
+// The entries under the mark labelled `label`.
 const under = ({ scale, label }: UnderProps): string[] => {
   const mark = scale?.marks.find((each) => each.label === label)
   return [...(scale?.entries.get(mark?.key ?? '') ?? [])]

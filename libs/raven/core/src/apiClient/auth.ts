@@ -17,7 +17,7 @@ type SetMemberStatusProps = {
 
 type GetAccountMediaTicketProps = { id: number }
 
-/** The account's own routes: its configuration, who it is, the members, and the ticket a title plays by. */
+// The account's own routes: its configuration, who it is, the members, and the ticket a title plays by.
 export const authCalls = ({ ask }: Transport) => ({
   getAuthConfig: (): Promise<AuthConfig> => ask({ route: ROUTES.getAuthConfig }),
 

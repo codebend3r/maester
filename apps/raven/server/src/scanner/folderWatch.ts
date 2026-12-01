@@ -5,16 +5,16 @@ import { ERROR_CODES, errorCode } from '@/errorMessage'
 import { mapWithConcurrency } from '@/scanner/concurrency'
 import { foldersUnder, isUnder } from '@/scanner/walk'
 
-/** The `fs.watch` event a folder watch follows up. */
+// The `fs.watch` event a folder watch follows up.
 const WATCH_EVENTS = { rename: 'rename' } as const satisfies Record<string, WatchEventType>
 
-/** The `process.platform` whose `fs.watch` cannot watch a whole tree at once. */
+// The `process.platform` whose `fs.watch` cannot watch a whole tree at once.
 const PLATFORMS = { linux: 'linux', darwin: 'darwin' } as const satisfies Record<
   string,
   NodeJS.Platform
 >
 
-/** A watch that has stopped once closed. */
+// A watch that has stopped once closed.
 export type Watching = { close: () => void }
 
 type WatchFolderProps = {
@@ -31,11 +31,11 @@ type WatchFolderProps = {
  */
 export type WatchFolder = (args: WatchFolderProps) => Watching
 
-/** The system has no watches left to give, which no later folder will fix. */
+// The system has no watches left to give, which no later folder will fix.
 const isOutOfWatches = (error: unknown): boolean =>
   errorCode(error) === ERROR_CODES.enospc || errorCode(error) === ERROR_CODES.emfile
 
-/** macOS and Windows watch a whole tree with one native watch. */
+// macOS and Windows watch a whole tree with one native watch.
 export const watchTree: WatchFolder = ({ root, onChange, onError }) => {
   try {
     // Node 24's recursive watch on Linux neither throws nor errors when the root is not there.
@@ -53,13 +53,13 @@ export const watchTree: WatchFolder = ({ root, onChange, onError }) => {
 
 type WatchOneProps = { folder: string; listener: WatchListener<string> }
 
-/** One folder's own watch, set up synchronously: `fs.watch`, or a test's slower stand-in. */
+// One folder's own watch, set up synchronously: `fs.watch`, or a test's slower stand-in.
 export type WatchOne = (args: WatchOneProps) => FSWatcher
 
 const watchOneFolder: WatchOne = ({ folder, listener }) =>
   watch(folder, { persistent: false }, listener)
 
-/** Lets the event loop answer what waits (requests, timers) before the next synchronous step. */
+// Lets the event loop answer what waits (requests, timers) before the next synchronous step.
 const nextTurn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
 
 type WatchEachFolderProps = WatchFolderProps & { watchOne?: WatchOne }
@@ -112,7 +112,7 @@ export const watchEachFolder = ({
       })
       watchers.set(folder, watcher)
     } catch (error) {
-      /*
+      /**
        * A subfolder that went before it could be watched is its parent's
        * news, which the parent's watch reports; only the root, or running
        * out of watches, stops the watch.
@@ -121,7 +121,7 @@ export const watchEachFolder = ({
     }
   }
 
-  /** Watches each folder in turn, letting the event loop run between one and the next, until closed. */
+  // Watches each folder in turn, letting the event loop run between one and the next, until closed.
   const addAll = async (folders: readonly string[]): Promise<void> => {
     await mapWithConcurrency({
       items: folders,
@@ -134,7 +134,7 @@ export const watchEachFolder = ({
     })
   }
 
-  /** A changed path that is a folder now gets watched, with everything under it; one gone is let go. */
+  // A changed path that is a folder now gets watched, with everything under it; one gone is let go.
   const follow = async (path: string) => {
     const folders = await foldersUnder({ root: path })
     if (folders.length === 0) forget(path)
@@ -156,7 +156,7 @@ export const watchEachFolder = ({
   }
 }
 
-/** Watches a library path the cheapest way the platform has. */
+// Watches a library path the cheapest way the platform has.
 export const watchFolder: WatchFolder = (args) =>
   process.platform === PLATFORMS.linux ? watchEachFolder(args) : watchTree(args)
 
@@ -168,7 +168,7 @@ const NETWORK_FILE_SYSTEMS: ReadonlySet<number> = new Set([
   0xff534d42, 0xfe534d42, 0x517b, 0x6969, 0x65735546,
 ])
 
-/** macOS mounts its shares under here, and gives no stable number for their type. */
+// macOS mounts its shares under here, and gives no stable number for their type.
 const MAC_VOLUMES = '/Volumes/'
 
 /**

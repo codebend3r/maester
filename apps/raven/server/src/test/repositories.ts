@@ -11,21 +11,21 @@ import { ScoresRepository } from '@/metadata/scoresRepository'
 import { PeopleRepository } from '@/people/peopleRepository'
 import { SettingsRepository } from '@/settings/settingsRepository'
 
-/** Two accounts a repository test views as: the one a server without accounts keeps, and another. */
+// Two accounts a repository test views as: the one a server without accounts keeps, and another.
 export const TEST_ACCOUNTS = {
   a: VIEWING_ACCOUNTS.local,
   b: '30000000-0000-4000-8000-000000000002',
 } as const
 
-/** The keyed picture versions over `database`'s own secret, as the app makes them. */
+// The keyed picture versions over `database`'s own secret, as the app makes them.
 export const pictureVersionsOf = (database: DatabaseService): PictureVersions =>
   new PictureVersions(new SettingsRepository(database))
 
-/** The people store over `database`, wired as the app wires it. */
+// The people store over `database`, wired as the app wires it.
 export const peopleRepositoryOf = (database: DatabaseService): PeopleRepository =>
   repositories(database).people
 
-/** The stores a test reads items and videos through, over one database, wired as the app wires them. */
+// The stores a test reads items and videos through, over one database, wired as the app wires them.
 export const repositories = (database: DatabaseService) => {
   const pictureVersions = pictureVersionsOf(database)
   const images = new ItemImagesRepository(database, pictureVersions)
@@ -53,7 +53,7 @@ type ViewingCountsOfProps = {
   account: AccountKey
 }
 
-/** How many spots, plays, favourites of each kind and playlists `account` holds. */
+// How many spots, plays, favourites of each kind and playlists `account` holds.
 export const viewingCountsOf = ({
   database,
   account,

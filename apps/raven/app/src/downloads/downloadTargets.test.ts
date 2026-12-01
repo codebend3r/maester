@@ -38,7 +38,7 @@ const platform = APP_PLATFORMS.ios
 
 type EntryOfProps = { mediaId: number; season: number }
 
-/** A finished episode of Severance, under the season it is in. */
+// A finished episode of Severance, under the season it is in.
 const entryOf = ({ mediaId, season }: EntryOfProps): DownloadEntry => ({
   kind: DOWNLOAD_KINDS.video,
   serverId: 'raven',

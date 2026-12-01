@@ -27,24 +27,24 @@ import { type OutputCache, createOutputCache } from '@/media/outputCache'
 import { createOnce } from '@/once'
 import { type Gate, createGate } from '@/scanner/concurrency'
 
-/** A conversion that writes no progress for this long is stuck on the share, and is given up. */
+// A conversion that writes no progress for this long is stuck on the share, and is given up.
 const STALL_MS = 5 * 60 * 1000
 
-/** How much more than the original's size the disk must have free before a copy starts. */
+// How much more than the original's size the disk must have free before a copy starts.
 const ROOM_MARGIN = 1.05
 
-/** Progress stops short of done until the copy is renamed into place: faststart still moves the index. */
+// Progress stops short of done until the copy is renamed into place: faststart still moves the index.
 const MOST_PROGRESS = 0.99
 
 const EXTENSION = 'mp4'
 
-/** What each copy's file name ends with, after the version: the two sit side by side in the media's folder. */
+// What each copy's file name ends with, after the version: the two sit side by side in the media's folder.
 const NAME_ENDINGS = {
   [DEVICE_DOWNLOAD_VARIANTS.copy]: EXTENSION,
   [DEVICE_DOWNLOAD_VARIANTS.sdr]: `sdr.${EXTENSION}`,
 } as const satisfies Record<DeviceDownloadVariant, string>
 
-/** What a device is told when its copy is not made: plain, and never a path or ffmpeg's own words. */
+// What a device is told when its copy is not made: plain, and never a path or ffmpeg's own words.
 export const DEVICE_DOWNLOAD_FAILURES = {
   noRoom: 'The server has no room for a copy of this video right now.',
   failed: 'The server could not make a copy of this video this device can play.',
@@ -54,27 +54,27 @@ export const DEVICE_DOWNLOAD_FAILURES = {
 
 type Running = { progress: number; done: Promise<void> }
 
-/** One video's file as the cache keys its copy. */
+// One video's file as the cache keys its copy.
 type DeviceDownloadSource = {
   mediaId: number
-  /** The video's file, read only. */
+  // The video's file, read only.
   path: string
-  /** The file's mtime as it is on disk, which names the copy made of it. */
+  // The file's mtime as it is on disk, which names the copy made of it.
   mtimeMs: number
-  /** Which copy: the picture as it is, or encoded again as SDR for a browser. */
+  // Which copy: the picture as it is, or encoded again as SDR for a browser.
   variant: DeviceDownloadVariant
 }
 
 type DeviceDownloadCachePrepareProps = DeviceDownloadSource & {
-  /** How long the video plays, from the index; null when unknown. */
+  // How long the video plays, from the index; null when unknown.
   durationSeconds: number | null
   videoCodec: string | null
 }
 
-/** Which version of which video a copy is of. */
+// Which version of which video a copy is of.
 type DeviceDownloadCacheVersionProps = Pick<DeviceDownloadSource, 'mediaId' | 'mtimeMs' | 'variant'>
 
-/** A finished copy held open for one response: it is never evicted until `release`. */
+// A finished copy held open for one response: it is never evicted until `release`.
 type OpenedCopy = { path: string; release: () => void }
 
 type DeviceDownloadCacheStartProps = DeviceDownloadCachePrepareProps & { target: string }
@@ -88,7 +88,7 @@ type DeviceDownloadCacheArgsOfProps = Pick<
   'variant' | 'path' | 'videoCodec'
 > & { probed: Probed }
 
-/** One copy's ffmpeg arguments, for the temporary file it writes and the text subtitles it carries. */
+// One copy's ffmpeg arguments, for the temporary file it writes and the text subtitles it carries.
 type ArgsFor = (props: FinishedMp4ArgsProps) => string[]
 
 type DeviceDownloadCacheConvertProps = {
@@ -97,7 +97,7 @@ type DeviceDownloadCacheConvertProps = {
   job: Running
 }
 
-/** A failure the device is told about in the words given, rather than the plain one. */
+// A failure the device is told about in the words given, rather than the plain one.
 class DeviceDownloadRefusal extends Error {
   constructor(readonly said: string) {
     super(said)
@@ -110,7 +110,7 @@ const preparing = (progress: number): DeviceDownload => ({
   progress,
 })
 
-/** What every copy of this version of the file is named after. */
+// What every copy of this version of the file is named after.
 const versionOf = (mtimeMs: number): string => `${Math.round(mtimeMs)}.`
 
 /**
@@ -185,7 +185,7 @@ export class DeviceDownloadCache implements OnApplicationBootstrap, OnModuleDest
     return this.asks.run({ key: target, make: () => this.lookUp({ ...props, target }) })
   }
 
-  /** The copy on disk, ready and served now; without one, its run starts. */
+  // The copy on disk, ready and served now; without one, its run starts.
   private async lookUp(props: DeviceDownloadCacheStartProps): Promise<DeviceDownload> {
     const { target } = props
     const existing = await stat(target).catch(() => null)
@@ -309,7 +309,7 @@ export class DeviceDownloadCache implements OnApplicationBootstrap, OnModuleDest
       })
   }
 
-  /** One ffmpeg run, its progress read into `job` as it goes, given up once it stalls. */
+  // One ffmpeg run, its progress read into `job` as it goes, given up once it stalls.
   private convert({ args, durationSeconds, job }: DeviceDownloadCacheConvertProps): Promise<void> {
     return new Promise((resolve, reject) => {
       const child = this.ffmpeg.convert(args)

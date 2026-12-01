@@ -9,7 +9,7 @@ import {
   pressedKeyOf,
 } from '@/remote/remoteKeys'
 
-/** A key the fork names that neither app answers. */
+// A key the fork names that neither app answers.
 const UNANSWERED = { menu: 'menu' } as const
 
 describe('keyUpNameOf', () => {

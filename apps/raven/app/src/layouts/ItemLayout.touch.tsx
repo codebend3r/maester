@@ -60,7 +60,7 @@ const usePartStyles = (): ItemPartStyles => {
   }
 }
 
-/** How tall a show's title art stands over an episode's name. */
+// How tall a show's title art stands over an episode's name.
 const LOGO_HEIGHT = 56
 
 const { Heading, HeroTitle, ProgressLine, PersonPhoto } = itemPartsFor({
@@ -68,7 +68,7 @@ const { Heading, HeroTitle, ProgressLine, PersonPhoto } = itemPartsFor({
   logoHeight: LOGO_HEIGHT,
 })
 
-/** How wide the heading's picture stands: a poster, or an episode's wider still. */
+// How wide the heading's picture stands: a poster, or an episode's wider still.
 const HERO_WIDTHS = {
   phone: { [CARD_SHAPES.poster]: 112, [CARD_SHAPES.wide]: 176, [CARD_SHAPES.square]: 112 },
   tablet: { [CARD_SHAPES.poster]: 168, [CARD_SHAPES.wide]: 288, [CARD_SHAPES.square]: 168 },
@@ -80,7 +80,7 @@ const STILL_WIDTH = 128
 
 const PHOTO_SIZE = 72
 
-/** A person's column: their photo, with room either side for a name under it. */
+// A person's column: their photo, with room either side for a name under it.
 const PERSON_WIDTH = 96
 
 /**
@@ -101,7 +101,7 @@ const BACKDROP_FADE = [
   { offset: 1, opacity: 1 },
 ] as const satisfies readonly FadeStop[]
 
-/** How much of the theme's raised colour the synopsis plate keeps, so the backdrop shows faintly through. */
+// How much of the theme's raised colour the synopsis plate keeps, so the backdrop shows faintly through.
 const PLATE_ALPHA = 0.75
 
 const useGutters = () => {
@@ -111,7 +111,7 @@ const useGutters = () => {
 
 type ActionButtonProps = { action: ItemAction }
 
-/** Play, filled as the one action the page is for, a mark, filled while it is on, or a link up: its icon with its few words. */
+// Play, filled as the one action the page is for, a mark, filled while it is on, or a link up: its icon with its few words.
 const ActionButton = ({ action }: ActionButtonProps) => {
   const styles = useStyles()
   const toneStyles = useToneStyles()
@@ -142,7 +142,7 @@ const ActionButton = ({ action }: ActionButtonProps) => {
 
 type SynopsisProps = { hero: ItemHero; isBeside?: boolean }
 
-/** The tagline and summary on their plate: beside the poster on a tablet, below the actions on a phone. */
+// The tagline and summary on their plate: beside the poster on a tablet, below the actions on a phone.
 const Synopsis = ({ hero, isBeside = false }: SynopsisProps) => {
   const styles = useStyles()
   return (
@@ -267,7 +267,7 @@ type Opens = ItemLayoutProps['onOpen']
 
 type RailProps = { title: string; children: ReactNode }
 
-/** A titled row that scrolls sideways, running to the screen's edges past the gutters. */
+// A titled row that scrolls sideways, running to the screen's edges past the gutters.
 const Rail = ({ title, children }: RailProps) => {
   const styles = useStyles()
   const gutters = useGutters()
@@ -370,7 +370,7 @@ const Cast = ({ title, cast }: CastProps) => (
 
 type TopProps = { onBack: () => void }
 
-/** Room for the way back, clear of the status bar; the poster sits right under it. */
+// Room for the way back, clear of the status bar; the poster sits right under it.
 const Top = ({ onBack }: TopProps) => {
   const insets = useSafeAreaInsets()
   return (
@@ -471,7 +471,7 @@ const ItemNotice = ({ notice, onBack }: ItemNoticeProps) => {
   )
 }
 
-/** An item's page on a phone or tablet. */
+// An item's page on a phone or tablet.
 export const touchItem: ItemKit = { ItemLayout, ItemNotice }
 
 const useStyles = themedStyles((colours) =>

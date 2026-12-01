@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import { type ConfigPlugin, withDangerousMod } from 'expo/config-plugins'
 
-/** Android's density folders, and the banner `scripts/tv_banner.sh` draws for each. */
+// Android's density folders, and the banner `scripts/tv_banner.sh` draws for each.
 const DENSITIES = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'] as const
 
 const BANNER = 'tv_banner.png'

@@ -14,7 +14,7 @@ import {
   literal,
 } from '@/schema'
 
-/** The fields Edit metadata can write over: what a page shows for a movie or show. */
+// The fields Edit metadata can write over: what a page shows for a movie or show.
 export const isItemMetadata = object({
   title: isString,
   year: nullable(isNumber),
@@ -25,7 +25,7 @@ export const isItemMetadata = object({
 
 export type ItemMetadata = Infer<typeof isItemMetadata>
 
-/** Edit metadata: what the page shows, what TMDB says, and which fields were written over. */
+// Edit metadata: what the page shows, what TMDB says, and which fields were written over.
 export const isItemMetadataState = object({
   shown: isItemMetadata,
   original: isItemMetadata,
@@ -34,7 +34,7 @@ export const isItemMetadataState = object({
 
 export type ItemMetadataState = Infer<typeof isItemMetadataState>
 
-/** Only known fields, each text, a number for the year, or null; nothing else. */
+// Only known fields, each text, a number for the year, or null; nothing else.
 export const isItemMetadataChange = exactPartial({
   title: nullable(isString),
   year: nullable(isNumber),
@@ -50,10 +50,10 @@ export const isItemMetadataChange = exactPartial({
  */
 export type ItemMetadataChange = Infer<typeof isItemMetadataChange>
 
-/** TMDB's ids are digits, which raven keeps as text. */
+// TMDB's ids are digits, which raven keeps as text.
 export const isTmdbId = matching(/^\d+$/)
 
-/** A TV documentary kept as a movie uses a separate namespace from TMDB's movie ids. */
+// A TV documentary kept as a movie uses a separate namespace from TMDB's movie ids.
 export const TMDB_MATCH_PREFIXES = { tvMovie: 'tv:' } as const
 
 export const isTvMovieId = (
@@ -63,18 +63,18 @@ export const isTvMovieId = (
   value.startsWith(TMDB_MATCH_PREFIXES.tvMovie) &&
   isTmdbId(value.slice(TMDB_MATCH_PREFIXES.tvMovie.length))
 
-/** A movie or show match, including a TV documentary watched as one movie. */
+// A movie or show match, including a TV documentary watched as one movie.
 export const isMatchId = (value: unknown): value is string => isTmdbId(value) || isTvMovieId(value)
 
-/** One of TMDB's search results, offered by Fix match. */
+// One of TMDB's search results, offered by Fix match.
 export const isMatchCandidate = object({
   tmdbId: isString,
   title: isString,
   year: nullable(isNumber),
   overview: nullable(isString),
-  /** TMDB's path for the poster, served through `candidatePosterUrl`. */
+  // TMDB's path for the poster, served through `candidatePosterUrl`.
   poster: nullable(isString),
-  /** How sure Fix match is that this is the folder's or file's movie or show: a whole number from 0 to 100. */
+  // How sure Fix match is that this is the folder's or file's movie or show: a whole number from 0 to 100.
   confidence: isNumber,
 })
 
@@ -84,7 +84,7 @@ export const isMatchCandidateList = listOf(isMatchCandidate)
 
 export const MATCH_SUBJECT_KINDS = { media: 'media', item: 'item' } as const
 
-/** What a Fix match search is for: a file (and the show folder it is in), or a matched show. */
+// What a Fix match search is for: a file (and the show folder it is in), or a matched show.
 export const isMatchSubject = union(
   object({ kind: literal(MATCH_SUBJECT_KINDS.media), id: isNumber }),
   object({ kind: literal(MATCH_SUBJECT_KINDS.item), id: isNumber }),
@@ -92,7 +92,7 @@ export const isMatchSubject = union(
 
 export type MatchSubject = Infer<typeof isMatchSubject>
 
-/** A place inside a library, as the server keeps a group's Fix match: a relative path, never an absolute one. */
+// A place inside a library, as the server keeps a group's Fix match: a relative path, never an absolute one.
 export const isLibraryPlace = (value: unknown): value is string =>
   isString(value) && value !== '' && !value.startsWith('/')
 
@@ -104,9 +104,9 @@ export const isAiSuggestion = object({
   tmdbId: isMatchId,
   title: isString,
   year: nullable(isNumber),
-  /** TMDB's path for the poster, served through `candidatePosterUrl`. */
+  // TMDB's path for the poster, served through `candidatePosterUrl`.
   poster: nullable(isString),
-  /** Why Claude thinks so, in a sentence or two. */
+  // Why Claude thinks so, in a sentence or two.
   reason: isString,
   /**
    * The group the lookup was asked about: a show's folder, a movie's folder
@@ -117,10 +117,10 @@ export const isAiSuggestion = object({
 
 export type AiSuggestion = Infer<typeof isAiSuggestion>
 
-/** A file no movie or show was found for, as Not matched lists it. */
+// A file no movie or show was found for, as Not matched lists it.
 export const isUnmatchedFile = object({
   ...isMediaItem.shape,
-  /** What the AI lookup suggests for its folder; null when it was not asked, chose nothing, or is sure. */
+  // What the AI lookup suggests for its folder; null when it was not asked, chose nothing, or is sure.
   aiSuggestion: nullable(isAiSuggestion),
 })
 
@@ -128,14 +128,14 @@ export type UnmatchedFile = Infer<typeof isUnmatchedFile>
 
 export const isUnmatchedList = listOf(isUnmatchedFile)
 
-/** `PUT /api/media/:id/match`: a TMDB id for Fix match, or null for a file that is not one at all. */
+// `PUT /api/media/:id/match`: a TMDB id for Fix match, or null for a file that is not one at all.
 export const isMatchChoice = object({
   tmdbId: nullable(isMatchId),
 })
 
 export type MatchChoice = Infer<typeof isMatchChoice>
 
-/** `PUT /api/items/:id/match`: the TMDB show to point a show's files at. */
+// `PUT /api/items/:id/match`: the TMDB show to point a show's files at.
 export const isShowMatchChoice = object({
   tmdbId: isTmdbId,
 })

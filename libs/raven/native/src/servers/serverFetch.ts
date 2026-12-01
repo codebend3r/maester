@@ -7,7 +7,7 @@ import { HEADERS } from '@shared/http'
 
 export const FETCH_CREDENTIALS = { omit: 'omit' } as const
 
-/** What the app hands React Native's `fetch`: a request told to leave cookies alone. */
+// What the app hands React Native's `fetch`: a request told to leave cookies alone.
 type NativeFetchProps = FetchInit & { credentials: typeof FETCH_CREDENTIALS.omit }
 
 /**
@@ -38,7 +38,7 @@ export const serverFetchFor = ({ server, jar, fetch }: ServerFetchForProps): Fet
     const cookie = isOwnApi(url) ? cookieHeaderOf(await jar.read(server.id)) : null
     const headers =
       cookie === null ? init.headers : { ...init.headers, [AUTH_HEADERS.cookie]: cookie }
-    /*
+    /**
      * React Native follows redirects natively, carrying the headers it was given, and has no
      * `redirect: 'manual'`, so a hop off the origin cannot be stopped before it is sent the
      * cookies; raven's API never redirects. What a redirect hands back is refused below.
@@ -56,6 +56,6 @@ export const serverFetchFor = ({ server, jar, fetch }: ServerFetchForProps): Fet
   }
 }
 
-/** React Native's `fetch` for a call that carries no server's cookies, leaving the system's alone too. */
+// React Native's `fetch` for a call that carries no server's cookies, leaving the system's alone too.
 export const openFetch: FetchLike = (url, init = {}) =>
   fetch(url, { ...init, credentials: FETCH_CREDENTIALS.omit })

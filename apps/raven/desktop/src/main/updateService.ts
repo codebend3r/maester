@@ -21,7 +21,7 @@ export const UPDATE_COPY = {
 
 const DIALOG_TYPES = { info: 'info', warning: 'warning' } as const
 
-/** What `dialog.showMessageBox` is given. */
+// What `dialog.showMessageBox` is given.
 export type UpdateDialogOptions = {
   type: (typeof DIALOG_TYPES)[keyof typeof DIALOG_TYPES]
   message: string
@@ -38,7 +38,7 @@ type UpdateDialogForProps = {
   current: string
 }
 
-/** What Check for Updates… shows for a check's outcome. */
+// What Check for Updates… shows for a check's outcome.
 export const updateDialogFor = ({ check, current }: UpdateDialogForProps): UpdateDialog => {
   if (!check.ok) {
     return {
@@ -156,7 +156,7 @@ export type UpdateService = {
   status: () => UpdateStatus
   setEnabled: (isEnabled: boolean) => UpdateStatus
   checkNow: () => Promise<UpdateCheck>
-  /** At launch: checks only when due and enabled, and tells the page about a newer release. */
+  // At launch: checks only when due and enabled, and tells the page about a newer release.
   atLaunch: () => Promise<void>
   openRelease: () => Promise<boolean>
 }

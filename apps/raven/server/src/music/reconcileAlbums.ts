@@ -98,7 +98,7 @@ const numberedByDisc = (files: FiledTrack[]): FiledTrack[] => {
   })
 }
 
-/** Repairs identities without recreating media, playlists, credits or per-account viewing data. */
+// Repairs identities without recreating media, playlists, credits or per-account viewing data.
 export const reconcileAlbums = ({ db }: ReconcileAlbumsProps): void => {
   const logger = new Logger('AlbumFolders')
   db.transaction(() => {

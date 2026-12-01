@@ -10,7 +10,7 @@ import {
 import { api } from '@/lib/api'
 import { moveId, sameOrder } from '@/lib/libraryOrder'
 
-/** The ids of `libraries`, in the order they list. */
+// The ids of `libraries`, in the order they list.
 const idsOf = (libraries: readonly Library[]): readonly number[] =>
   libraries.map((library) => library.id)
 

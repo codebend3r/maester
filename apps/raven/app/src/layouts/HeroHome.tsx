@@ -7,7 +7,7 @@ import { TitleArt } from '@/layouts/TitleArt'
 import { ART_PLACES, type ItemHero } from '@/queries/itemPage'
 import type { RouteTarget } from '@/routes'
 
-/** Whether the words over the title are plain, or a press back to the show's page. */
+// Whether the words over the title are plain, or a press back to the show's page.
 const HOME_LOOKS = { words: 'words', link: 'link' } as const
 
 type HomeLook = (typeof HOME_LOOKS)[keyof typeof HOME_LOOKS]
@@ -17,20 +17,20 @@ const homeLookOf = (hero: ItemHero): HomeLook =>
 
 type HeroHomeProps = {
   hero: ItemHero
-  /** How wide the title art may run. */
+  // How wide the title art may run.
   maxWidth: number
-  /** How tall the title art stands. */
+  // How tall the title art stands.
   logoHeight: number
-  /** The eyebrow's type, which the art falls back to where it fails to load. */
+  // The eyebrow's type, which the art falls back to where it fails to load.
   eyebrowStyle: StyleProp<TextStyle>
-  /** The link's style, with its pressed or focused look, as each platform draws it. */
+  // The link's style, with its pressed or focused look, as each platform draws it.
   linkStyle: PressableProps['style']
   onOpen: (target: RouteTarget) => void
 }
 
 type HeroHomeWordsProps = Pick<HeroHomeProps, 'hero' | 'maxWidth' | 'logoHeight' | 'eyebrowStyle'>
 
-/** The show's title art over an episode's or a season's place, and the line under or in place of it. */
+// The show's title art over an episode's or a season's place, and the line under or in place of it.
 const HeroHomeWords = ({ hero, maxWidth, logoHeight, eyebrowStyle }: HeroHomeWordsProps) => (
   <>
     {hero.logo !== null && hero.logo.place === ART_PLACES.over && (
@@ -46,7 +46,7 @@ const HeroHomeWords = ({ hero, maxWidth, logoHeight, eyebrowStyle }: HeroHomeWor
   </>
 )
 
-/** The same words as a press back to the show's page, said as "Back to Shrinking". */
+// The same words as a press back to the show's page, said as "Back to Shrinking".
 const HeroHomeLink = ({ hero, linkStyle, onOpen, ...words }: HeroHomeProps) => {
   const { home } = hero
   return (

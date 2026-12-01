@@ -5,7 +5,7 @@ import type { LibraryCardAction, LibraryCardLine } from '@/layouts/librariesKit'
 import { LIBRARY_ACTIONS_COPY } from '@/screens/adminCopy'
 import { APP_ICONS } from '@/theme/icons'
 
-/** Each of a library's buttons, by name, so a card's list keys them and a test finds them. */
+// Each of a library's buttons, by name, so a card's list keys them and a test finds them.
 const LIBRARY_WORK = {
   matchAgain: 'matchAgain',
   quickScan: 'quickScan',
@@ -15,7 +15,7 @@ const LIBRARY_WORK = {
   updateRatings: 'updateRatings',
 } as const
 
-/** What a merge says it did: none found, or how many albums it joined. */
+// What a merge says it did: none found, or how many albums it joined.
 const mergedLineOf = (merged: number): string => {
   if (merged === 0) return LIBRARY_ACTIONS_COPY.noAlbumsMerged
   return LIBRARY_ACTIONS_COPY.albumsMerged(merged)
@@ -33,7 +33,7 @@ type LongActionOfProps = {
   onCancel: () => void
 }
 
-/** A long action's button, which becomes its Cancel while it runs, in the same place, as the web's. */
+// A long action's button, which becomes its Cancel while it runs, in the same place, as the web's.
 const longActionOf = ({
   key,
   label,
@@ -56,12 +56,12 @@ const longActionOf = ({
   }
 }
 
-/** A button with whether the library's type offers it: Match again only to a matched library, Merge only to music. */
+// A button with whether the library's type offers it: Match again only to a matched library, Merge only to music.
 type OfferedAction = LibraryCardAction & { isOffered: boolean }
 
 type LibraryCardWorkProps = { api: ApiClient; library: Library }
 
-/** What an owner's library card holds open: its buttons, and a line for each answer and refusal. */
+// What an owner's library card holds open: its buttons, and a line for each answer and refusal.
 export type LibraryCardWork = {
   actions: LibraryCardAction[]
   lines: LibraryCardLine[]

@@ -7,7 +7,7 @@ import type { ShelfCard } from '@/queries/cards'
 import { ART_PLACES, type EpisodeRow, type ItemHero, type ItemPage } from '@/queries/itemPage'
 import type { RouteTarget } from '@/routes'
 
-/** How far a mark is on, as React Native says it to a screen reader: on, off, or `mixed`. */
+// How far a mark is on, as React Native says it to a screen reader: on, off, or `mixed`.
 export type CheckState = NonNullable<AccessibilityState['checked']>
 
 /**
@@ -21,34 +21,34 @@ export const ITEM_ACTIONS = {
   link: 'link',
 } as const
 
-/** What every action shares: its icon, what it is called aloud, and the few words beside the icon, if any. */
+// What every action shares: its icon, what it is called aloud, and the few words beside the icon, if any.
 type ActionFace = {
   key: string
   icon: IconName
   label: string
-  /** What stands beside the icon: a time, a code, a name; null for the icon alone. */
+  // What stands beside the icon: a time, a code, a name; null for the icon alone.
   text: string | null
   onPress: () => void
 }
 
 export type ItemAction =
   | (ActionFace & { kind: typeof ITEM_ACTIONS.play })
-  /** Another way to play, beside the one the page is for: Play from the beginning. */
+  // Another way to play, beside the one the page is for: Play from the beginning.
   | (ActionFace & { kind: typeof ITEM_ACTIONS.option })
   | (ActionFace & {
       kind: typeof ITEM_ACTIONS.toggle
-      /** Whether the mark is on; `mixed` for a show or season only partly watched. */
+      // Whether the mark is on; `mixed` for a show or season only partly watched.
       isOn: CheckState
-      /** Whether the mark cannot be turned on now, as Binge once three other shows are; it still takes the focus, and its label says why. */
+      // Whether the mark cannot be turned on now, as Binge once three other shows are; it still takes the focus, and its label says why.
       isDisabled: boolean
     })
   | (ActionFace & { kind: typeof ITEM_ACTIONS.link })
 
 export type ItemLayoutProps = {
   page: ItemPage
-  /** Play, when the page knows what it starts, an episode's Next, then the marks. */
+  // Play, when the page knows what it starts, an episode's Next, then the marks.
   actions: ItemAction[]
-  /** The way up from an episode to its show and its season, on a row of their own. */
+  // The way up from an episode to its show and its season, on a row of their own.
   links: ItemAction[]
   /**
    * Whether what Play starts is still being read, as a show's next episode is. A TV draws no
@@ -61,10 +61,10 @@ export type ItemLayoutProps = {
 
 export type ItemNoticeProps = { notice: string; onBack: () => void }
 
-/** An item's page, which each platform lays out and drives its own way. */
+// An item's page, which each platform lays out and drives its own way.
 export type ItemKit = {
   ItemLayout: (props: ItemLayoutProps) => ReactNode
-  /** The page's frame with only a line in it: while the item is read, or when it is not there. */
+  // The page's frame with only a line in it: while the item is read, or when it is not there.
   ItemNotice: (props: ItemNoticeProps) => ReactNode
 }
 
@@ -75,14 +75,14 @@ export const ITEM_HEADINGS = {
   episodes: 'Episodes',
 } as const
 
-/** What a version's Play is called aloud: "Play Busboys (2026).mkv". */
+// What a version's Play is called aloud: "Play Busboys (2026).mkv".
 export const playLabelOf = (fileName: string): string => `Play ${fileName}`
 
-/** What marks an episode watched on its row, and what it is called aloud. */
+// What marks an episode watched on its row, and what it is called aloud.
 export const WATCHED_MARK = '✓ Watched'
 const WATCHED_WORD = 'Watched'
 
-/** An episode row as it is read out: "E2 · Half Loop, 18 Feb 2022 · 55m, Watched". */
+// An episode row as it is read out: "E2 · Half Loop, 18 Feb 2022 · 55m, Watched".
 export const episodeLabelOf = (episode: EpisodeRow): string =>
   [episode.title, episode.line, episode.isWatched ? WATCHED_WORD : null]
     .filter((part): part is string => part !== null)
@@ -101,7 +101,7 @@ export const actionLookOf = (
   state: AccessibilityState | undefined
   icon: IconName
   text: string | null
-  /** Drawn faint: a mark that cannot be turned on now. */
+  // Drawn faint: a mark that cannot be turned on now.
   isDisabled: boolean
 } => {
   const { icon, text } = action
@@ -149,23 +149,23 @@ export const actionLookOf = (
   }
 }
 
-/** A line of facts, as the web's dotted list reads. */
+// A line of facts, as the web's dotted list reads.
 export const dotted = (parts: readonly string[]): string => parts.join(' · ')
 
-/** The heading's facts on one line, its content rating last. */
+// The heading's facts on one line, its content rating last.
 export const heroFactsOf = (hero: ItemHero): string =>
   dotted([...hero.facts, ...(hero.rating === null ? [] : [hero.rating])])
 
-/** How the heading sets its title: as the item's own title art, or in type. */
+// How the heading sets its title: as the item's own title art, or in type.
 export const TITLE_LOOKS = { art: 'art', words: 'words' } as const
 
 export type TitleLook = (typeof TITLE_LOOKS)[keyof typeof TITLE_LOOKS]
 
-/** The title as art where the item's own title art stands in its place, else in type. */
+// The title as art where the item's own title art stands in its place, else in type.
 export const titleLookOf = (logo: ItemHero['logo']): TitleLook =>
   logo !== null && logo.place === ART_PLACES.title ? TITLE_LOOKS.art : TITLE_LOOKS.words
 
-/** The heading's picture as a card draws it: its poster or still, with no progress along it. */
+// The heading's picture as a card draws it: its poster or still, with no progress along it.
 export const heroPictureOf = (
   hero: ItemHero,
 ): Pick<ShelfCard, 'title' | 'shape' | 'picture' | 'progress' | 'isWatched'> => ({
@@ -177,5 +177,5 @@ export const heroPictureOf = (
   isWatched: false,
 })
 
-/** Hooks for the render tests to find a part of the page by. */
+// Hooks for the render tests to find a part of the page by.
 export const ITEM_TEST_IDS = { backdrop: 'item-backdrop' } as const

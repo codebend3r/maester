@@ -21,23 +21,23 @@ const LINK_ICONS = {
   [MUSIC_LINKS.artist]: 'music',
 } as const satisfies Record<MusicLink['kind'], IconName>
 
-/** An album's heart in its menu: whether it is a favourite now, and the press that turns it. */
+// An album's heart in its menu: whether it is a favourite now, and the press that turns it.
 type MenuFavourite = {
   isOn: boolean
   onToggle: (favourite: boolean) => void
 }
 
-/** The event a press on the backdrop arrives as. */
+// The event a press on the backdrop arrives as.
 const BACKDROP_EVENTS = { press: 'pointerdown' } as const
 
 type MusicMenuProps = {
-  /** The album's or the track's title, over the facts. */
+  // The album's or the track's title, over the facts.
   title: string
   facts: readonly MusicFact[]
   links: readonly MusicLink[]
-  /** An album's Add to or Remove from favourites, above the links; null for a track, and until the album is read. */
+  // An album's Add to or Remove from favourites, above the links; null for a track, and until the album is read.
   favourite: MenuFavourite | null
-  /** Heard on every way out: the X, Escape, a press outside it, or a link taken. */
+  // Heard on every way out: the X, Escape, a press outside it, or a link taken.
   onClose: () => void
 }
 

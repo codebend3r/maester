@@ -2,22 +2,22 @@ import { basename, dirname } from 'node:path'
 import { ALBUM_TYPES, type AlbumType, titleFromFileName } from '@raven/core'
 import type { AudioTags } from '@/music/audioReader'
 
-/** The names a file with no album artist is filed under. */
+// The names a file with no album artist is filed under.
 export const FALLBACK_ARTISTS = { unknown: 'Unknown Artist', various: 'Various Artists' } as const
 
 type ArtistToMatchProps = { artist: string | null }
 
-/** The artist an album is searched by: its first, unless it has none or is Various Artists', which is no one. */
+// The artist an album is searched by: its first, unless it has none or is Various Artists', which is no one.
 export const artistToMatch = ({ artist }: ArtistToMatchProps): string | null =>
   artist === null || artist === FALLBACK_ARTISTS.various ? null : artist
 
-/** A name as it is found again: lowercased, unaccented, one space between words. */
+// A name as it is found again: lowercased, unaccented, one space between words.
 export const nameKeyOf = (name: string): string =>
   name.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 
 type AlbumTypeOfProps = Pick<AudioTags, 'releaseTypes' | 'isCompilation'>
 
-/** What a release is, from its MusicBrainz release types, the strongest word first. */
+// What a release is, from its MusicBrainz release types, the strongest word first.
 export const albumTypeOf = ({ releaseTypes, isCompilation }: AlbumTypeOfProps): AlbumType => {
   const types = new Set(releaseTypes)
   if (types.has(ALBUM_TYPES.soundtrack)) return ALBUM_TYPES.soundtrack
@@ -28,7 +28,7 @@ export const albumTypeOf = ({ releaseTypes, isCompilation }: AlbumTypeOfProps): 
   return ALBUM_TYPES.album
 }
 
-/** An artist as a file names one: the name, and the MusicBrainz id when the tags pair one with it. */
+// An artist as a file names one: the name, and the MusicBrainz id when the tags pair one with it.
 export type NamedArtist = { name: string; mbid: string | null }
 
 type NamedArtistsProps = { names: readonly string[]; mbids: readonly string[] }
@@ -44,12 +44,12 @@ const namedArtists = ({ names, mbids }: NamedArtistsProps): NamedArtist[] =>
     mbid: mbids.length === names.length ? (mbids[at]?.toLowerCase() ?? null) : null,
   }))
 
-/** How a file is filed: its album's identity and credits, read off its tags and, failing those, its folder. */
+// How a file is filed: its album's identity and credits, read off its tags and, failing those, its folder.
 export type Filing = {
   albumKey: string
   albumTitle: string
   albumArtists: NamedArtist[]
-  /** Whether the album's artists come from its tags, or stand in from the track, the folder or a fallback. */
+  // Whether the album's artists come from its tags, or stand in from the track, the folder or a fallback.
   isAlbumCredited: boolean
   trackArtists: NamedArtist[]
   trackTitle: string
@@ -62,7 +62,7 @@ type AlbumArtistsOfProps = {
   folder: string
 }
 
-/** The album's tagged artists, else Various Artists' for a compilation, else the track's, else the folder above's. */
+// The album's tagged artists, else Various Artists' for a compilation, else the track's, else the folder above's.
 const albumArtistsOf = ({
   taggedAlbumArtists,
   trackArtists,

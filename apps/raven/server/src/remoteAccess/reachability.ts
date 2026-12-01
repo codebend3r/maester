@@ -16,22 +16,22 @@ import { CLOCK, type Clock } from '@/clock'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { errorMessage } from '@/errorMessage'
 
-/** The one call raven makes to the outside check; `fetch` is one. */
+// The one call raven makes to the outside check; `fetch` is one.
 type ReachabilityInit = { signal: AbortSignal }
 
 type ReachabilityRequest = { url: string; init: ReachabilityInit }
 
 export type ReachabilityFetch = (request: ReachabilityRequest) => Promise<Response>
 
-/** The DI token the check's fetch is provided under, so a test can answer for Netlify. */
+// The DI token the check's fetch is provided under, so a test can answer for Netlify.
 export const REACHABILITY_FETCH = Symbol('REACHABILITY_FETCH')
 
-/** How long a check's answer stands, so opening the page twice checks once. */
+// How long a check's answer stands, so opening the page twice checks once.
 const RESULT_MS = 60_000
 
 type PendingCheck = {
   expiresAt: number
-  /** Whether the echo came with its client's address forwarded; null until it came. */
+  // Whether the echo came with its client's address forwarded; null until it came.
   isClientAddressForwarded: boolean | null
 }
 
@@ -39,7 +39,7 @@ type LastCheck = { origin: string; at: number; status: RemoteAccessStatus }
 
 type StatusOfProps = {
   settings: RemoteAccessSettings
-  /** Checks again even when the last answer still stands: Apply, and Check again. */
+  // Checks again even when the last answer still stands: Apply, and Check again.
   isFresh: boolean
 }
 
@@ -150,7 +150,7 @@ export class Reachability {
     return { state: REMOTE_ACCESS_STATES.reachable, isClientAddressForwarded, ...seen }
   }
 
-  /** What the outside check reported, or null when it could not run or answered no report. */
+  // What the outside check reported, or null when it could not run or answered no report.
   private async reportOf({ url }: ReportOfProps): Promise<ReachabilityReport | null> {
     try {
       const response = await this.fetch({

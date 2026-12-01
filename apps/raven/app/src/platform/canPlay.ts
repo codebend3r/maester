@@ -83,7 +83,7 @@ const PLAY_TABLES: Record<AppPlatform, PlayTable> = {
 
 const CODECS_PARAM = /codecs="([^"]*)"/
 
-/** A MIME type as core writes it: `video/mp4`, or `video/mp4; codecs="avc1.640028,mp4a.40.2"`. */
+// A MIME type as core writes it: `video/mp4`, or `video/mp4; codecs="avc1.640028,mp4a.40.2"`.
 const mimePartsOf = (mimeType: string): { type: string; codecs: string[] } => {
   const [type = '', ...params] = mimeType.split(';')
   const listed = CODECS_PARAM.exec(params.join(';'))?.[1] ?? ''
@@ -96,7 +96,7 @@ const mimePartsOf = (mimeType: string): { type: string; codecs: string[] } => {
   }
 }
 
-/** Yes when the container and every codec named are in the table, in core's strings. */
+// Yes when the container and every codec named are in the table, in core's strings.
 const canPlayFrom = (table: PlayTable): CanPlay => {
   const types = new Set(
     table.containers.map((container) => containerMimeType(container)).filter(isString),
@@ -115,7 +115,7 @@ const canPlayFrom = (table: PlayTable): CanPlay => {
   }
 }
 
-/** What the platform plays for sure: the table without its maybes. */
+// What the platform plays for sure: the table without its maybes.
 const surelyOf = (table: PlayTable): PlayTable => {
   const isSure = (codec: string) => !table.maybes.includes(codec)
   return {
@@ -129,7 +129,7 @@ const surelyOf = (table: PlayTable): PlayTable => {
 }
 
 type PlatformSupport = Pick<Parameters<typeof planPlayback>[0], 'canPlay' | 'canStream'> & {
-  /** `canPlay` with every maybe a no, for a viewer who would rather the server convert one. */
+  // `canPlay` with every maybe a no, for a viewer who would rather the server convert one.
   canPlaySurely: CanPlay
 }
 

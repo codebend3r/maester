@@ -46,7 +46,7 @@ const entryViews: EntryViews = ENTRY_VIEWS
 
 type EntryViewOfProps<K extends EntryKind> = { kind: K; entry: EntryOf<K> }
 
-/** The view for an entry's kind, handed that entry; `createElement`, since JSX can't check it. */
+// The view for an entry's kind, handed that entry; `createElement`, since JSX can't check it.
 const EntryView = <K extends EntryKind>({ kind, entry }: EntryViewOfProps<K>) =>
   createElement(entryViews[kind], { entry })
 
@@ -54,7 +54,7 @@ type AvatarProps = { tier: Tier }
 
 type UserAvatarProps = AvatarProps
 
-/** The user, as the first letter of their tier. */
+// The user, as the first letter of their tier.
 const UserAvatar = ({ tier }: UserAvatarProps) => (
   <span className={styles.userAvatar}>
     <span aria-hidden="true">{tier.charAt(0).toUpperCase()}</span>
@@ -77,7 +77,7 @@ const ENTRY_AVATARS = {
 
 type EntryRowProps = { entry: Entry; tier: Tier }
 
-/** One message: who sent it, then what it says. */
+// One message: who sent it, then what it says.
 const EntryRow = ({ entry, tier }: EntryRowProps) => {
   const Avatar = ENTRY_AVATARS[entry.kind]
   return (
@@ -128,7 +128,7 @@ const TRANSCRIPT_VIEWS = {
 
 type TranscriptProps = { tier: Tier }
 
-/** The conversation so far, newest at the bottom and kept in view. */
+// The conversation so far, newest at the bottom and kept in view.
 export const Transcript = ({ tier }: TranscriptProps) => {
   const entries = useChat((state) => state.entries)
   const end = useRef<HTMLLIElement>(null)

@@ -8,10 +8,10 @@ import {
   showFolderOf,
 } from '@raven/core'
 
-/** Where a file sits: its path, and its name and folder inside its library. */
+// Where a file sits: its path, and its name and folder inside its library.
 export type Placed = { path: string; folder: string; fileName: string }
 
-/** A file's name without its extension. */
+// A file's name without its extension.
 export const stemOf = (fileName: string): string => {
   const dot = fileName.lastIndexOf('.')
   return dot > 0 ? fileName.slice(0, dot) : fileName
@@ -19,20 +19,20 @@ export const stemOf = (fileName: string): string => {
 
 type FilePlaceProps = { folder: string; fileName: string }
 
-/** A file's own place: its path inside the folder its titles sit in, the key a Fix match is kept under when its folder holds more. */
+// A file's own place: its path inside the folder its titles sit in, the key a Fix match is kept under when its folder holds more.
 export const filePlace = (file: FilePlaceProps): string =>
   file.folder === '' ? file.fileName : join(file.folder, file.fileName)
 
-/** The folder a file's titles sit in (a library path, or a letter or group folder), which its path starts with. */
+// The folder a file's titles sit in (a library path, or a letter or group folder), which its path starts with.
 export const rootOf = (file: Placed): string =>
   file.path.slice(0, file.path.length - filePlace(file).length - 1)
 
 type ShowPlaceProps = { folder: string; fileName: string }
 
-/** Where a show's files are kept together: the show's folder, or the file itself at a root. */
+// Where a show's files are kept together: the show's folder, or the file itself at a root.
 export const showPlace = (file: ShowPlaceProps): string => showFolderOf(file) ?? filePlace(file)
 
-/** The folder a show's pictures and NFO sit in: its show folder, or the file's own at a root. */
+// The folder a show's pictures and NFO sit in: its show folder, or the file's own at a root.
 export const showDirOf = (file: Placed): string => {
   const showFolder = showFolderOf(file)
   return showFolder == null ? dirname(file.path) : join(rootOf(file), showFolder)
@@ -64,7 +64,7 @@ export const holdsOneMovie = ({ folder, files }: HoldsOneMovieProps): boolean =>
 type GroupPlaceOfProps = {
   type: MatchItemType
   file: { folder: string; fileName: string }
-  /** The files in the movie's folder, read only for a movie in a folder. */
+  // The files in the movie's folder, read only for a movie in a folder.
   folderFiles: () => ReadonlyArray<{ fileName: string; folder: string }>
 }
 

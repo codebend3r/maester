@@ -15,7 +15,7 @@ import {
 
 const NAMES = { omdb: 'OMDb', mdblist: 'MDBList' } as const satisfies Record<ScoreProvider, string>
 
-/** A stored movie or show, and what its score sources know it by. */
+// A stored movie or show, and what its score sources know it by.
 type ScoresFetchProps = ScoreTitle & { itemId: number }
 
 type ScoresAskProps = {
@@ -43,7 +43,7 @@ export class Scores {
     @Inject(MdblistClient) private readonly mdblist: ScoreSource,
   ) {}
 
-  /** The source asked first: MDBList when it can be asked, else OMDb when it can, else none. */
+  // The source asked first: MDBList when it can be asked, else OMDb when it can, else none.
   primary(): ScoreSource | null {
     if (this.mdblist.enabled()) return this.mdblist
     if (this.omdb.enabled()) return this.omdb
@@ -81,24 +81,24 @@ export class Scores {
     return null
   }
 
-  /** OMDb while MDBList is the primary and OMDb can be asked too: for the titles MDBList does not know. */
+  // OMDb while MDBList is the primary and OMDb can be asked too: for the titles MDBList does not know.
   fallback(): ScoreSource | null {
     return this.primary() === this.mdblist && this.omdb.enabled() ? this.omdb : null
   }
 
-  /** Asks OMDb alone, for a title MDBList does not know. False when OMDb failed. */
+  // Asks OMDb alone, for a title MDBList does not know. False when OMDb failed.
   async fetchFallback({ itemId, ...title }: ScoresFetchProps): Promise<boolean> {
     return (await this.ask({ source: this.omdb, itemId, title })) != null
   }
 
-  /** The sources with a key whose calls for today are spent, which midnight UTC brings back. */
+  // The sources with a key whose calls for today are spent, which midnight UTC brings back.
   spent(): ScoreSource[] {
     return [this.mdblist, this.omdb].filter(
       (source) => source.state() !== METADATA_SERVICE_STATES.off && source.remaining() === 0,
     )
   }
 
-  /** What `source` answers, saved under its name; null when the call failed. */
+  // What `source` answers, saved under its name; null when the call failed.
   private async ask({ source, itemId, title }: ScoresAskProps): Promise<ScoreAnswer | null> {
     try {
       const answer = await source.lookUp(title)

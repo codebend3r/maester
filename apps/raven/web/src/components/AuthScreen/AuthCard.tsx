@@ -11,31 +11,31 @@ export const Brand = () => (
 
 type LeadProps = { children: ReactNode }
 
-/** A line under a card's title. */
+// A line under a card's title.
 export const Lead = ({ children }: LeadProps) => <p className={styles.lead}>{children}</p>
 
 type StatusProps = { children: ReactNode }
 
-/** A line under a card's title that a screen reader reads out as it changes. */
+// A line under a card's title that a screen reader reads out as it changes.
 export const Status = ({ children }: StatusProps) => (
   <output className={styles.lead}>{children}</output>
 )
 
 type NoteProps = { children: ReactNode }
 
-/** A quieter line: a note, or the links to the other auth pages. */
+// A quieter line: a note, or the links to the other auth pages.
 export const Note = ({ children }: NoteProps) => <p className={styles.note}>{children}</p>
 
 type AddressProps = { children: string }
 
-/** An email address in the text, set apart so the visitor can check it. */
+// An email address in the text, set apart so the visitor can check it.
 export const Address = ({ children }: AddressProps) => (
   <span className={styles.address}>{children}</span>
 )
 
 type FieldsProps = { children: ReactNode }
 
-/** A form's fields, one above the other. */
+// A form's fields, one above the other.
 export const Fields = ({ children }: FieldsProps) => <div className={styles.fields}>{children}</div>
 
 type SubmitButtonProps = {
@@ -65,7 +65,7 @@ const Intro = ({ title, lead }: IntroProps) => (
 
 type AuthCardProps = CardProps
 
-/** What an auth page shows beside the poster wall: the brand, its title and the lines under it, then the rest. */
+// What an auth page shows beside the poster wall: the brand, its title and the lines under it, then the rest.
 export const AuthCard = ({ title, lead, children }: AuthCardProps) => (
   <section className={styles.card}>
     <Intro title={title} lead={lead} />
@@ -75,7 +75,7 @@ export const AuthCard = ({ title, lead, children }: AuthCardProps) => (
 
 type AuthFormProps = CardProps & { onSubmit: (event: FormEvent) => void }
 
-/** An `AuthCard` that is a form. */
+// An `AuthCard` that is a form.
 export const AuthForm = ({ title, lead, onSubmit, children }: AuthFormProps) => (
   <form className={styles.card} onSubmit={onSubmit}>
     <Intro title={title} lead={lead} />

@@ -42,13 +42,13 @@ const OUTCOME_WORDS = {
   [SCROBBLE_OUTCOMES.failed]: COPY.failed,
 } as const satisfies Record<ScrobbleOutcome, string>
 
-/** Keeps the services as the server now says they stand, from a link or an unlink. */
+// Keeps the services as the server now says they stand, from a link or an unlink.
 const useKeepStatuses = () => {
   const queryClient = useQueryClient()
   return (statuses: ScrobbleStatus[]) => queryClient.setQueryData(queryKeys.scrobbling, statuses)
 }
 
-/** ListenBrainz's user token, sent once and never shown: the field empties as it is sent. */
+// ListenBrainz's user token, sent once and never shown: the field empties as it is sent.
 const ListenBrainzLink = () => {
   const tokenId = useId()
   const [token, setToken] = useState('')
@@ -133,7 +133,7 @@ const LINKERS = {
 
 const SERVICE_STATES = { notSetUp: 'notSetUp', linked: 'linked', unlinked: 'unlinked' } as const
 
-/** Where the account stands with a service, its name there read only once it is linked. */
+// Where the account stands with a service, its name there read only once it is linked.
 type ServiceStanding =
   | { state: typeof SERVICE_STATES.notSetUp; service: ScrobbleService }
   | { state: typeof SERVICE_STATES.linked; service: ScrobbleService; username: string }
@@ -141,21 +141,21 @@ type ServiceStanding =
 
 type ServiceState = (typeof SERVICE_STATES)[keyof typeof SERVICE_STATES]
 
-/** Each state's standing, by its state. */
+// Each state's standing, by its state.
 type StandingIn = { [State in ServiceState]: Extract<ServiceStanding, { state: State }> }
 
 type StandingViewProps<State extends ServiceState> = { standing: StandingIn[State] }
 
 type NotSetUpProps = StandingViewProps<typeof SERVICE_STATES.notSetUp>
 
-/** A service the server has no keys for. */
+// A service the server has no keys for.
 const NotSetUp = ({ standing }: NotSetUpProps) => (
   <p className={styles.hint}>{COPY.notSetUp(SERVICE_NAMES[standing.service])}</p>
 )
 
 type LinkedProps = StandingViewProps<typeof SERVICE_STATES.linked>
 
-/** A linked service: the account's name there, and Unlink. */
+// A linked service: the account's name there, and Unlink.
 const Linked = ({ standing: { service, username } }: LinkedProps) => {
   const keep = useKeepStatuses()
   const unlink = useMutation({
@@ -184,7 +184,7 @@ const Linked = ({ standing: { service, username } }: LinkedProps) => {
 
 type UnlinkedProps = StandingViewProps<typeof SERVICE_STATES.unlinked>
 
-/** A service the account may link: its hint, and the way to link it. */
+// A service the account may link: its hint, and the way to link it.
 const Unlinked = ({ standing: { service } }: UnlinkedProps) => {
   const Linker = LINKERS[service]
   return (
@@ -203,7 +203,7 @@ const standingOf = ({ service, isAvailable, username }: StandingOfProps): Servic
   return { state: SERVICE_STATES.linked, service, username }
 }
 
-/** Each state's view, which takes that state's standing, so a linked one reads its username as text. */
+// Each state's view, which takes that state's standing, so a linked one reads its username as text.
 type StandingViews = { [State in ServiceState]: ComponentType<StandingViewProps<State>> }
 
 const STANDING_VIEWS = {
@@ -214,7 +214,7 @@ const STANDING_VIEWS = {
 
 type StandingProps<State extends ServiceState> = { standing: StandingIn[State] & { state: State } }
 
-/** Where the account stands with a service, by the view its state keys. */
+// Where the account stands with a service, by the view its state keys.
 const Standing = <State extends ServiceState>({ standing }: StandingProps<State>) => {
   // Read through the mapped type, which ties each state to its own view's props.
   const views: StandingViews = STANDING_VIEWS
@@ -224,7 +224,7 @@ const Standing = <State extends ServiceState>({ standing }: StandingProps<State>
 
 type ServiceProps = { status: ScrobbleStatus }
 
-/** One service on a card of its own: its name, then where the account stands with it. */
+// One service on a card of its own: its name, then where the account stands with it.
 const Service = ({ status }: ServiceProps) => (
   <li className={scrobblingStyles.service}>
     <h3 className={styles.subheading}>{SERVICE_NAMES[status.service]}</h3>
@@ -255,7 +255,7 @@ const useLastFmOutcome = (): ScrobbleOutcome | null => {
   return outcome
 }
 
-/** The services the account forwards its listens to: linking each, and unlinking it. */
+// The services the account forwards its listens to: linking each, and unlinking it.
 export const ScrobblingSection = () => {
   const headingId = useId()
   const scrobbling = useQuery(scrobblingQuery)

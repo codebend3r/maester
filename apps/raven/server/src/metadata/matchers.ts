@@ -27,9 +27,9 @@ import { filePlace, holdsOneMovie, rootOf, showDirOf, showPlace, stemOf } from '
 
 type MatchProps = { files: readonly MatchFile[]; pass: MatchPass }
 
-/** How files are matched to one type of TMDB item: which go together, and what a Fix match covers. */
+// How files are matched to one type of TMDB item: which go together, and what a Fix match covers.
 export type KindMatcher = {
-  /** Files in the units matched together: one movie file, or one show folder's files. */
+  // Files in the units matched together: one movie file, or one show folder's files.
   groups: (files: readonly MatchFile[]) => MatchFile[][]
   /**
    * Matches one unit with the pass's caches. A file already linked keeps its
@@ -38,7 +38,7 @@ export type KindMatcher = {
    * matched whole.
    */
   match: (args: MatchProps) => Promise<void>
-  /** The place a Fix match on `file` is kept under, and every file it covers. */
+  // The place a Fix match on `file` is kept under, and every file it covers.
   fixGroup: (file: MatchFile) => { place: string; files: MatchFile[] }
 }
 
@@ -46,7 +46,7 @@ export type MatcherDeps = {
   files: MatchFiles
   metadata: MetadataRepository
   pictures: ItemPictures
-  /** The AI lookup's decisions, whose sure pick a group takes when its own search finds nothing. */
+  // The AI lookup's decisions, whose sure pick a group takes when its own search finds nothing.
   decisions: AiDecisions
 }
 
@@ -55,7 +55,7 @@ type WithoutExtrasProps = {
   deps: MatcherDeps
 }
 
-/** Extras are never matched; the rest are what a unit is about. */
+// Extras are never matched; the rest are what a unit is about.
 const withoutExtras = ({ files, deps }: WithoutExtrasProps): MatchFile[] => {
   const extras = files.filter((file) => isExtra(file))
   if (extras.length > 0)
@@ -63,7 +63,7 @@ const withoutExtras = ({ files, deps }: WithoutExtrasProps): MatchFile[] => {
   return files.filter((file) => !isExtra(file))
 }
 
-/** A show folder's first file as matching reads it: a file at a root falls back to the folder its titles sit in. */
+// A show folder's first file as matching reads it: a file at a root falls back to the folder its titles sit in.
 export const readShowFile = (first: MatchFile): ParsedEpisodeName =>
   parseEpisodeName({ ...first, fallbackShow: basename(rootOf(first)) })
 
@@ -102,7 +102,7 @@ export const movieSearchTitles = ({ file, parsed }: MovieSearchTitlesProps): Sea
 const movieMatcher = (deps: MatcherDeps): KindMatcher => {
   type FixForProps = { file: MatchFile; own: boolean }
 
-  /** The Fix match for a movie file: its own place first, then its folder's when that is one movie. */
+  // The Fix match for a movie file: its own place first, then its folder's when that is one movie.
   const fixFor = ({ file, own }: FixForProps): FixMatch => {
     const forFile = deps.files.fixMatchAt({ libraryId: file.libraryId, place: filePlace(file) })
     if (forFile.kind !== FIX_MATCH_KINDS.none || !own) return forFile
@@ -111,7 +111,7 @@ const movieMatcher = (deps: MatcherDeps): KindMatcher => {
 
   type DecidedForProps = { file: MatchFile; own: boolean }
 
-  /** A sure AI pick for a movie file: kept at its own place, or at its folder's when that is one movie. */
+  // A sure AI pick for a movie file: kept at its own place, or at its folder's when that is one movie.
   const decidedFor = ({ file, own }: DecidedForProps): string | null =>
     deps.decisions.highPickAt({ libraryId: file.libraryId, place: filePlace(file) }) ??
     (own ? deps.decisions.highPickAt({ libraryId: file.libraryId, place: file.folder }) : null)
@@ -165,7 +165,7 @@ const movieMatcher = (deps: MatcherDeps): KindMatcher => {
   }
 }
 
-/** The show a group of files is in, as each of its files is placed. */
+// The show a group of files is in, as each of its files is placed.
 type ShowContext = {
   showId: number
   showTmdbId: string
@@ -180,7 +180,7 @@ const showMatcher = (deps: MatcherDeps): KindMatcher => {
     pass: MatchPass
   }
 
-  /** Links one file to its episode (or episodes), making the season and episode when TMDB has none. The items it touched. */
+  // Links one file to its episode (or episodes), making the season and episode when TMDB has none. The items it touched.
   const placeEpisode = async ({ file, show, pass }: PlaceEpisodeProps): Promise<number[]> => {
     const parsed = parseEpisodeName({ ...file, fallbackShow: show.fallbackShow })
     if (parsed.season == null) {
@@ -258,7 +258,7 @@ const showMatcher = (deps: MatcherDeps): KindMatcher => {
         Promise.resolve([]),
       )
       .catch((error: unknown) => {
-        /*
+        /**
          * A folder placed in part, say when TMDB went away fetching a season,
          * would sit under two shows; it waits to be matched whole instead.
          */
@@ -285,7 +285,7 @@ const showMatcher = (deps: MatcherDeps): KindMatcher => {
   }
 }
 
-/** How files are matched to movies and to shows; a library's type says which its files are. */
+// How files are matched to movies and to shows; a library's type says which its files are.
 export const createMatchers = (deps: MatcherDeps): Record<MatchItemType, KindMatcher> => ({
   movie: movieMatcher(deps),
   show: showMatcher(deps),

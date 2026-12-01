@@ -54,7 +54,7 @@ describe('codeEntryAfter', () => {
   })
 })
 
-/** An account that knows one waiting TV, and the codes it was asked about. */
+// An account that knows one waiting TV, and the codes it was asked about.
 const approverOf = () => {
   const asked: string[] = []
   const approver: DeviceApprover = {

@@ -44,7 +44,7 @@ export type GridSection = {
   count: string | null
   shape: CardShape
   cards: ShelfCard[]
-  /** Whether a titled section starts open, as Coming soon's shelves do; a library's buckets start shut. */
+  // Whether a titled section starts open, as Coming soon's shelves do; a library's buckets start shut.
   isOpenFirst?: boolean
   /**
    * Whether its cards are drawn as panels, the web's wide show cards: the poster beside its
@@ -86,7 +86,7 @@ type Cards = Pictures & { settings: LibrarySettings; now: Date }
 
 type FileCardsProps = Cards & { files: MediaItem[] }
 
-/** A library's videos as its type draws them, each saying what it is sorted by, with its row's facts. */
+// A library's videos as its type draws them, each saying what it is sorted by, with its row's facts.
 const fileCards = ({ settings, now, files, ...pictures }: FileCardsProps) => ({
   shape: videoShapeFor(settings.kind),
   cards: files.map((media) => ({
@@ -104,9 +104,7 @@ const videos = (n: number): string => plural({ n, ...LIBRARY_GRID_COPY.videos })
 
 type FileSectionsProps = FileCardsProps
 
-/**
- * A library of files: one run, or the grouped view's buckets, as the web's `MediaGroups` cuts them.
- */
+// A library of files: one run, or the grouped view's buckets, as the web's `MediaGroups` cuts them.
 const fileSections = ({ files, ...cards }: FileSectionsProps): GridSection[] => {
   if (cards.settings.view !== LIBRARY_VIEWS.grouped) {
     return [{ key: SECTION_KEYS.all, title: null, count: null, ...fileCards({ files, ...cards }) }]
@@ -125,7 +123,7 @@ const fileSections = ({ files, ...cards }: FileSectionsProps): GridSection[] => 
 
 type ShowSectionsProps = Cards & Listing
 
-/** The views the web draws a TV library's shows in as wide show cards: the grid, which the grouped view is for shows. */
+// The views the web draws a TV library's shows in as wide show cards: the grid, which the grouped view is for shows.
 const PANEL_VIEWS: ReadonlySet<LibraryView> = new Set([LIBRARY_VIEWS.grid, LIBRARY_VIEWS.grouped])
 
 /**

@@ -20,26 +20,26 @@ import {
 } from '@/desktop/downloads'
 import { artItemIdOf, episodeCode, itemLabel, mediaLabel, pickScore } from '@/items'
 
-/*
+/**
  * What a Download button's target comes to, worked out from what the server said of it: the
  * group, the labels, the order, the pictures and the facts. Every host that keeps downloads
  * (Raven's main, a browser) reads the server its own way and builds its files from these, so a
  * title is filed the same wherever it is kept.
  */
 
-/** The most files one ask queues. */
+// The most files one ask queues.
 export const DOWNLOAD_MAX_FILES = 500
 
-/** One file of a title, before it takes its place in the title's group. */
+// One file of a title, before it takes its place in the title's group.
 export type TitleEntry = { media: MediaItem; label: string; order: number }
 
 type VideoGroup = Exclude<DownloadGroup, { cover: unknown }>
 
-/** A video title to download: its group before each file is ordered in it, and its files. */
+// A video title to download: its group before each file is ordered in it, and its files.
 export type TitleDraft = {
   title: string
   group: Omit<VideoGroup, 'order'>
-  /** The picture every file of the title shows; none leaves each file its own. */
+  // The picture every file of the title shows; none leaves each file its own.
   artwork: DownloadArtwork | null
   entries: TitleEntry[]
 }
@@ -58,7 +58,7 @@ const episodeOrder = ({ season, episode }: EpisodePlace): number =>
 
 type ShowGroupKeyProps = Pick<ItemSummary, 'id' | 'type' | 'show'>
 
-/** An episode, its season and its show share one group, whichever of them was asked for. */
+// An episode, its season and its show share one group, whichever of them was asked for.
 const showGroupKey = ({ id, type, show }: ShowGroupKeyProps): string => {
   if (type === ITEM_TYPES.show)
     return downloadGroupKey({ prefix: DOWNLOAD_GROUP_PREFIXES.show, ids: [id] })
@@ -73,7 +73,7 @@ const movieGroupKey = (media: MediaItem): string =>
 
 type PosterOfProps = Pick<ItemSummary, 'id' | 'posterVersion'>
 
-/** An item's poster as the page addresses it, or nothing when the server has none. */
+// An item's poster as the page addresses it, or nothing when the server has none.
 export const posterOf = ({ id, posterVersion }: PosterOfProps): DownloadArtwork =>
   posterVersion === null
     ? { kind: DOWNLOAD_ARTWORK_KINDS.none }
@@ -81,17 +81,17 @@ export const posterOf = ({ id, posterVersion }: PosterOfProps): DownloadArtwork 
 
 type CoverOfProps = { cover: DownloadCover | null }
 
-/** The album cover a music group shows, or nothing when the server has none. */
+// The album cover a music group shows, or nothing when the server has none.
 export const coverOf = ({ cover }: CoverOfProps): DownloadArtwork =>
   cover === null || cover.coverVersion === null
     ? { kind: DOWNLOAD_ARTWORK_KINDS.none }
     : { kind: DOWNLOAD_ARTWORK_KINDS.cover, albumId: cover.albumId, version: cover.coverVersion }
 
-/** A file's own picture: its movie's or episode's poster. */
+// A file's own picture: its movie's or episode's poster.
 export const artworkOfMedia = ({ item }: MediaItem): DownloadArtwork =>
   item === null ? { kind: DOWNLOAD_ARTWORK_KINDS.none } : posterOf(item)
 
-/** What a download keeps of its file so a grid can sort it by any field a library can. */
+// What a download keeps of its file so a grid can sort it by any field a library can.
 export const factsOf = (media: MediaItem): DownloadFacts => ({
   year: media.item?.year ?? media.year,
   score:
@@ -104,14 +104,14 @@ export const factsOf = (media: MediaItem): DownloadFacts => ({
   changedAt: media.changedAt,
 })
 
-/** A library as a download keeps it: private when the server holds it behind its PIN. */
+// A library as a download keeps it: private when the server holds it behind its PIN.
 export const libraryOf = ({ id, name, settings }: Library): DownloadLibrary => ({
   id,
   name,
   isPrivate: settings.locked,
 })
 
-/** The item whose art stands for a file: its show's for an episode, its own for a movie. */
+// The item whose art stands for a file: its show's for an episode, its own for a movie.
 export const titleItemIdOf = ({ item }: MediaItem): number | null =>
   item === null ? null : artItemIdOf(item)
 
@@ -122,7 +122,7 @@ const episodesOf = (details: ItemDetails): TitleEntry[] =>
       : [],
   )
 
-/** A file asked for by itself: a movie, or an episode under its show. */
+// A file asked for by itself: a movie, or an episode under its show.
 export const draftOfMedia = (media: MediaItem): TitleDraft => {
   const item = media.item
   const title = mediaLabel(media)
@@ -146,7 +146,7 @@ export const draftOfMedia = (media: MediaItem): TitleDraft => {
   }
 }
 
-/** The seasons a host reads before it drafts an item: a show's, one after another; none for any other item. */
+// The seasons a host reads before it drafts an item: a show's, one after another; none for any other item.
 export const seasonIdsOf = (details: ItemDetails): number[] =>
   details.type === ITEM_TYPES.show
     ? details.children.flatMap((child) => (child.type === ITEM_TYPES.season ? [child.id] : []))
@@ -154,11 +154,11 @@ export const seasonIdsOf = (details: ItemDetails): number[] =>
 
 type DraftOfItemProps = {
   details: ItemDetails
-  /** The details of each of `seasonIdsOf(details)`, in that order. */
+  // The details of each of `seasonIdsOf(details)`, in that order.
   seasons: readonly ItemDetails[]
 }
 
-/** An item asked for: its first version, a season's episodes, or every season's. Null when it has no file. */
+// An item asked for: its first version, a season's episodes, or every season's. Null when it has no file.
 export const draftOfItem = ({ details, seasons }: DraftOfItemProps): TitleDraft | null => {
   const [first] = details.versions
   switch (details.type) {
@@ -213,7 +213,7 @@ export const draftOfItem = ({ details, seasons }: DraftOfItemProps): TitleDraft 
 
 type DraftOfSagaProps = { saga: Saga; libraryId: number }
 
-/** A saga's films, in the saga's order, each wearing its own poster. */
+// A saga's films, in the saga's order, each wearing its own poster.
 export const draftOfSaga = ({ saga, libraryId }: DraftOfSagaProps): TitleDraft => ({
   title: saga.name,
   group: {
@@ -225,7 +225,7 @@ export const draftOfSaga = ({ saga, libraryId }: DraftOfSagaProps): TitleDraft =
   entries: saga.media.map((media, order) => ({ media, label: mediaLabel(media), order })),
 })
 
-/** Both episodes of a two-episode file name that one file as their `primary`: it is fetched once, as the first. */
+// Both episodes of a two-episode file name that one file as their `primary`: it is fetched once, as the first.
 export const oncePerFile = <E extends Pick<TitleEntry, 'media'>>(entries: readonly E[]): E[] => [
   ...entries
     .reduce(

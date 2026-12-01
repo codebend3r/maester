@@ -10,22 +10,22 @@ import { type StateStorage, createJSONStorage, persist } from 'zustand/middlewar
  */
 export const SIDE_MENU_KEY = 'raven-side-menu-pin'
 
-/** How long the remote may be between two of the menu's rows before it counts as gone. */
+// How long the remote may be between two of the menu's rows before it counts as gone.
 const LEAVE_MS = 150
 
 type SideMenu = {
-  /** Whether the viewer keeps a TV's side menu open; folded to its icons otherwise. */
+  // Whether the viewer keeps a TV's side menu open; folded to its icons otherwise.
   isPinned: boolean
-  /** Whether the remote is on one of the menu's rows, which opens a folded menu over the page. */
+  // Whether the remote is on one of the menu's rows, which opens a folded menu over the page.
   hasFocus: boolean
   toggle: () => void
-  /** The remote came onto a row. */
+  // The remote came onto a row.
   enter: () => void
-  /** The remote left a row; the menu folds unless it lands on another within `LEAVE_MS`. */
+  // The remote left a row; the menu folds unless it lands on another within `LEAVE_MS`.
   leave: () => void
 }
 
-/** Whether what was read back pins the menu open, folded when it says nothing a menu can use. */
+// Whether what was read back pins the menu open, folded when it says nothing a menu can use.
 const isPinnedIn = (saved: unknown): boolean =>
   isRecord(saved) && isBoolean(saved.isPinned) ? saved.isPinned : false
 
@@ -71,12 +71,12 @@ export const useSideMenu = create<SideMenu>()(
 
 type MenuOpenProps = Pick<SideMenu, 'isPinned' | 'hasFocus'>
 
-/** Whether the menu shows its labels: pinned open, or the remote in it. */
+// Whether the menu shows its labels: pinned open, or the remote in it.
 export const isMenuOpen = ({ isPinned, hasFocus }: MenuOpenProps): boolean => isPinned || hasFocus
 
 type ConfigureSideMenuProps = { storage: StateStorage }
 
-/** Gives the menu's state its storage, AsyncStorage in the app, and reads it back from it. */
+// Gives the menu's state its storage, AsyncStorage in the app, and reads it back from it.
 export const configureSideMenu = async ({ storage }: ConfigureSideMenuProps) => {
   await loadPersisted({ store: useSideMenu, storage })
 }

@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo'
 
-/** Android's speech module (`modules/raven-voice`); absent on Apple devices, whose keyboard dictates. */
+// Android's speech module (`modules/raven-voice`); absent on Apple devices, whose keyboard dictates.
 type RavenVoice = {
   isAvailable: () => boolean
   listen: (prompt: string) => Promise<unknown>
@@ -8,7 +8,7 @@ type RavenVoice = {
 
 const voice = requireOptionalNativeModule<RavenVoice>('RavenVoice')
 
-/** Whether the device can hear an answer: the module is there and has a recognizer to ask. */
+// Whether the device can hear an answer: the module is there and has a recognizer to ask.
 export const CAN_LISTEN = voice?.isAvailable() ?? false
 
 type ListenProps = { prompt: string }

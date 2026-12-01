@@ -8,7 +8,7 @@ const WINDOW = { width: window.innerWidth, height: window.innerHeight }
 
 type LayoutProps = { listTop: number; rowHeight: number; columns: string; rowGap: string }
 
-/** happy-dom lays nothing out, so the list's top, a card's height and the grid's tracks are given. */
+// happy-dom lays nothing out, so the list's top, a card's height and the grid's tracks are given.
 const layOut = ({ listTop, rowHeight, columns, rowGap }: LayoutProps) => {
   const rects = spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
     function rectOf(this: HTMLElement) {

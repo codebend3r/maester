@@ -22,7 +22,7 @@ import {
 
 const ALBUM = [10, 11, 12, 13]
 
-/** A "random" that always picks the last place, so a shuffle reverses nothing and the order is known. */
+// A "random" that always picks the last place, so a shuffle reverses nothing and the order is known.
 const stays = () => 0.999
 
 describe('startQueue', () => {

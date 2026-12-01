@@ -14,7 +14,7 @@ import {
 
 type DownloadedOfProps = Pick<DownloadsValues, 'entries'> & { serverId: string; mediaId: number }
 
-/** The finished download of `mediaId` from `serverId`, or undefined. */
+// The finished download of `mediaId` from `serverId`, or undefined.
 export const downloadedOf = ({
   entries,
   serverId,
@@ -29,7 +29,7 @@ const byDiscAndNumber = (a: Track, b: Track): number =>
 
 type DownloadedLibraryOfProps = Pick<DownloadsValues, 'entries' | 'playlists'> & {
   serverId: string
-  /** The `file://` address a download's path is at now. */
+  // The `file://` address a download's path is at now.
   uriOf: (path: string) => string
 }
 
@@ -95,7 +95,7 @@ export const downloadedLibraryOf = ({
   }
 }
 
-/** How far an album's or a playlist's tracks have downloaded, as its button shows it. */
+// How far an album's or a playlist's tracks have downloaded, as its button shows it.
 export const DOWNLOAD_PROGRESS = {
   none: 'none',
   downloading: 'downloading',
@@ -117,7 +117,7 @@ type DownloadProgressOfProps = Pick<DownloadsValues, 'entries' | 'playlists'> & 
 
 type HeldEntryOfProps = Omit<DownloadProgressOfProps, 'mediaIds'>
 
-/** A track's entry, when the collection itself holds it: a track another download holds does not count. */
+// A track's entry, when the collection itself holds it: a track another download holds does not count.
 const heldEntryOf = ({ entries, playlists, serverId, collection }: HeldEntryOfProps) => {
   switch (collection.kind) {
     case DOWNLOAD_SOURCES.album:

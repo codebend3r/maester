@@ -28,12 +28,12 @@ const useStyles = themedStyles(({ colors }) => ({
 
 type SettingsGroupProps = {
   heading: string
-  /** A line of its own under the card: the server's is read only, the library's pick changes every list. */
+  // A line of its own under the card: the server's is read only, the library's pick changes every list.
   note?: string
   children: ReactNode
 }
 
-/** A Settings group: its heading over a card of rows, and its note under it. */
+// A Settings group: its heading over a card of rows, and its note under it.
 export function SettingsGroup({ heading, note, children }: SettingsGroupProps) {
   const styles = useStyles()
   return (
@@ -47,7 +47,7 @@ export function SettingsGroup({ heading, note, children }: SettingsGroupProps) {
 
 type FactRowProps = { label: string; value: string }
 
-/** A row with nothing to open, which reads a fact: "Address, https://raven.example". */
+// A row with nothing to open, which reads a fact: "Address, https://raven.example".
 export function FactRow({ label, value }: FactRowProps) {
   const styles = useStyles()
   return (

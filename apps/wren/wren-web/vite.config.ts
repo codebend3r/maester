@@ -4,13 +4,13 @@ import react from '@vitejs/plugin-react'
 import { latestVersionTag } from '@tooling/web/versionTag'
 import { NETLIFY_DEFINES, VENDOR_GROUPS, apiProxy } from '@tooling/web/viteRaven'
 
-/** raven's own folder, whose `.env` (beside the compose file) the dev server reads too. */
+// raven's own folder, whose `.env` (beside the compose file) the dev server reads too.
 const RAVEN_DIR = fileURLToPath(new URL('..', import.meta.url))
 
-/** The fixture server, the raven this app's developers point it at most. */
+// The fixture server, the raven this app's developers point it at most.
 const DEV_API_ORIGIN_EXAMPLE = 'http://127.0.0.1:8490'
 
-/** The environment variable a build may name its version in, as raven's web app's does. */
+// The environment variable a build may name its version in, as raven's web app's does.
 const VERSION_ENV = 'VITE_RAVEN_VERSION'
 
 export default defineConfig(({ mode }) => ({

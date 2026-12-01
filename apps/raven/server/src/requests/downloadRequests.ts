@@ -30,28 +30,28 @@ import { FreshReads } from '@/freshReads'
 import { letterFolderOf } from '@/requests/letterFolders'
 import { statusOf } from '@/requests/requestStatus'
 
-/** How far back an account's requests count against its budget. */
+// How far back an account's requests count against its budget.
 export const BUDGET_WINDOW_MS = 24 * 60 * 60 * 1000
 
-/** How long a status read from an arr stands before a list asks the arr again. */
+// How long a status read from an arr stands before a list asks the arr again.
 export const STATUS_FRESH_MS = 30_000
 
-/** How long the titles an arr holds are kept before the arr is asked for them all again. */
+// How long the titles an arr holds are kept before the arr is asked for them all again.
 export const HOLDINGS_FRESH_MS = 5 * 60 * 1000
 
-/** How many titles' reads of an arr are kept before the oldest go. */
+// How many titles' reads of an arr are kept before the oldest go.
 const HELD_READS = 10_000
 
-/** How many lists of an arr's holdings are kept: one for each arr, of the day they were read on. */
+// How many lists of an arr's holdings are kept: one for each arr, of the day they were read on.
 const HELD_LISTS = 2
 
-/** The only resolution a requested title may download at; a profile that allows any other is refused. */
+// The only resolution a requested title may download at; a profile that allows any other is refused.
 const REQUEST_RESOLUTION = 1080
 
-/** What a refusal says of a title its arr holds already: it downloads once it can, so nobody needs to ask. */
+// What a refusal says of a title its arr holds already: it downloads once it can, so nobody needs to ask.
 const HELD_ALREADY = 'The downloader holds this title already, so it downloads once a copy turns up'
 
-/** A request the rules refuse: someone asked for the title already, its arr holds it, or the account's budget is spent. */
+// A request the rules refuse: someone asked for the title already, its arr holds it, or the account's budget is spent.
 export class RequestRefusal extends Error {
   constructor(message: string) {
     super(message)
@@ -59,7 +59,7 @@ export class RequestRefusal extends Error {
   }
 }
 
-/** A request's row, as SQLite hands it back. */
+// A request's row, as SQLite hands it back.
 type RequestRow = {
   type: string
   tmdb_id: string
@@ -69,11 +69,11 @@ type RequestRow = {
   arr_id: number | null
   command_id: number | null
   status: string
-  /** The library's item for the title, joined from `items`; null while no library holds it. */
+  // The library's item for the title, joined from `items`; null while no library holds it.
   library_item_id: number | null
 }
 
-/** A row whose type and status the contract's guards have read. */
+// A row whose type and status the contract's guards have read.
 type KeptRequest = Omit<RequestRow, 'type' | 'status'> & {
   type: MatchItemType
   status: RequestStatus
@@ -84,7 +84,7 @@ const keptOf = (row: RequestRow): KeptRequest | null =>
     ? { ...row, type: row.type, status: row.status }
     : null
 
-/** Who is asking: their account, and whether no budget holds their requests, as for whoever manages raven. */
+// Who is asking: their account, and whether no budget holds their requests, as for whoever manages raven.
 type Caller = { account: AccountKey; isUnlimited: boolean }
 
 type ListProps = Caller
@@ -107,10 +107,10 @@ type KeepStatusProps = { row: KeptRequest; status: RequestStatus }
 
 type AddToProps = { type: MatchItemType; found: ArrTitle }
 
-/** The holding of a title its arr does not hold, or whose kind is off. */
+// The holding of a title its arr does not hold, or whose kind is off.
 const NOT_HELD = { status: null } as const satisfies TitleHolding
 
-/** The statement parameters naming one request: its title's type and TMDB id. */
+// The statement parameters naming one request: its title's type and TMDB id.
 type TitleKeyParams = { type: string; tmdbId: string }
 
 type StatusParams = TitleKeyParams & { status: string }
@@ -136,7 +136,7 @@ const viewOf = ({ row, account }: ViewOfProps): TitleRequest => ({
   libraryItemId: row.library_item_id,
 })
 
-/** Newest first, as the list is sent. */
+// Newest first, as the list is sent.
 const byNewest = (a: TitleRequest, b: TitleRequest): number =>
   Date.parse(b.requestedAt) - Date.parse(a.requestedAt)
 
@@ -156,11 +156,11 @@ type Everything = { rows: KeptRequest[]; held: TitleRequest[] }
 @Injectable()
 export class DownloadRequests {
   private readonly log = new Logger(DownloadRequests.name)
-  /** Each request's status read from its arr, at most once every `STATUS_FRESH_MS`. */
+  // Each request's status read from its arr, at most once every `STATUS_FRESH_MS`.
   private readonly statusReads: FreshReads<void>
-  /** Each title's holding as its arr answered it, at most once every `STATUS_FRESH_MS`. */
+  // Each title's holding as its arr answered it, at most once every `STATUS_FRESH_MS`.
   private readonly holdingReads: FreshReads<TitleHolding>
-  /** Each arr's held titles still to come, at most once every `HOLDINGS_FRESH_MS`. */
+  // Each arr's held titles still to come, at most once every `HOLDINGS_FRESH_MS`.
   private readonly holdingLists: FreshReads<ArrHolding[]>
 
   constructor(
@@ -178,7 +178,7 @@ export class DownloadRequests {
     return this.database.db
   }
 
-  /** `YYYY-MM-DD`, the day it is now on the server's clock, in UTC. */
+  // `YYYY-MM-DD`, the day it is now on the server's clock, in UTC.
   private today(): string {
     return utcDayOf(this.clock.now())
   }
@@ -247,7 +247,7 @@ export class DownloadRequests {
     ].toSorted(byNewest)
   }
 
-  /** Every request's row, its status read again where it is stale, and the titles still to come an arr holds that none of them asked for. */
+  // Every request's row, its status read again where it is stale, and the titles still to come an arr holds that none of them asked for.
   private async everything(): Promise<Everything> {
     const [held] = await Promise.all([
       this.held(),
@@ -258,7 +258,7 @@ export class DownloadRequests {
     return { rows, held: held.filter((title) => !asked.has(requestKeyOf(title))) }
   }
 
-  /** The titles still to come each arr holds, as requests nobody made; an arr that is off or fails holds none. */
+  // The titles still to come each arr holds, as requests nobody made; an arr that is off or fails holds none.
   private async held(): Promise<TitleRequest[]> {
     const from = this.today()
     const lists = await Promise.all(
@@ -297,7 +297,7 @@ export class DownloadRequests {
     }
   }
 
-  /** Reads a request's status from its arr unless it was read in the last `STATUS_FRESH_MS`; an arr that fails keeps the last one. */
+  // Reads a request's status from its arr unless it was read in the last `STATUS_FRESH_MS`; an arr that fails keeps the last one.
   private refresh(row: KeptRequest): Promise<void> {
     if (row.arr_id === null || !this.arrs.isOn(row.type)) return Promise.resolve()
     const arrId = row.arr_id
@@ -330,7 +330,7 @@ export class DownloadRequests {
     return statusOf({ progress, isSearching })
   }
 
-  /** Whether the title's arr holds it already, and where it stands there; read at most once every `STATUS_FRESH_MS`. */
+  // Whether the title's arr holds it already, and where it stands there; read at most once every `STATUS_FRESH_MS`.
   holding(ask: TitleRequestAsk): Promise<TitleHolding> {
     if (!this.arrs.isOn(ask.type)) return Promise.resolve(NOT_HELD)
     return this.holdingReads.read({ key: requestKeyOf(ask), read: () => this.readHolding(ask) })
@@ -378,7 +378,7 @@ export class DownloadRequests {
     return viewOf({ row, account })
   }
 
-  /** Adds the title under its letter folder, through a profile that allows `REQUEST_RESOLUTION` and nothing else; answers the arr's id. */
+  // Adds the title under its letter folder, through a profile that allows `REQUEST_RESOLUTION` and nothing else; answers the arr's id.
   private async addTo({ type, found }: AddToProps): Promise<number> {
     const profileId = await this.profileIdOf(type)
     const rootFolder = letterFolderOf({
@@ -395,7 +395,7 @@ export class DownloadRequests {
     return this.arrs.add({ type, title: found, rootFolder, qualityProfileId: profileId })
   }
 
-  /** The id of the configured quality profile, once it is known to allow only `REQUEST_RESOLUTION`. */
+  // The id of the configured quality profile, once it is known to allow only `REQUEST_RESOLUTION`.
   private async profileIdOf(type: MatchItemType): Promise<number> {
     const name = this.config.requests.qualityProfile
     const profile = await this.arrs.qualityProfile({ type, name })

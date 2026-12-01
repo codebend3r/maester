@@ -3,7 +3,7 @@ import { OVERFLOWS, readCapped } from '@/main/servers/cappedBody'
 
 type ChunkedProps = { chunks: readonly string[]; cancelled?: { count: number } }
 
-/** A body sent as these chunks, counting the times it is let go of. */
+// A body sent as these chunks, counting the times it is let go of.
 const chunked = ({
   chunks,
   cancelled = { count: 0 },

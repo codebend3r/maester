@@ -7,7 +7,7 @@ import { api } from '@/lib/api'
 import { useIsDesktop } from '@/stores/desktop'
 import styles from '@/components/PlayerLayer/PlayerLayer.module.scss'
 
-/** Where the music plays: Raven's own engine, or the browser's. */
+// Where the music plays: Raven's own engine, or the browser's.
 const PLAYER_HOSTS = {
   desktop: 'desktop',
   browser: 'browser',

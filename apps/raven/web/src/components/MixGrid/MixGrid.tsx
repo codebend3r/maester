@@ -8,7 +8,7 @@ import styles from '@/components/MixGrid/MixGrid.module.scss'
 
 type MixCoversProps = { mix: MixSummary }
 
-/** Up to four of a mix's album covers, as one square. */
+// Up to four of a mix's album covers, as one square.
 export const MixCovers = ({ mix }: MixCoversProps) => (
   <span className={styles.covers}>
     {mix.covers.slice(0, 4).map((cover) => (
@@ -43,7 +43,7 @@ const MixCard = ({ mix }: MixCardProps) => (
 
 type MixGridProps = { mixes: readonly MixSummary[]; label: string }
 
-/** The account's mixes as cards: four covers each, the mix's name and length. */
+// The account's mixes as cards: four covers each, the mix's name and length.
 export const MixGrid = ({ mixes, label }: MixGridProps) => (
   <ul className={styles.grid} aria-label={label}>
     {mixes.map((mix) => (

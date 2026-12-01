@@ -44,14 +44,14 @@ const SEASON_POSTERS = {
 
 type SeasonPosterOfProps = { season: SeasonSummary }
 
-/** A season's poster where it has one, else its number in the poster's place. */
+// A season's poster where it has one, else its number in the poster's place.
 const seasonPosterOf = ({ season }: SeasonPosterOfProps): ViewOf<SeasonPosterProps> => {
   const poster = posterSources({ item: season, sizes: POSTER_SIZES.season })
   if (poster) return { key: SEASON_POSTER_KEYS.picture, props: { poster } }
   return { key: SEASON_POSTER_KEYS.number, props: { number: season.season ?? '' } }
 }
 
-/** A season's whole runtime, "9h 30m", or null when no episode of it has one. */
+// A season's whole runtime, "9h 30m", or null when no episode of it has one.
 const seasonRuntime = (season: SeasonSummary): string | null =>
   formatRuntime((season.runtime ?? 0) * 60)
 
@@ -60,7 +60,7 @@ type SeasonProps = { season: SeasonSummary; show: ItemDetails }
 const seasonLinkOf = ({ season, show }: SeasonProps): string =>
   itemPath(season) ?? showPath(show.id)
 
-/** One season in the grid: its poster, name, episodes on disk and whole runtime. */
+// One season in the grid: its poster, name, episodes on disk and whole runtime.
 const SeasonCard = ({ season, show }: SeasonProps) => {
   const select = useSelectable({ key: seasonEntryKey(season), title: season.title })
   const facts = [COMMON_COPY.episodes(season.episodeCount), seasonRuntime(season)].filter(
@@ -91,7 +91,7 @@ const SeasonCard = ({ season, show }: SeasonProps) => {
   )
 }
 
-/** One season in the table: its name, then its episodes, how many are watched and its runtime. */
+// One season in the table: its name, then its episodes, how many are watched and its runtime.
 const SeasonRow = ({ season, show }: SeasonProps) => {
   const select = useSelectable({ key: seasonEntryKey(season), title: season.title })
   return (
@@ -127,7 +127,7 @@ type SeasonsViewProps = {
   labelledBy: string
 }
 
-/** The seasons as posters, as many to a line as fit, wrapping onto the next. */
+// The seasons as posters, as many to a line as fit, wrapping onto the next.
 const SeasonsGrid = ({ seasons, show, labelledBy }: SeasonsViewProps) => (
   <ul className={styles.grid} aria-labelledby={labelledBy}>
     {seasons.map((season) => (
@@ -136,7 +136,7 @@ const SeasonsGrid = ({ seasons, show, labelledBy }: SeasonsViewProps) => (
   </ul>
 )
 
-/** The seasons as a table, one row each, for comparing their numbers. */
+// The seasons as a table, one row each, for comparing their numbers.
 const SeasonsTable = ({ seasons, show, labelledBy }: SeasonsViewProps) => (
   <div className={styles.tableWrap}>
     <table className={styles.table} aria-labelledby={labelledBy}>
@@ -173,7 +173,7 @@ const SEASON_VIEW_ICONS = {
   [SEASON_VIEWS.table]: 'list',
 } as const satisfies Record<SeasonView, IconName>
 
-/** Grid or Table, as one segmented control beside the heading. */
+// Grid or Table, as one segmented control beside the heading.
 const SeasonViewToggle = () => {
   const view = useSeasonView((state) => state.view)
   const setView = useSeasonView((state) => state.setView)

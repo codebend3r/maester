@@ -17,7 +17,7 @@ import styles from '@/pages/SagaPage/SagaBackdropDialog.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
 
-/** A way for the slideshow to go, or `off` for the cover held still. */
+// A way for the slideshow to go, or `off` for the cover held still.
 const CHOICES = { ...SLIDESHOW_MOTIONS, off: 'off' } as const
 
 type Choice = (typeof CHOICES)[keyof typeof CHOICES]
@@ -48,7 +48,7 @@ export const SagaBackdropDialog = ({ libraryId, saga, onClose }: SagaBackdropDia
   const [choice, setChoice] = useState<Choice>(
     saga.backdrop.type === SAGA_BACKDROP_TYPES.slideshow ? saga.backdrop.motion : CHOICES.off,
   )
-  /*
+  /**
    * The cover the page shows, so a pick whose movie has left the saga starts
    * on the one standing in for it, and kept while the motions are tried.
    */

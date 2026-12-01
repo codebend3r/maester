@@ -2,10 +2,10 @@ import { type MediaItem, cardLink } from '@raven/core'
 import { itemQuery } from '@/lib/queries'
 import { queryClient } from '@/lib/queryClient'
 
-/** How long the pointer rests on a card before its page's data is asked for, so a sweep across a grid asks for none. */
+// How long the pointer rests on a card before its page's data is asked for, so a sweep across a grid asks for none.
 const REST_MS = 120
 
-/** How long a prefetched page stays good enough not to be asked for again on the next pass. */
+// How long a prefetched page stays good enough not to be asked for again on the next pass.
 const FRESH_MS = 30_000
 
 // One pointer, so one wait at a time: entering the next card replaces it.
@@ -21,7 +21,7 @@ const prefetch = (id: number): void => {
   queryClient.prefetchQuery({ ...itemQuery(id), staleTime: FRESH_MS }).catch(() => undefined)
 }
 
-/** The item whose page a video's card opens, as `cardLink` links it; null for one that opens the player. */
+// The item whose page a video's card opens, as `cardLink` links it; null for one that opens the player.
 export const pageItemOf = (media: MediaItem): number | null =>
   cardLink({ media, hasPages: true }).state == null ? (media.item?.id ?? null) : null
 

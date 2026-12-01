@@ -29,7 +29,7 @@ import type { ClientRequest } from '@/remoteAccess/clientNetwork'
 import { streamSizeFor } from '@/remoteAccess/remoteCap'
 import { SettingsRepository } from '@/settings/settingsRepository'
 
-/** What a converted stream's query asks for, each read once as text, or absent. */
+// What a converted stream's query asks for, each read once as text, or absent.
 type ConversionAsk = {
   mode: string | undefined
   audio: string | undefined
@@ -37,10 +37,10 @@ type ConversionAsk = {
   burn: string | undefined
 }
 
-/** The same asks as the route took them off the query, not yet checked. */
+// The same asks as the route took them off the query, not yet checked.
 type ConversionQuery = Record<keyof ConversionAsk, unknown>
 
-/** Reads each of the query's asks as text given once, or a 400. */
+// Reads each of the query's asks as text given once, or a 400.
 const askOf = (query: ConversionQuery): ConversionAsk => ({
   mode: queryText({ value: query.mode, name: QUERY_PARAMS.mode }),
   audio: queryText({ value: query.audio, name: QUERY_PARAMS.audio }),
@@ -48,23 +48,23 @@ const askOf = (query: ConversionQuery): ConversionAsk => ({
   burn: queryText({ value: query.burn, name: QUERY_PARAMS.burn }),
 })
 
-/** A converted stream asked for and checked: the file, its tracks, its size and how its picture is made. */
+// A converted stream asked for and checked: the file, its tracks, its size and how its picture is made.
 export type Conversion = {
   mode: StreamMode
   playback: PlaybackSettings
-  /** The size the viewer asked for, under Remote Access's limit away from home; null for the settings'. */
+  // The size the viewer asked for, under Remote Access's limit away from home; null for the settings'.
   sized: SizedStream | null
   file: MediaFile
-  /** The file's size on disk in bytes. */
+  // The file's size on disk in bytes.
   bytes: number
   tracks: MediaTracks
   audio: AudioTrack | null
-  /** The frame a transcode is scaled down to, the settings' ceiling and the viewer's ask. */
+  // The frame a transcode is scaled down to, the settings' ceiling and the viewer's ask.
   maxHeight: number
-  /** A ceiling on a transcode's video bitrate, when the viewer asked for a size. */
+  // A ceiling on a transcode's video bitrate, when the viewer asked for a size.
   bitrate: number | null
   video: PicturePlan
-  /** ffprobe's report of the file, read at most once whoever asks. */
+  // ffprobe's report of the file, read at most once whoever asks.
   probe: () => Promise<unknown>
 }
 
@@ -82,7 +82,7 @@ type PictureOfProps = Pick<
   encoding: VideoEncoding
 }
 
-/** Reads a file's probe on its first ask only. */
+// Reads a file's probe on its first ask only.
 const probeOnce = (read: () => Promise<unknown>): (() => Promise<unknown>) => {
   const held: { probe: Promise<unknown> | null } = { probe: null }
   return () => {

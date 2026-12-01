@@ -7,10 +7,10 @@ import { errorMessage } from '@/errorMessage'
 
 const API = 'https://lrclib.net/api/get'
 
-/** What LRCLIB keeps of a track's lyrics: an LRC file, plain text, either, or neither for an instrumental. */
+// What LRCLIB keeps of a track's lyrics: an LRC file, plain text, either, or neither for an instrumental.
 export type LrclibLyrics = { synced: string | null; plain: string | null }
 
-/** LRCLIB away, or answering what this client cannot read: nothing is learnt, so nothing is cached. */
+// LRCLIB away, or answering what this client cannot read: nothing is learnt, so nothing is cached.
 export class LrclibError extends Error {
   constructor(message: string) {
     super(message)
@@ -24,7 +24,7 @@ const LRCLIB_FIELDS = {
   instrumental: 'instrumental',
 } as const
 
-/** LRCLIB's record for a track, as the lyrics it holds. */
+// LRCLIB's record for a track, as the lyrics it holds.
 const toLrclibLyrics = (body: unknown): LrclibLyrics | null => {
   if (!isRecord(body)) return null
   const instrumental = body[LRCLIB_FIELDS.instrumental]
@@ -36,7 +36,7 @@ type LrclibClientLyricsProps = {
   artist: string
   track: string
   album: string
-  /** The track's length in seconds; LRCLIB takes a record within two seconds of it. */
+  // The track's length in seconds; LRCLIB takes a record within two seconds of it.
   duration: number
 }
 
@@ -52,7 +52,7 @@ export class LrclibClient {
 
   constructor(@Inject(METADATA_FETCH) private readonly fetch: MetadataFetch) {}
 
-  /** The track's lyrics, or null when LRCLIB has no record of it. */
+  // The track's lyrics, or null when LRCLIB has no record of it.
   async lyrics({
     artist,
     track,

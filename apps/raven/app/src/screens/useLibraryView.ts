@@ -19,11 +19,11 @@ import { type LibraryChoice, libraryChoiceOf, useLibraryViews } from '@/stores/l
 const shownView = (view: LibraryView): LibraryView =>
   view === LIBRARY_VIEWS.covers ? LIBRARY_VIEWS.grid : view
 
-/** The views the app offers for a type of library: the web's, but the covers. */
+// The views the app offers for a type of library: the web's, but the covers.
 export const appViewsFor = (kind: Parameters<typeof viewsFor>[0]): LibraryView[] =>
   viewsFor(kind).filter((view) => view !== LIBRARY_VIEWS.covers)
 
-/** A fresh deal for a random sort; the order holds while the library is open. */
+// A fresh deal for a random sort; the order holds while the library is open.
 const dealSeed = (): number => Math.floor(Math.random() * 2 ** 31)
 
 type UseLibraryViewProps = {
@@ -41,7 +41,7 @@ export const useLibraryView = ({
   library,
 }: UseLibraryViewProps): {
   settings: LibrarySettings
-  /** The random sort's deal; 0 for every other sort, so they share a cache entry. */
+  // The random sort's deal; 0 for every other sort, so they share a cache entry.
   seed: number
   change: (change: LibraryChoice) => void
 } => {

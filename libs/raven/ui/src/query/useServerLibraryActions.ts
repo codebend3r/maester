@@ -34,9 +34,9 @@ const ignore = () => undefined
 type UseServerLibraryActionsProps = {
   api: ApiClient
   library: Library
-  /** Called once the server has queued the library's intros and credits scan. */
+  // Called once the server has queued the library's intros and credits scan.
   onMarkersQueued?: () => void
-  /** Called with how many albums a merge joined. */
+  // Called with how many albums a merge joined.
   onAlbumsMerged?: (merged: number) => void
 }
 
@@ -99,7 +99,7 @@ export const useServerLibraryActions = ({
     isQuickScanning,
     isFullScanning,
     isUpdatingRatings,
-    /*
+    /**
      * Whether any of the library's long work is starting or running: a scan of either kind, its
      * intros and credits being queued, or its ratings. While it is, no other may start, so a
      * second press never scans twice; the running one's own button stays, as its Cancel.

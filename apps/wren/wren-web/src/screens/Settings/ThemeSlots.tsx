@@ -16,7 +16,7 @@ const SLOTS = [COLOR_SCHEMES.light, COLOR_SCHEMES.dark] as const
 
 type ThemeSlotsProps = {
   choice: ThemeChoice
-  /** The slot whose theme the picker under it sets. */
+  // The slot whose theme the picker under it sets.
   slot: ColorScheme
   onSelect: (slot: ColorScheme) => void
 }

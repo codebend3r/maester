@@ -14,7 +14,7 @@ import { COMMON_COPY } from '@/lib/copy'
 
 type CountdownProps = { deadline: number }
 
-/** Whole seconds until `deadline`, counted down as they pass. */
+// Whole seconds until `deadline`, counted down as they pass.
 const Countdown = ({ deadline }: CountdownProps) => {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -49,7 +49,7 @@ const LOCKED_HINTS = {
 
 type LockedHintProps = { isAvailable: boolean }
 
-/** The lock is on: turning it off asks for the password, or needs one set first. */
+// The lock is on: turning it off asks for the password, or needs one set first.
 const LockedHint = ({ isAvailable }: LockedHintProps) => {
   const Hint = LOCKED_HINTS[isAvailable ? LOCKED_HINT_KEYS.available : LOCKED_HINT_KEYS.unavailable]
   return <Hint />
@@ -80,7 +80,7 @@ const LOCK_HINTS = {
 
 type AdminLockHintProps = { lock: AdminLock; readAt: number }
 
-/** Which hint the lock's state takes, with what it needs; `readAt` is when the lock was read, its countdown's start. */
+// Which hint the lock's state takes, with what it needs; `readAt` is when the lock was read, its countdown's start.
 type LockHintViewOfProps = AdminLockHintProps
 
 const lockHintViewOf = ({ lock, readAt }: LockHintViewOfProps): ViewOf<LockHintViewProps> => {

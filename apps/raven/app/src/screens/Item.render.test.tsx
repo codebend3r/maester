@@ -35,7 +35,7 @@ const mockPush = jest.fn()
 const mockParams = jest.fn((): Record<string, string> => ({
   [APP_ROUTE_PARAMS.id]: String(BUSBOYS.id),
 }))
-/** What the server heard, and the answers its writes and reads wait on, per test. */
+// What the server heard, and the answers its writes and reads wait on, per test.
 const mockServer: {
   heard: HeardRequest[]
   writes: () => Promise<void>
@@ -81,7 +81,7 @@ jest.mock('@raven/native', () => ({
 
 const { setWatched, setItemFavourite, setBinge } = APP_CLIENT_CALLS
 
-/** The client this test's screen reads through. */
+// The client this test's screen reads through.
 const shown = { client: createScreenClient() }
 
 const renderItem = async (params: Record<string, string>) => {
@@ -90,7 +90,7 @@ const renderItem = async (params: Record<string, string>) => {
   return renderScreen({ ui: <Item />, client: shown.client })
 }
 
-/** The writes the server heard, without its reads. */
+// The writes the server heard, without its reads.
 const writes = (): HeardRequest[] =>
   mockServer.heard.filter(({ method }) => method !== HTTP_METHODS.get)
 

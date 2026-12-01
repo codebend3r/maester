@@ -55,7 +55,7 @@ const CUES = [
   '',
 ].join('\n')
 
-/** Sidecar cues for the clip whose clock starts at 2.5 s: one in each of its first two segments. */
+// Sidecar cues for the clip whose clock starts at 2.5 s: one in each of its first two segments.
 const LATE_SIDECAR = [
   '1',
   '00:00:01,000 --> 00:00:02,000',
@@ -69,7 +69,7 @@ const LATE_SIDECAR = [
 
 const LATE_START = 2.5
 
-/** How long the late-starting clip's picture runs. */
+// How long the late-starting clip's picture runs.
 const LATE_SECONDS = 12
 
 type Transcoding = (typeof TRANSCODINGS)[keyof typeof TRANSCODINGS]
@@ -85,7 +85,7 @@ const FILES = {
 
 type Clip = keyof typeof FILES
 
-/** The playlist's URIs: every line that is not a tag, and every tag's `URI` attribute. */
+// The playlist's URIs: every line that is not a tag, and every tag's `URI` attribute.
 const urisIn = (playlist: string): string[] =>
   playlist.split('\n').flatMap((line) => {
     if (line.startsWith('#'))
@@ -163,7 +163,7 @@ describe('the HLS route', () => {
 
   type MasterProps = { clip: Clip; mode: StreamMode; query?: Record<string, string> }
 
-  /** The master playlist and the URIs in it, asked for with a ticket. */
+  // The master playlist and the URIs in it, asked for with a ticket.
   const master = async ({ clip, mode, query = {} }: MasterProps) => {
     const response = await get({ url: masterUrl({ clip, mode, query }) })
     expect(response.statusCode).toBe(200)
@@ -512,7 +512,7 @@ describe('the HLS route', () => {
   })
 
   it('transcodes a late-starting file from its first frame, and again from a later segment', async () => {
-    /** Segment `n` of a new transcode session, asked for first, as ffprobe reads it after its init. */
+    // Segment `n` of a new transcode session, asked for first, as ffprobe reads it after its init.
     const segmentOf = async (n: number) => {
       const { uris } = await videoPlaylist({ clip: 'late', mode: PLAYBACK_MODES.transcode })
       const responses = await Promise.all(
@@ -621,7 +621,7 @@ describe('the HLS route', () => {
       values?: Record<string, string | number>
     }
 
-    /** A route of the rich clip's session `at`, filled in with `values`, with its ticket. */
+    // A route of the rich clip's session `at`, filled in with `values`, with its ticket.
     const rich = ({ route, at, values = {} }: RichProps) =>
       `${routePath({ route, values: { [HLS_PARAMS.id]: state.ids.rich, [HLS_PARAMS.session]: at, ...values } })}${ticket}`
     const asked = await Promise.all(
@@ -679,7 +679,7 @@ describe('the HLS route', () => {
         `X-TIMESTAMP-MAP=MPEGTS:${STREAM_TIME_SHIFT * 90_000},LOCAL:00:00:00.000`,
       ),
     )
-    /*
+    /**
      * Each cue at its time in the sidecar plus where the file's clock starts:
      * 2.5 s, or a few milliseconds before where an encoder's AC-3 starts early.
      */

@@ -8,7 +8,7 @@ import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
 import { SIGN_IN_SIZES, SPACE, TYPE, FORM_FACTORS, type FormFactor } from '@/theme/wrenTokens'
 import { StatusChip } from '@/ui/StatusChip'
 
-/** The server sign-in names: its configured name, and whether the last try could not reach it. */
+// The server sign-in names: its configured name, and whether the last try could not reach it.
 type SignInServer = { name: string; isDown: boolean }
 
 type SignInFrameProps = { server: SignInServer; children: ReactNode }
@@ -24,7 +24,7 @@ const usePhoneStyles = themedStyles(({ colors }: WrenTheme) => ({
   family: { ...TYPE.small, color: colors.text3 },
 }))
 
-/** P01: the mark, the welcome and the form in one column, the server and Maester at its foot. */
+// P01: the mark, the welcome and the form in one column, the server and Maester at its foot.
 function PhoneFrame({ server, children }: SignInFrameProps) {
   const styles = usePhoneStyles()
   const safe = useSafeAreaInsets()
@@ -87,7 +87,7 @@ const useTabletStyles = themedStyles(({ colors }: WrenTheme) => ({
   server: { alignSelf: 'flex-end' },
 }))
 
-/*
+/**
  * T01: the brand's Night half, with the lockup, the large mark and the tagline, beside the
  * themed form, which grows no wider than 400.
  */
@@ -139,7 +139,7 @@ function TabletFrame({ server, children }: SignInFrameProps) {
   )
 }
 
-/** The frame each layout draws the step's form in. */
+// The frame each layout draws the step's form in.
 export const SIGN_IN_FRAMES = {
   [FORM_FACTORS.phone]: PhoneFrame,
   [FORM_FACTORS.tablet]: TabletFrame,

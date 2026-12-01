@@ -10,7 +10,7 @@ type SeasonViewState = {
   setView: (view: SeasonView) => void
 }
 
-/** How a show's page lays out its seasons, kept across shows and visits. */
+// How a show's page lays out its seasons, kept across shows and visits.
 export const useSeasonView = create<SeasonViewState>()(
   keptInStorage({
     key: STORE_KEYS.seasonView,

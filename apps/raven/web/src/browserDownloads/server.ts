@@ -12,7 +12,7 @@ import type { ExpandApi } from '@/browserDownloads/expand'
 import { type DownloadWay, VARIANT_OF } from '@/browserDownloads/ways'
 import { HEADERS } from '@shared/http'
 
-/** The part of a `Response` the engine reads a file's bytes from. */
+// The part of a `Response` the engine reads a file's bytes from.
 export type BytesAnswer = {
   status: number
   headers: { get: (name: string) => string | null }
@@ -22,10 +22,10 @@ export type BytesAnswer = {
 type BytesProps = {
   mediaId: number
   way: DownloadWay
-  /** The bytes already on disk, which the request's `Range` starts after. */
+  // The bytes already on disk, which the request's `Range` starts after.
   from: number
   signal: AbortSignal
-  /** Asks with a new ticket: the last one was refused. */
+  // Asks with a new ticket: the last one was refused.
   isFresh: boolean
 }
 
@@ -33,23 +33,23 @@ type PictureProps = { itemId: number; kind: ItemImageKind; version: string }
 
 type CuesProps = { mediaId: number; trackId: string; window: number; signal: AbortSignal }
 
-/** Everything the downloads ask the server, so a test hands the engine one that answers from a table. */
+// Everything the downloads ask the server, so a test hands the engine one that answers from a table.
 export type DownloadServer = {
   api: ExpandApi & Pick<ApiClient, 'getTracks' | 'getDeviceDownload'>
   bytes: (input: BytesProps) => Promise<BytesAnswer>
-  /** A title's picture at its capability address; null when the server has none to give. */
+  // A title's picture at its capability address; null when the server has none to give.
   picture: (input: PictureProps) => Promise<Blob | null>
   cues: (input: CuesProps) => Promise<SubtitleCue[]>
 }
 
-/** A ticket lasts five minutes on the server; one is used again for four, as Raven's are. */
+// A ticket lasts five minutes on the server; one is used again for four, as Raven's are.
 export const TICKET_REUSE_MS = 240_000
 
-/** At most this many tickets are minted in any five minutes, so a queue never uses up the account's. */
+// At most this many tickets are minted in any five minutes, so a queue never uses up the account's.
 export const MINTS_PER_WINDOW = 16
 export const MINT_WINDOW_MS = 300_000
 
-/** Names the request a download, so the server's Streams page lists it apart from what is watched. */
+// Names the request a download, so the server's Streams page lists it apart from what is watched.
 const asDownload = (url: string): string =>
   `${url}${url.includes('?') ? '&' : '?'}${MEDIA_PURPOSE_PARAM}=${STREAM_PURPOSES.download}`
 
@@ -58,7 +58,7 @@ type MediaFetch = (url: string, init?: RequestInit) => Promise<Response>
 type MediaServerProps = {
   api: ApiClient
   fetch: MediaFetch
-  /** The media origin the page plays from; null when media comes from the page's own address. */
+  // The media origin the page plays from; null when media comes from the page's own address.
   origin: () => MediaOrigin | null
   clock: DownloadClock
 }

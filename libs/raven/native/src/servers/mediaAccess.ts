@@ -29,22 +29,22 @@ import { cookieHeadersFor } from '@/servers/serverHeaders'
 import type { AppServer } from '@/servers/serverList'
 import { TICKET_READS, type TicketRead, ticketCacheFor } from '@/servers/ticketCache'
 
-/** What the native player is given: the address it loads and the headers it sends with each request. */
+// What the native player is given: the address it loads and the headers it sends with each request.
 type PlayerSource = { uri: string; headers: Record<string, string> }
 
 export type SourceOutcome = { ok: true; source: PlayerSource } | AccessRefusal
 
-/** A sidecar subtitle file beside a video: the track it is, and where its WebVTT is read from. */
+// A sidecar subtitle file beside a video: the track it is, and where its WebVTT is read from.
 export type SidecarSource = { trackId: string; uri: string }
 
 type SidecarsRequest = { mediaId: number; trackIds: readonly string[] }
 
-/** A video to play and how: direct is the file itself, remux and transcode the HLS master playlist. */
+// A video to play and how: direct is the file itself, remux and transcode the HLS master playlist.
 export type SourceRequest = {
   media: Pick<MediaItem, 'id'>
   mode: PlaybackMode
   audio: number | null
-  /** A transcode's picture subtitle to burn into the picture, by track id; null for none. */
+  // A transcode's picture subtitle to burn into the picture, by track id; null for none.
   burn: string | null
   /**
    * The size the viewer picked for a transcode, asked in place of the away cap's; null or left
@@ -65,7 +65,7 @@ const awayQualityOf = (maxHeight: MaxHeight): StreamQuality | null =>
     .filter((key) => STREAM_QUALITIES[key].height === maxHeight)
     .toSorted((a, b) => STREAM_QUALITIES[a].bitrate - STREAM_QUALITIES[b].bitrate)[0] ?? null
 
-/** A track to play: the file itself (`kbps` null), or the server's AAC transcode of it at `kbps`. */
+// A track to play: the file itself (`kbps` null), or the server's AAC transcode of it at `kbps`.
 type TrackRequest = { mediaId: number; kbps: AudioBitrate | null }
 
 export type MediaSources = {
@@ -98,11 +98,11 @@ export type MediaSources = {
    * word on remote play. Never rejects: what it cannot read is the server's own address at home.
    */
   networkFor: (mediaId: number) => Promise<PlayNetwork>
-  /** Stops watching the network. */
+  // Stops watching the network.
   close: () => void
 }
 
-/** The ways one piece of media is reached: `accessFrom`'s answer, a video's shared by its picture and its subtitles. */
+// The ways one piece of media is reached: `accessFrom`'s answer, a video's shared by its picture and its subtitles.
 const ACCESS_WAYS = {
   origin: 'origin',
   ownAddress: 'ownAddress',
@@ -118,7 +118,7 @@ type Access =
 
 type TicketedSourceProps = { uri: string }
 
-/** A source that carries its ticket in its address: no header, and only a call the app may make. */
+// A source that carries its ticket in its address: no header, and only a call the app may make.
 const ticketedSource = ({ uri }: TicketedSourceProps): SourceOutcome => {
   checkAppCall({ method: HTTP_METHODS.get, url: uri })
   return { ok: true, source: { uri, headers: {} } }
@@ -126,7 +126,7 @@ const ticketedSource = ({ uri }: TicketedSourceProps): SourceOutcome => {
 
 type WithTicketProps = { uri: string; ticket: string }
 
-/** `uri` carrying `ticket`, as core's media URLs carry one: the last of its query. */
+// `uri` carrying `ticket`, as core's media URLs carry one: the last of its query.
 const withTicket = ({ uri, ticket }: WithTicketProps): string =>
   `${uri}${uri.includes('?') ? '&' : '?'}${toQueryString({ [MEDIA_TICKET_PARAM]: ticket })}`
 
@@ -136,7 +136,7 @@ type MediaAccessForProps = {
   now: () => number
   probe: ProbeFetch
   readCookies: () => Promise<ServerCookies>
-  /** The account's token, sent beside the cookies when the app plays from the server's own address. */
+  // The account's token, sent beside the cookies when the app plays from the server's own address.
   readAccessToken?: () => string | null
   watchNetwork: WatchNetwork
   awayMaxHeight: () => MaxHeight
@@ -170,13 +170,13 @@ export const mediaAccessFor = ({
   const { pickOf, close } = originPickerFor({ api, probe, watchNetwork })
   const ticketFor = ticketCacheFor({ api, server, now })
 
-  /** A transcode's size: capped away from home, from the `public` origin, and else the server's. */
+  // A transcode's size: capped away from home, from the `public` origin, and else the server's.
   const transcodeQualityOf = (access: MediaAccess | null): StreamQuality | null =>
     access !== null && access.origin.kind === MEDIA_ORIGIN_KINDS.public
       ? awayQualityOf(awayMaxHeight())
       : null
 
-  /** The address one piece of media is at, on the origin `access` names or on the server's own. */
+  // The address one piece of media is at, on the origin `access` names or on the server's own.
   type UriOf = (access: MediaAccess | null) => string
 
   type UriForProps = {
@@ -254,7 +254,7 @@ export const mediaAccessFor = ({
     }
   }
 
-  /** How one video is reached, decided once for its picture and its subtitles alike: from the origin picked. */
+  // How one video is reached, decided once for its picture and its subtitles alike: from the origin picked.
   const accessOf = async (mediaId: number): Promise<Access> => {
     const [{ origin }, read] = await Promise.all([pickOf(), ticketFor(mediaId)])
     return accessFrom({ read, origin })
@@ -269,7 +269,7 @@ export const mediaAccessFor = ({
     accessFrom({ read: await ticketFor(mediaId), origin: null })
 
   type SourceForProps = {
-    /** How the media is reached: `accessOf`'s answer for a video, `trackAccessOf`'s for a track. */
+    // How the media is reached: `accessOf`'s answer for a video, `trackAccessOf`'s for a track.
     reach: Promise<Access>
     uriOf: UriOf
   }
@@ -292,7 +292,7 @@ export const mediaAccessFor = ({
     }
   }
 
-  /** Where a video's subtitles are fetched from by ticket, as its picture is; null on the cookie. */
+  // Where a video's subtitles are fetched from by ticket, as its picture is; null on the cookie.
   const subtitleAccess = async (mediaId: number): Promise<TicketedOrigin | null> => {
     const access = await accessOf(mediaId)
     switch (access.kind) {
@@ -310,7 +310,7 @@ export const mediaAccessFor = ({
     }
   }
 
-  /** Where a video plays from, by the same pick and ticket as its source, and what the server said of remote play. */
+  // Where a video plays from, by the same pick and ticket as its source, and what the server said of remote play.
   const networkFor = async (mediaId: number): Promise<PlayNetwork> => {
     const [access, { remote }] = await Promise.all([accessOf(mediaId), pickOf()])
     return {
@@ -319,7 +319,7 @@ export const mediaAccessFor = ({
     }
   }
 
-  /*
+  /**
    * A jar that cannot be read, or an address the allowlist refuses, is an outcome like any
    * other refusal, so the player always hears back.
    */

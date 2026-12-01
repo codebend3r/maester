@@ -7,7 +7,7 @@ import { isDownloadsPage, offlineReturnIn } from '@/desktop/paths'
 import { useServerReach } from '@/stores/serverReach'
 import { handled } from '@/lib/handled'
 
-/** How often Raven asks again while its server cannot be reached. */
+// How often Raven asks again while its server cannot be reached.
 export const OFFLINE_RETRY_MS = 5_000
 
 const AUTH_CONFIG_HASH = hashKey(queryKeys.authConfig)
@@ -23,11 +23,11 @@ const isUnreachable = (error: Error): boolean =>
 
 type FollowProps = {
   query: Pick<Query, 'state'> | undefined
-  /** Whether a device with no network at all counts as a server out of reach. */
+  // Whether a device with no network at all counts as a server out of reach.
   shouldFollowDevice: boolean
 }
 
-/*
+/**
  * What the account config's last settled read says of the server. A failed read keeps the data
  * of an earlier one, so the error decides: out of reach, or answering. A read under way with
  * nothing settled yet says nothing new.

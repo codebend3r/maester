@@ -29,7 +29,7 @@ const VERMITHOR_ORIGIN = 'https://vermithor.example'
 const VERMITHOR_ID = '1c2d3e4f-5a6b-4c7d-8e9f-a0b1c2d3e4f5'
 
 type HealthOfProps = {
-  /** Left out for a server too old to have one. */
+  // Left out for a server too old to have one.
   serverId?: ServerId
 }
 

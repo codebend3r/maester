@@ -25,7 +25,7 @@ import { APP_ICONS } from '@/theme/icons'
 
 type LockKitForProps = {
   sizes: Sizes
-  /** How thick the focus ring is drawn: twice as thick on a TV, read from the sofa. */
+  // How thick the focus ring is drawn: twice as thick on a TV, read from the sofa.
   ring: number
   form: Pick<FormKit, 'FormButton'>
 }
@@ -266,14 +266,14 @@ const lockKitFor = ({ sizes, ring, form: { FormButton } }: LockKitForProps): Loc
   return { LockedNotice, PinPad }
 }
 
-/** The PIN lock under the thumb, at the shared scale. */
+// The PIN lock under the thumb, at the shared scale.
 export const touchLock: LockKit = lockKitFor({
   sizes: SIZES,
   ring: SIZES.focusRing,
   form: touchForm,
 })
 
-/** The PIN lock on a TV, sized to its screen and driven by the remote. */
+// The PIN lock on a TV, sized to its screen and driven by the remote.
 export const focusLock: LockKit = lockKitFor({
   sizes: TV_SIZES,
   ring: TV_SIZES.tvFocusRing,

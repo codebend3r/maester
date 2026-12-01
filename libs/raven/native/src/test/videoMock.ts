@@ -4,13 +4,13 @@ import { type Ref, useEffect, useImperativeHandle } from 'react'
 import type * as VideoModule from 'react-native-video'
 import type { ReactVideoProps, VideoRef } from 'react-native-video'
 
-/** The props the stand-in player was last drawn with, and the seeks it was asked for. */
+// The props the stand-in player was last drawn with, and the seeks it was asked for.
 export const drawnVideo: {
   props: ReactVideoProps | null
   seek: jest.Mock<(time: number) => void>
 } = { props: null, seek: jest.fn() }
 
-/** Forgets what the stand-in player was drawn with and asked, as each test starts. */
+// Forgets what the stand-in player was drawn with and asked, as each test starts.
 export const resetDrawnVideo = (): void => {
   drawnVideo.props = null
   drawnVideo.seek.mockClear()
@@ -18,7 +18,7 @@ export const resetDrawnVideo = (): void => {
 
 type StandInVideoProps = ReactVideoProps & { ref?: Ref<VideoRef> }
 
-/** A player that draws nothing and keeps its props, which the test fires the player's events through. */
+// A player that draws nothing and keeps its props, which the test fires the player's events through.
 const Video = ({ ref, ...props }: StandInVideoProps) => {
   useEffect(() => {
     drawnVideo.props = props
@@ -57,7 +57,7 @@ type StartVideoProps = {
   duration: number
 }
 
-/** Fires what the player says as it opens its source, `duration` seconds long, and starts. */
+// Fires what the player says as it opens its source, `duration` seconds long, and starts.
 export const startVideo = async ({
   props: { onLoad, onPlaybackStateChanged, onBuffer, onSeek },
   duration,
@@ -86,7 +86,7 @@ type MoveVideoToProps = {
   seconds: number
 }
 
-/** Fires the player's report that it has reached `seconds`. */
+// Fires the player's report that it has reached `seconds`.
 export const moveVideoTo = async ({
   props: { onProgress },
   seconds,

@@ -49,7 +49,7 @@ type CodeFieldProps = {
   onChange: (value: string) => void
 }
 
-/** A short code read off another screen: letters as typed, never corrected, saved or suggested. */
+// A short code read off another screen: letters as typed, never corrected, saved or suggested.
 export const CodeField = ({ label, value, onChange }: CodeFieldProps) => {
   const id = useId()
   return (

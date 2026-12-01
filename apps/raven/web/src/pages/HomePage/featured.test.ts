@@ -24,7 +24,7 @@ const SERIES = library({ id: 3, name: 'Series' })
 
 type ArrivalProps = { id: number; addedAt: string }
 
-/** A movie with both pictures the hero needs, arrived at `addedAt`. */
+// A movie with both pictures the hero needs, arrived at `addedAt`.
 const arrival = ({ id, addedAt }: ArrivalProps) =>
   matchedMovie({
     id,
@@ -58,7 +58,7 @@ type MovieEntryProps = {
   line?: string | null
 }
 
-/** The hero's entry for a movie in Films, with the line the server read for it. */
+// The hero's entry for a movie in Films, with the line the server read for it.
 const movieEntry = ({ media, line = null }: MovieEntryProps): Hero[number] => ({
   libraryId: 2,
   type: 'media',

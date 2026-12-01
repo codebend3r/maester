@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { ItemImageKind } from '@raven/core'
 import { SettingsRepository } from '@/settings/settingsRepository'
 
-/** How much of the keyed hash a version keeps: 22 base64url characters, 132 bits. */
+// How much of the keyed hash a version keeps: 22 base64url characters, 132 bits.
 const VERSION_LENGTH = 22
 
 type PictureVersionsItemProps = {
@@ -19,11 +19,11 @@ type PictureVersionsAvatarProps = { id: number; avatar: string | null }
 type PictureVersionsArtistProps = {
   id: number
   mbid: string | null
-  /** The picture an owner chose for the artist's page, by its source; null wears the default photo. */
+  // The picture an owner chose for the artist's page, by its source; null wears the default photo.
   background: string | null
 }
 
-/** Where an album's cover comes from and what names it there: the file that embeds it, or a picture's path. */
+// Where an album's cover comes from and what names it there: the file that embeds it, or a picture's path.
 type PictureVersionsAlbumProps = {
   id: number
   cover: { source: string; ref: string; stamp?: string } | null
@@ -53,19 +53,19 @@ export class PictureVersions {
       .slice(0, VERSION_LENGTH)
   }
 
-  /** The version of item `id`'s picture of `kind`, shown from `source` at `ref`. */
+  // The version of item `id`'s picture of `kind`, shown from `source` at `ref`.
   item({ id, kind, source, ref }: PictureVersionsItemProps): string {
     return this.of(`item:${id}:${kind}:${source}:${ref}`)
   }
 
-  /** The version of album `id`'s cover, from `source` at `ref`; null for none. */
+  // The version of album `id`'s cover, from `source` at `ref`; null for none.
   album({ id, cover }: PictureVersionsAlbumProps): string | null {
     return cover == null
       ? null
       : this.of(`album:${id}:${cover.source}:${cover.ref}:${cover.stamp ?? ''}`)
   }
 
-  /** The version of person `id`'s TMDB photo at `photo`; null for none. */
+  // The version of person `id`'s TMDB photo at `photo`; null for none.
   photo({ id, photo }: PictureVersionsPhotoProps): string | null {
     return photo == null ? null : this.of(`person:${id}:tmdb:${photo}`)
   }
@@ -79,7 +79,7 @@ export class PictureVersions {
     return mbid == null ? null : this.of(`artist:${id}:musicbrainz:${mbid}`)
   }
 
-  /** The version of review `id`'s TMDB avatar at `avatar`; null for none. */
+  // The version of review `id`'s TMDB avatar at `avatar`; null for none.
   avatar({ id, avatar }: PictureVersionsAvatarProps): string | null {
     return avatar == null ? null : this.of(`review:${id}:tmdb:${avatar}`)
   }

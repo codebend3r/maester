@@ -1,4 +1,4 @@
-/*
+/**
  * Unit tests have no server. happy-dom's fetch opens a socket to the page's own origin for any
  * call a test leaves unmocked, and prints the refused connection. This one never answers, as a
  * server that has not replied yet, and fails as the browser's does once its request is aborted.

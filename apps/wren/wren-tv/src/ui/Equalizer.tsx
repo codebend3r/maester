@@ -4,10 +4,10 @@ import { View } from 'react-native'
 import { SIZE } from '@/theme/tvTokens'
 import { themedStyles, useWrenTheme } from '@/theme/wrenTheme'
 
-/** The bars' heights, as shares of the mark's height: a still equalizer, as a paused one stands. */
+// The bars' heights, as shares of the mark's height: a still equalizer, as a paused one stands.
 const BARS = [0.55, 1, 0.7] as const
 
-/** How much shorter the bars stand while the music is paused. */
+// How much shorter the bars stand while the music is paused.
 const PAUSED_SHARE = 0.4
 
 const useStyles = themedStyles(() => ({
@@ -22,9 +22,9 @@ const useStyles = themedStyles(() => ({
 }))
 
 type EqualizerProps = {
-  /** Whether the queue's track plays rather than waits, which the bars' height says. */
+  // Whether the queue's track plays rather than waits, which the bars' height says.
   isPlaying: boolean
-  /** Whether it sits over a cover, where it is drawn in the picture's ink. */
+  // Whether it sits over a cover, where it is drawn in the picture's ink.
   isOnPicture?: boolean
 }
 

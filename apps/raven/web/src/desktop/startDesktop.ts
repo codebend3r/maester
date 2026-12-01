@@ -11,7 +11,7 @@ import { useDownloadsHostStore } from '@/stores/downloadsHost'
 type StartDesktopProps = {
   bridge: unknown
   root: HTMLElement
-  /** The window main's player port is posted to. */
+  // The window main's player port is posted to.
   target: Pick<Window, 'addEventListener' | 'removeEventListener'>
 }
 

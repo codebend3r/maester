@@ -5,7 +5,7 @@ import type { LoadingKit, LoadingLayerProps, LoadingProps } from '@/layouts/load
 import { LoadingLayer, LoadingMark } from '@/layouts/LoadingMark'
 import { TV_GUTTER, TV_SIZES } from '@/theme/tvSizes'
 
-/** The mark's size on a TV, read from across the room. */
+// The mark's size on a TV, read from across the room.
 const MARK = { gap: TV_SIZES.space5, markWidth: TV_SIZES.space8 * 2 } as const
 
 /**
@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
 
 export const focusLoading: LoadingKit = { Loading }
 
-/** A TV page's cards on their way: the loading screen's mark, dead centre, over the page's header. */
+// A TV page's cards on their way: the loading screen's mark, dead centre, over the page's header.
 export const FocusLoadingLayer = ({ label }: LoadingLayerProps) => (
   <LoadingLayer {...MARK} label={label} />
 )

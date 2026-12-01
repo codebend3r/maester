@@ -9,7 +9,7 @@ import {
   strategyFor,
 } from '@/serviceWorker/fetchStrategy'
 
-/*
+/**
  * The installed app's service worker, built on its own to `/sw.js` (vite.config.ts). It opens
  * the app instantly and offline from its cached shell and build files, and leaves the account's
  * data and every stream to the network: see `strategyFor`. Typed against the WebWorker library
@@ -26,13 +26,13 @@ const HTTP_CACHE_MODES = { reload: 'reload' } as const
 // Past the HTTP cache, so the kept shell is the server's current page.
 const SHELL_REQUEST: RequestInit = { cache: HTTP_CACHE_MODES.reload }
 
-/*
+/**
  * Its own copy of @shared/http's two names: the page imports that module too, so the build would
  * split it into a chunk the worker imports, and a classic worker script cannot import.
  */
 const HEADERS = { contentType: 'content-type', range: 'range' } as const
 
-/** Keeps the app's index for offline; a failure leaves it for the next navigation to store. */
+// Keeps the app's index for offline; a failure leaves it for the next navigation to store.
 const storeShell = async (): Promise<void> => {
   const cache = await caches.open(CACHE_NAMES.shell)
   await cache.add(new Request(SHELL_PATH, SHELL_REQUEST)).catch(() => undefined)
@@ -57,7 +57,7 @@ const keepShell = async (answer: Response): Promise<void> => {
   await cache.put(SHELL_PATH, answer)
 }
 
-/** The network's page, kept as the shell when it is the app's own; offline, the kept shell. */
+// The network's page, kept as the shell when it is the app's own; offline, the kept shell.
 const answerNavigation = async (event: FetchEvent): Promise<Response> => {
   const answer = await fetch(event.request).catch(() => null)
   if (!answer) {
@@ -78,7 +78,7 @@ const keepAsset = async ({ cache, request, answer }: KeepAssetProps): Promise<vo
   await trimAssets(cache)
 }
 
-/** A hashed build file never changes, so a kept copy is always right. */
+// A hashed build file never changes, so a kept copy is always right.
 const answerAsset = async (event: FetchEvent): Promise<Response> => {
   const cache = await caches.open(CACHE_NAMES.assets)
   const kept = await cache.match(event.request)
@@ -90,7 +90,7 @@ const answerAsset = async (event: FetchEvent): Promise<Response> => {
   return answer
 }
 
-/** The kept copy at once, fetched again behind it; the network's when nothing is kept. */
+// The kept copy at once, fetched again behind it; the network's when nothing is kept.
 const answerFile = async (event: FetchEvent): Promise<Response> => {
   const cache = await caches.open(CACHE_NAMES.files)
   const kept = await cache.match(event.request)

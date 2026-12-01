@@ -4,7 +4,7 @@ import { digest, inSequence, output, project, resources, run, work, write } from
 import { NATIVE_TARGETS } from '@/target'
 import { isRecord } from '@raven/core'
 
-/** Refresh head-specific application sources even when pinned native dependencies came from CI cache. */
+// Refresh head-specific application sources even when pinned native dependencies came from CI cache.
 export const refreshSourceBundle = async () => {
   const bundle = resolve(work, 'source-bundle')
   await mkdir(bundle, { recursive: true })

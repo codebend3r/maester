@@ -8,7 +8,7 @@ import {
 } from '@raven/wren-native'
 import { useMemo } from 'react'
 
-/** What the music host reads of the active server. */
+// What the music host reads of the active server.
 type MusicSession = Pick<WrenSession, 'server' | 'api'>
 
 type TvMusicHostProps = { session: MusicSession }

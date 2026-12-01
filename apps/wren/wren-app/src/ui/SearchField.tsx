@@ -32,11 +32,11 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 type SearchFieldProps = {
   value: string
   onChangeText: (text: string) => void
-  /** Enter: search at once, without waiting for the typing to pause. */
+  // Enter: search at once, without waiting for the typing to pause.
   onSubmit?: () => void
-  /** Cancel: leave the search. Shown while the field holds the focus. */
+  // Cancel: leave the search. Shown while the field holds the focus.
   onCancel?: () => void
-  /** The field inside a list, 42 tall rather than 46. */
+  // The field inside a list, 42 tall rather than 46.
   isCompact?: boolean
   placeholder?: string
   label?: string

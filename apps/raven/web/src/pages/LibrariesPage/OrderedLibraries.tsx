@@ -6,7 +6,7 @@ import type { useLibraryOrdering } from '@/lib/useLibraryOrdering'
 import { LIBRARIES_COPY } from '@/pages/LibrariesPage/copy'
 import styles from '@/pages/LibrariesPage/LibrariesPage.module.scss'
 
-/** Firefox starts no drag that sets no data. */
+// Firefox starts no drag that sets no data.
 const DRAG_DATA_TYPE = 'text/plain'
 
 type ThinLibraryRowProps = {

@@ -5,7 +5,7 @@ import { queryKeys } from '@/query/queryClient'
 type UseChooseArtistBackgroundProps = {
   api: ApiClient
   artistId: number
-  /** Called once the server has taken the choice, as the picker closes. */
+  // Called once the server has taken the choice, as the picker closes.
   onChosen: () => void
   onFailure: (error: unknown) => void
 }

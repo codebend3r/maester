@@ -5,15 +5,15 @@ import { IntegrityFailure } from '@/auth/authFailure'
 import { AuthSessions, accountOf, requireApproved } from '@/auth/authSessions'
 
 export const ACCESS_RECHECK_MS = Symbol('ACCESS_RECHECK_MS')
-/** How often an open SSE or media response checks its account again (D4). */
+// How often an open SSE or media response checks its account again (D4).
 export const DEFAULT_ACCESS_RECHECK_MS = 60_000
 
-/** What one recheck found: access, its loss, or no answer from the account infrastructure. */
+// What one recheck found: access, its loss, or no answer from the account infrastructure.
 const RECHECKS = { allowed: 'allowed', ended: 'ended', unanswered: 'unanswered' } as const
 
 type Recheck = (typeof RECHECKS)[keyof typeof RECHECKS]
 
-/** How a recheck reads a failure, and why. */
+// How a recheck reads a failure, and why.
 type RecheckOutcome = { recheck: Recheck; reason: string }
 
 /**
@@ -102,7 +102,7 @@ export class AccessRechecks {
     })
   }
 
-  /** The membership check one recheck makes, with a warning that names why when it fails. */
+  // The membership check one recheck makes, with a warning that names why when it fails.
   private async recheck({ token }: AccessRechecksRecheckProps): Promise<Recheck> {
     try {
       const session = await this.sessions.authenticate({ token })

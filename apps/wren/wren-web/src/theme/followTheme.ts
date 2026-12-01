@@ -4,10 +4,10 @@ import { MEDIA_QUERIES, followMedia } from '@/theme/media'
 import { systemScheme } from '@/theme/systemScheme'
 import { COLOR_TOKEN_NAMES } from '@/theme/tokens'
 
-/** What the theme's ground is told to the browser through, for its own bars around the page. */
+// What the theme's ground is told to the browser through, for its own bars around the page.
 const THEME_COLOR_METAS = 'meta[name="theme-color"]'
 
-/** Tells the browser the ground of the theme worn, where the stylesheet has been read. */
+// Tells the browser the ground of the theme worn, where the stylesheet has been read.
 const tellGround = (): void => {
   const ground = getComputedStyle(document.documentElement)
     .getPropertyValue(COLOR_TOKEN_NAMES.ground)
@@ -18,7 +18,7 @@ const tellGround = (): void => {
   })
 }
 
-/** Puts the theme the kept choice and the device ask for on the page, as the root's `data-theme`. */
+// Puts the theme the kept choice and the device ask for on the page, as the root's `data-theme`.
 const wearTheme = (): void => {
   document.documentElement.dataset.theme = themeFor({
     choice: useWrenPrefs.getState(),

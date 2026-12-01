@@ -65,13 +65,13 @@ import { TV_DESIGN_WIDTH } from '@raven/native/headless'
 import { TV_GUTTER, TV_SIZES, tvSize } from '@/theme/tvSizes'
 import { themedStyles } from '@/theme/useTheme'
 
-/** Shelves drawn before any scroll, and the shelves a scroll toward the end adds. */
+// Shelves drawn before any scroll, and the shelves a scroll toward the end adds.
 const SHELF_WINDOW = { first: 3, step: 2 } as const
 
-/** Cards drawn in a row before any scroll, and the cards a scroll toward its end adds. */
+// Cards drawn in a row before any scroll, and the cards a scroll toward its end adds.
 const CARD_WINDOW = { first: 8, step: 4 } as const
 
-/** The room a shelf brought into view keeps from the view's edge: the shelves' own gap. */
+// The room a shelf brought into view keeps from the view's edge: the shelves' own gap.
 const SHELF_MARGIN = TV_SIZES.space4
 
 /**
@@ -220,10 +220,10 @@ const ShelfTitle = ({ shelf, onOpenLibrary, onOpenContinue, onTurnOrder }: Shelf
 
 type PlaceOfProps = { shelf: ShelfView; card: ShelfCard }
 
-/** Where a card sits on its screen: one title can sit on two shelves, as Continue watching's do. */
+// Where a card sits on its screen: one title can sit on two shelves, as Continue watching's do.
 const placeOf = ({ shelf, card }: PlaceOfProps): string => `${shelf.key}/${card.key}`
 
-/** A shelf with no cards: its line in place of the row. */
+// A shelf with no cards: its line in place of the row.
 const EmptyRow = () => {
   const styles = useStyles()
   return <Text style={styles.notice}>{NOTHING_HERE}</Text>
@@ -231,7 +231,7 @@ const EmptyRow = () => {
 
 type CardsRowProps = ShelfProps
 
-/** A shelf's row of cards, a band the remote comes into on a card. */
+// A shelf's row of cards, a band the remote comes into on a card.
 const CardsRow = ({ shelf, onOpen, isFirst = false }: CardsRowProps) => {
   const { isOpening } = useOpeningFocus()
   const cardWindow = useScrollWindow({
@@ -267,7 +267,7 @@ const CardsRow = ({ shelf, onOpen, isFirst = false }: CardsRowProps) => {
   )
 }
 
-/** The columns of Continue watching's grid on a TV: three rows of two. */
+// The columns of Continue watching's grid on a TV: three rows of two.
 const GRID_COLUMNS = 2
 
 /**
@@ -292,7 +292,7 @@ const useMeasuredWidth = () => {
 
 type ColumnWidthOfProps = { width: number; columns: number }
 
-/** A column's width, rounded down: tvOS rounds to whole pixels, and two halves a fraction too wide wrapped to one column. */
+// A column's width, rounded down: tvOS rounds to whole pixels, and two halves a fraction too wide wrapped to one column.
 const columnWidthOf = ({ width, columns }: ColumnWidthOfProps): number =>
   Math.floor((width - TV_SIZES.space5 * (columns - 1)) / columns)
 

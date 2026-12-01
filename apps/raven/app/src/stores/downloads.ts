@@ -40,17 +40,17 @@ import { prepareAhead } from '@/downloads/prepareAhead'
 import { reconcileDisk } from '@/downloads/reconcileDisk'
 import { useDownloadProgress } from '@/stores/downloadProgress'
 
-/** The key the downloads are stored under in AsyncStorage. */
+// The key the downloads are stored under in AsyncStorage.
 export const DOWNLOADS_KEY = 'raven.downloads'
 
 export type DownloadProps = {
   serverId: string
   group: AskedGroup
-  /** The library the page or card asked from, filed on the group; null when it did not know. */
+  // The library the page or card asked from, filed on the group; null when it did not know.
   library: DownloadLibrary | null
-  /** The group's poster or cover, saved beside each file; null for none. */
+  // The group's poster or cover, saved beside each file; null for none.
   artUri: string | null
-  /** The show's or movie's title art, saved beside each file; null for none. */
+  // The show's or movie's title art, saved beside each file; null for none.
   logoUri: string | null
   items: readonly DownloadRequest[]
 }
@@ -61,7 +61,7 @@ type GroupProps = { groupKey: string }
 
 type MoveProps = {
   key: string
-  /** The queued entry to go before; null for the end of the queue. */
+  // The queued entry to go before; null for the end of the queue.
   before: string | null
 }
 
@@ -77,31 +77,31 @@ type DownloadsState = {
    * kept before they had owners read back with none, and the first account to sign in claims them.
    */
   ownerId: string | null
-  /** Each download by `downloadKeyOf`. */
+  // Each download by `downloadKeyOf`.
   entries: Record<string, DownloadEntry>
   device: DownloadDevice
-  /** Whether the queue is being fetched now, one file at a time, so the queue's order is the order they land in. */
+  // Whether the queue is being fetched now, one file at a time, so the queue's order is the order they land in.
   isRunning: boolean
-  /** How many times anything was queued, which stamps each queuing with its own `stamp`. */
+  // How many times anything was queued, which stamps each queuing with its own `stamp`.
   stamps: number
-  /** Whether the queued copies behind the one downloading are being asked for. */
+  // Whether the queued copies behind the one downloading are being asked for.
   isPreparingAhead: boolean
-  /** Aborts each running fetch, by its download's key. */
+  // Aborts each running fetch, by its download's key.
   controllers: ReadonlyMap<string, AbortController>
   /**
    * Queues what is not on the device or on its way already, and fetches it; resolves once the
    * fetches it started are done. One already downloaded stays in the group it came with.
    */
   download: (props: DownloadProps) => Promise<void>
-  /** Starts fetching what is queued, as after a relaunch; resolves once the queue is empty. */
+  // Starts fetching what is queued, as after a relaunch; resolves once the queue is empty.
   resume: () => Promise<void>
-  /** Stops a download on its way and lets go of it and its bytes. */
+  // Stops a download on its way and lets go of it and its bytes.
   cancel: (props: KeyProps) => Promise<void>
-  /** Queues a failed download again. */
+  // Queues a failed download again.
   retry: (props: KeyProps) => Promise<void>
-  /** Deletes a download and its files. */
+  // Deletes a download and its files.
   remove: (props: KeyProps) => Promise<void>
-  /** Deletes every download of a group, a show's season or an album. */
+  // Deletes every download of a group, a show's season or an album.
   removeGroup: (props: GroupProps) => Promise<void>
   removeAll: () => Promise<void>
   /**
@@ -109,7 +109,7 @@ type DownloadsState = {
    * is downloading or preparing, or to put one before it: the one running stays first.
    */
   move: (props: MoveProps) => void
-  /** Writes each library's lock as the server now lists it onto the downloads filed under it. */
+  // Writes each library's lock as the server now lists it onto the downloads filed under it.
   refreshLocks: (props: RefreshLocksProps) => void
   /**
    * Claims the downloads for `accountId`, signed in, when they have no owner; removes them all
@@ -144,13 +144,13 @@ const UNREACHABLE = failedWith(DOWNLOAD_COPY.unreachable)
 export const useDownloads = create<DownloadsState>()(
   persist(
     (set, get) => {
-      /** The entry as it is now, if it is still the queuing `entry` was read from. */
+      // The entry as it is now, if it is still the queuing `entry` was read from.
       const currentOf = (entry: DownloadEntry): DownloadEntry | null => {
         const now = get().entries[keyOfEntry(entry)]
         return now !== undefined && now.stamp === entry.stamp ? now : null
       }
 
-      /** Writes `change` onto the entry, unless it was let go of or queued again meanwhile. */
+      // Writes `change` onto the entry, unless it was let go of or queued again meanwhile.
       const updateEntry = ({ entry, change }: EntryUpdate): void => {
         const now = currentOf(entry)
         if (now === null) return
@@ -159,7 +159,7 @@ export const useDownloads = create<DownloadsState>()(
         }))
       }
 
-      /** The queue in its order: what is waiting, first place first. */
+      // The queue in its order: what is waiting, first place first.
       const queued = (): DownloadEntry[] =>
         Object.values(get().entries)
           .filter(isQueued)
@@ -167,7 +167,7 @@ export const useDownloads = create<DownloadsState>()(
 
       type ControllerProps = { key: string; controller: AbortController | null }
 
-      /** Holds the fetch's controller under its key, or lets go of it. */
+      // Holds the fetch's controller under its key, or lets go of it.
       const setController = ({ key, controller }: ControllerProps): void => {
         set((state) => {
           const kept = [...state.controllers].filter(([each]) => each !== key)
@@ -177,7 +177,7 @@ export const useDownloads = create<DownloadsState>()(
         })
       }
 
-      /** Fetches the queued downloads one after another, first place first, until none is left. */
+      // Fetches the queued downloads one after another, first place first, until none is left.
       const runQueue = async (): Promise<void> => {
         const [next] = queued()
         if (next === undefined) return
@@ -206,7 +206,7 @@ export const useDownloads = create<DownloadsState>()(
               })
         setController({ key, controller: null })
         const now = currentOf(next)
-        /*
+        /**
          * Let go of while it downloaded, what it wrote goes too, and a failure leaves nothing.
          * Let go of and queued again, the folder is the newer fetch's, and this one lands nowhere.
          */
@@ -232,7 +232,7 @@ export const useDownloads = create<DownloadsState>()(
         }
       }
 
-      /** Starts asking ahead unless it already runs; it ends on its own with the queue. */
+      // Starts asking ahead unless it already runs; it ends on its own with the queue.
       const startPreparingAhead = (): void => {
         if (get().isPreparingAhead) return
         set({ isPreparingAhead: true })
@@ -254,7 +254,7 @@ export const useDownloads = create<DownloadsState>()(
 
       type DropProps = { keys: readonly string[] }
 
-      /** Deletes the downloads `keys` names, stopping any on its way, and their folders. */
+      // Deletes the downloads `keys` names, stopping any on its way, and their folders.
       const drop = async ({ keys }: DropProps): Promise<void> => {
         const { entries, device, controllers } = get()
         const gone = keys.flatMap((key) => {

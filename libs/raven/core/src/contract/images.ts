@@ -11,7 +11,7 @@ import {
   literal,
 } from '@/schema'
 
-/** A logo is the title drawn as art, on a clear ground, for a movie's or show's page. */
+// A logo is the title drawn as art, on a clear ground, for a movie's or show's page.
 export const ITEM_IMAGE_KINDS = {
   poster: 'poster',
   backdrop: 'backdrop',
@@ -21,7 +21,7 @@ export const ITEM_IMAGE_KINDS = {
 
 export const isItemImageKind = oneOf(Object.values(ITEM_IMAGE_KINDS))
 
-/** The pictures an item can have. */
+// The pictures an item can have.
 export type ItemImageKind = Infer<typeof isItemImageKind>
 
 /**
@@ -42,7 +42,7 @@ export type PosterWidth = Infer<typeof isPosterWidth>
 
 export const POSTER_WIDTHS = isPosterWidth.values
 
-/** A backdrop's own width: what the server keeps and serves it at. */
+// A backdrop's own width: what the server keeps and serves it at.
 export const BACKDROP_OWN_WIDTH = 1280
 
 /**
@@ -53,7 +53,7 @@ export const BACKDROP_OWN_WIDTH = 1280
  */
 export const CDN_POSTER_WIDTHS = [120, 160, 200, 240, 280, 320, 380, 440, POSTER_OWN_WIDTH] as const
 
-/** The widths a backdrop is asked of an image CDN at, narrowest first, up to its own. */
+// The widths a backdrop is asked of an image CDN at, narrowest first, up to its own.
 export const CDN_BACKDROP_WIDTHS = [480, 640, 800, 960, 1120, BACKDROP_OWN_WIDTH] as const
 
 /**
@@ -64,38 +64,38 @@ export const CDN_BACKDROP_WIDTHS = [480, 640, 800, 960, 1120, BACKDROP_OWN_WIDTH
 export const posterWidthFrom = (param: unknown): PosterWidth | null =>
   POSTER_WIDTHS.find((width) => String(width) === param) ?? null
 
-/** Where a picture comes from: a file beside the media, or TMDB. */
+// Where a picture comes from: a file beside the media, or TMDB.
 export const IMAGE_SOURCES = { local: 'local', tmdb: 'tmdb' } as const
 
-/** One picture a movie or show could show: a file beside the media, or one of TMDB's. */
+// One picture a movie or show could show: a file beside the media, or one of TMDB's.
 export const isImageOption = object({
   source: oneOf(Object.values(IMAGE_SOURCES)),
-  /** The file's path for `local`; TMDB's path for `tmdb`, served through `imageOptionUrl`. */
+  // The file's path for `local`; TMDB's path for `tmdb`, served through `imageOptionUrl`.
   ref: isString,
   width: nullable(isNumber),
   height: nullable(isNumber),
-  /** ISO 639-1, or null for a picture with no text. */
+  // ISO 639-1, or null for a picture with no text.
   language: nullable(isString),
-  /** Whether the item shows this one now. */
+  // Whether the item shows this one now.
   current: isBoolean,
 })
 
 export type ImageOption = Infer<typeof isImageOption>
 
-/** Everything a movie or show could show as its poster, backdrop and logo. */
+// Everything a movie or show could show as its poster, backdrop and logo.
 export const isItemImageOptions = object({
   poster: listOf(isImageOption),
   backdrop: listOf(isImageOption),
-  /** TMDB's PNG logos. */
+  // TMDB's PNG logos.
   logo: listOf(isImageOption),
 })
 
 export type ItemImageOptions = Infer<typeof isItemImageOptions>
 
-/** The pictures Edit images can choose: the ones `ItemImageOptions` offers. */
+// The pictures Edit images can choose: the ones `ItemImageOptions` offers.
 export type ChoosableImageKind = keyof ItemImageOptions
 
-/** What Edit images picks: one of TMDB's pictures, or the one beside the media. */
+// What Edit images picks: one of TMDB's pictures, or the one beside the media.
 export const isImageChoice = union(
   object({ source: literal(IMAGE_SOURCES.tmdb), ref: isString }),
   object({ source: literal(IMAGE_SOURCES.local) }),
@@ -111,13 +111,13 @@ export const isLibraryImageChoice = object({ libraryId: isNumber, choice: isImag
 
 export type LibraryImageChoice = Infer<typeof isLibraryImageChoice>
 
-/** The query Edit images is asked with: the library whose cards' pictures it chooses. */
+// The query Edit images is asked with: the library whose cards' pictures it chooses.
 export const ITEM_QUERY_PARAMS = { library: 'library' } as const
 
-/** Where the server serves TMDB's pictures from its own cache: `${IMAGE_CACHE_PATH}/poster/<tmdb path>`. */
+// Where the server serves TMDB's pictures from its own cache: `${IMAGE_CACHE_PATH}/poster/<tmdb path>`.
 export const IMAGE_CACHE_PATH = '/api/images'
 
-/** The query parameter a thumbnail's or an avatar's version rides in, so a new one is a new address. */
+// The query parameter a thumbnail's or an avatar's version rides in, so a new one is a new address.
 export const PICTURE_VERSION_PARAM = 'v'
 
 export const PICTURE_PARAMS = { id: 'id', kind: 'kind', version: 'version', key: 'key' } as const
@@ -131,7 +131,7 @@ export const PICTURE_PATHS = {
   item: '/api/pictures/items/:id/:kind/:version',
   photo: '/api/pictures/people/:id/:version',
   artist: '/api/pictures/artists/:id/:version',
-  /** One option for an artist's background, by its key. */
+  // One option for an artist's background, by its key.
   artistBackground: '/api/pictures/artists/:id/backgrounds/:key',
   album: '/api/pictures/albums/:id/:version',
 } as const

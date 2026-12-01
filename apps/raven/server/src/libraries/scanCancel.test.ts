@@ -26,7 +26,7 @@ describe('cancelling a scan', () => {
   }
   const asAdmin = injectAs
 
-  /** A new library of the three clips, its first full scan finished. */
+  // A new library of the three clips, its first full scan finished.
   const scannedLibrary = async (name: string) => {
     const created = await asAdmin({ app: app(), cookie: state.admin })({
       method: 'POST',

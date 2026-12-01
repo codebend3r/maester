@@ -29,15 +29,15 @@ import {
 import { usePlayerPrefs } from '@/stores/playerPrefs'
 import styles from '@/components/AudioHost/AudioHost.module.scss'
 
-/** What the elements ask for when their sound goes through Web Audio, which reads only CORS media. */
+// What the elements ask for when their sound goes through Web Audio, which reads only CORS media.
 const CROSS_ORIGIN = 'anonymous'
 
-/** Plays, and lets a refused play go: the browser says why in its own events. */
+// Plays, and lets a refused play go: the browser says why in its own events.
 const playQuietly = (element: HTMLMediaElement): void => {
   ;(element.play() ?? Promise.resolve()).catch(() => undefined)
 }
 
-/** What the browser's media session is told for each state; `none` while nothing is loaded. */
+// What the browser's media session is told for each state; `none` while nothing is loaded.
 const SESSION_STATES = {
   empty: 'none',
   loading: 'playing',
@@ -78,11 +78,11 @@ const useTrackSource = ({ api, track }: UseTrackSourceProps): string | null => {
 
 type UseLevelledVolumeProps = {
   ref: ElementRef
-  /** The track the element holds; null for none. */
+  // The track the element holds; null for none.
   track: Track | null
 }
 
-/** Sets an element's volume to the prefs' times its track's levelling factor. */
+// Sets an element's volume to the prefs' times its track's levelling factor.
 const useLevelledVolume = ({ ref, track }: UseLevelledVolumeProps) => {
   const volume = usePlayerPrefs((prefs) => prefs.volume)
   const isMuted = usePlayerPrefs((prefs) => prefs.muted)
@@ -103,7 +103,7 @@ type UsePreloadProps = {
   loads: RefObject<ElementLoads>
 }
 
-/** Loads the next track into the element that does not lead, so the swap at the end is near gapless, or a fade can start it. */
+// Loads the next track into the element that does not lead, so the swap at the end is near gapless, or a fade can start it.
 const usePreload = ({ ref, id, src, loads }: UsePreloadProps) => {
   useEffect(() => {
     const element = ref.current
@@ -126,11 +126,11 @@ const usePreload = ({ ref, id, src, loads }: UsePreloadProps) => {
 type UseMediaSessionProps = {
   api: ApiClient
   track: Track | null
-  /** How fast the track plays, so the lock screen's clock runs with it. */
+  // How fast the track plays, so the lock screen's clock runs with it.
   rate: number
 }
 
-/** Tells the browser's media session what plays, so the lock screen and the media keys show and drive it. */
+// Tells the browser's media session what plays, so the lock screen and the media keys show and drive it.
 const useMediaSession = ({ api, track, rate }: UseMediaSessionProps) => {
   const state = useAudioQueue((store) => store.state)
   const position = useAudioQueue((store) => store.position)
@@ -187,17 +187,17 @@ const useMediaSession = ({ api, track, rate }: UseMediaSessionProps) => {
 }
 
 type UseAudioElementProps = {
-  /** The element that leads: the one playing the queue's track. */
+  // The element that leads: the one playing the queue's track.
   ref: ElementRef
-  /** Both elements, whose events are heard while each leads. */
+  // Both elements, whose events are heard while each leads.
   elements: readonly [ElementRef, ElementRef]
-  /** The playing track's id; null for none. */
+  // The playing track's id; null for none.
   id: number | null
-  /** The playing track's address; null for none, and while its ticket is on its way. */
+  // The playing track's address; null for none, and while its ticket is on its way.
   src: string | null
-  /** Where the track starts: an audiobook's saved spot, else 0; null while that is being read. */
+  // Where the track starts: an audiobook's saved spot, else 0; null while that is being read.
   start: number | null
-  /** How fast it plays: an audiobook's chosen speed, else 1. */
+  // How fast it plays: an audiobook's chosen speed, else 1.
   rate: number
   loads: RefObject<ElementLoads>
   play: (element: HTMLMediaElement) => void
@@ -278,7 +278,7 @@ const useAudioElement = ({
       position: element.currentTime,
       duration: Number.isFinite(element.duration) ? element.duration : null,
     })
-  /** Hears `listen` from the leading element only: the other one preloads, or fades in. */
+  // Hears `listen` from the leading element only: the other one preloads, or fades in.
   const fromLead =
     (listen: (element: HTMLAudioElement) => void) =>
     (element: HTMLAudioElement): void => {
@@ -305,7 +305,7 @@ const useAudioElement = ({
 
 type AudioHostProps = {
   api: ApiClient
-  /** Where the device left a song, which it starts from; none starts every song at its top. */
+  // Where the device left a song, which it starts from; none starts every song at its top.
   deviceSpotOf?: DeviceSpotOf
 }
 

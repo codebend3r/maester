@@ -9,7 +9,7 @@ export const ARCHITECTURES = {
   x64: 'x64',
 } as const satisfies Record<string, NodeJS.Architecture>
 
-/** The native builds raven ships, named as their `resources/<target>` folder. */
+// The native builds raven ships, named as their `resources/<target>` folder.
 export const NATIVE_TARGETS = { darwinArm64: 'darwin-arm64', win32X64: 'win32-x64' } as const
 
 export type NativeTarget = (typeof NATIVE_TARGETS)[keyof typeof NATIVE_TARGETS]
@@ -19,7 +19,7 @@ type NativeTargetOfProps = {
   arch: NodeJS.Architecture
 }
 
-/** The target this process can load, or null on a platform raven has no build for. */
+// The target this process can load, or null on a platform raven has no build for.
 export const nativeTargetOf = ({ platform, arch }: NativeTargetOfProps): NativeTarget | null => {
   if (platform === PLATFORMS.darwin && arch === ARCHITECTURES.arm64)
     return NATIVE_TARGETS.darwinArm64
@@ -29,7 +29,7 @@ export const nativeTargetOf = ({ platform, arch }: NativeTargetOfProps): NativeT
 
 const ADDON_FILE = 'raven_mpv.node'
 
-/** The addon built in this checkout for the running process; throws where raven has no build. */
+// The addon built in this checkout for the running process; throws where raven has no build.
 export const localAddonPath = (): string => {
   const target = nativeTargetOf({ platform: process.platform, arch: process.arch })
   if (target === null) throw new Error(`No raven mpv build for ${process.platform} ${process.arch}`)

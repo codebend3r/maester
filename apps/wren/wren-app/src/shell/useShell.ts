@@ -6,13 +6,13 @@ import { type Chrome, chromeOf } from '@/shell/chrome'
 import { type PageInsets, pageInsetsOf, toastOffsetOf } from '@/shell/pageInsets'
 import { useFormFactor } from '@/theme/wrenTheme'
 
-/** The chrome around the screen showing now. */
+// The chrome around the screen showing now.
 export const useChrome = (): Chrome => {
   const [screen = ''] = useSegments()
   return chromeOf({ screen })
 }
 
-/** Whether a track is queued, so the mini player or the tablet's player bar shows. */
+// Whether a track is queued, so the mini player or the tablet's player bar shows.
 const useHasPlayer = (): boolean => useAudioQueue(hasPlayingTrackOf)
 
 /**
@@ -28,7 +28,7 @@ export const usePageInsets = (): PageInsets => {
   return pageInsetsOf({ safe, formFactor, chrome, hasPlayer })
 }
 
-/** How far above the screen's foot a toast floats, clear of whichever bars show. */
+// How far above the screen's foot a toast floats, clear of whichever bars show.
 export const useToastOffset = (): number => {
   const { bottom } = useSafeAreaInsets()
   const formFactor = useFormFactor()

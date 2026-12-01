@@ -27,7 +27,7 @@ import {
 import { BROWSER_DOWNLOAD_COPY } from '@/browserDownloads/copy'
 import { HTTP_STATUSES } from '@shared/http'
 
-/** The server calls an expansion makes, so a test answers them from a table. */
+// The server calls an expansion makes, so a test answers them from a table.
 export type ExpandApi = Pick<ApiClient, 'getMedia' | 'getItem' | 'listSagas' | 'getLibrary'>
 
 export type ExpandedFile = {
@@ -36,7 +36,7 @@ export type ExpandedFile = {
   group: DownloadGroup
   artwork: DownloadArtwork
   library: DownloadLibrary
-  /** The item whose poster and title art the file wears, its show's for an episode; null for none. */
+  // The item whose poster and title art the file wears, its show's for an episode; null for none.
   titleItemId: number | null
   facts: DownloadFacts
 }
@@ -49,7 +49,7 @@ export type Expansion =
 
 type ItemDraftProps = { api: ExpandApi; details: ItemDetails }
 
-/** An item's title, a show's seasons read one after another, each for its episodes. */
+// An item's title, a show's seasons read one after another, each for its episodes.
 const draftOfDetails = async ({ api, details }: ItemDraftProps): Promise<TitleDraft | null> => {
   const seasons = await seasonIdsOf(details).reduce<Promise<ItemDetails[]>>(
     async (previous, itemId) => [...(await previous), await api.getItem(itemId)],
@@ -60,7 +60,7 @@ const draftOfDetails = async ({ api, details }: ItemDraftProps): Promise<TitleDr
 
 type DraftOfProps = { api: ExpandApi; target: DownloadTarget }
 
-/** The title a target names, as core files it, or null when the server has none of it left. */
+// The title a target names, as core files it, or null when the server has none of it left.
 const draftOf = async ({ api, target }: DraftOfProps): Promise<TitleDraft | null> => {
   switch (target.kind) {
     case DOWNLOAD_TARGET_KINDS.media:
@@ -89,7 +89,7 @@ const refusal = (message: string): Expansion => ({
   message,
 })
 
-/** Why the server would not list a title: its PIN, the account, a title that is gone, or no answer. */
+// Why the server would not list a title: its PIN, the account, a title that is gone, or no answer.
 const failureOf = (error: unknown): Expansion => {
   if (isLockedError(error)) {
     return { ok: false, reason: EXPAND_REASONS.locked, message: BROWSER_DOWNLOAD_COPY.locked }
@@ -104,13 +104,13 @@ const failureOf = (error: unknown): Expansion => {
 type ExpandTargetProps = {
   api: ExpandApi
   target: DownloadTarget
-  /** Whether a file is already downloaded or on its way, so it is not asked for twice. */
+  // Whether a file is already downloaded or on its way, so it is not asked for twice.
   shouldSkip: (mediaId: number) => boolean
 }
 
 type FilesOfProps = { api: ExpandApi; draft: TitleDraft; kept: readonly TitleEntry[] }
 
-/** Each library is read once, however many files it holds. */
+// Each library is read once, however many files it holds.
 const filesOf = async ({ api, draft, kept }: FilesOfProps): Promise<ExpandedFile[]> => {
   const libraryIds = [...new Set(kept.map(({ media }) => media.libraryId))]
   const libraries = await Promise.all(libraryIds.map((libraryId) => api.getLibrary(libraryId)))

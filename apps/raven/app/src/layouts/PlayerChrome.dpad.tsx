@@ -61,10 +61,10 @@ import {
   Heading,
 } from '@/layouts/PlayerParts.dpad'
 
-/** The navigator actions a back press sends, which clear the controls before they leave. */
+// The navigator actions a back press sends, which clear the controls before they leave.
 export const BACK_ACTIONS = { goBack: 'GO_BACK', pop: 'POP' } as const
 
-/** What hears each of the remote's presses. */
+// What hears each of the remote's presses.
 type RemoteResponder = (event: TVRemoteEvent) => void
 
 /**
@@ -93,11 +93,11 @@ type ControlsProps = Pick<
   | 'chapters'
   | 'onBack'
 > & {
-  /** Whether the remote is the controls': each time it comes to them the line asks for the focus. */
+  // Whether the remote is the controls': each time it comes to them the line asks for the focus.
   hasRemote: boolean
-  /** Skip intro, after its card has prompted, while the video is still inside the intro; null otherwise. */
+  // Skip intro, after its card has prompted, while the video is still inside the intro; null otherwise.
   intro: IntroOffer | null
-  /** A skip either way, by the chrome's one ladder. */
+  // A skip either way, by the chrome's one ladder.
   onSkip: (direction: SkipStep['direction']) => void
   onScrubbing: (isScrubbing: boolean) => void
   onPicking: (isPicking: boolean) => void
@@ -106,7 +106,7 @@ type ControlsProps = Pick<
 
 type LiftedSubtitleStyleOfProps = {
   style: VideoSurface['subtitleStyle']
-  /** How far the controls reach up from the bottom of the screen, in points; 0 while hidden. */
+  // How far the controls reach up from the bottom of the screen, in points; 0 while hidden.
   lift: number
 }
 
@@ -153,7 +153,7 @@ const Controls = ({
   const styles = useDpadChromeStyles()
   // The chapters open as the remote reaches their strip below the buttons, and fold as it goes back up.
   const [isChaptersOpen, setChaptersOpen] = useState(false)
-  /*
+  /**
    * Brought back while they fade out, the controls are still drawn, and the hidden state's
    * catcher, which had the focus, goes: the line asks again. While the up next card is offered
    * its Play now has the remote, and the line takes it back as the card goes.
@@ -293,7 +293,7 @@ const Controls = ({
 
 type ControlsCatcherProps = { onPress: () => void }
 
-/** While the controls are hidden, the one thing on screen to hold the remote's focus. */
+// While the controls are hidden, the one thing on screen to hold the remote's focus.
 const ControlsCatcher = ({ onPress }: ControlsCatcherProps) => {
   const catcher: Focusable = useRef(null)
   useFocusOnMount({ view: catcher })
@@ -310,13 +310,13 @@ const ControlsCatcher = ({ onPress }: ControlsCatcherProps) => {
 
 type ShownKeyOfProps = ShownMark & { count: number }
 
-/** What tells one showing of the middle mark from the next: a flash counts, so the same twice starts afresh. */
+// What tells one showing of the middle mark from the next: a flash counts, so the same twice starts afresh.
 const shownKeyOf = ({ mark, isFading, count }: ShownKeyOfProps): string =>
   isFading ? `${mark}:${count}` : mark
 
 type DpadPlayerProps = PlayerChromeProps
 
-/** The last press's flash in the middle, counted so the same one twice starts afresh. */
+// The last press's flash in the middle, counted so the same one twice starts afresh.
 type CountedFlash = Flash & { count: number }
 
 /**
@@ -393,7 +393,7 @@ const DpadPlayer = ({
     if (!isVisible) isScrubbing.current = false
   }, [isVisible, isOnButtons])
 
-  /*
+  /**
    * Back clears the controls first, for an unobstructed picture, and only a second press leaves.
    * The navigator holds the pop (`usePreventRemove`), never `BackHandler`, which would take Menu
    * from tvOS's native stack. A picker's open list is its own to close, and anything but a pop
@@ -543,7 +543,7 @@ const PLAYER_VIEWS = {
   [SURFACE_STATES.ready]: DpadPlayer,
 } as const satisfies Record<SurfaceState, ComponentType<PlayerChromeProps>>
 
-/** The TV's notice while there is nothing to play, then raven's controls over the video. */
+// The TV's notice while there is nothing to play, then raven's controls over the video.
 const PlayerChrome = (props: PlayerChromeProps) => {
   const PlayerView = PLAYER_VIEWS[surfaceStateOf(props.surface)]
   return <PlayerView {...props} />

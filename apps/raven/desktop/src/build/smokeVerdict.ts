@@ -38,7 +38,7 @@ type SmokeGapsProps = {
   version: string
 }
 
-/** The needles the new log lines still lack for a stage, in order: [] when the stage passed. */
+// The needles the new log lines still lack for a stage, in order: [] when the stage passed.
 export const smokeGaps = ({ lines, stage, version }: SmokeGapsProps): string[] => {
   const failure = lines.find((line) => line.includes(ENGINE_FAILED)) ?? null
   return needlesFor({ stage, version })
@@ -54,7 +54,7 @@ type WithoutTestHooksProps = {
   env: Readonly<Record<string, string | undefined>>
 }
 
-/** The environment a person launches with: a packaged app reads no test hook, and the smoke passes none. */
+// The environment a person launches with: a packaged app reads no test hook, and the smoke passes none.
 export const withoutTestHooks = ({ env }: WithoutTestHooksProps): Record<string, string> =>
   Object.fromEntries(
     Object.entries(env).flatMap(([name, value]) =>
@@ -96,18 +96,18 @@ export const SMOKE_STOP_NAMES = {
   [DESKTOP_PLATFORMS.windows]: 'WM_CLOSE',
 } as const satisfies Record<DesktopPlatform, string>
 
-/** The folder Electron's userData sits in, `%APPDATA%` on Windows. */
+// The folder Electron's userData sits in, `%APPDATA%` on Windows.
 const RAVEN_DATA = 'raven'
 
 type SmokePathsForProps = {
   platform: DesktopPlatform
   project: string
   home: string
-  /** `%APPDATA%`, which Windows sets; unused on macOS. */
+  // `%APPDATA%`, which Windows sets; unused on macOS.
   appData: string | undefined
 }
 
-/** The packaged app to look for, the executable to launch and the folder its log goes to. */
+// The packaged app to look for, the executable to launch and the folder its log goes to.
 export const smokePathsFor = ({ platform, project, home, appData }: SmokePathsForProps) => {
   switch (platform) {
     case DESKTOP_PLATFORMS.mac: {
@@ -143,10 +143,10 @@ export const smokePathsFor = ({ platform, project, home, appData }: SmokePathsFo
   }
 }
 
-/** What `tasklist /FO CSV /NH` prints a process's line with: its image name, quoted. */
+// What `tasklist /FO CSV /NH` prints a process's line with: its image name, quoted.
 const RAVEN_TASK = `"${WINDOWS_EXE}",`
 
-/** Whether `tasklist /FO CSV /NH` lists a Raven; with none it prints only an INFO line. */
+// Whether `tasklist /FO CSV /NH` lists a Raven; with none it prints only an INFO line.
 export const isRavenListed = (tasklist: string): boolean =>
   tasklist
     .split(/\r?\n/)

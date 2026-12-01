@@ -17,7 +17,7 @@ import { ROUTE_TARGETS, hrefOf } from '@/routes'
 import { LIBRARIES_COPY } from '@/screens/copy'
 import { useLibraryCardWork } from '@/screens/libraryCardWork'
 
-/** What every card is drawn from, whoever's it is. */
+// What every card is drawn from, whoever's it is.
 type LibraryEntryProps = {
   api: ApiClient
   library: Library
@@ -26,7 +26,7 @@ type LibraryEntryProps = {
   onToggle: () => void
 }
 
-/** A card's Pin toggle in the web's words, or null where the account cannot pin. */
+// A card's Pin toggle in the web's words, or null where the account cannot pin.
 const useCardPin = (library: Library): LibraryCardPin | null => {
   const pin = usePinToggle(library.id)
   return (
@@ -70,7 +70,7 @@ type LibraryCardsProps = {
   notice: string | null
 }
 
-/** The cards, stacked full width under the title and counts, each opening its library. */
+// The cards, stacked full width under the title and counts, each opening its library.
 const LibraryCards = ({ session, libraries, notice }: LibraryCardsProps) => {
   const router = useRouter()
   const ownerId = useOwnerId(session)
@@ -120,7 +120,7 @@ const LibraryCards = ({ session, libraries, notice }: LibraryCardsProps) => {
   )
 }
 
-/** What the page draws: the mark while the libraries are read, then their cards. */
+// What the page draws: the mark while the libraries are read, then their cards.
 const LIBRARIES_VIEW_KEYS = { loading: 'loading', cards: 'cards' } as const
 
 type LibrariesViewProps = {

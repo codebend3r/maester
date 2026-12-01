@@ -98,7 +98,7 @@ const RatingItem = ({ rating }: RatingItemProps) => {
 
 type BadgeShapeProps = { isBare: boolean; isNamed: boolean }
 
-/** The badge's frame: the score alone, the score and its scale, or both and the label. */
+// The badge's frame: the score alone, the score and its scale, or both and the label.
 const badgeShape = ({ isBare, isNamed }: BadgeShapeProps): string => {
   if (isBare) return styles.badgeBare ?? ''
   if (!isNamed) return styles.badgeUnnamed ?? ''
@@ -140,11 +140,11 @@ export const RatingBadge = ({ rating, isBare = false }: RatingBadgeProps) => {
 type ScoreFactProps = {
   ratings: readonly Rating[]
   source: RatingSource
-  /** The card's own fact class, so the score sits in its line of facts. */
+  // The card's own fact class, so the score sits in its line of facts.
   className: string | undefined
 }
 
-/** A card's score as one of its facts: `source`'s, else TMDB's, else nothing. */
+// A card's score as one of its facts: `source`'s, else TMDB's, else nothing.
 export const ScoreFact = ({ ratings, source, className }: ScoreFactProps) => {
   const score = pickScore({ ratings, source })
   return (
@@ -156,7 +156,7 @@ export const ScoreFact = ({ ratings, source, className }: ScoreFactProps) => {
   )
 }
 
-/** The panel at an item header's size, or cut down to a row's line of facts. */
+// The panel at an item header's size, or cut down to a row's line of facts.
 export const PANEL_SIZES = { full: 'full', mini: 'mini' } as const
 
 type PanelSize = (typeof PANEL_SIZES)[keyof typeof PANEL_SIZES]

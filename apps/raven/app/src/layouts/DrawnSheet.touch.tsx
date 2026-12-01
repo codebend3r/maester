@@ -24,7 +24,7 @@ import { useReduceMotion } from '@/stores/reduceMotion'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { themedStyles } from '@/theme/useTheme'
 
-/** What the scrim behind a sheet is called by the screen reader, which shuts the sheet. */
+// What the scrim behind a sheet is called by the screen reader, which shuts the sheet.
 const DRAWN_SHEET_COPY = { close: 'Close' } as const
 
 type SheetFrameProps = {
@@ -89,7 +89,7 @@ type SheetRowProps = {
   onPress: () => void
 }
 
-/** One line of a sheet, a finger tall, the destructive one in the error colour. */
+// One line of a sheet, a finger tall, the destructive one in the error colour.
 const SheetRow = ({ label, isDestructive, isOverPicture, onPress }: SheetRowProps) => {
   const styles = useStyles({ isOverPicture })
   return (
@@ -106,7 +106,7 @@ const SheetRow = ({ label, isDestructive, isOverPicture, onPress }: SheetRowProp
 
 type ChoiceSheetViewProps = { choice: ChoiceSheet; onClose: () => void }
 
-/** A choice sheet's lines, then Cancel. A line shuts the sheet before it acts. */
+// A choice sheet's lines, then Cancel. A line shuts the sheet before it acts.
 const ChoiceSheetView = ({ choice, onClose }: ChoiceSheetViewProps) => {
   const styles = useStyles({ isOverPicture: choice.isOverPicture })
   return (
@@ -142,7 +142,7 @@ const ChoiceSheetView = ({ choice, onClose }: ChoiceSheetViewProps) => {
 
 type PromptSheetViewProps = { prompt: PromptSheet; onClose: () => void }
 
-/** A prompt's field, opening on its name with the keyboard up, then Cancel and its button. */
+// A prompt's field, opening on its name with the keyboard up, then Cancel and its button.
 const PromptSheetView = ({ prompt, onClose }: PromptSheetViewProps) => {
   const styles = useStyles()
   // A ref, not state: the field is uncontrolled, so nothing draws what is typed but the field.

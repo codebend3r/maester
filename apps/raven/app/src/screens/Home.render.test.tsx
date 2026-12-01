@@ -48,12 +48,12 @@ const NAV_LABELS: ReadonlySet<string | undefined> = new Set([
   TOUCH_NAV_COPY.runSearch,
 ])
 
-/** The cards on the page: its buttons but the header's. */
+// The cards on the page: its buttons but the header's.
 const cardsOnPage = () =>
   cardButtons().filter((button) => !NAV_LABELS.has(button.props.accessibilityLabel))
 const mockApi = jest.fn(homeApi)
 const mockCookies = jest.fn<() => Record<string, string>>(() => ({}))
-/** The first light theme, which the default is not. */
+// The first light theme, which the default is not.
 const LIGHT_THEME = THEMES.find((theme) => theme.tone !== themeOf(DEFAULT_APP_PREFS.theme).tone)
 const PHONE_WIDTH = 390
 const mockWindowWidth = jest.fn(() => PHONE_WIDTH)
@@ -61,7 +61,7 @@ const mockWindowWidth = jest.fn(() => PHONE_WIDTH)
 const mockNavKind = jest.fn<() => NavKind>(() => NAV_KINDS.tabs)
 
 let mockAccount: AccountData = accountDataOf()
-/** Every address the account's fetch was asked for, so a test can wait for the pins to be read. */
+// Every address the account's fetch was asked for, so a test can wait for the pins to be read.
 const mockAccountAsks: string[] = []
 const mockAccountFetch: FetchLike = (url, init) => {
   mockAccountAsks.push(url)
@@ -340,7 +340,7 @@ describe('Home on a phone or tablet', () => {
 const isPicture = (value: unknown): value is Picture =>
   isRecord(value) && isString(value.uri) && isRecord(value.headers)
 
-/** The sources of the pictures on screen, as `Image` was handed them. */
+// The sources of the pictures on screen, as `Image` was handed them.
 const pictures = (): Picture[] =>
   screen.container
     .queryAll((node) => isPicture(node.props.source))

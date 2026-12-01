@@ -16,7 +16,7 @@ const useStyles = themedStyles(({ colors }) => ({
 
 type ArtistLinksProps = { artists: readonly ArtistCredit[] }
 
-/** An album's artists in the accent under its title, each opening the artist's page. */
+// An album's artists in the accent under its title, each opening the artist's page.
 export function ArtistLinks({ artists }: ArtistLinksProps) {
   const styles = useStyles()
   return (

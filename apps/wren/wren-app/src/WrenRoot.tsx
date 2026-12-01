@@ -45,13 +45,13 @@ import { ToastHost } from '@/ui/Toast'
 // The splash stays up until the stores are read, so the first screen drawn is the right one; one the system cannot hold leaves Wren as it is.
 preventAutoHideAsync().catch(IGNORED)
 
-/** How the system draws the clock and battery over each scheme's ground. */
+// How the system draws the clock and battery over each scheme's ground.
 const BAR_STYLES = {
   [COLOR_SCHEMES.dark]: 'light-content',
   [COLOR_SCHEMES.light]: 'dark-content',
 } as const satisfies Record<ColorScheme, 'light-content' | 'dark-content'>
 
-/*
+/**
  * Now Playing covers the whole screen and rises from the bottom, or simply appears when the
  * system asks for less motion.
  */
@@ -65,7 +65,7 @@ const useTokenRenewal = tokenRenewalFor({ session: useWrenAccount })
 const loadStores = async (): Promise<void> => {
   // The shared listings read the music library picked in this app's own prefs.
   configureLibraryChoice({ prefs: useWrenPrefs })
-  /*
+  /**
    * A store whose keychain or AsyncStorage cannot be read starts empty rather than holding
    * Wren on the splash.
    */
@@ -152,7 +152,7 @@ const HAS_TABLET_CHROME = {
 
 type WrenShellProps = { children: ReactNode }
 
-/*
+/**
  * What frames the routes. On a phone, the mini player at the foot of a page the stack pushed
  * (the tabs draw their own above the tab bar). On a tablet, the sidebar beside the routes and
  * the player bar under them, except on sign-in and Now Playing, which are drawn alone.

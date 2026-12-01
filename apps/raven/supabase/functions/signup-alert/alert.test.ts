@@ -50,7 +50,7 @@ const run = async (request: Request) => {
   return { status: response.status, sent }
 }
 
-/** The mail without its HTML, which the template's own tests cover. */
+// The mail without its HTML, which the template's own tests cover.
 const wordsOf = ({ to, subject, text }: MemberMail) => ({ to, subject, text })
 
 Deno.test('emails the owner that an approved sign-up can be revoked', async () => {

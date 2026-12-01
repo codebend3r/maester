@@ -20,21 +20,21 @@ const RADARR = 'http://radarr.test'
 type Sent = { method: string; url: string; body: unknown }
 
 type FakeArrState = {
-  /** What each lookup finds, by TMDB id, and the arr's id for a title it holds. */
+  // What each lookup finds, by TMDB id, and the arr's id for a title it holds.
   movies: Record<string, { title: string; id?: number }>
   shows: Record<string, { title: string; id?: number }>
   rootFolders: string[]
-  /** The resolutions the HD-1080p profile allows. */
+  // The resolutions the HD-1080p profile allows.
   resolutions: number[]
   queue: unknown[]
   hasFile: boolean
-  /** The first day out each title's record says, as the arr writes it; none when unset. */
+  // The first day out each title's record says, as the arr writes it; none when unset.
   released?: string
-  /** What Radarr's calendar lists, and every series Sonarr holds. */
+  // What Radarr's calendar lists, and every series Sonarr holds.
   calendar: unknown[]
   series: unknown[]
   commandStatus: string
-  /** Paths answered 500, to stand for an arr that fails. */
+  // Paths answered 500, to stand for an arr that fails.
   failing: string[]
   sent: Sent[]
 }
@@ -60,7 +60,7 @@ const freshState = (): FakeArrState => ({
 const json = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
-/** Sonarr and Radarr as far as requests talk to them. */
+// Sonarr and Radarr as far as requests talk to them.
 const fakeArrs =
   (state: FakeArrState): MetadataFetch =>
   async ({ url, init }) => {

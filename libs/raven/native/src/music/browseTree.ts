@@ -13,7 +13,7 @@ import {
   musicLibrariesOf,
 } from '@raven/core'
 
-/** What a browse id names: an album, a playlist or one track. */
+// What a browse id names: an album, a playlist or one track.
 export const BROWSE_KINDS = { album: 'album', playlist: 'playlist', track: 'track' } as const
 
 type BrowseKind = (typeof BROWSE_KINDS)[keyof typeof BROWSE_KINDS]
@@ -26,38 +26,38 @@ export type BrowseTarget =
   | { kind: typeof BROWSE_KINDS.playlist; playlistId: number }
   | { kind: typeof BROWSE_KINDS.track; mediaId: number }
 
-/** What CarPlay and Android Auto show as the root's three folders. */
+// What CarPlay and Android Auto show as the root's three folders.
 export const BROWSE_TITLES = {
   albums: 'Albums',
   playlists: 'Playlists',
   downloads: 'Downloads',
 } as const
 
-/** How many recently added albums the Albums folder lists. */
+// How many recently added albums the Albums folder lists.
 const RECENT_ALBUMS = 100
 
 const ID_SEPARATOR = ':'
 
-/** A positive whole number written plainly: no sign, no leading zero, no fraction. */
+// A positive whole number written plainly: no sign, no leading zero, no fraction.
 const WHOLE_NUMBER = /^[1-9]\d*$/u
 
-/** The calls the browse tree makes of the server. */
+// The calls the browse tree makes of the server.
 export type BrowseApi = Pick<
   ApiClient,
   'listLibraries' | 'listAlbums' | 'listPlaylists' | 'getAlbum' | 'getPlaylist' | 'albumCoverUrl'
 >
 
-/** What is on the device: the downloaded albums and playlists, and the tracks of a target that are downloaded. */
+// What is on the device: the downloaded albums and playlists, and the tracks of a target that are downloaded.
 export type DownloadedLibrary = {
   albums(): AlbumSummary[]
   playlists(): PlaylistSummary[]
-  /** An album's tracks in disc order, a playlist's in order, or the one track; empty for none. */
+  // An album's tracks in disc order, a playlist's in order, or the one track; empty for none.
   tracksOf(target: BrowseTarget): Track[]
-  /** The cover saved with a target's tracks, as a `file://` address; null for none. */
+  // The cover saved with a target's tracks, as a `file://` address; null for none.
   artworkOf(target: BrowseTarget): string | null
 }
 
-/** The id a target goes by in the browse tree: `album:3`, `playlist:9` or `track:31`. */
+// The id a target goes by in the browse tree: `album:3`, `playlist:9` or `track:31`.
 export const browseIdOf = (target: BrowseTarget): string => {
   switch (target.kind) {
     case BROWSE_KINDS.album:
@@ -73,7 +73,7 @@ export const browseIdOf = (target: BrowseTarget): string => {
   }
 }
 
-/** What the queue says a target plays from: its album or its playlist; null for one track. */
+// What the queue says a target plays from: its album or its playlist; null for one track.
 export const queueSourceOf = (target: BrowseTarget): QueueSource | null => {
   switch (target.kind) {
     case BROWSE_KINDS.album:
@@ -106,7 +106,7 @@ const targetOf = ({ kind, id }: TargetOfProps): BrowseTarget => {
   }
 }
 
-/** What a browse id names; null for a root, or for anything not a kind and a positive whole number. */
+// What a browse id names; null for a root, or for anything not a kind and a positive whole number.
 export const parseBrowseId = (id: string): BrowseTarget | null => {
   const [kind, number, ...rest] = id.split(ID_SEPARATOR)
   if (kind === undefined || number === undefined || rest.length > 0) return null
@@ -151,7 +151,7 @@ const playlistNodeOf = (playlist: PlaylistSummary): BrowseNode => ({
 
 type DownloadedNodeOfProps = { downloads: DownloadedLibrary; node: BrowseNode }
 
-/** A downloaded album or playlist wears the cover saved with it, which shows offline too. */
+// A downloaded album or playlist wears the cover saved with it, which shows offline too.
 const downloadedNodeOf = ({ downloads, node }: DownloadedNodeOfProps): BrowseNode => {
   const target = parseBrowseId(node.id)
   const artworkUri = target === null ? null : downloads.artworkOf(target)
@@ -185,7 +185,7 @@ const recentAlbumsOf = async (api: BrowseApi): Promise<AlbumSummary[]> => {
 }
 
 type BrowseChildrenOfProps = {
-  /** The server's client; null offline, when only what is downloaded is listed. */
+  // The server's client; null offline, when only what is downloaded is listed.
   api: BrowseApi | null
   downloads: DownloadedLibrary
   parentId: string
@@ -227,10 +227,10 @@ export const browseChildrenOf = async ({
 }
 
 type TracksForBrowseProps = {
-  /** The server's client; null offline, when only downloaded tracks play. */
+  // The server's client; null offline, when only downloaded tracks play.
   api: BrowseApi | null
   downloads: DownloadedLibrary
-  /** A playable node's id. */
+  // A playable node's id.
   id: string
 }
 

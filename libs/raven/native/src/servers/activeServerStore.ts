@@ -15,26 +15,26 @@ import {
 } from '@/servers/serverList'
 
 type FollowProps = {
-  /** The account's other servers, as its database lists them, home or not. */
+  // The account's other servers, as its database lists them, home or not.
   servers: readonly AppServer[]
-  /** The home server's own id, which a row naming it is left out by; null for one too old to say. */
+  // The home server's own id, which a row naming it is left out by; null for one too old to say.
   homeServerId: ServerId | null
-  /** The name the account gave the home server, null for none, which wears the build's own. */
+  // The name the account gave the home server, null for none, which wears the build's own.
   homeName: string | null
 }
 
 type ActiveServerState = {
-  /** The server the app was built for, always first on the list and never removed, under the account's name for it. */
+  // The server the app was built for, always first on the list and never removed, under the account's name for it.
   home: AppServer
-  /** Home first, then the account's other servers in the order they were added. */
+  // Home first, then the account's other servers in the order they were added.
   servers: AppServer[]
   activeId: string
-  /** The home server's own id, as its auth config names it: what a pin on it keys on. */
+  // The home server's own id, as its auth config names it: what a pin on it keys on.
   homeServerId: ServerId | null
-  /** The name the account gave the home server, kept so a launch away from the network still wears it. */
+  // The name the account gave the home server, kept so a launch away from the network still wears it.
   homeName: string | null
   add: (server: AppServer) => AddOutcome
-  /** Makes a listed server the one the app talks to; an id not on the list changes nothing. */
+  // Makes a listed server the one the app talks to; an id not on the list changes nothing.
   activate: (id: string) => void
   /**
    * Takes the account's list as it now stands: home first, under the account's name for it, then
@@ -45,12 +45,12 @@ type ActiveServerState = {
   follow: (input: FollowProps) => Promise<void>
 }
 
-/** The secure-store key the list and the active id are kept under, as one JSON value. */
+// The secure-store key the list and the active id are kept under, as one JSON value.
 export const SERVER_LIST_KEY = 'raven.servers'
 
 type NamedHomeProps = { home: AppServer; homeName: string | null }
 
-/** Home under the account's name for it, or the build's own while it has none. */
+// Home under the account's name for it, or the build's own while it has none.
 const namedHome = ({ home, homeName }: NamedHomeProps): AppServer =>
   homeName === null ? home : { ...home, name: homeName }
 
@@ -58,14 +58,14 @@ type Followed = Pick<ActiveServerState, 'servers' | 'activeId' | 'homeServerId' 
 
 type IsSameListingProps = { before: Followed; after: Followed }
 
-/** Whether a read of the account's list says what the store already holds. */
+// Whether a read of the account's list says what the store already holds.
 const isSameListing = ({ before, after }: IsSameListingProps): boolean =>
   before.activeId === after.activeId &&
   before.homeServerId === after.homeServerId &&
   before.homeName === after.homeName &&
   JSON.stringify(before.servers) === JSON.stringify(after.servers)
 
-/** A home name read back from storage, kept only when it is one `cleanName` leaves as it is. */
+// A home name read back from storage, kept only when it is one `cleanName` leaves as it is.
 const storedHomeNameOf = (stored: unknown): string | null => {
   const name = isRecord(stored) ? stored.homeName : null
   return isString(name) && cleanName(name) === name ? name : null
@@ -74,7 +74,7 @@ const storedHomeNameOf = (stored: unknown): string | null => {
 type CreateActiveServerStoreProps = {
   store: SecretStore
   jar: Pick<CookieJar, 'forget'>
-  /** The server the app was built for, `RAVEN_SERVER`. */
+  // The server the app was built for, `RAVEN_SERVER`.
   home: AppServer
 }
 
@@ -145,17 +145,17 @@ export const createActiveServerStore = ({ store, jar, home }: CreateActiveServer
     ),
   )
 
-/** One app's server list, as `createActiveServerStore` makes it. */
+// One app's server list, as `createActiveServerStore` makes it.
 export type ActiveServerStore = ReturnType<typeof createActiveServerStore>
 
 type Listing = Pick<ActiveServerState, 'servers'>
 
-/** Whether the list holds more than home: what the switchers, and the pins' server names, show for. */
+// Whether the list holds more than home: what the switchers, and the pins' server names, show for.
 export const hasSeveralServers = ({ servers }: Listing): boolean => servers.length > 1
 
 type PinnedOn = Pick<ActiveServerState, 'servers' | 'activeId' | 'home' | 'homeServerId'>
 
-/** The id a pin on the server in use keys on (`pinServerIdOf`), a selector over the server list. */
+// The id a pin on the server in use keys on (`pinServerIdOf`), a selector over the server list.
 export const activePinServerIdOf = ({
   servers,
   activeId,

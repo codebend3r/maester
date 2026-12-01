@@ -19,9 +19,9 @@ export const preferredAudio = ({ tracks, language }: PreferredAudioProps): numbe
 
 type PreferredSubtitleProps = {
   tracks: MediaTracks | null
-  /** Whether subtitles were last on. */
+  // Whether subtitles were last on.
   isOn: boolean
-  /** The language last used, or null when none was remembered. */
+  // The language last used, or null when none was remembered.
   language: string | null
 }
 

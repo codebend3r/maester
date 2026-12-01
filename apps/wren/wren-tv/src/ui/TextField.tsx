@@ -35,7 +35,7 @@ type TextFieldProps = Pick<
 > & {
   label: string
   value: string
-  /** Why what was typed was refused, said under the field. */
+  // Why what was typed was refused, said under the field.
   error?: string | null
   onChangeText: (text: string) => void
   hasPreferredFocus?: boolean
@@ -55,7 +55,7 @@ export function TextField({
   const { colors } = useWrenTheme()
   const [isFocused, setIsFocused] = useState(false)
   const field = useRef<ComponentRef<typeof View>>(null)
-  /* As every control does, asked once drawn: `hasTVPreferredFocus` alone loses to the sidebar on
+  /** As every control does, asked once drawn: `hasTVPreferredFocus` alone loses to the sidebar on
      Android TV. A `TextInput` has no `requestTVFocus`, so the ask goes to its own view, which
      hands the focus down to the field. */
   const opening = useFocusOnceDrawn({ view: field, isAsked: hasPreferredFocus })

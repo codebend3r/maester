@@ -12,7 +12,7 @@ import { parseJson } from '@/main/parseJson'
 export type ServerMethod = (typeof SERVER_METHODS)[keyof typeof SERVER_METHODS]
 export const MAX_BODY = 4096
 
-/** The calls main makes to the server, by name. */
+// The calls main makes to the server, by name.
 export const CALL_NAMES = {
   getMedia: 'getMedia',
   getTracks: 'getTracks',
@@ -45,27 +45,27 @@ export type AllowedCall =
   | { name: typeof CALL_NAMES.getMediaOrigins }
   | { name: typeof CALL_NAMES.getAccountTicket; mediaId: number }
 
-/** The fixed paths among the calls; the numbered calls' paths carry an id. */
+// The fixed paths among the calls; the numbered calls' paths carry an id.
 export const API_PATHS = {
   mediaOrigins: ROUTES.getMediaOrigins.path,
   media: '/api/media',
 } as const
 
-/** A request main sends: its method, its path and its JSON body, if any. */
+// A request main sends: its method, its path and its JSON body, if any.
 export type AllowedRequest = { method: ServerMethod; path: string; body: string | null }
 
 type BareRequestProps = { route: { method: ServerMethod; path: string }; id: number }
 
-/** A call by id alone, with no body. */
+// A call by id alone, with no body.
 const bareRequest = ({ route, id }: BareRequestProps): AllowedRequest => ({
   method: route.method,
   path: pathFor({ path: route.path, params: { [AUTH_PARAMS.id]: id } }),
   body: null,
 })
 
-/** A title's bytes under `${API_PATHS.media}/<id>/`, read with a ticket or a cookie. */
+// A title's bytes under `${API_PATHS.media}/<id>/`, read with a ticket or a cookie.
 export const MEDIA_FILE_PATH = 'file'
-/** A track as the server's AAC transcode, at the bitrate its query names. */
+// A track as the server's AAC transcode, at the bitrate its query names.
 export const MEDIA_TRANSCODE_PATH = 'transcode'
 const MEDIA_SUBTITLES_PATH = 'subtitles'
 
@@ -111,13 +111,13 @@ const ID_PARAM = `:${AUTH_PARAMS.id}`
 
 type BareCallbackProps = { body: Body }
 
-/** Only for the calls that take no body: anything sent along refuses the call. */
+// Only for the calls that take no body: anything sent along refuses the call.
 const bare =
   (call: AllowedCall) =>
   ({ body }: BareCallbackProps): AllowedCall | null =>
     body.kind === BODY_KINDS.none ? call : null
 
-/** One placeholder's worth of a whole id: digits only, no leading zero, at most 16 of them. */
+// One placeholder's worth of a whole id: digits only, no leading zero, at most 16 of them.
 const ID_PATTERN = '([1-9]\\d{0,15})'
 
 const ESCAPED = /[.*+?^${}()|[\]\\]/gu
@@ -198,7 +198,7 @@ const ALLOWED_ROUTES: readonly Route[] = [
 
 type IdOfProps = { pattern: RegExp; path: string }
 
-/** The id a numbered route captured, when it is an id written the one way it can be. */
+// The id a numbered route captured, when it is an id written the one way it can be.
 const idOf = ({ pattern, path }: IdOfProps): number | null => {
   const digits = pattern.exec(path)?.[1] ?? null
   if (digits === null) return null
@@ -247,7 +247,7 @@ export const matchCall = ({ method, path, body }: MatchCallProps): AllowedCall |
   )
 }
 
-/** The request main sends for a call, built from its fields alone. */
+// The request main sends for a call, built from its fields alone.
 export const requestFor = (call: AllowedCall): AllowedRequest => {
   switch (call.name) {
     case CALL_NAMES.getMedia:
@@ -290,7 +290,7 @@ export const requestFor = (call: AllowedCall): AllowedRequest => {
   }
 }
 
-/** Whether a call changes what the server holds, so quitting waits for it. */
+// Whether a call changes what the server holds, so quitting waits for it.
 export const isWrite = (call: AllowedCall): boolean => {
   switch (call.name) {
     case CALL_NAMES.saveProgress:

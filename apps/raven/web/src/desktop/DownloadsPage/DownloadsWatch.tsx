@@ -33,7 +33,7 @@ import { COMMON_COPY } from '@/lib/copy'
 
 type TileProps = { view: DownloadView }
 
-/** A title's second line: the episode or file, when it is not the title itself. */
+// A title's second line: the episode or file, when it is not the title itself.
 const subtitleOf = ({ label, group }: DownloadView): string | null =>
   label === group.title ? null : label
 
@@ -118,7 +118,7 @@ const FailedNote = ({ view }: NoteProps) =>
 
 const NoNote = () => null
 
-/** What a tile that cannot be watched yet says of where its download stands. */
+// What a tile that cannot be watched yet says of where its download stands.
 const NOTES = {
   [DOWNLOAD_STATUS_KINDS.downloading]: DownloadingNote,
   [DOWNLOAD_STATUS_KINDS.queued]: WaitingNote,
@@ -139,7 +139,7 @@ const PendingTile = ({ view }: TileProps) => {
   )
 }
 
-/** A file that is ready plays on a click; one still on its way shows how far it is. */
+// A file that is ready plays on a click; one still on its way shows how far it is.
 const TILES = {
   [DOWNLOAD_STATUS_KINDS.ready]: ReadyTile,
   [DOWNLOAD_STATUS_KINDS.downloading]: PendingTile,
@@ -156,7 +156,7 @@ type SortBarProps = {
 
 type DirectionProps = Pick<SortBarProps, 'sort' | 'onSort'>
 
-/** The button beside the sort that turns the order around; Random has no way to turn. */
+// The button beside the sort that turns the order around; Random has no way to turn.
 const Direction = ({ sort, onSort }: DirectionProps) => {
   const { field, direction } = sortParts(sort)
   return (
@@ -174,7 +174,7 @@ const Direction = ({ sort, onSort }: DirectionProps) => {
   )
 }
 
-/** Every field a library of files sorts on, since a download, a file, keeps the facts each needs. */
+// Every field a library of files sorts on, since a download, a file, keeps the facts each needs.
 const SORT_FIELDS = FILE_SORT_FIELDS
 
 const SortBar = ({ sort, onSort, onShuffle }: SortBarProps) => {
@@ -210,7 +210,7 @@ const SortBar = ({ sort, onSort, onShuffle }: SortBarProps) => {
 }
 
 type DownloadsWatchProps = {
-  /** The videos to show, in one run or a section a library; each is sorted on its own. */
+  // The videos to show, in one run or a section a library; each is sorted on its own.
   sections: DownloadsSection[]
 }
 

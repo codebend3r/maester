@@ -1,6 +1,6 @@
 import type { MpvProperty } from '@/properties'
 
-/** The mpv options raven sets that it does not read back as properties. */
+// The mpv options raven sets that it does not read back as properties.
 export const MPV_OPTIONS = {
   volume: 'volume',
   mute: 'mute',
@@ -28,10 +28,10 @@ export const MPV_OPTIONS = {
 
 export type MpvOptionName = (typeof MPV_OPTIONS)[keyof typeof MPV_OPTIONS]
 
-/** What `set` may name: a property raven reads back, or an option it only sets. */
+// What `set` may name: a property raven reads back, or an option it only sets.
 export type MpvSettable = MpvProperty | MpvOptionName
 
 export type MpvValue = string | number | boolean
 
-/** One option or property and the value it is set to. */
+// One option or property and the value it is set to.
 export type MpvOption = { name: MpvSettable; value: MpvValue }

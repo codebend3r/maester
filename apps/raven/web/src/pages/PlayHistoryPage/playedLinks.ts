@@ -10,17 +10,17 @@ import {
   watchPageOf,
 } from '@raven/core'
 
-/** A piece of text in a history row, and the page it opens; null for plain text. */
+// A piece of text in a history row, and the page it opens; null for plain text.
 export type PlayedPart = { key: string; text: string; to: string | null }
 
-/** What one row shows: its title, and what it belongs to as groups (a show, an episode; artists, an album). */
+// What one row shows: its title, and what it belongs to as groups (a show, an episode; artists, an album).
 export type PlayedLinks = {
   title: PlayedPart
-  /** Groups shown one after another; the parts inside one (a track's artists) are a list of their own. */
+  // Groups shown one after another; the parts inside one (a track's artists) are a list of their own.
   from: readonly (readonly PlayedPart[])[]
 }
 
-/** Where the music links go, from the mode the page is in. */
+// Where the music links go, from the mode the page is in.
 type MusicPages = {
   album: (albumId: number) => string
   artist: (artistId: number) => string
@@ -28,7 +28,7 @@ type MusicPages = {
 
 type ItemPageProps = { entry: PlayHistoryEntry; page: AppPath | null }
 
-/** The matched item's page as the entry's library shows it, Play on the file that played; else that file's player. */
+// The matched item's page as the entry's library shows it, Play on the file that played; else that file's player.
 const itemPageOf = ({ entry, page }: ItemPageProps): string =>
   page === null
     ? watchPageOf(entry.mediaId)

@@ -12,9 +12,9 @@ type ArtistTileOfProps = {
   artist: Artist
   photoOf: ArtistPhotoOf
   width?: number
-  /** The line under the name: its albums and tracks unless the place says less (Search's none). */
+  // The line under the name: its albums and tracks unless the place says less (Search's none).
   line?: string | null
-  /** What a press does: opens the artist's page, unless the place does more (Search remembers it). */
+  // What a press does: opens the artist's page, unless the place does more (Search remembers it).
   onOpen?: (artist: Artist) => void
 }
 
@@ -22,7 +22,7 @@ const openArtist = (artist: Artist): void => {
   router.push(pageHref({ page: WREN_PAGES.artist, id: artist.id }))
 }
 
-/** An artist as a round tile, the phone's card: its photo, its name and a line, read by its name. */
+// An artist as a round tile, the phone's card: its photo, its name and a line, read by its name.
 export function ArtistTileOf({
   artist,
   photoOf,

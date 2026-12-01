@@ -29,14 +29,14 @@ export const isAdminLock = union(
 
 export type AdminLock = Infer<typeof isAdminLock>
 
-/** `POST /api/lock/unlock`: the PIN that opens every locked library. */
+// `POST /api/lock/unlock`: the PIN that opens every locked library.
 export const isUnlockRequest = object({
   pin: isString,
 })
 
 export type UnlockRequest = Infer<typeof isUnlockRequest>
 
-/** `POST /api/admin/unlock`: the admin password, which turns the admin lock off in this browser. */
+// `POST /api/admin/unlock`: the admin password, which turns the admin lock off in this browser.
 export const isAdminUnlockRequest = object({
   password: isString,
 })

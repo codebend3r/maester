@@ -34,12 +34,12 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   sheetEmpty: { paddingHorizontal: PLAYER_SIZES.gutter },
 }))
 
-/** Where Up next sits: under the phone's player, or in the pane beside the tablet's. */
+// Where Up next sits: under the phone's player, or in the pane beside the tablet's.
 export const UP_NEXT_PLACES = { sheet: 'sheet', panel: 'panel' } as const
 
 export type UpNextPlace = (typeof UP_NEXT_PLACES)[keyof typeof UP_NEXT_PLACES]
 
-/** How each place lays its list out: a row's height, and the styles its head and its empty line take. */
+// How each place lays its list out: a row's height, and the styles its head and its empty line take.
 const PLACE_LOOKS = {
   [UP_NEXT_PLACES.sheet]: { height: SIZE.row, head: 'sheetHead', empty: 'sheetEmpty' },
   [UP_NEXT_PLACES.panel]: { height: SIZE.navRow, head: 'panelHead', empty: null },
@@ -47,7 +47,7 @@ const PLACE_LOOKS = {
 
 type UpNextProps = {
   session: WrenSession
-  /** The source's name for the line under the heading, or null when it has none. */
+  // The source's name for the line under the heading, or null when it has none.
   sourceName: string | null
   place: UpNextPlace
 }

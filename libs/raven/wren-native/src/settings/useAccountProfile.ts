@@ -5,13 +5,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useWrenAccount } from '@/session'
 import { accountServers } from '@/stores/activeServer'
 
-/** How Wren shows who is signed in: the name they go by, the letter of it and their picture. */
+// How Wren shows who is signed in: the name they go by, the letter of it and their picture.
 type AccountProfile = {
-  /** The account's username, else its email address; empty while no one is signed in. */
+  // The account's username, else its email address; empty while no one is signed in.
   name: string
-  /** The letter the disc wears while there is no picture. */
+  // The letter the disc wears while there is no picture.
   initial: string
-  /** The picture the account set in raven, a data URL, or null for none. */
+  // The picture the account set in raven, a data URL, or null for none.
   avatar: string | null
 }
 

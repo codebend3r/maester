@@ -8,7 +8,7 @@ import { TV_GUTTER, TV_SIZES } from '@/theme/tvSizes'
 import { pictureStyles } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** What plays next, as the card offers it: its words, the countdown to it, and its two answers. */
+// What plays next, as the card offers it: its words, the countdown to it, and its two answers.
 type UpNextOffer = Pick<UpNextMoment, 'secondsLeft' | 'hasSceneAfter'> & {
   words: string
   onPlay: () => void
@@ -43,7 +43,7 @@ export const useUpNextOffer = ({
 
 type UpNextCardProps = {
   offer: UpNextOffer
-  /** How far the card stands up from the bottom of the screen, clear of the controls while they show. */
+  // How far the card stands up from the bottom of the screen, clear of the controls while they show.
   lift: number
 }
 

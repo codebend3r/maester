@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react'
 
 type ScreenfulCountProps = {
-  /** How many to draw before the list can be measured, and where it never can be. */
+  // How many to draw before the list can be measured, and where it never can be.
   fallback: number
 }
 
 type ScreenfulCount = {
-  /** The ref callback for the grid that holds the stand-ins. */
+  // The ref callback for the grid that holds the stand-ins.
   holdList: (list: HTMLElement | null) => void
   count: number
 }
 
-/** One row past the window's bottom, so the toolbar above settling after the list is measured still leaves it full. */
+// One row past the window's bottom, so the toolbar above settling after the list is measured still leaves it full.
 const SLACK_ROWS = 1
 
-/** A length the browser resolved, in pixels; nothing for one it left as a keyword. */
+// A length the browser resolved, in pixels; nothing for one it left as a keyword.
 const pixelsOf = (length: string): number => {
   const pixels = Number.parseFloat(length)
   return Number.isFinite(pixels) ? pixels : 0

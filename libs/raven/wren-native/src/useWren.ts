@@ -7,7 +7,7 @@ import { useMemo } from 'react'
 import { useWrenAccount } from '@/session'
 import { useActiveServer } from '@/stores/activeServer'
 
-/** Everything the screens ask raven through: its client and its queries. */
+// Everything the screens ask raven through: its client and its queries.
 export type WrenSession = { server: AppServer; api: ApiClient; queries: RavenQueries }
 
 const wrenSessionFor = lastPerServer({

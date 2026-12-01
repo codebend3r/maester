@@ -52,7 +52,7 @@ type RenderScreenProps = {
   client?: QueryClient
 }
 
-/** Renders a screen as the app does: inside the safe area, with a query client. */
+// Renders a screen as the app does: inside the safe area, with a query client.
 export const renderScreen = async ({ ui, client = createScreenClient() }: RenderScreenProps) =>
   render(
     <SafeAreaProvider initialMetrics={METRICS}>
@@ -60,10 +60,10 @@ export const renderScreen = async ({ ui, client = createScreenClient() }: Render
     </SafeAreaProvider>,
   )
 
-/** A host element, as the screen's queries hand it back. */
+// A host element, as the screen's queries hand it back.
 type ScreenNode = ReturnType<typeof screen.getByRole>
 
-/** The host component a React Native scroll view draws. */
+// The host component a React Native scroll view draws.
 const SCROLL_VIEW_HOST = 'RCTScrollView'
 
 /**

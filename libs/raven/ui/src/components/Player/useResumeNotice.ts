@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-/** How long the resume notice, with its Start over, stays up. */
+// How long the resume notice, with its Start over, stays up.
 const RESUME_NOTICE_MS = 6_000
 
 /**

@@ -8,7 +8,7 @@ import { ArtistRows, FoundSong } from '@/screens/Search/ResultRows'
 import { ListEnd } from '@/ui/ListEnd/ListEnd'
 import styles from '@/screens/Search/SearchResults.module.scss'
 
-/** Every song found, a page at a time, the next asked for near the end. */
+// Every song found, a page at a time, the next asked for near the end.
 function SongResults(props: ResultsProps) {
   const { results, actions } = props
   const playingId = useAudioQueue(playingIdOf)
@@ -33,7 +33,7 @@ function SongResults(props: ResultsProps) {
   )
 }
 
-/** Every album found, as a grid of tiles. */
+// Every album found, as a grid of tiles.
 function AlbumResults(props: ResultsProps) {
   const { results, actions } = props
   return (
@@ -44,7 +44,7 @@ function AlbumResults(props: ResultsProps) {
   )
 }
 
-/** Every artist found, a row each. */
+// Every artist found, a row each.
 function ArtistResults(props: ResultsProps) {
   return (
     <>
@@ -61,7 +61,7 @@ const FILTER_VIEWS = {
   [SEARCH_FILTERS.artists]: ArtistResults,
 } as const satisfies Record<SearchFilter, ComponentType<ResultsProps>>
 
-/** What a search found, as the chosen chip narrows it. */
+// What a search found, as the chosen chip narrows it.
 export function FilterResults(props: ResultsProps) {
   const FilterView = FILTER_VIEWS[props.filter]
   return <FilterView {...props} />

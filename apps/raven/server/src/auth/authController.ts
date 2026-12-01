@@ -114,7 +114,7 @@ export class AuthController {
     const accountId = id.toLowerCase()
     type SettleProps = { isRefused: boolean }
 
-    /*
+    /**
      * Runs however the change ends: a response lost after the change was made
      * must not leave the old answer cached, so only a plain refusal keeps the
      * account's token held.

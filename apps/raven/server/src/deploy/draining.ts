@@ -4,10 +4,10 @@ import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } f
 import { ReplaySubject } from 'rxjs'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 
-/** How often an instance in a slot looks for its drain file. */
+// How often an instance in a slot looks for its drain file.
 const DRAIN_POLL_MS = 2_000
 
-/** The folder under the data folder where `update.sh` leaves a slot's drain file. */
+// The folder under the data folder where `update.sh` leaves a slot's drain file.
 export const DRAIN_FOLDER = 'draining'
 
 /**
@@ -32,10 +32,10 @@ export class Draining implements OnModuleInit, OnModuleDestroy {
 
   constructor(@Inject(SERVER_CONFIG) private readonly config: ServerConfig) {}
 
-  /** Emits once, as the instance starts to drain, and completes; late subscribers still hear it. */
+  // Emits once, as the instance starts to drain, and completes; late subscribers still hear it.
   readonly started = this.drains.asObservable()
 
-  /** A new instance in a slot was not asked to drain, whatever an earlier one in it left behind. */
+  // A new instance in a slot was not asked to drain, whatever an earlier one in it left behind.
   onModuleInit(): void {
     const file = this.fileOf()
     if (file === null) return

@@ -34,12 +34,12 @@ import {
   probesOf,
 } from '@/test/mediaServer'
 
-/** The token of the account signed in; the tests never read what it says. */
+// The token of the account signed in; the tests never read what it says.
 const ACCOUNT_TOKEN = 'token.signed-in'
 
 const BUSBOYS = { id: 20 }
 const READ_AT = 1_000_000
-/** The sizes a cap asks a transcode for, typed so a name `STREAM_QUALITIES` lacks fails the check. */
+// The sizes a cap asks a transcode for, typed so a name `STREAM_QUALITIES` lacks fails the check.
 const LOW_1080: StreamQuality = 'low1080'
 const LOW_720: StreamQuality = 'low720'
 const MEDIUM_720: StreamQuality = 'medium720'
@@ -50,7 +50,7 @@ type SetUpProps = {
   server?: ReturnType<typeof mediaServer>
   elapsedMs?: Readonly<Record<string, number>>
   cookies?: ServerCookies
-  /** The signed-in account's token; null for a server without accounts. */
+  // The signed-in account's token; null for a server without accounts.
   accessToken?: string | null
 }
 
@@ -107,10 +107,10 @@ const transcode: SourceRequest = {
   burn: null,
 }
 
-/** Only the public origin answers: the device is away from home. */
+// Only the public origin answers: the device is away from home.
 const AWAY = { [PUBLIC.url]: 40 }
 
-/** The quality the HLS master playlist of `source` asks for, or null for none. */
+// The quality the HLS master playlist of `source` asks for, or null for none.
 const qualityOf = (outcome: SourceOutcome): string | null => {
   const query = sourceOf(outcome).uri.split('?')[1] ?? ''
   const pair = query.split('&').find((part) => part.startsWith(`${HLS_PARAMS.quality}=`))

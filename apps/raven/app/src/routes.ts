@@ -5,7 +5,7 @@ import {
   sessionQueryOf,
 } from '@raven/core'
 
-/** The app's route paths, one per file under `app/`. */
+// The app's route paths, one per file under `app/`.
 export const APP_ROUTES = {
   home: '/',
   signIn: '/sign-in',
@@ -26,7 +26,7 @@ export const APP_ROUTES = {
   libraries: '/libraries',
   settings: '/settings',
   downloads: '/downloads',
-  /** Where a phone or a tablet approves the code a TV shows, the path raven web approves it at. */
+  // Where a phone or a tablet approves the code a TV shows, the path raven web approves it at.
   link: DEVICE_LINK_PATH,
 } as const
 
@@ -48,10 +48,10 @@ export const APP_ROUTE_PARAMS = {
   tmdbId: 'tmdbId',
 } as const
 
-/** Where `?from=` starts the player: from the very beginning, whatever spot was saved. */
+// Where `?from=` starts the player: from the very beginning, whatever spot was saved.
 export const PLAY_FROM = { start: 'start' } as const
 
-/** Each route's name as its navigator knows it: its file under `app/`, without the extension. */
+// Each route's name as its navigator knows it: its file under `app/`, without the extension.
 export const APP_SCREENS = {
   home: 'index',
   item: 'item/[id]',
@@ -93,36 +93,36 @@ export type RouteTarget =
   | {
       kind: typeof ROUTE_TARGETS.item
       itemId: number
-      /** The library whose files alone the page shows; null to let the page choose. */
+      // The library whose files alone the page shows; null to let the page choose.
       libraryId: number | null
-      /** The file the page's Play starts, for a card a movie was split onto; null otherwise. */
+      // The file the page's Play starts, for a card a movie was split onto; null otherwise.
       fileId: number | null
     }
   | {
       kind: typeof ROUTE_TARGETS.play
       mediaId: number
-      /** Where to start, in seconds, as Resume says; 0 starts where the server last saved. */
+      // Where to start, in seconds, as Resume says; 0 starts where the server last saved.
       at: number
-      /** Starts at the very beginning, past any spot the server saved: Play from the beginning. */
+      // Starts at the very beginning, past any spot the server saved: Play from the beginning.
       isFromStart?: boolean
-      /** What the viewer chose to watch, which says what plays next; left out for the video's own (a show for an episode). */
+      // What the viewer chose to watch, which says what plays next; left out for the video's own (a show for an episode).
       session?: ViewingSession
     }
   | {
       kind: typeof ROUTE_TARGETS.library
       libraryId: number
-      /** The search the library opens on, as the web's `?q=`; empty for none. */
+      // The search the library opens on, as the web's `?q=`; empty for none.
       query: string
     }
   | { kind: typeof ROUTE_TARGETS.album; albumId: number }
   | { kind: typeof ROUTE_TARGETS.artist; artistId: number }
-  /** A saga's page, by the library that lists it and its TMDB collection's id. */
+  // A saga's page, by the library that lists it and its TMDB collection's id.
   | { kind: typeof ROUTE_TARGETS.saga; libraryId: number; sagaId: string }
   | { kind: typeof ROUTE_TARGETS.playlist; playlistId: number }
-  /** A title still to come, on its own Coming soon page, by its type and TMDB id. */
+  // A title still to come, on its own Coming soon page, by its type and TMDB id.
   | { kind: typeof ROUTE_TARGETS.upcoming; title: TitleRequestAsk }
 
-/** An item's page, with neither a library nor a file named. */
+// An item's page, with neither a library nor a file named.
 export const itemTarget = (itemId: number): RouteTarget => ({
   kind: ROUTE_TARGETS.item,
   itemId,
@@ -132,17 +132,17 @@ export const itemTarget = (itemId: number): RouteTarget => ({
 
 type ParamOfProps = { name: string; value: number | string | null }
 
-/** A param's value, left out when there is none. */
+// A param's value, left out when there is none.
 const paramOf = ({ name, value }: ParamOfProps) =>
   value === null || value === '' ? {} : { [name]: String(value) }
 
-/** A route and its params, as the router takes them. */
+// A route and its params, as the router takes them.
 export type Href = {
   pathname: (typeof APP_ROUTES)[keyof typeof APP_ROUTES]
   params: Record<string, string>
 }
 
-/** Where `target` is, as the router takes it. */
+// Where `target` is, as the router takes it.
 export const hrefOf = (target: RouteTarget): Href => {
   switch (target.kind) {
     case ROUTE_TARGETS.item:
@@ -213,13 +213,13 @@ export const hrefOf = (target: RouteTarget): Href => {
   }
 }
 
-/** A spot in seconds a route param names; 0, the server's own spot, for anything but one. */
+// A spot in seconds a route param names; 0, the server's own spot, for anything but one.
 export const secondsOf = (param: unknown): number => {
   const seconds = typeof param === 'string' ? Number(param) : Number.NaN
   return Number.isFinite(seconds) && seconds > 0 ? seconds : 0
 }
 
-/** The search through every library, opened on `query`: what the viewer typed in a header's field. */
+// The search through every library, opened on `query`: what the viewer typed in a header's field.
 export const searchHrefOf = (query: string): Href => ({
   pathname: APP_ROUTES.search,
   params: paramOf({ name: APP_ROUTE_PARAMS.query, value: query }),

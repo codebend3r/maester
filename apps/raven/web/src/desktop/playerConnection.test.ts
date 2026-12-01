@@ -22,7 +22,7 @@ import {
 
 const wait = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** A real channel: the page holds `port1`, the test plays main on `port2`. */
+// A real channel: the page holds `port1`, the test plays main on `port2`.
 const channel = () => {
   const { port1, port2 } = new MessageChannel()
   const received: unknown[] = []
@@ -180,7 +180,7 @@ const listening: Array<ReturnType<typeof listenForPlayer>> = []
 
 type ListenProps = { waitMs?: number }
 
-/** Each test's listener goes when it ends, so it never takes the next test's messages. */
+// Each test's listener goes when it ends, so it never takes the next test's messages.
 const listen = (options: ListenProps = {}) => {
   const connections = listenForPlayer({ target: window, origin: PAGE_ORIGIN, ...options })
   listening.push(connections)

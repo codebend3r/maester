@@ -40,9 +40,9 @@ type NavItemProps = {
   label: string
   isIconsOnly: boolean
   note?: string
-  /** A line in very small type under the name: a pinned library's server, when there are several. */
+  // A line in very small type under the name: a pinned library's server, when there are several.
   detail?: string
-  /** Heard before the link opens its page, as a pin on another server switches to it. */
+  // Heard before the link opens its page, as a pin on another server switches to it.
   onClick?: () => void
 }
 
@@ -124,7 +124,7 @@ const PinnedNavItem = ({ pinned, isIconsOnly }: PinnedNavItemProps) => {
 
 type NavItemsProps = { places: readonly TabTarget[]; isIconsOnly: boolean }
 
-/** Rows of the side menu, one for each place, in the order given. */
+// Rows of the side menu, one for each place, in the order given.
 const NavItems = ({ places, isIconsOnly }: NavItemsProps) =>
   places.map((place) => (
     <NavItem
@@ -137,13 +137,13 @@ const NavItems = ({ places, isIconsOnly }: NavItemsProps) =>
     />
   ))
 
-/** Libraries while a pinned library is open, which that library's own row marks instead. */
+// Libraries while a pinned library is open, which that library's own row marks instead.
 const PINNED_LIBRARIES = {
   ...NAV_PLACES.libraries,
   patterns: [NAV_PLACES.libraries.to],
 } as const satisfies TabTarget
 
-/** What only whoever may manage sees, under Libraries. */
+// What only whoever may manage sees, under Libraries.
 const MANAGE_PLACES = [
   NAV_PLACES.admin,
   NAV_PLACES.streams,
@@ -151,13 +151,13 @@ const MANAGE_PLACES = [
   NAV_PLACES.everyonesHistory,
 ] as const satisfies readonly TabTarget[]
 
-/** The account's own pages that need the server. */
+// The account's own pages that need the server.
 const ACCOUNT_PLACES = [
   NAV_PLACES.history,
   NAV_PLACES.notifications,
 ] as const satisfies readonly TabTarget[]
 
-/** What every frame keeps, the server in reach or not. */
+// What every frame keeps, the server in reach or not.
 const APP_PLACES = [
   NAV_PLACES.settings,
   NAV_PLACES.shortcuts,
@@ -165,7 +165,7 @@ const APP_PLACES = [
 
 type CountedIconProps = { icon: IconName; count: number }
 
-/** An icon with a count over its corner, for the eye only: the row's name says the count. */
+// An icon with a count over its corner, for the eye only: the row's name says the count.
 const CountedIcon = ({ icon, count }: CountedIconProps) => (
   <span className={styles.counted}>
     <Icon name={icon} />
@@ -181,7 +181,7 @@ type HostNavItemProps = { isIconsOnly: boolean }
 
 type DownloadsNavItemProps = HostNavItemProps
 
-/** The downloads' row, where the page keeps any, with how many are under way. */
+// The downloads' row, where the page keeps any, with how many are under way.
 const DownloadsNavItem = ({ isIconsOnly }: DownloadsNavItemProps) => {
   const inProgress = useInProgressCount()
   return (
@@ -237,12 +237,12 @@ const ManageGroup = ({ isIconsOnly, children }: ManageGroupProps) => {
   )
 }
 
-/** What B does on a medium screen, where the menu keeps to its icons. */
+// What B does on a medium screen, where the menu keeps to its icons.
 const ignore = () => undefined
 
 type ShortcutTipProps = { onDismiss: () => void }
 
-/** Rises above the toggle until it is first used or put away. */
+// Rises above the toggle until it is first used or put away.
 const ShortcutTip = ({ onDismiss }: ShortcutTipProps) => (
   <aside className={styles.tip} aria-label={APP_SHELL_COPY.tip}>
     <p>
@@ -252,7 +252,7 @@ const ShortcutTip = ({ onDismiss }: ShortcutTipProps) => (
   </aside>
 )
 
-/** How wide the side menu is: open, or down to its icons. */
+// How wide the side menu is: open, or down to its icons.
 const MENU_WIDTHS = {
   open: 'open',
   icons: 'icons',
@@ -260,7 +260,7 @@ const MENU_WIDTHS = {
 
 type MenuWidth = (typeof MENU_WIDTHS)[keyof typeof MENU_WIDTHS]
 
-/** What heads the pinned libraries: a rule for the icons alone, the word in the open menu. */
+// What heads the pinned libraries: a rule for the icons alone, the word in the open menu.
 const PINNED_MARKS = {
   [MENU_WIDTHS.icons]: () => <span className={styles.rule} aria-hidden="true" />,
   [MENU_WIDTHS.open]: () => (

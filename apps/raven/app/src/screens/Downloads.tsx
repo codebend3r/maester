@@ -17,13 +17,13 @@ import { useAppPrefs } from '@/stores/appPrefs'
 import { useDownloadProgress } from '@/stores/downloadProgress'
 import { useDownloads } from '@/stores/downloads'
 
-/** How often the page reads the clock and the free space again while something downloads. */
+// How often the page reads the clock and the free space again while something downloads.
 const TICK_MS = 1000
 
-/** A finished group the music queue plays. */
+// A finished group the music queue plays.
 type MusicGroup = Extract<ShownGroup, { kind: typeof FINISHED_KINDS.music }>
 
-/** The clock, read again every second while `isTicking`, so a quiet download's speed goes. */
+// The clock, read again every second while `isTicking`, so a quiet download's speed goes.
 const useClock = (isTicking: boolean): number => {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
@@ -36,12 +36,12 @@ const useClock = (isTicking: boolean): number => {
 
 type PlayMusicProps = { group: MusicGroup; startAt: number }
 
-/** What a group or a row keeps of its pictures: their paths under the documents. */
+// What a group or a row keeps of its pictures: their paths under the documents.
 type SavedPictures = { artPath: string | null; logoPath: string | null }
 
 type UseLockRefreshProps = { session: AppQueries }
 
-/** Writes each library's lock, as the server lists it now, onto the downloads filed under it. */
+// Writes each library's lock, as the server lists it now, onto the downloads filed under it.
 const useLockRefresh = ({ session }: UseLockRefreshProps) => {
   const libraries = useQuery(session.queries.librariesQuery)
   const serverId = session.server.id

@@ -2,9 +2,9 @@ import { type SurfaceTap, type TouchSide, stepTap } from '@raven/core'
 import { useRef } from 'react'
 
 type UseTapLadderProps = {
-  /** A double tap's skip that way, and each quick tap that goes on from it. */
+  // A double tap's skip that way, and each quick tap that goes on from it.
   onSkip: (side: TouchSide) => void
-  /** A lone tap's own answer; the double tap's second calls it again, so the pair undoes it. */
+  // A lone tap's own answer; the double tap's second calls it again, so the pair undoes it.
   onTap: () => void
 }
 

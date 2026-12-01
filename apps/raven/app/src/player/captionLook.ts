@@ -10,16 +10,16 @@ import { TV_SIZES } from '@/theme/tvSizes'
  */
 export const TV_CAPTION_BASE = TV_SIZES.textXl
 
-/** How wide a TV's caption runs before it wraps: the picture's width inside the gutter, as ExoPlayer's. */
+// How wide a TV's caption runs before it wraps: the picture's width inside the gutter, as ExoPlayer's.
 export const TV_CAPTION_WIDTH = '100%'
 
 type CaptionSizeOfProps = {
-  /** The size a medium caption stands at on this screen. */
+  // The size a medium caption stands at on this screen.
   base: number
   style: CaptionStyle
 }
 
-/** How large this device's subtitles stand on a screen whose medium is `base`. */
+// How large this device's subtitles stand on a screen whose medium is `base`.
 export const captionSizeOf = ({ base, style }: CaptionSizeOfProps): number =>
   Math.round(base * CAPTION_SIZE_SCALES[style.size])
 

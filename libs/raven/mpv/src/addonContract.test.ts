@@ -6,7 +6,7 @@ import { MPV_END_FILE_REASONS, MPV_EVENTS, MPV_TIME_THROTTLE_MS, NATIVE_MESSAGES
 import { MPV_OPTIONS } from '@/options'
 import { MPV_CHOICES, MPV_PROPERTIES } from '@/properties'
 
-/*
+/**
  * The addon is C++ and cannot import these constants, so this reads its source and holds the
  * words it sends to the ones the wrapper guards against: a renamed event fails here, not at run
  * time on a Mac.

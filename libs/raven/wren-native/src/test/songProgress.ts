@@ -2,7 +2,7 @@ import type { Track } from '@raven/core'
 import { RAVEN_SERVER } from '@raven/native/headless'
 import { useSongProgress } from '@/stores/songProgress'
 
-/** How far in a song left partway was left, in seconds. */
+// How far in a song left partway was left, in seconds.
 const PARTWAY_S = 120
 
 type KeepSongsProps = { partway?: readonly Track[]; finished?: readonly Track[] }

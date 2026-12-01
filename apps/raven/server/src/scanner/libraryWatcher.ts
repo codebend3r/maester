@@ -12,15 +12,15 @@ import type { IsNetworkShare, WatchFolder, Watching } from '@/scanner/folderWatc
 import { ScannerService } from '@/scanner/scannerService'
 import { isSkippedPlace } from '@/scanner/walk'
 
-/** How the watcher watches and waits; a test makes the waits short. */
+// How the watcher watches and waits; a test makes the waits short.
 export type WatchOptions = {
   watchFolder: WatchFolder
   isNetworkShare: IsNetworkShare
-  /** How long a library's folders must stay still before the places that changed are looked at. */
+  // How long a library's folders must stay still before the places that changed are looked at.
   quietMs: number
 }
 
-/** The DI token the watch options are provided under. */
+// The DI token the watch options are provided under.
 export const WATCH_OPTIONS = Symbol('WATCH_OPTIONS')
 
 const WATCH_MODES = { watching: 'watching', unwatched: 'unwatched' } as const
@@ -37,7 +37,7 @@ type Watch =
       watchers: Watching[]
       changed: Set<string>
       quiet: NodeJS.Timeout | null
-      /** Every folder is on this machine's own disks; false until that is known. */
+      // Every folder is on this machine's own disks; false until that is known.
       isHeard: boolean
     }
   | { mode: typeof WATCH_MODES.unwatched; paths: readonly string[] }
@@ -88,7 +88,7 @@ export class LibraryWatcher implements OnApplicationBootstrap, OnModuleDestroy {
     Array.from(this.watches.keys()).forEach((id) => this.stop(id))
   }
 
-  /** The libraries that refresh automatically and whose changes no watch hears of get a quiet quick scan. */
+  // The libraries that refresh automatically and whose changes no watch hears of get a quiet quick scan.
   checkUnheard(): void {
     this.libraries
       .list()
@@ -96,14 +96,14 @@ export class LibraryWatcher implements OnApplicationBootstrap, OnModuleDestroy {
       .forEach((library) => this.scanner.checkForChanges(library.id))
   }
 
-  /** Whether the library's watch hears of every change to its folders. */
+  // Whether the library's watch hears of every change to its folders.
   private isHeard(libraryId: number): boolean {
     const watch = this.watches.get(libraryId) ?? null
     if (watch === null || watch.mode !== WATCH_MODES.watching) return false
     return watch.isHeard
   }
 
-  /** Watches the libraries that refresh automatically, as they are now; run after any is saved. */
+  // Watches the libraries that refresh automatically, as they are now; run after any is saved.
   sync(): void {
     const wanted = new Map(
       this.libraries
@@ -149,7 +149,7 @@ export class LibraryWatcher implements OnApplicationBootstrap, OnModuleDestroy {
     })
   }
 
-  /** Finds out whether every folder of the watch is on this machine's own disks. */
+  // Finds out whether every folder of the watch is on this machine's own disks.
   private async hear(watch: WatchedFolders): Promise<void> {
     const shares = await Promise.all(watch.paths.map((root) => this.options.isNetworkShare(root)))
     watch.isHeard = !shares.includes(true)
@@ -173,7 +173,7 @@ export class LibraryWatcher implements OnApplicationBootstrap, OnModuleDestroy {
     this.watches.delete(libraryId)
   }
 
-  /** Hidden and NAS folders churn on their own; nothing in them is indexed. */
+  // Hidden and NAS folders churn on their own; nothing in them is indexed.
   private noteChange({ libraryId, root, path }: LibraryWatcherNoteChangeProps) {
     const watch = this.watches.get(libraryId)
     if (watch?.mode !== WATCH_MODES.watching || isSkippedPlace({ root, path })) return
@@ -182,7 +182,7 @@ export class LibraryWatcher implements OnApplicationBootstrap, OnModuleDestroy {
     watch.quiet = setTimeout(() => this.settle(libraryId), this.options.quietMs)
   }
 
-  /** The folders have been still long enough: the places that changed are looked at again. */
+  // The folders have been still long enough: the places that changed are looked at again.
   private settle(libraryId: number): void {
     const watch = this.watches.get(libraryId)
     if (watch?.mode !== WATCH_MODES.watching) return

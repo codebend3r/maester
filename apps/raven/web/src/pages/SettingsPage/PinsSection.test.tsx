@@ -37,7 +37,7 @@ describe('the Pinned libraries section', () => {
 
   afterAll(() => Object.values(spies).forEach((spy) => spy.mockRestore()))
 
-  /** The pins the last write sent, by their library. */
+  // The pins the last write sent, by their library.
   const written = () =>
     (spies.setPins.mock.calls.at(-1)?.[0].pins ?? []).map((sent) => sent.libraryId)
 

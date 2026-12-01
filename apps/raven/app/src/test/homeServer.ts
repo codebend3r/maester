@@ -104,7 +104,7 @@ const SEVERANCE_SUMMARY = summaryFor({
   year: 2022,
 })
 
-/** The show on Home's Series shelf, as its page answers: no favourite, and a season with nothing watched. */
+// The show on Home's Series shelf, as its page answers: no favourite, and a season with nothing watched.
 export const SEVERANCE_PAGE: ItemDetails = {
   ...SEVERANCE_SUMMARY,
   tmdbId: '4',
@@ -143,7 +143,7 @@ export const SEVERANCE_PAGE: ItemDetails = {
   libraryPictures: [],
 }
 
-/** Continue watching with one movie, then a Films shelf of two and a Series shelf of one show. */
+// Continue watching with one movie, then a Films shelf of two and a Series shelf of one show.
 export const HOME: Home = {
   inProgress: [{ media: BUSBOYS, poster: BUSBOYS.item }],
   shelves: [
@@ -168,7 +168,7 @@ export const HOME: Home = {
   ],
 }
 
-/** The hero a test hands Home: a film with its line, then a show with nothing left to watch. */
+// The hero a test hands Home: a film with its line, then a show with nothing left to watch.
 export const HERO: Hero = [
   {
     libraryId: FILMS.id,
@@ -194,7 +194,7 @@ export const HERO: Hero = [
   },
 ]
 
-/** A second server, whose Home is one series and nothing in progress. */
+// A second server, whose Home is one series and nothing in progress.
 export const OTHER: AppServer = {
   id: '5d3c2b1a-0f9e-4d8c-b7a6-958473625140',
   name: 'other:8484',
@@ -209,7 +209,7 @@ const OTHER_HOME: Home = {
   shelves: [{ libraryId: OTHER_SHOWS.id, type: HOME_SHELF_TYPES.shows, shows: [] }],
 }
 
-/** A third server, whose first shelf is empty and whose second is the Films shelf. */
+// A third server, whose first shelf is empty and whose second is the Films shelf.
 export const SPARSE: AppServer = {
   id: '9a8b7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d',
   name: 'sparse:8484',
@@ -225,7 +225,7 @@ const SPARSE_HOME: Home = {
   ],
 }
 
-/** Home by its newest releases: the Films shelf the other way round. */
+// Home by its newest releases: the Films shelf the other way round.
 const RELEASED_HOME: Home = {
   ...HOME,
   shelves: HOME.shelves.map((shelf) =>

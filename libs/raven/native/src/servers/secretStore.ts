@@ -1,6 +1,6 @@
 import type { StateStorage } from 'zustand/middleware'
 
-/** The calls the app makes on `expo-secure-store`, so a test hands it a map instead. */
+// The calls the app makes on `expo-secure-store`, so a test hands it a map instead.
 export type SecretStore = {
   getItemAsync: (key: string) => Promise<string | null>
   setItemAsync: (key: string, value: string) => Promise<void>
@@ -26,7 +26,7 @@ export const settle = async <T>({ work, fallback }: SettleProps<T>): Promise<T> 
 
 type SecretStateStorageProps = { store: SecretStore }
 
-/** A zustand storage over the secure store, which degrades rather than fails as `settle` does. */
+// A zustand storage over the secure store, which degrades rather than fails as `settle` does.
 export const secretStateStorage = ({ store }: SecretStateStorageProps): StateStorage => ({
   getItem: (name) => settle({ work: store.getItemAsync(name), fallback: null }),
   setItem: (name, value) => settle({ work: store.setItemAsync(name, value), fallback: undefined }),

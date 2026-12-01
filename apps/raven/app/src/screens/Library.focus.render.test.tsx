@@ -43,7 +43,7 @@ import { NATIVE_EVENTS } from '@/test/nativeEvents'
 const mockParams = jest.fn((): Record<string, string> => ({
   [APP_ROUTE_PARAMS.id]: String(FILMS.id),
 }))
-/** What the server heard, and the libraries it answers with in place of its own, per test. */
+// What the server heard, and the libraries it answers with in place of its own, per test.
 const mockServer: {
   requests: string[]
   libraries: LibraryRecord[]
@@ -99,7 +99,7 @@ jest.mock('@raven/native', () => ({
 const SHOW_TITLES = ['Ashfall', 'The Beacon', 'Saltmarsh'] as const
 const FILM_TITLES = ['Ashfall Gate', 'Busboys', 'Night Train'] as const
 
-/** The cards among `titles` that ask for the remote's focus. */
+// The cards among `titles` that ask for the remote's focus.
 const preferred = (titles: readonly string[]): string[] =>
   screen
     .getAllByRole('button')
@@ -109,7 +109,7 @@ const preferred = (titles: readonly string[]): string[] =>
     )
     .map((card) => card.props.accessibilityLabel)
 
-/** The TV's list waits for the height left under the header, which jest never lays out. */
+// The TV's list waits for the height left under the header, which jest never lays out.
 const layOut = async () => {
   await screen.findByRole('header', {
     name: mockParams()[APP_ROUTE_PARAMS.id] === String(FILMS.id) ? 'Films' : 'Series',
@@ -133,7 +133,7 @@ const renderLibrary = async ({ id }: RenderLibraryProps) => {
   return rendered
 }
 
-/** A little longer than a returning card waits before its last ask. */
+// A little longer than a returning card waits before its last ask.
 const PAST_LAST_ASK_MS = 450
 
 const waitPastLastAsk = async (): Promise<void> =>

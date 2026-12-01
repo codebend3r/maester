@@ -5,7 +5,7 @@ import { serverHeadersFor } from '@raven/native/headless'
 import { useWrenAccount } from '@/session'
 import type { WrenSession } from '@/useWren'
 
-/** A cover to draw: where it is, and the headers its request carries. */
+// A cover to draw: where it is, and the headers its request carries.
 export type Cover = { uri: string; headers: Record<string, string> }
 
 type CoverOfProps = Pick<AlbumSummary, 'coverVersion'> & { albumId: number }
@@ -36,7 +36,7 @@ export const useCovers = ({ server, api }: UseCoversProps) => {
     coverOf,
     trackCoverOf: (track: TrackCoverOfProps): Cover | null =>
       coverOf({ albumId: track.albumId, coverVersion: track.album.coverVersion }),
-    /** One option for an artist's background, by its key. */
+    // One option for an artist's background, by its key.
     artistBackgroundOf: ({ artistId, key }: ArtistBackgroundOfProps): Cover | null =>
       pictureAt(api.artistBackgroundUrl({ artistId, key })),
     artistPhotoOf: ({ id, photoVersion }: ArtistPhotoOfProps): Cover | null =>
@@ -44,7 +44,7 @@ export const useCovers = ({ server, api }: UseCoversProps) => {
   }
 }
 
-/** The active server's pictures, as `useCovers` hands them out. */
+// The active server's pictures, as `useCovers` hands them out.
 export type Covers = ReturnType<typeof useCovers>
 
 export type CoverOf = Covers['coverOf']

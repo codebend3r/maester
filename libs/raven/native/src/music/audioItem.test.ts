@@ -84,7 +84,7 @@ const ravenServer = () => {
   return { server: { api, sources }, heard }
 }
 
-/** Wren's plan with nothing downloaded and the device on Wi-Fi: the file itself plays. */
+// Wren's plan with nothing downloaded and the device on Wi-Fi: the file itself plays.
 const ON_WIFI: TrackPlan = {
   downloadedOf: () => null,
   streamKbps: async () => null,

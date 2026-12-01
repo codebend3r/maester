@@ -38,7 +38,7 @@ export const AUDIO_PLAYER_EVENTS = {
   levels: 'levels',
 } as const
 
-/** The ids of the browse tree's top: what CarPlay and Android Auto ask for first, and its tabs. */
+// The ids of the browse tree's top: what CarPlay and Android Auto ask for first, and its tabs.
 export const BROWSE_ROOTS = {
   home: 'root',
   albums: 'albums',
@@ -46,7 +46,7 @@ export const BROWSE_ROOTS = {
   downloads: 'downloads',
 } as const
 
-/** One entry of CarPlay's and Android Auto's lists: a folder to open, or something to play. */
+// One entry of CarPlay's and Android Auto's lists: a folder to open, or something to play.
 export const isBrowseNode = object({
   id: isString,
   title: isString,
@@ -57,9 +57,9 @@ export const isBrowseNode = object({
 
 export type BrowseNode = Infer<typeof isBrowseNode>
 
-/** Wren's answer to one `browse` request, which native matches to it by `requestId`. */
+// Wren's answer to one `browse` request, which native matches to it by `requestId`.
 export type BrowseAnswer = {
-  /** The `browse` event's own id. */
+  // The `browse` event's own id.
   requestId: string
   nodes: BrowseNode[]
   /**

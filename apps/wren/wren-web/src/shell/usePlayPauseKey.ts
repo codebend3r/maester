@@ -2,7 +2,7 @@ import { KEYS } from '@raven/core'
 import { useKeyShortcut } from '@raven/ui'
 import { hasPlayingTrackOf, useAudioQueue } from '@raven/ui/headless'
 
-/** What presses itself on Space, so the page leaves the key to it: a button, a link, a slider. */
+// What presses itself on Space, so the page leaves the key to it: a button, a link, a slider.
 const PRESSED_BY_SPACE = 'button, a, summary, [role="button"], [role="slider"], [role="menuitem"]'
 
 const isPressedBySpace = (target: EventTarget | null): boolean =>

@@ -78,7 +78,7 @@ const ACTIONS = {
   }
 >
 
-/** What each status's row offers, and whether it names its status above its buttons. */
+// What each status's row offers, and whether it names its status above its buttons.
 const ROW_ACTIONS = {
   [MEMBER_STATUSES.pending]: {
     isTagged: false,

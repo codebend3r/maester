@@ -6,14 +6,14 @@ import { isString, listOf, object, type Infer } from '@raven/core'
 import { ARCHITECTURES, NATIVE_TARGETS, PLATFORMS } from '@/target'
 import type { NativeTarget } from '@/target'
 
-/** The patches applied to mpv's sources, in order; the build's provenance records each one's digest. */
+// The patches applied to mpv's sources, in order; the build's provenance records each one's digest.
 export const PATCHES = [
   '0001-player-add-moltenvk-context.patch',
   '0002-moltenvk-resize.patch',
   '0003-coreaudio-unregister-hotplug-on-init-failure.patch',
 ] as const
 
-/** The libraries shipped under `resources/lib`, each finding the other by `@rpath`. */
+// The libraries shipped under `resources/lib`, each finding the other by `@rpath`.
 export const SHIPPED_LIBRARIES = ['libMoltenVK.dylib', 'libmpv.2.dylib'] as const
 
 export const project = fileURLToPath(new URL('../..', import.meta.url))
@@ -24,7 +24,7 @@ type ResourcesOfProps = {
   target: NativeTarget
 }
 
-/** Where a target's runtime files land: the addon, libmpv and their provenance. */
+// Where a target's runtime files land: the addon, libmpv and their provenance.
 const resourcesOf = ({ target }: ResourcesOfProps) => resolve(project, 'resources', target)
 export const resources = resourcesOf({ target: NATIVE_TARGETS.darwinArm64 })
 export const windowsResources = resourcesOf({ target: NATIVE_TARGETS.win32X64 })
@@ -59,11 +59,11 @@ type CheckedDownloadProps = {
   path: string
   url: string
   sha256: string
-  /** What is being fetched, for the error. */
+  // What is being fetched, for the error.
   what: string
 }
 
-/** Downloads a pinned file once; a cached or fetched copy whose digest differs fails. */
+// Downloads a pinned file once; a cached or fetched copy whose digest differs fails.
 export const checkedDownload = async ({ path, url, sha256, what }: CheckedDownloadProps) => {
   const file = Bun.file(path)
   if (await file.exists()) {
@@ -120,7 +120,7 @@ type InSequenceProps<T> = {
   each: (item: T) => Promise<void>
 }
 
-/** Runs `each` over `items` one at a time, in order: the build steps share one prefix, and the archives one disk. */
+// Runs `each` over `items` one at a time, in order: the build steps share one prefix, and the archives one disk.
 export const inSequence = async <T>({ items, each }: InSequenceProps<T>): Promise<void> => {
   await items.reduce(async (previous, item) => {
     await previous
@@ -130,7 +130,7 @@ export const inSequence = async <T>({ items, each }: InSequenceProps<T>): Promis
 
 export const isWindows = () => process.platform === PLATFORMS.win32
 
-/*
+/**
  * Windows' tar is bsdtar in System32. A Git for Windows bash puts GNU tar first on PATH,
  * and that one reads `D:\\...` as a host name.
  */

@@ -19,7 +19,7 @@ import { exists, makeDir, TEXT_FS } from '@/main/nodeFs'
 import { createJsonStore, createStateStore, loadState, type StateStore } from '@/main/stateStore'
 import type { Timers } from '@shared/desktop'
 
-/** What the page hears when a store cannot be saved. */
+// What the page hears when a store cannot be saved.
 const STORE_NOTICES = {
   state: 'Raven could not save where you stopped.',
   config: 'Raven could not save its settings.',
@@ -43,21 +43,21 @@ type OpenAppStoresProps = {
   userData: string
   fixedServer: FixedServer
   timers: Timers
-  /** A store could not be saved: logged with `text`, and the page hears `notice`. */
+  // A store could not be saved: logged with `text`, and the page hears `notice`.
   onSaveFailed: (input: SaveFailedProps) => void
   warn: (message: string) => void
 }
 
 export type AppStores = {
-  /** The player's state: resume spots, track picks and the window. */
+  // The player's state: resume spots, track picks and the window.
   store: StateStore
   config: ConfigStore
   downloadsStore: DownloadsStore
-  /** The home server, the one the build plays from: where each launch starts, under its own id. */
+  // The home server, the one the build plays from: where each launch starts, under its own id.
   server: ServerEntry
-  /** The real folder the downloads are named under, as grants hold real paths. */
+  // The real folder the downloads are named under, as grants hold real paths.
   downloadsUserData: string
-  /** `downloads.json` could not be read and was set aside. */
+  // `downloads.json` could not be read and was set aside.
   wasSetAside: boolean
 }
 
@@ -90,7 +90,7 @@ export const openAppStores = async ({
       newId: randomUUID,
     }),
     loadDownloads({ fs: TEXT_FS, file: downloadsFile, now: Date.now }),
-    /*
+    /**
      * Grants hold real paths, so the downloads are named from the real folder too: a profile
      * reached through a link (a temporary folder on macOS) would otherwise match none of them.
      */

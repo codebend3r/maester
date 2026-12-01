@@ -15,7 +15,7 @@ import {
 import { DatabaseService } from '@/db/database'
 import { LOCAL } from '@/metadata/localItems'
 
-/** A library as stored, before the scanner's live status is merged in. */
+// A library as stored, before the scanner's live status is merged in.
 export type LibraryRecord = {
   id: number
   name: string
@@ -27,7 +27,7 @@ export type LibraryRecord = {
   settings: LibrarySettings
 }
 
-/** When a library's last full scan and last quick scan finished; null before each has run. */
+// When a library's last full scan and last quick scan finished; null before each has run.
 export type ScanTimes = { fullScannedAt: string | null; quickScannedAt: string | null }
 
 /**
@@ -83,7 +83,7 @@ const REQUEST_SCORES = `WITH RECURSIVE up(id) AS (
      AND i.mdblist_fetched_at IS NULL AND i.omdb_fetched_at IS NULL
      AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.item_id = i.id AND r.source <> 'tmdb')`
 
-/** A 4K frame, as `resolutionLabel` in `@raven/core` reads one: scope encodes shave height, so width counts too. */
+// A 4K frame, as `resolutionLabel` in `@raven/core` reads one: scope encodes shave height, so width counts too.
 const IS_4K = '(m.width >= 3200 OR m.height >= 1800)'
 
 /**
@@ -150,7 +150,7 @@ type SamePathsProps = {
   after: readonly string[]
 }
 
-/** Whether a library's paths are the same, in the same order, as they were. */
+// Whether a library's paths are the same, in the same order, as they were.
 export const samePaths = ({ before, after }: SamePathsProps): boolean =>
   before.length === after.length && before.every((path, index) => path === after[index])
 
@@ -243,7 +243,7 @@ export class LibrariesRepository {
     return this.rows(null)
   }
 
-  /** Every library's id, for a caller that has no use for the rest of its record. */
+  // Every library's id, for a caller that has no use for the rest of its record.
   ids(): number[] {
     return this.db
       .prepare<[], { id: number }>('SELECT id FROM libraries')
@@ -255,7 +255,7 @@ export class LibrariesRepository {
     return this.rows(id)[0] ?? null
   }
 
-  /** What a full scan found each readable path to be; paths it could not read keep what they had. */
+  // What a full scan found each readable path to be; paths it could not read keep what they had.
   saveLayouts({ id, layouts }: LibrariesRepositorySaveLayoutsProps): void {
     const update = this.db.prepare(
       'UPDATE library_paths SET layout = ?, group_folders = ? WHERE library_id = ? AND path = ?',
@@ -265,7 +265,7 @@ export class LibrariesRepository {
     })()
   }
 
-  /** What the library remembers of its scans across restarts; none for a library that is not there. */
+  // What the library remembers of its scans across restarts; none for a library that is not there.
   scanTimes(id: number): ScanTimes {
     const row = this.db
       .prepare<[number], { full_scanned_at: string | null; quick_scanned_at: string | null }>(
@@ -278,12 +278,12 @@ export class LibrariesRepository {
     }
   }
 
-  /** When a full scan of the library finished, kept so a restart does not forget it. */
+  // When a full scan of the library finished, kept so a restart does not forget it.
   markFullScan({ id, at }: LibrariesRepositoryMarkFullScanProps): void {
     this.db.prepare('UPDATE libraries SET full_scanned_at = ? WHERE id = ?').run(at, id)
   }
 
-  /** When a quick scan of the library finished, kept so a restart does not forget it. */
+  // When a quick scan of the library finished, kept so a restart does not forget it.
   markQuickScan({ id, at }: LibrariesRepositoryMarkQuickScanProps): void {
     this.db.prepare('UPDATE libraries SET quick_scanned_at = ? WHERE id = ?').run(at, id)
   }
@@ -317,7 +317,7 @@ export class LibrariesRepository {
     })()
   }
 
-  /** The library's Refresh as it was left, across restarts; none for a library that is not there. */
+  // The library's Refresh as it was left, across restarts; none for a library that is not there.
   ratingsRefresh(id: number): RatingsRefreshRecord {
     const row = this.db
       .prepare<
@@ -339,7 +339,7 @@ export class LibrariesRepository {
     }
   }
 
-  /** Finishes, at `at`, each Refresh under way with no title left waiting. */
+  // Finishes, at `at`, each Refresh under way with no title left waiting.
   finishRatingsRefreshes(at: string): void {
     this.db
       .prepare(
@@ -350,7 +350,7 @@ export class LibrariesRepository {
       .run(at)
   }
 
-  /** Each path a library keeps holds on to what a scan found it to be; a new one starts unread. */
+  // Each path a library keeps holds on to what a scan found it to be; a new one starts unread.
   private replacePaths({ id, paths }: LibrariesRepositoryReplacePathsProps): void {
     const found = new Map(
       this.db
@@ -376,7 +376,7 @@ export class LibrariesRepository {
     )
   }
 
-  /** A new library starts with its type's defaults, under whatever settings were sent. */
+  // A new library starts with its type's defaults, under whatever settings were sent.
   create(input: LibraryInput): LibraryRecord {
     const settings = coherentSettings({
       ...defaultLibrarySettings(input.settings?.kind ?? DEFAULT_LIBRARY_SETTINGS.kind),
@@ -430,7 +430,7 @@ export class LibrariesRepository {
     return true
   }
 
-  /** The libraries kept behind the PIN. */
+  // The libraries kept behind the PIN.
   lockedIds(): Set<number> {
     return new Set(
       this.db

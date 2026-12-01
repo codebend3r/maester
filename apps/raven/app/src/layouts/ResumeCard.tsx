@@ -12,10 +12,10 @@ import { useReduceMotion } from '@/stores/reduceMotion'
 import { pictureStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** A pressed card settles to this scale, where the system allows motion. */
+// A pressed card settles to this scale, where the system allows motion.
 const PRESSED_SCALE = 0.98
 
-/** How much of the card the title art may take: wide and short, as title art runs. */
+// How much of the card the title art may take: wide and short, as title art runs.
 const LOGO_SHARE = { width: 0.5, height: 0.28 } as const
 
 /**

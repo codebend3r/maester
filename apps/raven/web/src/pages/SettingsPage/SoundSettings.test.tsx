@@ -28,7 +28,7 @@ const prefs = () => usePlayerPrefs.getState()
 
 const music = () => screen.getByRole('tabpanel', { name: 'Audio' })
 
-/** A music engine that is there and takes every command. */
+// A music engine that is there and takes every command.
 const nativeEngine: NativeAudio = { send: async () => {}, subscribe: () => () => undefined }
 
 describe('music on SettingsPage', () => {

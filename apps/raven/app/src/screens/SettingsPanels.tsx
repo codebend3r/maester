@@ -42,14 +42,14 @@ import { SETTINGS_COPY } from '@/screens/copy'
 import { useAppPrefs } from '@/stores/appPrefs'
 import { THEME_PICKER } from '@/theme/themeOptions'
 
-/** What the away cap is called, as the web's server settings name the same heights. */
+// What the away cap is called, as the web's server settings name the same heights.
 const AWAY_LABELS = {
   [MAX_HEIGHTS.uhd]: SETTINGS_COPY.heights.uhd,
   [MAX_HEIGHTS.fullHd]: SETTINGS_COPY.heights.fullHd,
   [MAX_HEIGHTS.hd]: SETTINGS_COPY.heights.hd,
 } as const satisfies Record<MaxHeight, string>
 
-/** A number as the picker keys it, which takes only strings. */
+// A number as the picker keys it, which takes only strings.
 const keyOf = (value: number) => `${value}` as const
 
 const AWAY_OPTIONS = Object.values(MAX_HEIGHTS).map((height) => ({
@@ -82,12 +82,12 @@ const secondsOptionsOf = ({ min, max, step, current }: SecondsOptionsProps) => {
   return seconds.map((value) => ({ key: keyOf(value), label: SETTINGS_COPY.secondsFor(value) }))
 }
 
-/** The countdown's picker steps by five, since the web's slider runs a minute. */
+// The countdown's picker steps by five, since the web's slider runs a minute.
 const COUNTDOWN_STEP = 5
 
 type SecondsChooserProps = { set: (seconds: number) => void }
 
-/** What a seconds picker does with the key chosen: sets the whole number it names. */
+// What a seconds picker does with the key chosen: sets the whole number it names.
 const secondsChooserOf =
   ({ set }: SecondsChooserProps) =>
   (key: string) => {
@@ -167,7 +167,7 @@ export const PlaybackPanel = () => {
   )
 }
 
-/** Subtitles: how they look on this device; each device keeps its own. */
+// Subtitles: how they look on this device; each device keeps its own.
 export const SubtitlesPanel = () => {
   const captions = useCaptionStyle()
   return (
@@ -218,7 +218,7 @@ export const AccountPanel = () => {
   )
 }
 
-/** This app: how raven looks on this device, as the web's This app tab holds Raven's own. */
+// This app: how raven looks on this device, as the web's This app tab holds Raven's own.
 export const ThisAppPanel = () => {
   const theme = useAppPrefs((state) => state.theme)
   const change = useAppPrefs((state) => state.change)
@@ -234,7 +234,7 @@ export const ThisAppPanel = () => {
   )
 }
 
-/** Advanced: settings few need, kept on this device. For now, how long the player's controls linger. */
+// Advanced: settings few need, kept on this device. For now, how long the player's controls linger.
 export const AdvancedPanel = () => {
   const lingerSeconds = usePlayerPrefs((prefs) => prefs.controlsLingerSeconds)
   const setLingerSeconds = usePlayerPrefs((prefs) => prefs.setControlsLingerSeconds)
@@ -261,7 +261,7 @@ const RequestsFailed = ({ query }: RequestsViewProps) => (
 
 const RequestsNone = () => <SettingsLine text={SETTINGS_COPY.requests.none} />
 
-/** Each request, newest first as the server lists them: its title and where it stands. */
+// Each request, newest first as the server lists them: its title and where it stands.
 const RequestsListed = ({ mine }: RequestsViewProps) =>
   mine.map((request) => (
     <SettingsFact
@@ -280,7 +280,7 @@ const REQUESTS_VIEWS = {
 
 type RequestsPanelProps = { session: AppQueries }
 
-/** Requests: every title the caller asked Coming soon to download, and where each stands. */
+// Requests: every title the caller asked Coming soon to download, and where each stands.
 export const RequestsPanel = ({ session }: RequestsPanelProps) => {
   const query = useQuery(session.queries.requestsQuery)
   const mine = myRequestsOf(query.data)

@@ -41,11 +41,11 @@ const Nothing = () => <p className={styles.message}>{COPY.none}</p>
 
 type RequestRowProps = { request: MemberRequest; nameOf: AccountName }
 
-/** Who put a title on its way: the account that asked, or the downloader that took it on with nobody asking. */
+// Who put a title on its way: the account that asked, or the downloader that took it on with nobody asking.
 const requesterOf = ({ request, nameOf }: RequestRowProps): string =>
   request.requestedBy === null ? COPY.downloaders[request.type] : nameOf(request.requestedBy)
 
-/** One request as a row: its small poster and name, where it stands, whose it was and when they asked. */
+// One request as a row: its small poster and name, where it stands, whose it was and when they asked.
 const RequestRow = ({ request, nameOf }: RequestRowProps) => {
   const { data: details } = useQuery(upcomingDetailsQuery(request))
   const poster = details?.poster ?? null

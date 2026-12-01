@@ -10,16 +10,16 @@ import {
 } from '@/markers/seasonListen'
 import { matchSeason, snapBoundary } from '@/markers/seasonMatch'
 
-/** An end theme runs this long at most; spike 2 saw them up to five and a half minutes. */
+// An end theme runs this long at most; spike 2 saw them up to five and a half minutes.
 const END_THEME_BOUNDS = { min: 15, max: 330 } as const
 
-/** An end theme ending this close to the file's end, in seconds, runs to it: what follows is a logo, not a scene. */
+// An end theme ending this close to the file's end, in seconds, runs to it: what follows is a logo, not a scene.
 const ROLL_TO_END_S = 10
 
-/** An episode's tail: its last fifth, or 6 minutes, whichever is shorter. */
+// An episode's tail: its last fifth, or 6 minutes, whichever is shorter.
 const tailSeconds = (duration: number): number => Math.min(duration * 0.2, 360)
 
-/** A film's crawl is looked for in its last 15 minutes, or its second half when shorter. */
+// A film's crawl is looked for in its last 15 minutes, or its second half when shorter.
 const filmTailSeconds = (duration: number): number => Math.min(900, duration / 2)
 
 /**
@@ -62,7 +62,7 @@ export const detectSeasonCredits = async ({
 
 type EndThemeMarkerProps = PlacedRun
 
-/** The end theme as a credits marker, both ends placed. */
+// The end theme as a credits marker, both ends placed.
 const endThemeMarker = ({ run, file }: EndThemeMarkerProps): Marker => {
   const end = snapBoundary({ time: run.end, chapterStarts: file.chapterStarts })
   return {
@@ -74,10 +74,10 @@ const endThemeMarker = ({ run, file }: EndThemeMarkerProps): Marker => {
   }
 }
 
-/** A film's tail to score, from `start` seconds in to its end. */
+// A film's tail to score, from `start` seconds in to its end.
 type FilmTail = { path: string; start: number }
 
-/** What film detection needs ffmpeg for: `FfmpegService`, or a stand-in in tests. */
+// What film detection needs ffmpeg for: `FfmpegService`, or a stand-in in tests.
 export type PictureTools = {
   pictureStats: (tail: FilmTail) => Promise<PictureStat[]>
 }

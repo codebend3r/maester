@@ -9,7 +9,7 @@ import styles from '@/components/ReviewCards/ReviewCards.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
 
-/** How many reviews a page shows. */
+// How many reviews a page shows.
 const SHOWN = 10
 
 const initials = (name: string): string =>
@@ -25,7 +25,7 @@ const score = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 })
 
 type ScoreProps = { rating: number }
 
-/** A reviewer's score out of 10, in the serif, read out in full. */
+// A reviewer's score out of 10, in the serif, read out in full.
 const Score = ({ rating }: ScoreProps) => (
   <span className={styles.score}>
     <span aria-hidden="true">
@@ -36,7 +36,7 @@ const Score = ({ rating }: ScoreProps) => (
   </span>
 )
 
-/** Whether a reviewer shows their picture, or their initials where it is missing or failed. */
+// Whether a reviewer shows their picture, or their initials where it is missing or failed.
 const AVATAR_KINDS = { picture: 'picture', initials: 'initials' } as const
 type AvatarKind = (typeof AVATAR_KINDS)[keyof typeof AVATAR_KINDS]
 
@@ -74,7 +74,7 @@ const Avatar = ({ review }: AvatarProps) => {
 
 type ReviewDialogProps = { review: Review; onClose: () => void }
 
-/** The whole review, as paragraphs, with a link to it on TMDB. Never rendered as HTML. */
+// The whole review, as paragraphs, with a link to it on TMDB. Never rendered as HTML.
 const ReviewDialog = ({ review, onClose }: ReviewDialogProps) => {
   const { dialog, keepKeys } = useModal()
   const id = useId()

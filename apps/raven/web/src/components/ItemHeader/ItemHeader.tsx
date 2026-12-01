@@ -12,22 +12,22 @@ import { api } from '@/lib/api'
 import { ITEM_HEADER_COPY } from '@/components/ItemHeader/copy'
 import styles from '@/components/ItemHeader/ItemHeader.module.scss'
 
-/** What sits beside the title: a poster, an episode's still, or no picture at all. */
+// What sits beside the title: a poster, an episode's still, or no picture at all.
 export const PICTURE_SHAPES = { poster: 'poster', still: 'still', none: 'none' } as const
 
 type PictureShape = (typeof PICTURE_SHAPES)[keyof typeof PICTURE_SHAPES]
 
-/** The picture beside the title: a poster, or an episode's still, and the video it plays if it plays one. */
+// The picture beside the title: a poster, or an episode's still, and the video it plays if it plays one.
 type HeaderPicture = {
   shape: Exclude<PictureShape, typeof PICTURE_SHAPES.none>
-  /** null for none yet: the title's first letter stands in. */
+  // null for none yet: the title's first letter stands in.
   url: string | null
   play?: ReturnType<typeof watchLink> & { label: string }
 }
 
 export const HEADER_BACKDROP_TYPES = { picture: 'picture', slideshow: 'slideshow' } as const
 
-/** What fades into the page behind the header: one picture, or several in turn. */
+// What fades into the page behind the header: one picture, or several in turn.
 export type HeaderBackdrop =
   | { type: typeof HEADER_BACKDROP_TYPES.picture; url: string; srcSet: string | null }
   | {
@@ -36,10 +36,10 @@ export type HeaderBackdrop =
       motion: SlideshowMotion
     }
 
-/** How far through the item the viewer is, 0 to 1, and the words for it: "2 of 3 watched", "23m left". */
+// How far through the item the viewer is, 0 to 1, and the words for it: "2 of 3 watched", "23m left".
 export type HeaderProgress = { fraction: number; label: string }
 
-/** A page's one picture behind its header, or none while it has none. */
+// A page's one picture behind its header, or none while it has none.
 export const pictureBackdrop = (url: string | null): HeaderBackdrop | null =>
   url == null ? null : { type: HEADER_BACKDROP_TYPES.picture, url, srcSet: null }
 
@@ -71,7 +71,7 @@ type BackdropViewProps<Type extends BackdropType> = { backdrop: BackdropOf<Type>
 
 type PictureBackdropProps = BackdropViewProps<typeof HEADER_BACKDROP_TYPES.picture>
 
-/** The backdrop runs to the page's edges, so it is as wide as the screen. */
+// The backdrop runs to the page's edges, so it is as wide as the screen.
 const BACKDROP_SIZES = '100vw'
 
 // The page's largest picture, so it is fetched ahead of what lazy lists ask for.
@@ -98,7 +98,7 @@ const SlideshowBackdrop = ({ backdrop }: SlideshowBackdropProps) => (
   />
 )
 
-/** Each backdrop type's view props, or only `Types`' for a builder generic over the type. */
+// Each backdrop type's view props, or only `Types`' for a builder generic over the type.
 type BackdropViewsProps<Types extends BackdropType = BackdropType> = {
   [Type in Types]: BackdropViewProps<Type>
 }
@@ -112,7 +112,7 @@ type BackdropViewOfProps<Type extends BackdropType> = {
   backdrop: BackdropOf<Type> & { type: Type }
 }
 
-/** The view for the backdrop's type, so each view is handed its own type of backdrop. */
+// The view for the backdrop's type, so each view is handed its own type of backdrop.
 const backdropViewOf = <Type extends BackdropType>({
   backdrop,
 }: BackdropViewOfProps<Type>): ViewOf<BackdropViewsProps<Type>, Type> => ({
@@ -120,10 +120,10 @@ const backdropViewOf = <Type extends BackdropType>({
   props: { backdrop },
 })
 
-/** The glow is blurred past any detail, so a narrow copy of the picture serves. */
+// The glow is blurred past any detail, so a narrow copy of the picture serves.
 const GLOW_SIZES = '25vw'
 
-/** The picture's own colours, blurred, past the page's column on a wide screen. */
+// The picture's own colours, blurred, past the page's column on a wide screen.
 const PictureGlow = ({ backdrop }: PictureBackdropProps) => (
   <img
     className={styles.glowPicture}
@@ -162,20 +162,20 @@ const Backdrop = ({ backdrop }: BackdropProps) => (
   </>
 )
 
-/** The content's columns for each kind of picture, or for none. */
+// The content's columns for each kind of picture, or for none.
 const LAYOUTS = {
   [PICTURE_SHAPES.poster]: classNames([styles.content, styles.withPicture]),
   [PICTURE_SHAPES.still]: classNames([styles.content, styles.withPicture, styles.withStill]),
   [PICTURE_SHAPES.none]: classNames([styles.content, styles.noPicture]),
 } as const satisfies Record<PictureShape, string | undefined>
 
-/** Each picture's frame: a poster's, or the wider one of a still. */
+// Each picture's frame: a poster's, or the wider one of a still.
 const PICTURES = {
   [PICTURE_SHAPES.poster]: styles.picture,
   [PICTURE_SHAPES.still]: classNames([styles.picture, styles.still]),
 } as const satisfies Record<HeaderPicture['shape'], string | undefined>
 
-/** What fills a picture's frame: the picture itself, or the title's first letter while it has none. */
+// What fills a picture's frame: the picture itself, or the title's first letter while it has none.
 const PICTURE_FILLS = { image: 'image', letter: 'letter' } as const
 
 type PictureFill = (typeof PICTURE_FILLS)[keyof typeof PICTURE_FILLS]
@@ -222,7 +222,7 @@ type PlayablePictureProps = {
   content: ReactNode
 }
 
-/** A picture that plays its video, a play mark in its corner. */
+// A picture that plays its video, a play mark in its corner.
 const PlayablePicture = ({
   play: { label, ...link },
   className,
@@ -267,7 +267,7 @@ const TitleArt = ({ title, logo }: TitleArtProps) => {
 
 type ProgressProps = { progress: HeaderProgress }
 
-/** A thin line of how far through it is, its words beside it. */
+// A thin line of how far through it is, its words beside it.
 const Progress = ({ progress }: ProgressProps) => (
   <p className={styles.progress}>
     <span className={styles.track} aria-hidden="true">
@@ -306,7 +306,7 @@ export const Dotted = ({ parts }: DottedProps) =>
 
 const NO_EYEBROW: readonly ReactNode[] = []
 
-/** How a header sits under the way back: as it falls, or pulled up close to it. */
+// How a header sits under the way back: as it falls, or pulled up close to it.
 export const ITEM_HEADER_VARIANTS = { standard: 'standard', pulledUp: 'pulledUp' } as const
 
 type ItemHeaderVariant = (typeof ITEM_HEADER_VARIANTS)[keyof typeof ITEM_HEADER_VARIANTS]
@@ -319,25 +319,25 @@ const VARIANTS = {
 type ItemHeaderProps = {
   titleId: string
   title: string
-  /** What the item is, above its title: "Show", a season's show, "Saga · 3 movies". */
+  // What the item is, above its title: "Show", a season's show, "Saga · 3 movies".
   eyebrow?: readonly ReactNode[]
-  /** "Directed by ...", "Created by ...". */
+  // "Directed by ...", "Created by ...".
   byline: string | null
   contentRating: string | null
   facts: readonly string[]
   ratings: readonly Rating[]
-  /** Left out for a page with no picture beside its title. */
+  // Left out for a page with no picture beside its title.
   picture?: HeaderPicture
   backdrop: HeaderBackdrop | null
-  /** The title as art, shown in its place: a movie's or show's logo. */
+  // The title as art, shown in its place: a movie's or show's logo.
   logo?: string | null
-  /** Where the page goes back to, over the backdrop's top corner. */
+  // Where the page goes back to, over the backdrop's top corner.
   back: BackFallback
-  /** The library the item lives in, linked above its title; left out where the page has none. */
+  // The library the item lives in, linked above its title; left out where the page has none.
   library?: BackFallback
-  /** A line of how far through the item the viewer is, where the page has one. */
+  // A line of how far through the item the viewer is, where the page has one.
   progress?: HeaderProgress
-  /** How the header sits under the way back; a movie's or show's pulls its poster and title closer. */
+  // How the header sits under the way back; a movie's or show's pulls its poster and title closer.
   variant?: ItemHeaderVariant
   /**
    * The page's own actions: Play, favourite, Watched, Select, and a movie's or
@@ -345,7 +345,7 @@ type ItemHeaderProps = {
    * `data-wide`, and the row makes room for it.
    */
   children?: ReactNode
-  /** The actions that change the item: the editors, Fix match, In hero. */
+  // The actions that change the item: the editors, Fix match, In hero.
   manage?: ReactNode
 }
 

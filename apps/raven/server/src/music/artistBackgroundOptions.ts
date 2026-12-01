@@ -15,16 +15,16 @@ import { type ArtistSources, MusicCoverStore } from '@/music/musicCoverStore'
 import { Remembered } from '@/music/remembered'
 import { WikimediaClient } from '@/music/wikimediaClient'
 
-/** How long the options listed for an artist stay addressable by their keys. */
+// How long the options listed for an artist stay addressable by their keys.
 const REGISTRY_TTL_MS = 30 * 60 * 1000
 
-/** What an option's source starts with when it is the cover of one of the artist's albums. */
+// What an option's source starts with when it is the cover of one of the artist's albums.
 const COVER_PREFIX = 'album:'
 
-/** How much of the source's hash a key keeps. */
+// How much of the source's hash a key keeps.
 const KEY_LENGTH = 16
 
-/** What choosing an option came to. */
+// What choosing an option came to.
 export const BACKGROUND_CHOICES = {
   chosen: 'chosen',
   noArtist: 'noArtist',
@@ -40,7 +40,7 @@ type SourceOfProps = { artistId: number; key: string }
 type PathOfProps = { artistId: number; source: string }
 type BuildProps = { artistId: number } & ArtistSources
 
-/** The key of an option: a short hash of its source, so the same picture is always the same option. */
+// The key of an option: a short hash of its source, so the same picture is always the same option.
 const keyOf = (source: string): string =>
   createHash('sha256').update(source).digest('hex').slice(0, KEY_LENGTH)
 
@@ -55,11 +55,11 @@ const optionOf = (source: string): SourcedOption => ({
 
 type SourceInProps = { options: SourcedOption[]; key: string }
 
-/** The source of the option `key` names among `options`; null for none. */
+// The source of the option `key` names among `options`; null for none.
 const sourceIn = ({ options, key }: SourceInProps): string | null =>
   options.find((option) => option.key === key)?.source ?? null
 
-/** The album id a cover source names; null for a source that is not one, or names no album. */
+// The album id a cover source names; null for a source that is not one, or names no album.
 const coverAlbumOf = (source: string): number | null => {
   if (!source.startsWith(COVER_PREFIX)) return null
   const id = Number(source.slice(COVER_PREFIX.length))
@@ -103,7 +103,7 @@ export class ArtistBackgroundOptions {
     return [...made, ...commons]
   }
 
-  /** Every option for the artist, remembered; the one worn leads when no list holds it. */
+  // Every option for the artist, remembered; the one worn leads when no list holds it.
   private async build({ artistId, mbid, background }: BuildProps): Promise<SourcedOption[]> {
     const photos = await this.photos(mbid)
     const covers = this.store.artistCoverAlbums(artistId).map((id) => `${COVER_PREFIX}${id}`)
@@ -115,7 +115,7 @@ export class ArtistBackgroundOptions {
     return options
   }
 
-  /** The artist's options and the key of the one worn; null for no such artist. */
+  // The artist's options and the key of the one worn; null for no such artist.
   async list(artistId: number): Promise<ArtistBackgrounds | null> {
     const artist = this.store.artistSources(artistId)
     if (artist === null) return null
@@ -136,7 +136,7 @@ export class ArtistBackgroundOptions {
     return sourceIn({ options: this.registry.get(artistId) ?? [], key })
   }
 
-  /** Wears an option by its key, or the default photo again for null. */
+  // Wears an option by its key, or the default photo again for null.
   async choose({ artistId, key }: ChooseProps): Promise<BackgroundChoice> {
     const artist = this.store.artistSources(artistId)
     if (artist === null) return BACKGROUND_CHOICES.noArtist
@@ -151,7 +151,7 @@ export class ArtistBackgroundOptions {
     return BACKGROUND_CHOICES.chosen
   }
 
-  /** The cached file of the picture a source names; null when it cannot be made. */
+  // The cached file of the picture a source names; null when it cannot be made.
   async pathOf({ artistId, source }: PathOfProps): Promise<string | null> {
     const albumId = coverAlbumOf(source)
     if (albumId === null) return this.images.artist({ artistId, source })

@@ -82,7 +82,7 @@ const showFor = ({ id, title }: ShowForProps): ShowEntry => ({
   next: null,
 })
 
-/** A TV library's shows as the server sorts them by title: past a leading "The". */
+// A TV library's shows as the server sorts them by title: past a leading "The".
 const SHOWS: ShowListing = {
   shows: [
     showFor({ id: 60, title: 'Ashfall' }),
@@ -96,17 +96,17 @@ type LibraryPathProps = {
   call: AppClientCall
   library: Library
   sort?: MediaSort
-  /** What the library's search box asks for. */
+  // What the library's search box asks for.
   search?: string
 }
 
-/** A library route's path for `library`, with the listing's query when it has a sort. */
+// A library route's path for `library`, with the listing's query when it has a sort.
 export const libraryPath = ({ call, library, sort, search }: LibraryPathProps): string => {
   const path = pathWithId({ path: call.path, id: library.id })
   return sort === undefined ? path : `${path}?${mediaListQuery.encode({ sort, search })}`
 }
 
-/** What a viewer types in Films' search box to find Busboys, and to find nothing. */
+// What a viewer types in Films' search box to find Busboys, and to find nothing.
 export const FILM_SEARCHES = { busboys: 'bus', nothing: 'zzz' } as const
 
 const {
@@ -121,7 +121,7 @@ const {
   listShows,
 } = APP_CLIENT_CALLS
 
-/** Ashfall Gate, watched, then Night Train: one TMDB collection, oldest first. */
+// Ashfall Gate, watched, then Night Train: one TMDB collection, oldest first.
 export const NIGHT_SAGA: Saga = {
   tmdbId: '77',
   name: 'Night Trains',
@@ -129,7 +129,7 @@ export const NIGHT_SAGA: Saga = {
   media: [{ ...ASHFALL_GATE, watched: true }, NIGHT_TRAIN],
 }
 
-/** Films by title, date added or release date, and searched; Series by title or release date. */
+// Films by title, date added or release date, and searched; Series by title or release date.
 const ANSWERS: Record<string, unknown> = {
   [listLibraries.path]: [FILMS, SERIES],
   [libraryPath({ call: getLibrary, library: FILMS })]: FILMS,
@@ -179,13 +179,13 @@ const ANSWERS: Record<string, unknown> = {
   [libraryPath({ call: listInProgress, library: SERIES })]: [],
 }
 
-/** Night Train, stopped twenty minutes in, as Films' in-progress route lists it. */
+// Night Train, stopped twenty minutes in, as Films' in-progress route lists it.
 export const NIGHT_TRAIN_IN_PROGRESS: PosterEntry = {
   media: { ...NIGHT_TRAIN, position: 1200 },
   poster: null,
 }
 
-/** Busboys, watched to the end once, as Films' history lists it. */
+// Busboys, watched to the end once, as Films' history lists it.
 export const BUSBOYS_FINISHED: HistoryEntry = {
   media: { ...BUSBOYS, watched: true },
   lastPlayedAt: '2026-11-01T20:00:00.000Z',
@@ -196,28 +196,28 @@ export const BUSBOYS_FINISHED: HistoryEntry = {
   poster: null,
 }
 
-/** Films as it would be once a viewer on the web groups it by match. */
+// Films as it would be once a viewer on the web groups it by match.
 export const GROUPED_FILMS: Library = {
   ...FILMS,
   settings: { ...FILMS.settings, view: LIBRARY_VIEWS.grouped, groupBy: MEDIA_GROUPINGS.match },
 }
 
 type LibraryApiProps = {
-  /** Hears the path and query of every request. */
+  // Hears the path and query of every request.
   record?: (path: string) => void
-  /** Answers that stand in for these libraries' own. */
+  // Answers that stand in for these libraries' own.
   libraries?: () => Library[]
-  /** What each answer waits on, by its path and query, so a test can look while it waits. */
+  // What each answer waits on, by its path and query, so a test can look while it waits.
   reads?: (path: string) => Promise<void>
-  /** What Films has in progress; nothing unless a test says. */
+  // What Films has in progress; nothing unless a test says.
   inProgress?: () => PosterEntry[]
-  /** Films' sagas; `NIGHT_SAGA` unless a test says. */
+  // Films' sagas; `NIGHT_SAGA` unless a test says.
   sagas?: () => Saga[]
-  /** Films' favourite videos; none unless a test says. */
+  // Films' favourite videos; none unless a test says.
   favourites?: () => PosterEntry[]
-  /** Films' favourite shows and seasons; none unless a test says. */
+  // Films' favourite shows and seasons; none unless a test says.
   favouriteTitles?: () => ItemSummary[]
-  /** What was finished in Films; nothing unless a test says. */
+  // What was finished in Films; nothing unless a test says.
   finished?: () => HistoryEntry[]
 }
 

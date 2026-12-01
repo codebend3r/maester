@@ -13,7 +13,7 @@ import { errorText } from '@/main/log/errorText'
 import { quietly } from '@/main/log/quietly'
 import { loggable } from '@/main/servers/serverCalls'
 
-/** Why main will not use, or read, one of the account's servers. */
+// Why main will not use, or read, one of the account's servers.
 export const DIRECTORY_MESSAGES = {
   signedOut: 'Sign in to use another server.',
   noAccounts: `${SERVER_NAME} keeps no accounts, so there is no other server to use.`,
@@ -22,15 +22,15 @@ export const DIRECTORY_MESSAGES = {
   unreachable: 'Raven could not reach that server.',
 } as const
 
-/** One of the account's servers main has confirmed, or why it will not use it. */
+// One of the account's servers main has confirmed, or why it will not use it.
 export type Confirmed =
   | { ok: true; server: ServerEntry }
   | { ok: false; message: (typeof DIRECTORY_MESSAGES)[keyof typeof DIRECTORY_MESSAGES] }
 
-/** The account's rows, or why there are none to read. */
+// The account's rows, or why there are none to read.
 type Listed = { ok: true; rows: AccountServer[] } | Extract<Confirmed, { ok: false }>
 
-/** What a server's open `/api/health` said of it: its id, null for one too old to have one. */
+// What a server's open `/api/health` said of it: its id, null for one too old to have one.
 type Checked = { ok: true; serverId: ServerId | null } | { ok: false }
 
 export type ServerDirectory = {
@@ -41,20 +41,20 @@ export type ServerDirectory = {
    * back. One that answers as another server, or as none, is refused.
    */
   confirm: (serverId: string) => Promise<Confirmed>
-  /** A server's open `/api/health`, read with nothing of the account's: for a server being added. */
+  // A server's open `/api/health`, read with nothing of the account's: for a server being added.
   check: (origin: string) => Promise<Checked>
-  /** The libraries of one of the account's servers, for the pins kept on it; null when there are none to read. */
+  // The libraries of one of the account's servers, for the pins kept on it; null when there are none to read.
   librariesOf: (serverId: string) => Promise<Library[] | null>
-  /** Another account signed in, or none: the servers confirmed for the last one are read again. */
+  // Another account signed in, or none: the servers confirmed for the last one are read again.
   forget: () => void
 }
 
 type CreateServerDirectoryProps = {
-  /** The server the build plays from, whose account config names the account's database. */
+  // The server the build plays from, whose account config names the account's database.
   home: ServerEntry
-  /** A bare fetch: no cookie, no redirect, a timeout and a capped body (`fetchAccountReads`). */
+  // A bare fetch: no cookie, no redirect, a timeout and a capped body (`fetchAccountReads`).
   fetch: FetchLike
-  /** The page's access token, the Bearer for the account's list and another server's libraries. */
+  // The page's access token, the Bearer for the account's list and another server's libraries.
   accessToken: () => string | null
   warn: (message: string) => void
 }

@@ -17,11 +17,11 @@ type RenderWithProvidersProps = {
   route?: string
   behind?: string[]
   playback?: PlaybackSettingsState | null
-  /** Set before the first render, as a host sets them; left out for a host the test renders itself. */
+  // Set before the first render, as a host sets them; left out for a host the test renders itself.
   services?: PlayerServices
 }
 
-/** The player's host requirements: a query cache, a router and its services in the store. */
+// The player's host requirements: a query cache, a router and its services in the store.
 export const renderWithProviders = ({
   ui,
   route = '/',

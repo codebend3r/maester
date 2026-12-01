@@ -18,7 +18,7 @@ import type { ProbeFetch, WatchNetwork } from '@/servers/originPick'
 import type { AppServer } from '@/servers/serverList'
 import { type Answer, NOT_FOUND, STATUSES, responseOf } from '@/test/fixtureFetch'
 
-/** A server on the home network, as the app lists it. */
+// A server on the home network, as the app lists it.
 export const NAS: AppServer = {
   id: '0f8fad5b-d9cb-469f-a165-70867728950e',
   name: 'nas:8080',
@@ -26,17 +26,17 @@ export const NAS: AppServer = {
   addedAt: 1,
 }
 
-/** The NAS's address on the home network, and its public one. */
+// The NAS's address on the home network, and its public one.
 export const LAN: MediaOrigin = { kind: MEDIA_ORIGIN_KINDS.lan, url: 'http://192.168.1.20:8080' }
 export const PUBLIC: MediaOrigin = { kind: MEDIA_ORIGIN_KINDS.public, url: 'https://nas.example' }
 
-/** The tickets the test server hands out, in turn. */
+// The tickets the test server hands out, in turn.
 export const TICKETS = ['tkt.first', 'tkt.second', 'tkt.third'] as const
 
-/** The NAS's PIN cookie, which the jar holds. */
+// The NAS's PIN cookie, which the jar holds.
 export const NAS_COOKIES: ServerCookies = { [SERVER_COOKIES.unlock]: 'u.1' }
 
-/** The reason the server gives when it is the account it refuses. */
+// The reason the server gives when it is the account it refuses.
 const ACCOUNT_REASONS: Readonly<Record<number, string>> = {
   [STATUSES.unauthorized]: AUTH_REFUSALS.signedOut,
   [STATUSES.forbidden]: AUTH_REFUSALS.revoked,
@@ -53,7 +53,7 @@ const refusalOf = (status: number): Answer => ({
 type MediaServerProps = {
   origins?: readonly MediaOrigin[]
   originsStatus?: number
-  /** What the server says of remote play beside its origins; left out, as an older server does. */
+  // What the server says of remote play beside its origins; left out, as an older server does.
   remote?: RemotePlayback
   tickets?: readonly number[]
 }
@@ -136,7 +136,7 @@ export const probesOf = ({
   }
 }
 
-/** A network the test changes by hand: `change` tells every watcher, `watchers` counts them. */
+// A network the test changes by hand: `change` tells every watcher, `watchers` counts them.
 export const fakeNetwork = (): {
   watchNetwork: WatchNetwork
   change: () => void

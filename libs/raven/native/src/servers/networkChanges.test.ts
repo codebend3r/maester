@@ -5,7 +5,7 @@ type Listener = (state: ReportedState) => void
 
 const configured: { reachabilityShouldRun?: () => boolean }[] = []
 let listeners: Listener[] = []
-/** The network NetInfo says the device is on now. */
+// The network NetInfo says the device is on now.
 const current: { type: string } = { type: 'wifi' }
 
 type ConfigureProps = { reachabilityShouldRun?: () => boolean }
@@ -27,7 +27,7 @@ mock.module('@react-native-community/netinfo', () => ({
 
 const { isOnCellular, watchNetwork } = await import('@/servers/networkChanges')
 
-/** NetInfo's names for two kinds of network. */
+// NetInfo's names for two kinds of network.
 const NETWORK_TYPES = { wifi: 'wifi', cellular: 'cellular' } as const
 
 type StateOfProps = {

@@ -1,6 +1,6 @@
 import type { IconName } from '@raven/ui/iconDrawings'
 
-/** The drawings the app wears, from raven's own line icons, each named once as Wren's are. */
+// The drawings the app wears, from raven's own line icons, each named once as Wren's are.
 export const APP_ICONS = {
   ascending: 'ascending',
   back: 'back',

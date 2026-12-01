@@ -27,10 +27,10 @@ import { useActiveServer } from '@/stores/activeServer'
 import { FILMS, NAS } from '@/test/homeServer'
 import { createScreenClient, renderScreen, untilIdle } from '@/test/renderScreen'
 
-/** The PIN the test server opens its locked libraries with. */
+// The PIN the test server opens its locked libraries with.
 const PIN = '2468'
 
-/** What the server says to a wrong PIN, which the pad shows as it is. */
+// What the server says to a wrong PIN, which the pad shows as it is.
 const WRONG_PIN = 'That PIN is not right.'
 
 const LOCKED_FILMS = { ...FILMS, settings: { ...FILMS.settings, locked: true } }
@@ -50,7 +50,7 @@ const pinOf = (body: unknown): string | null => {
     : null
 }
 
-/** A server with Films locked behind `PIN`, behind the app's allowlist so an unlisted call fails. */
+// A server with Films locked behind `PIN`, behind the app's allowlist so an unlisted call fails.
 const mockLockedServer = (): ApiClient =>
   createApiClient({
     baseUrl: NAS.origin,
@@ -102,14 +102,14 @@ jest.mock('@raven/native', () => ({
 
 const LOCKED_MESSAGE = LOCKED_LIBRARY_COPY.isLocked(FILMS.name)
 
-/** Presses the pad's keys for `digits`, one at a time. */
+// Presses the pad's keys for `digits`, one at a time.
 const typePin = async (digits: string) =>
   [...digits].reduce(async (typed, digit) => {
     await typed
     await fireEvent.press(screen.getByRole('button', { name: digit }))
   }, Promise.resolve())
 
-/** The pad's own Unlock key, drawn after the page's Unlock button. */
+// The pad's own Unlock key, drawn after the page's Unlock button.
 const padUnlock = () => screen.getAllByRole('button', { name: PIN_PAD_COPY.unlock }).at(-1)!
 
 const heardPaths = (): string[] => mockServer.heard.map(({ path }) => path)

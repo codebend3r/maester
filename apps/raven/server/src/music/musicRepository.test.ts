@@ -51,7 +51,7 @@ describe('MusicRepository', () => {
 
   type AddFileProps = { libraryId?: number; path: string; tags: Partial<AudioTags>; at?: Date }
 
-  /** A file in the index, read and filed as the scanner would. */
+  // A file in the index, read and filed as the scanner would.
   const addFile = ({ libraryId = state.library, path, tags, at }: AddFileProps): number => {
     const index = new MediaIndex(database.get())
     const id = index.insert({
@@ -163,7 +163,7 @@ describe('MusicRepository', () => {
 
   afterAll(database.close)
 
-  /** The guest who sings on a track of Kid A, found by name since no listing of album artists holds them. */
+  // The guest who sings on a track of Kid A, found by name since no listing of album artists holds them.
   const guestOf = (): number =>
     database
       .get()

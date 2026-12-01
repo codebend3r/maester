@@ -25,7 +25,7 @@ import type { MetadataFetch } from '@/metadata/tmdbClient'
 import { ROUTE_PARAMS } from '@/requestParts'
 import { testConfig } from '@/test/app'
 
-/** TMDB's discover, answering each call with one dated title named after the route asked. */
+// TMDB's discover, answering each call with one dated title named after the route asked.
 const discover: MetadataFetch = async ({ url }) => {
   const { pathname, searchParams } = new URL(url)
   const isFirstPage = searchParams.get('page') === '1'
@@ -47,7 +47,7 @@ const discover: MetadataFetch = async ({ url }) => {
   )
 }
 
-/** TMDB describing one movie still to come, with its cast and director, and Zendaya, the one person a page is opened for. */
+// TMDB describing one movie still to come, with its cast and director, and Zendaya, the one person a page is opened for.
 const described: MetadataFetch = async ({ url }) => {
   const { pathname } = new URL(url)
   if (pathname.startsWith('/3/person/')) {

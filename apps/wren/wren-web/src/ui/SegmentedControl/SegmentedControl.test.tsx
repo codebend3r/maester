@@ -12,7 +12,7 @@ const CHOICES = [
   { key: THEME_MODES.single, label: LABELS[THEME_MODES.single] },
 ] as const
 
-/** The control as Settings holds it: the pick kept in state. */
+// The control as Settings holds it: the pick kept in state.
 function HeldControl() {
   const [selected, setSelected] = useState<ThemeMode>(THEME_MODES.system)
   return (

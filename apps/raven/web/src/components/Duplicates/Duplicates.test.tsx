@@ -64,7 +64,7 @@ const LISTING: DuplicatesListing = [
   heatMovie,
 ]
 
-/** Alexander once its WEBDL copy is deleted. */
+// Alexander once its WEBDL copy is deleted.
 const WITHOUT_WEBDL: DuplicatesListing[number] = {
   itemId: 40,
   cards: [
@@ -78,7 +78,7 @@ const WITHOUT_WEBDL: DuplicatesListing[number] = {
   ],
 }
 
-/** Alexander after Smart split apart: its own card keeps the two plain copies, the Final Cut has one. */
+// Alexander after Smart split apart: its own card keeps the two plain copies, the Final Cut has one.
 const AFTER_SPLIT: DuplicatesListing = [
   {
     itemId: 40,
@@ -115,7 +115,7 @@ describe('the Duplicates tab', () => {
     Object.values(spies).forEach((spy) => spy.mockReset())
   })
 
-  /** The tab as the library page opens it, its listing read through the query. */
+  // The tab as the library page opens it, its listing read through the query.
   const show = async (listing: DuplicatesListing = LISTING) => {
     spies.list.mockImplementation(async () => listing)
     renderWithProviders({
@@ -127,7 +127,7 @@ describe('the Duplicates tab', () => {
 
   const movie = (title: string): HTMLElement => screen.getByRole('article', { name: title })
 
-  /** A split or join the server answers with `listing`, which the tab then reads again as well. */
+  // A split or join the server answers with `listing`, which the tab then reads again as well.
   const answers = (listing: DuplicatesListing) => async () => {
     spies.list.mockImplementation(async () => listing)
     return listing

@@ -46,7 +46,7 @@ import { followTheme, useTheme } from '@/theme/useTheme'
 import { ContinueShelf } from '@/topShelf/ContinueShelf'
 import { SIGNED_OUT_SHELF } from '@/topShelf/topShelf'
 
-/** One cache for the app's life, emptied whenever the active server or the signed-in account changes. */
+// One cache for the app's life, emptied whenever the active server or the signed-in account changes.
 const queryClient = createQueryClient()
 
 // The splash stays up until the stores are read (a TV's until its intro draws over it), so the theme picked is the first thing drawn; one the system cannot hold leaves the app as it is.
@@ -59,7 +59,7 @@ const hideSplash = () => {
 const useTokenRenewal = tokenRenewalFor({ session: useAccountSession })
 
 const loadStores = async (): Promise<void> => {
-  /*
+  /**
    * A store whose storage cannot be read starts from its defaults rather than holding
    * the app on a blank screen; the next write puts the file right.
    */
@@ -72,7 +72,7 @@ const loadStores = async (): Promise<void> => {
     useActiveServer.persist.rehydrate(),
     useAccountSession.persist.rehydrate(),
   ])
-  /*
+  /**
    * The account read back may not be the downloads' owner; downloads kept before they had
    * owners are claimed by it here. What a relaunch stopped then starts again once the servers
    * are known, and the splash waits for none of it.
@@ -99,7 +99,7 @@ const forgetAccount = (): (() => void) =>
 
 type ServerEventsProps = { session: AppQueries }
 
-/** Keeps the cache in step with the active server's event stream, while it is the active one. */
+// Keeps the cache in step with the active server's event stream, while it is the active one.
 const ServerEvents = ({ session }: ServerEventsProps) => {
   session.useServerEvents()
   return null
@@ -113,10 +113,10 @@ const wearSystemLook = ({ tone }: AppTheme) => Appearance.setColorScheme(tone)
 
 type DeviceNavProps = { session: AppQueries }
 
-/** A TV moves by its remote's focus through each screen's own menus: nothing above the routes. */
+// A TV moves by its remote's focus through each screen's own menus: nothing above the routes.
 const FocusNav = () => null
 
-/** What each device moves between pages with, above the routes: the iPhone's tabs, the iPad's side menu. */
+// What each device moves between pages with, above the routes: the iPhone's tabs, the iPad's side menu.
 const DEVICE_NAVS = {
   [NAV_KINDS.tabs]: TouchTabs,
   [NAV_KINDS.drawer]: TouchMenu,
@@ -129,7 +129,7 @@ const DEVICE_NAVS = {
  */
 const PLAY_SCREEN_OPTIONS = { gestureEnabled: false } as const
 
-/** The routes, once the stores are read: every route but sign-in needs a server. */
+// The routes, once the stores are read: every route but sign-in needs a server.
 const AppRoutes = () => {
   const session = useAppQueries()
   const isSignedIn = useAccountSession((state) => state.session !== null)

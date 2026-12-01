@@ -8,16 +8,16 @@ import { ICON_BUTTON_VARIANTS, IconButton } from '@/ui/IconButton/IconButton'
 import { useModalDialog } from '@/ui/useModalDialog'
 import styles from '@/ui/BottomSheet/BottomSheet.module.scss'
 
-/** What a sheet is about, at its top: a track's cover, its title and its line. */
+// What a sheet is about, at its top: a track's cover, its title and its line.
 type SheetHead = { title: string; subtitle?: string; cover?: Cover | null }
 
 type BottomSheetProps = {
-  /** Whether the sheet is up. */
+  // Whether the sheet is up.
   isOpen: boolean
-  /** Asked by a press on the scrim, Escape, or Close. */
+  // Asked by a press on the scrim, Escape, or Close.
   onClose: () => void
   head: SheetHead
-  /** Whether the centred dialog takes the wide measure, for a grid of pictures; the narrow sheet is the same either way. */
+  // Whether the centred dialog takes the wide measure, for a grid of pictures; the narrow sheet is the same either way.
   isWide?: boolean
   children: ReactNode
 }

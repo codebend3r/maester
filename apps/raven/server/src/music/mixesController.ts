@@ -45,13 +45,13 @@ export class MixesController {
     @Inject(ListenerScopes) private readonly scopes: ListenerScopes,
   ) {}
 
-  /** Today's mixes; one with too few tracks is left out. */
+  // Today's mixes; one with too few tracks is left out.
   @Get(DISCOVERY_PATHS.mixes)
   list(@Req() request: FastifyRequest): MixSummary[] {
     return this.mixes.list(this.scopes.of({ request }))
   }
 
-  /** One mix by its kind, with its tracks in today's order. */
+  // One mix by its kind, with its tracks in today's order.
   @Get(DISCOVERY_PATHS.mix)
   get(@Param(ROUTE_PARAMS.id) id: string, @Req() request: FastifyRequest): MixDetails {
     const mix = isMixKind(id) ? this.mixes.get({ kind: id, ...this.scopes.of({ request }) }) : null
@@ -59,7 +59,7 @@ export class MixesController {
     return mix
   }
 
-  /** Up to 50 tracks around `?seed=`: `track:<mediaId>`, `artist:<id>` or `album:<id>`. */
+  // Up to 50 tracks around `?seed=`: `track:<mediaId>`, `artist:<id>` or `album:<id>`.
   @Get(DISCOVERY_PATHS.radio)
   async getRadio(
     @Query(RADIO_PARAMS.seed) seedText: unknown,
@@ -87,7 +87,7 @@ export class MixesController {
     }
   }
 
-  /** The albums the account played last and those added last, 20 of each. */
+  // The albums the account played last and those added last, 20 of each.
   @Get(DISCOVERY_PATHS.recent)
   recent(@Req() request: FastifyRequest): RecentAlbums {
     return this.mixes.recent(this.scopes.of({ request }))

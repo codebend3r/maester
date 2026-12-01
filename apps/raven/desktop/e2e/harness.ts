@@ -40,21 +40,21 @@ export const NO_SERVER = 'http://127.0.0.1:9'
 
 type ServerEnvProps = { origin: string }
 
-/** What points main's `/api` at a fixture, and lets the page sign in at its stand-in Auth. */
+// What points main's `/api` at a fixture, and lets the page sign in at its stand-in Auth.
 export const serverEnv = ({ origin }: ServerEnvProps): Record<string, string> => ({
   [DESKTOP_ENV.serverOrigin]: origin,
   [AUTH_ORIGIN_HOOK]: origin,
 })
 
-/** The marks main has printed so far, in order, and whether its stdout has closed. */
+// The marks main has printed so far, in order, and whether its stdout has closed.
 type Marks = {
   seen: ReadonlyArray<{ name: string; value: number }>
   isClosed: boolean
-  /** Calls `listener` on every mark and on close, until the returned function is called. */
+  // Calls `listener` on every mark and on close, until the returned function is called.
   watch: (listener: () => void) => () => void
 }
 
-/** Every line main printed so far, on stdout and on stderr, in the order each arrived. */
+// Every line main printed so far, on stdout and on stderr, in the order each arrived.
 type Output = { lines: () => readonly string[] }
 
 export type Launched = {
@@ -66,19 +66,19 @@ export type Launched = {
 
 export const freshUserData = (): Promise<string> => makeTempDir('raven-e2e-user-')
 
-/** Removes a folder a test made, trying again as often as the system needs. */
+// Removes a folder a test made, trying again as often as the system needs.
 export const removeDir = (path: string): Promise<void> =>
   removeFolder({ path, maxRetries: E2E_SYSTEM.removeRetries })
 
 type LogPathForProps = { userData: string }
 
-/** main's log under the test hook's userData (Ruling 11). */
+// main's log under the test hook's userData (Ruling 11).
 export const logPathFor = ({ userData }: LogPathForProps): string =>
   join(userData, 'logs', LOG_FILE)
 
 type ReadLogProps = { userData: string }
 
-/** The lines main has written to its log so far; none before it has made the file. */
+// The lines main has written to its log so far; none before it has made the file.
 export const readLog = async ({ userData }: ReadLogProps): Promise<string[]> => {
   const text = await readFile(logPathFor({ userData }), 'utf8').catch((error: unknown) => {
     if (isMissingFile(error)) return ''
@@ -87,7 +87,7 @@ export const readLog = async ({ userData }: ReadLogProps): Promise<string[]> => 
   return text.split('\n').filter((line) => line !== '')
 }
 
-/*
+/**
  * Listens from the moment launch returns: Playwright holds `ready` until it has connected,
  * so the window, and every mark printed from then on, come after.
  */
@@ -170,31 +170,31 @@ export const markWithin = ({ launched: { marks }, name, ms }: MarkWithinProps): 
 
 type LaunchMarkWithinProps = { launched: Launched; ms: number }
 
-/** main's launch mark, printed at ready-to-show, so it is never far behind the window. */
+// main's launch mark, printed at ready-to-show, so it is never far behind the window.
 export const launchMarkWithin = ({ launched, ms }: LaunchMarkWithinProps) =>
   markWithin({ launched, name: 'launch-ms', ms })
 
 type CloseAppProps = { app: ElectronApplication }
 
-/** Quits the app as a person would and waits for its process to end, killing it past the deadline. */
+// Quits the app as a person would and waits for its process to end, killing it past the deadline.
 export const closeApp = ({ app }: CloseAppProps): Promise<void> =>
   quitWithin({ app, ms: QUIT_MS, name: 'Raven', forceEnd: E2E_SYSTEM.forceEnd })
 
-/** Headless mpv (`vo=null`, `ao=null`), or none, which is the html fallback's run (Ruling 15). */
+// Headless mpv (`vo=null`, `ao=null`), or none, which is the html fallback's run (Ruling 15).
 export type MpvMode = typeof ENGINE_MODES.headless | typeof ENGINE_MODES.off
 
 type LaunchAppProps = {
   userData: string
   mpv?: MpvMode
-  /** Extra variables for main, such as a test hook, merged last. */
+  // Extra variables for main, such as a test hook, merged last.
   env?: Readonly<Record<string, string>>
-  /** Another Electron to run the app on, such as `hardenedElectron`'s; the checkout's by default. */
+  // Another Electron to run the app on, such as `hardenedElectron`'s; the checkout's by default.
   executable?: string
-  /** What the launch is handed after the app itself, as Windows hands over a `raven://` link. */
+  // What the launch is handed after the app itself, as Windows hands over a `raven://` link.
   args?: readonly string[]
 }
 
-/*
+/**
  * Chromium's fake audio sink: playback is clocked by the audio output, so a real device
  * whose clock has stalled (an asleep USB interface) would freeze `currentTime` at 0.
  */
@@ -202,7 +202,7 @@ const APP_ARGS = ['--disable-audio-output', '.'] as const
 
 type AppEnvProps = Required<Pick<LaunchAppProps, 'userData' | 'mpv' | 'env'>>
 
-/*
+/**
  * e2e never drives the window surface (Ruling 15). A hook exported in the developer's
  * shell is dropped, so only the hooks a test names reach the app.
  */
@@ -238,7 +238,7 @@ export const launchApp = async ({
 
 type WithAppProps<T> = LaunchAppProps & { run: (launched: Launched) => Promise<T> }
 
-/** Launches the app, runs `run` against it and always quits it after, so no process outlives a test. */
+// Launches the app, runs `run` against it and always quits it after, so no process outlives a test.
 export const withApp = <T>({ run, ...launch }: WithAppProps<T>): Promise<T> =>
   withLaunched({ launch: () => launchApp(launch), close: closeApp, run })
 
@@ -250,7 +250,7 @@ export const electronExecutable = (): string => {
 }
 
 type LaunchAgainProps = Pick<LaunchAppProps, 'userData' | 'mpv' | 'env'> & {
-  /** What the second launch is handed after the app itself: the links it should open. */
+  // What the second launch is handed after the app itself: the links it should open.
   args: readonly string[]
 }
 
@@ -279,7 +279,7 @@ export const launchAgain = ({
 
 type OpenUrlProps = { app: ElectronApplication; url: string }
 
-/*
+/**
  * How a `raven://` link reaches the running app from outside. macOS sends `open-url`. Windows
  * launches the app again with the link as an argument, and the running app hears that launch's
  * arguments as `second-instance`: the executable first, as `linksFromArgv` expects.
@@ -305,7 +305,7 @@ const LINK_DELIVERIES = {
   },
 } as const satisfies Record<DesktopPlatform, (input: OpenUrlProps) => Promise<void>>
 
-/** Hands the running app a `raven://` link the way its system does, by the event main listens for. */
+// Hands the running app a `raven://` link the way its system does, by the event main listens for.
 export const openUrl = (input: OpenUrlProps): Promise<void> => LINK_DELIVERIES[E2E_PLATFORM](input)
 
 type RequestFromPageProps = {
@@ -354,13 +354,13 @@ export const watchedPercent = async ({
 
 type HeadingProps = { page: Page; name: string }
 
-/** A page's main heading, by its exact name. */
+// A page's main heading, by its exact name.
 export const heading = ({ page, name }: HeadingProps) =>
   page.getByRole('heading', { name, exact: true, level: 1 })
 
 type SideLinkProps = { page: Page; name: string }
 
-/** A link in the side menu, by its exact name. */
+// A link in the side menu, by its exact name.
 export const sideLink = ({ page, name }: SideLinkProps) =>
   page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true })
 
@@ -399,7 +399,7 @@ export const expectOffline = async ({ page }: ExpectOfflineProps): Promise<void>
 
 type SignInProps = { page: Page }
 
-/** Signs the fixture's account in through the web's own sign-in page and waits for Home. */
+// Signs the fixture's account in through the web's own sign-in page and waits for Home.
 export const signIn = async ({ page }: SignInProps): Promise<void> => {
   await expect(heading({ page, name: 'Sign in to watch' })).toBeVisible()
   await page.getByRole('textbox', { name: 'Email' }).fill(FIXTURE_ACCOUNT.email)
@@ -411,7 +411,7 @@ export const signIn = async ({ page }: SignInProps): Promise<void> => {
 
 type GoHomeProps = { page: Page }
 
-/** Home, from the side menu. */
+// Home, from the side menu.
 export const goHome = async ({ page }: GoHomeProps) => {
   await sideLink({ page, name: 'Home' }).click()
   await expect(heading({ page, name: 'Home' })).toBeVisible()

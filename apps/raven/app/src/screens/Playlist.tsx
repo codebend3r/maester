@@ -80,7 +80,7 @@ type PlaylistReadyProps = ServerPlaylistViewProps
 const PlaylistReady = ({ page, session }: PlaylistReadyProps) =>
   page.state === ROUTE_STATES.ready && <PlaylistPage details={page.data} session={session} />
 
-/** What the page draws in each state its read is in. */
+// What the page draws in each state its read is in.
 const SERVER_PLAYLIST_VIEWS = {
   [ROUTE_STATES.missing]: RouteMissing,
   [ROUTE_STATES.error]: RouteError,

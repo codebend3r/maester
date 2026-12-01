@@ -49,7 +49,7 @@ const CardMenuView = ({ title, about, options, onClose }: CardMenuViewProps) => 
   return null
 }
 
-/** Nothing shows while the title is read; a read that fails opens no sheet and lets the hold go. */
+// Nothing shows while the title is read; a read that fails opens no sheet and lets the hold go.
 const ReadingMenu = ({ isFailed, onClose }: ReadingMenuProps) => {
   useEffect(() => {
     if (isFailed) onClose()
@@ -57,7 +57,7 @@ const ReadingMenu = ({ isFailed, onClose }: ReadingMenuProps) => {
   return null
 }
 
-/** A card's menu on a phone or tablet: the system's action sheet, with Download, as the touch downloads kit has it. */
+// A card's menu on a phone or tablet: the system's action sheet, with Download, as the touch downloads kit has it.
 export const touchCardMenu: CardMenuKit = {
   CardMenuView,
   ReadingMenu,

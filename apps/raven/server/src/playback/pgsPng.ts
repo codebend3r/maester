@@ -1,7 +1,7 @@
 import { crc32, deflateSync } from 'node:zlib'
 import type { PgsCrop, PgsObject, PgsPalette, PgsPicture } from '@/playback/pgs'
 
-/** Where a run-length read stands: at a pixel, after an escape, or part way through a run. */
+// Where a run-length read stands: at a pixel, after an escape, or part way through a run.
 const RLE_STEPS = {
   pixel: 'pixel',
   escape: 'escape',
@@ -19,17 +19,17 @@ type RleRead = { row: number; column: number; step: RleStep }
 
 const AT_PIXEL: RleStep = { kind: RLE_STEPS.pixel }
 
-/** An escape's second byte: whether the run's length takes a second byte, and whether a colour follows. */
+// An escape's second byte: whether the run's length takes a second byte, and whether a colour follows.
 const LONG_RUN = 0x40
 const COLOURED_RUN = 0x80
 const RUN_LENGTH = 0x3f
 
-/** The rows of a picture as PNG holds them: each led by one byte naming its filter, none. */
+// The rows of a picture as PNG holds them: each led by one byte naming its filter, none.
 type Rows = { bytes: Buffer; width: number; height: number }
 
 type PaintProps = { rows: Rows; read: RleRead; length: number; colour: number }
 
-/** Paints a run onto its row, as far as the row goes, and moves along it. */
+// Paints a run onto its row, as far as the row goes, and moves along it.
 const paint = ({ rows, read, length, colour }: PaintProps): RleRead => {
   const { row, column } = read
   const count = row < rows.height ? Math.max(0, Math.min(length, rows.width - column)) : 0
@@ -78,7 +78,7 @@ const readByte = ({ rows, read, byte }: ReadByteProps): RleRead => {
   }
 }
 
-/** An object's pixels, each a palette index, as PNG's unfiltered rows. */
+// An object's pixels, each a palette index, as PNG's unfiltered rows.
 const rowsOf = ({ width, height, rle }: PgsObject): Rows => {
   const rows = { bytes: Buffer.alloc((width + 1) * height), width, height }
   rle.reduce<RleRead>((read, byte) => readByte({ rows, read, byte }), {
@@ -91,7 +91,7 @@ const rowsOf = ({ width, height, rle }: PgsObject): Rows => {
 
 type CroppedProps = { rows: Rows; crop: PgsCrop }
 
-/** The part of the rows a composition shows, kept inside the object. */
+// The part of the rows a composition shows, kept inside the object.
 const cropped = ({ rows, crop }: CroppedProps): Rows => {
   const x = Math.min(crop.x, rows.width)
   const y = Math.min(crop.y, rows.height)
@@ -106,10 +106,10 @@ const cropped = ({ rows, crop }: CroppedProps): Rows => {
   return { bytes, width, height }
 }
 
-/** The eight bytes every PNG opens with. */
+// The eight bytes every PNG opens with.
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
-/** The PNG chunks a palette picture is made of. */
+// The PNG chunks a palette picture is made of.
 const CHUNKS = {
   header: 'IHDR',
   palette: 'PLTE',
@@ -120,7 +120,7 @@ const CHUNKS = {
 
 type ChunkProps = { type: (typeof CHUNKS)[keyof typeof CHUNKS]; data: Buffer }
 
-/** One chunk: its data's length, its type, the data, and a checksum over the type and the data. */
+// One chunk: its data's length, its type, the data, and a checksum over the type and the data.
 const chunk = ({ type, data }: ChunkProps): Buffer => {
   const body = Buffer.concat([Buffer.from(type, 'latin1'), data])
   const length = Buffer.alloc(4)
@@ -130,17 +130,17 @@ const chunk = ({ type, data }: ChunkProps): Buffer => {
   return Buffer.concat([length, body, checksum])
 }
 
-/** A palette picture's header after its size: 8 bits a pixel, palette colour, and PNG's only compression, filter and interlace settings. */
+// A palette picture's header after its size: 8 bits a pixel, palette colour, and PNG's only compression, filter and interlace settings.
 const INDEXED_8_BIT = [8, 3, 0, 0, 0] as const
 
-/** Every index a pixel can name. */
+// Every index a pixel can name.
 const PALETTE_SIZE = 256
 
 const CLEAR = { red: 0, green: 0, blue: 0, alpha: 0 } as const
 
 type IndexedPngProps = { rows: Rows; palette: PgsPalette }
 
-/** A PNG of palette pixels: the indexes as they are, with each one's colour and how opaque it is. */
+// A PNG of palette pixels: the indexes as they are, with each one's colour and how opaque it is.
 const indexedPng = ({ rows, palette }: IndexedPngProps): Buffer => {
   const size = Buffer.alloc(8)
   size.writeUInt32BE(rows.width, 0)
@@ -159,10 +159,10 @@ const indexedPng = ({ rows, palette }: IndexedPngProps): Buffer => {
   ])
 }
 
-/** One picture of a display set as a PNG, and the size it comes out at. */
+// One picture of a display set as a PNG, and the size it comes out at.
 export type PgsPng = { png: Buffer; width: number; height: number }
 
-/** The picture a composition shows, as a PNG: its object's pixels in its palette's colours, cropped if it says so. */
+// The picture a composition shows, as a PNG: its object's pixels in its palette's colours, cropped if it says so.
 export const pgsPngOf = ({ object, palette, crop }: PgsPicture): PgsPng => {
   const whole = rowsOf(object)
   const rows = crop === null ? whole : cropped({ rows: whole, crop })

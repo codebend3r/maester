@@ -12,43 +12,43 @@ import {
 
 import { readSupabaseConfig } from '@/account/supabaseAuth'
 
-/** What a TV's sign-in screen shows of signing in by code: a code to scan, or one that ran out. */
+// What a TV's sign-in screen shows of signing in by code: a code to scan, or one that ran out.
 export const DEVICE_LINK_STATES = { ready: 'ready', expired: 'expired' } as const
 
-/** The code a TV's sign-in screen shows; a screen with none to show holds null. */
+// The code a TV's sign-in screen shows; a screen with none to show holds null.
 export type DeviceLink =
   | {
       kind: typeof DEVICE_LINK_STATES.ready
-      /** The code as it is read off the screen, `BCDF-GHJK`. */
+      // The code as it is read off the screen, `BCDF-GHJK`.
       code: string
-      /** What the QR code holds: the approve page with the code filled in. */
+      // What the QR code holds: the approve page with the code filled in.
       url: string
-      /** The approve page as a viewer types it, with no scheme: `raven.example/link`. */
+      // The approve page as a viewer types it, with no scheme: `raven.example/link`.
       address: string
     }
   | { kind: typeof DEVICE_LINK_STATES.expired }
 
-/** What each TV app's panel for a code is handed, raven's and Wren's alike. */
+// What each TV app's panel for a code is handed, raven's and Wren's alike.
 export type ScanPanelProps = {
   link: DeviceLink
-  /** Asks for a new code once the last ran out. */
+  // Asks for a new code once the last ran out.
   onRenew: () => void
 }
 
-/** Sign-in's code to scan, in the words every TV app says it in. */
+// Sign-in's code to scan, in the words every TV app says it in.
 export const DEVICE_SCAN_COPY = {
   title: 'Scan to sign in',
   note: "Point your phone's camera at the code, then approve this TV. No typing.",
-  /** What the QR code is called aloud. */
+  // What the QR code is called aloud.
   qrLabel: 'QR code that opens the approve page on your phone',
   orOpen: (address: string) => `Or open ${address} and enter`,
-  /** The code aloud, a letter at a time. */
+  // The code aloud, a letter at a time.
   codeLabel: (code: string) => `Code ${spokenDeviceCode(code)}`,
   expired: 'That code ran out.',
   renew: 'Show a new code',
 } as const
 
-/*
+/**
  * How many codes a screen left open shows, one after another, before it stops asking: half an
  * hour of them, so a TV left on its sign-in screen does not ask the database all night.
  */
@@ -56,25 +56,25 @@ const CODES_PER_WATCH = 3
 
 const SCHEME = /^https?:\/\//
 
-/** A started sign-in, where its code is approved, and the ask whether it has been. */
+// A started sign-in, where its code is approved, and the ask whether it has been.
 export type OpenedDeviceSignIn = DeviceSignIn & {
   webUrl: string
-  /** Asks whether the code was approved; null for an ask that got no answer. */
+  // Asks whether the code was approved; null for an ask that got no answer.
   claim: () => Promise<DeviceClaim | null>
 }
 
 type WatchDeviceSignInProps = {
-  /** Starts a sign-in; null where the server offers none, so the screen shows no code. */
+  // Starts a sign-in; null where the server offers none, so the screen shows no code.
   open: () => Promise<OpenedDeviceSignIn | null>
   wait: (ms: number) => Promise<void>
   now: () => number
-  /** True once the screen has gone, so nothing more is asked or said. */
+  // True once the screen has gone, so nothing more is asked or said.
   isStopped: () => boolean
-  /** The code to show now, or null where the server offers none. */
+  // The code to show now, or null where the server offers none.
   onLink: (link: DeviceLink | null) => void
 }
 
-/** An opened sign-in to keep asking about, and the moment its code runs out. */
+// An opened sign-in to keep asking about, and the moment its code runs out.
 type AskProps = { opened: OpenedDeviceSignIn; until: number }
 
 /**
@@ -124,9 +124,9 @@ export const watchDeviceSignIn = ({
 }
 
 type OpenDeviceSignInProps = {
-  /** The raven server the account signs in to, whose auth config names the database and the web. */
+  // The raven server the account signs in to, whose auth config names the database and the web.
   origin: string
-  /** What the approver is shown, as "Raven on Apple TV". */
+  // What the approver is shown, as "Raven on Apple TV".
   deviceName: string
   fetch: FetchLike
 }

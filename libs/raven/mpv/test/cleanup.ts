@@ -56,7 +56,7 @@ if (isMainThread) {
   const mode = process.argv[3]
   if (!clip || !isCleanupMode(mode)) throw new Error('Missing cleanup-test fixture or mode')
   assert.deepEqual(counts(), { owners: 0, callbacks: 0, handles: 0 })
-  /*
+  /**
    * Keep this environment's addon loaded so its process-wide counters outlive
    * each worker's N-API environment, including discarded TSFN callbacks.
    */
@@ -100,7 +100,7 @@ if (isMainThread) {
   }
   if (mode === CLEANUP_MODES.gc) {
     await collectUntil({ matches: () => counts().handles === 0 })
-    /*
+    /**
      * The async cleanup hook intentionally retains abandoned owners until exit.
      * The parent verifies those owners and their TSFNs are then reclaimed too.
      */

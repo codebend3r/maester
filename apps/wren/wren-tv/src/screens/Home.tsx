@@ -42,10 +42,10 @@ import { ChoiceRow } from '@/ui/ChoiceRow'
 import { PageHeader, SectionHeader } from '@/ui/Headers'
 import { TileGrid } from '@/ui/TileGrid'
 
-/** How many rows of albums Home's grid shows, the phone's six. */
+// How many rows of albums Home's grid shows, the phone's six.
 const RECENT_ROWS = 6
 
-/** As many tiles as the page holds to a row, so the grid's rows are whole. */
+// As many tiles as the page holds to a row, so the grid's rows are whole.
 const RECENT_COLUMNS = TAB_TILE_COLUMNS
 
 const useStyles = themedStyles(({ colors }) => ({
@@ -72,7 +72,7 @@ const useStyles = themedStyles(({ colors }) => ({
 
 type ContinueCardProps = { track: Track; covers: Covers }
 
-/** Continue listening: the queue's album and where it stands, opening Now Playing. */
+// Continue listening: the queue's album and where it stands, opening Now Playing.
 function ContinueCard({ track, covers }: ContinueCardProps) {
   const styles = useStyles()
   const at = useAudioQueue((store) => (store.queue.at ?? 0) + 1)
@@ -104,14 +104,14 @@ function ContinueCard({ track, covers }: ContinueCardProps) {
 
 type ShortcutProps = {
   title: string
-  /** What it holds; left out while that is on its way. */
+  // What it holds; left out while that is on its way.
   value: string | undefined
   onPress: () => void
   isDisabled?: boolean
   hasPreferredFocus?: boolean
 }
 
-/** A shortcut card: its name over what it holds, read as "Shuffle all, 1,204 songs". */
+// A shortcut card: its name over what it holds, read as "Shuffle all, 1,204 songs".
 function Shortcut({ title, value, onPress, isDisabled, hasPreferredFocus }: ShortcutProps) {
   const styles = useStyles()
   return (

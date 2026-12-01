@@ -37,7 +37,7 @@ const UP_TO_DATE: UpdateCheck = { ok: true, finding: { kind: 'current' } }
 const UNREACHABLE: UpdateCheck = { ok: false, problem: UPDATE_PROBLEMS.unreachable }
 const UNLISTED: UpdateCheck = { ok: false, problem: UPDATE_PROBLEMS.unlisted }
 
-/** A file system in memory. */
+// A file system in memory.
 const fakeFs = () => {
   const files = new Map<string, string>()
   const fs: StateFs = {

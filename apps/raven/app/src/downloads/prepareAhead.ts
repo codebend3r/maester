@@ -9,7 +9,7 @@ import {
 } from '@/downloads/downloadEntries'
 import type { DownloadDevice } from '@/downloads/downloadRun'
 
-/** How often the queued copies behind the one downloading are asked for, so the server converts them ahead. */
+// How often the queued copies behind the one downloading are asked for, so the server converts them ahead.
 const PREPARE_AHEAD_POLL_MS = 5000
 
 /**
@@ -19,18 +19,18 @@ const PREPARE_AHEAD_POLL_MS = 5000
  */
 const PREPARE_AHEAD = 2
 
-/** What asking ahead reads and writes: the queue as it stands, and each entry as it is now. */
+// What asking ahead reads and writes: the queue as it stands, and each entry as it is now.
 export type AheadContext = {
   device: DownloadDevice
-  /** The queue in its order: what is waiting, first place first. */
+  // The queue in its order: what is waiting, first place first.
   queued: () => DownloadEntry[]
-  /** The entry as it stands now, or null once it was let go of or queued again. */
+  // The entry as it stands now, or null once it was let go of or queued again.
   current: (entry: DownloadEntry) => DownloadEntry | null
-  /** Writes `change` onto the entry, unless it was let go of or queued again meanwhile. */
+  // Writes `change` onto the entry, unless it was let go of or queued again meanwhile.
   update: (props: EntryUpdate) => void
 }
 
-/** What a queued copy's status says of the server's answer: whole, part way, or nothing yet. */
+// What a queued copy's status says of the server's answer: whole, part way, or nothing yet.
 const aheadProgressOf = (answer: DeviceDownload): number | null => {
   switch (answer.state) {
     case DEVICE_DOWNLOAD_STATES.ready:
@@ -48,7 +48,7 @@ const aheadProgressOf = (answer: DeviceDownload): number | null => {
 
 type AskAheadProps = { entry: DownloadEntry; context: AheadContext }
 
-/** Asks the server about one queued copy and writes its progress onto the queued status. */
+// Asks the server about one queued copy and writes its progress onto the queued status.
 const askAhead = async ({ entry, context }: AskAheadProps): Promise<void> => {
   const server = context.device.serverOf(entry.serverId)
   if (server === null) return
@@ -61,7 +61,7 @@ const askAhead = async ({ entry, context }: AskAheadProps): Promise<void> => {
   })
 }
 
-/** One round of asking, then the next after the poll, until nothing is queued. */
+// One round of asking, then the next after the poll, until nothing is queued.
 const askAheadRound = async (context: AheadContext): Promise<void> => {
   const line = context.queued()
   if (line.length === 0) return

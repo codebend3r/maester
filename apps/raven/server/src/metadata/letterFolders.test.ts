@@ -110,7 +110,7 @@ describe('letter and group folders', () => {
     if (!state.app) throw new Error('app not started')
     return state.app
   }
-  /** A request by hand as the admin, for a route the admin lock holds back. */
+  // A request by hand as the admin, for a route the admin lock holds back.
   const asAdmin = (options: InjectOptions) => injectAs({ app: app(), cookie: state.admin })(options)
   const settle = async () => {
     await app().get(StartupWork).whenDone()

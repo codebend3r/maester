@@ -3,7 +3,7 @@ import { SUITE_DEFAULTS } from '@tooling/web/playwright'
 import { ignoredSpecsFor } from '@/e2e/platformSpecs'
 import { desktopPlatformFor } from '@/shared/platform'
 
-/*
+/**
  * Every test launches the one built app with its own userData, so they run one at a time. The
  * config reads the platform itself rather than through `e2e/platform.ts`, which loads `@raven/mpv`:
  * knip loads this file in a job that never builds that library.

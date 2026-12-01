@@ -1,6 +1,6 @@
 import { timeoutManager } from '@tanstack/react-query'
 
-/** How many times sooner a query's poll comes round: once, but in a test that waits on one. */
+// How many times sooner a query's poll comes round: once, but in a test that waits on one.
 const pace = { speedUp: 1 }
 
 /**
@@ -17,12 +17,12 @@ export const pacePolls = (): void =>
     clearInterval: (id) => clearInterval(id),
   })
 
-/** Has this test's polls come round a hundred times sooner, so waiting on one takes milliseconds. */
+// Has this test's polls come round a hundred times sooner, so waiting on one takes milliseconds.
 export const pollFast = (): void => {
   pace.speedUp = 100
 }
 
-/** Puts polls back at their own pace, after each test. */
+// Puts polls back at their own pace, after each test.
 export const resetPolls = (): void => {
   pace.speedUp = 1
 }

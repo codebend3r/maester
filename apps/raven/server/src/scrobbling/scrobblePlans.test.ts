@@ -26,7 +26,7 @@ type ReadProps = { database: DatabaseService; track: number }
 
 type Read = (from: ReadProps) => unknown
 
-/** Every statement over the scrobbling tables that SQLite plans; an insert of values has no plan to read. */
+// Every statement over the scrobbling tables that SQLite plans; an insert of values has no plan to read.
 const STATEMENTS = {
   'its links': ({ database }) => stores({ database }).links.list({ account }),
   'its secret': ({ database }) => stores({ database }).links.secretOf({ account, service }),
@@ -41,10 +41,10 @@ const STATEMENTS = {
   'old listens swept': ({ database }) => stores({ database }).queue.dropBefore({ seconds: 0 }),
 } as const satisfies Record<string, Read>
 
-/** A step over a scrobbling table, by name or alias. */
+// A step over a scrobbling table, by name or alias.
 const SCROBBLE_STEP = /^[A-Z-]+ (l|q|scrobble_links|scrobble_queue)\b/
 
-/** A link or a waiting listen found by its key or an index kept for the read, never every row. */
+// A link or a waiting listen found by its key or an index kept for the read, never every row.
 const BY_KEY =
   /^SEARCH (l|q|scrobble_links|scrobble_queue) USING (PRIMARY KEY|(COVERING )?INDEX (scrobble_queue_due|scrobble_queue_media|scrobble_queue_listened)) \((account_id=\?|service=\?|media_id=\?|listened_at<\?)/
 

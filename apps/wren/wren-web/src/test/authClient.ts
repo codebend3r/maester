@@ -3,7 +3,7 @@ import { AUTH_CONFIG_STATES, AUTH_COOKIE, type ReadyAuthConfig } from '@raven/co
 import type { AuthClient } from '@/lib/authClient'
 import type { SessionSummary } from '@/stores/authSession'
 
-/** What the server says about accounts when they are on, pointing at the local stack. */
+// What the server says about accounts when they are on, pointing at the local stack.
 export const readyConfig: ReadyAuthConfig = {
   state: AUTH_CONFIG_STATES.ready,
   supabaseUrl: 'http://127.0.0.1:54321',
@@ -12,12 +12,12 @@ export const readyConfig: ReadyAuthConfig = {
   cookieName: AUTH_COOKIE,
 }
 
-/** The cookies of a browser that holds a Supabase session, so the session waits for the client to read it. */
+// The cookies of a browser that holds a Supabase session, so the session waits for the client to read it.
 export const SESSION_COOKIES = `${AUTH_COOKIE}=base64-test`
 
 const LISTENER_ID = '0b8e6f2a-4c1d-4e3b-9a7f-5d2c1e8b6a40'
 
-/** The session store's view of the listener signed in. */
+// The session store's view of the listener signed in.
 export const SIGNED_IN: SessionSummary = { accessToken: 't', userId: LISTENER_ID }
 
 type FakeSessionProps = { userId?: string; accessToken?: string }

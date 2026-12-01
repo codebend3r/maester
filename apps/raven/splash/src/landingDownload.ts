@@ -21,7 +21,7 @@ const ESCAPE = 'Escape'
 
 type LandingDownloadProps = { catalogs: readonly Catalog[]; versionsPath: string }
 
-/*
+/**
  * The menu lists the releases page until GitHub answers; the latest release's
  * files replace it, the visitor's platform first and named on the button, and
  * the line under it names the version.

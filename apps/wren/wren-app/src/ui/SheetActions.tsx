@@ -20,15 +20,15 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   label: { ...TYPE.rowTitle, color: colors.text, flex: 1 },
 }))
 
-/** One of a sheet's actions: its icon and what it does. */
+// One of a sheet's actions: its icon and what it does.
 type SheetAction = { icon: WrenIconName; label: string; onPress: () => void }
 
 type SheetActionsProps = {
-  /** The actions in groups, a line between each: the queue's, the library's, where to go. */
+  // The actions in groups, a line between each: the queue's, the library's, where to go.
   groups: readonly (readonly SheetAction[])[]
 }
 
-/** A sheet's actions, 52 tall each, grouped with a line between the groups. */
+// A sheet's actions, 52 tall each, grouped with a line between the groups.
 export function SheetActions({ groups }: SheetActionsProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()

@@ -98,7 +98,7 @@ describe('bug reports on a server without accounts', () => {
     if (!state.app) throw new Error('app not started')
     return state.app
   }
-  /** A browser with the admin lock off, and one with it on, as any viewer's is. */
+  // A browser with the admin lock off, and one with it on, as any viewer's is.
   const admin = (): ApiClient => apiFor({ app: app(), cookie: state.admin })
   const viewer = (): ApiClient => apiFor({ app: app() })
   const post = (payload: Record<string, unknown>) =>

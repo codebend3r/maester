@@ -24,14 +24,14 @@ import { HOME_COPY } from '@/screens/copy'
 import { shelfOrdersOn, useLibraryViews } from '@/stores/libraryViews'
 
 type HomeShelvesProps = {
-  /** The shows the viewer binges, first on the page; none leaves the hero at the top. */
+  // The shows the viewer binges, first on the page; none leaves the hero at the top.
   binge: readonly BingeCard[]
-  /** The titles the hero takes turns with, over the shelves; none leaves the shelves at the top. */
+  // The titles the hero takes turns with, over the shelves; none leaves the shelves at the top.
   slides: readonly HeroSlide[]
   shelves: readonly ShelfView[]
   notice: string | null
   libraries: ShelvesProps['libraries']
-  /** Turns a library's shelf to its other order. */
+  // Turns a library's shelf to its other order.
   onTurnOrder: (libraryId: number) => void
 }
 
@@ -88,7 +88,7 @@ const HomeShelves = ({
   )
 }
 
-/** What Home draws: the mark while the shelves load, then the shelves. */
+// What Home draws: the mark while the shelves load, then the shelves.
 const HOME_VIEW_KEYS = { loading: 'loading', shelves: 'shelves' } as const
 
 type HomeViewProps = {
@@ -130,7 +130,7 @@ const ServerHome = ({ session }: ServerHomeProps) => {
     pictures,
   })
 
-  /*
+  /**
    * The shelves wait for the albums too, so a music library's row never flips from its files
    * to its covers as they land; albums that cannot be read leave each row as its files.
    */
@@ -142,7 +142,7 @@ const ServerHome = ({ session }: ServerHomeProps) => {
         : shelvesInOrder({ shelves: addedAlbums, released: released.albums, orders }),
     [addedAlbums, released.albums, orders],
   )
-  /*
+  /**
    * Built only when what they are made of changes, never on every render: Home renders again as
    * each of its queries lands, and on a TV's Hermes building hundreds of cards each time held
    * the remote's focus back for seconds.

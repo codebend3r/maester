@@ -1,12 +1,12 @@
 import { WREN_THEMES, type WrenThemeName } from '@/themes'
 
-/*
+/**
  * Wren's colours, from the redesign handoff's `design/redesign/tokens/tokens.json`: the logo's and
  * the art's fixed colours, and each theme's palette. The apps on React Native paint with these, and
  * Wren on the web's `globals.scss` holds the same values.
  */
 
-/** The logo's own colours, fixed in every theme. The eye red is the logo's alone, never UI. */
+// The logo's own colours, fixed in every theme. The eye red is the logo's alone, never UI.
 export const BRAND = {
   night: '#15201e',
   bark: '#e6e1d6',
@@ -16,10 +16,10 @@ export const BRAND = {
   paper: '#f1ece2',
 } as const
 
-/** The suspension banner's fill and words, red in every theme, as raven's is. */
+// The suspension banner's fill and words, red in every theme, as raven's is.
 export const SUSPENSION = { fill: '#a8262f', ink: '#ffffff' } as const
 
-/** The handoff's art colours, fixed in every theme: Search's Browse tiles wear them in pairs. */
+// The handoff's art colours, fixed in every theme: Search's Browse tiles wear them in pairs.
 export const ART = {
   ink: '#1e1f22',
   ochre: '#d9a43f',
@@ -31,7 +31,7 @@ export const ART = {
   sand: '#e8dcc4',
 } as const
 
-/** Wren's own dark, and its default. */
+// Wren's own dark, and its default.
 const NIGHT = {
   bg: '#101816',
   surface: '#17211e',
@@ -52,13 +52,13 @@ const NIGHT = {
   shadow: 'rgba(0,0,0,0.45)',
 } as const
 
-/** What sits on a picture, the same in every theme: Night's text on its scrim. */
+// What sits on a picture, the same in every theme: Night's text on its scrim.
 export const ON_PICTURE = { veil: NIGHT.scrim, ink: NIGHT.text } as const
 
-/** Every colour a screen paints with, by what it is for. */
+// Every colour a screen paints with, by what it is for.
 export type Palette = { readonly [K in keyof typeof NIGHT]: string }
 
-/** Wren's own light. */
+// Wren's own light.
 const PAPER = {
   bg: '#f4efe6',
   surface: '#fbf8f2',
@@ -79,7 +79,7 @@ const PAPER = {
   shadow: 'rgba(40,30,20,0.14)',
 } as const satisfies Palette
 
-/** The brand's red is the ground, and cream does the accent's work. */
+// The brand's red is the ground, and cream does the accent's work.
 const GARNET = {
   bg: '#b8323b',
   surface: '#a82a33',
@@ -100,7 +100,7 @@ const GARNET = {
   shadow: 'rgba(60,8,12,0.4)',
 } as const satisfies Palette
 
-/** Garnet's light partner: rose paper under the same red. */
+// Garnet's light partner: rose paper under the same red.
 const BLUSH = {
   bg: '#f8ecea',
   surface: '#fdf6f4',
@@ -121,7 +121,7 @@ const BLUSH = {
   shadow: 'rgba(74,16,22,0.14)',
 } as const satisfies Palette
 
-/** Cool green paper with a deep green accent. */
+// Cool green paper with a deep green accent.
 const MINT = {
   bg: '#e9f5ee',
   surface: '#f4faf6',
@@ -142,7 +142,7 @@ const MINT = {
   shadow: 'rgba(16,52,40,0.14)',
 } as const satisfies Palette
 
-/** After the editor theme: its ground, foreground, purple and green. */
+// After the editor theme: its ground, foreground, purple and green.
 const DRACULA = {
   bg: '#282a36',
   surface: '#313442',
@@ -163,7 +163,7 @@ const DRACULA = {
   shadow: 'rgba(0,0,0,0.45)',
 } as const satisfies Palette
 
-/** Deep navy with a sky blue accent. */
+// Deep navy with a sky blue accent.
 const MIDNIGHT = {
   bg: '#0e1524',
   surface: '#151e31',
@@ -184,7 +184,7 @@ const MIDNIGHT = {
   shadow: 'rgba(0,0,0,0.45)',
 } as const satisfies Palette
 
-/** Banana yellow paper with a stem brown accent. */
+// Banana yellow paper with a stem brown accent.
 const BANANA = {
   bg: '#fcefa8',
   surface: '#fff7cc',
@@ -205,7 +205,7 @@ const BANANA = {
   shadow: 'rgba(64,48,0,0.16)',
 } as const satisfies Palette
 
-/** Warm charcoal with an orange accent. */
+// Warm charcoal with an orange accent.
 const EMBER = {
   bg: '#17120f',
   surface: '#201915',

@@ -21,14 +21,14 @@ import { tvSize } from '@/theme/tvSizes'
 import { themedStyles } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** An album's cover on its page, beside the words. */
+// An album's cover on its page, beside the words.
 const ALBUM_COVER = tvSize(420)
 
 const useStyles = themedStyles((colours) => StyleSheet.create({ link: { color: colours.accent } }))
 
 type ArtistLinkProps = { artistId: number; name: string; onOpen: (artistId: number) => void }
 
-/** An album's artist, the way to their page; Back from it lands here again. */
+// An album's artist, the way to their page; Back from it lands here again.
 const ArtistLink = ({ artistId, name, onOpen }: ArtistLinkProps) => {
   const view = useRef<ComponentRef<typeof Pressable>>(null)
   const { settle } = useOpeningFocus()
@@ -59,7 +59,7 @@ const ArtistLink = ({ artistId, name, onOpen }: ArtistLinkProps) => {
 
 type TrackRowProps = { track: AlbumTrack; isPlaying: boolean; onPress: () => void }
 
-/** One track, the remote's to move down to: its number, title and length, ringed while focused. */
+// One track, the remote's to move down to: its number, title and length, ringed while focused.
 const TrackRow = ({ track, isPlaying, onPress }: TrackRowProps) => {
   const styles = useMusicStyles()
   return (

@@ -24,7 +24,7 @@ import type { GridSection } from '@/queries/libraryGrid'
 import { type ShowArts, logoOf } from '@/queries/showArt'
 import { itemTarget } from '@/routes'
 
-/** The runs a favourites page has, in the order they are laid out. */
+// The runs a favourites page has, in the order they are laid out.
 const SECTION_KEYS = {
   titles: 'titles',
   wide: 'wide',
@@ -37,7 +37,7 @@ type TitleCardProps = Pictures & { item: ItemSummary; arts: ShowArts }
 
 type TitleArtsProps = Pick<TitleCardProps, 'item' | 'arts'>
 
-/** The art of the show or film `item` wears: an episode or season wears its show's. */
+// The art of the show or film `item` wears: an episode or season wears its show's.
 const artOfItem = ({ item, arts }: TitleArtsProps) => arts.get(artItemIdOf(item)) ?? null
 
 /**
@@ -77,7 +77,7 @@ const titleCard = ({ item, arts, api, headersFor }: TitleCardProps): ShelfCard =
   }
 }
 
-/** Whether a favourite title is drawn wide: its show has a backdrop. */
+// Whether a favourite title is drawn wide: its show has a backdrop.
 const isWideTitle = ({ item, arts }: TitleArtsProps): boolean =>
   (artOfItem({ item, arts })?.backdrop ?? null) !== null
 
@@ -93,12 +93,12 @@ const isEpisode = ({ media }: PosterEntry): boolean =>
 
 const hasPoster = ({ poster }: PosterEntry): boolean => poster !== null
 
-/** An episode, or a film with a poster: drawn as Continue watching's card, on its backdrop. */
+// An episode, or a film with a poster: drawn as Continue watching's card, on its backdrop.
 const isWideVideo = (entry: PosterEntry): boolean => isEpisode(entry) || hasPoster(entry)
 
 type RunOfProps = { key: string; shape: GridSection['shape']; cards: ShelfCard[] }
 
-/** One open, untitled run of cards, or none when there are no cards. */
+// One open, untitled run of cards, or none when there are no cards.
 const runOf = ({ key, shape, cards }: RunOfProps): GridSection[] =>
   cards.length === 0 ? [] : [{ key, title: null, count: null, shape, cards }]
 
@@ -108,7 +108,7 @@ type FavouriteSectionsOfProps = Pick<Pictures, 'headersFor'> & {
   videos: readonly PosterEntry[]
   albums: readonly AlbumSummary[]
   artists: readonly Artist[]
-  /** The art of the shows and films, as `useShowArts` reads it: albums and artists have none. */
+  // The art of the shows and films, as `useShowArts` reads it: albums and artists have none.
   arts: ShowArts
 }
 

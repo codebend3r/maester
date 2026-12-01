@@ -53,7 +53,7 @@ import { ViewingAccount } from '@/media/viewingAccountParam'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { LIBRARY_ROUTES } from '@/libraries/libraryRoutes'
 
-/** A MusicBrainz failure as a route answers it: 404 for an id it does not have, 503 when it is away. */
+// A MusicBrainz failure as a route answers it: 404 for an id it does not have, 503 when it is away.
 const musicBrainzFailed = (error: unknown): never => {
   if (error instanceof MusicBrainzError) {
     if (error.kind === MUSICBRAINZ_ERROR_KINDS.notFound) throw new NotFoundException(error.message)
@@ -62,11 +62,11 @@ const musicBrainzFailed = (error: unknown): never => {
   throw error
 }
 
-/** A listing's search, sort and page, read as the client's `musicListQuery.encode` wrote them. */
+// A listing's search, sort and page, read as the client's `musicListQuery.encode` wrote them.
 const listParams = (query: unknown): MusicListParams =>
   musicListQuery.decode(isRecord(query) ? query : {})
 
-/** A music library's artists, albums and tracks; each route is held by the library's lock. */
+// A music library's artists, albums and tracks; each route is held by the library's lock.
 @Controller(LIBRARY_ROUTES)
 @PrivateBy(PRIVACIES.library)
 export class LibraryMusicController {
@@ -79,14 +79,14 @@ export class LibraryMusicController {
     if (!this.libraries.get(id)) throw new NotFoundException(`No library ${id}`)
   }
 
-  /** The artists credited in the library, by name. */
+  // The artists credited in the library, by name.
   @Get(':id/artists')
   listArtists(@Param(ROUTE_PARAMS.id, ParseIntPipe) id: number, @Query() query: unknown): Artist[] {
     this.find(id)
     return this.music.listArtists({ libraryId: id, ...listParams(query) })
   }
 
-  /** The library's albums in the order asked; search matches titles and artists. */
+  // The library's albums in the order asked; search matches titles and artists.
   @Get(':id/albums')
   listAlbums(
     @Param(ROUTE_PARAMS.id, ParseIntPipe) id: number,
@@ -101,7 +101,7 @@ export class LibraryMusicController {
     })
   }
 
-  /** One page of the library's tracks, since a music library holds tens of thousands. */
+  // One page of the library's tracks, since a music library holds tens of thousands.
   @Get(':id/tracks')
   listTracks(
     @Param(ROUTE_PARAMS.id, ParseIntPipe) id: number,
@@ -119,7 +119,7 @@ export class LibraryMusicController {
 
 type AlbumsControllerFindProps = { id: number; request: FastifyRequest }
 
-/** An album's page, its favourite mark and its Fix match, held by the lock of the library it is in. */
+// An album's page, its favourite mark and its Fix match, held by the lock of the library it is in.
 @Controller('api/albums')
 @PrivateBy(PRIVACIES.album)
 export class AlbumsController {
@@ -132,7 +132,7 @@ export class AlbumsController {
     @Inject(ViewingAccounts) private readonly accounts: ViewingAccounts,
   ) {}
 
-  /** The album's page, with whether the caller's account marked it a favourite. */
+  // The album's page, with whether the caller's account marked it a favourite.
   private find({ id, request }: AlbumsControllerFindProps): AlbumDetails {
     const account = this.accounts.keyOf({ request })
     const album = this.music.album({ id, account })
@@ -148,7 +148,7 @@ export class AlbumsController {
     return this.find({ id, request })
   }
 
-  /** Marks the album the account's favourite, or not; a locked library's album cannot be one. */
+  // Marks the album the account's favourite, or not; a locked library's album cannot be one.
   @ForViewers()
   @Put(':id/favourite')
   setFavourite(
@@ -170,7 +170,7 @@ export class AlbumsController {
     return this.find({ id, request })
   }
 
-  /** MusicBrainz's releases for Fix match, scored against the album, best first; `q` searches for other words. */
+  // MusicBrainz's releases for Fix match, scored against the album, best first; `q` searches for other words.
   @AdminOnly()
   @Get(':id/match/search')
   async searchMatches(
@@ -185,7 +185,7 @@ export class AlbumsController {
       .catch(musicBrainzFailed)
   }
 
-  /** Why the album is unmatched: the closest release found now, each fact weighed against it and Claude's summary. */
+  // Why the album is unmatched: the closest release found now, each fact weighed against it and Claude's summary.
   @AdminOnly()
   @Get(':id/match/diagnosis')
   async diagnoseMatch(
@@ -196,7 +196,7 @@ export class AlbumsController {
     return this.diagnoses.diagnose(album).catch(musicBrainzFailed)
   }
 
-  /** Saves a Fix match: `{ mbid }` says which release the album is, `{ mbid: null }` that it is none MusicBrainz lists. */
+  // Saves a Fix match: `{ mbid }` says which release the album is, `{ mbid: null }` that it is none MusicBrainz lists.
   @AdminOnly()
   @Put(':id/match')
   async setMatch(
@@ -215,7 +215,7 @@ export class AlbumsController {
 
 type ArtistsControllerFindProps = { id: number; request: FastifyRequest }
 
-/** Artists are in no library; an artist's page hides the albums in libraries this caller may not see. */
+// Artists are in no library; an artist's page hides the albums in libraries this caller may not see.
 @Controller('api/artists')
 @Public()
 export class ArtistsController {
@@ -228,7 +228,7 @@ export class ArtistsController {
     @Inject(ArtistAbout) private readonly about: ArtistAbout,
   ) {}
 
-  /** The artist's page as this caller may see it, with whether its account marked them a favourite. */
+  // The artist's page as this caller may see it, with whether its account marked them a favourite.
   private find({ id, request }: ArtistsControllerFindProps): ArtistDetails {
     const { seesLibrary } = this.lock.viewer({ request })
     const account = this.accounts.keyOf({ request })
@@ -245,7 +245,7 @@ export class ArtistsController {
     return this.find({ id, request })
   }
 
-  /** Who the artist is: a short bio, their birth name and day, and their awards. */
+  // Who the artist is: a short bio, their birth name and day, and their awards.
   @Get(':id/about')
   async getAbout(
     @Param(ROUTE_PARAMS.id, ParseIntPipe) id: number,
@@ -255,7 +255,7 @@ export class ArtistsController {
     return this.about.of({ artistId: id, mbid: artist.mbid })
   }
 
-  /** The pictures an owner may set as the artist's background, and the key of the one worn. */
+  // The pictures an owner may set as the artist's background, and the key of the one worn.
   @AdminOnly()
   @Get(':id/backgrounds')
   async listBackgrounds(
@@ -266,7 +266,7 @@ export class ArtistsController {
     return backgrounds
   }
 
-  /** Sets the artist's background to an option by its key, or back to the default photo with `{ key: null }`. */
+  // Sets the artist's background to an option by its key, or back to the default photo with `{ key: null }`.
   @AdminOnly()
   @Put(':id/background')
   async setBackground(
@@ -285,7 +285,7 @@ export class ArtistsController {
     return this.find({ id, request })
   }
 
-  /** Marks the artist the account's favourite, or not; one only locked libraries credit cannot be one. */
+  // Marks the artist the account's favourite, or not; one only locked libraries credit cannot be one.
   @ForViewers()
   @Put(':id/favourite')
   setFavourite(
@@ -308,13 +308,13 @@ export class ArtistsController {
   }
 }
 
-/** A track by its media id: what is kept of it beyond the file, held by the lock of its library. */
+// A track by its media id: what is kept of it beyond the file, held by the lock of its library.
 @Controller('api/tracks')
 @PrivateBy(PRIVACIES.media)
 export class TracksController {
   constructor(@Inject(TrackLyrics) private readonly lyrics: TrackLyrics) {}
 
-  /** The track's lyrics: from its tags, a sidecar `.lrc`, or LRCLIB, else none. */
+  // The track's lyrics: from its tags, a sidecar `.lrc`, or LRCLIB, else none.
   @Get(':id/lyrics')
   async getLyrics(@Param(ROUTE_PARAMS.id, ParseIntPipe) id: number): Promise<Lyrics> {
     const lyrics = await this.lyrics.of(id)

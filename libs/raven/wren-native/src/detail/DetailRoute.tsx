@@ -14,19 +14,19 @@ import type { ComponentType, ReactNode } from 'react'
 import { WREN_ROUTE_PARAMS } from '@/routes'
 import { type WrenSession, useWren } from '@/useWren'
 
-/** What a stand-in for a page says: that it is opening, missing from the server, or not read. */
+// What a stand-in for a page says: that it is opening, missing from the server, or not read.
 export type DetailStandInProps = { text: string }
 
-/** The two stand-ins an app draws a page with while it has nothing of its own to show. */
+// The two stand-ins an app draws a page with while it has nothing of its own to show.
 export type DetailViews = {
-  /** The page while it is read, its words said aloud. */
+  // The page while it is read, its words said aloud.
   loading: ComponentType<DetailStandInProps>
-  /** The page missing from the server or not read: its words. */
+  // The page missing from the server or not read: its words.
   notice: ComponentType<DetailStandInProps>
 }
 
 type DetailReadyProps = {
-  /** The page itself, drawn once it is read. */
+  // The page itself, drawn once it is read.
   render: () => ReactNode
 }
 
@@ -44,24 +44,24 @@ type DetailViewsProps = {
   [DETAIL_VIEW_KEYS.ready]: DetailReadyProps
 }
 
-/** Which stand-in a page shows by where it stands: the loading mark while it is read, else its words. */
+// Which stand-in a page shows by where it stands: the loading mark while it is read, else its words.
 const PENDING_VIEWS = {
   [ROUTE_STATES.loading]: DETAIL_VIEW_KEYS.loading,
   [ROUTE_STATES.missing]: DETAIL_VIEW_KEYS.notice,
   [ROUTE_STATES.error]: DETAIL_VIEW_KEYS.notice,
 } as const satisfies Record<RoutePending['state'], DetailViewKey>
 
-/** What a page says while it has nothing of its own to show. */
+// What a page says while it has nothing of its own to show.
 type DetailCopy = Parameters<typeof detailNoticeOf>[0]['copy']
 
-/** What a detail page is handed: the session it reads through, and the thing it shows. */
+// What a detail page is handed: the session it reads through, and the thing it shows.
 type DetailPageProps<T> = { session: WrenSession; details: T }
 
 type DetailRouteProps<T, Key extends QueryKey> = {
-  /** The page itself, drawn once the thing it shows is read. */
+  // The page itself, drawn once the thing it shows is read.
   Page: ComponentType<DetailPageProps<T>>
   copy: DetailCopy
-  /** The session's query for the thing the address names by `id`, which is null when it names none. */
+  // The session's query for the thing the address names by `id`, which is null when it names none.
   queryOf: (
     queries: WrenSession['queries'],
   ) => (id: number | null) => UseQueryOptions<T, Error, T, Key>
@@ -119,7 +119,7 @@ function SessionDetail<T, Key extends QueryKey>({
 }
 
 type DetailRouteWithProps = {
-  /** The app's own stand-ins, drawn while the page is opening, missing or not read. */
+  // The app's own stand-ins, drawn while the page is opening, missing or not read.
   views: DetailViews
 }
 

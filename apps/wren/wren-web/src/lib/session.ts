@@ -7,7 +7,7 @@ import { useAuthSession } from '@/stores/authSession'
 
 const SIGN_OUT_SCOPES = { local: 'local' } as const
 
-/*
+/**
  * Supabase answered and refused the refresh token, as opposed to failing to answer. Its error
  * classes load with its client, which is built before any refresh can run.
  */
@@ -22,7 +22,7 @@ const isRefusedRefresh = async (error: unknown): Promise<boolean> => {
   )
 }
 
-/** Asks Supabase for a new access token, and says whether it came, was refused or went unanswered. */
+// Asks Supabase for a new access token, and says whether it came, was refused or went unanswered.
 export const refreshSession = async (): Promise<RefreshOutcome> => {
   const client = useAuthSession.getState().client
   if (client === null) return { kind: REFRESH_OUTCOMES.unreachable }
@@ -43,13 +43,13 @@ type SignOutProps = { queryClient: QueryClient }
 
 type EndSessionProps = { client: AuthClient }
 
-/** When Supabase cannot be reached its sign out keeps the session, so the local one is ended instead. */
+// When Supabase cannot be reached its sign out keeps the session, so the local one is ended instead.
 const endSession = async ({ client }: EndSessionProps): Promise<void> => {
   const { error } = await client.signOut()
   if (error) await client.signOut({ scope: SIGN_OUT_SCOPES.local })
 }
 
-/** Ends the session, cookie and all, and empties what the account left behind: its answers and its queue. */
+// Ends the session, cookie and all, and empties what the account left behind: its answers and its queue.
 export const signOut = async ({ queryClient }: SignOutProps): Promise<void> => {
   const client = useAuthSession.getState().client
   if (client !== null) await endSession({ client })

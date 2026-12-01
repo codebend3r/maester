@@ -33,10 +33,10 @@ export const DUNE = mediaItemFor({
 
 const DUNE_PROPHECY = summaryFor({ id: 71, type: ITEM_TYPES.show, title: 'Dune: Prophecy' })
 
-/** A library the viewer cannot see, as a locked one, which the server's answer still names. */
+// A library the viewer cannot see, as a locked one, which the server's answer still names.
 const LOCKED_LIBRARY_ID = 9
 
-/** What a search for "dune" finds: a film, a show, and a match in a library not listed. */
+// What a search for "dune" finds: a film, a show, and a match in a library not listed.
 const DUNE_RESULTS: HomeSearch = [
   { libraryId: FILMS.id, type: HOME_SHELF_TYPES.media, media: [DUNE] },
   {
@@ -59,19 +59,19 @@ const DUNE_RESULTS: HomeSearch = [
   { libraryId: LOCKED_LIBRARY_ID, type: HOME_SHELF_TYPES.media, media: [DUNE] },
 ]
 
-/** What a viewer types to find Dune. */
+// What a viewer types to find Dune.
 export const DUNE_QUERY = 'dune'
 
-/** A search the server fails, and what it says. */
+// A search the server fails, and what it says.
 export const FAILING_SEARCH = { query: 'storm', message: 'The server could not search.' } as const
 
 const { listLibraries, searchHome } = APP_CLIENT_CALLS
 
-/** The path a search for `query` asks for. */
+// The path a search for `query` asks for.
 export const searchPathFor = (query: string): string =>
   `${searchHome.path}?${toQueryString({ q: query })}`
 
-/** Whether `path` is a search through every library. */
+// Whether `path` is a search through every library.
 export const isSearch = (path: string): boolean => path.startsWith(`${searchHome.path}?`)
 
 const answerFor = (path: string): Answer => {

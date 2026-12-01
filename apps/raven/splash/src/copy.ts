@@ -1,6 +1,6 @@
 type VersionLineProps = { version: string; platforms: string; date: string }
 
-/** Every line of text the splash's scripts put on its pages. */
+// Every line of text the splash's scripts put on its pages.
 export const SPLASH_COPY = {
   versionLine: ({ version, platforms, date }: VersionLineProps) =>
     `Version ${version} for ${platforms}, released ${date}. `,

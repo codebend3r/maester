@@ -17,13 +17,13 @@ import { FreshReads } from '@/freshReads'
 import { SHELF_STREAMS, type ShelfStream, UPCOMING_FRESH_MS } from '@/upcoming/shelfStreams'
 import { isAnime } from '@/upcoming/upcomingKind'
 
-/** How many results a page of TMDB's discover holds, its last page aside. */
+// How many results a page of TMDB's discover holds, its last page aside.
 const TMDB_PAGE_SIZE = 20
 
-/** The last page TMDB's discover answers; it refuses any past it. */
+// The last page TMDB's discover answers; it refuses any past it.
 const TMDB_LAST_PAGE = 500
 
-/** How many of TMDB's pages are kept, across every shelf, before the oldest go. */
+// How many of TMDB's pages are kept, across every shelf, before the oldest go.
 const HELD_PAGES = 200
 
 /**
@@ -37,7 +37,7 @@ const CURSOR_PATTERN = /^(\d{4}-\d{2}-\d{2})_(\d+(?:\.\d+)*)$/
 
 type CursorOfProps = { after: string; streams: number }
 
-/** The cursor `after` spells for a shelf of `streams` lists, or null when it spells none. */
+// The cursor `after` spells for a shelf of `streams` lists, or null when it spells none.
 export const cursorOf = ({ after, streams }: CursorOfProps): Cursor | null => {
   const match = CURSOR_PATTERN.exec(after)
   const from = match?.[1] ?? null
@@ -46,25 +46,25 @@ export const cursorOf = ({ after, streams }: CursorOfProps): Cursor | null => {
   return { from, offsets }
 }
 
-/** `cursor` as `next` sends it: the day, then each list's offset. */
+// `cursor` as `next` sends it: the day, then each list's offset.
 const cursorText = ({ from, offsets }: Cursor): string => `${from}_${offsets.join('.')}`
 
-/** A title read from one of a shelf's lists, at its place in that list. */
+// A title read from one of a shelf's lists, at its place in that list.
 type Entry = {
   stream: number
   type: MatchItemType
   raw: number
   title: DiscoveredTitle
-  /** Whether the shelf shows it: it has a poster, and is no anime among the movies or shows, which have a shelf of their own. */
+  // Whether the shelf shows it: it has a poster, and is no anime among the movies or shows, which have a shelf of their own.
   isShown: boolean
 }
 
-/** What one list holds from a cursor on: its titles, how far they reach, and whether the list ends there. */
+// What one list holds from a cursor on: its titles, how far they reach, and whether the list ends there.
 type Window = { offset: number; entries: Entry[]; reach: number; isLast: boolean }
 
 type MergeProps = { lists: readonly (readonly Entry[])[]; merged: readonly Entry[] }
 
-/*
+/**
  * The lists' titles as one, the most popular first: the most popular of the
  * lists' next titles, one at a time. Each list keeps TMDB's own order, so a
  * page takes a run from the start of each and its cursor stays true even
@@ -85,7 +85,7 @@ const mergedOf = ({ lists, merged }: MergeProps): Entry[] => {
 
 type SafeEndProps = { windows: readonly Window[]; merged: readonly Entry[] }
 
-/*
+/**
  * How far into `merged` a page may go: past the last title read from a list
  * that goes on, that list's next title is unknown and could be more popular.
  */
@@ -96,7 +96,7 @@ const safeEndOf = ({ windows, merged }: SafeEndProps): number =>
     return last === undefined ? 0 : Math.min(end, merged.indexOf(last) + 1)
   }, merged.length)
 
-/** The first entries of `safe` that hold `UPCOMING_PAGE_SIZE` titles the shelf shows, or all of them. */
+// The first entries of `safe` that hold `UPCOMING_PAGE_SIZE` titles the shelf shows, or all of them.
 const takenOf = (safe: readonly Entry[]): Entry[] => {
   const shown = safe.flatMap((entry, index) => (entry.isShown ? index : []))
   return safe.slice(0, (shown[UPCOMING_PAGE_SIZE - 1] ?? safe.length - 1) + 1)
@@ -104,7 +104,7 @@ const takenOf = (safe: readonly Entry[]): Entry[] => {
 
 type OffsetsProps = { windows: readonly Window[]; taken: readonly Entry[] }
 
-/** How far into each list the next page starts: past its last title taken, or its whole window. */
+// How far into each list the next page starts: past its last title taken, or its whole window.
 const offsetsAfter = ({ windows, taken }: OffsetsProps): number[] =>
   windows.map((window, index) => {
     const read = taken.filter((entry) => entry.stream === index)
@@ -127,7 +127,7 @@ const upcomingTitleOf = ({ type, title, isShown }: Entry): UpcomingTitle[] =>
 
 type PageOfProps = { from: string; windows: readonly Window[] }
 
-/** The page the lists' windows make, merged by popularity, and the cursor of the page after it. */
+// The page the lists' windows make, merged by popularity, and the cursor of the page after it.
 const pageOf = ({ from, windows }: PageOfProps): UpcomingPage => {
   const merged = mergedOf({ lists: windows.map((window) => window.entries), merged: [] })
   const taken = takenOf(merged.slice(0, safeEndOf({ windows, merged })))
@@ -170,7 +170,7 @@ export class UpcomingShelfPages {
     this.pages = new FreshReads({ clock, freshMs: UPCOMING_FRESH_MS, most: HELD_PAGES })
   }
 
-  /** The three shelves as Coming soon's own page shows them: the first titles of each. Rejects with TMDB's error when a read fails. */
+  // The three shelves as Coming soon's own page shows them: the first titles of each. Rejects with TMDB's error when a read fails.
   async shelves(): Promise<Upcoming> {
     const startOf = async (shelf: UpcomingShelf): Promise<UpcomingTitle[]> =>
       (await this.first(shelf)).titles.slice(0, UPCOMING_SHELF_SIZES[shelf])
@@ -183,14 +183,14 @@ export class UpcomingShelfPages {
     return { movies, shows, documentaries, anime }
   }
 
-  /** The page after `after`, or the first; null when `after` is no cursor of this shelf's. */
+  // The page after `after`, or the first; null when `after` is no cursor of this shelf's.
   async read({ shelf, after }: ReadProps): Promise<UpcomingPage | null> {
     if (after === null) return this.first(shelf)
     const cursor = cursorOf({ after, streams: SHELF_STREAMS[shelf].length })
     return cursor === null ? null : this.pageFrom({ shelf, cursor })
   }
 
-  /** A shelf's first page, its lists read from today on. */
+  // A shelf's first page, its lists read from today on.
   private first(shelf: UpcomingShelf): Promise<UpcomingPage> {
     const cursor = {
       from: utcDayOf(this.clock.now()),
@@ -208,7 +208,7 @@ export class UpcomingShelfPages {
     return pageOf({ from: cursor.from, windows })
   }
 
-  /** Up to two of TMDB's pages of one list from `offset` on, the second only when the list goes on. */
+  // Up to two of TMDB's pages of one list from `offset` on, the second only when the list goes on.
   private async window({ stream, index, from, offset }: WindowProps): Promise<Window> {
     const firstNumber = Math.floor(offset / TMDB_PAGE_SIZE) + 1
     const first = {
@@ -249,7 +249,7 @@ export class UpcomingShelfPages {
     }
   }
 
-  /** One of TMDB's pages, from the last six hours' reads while it holds it. */
+  // One of TMDB's pages, from the last six hours' reads while it holds it.
   private page({ type, list, from, page }: PageProps): Promise<DiscoveredPage> {
     return this.pages.read({
       key: [type, list, from, page].join('|'),

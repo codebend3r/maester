@@ -29,7 +29,7 @@ type SetItemMetadataProps = {
 
 type GetItemImagesProps = {
   id: number
-  /** The library whose cards' pictures are being chosen. */
+  // The library whose cards' pictures are being chosen.
   libraryId: number
 }
 
@@ -40,16 +40,16 @@ type ChooseItemImageProps = {
   choice: ImageChoice
 }
 
-/** A movie, show, season or episode, and the people credited on it. */
+// A movie, show, season or episode, and the people credited on it.
 export const itemCalls = ({ ask }: Transport) => ({
-  /** A movie, show, season or episode with everything its page shows. */
+  // A movie, show, season or episode with everything its page shows.
   getItem: (id: number): Promise<ItemDetails> => ask({ route: ROUTES.getItem, params: { id } }),
 
-  /** Fetches an item from TMDB again now, and returns it as it stands after. */
+  // Fetches an item from TMDB again now, and returns it as it stands after.
   refreshItem: (id: number): Promise<ItemDetails> =>
     ask({ route: ROUTES.refreshItem, params: { id } }),
 
-  /** Marks a show or season a favourite, or not, and answers with its page. */
+  // Marks a show or season a favourite, or not, and answers with its page.
   setItemFavourite: ({ id, favourite }: SetItemFavouriteProps): Promise<ItemDetails> =>
     ask({
       route: ROUTES.setItemFavourite,
@@ -57,7 +57,7 @@ export const itemCalls = ({ ask }: Transport) => ({
       body: { favourite } satisfies FavouriteChange,
     }),
 
-  /** The first episode of a show not yet watched, in whichever library holds it, or null when every one is. */
+  // The first episode of a show not yet watched, in whichever library holds it, or null when every one is.
   nextEpisode: (showId: number): Promise<MediaItem | null> =>
     ask({ route: ROUTES.nextEpisode, params: { id: showId } }),
 
@@ -68,7 +68,7 @@ export const itemCalls = ({ ask }: Transport) => ({
   shuffleEpisodes: (itemId: number): Promise<MediaItem[]> =>
     ask({ route: ROUTES.shuffleEpisodes, params: { id: itemId } }),
 
-  /** Points every file under a show at another show, keeping their numbers; returns the show they moved to. */
+  // Points every file under a show at another show, keeping their numbers; returns the show they moved to.
   setItemMatch: ({ itemId, tmdbId }: SetItemMatchProps): Promise<ItemDetails> =>
     ask({
       route: ROUTES.setItemMatch,
@@ -76,15 +76,15 @@ export const itemCalls = ({ ask }: Transport) => ({
       body: { tmdbId } satisfies ShowMatchChoice,
     }),
 
-  /** Edit metadata: what the page shows, what TMDB says, and which fields were written over. */
+  // Edit metadata: what the page shows, what TMDB says, and which fields were written over.
   getItemMetadata: (id: number): Promise<ItemMetadataState> =>
     ask({ route: ROUTES.getItemMetadata, params: { id } }),
 
-  /** Edit metadata: writes the fields given over TMDB's, or clears each sent as null. */
+  // Edit metadata: writes the fields given over TMDB's, or clears each sent as null.
   setItemMetadata: ({ id, change }: SetItemMetadataProps): Promise<ItemDetails> =>
     ask({ route: ROUTES.setItemMetadata, params: { id }, body: change }),
 
-  /** Every poster and backdrop a movie or show could show, the one `libraryId` shows marked. */
+  // Every poster and backdrop a movie or show could show, the one `libraryId` shows marked.
   getItemImages: ({ id, libraryId }: GetItemImagesProps): Promise<ItemImageOptions> =>
     ask({
       route: ROUTES.getItemImages,
@@ -103,7 +103,7 @@ export const itemCalls = ({ ask }: Transport) => ({
       body: { libraryId, choice } satisfies LibraryImageChoice,
     }),
 
-  /** A person, and everything in raven they are credited on. */
+  // A person, and everything in raven they are credited on.
   getPerson: (id: number): Promise<PersonDetails> =>
     ask({ route: ROUTES.getPerson, params: { id } }),
 })

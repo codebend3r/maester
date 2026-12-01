@@ -22,14 +22,14 @@ const LINK_LOG_MAX = 100
 type OpenProps = { link: string }
 
 export type LinkOpener = {
-  /** A link the page was given (File > Open Link). */
+  // A link the page was given (File > Open Link).
   open: (input: OpenProps) => Promise<DesktopReply>
-  /** A batch of links main was handed (`open-url`); the opener acts on the first. */
+  // A batch of links main was handed (`open-url`); the opener acts on the first.
   openBatch: (links: readonly string[]) => Promise<DesktopReply>
 }
 
 type CreateLinkOpenerProps = {
-  /** Whether a link's `server` names the one server. */
+  // Whether a link's `server` names the one server.
   isServerOrigin: (origin: string) => boolean
   downloads: Pick<DownloadService, 'ask'>
   warn: (message: string) => void

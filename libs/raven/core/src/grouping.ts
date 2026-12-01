@@ -2,19 +2,19 @@ import { RESOLUTIONS, resolutionLabel } from '@/media'
 import { codecLabel } from '@/playback'
 import { MATCH_STATES, type MatchState, type MediaGroupBy, type MediaItem } from '@/contract'
 
-/** One bucket of the grouped view, its videos in the order they came in. */
+// One bucket of the grouped view, its videos in the order they came in.
 export type MediaGroup = {
   key: string
   label: string
   items: MediaItem[]
 }
 
-/** Resolution buckets from the largest frame down, as the cards label them. */
+// Resolution buckets from the largest frame down, as the cards label them.
 const LARGEST_FIRST: readonly string[] = Object.values(RESOLUTIONS).toReversed()
 
 const UNPROBED = { key: 'unprobed', label: 'Not probed yet' }
 
-/** The match buckets in the order shown: what was found, what is still being looked up, what was not, and the rest. */
+// The match buckets in the order shown: what was found, what is still being looked up, what was not, and the rest.
 const MATCHES: readonly { key: string; label: string; states: readonly MatchState[] }[] = [
   {
     key: MATCH_STATES.matched,
@@ -31,7 +31,7 @@ const matchKey = (item: MediaItem): string =>
 
 const matchOrder = (key: string): number => MATCHES.findIndex((bucket) => bucket.key === key)
 
-/*
+/**
  * Months are read in UTC, as the server stamps them, so every client groups
  * a video the same way whatever its own time zone.
  */
@@ -41,7 +41,7 @@ const monthName = new Intl.DateTimeFormat('en', {
   timeZone: 'UTC',
 })
 
-/** A video's bucket, or null when it has not been probed far enough to have one. */
+// A video's bucket, or null when it has not been probed far enough to have one.
 const KEYS: Record<MediaGroupBy, (item: MediaItem) => string | null> = {
   match: matchKey,
   resolution: (item) => resolutionLabel(item),

@@ -30,12 +30,12 @@ const refused = (error: AuthError): SignInResult => ({
 const HOME_MARK = 'Home is showing'
 
 type RenderSignInProps = {
-  /** What Supabase answers a sign-in with. */
+  // What Supabase answers a sign-in with.
   signInWithPassword?: AuthClient['signInWithPassword']
   formFactor?: FormFactor
 }
 
-/** Sign-in on a server with accounts on and nobody signed in, beside a Home to land on. */
+// Sign-in on a server with accounts on and nobody signed in, beside a Home to land on.
 const renderSignIn = ({
   signInWithPassword = async () => signedInResult(),
   formFactor = FORM_FACTORS.phone,

@@ -7,7 +7,7 @@ import {
 } from '@/components/Icon/drawings'
 import styles from '@/components/Icon/Icon.module.scss'
 
-/** Arrows nudge their own way under the pointer instead of popping. */
+// Arrows nudge their own way under the pointer instead of popping.
 const NUDGES: Partial<Record<IconName, string>> = {
   back: styles.nudgeBack,
   rewind: styles.nudgeBack,
@@ -21,10 +21,10 @@ const NUDGES: Partial<Record<IconName, string>> = {
 
 const isIconName = (name: string): name is IconName => name in DRAWINGS
 
-/** Every icon there is, for the design page. */
+// Every icon there is, for the design page.
 export const ICON_NAMES: readonly IconName[] = Object.keys(DRAWINGS).filter(isIconName)
 
-/** How wide an icon is: pixels, or ems of the text it sits in, to grow and shrink with it. */
+// How wide an icon is: pixels, or ems of the text it sits in, to grow and shrink with it.
 export type IconSize = number | `${number}em`
 
 type IconProps = { name: IconName; size?: IconSize }

@@ -7,19 +7,19 @@ import type { TrackPicker, Transport } from '@/layouts/playerKit'
 import { KEY_ANSWERS, type KeyAnswer, PLAYER_KEYS, keyAnswerOf } from '@/player/keyActions'
 
 type UsePlayerKeysProps = {
-  /** Null while there is nothing to drive; the keys then only leave. */
+  // Null while there is nothing to drive; the keys then only leave.
   transport: Transport | null
   subtitles: TrackPicker | null
   onBack: () => void
-  /** A skip either way, by the chrome's one ladder, which the buttons and the taps climb too. */
+  // A skip either way, by the chrome's one ladder, which the buttons and the taps climb too.
   onSkip: (direction: SkipStep['direction']) => void
-  /** Hears every key the player answers, before the answer, so the controls can show. */
+  // Hears every key the player answers, before the answer, so the controls can show.
   onPress: () => void
 }
 
 type AnswerProps = UsePlayerKeysProps & { answer: KeyAnswer }
 
-/** Carries a key's answer out as the button for it would. */
+// Carries a key's answer out as the button for it would.
 const carryOut = ({ answer, transport, subtitles, onBack, onSkip }: AnswerProps): void => {
   switch (answer.type) {
     case KEY_ANSWERS.togglePlay:

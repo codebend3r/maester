@@ -8,7 +8,7 @@ import styles from '@/screens/Collection/TrackList.module.scss'
 
 type TrackListProps = { tracks: readonly Track[] }
 
-/** Play and Shuffle over a list of songs, sharing the width they are given. */
+// Play and Shuffle over a list of songs, sharing the width they are given.
 export function TrackActions({ tracks }: TrackListProps) {
   const playTracks = useAudioQueue((store) => store.playTracks)
   return (
@@ -21,7 +21,7 @@ export function TrackActions({ tracks }: TrackListProps) {
   )
 }
 
-/** A row for each song, with its cover and its artists, which plays the list from there. */
+// A row for each song, with its cover and its artists, which plays the list from there.
 export function TrackList({ tracks }: TrackListProps) {
   const { trackCoverOf } = useCovers()
   const playTracks = useAudioQueue((store) => store.playTracks)

@@ -48,12 +48,12 @@ const track = (id: number): Track => ({
 
 const ALBUM = [track(1), track(2), track(3)]
 
-/** An API whose fetch never answers, so only what a test stubs on it replies. */
+// An API whose fetch never answers, so only what a test stubs on it replies.
 const silentApi = (): ApiClient => createApiClient({ fetch: () => new Promise(() => undefined) })
 
 const api = silentApi()
 
-/** A cache that already holds the tracks' library, of `kind`. */
+// A cache that already holds the tracks' library, of `kind`.
 const clientWith = (kind: LibraryKind): QueryClient => {
   const client = new QueryClient()
   client.setQueryData(queryKeys.libraries, [
@@ -64,7 +64,7 @@ const clientWith = (kind: LibraryKind): QueryClient => {
 
 const store = () => useAudioQueue.getState()
 
-/** An empty queue with repeat off, since `clear` keeps the repeat a test before set. */
+// An empty queue with repeat off, since `clear` keeps the repeat a test before set.
 const reset = () => {
   store().clear()
   useAudioQueue.setState({ queue: EMPTY_QUEUE })
@@ -72,11 +72,11 @@ const reset = () => {
 
 type FakePlayerProps = {
   loadFails?: Error | null
-  /** The tracks this player cannot decode. */
+  // The tracks this player cannot decode.
   unplayable?: readonly number[]
 }
 
-/** A player that writes down each call as a line, so a test reads what the host asked of it. */
+// A player that writes down each call as a line, so a test reads what the host asked of it.
 const fakePlayer = ({ loadFails = null, unplayable = [] }: FakePlayerProps = {}) => {
   const calls: string[] = []
   const player: WindowedPlayer = {
@@ -102,7 +102,7 @@ const fakePlayer = ({ loadFails = null, unplayable = [] }: FakePlayerProps = {})
   return { calls, player }
 }
 
-/** A host that never hides, as these tests leave the page alone. */
+// A host that never hides, as these tests leave the page alone.
 const neverHides: WatchHide = () => () => undefined
 
 type RenderHostProps = {
@@ -240,7 +240,7 @@ describe('useWindowedAudioHost and the spot', () => {
     mock.restore()
   })
 
-  /** An API that answers the track's media with a spot left at 120 of 200 seconds, and keeps each spot saved. */
+  // An API that answers the track's media with a spot left at 120 of 200 seconds, and keeps each spot saved.
   const bookApi = () => {
     const saves: number[] = []
     const hostApi = silentApi()

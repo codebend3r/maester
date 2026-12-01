@@ -25,42 +25,42 @@ import { errorMessage } from '@/errorMessage'
 import { METADATA_FETCH, type MetadataFetch } from '@/metadata/tmdbClient'
 import type { ArrServer } from '@/requests/requestsConfig'
 
-/** How long raven waits on Sonarr or Radarr before it gives up on a call. */
+// How long raven waits on Sonarr or Radarr before it gives up on a call.
 const ARR_TIMEOUT_MS = 15_000
 
-/** The header both arrs read their API key from. */
+// The header both arrs read their API key from.
 const API_KEY_HEADER = 'X-Api-Key'
 
 const API = '/api/v3'
 
-/** The search commands each arr runs for one title, by the names its API takes. */
+// The search commands each arr runs for one title, by the names its API takes.
 const SEARCH_COMMANDS = {
   [ITEM_TYPES.movie]: 'MoviesSearch',
   [ITEM_TYPES.show]: 'SeriesSearch',
 } as const satisfies Record<MatchItemType, string>
 
-/** Where each arr keeps its titles: `/api/v3/movie` and `/api/v3/series`. */
+// Where each arr keeps its titles: `/api/v3/movie` and `/api/v3/series`.
 const TITLE_ROUTES = {
   [ITEM_TYPES.movie]: `${API}/movie`,
   [ITEM_TYPES.show]: `${API}/series`,
 } as const satisfies Record<MatchItemType, string>
 
-/** The query `queue/details` filters one title's downloads by. */
+// The query `queue/details` filters one title's downloads by.
 const QUEUE_FILTERS = {
   [ITEM_TYPES.movie]: 'movieId',
   [ITEM_TYPES.show]: 'seriesId',
 } as const satisfies Record<MatchItemType, string>
 
-/** How far ahead of a day Radarr's calendar is read for the movies still to come: ten years. */
+// How far ahead of a day Radarr's calendar is read for the movies still to come: ten years.
 const CALENDAR_REACH_MS = 10 * 365 * 24 * 60 * 60 * 1000
 
-/** The values the arrs' add calls take: monitor every season, and wait for a movie's release. */
+// The values the arrs' add calls take: monitor every season, and wait for a movie's release.
 const ADD_VALUES = { released: 'released', allSeasons: 'all' } as const
 
-/** A command's states while it has yet to finish, as both arrs name them. */
+// A command's states while it has yet to finish, as both arrs name them.
 const RUNNING_COMMAND_STATES: ReadonlySet<string> = new Set(['queued', 'started'])
 
-/** Why a call to an arr failed: not set up, unreachable, or an answer raven could not read. */
+// Why a call to an arr failed: not set up, unreachable, or an answer raven could not read.
 export const ARR_ERROR_KINDS = {
   off: 'off',
   failed: 'failed',
@@ -70,7 +70,7 @@ type ArrErrorKind = (typeof ARR_ERROR_KINDS)[keyof typeof ARR_ERROR_KINDS]
 
 type ArrErrorProps = { kind: ArrErrorKind; message: string }
 
-/** A Sonarr or Radarr call that failed. Its message never holds the arr's key. */
+// A Sonarr or Radarr call that failed. Its message never holds the arr's key.
 export class ArrError extends Error {
   readonly kind: ArrErrorKind
 
@@ -85,7 +85,7 @@ const isRootFolder = object({ path: isString })
 
 const isQuality = object({ quality: object({ resolution: isNumber }) })
 
-/** One row of a profile: a quality, or a group of them, and whether the profile takes it. */
+// One row of a profile: a quality, or a group of them, and whether the profile takes it.
 const isProfileItem = object({
   allowed: isBoolean,
   quality: optional(object({ resolution: isNumber })),
@@ -96,19 +96,19 @@ const isQualityProfile = object({ id: isNumber, name: isString, items: listOf(is
 
 type ProfileItem = Infer<typeof isProfileItem>
 
-/** The resolutions a profile row lets the arr download: none unless it is allowed. */
+// The resolutions a profile row lets the arr download: none unless it is allowed.
 const resolutionsOf = (item: ProfileItem): number[] => {
   if (!item.allowed) return []
   const grouped = (item.items ?? []).map((member) => member.quality.resolution)
   return item.quality === undefined ? grouped : [item.quality.resolution, ...grouped]
 }
 
-/** An arr's answer once it has a title or a command: its id. */
+// An arr's answer once it has a title or a command: its id.
 const isIdentified = object({ id: isNumber })
 
 const isCommand = object({ status: isString })
 
-/** One download in the arr's queue: whose it is, how far the client is, and what the arr is doing with it. */
+// One download in the arr's queue: whose it is, how far the client is, and what the arr is doing with it.
 const isQueueEntry = object({
   movieId: optional(nullable(isNumber)),
   seriesId: optional(nullable(isNumber)),
@@ -124,7 +124,7 @@ const isSeries = object({
   statistics: optional(object({ episodeFileCount: optional(isNumber) })),
 })
 
-/** Each day an arr knows a title comes out on: a show's first episode, and a movie's releases. */
+// Each day an arr knows a title comes out on: a show's first episode, and a movie's releases.
 const RELEASE_DAYS = {
   firstAired: optional(nullable(isString)),
   inCinemas: optional(nullable(isString)),
@@ -136,7 +136,7 @@ const isReleaseDays = object(RELEASE_DAYS)
 
 type ReleaseDays = Infer<typeof isReleaseDays>
 
-/** A title in an arr's library: its ids, when it was added, and each day the arr knows it comes out on. */
+// A title in an arr's library: its ids, when it was added, and each day the arr knows it comes out on.
 const isHeldTitle = object({
   id: isNumber,
   title: isString,
@@ -145,36 +145,36 @@ const isHeldTitle = object({
   ...RELEASE_DAYS,
 })
 
-/** The first day a title comes out on, `YYYY-MM-DD`: a show's first episode, or the earliest of a movie's releases. */
+// The first day a title comes out on, `YYYY-MM-DD`: a show's first episode, or the earliest of a movie's releases.
 const releasedOf = (held: ReleaseDays): string | null =>
   [held.firstAired, held.inCinemas, held.digitalRelease, held.physicalRelease]
     .flatMap((day) => (day == null || day === '' ? [] : [day.slice(0, 10)]))
     .toSorted()[0] ?? null
 
-/** A lookup's answer: the arr's own record of the title, sent back whole to add it. */
+// A lookup's answer: the arr's own record of the title, sent back whole to add it.
 const isLookedUp = object({
   title: isString,
   id: optional(nullable(isNumber)),
 })
 
-/** An arr's id, or null for the none (absent, null or 0) a lookup answers for a title it does not hold. */
+// An arr's id, or null for the none (absent, null or 0) a lookup answers for a title it does not hold.
 const idOf = (id: number | null | undefined): number | null =>
   id !== null && id !== undefined && id > 0 ? id : null
 
-/** A title as the arr's lookup found it: its record to add, and its id when the arr already holds it. */
+// A title as the arr's lookup found it: its record to add, and its id when the arr already holds it.
 export type ArrTitle = {
   title: string
   existingId: number | null
   record: Record<string, unknown>
 }
 
-/** A quality profile: its id, and every resolution it lets the arr download. */
+// A quality profile: its id, and every resolution it lets the arr download.
 export type ArrQualityProfile = { id: number; resolutions: number[] }
 
-/** What the arr holds of a title now: its downloads in the queue and whether it has a file. */
+// What the arr holds of a title now: its downloads in the queue and whether it has a file.
 export type ArrProgress = {
   queue: QueueEntry[]
-  /** False before the title comes out, whatever the arr says: see `hasFileOf`. */
+  // False before the title comes out, whatever the arr says: see `hasFileOf`.
   hasFile: boolean
 }
 
@@ -194,26 +194,26 @@ type AddProps = {
   qualityProfileId: number
 }
 
-/** A title an arr holds that is still to come: when the arr took it on, and how far its download is. */
+// A title an arr holds that is still to come: when the arr took it on, and how far its download is.
 export type ArrHolding = {
   arrId: number
   tmdbId: string
   title: string
-  /** When it was added to the arr, as an ISO time. */
+  // When it was added to the arr, as an ISO time.
   addedAt: string
   progress: ArrProgress
 }
 
 type HoldingsProps = {
   type: MatchItemType
-  /** `YYYY-MM-DD`, the earliest day out a title still to come has. */
+  // `YYYY-MM-DD`, the earliest day out a title still to come has.
   from: string
 }
 
 type ByTitleProps = { type: MatchItemType; arrId: number }
 
 type ProgressProps = ByTitleProps & {
-  /** `YYYY-MM-DD`, the day it is now; a file the arr holds of a title not out by then is not counted. */
+  // `YYYY-MM-DD`, the day it is now; a file the arr holds of a title not out by then is not counted.
   today: string
 }
 
@@ -232,7 +232,7 @@ export class ArrClient {
     @Inject(METADATA_FETCH) private readonly fetch: MetadataFetch,
   ) {}
 
-  /** Whether requests of `type` can go anywhere. */
+  // Whether requests of `type` can go anywhere.
   isOn(type: MatchItemType): boolean {
     return this.config.requests.arrs[type] !== null
   }
@@ -245,7 +245,7 @@ export class ArrClient {
     return server
   }
 
-  /** The answer's JSON, or null for a 404; anything else that is not a success throws. */
+  // The answer's JSON, or null for a 404; anything else that is not a success throws.
   private async call({ type, path, method, body }: CallProps): Promise<unknown> {
     const server = this.serverOf(type)
     const response = await this.fetch({
@@ -286,7 +286,7 @@ export class ArrClient {
     return new ArrError({ kind: ARR_ERROR_KINDS.failed, message: `Could not read ${what}` })
   }
 
-  /** The arr's record of a TMDB title, and its id when the arr holds it already; null when it knows none. */
+  // The arr's record of a TMDB title, and its id when the arr holds it already; null when it knows none.
   async lookUp({ type, tmdbId }: LookUpProps): Promise<ArrTitle | null> {
     const path =
       type === ITEM_TYPES.movie
@@ -321,14 +321,14 @@ export class ArrClient {
     return idOf(answer[0]?.id)
   }
 
-  /** The arr's root folders' paths. */
+  // The arr's root folders' paths.
   async rootFolders(type: MatchItemType): Promise<string[]> {
     const answer = await this.call({ type, path: `${API}/rootfolder` })
     if (!listOf(isRootFolder)(answer)) throw this.unreadable('the root folders')
     return answer.map((folder) => folder.path.replace(/\/+$/u, ''))
   }
 
-  /** The quality profile called `name`, or null when the arr has none by that name. */
+  // The quality profile called `name`, or null when the arr has none by that name.
   async qualityProfile({ type, name }: QualityProfileProps): Promise<ArrQualityProfile | null> {
     const answer = await this.call({ type, path: `${API}/qualityprofile` })
     if (!listOf(isQualityProfile)(answer)) throw this.unreadable('the quality profiles')
@@ -337,7 +337,7 @@ export class ArrClient {
     return { id: profile.id, resolutions: profile.items.flatMap(resolutionsOf) }
   }
 
-  /** Adds the title, monitored, under `rootFolder`, where the arr names its folder itself; answers its id. */
+  // Adds the title, monitored, under `rootFolder`, where the arr names its folder itself; answers its id.
   async add({ type, title, rootFolder, qualityProfileId }: AddProps): Promise<number> {
     const kindFields =
       type === ITEM_TYPES.movie
@@ -362,7 +362,7 @@ export class ArrClient {
     return answer.id
   }
 
-  /** Starts a search for the title; answers the command's id. */
+  // Starts a search for the title; answers the command's id.
   async search({ type, arrId }: ByTitleProps): Promise<number> {
     const target = type === ITEM_TYPES.movie ? { movieIds: [arrId] } : { seriesId: arrId }
     const answer = await this.call({
@@ -375,7 +375,7 @@ export class ArrClient {
     return answer.id
   }
 
-  /** Whether the search command is still queued or running; a command the arr forgot has finished. */
+  // Whether the search command is still queued or running; a command the arr forgot has finished.
   async isCommandRunning({ type, commandId }: CommandProps): Promise<boolean> {
     const answer = await this.call({ type, path: `${API}/command/${commandId}` })
     if (answer === null) return false
@@ -421,7 +421,7 @@ export class ArrClient {
     })
   }
 
-  /** The title's downloads in the queue, and whether the arr holds a file of it. */
+  // The title's downloads in the queue, and whether the arr holds a file of it.
   async progress({ type, arrId, today }: ProgressProps): Promise<ArrProgress> {
     const [queue, held] = await Promise.all([
       this.call({
@@ -439,7 +439,7 @@ type HasFileOfProps = { type: MatchItemType; held: unknown; today: string }
 
 type IsUnreleasedProps = Omit<HasFileOfProps, 'type'>
 
-/** Whether the title's first release day is still to come; one the arr knows no day for is not. */
+// Whether the title's first release day is still to come; one the arr knows no day for is not.
 const isUnreleased = ({ held, today }: IsUnreleasedProps): boolean => {
   if (!isReleaseDays(held)) return false
   const released = releasedOf(held)

@@ -1,12 +1,12 @@
 import { keyUpNameOf } from '@raven/native/headless'
 import { SCRUB_STEP_SECONDS } from '@raven/wren'
 
-/** The remote's keys the scrubber answers, as the fork's `useTVEventHandler` names them. */
+// The remote's keys the scrubber answers, as the fork's `useTVEventHandler` names them.
 export const SCRUB_KEYS = { left: 'left', right: 'right' } as const
 
 type ScrubKey = (typeof SCRUB_KEYS)[keyof typeof SCRUB_KEYS]
 
-/** Which way each key moves the playhead: left back, right on. */
+// Which way each key moves the playhead: left back, right on.
 const SCRUB_DIRECTIONS = {
   [SCRUB_KEYS.left]: -1,
   [SCRUB_KEYS.right]: 1,
@@ -15,11 +15,11 @@ const SCRUB_DIRECTIONS = {
 const isScrubKey = (name: string): name is ScrubKey => Object.hasOwn(SCRUB_DIRECTIONS, name)
 
 type ScrubStepOfProps = {
-  /** What the remote sent, as the fork hands it to a listener. */
+  // What the remote sent, as the fork hands it to a listener.
   event: unknown
-  /** Seconds into the track now. */
+  // Seconds into the track now.
   position: number
-  /** The track's length, in seconds. */
+  // The track's length, in seconds.
   length: number
 }
 

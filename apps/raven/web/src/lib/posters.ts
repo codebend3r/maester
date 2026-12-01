@@ -28,33 +28,33 @@ export const POSTER_SIZES = {
    * under 48rem and 208 px past it.
    */
   cover: 'auto, (max-width: 48rem) 10rem, 13rem',
-  /** An album page's cover: the screen's width on a phone, 16rem beside the words past it. */
+  // An album page's cover: the screen's width on a phone, 16rem beside the words past it.
   album: '(max-width: 40rem) calc(100vw - 2rem), 16rem',
-  /** The now-playing bar's cover, a control tall. */
+  // The now-playing bar's cover, a control tall.
   bar: '3rem',
-  /** An album or playlist's cover on Downloads, a control tall. */
+  // An album or playlist's cover on Downloads, a control tall.
   download: '3rem',
-  /** Now Playing's cover: most of a phone's width, 26.4rem past it. */
+  // Now Playing's cover: most of a phone's width, 26.4rem past it.
   nowPlaying: '(max-width: 40rem) calc(100vw - 4rem), 26.4rem',
-  /** Home's rows: two, four, eight, ten, then twelve across the page's full width. */
+  // Home's rows: two, four, eight, ten, then twelve across the page's full width.
   row: 'auto, (max-width: 40rem) calc(50vw - 1.5rem), (max-width: 64rem) calc(23vw - 0.75rem), (max-width: 120rem) calc(12.5vw - 2rem), (max-width: 160rem) 10vw, 8.5vw',
-  /** A saga's deck: 55% of its card, in a grid of `minmax(min(15rem, 100%), 1fr)`. */
+  // A saga's deck: 55% of its card, in a grid of `minmax(min(15rem, 100%), 1fr)`.
   deck: 'auto, (max-width: 40rem) calc(55vw - 1.75rem), (max-width: 48rem) 12rem, (max-width: 64rem) 16.5rem, 12rem',
-  /** A season in its show's row: `9rem`. */
+  // A season in its show's row: `9rem`.
   season: '9rem',
-  /** A TV library's tile: `clamp(4rem, 14vw, 6rem)`. */
+  // A TV library's tile: `clamp(4rem, 14vw, 6rem)`.
   showTile: 'auto, 6rem',
-  /** A TV library's card, its poster beside its words: `6rem`. */
+  // A TV library's card, its poster beside its words: `6rem`.
   showCard: '6rem',
-  /** A Movies library's tile: `clamp(4.5rem, 40%, 7rem)` of the tile. */
+  // A Movies library's tile: `clamp(4.5rem, 40%, 7rem)` of the tile.
   movieTile: 'auto, 7rem',
-  /** A film on a saga's row: `5rem`, `4rem` under 48rem. */
+  // A film on a saga's row: `5rem`, `4rem` under 48rem.
   sagaFilm: 'auto, 5rem',
-  /** A row of a Movies or TV library's list: `2.25rem`. */
+  // A row of a Movies or TV library's list: `2.25rem`.
   list: '2.25rem',
-  /** A row of the Binge page's list: `4.5rem`, `3rem` on a phone. */
+  // A row of the Binge page's list: `4.5rem`, `3rem` on a phone.
   bingeRow: '(max-width: 30rem) 3rem, 4.5rem',
-  /** A movie on the Duplicates tab. */
+  // A movie on the Duplicates tab.
   duplicate: '(max-width: 30rem) 3.5rem, 5rem',
 } as const
 

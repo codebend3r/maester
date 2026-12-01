@@ -3,7 +3,7 @@ import { DatabaseService } from '@/db/database'
 import { VIEWING_ACCOUNTS } from '@/media/viewingAccountKeys'
 import { SettingsRepository } from '@/settings/settingsRepository'
 
-/** How many rows from before accounts the owner took over, table by table. */
+// How many rows from before accounts the owner took over, table by table.
 export type AdoptedCounts = {
   spots: number
   plays: number
@@ -30,7 +30,7 @@ const FAVOURITE_TABLES = {
 
 type FavouriteTable = (typeof FAVOURITE_TABLES)[keyof typeof FAVOURITE_TABLES]
 
-/** Every table that keeps viewing by account, the favourite tables among them. */
+// Every table that keeps viewing by account, the favourite tables among them.
 const VIEWING_TABLES = [
   'playback_progress',
   'plays',
@@ -63,7 +63,7 @@ export class ViewingAdoption {
     return this.database.db
   }
 
-  /** Whether any spot, play, favourite or playlist is still kept from before accounts. */
+  // Whether any spot, play, favourite or playlist is still kept from before accounts.
   hasLocalRows(): boolean {
     const row = this.db
       .prepare<{ local: string }, { found: number }>(
@@ -97,7 +97,7 @@ export class ViewingAdoption {
       .run({ local: adopting.local }).changes
   }
 
-  /** Moves every row from before accounts to `ownerId` and, when any moved, records that owner; counts what moved. */
+  // Moves every row from before accounts to `ownerId` and, when any moved, records that owner; counts what moved.
   adopt({ ownerId }: ViewingAdoptionAdoptProps): AdoptedCounts {
     const adopting: Adopting = { owner: ownerId, local: VIEWING_ACCOUNTS.local }
     const local = { local: VIEWING_ACCOUNTS.local }

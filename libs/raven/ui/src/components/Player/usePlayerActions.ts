@@ -21,12 +21,12 @@ import { FIXED_VOLUME_NOTE } from '@/lib/fixedVolume'
 import { useHostServices } from '@/stores/playerServices'
 import { usePlayerPrefs } from '@/stores/playerPrefs'
 
-/** Frames per second to step by when the file does not say. */
+// Frames per second to step by when the file does not say.
 const FALLBACK_FRAME_RATE = 24
 
 export const OVERLAYS = { none: 'none', shortcuts: 'shortcuts' } as const
 
-/** What sits over the picture besides the controls: one pill's menu or the shortcuts, never both. */
+// What sits over the picture besides the controls: one pill's menu or the shortcuts, never both.
 export type Overlay = (typeof OVERLAYS)[keyof typeof OVERLAYS] | MenuSection
 
 type UsePlayerActionsProps = {
@@ -36,9 +36,9 @@ type UsePlayerActionsProps = {
   overlay: Overlay
   setOverlay: (change: (current: Overlay) => Overlay) => void
   closeMenu: () => void
-  /** Puts Playback info away; null while it is not open. */
+  // Puts Playback info away; null while it is not open.
   closeInfo: (() => void) | null
-  /** Back to where the viewer came from. */
+  // Back to where the viewer came from.
   leave: () => void
 }
 
@@ -133,7 +133,7 @@ export const usePlayerActions = ({
 
   type FlashSeekProps = { action: PlayerAction; step: SkipStep | null }
 
-  /** What a seek says in the middle of the picture: a skip's seconds, a fraction's percent. */
+  // What a seek says in the middle of the picture: a skip's seconds, a fraction's percent.
   const flashSeek = ({ action, step }: FlashSeekProps) => {
     if (action.type === PLAYER_ACTIONS.skip && step !== null) {
       flash({
@@ -150,7 +150,7 @@ export const usePlayerActions = ({
     }
   }
 
-  /** Escape closes what is open, innermost first, then full screen, then leaves. */
+  // Escape closes what is open, innermost first, then full screen, then leaves.
   const escape = () => {
     if (overlay === OVERLAYS.shortcuts) {
       setOverlay(() => OVERLAYS.none)
@@ -171,7 +171,7 @@ export const usePlayerActions = ({
     leave()
   }
 
-  /** What only this player does: its full screen, frames, speeds, menus and the way out. */
+  // What only this player does: its full screen, frames, speeds, menus and the way out.
   const actOnHost = (action: HostAction) => {
     switch (action.type) {
       case PLAYER_ACTIONS.toggleFullscreen:

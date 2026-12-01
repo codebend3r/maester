@@ -10,7 +10,7 @@ import {
   integratedOf,
 } from '@/music/loudness'
 
-/** A track waiting for the scan. */
+// A track waiting for the scan.
 export type LoudTrack = { mediaId: number; path: string; duration: number }
 
 type LoudnessJobsMeasuredProps = { mediaId: number; measured: TrackGain }
@@ -62,7 +62,7 @@ export class LoudnessJobs {
     return this.database.db
   }
 
-  /** The albums with a track waiting for the scan, and those missing a gain their tracks' would give. */
+  // The albums with a track waiting for the scan, and those missing a gain their tracks' would give.
   albumsDue(): number[] {
     return this.db
       .prepare<typeof DUE_PARAMS, { album_id: number }>(
@@ -72,7 +72,7 @@ export class LoudnessJobs {
       .map(({ album_id }) => album_id)
   }
 
-  /** The album's tracks waiting for the scan, in disc and number order. */
+  // The album's tracks waiting for the scan, in disc and number order.
   tracksDue(albumId: number): LoudTrack[] {
     return this.db
       .prepare<typeof DUE_PARAMS & { albumId: number }, LoudTrack>(
@@ -82,7 +82,7 @@ export class LoudnessJobs {
       .all({ ...DUE_PARAMS, albumId })
   }
 
-  /** A track measured: its gain and peak, from the scan. */
+  // A track measured: its gain and peak, from the scan.
   measured({ mediaId, measured }: LoudnessJobsMeasuredProps): void {
     this.db
       .prepare(
@@ -100,7 +100,7 @@ export class LoudnessJobs {
       })
   }
 
-  /** A track the scan could not measure, which is not tried again by this scan. */
+  // A track the scan could not measure, which is not tried again by this scan.
   failed(mediaId: number): void {
     this.db
       .prepare('UPDATE tracks SET loudness_state = ?, loudness_version = ? WHERE media_id = ?')

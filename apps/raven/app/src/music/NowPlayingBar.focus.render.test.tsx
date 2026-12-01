@@ -16,7 +16,7 @@ import { renderScreen } from '@/test/renderScreen'
 const mockPush = jest.fn()
 const mockSegments = jest.fn<() => string[]>(() => [])
 
-/** The screen in front, as the root navigator's state names it. */
+// The screen in front, as the root navigator's state names it.
 const mockFront = 'album-route-key'
 
 // The layouts pick their variant once, as they load, so the TV is set before anything does.
@@ -40,7 +40,7 @@ jest.mock(
 const renderBar = () =>
   renderScreen({ ui: <NowPlayingBar session={{ server: NAS, api: homeApi() }} /> })
 
-/** Whether each of the strip's controls is in the remote's reach. */
+// Whether each of the strip's controls is in the remote's reach.
 const reach = (): unknown[] => screen.getAllByRole('button').map((node) => node.props.focusable)
 
 describe('NowPlayingBar on a TV', () => {

@@ -88,7 +88,7 @@ type MediaTileProps = {
   media: MediaItem
   note: string | null
   posters: boolean
-  /** The poster drawn in place of the frame grab: an episode's show's. */
+  // The poster drawn in place of the frame grab: an episode's show's.
   poster: ItemSummary | null
   withWatched: boolean
   matchType: MatchItemType | null
@@ -97,7 +97,7 @@ type MediaTileProps = {
 
 type ShownProps = { facts: ReadonlyArray<string | null>; sorted: string | null }
 
-/** The facts worth a word: those with a value, less the one the sorted line says already. */
+// The facts worth a word: those with a value, less the one the sorted line says already.
 const shown = ({ facts, sorted }: ShownProps): string[] =>
   facts.filter((fact): fact is string => fact != null && fact !== '' && fact !== sorted)
 
@@ -223,15 +223,15 @@ const MediaTile = ({
 type MediaTilesProps = {
   items: MediaItem[]
   note?: (media: MediaItem) => string | null
-  /** A Movies library's tiles: small posters, opening the movie's page. */
+  // A Movies library's tiles: small posters, opening the movie's page.
   posters?: boolean
-  /** A poster to draw in place of a video's frame grab, such as its show's; none keeps the frame. */
+  // A poster to draw in place of a video's frame grab, such as its show's; none keeps the frame.
   posterOf?: (media: MediaItem) => ItemSummary | null
-  /** Off for the history, whose notes say what was watched. */
+  // Off for the history, whose notes say what was watched.
   withWatched?: boolean
-  /** What the library matches its files to, for the menu's Fix match. */
+  // What the library matches its files to, for the menu's Fix match.
   matchType?: MatchItemType | null
-  /** The order the listing is in, whose value each tile shows first. */
+  // The order the listing is in, whose value each tile shows first.
   sort?: MediaSort
 }
 
@@ -265,7 +265,7 @@ export const MediaTiles = ({
   </ul>
 )
 
-/** A tile on its way, laid out as a tile: its frame grab's place, a line for its title and one for its facts. */
+// A tile on its way, laid out as a tile: its frame grab's place, a line for its title and one for its facts.
 const TileSkeleton = () => (
   <li className={styles.tile}>
     <span className={styles.frame}>
@@ -280,7 +280,7 @@ const TileSkeleton = () => (
 
 type MediaTilesSkeletonProps = { count?: number }
 
-/** The tiles while they are on their way, as tiles of stand-ins down to the window's bottom; a list stands in the same. */
+// The tiles while they are on their way, as tiles of stand-ins down to the window's bottom; a list stands in the same.
 export const MediaTilesSkeleton = ({ count = 6 }: MediaTilesSkeletonProps) => {
   const { holdList, count: screenful } = useScreenfulCount({ fallback: count })
   return (

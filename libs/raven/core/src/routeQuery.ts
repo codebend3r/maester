@@ -8,21 +8,21 @@ export const ROUTE_STATES = {
   ready: 'ready',
 } as const
 
-/** Where a page reading one thing from its address stands. */
+// Where a page reading one thing from its address stands.
 export type RouteQuery<T> =
   | { state: typeof ROUTE_STATES.missing }
   | { state: typeof ROUTE_STATES.error; message: string }
   | { state: typeof ROUTE_STATES.loading }
   | { state: typeof ROUTE_STATES.ready; data: T }
 
-/** Every state but ready: what a page shows instead of itself. */
+// Every state but ready: what a page shows instead of itself.
 export type RoutePending = Exclude<RouteQuery<never>, { state: typeof ROUTE_STATES.ready }>
 
-/** What `routeState` reads of a query; a `useQuery` result is one. */
+// What `routeState` reads of a query; a `useQuery` result is one.
 type QueryView<T> = { data: T | undefined; error: Error | null }
 
 type RouteStateProps<T> = {
-  /** What the address names: a whole-number id, or a key such as a mix's kind; null for nothing it reads as one. */
+  // What the address names: a whole-number id, or a key such as a mix's kind; null for nothing it reads as one.
   id: number | string | null
   query: QueryView<T>
 }

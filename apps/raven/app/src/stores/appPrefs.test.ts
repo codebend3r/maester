@@ -25,7 +25,7 @@ const memoryStorage = (entries: [string, string][] = []) => {
   return { storage, items }
 }
 
-/** The last theme on the list, which is not the default. */
+// The last theme on the list, which is not the default.
 const CONTRAST = THEMES[THEMES.length - 1]?.id ?? DEFAULT_THEME
 
 const prefsOf = () => {

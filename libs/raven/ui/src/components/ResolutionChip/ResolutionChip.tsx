@@ -24,14 +24,14 @@ type PictureChipProps = {
   children: ReactNode
 }
 
-/** A short label on glass over a picture: a resolution, HDR. */
+// A short label on glass over a picture: a resolution, HDR.
 export const PictureChip = ({ label, className, children }: PictureChipProps) => (
   <span className={className ? `${styles.chip} ${className}` : styles.chip} aria-label={label}>
     {children}
   </span>
 )
 
-/** Each tier's own colour; SD stays on plain glass. */
+// Each tier's own colour; SD stays on plain glass.
 const TIERS: Record<Resolution, string | undefined> = {
   [RESOLUTIONS.sd]: undefined,
   [RESOLUTIONS.p320]: styles.p320,
@@ -59,14 +59,14 @@ export const ResolutionChip = ({ resolution }: ResolutionChipProps) =>
     </PictureChip>
   )
 
-/** The codecs with a fill of their own; any other codec's chip stays on glass, as SD's does. */
+// The codecs with a fill of their own; any other codec's chip stays on glass, as SD's does.
 const CODEC_FILLS: Readonly<Record<string, string>> = {
   [codecLabel(VIDEO_CODECS.hevc)]: styles.hevc ?? '',
 }
 
 type CodecChipProps = { codec: string }
 
-/** A video's codec as a chip beside its resolution, by the name the facts give it (`HEVC`). */
+// A video's codec as a chip beside its resolution, by the name the facts give it (`HEVC`).
 export const CodecChip = ({ codec }: CodecChipProps) => (
   <PictureChip label={RESOLUTION_CHIP_COPY.videoCodec(codec)} className={CODEC_FILLS[codec]}>
     {codec}
@@ -75,7 +75,7 @@ export const CodecChip = ({ codec }: CodecChipProps) => (
 
 type RangeLook = { className: string | undefined; label: string }
 
-/** The ranges with a look of their own; every other high range wears HDR's rose and its own name. */
+// The ranges with a look of their own; every other high range wears HDR's rose and its own name.
 const RANGE_LOOKS: Readonly<Record<string, RangeLook>> = {
   [PICTURE_RANGES.dolbyVisionOnly]: {
     className: styles.dolbyVisionOnly,
@@ -129,7 +129,7 @@ const Part = ({ part }: PartProps) => {
   return <View text={part.text} />
 }
 
-/** Whether a line of parts says nothing, is one part on its own, or is a run of them. */
+// Whether a line of parts says nothing, is one part on its own, or is a run of them.
 const PART_RUNS = { none: 'none', one: 'one', many: 'many' } as const
 type PartRun = (typeof PART_RUNS)[keyof typeof PART_RUNS]
 
@@ -166,7 +166,7 @@ const PART_LINES = {
   [PART_RUNS.many]: ManyParts,
 } as const satisfies Record<PartRun, ComponentType<FactPartsProps>>
 
-/** A line of facts' parts as `@raven/core` reads them: each resolution, codec and range its chip, the rest words. */
+// A line of facts' parts as `@raven/core` reads them: each resolution, codec and range its chip, the rest words.
 export const FactParts = ({ parts }: FactPartsProps) => {
   const Line = PART_LINES[partRunOf(parts)]
   return <Line parts={parts} />
@@ -185,7 +185,7 @@ export const PictureFact = ({ resolution, rest }: PictureFactProps) => (
 
 type PictureChipsProps = { media: MediaItem }
 
-/** A file's resolution, range and video codec as chips, in that order; nothing before it is probed. */
+// A file's resolution, range and video codec as chips, in that order; nothing before it is probed.
 export const PictureChips = ({ media }: PictureChipsProps) => (
   <FactParts parts={pictureParts(media)} />
 )

@@ -6,7 +6,7 @@ import { handled } from '@/lib/handled'
 import { PLAYER_MESSAGE_COPY } from '@/desktop/player/copy'
 import styles from '@/pages/WatchPage/WatchPage.module.scss'
 
-/** Whether the player waits for the video or says why it will not play. */
+// Whether the player waits for the video or says why it will not play.
 const MESSAGE_KINDS = { waiting: 'waiting', refused: 'refused' } as const
 
 type MessageKind = (typeof MESSAGE_KINDS)[keyof typeof MESSAGE_KINDS]

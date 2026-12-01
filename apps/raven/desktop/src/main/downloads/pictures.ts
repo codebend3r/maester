@@ -45,7 +45,7 @@ import { loggable, type ServerCalls } from '@/main/servers/serverCalls'
 import type { Timers } from '@shared/desktop'
 import { HEADERS, HTTP_STATUSES, isSuccessStatus } from '@shared/http'
 
-/** The most of a picture kept; a larger one is skipped rather than read whole into memory. */
+// The most of a picture kept; a larger one is skipped rather than read whole into memory.
 export const PICTURE_MAX_BYTES = 16 * 1024 ** 2
 
 const PICTURE_TYPES = {
@@ -55,7 +55,7 @@ const PICTURE_TYPES = {
   [PICTURE_EXTENSIONS.avif]: 'image/avif',
 } as const satisfies Record<PictureExtension, string>
 
-/** The extension a picture of the answer's content type is saved under; null for any other type. */
+// The extension a picture of the answer's content type is saved under; null for any other type.
 const extensionOf = (contentType: string | null): PictureExtension | null => {
   const type = (contentType ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
   return isPictureExtension.values.find((extension) => PICTURE_TYPES[extension] === type) ?? null
@@ -63,7 +63,7 @@ const extensionOf = (contentType: string | null): PictureExtension | null => {
 
 type WriteBytesProps = { path: string; bytes: Uint8Array }
 
-/** The parts of `node:fs/promises` the pictures use; main passes a recursive `mkdir` and a forced, recursive `rm`. */
+// The parts of `node:fs/promises` the pictures use; main passes a recursive `mkdir` and a forced, recursive `rm`.
 export type PictureFs = {
   mkdir: (path: string) => Promise<void>
   writeBytes: (input: WriteBytesProps) => Promise<void>
@@ -72,14 +72,14 @@ export type PictureFs = {
 }
 
 export type DownloadPicturesDeps = {
-  /** Its `update` is the service's `change`, so the page hears of each picture and library. */
+  // Its `update` is the service's `change`, so the page hears of each picture and library.
   store: DownloadsStore
   calls: Pick<ServerCalls, 'call'>
-  /** A bare fetch with no cookie: a picture's address names its version, which is its only key. */
+  // A bare fetch with no cookie: a picture's address names its version, which is its only key.
   fetch: StreamFetch
-  /** The server in use: the downloads filed under its id are the ones it is asked about. */
+  // The server in use: the downloads filed under its id are the ones it is asked about.
   server: ServerInUse
-  /** Whether the page is signed in, so main has an account to ask with. */
+  // Whether the page is signed in, so main has an account to ask with.
   isSignedIn: () => boolean
   fs: PictureFs
   userData: string
@@ -88,7 +88,7 @@ export type DownloadPicturesDeps = {
   warn: (message: string) => void
 }
 
-/** A saved picture as the `raven-picture:` scheme serves it. */
+// A saved picture as the `raven-picture:` scheme serves it.
 type PictureFile = { path: string; contentType: string }
 
 export type DownloadPictures = {
@@ -99,19 +99,19 @@ export type DownloadPictures = {
    * next call. Never rejects.
    */
   fill: () => Promise<void>
-  /** Removes the picture folders no download names any more. Never rejects. */
+  // Removes the picture folders no download names any more. Never rejects.
   sweep: () => Promise<void>
   fileOf: (pictureId: string) => PictureFile | null
-  /** Stops the fetches; a pass under way ends where it is. */
+  // Stops the fetches; a pass under way ends where it is.
   dispose: () => void
 }
 
-/** The item or album whose pictures an entry shows. */
+// The item or album whose pictures an entry shows.
 type PictureKey = { owner: PictureOwner; id: number }
 
 const folderOf = ({ owner, id }: PictureKey): string => `${owner}-${id}`
 
-/*
+/**
  * Whose pictures an entry shows: its album's for a track, its title's for a video. Null when it
  * has none to show, undefined while a video's title is not known yet.
  */
@@ -128,18 +128,18 @@ const folderOfEntry = (entry: DownloadEntry): string | null => {
   return key === null || key === undefined ? null : folderOf(key)
 }
 
-/** One title's or album's pictures to fill, for every download of its server that shows them. */
+// One title's or album's pictures to fill, for every download of its server that shows them.
 type Want = { serverId: string; key: PictureKey; folder: string }
 
 const NO_PICTURES = { art: null, logo: null, isComplete: true } as const satisfies EntryPictures
 
 const ANSWER_KINDS = {
   value: 'value',
-  /** The server has no such title, album or file: nothing will ever come of asking again. */
+  // The server has no such title, album or file: nothing will ever come of asking again.
   gone: 'gone',
-  /** The server would not say now (a locked library, an account it refuses); the next pass asks again. */
+  // The server would not say now (a locked library, an account it refuses); the next pass asks again.
   refused: 'refused',
-  /** The server did not answer, so the pass ends rather than ask it for the rest. */
+  // The server did not answer, so the pass ends rather than ask it for the rest.
   unreachable: 'unreachable',
 } as const
 
@@ -147,7 +147,7 @@ type Answer<T> =
   | { kind: typeof ANSWER_KINDS.value; value: T }
   | { kind: Exclude<(typeof ANSWER_KINDS)[keyof typeof ANSWER_KINDS], typeof ANSWER_KINDS.value> }
 
-/** The addresses of a title's or album's pictures at their versions now; null for one it has none of. */
+// The addresses of a title's or album's pictures at their versions now; null for one it has none of.
 type PicturePaths = { art: string | null; logo: string | null }
 
 type ItemPicturePathProps = {
@@ -184,7 +184,7 @@ type BytesUpToProps = {
   signal: AbortSignal
 }
 
-/** A body's bytes, read only up to `max`; rejects past them, and null for an empty body. */
+// A body's bytes, read only up to `max`; rejects past them, and null for an empty body.
 const bytesUpTo = async ({ body, max, signal }: BytesUpToProps): Promise<Uint8Array | null> => {
   if (body === null) return null
   const read: { chunks: Uint8Array[]; bytes: number } = { chunks: [], bytes: 0 }
@@ -201,14 +201,14 @@ const bytesUpTo = async ({ body, max, signal }: BytesUpToProps): Promise<Uint8Ar
 
 type EachInTurnProps<T> = { items: readonly T[]; step: (item: T) => Promise<boolean> }
 
-/** Runs `step` over `items` one at a time; a step that answers false ends the run there. */
+// Runs `step` over `items` one at a time; a step that answers false ends the run there.
 const eachInTurn = <T>({ items, step }: EachInTurnProps<T>): Promise<boolean> =>
   items.reduce<Promise<boolean>>(
     async (previous, item) => (await previous) && step(item),
     Promise.resolve(true),
   )
 
-/** Each title and album whose pictures are not settled, once however many downloads share them. */
+// Each title and album whose pictures are not settled, once however many downloads share them.
 const wantsOf = (entries: readonly DownloadEntry[]): Want[] =>
   entries
     .flatMap((entry): Want[] => {
@@ -223,10 +223,10 @@ const wantsOf = (entries: readonly DownloadEntry[]): Want[] =>
         ) === index,
     )
 
-/** What saving one picture came to: the picture, and whether there is nothing left to ask for. */
+// What saving one picture came to: the picture, and whether there is nothing left to ask for.
 type Saved = { picture: SavedPicture | null; isSettled: boolean }
 
-/** A fill or a sweep, run in its turn. */
+// A fill or a sweep, run in its turn.
 type PictureTask = () => Promise<void>
 
 const NOT_SAVED = { picture: null, isSettled: false } as const satisfies Saved
@@ -268,11 +268,11 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
 
   type FileLibraryProps = {
     entry: DownloadEntry
-    /** Each library asked for in this pass, so one is read once however many files it holds. */
+    // Each library asked for in this pass, so one is read once however many files it holds.
     libraries: Map<number, Promise<Answer<Library>>>
   }
 
-  /** Files an entry from before under its library and its title; false when the server is out of reach. */
+  // Files an entry from before under its library and its title; false when the server is out of reach.
   const fileLibrary = async ({ entry, libraries }: FileLibraryProps): Promise<boolean> => {
     const { downloadId, mediaId } = entry
     const media = await ask({
@@ -328,7 +328,7 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
 
   type SaveProps = { want: Want; path: string | null }
 
-  /** Fetches one picture whole and writes it; a failure is logged and left for the next pass. */
+  // Fetches one picture whole and writes it; a failure is logged and left for the next pass.
   const save = async ({ want, path }: SaveProps): Promise<Saved> => {
     if (path === null) return { picture: null, isSettled: true }
     if (!deps.server.isInUse(want.serverId)) return NOT_SAVED
@@ -377,7 +377,7 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
     store.update((state) => setPictures({ state, downloadIds, pictures }))
   }
 
-  /** Saves what a title or album still lacks, for all its downloads; false when the server is out of reach. */
+  // Saves what a title or album still lacks, for all its downloads; false when the server is out of reach.
   const fillWant = async (want: Want): Promise<boolean> => {
     const held = membersOf(want).flatMap(({ pictures }) =>
       pictures === undefined ? [] : [pictures],
@@ -414,7 +414,7 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
     return true
   }
 
-  /** The entries main can ask the server about now: its server is held and the page is signed in. */
+  // The entries main can ask the server about now: its server is held and the page is signed in.
   const askable = (): DownloadEntry[] =>
     store
       .read()
@@ -442,7 +442,7 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
     })
   }
 
-  /** The names in a folder; none when it does not exist or cannot be read. */
+  // The names in a folder; none when it does not exist or cannot be read.
   const namesIn = (path: string): Promise<string[]> => fs.readdir(path).catch(() => [])
 
   const sweepServer = async (serverId: string): Promise<void> => {

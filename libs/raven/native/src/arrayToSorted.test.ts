@@ -8,7 +8,7 @@ type SortedByProps = {
   compare?: (a: number, b: number) => number
 }
 
-/** What the polyfill put on `target`, called on `list`. */
+// What the polyfill put on `target`, called on `list`.
 const sortedBy = ({ target, list, compare }: SortedByProps): unknown => {
   const toSorted: unknown = Reflect.get(target, TO_SORTED)
   if (typeof toSorted !== 'function') throw new Error('No toSorted')

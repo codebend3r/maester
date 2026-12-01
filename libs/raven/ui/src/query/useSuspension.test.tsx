@@ -17,11 +17,11 @@ const ADMIN_EMAIL = 'owner@example.com'
 
 type StatusQueriesProps = {
   status: (typeof MEMBER_STATUSES)[keyof typeof MEMBER_STATUSES]
-  /** The address the server's config names; left out, as an older server does. */
+  // The address the server's config names; left out, as an older server does.
   adminEmail?: string
 }
 
-/** A server that answers `/api/auth/config` with `adminEmail` and `/api/me` with `status`, recording every path it is asked. */
+// A server that answers `/api/auth/config` with `adminEmail` and `/api/me` with `status`, recording every path it is asked.
 const statusQueries = ({ status, adminEmail }: StatusQueriesProps) => {
   const paths: string[] = []
   const api = createApiClient({

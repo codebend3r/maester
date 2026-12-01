@@ -10,14 +10,14 @@ import { classNames } from '@/lib/classNames'
 
 type ToastNoteProps = { toast: Toast }
 
-/** The mark each tone of toast wears beside its message, and of notification wherever it is listed. */
+// The mark each tone of toast wears beside its message, and of notification wherever it is listed.
 export const NOTIFICATION_ICONS = {
   [NOTIFICATION_TONES.success]: 'check',
   [NOTIFICATION_TONES.info]: 'bell',
   [NOTIFICATION_TONES.failure]: 'alert',
 } as const satisfies Record<NotificationTone, IconName>
 
-/** The class that colours each tone's mark and edge. */
+// The class that colours each tone's mark and edge.
 const TONE_CLASSES = {
   [NOTIFICATION_TONES.success]: styles.success,
   [NOTIFICATION_TONES.info]: styles.info,

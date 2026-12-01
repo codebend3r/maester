@@ -1,4 +1,4 @@
-/*
+/**
  * sparrow's own API, on the same origin in every setup: in development Vite
  * proxies to it, whether the real server or the sandbox is listening. Writes
  * are JSON, which the server requires.
@@ -21,10 +21,10 @@ export const ROUTES = {
   usage: '/api/chat/usage',
 } as const
 
-/** A picker's choice, sent back as the user's next message. */
+// A picker's choice, sent back as the user's next message.
 type PickBody = { label: string; value: string; year: number | null }
 
-/** A turn's route and the body it takes: a message, or a picker's choice. */
+// A turn's route and the body it takes: a message, or a picker's choice.
 export type Turn =
   | { route: typeof ROUTES.chat; body: { text: string } }
   | { route: typeof ROUTES.pick; body: PickBody }
@@ -37,7 +37,7 @@ export const TIERS = {
 
 export type Tier = (typeof TIERS)[keyof typeof TIERS]
 
-/** The tiers the sandbox can put its user at: every one there is. */
+// The tiers the sandbox can put its user at: every one there is.
 export const SANDBOX_TIERS = [TIERS.friend, TIERS.trusted, TIERS.admin] as const
 
 export type SandboxTier = (typeof SANDBOX_TIERS)[number]
@@ -61,14 +61,14 @@ export type Me =
   | { state: typeof SIGN_IN_STATES.notApproved }
   | { state: typeof SIGN_IN_STATES.unavailable }
 
-/** Why sparrow turned a request away, as its body's `reason` says. */
+// Why sparrow turned a request away, as its body's `reason` says.
 export const REFUSALS = {
   signedOut: 'signed_out',
   signInUnavailable: 'sign_in_unavailable',
   notApproved: 'not_approved',
 } as const
 
-/** The refusals that say who may not chat, each as the page's sign-in state. */
+// The refusals that say who may not chat, each as the page's sign-in state.
 const REFUSED_STATES = {
   [REFUSALS.signedOut]: { state: SIGN_IN_STATES.signedOut },
   [REFUSALS.signInUnavailable]: { state: SIGN_IN_STATES.unavailable },
@@ -80,7 +80,7 @@ type Refusal = keyof typeof REFUSED_STATES
 const isRefusal = (value: unknown): value is Refusal =>
   Object.values(REFUSALS).some((reason) => reason === value)
 
-/** raven's sign-in setup, as sparrow relays it from raven's `/api/auth/config`. */
+// raven's sign-in setup, as sparrow relays it from raven's `/api/auth/config`.
 export const AUTH_CONFIG_STATES = {
   off: 'off',
   unavailable: 'unavailable',
@@ -117,7 +117,7 @@ const toAuthConfig = (value: unknown): AuthConfig => {
   return UNAVAILABLE_CONFIG
 }
 
-/** One message of an eval case, with what the case expects of sparrow's answer. */
+// One message of an eval case, with what the case expects of sparrow's answer.
 export type CaseTurn = {
   user: string
   expectTools: string[]
@@ -130,21 +130,21 @@ type SandboxCase = { id: string; name: string }
 
 export type SandboxState = {
   model: string
-  /** The real raven the sandbox searches, or null for the case's fake. */
+  // The real raven the sandbox searches, or null for the case's fake.
   raven: string | null
-  /** The open world's id, which names its conversation. */
+  // The open world's id, which names its conversation.
   world: string
   case: SandboxCase & { turns: CaseTurn[] }
   cases: SandboxCase[]
 }
 
-/** A press's answer, with the notices it sent as notice events, each already checked. */
+// A press's answer, with the notices it sent as notice events, each already checked.
 export type Decision = { text: string; isSettled: boolean; events: RawEvent[] }
 
-/** Today's tokens against the daily budget, null where the server keeps no budget. */
+// Today's tokens against the daily budget, null where the server keeps no budget.
 type Budget = { used: number; total: number }
 
-/** The model answering, and how much of today's budget is left. */
+// The model answering, and how much of today's budget is left.
 export type Usage = { model: string; budget: Budget | null }
 
 class ApiError extends Error {
@@ -153,7 +153,7 @@ class ApiError extends Error {
   }
 }
 
-/** The signed-in account's access token as every call's bearer; none for the sandbox, which asks for no sign-in. */
+// The signed-in account's access token as every call's bearer; none for the sandbox, which asks for no sign-in.
 const authorized = (headers: Record<string, string> = {}): Record<string, string> => {
   const token = useAuthSession.getState().session?.accessToken ?? null
   if (token === null) return headers
@@ -223,7 +223,7 @@ const toSandboxState = (value: unknown): SandboxState => {
   }
 }
 
-/** Who is signed in, or why nobody may chat: signed out, not approved in raven, or sign-in down. */
+// Who is signed in, or why nobody may chat: signed out, not approved in raven, or sign-in down.
 export const fetchMe = async (): Promise<Me> => {
   const response = await get(ROUTES.me)
   const body = await readJson(response)
@@ -242,14 +242,14 @@ export const fetchMe = async (): Promise<Me> => {
   return { state: SIGN_IN_STATES.signedIn, id: user.id, email: user.email, tier: body.tier }
 }
 
-/** raven's sign-in setup; `unavailable` whenever it can't be read. */
+// raven's sign-in setup; `unavailable` whenever it can't be read.
 export const fetchAuthConfig = async (): Promise<AuthConfig> => {
   const response = await fetch(ROUTES.authConfig).catch(() => null)
   if (response === null || !response.ok) return UNAVAILABLE_CONFIG
   return toAuthConfig(await readJson(response))
 }
 
-/** The sandbox's world, or null when the real server is listening instead. */
+// The sandbox's world, or null when the real server is listening instead.
 export const fetchSandbox = async (): Promise<SandboxState | null> => {
   const response = await get(ROUTES.sandbox)
   if (response.status === 404) return null
@@ -313,7 +313,7 @@ export const decide = async ({ pendingId, approve }: DecideProps): Promise<Decis
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0
 
-/** The model, and the signed-in user's tokens today against the daily budget. */
+// The model, and the signed-in user's tokens today against the daily budget.
 export const fetchUsage = async (): Promise<Usage> => {
   const response = await get(ROUTES.usage)
   const body = await readJson(response)

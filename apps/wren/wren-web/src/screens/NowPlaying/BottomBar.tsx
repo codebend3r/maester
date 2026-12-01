@@ -9,11 +9,11 @@ type BarItemProps = {
   pane: Pane
   current: Pane
   onPane: (pane: Pane) => void
-  /** "raven · This browser", the Output pill's words. */
+  // "raven · This browser", the Output pill's words.
   output: string
 }
 
-/** One of the bar's buttons, on a soft red pill while its pane shows. */
+// One of the bar's buttons, on a soft red pill while its pane shows.
 function BarItem({ icon, pane, current, onPane, output }: BarItemProps) {
   const isActive = pane === current
   const { label, text } = barWordsOf({ pane, output })
@@ -40,7 +40,7 @@ const BAR_ITEMS = [
 type BottomBarProps = {
   pane: Pane
   onPane: (pane: Pane) => void
-  /** "raven · This browser". */
+  // "raven · This browser".
   output: string
 }
 

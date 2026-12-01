@@ -4,14 +4,14 @@ import type { GestureResponderEvent, ViewProps } from 'react-native'
 import { playedShareOf, scrubberAccessibilityOf, within } from '@/layouts/playerKit'
 
 type UseScrubProps = {
-  /** Where the video or track is, in seconds. */
+  // Where the video or track is, in seconds.
   position: number
-  /** How long it is, in seconds; 0 while unknown. */
+  // How long it is, in seconds; 0 while unknown.
   duration: number
   onSeek: (seconds: number) => void
-  /** How far the line stands in from each end, in points, so a thumb at either end shows whole. */
+  // How far the line stands in from each end, in points, so a thumb at either end shows whole.
   inset: number
-  /** Whether a finger takes the line at all. */
+  // Whether a finger takes the line at all.
   canDrag: boolean
 }
 
@@ -29,11 +29,11 @@ type ScrubLineProps = ReturnType<typeof scrubberAccessibilityOf> &
   >
 
 type Scrub = {
-  /** The time the line shows: the finger's spot while it drags, otherwise the position. */
+  // The time the line shows: the finger's spot while it drags, otherwise the position.
   shown: number
-  /** How far along the line `shown` is, as a width or an offset. */
+  // How far along the line `shown` is, as a width or an offset.
   share: `${number}%`
-  /** What the line's view takes: its size, the finger's drag and the screen reader's skips. */
+  // What the line's view takes: its size, the finger's drag and the screen reader's skips.
   lineProps: ScrubLineProps
 }
 

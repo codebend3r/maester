@@ -12,7 +12,7 @@ import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { APP_ICONS } from '@/theme/icons'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 
-/** The web's Libraries page under the thumb: its title and counts over the cards, stacked full width. */
+// The web's Libraries page under the thumb: its title and counts over the cards, stacked full width.
 const LibrariesPage = ({ title, line, notice, onBack, children }: LibrariesPageProps) => {
   const insets = useSafeAreaInsets()
   const styles = useStyles()
@@ -130,7 +130,7 @@ const LibraryCard = ({
   )
 }
 
-/** Libraries on a phone or tablet: one page under the thumb, the cards stacked full width. */
+// Libraries on a phone or tablet: one page under the thumb, the cards stacked full width.
 export const touchLibraries: LibrariesKit = { LibrariesPage, LibraryCard }
 
 const useStyles = themedStyles((colours) =>

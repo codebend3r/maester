@@ -10,10 +10,10 @@ import { formatRuntime } from '@/format'
 import { tileWords } from '@/items'
 import { progressOf } from '@/mediaProgress'
 
-/** How many of the cast a Binge card names. */
+// How many of the cast a Binge card names.
 const STAR_COUNT = 2
 
-/** What a Binge card's foot says: how long is left of the episode, or which one the show starts on. */
+// What a Binge card's foot says: how long is left of the episode, or which one the show starts on.
 export const BINGE_STATUS_KINDS = {
   left: 'left',
   start: 'start',
@@ -24,36 +24,36 @@ export type BingeStatus =
   | { kind: typeof BINGE_STATUS_KINDS.start; season: number; episode: number }
 
 type BingeCardFactsProps = {
-  /** The show the card is for. */
+  // The show the card is for.
   details: ItemDetails
-  /** The episode the show is on, its next or resumed one, as the server names it; null when none. */
+  // The episode the show is on, its next or resumed one, as the server names it; null when none.
   next: MediaItem | null
-  /** That episode's own page, whose synopsis the card shows; null until read. */
+  // That episode's own page, whose synopsis the card shows; null until read.
   episode: ItemDetails | null
 }
 
-/** What a Binge card says of its show, for each client to word with its own copy. */
+// What a Binge card says of its show, for each client to word with its own copy.
 export type BingeCardFacts = {
   year: string | null
-  /** The episode's length, else the show's runtime, `55m`; null with neither. */
+  // The episode's length, else the show's runtime, `55m`; null with neither.
   runtime: string | null
   stars: string[]
-  /** The episode's synopsis, else the show's; null when neither has one. */
+  // The episode's synopsis, else the show's; null when neither has one.
   synopsis: string | null
-  /** The episode it is on, `S05E01 · Title`; null with none. */
+  // The episode it is on, `S05E01 · Title`; null with none.
   episodeLine: string | null
-  /** Null with no episode, or one not started that has no season and episode number. */
+  // Null with no episode, or one not started that has no season and episode number.
   status: BingeStatus | null
-  /** How much of the show has been watched, in episodes; null for one with none on disk. */
+  // How much of the show has been watched, in episodes; null for one with none on disk.
   seen: BingeSeen | null
 }
 
-/** How many of a show's episodes on disk have been watched, of how many. */
+// How many of a show's episodes on disk have been watched, of how many.
 export type BingeSeen = { watched: number; total: number }
 
 const isSeason = (child: ItemChild): child is SeasonSummary => child.type === ITEM_TYPES.season
 
-/** The show's seasons' watched and on-disk episodes, added up; null with no episode on disk. */
+// The show's seasons' watched and on-disk episodes, added up; null with no episode on disk.
 const seenOf = (details: ItemDetails): BingeSeen | null => {
   const seen = details.children.filter(isSeason).reduce<BingeSeen>(
     (sum, season) => ({

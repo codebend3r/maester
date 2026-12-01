@@ -1,11 +1,11 @@
 import { parseCookies } from '@shared/http'
 import { AUTH_CONFIG_STATES, type AuthConfig } from '@/contract'
 
-/** The server's auth config once accounts are on: what a browser builds its Supabase client from. */
+// The server's auth config once accounts are on: what a browser builds its Supabase client from.
 export type ReadyAuthConfig = Extract<AuthConfig, { state: typeof AUTH_CONFIG_STATES.ready }>
 
 type HasSessionCookieProps = {
-  /** A browser's `document.cookie`. */
+  // A browser's `document.cookie`.
   cookies: string
   cookieName: string
 }

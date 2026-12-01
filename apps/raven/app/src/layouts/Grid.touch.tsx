@@ -43,7 +43,7 @@ import { useReduceMotion } from '@/stores/reduceMotion'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 
-/** How wide the library's icon stands beside its name. */
+// How wide the library's icon stands beside its name.
 const TITLE_ICON = SIZES.textXl * 1.25
 
 const GUTTER = SIZES.space3
@@ -52,19 +52,17 @@ const ROW_GAP = SIZES.space4
 
 type LeastWidthOfProps = { shape: CardShape; screen: number }
 
-/**
- * The narrowest card a row holds, as the web's grid has it: posters narrower on a narrower screen.
- */
+// The narrowest card a row holds, as the web's grid has it: posters narrower on a narrower screen.
 const leastWidthOf = ({ shape, screen }: LeastWidthOfProps): number => {
   if (shape === CARD_SHAPES.wide) return 240
   if (screen <= BREAKPOINTS.tablet) return 128
   return screen <= BREAKPOINTS.wide ? 150 : 168
 }
 
-/** A panel is at least the web's wide show card's 17.5rem, so an iPad holds three or four and a phone one. */
+// A panel is at least the web's wide show card's 17.5rem, so an iPad holds three or four and a phone one.
 const LEAST_PANEL_WIDTH = 280
 
-/** A panel under the thumb, the web's wide show card: a 6rem poster, its padding and its words. */
+// A panel under the thumb, the web's wide show card: a 6rem poster, its padding and its words.
 const PANEL_SCALE = {
   poster: 96,
   padding: SIZES.space3,
@@ -77,17 +75,17 @@ const PANEL_SCALE = {
 
 type LeastOfProps = { run: CardRun; look: RowLook | null; screen: number }
 
-/** The narrowest a run's card stands: a panel's, a row's, or its shape's. */
+// The narrowest a run's card stands: a panel's, a row's, or its shape's.
 const leastOf = ({ run, look, screen }: LeastOfProps): number => {
   if (run.hasPanels) return LEAST_PANEL_WIDTH
   return look === null ? leastWidthOf({ shape: run.shape, screen }) : look.least
 }
 
-/** How tall a bucket's heading row stands: a finger's reach, or its title at the viewer's size. */
+// How tall a bucket's heading row stands: a finger's reach, or its title at the viewer's size.
 const headerHeightOf = (fontScale: number): number =>
   Math.max(SIZES.fieldHeight, linesHeightOf({ sizes: [SIZES.textLg], fontScale })) + SIZES.space2
 
-/** How wide the jump strip stands at the right edge, and so the room the cards leave it. */
+// How wide the jump strip stands at the right edge, and so the room the cards leave it.
 const STRIP_WIDTH = SIZES.space5
 
 type RowCardProps = {
@@ -96,7 +94,7 @@ type RowCardProps = {
   onPress: () => void
 }
 
-/** A card of the list or tiles view: a row of words, with its picture in the tiles view; a long press opens its menu. */
+// A card of the list or tiles view: a row of words, with its picture in the tiles view; a long press opens its menu.
 const RowCard = ({ card, look, onPress }: RowCardProps) => {
   const styles = useStyles()
   const text = useTheme((theme) => theme.palette.text)
@@ -177,10 +175,10 @@ const JumpStrip = ({ jump, room, fontScale, onJump }: JumpStripProps) => {
   )
 }
 
-/** What a grid's rows draw from beyond the row itself. */
+// What a grid's rows draw from beyond the row itself.
 type GridRowContext = {
   view: GridProps['view']
-  /** The look of the view's rows; null for a view that draws cards. */
+  // The look of the view's rows; null for a view that draws cards.
   rowLook: RowLook | null
   heightOf: (row: GridRow) => number
   widthOf: (run: CardRun) => number
@@ -192,7 +190,7 @@ type GridCellProps = { card: ShelfCard; width: number; grid: GridRowContext }
 
 type RowCellProps = GridCellProps
 
-/** A card of the list or tiles view, in its column. */
+// A card of the list or tiles view, in its column.
 const RowCell = ({ card, width, grid }: RowCellProps) =>
   grid.rowLook !== null && (
     <View style={{ width }}>
@@ -208,7 +206,7 @@ const CardCell = ({ card, width, grid }: CardCellProps) => (
 
 type PanelCellProps = GridCellProps
 
-/** A show as the web's wide show card, pressed to open it; a long press opens its menu. */
+// A show as the web's wide show card, pressed to open it; a long press opens its menu.
 const PanelCell = ({ card, width, grid }: PanelCellProps) => {
   const styles = useStyles()
   const { onLongPress, menu } = useTouchCard({ card })
@@ -236,7 +234,7 @@ type GridRowPartProps<K extends GridRowKind> = { row: GridRowOf<K>; grid: GridRo
 
 type BucketRowProps = GridRowPartProps<typeof GRID_ROWS.header>
 
-/** A bucket's heading, pressed to open or fold it. */
+// A bucket's heading, pressed to open or fold it.
 const BucketRow = ({ row, grid }: BucketRowProps) => {
   const styles = useStyles()
   return (
@@ -262,7 +260,7 @@ const BucketRow = ({ row, grid }: BucketRowProps) => {
 
 type CardsRowProps = GridRowPartProps<typeof GRID_ROWS.cards>
 
-/** A run of cards across the grid. */
+// A run of cards across the grid.
 const CardsRow = ({ row, grid }: CardsRowProps) => {
   const styles = useStyles()
   const Cell = GRID_CELLS[cardLayoutOf({ view: grid.view, hasPanels: row.hasPanels })]
@@ -275,7 +273,7 @@ const CardsRow = ({ row, grid }: CardsRowProps) => {
   )
 }
 
-/** Each row kind's view props, or only `Keys`' for a builder generic over the kind. */
+// Each row kind's view props, or only `Keys`' for a builder generic over the kind.
 type GridRowViewsProps<Keys extends GridRowKind = GridRowKind> = {
   [K in Keys]: GridRowPartProps<K>
 }
@@ -287,14 +285,14 @@ const GRID_ROW_VIEWS = {
 
 type GridRowViewOfProps<K extends GridRowKind> = GridRowPartProps<K> & { kind: K }
 
-/** A row of the grid as its kind's view, so each view is handed its own kind of row. */
+// A row of the grid as its kind's view, so each view is handed its own kind of row.
 const gridRowViewOf = <K extends GridRowKind>({
   kind,
   row,
   grid,
 }: GridRowViewOfProps<K>): ViewOf<GridRowViewsProps<K>, K> => ({ key: kind, props: { row, grid } })
 
-/** No tabs, one stable list so a grid handed none keeps the same one across renders. */
+// No tabs, one stable list so a grid handed none keeps the same one across renders.
 const NO_TABS: NonNullable<GridProps['tabs']> = []
 
 /**
@@ -324,12 +322,12 @@ const Grid = ({
   const noticeWords = noticeWordsOf(notice)
   const loading = loadingLabelOf(notice)
   const [top, setTop] = useState(0)
-  /*
+  /**
    * The strip's slot runs between the top and bottom insets; until it is laid out, that is
    * the window's height between them.
    */
   const [stripRoom, setStripRoom] = useState<number | null>(null)
-  /*
+  /**
    * The side insets keep the cards and the strip clear of the Dynamic Island and the corners
    * of a phone held sideways.
    */
@@ -390,7 +388,7 @@ const Grid = ({
         }}
         data={rows}
         keyExtractor={(row) => row.key}
-        /*
+        /**
          * The search box sits in the header: a drag puts its keyboard away, and with the
          * keyboard up a card or the clear button still takes the first tap.
          */
@@ -458,7 +456,7 @@ const Grid = ({
   )
 }
 
-/** A library on a phone or tablet. */
+// A library on a phone or tablet.
 export const touchGrid: GridKit = { Grid }
 
 const useStyles = themedStyles((colours) =>

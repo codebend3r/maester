@@ -4,13 +4,13 @@ import { Volume } from '@/player/Volume/Volume'
 import { SegmentedControl } from '@/ui/SegmentedControl/SegmentedControl'
 import styles from '@/screens/NowPlaying/PlayerExtras.module.scss'
 
-/** The speeds a book plays at, each keyed by its number: "1.25×". */
+// The speeds a book plays at, each keyed by its number: "1.25×".
 const SPEED_CHOICES = AUDIOBOOK_SPEEDS.map((speed) => ({
   key: speed,
   label: NOW_PLAYING_COPY.speedOf(speed),
 }))
 
-/** The book's speed, which only an audiobook offers. */
+// The book's speed, which only an audiobook offers.
 function SpeedControl() {
   const speed = usePlayerPrefs((prefs) => prefs.audiobookSpeed)
   const setSpeed = usePlayerPrefs((prefs) => prefs.setAudiobookSpeed)
@@ -26,7 +26,7 @@ function SpeedControl() {
 
 type PlayerExtrasProps = { isAudiobook: boolean }
 
-/** Under the transport: Wren's own volume, a speaker beside its line, and an audiobook's speed. */
+// Under the transport: Wren's own volume, a speaker beside its line, and an audiobook's speed.
 export function PlayerExtras({ isAudiobook }: PlayerExtrasProps) {
   return (
     <div className={styles.extras}>

@@ -10,10 +10,10 @@ import { AUTH_HEADERS, AUTH_SCHEME } from '@/contract'
 import { pathWithQuery, withoutTrailingSlash } from '@/query'
 import { type Guard } from '@/schema'
 
-/** Where PostgREST serves the tables, under the project's address. */
+// Where PostgREST serves the tables, under the project's address.
 export const ACCOUNT_REST_PATH = '/rest/v1/'
 
-/** PostgREST's query keys and operators. */
+// PostgREST's query keys and operators.
 export const POSTGREST = {
   select: 'select',
   order: 'order',
@@ -25,10 +25,10 @@ export const POSTGREST = {
 // Where a function is called, under the tables' own root.
 const RPC_ROOT = 'rpc/'
 
-/** Where a project answers a function's call: the function's name follows. */
+// Where a project answers a function's call: the function's name follows.
 export const ACCOUNT_RPC_PATH = `${ACCOUNT_REST_PATH}${RPC_ROOT}`
 
-/** What a write asks PostgREST to answer: the row written, or nothing. */
+// What a write asks PostgREST to answer: the row written, or nothing.
 const PREFERENCES = {
   row: 'return=representation',
   nothing: 'return=minimal',
@@ -43,23 +43,23 @@ const PROBLEMS = {
 } as const
 
 export type CreatePostgrestProps = {
-  /** The project's address, `supabaseUrl` in the server's `GET /api/auth/config`. */
+  // The project's address, `supabaseUrl` in the server's `GET /api/auth/config`.
   supabaseUrl: string
-  /** The project's publishable key, `publishableKey` in the same answer. */
+  // The project's publishable key, `publishableKey` in the same answer.
   publishableKey: string
-  /** The signed-in account's access token, or null while signed out. */
+  // The signed-in account's access token, or null while signed out.
   accessToken: () => Promise<string | null>
   fetch: FetchLike
 }
 
-/** The rows a call reads back: the columns it selects, and the guard each row must pass. */
+// The rows a call reads back: the columns it selects, and the guard each row must pass.
 export type RowsRead<T> = { select: string; guard: Guard<T> }
 
-/** The rows a write or a removal is held to: each column equal to its value. */
+// The rows a write or a removal is held to: each column equal to its value.
 type Where = Record<string, string | number>
 
 type RequestProps = {
-  /** A table's name, or a function's place under `RPC_ROOT`. */
+  // A table's name, or a function's place under `RPC_ROOT`.
   path: string
   method: HttpMethod
   query: Record<string, string>
@@ -69,14 +69,14 @@ type RequestProps = {
 
 type ListProps<T> = RowsRead<T> & {
   table: string
-  /** The column the rows come ordered by, lowest first. */
+  // The column the rows come ordered by, lowest first.
   orderBy: string
 }
 
 type InsertProps<T> = { table: string; row: Record<string, unknown>; returning: RowsRead<T> }
 
 type UpsertProps<T> = InsertProps<T> & {
-  /** The columns of the key a row already there is found by, the caller's own left to the database. */
+  // The columns of the key a row already there is found by, the caller's own left to the database.
   onConflict: readonly string[]
 }
 
@@ -95,7 +95,7 @@ type RpcRowsProps<T> = Omit<ListProps<T>, 'table'> & { name: string }
 
 type ReadRowsProps<T> = { response: FetchResponse; guard: Guard<T> }
 
-/** The rows of an answer that pass `guard`; one that does not is left out alone. */
+// The rows of an answer that pass `guard`; one that does not is left out alone.
 const readRows = async <T>({ response, guard }: ReadRowsProps<T>): Promise<T[]> => {
   const body = await readJson(response)
   if (!Array.isArray(body)) {
@@ -148,7 +148,7 @@ export const createPostgrest = ({
     })
   }
 
-  /** A table's rows the caller may see, ordered by one column, lowest first. */
+  // A table's rows the caller may see, ordered by one column, lowest first.
   const list = async <T>({ table, select, guard, orderBy }: ListProps<T>): Promise<T[]> => {
     const response = await request({
       path: table,
@@ -164,11 +164,11 @@ export const createPostgrest = ({
   return {
     list,
 
-    /** The rows a database function with no arguments returns, renamed and ordered as `list` reads a table's. */
+    // The rows a database function with no arguments returns, renamed and ordered as `list` reads a table's.
     rpcRows: <T>({ name, ...read }: RpcRowsProps<T>): Promise<T[]> =>
       list({ table: `${RPC_ROOT}${name}`, ...read }),
 
-    /** Adds a row and answers it as the table wrote it. */
+    // Adds a row and answers it as the table wrote it.
     insert: async <T>({ table, row, returning }: InsertProps<T>): Promise<T[]> => {
       const response = await request({
         path: table,
@@ -180,7 +180,7 @@ export const createPostgrest = ({
       return readRows({ response, guard: returning.guard })
     },
 
-    /** Adds a row, or changes the one already there under the same key, and answers it as the table wrote it. */
+    // Adds a row, or changes the one already there under the same key, and answers it as the table wrote it.
     upsert: async <T>({ table, row, returning, onConflict }: UpsertProps<T>): Promise<T[]> => {
       const response = await request({
         path: table,
@@ -195,7 +195,7 @@ export const createPostgrest = ({
       return readRows({ response, guard: returning.guard })
     },
 
-    /** Changes the rows `where` names and answers each as it now reads; none when no row matched. */
+    // Changes the rows `where` names and answers each as it now reads; none when no row matched.
     update: async <T>({ table, where, changes, returning }: UpdateProps<T>): Promise<T[]> => {
       const response = await request({
         path: table,
@@ -207,7 +207,7 @@ export const createPostgrest = ({
       return readRows({ response, guard: returning.guard })
     },
 
-    /** Removes the rows `where` names; none matching changes nothing. */
+    // Removes the rows `where` names; none matching changes nothing.
     remove: async ({ table, where }: RemoveProps): Promise<void> => {
       await request({
         path: table,
@@ -217,7 +217,7 @@ export const createPostgrest = ({
       })
     },
 
-    /** Calls one of the database's functions and answers what it returned, held to `guard`. */
+    // Calls one of the database's functions and answers what it returned, held to `guard`.
     rpc: async <T>({ name, args, guard }: RpcProps<T>): Promise<T> => {
       const response = await request({
         path: `${RPC_ROOT}${name}`,

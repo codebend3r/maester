@@ -27,15 +27,15 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 type ShortcutCardProps = {
   icon: WrenIconName
   title: string
-  /** What it holds: "4,812 songs", "2 albums"; left out while it is not known. */
+  // What it holds: "4,812 songs", "2 albums"; left out while it is not known.
   value?: string
   onPress: () => void
-  /** Whether its icon sits on red: Shuffle all. */
+  // Whether its icon sits on red: Shuffle all.
   isAccent?: boolean
   isDisabled?: boolean
 }
 
-/** One of Home's shortcuts: an icon on a tile, its name and what it holds. */
+// One of Home's shortcuts: an icon on a tile, its name and what it holds.
 export function ShortcutCard({
   icon,
   title,

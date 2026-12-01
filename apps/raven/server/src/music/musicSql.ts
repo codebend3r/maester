@@ -7,15 +7,15 @@ import {
 } from '@raven/core'
 
 type CreditedArtistsProps = {
-  /** The credit table, `album_artists` or `track_artists`. */
+  // The credit table, `album_artists` or `track_artists`.
   table: string
-  /** The table's column naming what is credited, matched against `owner`. */
+  // The table's column naming what is credited, matched against `owner`.
   column: string
-  /** The outer query's id of what is credited. */
+  // The outer query's id of what is credited.
   owner: string
 }
 
-/** Who is credited on the outer query's row, in credit order, as one JSON list. */
+// Who is credited on the outer query's row, in credit order, as one JSON list.
 const creditedArtists = ({ table, column, owner }: CreditedArtistsProps): string =>
   `(SELECT json_group_array(json_object('id', credited.id, 'name', credited.name))
       FROM (SELECT ar.id, ar.name
@@ -24,10 +24,10 @@ const creditedArtists = ({ table, column, owner }: CreditedArtistsProps): string
              WHERE cr.${column} = ${owner}
              ORDER BY cr.position) credited)`
 
-/** An album's artists in credit order, as one JSON list per row of album `a`. */
+// An album's artists in credit order, as one JSON list per row of album `a`.
 const ALBUM_ARTISTS = creditedArtists({ table: 'album_artists', column: 'album_id', owner: 'a.id' })
 
-/** A track's artists in credit order, as one JSON list per row of media `m`. */
+// A track's artists in credit order, as one JSON list per row of media `m`.
 export const TRACK_ARTISTS = creditedArtists({
   table: 'track_artists',
   column: 'media_id',
@@ -46,17 +46,17 @@ export const SHOWN_TRACK = `NOT EXISTS (
      AND (COALESCE(copy.bit_depth, 0) * 10000000 + COALESCE(copy.sample_rate, 0), -copy.media_id)
        > (COALESCE(t.bit_depth, 0) * 10000000 + COALESCE(t.sample_rate, 0), -t.media_id))`
 
-/** The account's plays of album `a`'s tracks, each found by the account's key. */
+// The account's plays of album `a`'s tracks, each found by the account's key.
 const ALBUM_PLAYS = `FROM tracks listened
   JOIN plays pl INDEXED BY plays_account ON pl.account_id = @account AND pl.media_id = listened.media_id
   WHERE listened.album_id = a.id`
 const LAST_PLAY = `(SELECT MAX(pl.played_at) ${ALBUM_PLAYS})`
 const PLAY_COUNT = `(SELECT COUNT(*) ${ALBUM_PLAYS})`
 
-/** The calling account's plays of an album's tracks: a query that adds them binds `@account`. */
+// The calling account's plays of an album's tracks: a query that adds them binds `@account`.
 const ACCOUNT_PLAYS = `, ${LAST_PLAY} AS played_at, ${PLAY_COUNT} AS play_count`
 
-/** An album with its credits, track count and length; `more` adds columns the album's page reads. */
+// An album with its credits, track count and length; `more` adds columns the album's page reads.
 const selectAlbums = (more = ''): string =>
   `SELECT a.id, a.library_id, a.title, a.sort_title, a.year, a.release_date, a.type, a.is_compilation,
           a.cover_source, a.cover_ref, a.cover_stamp, a.mbid, a.match, a.added_at, ${ALBUM_ARTISTS} AS artists,
@@ -70,7 +70,7 @@ export const SELECT_ALBUMS = selectAlbums(ACCOUNT_PLAYS)
 
 const ALBUM_DETAILS = ', a.label, a.genres, a.mbid, COUNT(DISTINCT t.disc) AS disc_count'
 
-/** An album's page with no account to bind, so without its plays. */
+// An album's page with no account to bind, so without its plays.
 export const SELECT_ALBUM_DETAILS = selectAlbums(ALBUM_DETAILS)
 
 export const SELECT_ACCOUNT_ALBUM_DETAILS = selectAlbums(`${ALBUM_DETAILS}${ACCOUNT_PLAYS}`)
@@ -87,23 +87,23 @@ export const SELECT_TRACKS = `SELECT m.id AS media_id, m.library_id, t.album_id,
                          JOIN media m ON m.id = t.media_id
                          JOIN albums a ON a.id = t.album_id`
 
-/** The albums artist `@id` is credited on as the album's artist. */
+// The albums artist `@id` is credited on as the album's artist.
 export const OWN_ALBUMS = '(a.id IN (SELECT album_id FROM album_artists WHERE artist_id = @id))'
 
-/** The albums artist `@id` appears on through a track, but is not the album's artist of. */
+// The albums artist `@id` appears on through a track, but is not the album's artist of.
 export const APPEARS_ON_ALBUMS = `a.id IN (SELECT t2.album_id FROM track_artists ta
                                     JOIN tracks t2 ON t2.media_id = ta.media_id WHERE ta.artist_id = @id)
                                    AND NOT ${OWN_ALBUMS}`
 
-/** The first album artist's sort name, for a listing by artist. */
+// The first album artist's sort name, for a listing by artist.
 const FIRST_ARTIST = `(SELECT ar.sort_name FROM album_artists aa JOIN artists ar ON ar.id = aa.artist_id
                         WHERE aa.album_id = a.id ORDER BY aa.position LIMIT 1)`
 
-/** Albums as a discography reads: by year, the undated last, then by title. */
+// Albums as a discography reads: by year, the undated last, then by title.
 export const BY_ALBUM = 'a.year IS NULL, a.year, a.sort_title COLLATE NOCASE'
 
 const RELEASE_DATE = 'COALESCE(a.release_date, CAST(a.year AS TEXT))'
-/** When the album's newest file last changed on disk; a subquery, since a track listing orders by it ungrouped. */
+// When the album's newest file last changed on disk; a subquery, since a track listing orders by it ungrouped.
 const MODIFIED = `(SELECT MAX(mm.mtime_ms) FROM tracks mt JOIN media mm ON mm.id = mt.media_id
   WHERE mt.album_id = a.id)`
 
@@ -145,12 +145,12 @@ export const albumOrderOf = ({ sort, order }: AlbumOrderOfProps): string => {
   return `${field} IS NULL, ${field} ${SQL_DIRECTIONS[order]}, ${tieBreak}, a.id`
 }
 
-/** Where an album's search looks: the title, and the names of its artists. */
+// Where an album's search looks: the title, and the names of its artists.
 export const ALBUM_SEARCH = `(a.title LIKE @pattern ESCAPE '\\' OR EXISTS (
                          SELECT 1 FROM album_artists aa JOIN artists ar ON ar.id = aa.artist_id
                           WHERE aa.album_id = a.id AND ar.name LIKE @pattern ESCAPE '\\'))`
 
-/** Where a track's search looks: its title, its album's, and the names of its artists. */
+// Where a track's search looks: its title, its album's, and the names of its artists.
 export const TRACK_SEARCH = `(t.title LIKE @pattern ESCAPE '\\' OR a.title LIKE @pattern ESCAPE '\\'
                        OR EXISTS (
                          SELECT 1 FROM track_artists ta JOIN artists ar ON ar.id = ta.artist_id
@@ -176,7 +176,7 @@ const TRACK_RANDOM = '((m.id * (1103515245 + @seed * 2)) % 2147483647)'
 
 type TrackOrderOfProps = AlbumOrderOfProps & Pick<MusicListParams, 'byAlbum'>
 
-/** Tracks by their own column where the sort has one, else by their albums' order, then disc and number. */
+// Tracks by their own column where the sort has one, else by their albums' order, then disc and number.
 export const trackOrderOf = ({ sort, order, byAlbum = false }: TrackOrderOfProps): string => {
   if (!byAlbum && sort === MUSIC_SORTS.random) return `${TRACK_RANDOM}, m.id`
   const own = byAlbum ? undefined : TRACK_ORDERS[sort]

@@ -2,7 +2,7 @@ import type { watchLink } from '@raven/core'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-/** Where a button that loads what it plays stands: waiting, loading it, or finding nothing. */
+// Where a button that loads what it plays stands: waiting, loading it, or finding nothing.
 export const START_STATES = { idle: 'idle', loading: 'loading', empty: 'empty' } as const
 
 export type StartState = (typeof START_STATES)[keyof typeof START_STATES]
@@ -10,7 +10,7 @@ export type StartState = (typeof START_STATES)[keyof typeof START_STATES]
 type PlayLink = ReturnType<typeof watchLink>
 
 type UseStartPlayProps = {
-  /** What plays, read only when pressed; null when there is nothing to play. */
+  // What plays, read only when pressed; null when there is nothing to play.
   load: () => Promise<PlayLink | null>
 }
 

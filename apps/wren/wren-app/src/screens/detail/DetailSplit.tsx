@@ -14,7 +14,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   headColumn: { flexGrow: 0, flexShrink: 0, width: DETAIL_SIZES.tabletColumn },
 }))
 
-/** What the layout hands the page's list of tracks: what heads it, its padding and its style. */
+// What the layout hands the page's list of tracks: what heads it, its padding and its style.
 type DetailListFrame = {
   ListHeaderComponent: ReactElement
   contentContainerStyle: StyleProp<ViewStyle>
@@ -22,13 +22,13 @@ type DetailListFrame = {
 }
 
 type DetailSplitProps = {
-  /** The album's or the playlist's head. */
+  // The album's or the playlist's head.
   head: ReactElement
-  /** Its tracks, a `SectionList` or a `FlatList`, laid out by the frame. */
+  // Its tracks, a `SectionList` or a `FlatList`, laid out by the frame.
   renderList: (frame: DetailListFrame) => ReactElement
 }
 
-/** A phone's album or playlist: one list, the head scrolling away above the tracks. */
+// A phone's album or playlist: one list, the head scrolling away above the tracks.
 function PhoneSplit({ head, renderList }: DetailSplitProps) {
   const styles = useStyles()
   const insets = usePageInsets()
@@ -39,7 +39,7 @@ function PhoneSplit({ head, renderList }: DetailSplitProps) {
   })
 }
 
-/** A tablet's: the head in a column of its own, the tracklist beside it under its headings. */
+// A tablet's: the head in a column of its own, the tracklist beside it under its headings.
 function TabletSplit({ head, renderList }: DetailSplitProps) {
   const styles = useStyles()
   const { paddingBottom, ...sides } = usePageInsets()
@@ -62,7 +62,7 @@ const DETAIL_SPLITS = {
   [FORM_FACTORS.tablet]: TabletSplit,
 } as const satisfies Record<FormFactor, ComponentType<DetailSplitProps>>
 
-/** An album's or a playlist's page: its head and its tracks, laid out for the form factor. */
+// An album's or a playlist's page: its head and its tracks, laid out for the form factor.
 export function DetailSplit(props: DetailSplitProps) {
   const Split = DETAIL_SPLITS[useFormFactor()]
   return <Split {...props} />

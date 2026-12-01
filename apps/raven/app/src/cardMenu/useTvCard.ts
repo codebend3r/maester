@@ -7,20 +7,20 @@ import type { ShelfCard } from '@/queries/cards'
 
 type UseTvCardProps = {
   card: Pick<ShelfCard, 'title' | 'subject'>
-  /** The card's place on its screen, unique there. */
+  // The card's place on its screen, unique there.
   place: string
-  /** The shelf the card sits on, for Home's shelves to bring into view as it takes the focus back; none off a shelf. */
+  // The shelf the card sits on, for Home's shelves to bring into view as it takes the focus back; none off a shelf.
   shelf?: string | null
   view: RefObject<unknown>
   onPress: () => void
 }
 
 type TvCard = {
-  /** Whether the remote is on the card, which the card draws its ring and growth from. */
+  // Whether the remote is on the card, which the card draws its ring and growth from.
   isFocused: boolean
-  /** The menu of marks, drawn inside the card while it is open. */
+  // The menu of marks, drawn inside the card while it is open.
   menu: ReactNode
-  /** The card's `Pressable` handlers. */
+  // The card's `Pressable` handlers.
   onFocus: () => void
   onBlur: () => void
   onPress: () => void

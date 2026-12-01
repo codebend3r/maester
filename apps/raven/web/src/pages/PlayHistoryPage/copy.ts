@@ -9,16 +9,16 @@ import {
 
 type PartOfProps = { furthest: string; duration: string; percent: number }
 
-/** The words for how far a sitting got. */
+// The words for how far a sitting got.
 const REACH_COPY = {
   finished: 'Finished',
-  /** A music listen kept from before the history, which noted only that it counted. */
+  // A music listen kept from before the history, which noted only that it counted.
   listened: 'Listened',
   partOf: ({ furthest, duration, percent }: PartOfProps) =>
     `${furthest} of ${duration} (${percent}%)`,
 } as const
 
-/** How far a sitting got, in words: finished, a listen that only counted, or the spot and its share. */
+// How far a sitting got, in words: finished, a listen that only counted, or the spot and its share.
 const reachText = (reach: Reach): string => {
   switch (reach.kind) {
     case REACH_KINDS.finished:
@@ -63,12 +63,12 @@ export const PLAY_HISTORY_COPY = {
   } as const satisfies Record<PlayHistoryShow, string>,
   account: 'Account',
   everyone: 'Everyone',
-  /** The viewer of a server without accounts, and every play kept from before accounts. */
+  // The viewer of a server without accounts, and every play kept from before accounts.
   thisServer: 'This server',
   table: 'What was played',
-  /** Between what a row belongs to: a show and its episode, a track's artists and its album. */
+  // Between what a row belongs to: a show and its episode, a track's artists and its album.
   contextSeparator: ' · ',
-  /** Between a track's artists. */
+  // Between a track's artists.
   listSeparator: ', ',
   columns: {
     when: 'Played',

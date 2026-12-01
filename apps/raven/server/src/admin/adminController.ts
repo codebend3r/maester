@@ -31,7 +31,7 @@ import { StrictlyLimited } from '@/rateLimits/rateTiers'
 
 type AppliedProps = { change: AdminChange; reply: FastifyReply }
 
-/** The lock as a change leaves it, with the cookie that carries it set on the reply. */
+// The lock as a change leaves it, with the cookie that carries it set on the reply.
 const applied = ({ change, reply }: AppliedProps): AdminLock => {
   reply.header(HEADERS.setCookie, change.cookie)
   return change.lock
@@ -73,12 +73,12 @@ export class AdminController {
     return this.scanState()
   }
 
-  /** Once accounts are ready the owner manages raven, and the password and its cookie are inert. */
+  // Once accounts are ready the owner manages raven, and the password and its cookie are inert.
   private requireLegacy(): void {
     if (!this.management.isLegacy()) throw new NotFoundException(SIGNS_IN_WITH_ACCOUNTS)
   }
 
-  /** The lock in this browser; a session still open gets its cookie renewed, so it never runs out while in use. */
+  // The lock in this browser; a session still open gets its cookie renewed, so it never runs out while in use.
   @Get()
   state(
     @Headers(HEADERS.cookie) cookie: string | undefined,
@@ -89,7 +89,7 @@ export class AdminController {
     return renewed ? applied({ change: renewed, reply }) : this.admin.state({ cookie })
   }
 
-  /** `{ password }`: turns the admin lock off for this browser. */
+  // `{ password }`: turns the admin lock off for this browser.
   @ForViewers()
   @StrictlyLimited()
   @Post('unlock')
@@ -107,7 +107,7 @@ export class AdminController {
     return { state: 'off' }
   }
 
-  /** Turns the admin lock back on for this browser, after a wait in which it can be taken back. */
+  // Turns the admin lock back on for this browser, after a wait in which it can be taken back.
   @ForViewers()
   @Post('lock')
   @HttpCode(HTTP_STATUSES.ok)
@@ -120,7 +120,7 @@ export class AdminController {
     return change ? applied({ change, reply }) : this.admin.state({ cookie })
   }
 
-  /** Takes back a lock still on its way; once it holds, only the password turns it off. */
+  // Takes back a lock still on its way; once it holds, only the password turns it off.
   @ForViewers()
   @Post('keep-unlocked')
   @HttpCode(HTTP_STATUSES.ok)

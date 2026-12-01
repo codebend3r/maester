@@ -5,15 +5,15 @@ import { type Plugin, defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { NETLIFY_DEFINES, VENDOR_GROUPS, apiProxy } from '@tooling/web/viteRaven'
 
-/** The environment variables only this build and its dev server read. */
+// The environment variables only this build and its dev server read.
 const ENV = {
   homeContinueCount: 'RAVEN_HOME_CONTINUE_COUNT',
 } as const
 
-/** raven's own folder, whose `.env` (beside the compose file) the dev server reads too. */
+// raven's own folder, whose `.env` (beside the compose file) the dev server reads too.
 const RAVEN_DIR = fileURLToPath(new URL('..', import.meta.url))
 
-/** Vhagar, the raven this app's developers point it at most. */
+// Vhagar, the raven this app's developers point it at most.
 const DEV_API_ORIGIN_EXAMPLE = 'http://192.168.50.6:8484'
 
 /**
@@ -32,10 +32,10 @@ const restartOnRavenEnv = (): Plugin => ({
   },
 })
 
-/** Where index.html's loader takes the mark's path, filled in from the brand file below. */
+// Where index.html's loader takes the mark's path, filled in from the brand file below.
 const MARK_PLACEHOLDER = '__RAVEN_MARK_PATH__'
 
-/** raven's mark, the file the player's own preloader copies its path from too. */
+// raven's mark, the file the player's own preloader copies its path from too.
 const MARK_FILE = fileURLToPath(new URL('./public/brand/raven-mark-mono.svg', import.meta.url))
 
 const MARK_PATH_PATTERN = /\sd="([^"]+)"/
@@ -46,7 +46,7 @@ const ravenMarkPath = async (): Promise<string> => {
   return path
 }
 
-/** Draws raven's mark in the loader index.html shows before the app runs. */
+// Draws raven's mark in the loader index.html shows before the app runs.
 const inlineRavenMark = (): Plugin => ({
   name: 'raven-inline-mark',
   transformIndexHtml: {
@@ -148,7 +148,7 @@ const BUILD_INPUT = {
   [SERVICE_WORKER.entry]: fileURLToPath(new URL('./src/serviceWorker/sw.ts', import.meta.url)),
 } as const
 
-/** Where Vite writes an entry's script, which it hashes like every other build file. */
+// Where Vite writes an entry's script, which it hashes like every other build file.
 const HASHED_ENTRY = 'assets/[name]-[hash].js'
 
 /**
@@ -179,7 +179,7 @@ export default defineConfig(({ mode }) => ({
     proxy: apiProxy({ mode, ravenDir: RAVEN_DIR, example: DEV_API_ORIGIN_EXAMPLE }),
   },
   build: {
-    /*
+    /**
      * Each page's styles load with its chunk, after the first stylesheet, which holds the shared
      * primitives, so a page's overrides still come after what they override in the cascade;
      * `main.styles.test.ts` checks that order.

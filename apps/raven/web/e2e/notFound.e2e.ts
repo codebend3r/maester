@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { NOT_FOUND_COPY } from '@/pages/NotFoundPage/copy'
 import { HOME_COPY } from '@/pages/HomePage/copy'
 
-/** An address no route of the app answers. */
+// An address no route of the app answers.
 const NOWHERE = '/nowhere/at/all'
 
 test.describe('An address that leads nowhere', () => {

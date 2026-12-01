@@ -3,7 +3,7 @@ import { qualityViewOf } from '@raven/wren'
 import styles from '@/ui/QualityChips/QualityChips.module.scss'
 
 type QualityChipsProps = {
-  /** The format and quality of what is playing. */
+  // The format and quality of what is playing.
   quality: AudioQuality
 }
 

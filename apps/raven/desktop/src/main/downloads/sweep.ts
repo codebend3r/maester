@@ -6,7 +6,7 @@ import { errorText } from '@/main/log/errorText'
 import { loggable } from '@/main/servers/serverCalls'
 import { isMissingFile } from '@shared/desktop'
 
-/** The parts of `node:fs/promises` the sweep uses; main passes a forced, recursive `rm`. */
+// The parts of `node:fs/promises` the sweep uses; main passes a forced, recursive `rm`.
 type SweepFs = {
   readdir: (path: string) => Promise<string[]>
   rm: (path: string) => Promise<void>
@@ -18,7 +18,7 @@ export type SweepDeps = {
   userData: string
   warn: (message: string) => void
 }
-/** A folder name as a media id writes it, so `012` is never taken for `12`'s folder. */
+// A folder name as a media id writes it, so `012` is never taken for `12`'s folder.
 const isMediaFolder = (name: string): boolean =>
   /^\d+$/u.test(name) && isMediaId(Number(name)) && String(Number(name)) === name
 
@@ -29,7 +29,7 @@ type RemoveFolderProps = {
   what: string
 }
 
-/** Removes a folder; one that stays is swept at the next launch, so a failure is only logged. */
+// Removes a folder; one that stays is swept at the next launch, so a failure is only logged.
 export const removeFolder = async ({ fs, warn, path, what }: RemoveFolderProps): Promise<void> => {
   await fs.rm(path).catch((error: unknown) => {
     warn(`Raven could not remove ${what}: ${loggable(errorText(error))}`)
@@ -48,7 +48,7 @@ const sweepFolders = async ({
     warn('Raven kept every download folder: its list of downloads was set aside')
     return
   }
-  /** The names in a folder; none when it does not exist, and none, with a warning, when it cannot be read. */
+  // The names in a folder; none when it does not exist, and none, with a warning, when it cannot be read.
   const namesIn = (path: string): Promise<string[]> =>
     fs.readdir(path).catch((error: unknown) => {
       if (!isMissingFile(error)) {

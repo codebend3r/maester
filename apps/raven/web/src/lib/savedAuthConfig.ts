@@ -2,7 +2,7 @@ import { type QueryClient, hashKey } from '@tanstack/react-query'
 import { isAuthConfig } from '@raven/core'
 import { authConfigQuery } from '@/lib/queries'
 
-/** Where the server's last auth config is kept: its public settings only, never a session. */
+// Where the server's last auth config is kept: its public settings only, never a session.
 export const AUTH_CONFIG_KEY = 'raven-auth-config'
 
 type ConfigStorage = Pick<Storage, 'getItem' | 'setItem'>
@@ -37,7 +37,7 @@ export const restoreAuthConfig = ({ storage, queryClient }: SavedAuthConfigProps
     .catch(() => undefined)
 }
 
-/** Saves the config each time the server answers for it. Returns what stops it. */
+// Saves the config each time the server answers for it. Returns what stops it.
 export const keepAuthConfigSaved = ({ storage, queryClient }: SavedAuthConfigProps): (() => void) =>
   queryClient.getQueryCache().subscribe((event) => {
     if (event.type !== 'updated' || event.action.type !== 'success') return

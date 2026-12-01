@@ -1,4 +1,4 @@
-/** How a client calls itself in its User-Agent header, read as a browser and a device. */
+// How a client calls itself in its User-Agent header, read as a browser and a device.
 export type ClientInfo = { browser: string; device: string }
 
 type Rule = { label: string; test: RegExp }
@@ -6,7 +6,7 @@ type Rule = { label: string; test: RegExp }
 const UNKNOWN_BROWSER = 'Unknown browser'
 const UNKNOWN_DEVICE = 'Unknown device'
 
-/** Each browser's own token, before the ones it also carries: Edge and Opera say Chrome, and Chrome says Safari. */
+// Each browser's own token, before the ones it also carries: Edge and Opera say Chrome, and Chrome says Safari.
 const BROWSERS: readonly Rule[] = [
   { label: 'raven desktop', test: /Electron\/(\d+)/ },
   { label: 'Edge', test: /Edg(?:e|A|iOS)?\/(\d+)/ },
@@ -18,7 +18,7 @@ const BROWSERS: readonly Rule[] = [
   { label: 'VLC', test: /VLC\/(\d+)/ },
 ]
 
-/** The more specific device first: a phone says Android and Linux, a TV says Android too. */
+// The more specific device first: a phone says Android and Linux, a TV says Android too.
 const DEVICES: readonly Rule[] = [
   { label: 'iPhone', test: /iPhone/ },
   { label: 'iPad', test: /iPad/ },
@@ -32,7 +32,7 @@ const DEVICES: readonly Rule[] = [
   { label: 'Linux PC', test: /Linux|X11/ },
 ]
 
-/** The browser's name with its major version when its token carries one: "Chrome 141". */
+// The browser's name with its major version when its token carries one: "Chrome 141".
 const browserOf = (userAgent: string): string => {
   const rule = BROWSERS.find(({ test }) => test.test(userAgent))
   if (rule == null) return UNKNOWN_BROWSER

@@ -10,13 +10,13 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 }))
 
 type NotedGroupProps = {
-  /** The line under the card: the server's is read only, the library's pick changes every list. */
+  // The line under the card: the server's is read only, the library's pick changes every list.
   note: string
-  /** The group's card. */
+  // The group's card.
   children: ReactNode
 }
 
-/** A Settings group with a line of its own under the card, as the web's `NotedGroup`. */
+// A Settings group with a line of its own under the card, as the web's `NotedGroup`.
 export function NotedGroup({ note, children }: NotedGroupProps) {
   const styles = useStyles()
   return (

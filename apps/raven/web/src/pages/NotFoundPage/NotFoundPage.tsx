@@ -7,7 +7,7 @@ import { NOT_FOUND_COPY } from '@/pages/NotFoundPage/copy'
 import styles from '@/pages/NotFoundPage/NotFoundPage.module.scss'
 import { APP_PATHS } from '@/lib/appPaths'
 
-/** The mark drawn for each ground, as the side menu's logo picks it. */
+// The mark drawn for each ground, as the side menu's logo picks it.
 const MARKS = {
   dark: '/brand/raven-mark-on-dark.svg',
   light: '/brand/raven-mark-on-light.svg',

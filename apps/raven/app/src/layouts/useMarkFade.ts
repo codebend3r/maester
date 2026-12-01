@@ -16,7 +16,7 @@ export const MARK_TIMINGS = {
 } as const satisfies Record<string, MarkTiming>
 
 type UseMarkFadeProps = {
-  /** A flash stands a moment and fades; a mark that stays (a pause, a hold) never does. */
+  // A flash stands a moment and fades; a mark that stays (a pause, a hold) never does.
   isFading: boolean
   timing: MarkTiming
 }

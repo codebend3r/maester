@@ -51,7 +51,7 @@ export const QUICK_SCAN_REASONS = { check: 'check', boot: 'boot', asked: 'asked'
 
 type QuickScanReason = (typeof QUICK_SCAN_REASONS)[keyof typeof QUICK_SCAN_REASONS]
 
-/** Quietest first: two scans waiting as one keep the louder reason. */
+// Quietest first: two scans waiting as one keep the louder reason.
 const LOUDNESS: readonly QuickScanReason[] = [
   QUICK_SCAN_REASONS.check,
   QUICK_SCAN_REASONS.boot,
@@ -124,7 +124,7 @@ type SummaryProps = {
   toProbe: readonly ProbeTarget[]
 }
 
-/** What a scan found and did, for the log. */
+// What a scan found and did, for the log.
 const summary = ({ walk, changes, toProbe }: SummaryProps): string =>
   `${walk.files.length} files, ${changes.added.length} added, ${changes.moved.length} moved, ${toProbe.length} probed, ${changes.gone.length} removed`
 
@@ -133,7 +133,7 @@ type UntilAbortedProps = {
   until: Promise<void>
 }
 
-/** Resolves when `until` does, or as soon as `signal` aborts, whichever is first. */
+// Resolves when `until` does, or as soon as `signal` aborts, whichever is first.
 const untilAborted = ({ signal, until }: UntilAbortedProps): Promise<void> =>
   new Promise((resolve) => {
     if (signal.aborted) return resolve()
@@ -141,7 +141,7 @@ const untilAborted = ({ signal, until }: UntilAbortedProps): Promise<void> =>
     until.then(resolve, resolve)
   })
 
-/** A library's scan running now, what it covers, and what waits for it to finish. */
+// A library's scan running now, what it covers, and what waits for it to finish.
 type Slot = { running: Promise<void>; scope: Scope; next: Scope | null; abort: AbortController }
 
 /**
@@ -201,18 +201,18 @@ type ScannerServiceRefreshPlacesProps = {
 type ScannerServiceReindexProps = {
   library: LibraryRecord
   scope: Scope
-  /** Aborted by a cancel: the walk ends and nothing is written. */
+  // Aborted by a cancel: the walk ends and nothing is written.
   signal: AbortSignal
-  /** A full scan's count of videos found while it walks; a refresh keeps the status as it is. */
+  // A full scan's count of videos found while it walks; a refresh keeps the status as it is.
   onFound?: (count: number) => void
 }
 
 type ScannerServiceProbeProps = {
   libraryId: number
-  /** What the library's files are: videos go to ffprobe, audio files to the music indexer. */
+  // What the library's files are: videos go to ffprobe, audio files to the music indexer.
   media: MediaType
   toProbe: readonly ProbeTarget[]
-  /** Aborted by a cancel: the files not yet started stay unprobed, for the next scan. */
+  // Aborted by a cancel: the files not yet started stay unprobed, for the next scan.
   signal: AbortSignal
   onProbed: () => void
 }
@@ -224,12 +224,12 @@ type ScannerServiceProbeOneProps = {
   path: string
 }
 
-/** What a reindex found and filed. */
+// What a reindex found and filed.
 type Reindexed = {
   walk: WalkResult
   changes: Reconciled
   toProbe: ProbeTarget[]
-  /** What the library's files are, as its type says at the moment they are filed. */
+  // What the library's files are, as its type says at the moment they are filed.
   media: MediaType
 }
 
@@ -269,14 +269,14 @@ export class ScannerService implements OnApplicationBootstrap {
     @Inject(MusicRepository) private readonly albums: MusicRepository,
   ) {}
 
-  /** The scans on boot are steps of the work on boot, a library each, so the server listens first. */
+  // The scans on boot are steps of the work on boot, a library each, so the server listens first.
   onApplicationBootstrap(): void {
     if (this.config.scanOnStart) {
       this.startup.add(this.libraries.list().map((library) => () => this.quickScan(library.id)))
     }
   }
 
-  /** The library's live status; before anything has run this process, what its record remembers. */
+  // The library's live status; before anything has run this process, what its record remembers.
   status(libraryId: number): ScanStatus {
     const live = this.statuses.get(libraryId)
     if (live) return live
@@ -286,18 +286,18 @@ export class ScannerService implements OnApplicationBootstrap {
     return remembered
   }
 
-  /** Starts a full scan, taking over from any other kind under way (see `request`), and returns the status. */
+  // Starts a full scan, taking over from any other kind under way (see `request`), and returns the status.
   scan(libraryId: number): ScanStatus {
     this.request({ libraryId, scope: { kind: SCOPE_KINDS.library } })
     return this.status(libraryId)
   }
 
-  /** Starts a quick scan, or queues one behind the scan under way. */
+  // Starts a quick scan, or queues one behind the scan under way.
   quickScan(libraryId: number): void {
     this.requestQuickScan({ libraryId, reason: QUICK_SCAN_REASONS.boot })
   }
 
-  /** A quiet quick scan, or one queued behind the scan under way: see `QUICK_SCAN_REASONS`. */
+  // A quiet quick scan, or one queued behind the scan under way: see `QUICK_SCAN_REASONS`.
   checkForChanges(libraryId: number): void {
     this.requestQuickScan({ libraryId, reason: QUICK_SCAN_REASONS.check })
   }
@@ -315,12 +315,12 @@ export class ScannerService implements OnApplicationBootstrap {
     this.request({ libraryId, scope: { kind: SCOPE_KINDS.quick, places: [], reason } })
   }
 
-  /** Looks again at just the places that changed, after any scan of the library under way. */
+  // Looks again at just the places that changed, after any scan of the library under way.
   refresh({ libraryId, places }: ScannerServiceRefreshProps): void {
     this.request({ libraryId, scope: { kind: SCOPE_KINDS.places, places: outermost(places) } })
   }
 
-  /** Resolves once the library has no scan running or waiting. */
+  // Resolves once the library has no scan running or waiting.
   async whenIdle(libraryId: number): Promise<void> {
     const slot = this.slots.get(libraryId)
     if (!slot) return
@@ -355,7 +355,7 @@ export class ScannerService implements OnApplicationBootstrap {
     }
   }
 
-  /** A full scan's status as it begins: walking, nothing found yet. */
+  // A full scan's status as it begins: walking, nothing found yet.
   private beginFullScan(libraryId: number): void {
     this.update({
       libraryId,
@@ -401,7 +401,7 @@ export class ScannerService implements OnApplicationBootstrap {
     return this.status(libraryId)
   }
 
-  /** The scan that waited, if any, now takes its turn. */
+  // The scan that waited, if any, now takes its turn.
   private startNext(libraryId: number): void {
     const next = this.slots.get(libraryId)?.next
     if (next && !this.scans.isStopped) this.start({ libraryId, scope: next })
@@ -430,7 +430,7 @@ export class ScannerService implements OnApplicationBootstrap {
     }
   }
 
-  /** A full scan: everything under the library's paths, its progress and outcome in the status. */
+  // A full scan: everything under the library's paths, its progress and outcome in the status.
   private async scanLibrary({ library, signal }: ScannerServiceScanLibraryProps): Promise<void> {
     this.music.resetFolderCovers()
     this.beginFullScan(library.id)
@@ -481,7 +481,7 @@ export class ScannerService implements OnApplicationBootstrap {
     }
   }
 
-  /** A full scan the admin stopped: idle again, with the last finished scan's time and no error. */
+  // A full scan the admin stopped: idle again, with the last finished scan's time and no error.
   private cancelFullScan(library: LibraryRecord): void {
     this.update({
       libraryId: library.id,
@@ -494,7 +494,7 @@ export class ScannerService implements OnApplicationBootstrap {
     this.logger.log(`Scan of "${library.name}" cancelled`)
   }
 
-  /** The full scan is over: its end is remembered, so a restart still says when it was. */
+  // The full scan is over: its end is remembered, so a restart still says when it was.
   private finishFullScan({ library, error }: ScannerServiceFinishFullScanProps): void {
     const at = new Date().toISOString()
     this.libraries.markFullScan({ id: library.id, at })
@@ -653,12 +653,12 @@ export class ScannerService implements OnApplicationBootstrap {
     const known = new Map(
       Array.from(indexed).filter(([path]) => inScope({ path, scope, unreadable: walk.unreadable })),
     )
-    /*
+    /**
      * A layout or type change can land during the walk; what follows is
      * synchronous, so the settings read here are the ones the files are filed under.
      */
     const { kind, folderLayout } = this.libraries.get(library.id)?.settings ?? library.settings
-    /*
+    /**
      * Each file is filed under the folder its titles sit in, a letter folder
      * or a group folder when its path has one, before anything reads it.
      */
@@ -698,7 +698,7 @@ export class ScannerService implements OnApplicationBootstrap {
     return { walk, changes, toProbe, media }
   }
 
-  /** A video goes to ffprobe and the thumbnail queue; an audio file to the music indexer, which grabs no frame. */
+  // A video goes to ffprobe and the thumbnail queue; an audio file to the music indexer, which grabs no frame.
   private async probeOne({
     libraryId,
     media,
@@ -747,7 +747,7 @@ export class ScannerService implements OnApplicationBootstrap {
     }
   }
 
-  /** Probes each file a few at a time. A timeout leaves the file unprobed, so the next scan tries it again. */
+  // Probes each file a few at a time. A timeout leaves the file unprobed, so the next scan tries it again.
   private async probe({
     libraryId,
     media,

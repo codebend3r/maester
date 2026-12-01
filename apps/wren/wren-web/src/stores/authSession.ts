@@ -10,7 +10,7 @@ export const AUTH_SESSION_STATUSES = { booting: 'booting', ready: 'ready' } as c
 
 export type AuthSessionStatus = (typeof AUTH_SESSION_STATUSES)[keyof typeof AUTH_SESSION_STATUSES]
 
-/** The two things Wren reads off a Supabase session, so no refresh token reaches a component. */
+// The two things Wren reads off a Supabase session, so no refresh token reaches a component.
 export type SessionSummary = { accessToken: string; userId: string }
 
 type CreateClient = (input: Parameters<typeof createAuthClient>[0]) => Promise<AuthClient>
@@ -18,13 +18,13 @@ type CreateClient = (input: Parameters<typeof createAuthClient>[0]) => Promise<A
 type StartProps = {
   config: ReadyAuthConfig
   createClient?: CreateClient
-  /** `document.cookie`, read when the session starts. */
+  // `document.cookie`, read when the session starts.
   cookies?: string
 }
 
 type AuthSessionState = {
   client: AuthClient | null
-  /** The client on its way; null before `start`, which runs once, and resolving null when it could not load. */
+  // The client on its way; null before `start`, which runs once, and resolving null when it could not load.
   clientLoad: Promise<AuthClient | null> | null
   session: SessionSummary | null
   status: AuthSessionStatus
@@ -33,7 +33,7 @@ type AuthSessionState = {
    * It answers the client on its way, for a sign-in pressed before it has loaded.
    */
   start: (options: StartProps) => Promise<AuthClient | null>
-  /** Takes a session as the one signed in, as a change Supabase announces is taken. */
+  // Takes a session as the one signed in, as a change Supabase announces is taken.
   take: (session: Session | null) => void
 }
 
@@ -42,7 +42,7 @@ const summaryOf = (session: Session | null): SessionSummary | null =>
 
 type FollowAccountProps = { previous: SessionSummary | null; next: SessionSummary | null }
 
-/*
+/**
  * What the previous account left behind, its answers and its queue, is dropped whenever the
  * account changes, a sign out in another tab or an expired session included; a renewed token
  * keeps both. A first sign in after nobody was signed in keeps the cache but marks it stale, as
@@ -60,7 +60,7 @@ const followAccount = ({ previous, next }: FollowAccountProps): void => {
     .catch(() => undefined)
 }
 
-/** Who is signed in on this browser, and the token every `/api/` call carries. */
+// Who is signed in on this browser, and the token every `/api/` call carries.
 export const useAuthSession = create<AuthSessionState>()((set, get) => ({
   client: null,
   clientLoad: null,

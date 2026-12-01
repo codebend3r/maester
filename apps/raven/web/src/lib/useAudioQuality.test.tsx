@@ -88,7 +88,7 @@ const NATIVE: AudioConnection = { status: CONNECTION_STATUSES.native, player: NO
 
 const LOST: AudioConnection = { status: CONNECTION_STATUSES.lost, message: 'Gone.' }
 
-/** A ready download of `of`, as main lists it for the server in use. */
+// A ready download of `of`, as main lists it for the server in use.
 const readyTrack = (of: Track) =>
   viewOf({ status: { kind: DOWNLOAD_STATUS_KINDS.ready }, track: of })
 

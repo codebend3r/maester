@@ -49,7 +49,7 @@ const LibrariesPage = ({ title, line, notice, children }: LibrariesPageProps) =>
 
 type ActionPlateProps = { action: LibraryCardAction }
 
-/** One of a card's buttons as a plate: the web's icon and its words, faint and passed by while it can do nothing. */
+// One of a card's buttons as a plate: the web's icon and its words, faint and passed by while it can do nothing.
 const ActionPlate = ({ action }: ActionPlateProps) => {
   const { settle } = useOpeningFocus()
   const styles = useStyles()
@@ -82,7 +82,7 @@ const ActionPlate = ({ action }: ActionPlateProps) => {
 
 type PinPlateProps = { pin: LibraryCardPin }
 
-/** Pin as a plate beside a card's name, the web's toggle: filled while the library is pinned, passed by while the account can pin no more. */
+// Pin as a plate beside a card's name, the web's toggle: filled while the library is pinned, passed by while the account can pin no more.
 const PinPlate = ({ pin }: PinPlateProps) => {
   const { settle } = useOpeningFocus()
   const styles = useStyles()
@@ -216,7 +216,7 @@ const LibraryCard = ({
   )
 }
 
-/** Libraries on a TV: cards the remote moves down through, each a plate and its buttons. */
+// Libraries on a TV: cards the remote moves down through, each a plate and its buttons.
 export const focusLibraries: LibrariesKit = { LibrariesPage, LibraryCard }
 
 const useStyles = themedStyles((colours) =>

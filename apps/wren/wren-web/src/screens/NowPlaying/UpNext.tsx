@@ -11,13 +11,13 @@ import { QueueRow } from '@/screens/NowPlaying/QueueRow'
 import { TextLink } from '@/ui/TextLink/TextLink'
 import styles from '@/screens/NowPlaying/UpNext.module.scss'
 
-/** Where Up next sits: under the narrow player, or in the pane beside the wide one. */
+// Where Up next sits: under the narrow player, or in the pane beside the wide one.
 export const UP_NEXT_PLACES = { sheet: 'sheet', panel: 'panel' } as const
 
 export type UpNextPlace = (typeof UP_NEXT_PLACES)[keyof typeof UP_NEXT_PLACES]
 
 type UpNextProps = {
-  /** The source's name for the line under the heading, or null when it has none. */
+  // The source's name for the line under the heading, or null when it has none.
   sourceName: string | null
   place: UpNextPlace
 }

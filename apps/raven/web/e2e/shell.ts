@@ -7,11 +7,11 @@ type SideLinkProps = { page: Page; name: string }
 const sideMenu = ({ page }: PageProps): Locator =>
   page.getByRole('navigation', { name: APP_SHELL_COPY.main })
 
-/** A link in the side menu, which every page but the player draws. */
+// A link in the side menu, which every page but the player draws.
 const sideLink = ({ page, name }: SideLinkProps): Locator =>
   sideMenu({ page }).getByRole('link', { name, exact: true })
 
-/** Opens one of the browsing places in the row along the top of the page. */
+// Opens one of the browsing places in the row along the top of the page.
 export const openFromBrowse = async ({ page, name }: SideLinkProps) => {
   await page
     .getByRole('navigation', { name: APP_SHELL_COPY.browse })
@@ -35,7 +35,7 @@ export const openFromManage = async ({ page, name }: SideLinkProps) => {
   await sideLink({ page, name }).click()
 }
 
-/** Opens a library from its shelf's heading on Home, which shelves every library while none is pinned. */
+// Opens a library from its shelf's heading on Home, which shelves every library while none is pinned.
 export const openLibraryFromHome = async ({ page, name }: SideLinkProps) => {
   await page.goto('/')
   await page.getByRole('region', { name }).getByRole('link', { name, exact: true }).click()
@@ -44,7 +44,7 @@ export const openLibraryFromHome = async ({ page, name }: SideLinkProps) => {
 
 type OpenFromShelfProps = { page: Page; library: string; title: string }
 
-/** Opens a title's page from its library's shelf on Home. */
+// Opens a title's page from its library's shelf on Home.
 export const openFromShelf = async ({ page, library, title }: OpenFromShelfProps) => {
   await page.goto('/')
   await page

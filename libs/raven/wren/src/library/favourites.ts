@@ -2,12 +2,12 @@ import { plural } from '@raven/core'
 import { COUNTS_COPY, KIT_COPY } from '@/copy/kit'
 import type { ListState } from '@/library/listState'
 
-/** One of Favourites' lists: how many it holds and where its listing stands. */
+// One of Favourites' lists: how many it holds and where its listing stands.
 type FavouriteList = { count: number; listing: ListState }
 
 type FavouritesOfProps = { artists: FavouriteList; albums: FavouriteList; tracks: FavouriteList }
 
-/** What Favourites shows above its lists: their state as one list's, whether all are empty, and the count line. */
+// What Favourites shows above its lists: their state as one list's, whether all are empty, and the count line.
 type Favourites = { listing: ListState; isEmpty: boolean; countLine: string | null }
 
 /**

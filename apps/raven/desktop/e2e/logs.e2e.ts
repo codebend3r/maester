@@ -31,7 +31,7 @@ const MEDIA_ID = 1
 
 type ExpectOwnerOnlyProps = { file: string }
 
-/** The log and its folder are the owner's alone, where the system has modes to say so. */
+// The log and its folder are the owner's alone, where the system has modes to say so.
 const expectOwnerOnly = async ({ file }: ExpectOwnerOnlyProps): Promise<void> => {
   if (!E2E_SYSTEM.hasFileModes) return
   expect((await stat(dirname(file))).mode & 0o777).toBe(0o700)
@@ -40,7 +40,7 @@ const expectOwnerOnly = async ({ file }: ExpectOwnerOnlyProps): Promise<void> =>
 
 type ExpectLoggedProps = { userData: string; text: string }
 
-/** Waits until a line of the log holds `text`, which main writes a moment after it happens. */
+// Waits until a line of the log holds `text`, which main writes a moment after it happens.
 const expectLogged = async ({ userData, text }: ExpectLoggedProps) => {
   await expect
     .poll(async () => (await readLog({ userData })).some((line) => line.includes(text)))
@@ -49,7 +49,7 @@ const expectLogged = async ({ userData, text }: ExpectLoggedProps) => {
 
 type IndexOfProps = { lines: readonly string[]; text: string }
 
-/** Where the first line holding `text` sits in the log, or -1. */
+// Where the first line holding `text` sits in the log, or -1.
 const indexOf = ({ lines, text }: IndexOfProps) => lines.findIndex((line) => line.includes(text))
 
 // A budget mark as the log holds it: a stamp, its level, then only a name and a number.
@@ -59,7 +59,7 @@ const ESCAPED = /[.*+?^${}()|[\]\\]/gu
 
 type HoldsSecretProps = { line: string; secret: string }
 
-/** Whether `line` holds `secret` as a whole word, so a PIN does not match inside a longer number. */
+// Whether `line` holds `secret` as a whole word, so a PIN does not match inside a longer number.
 const holdsSecret = ({ line, secret }: HoldsSecretProps): boolean =>
   new RegExp(`(^|[^0-9A-Za-z])${secret.replace(ESCAPED, '\\$&')}($|[^0-9A-Za-z])`, 'u').test(line)
 

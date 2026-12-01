@@ -9,13 +9,13 @@ import {
   platformOf,
 } from '@/platform/platform'
 
-/** The platform this device is, whose table and rules plan what it plays. */
+// The platform this device is, whose table and rules plan what it plays.
 export const DEVICE_PLATFORM: AppPlatform = platformOf({ os: Platform.OS, isTV: Platform.isTV })
 
-/** What sets this device's build apart: how it is driven, its fonts, its player's ways. */
+// What sets this device's build apart: how it is driven, its fonts, its player's ways.
 export const DEVICE_TRAITS = PLATFORM_TRAITS[DEVICE_PLATFORM]
 
-/** How this device is driven, which picks every layout kit. */
+// How this device is driven, which picks every layout kit.
 export const DEVICE_INPUT = DEVICE_TRAITS.input
 
 /**

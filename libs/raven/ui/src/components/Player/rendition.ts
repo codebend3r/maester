@@ -1,10 +1,10 @@
 import { PLAYBACK_MODES, type PlaybackMode, type StreamQuality } from '@raven/core'
 
-/** What is playing: the way, and for a transcode the size asked of it (null for the server's settings). */
+// What is playing: the way, and for a transcode the size asked of it (null for the server's settings).
 export type Rendition = {
   mode: PlaybackMode
   quality: StreamQuality | null
-  /** A transcode's picture subtitle, by track id, burned into the picture. */
+  // A transcode's picture subtitle, by track id, burned into the picture.
   burn: string | null
 }
 

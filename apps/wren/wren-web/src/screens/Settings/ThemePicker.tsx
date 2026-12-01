@@ -16,7 +16,7 @@ const THEME_CHOICES = Object.values(WREN_THEMES).map((key) => ({
   label: SETTINGS_COPY.themeNames[key],
 }))
 
-/** A theme's tile: a small picture of the theme in its own colours, over its name and scheme. */
+// A theme's tile: a small picture of the theme in its own colours, over its name and scheme.
 const tileOf = ({ key, label }: Choice<WrenThemeName>) => (
   <>
     <span aria-hidden="true" className={styles.preview} data-theme={key}>
@@ -40,13 +40,13 @@ const tileOf = ({ key, label }: Choice<WrenThemeName>) => (
 )
 
 type ThemePickerProps = {
-  /** What the pick sets, said aloud before the themes: "Theme when dark". */
+  // What the pick sets, said aloud before the themes: "Theme when dark".
   label: string
   selected: WrenThemeName
   onSelect: (theme: WrenThemeName) => void
 }
 
-/** Every theme as a tile, one of them picked. */
+// Every theme as a tile, one of them picked.
 export function ThemePicker({ label, selected, onSelect }: ThemePickerProps) {
   return (
     <RadioChoices

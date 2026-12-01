@@ -1,4 +1,4 @@
-/** How adding a show to an account's binge list went: done, no such show, only a locked library holds it, or the list is full. */
+// How adding a show to an account's binge list went: done, no such show, only a locked library holds it, or the list is full.
 export const BINGE_OUTCOMES = {
   done: 'done',
   missing: 'missing',

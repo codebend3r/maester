@@ -23,14 +23,14 @@ export class UnplayableTrackError extends Error {
   }
 }
 
-/** Why a player refused a track: its own words, or `AUDIO_HOST_COPY.couldNotPlay` when it gave none. */
+// Why a player refused a track: its own words, or `AUDIO_HOST_COPY.couldNotPlay` when it gave none.
 export const failureOf = (error: unknown): string =>
   error instanceof Error && error.message !== '' ? error.message : AUDIO_HOST_COPY.couldNotPlay
 
 export type WindowedLoadProps = {
   playing: Track
   next: Track | null
-  /** Seconds into `playing` to start at: an audiobook's saved spot, else 0. */
+  // Seconds into `playing` to start at: an audiobook's saved spot, else 0.
   start: number
 }
 
@@ -44,9 +44,9 @@ type SetVolumeProps = { volume: number; isMuted: boolean }
  * not play; the rest fail quietly, as the player's own events say what happened.
  */
 export type WindowedPlayer = {
-  /** Replaces the window and plays `playing` from `start`, `next` ready behind it from its top. */
+  // Replaces the window and plays `playing` from `start`, `next` ready behind it from its top.
   load: (props: WindowedLoadProps) => Promise<void>
-  /** Replaces what follows the playing track. */
+  // Replaces what follows the playing track.
   queueNext: (next: Track | null) => Promise<void>
   stop: () => Promise<void>
   setPlaying: (props: SetPlayingProps) => Promise<void>
@@ -54,7 +54,7 @@ export type WindowedPlayer = {
   setVolume: (props: SetVolumeProps) => Promise<void>
 }
 
-/** A lock screen's or a media key's command, carried out on the shared queue store. */
+// A lock screen's or a media key's command, carried out on the shared queue store.
 export const runRemoteCommand = (command: RemoteCommand): void => {
   const store = useAudioQueue.getState()
   switch (command.kind) {
@@ -79,7 +79,7 @@ export const runRemoteCommand = (command: RemoteCommand): void => {
   }
 }
 
-/** What the player holds, as the host last told it: the playing track's id and the next's. */
+// What the player holds, as the host last told it: the playing track's id and the next's.
 type Loaded = { id: number; next: number | null }
 
 /**
@@ -91,13 +91,13 @@ type FollowProps = { id: number | null; next: number | null; start: number | nul
 type UseWindowedAudioHostProps = {
   api: ApiClient
   player: WindowedPlayer
-  /** Calls its save as the host is about to go away, so an audiobook's spot is kept: the desktop's page hide. */
+  // Calls its save as the host is about to go away, so an audiobook's spot is kept: the desktop's page hide.
   watchHide: WatchHide
-  /** Where the device left a song, which it loads at; none loads every song at its top. */
+  // Where the device left a song, which it loads at; none loads every song at its top.
   deviceSpotOf?: DeviceSpotOf
 }
 
-/** What the player's own events tell the host: it moved on to the next track, or ran out. */
+// What the player's own events tell the host: it moved on to the next track, or ran out.
 export type WindowedAudioHost = { advanced: () => void; ended: () => void }
 
 /**
@@ -122,7 +122,7 @@ export const useWindowedAudioHost = ({
   const volume = usePlayerPrefs((prefs) => prefs.volume)
   const isMuted = usePlayerPrefs((prefs) => prefs.muted)
   const loaded = useRef<Loaded | null>(null)
-  /*
+  /**
    * The tracks passed over since one last played, and the one the last pass moved to, so a
    * queue that holds nothing playable (repeat all over an ALAC album) stops rather than circles.
    */
@@ -217,7 +217,7 @@ export const useWindowedAudioHost = ({
       engine.ended()
       const store = useAudioQueue.getState()
       const again = playingTrackOf(store)
-      /*
+      /**
        * The same track once more (repeat one): the player has closed it, and the queue has not
        * moved for `follow` to see, so it is loaded again here.
        */

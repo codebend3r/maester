@@ -27,10 +27,10 @@ import { HTTP_STATUSES } from '@shared/http'
 
 import { useAccountSession } from '@/account/session'
 
-/** Home's own id, as its auth config names it. */
+// Home's own id, as its auth config names it.
 export const HOME_SERVER_ID = '3f2b1c0d-9e8f-4a7b-8c6d-5e4f3a2b1c0d'
 
-/** Another server on the account: Meleys, at its own address. */
+// Another server on the account: Meleys, at its own address.
 export const MELEYS: AppServer = {
   id: '5d6e7f80-91a2-4b3c-8d4e-5f60718293a4',
   name: 'Meleys',
@@ -48,21 +48,21 @@ const MELEYS_ROW: AccountServer = {
   addedAt: '2026-11-23T10:00:00.000Z',
 }
 
-/** The account's database and the servers' open answers, as a test sets them. */
+// The account's database and the servers' open answers, as a test sets them.
 export type AccountData = {
   rows: AccountServer[]
   pins: LibraryPin[]
-  /** The names the account gave servers it keeps no row for: its home one. */
+  // The names the account gave servers it keeps no row for: its home one.
   names: ServerName[]
-  /** Each server's id on its open health, by origin; a server not named does not answer. */
+  // Each server's id on its open health, by origin; a server not named does not answer.
   health: Record<string, string>
-  /** The account's username and picture, or null for an account that never set one. */
+  // The account's username and picture, or null for an account that never set one.
   profile: Profile | null
-  /** The usernames other accounts go by, which a save refuses whatever the case. */
+  // The usernames other accounts go by, which a save refuses whatever the case.
   takenUsernames: string[]
-  /** The TVs waiting to be signed in, by the code each shows. */
+  // The TVs waiting to be signed in, by the code each shows.
   waitingTvs: Record<string, string>
-  /** The codes approved, in turn. */
+  // The codes approved, in turn.
   approvedCodes: string[]
 }
 
@@ -86,7 +86,7 @@ export const accountDataOf = ({
   approvedCodes,
 })
 
-/** The account's row for Meleys, as its database lists it. */
+// The account's row for Meleys, as its database lists it.
 export const meleysRow = (): AccountServer => ({ ...MELEYS_ROW })
 
 const READY_CONFIG = {
@@ -98,7 +98,7 @@ const READY_CONFIG = {
   cookieName: AUTH_COOKIE,
 }
 
-/** PostgREST's `column=eq.value` filters of a request, by column. */
+// PostgREST's `column=eq.value` filters of a request, by column.
 const filtersOf = (url: string): Record<string, string> =>
   Object.fromEntries(
     (url.split('?')[1] ?? '')
@@ -119,7 +119,7 @@ const bodyOf = (init: FetchInit): Record<string, unknown> => {
 // PostgREST answers an insert with 201, which the fixtures' statuses leave out.
 const TABLE_STATUSES = { ...STATUSES, created: HTTP_STATUSES.created } as const
 
-/** The account database's tables, under PostgREST's `/rest/v1`. */
+// The account database's tables, under PostgREST's `/rest/v1`.
 const TABLES = {
   servers: `${SUPABASE_URL}${ACCOUNT_REST_PATH}${ACCOUNT_TABLES.servers}`,
   myPins: `${SUPABASE_URL}${ACCOUNT_RPC_PATH}${ACCOUNT_RPCS.myPins}`,
@@ -170,7 +170,7 @@ const serversTable = ({ data, url, init }: TableProps) => {
   return answer({ body: [added], status: TABLE_STATUSES.created })
 }
 
-/** The pins `set_library_pins` is handed, in their order, as the database keeps them. */
+// The pins `set_library_pins` is handed, in their order, as the database keeps them.
 const setPins = ({ data, init }: Omit<TableProps, 'url'>) => {
   const listed = bodyOf(init).pins
   data.pins = (Array.isArray(listed) ? listed : []).flatMap((entry: unknown) => {
@@ -184,7 +184,7 @@ const setPins = ({ data, init }: Omit<TableProps, 'url'>) => {
   return answer({ body: true })
 }
 
-/** The account's names: read whole, or one upserted by its server's id. */
+// The account's names: read whole, or one upserted by its server's id.
 const namesTable = ({ data, init }: TableProps) => {
   if ((init.method ?? HTTP_METHODS.get) === HTTP_METHODS.get) return answer({ body: data.names })
   const body = bodyOf(init)
@@ -193,7 +193,7 @@ const namesTable = ({ data, init }: TableProps) => {
   return answer({ body: [named], status: TABLE_STATUSES.created })
 }
 
-/** A profile part as a write sent it: kept as it was when left out, cleared by null. */
+// A profile part as a write sent it: kept as it was when left out, cleared by null.
 type PartOfProps = { body: Record<string, unknown>; column: string; kept: string | null }
 
 const partOf = ({ body, column, kept }: PartOfProps): string | null => {
@@ -202,7 +202,7 @@ const partOf = ({ body, column, kept }: PartOfProps): string | null => {
   return isString(value) ? value : null
 }
 
-/** The account's profile: read as its one row, or upserted, refused for a username another account goes by. */
+// The account's profile: read as its one row, or upserted, refused for a username another account goes by.
 const profilesTable = ({ data, init }: TableProps) => {
   if ((init.method ?? HTTP_METHODS.get) === HTTP_METHODS.get) {
     return answer({ body: data.profile === null ? [] : [data.profile] })
@@ -230,11 +230,11 @@ const codeOf = (init: FetchInit): string => {
   return isString(code) ? code : ''
 }
 
-/** Which TV waits on a code, or null for one none does. */
+// Which TV waits on a code, or null for one none does.
 const deviceRequest = ({ data, init }: TableProps) =>
   answer({ body: data.waitingTvs[codeOf(init)] ?? null })
 
-/** Signs the TV waiting on a code in, once: a code is spent as it is approved. */
+// Signs the TV waiting on a code in, once: a code is spent as it is approved.
 const deviceApprove = ({ data, init }: TableProps) => {
   const code = codeOf(init)
   if (data.waitingTvs[code] === undefined) return answer({ body: false })
@@ -291,7 +291,7 @@ export const accountFetchOf =
     throw new TypeError('Network request failed')
   }
 
-/** Signs a test account in, as the pins and the account's list need. */
+// Signs a test account in, as the pins and the account's list need.
 export const signInTestAccount = (): void => {
   useAccountSession.setState({
     session: {

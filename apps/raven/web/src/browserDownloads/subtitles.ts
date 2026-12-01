@@ -13,13 +13,13 @@ import { type BrowserEntry, type SavedSubtitle, subtitlePathOf } from '@/browser
 import type { DownloadServer } from '@/browserDownloads/server'
 import type { DownloadStore } from '@/browserDownloads/store'
 
-/** The most embedded subtitle tracks kept of one video: each is read from the whole file. */
+// The most embedded subtitle tracks kept of one video: each is read from the whole file.
 const EMBEDDED_SUBTITLES_KEPT = 3
 
-/** A text track the server turns into WebVTT; a picture track has no cues to keep. */
+// A text track the server turns into WebVTT; a picture track has no cues to keep.
 const isTextTrack = (track: SubtitleTrack): boolean => track.supported && !isPictureSubtitle(track)
 
-/** Every sidecar, which comes whole, and the first few embedded tracks, which are read in windows. */
+// Every sidecar, which comes whole, and the first few embedded tracks, which are read in windows.
 const tracksToKeep = (tracks: readonly SubtitleTrack[]): SubtitleTrack[] => {
   const text = tracks.filter(isTextTrack)
   return [
@@ -42,7 +42,7 @@ export type DownloadSubtitles = {
    * own. They are asked for once the file is whole, and a failure never fails the download.
    */
   save: (input: SaveProps) => Promise<void>
-  /** One saved track's cues, read whole; none for a track that was not kept. */
+  // One saved track's cues, read whole; none for a track that was not kept.
   cues: (input: ReadCuesProps) => Promise<SubtitleCue[]>
 }
 
@@ -58,7 +58,7 @@ export const createDownloadSubtitles = ({
   server,
   store,
 }: DownloadSubtitlesDeps): DownloadSubtitles => {
-  /** One track's cues, whole: a sidecar in one answer, an embedded track a window at a time. */
+  // One track's cues, whole: a sidecar in one answer, an embedded track a window at a time.
   const cuesOf = async ({ entry, track, signal }: KeepTrackProps): Promise<SubtitleCue[]> => {
     const media = isMediaItem(entry.media) ? entry.media : null
     const last =

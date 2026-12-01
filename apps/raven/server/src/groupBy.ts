@@ -3,7 +3,7 @@ type GroupByProps<T> = {
   key: (item: T) => string
 }
 
-/** `items` bucketed by `key`, each bucket in the order its items came. */
+// `items` bucketed by `key`, each bucket in the order its items came.
 export const groupBy = <T>({ items, key }: GroupByProps<T>): Map<string, T[]> =>
   items.reduce((groups, item) => {
     const k = key(item)

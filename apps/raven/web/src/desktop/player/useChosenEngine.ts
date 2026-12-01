@@ -7,7 +7,7 @@ import {
 
 export type Chosen = Exclude<PlayerConnection, { status: typeof CONNECTION_STATUSES.waiting }>
 
-/** The engine settles once per video: the first answer main gives, kept until it is lost. */
+// The engine settles once per video: the first answer main gives, kept until it is lost.
 export const useChosenEngine = (): Chosen | null => {
   const connection = usePlayerConnection()
   const [chosen, setChosen] = useState<Chosen | null>(

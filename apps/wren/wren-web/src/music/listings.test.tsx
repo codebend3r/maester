@@ -25,7 +25,7 @@ const withQueries = () => {
   )
 }
 
-/** A second music library, so there is one to switch to. */
+// A second music library, so there is one to switch to.
 const VINYL = { ...MUSIC, id: 6, name: 'Vinyl' }
 
 const KID_A = { ...OK_COMPUTER, id: 8, libraryId: VINYL.id, title: 'Kid A', sortTitle: 'Kid A' }

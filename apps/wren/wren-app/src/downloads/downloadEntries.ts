@@ -24,13 +24,13 @@ import {
   savedOwnerOf,
 } from '@raven/native/headless'
 
-/** The one file a downloaded track is: the server's AAC transcode, in an `.m4a`. */
+// The one file a downloaded track is: the server's AAC transcode, in an `.m4a`.
 const MEDIA_FILE = 'media.m4a'
 
-/** Its album's cover, for the Downloads list, the lock screen and the car offline. */
+// Its album's cover, for the Downloads list, the lock screen and the car offline.
 const COVER_FILE = 'cover.jpg'
 
-/** What an album's cover folder is called under its server's, before the album's id: one cover for all its tracks. */
+// What an album's cover folder is called under its server's, before the album's id: one cover for all its tracks.
 const COVER_FOLDER_PREFIX = 'cover-'
 
 const KEY_SEPARATOR = ':'
@@ -42,12 +42,12 @@ export const DOWNLOAD_STATUSES = {
   failed: 'failed',
 } as const
 
-/** What a download was asked for from: an album's page, or a playlist's. */
+// What a download was asked for from: an album's page, or a playlist's.
 export const DOWNLOAD_SOURCES = { album: 'album', playlist: 'playlist' } as const
 
 const BYTES_PER_KBPS_SECOND = 125
 
-/** A storage limit counts decimal gigabytes, as `formatBytes` does. */
+// A storage limit counts decimal gigabytes, as `formatBytes` does.
 export const BYTES_PER_GB = 1_000_000_000
 
 const isDownloadEntry = object({
@@ -55,15 +55,15 @@ const isDownloadEntry = object({
   serverId: isString,
   kbps: isAudioBitrate,
   bytes: isNumber,
-  /** Under the app's documents, since the documents folder's own address moves on an update. */
+  // Under the app's documents, since the documents folder's own address moves on an update.
   path: isString,
-  /** The album cover's path beside it; null when the album has none or it could not be fetched. */
+  // The album cover's path beside it; null when the album has none or it could not be fetched.
   coverPath: nullable(isString),
   track: isTrack,
-  /** The album's summary when it was downloaded from its page; null for a playlist's track. */
+  // The album's summary when it was downloaded from its page; null for a playlist's track.
   album: nullable(isAlbumSummary),
   status: oneOf(Object.values(DOWNLOAD_STATUSES)),
-  /** Which time this track was queued: a fetch lands only on the entry it was started for. */
+  // Which time this track was queued: a fetch lands only on the entry it was started for.
   queueStamp: isNumber,
 })
 
@@ -75,7 +75,7 @@ const isDownloadedPlaylist = object({
   mediaIds: listOf(isNumber),
 })
 
-/** A downloaded playlist: its summary, and its tracks in order, each a download of its own. */
+// A downloaded playlist: its summary, and its tracks in order, each a download of its own.
 type DownloadedPlaylist = Infer<typeof isDownloadedPlaylist>
 
 export type DownloadCollection =
@@ -83,31 +83,31 @@ export type DownloadCollection =
   | { kind: typeof DOWNLOAD_SOURCES.playlist; playlist: PlaylistSummary }
 
 export type DownloadsValues = {
-  /** The account this device's downloads belong to, claimed as it signs in; null until one has. */
+  // The account this device's downloads belong to, claimed as it signs in; null until one has.
   ownerId: string | null
-  /** Each track by `downloadKeyOf`, so one server's media id never stands for another's. */
+  // Each track by `downloadKeyOf`, so one server's media id never stands for another's.
   entries: Record<string, DownloadEntry>
-  /** Each playlist by `downloadKeyOf` of its server and its id. */
+  // Each playlist by `downloadKeyOf` of its server and its id.
   playlists: Record<string, DownloadedPlaylist>
 }
 
 type DownloadKeyOfProps = { serverId: string; id: number }
 
-/** A download's key: its server and its id, `<serverId>:<id>`. */
+// A download's key: its server and its id, `<serverId>:<id>`.
 export const downloadKeyOf = ({ serverId, id }: DownloadKeyOfProps): string =>
   [serverId, id].join(KEY_SEPARATOR)
 
 export const keyOfEntry = (entry: DownloadEntry): string =>
   downloadKeyOf({ serverId: entry.serverId, id: entry.mediaId })
 
-/** An album's cover folder, `downloads/<serverId>/cover-<albumId>`, which every track of it shares. */
+// An album's cover folder, `downloads/<serverId>/cover-<albumId>`, which every track of it shares.
 const coverFolderOf = (entry: DownloadEntry): string =>
   inFolder({
     folder: inFolder({ folder: DOWNLOADS_FOLDER, file: entry.serverId }),
     file: `${COVER_FOLDER_PREFIX}${entry.track.albumId}`,
   })
 
-/** Where a track's album cover is saved: in its album's cover folder, shared by all its tracks. */
+// Where a track's album cover is saved: in its album's cover folder, shared by all its tracks.
 export const coverPathOf = (entry: DownloadEntry): string =>
   inFolder({ folder: coverFolderOf(entry), file: COVER_FILE })
 
@@ -134,7 +134,7 @@ export const isUnderway = ({ status }: DownloadEntry): boolean =>
 export const heldFoldersOf = (entry: DownloadEntry): string[] =>
   isUnderway(entry) ? [...foldersOfEntry(entry), coverFolderOf(entry)] : foldersOfEntry(entry)
 
-/** Which of an entry's folders count as its own when it is let go of. */
+// Which of an entry's folders count as its own when it is let go of.
 type FoldersOf = (entry: DownloadEntry) => string[]
 
 type FoldersLeftOfProps = {
@@ -143,13 +143,13 @@ type FoldersLeftOfProps = {
   foldersOf: FoldersOf
 }
 
-/** The folders the `released` entries had, by `foldersOf`, that no `remaining` entry holds. */
+// The folders the `released` entries had, by `foldersOf`, that no `remaining` entry holds.
 export const foldersLeftOf = ({ released, remaining, foldersOf }: FoldersLeftOfProps): string[] => {
   const held = new Set(remaining.flatMap(heldFoldersOf))
   return [...new Set(released.flatMap(foldersOf))].filter((folder) => !held.has(folder))
 }
 
-/** The bytes the finished downloads take. */
+// The bytes the finished downloads take.
 export const usedBytesOf = (entries: DownloadsValues['entries']): number =>
   Object.values(entries)
     .filter(isDone)
@@ -157,27 +157,27 @@ export const usedBytesOf = (entries: DownloadsValues['entries']): number =>
 
 type EstimateOfProps = { tracks: readonly Track[]; kbps: AudioBitrate }
 
-/** What the tracks will take once transcoded, from their length. */
+// What the tracks will take once transcoded, from their length.
 export const estimateOf = ({ tracks, kbps }: EstimateOfProps): number =>
   tracks.reduce((sum, track) => sum + (track.duration ?? 0) * kbps * BYTES_PER_KBPS_SECOND, 0)
 
-/** What the downloads take once those on their way are done: the finished bytes, and an estimate of the rest. */
+// What the downloads take once those on their way are done: the finished bytes, and an estimate of the rest.
 export const committedBytesOf = (entries: DownloadsValues['entries']): number =>
   usedBytesOf(entries) +
   Object.values(entries)
     .filter(isUnderway)
     .reduce((sum, entry) => sum + estimateOf({ tracks: [entry.track], kbps: entry.kbps }), 0)
 
-/** Whether a track asked for is fetched: it was never downloaded, or its download failed. */
+// Whether a track asked for is fetched: it was never downloaded, or its download failed.
 export const isFetchWanted = (kept: DownloadEntry | undefined): boolean =>
   kept === undefined || kept.status === DOWNLOAD_STATUSES.failed
 
 type QueuedEntryOfProps = {
   serverId: string
   track: Track
-  /** The track's download so far, if it has one. */
+  // The track's download so far, if it has one.
   kept: DownloadEntry | undefined
-  /** The album it is asked for from; null from a playlist. */
+  // The album it is asked for from; null from a playlist.
   album: AlbumSummary | null
   kbps: AudioBitrate
   queueStamp: number

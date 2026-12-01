@@ -10,7 +10,7 @@ import type { TabTarget } from '@/components/TabStrip/TabStrip'
 
 type BrowseLinkProps = { place: TabTarget; isIconsOnly: boolean }
 
-/** One browsing place: its icon and name, down to the icon on a medium screen, where the name shows as a tooltip. */
+// One browsing place: its icon and name, down to the icon on a medium screen, where the name shows as a tooltip.
 const BrowseLink = ({ place, isIconsOnly }: BrowseLinkProps) => {
   const isCurrent = useIsCurrent(place.patterns)
   return (
@@ -32,7 +32,7 @@ const BrowseLink = ({ place, isIconsOnly }: BrowseLinkProps) => {
   )
 }
 
-/** The browsing places every page shows along its top, while the server is in reach. */
+// The browsing places every page shows along its top, while the server is in reach.
 const BROWSE_PLACES = [
   NAV_PLACES.continueWatching,
   NAV_PLACES.binge,
@@ -41,7 +41,7 @@ const BROWSE_PLACES = [
 ] as const satisfies readonly TabTarget[]
 
 type BrowseBarProps = {
-  /** Whether a music library exists, so the row ends with the music mode. */
+  // Whether a music library exists, so the row ends with the music mode.
   hasMusic: boolean
 }
 

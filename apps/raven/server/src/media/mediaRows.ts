@@ -14,7 +14,7 @@ import {
 import { cutOfSplit } from '@/media/cardSplits'
 import { FIRST_ITEM, cardWatched, fileWatched, score } from '@/media/mediaSql'
 
-/** A media row as the listings read it; the path is selected with the rest but never leaves `MediaRepository`. */
+// A media row as the listings read it; the path is selected with the rest but never leaves `MediaRepository`.
 export type MediaRow = {
   id: number
   library_id: number
@@ -92,10 +92,10 @@ export const FROM_MEDIA = `
 
 export const SELECT_MEDIA = `${SELECT_COLUMNS}${FROM_MEDIA}`
 
-/** A video `account` has a saved spot in, in a library that saves progress: what is in progress. */
+// A video `account` has a saved spot in, in a library that saves progress: what is in progress.
 export const IN_PROGRESS = 'p.media_id IS NOT NULL AND l.save_progress = 1'
 
-/** A video `account` favoured, in a library that is not locked. */
+// A video `account` favoured, in a library that is not locked.
 export const FAVOURITE = 'f.media_id IS NOT NULL AND l.locked = 0'
 
 /**
@@ -111,7 +111,7 @@ const variantOf = (row: MediaRow): string | null => {
   return readCut({ fileName: row.file_name, titles })?.label ?? readRelease(row.file_name)
 }
 
-/** The client's view of a row, before its item's summary is attached: no path, no bookkeeping. */
+// The client's view of a row, before its item's summary is attached: no path, no bookkeeping.
 export const toItem = (row: MediaRow): MediaItem => ({
   id: row.id,
   libraryId: row.library_id,
@@ -148,7 +148,7 @@ export const toItem = (row: MediaRow): MediaItem => ({
   album: null,
 })
 
-/** A show in a TV library's listing, before its next episode is looked up. */
+// A show in a TV library's listing, before its next episode is looked up.
 export type ShowRow = {
   id: number
   ended: string | null
@@ -157,14 +157,14 @@ export type ShowRow = {
   total_episodes: number
   watched_episodes: number
   added_at: string
-  /** The day its newest episode on disk aired. */
+  // The day its newest episode on disk aired.
   latest_aired: string | null
   bitrate: number | null
 }
 
 const SHOW_BY_TITLE = 'sh.sort_title COLLATE NOCASE, sh.id'
 
-/** The day a show first aired, else its year alone. */
+// The day a show first aired, else its year alone.
 const SHOW_RELEASED = 'COALESCE(sh.released, CAST(sh.year AS TEXT))'
 
 /**
@@ -201,7 +201,7 @@ export const SHOW_ORDER_BY = {
   [MEDIA_SORTS.random]: SHOW_BY_TITLE,
 } as const satisfies Record<MediaSort, string>
 
-/** The files of a library that are episodes, with their show and numbers. */
+// The files of a library that are episodes, with their show and numbers.
 export const EPISODE_FILES = `
   SELECT m.id AS media_id, m.library_id, m.added_at, m.changed_at, m.bitrate, e.id AS episode_id,
          e.released AS episode_released,
@@ -216,7 +216,7 @@ export const EPISODE_FILES = `
 
 const BY_TITLE = 'COALESCE(item_sort_title, title) COLLATE NOCASE, id'
 
-/** SQLite reads a negative LIMIT as none. */
+// SQLite reads a negative LIMIT as none.
 const NO_LIMIT = -1
 
 type SqlLimitProps = { sort: MediaSort; limit: number | undefined }

@@ -36,7 +36,7 @@ import { usePictures } from '@/queries/usePictures'
 import { hrefOf } from '@/routes'
 import { APP_ICONS } from '@/theme/icons'
 
-/** Each page's icon on the button that opens it. */
+// Each page's icon on the button that opens it.
 const PAGE_ICONS = {
   [COMING_SOON_PAGES.upcoming]: APP_ICONS.calendar,
   [COMING_SOON_PAGES.pending]: APP_ICONS.download,
@@ -44,7 +44,7 @@ const PAGE_ICONS = {
   [COMING_SOON_PAGES.everyone]: APP_ICONS.list,
 } as const satisfies Record<ComingSoonPage, IconName>
 
-/** The pages every account has, in the web's tab order; the owner's All requests comes after them. */
+// The pages every account has, in the web's tab order; the owner's All requests comes after them.
 const MEMBER_PAGES = [
   COMING_SOON_PAGES.upcoming,
   COMING_SOON_PAGES.pending,
@@ -56,7 +56,7 @@ const OWNER_PAGES = [
   COMING_SOON_PAGES.everyone,
 ] as const satisfies readonly ComingSoonPage[]
 
-/** What a page reads and draws from. */
+// What a page reads and draws from.
 type PageReads = Pictures & {
   upcoming: UseQueryResult<Upcoming>
   requests: UseQueryResult<TitleRequests>
@@ -65,12 +65,12 @@ type PageReads = Pictures & {
   names: AccountNames
 }
 
-/** A page as the grid draws it: its cards, how they are laid out, the line under the title, and what stands in for no cards. */
+// A page as the grid draws it: its cards, how they are laid out, the line under the title, and what stands in for no cards.
 type PageBody = {
   sections: GridSection[]
   view: LibraryView
   line: string | null
-  /** What the page says while it is read, once it failed, and when it holds nothing. */
+  // What the page says while it is read, once it failed, and when it holds nothing.
   words: { reading: string; failed: string; none: string }
   read: Pick<UseQueryResult, 'isPending' | 'error'>
 }
@@ -98,7 +98,7 @@ const requestsBody = ({ page, reads }: RequestsBodyProps): PageBody => ({
   read: reads.requests,
 })
 
-/** Each page's body, from what the screen read. */
+// Each page's body, from what the screen read.
 const PAGE_BODIES = {
   [COMING_SOON_PAGES.upcoming]: (reads: PageReads): PageBody => ({
     sections:
@@ -132,7 +132,7 @@ const PAGE_BODIES = {
   }),
 } as const satisfies Record<ComingSoonPage, (reads: PageReads) => PageBody>
 
-/** What stands in place of the cards: nothing with some, else the loading mark while they are read, why not, or that there are none. */
+// What stands in place of the cards: nothing with some, else the loading mark while they are read, why not, or that there are none.
 const noticeOf = ({ sections, words, read }: PageBody): PageNotice | null => {
   if (sections.length > 0) return null
   if (read.error !== null) return wordsNotice(`${words.failed}${read.error.message}`)
@@ -141,7 +141,7 @@ const noticeOf = ({ sections, words, read }: PageBody): PageNotice | null => {
 
 type AsksOnProps = { page: ComingSoonPage; list: TitleRequests | undefined }
 
-/** The requested titles a page shows as posters, each read from the title's own details; All requests is rows of words. */
+// The requested titles a page shows as posters, each read from the title's own details; All requests is rows of words.
 const asksOn = ({ page, list }: AsksOnProps): TitleRequestAsk[] =>
   isRequestsPage(page)
     ? requestsOn({ page, list }).map(({ type, tmdbId }) => ({ type, tmdbId }))

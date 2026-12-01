@@ -2,7 +2,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { compile } from 'sass'
 import ts from 'typescript'
 
-/*
+/**
  * Every class a `*.module.scss` defines is read by the component that imports
  * it, and every class a component reads exists in the module, so a dead
  * selector or a misspelt class name fails the check. Runs as the root
@@ -16,7 +16,7 @@ import ts from 'typescript'
 
 type Use = { className: string; file: string; line: number }
 type Problem = { file: string; line?: number; message: string }
-/** The module classes a piece of a component reads, and the reads that cannot be checked. */
+// The module classes a piece of a component reads, and the reads that cannot be checked.
 type Found = { uses: Use[]; problems: Problem[] }
 type Position = Pick<Use, 'file' | 'line'>
 
@@ -49,7 +49,7 @@ type ResolveStylesheetProps = {
   configDir: string
 }
 
-/*
+/**
  * Resolves a stylesheet import the way the project's `paths` do, from the
  * folder of the tsconfig that declares them.
  */
@@ -84,7 +84,7 @@ const classNamesOf = (css: string): string[] => {
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '')
     .replace(/\[[^\]]*\]/g, '')
-  /*
+  /**
    * Text before a `{` that holds no `{`, `}` or `;` is a selector list or an
    * at-rule prelude; declarations end with `;`, so none of them qualify.
    */

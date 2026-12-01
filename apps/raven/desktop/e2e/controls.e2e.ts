@@ -43,25 +43,25 @@ const EPISODES = {
 
 type EpisodeNumber = keyof typeof EPISODES
 
-/** The fixture's two subtitle tracks, as mpv is told to show them. */
+// The fixture's two subtitle tracks, as mpv is told to show them.
 const SUBTITLE_IDS = { embedded: 'embedded-0', sidecar: 'external-0' } as const
 
-/** The player's keys that seek to the start and to the end. */
+// The player's keys that seek to the start and to the end.
 const START_KEY = 'Home'
 const END_KEY = 'End'
 
-/** How near a seek lands to where it was sent. */
+// How near a seek lands to where it was sent.
 const SEEK_SLACK_SECONDS = 3
 
-/** Longer than the second within which another skip the same way goes further. */
+// Longer than the second within which another skip the same way goes further.
 const BETWEEN_SKIPS_MS = 1_200
 
-/** Long enough for a next that plays itself to have started. */
+// Long enough for a next that plays itself to have started.
 const HOLD_MS = 3_000
 
 type PageProps = { page: Page }
 
-/*
+/**
  * mpv plays, from the start: the page has no picture of its own, and its clock moves. A title a
  * test before this one played would carry on from where that left it, toward the end of a short
  * clip, so each starts over. The first video's keyboard tip is put away.
@@ -75,7 +75,7 @@ const settle = async ({ page }: PageProps) => {
   if (await gotIt.isVisible()) await gotIt.click()
 }
 
-/** Plays the fixture's first movie, which has two audio tracks and two subtitle tracks, from its page. */
+// Plays the fixture's first movie, which has two audio tracks and two subtitle tracks, from its page.
 const playMovie = async ({ page }: PageProps) => {
   await goHome({ page })
   await page.getByRole('link', { name: FIXTURE_TITLES.first, exact: true }).click()
@@ -86,7 +86,7 @@ const playMovie = async ({ page }: PageProps) => {
 
 type PlayEpisodeProps = PageProps & { number: EpisodeNumber }
 
-/** Plays an episode of the fixture's show from its season's page, so it plays in that season. */
+// Plays an episode of the fixture's show from its season's page, so it plays in that season.
 const playEpisode = async ({ page, number }: PlayEpisodeProps) => {
   await goHome({ page })
   await page
@@ -98,7 +98,7 @@ const playEpisode = async ({ page, number }: PlayEpisodeProps) => {
   await settle({ page })
 }
 
-/** The episode on screen is `number`: the player's header names it, and mpv plays it. */
+// The episode on screen is `number`: the player's header names it, and mpv plays it.
 const expectEpisode = async ({ page, number }: PlayEpisodeProps) => {
   await wake(page)
   await expect(page.getByText(EPISODES[number].title, { exact: true }).first()).toBeVisible()
@@ -106,7 +106,7 @@ const expectEpisode = async ({ page, number }: PlayEpisodeProps) => {
   await expectClockAdvancing(page)
 }
 
-/** Back to the page the player was opened from, with mpv stopped. */
+// Back to the page the player was opened from, with mpv stopped.
 const leavePlayer = async ({ page }: PageProps) => {
   await (await control({ page, name: PLAYER_COPY.back })).click()
   await expect(page.locator('html')).not.toHaveAttribute(SURFACE.attribute, SURFACE.native)

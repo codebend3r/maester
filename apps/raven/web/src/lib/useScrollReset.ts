@@ -2,7 +2,7 @@ import { Component, type ReactNode, useEffect, useRef } from 'react'
 import { NavigationType, useLocation, useNavigationType } from 'react-router-dom'
 import { holdInPlace } from '@/lib/holdInPlace'
 
-/** The card at the top of a page: its place among the page's cards, its key, and how far down the screen it sat. */
+// The card at the top of a page: its place among the page's cards, its key, and how far down the screen it sat.
 type TopCard = { index: number; entry: string; top: number }
 
 /**
@@ -12,13 +12,13 @@ type TopCard = { index: number; entry: string; top: number }
  */
 const topCards = new Map<string, TopCard>()
 
-/** Where among its page's cards the one at the top sat when the history entry `key` was left, if it was noted. */
+// Where among its page's cards the one at the top sat when the history entry `key` was left, if it was noted.
 export const notedTopIndex = (key: string): number | null => topCards.get(key)?.index ?? null
 
-/** A card (`data-entry`) that is on show, not folded away in a closed bucket. */
+// A card (`data-entry`) that is on show, not folded away in a closed bucket.
 export const ENTRY_SELECTOR = '[data-entry]:not(details:not([open]) *)'
 
-/** The page's cards in the order it stacks them down the screen, but for those folded away in a closed bucket. */
+// The page's cards in the order it stacks them down the screen, but for those folded away in a closed bucket.
 const cardsOnPage = (): HTMLElement[] =>
   Array.from(document.querySelectorAll<HTMLElement>(ENTRY_SELECTOR))
 
@@ -28,7 +28,7 @@ type FirstBelowTopProps = {
   high: number
 }
 
-/** Where among `cards` the first to reach below the top of the screen is, found by halves. */
+// Where among `cards` the first to reach below the top of the screen is, found by halves.
 const firstBelowTop = ({ cards, low, high }: FirstBelowTopProps): number => {
   if (low >= high) return low
   const middle = Math.floor((low + high) / 2)
@@ -38,7 +38,7 @@ const firstBelowTop = ({ cards, low, high }: FirstBelowTopProps): number => {
     : firstBelowTop({ cards, low: middle + 1, high })
 }
 
-/** The first card reaching below the top of the screen, and how far down it sits. */
+// The first card reaching below the top of the screen, and how far down it sits.
 const topCard = (): TopCard | null => {
   const cards = cardsOnPage()
   const index = firstBelowTop({ cards, low: 0, high: cards.length })
@@ -47,7 +47,7 @@ const topCard = (): TopCard | null => {
   return { index, entry: card.dataset.entry ?? '', top: card.getBoundingClientRect().top }
 }
 
-/** Notes the card at the top of the page on screen, for the history entry `key`. */
+// Notes the card at the top of the page on screen, for the history entry `key`.
 const noteTopCard = (key: string): void => {
   const card = topCard()
   if (card) topCards.set(key, card)
@@ -103,7 +103,7 @@ export const useScrollReset = (): void => {
     if (navigationType !== NavigationType.Pop) window.scrollTo({ top: 0 })
   }, [pathname, navigationType])
 
-  /*
+  /**
    * A second quick Back stops the hold the first started, so two never
    * fight over the scroll; so does leaving the shell. Not the effect's
    * cleanup: a library page writes its search into the address as it
@@ -116,7 +116,7 @@ export const useScrollReset = (): void => {
     holding.current = null
     const card = topCards.get(key)
     if (!card) return
-    /*
+    /**
      * Only the same card in the same place among the page's cards: a list
      * dealt again, or with a bucket folded that was open, is left to the browser.
      */

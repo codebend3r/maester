@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import type { UpNext } from '@/components/Player/PlayerServices'
 
-/** Where a move lands: a video's address and what its link hands over. */
+// Where a move lands: a video's address and what its link hands over.
 export type WatchStop = Pick<UpNext, 'to' | 'state'>
 
 /**

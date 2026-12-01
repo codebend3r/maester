@@ -9,7 +9,7 @@ import {
 
 type ShuffledTracksOfProps = {
   api: Pick<ApiClient, 'listTracks'>
-  /** The music libraries to deal from. */
+  // The music libraries to deal from.
   libraries: readonly Pick<Library, 'id'>[]
 }
 

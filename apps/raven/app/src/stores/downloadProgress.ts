@@ -7,17 +7,17 @@ type ReadProps = { key: string; bytes: number; total: number; now: number }
 type ForgetProps = { key: string }
 
 export type DownloadProgress = {
-  /** Each running download's last reading, by its key. */
+  // Each running download's last reading, by its key.
   readings: Readonly<Record<string, DownloadReading>>
-  /** How fast each running download is going, read off its readings. */
+  // How fast each running download is going, read off its readings.
   samples: Readonly<Record<string, SpeedSample>>
-  /** Folds a reading of `bytes` at `now` in. */
+  // Folds a reading of `bytes` at `now` in.
   read: (props: ReadProps) => void
-  /** Lets go of a download that finished, failed or was cancelled. */
+  // Lets go of a download that finished, failed or was cancelled.
   forget: (props: ForgetProps) => void
 }
 
-/** What a running download's fetch tells the progress: each reading, and when it is over. */
+// What a running download's fetch tells the progress: each reading, and when it is over.
 export type DownloadProgressActions = Pick<DownloadProgress, 'read' | 'forget'>
 
 type WithoutProps<T> = { record: Readonly<Record<string, T>>; key: string }

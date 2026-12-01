@@ -15,7 +15,7 @@ const TOUCH = { pointerType: 'touch', clientX: 10, clientY: 10 } as const
 
 type HoldProps = { cover: Element | null }
 
-/** A finger resting on the cover until it holds, then lifting. */
+// A finger resting on the cover until it holds, then lifting.
 const hold = ({ cover }: HoldProps) => {
   if (cover === null) throw new Error('there is a cover to hold')
   jest.useFakeTimers()

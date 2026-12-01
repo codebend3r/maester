@@ -14,19 +14,19 @@ import {
   outcomeOfStatus,
 } from '@/scrobbling/scrobbler'
 
-/** Last.fm's API, which takes every call as a form POST here, so no token or key rides in a URL. */
+// Last.fm's API, which takes every call as a form POST here, so no token or key rides in a URL.
 export const LASTFM_API = 'https://ws.audioscrobbler.com/2.0/'
 
-/** The page an account allows raven on, which comes back to `cb` with `?token=`. */
+// The page an account allows raven on, which comes back to `cb` with `?token=`.
 export const LASTFM_AUTH_PAGE = 'https://www.last.fm/api/auth/'
 
-/** The methods raven calls. */
+// The methods raven calls.
 export const LASTFM_METHODS = {
   getSession: 'auth.getSession',
   scrobble: 'track.scrobble',
 } as const
 
-/** The parameters raven sends: its key, the call's signature and method, and the sign-in page's callback. */
+// The parameters raven sends: its key, the call's signature and method, and the sign-in page's callback.
 export const LASTFM_PARAMS = {
   apiKey: 'api_key',
   apiSig: 'api_sig',
@@ -34,10 +34,10 @@ export const LASTFM_PARAMS = {
   callback: 'cb',
 } as const
 
-/** Parameters that are sent but never signed, as Last.fm's signing leaves them out. */
+// Parameters that are sent but never signed, as Last.fm's signing leaves them out.
 const UNSIGNED = { format: 'format', callback: 'callback' } as const
 
-/** How long one call may take before Last.fm counts as away. */
+// How long one call may take before Last.fm counts as away.
 const TIMEOUT_MS = 10_000
 
 /**
@@ -89,7 +89,7 @@ export const signed = ({ params, keys }: SignedProps): Record<string, string> =>
   }
 }
 
-/** Last.fm's error code in a body, or null for one that carries none. */
+// Last.fm's error code in a body, or null for one that carries none.
 const errorOf = (body: unknown): number | null =>
   isRecord(body) && isNumber(body.error) ? body.error : null
 
@@ -125,7 +125,7 @@ export class LastFmScrobbler implements Scrobbler {
     return keys
   }
 
-  /** Last.fm's page that asks the account to allow raven, then goes to `callback`. */
+  // Last.fm's page that asks the account to allow raven, then goes to `callback`.
   authPage({ callback }: LastFmScrobblerAuthPageProps): string {
     const query = new URLSearchParams({
       [LASTFM_PARAMS.apiKey]: this.keys().apiKey,

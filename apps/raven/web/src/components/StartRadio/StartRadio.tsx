@@ -5,14 +5,14 @@ import { useMutation } from '@tanstack/react-query'
 import { START_RADIO_COPY } from '@/components/StartRadio/copy'
 import { api } from '@/lib/api'
 
-/** How the button shows: named in words, or its icon alone, named for what it starts from. */
+// How the button shows: named in words, or its icon alone, named for what it starts from.
 export const START_RADIO_LOOKS = { words: 'words', icon: 'icon' } as const
 
 type StartRadioLook = (typeof START_RADIO_LOOKS)[keyof typeof START_RADIO_LOOKS]
 
 type UseStartRadioProps = { seed: RadioSeed }
 
-/** Asks the server for a radio around `seed` and plays it, saying so when it cannot. */
+// Asks the server for a radio around `seed` and plays it, saying so when it cannot.
 const useStartRadio = ({ seed }: UseStartRadioProps) => {
   const playTracks = useAudioQueue((store) => store.playTracks)
   const showToast = useToasts((state) => state.show)
@@ -31,7 +31,7 @@ const useStartRadio = ({ seed }: UseStartRadioProps) => {
 
 type StartRadioProps = {
   seed: RadioSeed
-  /** What the radio starts from, read aloud on the icon alone. */
+  // What the radio starts from, read aloud on the icon alone.
   title: string
   look?: StartRadioLook
 }

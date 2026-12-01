@@ -5,28 +5,28 @@ import { COUNTS_COPY, countsLineOf, factsLineOf } from '@raven/wren'
 import { type DownloadsValues, downloadKeyOf, usedBytesOf } from '@/downloads/downloadEntries'
 import { downloadedLibraryOf } from '@/downloads/downloadViews'
 
-/** One downloaded album or playlist as its row shows it, and what it plays. */
+// One downloaded album or playlist as its row shows it, and what it plays.
 export type DownloadedRow = {
   key: string
   title: string
   line: string
-  /** The bytes its tracks take on the device. */
+  // The bytes its tracks take on the device.
   bytes: number
   target: BrowseTarget
   tracks: readonly Track[]
-  /** The cover saved with it, or null. */
+  // The cover saved with it, or null.
   artworkUri: string | null
 }
 
 type DownloadRowsOfProps = Pick<DownloadsValues, 'entries' | 'playlists'> & {
   serverId: string
-  /** The `file://` address a download's path is at now. */
+  // The `file://` address a download's path is at now.
   uriOf: (path: string) => string
 }
 
 type AlbumLineOfProps = { artists: string; done: number; total: number }
 
-/** "Sia · 1 track", or "Sia · 1 of 20 tracks" for an album downloaded in part. */
+// "Sia · 1 track", or "Sia · 1 of 20 tracks" for an album downloaded in part.
 const albumLineOf = ({ artists, done, total }: AlbumLineOfProps): string =>
   factsLineOf([
     artists,
@@ -90,7 +90,7 @@ export const downloadRowsOf = ({
   ]
 }
 
-/** Every downloaded track once, in the rows' order, for Play and Shuffle. */
+// Every downloaded track once, in the rows' order, for Play and Shuffle.
 export const allTracksOf = (rows: readonly DownloadedRow[]): Track[] => [
   ...new Map(
     rows.flatMap(({ tracks }) => tracks.map((track) => [track.id, track] as const)),
@@ -101,7 +101,7 @@ type DownloadsSummary = { albums: number; playlists: number; bytes: number }
 
 type DownloadsSummaryOfProps = Pick<DownloadsValues, 'entries' | 'playlists'> & { serverId: string }
 
-/** How much is downloaded from `serverId`: its albums, its playlists and the bytes they take. */
+// How much is downloaded from `serverId`: its albums, its playlists and the bytes they take.
 export const downloadsSummaryOf = ({
   entries,
   playlists,

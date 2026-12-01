@@ -113,7 +113,7 @@ describe('matching by library type', () => {
     if (!state.app) throw new Error('app not started')
     return state.app
   }
-  /** A request by hand as the admin, for a route the admin lock holds back. */
+  // A request by hand as the admin, for a route the admin lock holds back.
   const asAdmin = (options: InjectOptions) => injectAs({ app: app(), cookie: state.admin })(options)
   const settle = async () => {
     await app().get(ScannerService).whenIdle(state.library)
@@ -129,7 +129,7 @@ describe('matching by library type', () => {
     kind: string
   }
 
-  /** Saves a library's type as Edit does, and waits for the matching it sets off. */
+  // Saves a library's type as Edit does, and waits for the matching it sets off.
   const saveKind = async ({ id, name, path, kind }: SaveKindProps): Promise<void> => {
     const response = await asAdmin({
       method: 'PUT',
@@ -423,7 +423,7 @@ describe('matching by library type', () => {
   it('places the files for the layout saved with a type change the library has moved on from', async () => {
     const folders = async () => (await mediaOf(state.animeFilmLibrary)).map((file) => file.folder)
     expect(await folders()).toEqual(['A/Alien (1979)'])
-    /*
+    /**
      * As if saved with a change to Anime movies whose task runs once the type is Movies again:
      * stored as is, so that task is the only one to read it.
      */

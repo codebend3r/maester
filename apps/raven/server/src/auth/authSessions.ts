@@ -9,7 +9,7 @@ export const AUTH_VERIFY = Symbol('AUTH_VERIFY')
 export const CALLERS = { legacy: 'legacy', session: 'session', ticket: 'ticket' } as const
 
 type Session = Awaited<ReturnType<AuthSessions['authenticate']>>
-/** What a ticket's caller keeps of the session it stands for: only the account, never its token. */
+// What a ticket's caller keeps of the session it stands for: only the account, never its token.
 type TicketSession = Pick<Session, 'account'>
 /**
  * Who a request comes from: the legacy browser of a server without
@@ -24,11 +24,11 @@ export type Caller =
 
 const LEGACY: Caller = { kind: CALLERS.legacy }
 
-/** The account a caller stands for, by session or ticket; none for the legacy browser. */
+// The account a caller stands for, by session or ticket; none for the legacy browser.
 export const accountOf = (caller: Caller): Account | null =>
   caller.kind === CALLERS.legacy ? null : caller.session.account
 
-/** How many accounts' freshest tokens are held at once; past it the others soonest to expire go first. */
+// How many accounts' freshest tokens are held at once; past it the others soonest to expire go first.
 export const REMEMBERED_ACCOUNTS = 4096
 
 type Freshest = Pick<Session, 'token' | 'expiresAt'>
@@ -108,7 +108,7 @@ export class AuthSessions {
     this.freshest.set(account.id, { token, expiresAt })
   }
 
-  /** Drops the expired entries, then, if the map is still full, the one soonest to expire. */
+  // Drops the expired entries, then, if the map is still full, the one soonest to expire.
   private makeRoom({ now }: AuthSessionsMakeRoomProps): void {
     const entries = [...this.freshest]
     entries
@@ -121,13 +121,13 @@ export class AuthSessions {
     this.freshest.delete(soonestId)
   }
 
-  /** The unexpired token with the latest expiry seen for the account, or null when none is live. */
+  // The unexpired token with the latest expiry seen for the account, or null when none is live.
   freshestFor({ accountId }: AuthSessionsFreshestForProps): Freshest | null {
     const held = this.freshest.get(accountId)
     return held !== undefined && held.expiresAt > Date.now() ? held : null
   }
 
-  /** Lets go of the token held for the account, once it is known to be no longer approved. */
+  // Lets go of the token held for the account, once it is known to be no longer approved.
   release({ accountId }: AuthSessionsReleaseProps): void {
     this.freshest.delete(accountId)
   }
@@ -148,7 +148,7 @@ export class AuthSessions {
     })
   }
 
-  /** The caller the account gate bound to `request`; the legacy browser when it bound none. */
+  // The caller the account gate bound to `request`; the legacy browser when it bound none.
   callerOf({ request }: AuthSessionsCallerOfProps): Caller {
     return this.callers.get(request) ?? LEGACY
   }

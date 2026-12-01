@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Cover } from '@/music/useCovers'
 
 type UsePictureProps = {
-  /** The server's picture, or null while it has none. */
+  // The server's picture, or null while it has none.
   picture: Cover | null
 }
 

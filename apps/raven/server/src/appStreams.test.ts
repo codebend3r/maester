@@ -35,10 +35,10 @@ describe('who is streaming', () => {
     return state.app
   }
   const videoId = (): number => state.video?.id ?? -1
-  /** A browser with the admin lock off, and one with it on. */
+  // A browser with the admin lock off, and one with it on.
   const admin = (): ApiClient => apiFor({ app: app(), cookie: state.admin })
   const viewer = (): ApiClient => apiFor({ app: app() })
-  /** As the viewer's browser sends it, to the media plane, through the reverse proxy. */
+  // As the viewer's browser sends it, to the media plane, through the reverse proxy.
   const asViewer = {
     [HEADERS.range]: 'bytes=0-99',
     [HEADERS.userAgent]: CHROME_MAC,

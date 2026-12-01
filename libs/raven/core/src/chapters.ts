@@ -3,7 +3,7 @@ import { RESTART_AFTER_S } from '@/queue'
 
 type ChapterAtProps = { chapters: readonly Chapter[]; at: number }
 
-/** The place of the chapter playing at `at`: the last to have started, or null before the first. */
+// The place of the chapter playing at `at`: the last to have started, or null before the first.
 export const chapterAt = ({ chapters, at }: ChapterAtProps): number | null => {
   const place = chapters.findLastIndex((chapter) => chapter.start <= at)
   return place === -1 ? null : place
@@ -26,13 +26,13 @@ export const previousChapterStart = ({ chapters, at }: PreviousChapterStartProps
 
 type NextChapterStartProps = { chapters: readonly Chapter[]; at: number }
 
-/** Where Next chapter goes from `at`: the start of the chapter after the one playing, or null in the last. */
+// Where Next chapter goes from `at`: the start of the chapter after the one playing, or null in the last.
 export const nextChapterStart = ({ chapters, at }: NextChapterStartProps): number | null =>
   chapters.find((chapter) => chapter.start > at)?.start ?? null
 
 type IsAudiobookTrackProps = { track: Track; libraries: readonly Library[] }
 
-/** Whether a track is a file of an audiobooks library, which plays chapters and a speed of its own. */
+// Whether a track is a file of an audiobooks library, which plays chapters and a speed of its own.
 export const isAudiobookTrack = ({ track, libraries }: IsAudiobookTrackProps): boolean =>
   (libraries.find((library) => library.id === track.libraryId)?.settings.kind ?? null) ===
   LIBRARY_KINDS.audiobooks

@@ -10,7 +10,7 @@ import { COMMON_COPY } from '@/lib/copy'
 import { useModal } from '@/lib/useModal'
 import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
 
-/** The pad's three rows of digits; zero sits under them, between Backspace and Unlock. */
+// The pad's three rows of digits; zero sits under them, between Backspace and Unlock.
 const PAD_ROW_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
 const PAD_ZERO = '0'
 
@@ -19,7 +19,7 @@ type PadDigit = (typeof PAD_ROW_DIGITS)[number] | typeof PAD_ZERO
 const isPadDigit = (key: string): key is PadDigit =>
   key === PAD_ZERO || PAD_ROW_DIGITS.some((digit) => digit === key)
 
-/** Longer than any PIN worth typing on a pad, so a held key cannot run on. */
+// Longer than any PIN worth typing on a pad, so a held key cannot run on.
 const PIN_MAX_DIGITS = 12
 
 type DigitKeyProps = { digit: PadDigit; onPress: (digit: PadDigit) => void }

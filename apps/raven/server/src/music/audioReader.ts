@@ -28,10 +28,10 @@ import type { FileTracks } from '@/ffmpeg/tracks'
  */
 export type AudioTags = {
   title: string | null
-  /** The track's artists, in credit order: `artists` when the tags list them, else the one `artist`. */
+  // The track's artists, in credit order: `artists` when the tags list them, else the one `artist`.
   artists: string[]
   album: string | null
-  /** The album's artists: `albumartists` when listed, else the one `albumartist`. */
+  // The album's artists: `albumartists` when listed, else the one `albumartist`.
   albumArtists: string[]
   trackNumber: number | null
   disc: number | null
@@ -45,10 +45,10 @@ export type AudioTags = {
   recordingMbid: string | null
   releaseMbid: string | null
   releaseGroupMbid: string | null
-  /** Aligned with `artists` where the tags list as many ids as names. */
+  // Aligned with `artists` where the tags list as many ids as names.
   artistMbids: string[]
   albumArtistMbids: string[]
-  /** MusicBrainz release types: 'album', 'ep', 'single', 'compilation', 'live', 'soundtrack', ... */
+  // MusicBrainz release types: 'album', 'ep', 'single', 'compilation', 'live', 'soundtrack', ...
   releaseTypes: string[]
   replayGain: {
     trackGain: number | null
@@ -56,18 +56,18 @@ export type AudioTags = {
     albumGain: number | null
     albumPeak: number | null
   }
-  /** Whether a picture is embedded, read once per album into the image cache. */
+  // Whether a picture is embedded, read once per album into the image cache.
   hasCover: boolean
 }
 
-/** What the file's sound is, beyond what the index keeps of every file. */
+// What the file's sound is, beyond what the index keeps of every file.
 export type AudioFormat = {
   sampleRate: number | null
   bitDepth: number | null
   isLossless: boolean
 }
 
-/** An audio file as the scanner reads it: the index's facts, its one track, its tags, its sound and its chapters. */
+// An audio file as the scanner reads it: the index's facts, its one track, its tags, its sound and its chapters.
 export type AudioFile = {
   probe: ProbeResult
   tracks: FileTracks
@@ -99,7 +99,7 @@ const CODEC_NAMES: Record<string, string> = {
   dsd: 'dsd_lsbf',
 }
 
-/** Codecs that keep every sample, as `music-metadata` names them, for a file it does not flag lossless itself. */
+// Codecs that keep every sample, as `music-metadata` names them, for a file it does not flag lossless itself.
 const LOSSLESS_CODECS: ReadonlySet<string> = new Set([
   'flac',
   'alac',
@@ -126,13 +126,13 @@ const whole = (value: number | null | undefined): number | null =>
 const positive = (value: number | undefined): number | null =>
   value != null && Number.isFinite(value) && value > 0 ? value : null
 
-/** The year a tag's date opens with: `2003-04-01`, `2003`, or nothing, nor for a year no release has. */
+// The year a tag's date opens with: `2003-04-01`, `2003`, or nothing, nor for a year no release has.
 const yearOf = (date: string | undefined): number | null => {
   const match = /^(\d{4})/.exec(date?.trim() ?? '')
   return match?.[1] === undefined ? null : releaseYearOf(Number(match[1]))
 }
 
-/** The codec as ffprobe names it, from `music-metadata`'s name. */
+// The codec as ffprobe names it, from `music-metadata`'s name.
 export const codecNameOf = (codec: string | undefined): string | null => {
   const named = text(codec)?.toLowerCase() ?? null
   if (named === null) return null
@@ -144,7 +144,7 @@ type CreditedProps = {
   one: string | undefined
 }
 
-/** The names the tags list, else the one name they give. */
+// The names the tags list, else the one name they give.
 const credited = ({ names, one }: CreditedProps): string[] => {
   const listed = texts(names)
   if (listed.length > 0) return listed
@@ -152,7 +152,7 @@ const credited = ({ names, one }: CreditedProps): string[] => {
   return single === null ? [] : [single]
 }
 
-/** The tags `music-metadata` folded from the file's own, as `AudioTags`. */
+// The tags `music-metadata` folded from the file's own, as `AudioTags`.
 export const audioTagsOf = (common: ICommonTagsResult): AudioTags => ({
   title: text(common.title),
   artists: credited({ names: common.artists ?? [], one: common.artist }),
@@ -182,7 +182,7 @@ export const audioTagsOf = (common: ICommonTagsResult): AudioTags => ({
   hasCover: (common.picture?.length ?? 0) > 0,
 })
 
-/** The index's facts for an audio file: no picture, one sound. */
+// The index's facts for an audio file: no picture, one sound.
 export const audioProbeOf = (format: IFormat): ProbeResult => {
   const bitrate = positive(format.bitrate)
   return {
@@ -200,7 +200,7 @@ export const audioProbeOf = (format: IFormat): ProbeResult => {
   }
 }
 
-/** An audio file's one track, as the player's track list expects a file's tracks. */
+// An audio file's one track, as the player's track list expects a file's tracks.
 export const audioTracksOf = (format: IFormat): FileTracks => ({
   audio: [
     {
@@ -228,7 +228,7 @@ export const audioFormatOf = (format: IFormat): AudioFormat => {
 
 type AudioChaptersOfProps = {
   chapters: readonly IChapter[] | undefined
-  /** The file's length in seconds, where the last chapter ends when it says no end. */
+  // The file's length in seconds, where the last chapter ends when it says no end.
   duration: number | null
 }
 
@@ -252,7 +252,7 @@ export const audioChaptersOf = ({ chapters = [], duration }: AudioChaptersOfProp
   })
 }
 
-/** Synced lines the tag times in milliseconds, as music-metadata reads an LRC tag or an ID3 SYLT frame. */
+// Synced lines the tag times in milliseconds, as music-metadata reads an LRC tag or an ID3 SYLT frame.
 const syncedOf = (tag: ILyricsTag): Lyrics | null => {
   if (tag.timeStampFormat !== TimestampFormat.milliseconds) return null
   const lines = tag.syncText.flatMap(({ text: words, timestamp }) =>
@@ -263,7 +263,7 @@ const syncedOf = (tag: ILyricsTag): Lyrics | null => {
     : { kind: LYRICS_KINDS.synced, source: LYRICS_SOURCES.tags, lines }
 }
 
-/** The lyrics a file's tags carry: the first synced set, else the first text, else none. */
+// The lyrics a file's tags carry: the first synced set, else the first text, else none.
 export const lyricsOfTags = (tags: readonly ILyricsTag[] | undefined): Lyrics => {
   const read = (tags ?? []).map(
     (tag) => syncedOf(tag) ?? lyricsOfText({ text: tag.text ?? '', source: LYRICS_SOURCES.tags }),
@@ -275,7 +275,7 @@ export const lyricsOfTags = (tags: readonly ILyricsTag[] | undefined): Lyrics =>
   )
 }
 
-/** Everything the scanner keeps of an audio file, from one `music-metadata` read. */
+// Everything the scanner keeps of an audio file, from one `music-metadata` read.
 const audioFileOf = (metadata: IAudioMetadata): AudioFile => ({
   probe: audioProbeOf(metadata.format),
   tracks: audioTracksOf(metadata.format),

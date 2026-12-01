@@ -22,15 +22,15 @@ import { folderOf, inFolder } from '@raven/native/headless'
 
 import { trackWayOf } from '@/downloads/downloadWays'
 
-/** The picture a download wears in Downloads, saved beside its file so it shows offline. */
+// The picture a download wears in Downloads, saved beside its file so it shows offline.
 export const ART_FILE = 'art.jpg'
 
-/** The show's or movie's title art, saved beside its file so Downloads names it offline. */
+// The show's or movie's title art, saved beside its file so Downloads names it offline.
 export const LOGO_FILE = 'logo.png'
 
 const KEY_SEPARATOR = ':'
 
-/** What a download is: a video the player opens, or a track the music queue plays. */
+// What a download is: a video the player opens, or a track the music queue plays.
 export const DOWNLOAD_KINDS = { video: 'video', track: 'track' } as const
 
 /**
@@ -39,7 +39,7 @@ export const DOWNLOAD_KINDS = { video: 'video', track: 'track' } as const
  */
 export const DOWNLOAD_WAYS = { file: 'file', copy: 'copy', transcode: 'transcode' } as const
 
-/** Where one download stands. */
+// Where one download stands.
 export const DOWNLOAD_STATES = {
   queued: 'queued',
   preparing: 'preparing',
@@ -48,7 +48,7 @@ export const DOWNLOAD_STATES = {
   failed: 'failed',
 } as const
 
-/** What a download was asked for from, which Downloads groups it under. */
+// What a download was asked for from, which Downloads groups it under.
 export const GROUP_KINDS = {
   movie: 'movie',
   show: 'show',
@@ -57,13 +57,13 @@ export const GROUP_KINDS = {
   playlist: 'playlist',
 } as const
 
-/** The library a download was asked from, as it stood then, so Downloads groups and hides by it offline. */
+// The library a download was asked from, as it stood then, so Downloads groups and hides by it offline.
 const isDownloadLibrary = object({
   id: isNumber,
   name: isString,
-  /** The library's icon, worked out when the download was asked, so a heading draws it offline. */
+  // The library's icon, worked out when the download was asked, so a heading draws it offline.
   icon: isLibraryIconName,
-  /** Whether the library was behind the PIN; refreshed from the server's list while it answers. */
+  // Whether the library was behind the PIN; refreshed from the server's list while it answers.
   isLocked: isBoolean,
 })
 
@@ -71,24 +71,24 @@ export type DownloadLibrary = Infer<typeof isDownloadLibrary>
 
 const isDownloadGroup = object({
   kind: oneOf(Object.values(GROUP_KINDS)),
-  /** The movie's, show's, album's or playlist's id; a lone video's media id. */
+  // The movie's, show's, album's or playlist's id; a lone video's media id.
   id: isNumber,
   title: isString,
-  /** A show's season, which groups its episodes apart from the others'; null for anything else. */
+  // A show's season, which groups its episodes apart from the others'; null for anything else.
   season: nullable(isNumber),
-  /** The library it was asked from; null when the page did not know, and on a download from before. */
+  // The library it was asked from; null when the page did not know, and on a download from before.
   library: optional(nullable(isDownloadLibrary)),
 })
 
 export type DownloadGroup = Infer<typeof isDownloadGroup>
 
-/** A group as a page or a card asks for it; the store files the library on it. */
+// A group as a page or a card asks for it; the store files the library on it.
 export type AskedGroup = Omit<DownloadGroup, 'library'>
 
 const isDownloadStatus = union(
-  /** Waiting its turn; `preparing` is the server's progress on its MP4 copy meanwhile, 1 once ready, null or missing for none yet. */
+  // Waiting its turn; `preparing` is the server's progress on its MP4 copy meanwhile, 1 once ready, null or missing for none yet.
   object({ state: oneOf([DOWNLOAD_STATES.queued]), preparing: optional(nullable(isNumber)) }),
-  /** The server is making its MP4 copy: `progress` from 0 to 1. */
+  // The server is making its MP4 copy: `progress` from 0 to 1.
   object({ state: oneOf([DOWNLOAD_STATES.preparing]), progress: isNumber }),
   object({ state: oneOf([DOWNLOAD_STATES.downloading]) }),
   object({ state: oneOf([DOWNLOAD_STATES.done]), bytes: isNumber }),
@@ -99,53 +99,53 @@ export type DownloadStatus = Infer<typeof isDownloadStatus>
 
 type StatusOf<State extends DownloadStatus['state']> = Extract<DownloadStatus, { state: State }>
 
-/** Where a download stands before it is settled: waiting its turn, being made on the server, or coming in. */
+// Where a download stands before it is settled: waiting its turn, being made on the server, or coming in.
 export type UnderwayStatus = StatusOf<
   | typeof DOWNLOAD_STATES.queued
   | typeof DOWNLOAD_STATES.preparing
   | typeof DOWNLOAD_STATES.downloading
 >
 
-/** How a download ends: whole on the disk, or failed with why. */
+// How a download ends: whole on the disk, or failed with why.
 export type SettledStatus = StatusOf<typeof DOWNLOAD_STATES.done | typeof DOWNLOAD_STATES.failed>
 
-/** What every download keeps, whatever it is. */
+// What every download keeps, whatever it is.
 const ENTRY_SHAPE = {
   serverId: isString,
   mediaId: isNumber,
-  /** Its name in Downloads: the title, an episode's or a track's. */
+  // Its name in Downloads: the title, an episode's or a track's.
   title: isString,
-  /** The line under it: an episode's code, a track's artists. */
+  // The line under it: an episode's code, a track's artists.
   line: isString,
   group: isDownloadGroup,
-  /** Where it sits in its group: an episode's or a track's number. */
+  // Where it sits in its group: an episode's or a track's number.
   order: isNumber,
   way: oneOf(Object.values(DOWNLOAD_WAYS)),
-  /** Under the app's documents, since the documents folder's own address moves on an update. */
+  // Under the app's documents, since the documents folder's own address moves on an update.
   path: isString,
-  /** The capability address of its poster or cover, fetched once its file is in; null for none. */
+  // The capability address of its poster or cover, fetched once its file is in; null for none.
   artUri: nullable(isString),
-  /** The picture saved beside the file; null until it is, or when it has none. */
+  // The picture saved beside the file; null until it is, or when it has none.
   artPath: nullable(isString),
-  /** The capability address of its show's or movie's title art; null for none, missing on a download from before. */
+  // The capability address of its show's or movie's title art; null for none, missing on a download from before.
   logoUri: optional(nullable(isString)),
-  /** The title art saved beside the file; null until it is, or when there is none. */
+  // The title art saved beside the file; null until it is, or when there is none.
   logoPath: optional(nullable(isString)),
   status: isDownloadStatus,
-  /** When it was asked for, in milliseconds. */
+  // When it was asked for, in milliseconds.
   addedAt: isNumber,
-  /** Which time it was queued: a fetch lands only on the entry it was started for. */
+  // Which time it was queued: a fetch lands only on the entry it was started for.
   stamp: isNumber,
-  /** Its place in the queue, lowest first; missing on a download saved before the queue had an order. */
+  // Its place in the queue, lowest first; missing on a download saved before the queue had an order.
   place: optional(isNumber),
 }
 
 const isVideoEntry = object({
   ...ENTRY_SHAPE,
   kind: oneOf([DOWNLOAD_KINDS.video]),
-  /** The video as the server listed it, so it plays with the server out of reach. */
+  // The video as the server listed it, so it plays with the server out of reach.
   media: isMediaItem,
-  /** The original file's tracks, for the player's pickers; null for the server's copy, whose tracks are its own. */
+  // The original file's tracks, for the player's pickers; null for the server's copy, whose tracks are its own.
   tracks: nullable(isMediaTracks),
 })
 
@@ -158,7 +158,7 @@ const isTrackEntry = object({
 
 const isDownloadEntry = union(isVideoEntry, isTrackEntry)
 
-/** An entry as it was saved, its `place` possibly missing; `entriesOf` gives every one a place. */
+// An entry as it was saved, its `place` possibly missing; `entriesOf` gives every one a place.
 type SavedEntry = Infer<typeof isDownloadEntry>
 
 type Placed<T> = Omit<T, 'place'> & { place: number }
@@ -171,22 +171,22 @@ export type DownloadEntry = VideoEntry | TrackEntry
 
 type WithStatus<Status extends DownloadStatus> = DownloadEntry & { status: Status }
 
-/** A download waiting its turn, being made on the server, or coming in. */
+// A download waiting its turn, being made on the server, or coming in.
 export type UnderwayEntry = WithStatus<UnderwayStatus>
 
 type DoneEntry = WithStatus<StatusOf<typeof DOWNLOAD_STATES.done>>
 
 type FailedEntry = WithStatus<StatusOf<typeof DOWNLOAD_STATES.failed>>
 
-/** What a run writes back onto its entry as it goes: its status, its pictures and a video's tracks. */
+// What a run writes back onto its entry as it goes: its status, its pictures and a video's tracks.
 export type EntryChange = Partial<
   Pick<VideoEntry, 'status' | 'artPath' | 'logoPath' | 'logoUri' | 'tracks'>
 >
 
-/** A change to write onto `entry`, which lands only while `entry` is still the current queuing. */
+// A change to write onto `entry`, which lands only while `entry` is still the current queuing.
 export type EntryUpdate = { entry: DownloadEntry; change: EntryChange }
 
-/** A failed download's status, saying why. */
+// A failed download's status, saying why.
 export const failedWith = (message: string): SettledStatus => ({
   state: DOWNLOAD_STATES.failed,
   message,
@@ -195,13 +195,13 @@ export const failedWith = (message: string): SettledStatus => ({
 export const isQueued = (entry: DownloadEntry): boolean =>
   entry.status.state === DOWNLOAD_STATES.queued
 
-/** The library a download is filed under; null when none was recorded. */
+// The library a download is filed under; null when none was recorded.
 export const libraryOfEntry = (entry: DownloadEntry): DownloadLibrary | null =>
   entry.group.library ?? null
 
 type DownloadKeyOfProps = { serverId: string; mediaId: number }
 
-/** A download's key: its server and its media id, so one server's id never stands for another's. */
+// A download's key: its server and its media id, so one server's id never stands for another's.
 export const downloadKeyOf = ({ serverId, mediaId }: DownloadKeyOfProps): string =>
   [serverId, mediaId].join(KEY_SEPARATOR)
 
@@ -210,7 +210,7 @@ export const keyOfEntry = (entry: DownloadEntry): string =>
 
 type GroupKeyOfProps = { serverId: string; group: DownloadGroup }
 
-/** A group's key: its server, its kind, its id and, for a season, its number. */
+// A group's key: its server, its kind, its id and, for a season, its number.
 export const groupKeyOf = ({ serverId, group }: GroupKeyOfProps): string =>
   [serverId, group.kind, group.id, group.season ?? ''].join(KEY_SEPARATOR)
 
@@ -220,20 +220,20 @@ export const groupKeyOfEntry = (entry: DownloadEntry): string =>
 export const folderOfEntry = (entry: DownloadEntry): string =>
   folderOf({ serverId: entry.serverId, mediaId: entry.mediaId })
 
-/** Only letters and digits name a file, so nothing a server says can climb out of its folder. */
+// Only letters and digits name a file, so nothing a server says can climb out of its folder.
 const SAFE_EXTENSION = /^[a-z0-9]{1,8}$/
 
 const FALLBACK_EXTENSION = 'bin'
 
-/** The MP4 the server's copy of a video is. */
+// The MP4 the server's copy of a video is.
 const COPY_EXTENSION = 'mp4'
 
-/** The AAC a track's transcode is. */
+// The AAC a track's transcode is.
 const TRANSCODE_EXTENSION = 'm4a'
 
 type FileNameOfProps = { way: DownloadEntry['way']; container: string }
 
-/** The file's name: `media.<container>` for the original, `media.mp4` or `media.m4a` for the server's. */
+// The file's name: `media.<container>` for the original, `media.mp4` or `media.m4a` for the server's.
 const fileNameOf = ({ way, container }: FileNameOfProps): string => {
   const extensions = {
     [DOWNLOAD_WAYS.file]: SAFE_EXTENSION.test(container) ? container : FALLBACK_EXTENSION,
@@ -249,22 +249,22 @@ export const isDone = (entry: DownloadEntry): entry is DoneEntry =>
 export const isFailed = (entry: DownloadEntry): entry is FailedEntry =>
   entry.status.state === DOWNLOAD_STATES.failed
 
-/** Waiting its turn, being made on the server, or coming in. */
+// Waiting its turn, being made on the server, or coming in.
 export const isUnderway = (entry: DownloadEntry): entry is UnderwayEntry =>
   !isDone(entry) && !isFailed(entry)
 
-/** The bytes a finished download takes; none for the rest. */
+// The bytes a finished download takes; none for the rest.
 export const bytesOf = ({ status }: DownloadEntry): number =>
   status.state === DOWNLOAD_STATES.done ? status.bytes : 0
 
-/** The bytes the finished downloads take, together. */
+// The bytes the finished downloads take, together.
 export const usedBytesOf = (entries: readonly DownloadEntry[]): number =>
   entries.reduce((sum, entry) => sum + bytesOf(entry), 0)
 
-/** A fresh download's status, before the server has been asked anything. */
+// A fresh download's status, before the server has been asked anything.
 export const QUEUED: DownloadStatus = { state: DOWNLOAD_STATES.queued, preparing: null }
 
-/** The order the queue ran in before it had places: by when each was queued, then by place in its group. */
+// The order the queue ran in before it had places: by when each was queued, then by place in its group.
 const byStampThenOrder = (a: SavedEntry, b: SavedEntry): number =>
   a.stamp - b.stamp || a.order - b.order
 
@@ -299,11 +299,11 @@ export const entriesOf = (saved: unknown): Record<string, DownloadEntry> => {
   )
 }
 
-/** The place after every one held, for what is queued next. */
+// The place after every one held, for what is queued next.
 export const nextPlaceOf = (entries: readonly DownloadEntry[]): number =>
   entries.reduce((top, entry) => Math.max(top, entry.place), -1) + 1
 
-/** A video to download: its file, or the server's MP4 copy. */
+// A video to download: its file, or the server's MP4 copy.
 export type VideoRequest = {
   kind: typeof DOWNLOAD_KINDS.video
   media: MediaItem
@@ -313,7 +313,7 @@ export type VideoRequest = {
   order: number
 }
 
-/** A track to download, as its file or, where AVPlayer cannot decode it, as AAC. */
+// A track to download, as its file or, where AVPlayer cannot decode it, as AAC.
 export type TrackRequest = {
   kind: typeof DOWNLOAD_KINDS.track
   track: Track
@@ -324,7 +324,7 @@ export type TrackRequest = {
 
 export type DownloadRequest = VideoRequest | TrackRequest
 
-/** The media a request is for, which keys its download. */
+// The media a request is for, which keys its download.
 export const mediaIdOfRequest = (item: DownloadRequest): number =>
   item.kind === DOWNLOAD_KINDS.video ? item.media.id : item.track.id
 
@@ -339,7 +339,7 @@ type EntryOfProps = {
   place: number
 }
 
-/** A fresh download of `item`, queued at `place`. */
+// A fresh download of `item`, queued at `place`.
 export const entryOf = ({
   serverId,
   group,

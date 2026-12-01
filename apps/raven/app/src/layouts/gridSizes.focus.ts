@@ -9,12 +9,12 @@ import { TV_SIZES, tvSize } from '@/theme/tvSizes'
 
 // How a TV grid sizes its cards and rows: the gaps, the widths each grid size fits, and the captions.
 
-/** How wide the library's icon stands beside its name: the name's own size, larger. */
+// How wide the library's icon stands beside its name: the name's own size, larger.
 export const TITLE_ICON = TV_SIZES.textXl * 1.25
 
 export const GAP = TV_SIZES.space5
 
-/** A row of the list and tiles views is at least this wide, so a TV holds three. */
+// A row of the list and tiles views is at least this wide, so a TV holds three.
 export const LEAST_ROW_WIDTH = tvSize(480)
 
 export const TILE_WIDTHS = {
@@ -23,17 +23,17 @@ export const TILE_WIDTHS = {
   [CARD_SHAPES.square]: tvSize(72),
 } as const
 
-/** Room above and below each row for a card grown by focus, as Home's rows leave it. */
+// Room above and below each row for a card grown by focus, as Home's rows leave it.
 export const GROWTH_ROOM = TV_SIZES.space4
 
-/** How tall a bucket's heading row stands: the remote's control, or its title at the viewer's size. */
+// How tall a bucket's heading row stands: the remote's control, or its title at the viewer's size.
 export const headerHeightOf = (fontScale: number): number =>
   Math.max(
     TV_SIZES.controlLarge,
     linesHeightOf({ sizes: [TV_SIZES.textXl], fontScale }) + 2 * TV_SIZES.tvFocusRing,
   ) + TV_SIZES.space3
 
-/** How many rows of cards a grid size fits, and the widest a card may stand as a share of a shelf's. */
+// How many rows of cards a grid size fits, and the widest a card may stand as a share of a shelf's.
 type GridSizeFit = { rows: number; widest: number }
 
 /**
@@ -68,14 +68,14 @@ export const hasCaptionOf = (shape: CardShape): boolean => shape !== CARD_SHAPES
 
 type CaptionHeightOfProps = { shape: CardShape; captionHeight: number }
 
-/** How tall a grid card's caption stands: none for a poster. */
+// How tall a grid card's caption stands: none for a poster.
 export const captionHeightOf = ({ shape, captionHeight }: CaptionHeightOfProps): number =>
   hasCaptionOf(shape) ? captionHeight : 0
 
 type CardWidthForRowsProps = {
   shape: CardShape
   listHeight: number
-  /** How tall the card's caption stands: none for a card drawn without one. */
+  // How tall the card's caption stands: none for a card drawn without one.
   captionHeight: number
   size: GridSize
 }
@@ -99,13 +99,13 @@ export const cardWidthForRows = ({
   return Math.max(tvSize(1), Math.min(shelfWidth, pictureHeight / perWidth))
 }
 
-/** Rows drawn at once: a screen's worth of the smallest posters, with one more coming into view. */
+// Rows drawn at once: a screen's worth of the smallest posters, with one more coming into view.
 export const GRID_ROWS_AT_ONCE = 4
 
-/** How panels are laid out on a TV: the narrowest one stands, and how it is drawn. */
+// How panels are laid out on a TV: the narrowest one stands, and how it is drawn.
 type PanelFit = { least: number; scale: PanelScale }
 
-/** How a grid size draws panels on a TV: the narrowest a panel stands and its poster's width, on a 1920 point screen. */
+// How a grid size draws panels on a TV: the narrowest a panel stands and its poster's width, on a 1920 point screen.
 const PANEL_FITS = {
   [GRID_SIZES.small]: { least: 400, poster: 104 },
   [GRID_SIZES.medium]: { least: 520, poster: 136 },

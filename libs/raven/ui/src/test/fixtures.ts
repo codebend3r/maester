@@ -23,7 +23,7 @@ import {
 import type { MediaPlane } from '@/components/Player/useMediaPlane'
 import type { ActiveServer } from '@/stores/activeServer'
 
-/** A media plane that names no origin, so the video plays through the web host's own address. */
+// A media plane that names no origin, so the video plays through the web host's own address.
 export const mediaPlane = (overrides: Partial<MediaPlane> = {}): MediaPlane => ({
   access: null,
   isAwaitingTicket: false,
@@ -121,7 +121,7 @@ export const itemSummary = (overrides: Partial<ItemSummary> = {}): ItemSummary =
   ...overrides,
 })
 
-/** A matched movie in a Movies library: the file's parsed name, and the movie it is. */
+// A matched movie in a Movies library: the file's parsed name, and the movie it is.
 export const matchedMovie = (overrides: Partial<MediaItem> = {}): MediaItem =>
   mediaItem({
     title: 'Busboys',
@@ -210,7 +210,7 @@ export const playlistDetails = (overrides: Partial<PlaylistDetails> = {}): Playl
   ...overrides,
 })
 
-/** One of the account's extra servers, as the active server store holds it. */
+// One of the account's extra servers, as the active server store holds it.
 export const MELEYS = {
   serverId: '0b5f8f0e-6c55-4b8e-9d0a-1f6f3c8e2a11',
   origin: 'https://meleys.example:8443',

@@ -113,7 +113,7 @@ describe('LoudnessJobs', () => {
 
   type AddToAlbumProps = { album: string; replayGain?: AudioTags['replayGain'] }
 
-  /** Two tracks of `album` in the music library. */
+  // Two tracks of `album` in the music library.
   const addToAlbum = ({ album, replayGain }: AddToAlbumProps): number[] =>
     [1, 2].map((at) =>
       add({

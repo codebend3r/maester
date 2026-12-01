@@ -17,17 +17,17 @@ import { useModal } from '@/lib/useModal'
 
 type SheetTileProps = {
   to: string
-  /** What the link hands the page it opens, as Search's ask for the cursor. */
+  // What the link hands the page it opens, as Search's ask for the cursor.
   state?: unknown
   icon: ReactNode
   label: string
-  /** A line in very small type under the name: a pinned library's server, when there are several. */
+  // A line in very small type under the name: a pinned library's server, when there are several.
   detail?: string
   isCurrent: boolean
   onChoose: () => void
 }
 
-/** A tile of the sheet: its icon over its name, marked while its page is open. */
+// A tile of the sheet: its icon over its name, marked while its page is open.
 const SheetTile = ({ to, state, icon, label, detail, isCurrent, onChoose }: SheetTileProps) => (
   <li className={styles.item}>
     <Link
@@ -53,7 +53,7 @@ const SheetTile = ({ to, state, icon, label, detail, isCurrent, onChoose }: Shee
 
 type MoreTileProps = TabTarget & { onChoose: () => void }
 
-/** One of the sheet's pages. */
+// One of the sheet's pages.
 const MoreTile = ({ to, patterns, icon, label, onChoose }: MoreTileProps) => {
   const isCurrent = useIsCurrent(patterns)
   return (
@@ -148,18 +148,18 @@ const ServerTile = ({ server, onChoose }: ServerTileProps) => {
 
 type MoreSheetProps = {
   entries: readonly TabTarget[]
-  /** The pinned libraries, under a Pinned label. */
+  // The pinned libraries, under a Pinned label.
   pinned: readonly PinnedLibrary[]
   /**
    * The servers to switch between, under a Servers label, and each pin then names its own; none
    * where there is nothing to switch.
    */
   servers: readonly ServerEntry[]
-  /** Only for whoever may manage, under a Manage label. */
+  // Only for whoever may manage, under a Manage label.
   manageEntries: readonly TabTarget[]
-  /** Heard when the sheet closes: Escape, the scrim or its close event. */
+  // Heard when the sheet closes: Escape, the scrim or its close event.
   onClose: () => void
-  /** Heard when a tile is chosen, which leaves for its page. */
+  // Heard when a tile is chosen, which leaves for its page.
   onChoose: () => void
 }
 

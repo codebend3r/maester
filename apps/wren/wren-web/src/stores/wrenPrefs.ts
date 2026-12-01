@@ -16,11 +16,11 @@ import { useShallow } from 'zustand/react/shallow'
  * downloads' and the cellular stream's too, which the web has none of.
  */
 type WrenPrefs = WrenSharedPrefs & {
-  /** Changes any of the preferences and keeps them in this browser. */
+  // Changes any of the preferences and keeps them in this browser.
   change: (change: Partial<WrenSharedPrefs>) => void
 }
 
-/** Settings' themes, Home's order and Albums' cover size, persisted to localStorage and guarded when read. */
+// Settings' themes, Home's order and Albums' cover size, persisted to localStorage and guarded when read.
 export const useWrenPrefs = create<WrenPrefs>()(
   persist(
     (set) => ({
@@ -40,5 +40,5 @@ export const useWrenPrefs = create<WrenPrefs>()(
   ),
 )
 
-/** The theme choice Settings' Appearance keeps, read whole and redrawn only when a part of it changes. */
+// The theme choice Settings' Appearance keeps, read whole and redrawn only when a part of it changes.
 export const useThemeChoice = (): ThemeChoice => useWrenPrefs(useShallow(themeChoiceIn))

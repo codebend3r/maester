@@ -30,11 +30,11 @@ type ItemPictureFilesPathOfProps = {
   id: number
   kind: ItemImageKind
   width: ImageWidth
-  /** The picture to serve, as the item or a library's card shows it; null for none stored. */
+  // The picture to serve, as the item or a library's card shows it; null for none stored.
   image: ImageRef | null
 }
 
-/** Where on disk the picture an item shows is kept, at the width it is asked for. */
+// Where on disk the picture an item shows is kept, at the width it is asked for.
 @Injectable()
 export class ItemPictureFiles {
   constructor(

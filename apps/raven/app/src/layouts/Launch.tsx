@@ -7,7 +7,7 @@ import { NAV_KINDS, type NavKind } from '@/platform/platform'
 import { appThemeOf } from '@/theme/appTheme'
 import { TV_SIZES } from '@/theme/tvSizes'
 
-/** The mark's width as a TV opens raven, read from across the room. */
+// The mark's width as a TV opens raven, read from across the room.
 const LAUNCH_MARK_WIDTH = TV_SIZES.space8 * 4
 
 /**
@@ -23,7 +23,7 @@ const TvLaunch = ({ isReady, onShown }: LaunchProps) => (
   />
 )
 
-/** A phone or tablet opens as it always has: the splash stays until the routes are drawn, then goes. */
+// A phone or tablet opens as it always has: the splash stays until the routes are drawn, then goes.
 const SplashLaunch = ({ isReady, onShown }: LaunchProps) => {
   useEffect(() => {
     if (isReady) onShown()
@@ -31,7 +31,7 @@ const SplashLaunch = ({ isReady, onShown }: LaunchProps) => {
   return null
 }
 
-/** How each device opens raven: a TV with the mark's intro, the rest straight from the splash. */
+// How each device opens raven: a TV with the mark's intro, the rest straight from the splash.
 export const DEVICE_LAUNCHES = {
   [NAV_KINDS.focus]: TvLaunch,
   [NAV_KINDS.tabs]: SplashLaunch,

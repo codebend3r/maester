@@ -1,7 +1,7 @@
 import type { StateCreator } from 'zustand'
 import { createJSONStorage, devtools, persist } from 'zustand/middleware'
 
-/** The localStorage keys the app's stores keep their state under. */
+// The localStorage keys the app's stores keep their state under.
 export const STORE_KEYS = {
   authSession: 'raven-auth-session',
   binge: 'raven-binge',
@@ -19,21 +19,21 @@ export const STORE_KEYS = {
 
 type StoreKey = (typeof STORE_KEYS)[keyof typeof STORE_KEYS]
 
-/** A store's state, as `devtools` over `persist` hands it its `set` and `get`. */
+// A store's state, as `devtools` over `persist` hands it its `set` and `get`.
 type KeptState<S> = StateCreator<S, [['zustand/devtools', never], ['zustand/persist', unknown]]>
 
 type KeptInStorageProps<S, P> = {
   key: StoreKey
-  /** What devtools names the store. */
+  // What devtools names the store.
   name: string
   state: KeptState<S>
-  /** The part of the state kept across visits. */
+  // The part of the state kept across visits.
   keep: (state: S) => P
-  /** What of the kept part to take back, checked, since anything may sit in localStorage; all of it when left out. */
+  // What of the kept part to take back, checked, since anything may sit in localStorage; all of it when left out.
   restore?: (saved: unknown) => Partial<NoInfer<S>>
 }
 
-/** A store whose `keep` part outlives the visit in localStorage under `key`, and shows in devtools. */
+// A store whose `keep` part outlives the visit in localStorage under `key`, and shows in devtools.
 export const keptInStorage = <S, P>({
   key,
   name,

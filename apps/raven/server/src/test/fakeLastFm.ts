@@ -9,11 +9,11 @@ import {
   signed,
 } from '@/scrobbling/lastFmScrobbler'
 
-/** raven's Last.fm keys in the tests. */
+// raven's Last.fm keys in the tests.
 export const FAKE_LASTFM_KEYS: LastFmKeys = { apiKey: 'fm-key-0001', apiSecret: 'fm-secret-0001' }
 
 type FakeLastFmProps = {
-  /** The sign-in tokens Last.fm's page would hand out, each with the user who allowed raven. */
+  // The sign-in tokens Last.fm's page would hand out, each with the user who allowed raven.
   tokens?: Readonly<Record<string, string>>
 }
 
@@ -25,7 +25,7 @@ const json = ({ body, status = 200 }: JsonProps): Response =>
     headers: { [HEADERS.contentType]: CONTENT_TYPES.json },
   })
 
-/** The form fields of a call, without the signature, as Last.fm signs them. */
+// The form fields of a call, without the signature, as Last.fm signs them.
 const fieldsOf = (form: URLSearchParams): Record<string, string> =>
   Object.fromEntries([...form.entries()].filter(([name]) => name !== LASTFM_PARAMS.apiSig))
 
@@ -87,7 +87,7 @@ export const fakeLastFm = ({ tokens = {} }: FakeLastFmProps = {}) => {
 
   type SetScrobbleErrorProps = { error: number | null }
 
-  /** The error every scrobble is answered with, or null to take them. */
+  // The error every scrobble is answered with, or null to take them.
   const setScrobbleError = ({ error }: SetScrobbleErrorProps): void => {
     state.scrobbleError = error
   }

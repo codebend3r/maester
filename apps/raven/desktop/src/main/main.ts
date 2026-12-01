@@ -100,10 +100,10 @@ import { IPC_CHANNELS } from '@/shared/hostNames'
 const launchedAt = performance.now()
 
 const USER_DATA_HOOK = 'RAVEN_DESKTOP_USER_DATA'
-/** Where an older Raven kept its own sign-ins, encrypted: the page signs in now. */
+// Where an older Raven kept its own sign-ins, encrypted: the page signs in now.
 const FORMER_ACCOUNTS_DIR = 'accounts'
 
-/** What `withWindow` hands its action: the open window, and what the page asked of it. */
+// What `withWindow` hands its action: the open window, and what the page asked of it.
 type WindowActProps<A> = { window: BrowserWindow; input: A }
 
 type WindowAct<A> = (props: WindowActProps<A>) => void
@@ -112,7 +112,7 @@ type WindowAct<A> = (props: WindowActProps<A>) => void
 const OPEN_BATCH_MS = 100
 
 const platform = desktopPlatformFor({ platform: process.platform })
-/*
+/**
  * Squirrel's installer runs Raven on each install event and waits for it to exit, so such a
  * launch does its step and quits before anything starts.
  */
@@ -152,7 +152,7 @@ app.setAppLogsPath(
 // A second instance hands its files to the first and quits.
 const isPrimary = isLaunch && app.requestSingleInstanceLock()
 
-/*
+/**
  * Music plays in mpv, not in the page, so Chromium must not answer the media keys or hold
  * Now Playing for a page's media: the addon owns both (the audio spec's Now Playing spike).
  */
@@ -182,7 +182,7 @@ const startApp = (): void => {
   protocol.registerSchemesAsPrivileged([
     {
       scheme: FILE_SCHEME,
-      /*
+      /**
        * standard and secure: a media source the secure page may load; stream: `<video>` reads
        * the response as it arrives and asks for byte ranges. It does not bypass the CSP,
        * which names `raven-file:` in `media-src`.
@@ -195,7 +195,7 @@ const startApp = (): void => {
 
   const quitMark = createQuitMark({ isEnabled: true, now: () => performance.now(), write: mark })
   app.on('before-quit', quitMark.started)
-  /*
+  /**
    * Not on `quit`, after which nothing waits for a write: ahead of the quit gate's own
    * `will-quit`, which then finds the mark in the log and holds the quit while it writes.
    * So `raven-quit-ms` ends before that last flush of the log, which it does not count.
@@ -210,7 +210,7 @@ const startApp = (): void => {
     histogram: () => monitorEventLoopDelay({ resolution: 10 }),
   })
 
-  /*
+  /**
    * The server this build plays from, and the other origins its links may name it by. Each is
    * replaced by `bun build --define` with what the build was given.
    */
@@ -232,7 +232,7 @@ const startApp = (): void => {
   let currentWindow: BrowserWindow | null = null
   let windowPlayer: WindowPlayer | null = null
   let musicPlayer: MusicPlayer | null = null
-  /** The window's engines as they stand: the video player's and the music engine's. */
+  // The window's engines as they stand: the video player's and the music engine's.
   const engines = (): ClosableEngine[] => {
     const attached: (ClosableEngine | null)[] = [
       windowPlayer?.engine ?? null,
@@ -260,7 +260,7 @@ const startApp = (): void => {
     if (window === null || window.isDestroyed()) return null
     return window
   }
-  /** Runs `act` on the window while it is open; a closed window has nothing to act on. */
+  // Runs `act` on the window while it is open; a closed window has nothing to act on.
   const withWindow =
     <A>(act: WindowAct<A>) =>
     (input: A): void => {
@@ -318,7 +318,7 @@ const startApp = (): void => {
     if (event !== null) send(event)
   }
 
-  /*
+  /**
    * Resolves once the window is open. The batches deliver only after the page's `ready`,
    * which the window's page sends, so by then it has resolved.
    */
@@ -346,7 +346,7 @@ const startApp = (): void => {
     reveal()
     linksFromArgv(argv).forEach(linkBatch.push)
   })
-  /*
+  /**
    * Forge writes the scheme into macOS's Info.plist only; Windows learns it from the app. Only
    * packaged, so a development run never claims the person's links for itself.
    */
@@ -364,7 +364,7 @@ const startApp = (): void => {
   linksFromArgv(process.argv).forEach(linkBatch.push)
 
   const createService = async (): Promise<DesktopService> => {
-    /*
+    /**
      * Nothing opens an older Raven's server sessions any more, so none of the folders it removes
      * is open; their removal runs beside the stores' reads, and goes on while the window opens.
      */
@@ -394,7 +394,7 @@ const startApp = (): void => {
       warn(`Raven could not clear its old sign-ins: ${errorText(error)}`)
     })
     const grants = createGrants({ fs: { realpath, stat }, newId: randomUUID })
-    /*
+    /**
      * The page's sign in: a sign out ends what main holds on the account's behalf (`accessEnds`),
      * and a change of account reaches what keeps data per account (`accountSwitches`).
      */
@@ -407,7 +407,7 @@ const startApp = (): void => {
       },
       onEnded: () => accessEnds.notify(),
     })
-    /*
+    /**
      * Each launch starts at home; the page names the server it uses as it loads, and main takes
      * only one of the account's own (`serverDirectory.ts`).
      */
@@ -483,7 +483,7 @@ const startApp = (): void => {
     const service = createDesktopService({
       grants,
       store,
-      /*
+      /**
        * The page sends `ready` once per mount; a reload sends it again, which the batches ignore
        * and which hands the new page a fresh player port (Ruling 12).
        */
@@ -569,7 +569,7 @@ const startApp = (): void => {
       flush: shutdown.settle,
       timeoutMs: QUIT_FLUSH_MS,
       quit: () => app.quit(),
-      /*
+      /**
        * Reached when the flush timed out or the stores are still dirty; see `hardExitFor`
        * for why a live mpv means killing the process, and what that costs.
        */
@@ -590,7 +590,7 @@ const startApp = (): void => {
           }
         }
         quitMark.ended()
-        /*
+        /**
          * Neither ending runs `will-quit`, so the quit mark is written here, for as long as
          * the log is given on a normal quit.
          */
@@ -605,7 +605,7 @@ const startApp = (): void => {
     await app.whenReady()
     // Packaged, the bundle's own icon is the Dock's; unpackaged, Electron's would be.
     if (!app.isPackaged) app.dock?.setIcon(join(app.getAppPath(), `${APP_ICON}.png`))
-    /*
+    /**
      * `powerMonitor` answers only once the app is ready. A sleep stops the downloads where
      * they are, and the wake starts them again.
      */

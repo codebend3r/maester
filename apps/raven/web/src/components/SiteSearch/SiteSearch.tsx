@@ -38,20 +38,20 @@ import { useAddressSearch } from '@/lib/useSearch'
 import styles from '@/components/SiteSearch/SiteSearch.module.scss'
 import { handled } from '@/lib/handled'
 
-/** How many letters, spaces aside, the box waits for before it suggests. */
+// How many letters, spaces aside, the box waits for before it suggests.
 const SUGGEST_AFTER_LETTERS = 3
 
-/** The box dims the page only while some of it is on the screen. */
+// The box dims the page only while some of it is on the screen.
 const ON_SCREEN_MARGIN = '0px'
 
-/** How many titles the list offers; the last row opens every result. */
+// How many titles the list offers; the last row opens every result.
 const MAX_SUGGESTIONS = 8
 
-/** The query the suggestions are for: the settled text once it has enough letters, else none. */
+// The query the suggestions are for: the settled text once it has enough letters, else none.
 const suggestionQueryOf = (query: string): string =>
   query.replace(/\s+/g, '').length >= SUGGEST_AFTER_LETTERS ? query : ''
 
-/** One title the list offers: where it opens, its name, its line of facts, its poster and what its row ends with. */
+// One title the list offers: where it opens, its name, its line of facts, its poster and what its row ends with.
 type Suggestion = {
   key: string
   to: string
@@ -62,12 +62,12 @@ type Suggestion = {
   aside: ReactNode
 }
 
-/** How many scores a row ends with. */
+// How many scores a row ends with.
 const SHOWN_SCORES = 2
 
 type LeadScoresProps = { ratings: readonly Rating[]; source: RatingSource }
 
-/** A title's first scores: its library's chosen source's, else TMDB's, then the rest in a ratings panel's order. */
+// A title's first scores: its library's chosen source's, else TMDB's, then the rest in a ratings panel's order.
 const leadScores = ({ ratings, source }: LeadScoresProps): Rating[] => {
   const lead = pickScore({ ratings, source })
   return [lead, ...inSourceOrder(ratings).filter((rating) => rating !== lead)]
@@ -77,7 +77,7 @@ const leadScores = ({ ratings, source }: LeadScoresProps): Rating[] => {
 
 type SuggestionAsideProps = LeadScoresProps & { media: MediaItem | null }
 
-/** The end of a library title's row: its file's resolution, range and codec chips, then two of its scores. */
+// The end of a library title's row: its file's resolution, range and codec chips, then two of its scores.
 const SuggestionAside = ({ media, ratings, source }: SuggestionAsideProps) => (
   <span className={styles.aside}>
     {media && <PictureChips media={media} />}
@@ -128,7 +128,7 @@ const showSuggestion = ({ entry, library }: ShowSuggestionProps): Suggestion => 
 
 type ShelfSuggestionsProps = { shelf: HomeShelf; library: Library }
 
-/** A library's matches as suggestions: its shows, or its videos. */
+// A library's matches as suggestions: its shows, or its videos.
 const shelfSuggestions = ({ shelf, library }: ShelfSuggestionsProps): Suggestion[] => {
   switch (shelf.type) {
     case HOME_SHELF_TYPES.media:
@@ -144,13 +144,13 @@ const shelfSuggestions = ({ shelf, library }: ShelfSuggestionsProps): Suggestion
 
 type SuggestionsOfProps = { shelves: readonly HomeShelf[]; libraries: readonly Library[] }
 
-/** The first titles the search found, in the side menu's library order. */
+// The first titles the search found, in the side menu's library order.
 const suggestionsOf = ({ shelves, libraries }: SuggestionsOfProps): Suggestion[] =>
   withLibraries({ shelves, libraries })
     .flatMap((found) => shelfSuggestions(found))
     .slice(0, MAX_SUGGESTIONS)
 
-/** An upcoming title as a suggestion: it opens the title's Coming soon page. */
+// An upcoming title as a suggestion: it opens the title's Coming soon page.
 const upcomingSuggestion = (title: UpcomingTitle): Suggestion => ({
   key: `upcoming:${requestKeyOf(title)}`,
   to: comingSoonTitlePath(title),
@@ -175,7 +175,7 @@ type SearchScope = (typeof SEARCH_SCOPES)[keyof typeof SEARCH_SCOPES]
 
 type ScopePlan = {
   placeholder: string
-  /** What the list says while the first answer is on its way. */
+  // What the list says while the first answer is on its way.
   searching: string
   /**
    * Whether home shows every result: then the list ends with the row that
@@ -231,7 +231,7 @@ const scopeOf = (pathname: string): SearchScope =>
     ? SEARCH_SCOPES.libraries
     : SEARCH_SCOPES.upcoming
 
-/** A row of the list: a title it found, or the last row, which opens every result. */
+// A row of the list: a title it found, or the last row, which opens every result.
 const ROW_KINDS = { title: 'title', all: 'all' } as const
 
 type Row = { kind: typeof ROW_KINDS.title; suggestion: Suggestion } | { kind: typeof ROW_KINDS.all }
@@ -276,13 +276,13 @@ const rowViewOf = ({ row, query }: RowViewOfProps): ViewOf<RowViewProps> => {
 
 type NoteOfProps = { isPending: boolean; count: number; searching: string }
 
-/** What the list says under its rows while it has no title to offer. */
+// What the list says under its rows while it has no title to offer.
 const noteOf = ({ isPending, count, searching }: NoteOfProps): string | null => {
   if (count > 0) return null
   return isPending ? searching : SITE_SEARCH_COPY.nothingYet
 }
 
-/** Where the arrows move the pick: down from nothing to the first row, up from nothing to the last. */
+// Where the arrows move the pick: down from nothing to the first row, up from nothing to the last.
 type StepProps = { from: number | null; step: 1 | -1; count: number }
 
 const stepped = ({ from, step, count }: StepProps): number => {
@@ -297,10 +297,10 @@ const ARROW_STEPS = { [KEYS.arrowDown]: 1, [KEYS.arrowUp]: -1 } as const satisfi
 
 const isArrow = (key: string): key is keyof typeof ARROW_STEPS => key in ARROW_STEPS
 
-/** What a link hands Home in its state to open with the cursor in the search. */
+// What a link hands Home in its state to open with the cursor in the search.
 export const SEARCH_ASK = { isSearchAsked: true } as const
 
-/** Whether a page's state asks for the search, as `SEARCH_ASK` does. */
+// Whether a page's state asks for the search, as `SEARCH_ASK` does.
 const asksForSearch = (state: unknown): boolean => isRecord(state) && !!state.isSearchAsked
 
 type SiteSearchProps = { className?: string }

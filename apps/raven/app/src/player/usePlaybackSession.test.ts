@@ -45,7 +45,7 @@ const opened = ({
   problems = [],
 }: OpenedProps = {}): SessionState => initialSession({ modes, at, audio: null, problems })
 
-/** The attempt a state is on, which events for it must name. */
+// The attempt a state is on, which events for it must name.
 const attemptOf = (state: SessionState): number =>
   state.phase === SESSION_PHASES.failed ? -1 : state.attempt
 

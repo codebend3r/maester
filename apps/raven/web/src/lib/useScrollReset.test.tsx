@@ -13,10 +13,10 @@ import {
 import { TopCardNote, useScrollReset } from '@/lib/useScrollReset'
 import { pageWithoutLayout } from '@/test/scrolling'
 
-/** The entries the library lists, in its order: a test may deal them again. */
+// The entries the library lists, in its order: a test may deal them again.
 const listing = { entries: ['media:1', 'media:2', 'media:3'] }
 
-/** The app's shell: the hook, and the note around the outlet. */
+// The app's shell: the hook, and the note around the outlet.
 const Shell = () => {
   const { key } = useLocation()
   useScrollReset()
@@ -75,7 +75,7 @@ const setUp = ({ entries = ['/library'] }: SetUpProps = {}) => {
   )
   render(<RouterProvider router={router} />)
   const cards = () => Array.from(document.querySelectorAll<HTMLElement>('[data-entry]'))
-  /** Lays the cards out from `start` down, as a browser that has drawn them would. */
+  // Lays the cards out from `start` down, as a browser that has drawn them would.
   const layOut = (start = 0) =>
     cards().forEach((card, index) => page.place({ element: card, top: start + index * 400 }))
   const topOf = (index: number) => cards()[index]?.getBoundingClientRect().top ?? Number.NaN
@@ -95,7 +95,7 @@ describe('useScrollReset', () => {
     page.scrollTo(450)
     await act(() => router.navigate('/movie'))
     await act(() => router.navigate(-1))
-    /*
+    /**
      * The browser scrolls back as far as it was, but the cards above stood
      * in shorter than they turn out once drawn.
      */

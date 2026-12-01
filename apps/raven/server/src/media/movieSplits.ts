@@ -17,7 +17,7 @@ import { MediaRepository } from '@/media/mediaRepository'
 import { BEST_FIRST, FIRST_ITEM } from '@/media/mediaSql'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 
-/** A movie's file in a library: the card it sits on, and TMDB's own titles for the movie. */
+// A movie's file in a library: the card it sits on, and TMDB's own titles for the movie.
 type FileRow = {
   id: number
   item_id: number
@@ -34,7 +34,7 @@ const cutOf = (row: FileRow) =>
 
 type TitleOfProps = { cards: readonly DuplicateCard[] }
 
-/** A movie's title as it sorts, "The Whale" under W, from its first card. */
+// A movie's title as it sorts, "The Whale" under W, from its first card.
 const titleOf = ({ cards }: TitleOfProps): string => {
   const media = cards[0]?.entry.media
   return sortTitle(media?.item?.title ?? media?.title ?? '')
@@ -42,7 +42,7 @@ const titleOf = ({ cards }: TitleOfProps): string => {
 
 type ByTitleProps = TitleOfProps
 
-/** Movies in the order of their titles, as the listing sorts them. */
+// Movies in the order of their titles, as the listing sorts them.
 const byTitle = (a: ByTitleProps, b: ByTitleProps) =>
   titleOf(a).localeCompare(titleOf(b), undefined, { sensitivity: 'base' })
 
@@ -78,7 +78,7 @@ export class MovieSplits {
     return this.database.db
   }
 
-  /** Every file in the library that is a movie, best first, with the card its `split` puts it on. */
+  // Every file in the library that is a movie, best first, with the card its `split` puts it on.
   private files(libraryId: number): FileRow[] {
     return this.db
       .prepare<[number], FileRow>(
@@ -93,14 +93,14 @@ export class MovieSplits {
       .all(libraryId)
   }
 
-  /** The library's movie files, a list per movie, only the movies holding more than one. */
+  // The library's movie files, a list per movie, only the movies holding more than one.
   private duplicated(libraryId: number): FileRow[][] {
     return [
       ...groupBy({ items: this.files(libraryId), key: (row) => String(row.item_id) }).values(),
     ].filter((files) => files.length > 1)
   }
 
-  /** How many movies `list` lists, without reading their files or posters. */
+  // How many movies `list` lists, without reading their files or posters.
   count(libraryId: number): number {
     return this.duplicated(libraryId).length
   }
@@ -189,7 +189,7 @@ export class MovieSplits {
     return this.list({ libraryId, account })
   }
 
-  /** Puts every file of the movie in the library back on its one card. */
+  // Puts every file of the movie in the library back on its one card.
   join({ libraryId, itemId, account }: MovieSplitsJoinProps): Duplicates {
     const changed = this.db
       .prepare(

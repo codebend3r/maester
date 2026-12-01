@@ -8,7 +8,7 @@ import { POSTER_SIZES } from '@/lib/posters'
 import { sagasQuery } from '@/lib/queries'
 import styles from '@/components/SagaLink/SagaLink.module.scss'
 
-/** The most posters the card fans; a longer saga shows its first few. */
+// The most posters the card fans; a longer saga shows its first few.
 const FANNED = 3
 
 type SagaCardProps = { itemId: number; libraryId: number; saga: Saga }

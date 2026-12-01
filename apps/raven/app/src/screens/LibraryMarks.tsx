@@ -22,18 +22,18 @@ import { hrefOf } from '@/routes'
 import { LIBRARY_COPY } from '@/screens/copy'
 import { type PageFrame, PageTools, pageTabsOf } from '@/screens/PageTools'
 
-/** How many finished videos Finished lists, as the web's tab does. */
+// How many finished videos Finished lists, as the web's tab does.
 const FINISHED_LIMIT = 48
 
 type MarksNoticeOfProps = {
-  /** How many cards were read; null until the server answers. */
+  // How many cards were read; null until the server answers.
   count: number | null
   error: Error | null
   gathering: string
   empty: string
 }
 
-/** The line in place of the cards: while they are read, when the read fails, or when there are none. */
+// The line in place of the cards: while they are read, when the read fails, or when there are none.
 const marksNoticeOf = ({
   count,
   error,
@@ -47,7 +47,7 @@ const marksNoticeOf = ({
 export type MarksGridProps<P extends string> = {
   session: AppQueries
   library: LibraryRecord
-  /** The library's pages, whose toggles and Lock are the toolbar; these pages add no button of their own. */
+  // The library's pages, whose toggles and Lock are the toolbar; these pages add no button of their own.
   frame: PageFrame<P>
 }
 
@@ -57,7 +57,7 @@ type MarksPageProps<P extends string> = Pick<MarksGridProps<P>, 'library' | 'fra
   notice: PageNotice | null
 }
 
-/** A page of a library's marked videos: its cards under the library's name and the way to its other pages. */
+// A page of a library's marked videos: its cards under the library's name and the way to its other pages.
 const MarksPage = <P extends string>({
   library,
   frame,
@@ -131,7 +131,7 @@ export const FavouritesGrid = <P extends string>({
   )
 }
 
-/** A finished video as the cards read one: an older server sends no poster with it. */
+// A finished video as the cards read one: an older server sends no poster with it.
 const posterEntryOf = ({ media, poster }: HistoryEntry): PosterEntry => ({
   media,
   poster: poster ?? null,

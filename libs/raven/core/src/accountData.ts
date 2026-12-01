@@ -29,7 +29,7 @@ import { serverOriginOf } from '@/serverOrigin'
 
 export { ACCOUNT_REST_PATH, ACCOUNT_RPC_PATH, POSTGREST } from '@/accountData/postgrest'
 
-/** The account's tables in its Supabase database, under PostgREST's `/rest/v1`. */
+// The account's tables in its Supabase database, under PostgREST's `/rest/v1`.
 export const ACCOUNT_TABLES = {
   servers: 'account_servers',
   serverNames: 'server_names',
@@ -37,19 +37,19 @@ export const ACCOUNT_TABLES = {
   profiles: 'profiles',
 } as const
 
-/** The database functions the account's client reads rows from. */
+// The database functions the account's client reads rows from.
 export const ACCOUNT_RPCS = {
-  /** The caller's pinned libraries in their order: their own list, or the owner's while they follow it. */
+  // The caller's pinned libraries in their order: their own list, or the owner's while they follow it.
   myPins: 'my_library_pins',
-  /** Whether the caller keeps a pin list of their own instead of following the owner's. */
+  // Whether the caller keeps a pin list of their own instead of following the owner's.
   pinsAreCustom: 'my_pins_are_custom',
-  /** Replaces the caller's pins with an ordered list; a member keeps it as their own from then on. */
+  // Replaces the caller's pins with an ordered list; a member keeps it as their own from then on.
   setPins: 'set_library_pins',
-  /** Puts the caller back on the owner's pins. */
+  // Puts the caller back on the owner's pins.
   resetPins: 'reset_library_pins',
 } as const
 
-/** The argument `set_library_pins` takes its list in. */
+// The argument `set_library_pins` takes its list in.
 const SET_PINS_ARGS = { pins: 'pins' } as const
 
 /**
@@ -59,7 +59,7 @@ const SET_PINS_ARGS = { pins: 'pins' } as const
  */
 export const ACCOUNT_DATA_REFRESH_MS = 30_000
 
-/** The columns the clients send and filter on, as the tables name them. */
+// The columns the clients send and filter on, as the tables name them.
 export const ACCOUNT_COLUMNS = {
   id: 'id',
   serverId: 'server_id',
@@ -76,7 +76,7 @@ export const ACCOUNT_COLUMNS = {
   avatar: 'avatar',
 } as const
 
-/** A server row read back in the contract's names: PostgREST renames `alias:column`. */
+// A server row read back in the contract's names: PostgREST renames `alias:column`.
 const SERVER_ROWS = {
   select: [
     ACCOUNT_COLUMNS.id,
@@ -102,25 +102,25 @@ const PIN_ROWS = {
   guard: isLibraryPin,
 } as const satisfies RowsRead<LibraryPin>
 
-/** A server name row read back in the contract's names. */
+// A server name row read back in the contract's names.
 const SERVER_NAME_ROWS = {
   select: [`serverId:${ACCOUNT_COLUMNS.serverId}`, ACCOUNT_COLUMNS.name].join(','),
   guard: isServerName,
 } as const satisfies RowsRead<ServerName>
 
-/** The account's preferences row read back in the contract's names. */
+// The account's preferences row read back in the contract's names.
 const PREFERENCES_ROWS = {
   select: `showPinServers:${ACCOUNT_COLUMNS.showPinServers}`,
   guard: isAccountPreferences,
 } as const satisfies RowsRead<AccountPreferences>
 
-/** The account's profile row read back in the contract's names. */
+// The account's profile row read back in the contract's names.
 const PROFILE_ROWS = {
   select: [ACCOUNT_COLUMNS.username, ACCOUNT_COLUMNS.avatar].join(','),
   guard: isProfile,
 } as const satisfies RowsRead<Profile>
 
-/** Why a write to the account's rows was refused: before it was sent, or for matching no row of the account's. */
+// Why a write to the account's rows was refused: before it was sent, or for matching no row of the account's.
 const ACCOUNT_DATA_PROBLEMS = {
   name: 'A server name must be 1 to 80 characters with no hidden characters.',
   origin: 'A server address must be an http or https origin.',
@@ -146,7 +146,7 @@ type DeviceCodeProps = { code: string }
 // What `device_sign_in_request` answers: the device's name, or null for a code that does not stand.
 const isDeviceName = nullable(isString)
 
-/** `name` as `cleanName` tidies it, refused before it is sent when it will not do. */
+// `name` as `cleanName` tidies it, refused before it is sent when it will not do.
 const cleanNameOrThrow = (name: string): string => {
   const cleaned = cleanName(name)
   if (cleaned === null) {
@@ -155,7 +155,7 @@ const cleanNameOrThrow = (name: string): string => {
   return cleaned
 }
 
-/** `origin` as `serverOriginOf` reads it, refused before it is sent when it is no origin. */
+// `origin` as `serverOriginOf` reads it, refused before it is sent when it is no origin.
 const cleanOriginOrThrow = (origin: string): string => {
   const cleaned = serverOriginOf(origin)
   if (cleaned === null) {
@@ -164,7 +164,7 @@ const cleanOriginOrThrow = (origin: string): string => {
   return cleaned
 }
 
-/** `username` trimmed, null for one left empty, refused before it is sent when it will not do. */
+// `username` trimmed, null for one left empty, refused before it is sent when it will not do.
 const cleanUsernameOrThrow = (typed: string | null): string | null => {
   const { username, problem } = typedUsernameOf(typed ?? '')
   if (problem !== null) {
@@ -176,7 +176,7 @@ const cleanUsernameOrThrow = (typed: string | null): string | null => {
   return username
 }
 
-/** `avatar` as it is, refused before it is sent when the database would not keep it. */
+// `avatar` as it is, refused before it is sent when the database would not keep it.
 const checkedAvatarOrThrow = (avatar: string | null): string | null => {
   if (avatar === null || isAvatarDataUrl(avatar)) return avatar
   throw new ApiError({ status: HTTP_STATUSES.badRequest, message: ACCOUNT_DATA_PROBLEMS.avatar })
@@ -184,7 +184,7 @@ const checkedAvatarOrThrow = (avatar: string | null): string | null => {
 
 type ProfileColumn = typeof ACCOUNT_COLUMNS.username | typeof ACCOUNT_COLUMNS.avatar
 
-/** The columns a profile change writes: only the parts it names. */
+// The columns a profile change writes: only the parts it names.
 const profileRowOf = ({
   username,
   avatar,
@@ -193,11 +193,11 @@ const profileRowOf = ({
   ...(avatar === undefined ? {} : { [ACCOUNT_COLUMNS.avatar]: checkedAvatarOrThrow(avatar) }),
 })
 
-/** Whether a profile write was refused for a username another account already goes by, in any case. */
+// Whether a profile write was refused for a username another account already goes by, in any case.
 export const isUsernameTaken = (error: unknown): boolean =>
   error instanceof ApiError && error.status === HTTP_STATUSES.conflict
 
-/** The one row a write answered with, or a 404 when no row of the caller's matched. */
+// The one row a write answered with, or a 404 when no row of the caller's matched.
 const writtenRow = <T>([row]: readonly T[]): T => {
   if (row === undefined) {
     throw new ApiError({ status: HTTP_STATUSES.notFound, message: ACCOUNT_DATA_PROBLEMS.notFound })
@@ -215,7 +215,7 @@ export const createAccountDataClient = (props: CreatePostgrestProps) => {
   const rest = createPostgrest(props)
 
   return {
-    /** The account's extra servers, oldest first. */
+    // The account's extra servers, oldest first.
     listServers: (): Promise<AccountServer[]> =>
       rest.list({
         table: ACCOUNT_TABLES.servers,
@@ -223,7 +223,7 @@ export const createAccountDataClient = (props: CreatePostgrestProps) => {
         orderBy: ACCOUNT_COLUMNS.addedAt,
       }),
 
-    /** Adds a server by its id, with its name tidied and its address read as `serverOriginOf` reads it. */
+    // Adds a server by its id, with its name tidied and its address read as `serverOriginOf` reads it.
     addServer: async ({ serverId, name, origin }: AddServerProps): Promise<AccountServer> => {
       const cleanedOrigin = cleanOriginOrThrow(origin)
       return writtenRow(
@@ -239,7 +239,7 @@ export const createAccountDataClient = (props: CreatePostgrestProps) => {
       )
     },
 
-    /** Gives one of the account's servers a new name. */
+    // Gives one of the account's servers a new name.
     renameServer: async ({ id, name }: RenameServerProps): Promise<AccountServer> =>
       writtenRow(
         await rest.update({
@@ -250,11 +250,11 @@ export const createAccountDataClient = (props: CreatePostgrestProps) => {
         }),
       ),
 
-    /** Takes a server off the account, and with it every pin on that server. */
+    // Takes a server off the account, and with it every pin on that server.
     removeServer: ({ id }: RemoveServerProps): Promise<void> =>
       rest.remove({ table: ACCOUNT_TABLES.servers, where: { [ACCOUNT_COLUMNS.id]: id } }),
 
-    /** The names the account gave servers it keeps no row for, oldest first. */
+    // The names the account gave servers it keeps no row for, oldest first.
     listServerNames: (): Promise<ServerName[]> =>
       rest.list({
         table: ACCOUNT_TABLES.serverNames,
@@ -262,7 +262,7 @@ export const createAccountDataClient = (props: CreatePostgrestProps) => {
         orderBy: ACCOUNT_COLUMNS.namedAt,
       }),
 
-    /** Names a server the account keeps no row for (its home one), or names it again. */
+    // Names a server the account keeps no row for (its home one), or names it again.
     nameServer: async ({ serverId, name }: NameServerProps): Promise<ServerName> =>
       writtenRow(
         await rest.upsert({
@@ -276,7 +276,7 @@ export const createAccountDataClient = (props: CreatePostgrestProps) => {
         }),
       ),
 
-    /** The account's preferences, or the defaults for one that never changed them. */
+    // The account's preferences, or the defaults for one that never changed them.
     readPreferences: async (): Promise<AccountPreferences> => {
       const [row] = await rest.list({
         table: ACCOUNT_TABLES.preferences,
@@ -286,7 +286,7 @@ export const createAccountDataClient = (props: CreatePostgrestProps) => {
       return row ?? DEFAULT_ACCOUNT_PREFERENCES
     },
 
-    /** Writes the account's preferences, making its row the first time. */
+    // Writes the account's preferences, making its row the first time.
     setPreferences: async ({ showPinServers }: SetPreferencesProps): Promise<AccountPreferences> =>
       writtenRow(
         await rest.upsert({
@@ -297,7 +297,7 @@ export const createAccountDataClient = (props: CreatePostgrestProps) => {
         }),
       ),
 
-    /** The account's profile, or an empty one for an account that never set one. */
+    // The account's profile, or an empty one for an account that never set one.
     readProfile: async (): Promise<Profile> => {
       const [row] = await rest.list({
         table: ACCOUNT_TABLES.profiles,
@@ -336,7 +336,7 @@ export const createAccountDataClient = (props: CreatePostgrestProps) => {
       return rows.map(({ serverId, libraryId, pinnedAt }) => ({ serverId, libraryId, pinnedAt }))
     },
 
-    /** Whether the account keeps a pin list of its own; false while it follows the owner's, and always for the owner. */
+    // Whether the account keeps a pin list of its own; false while it follows the owner's, and always for the owner.
     pinsAreCustom: (): Promise<boolean> =>
       rest.rpc({ name: ACCOUNT_RPCS.pinsAreCustom, args: {}, guard: isBoolean }),
 
@@ -357,12 +357,12 @@ export const createAccountDataClient = (props: CreatePostgrestProps) => {
       })
     },
 
-    /** Puts the account back on the owner's pins, which it then follows; the owner's own list stays. */
+    // Puts the account back on the owner's pins, which it then follows; the owner's own list stays.
     resetPins: async (): Promise<void> => {
       await rest.rpc({ name: ACCOUNT_RPCS.resetPins, args: {}, guard: isBoolean })
     },
 
-    /** The name of the device showing `code`, or null for a code that is unknown, spent or past its time. */
+    // The name of the device showing `code`, or null for a code that is unknown, spent or past its time.
     deviceSignInRequest: ({ code }: DeviceCodeProps): Promise<string | null> =>
       rest.rpc({
         name: DEVICE_SIGN_IN_RPCS.request,
@@ -370,7 +370,7 @@ export const createAccountDataClient = (props: CreatePostgrestProps) => {
         guard: isDeviceName,
       }),
 
-    /** Signs the device showing `code` in as this account; false when the code no longer stands. */
+    // Signs the device showing `code` in as this account; false when the code no longer stands.
     approveDeviceSignIn: ({ code }: DeviceCodeProps): Promise<boolean> =>
       rest.rpc({
         name: DEVICE_SIGN_IN_RPCS.approve,
@@ -384,7 +384,7 @@ export type AccountDataClient = ReturnType<typeof createAccountDataClient>
 
 type AccountDataClientsForProps = Pick<CreatePostgrestProps, 'accessToken' | 'fetch'>
 
-/** The Supabase project a client reads: the address and key the server's auth config names. */
+// The Supabase project a client reads: the address and key the server's auth config names.
 type AccountProject = Pick<CreatePostgrestProps, 'supabaseUrl' | 'publishableKey'>
 
 /**

@@ -10,14 +10,14 @@ import { RATING_COLOURS, type Palette, type Sizes } from '@/theme/appTheme'
 import { translucent } from '@/theme/translucent'
 import { useTheme } from '@/theme/useTheme'
 
-/** How much of the raised colour covers the backdrop under the scores, as the web's glass. */
+// How much of the raised colour covers the backdrop under the scores, as the web's glass.
 const PANEL_ALPHA = 0.72
 
-/** How thick a score's bar and the lines around the cells stand. */
+// How thick a score's bar and the lines around the cells stand.
 const TRACK_HEIGHT = 3
 const BORDER_WIDTH = 1
 
-/** The panel at an item page's size, or cut down to a row's, as a saga's movies show theirs. */
+// The panel at an item page's size, or cut down to a row's, as a saga's movies show theirs.
 export const RATING_PANEL_SIZES = { full: 'full', mini: 'mini' } as const
 
 type RatingPanelSize = (typeof RATING_PANEL_SIZES)[keyof typeof RATING_PANEL_SIZES]
@@ -31,7 +31,7 @@ const PANEL_LOOKS = { run: 'run', twoUp: 'twoUp', mini: 'mini' } as const
 
 type PanelLook = (typeof PANEL_LOOKS)[keyof typeof PANEL_LOOKS]
 
-/** The web's 30rem, under which its panel lays its cells out two to a line. */
+// The web's 30rem, under which its panel lays its cells out two to a line.
 const TWO_UP_BELOW = 30 * 16
 
 type PanelLookOfProps = { size: RatingPanelSize; width: number }
@@ -42,7 +42,7 @@ const panelLookOf = ({ size, width }: PanelLookOfProps): PanelLook => {
   return PANEL_LOOKS.run
 }
 
-/** The lengths a panel of one look is drawn with, from the scale it is drawn at. */
+// The lengths a panel of one look is drawn with, from the scale it is drawn at.
 type PanelMetrics = {
   value: number
   label: number
@@ -50,11 +50,11 @@ type PanelMetrics = {
   paddingVertical: number
   paddingHorizontal: number
   radius: number
-  /** Whether the panel spans its column, as a two-up grid does, or hugs its cells. */
+  // Whether the panel spans its column, as a two-up grid does, or hugs its cells.
   alignSelf: 'stretch' | 'flex-start'
-  /** Whether the cells wrap onto more lines; a row's panel keeps to one so the row's height holds. */
+  // Whether the cells wrap onto more lines; a row's panel keeps to one so the row's height holds.
   flexWrap: 'wrap' | 'nowrap'
-  /** A cell's width: half the panel two up, else at least the web's cell. */
+  // A cell's width: half the panel two up, else at least the web's cell.
   cell: { width: `${number}%` } | { minWidth: number }
 }
 
@@ -98,7 +98,7 @@ type DividersOfProps = { index: number }
 
 type Dividers = { isLeft: boolean; isTop: boolean }
 
-/** Which lines a cell draws between it and the cells before it: two up, the second column's and the second line's. */
+// Which lines a cell draws between it and the cells before it: two up, the second column's and the second line's.
 const DIVIDERS = {
   [PANEL_LOOKS.run]: ({ index }: DividersOfProps) => ({ isLeft: index > 0, isTop: false }),
   [PANEL_LOOKS.twoUp]: ({ index }: DividersOfProps) => ({
@@ -110,7 +110,7 @@ const DIVIDERS = {
 
 type MiniPanelHeightOfProps = { sizes: Sizes; fontScale: number }
 
-/** How tall a panel on one line stands at the text size the viewer set, for a row that holds one. */
+// How tall a panel on one line stands at the text size the viewer set, for a row that holds one.
 const miniPanelHeightOf = ({ sizes, fontScale }: MiniPanelHeightOfProps): number => {
   const metrics = PANEL_METRICS[PANEL_LOOKS.mini](sizes)
   return (
@@ -122,10 +122,10 @@ const miniPanelHeightOf = ({ sizes, fontScale }: MiniPanelHeightOfProps): number
   )
 }
 
-/** The gap a row card keeps above its small panel, which `rowRatingsHeightOf` counts. */
+// The gap a row card keeps above its small panel, which `rowRatingsHeightOf` counts.
 const rowRatingsGapOf = (sizes: Sizes): number => sizes.space1
 
-/** A card's scores; a card that carries none has none. */
+// A card's scores; a card that carries none has none.
 const ratingsOf = (card: Pick<ShelfCard, 'ratings'>): readonly Rating[] => card.ratings ?? []
 
 type RowRatingsHeightOfProps = {
@@ -236,7 +236,7 @@ const RatingCell = ({ rating, dividers, styles }: RatingCellProps) => {
 
 type RatingPanelProps = {
   ratings: readonly Rating[]
-  /** The scale it is drawn at: the touch layouts' `SIZES`, or a TV's `TV_SIZES`. */
+  // The scale it is drawn at: the touch layouts' `SIZES`, or a TV's `TV_SIZES`.
   sizes: Sizes
   size: RatingPanelSize
 }
@@ -271,7 +271,7 @@ export const RatingPanel = ({ ratings, sizes, size }: RatingPanelProps) => {
 
 type RowRatingsProps = { card: Pick<ShelfCard, 'ratings'>; sizes: Sizes }
 
-/** A row card's small panel under its words, `rowRatingsHeightOf`'s gap above it; nothing with no score. */
+// A row card's small panel under its words, `rowRatingsHeightOf`'s gap above it; nothing with no score.
 export const RowRatings = ({ card, sizes }: RowRatingsProps) => {
   const ratings = ratingsOf(card)
   return (

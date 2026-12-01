@@ -7,7 +7,7 @@ type Listener = () => void
  * never keeps the rest from hearing it.
  */
 export type AccountSignal = {
-  /** Returns the function that stops listening. */
+  // Returns the function that stops listening.
   listen: (listener: Listener) => () => void
   notify: () => void
 }

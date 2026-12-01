@@ -2,13 +2,13 @@ import { type ApiClient, FINISHED_AT, type Track } from '@raven/core'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { AUDIO_STATES, useAudioQueue } from '@/stores/audioQueue'
 
-/** How much further a listen gets before the history hears of it again, in seconds. */
+// How much further a listen gets before the history hears of it again, in seconds.
 export const LISTEN_REPORT_STEP_S = 15
 
-/** How near its top a track must be to count as starting over, in seconds. */
+// How near its top a track must be to count as starting over, in seconds.
 const TOP_S = 1
 
-/** One sitting with a track: which track, its id once the server answers, and how far it got. */
+// One sitting with a track: which track, its id once the server answers, and how far it got.
 type Listen = {
   trackId: number
   id: Promise<number | null>
@@ -18,7 +18,7 @@ type Listen = {
 
 type ReportProps = { api: ApiClient; listen: Listen }
 
-/** Tells the history how far `listen` got, when it got further than it last said; the listen as reported. */
+// Tells the history how far `listen` got, when it got further than it last said; the listen as reported.
 const report = ({ api, listen }: ReportProps): Listen => {
   if (listen.furthest <= listen.reported) return listen
   const position = listen.furthest

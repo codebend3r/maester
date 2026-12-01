@@ -18,7 +18,7 @@ type Heard = { type: string; listener: Parameters<NativeEventSource['addEventLis
 
 type Made = SourceRequest & { heard: Heard[]; isClosed: boolean }
 
-/** Event sources that record how each was made and what listens, and can be made to speak. */
+// Event sources that record how each was made and what listens, and can be made to speak.
 const fakeSources = () => {
   const made: Made[] = []
   type CreateSourceProps = SourceRequest
@@ -46,7 +46,7 @@ const fakeSources = () => {
   return { made, createSource, say, open }
 }
 
-/** A clock that runs what is scheduled only when told, and records each wait. */
+// A clock that runs what is scheduled only when told, and records each wait.
 const fakeClock = () => {
   const waits: Array<{ ms: number; run: () => void; isCancelled: boolean }> = []
   const schedule: Schedule = ({ run, ms }) => {
@@ -66,7 +66,7 @@ const fakeClock = () => {
   return { waits, schedule, pending, runNext }
 }
 
-/** The app in the foreground, which a test can send to the background and back. */
+// The app in the foreground, which a test can send to the background and back.
 const fakeApp = () => {
   const state = { isForeground: true, onChange: (_isForeground: boolean) => {}, isWatched: false }
   const app: AppActivity = {

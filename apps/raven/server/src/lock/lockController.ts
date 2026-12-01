@@ -26,7 +26,7 @@ export class LockController {
     return this.lock.state({ request })
   }
 
-  /** `{ pin }`: opens every locked library for this browser, to the owner once accounts are ready. */
+  // `{ pin }`: opens every locked library for this browser, to the owner once accounts are ready.
   @ForViewers()
   @StrictlyLimited()
   @Post('unlock')

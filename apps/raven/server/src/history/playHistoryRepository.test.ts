@@ -277,10 +277,10 @@ const STATEMENTS = {
     stores({ database }).history.reportListen({ account: another, id: 1, position: 9 }),
 } as const satisfies Record<string, Read>
 
-/** A step over the history, by its alias or its name. */
+// A step over the history, by its alias or its name.
 const HISTORY_STEP = /^[A-Z-]+ (h|play_history)\b/
 
-/** An entry found by its id, or by its account's index, never every entry. */
+// An entry found by its id, or by its account's index, never every entry.
 const BY_KEY =
   /^SEARCH (h|play_history) USING (INTEGER PRIMARY KEY \(rowid[<=]\?\)|(COVERING )?INDEX play_history_account \(account_id=\? AND rowid[<=]\?\))/
 

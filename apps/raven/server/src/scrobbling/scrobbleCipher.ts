@@ -9,7 +9,7 @@ const IV_BYTES = 12
 
 const TAG_BYTES = 16
 
-/** What each key derived from the one secret is for, so neither can stand in for the other. */
+// What each key derived from the one secret is for, so neither can stand in for the other.
 const KEY_USES = { seal: 'raven scrobble tokens', sign: 'raven scrobble sign-in state' } as const
 
 type KeyUse = (typeof KEY_USES)[keyof typeof KEY_USES]
@@ -46,7 +46,7 @@ export class ScrobbleCipher {
     return [iv, cipher.getAuthTag(), sealed].map((part) => part.toString('base64url')).join('.')
   }
 
-  /** The plain value, or null for one this key did not seal for `context`. */
+  // The plain value, or null for one this key did not seal for `context`.
   open({ sealed, context }: ScrobbleCipherOpenProps): string | null {
     const [iv, tag, body, ...rest] = sealed.split('.').map((part) => Buffer.from(part, 'base64url'))
     if (iv === undefined || tag === undefined || body === undefined || rest.length > 0) return null
@@ -61,7 +61,7 @@ export class ScrobbleCipher {
     }
   }
 
-  /** `text`'s HMAC-SHA256 under the signing key, in base64url. */
+  // `text`'s HMAC-SHA256 under the signing key, in base64url.
   sign(text: string): string {
     return createHmac('sha256', this.keys[KEY_USES.sign]).update(text).digest('base64url')
   }

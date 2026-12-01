@@ -6,9 +6,9 @@ import { themedStyles } from '@/theme/wrenTheme'
 const useStyles = themedStyles(() => ({ fill: { flex: 1 } }))
 
 type ListFrameProps = {
-  /** The frame's look beyond filling its parent, such as the page's ground. */
+  // The frame's look beyond filling its parent, such as the page's ground.
   style?: StyleProp<ViewStyle>
-  /** The list, given the style that sizes it. */
+  // The list, given the style that sizes it.
   children: (style: StyleProp<ViewStyle>) => ReactNode
 }
 

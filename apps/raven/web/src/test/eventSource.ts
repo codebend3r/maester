@@ -24,14 +24,14 @@ export class FakeEventSource extends EventTarget {
     this.readyState = FakeEventSource.CLOSED
   }
 
-  /** What the server would send, as JSON. */
+  // What the server would send, as JSON.
   send(data: unknown): void {
     this.dispatchEvent(
       new MessageEvent(SERVER_STREAM_EVENTS.message, { data: JSON.stringify(data) }),
     )
   }
 
-  /** The stream dropping, then the browser reconnecting. */
+  // The stream dropping, then the browser reconnecting.
   reconnect(): void {
     this.readyState = FakeEventSource.CONNECTING
     this.dispatchEvent(new Event(SERVER_STREAM_EVENTS.error))
@@ -39,7 +39,7 @@ export class FakeEventSource extends EventTarget {
     this.dispatchEvent(new Event(SERVER_STREAM_EVENTS.open))
   }
 
-  /** The browser giving up, as Chrome does when a reconnect is refused with a 401: closed, and no retry. */
+  // The browser giving up, as Chrome does when a reconnect is refused with a 401: closed, and no retry.
   end(): void {
     this.readyState = FakeEventSource.CLOSED
     this.dispatchEvent(new Event(SERVER_STREAM_EVENTS.error))

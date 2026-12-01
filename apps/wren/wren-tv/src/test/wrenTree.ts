@@ -11,7 +11,7 @@ import { SignIn } from '@/screens/SignIn'
 import { WrenTvTabs } from '@/shell/WrenTvTabs'
 import { WrenTvRoot } from '@/WrenTvRoot'
 
-/** Wren on TV's route tree as `app/` lays it out, for `renderRouter`. */
+// Wren on TV's route tree as `app/` lays it out, for `renderRouter`.
 export const WREN_TREE = {
   _layout: WrenTvRoot,
   '(tabs)/_layout': WrenTvTabs,

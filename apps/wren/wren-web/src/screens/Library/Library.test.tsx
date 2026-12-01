@@ -16,7 +16,7 @@ const ALBUMS_MARK = 'Albums is showing'
 
 type RenderLibraryProps = { formFactor?: FormFactor }
 
-/** Library beside the pages its rows and its search open. */
+// Library beside the pages its rows and its search open.
 const renderLibrary = ({ formFactor = FORM_FACTORS.tablet }: RenderLibraryProps = {}) =>
   renderWithProviders({
     ui: (

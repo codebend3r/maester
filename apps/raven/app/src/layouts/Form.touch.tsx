@@ -23,7 +23,7 @@ import { FormMasthead } from '@/layouts/FormMasthead'
 import { SIZES } from '@/theme/appTheme'
 import { useTheme } from '@/theme/useTheme'
 
-/** How wide the mark stands over a form. */
+// How wide the mark stands over a form.
 const LOGO_WIDTH = SIZES.space6
 
 const Form = ({ title, children }: FormProps) => {
@@ -102,10 +102,10 @@ const FormButton = ({ label, onPress, tone, isDisabled = false }: FormButtonProp
   )
 }
 
-/** A phone signs in under the thumb, with its keyboard and its password manager: it shows no code. */
+// A phone signs in under the thumb, with its keyboard and its password manager: it shows no code.
 const NoScanPanel = () => null
 
-/** The phone and tablet form: one column under the thumb, lifted clear of the keyboard. */
+// The phone and tablet form: one column under the thumb, lifted clear of the keyboard.
 export const touchForm: FormKit = {
   Form,
   Field,

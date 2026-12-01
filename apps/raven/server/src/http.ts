@@ -1,22 +1,22 @@
-/** Header names raven uses beyond `@shared/server`'s `HEADERS`, in lower case as Node hands incoming ones over. */
+// Header names raven uses beyond `@shared/server`'s `HEADERS`, in lower case as Node hands incoming ones over.
 export const RAVEN_HEADERS = {
-  /** nginx's own: `no` passes a response on as it comes. */
+  // nginx's own: `no` passes a response on as it comes.
   accelBuffering: 'x-accel-buffering',
 } as const
 
-/** A request header as one string: its values joined as one header would list them, trimmed, and empty when absent. */
+// A request header as one string: its values joined as one header would list them, trimmed, and empty when absent.
 export const headerOf = (value: string | string[] | undefined): string =>
   (Array.isArray(value) ? value.join(',') : (value ?? '')).trim()
 
-/** Content types raven sends or reads beyond `@shared/server`'s `CONTENT_TYPES`. */
+// Content types raven sends or reads beyond `@shared/server`'s `CONTENT_TYPES`.
 export const RAVEN_CONTENT_TYPES = {
   anyImage: 'image/*',
   jpeg: 'image/jpeg',
   png: 'image/png',
   mp4: 'video/mp4',
-  /** An AAC track in an `.m4a`, as the transcode cache keeps it. */
+  // An AAC track in an `.m4a`, as the transcode cache keeps it.
   audioMp4: 'audio/mp4',
-  /** An HLS media segment of fragmented MP4; its init segment goes as `mp4`. */
+  // An HLS media segment of fragmented MP4; its init segment goes as `mp4`.
   segment: 'video/iso.segment',
 } as const
 

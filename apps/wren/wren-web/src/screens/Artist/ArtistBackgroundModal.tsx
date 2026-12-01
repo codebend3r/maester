@@ -13,7 +13,7 @@ import { BottomSheet } from '@/ui/BottomSheet/BottomSheet'
 import { WrenIcon } from '@/ui/WrenIcon/WrenIcon'
 import styles from '@/screens/Artist/ArtistBackgroundModal.module.scss'
 
-/** Where the options are, by the status of the query that finds them: still found, not found, or found. */
+// Where the options are, by the status of the query that finds them: still found, not found, or found.
 const PICKER_STATES = {
   loading: 'pending',
   failed: 'error',
@@ -23,7 +23,7 @@ const PICKER_STATES = {
 type PickerState = (typeof PICKER_STATES)[keyof typeof PICKER_STATES]
 
 type Choosing = {
-  /** The option worn, by its key; null for the default photo. */
+  // The option worn, by its key; null for the default photo.
   chosen: string | null
   isPending: boolean
   onChoose: (key: string | null) => void
@@ -43,14 +43,14 @@ function PickerFailed() {
 }
 
 type OptionProps = Choosing & {
-  /** The option's key, or null for the default photo. */
+  // The option's key, or null for the default photo.
   optionKey: string | null
-  /** What it is called aloud where what it draws says nothing: a picture. */
+  // What it is called aloud where what it draws says nothing: a picture.
   label?: string
   children: ReactNode
 }
 
-/** One choice in the grid, marked while it is the one worn. */
+// One choice in the grid, marked while it is the one worn.
 function Option({ optionKey, chosen, isPending, onChoose, label, children }: OptionProps) {
   const isWorn = chosen === optionKey
   return (
@@ -115,7 +115,7 @@ const NO_OPTIONS: readonly ArtistBackgroundOption[] = []
 
 type PickerProps = { artistId: number; onClose: () => void }
 
-/** The options, asked for while the sheet is up, and the choice sent when one is pressed. */
+// The options, asked for while the sheet is up, and the choice sent when one is pressed.
 function Picker({ artistId, onClose }: PickerProps) {
   const backgrounds = useQuery(queries.artistBackgroundsQuery(artistId))
   const choose = useChooseArtistBackground({

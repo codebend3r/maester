@@ -25,10 +25,10 @@ import styles from '@/screens/Design/Design.module.scss'
 const COPY = DESIGN_COPY.components
 const SAMPLES = DESIGN_COPY.samples
 
-/** A press that does nothing: the page shows how a piece looks, not what it does. */
+// A press that does nothing: the page shows how a piece looks, not what it does.
 const NOOP = (): void => undefined
 
-/** The sample control's choices, by key. */
+// The sample control's choices, by key.
 const SORTS = { title: 'title', artist: 'artist', year: 'year' } as const
 
 type Sort = (typeof SORTS)[keyof typeof SORTS]
@@ -39,7 +39,7 @@ const SORT_CHOICES = [
   { key: SORTS.year, label: SAMPLES.choices.third },
 ] as const
 
-/** The sample chip row's choices, by key. */
+// The sample chip row's choices, by key.
 const CHIPS = { all: 'all', albums: 'albums', songs: 'songs' } as const
 
 type Chip = (typeof CHIPS)[keyof typeof CHIPS]
@@ -240,7 +240,7 @@ function IconSet() {
   )
 }
 
-/** The kit's pieces, each in the states a page puts it in. */
+// The kit's pieces, each in the states a page puts it in.
 export function ComponentsSection() {
   return (
     <DesignSection id={SECTION_IDS.components} intro={COPY.intro}>

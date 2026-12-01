@@ -31,7 +31,7 @@ type ReportOneProps = {
   isIntersecting: boolean
 }
 
-/** happy-dom's IntersectionObserver never reports; this one reports when the test's policy says. */
+// happy-dom's IntersectionObserver never reports; this one reports when the test's policy says.
 class FakeIntersectionObserver {
   readonly root = null
   readonly rootMargin: string
@@ -50,7 +50,7 @@ class FakeIntersectionObserver {
     return [...this.#targets]
   }
 
-  /** One callback for those of `targets` this observer watches, and none when it watches none. */
+  // One callback for those of `targets` this observer watches, and none when it watches none.
   report({ targets, isIntersecting }: ReportProps): void {
     const entries = targets
       .filter((target) => this.#targets.has(target))
@@ -89,7 +89,7 @@ class FakeIntersectionObserver {
   }
 }
 
-/** A report on one element is an act() of its own, so the update it causes lands as a test expects. */
+// A report on one element is an act() of its own, so the update it causes lands as a test expects.
 const reportOne = ({ observer, target, isIntersecting }: ReportOneProps): void => {
   if (!observer.targets.includes(target)) return
   act(() => observer.report({ targets: [target], isIntersecting }))
@@ -122,7 +122,7 @@ export const watchIntersections = ({ reporting }: WatchIntersectionsProps): (() 
   }
 }
 
-/** Whether elements observed from now on start on the screen, where the fake reports on observe. */
+// Whether elements observed from now on start on the screen, where the fake reports on observe.
 export const startOnScreen = (isOnScreen: boolean): void => {
   watching.isOnScreen = isOnScreen
 }
@@ -132,16 +132,16 @@ type MoveOnScreenProps = {
   isOnScreen: boolean
 }
 
-/** Scrolls `target` onto the screen or off it. */
+// Scrolls `target` onto the screen or off it.
 export const moveOnScreen = ({ target, isOnScreen }: MoveOnScreenProps): void =>
   watching.observers.forEach((observer) =>
     reportOne({ observer, target, isIntersecting: isOnScreen }),
   )
 
-/** Waits for the reports on what just mounted, as a test that reads a picture at once needs. */
+// Waits for the reports on what just mounted, as a test that reads a picture at once needs.
 export const reported = (): Promise<void> => act(async () => {})
 
-/** Scrolls every watched element onto the screen, as a listener nearing a list's end does. */
+// Scrolls every watched element onto the screen, as a listener nearing a list's end does.
 export const reachEnds = async (): Promise<void> => {
   await act(async () => {
     watching.observers.forEach((observer) =>

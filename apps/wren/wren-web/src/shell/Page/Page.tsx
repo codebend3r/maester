@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import styles from '@/shell/Page/Page.module.scss'
 
 type PageProps = {
-  /** How the page lays out what it holds, when it is more than a column with the page's gap. */
+  // How the page lays out what it holds, when it is more than a column with the page's gap.
   className?: string
   children: ReactNode
 }

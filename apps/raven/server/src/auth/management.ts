@@ -11,7 +11,7 @@ import { AdminService } from '@/admin/adminService'
 import { AuthSessions, accountOf } from '@/auth/authSessions'
 import { AUTH_STATE } from '@/auth/effectiveAuth'
 
-/** Whether the account is the owner, approved: who manages raven once accounts are ready. */
+// Whether the account is the owner, approved: who manages raven once accounts are ready.
 export const isApprovedOwner = (account: Account): boolean =>
   account.status === MEMBER_STATUSES.approved && account.isOwner
 
@@ -34,7 +34,7 @@ export class Management {
     @Inject(AuthSessions) private readonly sessions: Pick<AuthSessions, 'callerOf'>,
   ) {}
 
-  /** Whether this server still manages by the admin password: accounts are off. */
+  // Whether this server still manages by the admin password: accounts are off.
   isLegacy(): boolean {
     return this.auth.state === AUTH_CONFIG_STATES.off
   }

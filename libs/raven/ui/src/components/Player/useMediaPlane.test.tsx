@@ -12,7 +12,7 @@ import { api } from '@/test/api'
 
 const lan: MediaOrigin = { kind: 'lan', url: 'https://lan.example' }
 const publicOrigin: MediaOrigin = { kind: 'public', url: 'https://public.example' }
-/** Every two minutes, as the README says the page renews an account ticket. */
+// Every two minutes, as the README says the page renews an account ticket.
 const REFRESH_MS = 2 * 60_000
 
 const apiWithTickets = (getMediaTicket: typeof api.getMediaTicket) => ({ ...api, getMediaTicket })
@@ -33,7 +33,7 @@ const pickOrigin = (origin: MediaOrigin) =>
 
 const flushMicrotasks = () => new Promise<void>((resolve) => queueMicrotask(resolve))
 
-/** TanStack hands its notifications to a zero timer, so flush it as well as the promises. */
+// TanStack hands its notifications to a zero timer, so flush it as well as the promises.
 const advance = (ms: number) =>
   act(async () => {
     jest.advanceTimersByTime(ms)

@@ -3,7 +3,7 @@ import { COMMON_COPY } from '@/lib/copy'
 import styles from '@/components/Skeleton/Skeleton.module.scss'
 import { CARD_PICTURES, type CardPicture } from '@/lib/cardPictures'
 
-/** What a stand-in stands in for: a picture, a line of type at one size, or a button. */
+// What a stand-in stands in for: a picture, a line of type at one size, or a button.
 const SHAPES = {
   poster: styles.poster,
   frame: styles.frame,
@@ -16,7 +16,7 @@ const SHAPES = {
   button: styles.button,
 } as const
 
-/** How much of its row a line takes, so a run of them reads as ragged text. */
+// How much of its row a line takes, so a run of them reads as ragged text.
 const WIDTHS = {
   most: styles.most,
   half: styles.half,
@@ -42,7 +42,7 @@ export const Bone = ({ shape, width }: BoneProps) => (
 
 type SkeletonCardProps = { picture: CardPicture }
 
-/** A card on its way: its picture, a line for its title and one for its facts. */
+// A card on its way: its picture, a line for its title and one for its facts.
 const SkeletonCard = ({ picture }: SkeletonCardProps) => (
   <li className={styles.card}>
     <Bone shape={picture} />
@@ -64,7 +64,7 @@ export const SkeletonCards = ({ picture, count = 12 }: SkeletonCardsProps) =>
   Array.from({ length: count }, (_, index) => <SkeletonCard key={index} picture={picture} />)
 
 type SkeletonPanelProps = {
-  /** The real card's layout class, so the stand-in takes its size and places its lines as it does. */
+  // The real card's layout class, so the stand-in takes its size and places its lines as it does.
   className: string
   children: ReactNode
 }

@@ -12,56 +12,56 @@ import { primaryVersion } from '@/items'
 import { toQueryString } from '@/query'
 import { type Infer, isBoolean, object, optional } from '@/schema'
 
-/** An address in the app, from its root. */
+// An address in the app, from its root.
 export type AppPath = `/${string}`
 
-/** The app's pages that raven names from outside a page's own links: the desktop menu and links. */
+// The app's pages that raven names from outside a page's own links: the desktop menu and links.
 export const PAGE_PATHS = {
   settings: '/settings',
   shortcuts: '/shortcuts',
   watch: '/watch',
 } as const
 
-/** The page that plays a video. */
+// The page that plays a video.
 export const watchPageOf = (mediaId: number): AppPath => `${PAGE_PATHS.watch}/${mediaId}`
 
-/** A library's page, on its opening tab. */
+// A library's page, on its opening tab.
 export const libraryPath = (libraryId: number): AppPath => `/libraries/${libraryId}`
 
 type LibraryTabPathProps = { libraryId: number; tab: string }
 
-/** One of a library's other tabs, each its own address beneath the library's. */
+// One of a library's other tabs, each its own address beneath the library's.
 export const libraryTabPath = ({ libraryId, tab }: LibraryTabPathProps): AppPath =>
   `${libraryPath(libraryId)}/${tab}`
 
-/** A person's page. */
+// A person's page.
 export const personPath = (personId: number): AppPath => `/people/${personId}`
 
-/** An album's page. */
+// An album's page.
 export const albumPath = (albumId: number): AppPath => `/albums/${albumId}`
 
-/** An artist's page. */
+// An artist's page.
 export const artistPath = (artistId: number): AppPath => `/artists/${artistId}`
 
-/** A playlist's page. */
+// A playlist's page.
 export const playlistPath = (playlistId: number): AppPath => `/playlists/${playlistId}`
 
-/** A movie's page. */
+// A movie's page.
 export const moviePath = (itemId: number): AppPath => `/movies/${itemId}`
 
-/** A show's page. */
+// A show's page.
 export const showPath = (itemId: number): AppPath => `/shows/${itemId}`
 
-/** An episode's page. */
+// An episode's page.
 export const episodePath = (itemId: number): AppPath => `/episodes/${itemId}`
 
 type SeasonPathProps = { showId: number; season: number }
 
-/** A season's page, by its show and number. */
+// A season's page, by its show and number.
 export const seasonPath = ({ showId, season }: SeasonPathProps): AppPath =>
   `${showPath(showId)}/seasons/${season}`
 
-/** Where an item's page lives, or null for one that has no page of its own. */
+// Where an item's page lives, or null for one that has no page of its own.
 export const itemPath = (item: ItemSummary): AppPath | null => {
   if (item.type === ITEM_TYPES.movie) return moviePath(item.id)
   if (item.type === ITEM_TYPES.show) return showPath(item.id)
@@ -95,7 +95,7 @@ export const inLibrary = ({ page, libraryId, file = null }: InLibraryProps): App
     ...(file == null ? {} : { file: String(file) }),
   })}`
 
-/** A whole-number id an address's query carries, or null for anything else. */
+// A whole-number id an address's query carries, or null for anything else.
 export const queryId = (value: string | null): number | null => {
   const id = Number(value ?? '')
   return value != null && value !== '' && Number.isInteger(id) ? id : null
@@ -106,14 +106,14 @@ type ShownCardProps = {
   chosen: MediaItem | undefined
 }
 
-/** The card a page shows: the chosen file's, else the movie's own while it has files, else Play's. */
+// The card a page shows: the chosen file's, else the movie's own while it has files, else Play's.
 const shownCard = ({ everyCard, chosen }: ShownCardProps): string | null => {
   if (chosen) return chosen.card
   if (everyCard.some((version) => version.card == null)) return null
   return primaryVersion(everyCard)?.card ?? null
 }
 
-/** What a movie's or an episode's page shows of its files. */
+// What a movie's or an episode's page shows of its files.
 type LibraryFiles = {
   versions: MediaItem[]
   everyCard: MediaItem[]
@@ -160,7 +160,7 @@ type EpisodeBackPathProps = {
   libraryId: number
 }
 
-/** Where an episode's page leads back to: its season, else its show, else its library. */
+// Where an episode's page leads back to: its season, else its show, else its library.
 export const episodeBackPath = ({ item, libraryId }: EpisodeBackPathProps): AppPath => {
   if (!item.show) return libraryPath(libraryId)
   return item.season == null
@@ -197,10 +197,10 @@ const isWatchState = object({
 
 export type WatchState = Infer<typeof isWatchState>
 
-/** A link within the app: the address, and for the player the video handed over in router state. */
+// A link within the app: the address, and for the player the video handed over in router state.
 export type AppLink = { to: AppPath; state?: WatchState }
 
-/** A link to the player, which always hands the video over. */
+// A link to the player, which always hands the video over.
 export type WatchLink = Required<AppLink>
 
 type WatchLinkProps = {
@@ -209,11 +209,11 @@ type WatchLinkProps = {
   upNext?: WatchState['upNext']
   played?: WatchState['upNext']
   shuffledFrom?: ViewingSession | null
-  /** Whether the video plays from the beginning rather than from where it stopped. */
+  // Whether the video plays from the beginning rather than from where it stopped.
   isFromStart?: boolean
 }
 
-/** How many videos a link remembers as played, so its router state stays small. */
+// How many videos a link remembers as played, so its router state stays small.
 const PLAYED_KEPT = 50
 
 /**
@@ -245,7 +245,7 @@ type QueueLinkProps = {
   queue: readonly MediaItem[]
 }
 
-/** The link to play the first of a shuffled `queue`, with the rest after it; null for an empty queue. */
+// The link to play the first of a shuffled `queue`, with the rest after it; null for an empty queue.
 export const queueLink = ({ queue }: QueueLinkProps): WatchLink | null => {
   const [media, ...upNext] = queue
   return media ? watchLink({ media, session: { kind: SESSION_KINDS.queue }, upNext }) : null
@@ -253,7 +253,7 @@ export const queueLink = ({ queue }: QueueLinkProps): WatchLink | null => {
 
 type ReadWatchStateProps = {
   state: unknown
-  /** null for an address that names no video. */
+  // null for an address that names no video.
   id: number | null
 }
 
@@ -264,7 +264,7 @@ type ReadWatchStateProps = {
 export const readWatchState = ({ state, id }: ReadWatchStateProps): WatchState | null =>
   isWatchState(state) && state.media.id === id ? state : null
 
-/** Where a card goes: an item's page, or straight to the player. */
+// Where a card goes: an item's page, or straight to the player.
 export const CARD_DESTINATIONS = { page: 'page', player: 'player' } as const
 
 export type CardDestination =
@@ -273,7 +273,7 @@ export type CardDestination =
       item: ItemSummary
       path: AppPath
       libraryId: number
-      /** The file Play starts, named for a card a movie was split onto; null otherwise. */
+      // The file Play starts, named for a card a movie was split onto; null otherwise.
       file: number | null
     }
   | { kind: typeof CARD_DESTINATIONS.player; media: MediaItem }
@@ -305,7 +305,7 @@ type CardLinkProps = {
   hasPages: boolean
 }
 
-/** A card's destination as a link: the page's address in its library, or the player's with the video handed over. */
+// A card's destination as a link: the page's address in its library, or the player's with the video handed over.
 export const cardLink = ({ media, hasPages }: CardLinkProps): AppLink => {
   const destination = cardDestination({ media, hasPages })
   switch (destination.kind) {

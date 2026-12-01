@@ -1,4 +1,4 @@
-/*
+/**
  * Wren theme objects. Works for React Native (StyleSheet) and web (CSS-in-JS).
  * Source of truth: tokens.json. Keep the two in sync.
  */
@@ -90,7 +90,7 @@ export const size = {
   tabletPlayerBar: 84,
 } as const;
 
-/** Tablet layout kicks in at this shortest-side width. */
+// Tablet layout kicks in at this shortest-side width.
 export const breakpoints = { tablet: 744 } as const;
 
 export function getTheme(scheme: ColorScheme) {

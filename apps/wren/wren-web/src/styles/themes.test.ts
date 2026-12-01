@@ -8,13 +8,13 @@ const stylesheet = await Bun.file(GLOBALS).text()
 
 const blocks = parseThemes(stylesheet)
 
-/** A token's name as the apps key it: `--color-surface-2` is `surface2`. */
+// A token's name as the apps key it: `--color-surface-2` is `surface2`.
 const appKeyOf = (name: string): string =>
   name.replace('--color-', '').replace(/-(\w)/g, (_dash, letter: string) => letter.toUpperCase())
 
 const RGB = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)(?:[ ,/]+([\d.]+)(%?))?\)$/
 
-/** A colour written either way, `rgb(4 8 7 / 66%)` or `rgba(4,8,7,0.66)`, as one comparable value. */
+// A colour written either way, `rgb(4 8 7 / 66%)` or `rgba(4,8,7,0.66)`, as one comparable value.
 const colourOf = (value: string): string => {
   const [, red, green, blue, alpha = '1', percent = ''] = RGB.exec(value) ?? []
   if (red === undefined) return value.toLowerCase()

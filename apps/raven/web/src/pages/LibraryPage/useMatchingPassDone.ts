@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { afterMatchingPass } from '@raven/ui/headless'
 import { handled } from '@/lib/handled'
 
-/** How often a listing reads again while something in it is still on its way. */
+// How often a listing reads again while something in it is still on its way.
 export const POLL_MS = 3000
 
 export const anyPending = (items: readonly MediaItem[]): boolean =>

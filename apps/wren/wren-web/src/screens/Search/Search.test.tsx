@@ -30,7 +30,7 @@ const TOP_SONG = KIT_COPY.labelled({
   value: AIRBAG.title,
 })
 
-/** What puts the browser's IntersectionObserver back after a test that paged. */
+// What puts the browser's IntersectionObserver back after a test that paged.
 type Mocks = { restoreIntersections: (() => void) | null }
 
 const mocks: Mocks = { restoreIntersections: null }
@@ -54,7 +54,7 @@ const renderSearch = ({ formFactor = FORM_FACTORS.phone }: RenderSearchProps = {
 
 const box = () => screen.getByRole('searchbox', { name: SEARCH_COPY.label })
 
-/** Types into the box and presses Enter, so the search runs at once. */
+// Types into the box and presses Enter, so the search runs at once.
 const searchFor = async (text: string) => {
   await userEvent.clear(box())
   await userEvent.type(box(), `${text}{Enter}`)

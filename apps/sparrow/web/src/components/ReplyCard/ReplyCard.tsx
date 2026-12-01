@@ -12,7 +12,7 @@ import { useChat } from '@/stores/chat'
 
 type VerdictProps = { reply: Reply; expected: CaseTurn }
 
-/** How a finished reply measured up to its case message's expectations. */
+// How a finished reply measured up to its case message's expectations.
 const Verdict = ({ reply, expected }: VerdictProps) => {
   const verdict = checkTurn({
     turn: expected,
@@ -38,7 +38,7 @@ const Verdict = ({ reply, expected }: VerdictProps) => {
 
 type ReplyCardProps = { reply: Reply }
 
-/** One of sparrow's answers: the work behind it, its text, and whatever it asks of you. */
+// One of sparrow's answers: the work behind it, its text, and whatever it asks of you.
 export const ReplyCard = ({ reply }: ReplyCardProps) => {
   const pick = useChat((state) => state.pick)
   const press = useChat((state) => state.press)

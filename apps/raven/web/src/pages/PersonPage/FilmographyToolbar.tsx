@@ -18,7 +18,7 @@ const count = new Intl.NumberFormat()
 
 type TabSearchProps = { address: URLSearchParams; tab: FilmographyTab }
 
-/** The address of tab `tab`, the rest of `address` kept: All's is the page's own, with no `?credits=`. */
+// The address of tab `tab`, the rest of `address` kept: All's is the page's own, with no `?credits=`.
 const tabSearch = ({ address, tab }: TabSearchProps): string => {
   const next = new URLSearchParams(address)
   if (tab === FILMOGRAPHY_TAB_NAMES.all) next.delete(PAGE_PARAMS.credits)

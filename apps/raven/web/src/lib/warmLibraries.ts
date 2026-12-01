@@ -1,10 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { type ListedLibrary, isCacheable, prefetchListing } from '@/lib/libraryListing'
 
-/** The breather between one library and the next, so reading them all never crowds out what the person is doing. */
+// The breather between one library and the next, so reading them all never crowds out what the person is doing.
 const GAP_MS = 1_500
 
-/** How long the browser may stay busy before a library is read anyway. */
+// How long the browser may stay busy before a library is read anyway.
 const IDLE_TIMEOUT_MS = 10_000
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
@@ -25,7 +25,7 @@ const visible = (): Promise<void> =>
       )
     : Promise.resolve()
 
-/** Resolves once the tab is showing and the browser has nothing better to do. */
+// Resolves once the tab is showing and the browser has nothing better to do.
 const untilIdle = async (): Promise<void> => {
   await visible()
   await pause(GAP_MS)

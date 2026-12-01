@@ -36,7 +36,7 @@ import {
 
 import { FILMS, NAS } from '@/test/homeServer'
 
-/** A music library on the test server. */
+// A music library on the test server.
 export const MUSIC: Library = {
   ...FILMS,
   id: 5,
@@ -83,7 +83,7 @@ export const OK_COMPUTER: AlbumSummary = {
 
 type TrackForProps = { id: number; title: string; disc: number; number: number }
 
-/** A track of OK Computer. */
+// A track of OK Computer.
 const trackFor = ({ id, title, disc, number }: TrackForProps): Track => ({
   id,
   libraryId: MUSIC.id,
@@ -126,7 +126,7 @@ const RADIOHEAD_PAGE: ArtistDetails = {
   isFavourite: false,
 }
 
-/** An audiobooks library on the test server. */
+// An audiobooks library on the test server.
 const BOOKS: Library = {
   ...FILMS,
   id: 6,
@@ -134,7 +134,7 @@ const BOOKS: Library = {
   settings: { ...FILMS.settings, kind: LIBRARY_KINDS.audiobooks },
 }
 
-/** A book of three chapters, each ten minutes long, the last named by its place alone. */
+// A book of three chapters, each ten minutes long, the last named by its place alone.
 export const DUNE_BOOK: Track = {
   ...AIRBAG,
   id: 201,
@@ -155,7 +155,7 @@ const DUNE_MARKERS: MediaMarkers = {
   ],
 }
 
-/** Airbag's lyrics, timed: the second line is sung from 12 s. */
+// Airbag's lyrics, timed: the second line is sung from 12 s.
 export const AIRBAG_LYRICS: Lyrics = {
   kind: LYRICS_KINDS.synced,
   source: LYRICS_SOURCES.sidecar,
@@ -166,7 +166,7 @@ export const AIRBAG_LYRICS: Lyrics = {
   ],
 }
 
-/** Paranoid Android's lyrics, with no times. */
+// Paranoid Android's lyrics, with no times.
 export const PARANOID_LYRICS = {
   kind: LYRICS_KINDS.plain,
   source: LYRICS_SOURCES.lrclib,
@@ -186,7 +186,7 @@ export const MIXTAPE: PlaylistSummary = {
 
 const MIXTAPE_PAGE: PlaylistDetails = { playlist: MIXTAPE, tracks: [AIRBAG, PARANOID, LUCKY] }
 
-/** Another account's playlist, shared: the account may play and copy it, never change it. */
+// Another account's playlist, shared: the account may play and copy it, never change it.
 export const THEIR_MIX: PlaylistSummary = {
   ...MIXTAPE,
   id: 5,
@@ -199,7 +199,7 @@ export const THEIR_MIX: PlaylistSummary = {
 
 const THEIR_MIX_PAGE: PlaylistDetails = { playlist: THEIR_MIX, tracks: [LUCKY, AIRBAG] }
 
-/** The id the test server gives a playlist it makes. */
+// The id the test server gives a playlist it makes.
 export const NEW_PLAYLIST_ID = 9
 
 const TRACKS: readonly Track[] = [AIRBAG, PARANOID, LUCKY, DUNE_BOOK]
@@ -224,12 +224,12 @@ const ANSWERS: Record<string, unknown> = {
 
 type WriteKeyOfProps = { method: string; path: string }
 
-/** A write as the test server knows it: its method and its path. */
+// A write as the test server knows it: its method and its path.
 const writeKeyOf = ({ method, path }: WriteKeyOfProps): string => `${method} ${path}`
 
 const ok = (body: unknown): Answer => ({ status: STATUSES.ok, body })
 
-/** Mixtape's page holding the tracks `body` names, in its order, or a refusal. */
+// Mixtape's page holding the tracks `body` names, in its order, or a refusal.
 const mixtapeWith = (body: unknown): Answer => {
   if (!isPlaylistTracksChange(body)) return NOT_FOUND
   const tracks = body.mediaIds.flatMap((id) => TRACKS.filter((track) => track.id === id))
@@ -319,7 +319,7 @@ const WRITES: Record<string, (body: unknown) => Answer> = {
 
 type AnswerForProps = { method: string; path: string; body: unknown }
 
-/** What the server answers `method` at `path` with, sent `body`. */
+// What the server answers `method` at `path` with, sent `body`.
 const answerFor = ({ method, path, body }: AnswerForProps): Answer => {
   if (method !== HTTP_METHODS.get) return WRITES[writeKeyOf({ method, path })]?.(body) ?? NOT_FOUND
   const read = ANSWERS[path]
@@ -329,9 +329,9 @@ const answerFor = ({ method, path, body }: AnswerForProps): Answer => {
 const bodyOf = (body: string | undefined): unknown => (body === undefined ? null : JSON.parse(body))
 
 type MusicApiProps = {
-  /** Hears every request, writes and reads, as it is made. */
+  // Hears every request, writes and reads, as it is made.
   hear?: (request: HeardRequest) => void
-  /** Answers each write once it resolves, so a test can look while the server is busy. */
+  // Answers each write once it resolves, so a test can look while the server is busy.
   writes?: () => Promise<void>
 }
 

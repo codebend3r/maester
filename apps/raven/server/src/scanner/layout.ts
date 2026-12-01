@@ -35,7 +35,7 @@ type WithTitleRootsProps = {
   layout: FolderLayout
 }
 
-/** The walk's files, each rooted at the folder its titles sit in. */
+// The walk's files, each rooted at the folder its titles sit in.
 export const withTitleRoots = ({ files, kind, layout }: WithTitleRootsProps): FoundFile[] =>
   files.map((file) => ({
     ...file,
@@ -49,10 +49,10 @@ type LayoutsOfProps = {
   layout: FolderLayout
 }
 
-/** What one of a library's paths is, by its files. */
+// What one of a library's paths is, by its files.
 type FoundLayout = { path: string; layout: PathLayout; groups: number }
 
-/** What each library path is, from files rooted at their library paths: the walk's, or the index's. */
+// What each library path is, from files rooted at their library paths: the walk's, or the index's.
 export const layoutsOf = ({ roots, files, kind, layout }: LayoutsOfProps): FoundLayout[] =>
   roots.map((root) => {
     const groups = files
@@ -89,16 +89,16 @@ export const indexedLayoutsOf = ({
   return layoutsOf({ roots: roots.filter((root) => held.has(root)), files, kind, layout })
 }
 
-/** A file as the index has it, for reading its place again. */
+// A file as the index has it, for reading its place again.
 export type LayoutRow = { id: number; path: string; folder: string; fileName: string }
 
-/** What a relayout changes: files' folders, and the Fix match places that move or go. */
+// What a relayout changes: files' folders, and the Fix match places that move or go.
 export type RelayoutPlan = {
   moves: Array<{ id: number; folder: string }>
   overrides: Array<{ from: string; to: string | null }>
 }
 
-/** Where a Fix match can be kept for a file: its title's place, and its own. */
+// Where a Fix match can be kept for a file: its title's place, and its own.
 type FixPlaces = { title: string; own: string }
 
 type FixPlacesOfProps = {
@@ -117,11 +117,11 @@ const fixPlacesOf = ({ kind, file }: FixPlacesOfProps): FixPlaces => {
   return { title: file.folder === '' ? own : file.folder, own }
 }
 
-/** The places that hold a file: one at a title root, its title's and its own elsewhere. */
+// The places that hold a file: one at a title root, its title's and its own elsewhere.
 const placesIn = (places: FixPlaces): string[] =>
   places.title === places.own ? [places.own] : [places.title, places.own]
 
-/** What becomes of one Fix match: it stays where it is, goes, or moves to one new place. */
+// What becomes of one Fix match: it stays where it is, goes, or moves to one new place.
 const FIX_FATES = { stays: 'stays', goes: 'goes', moves: 'moves' } as const
 
 type FixFate = { from: string } & (

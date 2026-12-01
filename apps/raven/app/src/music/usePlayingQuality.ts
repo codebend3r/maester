@@ -6,7 +6,7 @@ import { playingQualityOf } from '@/layouts/musicRows'
 
 type UsePlayingQualityProps = { track: Track | null }
 
-/** The format and quality line of what plays, as the layouts draw it; null until its source is made. */
+// The format and quality line of what plays, as the layouts draw it; null until its source is made.
 export const usePlayingQuality = ({ track }: UsePlayingQualityProps): PlayingQuality | null => {
   const quality = usePlayedQuality({ track })
   return quality === null ? null : playingQualityOf(quality)

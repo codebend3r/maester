@@ -13,7 +13,7 @@ const queue = () => useAudioQueue.getState()
 
 const songs = () => useSongProgress.getState().songs
 
-/** What the browser kept, as localStorage holds it. */
+// What the browser kept, as localStorage holds it.
 const kept = (): string => window.localStorage.getItem(SONG_PROGRESS_KEY) ?? ''
 
 type PlayToProps = { position: number }

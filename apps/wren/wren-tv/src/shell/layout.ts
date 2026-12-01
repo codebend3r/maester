@@ -9,10 +9,10 @@ import { columnsFitting } from '@/ui/grid'
  */
 export const PAGE_WIDTH = Dimensions.get('window').width - SPACE.gutter * 2
 
-/** The width a tab's content has, beside the folded sidebar. */
+// The width a tab's content has, beside the folded sidebar.
 const CONTENT_WIDTH = PAGE_WIDTH - SIZE.sidebarClosed
 
-/** How many tiles a tab's `TileGrid` fits to a row, beside the folded sidebar. */
+// How many tiles a tab's `TileGrid` fits to a row, beside the folded sidebar.
 export const TAB_TILE_COLUMNS = columnsFitting({
   width: CONTENT_WIDTH,
   tile: SIZE.tile,

@@ -6,7 +6,7 @@ import { useAuthSession } from '@/stores/authSession'
 
 const UNREACHABLE = { kind: SIGN_IN_ERRORS.unreachable } as const
 
-/*
+/**
  * Supabase's answer to a failed sign-in, as the error Wren says, in the apps' kinds. Their `full`
  * and `notAdded` are of their server list, which the web has none of, so it never says them.
  */
@@ -21,7 +21,7 @@ const failureOf = async (error: AuthError): Promise<SignInError> => {
     : { kind: SIGN_IN_ERRORS.refused, message: error.message }
 }
 
-/*
+/**
  * The auth client, asked for through the server's config: read again when the last read failed,
  * so a sign-in pressed once raven is back in reach goes through. Null when raven or its accounts
  * cannot be reached.
@@ -34,7 +34,7 @@ const authClient = async () => {
 
 type SignInProps = { email: string; password: string }
 
-/** Signs the raven account in with its email and password; null once in, else why it failed. */
+// Signs the raven account in with its email and password; null once in, else why it failed.
 export const signIn = async ({ email, password }: SignInProps): Promise<SignInError | null> => {
   try {
     const client = await authClient()

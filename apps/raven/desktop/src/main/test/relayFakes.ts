@@ -27,14 +27,14 @@ export type Answer = {
 
 const servers: Server[] = []
 
-/** A `node:http` server for a relay, closed by `closeRelayServers`. */
+// A `node:http` server for a relay, closed by `closeRelayServers`.
 export const loopbackServer = (handler: RequestListener): Server => {
   const server = createServer(handler)
   servers.push(server)
   return server
 }
 
-/** Closes every loopback server the relays set up so far: each relay test file runs it after each test. */
+// Closes every loopback server the relays set up so far: each relay test file runs it after each test.
 export const closeRelayServers = (): void => {
   servers.splice(0).forEach((server) => {
     server.closeAllConnections()
@@ -47,10 +47,10 @@ export const refusalBody = (reason: string) => JSON.stringify({ reason, message:
 export type AnswerProps = { heard: Heard; count: number }
 
 type SetupProps = {
-  /** What the upstream sends back; one that throws or rejects is a fetch that failed to connect. */
+  // What the upstream sends back; one that throws or rejects is a fetch that failed to connect.
   answer?: (input: AnswerProps) => Answer | Promise<Answer>
   outcomes?: TicketOutcome[]
-  /** One load at a time, as the video relay keeps, unless a test asks for the music relay's two. */
+  // One load at a time, as the video relay keeps, unless a test asks for the music relay's two.
   capacity?: number
 }
 

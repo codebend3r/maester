@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 type UseStoresLoadedProps = {
-  /** Reads what the app keeps on the device; a store that cannot be read starts empty. */
+  // Reads what the app keeps on the device; a store that cannot be read starts empty.
   load: () => Promise<void>
 }
 

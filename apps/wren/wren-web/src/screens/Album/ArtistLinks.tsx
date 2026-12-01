@@ -6,7 +6,7 @@ import styles from '@/screens/Album/ArtistLinks.module.scss'
 
 type ArtistLinksProps = { artists: readonly ArtistCredit[] }
 
-/** An album's artists in red under its title, each a link to the artist's page. */
+// An album's artists in red under its title, each a link to the artist's page.
 export function ArtistLinks({ artists }: ArtistLinksProps) {
   return (
     <ul className={styles.links}>

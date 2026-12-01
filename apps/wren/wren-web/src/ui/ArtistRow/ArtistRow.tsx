@@ -11,7 +11,7 @@ type ArtistRowProps = Press & {
   picture: Cover | null
 }
 
-/** An artist in a list: their circle, their name, and what they hold with the zeros left out. */
+// An artist in a list: their circle, their name, and what they hold with the zeros left out.
 export function ArtistRow({ name, albumCount, trackCount, picture, ...press }: ArtistRowProps) {
   const counts = countsLineOf({ albums: albumCount, tracks: trackCount })
   return (

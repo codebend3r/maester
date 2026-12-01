@@ -8,7 +8,7 @@ type FileItemProps = {
   file: ReleaseFile
 }
 
-/** A release file as one list item: its label and its size, linking to the download. */
+// A release file as one list item: its label and its size, linking to the download.
 export const fileItem = ({ file }: FileItemProps): HTMLElement =>
   el({
     tag: 'li',

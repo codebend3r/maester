@@ -14,10 +14,10 @@ import { dayShuffle, interleaved } from '@/music/mixOrder'
 import { MusicRepository } from '@/music/musicRepository'
 import { SimilarArtists } from '@/music/similarArtists'
 
-/** A track played this recently is left out of a radio. */
+// A track played this recently is left out of a radio.
 const RESTING_MS = 24 * 60 * 60 * 1000
 
-/** What a radio's seed came to: found, nothing by that id, or in a library the caller has not unlocked. */
+// What a radio's seed came to: found, nothing by that id, or in a library the caller has not unlocked.
 export const RADIO_OUTCOMES = { found: 'found', missing: 'missing', locked: 'locked' } as const
 
 export type RadioAnswer =
@@ -30,20 +30,20 @@ type SeedLookup =
   | { outcome: typeof RADIO_OUTCOMES.missing }
   | { outcome: typeof RADIO_OUTCOMES.locked }
 
-/** A track the caller may hear, by `m`, that the account has not played in the last day. */
+// A track the caller may hear, by `m`, that the account has not played in the last day.
 const CANDIDATE = `${LISTENABLE}
                    AND NOT EXISTS (SELECT 1 FROM plays pl
                                     WHERE pl.account_id = @account AND pl.media_id = m.id
                                       AND pl.kind = @played AND pl.played_at >= @since)`
 
-/** Tracks crediting any of `@artists`. */
+// Tracks crediting any of `@artists`.
 const BY_ARTISTS = `SELECT DISTINCT ta.media_id AS id
                       FROM track_artists ta
                       JOIN media m ON m.id = ta.media_id
                      WHERE ta.artist_id IN (SELECT value FROM json_each(@artists)) AND ${CANDIDATE}
                      ORDER BY ta.media_id`
 
-/** Tracks of an album that shares a genre with the seed's albums, `@albums`. */
+// Tracks of an album that shares a genre with the seed's albums, `@albums`.
 const BY_GENRE = `SELECT t.media_id AS id
                     FROM tracks t
                     JOIN albums a ON a.id = t.album_id
@@ -69,7 +69,7 @@ type RadioIdsProps = {
   params?: Record<string, string>
 }
 
-/** The tiers a radio fills from, each dealt by a key of its own. */
+// The tiers a radio fills from, each dealt by a key of its own.
 const TIERS = { artist: 'artist', similar: 'similar', genre: 'genre', library: 'library' } as const
 
 /**
@@ -87,7 +87,7 @@ type OthersProps = { sql: string; tier: string; params?: Record<string, string> 
 
 type RoundRobinProps = { groups: readonly (readonly number[])[] }
 
-/** The first of each group, then the second of each, and so on. */
+// The first of each group, then the second of each, and so on.
 const roundRobin = ({ groups }: RoundRobinProps): number[] =>
   Array.from({ length: Math.max(0, ...groups.map((group) => group.length)) }, (_, at) =>
     groups.flatMap((group) => group[at] ?? []),
@@ -95,7 +95,7 @@ const roundRobin = ({ groups }: RoundRobinProps): number[] =>
 
 type FilledFromProps = { tiers: readonly (() => number[])[]; picked: readonly number[] }
 
-/** Each tier's new tracks in turn until the radio is full, asking no tier after that. */
+// Each tier's new tracks in turn until the radio is full, asking no tier after that.
 const filledFrom = ({ tiers, picked }: FilledFromProps): readonly number[] => {
   const [tier, ...rest] = tiers
   if (tier === undefined || picked.length >= MIX_LIMITS.tracks) return picked
@@ -127,7 +127,7 @@ export class Radio {
     return this.database.db
   }
 
-  /** Whether `libraryId` is a music library: a seed in any other names no radio. */
+  // Whether `libraryId` is a music library: a seed in any other names no radio.
   private isMusic(libraryId: number): boolean {
     return !!this.db
       .prepare<[number, string], { id: number }>(
@@ -136,7 +136,7 @@ export class Radio {
       .get(libraryId, LIBRARY_KINDS.music)
   }
 
-  /** The seed's artists and albums, or why there is no radio from it. */
+  // The seed's artists and albums, or why there is no radio from it.
   private lookup({ seed, hidden }: RadioLookupProps): SeedLookup {
     const isHidden = (libraryId: number): boolean => hidden.includes(libraryId)
     switch (seed.kind) {
@@ -203,7 +203,7 @@ export class Radio {
       .map((row) => row.id)
   }
 
-  /** The radio from `seed`, or why there is none. */
+  // The radio from `seed`, or why there is none.
   async play({ seed, ...scope }: RadioPlayProps): Promise<RadioAnswer> {
     const found = this.lookup({ seed, hidden: scope.hidden })
     if (found.outcome !== RADIO_OUTCOMES.found) return found

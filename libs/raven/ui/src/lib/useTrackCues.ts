@@ -9,7 +9,7 @@ import {
 } from '@raven/core'
 import { type SubtitleAccessReader, playerQueriesFor } from '@/lib/playerQueries'
 
-/** Where a track's cues stand: none asked for, on their way, read, or refused. */
+// Where a track's cues stand: none asked for, on their way, read, or refused.
 export const SUBTITLE_STATUSES = {
   off: 'off',
   loading: 'loading',
@@ -30,7 +30,7 @@ type UseTrackCuesProps = {
   duration: number | null
 }
 
-/** A track's cues around now, and whether they are ready. */
+// A track's cues around now, and whether they are ready.
 export type TrackCues = { cues: SubtitleCue[]; status: SubtitleStatus }
 
 /**

@@ -20,9 +20,9 @@ const useStyles = themedStyles(({ colors }) => ({
 
 type TracksMenuProps = ComponentProps<typeof TracksMenu>
 
-/** What the page's More menu holds beside the page's title and tracks. */
+// What the page's More menu holds beside the page's title and tracks.
 type DetailMenu = Pick<TracksMenuProps, 'canAddToPlaylist' | 'places'> & {
-  /** The quiet line under the menu's title: an album's artists, else the page's facts. */
+  // The quiet line under the menu's title: an album's artists, else the page's facts.
   line: TracksMenuProps['head']['line']
 }
 
@@ -30,19 +30,19 @@ type DetailHeadProps = {
   session: WrenSession
   title: string
   cover: Cover | null
-  /** A round picture, an artist's photo. */
+  // A round picture, an artist's photo.
   isRound?: boolean
-  /** What sits under the title: an album's artists. */
+  // What sits under the title: an album's artists.
   byline?: ReactNode
-  /** The facts line: "1997 · 3 songs · 15 min". */
+  // The facts line: "1997 · 3 songs · 15 min".
   meta: string
-  /** Whether there is anything to play; without, Play and Shuffle are left out, as on the phone. */
+  // Whether there is anything to play; without, Play and Shuffle are left out, as on the phone.
   canPlay?: boolean
-  /** The page's tracks, which Play, Shuffle and the More menu read as they are pressed. */
+  // The page's tracks, which Play, Shuffle and the More menu read as they are pressed.
   tracksOf: () => Promise<readonly Track[]>
-  /** Where the queue says it plays from. */
+  // Where the queue says it plays from.
   source: QueueSource
-  /** The page's own actions after Shuffle: Like, Follow, Queue. */
+  // The page's own actions after Shuffle: Like, Follow, Queue.
   actions?: ReactNode
   menu: DetailMenu
 }

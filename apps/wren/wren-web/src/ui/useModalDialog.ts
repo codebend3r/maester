@@ -2,7 +2,7 @@ import { type SyntheticEvent, useEffect, useRef } from 'react'
 
 type UseModalDialogProps = {
   isOpen: boolean
-  /** Asked by Escape: the screen decides, and its `isOpen` closes the dialog. */
+  // Asked by Escape: the screen decides, and its `isOpen` closes the dialog.
   onClose: () => void
 }
 

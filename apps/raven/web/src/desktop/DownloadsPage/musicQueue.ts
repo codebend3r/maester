@@ -9,7 +9,7 @@ import {
   type Track,
 } from '@raven/core'
 
-/** The queue source each kind of music group plays as. */
+// The queue source each kind of music group plays as.
 const SOURCE_KINDS = {
   [DOWNLOAD_KINDS.album]: QUEUE_SOURCE_KINDS.album,
   [DOWNLOAD_KINDS.playlist]: QUEUE_SOURCE_KINDS.playlist,

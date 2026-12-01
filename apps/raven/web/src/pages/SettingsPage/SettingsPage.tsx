@@ -129,7 +129,7 @@ const OfflineSettings = () => {
 
 type PanelProps = { access: AccessState; isDesktop: boolean }
 
-/** The account and its profile, for an approved one, and its scrobbling, which a server without accounts keeps too. */
+// The account and its profile, for an approved one, and its scrobbling, which a server without accounts keeps too.
 const AccountPanel = ({ access }: PanelProps) => (
   <>
     {access.kind === ACCESS_KINDS.approved && <AccountSection account={access.account} />}
@@ -138,7 +138,7 @@ const AccountPanel = ({ access }: PanelProps) => (
   </>
 )
 
-/** Where the media comes from, and the pinned libraries, which open from any of the servers. */
+// Where the media comes from, and the pinned libraries, which open from any of the servers.
 const ServersPanel = () => (
   <>
     <ServerSection />
@@ -146,7 +146,7 @@ const ServersPanel = () => (
   </>
 )
 
-/** Settings' tabs, each a group of related settings, and the titles asked Coming soon for. */
+// Settings' tabs, each a group of related settings, and the titles asked Coming soon for.
 const SETTINGS_TABS = {
   playback: 'playback',
   subtitles: 'subtitles',
@@ -160,7 +160,7 @@ const SETTINGS_TABS = {
 
 type SettingsTab = (typeof SETTINGS_TABS)[keyof typeof SETTINGS_TABS]
 
-/** The address's key for the tab open, so a reload or a link opens the same one. */
+// The address's key for the tab open, so a reload or a link opens the same one.
 const SETTINGS_TAB_PARAM = 'tab'
 
 const SETTINGS_PANELS = {
@@ -260,7 +260,7 @@ const SETTINGS_VIEWS = {
   [REACH_STATES.online]: ViewerSettings,
 } as const satisfies Record<ReachState, ComponentType>
 
-/** Personal preferences and account settings, never server administration. */
+// Personal preferences and account settings, never server administration.
 export const SettingsPage = () => {
   const isOffline = useServerReach((state) => state.isOffline)
   const View = SETTINGS_VIEWS[isOffline ? REACH_STATES.offline : REACH_STATES.online]

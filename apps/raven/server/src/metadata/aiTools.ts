@@ -15,20 +15,20 @@ import {
 import { isAiConfidence } from '@/metadata/aiDecisions'
 import type { SearchResult } from '@/metadata/tmdbShapes'
 
-/** What the AI lookup is told of a group left unmatched: never a path outside the library. */
+// What the AI lookup is told of a group left unmatched: never a path outside the library.
 export type AiGroup = {
   kind: LibraryKind
   type: MatchItemType
-  /** How the path the files sit in was read; null before its first full scan. */
+  // How the path the files sit in was read; null before its first full scan.
   layout: PathLayout | null
-  /** The group's place inside the folder its titles sit in: `Doctor Who (2023)`, or a loose file's name. */
+  // The group's place inside the folder its titles sit in: `Doctor Who (2023)`, or a loose file's name.
   place: string
   fileCount: number
-  /** Some of its files, each as its path inside the place, spread over the group. */
+  // Some of its files, each as its path inside the place, spread over the group.
   fileNames: string[]
-  /** The show (for a movie, its title) and year raven read from the names. */
+  // The show (for a movie, its title) and year raven read from the names.
   parsed: { title: string; year: number | null }
-  /** The searches matching ran, which found nothing it was sure of. */
+  // The searches matching ran, which found nothing it was sure of.
   tried: Array<{ title: string; year: number | null }>
 }
 
@@ -38,13 +38,13 @@ export const AI_TOOL_NAMES = {
   choose: 'choose_match',
 } as const
 
-/** How many results one search hands Claude. */
+// How many results one search hands Claude.
 export const AI_SEARCH_RESULTS = 10
 
-/** How much of a result's overview Claude reads, in characters. */
+// How much of a result's overview Claude reads, in characters.
 const OVERVIEW_LENGTH = 200
 
-/** The years a search may keep to, the seasons a show may list, and the longest title searched. */
+// The years a search may keep to, the seasons a show may list, and the longest title searched.
 export const AI_INPUT_BOUNDS = {
   years: { min: 1870, max: 2100 },
   seasons: { min: 0, max: 999 },
@@ -53,13 +53,13 @@ export const AI_INPUT_BOUNDS = {
 
 type WholeWithinProps = { min: number; max: number }
 
-/** A whole number from `min` to `max`: a year, a season. */
+// A whole number from `min` to `max`: a year, a season.
 const wholeWithin =
   ({ min, max }: WholeWithinProps) =>
   (value: unknown): value is number =>
     isNumber(value) && Number.isInteger(value) && value >= min && value <= max
 
-/** Words, not only spaces. */
+// Words, not only spaces.
 const isText = (value: unknown): value is string => isString(value) && value.trim() !== ''
 
 /**
@@ -115,7 +115,7 @@ Rules:
 - The reason is one or two plain sentences the owner can check, naming what decided it: "Season 1's episode titles match TMDB's (Polar Night, The Thaw)."
 - Nobody answers questions here: decide with what the tools give you.`
 
-/** The three tools, strict, so each call's input fits its schema. */
+// The three tools, strict, so each call's input fits its schema.
 export const AI_TOOLS: Anthropic.Tool[] = [
   {
     name: AI_TOOL_NAMES.search,
@@ -179,7 +179,7 @@ export const AI_TOOLS: Anthropic.Tool[] = [
   },
 ]
 
-/** What each type of library is, as Claude is told. Only types that are matched are ever asked about. */
+// What each type of library is, as Claude is told. Only types that are matched are ever asked about.
 const LIBRARY_WORDS = {
   movies: 'Movies',
   shows: 'TV shows',
@@ -202,7 +202,7 @@ const LAYOUT_WORDS = {
   unread: 'not read yet',
 } as const satisfies Record<PathLayout | 'unread', string>
 
-/** TMDB's genre names, movies' and shows' together: a search gives only ids. */
+// TMDB's genre names, movies' and shows' together: a search gives only ids.
 const GENRE_NAMES = new Map<number, string>([
   [28, 'Action'],
   [12, 'Adventure'],
@@ -233,7 +233,7 @@ const GENRE_NAMES = new Map<number, string>([
   [10768, 'War & Politics'],
 ])
 
-/** One search result as Claude reads it. */
+// One search result as Claude reads it.
 export const describeCandidate = (result: SearchResult) => ({
   tmdbId: result.tmdbId,
   title: result.title,
@@ -245,7 +245,7 @@ export const describeCandidate = (result: SearchResult) => ({
   overview: result.overview?.slice(0, OVERVIEW_LENGTH) ?? null,
 })
 
-/** The facts of a group, as its lookup's first message gives them. */
+// The facts of a group, as its lookup's first message gives them.
 const factsOf = (group: AiGroup) => ({
   library: LIBRARY_WORDS[group.kind],
   layout: LAYOUT_WORDS[group.layout ?? 'unread'],
@@ -258,6 +258,6 @@ const factsOf = (group: AiGroup) => ({
   tried: group.tried,
 })
 
-/** A lookup's first message: the question, then the group's facts as JSON. */
+// A lookup's first message: the question, then the group's facts as JSON.
 export const askFor = (group: AiGroup): string =>
   `Which TMDB ${group.type} are these files?\n\n${JSON.stringify(factsOf(group), null, 2)}`

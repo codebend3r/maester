@@ -13,7 +13,7 @@ import { BINGE_ROW_COPY } from '@/pages/BingePage/copy'
 
 type ShowSeenProps = { seen: BingeSeen }
 
-/** How much of the show has been watched: a bar across the row, the episodes and the share beside it. */
+// How much of the show has been watched: a bar across the row, the episodes and the share beside it.
 const ShowSeen = ({ seen }: ShowSeenProps) => {
   const percent = Math.round((seen.watched / seen.total) * 100)
   return (
@@ -70,7 +70,7 @@ export const BingeRow = ({ details }: BingeRowProps) => {
   )
 }
 
-/** A row on its way, in the row's own shape: the poster, two lines and the progress. */
+// A row on its way, in the row's own shape: the poster, two lines and the progress.
 export const BingeRowSkeleton = () => (
   <SkeletonPanel className={styles.row}>
     <span className={styles.posterBone}>

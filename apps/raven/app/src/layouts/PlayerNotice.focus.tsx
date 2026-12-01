@@ -11,10 +11,10 @@ import { pictureStyles } from '@/theme/useTheme'
 
 type PlayerNoticeProps = Pick<PlayerChromeProps, 'heading' | 'notice' | 'isOpening' | 'onBack'>
 
-/** How tall the title art stands over the line. */
+// How tall the title art stands over the line.
 const LOGO_HEIGHT = TV_SIZES.space8 * 2.5
 
-/** A TV player opening: the mark and a spinner over the picture, as every page loads, with no words. */
+// A TV player opening: the mark and a spinner over the picture, as every page loads, with no words.
 export const OpeningMark = () => (
   <LoadingMark
     gap={TV_SIZES.space5}
@@ -67,7 +67,7 @@ const NoticePage = ({ heading, notice, onBack }: PlayerNoticeProps) => {
   )
 }
 
-/** What a TV player with nothing to play shows: the opening mark, or the notice and the way back. */
+// What a TV player with nothing to play shows: the opening mark, or the notice and the way back.
 const NOTICE_FACES = { opening: 'opening', notice: 'notice' } as const
 
 type NoticeFace = (typeof NOTICE_FACES)[keyof typeof NOTICE_FACES]

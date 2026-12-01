@@ -25,7 +25,7 @@ import {
   wholeNumber,
 } from '@shared/server'
 
-/** The effort levels the AI lookup can ask for, as `output_config.effort` takes them. */
+// The effort levels the AI lookup can ask for, as `output_config.effort` takes them.
 export const AI_MATCH_EFFORT_LEVELS = {
   low: 'low',
   medium: 'medium',
@@ -36,7 +36,7 @@ export const AI_MATCH_EFFORT_LEVELS = {
 
 const AI_MATCH_EFFORTS = Object.values(AI_MATCH_EFFORT_LEVELS)
 
-/** Every environment variable raven's own config reads; listening, auth, the media plane, remote access and request logs name theirs beside their readers. */
+// Every environment variable raven's own config reads; listening, auth, the media plane, remote access and request logs name theirs beside their readers.
 export const RAVEN_ENV = {
   browseRoot: 'BROWSE_ROOT',
   ffmpegPath: 'FFMPEG_PATH',
@@ -77,16 +77,16 @@ export const RAVEN_ENV = {
   adminEmail: 'RAVEN_ADMIN_EMAIL',
 } as const
 
-/** TheAudioDB's public key, which anyone may use without signing up, at 30 calls a minute. */
+// TheAudioDB's public key, which anyone may use without signing up, at 30 calls a minute.
 const THEAUDIODB_FREE_KEY = '123'
 
-/** GiB of MP4 copies for device downloads kept unless `DEVICE_DOWNLOAD_CACHE_GB` says otherwise. */
+// GiB of MP4 copies for device downloads kept unless `DEVICE_DOWNLOAD_CACHE_GB` says otherwise.
 const DEVICE_DOWNLOAD_CACHE_GB = 300
 
-/** raven's Last.fm API account, which signs every call it makes for an account. */
+// raven's Last.fm API account, which signs every call it makes for an account.
 export type LastFmKeys = { apiKey: string; apiSecret: string }
 
-/** Both Last.fm keys, or null while either is missing, which leaves Last.fm off. */
+// Both Last.fm keys, or null while either is missing, which leaves Last.fm off.
 const lastFmKeysFrom = (env: NodeJS.ProcessEnv): LastFmKeys | null => {
   const apiKey = text({ value: env[RAVEN_ENV.lastFmApiKey], fallback: null })
   const apiSecret = text({ value: env[RAVEN_ENV.lastFmApiSecret], fallback: null })
@@ -104,7 +104,7 @@ export type AiMatchEffort = (typeof AI_MATCH_EFFORT_LEVELS)[keyof typeof AI_MATC
  * `dataDir` holds the SQLite index and the thumbnail cache.
  */
 export type ServerConfig = ListenConfig & {
-  /** The folder picker never lists anything above this. */
+  // The folder picker never lists anything above this.
   browseRoot: string
   ffmpegPath: string
   ffprobePath: string
@@ -122,102 +122,102 @@ export type ServerConfig = ListenConfig & {
    * share, far past what a header probe needs.
    */
   keyframeProbeTimeoutSeconds: number
-  /** Thumbnail width in pixels; the height follows the aspect ratio. */
+  // Thumbnail width in pixels; the height follows the aspect ratio.
   thumbnailWidth: number
-  /** Whether seasons are listened to in the background for their intros; the admin can still turn it off. */
+  // Whether seasons are listened to in the background for their intros; the admin can still turn it off.
   markerDetection: boolean
-  /** How many seasons are analysed at once. */
+  // How many seasons are analysed at once.
   markerConcurrency: number
   /**
    * How long one fingerprint or shot change run may take. It decodes up to
    * 15 minutes of a file, which on a 4K remux over a share reads gigabytes.
    */
   markerTimeoutSeconds: number
-  /** Quick-scan every library on boot, picking up whatever changed while the server was down. */
+  // Quick-scan every library on boot, picking up whatever changed while the server was down.
   scanOnStart: boolean
-  /** Check the libraries that refresh automatically but no watch hears of this often; 0 turns the timer off. */
+  // Check the libraries that refresh automatically but no watch hears of this often; 0 turns the timer off.
   quickScanIntervalMinutes: number
-  /** How many titles home's hero holds at most, picked by the admin or by release date; at least 1. */
+  // How many titles home's hero holds at most, picked by the admin or by release date; at least 1.
   heroCount: number
-  /** How transcodes encode: `auto` tries the GPU this machine has, `none` keeps to the CPU. */
+  // How transcodes encode: `auto` tries the GPU this machine has, `none` keeps to the CPU.
   hwAccel: HwAccel
-  /** The VAAPI render node, passed into the container on a NAS with a GPU. */
+  // The VAAPI render node, passed into the container on a NAS with a GPU.
   vaapiDevice: string
-  /** TMDB's API Read Access Token, or its 32-character API key; null turns metadata off. Never logged or sent to a client. */
+  // TMDB's API Read Access Token, or its 32-character API key; null turns metadata off. Never logged or sent to a client.
   tmdbApiToken: string | null
-  /** The language titles and summaries come in, as TMDB spells it: `en-US`. */
+  // The language titles and summaries come in, as TMDB spells it: `en-US`.
   metadataLanguage: string
-  /** Whose content rating and release date to show: `US`, `GB`. */
+  // Whose content rating and release date to show: `US`, `GB`.
   metadataCountry: string
-  /** OMDb's key, for IMDb, Rotten Tomatoes and Metacritic scores; null leaves them out. */
+  // OMDb's key, for IMDb, Rotten Tomatoes and Metacritic scores; null leaves them out.
   omdbApiKey: string | null
-  /** OMDb calls a day; a free key allows 1,000. */
+  // OMDb calls a day; a free key allows 1,000.
   omdbDailyLimit: number
-  /** TheAudioDB's key, for artist backgrounds; its free public key unless a paid one is set. Never logged or sent to a client. */
+  // TheAudioDB's key, for artist backgrounds; its free public key unless a paid one is set. Never logged or sent to a client.
   theAudioDbApiKey: string
-  /** fanart.tv's personal key, for artist backgrounds; null leaves fanart.tv out. Never logged or sent to a client. */
+  // fanart.tv's personal key, for artist backgrounds; null leaves fanart.tv out. Never logged or sent to a client.
   fanartTvApiKey: string | null
-  /** MDBList's key, for Rotten Tomatoes and Metacritic scores of shows too; null leaves it out. Never logged or sent to a client. */
+  // MDBList's key, for Rotten Tomatoes and Metacritic scores of shows too; null leaves it out. Never logged or sent to a client.
   mdblistApiKey: string | null
-  /** MDBList calls a day; a free key allows 1,000. */
+  // MDBList calls a day; a free key allows 1,000.
   mdblistDailyLimit: number
-  /** raven's own Anthropic key, for the AI lookup of what matching leaves; null turns it off. Never logged or sent to a client. */
+  // raven's own Anthropic key, for the AI lookup of what matching leaves; null turns it off. Never logged or sent to a client.
   anthropicApiKey: string | null
-  /** The model the AI lookup asks: `claude-haiku-5-5`. */
+  // The model the AI lookup asks: `claude-haiku-5-5`.
   aiMatchModel: string
-  /** How hard it thinks, as `output_config.effort`; the spike found `low` enough. */
+  // How hard it thinks, as `output_config.effort`; the spike found `low` enough.
   aiMatchEffort: AiMatchEffort
-  /** AI lookups a day, counted again from midnight UTC. */
+  // AI lookups a day, counted again from midnight UTC.
   aiDailyLimit: number
-  /** How many bytes of AAC transcodes of tracks are kept; the least recently served go first past it. */
+  // How many bytes of AAC transcodes of tracks are kept; the least recently served go first past it.
   transcodeCacheBytes: number
   /**
    * How many bytes of MP4 copies made for devices that cannot play a video's original are
    * kept; the least recently served go first past it.
    */
   deviceDownloadCacheBytes: number
-  /** Whether the tracks whose tags carry no ReplayGain are measured in the background for their loudness. */
+  // Whether the tracks whose tags carry no ReplayGain are measured in the background for their loudness.
   shouldScanLoudness: boolean
-  /** Last.fm's API key and shared secret, for scrobbling; null keeps Last.fm off. Never logged or sent to a client. */
+  // Last.fm's API key and shared secret, for scrobbling; null keeps Last.fm off. Never logged or sent to a client.
   lastFm: LastFmKeys | null
-  /** The PIN that opens locked libraries; null leaves them shut and none can be locked. Never logged or sent to a client. */
+  // The PIN that opens locked libraries; null leaves them shut and none can be locked. Never logged or sent to a client.
   libraryPin: string | null
-  /** The password that turns the admin lock off; null, or too weak, keeps it on. Never logged or sent to a client. */
+  // The password that turns the admin lock off; null, or too weak, keeps it on. Never logged or sent to a client.
   adminPassword: string | null
-  /** The address a suspended account is told to write to, sent to every client in `/api/auth/config`. */
+  // The address a suspended account is told to write to, sent to every client in `/api/auth/config`.
   adminEmail: string
-  /** Which of the blue and green instances this is, on a host that releases without downtime; null alone. */
+  // Which of the blue and green instances this is, on a host that releases without downtime; null alone.
   deploySlot: DeploySlot | null
-  /** Where the browser fetches media straight from the server, and who may ask: all off until configured. */
+  // Where the browser fetches media straight from the server, and who may ask: all off until configured.
   mediaPlane: MediaPlaneConfig
-  /** Where raven is checked from outside its network. */
+  // Where raven is checked from outside its network.
   remoteAccess: RemoteAccessConfig
-  /** Coming soon's requests: the Sonarr and Radarr they go to, the folders and the budget. */
+  // Coming soon's requests: the Sonarr and Radarr they go to, the folders and the budget.
   requests: RequestsConfig
-  /** What the Supabase environment says. The state the server runs in also depends on its enforcement record, see `AUTH_STATE`. */
+  // What the Supabase environment says. The state the server runs in also depends on its enforcement record, see `AUTH_STATE`.
   auth: AuthConfig
-  /** `RAVEN_ACCOUNTS=off` exactly: the operator's explicit rollback from enforced accounts. */
+  // `RAVEN_ACCOUNTS=off` exactly: the operator's explicit rollback from enforced accounts.
   isAccountsOptedOut: boolean
-  /** Log a line for every request answered; off unless `RAVEN_LOG_REQUESTS` turns it on, which the dev script does. */
+  // Log a line for every request answered; off unless `RAVEN_LOG_REQUESTS` turns it on, which the dev script does.
   shouldLogRequests: boolean
 }
 
-/** The DI token the config is provided under. */
+// The DI token the config is provided under.
 export const SERVER_CONFIG = Symbol('SERVER_CONFIG')
 
-/** An unknown or missing HW_ACCEL means `auto`. */
+// An unknown or missing HW_ACCEL means `auto`.
 const hwAccelFrom = (value: string | undefined): HwAccel => {
   const trimmed = value?.trim() ?? ''
   return isHwAccel(trimmed) ? trimmed : HW_ACCELS.auto
 }
 
-/** An unknown or missing AI_MATCH_EFFORT means `low`. */
+// An unknown or missing AI_MATCH_EFFORT means `low`.
 const aiEffortFrom = (value: string | undefined): AiMatchEffort => {
   const trimmed = value?.trim() ?? ''
   return isAiMatchEffort(trimmed) ? trimmed : AI_MATCH_EFFORT_LEVELS.low
 }
 
-/** A missing or empty RAVEN_ADMIN_EMAIL means the default address, and so does one that is not an address, with a warning. */
+// A missing or empty RAVEN_ADMIN_EMAIL means the default address, and so does one that is not an address, with a warning.
 const adminEmailFrom = (value: string | undefined): string => {
   const trimmed = text({ value, fallback: DEFAULT_ADMIN_EMAIL })
   if (isEmailAddress(trimmed)) return trimmed

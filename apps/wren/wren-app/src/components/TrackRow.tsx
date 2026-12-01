@@ -18,7 +18,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   highlighted: { backgroundColor: colors.accentSoft },
 }))
 
-/** Whether the active server's copy of a track is on the device. */
+// Whether the active server's copy of a track is on the device.
 const useIsDownloaded = (id: number): boolean => {
   const serverId = useWren()?.server.id ?? null
   return useDownloads(
@@ -30,7 +30,7 @@ const useIsDownloaded = (id: number): boolean => {
 
 type RowMenuProps = { session: WrenSession; track: Track; onClose: () => void }
 
-/** The row's menu, which reads the song's Like only while it is open, since the row draws no heart. */
+// The row's menu, which reads the song's Like only while it is open, since the row draws no heart.
 function RowMenu({ session, track, onClose }: RowMenuProps) {
   const like = useTrackLike({ session, track })
   return <TrackMenu like={like} onClose={onClose} track={track} />
@@ -38,16 +38,16 @@ function RowMenu({ session, track, onClose }: RowMenuProps) {
 
 type TrackRowProps = {
   track: Track
-  /** Its number on its album's page, or its cover in a list of many albums' songs. */
+  // Its number on its album's page, or its cover in a list of many albums' songs.
   lead: SongLeadOf<Cover>
-  /** What sits under the title: the artists, or nothing on their own album. */
+  // What sits under the title: the artists, or nothing on their own album.
   subtitle?: string | null
   length: string
-  /** What the row is called aloud. */
+  // What the row is called aloud.
   label: string
-  /** Whether it is the queue's track: its title in red, and its number the equalizer. */
+  // Whether it is the queue's track: its title in red, and its number the equalizer.
   isCurrent: boolean
-  /** Whether the row sits inset and the queue's track stands out in a soft fill: a tablet's tracklist. */
+  // Whether the row sits inset and the queue's track stands out in a soft fill: a tablet's tracklist.
   isHighlighted?: boolean
   onPress: () => void
 }

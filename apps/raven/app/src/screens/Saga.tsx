@@ -73,7 +73,7 @@ type SagaFoundProps = SagaReadyProps & { saga: SagaRecord | null }
 const SagaFound = ({ saga, session }: SagaFoundProps) =>
   saga !== null && <SagaGrid saga={saga} session={session} />
 
-/** Whether the saga the address names is in the library's list. */
+// Whether the saga the address names is in the library's list.
 const SAGA_FINDS = { found: 'found', missing: 'missing' } as const
 
 type SagaFind = (typeof SAGA_FINDS)[keyof typeof SAGA_FINDS]
@@ -83,7 +83,7 @@ const SAGA_FIND_VIEWS = {
   [SAGA_FINDS.missing]: RouteMissing,
 } as const satisfies Record<SagaFind, ComponentType<SagaFoundProps>>
 
-/** A saga the library no longer lists is as missing as one the address misnames. */
+// A saga the library no longer lists is as missing as one the address misnames.
 const SagaReady = (props: SagaReadyProps) => {
   const { page, sagaId } = props
   const saga =
@@ -123,7 +123,7 @@ const ServerSaga = ({ session, libraryId, sagaId }: ServerSagaProps) => {
   )
 }
 
-/** `/saga/[id]?library=`: a saga's movies, from the library that lists it, and Play all. */
+// `/saga/[id]?library=`: a saga's movies, from the library that lists it, and Play all.
 export const Saga = () => {
   const session = useAppQueries()
   const params = useLocalSearchParams()

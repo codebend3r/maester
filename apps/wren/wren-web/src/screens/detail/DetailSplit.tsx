@@ -4,9 +4,9 @@ import { Page } from '@/shell/Page/Page'
 import styles from '@/screens/detail/DetailSplit.module.scss'
 
 type DetailSplitProps = {
-  /** The album's or the playlist's head. */
+  // The album's or the playlist's head.
   head: ReactNode
-  /** Its tracks. */
+  // Its tracks.
   children: ReactNode
 }
 

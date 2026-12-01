@@ -14,13 +14,13 @@ const DOM_GLOBALS = [
   'HTMLElement',
 ]
 
-/** Every `from '...'`, bare `import '...'` and dynamic `import('...')` specifier of an ES module. */
+// Every `from '...'`, bare `import '...'` and dynamic `import('...')` specifier of an ES module.
 const specifiersOf = (source: string): string[] =>
   [...source.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].map((match) => match[1] ?? '')
 
 type IsOfPackageProps = { specifier: string; name: string }
 
-/** A specifier that names `name` or one of its subpaths, as `react-dom/client` does. */
+// A specifier that names `name` or one of its subpaths, as `react-dom/client` does.
 const isOfPackage = ({ specifier, name }: IsOfPackageProps): boolean =>
   specifier === name || specifier.startsWith(`${name}/`)
 
@@ -35,7 +35,7 @@ const domReadsOf = (source: string): string[] =>
 
 type WalkProps = { file: string; seen?: ReadonlyMap<string, string> }
 
-/** The entry and every chunk it imports, transitively, with each one's source. */
+// The entry and every chunk it imports, transitively, with each one's source.
 const walk = ({ file, seen = new Map() }: WalkProps) => {
   if (seen.has(file)) return seen
   const source = readFileSync(file, 'utf8')

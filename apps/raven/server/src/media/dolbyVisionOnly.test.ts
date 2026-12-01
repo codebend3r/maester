@@ -52,7 +52,7 @@ describe('what in a library is Dolby Vision profile 5', () => {
 
   type AddShowProps = { title: string; episodes: readonly boolean[] }
 
-  /** A show of one season, an episode file for each entry, profile 5 where it is true. */
+  // A show of one season, an episode file for each entry, profile 5 where it is true.
   const addShow = ({ title, episodes }: AddShowProps) => {
     const { metadata } = repositories(database.get())
     const showId = metadata.save({ item: fetched({ type: 'show', tmdbId: title, title }) })

@@ -27,10 +27,10 @@ import { useLogToasts } from '@/lib/useLogToasts'
 import { APP_PATHS, comingSoonShelfPath } from '@/lib/appPaths'
 import { COMING_SOON_TABS } from '@/pages/ComingSoonPage/comingSoonTabs'
 
-/** What react-router matches when no other route of a frame does. */
+// What react-router matches when no other route of a frame does.
 const NOT_FOUND_ROUTE = '*'
 
-/** The music library's five lists, each at its own address. */
+// The music library's five lists, each at its own address.
 const MUSIC_LIBRARY_ROUTES = [
   { path: MUSIC_PATHS.albums, section: MUSIC_LIBRARY_SECTIONS.albums },
   { path: MUSIC_PATHS.artists, section: MUSIC_LIBRARY_SECTIONS.artists },
@@ -39,13 +39,13 @@ const MUSIC_LIBRARY_ROUTES = [
   { path: MUSIC_PATHS.playlists, section: MUSIC_LIBRARY_SECTIONS.playlists },
 ] as const
 
-/** Logs every toast raised here on the server, for the account's Notifications page. */
+// Logs every toast raised here on the server, for the account's Notifications page.
 const LogToasts = () => {
   useLogToasts()
   return null
 }
 
-/*
+/**
  * Only the account pages load with the app: a first visit lands on the sign-in page, and every
  * page behind the gate, with the shells and the player around them, loads as a chunk of its own
  * the first time a route asks for it, so a visitor who is signed out downloads none of it.
@@ -183,7 +183,7 @@ const loadBrowserPlayRoute = () =>
   import('@/browserDownloads/BrowserPlayPage/BrowserPlayPage').then((page) => page.BrowserPlayRoute)
 const BrowserPlayRoute = lazyPage(loadBrowserPlayRoute)
 
-/*
+/**
  * The chunks a browser that keeps downloads shows with no server: the frame, Downloads, a
  * download's player, the watch page that falls back to it, and Settings. The installed app has
  * its service worker keep them, though no visit may have opened them yet.
@@ -198,7 +198,7 @@ const OFFLINE_PAGES = [
   loadSettingsPage,
 ] as const
 
-/*
+/**
  * Has the service worker keep the offline pages, from the first download on. A browser with
  * nothing downloaded has no page to open with no server, and fetching the player's and the
  * watch page's chunks on every visit, the sign-in page's included, cost that visit its speed.

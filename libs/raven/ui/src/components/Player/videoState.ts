@@ -1,14 +1,14 @@
 export type Ranges = ReadonlyArray<[number, number]>
 
-/** What the stage draws of the element: where it is, what is loaded, whether it plays. All times are file time. */
+// What the stage draws of the element: where it is, what is loaded, whether it plays. All times are file time.
 export type VideoState = {
   time: number
-  /** The element's own idea of the length, for a file the probe could not time. */
+  // The element's own idea of the length, for a file the probe could not time.
   elementDuration: number | null
   buffered: Ranges
   ended: boolean
   paused: boolean
-  /** Playing, or just started, but short of frames to show; never while paused. */
+  // Playing, or just started, but short of frames to show; never while paused.
   waiting: boolean
   rate: number
 }

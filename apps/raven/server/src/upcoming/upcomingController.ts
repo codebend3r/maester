@@ -31,22 +31,22 @@ import { UpcomingSearch } from '@/upcoming/upcomingSearch'
 import { UpcomingShelfPages } from '@/upcoming/upcomingShelfPages'
 import { titleAskOf } from '@/upcoming/titleAsk'
 
-/** What the 503 says Coming soon needs TMDB for. */
+// What the 503 says Coming soon needs TMDB for.
 const TMDB_TO_DO = 'see what is coming soon'
 
-/** What the 503 says a title's own page needs TMDB for. */
+// What the 503 says a title's own page needs TMDB for.
 const TMDB_TO_DESCRIBE = 'describe a title that is coming soon'
 
-/** What the 503 says Coming soon's search needs TMDB for. */
+// What the 503 says Coming soon's search needs TMDB for.
 const TMDB_TO_SEARCH = 'search for movies and shows'
 
-/** What a 400 says of a `q` that is no single string. */
+// What a 400 says of a `q` that is no single string.
 const BAD_QUERY = 'q must be the words to search for'
 
-/** What a 400 says of an `after` that is no cursor. */
+// What a 400 says of an `after` that is no cursor.
 const BAD_CURSOR = 'after must be the cursor a page answered as next'
 
-/** Coming soon: the movies, shows and documentaries TMDB says are still to come. */
+// Coming soon: the movies, shows and documentaries TMDB says are still to come.
 @Controller()
 export class UpcomingController {
   constructor(
@@ -68,7 +68,7 @@ export class UpcomingController {
     return this.searches.search(query ?? '').catch(tmdbUnavailable)
   }
 
-  /** The three shelves, the same for every viewer: none of it is in a library, so no lock holds it. */
+  // The three shelves, the same for every viewer: none of it is in a library, so no lock holds it.
   @Get(UPCOMING_PATH)
   async list(): Promise<Upcoming> {
     requireTmdb({ tmdb: this.tmdb, toDo: TMDB_TO_DO })

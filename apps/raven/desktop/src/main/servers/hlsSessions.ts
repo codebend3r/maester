@@ -21,7 +21,7 @@ import {
 import { SERVER_NAME } from '@/main/desktopConfig'
 import { HEADERS, HTTP_STATUSES, isSuccessStatus } from '@shared/http'
 
-/** The most of a playlist the relay reads: a VOD playlist of a long film is a few hundred KB. */
+// The most of a playlist the relay reads: a VOD playlist of a long film is a few hundred KB.
 const PLAYLIST_MAX_CHARS = 8 * 1024 * 1024
 
 export const SESSION_ANSWERS = { answered: 'answered' } as const
@@ -37,12 +37,12 @@ type SessionAnswer = {
   text: string
 }
 
-/** What a session part's fetch came to: the part's answer, no ticket for the master, or the master's answer. */
+// What a session part's fetch came to: the part's answer, no ticket for the master, or the master's answer.
 export type SessionFetched = Fetched | SessionAnswer
 
 const SESSION_STEPS = { opened: 'opened' } as const
 
-/** What opening a session came to: the session, or what mpv's request gets instead. */
+// What opening a session came to: the session, or what mpv's request gets instead.
 type SessionStep =
   | { kind: typeof SESSION_STEPS.opened; session: HlsSession }
   | TicketFailure
@@ -50,7 +50,7 @@ type SessionStep =
 
 export const PLAYLIST_ANSWERS = { passed: 'passed', refused: 'refused' } as const
 
-/** A playlist as mpv hears it, rewritten; or refused whole, which mpv hears as a 502. */
+// A playlist as mpv hears it, rewritten; or refused whole, which mpv hears as a 502.
 type PlaylistAnswer =
   | {
       kind: typeof PLAYLIST_ANSWERS.passed
@@ -60,7 +60,7 @@ type PlaylistAnswer =
     }
   | { kind: typeof PLAYLIST_ANSWERS.refused }
 
-/** A session the server forgot (it restarted, or let it go) answers 404, or 401 for its key. */
+// A session the server forgot (it restarted, or let it go) answers 404, or 401 for its key.
 const isLostSession = (status: number): boolean =>
   status === HTTP_STATUSES.notFound || status === HTTP_STATUSES.unauthorized
 
@@ -75,17 +75,17 @@ export type HlsSessions = {
    * cut the same way, so mpv goes on where it was.
    */
   fetchPart: (input: FetchPartProps) => Promise<SessionFetched>
-  /** A playlist goes to mpv whole and rewritten, never as the server wrote it. */
+  // A playlist goes to mpv whole and rewritten, never as the server wrote it.
   playlistOf: (input: PlaylistOfProps) => Promise<PlaylistAnswer>
 }
 
 type CreateHlsSessionsProps = {
   mediaId: number
-  /** The load's master playlist, asked with a ticket. */
+  // The load's master playlist, asked with a ticket.
   fetchMaster: (signal: AbortSignal) => Promise<Fetched>
-  /** A path asked of the load's origins as they stand. */
+  // A path asked of the load's origins as they stand.
   fetchPath: (request: RelayRequest) => Promise<Upstream>
-  /** Aborted as the load retires: it ends a reopen, which is the load's own and no one request's. */
+  // Aborted as the load retires: it ends a reopen, which is the load's own and no one request's.
   retired: AbortSignal
   warn: (message: string) => void
 }
@@ -104,7 +104,7 @@ export const createHlsSessions = ({
   let session: HlsSession | null = null
   let reopening: Promise<SessionStep> | null = null
 
-  /** A playlist rewritten for mpv, keeping the session it names; null for one the relay does not pass on. */
+  // A playlist rewritten for mpv, keeping the session it names; null for one the relay does not pass on.
   const readPlaylist = async (upstream: Upstream): Promise<RewrittenPlaylist | null> => {
     const text = await readCapped({
       body: upstream.body,
@@ -119,7 +119,7 @@ export const createHlsSessions = ({
     return rewritten
   }
 
-  /** Asks the master playlist again, with a ticket, for a new session to go on with. */
+  // Asks the master playlist again, with a ticket, for a new session to go on with.
   const reopen = async (): Promise<SessionStep> => {
     const fetched = await fetchMaster(retired)
     if (fetched.kind !== TICKET_OUTCOMES.ticket) return fetched
@@ -145,7 +145,7 @@ export const createHlsSessions = ({
     return { kind: SESSION_STEPS.opened, session: read.session }
   }
 
-  /** The session to ask: the load's own, unless it is the one found lost, else one reopened. */
+  // The session to ask: the load's own, unless it is the one found lost, else one reopened.
   const openSession = (lost: HlsSession | null): Promise<SessionStep> => {
     if (session !== null && session.id !== lost?.id) {
       return Promise.resolve({ kind: SESSION_STEPS.opened, session })

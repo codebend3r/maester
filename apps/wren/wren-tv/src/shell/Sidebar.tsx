@@ -17,7 +17,7 @@ import { WrenIcon } from '@/ui/WrenIcon'
 import { WrenLockup } from '@/ui/WrenLockup'
 import type { Track } from '@raven/core'
 
-/** Each place's drawing, the phone's tab bar's. */
+// Each place's drawing, the phone's tab bar's.
 const PLACE_ICONS = {
   [WREN_ROUTES.home]: WREN_ICONS.home,
   [WREN_ROUTES.library]: WREN_ICONS.library,
@@ -55,18 +55,18 @@ const useStyles = themedStyles(({ colors }) => ({
 
 type InkOfProps = { colors: Palette; isFocused: boolean; isHere: boolean }
 
-/** A place's drawing's ink: the ground's under the remote, the accent where Wren is, else quiet. */
+// A place's drawing's ink: the ground's under the remote, the accent where Wren is, else quiet.
 const inkOf = ({ colors, isFocused, isHere }: InkOfProps): string => {
   if (isFocused) return colors.bg
   return isHere ? colors.accentText : colors.text2
 }
 
-/** What a row of the sidebar is told of it: whether it is open, and the way to say the remote came or went. */
+// What a row of the sidebar is told of it: whether it is open, and the way to say the remote came or went.
 type SidebarRowProps = { isOpen: boolean; onFocus: () => void; onBlur: () => void }
 
 type PlaceRowProps = SidebarRowProps & { place: Place; isHere: boolean }
 
-/** One place: its drawing, and its name while the sidebar is open; the one showing is marked. */
+// One place: its drawing, and its name while the sidebar is open; the one showing is marked.
 function PlaceRow({ place, isHere, isOpen, onFocus, onBlur }: PlaceRowProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()

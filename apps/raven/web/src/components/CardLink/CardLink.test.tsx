@@ -7,7 +7,7 @@ import { api } from '@/lib/api'
 import { queryClient } from '@/lib/queryClient'
 import { renderWithProviders } from '@/test/render'
 
-/** Prints how the page got where it is, where that is, and the state it was handed. */
+// Prints how the page got where it is, where that is, and the state it was handed.
 const Where = () => {
   const { pathname, search, state } = useLocation()
   const type = useNavigationType()

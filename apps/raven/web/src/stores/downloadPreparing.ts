@@ -9,7 +9,7 @@ type DownloadPreparing = {
   progress: Readonly<Record<string, number>>
 }
 
-/** The server copies being made for downloads that wait on one, as their host reports them. */
+// The server copies being made for downloads that wait on one, as their host reports them.
 export const useDownloadPreparing = create<DownloadPreparing>()(
   devtools((): DownloadPreparing => ({ progress: {} }), { name: 'raven/downloadPreparing' }),
 )

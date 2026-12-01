@@ -15,7 +15,7 @@ import { WREN_ROUTES } from '@/routes'
 const { album } = FIXTURE_SERVER
 const [firstTrack, secondTrack] = album.tracks
 
-/** The tab bar's tabs, in its order. */
+// The tab bar's tabs, in its order.
 const TAB_LABELS = [
   HOME_COPY.title,
   LIBRARY_PAGE_COPY.title,
@@ -23,7 +23,7 @@ const TAB_LABELS = [
   SETTINGS_COPY.title,
 ] as const
 
-/** A tab as the bar reads it out: "Library, tab, 2 of 4". */
+// A tab as the bar reads it out: "Library, tab, 2 of 4".
 const tabName = (label: (typeof TAB_LABELS)[number]): string =>
   TAB_COPY.label({ label, at: TAB_LABELS.indexOf(label), count: TAB_LABELS.length })
 

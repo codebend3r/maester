@@ -42,7 +42,7 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-/** The client this test's screen reads through. */
+// The client this test's screen reads through.
 const shown = { client: createScreenClient() }
 
 describe('Artist', () => {

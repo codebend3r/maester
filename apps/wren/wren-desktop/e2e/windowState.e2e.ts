@@ -18,7 +18,7 @@ const boundsOf = ({ app }: AppProps) =>
 
 type SavedBoundsProps = { userData: string }
 
-/** What the app has written of its window's place; null until it has. */
+// What the app has written of its window's place; null until it has.
 const savedBounds = async ({ userData }: SavedBoundsProps) => {
   const text = await readFile(join(userData, WINDOW_FILE), 'utf8').catch(() => '')
   if (text === '') return null
@@ -40,7 +40,7 @@ test.describe('where the window was', () => {
       userData,
       run: async ({ app, page }) => {
         await expect(homeTile({ page })).toBeVisible()
-        /*
+        /**
          * A runner's screen can be smaller than the first size, which then fits the screen. macOS
          * may take a few points more off a window that fills the screen's height, so the window
          * is held to the first size's width, and to no more than its height inside the screen.

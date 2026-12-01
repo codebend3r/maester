@@ -4,7 +4,7 @@ import { languageName } from '@/languageName'
 import { codecLabel } from '@/playback'
 import { PICTURE_SUBTITLES, type PictureSubtitles, isPictureSubtitle } from '@/subtitles'
 
-/** How a track reads in a menu: a name, then the details in a quieter line. */
+// How a track reads in a menu: a name, then the details in a quieter line.
 export type TrackLabel = { name: string; details: string }
 
 const joined = (parts: ReadonlyArray<string | null | false>): string =>
@@ -19,7 +19,7 @@ export const audioLabel = (track: AudioTrack): TrackLabel => ({
   ]),
 })
 
-/** What a picture track's label says, by how the player shows it. */
+// What a picture track's label says, by how the player shows it.
 const PICTURE_DETAILS = {
   [PICTURE_SUBTITLES.hidden]: "Picture subtitles, can't be shown",
   [PICTURE_SUBTITLES.drawn]: 'Picture subtitles',
@@ -28,7 +28,7 @@ const PICTURE_DETAILS = {
 
 type SubtitleLabelProps = {
   track: SubtitleTrack
-  /** How the player shows a picture track now; a label that names no picture track leaves it out. */
+  // How the player shows a picture track now; a label that names no picture track leaves it out.
   pictures?: PictureSubtitles
 }
 

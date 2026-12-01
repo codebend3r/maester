@@ -54,22 +54,22 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-/** The labels of whatever on screen asks for the remote's focus. */
+// The labels of whatever on screen asks for the remote's focus.
 const preferred = (): string[] =>
   [...screen.queryAllByRole('button'), ...screen.queryAllByRole('link')]
     .filter((node) => node.props.hasTVPreferredFocus === true)
     .map((node) => node.props.accessibilityLabel)
 
-/** A host element on screen, as the queries hand it back. */
+// A host element on screen, as the queries hand it back.
 type ScreenNode = ReturnType<typeof screen.getByRole>
 
-/** The nearest focus guide holding `node` that hands the remote coming into it on (`autoFocus`), or null. */
+// The nearest focus guide holding `node` that hands the remote coming into it on (`autoFocus`), or null.
 const guideAround = (node: ScreenNode | null): ScreenNode | null => {
   if (node === null) return null
   return node.props.autoFocus === true ? node : guideAround(node.parent)
 }
 
-/** The client this test's screen reads through. */
+// The client this test's screen reads through.
 const shown = { client: createScreenClient() }
 
 const renderAlbum = async () => {

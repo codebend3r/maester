@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { WREN_WEB_ONLY_ROUTES } from '@/routes'
 import { renderWithProviders } from '@/test/render'
 
-/*
+/**
  * Vite hands the page globals.scss as text; Bun cannot, so the tests put a small stylesheet in
  * its place, with a token of every kind the page draws and two themes like the real ones.
  */

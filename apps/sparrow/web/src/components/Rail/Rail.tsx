@@ -5,7 +5,7 @@ import { signOut } from '@/lib/signIn'
 import { useAuthSession } from '@/stores/authSession'
 import { useChat } from '@/stores/chat'
 
-/** The icon rail: sparrow's mark, a new chat, which clears the conversation, and signing out. */
+// The icon rail: sparrow's mark, a new chat, which clears the conversation, and signing out.
 export const Rail = () => {
   const isBusy = useChat((state) => state.isBusy)
   const startOver = useChat((state) => state.startOver)

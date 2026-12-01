@@ -8,13 +8,13 @@ import styles from '@/components/ArtistGrid/ArtistGrid.module.scss'
 
 type ArtistGridProps = {
   artists: readonly Artist[]
-  /** Where the place it sits in sets it: Artists lays its A to Z rail over the same area. */
+  // Where the place it sits in sets it: Artists lays its A to Z rail over the same area.
   className?: string
-  /** The list itself, whose children a jump scrolls to: Artists' A to Z rail. */
+  // The list itself, whose children a jump scrolls to: Artists' A to Z rail.
   ref?: Ref<HTMLUListElement>
 }
 
-/** Artists as a grid of cards, as many a row as fit, each opening the artist's page. */
+// Artists as a grid of cards, as many a row as fit, each opening the artist's page.
 export function ArtistGrid({ artists, className, ref }: ArtistGridProps) {
   const { artistPhotoOf } = useCovers()
   return (

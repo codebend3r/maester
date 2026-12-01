@@ -59,11 +59,11 @@ import { QUERY_PARAMS } from '@/queryValues'
 import { StreamSessions } from '@/streams/streamSessions'
 import { RESPONSE_EVENTS, trackStream } from '@/streams/trackStream'
 
-/** `?t=` as one value may arrive: absent, or a string. Repeated, it is an array. */
+// `?t=` as one value may arrive: absent, or a string. Repeated, it is an array.
 const isTicketQuery = (value: unknown): value is string | undefined =>
   value === undefined || isString(value)
 
-/** `?t=` at the boundary: a repeated one is refused as a ticket that opens nothing is. */
+// `?t=` at the boundary: a repeated one is refused as a ticket that opens nothing is.
 const ticketIn = (value: unknown): string | undefined => {
   if (!isTicketQuery(value)) throw authFailure(AUTH_REFUSALS.signedOut)
   return value
@@ -74,7 +74,7 @@ type HlsControllerKeyForProps = {
   ticket: string | undefined
 }
 
-/** What every URI a session's playlist names carries: its capability, else the request's ticket. */
+// What every URI a session's playlist names carries: its capability, else the request's ticket.
 const keyFor = ({ session, ticket }: HlsControllerKeyForProps): string | null =>
   session.capability ?? ticket ?? null
 
@@ -224,7 +224,7 @@ export class HlsController {
     await this.sendPlaylist({ reply, playlist })
   }
 
-  /** Every segment of the session's plan, behind its init. */
+  // Every segment of the session's plan, behind its init.
   @MediaPlane()
   @OpenedByPass(PASS_KINDS.capability)
   @Get(routeOf(HLS_PATHS.video))
@@ -286,7 +286,7 @@ export class HlsController {
     })
   }
 
-  /** A text subtitle track as six-second WebVTT segments, timed as the video playlist is. */
+  // A text subtitle track as six-second WebVTT segments, timed as the video playlist is.
   @MediaPlane()
   @OpenedByPass(PASS_KINDS.capability)
   @Get(routeOf(HLS_PATHS.subtitles))
@@ -346,7 +346,7 @@ export class HlsController {
       .send(subtitleSegmentVtt({ texts, span, startTime: opened.startTime }))
   }
 
-  /** The segments the session cuts: a remux's at its keyframes, a transcode's on its frames. */
+  // The segments the session cuts: a remux's at its keyframes, a transcode's on its frames.
   private async planOf({ mode, file, clock, end }: HlsControllerPlanOfProps): Promise<SegmentPlan> {
     const plan =
       mode === PLAYBACK_MODES.remux
@@ -372,14 +372,14 @@ export class HlsController {
     return () => this.index.storedKeyframes(file.id)
   }
 
-  /** The session `key` opens: any key for one without a capability, only its capability for one with. */
+  // The session `key` opens: any key for one without a capability, only its capability for one with.
   private sessionOf({ id, session, key }: HlsControllerSessionOfProps): HlsSession {
     const opened = isHlsSessionId(session) ? this.sessions.get({ mediaId: id, session, key }) : null
     if (!opened) throw noSuchSession()
     return opened
   }
 
-  /** A track a rendition can show: a picture track has none. */
+  // A track a rendition can show: a picture track has none.
   private async textTrackOf({
     file,
     trackId,

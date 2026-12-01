@@ -35,14 +35,14 @@ import { QUERY_FLAGS, QUERY_PARAMS, pageLimit } from '@/queryValues'
 import { ROUTE_PARAMS } from '@/requestParts'
 import { LIBRARY_ROUTES } from '@/libraries/libraryRoutes'
 
-/** A listing's search, sort and seed, read as the client's `mediaListQuery.encode` wrote them. */
+// A listing's search, sort and seed, read as the client's `mediaListQuery.encode` wrote them.
 const listParams = (query: unknown): MediaListParams =>
   mediaListQuery.decode(isRecord(query) ? query : {})
 
-/** How many history entries a request gets unless it asks, and the most it may ask for. */
+// How many history entries a request gets unless it asks, and the most it may ask for.
 const HISTORY_LIMIT = { fallback: 100, most: 500 } as const
 
-/** What each library holds for the caller: its videos, shows, history, favourites, sagas and unmatched files. */
+// What each library holds for the caller: its videos, shows, history, favourites, sagas and unmatched files.
 @Controller(LIBRARY_ROUTES)
 @PrivateBy(PRIVACIES.library)
 export class LibraryListingsController {
@@ -59,7 +59,7 @@ export class LibraryListingsController {
     @Inject(MusicMatchStore) private readonly matches: MusicMatchStore,
   ) {}
 
-  /** The library's played videos, last played first; `watched=true` keeps the ones watched. */
+  // The library's played videos, last played first; `watched=true` keeps the ones watched.
   @Get(':id/history')
   history(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
@@ -76,7 +76,7 @@ export class LibraryListingsController {
     return withShowPosters({ entries, libraryId: library.id, metadata: this.items })
   }
 
-  /** A TV shows library as its shows, with the files no show was found for after. */
+  // A TV shows library as its shows, with the files no show was found for after.
   @Get(':id/shows')
   listShows(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
@@ -129,7 +129,7 @@ export class LibraryListingsController {
     }
   }
 
-  /** Its videos with a saved spot, the most recently watched first, each with its card's poster. */
+  // Its videos with a saved spot, the most recently watched first, each with its card's poster.
   @Get(':id/in-progress')
   listInProgress(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
@@ -138,7 +138,7 @@ export class LibraryListingsController {
     return this.media.withPosters(this.media.listInProgress({ libraryId: library.id, account }))
   }
 
-  /** Its favourites, most recently marked first, each with its card's poster. */
+  // Its favourites, most recently marked first, each with its card's poster.
   @Get(':id/favourites')
   listFavourites(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
@@ -147,7 +147,7 @@ export class LibraryListingsController {
     return this.media.withPosters(this.media.listFavourites({ libraryId: library.id, account }))
   }
 
-  /** Its favourite shows and seasons, most recently marked first. */
+  // Its favourite shows and seasons, most recently marked first.
   @Get(':id/favourites/titles')
   listFavouriteTitles(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
@@ -164,7 +164,7 @@ export class LibraryListingsController {
     return this.views.sagasOf({ record: library, account })
   }
 
-  /** Its files no movie or show was found for, or still waiting for matching, by title, each with the AI lookup's suggestion. */
+  // Its files no movie or show was found for, or still waiting for matching, by title, each with the AI lookup's suggestion.
   @Get(':id/unmatched')
   listUnmatched(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,

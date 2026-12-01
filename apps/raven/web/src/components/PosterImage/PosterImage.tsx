@@ -7,7 +7,7 @@ import styles from '@/components/PosterImage/PosterImage.module.scss'
 
 type Source = NonNullable<ReturnType<typeof posterSources>>
 
-/** Whether a source is left to load, or every one failed and the initial stands in. */
+// Whether a source is left to load, or every one failed and the initial stands in.
 const PICTURE_STATES = { image: 'image', initial: 'initial' } as const
 
 type PictureState = (typeof PICTURE_STATES)[keyof typeof PICTURE_STATES]
@@ -40,7 +40,7 @@ const PictureLetter = ({ initial, isWaiting }: PictureLetterProps) =>
 
 type PictureImageProps = PictureViewProps
 
-/** The picture fades in over its stand-in once it has arrived; one that arrived before shows at once. */
+// The picture fades in over its stand-in once it has arrived; one that arrived before shows at once.
 const PictureImage = ({ source, initial, onFail }: PictureImageProps) => {
   const [isLoaded, setLoaded] = useState(() => source !== undefined && hasArrived(source.src))
   return (
@@ -117,21 +117,21 @@ export const PosterImage = ({ media, poster = media.item, sizes }: PosterImagePr
 
 type ItemPosterProps = { item: ItemSummary; sizes: PosterSizes }
 
-/** An item's own poster, as a show's card shows it, else its title's first letter. */
+// An item's own poster, as a show's card shows it, else its title's first letter.
 export const ItemPoster = ({ item, sizes }: ItemPosterProps) => {
   const poster = posterSources({ item, sizes })
   return <Picture sources={poster ? [poster] : []} initial={item.title.slice(0, 1)} />
 }
 
 type TmdbPosterProps = {
-  /** TMDB's poster path. */
+  // TMDB's poster path.
   poster: string
-  /** How wide the container shows it, as a library's poster says. */
+  // How wide the container shows it, as a library's poster says.
   sizes: string
   className?: string
 }
 
-/** The poster of a title no library holds, from TMDB through the server's image cache; its frame is the container's to give. */
+// The poster of a title no library holds, from TMDB through the server's image cache; its frame is the container's to give.
 export const TmdbPoster = ({ poster, sizes, className }: TmdbPosterProps) => (
   <ViewportImage {...api.tmdbPosterSources(poster)} sizes={sizes} alt="" className={className} />
 )

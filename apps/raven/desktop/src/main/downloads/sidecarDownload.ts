@@ -12,10 +12,10 @@ import { sidecarTracksOf } from '@/main/servers/sidecarTracks'
 import type { Timers } from '@shared/desktop'
 import { HTTP_STATUSES } from '@shared/http'
 
-/** The most of a subtitle kept; a larger one is skipped rather than read whole into memory. */
+// The most of a subtitle kept; a larger one is skipped rather than read whole into memory.
 export const SIDECAR_MAX_BYTES = 16 * 1024 ** 2
 
-/** A body's text, read only up to `max` bytes: past them, the rest is never read. */
+// A body's text, read only up to `max` bytes: past them, the rest is never read.
 const TEXT_READS = { text: 'text', tooBig: 'tooBig' } as const
 
 type TextUpToProps = {
@@ -58,7 +58,7 @@ const textUpTo = async ({
   return { kind: TEXT_READS.text, text: read.text + decoder.decode() }
 }
 
-/** The file whose subtitles are fetched, and the signal that stops its run. */
+// The file whose subtitles are fetched, and the signal that stops its run.
 type SidecarJob = { entry: DownloadEntry; signal: AbortSignal }
 
 type CreateSidecarDownloadProps = {
@@ -72,7 +72,7 @@ type CreateSidecarDownloadProps = {
 
 type SidecarDownloadProps = { job: SidecarJob; access: Access }
 
-/** Fetches a download's subtitles beside its video, answering the ones it kept. */
+// Fetches a download's subtitles beside its video, answering the ones it kept.
 export type SidecarDownload = (input: SidecarDownloadProps) => Promise<Sidecar[]>
 
 /**
@@ -115,7 +115,7 @@ export const createSidecarDownload = ({
     track: SubtitleTrack
   }
 
-  /** Fetches one subtitle whole and writes it; a failure is logged by title and track and skipped. */
+  // Fetches one subtitle whole and writes it; a failure is logged by title and track and skipped.
   const fetchSidecar = async ({
     job,
     access,

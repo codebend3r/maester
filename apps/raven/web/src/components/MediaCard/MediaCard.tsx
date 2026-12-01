@@ -51,7 +51,7 @@ const FrameThumbnail = ({ thumbnail }: FrameThumbnailProps) => (
 
 type FrameCoverProps = FramePictureProps
 
-/** A music file's frame is its album's cover, square like every cover. */
+// A music file's frame is its album's cover, square like every cover.
 const FrameCover = ({ album, label }: FrameCoverProps) => (
   <AlbumCover
     album={{
@@ -86,11 +86,11 @@ const frameKindOf = ({ album, thumbnail }: FrameKindOfProps): FrameKind => {
 
 type MediaCardProps = {
   media: MediaItem
-  /** What the library matches its files to, for the menu's Fix match. */
+  // What the library matches its files to, for the menu's Fix match.
   matchType?: MatchItemType | null
-  /** The order the listing is in, whose value the card shows. */
+  // The order the listing is in, whose value the card shows.
   sort?: MediaSort
-  /** Whose score the card shows among its facts; none when absent. */
+  // Whose score the card shows among its facts; none when absent.
   ratingsSource?: RatingSource
 }
 

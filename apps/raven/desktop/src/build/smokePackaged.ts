@@ -42,7 +42,7 @@ const sizeOf = async ({ path }: SizeOfProps): Promise<number> => {
   }
 }
 
-/** pgrep exits 1 when nothing matches, which is the answer the smoke wants. */
+// pgrep exits 1 when nothing matches, which is the answer the smoke wants.
 const isRavenRunningOnMac = async (): Promise<boolean> => {
   try {
     await execFileAsync('pgrep', ['-f', RUNNING_PATTERN])
@@ -68,7 +68,7 @@ const isRavenRunningOnWindows = async (): Promise<boolean> => {
 
 type StopProps = { child: ChildProcess }
 
-/** How the smoke finds a running Raven, and asks the one it launched to quit as SMOKE_STOP_NAMES says. */
+// How the smoke finds a running Raven, and asks the one it launched to quit as SMOKE_STOP_NAMES says.
 type SmokeHost = {
   isRavenRunning: () => Promise<boolean>
   stop: (props: StopProps) => Promise<void>
@@ -106,7 +106,7 @@ const bytesOf = async ({ path }: BytesOfProps): Promise<Uint8Array | null> => {
 
 type LinesAfterProps = { path: string; from: number }
 
-/** The lines written after `from`, the rotated file's included when the log rotated meanwhile. */
+// The lines written after `from`, the rotated file's included when the log rotated meanwhile.
 const linesAfter = async ({ path, from }: LinesAfterProps): Promise<string[]> => {
   const live = await bytesOf({ path })
   if (live === null) return []

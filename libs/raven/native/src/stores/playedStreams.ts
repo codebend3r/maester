@@ -5,9 +5,9 @@ import type { TrackPlan } from '@/music/audioItem'
 type HeardProps = { trackId: number; stream: TrackStream }
 
 type PlayedStreams = {
-  /** What each track last played from, by its id; none until its source was made. */
+  // What each track last played from, by its id; none until its source was made.
   streams: Readonly<Record<number, TrackStream>>
-  /** Keeps what a track plays from, as the host makes its source. */
+  // Keeps what a track plays from, as the host makes its source.
   heard: (props: HeardProps) => void
 }
 
@@ -22,7 +22,7 @@ export const usePlayedStreams = create<PlayedStreams>()((set) => ({
     set(({ streams }) => ({ streams: { ...streams, [trackId]: stream } })),
 }))
 
-/** A plan's `onStream` that keeps what each track plays from, for Now Playing to say. */
+// A plan's `onStream` that keeps what each track plays from, for Now Playing to say.
 export const keepPlayedStream: TrackPlan['onStream'] = ({ track, stream }) =>
   usePlayedStreams.getState().heard({ trackId: track.id, stream })
 

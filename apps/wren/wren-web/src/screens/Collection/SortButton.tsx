@@ -4,7 +4,7 @@ import { ChoiceButton } from '@/screens/Collection/ChoiceButton'
 
 type SortButtonProps = { sort: MusicSort; onSort: (sort: MusicSort) => void }
 
-/** The sort a list is in; a press opens a sheet of raven's sorts. */
+// The sort a list is in; a press opens a sheet of raven's sorts.
 export function SortButton({ sort, onSort }: SortButtonProps) {
   return (
     <ChoiceButton

@@ -2,7 +2,7 @@ export const TABLE_SORT_DIRECTIONS = { asc: 'asc', desc: 'desc' } as const
 
 type ColumnDirection = (typeof TABLE_SORT_DIRECTIONS)[keyof typeof TABLE_SORT_DIRECTIONS]
 
-/** What a column header's `aria-sort` says: which way the table is sorted on it, if at all. */
+// What a column header's `aria-sort` says: which way the table is sorted on it, if at all.
 export const ARIA_SORTS = {
   ascending: 'ascending',
   descending: 'descending',
@@ -11,7 +11,7 @@ export const ARIA_SORTS = {
 
 export type AriaSort = (typeof ARIA_SORTS)[keyof typeof ARIA_SORTS]
 
-/** What a column sorts by, and which way its first click goes. */
+// What a column sorts by, and which way its first click goes.
 export type SortColumn<T> = {
   value: (row: T) => number | string | null
   first: ColumnDirection
@@ -38,7 +38,7 @@ type SortRowsProps<T, K extends string> = {
   active: ActiveSort<K> | null
 }
 
-/** `rows` in the order `active` asks for; the order they came in when nothing is active. */
+// `rows` in the order `active` asks for; the order they came in when nothing is active.
 export const sortRows = <T, K extends string>({
   rows,
   columns,
@@ -64,7 +64,7 @@ type NextSortProps<K extends string> = {
   first: ColumnDirection
 }
 
-/** The next sort after a click on `key`: its first direction, then the other, then off. */
+// The next sort after a click on `key`: its first direction, then the other, then off.
 export const nextSort = <K extends string>({
   active,
   key,

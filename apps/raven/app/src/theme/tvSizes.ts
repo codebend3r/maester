@@ -11,7 +11,7 @@ import { tvScaleOf } from '@raven/native/headless'
  */
 const TV_SCALE = DEVICE_INPUT === INPUT_KINDS.focus ? tvScaleOf(Dimensions.get('window')) : 1
 
-/** `points`, a length drawn for a 1920 point TV, on this one. */
+// `points`, a length drawn for a 1920 point TV, on this one.
 export const tvSize = (points: number): number => points * TV_SCALE
 
 /**
@@ -20,7 +20,7 @@ export const tvSize = (points: number): number => points * TV_SCALE
  */
 const TV_TYPE_BOOST = 1.45
 
-/** The shared scale's lengths as the TV layouts draw them, sized to the screen. */
+// The shared scale's lengths as the TV layouts draw them, sized to the screen.
 export const TV_SIZES = {
   space0: tvSize(SIZES.space0),
   space1: tvSize(SIZES.space1),
@@ -48,5 +48,5 @@ export const TV_SIZES = {
   tvFocusRing: tvSize(SIZES.tvFocusRing),
 } as const satisfies Sizes
 
-/** The title-safe margin every TV layout keeps from the screen's sides. */
+// The title-safe margin every TV layout keeps from the screen's sides.
 export const TV_GUTTER = TV_SIZES.space8

@@ -25,7 +25,7 @@ const STRANGER_ID = '00000000-0000-4000-8000-0000000000c3'
 
 type WorldProps = { isSignedIn?: boolean }
 
-/** The active server over a directory that lists `FRIEND` alone, with its asks held to settle by hand. */
+// The active server over a directory that lists `FRIEND` alone, with its asks held to settle by hand.
 const world = ({ isSignedIn = true }: WorldProps = {}) => {
   const account = { isSignedIn }
   const accountSwitches = createAccountSignal()

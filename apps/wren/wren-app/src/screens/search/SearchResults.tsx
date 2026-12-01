@@ -55,7 +55,7 @@ const STATE_VIEWS = {
   [RESULT_STATES.found]: FilterResults,
 } as const satisfies Record<ResultState, ComponentType<ResultsProps>>
 
-/** A search's results, or why there are none, under the field and the chips. */
+// A search's results, or why there are none, under the field and the chips.
 export function SearchResults(props: ResultsProps) {
   const StateView = STATE_VIEWS[props.results.state]
   return <StateView {...props} />

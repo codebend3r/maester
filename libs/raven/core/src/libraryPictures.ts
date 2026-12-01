@@ -2,7 +2,7 @@ import type { ItemDetails } from '@/contract'
 
 type PicturesInProps = {
   details: ItemDetails
-  /** The library the page shows the item as; null for none. */
+  // The library the page shows the item as; null for none.
   libraryId: number | null
 }
 

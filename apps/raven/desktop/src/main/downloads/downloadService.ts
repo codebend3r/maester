@@ -53,10 +53,10 @@ import type { ServerInUse } from '@/main/servers/activeServer'
 import { loggable, type ServerCalls } from '@/main/servers/serverCalls'
 import type { Timers } from '@shared/desktop'
 
-/** The `downloads` event goes out at most once in this long, so progress cannot flood the page. */
+// The `downloads` event goes out at most once in this long, so progress cannot flood the page.
 export const DOWNLOADS_EVENT_MS = 250
 
-/** A deletion waits this long at most for the server to hear what was watched, then deletes anyway. */
+// A deletion waits this long at most for the server to hear what was watched, then deletes anyway.
 export const SYNC_DELETE_WAIT_MS = 2000
 
 export type DownloadServiceDeps = {
@@ -78,14 +78,14 @@ export type DownloadServiceDeps = {
   access: MediaAccess
   fetch: DownloadQueueDeps['fetch']
   fs: QueueFs
-  /** Writes a saved picture's bytes whole; the folders it lists and removes are the queue's `fs`. */
+  // Writes a saved picture's bytes whole; the folders it lists and removes are the queue's `fs`.
   writeBytes: PictureFs['writeBytes']
   showItemInFolder: (path: string) => void
-  /** Settles once the network can be used (main's `app.whenReady()`); the launch's first kick waits on it. */
+  // Settles once the network can be used (main's `app.whenReady()`); the launch's first kick waits on it.
   ready: Promise<void>
-  /** `downloads.json` could not be read and was set aside, so the launch sweep keeps every folder. */
+  // `downloads.json` could not be read and was set aside, so the launch sweep keeps every folder.
   wasSetAside: boolean
-  /** How often the sync tries its servers again; the spec's five minutes unless main's test hook shortens it. */
+  // How often the sync tries its servers again; the spec's five minutes unless main's test hook shortens it.
   syncRetryMs: number
 } & Pick<DownloadPlaybackDeps, 'grants' | 'state' | 'stat' | 'accountIdOf'>
 
@@ -112,7 +112,7 @@ export type DownloadService = Pick<DownloadAsks, 'ask' | 'retryAsk' | 'confirm' 
     | 'playbackLeft'
   > & {
     list: () => DesktopReply
-    /** A saved picture's file, for the `raven-picture:` scheme. */
+    // A saved picture's file, for the `raven-picture:` scheme.
     pictureOf: DownloadPictures['fileOf']
     readSpace: () => Promise<DesktopReply>
     setDefaults: (input: SetDefaultsProps) => DesktopReply
@@ -132,11 +132,11 @@ export type DownloadService = Pick<DownloadAsks, 'ask' | 'retryAsk' | 'confirm' 
      */
     pageReady: () => void
     showFolder: () => Promise<DesktopReply>
-    /** Main's `powerMonitor` `suspend`: every fetch stops and its file waits for the wake. */
+    // Main's `powerMonitor` `suspend`: every fetch stops and its file waits for the wake.
     onSuspend: () => void
-    /** Main's `powerMonitor` `resume`: files start again once the network has had a moment. */
+    // Main's `powerMonitor` `resume`: files start again once the network has had a moment.
     onResume: () => void
-    /** The page's sign-in ended in main: the downloads fetched with an account ticket fail. */
+    // The page's sign-in ended in main: the downloads fetched with an account ticket fail.
     accessEnded: () => void
     /**
      * The page switched servers: the last one's asks go, its files stop where they are, and what
@@ -149,14 +149,14 @@ export type DownloadService = Pick<DownloadAsks, 'ask' | 'retryAsk' | 'confirm' 
      * account signed in is kept in the config as the last one, which a play while none is waits for.
      */
     accountSwitched: () => void
-    /** Stops the events and every fetch; after it the page hears nothing more. */
+    // Stops the events and every fetch; after it the page hears nothing more.
     dispose: () => void
   }
 
-/** The list as both the `downloads` reply and the `downloads` event carry it. */
+// The list as both the `downloads` reply and the `downloads` event carry it.
 type DownloadsList = Extract<DesktopEvent, { type: typeof DESKTOP_EVENTS.downloads }>
 
-/** A stored status as the page reads it: its reason in words. */
+// A stored status as the page reads it: its reason in words.
 const viewStatusOf = (status: EntryStatus): DownloadStatus => {
   switch (status.kind) {
     case DOWNLOAD_STATUS_KINDS.queued:
@@ -182,12 +182,12 @@ const viewStatusOf = (status: EntryStatus): DownloadStatus => {
   }
 }
 
-/** A pass over the pictures, or a sweep of them, left to run: each logs its own failure and never rejects. */
+// A pass over the pictures, or a sweep of them, left to run: each logs its own failure and never rejects.
 const keepPictures = (work: Promise<void>): void => {
   work.catch(() => undefined)
 }
 
-/** The reply to a request naming a download the list no longer holds. */
+// The reply to a request naming a download the list no longer holds.
 const UNKNOWN_DOWNLOAD = refused(DOWNLOAD_MESSAGES.unknown)
 
 export const createDownloadService = (deps: DownloadServiceDeps): DownloadService => {
@@ -199,7 +199,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     firstPage.ready = resolve
   })
 
-  /*
+  /**
    * Declared before everything that reads it. Its own dependencies are read only once a clock
    * runs, after construction, so they may come later.
    */
@@ -209,7 +209,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     now: deps.now,
     isPlaying: (downloadId) => playback.isPlaying(downloadId),
     isMidTitle: (downloadId) => playback.isMidTitle(downloadId),
-    /*
+    /**
      * The viewer may open the file, or switch the option off, while the removal waits on the
      * server, so it looks again before it removes.
      */
@@ -245,7 +245,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
       library: entry.library ?? null,
       facts: entry.facts ?? factsBefore(entry),
       createdAt: entry.createdAt,
-      /*
+      /**
        * The music engine plays the server in use's downloads alone, so another server's
        * tracks have nothing to queue them by.
        */
@@ -270,7 +270,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     })
   }
 
-  /** Every change to the state goes through here, so the page hears each one. */
+  // Every change to the state goes through here, so the page hears each one.
   const change = (apply: (state: DownloadsState) => DownloadsState): void => {
     const before = store.read()
     store.update(apply)
@@ -327,7 +327,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     server,
     change,
     announce,
-    /*
+    /**
      * Every position noted may set when the title counts as watched, or clear the spot a held
      * deletion waits on.
      */
@@ -362,7 +362,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
       keepPictures(pictures.sweep())
       entries.forEach(({ downloadId }) => deleteClock.cancel({ downloadId }))
     },
-    /*
+    /**
      * After the settle, so a deletion that came due in the sleep finds the network back and
      * the server hears what was watched first.
      */
@@ -390,7 +390,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     isSignedIn: () => deps.accountIdOf() !== null,
   })
 
-  /** Sends what every server in reach is owed and asks for the pictures not yet saved. */
+  // Sends what every server in reach is owed and asks for the pictures not yet saved.
   const catchUp = (): void => {
     runSync(sync.runAll())
     keepPictures(pictures.fill())
@@ -540,7 +540,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     queue.dispose()
   }
 
-  /*
+  /**
    * `send` drops an event while there is no window, so a deletion due at once waits for the
    * first page to say ready before it tells of itself. A page that never does starts none.
    */
@@ -552,7 +552,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     if (views().some(({ deletesAt }) => deletesAt !== null)) announce()
   }
 
-  /*
+  /**
    * A launch picks up what the last run left, once the folders no download names are gone,
    * reads each file it kept for its share watched, tries again what an outage stopped and
    * starts the clocks of what deletes once watched. A deletion due at once waits for the

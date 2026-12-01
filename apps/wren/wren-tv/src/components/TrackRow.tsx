@@ -9,7 +9,7 @@ import { SongRow } from '@/ui/SongRow'
 
 type RowMenuProps = { session: WrenSession; track: Track; onClose: () => void }
 
-/** The row's menu, which reads the song's Like only while it is open, since the row draws no heart. */
+// The row's menu, which reads the song's Like only while it is open, since the row draws no heart.
 function RowMenu({ session, track, onClose }: RowMenuProps) {
   const like = useTrackLike({ session, track })
   return <TrackMenu like={like} onClose={onClose} track={track} />
@@ -17,14 +17,14 @@ function RowMenu({ session, track, onClose }: RowMenuProps) {
 
 type TrackRowProps = {
   track: Track
-  /** Its number on its album's page, or its cover in a list of many albums' songs. */
+  // Its number on its album's page, or its cover in a list of many albums' songs.
   lead: SongLeadOf<Cover>
-  /** What sits under the title: the artists, or nothing on their own album. */
+  // What sits under the title: the artists, or nothing on their own album.
   subtitle?: string | null
   length: string
-  /** What the row is called aloud. */
+  // What the row is called aloud.
   label: string
-  /** Whether it is the queue's track. */
+  // Whether it is the queue's track.
   isCurrent: boolean
   onPress: () => void
   hasPreferredFocus?: boolean

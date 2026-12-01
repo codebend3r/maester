@@ -14,10 +14,10 @@ import { MetadataRepository } from '@/metadata/metadataRepository'
  */
 const POOL_FACTOR = 2
 
-/** A title the hero could show, and where in the library it stands. */
+// A title the hero could show, and where in the library it stands.
 type Candidate = { itemId: number; entry: Hero[number] }
 
-/** `candidates` with a title held by several libraries kept in the first only. */
+// `candidates` with a title held by several libraries kept in the first only.
 const distinct = (candidates: readonly Candidate[]): Candidate[] =>
   candidates.filter(
     ({ itemId }, index) => candidates.findIndex((other) => other.itemId === itemId) === index,
@@ -63,7 +63,7 @@ export class HeroSelection {
     @Inject(MetadataRepository) private readonly metadata: MetadataRepository,
   ) {}
 
-  /** How many titles the hero holds at most. */
+  // How many titles the hero holds at most.
   get limit(): number {
     return this.config.heroCount
   }
@@ -79,7 +79,7 @@ export class HeroSelection {
       .filter(({ id, settings }) => settings.inHero && !settings.locked && viewer.seesLibrary(id))
   }
 
-  /** The titles among `itemIds` that `library` holds and the hero can lay out, in the order given. */
+  // The titles among `itemIds` that `library` holds and the hero can lay out, in the order given.
   private candidates({ library, itemIds, account }: HeroSelectionCandidatesProps): Candidate[] {
     if (itemIds.length === 0) return []
     const { id: libraryId, settings } = library
@@ -105,7 +105,7 @@ export class HeroSelection {
     })
   }
 
-  /** `library`'s most recently released titles, newest first. */
+  // `library`'s most recently released titles, newest first.
   private newestIn({ library, account }: HeroSelectionNewestInProps): Candidate[] {
     const type = listsShows(library.settings.kind) ? ITEM_TYPES.show : ITEM_TYPES.movie
     const itemIds = this.media.newestReleased({
@@ -138,7 +138,7 @@ export class HeroSelection {
     return this.withLines(distinct([...chosen, ...rounds.flat()]).slice(0, this.limit))
   }
 
-  /** Whether `itemId` is a movie or show held by a hero library `viewer` may see, so the admin may pick it. */
+  // Whether `itemId` is a movie or show held by a hero library `viewer` may see, so the admin may pick it.
   canPick({ itemId, viewer, account }: HeroSelectionCanPickProps): boolean {
     return this.heroLibrariesFor(viewer).some(
       (library) => this.candidates({ library, itemIds: [itemId], account }).length > 0,

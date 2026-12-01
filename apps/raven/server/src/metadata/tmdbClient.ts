@@ -45,7 +45,7 @@ type MetadataFetchProps = {
   init: {
     headers: Record<string, string>
     signal: AbortSignal
-    /** GET when left out; the scrobblers POST. */
+    // GET when left out; the scrobblers POST.
     method?: string
     body?: string
   }
@@ -57,14 +57,14 @@ type MetadataFetchProps = {
  */
 export type MetadataFetch = (request: MetadataFetchProps) => Promise<Response>
 
-/** The DI token the fetch is provided under. */
+// The DI token the fetch is provided under.
 export const METADATA_FETCH = Symbol('METADATA_FETCH')
 
 const API = 'https://api.themoviedb.org/3'
 
 type SourceOfProps = { type: MatchItemType; tmdbId: string }
 
-/** A library's movie can be catalogued by TMDB as a TV documentary. Keep the namespaces distinct. */
+// A library's movie can be catalogued by TMDB as a TV documentary. Keep the namespaces distinct.
 const sourceOf = ({ type, tmdbId }: SourceOfProps) =>
   type === ITEM_TYPES.movie && isTvMovieId(tmdbId)
     ? { type: ITEM_TYPES.show, tmdbId: tmdbId.slice(TMDB_MATCH_PREFIXES.tvMovie.length) }
@@ -72,23 +72,23 @@ const sourceOf = ({ type, tmdbId }: SourceOfProps) =>
 
 type ItemPathProps = { type: MatchItemType; tmdbId: string }
 
-/** `/movie/{id}` or `/tv/{id}`, which TMDB's details, images and alternative titles hang off. */
+// `/movie/{id}` or `/tv/{id}`, which TMDB's details, images and alternative titles hang off.
 const itemPath = ({ type, tmdbId }: ItemPathProps): string =>
   `/${TMDB_SEGMENTS[type]}/${encodeURIComponent(tmdbId)}`
 
-/** TMDB's search routes, which the client calls and the test fake answers. */
+// TMDB's search routes, which the client calls and the test fake answers.
 export const TMDB_SEARCH_ROUTES = { movie: '/search/movie', show: '/search/tv' } as const
 
-/** TMDB's discover routes. */
+// TMDB's discover routes.
 const TMDB_DISCOVER = {
   movie: '/discover/movie',
   show: '/discover/tv',
 } as const satisfies Record<MatchItemType, string>
 
-/** TMDB's order by popularity, the most popular first. */
+// TMDB's order by popularity, the most popular first.
 const TMDB_MOST_POPULAR = 'popularity.desc'
 
-/** The lists of titles still to come that discover is asked for: documentaries alone, anime alone, or everything but documentaries. */
+// The lists of titles still to come that discover is asked for: documentaries alone, anime alone, or everything but documentaries.
 export const UPCOMING_LISTS = {
   general: 'general',
   documentaries: 'documentaries',
@@ -97,12 +97,12 @@ export const UPCOMING_LISTS = {
 
 export type UpcomingList = (typeof UPCOMING_LISTS)[keyof typeof UPCOMING_LISTS]
 
-/** The language anime is made in, as TMDB's `original_language` writes it. */
+// The language anime is made in, as TMDB's `original_language` writes it.
 export const ANIME_LANGUAGE = 'ja'
 
 const DOCUMENTARY = String(TMDB_GENRES.documentary)
 
-/** The discover parameters that make each list: anime is animation made in Japanese, and no documentary. */
+// The discover parameters that make each list: anime is animation made in Japanese, and no documentary.
 const LIST_PARAMS = {
   [UPCOMING_LISTS.general]: { without_genres: DOCUMENTARY },
   [UPCOMING_LISTS.documentaries]: { with_genres: DOCUMENTARY },
@@ -113,16 +113,16 @@ const LIST_PARAMS = {
   },
 } as const satisfies Record<UpcomingList, Record<string, string>>
 
-/** The day a movie first comes out on, the parameter its discover takes the earliest one in. */
+// The day a movie first comes out on, the parameter its discover takes the earliest one in.
 const MOVIE_FROM = 'primary_release_date.gte'
 
-/** The day a show first airs on. */
+// The day a show first airs on.
 const SHOW_FIRST_FROM = 'first_air_date.gte'
 
-/** A show with an episode airing from the day on, so a running series' new season counts. */
+// A show with an episode airing from the day on, so a running series' new season counts.
 const SHOW_EPISODE_FROM = 'air_date.gte'
 
-/*
+/**
  * The parameter each list takes its earliest day in. Anime shows go by any
  * episode still to air, since TMDB dates few new series ahead and a new
  * season of a running one is what is on its way.
@@ -140,10 +140,10 @@ const LIST_FROM = {
   },
 } as const satisfies Record<MatchItemType, Record<UpcomingList, string>>
 
-/** One call may take this long before it counts as TMDB being down. */
+// One call may take this long before it counts as TMDB being down.
 const TIMEOUT_MS = 10_000
 
-/** How often a 429 is waited out before the call gives up. */
+// How often a 429 is waited out before the call gives up.
 const RETRIES = 3
 
 /**
@@ -153,10 +153,10 @@ const RETRIES = 3
  */
 const composed = (title: string): string => title.normalize('NFC')
 
-/** TMDB's older API key: 32 hex characters, sent as `api_key` rather than as a bearer token. */
+// TMDB's older API key: 32 hex characters, sent as `api_key` rather than as a bearer token.
 const API_KEY = /^[a-f0-9]{32}$/i
 
-/** The other databases' ids TMDB can find a movie or show by. */
+// The other databases' ids TMDB can find a movie or show by.
 export const TMDB_EXTERNAL_SOURCES = { imdbId: 'imdb_id', tvdbId: 'tvdb_id' } as const
 
 type TmdbExternalSource = (typeof TMDB_EXTERNAL_SOURCES)[keyof typeof TMDB_EXTERNAL_SOURCES]
@@ -171,7 +171,7 @@ export type TmdbErrorKind = (typeof TMDB_ERROR_KINDS)[keyof typeof TMDB_ERROR_KI
 
 type TmdbErrorProps = { kind: TmdbErrorKind; message: string }
 
-/** 401 is a wrong token, 404 an id TMDB no longer has, and anything else TMDB being away. */
+// 401 is a wrong token, 404 an id TMDB no longer has, and anything else TMDB being away.
 export class TmdbError extends Error {
   readonly kind: TmdbErrorKind
 
@@ -182,7 +182,7 @@ export class TmdbError extends Error {
   }
 }
 
-/** What a body the mappers cannot read is reported as: TMDB answered, but not with what was asked. */
+// What a body the mappers cannot read is reported as: TMDB answered, but not with what was asked.
 const unreadable = (what: string): TmdbError =>
   new TmdbError({ kind: TMDB_ERROR_KINDS.unavailable, message: `TMDB sent an unreadable ${what}.` })
 
@@ -192,7 +192,7 @@ export type TmdbState = {
   lastOk: string | null
 }
 
-/** Seconds from a `Retry-After` header, capped so a strange answer cannot stall a pass for long. */
+// Seconds from a `Retry-After` header, capped so a strange answer cannot stall a pass for long.
 const retryAfterMs = (header: string | null): number => {
   const seconds = Number(header)
   return Number.isFinite(seconds) && seconds >= 0 ? Math.min(seconds, 30) * 1000 : 1000
@@ -206,7 +206,7 @@ type TmdbClientGetProps = {
 type TmdbClientSearchMoviesProps = {
   query: string
   year: number | null
-  /** Takes in titles TMDB keeps out of an ordinary search. */
+  // Takes in titles TMDB keeps out of an ordinary search.
   includeAdult?: boolean
 }
 
@@ -246,11 +246,11 @@ type TmdbClientSearchDatedProps = {
 
 type TmdbClientUpcomingProps = {
   type: MatchItemType
-  /** `YYYY-MM-DD`, the earliest day out. */
+  // `YYYY-MM-DD`, the earliest day out.
   from: string
-  /** Which of the lists of titles still to come it reads. */
+  // Which of the lists of titles still to come it reads.
   list: UpcomingList
-  /** TMDB's page of twenty, from 1. */
+  // TMDB's page of twenty, from 1.
   page: number
 }
 
@@ -274,7 +274,7 @@ export class TmdbClient {
     @Inject(METADATA_FETCH) private readonly fetch: MetadataFetch,
   ) {}
 
-  /** Whether there is a token, and TMDB has not refused it. */
+  // Whether there is a token, and TMDB has not refused it.
   get enabled(): boolean {
     return this.config.tmdbApiToken != null && !this.status.refused
   }
@@ -291,17 +291,17 @@ export class TmdbClient {
     }
   }
 
-  /** Back to the full rate, at the start of a pass. */
+  // Back to the full rate, at the start of a pass.
   newPass(): void {
     this.limit.reset()
   }
 
-  /** ISO 639-1, which TMDB tags pictures with: `en` of `en-US`. */
+  // ISO 639-1, which TMDB tags pictures with: `en` of `en-US`.
   private get language(): string {
     return this.config.metadataLanguage.slice(0, 2)
   }
 
-  /** The `include_image_language` every call that appends or asks for images sends. */
+  // The `include_image_language` every call that appends or asks for images sends.
   private get imageLanguages(): string {
     return `${this.language},null`
   }
@@ -396,7 +396,7 @@ export class TmdbClient {
       ),
     )
     if (hasTitle || includeAdult) return movies
-    /*
+    /**
      * Some feature-length releases are filed only under TV. A movie search
      * can return unrelated films instead, especially with no year filter.
      */
@@ -422,7 +422,7 @@ export class TmdbClient {
     )
   }
 
-  /** The first page of TMDB's search for `query` among movies or shows, each with its day out; a title with none is left out. */
+  // The first page of TMDB's search for `query` among movies or shows, each with its day out; a title with none is left out.
   async searchDated({ type, query }: TmdbClientSearchDatedProps): Promise<DiscoveredTitle[]> {
     const page = toDiscoveredPage(
       await this.get({
@@ -446,7 +446,7 @@ export class TmdbClient {
     return show
   }
 
-  /** A season and every episode in it, as TMDB lists them. */
+  // A season and every episode in it, as TMDB lists them.
   async season({
     showTmdbId,
     number: seasonNumber,
@@ -482,7 +482,7 @@ export class TmdbClient {
     )
   }
 
-  /** TMDB's ids for an IMDb or TVDB id, by kind. */
+  // TMDB's ids for an IMDb or TVDB id, by kind.
   async find({ id, source }: TmdbClientFindProps): Promise<FoundIds> {
     return toFoundIds(
       await this.get({
@@ -492,7 +492,7 @@ export class TmdbClient {
     )
   }
 
-  /** The other titles TMDB knows a movie or show by: a country's own, a working title, a translation. */
+  // The other titles TMDB knows a movie or show by: a country's own, a working title, a translation.
   async alternativeTitles({ type, tmdbId }: TmdbClientAlternativeTitlesProps): Promise<string[]> {
     return toAlternativeTitles(
       await this.get({ path: `${itemPath(sourceOf({ type, tmdbId }))}/alternative_titles` }),
@@ -515,7 +515,7 @@ export class TmdbClient {
     return toMatchFacts({ body, type, asked: source.type })
   }
 
-  /** A movie's or show's TMDB score alone, in one call with nothing appended; null when it has none. */
+  // A movie's or show's TMDB score alone, in one call with nothing appended; null when it has none.
   async score({ type, tmdbId }: TmdbClientScoreProps): Promise<FetchedItem['rating']> {
     return tmdbRating(await this.get({ path: itemPath({ type, tmdbId }) }))
   }
@@ -587,7 +587,7 @@ export class TmdbClient {
     return movie
   }
 
-  /** A person and every movie and show TMDB credits them on, in one call. */
+  // A person and every movie and show TMDB credits them on, in one call.
   async person(tmdbId: string): Promise<FetchedPerson> {
     const body = await this.get({
       path: `/person/${encodeURIComponent(tmdbId)}`,

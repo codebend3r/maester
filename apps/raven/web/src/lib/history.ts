@@ -1,7 +1,7 @@
 import type { HistoryEntry } from '@raven/core'
 import { COMMON_COPY } from '@/lib/copy'
 
-/** The words a history line or day heading says. */
+// The words a history line or day heading says.
 const HISTORY_COPY = {
   today: 'Today',
   yesterday: 'Yesterday',
@@ -11,7 +11,7 @@ const HISTORY_COPY = {
   plays: (plays: number) => `${plays} plays`,
 } as const
 
-/** One day of a library's history, its entries in the order they came. */
+// One day of a library's history, its entries in the order they came.
 export type HistoryDay = {
   key: string
   label: string
@@ -78,7 +78,7 @@ type FinishedNoteProps = {
   now?: Date
 }
 
-/** The line under a finished video, with no day above it: the day it last played, and how often it has. */
+// The line under a finished video, with no day above it: the day it last played, and how often it has.
 export const finishedNote = ({ entry, now = new Date() }: FinishedNoteProps): string =>
   [
     dayLabel({ date: new Date(entry.lastPlayedAt), now }),

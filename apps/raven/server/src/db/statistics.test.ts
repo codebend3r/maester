@@ -14,7 +14,7 @@ import { encodeClip } from '@/test/clips'
 import { fakeTmdb } from '@/test/fakeTmdb'
 import { ThumbnailService } from '@/thumbnails/thumbnailService'
 
-/*
+/**
  * A Movies library whose probes wait until let go, and its search for Heat
  * after them, so what the scan's index leaves, while probing can still take
  * hours, can be told apart from what its matching pass leaves.
@@ -38,7 +38,7 @@ describe("the query planner's statistics", () => {
     if (!state.app) throw new Error('app not started')
     return state.app
   }
-  /** `sqlite_stat1` for `table`'s indexes, by index name: none before it was analyzed. */
+  // `sqlite_stat1` for `table`'s indexes, by index name: none before it was analyzed.
   const statisticsOf = (table: string): Record<string, string> => {
     const { db } = app().get(DatabaseService)
     const isAnalyzed = !!db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'sqlite_stat1'").get()

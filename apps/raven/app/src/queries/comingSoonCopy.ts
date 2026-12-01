@@ -10,7 +10,7 @@ import {
   type UpcomingShelf,
 } from '@raven/core'
 
-/** Coming soon's pages, the web's tabs: what is on its way, the caller's requests still pending, those added, and every account's for the owner. */
+// Coming soon's pages, the web's tabs: what is on its way, the caller's requests still pending, those added, and every account's for the owner.
 export const COMING_SOON_PAGES = {
   upcoming: 'upcoming',
   pending: 'pending',
@@ -22,7 +22,7 @@ export type ComingSoonPage = (typeof COMING_SOON_PAGES)[keyof typeof COMING_SOON
 
 type RequestedByOnProps = { who: string; day: string }
 
-/** Coming soon's words, the web's. */
+// Coming soon's words, the web's.
 export const COMING_SOON_COPY = {
   title: 'Coming soon',
   intro: 'Movies and TV shows on their way, the most anticipated first.',

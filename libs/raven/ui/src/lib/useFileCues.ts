@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query'
 import type { FileSubtitles } from '@/components/Player/engine'
 import { SUBTITLE_STATUSES, type SubtitleStatus } from '@/lib/useTrackCues'
 
-/** The cache key of one track of one local file, which its address names. */
+// The cache key of one track of one local file, which its address names.
 const FILE_CUES_KEY = 'file-subtitles'
 
 const NO_CUES: SubtitleCue[] = []
 
 type UseFileCuesProps = {
-  /** The file's address and the subtitles its host kept; null for a server's video. */
+  // The file's address and the subtitles its host kept; null for a server's video.
   file: { url: string; subtitles?: FileSubtitles } | null
   track: SubtitleTrack | null
 }

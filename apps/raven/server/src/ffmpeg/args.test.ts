@@ -70,10 +70,10 @@ describe('streamArgs', () => {
   const transcodeHevc = (over: Parameters<typeof transcodeOf>[0] = {}) =>
     transcodeOf({ videoCodec: 'hevc', ...over })
 
-  /** A Dolby Vision profile 5 record, as `dolbyVisionOf` reads one. */
+  // A Dolby Vision profile 5 record, as `dolbyVisionOf` reads one.
   const DV5 = { profile: 5, level: 6, blSignalCompatibilityId: 0 }
 
-  /** A Dolby Vision profile 7 record, a 4K Blu-ray's: a second layer over HDR10. */
+  // A Dolby Vision profile 7 record, a 4K Blu-ray's: a second layer over HDR10.
   const DV7 = { profile: 7, level: 6, blSignalCompatibilityId: 6 }
 
   describe('with a picture subtitle to burn in', () => {

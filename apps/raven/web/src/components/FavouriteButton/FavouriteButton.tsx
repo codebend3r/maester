@@ -7,7 +7,7 @@ type FavouriteButtonProps = {
   onToggle: (favourite: boolean) => void
 }
 
-/** A page's heart: pressed for a favourite, and pressing it marks or unmarks one. */
+// A page's heart: pressed for a favourite, and pressing it marks or unmarks one.
 export const FavouriteButton = ({ isFavourite, onToggle }: FavouriteButtonProps) => (
   <Button
     icon="heart"

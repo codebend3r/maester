@@ -9,11 +9,11 @@ import { afterMatch } from '@raven/ui/headless'
 import styles from '@/components/AiSuggestionCard/AiSuggestionCard.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 
-/** A suggestion's title as a person reads it, with its year when TMDB gives one. */
+// A suggestion's title as a person reads it, with its year when TMDB gives one.
 const suggestedName = (suggestion: AiSuggestion): string =>
   suggestion.year == null ? suggestion.title : `${suggestion.title} (${suggestion.year})`
 
-/** Whether the card shows the suggestion's poster, or its first letter where TMDB has none. */
+// Whether the card shows the suggestion's poster, or its first letter where TMDB has none.
 const POSTER_KINDS = { poster: 'poster', letter: 'letter' } as const
 type PosterKind = (typeof POSTER_KINDS)[keyof typeof POSTER_KINDS]
 
@@ -36,12 +36,12 @@ const SUGGESTION_POSTERS = {
 
 type AiSuggestionCardProps = {
   suggestion: AiSuggestion
-  /** What the suggestion is for, named in the buttons' labels: the show folder, or the file. */
+  // What the suggestion is for, named in the buttons' labels: the show folder, or the file.
   subject: string
-  /** Points the files at `tmdbId`, as Fix match does. */
+  // Points the files at `tmdbId`, as Fix match does.
   accept: (tmdbId: string) => Promise<unknown>
   onFix: () => void
-  /** The Fix match button, for focus to come back to once its dialog closes. */
+  // The Fix match button, for focus to come back to once its dialog closes.
   fixRef?: Ref<HTMLButtonElement>
 }
 

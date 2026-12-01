@@ -2,7 +2,7 @@ import { HOME_COPY, LIBRARY_PAGE_COPY, SEARCH_COPY, SETTINGS_COPY } from '@raven
 
 import { WREN_ROUTES } from '@raven/wren-native/headless'
 
-/** The sidebar's places, in its order, each a tab of the phone's: its words and route. */
+// The sidebar's places, in its order, each a tab of the phone's: its words and route.
 export const PLACES = [
   { title: HOME_COPY.title, route: WREN_ROUTES.home },
   { title: LIBRARY_PAGE_COPY.title, route: WREN_ROUTES.library },

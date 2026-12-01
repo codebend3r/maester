@@ -38,12 +38,12 @@ import { LIBRARY_GRID_COPY } from '@/queries/copy'
 import type { EpisodeWords } from '@/queries/episodeMark'
 import { ROUTE_TARGETS, type RouteTarget, itemTarget } from '@/routes'
 
-/** How a card is drawn: a poster stood upright, or a wide frame. */
+// How a card is drawn: a poster stood upright, or a wide frame.
 export const CARD_SHAPES = { poster: 'poster', wide: 'wide', square: 'square' } as const
 
 export type CardShape = (typeof CARD_SHAPES)[keyof typeof CARD_SHAPES]
 
-/** A picture as React Native's `Image` takes it, with the server's cookies where it needs them. */
+// A picture as React Native's `Image` takes it, with the server's cookies where it needs them.
 export type Picture = { uri: string; headers: Record<string, string> }
 
 /**
@@ -65,53 +65,53 @@ export type CardSubject =
   | {
       kind: typeof CARD_SUBJECTS.album
       albumId: number
-      /** Whether it is held on the album's own page, where its menu leaves Go to album out. */
+      // Whether it is held on the album's own page, where its menu leaves Go to album out.
       isOnAlbum: boolean
     }
   | { kind: typeof CARD_SUBJECTS.track; track: Track }
 
-/** One card, on a shelf or in a grid, as both layouts draw it. */
+// One card, on a shelf or in a grid, as both layouts draw it.
 export type ShelfCard = {
   key: string
   title: string
   line: string | null
   shape: CardShape
   picture: Picture | null
-  /** How far in playback stopped, from 0 to 1. */
+  // How far in playback stopped, from 0 to 1.
   progress: number
-  /** The show's or film's title art, drawn over the picture where a card wears it. */
+  // The show's or film's title art, drawn over the picture where a card wears it.
   logo?: Picture | null
-  /** An episode's own name and place, set under the picture in place of `line`. */
+  // An episode's own name and place, set under the picture in place of `line`.
   episode?: EpisodeWords | null
-  /** What a panel says under `line`, the web's wide show card's facts: "1 season · 6 episodes". */
+  // What a panel says under `line`, the web's wide show card's facts: "1 season · 6 episodes".
   facts?: string | null
-  /** The picture's chips drawn under `line`: an episode's `DV5`. */
+  // The picture's chips drawn under `line`: an episode's `DV5`.
   chips?: readonly FactPart[]
-  /** A movie's scores, in a small ratings panel under a row's words: a saga's movies. */
+  // A movie's scores, in a small ratings panel under a row's words: a saga's movies.
   ratings?: readonly Rating[]
   /**
    * What an iPad's list and tiles say under the title: when it came out, its score, and its
    * picture's quality and codec, those it has. Only a library's cards carry them.
    */
   rowFacts?: readonly string[]
-  /** Set on a card that resumes a video: it is drawn as a resume card, with what is left to watch. */
+  // Set on a card that resumes a video: it is drawn as a resume card, with what is left to watch.
   resume?: { timeLeft: string | null } | null
-  /** A library's icon, drawn before a row's words, as the side menu's row wears it. */
+  // A library's icon, drawn before a row's words, as the side menu's row wears it.
   icon?: LibraryIconName | null
-  /** What a held select's menu on a TV, or a long press under the thumb, acts on: the card's item, video or album; null offers no menu. */
+  // What a held select's menu on a TV, or a long press under the thumb, acts on: the card's item, video or album; null offers no menu.
   subject: CardSubject | null
-  /** Whether all of it is watched (a video, or every episode of a season or show): a check on its picture. */
+  // Whether all of it is watched (a video, or every episode of a season or show): a check on its picture.
   isWatched: boolean
-  /** Where pressing it goes: its item's page, or the player for a file with no page. */
+  // Where pressing it goes: its item's page, or the player for a file with no page.
   target: RouteTarget
 }
 
-/** The word the check on a watched title's picture stands for, said with the card's name. */
+// The word the check on a watched title's picture stands for, said with the card's name.
 const CARD_COPY = { watched: 'Watched' } as const
 
 type CardLabelOfProps = { card: Pick<ShelfCard, 'title' | 'episode' | 'isWatched'> }
 
-/** What a screen reader says of a card: its title, for an episode its place and name, and that it is watched. */
+// What a screen reader says of a card: its title, for an episode its place and name, and that it is watched.
 export const cardLabelOf = ({ card }: CardLabelOfProps): string =>
   [
     card.title,
@@ -124,11 +124,11 @@ export const cardLabelOf = ({ card }: CardLabelOfProps): string =>
 
 type IsAllWatchedProps = { watched: number; total: number }
 
-/** Whether every one of `total` is among the `watched`: a show's or season's episodes. */
+// Whether every one of `total` is among the `watched`: a show's or season's episodes.
 export const isAllWatched = ({ watched, total }: IsAllWatchedProps): boolean =>
   watchedStateOf({ watched, total }) === WATCHED_STATES.watched
 
-/** Where a card's picture comes from and what goes with the request for it. */
+// Where a card's picture comes from and what goes with the request for it.
 export type Pictures = {
   api: Pick<
     ApiClient,
@@ -224,7 +224,7 @@ export const videoCard = ({
 
 type ScoreFactProps = { ratings: readonly Rating[]; source: RatingSource }
 
-/** A title's score as a row's fact, by the library's chosen source; none with no score. */
+// A title's score as a row's fact, by the library's chosen source; none with no score.
 const scoreFact = ({ ratings, source }: ScoreFactProps): string | null => {
   const score = pickScore({ ratings, source })
   return score === null ? null : LIBRARY_GRID_COPY.score(formatScore(score))
@@ -234,7 +234,7 @@ const isFact = (fact: string | null): fact is string => fact !== null && fact !=
 
 type VideoRowFactsProps = { media: MediaItem; source: RatingSource }
 
-/** A video's row facts: its release, its score, then its resolution, range and codec. */
+// A video's row facts: its release, its score, then its resolution, range and codec.
 export const videoRowFacts = ({ media, source }: VideoRowFactsProps): string[] =>
   [
     cardTitle(media).date,
@@ -246,7 +246,7 @@ export const videoRowFacts = ({ media, source }: VideoRowFactsProps): string[] =
 
 type ShowRowFactsProps = { entry: ShowEntry; source: RatingSource }
 
-/** A show's row facts: the years it ran and its score. */
+// A show's row facts: the years it ran and its score.
 export const showRowFacts = ({ entry, source }: ShowRowFactsProps): string[] =>
   [
     showYears({ year: entry.show.year, endedYear: entry.endedYear }),
@@ -258,7 +258,7 @@ type SortedLineProps = { media: MediaItem; order: Order }
 const sortedLine = ({ media, order }: SortedLineProps): string | null =>
   order === null ? null : sortFact({ media, ...order })
 
-/** A video's card as its library lists it: the video, and the order its grid is in, if any. */
+// A video's card as its library lists it: the video, and the order its grid is in, if any.
 type MediaCardProps = Pictures & { media: MediaItem; order?: Order }
 
 /**
@@ -300,19 +300,19 @@ export const frameCard = ({ media, api, headersFor, order = null }: FrameCardPro
 
 const isMovieKind = (kind: LibraryKind): boolean => matchTypeFor(kind) === ITEM_TYPES.movie
 
-/** How a library's videos are drawn: a Movies library's as posters, any other's as frames. */
+// How a library's videos are drawn: a Movies library's as posters, any other's as frames.
 export const videoShapeFor = (kind: LibraryKind): CardShape =>
   isMovieKind(kind) ? CARD_SHAPES.poster : CARD_SHAPES.wide
 
 type LibraryVideoCardProps = MediaCardProps & { kind: LibraryKind }
 
-/** A video as its library's type draws it: `movieCard` in a Movies library, else `frameCard`. */
+// A video as its library's type draws it: `movieCard` in a Movies library, else `frameCard`.
 export const libraryVideoCard = ({ kind, ...card }: LibraryVideoCardProps): ShelfCard =>
   isMovieKind(kind) ? movieCard(card) : frameCard(card)
 
 type ShowCardProps = Pictures & { entry: ShowEntry; order?: Order }
 
-/** A show as its poster, under the years it ran or the value its grid is sorted by. */
+// A show as its poster, under the years it ran or the value its grid is sorted by.
 export const showCard = ({ entry, api, headersFor, order = null }: ShowCardProps): ShelfCard => ({
   key: showEntryKey(entry.show),
   title: entry.show.title,

@@ -62,7 +62,7 @@ describe('a relayed HLS transcode', () => {
 
   type HlsServerProps = { lost?: Set<string> }
 
-  /** The server: a master opens session A, then B, and the session parts answer for the live one. */
+  // The server: a master opens session A, then B, and the session parts answer for the live one.
   const hlsServer = ({ lost = new Set<string>() }: HlsServerProps = {}) => {
     const masters = { count: 0 }
     const answer = ({ heard }: AnswerProps): Answer => {

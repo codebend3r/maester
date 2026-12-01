@@ -12,14 +12,14 @@ type InputProps = Omit<ComponentProps<'input'>, 'className' | 'id' | 'onChange' 
 type TextFieldProps = InputProps & {
   label: string
   icon?: WrenIconName
-  /** A button at the field's end: Show password. */
+  // A button at the field's end: Show password.
   action?: IconAction
-  /** What is wrong with what was typed, said under the field. */
+  // What is wrong with what was typed, said under the field.
   error?: string | null
   onChangeText: (text: string) => void
 }
 
-/** A labelled text box: its icon, what is typed, an optional action, and what is wrong with it. */
+// A labelled text box: its icon, what is typed, an optional action, and what is wrong with it.
 export function TextField({
   label,
   icon,

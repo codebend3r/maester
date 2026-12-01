@@ -14,7 +14,7 @@ const useStyles = themedStyles(() => ({ form: { gap: SPACE.s3 } }))
 
 type NewPlaylistFormProps = {
   session: Pick<WrenSession, 'api'>
-  /** The playlist the server made, once it has. */
+  // The playlist the server made, once it has.
   onCreated: (playlist: PlaylistDetails['playlist']) => void
 }
 

@@ -60,7 +60,7 @@ type RenameProps = { from: string; to: string }
 
 type WriteFileProps = { path: string; text: string }
 
-/** The parts of `node:fs/promises` the queue uses; main passes a recursive `mkdir` and a forced, recursive `rm`. */
+// The parts of `node:fs/promises` the queue uses; main passes a recursive `mkdir` and a forced, recursive `rm`.
 export type QueueFs = {
   mkdir: (path: string) => Promise<void>
   rename: (input: RenameProps) => Promise<void>
@@ -68,16 +68,16 @@ export type QueueFs = {
   readdir: (path: string) => Promise<string[]>
   openPart: (path: string) => Promise<PartFile>
   writeFile: (input: WriteFileProps) => Promise<void>
-  /** A file's size, 0 when there is no such file. */
+  // A file's size, 0 when there is no such file.
   size: (path: string) => Promise<number>
 }
 
 export type DownloadQueueDeps = {
   store: DownloadsStore
-  /** The server in use, whose downloads are fetched; another server's wait until it is in use. */
+  // The server in use, whose downloads are fetched; another server's wait until it is in use.
   server: Pick<ServerInUse, 'isInUse'>
   access: MediaAccess
-  /** A bare fetch with no cookie, `redirect: 'error'`: the ticket in the URL is the file's only key. */
+  // A bare fetch with no cookie, `redirect: 'error'`: the ticket in the URL is the file's only key.
   fetch: StreamFetch
   calls: Pick<ServerCalls, 'call'>
   fs: QueueFs
@@ -88,9 +88,9 @@ export type DownloadQueueDeps = {
   warn: (message: string) => void
   onFinished: (entry: DownloadEntry) => void
   onFailed: (entry: DownloadEntry) => void
-  /** The downloads `remove` and `removeAll` dropped. */
+  // The downloads `remove` and `removeAll` dropped.
   onRemoved: (entries: readonly DownloadEntry[]) => void
-  /** A wake from sleep has settled: the network has had its moment. */
+  // A wake from sleep has settled: the network has had its moment.
   onAwake: () => void
 }
 
@@ -99,43 +99,43 @@ type ById = { downloadId: string }
 type SweepProps = { wasSetAside: boolean }
 
 export type DownloadQueue = {
-  /** Starts queued files, and files a last run left downloading, up to `DOWNLOAD_CONCURRENCY`. */
+  // Starts queued files, and files a last run left downloading, up to `DOWNLOAD_CONCURRENCY`.
   kick: () => void
   pause: (input: ById) => Promise<void>
-  /** Requeues the file; a file paused by a relock requeues every file the relock paused. */
+  // Requeues the file; a file paused by a relock requeues every file the relock paused.
   resume: (input: ById) => void
   retry: (input: ById) => void
-  /** Requeues every file waiting on an outage and starts what can start: at launch, after the sweep. */
+  // Requeues every file waiting on an outage and starts what can start: at launch, after the sweep.
   retryOutages: () => void
-  /** The computer is going to sleep: every fetch stops, its file left downloading, and none starts. */
+  // The computer is going to sleep: every fetch stops, its file left downloading, and none starts.
   onSuspend: () => void
-  /** The computer woke: files start again once `RESUME_SETTLE_MS` has passed. */
+  // The computer woke: files start again once `RESUME_SETTLE_MS` has passed.
   onResume: () => void
   pauseAll: () => Promise<void>
   resumeAll: () => void
-  /** Aborts the file, drops it and removes its folder. */
+  // Aborts the file, drops it and removes its folder.
   remove: (input: ById) => Promise<void>
-  /** Aborts every file, drops them all and removes the whole downloads folder. */
+  // Aborts every file, drops them all and removes the whole downloads folder.
   removeAll: () => Promise<void>
-  /** At launch: `sweepDownloads`, holding any kick until it is done. Never rejects. */
+  // At launch: `sweepDownloads`, holding any kick until it is done. Never rejects.
   sweep: (input: SweepProps) => Promise<void>
-  /** The page's sign-in ended in main: its files fetched with an account ticket fail. */
+  // The page's sign-in ended in main: its files fetched with an account ticket fail.
   accessEnded: () => void
   /**
    * The page switched servers: the last one's files stop where they are, still downloading or
    * queued, and go on once it is in use again; the new one's start.
    */
   serverSwitched: () => Promise<void>
-  /** Aborts every fetch; the entries stay as they are for the next launch. */
+  // Aborts every fetch; the entries stay as they are for the next launch.
   dispose: () => void
 }
 
-/** What one file's run needs at every step. */
+// What one file's run needs at every step.
 type Job = {
   entry: DownloadEntry
   signal: AbortSignal
   disk: RunDisk
-  /** Marks the run as one that read its account ticket. */
+  // Marks the run as one that read its account ticket.
   onAccess: () => void
 }
 
@@ -150,7 +150,7 @@ type IsResumableCutProps = { outcome: Failure; from: number }
 const isResumableCut = ({ outcome, from }: IsResumableCutProps): boolean =>
   outcome.reason === FETCH_REASONS.cut && outcome.bytes > from
 
-/** A refusal a fetch reads a new access for once before it counts. */
+// A refusal a fetch reads a new access for once before it counts.
 const isRetriedRefusal = ({ reason }: Failure): boolean =>
   reason === FETCH_REASONS.unauthorized || reason === FETCH_REASONS.locked
 
@@ -166,11 +166,11 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
   const { store, fs, userData, timers } = deps
   const runs = createQueueRuns(store)
   let isDisposed = false
-  /** The launch sweep while it runs: a kick meanwhile waits, so the sweep never takes a new file's folder. */
+  // The launch sweep while it runs: a kick meanwhile waits, so the sweep never takes a new file's folder.
   let sweeping: Promise<void> | null = null
-  /** How many times the sign-in has ended, so a ticket read across an end is not used. */
+  // How many times the sign-in has ended, so a ticket read across an end is not used.
   let accessEnds = 0
-  /** The files the outage retry requeued, until they fail, finish or the viewer acts on them. */
+  // The files the outage retry requeued, until they fail, finish or the viewer acts on them.
   const retried = new Set<string>()
 
   const schedule = createQueueSchedule({
@@ -202,7 +202,7 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
     container: entry.container,
   })
 
-  /** A new access, or null once the file has been failed or paused for why there is none. */
+  // A new access, or null once the file has been failed or paused for why there is none.
   const accessOf = async (job: Job): Promise<Access | null> => {
     const { entry, signal } = job
     const ends = accessEnds
@@ -228,9 +228,9 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
 
   const fetchOnce = async ({ job, access }: FetchOnceProps): Promise<FetchedOnce> => {
     const { entry, disk, signal } = job
-    /** What the part held when the fetch last asked: its `Range`, so a cut can tell it made progress. */
+    // What the part held when the fetch last asked: its `Range`, so a cut can tell it made progress.
     const asked = { bytes: disk.bytes }
-    /*
+    /**
      * `bytes` is advisory, for the views, so it may be stored mid-stream: every resume reads
      * `part.size()` for its `Range` and corrects it.
      */
@@ -240,7 +240,7 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
     const outcome = await fetchToFile({
       fetch: deps.fetch,
       url: fileUrlFor({ access, mediaId: entry.mediaId }),
-      /*
+      /**
        * The run counts every byte as it lands; a resumed row shows the bytes already on disk at
        * once, not from the first progress step.
        */
@@ -333,7 +333,7 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
     return true
   }
 
-  /** One file, from the space check to `ready`. */
+  // One file, from the space check to `ready`.
   const work = async (job: Job): Promise<void> => {
     const { entry, signal } = job
     const { downloadId } = entry
@@ -357,7 +357,7 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
     if (started === null || started.status.kind !== DOWNLOAD_STATUS_KINDS.downloading) return
     await fs.mkdir(entryDirFor(parts))
     if (signal.aborted) return
-    /*
+    /**
      * The server checks an account ticket when each request starts and keeps it five minutes, so
      * the subtitles go first, on the run's fresh ticket, before a long video outlives it.
      */

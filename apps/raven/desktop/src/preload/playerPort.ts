@@ -5,7 +5,7 @@ import {
   WINDOW_MESSAGE_TYPES,
 } from '@raven/core'
 
-/** Which hand-over a message is: the video player's port, or the music engine's. */
+// Which hand-over a message is: the video player's port, or the music engine's.
 type PortMessageType = (typeof WINDOW_MESSAGE_TYPES)[keyof typeof WINDOW_MESSAGE_TYPES]
 
 const rebuild = (connection: PlayerConnectionStatus): PlayerConnectionStatus => {
@@ -31,7 +31,7 @@ type PostProps = { message: unknown; transfer: MessagePort[] }
 type ForwardPlayerPortProps = {
   payload: unknown
   ports: readonly MessagePort[]
-  /** `playerPort` for the video player's hand-over, `audioPort` for the music engine's. */
+  // `playerPort` for the video player's hand-over, `audioPort` for the music engine's.
   type: PortMessageType
   post: (input: PostProps) => void
 }

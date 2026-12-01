@@ -2,10 +2,10 @@ export const RESOURCE = 'resource'
 
 export const CONTROLLER_CHANGE = 'controllerchange'
 
-/** Where the build's hashed files live, which the worker keeps once it has fetched them. */
+// Where the build's hashed files live, which the worker keeps once it has fetched them.
 const ASSETS = '/assets/'
 
-/** The part of the page's `ServiceWorkerContainer` this reads. */
+// The part of the page's `ServiceWorkerContainer` this reads.
 type Workers = {
   ready: Promise<unknown>
   controller: unknown
@@ -19,11 +19,11 @@ type KeepOfflinePagesProps = {
     location: Pick<Location, 'origin'>
     fetch: (url: string) => Promise<unknown>
   }
-  /** The chunks of the pages shown with no server, which a visit may never have asked for. */
+  // The chunks of the pages shown with no server, which a visit may never have asked for.
   pages: ReadonlyArray<() => Promise<unknown>>
 }
 
-/** Settles once the worker answers this page's requests, which it starts doing a moment after it is ready. */
+// Settles once the worker answers this page's requests, which it starts doing a moment after it is ready.
 const controlled = async (workers: Workers): Promise<void> => {
   await workers.ready
   if (workers.controller !== null) return

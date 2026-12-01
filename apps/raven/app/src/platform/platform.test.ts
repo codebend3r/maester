@@ -10,7 +10,7 @@ import {
   platformOf,
 } from '@/platform/platform'
 
-/** A system React Native runs on that the app is not built for. */
+// A system React Native runs on that the app is not built for.
 const UNBUILT_SYSTEMS = { web: 'web' } as const
 
 describe('platformOf', () => {

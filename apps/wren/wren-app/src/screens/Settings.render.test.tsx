@@ -71,7 +71,7 @@ const entryFor = (track: typeof AIRBAG): DownloadEntry => ({
   queueStamp: 1,
 })
 
-/** OK Computer's first two tracks, 8.4 MB on the device. */
+// OK Computer's first two tracks, 8.4 MB on the device.
 const DOWNLOADED = Object.fromEntries(
   [AIRBAG, PARANOID].map((track) => [
     downloadKeyOf({ serverId: RAVEN_SERVER.id, id: track.id }),

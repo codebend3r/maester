@@ -8,10 +8,10 @@ import { CACHE_NAMES } from '@/serviceWorker/fetchStrategy'
 
 const { movie } = FIXTURE_SERVER
 
-/** The player's own key for play and pause, which works wherever the focus is. */
+// The player's own key for play and pause, which works wherever the focus is.
 const PLAY_PAUSE_KEY = 'k'
 
-/** Long enough that the picture is really decoding from the file on disk. */
+// Long enough that the picture is really decoding from the file on disk.
 const PLAYED_SECONDS = 2
 
 test.describe('Downloads in the browser', () => {

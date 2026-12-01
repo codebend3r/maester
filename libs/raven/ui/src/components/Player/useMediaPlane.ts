@@ -6,22 +6,22 @@ import { playerQueriesFor } from '@/lib/playerQueries'
 import { useMediaOrigin } from '@/stores/mediaOrigin'
 import { useToasts } from '@/stores/toasts'
 
-/** Where one video's media comes from, and what the player does when that fails. */
+// Where one video's media comes from, and what the player does when that fails.
 export type MediaPlane = {
-  /** Null when the host names no origin (the player plays through the web host's own address), or while the ticket is on its way. */
+  // Null when the host names no origin (the player plays through the web host's own address), or while the ticket is on its way.
   access: MediaAccess | null
-  /** Whether the host names an origin whose ticket has not come yet: nothing plays until it does, never through the web host. */
+  // Whether the host names an origin whose ticket has not come yet: nothing plays until it does, never through the web host.
   isAwaitingTicket: boolean
-  /** Fetches a new ticket now; false when the server would not give one. */
+  // Fetches a new ticket now; false when the server would not give one.
   refreshTicket: () => Promise<boolean>
-  /** The origin could not be reached: says so once, in a toast naming its host. */
+  // The origin could not be reached: says so once, in a toast naming its host.
   reportUnreachable: () => void
 }
 
 type UseMediaPlaneProps = {
   api: ApiClient
   mediaId: number
-  /** Whether there is a video to play yet; false asks for no ticket. */
+  // Whether there is a video to play yet; false asks for no ticket.
   isEnabled?: boolean
 }
 

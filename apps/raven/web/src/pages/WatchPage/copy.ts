@@ -3,7 +3,7 @@ import { ACCOUNT_TICKET_SECONDS, MEDIA_TICKET_SECONDS } from '@raven/core'
 export const WATCH_PAGE_COPY = {
   backToLibraries: 'Back to libraries',
   missing: 'This video is no longer in any library.',
-  /** How long a copied file link plays, as long as the ticket it carries: an account ticket can end sooner, with its token. */
+  // How long a copied file link plays, as long as the ticket it carries: an account ticket can end sooner, with its token.
   linkLife: {
     account: `up to ${ACCOUNT_TICKET_SECONDS / 60} minutes`,
     legacy: `${MEDIA_TICKET_SECONDS / 3600} hours`,

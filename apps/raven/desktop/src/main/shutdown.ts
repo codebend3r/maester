@@ -1,6 +1,6 @@
 import { messageOf } from '@/shared/messageOf'
 
-/** How long a quit waits on mpv and the stores before it gives up on them. */
+// How long a quit waits on mpv and the stores before it gives up on them.
 export const QUIT_FLUSH_MS = 1000
 
 /**
@@ -65,7 +65,7 @@ export const closeTimeoutFor = ({
 }: CloseTimeoutForProps): (typeof CLOSE_TIMEOUTS)[keyof typeof CLOSE_TIMEOUTS] =>
   isEngineAlive ? CLOSE_TIMEOUTS.quitApp : CLOSE_TIMEOUTS.destroyWindow
 
-/** How each step of quitting ended; only running out of time changes what comes next. */
+// How each step of quitting ended; only running out of time changes what comes next.
 const STEP_OUTCOMES = {
   stopped: 'stopped',
   failed: 'failed',
@@ -98,7 +98,7 @@ export const createShutdown = ({
   warn,
   wait,
 }: CreateShutdownProps): { isPending: () => boolean; settle: () => Promise<void> } => {
-  /*
+  /**
    * Once mpv or the saves have missed their deadline, a later settle (the quit gate's
    * second attempt) goes straight to the stores rather than waiting on them again.
    */

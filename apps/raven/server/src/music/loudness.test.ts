@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { albumGainOf, ebur128Args, parseEbur128, trackGainOf } from '@/music/loudness'
 
-/** The tail of ffmpeg 9's stderr for `ebur128=peak=true`: a last frame line, then the summary. */
+// The tail of ffmpeg 9's stderr for `ebur128=peak=true`: a last frame line, then the summary.
 const SUMMARY = `[Parsed_ebur128_0 @ 0x7ace838900] t: 1.999977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.1 dBFS  TPK: -18.1 dBFS
 [Parsed_ebur128_0 @ 0x7ace838900] Summary:
 

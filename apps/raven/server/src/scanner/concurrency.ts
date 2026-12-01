@@ -30,7 +30,7 @@ export const mapWithConcurrency = async <T, R>({
 }
 
 export type Gate = {
-  /** Runs `task` once fewer than the gate's limit are running, queueing it until then. */
+  // Runs `task` once fewer than the gate's limit are running, queueing it until then.
   run: <T>(task: () => Promise<T>) => Promise<T>
 }
 
@@ -75,7 +75,7 @@ export const createGate = ({ limit }: CreateGateProps): Gate => {
   }
 }
 
-/** What a background task is for, the first part of its key in a task queue. */
+// What a background task is for, the first part of its key in a task queue.
 export const QUEUE_KEYS = {
   library: 'library',
   kind: 'kind',
@@ -92,7 +92,7 @@ type QueueKeyOfProps = {
   parts: ReadonlyArray<string | number | null>
 }
 
-/** A task's key: what it is for, then what it is about, so two asks for the same work share one. */
+// A task's key: what it is for, then what it is about, so two asks for the same work share one.
 export const queueKeyOf = ({ kind, parts }: QueueKeyOfProps): string =>
   [kind, ...parts.map(String)].join(':')
 
@@ -103,16 +103,16 @@ type AgainProps = PushProps
 type QueuedTask = { run: PushProps['task']; signal: AbortSignal }
 
 export type TaskQueue = {
-  /** Queues `task` under `key`; a key already queued or running is ignored. */
+  // Queues `task` under `key`; a key already queued or running is ignored.
   push: (args: PushProps) => void
   /**
    * Like `push`, but a key that is running is queued once more, to run
    * after it: for work that changed what the running task has already read.
    */
   again: (args: AgainProps) => void
-  /** Drops a queued task that has not started yet. */
+  // Drops a queued task that has not started yet.
   cancel: (key: string) => void
-  /** Resolves once nothing is queued or running. */
+  // Resolves once nothing is queued or running.
   idle: () => Promise<void>
   size: () => number
 }
@@ -186,15 +186,15 @@ export const createTaskQueue = ({ concurrency, signal }: CreateTaskQueueProps): 
 }
 
 export type RateLimit = {
-  /** Runs `task` in its turn: at most `inFlight` at once, started no faster than the rate. */
+  // Runs `task` in its turn: at most `inFlight` at once, started no faster than the rate.
   run: <T>(task: () => Promise<T>) => Promise<T>
-  /** Halves the rate, after a server asked us to slow down. */
+  // Halves the rate, after a server asked us to slow down.
   slowDown: () => void
-  /** Back to the starting rate. */
+  // Back to the starting rate.
   reset: () => void
 }
 
-/** Resolves after `ms`. */
+// Resolves after `ms`.
 export const sleep = (ms: number): Promise<void> =>
   new Promise<void>((resolve) => setTimeout(resolve, ms))
 

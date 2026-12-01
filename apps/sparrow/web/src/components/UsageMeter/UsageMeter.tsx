@@ -13,7 +13,7 @@ type Budget = NonNullable<Usage['budget']>
 
 type BudgetBarProps = { budget: Budget }
 
-/** How much of today's budget is left: a bar, then the count. */
+// How much of today's budget is left: a bar, then the count.
 const BudgetBar = ({ budget }: BudgetBarProps) => {
   const left = Math.max(budget.total - budget.used, 0)
   const share = left / budget.total
@@ -35,7 +35,7 @@ const BudgetBar = ({ budget }: BudgetBarProps) => {
   )
 }
 
-/** The model answering and today's token budget, read again after every turn. */
+// The model answering and today's token budget, read again after every turn.
 export const UsageMeter = () => {
   const queryClient = useQueryClient()
   const usage = useQuery({ queryKey: QUERY_KEYS.usage, queryFn: fetchUsage })

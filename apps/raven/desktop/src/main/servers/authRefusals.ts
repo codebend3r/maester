@@ -3,14 +3,14 @@ import { parseJson } from '@/main/parseJson'
 import { OVERFLOWS, readCapped } from '@/main/servers/cappedBody'
 import { HTTP_STATUSES } from '@shared/http'
 
-/** What a refused request's body is read up to, for the reason it carries. */
+// What a refused request's body is read up to, for the reason it carries.
 const REFUSAL_MAX_CHARS = 4096
 
-/** Reads a short body to its end or just past `REFUSAL_MAX_CHARS`, then lets go of the rest; a failed read is empty. */
+// Reads a short body to its end or just past `REFUSAL_MAX_CHARS`, then lets go of the rest; a failed read is empty.
 export const readShort = (body: ReadableStream<Uint8Array> | null): Promise<string> =>
   readCapped({ body, maxChars: REFUSAL_MAX_CHARS, onOverflow: OVERFLOWS.truncate }).catch(() => '')
 
-/** A refusal of the account itself; `unavailable` is the server's outage, not the account's. */
+// A refusal of the account itself; `unavailable` is the server's outage, not the account's.
 export const isAccountRefusal = oneOf([
   AUTH_REFUSALS.signedOut,
   AUTH_REFUSALS.pending,
@@ -21,7 +21,7 @@ export const isAccountRefusal = oneOf([
 
 export type AccountRefusal = Infer<typeof isAccountRefusal>
 
-/** What a `401` or `403` with no reason of its own stands for. */
+// What a `401` or `403` with no reason of its own stands for.
 const REFUSAL_BY_STATUS: ReadonlyMap<number, AccountRefusal> = new Map([
   [HTTP_STATUSES.unauthorized, AUTH_REFUSALS.signedOut],
   [HTTP_STATUSES.forbidden, AUTH_REFUSALS.revoked],

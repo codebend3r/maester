@@ -2,7 +2,7 @@ import { BUILD_ENV, buildNumberOf, isDevelopmentVariant } from '@raven/native/he
 import type { ConfigContext, ExpoConfig } from 'expo/config'
 
 import packageJson from '#package'
-/*
+/**
  * Expo loads this file with its own require hook, which reads no tsconfig
  * `paths`, and Node's resolver adds no `.ts`, so the modules it shares with
  * the app come in by their relative path and extension.
@@ -17,7 +17,7 @@ import { withCleartextTraffic } from './plugins/withCleartextTraffic.ts'
 
 const APP_ID = 'app.netlify.wren'
 
-/** The app icon files, rendered at 1024 px from the brand's SVGs in `assets/brand`. */
+// The app icon files, rendered at 1024 px from the brand's SVGs in `assets/brand`.
 export const WREN_ICONS = {
   app: './assets/images/icon.png',
   adaptive: './assets/images/adaptive-icon.png',
@@ -27,7 +27,7 @@ export const WREN_ICONS = {
 const buildNumber = buildNumberOf({ runNumber: process.env[BUILD_ENV.runNumber] })
 const isDevelopment = isDevelopmentVariant({ variant: process.env[BUILD_ENV.appVariant] })
 const isCarPlay = process.env[CARPLAY_FLAG.name] === CARPLAY_FLAG.on
-/*
+/**
  * The team a device build is signed under, from `scripts/deploy_ios.sh` or the shell; a prebuild
  * rewrites `ios/`, and with no team written Xcode asks for one on every regeneration.
  */
@@ -35,10 +35,10 @@ const appleTeamId = process.env[BUILD_ENV.appleTeamId]?.trim() ?? ''
 
 const LOCAL_NETWORK_USE = 'Wren reaches your raven server on your local network.'
 
-/** The camera module, which reads the QR code a TV shows to approve its sign-in. */
+// The camera module, which reads the QR code a TV shows to approve its sign-in.
 const CAMERA_MODULE = 'expo-camera'
 
-/** The camera's one use, said when it is asked for; it records nothing, so no microphone is asked for. */
+// The camera's one use, said when it is asked for; it records nothing, so no microphone is asked for.
 export const CAMERA_USE = {
   cameraPermission: 'Wren uses the camera only to read the QR code a TV shows, to sign that TV in.',
   microphonePermission: false,
@@ -56,7 +56,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     // The build Settings shows, `0.9.0.15`, where the store version stays package.json's.
     extra: { ...config.extra, [BUILD_EXTRA.releaseVersion]: latestVersionTag() },
     orientation: 'default',
-    /*
+    /**
      * Wren follows the system's light or dark unless Settings' Appearance keeps one. Android
      * reads this through expo-system-ui.
      */
@@ -72,7 +72,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         NSLocalNetworkUsageDescription: LOCAL_NETWORK_USE,
         // Music goes on playing with the screen locked or another app in front.
         UIBackgroundModes: ['audio'],
-        /*
+        /**
          * Expo's template allows local networking in every build, so the whole dictionary is
          * written here: a LAN server without TLS is for development, and a release keeps ATS.
          */
@@ -87,7 +87,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       versionCode: buildNumber,
       // Android 14 starts a media playback foreground service only with this permission.
       permissions: ['android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'],
-      /*
+      /**
        * The mark sits inside the middle two thirds, which every launcher's mask leaves whole;
        * the monochrome layer is what Android 13's themed icons tint.
        */
@@ -97,7 +97,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         // The icon's ground is the brand's Leaf, the red every Wren icon wears.
         backgroundColor: BRAND.leaf,
       },
-      /*
+      /**
        * The window's own colour, under the app. iOS reads its counterpart only through
        * expo-system-ui; there the splash covers the window until Wren draws.
        */
@@ -113,7 +113,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           dark: { backgroundColor: WREN_PALETTES.night.bg },
         },
       ],
-      /*
+      /**
        * Young Serif and Instrument Sans, embedded in both native projects, so they are there at
        * the first frame. Each file is named by its face's PostScript name, which is the family
        * on iOS and Android alike.
@@ -122,7 +122,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       [CAMERA_MODULE, CAMERA_USE],
     ],
   }
-  /*
+  /**
    * CarPlay and Android Auto browse and play through `@raven/audio`'s browse bridge. CarPlay's
    * entitlement waits for Apple's grant, so a build declares it only when asked to.
    */

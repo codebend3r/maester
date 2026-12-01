@@ -10,7 +10,7 @@ type AppProps = { app: ElectronApplication }
 
 type ItemProps = { app: ElectronApplication; label: string }
 
-/** The menu bar as Electron built it: each menu's label over its items' labels and roles. */
+// The menu bar as Electron built it: each menu's label over its items' labels and roles.
 const readMenu = ({ app }: AppProps) =>
   app.evaluate(({ Menu }) =>
     (Menu.getApplicationMenu()?.items ?? []).map((menu) => ({
@@ -22,7 +22,7 @@ const readMenu = ({ app }: AppProps) =>
     })),
   )
 
-/** Chooses an item of the menu bar by its label, as a click on it does. */
+// Chooses an item of the menu bar by its label, as a click on it does.
 const choose = ({ app, label }: ItemProps) =>
   app.evaluate(({ Menu }, wanted) => {
     const item = (Menu.getApplicationMenu()?.items ?? [])
@@ -38,7 +38,7 @@ const isWindowVisible = ({ app }: AppProps) =>
     return windows.length === 1 && windows.every((window) => window.isVisible())
   })
 
-/** A top-level menu, by its label. */
+// A top-level menu, by its label.
 type MenuNamed = { label: string }
 
 test.describe('the menu bar and the window', () => {

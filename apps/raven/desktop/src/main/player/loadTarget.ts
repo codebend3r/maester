@@ -24,7 +24,7 @@ export type ServerTarget = {
   mediaId: number
   url: string
   sidecars: readonly { url: string; title: string; language: string }[]
-  /** The loopback relay load this title plays through. Its base names the load's secret, which warnings blank. */
+  // The loopback relay load this title plays through. Its base names the load's secret, which warnings blank.
   relay: { loadId: string; base: string }
 }
 export type LocalSidecar = { path: string; title: string; language: string }
@@ -35,7 +35,7 @@ type FileTarget = {
 }
 export type LoadTarget = FileTarget | ServerTarget
 export type ResolvedSource = { ok: true; target: LoadTarget } | { ok: false; message: string }
-/** What the server sources answer: always a relayed server target, which the player widens. */
+// What the server sources answer: always a relayed server target, which the player widens.
 export type ResolvedServerSource =
   | { ok: true; target: ServerTarget }
   | { ok: false; message: string }
@@ -62,7 +62,7 @@ type ResolveSourceWithProps = {
       source: Extract<PlayerSource, { kind: typeof PLAYER_SOURCE_KINDS.server }>,
     ) => Promise<ResolvedServerSource>
   }
-  /** The subtitle files that belong to a granted file, keyed by its `fileId`. */
+  // The subtitle files that belong to a granted file, keyed by its `fileId`.
   sidecarsOf: (fileId: string) => readonly LocalSidecar[]
 }
 
@@ -93,7 +93,7 @@ export const resolveSourceWith =
 
 export type ResolveSource = ReturnType<typeof resolveSourceWith>
 
-/** mpv's `%len%` quoting, so a value may hold `,` or `=` without ending the option. */
+// mpv's `%len%` quoting, so a value may hold `,` or `=` without ending the option.
 export const quoted = (value: string): string =>
   `%${new TextEncoder().encode(value).length}%${value}`
 
@@ -121,7 +121,7 @@ export const loadfileOptionsFor = ({ target, start }: LoadfileOptionsForProps): 
   }
 }
 
-/** What `loadfile` is given: a path for a file, a relay URL for a server title. */
+// What `loadfile` is given: a path for a file, a relay URL for a server title.
 export const locationOf = (target: LoadTarget): string => {
   switch (target.kind) {
     case PLAYER_SOURCE_KINDS.file:
@@ -137,7 +137,7 @@ export const locationOf = (target: LoadTarget): string => {
 
 export type Sidecar = { location: string; title: string; language: string }
 
-/** What `sub-add` is given for each of a target's sidecars: a URL for a server, a path for a file. */
+// What `sub-add` is given for each of a target's sidecars: a URL for a server, a path for a file.
 export const sidecarsOfTarget = (target: LoadTarget): readonly Sidecar[] => {
   switch (target.kind) {
     case PLAYER_SOURCE_KINDS.file:
@@ -167,9 +167,9 @@ export const subAddArgs = ({ location, title, language }: Sidecar): string[] => 
   language,
 ]
 
-/** What a warning says in place of the open file's path or name. */
+// What a warning says in place of the open file's path or name.
 const OPEN_FILE = '<file>'
-/** What a warning says in place of a relayed title's base or the secret inside it. */
+// What a warning says in place of a relayed title's base or the secret inside it.
 const RELAYED = '<relay>'
 
 type WithoutTargetProps = { target: LoadTarget | null; message: string }

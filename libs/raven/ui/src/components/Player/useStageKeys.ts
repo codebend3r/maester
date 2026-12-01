@@ -27,10 +27,10 @@ const isPressedByControl = (event: KeyboardEvent): boolean => {
 type UseStageKeysProps = {
   root: RefObject<HTMLDivElement | null>
   overlay: Overlay
-  /** Whether the engine has a video info overlay for `i` to show. */
+  // Whether the engine has a video info overlay for `i` to show.
   canShowStats: boolean
   hostActions: HostActions | null
-  /** Called on every key and host action, so the controls show. */
+  // Called on every key and host action, so the controls show.
   wake: () => void
   act: (action: PlayerAction) => void
 }
@@ -53,7 +53,7 @@ export const useStageKeys = ({
     if (isInForeignDialog({ target: event.target, root: root.current })) return
     wake()
     const action = shortcutFor(event)
-    /*
+    /**
      * Form controls keep their own keys (the radios' arrows, the volume
      * slider's); only Escape reaches past them, to close what they sit in.
      */

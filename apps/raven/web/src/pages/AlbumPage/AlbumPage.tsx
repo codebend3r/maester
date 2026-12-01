@@ -36,7 +36,7 @@ import { handled } from '@/lib/handled'
 
 type AlbumTrackControlsProps = TrailProps
 
-/** A track row's own controls: Start radio from it, and Add to playlist, which asks which one. */
+// A track row's own controls: Start radio from it, and Add to playlist, which asks which one.
 const AlbumTrackControls = ({ track }: AlbumTrackControlsProps) => {
   const [isAdding, setAdding] = useState(false)
   return (
@@ -59,7 +59,7 @@ const AlbumTrackControls = ({ track }: AlbumTrackControlsProps) => {
 
 type AlbumViewProps = { details: AlbumDetails }
 
-/*
+/**
  * The page once its album is known: cover, title, artists and facts, then the
  * actions by what they do (play it now, queue it, keep it, and a manager's
  * Fix match at the end), then the tracks by disc.
@@ -203,7 +203,7 @@ const AlbumView = ({ details }: AlbumViewProps) => {
   )
 }
 
-/** The page before its album is known: the cover's square, a title and a few rows. */
+// The page before its album is known: the cover's square, a title and a few rows.
 const AlbumSkeleton = () => (
   <>
     <Bone shape="button" />
@@ -214,7 +214,7 @@ const AlbumSkeleton = () => (
   </>
 )
 
-/** `/albums/:id`: an album's cover, artists, facts and tracks, which play into the queue. */
+// `/albums/:id`: an album's cover, artists, facts and tracks, which play into the queue.
 export const AlbumPage = () => {
   const id = useRouteId()
   const page = routeState({ id, query: useQuery(albumQuery(id)) })

@@ -38,7 +38,7 @@ const queueTrack = () => act(() => useAudioQueue.getState().playTracks({ tracks:
 
 type RenderShellProps = { route: string; formFactor: FormFactor; isPlaying?: boolean }
 
-/** The app at `route` in a window as wide as `formFactor`'s layout, with a track queued or none. */
+// The app at `route` in a window as wide as `formFactor`'s layout, with a track queued or none.
 const renderShell = async ({ route, formFactor, isPlaying = false }: RenderShellProps) => {
   if (isPlaying) queueTrack()
   renderWithProviders({ ui: <AppRoutes />, route, formFactor })

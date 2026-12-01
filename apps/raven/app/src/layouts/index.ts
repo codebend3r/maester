@@ -33,16 +33,16 @@ import { APP_PLATFORMS, type AppPlatform, INPUT_KINDS, type InputKind } from '@/
 
 export { BUTTON_TONES } from '@raven/native/headless'
 
-/** This device's kit of a pair: the one the remote's focus drives on a TV, the touch one elsewhere. */
+// This device's kit of a pair: the one the remote's focus drives on a TV, the touch one elsewhere.
 const byInput = <K>(kits: Record<InputKind, K>): K => kits[DEVICE_INPUT]
 
-/** What a page shows while it loads: the mark and a spinner, with the way back under the thumb. */
+// What a page shows while it loads: the mark and a spinner, with the way back under the thumb.
 export const { Loading } = byInput({
   [INPUT_KINDS.focus]: focusLoading,
   [INPUT_KINDS.touch]: touchLoading,
 })
 
-/** The form a screen asks for: driven by focus on a TV, by touch everywhere else. */
+// The form a screen asks for: driven by focus on a TV, by touch everywhere else.
 export const { Form, Field, FormButton, ScanPanel, useFormStyles } = byInput({
   [INPUT_KINDS.focus]: focusForm,
   [INPUT_KINDS.touch]: touchForm,
@@ -66,13 +66,13 @@ export const { DownloadsLayout, canDownload } = byInput({
   [INPUT_KINDS.touch]: touchDownloads,
 })
 
-/** Home's shelves: rows the remote moves along on a TV, rows under the thumb everywhere else. */
+// Home's shelves: rows the remote moves along on a TV, rows under the thumb everywhere else.
 export const { Shelves, Shelf, BingeShelf, BingeRows, ShelfPage } = byInput({
   [INPUT_KINDS.focus]: focusShelf,
   [INPUT_KINDS.touch]: touchShelf,
 })
 
-/** Home's hero over its shelves: the featured titles in turn on a TV, a swiped carousel under the thumb. */
+// Home's hero over its shelves: the featured titles in turn on a TV, a swiped carousel under the thumb.
 export const { HomeHero } = byInput({
   [INPUT_KINDS.focus]: focusHero,
   [INPUT_KINDS.touch]: touchHero,
@@ -87,7 +87,7 @@ export const { LibrariesPage, LibraryCard } = byInput({
   [INPUT_KINDS.touch]: touchLibraries,
 })
 
-/** A library's grid: rows the remote moves through on a TV, columns under the thumb elsewhere. */
+// A library's grid: rows the remote moves through on a TV, columns under the thumb elsewhere.
 export const { Grid } = byInput({ [INPUT_KINDS.focus]: focusGrid, [INPUT_KINDS.touch]: touchGrid })
 
 /**

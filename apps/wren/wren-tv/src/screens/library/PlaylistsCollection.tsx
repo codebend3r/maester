@@ -47,10 +47,10 @@ function NoPlaylists({ onNew }: NoPlaylistsProps) {
   )
 }
 
-/** What either view of an empty list is handed; each reads only its part. */
+// What either view of an empty list is handed; each reads only its part.
 type EmptyViewProps = { listing: ListState; onNew: () => void }
 
-/** What an empty list draws in each state: why it holds nothing, or the way to make the first. */
+// What an empty list draws in each state: why it holds nothing, or the way to make the first.
 const EMPTY_VIEWS = {
   [PLAYLIST_STATES.notice]: PlaylistsNotice,
   [PLAYLIST_STATES.empty]: NoPlaylists,
@@ -58,7 +58,7 @@ const EMPTY_VIEWS = {
 
 type PlaylistTileProps = { playlist: PlaylistSummary }
 
-/** A playlist as a tile, as an album is, that opens its page. */
+// A playlist as a tile, as an album is, that opens its page.
 function PlaylistTile({ playlist }: PlaylistTileProps) {
   return (
     <Tile
@@ -72,7 +72,7 @@ function PlaylistTile({ playlist }: PlaylistTileProps) {
   )
 }
 
-/** Playlists: the account's and the shared ones as tiles, and New playlist to make one. */
+// Playlists: the account's and the shared ones as tiles, and New playlist to make one.
 export function PlaylistsCollection({ session }: CollectionPageProps) {
   const playlists = usePlaylists(session)
   const [isMaking, setIsMaking] = useState(false)

@@ -17,7 +17,7 @@ import { itemQuery } from '@/lib/queries'
 import { PLAYABLE_ITEM_VIEW_COPY } from '@/components/PlayableItemView/copy'
 import styles from '@/components/PlayableItemView/EpisodeNeighbours.module.scss'
 
-/** Which way a neighbour is from the episode. */
+// Which way a neighbour is from the episode.
 const DIRECTIONS = {
   previous: 'previous',
   next: 'next',
@@ -98,7 +98,7 @@ const NeighbourList = ({ neighbours, libraryId, className }: NeighbourListProps)
   </nav>
 )
 
-/** Whether the episode has a neighbour on disk either side. */
+// Whether the episode has a neighbour on disk either side.
 const NEIGHBOUR_COUNTS = {
   none: 'none',
   some: 'some',

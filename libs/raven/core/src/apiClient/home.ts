@@ -22,46 +22,46 @@ import { HOME_SEARCH_PARAM } from '@/search'
 
 type UpcomingShelfQuery = {
   shelf: UpcomingShelf
-  /** The cursor the page before answered as `next`; null for the first page. */
+  // The cursor the page before answered as `next`; null for the first page.
   after: string | null
 }
 
 type ShelfOrderQuery = {
-  /** The order the library shelves come in; the server's newest arrivals when left out. */
+  // The order the library shelves come in; the server's newest arrivals when left out.
   order?: ShelfOrder
 }
 
 const shelfOrderQueryOf = ({ order }: ShelfOrderQuery): Record<string, string> =>
   order === undefined ? {} : { [SHELF_ORDER_PARAM]: order }
 
-/** The home page: what is in progress, each library's shelf, the hero, and the favourites across every library. */
+// The home page: what is in progress, each library's shelf, the hero, and the favourites across every library.
 export const homeCalls = ({ ask }: Transport) => ({
-  /** Every video in progress, then each library's shelf in `order`; libraries still locked stay out. */
+  // Every video in progress, then each library's shelf in `order`; libraries still locked stay out.
   getHome: (query: ShelfOrderQuery = {}): Promise<Home> =>
     ask({ route: ROUTES.getHome, query: shelfOrderQueryOf(query) }),
 
-  /** What `query` finds in every library, a row for each holding a match; libraries still locked stay out. */
+  // What `query` finds in every library, a row for each holding a match; libraries still locked stay out.
   searchHome: (query: string): Promise<HomeSearch> =>
     ask({ route: ROUTES.searchHome, query: { [HOME_SEARCH_PARAM]: query.trim() } }),
 
-  /** The titles home's hero takes turns with, each with the line it reads; libraries still locked stay out. */
+  // The titles home's hero takes turns with, each with the line it reads; libraries still locked stay out.
   getHero: (): Promise<Hero> => ask({ route: ROUTES.getHero }),
 
-  /** A shelf of albums for each music library in `order`; libraries still locked stay out. */
+  // A shelf of albums for each music library in `order`; libraries still locked stay out.
   getHomeAlbums: (query: ShelfOrderQuery = {}): Promise<AlbumShelf[]> =>
     ask({ route: ROUTES.getHomeAlbums, query: shelfOrderQueryOf(query) }),
 
-  /** The movies and shows the admin picked for the hero, and how many it holds at most. */
+  // The movies and shows the admin picked for the hero, and how many it holds at most.
   getHeroPicks: (): Promise<HeroPicks> => ask({ route: ROUTES.getHeroPicks }),
 
-  /** Adds a movie or show to the hero, or takes it out; answers with the picks as they stand after. */
+  // Adds a movie or show to the hero, or takes it out; answers with the picks as they stand after.
   setHeroPick: ({ itemId, isShown }: HeroPickChange): Promise<HeroPicks> =>
     ask({ route: ROUTES.setHeroPick, body: { itemId, isShown } satisfies HeroPickChange }),
 
-  /** The movies, shows and documentaries TMDB says are still to come, the most popular first. */
+  // The movies, shows and documentaries TMDB says are still to come, the most popular first.
   getUpcoming: (): Promise<Upcoming> => ask({ route: ROUTES.getUpcoming }),
 
-  /** One page of a Coming soon shelf, the most popular first. */
+  // One page of a Coming soon shelf, the most popular first.
   getUpcomingShelf: ({ shelf, after }: UpcomingShelfQuery): Promise<UpcomingPage> =>
     ask({
       route: ROUTES.getUpcomingShelf,
@@ -69,13 +69,13 @@ export const homeCalls = ({ ask }: Transport) => ({
       query: after === null ? {} : { [UPCOMING_PARAMS.after]: after },
     }),
 
-  /** Upcoming movies and shows `query` finds on TMDB that no library holds, the most popular first. */
+  // Upcoming movies and shows `query` finds on TMDB that no library holds, the most popular first.
   searchUpcoming: (query: string): Promise<UpcomingSearch> =>
     ask({ route: ROUTES.searchUpcoming, query: { [UPCOMING_SEARCH_PARAM]: query.trim() } }),
 
-  /** Every favourite across every library with the poster its card shows, most recently favourited first. */
+  // Every favourite across every library with the poster its card shows, most recently favourited first.
   listFavourites: (): Promise<PosterEntry[]> => ask({ route: ROUTES.listFavourites }),
 
-  /** Every show and season marked a favourite, most recently marked first. */
+  // Every show and season marked a favourite, most recently marked first.
   listFavouriteTitles: (): Promise<ItemSummary[]> => ask({ route: ROUTES.listFavouriteTitles }),
 })

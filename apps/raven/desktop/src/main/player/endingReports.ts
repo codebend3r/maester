@@ -10,10 +10,10 @@ import { PLAYER_PHASES, type ShowingPhase } from '@/main/player/phases'
 import { PLAYER_MESSAGES } from '@/main/player/playerMessages'
 import { messageOf } from '@/shared/messageOf'
 
-/** What a server title's failure says when the server cannot say why. */
+// What a server title's failure says when the server cannot say why.
 export const LOST: Failure = { reason: PLAYER_ERROR_REASONS.network, message: PLAYER_MESSAGES.lost }
 
-/** Why a title's account refusal is warned, by whether it was opening or playing. */
+// Why a title's account refusal is warned, by whether it was opening or playing.
 const REFUSED_WARNINGS = {
   [PLAYER_PHASES.loading]: 'mpv ended a server title its account was refused while it opened',
   [PLAYER_PHASES.loaded]: 'mpv ended a server title its account was refused while it played',
@@ -23,7 +23,7 @@ type CreateEndingReportsProps = {
   emit: (event: PlayerEvent) => void
   warn: (message: string) => void
   explain: FailureExplainer
-  /** The service's epoch, so an explanation that answers after something newer is dropped. */
+  // The service's epoch, so an explanation that answers after something newer is dropped.
   epoch: () => number
 }
 
@@ -37,7 +37,7 @@ export type FinishProps = {
   error: number
 }
 
-/** What a title's end tells the page and the log. */
+// What a title's end tells the page and the log.
 export const createEndingReports = ({ emit, warn, explain, epoch }: CreateEndingReportsProps) => {
   /**
    * An error the page hears: as it is for a file, or as the server explains it for a server
@@ -67,7 +67,7 @@ export const createEndingReports = ({ emit, warn, explain, epoch }: CreateEnding
     })
   }
 
-  /** What an ending tells the page and the log, once the title is back to idle. */
+  // What an ending tells the page and the log, once the title is back to idle.
   const finish = ({ ending, during, target, reason, error }: FinishProps) => {
     switch (ending.kind) {
       case ENDINGS.refused:

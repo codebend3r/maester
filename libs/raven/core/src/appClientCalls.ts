@@ -1,6 +1,6 @@
 import { type Route, ROUTES } from '@/routes'
 
-/** One route the app may ask for: its method and its path, with the server's `:name` placeholders. */
+// One route the app may ask for: its method and its path, with the server's `:name` placeholders.
 export type AppClientCall = Pick<Route, 'method' | 'path'>
 
 /**
@@ -50,7 +50,7 @@ export const APP_CLIENT_CALLS = {
   unlockAdmin: ROUTES.unlockAdmin,
 
   getMe: ROUTES.getMe,
-  /** Open to anyone; read for the address the suspension banner names. */
+  // Open to anyone; read for the address the suspension banner names.
   getAuthConfig: ROUTES.getAuthConfig,
 
   getHome: ROUTES.getHome,
@@ -159,7 +159,7 @@ export type AppClientCallName = keyof typeof APP_CLIENT_CALLS
 
 const PLACEHOLDER = ':'
 
-/** A segment a server or a proxy in front of it may resolve against the ones before it, written plain or escaped. */
+// A segment a server or a proxy in front of it may resolve against the ones before it, written plain or escaped.
 const DOT_SEGMENT = /^(?:\.|%2e){1,2}$/iu
 
 const isAppClientCallName = (value: string): value is AppClientCallName =>
@@ -170,7 +170,7 @@ type CallTemplate = Pick<AppClientCall, 'method'> & {
   template: readonly string[]
 }
 
-/*
+/**
  * Every call's method and path segments, split once. The match runs for every picture a screen
  * draws and every fetch, and on a TV's Hermes building this for each one held Home's first
  * render for seconds.
@@ -182,7 +182,7 @@ const CALL_TEMPLATES: readonly CallTemplate[] = Object.keys(APP_CLIENT_CALLS)
     return { name, method: call.method, template: call.path.split('/') }
   })
 
-/** The path of an address, absolute or already a path: no origin, query or fragment. */
+// The path of an address, absolute or already a path: no origin, query or fragment.
 const pathOf = (url: string): string | null => {
   const path = url.replace(/^[a-z][a-z\d+.-]*:\/\/[^/?#]*/iu, '').replace(/[?#].*$/su, '')
   return path.startsWith('/') ? path : null

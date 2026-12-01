@@ -11,10 +11,10 @@ import { APP_ICONS } from '@/theme/icons'
 import { TV_SIZES, tvSize } from '@/theme/tvSizes'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 
-/** The poster's width, and its height over it: a poster stands two wide to three tall. */
+// The poster's width, and its height over it: a poster stands two wide to three tall.
 const POSTER = { width: tvSize(132), ratio: 3 / 2 } as const
 
-/** How much of the row the watched bar and its count take, at the right of the words. */
+// How much of the row the watched bar and its count take, at the right of the words.
 const SEEN_SHARE = 0.28
 
 const PLAY_SIZE = tvSize(36)
@@ -22,7 +22,7 @@ const PLAY_SIZE = tvSize(36)
 type BingeRowFocusProps = {
   card: BingeCard
   place: string
-  /** The band the row sits in, for the page to bring into view as it takes the focus back. */
+  // The band the row sits in, for the page to bring into view as it takes the focus back.
   shelf: string
   isPreferred: boolean
   onPress: () => void

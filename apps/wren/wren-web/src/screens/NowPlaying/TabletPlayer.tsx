@@ -19,12 +19,12 @@ import styles from '@/screens/NowPlaying/TabletPlayer.module.scss'
 
 type SidePaneProps = { playing: Playing }
 
-/** What plays next, under what changes the queue: Shuffle, Repeat and Clear. */
+// What plays next, under what changes the queue: Shuffle, Repeat and Clear.
 function UpNextTab({ playing }: SidePaneProps) {
   return <UpNext place={UP_NEXT_PLACES.panel} sourceName={playing.title.sourceName} />
 }
 
-/** The song's words. */
+// The song's words.
 function LyricsTab({ playing }: SidePaneProps) {
   return <LyricsView lyrics={playing.lyrics} />
 }

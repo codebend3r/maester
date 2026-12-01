@@ -11,7 +11,7 @@ import styles from '@/screens/NowPlaying/PlayerStack.module.scss'
 type PlayerStackProps = {
   playing: Playing
   actions: SongActions
-  /** Where the layout places the pane. */
+  // Where the layout places the pane.
   className: string
 }
 

@@ -1,6 +1,6 @@
 import { MP4_BOXES } from '@/hls/segmentFiles'
 
-/** The boxes inside a track and a fragment that hold the clock. */
+// The boxes inside a track and a fragment that hold the clock.
 const TRACK_BOXES = {
   track: 'trak',
   trackHeader: 'tkhd',
@@ -11,7 +11,7 @@ const TRACK_BOXES = {
   decodeTime: 'tfdt',
 } as const
 
-/** The full box version 1 widens the times before the field read. */
+// The full box version 1 widens the times before the field read.
 const WIDE_VERSION = 1
 
 type Box = { type: string; start: number; end: number; body: number }
@@ -48,7 +48,7 @@ type FullBoxFieldProps = {
   wide: number
 }
 
-/** Reads a full box's field `offset` bytes past its version and flags, wider in version 1. */
+// Reads a full box's field `offset` bytes past its version and flags, wider in version 1.
 const fullBoxField = ({ bytes, box, narrow, wide }: FullBoxFieldProps): number => {
   if (!box) throw new Error('Missing box')
   return bytes.readUInt32BE(box.body + (bytes[box.body] === WIDE_VERSION ? wide : narrow))
@@ -56,7 +56,7 @@ const fullBoxField = ({ bytes, box, narrow, wide }: FullBoxFieldProps): number =
 
 type VideoTfdtProps = { init: Buffer; media: Buffer }
 
-/** The video track's decode time at the segment's first fragment, in seconds. */
+// The video track's decode time at the segment's first fragment, in seconds.
 export const videoTfdt = ({ init, media }: VideoTfdtProps): number => {
   const moov = topBoxes(init).find((box) => box.type === MP4_BOXES.movie)
   const [trak] = inside({ bytes: init, box: moov, type: TRACK_BOXES.track })

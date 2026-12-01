@@ -12,7 +12,7 @@ type ReadOrProps<K extends MpvProperty> = {
   fallback: MpvPropertyValue<K>
 }
 
-/** The mpv calls the service makes without caring for the answer: a failure is warned, never thrown. */
+// The mpv calls the service makes without caring for the answer: a failure is warned, never thrown.
 export const createQuietMpv = ({ mpv, warn }: CreateQuietMpvProps) => {
   const set = async ({ name, value }: MpvOption): Promise<void> => {
     try {
@@ -40,7 +40,7 @@ export const createQuietMpv = ({ mpv, warn }: CreateQuietMpvProps) => {
     }
   }
 
-  /** Sets each option in turn and fails closed: false at the first set mpv refuses. */
+  // Sets each option in turn and fails closed: false at the first set mpv refuses.
   const harden = async (options: readonly MpvOption[]): Promise<boolean> => {
     const [first, ...rest] = options
     if (first === undefined) return true

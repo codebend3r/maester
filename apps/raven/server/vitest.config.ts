@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
-  /*
+  /**
    * The `@/` alias from tsconfig.json; tsc-alias rewrites it for the
    * compiled output, and this resolves it for the tests.
    */
@@ -10,7 +10,7 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     reporters: ['dot'],
     setupFiles: ['src/test/quietLogs.ts'],
-    /*
+    /**
      * A fresh worker per file, the default, said outright: sharing them saves
      * half a second but lets one file's module state leak into the next.
      */

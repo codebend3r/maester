@@ -3,29 +3,29 @@ import type { AccountSession } from '@/account/supabaseAuth'
 
 type SessionState = { session: AccountSession | null }
 
-/** The slice of an account session store a watcher reads: who is signed in, and each change. */
+// The slice of an account session store a watcher reads: who is signed in, and each change.
 type WatchedSession = {
   getState: () => SessionState
   subscribe: (listener: (state: SessionState, previous: SessionState) => void) => () => void
 }
 
 type AccountChange = {
-  /** The account signed in now; null once signed out. */
+  // The account signed in now; null once signed out.
   accountId: string | null
 }
 
-/** The slice of the app's query cache an account change empties. */
+// The slice of the app's query cache an account change empties.
 type AccountCache = { clear: () => void }
 
 type ForgetOnAccountChangeProps = {
   session: WatchedSession
-  /** The app's one query cache: the last account's answers. */
+  // The app's one query cache: the last account's answers.
   cache: AccountCache
-  /** What the app lets go of besides its cache and queue: the downloads another account owns. */
+  // What the app lets go of besides its cache and queue: the downloads another account owns.
   alsoForget: (change: AccountChange) => void
 }
 
-/** Whose account a session holds: its user's id, or null signed out. */
+// Whose account a session holds: its user's id, or null signed out.
 export const accountIdOf = ({ session }: SessionState): string | null => session?.userId ?? null
 
 /**

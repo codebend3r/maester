@@ -7,13 +7,13 @@ import { useChat } from '@/stores/chat'
 
 const KEYS = { enter: 'Enter' } as const
 
-/** Grows the field with what is typed, up to the stylesheet's max-block-size, then it scrolls. */
+// Grows the field with what is typed, up to the stylesheet's max-block-size, then it scrolls.
 const fit = (field: HTMLTextAreaElement) => {
   field.style.blockSize = 'auto'
   field.style.blockSize = `${field.scrollHeight}px`
 }
 
-/** Where you write to sparrow: Enter sends, Shift+Enter starts a new line. */
+// Where you write to sparrow: Enter sends, Shift+Enter starts a new line.
 export const Composer = () => {
   const [text, setText] = useState('')
   const messageId = useId()

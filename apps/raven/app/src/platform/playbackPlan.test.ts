@@ -22,7 +22,7 @@ import { APP_PLATFORMS, type AppPlatform } from '@/platform/platform'
 import { type PlaybackPrefs, TRANSCODING_OFF_HERE, planFor } from '@/platform/playbackPlan'
 import { DEFAULT_APP_PREFS } from '@/stores/appPrefs'
 
-/** An H.264 AAC MP4 every Apple device plays as it is. */
+// An H.264 AAC MP4 every Apple device plays as it is.
 const MP4 = mediaItemFor({
   container: CONTAINERS.mp4,
   videoCodec: VIDEO_CODECS.h264,
@@ -30,7 +30,7 @@ const MP4 = mediaItemFor({
   audioCodec: HLS_COPY_AUDIO_CODECS.aac,
 })
 
-/** An HEVC E-AC-3 MKV, which only Android TV plays as it is. */
+// An HEVC E-AC-3 MKV, which only Android TV plays as it is.
 const MKV = mediaItemFor({
   container: CONTAINERS.mkv,
   videoCodec: VIDEO_CODECS.hevc,
@@ -65,7 +65,7 @@ const CONVERTED = [PLAYBACK_MODES.remux, PLAYBACK_MODES.transcode]
 
 const IPHONE = { platform: APP_PLATFORMS.ios } as const
 
-/** HEVC in MP4, which AVPlayer refuses under the `hev1` tag: a maybe. */
+// HEVC in MP4, which AVPlayer refuses under the `hev1` tag: a maybe.
 const HEVC_MP4 = mediaItemFor({
   container: CONTAINERS.mp4,
   videoCodec: VIDEO_CODECS.hevc,
@@ -73,7 +73,7 @@ const HEVC_MP4 = mediaItemFor({
   audioCodec: HLS_COPY_AUDIO_CODECS.aac,
 })
 
-/** 10-bit H.264, which only a transcode plays on Apple. */
+// 10-bit H.264, which only a transcode plays on Apple.
 const HIGH_10 = mediaItemFor({
   container: CONTAINERS.mp4,
   videoCodec: VIDEO_CODECS.h264,
@@ -144,7 +144,7 @@ describe("planFor narrowed by this device's settings", () => {
   })
 })
 
-/** The remote limit the server holds a play away from home to: 720p at 3 Mb/s. */
+// The remote limit the server holds a play away from home to: 720p at 3 Mb/s.
 const LIMIT: StreamQuality = isStreamQuality.values.find(
   (quality) =>
     STREAM_QUALITIES[quality].height === 720 && STREAM_QUALITIES[quality].bitrate === 3_000_000,
@@ -154,9 +154,9 @@ const LIMITED = { limit: LIMIT, isOutside: false }
 const PUBLIC_PLAY: PlayNetwork = { origin: { kind: MEDIA_ORIGIN_KINDS.public }, remote: LIMITED }
 const LAN_PLAY: PlayNetwork = { origin: { kind: MEDIA_ORIGIN_KINDS.lan }, remote: LIMITED }
 
-/** The MP4 at 20 Mb/s, over the limit. */
+// The MP4 at 20 Mb/s, over the limit.
 const HEAVY_MP4 = { ...MP4, bitrate: 20_000_000 }
-/** The MP4 at 2 Mb/s, under it. */
+// The MP4 at 2 Mb/s, under it.
 const LIGHT_MP4 = { ...MP4, bitrate: 2_000_000 }
 
 const TRANSCODE_FIRST = [PLAYBACK_MODES.transcode, PLAYBACK_MODES.direct, PLAYBACK_MODES.remux]

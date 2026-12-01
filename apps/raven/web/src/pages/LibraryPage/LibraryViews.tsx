@@ -37,7 +37,7 @@ const ShowGridView = ({ settings, shows }: ShowGridViewProps) => (
   <ShowGrid shows={shows} sort={settings.sort} />
 )
 
-/** A TV library's shows for each view setting; the grouped view is the grid, as the page itself splits matched from not. */
+// A TV library's shows for each view setting; the grouped view is the grid, as the page itself splits matched from not.
 const SHOWS_VIEWS = {
   [LIBRARY_VIEWS.list]: ({ shows }: ShowsViewProps) => <ShowList shows={shows} />,
   [LIBRARY_VIEWS.covers]: ({ shows }: ShowsViewProps) => <ShowCovers shows={shows} />,
@@ -48,23 +48,23 @@ const SHOWS_VIEWS = {
   [LIBRARY_VIEWS.grouped]: ShowGridView,
 } as const satisfies Record<LibraryView, ComponentType<ShowsViewProps>>
 
-/** A TV library's shows laid out the way its view setting says. */
+// A TV library's shows laid out the way its view setting says.
 const ShowsView = ({ settings, shows }: ShowsViewProps) => {
   const View = SHOWS_VIEWS[settings.view]
   return <View settings={settings} shows={shows} />
 }
 
-/** A Movies library lays its videos out as posters; any other, as frame grabs. */
+// A Movies library lays its videos out as posters; any other, as frame grabs.
 const isMovieLibrary = (settings: LibrarySettings): boolean =>
   matchTypeFor(settings.kind) === ITEM_TYPES.movie
 
 type MediaViewProps = { settings: LibrarySettings; items: MediaItem[] }
 
-/** A Movies library's cards wear posters; any other's, frame grabs. */
+// A Movies library's cards wear posters; any other's, frame grabs.
 const movieCardPicture = (settings: LibrarySettings): CardPicture =>
   cardPictureOf({ hasPosters: isMovieLibrary(settings) })
 
-/** The library's videos for each view setting, a Movies library's as posters. */
+// The library's videos for each view setting, a Movies library's as posters.
 const MEDIA_VIEWS = {
   [LIBRARY_VIEWS.list]: ({ settings, items }: MediaViewProps) => (
     <MediaList
@@ -115,7 +115,7 @@ const MediaView = ({ settings, items }: MediaViewProps) => {
 
 type LibraryListingProps = Listing & {
   settings: LibrarySettings
-  /** What a TV library lists; any other lists its files. */
+  // What a TV library lists; any other lists its files.
   level: ShowLevel
 }
 
@@ -130,7 +130,7 @@ type ListingLayout = (typeof LISTING_LAYOUTS)[keyof typeof LISTING_LAYOUTS]
 
 type ListingBucketsProps = LibraryListingProps
 
-/** Matched shows, then the files no show was found for, each in a bucket. */
+// Matched shows, then the files no show was found for, each in a bucket.
 const ListingBuckets = ({ settings, shows, files }: ListingBucketsProps) => (
   <div className={styles.buckets}>
     {shows.length > 0 && (
@@ -170,18 +170,18 @@ const LISTING_VIEWS = {
 
 type ListingLayoutOfProps = { settings: LibrarySettings; level: ShowLevel; files: MediaItem[] }
 
-/** A TV library's shows when every file is matched, else them and the files no show was found for. */
+// A TV library's shows when every file is matched, else them and the files no show was found for.
 const showsLayoutOf = (files: MediaItem[]): ListingLayout =>
   files.length === 0 ? LISTING_LAYOUTS.shows : LISTING_LAYOUTS.buckets
 
-/** How each of a TV library's levels lays its listing out. */
+// How each of a TV library's levels lays its listing out.
 const LEVEL_LAYOUTS = {
   [SHOW_LEVELS.shows]: showsLayoutOf,
   [SHOW_LEVELS.seasons]: () => LISTING_LAYOUTS.seasons,
   [SHOW_LEVELS.episodes]: () => LISTING_LAYOUTS.files,
 } as const satisfies Record<ShowLevel, (files: MediaItem[]) => ListingLayout>
 
-/** Files alone outside a TV library; a TV library's as its level lays it out. */
+// Files alone outside a TV library; a TV library's as its level lays it out.
 const listingLayoutOf = ({ settings, level, files }: ListingLayoutOfProps): ListingLayout =>
   listsShows(settings.kind) ? LEVEL_LAYOUTS[level](files) : LISTING_LAYOUTS.files
 
@@ -210,13 +210,13 @@ const GRID_BONES_VIEWS = {
 
 type GridBonesProps = ListingBonesProps
 
-/** Wide show cards for a TV library, else cards. */
+// Wide show cards for a TV library, else cards.
 const GridBones = ({ settings }: GridBonesProps) => {
   const View = GRID_BONES_VIEWS[listsShows(settings.kind) ? GRID_BONES.shows : GRID_BONES.media]
   return <View settings={settings} />
 }
 
-/** Stand-ins shaped as each view lays the listing out: covers, rows, or cards. */
+// Stand-ins shaped as each view lays the listing out: covers, rows, or cards.
 const LISTING_BONES = {
   [LIBRARY_VIEWS.covers]: ({ settings }: ListingBonesProps) => (
     <CoverGridSkeleton
@@ -229,7 +229,7 @@ const LISTING_BONES = {
   [LIBRARY_VIEWS.grouped]: GridBones,
 } as const satisfies Record<LibraryView, ComponentType<ListingBonesProps>>
 
-/** Stand-ins shaped as the listing will be. */
+// Stand-ins shaped as the listing will be.
 const ListingBones = ({ settings }: ListingBonesProps) => {
   const View = LISTING_BONES[settings.view]
   return <View settings={settings} />

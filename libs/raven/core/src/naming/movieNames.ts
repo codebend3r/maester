@@ -15,7 +15,7 @@ import {
 } from '@/naming/nameReading'
 import { foldTitle } from '@/naming/titles'
 
-/** A title and year a movie's name reads as. */
+// A title and year a movie's name reads as.
 export type MovieReading = { title: string; year: number | null }
 
 export type ParsedMovieName = Omit<NameReading, 'withEdition'> & {
@@ -28,13 +28,13 @@ export type ParsedMovieName = Omit<NameReading, 'withEdition'> & {
   alternatives: MovieReading[]
 }
 
-/** The last segment of a relative folder, or '' at a library's root. */
+// The last segment of a relative folder, or '' at a library's root.
 const lastSegment = (folder: string): string =>
   folder.split(/[\\/]/).findLast((segment) => segment !== '') ?? ''
 
 type EditionKeptProps = { name: NameReading; year: number | null }
 
-/** The title with its edition kept, when the name had one, in `year` when it has none of its own. */
+// The title with its edition kept, when the name had one, in `year` when it has none of its own.
 const editionKept = ({ name, year }: EditionKeptProps): MovieReading[] =>
   name.withEdition == null ? [] : [{ title: name.withEdition, year: name.year ?? year }]
 
@@ -87,7 +87,7 @@ export const parseMovieName = ({ fileName, folder }: ParseMovieNameProps): Parse
   }
 }
 
-/** Words that say nothing of which cut a file is: articles, and what a cut is called. */
+// Words that say nothing of which cut a file is: articles, and what a cut is called.
 const CUT_FILLER: ReadonlySet<string> = new Set([
   'the',
   'a',
@@ -102,7 +102,7 @@ const WORD = /[\p{L}\p{N}]+(?:['’]\p{L}+)*/gu
 
 const wordsOf = (text: string): string[] => text.match(WORD) ?? []
 
-/** A word as two namings of it agree: `Director’s` and `directors` alike. */
+// A word as two namings of it agree: `Director’s` and `directors` alike.
 const foldWord = (word: string): string =>
   word.normalize('NFKD').replace(/\p{M}/gu, '').replace(/['’]/g, '').toLowerCase()
 
@@ -128,7 +128,7 @@ const regionsOf = (bare: string): Regions => {
  */
 const isYearWord = (word: string): boolean => /^\d{4}$/.test(word) && plausibleYear(Number(word))
 
-/** A cut in these words, or null when they say no more than `Cut` or `Edition`. */
+// A cut in these words, or null when they say no more than `Cut` or `Edition`.
 const cutIn = (words: readonly string[]): FileCut | null => {
   const key = words
     .map(foldWord)
@@ -170,14 +170,14 @@ export const readCut = ({ fileName, titles }: ReadCutProps): FileCut | null => {
 export const canSplitByCut = (files: readonly Pick<DuplicateFile, 'cut'>[]): boolean =>
   new Set(files.map((file) => file.cut?.key ?? '')).size > 1
 
-/** A name's release details, `WEBDL-2160p` or `2160p HEVC`, or null when it gives none. */
+// A name's release details, `WEBDL-2160p` or `2160p HEVC`, or null when it gives none.
 export const readRelease = (fileName: string): string | null => {
   const { release } = regionsOf(stripTags(stemOf(fileName)))
   const details = tidy(release.replace(/[[\]]/g, ' '))
   return details === '' ? null : details
 }
 
-/** Plex's folders for extras, which belong to a movie or show but are not it. */
+// Plex's folders for extras, which belong to a movie or show but are not it.
 const EXTRAS_FOLDERS: ReadonlySet<string> = new Set([
   'behind the scenes',
   'deleted scenes',
@@ -194,7 +194,7 @@ const EXTRAS_SUFFIX = /-(trailer|featurette|behindthescenes|deleted|interview|sc
 
 type IsExtraProps = { fileName: string; folder: string }
 
-/** A trailer, featurette or other extra, by Plex's folder names and suffixes: never matched. */
+// A trailer, featurette or other extra, by Plex's folder names and suffixes: never matched.
 export const isExtra = ({ fileName, folder }: IsExtraProps): boolean =>
   folder.split(/[\\/]/).some((segment) => EXTRAS_FOLDERS.has(segment.trim().toLowerCase())) ||
   EXTRAS_SUFFIX.test(stemOf(fileName))

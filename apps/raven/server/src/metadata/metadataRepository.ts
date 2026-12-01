@@ -58,25 +58,25 @@ type SummaryRow = {
   show_title: string | null
 }
 
-/** A season's own number, or an episode's season's; null for anything else. */
+// A season's own number, or an episode's season's; null for anything else.
 const seasonOf = (row: SummaryRow): number | null => {
   if (row.type === ITEM_TYPES.season) return row.number
   return row.type === ITEM_TYPES.episode ? row.parent_number : null
 }
 
-/** A stored item as matching and refreshing need it. */
+// A stored item as matching and refreshing need it.
 export type StoredItem = {
   id: number
   type: ItemType
   tmdbId: string
   parentId: number | null
-  /** A season's or episode's number; null for a movie or show. */
+  // A season's or episode's number; null for a movie or show.
   number: number | null
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** A person whose filmography was fetched this recently keeps their id with no credits left. */
+// A person whose filmography was fetched this recently keeps their id with no credits left.
 const FILMOGRAPHY_KEPT_DAYS = 180
 
 const genresOf = (json: string): string[] => parseJsonAs({ json, guard: isStringArray }) ?? []
@@ -114,7 +114,7 @@ type MetadataRepositoryStaleProps = {
 
 type MetadataRepositorySummariesProps = {
   ids: readonly number[]
-  /** The library whose cards these are; null for none, which shows no library's choice. */
+  // The library whose cards these are; null for none, which shows no library's choice.
   libraryId: number | null
 }
 
@@ -128,13 +128,13 @@ type MetadataRepositoryPicturesProps = {
 
 type MetadataRepositoryLibraryPicturesProps = { id: number; libraryIds: readonly number[] }
 
-/** A stored item's id, and when TMDB was last read for it. */
+// A stored item's id, and when TMDB was last read for it.
 type StoredFetch = { id: number; fetchedAt: string }
 
-/** A credit as TMDB gave it, with the id raven keeps its person under and its place in the list. */
+// A credit as TMDB gave it, with the id raven keeps its person under and its place in the list.
 export type SavedCredit = { credit: FetchedCredit; personId: number; position: number }
 
-/** What an episode's row says of it beyond its title. */
+// What an episode's row says of it beyond its title.
 type EpisodeFacts = {
   summary: string | null
   released: string | null
@@ -142,26 +142,26 @@ type EpisodeFacts = {
   stillVersion: string | null
 }
 
-/** A stored child item, its TMDB id and when TMDB was last read for it. */
+// A stored child item, its TMDB id and when TMDB was last read for it.
 type StoredChild = { id: number; tmdbId: string; fetchedAt: string }
 
-/** A saved season, its number, and its episodes' ids by number. */
+// A saved season, its number, and its episodes' ids by number.
 type SavedSeason = {
   id: number
   number: number
   episodes: Map<number, number>
 }
 
-/** An item whose saga or title art is still to be asked of TMDB. */
+// An item whose saga or title art is still to be asked of TMDB.
 type ExtrasDue = { id: number; type: MatchItemType; tmdbId: string }
 
-/** An item TMDB is due to be read again for. */
+// An item TMDB is due to be read again for.
 type StaleItem = { id: number; tmdbId: string }
 
-/** What the clear-up left: the TMDB pictures still used and the items still held. */
+// What the clear-up left: the TMDB pictures still used and the items still held.
 type ClearedUp = { tmdbPaths: Set<string>; itemIds: Set<number> }
 
-/** Movies, shows, seasons and episodes as TMDB describes them, with their people and pictures; their scores are `ScoresRepository`'s. */
+// Movies, shows, seasons and episodes as TMDB describes them, with their people and pictures; their scores are `ScoresRepository`'s.
 @Injectable()
 export class MetadataRepository {
   constructor(
@@ -175,7 +175,7 @@ export class MetadataRepository {
     return this.database.db
   }
 
-  /** The stored item for a TMDB id, and when it was fetched. */
+  // The stored item for a TMDB id, and when it was fetched.
   find({ type, tmdbId }: MetadataRepositoryFindProps): StoredFetch | null {
     const row = this.db
       .prepare<[string, string], { id: number; fetched_at: string }>(
@@ -185,7 +185,7 @@ export class MetadataRepository {
     return row ? { id: row.id, fetchedAt: row.fetched_at } : null
   }
 
-  /** A show's seasons, or a season's episodes, in order. */
+  // A show's seasons, or a season's episodes, in order.
   childIds(parentId: number): number[] {
     return this.db
       .prepare<[number], { id: number }>(
@@ -210,7 +210,7 @@ export class MetadataRepository {
     )
   }
 
-  /** The children with a file somewhere beneath them: a show's seasons on disk, a season's episodes on disk. */
+  // The children with a file somewhere beneath them: a show's seasons on disk, a season's episodes on disk.
   childrenOnDisk(parentId: number): ItemSummary[] {
     const ids = this.db
       .prepare<[number], { id: number }>(
@@ -225,7 +225,7 @@ export class MetadataRepository {
     return ids.flatMap((id) => summaries.get(id) ?? [])
   }
 
-  /** Each season's episodes with a file, by season, in one read: what a season card counts. */
+  // Each season's episodes with a file, by season, in one read: what a season card counts.
   episodesOnDisk(seasonIds: readonly number[]): Map<number, number[]> {
     if (seasonIds.length === 0) return new Map()
     return this.db
@@ -243,7 +243,7 @@ export class MetadataRepository {
       )
   }
 
-  /** Each episode's runtime in minutes, from TMDB, for those that have one, in one read. */
+  // Each episode's runtime in minutes, from TMDB, for those that have one, in one read.
   episodeRuntimes(ids: readonly number[]): Map<number, number> {
     if (ids.length === 0) return new Map()
     return new Map(
@@ -257,7 +257,7 @@ export class MetadataRepository {
     )
   }
 
-  /** What an episode's row on its season's page shows beside its card, for each episode, in two reads. */
+  // What an episode's row on its season's page shows beside its card, for each episode, in two reads.
   episodeRows(ids: readonly number[]): Map<number, EpisodeFacts> {
     if (ids.length === 0) return new Map()
     const stills = this.images.versions({ ids, kind: ITEM_IMAGE_KINDS.still, libraryId: null })
@@ -283,7 +283,7 @@ export class MetadataRepository {
     )
   }
 
-  /** The child of `parentId` with `number`: a show's season, or a season's episode. */
+  // The child of `parentId` with `number`: a show's season, or a season's episode.
   child({ parentId, number }: MetadataRepositoryChildProps): StoredChild | null {
     const row = this.db
       .prepare<[number, number], { id: number; tmdb_id: string; fetched_at: string }>(
@@ -293,7 +293,7 @@ export class MetadataRepository {
     return row ? { id: row.id, tmdbId: row.tmdb_id, fetchedAt: row.fetched_at } : null
   }
 
-  /** Every file linked to the item or to anything under it: a show's, its seasons' and its episodes'. */
+  // Every file linked to the item or to anything under it: a show's, its seasons' and its episodes'.
   mediaUnder(itemId: number): number[] {
     return this.db
       .prepare<[number], { media_id: number }>(
@@ -304,7 +304,7 @@ export class MetadataRepository {
       .map((row) => row.media_id)
   }
 
-  /** The item and everything under it: a show, its seasons and their episodes. */
+  // The item and everything under it: a show, its seasons and their episodes.
   itemsUnder(itemId: number): number[] {
     return this.db
       .prepare<[number], { id: number }>(
@@ -465,7 +465,7 @@ export class MetadataRepository {
     )()
   }
 
-  /** Sort titles again with the current rule, for items stored under an older one. */
+  // Sort titles again with the current rule, for items stored under an older one.
   resortTitles(): void {
     const rows = this.db
       .prepare<[], { id: number; title: string; sort_title: string }>(
@@ -554,7 +554,7 @@ export class MetadataRepository {
     )
   }
 
-  /** The saga each of these items belongs to; one in none is left out. */
+  // The saga each of these items belongs to; one in none is left out.
   sagasOf(ids: readonly number[]): Map<number, FetchedSaga> {
     if (ids.length === 0) return new Map()
     return new Map(
@@ -589,7 +589,7 @@ export class MetadataRepository {
       )
   }
 
-  /** Notes the saga a movie belongs to and TMDB's logo for it, or that it has neither. */
+  // Notes the saga a movie belongs to and TMDB's logo for it, or that it has neither.
   saveMovieExtras({ itemId, saga, logo }: MetadataRepositorySaveMovieExtrasProps): void {
     this.db.transaction(() => {
       this.db
@@ -602,7 +602,7 @@ export class MetadataRepository {
     })()
   }
 
-  /** Notes TMDB's logo for a show, or that it has none. */
+  // Notes TMDB's logo for a show, or that it has none.
   saveShowLogo({ itemId, logo }: MetadataRepositorySaveShowLogoProps): void {
     this.db.transaction(() => {
       this.db.prepare('UPDATE items SET logo_checked = 1 WHERE id = ?').run(itemId)
@@ -610,7 +610,7 @@ export class MetadataRepository {
     })()
   }
 
-  /** Each item's summary, else its tagline, as the hero reads it under the title; null where it has neither. */
+  // Each item's summary, else its tagline, as the hero reads it under the title; null where it has neither.
   blurbs(ids: readonly number[]): Map<number, string | null> {
     if (ids.length === 0) return new Map()
     return new Map(
@@ -676,7 +676,7 @@ export class MetadataRepository {
     }
   }
 
-  /** The pictures an item's page shows in each of `libraryIds`, which can each choose their own. */
+  // The pictures an item's page shows in each of `libraryIds`, which can each choose their own.
   libraryPictures({ id, libraryIds }: MetadataRepositoryLibraryPicturesProps): LibraryPictures[] {
     const type = this.get(id)?.type ?? null
     if (type == null) return []
@@ -689,7 +689,7 @@ export class MetadataRepository {
     }))
   }
 
-  /** An item's reviews by TMDB members, newest first, at most ten. */
+  // An item's reviews by TMDB members, newest first, at most ten.
   reviews(itemId: number): Review[] {
     return this.db
       .prepare<
@@ -719,7 +719,7 @@ export class MetadataRepository {
       }))
   }
 
-  /** A reviewer's avatar path on TMDB, or null. */
+  // A reviewer's avatar path on TMDB, or null.
   reviewAvatar(reviewId: number): string | null {
     return (
       this.db
@@ -728,7 +728,7 @@ export class MetadataRepository {
     )
   }
 
-  /** An item's credits in page order. */
+  // An item's credits in page order.
   credits(itemId: number): Credit[] {
     return this.db
       .prepare<
@@ -809,7 +809,7 @@ export class MetadataRepository {
     this.db.prepare('DELETE FROM items WHERE id = ?').run(id)
   }
 
-  /** The libraries holding a file of the item, or of any season or episode under it. */
+  // The libraries holding a file of the item, or of any season or episode under it.
   librariesHolding(itemId: number): number[] {
     return this.librariesHoldingEach([itemId]).get(itemId) ?? []
   }

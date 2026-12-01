@@ -15,7 +15,7 @@ import { asDesktop } from '@/test/desktop'
 
 type RenderHostProps = { route?: string; ui?: ReactNode }
 
-/** The host over a fresh cache, with nothing else reading the account config unless `ui` does. */
+// The host over a fresh cache, with nothing else reading the account config unless `ui` does.
 const renderHost = ({ route = '/', ui = null }: RenderHostProps = {}) => {
   asDesktop()
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })

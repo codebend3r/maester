@@ -45,27 +45,27 @@ import { TV_GUTTER, TV_SIZES, tvSize } from '@/theme/tvSizes'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** The web's motion: the backdrop fades over 800 ms, the words over 400, the posters move over 600. */
+// The web's motion: the backdrop fades over 800 ms, the words over 400, the posters move over 600.
 const MOTION_MS = { wash: 800, words: 400, fan: 600 } as const
 
 const EASE_OUT = Easing.bezier(0.2, 0.8, 0.2, 1)
 
-/** The front poster's width, as the web's fan at its widest. */
+// The front poster's width, as the web's fan at its widest.
 const POSTER_WIDTH = tvSize(340)
 
 const POSTER_HEIGHT = POSTER_WIDTH * 1.5
 
-/** The fan's box: room for the posters tilted out to either side of the front one. */
+// The fan's box: room for the posters tilted out to either side of the front one.
 const FAN_WIDTH = POSTER_WIDTH * 2.3
 
 const FAN_HEIGHT = POSTER_WIDTH * 1.62
 
-/** The wash behind the fan, as the web's: its backdrop blurred to a colour and faded at its edges. */
+// The wash behind the fan, as the web's: its backdrop blurred to a colour and faded at its edges.
 const WASH = { width: tvSize(1000), height: tvSize(760), blur: 24, glow: 0.55 } as const
 
 const WASH_GRADIENT_ID = 'hero-wash'
 
-/** How each place in the fan stands, its offsets in front posters' widths, as the web's. */
+// How each place in the fan stands, its offsets in front posters' widths, as the web's.
 type Pose = { x: number; y: number; rotate: number; scale: number; opacity: number; z: number }
 
 const FAN_POSES = {
@@ -85,7 +85,7 @@ const LINE_RATIO = 1.35
 
 type UseEasedProps = { value: Animated.Value; toValue: number; duration: number }
 
-/** Moves `value` to `toValue` over `duration`, or at once when the system asks for less motion. */
+// Moves `value` to `toValue` over `duration`, or at once when the system asks for less motion.
 const useEased = ({ value, toValue, duration }: UseEasedProps): void => {
   const isReduced = useReduceMotion((state) => state.isReduced)
   useEffect(() => {
@@ -106,7 +106,7 @@ const useEased = ({ value, toValue, duration }: UseEasedProps): void => {
 
 type WashPictureProps = { picture: Picture; isShown: boolean }
 
-/** One backdrop in the wash, fading in as its title comes up and out as it goes. */
+// One backdrop in the wash, fading in as its title comes up and out as it goes.
 const WashPicture = ({ picture, isShown }: WashPictureProps) => {
   const [opacity] = useState(() => new Animated.Value(0))
   useEased({ value: opacity, toValue: isShown ? WASH.glow : 0, duration: MOTION_MS.wash })
@@ -125,7 +125,7 @@ const WashPicture = ({ picture, isShown }: WashPictureProps) => {
 
 type WashProps = { slides: readonly HeroSlide[]; turn: HeroTurn }
 
-/** The backdrops behind the fan, faded into the ground at their edges. */
+// The backdrops behind the fan, faded into the ground at their edges.
 const Wash = ({ slides, turn }: WashProps) => {
   const ground = useTheme((theme) => theme.palette.ground)
   const styles = useStyles()
@@ -159,7 +159,7 @@ const Wash = ({ slides, turn }: WashProps) => {
 
 type FanPosterProps = { picture: Picture; place: FanPlace }
 
-/** A poster in the fan, moving to its place as the turns go by. */
+// A poster in the fan, moving to its place as the turns go by.
 const FanPoster = ({ picture, place }: FanPosterProps) => {
   const pose = FAN_POSES[place]
   const [values] = useState(() => ({
@@ -204,7 +204,7 @@ const FanPoster = ({ picture, place }: FanPosterProps) => {
 
 type FanProps = { slides: readonly HeroSlide[]; at: number }
 
-/** Every poster in one box: the one up in front, the ones before and after tilted out behind. */
+// Every poster in one box: the one up in front, the ones before and after tilted out behind.
 const Fan = ({ slides, at }: FanProps) => {
   const count = slides.length
   const styles = useStyles()
@@ -227,7 +227,7 @@ const Fan = ({ slides, at }: FanProps) => {
 
 type WordsProps = { slide: HeroSlide }
 
-/** The title up: where it came, its name, its line and what it is, fading in as it comes. */
+// The title up: where it came, its name, its line and what it is, fading in as it comes.
 const Words = ({ slide }: WordsProps) => {
   const [opacity] = useState(() => new Animated.Value(0))
   useEased({ value: opacity, toValue: 1, duration: MOTION_MS.words })
@@ -271,7 +271,7 @@ type HeroButtonProps = {
 
 type ButtonViewProps = { view: RefObject<ComponentRef<typeof Pressable> | null>; isAsked: boolean }
 
-/** Asks the remote's focus for Play once it is drawn, where Home opens on it. */
+// Asks the remote's focus for Play once it is drawn, where Home opens on it.
 const AskOnMount = ({ view, isAsked }: ButtonViewProps): ReactNode => {
   useFocusOnMount({ view, isAsked })
   return null

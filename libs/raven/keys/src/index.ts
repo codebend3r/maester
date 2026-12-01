@@ -4,11 +4,11 @@ import { isRecord } from '@raven/core'
 
 import { type KeyDown, isKeyDown } from '@/contract'
 
-/** The native module's name, and the one event it emits: a key going down. */
+// The native module's name, and the one event it emits: a key going down.
 const NATIVE = { module: 'RavenKeys', keyDown: 'onKeyDown' } as const
 
 type NativeKeysModule = {
-  /** Takes the hardware keyboard's `keys` (the web's `KeyboardEvent.key` names) until `stop`. */
+  // Takes the hardware keyboard's `keys` (the web's `KeyboardEvent.key` names) until `stop`.
   start: (keys: string[]) => Promise<void>
   stop: () => Promise<void>
   addListener: (
@@ -23,7 +23,7 @@ type NativeKeysModule = {
  */
 const isFunction = (value: unknown): boolean => typeof value === 'function'
 
-/** Whether the module Expo handed over has the calls this one makes. */
+// Whether the module Expo handed over has the calls this one makes.
 const isNativeKeysModule = (value: unknown): value is NativeKeysModule =>
   isRecord(value) &&
   isFunction(value.start) &&
@@ -40,7 +40,7 @@ const nativeOrNull = (): NativeKeysModule | null => {
 }
 
 type WatchKeysProps = {
-  /** The keys to hear, by the web's `KeyboardEvent.key` names. */
+  // The keys to hear, by the web's `KeyboardEvent.key` names.
   keys: readonly string[]
   onKey: (press: KeyDown) => void
 }

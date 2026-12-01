@@ -5,10 +5,10 @@ import { Pressable } from 'react-native'
 import { AlbumArt, type AlbumArtProps } from '@/ui/AlbumArt'
 import { pressedStyleOf } from '@/ui/press'
 
-/** What a test finds a cover that holds its menu by, since the screen reader reads it through its row or tile. */
+// What a test finds a cover that holds its menu by, since the screen reader reads it through its row or tile.
 export const HELD_COVER_TEST_ID = 'held-cover'
 
-/** What holding a cover does; undefined for one with nothing to hold. */
+// What holding a cover does; undefined for one with nothing to hold.
 type CoverHold = (() => void) | undefined
 
 /**
@@ -19,9 +19,9 @@ export const coverHoldPropsOf = (onHold: CoverHold): ReturnType<typeof holdActio
   holdActionPropsOf({ label: COVER_MENU_COPY.holdAction, hint: COVER_MENU_COPY.holdHint, onHold })
 
 type HeldArtProps = AlbumArtProps & {
-  /** What a long press on the cover does: its menu. */
+  // What a long press on the cover does: its menu.
   onHold: () => void
-  /** What a short tap does: the press of the row or tile it sits in, since the cover takes the touch from it. */
+  // What a short tap does: the press of the row or tile it sits in, since the cover takes the touch from it.
   onPress: () => void
 }
 

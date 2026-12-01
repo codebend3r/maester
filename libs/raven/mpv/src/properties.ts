@@ -40,10 +40,10 @@ export const isMpvTrack = object({
 })
 export type MpvTrack = Infer<typeof isMpvTrack>
 
-/** The labels raven gives its own filters, so mpv names what they measure `af-metadata/<label>`. */
+// The labels raven gives its own filters, so mpv names what they measure `af-metadata/<label>`.
 export const MPV_FILTER_LABELS = { meter: 'meter' } as const
 
-/** A filter's frame metadata as mpv reports it: each of ffmpeg's keys with its value as text. */
+// A filter's frame metadata as mpv reports it: each of ffmpeg's keys with its value as text.
 const isMetadata = (value: unknown): value is Readonly<Record<string, string>> =>
   isRecord(value) && Object.values(value).every(isString)
 

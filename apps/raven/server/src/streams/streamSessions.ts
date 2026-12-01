@@ -18,20 +18,20 @@ export type StreamClient = {
   viewer: Pick<Account, 'id' | 'email'> | null
 }
 
-/** One open response, which the registry can read the progress of and cut off. */
+// One open response, which the registry can read the progress of and cut off.
 export type StreamConnection = {
   close: () => void
-  /** Bytes sent on its socket so far; only a change matters. */
+  // Bytes sent on its socket so far; only a change matters.
   written: () => number
 }
 
-/** A stream with no request, progress report or byte sent for this long has ended. */
+// A stream with no request, progress report or byte sent for this long has ended.
 export const IDLE_MS = 30_000
 
-/** How far back the send rate looks: long enough to smooth a player's bursts, short enough to follow a change. */
+// How far back the send rate looks: long enough to smooth a player's bursts, short enough to follow a change.
 const RATE_WINDOW_MS = 10_000
 
-/** The bytes a stream had sent by a moment, for the rate between two of them. */
+// The bytes a stream had sent by a moment, for the rate between two of them.
 type Sample = { at: number; sent: number }
 
 /**
@@ -51,9 +51,9 @@ type Session = {
   lastSeenAt: number
   position: number | null
   audio: number | null
-  /** Bytes sent across every response so far, closed ones included. */
+  // Bytes sent across every response so far, closed ones included.
   sent: number
-  /** The furthest offset into the file any response has reached. */
+  // The furthest offset into the file any response has reached.
   reached: number
   samples: Sample[]
   connections: Map<StreamConnection, Tracked>
@@ -72,21 +72,21 @@ export type StreamSession = Pick<
   | 'position'
   | 'audio'
 > & {
-  /** Bits per second over the last `RATE_WINDOW_MS`, or null until two looks apart. */
+  // Bits per second over the last `RATE_WINDOW_MS`, or null until two looks apart.
   sendRate: number | null
-  /** The furthest offset into the file sent so far. */
+  // The furthest offset into the file sent so far.
   reached: number
 }
 
 type KeyOfProps = { purpose: StreamPurpose; mediaId: number; client: StreamClient }
 
-/** Two accounts on one browser are two streams, and a download beside a play of the same video is another. */
+// Two accounts on one browser are two streams, and a download beside a play of the same video is another.
 const keyOf = ({ purpose, mediaId, client }: KeyOfProps): string =>
   `${purpose}\n${mediaId}\n${client.address}\n${client.userAgent}\n${client.viewer?.id ?? ''}`
 
 type NoteProps = { session: Session; tracked: Tracked; written: number }
 
-/** Counts what a response wrote since the last look, and how far into the file that took it. */
+// Counts what a response wrote since the last look, and how far into the file that took it.
 const note = ({ session, tracked, written }: NoteProps): void => {
   session.sent += Math.max(0, written - tracked.last)
   session.reached = Math.max(session.reached, tracked.from + written - tracked.first)
@@ -107,7 +107,7 @@ type StreamSessionsOpenProps = {
   audio: number | null
   client: StreamClient
   connection: StreamConnection
-  /** The offset into the file the response starts at: its range's first byte, 0 for a whole file. */
+  // The offset into the file the response starts at: its range's first byte, 0 for a whole file.
   from: number
   now?: number
 }
@@ -198,7 +198,7 @@ export class StreamSessions {
     session.lastSeenAt = now
   }
 
-  /** The live streams, oldest first; those that went quiet are forgotten. */
+  // The live streams, oldest first; those that went quiet are forgotten.
   list({ now = Date.now() }: StreamSessionsListProps = {}): StreamSession[] {
     this.sessions.forEach((session, key) => {
       this.sample({ session, now })
@@ -237,7 +237,7 @@ export class StreamSessions {
       )
   }
 
-  /** Cuts off a stream's open responses and forgets it. False when no such stream is live. */
+  // Cuts off a stream's open responses and forgets it. False when no such stream is live.
   stop(id: string): boolean {
     const found = [...this.sessions.entries()].find(([, session]) => session.id === id)
     if (found == null) return false

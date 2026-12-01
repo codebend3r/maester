@@ -22,17 +22,17 @@ import { COMMON_COPY } from '@/lib/copy'
 
 const DEPARTMENT_LABELS: Record<FilmographyDepartment, string> = PERSON_COPY.departments
 
-/** Each distinct value once, in the order they first come. */
+// Each distinct value once, in the order they first come.
 const distinct = (values: readonly string[]): string[] =>
   values.filter((value, index) => values.indexOf(value) === index)
 
-/** Their parts in a title, each once: "Neo · Producer". */
+// Their parts in a title, each once: "Neo · Producer".
 export const rolesOf = (entry: FilmographyEntry): string =>
   distinct(entry.credits.flatMap((credit) => (credit.role ? [credit.role] : []))).join(
     COMMON_COPY.separator,
   )
 
-/** The kinds of work they did on a title, each once: "Acting · Producing". */
+// The kinds of work they did on a title, each once: "Acting · Producing".
 const departmentsOf = (entry: FilmographyEntry): string =>
   distinct(entry.credits.map((credit) => DEPARTMENT_LABELS[credit.department])).join(
     COMMON_COPY.separator,
@@ -52,7 +52,7 @@ const episodesOf = (entry: FilmographyEntry): number | null =>
     null,
   )
 
-/** A title with no date is still to come, so it sorts as the newest, as the server lists it. */
+// A title with no date is still to come, so it sorts as the newest, as the server lists it.
 const UNDATED = '9999'
 
 const COLUMN_KEYS = { year: 'year', title: 'title', onRaven: 'onRaven' } as const
@@ -65,7 +65,7 @@ const COLUMNS: Record<Column, SortColumn<FilmographyEntry>> = {
   [COLUMN_KEYS.onRaven]: { value: (entry) => (entry.item ? 1 : 0), first: 'desc' },
 }
 
-/** Raven's own poster where it holds the title, else TMDB's through raven's image cache. */
+// Raven's own poster where it holds the title, else TMDB's through raven's image cache.
 const posterOf = (entry: FilmographyEntry): ReturnType<typeof posterSources> => {
   const own = entry.item ? posterSources({ item: entry.item, sizes: POSTER_SIZES.list }) : null
   if (own) return own
@@ -74,7 +74,7 @@ const posterOf = (entry: FilmographyEntry): ReturnType<typeof posterSources> => 
     : { ...api.tmdbPosterSources(entry.poster), sizes: POSTER_SIZES.list }
 }
 
-/** Whether a small poster shows its picture or, with none or one that failed, the title's initial. */
+// Whether a small poster shows its picture or, with none or one that failed, the title's initial.
 const SMALL_POSTER_KEYS = { picture: 'picture', initial: 'initial' } as const
 
 type SmallPictureProps = {
@@ -127,7 +127,7 @@ const smallPosterViewOf = ({
 
 type SmallPosterProps = { entry: FilmographyEntry }
 
-/** A title's small poster, or its initial; the title beside it says what it is, so it is hidden. */
+// A title's small poster, or its initial; the title beside it says what it is, so it is hidden.
 const SmallPoster = ({ entry }: SmallPosterProps) => {
   const [hasFailed, setHasFailed] = useState(false)
   return (
@@ -140,7 +140,7 @@ const SmallPoster = ({ entry }: SmallPosterProps) => {
   )
 }
 
-/** Whether raven holds a title, so it links to raven's page or to TMDB's. */
+// Whether raven holds a title, so it links to raven's page or to TMDB's.
 const HOLDING_KEYS = { held: 'held', missing: 'missing' } as const
 
 type HeldTitleProps = { entry: FilmographyEntry; page: NonNullable<ReturnType<typeof itemPath>> }
@@ -202,7 +202,7 @@ type FilmographyRowProps = {
   hasDepartment: boolean
 }
 
-/** One title: its year, poster, name and kind, their parts in it, and whether raven holds it. */
+// One title: its year, poster, name and kind, their parts in it, and whether raven holds it.
 const FilmographyRow = ({ entry, hasDepartment }: FilmographyRowProps) => {
   const page = entry.item ? itemPath(entry.item) : null
   const roles = rolesOf(entry)
@@ -306,7 +306,7 @@ export const FilmographyTable = memo(function FilmographyTable({
   )
 })
 
-/** Rows of a filmography on their way: a year, a poster, a title and a mark apiece. */
+// Rows of a filmography on their way: a year, a poster, a title and a mark apiece.
 export const FilmographyBones = () => (
   <ul className={styles.bones}>
     {Array.from({ length: 8 }, (_, index) => (

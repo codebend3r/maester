@@ -2,7 +2,7 @@ import { equal, match, ok } from 'node:assert/strict'
 import { HTTP_METHODS } from '@/alert'
 import { ALERT_ENV } from '@/env'
 
-/*
+/**
  * A sign-up from start to finish against the local stack: Auth mails the confirmation, the
  * membership triggers post through pg_net to the signup-alert function served on the Edge
  * Runtime, and the function mails Mailpit. `test:signup:ci` starts the stack first; the test

@@ -7,7 +7,7 @@ type PlayButtonsProps = {
   onShuffle: () => void
 }
 
-/** Play and Shuffle, always there, waiting until there is something to play. Their container lays them out. */
+// Play and Shuffle, always there, waiting until there is something to play. Their container lays them out.
 export const PlayButtons = ({ playable, onPlay, onShuffle }: PlayButtonsProps) => (
   <>
     <Button tone={BUTTON_TONES.primary} icon="play" disabled={!playable} onClick={onPlay}>

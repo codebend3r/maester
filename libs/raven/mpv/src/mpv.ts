@@ -31,7 +31,7 @@ export const MPV_EVENTS = {
   error: 'error',
 } as const
 
-/** What the addon sends that is not an event: the answer to one request. */
+// What the addon sends that is not an event: the answer to one request.
 export const NATIVE_MESSAGES = { reply: 'reply' } as const
 
 /**
@@ -40,10 +40,10 @@ export const NATIVE_MESSAGES = { reply: 'reply' } as const
  */
 export const MPV_TIME_THROTTLE_MS = 250
 
-/** The script bindings raven calls through `script-binding`. */
+// The script bindings raven calls through `script-binding`.
 export const MPV_SCRIPT_BINDINGS = { statsToggle: 'stats/display-stats-toggle' } as const
 
-/** Why a file ended, as the addon names mpv's reasons. */
+// Why a file ended, as the addon names mpv's reasons.
 export const MPV_END_FILE_REASONS = {
   eof: 'eof',
   error: 'error',
@@ -52,7 +52,7 @@ export const MPV_END_FILE_REASONS = {
   redirect: 'redirect',
 } as const
 
-/** The mpv commands raven sends, each the first of a command's `args`. */
+// The mpv commands raven sends, each the first of a command's `args`.
 export const MPV_COMMANDS = {
   loadfile: 'loadfile',
   seek: 'seek',
@@ -63,17 +63,17 @@ export const MPV_COMMANDS = {
   playlistClear: 'playlist-clear',
 } as const
 
-/** Where a `loadfile` puts its file: in place of what plays, or after it; `append-play` also starts it when nothing plays. */
+// Where a `loadfile` puts its file: in place of what plays, or after it; `append-play` also starts it when nothing plays.
 export const MPV_LOADFILE_MODES = {
   replace: 'replace',
   append: 'append',
   appendPlay: 'append-play',
 } as const
 
-/** `loadfile`'s index argument for the end of the playlist. */
+// `loadfile`'s index argument for the end of the playlist.
 export const MPV_PLAYLIST_END = '-1'
 
-/** How a `seek` reads its time. */
+// How a `seek` reads its time.
 export const MPV_SEEK_MODES = { absolute: 'absolute' } as const
 
 const isUnknown = (_value: unknown): _value is unknown => true
@@ -143,7 +143,7 @@ export type MpvSurface =
   | { kind: typeof MPV_SURFACE_KINDS.window; handle: Buffer }
   | { kind: typeof MPV_SURFACE_KINDS.audio }
 
-/** What the system shows for the playing track, with the cover as encoded image bytes. */
+// What the system shows for the playing track, with the cover as encoded image bytes.
 export type NowPlaying = {
   title: string
   artist: string
@@ -151,12 +151,12 @@ export type NowPlaying = {
   duration: number
   position: number
   isPlaying: boolean
-  /** How fast the clock runs while it plays, so the system's elapsed time keeps pace: 1 at normal speed. */
+  // How fast the clock runs while it plays, so the system's elapsed time keeps pace: 1 at normal speed.
   rate: number
   artwork: Buffer | null
 }
 
-/** Every method the addon's handle has, which `isNativeHandle` checks for. */
+// Every method the addon's handle has, which `isNativeHandle` checks for.
 const NATIVE_HANDLE_METHODS = [
   'command',
   'get',
@@ -195,7 +195,7 @@ const isNativeHandle = (value: unknown): value is NativeHandle =>
 const isPropertyName = (name: string): name is MpvProperty => Object.hasOwn(propertyGuards, name)
 const isMpvPropertyEvent = (value: unknown): value is MpvPropertyEvent =>
   isProperty(value) && isPropertyName(value.name) && propertyGuards[value.name](value.data)
-/** The oldest mpv raven runs on, 0.40: any later major, or 0.40 and up. */
+// The oldest mpv raven runs on, 0.40: any later major, or 0.40 and up.
 const MPV_MIN_MINOR = 40
 
 const supportsVersion = (version: string): boolean => {
@@ -204,7 +204,7 @@ const supportsVersion = (version: string): boolean => {
   return Number(match[1]) > 0 || Number(match[2]) >= MPV_MIN_MINOR
 }
 
-/** libmpv packs its client API version as major times 65536 plus minor; raven needs 2.3 or a later 2.x. */
+// libmpv packs its client API version as major times 65536 plus minor; raven needs 2.3 or a later 2.x.
 const CLIENT_API = { split: 65_536, major: 2, minMinor: 3 } as const
 
 const supportsClientApi = (apiVersion: number): boolean =>
@@ -212,7 +212,7 @@ const supportsClientApi = (apiVersion: number): boolean =>
   Math.floor(apiVersion / CLIENT_API.split) === CLIENT_API.major &&
   apiVersion % CLIENT_API.split >= CLIENT_API.minMinor
 
-/** How long a request waits for mpv's reply before it fails. */
+// How long a request waits for mpv's reply before it fails.
 const REQUEST_TIMEOUT_MS = 10_000
 
 const MPV_ERRORS = {
@@ -227,7 +227,7 @@ type Pending = {
   onReply: (reply: MpvReply) => void
 }
 
-/** What a reply said, handed to `onReply` before its promise settles. */
+// What a reply said, handed to `onReply` before its promise settles.
 export type MpvReply = { isOk: boolean }
 
 const ignoreReply = () => {}
@@ -236,11 +236,11 @@ type OpenMpvProps = {
   surface: MpvSurface
   onEvent: (event: MpvEvent) => void
   addonPath?: string
-  /** Loads the addon; a test's fake stands in for the whole lookup. */
+  // Loads the addon; a test's fake stands in for the whole lookup.
   loadAddon?: () => unknown
 }
 
-/** Main-process API only. The renderer must use the allowlisted PlayerCommand bridge, never this API. */
+// Main-process API only. The renderer must use the allowlisted PlayerCommand bridge, never this API.
 export const openMpv = async ({
   surface,
   onEvent,
@@ -378,7 +378,7 @@ export const openMpv = async ({
         if (!isDisplayInfo(info)) throw new Error('Invalid native display information')
         return info
       },
-      /** Tells the system what plays; nothing shows for a surface that is not `audio`. */
+      // Tells the system what plays; nothing shows for a surface that is not `audio`.
       nowPlaying: (info: NowPlaying) => {
         if (isDestroyed) throw new Error(MPV_ERRORS.destroyed)
         native.nowPlaying(info)

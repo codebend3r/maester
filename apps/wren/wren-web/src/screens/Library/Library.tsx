@@ -15,13 +15,13 @@ import { NAVIGATION_ROW_VARIANTS, NavigationRow } from '@/ui/NavigationRow/Navig
 import { PageHeader } from '@/ui/PageHeader/PageHeader'
 import styles from '@/screens/Library/Library.module.scss'
 
-/** How many of the newest albums Library's grid shows: three rows on the narrow layout, two on the wide. */
+// How many of the newest albums Library's grid shows: three rows on the narrow layout, two on the wide.
 const RECENT_SHOWN = {
   [FORM_FACTORS.phone]: 6,
   [FORM_FACTORS.tablet]: 10,
 } as const satisfies Record<FormFactor, number>
 
-/** The newest albums of every music library, as a grid. */
+// The newest albums of every music library, as a grid.
 function RecentGrid() {
   const { albums, listing } = useRecentAlbums({
     sort: RECENT_SORTS.added,
@@ -47,7 +47,7 @@ function RecentGrid() {
  */
 export function Library() {
   const navigate = useNavigate()
-  /*
+  /**
    * Each category's count, summed over every music library: the server counts the albums, the
    * artists, the unmatched albums, what is in progress, the favourites and what was finished;
    * the playlists are the account's and the songs each library's total. A count still on its

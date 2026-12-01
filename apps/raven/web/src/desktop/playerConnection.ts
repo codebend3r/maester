@@ -35,7 +35,7 @@ type NativePlayerOverProps = {
   timeoutMs?: number
 }
 
-/** The page's end of main's player port. */
+// The page's end of main's player port.
 export const nativePlayerOver = ({
   port,
   timeoutMs = REPLY_TIMEOUT_MS,
@@ -48,7 +48,7 @@ type ListenForPlayerProps = {
   waitMs?: number
 }
 
-/** Waits for the preload to hand over main's video player; see `listenForPort`. */
+// Waits for the preload to hand over main's video player; see `listenForPort`.
 export const listenForPlayer = ({
   target,
   origin,
@@ -64,7 +64,7 @@ export const listenForPlayer = ({
     notHanded: PLAYER_NOT_HANDED,
   })
 
-/** The page's player connection, read through the desktop bridge's store. */
+// The page's player connection, read through the desktop bridge's store.
 export const usePlayerConnection = (): PlayerConnection => {
   const { player } = useDesktop()
   return useSyncExternalStore(player.subscribe, player.read)

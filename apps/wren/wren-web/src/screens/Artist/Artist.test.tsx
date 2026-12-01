@@ -25,13 +25,13 @@ const mocked = mockMusicAndWritesEach()
 
 type RenderArtistProps = { formFactor?: FormFactor }
 
-/** The app on the artist's page, once the artist is read. */
+// The app on the artist's page, once the artist is read.
 const renderArtist = async ({ formFactor = FORM_FACTORS.phone }: RenderArtistProps = {}) => {
   renderWithProviders({ ui: <AppRoutes />, route: ARTIST_URL, formFactor })
   return screen.findByRole('heading', { level: 1, name: RADIOHEAD.name })
 }
 
-/** The hero the artist's name sits in. */
+// The hero the artist's name sits in.
 const heroOf = (name: HTMLElement): HTMLElement => {
   const hero = name.closest('header')
   if (hero === null) throw new Error('the name sits in no hero')

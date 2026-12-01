@@ -9,16 +9,16 @@ const useStyles = themedStyles(() => ({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.s2 },
 }))
 
-/** One choice of a row: what it is, what it is called aloud, and its words where they say less. */
+// One choice of a row: what it is, what it is called aloud, and its words where they say less.
 type Choice<Key extends string | number> = { key: Key; label: string; text?: string }
 
 type ChoiceRowProps<Key extends string | number> = {
-  /** What the row chooses, said aloud before its choices. */
+  // What the row chooses, said aloud before its choices.
   label: string
   choices: readonly Choice<Key>[]
   selected: Key
   onSelect: (key: Key) => void
-  /** Radio choices, or tabs where the choice shows a pane. */
+  // Radio choices, or tabs where the choice shows a pane.
   role?: typeof FOCUS_ROLES.radio | typeof FOCUS_ROLES.tab
 }
 

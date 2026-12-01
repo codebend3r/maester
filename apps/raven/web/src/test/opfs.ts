@@ -4,7 +4,7 @@ type Folder = Awaited<ReturnType<DiskStorage['getDirectory']>>
 
 type File = Awaited<ReturnType<Folder['getFileHandle']>>
 
-/** A DOMException as the file system throws it, which the disk reads by name. */
+// A DOMException as the file system throws it, which the disk reads by name.
 const named = (name: string): Error => Object.assign(new Error(name), { name })
 
 type FakeFolder = { folders: Map<string, FakeFolder>; files: Map<string, Blob> }
@@ -12,7 +12,7 @@ type FakeFolder = { folders: Map<string, FakeFolder>; files: Map<string, Blob> }
 const newFolder = (): FakeFolder => ({ folders: new Map(), files: new Map() })
 
 type FakeStorageProps = {
-  /** The most bytes the origin holds before a write is refused for the quota; none by default. */
+  // The most bytes the origin holds before a write is refused for the quota; none by default.
   quota?: number
 }
 
@@ -79,7 +79,7 @@ export const fakeStorage = ({ quota = Number.POSITIVE_INFINITY }: FakeStoragePro
   return { root, calls, quota, sizeOf: () => sizeOf(root), folderHandle: () => folderHandle(root) }
 }
 
-/** The fake as the `navigator.storage` the disk is handed. */
+// The fake as the `navigator.storage` the disk is handed.
 export const storageOf = (fake: ReturnType<typeof fakeStorage>): DiskStorage => ({
   getDirectory: async () => fake.folderHandle(),
   estimate: async () => ({ usage: fake.sizeOf(), quota: fake.quota }),

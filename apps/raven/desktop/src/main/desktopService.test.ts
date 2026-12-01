@@ -206,7 +206,7 @@ const TITLE_REPLY = {
   next: [8],
 } as const satisfies DesktopReply
 
-/** Another of the account's servers, and an address that does not answer. */
+// Another of the account's servers, and an address that does not answer.
 const OTHER_SERVER = '00000000-0000-4000-8000-0000000000cc'
 const UNREACHABLE = 'https://down.example'
 
@@ -215,7 +215,7 @@ const NAVIGATE_REPLY = {
   to: '/watch/7',
 } as const satisfies DesktopReply
 
-/** A config held in memory, with its one server. */
+// A config held in memory, with its one server.
 const memoryConfig = (): ConfigStore & { set: (config: DesktopConfig) => void } => {
   const state: { value: DesktopConfig } = {
     value: configFor({ id: SERVER, origin: 'https://raven.example' }),
@@ -234,10 +234,10 @@ const memoryConfig = (): ConfigStore & { set: (config: DesktopConfig) => void } 
 }
 
 type SetupProps = {
-  /** Whether the page's account takes the session it is sent. */
+  // Whether the page's account takes the session it is sent.
   isSessionTaken?: boolean
   updateAnswers?: UpdateCheck[]
-  /** What the fake download service says the server had as every file's resume spot. */
+  // What the fake download service says the server had as every file's resume spot.
   serverPosition?: number
   failOutputWrite?: boolean
   failOutputRead?: boolean
@@ -436,16 +436,16 @@ type World = ReturnType<typeof setup>
 
 type GrantedProps = { grants: World['grants']; path: string }
 
-/** The id of a file main granted, as opening a download grants its video. */
+// The id of a file main granted, as opening a download grants its video.
 const granted = async ({ grants, path }: GrantedProps): Promise<string> => {
   const file = await grants.grant(path)
   if (file === null) throw new Error('expected a grant')
   return file.fileId
 }
 
-/** A video in the downloads folder no download names, as one deleted since it was granted. */
+// A video in the downloads folder no download names, as one deleted since it was granted.
 const DELETED_DOWNLOAD = `${DOWNLOADED}/13/video.mkv`
-/** A video outside the downloads folder. */
+// A video outside the downloads folder.
 const OTHER_VIDEO = '/m/Show/Episode 1.mkv'
 const STRANGER = '00000000-0000-4000-8000-0000000000ff'
 

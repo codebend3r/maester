@@ -19,7 +19,7 @@ import {
 import { type ItemLink, LINK_KINDS } from '@/queries/itemLinks'
 import type { BingeToggle } from '@/queries/useBinge'
 
-/** The words of the menu a held select opens over a card on a TV, or a long press under the thumb. */
+// The words of the menu a held select opens over a card on a TV, or a long press under the thumb.
 export const CARD_MENU_COPY = {
   markWatched: 'Mark watched',
   markUnwatched: 'Mark unwatched',
@@ -27,7 +27,7 @@ export const CARD_MENU_COPY = {
   removeFavourite: 'Remove from favourites',
   addBinge: 'Add to binge',
   removeBinge: 'Remove from binge',
-  /** Under a faint Add to binge while three other shows fill the list. */
+  // Under a faint Add to binge while three other shows fill the list.
   bingeFull: 'Three shows are already binging. Remove one to make room.',
   cancelDownload: 'Cancel download',
   retryDownload: 'Retry download',
@@ -42,13 +42,13 @@ export const CARD_MENU_COPY = {
   deleteFailed: (name: string) => `${name} could not be deleted`,
   reading: 'Reading the title',
   failed: 'The title could not be read.',
-  /** A fact of an album or a track as the menu says it: "Released: 1997". */
+  // A fact of an album or a track as the menu says it: "Released: 1997".
   fact: ({ label, value }: FactProps) => `${label}: ${value}`,
 } as const
 
 type FactProps = { label: string; value: string }
 
-/** What a line of the menu does: a mark, the download, the owner's delete, or one of the ways up. */
+// What a line of the menu does: a mark, the download, the owner's delete, or one of the ways up.
 const CARD_MENU_ACTIONS = {
   watched: 'watched',
   favourite: 'favourite',
@@ -60,24 +60,24 @@ const CARD_MENU_ACTIONS = {
 
 type CardMenuAction = (typeof CARD_MENU_ACTIONS)[keyof typeof CARD_MENU_ACTIONS]
 
-/** One line of a card's menu: what it does, and what blocks it now, if anything does. */
+// One line of a card's menu: what it does, and what blocks it now, if anything does.
 export type CardMenuOption = {
-  /** What it does; a way to an album or an artist is keyed by which, so several artists stay apart. */
+  // What it does; a way to an album or an artist is keyed by which, so several artists stay apart.
   key: CardMenuAction | MusicLinkKey
   label: string
-  /** What blocks the option now, drawn under it faint; null while it can be taken. */
+  // What blocks the option now, drawn under it faint; null while it can be taken.
   blockedBy: string | null
-  /** Set on the one line that cannot be undone, which a sheet draws in red. */
+  // Set on the one line that cannot be undone, which a sheet draws in red.
   isDestructive?: boolean
   onPress: () => void
 }
 
-/** Whether an option is drawn faint and its press does nothing. */
+// Whether an option is drawn faint and its press does nothing.
 export const isOptionBlocked = (option: CardMenuOption): boolean => option.blockedBy !== null
 
 type WatchedOptionOfProps = { state: WatchedState; onToggle: () => void }
 
-/** Mark watched, or Mark unwatched once all of it is. */
+// Mark watched, or Mark unwatched once all of it is.
 export const watchedOptionOf = ({ state, onToggle }: WatchedOptionOfProps): CardMenuOption => ({
   key: CARD_MENU_ACTIONS.watched,
   label:
@@ -88,7 +88,7 @@ export const watchedOptionOf = ({ state, onToggle }: WatchedOptionOfProps): Card
 
 type FavouriteOptionOfProps = { isOn: boolean; onToggle: (isMarked: boolean) => void }
 
-/** Add to favourites, or Remove from favourites while it is one. */
+// Add to favourites, or Remove from favourites while it is one.
 export const favouriteOptionOf = ({ isOn, onToggle }: FavouriteOptionOfProps): CardMenuOption => ({
   key: CARD_MENU_ACTIONS.favourite,
   label: isOn ? CARD_MENU_COPY.removeFavourite : CARD_MENU_COPY.addFavourite,
@@ -107,7 +107,7 @@ export const bingeOptionOf = ({ isBinging, isFull, toggle }: BingeToggle): CardM
   onPress: toggle,
 })
 
-/** The download line's words by what pressing it does; none while there is nothing to press. */
+// The download line's words by what pressing it does; none while there is nothing to press.
 const DOWNLOAD_LABELS = {
   [DOWNLOAD_ACTIONS.download]: null,
   [DOWNLOAD_ACTIONS.cancel]: CARD_MENU_COPY.cancelDownload,
@@ -138,7 +138,7 @@ export const downloadOptionOf = ({ control, onPress }: DownloadButton): CardMenu
   ]
 }
 
-/** What the owner's delete line says: an episode and a movie by name, any other file as a video. */
+// What the owner's delete line says: an episode and a movie by name, any other file as a video.
 const deleteLabelOf = (media: MediaItem): string => {
   const type = media.item?.type ?? null
   if (type === ITEM_TYPES.episode) return CARD_MENU_COPY.deleteEpisode
@@ -147,7 +147,7 @@ const deleteLabelOf = (media: MediaItem): string => {
 
 type DeleteOptionOfProps = { media: MediaItem; onDelete: () => void }
 
-/** The owner's Delete this episode, or Delete this movie: its press asks first, since the file goes for good. */
+// The owner's Delete this episode, or Delete this movie: its press asks first, since the file goes for good.
 export const deleteOptionOf = ({ media, onDelete }: DeleteOptionOfProps): CardMenuOption => ({
   key: CARD_MENU_ACTIONS.delete,
   label: deleteLabelOf(media),
@@ -158,7 +158,7 @@ export const deleteOptionOf = ({ media, onDelete }: DeleteOptionOfProps): CardMe
 
 type LinkOptionOfProps = { link: ItemLink; onOpen: (link: ItemLink) => void }
 
-/** A way up from the video: Go to its show, Go to its season, or View saga for a movie in one. */
+// A way up from the video: Go to its show, Go to its season, or View saga for a movie in one.
 export const linkOptionOf = ({ link, onOpen }: LinkOptionOfProps): CardMenuOption => ({
   key: CARD_MENU_ACTIONS[link.kind],
   label: link.label,
@@ -166,13 +166,13 @@ export const linkOptionOf = ({ link, onOpen }: LinkOptionOfProps): CardMenuOptio
   onPress: () => onOpen(link),
 })
 
-/** What the menu says while its title is read, or once the read failed. */
+// What the menu says while its title is read, or once the read failed.
 export const readingNoteOf = (isFailed: boolean): string =>
   isFailed ? CARD_MENU_COPY.failed : CARD_MENU_COPY.reading
 
 type MusicLinkOptionOfProps = { link: MusicLink; onOpen: (link: MusicLink) => void }
 
-/** A way from an album or the track playing: to the album's page, or to one of its artists'. */
+// A way from an album or the track playing: to the album's page, or to one of its artists'.
 export const musicLinkOptionOf = ({ link, onOpen }: MusicLinkOptionOfProps): CardMenuOption => ({
   key: musicLinkKeyOf(link),
   label: musicLinkLabelOf(link),
@@ -180,7 +180,7 @@ export const musicLinkOptionOf = ({ link, onOpen }: MusicLinkOptionOfProps): Car
   onPress: () => onOpen(link),
 })
 
-/** What a menu says of its album or track under the title, a fact a line; null with none. */
+// What a menu says of its album or track under the title, a fact a line; null with none.
 export const aboutOf = (facts: readonly MusicFact[]): string | null =>
   facts.length === 0
     ? null

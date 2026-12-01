@@ -36,7 +36,7 @@ type AccountTicketsRedeemProps = {
 
 type AccountTicketsRelockProps = { accountId: string }
 
-/** Opaque, process-local capabilities; no JWT or refresh credential enters a media URL. */
+// Opaque, process-local capabilities; no JWT or refresh credential enters a media URL.
 @Injectable()
 export class AccountTickets {
   private entries = new Map<string, Entry>()
@@ -117,7 +117,7 @@ export class AccountTickets {
   }: AccountTicketsRedeemProps): Promise<PassGrant | null> {
     const entry = this.entries.get(ticket)
     if (entry === undefined || entry.id !== id || entry.expiresAt <= now) return null
-    /*
+    /**
      * Recheck with the user's JWT on every redemption, so removal takes effect
      * before the next range, stream or subtitle request, without privileged keys.
      */

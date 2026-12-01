@@ -4,10 +4,10 @@ import { createJSONStorage, devtools, persist } from 'zustand/middleware'
 import { localOrMemoryStorage } from '@/stores/browserStorage'
 import { STORE_KEYS } from '@/stores/storage'
 
-/** How long a toast stays before it goes by itself, long enough to read a few in a row. */
+// How long a toast stays before it goes by itself, long enough to read a few in a row.
 export const TOAST_MS = 15_000
 
-/** How long a toast takes to fade, at the end of its `TOAST_MS`; `Toaster.module.scss` matches it. */
+// How long a toast takes to fade, at the end of its `TOAST_MS`; `Toaster.module.scss` matches it.
 export const TOAST_FADE_MS = 600
 
 export type Toast = {
@@ -23,11 +23,11 @@ export type Toast = {
 
 type ToastsState = {
   toasts: readonly Toast[]
-  /** The id the next toast gets. */
+  // The id the next toast gets.
   nextId: number
-  /** A note this screen raises: a confirmation of what was just done. */
+  // A note this screen raises: a confirmation of what was just done.
   show: (message: string) => void
-  /** A notification the server logged and sent, shown as it came. */
+  // A notification the server logged and sent, shown as it came.
   showNotification: (notification: Notification) => void
   dismiss: (id: number) => void
 }

@@ -27,7 +27,7 @@ import { ROUTE_TARGETS } from '@/routes'
 const COOKIE = { [AUTH_HEADERS.cookie]: 'raven_unlock=u.1' }
 const headersFor = () => COOKIE
 
-/** No art read yet. */
+// No art read yet.
 const NO_ARTS: ShowArts = new Map()
 
 describe('homeShelvesOf', () => {

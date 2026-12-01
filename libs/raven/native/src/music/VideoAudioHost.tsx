@@ -21,34 +21,34 @@ import type { SourceOutcome } from '@/servers/mediaAccess'
 import type { AppServer } from '@/servers/serverList'
 import { usePlayedStreams } from '@/stores/playedStreams'
 
-/** What a TV's music host reads of the active server. */
+// What a TV's music host reads of the active server.
 type MusicSession = { server: AppServer; api: ApiClient }
 
-/** The cache key a track's ticketed address sits under, with the server and the track. */
+// The cache key a track's ticketed address sits under, with the server and the track.
 const TRACK_SOURCE_KEYS = { tv: 'tvTrackSource' } as const
 
-/** Where a track plays from on a TV, as the app asks for it. */
+// Where a track plays from on a TV, as the app asks for it.
 export type VideoTrackSource = {
-  /** Makes its ticketed address, or says why the server would not play it. */
+  // Makes its ticketed address, or says why the server would not play it.
   load: () => Promise<SourceOutcome>
-  /** What it plays from once the address is made, for a player that shows it. */
+  // What it plays from once the address is made, for a player that shows it.
   stream: TrackStream
 }
 
-/** Where each track plays from: made by the app, which knows what its server is asked. */
+// Where each track plays from: made by the app, which knows what its server is asked.
 export type VideoTrackSourceOf = (track: Track) => VideoTrackSource
 
 type VideoTrackProps = {
   session: MusicSession
   sourceOf: VideoTrackSourceOf
   track: Track
-  /** How fast it plays: an audiobook's speed, or 1 for music. */
+  // How fast it plays: an audiobook's speed, or 1 for music.
   rate: number
-  /** Where it starts: an audiobook's saved spot, a song's spot on this TV, or 0. */
+  // Where it starts: an audiobook's saved spot, a song's spot on this TV, or 0.
   start: number
 }
 
-/** The playing track in `react-native-video`, out of sight, from its ticketed address. */
+// The playing track in `react-native-video`, out of sight, from its ticketed address.
 const VideoTrack = ({ session, sourceOf, track, rate, start }: VideoTrackProps) => {
   const shouldPlay = useAudioQueue((store) => store.shouldPlay)
   const seek = useAudioQueue((store) => store.seek)
@@ -117,9 +117,9 @@ const VideoTrack = ({ session, sourceOf, track, rate, start }: VideoTrackProps) 
 
 type VideoAudioHostProps = {
   session: MusicSession
-  /** Where each track plays from; kept stable across renders, as each track asks it once. */
+  // Where each track plays from; kept stable across renders, as each track asks it once.
   sourceOf: VideoTrackSourceOf
-  /** Where this TV left a song, which it starts from; none starts every song at its top. */
+  // Where this TV left a song, which it starts from; none starts every song at its top.
   deviceSpotOf?: DeviceSpotOf
 }
 

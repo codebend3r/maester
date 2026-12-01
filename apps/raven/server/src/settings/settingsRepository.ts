@@ -34,7 +34,7 @@ export const SETTINGS_KEYS = {
   server: 'server',
 } as const
 
-/** The owner who took over the viewing recorded before accounts, and when. */
+// The owner who took over the viewing recorded before accounts, and when.
 const isViewingRecord = object({ ownerId: isAccountId, adoptedAt: isString })
 
 type SettingsRepositoryStoredProps = { key: string }
@@ -51,7 +51,7 @@ type SettingsRepositoryMarkAccountsEnforcedProps = { at: Date }
 
 type SettingsRepositoryMarkViewingOwnerProps = { ownerId: string; at: Date }
 
-/** Server-wide settings, one JSON value per key, each read with its defaults filled in. */
+// Server-wide settings, one JSON value per key, each read with its defaults filled in.
 @Injectable()
 export class SettingsRepository {
   constructor(@Inject(DatabaseService) private readonly database: DatabaseService) {}
@@ -81,13 +81,13 @@ export class SettingsRepository {
       .run(key, JSON.stringify(value))
   }
 
-  /** The stored value over the defaults, every field present; one that no longer reads falls back to the defaults. */
+  // The stored value over the defaults, every field present; one that no longer reads falls back to the defaults.
   private merged<T>({ key, defaults, guard }: SettingsRepositoryMergedProps<T>): T {
     const merged = { ...defaults, ...this.read({ key }) }
     return guard(merged) ? merged : defaults
   }
 
-  /** How video is played. */
+  // How video is played.
   playback(): PlaybackSettings {
     return this.merged({
       key: SETTINGS_KEYS.playback,
@@ -96,14 +96,14 @@ export class SettingsRepository {
     })
   }
 
-  /** Changes the fields given and keeps the rest. */
+  // Changes the fields given and keeps the rest.
   setPlayback(change: Partial<PlaybackSettings>): PlaybackSettings {
     const next: PlaybackSettings = { ...this.playback(), ...change }
     this.write({ key: SETTINGS_KEYS.playback, value: next })
     return next
   }
 
-  /** How pages look: whether a movie's title shows as its logo. */
+  // How pages look: whether a movie's title shows as its logo.
   display(): DisplaySettings {
     return this.merged({
       key: SETTINGS_KEYS.display,
@@ -112,14 +112,14 @@ export class SettingsRepository {
     })
   }
 
-  /** Changes the fields given and keeps the rest. */
+  // Changes the fields given and keeps the rest.
   setDisplay(change: Partial<DisplaySettings>): DisplaySettings {
     const next: DisplaySettings = { ...this.display(), ...change }
     this.write({ key: SETTINGS_KEYS.display, value: next })
     return next
   }
 
-  /** How raven is reached from outside the home network. */
+  // How raven is reached from outside the home network.
   remoteAccess(): RemoteAccessSettings {
     return this.merged({
       key: SETTINGS_KEYS.remoteAccess,
@@ -128,7 +128,7 @@ export class SettingsRepository {
     })
   }
 
-  /** Changes the fields given and keeps the rest. */
+  // Changes the fields given and keeps the rest.
   setRemoteAccess(change: RemoteAccessChange): RemoteAccessSettings {
     const next: RemoteAccessSettings = { ...this.remoteAccess(), ...change }
     this.write({ key: SETTINGS_KEYS.remoteAccess, value: next })
@@ -181,7 +181,7 @@ export class SettingsRepository {
     return id
   }
 
-  /** When this server first ran with accounts ready, or null if it never has. */
+  // When this server first ran with accounts ready, or null if it never has.
   accountsEnforcedAt(): string | null {
     if (this.stored({ key: SETTINGS_KEYS.accounts }) === null) return null
     const stored = this.read({ key: SETTINGS_KEYS.accounts })?.enforcedAt ?? null
@@ -189,24 +189,24 @@ export class SettingsRepository {
     return isString(stored) && stored !== '' ? stored : new Date(0).toISOString()
   }
 
-  /** Remembers the first start with accounts ready; later starts keep the first date. */
+  // Remembers the first start with accounts ready; later starts keep the first date.
   markAccountsEnforced({ at }: SettingsRepositoryMarkAccountsEnforcedProps): void {
     if (this.accountsEnforcedAt() !== null) return
     this.write({ key: SETTINGS_KEYS.accounts, value: { enforcedAt: at.toISOString() } })
   }
 
-  /** Forgets the record, once the operator has opted out of accounts. */
+  // Forgets the record, once the operator has opted out of accounts.
   forgetAccountsEnforced(): void {
     this.db.prepare('DELETE FROM settings WHERE key = ?').run(SETTINGS_KEYS.accounts)
   }
 
-  /** The owner who adopted the viewing from before accounts, or null if none has. */
+  // The owner who adopted the viewing from before accounts, or null if none has.
   viewingOwner(): string | null {
     const stored = this.read({ key: SETTINGS_KEYS.viewing })
     return isViewingRecord(stored) ? stored.ownerId : null
   }
 
-  /** Records the owner who adopted the viewing from before accounts. */
+  // Records the owner who adopted the viewing from before accounts.
   markViewingOwner({ ownerId, at }: SettingsRepositoryMarkViewingOwnerProps): void {
     this.write({ key: SETTINGS_KEYS.viewing, value: { ownerId, adoptedAt: at.toISOString() } })
   }

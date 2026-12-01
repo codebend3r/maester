@@ -3,22 +3,22 @@ import { emptyCopyOf } from '@raven/wren'
 import type { CollectionSearch } from '@/screens/Collection/CollectionHeader'
 
 type UseCollectionSearchProps = {
-  /** What the box asks for: "Search albums". */
+  // What the box asks for: "Search albums".
   placeholder: string
-  /** What the list says when it holds nothing at all. */
+  // What the list says when it holds nothing at all.
   none: string
 }
 
 type CollectionSearchState = {
-  /** What is searched for, once typing pauses. */
+  // What is searched for, once typing pauses.
   query: string
-  /** The header's search box. */
+  // The header's search box.
   field: CollectionSearch
-  /** What the list says when it shows nothing: `none`, or that nothing matches the query. */
+  // What the list says when it shows nothing: `none`, or that nothing matches the query.
   empty: string
 }
 
-/** A category page's search: its box, the query it asks for, and what an empty list says. */
+// A category page's search: its box, the query it asks for, and what an empty list says.
 export const useCollectionSearch = ({
   placeholder,
   none,

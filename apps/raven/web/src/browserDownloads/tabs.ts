@@ -1,9 +1,9 @@
 import { type Infer, isNumber, isOpaqueId, nullable, object, oneOf, union } from '@raven/core'
 
-/** What one tab tells the others: the index changed, or how the download on its way is doing. */
+// What one tab tells the others: the index changed, or how the download on its way is doing.
 export const TAB_MESSAGES = { index: 'index', running: 'running' } as const
 
-/** The download the queue's tab is on: the bytes it has once they come, and how far along the server's copy is. */
+// The download the queue's tab is on: the bytes it has once they come, and how far along the server's copy is.
 const isRunning = object({
   downloadId: isOpaqueId,
   bytes: nullable(isNumber),
@@ -25,7 +25,7 @@ type TabListener = (message: TabMessage) => void
 
 type OnHeld = () => void
 
-/** What a tab does with the index while it alone holds it. */
+// What a tab does with the index while it alone holds it.
 type IndexTurn<T> = () => Promise<T>
 
 /**
@@ -34,9 +34,9 @@ type IndexTurn<T> = () => Promise<T>
  * tells the others when it has.
  */
 export type DownloadTabs = {
-  /** Calls `onHeld` once this tab is the one that runs the queue, which it stays until it closes. */
+  // Calls `onHeld` once this tab is the one that runs the queue, which it stays until it closes.
   holdQueue: (onHeld: OnHeld) => void
-  /** Runs `task` while no other tab reads and writes the index. */
+  // Runs `task` while no other tab reads and writes the index.
   withIndex: <T>(task: IndexTurn<T>) => Promise<T>
   announce: (message: TabMessage) => void
   listen: (listener: TabListener) => void
@@ -50,7 +50,7 @@ const CHANNEL = 'raven-downloads'
 
 export const MESSAGE = 'message'
 
-/** The part of `navigator.locks` the tabs use. */
+// The part of `navigator.locks` the tabs use.
 type TabLocks = {
   request: (name: string, callback: () => Promise<unknown>) => Promise<unknown>
 }

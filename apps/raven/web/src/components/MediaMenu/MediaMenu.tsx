@@ -49,7 +49,7 @@ type MenuItemProps = {
   onClick: () => void
 }
 
-/** One entry in the menu. */
+// One entry in the menu.
 const MenuItem = ({ icon, label, onClick }: MenuItemProps) => (
   <li role="none">
     <button type="button" role="menuitem" className={styles.item} onClick={onClick}>
@@ -61,7 +61,7 @@ const MenuItem = ({ icon, label, onClick }: MenuItemProps) => (
 
 type WrappingPathProps = { path: string }
 
-/** A path that wraps after a slash rather than in the middle of a name. */
+// A path that wraps after a slash rather than in the middle of a name.
 const WrappingPath = ({ path }: WrappingPathProps) =>
   path.split('/').map((part, index, parts) => (
     <Fragment key={parts.slice(0, index + 1).join('/')}>
@@ -74,7 +74,7 @@ const WrappingPath = ({ path }: WrappingPathProps) =>
     </Fragment>
   ))
 
-/** The wait for the path: the words pulse through the palette and the dots tick on after them. */
+// The wait for the path: the words pulse through the palette and the dots tick on after them.
 const FindingFile = () => (
   <span className={styles.finding}>
     {MEDIA_MENU_COPY.findingFile}
@@ -121,17 +121,17 @@ type MenuProps = {
   media: MediaItem
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** In a row of its own (list, tiles) instead of over a card's thumbnail. */
+  // In a row of its own (list, tiles) instead of over a card's thumbnail.
   inline?: boolean
-  /** Opens the list to the left of its button, over whatever is beside it, instead of under it. */
+  // Opens the list to the left of its button, over whatever is beside it, instead of under it.
   beside?: boolean
-  /** What the library matches its files to; null leaves Fix match and Refresh details out. */
+  // What the library matches its files to; null leaves Fix match and Refresh details out.
   matchType?: MatchItemType | null
-  /** Why the AI lookup matched the file's movie, shown in Fix match; null or left out when it did not. */
+  // Why the AI lookup matched the file's movie, shown in Fix match; null or left out when it did not.
   aiMatch?: AiMatch | null
-  /** Off where the page has its own favourite button. */
+  // Off where the page has its own favourite button.
   withFavourite?: boolean
-  /** Off where the page has its own Watched button. */
+  // Off where the page has its own Watched button.
   withWatched?: boolean
   onMatched?: (updated: MediaItem) => void
   onDeleted?: () => void

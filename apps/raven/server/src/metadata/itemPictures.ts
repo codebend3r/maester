@@ -23,7 +23,7 @@ type FoundProps = { kind: ItemImageKind; dir: string; name: string | null }
 
 const found = ({ kind, dir, name }: FoundProps) => (name == null ? {} : { [kind]: join(dir, name) })
 
-/** For each kind, the first file's picture that has one: the best file's folder wins. */
+// For each kind, the first file's picture that has one: the best file's folder wins.
 const firstOfEach = (pictures: readonly LocalImages[]): LocalImages =>
   Object.fromEntries(
     isItemImageKind.values.flatMap((kind) => {
@@ -53,7 +53,7 @@ type ItemPicturesBesideProps = {
  */
 @Injectable()
 export class ItemPictures {
-  /** The read of each item's pictures still running, so two for one item take turns. */
+  // The read of each item's pictures still running, so two for one item take turns.
   private readonly syncing = new Map<number, Promise<void>>()
 
   constructor(
@@ -90,7 +90,7 @@ export class ItemPictures {
     this.stored.setLocalImages({ itemId, images: firstOfEach(pictures) })
   }
 
-  /** The pictures one file has beside it for `item`. */
+  // The pictures one file has beside it for `item`.
   private async beside({ item, file, folders }: ItemPicturesBesideProps): Promise<LocalImages> {
     const dir = dirname(file.path)
     switch (item.type) {
@@ -163,7 +163,7 @@ export class ItemPictures {
     })
   }
 
-  /** Removes items and people nothing uses any more, then the pictures only they showed; an album's cover stays while it does. */
+  // Removes items and people nothing uses any more, then the pictures only they showed; an album's cover stays while it does.
   async clearUp(): Promise<void> {
     await this.images.sweep({ ...this.metadata.clearUp(), ...this.covers.keptCovers() })
   }

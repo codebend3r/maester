@@ -111,7 +111,7 @@ const refreshServer = ({ prefix, files, fetch, config = {} }: RefreshServerProps
       await state.app?.close()
       await rm(state.root, { recursive: true, force: true, maxRetries: 5 })
     },
-    /** Each score a movie has, by source. */
+    // Each score a movie has, by source.
     scoresOf: (tmdbId: string): Record<string, number> =>
       Object.fromEntries(
         app()
@@ -142,7 +142,7 @@ const refreshServer = ({ prefix, files, fetch, config = {} }: RefreshServerProps
            AND item_id IN (SELECT id FROM items WHERE type = 'movie')`,
       ).run()
     },
-    /** The movies the server's one library holds, which Update ratings asks for once they are unrated. */
+    // The movies the server's one library holds, which Update ratings asks for once they are unrated.
     titles: (): number =>
       app()
         .get(DatabaseService)
@@ -243,7 +243,7 @@ describe('a library Update ratings and Quick scan', () => {
     files: ['Heat (1995).mp4', 'Collateral (2004).mp4'],
     fetch,
   })
-  /** Holds MDBList's answers until the returned function lets them go. */
+  // Holds MDBList's answers until the returned function lets them go.
   const holdMdblist = () => {
     const held = holdOpen()
     holding.mdblist = held

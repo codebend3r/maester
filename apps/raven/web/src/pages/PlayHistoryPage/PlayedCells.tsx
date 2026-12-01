@@ -5,7 +5,7 @@ import styles from '@/pages/PlayHistoryPage/PlayHistoryPage.module.scss'
 
 type PartProps = { part: PlayedPart }
 
-/** A part of a row: a link to its page, or its text when it has none. */
+// A part of a row: a link to its page, or its text when it has none.
 export const PartLink = ({ part }: PartProps) => (
   <>
     {part.to === null && part.text}
@@ -19,7 +19,7 @@ export const PartLink = ({ part }: PartProps) => (
 
 type PlayedFromProps = { groups: readonly (readonly PlayedPart[])[] }
 
-/** What a row belongs to: its groups one after another, the parts of each listed. */
+// What a row belongs to: its groups one after another, the parts of each listed.
 export const PlayedFrom = ({ groups }: PlayedFromProps) =>
   groups.map((group, groupIndex) => (
     <span key={group.map((part) => part.key).join(':')}>

@@ -2,14 +2,14 @@ import { type Chapter, chapterAt } from '@raven/core'
 
 import { playedShareOf } from '@/layouts/playerKit'
 
-/** Where a share of the line starts and how much of it it takes, as offsets and widths: `'40%'`. */
+// Where a share of the line starts and how much of it it takes, as offsets and widths: `'40%'`.
 type LineSpan = { left: `${number}%`; width: `${number}%` }
 
-/** The chapters as the scrubber marks them: a notch where each after the first begins, and the playing one's stretch. */
+// The chapters as the scrubber marks them: a notch where each after the first begins, and the playing one's stretch.
 export type ChapterMarks = {
-  /** Where each chapter after the first starts along the line. */
+  // Where each chapter after the first starts along the line.
   notches: readonly { key: string; left: `${number}%` }[]
-  /** The stretch of the chapter playing, from its start to the next one's, or null with none playing. */
+  // The stretch of the chapter playing, from its start to the next one's, or null with none playing.
   current: LineSpan | null
 }
 

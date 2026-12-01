@@ -27,7 +27,7 @@ import {
   tokenOf,
 } from '@/e2e/fixtureHttp'
 
-/** The `error_code` Supabase Auth answers a refused sign in or refresh with. */
+// The `error_code` Supabase Auth answers a refused sign in or refresh with.
 const AUTH_ERROR_CODES = {
   invalidCredentials: 'invalid_credentials',
   refreshTokenNotFound: 'refresh_token_not_found',
@@ -53,7 +53,7 @@ export type FixtureAccounts =
       jwtSeconds: number
     }
 
-/** The one account a `ready` fixture signs in. */
+// The one account a `ready` fixture signs in.
 export const FIXTURE_ACCOUNT = {
   id: '30000000-0000-4000-8000-000000000001',
   email: 'friend@maester.test',
@@ -63,7 +63,7 @@ export const FIXTURE_ACCOUNT = {
 export const FIXTURE_PUBLISHABLE_KEY = 'sb_publishable_fixture'
 
 export const ACCOUNT_TICKET_PREFIX = 'account.'
-/** Every route under this prefix is the stub Auth's, whose bodies hold passwords and refresh tokens. */
+// Every route under this prefix is the stub Auth's, whose bodies hold passwords and refresh tokens.
 export const AUTH_V1_PREFIX = '/auth/v1/'
 export const AUTH_V1 = {
   token: `${AUTH_V1_PREFIX}token`,
@@ -77,7 +77,7 @@ const AUTH_FIELDS = {
   refreshToken: 'refresh_token',
 } as const
 const JWT_TYPE = 'JWT'
-/** As the server's `AccountTickets` caps them. */
+// As the server's `AccountTickets` caps them.
 const MAX_TICKETS = 2048
 export const MAX_ACCOUNT_TICKETS = 32
 const MS_PER_SECOND = 1000
@@ -88,12 +88,12 @@ const SESSION_NAMES = {
   algorithm: 'ES256',
 } as const
 
-/** A title's account ticket: valid for that title alone, until `expiresAt` in epoch milliseconds. */
+// A title's account ticket: valid for that title alone, until `expiresAt` in epoch milliseconds.
 type AccountTicket = { mediaId: number; expiresAt: number }
-/** What a refused account request answers, in the shape `isAuthRefusal` accepts. */
+// What a refused account request answers, in the shape `isAuthRefusal` accepts.
 type Refusal = { status: number; reason: AuthRefusal['reason']; message: string }
 
-/** The status and message of each refusal, as the server's `authFailure` words them. */
+// The status and message of each refusal, as the server's `authFailure` words them.
 const REFUSALS = {
   [AUTH_REFUSALS.signedOut]: { status: 401, message: 'Sign in to continue.' },
   [AUTH_REFUSALS.pending]: { status: 403, message: 'Your account is awaiting approval.' },
@@ -110,7 +110,7 @@ const refusalFor = (reason: AuthRefusal['reason']): Refusal => ({ reason, ...REF
 
 const SIGNED_OUT = refusalFor(AUTH_REFUSALS.signedOut)
 
-/** The refusal a status stands for, or null when it is approved. */
+// The refusal a status stands for, or null when it is approved.
 const refusalOfStatus = (member: Account['status']): Refusal | null => {
   switch (member) {
     case MEMBER_STATUSES.approved:
@@ -128,20 +128,20 @@ const refusalOfStatus = (member: Account['status']): Refusal | null => {
   }
 }
 
-/** The bearer token a request carries, or null. */
+// The bearer token a request carries, or null.
 export const bearerOf = (request: IncomingMessage): string | null => {
   const header = request.headers[AUTH_HEADERS.authorization] ?? ''
   const prefix = `${AUTH_SCHEME} `
   return header.startsWith(prefix) ? header.slice(prefix.length) : null
 }
 
-/** The account ticket a request's query carries in `t`, or null. */
+// The account ticket a request's query carries in `t`, or null.
 const accountTicketOf = (request: IncomingMessage): string | null => {
   const ticket = partsOf(request.url ?? '').query.get(MEDIA_TICKET_PARAM)
   return (ticket?.startsWith(ACCOUNT_TICKET_PREFIX) ?? false) ? ticket : null
 }
 
-/** The path of the ticket route for one title, as the server's `AUTH_PATHS.ticket` names it. */
+// The path of the ticket route for one title, as the server's `AUTH_PATHS.ticket` names it.
 const ticketRouteOf = (pathname: string): number | null => {
   const [head = '', tail = ''] = AUTH_PATHS.ticket.split(`:${AUTH_PARAMS.id}`)
   if (!pathname.startsWith(head) || !pathname.endsWith(tail)) return null
@@ -160,7 +160,7 @@ const sendRefusal = ({ response, refusal }: SendRefusalProps) =>
     body: { reason: refusal.reason, message: refusal.message },
   })
 
-/** What an account ticket on a media plane request came to: none presented, passed, or refused and answered. */
+// What an account ticket on a media plane request came to: none presented, passed, or refused and answered.
 export const TICKET_CHECKS = { none: 'none', passed: 'passed', refused: 'refused' } as const
 
 type TicketCheck = (typeof TICKET_CHECKS)[keyof typeof TICKET_CHECKS]
@@ -173,11 +173,11 @@ type IsHeldBackProps = {
 
 type CreateFixtureAuthProps = {
   accounts: FixtureAccounts
-  /** The fixture's own origin, which a `ready` config names as its Supabase and web URL. */
+  // The fixture's own origin, which a `ready` config names as its Supabase and web URL.
   origin: () => string
   now: () => number
   hasTitle: (mediaId: number) => boolean
-  /** Answers for a title in the locked library this browser may not see; false when it may. */
+  // Answers for a title in the locked library this browser may not see; false when it may.
   isHeldBack: (input: IsHeldBackProps) => boolean
 }
 
@@ -201,7 +201,7 @@ export const createFixtureAuth = ({
   let accessEnds: ReadonlyMap<string, number> = new Map()
   let accountTickets: ReadonlyMap<string, AccountTicket> = new Map()
 
-  /** Whether a Bearer token is one this server signed in and that has not ended. */
+  // Whether a Bearer token is one this server signed in and that has not ended.
   const isLive = (token: string | null): token is string => {
     if (token === null) return false
     const end = accessEnds.get(token)
@@ -210,7 +210,7 @@ export const createFixtureAuth = ({
 
   type RedeemProps = { ticket: string; mediaId: number }
 
-  /** As the media plane does: the ticket is this title's and unexpired, then the account is checked again. */
+  // As the media plane does: the ticket is this title's and unexpired, then the account is checked again.
   const redeem = ({ ticket, mediaId }: RedeemProps): Refusal | null => {
     const held = accountTickets.get(ticket)
     if (held === undefined || held.mediaId !== mediaId || now() >= held.expiresAt) return SIGNED_OUT
@@ -333,7 +333,7 @@ export const createFixtureAuth = ({
     sendJson({ response, status: 200, body: { ticket, expiresAt } })
   }
 
-  /** What the config route answers; null for a server too old to have the route. */
+  // What the config route answers; null for a server too old to have the route.
   const authConfig = (): AuthConfig | null => {
     switch (accounts.kind) {
       case FIXTURE_ACCOUNT_KINDS.ready:
@@ -420,7 +420,7 @@ export const createFixtureAuth = ({
     mediaId: number
   }
 
-  /** An account ticket on a media plane request, redeemed as the server's media plane does. */
+  // An account ticket on a media plane request, redeemed as the server's media plane does.
   const checkTicket = ({ request, response, mediaId }: CheckTicketProps): TicketCheck => {
     const presented =
       accounts.kind === FIXTURE_ACCOUNT_KINDS.ready ? accountTicketOf(request) : null

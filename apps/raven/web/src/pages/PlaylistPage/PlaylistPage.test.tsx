@@ -37,7 +37,7 @@ const renderPage = () =>
 
 type RenderTheirsProps = { copied?: PlaylistDetails }
 
-/** Another account's shared playlist, open on its page, and `copied`, its copy, once made. */
+// Another account's shared playlist, open on its page, and `copied`, its copy, once made.
 const renderTheirs = ({ copied }: RenderTheirsProps = {}) => {
   spyOn(api, 'getPlaylist').mockImplementation(async (id) =>
     id === copied?.playlist.id ? copied : THEIRS,

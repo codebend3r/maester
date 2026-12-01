@@ -39,15 +39,15 @@ import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
 
 type SameLayoutProps = { a: LibrarySettings; b: LibrarySettings }
 
-/** Whether two settings lay a listing out the same way. */
+// Whether two settings lay a listing out the same way.
 const sameLayout = ({ a, b }: SameLayoutProps): boolean =>
   a.view === b.view && a.sort === b.sort && a.groupBy === b.groupBy
 
-/** What the listing holds once read, or nothing while it is on its way or failed. */
+// What the listing holds once read, or nothing while it is on its way or failed.
 const listedOf = (listing: QueryRead<Listing>): Listing =>
   !listing.isError && !listing.isPending ? listing.data : NOTHING_LISTED
 
-/** Whether a listing holds nothing at all. */
+// Whether a listing holds nothing at all.
 const isEmptyListing = ({ shows, seasons, files }: Listing): boolean =>
   shows.length === 0 && seasons.length === 0 && files.length === 0
 
@@ -75,7 +75,7 @@ export const AllSection = ({ library }: SectionProps) => {
   })
   const listed = listedOf(listing)
   const queue = playQueue({ settings, listing: listed })
-  /*
+  /**
    * The strip down the side follows the order: letters for titles, steps of
    * the value sorted by for the rest, none for a random order.
    */
@@ -92,7 +92,7 @@ export const AllSection = ({ library }: SectionProps) => {
   })
   const isEmpty = !listing.isError && !listing.isPending && empty !== null
 
-  /*
+  /**
    * The item rides along in router state, as a card click hands it over, so
    * the player starts without fetching it again.
    */

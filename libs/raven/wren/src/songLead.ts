@@ -1,4 +1,4 @@
-/** What a row is handed to lead with: its track's cover, or its number on its album. */
+// What a row is handed to lead with: its track's cover, or its number on its album.
 export const SONG_LEAD_KINDS = { art: 'art', number: 'number' } as const
 
 /**
@@ -22,7 +22,7 @@ export type SongLeadOf<Cover> =
   | { kind: typeof SONG_LEAD_KINDS.art; cover: Cover | null }
   | { kind: typeof SONG_LEAD_KINDS.number; number: string }
 
-/** What each lead draws besides its kind. */
+// What each lead draws besides its kind.
 type ShownLeadParts<Cover> = {
   [SONG_LEADS.art]: { cover: Cover | null }
   [SONG_LEADS.artEqualizer]: { cover: Cover | null }
@@ -40,11 +40,11 @@ export type ShownLead<Cover, Kind extends SongLead = SongLead> = {
 
 type SongLeadOfProps<Cover> = {
   lead: SongLeadOf<Cover>
-  /** Whether the row is the queue's track. */
+  // Whether the row is the queue's track.
   isCurrent: boolean
 }
 
-/** The queue's track shows the equalizer: over its cover where it has one, else in its number's place. */
+// The queue's track shows the equalizer: over its cover where it has one, else in its number's place.
 export const songLeadOf = <Cover>({
   lead,
   isCurrent,

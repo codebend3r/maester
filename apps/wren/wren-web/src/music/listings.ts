@@ -34,12 +34,12 @@ import { serverAddress } from '@/lib/serverAddress'
 import { useMusicLibraries } from '@/music/musicLibraries'
 import { useSongProgress } from '@/stores/songProgress'
 
-/** The query one music library is asked. */
+// The query one music library is asked.
 type PerLibrary<Answer, Data, Key extends QueryKey> = (
   library: Library,
 ) => UseQueryOptions<Answer, Error, Data, Key>
 
-/** The music libraries, and what each answers to the query `build` makes for it. */
+// The music libraries, and what each answers to the query `build` makes for it.
 const usePerLibrary = <Answer, Data, Key extends QueryKey>(
   build: PerLibrary<Answer, Data, Key>,
 ) => {
@@ -49,13 +49,13 @@ const usePerLibrary = <Answer, Data, Key extends QueryKey>(
 }
 
 type ListingsProps = {
-  /** What the server finds them by; blank for every one. */
+  // What the server finds them by; blank for every one.
   search: string
-  /** Whether to ask at all: a search asks only once something is typed. */
+  // Whether to ask at all: a search asks only once something is typed.
   isEnabled?: boolean
 }
 
-/** Every music library's albums that `search` finds as one list, by title, and where it stands. */
+// Every music library's albums that `search` finds as one list, by title, and where it stands.
 export const useAllAlbums = ({ search, isEnabled = true }: ListingsProps) => {
   const { music, listings } = usePerLibrary((library) => ({
     ...queries.albumsQuery({ libraryId: library.id, search, sort: MUSIC_SORTS.title }),
@@ -65,7 +65,7 @@ export const useAllAlbums = ({ search, isEnabled = true }: ListingsProps) => {
   return { albums: entries, listing }
 }
 
-/** Every music library's artists that `search` finds as one list, each once, by name, and where it stands. */
+// Every music library's artists that `search` finds as one list, each once, by name, and where it stands.
 export const useAllArtists = ({ search, isEnabled = true }: ListingsProps) => {
   const { music, listings } = usePerLibrary((library) => ({
     ...queries.artistsQuery({ libraryId: library.id, search }),
@@ -76,13 +76,13 @@ export const useAllArtists = ({ search, isEnabled = true }: ListingsProps) => {
 }
 
 type UseRecentAlbumsProps = {
-  /** What makes an album recent. */
+  // What makes an album recent.
   sort: RecentSort
-  /** How many to show, and to ask each library for. */
+  // How many to show, and to ask each library for.
   limit: number
 }
 
-/** The newest albums of every music library together by `sort`, newest first, and where they stand. */
+// The newest albums of every music library together by `sort`, newest first, and where they stand.
 export const useRecentAlbums = ({ sort, limit }: UseRecentAlbumsProps) => {
   const { music, listings } = usePerLibrary((library) =>
     queries.recentAlbumsQuery({ libraryId: library.id, limit, sort: RECENT_SERVER_SORTS[sort] }),
@@ -112,7 +112,7 @@ export const useSongCount = ({ search }: UseSongCountProps): number | null => {
 const NO_TRACKS: readonly Track[] = []
 
 type UseAllSongsProps = ListingsProps & {
-  /** The order the server pages them in, and the seed a random one is dealt by. */
+  // The order the server pages them in, and the seed a random one is dealt by.
   order: ListOrder
 }
 
@@ -138,7 +138,7 @@ export const useAllSongs = ({ search, order, isEnabled = true }: UseAllSongsProp
   }
 }
 
-/** The account's playlists and the shared ones. */
+// The account's playlists and the shared ones.
 export const usePlaylists = () => useQuery(queries.playlistsQuery)
 
 /**
@@ -156,13 +156,13 @@ export const useUnmatchedAlbums = () => {
 
 type UseListedTracksProps = { media: readonly MediaItem[]; listing: ListState }
 
-/** Music files as the tracks they are, read from their albums' pages, and where the list stands. */
+// Music files as the tracks they are, read from their albums' pages, and where the list stands.
 const useListedTracks = ({ media, listing }: UseListedTracksProps) => {
   const albums = useQueries({ queries: albumIdsOf(media).map((id) => queries.albumQuery(id)) })
   return listedTracksOf({ media, listing, albums })
 }
 
-/** Picks some of this browser's songs, of the server and libraries worn: In progress's or Recently finished's. */
+// Picks some of this browser's songs, of the server and libraries worn: In progress's or Recently finished's.
 type SongsPick = typeof inProgressSongsOf
 
 /**
@@ -185,10 +185,10 @@ const useDeviceSongs = (pick: SongsPick) => {
   })
 }
 
-/** The songs left partway through in this browser, in the libraries worn, the most recently left first. */
+// The songs left partway through in this browser, in the libraries worn, the most recently left first.
 export const useInProgressTracks = () => useDeviceSongs(inProgressSongsOf)
 
-/** The songs marked a favourite in every music library, each library's most recently marked first. */
+// The songs marked a favourite in every music library, each library's most recently marked first.
 export const useFavouriteTracks = () => {
   const { music, listings } = usePerLibrary((library) => queries.libraryFavouritesQuery(library.id))
   const { entries, ...listing } = mergedOf({ music, listings, order: inLibraryOrder })
@@ -197,7 +197,7 @@ export const useFavouriteTracks = () => {
 
 const NO_ENTRIES: readonly never[] = []
 
-/*
+/**
  * A list the account keeps across every music library: its entries, none while it is read, and
  * where it stands beside the libraries.
  */
@@ -213,19 +213,19 @@ const useAccountList = <Entry, Key extends QueryKey>(
   }
 }
 
-/** The artists the account marked a favourite, most recently marked first, and where they stand. */
+// The artists the account marked a favourite, most recently marked first, and where they stand.
 export const useFavouriteArtists = () => {
   const { entries, listing } = useAccountList(queries.favouriteArtistsQuery)
   return { artists: entries, listing }
 }
 
-/** The albums the account marked a favourite, most recently marked first, and where they stand. */
+// The albums the account marked a favourite, most recently marked first, and where they stand.
 export const useFavouriteAlbums = () => {
   const { entries, listing } = useAccountList(queries.favouriteAlbumsQuery)
   return { albums: entries, listing }
 }
 
-/** The songs played to their end in this browser, in the libraries worn, the newest first. */
+// The songs played to their end in this browser, in the libraries worn, the newest first.
 export const useFinishedTracks = () => useDeviceSongs(finishedSongsOf)
 
 /**

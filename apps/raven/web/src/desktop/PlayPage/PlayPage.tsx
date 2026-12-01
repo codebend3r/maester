@@ -56,7 +56,7 @@ const engineUseFor = ({ isNative, isLost }: EngineUseForProps): EngineUse => {
 
 type HtmlPlayingProps = { services: PlayerServices; fileId: string }
 
-/** The html engine, a host of its own: a loss mounts it, on the services that carry on from there. */
+// The html engine, a host of its own: a loss mounts it, on the services that carry on from there.
 const HtmlPlaying = ({ services, fileId }: HtmlPlayingProps) => {
   const isHosting = useHostPlayer(services)
   return (
@@ -74,7 +74,7 @@ const HtmlPlaying = ({ services, fileId }: HtmlPlayingProps) => {
 type EngineViewProps = {
   services: PlayerServices
   file: LocalFile
-  /** The download's media on the server, for the header; null until it is read, and when it cannot be. */
+  // The download's media on the server, for the header; null until it is read, and when it cannot be.
   playback: PlaybackFile | null
   player: NativePlayer | null
   onLost: (at: number) => void
@@ -100,7 +100,7 @@ const HtmlFilePlaying = ({ services, file }: HtmlFilePlayingProps) => (
   <HtmlPlaying services={services} fileId={file.fileId} />
 )
 
-/** mpv while it plays, and Chromium's own video when it never started or stopped. */
+// mpv while it plays, and Chromium's own video when it never started or stopped.
 const ENGINE_VIEWS = {
   [ENGINE_USES.native]: NativeFilePlaying,
   [ENGINE_USES.fallback]: HtmlFilePlaying,
@@ -114,7 +114,7 @@ type SavedLogoOfProps = {
   pictureUrl: DownloadsHost['pictureUrl']
 }
 
-/** The title art saved with a download, as the player's header draws it from its host. */
+// The title art saved with a download, as the player's header draws it from its host.
 const savedLogoOf = ({ logo, pictureUrl }: SavedLogoOfProps): TitleLogo | null => {
   const url = logo === null ? null : pictureUrl(logo.pictureId)
   return logo === null || url === null ? null : { url, name: logo.name }
@@ -126,7 +126,7 @@ type DownloadMedia = {
   markers: PlayerServices['title']['markers']
 }
 
-/*
+/**
  * A download's media on the server, its art and its intro and credits markers, so the header
  * heads it and Skip intro offers itself as the server's player does: a download is the library
  * file byte for byte, so the server's markers fit it. The art is the one saved with the download
@@ -177,7 +177,7 @@ const Playing = ({ file, chosen, isOutputFixed, downloadsPage }: PlayingProps) =
     [played, client, menu, engine, downloadsPage],
   )
   const { logo, playback, markers } = useDownloadMedia({ mediaId: file.mediaId, logo: file.logo })
-  /*
+  /**
    * The output, the art and the markers arrive on their own time; folding them in keeps the
    * progress sink, so the player neither remounts nor forgets the length it reported.
    * Chromium mixes the html engine's sound itself, so only mpv's bitstream fixes the volume.
@@ -212,7 +212,7 @@ const Playing = ({ file, chosen, isOutputFixed, downloadsPage }: PlayingProps) =
   )
 }
 
-/** Whether the file is ready to play, or the page has a line to show instead. */
+// Whether the file is ready to play, or the page has a line to show instead.
 const PAGE_KINDS = { playing: 'playing', message: 'message' } as const
 
 type PageKind = (typeof PAGE_KINDS)[keyof typeof PAGE_KINDS]
@@ -240,7 +240,7 @@ const ReadyFile = ({ file, chosen, isOutputFixed, downloadsPage }: ReadyFileProp
 
 type FileMessageProps = PageViewProps
 
-/** A file that is not playing goes back to Downloads when no page of the app is behind it. */
+// A file that is not playing goes back to Downloads when no page of the app is behind it.
 const FileMessage = ({ message, downloadsPage }: FileMessageProps) => (
   <PlayerMessage message={message} fallback={downloadsPage} />
 )
@@ -268,7 +268,7 @@ const PlayPage = ({ fileId, queue, downloadsPage }: PlayPageProps) => {
       })
       return reply.file
     },
-    /*
+    /**
      * Opening a file also reads its resume point and starts its play: asking again while it
      * plays (focus, remount, a page reading everything again after a PIN) would move both.
      */
@@ -291,7 +291,7 @@ const PlayPage = ({ fileId, queue, downloadsPage }: PlayPageProps) => {
   )
 }
 
-/** Whether main granted an id for the file, so it can be asked for. */
+// Whether main granted an id for the file, so it can be asked for.
 const ROUTE_KINDS = { granted: 'granted', invalid: 'invalid' } as const
 
 type RouteKind = (typeof ROUTE_KINDS)[keyof typeof ROUTE_KINDS]

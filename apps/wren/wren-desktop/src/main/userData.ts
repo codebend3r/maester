@@ -1,4 +1,4 @@
-/** The environment variable an unpackaged run names a throwaway profile in, for the end to end suite. */
+// The environment variable an unpackaged run names a throwaway profile in, for the end to end suite.
 export const USER_DATA_ENV = 'WREN_DESKTOP_USER_DATA'
 
 type UserDataFromProps = {

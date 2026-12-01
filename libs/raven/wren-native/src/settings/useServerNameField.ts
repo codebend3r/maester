@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { accountServers } from '@/stores/activeServer'
 import type { WrenSession } from '@/useWren'
 
-/** What a rename that did not take says under the field, by why; null once it did. */
+// What a rename that did not take says under the field, by why; null once it did.
 const RENAME_COPY = {
   [RENAME_OUTCOMES.renamed]: null,
   [RENAME_OUTCOMES.badName]: SETTINGS_COPY.serverNameError,

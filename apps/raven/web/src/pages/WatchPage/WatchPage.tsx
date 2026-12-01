@@ -101,14 +101,14 @@ const messageLineOf = ({ message }: MessageLineOfProps): ViewOf<MessageLineProps
 
 type WatchMessageProps = { message: string | null }
 
-/** The player's place while there is no video: waiting for one (a null message), or saying why. */
+// The player's place while there is no video: waiting for one (a null message), or saying why.
 const WatchMessage = ({ message }: WatchMessageProps) => (
   <main className={styles.page}>
     <KeyedView<MessageLineProps> views={MESSAGE_LINES} view={messageLineOf({ message })} />
   </main>
 )
 
-/** What the player's place says while the video is not there: nothing yet, or why not. */
+// What the player's place says while the video is not there: nothing yet, or why not.
 const messageOf = (page: RoutePending): string | null => {
   switch (page.state) {
     case ROUTE_STATES.loading:
@@ -160,7 +160,7 @@ export const WatchPage = () => {
 
 type PlayingProps = { playKey: string | number; player: WatchPlayerProps }
 
-/** A play link Raven opens for the title on screen names where to start: a new player. */
+// A play link Raven opens for the title on screen names where to start: a new player.
 const Playing = ({ playKey, player }: PlayingProps) => <WatchPlayer key={playKey} {...player} />
 
 type DesktopMessageProps = Parameters<typeof PlayerMessage>[0]
@@ -193,11 +193,11 @@ type WatchViewOfProps = {
   isDesktop: boolean
   search: string
   handed: ReturnType<typeof readWatchState>
-  /** The title to play from its download: set while a browser that keeps downloads cannot reach the server. */
+  // The title to play from its download: set while a browser that keeps downloads cannot reach the server.
   offlineId: OfflineWatchProps | null
 }
 
-/** The video's player once it is in, else the player's place saying why not, Raven's or the browser's. */
+// The video's player once it is in, else the player's place saying why not, Raven's or the browser's.
 const watchViewOf = ({
   page,
   isDesktop,
@@ -234,18 +234,18 @@ const watchViewOf = ({
 type WatchPlayerProps = {
   media: MediaItem
   session: ViewingSession
-  /** A queue's videos after this one, as a shuffle dealt them; the server finds any other session's. */
+  // A queue's videos after this one, as a shuffle dealt them; the server finds any other session's.
   upNext: readonly MediaItem[]
-  /** The videos a queue or a shuffle played before this one, oldest first. */
+  // The videos a queue or a shuffle played before this one, oldest first.
   played: readonly MediaItem[]
-  /** The session a queue was dealt from inside the player; null for any other. */
+  // The session a queue was dealt from inside the player; null for any other.
   shuffledFrom: ViewingSession | null
-  /** Whether the link asked for the beginning rather than the saved spot. */
+  // Whether the link asked for the beginning rather than the saved spot.
   isFromStart: boolean
   backTo: string
 }
 
-/** The browser host owns server history, links and clipboard behavior. */
+// The browser host owns server history, links and clipboard behavior.
 export const WatchPlayer = ({
   media,
   session,
@@ -374,7 +374,7 @@ type BrowserWatchProps = {
 
 type HostProps = BrowserWatchProps & { upNext: readonly MediaItem[] }
 
-/** The browser's own video, hosted for as long as it plays. */
+// The browser's own video, hosted for as long as it plays.
 const BrowserWatch = ({ services, media, mediaPlane }: BrowserWatchProps) => {
   const isHosting = useHostPlayer(services)
   return (
@@ -393,7 +393,7 @@ const HOST_KEYS = { desktop: 'desktop', browser: 'browser' } as const
 
 type HostKey = (typeof HOST_KEYS)[keyof typeof HOST_KEYS]
 
-/** Raven plays through its own player; the browser hosts its video element. */
+// Raven plays through its own player; the browser hosts its video element.
 const HOSTS = {
   [HOST_KEYS.desktop]: DesktopWatch,
   [HOST_KEYS.browser]: BrowserWatch,

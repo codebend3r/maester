@@ -39,7 +39,7 @@ const AddressProbe = () => {
   return <output aria-label="Current address">{`${pathname}${search}`}</output>
 }
 
-/** An element's words as a screen reader hears them, leaving out what is hidden from it (a phone's See all). */
+// An element's words as a screen reader hears them, leaving out what is hidden from it (a phone's See all).
 const spokenText = (element: Element): string =>
   [...element.childNodes]
     .map((node) => {
@@ -509,7 +509,7 @@ describe('HomePage', () => {
       expect(await screen.findByRole('heading', { name: 'Continue watching' })).toBeInTheDocument()
 
       await userEvent.type(searchbox(), 'bus{Enter}')
-      /*
+      /**
        * The cached results show a render before the deferred query writes the
        * address, so waiting on them alone lets that write land outside act().
        */

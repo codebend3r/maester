@@ -71,7 +71,7 @@ const tmdb = fakeTmdb({
 
 const CUES = ['1', '00:00:02,000 --> 00:00:05,000', 'The tide is turning.', ''].join('\n')
 
-/** The sidecar's one cue lasts nearly all of the clip, so a player paused anywhere shows it. */
+// The sidecar's one cue lasts nearly all of the clip, so a player paused anywhere shows it.
 const SIDECAR_CUES = [
   '1',
   '00:00:01,000 --> 00:00:58,000',
@@ -79,7 +79,7 @@ const SIDECAR_CUES = [
   '',
 ].join('\n')
 
-/** The same stretch in a second language, so a player has two subtitle tracks to switch between. */
+// The same stretch in a second language, so a player has two subtitle tracks to switch between.
 const SPANISH_CUES = [
   '1',
   '00:00:01,000 --> 00:00:58,000',
@@ -87,7 +87,7 @@ const SPANISH_CUES = [
   '',
 ].join('\n')
 
-/** How long the second episode runs, in seconds. */
+// How long the second episode runs, in seconds.
 const DIRECT_SECONDS = 60
 
 const fixtureWebDir = process.env[FIXTURE_SERVER.env.webDir]?.trim() ?? ''

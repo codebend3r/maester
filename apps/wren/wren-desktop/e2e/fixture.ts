@@ -6,8 +6,8 @@ import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
  */
 export const FIXTURE_PORT = FIXTURE_SERVER.wrenDesktopPort
 
-/** The fixture's address without its scheme, as Settings shows the server's. */
+// The fixture's address without its scheme, as Settings shows the server's.
 export const FIXTURE_ADDRESS = `${FIXTURE_SERVER.host}:${FIXTURE_PORT}`
 
-/** The raven the app's `/api` goes to in every test. */
+// The raven the app's `/api` goes to in every test.
 export const FIXTURE_ORIGIN = `http://${FIXTURE_ADDRESS}`

@@ -28,7 +28,7 @@ export type CanPlay = (mimeType: string) => boolean
 
 export type DirectPlayCheck = {
   playable: boolean
-  /** What stands in the way, in words a viewer can act on. Empty when playable. */
+  // What stands in the way, in words a viewer can act on. Empty when playable.
   problems: string[]
 }
 
@@ -52,13 +52,13 @@ const CODEC_LABELS: Record<string, string> = {
   vorbis: 'Vorbis',
 }
 
-/** ffprobe's names for the containers the clients' play tables name. */
+// ffprobe's names for the containers the clients' play tables name.
 export const CONTAINERS = { mp4: 'mp4', mov: 'mov', mkv: 'mkv', webm: 'webm' } as const
 
-/** ffprobe's `codec_name` for the video codecs the server and the clients' play tables treat apart. */
+// ffprobe's `codec_name` for the video codecs the server and the clients' play tables treat apart.
 export const VIDEO_CODECS = { h264: 'h264', hevc: 'hevc', av1: 'av1', vp9: 'vp9' } as const
 
-/** ffprobe's `codec_name` for the audio codecs the clients' play tables name: those HLS copies, and more. */
+// ffprobe's `codec_name` for the audio codecs the clients' play tables name: those HLS copies, and more.
 export const AUDIO_CODECS = {
   ...HLS_COPY_AUDIO_CODECS,
   mp3: 'mp3',
@@ -76,7 +76,7 @@ type CodecWithProfileProps = {
   profile: string | null
 }
 
-/** "H.264 High", "AAC LC"; the profile alone when it names the codec already: "DTS-HD MA". */
+// "H.264 High", "AAC LC"; the profile alone when it names the codec already: "DTS-HD MA".
 export const codecWithProfile = ({ codec, profile }: CodecWithProfileProps): string | null => {
   if (codec == null) return null
   const label = codecLabel(codec)
@@ -84,7 +84,7 @@ export const codecWithProfile = ({ codec, profile }: CodecWithProfileProps): str
   return profile.toLowerCase().includes(label.toLowerCase()) ? profile : `${label} ${profile}`
 }
 
-/** How each range of light reads to a person. */
+// How each range of light reads to a person.
 export const VIDEO_RANGE_LABELS = {
   [VIDEO_RANGES.sdr]: 'SDR',
   [VIDEO_RANGES.hdr10]: 'HDR10',
@@ -151,7 +151,7 @@ export const videoCodecString = ({ codec, bitDepth }: VideoCodecStringProps): st
 
 type DolbyVisionCodecStringProps = Pick<DolbyVisionConfig, 'profile' | 'level'>
 
-/** Two digits, as the Dolby Vision codec string writes a profile or a level: `05`, `13`. */
+// Two digits, as the Dolby Vision codec string writes a profile or a level: `05`, `13`.
 const twoDigits = (value: number): string => String(value).padStart(2, '0')
 
 /**
@@ -228,10 +228,10 @@ export const checkDirectPlay = ({ media, canPlay }: CheckDirectPlayProps): Direc
  */
 export const STREAM_TIME_SHIFT = 1
 
-/** Codecs the server can copy into fragmented MP4 untouched. */
+// Codecs the server can copy into fragmented MP4 untouched.
 const COPYABLE_VIDEO: ReadonlySet<string> = new Set(['h264', 'hevc', 'av1', 'vp9'])
 
-/** Every converted stream's audio is stereo AAC. */
+// Every converted stream's audio is stereo AAC.
 const STREAM_AUDIO = 'mp4a.40.2'
 
 type StreamMimeTypeProps = { media: MediaItem; mode: StreamMode }
@@ -254,7 +254,7 @@ export const streamMimeType = ({ media, mode }: StreamMimeTypeProps): string => 
   return `video/mp4; codecs="${codecs.join(',')}"`
 }
 
-/** Best first: cheapest for the server and truest to the file. */
+// Best first: cheapest for the server and truest to the file.
 const PLAYBACK_ORDER: readonly PlaybackMode[] = [
   PLAYBACK_MODES.direct,
   PLAYBACK_MODES.remux,
@@ -267,18 +267,18 @@ export type PlaybackPlan = {
    * steps down when one fails. Empty when nothing is expected to work.
    */
   modes: PlaybackMode[]
-  /** Why the original file cannot play as it is; empty when it can. */
+  // Why the original file cannot play as it is; empty when it can.
   problems: string[]
 }
 
-/** The server's playback settings a plan follows: whether to force the original file, and what it will convert. */
+// The server's playback settings a plan follows: whether to force the original file, and what it will convert.
 export type PlaybackPolicy = Pick<PlaybackSettings, 'directPlay' | 'transcoding'>
 
 type PlanPlaybackProps = {
   media: MediaItem
   canPlay: CanPlay
   canStream: CanPlay
-  /** Whether the chosen audio track is the one the file plays by default. */
+  // Whether the chosen audio track is the one the file plays by default.
   defaultAudio: boolean
   policy: PlaybackPolicy
 }
@@ -313,7 +313,7 @@ export const planPlayback = ({
     !isAudioContainer(media.container) &&
     policy.transcoding === TRANSCODINGS.on &&
     canStream(streamMimeType({ media, mode: PLAYBACK_MODES.transcode }))
-  /*
+  /**
    * Forced, the original file is sent whatever the check says. Only another
    * audio track, which the file cannot switch to, goes through a remux
    * first: the video stays as it is either way.
@@ -329,7 +329,7 @@ export const planPlayback = ({
   }
   const available: Record<PlaybackMode, boolean> = { direct, remux, transcode }
   const modes = PLAYBACK_ORDER.filter((mode) => available[mode])
-  /*
+  /**
    * Without any way to convert, a file that would play as it is still
    * plays, on its default audio track.
    */
@@ -365,7 +365,7 @@ export const offeredQualities = ({ media, maxHeight }: OfferedQualitiesProps): S
         })
         .toSorted((a, b) => STREAM_QUALITIES[b].bitrate - STREAM_QUALITIES[a].bitrate)
 
-/** What each mode means for the viewer, for the settings menu. */
+// What each mode means for the viewer, for the settings menu.
 export const describeMode = (mode: PlaybackMode): string => {
   const descriptions: Record<PlaybackMode, string> = {
     direct: 'Playing the original file',

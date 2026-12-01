@@ -8,7 +8,7 @@ import {
 import { formatRuntime } from '@/format'
 import { plural } from '@/plural'
 
-/** A movie's backdrop, by the item it belongs to and the version that names the picture, and the movie's title. */
+// A movie's backdrop, by the item it belongs to and the version that names the picture, and the movie's title.
 export type SagaPicture = {
   id: ItemSummary['id']
   version: NonNullable<ItemSummary['backdropVersion']>
@@ -43,7 +43,7 @@ export const sagaCover = (saga: Saga): SagaPicture | null => {
   return picked ?? pictures[0] ?? null
 }
 
-/** ["3 movies", "2002 to 2026"]: how many of the saga are here, and the years they span. */
+// ["3 movies", "2002 to 2026"]: how many of the saga are here, and the years they span.
 export const sagaFacts = (saga: Saga): string[] => {
   const years = saga.media.flatMap((media) => media.item?.year ?? [])
   const first = Math.min(...years)
@@ -64,7 +64,7 @@ export const sagaRuntime = (saga: Saga): string | null => {
 
 type SagaPathProps = { libraryId: number; saga: Saga }
 
-/** A saga's own page, under its library's. */
+// A saga's own page, under its library's.
 export const sagaPath = ({ libraryId, saga }: SagaPathProps): string =>
   `/libraries/${libraryId}/sagas/${encodeURIComponent(saga.tmdbId)}`
 
@@ -73,7 +73,7 @@ type SagaTargetsProps = {
   libraryId: number
 }
 
-/** A saga's movies as targets: each by its item in the saga's library, else its own file. */
+// A saga's movies as targets: each by its item in the saga's library, else its own file.
 export const sagaTargets = ({ saga, libraryId }: SagaTargetsProps): WatchTarget[] =>
   saga.media.map((media) =>
     media.item

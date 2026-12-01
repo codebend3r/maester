@@ -16,16 +16,16 @@ import { TmdbClient } from '@/metadata/tmdbClient'
 import { createTaskQueue, mapWithConcurrency } from '@/scanner/concurrency'
 import { ScanControl } from '@/scanner/scanControl'
 
-/** How long the sweep waits to try again after a drain that asked and got no answer at all. */
+// How long the sweep waits to try again after a drain that asked and got no answer at all.
 export const RETRY_MS = 15 * 60 * 1000
 
-/** How many titles are asked about at once. */
+// How many titles are asked about at once.
 const AT_ONCE = 2
 
-/** The sweep's one key on its queue. */
+// The sweep's one key on its queue.
 const SWEEP_TASKS = { drain: 'drain' } as const
 
-/** How many requested titles a round asks TMDB alone about, which has no daily budget to keep to. */
+// How many requested titles a round asks TMDB alone about, which has no daily budget to keep to.
 const TMDB_ROUND = 50
 
 /**
@@ -42,13 +42,13 @@ export const GIVE_UP_AFTER = 3
  */
 export const REQUEST_TRIES = 3
 
-/** How old the first of those failures must be, so an outage or presses close together give nothing up. */
+// How old the first of those failures must be, so an outage or presses close together give nothing up.
 export const REQUEST_PATIENCE_MS = 24 * 60 * 60 * 1000
 
-/** The failures counted on one requested title: how many, and when the first and the last were. */
+// The failures counted on one requested title: how many, and when the first and the last were.
 type RequestFailures = { count: number; firstAt: number; lastAt: number }
 
-/** Why a Refresh waits, as the contract names it: the day's calls spent, or no source answering. */
+// Why a Refresh waits, as the contract names it: the day's calls spent, or no source answering.
 type PauseReason = Extract<
   RatingsRefresh,
   { state: typeof RATINGS_REFRESH_STATES.waiting }
@@ -59,22 +59,22 @@ const PAUSE_REASONS = {
   unavailable: 'unavailable',
 } as const satisfies Record<PauseReason, PauseReason>
 
-/** Why the sweep stopped with scores still due, and when it starts again. */
+// Why the sweep stopped with scores still due, and when it starts again.
 export type ScorePause = { reason: PauseReason; resumesAt: string }
 
-/** Who a round asks: a score source, or TMDB alone for a Refresh's titles while no score source has a usable key. */
+// Who a round asks: a score source, or TMDB alone for a Refresh's titles while no score source has a usable key.
 const ASKED = { ...SCORE_PROVIDERS, tmdb: 'tmdb' } as const
 
 type Asked = (typeof ASKED)[keyof typeof ASKED]
 
-/** The titles due from whoever a round asks, and how each is asked for while that one is still the one to ask. */
+// The titles due from whoever a round asks, and how each is asked for while that one is still the one to ask.
 type Round = {
   asked: Asked
   due: DueScores[]
-  /** Whether a title is still due, by the rule it was listed by. */
+  // Whether a title is still due, by the rule it was listed by.
   isDue: (title: DueScores) => boolean
   isCurrent: () => boolean
-  /** Whether today's calls ran out, which hands the round over rather than failing the title. */
+  // Whether today's calls ran out, which hands the round over rather than failing the title.
   isSpent: () => boolean
   fetch: (title: DueScores) => Promise<boolean>
 }
@@ -102,19 +102,19 @@ type Stop = (typeof STOPS)[keyof typeof STOPS]
  */
 type Drained = { isSilent: boolean; answeredBy: ReadonlySet<Asked> }
 
-/** What became of one title in a round. */
+// What became of one title in a round.
 const OUTCOMES = { answered: 'answered', failed: 'failed', skipped: 'skipped' } as const
 
 type Outcome = (typeof OUTCOMES)[keyof typeof OUTCOMES]
 
-/** What the log says when the sweep sets its next wake, before the time. */
+// What the log says when the sweep sets its next wake, before the time.
 const WAKE_NOTES = {
   unavailable: 'No score source answered; trying again at',
   spent: 'Scores from a source whose calls are spent today wait for',
   requests: 'Titles a Refresh asked for and has yet to get are asked again at',
 } as const
 
-/** A minute past the next midnight UTC, when every provider's day has turned. */
+// A minute past the next midnight UTC, when every provider's day has turned.
 const afterMidnight = (now: Date): Date =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 1))
 
@@ -156,7 +156,7 @@ type ScoreSweepListDueProps = {
   limit: number
 }
 
-/** How many titles a run answered, and the ids that failed. */
+// How many titles a run answered, and the ids that failed.
 type SweepRun = { answered: number; failedIds: number[] }
 
 /**
@@ -182,9 +182,9 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
     pause: ScorePause | null
     wake: NodeJS.Timeout | null
     isClosed: boolean
-    /** The items each source failed on, which later rounds and drains skip until it answers again. */
+    // The items each source failed on, which later rounds and drains skip until it answers again.
     failed: Record<Asked, ReadonlySet<number>>
-    /** The failures counted on each requested item by the source that settles it, since a restart. */
+    // The failures counted on each requested item by the source that settles it, since a restart.
     requestFailures: ReadonlyMap<number, RequestFailures>
   } = {
     pause: null,
@@ -212,7 +212,7 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
     if (this.state.wake) clearTimeout(this.state.wake)
   }
 
-  /** Queues a drain; one already waiting covers this, and one running is followed by another. */
+  // Queues a drain; one already waiting covers this, and one running is followed by another.
   kick(): void {
     if (this.state.isClosed) return
     this.queue.again({ key: SWEEP_TASKS.drain, task: (signal) => this.drain(signal) })
@@ -222,7 +222,7 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
     return this.queue.idle()
   }
 
-  /** Why the last drain stopped short and when the next starts; null while one runs or none must wait. */
+  // Why the last drain stopped short and when the next starts; null while one runs or none must wait.
   pause(): ScorePause | null {
     return this.state.pause
   }
@@ -279,7 +279,7 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
-  /** Kicks a drain at `at`, saying why the sweep waits when `pause` names a reason. */
+  // Kicks a drain at `at`, saying why the sweep waits when `pause` names a reason.
   private wakeAt({ at, pause, why }: ScoreSweepWakeAtProps): void {
     const resumesAt = at.toISOString()
     this.state.pause = pause == null ? null : { reason: pause, resumesAt }
@@ -440,7 +440,7 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
     return second.due.length > 0 ? second : null
   }
 
-  /** A score source's round: its due titles as of `before`, as far as its calls left today go. */
+  // A score source's round: its due titles as of `before`, as far as its calls left today go.
   private sourceRound({ source, before, isCurrent, fetch }: ScoreSweepSourceRoundProps): Round {
     const { provider } = source
     return {
@@ -458,7 +458,7 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
-  /** The titles a Refresh asked for, each settled by TMDB's score alone, while no score source has a usable key. */
+  // The titles a Refresh asked for, each settled by TMDB's score alone, while no score source has a usable key.
   private tmdbRound(): Round | null {
     const due = this.due({ asked: ASKED.tmdb, before: scoresDueBefore(), limit: TMDB_ROUND })
     if (due.length === 0) return null
@@ -476,7 +476,7 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
-  /** The titles due from `asked` but those it failed on, as far as `limit` goes. */
+  // The titles due from `asked` but those it failed on, as far as `limit` goes.
   private due({ asked, before, limit }: ScoreSweepDueProps): DueScores[] {
     const skip = this.state.failed[asked]
     return this.listDue({ asked, before, limit: limit + skip.size })
@@ -484,7 +484,7 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
       .slice(0, limit)
   }
 
-  /** What `asked` has due, in the order it is asked: a source's due scores, or the titles a Refresh asked for. */
+  // What `asked` has due, in the order it is asked: a source's due scores, or the titles a Refresh asked for.
   private listDue({ asked, before, limit }: ScoreSweepListDueProps): DueScores[] {
     return asked === ASKED.tmdb
       ? this.stored.requestedTitles(limit)
@@ -552,13 +552,13 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
-  /** Whether the source that settles a Refresh's requests has a usable key and has spent today's calls. */
+  // Whether the source that settles a Refresh's requests has a usable key and has spent today's calls.
   private isSettlerSpent(): boolean {
     const settler = this.scores.settler()
     return settler != null && settler.remaining() === 0
   }
 
-  /** Whether a source with a key has spent today's calls while titles still wait on it. */
+  // Whether a source with a key has spent today's calls while titles still wait on it.
   private isWaitingForMidnight(): boolean {
     const before = scoresDueBefore()
     return this.scores

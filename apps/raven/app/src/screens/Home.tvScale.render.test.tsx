@@ -56,13 +56,13 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-/** The widths a style sets, through the arrays React Native styles nest in. */
+// The widths a style sets, through the arrays React Native styles nest in.
 const widthsOf = (style: unknown): unknown[] => {
   if (Array.isArray(style)) return style.flatMap((part) => widthsOf(part))
   return isRecord(style) && typeof style.width === 'number' ? [style.width] : []
 }
 
-/** The widths a view and every view inside it are drawn at, where one sets a number. */
+// The widths a view and every view inside it are drawn at, where one sets a number.
 const drawnWidths = (node: unknown): unknown[] => {
   if (!isRecord(node) || !isRecord(node.props)) return []
   const children = Array.isArray(node.children) ? node.children : []

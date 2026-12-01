@@ -22,7 +22,7 @@ import { PinSettings } from '@/screens/PinSettings'
 import { ServerSettings } from '@/screens/ServerSettings'
 import { SETTINGS_COPY } from '@/screens/copy'
 
-/** Settings' tabs, each a group of related settings, the owner's Admin and Users last. */
+// Settings' tabs, each a group of related settings, the owner's Admin and Users last.
 const SETTINGS_TABS = {
   playback: 'playback',
   subtitles: 'subtitles',
@@ -37,10 +37,10 @@ const SETTINGS_TABS = {
 
 type SettingsTabKey = (typeof SETTINGS_TABS)[keyof typeof SETTINGS_TABS]
 
-/** A tab and the settings it opens on. */
+// A tab and the settings it opens on.
 type PanelTab = { tab: TabEntry<SettingsTabKey>; panel: ReactNode }
 
-/** Where the media comes from, and with a server and someone signed in, the pinned libraries. */
+// Where the media comes from, and with a server and someone signed in, the pinned libraries.
 const ServersPanel = () => {
   const session = useAppQueries()
   const isSignedIn = useAccountSession((state) => state.session !== null)
@@ -52,7 +52,7 @@ const ServersPanel = () => {
   )
 }
 
-/** The tabs every device has, server or none, in their order. */
+// The tabs every device has, server or none, in their order.
 const DEVICE_PANELS = [
   [SETTINGS_TABS.playback, SETTINGS_COPY.tabs.playback, PlaybackPanel],
   [SETTINGS_TABS.subtitles, SETTINGS_COPY.tabs.subtitles, SubtitlesPanel],
@@ -69,17 +69,17 @@ const panelTabOf = ([value, label, Panel]: DevicePanel): PanelTab => ({
   panel: <Panel />,
 })
 
-/** Playback, which Settings opens on and falls back to. */
+// Playback, which Settings opens on and falls back to.
 const FIRST_TAB = panelTabOf(DEVICE_PANELS[0])
 
 const DEVICE_TABS: readonly PanelTab[] = DEVICE_PANELS.map(panelTabOf)
 
 type SettingsViewProps = {
-  /** The tabs only a server gives, after the device's own. */
+  // The tabs only a server gives, after the device's own.
   serverTabs: readonly PanelTab[]
 }
 
-/** The page: the title, the tabs, and the chosen tab's settings, which last while the page is open. */
+// The page: the title, the tabs, and the chosen tab's settings, which last while the page is open.
 const SettingsView = ({ serverTabs }: SettingsViewProps) => {
   const router = useRouter()
   const [asked, setAsked] = useState<SettingsTabKey>(SETTINGS_TABS.playback)
@@ -101,7 +101,7 @@ const SettingsView = ({ serverTabs }: SettingsViewProps) => {
 
 type ServerSettingsViewProps = { session: AppQueries }
 
-/** With a server: the caller's Requests, with how many they made once read, and Admin and Users for the approved owner alone. */
+// With a server: the caller's Requests, with how many they made once read, and Admin and Users for the approved owner alone.
 const ServerSettingsView = ({ session }: ServerSettingsViewProps) => {
   const ownerId = useOwnerId(session)
   const { data: requests } = useQuery(session.queries.requestsQuery)
@@ -131,7 +131,7 @@ const ServerSettingsView = ({ session }: ServerSettingsViewProps) => {
 
 const DeviceSettingsView = () => <SettingsView serverTabs={[]} />
 
-/** Whether Settings has a server to read, which gives it the server's tabs. */
+// Whether Settings has a server to read, which gives it the server's tabs.
 const SETTINGS_SOURCES = { device: 'device', server: 'server' } as const
 
 type SettingsSourceProps = {
@@ -149,7 +149,7 @@ const settingsViewOf = (session: AppQueries | null): ViewOf<SettingsSourceProps>
     ? { key: SETTINGS_SOURCES.device, props: {} }
     : { key: SETTINGS_SOURCES.server, props: { session } }
 
-/** `/settings`: the web's Settings, in its tabs. */
+// `/settings`: the web's Settings, in its tabs.
 export const Settings = () => (
   <KeyedView<SettingsSourceProps> views={SETTINGS_VIEWS} view={settingsViewOf(useAppQueries())} />
 )

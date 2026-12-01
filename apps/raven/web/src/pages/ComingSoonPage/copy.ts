@@ -25,7 +25,7 @@ export const COMING_SOON_COPY = {
     added: 'Requests Added',
     everyone: 'All requests',
   },
-  /** The All requests tab: every account's requests as a table, for whoever manages raven. */
+  // The All requests tab: every account's requests as a table, for whoever manages raven.
   everyone: {
     reading: 'Reading everyone’s requests',
     failed: 'Could not read everyone’s requests: ',
@@ -38,14 +38,14 @@ export const COMING_SOON_COPY = {
       requested: 'Requested',
     },
     thisServer: 'This server',
-    /** Who a title is down to when its downloader took it on with nobody asking. */
+    // Who a title is down to when its downloader took it on with nobody asking.
     downloaders: {
       [ITEM_TYPES.movie]: 'Radarr',
       [ITEM_TYPES.show]: 'Sonarr',
     },
     managersOnly: 'Only whoever manages raven can see what everyone requested.',
   },
-  /** The Pending and Added tabs: the caller's requests, and the titles the downloaders hold already, as posters. */
+  // The Pending and Added tabs: the caller's requests, and the titles the downloaders hold already, as posters.
   requests: {
     reading: 'Reading your requests',
     failed: 'Could not read your requests: ',
@@ -64,7 +64,7 @@ export const COMING_SOON_COPY = {
     [ITEM_TYPES.movie]: 'Movie',
     [ITEM_TYPES.show]: 'TV show',
   } as const satisfies Record<MatchItemType, string>,
-  /** What a title's own page says it is. */
+  // What a title's own page says it is.
   upcomingKinds: {
     [UPCOMING_KINDS.movie]: 'Movie',
     [UPCOMING_KINDS.show]: 'TV show',
@@ -72,10 +72,10 @@ export const COMING_SOON_COPY = {
     [UPCOMING_KINDS.animeMovie]: 'Anime movie',
     [UPCOMING_KINDS.animeShow]: 'Anime show',
   } as const satisfies Record<UpcomingKind, string>,
-  /** A shelf page's checkbox, which leaves out the titles someone asked for or a downloader holds. */
+  // A shelf page's checkbox, which leaves out the titles someone asked for or a downloader holds.
   hideRequested: 'Hide requested',
   allRequested: 'Everything here is requested already. Clear “Hide requested” to see it.',
-  /** Each shelf's own page: its title and the line under it. */
+  // Each shelf's own page: its title and the line under it.
   shelves: {
     [UPCOMING_SHELVES.movies]: {
       title: 'Upcoming movies',

@@ -15,7 +15,7 @@ export const displayOptions = ({ refreshRate, edrHeadroom }: DisplayOptionsProps
   },
 ]
 
-/** What a display reads as: its refresh rate and its EDR headroom. */
+// What a display reads as: its refresh rate and its EDR headroom.
 type DisplayReading = { refreshRate: number; edrHeadroom: number }
 
 type DisplayReadingProps = {

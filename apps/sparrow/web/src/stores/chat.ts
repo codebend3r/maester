@@ -22,10 +22,10 @@ import {
 } from '@/lib/entries'
 import type { Choice } from '@/lib/events'
 
-/** Where the conversation is kept; a save older than `SAVED_CHAT_VERSION` is dropped, not read. */
+// Where the conversation is kept; a save older than `SAVED_CHAT_VERSION` is dropped, not read.
 export const CHAT_STORAGE_KEY = 'sparrow-chat'
 
-/** The browser's storage, or nothing when it is refused (a locked-down private window). */
+// The browser's storage, or nothing when it is refused (a locked-down private window).
 const quietStorage: StateStorage = {
   getItem: (name) => {
     try {
@@ -55,16 +55,16 @@ type SendProps = { text: string; expected?: CaseTurn }
 type PressProps = { pendingId: number; approve: boolean }
 
 type ChatState = {
-  /** Whose conversation this is: the sandbox world's id, or the signed-in user's. */
+  // Whose conversation this is: the sandbox world's id, or the signed-in user's.
   owner: string | null
   entries: Entry[]
-  /** Pending actions whose buttons are spent. */
+  // Pending actions whose buttons are spent.
   settled: number[]
   isBusy: boolean
   send: (message: SendProps) => Promise<void>
   pick: (choice: Choice) => Promise<void>
   press: (press: PressProps) => Promise<void>
-  /** Forgets the conversation on the server, then clears the page; keeps it when that fails. */
+  // Forgets the conversation on the server, then clears the page; keeps it when that fails.
   startOver: () => Promise<void>
   /**
    * Takes up `owner`'s conversation: the saved one when it is theirs, else a fresh page,
@@ -75,13 +75,13 @@ type ChatState = {
 
 type WithDecisionProps = { entries: Entry[]; decision: Decision }
 
-/** `entries` with a press's answer appended, or the page's own word when nothing answered. */
+// `entries` with a press's answer appended, or the page's own word when nothing answered.
 const withDecision = ({ entries, decision }: WithDecisionProps): Entry[] => [
   ...entries,
   { kind: ENTRY_KINDS.decision, id: entries.length, text: decision.text, events: decision.events },
 ]
 
-/** The page's own answer to a press or a start over sparrow didn't take: it sent nothing. */
+// The page's own answer to a press or a start over sparrow didn't take: it sent nothing.
 const pageNote = (text: string): Decision => ({ text, isSettled: false, events: [] })
 
 /**

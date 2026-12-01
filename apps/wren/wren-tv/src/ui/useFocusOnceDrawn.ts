@@ -1,7 +1,7 @@
 import { requestTVFocus } from '@raven/native/headless'
 import { type RefObject, useEffect, useRef } from 'react'
 
-/** How often a control that opens its screen asks for the remote until it has it, and how many times at most. */
+// How often a control that opens its screen asks for the remote until it has it, and how many times at most.
 const FOCUS_ASKS = { everyMs: 200, most: 10 } as const
 
 type UseFocusOnceDrawnProps = {
@@ -16,7 +16,7 @@ const stopAsking = (asking: RefObject<Asking>): void => {
   asking.current = null
 }
 
-/** What the control hands its host view: when it is laid out, and when the remote reaches it. */
+// What the control hands its host view: when it is laid out, and when the remote reaches it.
 type FocusOnceDrawn = { onDrawn: () => void; onReached: () => void }
 
 /**

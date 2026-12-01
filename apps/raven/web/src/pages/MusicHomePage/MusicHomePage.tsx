@@ -13,7 +13,7 @@ import styles from '@/pages/MusicHomePage/MusicHomePage.module.scss'
 
 type ShelfProps = { title: string; children: ReactNode }
 
-/** One of Home's shelves under its heading. */
+// One of Home's shelves under its heading.
 const Shelf = ({ title, children }: ShelfProps) => {
   const id = useId()
   return (

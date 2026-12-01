@@ -17,7 +17,7 @@ import {
   useColorScheme,
 } from 'react-native'
 
-/** What a screen paints with: the theme showing, its scheme and its palette. */
+// What a screen paints with: the theme showing, its scheme and its palette.
 export type WrenTheme = { name: WrenThemeName; scheme: ColorScheme; colors: Palette }
 
 const themeOf = (name: WrenThemeName): WrenTheme => ({
@@ -50,7 +50,7 @@ type ThemeChoiceReader = <Selected>(selector: (choice: ThemeChoice) => Selected)
 
 type CreateWrenThemingProps = { useThemeChoice: ThemeChoiceReader }
 
-/** The device's scheme now, followed as it changes: which of Settings' two slots is showing. */
+// The device's scheme now, followed as it changes: which of Settings' two slots is showing.
 const useSystemScheme = (): ColorScheme => systemSchemeOf(useColorScheme())
 
 /**
@@ -61,7 +61,7 @@ const useSystemScheme = (): ColorScheme => systemSchemeOf(useColorScheme())
  * nothing is rebuilt.
  */
 export const createWrenTheming = ({ useThemeChoice }: CreateWrenThemingProps) => {
-  /** The name of the theme Wren draws in now, following Settings' Appearance and the device. */
+  // The name of the theme Wren draws in now, following Settings' Appearance and the device.
   const useThemeName = (): WrenThemeName => {
     const scheme = useSystemScheme()
     return useThemeChoice((choice) => themeFor({ choice, scheme }))

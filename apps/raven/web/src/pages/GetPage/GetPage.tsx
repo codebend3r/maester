@@ -12,10 +12,10 @@ import styles from '@/pages/GetPage/GetPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { PAGE_PARAMS, APP_PATHS } from '@/lib/appPaths'
 
-/** Where the downloads start, for the links that jump there. */
+// Where the downloads start, for the links that jump there.
 const DOWNLOADS_ID = 'download'
 
-/** What raven does, a column each. */
+// What raven does, a column each.
 const FEATURES = GET_FEATURES_COPY satisfies readonly {
   icon: IconName
   title: string

@@ -29,7 +29,7 @@ const titleReply = ({ source, at, next }: TitleReplyProps): DesktopReply => ({
 })
 
 type CreateServerTitlesProps = {
-  /** The server in use, whose id the page's player names its titles by. */
+  // The server in use, whose id the page's player names its titles by.
   server: Pick<ServerInUse, 'current'>
   downloads: Pick<DownloadService, 'openTitle'>
   tickets: Pick<AccountTickets, 'ticketFor'>

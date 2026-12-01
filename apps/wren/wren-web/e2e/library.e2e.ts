@@ -9,7 +9,7 @@ const [, secondTrack] = album.tracks
 
 type CountedProps = { label: string; count: number }
 
-/** A category of Library read out with what it holds: "Albums, 1". */
+// A category of Library read out with what it holds: "Albums, 1".
 const counted = ({ label, count }: CountedProps): string =>
   KIT_COPY.labelled({ label, value: String(count) })
 

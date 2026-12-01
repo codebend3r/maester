@@ -45,16 +45,16 @@ describe('hlsArgs', () => {
     tonemap: false,
     burn: null,
   } as const
-  /** A Dolby Vision profile 5 record, as `dolbyVisionOf` reads one. */
+  // A Dolby Vision profile 5 record, as `dolbyVisionOf` reads one.
   const DV5 = { profile: 5, level: 6, blSignalCompatibilityId: 0 }
-  /** A Dolby Vision profile 7 record, a 4K Blu-ray's: a second layer over HDR10. */
+  // A Dolby Vision profile 7 record, a 4K Blu-ray's: a second layer over HDR10.
   const DV7 = { profile: 7, level: 6, blSignalCompatibilityId: 6 }
-  /** A picture subtitle to burn, on a 1080p canvas. */
+  // A picture subtitle to burn, on a 1080p canvas.
   const burnOf = (stream: number) => ({ stream, canvas: { width: 1920, height: 1080 } })
 
   const DIALECT = { segmentClock: SEGMENT_CLOCKS.run, timeBase: DEMUX_TIME_BASES.named } as const
 
-  /** The run from `from` of the spike's clip, with what the test sets apart. */
+  // The run from `from` of the spike's clip, with what the test sets apart.
   type ArgsForProps = Partial<Omit<HlsSource, 'video'>> &
     Partial<Omit<TranscodePlan, 'kind'>> &
     Partial<Omit<CopyPlan, 'kind'>> & {

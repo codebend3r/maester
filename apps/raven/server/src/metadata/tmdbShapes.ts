@@ -10,30 +10,30 @@ import {
   type MatchItemType,
 } from '@raven/core'
 
-/** The path segment TMDB files each type it is looked up as under, and names it by in a credit. */
+// The path segment TMDB files each type it is looked up as under, and names it by in a credit.
 export const TMDB_SEGMENTS = { movie: 'movie', show: 'tv' } as const satisfies Record<
   MatchItemType,
   string
 >
 
-/** The country whose ratings and release dates stand in for one TMDB has none for. */
+// The country whose ratings and release dates stand in for one TMDB has none for.
 const COUNTRIES = { us: 'US' } as const
 
-/** The only image paths raven ever fetches: `/abc123.jpg`, nothing that could leave TMDB's CDN. */
+// The only image paths raven ever fetches: `/abc123.jpg`, nothing that could leave TMDB's CDN.
 export const TMDB_IMAGE_PATH = /^\/[A-Za-z0-9_-]+\.(jpg|png)$/
 
 export type FetchedCredit = {
   tmdbId: string
   name: string
-  /** TMDB's path for their photo. */
+  // TMDB's path for their photo.
   photo: string | null
   job: CreditJob
   role: string | null
 }
 
-/** One credit on a person's page: a movie or show they acted in or worked on. */
+// One credit on a person's page: a movie or show they acted in or worked on.
 export type FetchedPersonCredit = {
-  /** TMDB's own id for the credit, which stays the same between fetches. */
+  // TMDB's own id for the credit, which stays the same between fetches.
   creditId: string
   type: MatchItemType
   tmdbId: string
@@ -41,17 +41,17 @@ export type FetchedPersonCredit = {
   released: string | null
   poster: string | null
   genreIds: number[]
-  /** TMDB's department for a crew credit, and `Acting` for a cast one. */
+  // TMDB's department for a crew credit, and `Acting` for a cast one.
   department: string
-  /** The character for cast, the job for crew. */
+  // The character for cast, the job for crew.
   role: string | null
-  /** How many episodes of a show, as TMDB counts them. */
+  // How many episodes of a show, as TMDB counts them.
   episodes: number | null
-  /** Where it came in TMDB's list: cast first, then crew. */
+  // Where it came in TMDB's list: cast first, then crew.
   position: number
 }
 
-/** A person as TMDB describes them, with every credit it lists. */
+// A person as TMDB describes them, with every credit it lists.
 export type FetchedPerson = {
   tmdbId: string
   name: string
@@ -61,16 +61,16 @@ export type FetchedPerson = {
   deathday: string | null
   placeOfBirth: string | null
   biography: string | null
-  /** The department TMDB knows them for: `Acting`, `Directing`. */
+  // The department TMDB knows them for: `Acting`, `Directing`.
   knownFor: string | null
   credits: FetchedPersonCredit[]
 }
 
-/** A review by a TMDB member, as TMDB hands it on. */
+// A review by a TMDB member, as TMDB hands it on.
 type FetchedReview = {
   tmdbId: string
   author: string
-  /** TMDB's path for the avatar; anything else TMDB passes on is dropped. */
+  // TMDB's path for the avatar; anything else TMDB passes on is dropped.
   avatar: string | null
   rating: number | null
   content: string
@@ -78,11 +78,11 @@ type FetchedReview = {
   writtenAt: string
 }
 
-/** A movie, show, season or episode as TMDB describes it, ready to store. */
+// A movie, show, season or episode as TMDB describes it, ready to store.
 export type FetchedItem = {
   type: ItemType
   tmdbId: string
-  /** A season's or episode's number. */
+  // A season's or episode's number.
   number: number | null
   title: string
   originalTitle: string | null
@@ -95,34 +95,34 @@ export type FetchedItem = {
   runtime: number | null
   studio: string | null
   genres: string[]
-  /** TMDB's ids of those genres, which do not change with the language asked for. */
+  // TMDB's ids of those genres, which do not change with the language asked for.
   genreIds: number[]
-  /** The language it was made in, as TMDB writes it: `ja`. */
+  // The language it was made in, as TMDB writes it: `ja`.
   originalLanguage: string | null
   imdbId: string | null
   tvdbId: string | null
-  /** The TMDB collection a movie belongs to; null for one in none, and for anything but a movie. */
+  // The TMDB collection a movie belongs to; null for one in none, and for anything but a movie.
   saga: FetchedSaga | null
   images: {
     poster: string | null
     backdrop: string | null
     still: string | null
-    /** A movie's or show's title as art: a PNG on a clear ground. */
+    // A movie's or show's title as art: a PNG on a clear ground.
     logo: string | null
   }
   credits: FetchedCredit[]
-  /** TMDB's own score out of 10, when anyone has voted. */
+  // TMDB's own score out of 10, when anyone has voted.
   rating: { value: number; votes: number | null } | null
   reviews: FetchedReview[]
 }
 
-/** A TMDB collection: The Lord of the Rings Collection, say. */
+// A TMDB collection: The Lord of the Rings Collection, say.
 export type FetchedSaga = { tmdbId: string; name: string }
 
-/** What a movie stored before raven kept sagas and logos has yet to learn. */
+// What a movie stored before raven kept sagas and logos has yet to learn.
 export type MovieExtras = Pick<FetchedItem, 'saga'> & { logo: FetchedItem['images']['logo'] }
 
-/** An item with nothing known of it but what names it, which each use spreads its own over. */
+// An item with nothing known of it but what names it, which each use spreads its own over.
 export const BLANK_ITEM: Omit<FetchedItem, 'type' | 'tmdbId' | 'number' | 'title'> = {
   originalTitle: null,
   year: null,
@@ -145,16 +145,16 @@ export const BLANK_ITEM: Omit<FetchedItem, 'type' | 'tmdbId' | 'number' | 'title
   reviews: [],
 }
 
-/** One of TMDB's pictures for a movie or show. */
+// One of TMDB's pictures for a movie or show.
 type TmdbImage = {
   path: string
   width: number | null
   height: number | null
-  /** ISO 639-1, or null for a picture with no text. */
+  // ISO 639-1, or null for a picture with no text.
   language: string | null
 }
 
-/** A movie's or show's pictures of each kind Edit images chooses; logos only as PNG files, whose ground is clear. */
+// A movie's or show's pictures of each kind Edit images chooses; logos only as PNG files, whose ground is clear.
 export type TmdbImages = Record<ChoosableImageKind, TmdbImage[]>
 
 export type SearchResult = {
@@ -164,13 +164,13 @@ export type SearchResult = {
   year: number | null
   overview: string | null
   poster: string | null
-  /** TMDB's popularity score, which settles a title two results share. */
+  // TMDB's popularity score, which settles a title two results share.
   popularity: number | null
-  /** A show's countries of origin, `['GB']`; none for a movie, as TMDB's search gives none. */
+  // A show's countries of origin, `['GB']`; none for a movie, as TMDB's search gives none.
   countries: string[]
-  /** TMDB's genre ids, `[16, 10759]`, which a library's type prefers results by. */
+  // TMDB's genre ids, `[16, 10759]`, which a library's type prefers results by.
   genreIds: number[]
-  /** The language it was made in, as TMDB writes it: `ja`. */
+  // The language it was made in, as TMDB writes it: `ja`.
   originalLanguage: string | null
 }
 
@@ -214,7 +214,7 @@ export const yearOf = (date: string | null): number | null => {
   return date != null && /^\d{4}/.test(date) && year > 0 ? year : null
 }
 
-/** TMDB's pictures that are plain TMDB files, in the order TMDB lists them. */
+// TMDB's pictures that are plain TMDB files, in the order TMDB lists them.
 const toImages = (entries: unknown): TmdbImage[] =>
   records(entries).flatMap((entry) => {
     const path = imagePath(entry.file_path)
@@ -230,10 +230,10 @@ const toImages = (entries: unknown): TmdbImage[] =>
         ]
   })
 
-/** A logo raven shows is a PNG, whose ground is clear; an SVG is passed over. */
+// A logo raven shows is a PNG, whose ground is clear; an SVG is passed over.
 const isClearLogo = (logo: TmdbImage): boolean => logo.path.endsWith('.png')
 
-/** Every poster, backdrop and clear logo of `/{type}/{id}/images`, in TMDB's order. */
+// Every poster, backdrop and clear logo of `/{type}/{id}/images`, in TMDB's order.
 export const toTmdbImages = (body: unknown): TmdbImages => {
   const images = record(body)
   return {
@@ -268,11 +268,11 @@ type ToLogoProps = {
   language: string
 }
 
-/** The logo among `/{type}/{id}/images`. */
+// The logo among `/{type}/{id}/images`.
 export const toLogo = ({ body, language }: ToLogoProps): string | null =>
   pickLogo({ logos: record(body).logos, language })
 
-/** A movie's `belongs_to_collection`, or null when it belongs to none. */
+// A movie's `belongs_to_collection`, or null when it belongs to none.
 const toSaga = (value: unknown): FetchedSaga | null => {
   const collection = record(value)
   const tmdbId = idOf(collection.id)
@@ -285,7 +285,7 @@ type ToMovieExtrasProps = {
   language: string
 }
 
-/** A movie's saga and logo, from `/movie/{id}` with its images appended. */
+// A movie's saga and logo, from `/movie/{id}` with its images appended.
 export const toMovieExtras = ({ body, language }: ToMovieExtrasProps): MovieExtras => {
   const movie = record(body)
   return {
@@ -294,7 +294,7 @@ export const toMovieExtras = ({ body, language }: ToMovieExtrasProps): MovieExtr
   }
 }
 
-/** Reviews appended to a movie or show, newest first. */
+// Reviews appended to a movie or show, newest first.
 const toReviews = (reviews: unknown): FetchedReview[] =>
   records(record(reviews).results)
     .flatMap((entry): FetchedReview[] => {
@@ -318,11 +318,11 @@ const toReviews = (reviews: unknown): FetchedReview[] =>
     })
     .toSorted((a, b) => b.writtenAt.localeCompare(a.writtenAt))
 
-/** How many cast members are kept, and how many producers. */
+// How many cast members are kept, and how many producers.
 const CAST_LIMIT = 50
 const PRODUCER_LIMIT = 10
 
-/** TMDB's crew jobs that raven keeps, and what it files each under. */
+// TMDB's crew jobs that raven keeps, and what it files each under.
 const CREW_JOBS: Record<string, CreditJob> = {
   Director: CREDIT_JOBS.director,
   Screenplay: CREDIT_JOBS.writer,
@@ -336,7 +336,7 @@ const CREW_JOBS: Record<string, CreditJob> = {
   Producer: CREDIT_JOBS.producer,
 }
 
-/** The order a page lists credits in. */
+// The order a page lists credits in.
 const JOB_ORDER: readonly CreditJob[] = [
   CREDIT_JOBS.cast,
   CREDIT_JOBS.guest,
@@ -370,7 +370,7 @@ export const mergeCredits = (credits: readonly FetchedCredit[]): FetchedCredit[]
   return ordered.filter((credit) => !dropped.has(credit))
 }
 
-/** A person as a TMDB search lists them. */
+// A person as a TMDB search lists them.
 type FoundPerson = { tmdbId: string; name: string; photo: string | null }
 
 const person = (entry: Record<string, unknown>): FoundPerson | null => {
@@ -403,7 +403,7 @@ const crewCredits = (crew: unknown): FetchedCredit[] =>
     return found && job ? [{ ...found, job, role }] : []
   })
 
-/** A movie's content rating and release date in the country asked for. */
+// A movie's content rating and release date in the country asked for.
 type Certification = { rating: string | null; released: string | null }
 
 type MovieCertificationProps = {
@@ -432,7 +432,7 @@ const movieCertification = ({ releaseDates, country }: MovieCertificationProps):
   return { rating: local.rating ?? fallback.rating, released: local.released }
 }
 
-/** TMDB's own score of a movie, show, season or episode body; null when nobody has voted. */
+// TMDB's own score of a movie, show, season or episode body; null when nobody has voted.
 export const tmdbRating = (body: unknown): FetchedItem['rating'] => {
   const entry = record(body)
   const value = number(entry.vote_average)
@@ -445,7 +445,7 @@ type ShowCertificationProps = {
   country: string
 }
 
-/** The content rating for `country`, then for the US, from a show's `content_ratings`. */
+// The content rating for `country`, then for the US, from a show's `content_ratings`.
 const showCertification = ({ ratings, country }: ShowCertificationProps): string | null => {
   const results = records(record(ratings).results)
   const forCountry = (code: string) =>
@@ -455,10 +455,10 @@ const showCertification = ({ ratings, country }: ShowCertificationProps): string
   return forCountry(country) ?? forCountry(COUNTRIES.us)
 }
 
-/** TMDB's statuses for a show that will air no more. */
+// TMDB's statuses for a show that will air no more.
 const OVER: ReadonlySet<string> = new Set(['Ended', 'Canceled'])
 
-/** Credits over a show's whole run: each person's first role, and each crew job raven keeps. */
+// Credits over a show's whole run: each person's first role, and each crew job raven keeps.
 const aggregateCredits = (credits: Record<string, unknown>): FetchedCredit[] => [
   ...castCredits({
     cast: records(credits.cast).map((entry) => ({
@@ -475,11 +475,11 @@ const aggregateCredits = (credits: Record<string, unknown>): FetchedCredit[] => 
 type ToShowProps = {
   body: unknown
   country: string
-  /** ISO 639-1, for the logo: `en`. */
+  // ISO 639-1, for the logo: `en`.
   language: string
 }
 
-/** A show with its aggregate credits, content ratings, external ids and images appended. */
+// A show with its aggregate credits, content ratings, external ids and images appended.
 export const toShow = ({ body, country, language }: ToShowProps): FetchedItem | null => {
   const show = record(body)
   const tmdbId = idOf(show.id)
@@ -524,7 +524,7 @@ export const toShow = ({ body, country, language }: ToShowProps): FetchedItem | 
   }
 }
 
-/** An episode as a season's listing gives it: its still, guest stars and crew. */
+// An episode as a season's listing gives it: its still, guest stars and crew.
 const toEpisode = (entry: Record<string, unknown>): FetchedItem | null => {
   const tmdbId = idOf(entry.id)
   const episode = number(entry.episode_number)
@@ -549,10 +549,10 @@ const toEpisode = (entry: Record<string, unknown>): FetchedItem | null => {
   }
 }
 
-/** A season and its episodes, as TMDB lists them. */
+// A season and its episodes, as TMDB lists them.
 export type FetchedSeason = { season: FetchedItem; episodes: FetchedItem[] }
 
-/** A season with its episodes, from `/tv/{id}/season/{n}`. */
+// A season with its episodes, from `/tv/{id}/season/{n}`.
 export const toSeason = (body: unknown): FetchedSeason | null => {
   const season = record(body)
   const tmdbId = idOf(season.id)
@@ -578,7 +578,7 @@ export const toSeason = (body: unknown): FetchedSeason | null => {
 type ToMovieProps = {
   body: unknown
   country: string
-  /** ISO 639-1, for the logo: `en`. */
+  // ISO 639-1, for the logo: `en`.
   language: string
 }
 
@@ -587,7 +587,7 @@ const MOVIE_RELEASE_CORRECTIONS: Readonly<Record<string, string>> = {
   '1333100': '2024-11-08',
 } as const
 
-/** A movie with its credits, release dates and external ids appended. */
+// A movie with its credits, release dates and external ids appended.
 export const toMovie = ({ body, country, language }: ToMovieProps): FetchedItem | null => {
   const movie = record(body)
   const tmdbId = idOf(movie.id)
@@ -632,7 +632,7 @@ export const toMovie = ({ body, country, language }: ToMovieProps): FetchedItem 
   }
 }
 
-/** The type a credit's `media_type` names, or null for one raven does not keep. */
+// The type a credit's `media_type` names, or null for one raven does not keep.
 const mediaTypeOf = (value: unknown): MatchItemType | null => {
   if (value === TMDB_SEGMENTS.movie) return ITEM_TYPES.movie
   if (value === TMDB_SEGMENTS.show) return ITEM_TYPES.show
@@ -645,7 +645,7 @@ type ToPersonCreditProps = {
   role: string | null
 }
 
-/** One entry of `combined_credits`, or null for one raven leaves out. */
+// One entry of `combined_credits`, or null for one raven leaves out.
 const toPersonCredit = ({
   entry,
   department,
@@ -671,7 +671,7 @@ const toPersonCredit = ({
   }
 }
 
-/** The departments and jobs TMDB names on a credit that a filmography folds by. */
+// The departments and jobs TMDB names on a credit that a filmography folds by.
 export const TMDB_DEPARTMENTS = {
   acting: 'Acting',
   directing: 'Directing',
@@ -737,19 +737,19 @@ const toSearchResult = (entry: Record<string, unknown>): SearchResult | null => 
   }
 }
 
-/** The results of a `/search/movie` or `/search/tv` body, those TMDB named. */
+// The results of a `/search/movie` or `/search/tv` body, those TMDB named.
 export const toSearchResults = (body: unknown): SearchResult[] =>
   records(record(body).results).flatMap((entry) => toSearchResult(entry) ?? [])
 
-/** A movie or show a `/discover` call lists, with the day it comes out. */
+// A movie or show a `/discover` call lists, with the day it comes out.
 export type DiscoveredTitle = {
   tmdbId: string
   title: string
-  /** `YYYY-MM-DD`: a movie's release, or a show's first episode. */
+  // `YYYY-MM-DD`: a movie's release, or a show's first episode.
   released: string
   poster: string | null
   popularity: number
-  /** TMDB's genre ids, `[16, 10759]`, and the language it was made in, `ja`: what tells anime apart. */
+  // TMDB's genre ids, `[16, 10759]`, and the language it was made in, `ja`: what tells anime apart.
   genreIds: number[]
   originalLanguage: string | null
 }
@@ -770,23 +770,23 @@ const toDiscoveredTitle = (entry: Record<string, unknown>): DiscoveredTitle | nu
   }
 }
 
-/** A title of a `/discover` page, at its place among the page's results. */
+// A title of a `/discover` page, at its place among the page's results.
 type PlacedTitle = {
-  /** Its index in the page's results, counting those left out for want of a name or a day. */
+  // Its index in the page's results, counting those left out for want of a name or a day.
   at: number
   title: DiscoveredTitle
 }
 
-/** A page of a `/discover` list, and how long the whole list is. */
+// A page of a `/discover` list, and how long the whole list is.
 export type DiscoveredPage = {
   titles: PlacedTitle[]
-  /** How many results the page held, those left out included. */
+  // How many results the page held, those left out included.
   size: number
-  /** How many results the whole list holds. */
+  // How many results the whole list holds.
   total: number
 }
 
-/** A `/discover/movie` or `/discover/tv` body as a page: its named and dated titles, each in its place. */
+// A `/discover/movie` or `/discover/tv` body as a page: its named and dated titles, each in its place.
 export const toDiscoveredPage = (body: unknown): DiscoveredPage => {
   const results = records(record(body).results)
   return {
@@ -802,16 +802,16 @@ export const toDiscoveredPage = (body: unknown): DiscoveredPage => {
 const idsOf = (results: unknown): string[] =>
   records(results).flatMap((entry) => idOf(entry.id) ?? [])
 
-/** The TMDB ids an outside id finds, movies and shows. */
+// The TMDB ids an outside id finds, movies and shows.
 export type FoundIds = { movies: string[]; shows: string[] }
 
-/** TMDB's ids among a `/find/{id}` body, by kind. */
+// TMDB's ids among a `/find/{id}` body, by kind.
 export const toFoundIds = (body: unknown): FoundIds => {
   const found = record(body)
   return { movies: idsOf(found.movie_results), shows: idsOf(found.tv_results) }
 }
 
-/** The other titles in an `alternative_titles` body: a movie's come as `titles`, a show's as `results`. */
+// The other titles in an `alternative_titles` body: a movie's come as `titles`, a show's as `results`.
 export const toAlternativeTitles = (body: unknown): string[] => {
   const titled = record(body)
   return records(titled.titles ?? titled.results).flatMap((entry) => text(entry.title) ?? [])
@@ -819,13 +819,13 @@ export const toAlternativeTitles = (body: unknown): string[] => {
 
 type ToMatchFactsProps = {
   body: unknown
-  /** The type the facts are for. */
+  // The type the facts are for.
   type: MatchItemType
-  /** The type TMDB was asked as; a movie catalogued as a TV documentary has no movie runtime. */
+  // The type TMDB was asked as; a movie catalogued as a TV documentary has no movie runtime.
   asked: MatchItemType
 }
 
-/** A movie's or show's details with `alternative_titles` appended, as Fix match's confidence reads them. */
+// A movie's or show's details with `alternative_titles` appended, as Fix match's confidence reads them.
 export const toMatchFacts = ({ body, type, asked }: ToMatchFactsProps): MatchFacts => {
   const details = record(body)
   const aliases = toAlternativeTitles(details.alternative_titles)

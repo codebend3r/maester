@@ -1,4 +1,4 @@
-/** Wrong tries in a row before trying waits, and how long it waits. */
+// Wrong tries in a row before trying waits, and how long it waits.
 const TRIES = 5
 const WAIT_MS = 60_000
 

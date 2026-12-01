@@ -63,7 +63,7 @@ const PlainLyrics = ({ lyrics }: PlainLyricsProps) =>
 
 const NoLyrics = () => <p className={styles.quiet}>{NOW_PLAYING_COPY.noLyrics}</p>
 
-/** The lyrics as they came: timed lines, text that scrolls, or a quiet word that there are none. */
+// The lyrics as they came: timed lines, text that scrolls, or a quiet word that there are none.
 const LYRICS_BODIES = {
   [LYRICS_KINDS.synced]: SyncedLyrics,
   [LYRICS_KINDS.plain]: PlainLyrics,
@@ -75,7 +75,7 @@ const LyricsBody = ({ lyrics }: LyricsBodyProps) => {
   return <Body lyrics={lyrics} />
 }
 
-/** What TanStack Query says of the lyrics' read. */
+// What TanStack Query says of the lyrics' read.
 const QUERY_STATUSES = {
   pending: 'pending',
   error: 'error',
@@ -101,7 +101,7 @@ const LYRICS_READS = {
 
 type LyricsPanelProps = { trackId: number }
 
-/** The playing track's lyrics, from its tags, a sidecar `.lrc` or LRCLIB, as the server finds them. */
+// The playing track's lyrics, from its tags, a sidecar `.lrc` or LRCLIB, as the server finds them.
 export const LyricsPanel = ({ trackId }: LyricsPanelProps) => {
   const lyrics = useQuery(lyricsQuery(trackId))
   const Read: ComponentType<LyricsReadProps> = LYRICS_READS[lyrics.status]

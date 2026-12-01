@@ -13,17 +13,17 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
  */
 export const WHEN_FULL = { allow: 'allow', overflow: 'overflow' } as const
 
-/** How many requests one client may make in each window of `windowMs`, and how many clients are counted at once. */
+// How many requests one client may make in each window of `windowMs`, and how many clients are counted at once.
 export type RateLimit = {
   limit: number
   windowMs: number
-  /** The most clients this tier counts at once; at about a hundred bytes each, 10,000 is a megabyte. */
+  // The most clients this tier counts at once; at about a hundred bytes each, 10,000 is a megabyte.
   maxKeys: number
 } & (
   | { whenFull: typeof WHEN_FULL.allow }
   | {
       whenFull: typeof WHEN_FULL.overflow
-      /** The requests every client past `maxKeys` may make together in a window. */
+      // The requests every client past `maxKeys` may make together in a window.
       overflowLimit: number
     }
 )
@@ -44,7 +44,7 @@ export type RateVerdict =
   | { verdict: typeof RATE_VERDICTS.limited; retryAfterS: number }
   | { verdict: typeof RATE_VERDICTS.overflowed; retryAfterS: number }
 
-/** What a refusal says, by whose budget ran out. */
+// What a refusal says, by whose budget ran out.
 export const TOO_MANY_MESSAGES = {
   address: 'Too many requests.',
   account: 'Too many requests for this account.',
@@ -94,7 +94,7 @@ export class RequestCounts {
 
   constructor(private readonly rate: RateLimit) {}
 
-  /** How many keys are counted now. */
+  // How many keys are counted now.
   get size(): number {
     return this.windows.size
   }
@@ -117,7 +117,7 @@ export class RequestCounts {
     return ALLOWED
   }
 
-  /** Drops the windows at the front that have ended, while the map is full, and says whether it still is. */
+  // Drops the windows at the front that have ended, while the map is full, and says whether it still is.
   private isFull({ now }: DropEndedProps): boolean {
     const [first] = this.windows
     if (first === undefined || this.windows.size < this.rate.maxKeys) return false
@@ -127,7 +127,7 @@ export class RequestCounts {
     return this.isFull({ now })
   }
 
-  /** A client the full map has no room for: uncounted, or counted with every other in the shared window. */
+  // A client the full map has no room for: uncounted, or counted with every other in the shared window.
   private overflowHit({ now }: DropEndedProps): RateVerdict {
     if (this.rate.whenFull === WHEN_FULL.allow) return ALLOWED
     if (now >= this.overflow.endsAt) this.overflow = { endsAt: now + this.rate.windowMs, count: 0 }
@@ -146,11 +146,11 @@ type ClientOfProps<Tier extends string> = { request: FastifyRequest; tier: Tier 
 
 type LimitRequestsProps<Tier extends string> = {
   fastify: FastifyInstance
-  /** Each tier's budget, counted apart in a map of its own, so one tier's requests never spend another's. */
+  // Each tier's budget, counted apart in a map of its own, so one tier's requests never spend another's.
   limits: Readonly<Record<Tier, RateLimit>>
-  /** Which tier a request is counted in, or null for one this hook never counts. */
+  // Which tier a request is counted in, or null for one this hook never counts.
   tierOf: (request: FastifyRequest) => Tier | null
-  /** Who a request is counted against in its tier: the client's address, as far as the server trusts it. */
+  // Who a request is counted against in its tier: the client's address, as far as the server trusts it.
   clientOf: (props: ClientOfProps<Tier>) => Promise<string>
   now: () => number
 }

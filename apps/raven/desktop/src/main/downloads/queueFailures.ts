@@ -25,7 +25,7 @@ import { HTTP_STATUSES, isServerErrorStatus } from '@shared/http'
 type FetchFailure = Extract<FetchOutcome, { ok: false }>
 type AccessRefusal = Extract<AccessOutcome, { ok: false }>
 
-/** An account refusal of a run, as the server said it or as the sign-in ending stands for. */
+// An account refusal of a run, as the server said it or as the sign-in ending stands for.
 const accountFailure = (refusal: AccountRefusal): Failure => ({
   reason: FAIL_REASONS.account,
   refusal,
@@ -34,11 +34,11 @@ const accountFailure = (refusal: AccountRefusal): Failure => ({
 type CreateQueueFailuresProps = {
   store: DownloadsStore
   runs: QueueRuns
-  /** The files the outage retry requeued, until they fail, finish or the viewer acts on them. */
+  // The files the outage retry requeued, until they fail, finish or the viewer acts on them.
   retried: Set<string>
-  /** Lets go of the media origin picked, so the next file probes again. */
+  // Lets go of the media origin picked, so the next file probes again.
   forgetOrigin: () => void
-  /** A file now waits on an outage, so the outage retry is armed. */
+  // A file now waits on an outage, so the outage retry is armed.
   onOutage: () => void
   onFailed: (entry: DownloadEntry) => void
   warn: (message: string) => void
@@ -46,13 +46,13 @@ type CreateQueueFailuresProps = {
 
 export type QueueFailures = {
   failEntry: (input: FailEntryProps) => void
-  /** The sign-in ended under each of `downloadIds`: each fails, its bytes kept, and the page hears of it. */
+  // The sign-in ended under each of `downloadIds`: each fails, its bytes kept, and the page hears of it.
   failSignedOut: (downloadIds: readonly string[]) => void
-  /** Fails or pauses the file for why its access could not be read. */
+  // Fails or pauses the file for why its access could not be read.
   settleAccess: (input: SettleAccessProps) => void
-  /** Fails or pauses the file for why its fetch stopped short. */
+  // Fails or pauses the file for why its fetch stopped short.
   settleFetch: (input: SettleFetchProps) => void
-  /** The disk is full: the file fails, and the files of its group still waiting wait paused. */
+  // The disk is full: the file fails, and the files of its group still waiting wait paused.
   failForSpace: (entry: DownloadEntry) => void
 }
 
@@ -78,7 +78,7 @@ export const createQueueFailures = ({
   onFailed,
   warn,
 }: CreateQueueFailuresProps): QueueFailures => {
-  /** Tells the page of a file that failed, unless it failed again of an outage it was told of. */
+  // Tells the page of a file that failed, unless it failed again of an outage it was told of.
   const told = (downloadId: string): void => {
     const entry = entryById({ state: store.read(), downloadId })
     const isRetried = retried.delete(downloadId)
@@ -93,7 +93,7 @@ export const createQueueFailures = ({
     told(entry.downloadId)
   }
 
-  /** The other files of the entry's group the queue still has to do. */
+  // The other files of the entry's group the queue still has to do.
   const groupMatesOf = (entry: DownloadEntry): DownloadEntry[] =>
     store
       .read()
@@ -124,14 +124,14 @@ export const createQueueFailures = ({
 
   type PauseOthersProps = { entry: DownloadEntry; reason: PauseReason }
 
-  /** Every other waiting or running file waits paused for `reason`. */
+  // Every other waiting or running file waits paused for `reason`.
   const pauseOthers = ({ entry, reason }: PauseOthersProps): void => {
     runs.saveBytes(EVERY_RUN)
     store.update((state) => pauseUnderWay({ state, reason }))
     runs.stop(({ downloadId }) => downloadId !== entry.downloadId).catch(() => undefined)
   }
 
-  /** The server locked its library again: every file waits paused, running ones too. */
+  // The server locked its library again: every file waits paused, running ones too.
   const relock = (entry: DownloadEntry): void => {
     pauseOthers({ entry, reason: PAUSE_REASONS.relocked })
     warn(`${SERVER_NAME} locked ${loggable(entry.label)}'s library again`)
@@ -148,7 +148,7 @@ export const createQueueFailures = ({
     warn(`Raven could not reach ${SERVER_NAME} for ${loggable(entry.label)}`)
   }
 
-  /** Fails each of `downloadIds` for the account, its bytes kept, and stops the ones that run. */
+  // Fails each of `downloadIds` for the account, its bytes kept, and stops the ones that run.
   const failRuns = ({ downloadIds, refusal }: FailRunsProps): void => {
     const isPicked: RunPick = ({ downloadId }) => downloadIds.includes(downloadId)
     runs.saveBytes(isPicked)
@@ -202,7 +202,7 @@ export const createQueueFailures = ({
     }
   }
 
-  /** The origin picked may be the one that went away; the next file probes again. */
+  // The origin picked may be the one that went away; the next file probes again.
   const outage = (entry: DownloadEntry): void => {
     forgetOrigin()
     failUnreachable(entry)
@@ -210,7 +210,7 @@ export const createQueueFailures = ({
 
   type SettleStatusProps = { entry: DownloadEntry; status: number }
 
-  /** What any other status means: a proxy in front of a restarting server answers 5xx, an outage. */
+  // What any other status means: a proxy in front of a restarting server answers 5xx, an outage.
   const settleStatus = ({ entry, status }: SettleStatusProps): void => {
     if (isServerErrorStatus(status)) {
       outage(entry)

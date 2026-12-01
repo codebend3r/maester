@@ -73,7 +73,7 @@ const SagaDeck = ({ saga, to }: SagaDeckProps) => {
 
 type SagaDecksProps = { libraryId: number; sagas: readonly Saga[] }
 
-/** A library's sagas side by side, each a deck. */
+// A library's sagas side by side, each a deck.
 export const SagaDecks = ({ libraryId, sagas }: SagaDecksProps) => (
   <ul className={styles.decks}>
     {sagas.map((saga) => (

@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { MAC_ENTITLEMENTS } from '@shared/desktop/build'
 
-/*
+/**
  * The tested half of forge.config.ts. Forge loads its config with jiti, which does not read
  * tsconfig `paths`, so this file imports nothing from the project.
  */
@@ -14,7 +14,7 @@ const PLATFORMS = { darwin: 'darwin' } as const satisfies Record<string, NodeJS.
  */
 export const WEB_DIST = join('..', 'web', 'dist')
 
-/** What the dmg is named by: `raven-player-<version>-<arch>.dmg`. */
+// What the dmg is named by: `raven-player-<version>-<arch>.dmg`.
 export const DMG_FILE_STEM = 'raven-player'
 
 /**
@@ -36,10 +36,10 @@ export const FONTS = join('resources', 'fonts')
  */
 export const APP_ICON = join('resources', 'icon')
 
-/** The icon Squirrel's setup exe carries, which needs the `.ico` by its full name. */
+// The icon Squirrel's setup exe carries, which needs the `.ico` by its full name.
 export const WINDOWS_ICON = `${APP_ICON}.ico`
 
-/** The packager's paths for what goes in the asar. */
+// The packager's paths for what goes in the asar.
 const PACKAGED_PATHS = { project: '', manifest: '/package.json', dist: '/dist' } as const
 
 export const FUSES = {
@@ -51,7 +51,7 @@ export const FUSES = {
   EnableCookieEncryption: true,
 } as const
 
-/** Each file of the app signs with the entitlements a Developer ID build needs, the camera's among them. */
+// Each file of the app signs with the entitlements a Developer ID build needs, the camera's among them.
 type MacSign = { identity: string; optionsForFile: () => { entitlements: string } }
 
 export type Signing = { osxSign?: MacSign; osxNotarize?: { keychainProfile: string } }

@@ -29,7 +29,7 @@ import { useSplits } from '@/lib/useSplits'
 
 type PosterProps = { entry: PosterEntry }
 
-/** The card's poster, opening its page. */
+// The card's poster, opening its page.
 const Poster = ({ entry }: PosterProps) => (
   <Link
     {...cardLink({ media: entry.media, hasPages: true })}
@@ -43,7 +43,7 @@ const Poster = ({ entry }: PosterProps) => (
 
 type FileRowProps = { file: DuplicateFile }
 
-/** One file: the cut its name reads as, its facts and name, and, with the admin lock off, Delete. */
+// One file: the cut its name reads as, its facts and name, and, with the admin lock off, Delete.
 const FileRow = ({ file: { media, cut } }: FileRowProps) => {
   const [confirming, setConfirming] = useState(false)
   return (
@@ -74,7 +74,7 @@ const FileRow = ({ file: { media, cut } }: FileRowProps) => {
 
 type FilesProps = { card: DuplicateCard }
 
-/** A card's files, best first. */
+// A card's files, best first.
 const Files = ({ card }: FilesProps) => (
   <ul className={styles.files} aria-label={DUPLICATES_COPY.files}>
     {card.files.map((file) => (
@@ -89,7 +89,7 @@ type SplitsProps = {
   onSplit: (how: SplitHow) => void
 }
 
-/** The two ways to split a card of several files, and a word on whether Smart split apart can tell its files apart. */
+// The two ways to split a card of several files, and a word on whether Smart split apart can tell its files apart.
 const Splits = ({ card, busy, onSplit }: SplitsProps) => {
   const canTellApart = canSplitByCut(card.files)
   return (
@@ -117,14 +117,14 @@ type OnSplitProps = { mediaId: number; how: SplitHow }
 
 type MovieDuplicateProps = {
   movie: Duplicate
-  /** The movie's first card: its own while it is not split. */
+  // The movie's first card: its own while it is not split.
   own: DuplicateCard
   busy: boolean
   onSplit: (split: OnSplitProps) => void
   onJoin: () => void
 }
 
-/** A movie's cards once split, or the one card its files share. */
+// A movie's cards once split, or the one card its files share.
 const CARD_LAYOUTS = { split: 'split', shared: 'shared' } as const
 
 type CardLayout = (typeof CARD_LAYOUTS)[keyof typeof CARD_LAYOUTS]
@@ -133,7 +133,7 @@ type CardsProps = Omit<MovieDuplicateProps, 'onJoin'>
 
 type SplitCardsProps = CardsProps
 
-/** Each card under its own title, any that still holds several files splittable again. */
+// Each card under its own title, any that still holds several files splittable again.
 const SplitCards = ({ movie, busy, onSplit }: SplitCardsProps) => (
   <ul className={styles.cards} aria-label={DUPLICATES_COPY.cards}>
     {movie.cards.map((card) => (
@@ -160,7 +160,7 @@ const SplitCards = ({ movie, busy, onSplit }: SplitCardsProps) => (
 
 type SharedCardProps = CardsProps
 
-/** The one card's files, and the ways to split it. */
+// The one card's files, and the ways to split it.
 const SharedCard = ({ own, busy, onSplit }: SharedCardProps) => (
   <div className={styles.cards}>
     <Files card={own} />

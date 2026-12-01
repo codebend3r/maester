@@ -3,7 +3,7 @@ import { sizeWindow } from '@tooling/web/viewport'
 
 export { moveOnScreen, reported, startOnScreen } from '@tooling/web/intersection'
 
-/*
+/**
  * happy-dom's IntersectionObserver never reports, so no picture that waits for the screen would
  * ever load. The fake reports every element it is given as on the screen, as a page short enough
  * to show it all would, unless a test says otherwise (`startOnScreen`, `moveOnScreen`).

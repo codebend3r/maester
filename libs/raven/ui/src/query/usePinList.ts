@@ -4,18 +4,18 @@ import { afterPins } from '@/query/invalidate'
 import { mutationKeys } from '@/query/queryClient'
 import { type PinsReader, type SetPins, usePinsWrite } from '@/query/usePinsWrite'
 
-/** The account's whole list after a change, from the list before it. */
+// The account's whole list after a change, from the list before it.
 type PinsChange = (pins: readonly LibraryPin[]) => LibraryPin[]
 
-/** A pin and the one shown beside it that it moves past. */
+// A pin and the one shown beside it that it moves past.
 type PinSwap = { pin: PinRef; past: PinRef }
 
-/** What an account can do to its list of pins, and why the last change was refused. */
+// What an account can do to its list of pins, and why the last change was refused.
 export type PinList = {
-  /** Moves a pin past the one shown beside it. */
+  // Moves a pin past the one shown beside it.
   move: (swap: PinSwap) => void
   unpin: (pin: PinRef) => void
-  /** Puts the account back on the owner's pins, which it then follows. */
+  // Puts the account back on the owner's pins, which it then follows.
   reset: () => void
   isResetting: boolean
   failure: Error | null

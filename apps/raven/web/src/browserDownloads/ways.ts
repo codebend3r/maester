@@ -8,32 +8,32 @@ import {
   videoCodecString,
 } from '@raven/core'
 
-/** The bytes a browser keeps of a video: its own file, or one of the server's two copies. */
+// The bytes a browser keeps of a video: its own file, or one of the server's two copies.
 export const DOWNLOAD_WAYS = { file: 'file', copy: 'copy', sdr: 'sdr' } as const
 
 export type DownloadWay = (typeof DOWNLOAD_WAYS)[keyof typeof DOWNLOAD_WAYS]
 
-/** The copy the server makes for a way; the original file needs none. */
+// The copy the server makes for a way; the original file needs none.
 export const VARIANT_OF = {
   [DOWNLOAD_WAYS.file]: null,
   [DOWNLOAD_WAYS.copy]: DEVICE_DOWNLOAD_VARIANTS.copy,
   [DOWNLOAD_WAYS.sdr]: DEVICE_DOWNLOAD_VARIANTS.sdr,
 } as const satisfies Record<DownloadWay, DeviceDownloadVariant | null>
 
-/** Both copies are MP4s, whatever the original's container. */
+// Both copies are MP4s, whatever the original's container.
 export const COPY_EXTENSION = 'mp4'
 
-/** What a browser is asked whether it plays: an MP4 of one video codec. */
+// What a browser is asked whether it plays: an MP4 of one video codec.
 const mp4Of = (codec: string): string => `video/mp4; codecs="${codec}"`
 
-/*
+/**
  * A Dolby Vision only title is profile 5. The index keeps no level, so the browser is asked about
  * a representative one, 4K at 24 frames, as `videoCodecString` asks about a representative
  * profile: a device that decodes it decodes the lower ones.
  */
 const DOLBY_VISION_MIME = mp4Of(dolbyVisionCodecString({ profile: 5, level: 6 }))
 
-/** Whether this browser keeps a Dolby Vision only title: only where it says it plays `dvh1` (Safari on hardware that does). */
+// Whether this browser keeps a Dolby Vision only title: only where it says it plays `dvh1` (Safari on hardware that does).
 export const keepsDolbyVision = (canPlay: CanPlay): boolean => canPlay(DOLBY_VISION_MIME)
 
 type DownloadWayOfProps = { media: MediaItem; canPlay: CanPlay }

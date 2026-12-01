@@ -4,9 +4,9 @@ import type { Size, TokenStyle } from '@/theme/tokens'
 import styles from '@/components/LoadingMark/LoadingMark.module.scss'
 
 type LoadingMarkProps = {
-  /** How wide the bird is drawn; the ring turns around it. */
+  // How wide the bird is drawn; the ring turns around it.
   size: Size
-  /** What is loading, said aloud; "Loading" when left out. */
+  // What is loading, said aloud; "Loading" when left out.
   label?: string
 }
 

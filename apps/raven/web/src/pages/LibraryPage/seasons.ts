@@ -8,7 +8,7 @@ export type SeasonEntry = { show: ItemSummary; season: number; episodes: MediaIt
 
 type SeasonsOfProps = { shows: readonly ShowEntry[]; files: readonly MediaItem[] }
 
-/** Specials (season 0) go after a show's numbered seasons. */
+// Specials (season 0) go after a show's numbered seasons.
 const seasonRank = (season: number): number => (season === 0 ? Number.POSITIVE_INFINITY : season)
 
 const episodeOf = (file: MediaItem): number => file.item?.episode ?? 0
@@ -39,6 +39,6 @@ export const seasonsOf = ({ shows, files }: SeasonsOfProps): SeasonEntry[] => {
   )
 }
 
-/** What Play starts in a season: its first episode not yet watched, else its first. */
+// What Play starts in a season: its first episode not yet watched, else its first.
 export const seasonNext = ({ episodes }: SeasonEntry): MediaItem | undefined =>
   episodes.find((episode) => !episode.watched) ?? episodes.at(0)

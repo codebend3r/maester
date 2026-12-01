@@ -7,36 +7,36 @@ import type {
 } from '@/markers/fingerprintMatch'
 import type { FoundRun, SeasonEpisode } from '@/markers/seasonMatch'
 
-/** The regions of a file detection listens to and keeps fingerprints of: from its start, or up to its end. */
+// The regions of a file detection listens to and keeps fingerprints of: from its start, or up to its end.
 export const REGIONS = { head: 'head', tail: 'tail' } as const
 
 export type Region = (typeof REGIONS)[keyof typeof REGIONS]
 
-/** One file of a season, as the detectors read it. */
+// One file of a season, as the detectors read it.
 export type SeasonFile = {
   id: number
   path: string
   duration: number
-  /** Where the file's chapters start, in seconds. */
+  // Where the file's chapters start, in seconds.
   chapterStarts: readonly number[]
 }
 
-/** What a detector found in a season: a marker per file, and the files whose audio could not be read. */
+// What a detector found in a season: a marker per file, and the files whose audio could not be read.
 export type SeasonMarkers = { markers: Map<number, Marker>; failed: Set<number> }
 
-/** What each season detector takes. */
+// What each season detector takes.
 export type SeasonDetectorInput = {
   files: readonly SeasonFile[]
-  /** The fingerprints kept of the detector's region, by file. */
+  // The fingerprints kept of the detector's region, by file.
   kept: ReadonlyMap<number, KeptFingerprint>
   tools: FingerprintTools
-  /** Told each fingerprint made, to keep it. */
+  // Told each fingerprint made, to keep it.
   onMade: (made: MadeFingerprint) => void
-  /** The files whose markers are wanted; the rest only lend their audio. All, when left out. */
+  // The files whose markers are wanted; the rest only lend their audio. All, when left out.
   only?: ReadonlySet<number>
 }
 
-/** Where in a file to listen: for how long, and where a stretch of a given length starts. */
+// Where in a file to listen: for how long, and where a stretch of a given length starts.
 export type ListenWindow = { seconds: number; startOf: (seconds: number) => number }
 
 type HearProps = {
@@ -76,10 +76,10 @@ type HearSeasonProps = Omit<SeasonDetectorInput, 'only'> & {
   windowOf: (file: SeasonFile) => ListenWindow
 }
 
-/** The season heard: each file's fingerprint over its window, and the files that could not be read. */
+// The season heard: each file's fingerprint over its window, and the files that could not be read.
 export type HeardSeason = { heard: SeasonEpisode[]; failed: Set<number> }
 
-/** Each file heard in turn, one ffmpeg at a time, so a season never floods a NAS share with reads. */
+// Each file heard in turn, one ffmpeg at a time, so a season never floods a NAS share with reads.
 export const hearSeason = ({
   files,
   kept,
@@ -104,7 +104,7 @@ export const hearSeason = ({
     Promise.resolve({ heard: [], failed: new Set() }),
   )
 
-/** A run matched in a file, to place as a marker. */
+// A run matched in a file, to place as a marker.
 export type PlacedRun = { run: FoundRun; file: SeasonFile }
 
 type MarkersOfProps = {
@@ -114,7 +114,7 @@ type MarkersOfProps = {
   markerOf: (placed: PlacedRun) => Marker
 }
 
-/** Each wanted file's run as a marker. */
+// Each wanted file's run as a marker.
 export const markersOf = ({ files, found, only, markerOf }: MarkersOfProps): Map<number, Marker> =>
   files.reduce((done, file) => {
     const run = found.get(file.id)

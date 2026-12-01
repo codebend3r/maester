@@ -11,7 +11,7 @@ type NativeStageProps = {
   onFailure: (message: string) => void
 }
 
-/** The stage for a player in another process: the picture is its own surface under a transparent page. */
+// The stage for a player in another process: the picture is its own surface under a transparent page.
 export const NativeStage = ({ engine, onBack, onFailure }: NativeStageProps) => {
   const fullscreen = useFullscreen()
   const native = useNativeEngine({

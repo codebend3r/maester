@@ -1,25 +1,25 @@
 import { type MediaItem, SESSION_KINDS, type ViewingSession } from '@/contract'
 import { type WatchLink, watchLink } from '@/itemLinks'
 
-/** The session's videos around the one playing: those before it, oldest first, and those after. */
+// The session's videos around the one playing: those before it, oldest first, and those after.
 export type SessionOrder = { before: readonly MediaItem[]; after: readonly MediaItem[] }
 
 type SessionOrderOfProps = {
   media: MediaItem
   session: ViewingSession
-  /** What the link says played before this one, for a session with no order of its own. */
+  // What the link says played before this one, for a session with no order of its own.
   played: readonly MediaItem[]
-  /** A queue's videos after this one. */
+  // A queue's videos after this one.
   upNext: readonly MediaItem[]
-  /** The session's videos in its own order (a season's episodes, a saga's films); null while unknown or with none. */
+  // The session's videos in its own order (a season's episodes, a saga's films); null while unknown or with none.
   ordered: readonly MediaItem[] | null
-  /** What the server says plays next; null with nothing, or for a queue. */
+  // What the server says plays next; null with nothing, or for a queue.
   found: MediaItem | null
 }
 
 type IsSameTitleProps = { one: MediaItem; other: MediaItem }
 
-/** Whether two files play the same title: the same file, or two versions of one episode or film. */
+// Whether two files play the same title: the same file, or two versions of one episode or film.
 const isSameTitle = ({ one, other }: IsSameTitleProps): boolean =>
   one.id === other.id || (one.item != null && other.item != null && one.item.id === other.item.id)
 
@@ -46,7 +46,7 @@ export const sessionOrderOf = ({
   return { before: ordered.slice(0, at), after: after.length > 0 ? after : drawn }
 }
 
-/** The sessions whose order rides in the link, since no server keeps it. */
+// The sessions whose order rides in the link, since no server keeps it.
 const CARRIED: ReadonlySet<ViewingSession['kind']> = new Set([
   SESSION_KINDS.queue,
   SESSION_KINDS.shuffle,
@@ -62,11 +62,11 @@ type QueueStopsOfProps = {
   media: MediaItem
   session: ViewingSession
   order: SessionOrder
-  /** The session a queue was dealt from inside the player; null for any other. */
+  // The session a queue was dealt from inside the player; null for any other.
   shuffledFrom: ViewingSession | null
 }
 
-/** A video of the queue and the link that plays it in this session. */
+// A video of the queue and the link that plays it in this session.
 export type QueueStop = { media: MediaItem; link: WatchLink; isCurrent: boolean }
 
 /**

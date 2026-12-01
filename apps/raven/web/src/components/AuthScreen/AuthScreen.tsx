@@ -9,19 +9,19 @@ import { HOME_PATH, signInPath } from '@/lib/authRoutes'
 import { AUTH_SCREEN_COPY } from '@/components/AuthScreen/copy'
 import styles from '@/components/AuthScreen/AuthScreen.module.scss'
 
-/** Who an auth page is for. Anyone else is sent where they belong. */
+// Who an auth page is for. Anyone else is sent where they belong.
 export const AUDIENCES = {
-  /** Sign in, sign up, check email and forgot password. */
+  // Sign in, sign up, check email and forgot password.
   signedOut: 'signedOut',
-  /** An email link, which works whoever opens it, and the new password it leads to. */
+  // An email link, which works whoever opens it, and the new password it leads to.
   anyone: 'anyone',
-  /** An account waiting for approval, or whose access was removed. */
+  // An account waiting for approval, or whose access was removed.
   waiting: 'waiting',
 } as const
 
 type Audience = (typeof AUDIENCES)[keyof typeof AUDIENCES]
 
-/** Where the server has answered about the visitor; loading, failures and accounts off are the screen's own. */
+// Where the server has answered about the visitor; loading, failures and accounts off are the screen's own.
 type Answered = Extract<
   AccessKind,
   | typeof ACCESS_KINDS.signedOut
@@ -43,7 +43,7 @@ const ADMITTED: Record<Audience, readonly Answered[]> = {
   [AUDIENCES.waiting]: [ACCESS_KINDS.pending, ACCESS_KINDS.revoked, ACCESS_KINDS.suspended],
 }
 
-/** Where a visitor a page does not admit belongs, by where the server says they stand. */
+// Where a visitor a page does not admit belongs, by where the server says they stand.
 const DESTINATIONS = {
   [ACCESS_KINDS.signedOut]: () => signInPath({ returnTo: HOME_PATH }),
   [ACCESS_KINDS.pending]: () => AUTH_ROUTES.pending,
@@ -98,7 +98,7 @@ const Unreachable = ({ isCentered }: ScreenViewProps) => (
   </Frame>
 )
 
-/** Whether a page lets in the visitor the server has answered about. */
+// Whether a page lets in the visitor the server has answered about.
 const ADMISSIONS = {
   admitted: 'admitted',
   sent: 'sent',
@@ -115,7 +115,7 @@ const ADMISSION_VIEWS = {
   [ADMISSIONS.sent]: ({ to }: AdmissionViewProps) => <Navigate replace to={to} />,
 } as const satisfies Record<Admission, ComponentType<AdmissionViewProps>>
 
-/** The page for a visitor the server has answered about: its own, or a way on to where they belong. */
+// The page for a visitor the server has answered about: its own, or a way on to where they belong.
 const answeredView =
   (kind: Answered) =>
   ({ audience, approvedTo, isCentered, children }: ScreenViewProps) => {

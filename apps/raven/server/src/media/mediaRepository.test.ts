@@ -200,7 +200,7 @@ describe("listing a TV library's shows", () => {
     episodes: ReadonlyArray<[number, number]>
   }
 
-  /** A show with an episode file for each `[season, episode]`. */
+  // A show with an episode file for each `[season, episode]`.
   const addShow = ({ title, episodes }: AddShowProps): number => {
     const { metadata } = repositories(database.get())
     const index = new MediaIndex(database.get())
@@ -656,7 +656,7 @@ describe('what is watched, card by card', () => {
     saga?: FetchedSaga | null
   }
 
-  /** A movie with a file for each height, best first once listed. */
+  // A movie with a file for each height, best first once listed.
   const addMovie = ({
     title,
     heights,
@@ -676,7 +676,7 @@ describe('what is watched, card by card', () => {
     count: number
   }
 
-  /** A show whose episodes are numbered 1 to `count`; `shared` is one file holding episodes 1 and 2. */
+  // A show whose episodes are numbered 1 to `count`; `shared` is one file holding episodes 1 and 2.
   const addShow = ({ title, count }: AddShowProps): { showId: number; episodeIds: number[] } => {
     const { metadata } = repositories(database.get())
     const showId = metadata.save({ item: fetched({ type: 'show', tmdbId: title, title }) })

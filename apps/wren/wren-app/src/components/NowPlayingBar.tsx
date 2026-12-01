@@ -15,7 +15,7 @@ import { SIZE, SPACE, FORM_FACTORS, type FormFactor } from '@/theme/wrenTokens'
 import { TrackCoverMenu } from '@/ui/CoverMenu'
 import { MiniPlayer } from '@/ui/MiniPlayer'
 
-/** Where a bar is drawn: above the tab bar on a tab, at the foot of a page the stack opened. */
+// Where a bar is drawn: above the tab bar on a tab, at the foot of a page the stack opened.
 export const BAR_PLACES = { tabs: CHROMES.tabs, page: CHROMES.page } as const
 
 type BarPlace = (typeof BAR_PLACES)[keyof typeof BAR_PLACES]
@@ -35,7 +35,7 @@ const HAS_MINI_PLAYER = {
   [FORM_FACTORS.tablet]: false,
 } as const satisfies Record<FormFactor, boolean>
 
-/*
+/**
  * Whether the bar in `place` shows: on a phone, in the place the screen has; never on sign-in
  * or Now Playing, nor on a tablet, which has its player bar.
  */

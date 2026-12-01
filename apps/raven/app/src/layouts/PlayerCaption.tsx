@@ -6,13 +6,13 @@ import { captionSizeOf } from '@/player/captionLook'
 import { SIZES } from '@/theme/appTheme'
 import { pictureStyles } from '@/theme/useTheme'
 
-/** How thick the dark outline around the letters is, as a share of the caption's size. */
+// How thick the dark outline around the letters is, as a share of the caption's size.
 const OUTLINE_SHARE = 0.06
 
-/** The thinnest outline drawn, so a small caption still reads on a bright picture. */
+// The thinnest outline drawn, so a small caption still reads on a bright picture.
 const OUTLINE_MIN = 1.5
 
-/*
+/**
  * React Native's Text has no stroke, so the outline is the caption drawn again in the edge
  * colour, nudged one outline width each way round the compass, behind the coloured letters.
  * Android TV's ExoPlayer draws the same outline natively.
@@ -28,10 +28,10 @@ const OUTLINE_DIRECTIONS = [
   { x: 1, y: 1 },
 ] as const
 
-/** A styled run of a cue with a key of its own among the cue's runs. */
+// A styled run of a cue with a key of its own among the cue's runs.
 type KeyedRun = CueRun & { key: string }
 
-/** A cue's styled runs, each keyed by where it starts in the cue's text. */
+// A cue's styled runs, each keyed by where it starts in the cue's text.
 const keyedRuns = (text: string): KeyedRun[] =>
   cueRuns(text)
     .filter((run) => run.text !== '')
@@ -45,11 +45,11 @@ const keyedRuns = (text: string): KeyedRun[] =>
 
 type CaptionTextProps = {
   caption: string
-  /** This device's subtitle size and colour, the same for every video it plays. */
+  // This device's subtitle size and colour, the same for every video it plays.
   look: CaptionStyle
-  /** The size a medium caption stands at on this screen; a TV's is sized to it. */
+  // The size a medium caption stands at on this screen; a TV's is sized to it.
   baseSize?: number
-  /** How wide a line runs before it wraps; a TV's spans the picture, as ExoPlayer's does. */
+  // How wide a line runs before it wraps; a TV's spans the picture, as ExoPlayer's does.
   maxWidth?: DimensionValue
 }
 

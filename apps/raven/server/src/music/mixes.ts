@@ -15,16 +15,16 @@ import { MusicRepository } from '@/music/musicRepository'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** How many tracks a mix holds at most, the fewest it is listed with, and how many albums Home's rows show. */
+// How many tracks a mix holds at most, the fewest it is listed with, and how many albums Home's rows show.
 export const MIX_LIMITS = { tracks: 50, fewest: 10, recent: 20, covers: 4 } as const
 
-/** How far back heavy rotation and recently added look, and how long rediscover waits. */
+// How far back heavy rotation and recently added look, and how long rediscover waits.
 const WINDOWS_MS = { rotation: 30 * DAY_MS, added: 30 * DAY_MS, rediscover: 90 * DAY_MS } as const
 
-/** Heavy rotation always keeps this many of its most played; the rest of it is dealt by the day. */
+// Heavy rotation always keeps this many of its most played; the rest of it is dealt by the day.
 const ROTATION_CORE = 25
 
-/** Rediscover takes a track played at least this often. */
+// Rediscover takes a track played at least this often.
 const REDISCOVER_PLAYS = 3
 
 /**
@@ -38,13 +38,13 @@ const LISTENS = `FROM plays pl INDEXED BY plays_account
                  JOIN media m ON m.id = pl.media_id
                 WHERE pl.account_id = @account AND pl.kind = @played AND ${LISTENABLE}`
 
-/** Heavy rotation's most played in its window, most first. */
+// Heavy rotation's most played in its window, most first.
 const MOST_PLAYED = `SELECT pl.media_id AS id ${LISTENS} AND pl.played_at >= @since
                       GROUP BY pl.media_id
                       ORDER BY COUNT(*) DESC, MAX(pl.played_at) DESC, pl.media_id
                       LIMIT ${MIX_LIMITS.tracks}`
 
-/** The tracks the account never played by the artists of `@ids`. */
+// The tracks the account never played by the artists of `@ids`.
 const UNPLAYED_BY = `SELECT DISTINCT ta.media_id AS id
                        FROM track_artists ta
                        JOIN media m ON m.id = ta.media_id
@@ -61,7 +61,7 @@ const REDISCOVER = `SELECT pl.media_id AS id ${LISTENS}
                     HAVING COUNT(*) >= ${REDISCOVER_PLAYS} AND MAX(pl.played_at) < @since
                      ORDER BY pl.media_id`
 
-/** Played on `@monthDay` (`MM-DD`) of a year before `@yearStart`'s. */
+// Played on `@monthDay` (`MM-DD`) of a year before `@yearStart`'s.
 const ON_THIS_DAY = `SELECT DISTINCT pl.media_id AS id ${LISTENS}
                        AND substr(pl.played_at, 6, 5) = @monthDay AND pl.played_at < @yearStart
                      ORDER BY pl.media_id`
@@ -129,7 +129,7 @@ export class Mixes {
       .map((row) => row.id)
   }
 
-  /** The media ids `kind` holds today, in no order yet. */
+  // The media ids `kind` holds today, in no order yet.
   private picks({ kind, scope, now }: MixesPicksProps): number[] {
     const since = (ms: number): string => new Date(now - ms).toISOString()
     const dealt = (ids: readonly number[]): number[] =>
@@ -176,7 +176,7 @@ export class Mixes {
     }
   }
 
-  /** The mix of `kind` with its tracks in today's order, or null when it holds too few. */
+  // The mix of `kind` with its tracks in today's order, or null when it holds too few.
   get({ kind, ...scope }: MixesGetProps): MixDetails | null {
     const now = this.clock.now()
     const ids = this.picks({ kind, scope, now })
@@ -187,12 +187,12 @@ export class Mixes {
     return { mix: summaryOf({ kind, tracks }), tracks }
   }
 
-  /** Today's mixes in `MIX_KINDS` order, those with too few tracks left out. */
+  // Today's mixes in `MIX_KINDS` order, those with too few tracks left out.
   list(scope: MixesListProps): MixSummary[] {
     return Object.values(MIX_KINDS).flatMap((kind) => this.get({ kind, ...scope })?.mix ?? [])
   }
 
-  /** The albums the account played last, and those added last, each in a library it sees. */
+  // The albums the account played last, and those added last, each in a library it sees.
   recent(scope: MixesRecentProps): RecentAlbums {
     return {
       played: this.music.albumsInOrder({

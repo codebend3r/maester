@@ -35,7 +35,7 @@ const AI_EXPLAIN_TOOLS: Anthropic.Tool[] = [
   },
 ]
 
-/** The most tokens an explanation may take: two short sentences. */
+// The most tokens an explanation may take: two short sentences.
 const AI_EXPLAIN_MAX_TOKENS = 200
 
 const AI_ALBUM_TOOLS: Anthropic.Tool[] = [
@@ -82,16 +82,16 @@ const AI_SEARCH_TOOLS: Anthropic.Tool[] = [
 
 type AiChoiceOfProps = { input: unknown; offered: ReadonlySet<string> }
 
-/** A Claude choice only when it names one of the releases raven offered. */
+// A Claude choice only when it names one of the releases raven offered.
 export const aiChoiceOf = ({ input, offered }: AiChoiceOfProps): AiAlbumChoice | null => {
   if (!isRecord(input) || !isString(input.mbid) || !isString(input.reason)) return null
   return offered.has(input.mbid) ? { mbid: input.mbid, reason: input.reason.slice(0, 500) } : null
 }
 
-/** The most characters of a title or artist Claude may have raven search for. */
+// The most characters of a title or artist Claude may have raven search for.
 const AI_TERM_MOST = 200
 
-/** The search Claude suggested, when it named an album; its words are trimmed and capped. */
+// The search Claude suggested, when it named an album; its words are trimmed and capped.
 export const aiSearchOf = (input: unknown): SearchTerms | null => {
   if (!isRecord(input) || !isString(input.album)) return null
   const album = input.album.trim().slice(0, AI_TERM_MOST)
@@ -100,16 +100,16 @@ export const aiSearchOf = (input: unknown): SearchTerms | null => {
   return { album, artist: artist === '' ? null : artist }
 }
 
-/** The most characters of each of Claude's sentences raven keeps. */
+// The most characters of each of Claude's sentences raven keeps.
 const AI_SENTENCE_MOST = 200
 
-/** Why an album did not match and how to fix it, as smart match says. */
+// Why an album did not match and how to fix it, as smart match says.
 export type AiExplanation = { reason: string; fix: string }
 
 const sentenceOf = (value: unknown): string =>
   isString(value) ? value.trim().slice(0, AI_SENTENCE_MOST) : ''
 
-/** Claude's reason and fix, each trimmed and capped; null when it gave either empty or none. */
+// Claude's reason and fix, each trimmed and capped; null when it gave either empty or none.
 export const aiExplanationOf = (input: unknown): AiExplanation | null => {
   if (!isRecord(input)) return null
   const reason = sentenceOf(input.reason)
@@ -122,7 +122,7 @@ type AskProps = {
   tools: Anthropic.Tool[]
   name: string
   content: string
-  /** A short answer that needs no thinking: fewer tokens, low effort. */
+  // A short answer that needs no thinking: fewer tokens, low effort.
   isQuick?: boolean
 }
 
@@ -149,7 +149,7 @@ export class AlbumClaude {
     @Inject(AiClient) private readonly ai: AiClient,
   ) {}
 
-  /** One request with one tool Claude must call; the tool's input, or null when it called none or the lookups are spent. */
+  // One request with one tool Claude must call; the tool's input, or null when it called none or the lookups are spent.
   private async ask({ system, tools, name, content, isQuick = false }: AskProps): Promise<unknown> {
     if (!this.ai.take()) return null
     const response = await this.ai.send({
@@ -168,7 +168,7 @@ export class AlbumClaude {
     return call?.input ?? null
   }
 
-  /** Claude's pick among the releases found, when it is clearly one of them. */
+  // Claude's pick among the releases found, when it is clearly one of them.
   async pick({ album, scored }: AlbumClaudePickProps): Promise<Scored | null> {
     if (scored.length === 0) return null
     const offered = new Set(scored.map(({ release }) => release.mbid))
@@ -195,7 +195,7 @@ export class AlbumClaude {
     return scored.find(({ release }) => release.mbid === picked.mbid) ?? null
   }
 
-  /** Smart match's reason the album is unmatched and its fix; null when Claude gave none. */
+  // Smart match's reason the album is unmatched and its fix; null when Claude gave none.
   async explain({ album, closest, facts }: AlbumClaudeExplainProps): Promise<AiExplanation | null> {
     return aiExplanationOf(
       await this.ask({
@@ -208,7 +208,7 @@ export class AlbumClaude {
     )
   }
 
-  /** What Claude says to search for, reading the album's tags, folder and tracks; null when it cannot tell. */
+  // What Claude says to search for, reading the album's tags, folder and tracks; null when it cannot tell.
   async suggest({ album, tracks }: AlbumClaudeSuggestProps): Promise<SearchTerms | null> {
     return aiSearchOf(
       await this.ask({

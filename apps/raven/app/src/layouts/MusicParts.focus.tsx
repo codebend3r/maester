@@ -18,10 +18,10 @@ import { TV_GUTTER, TV_SIZES, tvSize } from '@/theme/tvSizes'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** How wide the words beside a cover run. */
+// How wide the words beside a cover run.
 const WORDS_WIDTH = tvSize(1040)
 
-/** What the TV's music pages share of their look: the page, the words, the plates and the rows. */
+// What the TV's music pages share of their look: the page, the words, the plates and the rows.
 export const useMusicStyles = themedStyles((colours) =>
   StyleSheet.create({
     ground: { flex: 1, backgroundColor: colours.ground },
@@ -127,13 +127,13 @@ const CoverInitial = ({ title }: CoverInitialProps) => {
   )
 }
 
-/** A cover's face: its picture, else its title's first letter. */
+// A cover's face: its picture, else its title's first letter.
 const COVER_FACES = {
   [PICTURE_STATES.shown]: CoverPicture,
   [PICTURE_STATES.missing]: CoverInitial,
 } as const satisfies Record<PictureState, ComponentType<CoverProps>>
 
-/** A square cover, or the title's first letter while there is none. */
+// A square cover, or the title's first letter while there is none.
 export const Cover = ({ cover, title, size }: CoverProps) => {
   const styles = useMusicStyles()
   const Face = COVER_FACES[pictureStateOf(cover)]
@@ -149,9 +149,9 @@ type ActionPlateProps = {
   icon: IconName | null
   text: string | null
   tone: ButtonTone
-  /** Asks the remote's focus as the page opens. */
+  // Asks the remote's focus as the page opens.
   isPreferred: boolean
-  /** Said as selected, for a mark that is on. */
+  // Said as selected, for a mark that is on.
   isOn?: boolean
   onPress: () => void
 }
@@ -207,16 +207,16 @@ export const ActionPlate = ({
 }
 
 type TogglePlateProps = Omit<ActionPlateProps, 'tone' | 'isOn'> & {
-  /** Whether what it switches is on, which fills it in the primary tone and says it selected. */
+  // Whether what it switches is on, which fills it in the primary tone and says it selected.
   isOn: boolean
 }
 
-/** A plate that switches something on or off: filled in the primary tone while on, quiet while off. */
+// A plate that switches something on or off: filled in the primary tone while on, quiet while off.
 export const TogglePlate = ({ isOn, ...plate }: TogglePlateProps) => (
   <ActionPlate {...plate} isOn={isOn} tone={isOn ? BUTTON_TONES.primary : BUTTON_TONES.quiet} />
 )
 
-/** A favourite mark on a plate: the heart, filled in the primary tone while it is on. */
+// A favourite mark on a plate: the heart, filled in the primary tone while it is on.
 export const FavouriteButton = ({ isFavourite, onToggle }: FavouriteButtonProps) => (
   <TogglePlate
     icon={APP_ICONS.heart}
@@ -229,15 +229,15 @@ export const FavouriteButton = ({ isFavourite, onToggle }: FavouriteButtonProps)
 )
 
 type FocusRowProps = {
-  /** What it is called aloud. */
+  // What it is called aloud.
   label: string
-  /** Said as selected: the track or chapter playing. */
+  // Said as selected: the track or chapter playing.
   isSelected: boolean
   onPress: () => void
   children: ReactNode
 }
 
-/** A row the remote moves down to and presses, ringed and lifted while focused. */
+// A row the remote moves down to and presses, ringed and lifted while focused.
 export const FocusRow = ({ label, isSelected, onPress, children }: FocusRowProps) => {
   const { settle } = useOpeningFocus()
   const styles = useMusicStyles()

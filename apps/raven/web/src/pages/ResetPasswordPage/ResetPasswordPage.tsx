@@ -86,7 +86,7 @@ const RESET_VIEWS = {
 
 type ResetViewKeyOfProps = { isUpdated: boolean; isRecovery: boolean }
 
-/** Home once the password is updated; a visit that no recovery link made goes to ask for one. */
+// Home once the password is updated; a visit that no recovery link made goes to ask for one.
 const resetViewKeyOf = ({ isUpdated, isRecovery }: ResetViewKeyOfProps): ResetViewKey => {
   if (isUpdated) return RESET_VIEW_KEYS.updated
   if (!isRecovery) return RESET_VIEW_KEYS.unrecovered

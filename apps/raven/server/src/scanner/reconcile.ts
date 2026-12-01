@@ -1,7 +1,7 @@
 import { groupBy } from '@/groupBy'
 import type { FoundFile } from '@/scanner/walk'
 
-/** What the scanner compares against the disk to find new, changed, moved and gone files. */
+// What the scanner compares against the disk to find new, changed, moved and gone files.
 export type IndexedFile = {
   id: number
   size: number
@@ -9,28 +9,28 @@ export type IndexedFile = {
   probed: boolean
 }
 
-/** What a look at the disk changes in the index. */
+// What a look at the disk changes in the index.
 export type Reconciled = {
-  /** New to the index. */
+  // New to the index.
   added: FoundFile[]
-  /** Renamed or moved: an indexed file's size and modification time, under a new path. */
+  // Renamed or moved: an indexed file's size and modification time, under a new path.
   moved: Array<{ id: number; file: FoundFile }>
-  /** Replaced in place: the same path with a new size or modification time. */
+  // Replaced in place: the same path with a new size or modification time.
   changed: Array<{ id: number; file: FoundFile }>
-  /** Indexed, and no longer there. */
+  // Indexed, and no longer there.
   gone: number[]
-  /** Unchanged, but never probed: a probe timed out last time. */
+  // Unchanged, but never probed: a probe timed out last time.
   unprobed: Array<{ id: number; path: string }>
 }
 
 type IdentityProps = { size: number; mtimeMs: number }
 
-/** A rename keeps both, so two files sharing them are taken for one. */
+// A rename keeps both, so two files sharing them are taken for one.
 const identity = ({ size, mtimeMs }: IdentityProps): string => `${size}:${mtimeMs}`
 
 type IsReplacedProps = { indexed: IndexedFile; file: FoundFile }
 
-/** Still at its path, but with a new size or modification time. */
+// Still at its path, but with a new size or modification time.
 const isReplaced = ({ indexed, file }: IsReplacedProps): boolean =>
   indexed.size !== file.size || indexed.mtimeMs !== file.mtimeMs
 
@@ -77,6 +77,6 @@ export const reconcile = ({ known, found }: ReconcileProps): Reconciled => {
   }
 }
 
-/** Whether the index has anything to write. */
+// Whether the index has anything to write.
 export const changesAnything = ({ added, moved, changed, gone }: Reconciled): boolean =>
   added.length + moved.length + changed.length + gone.length > 0

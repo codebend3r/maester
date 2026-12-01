@@ -9,7 +9,7 @@ import {
 
 import { SUBTITLE_CODECS } from '@/test/subtitleCodecs'
 
-/** The two constants the module reads off the player's library, which bun cannot load. */
+// The two constants the module reads off the player's library, which bun cannot load.
 const TRACK_TYPES = { DISABLED: 'disabled', INDEX: 'index', TITLE: 'title' } as const
 const TEXT_TYPES = { VTT: 'text/vtt' } as const
 
@@ -22,7 +22,7 @@ const { captionsFor, sidecarIdsOf, sidecarTracksOf } = await import('@/player/ca
 
 type CaptionsInput = Parameters<typeof captionsFor>[0]
 
-/** What the module answers, loosened so a test can say it in the stand-in constants above. */
+// What the module answers, loosened so a test can say it in the stand-in constants above.
 const shown = (input: CaptionsInput): unknown => captionsFor(input)
 
 const sidecarsOf = (input: Parameters<typeof sidecarTracksOf>[0]): unknown => sidecarTracksOf(input)
@@ -69,7 +69,7 @@ const TRACKS: MediaTracks = {
 
 const OFF = { type: TRACK_TYPES.DISABLED }
 
-/** Android TV: ExoPlayer draws every subtitle itself. */
+// Android TV: ExoPlayer draws every subtitle itself.
 const PLAYER_DRAWS = {
   tracks: TRACKS,
   isBurning: false,
@@ -77,7 +77,7 @@ const PLAYER_DRAWS = {
   canDrawPictureSubtitles: true,
 } as const
 
-/** iPhone, iPad and Apple TV: raven draws the text, and AVPlayer draws no pictures. */
+// iPhone, iPad and Apple TV: raven draws the text, and AVPlayer draws no pictures.
 const RAVEN_DRAWS = {
   tracks: TRACKS,
   isBurning: false,

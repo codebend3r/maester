@@ -34,7 +34,7 @@ type ManyProps = {
   genres?: string[]
 }
 
-/** `count` tracks by `artist`, on one album of theirs. */
+// `count` tracks by `artist`, on one album of theirs.
 const many = ({ add, libraryId, artist, count, artistMbid, genres }: ManyProps): number[] =>
   Array.from({ length: count }, (_, at) =>
     add({ libraryId, title: `${artist} ${at}`, artist, album: `${artist} LP`, artistMbid, genres }),
@@ -261,7 +261,7 @@ describe('a radio over a larger library', () => {
 
   type RadioOverProps = { answer?: (typeof FAKE_ANSWERS)[keyof typeof FAKE_ANSWERS] }
 
-  /** A radio whose ListenBrainz answers as `answer` says, with a 50 ms timeout. */
+  // A radio whose ListenBrainz answers as `answer` says, with a 50 ms timeout.
   const radioOver = ({ answer }: RadioOverProps = {}) => {
     const clock = manualClock()
     clock.advance(NOW)

@@ -2,7 +2,7 @@ import { type Track } from '@/contract'
 
 type MovedUpProps = { tracks: readonly Track[]; index: number }
 
-/** `tracks` with the one at `index` a place higher; the very same list for the first. */
+// `tracks` with the one at `index` a place higher; the very same list for the first.
 export const movedUp = ({ tracks, index }: MovedUpProps): readonly Track[] => {
   const moving = tracks[index]
   const above = tracks[index - 1]
@@ -12,6 +12,6 @@ export const movedUp = ({ tracks, index }: MovedUpProps): readonly Track[] => {
 
 type WithoutPlaceProps = { tracks: readonly Track[]; index: number }
 
-/** `tracks` without the one at `index`, its other copies kept. */
+// `tracks` without the one at `index`, its other copies kept.
 export const withoutPlace = ({ tracks, index }: WithoutPlaceProps): readonly Track[] =>
   tracks.filter((_track, place) => place !== index)

@@ -12,7 +12,7 @@ import type { Picture } from '@/queries/cards'
 import { SIZES } from '@/theme/appTheme'
 import { themedStyles } from '@/theme/useTheme'
 
-/** How much of a cover the equalizer's skyline takes along its foot: half its height. */
+// How much of a cover the equalizer's skyline takes along its foot: half its height.
 const BAND_SHARE = 0.5
 
 type PlayingCoverProps = SkipTarget & {
@@ -20,11 +20,11 @@ type PlayingCoverProps = SkipTarget & {
   title: string
   size: number
   isPlaying: boolean
-  /** The long press that opens the playing track's menu. */
+  // The long press that opens the playing track's menu.
   hold: Hold | undefined
 }
 
-/** The cover's mark sits over the cover itself, which has no insets to keep clear of. */
+// The cover's mark sits over the cover itself, which has no insets to keep clear of.
 const NO_SIDES = {} as const
 
 /**

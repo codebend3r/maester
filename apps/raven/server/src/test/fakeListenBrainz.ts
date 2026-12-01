@@ -6,20 +6,20 @@ import { LISTENBRAINZ_ROUTES } from '@/scrobbling/listenBrainzScrobbler'
 
 type FakeSimilar = { mbid: string; name: string; score: number }
 
-/** How the fake answers: as the live API does, never (until the call's signal gives up), or with a 429. */
+// How the fake answers: as the live API does, never (until the call's signal gives up), or with a 429.
 export const FAKE_ANSWERS = { similar: 'similar', hang: 'hang', tooMany: 'tooMany' } as const
 
 type FakeAnswer = (typeof FAKE_ANSWERS)[keyof typeof FAKE_ANSWERS]
 
 type FakeListenBrainzProps = {
-  /** What the labs API answers for each artist's MusicBrainz id; an artist it lacks gets an empty list. */
+  // What the labs API answers for each artist's MusicBrainz id; an artist it lacks gets an empty list.
   similar?: Readonly<Record<string, readonly FakeSimilar[]>>
   answer?: FakeAnswer
-  /** The user tokens the core API knows, each with its user's name. */
+  // The user tokens the core API knows, each with its user's name.
   users?: Readonly<Record<string, string>>
 }
 
-/** A submission the core API took: the token it came with, and its parsed body. */
+// A submission the core API took: the token it came with, and its parsed body.
 type FakeSubmission = { token: string; body: unknown }
 
 type JsonProps = { body: unknown; status?: number }
@@ -97,14 +97,14 @@ export const fakeListenBrainz = ({
   }
   type SetDownProps = { isDown: boolean }
 
-  /** ListenBrainz away, or back. */
+  // ListenBrainz away, or back.
   const setDown = ({ isDown }: SetDownProps): void => {
     state.isDown = isDown
   }
 
   type SetSubmitStatusProps = { status: number | null }
 
-  /** What the core API answers every submission with, or null to take them as the live one does. */
+  // What the core API answers every submission with, or null to take them as the live one does.
   const setSubmitStatus = ({ status }: SetSubmitStatusProps): void => {
     state.submitStatus = status
   }

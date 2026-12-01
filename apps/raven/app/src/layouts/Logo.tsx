@@ -5,7 +5,7 @@ import type { AppTheme } from '@/theme/appTheme'
 import { RAVEN_MARK } from '@/theme/brand/ravenMark'
 import { useTheme } from '@/theme/useTheme'
 
-/** How the mark may be drawn: the brand's own ink with its red eye, the theme's leaf, or one colour. */
+// How the mark may be drawn: the brand's own ink with its red eye, the theme's leaf, or one colour.
 const LOGO_LOOKS = { inked: 'inked', leaf: 'leaf', mono: 'mono' } as const
 
 export type LogoLook = (typeof LOGO_LOOKS)[keyof typeof LOGO_LOOKS]
@@ -18,10 +18,10 @@ const LOOKS = Object.values(LOGO_LOOKS)
  */
 const pickLook = (): LogoLook => LOOKS[Math.floor(Math.random() * LOOKS.length)] ?? LOGO_LOOKS.inked
 
-/** The look this launch wears. */
+// The look this launch wears.
 export const LAUNCH_LOOK = pickLook()
 
-/** The mark's body on each ground, as the web's two files draw it. */
+// The mark's body on each ground, as the web's two files draw it.
 const INK_BY_TONE = {
   [THEME_TONES.dark]: RAVEN_MARK.colours.onDark,
   [THEME_TONES.light]: RAVEN_MARK.colours.onLight,
@@ -29,7 +29,7 @@ const INK_BY_TONE = {
 
 type LogoColoursOfProps = { look: LogoLook; theme: AppTheme }
 
-/** What the mark's body and eye are painted with, in `look`, for `theme`. */
+// What the mark's body and eye are painted with, in `look`, for `theme`.
 export const logoColoursOf = ({
   look,
   theme,
@@ -48,19 +48,19 @@ export const logoColoursOf = ({
   }
 }
 
-/** The marks are 646 by 705 units. */
+// The marks are 646 by 705 units.
 const MARK_HEIGHT_PER_WIDTH = RAVEN_MARK.height / RAVEN_MARK.width
 
-/** What the mark is called aloud: the app it stands for. */
+// What the mark is called aloud: the app it stands for.
 const LOGO_NAME = 'raven'
 
-/** How a test finds the mark's body, to read what it is painted with. */
+// How a test finds the mark's body, to read what it is painted with.
 export const LOGO_TEST_IDS = { body: 'raven-mark-body' } as const
 
 type LogoProps = {
   width: number
   look?: LogoLook
-  /** Drawn on the player's dark stage: the ink for a dark ground and the on-picture colours, whatever the theme. */
+  // Drawn on the player's dark stage: the ink for a dark ground and the on-picture colours, whatever the theme.
   isOverPicture?: boolean
 }
 

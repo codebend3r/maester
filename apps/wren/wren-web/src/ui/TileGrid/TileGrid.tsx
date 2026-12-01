@@ -4,10 +4,10 @@ import { FORM_FACTORS, type FormFactor } from '@/theme/formFactor'
 import type { TokenStyle } from '@/theme/tokens'
 import styles from '@/ui/TileGrid/TileGrid.module.scss'
 
-/** How many tiles a grid's row holds on each layout. */
+// How many tiles a grid's row holds on each layout.
 export type GridColumns = Record<FormFactor, number>
 
-/** A grid's row, as the handoff's grids hold it: two tiles on the narrow layout, five on the wide. */
+// A grid's row, as the handoff's grids hold it: two tiles on the narrow layout, five on the wide.
 export const GRID_COLUMNS = {
   [FORM_FACTORS.phone]: 2,
   [FORM_FACTORS.tablet]: 5,
@@ -15,7 +15,7 @@ export const GRID_COLUMNS = {
 
 type RenderTileProps<T> = { item: T }
 
-/** Each cover size as the least width a tile is given. */
+// Each cover size as the least width a tile is given.
 const TILE_SIZES = {
   [COVER_SIZES.extraSmall]: 'var(--size-cover-extra-small)',
   [COVER_SIZES.small]: 'var(--size-cover-small)',
@@ -27,7 +27,7 @@ const TILE_SIZES = {
 type TileGridProps<T> = {
   items: readonly T[]
   columns?: GridColumns
-  /** Fits as many tiles a row as this size allows, in place of `columns`: Albums' cover size. */
+  // Fits as many tiles a row as this size allows, in place of `columns`: Albums' cover size.
   tileSize?: CoverSize
   keyOf: (item: T) => string | number
   renderTile: (props: RenderTileProps<T>) => ReactNode

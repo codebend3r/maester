@@ -5,18 +5,18 @@ import { create } from 'zustand'
 
 import { returnScreen, useScreenFocus } from '@/stores/screenFocus'
 
-/** Whether the screen a render test draws is the one in front, as the navigator would say. */
+// Whether the screen a render test draws is the one in front, as the navigator would say.
 const useTestScreen = create<{ isFocused: boolean }>()(() => ({ isFocused: true }))
 
-/** The route a render test's screen sits on. */
+// The route a render test's screen sits on.
 const TEST_ROUTE = { key: 'test-route-key', name: 'test-route' } as const
 
-/** The navigator's events a screen hears, by whether each says the screen is now in front. */
+// The navigator's events a screen hears, by whether each says the screen is now in front.
 const TEST_SCREEN_EVENTS: Readonly<Record<string, boolean>> = { focus: true, blur: false }
 
 type TestScreenListener = () => void
 
-/** The test screen's navigation: its events follow the test screen's store, as a push or a pop would. */
+// The test screen's navigation: its events follow the test screen's store, as a push or a pop would.
 const testNavigation = {
   isFocused: (): boolean => useTestScreen.getState().isFocused,
   addListener: (event: string, listener: TestScreenListener): (() => void) =>
@@ -27,7 +27,7 @@ const testNavigation = {
     }),
 }
 
-/** expo-router's focus hooks, answered for the test's one screen. */
+// expo-router's focus hooks, answered for the test's one screen.
 export const navigationFocusMocks = {
   useIsFocused: (): boolean => useTestScreen((state) => state.isFocused),
   useNavigation: (): typeof testNavigation => testNavigation,
@@ -42,7 +42,7 @@ const focusRequests = jest.fn<(view: unknown) => void>()
  */
 export const tvFocusMocks = { requestTVFocus: (view: unknown) => focusRequests(view) }
 
-/** The views that asked for the remote's focus, in order. */
+// The views that asked for the remote's focus, in order.
 export const focusRequested = (): unknown[] => focusRequests.mock.calls.map(([view]) => view)
 
 /**
@@ -56,10 +56,10 @@ const labelOf = (view: unknown): unknown => {
   return isRecord(children) && isRecord(children.props) ? children.props.accessibilityLabel : view
 }
 
-/** The cards and fields that asked for the remote's focus, by label, in order. */
+// The cards and fields that asked for the remote's focus, by label, in order.
 export const askedFor = (): unknown[] => focusRequested().map(labelOf)
 
-/** Another screen goes on top of the test's, as a card or a link opens it. */
+// Another screen goes on top of the test's, as a card or a link opens it.
 export const leaveTestScreen = async (): Promise<void> =>
   act(() => useTestScreen.setState({ isFocused: false }))
 
@@ -72,7 +72,7 @@ export const returnToTestScreen = async (): Promise<void> => {
   await act(() => returnScreen({ screen: TEST_ROUTE.key }))
 }
 
-/** The test's screen in front with nothing remembered of its focus, as each test starts. */
+// The test's screen in front with nothing remembered of its focus, as each test starts.
 export const resetTestScreen = (): void => {
   useTestScreen.setState({ isFocused: true })
   useScreenFocus.setState({ screens: {} })

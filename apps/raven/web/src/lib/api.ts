@@ -5,7 +5,7 @@ import { queryClient } from '@/lib/queryClient'
 import { refreshSession, signOut } from '@/lib/session'
 import { currentAccessToken } from '@/stores/authSession'
 
-/** The method a progress save goes by, which keeps it alive past the page closing. */
+// The method a progress save goes by, which keeps it alive past the page closing.
 const METHODS = { put: 'PUT' } as const
 
 /**

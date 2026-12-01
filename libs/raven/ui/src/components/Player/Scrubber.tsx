@@ -54,9 +54,9 @@ export const chapterMask = ({ chapters, duration }: ChapterMaskProps): string | 
 type ScrubberProps = {
   time: number
   duration: number | null
-  /** File-time ranges. */
+  // File-time ranges.
   buffered: ReadonlyArray<[number, number]>
-  /** Where each chapter starts, in seconds of the file. */
+  // Where each chapter starts, in seconds of the file.
   chapters?: readonly number[]
   onSeek: (time: number) => void
 }
@@ -91,7 +91,7 @@ export const Scrubber = ({
     return Math.min(total, Math.max(0, ((clientX - box.left) / box.width) * total))
   }
 
-  /*
+  /**
    * The tip follows the pointer through the DOM, not state, so a sweep across
    * the bar renders nothing in React.
    */
@@ -130,7 +130,7 @@ export const Scrubber = ({
   })
 
   return (
-    /*
+    /**
      * A range input cannot draw buffered stretches under its track or wait
      * for release to seek, so this is an ARIA slider driven by the
      * player's own arrow, Home and End keys.

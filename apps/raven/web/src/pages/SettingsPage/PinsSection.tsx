@@ -16,7 +16,7 @@ type PinRowProps = {
   list: PinList
 }
 
-/** One pin: its name and server, and Move up, Move down and Unpin. */
+// One pin: its name and server, and Move up, Move down and Unpin.
 const PinRow = ({ pinned: { pin, library, serverNote }, above, below, list }: PinRowProps) => {
   const { name } = library
   return (

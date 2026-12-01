@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-/** Form controls keep their own keys: what is typed, a radio's arrows, a slider's. */
+// Form controls keep their own keys: what is typed, a radio's arrows, a slider's.
 export const isTypingTarget = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && !!target.closest('input, select, textarea')
 
@@ -14,7 +14,7 @@ type IsInForeignDialogProps = {
   root: Element | null
 }
 
-/** Whether a key comes from a dialog outside `root`: a dialog someone else opened keeps its keys. */
+// Whether a key comes from a dialog outside `root`: a dialog someone else opened keeps its keys.
 export const isInForeignDialog = ({ target, root }: IsInForeignDialogProps): boolean => {
   if (!(target instanceof Element)) return false
   const dialog = target.closest('dialog')
@@ -48,15 +48,15 @@ type UseKeyShortcutProps = {
   key: string
   onPress: () => void
   inCheckboxes?: boolean
-  /** Whether the shortcut listens at all; while it is off the key is left to the page. */
+  // Whether the shortcut listens at all; while it is off the key is left to the page.
   isEnabled?: boolean
-  /** Whether what the key was pressed in keeps it for itself, so it reaches that untouched. */
+  // Whether what the key was pressed in keeps it for itself, so it reaches that untouched.
   keepsKey?: (target: EventTarget | null) => boolean
 }
 
 const KEPT_BY_NOTHING = (): boolean => false
 
-/** Calls `onPress` whenever `key` is pressed as a shortcut anywhere on the page. */
+// Calls `onPress` whenever `key` is pressed as a shortcut anywhere on the page.
 export const useKeyShortcut = ({
   key,
   onPress,

@@ -1,6 +1,8 @@
 {
   "$schema": "../../node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "oxc", "unicorn", "import", "promise"],
+  // CLAUDE.md's comment rule, which no built-in rule covers.
+  "jsPlugins": ["../web/oxlint-comments.ts"],
   "categories": {
     "correctness": "error",
     "suspicious": "error",
@@ -16,6 +18,7 @@
     "no-extra-boolean-cast": "off",
 
     // Conventions from CLAUDE.md.
+    "maester/comment-form": "error",
     "typescript/no-explicit-any": "error",
     "typescript/consistent-type-definitions": ["error", "type"],
     "typescript/no-non-null-assertion": "error",

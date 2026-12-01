@@ -5,7 +5,7 @@ import { lineScrollOf } from '@/layouts/lineInView'
 import { useReduceMotion } from '@/stores/reduceMotion'
 
 type UseLineInViewProps = {
-  /** The place of the line to keep in view, or null for none. */
+  // The place of the line to keep in view, or null for none.
   current: number | null
 }
 

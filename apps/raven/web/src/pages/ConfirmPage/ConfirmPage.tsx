@@ -13,7 +13,7 @@ import { COMMON_COPY } from '@/lib/copy'
 export const CONFIRM_TYPES = { email: 'email', recovery: 'recovery' } as const
 type ConfirmType = (typeof CONFIRM_TYPES)[keyof typeof CONFIRM_TYPES]
 
-/** Where each kind of link leads once spent, and how to ask for a new one. */
+// Where each kind of link leads once spent, and how to ask for a new one.
 const LINK_TYPES = {
   [CONFIRM_TYPES.email]: {
     destination: HOME_PATH,
@@ -33,7 +33,7 @@ const isConfirmType = (value: unknown): value is ConfirmType =>
 
 const LINK_KINDS = { valid: 'valid', invalid: 'invalid' } as const
 
-/** What the email link carried; read once, because the URL is cleared at once. */
+// What the email link carried; read once, because the URL is cleared at once.
 type ConfirmLink =
   | { kind: typeof LINK_KINDS.valid; tokenHash: string; type: ConfirmType }
   | { kind: typeof LINK_KINDS.invalid; type: ConfirmType | null }
@@ -90,7 +90,7 @@ const CARDS = {
 
 type ConfirmScreenProps = { card: ViewOf<CardProps> }
 
-/** The screen stays mounted while the wait gives way to the dead end. */
+// The screen stays mounted while the wait gives way to the dead end.
 const ConfirmScreen = ({ card }: ConfirmScreenProps) => (
   <AuthScreen audience={AUDIENCES.anyone}>
     <KeyedView<CardProps> views={CARDS} view={card} />
@@ -122,7 +122,7 @@ type ConfirmViewOfProps = {
   hasSession: boolean
 }
 
-/** Which view the page shows: the URL being cleared, the way on, or the screen with the wait or the dead end. */
+// Which view the page shows: the URL being cleared, the way on, or the screen with the wait or the dead end.
 const confirmViewOf = ({
   search,
   link,

@@ -61,7 +61,7 @@ const ReportingPlayer = ({ media, report }: ReportingPlayerProps) => {
 
 type AppProps = { media?: MediaItem; report?: ErrorReporter }
 
-/** The player opened from a library page, as a viewer reaches it. */
+// The player opened from a library page, as a viewer reaches it.
 const app = ({ media = mediaItem(), report }: AppProps) =>
   renderWithProviders({
     ui: (

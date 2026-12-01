@@ -16,7 +16,7 @@ import { pressedStyleOf } from '@/ui/press'
 
 const SLOTS = [COLOR_SCHEMES.light, COLOR_SCHEMES.dark] as const
 
-/** The three colours a slot shows of its theme, by their place in the palette. */
+// The three colours a slot shows of its theme, by their place in the palette.
 const SLOT_DOTS = ['bg', 'surface2', 'accent'] as const satisfies readonly (keyof Palette)[]
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
@@ -51,15 +51,15 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type ThemeSlotProps = {
   choice: ThemeChoice
-  /** The device's scheme this slot holds the theme for. */
+  // The device's scheme this slot holds the theme for.
   scheme: ColorScheme
   isPicked: boolean
-  /** Whether the device is in this slot's scheme, so its theme is the one showing. */
+  // Whether the device is in this slot's scheme, so its theme is the one showing.
   isShowing: boolean
   onPress: () => void
 }
 
-/** One slot: when it shows, its theme in three of that theme's colours and its name, and whether it is showing now. */
+// One slot: when it shows, its theme in three of that theme's colours and its name, and whether it is showing now.
 function ThemeSlot({ choice, scheme, isPicked, isShowing, onPress }: ThemeSlotProps) {
   const styles = useStyles()
   const theme = themeFor({ choice, scheme })
@@ -99,7 +99,7 @@ function ThemeSlot({ choice, scheme, isPicked, isShowing, onPress }: ThemeSlotPr
 
 type ThemeSlotsProps = {
   choice: ThemeChoice
-  /** The slot whose theme the picker under it sets. */
+  // The slot whose theme the picker under it sets.
   slot: ColorScheme
   onSelect: (slot: ColorScheme) => void
 }

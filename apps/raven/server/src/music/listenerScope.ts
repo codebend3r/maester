@@ -7,10 +7,10 @@ import type { AccountKey } from '@/media/viewingAccountKeys'
 import { ViewingAccounts } from '@/media/viewingAccounts'
 import { PLAY_KINDS } from '@/media/watchedRepository'
 
-/** Whose plays and playlists a read takes, and the libraries whose tracks it may not see. */
+// Whose plays and playlists a read takes, and the libraries whose tracks it may not see.
 export type ListenerScope = {
   account: AccountKey
-  /** Libraries the caller may not see: their tracks are left out, and a seed in one is locked. */
+  // Libraries the caller may not see: their tracks are left out, and a seed in one is locked.
   hidden: readonly number[]
 }
 
@@ -23,7 +23,7 @@ export const LISTENABLE = `m.library_id IN (SELECT id FROM libraries WHERE kind 
 
 type ListenerParamsProps = ListenerScope
 
-/** The parameters `LISTENABLE` and the account's plays read. */
+// The parameters `LISTENABLE` and the account's plays read.
 export const listenerParams = (scope: ListenerParamsProps) => ({
   account: scope.account,
   hidden: JSON.stringify(scope.hidden),
@@ -33,7 +33,7 @@ export const listenerParams = (scope: ListenerParamsProps) => ({
 
 type ListenerScopesOfProps = { request: FastifyRequest }
 
-/** The scope a request reads mixes, radio and playlists in. */
+// The scope a request reads mixes, radio and playlists in.
 @Injectable()
 export class ListenerScopes {
   constructor(

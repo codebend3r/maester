@@ -35,7 +35,7 @@ import { POSTER_SIZES } from '@/lib/posters'
 import { useDownloadsHost } from '@/stores/downloadsHost'
 import { useDownloadsShow } from '@/stores/downloadsShow'
 
-/** The header's buttons for every download at once. */
+// The header's buttons for every download at once.
 const BULKS = { pauseAll: 'pauseAll', resumeAll: 'resumeAll' } as const
 
 type Bulk = (typeof BULKS)[keyof typeof BULKS]
@@ -53,7 +53,7 @@ const BULK_BUTTONS = {
   },
 } as const satisfies Record<Bulk, { label: string; icon: IconName; request: DownloadsChange }>
 
-/** Pause all while anything is queued or downloading, and Resume all while anything waits paused. */
+// Pause all while anything is queued or downloading, and Resume all while anything waits paused.
 const bulksOf = (downloads: DownloadView[]): Bulk[] => [
   ...(downloads.some(isInProgress) ? [BULKS.pauseAll] : []),
   ...(downloads.some((view) => view.status.kind === DOWNLOAD_STATUS_KINDS.paused)
@@ -63,7 +63,7 @@ const bulksOf = (downloads: DownloadView[]): Bulk[] => [
 
 type Grouped = { group: DownloadGroup; views: DownloadView[] }
 
-/** The downloads by title, in the order main lists them, each title's files in play order. */
+// The downloads by title, in the order main lists them, each title's files in play order.
 const groupsOf = (downloads: DownloadView[]): Grouped[] =>
   [...new Set(downloads.map((view) => view.group.key))].flatMap((key) => {
     const views = downloads
@@ -76,17 +76,17 @@ const groupsOf = (downloads: DownloadView[]): Grouped[] =>
 type GroupHeadProps = {
   grouped: Grouped
   headingId: string
-  /** The album cover a music group heads with; null for a video group, or a music one with none. */
+  // The album cover a music group heads with; null for a video group, or a music one with none.
   cover: DownloadCover | null
-  /** The id of the title art every file of the group shares, saved on disk; null for none. */
+  // The id of the title art every file of the group shares, saved on disk; null for none.
   logo: string | null
-  /** Plays the group's downloaded tracks from the first; null for a group with none. */
+  // Plays the group's downloaded tracks from the first; null for a group with none.
   onPlay: (() => void) | null
 }
 
 type TitleHeadProps = GroupHeadProps
 
-/** A title's name, as its own art when that is saved and loads, else spelled out. */
+// A title's name, as its own art when that is saved and loads, else spelled out.
 const TitleHead = ({ grouped, headingId, logo }: TitleHeadProps) => {
   const host = useDownloadsHost()
   const [failed, setFailed] = useState<string | null>(null)
@@ -102,17 +102,17 @@ const TitleHead = ({ grouped, headingId, logo }: TitleHeadProps) => {
   )
 }
 
-/** The album cover a music group heads with, as the server addresses it. */
+// The album cover a music group heads with, as the server addresses it.
 const coverArtworkOf = (cover: DownloadCover): Artwork =>
   cover.coverVersion === null
     ? { kind: DOWNLOAD_ARTWORK_KINDS.none }
     : { kind: DOWNLOAD_ARTWORK_KINDS.cover, albumId: cover.albumId, version: cover.coverVersion }
 
-/** The cover saved with a group's tracks, which they share; null while none is. */
+// The cover saved with a group's tracks, which they share; null while none is.
 const savedArtOf = (views: readonly DownloadView[]): string | null =>
   views.find((view) => view.pictures.art !== null)?.pictures.art ?? null
 
-/** The title art every file of a group shares; none when they differ, as a saga's films' do. */
+// The title art every file of a group shares; none when they differ, as a saga's films' do.
 const sharedLogoOf = (views: readonly DownloadView[]): string | null => {
   const logo = views[0]?.pictures.logo ?? null
   return views.every((view) => view.pictures.logo === logo) ? logo : null
@@ -120,7 +120,7 @@ const sharedLogoOf = (views: readonly DownloadView[]): string | null => {
 
 type MusicHeadProps = GroupHeadProps
 
-/** An album or playlist: the album cover beside its name and how many of its tracks are here. */
+// An album or playlist: the album cover beside its name and how many of its tracks are here.
 const MusicHead = ({ grouped, headingId, cover, onPlay }: MusicHeadProps) => {
   const { group, views } = grouped
   return (
@@ -157,7 +157,7 @@ const MusicHead = ({ grouped, headingId, cover, onPlay }: MusicHeadProps) => {
   )
 }
 
-/** How a group heads its downloads; a video one leaves a lone file named as its title unheaded. */
+// How a group heads its downloads; a video one leaves a lone file named as its title unheaded.
 type GroupHead = { Head: ComponentType<GroupHeadProps>; isAlwaysHeaded: boolean }
 
 const VIDEO_HEAD = { Head: TitleHead, isAlwaysHeaded: false } as const satisfies GroupHead
@@ -180,7 +180,7 @@ type PlayFromProps = { queue: MusicQueue; startAt: number }
 const PLAYS_IN_PLAYER = { kind: ROW_PLAYS.player } as const satisfies RowPlay
 const PLAYS_NOTHING = { kind: ROW_PLAYS.none } as const satisfies RowPlay
 
-/** A title's downloads under its name; a movie on its own is its own heading. */
+// A title's downloads under its name; a movie on its own is its own heading.
 const Group = ({ grouped, onDeleted }: GroupProps) => {
   const headingId = useId()
   const { group, views } = grouped
@@ -229,7 +229,7 @@ const Group = ({ grouped, onDeleted }: GroupProps) => {
 }
 
 type ListedProps = {
-  /** The downloads a viewer may see, as the Show choice lays them out. */
+  // The downloads a viewer may see, as the Show choice lays them out.
   sections: DownloadsSection[]
   onDeleted: () => void
 }
@@ -250,7 +250,7 @@ const Listed = ({ sections, onDeleted }: ListedProps) => (
 
 type WatchListedProps = ListedProps
 
-/** Tracks play in the music queue, not from a poster, so the grid holds the videos alone. */
+// Tracks play in the music queue, not from a poster, so the grid holds the videos alone.
 const videosOf = (downloads: DownloadView[]): DownloadView[] =>
   downloads.filter((view) => !isMusicGroup(view.group))
 
@@ -262,7 +262,7 @@ const WatchListed = ({ sections }: WatchListedProps) => (
   />
 )
 
-/** The page's two views of the same downloads: the list to manage them, and the grid to watch. */
+// The page's two views of the same downloads: the list to manage them, and the grid to watch.
 const PAGE_TABS = { manage: 'manage', watch: 'watch' } as const
 
 type PageTab = (typeof PAGE_TABS)[keyof typeof PAGE_TABS]
@@ -282,7 +282,7 @@ type ActivityProps = { downloads: DownloadView[] }
 const bytesSoFar = ({ status }: DownloadView): number =>
   status.kind === DOWNLOAD_STATUS_KINDS.downloading ? status.bytes : 0
 
-/** What is downloading and how fast, over a bar that keeps moving while any of it does. */
+// What is downloading and how fast, over a bar that keeps moving while any of it does.
 const Activity = ({ downloads }: ActivityProps) => {
   const speed = useTotalSpeed()
   const active = downloads.filter(isInProgress)
@@ -319,10 +319,10 @@ const Disk = ({ disk, lineId }: DiskProps) => (
   </div>
 )
 
-/** What the list is read from: every download held, and those the viewer may see. */
+// What the list is read from: every download held, and those the viewer may see.
 type HeldDownloads = { held: DownloadView[]; list: DownloadView[] }
 
-/** Every title Raven has downloaded or is downloading, and the disk they are kept on. */
+// Every title Raven has downloaded or is downloading, and the disk they are kept on.
 export const DownloadsPage = () => {
   const host = useDownloadsHost()
   const space = useSpace()

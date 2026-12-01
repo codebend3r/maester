@@ -10,7 +10,7 @@ const useStyles = themedStyles(({ colors }) => ({ notice: { ...TYPE.body, color:
 
 type ListNoticeProps = {
   listing: ListState
-  /** What the list says when it holds nothing. */
+  // What the list says when it holds nothing.
   empty: string
 }
 
@@ -27,7 +27,7 @@ function WordsNotice({ listing, empty }: ListNoticeProps) {
   )
 }
 
-/** The list on its way: the loading mark, said aloud as Loading. */
+// The list on its way: the loading mark, said aloud as Loading.
 function LoadingNotice() {
   return <Loading />
 }

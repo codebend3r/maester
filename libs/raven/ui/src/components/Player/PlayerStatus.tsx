@@ -15,7 +15,7 @@ type PlayerStatusProps = {
   media: MediaItem | null
   mode: PlaybackMode
   quality: StreamQuality | null
-  /** What plays next, under the chips, when the title came with more after it. */
+  // What plays next, under the chips, when the title came with more after it.
   children?: ReactNode
 }
 

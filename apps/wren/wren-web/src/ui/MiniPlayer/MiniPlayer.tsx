@@ -9,15 +9,15 @@ type MiniPlayerProps = {
   title: string
   artists: string
   cover: Cover | null
-  /** What went wrong playing, said in the artists' place. */
+  // What went wrong playing, said in the artists' place.
   error: string | null
   isPlaying: boolean
-  /** How far through the track it is, from 0 to 1. */
+  // How far through the track it is, from 0 to 1.
   progress: number
   onOpen: () => void
   onToggle: () => void
   onNext: () => void
-  /** What holding the cover does: the song's cover menu. */
+  // What holding the cover does: the song's cover menu.
   onArtHold?: () => void
 }
 

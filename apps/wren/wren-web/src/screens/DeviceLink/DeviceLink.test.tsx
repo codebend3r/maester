@@ -25,7 +25,7 @@ const LISTENER: Account = {
 
 type RenderLinkProps = { route?: string }
 
-/** The screen signed in, with Home beside it to land on. */
+// The screen signed in, with Home beside it to land on.
 const renderLink = ({ route = SCANNED }: RenderLinkProps = {}) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   signedIn({ client })

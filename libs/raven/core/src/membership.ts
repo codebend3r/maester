@@ -1,10 +1,10 @@
 import { ApiError } from '@/apiClient/transport'
 import { type Account, type AuthConfig, AUTH_REFUSALS, MEMBER_STATUSES } from '@/contract'
 
-/** Where a suspended member writes to ask for their access back, unless the server's `RAVEN_ADMIN_EMAIL` names another. */
+// Where a suspended member writes to ask for their access back, unless the server's `RAVEN_ADMIN_EMAIL` names another.
 export const DEFAULT_ADMIN_EMAIL = 'admin@maester.tv'
 
-/** The banner every app shows a suspended member, the contact address between `ask` and `askEnd`. */
+// The banner every app shows a suspended member, the contact address between `ask` and `askEnd`.
 export const SUSPENSION_NOTICE = {
   label: 'Account suspended',
   lead: 'Your account is currently suspended.',
@@ -12,20 +12,20 @@ export const SUSPENSION_NOTICE = {
   askEnd: 'to ask about it.',
 } as const
 
-/** The address the banner names, the link that opens it in a mail app, and the whole banner as one line. */
+// The address the banner names, the link that opens it in a mail app, and the whole banner as one line.
 export type SuspensionContact = {
   contact: string
   mailto: string
-  /** For a screen reader, or a platform that shows the address as text. */
+  // For a screen reader, or a platform that shows the address as text.
   sentence: string
 }
 
 type SuspensionContactOfProps = {
-  /** What `/api/auth/config` answered, if it has. */
+  // What `/api/auth/config` answered, if it has.
   config: Pick<AuthConfig, 'adminEmail'> | undefined
 }
 
-/** The address the server names for a suspended member to write to, or the default one when it names none, as an older server does. */
+// The address the server names for a suspended member to write to, or the default one when it names none, as an older server does.
 export const suspensionContactOf = ({ config }: SuspensionContactOfProps): SuspensionContact => {
   const contact = config?.adminEmail ?? DEFAULT_ADMIN_EMAIL
   return {
@@ -36,9 +36,9 @@ export const suspensionContactOf = ({ config }: SuspensionContactOfProps): Suspe
 }
 
 type IsSuspendedAnswerProps = {
-  /** What `/api/me` answered, if it has. */
+  // What `/api/me` answered, if it has.
   account: Pick<Account, 'status'> | undefined
-  /** Why it failed, if it did. */
+  // Why it failed, if it did.
   error: unknown
 }
 
@@ -55,7 +55,7 @@ const MEMBERSHIP_COPY = { signedUp: 'Signed up' } as const
 
 type SignedUpLabelProps = {
   signedUpAt: string | undefined
-  /** The zone to read it in; left out, the viewer's own. */
+  // The zone to read it in; left out, the viewer's own.
   timeZone?: string
 }
 

@@ -10,7 +10,7 @@ const ADDED_DAY = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
 })
 
-/** The day an album was added, or nothing for a time that does not read. */
+// The day an album was added, or nothing for a time that does not read.
 const addedTextOf = ({ addedAt }: AlbumSummary): string | null => {
   const at = new Date(addedAt)
   return Number.isNaN(at.getTime()) ? null : ADDED_DAY.format(at)
@@ -31,6 +31,6 @@ const RECENT_DATE_LINES = {
 
 type RecentDateLineProps = { album: AlbumSummary; sort: RecentSort }
 
-/** The date Home's albums are ordered by, for a tile: "Released May 3, 2024", "Added November 20, 2026". */
+// The date Home's albums are ordered by, for a tile: "Released May 3, 2024", "Added November 20, 2026".
 export const recentDateLineOf = ({ album, sort }: RecentDateLineProps): string =>
   RECENT_DATE_LINES[sort](album)

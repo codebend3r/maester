@@ -11,7 +11,7 @@ const memoryStorage: Storage = {
   setItem: (key, value) => void memory.set(key, value),
 }
 
-/** Reading `window.localStorage` itself throws in some private or locked-down windows. */
+// Reading `window.localStorage` itself throws in some private or locked-down windows.
 export const localOrMemoryStorage = (): Storage => {
   try {
     return window.localStorage

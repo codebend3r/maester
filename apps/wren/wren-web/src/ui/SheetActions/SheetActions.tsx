@@ -5,11 +5,11 @@ import { Pressable } from '@/ui/Pressable/Pressable'
 import styles from '@/ui/SheetActions/SheetActions.module.scss'
 
 type SheetActionsProps = {
-  /** The actions in groups, a line between each: the queue's, the library's, where to go. */
+  // The actions in groups, a line between each: the queue's, the library's, where to go.
   groups: readonly (readonly IconAction[])[]
 }
 
-/** A sheet's actions, 52 tall each, grouped with a line between the groups. */
+// A sheet's actions, 52 tall each, grouped with a line between the groups.
 export function SheetActions({ groups }: SheetActionsProps) {
   return (
     <div className={styles.groups}>

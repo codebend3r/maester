@@ -19,7 +19,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 }))
 
 type QualityChipsProps = {
-  /** The format and quality of what is playing. */
+  // The format and quality of what is playing.
   quality: AudioQuality
 }
 

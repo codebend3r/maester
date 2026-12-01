@@ -36,7 +36,7 @@ type ForgettingJar = Pick<CookieJar, 'forget'>
 
 const noJar: ForgettingJar = { forget: async () => {} }
 
-/** A jar that records the servers whose cookies it forgot. */
+// A jar that records the servers whose cookies it forgot.
 const recordingJar = () => {
   const forgotten: string[] = []
   return {

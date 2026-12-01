@@ -1,10 +1,10 @@
-/** A value an `AudioParam` was set or ramped to, and when. */
+// A value an `AudioParam` was set or ramped to, and when.
 type Scheduled = { value: number; time: number }
 
-/** A value an `AudioParam` was told to glide to, from when, and how fast. */
+// A value an `AudioParam` was told to glide to, from when, and how fast.
 type Target = Scheduled & { timeConstant: number }
 
-/** An `AudioParam` that records what it was told. */
+// An `AudioParam` that records what it was told.
 class FakeParam {
   value: number
   readonly sets: Scheduled[] = []
@@ -60,11 +60,11 @@ class FakeFilter extends FakeNode {
   readonly gain = new FakeParam(0)
 }
 
-/** An `AnalyserNode` whose spectrum a test writes, byte by byte, as the browser's would hear it. */
+// An `AnalyserNode` whose spectrum a test writes, byte by byte, as the browser's would hear it.
 class FakeAnalyser extends FakeNode {
   fftSize = 2048
   smoothingTimeConstant = 0.8
-  /** What the analyser hears, one byte a bin; silent until a test says otherwise. */
+  // What the analyser hears, one byte a bin; silent until a test says otherwise.
   spectrum = new Uint8Array(1024)
 
   get frequencyBinCount(): number {
@@ -76,7 +76,7 @@ class FakeAnalyser extends FakeNode {
   }
 }
 
-/** The fake contexts made since the last `forgetContexts`, oldest first. */
+// The fake contexts made since the last `forgetContexts`, oldest first.
 const made: FakeAudioContext[] = []
 
 /**
@@ -137,10 +137,10 @@ export class FakeAudioContext {
   }
 }
 
-/** The fake contexts made so far. */
+// The fake contexts made so far.
 export const fakeContexts = (): readonly FakeAudioContext[] => made
 
-/** Puts `FakeAudioContext` where a browser's `AudioContext` is, and forgets the ones made before. */
+// Puts `FakeAudioContext` where a browser's `AudioContext` is, and forgets the ones made before.
 export const installAudioContext = (): void => {
   made.length = 0
   Object.defineProperty(globalThis, 'AudioContext', {
@@ -150,7 +150,7 @@ export const installAudioContext = (): void => {
   })
 }
 
-/** Takes `AudioContext` away again, as happy-dom has it. */
+// Takes `AudioContext` away again, as happy-dom has it.
 export const removeAudioContext = (): void => {
   Reflect.deleteProperty(globalThis, 'AudioContext')
 }

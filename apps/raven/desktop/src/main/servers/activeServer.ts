@@ -15,23 +15,23 @@ export const ACTIVE_MESSAGES = {
   superseded: 'Another server was picked meanwhile.',
 } as const
 
-/** What a part of main reads of the server in use, as each step reaches out. */
+// What a part of main reads of the server in use, as each step reaches out.
 export type ServerInUse = {
-  /** The server every call, ticket, origin pick, relay and new download goes to now. */
+  // The server every call, ticket, origin pick, relay and new download goes to now.
   current: () => ServerEntry
-  /** Whether `serverId` names the server in use: what is filed under any other waits for it. */
+  // Whether `serverId` names the server in use: what is filed under any other waits for it.
   isInUse: (serverId: string) => boolean
 }
 
-/** The server `current` reads, and the one test of whether an id names it. */
+// The server `current` reads, and the one test of whether an id names it.
 export const serverInUse = (current: () => ServerEntry): ServerInUse => ({
   current,
   isInUse: (serverId) => serverId === current().id,
 })
 
-/** The server in use and each change of it: what a part that lets go of the last server takes. */
+// The server in use and each change of it: what a part that lets go of the last server takes.
 export type SwitchingServer = ServerInUse & {
-  /** Heard after each change of server, before `use` answers. */
+  // Heard after each change of server, before `use` answers.
   switches: Pick<AccountSignal, 'listen'>
 }
 
@@ -45,13 +45,13 @@ export type ActiveServer = SwitchingServer & {
 }
 
 type CreateActiveServerProps = {
-  /** The server the build plays from, filed under the config's own id. */
+  // The server the build plays from, filed under the config's own id.
   home: ServerEntry
   directory: Pick<ServerDirectory, 'confirm'>
   isSignedIn: () => boolean
-  /** The page's account changed, which may be the sign-in a switch is waiting for. */
+  // The page's account changed, which may be the sign-in a switch is waiting for.
   accountSwitches: Pick<AccountSignal, 'listen'>
-  /** The account signed in left: signed out, or another signed in. */
+  // The account signed in left: signed out, or another signed in.
   accessEnds: Pick<AccountSignal, 'listen'>
   timers: Timers
 }
@@ -83,7 +83,7 @@ export const createActiveServer = ({
     switches.notify()
   }
 
-  /** Settles once the page is signed in, or once it has had `SIGN_IN_WAIT_MS` to be. */
+  // Settles once the page is signed in, or once it has had `SIGN_IN_WAIT_MS` to be.
   const signedIn = (): Promise<void> => {
     if (isSignedIn()) return Promise.resolve()
     const waited = Promise.withResolvers<void>()

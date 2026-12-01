@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
-/** One switch for background library work, never for a viewer's playback. */
+// One switch for background library work, never for a viewer's playback.
 @Injectable()
 export class ScanControl {
   private abort = new AbortController()

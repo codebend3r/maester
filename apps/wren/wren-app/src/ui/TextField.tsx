@@ -29,18 +29,18 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   errorText: { ...TYPE.meta, color: colors.accentText, flex: 1 },
 }))
 
-/** A button at the field's end: Show password. */
+// A button at the field's end: Show password.
 type FieldAction = { icon: WrenIconName; label: string; onPress: () => void }
 
 type TextFieldProps = Omit<TextInputProps, 'style' | 'accessibilityLabel'> & {
   label: string
   icon?: WrenIconName
   action?: FieldAction
-  /** What is wrong with what was typed, said under the field. */
+  // What is wrong with what was typed, said under the field.
   error?: string | null
 }
 
-/** A labelled text box: its icon, what is typed, an optional action, and what is wrong with it. */
+// A labelled text box: its icon, what is typed, an optional action, and what is wrong with it.
 export function TextField({
   label,
   icon,

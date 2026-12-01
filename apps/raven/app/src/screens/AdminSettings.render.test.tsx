@@ -47,16 +47,16 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-/** The system sheet a touch picker opens, answered with the option named `answer`. */
+// The system sheet a touch picker opens, answered with the option named `answer`.
 const answerSheet = (answer: string) =>
   jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((options, done) => {
     done(options.options.indexOf(answer))
   })
 
-/** Opens Settings' Admin tab once the account is known to be the owner's. */
+// Opens Settings' Admin tab once the account is known to be the owner's.
 const openAdmin = async () => fireEvent.press(await screen.findByRole('tab', { name: 'Admin' }))
 
-/** Opens Settings' Users tab, the owner's alone, beside Admin. */
+// Opens Settings' Users tab, the owner's alone, beside Admin.
 const openUsers = async () => fireEvent.press(await screen.findByRole('tab', { name: 'Users' }))
 
 const writes = () => mockServer.heard.filter(({ method }) => method !== HTTP_METHODS.get)

@@ -8,7 +8,7 @@ import { offlineReturnOf } from '@/desktop/paths'
 import { PlayerMessage } from '@/desktop/player/PlayerMessage'
 import { useBrowserDownloads } from '@/stores/browserDownloads'
 
-/** What a title's watch page does with no server: waits for the list, plays its download, or gives way. */
+// What a title's watch page does with no server: waits for the list, plays its download, or gives way.
 const OFFLINE_WATCHES = {
   waiting: 'waiting',
   downloaded: 'downloaded',
@@ -28,7 +28,7 @@ const ToDownload = ({ downloadId }: ToDownloadProps) =>
 
 type ToDownloadsProps = OfflineWatchViewProps
 
-/** Nothing of the title is here: to Downloads, which goes back to it once the server answers. */
+// Nothing of the title is here: to Downloads, which goes back to it once the server answers.
 const ToDownloads = ({ returnTo }: ToDownloadsProps) => (
   <Navigate replace to={DESKTOP_PATHS.downloads} state={offlineReturnOf(returnTo)} />
 )
@@ -42,7 +42,7 @@ const OFFLINE_WATCH_VIEWS = {
 type KindOfProps = {
   engine: BrowserDownloads | null
   downloadId: string | null
-  /** Whether the page has the list in hand, which it reads the title's download from. */
+  // Whether the page has the list in hand, which it reads the title's download from.
   isListed: boolean
 }
 
@@ -54,7 +54,7 @@ const kindOf = ({ engine, downloadId, isListed }: KindOfProps): OfflineWatchKind
 }
 
 type OfflineWatchProps = {
-  /** The title the address names; null for an address that names none. */
+  // The title the address names; null for an address that names none.
   mediaId: number | null
 }
 

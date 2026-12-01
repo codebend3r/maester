@@ -10,21 +10,21 @@ import { adjusterRangeOf } from '@/player/adjusterRange'
 import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
 import { RADIUS, SIZE } from '@/theme/wrenTokens'
 
-/** What a screen reader offers on an adjustable: a swipe up or down moves it a step. */
+// What a screen reader offers on an adjustable: a swipe up or down moves it a step.
 const ADJUST_ACTIONS = { increment: 'increment', decrement: 'decrement' } as const
 
 const ADJUST_ACTION_LIST = [{ name: ADJUST_ACTIONS.increment }, { name: ADJUST_ACTIONS.decrement }]
 
 type AdjusterProps = {
   label: string
-  /** Where it stands, from 0 to `max`. */
+  // Where it stands, from 0 to `max`.
   value: number
   max: number
-  /** How far a screen reader's swipe moves it. */
+  // How far a screen reader's swipe moves it.
   step: number
-  /** What it is said to stand at: "1:02 of 4:44", "80%". */
+  // What it is said to stand at: "1:02 of 4:44", "80%".
   valueText: (value: number) => string
-  /** Called once, as the finger lifts or a swipe lands, with where it was left. */
+  // Called once, as the finger lifts or a swipe lands, with where it was left.
   onChange: (value: number) => void
 }
 

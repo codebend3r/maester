@@ -14,7 +14,7 @@ import {
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { HEADERS } from '@shared/http'
 
-/*
+/**
  * A web app's production build as Netlify serves it, for Lighthouse CI: over HTTP/2, Brotli for
  * every text file, hashed assets cached for good, and the single-page fallback to index.html.
  * HTTP/2 matters: over HTTP/1.1 Lighthouse queues the app's chunks six at a time, which Netlify
@@ -35,14 +35,14 @@ import { HEADERS } from '@shared/http'
  * after the other; in CI each has a runner of its own.
  */
 
-/** Where one of the two pages is served. */
+// Where one of the two pages is served.
 export type LighthouseSite = { host: string; port: number }
 
-/** The two pages an app's Lighthouse run scores, each on a port of its own. */
+// The two pages an app's Lighthouse run scores, each on a port of its own.
 export type LighthouseSites = { signIn: LighthouseSite; home: LighthouseSite }
 
 export type ServeLighthouseProps = {
-  /** The app's production build, which its `build` target writes. */
+  // The app's production build, which its `build` target writes.
   distDir: string
   sites: LighthouseSites
 }
@@ -51,7 +51,7 @@ const FIXTURE_ORIGIN = `http://${FIXTURE_SERVER.host}:${FIXTURE_SERVER.lighthous
 
 const SERVER_DIR = join(import.meta.dirname, '..', '..', 'apps', 'raven', 'server')
 
-/** How often to ask the fixture whether it is up; `startServerReadyTimeout` gives up on it. */
+// How often to ask the fixture whether it is up; `startServerReadyTimeout` gives up on it.
 const FIXTURE_POLL_MS = 500
 
 /**
@@ -68,7 +68,7 @@ const CONNECTION_HEADER_NAMES = [
 
 const CONNECTION_HEADERS = new Set<string>(CONNECTION_HEADER_NAMES)
 
-/** Netlify's `Cache-Control` for hashed assets (each app's netlify.toml) and its default for everything else. */
+// Netlify's `Cache-Control` for hashed assets (each app's netlify.toml) and its default for everything else.
 const CACHE_POLICIES = {
   immutable: 'public, max-age=31536000, immutable',
   noCache: 'public, max-age=0, must-revalidate',
@@ -80,18 +80,18 @@ const ASSETS_PREFIX = '/assets/'
 const API_PREFIX = '/api/'
 const BROTLI = 'br'
 
-/** The methods whose requests carry no body. */
+// The methods whose requests carry no body.
 const BODILESS_METHODS = new Set<string>([HTTP_METHODS.get, HTTP_METHODS.head])
 
-/** The file types Netlify compresses; pictures and fonts are compressed already. */
+// The file types Netlify compresses; pictures and fonts are compressed already.
 const COMPRESSED_TYPES = new Set(['.html', '.js', '.css', '.svg', '.txt', '.json'])
 
-/** The name a fetch or stream gives the error it throws once its signal aborts. */
+// The name a fetch or stream gives the error it throws once its signal aborts.
 const ABORT_ERROR = 'AbortError'
 
 const originOf = ({ host, port }: LighthouseSite): string => `https://${host}:${port}`
 
-/** An auth config that sends the app to its sign-in page; nothing ever calls the Supabase it names. */
+// An auth config that sends the app to its sign-in page; nothing ever calls the Supabase it names.
 const authConfigOf = (signIn: LighthouseSite): AuthConfig => ({
   state: AUTH_CONFIG_STATES.ready,
   supabaseUrl: `${originOf(signIn)}/supabase`,
@@ -127,7 +127,7 @@ const fileResponse = async ({
 
 type BuiltPathProps = { distDir: string; pathname: string }
 
-/** The file a path names inside the build, or index.html for a route the app draws itself. */
+// The file a path names inside the build, or index.html for a route the app draws itself.
 const builtPathOf = async ({ distDir, pathname }: BuiltPathProps): Promise<string> => {
   const path = normalize(pathname)
   const isInside = !path.split('/').includes('..')
@@ -142,7 +142,7 @@ const signInApiResponse = ({ pathname, authConfig }: SignInApiProps): Response =
     ? Response.json(authConfig, { headers: { [HEADERS.cacheControl]: CACHE_POLICIES.noStore } })
     : Response.json({ message: 'Not here' }, { status: 404 })
 
-/** The request as the fixture gets it: the same method, headers and body, under its own host. */
+// The request as the fixture gets it: the same method, headers and body, under its own host.
 const fixtureResponse = async (request: Request): Promise<Response> => {
   const { pathname, search } = new URL(request.url)
   const headers = new Headers(request.headers)
@@ -158,7 +158,7 @@ const fixtureResponse = async (request: Request): Promise<Response> => {
   })
 }
 
-/** What a site answers under `/api/`, and where it reads its files from. */
+// What a site answers under `/api/`, and where it reads its files from.
 type SiteServer = {
   site: LighthouseSite
   distDir: string
@@ -175,10 +175,10 @@ const respond = async ({ request, server }: RespondProps): Promise<Response> => 
   return fileResponse({ distDir: server.distDir, path, canTakeBrotli })
 }
 
-/** A TLS key and the certificate for it, as `createSecureServer` takes them. */
+// A TLS key and the certificate for it, as `createSecureServer` takes them.
 type Certificate = { key: string; cert: string }
 
-/** A throwaway key and self-signed certificate for this run, made with the system's openssl. */
+// A throwaway key and self-signed certificate for this run, made with the system's openssl.
 const makeCertificate = async (host: string): Promise<Certificate> => {
   const dir = mkdtempSync(join(tmpdir(), 'raven-lighthouse-'))
   const keyPath = join(dir, 'key.pem')
@@ -202,7 +202,7 @@ const makeCertificate = async (host: string): Promise<Certificate> => {
   return { key: await Bun.file(keyPath).text(), cert: await Bun.file(certPath).text() }
 }
 
-/** An HTTP/2 request's body, read whole; empty for a GET or HEAD. */
+// An HTTP/2 request's body, read whole; empty for a GET or HEAD.
 const bodyOf = async (request: Http2ServerRequest): Promise<Blob | null> => {
   if (BODILESS_METHODS.has(request.method)) return null
   const chunks: unknown[] = await Array.fromAsync(request)
@@ -282,13 +282,13 @@ const isUp = async (): Promise<boolean> =>
     .then((answered) => answered.ok)
     .catch(() => false)
 
-/** Starts the fixture and resolves once it answers, which it does only once its scans are done. */
+// Starts the fixture and resolves once it answers, which it does only once its scans are done.
 const startFixture = async (): Promise<void> => {
   const fixture = spawn('bun', ['run', 'serve:lighthouse'], {
     cwd: SERVER_DIR,
     stdio: ['ignore', 'ignore', 'inherit'],
   })
-  /*
+  /**
    * Lighthouse CI stops this server with a signal once it is done; the fixture goes with it and
    * takes its temporary folder.
    */

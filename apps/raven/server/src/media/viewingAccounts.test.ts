@@ -59,7 +59,7 @@ type AccountsForProps = {
   callerOf?: (asked: CallerOfProps) => Caller
 }
 
-/** The accounts as a server in `auth` builds them, with `owner` recorded and `hasPast` saying whether rows from before accounts remain. */
+// The accounts as a server in `auth` builds them, with `owner` recorded and `hasPast` saying whether rows from before accounts remain.
 const accountsFor = ({
   auth = AUTH_TEST_CONFIG,
   owner = null,
@@ -178,7 +178,7 @@ describe('the owner adopting the past', () => {
     expect(adoption.adopt).not.toHaveBeenCalled()
   })
 
-  /** A failure as better-sqlite3 throws it, its message naming the owner as a message could. */
+  // A failure as better-sqlite3 throws it, its message naming the owner as a message could.
   const failure = () =>
     Object.assign(new Error(`database or disk is full for ${OWNER.id}`), {
       code: SQLITE_CODES.full,

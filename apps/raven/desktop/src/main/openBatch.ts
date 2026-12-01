@@ -61,7 +61,7 @@ const isLink = (arg: string): boolean => arg.toLowerCase().startsWith(URL_PROTOC
  */
 export const linksFromArgv = (argv: readonly string[]): string[] => argv.slice(1).filter(isLink)
 
-/** What the page is told after main opens links on its own (a second launch, `open-url`). */
+// What the page is told after main opens links on its own (a second launch, `open-url`).
 export const eventForOpen = (reply: DesktopReply): DesktopEvent | null => {
   switch (reply.type) {
     case DESKTOP_REPLIES.navigate:

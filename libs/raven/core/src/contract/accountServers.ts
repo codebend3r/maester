@@ -10,12 +10,12 @@ export const isServerId = isUuid
 
 export type ServerId = Infer<typeof isServerId>
 
-/** The most libraries an account pins, across every server; the database holds it to this too. */
+// The most libraries an account pins, across every server; the database holds it to this too.
 export const PINS_CAP = 100
 
-/** One extra server on an account's list, as the account's database answers it. */
+// One extra server on an account's list, as the account's database answers it.
 export const isAccountServer = object({
-  /** The row's own id, what a rename or a removal names. */
+  // The row's own id, what a rename or a removal names.
   id: isUuid,
   serverId: isServerId,
   name: isString,
@@ -25,7 +25,7 @@ export const isAccountServer = object({
 
 export type AccountServer = Infer<typeof isAccountServer>
 
-/** A library an account pinned, on whichever server holds it. */
+// A library an account pinned, on whichever server holds it.
 export const isLibraryPin = object({
   serverId: isServerId,
   libraryId: isMediaId,
@@ -34,7 +34,7 @@ export const isLibraryPin = object({
 
 export type LibraryPin = Infer<typeof isLibraryPin>
 
-/** The name the account gave a server it keeps no row for: the home server an app came with. */
+// The name the account gave a server it keeps no row for: the home server an app came with.
 export const isServerName = object({
   serverId: isServerId,
   name: isString,
@@ -42,15 +42,15 @@ export const isServerName = object({
 
 export type ServerName = Infer<typeof isServerName>
 
-/** The account's choices that follow it to every app. */
+// The account's choices that follow it to every app.
 export const isAccountPreferences = object({
-  /** Whether a pinned library shows its server's name beside it while the account keeps several servers. */
+  // Whether a pinned library shows its server's name beside it while the account keeps several servers.
   showPinServers: isBoolean,
 })
 
 export type AccountPreferences = Infer<typeof isAccountPreferences>
 
-/** What an account that never changed a preference reads. */
+// What an account that never changed a preference reads.
 export const DEFAULT_ACCOUNT_PREFERENCES = {
   showPinServers: true,
 } as const satisfies AccountPreferences

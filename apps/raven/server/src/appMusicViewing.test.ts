@@ -33,7 +33,7 @@ const TITLES = {
   gone: 'Gone',
 } as const
 
-/** What MusicBrainz, Wikidata and Commons say of the band, whose photos an owner may pick from. */
+// What MusicBrainz, Wikidata and Commons say of the band, whose photos an owner may pick from.
 const BAND_RELATIONS = {
   relations: [{ type: 'wikidata', url: { resource: 'https://www.wikidata.org/wiki/Q42' } }],
 }
@@ -75,7 +75,7 @@ describe('playlists, favourites, lyrics and chapters', () => {
   const api = (): ApiClient => apiFor({ app: app(), cookie: state.admin })
   const at = (...parts: string[]) => join(state.root, 'media', ...parts)
 
-  /** Every track of the music library, by title. */
+  // Every track of the music library, by title.
   const tracks = async (): Promise<Record<string, Track>> => {
     const { tracks: listed } = await api().listTracks({ libraryId: state.music, limit: 100 })
     return Object.fromEntries(listed.map((track) => [track.title, track]))

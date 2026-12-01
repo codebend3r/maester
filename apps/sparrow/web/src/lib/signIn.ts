@@ -1,7 +1,7 @@
 import type { AuthError } from '@supabase/supabase-js'
 import { useAuthSession } from '@/stores/authSession'
 
-/** Why a sign-in failed: a field left empty, a wrong email or password, Supabase out of reach, or its own refusal. */
+// Why a sign-in failed: a field left empty, a wrong email or password, Supabase out of reach, or its own refusal.
 export const SIGN_IN_FAILURES = {
   missing: 'missing',
   badCredentials: 'badCredentials',
@@ -18,7 +18,7 @@ export type SignInFailure =
     }
   | { kind: typeof SIGN_IN_FAILURES.refused; message: string }
 
-/** Supabase Auth's error codes this page reads. */
+// Supabase Auth's error codes this page reads.
 const AUTH_ERROR_CODES = { invalidCredentials: 'invalid_credentials' } as const
 
 const SIGN_OUT_SCOPES = { local: 'local' } as const
@@ -37,7 +37,7 @@ const failureOf = async (error: AuthError): Promise<SignInFailure> => {
 
 type SignInProps = { email: string; password: string }
 
-/** Signs the raven account in with its email and password; null once in, else why it failed. */
+// Signs the raven account in with its email and password; null once in, else why it failed.
 export const signIn = async ({ email, password }: SignInProps): Promise<SignInFailure | null> => {
   try {
     const client = await (useAuthSession.getState().clientLoad ?? Promise.resolve(null))
@@ -51,7 +51,7 @@ export const signIn = async ({ email, password }: SignInProps): Promise<SignInFa
   }
 }
 
-/** Ends the session; when Supabase can't be reached, the one kept in this browser is ended instead. */
+// Ends the session; when Supabase can't be reached, the one kept in this browser is ended instead.
 export const signOut = async (): Promise<void> => {
   const client = await useAuthSession.getState().clientLoad
   if (client === null) return

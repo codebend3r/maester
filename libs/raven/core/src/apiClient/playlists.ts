@@ -20,16 +20,16 @@ type SetPlaylistSharingProps = { id: number } & PlaylistSharing
 
 type CopyPlaylistProps = { id: number }
 
-/** The signed-in account's playlists and everyone's shared ones: listing, making, renaming, filling, sharing and copying them. */
+// The signed-in account's playlists and everyone's shared ones: listing, making, renaming, filling, sharing and copying them.
 export const playlistCalls = ({ ask, tell }: Transport) => ({
-  /** The account's playlists and every account's shared ones, most recently changed first. */
+  // The account's playlists and every account's shared ones, most recently changed first.
   listPlaylists: (): Promise<PlaylistSummary[]> => ask({ route: ROUTES.listPlaylists }),
 
-  /** Makes an empty playlist and answers with its page. */
+  // Makes an empty playlist and answers with its page.
   createPlaylist: ({ name }: CreatePlaylistProps): Promise<PlaylistDetails> =>
     ask({ route: ROUTES.createPlaylist, body: { name } satisfies PlaylistInput }),
 
-  /** A playlist with its tracks in order; those the account may not see are left out. */
+  // A playlist with its tracks in order; those the account may not see are left out.
   getPlaylist: (id: number): Promise<PlaylistDetails> =>
     ask({ route: ROUTES.getPlaylist, params: { id } }),
 
@@ -40,7 +40,7 @@ export const playlistCalls = ({ ask, tell }: Transport) => ({
     await tell({ route: ROUTES.deletePlaylist, params: { id } })
   },
 
-  /** Puts `mediaIds` in place of the playlist's tracks, in that order: how a track is moved or removed. */
+  // Puts `mediaIds` in place of the playlist's tracks, in that order: how a track is moved or removed.
   replacePlaylistTracks: ({ id, mediaIds }: ReplacePlaylistTracksProps): Promise<PlaylistDetails> =>
     ask({
       route: ROUTES.replacePlaylistTracks,
@@ -48,7 +48,7 @@ export const playlistCalls = ({ ask, tell }: Transport) => ({
       body: { mediaIds } satisfies PlaylistTracksChange,
     }),
 
-  /** Adds `mediaIds` at the playlist's end, in that order. */
+  // Adds `mediaIds` at the playlist's end, in that order.
   appendPlaylistTracks: ({ id, mediaIds }: AppendPlaylistTracksProps): Promise<PlaylistDetails> =>
     ask({
       route: ROUTES.appendPlaylistTracks,
@@ -56,7 +56,7 @@ export const playlistCalls = ({ ask, tell }: Transport) => ({
       body: { mediaIds } satisfies PlaylistTracksChange,
     }),
 
-  /** Shares the account's own playlist with every account, or stops sharing it. */
+  // Shares the account's own playlist with every account, or stops sharing it.
   setPlaylistSharing: ({ id, isShared }: SetPlaylistSharingProps): Promise<PlaylistDetails> =>
     ask({
       route: ROUTES.setPlaylistSharing,
@@ -64,7 +64,7 @@ export const playlistCalls = ({ ask, tell }: Transport) => ({
       body: { isShared } satisfies PlaylistSharing,
     }),
 
-  /** Copies a playlist the account can see, its own or a shared one, into a new one of its own. */
+  // Copies a playlist the account can see, its own or a shared one, into a new one of its own.
   copyPlaylist: ({ id }: CopyPlaylistProps): Promise<PlaylistDetails> =>
     ask({ route: ROUTES.copyPlaylist, params: { id } }),
 })

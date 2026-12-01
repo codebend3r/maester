@@ -32,7 +32,7 @@ const server = () =>
   })
 
 describe('browser downloads: several tabs', () => {
-  /** Two tabs over one disk: `holder` asked first, so the queue is its own. */
+  // Two tabs over one disk: `holder` asked first, so the queue is its own.
   const twoTabs = async () => {
     const hub = fakeTabs()
     const disk = fakeDisk()

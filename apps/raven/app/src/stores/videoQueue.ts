@@ -2,7 +2,7 @@ import type { MediaItem } from '@raven/core'
 import { create } from 'zustand'
 
 type VideoQueue = {
-  /** The videos a library's Shuffle dealt, in the order they play. */
+  // The videos a library's Shuffle dealt, in the order they play.
   items: readonly MediaItem[]
   start: (items: readonly MediaItem[]) => void
 }
@@ -19,7 +19,7 @@ export const useVideoQueue = create<VideoQueue>()((set) => ({
 
 type QueueNeighbourProps = { items: readonly MediaItem[]; mediaId: number; step: -1 | 1 }
 
-/** The video beside `mediaId` in the queue, `step` along it; null at either end or off it. */
+// The video beside `mediaId` in the queue, `step` along it; null at either end or off it.
 export const queueNeighbourOf = ({
   items,
   mediaId,

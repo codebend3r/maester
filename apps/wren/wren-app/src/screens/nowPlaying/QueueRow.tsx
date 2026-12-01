@@ -17,13 +17,13 @@ import { AlbumArt } from '@/ui/AlbumArt'
 import { pressedStyleOf } from '@/ui/press'
 import { WrenIcon } from '@/ui/WrenIcon'
 
-/*
+/**
  * How long a finger rests on a row before it lifts to be dragged, in milliseconds, and how far
  * a row swiped left must go before it is let go of.
  */
 const DRAG = { holdMs: 300, removeDistance: 96 } as const
 
-/** What a screen reader offers on a row, since a drag is not a screen reader's gesture. */
+// What a screen reader offers on a row, since a drag is not a screen reader's gesture.
 export const ROW_ACTIONS = { moveUp: 'moveUp', moveDown: 'moveDown', remove: 'remove' } as const
 
 type RowAction = (typeof ROW_ACTIONS)[keyof typeof ROW_ACTIONS]
@@ -31,7 +31,7 @@ type RowAction = (typeof ROW_ACTIONS)[keyof typeof ROW_ACTIONS]
 const isRowAction = (name: string): name is RowAction =>
   Object.values<string>(ROW_ACTIONS).includes(name)
 
-/** A row's move, from its place to another. */
+// A row's move, from its place to another.
 type RowMove = { from: number; to: number }
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
@@ -66,11 +66,11 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 type QueueRowProps = {
   row: UpNextRow
   trackCoverOf: Covers['trackCoverOf']
-  /** The first and last places a row may move to: the songs after the one playing. */
+  // The first and last places a row may move to: the songs after the one playing.
   first: number
   last: number
   height: number
-  /** Where Up next sits; the tablet's panel has its own ground and margins. */
+  // Where Up next sits; the tablet's panel has its own ground and margins.
   place: UpNextPlace
   onJump: (place: number) => void
   onMove: (move: RowMove) => void

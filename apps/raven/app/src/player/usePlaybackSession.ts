@@ -13,7 +13,7 @@ import {
 } from '@raven/native/headless'
 import { useEffect, useEffectEvent, useReducer } from 'react'
 
-/** How long a source may take to load before the ladder steps down from it. */
+// How long a source may take to load before the ladder steps down from it.
 export const LOAD_TIMEOUT_MS = 15_000
 
 /**
@@ -57,25 +57,25 @@ export const SESSION_EVENTS = {
  */
 type Sourced = Extract<SourceOutcome, { ok: true }> & { sidecars: readonly SidecarSource[] }
 
-/** A source the server refused, with why. */
+// A source the server refused, with why.
 type Refused = Exclude<SourceOutcome, { ok: true }>
 
-/** Where the ladder stands: the plan's ways, the one tried now, and the spot it starts from. */
+// Where the ladder stands: the plan's ways, the one tried now, and the spot it starts from.
 type Ladder = {
   modes: readonly PlaybackMode[]
   step: number
   at: number
-  /** The audio track a stream carries; direct play switches to it itself. */
+  // The audio track a stream carries; direct play switches to it itself.
   audio: number | null
-  /** Counts each source asked for, so what an earlier one says is not taken for this one. */
+  // Counts each source asked for, so what an earlier one says is not taken for this one.
   attempt: number
-  /** The plan's reasons a way is missing, shown once every way has failed. */
+  // The plan's reasons a way is missing, shown once every way has failed.
   problems: readonly string[]
-  /** The spot this way was last opened again from, after the server let go of it; null before. */
+  // The spot this way was last opened again from, after the server let go of it; null before.
   reopenedAt: number | null
-  /** The picture subtitle a transcode burns into the picture, by track id; null for none. */
+  // The picture subtitle a transcode burns into the picture, by track id; null for none.
   burn: string | null
-  /** The size picked for a transcode, one of core's `STREAM_QUALITIES`; null for the server's own. */
+  // The size picked for a transcode, one of core's `STREAM_QUALITIES`; null for the server's own.
   quality: StreamQuality | null
   /**
    * The way played before a burn or a picked size moved to the transcode, which clearing the
@@ -102,7 +102,7 @@ type SessionEvent =
   | {
       type: typeof SESSION_EVENTS.qualityPicked
       quality: StreamQuality | null
-      /** The burn to hold beside the size, when the subtitle on is a picture track; else the ladder's. */
+      // The burn to hold beside the size, when the subtitle on is a picture track; else the ladder's.
       burn?: string | null
       at: number
     }
@@ -114,7 +114,7 @@ type FailedWithProps = {
   fallback: string
 }
 
-/** Nothing to play: the plan's own reasons when it has any, else what the player can say. */
+// Nothing to play: the plan's own reasons when it has any, else what the player can say.
 const failedWith = ({ problems, fallback }: FailedWithProps): SessionState => ({
   phase: SESSION_PHASES.failed,
   problems: problems.length > 0 ? problems : [fallback],
@@ -127,7 +127,7 @@ type InitialSessionProps = {
   problems: readonly string[]
 }
 
-/** Opens the ladder at the plan's first way, from `at`; a plan with none has failed already. */
+// Opens the ladder at the plan's first way, from `at`; a plan with none has failed already.
 export const initialSession = ({ modes, at, audio, problems }: InitialSessionProps): SessionState =>
   modes.length === 0
     ? failedWith({ problems, fallback: SESSION_COPY.noWay })
@@ -145,7 +145,7 @@ export const initialSession = ({ modes, at, audio, problems }: InitialSessionPro
         stepBeforeTranscode: null,
       }
 
-/** The way being tried, or null once every way has failed. */
+// The way being tried, or null once every way has failed.
 export const modeOf = (state: SessionState): PlaybackMode | null =>
   state.phase === SESSION_PHASES.failed ? null : (state.modes[state.step] ?? null)
 
@@ -158,7 +158,7 @@ type SourcingProps = {
   at: number
 }
 
-/** Asks for a source again, the same way or the next, from `at`. */
+// Asks for a source again, the same way or the next, from `at`.
 const sourcing = ({ ladder, step, at }: SourcingProps): SessionState => ({
   phase: SESSION_PHASES.sourcing,
   modes: ladder.modes,
@@ -173,10 +173,10 @@ const sourcing = ({ ladder, step, at }: SourcingProps): SessionState => ({
   stepBeforeTranscode: ladder.stepBeforeTranscode,
 })
 
-/** What may hold the ladder at the transcode: a burn, a picked size, or both. */
+// What may hold the ladder at the transcode: a burn, a picked size, or both.
 type TranscodeHolds = Pick<Ladder, 'burn' | 'quality'>
 
-/** Whether a burn or a picked size holds the ladder at the transcode. */
+// Whether a burn or a picked size holds the ladder at the transcode.
 const isHeldAtTranscode = ({ burn, quality }: TranscodeHolds): boolean =>
   burn !== null || quality !== null
 
@@ -211,7 +211,7 @@ const holdTranscode = ({ ladder, held, at }: HoldTranscodeProps): Ladder | null 
 
 type BurnPickedProps = { ladder: Ladder; burn: string | null; at: number }
 
-/** A picture subtitle picked to burn in, or a burn cleared, from `at`; null when nothing changes. */
+// A picture subtitle picked to burn in, or a burn cleared, from `at`; null when nothing changes.
 const burnPicked = ({ ladder, burn, at }: BurnPickedProps): Ladder | null =>
   burn === ladder.burn
     ? null
@@ -373,7 +373,7 @@ export const sessionReducer = (state: SessionState, event: SessionEvent): Sessio
   }
 }
 
-/** The source the player loads, from when the session hands it over until it gives way. */
+// The source the player loads, from when the session hands it over until it gives way.
 export const sourcedOf = (state: SessionState): Sourced | null =>
   state.phase === SESSION_PHASES.loading || state.phase === SESSION_PHASES.playing
     ? state.sourced
@@ -401,7 +401,7 @@ export const noticeOf = (state: SessionState): string | null => {
   }
 }
 
-/** Whether the video is still opening: its source asked for, or handed over and not yet loaded. */
+// Whether the video is still opening: its source asked for, or handed over and not yet loaded.
 export const isOpeningOf = (state: SessionState): boolean =>
   state.phase === SESSION_PHASES.sourcing || state.phase === SESSION_PHASES.loading
 
@@ -412,11 +412,11 @@ type UsePlaybackSessionProps = {
   audio: number | null
   problems: readonly string[]
   sources: MediaSources
-  /** The sidecar subtitle tracks the player loads beside a file played as it is, by id. */
+  // The sidecar subtitle tracks the player loads beside a file played as it is, by id.
   sidecars: readonly string[]
-  /** Whether the player is waiting for data, as its buffering says. */
+  // Whether the player is waiting for data, as its buffering says.
   isWaiting: boolean
-  /** Where the video is, in seconds, as the screen draws it: a stall lasts only while it stands still. */
+  // Where the video is, in seconds, as the screen draws it: a stall lasts only while it stands still.
   clock: number
 }
 

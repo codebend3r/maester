@@ -1,24 +1,24 @@
-/** What the handle and the screen reader's moves are called. */
+// What the handle and the screen reader's moves are called.
 export const SORTABLE_COPY = {
-  /** The handle that drags a row to another place in the line. */
+  // The handle that drags a row to another place in the line.
   reorder: 'Reorder',
   moveUp: 'Move up',
   moveDown: 'Move down',
 } as const
 
-/** Where a dragged row may land: the rows before `pinnedCount` stay put, and only `movableCount` after them move. */
+// Where a dragged row may land: the rows before `pinnedCount` stay put, and only `movableCount` after them move.
 type DropIndexOfProps = {
-  /** The index the row was lifted from. */
+  // The index the row was lifted from.
   from: number
-  /** How far the finger has moved it, in points, down being positive. */
+  // How far the finger has moved it, in points, down being positive.
   dy: number
-  /** One row's pitch: its height and the gap after it. */
+  // One row's pitch: its height and the gap after it.
   rowHeight: number
   pinnedCount: number
   movableCount: number
 }
 
-/** The index a lifted row would land at, held inside the rows that may move. */
+// The index a lifted row would land at, held inside the rows that may move.
 export const dropIndexOf = ({
   from,
   dy,
@@ -43,7 +43,7 @@ export const landingBeforeOf = ({ keys, from, to }: LandingBeforeOfProps): strin
 
 type ShiftOfProps = { index: number; from: number; to: number; rowHeight: number }
 
-/** How far a row not being dragged parts to show the slot: up when the slot passed it going down, else down. */
+// How far a row not being dragged parts to show the slot: up when the slot passed it going down, else down.
 export const shiftOf = ({ index, from, to, rowHeight }: ShiftOfProps): number => {
   if (index === from) return 0
   if (from < index && index <= to) return -rowHeight
@@ -53,11 +53,11 @@ export const shiftOf = ({ index, from, to, rowHeight }: ShiftOfProps): number =>
 
 type IsMovableAtProps = { index: number; pinnedCount: number; movableCount: number }
 
-/** Whether the row at `index` may be dragged and landed on: past the pinned rows, inside the movable ones. */
+// Whether the row at `index` may be dragged and landed on: past the pinned rows, inside the movable ones.
 export const isMovableAt = ({ index, pinnedCount, movableCount }: IsMovableAtProps): boolean =>
   index >= pinnedCount && index < pinnedCount + movableCount
 
-/** The ways the screen reader moves a row, one place at a time. */
+// The ways the screen reader moves a row, one place at a time.
 export const MOVE_STEPS = { up: -1, down: 1 } as const
 
 export type MoveStep = (typeof MOVE_STEPS)[keyof typeof MOVE_STEPS]
@@ -72,7 +72,7 @@ type StepMoveOfProps = {
 
 export type RowMove = { key: string; before: string | null }
 
-/** The move a step up or down from `index` makes; null at the end of the movable rows. */
+// The move a step up or down from `index` makes; null at the end of the movable rows.
 export const stepMoveOf = ({
   keys,
   index,

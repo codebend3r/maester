@@ -26,14 +26,14 @@ const useStyles = themedStyles(({ colors }) => ({
 
 type ListRowProps = Omit<FocusableProps, 'children' | 'style' | 'focusedStyle' | 'label'> & {
   title: string
-  /** A quiet line under the title. */
+  // A quiet line under the title.
   line?: string | null
-  /** What it is set to or holds, at its end: "Night", "24". */
+  // What it is set to or holds, at its end: "Night", "24".
   value?: string | null
-  /** A drawing at its start; `lead` takes its place for a picture. */
+  // A drawing at its start; `lead` takes its place for a picture.
   icon?: WrenIconName
   lead?: ReactNode
-  /** Whether it opens somewhere, which a chevron at its end says. */
+  // Whether it opens somewhere, which a chevron at its end says.
   canOpen?: boolean
 }
 

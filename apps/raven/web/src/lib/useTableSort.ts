@@ -14,7 +14,7 @@ type UseTableSortProps<T, K extends string> = {
   columns: Record<K, SortColumn<T>>
 }
 
-/** Click-to-sort state for a table whose rows are all loaded. */
+// Click-to-sort state for a table whose rows are all loaded.
 export const useTableSort = <T, K extends string>({
   rows,
   columns,

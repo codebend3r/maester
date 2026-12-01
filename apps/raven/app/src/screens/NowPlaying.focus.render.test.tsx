@@ -50,7 +50,7 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-/** The labels of whatever on screen asks for the remote's focus. */
+// The labels of whatever on screen asks for the remote's focus.
 const preferred = (): string[] =>
   screen
     .queryAllByRole('button')

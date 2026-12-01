@@ -222,7 +222,7 @@ export const CONTROLLERS = [
   AuthController,
 ] as const
 
-/** Folders stay still for 2 s before a refresh. */
+// Folders stay still for 2 s before a refresh.
 const DEFAULT_WATCH: WatchOptions = {
   watchFolder,
   isNetworkShare,
@@ -236,11 +236,11 @@ type AppModuleRegisterProps = {
   watch?: Partial<WatchOptions>
   authFetch?: AuthFetch
   authKeys?: JWTVerifyGetKey
-  /** Stands in for the web app's reachability function in tests. */
+  // Stands in for the web app's reachability function in tests.
   reachabilityFetch?: ReachabilityFetch
   accessRecheckMs?: number
   membershipTtlMs?: number
-  /** Holds the work on boot until `main.ts` says the server listens; a test's app runs it at once. */
+  // Holds the work on boot until `main.ts` says the server listens; a test's app runs it at once.
   shouldHoldStartupWork?: boolean
   clock?: Clock
 }

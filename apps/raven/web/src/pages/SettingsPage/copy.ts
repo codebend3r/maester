@@ -201,10 +201,10 @@ export const SETTINGS_COPY = {
   },
 } as const
 
-/** The equalizer's cards: each preset, and Custom, which the equalizer is once a band is moved by hand. */
+// The equalizer's cards: each preset, and Custom, which the equalizer is once a band is moved by hand.
 export const EQ_CHOICE_NAMES = { ...EQ_PRESET_NAMES, custom: 'custom' } as const
 
-/** The words of Sound's choices: the music quality, levelling and the equalizer's presets. */
+// The words of Sound's choices: the music quality, levelling and the equalizer's presets.
 export const SOUND_CHOICES_COPY = {
   qualities: {
     [MUSIC_QUALITIES.original]: {
@@ -252,7 +252,7 @@ export const SOUND_CHOICES_COPY = {
   },
 } as const
 
-/** What each tab of Accounts says when it lists no one. */
+// What each tab of Accounts says when it lists no one.
 export const USERS_NOBODY_COPY = {
   [MEMBER_STATUSES.pending]: 'No one is waiting for approval.',
   [MEMBER_STATUSES.approved]: 'No one is approved yet.',
@@ -260,7 +260,7 @@ export const USERS_NOBODY_COPY = {
   [MEMBER_STATUSES.suspended]: 'No one is suspended.',
 } as const
 
-/** What Accounts' actions say, and how a screen reader names each among many rows. */
+// What Accounts' actions say, and how a screen reader names each among many rows.
 export const USERS_ACTION_COPY = {
   approve: 'Approve',
   approveFor: (email: string) => `Approve ${email}`,

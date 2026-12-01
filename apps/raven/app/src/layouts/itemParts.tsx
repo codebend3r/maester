@@ -8,7 +8,7 @@ import { TITLE_LOOKS, type TitleLook, titleLookOf } from '@/layouts/itemKit'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { TitleArt } from '@/layouts/TitleArt'
 
-/** The styles the shared parts of an item's page wear, at each layout's own scale. */
+// The styles the shared parts of an item's page wear, at each layout's own scale.
 export type ItemPartStyles = {
   heading: StyleProp<TextStyle>
   title: StyleProp<TextStyle>
@@ -31,16 +31,16 @@ type ProgressLineProps = { progress: NonNullable<ItemHero['progress']> }
 
 type PersonProps = { person: PersonCard }
 
-/** A person's photo, filling its circle; none where they have none. */
+// A person's photo, filling its circle; none where they have none.
 const PersonPicture = ({ person }: PersonProps) =>
   person.picture !== null && (
     <Image resizeMode="cover" source={person.picture} style={StyleSheet.absoluteFill} />
   )
 
 type ItemPartsForProps = {
-  /** The layout's styles for the parts, in the theme worn now. */
+  // The layout's styles for the parts, in the theme worn now.
   useStyles: () => ItemPartStyles
-  /** How tall the item's own title art stands in the title's place. */
+  // How tall the item's own title art stands in the title's place.
   logoHeight: number
 }
 
@@ -68,7 +68,7 @@ export const itemPartsFor = ({ useStyles, logoHeight }: ItemPartsForProps) => {
     )
   }
 
-  /** The title as the item's own title art, said as a header. */
+  // The title as the item's own title art, said as a header.
   const HeroTitleArt = ({ hero, maxWidth }: HeroTitleArtProps) => {
     const styles = useStyles()
     return (
@@ -89,13 +89,13 @@ export const itemPartsFor = ({ useStyles, logoHeight }: ItemPartsForProps) => {
     [TITLE_LOOKS.words]: HeroTitleWords,
   } as const satisfies Record<TitleLook, ComponentType<HeroTitleProps>>
 
-  /** The title as the item's own art where it has one, else in type. */
+  // The title as the item's own art where it has one, else in type.
   const HeroTitle = ({ hero, maxWidth }: HeroTitleProps) => {
     const Title = HERO_TITLES[titleLookOf(hero.logo)]
     return <Title hero={hero} maxWidth={maxWidth} />
   }
 
-  /** Where playback stopped, or how much is watched, as a line with its words. */
+  // Where playback stopped, or how much is watched, as a line with its words.
   const ProgressLine = ({ progress }: ProgressLineProps) => {
     const styles = useStyles()
     return (
@@ -122,7 +122,7 @@ export const itemPartsFor = ({ useStyles, logoHeight }: ItemPartsForProps) => {
     [PICTURE_STATES.missing]: PersonInitials,
   } as const satisfies Record<PictureState, ComponentType<PersonProps>>
 
-  /** A person's photo, else their initials. */
+  // A person's photo, else their initials.
   const PersonPhoto = ({ person }: PersonProps) => {
     const Photo = PERSON_PHOTOS[pictureStateOf(person.picture)]
     return <Photo person={person} />

@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { serveLighthouse } from '@tooling/web/lighthouse'
 
-/*
+/**
  * raven's two pages for Lighthouse CI, served by `serveLighthouse` (`@tooling/web/lighthouse`),
  * which says how they are served.
  *

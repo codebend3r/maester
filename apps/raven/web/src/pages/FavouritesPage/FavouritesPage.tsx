@@ -31,7 +31,7 @@ import { COMMON_COPY } from '@/lib/copy'
 import { PAGE_PARAMS } from '@/lib/appPaths'
 import { CARD_PICTURES } from '@/lib/cardPictures'
 
-/** What a favourite can be, in the order the filter offers them. */
+// What a favourite can be, in the order the filter offers them.
 const KINDS = {
   shows: 'shows',
   seasons: 'seasons',
@@ -48,16 +48,16 @@ const KIND_ORDER: readonly Kind[] = Object.values(KINDS)
 
 const KIND_LABELS = FAVOURITES_COPY.kinds satisfies Record<Kind, string>
 
-/** The filter's first choice, every kind, keyed apart from the kinds themselves. */
+// The filter's first choice, every kind, keyed apart from the kinds themselves.
 const ALL_KINDS_KEY = 'all'
 
 const isKind = (value: string | null): value is Kind => KIND_ORDER.some((kind) => kind === value)
 
-/** A favourite title is a show or a season; anything else is a video's. */
+// A favourite title is a show or a season; anything else is a video's.
 const titleKindOf = (item: ItemSummary): Kind =>
   item.type === ITEM_TYPES.season ? KINDS.seasons : KINDS.shows
 
-/** A favourite video is a movie's, an episode's, or one matched to neither. */
+// A favourite video is a movie's, an episode's, or one matched to neither.
 const kindOf = (media: MediaItem): Kind => {
   switch (media.item?.type ?? null) {
     case ITEM_TYPES.movie:
@@ -76,7 +76,7 @@ type KindsInProps = {
   artists: readonly Artist[]
 }
 
-/** The kinds among the favourites, in the filter's order. */
+// The kinds among the favourites, in the filter's order.
 const kindsIn = ({ titles, entries, albums, artists }: KindsInProps): Kind[] => {
   const present = new Set<Kind>([
     ...titles.map(titleKindOf),
@@ -89,7 +89,7 @@ const kindsIn = ({ titles, entries, albums, artists }: KindsInProps): Kind[] => 
 
 type ShownOfProps<T> = { all: readonly T[]; own: Kind; kind: Kind | null }
 
-/** A list of one kind as the filter leaves it: whole for All or its own kind, else empty. */
+// A list of one kind as the filter leaves it: whole for All or its own kind, else empty.
 const shownOf = <T,>({ all, own, kind }: ShownOfProps<T>): readonly T[] =>
   kind === null || kind === own ? all : []
 

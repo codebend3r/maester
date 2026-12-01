@@ -25,16 +25,16 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type CollectionHeaderProps = {
   title: string
-  /** "< Library": the way back on a phone; the tablet's sidebar is its way back. */
+  // "< Library": the way back on a phone; the tablet's sidebar is its way back.
   onBack: () => void
-  /** What sits at the title's end: New playlist. */
+  // What sits at the title's end: New playlist.
   actions?: ReactNode
   search?: CollectionSearch
-  /** How many the list holds, "1,980 albums", or null until it is known. */
+  // How many the list holds, "1,980 albums", or null until it is known.
   count: string | null
-  /** The list's choice buttons: Sort, and Albums' Cover size after it. */
+  // The list's choice buttons: Sort, and Albums' Cover size after it.
   tools?: ReactNode
-  /** What sits between the title and the list's tools: Play and Shuffle, the storage card. */
+  // What sits between the title and the list's tools: Play and Shuffle, the storage card.
   children?: ReactNode
 }
 
@@ -51,7 +51,7 @@ function Search({ search }: SearchProps) {
   )
 }
 
-/** A phone's header: back, the title, what sits under it, the search, then the count and tools. */
+// A phone's header: back, the title, what sits under it, the search, then the count and tools.
 function PhoneHeader({
   title,
   onBack,
@@ -81,7 +81,7 @@ function PhoneHeader({
   )
 }
 
-/** A tablet's header: the title with the search and tools at its end, the count under it. */
+// A tablet's header: the title with the search and tools at its end, the count under it.
 function TabletHeader({ title, actions, search, count, tools, children }: CollectionHeaderProps) {
   const styles = useStyles()
   const end = (
@@ -109,7 +109,7 @@ const HEADERS = {
   [FORM_FACTORS.tablet]: TabletHeader,
 } as const satisfies Record<FormFactor, ComponentType<CollectionHeaderProps>>
 
-/** A category page's header, laid out for the phone or the tablet. */
+// A category page's header, laid out for the phone or the tablet.
 export function CollectionHeader(props: CollectionHeaderProps) {
   const Header = HEADERS[useFormFactor()]
   return <Header {...props} />

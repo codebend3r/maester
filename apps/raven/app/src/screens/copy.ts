@@ -14,7 +14,7 @@ export const HOME_COPY = {
   title: 'Home',
   loading: 'Gathering your libraries',
   bare: 'Nothing to show yet. Pin a library in its settings and its newest videos show here, and whatever you start watching waits at the top.',
-  /** A member pins nothing: the owner's pins choose everyone's rows. */
+  // A member pins nothing: the owner's pins choose everyone's rows.
   bareForMembers:
     'Nothing to show yet. The newest videos of the libraries the owner pins show here, and whatever you start watching waits at the top.',
 } as const
@@ -25,27 +25,27 @@ export const ITEM_COPY = {
   opening: 'Opening the title',
   missing: 'This title is not on the server.',
   play: 'Play',
-  /** "Play S01E02" for the episode a show or season plays next. */
+  // "Play S01E02" for the episode a show or season plays next.
   playEpisode: (code: string) => `Play ${code}`,
   resumeFrom: ({ at }: ResumeFromProps) => `Resume from ${at}`,
   fromStart: 'Play from the beginning',
   rewatch: 'Rewatch',
   nextEpisode: 'Next episode',
-  /** "Next S01E03": the episode after this one in its show. */
+  // "Next S01E03": the episode after this one in its show.
   nextCode: (code: string) => `Next ${code}`,
   playAll: 'Play all',
   shuffle: 'Shuffle',
-  /** A movie's or an episode's Watched: what pressing it does, then that it is. */
+  // A movie's or an episode's Watched: what pressing it does, then that it is.
   videoWatched: { mark: 'Mark watched', marked: 'Watched' },
-  /** A show's Watched, over every episode of every season. */
+  // A show's Watched, over every episode of every season.
   showWatched: { mark: 'Mark show watched', marked: 'Show watched' },
-  /** A season's Watched, over every episode in it. */
+  // A season's Watched, over every episode in it.
   seasonWatched: { mark: 'Mark season watched', marked: 'Season watched' },
   favourite: 'Favourite',
   binge: 'Binge',
   markBinging: 'Mark as binging',
   binging: 'Binging',
-  /** What a show's Binge says while three other shows fill the list. */
+  // What a show's Binge says while three other shows fill the list.
   bingeLimit: 'You can binge up to three shows. Remove a show to make room for another.',
 } as const
 
@@ -69,7 +69,7 @@ export const LIBRARY_COPY = {
   inProgressPage: 'In progress',
   favourites: 'Favourites',
   finishedPage: 'Finished',
-  /** The main pages' names as an iPad's tabs beside the library's name. */
+  // The main pages' names as an iPad's tabs beside the library's name.
   tabs: { continue: 'Continue Watching', browse: 'Browse', favourites: 'Favourites' },
   favourite: { one: 'favourite', many: 'favourites' },
   finished: { one: 'video finished', many: 'videos finished' },
@@ -103,7 +103,7 @@ export const SEARCH_COPY = {
   title: 'Search',
   label: 'Search every library',
   searching: 'Searching every library',
-  /** What the screen says when a search finds nothing, as the web's Home says it. */
+  // What the screen says when a search finds nothing, as the web's Home says it.
   nothingMatches: (query: string) => `Nothing in any library matches "${query}".`,
 } as const
 
@@ -131,7 +131,7 @@ export const LIBRARIES_COPY = {
   none: 'No libraries here yet. An admin adds them on the web.',
   showMore: (library: string) => `Show more of ${library}`,
   showLess: (library: string) => `Show less of ${library}`,
-  /** The Pin toggle, the web's: its words for the eye, and one name aloud whatever its state. */
+  // The Pin toggle, the web's: its words for the eye, and one name aloud whatever its state.
   pin: 'Pin',
   pinned: 'Pinned',
   pinName: (library: string) => `Pin ${library}`,
@@ -142,7 +142,7 @@ export const SETTINGS_COPY = {
   account: 'Account',
   signedInAs: (email: string) => `Signed in as ${email}.`,
   signOut: 'Sign out',
-  /** Opens the screen that approves the code a TV shows, so it signs in as this account. */
+  // Opens the screen that approves the code a TV shows, so it signs in as this account.
   signInTv: 'Sign in a TV',
   themeNote: 'How raven looks on this device.',
   playback: 'Playback',
@@ -154,13 +154,13 @@ export const SETTINGS_COPY = {
     "Lets the server re-encode what this device can't play. Off, such a file doesn't play here.",
   away: 'Away from home',
   awayNote: 'The largest picture a transcode is sent at when raven is reached over the internet.',
-  /** What the away cap is called, as the web's server settings name the same heights. */
+  // What the away cap is called, as the web's server settings name the same heights.
   heights: { uhd: '4K', fullHd: '1080p', hd: '720p' },
   subtitles: 'Subtitles',
   subtitlesNote: 'How subtitles look on this device, on every video. Each device keeps its own.',
   subtitleSize: 'Size',
   subtitleColour: 'Colour',
-  /** Settings' tabs, the web's, each a group of related settings; the owner's Admin and Users last. */
+  // Settings' tabs, the web's, each a group of related settings; the owner's Admin and Users last.
   tabs: {
     label: 'Settings',
     playback: 'Playback',
@@ -187,7 +187,7 @@ export const SETTINGS_COPY = {
 
 type DeviceAskProps = { device: string; email: string }
 
-/** Approving the code a TV shows, in the words of raven web's `/link`, which does the same. */
+// Approving the code a TV shows, in the words of raven web's `/link`, which does the same.
 export const LINK_COPY = {
   title: 'Sign in on your TV',
   enterLead: 'Type the code your TV is showing.',
@@ -199,7 +199,7 @@ export const LINK_COPY = {
   scanStarting: 'Starting the camera',
   scanLead: 'Hold the QR code on your TV in front of the camera.',
   scanDenied: 'raven could not use the camera. Type the code your TV is showing instead.',
-  /** The camera's picture, said aloud. */
+  // The camera's picture, said aloud.
   camera: 'Camera',
   typeInstead: 'Type the code instead',
   checking: 'Looking for your TV',
@@ -208,7 +208,7 @@ export const LINK_COPY = {
     'It may have run out, or have a letter wrong. Check the code on your TV, or ask it for a new one.',
   confirmTitle: 'Sign in on this TV?',
   asks: ({ device, email }: DeviceAskProps) => `${device} wants to sign in to raven as ${email}.`,
-  /** The check that stops someone else's code being approved by mistake. */
+  // The check that stops someone else's code being approved by mistake.
   onlyIf: 'Only approve if your TV is showing this code right now:',
   approve: 'Approve',
   approving: 'Approving',
@@ -221,7 +221,7 @@ export const LINK_COPY = {
   tryAgain: 'Try again',
 } as const
 
-/** Settings' Profile, at the top of Account: the account's username and picture, which follow it to every app. */
+// Settings' Profile, at the top of Account: the account's username and picture, which follow it to every app.
 export const PROFILE_COPY = {
   heading: 'Profile',
   help: 'Your username and picture follow your account to every app. Choose a picture in Raven on the web.',
@@ -242,7 +242,7 @@ export const PROFILE_COPY = {
   } as const satisfies Record<UsernameProblem, string>,
 } as const
 
-/** Settings' Pinned libraries, in the web's words. */
+// Settings' Pinned libraries, in the web's words.
 export const PINS_COPY = {
   ...PIN_LIST_COPY,
   help: 'The libraries in your menu and on Home, in this order, on every device, whichever server is in use.',
@@ -251,7 +251,7 @@ export const PINS_COPY = {
   unpin: 'Unpin',
 } as const
 
-/** Settings' Servers section, in the web's words but the https ones, which a device has no page to need. */
+// Settings' Servers section, in the web's words but the https ones, which a device has no page to need.
 export const SERVERS_COPY = {
   heading: 'Servers',
   help: 'Where this app finds its media. The server in use gives every library, picture and stream; your servers follow your account to every device, and the libraries the owner pins show on every one.',
@@ -296,13 +296,13 @@ export const SIGN_IN_COPY = {
   notAdded: "This server couldn't be added. Try its address again.",
   full: 'This device already keeps as many servers as it can.',
   signIn: 'Sign in',
-  /** The spec's words for a server without `RAVEN_MEDIA_SECRET`, which the app then plays from with its cookie. */
+  // The spec's words for a server without `RAVEN_MEDIA_SECRET`, which the app then plays from with its cookie.
   ticketsOff:
     "This server can't hand out media tickets. Set RAVEN_MEDIA_SECRET on it to play in the app",
   continue: 'Continue',
-  /** What a signed-in phone is shown before it approves a TV's code. */
+  // What a signed-in phone is shown before it approves a TV's code.
   deviceNames: { tvos: 'Raven on Apple TV', androidTv: 'Raven on Android TV' },
-  /** Apple's remote has no key for a field; its microphone button and a nearby iPhone do the typing. */
+  // Apple's remote has no key for a field; its microphone button and a nearby iPhone do the typing.
   appleTvHint:
     'Typing with the remote? Hold its microphone button to say a field, or type on your iPhone when it offers its keyboard.',
 } as const

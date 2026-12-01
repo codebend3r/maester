@@ -13,7 +13,7 @@ const RELEASE_LIST_PATHS = [
 const RELEASE_PAGE_PREFIX = 'https://github.com/codebend3r/maester/releases/tag/'
 export const CHECK_INTERVAL_MS = 86_400_000
 const UPDATE_TIMEOUT_MS = 10_000
-/** Across every page read. */
+// Across every page read.
 export const MAX_RELEASES_CHARS = 2_097_152
 export const MAX_RELEASE_PAGES = 5
 
@@ -39,7 +39,7 @@ export const appAssetNameFor = ({ version, target }: AppAssetNameForProps): stri
   }
 }
 
-/** The build a check looks for in each release; null where raven has none, which no release carries. */
+// The build a check looks for in each release; null where raven has none, which no release carries.
 type UpdateTarget = NativeTarget | null
 
 export const isGithubRelease = object({
@@ -56,7 +56,7 @@ const VERSION_PATTERN = /^v?(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})
 
 const ZERO_VERSION: ReleaseVersion = { major: 0, minor: 0, patch: 0 }
 
-/** Exactly three numbers, so a build tag (`v0.5.4.9`) or a prerelease tag is null. */
+// Exactly three numbers, so a build tag (`v0.5.4.9`) or a prerelease tag is null.
 export const parseVersion = (text: string): ReleaseVersion | null => {
   const match = VERSION_PATTERN.exec(text)
   if (!match) return null
@@ -95,7 +95,7 @@ export type RunningVersion = { version: ReleaseVersion; isPrerelease: boolean }
 
 const PRERELEASE_PATTERN = /^[0-9A-Za-z.-]+$/
 
-/** The running version's own release, and whether it is a prerelease of it (`0.6.0-rc.1`). */
+// The running version's own release, and whether it is a prerelease of it (`0.6.0-rc.1`).
 export const parseRunning = (text: string): RunningVersion | null => {
   const dash = text.indexOf('-')
   const core = dash === -1 ? text : text.slice(0, dash)
@@ -218,7 +218,7 @@ type PageRead =
 
 type LinkOfProps = { get: (name: string) => string | null }
 
-/** The header GitHub names the next page of the list in. */
+// The header GitHub names the next page of the list in.
 const linkOf = (headers: LinkOfProps): string | null => {
   try {
     return headers.get(HEADERS.link)
@@ -321,7 +321,7 @@ type CheckForUpdatesProps = {
   target: UpdateTarget
 }
 
-/** Asks GitHub for its releases, and never throws: every failure is a problem to show. */
+// Asks GitHub for its releases, and never throws: every failure is a problem to show.
 export const checkForUpdates = async ({
   fetch,
   url,
@@ -355,7 +355,7 @@ type IsCheckDueProps = {
   now: number
 }
 
-/** Due at launch when on and never run or unreadable, a day old, or ahead of the clock. */
+// Due at launch when on and never run or unreadable, a day old, or ahead of the clock.
 export const isCheckDue = ({ isEnabled, checkedAt, now }: IsCheckDueProps): boolean => {
   if (!isEnabled) return false
   if (checkedAt === null || !Number.isFinite(checkedAt)) return true

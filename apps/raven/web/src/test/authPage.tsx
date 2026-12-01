@@ -8,7 +8,7 @@ import { type AuthSessionStatus, AUTH_SESSION_STATUSES, useAuthSession } from '@
 import { SIGNED_IN, fakeAuthClient, readyConfig } from '@/test/authClient'
 import { renderWithProviders } from '@/test/render'
 
-/** Prints where the router is, path and query string, so a test can read where a page went. */
+// Prints where the router is, path and query string, so a test can read where a page went.
 export const Where = () => {
   const { pathname, search } = useLocation()
   return <p data-testid="where">{`${pathname}${search}`}</p>
@@ -65,6 +65,6 @@ export const renderAuthPage = ({
   return { ...rendered, fake }
 }
 
-/** Moves the fake clock on one second at a time, as a countdown arms a timer per second. */
+// Moves the fake clock on one second at a time, as a countdown arms a timer per second.
 export const passSeconds = (seconds: number) =>
   Array.from({ length: seconds }).forEach(() => act(() => jest.advanceTimersByTime(1000)))

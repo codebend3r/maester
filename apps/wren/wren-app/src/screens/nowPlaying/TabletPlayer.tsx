@@ -20,7 +20,7 @@ import { PLAYER_SIZES, RADIUS, SHELL_SIZES, SIZE, SPACE, TYPE } from '@/theme/wr
 import { SegmentedControl } from '@/ui/SegmentedControl'
 import { WrenIcon } from '@/ui/WrenIcon'
 
-/** The player column's share of the screen's width; the pane of Up next and Lyrics takes the rest. */
+// The player column's share of the screen's width; the pane of Up next and Lyrics takes the rest.
 const PLAYER_COLUMN_SHARE = 0.4
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
@@ -65,7 +65,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type SidePaneProps = { playing: Playing }
 
-/** What plays next, under what changes the queue: Shuffle, Repeat and Clear. */
+// What plays next, under what changes the queue: Shuffle, Repeat and Clear.
 function UpNextTab({ playing }: SidePaneProps) {
   return (
     <UpNext
@@ -76,7 +76,7 @@ function UpNextTab({ playing }: SidePaneProps) {
   )
 }
 
-/** The song's words. */
+// The song's words.
 function LyricsTab({ playing }: SidePaneProps) {
   return <LyricsView lyrics={playing.lyrics} />
 }

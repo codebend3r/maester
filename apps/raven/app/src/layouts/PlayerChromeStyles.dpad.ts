@@ -6,29 +6,29 @@ import { pictureStyles } from '@/theme/useTheme'
 
 // The d-pad chrome's styles, dark in every theme as the web player's, at the TV's scale.
 
-/** How dark the ground is laid over the picture under the controls. */
+// How dark the ground is laid over the picture under the controls.
 const SCRIM_OPACITY = 0.45
 
-/** How large the icon in the middle stands. */
+// How large the icon in the middle stands.
 export const CENTRE_ICON = TV_SIZES.textXl * 2
 
-/** The thumb on the line, and how much it grows while the remote is on it. */
+// The thumb on the line, and how much it grows while the remote is on it.
 export const THUMB = TV_SIZES.space4
 export const THUMB_FOCUSED = TV_SIZES.space6
 
-/** How wide the cut in the line is where a chapter begins: a hairline, two points on a 1920 point screen. */
+// How wide the cut in the line is where a chapter begins: a hairline, two points on a 1920 point screen.
 const CHAPTER_NOTCH = tvSize(2)
 
-/** How much the chapter playing lightens the track under it: enough to see, never to compete with the played line. */
+// How much the chapter playing lightens the track under it: enough to see, never to compete with the played line.
 const CHAPTER_SPAN_OPACITY = 0.22
 
-/** How tall a show's title art stands over the video; its width follows the art's own shape. */
+// How tall a show's title art stands over the video; its width follows the art's own shape.
 export const LOGO_HEIGHT = TV_SIZES.space8 * 1.2
 
-/** How much smaller than the page's type the episode's name and its line of facts stand. */
+// How much smaller than the page's type the episode's name and its line of facts stand.
 const HEADING_TYPE_SCALE = 0.6
 
-/** How large the time of day stands in the corner: larger than any line of the page's type. */
+// How large the time of day stands in the corner: larger than any line of the page's type.
 const CLOCK_SIZE = TV_SIZES.textXl * 1.5
 
 export const useDpadChromeStyles = pictureStyles((colours) =>
@@ -48,7 +48,7 @@ export const useDpadChromeStyles = pictureStyles((colours) =>
       gap: TV_SIZES.space4,
     },
     heading: { gap: TV_SIZES.space2, maxWidth: TV_SIZES.measure },
-    /*
+    /**
      * Never squeezed by the heading beside it, which shrinks instead, and as wide as the clock
      * needs: the time is always whole on one line.
      */
@@ -83,7 +83,7 @@ export const useDpadChromeStyles = pictureStyles((colours) =>
     bottom: { gap: TV_SIZES.space3 },
     timeline: { flexDirection: 'row', alignItems: 'center', gap: TV_SIZES.space3 },
     time: { color: colours.text, fontSize: TV_SIZES.text, fontVariant: ['tabular-nums'] },
-    /*
+    /**
      * Room at each end for the focused thumb, which is centred on the line's end and would
      * otherwise sit over the time beside it.
      */

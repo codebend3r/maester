@@ -3,7 +3,7 @@ import { BRAND, WREN_PALETTES } from '@raven/wren'
 import type { ConfigContext, ExpoConfig } from 'expo/config'
 
 import packageJson from '#package'
-/*
+/**
  * Expo loads this file with its own require hook, which reads no tsconfig
  * `paths`, and Node's resolver adds no `.ts`, so the modules it shares with
  * the app come in by their relative path and extension.
@@ -12,7 +12,7 @@ import { FONT_FILES } from './src/theme/tvFonts.ts'
 import { WREN_TV_SCHEME } from './src/config/linkScheme.ts'
 import { BUILD_EXTRA } from './src/about/buildExtra.ts'
 import { latestVersionTag } from '../../../tooling/web/versionTag.ts'
-/*
+/**
  * raven's TV plugins and the phone's cleartext plugin, by path: the remote's test target named
  * for Wren, the Top Shelf extension, and the Android TV manifest without the phone's music service.
  */
@@ -21,10 +21,10 @@ import { withTvRemoteTests } from '../../raven/app/plugins/withTvRemoteTests.ts'
 import { withTvTopShelf } from '../../raven/app/plugins/withTvTopShelf.ts'
 import { withoutTvAudioService } from '../../raven/app/plugins/withoutTvAudioService.ts'
 
-/** Wren on TV's own id, so it installs beside raven's TV app and beside the phone's Wren. */
+// Wren on TV's own id, so it installs beside raven's TV app and beside the phone's Wren.
 export const WREN_TV_ID = 'app.netlify.wren.tv'
 
-/** Where `scripts/tv_images.sh` draws the launcher pictures. */
+// Where `scripts/tv_images.sh` draws the launcher pictures.
 const IMAGES = './assets/images'
 
 const APPLE_TV_IMAGES = `${IMAGES}/tv_apple`
@@ -33,13 +33,13 @@ type AppleTVIconLayers = { front: string; back: string }
 
 type AppleTVIconLayersProps = { name: string }
 
-/** One Apple TV icon size as its two layers: the bird in front, the Leaf behind. */
+// One Apple TV icon size as its two layers: the bird in front, the Leaf behind.
 const appleTVIconLayersOf = ({ name }: AppleTVIconLayersProps): AppleTVIconLayers => ({
   front: `${APPLE_TV_IMAGES}/${name}-front.png`,
   back: `${APPLE_TV_IMAGES}/${name}-back.png`,
 })
 
-/** The launcher pictures, drawn by `scripts/tv_images.sh` from the brand's SVGs. */
+// The launcher pictures, drawn by `scripts/tv_images.sh` from the brand's SVGs.
 export const WREN_TV_IMAGES = {
   icon: `${IMAGES}/icon.png`,
   banner: `${IMAGES}/tv_banner.png`,
@@ -64,7 +64,7 @@ const isDevelopment = isDevelopmentVariant({ variant: process.env[BUILD_ENV.appV
 // The team a device build is signed under; with none written, Xcode asks on every prebuild.
 const appleTeamId = process.env[BUILD_ENV.appleTeamId]?.trim() ?? ''
 
-/** The Siri Remote's UI test target `tvos-e2e/` compiles into; its bundle is the app's id with `.remote-tests`. */
+// The Siri Remote's UI test target `tvos-e2e/` compiles into; its bundle is the app's id with `.remote-tests`.
 const REMOTE_TESTS = { target: 'WrenRemoteTests' } as const
 
 const LOCAL_NETWORK_USE = 'Wren reaches your raven server on your local network.'
@@ -91,7 +91,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         NSLocalNetworkUsageDescription: LOCAL_NETWORK_USE,
         // Wren's only encryption is the system's HTTPS, which is exempt.
         ITSAppUsesNonExemptEncryption: false,
-        /*
+        /**
          * Expo's template allows local networking in every build, so the whole dictionary is
          * written here: a LAN server without TLS is for development, and a release keeps ATS.
          */
@@ -109,7 +109,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     plugins: [
       'expo-router',
-      /*
+      /**
        * Every build of this app is a TV build, so config-tv is on whatever `EXPO_TV` says: the
        * Android TV launcher's banner and the Apple TV's layered icon and Top Shelf images.
        */
@@ -129,7 +129,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ['expo-font', { fonts: FONT_FILES }],
     ],
   }
-  /*
+  /**
    * The remote-driven test and the Top Shelf extension join the Apple TV's project; Android TV
    * drops the phone's music service.
    */

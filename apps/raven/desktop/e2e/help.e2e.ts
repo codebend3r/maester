@@ -39,7 +39,7 @@ const stubClipboard = async ({ app }: StubClipboardProps): Promise<void> => {
 
 type CopiedTextsProps = { app: ElectronApplication }
 
-/** What main wrote to the clipboard since `stubClipboard`, in order. */
+// What main wrote to the clipboard since `stubClipboard`, in order.
 const copiedTexts = async ({ app }: CopiedTextsProps): Promise<string[]> => {
   const copied = await app.evaluate((_modules, key) => {
     const value: unknown = Reflect.get(globalThis, key)
@@ -67,7 +67,7 @@ type CopiedDiagnosticsProps = {
   ready: (input: ReadyProps) => Promise<void>
 }
 
-/** Copies the diagnostics into the stand-in clipboard and answers what was copied. */
+// Copies the diagnostics into the stand-in clipboard and answers what was copied.
 const copiedDiagnostics = async ({ mpv, ready }: CopiedDiagnosticsProps): Promise<string> => {
   const userData = await freshUserData()
   try {

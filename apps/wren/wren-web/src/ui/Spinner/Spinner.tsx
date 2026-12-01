@@ -2,7 +2,7 @@ import { classNames } from '@raven/ui/headless'
 import styles from '@/ui/Spinner/Spinner.module.scss'
 
 type SpinnerProps = {
-  /** Where the place it waits in sets it: a button's own area. */
+  // Where the place it waits in sets it: a button's own area.
   className?: string
 }
 

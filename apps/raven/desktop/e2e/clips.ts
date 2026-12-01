@@ -162,10 +162,10 @@ const musicArgs = (output: string): string[] => [
   output,
 ]
 
-/** The music clip's file and the temporary folder holding it, which the test removes. */
+// The music clip's file and the temporary folder holding it, which the test removes.
 type MusicClip = { folder: string; path: string }
 
-/** A 30 second FLAC track whose loudness rises and falls, for the music engine's meter. */
+// A 30 second FLAC track whose loudness rises and falls, for the music engine's meter.
 export const makeMusicClip = async (): Promise<MusicClip> => {
   const binary = ffmpegBinary()
   const folder = await makeTempDir('raven-music-clips-')

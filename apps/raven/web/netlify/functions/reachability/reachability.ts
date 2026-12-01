@@ -19,50 +19,50 @@ import {
 } from '@raven/core'
 import { CACHE_POLICIES, HEADERS, HTTP_METHODS, HTTP_STATUSES } from '@shared/http'
 
-/** The site's environment variables the function reads, scoped to Runtime. */
+// The site's environment variables the function reads, scoped to Runtime.
 const ENV = { proxySecret: 'RAVEN_PROXY_SECRET' } as const
 
-/** How raven signs a check's nonce, with the secret the site's /api proxy signs with too. */
+// How raven signs a check's nonce, with the secret the site's /api proxy signs with too.
 const SIGNATURE = { algorithm: 'sha256', encoding: 'hex' } as const
 
-/** The events of Node's outgoing request the check listens for. */
+// The events of Node's outgoing request the check listens for.
 const REQUEST_EVENTS = { response: 'response', error: 'error' } as const
 
-/** What raven's echo answers a nonce a check in flight holds. */
+// What raven's echo answers a nonce a check in flight holds.
 const ECHO_ANSWERED = HTTP_STATUSES.noContent
 
-/** The `name` the check's own deadline fails with, as `AbortSignal.timeout`'s does. */
+// The `name` the check's own deadline fails with, as `AbortSignal.timeout`'s does.
 const TIMEOUT_ERROR = 'TimeoutError'
 
-/** Node's codes for a connection that never answered. */
+// Node's codes for a connection that never answered.
 const TIMEOUT_CODES = new Set(['ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT'])
 
-/** Node's codes for a name that does not resolve. */
+// Node's codes for a name that does not resolve.
 const DNS_CODES = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ENODATA'])
 
-/** What a request's TLS failures have in their code: an untrusted, expired or misnamed certificate. */
+// What a request's TLS failures have in their code: an untrusted, expired or misnamed certificate.
 const CERTIFICATE_CODE = /CERT|SSL|TLS|SELF_SIGNED|UNABLE_TO_VERIFY|UNABLE_TO_GET_ISSUER/
 
-/** The one lookup the check makes; `dns.lookup` with `all` is one. */
+// The one lookup the check makes; `dns.lookup` with `all` is one.
 type ResolveHost = (host: string) => Promise<string[]>
 
-/** Where the check asks raven: the host the certificate must name, at the address the check vetted. */
+// Where the check asks raven: the host the certificate must name, at the address the check vetted.
 type Target = { host: string; address: string; port: number; path: string }
 
-/** The one call the check makes to raven, answering the status it got; `requestPinned` is one. */
+// The one call the check makes to raven, answering the status it got; `requestPinned` is one.
 type ConnectTarget = (target: Target) => Promise<number>
 
 type CheckReachabilityProps = {
   request: Request
-  /** The address the call came from: the home network's, when raven asks. */
+  // The address the call came from: the home network's, when raven asks.
   callerAddress: string | null
-  /** The secret raven signs a check's nonce with; null when the site has none. */
+  // The secret raven signs a check's nonce with; null when the site has none.
   secret: string | null
   resolveHost: ResolveHost
   connectTarget: ConnectTarget
 }
 
-/** What the check answers: a report, or why it would not look. */
+// What the check answers: a report, or why it would not look.
 type Answer = ReachabilityReport | { error: string }
 
 type AnswerProps = { body: Answer; status?: number }
@@ -72,7 +72,7 @@ const answer = ({ body, status = 200 }: AnswerProps): Response =>
 
 type IsSignedProps = { query: ReachabilityQuery; secret: string | null }
 
-/** Whether raven, holding the secret, signed the query's nonce; compared in constant time. */
+// Whether raven, holding the secret, signed the query's nonce; compared in constant time.
 const isSigned = ({ query, secret }: IsSignedProps): boolean => {
   if (!secret) return false
   const expected = createHmac(SIGNATURE.algorithm, secret)
@@ -82,14 +82,14 @@ const isSigned = ({ query, secret }: IsSignedProps): boolean => {
   return timingSafeEqual(Buffer.from(expected), Buffer.from(query.signature))
 }
 
-/** The `code` of an error, or of the error it wraps, as undici's `fetch failed` wraps Node's. */
+// The `code` of an error, or of the error it wraps, as undici's `fetch failed` wraps Node's.
 const codeOf = (error: unknown): string => {
   if (!isRecord(error)) return ''
   if (isString(error.code)) return error.code
   return isRecord(error.cause) ? codeOf(error.cause) : ''
 }
 
-/** Why the request for raven's echo failed, in the check's words. */
+// Why the request for raven's echo failed, in the check's words.
 const problemOf = (error: unknown): ReachabilityProblem => {
   if (isRecord(error) && error.name === TIMEOUT_ERROR) return REACHABILITY_PROBLEMS.timeout
   const code = codeOf(error)
@@ -153,7 +153,7 @@ export const checkReachability = async ({
 const resolveWithDns: ResolveHost = async (host) =>
   (await lookup(host, { all: true })).map(({ address }) => address)
 
-/** A lookup that answers the one address the check vetted, whatever name it is asked. */
+// A lookup that answers the one address the check vetted, whatever name it is asked.
 const pinnedLookup =
   (address: string): LookupFunction =>
   (_hostname, options, callback) => {
@@ -197,7 +197,7 @@ const requestPinned: ConnectTarget = ({ host, address, port, path }) =>
     outgoing.end()
   })
 
-/** What Netlify hands a function beside the request: the caller's address among it. */
+// What Netlify hands a function beside the request: the caller's address among it.
 type NetlifyContext = { ip?: string }
 
 // Netlify runs a function through its default export and routes by `config`.

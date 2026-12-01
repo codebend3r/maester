@@ -6,7 +6,7 @@ import type { AppQueries } from '@/queries/useAppQueries'
 
 type UseDownloadLibraryProps = {
   session: AppQueries
-  /** The library the downloads are filed under; null when nothing names one. */
+  // The library the downloads are filed under; null when nothing names one.
   libraryId: number | null
 }
 

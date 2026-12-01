@@ -16,7 +16,7 @@ export const ACCESS_KINDS = { loading: 'loading', open: 'open', signedOut: 'sign
 
 export type AccessKind = (typeof ACCESS_KINDS)[keyof typeof ACCESS_KINDS]
 
-/** What `accessOf` reads of the config's query; a `useQuery` result is one. */
+// What `accessOf` reads of the config's query; a `useQuery` result is one.
 type ConfigView = { data: AuthConfig | undefined; error: Error | null }
 
 type SessionAccessOfProps = {
@@ -26,7 +26,7 @@ type SessionAccessOfProps = {
 
 type AccessOfProps = SessionAccessOfProps & { config: ConfigView }
 
-/** With accounts on: waiting until the session is read, then let in only when someone is signed in. */
+// With accounts on: waiting until the session is read, then let in only when someone is signed in.
 const sessionAccessOf = ({ status, session }: SessionAccessOfProps): AccessKind => {
   if (status === AUTH_SESSION_STATUSES.booting) return ACCESS_KINDS.loading
   return session === null ? ACCESS_KINDS.signedOut : ACCESS_KINDS.open
@@ -55,7 +55,7 @@ export const accessOf = ({ config, status, session }: AccessOfProps): AccessKind
   }
 }
 
-/** Where the listener stands now. */
+// Where the listener stands now.
 export const useAccess = (): AccessKind => {
   const config = useQuery(queries.authConfigQuery)
   const status = useAuthSession((state) => state.status)

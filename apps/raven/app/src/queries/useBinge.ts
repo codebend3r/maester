@@ -10,7 +10,7 @@ const EMPTY_IDS: readonly number[] = []
 
 type BingeStateQueryProps = { account: string; getBinge: () => Promise<BingeState> }
 
-/** The account's binge shows; the account is in the key so the next one never sees the last one's. */
+// The account's binge shows; the account is in the key so the next one never sees the last one's.
 const bingeStateQuery = ({ account, getBinge }: BingeStateQueryProps) =>
   queryOptions({ queryKey: [...queryKeys.bingeState, account], queryFn: getBinge })
 
@@ -35,12 +35,12 @@ export const useBingeIds = (): readonly number[] => {
 
 export type BingeToggle = {
   isBinging: boolean
-  /** The list holds `BINGE_LIMIT` other shows, so this one cannot join it. */
+  // The list holds `BINGE_LIMIT` other shows, so this one cannot join it.
   isFull: boolean
   toggle: () => void
 }
 
-/** Whether a show is on the binge list, and the press that adds it or takes it off. */
+// Whether a show is on the binge list, and the press that adds it or takes it off.
 export const useBingeToggle = (id: number): BingeToggle => {
   const session = useAppQueries()
   const account = useAccountKey()

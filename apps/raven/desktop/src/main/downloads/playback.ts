@@ -42,28 +42,28 @@ import { MAX_QUEUE } from '@/shared/hostNames'
 type OnNotedProps = { downloadId: string }
 
 export type DownloadPlaybackDeps = {
-  /** Read here; every change goes through `change`, so the page hears it. */
+  // Read here; every change goes through `change`, so the page hears it.
   store: DownloadsStore
-  /** The server in use: its downloads are matched to its titles; another's wait for it again. */
+  // The server in use: its downloads are matched to its titles; another's wait for it again.
   server: ServerInUse
   userData: string
-  /** A download plays through a grant: the page holds its id, never its path. */
+  // A download plays through a grant: the page holds its id, never its path.
   grants: Grants
-  /** The player's state, which holds a download's resume spot and share watched. */
+  // The player's state, which holds a download's resume spot and share watched.
   state: StateStore
   stat: (path: string) => Promise<{ size: number; mtimeMs: number }>
   now: () => number
   warn: (message: string) => void
   change: (apply: (state: DownloadsState) => DownloadsState) => void
-  /** Tells the page the list changed when only a share watched did. */
+  // Tells the page the list changed when only a share watched did.
   announce: () => void
-  /** A position was recorded as pending for this download, so the server is owed it. */
+  // A position was recorded as pending for this download, so the server is owed it.
   onNoted: (input: OnNotedProps) => void
-  /** The player left the download it was on, for another file or for nothing of this computer's. */
+  // The player left the download it was on, for another file or for nothing of this computer's.
   onLeft: () => void
-  /** The account signed in, as the page's session names it; null when none is. */
+  // The account signed in, as the page's session names it; null when none is.
   accountIdOf: () => string | null
-  /** The last account the page signed in with, kept past a sign out and a relaunch; null until one has. */
+  // The last account the page signed in with, kept past a sign out and a relaunch; null until one has.
   lastAccountIdOf: () => string | null
 }
 
@@ -88,7 +88,7 @@ type NotePlayingProps = { fileId: string | null }
 type PlaybackLeftProps = { fileId: string }
 
 export type DownloadPlayback = {
-  /** Plays a ready download, with its group's later ready files queued. */
+  // Plays a ready download, with its group's later ready files queued.
   open: (input: OpenProps) => Promise<DesktopReply>
   /**
    * The granted video of a server title's ready download, which playing the title prefers: the
@@ -107,18 +107,18 @@ export type DownloadPlayback = {
    * run out (past `MAX_QUEUE`); null after the last, and for any other file.
    */
   nextOf: (input: NextOfProps) => Promise<Readonly<GrantedFile> | null>
-  /** The subtitle files kept beside a granted download's video; none for any other file. */
+  // The subtitle files kept beside a granted download's video; none for any other file.
   sidecarsOf: (fileId: string) => readonly LocalSidecar[]
   /**
    * "Downloaded from <server>" for a path in the downloads folder, or "Downloaded" once raven
    * player no longer plays from the server; else null.
    */
   fromLabelOf: (input: FromLabelOfProps) => string | null
-  /** The title of the download whose video is at `path`, else null. */
+  // The title of the download whose video is at `path`, else null.
   labelOf: (input: LabelOfProps) => string | null
-  /** The server's media id of the download whose video is at `path`, else null. */
+  // The server's media id of the download whose video is at `path`, else null.
   mediaIdOf: (input: LabelOfProps) => number | null
-  /** The saved title art of the download whose video is at `path`, and the name it spells; else null. */
+  // The saved title art of the download whose video is at `path`, and the name it spells; else null.
   logoOf: (input: LabelOfProps) => LocalFile['logo']
   /**
    * Where the server had a granted download when it was confirmed, for a file with no local
@@ -130,16 +130,16 @@ export type DownloadPlayback = {
    * download's video is a play.
    */
   noteOpened: (input: NoteOpenedProps) => void
-  /** A position saved for a granted file; for a download's video, what the server will hear. */
+  // A position saved for a granted file; for a download's video, what the server will hear.
   notePosition: (input: NotePositionProps) => void
   /**
    * What the engine loaded: a granted file, or nothing of this computer's (a server title, the
    * player hiding for a page with no video).
    */
   notePlaying: (input: NotePlayingProps) => void
-  /** The play page left this file; a page already on the next file stays on it. */
+  // The play page left this file; a page already on the next file stays on it.
   playbackLeft: (input: PlaybackLeftProps) => void
-  /** A page said ready: a new page, on no file, though the engine may not have stopped yet. */
+  // A page said ready: a new page, on no file, though the engine may not have stopped yet.
   noteNewPage: () => void
   /**
    * Whether the page or the engine is on this download's video, so a deletion waits until
@@ -157,19 +157,19 @@ export type DownloadPlayback = {
    * the views read every row's share without searching the list for each.
    */
   watchedOf: (entry: DownloadEntry) => number | null
-  /** Reads these ready downloads' files for their share watched, then tells the page. */
+  // Reads these ready downloads' files for their share watched, then tells the page.
   readFiles: (entries: readonly DownloadEntry[]) => void
-  /** The queue's `onRemoved`: what names a removed download goes, its resume spot too. */
+  // The queue's `onRemoved`: what names a removed download goes, its resume spot too.
   forget: (entries: readonly DownloadEntry[]) => void
 }
 
-/** A sitting of a granted video: whether it is not played yet, and the account it belongs to. */
+// A sitting of a granted video: whether it is not played yet, and the account it belongs to.
 type Sitting = { isFresh: boolean; accountId: string | null }
 
-/** What main knows of a granted video: the download it is, and its sitting once the page opened it. */
+// What main knows of a granted video: the download it is, and its sitting once the page opened it.
 type GrantedDownload = { downloadId: string; sitting: Sitting | null }
 
-/** A granted file one side of the player is on, and the download whose video it is, if any. */
+// A granted file one side of the player is on, and the download whose video it is, if any.
 type Slot = { fileId: string | null; downloadId: string | null }
 
 const NO_SLOT: Slot = { fileId: null, downloadId: null }
@@ -178,7 +178,7 @@ const PLAY_SIDES = { page: 'page', engine: 'engine' } as const
 
 type ForgetVideosProps = { paths: readonly string[] }
 
-/** Drops these videos' resume spots; the same state when it holds none of them. */
+// Drops these videos' resume spots; the same state when it holds none of them.
 const forgetVideos = (state: PlayerState, { paths }: ForgetVideosProps): PlayerState =>
   paths.reduce((next, path) => forgetResume({ state: next, path }), state)
 
@@ -186,10 +186,10 @@ const forgetVideos = (state: PlayerState, { paths }: ForgetVideosProps): PlayerS
 const isMarked = (entry: DownloadEntry | null): boolean =>
   entry !== null && entry.watchedAt !== null
 
-/** The play side of Raven's downloads: a download played as a local file, and what it leaves. */
+// The play side of Raven's downloads: a download played as a local file, and what it leaves.
 export const createDownloadPlayback = (deps: DownloadPlaybackDeps): DownloadPlayback => {
   const { store, grants } = deps
-  /** Each ready download's video as last read, so the views read its share watched at once. */
+  // Each ready download's video as last read, so the views read its share watched at once.
   const factsById = new Map<string, FileFacts>()
   /**
    * What main knows of each granted video, learnt as the files are opened: the download it is,
@@ -216,18 +216,18 @@ export const createDownloadPlayback = (deps: DownloadPlaybackDeps): DownloadPlay
 
   type LearnProps = { fileId: string; downloadId: string }
 
-  /** Notes whose a granted video is, keeping the sitting it may already have. */
+  // Notes whose a granted video is, keeping the sitting it may already have.
   const learn = ({ fileId, downloadId }: LearnProps): void => {
     files.set(fileId, { downloadId, sitting: files.get(fileId)?.sitting ?? null })
   }
 
-  /** The download behind a granted file; one granted outside `open` is found by its path. */
+  // The download behind a granted file; one granted outside `open` is found by its path.
   const entryOfFile = (fileId: string): DownloadEntry | null => {
     const known = files.get(fileId)
     if (known !== undefined) {
       const knownEntry = entryById({ state: store.read(), downloadId: known.downloadId })
       if (knownEntry !== null) return knownEntry
-      /*
+      /**
        * A grant can land after its download was removed, so a stale mapping gives way to the
        * path, where the same title downloaded again lives.
        */
@@ -239,7 +239,7 @@ export const createDownloadPlayback = (deps: DownloadPlaybackDeps): DownloadPlay
     return entry
   }
 
-  /** Grants a download's video and remembers whose it is; null when the file has gone. */
+  // Grants a download's video and remembers whose it is; null when the file has gone.
   const grantVideo = async (entry: DownloadEntry): Promise<string | null> => {
     const file = await grants.grant(mediaPathOf(entry))
     if (file === null) return null
@@ -247,7 +247,7 @@ export const createDownloadPlayback = (deps: DownloadPlaybackDeps): DownloadPlay
     return file.fileId
   }
 
-  /** The ready downloads after `entry` in its group, in play order. */
+  // The ready downloads after `entry` in its group, in play order.
   const laterReady = (entry: DownloadEntry): DownloadEntry[] => {
     const group = sortDownloads(store.read().entries).filter((other) =>
       sameGroup({ a: entry, b: other }),
@@ -258,7 +258,7 @@ export const createDownloadPlayback = (deps: DownloadPlaybackDeps): DownloadPlay
       .filter((other) => other.status.kind === DOWNLOAD_STATUS_KINDS.ready)
   }
 
-  /** The first of `entries` whose video can still be granted. */
+  // The first of `entries` whose video can still be granted.
   const firstGranted = async (
     entries: readonly DownloadEntry[],
   ): Promise<Readonly<GrantedFile> | null> => {
@@ -364,7 +364,7 @@ export const createDownloadPlayback = (deps: DownloadPlaybackDeps): DownloadPlay
 
   type PlayProps = { side: keyof typeof playing; fileId: string | null }
 
-  /** Puts one side on a file, or on none, and says so once no side is on a download it was on. */
+  // Puts one side on a file, or on none, and says so once no side is on a download it was on.
   const play = ({ side, fileId }: PlayProps): void => {
     const before = playingIds()
     playing[side] = {
@@ -414,7 +414,7 @@ export const createDownloadPlayback = (deps: DownloadPlaybackDeps): DownloadPlay
     deps.onNoted({ downloadId })
   }
 
-  /*
+  /**
    * The page may say it left one file after the next one opened, so only a leave of the file
    * the page is still on clears it.
    */
@@ -439,7 +439,7 @@ export const createDownloadPlayback = (deps: DownloadPlaybackDeps): DownloadPlay
     return file === undefined ? null : watchedShare({ state: deps.state.read(), file })
   }
 
-  /** Reads a ready download's file for its share watched; a file that cannot be read shows none. */
+  // Reads a ready download's file for its share watched; a file that cannot be read shows none.
   const readFacts = async (entry: DownloadEntry): Promise<boolean> => {
     const path = mediaPathOf(entry)
     const facts = await readFileFacts({ stat: deps.stat, path })

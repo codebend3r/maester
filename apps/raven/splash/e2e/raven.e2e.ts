@@ -39,12 +39,12 @@ const USER_AGENTS = {
 
 const KEYS = { escape: 'Escape' } as const
 
-/** The page events a test waits for. */
+// The page events a test waits for.
 const PAGE_EVENTS = { requestFailed: 'requestfailed' } as const
 
 type MenuProps = { page: Page }
 
-/** The download menu: the disclosure, the button that opens it and the links to its files. */
+// The download menu: the disclosure, the button that opens it and the links to its files.
 const downloadMenuOf = ({ page }: MenuProps) => {
   const menu = page.locator('details')
   return {

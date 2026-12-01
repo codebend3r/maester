@@ -6,13 +6,13 @@ const isLegacyProfile = object({ account: isString, ids: listOf(isNumber), hasSe
 
 type LegacyProfile = Infer<typeof isLegacyProfile>
 
-/** Anything at all: each profile is checked on its own, so a bad one is dropped alone. */
+// Anything at all: each profile is checked on its own, so a bad one is dropped alone.
 const isAny = (value: unknown): value is unknown => value !== undefined
 
-/** What zustand's persist middleware wrote under the key. */
+// What zustand's persist middleware wrote under the key.
 const isLegacyStore = object({ state: object({ profiles: listOf(isAny) }) })
 
-/** The profiles zustand's persist middleware saved before binge moved to the server. */
+// The profiles zustand's persist middleware saved before binge moved to the server.
 const legacyProfiles = (): LegacyProfile[] => {
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(STORE_KEYS.binge) ?? 'null')

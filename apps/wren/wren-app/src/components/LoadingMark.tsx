@@ -8,7 +8,7 @@ import { MOTION, RADIUS, SIZE } from '@/theme/wrenTokens'
 import { useLoop } from '@/ui/useLoop'
 
 type LoadingMarkProps = {
-  /** What is loading, said aloud; "Loading" when left out. */
+  // What is loading, said aloud; "Loading" when left out.
   label?: string
 }
 

@@ -77,7 +77,7 @@ describe('Mixes', () => {
         at: new Date(NOW - 2 * DAY_MS),
       }),
     )
-    /** Plays an hour apart from `from` on, so each is a sitting of its own. */
+    // Plays an hour apart from `from` on, so each is a sitting of its own.
     const play = ({ id, times, from }: PlayProps) =>
       Array.from({ length: times }, (_, at) =>
         viewing.recordPlay({ id, account, at: new Date(from + at * HOUR_MS) }),

@@ -37,7 +37,7 @@ const useStyles = themedStyles(({ colors }) => ({
 }))
 
 type ScrubberProps = {
-  /** The track's length, in seconds. */
+  // The track's length, in seconds.
   length: number
 }
 

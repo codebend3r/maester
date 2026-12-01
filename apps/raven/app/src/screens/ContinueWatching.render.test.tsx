@@ -14,7 +14,7 @@ import { renderScreen } from '@/test/renderScreen'
 
 const HOME_FAILURE = 'The server is resting.'
 
-/** What Home's read waits on before it is answered, and whether it fails. */
+// What Home's read waits on before it is answered, and whether it fails.
 const mockHome = { answer: Promise.resolve(), isFailing: false }
 const mockPush = jest.fn()
 const mockBack = jest.fn()

@@ -4,11 +4,11 @@ import type { RavenQueries } from '@/query/ravenQueries'
 
 type UseSuspensionProps = {
   queries: RavenQueries
-  /** The signed-in account's id; null while no one is signed in. */
+  // The signed-in account's id; null while no one is signed in.
   userId: string | null
 }
 
-/** Whether the signed-in account is suspended, and the address its banner names. */
+// Whether the signed-in account is suspended, and the address its banner names.
 export type Suspension = { isSuspended: boolean; contact: SuspensionContact }
 
 /**

@@ -16,7 +16,7 @@ import { renderQueryHook } from '@/test/renderQueryHook'
 type StreamEvent = Parameters<ServerEventSource['addEventListener']>[0]
 type Listener = Parameters<ServerEventSource['addEventListener']>[1]
 
-/** An event source that keeps its listeners, so a test can send what the server would. */
+// An event source that keeps its listeners, so a test can send what the server would.
 const fakeSource = (url: string) => {
   const listeners = new Map<StreamEvent, Listener[]>()
   const state: { closed: boolean; readyState: number } = {
@@ -38,7 +38,7 @@ const fakeSource = (url: string) => {
 
   const emit = ({ type, data }: EmitProps) =>
     (listeners.get(type) ?? []).forEach((listener) => listener({ data }))
-  /** The source giving up, as a browser does when a reconnect is refused with a 401. */
+  // The source giving up, as a browser does when a reconnect is refused with a 401.
   const end = () => {
     state.readyState = SERVER_STREAM_STATES.closed
     emit({ type: SERVER_STREAM_EVENTS.error })
@@ -46,7 +46,7 @@ const fakeSource = (url: string) => {
   return { url, source, state, emit, end }
 }
 
-/** One query under each key, none of them stale. */
+// One query under each key, none of them stale.
 const HELD = [
   queryKeys.libraries,
   queryKeys.library(2),
@@ -57,7 +57,7 @@ const HELD = [
   queryKeys.mediaItem(7),
 ] as const
 
-/** An access token a test changes by hand, as a sign in or a refresh would. */
+// An access token a test changes by hand, as a sign in or a refresh would.
 const fakeTokens = () => {
   const listeners = new Set<(token: string | null) => void>()
   const onAccessTokenChange = (listener: (token: string | null) => void) => {
@@ -71,7 +71,7 @@ const fakeTokens = () => {
   return { onAccessTokenChange, change, listeners }
 }
 
-/** A switch of server a test makes by hand, as the server switcher would. */
+// A switch of server a test makes by hand, as the server switcher would.
 const fakeServers = () => {
   const listeners = new Set<() => void>()
   const onServerChange = (listener: () => void) => {
@@ -90,7 +90,7 @@ type SetUpProps = {
   isWatching?: () => boolean
 }
 
-/** The hook mounted over a cache holding `HELD`, with every stream it opens kept. */
+// The hook mounted over a cache holding `HELD`, with every stream it opens kept.
 const setUp = ({ tokens, servers, isWatching }: SetUpProps = {}) => {
   const { api } = recordingApi({ body: null })
   const opened: Array<ReturnType<typeof fakeSource>> = []

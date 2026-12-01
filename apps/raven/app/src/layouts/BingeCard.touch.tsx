@@ -15,10 +15,10 @@ import { APP_ICONS } from '@/theme/icons'
 
 const PRESSED_SCALE = 0.98
 
-/** How much of the card the title art may take. */
+// How much of the card the title art may take.
 const LOGO_SHARE = { width: 0.42, height: 0.24 } as const
 
-/** Dark at the top for the title art, clear through the middle, dark at the foot under the words. */
+// Dark at the top for the title art, clear through the middle, dark at the foot under the words.
 const GRADIENT = shadeStopsOf({ top: 0.55, topEnd: 0.25, from: 0.35, dark: 0.95 })
 
 const SHADOW = { opacity: 0.25, offset: 4, radius: 12 } as const

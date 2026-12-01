@@ -7,7 +7,7 @@ import styles from '@/pages/NowPlayingPage/ChaptersPanel.module.scss'
 
 type ChaptersPanelProps = { chapters: readonly Chapter[] }
 
-/** Whether the book names chapters to list. */
+// Whether the book names chapters to list.
 const CHAPTER_VIEW_KEYS = { none: 'none', listed: 'listed' } as const
 type ChapterViewKey = (typeof CHAPTER_VIEW_KEYS)[keyof typeof CHAPTER_VIEW_KEYS]
 
@@ -44,7 +44,7 @@ const CHAPTER_VIEWS = {
   [CHAPTER_VIEW_KEYS.listed]: ChapterList,
 } as const satisfies Record<ChapterViewKey, ComponentType<ChaptersPanelProps>>
 
-/** An audiobook's chapters, the one playing marked; picking one plays from its start. */
+// An audiobook's chapters, the one playing marked; picking one plays from its start.
 export const ChaptersPanel = ({ chapters }: ChaptersPanelProps) => {
   const View: ComponentType<ChaptersPanelProps> =
     CHAPTER_VIEWS[chapters.length === 0 ? CHAPTER_VIEW_KEYS.none : CHAPTER_VIEW_KEYS.listed]

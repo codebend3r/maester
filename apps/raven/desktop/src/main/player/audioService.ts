@@ -61,7 +61,7 @@ import { quietly } from '@/main/log/quietly'
 import { messageOf } from '@/shared/messageOf'
 import type { Timers } from '@shared/desktop'
 
-/** The properties the music engine follows. */
+// The properties the music engine follows.
 export const AUDIO_OBSERVED = [
   MPV_PROPERTIES.timePos,
   MPV_PROPERTIES.duration,
@@ -69,44 +69,44 @@ export const AUDIO_OBSERVED = [
   MPV_PROPERTIES.pausedForCache,
 ] as const satisfies readonly MpvProperty[]
 
-/** The music engine, as its port and host see it. */
+// The music engine, as its port and host see it.
 export type AudioService = {
   handle: (command: AudioCommand) => Promise<PlayerOutcome>
   receive: (event: MpvEvent) => void
   isDead: () => boolean
   subscribe: (listener: (event: AudioEvent) => void) => () => void
-  /** Stops for a page that went away. */
+  // Stops for a page that went away.
   reset: () => Promise<void>
   dispose: () => void
   applyOutput: (input: ApplyOutputProps) => Promise<void>
 }
 
-/** The service's mpv: the control, and the Now Playing calls only an audio surface shows. */
+// The service's mpv: the control, and the Now Playing calls only an audio surface shows.
 export type AudioMpv = MpvControl & Pick<Mpv, 'nowPlaying' | 'clearNowPlaying'>
 
 type CreateAudioServiceProps = {
   mpv: AudioMpv
-  /** A track: its downloaded file, else the one server's, through the music relay. */
+  // A track: its downloaded file, else the one server's, through the music relay.
   resolve: (props: MusicResolveProps) => Promise<ResolvedSource>
-  /** Why a server track failed; a downloaded file's failure needs no server to say. */
+  // Why a server track failed; a downloaded file's failure needs no server to say.
   explain: FailureExplainer
-  /** Retires a server track's relay load once it is over. */
+  // Retires a server track's relay load once it is over.
   closeLoad: (target: ServerTarget) => void
   canChooseAo: boolean
   platform: DesktopPlatform
   onPlaying: (isPlaying: boolean) => void
-  /** What times the reads of mpv's meter and the levels sent to the page. */
+  // What times the reads of mpv's meter and the levels sent to the page.
   timers: Timers
   warn: (message: string) => void
 }
 
-/** How a track ends that the server cannot explain, or that played from a downloaded file. */
+// How a track ends that the server cannot explain, or that played from a downloaded file.
 const DECODE_FAILURE = {
   reason: PLAYER_ERROR_REASONS.decode,
   message: PLAYER_MESSAGES.trackStopped,
 } as const
 
-/** A track mpv holds: the page's id for it, and what it plays from. */
+// A track mpv holds: the page's id for it, and what it plays from.
 type Held = { mediaId: number; target: LoadTarget }
 
 /**
@@ -115,23 +115,23 @@ type Held = { mediaId: number; target: LoadTarget }
  */
 type Queued = Held & { kbps: AudioBitrate | null; level: number; filter: string }
 
-/** What the engine knows of the track it plays, from its load until it ends. */
+// What the engine knows of the track it plays, from its load until it ends.
 type Track = {
   playing: Held
   queued: Queued | null
-  /** The `af` the playing track runs, so a `sound` that changes nothing sets nothing. */
+  // The `af` the playing track runs, so a `sound` that changes nothing sets nothing.
   filter: string
   lastTime: number
   duration: number | null
 }
 
-/** Where the music engine is, with what that phase alone holds. */
+// Where the music engine is, with what that phase alone holds.
 type AudioState =
   | { phase: typeof PLAYER_PHASES.idle }
   | { phase: typeof PLAYER_PHASES.dead }
   | ({
       phase: typeof PLAYER_PHASES.loading
-      /** The `af` a `sound` asked for while the file loads, set once it has loaded. */
+      // The `af` a `sound` asked for while the file loads, set once it has loaded.
       pendingFilter: string | null
     } & Track)
   | ({ phase: typeof PLAYER_PHASES.loaded } & Track)
@@ -147,7 +147,7 @@ const hasTrack = (state: AudioState): state is TrackState =>
 
 type LoadingOfProps = { playing: Held; filter: string; lastTime: number }
 
-/** A track mpv has just been told to open, with nothing queued after it yet. */
+// A track mpv has just been told to open, with nothing queued after it yet.
 const loadingOf = ({ playing, filter, lastTime }: LoadingOfProps): AudioState => ({
   phase: PLAYER_PHASES.loading,
   playing,
@@ -165,10 +165,10 @@ type SetSoundProps = Extract<AudioCommand, { type: typeof AUDIO_COMMANDS.sound }
 type MpvEndFileReason = (typeof MPV_END_FILE_REASONS)[keyof typeof MPV_END_FILE_REASONS]
 type LoadfileMode = (typeof MPV_LOADFILE_MODES)[keyof typeof MPV_LOADFILE_MODES]
 
-/** What the system is shown, with the cover already as the addon takes it. */
+// What the system is shown, with the cover already as the addon takes it.
 type Shown = Omit<NowPlayingInfo, 'artwork'> & { artwork: Buffer | null }
 
-/** The numbers a command carries, which must be finite before any of them is used. */
+// The numbers a command carries, which must be finite before any of them is used.
 const numbersOf = (command: AudioCommand): number[] => {
   switch (command.type) {
     case AUDIO_COMMANDS.load:
@@ -244,7 +244,7 @@ export const createAudioService = ({
     if (!hasTrack(state)) return
     state = { ...state, ...change }
   }
-  /*
+  /**
    * Bumped by every load, stop and engine stop, so a step started for one of them notices it
    * was overtaken.
    */
@@ -308,13 +308,13 @@ export const createAudioService = ({
     }
   }
 
-  /** Both of a track's relay loads: the playing one's and the queued one's. */
+  // Both of a track's relay loads: the playing one's and the queued one's.
   const retireTrack = (track: Track | null) => {
     retire(track?.playing ?? null)
     retire(track?.queued ?? null)
   }
 
-  /** Back to nothing playing: both relay loads retired, the page told it stopped. */
+  // Back to nothing playing: both relay loads retired, the page told it stopped.
   const settle = (next: typeof IDLE | typeof DEAD) => {
     const track = trackOf()
     state = next
@@ -373,7 +373,7 @@ export const createAudioService = ({
     const { pendingFilter: filter, ...track } = state
     const isNews = filter !== null && filter !== track.filter
     state = { ...track, phase: PLAYER_PHASES.loaded, filter: isNews ? filter : track.filter }
-    /*
+    /**
      * mpv says `pause` only when it changes, and a load into an engine that was already playing
      * changes nothing, so the page hears here that the track it asked for now plays.
      */
@@ -409,7 +409,7 @@ export const createAudioService = ({
     switch (reason) {
       case MPV_END_FILE_REASONS.eof: {
         if (queued !== null) {
-          /*
+          /**
            * mpv has already gone on to the queued track; the page follows.
            * It started with the `af` it was queued with, so the page's `sound` for it is no news.
            */
@@ -482,7 +482,7 @@ export const createAudioService = ({
     target: LoadTarget
     mode: LoadfileMode
     start: number
-    /** The `af` the file starts with. */
+    // The `af` the file starts with.
     filter: string
   }
 
@@ -507,7 +507,7 @@ export const createAudioService = ({
       ],
     })
 
-  /** A load overtaken while it waited: the engine stopping is a failure, a newer load is not. */
+  // A load overtaken while it waited: the engine stopping is a failure, a newer load is not.
   const overtaken = () => (isDead() ? ENGINE_GONE : OK)
 
   /**
@@ -678,7 +678,7 @@ export const createAudioService = ({
 
   const handle = createCommandHandler({ isDead, numbersOf, run, warn })
 
-  /*
+  /**
    * Sent before anything else, so mpv applies it before any loadfile. It fails closed:
    * a failed set refuses every load.
    */

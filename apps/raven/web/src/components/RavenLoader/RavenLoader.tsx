@@ -9,19 +9,19 @@ const LABEL_DIVISOR = 13
 const GAP_RATIO = 0.18
 
 type RavenLoaderProps = {
-  /** Logo width in px. */
+  // Logo width in px.
   size?: number
-  /** Text under the logo, also read out to screen readers. */
+  // Text under the logo, also read out to screen readers.
   label?: string
-  /** When false the label stays for screen readers only. */
+  // When false the label stays for screen readers only.
   shouldShowLabel?: boolean
-  /** Seconds per cycle. */
+  // Seconds per cycle.
   speed?: number
-  /** Fill the viewport and paint the page background. */
+  // Fill the viewport and paint the page background.
   isFullscreen?: boolean
 }
 
-/** The raven mark drawn on in outline, filled in, held, then cleared, for as long as something loads. */
+// The raven mark drawn on in outline, filled in, held, then cleared, for as long as something loads.
 export const RavenLoader = ({
   size = 40,
   label = COMMON_COPY.loading,

@@ -11,7 +11,7 @@ type WrenIconProps = {
 
 type InkPropsOf = { color: string; strokeWidth: number }
 
-/** How each kind of drawing takes its colour. */
+// How each kind of drawing takes its colour.
 const INK_PROPS = {
   [INKS.stroke]: ({ color, strokeWidth }: InkPropsOf) => ({
     fill: 'none',

@@ -26,7 +26,7 @@ describe('SuspensionBanner', () => {
   })
 
   type RenderBannerProps = {
-    /** The address the server's config names; left out, as an older server does. */
+    // The address the server's config names; left out, as an older server does.
     adminEmail?: string
   }
 

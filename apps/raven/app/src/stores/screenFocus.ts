@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-/** The phases of taking the focus back to the card a screen was opened from. */
+// The phases of taking the focus back to the card a screen was opened from.
 export const RESTORE_PHASES = {
   none: 'none',
   opener: 'opener',
@@ -10,7 +10,7 @@ export const RESTORE_PHASES = {
 
 type RestorePhase = (typeof RESTORE_PHASES)[keyof typeof RESTORE_PHASES]
 
-/** The card another screen was opened from: its place on this one, and the shelf it sits on, if any. */
+// The card another screen was opened from: its place on this one, and the shelf it sits on, if any.
 type RestoredCard = { card: string; shelf: string | null }
 
 /**
@@ -38,9 +38,9 @@ type Restore =
   | (RestoredCard & { kind: typeof RESTORE_PHASES.returning })
   | (RestoredCard & { kind: typeof RESTORE_PHASES.asked })
 
-/** What one screen keeps of the remote's focus, on a TV. */
+// What one screen keeps of the remote's focus, on a TV.
 type ScreenFocus = {
-  /** Whether anything on the screen has had the focus, which spends its opening focus. */
+  // Whether anything on the screen has had the focus, which spends its opening focus.
   hasSettled: boolean
   restore: Restore
 }
@@ -75,13 +75,13 @@ const change = ({ screen, to }: ChangeProps): void =>
 
 type IsOpeningInProps = { state: ScreenFocusState; screen: string }
 
-/** Whether the screen still gives its opening focus: nothing on it has had the focus yet. */
+// Whether the screen still gives its opening focus: nothing on it has had the focus yet.
 export const isOpeningIn = ({ state, screen }: IsOpeningInProps) =>
   !screenOf({ state, screen }).hasSettled
 
 type SettleScreenProps = { screen: string }
 
-/** Something on the screen has the focus: its opening focus is spent. */
+// Something on the screen has the focus: its opening focus is spent.
 export const settleScreen = ({ screen }: SettleScreenProps): void => {
   if (isOpeningIn({ state: useScreenFocus.getState(), screen }))
     change({ screen, to: { hasSettled: true } })
@@ -89,7 +89,7 @@ export const settleScreen = ({ screen }: SettleScreenProps): void => {
 
 type RememberOpenerProps = { screen: string } & RestoredCard
 
-/** The card at `card` opens another screen; it takes the focus back when this one returns. */
+// The card at `card` opens another screen; it takes the focus back when this one returns.
 export const rememberOpener = ({ screen, card, shelf }: RememberOpenerProps): void =>
   change({
     screen,
@@ -112,7 +112,7 @@ type DrawCardProps = {
   isDrawn: boolean
 }
 
-/** The card at `card` is drawn, or goes (`isDrawn`); only the opener's own card counts. */
+// The card at `card` is drawn, or goes (`isDrawn`); only the opener's own card counts.
 export const drawCard = ({ screen, card, isDrawn }: DrawCardProps): void => {
   const restore = restoreNow({ screen })
   if (restore.kind !== RESTORE_PHASES.opener || restore.card !== card) return
@@ -214,11 +214,11 @@ export const returnScreen = ({ screen }: ReturnScreenProps): void => {
 
 type RestoreInProps = { state: ScreenFocusState; screen: string }
 
-/** Where the screen stands in taking the focus back. */
+// Where the screen stands in taking the focus back.
 export const restoreIn = ({ state, screen }: RestoreInProps): Restore =>
   screenOf({ state, screen }).restore
 
-/** The card taking the focus back, from the screen's return until it has asked; null in any other phase. */
+// The card taking the focus back, from the screen's return until it has asked; null in any other phase.
 export const restoringCardOf = (restore: Restore): RestoredCard | null =>
   restore.kind === RESTORE_PHASES.returning || restore.kind === RESTORE_PHASES.asked
     ? { card: restore.card, shelf: restore.shelf }
@@ -226,7 +226,7 @@ export const restoringCardOf = (restore: Restore): RestoredCard | null =>
 
 type IsCardInPhaseProps = RestoreInProps & { card: string; phase: RestorePhase }
 
-/** Whether the card at `card` is the one in the phase `phase` of taking the focus back. */
+// Whether the card at `card` is the one in the phase `phase` of taking the focus back.
 export const isCardInPhase = ({ state, screen, card, phase }: IsCardInPhaseProps): boolean => {
   const restore = restoreIn({ state, screen })
   return restore.kind === phase && restore.kind !== RESTORE_PHASES.none && restore.card === card
@@ -234,7 +234,7 @@ export const isCardInPhase = ({ state, screen, card, phase }: IsCardInPhaseProps
 
 type SpendAskProps = { screen: string }
 
-/** The card asked has asked, so one drawn afresh later does not ask again. */
+// The card asked has asked, so one drawn afresh later does not ask again.
 export const spendAsk = ({ screen }: SpendAskProps): void => {
   if (restoreNow({ screen }).kind === RESTORE_PHASES.asked)
     change({ screen, to: { restore: NOTHING } })
@@ -242,7 +242,7 @@ export const spendAsk = ({ screen }: SpendAskProps): void => {
 
 type LeaveScreenProps = { screen: string }
 
-/** Forgets a screen that has gone, so one opened in its place starts afresh. */
+// Forgets a screen that has gone, so one opened in its place starts afresh.
 export const leaveScreen = ({ screen }: LeaveScreenProps): void =>
   useScreenFocus.setState((state) => ({
     screens: Object.fromEntries(Object.entries(state.screens).filter(([key]) => key !== screen)),

@@ -69,7 +69,7 @@ import { messageOf } from '@/shared/messageOf'
 
 export type PlayerActivity = { isPlaying: boolean; isShowing: boolean }
 
-/** How long a server title may wait on its server without the clock moving or bytes arriving. */
+// How long a server title may wait on its server without the clock moving or bytes arriving.
 export const SERVER_STALL_MS = 30_000
 
 export const OBSERVED = [
@@ -92,7 +92,7 @@ export type PlayerService = {
   handle: (command: PlayerCommand) => Promise<PlayerOutcome>
   receive: (event: MpvEvent) => void
   subscribe: (listener: (event: PlayerEvent) => void) => () => void
-  /** True once mpv shut down or overflowed: nothing it is asked will play again. */
+  // True once mpv shut down or overflowed: nothing it is asked will play again.
   isDead: () => boolean
   reset: () => Promise<void>
   /**
@@ -110,17 +110,17 @@ type CreatePlayerServiceProps = {
   explain: FailureExplainer
   refusedAccount: AccountRefusalReader
   canChooseAo: boolean
-  /** Which of mpv's audio outputs `canChooseAo` picks from. */
+  // Which of mpv's audio outputs `canChooseAo` picks from.
   platform: DesktopPlatform
   timers: Timers
-  /** `SERVER_STALL_MS` unless a test needs it short. */
+  // `SERVER_STALL_MS` unless a test needs it short.
   serverStallMs?: number
   onActivity: (activity: PlayerActivity) => void
   onFirstFrame: () => void
   warn: (message: string) => void
 }
 
-/** What the page is told while a title opens and once it has closed: shown, not playing. */
+// What the page is told while a title opens and once it has closed: shown, not playing.
 const SHOWING_STILL: PlayerActivity = { isPlaying: false, isShowing: true }
 
 const NOTHING_SHOWN: PlayerActivity = { isPlaying: false, isShowing: false }
@@ -139,14 +139,14 @@ export const createPlayerService = ({
   warn: reportWarning,
 }: CreatePlayerServiceProps): PlayerService => {
   let state: PlayerState = IDLE
-  /*
+  /**
    * Bumped by every change of phase (a load, a file-loaded, a stop, an ending, an engine stop),
    * so an async step started for one of them notices it was overtaken and goes no further.
    */
   let epoch = 0
   // Counted up by each load: the newest title's generation.
   let generations = 0
-  /*
+  /**
    * The newest generation whose loadfile mpv accepted, marked in stream order by the wrapper's
    * `onReply`. Events are ordered with replies, so a file-loaded, end-file or redirect that comes
    * before it belongs to the file this load replaces, and one after a refused loadfile belongs to
@@ -171,7 +171,7 @@ export const createPlayerService = ({
   const { set: setQuietly, setEach, readOr, harden } = createQuietMpv({ mpv, warn })
 
   const isDead = () => state.phase === PLAYER_PHASES.dead
-  /** What a command overtaken during an await answers: the engine stopping is a failure. */
+  // What a command overtaken during an await answers: the engine stopping is a failure.
   const overtaken = () => (isDead() ? ENGINE_GONE : OK)
   const isCurrent = (token: number) => token === epoch
 
@@ -192,7 +192,7 @@ export const createPlayerService = ({
     return state.phase === PLAYER_PHASES.loading || state.file.isWaiting
   }
 
-  /** The account failure the relay saw for a server title, or null. */
+  // The account failure the relay saw for a server title, or null.
   const accountRefusalOf = (target: LoadTarget): Failure | null => {
     if (target.kind !== PLAYER_SOURCE_KINDS.server) return null
     try {
@@ -209,7 +209,7 @@ export const createPlayerService = ({
     })
   }
 
-  /*
+  /**
    * The server has kept a title opening, or loaded and waiting with its clock still, for the
    * budget: the load ends as a lost connection, as a file that stops does, unless the relay saw
    * its account refused. The load itself was answered once mpv took its loadfile, so the page
@@ -251,7 +251,7 @@ export const createPlayerService = ({
     show: (ranges) => emit({ type: PLAYER_EVENTS.buffered, ranges }),
   })
 
-  /** Every change of phase: what the last one timed or held is dropped with it. */
+  // Every change of phase: what the last one timed or held is dropped with it.
   const enter = (next: PlayerState) => {
     state = next
     epoch += 1
@@ -260,7 +260,7 @@ export const createPlayerService = ({
     buffered.clear()
   }
 
-  /** A time mpv gave: a clock that moved starts the stall budget over. */
+  // A time mpv gave: a clock that moved starts the stall budget over.
   const noteTime = (time: number) => {
     if (time !== (fileOf()?.lastTime ?? null)) stall.touch()
     updateFile({ lastTime: time })
@@ -324,7 +324,7 @@ export const createPlayerService = ({
     overtaken,
   })
 
-  /** The newly loaded file's tracks, the page's picks applied, and everything the page shows. */
+  // The newly loaded file's tracks, the page's picks applied, and everything the page shows.
   const snapshot = async (token: number) => {
     const target = titleOf(state)?.target ?? null
     const toAdd = target === null ? [] : sidecarsOfTarget(target)
@@ -386,7 +386,7 @@ export const createPlayerService = ({
     onActivity({ isPlaying: !paused, isShowing: true })
   }
 
-  /*
+  /**
    * A file-loaded while loaded can only be the newer file arriving after one it replaced already
    * reported, so it takes over with a fresh snapshot.
    */
@@ -460,7 +460,7 @@ export const createPlayerService = ({
         if (event.data === null) return
         noteTime(event.data)
         return
-      /*
+      /**
        * mpv clears the duration, the track list and the frame rate as a file closes, and can
        * report that before its end-file, so those emptied values are not the file's.
        */
@@ -497,7 +497,7 @@ export const createPlayerService = ({
         return
       case MPV_PROPERTIES.demuxerCacheState:
         buffered.push(event.data?.['seekable-ranges'] ?? [])
-        /*
+        /**
          * A slow link fills the cache for longer than the budget while the clock stands still;
          * bytes still arriving mean the server is there, so only a quiet one runs the budget out.
          */
@@ -558,7 +558,7 @@ export const createPlayerService = ({
   const load = async (command: CommandOf<typeof PLAYER_COMMANDS.load>) => {
     loadTicket += 1
     const ticket = loadTicket
-    /*
+    /**
      * What a load overtaken while it waits answers: its stall budget running out is a refusal
      * the page can show, since nothing will play; an engine stop is a failure, and a newer load
      * or a stop is no failure of this one.
@@ -569,7 +569,7 @@ export const createPlayerService = ({
       return OK
     }
     const resolved = await resolveSource(command.source)
-    /*
+    /**
      * A newer load or a stop while the source resolved: this load touches nothing, as one
      * overtaken while it waits on mpv sends no loadfile.
      */
@@ -589,7 +589,7 @@ export const createPlayerService = ({
     // A server that sends its headers and then nothing would hold mpv's probe for minutes.
     stall.restart()
     onActivity(SHOWING_STILL)
-    /*
+    /**
      * A stop, reset or newer load overtook this one: sending loadfile now would play a file no
      * page shows. A newer load or a stop is not a failure of this load, so it answers ok; an
      * engine that stopped meanwhile is, so the page can fall back.
@@ -661,7 +661,7 @@ export const createPlayerService = ({
     warn,
   })
 
-  /*
+  /**
    * Sent before anything else, so mpv applies it before any loadfile. It fails closed: a failed
    * set refuses every load.
    */

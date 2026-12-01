@@ -3,7 +3,7 @@ import { usePlayerPrefs } from '@raven/ui/headless'
 import { VOLUME_COPY } from '@/components/VolumeControl/copy'
 import styles from '@/components/VolumeControl/VolumeControl.module.scss'
 
-/** The slider's whole numbers: silent to full. */
+// The slider's whole numbers: silent to full.
 const VOLUME_STEPS = 100
 
 type VolumeControlProps = { className?: string }

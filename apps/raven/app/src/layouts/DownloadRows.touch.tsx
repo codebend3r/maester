@@ -21,22 +21,22 @@ import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** How wide a group's picture stands beside its name. */
+// How wide a group's picture stands beside its name.
 const ART_WIDTH = SIZES.fieldHeight * 1.5
 
-/** A poster's height to its width; an album's cover is square. */
+// A poster's height to its width; an album's cover is square.
 const POSTER_RATIO = 1.5
 
-/** A running download's poster, smaller than a finished group's. */
+// A running download's poster, smaller than a finished group's.
 const ROW_ART_WIDTH = ART_WIDTH * 0.75
 
-/** How tall a running download's title art stands, and a finished group's. */
+// How tall a running download's title art stands, and a finished group's.
 const LOGO_HEIGHTS = { row: SIZES.fieldHeight * 0.75, group: SIZES.fieldHeight } as const
 
-/** How wide title art may run before it is shrunk to fit. */
+// How wide title art may run before it is shrunk to fit.
 const LOGO_MAX_WIDTH = SIZES.fieldHeight * 6
 
-/** What a long press on a finished download offers. */
+// What a long press on a finished download offers.
 const HELD_ACTIONS = { play: 'play', delete: 'delete' } as const
 
 type HeldAction = (typeof HELD_ACTIONS)[keyof typeof HELD_ACTIONS]
@@ -65,7 +65,7 @@ type HeldSheetProps = {
   onDelete: () => void
 }
 
-/** The sheet a long press opens: Play, and Delete in red, which still asks before it deletes. */
+// The sheet a long press opens: Play, and Delete in red, which still asks before it deletes.
 const openHeldSheet = ({
   title,
   anchor,
@@ -103,7 +103,7 @@ const useLogoTint = (): string | null => {
 
 type IconPressProps = { icon: IconName; label: string; onPress: () => void }
 
-/** A finger-sized icon button, said by its label. */
+// A finger-sized icon button, said by its label.
 const IconPress = ({ icon, label, onPress }: IconPressProps) => {
   const styles = useStyles()
   const text = useTheme((theme) => theme.palette.text)
@@ -122,7 +122,7 @@ const IconPress = ({ icon, label, onPress }: IconPressProps) => {
 
 type ProgressBarProps = { fraction: number | null }
 
-/** How far a download has come, as a bar; an empty track while there is nothing to measure. */
+// How far a download has come, as a bar; an empty track while there is nothing to measure.
 const ProgressBar = ({ fraction }: ProgressBarProps) => {
   const styles = useStyles()
   const percent = Math.round((fraction ?? 0) * 100)
@@ -138,14 +138,14 @@ const ProgressBar = ({ fraction }: ProgressBarProps) => {
 }
 
 type GroupArtProps = Pick<ShownGroup, 'art'> & {
-  /** A square cover, not a poster. */
+  // A square cover, not a poster.
   isMusic: boolean
   name: string
-  /** How wide the tile stands; a poster is half again as tall. */
+  // How wide the tile stands; a poster is half again as tall.
   width: number
 }
 
-/** A poster or cover, saved on the device; the name's first letter without one. */
+// A poster or cover, saved on the device; the name's first letter without one.
 const GroupArt = ({ art, isMusic, name, width }: GroupArtProps) => {
   const styles = useStyles()
   const height = isMusic ? width : width * POSTER_RATIO
@@ -165,7 +165,7 @@ const GroupArt = ({ art, isMusic, name, width }: GroupArtProps) => {
 
 type UnderwayFootProps = { row: ShownUnderway; facts: string }
 
-/** A download on its way: its bar, then its status, bytes and speed with the time left at the end. */
+// A download on its way: its bar, then its status, bytes and speed with the time left at the end.
 const ComingFoot = ({ row, facts }: UnderwayFootProps) => {
   const styles = useStyles()
   return (
@@ -185,7 +185,7 @@ const ComingFoot = ({ row, facts }: UnderwayFootProps) => {
   )
 }
 
-/** A failed download: why, in the error colour. */
+// A failed download: why, in the error colour.
 const FailedFoot = ({ facts }: UnderwayFootProps) => {
   const styles = useStyles()
   return (
@@ -202,13 +202,13 @@ const UNDERWAY_FEET = {
 
 type UnderwayEntryProps = {
   row: ShownUnderway
-  /** The row's one height, shared by every row so the queue drags by it. */
+  // The row's one height, shared by every row so the queue drags by it.
   height: number
   onCancel: (row: UnderwayRow) => void
   onRetry: (row: UnderwayRow) => void
 }
 
-/** A download on its way: its name, its bar, its bytes, speed and time left, and Cancel; Retry once it failed. */
+// A download on its way: its name, its bar, its bytes, speed and time left, and Cancel; Retry once it failed.
 export const UnderwayEntry = ({ row, height, onCancel, onRetry }: UnderwayEntryProps) => {
   const styles = useStyles()
   const logoTint = useLogoTint()
@@ -263,7 +263,7 @@ type FinishedEntryProps = {
   onDelete: DownloadsLayoutProps['onDelete']
 }
 
-/** A finished file in its group: pressed to play, held for Play or Delete, with Delete beside it. */
+// A finished file in its group: pressed to play, held for Play or Delete, with Delete beside it.
 const FinishedEntry = ({ group, row, onPlay, onDelete }: FinishedEntryProps) => {
   const styles = useStyles()
   const anchor = useRef<ComponentRef<typeof View>>(null)
@@ -307,7 +307,7 @@ type FinishedGroupProps = Pick<
   'onPlay' | 'onPlayGroup' | 'onDelete' | 'onDeleteGroup'
 > & { group: ShownGroup }
 
-/** A show's season, a movie, an album or a playlist: its picture, name and size, Play and Delete, then its files. */
+// A show's season, a movie, an album or a playlist: its picture, name and size, Play and Delete, then its files.
 export const FinishedGroupView = ({
   group,
   onPlay,

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ReadyAuthConfig } from '@raven/core'
 
-/** What Wren asks of Supabase Auth: sign in with a password, follow the session, renew it, end it. */
+// What Wren asks of Supabase Auth: sign in with a password, follow the session, renew it, end it.
 export type AuthClient = Pick<
   SupabaseClient['auth'],
   'signInWithPassword' | 'signOut' | 'refreshSession' | 'getSession' | 'onAuthStateChange'

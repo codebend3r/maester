@@ -66,7 +66,7 @@ export const SETTINGS_MENU_COPY = {
   subtitleColour: 'Subtitle colour',
 } as const
 
-/** Each subtitle size by its name, wherever a player or a settings page offers it. */
+// Each subtitle size by its name, wherever a player or a settings page offers it.
 export const CAPTION_SIZE_NAMES = {
   [CAPTION_SIZES.small]: 'Small',
   [CAPTION_SIZES.medium]: 'Medium',
@@ -74,7 +74,7 @@ export const CAPTION_SIZE_NAMES = {
   [CAPTION_SIZES.largest]: 'Largest',
 } as const satisfies Record<CaptionSize, string>
 
-/** Each subtitle size as the player menu's narrow row shows it; the radio still reads its full name. */
+// Each subtitle size as the player menu's narrow row shows it; the radio still reads its full name.
 export const CAPTION_SIZE_SHORT_NAMES = {
   [CAPTION_SIZES.small]: 'SM',
   [CAPTION_SIZES.medium]: 'MD',
@@ -82,7 +82,7 @@ export const CAPTION_SIZE_SHORT_NAMES = {
   [CAPTION_SIZES.largest]: 'XL',
 } as const satisfies Record<CaptionSize, string>
 
-/** Each subtitle colour by its name. */
+// Each subtitle colour by its name.
 export const CAPTION_COLOUR_NAMES = {
   [CAPTION_COLOURS.white]: 'White',
   [CAPTION_COLOURS.yellow]: 'Yellow',
@@ -90,7 +90,7 @@ export const CAPTION_COLOUR_NAMES = {
   [CAPTION_COLOURS.green]: 'Green',
 } as const satisfies Record<CaptionColour, string>
 
-/** Each way of playing by its one name, wherever a player shows it: the chips, the info panel, the TVs' corner. */
+// Each way of playing by its one name, wherever a player shows it: the chips, the info panel, the TVs' corner.
 export const PLAYBACK_MODE_NAMES = {
   [PLAYBACK_MODES.direct]: 'Direct play',
   [PLAYBACK_MODES.remux]: 'Remux',
@@ -243,7 +243,7 @@ export const PLAYER_ACTIONS_COPY = {
   holdBack: (rate: number) => `Rewinding at ${rate}× speed`,
 } as const
 
-/** What a browser's media error means to the viewer. */
+// What a browser's media error means to the viewer.
 export const MEDIA_FAILURE_COPY = {
   network: 'The connection to the server dropped.',
   decode: "The browser couldn't decode this file.",
@@ -251,17 +251,17 @@ export const MEDIA_FAILURE_COPY = {
   stopped: 'Playback stopped unexpectedly.',
 } as const
 
-/** What Playback info names as playing the picture in a browser. */
+// What Playback info names as playing the picture in a browser.
 export const HTML_ENGINE_COPY = { engineName: 'HTML video' } as const
 
 export const NATIVE_ENGINE_COPY = {
   couldNotPlay: 'Raven could not play this video.',
   couldNotOpen: 'Raven could not open this video.',
-  /** What Playback info names as playing the picture. */
+  // What Playback info names as playing the picture.
   engineName: 'mpv',
 } as const
 
-/** What the player says when raven's media origin cannot be reached; nothing falls back to the web host. */
+// What the player says when raven's media origin cannot be reached; nothing falls back to the web host.
 export const MEDIA_PLANE_COPY = {
   unreachable: (host: string) =>
     `Couldn't reach raven at ${host}, so this can't play. Remote Access may be off, or the router no longer forwards its port.`,

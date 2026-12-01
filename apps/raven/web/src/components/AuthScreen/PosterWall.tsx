@@ -5,7 +5,7 @@ type Tile = { hue: number; lightness: number; opacity: number }
 
 type PosterWallProps = { shouldShowPromise?: boolean }
 
-/*
+/**
  * Eight rows of six, so the wall still covers a tall panel once it is tilted.
  * 47 and 360 share no factor, so every tile's hue is its own.
  */

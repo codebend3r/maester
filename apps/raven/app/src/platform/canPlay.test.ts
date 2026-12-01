@@ -42,7 +42,7 @@ type PlanOnIosProps = {
 const planOnIos = ({ media, transcoding }: PlanOnIosProps) =>
   planOn({ platform: APP_PLATFORMS.ios, media, transcoding })
 
-/** ffprobe's name for a container no table lists, which only this file carries. */
+// ffprobe's name for a container no table lists, which only this file carries.
 const UNLISTED = { avi: 'avi' } as const
 
 const MKV_REFUSED = "The MKV container isn't supported here."

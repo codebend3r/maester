@@ -1,7 +1,7 @@
-/** A file or folder on the downloads disk, as its names from the root down. */
+// A file or folder on the downloads disk, as its names from the root down.
 export type DiskPath = readonly string[]
 
-/** The browser gave the origin no more room: the write that met its quota throws this. */
+// The browser gave the origin no more room: the write that met its quota throws this.
 export class DiskFullError extends Error {
   constructor() {
     super('The browser has no more room for downloads.')
@@ -9,17 +9,17 @@ export class DiskFullError extends Error {
   }
 }
 
-/** A file open for appending. Nothing written outlives the tab until `commit` or `close`. */
+// A file open for appending. Nothing written outlives the tab until `commit` or `close`.
 type DiskWriter = {
   write: (chunk: Uint8Array) => Promise<void>
-  /** Makes everything written so far part of the file, and carries on. */
+  // Makes everything written so far part of the file, and carries on.
   commit: () => Promise<void>
   close: () => Promise<void>
 }
 
 type OpenProps = {
   path: DiskPath
-  /** The bytes of the file to keep; whatever lies past them is dropped. */
+  // The bytes of the file to keep; whatever lies past them is dropped.
   from: number
 }
 
@@ -27,19 +27,19 @@ type WriteProps = { path: DiskPath; data: Blob | string }
 
 type DiskSpace = { usage: number; quota: number }
 
-/** Everything the downloads do to the disk, so a test hands the engine one made of maps. */
+// Everything the downloads do to the disk, so a test hands the engine one made of maps.
 export type DownloadDisk = {
-  /** The bytes of a file that outlive the tab; 0 for one that is not there. */
+  // The bytes of a file that outlive the tab; 0 for one that is not there.
   size: (path: DiskPath) => Promise<number>
   open: (input: OpenProps) => Promise<DiskWriter>
-  /** Writes a small file whole: the index, a picture, a subtitle. */
+  // Writes a small file whole: the index, a picture, a subtitle.
   write: (input: WriteProps) => Promise<void>
-  /** The file, backed by the disk rather than read into memory; null for one that is not there. */
+  // The file, backed by the disk rather than read into memory; null for one that is not there.
   read: (path: DiskPath) => Promise<Blob | null>
-  /** Removes a file, or a folder and all in it; one that is not there is already gone. */
+  // Removes a file, or a folder and all in it; one that is not there is already gone.
   remove: (path: DiskPath) => Promise<void>
   space: () => Promise<DiskSpace>
-  /** Asks the browser to keep the origin's storage when the device runs short. */
+  // Asks the browser to keep the origin's storage when the device runs short.
   persist: () => Promise<void>
 }
 
@@ -50,10 +50,10 @@ type IsNamedProps = { error: unknown; name: string }
 const isNamed = ({ error, name }: IsNamedProps): boolean =>
   error instanceof Error && error.name === name
 
-/** One thing asked of the file system, which may refuse it. */
+// One thing asked of the file system, which may refuse it.
 type DiskStep<T> = () => Promise<T>
 
-/** Runs a write, naming the quota's refusal so the engine pauses rather than fails. */
+// Runs a write, naming the quota's refusal so the engine pauses rather than fails.
 const unlessFull = async <T>(write: DiskStep<T>): Promise<T> => {
   try {
     return await write()
@@ -63,7 +63,7 @@ const unlessFull = async <T>(write: DiskStep<T>): Promise<T> => {
   }
 }
 
-/** What is there, or null when it is not; any other failure is the caller's to hear. */
+// What is there, or null when it is not; any other failure is the caller's to hear.
 const unlessMissing = async <T>(find: DiskStep<T>): Promise<T | null> => {
   try {
     return await find()
@@ -73,7 +73,7 @@ const unlessMissing = async <T>(find: DiskStep<T>): Promise<T | null> => {
   }
 }
 
-/** The one command a writable is sent: bytes at a place in the file. */
+// The one command a writable is sent: bytes at a place in the file.
 const POSITIONED_WRITE = 'write'
 
 type PositionedWrite = {
@@ -82,7 +82,7 @@ type PositionedWrite = {
   data: Uint8Array<ArrayBuffer>
 }
 
-/** The parts of the file system's handles the disk uses, which the browser's own satisfy. */
+// The parts of the file system's handles the disk uses, which the browser's own satisfy.
 type OpfsWritable = {
   truncate: (size: number) => Promise<void>
   write: (data: string | Blob | PositionedWrite) => Promise<void>
@@ -106,7 +106,7 @@ type OpfsFolder = {
   removeEntry: (name: string, options?: RecursiveOption) => Promise<void>
 }
 
-/** The part of `navigator.storage` the disk uses. */
+// The part of `navigator.storage` the disk uses.
 type SpaceEstimate = { usage?: number; quota?: number }
 
 export type DiskStorage = {
@@ -115,7 +115,7 @@ export type DiskStorage = {
   persist: () => Promise<boolean>
 }
 
-/** A writable that keeps what the file already holds. */
+// A writable that keeps what the file already holds.
 const writableOf = (handle: OpfsFile): Promise<OpfsWritable> =>
   unlessFull(() => handle.createWritable({ keepExistingData: true }))
 

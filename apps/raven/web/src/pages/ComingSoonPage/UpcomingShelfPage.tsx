@@ -14,21 +14,21 @@ import { useHideRequested } from '@/pages/ComingSoonPage/useHideRequested'
 import { APP_PATHS } from '@/lib/appPaths'
 import { CARD_PICTURES } from '@/lib/cardPictures'
 
-/** How far below the screen the end of the list is when the next page is asked for. */
+// How far below the screen the end of the list is when the next page is asked for.
 const READ_AHEAD = '800px'
 
-/** How many stand-ins hold the place of the first page. */
+// How many stand-ins hold the place of the first page.
 const FIRST_PAGE_STAND_INS = 16
 
 const BACK_TO_COMING_SOON = { to: APP_PATHS.comingSoon, label: COMING_SOON_COPY.title } as const
 
 type ShelfTitlesProps = {
   shelf: UpcomingShelf
-  /** Whether the titles someone asked for, or a downloader holds, are left out. */
+  // Whether the titles someone asked for, or a downloader holds, are left out.
   isHidingRequested: boolean
 }
 
-/** The shelf's titles, the most popular first, reading the next page as the end of the list nears. */
+// The shelf's titles, the most popular first, reading the next page as the end of the list nears.
 const ShelfTitles = ({ shelf, isHidingRequested }: ShelfTitlesProps) => {
   const titles = useInfiniteQuery(upcomingShelfQuery(shelf))
   const { ref: endRef, isOnScreen: isEndInReach } = useOnScreen(READ_AHEAD)

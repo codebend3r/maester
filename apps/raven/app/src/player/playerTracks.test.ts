@@ -34,10 +34,10 @@ const subtitle = (track: Partial<SubtitleTrack> & Pick<SubtitleTrack, 'id'>): Su
 
 const ENGLISH = subtitle({ id: 'embedded-0' })
 const PICTURES = subtitle({ id: 'embedded-1', codec: SUBTITLE_CODECS.pgs, supported: false })
-/** The same track from a server that reads it into pictures raven can lay over the video. */
+// The same track from a server that reads it into pictures raven can lay over the video.
 const OVERLAID = { ...PICTURES, hasPictureCues: true } satisfies SubtitleTrack
 
-/** Each way a picture track can be shown, alone. */
+// Each way a picture track can be shown, alone.
 const NO_WAY = { canDraw: false, canOverlay: false, canBurn: false } as const
 const DRAWS = { ...NO_WAY, canDraw: true } as const
 const OVERLAYS = { ...NO_WAY, canOverlay: true } as const

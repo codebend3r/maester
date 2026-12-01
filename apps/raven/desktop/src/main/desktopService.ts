@@ -48,16 +48,16 @@ export type DesktopServiceDeps = {
   links: LinkOpener
   updates: UpdateService
   downloads: DownloadService
-  /** The page's sign in, which main uses for every call to the server. */
+  // The page's sign in, which main uses for every call to the server.
   account: Pick<PageAccount, 'set'>
   titles: ServerTitles
-  /** The server in use, and main's reads of the account's others. */
+  // The server in use, and main's reads of the account's others.
   servers: Pick<ActiveServer, 'use'> & Pick<ServerDirectory, 'check' | 'librariesOf'>
 }
 
 export type DesktopService = {
   handle: (request: unknown) => Promise<DesktopReply>
-  /** A batch of links main was handed (`open-url`); the opener acts on the first. */
+  // A batch of links main was handed (`open-url`); the opener acts on the first.
   openLinks: (links: readonly string[]) => Promise<DesktopReply>
 }
 
@@ -66,7 +66,7 @@ export const createDesktopService = (deps: DesktopServiceDeps): DesktopService =
 
   type Labelled = { fileId: string; label: string }
 
-  /** A granted file under its download's title; null for none, and for one whose download has gone. */
+  // A granted file under its download's title; null for none, and for one whose download has gone.
   const labelled = (file: Readonly<GrantedFile> | null): Labelled | null => {
     if (file === null) return null
     const label = deps.downloads.labelOf({ path: file.path })
@@ -83,7 +83,7 @@ export const createDesktopService = (deps: DesktopServiceDeps): DesktopService =
     queue: readonly string[]
   }
 
-  /** What plays after `file`: the first of its queue still downloaded, else the next of its group. */
+  // What plays after `file`: the first of its queue still downloaded, else the next of its group.
   const nextAfter = async ({
     file,
     queue,

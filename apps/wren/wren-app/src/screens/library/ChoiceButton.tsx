@@ -43,14 +43,14 @@ const useLabelStyles = themedStyles(({ colors }: WrenTheme) => ({
   [FORM_FACTORS.tablet]: { ...TYPE.rowTitle, color: colors.text },
 }))
 
-/** One of the choices a button offers, as it is kept and as it is called. */
+// One of the choices a button offers, as it is kept and as it is called.
 type ChoiceOption<Choice extends string> = { value: Choice; label: string }
 
 type ChoiceButtonProps<Choice extends string> = {
-  /** The sheet's title: "Sort by". */
+  // The sheet's title: "Sort by".
   title: string
   icon: WrenIconName
-  /** The button's spoken name, from the choice in use's word: "Sort by, Title". */
+  // The button's spoken name, from the choice in use's word: "Sort by, Title".
   spokenLabelOf: (label: string) => string
   options: readonly ChoiceOption<Choice>[]
   chosen: Choice

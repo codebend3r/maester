@@ -11,12 +11,12 @@ import { type AppPlatform, PLATFORM_TRAITS } from '@/platform/platform'
  */
 export const NO_PICTURE_SECONDS = 4
 
-/** What one attempt has shown: whether a picture was drawn, and the clock its play started from. */
+// What one attempt has shown: whether a picture was drawn, and the clock its play started from.
 export type PictureWatch = { attempt: number; hasPicture: boolean; from: number | null }
 
 export const PICTURE_HEARINGS = { drawn: 'drawn', moved: 'moved' } as const
 
-/** The player drawing its first picture, or its clock moving on. */
+// The player drawing its first picture, or its clock moving on.
 export type PictureHearing =
   | { type: typeof PICTURE_HEARINGS.drawn; attempt: number }
   | { type: typeof PICTURE_HEARINGS.moved; attempt: number; clock: number }

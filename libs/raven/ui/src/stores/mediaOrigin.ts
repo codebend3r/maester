@@ -2,14 +2,14 @@ import { MEDIA_ORIGIN_KINDS, type MediaOrigin } from '@raven/core'
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 
-/** Where media plays from (null plays through the web host's own address), and when the host set it (epoch ms). */
+// Where media plays from (null plays through the web host's own address), and when the host set it (epoch ms).
 export type MediaPick = {
   origin: MediaOrigin | null
   at: number
 }
 
 type MediaOriginState = {
-  /** The host's pick; null until the host sets one. */
+  // The host's pick; null until the host sets one.
   pick: MediaPick | null
   setPick: (pick: MediaPick | null) => void
 }
@@ -30,7 +30,7 @@ export const useMediaOrigin = create<MediaOriginState>()(
 )
 
 type MediaOriginOfProps = {
-  /** raven's origin when the page's `/api` is a proxy to it; '' when `/api` is raven itself. */
+  // raven's origin when the page's `/api` is a proxy to it; '' when `/api` is raven itself.
   apiOrigin: string
 }
 

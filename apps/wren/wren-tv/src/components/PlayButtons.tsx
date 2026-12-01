@@ -13,17 +13,17 @@ import { toastFailure } from '@raven/wren-native'
 import { BUTTON_TONES, FocusButton } from '@/ui/FocusButton'
 
 type PlayButtonsProps = {
-  /** The songs they play, read as a press needs them: an artist's are fetched then. */
+  // The songs they play, read as a press needs them: an artist's are fetched then.
   tracksOf: () => Promise<readonly Track[]>
-  /** Where the queue says it plays from: the album, the playlist or the artist; none for a list. */
+  // Where the queue says it plays from: the album, the playlist or the artist; none for a list.
   source?: QueueSource
-  /** Whether the remote starts on Play as the page opens. */
+  // Whether the remote starts on Play as the page opens.
   hasPreferredFocus?: boolean
 }
 
 type PagePlayLook = { icon: WrenIconName; text: string }
 
-/** How Play reads for what a press does: Pause while the page plays, Play otherwise. */
+// How Play reads for what a press does: Pause while the page plays, Play otherwise.
 const PAGE_PLAY_LOOKS = {
   [PAGE_PLAYS.start]: { icon: WREN_ICONS.play, text: PLAYER_COPY.play },
   [PAGE_PLAYS.resume]: { icon: WREN_ICONS.play, text: PLAYER_COPY.play },

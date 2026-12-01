@@ -38,7 +38,7 @@ jest.mock('expo-router', () => ({
   usePathname: () => mockPathname,
 }))
 
-/** Meleys' own library 1, named as home's is, which only its server's name tells apart. */
+// Meleys' own library 1, named as home's is, which only its server's name tells apart.
 const MELEYS_FILMS = { ...FILMS, id: 5 }
 
 let mockAccount: AccountData = accountDataOf()
@@ -64,7 +64,7 @@ const SESSION: AppQueries = {
 
 const SHEET = 'Menu'
 
-/** Both servers' pins of a library named as Films, once the second server's libraries have answered too. */
+// Both servers' pins of a library named as Films, once the second server's libraries have answered too.
 const findFilmsPinsOfBothServers = async () => {
   await waitFor(() => expect(screen.getAllByRole('link', { name: FILMS.name })).toHaveLength(2))
   return screen.getAllByRole('link', { name: FILMS.name })

@@ -1,4 +1,4 @@
-/** The signup-alert function's environment: its secrets in production, a test env file locally. */
+// The signup-alert function's environment: its secrets in production, a test env file locally.
 export const ALERT_ENV = {
   secret: 'SIGNUP_ALERT_SECRET',
   recipient: 'SIGNUP_ALERT_TO',

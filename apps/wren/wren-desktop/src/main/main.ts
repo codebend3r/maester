@@ -35,7 +35,7 @@ const openInBrowser = (url: string): void => {
   })
 }
 
-/** Every web contents: only the permissions it needs (the camera alone among them), no webview, and it stays on the page. */
+// Every web contents: only the permissions it needs (the camera alone among them), no webview, and it stays on the page.
 const secureContents = (): void => {
   session.defaultSession.setPermissionRequestHandler((_contents, permission, callback, details) => {
     const mediaTypes = 'mediaTypes' in details ? (details.mediaTypes ?? []) : []
@@ -84,7 +84,7 @@ const saveBounds = (bounds: WindowBounds): void => {
   })
 }
 
-/** Whether Wren is quitting, so closing the window quits rather than hides it. */
+// Whether Wren is quitting, so closing the window quits rather than hides it.
 const quitting = { isQuitting: false }
 
 /**

@@ -8,20 +8,20 @@ import { Platform } from 'react-native'
 import { deviceOf } from '@/screens/nowPlaying/device'
 import { useFormFactor } from '@/theme/wrenTheme'
 
-/** Everything both layouts draw the playing song from. */
+// Everything both layouts draw the playing song from.
 export type Playing = Omit<PlayingSong, 'firstArtist'> & {
-  /** "raven · This iPhone". */
+  // "raven · This iPhone".
   output: string
-  /** "Playing on this iPad". */
+  // "Playing on this iPad".
   playingOn: string
   close: () => void
-  /** Opens the song's first artist's page, or nothing when it credits none. */
+  // Opens the song's first artist's page, or nothing when it credits none.
   openArtist: (() => void) | null
 }
 
 type UsePlayingProps = { session: WrenSession; track: Track }
 
-/** The playing song, its cover, artists and length, its lyrics, where it plays from and on, and the ways out of the sheet. */
+// The playing song, its cover, artists and length, its lyrics, where it plays from and on, and the ways out of the sheet.
 export const usePlaying = ({ session, track }: UsePlayingProps): Playing => {
   const { firstArtist, ...song } = usePlayingSong({ session, track })
   const router = useRouter()

@@ -18,7 +18,7 @@ import type { Timers } from '@shared/desktop'
 type OpenAppDownloadsProps = {
   stores: AppStores
   plumbing: ServerPlumbing
-  /** The server in use: new downloads are filed under its id, and its are the ones fetched. */
+  // The server in use: new downloads are filed under its id, and its are the ones fetched.
   active: SwitchingServer
   grants: Grants
   accountIdOf: () => string | null

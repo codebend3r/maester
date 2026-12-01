@@ -24,7 +24,7 @@ export const GET_COPY = {
     'The desktop app and the web app are the same raven. Pick whichever suits the screen.',
 } as const
 
-/** What raven does, a column each. */
+// What raven does, a column each.
 export const GET_FEATURES_COPY = [
   {
     icon: 'play',

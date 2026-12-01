@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useAddressValue } from '@/lib/useAddressValue'
 import { useUpcomingFilter } from '@/stores/upcomingFilter'
 
-/** The address's search param that says requested titles are hidden, and the value it takes while they are. */
+// The address's search param that says requested titles are hidden, and the value it takes while they are.
 export const HIDE_REQUESTED_SEARCH = { name: 'hide', value: 'requested' } as const
 
 type HideRequested = [boolean, (isHiding: boolean) => void]

@@ -8,7 +8,7 @@ import {
 import type Sqlite from 'better-sqlite3'
 import { DatabaseService } from '@/db/database'
 
-/** The fields Edit metadata can write over, as `items` and `shown_items` hold them. */
+// The fields Edit metadata can write over, as `items` and `shown_items` hold them.
 type FieldsRow = {
   title: string
   year: number | null
@@ -44,7 +44,7 @@ export class ItemOverrides {
     return this.database.db
   }
 
-  /** Edit metadata: TMDB's own words for an item beside what was written over them, and which fields were. */
+  // Edit metadata: TMDB's own words for an item beside what was written over them, and which fields were.
   state(itemId: number): ItemMetadataState | null {
     const original = this.db
       .prepare<[number], FieldsRow>(`SELECT ${FIELDS} FROM items WHERE id = ?`)

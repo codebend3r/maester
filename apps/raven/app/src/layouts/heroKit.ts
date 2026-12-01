@@ -3,12 +3,12 @@ import type { ReactNode } from 'react'
 import type { HeroSlide } from '@/queries/heroSlides'
 import type { RouteTarget } from '@/routes'
 
-/** How long each title holds before the next takes its place, as the web's hero. */
+// How long each title holds before the next takes its place, as the web's hero.
 export const HERO_MS = 7000
 
 type CounterProps = { at: number; count: number }
 
-/** The hero's words, and what its controls are called aloud. */
+// The hero's words, and what its controls are called aloud.
 export const HERO_COPY = {
   featured: 'Featured',
   play: 'Play',
@@ -21,7 +21,7 @@ export const HERO_COPY = {
   counter: ({ at, count }: CounterProps) => `${at} / ${count}`,
 } as const
 
-/** A poster's place in the fan: on top, tilted out to either side, or tucked away behind. */
+// A poster's place in the fan: on top, tilted out to either side, or tucked away behind.
 export const FAN_PLACES = {
   front: 'front',
   next: 'next',
@@ -33,7 +33,7 @@ export type FanPlace = (typeof FAN_PLACES)[keyof typeof FAN_PLACES]
 
 type FanOffsetProps = { index: number; at: number; count: number }
 
-/** How many turns after the one up a slide comes: 0 for the one up, `count - 1` for the last. */
+// How many turns after the one up a slide comes: 0 for the one up, `count - 1` for the last.
 export const fanOffsetOf = ({ index, at, count }: FanOffsetProps): number =>
   (index - at + count) % count
 
@@ -45,19 +45,19 @@ export const fanPlaceOf = ({ offset, count }: FanPlaceOfProps): FanPlace => {
   return offset === count - 1 ? FAN_PLACES.previous : FAN_PLACES.away
 }
 
-/** How far past the front a poster is still drawn: the next, and the one after it. */
+// How far past the front a poster is still drawn: the next, and the one after it.
 const FAN_DRAWN = 2
 
-/** Whether the fan draws a poster: the ones in view, and the one the next turn brings in. */
+// Whether the fan draws a poster: the ones in view, and the one the next turn brings in.
 export const isInFan = ({ offset, count }: FanPlaceOfProps): boolean =>
   offset <= FAN_DRAWN || offset === count - 1
 
-/** Which slide is up, and the one it took over from, whose backdrop fades out. */
+// Which slide is up, and the one it took over from, whose backdrop fades out.
 export type HeroTurn = { at: number; from: number | null }
 
 type StepTurnProps = { turn: HeroTurn; by: number; count: number }
 
-/** The turn `by` slides on from `turn`, round the ends either way. */
+// The turn `by` slides on from `turn`, round the ends either way.
 export const stepTurn = ({ turn, by, count }: StepTurnProps): HeroTurn => ({
   at: (turn.at + by + count) % count,
   from: turn.at,
@@ -72,7 +72,7 @@ type IsInWashProps = { index: number; turn: HeroTurn; count: number }
 export const isInWash = ({ index, turn, count }: IsInWashProps): boolean =>
   index === turn.at || index === turn.from || index === (turn.at + 1) % count
 
-/** How big a title is set: as the web's, smaller for a long title or a long word. */
+// How big a title is set: as the web's, smaller for a long title or a long word.
 export const TITLE_SIZES = { display: 'display', long: 'long', longest: 'longest' } as const
 
 export type TitleSize = (typeof TITLE_SIZES)[keyof typeof TITLE_SIZES]
@@ -87,17 +87,17 @@ export const titleSizeOf = (title: string): TitleSize => {
 export type HomeHeroProps = {
   slides: readonly HeroSlide[]
   onOpen: (target: RouteTarget) => void
-  /** Whether Play takes the remote's focus as Home opens. */
+  // Whether Play takes the remote's focus as Home opens.
   isPreferred: boolean
 }
 
-/** Home's hero, which each platform draws its own way. */
+// Home's hero, which each platform draws its own way.
 export type HeroKit = { HomeHero: (props: HomeHeroProps) => ReactNode }
 
-/** Where a page sits: a slide's own, or the copy standing before the first or after the last. */
+// Where a page sits: a slide's own, or the copy standing before the first or after the last.
 const PAGE_PLACES = { before: 'before', own: 'own', after: 'after' } as const
 
-/** A page of the loop; a copy is hidden from the screen reader, which reaches its slide itself. */
+// A page of the loop; a copy is hidden from the screen reader, which reaches its slide itself.
 type LoopPage<T> = { key: string; slide: T; isCopy: boolean }
 
 type LoopPagesOfProps<T> = { slides: readonly T[] }
@@ -133,6 +133,6 @@ export const loopPagesOf = <T extends Keyed>({ slides }: LoopPagesOfProps<T>): L
 
 type SlideOfPageProps = { page: number; count: number }
 
-/** The slide a page shows: the copies at either end stand for the slide round the corner. */
+// The slide a page shows: the copies at either end stand for the slide round the corner.
 export const slideOfPage = ({ page, count }: SlideOfPageProps): number =>
   (((page - 1) % count) + count) % count

@@ -1,25 +1,25 @@
-/*
+/**
  * What one file or folder name says, read the way Radarr, Sonarr, Plex and
  * scene releases write names: its title, year, edition, ids and where its
  * release details start. Pure string work, shared by the movie and episode
  * readers so the server's matcher and any client agree on what a name means.
  */
 
-/** Ids a name carries: Plex's `{tmdb-603}` or Jellyfin's and Radarr's `[tmdbid-603]`. */
+// Ids a name carries: Plex's `{tmdb-603}` or Jellyfin's and Radarr's `[tmdbid-603]`.
 export type NameIds = {
   tmdb: string | null
   imdb: string | null
   tvdb: string | null
 }
 
-/** One name read: a movie's, or the part of an episode's before its code. */
+// One name read: a movie's, or the part of an episode's before its code.
 export type NameReading = {
   title: string
   year: number | null
-  /** Plex's `{edition-Director's Cut}`, or an edition named bare in the title: `Avatar Theatrical Cut`, `Spy (Extended)`. */
+  // Plex's `{edition-Director's Cut}`, or an edition named bare in the title: `Avatar Theatrical Cut`, `Spy (Extended)`.
   edition: string | null
   ids: NameIds
-  /** The title with the edition it seemed to end in kept, when it had one. */
+  // The title with the edition it seemed to end in kept, when it had one.
   withEdition: string | null
 }
 
@@ -43,7 +43,7 @@ const BARE_EDITION = new RegExp(
 
 type TitledEdition = { title: string; edition: string | null }
 
-/** The edition a title names at its end, and the title without it. */
+// The edition a title names at its end, and the title without it.
 const readBareEdition = (title: string): TitledEdition => {
   const found = BARE_EDITION.exec(title)
   const rest = found?.[1]?.trim() ?? ''
@@ -74,7 +74,7 @@ export const isReleaseTag = (word: string): boolean =>
 
 export const plausibleYear = (year: number): boolean => year >= 1880 && year <= 2100
 
-/** The ids in `name`, the earlier of two of a kind winning. */
+// The ids in `name`, the earlier of two of a kind winning.
 export const readIds = (name: string): NameIds => {
   const found = [...name.matchAll(ID_PATTERN)].map((match) => ({
     kind: (match[1] ?? match[3] ?? '').toLowerCase(),
@@ -101,11 +101,11 @@ export const stemOf = (fileName: string): string => {
   return dot > 0 && fileName.length - dot <= 5 ? fileName.slice(0, dot) : fileName
 }
 
-/** Scene names separate words with dots or underscores; a name with spaces keeps its own. */
+// Scene names separate words with dots or underscores; a name with spaces keeps its own.
 const spaced = (text: string): string =>
   (text.includes(' ') ? text : text.replace(/[._]+/g, ' ')).replace(/\s+/g, ' ')
 
-/** Separators and openers left dangling where the name was cut. */
+// Separators and openers left dangling where the name was cut.
 export const tidy = (text: string): string =>
   spaced(text)
     .replace(/^[\s\-_.([]+/, '')
@@ -114,7 +114,7 @@ export const tidy = (text: string): string =>
 
 type FoundYear = { year: number; at: number }
 
-/** Where the year sits: the last `(YYYY)`, else the last bare year that release tags follow. */
+// Where the year sits: the last `(YYYY)`, else the last bare year that release tags follow.
 export const findYear = (name: string): FoundYear | null => {
   const bracketed = [...name.matchAll(/\((\d{4})\)/g)].findLast((match) =>
     plausibleYear(Number(match[1])),
@@ -133,19 +133,19 @@ export const findYear = (name: string): FoundYear | null => {
   return bare?.index != null ? { year: Number(bare[1]), at: bare.index } : null
 }
 
-/** Where the release details start in a name without a year, or its length. */
+// Where the release details start in a name without a year, or its length.
 export const firstTagAt = (name: string): number => {
   const found = [...name.matchAll(/[^\s._]+/g)].find((word) => isReleaseTag(word[0]))
   return found?.index ?? name.length
 }
 
-/** A title sorted by hand, "Whale, The", with its article back in front: "The Whale". */
+// A title sorted by hand, "Whale, The", with its article back in front: "The Whale".
 const unsortTitle = (title: string): string => {
   const sorted = /^(.+?),\s+(the|a|an)$/i.exec(title)
   return sorted ? `${sorted[2]} ${sorted[1]}` : title
 }
 
-/** A DVD region code left in a title: `Alien Resurrection R2`. */
+// A DVD region code left in a title: `Alien Resurrection R2`.
 const REGION_TAG = /(?<!\s)\s+R[1-6]$/i
 
 type BeforeOwnYearProps = { title: string; year: number | null }
@@ -162,7 +162,7 @@ const beforeOwnYear = ({ title, year }: BeforeOwnYearProps): string => {
   return at > 0 ? tidy(title.slice(0, at)) : title
 }
 
-/** Reads one name, a folder's or a file's stem: title, year, edition and ids. */
+// Reads one name, a folder's or a file's stem: title, year, edition and ids.
 export const readName = (name: string): NameReading => {
   const ids = readIds(name)
   const edition = EDITION_PATTERN.exec(name)?.[1]?.trim() ?? null
@@ -182,5 +182,5 @@ export const readName = (name: string): NameReading => {
   }
 }
 
-/** The year a folder or file name gives, as the title parser reads it, or null. */
+// The year a folder or file name gives, as the title parser reads it, or null.
 export const yearOf = (name: string): number | null => readName(name).year

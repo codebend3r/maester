@@ -1,7 +1,7 @@
 import { isString } from '@/schema'
 import { URL_PROTOCOLS } from '@/urls'
 
-/*
+/**
  * A server's address as a person types it, read without `URL`: React Native's
  * is a handful of regular expressions with no `canParse`, and this library
  * leans on no web API. The rules are WHATWG URL's host parser (IPv4 in all its
@@ -21,13 +21,13 @@ const isWebProtocol = (value: string): value is keyof typeof DEFAULT_PORTS =>
 const UNREACHABLE_PORT = 0
 const MAX_PORT = 65_535
 
-/*
+/**
  * What URL silently drops (tabs, newlines) or folds to nothing (zero-width characters, variation
  * selectors, fillers: every default-ignorable code point) is refused up front, so a hidden
  * character never makes a second host that looks like the first.
  */
 const HIDDEN = /[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/u
-/*
+/**
  * UTS 46 refuses unassigned, private-use and surrogate code points, the noncharacters
  * (unassigned too) and the replacement character.
  */
@@ -35,7 +35,7 @@ const DISALLOWED = /[\p{Cn}\p{Co}\p{Cs}\p{Noncharacter_Code_Point}\ufffd]/u
 const HTTP_ORIGIN_ONLY = /^(https?:)\/\/([^/\\]+)\/?$/i
 const BRACKETED = /^\[([^\]]*)\](?::(.*))?$/
 const PORT = /^\d*$/
-/*
+/**
  * WHATWG's forbidden domain code points that the checks above let through, plus `%`:
  * URL would percent-decode it into another name, which no server address needs.
  */
@@ -62,13 +62,13 @@ const ipv4NumberOf = (part: string): number | null => {
   return DECIMAL.test(part) ? Number(part) : null
 }
 
-/** The host's dot-separated parts, without the one empty part a trailing dot leaves. */
+// The host's dot-separated parts, without the one empty part a trailing dot leaves.
 const partsOf = (host: string): string[] => {
   const parts = host.split('.')
   return parts.length > 1 && parts.at(-1) === '' ? parts.slice(0, -1) : parts
 }
 
-/** WHATWG's test for a host that must be an IPv4 address: its last part is a number. */
+// WHATWG's test for a host that must be an IPv4 address: its last part is a number.
 const isNumericHost = (host: string): boolean => {
   const last = partsOf(host).at(-1) ?? ''
   return DECIMAL.test(last) || HEX.test(last)
@@ -87,7 +87,7 @@ const ipv4Of = (host: string): string | null => {
   return [3, 2, 1, 0].map((power) => Math.floor(address / 256 ** power) % 256).join('.')
 }
 
-/** A dotted IPv4 tail of an IPv6 address as its two 16-bit pieces; stricter than a host's IPv4. */
+// A dotted IPv4 tail of an IPv6 address as its two 16-bit pieces; stricter than a host's IPv4.
 const ipv4PiecesOf = (text: string): number[] | null => {
   const parts = text.split('.')
   if (parts.length !== 4 || !parts.every((part) => IPV4_PIECE.test(part))) return null
@@ -99,7 +99,7 @@ const ipv4PiecesOf = (text: string): number[] | null => {
 
 type Ipv6PiecesOfProps = { text: string; isLast: boolean }
 
-/** The 16-bit pieces of one side of `::`; an IPv4 tail is allowed only where `isLast` says. */
+// The 16-bit pieces of one side of `::`; an IPv4 tail is allowed only where `isLast` says.
 const ipv6PiecesOf = ({ text, isLast }: Ipv6PiecesOfProps): number[] | null => {
   if (text === '') return []
   const parts = text.split(':')
@@ -126,7 +126,7 @@ const ipv6PiecesFrom = (address: string): number[] | null => {
 
 type ZeroRun = { start: number; length: number }
 
-/** Where the longest run of two or more zero pieces starts and how long it is; the first such run on a tie. */
+// Where the longest run of two or more zero pieces starts and how long it is; the first such run on a tie.
 const longestZeroRun = (pieces: readonly number[]): ZeroRun | null => {
   const runs = pieces.reduce<{ start: number; length: number }[]>((found, piece, index) => {
     if (piece !== 0) return found
@@ -184,7 +184,7 @@ const adapt = ({ delta, points, isFirst }: AdaptProps) => {
 
 type ThresholdOfProps = { k: number; bias: number }
 
-/** RFC 3492's threshold `t` at position `k`, clamped to `T_MIN` and `T_MAX`. */
+// RFC 3492's threshold `t` at position `k`, clamped to `T_MIN` and `T_MAX`.
 const thresholdOf = ({ k, bias }: ThresholdOfProps): number => {
   if (k <= bias) return T_MIN
   return k >= bias + T_MAX ? T_MAX : k - bias
@@ -192,7 +192,7 @@ const thresholdOf = ({ k, bias }: ThresholdOfProps): number => {
 
 type VariableLengthProps = { q: number; bias: number; k?: number }
 
-/** `q` as RFC 3492's generalised variable-length integer. */
+// `q` as RFC 3492's generalised variable-length integer.
 const variableLength = ({ q, bias, k = BASE }: VariableLengthProps): string => {
   const threshold = thresholdOf({ k, bias })
   if (q < threshold) return digitOf(q)
@@ -266,7 +266,7 @@ const foldCase = (character: string): string => {
   return character
 }
 
-/** UTS 46's mapping, as near as the language's own normalisation comes, then punycode per label. */
+// UTS 46's mapping, as near as the language's own normalisation comes, then punycode per label.
 const asciiDomainOf = (host: string): string | null => {
   if (ASCII_ONLY.test(host)) return host.toLowerCase()
   const stopped = host.replace(FULL_STOPS, '.')
@@ -295,7 +295,7 @@ const hostOf = (raw: string): string | null => {
 
 type Authority = { host: string | null; port: string }
 
-/** The host and port as written in the authority, or null when they do not split cleanly. */
+// The host and port as written in the authority, or null when they do not split cleanly.
 const splitAuthority = (authority: string): Authority | null => {
   const bracketed = BRACKETED.exec(authority)
   if (bracketed !== null) return { host: ipv6Of(bracketed[1] ?? ''), port: bracketed[2] ?? '' }
@@ -306,7 +306,7 @@ const splitAuthority = (authority: string): Authority | null => {
 
 type PortOfProps = { port: string; protocol: string }
 
-/** The port to write after the host: '' for none or the scheme's default, null for one that is no port. */
+// The port to write after the host: '' for none or the scheme's default, null for one that is no port.
 const portOf = ({ port, protocol }: PortOfProps): string | null => {
   if (!PORT.test(port)) return null
   if (port === '') return ''
@@ -317,7 +317,7 @@ const portOf = ({ port, protocol }: PortOfProps): string | null => {
   return isDefault ? '' : `:${written}`
 }
 
-/** The normalised origin of a server address, or null for anything that is not a bare http or https origin. */
+// The normalised origin of a server address, or null for anything that is not a bare http or https origin.
 export const serverOriginOf = (raw: string): string | null => {
   const address = raw.trim()
   if (address.length > MAX_ORIGIN_LENGTH) return null
@@ -333,6 +333,6 @@ export const serverOriginOf = (raw: string): string | null => {
   return `${protocol}//${host}${port}`
 }
 
-/** A server origin exactly as `serverOriginOf` writes it. */
+// A server origin exactly as `serverOriginOf` writes it.
 export const isServerOrigin = (value: unknown): value is string =>
   isString(value) && serverOriginOf(value) === value

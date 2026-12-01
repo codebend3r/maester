@@ -32,7 +32,7 @@ export const AUTH_TEST_IDS = {
   guest: '20000000-0000-4000-8000-000000000006',
   suspended: '20000000-0000-4000-8000-000000000007',
 } as const
-/** When every fixture account signed up, as the owner's list and a status change answer it. */
+// When every fixture account signed up, as the owner's list and a status change answer it.
 export const AUTH_TEST_SIGNED_UP_AT = '2026-11-28T14:04:00.123456+00:00'
 export const AUTH_TEST_ALGORITHM = 'ES256'
 export const AUTH_TEST_KID = 'raven-auth-test'
@@ -58,10 +58,10 @@ export const RPC_PATHS = {
   status: '/rest/v1/rpc/set_member_status',
 } as const
 const SQL_ERRORS = { forbidden: '42501', missing: 'P0002' } as const
-/** Tokens signed some way raven must never accept: with a shared secret, or not at all. */
+// Tokens signed some way raven must never accept: with a shared secret, or not at all.
 export const FORGED_ALGORITHMS = { symmetric: 'HS256', none: 'none' } as const
 const AUTH_TEST_ISSUER = `${AUTH_TEST_CONFIG.supabaseUrl}/auth/v1`
-/** Where a well-signed token may claim to come from, or be for, that is not this server's Supabase. */
+// Where a well-signed token may claim to come from, or be for, that is not this server's Supabase.
 export const MISADDRESSED_CLAIMS = {
   issuer: 'https://elsewhere.example.test/auth/v1',
   audience: 'anon',
@@ -70,14 +70,14 @@ const FORGING_SECRET = new TextEncoder().encode('a-test-secret-long-enough-for-t
 
 type BearerHeadersProps = { token: string }
 
-/** The Authorization header that carries `token`, as Raven and the API client send it. */
+// The Authorization header that carries `token`, as Raven and the API client send it.
 export const bearerHeaders = ({ token }: BearerHeadersProps) => ({
   [AUTH_HEADERS.authorization]: `${AUTH_SCHEME} ${token}`,
 })
 
 type AuthCookieProps = { token: string }
 
-/** The `maester-auth` cookie the web's Supabase client keeps for `token`, in its base64 form. */
+// The `maester-auth` cookie the web's Supabase client keeps for `token`, in its base64 form.
 export const authCookie = ({ token }: AuthCookieProps) =>
   `${AUTH_COOKIE}=base64-${Buffer.from(JSON.stringify({ access_token: token })).toString(AUTH_ENCODINGS.base64url)}`
 
@@ -216,7 +216,7 @@ export const authFixture = async () => {
     algorithm: (typeof FORGED_ALGORITHMS)[keyof typeof FORGED_ALGORITHMS]
   }
 
-  /** A token with every claim the friend's real one has, signed as `algorithm` says instead. */
+  // A token with every claim the friend's real one has, signed as `algorithm` says instead.
   const forge = async ({ algorithm }: ForgeProps): Promise<string> => {
     const now = Math.floor(Date.now() / 1000)
     const claims: JWTPayload = {

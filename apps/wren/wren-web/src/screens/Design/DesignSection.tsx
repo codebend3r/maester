@@ -9,7 +9,7 @@ type DesignSectionProps = {
   children: ReactNode
 }
 
-/** One part of the design page, a landmark named by its heading: its number, title and a line. */
+// One part of the design page, a landmark named by its heading: its number, title and a line.
 export function DesignSection({ id, intro, children }: DesignSectionProps) {
   return (
     <section aria-labelledby={`${id}-title`} className={styles.section} id={id}>
@@ -33,7 +33,7 @@ type SpecimenProps = {
   children: ReactNode
 }
 
-/** A named example in a section, as a row: its name and a line at the left, the thing itself at the right. */
+// A named example in a section, as a row: its name and a line at the left, the thing itself at the right.
 export function Specimen({ name, note, children }: SpecimenProps) {
   return (
     <div className={styles.specimen}>
@@ -48,11 +48,11 @@ export function Specimen({ name, note, children }: SpecimenProps) {
 
 type TokenLineProps = {
   token: DesignToken
-  /** The token drawn at its true size, beside its name and value. */
+  // The token drawn at its true size, beside its name and value.
   children: ReactNode
 }
 
-/** One token's row: its name, its value, how it looks, and the line the stylesheet notes it with. */
+// One token's row: its name, its value, how it looks, and the line the stylesheet notes it with.
 export function TokenLine({ token, children }: TokenLineProps) {
   return (
     <li className={styles.token}>

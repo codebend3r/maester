@@ -30,7 +30,7 @@ export const useKeepSongProgress = ({ serverId }: ServerProps): void => {
   useEffect(() => () => keep(songLeftOf(heard.current)), [])
 }
 
-/** Where this device left a server's song, read as it starts, for the music host to start it at. */
+// Where this device left a server's song, read as it starts, for the music host to start it at.
 export const deviceSpotFor =
   ({ serverId }: ServerProps): DeviceSpotOf =>
   (track) =>

@@ -5,14 +5,14 @@ import { BYTES_PER_GB, usedBytesOf } from '@/downloads/downloadEntries'
 import { useDownloads } from '@/downloads/downloadStore'
 import { useWrenPrefs } from '@/stores/wrenPrefs'
 
-/** What the usage meter shows: its words, and how full its bar is, or no bar. */
+// What the usage meter shows: its words, and how full its bar is, or no bar.
 type StorageMeter = { value: string; fraction: number | null }
 
 type StorageMeterOfProps = {
   usedBytes: number
-  /** Settings' storage limit in gigabytes; null for none. */
+  // Settings' storage limit in gigabytes; null for none.
   limitGb: number | null
-  /** The space left on the device; null when it cannot be read. */
+  // The space left on the device; null when it cannot be read.
   freeBytes: number | null
 }
 

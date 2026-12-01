@@ -11,7 +11,7 @@ import { useActiveServer } from '@/stores/activeServer'
 import { NAS, SEVERANCE_PAGE, homeApi } from '@/test/homeServer'
 import { renderScreen } from '@/test/renderScreen'
 
-/** The shows the server says are binged. */
+// The shows the server says are binged.
 const mockBinge: { ids: number[] } = { ids: [] }
 const mockPush = jest.fn()
 const mockBack = jest.fn()

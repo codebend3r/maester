@@ -16,7 +16,7 @@ type StartBrowserDownloadsProps = {
     TabsWindow &
     Pick<Window, 'fetch'> & { navigator: { storage: DiskStorage } }
   api: ApiClient
-  /** Inside Raven main keeps the downloads, so the browser's own never start. */
+  // Inside Raven main keeps the downloads, so the browser's own never start.
   isDesktop: boolean
 }
 

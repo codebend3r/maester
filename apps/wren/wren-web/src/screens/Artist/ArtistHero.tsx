@@ -13,14 +13,14 @@ const ON_PICTURE = { veil: COLORS.pictureVeil, ink: COLORS.pictureInk } as const
 
 type ArtistHeroProps = {
   name: string
-  /** "8 albums · 132 songs". */
+  // "8 albums · 132 songs".
   meta: string
-  /** The artist's photo, or null for the fallback: a shape holding their initial. */
+  // The artist's photo, or null for the fallback: a shape holding their initial.
   photo: Cover | null
   onMore: () => void
-  /** What sits at the foot's end: `HeroActions` on the wide layout, nothing on the narrow one. */
+  // What sits at the foot's end: `HeroActions` on the wide layout, nothing on the narrow one.
   actions: ReactNode
-  /** Who the artist is, told beside a wide hero's photo; null until it is known. */
+  // Who the artist is, told beside a wide hero's photo; null until it is known.
   about: ArtistAbout | null
 }
 
@@ -28,7 +28,7 @@ type HeroActionsProps = { children: ReactNode }
 
 type AboutProps = { about: ArtistAbout }
 
-/** The artist's bio and facts, over the blurred photo at the head's start; only a wide hero shows it. */
+// The artist's bio and facts, over the blurred photo at the head's start; only a wide hero shows it.
 function About({ about }: AboutProps) {
   return (
     <section aria-label={ARTIST_COPY.about} className={styles.about}>
@@ -45,7 +45,7 @@ function About({ about }: AboutProps) {
   )
 }
 
-/** Play, Shuffle and Follow at the hero's foot, as the wide layout holds them. */
+// Play, Shuffle and Follow at the hero's foot, as the wide layout holds them.
 export function HeroActions({ children }: HeroActionsProps) {
   return <div className={styles.actions}>{children}</div>
 }

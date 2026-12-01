@@ -1,7 +1,7 @@
-/** What happy-dom's window adds for a test to size the window. */
+// What happy-dom's window adds for a test to size the window.
 type HappyDomViewport = { setViewport: (size: WindowSize) => void }
 
-/** A window's width and height, in pixels. */
+// A window's width and height, in pixels.
 type WindowSize = { width: number; height: number }
 
 const isHappyDomViewport = (value: unknown): value is HappyDomViewport =>

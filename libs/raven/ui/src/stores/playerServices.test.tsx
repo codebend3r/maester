@@ -15,7 +15,7 @@ const servicesFor = (label: string): PlayerServices => ({
 
 type ProbeProps = { firsts: string[] }
 
-/** Stands in for the player: notes the title its first render read. */
+// Stands in for the player: notes the title its first render read.
 const Probe = ({ firsts }: ProbeProps) => {
   const title = useHostServices((services) => services.title)
   const [first] = useState(title.label)

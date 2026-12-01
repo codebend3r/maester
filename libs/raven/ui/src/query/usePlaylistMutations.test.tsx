@@ -13,7 +13,7 @@ const PAGE = playlistDetails()
 const { api } = recordingApi({ body: null })
 const { usePlaylistMutations } = playlistMutationsFor({ api })
 
-/** A cache holding the playlist's page and the list of playlists, as the playlist page leaves it. */
+// A cache holding the playlist's page and the list of playlists, as the playlist page leaves it.
 const holdingPlaylist = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(queryKeys.playlist(PAGE.playlist.id), PAGE)

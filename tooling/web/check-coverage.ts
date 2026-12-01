@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util'
 
-/*
+/**
  * Bun's own coverageThreshold holds every file to the floor on its own, so one
  * component with an untested callback fails the run, and the run still ends
  * "0 fail" with nothing saying why. This holds the total in Bun's lcov report
@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util'
  * entirely, so such a file neither raises nor lowers the total.
  */
 
-/** The lcov records the totals read: lines found and hit, functions found and hit. */
+// The lcov records the totals read: lines found and hit, functions found and hit.
 const COUNTERS = {
   linesFound: 'LF',
   linesHit: 'LH',

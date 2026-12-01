@@ -2,7 +2,7 @@ import { PLAYBACK_MODES, type PlaybackMode } from '@raven/core'
 
 import { type AppPlatform, PLATFORM_TRAITS } from '@/platform/platform'
 
-/** The player's audio tracks as it reports them, each saying whether it was picked. */
+// The player's audio tracks as it reports them, each saying whether it was picked.
 type ReportedAudio = readonly { index: number; selected?: boolean }[]
 
 type IsAskedPickedProps = { place: number | null; reported: ReportedAudio }
@@ -47,7 +47,7 @@ export const isAudioDropped = ({ platform, mode, place, reported }: IsAudioDropp
  */
 export const AUDIO_SETTLE_SECONDS = 2
 
-/** What the player says of one attempt that the audio's judgement listens to. */
+// What the player says of one attempt that the audio's judgement listens to.
 export const AUDIO_HEARINGS = {
   loaded: 'loaded',
   tracks: 'tracks',
@@ -66,17 +66,17 @@ export type AudioHearing =
   | { type: typeof AUDIO_HEARINGS.moved; attempt: number; clock: number }
   | { type: typeof AUDIO_HEARINGS.sought; attempt: number; clock: number }
 
-/** What has been heard of one attempt's audio, until it is judged. */
+// What has been heard of one attempt's audio, until it is judged.
 export type HeardAudio = {
   attempt: number
-  /** The player's last word on its tracks. */
+  // The player's last word on its tracks.
   reported: ReportedAudio
   hasLoaded: boolean
-  /** Whether the pick is the asked one's by now: at the load, or told since by `onAudioTracks`. */
+  // Whether the pick is the asked one's by now: at the load, or told since by `onAudioTracks`.
   isSettled: boolean
-  /** Seconds played since the load, counted between ticks, so a seek's jump never counts. */
+  // Seconds played since the load, counted between ticks, so a seek's jump never counts.
   played: number
-  /** The clock at the last tick or seek since the load; null before the first. */
+  // The clock at the last tick or seek since the load; null before the first.
   clock: number | null
   isJudged: boolean
 }
@@ -94,7 +94,7 @@ const freshFor = (attempt: number): HeardAudio => ({
 type HearAudioProps = {
   heard: HeardAudio | null
   hearing: AudioHearing
-  /** Whether the session could step down on a judgement now: it is playing, with a way below. */
+  // Whether the session could step down on a judgement now: it is playing, with a way below.
   canJudge: boolean
 }
 

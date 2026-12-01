@@ -55,7 +55,7 @@ const sample = (overrides: Partial<MediaItem> & Pick<MediaItem, 'id' | 'title'>)
   ...overrides,
 })
 
-/** The one shown on its own: 4K HDR, a favourite, partly watched. */
+// The one shown on its own: 4K HDR, a favourite, partly watched.
 export const FEATURED_SAMPLE: MediaItem = sample({
   id: -1,
   title: 'Weirwood at Night',
@@ -173,7 +173,7 @@ export const SAMPLE_SCANS: Array<{ label: string; scan: ScanStatus; expected: nu
   },
 ]
 
-/** A made-up movie for the poster and page specimens; no poster, so nothing loads. */
+// A made-up movie for the poster and page specimens; no poster, so nothing loads.
 const sampleMovie = (
   overrides: Partial<ItemSummary> & Pick<ItemSummary, 'id' | 'title'>,
 ): ItemSummary => ({
@@ -189,7 +189,7 @@ const sampleMovie = (
   ...overrides,
 })
 
-/** A Movies library's cards: matched, kept twice, and one nothing matched. */
+// A Movies library's cards: matched, kept twice, and one nothing matched.
 export const SAMPLE_MOVIES: MediaItem[] = [
   sample({
     id: -11,
@@ -211,7 +211,7 @@ export const SAMPLE_MOVIES: MediaItem[] = [
   sample({ id: -13, title: 'Ravens of the North', year: 2024, match: 'unmatched' }),
 ]
 
-/** A TV library's cards: one still airing with an episode to watch next, one ended and all watched. */
+// A TV library's cards: one still airing with an episode to watch next, one ended and all watched.
 export const SAMPLE_SHOWS: ShowEntry[] = [
   {
     show: {
@@ -256,7 +256,7 @@ export const SAMPLE_SHOWS: ShowEntry[] = [
   },
 ]
 
-/** Every source at once: a fresh tomato, IMDb, a green Metacritic square and TMDB. */
+// Every source at once: a fresh tomato, IMDb, a green Metacritic square and TMDB.
 export const SAMPLE_RATINGS: Rating[] = [
   { source: RATING_SOURCES.rottenTomatoes, kind: RATING_KINDS.critic, value: 9.1, votes: null },
   { source: RATING_SOURCES.imdb, kind: RATING_KINDS.audience, value: 8.1, votes: null },
@@ -264,13 +264,13 @@ export const SAMPLE_RATINGS: Rating[] = [
   { source: RATING_SOURCES.tmdb, kind: RATING_KINDS.audience, value: 7.8, votes: 1840 },
 ]
 
-/** The other faces of the marks: a splat, and Metacritic's yellow. */
+// The other faces of the marks: a splat, and Metacritic's yellow.
 export const SAMPLE_RATINGS_LOW: Rating[] = [
   { source: RATING_SOURCES.rottenTomatoes, kind: RATING_KINDS.critic, value: 3.8, votes: null },
   { source: RATING_SOURCES.metacritic, kind: RATING_KINDS.critic, value: 5.2, votes: null },
 ]
 
-/** Metacritic's red. */
+// Metacritic's red.
 export const SAMPLE_RATINGS_RED: Rating[] = [
   { source: RATING_SOURCES.metacritic, kind: RATING_KINDS.critic, value: 2.9, votes: null },
 ]
@@ -336,7 +336,7 @@ export const SAMPLE_CREDITS: Credit[] = [
   },
 ]
 
-/** The text types of `<input>` the forms specimen shows. */
+// The text types of `<input>` the forms specimen shows.
 const TEXT_INPUT_TYPES = {
   text: 'text',
   search: 'search',
@@ -355,7 +355,7 @@ type SampleTextInput = {
   value?: string
 }
 
-/** A field of each text type, as the forms specimen lays them out. */
+// A field of each text type, as the forms specimen lays them out.
 export const SAMPLE_TEXT_INPUTS: readonly SampleTextInput[] = [
   { type: TEXT_INPUT_TYPES.text, label: 'Text', placeholder: 'Movies' },
   { type: TEXT_INPUT_TYPES.search, label: 'Search', placeholder: 'Search Movies' },

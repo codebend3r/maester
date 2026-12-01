@@ -1,17 +1,17 @@
 import { type RefObject, useLayoutEffect, useRef } from 'react'
 
-/** Where the list starts down the page, which the stylesheet fits the A to Z rail under. */
+// Where the list starts down the page, which the stylesheet fits the A to Z rail under.
 const LIST_START = '--list-start'
 
 type UseListStartProps = {
-  /** Whether the listing is drawn, so it is measured as soon as it is. */
+  // Whether the listing is drawn, so it is measured as soon as it is.
   isShown: boolean
 }
 
 type ListStart = {
-  /** Goes on the listing, which is told where it starts. */
+  // Goes on the listing, which is told where it starts.
   listing: RefObject<HTMLDivElement | null>
-  /** Goes on the header over the listing, whose height moves it. */
+  // Goes on the header over the listing, whose height moves it.
   header: RefObject<HTMLDivElement | null>
 }
 

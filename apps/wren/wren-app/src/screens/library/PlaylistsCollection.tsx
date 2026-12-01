@@ -72,7 +72,7 @@ const EMPTY_VIEWS = {
 
 type EmptyViewOfProps = PlaylistsNoticeProps & NoPlaylistsProps
 
-/** What each state of an empty list draws, handed only what it reads. */
+// What each state of an empty list draws, handed only what it reads.
 const EMPTY_VIEW_OF = {
   [PLAYLIST_STATES.notice]: ({ listing }) => ({ key: PLAYLIST_STATES.notice, props: { listing } }),
   [PLAYLIST_STATES.empty]: ({ onNew }) => ({ key: PLAYLIST_STATES.empty, props: { onNew } }),
@@ -80,7 +80,7 @@ const EMPTY_VIEW_OF = {
 
 type PlaylistTileProps = { playlist: PlaylistSummary; width: number }
 
-/** A playlist as a tile, as an album is, that opens its page. */
+// A playlist as a tile, as an album is, that opens its page.
 function PlaylistTile({ playlist, width }: PlaylistTileProps) {
   const router = useRouter()
   return (
@@ -95,7 +95,7 @@ function PlaylistTile({ playlist, width }: PlaylistTileProps) {
   )
 }
 
-/** Playlists: the account's and the shared ones as tiles, and + to make a new one. */
+// Playlists: the account's and the shared ones as tiles, and + to make a new one.
 export function PlaylistsCollection({ session, onBack }: CollectionPageProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()

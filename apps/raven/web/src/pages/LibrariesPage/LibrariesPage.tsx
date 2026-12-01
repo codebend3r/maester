@@ -54,7 +54,7 @@ import { PageTitle } from '@/components/PageTitle/PageTitle'
 import { COMMON_COPY } from '@/lib/copy'
 import { handled } from '@/lib/handled'
 
-/** How many libraries there are and how many videos they hold between them. */
+// How many libraries there are and how many videos they hold between them.
 const summaryOf = (libraries: readonly Library[]): string =>
   [
     LIBRARIES_COPY.libraries(libraries.length),
@@ -97,10 +97,10 @@ const HeroCheckbox = ({ library }: HeroCheckboxProps) => {
   )
 }
 
-/** The row's picture covers the right 55% of a card no wider than the screen. */
+// The row's picture covers the right 55% of a card no wider than the screen.
 export const LIBRARY_BACKDROP_SIZES = 'auto, 55vw'
 
-/** A movie's or show's backdrop at the image CDN's narrower widths; a frame grab has none. */
+// A movie's or show's backdrop at the image CDN's narrower widths; a frame grab has none.
 const libraryBackdropSrcSet = (backdrop: LibraryBackdrop): string | null =>
   backdrop.type === LIBRARY_BACKDROP_TYPES.item
     ? api.backdropSrcSet({ id: backdrop.id, version: backdrop.version })
@@ -209,7 +209,7 @@ const LibraryRow = ({ library, isShut, isOpen, onToggle }: LibraryRowProps) => {
   )
 }
 
-/** Three cards on their way, each a line for its name over one for its counts. */
+// Three cards on their way, each a line for its name over one for its counts.
 const RowsSkeleton = () => (
   <Loading label={LIBRARIES_COPY.gathering}>
     <ul className={styles.list}>
@@ -243,7 +243,7 @@ const ADD_KEYS = { can: 'can', cannot: 'cannot' } as const
 
 type AddKey = (typeof ADD_KEYS)[keyof typeof ADD_KEYS]
 
-/** Add library for one who may manage, else why not. */
+// Add library for one who may manage, else why not.
 const ADD_VIEWS = {
   [ADD_KEYS.can]: AddLibraryButton,
   [ADD_KEYS.cannot]: CannotAddNote,
@@ -312,7 +312,7 @@ type ListProps = {
   [LIST_KEYS.cards]: LibraryCardsProps
 }
 
-/** The cards on their way, thin while their order is edited, else in full. */
+// The cards on their way, thin while their order is edited, else in full.
 const LIST_VIEWS = {
   [LIST_KEYS.pending]: RowsSkeleton,
   [LIST_KEYS.ordering]: OrderedLibraries,
@@ -388,7 +388,7 @@ export const LibrariesPage = () => {
   const { mode, canManage } = useManagement()
   const libraries = useQuery({
     ...librariesQuery,
-    /*
+    /**
      * Poll while something scans (1.5 s) or a Refresh runs (5 s), so the counts
      * climb live, and read once when a waiting Refresh resumes.
      */

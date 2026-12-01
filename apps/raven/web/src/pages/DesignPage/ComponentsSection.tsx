@@ -47,7 +47,7 @@ const noop = () => undefined
 
 const SHOWN_EQUALIZER_SIZES = Object.values(EQUALIZER_SIZES)
 
-/** The toolbar with its own state, since here it saves to nothing. */
+// The toolbar with its own state, since here it saves to nothing.
 const ToolbarDemo = () => {
   const search = useSearch()
   const [settings, setSettings] = useState<LibrarySettings>({
@@ -67,7 +67,7 @@ const ToolbarDemo = () => {
   )
 }
 
-/** The player's bar on its black stage, paused partway through. */
+// The player's bar on its black stage, paused partway through.
 const ControlsDemo = () => {
   const settingsButton = useRef<HTMLButtonElement>(null)
   const [paused, setPaused] = useState(true)

@@ -5,10 +5,10 @@ import { afterPins } from '@/query/invalidate'
 import { edit, useOptimisticMutation } from '@/query/optimistic'
 import { mutationKeys } from '@/query/queryClient'
 
-/** Writes the account's whole list of pins, in its order, to its database. */
+// Writes the account's whole list of pins, in its order, to its database.
 export type SetPins = (pins: readonly LibraryPin[]) => Promise<unknown>
 
-/** What reads the account's pins, and who is signed in, as the pins query takes them. */
+// What reads the account's pins, and who is signed in, as the pins query takes them.
 export type PinsReader = Parameters<typeof libraryPinsQuery>[0]
 
 type UsePinsWriteProps = PinsReader & { setPins: SetPins }

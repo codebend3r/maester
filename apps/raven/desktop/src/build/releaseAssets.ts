@@ -20,7 +20,7 @@ export const SOURCE_BUNDLE = join(
   'source-bundle',
 )
 
-/** The architecture each target's asset names carry. */
+// The architecture each target's asset names carry.
 const ASSET_ARCHS = {
   [NATIVE_TARGETS.darwinArm64]: 'arm64',
   [NATIVE_TARGETS.win32X64]: 'x64',
@@ -52,7 +52,7 @@ export const releaseAssetNames = ({ version, target }: ReleaseAssetNamesProps) =
 
 type MadeFilesForProps = { version: string; target: NativeTarget }
 
-/** Where Forge's makers write a target's app and zip, under `out/make`. */
+// Where Forge's makers write a target's app and zip, under `out/make`.
 export const madeFilesFor = ({ version, target }: MadeFilesForProps) => {
   switch (target) {
     case NATIVE_TARGETS.darwinArm64:

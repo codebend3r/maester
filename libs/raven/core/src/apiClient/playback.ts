@@ -30,20 +30,20 @@ type FileUrlProps = { id: number; access?: MediaAccess | null }
 
 type GetDeviceDownloadProps = {
   mediaId: number
-  /** Which copy to ask for; the picture's own, in an MP4, when none is named. */
+  // Which copy to ask for; the picture's own, in an MP4, when none is named.
   variant?: DeviceDownloadVariant
 }
 
 type DeviceDownloadFileUrlProps = FileUrlProps & Pick<GetDeviceDownloadProps, 'variant'>
 
-/** The query that names a copy: nothing for the default, so a server from before `sdr` reads it the same. */
+// The query that names a copy: nothing for the default, so a server from before `sdr` reads it the same.
 const variantQuery = (variant: DeviceDownloadVariant): Record<string, string> =>
   variant === DEFAULT_DEVICE_DOWNLOAD_VARIANT ? {} : { [DEVICE_DOWNLOAD_VARIANT_PARAM]: variant }
 
 type TranscodeUrlProps = {
   mediaId: number
   kbps: AudioBitrate
-  /** The origin it plays from and the ticket that opens it; null on this server's own, by its cookie. */
+  // The origin it plays from and the ticket that opens it; null on this server's own, by its cookie.
   access?: TicketedOrigin | null
 }
 
@@ -63,7 +63,7 @@ type SidecarSubtitlesUrlProps = Omit<GetSubtitlesProps, 'window'>
 
 type SubtitlesPathOfProps = Pick<GetSubtitlesProps, 'id' | 'trackId'>
 
-/** The route one subtitle track's WebVTT is read from. */
+// The route one subtitle track's WebVTT is read from.
 const subtitlesPathOf = ({ id, trackId }: SubtitlesPathOfProps): string =>
   pathFor({ path: ROUTES.subtitles.path, params: { id, trackId } })
 
@@ -73,7 +73,7 @@ type HlsUrlProps = {
   audio: number | null
   quality: StreamQuality | null
   access: MediaAccess | null
-  /** A transcode's picture subtitle to burn into the picture, by track id; null for none. */
+  // A transcode's picture subtitle to burn into the picture, by track id; null for none.
   burn?: string | null
 }
 
@@ -84,17 +84,17 @@ type StreamUrlProps = {
   audio: number | null
   quality?: StreamQuality | null
   access?: MediaAccess | null
-  /** A transcode's picture subtitle to burn into the picture, by track id; null for none. */
+  // A transcode's picture subtitle to burn into the picture, by track id; null for none.
   burn?: string | null
 }
 
-/** What a player loads: the file, its tracks and streams, the origins and tickets that open them, and the admin's view of who is streaming. */
+// What a player loads: the file, its tracks and streams, the origins and tickets that open them, and the admin's view of who is streaming.
 export const playbackCalls = ({ url, mediaUrl, sendForText, askMedia, ask, tell }: Transport) => ({
-  /** The original file, served with byte ranges: what a player loads for direct play. */
+  // The original file, served with byte ranges: what a player loads for direct play.
   fileUrl: ({ id, access = null }: FileUrlProps): string =>
     mediaUrl({ path: pathFor({ path: ROUTES.file.path, params: { id } }), query: {}, access }),
 
-  /** A track converted to AAC at `kbps`, served with byte ranges like the original, from `access`'s origin as `fileUrl` is. */
+  // A track converted to AAC at `kbps`, served with byte ranges like the original, from `access`'s origin as `fileUrl` is.
   transcodeUrl: ({ mediaId, kbps, access = null }: TranscodeUrlProps): string =>
     mediaUrl({
       path: pathFor({ path: ROUTES.transcode.path, params: { id: mediaId } }),
@@ -118,7 +118,7 @@ export const playbackCalls = ({ url, mediaUrl, sendForText, askMedia, ask, tell 
       query: variantQuery(variant),
     }),
 
-  /** The server's finished MP4 copy of the video, with byte ranges, from `access`'s origin as `fileUrl` is. */
+  // The server's finished MP4 copy of the video, with byte ranges, from `access`'s origin as `fileUrl` is.
   deviceDownloadFileUrl: ({
     id,
     access = null,
@@ -133,25 +133,25 @@ export const playbackCalls = ({ url, mediaUrl, sendForText, askMedia, ask, tell 
       access,
     }),
 
-  /** The server's event stream: `ServerEvent`s, read with `parseServerEvent`. */
+  // The server's event stream: `ServerEvent`s, read with `parseServerEvent`.
   eventsUrl: (): string => url(ROUTES.events.path),
 
-  /** The audio and subtitle tracks a player can choose between. */
+  // The audio and subtitle tracks a player can choose between.
   getTracks: (id: number): Promise<MediaTracks> => ask({ route: ROUTES.getTracks, params: { id } }),
 
-  /** The file's picture and sound in detail, probed afresh each time: profiles, bitrates, sample rates. */
+  // The file's picture and sound in detail, probed afresh each time: profiles, bitrates, sample rates.
   getStreams: (id: number): Promise<MediaStreams> =>
     ask({ route: ROUTES.getStreams, params: { id } }),
 
-  /** The origins a browser may fetch media from directly, best first; none while tickets are off. */
+  // The origins a browser may fetch media from directly, best first; none while tickets are off.
   getMediaOrigins: async (): Promise<MediaOriginsAnswer> =>
     readMediaOrigins(await ask({ route: ROUTES.getMediaOrigins })),
 
-  /** A short-lived ticket that stands in for the cookie on this video's media requests to another origin. */
+  // A short-lived ticket that stands in for the cookie on this video's media requests to another origin.
   getMediaTicket: (id: number): Promise<MediaTicket> =>
     ask({ route: ROUTES.getMediaTicket, params: { id } }),
 
-  /** The address of `origin`'s speed probe: `bytes` of noise, never from disk. */
+  // The address of `origin`'s speed probe: `bytes` of noise, never from disk.
   pingUrl: ({ origin, bytes = MEDIA_PROBE_BYTES }: PingUrlProps): string =>
     `${origin.url}${ROUTES.ping.path}?${toQueryString({ [PING_BYTES_PARAM]: String(bytes) })}`,
 
@@ -245,13 +245,13 @@ export const playbackCalls = ({ url, mediaUrl, sendForText, askMedia, ask, tell 
       access,
     }),
 
-  /** What the server is sending to whom right now. Admin only. */
+  // What the server is sending to whom right now. Admin only.
   listLiveStreams: (): Promise<LiveStream[]> => ask({ route: ROUTES.listLiveStreams }),
 
-  /** What the server is sending the signed-in account right now; none without accounts. */
+  // What the server is sending the signed-in account right now; none without accounts.
   listMyLiveStreams: (): Promise<LiveStream[]> => ask({ route: ROUTES.listMyLiveStreams }),
 
-  /** Ends one stream's connections; the player may ask again. Admin only. */
+  // Ends one stream's connections; the player may ask again. Admin only.
   stopStream: async (id: string): Promise<void> => {
     await tell({ route: ROUTES.stopStream, params: { id } })
   },

@@ -31,32 +31,32 @@ const SEEDED_AGO_MS = 60 * MINUTE_MS
 // The share of a title that counts as watched, the server's own default.
 const WATCHED_PERCENT = 90
 
-/** A clip to file as a ready download, as main would have left it once its bytes were in. */
+// A clip to file as a ready download, as main would have left it once its bytes were in.
 type SeededClip = {
-  /** The file copied in as the download's video. */
+  // The file copied in as the download's video.
   path: string
-  /** The download's title: its row's name on Downloads and the player's heading. */
+  // The download's title: its row's name on Downloads and the player's heading.
   label: string
   mediaId: number
-  /** Where it sits among the downloads; a movie of its own when left out. */
+  // Where it sits among the downloads; a movie of its own when left out.
   group?: DownloadGroup
   shouldAutoDelete?: boolean
-  /** When it was watched to its end, in milliseconds since the epoch; never, when left out. */
+  // When it was watched to its end, in milliseconds since the epoch; never, when left out.
   watchedAt?: number
-  /** A track's `Track`, which Downloads queues it by in the music queue; none for a video. */
+  // A track's `Track`, which Downloads queues it by in the music queue; none for a video.
   track?: Track
 }
 
 type SeedDownloadsProps = {
   userData: string
   clips: readonly SeededClip[]
-  /** The server the config names; the one a launch without a fixture points at when left out. */
+  // The server the config names; the one a launch without a fixture points at when left out.
   origin?: string
 }
 
 type EpisodeGroupProps = { showId: number; title: string; episode: number }
 
-/** An episode's place in the first season of a show, so its group plays in episode order. */
+// An episode's place in the first season of a show, so its group plays in episode order.
 export const episodeGroup = ({ showId, title, episode }: EpisodeGroupProps): DownloadGroup => ({
   kind: DOWNLOAD_KINDS.show,
   key: downloadGroupKey({ prefix: DOWNLOAD_GROUP_PREFIXES.show, ids: [showId] }),
@@ -100,14 +100,14 @@ const entryOf = async ({ clip, serverId, at }: EntryOfProps): Promise<DownloadEn
 
 type PlaceProps = { userData: string; entry: DownloadEntry; path: string }
 
-/** Copies a clip to where main keeps that download's video. */
+// Copies a clip to where main keeps that download's video.
 const place = async ({ userData, entry, path }: PlaceProps): Promise<void> => {
   const { serverId, mediaId, container } = entry
   await mkdir(entryDirFor({ userData, serverId, mediaId }), { recursive: true })
   await copyFile(path, mediaPathFor({ userData, serverId, mediaId, container }))
 }
 
-/** Where the seeded downloads were filed: the id of the server they belong to. */
+// Where the seeded downloads were filed: the id of the server they belong to.
 type SeededDownloads = { serverId: string }
 
 /**
@@ -149,13 +149,13 @@ export const seedDownloads = async ({
 
 type RowOfProps = { page: Page; label: string }
 
-/** A download's own row on Downloads: the innermost item naming it, inside its title's group. */
+// A download's own row on Downloads: the innermost item naming it, inside its title's group.
 export const rowOf = ({ page, label }: RowOfProps) =>
   page.getByRole('listitem').filter({ hasText: label, hasNot: page.getByRole('listitem') })
 
 type PlayDownloadProps = { page: Page; label: string }
 
-/** Play on a ready download's row, with Downloads open: the one way a file reaches the player. */
+// Play on a ready download's row, with Downloads open: the one way a file reaches the player.
 export const playDownload = async ({ page, label }: PlayDownloadProps): Promise<void> => {
   await rowOf({ page, label })
     .getByRole('button', { name: `Play ${label}`, exact: true })

@@ -20,7 +20,7 @@ import type { DownloadServer } from '@/browserDownloads/server'
 import type { DownloadStore } from '@/browserDownloads/store'
 import { COPY_EXTENSION, DOWNLOAD_WAYS, downloadWayOf, isKeepable } from '@/browserDownloads/ways'
 
-/** How long an ask waits for the page's answer. */
+// How long an ask waits for the page's answer.
 const ASK_TTL_MS = 600_000
 
 export type Answer<T> = { ok: true; value: T } | { ok: false; message: string }
@@ -32,17 +32,17 @@ type DownloadAsksDeps = {
   canPlay: CanPlay
   newId: () => string
   store: DownloadStore
-  /** The account's downloads as they stand now, the one on its way with the bytes it has. */
+  // The account's downloads as they stand now, the one on its way with the bytes it has.
   shown: () => BrowserEntry[]
 }
 
 export type DownloadAsks = {
-  /** Reads a title from the server and says what downloading it would take, for the page to confirm. */
+  // Reads a title from the server and says what downloading it would take, for the page to confirm.
   ask: (target: DownloadTarget) => Promise<Answer<DownloadAsk>>
-  /** The downloads a confirmed ask queues, and the ask is spent; null for one no longer held. */
+  // The downloads a confirmed ask queues, and the ask is spent; null for one no longer held.
   confirm: (askId: string) => BrowserEntry[] | null
   decline: (askId: string) => void
-  /** Lets go of every ask: the account they were made for left. */
+  // Lets go of every ask: the account they were made for left.
   clear: () => void
 }
 
@@ -92,7 +92,7 @@ export const createDownloadAsks = ({
     }
   }
 
-  /** A copy is always an MP4; an original keeps its container, which names its file. */
+  // A copy is always an MP4; an original keeps its container, which names its file.
   const isStorable = ({ media }: ExpandedFile): boolean =>
     downloadWayOf({ media, canPlay }) !== DOWNLOAD_WAYS.file || isContainerName(media.container)
 

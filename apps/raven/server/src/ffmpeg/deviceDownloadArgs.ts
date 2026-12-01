@@ -2,7 +2,7 @@ import { AUDIO_CODECS, type AudioTrack, type DolbyVisionConfig } from '@raven/co
 import { QUIET, copyVideo, eac3OrCopyArgs } from '@/ffmpeg/args'
 import { MP4_TEXT_SUBTITLE } from '@/ffmpeg/tracks'
 
-/** ffprobe's names for the audio codecs AVPlayer plays from an MP4 as they are; any other becomes E-AC-3. */
+// ffprobe's names for the audio codecs AVPlayer plays from an MP4 as they are; any other becomes E-AC-3.
 const MP4_COPY_AUDIO = [
   AUDIO_CODECS.aac,
   AUDIO_CODECS.ac3,
@@ -10,20 +10,20 @@ const MP4_COPY_AUDIO = [
   AUDIO_CODECS.mp3,
 ] as const
 
-/** Where ffmpeg writes its `key=value` progress lines: stdout, read as the run goes. */
+// Where ffmpeg writes its `key=value` progress lines: stdout, read as the run goes.
 const PROGRESS_TO_STDOUT = 'pipe:1'
 
-/** Each audio track by its own output stream, since the copy carries them all. */
+// Each audio track by its own output stream, since the copy carries them all.
 const audioArgs = (track: AudioTrack): string[] =>
   eac3OrCopyArgs({ track, copies: MP4_COPY_AUDIO, stream: track.index })
 
 export type FinishedMp4ArgsProps = {
   output: string
-  /** The `0:s:N` text subtitle tracks the run mapped, which the file carries as `mov_text`. */
+  // The `0:s:N` text subtitle tracks the run mapped, which the file carries as `mov_text`.
   textSubtitles: readonly number[]
 }
 
-/** The `-map` of each text subtitle track a download copy carries. */
+// The `-map` of each text subtitle track a download copy carries.
 export const textSubtitleMaps = (textSubtitles: readonly number[]): string[] =>
   textSubtitles.flatMap((at) => ['-map', `0:s:${at}`])
 
@@ -55,10 +55,10 @@ type DeviceDownloadArgsProps = {
   input: string
   output: string
   videoCodec: string | null
-  /** The picture's Dolby Vision configuration, kept in the copy; null for a picture without one. */
+  // The picture's Dolby Vision configuration, kept in the copy; null for a picture without one.
   dolbyVision: DolbyVisionConfig | null
   audio: readonly AudioTrack[]
-  /** The `0:s:N` text subtitle tracks to carry as `mov_text`; picture ones are never listed. */
+  // The `0:s:N` text subtitle tracks to carry as `mov_text`; picture ones are never listed.
   textSubtitles: readonly number[]
 }
 
@@ -94,10 +94,10 @@ export const deviceDownloadArgs = ({
   ]
 }
 
-/** The `out_time_us` ffmpeg's `-progress` prints, the microseconds of the file it has written. */
+// The `out_time_us` ffmpeg's `-progress` prints, the microseconds of the file it has written.
 const OUT_TIME = /out_time_us=(\d+)/g
 
-/** How many seconds of the file the last `-progress` block in `text` says are written, or null when none says. */
+// How many seconds of the file the last `-progress` block in `text` says are written, or null when none says.
 export const progressSeconds = (text: string): number | null => {
   const last = [...text.matchAll(OUT_TIME)].at(-1)?.[1] ?? null
   return last === null ? null : Number(last) / 1_000_000

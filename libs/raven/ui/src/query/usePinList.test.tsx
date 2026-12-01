@@ -15,7 +15,7 @@ const pinOf = (libraryId: number): LibraryPin => ({
   pinnedAt: PINNED_AT,
 })
 
-/** The list over a cache holding the account's pins, and what it wrote and reset. */
+// The list over a cache holding the account's pins, and what it wrote and reset.
 const setUp = (pins: readonly LibraryPin[] | undefined) => {
   const client = new QueryClient()
   const { queryKey } = libraryPinsQuery({ client: null, userId: USER_ID })

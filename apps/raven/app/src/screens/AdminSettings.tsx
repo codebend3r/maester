@@ -30,7 +30,7 @@ import {
   TRANSCODING_LABELS,
 } from '@/screens/adminCopy'
 
-/** A height as the picker keys it, which takes only strings. */
+// A height as the picker keys it, which takes only strings.
 const heightKeyOf = (height: MaxHeight) => `${height}` as const
 
 const DIRECT_PLAY_OPTIONS = PLAYBACK_CHOICES.directPlay.map((key) => ({
@@ -95,7 +95,7 @@ type PlaybackRowsProps = {
   onSave: (change: Partial<PlaybackSettings>) => void
 }
 
-/** The server's playback settings, in the web's order. */
+// The server's playback settings, in the web's order.
 const PlaybackRows = ({ state: { settings, effective }, onSave }: PlaybackRowsProps) => (
   <>
     <SettingsChoice
@@ -149,7 +149,7 @@ const PlaybackRows = ({ state: { settings, effective }, onSave }: PlaybackRowsPr
 
 type FailureLineProps = { failure: Error | null }
 
-/** Why the server refused a change, until the next one. */
+// Why the server refused a change, until the next one.
 const SaveFailure = ({ failure }: FailureLineProps) =>
   failure !== null && <SettingsLine isAlert text={`${ADMIN_COPY.saveFailed}${failure.message}`} />
 

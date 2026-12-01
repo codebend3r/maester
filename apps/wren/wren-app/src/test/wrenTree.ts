@@ -13,7 +13,7 @@ import { SignIn } from '@/screens/SignIn'
 import { WrenRoot } from '@/WrenRoot'
 import { WrenTabs } from '@/WrenTabs'
 
-/** Wren's route tree as `app/` lays it out, for `renderRouter`. */
+// Wren's route tree as `app/` lays it out, for `renderRouter`.
 export const WREN_TREE = {
   _layout: WrenRoot,
   '(tabs)/_layout': WrenTabs,

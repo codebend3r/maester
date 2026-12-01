@@ -1,4 +1,4 @@
-/*
+/**
  * What a chat turn's stream says, checked at the boundary. The server's names
  * (`sparrow/web/chat.py`) are snake case; past the guards everything is the
  * shapes below.
@@ -35,7 +35,7 @@ export type Choice = {
   detail: string
 }
 type TitleLink = { label: string; url: string }
-/** A title a tool found, shown beside the reply: its name and year, and a link per copy. */
+// A title a tool found, shown beside the reply: its name and year, and a link per copy.
 export type TitleCard = {
   key: string
   title: string
@@ -90,7 +90,7 @@ const toChoice = (value: unknown): Choice | null => {
   }
 }
 
-/** Whether `value` is an address the page may load or open: http or https only. */
+// Whether `value` is an address the page may load or open: http or https only.
 const isWebAddress = (value: unknown): value is string =>
   typeof value === 'string' && /^https?:\/\//.test(value)
 
@@ -115,7 +115,7 @@ const toTitleCard = (value: unknown): TitleCard | null => {
   }
 }
 
-/** A notice as the stream or the decide route sends it, or null when it isn't one. */
+// A notice as the stream or the decide route sends it, or null when it isn't one.
 export const toNotice = (value: unknown): Notice | null => {
   if (!isRecord(value) || !isNoticeKind(value.kind) || typeof value.text !== 'string') return null
   return {
@@ -135,7 +135,7 @@ const parse = (data: string): unknown => {
 
 export const isPresent = <T>(value: T | null): value is T => value != null
 
-/** One raw event as a `ChatEvent`, or null for anything this page doesn't know. */
+// One raw event as a `ChatEvent`, or null for anything this page doesn't know.
 export const toChatEvent = ({ name, data }: RawEvent): ChatEvent | null => {
   const body = parse(data)
   if (!isRecord(body)) return null

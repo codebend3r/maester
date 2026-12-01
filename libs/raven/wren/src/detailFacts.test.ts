@@ -65,7 +65,7 @@ describe('artistMetaOf', () => {
 
 const READ_PAGE = { ...OK_COMPUTER_PAGE, genres: ['Alternative', 'Art rock'], label: 'Parlophone' }
 
-/** A held cover's facts as its sheet labels them. */
+// A held cover's facts as its sheet labels them.
 const labelled = (facts: readonly MusicFact[]) =>
   facts.map(({ key, value }) => ({ label: COVER_FACT_LABELS[key], value }))
 

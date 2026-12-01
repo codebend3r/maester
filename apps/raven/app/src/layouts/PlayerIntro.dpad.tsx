@@ -6,7 +6,7 @@ import { TV_GUTTER } from '@/theme/tvSizes'
 
 type IntroCardProps = {
   offer: IntroOffer
-  /** How far the card stands up from the bottom of the screen, clear of the controls while they show. */
+  // How far the card stands up from the bottom of the screen, clear of the controls while they show.
   lift: number
 }
 

@@ -1,4 +1,4 @@
-/*
+/**
  * A reader for the parts of a Windows PE file the audit looks at: the machine the
  * code is for, the DLLs it imports and the names it exports. The platform's own
  * tools (dumpbin, objdump) are not on every machine the audit runs on, and the
@@ -12,7 +12,7 @@ const PE_OFFSET_FIELD = 0x3c
 const SECTION_HEADER_SIZE = 40
 const IMPORT_DESCRIPTOR_SIZE = 20
 
-/** The machine field of a PE header, for the one architecture Raven ships on Windows. */
+// The machine field of a PE header, for the one architecture Raven ships on Windows.
 export const PE_MACHINES = { x64: 0x8664 } as const
 
 const DATA_DIRECTORIES = { exports: 0, imports: 1 } as const

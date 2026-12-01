@@ -22,7 +22,7 @@ type ParseRangeProps = {
   size: number
 }
 
-/** One byte range and nothing else: anything malformed or multi-range is served whole. */
+// One byte range and nothing else: anything malformed or multi-range is served whole.
 export const parseRange = ({ header, size }: ParseRangeProps): ByteRange => {
   if (header === null) return ALL
   const match = SINGLE_RANGE.exec(header)
@@ -73,7 +73,7 @@ const answer = ({ status, body = null, headers = {} }: AnswerProps): Response =>
     headers: { ...headers, [HEADERS.contentTypeOptions]: 'nosniff' },
   })
 
-/** The host a custom scheme's address names, which is the opaque id it asks for. */
+// The host a custom scheme's address names, which is the opaque id it asks for.
 export const hostOf = (url: string): string | null => {
   try {
     return new URL(url).host

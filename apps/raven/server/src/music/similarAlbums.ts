@@ -31,7 +31,7 @@ const ARTIST_SEPARATOR =
 
 type ArtistKeysOfProps = { names: readonly string[] }
 
-/** Each artist named in a credit, folded: "2 Chainz & Lil Wayne" names two. */
+// Each artist named in a credit, folded: "2 Chainz & Lil Wayne" names two.
 export const artistKeysOf = ({ names }: ArtistKeysOfProps): Set<string> =>
   new Set(
     names
@@ -54,7 +54,7 @@ const isSameRelease = ({ a, b }: SharesProps): boolean => {
 
 type ClusterProps = { candidates: readonly Candidate[] }
 
-/** The albums grouped into releases: any two that are the same release, however they chain, share one. */
+// The albums grouped into releases: any two that are the same release, however they chain, share one.
 const clustersOf = ({ candidates }: ClusterProps): Candidate[][] => {
   const parent = new Map(candidates.map((candidate) => [candidate.id, candidate.id]))
   const rootOf = (id: number): number => {
@@ -74,7 +74,7 @@ const clustersOf = ({ candidates }: ClusterProps): Candidate[][] => {
   return [...clusters.values()].filter((cluster) => cluster.length > 1)
 }
 
-/** The album the others fold into: one with a release id, then one with a cover, then the oldest. */
+// The album the others fold into: one with a release id, then one with a cover, then the oldest.
 const byKeeping = (a: Candidate, b: Candidate): number =>
   Number(b.mbid !== null) - Number(a.mbid !== null) ||
   Number(b.hasCover) - Number(a.hasCover) ||
@@ -118,13 +118,13 @@ export const mergeSimilarAlbums = ({ db, libraryId }: MergeSimilarAlbumsProps): 
     return clusters.reduce((count, cluster) => count + cluster.length - 1, 0)
   })()
 
-/** The names in a `json_group_array` column; none for a null or unreadable one. */
+// The names in a `json_group_array` column; none for a null or unreadable one.
 export const parseNames = (json: string | null): string[] =>
   json === null ? [] : (parseJsonAs({ json, guard: isStringArray }) ?? [])
 
 type FoldIntoProps = { db: Sqlite.Database; keeper: number; other: number }
 
-/** Moves `other`'s tracks, favourites and what `keeper` lacks onto `keeper`, and lets `other` go. */
+// Moves `other`'s tracks, favourites and what `keeper` lacks onto `keeper`, and lets `other` go.
 export const foldInto = ({ db, keeper, other }: FoldIntoProps): void => {
   db.prepare('UPDATE tracks SET album_id = ? WHERE album_id = ?').run(keeper, other)
   db.prepare(

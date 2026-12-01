@@ -13,7 +13,7 @@ const requestOf = createParamDecorator((_data: unknown, context: ExecutionContex
   context.switchToHttp().getRequest(),
 )
 
-/** Reads the viewing account off the request, as `ViewingAccounts.keyOf` does for every route. */
+// Reads the viewing account off the request, as `ViewingAccounts.keyOf` does for every route.
 @Injectable()
 class ViewingAccountOf implements PipeTransform<unknown, AccountKey> {
   constructor(@Inject(ViewingAccounts) private readonly accounts: ViewingAccounts) {}
@@ -26,5 +26,5 @@ class ViewingAccountOf implements PipeTransform<unknown, AccountKey> {
   }
 }
 
-/** The caller's viewing account, the only place per-viewer statements take `@account` from. */
+// The caller's viewing account, the only place per-viewer statements take `@account` from.
 export const ViewingAccount = (): ParameterDecorator => requestOf(ViewingAccountOf)

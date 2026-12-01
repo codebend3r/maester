@@ -10,7 +10,7 @@ import styles from '@/pages/NotificationsPage/NotificationsPage.module.scss'
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
 
-/** The class that colours each tone's mark. */
+// The class that colours each tone's mark.
 const TONE_CLASSES = {
   [NOTIFICATION_TONES.success]: styles.success,
   [NOTIFICATION_TONES.info]: styles.info,
@@ -32,7 +32,7 @@ const NotificationRow = ({ notification }: NotificationRowProps) => (
   </li>
 )
 
-/** A few rows on their way. */
+// A few rows on their way.
 const RowsSkeleton = () => (
   <Loading label={NOTIFICATIONS_COPY.loading}>
     <ul className={styles.list}>

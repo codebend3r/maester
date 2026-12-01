@@ -12,7 +12,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   actions: { alignItems: 'center', flexDirection: 'row', gap: SPACE.s1 },
 }))
 
-/** The page a pushed page came from, and the way back to it. */
+// The page a pushed page came from, and the way back to it.
 type BackTarget = { label: string; onPress: () => void }
 
 const useTitleStyles = themedStyles(() => ({
@@ -22,13 +22,13 @@ const useTitleStyles = themedStyles(() => ({
 
 type PageHeaderProps = {
   title: string
-  /** "< Library" above the title, on a page the stack pushed. */
+  // "< Library" above the title, on a page the stack pushed.
   back?: BackTarget
-  /** What sits at the title's end: search, sort, New playlist. */
+  // What sits at the title's end: search, sort, New playlist.
   actions?: ReactNode
 }
 
-/** A page's large Young Serif title, the way back above it and its actions beside it. */
+// A page's large Young Serif title, the way back above it and its actions beside it.
 export function PageHeader({ title, back, actions }: PageHeaderProps) {
   const styles = useStyles()
   const titleStyles = useTitleStyles()

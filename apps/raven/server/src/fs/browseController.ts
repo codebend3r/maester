@@ -37,7 +37,7 @@ export class BrowseController {
     const configuredPrefix = configuredRoot.endsWith(sep)
       ? configuredRoot
       : `${configuredRoot}${sep}`
-    /*
+    /**
      * Accept the configured alias too, such as macOS's /var pointing at /private/var,
      * by rebasing it onto the real root so one prefix check guards the path.
      */

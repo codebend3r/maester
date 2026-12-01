@@ -24,7 +24,7 @@ type OpenBucketProps = Pick<GridSection, 'key' | 'isOpenFirst'>
 
 type FlippedProps = { turned: ReadonlySet<string>; key: string }
 
-/** The turned buckets with `key` turned the other way. */
+// The turned buckets with `key` turned the other way.
 const flipped = ({ turned, key }: FlippedProps): ReadonlySet<string> => {
   const next = new Set(turned)
   if (!next.delete(key)) next.add(key)
@@ -63,7 +63,7 @@ export const useGrid = ({ sections, columnsOf, heightOf, top }: UseGridProps) =>
     return true
   }
 
-  /** Each row's place, for a list that draws only the rows near the screen. */
+  // Each row's place, for a list that draws only the rows near the screen.
   const getItemLayout = (_: unknown, index: number) => {
     const offset = offsets[index] ?? 0
     return { index, offset: top + offset, length: (offsets[index + 1] ?? offset) - offset }
@@ -76,11 +76,11 @@ export const useGrid = ({ sections, columnsOf, heightOf, top }: UseGridProps) =>
 
   const toggle = (key: string) => setTurned((was) => flipped({ turned: was, key }))
 
-  /** Opens a bucket whichever way it starts; one open already stays as it is, however often it is asked. */
+  // Opens a bucket whichever way it starts; one open already stays as it is, however often it is asked.
   const openBucket = ({ key, isOpenFirst }: OpenBucketProps) =>
     setTurned((was) => (!!isOpenFirst === was.has(key) ? flipped({ turned: was, key }) : was))
 
-  /** Scrolls to the first card of `keys` the grid shows, and names it; null when there is none. */
+  // Scrolls to the first card of `keys` the grid shows, and names it; null when there is none.
   const jumpTo = (keys: ReadonlySet<string>): string | null => {
     const target = jumpTargetOf({ sections, keys })
     if (target === null) return null

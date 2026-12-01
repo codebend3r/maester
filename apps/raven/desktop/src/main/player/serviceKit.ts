@@ -6,7 +6,7 @@ import { ENGINE_GONE, type PlayerOutcome, refuse } from '@/main/player/outcomes'
 import { PLAYER_MESSAGES } from '@/main/player/playerMessages'
 import { messageOf } from '@/shared/messageOf'
 
-/*
+/**
  * What the video and the music services share. Both run their reports inside the wrapper's event
  * drain, so nothing a report throws may escape: each is warned instead.
  */
@@ -16,11 +16,11 @@ type Warn = (message: string) => void
 type ReportingProps<A extends unknown[]> = {
   report: (...input: A) => void
   warn: Warn
-  /** What the report is, for the warning a throw from it becomes. */
+  // What the report is, for the warning a throw from it becomes.
   what: string
 }
 
-/** `report`, warned rather than thrown when it fails. */
+// `report`, warned rather than thrown when it fails.
 export const reporting =
   <A extends unknown[]>({ report, warn, what }: ReportingProps<A>) =>
   (...input: A): void => {
@@ -33,7 +33,7 @@ export const reporting =
 
 type CreateListenersProps = { warn: Warn; what: string }
 
-/** The page's listeners, each heard in turn, so one that throws costs only a warning. */
+// The page's listeners, each heard in turn, so one that throws costs only a warning.
 export type Listeners<E> = {
   emit: (event: E) => void
   subscribe: (listener: (event: E) => void) => () => void
@@ -58,7 +58,7 @@ export const createListeners = <E>({ warn, what }: CreateListenersProps): Listen
 
 type CreateCommandHandlerProps<C> = {
   isDead: () => boolean
-  /** The numbers a command carries, which must all be finite before it runs. */
+  // The numbers a command carries, which must all be finite before it runs.
   numbersOf: (command: C) => number[]
   run: (command: C) => Promise<PlayerOutcome>
   warn: Warn
@@ -84,7 +84,7 @@ export const createCommandHandler =
 
 type SetVolumeProps = { mpv: MpvControl; volume: number; isMuted: boolean }
 
-/** The page's volume, 0 to 1, as mpv's 0 to 100, then whether it is muted. */
+// The page's volume, 0 to 1, as mpv's 0 to 100, then whether it is muted.
 export const setVolume = async ({ mpv, volume, isMuted }: SetVolumeProps): Promise<void> => {
   const level = clamp({ value: volume, min: 0, max: 1 })
   await mpv.set({ name: MPV_OPTIONS.volume, value: Math.round(level * 1000) / 10 })
@@ -103,7 +103,7 @@ type ApplyOptionsProps = {
   warn: Warn
 }
 
-/** The output settings applied, and the open file's audio output reopened on them. */
+// The output settings applied, and the open file's audio output reopened on them.
 export const applyOutputOptions = async ({
   mpv,
   setEach,

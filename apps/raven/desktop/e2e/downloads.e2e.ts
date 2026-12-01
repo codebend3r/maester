@@ -95,14 +95,14 @@ test.afterAll(async () => {
   await Promise.all(clipFolders.map((dir) => removeDir(dir)))
 })
 
-/** The bytes the fixture serves for a title, which it reports as the title's size. */
+// The bytes the fixture serves for a title, which it reports as the title's size.
 const sizeOf = (mediaId: number): number => {
   const size = clipSizes.get(mediaId)
   if (size === undefined) throw new Error(`The fixture serves no clip for media ${mediaId}.`)
   return size
 }
 
-/** A server with accounts, whose media origin serves a title's file for its account ticket. */
+// A server with accounts, whose media origin serves a title's file for its account ticket.
 const startAccountsFixture = () => startWebFixture({ clips: fixtureClips, hasMediaPlane: true })
 
 type RequestsToProps = {
@@ -119,11 +119,11 @@ type FileFetchesProps = {
   mediaId: number
 }
 
-/** Every download of a title's file a listener heard, its ticket already left out of the path. */
+// Every download of a title's file a listener heard, its ticket already left out of the path.
 const fileFetches = ({ requests, mediaId }: FileFetchesProps) =>
   requestsTo({ requests, method: SERVER_METHODS.get, path: MEDIA_PATHS.download(mediaId) })
 
-/** A body read as JSON, or null; never an error, which would print the body. */
+// A body read as JSON, or null; never an error, which would print the body.
 const parseJson = (text: string | null): unknown => {
   if (text === null) return null
   try {
@@ -134,14 +134,14 @@ const parseJson = (text: string | null): unknown => {
   }
 }
 
-/** The position a `PUT progress` carried, or null when it carried none. */
+// The position a `PUT progress` carried, or null when it carried none.
 const positionOf = ({ body }: FixtureRequest): number | null => {
   const value = parseJson(body)
   if (typeof value !== 'object' || value === null || !('position' in value)) return null
   return typeof value.position === 'number' ? value.position : null
 }
 
-/** A path's size on disk, 0 while there is nothing there. */
+// A path's size on disk, 0 while there is nothing there.
 const sizeOnDisk = (path: string): Promise<number> =>
   stat(path).then(
     ({ size }) => size,
@@ -156,7 +156,7 @@ const isPresent = (path: string): Promise<boolean> =>
 
 type StoredDownloadsProps = { userData: string }
 
-/** `downloads.json` as main left it, narrowed by the guard main reads it with. */
+// `downloads.json` as main left it, narrowed by the guard main reads it with.
 const storedDownloads = async ({ userData }: StoredDownloadsProps): Promise<DownloadsState> => {
   const value = parseJson(await readFile(join(userData, DOWNLOADS_FILE), 'utf8'))
   if (!isDownloadsState(value)) throw new Error('downloads.json is not what Raven keeps.')
@@ -183,7 +183,7 @@ const askDialog = (page: Page) => page.getByRole('dialog', { name: 'Download to 
 
 type ConfirmDownloadProps = { page: Page; question: string }
 
-/** Answers the download dialog once its question names what `question` says. */
+// Answers the download dialog once its question names what `question` says.
 const confirmDownload = async ({ page, question }: ConfirmDownloadProps) => {
   const ask = askDialog(page)
   await expect(ask).toContainText(question)
@@ -193,7 +193,7 @@ const confirmDownload = async ({ page, question }: ConfirmDownloadProps) => {
 
 type DownloadFromPageProps = { page: Page; question: string }
 
-/** Download on the title page that is open, then the dialog's Download. */
+// Download on the title page that is open, then the dialog's Download.
 const downloadFromPage = async ({ page, question }: DownloadFromPageProps) => {
   await page.getByRole('button', { name: 'Download', exact: true }).click()
   await confirmDownload({ page, question })
@@ -201,7 +201,7 @@ const downloadFromPage = async ({ page, question }: DownloadFromPageProps) => {
 
 type DownloadsLinkProps = { page: Page; count: number }
 
-/** The side menu's Downloads, whose name carries the count its badge shows. */
+// The side menu's Downloads, whose name carries the count its badge shows.
 const downloadsLink = ({ page, count }: DownloadsLinkProps) =>
   sideLink({ page, name: count === 0 ? 'Downloads' : `Downloads (${count} in progress)` })
 
@@ -217,7 +217,7 @@ const openDownloads = async ({ page }: OpenDownloadsProps) => {
 
 type OpenTitleProps = { page: Page; title: string }
 
-/** A title's page, from its card on Home. */
+// A title's page, from its card on Home.
 const openTitle = async ({ page, title }: OpenTitleProps) => {
   await sideLink({ page, name: 'Home' }).click()
   await page.getByRole('link', { name: title, exact: true }).click()
@@ -226,7 +226,7 @@ const openTitle = async ({ page, title }: OpenTitleProps) => {
 
 type ExpectReadyProps = { page: Page; label: string; size: number }
 
-/** The row reads ready: it offers Play, and names the whole file's size. */
+// The row reads ready: it offers Play, and names the whole file's size.
 const expectReady = async ({ page, label, size }: ExpectReadyProps) => {
   const row = rowOf({ page, label })
   await expect(row.getByRole('button', { name: `Play ${label}` })).toBeVisible({
@@ -237,7 +237,7 @@ const expectReady = async ({ page, label, size }: ExpectReadyProps) => {
 
 type ServerIdOfProps = { userData: string }
 
-/** The id Raven files its server's downloads under, as its config holds it. */
+// The id Raven files its server's downloads under, as its config holds it.
 const serverIdOf = async ({ userData }: ServerIdOfProps): Promise<string> => {
   const config = parseJson(await readFile(join(userData, CONFIG_FILE), 'utf8'))
   if (!isDesktopConfig(config)) throw new Error('Raven saved no config.')
@@ -468,7 +468,7 @@ test.describe.serial('downloading from the web pages, and playing offline', () =
         await expectOffline({ page })
         await playDownload({ page, label })
         await expectPlayingNatively({ page, title: label })
-        /*
+        /**
          * Paused, so the position main keeps for the server stays put. Even with no server the
          * page signs main in from its saved session and auth config, so the play waits on the
          * download itself, under that account, not in `owed`, which holds other accounts' plays.

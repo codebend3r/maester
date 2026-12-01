@@ -37,7 +37,7 @@ const LISTING = queryKeys.media({ libraryId: 2, search: '', sort: MEDIA_SORTS.ti
 
 const SHOWS = queryKeys.shows({ libraryId: 2, search: '', sort: MEDIA_SORTS.title, seed: 0 })
 
-/** Two files on the movie's one card, and a third on a card of its own after a split. */
+// Two files on the movie's one card, and a third on a card of its own after a split.
 const cardFile = matchedMovie({ id: 7, versions: 2, position: 40 })
 const otherFile = matchedMovie({ id: 8, versions: 2, position: 12 })
 const splitFile = matchedMovie({ id: 9, card: 'final', position: 5 })

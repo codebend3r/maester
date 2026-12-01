@@ -22,7 +22,7 @@ const useAlignStyles = themedStyles(() => ({
 
 type ArtistLinksProps = { artists: readonly ArtistCredit[] }
 
-/** An album's artists in red under its title, each opening the artist's page. */
+// An album's artists in red under its title, each opening the artist's page.
 export function ArtistLinks({ artists }: ArtistLinksProps) {
   const styles = useStyles()
   const router = useRouter()

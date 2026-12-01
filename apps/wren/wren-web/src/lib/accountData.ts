@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { queries } from '@/lib/queries'
 import { useAuthSession } from '@/stores/authSession'
 
-/** The account database's client for raven's Supabase project, made once for it. */
+// The account database's client for raven's Supabase project, made once for it.
 export const accountDataFor = accountDataClientsFor({
   accessToken: async () => useAuthSession.getState().session?.accessToken ?? null,
   fetch: (url, init) => window.fetch(url, init),

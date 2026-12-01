@@ -1,40 +1,40 @@
 import type { PictureStat } from '@/ffmpeg/pictureStats'
 import { type Run, runsAcross } from '@/markers/runs'
 
-/** A crawl frame's mean saturation is at most this: white text on black has next to no colour. */
+// A crawl frame's mean saturation is at most this: white text on black has next to no colour.
 const CRAWL_SATURATION = 3
 
-/** A crawl frame has at least this share of dark pixels, in percent. */
+// A crawl frame has at least this share of dark pixels, in percent.
 const CRAWL_DARK = 60
 
-/** A frame this dark is a fade to black, not crawl or picture. */
+// A frame this dark is a fade to black, not crawl or picture.
 const BLACK = 99.5
 
-/** Crawl frames this far apart, in seconds, still belong to one run (a card of names held longer). */
+// Crawl frames this far apart, in seconds, still belong to one run (a card of names held longer).
 const CRAWL_GAP_S = 12
 
-/** The shortest run of crawl that counts, in seconds. */
+// The shortest run of crawl that counts, in seconds.
 const CRAWL_MIN_S = 30
 
-/** A shorter run of crawl ending this close before the longest is part of the credits too. */
+// A shorter run of crawl ending this close before the longest is part of the credits too.
 const PULL_IN_S = 45
 
-/** Picture frames this far apart, in seconds, still belong to one scene. */
+// Picture frames this far apart, in seconds, still belong to one scene.
 const SCENE_GAP_S = 3
 
-/** Picture after the credits this long or longer, in seconds, is a scene; shorter is a logo. */
+// Picture after the credits this long or longer, in seconds, is a scene; shorter is a logo.
 const SCENE_MIN_S = 10
 
-/** Above this share of colourless frames the film is black and white, and the score cannot tell crawl from picture. */
+// Above this share of colourless frames the film is black and white, and the score cannot tell crawl from picture.
 const MONOCHROME_SHARE = 0.8
 
 type RunsOfProps = { times: readonly number[]; gap: number; min: number }
 
-/** The times joined into runs across gaps up to `gap`, keeping those at least `min` long. */
+// The times joined into runs across gaps up to `gap`, keeping those at least `min` long.
 const runsOf = ({ times, gap, min }: RunsOfProps): Run[] =>
   runsAcross({ values: times, gap }).filter(({ from, to }) => to - from >= min)
 
-/** Where a film's credits start by its crawl, and where a scene after them starts, if one does. */
+// Where a film's credits start by its crawl, and where a scene after them starts, if one does.
 export type Crawl = { start: number; sceneAt: number | null }
 
 /**

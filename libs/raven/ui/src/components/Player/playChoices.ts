@@ -12,27 +12,27 @@ import type { Rendition } from '@/components/Player/rendition'
 
 export const PICK_KINDS = { mode: 'mode', size: 'size' } as const
 
-/** What a viewer can ask for: a way of playing the file, or a size to convert it down to. */
+// What a viewer can ask for: a way of playing the file, or a size to convert it down to.
 export type PlayPick =
   | { kind: typeof PICK_KINDS.mode; mode: PlaybackMode }
   | { kind: typeof PICK_KINDS.size; quality: StreamQuality }
 
 type ChoiceOption = {
   label: string
-  /** Set beside the label, or null. */
+  // Set beside the label, or null.
   details: string | null
   isChecked: boolean
   pick: PlayPick
 }
 
-/** `isInline` sets each option's details beside its label, as a size and its bitrate read in a list. */
+// `isInline` sets each option's details beside its label, as a size and its bitrate read in a list.
 export type ChoiceGroup = { legend: string; isInline: boolean; options: ChoiceOption[] }
 
-/** The ways this file can play right now as radio groups, and how to pick one. */
+// The ways this file can play right now as radio groups, and how to pick one.
 export type PlayChoices = {
-  /** Empty when there is nothing to choose between. */
+  // Empty when there is nothing to choose between.
   groups: ChoiceGroup[]
-  /** How a picture subtitle can be shown: burned in where the server may convert, else hidden. */
+  // How a picture subtitle can be shown: burned in where the server may convert, else hidden.
   pictures: PictureSubtitles
   select: (pick: PlayPick) => void
 }
@@ -53,7 +53,7 @@ type ChoiceGroupsProps = {
   modes: readonly PlaybackMode[]
   rendition: Rendition
   qualities: readonly StreamQuality[]
-  /** The original file's bitrate and picture, as the first size reads. */
+  // The original file's bitrate and picture, as the first size reads.
   original: string | null
 }
 

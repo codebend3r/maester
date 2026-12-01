@@ -8,7 +8,7 @@ import { TextField } from '@/ui/TextField/TextField'
 import styles from '@/components/NewPlaylistForm/NewPlaylistForm.module.scss'
 
 type NewPlaylistFormProps = {
-  /** The playlist the server made, once it has. */
+  // The playlist the server made, once it has.
   onCreated: (playlist: PlaylistDetails['playlist']) => void
 }
 

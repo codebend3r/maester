@@ -1,6 +1,6 @@
 import type { Clock } from '@/clock'
 
-/** A clock that moves only when the test says, firing what falls due. */
+// A clock that moves only when the test says, firing what falls due.
 export const manualClock = () => {
   const state = { now: 0, timers: new Set<{ at: number; run: () => void }>() }
   const clock: Clock = {
@@ -24,5 +24,5 @@ export const manualClock = () => {
   return { clock, advance, pending: () => state.timers.size }
 }
 
-/** The real time with timers that never fire, so only what a test drives ends anything. */
+// The real time with timers that never fire, so only what a test drives ends anything.
 export const STILL_CLOCK: Clock = { now: () => Date.now(), after: () => () => undefined }

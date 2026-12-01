@@ -22,7 +22,7 @@ import {
 import { PLAYBACK_FACTS_COPY, PLAYBACK_MODE_NAMES } from '@/components/Player/copy'
 import type { StepDown } from '@/components/Player/usePlaybackLadder'
 
-/** Each mode as the subject of a sentence. */
+// Each mode as the subject of a sentence.
 const MODE_NOUNS = {
   direct: 'the original file',
   remux: 'the remux',
@@ -37,24 +37,24 @@ type JoinedProps = {
 const joined = ({ parts, separator = ' · ' }: JoinedProps): string =>
   parts.filter((part): part is string => !!part).join(separator)
 
-/** "4K HDR", "1080p", or null before the file is probed. */
+// "4K HDR", "1080p", or null before the file is probed.
 export const pictureLabel = (media: MediaItem): string | null => {
   const resolution = resolutionLabel(media)
   if (resolution == null) return null
   return media.hdr ? PLAYBACK_FACTS_COPY.hdr(resolution) : resolution
 }
 
-/** What the player's header calls the title: a show's name over an episode's own, else the host's label. */
+// What the player's header calls the title: a show's name over an episode's own, else the host's label.
 export type HeaderTitle = {
-  /** The heading's words, where the title has no art: the show's for an episode. */
+  // The heading's words, where the title has no art: the show's for an episode.
   name: string
-  /** The episode's own title, on the line under the heading; null for anything but an episode. */
+  // The episode's own title, on the line under the heading; null for anything but an episode.
   episode: string | null
 }
 
 type HeaderTitleOfProps = { media: MediaItem | null; label: string }
 
-/** The header's heading and an episode's own title under it; a film or a local file keeps the label. */
+// The header's heading and an episode's own title under it; a film or a local file keeps the label.
 export const headerTitleOf = ({ media, label }: HeaderTitleOfProps): HeaderTitle => {
   const item = media?.item
   if (item?.type !== ITEM_TYPES.episode) return { name: label, episode: null }
@@ -65,7 +65,7 @@ type AboutLineProps = {
   media: MediaItem | null
   label: string
   context?: string | null
-  /** The video's length in seconds, null while unknown. */
+  // The video's length in seconds, null while unknown.
   duration?: number | null
 }
 
@@ -155,7 +155,7 @@ export const playingCodec = ({ media, mode }: PlayingRangeProps): string | null 
   return codecLabel(media.videoCodec)
 }
 
-/** "24.2 Mbps, 4K HDR" for the original in the quality list; null before the file is probed. */
+// "24.2 Mbps, 4K HDR" for the original in the quality list; null before the file is probed.
 export const originalDetails = (media: MediaItem): string | null => {
   const text = joined({
     parts: [formatBitrate(media.bitrate), pictureLabel(media)],
@@ -171,7 +171,7 @@ type AudioPillLabelProps = {
   shouldPlayPickedAudio: boolean
 }
 
-/** "English 5.1" for the audio pill; null until the tracks are read. */
+// "English 5.1" for the audio pill; null until the tracks are read.
 export const audioPillLabel = ({
   mode,
   tracks,
@@ -184,11 +184,11 @@ export const audioPillLabel = ({
   return joined({ parts: [audioLabel(track).name, formatChannels(track.channels)], separator: ' ' })
 }
 
-/** The subtitles pill's language, or Off. */
+// The subtitles pill's language, or Off.
 export const subtitlePillLabel = (subtitle: SubtitleTrack | null): string =>
   subtitle ? subtitleLabel({ track: subtitle }).name : PLAYBACK_FACTS_COPY.subtitlesOff
 
-/** Why the picture is a transcode when the connection could not carry the way above it. */
+// Why the picture is a transcode when the connection could not carry the way above it.
 export const stepDownNote = ({ from, delivery }: StepDown): string => {
   const carried = formatBitrate(delivery.delivered)
   const needed = formatBitrate(delivery.needed)

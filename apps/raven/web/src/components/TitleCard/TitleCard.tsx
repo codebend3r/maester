@@ -5,14 +5,14 @@ import { POSTER_SIZES } from '@/lib/posters'
 import styles from '@/components/TitleCard/TitleCard.module.scss'
 
 type PosterTitleCardProps = {
-  /** The item whose poster the card wears. */
+  // The item whose poster the card wears.
   poster: ItemSummary
   to: AppPath
   title: string
   facts: readonly string[]
 }
 
-/** A poster that opens a page, its title and facts beneath, a dot apart. */
+// A poster that opens a page, its title and facts beneath, a dot apart.
 export const PosterTitleCard = ({ poster: item, to, title, facts }: PosterTitleCardProps) => (
   <li className={styles.card}>
     <Link to={to} className={styles.link}>

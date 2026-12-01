@@ -1,7 +1,7 @@
 import type { AlbumSummary, Artist, Track } from '@raven/core'
 import { api } from '@/lib/api'
 
-/** A picture to draw: its address on the page's own origin, which the session's cookie opens. */
+// A picture to draw: its address on the page's own origin, which the session's cookie opens.
 export type Cover = { src: string }
 
 type CoverOfProps = Pick<AlbumSummary, 'coverVersion'> & { albumId: number }
@@ -23,7 +23,7 @@ const COVERS = {
     pictureAt(api.artistPhotoUrl({ artistId: id, photoVersion })),
 } as const
 
-/** raven's pictures, as `useCovers` hands them out. */
+// raven's pictures, as `useCovers` hands them out.
 type Covers = typeof COVERS
 
 /**

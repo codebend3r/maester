@@ -7,13 +7,13 @@ type WrenIconProps = {
   name: WrenIconName
   size?: number
   color: string
-  /** A line icon's width; the active tab's is drawn at 2. */
+  // A line icon's width; the active tab's is drawn at 2.
   strokeWidth?: number
 }
 
 type InkPropsOf = { color: string; strokeWidth: number }
 
-/** How each kind of drawing takes its colour. */
+// How each kind of drawing takes its colour.
 const INK_PROPS = {
   [INKS.stroke]: ({ color, strokeWidth }: InkPropsOf) => ({
     fill: 'none',

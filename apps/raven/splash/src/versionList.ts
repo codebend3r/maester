@@ -39,7 +39,7 @@ type ShowVersionsProps = {
   emptyText: string
 }
 
-/** Fills the page's version list, or says why it is empty in the status line. */
+// Fills the page's version list, or says why it is empty in the status line.
 export const showVersions = async ({ catalogs, emptyText }: ShowVersionsProps): Promise<void> => {
   const list = document.getElementById(IDS.versions)
   const status = document.getElementById(IDS.status)

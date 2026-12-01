@@ -1,6 +1,6 @@
 import { cleanName } from '@raven/core'
 
-/** What leaving Settings' name field does: refuse what was typed, keep the name, or save a new one. */
+// What leaving Settings' name field does: refuse what was typed, keep the name, or save a new one.
 export const NAME_SAVES = { refused: 'refused', kept: 'kept', saved: 'saved' } as const
 
 export type ServerNameSave =
@@ -9,9 +9,9 @@ export type ServerNameSave =
   | { kind: typeof NAME_SAVES.saved; name: string }
 
 type ServerNameSaveOfProps = {
-  /** What is in the field. */
+  // What is in the field.
   text: string
-  /** The name the account has for the server now. */
+  // The name the account has for the server now.
   current: string
 }
 

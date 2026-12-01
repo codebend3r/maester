@@ -5,19 +5,19 @@ import { useAudioQueue } from '@/stores/audioQueue'
 import type { PlayerServices } from '@/components/Player/PlayerServices'
 
 type PlayerServicesState = {
-  /** The host that set `services`, so a player never starts on the previous host's. */
+  // The host that set `services`, so a player never starts on the previous host's.
   host: string | null
   services: PlayerServices | null
 }
 
 const EMPTY: PlayerServicesState = { host: null, services: null }
 
-/** What the host on screen gives its player: the title, progress, escape and the rest. */
+// What the host on screen gives its player: the title, progress, escape and the rest.
 export const usePlayerServices = create<PlayerServicesState>()(
   devtools(() => EMPTY, { name: 'raven/playerServices' }),
 )
 
-/** Reads one part of the host's services. */
+// Reads one part of the host's services.
 type ServiceSelector<T> = (services: PlayerServices) => T
 
 const UNSET = new Error('The host sets the player services before the player')

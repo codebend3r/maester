@@ -57,27 +57,27 @@ import { QUERY_PARAMS, queryText } from '@/queryValues'
 import { PRIVACIES } from '@/lock/lockService'
 import { ViewingAccount } from '@/media/viewingAccountParam'
 
-/** A file a search's subject stands for, as its score reads it. */
+// A file a search's subject stands for, as its score reads it.
 type SubjectFile = Pick<
   MediaItem,
   'libraryId' | 'fileName' | 'folder' | 'match' | 'duration' | 'edition'
 >
 
-/** How many of the first-scored results Fix match reads the details of. */
+// How many of the first-scored results Fix match reads the details of.
 const DETAILS_FOR = 5
 
-/** How long a search waits for those details; any that land later are kept for the next. */
+// How long a search waits for those details; any that land later are kept for the next.
 const DETAILS_DEADLINE_MS = 2500
 
 const WHOLE_NUMBER = /^\d+$/
 
-/** What a search scores against when it is for nothing on disk, or for something this caller may not see. */
+// What a search scores against when it is for nothing on disk, or for something this caller may not see.
 const NOTHING_ON_DISK = { onDisk: null, country: null } as const satisfies {
   onDisk: OnDisk | null
   country: string | null
 }
 
-/** A show's file as its score reads it: a show's files never need a duration or an edition. */
+// A show's file as its score reads it: a show's files never need a duration or an edition.
 const asShowFile = ({ libraryId, fileName, folder, match }: MatchFile): SubjectFile => ({
   libraryId,
   fileName,
@@ -92,7 +92,7 @@ type SubjectFromProps = {
   itemId: string | undefined
 }
 
-/** The file or show a search names, or null for none; a malformed id, or both, is a 400. */
+// The file or show a search names, or null for none; a malformed id, or both, is a 400.
 const subjectFrom = ({ mediaId, itemId }: SubjectFromProps): MatchSubject | null => {
   if (mediaId != null && itemId != null) {
     throw new BadRequestException('Name a file or a show, not both.')
@@ -125,13 +125,13 @@ type MatchControllerSubjectFilesProps = {
   account: AccountKey
 }
 
-/** What a subject has on disk, and the country its folder names. */
+// What a subject has on disk, and the country its folder names.
 type SubjectOnDisk = {
   onDisk: OnDisk | null
   country: string | null
 }
 
-/** Fix match: searching TMDB from a page, and pointing a file at what the viewer picks. */
+// Fix match: searching TMDB from a page, and pointing a file at what the viewer picks.
 @Controller('api')
 export class MatchController {
   constructor(

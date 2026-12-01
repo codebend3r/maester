@@ -45,7 +45,7 @@ type HostedProps = {
   account?: string | null
 }
 
-/** The host over an engine nobody is signed in to yet, so the host itself says whose downloads show. */
+// The host over an engine nobody is signed in to yet, so the host itself says whose downloads show.
 const hosted = async ({ authConfig, account = null }: HostedProps = {}) => {
   const server = fakeServer({
     media: [MOVIE],

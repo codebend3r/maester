@@ -1,4 +1,4 @@
-/** The systems the desktop app is offered for, as `?os=` names them. */
+// The systems the desktop app is offered for, as `?os=` names them.
 const OPERATING_SYSTEMS = ['mac', 'windows', 'linux'] as const
 
 export type OperatingSystem = (typeof OPERATING_SYSTEMS)[number]
@@ -6,20 +6,20 @@ export type OperatingSystem = (typeof OPERATING_SYSTEMS)[number]
 export const isOperatingSystem = (value: unknown): value is OperatingSystem =>
   OPERATING_SYSTEMS.some((system) => system === value)
 
-/** A file a release holds for a system: who it is for, and what kind of file it is. */
+// A file a release holds for a system: who it is for, and what kind of file it is.
 type ReleaseFile = { label: string; kind: string }
 
 type Platform = {
   system: OperatingSystem
   name: string
-  /** What it needs, on its card. */
+  // What it needs, on its card.
   needs: string
-  /** What it needs and what it comes as, under the download button. */
+  // What it needs and what it comes as, under the download button.
   note: string
   files: readonly ReleaseFile[]
 }
 
-/** Each system's card, in the order the downloads show them. */
+// Each system's card, in the order the downloads show them.
 export const PLATFORMS = [
   {
     system: 'mac',
@@ -71,7 +71,7 @@ type DetectSystemProps = {
   userAgent: string
 }
 
-/** The system to offer first: the one `?os=` names, to try each, else the browser's own. */
+// The system to offer first: the one `?os=` names, to try each, else the browser's own.
 export const detectSystem = ({
   query,
   userAgent,

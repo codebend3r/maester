@@ -1,9 +1,9 @@
-/** Where a run of ascending numbers starts and ends. */
+// Where a run of ascending numbers starts and ends.
 export type Run = { from: number; to: number }
 
 type RunsAcrossProps = { values: readonly number[]; gap: number }
 
-/** Ascending values joined into runs, a new one starting wherever the step from the last is over `gap`. */
+// Ascending values joined into runs, a new one starting wherever the step from the last is over `gap`.
 export const runsAcross = ({ values, gap }: RunsAcrossProps): Run[] => {
   const starts = values.flatMap((value, index) => {
     const previous = values[index - 1]

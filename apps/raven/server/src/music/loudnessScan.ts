@@ -66,7 +66,7 @@ export class LoudnessScan implements OnApplicationBootstrap, OnModuleDestroy {
     return this.queue.idle()
   }
 
-  /** The album's waiting tracks one after another, then its gain from them all. */
+  // The album's waiting tracks one after another, then its gain from them all.
   private async scanAlbum(albumId: number): Promise<void> {
     await this.jobs.tracksDue(albumId).reduce<Promise<void>>(async (previous, track) => {
       await previous

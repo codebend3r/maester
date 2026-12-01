@@ -50,12 +50,12 @@ const useStyles = themedStyles(({ colors }) => ({
 
 type SidePaneProps = { playing: Playing }
 
-/** What plays next, under what changes the queue: Shuffle, Repeat and Clear. */
+// What plays next, under what changes the queue: Shuffle, Repeat and Clear.
 function UpNextPane({ playing }: SidePaneProps) {
   return <UpNext session={playing.session} sourceName={playing.title.sourceName} />
 }
 
-/** The song's words. */
+// The song's words.
 function LyricsPane({ playing }: SidePaneProps) {
   return <LyricsView lyrics={playing.lyrics} />
 }
@@ -92,12 +92,12 @@ function PlayerLayout({ playing, actions }: PlayerLayoutProps) {
   )
 }
 
-/** Whether a song is queued for Now Playing to show. */
+// Whether a song is queued for Now Playing to show.
 const SCREEN_STATES = { idle: 'idle', playing: 'playing' } as const
 
 type ScreenState = (typeof SCREEN_STATES)[keyof typeof SCREEN_STATES]
 
-/** What Now Playing shows: nothing queued, or the song that plays. */
+// What Now Playing shows: nothing queued, or the song that plays.
 type Shown =
   | { state: typeof SCREEN_STATES.idle }
   | { state: typeof SCREEN_STATES.playing; track: Track }
@@ -129,7 +129,7 @@ function PlayingView({ session, shown: { track } }: ShownViewProps<typeof SCREEN
   )
 }
 
-/** Nothing is queued: that nothing plays. Back leaves, as from every page. */
+// Nothing is queued: that nothing plays. Back leaves, as from every page.
 function IdleView() {
   const styles = useStyles()
   return (
@@ -139,7 +139,7 @@ function IdleView() {
   )
 }
 
-/** Each state's view props, or only `Keys`' for a builder generic over the state. */
+// Each state's view props, or only `Keys`' for a builder generic over the state.
 type ShownProps<Keys extends ScreenState = ScreenState> = { [K in Keys]: ShownViewProps<K> }
 
 const SHOWN_VIEWS = {
@@ -147,7 +147,7 @@ const SHOWN_VIEWS = {
   [SCREEN_STATES.playing]: PlayingView,
 } as const satisfies ViewsOf<ShownProps>
 
-/** What shows as its state's view, so each view is handed its own state. */
+// What shows as its state's view, so each view is handed its own state.
 const shownViewOf = <K extends ScreenState>({
   session,
   shown,

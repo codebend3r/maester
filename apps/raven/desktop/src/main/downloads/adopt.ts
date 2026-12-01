@@ -9,7 +9,7 @@ import { loggable } from '@/main/servers/serverCalls'
 
 type RenameProps = { from: string; to: string }
 
-/** The parts of `node:fs/promises` the move uses; main passes a recursive `mkdir`. */
+// The parts of `node:fs/promises` the move uses; main passes a recursive `mkdir`.
 export type AdoptFs = {
   mkdir: (path: string) => Promise<void>
   rename: (input: RenameProps) => Promise<void>
@@ -22,7 +22,7 @@ type MovableOfProps = {
   adopted: readonly string[]
 }
 
-/** An adopted server's downloads whose folders move: one per title, none the server already has. */
+// An adopted server's downloads whose folders move: one per title, none the server already has.
 const movableOf = ({ state, serverId, adopted }: MovableOfProps): DownloadEntry[] => {
   const held = new Set(
     state.entries.filter((entry) => entry.serverId === serverId).map(({ mediaId }) => mediaId),
@@ -39,7 +39,7 @@ type SettleDownloadsProps = {
   state: DownloadsState
   serverId: string
   adopted: readonly string[]
-  /** The servers an older Raven kept that were not the home one, which no account can name. */
+  // The servers an older Raven kept that were not the home one, which no account can name.
   dropped: readonly string[]
   userData: string
   fs: AdoptFs

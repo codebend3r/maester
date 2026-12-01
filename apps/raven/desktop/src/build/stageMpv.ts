@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { cp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 
-/*
+/**
  * Copies the CI-built addon and libmpv beside the desktop project, where Forge's
  * `extraResource` picks them up. forge.config.ts imports this file through jiti, which does
  * not read tsconfig `paths`, so it imports nothing from the project.
@@ -37,13 +37,13 @@ export const WINDOWS_MPV_FILES = { addon: 'raven_mpv.node', libmpv: 'libmpv-2.dl
 export const MPV_MACH_O = [MPV_FILES.addon, MPV_FILES.libmpv, MPV_FILES.moltenVk] as const
 export const MPV_PE = [WINDOWS_MPV_FILES.addon, WINDOWS_MPV_FILES.libmpv] as const
 
-/** The engine's binaries for each target, which a package without them could not play. */
+// The engine's binaries for each target, which a package without them could not play.
 const MPV_BINARIES = {
   [STAGE_TARGETS.darwinArm64]: MPV_MACH_O,
   [STAGE_TARGETS.win32X64]: MPV_PE,
 } as const satisfies Record<StageTarget, readonly string[]>
 
-/** The native build each target's files come from, for the error that finds them missing. */
+// The native build each target's files come from, for the error that finds them missing.
 const BUILD_COMMANDS = {
   [STAGE_TARGETS.darwinArm64]: 'bunx nx run @raven/mpv:build:native',
   [STAGE_TARGETS.win32X64]: 'bunx nx run @raven/mpv:build:native:windows',
@@ -51,7 +51,7 @@ const BUILD_COMMANDS = {
 
 type StagedPathsForProps = { target: StageTarget }
 
-/** What is staged for a target, in copy order: its binaries, then their provenance. */
+// What is staged for a target, in copy order: its binaries, then their provenance.
 export const stagedPathsFor = ({ target }: StagedPathsForProps): string[] => [
   ...MPV_BINARIES[target],
   PROVENANCE,
@@ -62,7 +62,7 @@ type StageTargetOfProps = {
   arch: NodeJS.Architecture
 }
 
-/** The target this machine packages, or null where raven has no build. */
+// The target this machine packages, or null where raven has no build.
 export const stageTargetOf = ({ platform, arch }: StageTargetOfProps): StageTarget | null => {
   if (platform === PLATFORMS.darwin && arch === ARCHITECTURES.arm64) {
     return STAGE_TARGETS.darwinArm64
@@ -89,9 +89,9 @@ type StageFs = {
 
 type StageMpvProps = {
   target: StageTarget
-  /** The target's folder of `@raven/mpv`'s resources. */
+  // The target's folder of `@raven/mpv`'s resources.
   from: string
-  /** The staging folder Forge ships whole, which holds the target's folder alone. */
+  // The staging folder Forge ships whole, which holds the target's folder alone.
   staging: string
   fs: StageFs
 }

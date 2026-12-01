@@ -32,12 +32,12 @@ const { Picker } = focusPicker
  */
 const LYRICS_SHARE = 0.64
 
-/** How large the lyrics are drawn: beside the player, or large once the remote has opened them. */
+// How large the lyrics are drawn: beside the player, or large once the remote has opened them.
 export const LYRIC_SIZES = { normal: 'normal', large: 'large' } as const
 
 export type LyricSize = (typeof LYRIC_SIZES)[keyof typeof LYRIC_SIZES]
 
-/** The lyrics' type at each size: larger than the page's, in the display face. */
+// The lyrics' type at each size: larger than the page's, in the display face.
 const LYRIC_POINTS = {
   [LYRIC_SIZES.normal]: TV_SIZES.textXl * 1.25,
   [LYRIC_SIZES.large]: TV_SIZES.textXl * 1.85,
@@ -114,7 +114,7 @@ export const BookSkips = ({ aside }: BookSkipsProps) => {
 
 type ChaptersProps = { book: BookControls }
 
-/** An audiobook's chapters, to move down through and play from, scrolled in the pane. */
+// An audiobook's chapters, to move down through and play from, scrolled in the pane.
 const Chapters = ({ book }: ChaptersProps) => {
   const styles = useMusicStyles()
   const own = useStyles()
@@ -201,14 +201,14 @@ const NoLyrics = () => {
   return <Text style={styles.muted}>{MUSIC_COPY.noLyrics}</Text>
 }
 
-/** The words in each shape they come in. */
+// The words in each shape they come in.
 const LYRICS_BODIES = {
   [LYRICS_KINDS.synced]: SyncedBody,
   [LYRICS_KINDS.plain]: PlainBody,
   [LYRICS_KINDS.none]: NoLyrics,
 } as const satisfies Record<LyricsView['kind'], ComponentType<LyricsBodyProps>>
 
-/** The words themselves: timed lines, plain text, or a quiet word that there are none. */
+// The words themselves: timed lines, plain text, or a quiet word that there are none.
 const LyricsBody = ({ lyrics, size }: LyricsBodyProps) => {
   const Body = LYRICS_BODIES[lyrics.kind]
   return <Body lyrics={lyrics} size={size} />
@@ -216,20 +216,20 @@ const LyricsBody = ({ lyrics, size }: LyricsBodyProps) => {
 
 type NowPlayingAsideProps = {
   aside: Aside
-  /** How large the lyrics are drawn; a select on their plate switches between the two. */
+  // How large the lyrics are drawn; a select on their plate switches between the two.
   size: LyricSize
   onLyricSize: () => void
 }
 
 type BookAsideProps = NowPlayingAsideProps
 
-/** A book's chapters stand in the pane as they are; the remote moves down through them. */
+// A book's chapters stand in the pane as they are; the remote moves down through them.
 const BookAside = ({ aside }: BookAsideProps) =>
   aside.kind === NOW_PLAYING_ASIDES.book && <Chapters book={aside.book} />
 
 type LyricsAsideProps = NowPlayingAsideProps
 
-/*
+/**
  * The lyrics as one plate the remote reaches with Down from the tabs: ringed while it has the
  * focus, a select makes them large and the player small, another select puts them back. Its
  * band fills the column, since a band sized by its content gives the plate's `flex: 1` no
@@ -268,7 +268,7 @@ const LyricsAside = ({ aside, size, onLyricSize }: LyricsAsideProps) => {
 
 const NoAside = () => null
 
-/** What each kind of aside draws. */
+// What each kind of aside draws.
 const ASIDES = {
   [NOW_PLAYING_ASIDES.book]: BookAside,
   [NOW_PLAYING_ASIDES.lyrics]: LyricsAside,

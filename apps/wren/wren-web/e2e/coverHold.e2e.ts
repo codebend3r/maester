@@ -11,7 +11,7 @@ const [firstTrack] = album.tracks
 // Longer than the hold, so the menu is up before the finger lifts, as a listener's would be.
 const RESTING_MS = TOUCH_HOLD_DELAY_MS * 2
 
-/** Chrome's touch input over the DevTools protocol: its method and the two moments a hold is made of. */
+// Chrome's touch input over the DevTools protocol: its method and the two moments a hold is made of.
 const TOUCH_INPUT = {
   method: 'Input.dispatchTouchEvent',
   start: 'touchStart',
@@ -35,7 +35,7 @@ const holdOn = async ({ page, target }: HoldProps) => {
   await touch.detach()
 }
 
-/** A tile's cover: the first thing its link holds, the art or the note in its place. */
+// A tile's cover: the first thing its link holds, the art or the note in its place.
 const coverOf = (tile: Locator): Locator => tile.locator(':scope > *').first()
 
 test.describe('Holding a cover on a touch screen', () => {

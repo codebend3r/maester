@@ -26,14 +26,14 @@ import { DeletePlaylistDialog } from '@/pages/PlaylistPage/DeletePlaylistDialog'
 import styles from '@/pages/PlaylistPage/PlaylistPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 
-/** What the page has open over it: nothing, the rename, or the delete. */
+// What the page has open over it: nothing, the rename, or the delete.
 const OPEN_DIALOGS = { none: 'none', rename: 'rename', remove: 'remove' } as const
 
 type OpenDialog = (typeof OPEN_DIALOGS)[keyof typeof OPEN_DIALOGS]
 
 type PlaylistTrackControlsProps = TrailProps
 
-/** A playlist row's controls: up one place, and out of the playlist. Each sends the whole new order. */
+// A playlist row's controls: up one place, and out of the playlist. Each sends the whole new order.
 const PlaylistTrackControls = ({ track, index }: PlaylistTrackControlsProps) => {
   const id = useRouteId()
   const playlist = useQuery(playlistQuery(id))
@@ -62,10 +62,10 @@ const PlaylistTrackControls = ({ track, index }: PlaylistTrackControlsProps) => 
   )
 }
 
-/** A row's controls as the track list takes them; none on another account's playlist. */
+// A row's controls as the track list takes them; none on another account's playlist.
 type RowTrail = ComponentProps<typeof TrackList>['Trail']
 
-/** Whether the playlist has tracks to list, or is empty. */
+// Whether the playlist has tracks to list, or is empty.
 const TRACK_VIEW_KEYS = { empty: 'empty', listed: 'listed' } as const
 type TrackViewKey = (typeof TRACK_VIEW_KEYS)[keyof typeof TRACK_VIEW_KEYS]
 
@@ -102,13 +102,13 @@ type PlaylistViewProps = { details: PlaylistDetails }
 
 type PlaylistActionsProps = {
   details: PlaylistDetails
-  /** The page's own, so the page says why any of them failed. */
+  // The page's own, so the page says why any of them failed.
   mutations: ReturnType<typeof usePlaylistMutations>
 }
 
 type OwnActionsProps = PlaylistActionsProps
 
-/** The owner's actions: Shared, Rename and Delete, and the dialogs the last two open. */
+// The owner's actions: Shared, Rename and Delete, and the dialogs the last two open.
 const OwnActions = ({ details, mutations }: OwnActionsProps) => {
   const navigate = useNavigate()
   const canGoBack = useCanGoBack()
@@ -167,7 +167,7 @@ const OwnActions = ({ details, mutations }: OwnActionsProps) => {
 
 type SharedActionsProps = PlaylistActionsProps
 
-/** What another account's shared playlist offers: a copy of the account's own, opened once made. */
+// What another account's shared playlist offers: a copy of the account's own, opened once made.
 const SharedActions = ({ details, mutations }: SharedActionsProps) => {
   const navigate = useNavigate()
   const links = useMusicLinks()
@@ -190,14 +190,14 @@ const SharedActions = ({ details, mutations }: SharedActionsProps) => {
 
 type FailureWordsProps = { change: Error | null; copy: Error | null }
 
-/** Why the last change or copy failed, in words; null while none has. */
+// Why the last change or copy failed, in words; null while none has.
 const failureWords = ({ change, copy }: FailureWordsProps): string | null => {
   if (copy !== null) return PLAYLIST_PAGE_COPY.copyFailed(copy.message)
   if (change !== null) return PLAYLIST_PAGE_COPY.changeFailed(change.message)
   return null
 }
 
-/** Whose the playlist is: the account's own, to change, or another's shared one, to read. */
+// Whose the playlist is: the account's own, to change, or another's shared one, to read.
 const OWNERSHIPS = { own: 'own', shared: 'shared' } as const
 type Ownership = (typeof OWNERSHIPS)[keyof typeof OWNERSHIPS]
 
@@ -290,7 +290,7 @@ const PlaylistView = ({ details }: PlaylistViewProps) => {
   )
 }
 
-/** The page before its playlist is known: a title and a few rows. */
+// The page before its playlist is known: a title and a few rows.
 const PlaylistSkeleton = () => (
   <>
     <Bone shape="button" />
@@ -300,7 +300,7 @@ const PlaylistSkeleton = () => (
   </>
 )
 
-/** `/playlists/:id`: one of the account's playlists, or another's shared one, its tracks in order, played here; the owner's reordered, renamed and shared here too. */
+// `/playlists/:id`: one of the account's playlists, or another's shared one, its tracks in order, played here; the owner's reordered, renamed and shared here too.
 export const PlaylistPage = () => {
   const id = useRouteId()
   const playlist = useQuery(playlistQuery(id))

@@ -30,18 +30,18 @@ import {
 } from '@/e2e/harness'
 import { expectPlayingNatively } from '@/e2e/playerView'
 
-/*
+/**
  * Only Windows runs this file (`platformSpecs.ts`): its window has no frame, so the page draws
  * the controls macOS's traffic lights are, and a `raven://` link reaches the app as an argument.
  */
 
-/** Where the page says who draws the window's controls. */
+// Where the page says who draws the window's controls.
 const CHROME = { attribute: 'data-desktop' } as const
 
-/** The landmark that holds the controls, by its label. */
+// The landmark that holds the controls, by its label.
 const CONTROLS_LANDMARK = 'Window'
 
-/** The page's three controls, by the label each carries, in the order they are drawn. */
+// The page's three controls, by the label each carries, in the order they are drawn.
 const CONTROL_LABELS = {
   minimize: 'Minimize',
   maximize: 'Maximize or restore',
@@ -50,7 +50,7 @@ const CONTROL_LABELS = {
 
 type ControlLabel = (typeof CONTROL_LABELS)[keyof typeof CONTROL_LABELS]
 
-/*
+/**
  * Settings' line under "This computer", as `THIS_COMPUTER_COPY.help` words it. Written out,
  * since that module imports the web app's own `@/` modules, which this project cannot resolve;
  * the computer's name is core's.
@@ -59,7 +59,7 @@ const soundHelpFor = (computer: string) => `How Raven sends sound from this ${co
 
 type ControlProps = { page: Page; label: ControlLabel }
 
-/** One of the window controls the page draws, by its label. */
+// One of the window controls the page draws, by its label.
 const control = ({ page, label }: ControlProps) =>
   page
     .getByRole('navigation', { name: CONTROLS_LANDMARK })
@@ -67,7 +67,7 @@ const control = ({ page, label }: ControlProps) =>
 
 type WindowState = { isMaximized: boolean; isMinimized: boolean }
 
-/** How Electron says the app's one window stands; null when it has none. */
+// How Electron says the app's one window stands; null when it has none.
 const windowState = (app: ElectronApplication): Promise<WindowState | null> =>
   app.evaluate(({ BrowserWindow }) => {
     const [window] = BrowserWindow.getAllWindows()
@@ -75,7 +75,7 @@ const windowState = (app: ElectronApplication): Promise<WindowState | null> =>
     return { isMaximized: window.isMaximized(), isMinimized: window.isMinimized() }
   })
 
-/** Brings a minimized window back, as a click on its taskbar button would. */
+// Brings a minimized window back, as a click on its taskbar button would.
 const restoreWindow = (app: ElectronApplication): Promise<void> =>
   app.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows().forEach((window) => window.restore())
@@ -85,7 +85,7 @@ type OfflineApp = { app: ElectronApplication; page: Page }
 
 type WithOfflineAppProps = { run: (input: OfflineApp) => Promise<void> }
 
-/** A launch on a throwaway profile with no server, open on the offline frame. */
+// A launch on a throwaway profile with no server, open on the offline frame.
 const withOfflineApp = async ({ run }: WithOfflineAppProps): Promise<void> => {
   const userData = await freshUserData()
   try {
@@ -159,7 +159,7 @@ test.describe('the window Raven draws on Windows', () => {
       await expectOffline({ page })
       // Held before the click: once the app has quit, Playwright can no longer hand it over.
       const child = app.process()
-      /*
+      /**
        * The window may be gone before Playwright hears its click land, which it reports as a
        * failed click; the app ending is what the test reads.
        */
@@ -201,7 +201,7 @@ test.describe.serial('a raven:// link passed as an argument', () => {
     return started
   }
 
-  /** A link to the fixture's first movie, as the web's watch page writes one. */
+  // A link to the fixture's first movie, as the web's watch page writes one.
   const movieLink = (): string =>
     playLinkFor({ origin: server().origin, mediaId: FIXTURE_MEDIA.first, at: 0, next: [] })
 

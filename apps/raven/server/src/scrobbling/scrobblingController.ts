@@ -69,7 +69,7 @@ const publicOriginOf = ({ auth, config }: PublicOriginOfProps): string | null =>
   )
 }
 
-/** What the scrobbling routes tell a person when they refuse. */
+// What the scrobbling routes tell a person when they refuse.
 const SCROBBLING_COPY = {
   badToken: 'token must be a user token',
   unknownToken: 'ListenBrainz does not know this token.',
@@ -88,7 +88,7 @@ type ScrobblingControllerCheckStillViewerProps = { account: AccountKey }
 
 type ReturnAddressProps = { returnTo: string; outcome: string }
 
-/** The return address with how the sign-in ended in `?scrobbling=`. */
+// The return address with how the sign-in ended in `?scrobbling=`.
 const returnAddress = ({ returnTo, outcome }: ReturnAddressProps): string =>
   `${returnTo}?${new URLSearchParams({ [SCROBBLE_PARAMS.outcome]: outcome }).toString()}`
 
@@ -160,7 +160,7 @@ export class ScrobblingController {
     }
   }
 
-  /** Where Last.fm's sign-in comes back to while Last.fm is on, else null. */
+  // Where Last.fm's sign-in comes back to while Last.fm is on, else null.
   private lastFmOrigin(): string | null {
     return this.lastFm.isAvailable() ? this.publicOrigin : null
   }
@@ -183,7 +183,7 @@ export class ScrobblingController {
     return this.statusOf({ account })
   }
 
-  /** Links ListenBrainz with the account's user token, once ListenBrainz says it is good. */
+  // Links ListenBrainz with the account's user token, once ListenBrainz says it is good.
   @ForViewers()
   @Put(SCROBBLING_PATHS.listenBrainz)
   async linkListenBrainz(
@@ -205,7 +205,7 @@ export class ScrobblingController {
     return this.statusOf({ account })
   }
 
-  /** Last.fm's sign-in page for the account, which comes back to `returnTo` once allowed. */
+  // Last.fm's sign-in page for the account, which comes back to `returnTo` once allowed.
   @ForViewers()
   @Post(SCROBBLING_PATHS.lastFmStart)
   @HttpCode(HTTP_STATUSES.ok)
@@ -262,7 +262,7 @@ export class ScrobblingController {
       .redirect(returnAddress({ returnTo: address, outcome }), HTTP_STATUSES.found)
   }
 
-  /** Stops forwarding to the service, forgetting its token and the listens waiting for it. */
+  // Stops forwarding to the service, forgetting its token and the listens waiting for it.
   @ForViewers()
   @Delete(SCROBBLING_PATHS.service)
   unlink(

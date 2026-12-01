@@ -13,7 +13,7 @@ import { SelectableCards } from '@/pages/LibraryPage/SelectableCards'
 import { SectionQuery, type SectionProps } from '@/pages/LibraryPage/sections/sectionParts'
 import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
 
-/** What was watched to the end most recently, with a way to the whole history. */
+// What was watched to the end most recently, with a way to the whole history.
 export const FinishedSection = ({ library }: SectionProps) => {
   const matchType = matchTypeFor(library.settings.kind)
   const query = useQuery(

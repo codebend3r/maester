@@ -2,7 +2,7 @@ import type { HistoryEntry, MediaItem } from '@raven/core'
 import type { PlayedEntry } from '@/media/viewingRepository'
 import type { MetadataRepository } from '@/metadata/metadataRepository'
 
-/** The item whose poster a played video stands under: an episode's show, else its own item. */
+// The item whose poster a played video stands under: an episode's show, else its own item.
 const posterItemOf = (media: MediaItem): number | null =>
   media.item?.show?.id ?? media.item?.id ?? null
 

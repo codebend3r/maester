@@ -13,12 +13,12 @@ import { type ClientRequest, isLanRequest } from '@/remoteAccess/clientNetwork'
 type RemoteLimits = Pick<RemoteAccessSettings, 'remoteLimit' | 'uploadMbps'>
 
 type SizeForNetworkProps = {
-  /** The size the viewer asked for, or null for the server's own settings. */
+  // The size the viewer asked for, or null for the server's own settings.
   sized: SizedStream | null
   mode: StreamMode
   isLan: boolean
   remote: RemoteLimits
-  /** The bits a second a transcode at the server's own settings aims for. */
+  // The bits a second a transcode at the server's own settings aims for.
   defaultBitrate: number
 }
 
@@ -51,7 +51,7 @@ type StreamSizeForProps = {
   playback: Pick<PlaybackSettings, 'quality'>
 }
 
-/** The size a converted stream is made at: the viewer's ask (a 400 if it is not one), under Remote Access's limit away from home. */
+// The size a converted stream is made at: the viewer's ask (a 400 if it is not one), under Remote Access's limit away from home.
 export const streamSizeFor = ({
   quality,
   mode,

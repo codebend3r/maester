@@ -36,12 +36,12 @@ import { BUG_REPORT_DELETIONS, BugReportsRepository } from '@/reports/bugReports
 import { ViewingAccount } from '@/media/viewingAccountParam'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 
-/** How many reports one account may send in `REPORT_WINDOW_MS`, so a stuck player cannot fill the disk. */
+// How many reports one account may send in `REPORT_WINDOW_MS`, so a stuck player cannot fill the disk.
 export const MAX_REPORTS_PER_WINDOW = 20
 
 const REPORT_WINDOW_MS = 3_600_000
 
-/** Report this error from the player, and the admin's list of what was reported. */
+// Report this error from the player, and the admin's list of what was reported.
 @Controller()
 export class BugReportsController {
   constructor(
@@ -49,7 +49,7 @@ export class BugReportsController {
     @Inject(AuthSessions) private readonly sessions: Pick<AuthSessions, 'callerOf'>,
   ) {}
 
-  /** Keeps what the player gathered, under the account asking: never one the body names. */
+  // Keeps what the player gathered, under the account asking: never one the body names.
   @ForViewers()
   @Post(BUG_REPORT_PATHS.reports)
   report(
@@ -84,7 +84,7 @@ export class BugReportsController {
     })
   }
 
-  /** Every report, newest first. */
+  // Every report, newest first.
   @AdminOnly()
   @Header(HEADERS.cacheControl, CACHE_POLICIES.noStore)
   @Get(BUG_REPORT_PATHS.reports)
@@ -92,7 +92,7 @@ export class BugReportsController {
     return this.reports.list()
   }
 
-  /** Moves a report on: investigating, fixed or won't fix, or back to new. */
+  // Moves a report on: investigating, fixed or won't fix, or back to new.
   @AdminOnly()
   @Public()
   @Put(BUG_REPORT_PATHS.status)
@@ -110,7 +110,7 @@ export class BugReportsController {
     return report
   }
 
-  /** Moves a report to the archive, or brings it back to the current list. */
+  // Moves a report to the archive, or brings it back to the current list.
   @AdminOnly()
   @Public()
   @Put(BUG_REPORT_PATHS.archive)
@@ -125,7 +125,7 @@ export class BugReportsController {
     return report
   }
 
-  /** Archives every report on the current list with the status named, answering with them. */
+  // Archives every report on the current list with the status named, answering with them.
   @AdminOnly()
   @Public()
   @HttpCode(HTTP_STATUSES.ok)
@@ -139,7 +139,7 @@ export class BugReportsController {
     return this.reports.archiveByStatus({ status, at: new Date() })
   }
 
-  /** Deletes an archived report, so no list shows it again; one on the current list is refused. */
+  // Deletes an archived report, so no list shows it again; one on the current list is refused.
   @AdminOnly()
   @Public()
   @HttpCode(HTTP_STATUSES.noContent)

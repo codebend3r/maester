@@ -23,17 +23,17 @@ import {
   type PlayingQuality,
 } from '@/layouts/musicKit'
 
-/** One line of synced lyrics as both layouts draw it, a line with no words as a note. */
+// One line of synced lyrics as both layouts draw it, a line with no words as a note.
 type LyricRow = { key: string; text: string; isCurrent: boolean }
 
-/** Synced lyrics as rows, with the place of the line being sung, or null before the first. */
+// Synced lyrics as rows, with the place of the line being sung, or null before the first.
 export type SyncedLyrics = {
   kind: typeof LYRICS_KINDS.synced
   lines: LyricRow[]
   current: number | null
 }
 
-/** The playing track's lyrics as both layouts draw them: timed lines, plain text, or none. */
+// The playing track's lyrics as both layouts draw them: timed lines, plain text, or none.
 export type LyricsView =
   | SyncedLyrics
   | { kind: typeof LYRICS_KINDS.plain; text: string }
@@ -41,11 +41,11 @@ export type LyricsView =
 
 type LyricsViewOfProps = {
   lyrics: Lyrics
-  /** Seconds into the track. */
+  // Seconds into the track.
   at: number
 }
 
-/** The lyrics to draw, synced lines as rows with the one being sung at `at` marked. */
+// The lyrics to draw, synced lines as rows with the one being sung at `at` marked.
 const lyricsViewOf = ({ lyrics, at }: LyricsViewOfProps): LyricsView => {
   switch (lyrics.kind) {
     case LYRICS_KINDS.synced: {
@@ -73,15 +73,15 @@ const lyricsViewOf = ({ lyrics, at }: LyricsViewOfProps): LyricsView => {
 }
 
 type NowPlayingAsideOfProps = {
-  /** The book's controls, or null for music. */
+  // The book's controls, or null for music.
   book: BookControls | null
-  /** The playing track's lyrics, or null while they are read and while nothing plays. */
+  // The playing track's lyrics, or null while they are read and while nothing plays.
   lyrics: Lyrics | null
-  /** Seconds into the track. */
+  // Seconds into the track.
   at: number
 }
 
-/** What Now Playing draws below the controls: a book's controls, else the lyrics once read. */
+// What Now Playing draws below the controls: a book's controls, else the lyrics once read.
 export const nowPlayingAsideOf = ({
   book,
   lyrics,
@@ -92,22 +92,22 @@ export const nowPlayingAsideOf = ({
   return { kind: NOW_PLAYING_ASIDES.lyrics, lyrics: lyricsViewOf({ lyrics, at }) }
 }
 
-/** One chapter of an audiobook on Now Playing. */
+// One chapter of an audiobook on Now Playing.
 export type ChapterRow = {
   key: string
-  /** Where the chapter starts, in seconds, which a press seeks to. */
+  // Where the chapter starts, in seconds, which a press seeks to.
   start: number
   title: string
-  /** "12:40". */
+  // "12:40".
   at: string
-  /** What it is called aloud: "Opening, 0:00". */
+  // What it is called aloud: "Opening, 0:00".
   label: string
   isCurrent: boolean
 }
 
 type ChapterRowsOfProps = { chapters: readonly Chapter[]; current: number | null }
 
-/** A book's chapters as rows, each named by its title or its place, the one playing marked. */
+// A book's chapters as rows, each named by its title or its place, the one playing marked.
 export const chapterRowsOf = ({ chapters, current }: ChapterRowsOfProps): ChapterRow[] =>
   chapters.map((chapter, place) => {
     const title = chapter.title ?? MUSIC_COPY.chapter(place + 1)
@@ -136,7 +136,7 @@ export const playingQualityOf = (quality: AudioQuality): PlayingQuality => {
   }
 }
 
-/** How much is queued, over Up next: "12 tracks · 53:21". */
+// How much is queued, over Up next: "12 tracks · 53:21".
 export const queueFactsOf = (queue: readonly QueueRow[]): string =>
   MUSIC_COPY.facts([
     plural({ n: queue.length, ...MUSIC_COPY.tracks }),
@@ -145,11 +145,11 @@ export const queueFactsOf = (queue: readonly QueueRow[]): string =>
 
 type QueueLineOfProps = Pick<QueueRow, 'line' | 'length'>
 
-/** What a queue row says under its title: "Radiohead · 4:44". */
+// What a queue row says under its title: "Radiohead · 4:44".
 export const queueLineOf = ({ line, length }: QueueLineOfProps): string =>
   MUSIC_COPY.facts([line, length])
 
-/** How the queue plays, as both layouts' Shuffle and Repeat controls draw it. */
+// How the queue plays, as both layouts' Shuffle and Repeat controls draw it.
 type PlayModes = {
   shuffle: { isOn: boolean; label: string }
   repeat: { isOn: boolean; label: string; icon: IconName }

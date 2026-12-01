@@ -55,7 +55,7 @@ export const library = (overrides: Partial<Library> = {}): Library => ({
   ...overrides,
 })
 
-/** A library's tab counts for the account, every tab empty unless told. */
+// A library's tab counts for the account, every tab empty unless told.
 export const libraryCounts = (overrides: Partial<LibraryCounts> = {}): LibraryCounts => ({
   inProgress: 0,
   favourites: 0,
@@ -66,7 +66,7 @@ export const libraryCounts = (overrides: Partial<LibraryCounts> = {}): LibraryCo
   ...overrides,
 })
 
-/** How metadata stands: TMDB answering, OMDb, MDBList and the AI lookup off, nothing pending. */
+// How metadata stands: TMDB answering, OMDb, MDBList and the AI lookup off, nothing pending.
 export const metadataHealth = (overrides: Partial<MetadataHealth> = {}): MetadataHealth => ({
   tmdb: 'ok',
   omdb: 'off',
@@ -117,7 +117,7 @@ export const mediaItem = (overrides: Partial<MediaItem> = {}): MediaItem => ({
   ...overrides,
 })
 
-/** When the fixture movie came out, and what a card says for it. */
+// When the fixture movie came out, and what a card says for it.
 const RELEASED = '1999-03-31'
 export const RELEASED_LABEL = formatAirDate(RELEASED) ?? ''
 
@@ -136,18 +136,18 @@ export const itemSummary = (overrides: Partial<ItemSummary> = {}): ItemSummary =
   ...overrides,
 })
 
-/** A matched movie in a Movies library: the file's parsed name, and the movie it is. */
+// A matched movie in a Movies library: the file's parsed name, and the movie it is.
 export const matchedMovie = (overrides: Partial<MediaItem> = {}): MediaItem =>
   mediaItem({ title: 'Busboys', year: 2026, match: 'matched', item: itemSummary(), ...overrides })
 
-/** A file Not matched lists: unmatched, with no AI suggestion unless given one. */
+// A file Not matched lists: unmatched, with no AI suggestion unless given one.
 export const unmatchedFile = (overrides: Partial<UnmatchedFile> = {}): UnmatchedFile => ({
   ...mediaItem({ match: 'unmatched' }),
   aiSuggestion: null,
   ...overrides,
 })
 
-/** What the AI lookup suggests for a group it was not sure of. */
+// What the AI lookup suggests for a group it was not sure of.
 export const aiSuggestion = (overrides: Partial<AiSuggestion> = {}): AiSuggestion => ({
   tmdbId: '201000',
   title: 'Archie: The Man Who Became Cary Grant',
@@ -158,7 +158,7 @@ export const aiSuggestion = (overrides: Partial<AiSuggestion> = {}): AiSuggestio
   ...overrides,
 })
 
-/** A movie's page, before its pictures in each library. */
+// A movie's page, before its pictures in each library.
 const ownItemDetails = (overrides: Partial<ItemDetails>): Omit<ItemDetails, 'libraryPictures'> => ({
   ...itemSummary(),
   tmdbId: '1001',

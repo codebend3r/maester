@@ -14,7 +14,7 @@ import { CHECK_EMAIL_COPY } from '@/pages/CheckEmailPage/copy'
 import styles from '@/pages/CheckEmailPage/CheckEmailPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 
-/** Whether the page knows which address the link went to. */
+// Whether the page knows which address the link went to.
 const ADDRESS_STATES = { known: 'known', unknown: 'unknown' } as const
 type AddressState = (typeof ADDRESS_STATES)[keyof typeof ADDRESS_STATES]
 

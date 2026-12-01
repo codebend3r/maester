@@ -13,15 +13,15 @@ import {
   quoted,
 } from './xcodeTargets.ts'
 
-/** The UI test target the plugin adds, named by the app: `RavenRemoteTests`, `WrenRemoteTests`. */
+// The UI test target the plugin adds, named by the app: `RavenRemoteTests`, `WrenRemoteTests`.
 type RemoteTestsOptions = { target: string }
 
-/** The target and its bundle, the app's own id with `REMOTE_TESTS_SUFFIX`. */
+// The target and its bundle, the app's own id with `REMOTE_TESTS_SUFFIX`.
 type RemoteTests = RemoteTestsOptions & { bundleId: string }
 
 const REMOTE_TESTS_SUFFIX = '.remote-tests'
 
-/** Where the test's Swift lives in the app's folder. */
+// Where the test's Swift lives in the app's folder.
 const REMOTE_TEST_SOURCES = 'tvos-e2e'
 
 const XCODE_TESTS = {
@@ -32,7 +32,7 @@ const XCODE_TESTS = {
 
 const SWIFT = '.swift'
 
-/*
+/**
  * The test bundle's settings: a tvOS UI test bundle that drives the installed app by its bundle
  * id, so it names no app target, and building it never builds the app.
  */
@@ -53,7 +53,7 @@ type SchemeOfProps = {
   tests: RemoteTests
 }
 
-/** A shared scheme whose Test action runs the bundle, which `xcodebuild test` needs. */
+// A shared scheme whose Test action runs the bundle, which `xcodebuild test` needs.
 const schemeOf = ({
   target,
   project,

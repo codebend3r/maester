@@ -7,7 +7,7 @@ import {
   symbolProblems,
 } from '@/build/symbols'
 
-/*
+/**
  * Lines copied from `nm -um` and `nm -jU` of the CI libmpv built from f24529e, whose
  * window surface crashed in pl_glslang_init, and of its addon.
  */

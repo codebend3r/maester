@@ -96,7 +96,7 @@ type Heard = { method: string; url: string; headers: IncomingHttpHeaders; body: 
 
 type AnswerProps = { heard: Heard; response: ServerResponse }
 
-/** A stand-in for raven's server: keeps each request it hears and answers with `answer`. */
+// A stand-in for raven's server: keeps each request it hears and answers with `answer`.
 const upstream = async (
   answer: (input: AnswerProps) => void = ({ response }) => {
     response.writeHead(200, { [HEADERS.contentType]: 'application/json' })
@@ -129,7 +129,7 @@ const NO_TIMERS: Timers = { set: () => 0, clear: () => {} }
 
 type HostProps = {
   serverOrigin?: string
-  /** The server in use as main reads it for each request, in place of a fixed `serverOrigin`. */
+  // The server in use as main reads it for each request, in place of a fixed `serverOrigin`.
   originOf?: () => string
   authOrigin?: string | null
   timers?: Timers
@@ -166,7 +166,7 @@ const host = async ({
 
 type RavenPolicyProps = { inlineHashes: InlineHashes; authOrigin: string | null }
 
-/** Raven's page policy: the shared one over Raven's sources. */
+// Raven's page policy: the shared one over Raven's sources.
 const ravenPolicy = ({ inlineHashes, authOrigin }: RavenPolicyProps): string =>
   contentSecurityPolicy({ inlineHashes, sources: policySourcesFor({ authOrigin }) })
 

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 type Watching = {
-  /** Whether the video player is on screen, saving its own spot as it plays. */
+  // Whether the video player is on screen, saving its own spot as it plays.
   isWatching: boolean
   setWatching: (isWatching: boolean) => void
 }

@@ -20,17 +20,17 @@ const GRADIENT = shadeStopsOf({ top: 0.45, topEnd: 0.2, from: 0.35, dark: 0.95 }
 
 const GRADIENT_ID = 'heroFade'
 
-/** How large a title is set, in the largest body size's steps, smaller for a long one. */
+// How large a title is set, in the largest body size's steps, smaller for a long one.
 const TITLE_SCALES = {
   [TITLE_SIZES.display]: 1.3,
   [TITLE_SIZES.long]: 1.1,
   [TITLE_SIZES.longest]: 0.9,
 } as const satisfies Record<TitleSize, number>
 
-/** A tablet's title is set larger again, as the web's grows with the screen. */
+// A tablet's title is set larger again, as the web's grows with the screen.
 const TABLET_TITLE_SCALE = 1.3
 
-/** How many lines of the synopsis show before it is cut short. */
+// How many lines of the synopsis show before it is cut short.
 const LINE_CLAMP = 3
 
 const PLAY_ICON_SIZE = 18
@@ -39,7 +39,7 @@ type HeroActionOfProps = { slide: HeroSlide }
 
 type HeroAction = { label: string; text: string; target: RouteTarget; isPlay: boolean }
 
-/** What the slide's button does: Play where there is something to play, else Details. */
+// What the slide's button does: Play where there is something to play, else Details.
 const heroActionOf = ({ slide }: HeroActionOfProps): HeroAction =>
   slide.play === null
     ? {
@@ -141,7 +141,7 @@ export const HeroSlideView = ({ slide, width, height, isTablet, onOpen }: HeroSl
   )
 }
 
-/** How far the words stand above the foot: the button's row and the dots under them. */
+// How far the words stand above the foot: the button's row and the dots under them.
 const WORDS_FOOT = SIZES.space4 + SIZES.fieldHeight + SIZES.space3
 
 const usePictureStyles = pictureStyles((colours) =>

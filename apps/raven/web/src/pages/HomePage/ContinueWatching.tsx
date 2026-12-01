@@ -26,14 +26,14 @@ import styles from '@/pages/HomePage/ContinueWatching.module.scss'
 import frames from '@/pages/HomePage/HomeFrames.module.scss'
 import { APP_PATHS } from '@/lib/appPaths'
 
-/** "23m left", "1h 12m left"; null until the video's length is known. */
+// "23m left", "1h 12m left"; null until the video's length is known.
 export const timeLeft = (media: MediaItem): string | null => {
   if (media.duration == null) return null
   const left = formatRuntime(media.duration - media.position)
   return left == null ? null : HOME_COPY.timeLeft(left)
 }
 
-/** A tile's backdrop: half the page across the two columns, all of it under 48rem. */
+// A tile's backdrop: half the page across the two columns, all of it under 48rem.
 export const TILE_BACKDROP_SIZES = 'auto, (max-width: 48rem) 100vw, 50vw'
 
 type TileBackdrop = { src: string | null; srcSet: string | null }
@@ -84,7 +84,7 @@ type TileTitleProps = {
   page: ReturnType<typeof cardLink>
   title: string
   label: string
-  /** The title's logo, which stands for its name where there is one. */
+  // The title's logo, which stands for its name where there is one.
   logo: string | null
   onContextMenu: ReturnType<typeof useCardMenu>['onContextMenu']
 }
@@ -203,11 +203,11 @@ const ContinueTile = ({ entry }: ContinueTileProps) => {
 type ContinueTilesProps = {
   entries: readonly PosterEntry[]
   id?: string
-  /** Whether these are home's first few of more, which drop an odd last tile where they are two across. */
+  // Whether these are home's first few of more, which drop an odd last tile where they are two across.
   isCapped?: boolean
 }
 
-/** The tiles, two across, three on the widest screens, one for each video in progress. */
+// The tiles, two across, three on the widest screens, one for each video in progress.
 export const ContinueTiles = ({ entries, id, isCapped = false }: ContinueTilesProps) => (
   <ul id={id} className={classNames([frames.tiles, isCapped && frames.capped])}>
     {entries.map((entry) => (
@@ -218,7 +218,7 @@ export const ContinueTiles = ({ entries, id, isCapped = false }: ContinueTilesPr
 
 type ContinueWatchingProps = { entries: PosterEntry[] }
 
-/** Of `HOME_CONTINUE_COUNT`, the most that fill whole rows two across, which every screen but the widest shows. */
+// Of `HOME_CONTINUE_COUNT`, the most that fill whole rows two across, which every screen but the widest shows.
 const EVEN_CONTINUE_COUNT = HOME_CONTINUE_COUNT - (HOME_CONTINUE_COUNT % 2)
 
 /**

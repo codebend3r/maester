@@ -1,4 +1,4 @@
-/** Raven's colours, from `libs/raven/ui/src/styles/globals.scss`; an email client reads no stylesheet, so they are written out. */
+// Raven's colours, from `libs/raven/ui/src/styles/globals.scss`; an email client reads no stylesheet, so they are written out.
 const MAIL_COLOURS = {
   night: '#15201e',
   canopy: '#1c2b28',
@@ -9,7 +9,7 @@ const MAIL_COLOURS = {
   onLeaf: '#ffffff',
 } as const
 
-/** The faces, closest to Raven's Young Serif and Instrument Sans that every mail client has. */
+// The faces, closest to Raven's Young Serif and Instrument Sans that every mail client has.
 const MAIL_FONTS = {
   display: "Georgia, 'Times New Roman', serif",
   body: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
@@ -26,33 +26,33 @@ const HTML_ESCAPES = {
 const isEscaped = (character: string): character is keyof typeof HTML_ESCAPES =>
   character in HTML_ESCAPES
 
-/** Text made safe to sit in HTML: an address someone typed must never become markup. */
+// Text made safe to sit in HTML: an address someone typed must never become markup.
 export const escapeHtml = (text: string): string =>
   text.replace(/[&<>"']/g, (character) =>
     isEscaped(character) ? HTML_ESCAPES[character] : character,
   )
 
-/** One email's words: its heading, its paragraphs and the one button it leads to. */
+// One email's words: its heading, its paragraphs and the one button it leads to.
 export type MailWords = {
   heading: string
   paragraphs: readonly string[]
-  /** A guide after the paragraphs, each a name and a line; most emails have none. */
+  // A guide after the paragraphs, each a name and a line; most emails have none.
   features: readonly MailFeature[]
-  /** A last line after the guide, before the button. */
+  // A last line after the guide, before the button.
   closing?: string
   action: { label: string; url: string }
 }
 
-/** One entry of an email's guide: a feature's name and how it works. */
+// One entry of an email's guide: a feature's name and how it works.
 type MailFeature = { title: string; text: string }
 
-/** An email's words and the Raven mark's address: a PNG on the web app's origin, since mail clients block SVG and data URLs. */
+// An email's words and the Raven mark's address: a PNG on the web app's origin, since mail clients block SVG and data URLs.
 export type MailPage = MailWords & { logo: string }
 
-/** Where the Raven mark is served on the web app. */
+// Where the Raven mark is served on the web app.
 export const MAIL_LOGO_PATH = '/brand/raven-mark-on-dark.png'
 
-/** The footer's link to the home of every Maester app. */
+// The footer's link to the home of every Maester app.
 const MAESTER_URL = 'https://maester.tv'
 
 /**

@@ -17,7 +17,7 @@ type NativePlayerOfProps = {
 type Step = (isCurrent: () => boolean) => Promise<void>
 
 type EnqueueProps = {
-  /** Whether this step replaces what the player holds, so the steps queued before it lapse. */
+  // Whether this step replaces what the player holds, so the steps queued before it lapse.
   isReplacing: boolean
   step: Step
 }

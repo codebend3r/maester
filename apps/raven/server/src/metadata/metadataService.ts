@@ -75,7 +75,7 @@ const decisionPlacesOf = ({ type, file }: DecisionPlacesOfProps): DecisionPlace[
 
 type MetadataServiceScheduleProps = { key: string; task: () => Promise<void> }
 
-/** How a library's settings changed, as matching sees it. */
+// How a library's settings changed, as matching sees it.
 const LIBRARY_CHANGES = {
   kind: 'kind',
   preference: 'preference',
@@ -85,7 +85,7 @@ const LIBRARY_CHANGES = {
 
 type LibraryChange = (typeof LIBRARY_CHANGES)[keyof typeof LIBRARY_CHANGES]
 
-/** The settings a change of library is read from. */
+// The settings a change of library is read from.
 type MatchedSettings = Pick<LibrarySettings, 'kind' | 'folderLayout'>
 
 type LibraryChangeOfProps = { before: MatchedSettings; after: MatchedSettings }
@@ -204,7 +204,7 @@ export class MetadataService implements OnApplicationBootstrap {
     signal: () => this.scans.signal,
   })
   private readonly matchers: Record<MatchItemType, KindMatcher>
-  /** Each run of AI lookups under way, with how many of its groups wait for or are in one. */
+  // Each run of AI lookups under way, with how many of its groups wait for or are in one.
   private readonly lookupRuns = new Set<{ left: number }>()
 
   constructor(
@@ -243,7 +243,7 @@ export class MetadataService implements OnApplicationBootstrap {
     ])
   }
 
-  /** A library's share of the work on boot; one deleted before its turn has none. */
+  // A library's share of the work on boot; one deleted before its turn has none.
   private prepare(libraryId: number): void {
     const library = this.libraries.get(libraryId)
     if (!library) return
@@ -282,7 +282,7 @@ export class MetadataService implements OnApplicationBootstrap {
     })
   }
 
-  /** Queues other metadata work, so it never runs beside a pass. */
+  // Queues other metadata work, so it never runs beside a pass.
   schedule({ key, task }: MetadataServiceScheduleProps): void {
     this.queue.push({ key, task })
   }
@@ -360,7 +360,7 @@ export class MetadataService implements OnApplicationBootstrap {
       task: this.logged({
         what: `type change of library ${libraryId}`,
         task: async () => {
-          /*
+          /**
            * Forgetting a sure pick would unlink its group, and the clear-up could
            * delete the item, edits and all, before a new lookup was sure.
            */
@@ -445,7 +445,7 @@ export class MetadataService implements OnApplicationBootstrap {
     })
   }
 
-  /** The queue drops a task that throws without a word, so a failure is logged here. */
+  // The queue drops a task that throws without a word, so a failure is logged here.
   private logged({ what, task }: MetadataServiceLoggedProps): () => Promise<void> {
     return async () => {
       try {
@@ -527,7 +527,7 @@ export class MetadataService implements OnApplicationBootstrap {
     return reason == null ? null : { reason }
   }
 
-  /** A pass for a library of `kind`, whose searches prefer that type's results. */
+  // A pass for a library of `kind`, whose searches prefer that type's results.
   private newPass(kind: LibraryKind): MatchPass {
     return new MatchPass({
       signal: this.scans.signal,
@@ -561,7 +561,7 @@ export class MetadataService implements OnApplicationBootstrap {
     const matcher = library == null ? null : matcherFor(library.settings.kind)
     const isStopped =
       library != null && matcher != null && (await this.matchBy({ library, matcher }))
-    /*
+    /**
      * The items of files still waiting for TMDB stay, with their edits and
      * pictures, until a pass that gets through matches the files to them
      * again. A library removed meanwhile is cleared up all the same.
@@ -570,7 +570,7 @@ export class MetadataService implements OnApplicationBootstrap {
     await this.pictures.clearUp()
   }
 
-  /** Matches a library with its source: albums go to MusicBrainz, videos to TMDB. Whether TMDB stopped the pass. */
+  // Matches a library with its source: albums go to MusicBrainz, videos to TMDB. Whether TMDB stopped the pass.
   private async matchBy({ library, matcher }: MetadataServiceMatchByProps): Promise<boolean> {
     switch (matcher.by) {
       case MATCH_SOURCES.musicBrainz:
@@ -585,7 +585,7 @@ export class MetadataService implements OnApplicationBootstrap {
     }
   }
 
-  /** A TMDB pass over the library's pending files, then the AI lookups; whether TMDB stopped it. */
+  // A TMDB pass over the library's pending files, then the AI lookups; whether TMDB stopped it.
   private async matchOnTmdb({ library, type }: MetadataServiceMatchOnTmdbProps): Promise<boolean> {
     if (!this.tmdb.enabled) return false
     this.tmdb.newPass()
@@ -596,7 +596,7 @@ export class MetadataService implements OnApplicationBootstrap {
     return pass.guard.isStopped
   }
 
-  /** Matches `files` in the units the matcher keeps together, a few at once, until TMDB stops the pass. */
+  // Matches `files` in the units the matcher keeps together, a few at once, until TMDB stops the pass.
   private async matchGroups({ files, type, pass }: MetadataServiceMatchGroupsProps): Promise<void> {
     const matcher = this.matchers[type]
     await mapWithConcurrency({
@@ -667,7 +667,7 @@ export class MetadataService implements OnApplicationBootstrap {
         : [],
     )
     const lookups = { isHalted: false }
-    /*
+    /**
      * Counted in the health check, so a page showing what the lookups find
      * knows when to read it again. A group skipped once the lookups halt or
      * TMDB stops the pass counts as done at once.
@@ -704,7 +704,7 @@ export class MetadataService implements OnApplicationBootstrap {
     lookups,
   }: MetadataServiceLookUpProps): Promise<void> {
     if (lookups.isHalted || pass.guard.isStopped) return
-    /*
+    /**
      * The groups were listed before the lookups began, and the library may
      * have been removed or changed to a type that is not looked up since.
      */

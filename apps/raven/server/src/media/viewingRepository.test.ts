@@ -42,7 +42,7 @@ describe('play history', () => {
     })
   type AddMinuteProps = { libraryId: number; name: string }
 
-  /** A one-minute video, so seconds read straight across as sixtieths. */
+  // A one-minute video, so seconds read straight across as sixtieths.
   const addMinute = ({ libraryId, name }: AddMinuteProps): number => {
     const id = add({ libraryId, name })
     index().saveProbe({
@@ -57,7 +57,7 @@ describe('play history', () => {
     viewing()
       .history({ libraryId, limit: 100, watchedOnly: true, account: TEST_ACCOUNTS.a })
       .map((entry) => entry.media.id)
-  /** A time on 10 October 2026, this many minutes after 7pm UTC. */
+  // A time on 10 October 2026, this many minutes after 7pm UTC.
   const at = (minutes: number): Date => new Date(Date.UTC(2026, 9, 10, 19, minutes))
   type HistoryProps = { libraryId: number; limit?: number }
 
@@ -76,7 +76,7 @@ describe('play history', () => {
     kind: PlayKind
   }
 
-  /** A play of `kind` written straight to the table, as account A's. */
+  // A play of `kind` written straight to the table, as account A's.
   const addPlay = ({ id, at: playedAt, furthest, kind }: AddPlayProps): void => {
     database
       .get()

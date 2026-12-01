@@ -37,7 +37,7 @@ const DUNE_POSTER: PosterEntry = (() => {
   }
 })()
 
-/** A favourite file no title was found for, so with no poster to stand on. */
+// A favourite file no title was found for, so with no poster to stand on.
 const HOME_MOVIE: PosterEntry = {
   media: mediaItemFor({
     id: 51,
@@ -49,7 +49,7 @@ const HOME_MOVIE: PosterEntry = {
   poster: null,
 }
 
-/** What the server says when the favourites cannot be read. */
+// What the server says when the favourites cannot be read.
 export const FAVOURITES_FAILURE = 'The server could not list the favourites.'
 
 export type Favourites = {
@@ -60,7 +60,7 @@ export type Favourites = {
   isFailing?: boolean
 }
 
-/** What the server holds unless a test says otherwise. */
+// What the server holds unless a test says otherwise.
 const FAVOURITES: Required<Favourites> = {
   titles: [SEVERANCE],
   videos: [DUNE_POSTER, HOME_MOVIE],

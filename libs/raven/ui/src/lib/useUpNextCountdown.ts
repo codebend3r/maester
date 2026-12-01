@@ -3,19 +3,19 @@ import { type UpNextAtProps, type UpNextMoment, upNextAt } from '@/lib/upNextCou
 import { usePlayerPrefs } from '@/stores/playerPrefs'
 
 type UseUpNextCountdownProps = Pick<UpNextAtProps, 'time' | 'duration' | 'credits' | 'hasNext'> & {
-  /** Whether what is next may play by itself at all; false for one that waits for a press. */
+  // Whether what is next may play by itself at all; false for one that waits for a press.
   canPlayItself: boolean
-  /** Plays what is next, called once as the countdown runs out. */
+  // Plays what is next, called once as the countdown runs out.
   onDue: () => void
 }
 
-/** The moment's up next, the viewer's say over it, and the way to put the card away. */
+// The moment's up next, the viewer's say over it, and the way to put the card away.
 type UpNextCountdown = UpNextMoment & {
-  /** The viewer's autoplay setting. */
+  // The viewer's autoplay setting.
   autoplay: boolean
-  /** Whether what is next plays by itself: autoplay is on and it may. */
+  // Whether what is next plays by itself: autoplay is on and it may.
   shouldPlayItself: boolean
-  /** Whether Watch credits put the card away for this title. */
+  // Whether Watch credits put the card away for this title.
   isDismissed: boolean
   dismiss: () => void
 }

@@ -1,9 +1,9 @@
-/** An account a local test build opens its sign-in with. */
+// An account a local test build opens its sign-in with.
 export type TestAccount = { email: string; password: string }
 
 type TestAccountOfProps = { email: string | undefined; password: string | undefined }
 
-/** The account named, or null unless both its email and its password are. */
+// The account named, or null unless both its email and its password are.
 export const testAccountOf = ({ email, password }: TestAccountOfProps): TestAccount | null =>
   email !== undefined && email !== '' && password !== undefined && password !== ''
     ? { email, password }

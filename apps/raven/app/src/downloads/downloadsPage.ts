@@ -39,40 +39,40 @@ type Readings = Readonly<Record<string, DownloadReading>>
 
 type Samples = Readonly<Record<string, SpeedSample>>
 
-/** Where a row of the Underway list stands: coming in or waiting its turn, or failed. */
+// Where a row of the Underway list stands: coming in or waiting its turn, or failed.
 export const UNDERWAY_PHASES = { coming: 'coming', failed: 'failed' } as const
 
 export type UnderwayPhase = (typeof UNDERWAY_PHASES)[keyof typeof UNDERWAY_PHASES]
 
-/** A download on its way, or one that failed, as Downloads lists it. */
+// A download on its way, or one that failed, as Downloads lists it.
 export type UnderwayRow = {
   key: string
   title: string
   line: string
-  /** "Queued", "Preparing on server 42%", "42%", or why it failed. */
+  // "Queued", "Preparing on server 42%", "42%", or why it failed.
   status: string
-  /** "1.2 GB of 4.0 GB" once bytes come; null before. */
+  // "1.2 GB of 4.0 GB" once bytes come; null before.
   bytes: string | null
-  /** From 0 to 1 for the bar; null while there is nothing to measure. */
+  // From 0 to 1 for the bar; null while there is nothing to measure.
   fraction: number | null
-  /** "12.4 MB/s"; null while quiet. */
+  // "12.4 MB/s"; null while quiet.
   speed: string | null
-  /** "finished in 36m" at the current speed; null while quiet or its size is unknown. */
+  // "finished in 36m" at the current speed; null while quiet or its size is unknown.
   timeLeft: string | null
-  /** The show's or movie's name, which stands in for its title art. */
+  // The show's or movie's name, which stands in for its title art.
   name: string
-  /** Its title art saved on the device, as a path under the documents; null for none yet. */
+  // Its title art saved on the device, as a path under the documents; null for none yet.
   logoPath: string | null
-  /** Its poster or cover saved on the device, as a path under the documents; null for none yet. */
+  // Its poster or cover saved on the device, as a path under the documents; null for none yet.
   artPath: string | null
-  /** A track's square cover, not a poster. */
+  // A track's square cover, not a poster.
   isMusic: boolean
   phase: UnderwayPhase
-  /** Waiting its turn, so it may be dragged to another place in the line. */
+  // Waiting its turn, so it may be dragged to another place in the line.
   isQueued: boolean
 }
 
-/** A finished download, as its group lists it. */
+// A finished download, as its group lists it.
 export type FinishedRow = {
   key: string
   title: string
@@ -82,16 +82,16 @@ export type FinishedRow = {
   mediaId: number
 }
 
-/** What a finished group holds: videos the player opens, or music the queue plays. */
+// What a finished group holds: videos the player opens, or music the queue plays.
 export const FINISHED_KINDS = { video: 'video', music: 'music' } as const
 
-/** What the music queue says a group's tracks play from: the album or the playlist. */
+// What the music queue says a group's tracks play from: the album or the playlist.
 type MusicSource = {
   kind: typeof QUEUE_SOURCE_KINDS.album | typeof QUEUE_SOURCE_KINDS.playlist
   id: number
 }
 
-/** The queue source each music group plays from. */
+// The queue source each music group plays from.
 const MUSIC_SOURCE_KINDS = {
   [GROUP_KINDS.album]: QUEUE_SOURCE_KINDS.album,
   [GROUP_KINDS.playlist]: QUEUE_SOURCE_KINDS.playlist,
@@ -100,49 +100,49 @@ const MUSIC_SOURCE_KINDS = {
 type FinishedGroupBase = {
   key: string
   title: string
-  /** "3 episodes · 4.2 GB". */
+  // "3 episodes · 4.2 GB".
   line: string
-  /** The picture saved beside its first file, as a path under the documents; null for none. */
+  // The picture saved beside its first file, as a path under the documents; null for none.
   artPath: string | null
-  /** The show's or movie's name, which stands in for its title art. */
+  // The show's or movie's name, which stands in for its title art.
   name: string
-  /** Its title art saved beside a file, as a path under the documents; null for none. */
+  // Its title art saved beside a file, as a path under the documents; null for none.
   logoPath: string | null
-  /** "Season 1" under a show's name; null for anything else. */
+  // "Season 1" under a show's name; null for anything else.
   season: string | null
   rows: FinishedRow[]
 }
 
-/** A show's season, a movie, an album or a playlist, as Downloads shows what of it is finished. */
+// A show's season, a movie, an album or a playlist, as Downloads shows what of it is finished.
 export type FinishedGroup =
   | (FinishedGroupBase & { kind: typeof FINISHED_KINDS.video })
   | (FinishedGroupBase & {
       kind: typeof FINISHED_KINDS.music
-      /** Its finished tracks in order, for Play. */
+      // Its finished tracks in order, for Play.
       tracks: Track[]
       source: MusicSource
     })
 
-/** The finished downloads of one library, for Downloads shown by library. */
+// The finished downloads of one library, for Downloads shown by library.
 export type LibrarySection = {
   key: string
   name: string
-  /** The library's icon; null for the section of downloads whose library is unknown. */
+  // The library's icon; null for the section of downloads whose library is unknown.
   icon: LibraryIconName | null
   groups: FinishedGroup[]
 }
 
 export type DownloadsPage = {
-  /** "123.4 GB available"; null where the device cannot say. */
+  // "123.4 GB available"; null where the device cannot say.
   available: string | null
-  /** "Downloads use 4.2 GB", hidden downloads counted too. */
+  // "Downloads use 4.2 GB", hidden downloads counted too.
   used: string
-  /** Every running download's speed added up; null while none is moving. */
+  // Every running download's speed added up; null while none is moving.
   speed: string | null
-  /** The one downloading or preparing first, then the queue in its order, then those that failed. */
+  // The one downloading or preparing first, then the queue in its order, then those that failed.
   underway: UnderwayRow[]
   finished: FinishedGroup[]
-  /** The same groups under their libraries, by name, those with no library last under "Other". */
+  // The same groups under their libraries, by name, those with no library last under "Other".
   finishedByLibrary: LibrarySection[]
 }
 
@@ -154,11 +154,11 @@ type GroupedEntries = { group: FinishedGroup; entries: readonly DownloadEntry[] 
 
 const byName = (a: LibrarySection, b: LibrarySection): number => a.name.localeCompare(b.name)
 
-/** The library a group's downloads were filed under; null when none was recorded. */
+// The library a group's downloads were filed under; null when none was recorded.
 const libraryOfGroup = ({ entries }: GroupedEntries): DownloadLibrary | null =>
   entries[0] === undefined ? null : libraryOfEntry(entries[0])
 
-/** The section a group's library puts it under, as it starts, with no groups yet. */
+// The section a group's library puts it under, as it starts, with no groups yet.
 const sectionOf = (library: DownloadLibrary | null): LibrarySection => ({
   key: library === null ? OTHER_LIBRARY_KEY : `${LIBRARY_KEY_PREFIX}${library.id}`,
   name: library?.name ?? DOWNLOAD_COPY.otherLibrary,
@@ -166,7 +166,7 @@ const sectionOf = (library: DownloadLibrary | null): LibrarySection => ({
   groups: [],
 })
 
-/** The finished groups under their libraries, sorted by name, with "Other" for the library-less last. */
+// The finished groups under their libraries, sorted by name, with "Other" for the library-less last.
 const sectionsOf = (grouped: readonly GroupedEntries[]): LibrarySection[] => {
   // The map is the reduce's own, so adding to it in place shares nothing.
   const byKey = grouped.reduce((sections, item) => {
@@ -180,7 +180,7 @@ const sectionsOf = (grouped: readonly GroupedEntries[]): LibrarySection[] => {
   return [...named, ...other]
 }
 
-/** The order the Underway list runs in: what is coming in, then the queue; what failed follows. */
+// The order the Underway list runs in: what is coming in, then the queue; what failed follows.
 const UNDERWAY_RANKS = {
   [DOWNLOAD_STATES.preparing]: 0,
   [DOWNLOAD_STATES.downloading]: 0,
@@ -192,7 +192,7 @@ const byRankThenPlace = (a: UnderwayEntry, b: UnderwayEntry): number =>
 
 const byPlace = (a: DownloadEntry, b: DownloadEntry): number => a.place - b.place
 
-/** What every row of the Underway list says of its download, whatever its state. */
+// What every row of the Underway list says of its download, whatever its state.
 const rowBaseOf = (entry: DownloadEntry) => ({
   key: keyOfEntry(entry),
   title: entry.title,
@@ -252,7 +252,7 @@ const underwayRowOf = ({ entry, readings, samples, now }: UnderwayRowOfProps): U
 
 const byOrder = (a: DownloadEntry, b: DownloadEntry): number => a.order - b.order
 
-/** What the music queue plays a group from, for an album or a playlist; null for videos. */
+// What the music queue plays a group from, for an album or a playlist; null for videos.
 const musicSourceOf = ({ kind, id }: DownloadGroup): MusicSource | null =>
   kind === GROUP_KINDS.album || kind === GROUP_KINDS.playlist
     ? { kind: MUSIC_SOURCE_KINDS[kind], id }
@@ -297,14 +297,14 @@ const groupOf = (entries: readonly DownloadEntry[]): FinishedGroup | null => {
   }
 }
 
-/** When the newest of a group was asked for. */
+// When the newest of a group was asked for.
 const latest = (group: readonly DownloadEntry[]): number =>
   Math.max(...group.map(({ addedAt }) => addedAt))
 
 type DownloadsPageOfProps = {
   entries: Entries
   serverId: string
-  /** Whether this device holds the server's PIN unlock; without it a locked library's downloads are left out. */
+  // Whether this device holds the server's PIN unlock; without it a locked library's downloads are left out.
   isUnlocked: boolean
   readings: Readings
   samples: Samples

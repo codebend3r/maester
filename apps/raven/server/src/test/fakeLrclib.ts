@@ -1,10 +1,10 @@
 import { CONTENT_TYPES, HEADERS } from '@shared/server'
 import type { MetadataFetch } from '@/metadata/tmdbClient'
 
-/** The host LRCLIB answers on. */
+// The host LRCLIB answers on.
 export const LRCLIB_HOST = 'lrclib.net'
 
-/** A record the fake keeps, found by its track's title. */
+// A record the fake keeps, found by its track's title.
 type FakeLyrics = { title: string; synced?: string; plain?: string; isInstrumental?: boolean }
 
 type FakeLrclibProps = { records: readonly FakeLyrics[] }
@@ -42,7 +42,7 @@ export const fakeLrclib = ({ records }: FakeLrclibProps) => {
   }
   type SetDownProps = { isDown: boolean }
 
-  /** LRCLIB away, or back. */
+  // LRCLIB away, or back.
   const setDown = ({ isDown }: SetDownProps): void => {
     state.isDown = isDown
   }

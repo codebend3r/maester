@@ -20,7 +20,7 @@ const statuses = ({
   { service: SCROBBLE_SERVICES.lastFm, isAvailable: isLastFmAvailable, username: null },
 ]
 
-/** Where the page now is, so a test sees the query cleared. */
+// Where the page now is, so a test sees the query cleared.
 const Address = () => {
   const location = useLocation()
   return <p data-testid="address">{`${location.pathname}${location.search}`}</p>

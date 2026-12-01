@@ -38,7 +38,7 @@ const useStyles = themedStyles(() => ({
   recentRow: { flex: 1 },
 }))
 
-/** A Browse tile: the list it opens, and the art colours it wears. */
+// A Browse tile: the list it opens, and the art colours it wears.
 type BrowseTile = {
   segment: LibrarySegment
   label: string
@@ -47,7 +47,7 @@ type BrowseTile = {
   ink: string
 }
 
-/** Albums, Artists and Songs, as the web's Browse: a TV keeps no downloads, so no Downloaded. */
+// Albums, Artists and Songs, as the web's Browse: a TV keeps no downloads, so no Downloaded.
 const BROWSE_TILES = [
   {
     segment: LIBRARY_SEGMENTS.albums,
@@ -72,7 +72,7 @@ const BROWSE_TILES = [
   },
 ] as const satisfies readonly BrowseTile[]
 
-/** Albums, Artists and Songs, each opening Library's list of them. */
+// Albums, Artists and Songs, each opening Library's list of them.
 function Browse() {
   const page = usePageStyles()
   const styles = useStyles()
@@ -101,7 +101,7 @@ function Browse() {
 
 type RecentRowProps = { recent: RecentSearch; onSearch: (text: string) => void }
 
-/** A recent search: a press searches again or opens its page, and its Remove forgets it. */
+// A recent search: a press searches again or opens its page, and its Remove forgets it.
 function RecentRow({ recent, onSearch }: RecentRowProps) {
   const styles = useStyles()
   const forget = useRecentSearches((state) => state.forget)
@@ -124,7 +124,7 @@ function RecentRow({ recent, onSearch }: RecentRowProps) {
 
 type SearchIdleProps = { onSearch: (text: string) => void }
 
-/** The searches made here lately, newest first, with Clear; nothing while there are none. */
+// The searches made here lately, newest first, with Clear; nothing while there are none.
 function RecentList({ onSearch }: SearchIdleProps) {
   const page = usePageStyles()
   const recents = useRecentSearches((state) => state.recents)
@@ -148,7 +148,7 @@ function RecentList({ onSearch }: SearchIdleProps) {
   )
 }
 
-/** Search before anything is typed: the Browse tiles and the recent searches. */
+// Search before anything is typed: the Browse tiles and the recent searches.
 export function SearchIdle({ onSearch }: SearchIdleProps) {
   const styles = useStyles()
   return (

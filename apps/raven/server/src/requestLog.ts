@@ -1,11 +1,11 @@
 import type { FastifyInstance } from 'fastify'
 
-/** The environment the request log reads. */
+// The environment the request log reads.
 export const REQUEST_LOG_ENV = { logRequests: 'RAVEN_LOG_REQUESTS' } as const
 
 type RequestLogLineProps = {
   method: string
-  /** The address as asked; only its path is logged. */
+  // The address as asked; only its path is logged.
   url: string
   statusCode: number
   elapsedMs: number
@@ -29,7 +29,7 @@ type RegisterRequestLogProps = {
   log: (line: string) => void
 }
 
-/** Logs every request once its answer has gone out. */
+// Logs every request once its answer has gone out.
 export const registerRequestLog = ({ fastify, log }: RegisterRequestLogProps): void => {
   fastify.addHook('onResponse', async (request, reply) => {
     log(

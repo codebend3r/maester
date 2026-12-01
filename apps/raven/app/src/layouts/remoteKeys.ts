@@ -7,13 +7,13 @@ import {
   isLongPress,
 } from '@raven/native/headless'
 
-/** Which way a held key carries the playhead: left back, right on, the rest not at all. */
+// Which way a held key carries the playhead: left back, right on, the rest not at all.
 const SEEK_DIRECTIONS: Partial<Record<RemoteKey, -1 | 1>> = {
   [REMOTE_KEYS.left]: -1,
   [REMOTE_KEYS.right]: 1,
 }
 
-/** A held left or right: which way it goes, and whether the key is going down or coming up. */
+// A held left or right: which way it goes, and whether the key is going down or coming up.
 export type HeldSeek = { direction: -1 | 1; isDown: boolean }
 
 type HeldSeekOfProps = {
@@ -32,7 +32,7 @@ export const heldSeekOf = ({ eventType, eventKeyAction }: HeldSeekOfProps): Held
     : { direction, isDown: Number(eventKeyAction) === KEY_ACTIONS.down }
 }
 
-/** What a press does beyond bringing the controls back: a skip one way, and a play or pause. */
+// What a press does beyond bringing the controls back: a skip one way, and a play or pause.
 type RemoteAnswer = { skip: SkipStep['direction'] | null; shouldTogglePlay: boolean }
 
 const NO_ANSWER: RemoteAnswer = { skip: null, shouldTogglePlay: false }
@@ -44,14 +44,14 @@ type RemoteAnswerOfProps = {
   isPaused: boolean
 }
 
-/** What on the player the remote's focus is on. */
+// What on the player the remote's focus is on.
 export const REMOTE_HOLDERS = {
-  /** Nothing drawn: the hidden state's catcher, where left and right seek. */
+  // Nothing drawn: the hidden state's catcher, where left and right seek.
   catcher: 'catcher',
   controls: 'controls',
-  /** The up next card's buttons, which keep the remote whether or not the controls show. */
+  // The up next card's buttons, which keep the remote whether or not the controls show.
   upNext: 'upNext',
-  /** Skip intro's card over the intro's first seconds, and Undo skip's after it skipped itself. */
+  // Skip intro's card over the intro's first seconds, and Undo skip's after it skipped itself.
   intro: 'intro',
 } as const
 
@@ -79,7 +79,7 @@ export const remoteHolderOf = ({
 
 type IsSeekingWithProps = Pick<RemoteAnswerOfProps, 'isShown' | 'isScrubbing'>
 
-/** Whether left and right seek: from the scrubber, or while the controls are hidden. */
+// Whether left and right seek: from the scrubber, or while the controls are hidden.
 export const isSeekingWith = ({ isShown, isScrubbing }: IsSeekingWithProps): boolean =>
   isScrubbing || !isShown
 

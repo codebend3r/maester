@@ -13,7 +13,7 @@ import { heroPicksQuery } from '@/lib/queries'
 
 type HeroTitleProps = { isFull: boolean; isShown: boolean; limit: number }
 
-/** What the switch says it will do on a hover. */
+// What the switch says it will do on a hover.
 const heroTitle = ({ isFull, isShown, limit }: HeroTitleProps): string => {
   if (isFull) return HERO_TOGGLE_COPY.heroFull(limit)
   if (isShown) return HERO_TOGGLE_COPY.takeOut

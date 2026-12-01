@@ -21,7 +21,7 @@ const useStyles = themedStyles(() => ({
   half: { flex: 1, gap: SPACE.s6, minWidth: 0 },
 }))
 
-/** Settings' groups, each drawn once, which a layout arranges. */
+// Settings' groups, each drawn once, which a layout arranges.
 type SettingsGroups = {
   account: ReactNode
   server: ReactNode
@@ -34,7 +34,7 @@ type SettingsGroups = {
 
 type SettingsLayoutProps = { groups: SettingsGroups }
 
-/** The phone stacks the groups in one column, the downloads before About. */
+// The phone stacks the groups in one column, the downloads before About.
 function OneColumn({ groups }: SettingsLayoutProps) {
   const styles = useStyles()
   return (
@@ -50,7 +50,7 @@ function OneColumn({ groups }: SettingsLayoutProps) {
   )
 }
 
-/** The tablet sets the downloads beside the account, the server, the appearance and About. */
+// The tablet sets the downloads beside the account, the server, the appearance and About.
 function TwoColumns({ groups }: SettingsLayoutProps) {
   const styles = useStyles()
   return (
@@ -70,7 +70,7 @@ function TwoColumns({ groups }: SettingsLayoutProps) {
   )
 }
 
-/** Where a screen sets the groups: one column on a phone, two on a tablet. */
+// Where a screen sets the groups: one column on a phone, two on a tablet.
 const LAYOUTS = {
   [FORM_FACTORS.phone]: OneColumn,
   [FORM_FACTORS.tablet]: TwoColumns,

@@ -19,7 +19,7 @@ const LARGE_SIZE = 1
 
 type LargeBoxProps = { type: string; body: number[] }
 
-/** A box whose size sits in the 64-bit field after its type. */
+// A box whose size sits in the 64-bit field after its type.
 const largeBox = ({ type, body }: LargeBoxProps): number[] => {
   const size = 16 + body.length
   return [

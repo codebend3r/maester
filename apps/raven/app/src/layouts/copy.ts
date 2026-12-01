@@ -2,45 +2,45 @@ import { RATING_SOURCES, REPEAT_MODES, type RepeatMode } from '@raven/core'
 
 import type { PersonCard } from '@/queries/itemPage'
 
-/** The name every form wears above its own title, always in the display font. */
+// The name every form wears above its own title, always in the display font.
 export const FORM_COPY = { wordmark: 'Raven' } as const
 
-/** The way back to Home every screen but Home, sign-in and the player wears at its top left. */
+// The way back to Home every screen but Home, sign-in and the player wears at its top left.
 export const HOME_NAV_COPY = { home: 'Home' } as const
 
-/** The TV grid's size picker, and what each size is called. */
+// The TV grid's size picker, and what each size is called.
 export const GRID_SIZE_COPY = {
   label: 'Size',
   sizes: { small: 'Small', medium: 'Medium', large: 'Large' },
 } as const
 
-/** What a show panel says at its words' foot once every episode is watched. */
+// What a show panel says at its words' foot once every episode is watched.
 export const PANEL_COPY = { allWatched: 'All watched' } as const
 
-/** The menus' way to the account's favourites. */
+// The menus' way to the account's favourites.
 export const FAVOURITES_ENTRY = { label: 'Favourites' } as const
 
-/** The side menus' way to every library on the server, pinned or not, and that screen's title. */
+// The side menus' way to every library on the server, pinned or not, and that screen's title.
 export const LIBRARIES_ENTRY = { label: 'Libraries' } as const
 
-/** The menus' server switcher, in the web's words: shown while the account keeps several servers. */
+// The menus' server switcher, in the web's words: shown while the account keeps several servers.
 export const SERVER_SWITCHER_COPY = {
   servers: 'Servers',
   server: 'Server',
-  /** A server's row aloud, the one in use saying so. */
+  // A server's row aloud, the one in use saying so.
   row: (name: string) => `Use ${name}`,
   inUse: (name: string) => `${name}, in use`,
 } as const
 
-/** What the checkbox under a secret field says. */
+// What the checkbox under a secret field says.
 export const FIELD_COPY = { showPassword: 'Show password' } as const
 
-/** A TV picker's option chosen now, marked with a tick. */
+// A TV picker's option chosen now, marked with a tick.
 export const PICKER_LIST_COPY = { chosen: (label: string) => `✓ ${label}` } as const
 
 type RatingSaidProps = { site: string; score: string; spoken: string; meaning: string }
 
-/** The ratings panel's words, the web's: each source's full name, the label under its score, what the number means and its scale. */
+// The ratings panel's words, the web's: each source's full name, the label under its score, what the number means and its scale.
 export const RATING_PANEL_COPY = {
   ratings: 'Ratings',
   sources: {
@@ -73,7 +73,7 @@ export const RATING_PANEL_COPY = {
       spoken: ' out of 10',
     },
   },
-  /** One score as it is read out: "Rotten Tomatoes: 72%. Critics who reviewed it positively." */
+  // One score as it is read out: "Rotten Tomatoes: 72%. Critics who reviewed it positively."
   itemLabel: ({ site, score, spoken, meaning }: RatingSaidProps) =>
     `${site}: ${score}${spoken}. ${meaning}.`,
 } as const
@@ -81,17 +81,17 @@ export const RATING_PANEL_COPY = {
 type PersonLabelProps = Pick<PersonCard, 'name' | 'role'>
 
 export const ITEM_LAYOUT_COPY = {
-  /** The mark at the end of a version's row, which plays it. */
+  // The mark at the end of a version's row, which plays it.
   play: '▶',
-  /** The show's title art or name over an episode or a season, pressed to go back to the show's page; apart from the links row's "Go to". */
+  // The show's title art or name over an episode or a season, pressed to go back to the show's page; apart from the links row's "Go to".
   backTo: (name: string) => `Back to ${name}`,
-  /** A person as they are read out: "Ana Ruiz, Director". */
+  // A person as they are read out: "Ana Ruiz, Director".
   person: ({ name, role }: PersonLabelProps) => `${name}, ${role}`,
-  /** A file's fact's values in a list: "English, French". */
+  // A file's fact's values in a list: "English, French".
   values: (values: readonly string[]) => values.join(', '),
 } as const
 
-/** What a screen reader says of a chip of the picture's: "Video resolution: 4K". */
+// What a screen reader says of a chip of the picture's: "Video resolution: 4K".
 export const FACT_CHIP_COPY = {
   videoResolution: (resolution: string) => `Video resolution: ${resolution}`,
   videoCodec: (codec: string) => `Video codec: ${codec}`,
@@ -99,9 +99,9 @@ export const FACT_CHIP_COPY = {
 
 type ChapterLabelProps = { title: string; at: string }
 
-/** The words both platforms' music pages say. */
+// The words both platforms' music pages say.
 export const MUSIC_COPY = {
-  /** What a long press on a cover does, as the screen reader offers it. */
+  // What a long press on a cover does, as the screen reader offers it.
   coverHoldAction: 'More about it',
   coverHoldHint: 'Shows more about it, and goes to its album or artist',
   play: 'Play',
@@ -121,9 +121,9 @@ export const MUSIC_COPY = {
   nowPlaying: 'Now Playing',
   nothingPlaying: 'Nothing is playing.',
   upNext: 'Up next',
-  /** The two tabs of Now Playing's pane, as they are read out together. */
+  // The two tabs of Now Playing's pane, as they are read out together.
   panes: 'Up next and lyrics',
-  /** The format and quality line, read as one sentence: "Playing in FLAC, 16-bit, 44.1 kHz." */
+  // The format and quality line, read as one sentence: "Playing in FLAC, 16-bit, 44.1 kHz."
   qualityLabel: (facts: readonly string[]) => `Playing in ${facts.join(', ')}.`,
   clear: 'Clear',
   remove: 'Remove',
@@ -151,16 +151,16 @@ export const MUSIC_COPY = {
     `Nothing in ${name} yet. Add tracks from an album, or from Now Playing.`,
   lyrics: 'Lyrics',
   noLyrics: 'No lyrics for this track.',
-  /** The lyrics column on a TV: select makes it large, select again small. */
+  // The lyrics column on a TV: select makes it large, select again small.
   lyricsEnlarge: 'Lyrics. Select to make them larger',
   lyricsShrink: 'Lyrics. Select to make them smaller',
   crossfade: 'Crossfade',
-  /** A crossfade length as the picker names it: "Off", "12 seconds". */
+  // A crossfade length as the picker names it: "Off", "12 seconds".
   crossfadeFor: (seconds: number) => (seconds === 0 ? 'Off' : `${seconds} seconds`),
-  /** The cover with the equalizer over it: what a select does. */
+  // The cover with the equalizer over it: what a select does.
   coverEqualizerOn: 'Album cover, with the equalizer. Select to hide the equalizer',
   coverEqualizerOff: 'Album cover. Select to show the equalizer',
-  /** The equalizer in a cover's place, for a track with no artwork. */
+  // The equalizer in a cover's place, for a track with no artwork.
   equalizerOn: 'The equalizer. Select to hide it',
   equalizerOff: 'No album cover. Select to show the equalizer',
   instrumental: '♪',
@@ -170,29 +170,29 @@ export const MUSIC_COPY = {
   previousChapter: 'Previous chapter',
   nextChapter: 'Next chapter',
   speed: 'Speed',
-  /** A speed as the picker names it: "1.25×". */
+  // A speed as the picker names it: "1.25×".
   speedLabel: (speed: number) => `${speed}×`,
   tracks: { one: 'track', many: 'tracks' },
   albums: { one: 'album', many: 'albums' },
   artists: { one: 'artist', many: 'artists' },
   playlists: { one: 'playlist', many: 'playlists' },
-  /** Facts on one line: "1997 · 12 tracks · 53:21". */
+  // Facts on one line: "1997 · 12 tracks · 53:21".
   facts: (facts: readonly string[]) => facts.join(' · '),
-  /** A chapter as it is read out: "Opening, 0:00". */
+  // A chapter as it is read out: "Opening, 0:00".
   chapterLabel: ({ title, at }: ChapterLabelProps) => `${title}, ${at}`,
   appearsOn: 'Appears on',
 } as const
 
-/** What stands where a locked library's videos would be, as the web's `LockedLibrary` says it. */
+// What stands where a locked library's videos would be, as the web's `LockedLibrary` says it.
 export const LOCKED_LIBRARY_COPY = {
   locked: 'Locked',
   isLocked: (name: string) => `${name} is locked.`,
   unlock: 'Unlock',
-  /** A locked library's row in a side menu, as it is read out. */
+  // A locked library's row in a side menu, as it is read out.
   lockedRow: (name: string) => `${name}, locked`,
 } as const
 
-/** The PIN pad, in the web's `PinPadDialog`'s words. */
+// The PIN pad, in the web's `PinPadDialog`'s words.
 export const PIN_PAD_COPY = {
   title: 'Unlock libraries',
   hint: 'Enter the PIN to open the locked libraries on this device.',
@@ -207,9 +207,9 @@ export const PIN_PAD_COPY = {
 
 type SettingsTabNameProps = { label: string; count?: number }
 
-/** Settings' tabs as a screen reader names them. */
+// Settings' tabs as a screen reader names them.
 export const SETTINGS_TABS_COPY = {
-  /** A tab, with how many it holds where it counts: "Requests, 3". */
+  // A tab, with how many it holds where it counts: "Requests, 3".
   name: ({ label, count }: SettingsTabNameProps) =>
     count === undefined ? label : `${label}, ${count}`,
 } as const

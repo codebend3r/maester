@@ -8,7 +8,7 @@ import { fileWatched } from '@/media/mediaSql'
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 import { PLAY_KINDS } from '@/media/watchedRepository'
 
-/** A video played again within this long of its last report is the same sitting, so the same play. */
+// A video played again within this long of its last report is the same sitting, so the same play.
 const SITTING_MS = 30 * 60 * 1000
 
 type HistoryRow = {
@@ -31,11 +31,11 @@ type ViewingRepositoryNotePlayProps = {
   position: number
   at: Date
   account: AccountKey
-  /** A track's play is only counted: its music player keeps its history entry itself. */
+  // A track's play is only counted: its music player keeps its history entry itself.
   isTrack: boolean
 }
 
-/** Whether a file `m` is a music track, as 1 or 0. */
+// Whether a file `m` is a music track, as 1 or 0.
 const IS_TRACK = 'EXISTS (SELECT 1 FROM tracks t WHERE t.media_id = m.id)'
 
 type PlayedFile = { isTrack: boolean }
@@ -55,7 +55,7 @@ type ViewingRepositoryReportProps = {
   at?: Date
 }
 
-/** A history entry as the plays say it, before the poster it stands under is looked up. */
+// A history entry as the plays say it, before the poster it stands under is looked up.
 export type PlayedEntry = Omit<HistoryEntry, 'poster'>
 
 type ViewingRepositoryHistoryProps = {
@@ -85,7 +85,7 @@ export class ViewingRepository {
     return this.database.db
   }
 
-  /** The file `id`, as far as a play needs it; null when there is no such file. */
+  // The file `id`, as far as a play needs it; null when there is no such file.
   private fileOf(id: number): PlayedFile | null {
     const row = this.db
       .prepare<[number], { is_track: number }>(
@@ -140,7 +140,7 @@ export class ViewingRepository {
     if (!isTrack) keepVideoSitting({ db: this.db, account, playId, mediaId: id, at, position })
   }
 
-  /** Carries the account's latest real play of `id` on to `at`, while it is in the same sitting; its id, or null. */
+  // Carries the account's latest real play of `id` on to `at`, while it is in the same sitting; its id, or null.
   private continuePlay({ id, position, at, account }: ViewingRepositoryPlayProps): number | null {
     const since = new Date(at.getTime() - SITTING_MS).toISOString()
     const latest = this.db
@@ -160,7 +160,7 @@ export class ViewingRepository {
     return latest.id
   }
 
-  /** A new play of `id` at `at`; its id. */
+  // A new play of `id` at `at`; its id.
   private startPlay({ id, position, at, account }: ViewingRepositoryPlayProps): number {
     const made = this.db
       .prepare(
@@ -171,7 +171,7 @@ export class ViewingRepository {
     return Number(made.lastInsertRowid)
   }
 
-  /** A video started playing. False when there is no such video. */
+  // A video started playing. False when there is no such video.
   recordPlay({ id, account, at = new Date() }: ViewingRepositoryRecordPlayProps): boolean {
     return this.db.transaction(() => {
       const file = this.fileOf(id)
@@ -296,7 +296,7 @@ export class ViewingRepository {
     })
   }
 
-  /** How many of a library's videos `account` has watched, by the rule of `fileWatched`: every one its history lists as watched. */
+  // How many of a library's videos `account` has watched, by the rule of `fileWatched`: every one its history lists as watched.
   finishedCount({ libraryId, account }: ViewingRepositoryFinishedCountProps): number {
     return (
       this.db

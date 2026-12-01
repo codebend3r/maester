@@ -3,7 +3,7 @@ import { TABLE_SORT_DIRECTIONS, type SortColumn } from '@/lib/tableSort'
 import { RatingBadge } from '@/components/RatingPanel/RatingPanel'
 import { COMMON_COPY } from '@/lib/copy'
 
-/** A table's score columns, in the order it shows them, each headed by its source's short name. */
+// A table's score columns, in the order it shows them, each headed by its source's short name.
 export const RATING_COLUMNS = [
   { source: RATING_SOURCES.rottenTomatoes, label: COMMON_COPY.rottenTomatoes },
   { source: RATING_SOURCES.imdb, label: COMMON_COPY.imdb },
@@ -17,11 +17,11 @@ const ratingOf = ({ ratings, source }: RatingOfProps): Rating | null =>
   ratings.find((rating) => rating.source === source) ?? null
 
 type RatingSortColumnsProps<T> = {
-  /** A row's scores; a row with none of a source sorts as having no value. */
+  // A row's scores; a row with none of a source sorts as having no value.
   ratingsOf: (row: T) => readonly Rating[]
 }
 
-/** Each score's sort column, highest first on the first click. */
+// Each score's sort column, highest first on the first click.
 export const ratingSortColumns = <T,>({
   ratingsOf,
 }: RatingSortColumnsProps<T>): Record<RatingSource, SortColumn<T>> => {
@@ -39,7 +39,7 @@ export const ratingSortColumns = <T,>({
 
 type RatingCellsProps = { ratings: readonly Rating[]; className: string }
 
-/** A row's score cells, one under each of `RATING_COLUMNS`, empty where the source gave none. */
+// A row's score cells, one under each of `RATING_COLUMNS`, empty where the source gave none.
 export const RatingCells = ({ ratings, className }: RatingCellsProps) =>
   RATING_COLUMNS.map(({ source }) => {
     const rating = ratingOf({ ratings, source })

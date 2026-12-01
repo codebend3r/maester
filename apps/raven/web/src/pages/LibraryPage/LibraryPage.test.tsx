@@ -55,7 +55,7 @@ describe('LibraryPage', () => {
     adminLock?: AdminLock
   }
 
-  /** Serves one library whose settings change as the page saves them. */
+  // Serves one library whose settings change as the page saves them.
   const serve = ({
     settings = {},
     items = ITEMS,
@@ -641,7 +641,7 @@ describe('LibraryPage for TV shows', () => {
     }))
   }
 
-  /** A library opens on its type's own view, so one asked for rides in the address. */
+  // A library opens on its type's own view, so one asked for rides in the address.
   const serve = (settings: Partial<LibrarySettings> = {}) => {
     answerTv(settings)
     renderLibraryPage(settings.view == null ? {} : { route: `/libraries/2?view=${settings.view}` })

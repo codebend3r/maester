@@ -21,7 +21,7 @@ export class TicketAccesses {
     @Inject(LockService) private readonly lock: Pick<LockService, 'relocks' | 'unlockNeedOf'>,
   ) {}
 
-  /** The access for media `mediaId`; null for any caller but an account ticket, which earns no pass. */
+  // The access for media `mediaId`; null for any caller but an account ticket, which earns no pass.
   accessOf({ request, mediaId }: TicketAccessesAccessOfProps): PassAccess | null {
     const caller = this.callers.callerOf({ request })
     if (caller.kind !== CALLERS.ticket) return null

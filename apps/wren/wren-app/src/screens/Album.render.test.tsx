@@ -80,7 +80,7 @@ const TABLET_WINDOW = { width: 1194, height: 834, scale: 2, fontScale: 1 } as co
 
 const mixtapeRow = TRACK_MENU_COPY.playlistRow({ name: MIXTAPE.name, count: '2 songs' })
 
-/** OK Computer's tracks, all downloaded from its page. */
+// OK Computer's tracks, all downloaded from its page.
 const downloadedEntries = () =>
   Object.fromEntries(
     OK_COMPUTER_PAGE.tracks.map((track): [string, DownloadEntry] => [
@@ -100,7 +100,7 @@ const downloadedEntries = () =>
     ]),
   )
 
-/** Opens Airbag's sheet from its More, then Add to playlist. */
+// Opens Airbag's sheet from its More, then Add to playlist.
 const openAddToPlaylist = async () => {
   await fireEvent.press(await screen.findByRole('button', { name: KIT_COPY.more(AIRBAG.title) }))
   await fireEvent.press(await screen.findByRole('button', { name: TRACK_MENU_COPY.addToPlaylist }))

@@ -42,7 +42,7 @@ type ControlWindowProps = {
   action: WindowAction
 }
 
-/** What a page-drawn control does to the window. */
+// What a page-drawn control does to the window.
 export const controlWindow = ({ window, action }: ControlWindowProps): void => {
   switch (action) {
     case WINDOW_ACTIONS.minimize:
@@ -60,7 +60,7 @@ export const controlWindow = ({ window, action }: ControlWindowProps): void => {
 
 type Side = -1 | 0 | 1
 
-/** Which way each edge moves a side: -1 the left or top one, 1 the right or bottom one. */
+// Which way each edge moves a side: -1 the left or top one, 1 the right or bottom one.
 const EDGE_SIDES = {
   [WINDOW_EDGES.top]: { x: 0, y: -1 },
   [WINDOW_EDGES.right]: { x: 1, y: 0 },
@@ -80,7 +80,7 @@ type ResizedSpanProps = {
   minimum: number
 }
 
-/** One axis of a resize: the side the edge drags moves by the delta, the other stays put. */
+// One axis of a resize: the side the edge drags moves by the delta, the other stays put.
 const resizedSpan = ({ side, start, length, delta, minimum }: ResizedSpanProps) => {
   const resized = Math.max(minimum, length + side * delta)
   return { start: side === -1 ? start + length - resized : start, length: resized }
@@ -94,7 +94,7 @@ type ResizedBoundsProps = {
   minimum: { width: number; height: number }
 }
 
-/** The window's bounds once the edge a drag holds has followed the pointer from `from` to `to`. */
+// The window's bounds once the edge a drag holds has followed the pointer from `from` to `to`.
 export const resizedBounds = ({
   edge,
   start,
@@ -125,10 +125,10 @@ type ResizableWindow = Pick<
   'getBounds' | 'setBounds' | 'getMinimumSize' | 'isMaximized' | 'isFullScreen'
 >
 
-/** A drag on a page-drawn resize handle: the edge it holds and where, on screen, it began. */
+// A drag on a page-drawn resize handle: the edge it holds and where, on screen, it began.
 export type WindowResizeStart = { edge: WindowEdge; at: Point }
 
-/** Where, on screen, a resize drag has got to. */
+// Where, on screen, a resize drag has got to.
 export type WindowResizeMove = { to: Point }
 
 type StartResizeProps = WindowResizeStart & { window: ResizableWindow }

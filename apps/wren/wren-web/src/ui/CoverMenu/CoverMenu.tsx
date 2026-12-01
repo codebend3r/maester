@@ -26,15 +26,15 @@ import { SheetActions } from '@/ui/SheetActions/SheetActions'
 import styles from '@/ui/CoverMenu/CoverMenu.module.scss'
 
 type CoverMenuProps = {
-  /** What the menu is about, at its top: the cover, the title and the artists. */
+  // What the menu is about, at its top: the cover, the title and the artists.
   head: ComponentProps<typeof BottomSheet>['head']
   facts: readonly MusicFact[]
-  /** Where it goes from here: the album, and the first of the artists, as the track menu does. */
+  // Where it goes from here: the album, and the first of the artists, as the track menu does.
   places: MenuPlaces
   onClose: () => void
 }
 
-/** A held cover's sheet: what the music is, then Go to album and Go to artist. */
+// A held cover's sheet: what the music is, then Go to album and Go to artist.
 function CoverMenu({ head, facts, places, onClose }: CoverMenuProps) {
   const navigate = useNavigate()
   const goTo = (path: string) => {

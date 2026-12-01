@@ -50,7 +50,7 @@ const usePartStyles = (): ItemPartStyles => {
   }
 }
 
-/** How tall a show's title art stands over an episode's name: larger than the player's. */
+// How tall a show's title art stands over an episode's name: larger than the player's.
 const LOGO_HEIGHT = tvSize(150)
 
 const { Heading, HeroTitle, ProgressLine, PersonPhoto } = itemPartsFor({
@@ -58,22 +58,22 @@ const { Heading, HeroTitle, ProgressLine, PersonPhoto } = itemPartsFor({
   logoHeight: LOGO_HEIGHT,
 })
 
-/** How much of the synopsis plate's colour covers the backdrop; the words over it stay whole. */
+// How much of the synopsis plate's colour covers the backdrop; the words over it stay whole.
 const SYNOPSIS_ALPHA = 0.72
 
-/** The heading's picture in points on a 1920 by 1080 point screen: a poster, or a still. */
+// The heading's picture in points on a 1920 by 1080 point screen: a poster, or a still.
 const HERO_WIDTHS = {
   [CARD_SHAPES.poster]: tvSize(280),
   [CARD_SHAPES.wide]: tvSize(480),
   [CARD_SHAPES.square]: tvSize(280),
 } as const
 
-/** How wide the words beside the picture run: about seventy characters at the TV's size. */
+// How wide the words beside the picture run: about seventy characters at the TV's size.
 const WORDS_WIDTH = tvSize(1040)
 
 const PHOTO_SIZE = tvSize(120)
 
-/** A person's column: their photo, with room either side for a name under it. */
+// A person's column: their photo, with room either side for a name under it.
 const PERSON_WIDTH = tvSize(176)
 
 type Opens = ItemLayoutProps['onOpen']
@@ -122,7 +122,7 @@ const ActionButton = ({ action, isFirst }: ActionButtonProps) => {
 
 type ActionRowProps = { actions: ItemAction[]; isFirstRow: boolean }
 
-/** A row of actions; on the first row the first action takes the opening focus. */
+// A row of actions; on the first row the first action takes the opening focus.
 const ActionRow = ({ actions, isFirstRow }: ActionRowProps) => {
   const styles = useStyles()
   return (
@@ -134,7 +134,7 @@ const ActionRow = ({ actions, isFirstRow }: ActionRowProps) => {
   )
 }
 
-/** Whether a file's fact holds no words past its chips, one value, or several. */
+// Whether a file's fact holds no words past its chips, one value, or several.
 const FACT_COUNTS = { none: 'none', one: 'one', several: 'several' } as const
 
 type FactCount = (typeof FACT_COUNTS)[keyof typeof FACT_COUNTS]
@@ -146,12 +146,12 @@ const factCountOf = (values: readonly string[]): FactCount => {
 
 type FactValuesProps = { values: readonly string[] }
 
-/** A fact said wholly by its chips, the Video fact's `4K HEVC HDR`. */
+// A fact said wholly by its chips, the Video fact's `4K HEVC HDR`.
 const NoFactValue = () => null
 
 type FactValueProps = FactValuesProps
 
-/** A fact's one value, set plainly. */
+// A fact's one value, set plainly.
 const FactValue = ({ values }: FactValueProps) => {
   const styles = useStyles()
   return <Text style={styles.fileValue}>{values[0]}</Text>
@@ -159,7 +159,7 @@ const FactValue = ({ values }: FactValueProps) => {
 
 type FactChipsProps = FactValuesProps
 
-/** A fact's several values, each a chip of its own. */
+// A fact's several values, each a chip of its own.
 const FactChips = ({ values }: FactChipsProps) => {
   const styles = useStyles()
   return values.map((value) => (
@@ -177,7 +177,7 @@ const FACT_VALUE_VIEWS = {
 
 type HeroProps = {
   hero: ItemHero
-  /** The actions, or null while what Play starts is still being read. */
+  // The actions, or null while what Play starts is still being read.
   actions: ItemAction[] | null
   links: ItemAction[]
   file: ItemPage['file']
@@ -254,7 +254,7 @@ const Hero = ({ hero, actions, links, file, onOpen }: HeroProps) => {
 
 type RailProps = { title: string; children: ReactNode }
 
-/** A titled row the remote moves along, scrolled as the focus moves. */
+// A titled row the remote moves along, scrolled as the focus moves.
 const Rail = ({ title, children }: RailProps) => {
   const styles = useStyles()
   return (
@@ -277,7 +277,7 @@ const Rail = ({ title, children }: RailProps) => {
 
 type CardRowProps = { title: string; cards: ShelfCard[]; onOpen: Opens }
 
-/** A row of cards the remote moves along, under its heading. */
+// A row of cards the remote moves along, under its heading.
 const CardRow = ({ title, cards, onOpen }: CardRowProps) => (
   <Rail title={title}>
     {cards.map((card) => (
@@ -329,13 +329,13 @@ const Versions = ({ versions, onOpen }: VersionsProps) => {
 
 type PersonProps = { person: PersonCard }
 
-/** A person the remote can move to, so the row scrolls along with the focus. */
+// A person the remote can move to, so the row scrolls along with the focus.
 const Person = ({ person }: PersonProps) => {
   const { settle } = useOpeningFocus()
   const styles = useStyles()
   const [isFocused, setFocused] = useState(false)
   return (
-    /*
+    /**
      * Deliberately inert until the app has a person page: it takes the focus only so the
      * remote can move along the row and scroll it.
      */
@@ -417,7 +417,7 @@ const ItemLayout = ({ page, actions, links, isPlayPending, onOpen }: ItemLayoutP
   )
 }
 
-/** Menu goes back on a TV, so the notice is its line, with only the way Home above it. */
+// Menu goes back on a TV, so the notice is its line, with only the way Home above it.
 const ItemNotice = ({ notice }: ItemNoticeProps) => {
   const styles = useStyles()
   return (
@@ -430,7 +430,7 @@ const ItemNotice = ({ notice }: ItemNoticeProps) => {
   )
 }
 
-/** An item's page on a TV. */
+// An item's page on a TV.
 export const focusItem: ItemKit = { ItemLayout, ItemNotice }
 
 const useStyles = themedStyles((colours) =>

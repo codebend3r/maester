@@ -7,11 +7,11 @@ import { FocusButton } from '@/ui/FocusButton'
 
 type QueueButtonProps = {
   tracksOf: () => Promise<readonly Track[]>
-  /** What the toast says once the tracks are queued. */
+  // What the toast says once the tracks are queued.
   queued: string
 }
 
-/** An album's or a playlist's Queue: its tracks after what plays, said in a toast. */
+// An album's or a playlist's Queue: its tracks after what plays, said in a toast.
 export function QueueButton({ tracksOf, queued }: QueueButtonProps) {
   const addToQueue = useAudioQueue((store) => store.addToQueue)
   const toast = useToast((state) => state.show)

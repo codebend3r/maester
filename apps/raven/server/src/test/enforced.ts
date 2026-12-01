@@ -300,7 +300,7 @@ type PathOfProps = {
   params?: Record<string, number | string>
 }
 
-/** `path` with each `:name` filled from `params`, else with `1`. */
+// `path` with each `:name` filled from `params`, else with `1`.
 export const pathOf = ({ route, params = {} }: PathOfProps): string =>
   route.path
     .split('/')
@@ -313,11 +313,11 @@ type WithTicketProps = {
   ticket: string
 }
 
-/** `route`'s path with a media ticket in `?t=`, as the media plane is asked for it. */
+// `route`'s path with a media ticket in `?t=`, as the media plane is asked for it.
 export const withTicket = ({ route, params, ticket }: WithTicketProps): string =>
   `${pathOf({ route, params })}?${MEDIA_TICKET_PARAM}=${ticket}`
 
-/** The session the first video playlist URI in `text` names, or '' when it names none. */
+// The session the first video playlist URI in `text` names, or '' when it names none.
 export const hlsSessionIn = (text: string): string => {
   const pattern = HLS_PATHS.video
     .replace('.', '\\.')
@@ -326,7 +326,7 @@ export const hlsSessionIn = (text: string): string => {
   return new RegExp(pattern).exec(text)?.[1] ?? ''
 }
 
-/** Who a request comes from, by the account its token names, or none. */
+// Who a request comes from, by the account its token names, or none.
 export const CALLER_KINDS = {
   anonymous: 'anonymous',
   unverified: 'unverified',
@@ -340,7 +340,7 @@ export const CALLER_KINDS = {
 
 export type CallerKind = (typeof CALLER_KINDS)[keyof typeof CALLER_KINDS]
 
-/** How a caller's token travels: the Authorization header, or the web's session cookie. */
+// How a caller's token travels: the Authorization header, or the web's session cookie.
 export const TOKEN_CARRIERS = { bearer: 'bearer', cookie: 'cookie' } as const
 
 const CALLER_IDS = {
@@ -361,7 +361,7 @@ type HeadersForProps = {
   via: (typeof TOKEN_CARRIERS)[keyof typeof TOKEN_CARRIERS]
 }
 
-/** The headers `caller` sends, with a freshly minted token carried `via` Bearer or the cookie. */
+// The headers `caller` sends, with a freshly minted token carried `via` Bearer or the cookie.
 export const headersFor = async ({
   fixture,
   caller,
@@ -374,7 +374,7 @@ export const headersFor = async ({
     : { [AUTH_HEADERS.cookie]: authCookie({ token }) }
 }
 
-/** An injected response, as far as `outcomeOf` reads it. */
+// An injected response, as far as `outcomeOf` reads it.
 type Answered = {
   statusCode: number
   headers: Record<string, unknown>
@@ -386,7 +386,7 @@ type OutcomeOfProps = {
   response: Answered
 }
 
-/** What a response says about who may have it: its status, its refusal, and how it may be cached. */
+// What a response says about who may have it: its status, its refusal, and how it may be cached.
 export const outcomeOf = ({
   response,
 }: OutcomeOfProps): {
@@ -407,7 +407,7 @@ export const outcomeOf = ({
   }
 }
 
-/** The movies library `createEnforcedApp` makes. */
+// The movies library `createEnforcedApp` makes.
 const LIBRARY_NAME = 'Enforced'
 
 const MATRIX = { id: 603, title: 'The Matrix', released: '1999-03-31' } as const
@@ -424,30 +424,30 @@ const ANDOR: FakeShow = {
   },
 }
 
-/** What the fake TMDB knows: The Matrix, and the first two episodes of Andor. */
+// What the fake TMDB knows: The Matrix, and the first two episodes of Andor.
 export const ENFORCED_TITLES = { movies: [MATRIX], shows: [ANDOR] }
 
 type CreateEnforcedAppProps = {
   root: string
   fixture: AuthFixture
   libraryPin?: string | null
-  /** RAVEN_MEDIA_SECRET, for a test that needs a legacy ticket to offer. */
+  // RAVEN_MEDIA_SECRET, for a test that needs a legacy ticket to offer.
   mediaSecret?: Buffer | null
-  /** RAVEN_MEDIA_ORIGINS, as the server reads them. */
+  // RAVEN_MEDIA_ORIGINS, as the server reads them.
   mediaOrigins?: readonly MediaOrigin[]
-  /** How often open SSE and media responses are checked again; a minute when left out. */
+  // How often open SSE and media responses are checked again; a minute when left out.
   accessRecheckMs?: number
-  /** How long The Matrix runs, for a test that saves a spot further in than a second. */
+  // How long The Matrix runs, for a test that saves a spot further in than a second.
   movieSeconds?: number
-  /** Answers for ListenBrainz and Last.fm, and the Last.fm keys the server holds, for the scrobbling tests. */
+  // Answers for ListenBrainz and Last.fm, and the Last.fm keys the server holds, for the scrobbling tests.
   scrobbling?: { fetch: MetadataFetch; lastFm: LastFmKeys | null }
-  /** How long a membership answer is reused; 5 s when left out. */
+  // How long a membership answer is reused; 5 s when left out.
   membershipTtlMs?: number
 }
 
 type ScrobblingOrTmdbProps = { scrobbling: MetadataFetch; tmdb: MetadataFetch }
 
-/** The fake TMDB, with the scrobbling services' calls sent to their own fakes. */
+// The fake TMDB, with the scrobbling services' calls sent to their own fakes.
 const scrobblingOrTmdb =
   ({ scrobbling, tmdb }: ScrobblingOrTmdbProps): MetadataFetch =>
   (request) =>
@@ -521,7 +521,7 @@ export const createEnforcedApp = async ({
   return { app, mediaDir, ownerApi, ids: { library: library.id, video: video.id, item } }
 }
 
-/** Where `addShow` finds Andor's season, and its two episodes in order. */
+// Where `addShow` finds Andor's season, and its two episodes in order.
 export type ShowIds = { library: number; show: number; season: number; episodes: [number, number] }
 
 type AddShowProps = {
@@ -563,7 +563,7 @@ export const addShow = async ({ root, enforced }: AddShowProps): Promise<ShowIds
   return { library: library.id, show: entry.show.id, season: firstSeason.id, episodes: [one, two] }
 }
 
-/** Where `addMusic` finds its one album, the album's artist and its two tracks. */
+// Where `addMusic` finds its one album, the album's artist and its two tracks.
 export type MusicIds = {
   library: number
   album: number
@@ -615,7 +615,7 @@ export const addMusic = async ({ root, enforced }: AddMusicProps): Promise<Music
   }
 }
 
-/** The movies library's two extras: a file no movie matches, and a second file of The Matrix. */
+// The movies library's two extras: a file no movie matches, and a second file of The Matrix.
 export type LeftoverIds = { unmatched: number; duplicate: number }
 
 const LEFTOVER_FILES = {
@@ -672,7 +672,7 @@ type MintedTicketProps = {
   headers: Record<string, string>
 }
 
-/** The ticket `route` mints for media `id` with `headers`: an account ticket, or the legacy one. */
+// The ticket `route` mints for media `id` with `headers`: an account ticket, or the legacy one.
 export const mintedTicket = async ({
   app,
   route = ROUTES.accountTicket,
@@ -710,7 +710,7 @@ export const pinMoves = ({ enforced, fixture, pin }: PinMovesProps) => {
 
   type UnlockProps = { headers: Record<string, string> }
 
-  /** `headers` with the unlock cookie the PIN earns them, and when that unlock lapses. */
+  // `headers` with the unlock cookie the PIN earns them, and when that unlock lapses.
   const unlock = async ({ headers }: UnlockProps) => {
     const response = await app.inject({
       method: ROUTES.unlock.method,
@@ -727,7 +727,7 @@ export const pinMoves = ({ enforced, fixture, pin }: PinMovesProps) => {
 
   type RelockProps = { headers: Record<string, string> }
 
-  /** Locks the PIN again with `headers`, as the Lock button does. */
+  // Locks the PIN again with `headers`, as the Lock button does.
   const relock = async ({ headers }: RelockProps): Promise<void> => {
     const response = await app.inject({
       method: ROUTES.relock.method,
@@ -739,7 +739,7 @@ export const pinMoves = ({ enforced, fixture, pin }: PinMovesProps) => {
 
   type SetLockedProps = { isLocked: boolean }
 
-  /** Locks or opens the movies library as the owner, past the PIN, as its settings are changed. */
+  // Locks or opens the movies library as the owner, past the PIN, as its settings are changed.
   const setLocked = async ({ isLocked }: SetLockedProps): Promise<void> => {
     const bearer = await headersFor({
       fixture,

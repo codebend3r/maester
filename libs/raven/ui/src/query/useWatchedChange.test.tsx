@@ -80,7 +80,7 @@ describe('useWatchedChange', () => {
     await waitFor(() => expect(seen).toEqual([1, 0]))
   })
 
-  /** What pressing a toggle in `state` over show 40 sends. */
+  // What pressing a toggle in `state` over show 40 sends.
   const sentBy = async (state: WatchedState) => {
     spy.mockImplementation(async () => undefined)
     const targets = change({ id: 40, watched: true }).targets

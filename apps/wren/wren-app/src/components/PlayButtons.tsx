@@ -3,7 +3,7 @@ import { BUTTON_VARIANTS, Button } from '@/ui/Button'
 
 type PlayButtonsProps = { onPlay: () => void; onShuffle: () => void }
 
-/** Play and Shuffle side by side at equal width, for an album or a playlist. */
+// Play and Shuffle side by side at equal width, for an album or a playlist.
 export function PlayButtons({ onPlay, onShuffle }: PlayButtonsProps) {
   return (
     <>

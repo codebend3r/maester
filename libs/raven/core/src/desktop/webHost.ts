@@ -7,21 +7,21 @@ import { object, oneOf, literal } from '@/schema'
  */
 export const WEB_HOST_PORT = 47484
 
-/** The one `Host` the web host answers; any other is refused, which blocks DNS rebinding. */
+// The one `Host` the web host answers; any other is refused, which blocks DNS rebinding.
 export const WEB_HOST = `localhost:${WEB_HOST_PORT}` as const
 
-/** The page's origin: `localhost` rather than `127.0.0.1`, so it is a secure context. */
+// The page's origin: `localhost` rather than `127.0.0.1`, so it is a secure context.
 export const PAGE_ORIGIN = `http://${WEB_HOST}` as const
 
-/** The `error` of the web host's HTTP 502 answer to `/api` when the server cannot be reached. */
+// The `error` of the web host's HTTP 502 answer to `/api` when the server cannot be reached.
 export const WEB_HOST_ERRORS = { serverUnreachable: 'server_unreachable' } as const
 
-/** The body of the web host's 502 when it could not reach the server. */
+// The body of the web host's 502 when it could not reach the server.
 const isServerUnreachableBody = object({
   error: literal(WEB_HOST_ERRORS.serverUnreachable),
 })
 
-/** What a proxy in front of the server answers when it cannot reach it. */
+// What a proxy in front of the server answers when it cannot reach it.
 const GATEWAY_STATUSES = { badGateway: 502, unavailable: 503, timeout: 504 } as const
 
 const isGatewayStatus = oneOf(Object.values(GATEWAY_STATUSES))
@@ -38,7 +38,7 @@ type IsUnreachableAnswerProps = { status: number; body: unknown }
 export const isUnreachableAnswer = ({ status, body }: IsUnreachableAnswerProps): boolean =>
   isServerUnreachableBody(body) || (isGatewayStatus(status) && body === null)
 
-/** Raven's own pages, which a browser does not have. */
+// Raven's own pages, which a browser does not have.
 export const DESKTOP_PATHS = {
   downloads: '/downloads',
   play: '/play/:fileId',

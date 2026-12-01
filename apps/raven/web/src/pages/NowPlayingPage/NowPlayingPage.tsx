@@ -46,7 +46,7 @@ import { COMMON_COPY } from '@/lib/copy'
 
 type QueueControlsProps = TrailProps
 
-/** A queued row's controls: up one place, and out of the queue. */
+// A queued row's controls: up one place, and out of the queue.
 const QueueControls = ({ index }: QueueControlsProps) => {
   const move = useAudioQueue((store) => store.move)
   const remove = useAudioQueue((store) => store.remove)
@@ -69,12 +69,12 @@ const QueueControls = ({ index }: QueueControlsProps) => {
   )
 }
 
-/** Where the track is as a skip is pressed, read then rather than on every tick. */
+// Where the track is as a skip is pressed, read then rather than on every tick.
 const positionNow = (): number => useAudioQueue.getState().position
 
 type BookControlsProps = { chapters: readonly Chapter[] }
 
-/** An audiobook's own controls: the chapter before and after, and how fast it reads. */
+// An audiobook's own controls: the chapter before and after, and how fast it reads.
 const BookControls = ({ chapters }: BookControlsProps) => {
   const speedId = useId()
   const seekTo = useAudioQueue((store) => store.seekTo)
@@ -138,7 +138,7 @@ const EXTRAS_HEADINGS = {
 
 type ExtrasViewOfProps = { track: Track; isAudiobook: boolean; chapters: readonly Chapter[] }
 
-/** What the second tab holds: an audiobook's chapters, or a song's lyrics. */
+// What the second tab holds: an audiobook's chapters, or a song's lyrics.
 const extrasViewOf = ({
   track,
   isAudiobook,
@@ -148,7 +148,7 @@ const extrasViewOf = ({
   return { key: EXTRAS_VIEW_KEYS.lyrics, props: { trackId: track.id } }
 }
 
-/** The page when nothing plays: its title over a line on how to start something. */
+// The page when nothing plays: its title over a line on how to start something.
 const NothingPlaying = () => {
   const titleId = useId()
   const links = useMusicLinks()
@@ -165,7 +165,7 @@ const NothingPlaying = () => {
 
 type PaneProps = { track: Track; extras: ViewOf<ExtrasViewProps> }
 
-/*
+/**
  * The queue's pane: how much is queued, the modes that change what plays next (shuffle, repeat)
  * and Clear, over the queue itself, each track playable, removable or moved up.
  */
@@ -220,7 +220,7 @@ const QueuePane = () => {
   )
 }
 
-/** The other pane: a song's lyrics, or an audiobook's chapters. */
+// The other pane: a song's lyrics, or an audiobook's chapters.
 const ExtrasPane = ({ track, extras }: PaneProps) => (
   <KeyedView<ExtrasViewProps> key={track.id} views={EXTRAS_VIEWS} view={extras} />
 )
@@ -365,7 +365,7 @@ const NOW_PLAYING_VIEWS = {
 
 type NowPlayingViewOfProps = { track: Track | null }
 
-/** Which view the page shows: nothing playing, or the track that is. */
+// Which view the page shows: nothing playing, or the track that is.
 const nowPlayingViewOf = ({ track }: NowPlayingViewOfProps): ViewOf<NowPlayingViewProps> => {
   if (track === null) return { key: NOW_PLAYING_VIEW_KEYS.empty, props: {} }
   return { key: NOW_PLAYING_VIEW_KEYS.playing, props: { track } }

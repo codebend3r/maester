@@ -95,7 +95,7 @@ describe('mediaPlanePaths', () => {
 })
 
 describe('registerMediaPlaneHook', () => {
-  /** A route whose vary is already set when the hook runs, as compression or a controller would leave it. */
+  // A route whose vary is already set when the hook runs, as compression or a controller would leave it.
   const varyOf = async (
     existing: string | null,
   ): Promise<string | number | string[] | undefined> => {

@@ -16,7 +16,7 @@ type EventuallyProps = {
   ms?: number
 }
 
-/** Resolves once `check` holds, polling, or fails after `ms`. */
+// Resolves once `check` holds, polling, or fails after `ms`.
 const eventually = async ({ check, ms = 5_000 }: EventuallyProps): Promise<void> => {
   const until = Date.now() + ms
   const poll = async (): Promise<void> => {
@@ -103,7 +103,7 @@ describe('watching folder by folder on a slow share', () => {
 
   type BlockProps = { ms: number }
 
-  /** Holds the thread as a watch over a network share does while the system sets it up. */
+  // Holds the thread as a watch over a network share does while the system sets it up.
   const block = ({ ms }: BlockProps): void => {
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
   }

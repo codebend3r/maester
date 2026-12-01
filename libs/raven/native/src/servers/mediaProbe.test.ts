@@ -7,12 +7,12 @@ import { LAN, mediaServer } from '@/test/mediaServer'
 
 const PING = mediaServer({}).api.pingUrl({ origin: LAN })
 
-/** A route the app never calls: the server's folder browser, which is the owner's. */
+// A route the app never calls: the server's folder browser, which is the owner's.
 const SCAN = `${LAN.url}/api/fs/browse`
 
 type Sent = { url: string; credentials: string; isAborted: () => boolean }
 
-/** A clock that reads `times` in turn, the last one standing for every read after it. */
+// A clock that reads `times` in turn, the last one standing for every read after it.
 const clockOf = (times: readonly number[]) => {
   let reads = 0
   return () => {

@@ -28,7 +28,7 @@ type AlbumCardProps = Pick<Pictures, 'headersFor'> & {
   album: AlbumSummary
 }
 
-/** An album as a card: its cover, its title, and its artists and release date under it, as the web's. */
+// An album as a card: its cover, its title, and its artists and release date under it, as the web's.
 export const albumCard = ({ api, headersFor, album }: AlbumCardProps): ShelfCard => ({
   key: albumEntryKey(album),
   title: album.title,
@@ -57,7 +57,7 @@ type AlbumSectionsOfProps = Pick<AlbumCardProps, 'api' | 'headersFor'> & {
   albums: readonly AlbumSummary[]
 }
 
-/** A music library's one run of cards: its albums in the order listed. */
+// A music library's one run of cards: its albums in the order listed.
 export const albumSectionsOf = ({ api, headersFor, albums }: AlbumSectionsOfProps): GridSection[] =>
   albums.length === 0
     ? []
@@ -101,7 +101,7 @@ type TrackCoverOfProps = Pick<AlbumCardProps, 'api' | 'headersFor'> & {
   track: Pick<Track, 'albumId' | 'album'>
 }
 
-/** The cover of the album a track is on, as Now Playing and the bar draw it. */
+// The cover of the album a track is on, as Now Playing and the bar draw it.
 export const trackCoverOf = ({ api, headersFor, track }: TrackCoverOfProps): Picture | null =>
   pictureAt({
     uri: api.albumCoverUrl({ albumId: track.albumId, coverVersion: track.album.coverVersion }),
@@ -110,7 +110,7 @@ export const trackCoverOf = ({ api, headersFor, track }: TrackCoverOfProps): Pic
 
 type ArtistCardProps = { artist: Artist }
 
-/** An artist as a row of the Artists page: their name, and how many albums and tracks are theirs. */
+// An artist as a row of the Artists page: their name, and how many albums and tracks are theirs.
 export const artistCard = ({ artist }: ArtistCardProps): ShelfCard => ({
   key: `artist:${artist.id}`,
   title: artist.name,
@@ -128,11 +128,11 @@ export const artistCard = ({ artist }: ArtistCardProps): ShelfCard => ({
 
 type RowsSectionOfProps = { key: string; cards: ShelfCard[] }
 
-/** A list page's one untitled run of rows, or none for no cards. */
+// A list page's one untitled run of rows, or none for no cards.
 const rowsSectionOf = ({ key, cards }: RowsSectionOfProps): GridSection[] =>
   cards.length === 0 ? [] : [{ key, title: null, count: null, shape: CARD_SHAPES.poster, cards }]
 
-/** A music library's Artists page: one run of rows, by name as the server lists them. */
+// A music library's Artists page: one run of rows, by name as the server lists them.
 export const artistListSectionsOf = (artists: readonly Artist[]): GridSection[] =>
   rowsSectionOf({
     key: SECTION_KEYS.artists,
@@ -141,7 +141,7 @@ export const artistListSectionsOf = (artists: readonly Artist[]): GridSection[] 
 
 type PlaylistCardProps = { playlist: PlaylistSummary }
 
-/** A playlist as a row of the Playlists page: its name, and its tracks and length. */
+// A playlist as a row of the Playlists page: its name, and its tracks and length.
 export const playlistCard = ({ playlist }: PlaylistCardProps): ShelfCard => ({
   key: `playlist:${playlist.id}`,
   title: playlist.name,
@@ -154,7 +154,7 @@ export const playlistCard = ({ playlist }: PlaylistCardProps): ShelfCard => ({
   target: { kind: ROUTE_TARGETS.playlist, playlistId: playlist.id },
 })
 
-/** The account's playlists as one run of rows, most recently changed first, as the server lists them. */
+// The account's playlists as one run of rows, most recently changed first, as the server lists them.
 export const playlistSectionsOf = (playlists: readonly PlaylistSummary[]): GridSection[] =>
   rowsSectionOf({
     key: SECTION_KEYS.playlists,

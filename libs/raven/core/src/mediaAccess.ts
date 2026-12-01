@@ -4,10 +4,10 @@ import {
   MEDIA_TICKET_SECONDS,
 } from '@/contract'
 
-/** How long after it was read a client renews a server's shared media ticket, six hours long. */
+// How long after it was read a client renews a server's shared media ticket, six hours long.
 const MEDIA_TICKET_RENEW_MS = (MEDIA_TICKET_SECONDS - MEDIA_TICKET_REFRESH_SECONDS) * 1000
 
-/** Two fifths of an account ticket's life, two of its five minutes, so a renewal lands well inside it. */
+// Two fifths of an account ticket's life, two of its five minutes, so a renewal lands well inside it.
 const ACCOUNT_TICKET_RENEW_MS = (ACCOUNT_TICKET_SECONDS * 1000 * 2) / 5
 
 /**
@@ -32,7 +32,7 @@ export const ticketRenewAt = ({ readAt }: TicketRenewAtProps): number => readAt 
  */
 export const MEDIA_PROBE_TIMEOUT_MS = 6000
 
-/** Why a client cannot reach a video's media. */
+// Why a client cannot reach a video's media.
 export const ACCESS_REFUSALS = {
   locked: 'locked',
   unreachable: 'unreachable',
@@ -43,5 +43,5 @@ export const ACCESS_REFUSALS = {
 
 export type AccessRefusalReason = (typeof ACCESS_REFUSALS)[keyof typeof ACCESS_REFUSALS]
 
-/** A video's media out of reach: why, and the words a viewer reads. */
+// A video's media out of reach: why, and the words a viewer reads.
 export type AccessRefusal = { ok: false; reason: AccessRefusalReason; message: string }

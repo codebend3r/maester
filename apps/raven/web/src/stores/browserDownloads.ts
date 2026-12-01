@@ -3,7 +3,7 @@ import type { BrowserDownloads } from '@/browserDownloads/engine'
 import { keptInStorage, STORE_KEYS } from '@/stores/storage'
 
 type BrowserDownloadsState = {
-  /** The browser's own downloads, set once before the first render; null inside Raven or where the browser cannot keep any. */
+  // The browser's own downloads, set once before the first render; null inside Raven or where the browser cannot keep any.
   engine: BrowserDownloads | null
   /**
    * The account that last signed in here. With no server a session cannot be renewed, so its

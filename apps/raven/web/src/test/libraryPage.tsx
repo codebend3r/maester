@@ -3,13 +3,13 @@ import { Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { LibraryPage } from '@/pages/LibraryPage/LibraryPage'
 import { renderWithProviders } from '@/test/render'
 
-/** Stands in for the player: says which video the page went to. */
+// Stands in for the player: says which video the page went to.
 const Watching = () => <p>Watching {useParams().id}</p>
 
-/** Stands in for an item's page, where a test puts the page behind the library. */
+// Stands in for an item's page, where a test puts the page behind the library.
 const Item = () => <p>Item {useParams().id}</p>
 
-/** Prints where the page is, path and query string, so a test can read where it went and what it wrote there. */
+// Prints where the page is, path and query string, so a test can read where it went and what it wrote there.
 const Address = () => {
   const { pathname, search } = useLocation()
   return <p data-testid="address">{`${pathname}${search}`}</p>

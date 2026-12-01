@@ -16,7 +16,7 @@ describe('MatchFactsCache', () => {
   })
 
   type SetUpProps = {
-    /** A path whose calls wait until `until` settles. */
+    // A path whose calls wait until `until` settles.
     held?: { path: string; until: Promise<void> }
   }
 

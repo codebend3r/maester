@@ -19,7 +19,7 @@ const NAS: AppServer = {
 }
 const NEW_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
 
-/** `count` well-formed servers, each with its own id and origin. */
+// `count` well-formed servers, each with its own id and origin.
 const serversOf = (count: number): AppServer[] =>
   Array.from({ length: count }, (_, n) => ({
     id: `0f8fad5b-d9cb-469f-a165-${String(n).padStart(12, '0')}`,

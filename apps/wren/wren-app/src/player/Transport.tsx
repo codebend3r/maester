@@ -14,12 +14,12 @@ import { useWrenTheme } from '@/theme/wrenTheme'
 import { PLAYER_SIZES, SIZE, SPACE } from '@/theme/wrenTokens'
 import { IconButton } from '@/ui/IconButton'
 
-/** How much of Play's circle its glyph fills: well over half, past the 26 the other buttons stop at. */
+// How much of Play's circle its glyph fills: well over half, past the 26 the other buttons stop at.
 const PLAY_GLYPH_SHARE = 0.7
 
 type PlayButtonProps = { size: number; isLifted: boolean }
 
-/** Play or Pause, a circle filled in the text colour. */
+// Play or Pause, a circle filled in the text colour.
 function PlayButton({ size, isLifted }: PlayButtonProps) {
   const { colors } = useWrenTheme()
   const isPlaying = useAudioQueue(isPlayingOf)
@@ -47,7 +47,7 @@ const STEP_SPECS = {
 
 type StepButtonProps = { step: Step; size: number }
 
-/** Previous, back to the song before or the start of this one, or Next. */
+// Previous, back to the song before or the start of this one, or Next.
 function StepButton({ step, size }: StepButtonProps) {
   const { colors } = useWrenTheme()
   const onPress = useAudioQueue((store) => store[step])
@@ -56,13 +56,13 @@ function StepButton({ step, size }: StepButtonProps) {
 }
 
 type TransportSizes = {
-  /** Play or Pause's circle. */
+  // Play or Pause's circle.
   play: number
-  /** Previous's and Next's. */
+  // Previous's and Next's.
   step: number
-  /** Whether Play rides above the row, as the player bar's does. */
+  // Whether Play rides above the row, as the player bar's does.
   isPlayLifted: boolean
-  /** The gap between the three buttons, which sit together in the middle of their row. */
+  // The gap between the three buttons, which sit together in the middle of their row.
   gap: number
 }
 

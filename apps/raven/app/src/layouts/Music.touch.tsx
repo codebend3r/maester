@@ -5,7 +5,7 @@ import { NowPlayingLayout } from '@/layouts/NowPlayingLayout.touch'
 import { NowPlayingStrip } from '@/layouts/NowPlayingStrip.touch'
 import { NewPlaylistButton, PlaylistLayout } from '@/layouts/PlaylistLayout.touch'
 
-/** The music pages under the thumb, each in a module of its own over the shared parts. */
+// The music pages under the thumb, each in a module of its own over the shared parts.
 export const touchMusic: MusicKit = {
   AlbumLayout,
   NowPlayingLayout,

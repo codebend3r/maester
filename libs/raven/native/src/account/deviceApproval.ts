@@ -5,21 +5,21 @@ import {
   scannedDeviceCode,
 } from '@raven/core'
 
-/*
+/**
  * Approving the code a TV shows, from a phone or a tablet signed in: the code typed or read off
  * the TV by the camera, the lookup of the device it belongs to and the approval itself. Core
  * holds the states (`deviceApprovalStateOf`); this is what the device apps add around them.
  */
 
-/** What an approve screen shows: where the approval stands, or the camera while it looks for the code. */
+// What an approve screen shows: where the approval stands, or the camera while it looks for the code.
 export const DEVICE_APPROVAL_VIEWS = { ...DEVICE_APPROVAL_STATES, scan: 'scan' } as const
 
 export type DeviceApprovalView = (typeof DEVICE_APPROVAL_VIEWS)[keyof typeof DEVICE_APPROVAL_VIEWS]
 
-/** The account's two calls about a TV's code, which `accountServersFor` answers. */
+// The account's two calls about a TV's code, which `accountServersFor` answers.
 export type DeviceApprover = Pick<AccountDataClient, 'deviceSignInRequest' | 'approveDeviceSignIn'>
 
-/** The code an approve screen holds, and whether the camera is looking for one. */
+// The code an approve screen holds, and whether the camera is looking for one.
 export type CodeEntry = { code: string | null; isScanning: boolean }
 
 export const NO_CODE: CodeEntry = { code: null, isScanning: false }
@@ -31,7 +31,7 @@ export const CODE_ACTIONS = {
   type: 'type',
 } as const
 
-/** What the viewer did: typed a code, the camera read something, or they opened or left the camera. */
+// What the viewer did: typed a code, the camera read something, or they opened or left the camera.
 export type CodeAction =
   | { kind: typeof CODE_ACTIONS.typed; text: string }
   | { kind: typeof CODE_ACTIONS.scanned; text: string }
@@ -64,12 +64,12 @@ export const codeEntryAfter = ({ entry, action }: CodeEntryAfterProps): CodeEntr
   }
 }
 
-/** The query that asks which device a code belongs to. */
+// The query that asks which device a code belongs to.
 const DEVICE_REQUEST_KEY = 'device-sign-in'
 
 type DeviceRequestQueryOfProps = {
   approver: DeviceApprover
-  /** Who is signed in, which keys the answer; null while the session is still on its way. */
+  // Who is signed in, which keys the answer; null while the session is still on its way.
   userId: string | null
   code: string | null
 }

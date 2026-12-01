@@ -12,13 +12,13 @@ import { type StateStorage, createJSONStorage, persist } from 'zustand/middlewar
 
 type RecentSearchesState = {
   recents: RecentSearch[]
-  /** Remembers a search submitted, or the artist or album a search opened. */
+  // Remembers a search submitted, or the artist or album a search opened.
   remember: (recent: RecentSearch) => void
   forget: (key: string) => void
   clear: () => void
 }
 
-/** Search's recent searches on this device, persisted to AsyncStorage and guarded when read. */
+// Search's recent searches on this device, persisted to AsyncStorage and guarded when read.
 export const useRecentSearches = create<RecentSearchesState>()(
   persist(
     (set) => ({
@@ -43,7 +43,7 @@ export const useRecentSearches = create<RecentSearchesState>()(
 
 type ConfigureRecentSearchesProps = { storage: StateStorage }
 
-/** Gives the recent searches their storage, AsyncStorage in the app, and reads them back from it. */
+// Gives the recent searches their storage, AsyncStorage in the app, and reads them back from it.
 export const configureRecentSearches = async ({ storage }: ConfigureRecentSearchesProps) => {
   await loadPersisted({ store: useRecentSearches, storage })
 }

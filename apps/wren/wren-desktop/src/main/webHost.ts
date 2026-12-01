@@ -9,7 +9,7 @@ import {
 
 const HEAD_END = '</head>'
 
-/** What the page loads beyond its own files: nothing; its covers and music come through `/api`. */
+// What the page loads beyond its own files: nothing; its covers and music come through `/api`.
 export const WREN_POLICY_SOURCES = {
   images: [],
   media: [],
@@ -40,7 +40,7 @@ export const taggedPage = ({ html, serverOrigin }: TaggedPageProps): string => {
 
 type CreateWrenHostHandlerProps = {
   root: string
-  /** The raven `/api` goes to. */
+  // The raven `/api` goes to.
   serverOrigin: string
   readFile: (path: string) => Promise<Uint8Array>
   timers: Timers

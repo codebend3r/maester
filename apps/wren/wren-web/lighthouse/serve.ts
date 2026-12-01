@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { serveLighthouse } from '@tooling/web/lighthouse'
 
-/*
+/**
  * Wren's two pages for Lighthouse CI, served by `serveLighthouse` (`@tooling/web/lighthouse`),
  * which says how they are served: the sign-in page, and Home over the Lighthouse fixture's music
  * library. Ports of their own, so neither is ever raven's. The floors in lighthouserc.json start

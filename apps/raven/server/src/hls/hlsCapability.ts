@@ -10,14 +10,14 @@ import { type DeploySlot, markedBySlot } from '@/deploy/deploySlot'
  */
 export const HLS_CAPABILITY_PREFIX = 'hls.'
 
-/** 256 random bits, as an account ticket has. */
+// 256 random bits, as an account ticket has.
 const CAPABILITY_BYTES = 32
 
-/** 32 bytes in base64url without padding. */
+// 32 bytes in base64url without padding.
 const CAPABILITY_BODY = /^[A-Za-z0-9_-]{43}$/
 
 type MintCapabilityProps = {
-  /** The instance's slot, whose mark the capability starts with; null marks none. */
+  // The instance's slot, whose mark the capability starts with; null marks none.
   slot: DeploySlot | null
 }
 

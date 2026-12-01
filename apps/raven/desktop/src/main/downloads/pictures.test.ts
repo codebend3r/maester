@@ -42,7 +42,7 @@ const pictureIdOf = (n: number): string => `10000000-0000-4000-8000-${String(n).
 
 const MOVIES = { id: 1, name: 'Library', isPrivate: false }
 
-/** An episode of the show as a `downloads.json` from before libraries and pictures holds it. */
+// An episode of the show as a `downloads.json` from before libraries and pictures holds it.
 const entryFromBefore = (n: number): DownloadEntry => ({
   downloadId: idOf(n),
   serverId: SERVER_ID,
@@ -65,7 +65,7 @@ const entryFromBefore = (n: number): DownloadEntry => ({
 
 type EpisodeForProps = { n: number; overrides?: Partial<DownloadEntry> }
 
-/** The episode filed under its library and its show, as a confirmation files it. */
+// The episode filed under its library and its show, as a confirmation files it.
 const episodeFor = ({ n, overrides = {} }: EpisodeForProps): DownloadEntry => ({
   ...entryFromBefore(n),
   library: MOVIES,
@@ -129,7 +129,7 @@ const memoryStore = (initial: DownloadsState): DownloadsStore => {
 type SetupProps = {
   entries?: DownloadEntry[]
   replies?: Record<string, Reply>
-  /** What the server answers each picture's address; one it has no answer for is a 404. */
+  // What the server answers each picture's address; one it has no answer for is a 404.
   served?: Record<string, Picture>
   disk?: Record<string, number>
   isSignedIn?: boolean

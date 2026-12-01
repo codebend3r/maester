@@ -20,7 +20,7 @@ type ApiRequest = { path: string; authorization: string | null }
 
 type Answer = (request: ApiRequest) => Promise<unknown>
 
-/** A server that has not replied yet. */
+// A server that has not replied yet.
 export const unanswered = (): Promise<never> => new Promise(() => undefined)
 
 export const authorizations = (requests: readonly ApiRequest[]): (string | null)[] =>
@@ -31,7 +31,7 @@ type ExpectEveryCallAsProps = {
   account: TestAccount
 }
 
-/** At least one call went out, and every one carried `account`'s token. */
+// At least one call went out, and every one carried `account`'s token.
 export const expectEveryCallAs = ({ requests, account }: ExpectEveryCallAsProps): void => {
   expect(new Set(authorizations(requests))).toEqual(new Set([bearerOf(account)]))
 }
@@ -76,7 +76,7 @@ export const useRecordedApi = () => {
 
 type SignInThroughProps = { account: TestAccount }
 
-/** Signs `account` in through a fake Supabase client, which can then switch the browser to another. */
+// Signs `account` in through a fake Supabase client, which can then switch the browser to another.
 export const signInThrough = async ({ account }: SignInThroughProps) => {
   const fake = fakeAuthClient({ session: fakeSession(account) })
   useAuthSession

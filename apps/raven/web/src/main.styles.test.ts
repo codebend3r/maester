@@ -57,7 +57,7 @@ test('shared emitted CSS keeps Button defaults before Player overrides', async (
   expectPlayerOverridesAfterPrimitives(css)
 })
 
-/** The `type` of a file the bundle emits that is not a chunk of code. */
+// The `type` of a file the bundle emits that is not a chunk of code.
 const OUTPUT_TYPES = { asset: 'asset' } as const
 
 type Emitted = { fileName: string; text: string }
@@ -80,10 +80,10 @@ const built: Promise<readonly Emitted[]> = build({
     ),
 )
 
-/** The stylesheets `index.html` names, which load before the app renders: every page's shared primitives. */
+// The stylesheets `index.html` names, which load before the app renders: every page's shared primitives.
 const FIRST_STYLESHEETS = /href="\/(assets\/[^"]+\.css)"/g
 
-/** ItemHeader's back link over a backdrop, which overrides the shared Button's quiet look. */
+// ItemHeader's back link over a backdrop, which overrides the shared Button's quiet look.
 const ITEM_HEADER_BACK = /\._back_[\w-]+\{[^}]*background:var\(--color-night-glass\)/
 
 test('web emitted CSS keeps shared Button defaults first, and host overrides in what loads after', async () => {

@@ -6,7 +6,7 @@ import { FAVOURITE_OUTCOMES, type FavouriteOutcome } from '@/media/favouriteOutc
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 import { MusicRepository } from '@/music/musicRepository'
 
-/** The two music favourite tables, each keyed by the account and the id of what it marks. */
+// The two music favourite tables, each keyed by the account and the id of what it marks.
 const FAVOURITE_TABLES = {
   album: { table: 'album_favourites', key: 'album_id' },
   artist: { table: 'artist_favourites', key: 'artist_id' },
@@ -14,7 +14,7 @@ const FAVOURITE_TABLES = {
 
 type FavouriteTable = (typeof FAVOURITE_TABLES)[keyof typeof FAVOURITE_TABLES]
 
-/** Whether an artist counted over some libraries is credited on anything in them. */
+// Whether an artist counted over some libraries is credited on anything in them.
 const isCredited = (artist: Artist | undefined): artist is Artist =>
   artist !== undefined && artist.albumCount + artist.trackCount > 0
 
@@ -25,7 +25,7 @@ type MusicFavouritesMarkProps = {
   id: number
   favourite: boolean
   account: AccountKey
-  /** Whether a library that is not locked holds it, asked only when marking. */
+  // Whether a library that is not locked holds it, asked only when marking.
   isOpen: () => boolean
 }
 
@@ -94,7 +94,7 @@ export class MusicFavourites {
     return FAVOURITE_OUTCOMES.done
   }
 
-  /** The ids `account` marked, most recently marked first. */
+  // The ids `account` marked, most recently marked first.
   private markedIds({ of, account }: MusicFavouritesMarkedIdsProps): number[] {
     return this.db
       .prepare<ByAccount, { id: number }>(
@@ -113,7 +113,7 @@ export class MusicFavourites {
     return this.isMarked({ of: FAVOURITE_TABLES.artist, id: artistId, account })
   }
 
-  /** Marks or unmarks an album, which is locked away with its library. */
+  // Marks or unmarks an album, which is locked away with its library.
   setAlbum({ albumId, favourite, account }: MusicFavouritesSetAlbumProps): FavouriteOutcome {
     return this.db.transaction(() => {
       const libraryId = this.music.libraryOfAlbum(albumId)
@@ -128,7 +128,7 @@ export class MusicFavourites {
     })()
   }
 
-  /** Marks or unmarks an artist, who is locked away when only locked libraries credit them. */
+  // Marks or unmarks an artist, who is locked away when only locked libraries credit them.
   setArtist({ artistId, favourite, account }: MusicFavouritesSetArtistProps): FavouriteOutcome {
     return this.db.transaction(() => {
       if (!this.music.artists({ ids: [artistId], hidden: [] }).has(artistId)) {
@@ -149,7 +149,7 @@ export class MusicFavourites {
     })()
   }
 
-  /** Every album `account` favoured that a library that is not locked holds, most recently marked first. */
+  // Every album `account` favoured that a library that is not locked holds, most recently marked first.
   albums({ account }: MusicFavouritesAlbumsProps): AlbumSummary[] {
     const locked = this.libraries.lockedIds()
     const ids = this.markedIds({ of: FAVOURITE_TABLES.album, account })

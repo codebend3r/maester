@@ -25,12 +25,12 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   notice: { ...TYPE.body, color: colors.text2 },
 }))
 
-/** What each step's form is handed: the flow that runs it, and where a finished one goes. */
+// What each step's form is handed: the flow that runs it, and where a finished one goes.
 type StepFormProps = { flow: SignInFlow; onDone: () => void }
 
 type AlertBannerProps = { text: string }
 
-/** Why the last submit failed, over the button, read out as it changes. */
+// Why the last submit failed, over the button, read out as it changes.
 function AlertBanner({ text }: AlertBannerProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()
@@ -47,7 +47,7 @@ function AlertBanner({ text }: AlertBannerProps) {
   )
 }
 
-/** The password field's end button, by whether the password shows. */
+// The password field's end button, by whether the password shows.
 const PASSWORD_TOGGLES = {
   show: { icon: WREN_ICONS.eye, label: SIGN_IN_COPY.showPassword },
   hide: { icon: WREN_ICONS.eyeOff, label: SIGN_IN_COPY.hidePassword },
@@ -58,7 +58,7 @@ const PASSWORD_KEYBOARD = keyboardFor({ isSecret: true, isEmail: false, isNumber
 
 type AccountFormProps = StepFormProps
 
-/** The raven account's email and password, what went wrong with them, and Sign in. */
+// The raven account's email and password, what went wrong with them, and Sign in.
 function AccountForm({ flow }: AccountFormProps) {
   const styles = useStyles()
   const { email, setEmail, password, setPassword, isBusy, error, submitAccount } = flow
@@ -119,7 +119,7 @@ function AccountForm({ flow }: AccountFormProps) {
 
 type TicketsOffFormProps = StepFormProps
 
-/** A server without media tickets, said before the tabs. */
+// A server without media tickets, said before the tabs.
 function TicketsOffForm({ onDone }: TicketsOffFormProps) {
   const styles = useStyles()
   return (
@@ -132,7 +132,7 @@ function TicketsOffForm({ onDone }: TicketsOffFormProps) {
   )
 }
 
-/** The form each step of sign-in draws. */
+// The form each step of sign-in draws.
 export const SIGN_IN_VIEWS = {
   [SIGN_IN_STEPS.account]: AccountForm,
   [SIGN_IN_STEPS.ticketsOff]: TicketsOffForm,

@@ -93,7 +93,7 @@ describe('matching by library type', () => {
   const serviceState: { current: ReturnType<typeof createServices> | null } = { current: null }
   const services = () => (serviceState.current ??= createServices())
 
-  /** The file indexed at `path` under a library's root. */
+  // The file indexed at `path` under a library's root.
   const fileAt = (path: string) => {
     const id = state.paths.get(path)
     const found = id == null ? null : services().files.byId(id)

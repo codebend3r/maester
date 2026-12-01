@@ -14,7 +14,7 @@ import { SongsCollection } from '@/screens/library/SongsCollection'
 import { FinishedCollection, InProgressCollection } from '@/screens/library/TracksCollection'
 import { UnmatchedAlbumsCollection } from '@/screens/library/UnmatchedAlbumsCollection'
 
-/** The page each of Library's categories opens; a TV keeps no downloads, so has no Downloads. */
+// The page each of Library's categories opens; a TV keeps no downloads, so has no Downloads.
 const COLLECTION_PAGES = {
   [LIBRARY_SEGMENTS.albums]: AlbumsCollection,
   [LIBRARY_SEGMENTS.artists]: ArtistsCollection,
@@ -26,7 +26,7 @@ const COLLECTION_PAGES = {
   [LIBRARY_SEGMENTS.songs]: SongsCollection,
 } as const satisfies Record<SharedSegment, ComponentType<CollectionPageProps>>
 
-/** The category a Library address names, or Albums for one a TV has not (Downloads) or none. */
+// The category a Library address names, or Albums for one a TV has not (Downloads) or none.
 const collectionKindOf = orElse<SharedSegment>({
   guard: oneOf(SHARED_ORDER),
   fallback: LIBRARY_SEGMENTS.albums,

@@ -79,7 +79,7 @@ const urlOf = (input: RequestInfo | URL): string => {
 const bearerOf = (init?: RequestInit): string | null =>
   new Headers(init?.headers).get(HEADERS.authorization)
 
-/** Answers each route from `routes`, and records what was posted and every bearer sent. */
+// Answers each route from `routes`, and records what was posted and every bearer sent.
 const serve = ({ routes, asked = [] }: Serving) => {
   const sent: Sent[] = []
   const answer = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -94,7 +94,7 @@ const serve = ({ routes, asked = [] }: Serving) => {
   return sent
 }
 
-/** A Supabase client that lets `SESSION` in with any password, and records each sign-in. */
+// A Supabase client that lets `SESSION` in with any password, and records each sign-in.
 const fakeAuthClient = (signedIn: Credentials[]): AuthClient => ({
   signInWithPassword: async (credentials) => {
     if ('email' in credentials) signedIn.push(credentials)
@@ -107,7 +107,7 @@ const fakeAuthClient = (signedIn: Credentials[]): AuthClient => ({
   }),
 })
 
-/** The auth store as it stands once Supabase's client has loaded and found no session kept. */
+// The auth store as it stands once Supabase's client has loaded and found no session kept.
 const startedWith = (client: AuthClient) =>
   useAuthSession.setState({
     clientLoad: Promise.resolve(client),

@@ -9,7 +9,7 @@ import {
 import { EXPAND_MESSAGES } from '@/main/downloads/expand'
 import type { AccountRefusal } from '@/main/servers/authRefusals'
 
-/** What the files of an ask of each kind are called, many at a time. */
+// What the files of an ask of each kind are called, many at a time.
 const FILE_NOUNS = {
   [DOWNLOAD_KINDS.movie]: 'movies',
   [DOWNLOAD_KINDS.saga]: 'movies',
@@ -34,7 +34,7 @@ export const DOWNLOAD_MESSAGES = {
   unknown: 'That download is no longer in Raven.',
   fileGone: "That download's file could not be found.",
   downloadedFrom: `Downloaded from ${SERVER_NAME}`,
-  /** A download of a server an older Raven kept besides: its folder would name a media id. */
+  // A download of a server an older Raven kept besides: its folder would name a media id.
   downloadedElsewhere: 'Downloaded',
   queued: ({ files, kind, label }: QueuedProps): string =>
     files === 1
@@ -54,7 +54,7 @@ export const DOWNLOAD_MESSAGES = {
   deletedAfterWatching: (label: string): string => `Deleted ${label} after watching`,
 } as const
 
-/** What a download refused for its account says, by why the server refused it. */
+// What a download refused for its account says, by why the server refused it.
 const ACCOUNT_REFUSED_MESSAGES = {
   [AUTH_REFUSALS.signedOut]: DOWNLOAD_MESSAGES.signInAgain,
   [AUTH_REFUSALS.pending]: DOWNLOAD_MESSAGES.waiting,
@@ -63,7 +63,7 @@ const ACCOUNT_REFUSED_MESSAGES = {
   [AUTH_REFUSALS.notOwner]: DOWNLOAD_MESSAGES.removed,
 } as const satisfies Record<AccountRefusal, string>
 
-/** What a paused row says, by its reason; null for the viewer's own pause. */
+// What a paused row says, by its reason; null for the viewer's own pause.
 export const PAUSED_MESSAGES = {
   [PAUSE_REASONS.viewer]: null,
   [PAUSE_REASONS.noSpace]: DOWNLOAD_MESSAGES.noSpace,
@@ -71,7 +71,7 @@ export const PAUSED_MESSAGES = {
   [PAUSE_REASONS.unreachable]: DOWNLOAD_MESSAGES.unreachable,
 } as const satisfies Record<PauseReason, string | null>
 
-/** What a failed row says, by its reason; `account` by why, and `other` says its own words. */
+// What a failed row says, by its reason; `account` by why, and `other` says its own words.
 export const failedMessage = (failure: Failure): string => {
   switch (failure.reason) {
     case FAIL_REASONS.noSpace:

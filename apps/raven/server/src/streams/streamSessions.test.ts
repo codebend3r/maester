@@ -10,7 +10,7 @@ import {
 const ANNA: StreamClient = { address: '10.0.0.5', userAgent: 'Anna Browser', viewer: null }
 const BEN: StreamClient = { address: '10.0.0.6', userAgent: 'Ben Browser', viewer: null }
 
-/** A response that has sent `sent` bytes, and counts how often it was cut off. */
+// A response that has sent `sent` bytes, and counts how often it was cut off.
 const connection = () => {
   const state = { sent: 0, closed: 0 }
   const open: StreamConnection = {

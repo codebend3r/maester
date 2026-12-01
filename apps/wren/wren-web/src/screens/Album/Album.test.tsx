@@ -37,7 +37,7 @@ const mocked = mockMusicAndWritesEach()
 
 type RenderAlbumProps = { formFactor?: FormFactor; route?: string }
 
-/** The app on the album's page, once the album is read. */
+// The app on the album's page, once the album is read.
 const renderAlbum = async ({
   formFactor = FORM_FACTORS.phone,
   route = ALBUM_URL,
@@ -48,7 +48,7 @@ const renderAlbum = async ({
 
 const rows = () => screen.getAllByRole('button', { name: /^\d\. / })
 
-/** Opens Airbag's sheet from its More, then Add to playlist. */
+// Opens Airbag's sheet from its More, then Add to playlist.
 const openAddToPlaylist = async () => {
   await userEvent.click(screen.getByRole('button', { name: KIT_COPY.more(AIRBAG.title) }))
   await userEvent.click(screen.getByRole('button', { name: TRACK_MENU_COPY.addToPlaylist }))

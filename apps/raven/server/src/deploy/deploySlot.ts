@@ -8,10 +8,10 @@ import { oneOf } from '@raven/core'
 export const DEPLOY_SLOTS = { blue: 'blue', green: 'green' } as const
 export type DeploySlot = (typeof DEPLOY_SLOTS)[keyof typeof DEPLOY_SLOTS]
 
-/** The environment variable that names the instance's slot; unset outside the blue and green pair. */
+// The environment variable that names the instance's slot; unset outside the blue and green pair.
 export const DEPLOY_ENV = { slot: 'RAVEN_DEPLOY_SLOT' } as const
 
-/** The DI token the instance's slot, or null, is provided under. */
+// The DI token the instance's slot, or null, is provided under.
 export const DEPLOY_SLOT = Symbol('DEPLOY_SLOT')
 
 /**
@@ -23,14 +23,14 @@ const SLOT_MARKS = { blue: 'B', green: 'G' } as const satisfies Record<DeploySlo
 
 const isDeploySlot = oneOf(Object.values(DEPLOY_SLOTS))
 
-/** A missing or unknown slot is none: the server runs alone and marks nothing. */
+// A missing or unknown slot is none: the server runs alone and marks nothing.
 export const readDeploySlot = (value: string | undefined): DeploySlot | null => {
   const trimmed = value?.trim() ?? ''
   return isDeploySlot(trimmed) ? trimmed : null
 }
 
 type MarkedBySlotProps = {
-  /** Random base64url, whose first character the mark takes the place of. */
+  // Random base64url, whose first character the mark takes the place of.
   secret: string
   slot: DeploySlot | null
 }

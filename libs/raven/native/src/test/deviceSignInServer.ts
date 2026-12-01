@@ -13,7 +13,7 @@ const WEB_HOST = 'raven.test'
 
 const PENDING: DeviceClaim = { status: DEVICE_CLAIM_STATUSES.pending }
 
-/** What the fake answers by path; any other path is the Edge Function's claim. */
+// What the fake answers by path; any other path is the Edge Function's claim.
 const ANSWERS: Record<string, unknown> = {
   [AUTH_PATHS.config]: {
     state: AUTH_CONFIG_STATES.ready,
@@ -37,9 +37,9 @@ type FetchInput = Parameters<typeof fetch>[0]
 export const fakeDeviceSignInServer = () => {
   const held: { claim: DeviceClaim } = { claim: PENDING }
   return {
-    /** The approve page as the TV shows it. */
+    // The approve page as the TV shows it.
     address: `${WEB_HOST}/link`,
-    /** The code as the TV says it aloud. */
+    // The code as the TV says it aloud.
     spokenCode: 'B C D F G H J K',
     fetch: async (input: FetchInput): Promise<Response> => {
       const { pathname } = new URL(String(input))

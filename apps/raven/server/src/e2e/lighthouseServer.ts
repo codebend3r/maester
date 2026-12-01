@@ -74,27 +74,27 @@ const ARTISTS = ['The Fixture Birds', 'Hollow Pines', 'Marsh Light', 'June Ferry
 
 const TRACK_TITLES = ['First Light', 'Halfway Home', 'Open Sky'] as const
 
-/** Short, since Home reads the albums' listing and covers, never the tracks' sound. */
+// Short, since Home reads the albums' listing and covers, never the tracks' sound.
 const TRACK_SECONDS = 2
 
-/** How many films and episodes Home's Continue watching opens with. */
+// How many films and episodes Home's Continue watching opens with.
 const IN_PROGRESS = { films: 3, episodes: 2 } as const
 
 const CLIP_SECONDS = 60
 
-/** Partway through `CLIP_SECONDS`, clear of the start and of the end a resume skips. */
+// Partway through `CLIP_SECONDS`, clear of the start and of the end a resume skips.
 const PROGRESS_SECONDS = 24
 
 const FIRST_MOVIE_ID = 9100
 const FIRST_SHOW_ID = 9200
 
-/** The year every title came out in, a year apart, the newest first. */
+// The year every title came out in, a year apart, the newest first.
 const NEWEST_YEAR = 2025
 
-/** TMDB's picture host, whose answers this fixture replaces with pictures of a real weight. */
+// TMDB's picture host, whose answers this fixture replaces with pictures of a real weight.
 const TMDB_IMAGE_HOST = 'image.tmdb.org'
 
-/** A few palettes, so neighbouring posters on a shelf look apart. */
+// A few palettes, so neighbouring posters on a shelf look apart.
 const PALETTES = [
   ['0x1d3557', '0xe63946', '0xf1faee'],
   ['0x264653', '0x2a9d8f', '0xe9c46a'],
@@ -131,16 +131,16 @@ const PICTURES = {
   },
 } as const
 
-/** Each kind, which is also the word its TMDB file names carry (`fakeTmdb`): `/backdrop9100.jpg`. */
+// Each kind, which is also the word its TMDB file names carry (`fakeTmdb`): `/backdrop9100.jpg`.
 const PICTURE_KINDS = ['poster', 'backdrop', 'logo'] as const satisfies (keyof typeof PICTURES)[]
 
 type PictureKind = (typeof PICTURE_KINDS)[number]
 
-/** Which picture a TMDB file path names. */
+// Which picture a TMDB file path names.
 const pictureKindOf = (path: string): PictureKind =>
   PICTURE_KINDS.find((kind) => basename(path).includes(kind)) ?? PICTURE_KINDS[0]
 
-/** The palette a TMDB file path's id picks, so a title keeps its colours across its pictures. */
+// The palette a TMDB file path's id picks, so a title keeps its colours across its pictures.
 const paletteOf = (path: string): number =>
   Number(/\d+/.exec(basename(path))?.[0] ?? 0) % PALETTES.length
 
@@ -172,7 +172,7 @@ type PicturePathProps = { root: string; kind: PictureKind; palette: number }
 const picturePathOf = ({ root, kind, palette }: PicturePathProps): string =>
   join(root, 'pictures', String(palette), PICTURES[kind].file)
 
-/** Every picture TMDB is asked for, in each palette, encoded once before the server starts. */
+// Every picture TMDB is asked for, in each palette, encoded once before the server starts.
 const encodePictures = async (root: string): Promise<void> => {
   await Promise.all(
     PALETTES.flatMap((colours, palette) =>
@@ -183,7 +183,7 @@ const encodePictures = async (root: string): Promise<void> => {
   )
 }
 
-/** The fake TMDB, but with pictures of a real weight in place of its few placeholder bytes. */
+// The fake TMDB, but with pictures of a real weight in place of its few placeholder bytes.
 const metadataFetchOver =
   (root: string): MetadataFetch =>
   async (request) => {
@@ -194,7 +194,7 @@ const metadataFetchOver =
     return new Response(bytes, { headers: { [HEADERS.contentType]: PICTURES[kind].type } })
   }
 
-/** Every album's three tracks, each embedding its palette's cover, as a ripped album does. */
+// Every album's three tracks, each embedding its palette's cover, as a ripped album does.
 const writeMusic = async ({ root, media }: FixtureFolders): Promise<void> => {
   const covers = PALETTES.map((_, palette) => join(root, 'covers', `${palette}.jpg`))
   await Promise.all(
@@ -224,7 +224,7 @@ const writeMusic = async ({ root, media }: FixtureFolders): Promise<void> => {
   )
 }
 
-/** One clip, encoded once and copied to every film's and episode's file. */
+// One clip, encoded once and copied to every film's and episode's file.
 const writeMedia = async ({ root, media }: FixtureFolders): Promise<void> => {
   const clip = join(root, 'clip.mp4')
   await encodeClip({ path: clip, seconds: CLIP_SECONDS })
@@ -251,7 +251,7 @@ const writeMedia = async ({ root, media }: FixtureFolders): Promise<void> => {
   )
 }
 
-/** Plays a few films and episodes partway, so Home has a Continue watching row. */
+// Plays a few films and episodes partway, so Home has a Continue watching row.
 const startWatching = async (api: ApiClient): Promise<void> => {
   const libraries = await api.listLibraries()
   const libraryIdOf = (name: string): number => {

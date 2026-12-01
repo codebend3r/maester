@@ -15,12 +15,12 @@ import { UnmatchedAlbumsCollection } from '@/screens/library/UnmatchedAlbumsColl
 import { type WrenSession, useWren } from '@raven/wren-native'
 import { WREN_ROUTES, WREN_ROUTE_PARAMS } from '@raven/wren-native/headless'
 
-/** What is downloaded from this server, which plays with it out of reach. */
+// What is downloaded from this server, which plays with it out of reach.
 function DownloadsCollection({ session, onBack }: CollectionPageProps) {
   return <DownloadsList onBack={onBack} serverId={session.server.id} />
 }
 
-/** The page each of Library's categories opens. */
+// The page each of Library's categories opens.
 const COLLECTION_PAGES = {
   [LIBRARY_SEGMENTS.albums]: AlbumsCollection,
   [LIBRARY_SEGMENTS.artists]: ArtistsCollection,
@@ -33,7 +33,7 @@ const COLLECTION_PAGES = {
   [LIBRARY_SEGMENTS.downloads]: DownloadsCollection,
 } as const satisfies Record<LibrarySegment, ComponentType<CollectionPageProps>>
 
-/** The segment a Library address names, or Albums when it names none it knows. */
+// The segment a Library address names, or Albums when it names none it knows.
 const librarySegmentOf = orElse<LibrarySegment>({
   guard: oneOf(Object.values(LIBRARY_SEGMENTS)),
   fallback: LIBRARY_SEGMENTS.albums,
@@ -57,7 +57,7 @@ function CollectionOf({ session }: CollectionOfProps) {
   return <Page onBack={onBack} session={session} />
 }
 
-/** `/collection/[kind]`: one of Library's categories on a page of its own, the way back to Library above it. */
+// `/collection/[kind]`: one of Library's categories on a page of its own, the way back to Library above it.
 export function Collection() {
   const session = useWren()
   return session !== null && <CollectionOf session={session} />

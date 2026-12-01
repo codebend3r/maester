@@ -5,7 +5,7 @@ import { createQueryClient } from '@raven/ui/headless'
 import { useDownloads } from '@/downloads/downloadStore'
 import { forgetSongProgressOnAccountChange, useWrenAccount } from '@raven/wren-native'
 
-/** Wren's one cache: it talks to one server. */
+// Wren's one cache: it talks to one server.
 export const queryClient = createQueryClient()
 
 type KeepDownloadsForProps = { accountId: string | null }

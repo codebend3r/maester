@@ -1,11 +1,11 @@
 import { MEDIA_TICKET_PARAM, type PlaybackDiagnostics } from '@/contract'
 
-/** An address with no query or fragment, where a media ticket would ride. */
+// An address with no query or fragment, where a media ticket would ride.
 const withoutQuery = (url: string): string => url.split(/[?#]/)[0] ?? ''
 
 const QUOTED_TICKET = new RegExp(`([?&]${MEDIA_TICKET_PARAM}=)[^&#\\s"']*`, 'g')
 
-/** A message with any ticket in an address it quotes blanked out. */
+// A message with any ticket in an address it quotes blanked out.
 const withoutQuotedTickets = (text: string): string => text.replace(QUOTED_TICKET, '$1redacted')
 
 /**

@@ -28,7 +28,7 @@ import { DETAIL_SIZES, SIZE, SPACE, TYPE, FORM_FACTORS, type FormFactor } from '
 import { ArtistAvatar } from '@/ui/ArtistAvatar'
 import { IconButton } from '@/ui/IconButton'
 
-/** The hero's height on each form factor. */
+// The hero's height on each form factor.
 const HERO_HEIGHTS = {
   [FORM_FACTORS.phone]: DETAIL_SIZES.hero,
   [FORM_FACTORS.tablet]: DETAIL_SIZES.tabletHero,
@@ -43,7 +43,7 @@ const SHAPE = { size: 1.2, right: -0.3, top: -0.27 } as const
 const FADE_ID = 'artist-hero-fade'
 const SEAM_ID = 'artist-hero-seam'
 
-/* On a wide hero the photo keeps to the end at its own shape, but never narrower than this many
+/** On a wide hero the photo keeps to the end at its own shape, but never narrower than this many
    hero heights, so a square photo is cropped to a face rather than a band of forehead, and a
    blurred copy of it fills the rest. */
 const PHOTO_RATIO = 1.5
@@ -59,7 +59,7 @@ const BACKDROP_VEIL = 0.4
 
 type PhotoWidthProps = { heroWidth: number; height: number; aspect: number }
 
-/** The photo's width on a hero this wide: the whole hero, or its own shape kept to the end. */
+// The photo's width on a hero this wide: the whole hero, or its own shape kept to the end.
 const photoWidthOf = ({ heroWidth, height, aspect }: PhotoWidthProps): number =>
   Math.min(heroWidth, height * Math.max(PHOTO_RATIO, aspect))
 
@@ -96,16 +96,16 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type ArtistHeroProps = {
   name: string
-  /** "8 albums · 132 songs". */
+  // "8 albums · 132 songs".
   meta: string
-  /** The artist's photo, or null for the fallback: a shape holding their initial. */
+  // The artist's photo, or null for the fallback: a shape holding their initial.
   photo: Cover | null
   onMore: () => void
-  /** What sits at the foot's end: `HeroActions` on a tablet, nothing on a phone. */
+  // What sits at the foot's end: `HeroActions` on a tablet, nothing on a phone.
   actions: ReactNode
-  /** The page's side margins, so the name lines up with what follows. */
+  // The page's side margins, so the name lines up with what follows.
   sides: number
-  /** Who the artist is, told beside a wide hero's photo; null until it is known. */
+  // Who the artist is, told beside a wide hero's photo; null until it is known.
   about: ArtistAbout | null
 }
 
@@ -113,7 +113,7 @@ type HeroActionsProps = { children: ReactNode }
 
 type AboutProps = { about: ArtistAbout; top: number; left: number; width: number }
 
-/** The artist's bio and facts, over the blurred photo at the head's start. */
+// The artist's bio and facts, over the blurred photo at the head's start.
 function About({ about, top, left, width }: AboutProps) {
   const styles = useStyles()
   return (
@@ -137,33 +137,33 @@ function About({ about, top, left, width }: AboutProps) {
   )
 }
 
-/** Which way a fade runs: down the hero, or across it from the start edge. */
+// Which way a fade runs: down the hero, or across it from the start edge.
 const FADE_DIRECTIONS = { down: 'down', across: 'across' } as const
 
 type FadeDirection = (typeof FADE_DIRECTIONS)[keyof typeof FADE_DIRECTIONS]
 
 type FadeEnd = { x2: string; y2: string }
 
-/** The gradient's end point for each direction, from its start at the top left. */
+// The gradient's end point for each direction, from its start at the top left.
 const FADE_ENDS = {
   [FADE_DIRECTIONS.down]: { x2: '0', y2: '1' },
   [FADE_DIRECTIONS.across]: { x2: '1', y2: '0' },
 } as const satisfies Record<FadeDirection, FadeEnd>
 
 type FadeProps = {
-  /** The gradient's id, unique on the page. */
+  // The gradient's id, unique on the page.
   id: string
   direction: FadeDirection
-  /** The ground's opacity where the fade starts and where it ends. */
+  // The ground's opacity where the fade starts and where it ends.
   from: number
   to: number
   height: number
-  /** A number of points, or a share of the hero such as "100%". */
+  // A number of points, or a share of the hero such as "100%".
   width: number | string
   style: StyleProp<ViewStyle>
 }
 
-/** The ground's colour faded from one opacity to another over a box: the hero's foot, or the photo's seam. */
+// The ground's colour faded from one opacity to another over a box: the hero's foot, or the photo's seam.
 function Fade({ id, direction, from, to, height, width, style }: FadeProps) {
   const { colors } = useWrenTheme()
   return (
@@ -182,13 +182,13 @@ function Fade({ id, direction, from, to, height, width, style }: FadeProps) {
 type HeroPhotoProps = {
   photo: Cover
   height: number
-  /** The photo's own width: the whole hero, or its shape kept to the end on a wide one. */
+  // The photo's own width: the whole hero, or its shape kept to the end on a wide one.
   width: number
   isWide: boolean
   onLoad: (event: ImageLoadEvent) => void
 }
 
-/** The artist's photo, over a blurred and veiled copy of itself on a wide hero, the two met by a seam. */
+// The artist's photo, over a blurred and veiled copy of itself on a wide hero, the two met by a seam.
 function HeroPhoto({ photo, height, width, isWide, onLoad }: HeroPhotoProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()
@@ -234,7 +234,7 @@ function HeroPhoto({ photo, height, width, isWide, onLoad }: HeroPhotoProps) {
   )
 }
 
-/** Play, Shuffle and Follow at the hero's foot, as a tablet holds them. */
+// Play, Shuffle and Follow at the hero's foot, as a tablet holds them.
 export function HeroActions({ children }: HeroActionsProps) {
   const styles = useStyles()
   return <View style={styles.actions}>{children}</View>

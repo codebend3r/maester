@@ -16,11 +16,11 @@ const keyOf = (cues: readonly SubtitleCue[]): string =>
 type SubtitleOverlayProps = {
   cues: readonly SubtitleCue[]
   video: RefObject<HTMLVideoElement | null>
-  /** Seconds the element's clock runs ahead of the file's. */
+  // Seconds the element's clock runs ahead of the file's.
   shift: number
-  /** Raised clear of the controls while they show. */
+  // Raised clear of the controls while they show.
   lifted: boolean
-  /** The account's size and colour; the face is always the display face. */
+  // The account's size and colour; the face is always the display face.
   captionStyle: CaptionStyle
 }
 

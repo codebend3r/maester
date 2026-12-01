@@ -18,7 +18,7 @@ import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** Whether the tab bar shows: on an iPhone, anywhere but the video player. */
+// Whether the tab bar shows: on an iPhone, anywhere but the video player.
 export const useIsTabBarShown = (): boolean => {
   const pathname = usePathname()
   return deviceNavKind() === NAV_KINDS.tabs && !isPlayerPath({ pathname })
@@ -27,15 +27,15 @@ export const useIsTabBarShown = (): boolean => {
 type TabButtonProps = {
   icon: IconName
   label: string
-  /** The name read aloud, which says in full what the one under the icon may shorten. */
+  // The name read aloud, which says in full what the one under the icon may shorten.
   spoken: string
   isSelected: boolean
-  /** Whether the tab's sheet is up; left out for a tab that opens a page. */
+  // Whether the tab's sheet is up; left out for a tab that opens a page.
   isExpanded?: boolean
   onPress: () => void
 }
 
-/** One slot of the bar: its icon over its name, on the moss while it is the page's. */
+// One slot of the bar: its icon over its name, on the moss while it is the page's.
 const TabButton = ({ icon, label, spoken, isSelected, isExpanded, onPress }: TabButtonProps) => {
   const styles = useStyles()
   const colour = useTheme((theme) => (isSelected ? theme.palette.text : theme.palette.muted))
@@ -63,7 +63,7 @@ type PageTab = Exclude<TouchTab, typeof TOUCH_TABS.more>
 
 type PageTabEntry = { icon: IconName; label: string; spoken: string; href: Href }
 
-/** The four tabs that open a page, in the bar's order. */
+// The four tabs that open a page, in the bar's order.
 const PAGE_TABS = {
   [TOUCH_TABS.home]: {
     icon: APP_ICONS.home,

@@ -11,11 +11,11 @@ import {
   isReplyTo,
 } from '@raven/core'
 
-/** The page's one door to main, with every reply and event checked on the way in. */
+// The page's one door to main, with every reply and event checked on the way in.
 export type DesktopClient = {
   request: (request: DesktopRequest) => Promise<DesktopReply>
   subscribe: (listener: (event: DesktopEvent) => void) => () => void
-  /** The system Raven runs on, which says who draws the window's controls and names the computer. */
+  // The system Raven runs on, which says who draws the window's controls and names the computer.
   platform: DesktopPlatform
 }
 
@@ -24,7 +24,7 @@ const UNREADABLE = {
   message: 'Raven could not read its own reply.',
 } as const satisfies DesktopReply
 
-/** Main's reply, or a refusal saying it could not be read; it never rejects. */
+// Main's reply, or a refusal saying it could not be read; it never rejects.
 const replyOf = async (invoke: () => Promise<unknown>): Promise<DesktopReply> => {
   try {
     const reply = await invoke()
@@ -39,11 +39,11 @@ type RefusalTextProps = {
   fallback: string
 }
 
-/** What main said when it refused, else `fallback` for any other answer than the one asked for. */
+// What main said when it refused, else `fallback` for any other answer than the one asked for.
 export const refusalText = ({ reply, fallback }: RefusalTextProps): string =>
   reply.type === DESKTOP_REPLIES.refused ? reply.message : fallback
 
-/** A client over the preload's bridge, or null where there is none: in a browser. */
+// A client over the preload's bridge, or null where there is none: in a browser.
 export const clientFor = (bridge: unknown): DesktopClient | null => {
   if (!isRavenDesktopBridge(bridge)) return null
   return {
@@ -60,11 +60,11 @@ export const clientFor = (bridge: unknown): DesktopClient | null => {
   }
 }
 
-/** Main's refusal: what any request may get, its own or the page's for a reply it could not read. */
+// Main's refusal: what any request may get, its own or the page's for a reply it could not read.
 type Refusal = Extract<DesktopReply, { type: typeof DESKTOP_REPLIES.refused }>
 
 type AskMainProps<R extends DesktopRequest> = {
-  /** The page's client, or a host that speaks the same protocol for some of its requests. */
+  // The page's client, or a host that speaks the same protocol for some of its requests.
   client: { request: (request: R) => Promise<DesktopReply> }
   request: R
 }
@@ -82,7 +82,7 @@ export const askMain = async <R extends DesktopRequest>({
   return isReplyTo<R['type']>(type)(reply) ? reply : UNREADABLE
 }
 
-/** A reply main gives a request of `R`'s type, a refusal aside. */
+// A reply main gives a request of `R`'s type, a refusal aside.
 type AnswerTo<R extends DesktopRequest> = Exclude<RepliesFor<R['type']>, Refusal>
 
 const isAnswerTo =
@@ -91,7 +91,7 @@ const isAnswerTo =
     reply.type !== DESKTOP_REPLIES.refused && isReplyTo(request.type)(reply)
 
 type ReadMainProps<R extends DesktopRequest> = AskMainProps<R> & {
-  /** What the error says when main answered with another kind of reply than the one asked for. */
+  // What the error says when main answered with another kind of reply than the one asked for.
   fallback: string
 }
 

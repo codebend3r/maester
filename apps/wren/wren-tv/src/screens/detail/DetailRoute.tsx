@@ -10,7 +10,7 @@ const useStyles = themedStyles(({ colors }) => ({
   notice: { ...TYPE.body, color: colors.text2 },
 }))
 
-/** The page while it is read: the loading mark, its words said aloud. */
+// The page while it is read: the loading mark, its words said aloud.
 function DetailLoading({ text }: DetailStandInProps) {
   const styles = useStyles()
   return (
@@ -20,7 +20,7 @@ function DetailLoading({ text }: DetailStandInProps) {
   )
 }
 
-/** The page missing from the server or not read: its words. Back leaves it. */
+// The page missing from the server or not read: its words. Back leaves it.
 function DetailNotice({ text }: DetailStandInProps) {
   const styles = useStyles()
   return (

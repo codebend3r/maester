@@ -1,6 +1,6 @@
 // app.config.ts reads these too, by relative path, so this module imports nothing.
 
-/** The colours each theme gives its own value in themes.scss, by what the screens paint with them. */
+// The colours each theme gives its own value in themes.scss, by what the screens paint with them.
 export const PALETTE_TOKENS = {
   ground: '--color-night',
   deep: '--color-deep',
@@ -54,13 +54,13 @@ export const CHIP_TOKENS = {
   dolbyVisionDualLayer: '--color-range-dv7',
 } as const
 
-/** The suspension banner's fill and words, red in every theme. */
+// The suspension banner's fill and words, red in every theme.
 export const SUSPENSION_TOKENS = {
   fill: '--color-suspension',
   ink: '--color-on-suspension',
 } as const
 
-/** Each rating source's colour, from globals.scss and the same in every theme, as the web's ratings panel wears them. */
+// Each rating source's colour, from globals.scss and the same in every theme, as the web's ratings panel wears them.
 export const RATING_TOKENS = {
   rottenTomatoes: '--color-brand-rotten-tomatoes',
   imdb: '--color-brand-imdb',

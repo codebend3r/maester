@@ -23,7 +23,7 @@ import { themedStyles, useTheme } from '@/theme/useTheme'
 import { CAN_DOWNLOAD } from '@/layouts/downloadKind'
 import { APP_ICONS } from '@/theme/icons'
 
-/** The two ways the finished downloads are shown, as the picker offers them. */
+// The two ways the finished downloads are shown, as the picker offers them.
 const GROUPING_OPTIONS = [
   { key: DOWNLOAD_GROUPINGS.all, label: DOWNLOAD_COPY.showAll },
   { key: DOWNLOAD_GROUPINGS.byLibrary, label: DOWNLOAD_COPY.showByLibrary },
@@ -50,14 +50,14 @@ const GroupList = ({ groups, onPlay, onPlayGroup, onDelete, onDeleteGroup }: Gro
     />
   ))
 
-/** Every finished group in one list, newest first. */
+// Every finished group in one list, newest first.
 const AllFinished = ({ finished, ...handlers }: FinishedViewProps) => (
   <GroupList groups={finished} {...handlers} />
 )
 
 type LibraryHeadingProps = Pick<ShownLibrarySection, 'name' | 'icon'>
 
-/** A library's name with its icon, over its groups. */
+// A library's name with its icon, over its groups.
 const LibraryHeading = ({ name, icon }: LibraryHeadingProps) => {
   const styles = useStyles()
   const text = useTheme((theme) => theme.palette.text)
@@ -71,7 +71,7 @@ const LibraryHeading = ({ name, icon }: LibraryHeadingProps) => {
   )
 }
 
-/** The finished groups under each library's heading, the library-less last under Other. */
+// The finished groups under each library's heading, the library-less last under Other.
 const LibraryFinished = ({ finishedByLibrary, ...handlers }: FinishedViewProps) => {
   const styles = useStyles()
   return finishedByLibrary.map((section) => (

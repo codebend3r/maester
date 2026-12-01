@@ -23,12 +23,12 @@ import { themedStyles } from '@/theme/wrenTheme'
 
 const useStyles = themedStyles(() => ({ content: { gap: SPACE.s4, padding: SPACE.gutter } }))
 
-/** How many of the newest albums Library shows: two rows, as the tablet's grid does. */
+// How many of the newest albums Library shows: two rows, as the tablet's grid does.
 const RECENT_SHOWN = 2 * TAB_TILE_COLUMNS
 
 type RecentGridProps = { session: WrenSession }
 
-/** The newest albums of every music library, as a grid. */
+// The newest albums of every music library, as a grid.
 function RecentGrid({ session }: RecentGridProps) {
   const page = usePageStyles()
   const { coverOf } = useCovers(session)

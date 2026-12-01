@@ -1,13 +1,13 @@
 import type { VideoState } from '@/components/Player/videoState'
 
-/** How far the clock moves from the last saved spot before the spot is saved again, in seconds. */
+// How far the clock moves from the last saved spot before the spot is saved again, in seconds.
 export const SAVE_EVERY_S = 10
 
-/** What a change in the player's state means for the viewer's progress. */
+// What a change in the player's state means for the viewer's progress.
 type ProgressStep = {
-  /** Frames are flowing for the first time: the play is the server's to record. */
+  // Frames are flowing for the first time: the play is the server's to record.
   isStarting: boolean
-  /** The spot to save now, or null for none. */
+  // The spot to save now, or null for none.
   saveAt: number | null
 }
 

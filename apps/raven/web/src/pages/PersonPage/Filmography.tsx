@@ -16,13 +16,13 @@ import { PERSON_COPY } from '@/pages/PersonPage/copy'
 import styles from '@/pages/PersonPage/PersonPage.module.scss'
 import { PAGE_PARAMS } from '@/lib/appPaths'
 
-/** Text as a search compares it: no case, and no accents, so "amelie" finds Amélie. */
+// Text as a search compares it: no case, and no accents, so "amelie" finds Amélie.
 const fold = (text: string): string =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase()
 
 type MatchesProps = { entry: FilmographyEntry; query: string }
 
-/** Whether a title, or a part they play in it the tab shows, holds `query`, already folded. */
+// Whether a title, or a part they play in it the tab shows, holds `query`, already folded.
 const matches = ({ entry, query }: MatchesProps): boolean =>
   query === '' || fold(`${entry.title}\n${rolesOf(entry)}`).includes(query)
 
@@ -32,7 +32,7 @@ type EmptyMessageProps = {
   name: string
 }
 
-/** What shows in place of a table with no rows, or null while it has some. */
+// What shows in place of a table with no rows, or null while it has some.
 const emptyMessage = ({ rows, query, name }: EmptyMessageProps): string | null => {
   if (rows > 0) return null
   if (query) return PERSON_COPY.noMatch(query)
@@ -58,7 +58,7 @@ export const heldOnOpening = (entries: readonly FilmographyEntry[]): number =>
 
 type FilmographySkeletonProps = { name: string }
 
-/** A person's whole filmography on its way: rows of stand-ins, which a screen reader hears as `name`'s. */
+// A person's whole filmography on its way: rows of stand-ins, which a screen reader hears as `name`'s.
 export const FilmographySkeleton = ({ name }: FilmographySkeletonProps) => (
   <Loading label={PERSON_COPY.fetchingFilmography(name)}>
     <FilmographyBones />
@@ -72,7 +72,7 @@ type FilmographyProps = {
 
 type NoFilmographyProps = FilmographyProps
 
-/** A filmography TMDB lists nothing on. */
+// A filmography TMDB lists nothing on.
 const NoFilmography = ({ name }: NoFilmographyProps) => (
   <p className={styles.message}>{PERSON_COPY.noTitles(name)}</p>
 )
@@ -92,7 +92,7 @@ const ListedFilmography = ({ name, entries }: ListedFilmographyProps) => {
   const counts = useMemo(() => tabCounts({ entries, isSelfShown }), [entries, isSelfShown])
   const asked = address.get(PAGE_PARAMS.credits)
   const tab = isFilmographyTab(asked) && counts[asked] > 0 ? asked : FILMOGRAPHY_TAB_NAMES.all
-  /*
+  /**
    * Each keystroke draws the page again, but the rows, and so the table,
    * change only once the query the search settles on does.
    */
@@ -120,7 +120,7 @@ const ListedFilmography = ({ name, entries }: ListedFilmographyProps) => {
   )
 }
 
-/** Whether TMDB lists any titles for them. */
+// Whether TMDB lists any titles for them.
 const FILMOGRAPHY_KEYS = { empty: 'empty', listed: 'listed' } as const
 
 type FilmographyKey = (typeof FILMOGRAPHY_KEYS)[keyof typeof FILMOGRAPHY_KEYS]
@@ -130,7 +130,7 @@ const FILMOGRAPHY_VIEWS = {
   [FILMOGRAPHY_KEYS.listed]: ListedFilmography,
 } as const satisfies Record<FilmographyKey, ComponentType<FilmographyProps>>
 
-/** A person's whole filmography as TMDB lists it, raven's titles marked. */
+// A person's whole filmography as TMDB lists it, raven's titles marked.
 export const Filmography = ({ name, entries }: FilmographyProps) => {
   const View =
     FILMOGRAPHY_VIEWS[entries.length === 0 ? FILMOGRAPHY_KEYS.empty : FILMOGRAPHY_KEYS.listed]

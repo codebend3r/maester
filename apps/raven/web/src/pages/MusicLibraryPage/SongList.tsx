@@ -8,7 +8,7 @@ import styles from '@/pages/MusicLibraryPage/MusicLibraryPage.module.scss'
 
 type SongControlsProps = TrailProps
 
-/** A song's row: Start radio from it. */
+// A song's row: Start radio from it.
 const SongControls = ({ track }: SongControlsProps) => (
   <StartRadio
     seed={{ kind: RADIO_SEED_KINDS.track, id: track.id }}
@@ -25,7 +25,7 @@ type SongListProps = {
   onMore: () => void
 }
 
-/** Songs from every music library, played as a queue of the list shown, with Show more past a page. */
+// Songs from every music library, played as a queue of the list shown, with Show more past a page.
 export const SongList = ({ tracks, label, hasMore, isLoadingMore, onMore }: SongListProps) => {
   const playTracks = useAudioQueue((store) => store.playTracks)
   return (

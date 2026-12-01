@@ -8,11 +8,11 @@ import { library, metadataHealth } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
 
 const created: unknown[] = []
-/** Whether the server has a PIN, as the next dialog will find. */
+// Whether the server has a PIN, as the next dialog will find.
 const lockAvailable = { now: true }
 const updated: unknown[] = []
 
-/** What the next dialog finds of metadata: TMDB off and the AI key set, unless a test says otherwise. */
+// What the next dialog finds of metadata: TMDB off and the AI key set, unless a test says otherwise.
 const NO_TMDB = metadataHealth({ tmdb: 'off', ai: 'ok', aiRemaining: 200 })
 const served: { health: MetadataHealth } = { health: NO_TMDB }
 

@@ -18,7 +18,7 @@ export const REMOTE_KEYS = {
   fastForward: 'fastForward',
 } as const
 
-/** The media keys that skip a track, which Wren's queue answers and raven's player leaves alone. */
+// The media keys that skip a track, which Wren's queue answers and raven's player leaves alone.
 export const MEDIA_SKIP_KEYS = { next: 'next', previous: 'previous' } as const
 
 export type MediaSkipKey = (typeof MEDIA_SKIP_KEYS)[keyof typeof MEDIA_SKIP_KEYS]
@@ -27,7 +27,7 @@ export type RemoteKey = (typeof REMOTE_KEYS)[keyof typeof REMOTE_KEYS]
 
 const isRemoteKey = oneOf(Object.values(REMOTE_KEYS))
 
-/** The names the fork's Android helper gives a key held down (only the d-pad and select). */
+// The names the fork's Android helper gives a key held down (only the d-pad and select).
 export const LONG_PRESS_NAMES = {
   longLeft: 'longLeft',
   longRight: 'longRight',
@@ -36,7 +36,7 @@ export const LONG_PRESS_NAMES = {
   longSelect: 'longSelect',
 } as const
 
-/** A key held down, by the fork's name for it, and the key it is. */
+// A key held down, by the fork's name for it, and the key it is.
 export const LONG_PRESSES = {
   [LONG_PRESS_NAMES.longLeft]: REMOTE_KEYS.left,
   [LONG_PRESS_NAMES.longRight]: REMOTE_KEYS.right,
@@ -49,7 +49,7 @@ export const LONG_PRESSES = {
 export const isLongPress = (name: string): name is keyof typeof LONG_PRESSES =>
   Object.hasOwn(LONG_PRESSES, name)
 
-/** Android's `KeyEvent` actions, which the fork hands on with each key. */
+// Android's `KeyEvent` actions, which the fork hands on with each key.
 export const KEY_ACTIONS = { down: 0, up: 1 } as const
 
 /**

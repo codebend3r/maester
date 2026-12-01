@@ -1,6 +1,6 @@
 import { AUTH_ERROR_CODES } from '@raven/core'
 
-/** The `code`s of the Supabase auth errors raven tells apart. */
+// The `code`s of the Supabase auth errors raven tells apart.
 export const AUTH_ERRORS = {
   ...AUTH_ERROR_CODES,
   emailNotConfirmed: 'email_not_confirmed',
@@ -12,7 +12,7 @@ export const AUTH_ERRORS = {
 
 export const RATE_LIMITED_COPY = 'Wait a moment before asking again.'
 
-/** The `code` a Supabase auth error carries; a network failure has none. */
+// The `code` a Supabase auth error carries; a network failure has none.
 export const errorCodeOf = (error: unknown): unknown =>
   typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined
 
@@ -33,7 +33,7 @@ export const PASSWORD_COPY = {
   breached: 'This password has appeared in a data breach. Choose a different one.',
 } as const
 
-/** Why Supabase calls a password weak: too short, missing a kind of character, or leaked. */
+// Why Supabase calls a password weak: too short, missing a kind of character, or leaked.
 const WEAK_PASSWORD_REASONS = { pwned: 'pwned' } as const
 
 const reasonsOf = (error: unknown): unknown[] =>

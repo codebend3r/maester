@@ -24,12 +24,12 @@ const root = tokenReaderOf({ tokens: designTokenValues, owner: READER })
 
 const { size } = root
 
-/** A colour globals.scss gives every theme alike. */
+// A colour globals.scss gives every theme alike.
 const fixed = root.colour
 
 export type Palette = Record<keyof typeof PALETTE_TOKENS, string>
 
-/** The picture's chips' fills and their ink, the same in every theme and over the video. */
+// The picture's chips' fills and their ink, the same in every theme and over the video.
 export const CHIP_COLOURS = {
   ink: fixed(CHIP_TOKENS.ink),
   p320: fixed(CHIP_TOKENS.p320),
@@ -44,7 +44,7 @@ export const CHIP_COLOURS = {
   dolbyVisionDualLayer: fixed(CHIP_TOKENS.dolbyVisionDualLayer),
 } as const satisfies Record<keyof typeof CHIP_TOKENS, string>
 
-/** Each rating source's bar, the same in every theme. */
+// Each rating source's bar, the same in every theme.
 export const RATING_COLOURS = {
   [RATING_SOURCES.rottenTomatoes]: fixed(RATING_TOKENS.rottenTomatoes),
   [RATING_SOURCES.imdb]: fixed(RATING_TOKENS.imdb),
@@ -52,7 +52,7 @@ export const RATING_COLOURS = {
   [RATING_SOURCES.tmdb]: fixed(RATING_TOKENS.tmdb),
 } as const satisfies Record<RatingSource, string>
 
-/** The suspension banner's red and its words, the same in every theme. */
+// The suspension banner's red and its words, the same in every theme.
 export const SUSPENSION_COLOURS = {
   fill: fixed(SUSPENSION_TOKENS.fill),
   ink: fixed(SUSPENSION_TOKENS.ink),
@@ -64,7 +64,7 @@ export const SUSPENSION_COLOURS = {
  */
 export type AppTheme = { id: ThemeId; palette: Palette; overPicture: Palette; tone: ThemeTone }
 
-/** A theme's colours, read from themes.scss through the built `themeTokens`, never copied. */
+// A theme's colours, read from themes.scss through the built `themeTokens`, never copied.
 const paletteOf = (id: ThemeId): Palette => {
   const { colour } = tokenReaderOf({ tokens: themeTokens[id] ?? {}, owner: READER })
   return {
@@ -84,7 +84,7 @@ const paletteOf = (id: ThemeId): Palette => {
   }
 }
 
-/** `palette` over the video: the player's dark glass and on-picture text, the same in every theme. */
+// `palette` over the video: the player's dark glass and on-picture text, the same in every theme.
 const overPictureOf = (palette: Palette): Palette => ({
   ...palette,
   ground: fixed(OVER_PICTURE_TOKENS.ground),
@@ -104,7 +104,7 @@ const appThemeFor = ({ id, tone }: AppThemeForProps): AppTheme => {
   return { id, palette, overPicture: overPictureOf(palette), tone }
 }
 
-/** Every theme the app can wear, made once as it loads, so each is the same object every time. */
+// Every theme the app can wear, made once as it loads, so each is the same object every time.
 export const APP_THEMES: readonly AppTheme[] = THEMES.map(appThemeFor)
 
 // Every id has its theme above; this is what `find` falls back on to say so to the compiler.
@@ -112,11 +112,11 @@ const DEFAULT_APP_THEME: AppTheme =
   APP_THEMES.find(({ id }) => id === DEFAULT_THEME) ??
   appThemeFor({ id: DEFAULT_THEME, tone: themeOf(DEFAULT_THEME).tone })
 
-/** The theme by its id, the same object for the same id. */
+// The theme by its id, the same object for the same id.
 export const appThemeOf = (id: ThemeId): AppTheme =>
   APP_THEMES.find((theme) => theme.id === id) ?? DEFAULT_APP_THEME
 
-/** The shared scale's lengths, in points, named as the web's custom properties are. */
+// The shared scale's lengths, in points, named as the web's custom properties are.
 export const SIZES = {
   space0: size('--space-0'),
   space1: size('--space-1'),
@@ -147,11 +147,11 @@ export const SIZES = {
   tvFocusRing: size('--border-thick') * 2,
 } as const
 
-/** A set of the shared scale's lengths: `SIZES`, or the TV layouts' sized to the screen. */
+// A set of the shared scale's lengths: `SIZES`, or the TV layouts' sized to the screen.
 export type Sizes = Record<keyof typeof SIZES, number>
 
-/** How faint a control is drawn while a finger holds it, and while it is turned off. */
+// How faint a control is drawn while a finger holds it, and while it is turned off.
 export const OPACITIES = { pressed: 0.6, disabled: 0.5 } as const
 
-/** A seek line's height under the thumb: a finger's, iOS's least target, though the line it draws is thin. */
+// A seek line's height under the thumb: a finger's, iOS's least target, though the line it draws is thin.
 export const SEEK_LINE_HEIGHT = 44

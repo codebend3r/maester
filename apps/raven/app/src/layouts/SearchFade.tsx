@@ -6,15 +6,15 @@ import { useSearchFocus } from '@/stores/searchFocus'
 import { useTheme } from '@/theme/useTheme'
 import { type FadeStop, VerticalFade } from '@/layouts/VerticalFade'
 
-/** How far down the screen the fade reaches, as the web's `25dvh`. */
+// How far down the screen the fade reaches, as the web's `25dvh`.
 const FADE_SHARE = 0.25
 
-/** How long it takes to come and go, as the web's 200 ms. */
+// How long it takes to come and go, as the web's 200 ms.
 const FADE_MS = 200
 
 const FADE_ID = 'searchFade'
 
-/** The fade's two ends: the deep ground, solid at the screen's top, clear at its foot. */
+// The fade's two ends: the deep ground, solid at the screen's top, clear at its foot.
 const FADE_STOPS = [
   { offset: 0, opacity: 1 },
   { offset: 1, opacity: 0 },

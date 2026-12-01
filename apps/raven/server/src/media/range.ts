@@ -1,9 +1,9 @@
 export type ByteRange = { start: number; end: number }
 
-/** The one unit a `Range` header is read in. */
+// The one unit a `Range` header is read in.
 export const RANGE_UNITS = { bytes: 'bytes' } as const
 
-/** What a range no byte of the file satisfies reads as: a 416. */
+// What a range no byte of the file satisfies reads as: a 416.
 export const RANGE_OUTCOMES = { unsatisfiable: 'unsatisfiable' } as const
 
 type ParseRangeProps = {

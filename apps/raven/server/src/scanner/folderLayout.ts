@@ -10,7 +10,7 @@ import {
   yearOf,
 } from '@raven/core'
 
-/** A letter folder: one letter, `#`, `0-9`, or a run of letters such as `A-C`. */
+// A letter folder: one letter, `#`, `0-9`, or a run of letters such as `A-C`.
 export const isLetterFolder = (name: string): boolean =>
   /^(?:[a-z]|#|0-9|[a-z]\s*-\s*[a-z])$/i.test(name.trim())
 
@@ -49,7 +49,7 @@ export const groupFolderOf = ({ kind, folder, layout }: GroupFolderOfProps): str
   return yearOf(top) == null && yearOf(second) != null ? top : null
 }
 
-/** What a library path is, from the group folders its files were found in. */
+// What a library path is, from the group folders its files were found in.
 export const describeLayout = (groupFolders: readonly string[]): PathLayout => {
   const distinct = [...new Set(groupFolders)]
   if (distinct.length === 0) return PATH_LAYOUTS.flat

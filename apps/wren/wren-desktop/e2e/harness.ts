@@ -30,13 +30,13 @@ const { album } = FIXTURE_SERVER
 
 type Launched = { app: ElectronApplication; page: Page }
 
-/** A throwaway profile, so no test reads or writes the data of a Wren installed on this Mac. */
+// A throwaway profile, so no test reads or writes the data of a Wren installed on this Mac.
 export const freshUserData = (): Promise<string> => mkdtemp(join(tmpdir(), 'wren-e2e-user-'))
 
-/** What a socket says of a connection it was asked to make. */
+// What a socket says of a connection it was asked to make.
 export const SOCKET_EVENTS = { connect: 'connect', error: 'error' } as const
 
-/** Whether something on this Mac already listens on the web host's fixed port. */
+// Whether something on this Mac already listens on the web host's fixed port.
 const isHostPortTaken = (): Promise<boolean> =>
   new Promise((resolve) => {
     const socket = connect({ host: 'localhost', port: WREN_HOST_PORT })
@@ -49,7 +49,7 @@ const isHostPortTaken = (): Promise<boolean> =>
 
 type CloseAppProps = { app: ElectronApplication }
 
-/*
+/**
  * Quits the app as Quit does and waits for its process to end, killing it past the deadline.
  * The first quit Playwright asks for is cancelled and made again from inside the app
  * `QUIT_AFTER_MS` later: quitting at once, `app.close()` never returned on Wren.
@@ -70,21 +70,21 @@ const closeApp = async ({ app }: CloseAppProps): Promise<void> => {
 
 type LaunchAppProps = { userData: string }
 
-/*
+/**
  * Launches the built app unpackaged, on a throwaway profile, with `/api` sent to the fixture.
  * Both hooks are always set, so a variable exported in the developer's shell, the build's own
  * server and the real Wren's data are never used.
  */
 const launchApp = async ({ userData }: LaunchAppProps): Promise<Launched> => {
   if (await isHostPortTaken()) {
-    /*
+    /**
      * The app would open a dialog about the port and quit. Wren serves its page from one fixed
      * port, so the suite cannot run beside another Wren.
      */
     throw new Error(`Port ${WREN_HOST_PORT} is in use. Quit Wren, then run the suite again.`)
   }
   const app = await _electron.launch({
-    /*
+    /**
      * Chromium's fake audio sink: playback is clocked by the audio output, so a real device
      * whose clock has stalled (an asleep USB interface) would freeze `currentTime` at 0.
      */
@@ -105,11 +105,11 @@ const launchApp = async ({ userData }: LaunchAppProps): Promise<Launched> => {
 
 type WithAppProps<T> = LaunchAppProps & { run: (launched: Launched) => Promise<T> }
 
-/** Launches the app, runs `run` against it and always quits it after, so no process outlives a test. */
+// Launches the app, runs `run` against it and always quits it after, so no process outlives a test.
 export const withApp = <T>({ run, ...launch }: WithAppProps<T>): Promise<T> =>
   withLaunched({ launch: () => launchApp(launch), close: closeApp, run })
 
-/** The suite's one Wren, and the throwaway profile it runs on. */
+// The suite's one Wren, and the throwaway profile it runs on.
 type Running = Launched & { userData: string }
 
 /**
@@ -140,11 +140,11 @@ type PageProps = { page: Page }
 
 type NamedProps = { page: Page; name: string }
 
-/** Home's tile says when its album was added after its name, so it is found by how it starts. */
+// Home's tile says when its album was added after its name, so it is found by how it starts.
 export const homeTile = ({ page }: PageProps): Locator =>
   page.getByRole('link', { name: new RegExp(`^${album.title}, ${album.artist}`, 'u') })
 
-/** A place in the sidebar, the navigation whose Home link is named Home alone. */
+// A place in the sidebar, the navigation whose Home link is named Home alone.
 export const sideLink = ({ page, name }: NamedProps): Locator =>
   page
     .getByRole('navigation')
@@ -153,6 +153,6 @@ export const sideLink = ({ page, name }: NamedProps): Locator =>
 
 type HeadingProps = { page: Page; name: string | RegExp }
 
-/** A page's main heading, by its name. */
+// A page's main heading, by its name.
 export const heading = ({ page, name }: HeadingProps): Locator =>
   page.getByRole('heading', { level: 1, name })

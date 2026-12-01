@@ -13,7 +13,7 @@ type SkipActionOfProps = {
   skipCredits: (() => void) | null
 }
 
-/** What the one skip button offers now, if anything: Undo first, then the intro, then the credits. */
+// What the one skip button offers now, if anything: Undo first, then the intro, then the credits.
 export const skipActionOf = ({
   undo,
   skipIntro,
@@ -25,7 +25,7 @@ export const skipActionOf = ({
   return null
 }
 
-/** What sits above the timeline at the right: the up next card, else the skip button. */
+// What sits above the timeline at the right: the up next card, else the skip button.
 const BAR_CARDS = { upNext: 'upNext', skip: 'skip' } as const
 
 export type BarCard =
@@ -40,7 +40,7 @@ type BarCardOfProps = {
   skipAction: SkipAction | null
 }
 
-/** The up next card while it shows, otherwise the skip on offer, if any. */
+// The up next card while it shows, otherwise the skip on offer, if any.
 export const barCardOf = ({ isCardShown, next, skipAction }: BarCardOfProps): BarCard | null => {
   if (isCardShown && next) return { kind: BAR_CARDS.upNext, next }
   if (skipAction) return { kind: BAR_CARDS.skip, action: skipAction }
@@ -81,7 +81,7 @@ const SkipView = ({ card, focusSurface }: SkipViewProps) => (
   />
 )
 
-/** Each card kind's view props, or only `Keys`' for a builder generic over the kind. */
+// Each card kind's view props, or only `Keys`' for a builder generic over the kind.
 type BarCardViewsProps<Keys extends BarCardKind = BarCardKind> = {
   [K in Keys]: BarCardScreenProps<K>
 }
@@ -93,7 +93,7 @@ const BAR_CARD_VIEWS = {
 
 type BarCardViewOfProps<K extends BarCardKind> = BarCardScreenProps<K> & { kind: K }
 
-/** The view for the card's kind, so each view is handed its own kind of card. */
+// The view for the card's kind, so each view is handed its own kind of card.
 const barCardViewOf = <K extends BarCardKind>({
   kind,
   ...props
@@ -105,7 +105,7 @@ type BarCardViewProps = {
   focusSurface: () => void
 }
 
-/** What sits above the timeline at the right, for its kind. */
+// What sits above the timeline at the right, for its kind.
 export const BarCardView = ({ card, upNext, focusSurface }: BarCardViewProps) => (
   <KeyedView<BarCardViewsProps>
     views={BAR_CARD_VIEWS}

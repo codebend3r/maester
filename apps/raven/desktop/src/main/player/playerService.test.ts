@@ -55,7 +55,7 @@ const LIST: MpvTrack[] = [
   mpvTrack({ id: 2, type: 'sub', lang: 'spa', codec: 'subrip' }),
 ]
 
-/** The one file the fake grants know. */
+// The one file the fake grants know.
 const FILE_ID = 'f1'
 
 const LOAD = {
@@ -124,7 +124,7 @@ const RELAYED_LOAD = {
   source: { kind: PLAYER_SOURCE_KINDS.server, serverId: RELAYED_SERVER_ID, mediaId: 5 },
 } as const satisfies PlayerCommand
 
-/** A sidecar as mpv lists it once `sub-add` has added it: the file's third subtitle. */
+// A sidecar as mpv lists it once `sub-add` has added it: the file's third subtitle.
 const LATE_SIDECAR = mpvTrack({ id: 3, type: 'sub', lang: 'spa', codec: 'webvtt', external: true })
 
 const GONE_MESSAGE = 'That server is no longer in Raven.'
@@ -134,7 +134,7 @@ const REMOVED = {
 } as const
 const LOCKED = { reason: 'locked', message: 'Vhagar locked this library again.' } as const
 
-/** Server sources that know two servers; `hold` keeps the next resolve until `release`. */
+// Server sources that know two servers; `hold` keeps the next resolve until `release`.
 const fakeServers = () => {
   const held: (() => void)[] = []
   const flags = { shouldHold: false }
@@ -171,7 +171,7 @@ const EXPLAIN_MODES = { answer: 'answer', hold: 'hold', reject: 'reject' } as co
 
 type ExplainMode = (typeof EXPLAIN_MODES)[keyof typeof EXPLAIN_MODES]
 
-/** An explainer that answers `LOCKED`, rejects, or holds its answer until `release`. */
+// An explainer that answers `LOCKED`, rejects, or holds its answer until `release`.
 const fakeExplain = () => {
   const asked: Parameters<FailureExplainer>[0][] = []
   const held: (() => void)[] = []
@@ -203,7 +203,7 @@ const PASSTHROUGH: OutputSettings = { ...PCM, profile: 'passthrough', passthroug
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
-/** The values a fresh video reads as, before a test changes one. */
+// The values a fresh video reads as, before a test changes one.
 const VIDEO_VALUES = new Map<string, unknown>([
   ['track-list', LIST],
   ['container-fps', 23.976],
@@ -215,7 +215,7 @@ const VIDEO_VALUES = new Map<string, unknown>([
 
 const videoMpv = () => createFakeMpv({ values: VIDEO_VALUES })
 
-/** Timers on a clock that moves only by `advance`, which runs what fell due in the order set. */
+// Timers on a clock that moves only by `advance`, which runs what fell due in the order set.
 const createTimedTimers = () => {
   const state = { now: 0, next: 1 }
   const pending = new Map<number, { run: () => void; at: number; ms: number }>()

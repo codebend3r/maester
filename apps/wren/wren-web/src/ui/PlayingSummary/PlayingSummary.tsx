@@ -12,20 +12,20 @@ import styles from '@/ui/PlayingSummary/PlayingSummary.module.scss'
 type PlayingSummaryProps = {
   title: string
   artists: string
-  /** The line under the title: the artists, or more about the track where there is room. */
+  // The line under the title: the artists, or more about the track where there is room.
   line: string
-  /** The format and quality of what plays, chips on a line of their own; null where there is no room. */
+  // The format and quality of what plays, chips on a line of their own; null where there is no room.
   quality: AudioQuality | null
-  /** What went wrong playing, said in the line's place. */
+  // What went wrong playing, said in the line's place.
   error: string | null
   cover: Cover | null
-  /** Whether it plays rather than being paused, so the equalizer before the title moves. */
+  // Whether it plays rather than being paused, so the equalizer before the title moves.
   isPlaying: boolean
   artSize: Size
-  /** Where the place it sits in sets it, and the room between the art and the words. */
+  // Where the place it sits in sets it, and the room between the art and the words.
   className: string
   onOpen: () => void
-  /** What holding the cover does: the song's cover menu. A short tap still opens Now Playing. */
+  // What holding the cover does: the song's cover menu. A short tap still opens Now Playing.
   onArtHold?: () => void
 }
 

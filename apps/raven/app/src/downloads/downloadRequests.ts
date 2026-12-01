@@ -29,7 +29,7 @@ import type { AppPlatform } from '@/platform/platform'
 import { imageOf } from '@/queries/cards'
 import type { DownloadProps } from '@/stores/downloads'
 
-/** What `useDownloads`' `download` is asked, but for the server and the library, which the screen knows. */
+// What `useDownloads`' `download` is asked, but for the server and the library, which the screen knows.
 export type DownloadAsk = Omit<DownloadProps, 'serverId' | 'library'>
 
 type DownloadLibraryOfProps = {
@@ -37,7 +37,7 @@ type DownloadLibraryOfProps = {
   libraryId: number | null
 }
 
-/** The library a download is filed under, as the server lists it now; null when it is not known here. */
+// The library a download is filed under, as the server lists it now; null when it is not known here.
 export const downloadLibraryOf = ({
   libraries,
   libraryId,
@@ -52,15 +52,15 @@ export const downloadLibraryOf = ({
   }
 }
 
-/** An episode's place in its season: its number, a big step per season so seasons keep apart. */
+// An episode's place in its season: its number, a big step per season so seasons keep apart.
 const SEASON_STEP = 10_000
 
-/** A track's place on its album: its number, a big step per disc. */
+// A track's place on its album: its number, a big step per disc.
 const DISC_STEP = 1_000
 
 type GroupOfProps = Omit<AskedGroup, 'season'> & { season?: number }
 
-/** What a download is filed under; only a show's season has a `season`. */
+// What a download is filed under; only a show's season has a `season`.
 const groupOf = ({ kind, id, title, season }: GroupOfProps): AskedGroup => ({
   kind,
   id,
@@ -76,7 +76,7 @@ type VideoRequestOfProps = {
   order: number
 }
 
-/** A video to download, or nothing when this device can take it no way. */
+// A video to download, or nothing when this device can take it no way.
 const videoRequestOf = ({
   platform,
   media,
@@ -95,7 +95,7 @@ const posterOf = ({ api, details }: PosterOfProps): string | null =>
 
 type LogoOfProps = { api: ApiClient; details: ItemDetails | null }
 
-/** A show's or movie's title art, which Downloads names it by; null when it has none. */
+// A show's or movie's title art, which Downloads names it by; null when it has none.
 export const logoOf = ({ api, details }: LogoOfProps): string | null =>
   details === null
     ? null
@@ -112,7 +112,7 @@ type MovieAskOfProps = {
   media: MediaItem
 }
 
-/** A movie's file, under the movie, wearing its poster. */
+// A movie's file, under the movie, wearing its poster.
 export const movieAskOf = ({ api, platform, details, media }: MovieAskOfProps): DownloadAsk => ({
   group: groupOf({ kind: GROUP_KINDS.movie, id: details.id, title: details.title }),
   artUri: posterOf({ api, details }),
@@ -132,7 +132,7 @@ type FileAskOfProps = {
   media: MediaItem
 }
 
-/** A lone video with no page of its own, under itself, wearing its frame grab. */
+// A lone video with no page of its own, under itself, wearing its frame grab.
 export const fileAskOf = ({ api, platform, media }: FileAskOfProps): DownloadAsk => ({
   group: groupOf({ kind: GROUP_KINDS.video, id: media.id, title: media.title }),
   artUri: api.thumbnailUrl(media),
@@ -180,13 +180,13 @@ type EpisodeAskOfProps = {
   platform: AppPlatform
   details: ItemDetails
   media: MediaItem
-  /** The show's poster, which its episodes share; null until the show is read. */
+  // The show's poster, which its episodes share; null until the show is read.
   artUri: string | null
-  /** The show's title art; null until the show is read, or when it has none. */
+  // The show's title art; null until the show is read, or when it has none.
   logoUri: string | null
 }
 
-/** One episode's file, under its show's season. */
+// One episode's file, under its show's season.
 export const episodeAskOf = ({
   platform,
   details,
@@ -213,13 +213,13 @@ export const episodeAskOf = ({
 type SeasonAskOfProps = {
   api: ApiClient
   platform: AppPlatform
-  /** The season's page, which lists its episodes. */
+  // The season's page, which lists its episodes.
   season: ItemDetails
-  /** The show, for its name and its poster; the season's own when it is not read yet. */
+  // The show, for its name and its poster; the season's own when it is not read yet.
   show: ItemDetails | null
 }
 
-/** Every episode of a season that has a file this device can take. */
+// Every episode of a season that has a file this device can take.
 export const seasonAskOf = ({ api, platform, season, show }: SeasonAskOfProps): DownloadAsk => {
   const owner = show ?? season
   const number = season.season ?? 0
@@ -247,7 +247,7 @@ type ShowAsksOfProps = {
   show: ItemDetails
 }
 
-/** Every season of a show, each read from the server for its episodes, one ask a season. */
+// Every season of a show, each read from the server for its episodes, one ask a season.
 export const showAsksOf = async ({
   api,
   platform,
@@ -273,7 +273,7 @@ type AlbumAskOfProps = {
   tracks: readonly Track[]
 }
 
-/** An album's tracks, in disc and track order, under the album, wearing its cover. */
+// An album's tracks, in disc and track order, under the album, wearing its cover.
 export const albumAskOf = ({ api, album, tracks }: AlbumAskOfProps): DownloadAsk => ({
   group: groupOf({ kind: GROUP_KINDS.album, id: album.id, title: album.title }),
   artUri: api.albumCoverUrl({ albumId: album.id, coverVersion: album.coverVersion }),
@@ -289,7 +289,7 @@ type PlaylistAskOfProps = {
   tracks: readonly Track[]
 }
 
-/** A playlist's tracks in its order, under the playlist, wearing its first track's cover. */
+// A playlist's tracks in its order, under the playlist, wearing its first track's cover.
 export const playlistAskOf = ({ api, playlist, tracks }: PlaylistAskOfProps): DownloadAsk => {
   const [first] = tracks
   return {

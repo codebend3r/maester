@@ -69,12 +69,12 @@ const ROW = {
 type Answer = { status: number; body: unknown }
 
 type WorldProps = {
-  /** What each URL answers; one it has no answer for does not answer at all. */
+  // What each URL answers; one it has no answer for does not answer at all.
   answers: Record<string, Answer>
   token?: string | null
 }
 
-/** A directory over a fetch that answers from `answers`, keeping every request it heard. */
+// A directory over a fetch that answers from `answers`, keeping every request it heard.
 const world = ({ answers, token = TOKEN }: WorldProps) => {
   const heard: { url: string; init: FetchInit | undefined }[] = []
   const fetch: FetchLike = async (url, init) => {

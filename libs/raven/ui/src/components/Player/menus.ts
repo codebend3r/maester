@@ -1,4 +1,4 @@
-/** The menus the bar's pills open, one at a time. */
+// The menus the bar's pills open, one at a time.
 export const MENU_SECTIONS = {
   subtitles: 'subtitles',
   audio: 'audio',
@@ -8,7 +8,7 @@ export const MENU_SECTIONS = {
 
 export type MenuSection = (typeof MENU_SECTIONS)[keyof typeof MENU_SECTIONS]
 
-/** Each menu's name: its heading, and the first word of its pill. */
+// Each menu's name: its heading, and the first word of its pill.
 export const MENU_TITLES = {
   subtitles: 'Subtitles',
   audio: 'Audio',

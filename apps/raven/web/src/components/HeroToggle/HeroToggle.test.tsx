@@ -18,7 +18,7 @@ describe('HeroToggle', () => {
     renderWithProviders({ ui: <HeroToggle itemId={7} />, client })
   }
 
-  /*
+  /**
    * The settle step refetches after the server answers; a test that ends first
    * lets that refetch redraw the switch outside act().
    */

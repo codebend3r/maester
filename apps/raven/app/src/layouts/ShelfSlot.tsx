@@ -6,7 +6,7 @@ import { useShelfBand } from '@/layouts/focus'
 import { useFarShelfHeight } from '@/stores/shelfBands'
 
 type ShelfSlotProps = {
-  /** The shelf's key on its screen, which its cards name too. */
+  // The shelf's key on its screen, which its cards name too.
   shelf: string
   children: ReactNode
 }

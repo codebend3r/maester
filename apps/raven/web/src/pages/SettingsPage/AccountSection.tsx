@@ -12,7 +12,7 @@ import { COMMON_COPY } from '@/lib/copy'
 
 type AccountSectionProps = { account: Account }
 
-/** Who is signed in, the way to sign a TV in as them, and the way out. */
+// Who is signed in, the way to sign a TV in as them, and the way out.
 export const AccountSection = ({ account }: AccountSectionProps) => {
   const headingId = useId()
   const end = useSignOut()

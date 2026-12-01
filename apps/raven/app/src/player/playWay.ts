@@ -12,15 +12,15 @@ import type { MediaSources } from '@raven/native/headless'
 import { DEVICE_PLATFORM } from '@/platform/devicePlatform'
 import { type PlaybackPrefs, planFor } from '@/platform/playbackPlan'
 
-/** A video downloaded to this device, as the player opens it. */
+// A video downloaded to this device, as the player opens it.
 export type LocalCopy = {
-  /** The file's `file://` address. */
+  // The file's `file://` address.
   uri: string
-  /** The original file's tracks for the pickers; null for the server's copy, whose tracks are its own. */
+  // The original file's tracks for the pickers; null for the server's copy, whose tracks are its own.
   tracks: MediaTracks | null
 }
 
-/** A download plays as it is, the one way there is: no remux or transcode of a file on the device. */
+// A download plays as it is, the one way there is: no remux or transcode of a file on the device.
 const LOCAL_PLAN: PlaybackPlan = { modes: [PLAYBACK_MODES.direct], problems: [] }
 
 /**
@@ -44,7 +44,7 @@ type ServerWayOfProps = {
   sources: MediaSources
 }
 
-/** The server's video: planned by `planFor` under the policy and the prefs, with the Quality picker. */
+// The server's video: planned by `planFor` under the policy and the prefs, with the Quality picker.
 export const serverWayOf = ({
   media,
   tracks,

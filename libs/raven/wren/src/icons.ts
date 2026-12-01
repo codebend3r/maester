@@ -1,20 +1,20 @@
-/** How a drawing takes its colour: a line traced in it, or a shape filled with it. */
+// How a drawing takes its colour: a line traced in it, or a shape filled with it.
 export const INKS = { stroke: 'stroke', fill: 'fill' } as const
 
 type Ink = (typeof INKS)[keyof typeof INKS]
 
-/** A drawing: its ink and its shapes, each as SVG path data. */
+// A drawing: its ink and its shapes, each as SVG path data.
 export type Drawing = { ink: Ink; shapes: readonly string[] }
 
 type CircleProps = { cx: number; cy: number; r: number }
 
-/** A circle as path data: two half arcs from its left edge. */
+// A circle as path data: two half arcs from its left edge.
 const circle = ({ cx, cy, r }: CircleProps): string =>
   `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`
 
 type RectProps = { x: number; y: number; width: number; height: number; rx: number }
 
-/** A rounded rectangle as path data, clockwise from its top left corner. */
+// A rounded rectangle as path data, clockwise from its top left corner.
 const rect = ({ x, y, width, height, rx }: RectProps): string =>
   [
     `M${x + rx} ${y}H${x + width - rx}`,
@@ -155,5 +155,5 @@ export const WREN_ICONS = {
   ),
 } as const satisfies Record<string, Drawing>
 
-/** One of `WREN_ICONS`: what a control hands an app's `WrenIcon`, `WREN_ICONS.play`. */
+// One of `WREN_ICONS`: what a control hands an app's `WrenIcon`, `WREN_ICONS.play`.
 export type WrenIconName = (typeof WREN_ICONS)[keyof typeof WREN_ICONS]

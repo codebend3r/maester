@@ -25,21 +25,21 @@ import styles from '@/screens/Artist/Artist.module.scss'
 
 type ActionsSlotProps = { children: ReactNode }
 
-/** Play, Shuffle and Follow in a row of their own under the hero, as the narrow layout holds them. */
+// Play, Shuffle and Follow in a row of their own under the hero, as the narrow layout holds them.
 function ActionsRow({ children }: ActionsSlotProps) {
   return <div className={styles.actions}>{children}</div>
 }
 
 type ArtistLayout = {
-  /** Whether Play and Shuffle share the width they are given. */
+  // Whether Play and Shuffle share the width they are given.
   isStretched: boolean
-  /** What holds the actions under the hero. */
+  // What holds the actions under the hero.
   Below: ComponentType<ActionsSlotProps>
-  /** What holds the actions at the hero's foot. */
+  // What holds the actions at the hero's foot.
   InHero: ComponentType<ActionsSlotProps>
 }
 
-/*
+/**
  * Where each layout puts the actions, and how wide: under the hero on the narrow one, Play and
  * Shuffle sharing its width; in the hero's foot on the wide one, each keeping its own.
  */
@@ -48,7 +48,7 @@ const ARTIST_LAYOUTS = {
   [FORM_FACTORS.tablet]: { isStretched: false, Below: Nothing, InHero: HeroActions },
 } as const satisfies Record<FormFactor, ArtistLayout>
 
-/** An artist's own albums say their year where another list says the artists. */
+// An artist's own albums say their year where another list says the artists.
 const yearOf = (album: AlbumSummary): string => String(album.year ?? '')
 
 type ArtistPageProps = { details: ArtistDetails }

@@ -27,7 +27,7 @@ type Span = { from: number; to: number; look: Look }
 
 type FramesProps = { from: number; to: number; spans: readonly Span[] }
 
-/** One frame a second from `from` to `to`, the first span over each second giving its look, picture elsewhere. */
+// One frame a second from `from` to `to`, the first span over each second giving its look, picture elsewhere.
 const frames = ({ from, to, spans }: FramesProps) =>
   Array.from({ length: to - from }, (_, index): PictureStat => {
     const at = from + index
@@ -77,7 +77,7 @@ describe('creditsCrawl', () => {
 
 type TailToolsProps = { at: ReadonlyMap<string, number | null> }
 
-/** ffmpeg over made up episodes: each tail with the end theme at its file's second, or none. */
+// ffmpeg over made up episodes: each tail with the end theme at its file's second, or none.
 const tailTools = ({ at }: TailToolsProps) => ({
   fingerprint: vi.fn<FingerprintTools['fingerprint']>(async ({ path, start, seconds }) => {
     const theme = at.get(path) ?? null

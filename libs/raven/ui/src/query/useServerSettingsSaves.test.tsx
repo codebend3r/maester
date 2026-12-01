@@ -35,7 +35,7 @@ const spies = {
   saveDisplay: spyOn(api, 'setDisplaySettings'),
 }
 
-/** The hook with the server holding `playback` and `display`. */
+// The hook with the server holding `playback` and `display`.
 const setUp = (playback: PlaybackSettingsState, display: DisplaySettings) => {
   spies.readPlayback.mockImplementation(async () => playback)
   spies.readDisplay.mockImplementation(async () => display)

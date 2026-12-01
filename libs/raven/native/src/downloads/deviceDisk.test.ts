@@ -1,6 +1,6 @@
 import { describe, expect, it, mock } from 'bun:test'
 
-/** The files the fake disk holds, by path, each with its size as iOS reports one: a BigInt. */
+// The files the fake disk holds, by path, each with its size as iOS reports one: a BigInt.
 const files = new Map<string, bigint>()
 
 const DOCUMENTS = 'documents'

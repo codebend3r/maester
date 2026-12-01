@@ -14,7 +14,7 @@ type SongsListProps = CollectionPageProps & {
   listing: ListState
 }
 
-/** A category of songs: its title and count, Play and Shuffle, then a row for each song. */
+// A category of songs: its title and count, Play and Shuffle, then a row for each song.
 function SongsList({ session, title, empty, tracks, listing }: SongsListProps) {
   const isCounted = listing.isRead && tracks.length > 0
   return (
@@ -35,7 +35,7 @@ function SongsList({ session, title, empty, tracks, listing }: SongsListProps) {
   )
 }
 
-/** In progress: the songs this device left partway through, in the music library worn. */
+// In progress: the songs this device left partway through, in the music library worn.
 export function InProgressCollection({ session }: CollectionPageProps) {
   const { tracks, listing } = useInProgressTracks(session)
   return (
@@ -49,7 +49,7 @@ export function InProgressCollection({ session }: CollectionPageProps) {
   )
 }
 
-/** Recently finished: the songs this device played to their end most recently, in the music library worn. */
+// Recently finished: the songs this device played to their end most recently, in the music library worn.
 export function FinishedCollection({ session }: CollectionPageProps) {
   const { tracks, listing } = useFinishedTracks(session)
   return (

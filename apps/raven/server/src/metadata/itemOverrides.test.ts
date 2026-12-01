@@ -26,7 +26,7 @@ describe('an edit over TMDB’s words', () => {
   const state = { libraryId: 0 }
   const overrides = () => new ItemOverrides(database.get())
 
-  /** A movie with one file in the library, as matching leaves it. */
+  // A movie with one file in the library, as matching leaves it.
   const addMovie = (title: string): number => {
     const { metadata } = repositories(database.get())
     const itemId = metadata.save({ item: movie({ tmdbId: title, title }) })

@@ -903,7 +903,7 @@ describe('live updates', () => {
       // Another account's viewing never reaches this stream; the library event after it does.
       app().get(ServerEvents).viewingChanged('someone-else')
       app().get(ServerEvents).libraryChanged(42)
-      /*
+      /**
        * Compressed, the event would wait in the compressor for more to pack
        * and never reach the reader.
        */
