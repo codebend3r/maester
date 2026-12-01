@@ -16,6 +16,7 @@ import { Icon } from '@/components/Icon/Icon'
 import {
   CAPTION_COLOUR_NAMES,
   CAPTION_SIZE_NAMES,
+  CAPTION_SIZE_SHORT_NAMES,
   SETTINGS_MENU_COPY,
 } from '@/components/Player/copy'
 import { MENU_SECTIONS, MENU_TITLES, type MenuSection } from '@/components/Player/menus'
@@ -42,11 +43,22 @@ type OptionProps = {
   /** Whether the detail sits beside the label instead of under it. */
   isInline?: boolean
   label: string
+  /** What the radio is called when the label on screen is a short form of it. */
+  accessibleName?: string
   details?: string
   onSelect: () => void
 }
 
-const Option = ({ name, checked, disabled, isInline, label, details, onSelect }: OptionProps) => (
+const Option = ({
+  name,
+  checked,
+  disabled,
+  isInline,
+  label,
+  accessibleName,
+  details,
+  onSelect,
+}: OptionProps) => (
   <label
     className={classNames([
       styles.option,
@@ -60,6 +72,7 @@ const Option = ({ name, checked, disabled, isInline, label, details, onSelect }:
       name={name}
       checked={checked}
       disabled={disabled}
+      aria-label={accessibleName}
       onChange={onSelect}
     />
     <span className={styles.label}>{label}</span>
@@ -67,7 +80,10 @@ const Option = ({ name, checked, disabled, isInline, label, details, onSelect }:
   </label>
 )
 
-type RowChoice = { key: string; label: string; isChecked: boolean; onSelect: () => void }
+type RowChoice = Pick<OptionProps, 'label' | 'accessibleName' | 'onSelect'> & {
+  key: string
+  isChecked: boolean
+}
 
 type ChoiceRowProps = {
   /** Names the radio group, so the arrow keys move within it. */
@@ -81,8 +97,8 @@ const ChoiceRow = ({ name, legend, choices }: ChoiceRowProps) => (
   <fieldset className={styles.group}>
     <legend className={styles.legend}>{legend}</legend>
     <div className={styles.choices}>
-      {choices.map(({ key, label, isChecked, onSelect }) => (
-        <Option key={key} name={name} checked={isChecked} label={label} onSelect={onSelect} />
+      {choices.map(({ key, isChecked, ...choice }) => (
+        <Option key={key} name={name} checked={isChecked} {...choice} />
       ))}
     </div>
   </fieldset>
@@ -166,7 +182,8 @@ const CaptionLook = ({ labelledBy, captionStyle, onPickCaption }: CaptionLookPro
       legend={SETTINGS_MENU_COPY.subtitleSize}
       choices={Object.values(CAPTION_SIZES).map((size) => ({
         key: size,
-        label: CAPTION_SIZE_NAMES[size],
+        label: CAPTION_SIZE_SHORT_NAMES[size],
+        accessibleName: CAPTION_SIZE_NAMES[size],
         isChecked: size === captionStyle.size,
         onSelect: () => onPickCaption({ size }),
       }))}

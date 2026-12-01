@@ -74,6 +74,14 @@ export const CAPTION_SIZE_NAMES = {
   [CAPTION_SIZES.largest]: 'Largest',
 } as const satisfies Record<CaptionSize, string>
 
+/** Each subtitle size as the player menu's narrow row shows it; the radio still reads its full name. */
+export const CAPTION_SIZE_SHORT_NAMES = {
+  [CAPTION_SIZES.small]: 'SM',
+  [CAPTION_SIZES.medium]: 'MD',
+  [CAPTION_SIZES.large]: 'LG',
+  [CAPTION_SIZES.largest]: 'XL',
+} as const satisfies Record<CaptionSize, string>
+
 /** Each subtitle colour by its name. */
 export const CAPTION_COLOUR_NAMES = {
   [CAPTION_COLOURS.white]: 'White',
