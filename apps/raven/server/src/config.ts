@@ -11,6 +11,7 @@ import {
   oneOf,
 } from '@raven/core'
 import { ACCOUNTS_OPT_OUT, AUTH_ENV, readAuthConfig } from '@/auth/authConfig'
+import { DEPLOY_ENV, type DeploySlot, readDeploySlot } from '@/deploy/deploySlot'
 import { readMediaPlaneConfig, type MediaPlaneConfig } from '@/media/mediaPlaneConfig'
 import { REQUEST_LOG_ENV } from '@/requestLog'
 import { readRequestsConfig, type RequestsConfig } from '@/requests/requestsConfig'
@@ -185,6 +186,8 @@ export type ServerConfig = ListenConfig & {
   adminPassword: string | null
   /** The address a suspended account is told to write to, sent to every client in `/api/auth/config`. */
   adminEmail: string
+  /** Which of the blue and green instances this is, on a host that releases without downtime; null alone. */
+  deploySlot: DeploySlot | null
   /** Where the browser fetches media straight from the server, and who may ask: all off until configured. */
   mediaPlane: MediaPlaneConfig
   /** Where raven is checked from outside its network. */
@@ -279,6 +282,7 @@ export const readServerConfig = (env: NodeJS.ProcessEnv = process.env): ServerCo
   libraryPin: text({ value: env[RAVEN_ENV.libraryPin], fallback: null }),
   adminPassword: text({ value: env[RAVEN_ENV.adminPassword], fallback: null }),
   adminEmail: adminEmailFrom(env[RAVEN_ENV.adminEmail]),
+  deploySlot: readDeploySlot(env[DEPLOY_ENV.slot]),
   mediaPlane: readMediaPlaneConfig(env),
   remoteAccess: readRemoteAccessConfig(env),
   requests: readRequestsConfig(env),

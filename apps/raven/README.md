@@ -88,11 +88,25 @@ raven runs on Vhagar, the NAS with an Intel GPU, from `docker-compose.vhagar.yml
 Merges to `main` deploy themselves:
 
 1. The main smoke test builds the image with the merge's build version (`X.Y.Z.N`, the tag it gets), checks `/api/health`, and pushes it to `ghcr.io/codebend3r/raven` as `latest`, as the version and as the commit. Every merge publishes, even one that left raven's code alone, since the version it carries is the one raven's side menu shows.
-2. On Vhagar, DSM's Task Scheduler runs `vhagar-update.sh` (there as `update.sh`) as root every five minutes. It pulls `latest`, and when that is not the image raven runs, stops raven, copies `data/raven.db*` to `backups/<time>/` (the last five are kept), and starts the new image. It writes what it did to `update.log`.
+2. On Vhagar, DSM's Task Scheduler runs `vhagar-update.sh` (there as `update.sh`) as root every five minutes. It pulls `latest`, and when that is not the image the live instance runs, copies the index to `backups/<time>/` with sqlite3's online backup (the last five are kept) and releases it with no downtime (below). It writes what it did to `update.log`.
 
 Nothing on Vhagar takes instructions from GitHub, and GitHub holds no NAS credentials: Vhagar only pulls a public image.
 
 To set the task up, in DSM: **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**. Name it `raven update` and run it as `root`; on **Schedule**, run daily, every 5 minutes, from 00:00 to a last run time of 23:55 (left at 00:00, it runs only just after midnight); on **Task Settings**, the script is `bash /volume1/docker/raven/update.sh`. DSM asks for your password, as it does for every task that runs as root.
+
+#### Releases without downtime
+
+raven runs on Vhagar as two instances of the image, `raven-blue` and `raven-green`, behind a small nginx, `raven-proxy`, which owns port 8484 (`vhagar-proxy.conf`, there as `proxy.conf`). `live.conf` beside it names the live slot, and every new request goes there. A release never stops what someone is watching or hearing:
+
+1. `update.sh` starts the new image in the slot that is not live and waits for its `/api/health`. A build that never answers is stopped again and the live slot carries on.
+2. It names the new slot in `live.conf` and reloads nginx. Old workers finish the requests they carry; new ones send new work to the new slot.
+3. It writes `data/draining/<slot>` for the old slot (`Draining`, `server/src/deploy/draining.ts`). The old instance ends its event streams, whose clients reconnect through the proxy to the new one, and stops starting work of its own (the boot's steps, watches and quick scans, the daily sweep, loudness, scrobbles), so the two never do it twice.
+4. It keeps answering whatever only it holds in memory. Every account ticket, HLS capability and HLS session id an instance mints starts with its slot's mark (`B` or `G`, `markedBySlot` in `server/src/deploy/deploySlot.ts`, set by `RAVEN_DEPLOY_SLOT`), and the proxy sends a request carrying one back to that slot. So a film or a song that started before the release plays on from the instance it started on. Each slot keeps its HLS folder apart (`data/hls/<slot>`), so the new one never clears the other's.
+5. Once nothing has reached the old slot for a quarter of an hour (no connection from the proxy, counted every 30 s), or after 12 hours, an account pass's life, `update.sh` stops it. A ticket of its used after that meets the live slot through the proxy's fallback, which refuses a ticket it never minted, and the player mints a new one, as after a restart.
+
+A run cut short mid-drain (a reboot) finishes the drain on its next run. The first run on a box that still has the single `raven` container moves it to the pair: that once, the port changes hands between the old container and the proxy. To set it up, copy `docker-compose.vhagar.yml`, `vhagar-update.sh` and `vhagar-proxy.conf` to `/volume1/docker/raven/` as `docker-compose.yml`, `update.sh` and `proxy.conf`, and run `update.sh`.
+
+A migration runs as the new instance starts, while the old one still serves on the schema it knew, so a migration must leave the tables the previous release reads working: add columns and tables, and remove what the previous release reads only in a later release.
 
 #### Secrets
 
@@ -100,7 +114,7 @@ Container Manager and `docker inspect` show every environment variable a contain
 
 The secrets are `ADMIN_PASSWORD`, `LIBRARY_PIN`, `RAVEN_PROXY_SECRET`, `RAVEN_MEDIA_SECRET`, `ANTHROPIC_API_KEY`, `TMDB_API_TOKEN`, `OMDB_API_KEY`, `MDBLIST_API_KEY`, `FANARTTV_API_KEY`, `THEAUDIODB_API_KEY`, `LASTFM_API_KEY`, `LASTFM_API_SECRET` and each `SONARR_*_API_KEY` and `RADARR_*_API_KEY`. What is not secret (origins, limits, languages, the Supabase URL and its publishable key) stays in `.env`, where it is easy to read.
 
-To go back to an earlier build, set `image:` to `ghcr.io/codebend3r/raven:<commit>` and run `update.sh`; put `latest` back to follow `main` again. A backup's files go back into `data/` with raven stopped.
+To go back to an earlier build, set `image:` (in the compose file's `x-raven` block) to `ghcr.io/codebend3r/raven:<commit>` and run `update.sh`, which releases it as it would a new one; put `latest` back to follow `main` again. A backup's files go back into `data/` with both slots stopped.
 
 Without GitHub, the image can still be built on a Mac and loaded on Vhagar. Vhagar's docker has no buildx, which the Dockerfile needs. From the repo root:
 
@@ -119,7 +133,7 @@ On a server without accounts, anyone with the address can browse and play every 
 
 1. **DDNS.** In DSM, Control Panel, External Access, DDNS, add a Synology hostname (`<name>.synology.me`). DSM keeps it on the WAN address as that changes.
 2. **Certificate.** Control Panel, Security, Certificate, Add, Let's Encrypt, for that hostname. DSM renews it; for a `synology.me` name no port 80 is needed.
-3. **Reverse proxy.** Control Panel, Login Portal, Advanced, Reverse Proxy, Create: source HTTPS, the hostname, a dedicated port (`8443`, say); destination HTTP, `localhost`, `8484`. Under Custom Header add `X-Forwarded-For` as `$proxy_add_x_forwarded_for`, so raven sees who is at home and who is away (raven believes it only from the proxies `RAVEN_TRUSTED_PROXIES` names: `docker-compose.vhagar.yml` pins the network and names its gateway), and under Advanced Settings raise the proxy read timeout to `3600`, so the event stream and long videos are not cut. Give the rule the certificate in Certificate, Settings.
+3. **Reverse proxy.** Control Panel, Login Portal, Advanced, Reverse Proxy, Create: source HTTPS, the hostname, a dedicated port (`8443`, say); destination HTTP, `localhost`, `8484`. Under Custom Header add `X-Forwarded-For` as `$proxy_add_x_forwarded_for`, so raven sees who is at home and who is away (raven believes it only from the proxies `RAVEN_TRUSTED_PROXIES` names: `docker-compose.vhagar.yml` pins the network and names its gateway and the front proxy), and under Advanced Settings raise the proxy read timeout to `3600`, so the event stream and long videos are not cut. Give the rule the certificate in Certificate, Settings.
 4. **Port forward.** On the router, forward TCP on the public port to the NAS's LAN address and the rule's port. Forward nothing else: never `8484`, never DSM's `5000` or `5001`.
 5. **raven.** In Admin, Remote Access: tick Enable, enter the hostname and the public port (and the private port if the router forwards to a different one), the upload speed and the remote limit, and Apply. raven asks the web app's Netlify function (`RAVEN_WEB_URL` + `/remote-access/check`) to fetch it from outside, and the status line says "Fully accessible outside your network" or what went wrong. raven signs the ask with `RAVEN_PROXY_SECRET`, and the function, holding the same secret, refuses any check raven did not sign; without `RAVEN_WEB_URL` and `RAVEN_PROXY_SECRET` on the server no check is made and the status line says so.
 6. **Netlify.** The site proxies `/api` to Raven's default server, `DEFAULT_SERVER_ORIGIN` in `libs/raven/core/src/desktop/webHost.ts` (`https://raven-player.synology.me:8443`), which `netlify.toml`'s `/api` rule names too. For another hostname, change both (a test fails when they differ) and redeploy (see [On Netlify](#on-netlify)).
@@ -628,7 +642,8 @@ apps/raven/
                  updates), preload, packaging (src/build), e2e. Its pages are web's src/desktop.
   app/           @raven/app: raven app, the Expo app on react-native-tvos for iPhone, iPad, Apple TV
                  and Android TV: routes, screens, layouts per platform, the player, e2e flows
-  Dockerfile, docker-compose.yml, docker-compose.vhagar.yml, vhagar-update.sh, .env.example
+  Dockerfile, docker-compose.yml, docker-compose.vhagar.yml, vhagar-update.sh, vhagar-proxy.conf,
+                 .env.example
 libs/raven/
   ui/            @raven/ui: shared React player, HTML engine, buttons, icons and styles.
   mpv/           @raven/mpv: the N-API addon over our pinned libmpv build, its macOS video surface

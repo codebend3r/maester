@@ -1,0 +1,35 @@
+import { Inject, Injectable, type OnApplicationBootstrap } from '@nestjs/common'
+import { Draining } from '@/deploy/draining'
+import { ItemRefresher } from '@/metadata/itemRefresher'
+import { LoudnessScan } from '@/music/loudnessScan'
+import { LibraryWatcher } from '@/scanner/libraryWatcher'
+import { ScrobbleSender } from '@/scrobbling/scrobbleSender'
+import { StartupWork } from '@/startupWork'
+
+/**
+ * Stops the work a draining instance would start of its own, as its shutdown
+ * would: the boot's steps, the watches and quick scans, the daily sweep, the
+ * loudness scan and the scrobbles. Each stop is the one its shutdown runs, so
+ * running it again then changes nothing.
+ */
+@Injectable()
+export class DrainWork implements OnApplicationBootstrap {
+  constructor(
+    @Inject(Draining) private readonly draining: Draining,
+    @Inject(StartupWork) private readonly startup: StartupWork,
+    @Inject(LibraryWatcher) private readonly watcher: LibraryWatcher,
+    @Inject(ItemRefresher) private readonly refresher: ItemRefresher,
+    @Inject(LoudnessScan) private readonly loudness: LoudnessScan,
+    @Inject(ScrobbleSender) private readonly scrobbles: ScrobbleSender,
+  ) {}
+
+  onApplicationBootstrap(): void {
+    this.draining.started.subscribe(() => {
+      this.startup.onModuleDestroy()
+      this.watcher.onModuleDestroy()
+      this.refresher.onModuleDestroy()
+      this.loudness.onModuleDestroy()
+      this.scrobbles.onModuleDestroy()
+    })
+  }
+}

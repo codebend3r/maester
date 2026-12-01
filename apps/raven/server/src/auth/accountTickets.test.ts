@@ -7,6 +7,7 @@ import { authFailure } from '@/auth/authFailure'
 import { AuthSessions } from '@/auth/authSessions'
 import { MEMBERSHIP_TTL_MS, MembershipLookups } from '@/auth/membershipLookups'
 import { createTokenVerifier } from '@/auth/tokenVerifier'
+import { DEPLOY_SLOTS } from '@/deploy/deploySlot'
 import { AUTH_TEST_CONFIG, AUTH_TEST_IDS, authFixture, bearerHeaders } from '@/test/auth'
 
 type Session = Awaited<ReturnType<AuthSessions['authenticate']>>
@@ -43,6 +44,19 @@ const setup = async ({ unlockedUntil = null }: SetupProps = {}) => {
     tickets: new AccountTickets(sessions, lock),
   }
 }
+
+describe('a ticket names the instance that minted it', () => {
+  it("starts with the slot's mark, so the front proxy sends it back, and still redeems", async () => {
+    const { sessions, session, request, lock } = await setup()
+    const green = new AccountTickets(sessions, lock, DEPLOY_SLOTS.green)
+    const { ticket } = green.issue({ id: 7, request })
+    expect(ticket.startsWith('account.G')).toBe(true)
+    expect(ticket).toHaveLength('account.'.length + 43)
+    await expect(green.redeem({ id: 7, ticket })).resolves.toMatchObject({
+      account: { id: session.account.id },
+    })
+  })
+})
 
 describe('bounded account ticket storage', () => {
   it('caps issuance per account without evicting live tickets, then reclaims expired entries', async () => {

@@ -20,6 +20,9 @@ import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { DatabaseService } from '@/db/database'
 import { EventsController } from '@/events/eventsController'
 import { ServerEvents } from '@/events/serverEvents'
+import { DEPLOY_SLOT } from '@/deploy/deploySlot'
+import { Draining } from '@/deploy/draining'
+import { DrainWork } from '@/deploy/drainWork'
 import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { BrowseController } from '@/fs/browseController'
 import { HealthController } from '@/health/healthController'
@@ -268,6 +271,9 @@ export class AppModule {
       controllers: [...CONTROLLERS],
       providers: [
         { provide: SERVER_CONFIG, useValue: config },
+        { provide: DEPLOY_SLOT, useValue: config.deploySlot },
+        Draining,
+        DrainWork,
         { provide: AUTH_FETCH, useValue: authFetch },
         {
           provide: AUTH_STATE,

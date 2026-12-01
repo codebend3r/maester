@@ -1,13 +1,31 @@
 #!/usr/bin/env bash
-# Deploys raven's newest image on Vhagar. It lives beside the compose file in
-# /volume1/docker/raven as update.sh, and DSM's Task Scheduler runs it as root
-# every five minutes.
+# Deploys raven's newest image on Vhagar without stopping anything that plays.
+# It lives beside the compose file in /volume1/docker/raven as update.sh, with
+# vhagar-proxy.conf beside it as proxy.conf, and DSM's Task Scheduler runs it
+# as root every five minutes.
 #
 # The main smoke test publishes ghcr.io/codebend3r/raven:latest (and the
 # build's version and commit tags) on every merge. This pulls it, and when
-# the pulled image is not the one raven runs on, stops raven, copies the index
-# aside, and starts the new image, which may migrate the index. Most runs pull
-# nothing and exit.
+# the pulled image is not the one the live slot runs on:
+#
+#   1. copies the index aside while raven runs (sqlite3's online backup),
+#   2. starts the new image in the slot that is not live, blue or green,
+#      and waits for it to answer its health check; one that never does is
+#      stopped again and the live slot carries on, so a bad build costs nothing,
+#   3. points the front proxy at it (live.conf) and reloads nginx, whose old
+#      workers finish what they carry while new ones send new work to the
+#      new slot, so no request is refused or cut,
+#   4. asks the old slot to drain (data/draining/<slot>): it ends its event
+#      streams, whose clients reconnect to the new slot, and stops its own
+#      background work, while the proxy still sends it every request that
+#      carries one of its tickets or HLS sessions, so a film or a song that
+#      started on it plays on,
+#   5. stops the old slot once nothing has reached it for DRAIN_QUIET_CHECKS
+#      checks in a row, or after DRAIN_MAX_SECONDS, an account pass's life.
+#
+# Most runs pull nothing and exit. The first run on a box that still runs the
+# single `raven` container moves it to the pair; that once, the port changes
+# hands between the old container and the proxy, a second's gap.
 #
 #   bash /volume1/docker/raven/update.sh    # by hand, as root
 #
@@ -16,10 +34,22 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 DOCKER=/usr/local/bin/docker
-SERVICE=raven
+SQLITE=/usr/bin/sqlite3
 KEEP_BACKUPS=5
+PROXY_SERVICE=proxy
+PROXY_CONTAINER=raven-proxy
+LEGACY_CONTAINER=raven
+LIVE_FILE=live.conf
+DRAIN_DIR=data/draining
+# raven's user and group, the compose file's `user:`.
+OWNER=1026:100
+HEALTH_WAIT_SECONDS=600
+DRAIN_CHECK_SECONDS=30
+# 30 checks, 30 seconds apart: a quarter of an hour with nothing reaching it.
+DRAIN_QUIET_CHECKS=30
+DRAIN_MAX_SECONDS=43200
 
-# A slow pull must not overlap the next run.
+# A slow pull or a long drain must not overlap the next run.
 exec 9>/tmp/raven-update.lock
 flock -n 9 || exit 0
 
@@ -36,36 +66,137 @@ trap 'log "✗ update failed on line $LINENO"' ERR
 # means none are set.
 [ -f .env ] || touch .env
 
-# The secret files (README, "Secrets"), readable by raven's user alone:
-# 1026:100 is the compose file's `user:`. Run every time, so a folder Docker
-# made as root for the bind mount is handed back.
-install -d -m 700 -o 1026 -g 100 secrets
+# The secret files (README, "Secrets"), readable by raven's user alone. Run
+# every time, so a folder Docker made as root for the bind mount is handed back.
+install -d -m 700 -o "${OWNER%:*}" -g "${OWNER#*:}" secrets
+install -d -m 755 -o "${OWNER%:*}" -g "${OWNER#*:}" "$DRAIN_DIR"
 
-image="$("$DOCKER" compose config --images "$SERVICE")"
-"$DOCKER" compose pull --quiet "$SERVICE"
-pulled="$("$DOCKER" image inspect --format '{{.Id}}' "$image")"
-container="$("$DOCKER" compose ps --all --quiet "$SERVICE")"
-running=""
-if [ -n "$container" ]; then
-  running="$("$DOCKER" inspect --format '{{.Image}}' "$container")"
+if [ ! -f proxy.conf ]; then
+  log "✗ proxy.conf is missing: copy apps/raven/vhagar-proxy.conf here as proxy.conf"
+  exit 1
 fi
-if [ "$pulled" = "$running" ]; then
+
+other_slot() { if [ "$1" = blue ]; then echo green; else echo blue; fi; }
+address_of() { if [ "$1" = blue ]; then echo 172.30.84.11; else echo 172.30.84.12; fi; }
+
+# The slot live.conf names, or nothing before the first release onto the pair.
+live_slot() {
+  [ -f "$LIVE_FILE" ] || return 0
+  sed -n 's/.*default \(blue\|green\);.*/\1/p' "$LIVE_FILE"
+}
+
+# Written in place, never moved over: the proxy binds this very file.
+# shellcheck disable=SC2016 # $host and $raven_live are nginx's, not the shell's.
+write_live() {
+  printf 'map $host $raven_live { default %s; }\n' "$1" > "$LIVE_FILE"
+}
+
+is_running() {
+  [ "$("$DOCKER" inspect --format '{{.State.Running}}' "$1" 2>/dev/null || true)" = true ]
+}
+
+image_of() {
+  "$DOCKER" inspect --format '{{.Image}}' "$1" 2>/dev/null || true
+}
+
+# Asked from inside the slot, so it works before the proxy exists.
+is_healthy() {
+  "$DOCKER" exec "raven-$1" node -e \
+    "fetch('http://127.0.0.1:8484/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" \
+    > /dev/null 2>&1
+}
+
+wait_healthy() {
+  local waited=0
+  until is_healthy "$1"; do
+    if [ "$waited" -ge "$HEALTH_WAIT_SECONDS" ]; then return 1; fi
+    sleep 5
+    waited=$((waited + 5))
+  done
+}
+
+# Requests in flight from the proxy to a slot: the proxy keeps no idle
+# connection to either, so an open one is a response still going out.
+connections_to() {
+  "$DOCKER" exec "$PROXY_CONTAINER" sh -c \
+    "netstat -tn 2>/dev/null | grep -c ' $(address_of "$1"):8484 .*ESTABLISHED' || true"
+}
+
+# Lets the slot finish what it plays, then stops it.
+drain() {
+  local slot="$1" waited=0 quiet=0
+  is_running "raven-$slot" || return 0
+  install -m 644 -o "${OWNER%:*}" -g "${OWNER#*:}" /dev/null "$DRAIN_DIR/$slot"
+  log "  raven-$slot drains"
+  while [ "$waited" -lt "$DRAIN_MAX_SECONDS" ] && [ "$quiet" -lt "$DRAIN_QUIET_CHECKS" ]; do
+    if [ "$(connections_to "$slot")" = 0 ]; then quiet=$((quiet + 1)); else quiet=0; fi
+    sleep "$DRAIN_CHECK_SECONDS"
+    waited=$((waited + DRAIN_CHECK_SECONDS))
+  done
+  "$DOCKER" compose stop "raven-$slot"
+  rm -f "$DRAIN_DIR/$slot"
+  log "  raven-$slot stopped after ${waited}s"
+}
+
+live="$(live_slot)"
+
+# A run cut short mid-drain (a reboot) left the old slot running: finish it.
+if [ -n "$live" ]; then
+  drain "$(other_slot "$live")"
+fi
+
+image="$("$DOCKER" compose config --images "raven-blue")"
+"$DOCKER" compose pull --quiet "raven-blue"
+pulled="$("$DOCKER" image inspect --format '{{.Id}}' "$image")"
+
+if [ -n "$live" ]; then
+  running="$(image_of "raven-$live")"
+else
+  running="$(image_of "$LEGACY_CONTAINER")"
+fi
+if [ "$pulled" = "$running" ] && is_running "$PROXY_CONTAINER"; then
   exit 0
 fi
 
-log "→ $image is ${pulled:7:12}; $SERVICE runs ${running:7:12}"
+next="$(other_slot "${live:-green}")"
+log "→ $image is ${pulled:7:12}; raven-${live:-(single)} runs ${running:7:12}; starting raven-$next"
 
-# Stopped first, so the database and its write-ahead log copy as one.
-"$DOCKER" compose stop "$SERVICE"
 backup="backups/$(date '+%Y%m%d-%H%M%S')"
 mkdir -p "$backup"
-cp -p data/raven.db* "$backup/" 2>/dev/null || log "  no index to copy yet"
-"$DOCKER" compose up -d "$SERVICE"
-log "✓ $SERVICE runs ${pulled:7:12}; the index from before is in $backup"
+if [ -f data/raven.db ]; then
+  "$SQLITE" data/raven.db ".backup '$backup/raven.db'"
+else
+  log "  no index to copy yet"
+fi
+
+rm -f "$DRAIN_DIR/$next"
+"$DOCKER" compose up -d --no-deps --force-recreate "raven-$next"
+if ! wait_healthy "$next"; then
+  "$DOCKER" compose stop "raven-$next"
+  log "✗ raven-$next never answered its health check; raven-${live:-(single)} stays live"
+  exit 1
+fi
+
+write_live "$next"
+if [ -z "$live" ]; then
+  # The one move from the single container: the port changes hands.
+  "$DOCKER" stop "$LEGACY_CONTAINER" > /dev/null 2>&1 || true
+  "$DOCKER" rm "$LEGACY_CONTAINER" > /dev/null 2>&1 || true
+fi
+if is_running "$PROXY_CONTAINER"; then
+  "$DOCKER" exec "$PROXY_CONTAINER" nginx -s reload
+else
+  "$DOCKER" compose up -d --no-deps "$PROXY_SERVICE"
+fi
+log "✓ raven-$next is live on ${pulled:7:12}; the index from before is in $backup"
+
+if [ -n "$live" ]; then
+  drain "$live"
+fi
 
 # The oldest copies go, and so does the image raven ran on before, unless
 # something else still uses it. Every build stays on GHCR under its commit.
 find backups -mindepth 1 -maxdepth 1 -type d | sort | head -n "-$KEEP_BACKUPS" | xargs -r rm -rf
-if [ -n "$running" ]; then
+if [ -n "$running" ] && [ "$running" != "$pulled" ]; then
   "$DOCKER" image rm "$running" > /dev/null 2>&1 || true
 fi

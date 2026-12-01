@@ -2,6 +2,7 @@ import { Controller, Inject, type MessageEvent, Req, Res, Sse } from '@nestjs/co
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { type Observable, filter, map, takeUntil } from 'rxjs'
 import { AccessRechecks } from '@/auth/accessRechecks'
+import { Draining } from '@/deploy/draining'
 import { ServerEvents, isForAccount } from '@/events/serverEvents'
 import { RAVEN_HEADERS } from '@/http'
 import { ViewingAccounts } from '@/media/viewingAccounts'
@@ -15,13 +16,15 @@ export class EventsController {
     @Inject(ServerEvents) private readonly events: ServerEvents,
     @Inject(AccessRechecks) private readonly rechecks: AccessRechecks,
     @Inject(ViewingAccounts) private readonly accounts: ViewingAccounts,
+    @Inject(Draining) private readonly draining: Draining,
   ) {}
 
   /**
    * Server-sent events, each a `ServerEvent` as JSON: every library event, and the viewing, binge
    * and notification events of the caller's own account alone. Completes, so the response ends
    * cleanly, once the caller's account loses access; the client's reconnect then meets the account
-   * gate.
+   * gate. It completes too as the instance drains, so the client reconnects through the front proxy
+   * to the instance a release started.
    */
   @Sse()
   stream(
@@ -33,6 +36,7 @@ export class EventsController {
     const account = this.accounts.keyOf({ request })
     return this.events.stream().pipe(
       takeUntil(this.rechecks.ended({ request })),
+      takeUntil(this.draining.started),
       filter((envelope) => isForAccount({ envelope, account })),
       map(({ event }) => ({ data: event })),
     )

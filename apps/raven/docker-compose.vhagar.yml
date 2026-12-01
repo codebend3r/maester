@@ -1,51 +1,93 @@
 # raven on Vhagar, the NAS with the Intel GPU, where it lives as
 # /volume1/docker/raven/docker-compose.yml beside vhagar-update.sh (as
-# update.sh). The main smoke test publishes the image on every merge that
-# changes it, and update.sh pulls it: see "Running on Vhagar" in README.md.
+# update.sh) and vhagar-proxy.conf (as proxy.conf). The main smoke test
+# publishes the image on every merge that changes it, and update.sh pulls it:
+# see "Running on Vhagar" in README.md.
+#
+# raven runs as two instances, blue and green, behind a small nginx that owns
+# port 8484. A release starts the new image in the slot that is not live,
+# points nginx at it, and lets the other drain: what it is playing plays on
+# from it until it is idle (README, "Releases without downtime").
+
+# Everything blue and green share; each adds only its slot and its address.
+x-raven: &raven
+  image: ghcr.io/codebend3r/raven:latest
+  restart: unless-stopped
+  # crivas:users, who owns ./data; 937 is the videodriver group that owns
+  # /dev/dri/renderD128 on this box, as for jellyfin.
+  user: '1026:100'
+  group_add:
+    - '937'
+  devices:
+    - /dev/dri/renderD128:/dev/dri/renderD128
+  # TMDB_API_TOKEN and the other optional keys in .env.example. Compose
+  # 2.20 here needs the file to exist, so update.sh makes an empty one.
+  env_file:
+    - .env
+  volumes:
+    - /volume1/docker/raven/data:/config
+    # One file per secret, named after its variable (README, "Secrets"),
+    # so no key or password shows in the container's settings.
+    - /volume1/docker/raven/secrets:/run/secrets:ro
+    # Every NAS's share under /media/<nas>, read-write so deleting in the
+    # app removes the file. Vhagar's own share is local; the other five
+    # are its cifs mounts of theirs.
+    - /volume1/Vhagar:/media/vhagar
+    - /volume1/Vhagar/Balerion:/media/balerion
+    - /volume1/Vhagar/Caraxes:/media/caraxes
+    - /volume1/Vhagar/Meleys:/media/meleys
+    - /volume1/Vhagar/Syrax:/media/syrax
+    - /volume1/Vhagar/Vermithor:/media/vermithor
+
+# Both slots believe X-Forwarded-For from the network's gateway, which DSM's
+# reverse proxy comes through, and from the front proxy, which adds the
+# gateway (or a LAN client) to it.
+x-raven-env: &raven-env
+  QUICK_SCAN_INTERVAL_MINUTES: '10'
+  RAVEN_TRUSTED_PROXIES: 172.30.84.1,172.30.84.2
+
 services:
-  raven:
-    image: ghcr.io/codebend3r/raven:latest
-    container_name: raven
+  proxy:
+    image: nginx:1.28.0-alpine
+    container_name: raven-proxy
     restart: unless-stopped
-    # crivas:users, who owns ./data; 937 is the videodriver group that owns
-    # /dev/dri/renderD128 on this box, as for jellyfin.
-    user: '1026:100'
-    group_add:
-      - '937'
-    devices:
-      - /dev/dri/renderD128:/dev/dri/renderD128
     # Only DSM's reverse proxy faces the internet: the router forwards the
     # public port to its Remote Access rule, which proxies here. Never forward
     # 8484 itself (README, "Remote access").
     ports:
       - '8484:8484'
-    # TMDB_API_TOKEN and the other optional keys in .env.example. Compose
-    # 2.20 here needs the file to exist, so update.sh makes an empty one.
-    env_file:
-      - .env
-    environment:
-      - QUICK_SCAN_INTERVAL_MINUTES=10
-      # DSM's reverse proxy reaches raven through this network's gateway
-      # (below), the one address whose X-Forwarded-For raven believes.
-      - RAVEN_TRUSTED_PROXIES=172.30.84.1
     volumes:
-      - /volume1/docker/raven/data:/config
-      # One file per secret, named after its variable (README, "Secrets"),
-      # so no key or password shows in the container's settings.
-      - /volume1/docker/raven/secrets:/run/secrets:ro
-      # Every NAS's share under /media/<nas>, read-write so deleting in the
-      # app removes the file. Vhagar's own share is local; the other five
-      # are its cifs mounts of theirs.
-      - /volume1/Vhagar:/media/vhagar
-      - /volume1/Vhagar/Balerion:/media/balerion
-      - /volume1/Vhagar/Caraxes:/media/caraxes
-      - /volume1/Vhagar/Meleys:/media/meleys
-      - /volume1/Vhagar/Syrax:/media/syrax
-      - /volume1/Vhagar/Vermithor:/media/vermithor
+      - /volume1/docker/raven/proxy.conf:/etc/nginx/conf.d/default.conf:ro
+      # live.conf names the live slot; update.sh writes it and reloads nginx.
+      - /volume1/docker/raven/live.conf:/etc/nginx/live.conf:ro
+    networks:
+      default:
+        ipv4_address: 172.30.84.2
+
+  raven-blue:
+    <<: *raven
+    container_name: raven-blue
+    environment:
+      <<: *raven-env
+      RAVEN_DEPLOY_SLOT: blue
+    networks:
+      default:
+        ipv4_address: 172.30.84.11
+
+  raven-green:
+    <<: *raven
+    container_name: raven-green
+    environment:
+      <<: *raven-env
+      RAVEN_DEPLOY_SLOT: green
+    networks:
+      default:
+        ipv4_address: 172.30.84.12
 
 # A fixed subnet, so the gateway RAVEN_TRUSTED_PROXIES names stays the one
-# DSM's reverse proxy comes through. Changing it needs `docker compose down`
-# once, since compose will not move a running network.
+# DSM's reverse proxy comes through, and the proxy and both slots keep the
+# addresses proxy.conf names. Changing it needs `docker compose down` once,
+# since compose will not move a running network.
 networks:
   default:
     ipam:
