@@ -6,6 +6,7 @@ import type { PassGrant } from '@/auth/accountPasses'
 import { authFailure } from '@/auth/authFailure'
 import { AUTH_ENCODINGS } from '@/auth/accessToken'
 import { AuthSessions, CALLERS, requireApproved } from '@/auth/authSessions'
+import { DEPLOY_SLOT, type DeploySlot, markedBySlot } from '@/deploy/deploySlot'
 import { LockService } from '@/lock/lockService'
 
 export const ACCOUNT_TICKET_PREFIX = 'account.'
@@ -46,6 +47,7 @@ export class AccountTickets {
       'authenticate' | 'callerOf'
     >,
     @Inject(LockService) private readonly lock: Pick<LockService, 'unlockedUntil' | 'relocks'>,
+    @Inject(DEPLOY_SLOT) private readonly slot: DeploySlot | null = null,
   ) {
     this.lock.relocks.subscribe((accountId) => this.relock({ accountId }))
   }
@@ -73,7 +75,10 @@ export class AccountTickets {
     if (this.entries.size >= MAX_TICKETS || accountCount >= MAX_ACCOUNT_TICKETS) {
       throw authFailure(AUTH_REFUSALS.unavailable)
     }
-    const ticket = `${ACCOUNT_TICKET_PREFIX}${randomBytes(32).toString(AUTH_ENCODINGS.base64url)}`
+    const ticket = `${ACCOUNT_TICKET_PREFIX}${markedBySlot({
+      secret: randomBytes(32).toString(AUTH_ENCODINGS.base64url),
+      slot: this.slot,
+    })}`
     this.entries.set(ticket, {
       id,
       token: session.token,

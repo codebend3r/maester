@@ -25,6 +25,7 @@ import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import type { HlsDialect } from '@/ffmpeg/ffmpegVersion'
 import { type HlsSource, hlsArgs } from '@/ffmpeg/hlsArgs'
 import { mintCapability } from '@/hls/hlsCapability'
+import { markedBySlot } from '@/deploy/deploySlot'
 import { splitSegmentFile } from '@/hls/segmentFiles'
 import { RunReplaced, SegmentRun } from '@/hls/segmentRun'
 
@@ -268,6 +269,7 @@ type OpenedSession = { entry: Entry; grant: PassGrant | null }
 export class HlsSessions implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(HlsSessions.name)
   private readonly root: string
+  private readonly slot: ServerConfig['deploySlot']
   private readonly entries = new Map<string, Entry>()
   private readonly cleanups = new Set<Promise<void>>()
 
@@ -276,10 +278,12 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     @Inject(FfmpegService) private readonly ffmpeg: FfmpegService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {
-    this.root = join(config.dataDir, 'hls')
+    this.slot = config.deploySlot
+    // Each slot keeps its own folder, so a new instance never clears one the draining instance still serves.
+    this.root = join(config.dataDir, 'hls', config.deploySlot ?? '')
   }
 
-  /** What is on disk belongs to sessions of the last run of the server, all gone. */
+  /** What is on disk belongs to sessions of the last run of the server in this slot, all gone. */
   onModuleInit(): void {
     rmSync(this.root, { recursive: true, force: true })
     mkdirSync(this.root, { recursive: true })
@@ -298,10 +302,13 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
         kept.reduce((idlest, entry) => (entry.lastAskedAt < idlest.lastAskedAt ? entry : idlest)),
       )
     }
-    const capability = access === null ? null : mintCapability()
+    const capability = access === null ? null : mintCapability({ slot: this.slot })
     const session = {
       ...source,
-      id: randomBytes(16).toString(AUTH_ENCODINGS.base64url),
+      id: markedBySlot({
+        secret: randomBytes(16).toString(AUTH_ENCODINGS.base64url),
+        slot: this.slot,
+      }),
       mediaId,
       asked,
       capability,
