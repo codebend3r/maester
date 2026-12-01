@@ -295,7 +295,7 @@ def test_supabase_reserves_its_ports_before_any_network_activity():
 
 def test_every_main_push_runs_the_end_to_end_jobs_without_cancellation():
     workflow = load_workflow(MAIN)
-    assert workflow["on"] == {"push": {"branches": ["main"]}}
+    assert workflow["on"] == {"push": {"branches": ["main"]}, "workflow_dispatch": ""}
     assert "concurrency" not in workflow
     assert workflow["permissions"]["actions"] == "write"
     assert set(workflow["jobs"]) == {

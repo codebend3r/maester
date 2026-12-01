@@ -324,10 +324,10 @@ describe('SettingsMenu subtitles', () => {
     renderSubtitles({ pictures: PICTURE_SUBTITLES.hidden, onPickCaption })
     const sizes = within(screen.getByRole('group', { name: 'Subtitle size' }))
     expect(sizes.getAllByRole('radio').map((radio) => radio.parentElement?.textContent)).toEqual([
-      'Small',
-      'Medium',
-      'Large',
-      'Largest',
+      'SM',
+      'MD',
+      'LG',
+      'XL',
     ])
     expect(sizes.getByRole('radio', { name: 'Medium' })).toBeChecked()
     await userEvent.click(sizes.getByRole('radio', { name: 'Largest' }))

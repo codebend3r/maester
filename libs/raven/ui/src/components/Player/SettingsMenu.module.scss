@@ -23,7 +23,7 @@
   pointer-events: auto;
   grid-template-rows: auto minmax(0, 1fr);
   gap: var(--space-2);
-  width: min(24rem, 100%);
+  width: min(30rem, 100%);
   max-height: min(32rem, calc(100dvh - 10rem));
   padding: var(--space-3);
   border: 1px solid var(--color-on-picture-hairline);
@@ -68,8 +68,12 @@
 .groups {
   display: grid;
   gap: var(--space-3);
-  overflow-y: auto;
+  // Every row fits the menu's width, so only the list scrolls, and never sideways.
+  overflow: hidden auto;
   overscroll-behavior: contain;
+  // The scrollbar keeps a lane of its own, clear of the rows.
+  scrollbar-gutter: stable;
+  padding-inline-end: var(--space-2);
 }
 
 .group {
@@ -162,8 +166,8 @@
 // A row of short choices side by side: the speeds, autoplay, the subtitle sizes and colours.
 .choices {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
-  gap: var(--space-hair);
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: var(--space-1);
 }
 
 .note {

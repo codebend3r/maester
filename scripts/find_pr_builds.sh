@@ -20,10 +20,21 @@ nothing() {
   exit 0
 }
 
-[ "$EVENT" = push ] || nothing "Not a push to main"
-merged="$(gh api "repos/$REPO/commits/$SHA/pulls" --jq 'map(select(.merged_at != null)) | .[0] // empty | "\(.number) \(.head.sha)"' || true)"
-[ -n "$merged" ] || nothing "No merged pull request names $SHA"
-read -r number head <<< "$merged"
+case "$EVENT" in
+  push)
+    merged="$(gh api "repos/$REPO/commits/$SHA/pulls" --jq 'map(select(.merged_at != null)) | .[0] // empty | "\(.number) \(.head.sha)"' || true)"
+    [ -n "$merged" ] || nothing "No merged pull request names $SHA"
+    read -r number head <<< "$merged"
+    ;;
+  workflow_dispatch)
+    number="$(gh api "repos/$REPO/commits/$SHA/pulls" --jq 'map(select(.state == "open")) | .[0].number // empty' || true)"
+    [ -n "$number" ] || nothing "No open pull request names $SHA"
+    head="$SHA"
+    ;;
+  *)
+    nothing "Not a push to main or a manual run"
+    ;;
+esac
 # The run whose ✅ Checks job passed, the check the "Protect main" ruleset requires, not a run that
 # ended green: one job outside it (a cancelled runner) marks the whole run failed after the
 # pull request merged on that check, and main would then find none of its builds.
