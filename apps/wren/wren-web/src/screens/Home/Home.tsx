@@ -1,3 +1,4 @@
+import { albumCardDate } from '@raven/core'
 import { WREN_ICONS } from '@raven/wren'
 import { classNames, hasPlayingTrackOf, shuffledTracksOf, useAudioQueue } from '@raven/ui/headless'
 import {
@@ -6,10 +7,10 @@ import {
   HOME_RECENT_TITLES,
   LIBRARY_PAGE_COPY,
   OFFLINE_COPY,
+  RECENT_SERVER_SORTS,
   countsLineOf,
   greetingOf,
   lineValueOf,
-  recentDateLineOf,
 } from '@raven/wren'
 import { useState } from 'react'
 import { AlbumGrid } from '@/components/AlbumGrid/AlbumGrid'
@@ -19,6 +20,7 @@ import { Notice } from '@/components/Notice/Notice'
 import { Section } from '@/components/Section/Section'
 import { WrenLockup } from '@/components/WrenLockup/WrenLockup'
 import { api } from '@/lib/api'
+import { useDateFormat } from '@/lib/dateFormat'
 import { usePlaylists, useRecentAlbums, useSongCount } from '@/music/listings'
 import { useMusicLibraries } from '@/music/musicLibraries'
 import { COLLECTION_KINDS, albumsInOrderPath, collectionPath } from '@/routes'
@@ -116,13 +118,15 @@ function Shortcuts({ formFactor }: ShortcutsProps) {
 
 /**
  * Every music library's newest albums, six rows of them, by when they were added or when they
- * came out, as the control under the title sets; See all opens Albums in that same order.
+ * came out, as the control under the title sets, each under the date it is ordered by; See all
+ * opens Albums in that same order.
  */
 function RecentlyAdded() {
   const sort = useWrenPrefs((state) => state.homeSort)
   const change = useWrenPrefs((state) => state.change)
   const limit = RECENT_ROWS * RECENT_COLUMNS[useFormFactor()]
   const { albums, listing } = useRecentAlbums({ sort, limit })
+  const format = useDateFormat()
   return (
     <Section seeAll={{ href: albumsInOrderPath({ sort }) }} title={HOME_RECENT_TITLES[sort]}>
       <SegmentedControl
@@ -141,7 +145,7 @@ function RecentlyAdded() {
       <AlbumGrid
         albums={albums}
         columns={RECENT_COLUMNS}
-        detailOf={(album) => recentDateLineOf({ album, sort })}
+        detailOf={(album) => albumCardDate({ album, sort: RECENT_SERVER_SORTS[sort], format })}
       />
     </Section>
   )

@@ -2,9 +2,11 @@ import {
   AUTH_CONFIG_STATES,
   AUTH_PATHS,
   type AccountDataClient,
+  type AccountPreferences,
   type AccountServer,
   type AuthConfig,
   CHECK_OUTCOMES,
+  DEFAULT_ACCOUNT_PREFERENCES,
   type FetchLike,
   type LibraryPin,
   type Profile,
@@ -210,6 +212,17 @@ export const accountServersFor = ({ servers, session, fetch }: AccountServersFor
       const client = await accountData()
       if (client === null) throw new Error('There is no account to keep the profile for.')
       return client.setProfile(changes)
+    },
+
+    // The account's choices that follow it to every app; the defaults while there is no account to ask.
+    readPreferences: async (): Promise<AccountPreferences> =>
+      (await accountData())?.readPreferences() ?? DEFAULT_ACCOUNT_PREFERENCES,
+
+    // Writes the account's choices whole; throws while there is no account to keep them.
+    setPreferences: async (preferences: AccountPreferences): Promise<AccountPreferences> => {
+      const client = await accountData()
+      if (client === null) throw new Error('There is no account to keep the preferences for.')
+      return client.setPreferences(preferences)
     },
 
     // The device showing `code`, null for one no TV waits on; throws while there is no account to ask.

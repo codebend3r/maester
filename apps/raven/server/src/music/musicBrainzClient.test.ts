@@ -22,7 +22,7 @@ describe('toRelease', () => {
         'release-group': { id: 'rg-1', 'primary-type': 'Album', 'secondary-types': ['Live'] },
         'artist-credit': [
           { name: 'Radiohead', joinphrase: ' feat. ', artist: { id: 'art-1', name: 'Radiohead' } },
-          { name: 'Guest', joinphrase: '', artist: { id: 'art-2', name: 'Guest' } },
+          { name: 'Guest', joinphrase: '', artist: { id: 'art-2', name: 'Guest Star' } },
         ],
         'label-info': [{ label: { name: 'Parlophone' } }],
         media: [{ 'track-count': 12 }, { 'track-count': 2 }],
@@ -35,6 +35,7 @@ describe('toRelease', () => {
         { name: 'Radiohead', mbid: 'art-1' },
         { name: 'Guest', mbid: 'art-2' },
       ],
+      artistNames: ['Radiohead', 'Guest', 'Guest Star'],
       year: 1997,
       releaseDate: '1997-05-21',
       trackCount: 14,
@@ -79,9 +80,30 @@ describe('MusicBrainzClient', () => {
       /^raven\/\d+\.\d+\.\d+ \(https:\/\/github\.com\/codebend3r\/maester\)$/,
     )
     expect(new URL(fake.requests[0]?.url ?? '').searchParams.get('query')).toBe(
-      'release:"OK Computer" AND artist:"Radiohead"',
+      'release:"OK Computer" AND (artist:"Radiohead" OR artistname:"Radiohead")',
     )
     await expect(client.release('rel-2')).resolves.toMatchObject({ title: 'OK Computer' })
+  })
+
+  it("searches by any of a title's words, lowercased with every mark taken out, and asks nothing for a title with none", async () => {
+    const fake = fakeMusicBrainz({
+      releases: [
+        { mbid: 'rel-1', title: 'MiClub: The Curriculum', artist: 'Canibus' },
+        { mbid: 'rel-2', title: 'Melatonin Magik', artist: 'Canibus' },
+      ],
+    })
+    const client = new MusicBrainzClient(fake.fetch)
+    const found = await client.searchReleases({
+      album: 'Mic Club: The "Curriculum" AND/OR',
+      artist: 'Canibus',
+      isByWords: true,
+    })
+    expect(found.map(({ mbid }) => mbid)).toEqual(['rel-1'])
+    expect(new URL(fake.requests[0]?.url ?? '').searchParams.get('query')).toBe(
+      'release:(mic club the curriculum and or) AND (artist:"Canibus" OR artistname:"Canibus")',
+    )
+    expect(await client.searchReleases({ album: '−', artist: null, isByWords: true })).toEqual([])
+    expect(fake.requests).toHaveLength(1)
   })
 
   it('tells an id MusicBrainz lacks from MusicBrainz being away, and waits a 503 out before giving up', async () => {

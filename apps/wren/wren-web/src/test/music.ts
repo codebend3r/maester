@@ -57,6 +57,12 @@ export const OK_COMPUTER_TILE = KIT_COPY.labelled({
   value: RADIOHEAD.name,
 })
 
+// OK Computer's tile where its list shows the date it is ordered by: the year it came out.
+export const OK_COMPUTER_DATED_TILE = KIT_COPY.labelled({
+  label: OK_COMPUTER_TILE,
+  value: String(OK_COMPUTER.year),
+})
+
 /**
  * Has the page's `api` answer with `@raven/wren/testing`'s fixtures in place of the network, each
  * call a spy a test can answer otherwise (`music.listAlbums.mockResolvedValue(...)`) or look at.

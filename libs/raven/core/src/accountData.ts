@@ -72,6 +72,7 @@ export const ACCOUNT_COLUMNS = {
   userId: 'user_id',
   namedAt: 'named_at',
   showPinServers: 'show_pin_servers',
+  dateFormat: 'date_format',
   username: 'username',
   avatar: 'avatar',
 } as const
@@ -110,7 +111,10 @@ const SERVER_NAME_ROWS = {
 
 // The account's preferences row read back in the contract's names.
 const PREFERENCES_ROWS = {
-  select: `showPinServers:${ACCOUNT_COLUMNS.showPinServers}`,
+  select: [
+    `showPinServers:${ACCOUNT_COLUMNS.showPinServers}`,
+    `dateFormat:${ACCOUNT_COLUMNS.dateFormat}`,
+  ].join(','),
   guard: isAccountPreferences,
 } as const satisfies RowsRead<AccountPreferences>
 
@@ -287,11 +291,17 @@ export const createAccountDataClient = (props: CreatePostgrestProps) => {
     },
 
     // Writes the account's preferences, making its row the first time.
-    setPreferences: async ({ showPinServers }: SetPreferencesProps): Promise<AccountPreferences> =>
+    setPreferences: async ({
+      showPinServers,
+      dateFormat,
+    }: SetPreferencesProps): Promise<AccountPreferences> =>
       writtenRow(
         await rest.upsert({
           table: ACCOUNT_TABLES.preferences,
-          row: { [ACCOUNT_COLUMNS.showPinServers]: showPinServers },
+          row: {
+            [ACCOUNT_COLUMNS.showPinServers]: showPinServers,
+            [ACCOUNT_COLUMNS.dateFormat]: dateFormat,
+          },
           returning: PREFERENCES_ROWS,
           onConflict: [ACCOUNT_COLUMNS.userId],
         }),

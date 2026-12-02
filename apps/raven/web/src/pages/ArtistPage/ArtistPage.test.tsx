@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { type ArtistDetails, QUEUE_SOURCE_KINDS } from '@raven/core'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { type ArtistDetails, MUSIC_SORTS, QUEUE_SOURCE_KINDS, sortedAlbums } from '@raven/core'
 import { Route, Routes } from 'react-router-dom'
 import { useAudioQueue } from '@raven/ui/headless'
 import { api } from '@/lib/api'
@@ -19,6 +20,35 @@ const renderPage = () =>
   })
 
 const { playTracks } = useAudioQueue.getState()
+
+// The album titles a section shows, in its order.
+const titlesIn = (name: string): (string | null)[] =>
+  within(screen.getByRole('region', { name }))
+    .getAllByRole('link')
+    .filter((link) => link.getAttribute('href')?.startsWith('/albums/') ?? false)
+    .map((link) => link.textContent)
+
+// A discography as an old server might answer it, in no order the page shows.
+const discography = () =>
+  artistDetails({
+    albums: [
+      album({ id: 7, title: 'OK Computer', sortTitle: 'OK Computer', releaseDate: '1997-05-21' }),
+      album({
+        id: 9,
+        title: 'In Rainbows',
+        sortTitle: 'In Rainbows',
+        releaseDate: '2007-10-10',
+        year: 2007,
+        addedAt: '2026-02-03T12:00:00Z',
+      }),
+      album({ id: 10, title: 'Kid A', sortTitle: 'Kid A', releaseDate: '2000-10-02', year: 2000 }),
+    ],
+    appearsOn: [
+      album({ id: 8, title: 'Now 40', sortTitle: 'Now 40', releaseDate: '1998-07-20', year: 1998 }),
+      album({ id: 11, title: 'Help', sortTitle: 'Help', releaseDate: '1995-09-09', year: 1995 }),
+      album({ id: 12, title: 'Romeo', sortTitle: 'Romeo', releaseDate: '2001-01-01', year: 2001 }),
+    ],
+  })
 
 describe('ArtistPage', () => {
   beforeEach(() => {
@@ -93,6 +123,96 @@ describe('ArtistPage', () => {
         isShuffled: true,
       }),
     )
+  })
+
+  it('opens with both lists latest released first, each card dated by its release', async () => {
+    spyOn(api, 'getArtist').mockResolvedValue(discography())
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'Radiohead' })
+    expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveValue('release')
+    expect(screen.getByRole('button', { name: 'Reverse sort order' })).toHaveTextContent(
+      'Descending',
+    )
+    expect(titlesIn('Albums')).toEqual(['In Rainbows', 'Kid A', 'OK Computer'])
+    expect(titlesIn('Appears on')).toEqual(['Romeo', 'Now 40', 'Help'])
+    expect(screen.getByText('Oct 10, 2007')).toBeInTheDocument()
+  })
+
+  it('sorts both lists by what is picked, in its usual direction, and reverses them', async () => {
+    spyOn(api, 'getArtist').mockResolvedValue(discography())
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'Radiohead' })
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Sort' }), 'Title')
+    expect(titlesIn('Albums')).toEqual(['In Rainbows', 'Kid A', 'OK Computer'])
+    expect(titlesIn('Appears on')).toEqual(['Help', 'Now 40', 'Romeo'])
+    const reverse = screen.getByRole('button', { name: 'Reverse sort order' })
+    expect(reverse).toHaveTextContent('Ascending')
+    await userEvent.click(reverse)
+    expect(reverse).toHaveTextContent('Descending')
+    expect(titlesIn('Albums')).toEqual(['OK Computer', 'Kid A', 'In Rainbows'])
+    expect(titlesIn('Appears on')).toEqual(['Romeo', 'Now 40', 'Help'])
+  })
+
+  it('offers every sort the Albums tab does, and dates the cards by the one picked', async () => {
+    spyOn(api, 'getArtist').mockResolvedValue(discography())
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'Radiohead' })
+    const sort = screen.getByRole('combobox', { name: 'Sort' })
+    expect(within(sort).getAllByRole('option')).toHaveLength(Object.values(MUSIC_SORTS).length)
+    await userEvent.selectOptions(sort, 'Date Added')
+    expect(titlesIn('Albums')[0]).toBe('In Rainbows')
+    expect(screen.getByText('Feb 3, 2026')).toBeInTheDocument()
+    expect(screen.queryByText('Oct 10, 2007')).toBeNull()
+  })
+
+  it('deals a new random order each time Randomly is picked, with no direction to reverse', async () => {
+    spyOn(api, 'getArtist').mockResolvedValue(discography())
+    const deal = spyOn(Math, 'random').mockReturnValue(0.25)
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'Radiohead' })
+    const sort = screen.getByRole('combobox', { name: 'Sort' })
+    await userEvent.selectOptions(sort, 'Randomly')
+    expect(screen.getByRole('button', { name: 'Reverse sort order' })).toBeDisabled()
+    const first = titlesIn('Albums')
+    expect(first).toEqual(
+      sortedAlbums({ albums: discography().albums, sort: MUSIC_SORTS.random, seed: 250_000 }).map(
+        ({ title }) => title,
+      ),
+    )
+    deal.mockReturnValue(0.5)
+    await userEvent.selectOptions(sort, 'Title')
+    await userEvent.selectOptions(sort, 'Randomly')
+    expect(titlesIn('Albums')).toEqual(
+      sortedAlbums({ albums: discography().albums, sort: MUSIC_SORTS.random, seed: 500_000 }).map(
+        ({ title }) => title,
+      ),
+    )
+  })
+
+  it('plays the albums in the order shown', async () => {
+    spyOn(api, 'getArtist').mockResolvedValue(discography())
+    const spy = spyOn(useAudioQueue.getState(), 'playTracks')
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'Radiohead' })
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Sort' }), 'Title')
+    fireEvent.click(screen.getByRole('button', { name: 'Play albums' }))
+    await waitFor(() =>
+      expect(spy).toHaveBeenCalledWith({
+        tracks: [
+          expect.objectContaining({ id: 900 }),
+          expect.objectContaining({ id: 1000 }),
+          expect.objectContaining({ id: 700 }),
+        ],
+        source: { kind: QUEUE_SOURCE_KINDS.artist, id: 1 },
+      }),
+    )
+  })
+
+  it('offers no sort where there is nothing to sort', async () => {
+    spyOn(api, 'getArtist').mockResolvedValue(artistDetails({ albums: [], appearsOn: [] }))
+    renderPage()
+    await screen.findByText(/No albums of Radiohead's/)
+    expect(screen.queryByRole('combobox', { name: 'Sort' })).toBeNull()
   })
 
   it('says why the albums could not be read', async () => {

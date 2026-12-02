@@ -1,4 +1,4 @@
-import { MUSIC_ORDER_LABELS, MUSIC_SORT_LABELS, plural } from '@raven/core'
+import { plural } from '@raven/core'
 
 import { COMMON_COPY } from '@/lib/copy'
 
@@ -58,9 +58,6 @@ export const LIBRARY_COPY = {
   searchArtists: 'Search artists',
   noArtists: (name: string) => `No artists in ${name} yet.`,
   artists: 'Artists',
-  sortLabels: MUSIC_SORT_LABELS,
-  reverseOrder: 'Reverse sort order',
-  directions: MUSIC_ORDER_LABELS,
   albumCount: (count: number) => plural({ n: count, one: 'album', many: 'albums' }),
   loadingArtists: 'Loading artists',
   sectionLabels: {

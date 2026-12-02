@@ -3,6 +3,7 @@ import { HEADERS, HTTP_METHODS, HTTP_STATUSES } from '@shared/http'
 import { createAccountDataClient, isUsernameTaken } from '@/accountData'
 import { ApiError, type FetchResponse } from '@/apiClient'
 import { AUTH_HEADERS, AUTH_SCHEME } from '@/contract'
+import { DATE_FORMATS } from '@/dateFormats'
 import { type Call, respond } from '@/test/apiClientFakes'
 
 const SUPABASE = 'https://project.supabase.co/'
@@ -215,25 +216,29 @@ describe('createAccountDataClient', () => {
 
   it('reads the defaults for an account with no preferences row', async () => {
     const { client } = clientWith({ response: respond({ body: [] }) })
-    expect(await client.readPreferences()).toEqual({ showPinServers: true })
+    expect(await client.readPreferences()).toEqual({
+      showPinServers: true,
+      dateFormat: DATE_FORMATS.monthFirst,
+    })
   })
 
   it('reads the preferences the account kept', async () => {
-    const { client } = clientWith({ response: respond({ body: [{ showPinServers: false }] }) })
-    expect(await client.readPreferences()).toEqual({ showPinServers: false })
+    const kept = { showPinServers: false, dateFormat: DATE_FORMATS.dayFirst }
+    const { client } = clientWith({ response: respond({ body: [kept] }) })
+    expect(await client.readPreferences()).toEqual(kept)
   })
 
   it('writes the preferences by upserting on the account', async () => {
-    const { client, calls } = clientWith({
-      response: respond({ body: [{ showPinServers: false }] }),
-    })
-    expect(await client.setPreferences({ showPinServers: false })).toEqual({
-      showPinServers: false,
-    })
+    const written = { showPinServers: false, dateFormat: DATE_FORMATS.dayFirst }
+    const { client, calls } = clientWith({ response: respond({ body: [written] }) })
+    expect(await client.setPreferences(written)).toEqual(written)
     expect(decoded(calls[0]!.url)).toBe(
-      'https://project.supabase.co/rest/v1/account_preferences?on_conflict=user_id&select=showPinServers:show_pin_servers',
+      'https://project.supabase.co/rest/v1/account_preferences?on_conflict=user_id&select=showPinServers:show_pin_servers,dateFormat:date_format',
     )
-    expect(JSON.parse(calls[0]!.init?.body ?? '')).toEqual({ show_pin_servers: false })
+    expect(JSON.parse(calls[0]!.init?.body ?? '')).toEqual({
+      show_pin_servers: false,
+      date_format: 'day-first',
+    })
   })
 
   it('fails with the database message when it refuses', async () => {

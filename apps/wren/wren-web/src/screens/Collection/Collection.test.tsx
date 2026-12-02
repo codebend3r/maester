@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import {
+  type AlbumSummary,
+  DATE_FORMATS,
   LETTERS,
   MATCH_STATES,
   MUSIC_PAGE,
   MUSIC_SORTS,
   MUSIC_SORT_LABELS,
   type MusicSort,
+  albumCardDate,
   plural,
 } from '@raven/core'
 import { useAudioQueue } from '@raven/ui/headless'
@@ -19,6 +22,7 @@ import {
   PLAYER_COPY,
   countsLineOf,
 } from '@raven/wren'
+import { QueryClient } from '@tanstack/react-query'
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes, generatePath } from 'react-router-dom'
@@ -32,9 +36,11 @@ import {
   collectionPath,
   playlistPath,
 } from '@/routes'
+import { accountDataFor } from '@/lib/accountData'
 import { Collection } from '@/screens/Collection/Collection'
 import { useToast } from '@/stores/toast'
 import { useWrenPrefs } from '@/stores/wrenPrefs'
+import { readyConfig } from '@/test/authClient'
 import { reachEnds, watchIntersections } from '@/test/intersection'
 import {
   AIRBAG,
@@ -42,6 +48,7 @@ import {
   MIXTAPE,
   MUSIC,
   OK_COMPUTER,
+  OK_COMPUTER_DATED_TILE,
   OK_COMPUTER_TILE,
   PARANOID,
   RADIOHEAD,
@@ -49,7 +56,7 @@ import {
   mockMusicAndWritesEach,
   trackFor,
 } from '@/test/music'
-import { renderWithProviders } from '@/test/render'
+import { renderWithProviders, signedIn } from '@/test/render'
 import { forgetSongs, keepSongs } from '@/test/songProgress'
 import { FORM_FACTORS, type FormFactor } from '@/theme/formFactor'
 
@@ -71,6 +78,8 @@ type RenderCollectionProps = {
   formFactor?: FormFactor
   // Whether Library is behind the page, as when it was opened from its row.
   isFromLibrary?: boolean
+  // A cache holding a server with accounts on, for a test that signs the listener in first.
+  client?: QueryClient
 }
 
 // A category page beside the pages it opens.
@@ -78,6 +87,7 @@ const renderCollection = ({
   kind,
   formFactor = FORM_FACTORS.tablet,
   isFromLibrary = false,
+  client,
 }: RenderCollectionProps) =>
   renderWithProviders({
     ui: (
@@ -90,6 +100,7 @@ const renderCollection = ({
     route: collectionPath(kind),
     behind: isFromLibrary ? [WREN_ROUTES.library] : [],
     formFactor,
+    ...(client !== undefined && { authConfig: null, client }),
   })
 
 describe('Collection', () => {
@@ -109,7 +120,7 @@ describe('Collection', () => {
   describe('Albums', () => {
     it('lists every album by title with how many there are, each opening its page', async () => {
       renderCollection({ kind: COLLECTION_KINDS.albums })
-      expect(await screen.findByRole('link', { name: OK_COMPUTER_TILE })).toHaveAttribute(
+      expect(await screen.findByRole('link', { name: OK_COMPUTER_DATED_TILE })).toHaveAttribute(
         'href',
         albumPath(OK_COMPUTER.id),
       )
@@ -126,15 +137,16 @@ describe('Collection', () => {
       const second = { ...OK_COMPUTER, id: 8, title: 'Amnesiac', sortTitle: 'Amnesiac', year: 2001 }
       music().listAlbums.mockResolvedValue([second, OK_COMPUTER])
       renderCollection({ kind: COLLECTION_KINDS.albums })
-      await screen.findByRole('link', { name: OK_COMPUTER_TILE })
+      await screen.findByRole('link', { name: OK_COMPUTER_DATED_TILE })
+      const secondTile = KIT_COPY.labelled({
+        label: KIT_COPY.labelled({ label: second.title, value: 'Radiohead' }),
+        value: String(second.year),
+      })
       const titlesShown = () =>
         screen
-          .getAllByRole('link', { name: /Radiohead$/ })
+          .getAllByRole('link', { name: /Radiohead/ })
           .map((tile) => tile.getAttribute('aria-label'))
-      expect(titlesShown()).toEqual([
-        KIT_COPY.labelled({ label: second.title, value: 'Radiohead' }),
-        OK_COMPUTER_TILE,
-      ])
+      expect(titlesShown()).toEqual([secondTile, OK_COMPUTER_DATED_TILE])
 
       await userEvent.click(screen.getByRole('button', { name: sortButtonOf(MUSIC_SORTS.title) }))
       await userEvent.click(
@@ -145,13 +157,10 @@ describe('Collection', () => {
       ).toBeInTheDocument()
       expect(screen.queryByRole('radio')).not.toBeInTheDocument()
       // By year, as raven lists a discography: the earliest first.
-      expect(titlesShown()).toEqual([
-        OK_COMPUTER_TILE,
-        KIT_COPY.labelled({ label: second.title, value: 'Radiohead' }),
-      ])
+      expect(titlesShown()).toEqual([OK_COMPUTER_DATED_TILE, secondTile])
 
       await userEvent.type(screen.getByLabelText(LIBRARY_PAGE_COPY.searchAlbums), 'ok comp')
-      await waitFor(() => expect(titlesShown()).toEqual([OK_COMPUTER_TILE]))
+      await waitFor(() => expect(titlesShown()).toEqual([OK_COMPUTER_DATED_TILE]))
 
       await userEvent.type(screen.getByLabelText(LIBRARY_PAGE_COPY.searchAlbums), 'zzz')
       expect(await screen.findByText(LIBRARY_PAGE_COPY.noMatches)).toBeInTheDocument()
@@ -268,6 +277,44 @@ describe('Collection', () => {
       expect(
         screen.queryByRole('button', { name: LIBRARY_PAGE_COPY.jumpTo('R') }),
       ).not.toBeInTheDocument()
+    })
+  })
+
+  describe("Albums' dates", () => {
+    const DATED: AlbumSummary = { ...OK_COMPUTER, releaseDate: '1997-05-21' }
+
+    const tileOf = (date: string) =>
+      screen.findByRole('link', {
+        name: KIT_COPY.labelled({ label: OK_COMPUTER_TILE, value: date }),
+      })
+
+    it('shows each album the day it came out, the month first until the account says otherwise', async () => {
+      music().listAlbums.mockResolvedValue([DATED])
+      renderCollection({ kind: COLLECTION_KINDS.albums })
+      expect(await tileOf('May 21, 1997')).toHaveTextContent('May 21, 1997')
+    })
+
+    it('shows the date the order picked goes by and nothing else, as the account writes dates', async () => {
+      music().listAlbums.mockResolvedValue([DATED])
+      const format = DATE_FORMATS.dayFirst
+      const read = spyOn(accountDataFor(readyConfig), 'readPreferences').mockResolvedValue({
+        showPinServers: false,
+        dateFormat: format,
+      })
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      signedIn({ client })
+      renderCollection({ kind: COLLECTION_KINDS.albums, client })
+      expect(await tileOf('21 May 1997')).toHaveTextContent('21 May 1997')
+
+      await userEvent.click(screen.getByRole('button', { name: sortButtonOf(MUSIC_SORTS.title) }))
+      await userEvent.click(
+        await screen.findByRole('radio', { name: MUSIC_SORT_LABELS[MUSIC_SORTS.added] }),
+      )
+      const added = albumCardDate({ album: DATED, sort: MUSIC_SORTS.added, format }) ?? ''
+      const tile = await tileOf(added)
+      expect(tile).toHaveTextContent(added)
+      expect(tile).not.toHaveTextContent('21 May 1997')
+      read.mockRestore()
     })
   })
 

@@ -1,4 +1,11 @@
-import { type AlbumSummary, KEYS, albumDateLabel } from '@raven/core'
+import {
+  type AlbumSummary,
+  type DateFormat,
+  KEYS,
+  MUSIC_SORTS,
+  type MusicSort,
+  albumCardDate,
+} from '@raven/core'
 import {
   type ComponentType,
   type FocusEvent,
@@ -11,6 +18,7 @@ import { Link } from 'react-router-dom'
 import { AlbumCover } from '@/components/AlbumCover/AlbumCover'
 import { useAlbumMenu } from '@/components/MusicMenu/useMusicMenu'
 import { Bone } from '@/components/Skeleton/Skeleton'
+import { useDateFormat } from '@/lib/accountPreferences'
 import { useMusicLinks } from '@/lib/useMusicLinks'
 import { POSTER_SIZES } from '@/lib/posters'
 import styles from '@/components/AlbumGrid/AlbumGrid.module.scss'
@@ -23,6 +31,10 @@ export type AlbumHintProps = { album: AlbumSummary; isShown: boolean; id: string
 
 type AlbumCardProps = {
   album: AlbumSummary
+  // The order the card's list is in, which picks the date shown; the release date when left out.
+  sort?: MusicSort
+  // How the account writes dates.
+  format: DateFormat
   // Shown over the cover while the pointer or the focus is on the card.
   hint?: ComponentType<AlbumHintProps>
 }
@@ -42,11 +54,18 @@ const follow = (event: PointerEvent<HTMLLIElement>): void =>
   anchorAt({ card: event.currentTarget, x: event.clientX, y: event.clientY })
 
 /**
- * One album: its cover, linking to its page, with its title and artists under. A finger held
- * on the cover opens what is known of the album, with Go to album and Go to artist.
+ * One album: its cover, linking to its page, with its title, its artists and one date under: the
+ * day its list is sorted by, or the day it came out. A finger held on the cover opens what is
+ * known of the album, with Go to album and Go to artist.
  */
-export const AlbumCard = ({ album, hint: Hint }: AlbumCardProps) => {
+export const AlbumCard = ({
+  album,
+  sort = MUSIC_SORTS.release,
+  format,
+  hint: Hint,
+}: AlbumCardProps) => {
   const links = useMusicLinks()
+  const date = albumCardDate({ album, sort, format })
   const hintId = useId()
   const [isPeeked, setPeeked] = useState(false)
   const { coverProps, coverClass, menu } = useAlbumMenu({ album, isOnAlbum: false })
@@ -103,20 +122,21 @@ export const AlbumCard = ({ album, hint: Hint }: AlbumCardProps) => {
           </span>
         ))}
       </p>
-      {albumDateLabel(album) !== null && <p className={styles.year}>{albumDateLabel(album)}</p>}
+      {date !== null && <p className={styles.date}>{date}</p>}
     </li>
   )
 }
 
-type AlbumGridProps = { albums: readonly AlbumSummary[] } & Pick<AlbumCardProps, 'hint'>
+type AlbumGridProps = { albums: readonly AlbumSummary[] } & Pick<AlbumCardProps, 'sort' | 'hint'>
 
-// Albums as a grid of covers, each named with its artists and year, and a hint over each cover when given one.
-export const AlbumGrid = ({ albums, hint }: AlbumGridProps) => {
+// Albums as a grid of covers, each named with its artists and the date its order goes by, and a hint over each cover when given one.
+export const AlbumGrid = ({ albums, sort, hint }: AlbumGridProps) => {
+  const format = useDateFormat()
   const drawn = useDrawnFirst({ items: albums })
   return (
     <ul className={styles.grid}>
       {drawn.map((album) => (
-        <AlbumCard key={album.id} album={album} hint={hint} />
+        <AlbumCard key={album.id} album={album} sort={sort} format={format} hint={hint} />
       ))}
     </ul>
   )

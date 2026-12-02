@@ -1,12 +1,16 @@
 import {
   type AlbumShelf,
   type AlbumSummary,
+  DEFAULT_DATE_FORMAT,
+  type DateFormat,
   HOME_SHELF_TYPES,
   type Home,
   type HomeShelf,
   ITEM_IMAGE_KINDS,
   type Library,
+  MUSIC_SORTS,
   type PosterEntry,
+  SHELF_MUSIC_SORTS,
   type ShelfOrder,
   type ShelfOrders,
   shelfOrderOf,
@@ -125,16 +129,35 @@ export const homeRowsOf = ({ shelves, albumShelves }: HomeRowsOfProps): HomeRow[
     return { libraryId: shelf.libraryId, type: HOME_ROW_TYPES.albums, albums: albums.albums }
   })
 
-type LibraryCardsProps = Pictures & { row: HomeRow; library: Library }
+type LibraryCardsProps = Pictures & {
+  row: HomeRow
+  library: Library
+  // The order Home turned the row to; null for a row with no order of its own, as a search's.
+  order: ShelfOrder | null
+  format: DateFormat
+}
 
 /**
  * A library's row of cards: a music library's albums, one cover each, in the order
  * the server lists them, as the web's Home draws it; any other library's shelf as its files are.
  */
-const libraryCards = ({ row, library, ...pictures }: LibraryCardsProps): ShelfCard[] => {
+const libraryCards = ({
+  row,
+  library,
+  order,
+  format,
+  ...pictures
+}: LibraryCardsProps): ShelfCard[] => {
   switch (row.type) {
     case HOME_ROW_TYPES.albums:
-      return row.albums.map((album) => albumCard({ album, ...pictures }))
+      return row.albums.map((album) =>
+        albumCard({
+          album,
+          sort: order === null ? MUSIC_SORTS.release : SHELF_MUSIC_SORTS[order],
+          format,
+          ...pictures,
+        }),
+      )
     case HOME_ROW_TYPES.shows:
       return row.shows.map((entry) => showCard({ entry, ...pictures }))
     case HOME_ROW_TYPES.media:
@@ -153,6 +176,8 @@ type LibraryShelvesOfProps = Pictures & {
   libraries: readonly Library[]
   // The order each of Home's shelves is turned to, which gives each its toggle; a search's rows have none.
   orders?: ShelfOrders | null
+  // How the account writes an album's date; left out, as an account that never chose reads it.
+  format?: DateFormat
 }
 
 /**
@@ -164,17 +189,21 @@ export const libraryShelvesOf = ({
   rows,
   libraries,
   orders = null,
+  format = DEFAULT_DATE_FORMAT,
   ...pictures
 }: LibraryShelvesOfProps): ShelfView[] =>
-  withLibraries({ shelves: rows, libraries }).map(({ shelf: row, library }) => ({
-    key: `library:${library.id}`,
-    title: library.name,
-    libraryId: library.id,
-    cards: libraryCards({ row, library, ...pictures }),
-    layout: SHELF_LAYOUTS.row,
-    hasMore: false,
-    order: orders === null ? null : shelfOrderOf({ orders, libraryId: library.id }),
-  }))
+  withLibraries({ shelves: rows, libraries }).map(({ shelf: row, library }) => {
+    const order = orders === null ? null : shelfOrderOf({ orders, libraryId: library.id })
+    return {
+      key: `library:${library.id}`,
+      title: library.name,
+      libraryId: library.id,
+      cards: libraryCards({ row, library, order, format, ...pictures }),
+      layout: SHELF_LAYOUTS.row,
+      hasMore: false,
+      order,
+    }
+  })
 
 type HomeShelvesOfProps = Pictures & {
   home: Home
@@ -184,6 +213,8 @@ type HomeShelvesOfProps = Pictures & {
   arts: ShowArts
   // The order each library's shelf is turned to; the rows are already in it.
   orders?: ShelfOrders
+  // How the account writes an album's date; left out, as an account that never chose reads it.
+  format?: DateFormat
 }
 
 /**
@@ -198,6 +229,7 @@ export const homeShelvesOf = ({
   albumShelves,
   arts,
   orders = NO_ORDERS,
+  format,
   ...pictures
 }: HomeShelvesOfProps): ShelfView[] => {
   const continuing: ShelfView[] =
@@ -222,6 +254,7 @@ export const homeShelvesOf = ({
       rows: homeRowsOf({ shelves: home.shelves, albumShelves }),
       libraries,
       orders,
+      format,
       ...pictures,
     }),
   ]

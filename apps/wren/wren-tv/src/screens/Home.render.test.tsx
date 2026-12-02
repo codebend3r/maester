@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { MUSIC_SORTS, artistNames } from '@raven/core'
+import { DEFAULT_DATE_FORMAT, MUSIC_SORTS, albumCardDate, artistNames } from '@raven/core'
 import { useAudioQueue } from '@raven/ui/headless'
 import {
   HOME_COPY,
   KIT_COPY,
   LIBRARY_PAGE_COPY,
+  RECENT_SERVER_SORTS,
   RECENT_SORTS,
-  recentDateLineOf,
+  type RecentSort,
   DEFAULT_SHARED_PREFS,
 } from '@raven/wren'
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library'
@@ -34,10 +35,18 @@ jest.mock('@raven/native', () =>
 
 const GREETINGS: readonly string[] = Object.values(HOME_COPY.greeting)
 
-const okComputerTile = (sort: (typeof RECENT_SORTS)[keyof typeof RECENT_SORTS]) =>
+// The date Home shows under OK Computer in each order: the date alone, the month first.
+const homeDateOf = (sort: RecentSort): string =>
+  albumCardDate({
+    album: OK_COMPUTER,
+    sort: RECENT_SERVER_SORTS[sort],
+    format: DEFAULT_DATE_FORMAT,
+  }) ?? ''
+
+const okComputerTile = (sort: RecentSort) =>
   KIT_COPY.labelled({
     label: KIT_COPY.labelled({ label: OK_COMPUTER.title, value: artistNames(OK_COMPUTER) }),
-    value: recentDateLineOf({ album: OK_COMPUTER, sort }),
+    value: homeDateOf(sort),
   })
 
 describe('Home', () => {
@@ -70,6 +79,10 @@ describe('Home', () => {
     await fireEvent.press(await screen.findByRole('radio', { name: HOME_COPY.sorts.release }))
     expect(await screen.findByRole('header', { name: HOME_COPY.latestReleases })).toBeTruthy()
     expect(useWrenPrefs.getState().homeSort).toBe(RECENT_SORTS.release)
+    expect(
+      await screen.findByRole('button', { name: okComputerTile(RECENT_SORTS.release) }),
+    ).toBeTruthy()
+    expect(screen.queryByText(/Added|Released/)).toBeNull()
   })
 
   it('offers Shuffle all and the playlists, and no downloads, which a TV keeps none of', async () => {

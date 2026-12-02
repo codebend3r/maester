@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { ALBUM_COPY, KIT_COPY, LIBRARY_PAGE_COPY } from '@raven/wren'
-import { ALBUM_TILE, numberedTrack, openAlbum } from '@/e2e/shell'
+import { DATED_ALBUM_TILE, numberedTrack, openAlbum } from '@/e2e/shell'
 import { COLLECTION_KINDS, WREN_ROUTES, collectionPath } from '@/routes'
 
 const { album } = FIXTURE_SERVER
@@ -34,7 +34,7 @@ test.describe('Library', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: LIBRARY_PAGE_COPY.albums }),
     ).toBeVisible()
-    await expect(page.getByRole('link', { name: ALBUM_TILE, exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: DATED_ALBUM_TILE })).toBeVisible()
   })
 
   test("an album's page lists its tracks in order under its artist", async ({ page }) => {
@@ -61,7 +61,7 @@ test.describe('Library', () => {
     await page.getByRole('main').getByRole('link', { name: album.artist }).click()
     await expect(page.getByRole('heading', { level: 1, name: album.artist })).toBeVisible()
 
-    await page.getByRole('link', { name: ALBUM_TILE, exact: true }).click()
+    await page.getByRole('link', { name: DATED_ALBUM_TILE }).click()
     await expect(page.getByRole('heading', { level: 1, name: album.title })).toBeVisible()
   })
 

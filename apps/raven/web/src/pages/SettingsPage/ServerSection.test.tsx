@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import {
   CHECK_OUTCOMES,
+  DATE_FORMATS,
   DESKTOP_REPLIES,
   DESKTOP_REQUESTS,
   ENCODER_KINDS,
@@ -82,7 +83,10 @@ describe('ServerSection', () => {
     spies.remove.mockImplementation(async () => undefined)
     spies.names.mockImplementation(async () => [])
     spies.name.mockImplementation(async ({ serverId, name }) => ({ serverId, name }))
-    spies.preferences.mockImplementation(async () => ({ showPinServers: true }))
+    spies.preferences.mockImplementation(async () => ({
+      showPinServers: true,
+      dateFormat: DATE_FORMATS.dayFirst,
+    }))
     spies.setPreferences.mockImplementation(async (written) => written)
     spies.health.mockImplementation(async () => healthOf({ serverId: VERMITHOR_ID }))
   })
@@ -219,7 +223,7 @@ describe('ServerSection', () => {
     expect(spies.rename).not.toHaveBeenCalled()
   })
 
-  it("turns the pins' server names off for the account", async () => {
+  it("turns the pins' server names off for the account, its date format kept as it is", async () => {
     renderWithProviders({ ui: <ServerSection />, account: fakeAccount() })
     const toggle = await within(region()).findByRole('checkbox', {
       name: /Show the server on pinned libraries/,
@@ -228,7 +232,10 @@ describe('ServerSection', () => {
     expect(toggle).toBeChecked()
     await userEvent.click(toggle)
     await waitFor(() =>
-      expect(spies.setPreferences).toHaveBeenCalledWith({ showPinServers: false }),
+      expect(spies.setPreferences).toHaveBeenCalledWith({
+        showPinServers: false,
+        dateFormat: DATE_FORMATS.dayFirst,
+      }),
     )
     await waitFor(() => expect(toggle).not.toBeChecked())
   })

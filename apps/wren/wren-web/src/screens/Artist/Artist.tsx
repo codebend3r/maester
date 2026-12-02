@@ -1,6 +1,20 @@
-import { type AlbumSummary, type ArtistDetails, QUEUE_SOURCE_KINDS } from '@raven/core'
+import {
+  type AlbumSummary,
+  type ArtistDetails,
+  QUEUE_SOURCE_KINDS,
+  albumCardDate,
+} from '@raven/core'
 import { useAudioQueue, useIsOwner, useServerArtistFavourite } from '@raven/ui/headless'
-import { ARTIST_COPY, PLAYER_COPY, artistMetaOf, WREN_ICONS } from '@raven/wren'
+import {
+  ARTIST_COPY,
+  FIRST_ARTIST_ORDER,
+  type ListOrder,
+  PLAYER_COPY,
+  WREN_ICONS,
+  artistAlbumsOf,
+  artistMetaOf,
+  listOrderOf,
+} from '@raven/wren'
 import { useQuery } from '@tanstack/react-query'
 import { type ComponentType, type ReactNode, useState } from 'react'
 import { AlbumGrid } from '@/components/AlbumGrid/AlbumGrid'
@@ -11,11 +25,13 @@ import { PlayButtons } from '@/components/PlayButtons/PlayButtons'
 import { Section } from '@/components/Section/Section'
 import { TracksMenu } from '@/components/TrackMenu/TrackMenu'
 import { api } from '@/lib/api'
+import { useDateFormat } from '@/lib/dateFormat'
 import { queries } from '@/lib/queries'
 import { useAlbumTracks } from '@/music/useAlbumTracks'
 import { useCovers } from '@/music/useCovers'
 import { ArtistBackgroundModal } from '@/screens/Artist/ArtistBackgroundModal'
 import { ArtistHero, HeroActions } from '@/screens/Artist/ArtistHero'
+import { SortButton } from '@/screens/Collection/SortButton'
 import { DetailRoute } from '@/screens/detail/DetailRoute'
 import { Page } from '@/shell/Page/Page'
 import { useAuthSession } from '@/stores/authSession'
@@ -48,9 +64,6 @@ const ARTIST_LAYOUTS = {
   [FORM_FACTORS.tablet]: { isStretched: false, Below: Nothing, InHero: HeroActions },
 } as const satisfies Record<FormFactor, ArtistLayout>
 
-// An artist's own albums say their year where another list says the artists.
-const yearOf = (album: AlbumSummary): string => String(album.year ?? '')
-
 type ArtistPageProps = { details: ArtistDetails }
 
 function ArtistPage({ details }: ArtistPageProps) {
@@ -59,6 +72,11 @@ function ArtistPage({ details }: ArtistPageProps) {
   const { isStretched, Below, InHero }: ArtistLayout = ARTIST_LAYOUTS[useFormFactor()]
   const playTracks = useAudioQueue((store) => store.playTracks)
   const { artist, albums, appearsOn, isFavourite } = details
+  // Kept while the page is open, so every artist opens latest released first.
+  const [order, setOrder] = useState<ListOrder>(FIRST_ARTIST_ORDER)
+  const shown = artistAlbumsOf({ details, order })
+  const format = useDateFormat()
+  const dateOf = (album: AlbumSummary) => albumCardDate({ album, sort: order.sort, format })
   const favourite = useServerArtistFavourite({ api, artistId: artist.id })
   const photo = artistPhotoOf(artist)
   const about = useQuery(queries.artistAboutQuery(artist.id))
@@ -105,14 +123,19 @@ function ArtistPage({ details }: ArtistPageProps) {
           photo={photo}
         />
         <Below>{actions}</Below>
+        {albums.length + appearsOn.length > 0 && (
+          <div className={styles.tools}>
+            <SortButton onSort={(sort) => setOrder(listOrderOf(sort))} sort={order.sort} />
+          </div>
+        )}
         {albums.length > 0 && (
           <Section className={styles.section} title={ARTIST_COPY.albums}>
-            <AlbumGrid albums={albums} subtitleOf={yearOf} />
+            <AlbumGrid albums={shown.albums} detailOf={dateOf} />
           </Section>
         )}
         {appearsOn.length > 0 && (
           <Section className={styles.section} title={ARTIST_COPY.appearsOn}>
-            <AlbumGrid albums={appearsOn} />
+            <AlbumGrid albums={shown.appearsOn} detailOf={dateOf} />
           </Section>
         )}
       </Page>
@@ -139,7 +162,8 @@ function ArtistPage({ details }: ArtistPageProps) {
 
 /**
  * `/artist/:id`: a full-bleed hero with the artist's photo or initial, Play, Shuffle and Follow,
- * their albums, and the albums of others they appear on.
+ * their albums, and the albums of others they appear on, both in the order its Sort picks, the
+ * latest released first until one is picked.
  */
 export function Artist() {
   return (

@@ -1,3 +1,4 @@
+import { albumCardDate } from '@raven/core'
 import { WREN_ICONS } from '@raven/wren'
 import { hasPlayingTrackOf, shuffledTracksOf, useAudioQueue } from '@raven/ui/headless'
 import {
@@ -10,7 +11,7 @@ import {
   LIBRARY_SEGMENTS,
   lineValueOf,
   OFFLINE_COPY,
-  recentDateLineOf,
+  RECENT_SERVER_SORTS,
 } from '@raven/wren'
 import { useRouter } from 'expo-router'
 import { type ComponentType, useState } from 'react'
@@ -22,6 +23,7 @@ import { WrenLockup } from '@/components/WrenLockup'
 import {
   type CoverOf,
   useCovers,
+  useDateFormat,
   toastFailure,
   type WrenSession,
   useWren,
@@ -199,7 +201,8 @@ type RecentlyAddedProps = { session: WrenSession; coverOf: CoverOf }
 
 /**
  * Every music library's newest albums, six rows of them, by when they were added or when they
- * came out, as the control under the title sets; See all opens Albums in that same order.
+ * came out, as the control under the title sets, each under the date it is ordered by; See all
+ * opens Albums in that same order.
  */
 function RecentlyAdded({ session, coverOf }: RecentlyAddedProps) {
   const styles = useStyles()
@@ -208,6 +211,7 @@ function RecentlyAdded({ session, coverOf }: RecentlyAddedProps) {
   const change = useWrenPrefs((state) => state.change)
   const limit = RECENT_ROWS * RECENT_COLUMNS[useFormFactor()]
   const { albums, listing } = useRecentAlbums({ session, sort, limit })
+  const format = useDateFormat()
   return (
     <View style={styles.section}>
       <SectionHeader
@@ -235,7 +239,7 @@ function RecentlyAdded({ session, coverOf }: RecentlyAddedProps) {
           <AlbumTileOf
             album={item}
             coverOf={coverOf}
-            detail={recentDateLineOf({ album: item, sort })}
+            detail={albumCardDate({ album: item, sort: RECENT_SERVER_SORTS[sort], format })}
             width={width}
           />
         )}

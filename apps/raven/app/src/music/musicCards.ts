@@ -2,9 +2,11 @@ import {
   type AlbumSummary,
   type ApiClient,
   type Artist,
+  type DateFormat,
+  type MusicSort,
   type PlaylistSummary,
   type Track,
-  albumDateLabel,
+  albumCardDate,
   albumEntryKey,
   artistNames,
   plural,
@@ -26,14 +28,23 @@ import { ROUTE_TARGETS } from '@/routes'
 type AlbumCardProps = Pick<Pictures, 'headersFor'> & {
   api: Pick<ApiClient, 'albumCoverUrl'>
   album: AlbumSummary
+  // The order the album's list is in, which picks the date its card shows.
+  sort: MusicSort
+  // How the account writes dates.
+  format: DateFormat
 }
 
-// An album as a card: its cover, its title, and its artists and release date under it, as the web's.
-export const albumCard = ({ api, headersFor, album }: AlbumCardProps): ShelfCard => ({
+/**
+ * An album as a card: its cover, its title, and under it its artists and one date, the day its
+ * list is sorted by (added, last played, last changed), else the day it came out, as the web's.
+ */
+export const albumCard = ({ api, headersFor, album, sort, format }: AlbumCardProps): ShelfCard => ({
   key: albumEntryKey(album),
   title: album.title,
   line: MUSIC_COPY.facts(
-    [artistNames(album), albumDateLabel(album)].filter((fact): fact is string => fact !== null),
+    [artistNames(album), albumCardDate({ album, sort, format })].filter(
+      (fact): fact is string => fact !== null,
+    ),
   ),
   shape: CARD_SHAPES.square,
   picture: pictureAt({
@@ -53,12 +64,12 @@ const SECTION_KEYS = {
   playlists: 'playlists',
 } as const
 
-type AlbumSectionsOfProps = Pick<AlbumCardProps, 'api' | 'headersFor'> & {
+type AlbumSectionsOfProps = Omit<AlbumCardProps, 'album'> & {
   albums: readonly AlbumSummary[]
 }
 
 // A music library's one run of cards: its albums in the order listed.
-export const albumSectionsOf = ({ api, headersFor, albums }: AlbumSectionsOfProps): GridSection[] =>
+export const albumSectionsOf = ({ albums, ...drawn }: AlbumSectionsOfProps): GridSection[] =>
   albums.length === 0
     ? []
     : [
@@ -67,7 +78,7 @@ export const albumSectionsOf = ({ api, headersFor, albums }: AlbumSectionsOfProp
           title: null,
           count: null,
           shape: CARD_SHAPES.square,
-          cards: albums.map((album) => albumCard({ api, headersFor, album })),
+          cards: albums.map((album) => albumCard({ album, ...drawn })),
         },
       ]
 
@@ -75,15 +86,14 @@ type ArtistSectionsOfProps = AlbumSectionsOfProps & { appearsOn: readonly AlbumS
 
 /**
  * An artist's page as a grid: their own albums open, then the albums of others they appear on,
- * as a bucket folded until opened, as the web's sections are.
+ * as a bucket folded until opened, as the web's sections are, each in the order it is handed.
  */
 export const artistSectionsOf = ({
-  api,
-  headersFor,
   albums,
   appearsOn,
+  ...drawn
 }: ArtistSectionsOfProps): GridSection[] => [
-  ...albumSectionsOf({ api, headersFor, albums }),
+  ...albumSectionsOf({ albums, ...drawn }),
   ...(appearsOn.length === 0
     ? []
     : [
@@ -92,7 +102,7 @@ export const artistSectionsOf = ({
           title: MUSIC_COPY.appearsOn,
           count: String(appearsOn.length),
           shape: CARD_SHAPES.square,
-          cards: appearsOn.map((album) => albumCard({ api, headersFor, album })),
+          cards: appearsOn.map((album) => albumCard({ album, ...drawn })),
         },
       ]),
 ]

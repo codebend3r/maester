@@ -2,9 +2,12 @@ import {
   type AlbumSummary,
   type ApiClient,
   type Artist,
+  DEFAULT_DATE_FORMAT,
+  type DateFormat,
   ITEM_IMAGE_KINDS,
   ITEM_TYPES,
   type ItemSummary,
+  MUSIC_SORTS,
   type PosterEntry,
   artItemIdOf,
 } from '@raven/core'
@@ -110,13 +113,16 @@ type FavouriteSectionsOfProps = Pick<Pictures, 'headersFor'> & {
   artists: readonly Artist[]
   // The art of the shows and films, as `useShowArts` reads it: albums and artists have none.
   arts: ShowArts
+  // How the account writes an album's date; left out, as an account that never chose reads it.
+  format?: DateFormat
 }
 
 /**
  * Every favourite as the web's Favourites page lays them out: shows and seasons as posters only
  * where they have no backdrop, then the wide run in Continue watching's style (shows, seasons,
  * films and episodes over their backdrop with their logo), frames for the rest, the albums and the
- * artists, each most recently marked first as the server lists them. Every run is open.
+ * artists, each most recently marked first as the server lists them. Every run is open. No date
+ * is kept for when an album was marked, so its card shows the day it came out.
  */
 export const favouriteSectionsOf = ({
   titles,
@@ -126,6 +132,7 @@ export const favouriteSectionsOf = ({
   arts,
   api,
   headersFor,
+  format = DEFAULT_DATE_FORMAT,
 }: FavouriteSectionsOfProps): GridSection[] => {
   const pictures = { api, headersFor }
   const wideTitles = titles.filter((item) => isWideTitle({ item, arts }))
@@ -156,7 +163,9 @@ export const favouriteSectionsOf = ({
     ...runOf({
       key: SECTION_KEYS.albums,
       shape: CARD_SHAPES.poster,
-      cards: albums.map((album) => albumCard({ album, ...pictures })),
+      cards: albums.map((album) =>
+        albumCard({ album, sort: MUSIC_SORTS.release, format, ...pictures }),
+      ),
     }),
     ...runOf({
       key: SECTION_KEYS.artists,

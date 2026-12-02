@@ -23,7 +23,7 @@ type TileProps = {
   title: string
   // The line under it: the artists, or a count.
   line: string | null
-  // A third line, read out after the second: Home's date.
+  // A third line, read out after the second: the date an album's list is ordered by.
   detail?: string | null
   cover: Cover | null
   // What it is called aloud, where the place reads less than its lines: an artist by name.

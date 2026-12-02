@@ -1,11 +1,27 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { QUEUE_SOURCE_KINDS } from '@raven/core'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import {
+  type AlbumSummary,
+  DATE_FORMATS,
+  MUSIC_SORTS,
+  MUSIC_SORT_LABELS,
+  type MusicSort,
+  QUEUE_SOURCE_KINDS,
+  albumCardDate,
+} from '@raven/core'
 import { useAudioQueue } from '@raven/ui/headless'
-import { ARTIST_COPY, DETAIL_COPY, KIT_COPY, PLAYER_COPY, TRACK_MENU_COPY } from '@raven/wren'
+import {
+  ARTIST_COPY,
+  DETAIL_COPY,
+  KIT_COPY,
+  LIBRARY_PAGE_COPY,
+  PLAYER_COPY,
+  TRACK_MENU_COPY,
+} from '@raven/wren'
+import { RADIOHEAD_PAGE } from '@raven/wren/testing'
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library'
 
 import { queryClient } from '@/queryClient'
-import { useWrenAccount } from '@raven/wren-native'
+import { accountServers, useWrenAccount } from '@raven/wren-native'
 import { WREN_PAGES } from '@raven/wren-native/headless'
 import {
   LISTENER,
@@ -59,11 +75,103 @@ describe('Artist', () => {
 
     await fireEvent.press(
       screen.getByRole('button', {
-        name: KIT_COPY.labelled({ label: OK_COMPUTER.title, value: String(OK_COMPUTER.year) }),
+        name: KIT_COPY.labelled({
+          label: KIT_COPY.labelled({ label: OK_COMPUTER.title, value: RADIOHEAD.name }),
+          value: String(OK_COMPUTER.year),
+        }),
       }),
     )
     expect(await screen.findByRole('header', { name: OK_COMPUTER.title })).toBeTruthy()
     expect(router.getPathname()).toBe(pagePathOf({ page: WREN_PAGES.album, id: OK_COMPUTER.id }))
+  })
+
+  describe('the order of their albums', () => {
+    const KID_A: AlbumSummary = {
+      ...OK_COMPUTER,
+      id: OK_COMPUTER.id + 1,
+      title: 'Kid A',
+      sortTitle: 'Kid A',
+      year: 2000,
+      releaseDate: '2000-10-02',
+      addedAt: '2025-06-01T12:00:00Z',
+    }
+    const GUEST: AlbumSummary = { ...OK_COMPUTER, id: OK_COMPUTER.id + 2, title: 'Help' }
+    const LATER_GUEST: AlbumSummary = { ...KID_A, id: OK_COMPUTER.id + 3, title: 'Later' }
+    const TITLES = [KID_A, OK_COMPUTER, GUEST, LATER_GUEST].map(({ title }) => title)
+
+    const sortButtonOf = (sort: MusicSort): string =>
+      LIBRARY_PAGE_COPY.sortLabel(MUSIC_SORT_LABELS[sort])
+
+    // The albums' titles in the order drawn: the artist's own, then the ones they appear on.
+    const shownTitles = () =>
+      screen
+        .getAllByText(new RegExp(`^(${TITLES.join('|')})$`))
+        .map((title) => title.props.children)
+
+    type PickProps = { from: MusicSort; to: MusicSort }
+
+    const pick = async ({ from, to }: PickProps) => {
+      await fireEvent.press(screen.getByRole('button', { name: sortButtonOf(from) }))
+      await fireEvent.press(await screen.findByRole('radio', { name: MUSIC_SORT_LABELS[to] }))
+    }
+
+    afterEach(() => {
+      mockApi.getArtist.mockResolvedValue(RADIOHEAD_PAGE)
+    })
+
+    it('opens latest released first, and puts both lists in the order picked', async () => {
+      mockApi.getArtist.mockResolvedValue({
+        ...RADIOHEAD_PAGE,
+        albums: [OK_COMPUTER, KID_A],
+        appearsOn: [GUEST, LATER_GUEST],
+      })
+      await renderRouter(WREN_TREE, { initialUrl: ARTIST_URL })
+      expect(
+        await screen.findByRole('button', { name: sortButtonOf(MUSIC_SORTS.release) }),
+      ).toBeTruthy()
+      expect(shownTitles()).toEqual([
+        KID_A.title,
+        OK_COMPUTER.title,
+        LATER_GUEST.title,
+        GUEST.title,
+      ])
+
+      await pick({ from: MUSIC_SORTS.release, to: MUSIC_SORTS.year })
+      expect(shownTitles()).toEqual([
+        OK_COMPUTER.title,
+        KID_A.title,
+        GUEST.title,
+        LATER_GUEST.title,
+      ])
+
+      await pick({ from: MUSIC_SORTS.year, to: MUSIC_SORTS.random })
+      expect(shownTitles().toSorted()).toEqual(TITLES.toSorted())
+    })
+
+    it('shows each album its artists and the date the order goes by, as the account writes dates', async () => {
+      const format = DATE_FORMATS.dayFirst
+      const read = jest
+        .spyOn(accountServers, 'readPreferences')
+        .mockResolvedValue({ showPinServers: false, dateFormat: format })
+      mockApi.getArtist.mockResolvedValue({ ...RADIOHEAD_PAGE, albums: [KID_A] })
+      await renderRouter(WREN_TREE, { initialUrl: ARTIST_URL })
+      const tileOf = (date: string) =>
+        screen.findByRole('button', { name: `${KID_A.title}, ${RADIOHEAD.name}, ${date}` })
+      expect(await tileOf('2 Oct 2000')).toBeTruthy()
+
+      await pick({ from: MUSIC_SORTS.release, to: MUSIC_SORTS.added })
+      const added = albumCardDate({ album: KID_A, sort: MUSIC_SORTS.added, format }) ?? ''
+      expect(await tileOf(added)).toBeTruthy()
+      expect(screen.queryByText('2 Oct 2000')).toBeNull()
+      read.mockRestore()
+    })
+
+    it('has no sort for an artist with no albums', async () => {
+      mockApi.getArtist.mockResolvedValue({ ...RADIOHEAD_PAGE, albums: [], appearsOn: [] })
+      await renderRouter(WREN_TREE, { initialUrl: ARTIST_URL })
+      expect(await screen.findByRole('header', { name: RADIOHEAD.name })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: sortButtonOf(MUSIC_SORTS.release) })).toBeNull()
+    })
   })
 
   it("plays and shuffles the artist's albums, read as they are asked for", async () => {

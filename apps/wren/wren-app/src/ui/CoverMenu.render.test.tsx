@@ -39,7 +39,11 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-const ALBUM_TILE = KIT_COPY.labelled({ label: OK_COMPUTER.title, value: artistNames(OK_COMPUTER) })
+// OK Computer's tile on Albums: its title, its artists, then the year it came out.
+const ALBUM_TILE = KIT_COPY.labelled({
+  label: KIT_COPY.labelled({ label: OK_COMPUTER.title, value: artistNames(OK_COMPUTER) }),
+  value: String(OK_COMPUTER.year),
+})
 
 const MINI_PLAYER = `Now Playing: ${AIRBAG.title}, ${artistNames(AIRBAG)}`
 

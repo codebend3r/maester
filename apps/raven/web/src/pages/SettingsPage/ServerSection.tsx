@@ -1,15 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  CHECK_OUTCOMES,
-  DEFAULT_ACCOUNT_PREFERENCES,
-  type ServerId,
-  cleanName,
-  serverNameFor,
-} from '@raven/core'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { CHECK_OUTCOMES, type ServerId, cleanName, serverNameFor } from '@raven/core'
 import { BUTTON_TONES, Button, classNames } from '@raven/ui'
-import { accountPreferencesQuery, afterServersChanged, useActiveServer } from '@raven/ui/headless'
+import { afterServersChanged, useActiveServer } from '@raven/ui/headless'
 import { type FormEvent, useId, useState } from 'react'
 import { type AccountKeeping, useAccountKeeping } from '@/lib/accountData'
+import { useAccountPreferences } from '@/lib/accountPreferences'
 import { COMMON_COPY } from '@/lib/copy'
 import {
   type AccountEntry,
@@ -193,28 +188,19 @@ type PinServersChoiceProps = { keeping: AccountKeeping }
  * choice, so it follows it to every app. The Libraries page names the server whatever it says.
  */
 const PinServersChoice = ({ keeping }: PinServersChoiceProps) => {
-  const queryClient = useQueryClient()
-  const preferences = useQuery(accountPreferencesQuery(keeping))
-  const change = useMutation({
-    mutationFn: (showPinServers: boolean) => keeping.client.setPreferences({ showPinServers }),
-    onSuccess: (written) =>
-      queryClient.setQueryData(accountPreferencesQuery(keeping).queryKey, written),
-  })
-  const isKeptOn = preferences.data?.showPinServers ?? DEFAULT_ACCOUNT_PREFERENCES.showPinServers
-  // While the change saves it shows at once; a refused change goes back to what is kept.
-  const isChecked = change.isPending ? change.variables : isKeptOn
+  const { preferences, change, isBusy, error } = useAccountPreferences({ keeping })
   return (
     <>
       <ToggleChoice
         label={COPY.showPinServers}
         hint={COPY.showPinServersHint}
-        isChecked={isChecked}
-        disabled={change.isPending || preferences.isPlaceholderData}
-        onChange={(checked) => change.mutate(checked)}
+        isChecked={preferences.showPinServers}
+        disabled={isBusy}
+        onChange={(showPinServers) => change({ showPinServers })}
       />
-      {change.isError && (
+      {error !== null && (
         <p className={settings.error} role="alert">
-          {COPY.failed(change.error.message)}
+          {COPY.failed(error.message)}
         </p>
       )}
     </>

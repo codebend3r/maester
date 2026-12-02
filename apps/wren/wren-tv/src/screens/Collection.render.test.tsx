@@ -1,5 +1,13 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { MUSIC_SORT_LABELS, MUSIC_SORTS, type PlaylistDetails, artistNames } from '@raven/core'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import {
+  type AlbumSummary,
+  DATE_FORMATS,
+  MUSIC_SORT_LABELS,
+  MUSIC_SORTS,
+  type PlaylistDetails,
+  albumCardDate,
+  artistNames,
+} from '@raven/core'
 import { playingTrackOf, useAudioQueue } from '@raven/ui/headless'
 import {
   COVER_SIZES,
@@ -12,7 +20,7 @@ import {
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library'
 
 import { queryClient } from '@/queryClient'
-import { useSongProgress, useWrenAccount } from '@raven/wren-native'
+import { accountServers, useSongProgress, useWrenAccount } from '@raven/wren-native'
 import { WREN_PAGES, collectionPathOf } from '@raven/wren-native/headless'
 import { useWrenPrefs } from '@/stores/wrenPrefs'
 import {
@@ -72,8 +80,53 @@ describe('Collection', () => {
   it('lists the albums as tiles that open their page', async () => {
     const router = await open(LIBRARY_SEGMENTS.albums)
     expect(await screen.findByRole('header', { name: LIBRARY_PAGE_COPY.albums })).toBeTruthy()
-    await fireEvent.press(await screen.findByRole('button', { name: ALBUM_TILE }))
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: KIT_COPY.labelled({ label: ALBUM_TILE, value: String(OK_COMPUTER.year) }),
+      }),
+    )
     expect(router.getPathname()).toBe(pagePathOf({ page: WREN_PAGES.album, id: OK_COMPUTER.id }))
+  })
+
+  describe("Albums' dates", () => {
+    const DATED: AlbumSummary = { ...OK_COMPUTER, releaseDate: '1997-05-21' }
+
+    const tileOf = (date: string) =>
+      screen.findByRole('button', { name: KIT_COPY.labelled({ label: ALBUM_TILE, value: date }) })
+
+    afterEach(() => {
+      mockApi.listAlbums.mockResolvedValue([OK_COMPUTER])
+    })
+
+    it('shows each album the day it came out, the month first until the account says otherwise', async () => {
+      mockApi.listAlbums.mockResolvedValue([DATED])
+      await open(LIBRARY_SEGMENTS.albums)
+      expect(await tileOf('May 21, 1997')).toBeTruthy()
+      expect(screen.getByText('May 21, 1997')).toBeTruthy()
+    })
+
+    it('shows the date the order picked goes by and nothing else, as the account writes dates', async () => {
+      mockApi.listAlbums.mockResolvedValue([DATED])
+      const format = DATE_FORMATS.dayFirst
+      const read = jest
+        .spyOn(accountServers, 'readPreferences')
+        .mockResolvedValue({ showPinServers: false, dateFormat: format })
+      await open(LIBRARY_SEGMENTS.albums)
+      expect(await tileOf('21 May 1997')).toBeTruthy()
+
+      await fireEvent.press(
+        screen.getByRole('button', {
+          name: LIBRARY_PAGE_COPY.sortLabel(MUSIC_SORT_LABELS[MUSIC_SORTS.title]),
+        }),
+      )
+      await fireEvent.press(
+        await screen.findByRole('radio', { name: MUSIC_SORT_LABELS[MUSIC_SORTS.added] }),
+      )
+      const added = albumCardDate({ album: DATED, sort: MUSIC_SORTS.added, format }) ?? ''
+      expect(await tileOf(added)).toBeTruthy()
+      expect(screen.queryByText('21 May 1997')).toBeNull()
+      read.mockRestore()
+    })
   })
 
   it('opens Albums for Downloads, which a TV has none of', async () => {

@@ -15,6 +15,12 @@ type TrackProps = { page: Page; title: string }
 export const ALBUM_TILE = KIT_COPY.labelled({ label: album.title, value: album.artist })
 
 /**
+ * The tile on Home, Albums and an artist's page, which say the date the list is ordered by after
+ * the album's name, so it is found by how it starts.
+ */
+export const DATED_ALBUM_TILE = new RegExp(`^${album.title}, ${album.artist}`, 'u')
+
+/**
  * The sidebar, which the wide layout draws beside every page but sign-in and Now Playing: the
  * navigation whose Home link is named Home alone, where the phone's tab bar says which tab it is.
  */
@@ -39,7 +45,7 @@ export const nowPlayingButton = ({ page, title }: TrackProps): Locator =>
 // Opens the fixture's album from Library's Albums.
 export const openAlbum = async ({ page }: PageProps) => {
   await page.goto(collectionPath(COLLECTION_KINDS.albums))
-  await page.getByRole('link', { name: ALBUM_TILE, exact: true }).click()
+  await page.getByRole('link', { name: DATED_ALBUM_TILE }).click()
   await expect(page.getByRole('heading', { level: 1, name: album.title })).toBeVisible()
 }
 

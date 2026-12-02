@@ -139,6 +139,33 @@ describe('HomePage', () => {
     )
   })
 
+  it("shows each album's card the date its row is in order of: when it was added, then when it came out", async () => {
+    spies.albums.mockImplementation(async () => [
+      {
+        libraryId: 5,
+        albums: [
+          album({
+            id: 3,
+            title: 'LULU',
+            releaseDate: '2020-12-18',
+            addedAt: new Date(2026, 6, 3, 12).toISOString(),
+          }),
+        ],
+      },
+    ])
+    open({
+      inProgress: [],
+      shelves: [{ libraryId: 5, type: 'media', media: [mediaItem({ id: 8, title: 'Clip' })] }],
+    })
+    const row = await screen.findByRole('region', { name: 'Clips' })
+    expect(await within(row).findByText('Jul 3, 2026')).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Clips: Recently added. Show newly released' }),
+    )
+    expect(await within(row).findByText('Dec 18, 2020')).toBeInTheDocument()
+    expect(within(row).queryByText('Jul 3, 2026')).toBeNull()
+  })
+
   it("opens each library's row on what it gained last, and turns one to its newest releases", async () => {
     const added = matchedMovie({ id: 21, item: itemSummary({ id: 31, title: 'Added Last' }) })
     const newest = matchedMovie({ id: 22, item: itemSummary({ id: 32, title: 'Out Last' }) })

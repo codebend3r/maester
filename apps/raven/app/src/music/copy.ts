@@ -10,6 +10,10 @@ export const ALBUMS_GRID_COPY = {
   noMatch: (query: string) => `No album matches "${query}".`,
   line: libraryLine,
   shuffle: (library: string) => `Shuffle ${library}`,
+} as const
+
+// The sort an albums page and an artist's page share.
+export const ALBUMS_SORT_COPY = {
   sort: 'Sort',
   reverse: (direction: string) => `Order: ${direction}. Reverse it`,
 } as const

@@ -10,6 +10,7 @@ import { requestsQuery } from '@/lib/queries'
 import { AccountSection } from '@/pages/SettingsPage/AccountSection'
 import { AdvancedSection } from '@/pages/SettingsPage/AdvancedSection'
 import { CaptionSettings } from '@/pages/SettingsPage/CaptionSettings'
+import { DateFormatSection } from '@/pages/SettingsPage/DateFormatSection'
 import { ProfileSection } from '@/pages/SettingsPage/ProfileSection'
 import { RequestsTab } from '@/pages/SettingsPage/RequestsTab'
 import { ScrobblingSection } from '@/pages/SettingsPage/ScrobblingSection'
@@ -129,11 +130,12 @@ const OfflineSettings = () => {
 
 type PanelProps = { access: AccessState; isDesktop: boolean }
 
-// The account and its profile, for an approved one, and its scrobbling, which a server without accounts keeps too.
+// The account, its profile and how it writes dates, for an approved one, and its scrobbling, which a server without accounts keeps too.
 const AccountPanel = ({ access }: PanelProps) => (
   <>
     {access.kind === ACCESS_KINDS.approved && <AccountSection account={access.account} />}
     {access.kind === ACCESS_KINDS.approved && <ProfileSection account={access.account} />}
+    <DateFormatSection />
     <ScrobblingSection />
   </>
 )

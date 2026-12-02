@@ -11,6 +11,7 @@ import { type ShelfView, homeShelvesOf } from '@/queries/homeShelves'
 import { showArtIdsOf } from '@/queries/showArt'
 import { useOwnerId } from '@/account/useOwnerId'
 import { usePinnedHere } from '@/queries/accountPins'
+import { useDateFormat } from '@/queries/accountPreferences'
 import { openPinned, usePinnedLibraries } from '@/queries/pinnedLibraries'
 import { useShowArts } from '@/queries/useShowArts'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
@@ -123,6 +124,7 @@ const ServerHome = ({ session }: ServerHomeProps) => {
   const released = useReleasedShelves({ queries, orders })
   const libraries = useQuery(queries.librariesQuery)
   const pictures = usePictures({ server, api })
+  const format = useDateFormat()
   const binge = useBingeCards({ queries, pictures })
   const arts = useShowArts({
     queries,
@@ -174,9 +176,10 @@ const ServerHome = ({ session }: ServerHomeProps) => {
             albumShelves,
             arts,
             orders,
+            format,
             ...pictures,
           }),
-    [homeData, libraries.data, albumShelves, arts, orders, pictures],
+    [homeData, libraries.data, albumShelves, arts, orders, format, pictures],
   )
   const slides = useMemo(
     () =>

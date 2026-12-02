@@ -1,4 +1,4 @@
-import { plural } from '@raven/core'
+import { albumCardDate, plural } from '@raven/core'
 import {
   ALBUMS_ORDER_PARAM,
   COUNTS_COPY,
@@ -15,7 +15,7 @@ import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 
 import { ListNotice } from '@/components/ListNotice'
-import { useCovers, useAllAlbums, useCollectionSearch } from '@raven/wren-native'
+import { useCovers, useAllAlbums, useCollectionSearch, useDateFormat } from '@raven/wren-native'
 import { AlbumTileOf } from '@/components/AlbumTileOf'
 import { CollectionGrid } from '@/screens/library/CollectionGrid'
 import { CollectionHeader } from '@/screens/library/CollectionHeader'
@@ -36,7 +36,8 @@ const COVER_WIDTHS = {
 
 /**
  * Albums: every music library's, found by what is typed and put in the order picked, both on the
- * TV, as a grid of as many columns as fit at the cover size kept in the prefs.
+ * TV, as a grid of as many columns as fit at the cover size kept in the prefs. Each tile shows the
+ * date its order goes by, as the account writes dates.
  */
 export function AlbumsCollection({ session }: CollectionPageProps) {
   const { coverOf } = useCovers(session)
@@ -48,6 +49,7 @@ export function AlbumsCollection({ session }: CollectionPageProps) {
   const opening = useLocalSearchParams()[ALBUMS_ORDER_PARAM]
   const [order, setOrder] = useState<ListOrder>(() => openingAlbumsOrderOf(opening))
   const tile = COVER_WIDTHS[useWrenPrefs((state) => state.coverSize)]
+  const format = useDateFormat()
   const { albums, listing } = useAllAlbums({ session, search: '' })
   const shown = sortedAlbums({ albums: matchingAlbums({ albums, query: search.query }), order })
   const count = listing.isRead ? plural({ n: shown.length, ...COUNTS_COPY.albums }) : null
@@ -62,7 +64,14 @@ export function AlbumsCollection({ session }: CollectionPageProps) {
       }
       items={shown}
       keyOf={(album) => album.id}
-      renderTile={(album) => <AlbumTileOf album={album} coverOf={coverOf} width={tile} />}
+      renderTile={(album) => (
+        <AlbumTileOf
+          album={album}
+          coverOf={coverOf}
+          detail={albumCardDate({ album, sort: order.sort, format })}
+          width={tile}
+        />
+      )}
       tile={tile}
     />
   )

@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import {
   ALBUM_TYPES,
+  ARTIST_ALBUM_SORT,
   type AlbumDetails,
   MATCH_STATES,
   type AlbumSummary,
@@ -28,7 +29,6 @@ import { type AlbumCover, COVER_SOURCES, type CoverOfProps, coverOf } from '@/mu
 import {
   ALBUM_SEARCH,
   APPEARS_ON_ALBUMS,
-  BY_ALBUM,
   OWN_ALBUMS,
   SELECT_ACCOUNT_ALBUM_DETAILS,
   SELECT_ALBUM_DETAILS,
@@ -798,7 +798,8 @@ export class MusicRepository implements OnModuleInit {
 
   /**
    * An artist's page: their albums, then the albums of others they are
-   * credited on a track of, each in the libraries the caller sees, and
+   * credited on a track of, each the latest released first as the page
+   * opens (`ARTIST_ALBUM_SORT`) and in the libraries the caller sees, and
    * their counts over those: their albums, and the tracks those albums
    * show with the shown tracks credited to them on the others; null when
    * there is no such artist.
@@ -813,7 +814,7 @@ export class MusicRepository implements OnModuleInit {
     const discography = (where: string): AlbumSummary[] =>
       this.db
         .prepare<{ id: number; account: string }, AlbumRow>(
-          `${SELECT_ALBUMS} WHERE ${where} GROUP BY a.id ORDER BY ${BY_ALBUM}, a.id`,
+          `${SELECT_ALBUMS} WHERE ${where} GROUP BY a.id ORDER BY ${albumOrderOf({ sort: ARTIST_ALBUM_SORT })}`,
         )
         .all({ id, account })
         .map((album) => this.toAlbum(album))

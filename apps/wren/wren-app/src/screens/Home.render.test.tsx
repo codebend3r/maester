@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { MUSIC_PAGE, MUSIC_SORTS, plural } from '@raven/core'
+import { DEFAULT_DATE_FORMAT, MUSIC_PAGE, MUSIC_SORTS, albumCardDate, plural } from '@raven/core'
 import type * as Native from '@raven/native'
 import { useAudioQueue } from '@raven/ui/headless'
 import {
@@ -8,8 +8,9 @@ import {
   KIT_COPY,
   LIBRARY_PAGE_COPY,
   LIBRARY_SEGMENTS,
+  RECENT_SERVER_SORTS,
   RECENT_SORTS,
-  recentDateLineOf,
+  type RecentSort,
 } from '@raven/wren'
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
 
@@ -51,6 +52,14 @@ jest.mock('@raven/native', () => ({
 
 const GREETINGS = Object.values(HOME_COPY.greeting)
 
+// The date Home shows under OK Computer in each order: the date alone, the month first.
+const homeDateOf = (sort: RecentSort): string =>
+  albumCardDate({
+    album: OK_COMPUTER,
+    sort: RECENT_SERVER_SORTS[sort],
+    format: DEFAULT_DATE_FORMAT,
+  }) ?? ''
+
 describe('Home', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -65,7 +74,7 @@ describe('Home', () => {
     const tile = await screen.findByRole('button', {
       name: KIT_COPY.labelled({
         label: `${OK_COMPUTER.title}, Radiohead`,
-        value: recentDateLineOf({ album: OK_COMPUTER, sort: RECENT_SORTS.added }),
+        value: homeDateOf(RECENT_SORTS.added),
       }),
     })
     expect(screen.getByRole('header', { name: LIBRARY_PAGE_COPY.recent })).toBeTruthy()
@@ -93,9 +102,8 @@ describe('Home', () => {
       limit: 12,
     })
     expect(useWrenPrefs.getState().homeSort).toBe(RECENT_SORTS.release)
-    expect(
-      await screen.findByText(recentDateLineOf({ album: OK_COMPUTER, sort: RECENT_SORTS.release })),
-    ).toBeTruthy()
+    expect(await screen.findByText(homeDateOf(RECENT_SORTS.release))).toBeTruthy()
+    expect(screen.queryByText(/Added|Released/)).toBeNull()
   })
 
   it('opens Albums from See all', async () => {

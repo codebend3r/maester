@@ -1,4 +1,4 @@
-import { MEMBER_STATUSES } from '@raven/core'
+import { DATE_FORMATS, type DateFormat, MEMBER_STATUSES } from '@raven/core'
 import { EQ_PRESET_NAMES, LEVELLING_MODES } from '@raven/core'
 import {
   MUSIC_QUALITIES,
@@ -38,6 +38,16 @@ export const SETTINGS_COPY = {
   display: 'Display',
   displayHint: 'How pages look, for every viewer.',
   movieTitles: 'Movie titles',
+  dates: {
+    heading: 'Dates',
+    help: 'How dates are written, on album cards and wherever else a date is short. Your choice follows your account to every app.',
+    format: 'Date format',
+    hints: {
+      [DATE_FORMATS.monthFirst]: 'The month before the day.',
+      [DATE_FORMATS.dayFirst]: 'The day before the month.',
+    } as const satisfies Record<DateFormat, string>,
+    failed: (message: string) => `Could not save your date format: ${message}`,
+  },
   server: {
     heading: 'Servers',
     help: 'Where this app finds its media. The server in use gives every library, picture and stream; your servers follow your account to every device, and the libraries the owner pins show on every one.',

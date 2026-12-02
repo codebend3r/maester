@@ -1,4 +1,5 @@
 import { isMediaId, isUuid } from '@/contract/ids'
+import { DEFAULT_DATE_FORMAT, isDateFormat } from '@/dateFormats'
 import { type Infer, isBoolean, isString, object } from '@/schema'
 import { isServerOrigin } from '@/serverOrigin'
 
@@ -46,6 +47,8 @@ export type ServerName = Infer<typeof isServerName>
 export const isAccountPreferences = object({
   // Whether a pinned library shows its server's name beside it while the account keeps several servers.
   showPinServers: isBoolean,
+  // How the account's dates are written: "Oct 29, 1982" or "29 Oct 1982".
+  dateFormat: isDateFormat,
 })
 
 export type AccountPreferences = Infer<typeof isAccountPreferences>
@@ -53,4 +56,5 @@ export type AccountPreferences = Infer<typeof isAccountPreferences>
 // What an account that never changed a preference reads.
 export const DEFAULT_ACCOUNT_PREFERENCES = {
   showPinServers: true,
+  dateFormat: DEFAULT_DATE_FORMAT,
 } as const satisfies AccountPreferences

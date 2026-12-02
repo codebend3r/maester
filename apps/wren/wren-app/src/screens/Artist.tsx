@@ -1,6 +1,20 @@
-import { type ArtistDetails, QUEUE_SOURCE_KINDS } from '@raven/core'
+import {
+  type AlbumSummary,
+  type ArtistDetails,
+  QUEUE_SOURCE_KINDS,
+  albumCardDate,
+} from '@raven/core'
 import { useAudioQueue, useIsOwner, useServerArtistFavourite } from '@raven/ui/headless'
-import { ARTIST_COPY, artistMetaOf, PLAYER_COPY, WREN_ICONS } from '@raven/wren'
+import {
+  ARTIST_COPY,
+  FIRST_ARTIST_ORDER,
+  type ListOrder,
+  PLAYER_COPY,
+  WREN_ICONS,
+  artistAlbumsOf,
+  artistMetaOf,
+  listOrderOf,
+} from '@raven/wren'
 import { useQuery } from '@tanstack/react-query'
 import { type ComponentType, type ReactNode, useState } from 'react'
 import { ScrollView, View } from 'react-native'
@@ -12,6 +26,7 @@ import { TracksMenu } from '@/components/TrackMenu'
 import {
   useAlbumTracks,
   useCovers,
+  useDateFormat,
   useWrenAccount,
   toastFailure,
   type WrenSession,
@@ -19,6 +34,7 @@ import {
 import { ArtistHero, HeroActions } from '@/screens/detail/ArtistHero'
 import { DetailRoute } from '@/screens/detail/DetailRoute'
 import { EditBackgroundSheet } from '@/screens/detail/EditBackgroundSheet'
+import { SortButton } from '@/screens/library/SortButton'
 import { usePageInsets } from '@/shell/useShell'
 import { type WrenTheme, themedStyles, useFormFactor, useWrenTheme } from '@/theme/wrenTheme'
 import { SPACE, FORM_FACTORS, type FormFactor } from '@/theme/wrenTokens'
@@ -33,6 +49,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   body: { gap: SPACE.s6 },
   phoneActions: { alignItems: 'center', flexDirection: 'row', gap: SPACE.s3 },
   section: { gap: SPACE.s3 },
+  tools: { alignItems: 'flex-start' },
 }))
 
 type ArtistActionsProps = {
@@ -126,6 +143,11 @@ function ArtistPage({ session, details }: ArtistPageProps) {
   const { isStretched, Below, InHero }: ArtistLayout = ARTIST_LAYOUTS[useFormFactor()]
   const playTracks = useAudioQueue((store) => store.playTracks)
   const { artist, albums, appearsOn, isFavourite } = details
+  // Kept while the page is open, so every artist opens latest released first.
+  const [order, setOrder] = useState<ListOrder>(FIRST_ARTIST_ORDER)
+  const shown = artistAlbumsOf({ details, order })
+  const format = useDateFormat()
+  const dateOf = (album: AlbumSummary) => albumCardDate({ album, sort: order.sort, format })
   const favourite = useServerArtistFavourite({ api: session.api, artistId: artist.id })
   const photo = artistPhotoOf(artist)
   const about = useQuery(session.queries.artistAboutQuery(artist.id))
@@ -168,19 +190,19 @@ function ArtistPage({ session, details }: ArtistPageProps) {
           sides={insets.paddingLeft}
         />
         <Below>{actions}</Below>
+        {albums.length + appearsOn.length > 0 && (
+          <View style={[styles.tools, sides]}>
+            <SortButton onSort={(sort) => setOrder(listOrderOf(sort))} sort={order.sort} />
+          </View>
+        )}
         {albums.length > 0 && (
           <View style={[styles.section, sides]}>
             <SectionHeader title={ARTIST_COPY.albums} />
             <TileGrid
-              items={albums}
+              items={shown.albums}
               keyOf={(album) => album.id}
               renderTile={({ item, width }) => (
-                <AlbumTileOf
-                  album={item}
-                  coverOf={coverOf}
-                  subtitle={String(item.year ?? '')}
-                  width={width}
-                />
+                <AlbumTileOf album={item} coverOf={coverOf} detail={dateOf(item)} width={width} />
               )}
             />
           </View>
@@ -189,10 +211,10 @@ function ArtistPage({ session, details }: ArtistPageProps) {
           <View style={[styles.section, sides]}>
             <SectionHeader title={ARTIST_COPY.appearsOn} />
             <TileGrid
-              items={appearsOn}
+              items={shown.appearsOn}
               keyOf={(album) => album.id}
               renderTile={({ item, width }) => (
-                <AlbumTileOf album={item} coverOf={coverOf} width={width} />
+                <AlbumTileOf album={item} coverOf={coverOf} detail={dateOf(item)} width={width} />
               )}
             />
           </View>
@@ -223,7 +245,8 @@ function ArtistPage({ session, details }: ArtistPageProps) {
 
 /**
  * `/artist/[id]`: a full-bleed hero with the artist's photo or initial, Play, Shuffle and Follow,
- * their albums, and the albums of others they appear on.
+ * their albums, and the albums of others they appear on, both in the order its Sort picks, the
+ * latest released first until one is picked.
  */
 export function Artist() {
   return (

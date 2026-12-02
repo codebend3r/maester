@@ -1,4 +1,4 @@
-import { plural } from '@raven/core'
+import { albumCardDate, plural } from '@raven/core'
 import {
   ALBUMS_ORDER_PARAM,
   COUNTS_COPY,
@@ -14,6 +14,7 @@ import { useSearchParams } from 'react-router-dom'
 import { AlbumGrid } from '@/components/AlbumGrid/AlbumGrid'
 import { ListNotice } from '@/components/ListNotice/ListNotice'
 import { LIST_SHAPES } from '@/components/ListSkeleton/ListSkeleton'
+import { useDateFormat } from '@/lib/dateFormat'
 import { useAllAlbums } from '@/music/listings'
 import { CollectionHeader } from '@/screens/Collection/CollectionHeader'
 import { CoverSizeButton } from '@/screens/Collection/CoverSizeButton'
@@ -25,7 +26,8 @@ import styles from '@/screens/Collection/Collection.module.scss'
 
 /**
  * Albums: every music library's, found by what is typed and put in raven's order picked, both in
- * the browser, as a grid of as many covers a row as the cover size picked allows.
+ * the browser, as a grid of as many covers a row as the cover size picked allows. Each tile shows
+ * the date its order goes by, as the account writes dates.
  */
 export function AlbumsCollection() {
   const search = useCollectionSearch({
@@ -38,6 +40,7 @@ export function AlbumsCollection() {
     openingAlbumsOrderOf(params.get(ALBUMS_ORDER_PARAM)),
   )
   const coverSize = useWrenPrefs((state) => state.coverSize)
+  const format = useDateFormat()
   const { albums, listing } = useAllAlbums({ search: '' })
   const shown = sortedAlbums({ albums: matchingAlbums({ albums, query: search.query }), order })
   const count = listing.isRead ? plural({ n: shown.length, ...COUNTS_COPY.albums }) : null
@@ -57,7 +60,11 @@ export function AlbumsCollection() {
       {shown.length === 0 && (
         <ListNotice empty={search.empty} listing={listing} shape={LIST_SHAPES.tiles} />
       )}
-      <AlbumGrid albums={shown} tileSize={coverSize} />
+      <AlbumGrid
+        albums={shown}
+        detailOf={(album) => albumCardDate({ album, sort: order.sort, format })}
+        tileSize={coverSize}
+      />
     </Page>
   )
 }

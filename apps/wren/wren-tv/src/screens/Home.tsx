@@ -1,4 +1,4 @@
-import { type Track, artistNames } from '@raven/core'
+import { type Track, albumCardDate, artistNames } from '@raven/core'
 import { playingTrackOf, shuffledTracksOf, useAudioQueue } from '@raven/ui/headless'
 import {
   HOME_COPY,
@@ -11,7 +11,7 @@ import {
   countsLineOf,
   greetingOf,
   lineValueOf,
-  recentDateLineOf,
+  RECENT_SERVER_SORTS,
 } from '@raven/wren'
 import { router } from 'expo-router'
 import { useState } from 'react'
@@ -22,6 +22,7 @@ import { ListNotice } from '@/components/ListNotice'
 import {
   type Covers,
   useCovers,
+  useDateFormat,
   toastFailure,
   type WrenSession,
   useWren,
@@ -193,6 +194,7 @@ function RecentAlbums({ session }: RecentAlbumsProps) {
     sort,
     limit: RECENT_ROWS * RECENT_COLUMNS,
   })
+  const format = useDateFormat()
   return (
     <View style={page.section}>
       <SectionHeader
@@ -214,7 +216,11 @@ function RecentAlbums({ session }: RecentAlbumsProps) {
         items={albums}
         keyOf={(album) => album.id}
         renderTile={(album) => (
-          <AlbumTileOf album={album} coverOf={coverOf} detail={recentDateLineOf({ album, sort })} />
+          <AlbumTileOf
+            album={album}
+            coverOf={coverOf}
+            detail={albumCardDate({ album, sort: RECENT_SERVER_SORTS[sort], format })}
+          />
         )}
       />
     </View>

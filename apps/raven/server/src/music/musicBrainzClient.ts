@@ -54,6 +54,8 @@ export type Release = {
   artist: string
   // The credited artists' names and ids, in order.
   artists: { name: string; mbid: string }[]
+  // Every name the credited artists go by: as the credit writes each, "Conway", and as MusicBrainz names them, "Conway the Machine".
+  artistNames: string[]
   year: number | null
   releaseDate: string | null
   trackCount: number | null
@@ -111,7 +113,7 @@ const typeOf = (group: Record<string, unknown>): AlbumType => {
 }
 
 // A credit's names as one line, and each named artist.
-type CreditNames = { names: string; list: { name: string; mbid: string }[] }
+type CreditNames = { names: string; list: Release['artists']; known: Release['artistNames'] }
 
 const artistsOf = (release: Record<string, unknown>): CreditNames => {
   const parts = listAt({ record: release, key: MB_FIELDS.artistCredit }).filter(isRecord)
@@ -124,6 +126,13 @@ const artistsOf = (release: Record<string, unknown>): CreditNames => {
     const mbid = artist[MB_FIELDS.id]
     return name === null || !isString(mbid) ? [] : [{ name, mbid }]
   })
+  const known = parts
+    .flatMap((part) => [
+      part[MB_FIELDS.name],
+      recordAt({ record: part, key: MB_FIELDS.artist })[MB_FIELDS.name],
+    ])
+    .filter(isString)
+    .filter((name, at, all) => all.indexOf(name) === at)
   const names = parts
     .map((part) => {
       const name = isString(part[MB_FIELDS.name]) ? part[MB_FIELDS.name] : ''
@@ -131,7 +140,7 @@ const artistsOf = (release: Record<string, unknown>): CreditNames => {
       return `${name}${join}`
     })
     .join('')
-  return { names, list }
+  return { names, list, known }
 }
 
 // The tracks across a lookup's media, which a search gives as `track-count` outright.
@@ -152,7 +161,7 @@ export const toRelease = (value: unknown): Release | null => {
   const title = value[MB_FIELDS.title]
   if (!isString(mbid) || !isString(title)) return null
   const group = recordAt({ record: value, key: MB_FIELDS.releaseGroup })
-  const { names, list } = artistsOf(value)
+  const { names, list, known } = artistsOf(value)
   const [label] = listAt({ record: value, key: MB_FIELDS.labelInfo }).flatMap((info) => {
     const name = isRecord(info)
       ? recordAt({ record: info, key: MB_FIELDS.label })[MB_FIELDS.name]
@@ -167,6 +176,7 @@ export const toRelease = (value: unknown): Release | null => {
     title,
     artist: names,
     artists: list,
+    artistNames: known,
     year: yearOf(value[MB_FIELDS.date]),
     releaseDate: releaseDateOf(value[MB_FIELDS.date]),
     trackCount: trackCountOf(value),
@@ -191,8 +201,29 @@ const wikidataIdOf = (value: unknown): string | null => {
   return match?.[1] ?? null
 }
 
+/**
+ * The search fields an artist is asked for in: the name as a release
+ * credits it, and the artist's own. MusicBrainz credits Conway the
+ * Machine's "LULU" to "Conway & The Alchemist", so the credit alone finds
+ * nothing for the name the tags carry.
+ */
+const MB_SEARCH_FIELDS = ['artist', 'artistname'] as const
+
 // A Lucene term with its quotes and operators escaped, so a title is searched for as words.
 const quoted = (text: string): string => `"${text.replace(/["\\]/g, (char) => `\\${char}`)}"`
+
+/**
+ * A title as words any of which may match, for one MusicBrainz writes another way ("MiClub: The
+ * Curriculum" for "Mic Club The Curriculum"). Only letters and digits are kept, lowercased, so
+ * nothing in it reads as a Lucene operator, `AND`, `OR` and `NOT` included.
+ */
+const anyWordOf = (text: string): string =>
+  `(${text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()})`
+
+const hasWords = (text: string): boolean => /[\p{L}\p{N}]/u.test(text)
 
 type MusicBrainzClientGetProps = { path: string; params: Record<string, string> }
 
@@ -200,6 +231,8 @@ type MusicBrainzClientSearchReleasesProps = {
   album: string
   // The album artist; left out for a compilation or when the tags name none.
   artist: string | null
+  // Whether any of the title's words may match, where the whole title in its order found nothing.
+  isByWords?: boolean
 }
 
 /**
@@ -262,10 +295,14 @@ export class MusicBrainzClient {
   async searchReleases({
     album,
     artist,
+    isByWords = false,
   }: MusicBrainzClientSearchReleasesProps): Promise<Release[]> {
+    if (isByWords && !hasWords(album)) return []
     const terms = [
-      `release:${quoted(album)}`,
-      ...(artist === null ? [] : [`artist:${quoted(artist)}`]),
+      `release:${isByWords ? anyWordOf(album) : quoted(album)}`,
+      ...(artist === null
+        ? []
+        : [`(${MB_SEARCH_FIELDS.map((field) => `${field}:${quoted(artist)}`).join(' OR ')})`]),
     ]
     const body = await this.get({
       path: '/release/',
