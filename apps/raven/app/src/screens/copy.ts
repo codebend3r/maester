@@ -160,6 +160,13 @@ export const SETTINGS_COPY = {
   subtitlesNote: 'How subtitles look on this device, on every video. Each device keeps its own.',
   subtitleSize: 'Size',
   subtitleColour: 'Colour',
+  // How the account writes its dates, in the web's words.
+  dates: {
+    heading: 'Dates',
+    help: 'How dates are written, on album cards and wherever else a date is short. Your choice follows your account to every app.',
+    format: 'Date format',
+    failed: (message: string) => `Could not save your date format: ${message}`,
+  },
   // Settings' tabs, the web's, each a group of related settings; the owner's Admin and Users last.
   tabs: {
     label: 'Settings',

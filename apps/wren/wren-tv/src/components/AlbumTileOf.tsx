@@ -10,9 +10,7 @@ type AlbumTileOfProps = {
   album: AlbumSummary
   coverOf: CoverOf
   width?: number
-  // The line under the title: its artists unless the place says otherwise (an artist's years).
-  line?: string | null
-  // A third line, read out after the second: Home's date.
+  // A third line, read out after the artists: the date the album's list is ordered by.
   detail?: string | null
   // What a press does: opens the album's page, unless the place does more (Search remembers it).
   onOpen?: (album: AlbumSummary) => void
@@ -27,7 +25,6 @@ export function AlbumTileOf({
   album,
   coverOf,
   width = SIZE.tile,
-  line = artistNames(album),
   detail = null,
   onOpen = openAlbum,
 }: AlbumTileOfProps) {
@@ -35,7 +32,7 @@ export function AlbumTileOf({
     <Tile
       cover={coverOf({ albumId: album.id, coverVersion: album.coverVersion })}
       detail={detail}
-      line={line}
+      line={artistNames(album)}
       onPress={() => onOpen(album)}
       title={album.title}
       width={width}

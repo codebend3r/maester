@@ -1,4 +1,11 @@
-import { MUSIC_SORTS, MUSIC_SORT_LABELS, type MusicSort } from '@raven/core'
+import {
+  DATE_FORMAT_LABELS,
+  DATE_FORMAT_OPTIONS,
+  type DateFormat,
+  MUSIC_SORTS,
+  MUSIC_SORT_LABELS,
+  type MusicSort,
+} from '@raven/core'
 
 import { HOME_COPY, LIBRARY_PAGE_COPY } from '@/copy/screens'
 import { COVER_SIZES, type CoverSize, RECENT_SORTS, type RecentSort } from '@/prefs'
@@ -29,3 +36,10 @@ export const MUSIC_SORT_OPTIONS: readonly ChoiceOption<MusicSort>[] = Object.val
 export const COVER_SIZE_OPTIONS: readonly ChoiceOption<CoverSize>[] = Object.values(
   COVER_SIZES,
 ).map((size) => ({ value: size, label: LIBRARY_PAGE_COPY.coverSizes[size] }))
+
+type DateFormatChoice = { key: DateFormat; label: string }
+
+// The two ways to write a date, in raven's order, each called by its own example.
+export const DATE_FORMAT_CHOICES: readonly DateFormatChoice[] = DATE_FORMAT_OPTIONS.map(
+  (format) => ({ key: format, label: DATE_FORMAT_LABELS[format] }),
+)

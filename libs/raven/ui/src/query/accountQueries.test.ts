@@ -1,6 +1,6 @@
 import { describe, expect, it, mock } from 'bun:test'
 import { QueryClient, skipToken } from '@tanstack/react-query'
-import { DEFAULT_ACCOUNT_PREFERENCES } from '@raven/core'
+import { type AccountPreferences, DATE_FORMATS, DEFAULT_ACCOUNT_PREFERENCES } from '@raven/core'
 import {
   accountPreferencesQuery,
   accountServersQuery,
@@ -15,11 +15,16 @@ const SERVER_ID = '30000000-0000-4000-8000-000000000001'
 
 const OWNER_PIN = { serverId: SERVER_ID, libraryId: 2, pinnedAt: '2026-11-28T10:00:00+00:00' }
 
+const PREFERENCES: AccountPreferences = {
+  showPinServers: false,
+  dateFormat: DATE_FORMATS.dayFirst,
+}
+
 const client = {
   listServers: mock(async () => []),
   listPins: mock(async () => [OWNER_PIN]),
   listServerNames: mock(async () => [{ serverId: SERVER_ID, name: 'Vhagar' }]),
-  readPreferences: mock(async () => ({ showPinServers: false })),
+  readPreferences: mock(async () => PREFERENCES),
   readProfile: mock(async () => ({ username: 'ada_99', avatar: null })),
 }
 
@@ -61,7 +66,7 @@ describe('the account queries', () => {
     )
     const preferences = accountPreferencesQuery({ client, userId: 'account-1' })
     expect(preferences.placeholderData).toEqual(DEFAULT_ACCOUNT_PREFERENCES)
-    expect(await queryClient.fetchQuery(preferences)).toEqual({ showPinServers: false })
+    expect(await queryClient.fetchQuery(preferences)).toEqual(PREFERENCES)
   })
 
   it('read the names again when the servers change, and leave the preferences be', async () => {

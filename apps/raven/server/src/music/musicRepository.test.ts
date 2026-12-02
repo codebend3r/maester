@@ -460,7 +460,8 @@ describe('MusicRepository', () => {
       account: TEST_ACCOUNTS.a,
       seesLibrary: () => true,
     })
-    expect(page?.albums.map(({ title }) => title)).toEqual(['OK Computer', 'Kid A', 'Amnesiac'])
+    // The latest released first, as the page opens.
+    expect(page?.albums.map(({ title }) => title)).toEqual(['Amnesiac', 'Kid A', 'OK Computer'])
     expect(page?.appearsOn).toEqual([])
     expect(page?.artist).toMatchObject({ name: 'Radiohead', albumCount: 3, trackCount: 5 })
     const hidden = repository().artist({
@@ -468,7 +469,7 @@ describe('MusicRepository', () => {
       account: TEST_ACCOUNTS.a,
       seesLibrary: (libraryId) => libraryId !== state.other,
     })
-    expect(hidden?.albums.map(({ title }) => title)).toEqual(['OK Computer', 'Kid A'])
+    expect(hidden?.albums.map(({ title }) => title)).toEqual(['Kid A', 'OK Computer'])
     expect(hidden?.artist.albumCount).toBe(2)
     const guest = guestOf()
     const guestPage = repository().artist({
@@ -726,11 +727,11 @@ describe('MusicRepository', () => {
         .artist({ id: radiohead, account, seesLibrary: () => true })
         ?.albums.map(({ title, plays }) => ({ title, plays }))
     expect(artistPlays({ account: TEST_ACCOUNTS.b })).toEqual([
-      { title: 'OK Computer', plays: 0 },
-      { title: 'Kid A', plays: 1 },
       { title: 'Amnesiac', plays: 0 },
+      { title: 'Kid A', plays: 1 },
+      { title: 'OK Computer', plays: 0 },
     ])
-    expect(artistPlays({ account: TEST_ACCOUNTS.a })?.[0]).toEqual({
+    expect(artistPlays({ account: TEST_ACCOUNTS.a })?.at(-1)).toEqual({
       title: 'OK Computer',
       plays: 1,
     })

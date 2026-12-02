@@ -30,12 +30,10 @@ const artistsToMatch = (album: AlbumToMatch): string[] =>
     name === null ? [] : [foldTitle(name)],
   )
 
-// Whether the release credits the album's artist, alone or among others.
+// Whether the release credits the album's artist, alone or among others, by the credit's name or the artist's own.
 const creditsArtist = ({ album, release }: CreditsArtistProps): boolean => {
   const wanted = artistsToMatch(album)
-  const credited = new Set(
-    [release.artist, ...release.artists.map((artist) => artist.name)].map(foldTitle),
-  )
+  const credited = new Set([release.artist, ...release.artistNames].map(foldTitle))
   return wanted.some((name) => credited.has(name))
 }
 
@@ -192,36 +190,65 @@ export const candidatesOf = (props: ScoredOfProps): AlbumMatchCandidate[] =>
   scoredOf(props).map(toCandidate)
 
 // One search of MusicBrainz: an album's title, and its artist when one is known.
-export type SearchTerms = { album: string; artist: string | null }
+export type SearchTerms = {
+  album: string
+  artist: string | null
+  // Whether any of the title's words may match, for a title MusicBrainz writes another way.
+  isByWords?: boolean
+}
 
 type DistinctSearchesProps = { searches: readonly SearchTerms[] }
 
-// The searches, each once however its words are spelled.
+// A search's words as MusicBrainz reads them alike: whatever their case and spacing.
+const searchKeyOf = (text: string): string => text.toLowerCase().replace(/\s+/g, ' ').trim()
+
+/**
+ * The searches, each once. Two titles that differ only in their marks ("Let's Rock" and
+ * "“Let’s Rock”", "DARK & WILD" and "DARK&WILD") are both asked, since MusicBrainz finds a whole
+ * title only as it writes it.
+ */
 const distinctSearches = ({ searches }: DistinctSearchesProps): SearchTerms[] =>
   searches.filter(
     (search, at) =>
       foldTitle(search.album) !== '' &&
       searches.findIndex(
         (other) =>
-          foldTitle(other.album) === foldTitle(search.album) &&
-          foldTitle(other.artist ?? '') === foldTitle(search.artist ?? ''),
+          !!other.isByWords === !!search.isByWords &&
+          searchKeyOf(other.album) === searchKeyOf(search.album) &&
+          searchKeyOf(other.artist ?? '') === searchKeyOf(search.artist ?? ''),
       ) === at,
   )
+
+// A title with its "&" closed up, as MusicBrainz writes "DARK&WILD" as one word.
+const withClosedAmpersands = (title: string): string => title.replace(/\s*&\s*/g, '&')
+
+// A title with the marks inside its words taken out: "O.K. Computer" as "OK Computer", "McDonald's" as "McDonalds".
+const withoutInnerMarks = (title: string): string => title.replace(/['’‘`.]/g, '')
 
 /**
  * What to search MusicBrainz for, in turn, until one finds the album: its
  * tags as they are, its title with the edition taken off, and what its
- * folder's name says.
+ * folder's name says, and its title with each "&" closed up; then, as a
+ * whole title in its order finds nothing
+ * for one MusicBrainz writes another way ("OK Computer" for
+ * "O.K. Computer", "MiClub: The Curriculum" for "Mic Club The
+ * Curriculum"), any of the title's words, and of the title with the marks
+ * inside its words taken out. A release found by its words is still only
+ * taken when its facts make raven sure of it.
  */
 export const searchesFor = (album: AlbumToMatch): SearchTerms[] => {
   const artist = artistToMatch(album)
+  const plain = plainAlbumTitle(album.title)
   return distinctSearches({
     searches: [
       { album: album.title, artist },
-      { album: plainAlbumTitle(album.title), artist },
+      { album: plain, artist },
       ...(album.folder === null
         ? []
         : [{ album: album.folder.title, artist: album.folder.artist ?? artist }]),
+      { album: withClosedAmpersands(plain), artist },
+      { album: plain, artist, isByWords: true },
+      { album: withoutInnerMarks(plain), artist, isByWords: true },
     ],
   })
 }

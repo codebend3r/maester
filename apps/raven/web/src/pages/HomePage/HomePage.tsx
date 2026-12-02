@@ -7,6 +7,7 @@ import {
   type Library,
   type MediaItem,
   RATING_SOURCES,
+  SHELF_MUSIC_SORTS,
   SHELF_ORDER_COPY,
   SHELF_TOGGLE_COPY,
   matchTypeFor,
@@ -26,6 +27,7 @@ import { MediaCard } from '@/components/MediaCard/MediaCard'
 import { PosterCard } from '@/components/PosterCard/PosterCard'
 import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
 import { ShowCard } from '@/components/ShowCard/ShowCard'
+import { useDateFormat } from '@/lib/accountPreferences'
 import { usePinnedHere } from '@/lib/pins'
 import { useCanManage } from '@/lib/management'
 import { useDrawnFirst } from '@/lib/useDrawnFirst'
@@ -247,14 +249,20 @@ const LibraryShelf = ({ shelf, library, query = '', aside = null }: LibraryShelf
 type AlbumsShelfProps = { shelf: AlbumShelf; library: Library; aside: ReactNode }
 
 // A music library's row: its newest arrivals or releases first, one cover each, the library's name opening it.
-const AlbumsShelf = ({ shelf, library, aside }: AlbumsShelfProps) => (
-  <Shelf
-    title={<ShelfHeadingLink to={libraryPath(library.id)}>{library.name}</ShelfHeadingLink>}
-    aside={aside}
-    items={shelf.albums}
-    renderCard={(album) => <AlbumCard key={album.id} album={album} />}
-  />
-)
+const AlbumsShelf = ({ shelf, library, aside }: AlbumsShelfProps) => {
+  const format = useDateFormat()
+  const order = useShelfOrders(({ orders }) => shelfOrderOf({ orders, libraryId: library.id }))
+  return (
+    <Shelf
+      title={<ShelfHeadingLink to={libraryPath(library.id)}>{library.name}</ShelfHeadingLink>}
+      aside={aside}
+      items={shelf.albums}
+      renderCard={(album) => (
+        <AlbumCard key={album.id} album={album} sort={SHELF_MUSIC_SORTS[order]} format={format} />
+      )}
+    />
+  )
+}
 
 type ShelfOrderToggleProps = { library: Library }
 

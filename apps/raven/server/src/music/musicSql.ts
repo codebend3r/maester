@@ -100,7 +100,7 @@ const FIRST_ARTIST = `(SELECT ar.sort_name FROM album_artists aa JOIN artists ar
                         WHERE aa.album_id = a.id ORDER BY aa.position LIMIT 1)`
 
 // Albums as a discography reads: by year, the undated last, then by title.
-export const BY_ALBUM = 'a.year IS NULL, a.year, a.sort_title COLLATE NOCASE'
+const BY_ALBUM = 'a.year IS NULL, a.year, a.sort_title COLLATE NOCASE'
 
 const RELEASE_DATE = 'COALESCE(a.release_date, CAST(a.year AS TEXT))'
 // When the album's newest file last changed on disk; a subquery, since a track listing orders by it ungrouped.

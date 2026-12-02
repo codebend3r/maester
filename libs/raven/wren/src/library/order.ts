@@ -1,12 +1,8 @@
-import type { AlbumSummary, Artist } from '@raven/core'
-
-// Two albums by title, as each library sorts its own.
-export const byTitle = (a: AlbumSummary, b: AlbumSummary): number =>
-  a.sortTitle.localeCompare(b.sortTitle)
+import { type AlbumSummary, type Artist, MUSIC_SORTS, sortedAlbums } from '@raven/core'
 
 // Albums of several libraries by title, as each library sorts its own.
 export const albumsByTitle = (albums: readonly AlbumSummary[]): AlbumSummary[] =>
-  albums.toSorted(byTitle)
+  sortedAlbums({ albums, sort: MUSIC_SORTS.title })
 
 // Artists of several libraries, each once, by name as each library sorts its own.
 export const artistsByName = (artists: readonly Artist[]): Artist[] =>

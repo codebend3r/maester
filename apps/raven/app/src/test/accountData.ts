@@ -7,12 +7,14 @@ import {
   AUTH_CONFIG_STATES,
   AUTH_COOKIE,
   AUTH_PATHS,
+  type AccountPreferences,
   type AccountServer,
   DEVICE_SIGN_IN_ARGS,
   DEVICE_SIGN_IN_RPCS,
   type FetchInit,
   type FetchLike,
   HTTP_METHODS,
+  isDateFormat,
   type LibraryPin,
   POSTGREST,
   type Profile,
@@ -64,6 +66,10 @@ export type AccountData = {
   waitingTvs: Record<string, string>
   // The codes approved, in turn.
   approvedCodes: string[]
+  // The account's choices, or null for an account that never changed one.
+  preferences: AccountPreferences | null
+  // Whether the database refuses a write of the account's choices.
+  isPreferencesRefused: boolean
 }
 
 export const accountDataOf = ({
@@ -75,6 +81,8 @@ export const accountDataOf = ({
   takenUsernames = [],
   waitingTvs = {},
   approvedCodes = [],
+  preferences = null,
+  isPreferencesRefused = false,
 }: Partial<AccountData> = {}): AccountData => ({
   rows,
   pins,
@@ -84,6 +92,8 @@ export const accountDataOf = ({
   takenUsernames,
   waitingTvs,
   approvedCodes,
+  preferences,
+  isPreferencesRefused,
 })
 
 // The account's row for Meleys, as its database lists it.
@@ -128,6 +138,7 @@ const TABLES = {
   resetPins: `${SUPABASE_URL}${ACCOUNT_RPC_PATH}${ACCOUNT_RPCS.resetPins}`,
   names: `${SUPABASE_URL}${ACCOUNT_REST_PATH}${ACCOUNT_TABLES.serverNames}`,
   profiles: `${SUPABASE_URL}${ACCOUNT_REST_PATH}${ACCOUNT_TABLES.profiles}`,
+  preferences: `${SUPABASE_URL}${ACCOUNT_REST_PATH}${ACCOUNT_TABLES.preferences}`,
   deviceRequest: `${SUPABASE_URL}${ACCOUNT_RPC_PATH}${DEVICE_SIGN_IN_RPCS.request}`,
   deviceApprove: `${SUPABASE_URL}${ACCOUNT_RPC_PATH}${DEVICE_SIGN_IN_RPCS.approve}`,
 } as const
@@ -225,6 +236,28 @@ const profilesTable = ({ data, init }: TableProps) => {
   return answer({ body: [profile], status: TABLE_STATUSES.created })
 }
 
+// The account's choices: read as its one row, or upserted whole, as the database keeps them.
+const preferencesTable = ({ data, init }: TableProps) => {
+  if ((init.method ?? HTTP_METHODS.get) === HTTP_METHODS.get) {
+    return answer({ body: data.preferences === null ? [] : [data.preferences] })
+  }
+  const body = bodyOf(init)
+  const showPinServers = body[ACCOUNT_COLUMNS.showPinServers]
+  const dateFormat = body[ACCOUNT_COLUMNS.dateFormat]
+  if (
+    data.isPreferencesRefused ||
+    typeof showPinServers !== 'boolean' ||
+    !isDateFormat(dateFormat)
+  ) {
+    return answer({
+      body: { message: 'The database is away.' },
+      status: HTTP_STATUSES.internalServerError,
+    })
+  }
+  data.preferences = { showPinServers, dateFormat }
+  return answer({ body: [data.preferences], status: TABLE_STATUSES.created })
+}
+
 const codeOf = (init: FetchInit): string => {
   const code = bodyOf(init)[DEVICE_SIGN_IN_ARGS.code]
   return isString(code) ? code : ''
@@ -247,7 +280,7 @@ const deviceApprove = ({ data, init }: TableProps) => {
 
 /**
  * Answers the app's account calls as a device would hear them: home's auth config, each
- * server's open health, the account's four tables and its two calls about a TV's code, which it keeps in `data` as the database
+ * server's open health, the account's five tables and its two calls about a TV's code, which it keeps in `data` as the database
  * would. A test hands it to `accountServersFor` in place of the device's `fetch`.
  */
 export const accountFetchOf =
@@ -281,6 +314,9 @@ export const accountFetchOf =
     }
     if (url.startsWith(TABLES.profiles)) {
       return profilesTable({ data, url, init })
+    }
+    if (url.startsWith(TABLES.preferences)) {
+      return preferencesTable({ data, url, init })
     }
     if (url.startsWith(TABLES.deviceRequest)) {
       return deviceRequest({ data, url, init })

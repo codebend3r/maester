@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'bun:test'
 import {
   ALBUM_TYPES,
+  ARTIST_ALBUM_SORT,
   type AlbumSummary,
   type Artist,
   MATCH_STATES,
   MUSIC_SORTS,
   type MusicSort,
+  sortedAlbums as ravenSortedAlbums,
 } from '@raven/core'
 
 import {
+  FIRST_ARTIST_ORDER,
   FIRST_LIST_ORDER,
   RECENT_SERVER_SORTS,
+  artistAlbumsOf,
   listOrderOf,
   openingAlbumsOrderOf,
   matchingAlbums,
@@ -119,6 +123,13 @@ describe('sortedAlbums', () => {
     expect(orderedBy(MUSIC_SORTS.random, 7).toSorted()).toEqual([1, 2, 3])
   })
 
+  it("orders by raven's own sorter, whatever the sort and the seed", () => {
+    const orders = Object.values(MUSIC_SORTS).map((sort) => ({ sort, seed: 7 }))
+    expect(orders.map((order) => sortedAlbums({ albums: ALBUMS, order }))).toEqual(
+      orders.map((order) => ravenSortedAlbums({ albums: ALBUMS, ...order })),
+    )
+  })
+
   it('starts by title, and deals a new seed for each pick', () => {
     expect(FIRST_LIST_ORDER.sort).toBe(MUSIC_SORTS.title)
     expect(listOrderOf(MUSIC_SORTS.random).sort).toBe(MUSIC_SORTS.random)
@@ -127,6 +138,24 @@ describe('sortedAlbums', () => {
   it('leaves the list it was given as it was', () => {
     sortedAlbums({ albums: ALBUMS, order: FIRST_LIST_ORDER })
     expect(idsOf(ALBUMS)).toEqual([1, 2, 3])
+  })
+})
+
+describe('artistAlbumsOf', () => {
+  const details = { albums: [BLUE, KID_A], appearsOn: [AMNESIAC, BLUE, KID_A] }
+
+  it("opens an artist's albums and the albums they appear on latest released first", () => {
+    expect(FIRST_ARTIST_ORDER).toEqual({ sort: ARTIST_ALBUM_SORT, seed: 0 })
+    const { albums, appearsOn } = artistAlbumsOf({ details, order: FIRST_ARTIST_ORDER })
+    expect(idsOf(albums)).toEqual([1, 2])
+    expect(idsOf(appearsOn)).toEqual([1, 2, 3])
+  })
+
+  it('puts both lists in the one order picked', () => {
+    const order = { sort: MUSIC_SORTS.title, seed: 0 }
+    const { albums, appearsOn } = artistAlbumsOf({ details, order })
+    expect(idsOf(albums)).toEqual([2, 1])
+    expect(idsOf(appearsOn)).toEqual([3, 2, 1])
   })
 })
 

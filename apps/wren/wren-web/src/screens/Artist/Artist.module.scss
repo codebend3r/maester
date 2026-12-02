@@ -21,3 +21,10 @@
 .section {
   padding-inline: var(--page-gutter);
 }
+
+// The sort keeps its own width at the row's start, over both lists it orders.
+.tools {
+  display: grid;
+  justify-content: start;
+  padding-inline: var(--page-gutter);
+}

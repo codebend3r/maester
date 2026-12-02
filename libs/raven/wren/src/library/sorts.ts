@@ -1,13 +1,15 @@
 import {
+  ARTIST_ALBUM_SORT,
   type AlbumSummary,
   type Artist,
+  type ArtistDetails,
   MUSIC_SORTS,
   type MusicSort,
   artistNames,
   randomMusicSeed,
+  sortedAlbums as ravenSortedAlbums,
 } from '@raven/core'
 
-import { byTitle } from '@/library/order'
 import { RECENT_SORTS, type RecentSort, isRecentSort } from '@/prefs'
 
 /**
@@ -22,57 +24,25 @@ export const FIRST_LIST_ORDER = { sort: MUSIC_SORTS.title, seed: 0 } as const sa
 // The order a sort picked from the sheet gives, a random one dealt anew each pick.
 export const listOrderOf = (sort: MusicSort): ListOrder => ({ sort, seed: randomMusicSeed() })
 
-type AlbumPair = { a: AlbumSummary; b: AlbumSummary; seed: number }
-
-type AlbumOrder = (pair: AlbumPair) => number
-
-// When an album came out, as the server orders by it: its date, else its year, else nothing.
-const releasedOf = ({ releaseDate, year }: AlbumSummary): string | null =>
-  releaseDate ?? (year === null ? null : String(year))
-
-type NewestFirstProps = { a: string | null | undefined; b: string | null | undefined }
-
-// Newest first, an undated one last.
-const newestFirst = ({ a, b }: NewestFirstProps): number => (b ?? '').localeCompare(a ?? '')
-
-// Albums as a discography reads: by year, the undated last, then by title.
-const byYear = (a: AlbumSummary, b: AlbumSummary): number =>
-  (a.year ?? Number.MAX_SAFE_INTEGER) - (b.year ?? Number.MAX_SAFE_INTEGER) || byTitle(a, b)
-
-type ShuffleRankProps = { id: number; seed: number }
-
-// An album's place in a random order dealt by `seed`, the server's own hash of its id.
-const shuffleRankOf = ({ id, seed }: ShuffleRankProps): number =>
-  (id * (1103515245 + seed * 2)) % 2147483647
-
-/**
- * How each of raven's sorts puts albums in order, in its default direction, as the server
- * lists one library's (`ALBUM_ORDER` in its music repository), so several libraries merge into
- * the same order.
- */
-const ALBUM_ORDERS = {
-  [MUSIC_SORTS.title]: ({ a, b }) => byTitle(a, b),
-  [MUSIC_SORTS.artist]: ({ a, b }) => artistNames(a).localeCompare(artistNames(b)) || byYear(a, b),
-  [MUSIC_SORTS.year]: ({ a, b }) => byYear(a, b),
-  [MUSIC_SORTS.added]: ({ a, b }) => b.addedAt.localeCompare(a.addedAt) || b.id - a.id,
-  [MUSIC_SORTS.release]: ({ a, b }) =>
-    newestFirst({ a: releasedOf(a), b: releasedOf(b) }) || a.id - b.id,
-  [MUSIC_SORTS.played]: ({ a, b }) => newestFirst({ a: a.playedAt, b: b.playedAt }) || a.id - b.id,
-  [MUSIC_SORTS.plays]: ({ a, b }) => (b.plays ?? 0) - (a.plays ?? 0) || a.id - b.id,
-  [MUSIC_SORTS.random]: ({ a, b, seed }) =>
-    shuffleRankOf({ id: a.id, seed }) - shuffleRankOf({ id: b.id, seed }) || a.id - b.id,
-  [MUSIC_SORTS.modified]: ({ a, b }) =>
-    newestFirst({ a: a.modifiedAt, b: b.modifiedAt }) || a.id - b.id,
-} as const satisfies Record<MusicSort, AlbumOrder>
+// Where an artist's albums and the albums they appear on start: the latest released first.
+export const FIRST_ARTIST_ORDER = {
+  sort: ARTIST_ALBUM_SORT,
+  seed: 0,
+} as const satisfies ListOrder
 
 type SortedAlbumsProps = { albums: readonly AlbumSummary[]; order: ListOrder }
 
-// The albums in the order `order` names, a new list each time.
-export const sortedAlbums = ({
-  albums,
-  order: { sort, seed },
-}: SortedAlbumsProps): AlbumSummary[] =>
-  albums.toSorted((a, b) => ALBUM_ORDERS[sort]({ a, b, seed }))
+// The albums in the order `order` names, a new list each time, by raven's own sorter.
+export const sortedAlbums = ({ albums, order }: SortedAlbumsProps): AlbumSummary[] =>
+  ravenSortedAlbums({ albums, ...order })
+
+type ArtistAlbumsProps = { details: Pick<ArtistDetails, 'albums' | 'appearsOn'>; order: ListOrder }
+
+// An artist's albums and the albums they appear on, both in the one order their page is in.
+export const artistAlbumsOf = ({ details: { albums, appearsOn }, order }: ArtistAlbumsProps) => ({
+  albums: sortedAlbums({ albums, order }),
+  appearsOn: sortedAlbums({ albums: appearsOn, order }),
+})
 
 type MatchingAlbumsProps = { albums: readonly AlbumSummary[]; query: string }
 

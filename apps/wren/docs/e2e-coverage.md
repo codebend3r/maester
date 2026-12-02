@@ -47,6 +47,8 @@ Every suite opens on `@raven/server`'s `serve:fixture`, whose open music library
 | Artists opens the artist, whose page leads to the album | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Songs lists every song, and its search box narrows them | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | A list's sort and cover size | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| An artist's albums, the latest released first, and their sort | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| An album's tile shows the date its list is in order of | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Unmatched albums, In progress and Recently finished | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Back from an album to Albums, and from Albums to Library | ❌ | ✅ | ❌ | ❌ | ❌ | ⚠️ 8 |
 | **Holding a cover** | | | | | | |
@@ -84,6 +86,7 @@ Every suite opens on `@raven/server`'s `serve:fixture`, whose open music library
 | Pick a theme, and it is still worn after a reload or relaunch | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Name the server, and the status says the name | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Pick the music library Home, Search and the collection show | ⚠️ 4 | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Pick how the account's dates are written | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Downloads and offline** | | | | | | |
 | Download an album and find it under Downloads | ➖ | ✅ | ❌ | ❌ | ➖ | ➖ |
 | Remove a download, or all of them | ➖ | ❌ | ❌ | ❌ | ➖ | ➖ |

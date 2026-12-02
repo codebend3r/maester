@@ -7,6 +7,8 @@ import {
   AUTH_PATHS,
   AUTH_SCHEME,
   CHECK_OUTCOMES,
+  DATE_FORMATS,
+  DEFAULT_ACCOUNT_PREFERENCES,
   DEVICE_SIGN_IN_ARGS,
   DEVICE_SIGN_IN_RPCS,
   type AccountServer,
@@ -111,6 +113,19 @@ const fakeFetch = ({
     if (url.startsWith(SUPABASE) && url.endsWith(`/${DEVICE_SIGN_IN_RPCS.approve}`)) {
       const { [DEVICE_SIGN_IN_ARGS.code]: code } = JSON.parse(init.body ?? '{}')
       return responseOf({ status: HTTP_STATUSES.ok, body: code === TV_CODE })
+    }
+    if (url.startsWith(SUPABASE) && url.includes(`/${ACCOUNT_TABLES.preferences}`)) {
+      const isWrite = (init.method ?? HTTP_METHODS.get) !== HTTP_METHODS.get
+      const written = JSON.parse(isWrite ? (init.body ?? '{}') : '{}')
+      return responseOf({
+        status: HTTP_STATUSES.ok,
+        body: [
+          {
+            showPinServers: written[ACCOUNT_COLUMNS.showPinServers] ?? false,
+            dateFormat: written[ACCOUNT_COLUMNS.dateFormat] ?? DATE_FORMATS.dayFirst,
+          },
+        ],
+      })
     }
     if (url.startsWith(SUPABASE) && url.includes(`/${ACCOUNT_TABLES.profiles}`)) {
       const isWrite = (init.method ?? HTTP_METHODS.get) !== HTTP_METHODS.get
@@ -333,6 +348,19 @@ describe('accountServersFor', () => {
     const signedOut = accountOf({ isSignedIn: false }).account
     expect(await signedOut.readProfile()).toBeNull()
     await expect(signedOut.setProfile({ username: 'lovelace' })).rejects.toThrow()
+  })
+
+  it("reads and writes the account's preferences, reading the defaults and keeping none while there is no account", async () => {
+    const { account } = accountOf()
+    expect(await account.readPreferences()).toEqual({
+      showPinServers: false,
+      dateFormat: DATE_FORMATS.dayFirst,
+    })
+    const chosen = { showPinServers: true, dateFormat: DATE_FORMATS.monthFirst }
+    expect(await account.setPreferences(chosen)).toEqual(chosen)
+    const signedOut = accountOf({ isSignedIn: false }).account
+    expect(await signedOut.readPreferences()).toEqual(DEFAULT_ACCOUNT_PREFERENCES)
+    await expect(signedOut.setPreferences(chosen)).rejects.toThrow()
   })
 
   it("asks the account's database which TV shows a code and approves it, and asks nothing signed out", async () => {

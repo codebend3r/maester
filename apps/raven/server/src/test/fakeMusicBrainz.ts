@@ -68,6 +68,10 @@ const termOf = ({ query, field }: TermOfProps): string | null => {
   return match?.[1]?.replace(/\\(.)/g, '$1').toLowerCase() ?? null
 }
 
+// The words of a Lucene group, `release:(mic club curriculum)`, any of which may match.
+const wordsOf = ({ query, field }: TermOfProps): string[] | null =>
+  new RegExp(`${field}:\\(([^)]*)\\)`).exec(query)?.[1]?.split(' ').filter(Boolean) ?? null
+
 type FakeMusicBrainzProps = {
   releases: readonly FakeRelease[]
   // The JPEG the archive serves as every cover; a few bytes that only look like one when left out.
@@ -76,8 +80,8 @@ type FakeMusicBrainzProps = {
 
 /**
  * MusicBrainz and the Cover Art Archive as a test's fetch: a search finds
- * the releases whose title contains the asked words (and whose artist does,
- * when one is asked), a lookup finds one by id, and the archive serves a
+ * the releases whose title contains the asked words, or any of them when
+ * they are asked for as a group (and whose artist does, when one is asked), a lookup finds one by id, and the archive serves a
  * JPEG for a release that has a cover. Every request is remembered.
  */
 export const fakeMusicBrainz = ({ releases, cover = FAKE_JPEG }: FakeMusicBrainzProps) => {
@@ -105,10 +109,12 @@ export const fakeMusicBrainz = ({ releases, cover = FAKE_JPEG }: FakeMusicBrainz
     }
     const query = parsed.searchParams.get('query') ?? ''
     const album = termOf({ query, field: 'release' })
+    const words = wordsOf({ query, field: 'release' })
     const artist = termOf({ query, field: 'artist' })
     const found = releases.filter(
       (release) =>
         (album === null || release.title.toLowerCase().includes(album)) &&
+        (words === null || words.some((word) => release.title.toLowerCase().includes(word))) &&
         (artist === null || release.artist.toLowerCase().includes(artist)),
     )
     return json({

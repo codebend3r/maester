@@ -1,4 +1,5 @@
 import {
+  ARTIST_ALBUM_SORT,
   type ArtistDetails,
   LIBRARY_VIEWS,
   ROUTE_STATES,
@@ -6,15 +7,20 @@ import {
   plural,
   routeIdOf,
   routeState,
+  sortedAlbums,
+  type AlbumOrdering,
+  albumOrderingOf,
 } from '@raven/core'
 import { useServerArtistFavourite } from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import type { ComponentType } from 'react'
+import { type ComponentType, useMemo, useState } from 'react'
 
 import { FavouriteButton, Grid } from '@/layouts'
 import { MUSIC_COPY } from '@/layouts/copy'
+import { AlbumsSort } from '@/music/AlbumsSort'
 import { artistSectionsOf } from '@/music/musicCards'
+import { useDateFormat } from '@/queries/accountPreferences'
 import type { ShelfCard } from '@/queries/cards'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 import { usePictures } from '@/queries/usePictures'
@@ -24,16 +30,33 @@ import { RouteError, RouteLoading, RouteMissing, type RouteViewProps } from '@/s
 
 type ArtistGridProps = { session: AppQueries; details: ArtistDetails }
 
-// The artist's albums as a grid, then the albums of others they appear on, and their favourite mark.
+/**
+ * The artist's albums as a grid, then the albums of others they appear on, both in the order the
+ * sort names, the latest released first until another is chosen, which lasts while the page is
+ * open; and their favourite mark.
+ */
 const ArtistGrid = ({ session: { server, api }, details }: ArtistGridProps) => {
   const router = useRouter()
   const pictures = usePictures({ server, api })
   const { artist, albums, appearsOn, isFavourite } = details
   const favourite = useServerArtistFavourite({ api, artistId: artist.id })
-  const sections =
-    pictures === null
-      ? []
-      : artistSectionsOf({ api, headersFor: pictures.headersFor, albums, appearsOn })
+  const format = useDateFormat()
+  const [listed, setListed] = useState<AlbumOrdering>(() => albumOrderingOf(ARTIST_ALBUM_SORT))
+  // Built only when what they are made of changes: a TV's Hermes sorts and draws the cards slowly.
+  const sections = useMemo(
+    () =>
+      pictures === null
+        ? []
+        : artistSectionsOf({
+            api,
+            headersFor: pictures.headersFor,
+            albums: sortedAlbums({ albums, ...listed }),
+            appearsOn: sortedAlbums({ albums: appearsOn, ...listed }),
+            sort: listed.sort,
+            format,
+          }),
+    [pictures, api, albums, appearsOn, listed, format],
+  )
   return (
     <Grid
       icon={null}
@@ -46,10 +69,13 @@ const ArtistGrid = ({ session: { server, api }, details }: ArtistGridProps) => {
       sections={sections}
       title={artist.name}
       toolbar={
-        <FavouriteButton
-          isFavourite={isFavourite}
-          onToggle={() => favourite.mutate(!isFavourite)}
-        />
+        <>
+          <FavouriteButton
+            isFavourite={isFavourite}
+            onToggle={() => favourite.mutate(!isFavourite)}
+          />
+          <AlbumsSort listed={listed} onChange={setListed} />
+        </>
       }
       view={LIBRARY_VIEWS.grid}
     />

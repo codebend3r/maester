@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native'
 import { AboutGroup } from '@/screens/settings/AboutGroup'
 import { AccountGroup } from '@/screens/settings/AccountGroup'
 import { AppearanceGroup } from '@/screens/settings/AppearanceGroup'
+import { DatesGroup } from '@/screens/settings/DatesGroup'
 import { LibraryGroup } from '@/screens/settings/LibraryGroup'
 import { ServerGroup } from '@/screens/settings/ServerGroup'
 import { SPACE } from '@/theme/tvTokens'
@@ -19,9 +20,9 @@ const useStyles = themedStyles(() => ({
 }))
 
 /**
- * The account and Sign out, the server with its address and whether it answers, the music
- * library worn, the appearance and which Wren this is, in the tablet's two columns. A TV keeps no
- * downloads and has no mobile network, so it has neither group.
+ * The account and Sign out, how it writes its dates, the server with its address and whether it
+ * answers, the music library worn, the appearance and which Wren this is, in the tablet's two
+ * columns. A TV keeps no downloads and has no mobile network, so it has neither group.
  */
 export function Settings() {
   const page = usePageStyles()
@@ -33,6 +34,7 @@ export function Settings() {
       <View style={styles.columns}>
         <View style={styles.half}>
           <AccountGroup />
+          <DatesGroup />
           {session !== null && (
             <>
               <ServerGroup session={session} />

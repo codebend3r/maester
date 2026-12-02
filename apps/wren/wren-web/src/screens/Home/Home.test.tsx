@@ -1,5 +1,5 @@
 import { describe, expect, it, spyOn } from 'bun:test'
-import { MUSIC_PAGE, MUSIC_SORTS, plural } from '@raven/core'
+import { DEFAULT_DATE_FORMAT, MUSIC_PAGE, MUSIC_SORTS, albumCardDate, plural } from '@raven/core'
 import { useAudioQueue } from '@raven/ui/headless'
 import {
   COUNTS_COPY,
@@ -8,10 +8,10 @@ import {
   LIBRARY_COPY,
   LIBRARY_PAGE_COPY,
   OFFLINE_COPY,
+  RECENT_SERVER_SORTS,
   RECENT_SORTS,
   type RecentSort,
   WREN_LOCKUP_COPY,
-  recentDateLineOf,
 } from '@raven/wren'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -31,12 +31,17 @@ import {
 import { renderWithProviders } from '@/test/render'
 import { FORM_FACTORS, type FormFactor } from '@/theme/formFactor'
 
+// The date Home shows under OK Computer in each order: the date alone, the month first.
+const homeDateOf = (sort: RecentSort): string =>
+  albumCardDate({
+    album: OK_COMPUTER,
+    sort: RECENT_SERVER_SORTS[sort],
+    format: DEFAULT_DATE_FORMAT,
+  }) ?? ''
+
 // OK Computer's tile on Home, read out with the date its order is by.
 const homeTileOf = (sort: RecentSort) =>
-  KIT_COPY.labelled({
-    label: OK_COMPUTER_TILE,
-    value: recentDateLineOf({ album: OK_COMPUTER, sort }),
-  })
+  KIT_COPY.labelled({ label: OK_COMPUTER_TILE, value: homeDateOf(sort) })
 const HOME_TILE = homeTileOf(RECENT_SORTS.added)
 
 const ALBUM_MARK = 'The album is showing'
@@ -116,14 +121,14 @@ describe('Home', () => {
     expect(useWrenPrefs.getState().homeSort).toBe(RECENT_SORTS.release)
     expect(
       await screen.findByRole('link', { name: homeTileOf(RECENT_SORTS.release) }),
-    ).toHaveTextContent(recentDateLineOf({ album: OK_COMPUTER, sort: RECENT_SORTS.release }))
+    ).toHaveTextContent(String(OK_COMPUTER.year))
   })
 
   it('shows each album the day it was added, while Home is by date added', async () => {
     renderHome()
-    expect(await screen.findByRole('link', { name: HOME_TILE })).toHaveTextContent(
-      recentDateLineOf({ album: OK_COMPUTER, sort: RECENT_SORTS.added }),
-    )
+    const tile = await screen.findByRole('link', { name: HOME_TILE })
+    expect(tile).toHaveTextContent(homeDateOf(RECENT_SORTS.added))
+    expect(tile).not.toHaveTextContent(/Added|Released/)
   })
 
   it('opens Albums from See all', async () => {

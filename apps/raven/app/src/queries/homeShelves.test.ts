@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import {
   AUTH_HEADERS,
+  DATE_FORMATS,
   HOME_SHELF_TYPES,
   ITEM_TYPES,
   LIBRARY_KINDS,
@@ -364,6 +365,30 @@ describe('libraryShelvesOf', () => {
       { key: 'album:1', title: 'Older', shape: CARD_SHAPES.square },
     ])
     expect(shelf?.cards[0]?.picture?.uri).toContain('/albums/2')
+  })
+
+  it("draws an album under the date its row is in order by, written the account's way", () => {
+    const album = { ...OK_COMPUTER, releaseDate: '1997-05-21', addedAt: '2026-01-02T12:00:00' }
+    type LineInProps = Pick<Parameters<typeof libraryShelvesOf>[0], 'orders' | 'format'>
+
+    const lineIn = (props: LineInProps) =>
+      libraryShelvesOf({
+        rows: homeRowsOf({
+          shelves: [{ libraryId: FILMS.id, type: HOME_SHELF_TYPES.media, media: [] }],
+          albumShelves: [{ libraryId: FILMS.id, albums: [album] }],
+        }),
+        libraries: [FILMS],
+        api: homeApi(),
+        headersFor,
+        ...props,
+      })[0]?.cards[0]?.line
+    expect(lineIn({ orders: {} })).toBe('Radiohead · Jan 2, 2026')
+    expect(lineIn({ orders: { [FILMS.id]: SHELF_ORDERS.released } })).toBe(
+      'Radiohead · May 21, 1997',
+    )
+    expect(lineIn({ orders: {}, format: DATE_FORMATS.dayFirst })).toBe('Radiohead · 2 Jan 2026')
+    // A row with no order of its own shows when the album came out.
+    expect(lineIn({})).toBe('Radiohead · May 21, 1997')
   })
 
   it('lays out what a search found as library shelves, leaving out a library not listed', () => {

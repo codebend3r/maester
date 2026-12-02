@@ -3,31 +3,29 @@ import {
   LIBRARY_VIEWS,
   type Library,
   MUSIC_DEFAULT_ORDERS,
-  MUSIC_ORDER_LABELS,
   MUSIC_PAGE,
-  MUSIC_SORT_LABELS,
   MUSIC_SORTS,
-  type MusicSort,
   QUEUE_SOURCE_KINDS,
-  type SortDirection,
   albumJumpScale,
   libraryIconOf,
   plural,
-  reversedDirection,
   randomMusicSeed,
+  type AlbumOrdering,
 } from '@raven/core'
 import { useAudioQueue, useSearch } from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 
-import { Grid, Picker, SearchField, ToolButton } from '@/layouts'
+import { Grid, SearchField, ToolButton } from '@/layouts'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { MUSIC_COPY } from '@/layouts/copy'
+import { AlbumsSort } from '@/music/AlbumsSort'
 import { ALBUMS_GRID_COPY } from '@/music/copy'
 import { albumSectionsOf } from '@/music/musicCards'
 import type { MusicFrame } from '@/music/MusicPages'
 import type { ShelfCard } from '@/queries/cards'
+import { useDateFormat } from '@/queries/accountPreferences'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { usePictures } from '@/queries/usePictures'
 import { hrefOf } from '@/routes'
@@ -43,22 +41,12 @@ type AlbumsGridProps = {
   frame: MusicFrame
 }
 
-// The order the albums are listed in: the web's, Release Date newest first, until changed.
-type AlbumOrder = { sort: MusicSort; order: SortDirection; seed: number }
-
 const STARTING_SORT = MUSIC_SORTS.release
-
-// A sort as the web's picker starts it: its own direction, and a fresh seed for Randomly.
-const orderFor = (sort: MusicSort): AlbumOrder => ({
-  sort,
-  order: MUSIC_DEFAULT_ORDERS[sort],
-  seed: sort === MUSIC_SORTS.random ? randomMusicSeed() : 0,
-})
 
 type UseAlbumOrderProps = { serverId: string; libraryId: number }
 
 // The order the albums are listed in on this device, and the way to choose again.
-type AlbumOrderChoice = { listed: AlbumOrder; change: (listed: AlbumOrder) => void }
+type AlbumOrderChoice = { listed: AlbumOrdering; change: (listed: AlbumOrdering) => void }
 
 /**
  * How the albums are ordered on this device: the sort and its direction kept per library with
@@ -81,32 +69,6 @@ const useAlbumOrder = ({ serverId, libraryId }: UseAlbumOrderProps): AlbumOrderC
   }
 }
 
-type AlbumsSortProps = { listed: AlbumOrder; onChange: (listed: AlbumOrder) => void }
-
-// The web's sort and its direction, the direction hidden for Randomly, which has none.
-const AlbumsSort = ({ listed, onChange }: AlbumsSortProps) => (
-  <>
-    <Picker
-      icon={APP_ICONS.ascending}
-      label={ALBUMS_GRID_COPY.sort}
-      onChoose={(sort) => onChange(orderFor(sort))}
-      options={Object.values(MUSIC_SORTS).map((sort) => ({
-        key: sort,
-        label: MUSIC_SORT_LABELS[sort],
-      }))}
-      value={listed.sort}
-    />
-    {listed.sort !== MUSIC_SORTS.random && (
-      <ToolButton
-        accessibilityLabel={ALBUMS_GRID_COPY.reverse(MUSIC_ORDER_LABELS[listed.order])}
-        icon={listed.order}
-        label={MUSIC_ORDER_LABELS[listed.order]}
-        onPress={() => onChange({ ...listed, order: reversedDirection(listed.order) })}
-      />
-    )}
-  </>
-)
-
 /**
  * A music library: its albums as covers, of those the search finds, in the web's order and with
  * its sort, and its jump strip, with Shuffle, which plays the tracks those albums hold, as many
@@ -127,10 +89,17 @@ export const AlbumsGrid = ({
     queries.albumsQuery({ libraryId: library.id, search: search.query, ...listed }),
   )
   const pictures = usePictures({ server, api })
+  const format = useDateFormat()
   const sections =
     albums.data === undefined || pictures === null
       ? []
-      : albumSectionsOf({ api, headersFor: pictures.headersFor, albums: albums.data })
+      : albumSectionsOf({
+          api,
+          headersFor: pictures.headersFor,
+          albums: albums.data,
+          sort: listed.sort,
+          format,
+        })
   const notice = ((): PageNotice | null => {
     if (albums.error !== null && albums.data === undefined) return wordsNotice(albums.error.message)
     if (albums.data === undefined) return loadingNotice(ALBUMS_GRID_COPY.gathering)

@@ -52,6 +52,15 @@
   gap: var(--space-2);
 }
 
+.sorting {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  justify-content: start;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .section {
   display: grid;
   gap: var(--space-3);

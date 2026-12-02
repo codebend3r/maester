@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from 'bun:test'
-import { MUSIC_FACT_LABELS, MUSIC_LINK_COPY, TOUCH_HOLD_DELAY_MS } from '@raven/core'
+import {
+  DEFAULT_DATE_FORMAT,
+  MUSIC_FACT_LABELS,
+  MUSIC_LINK_COPY,
+  TOUCH_HOLD_DELAY_MS,
+} from '@raven/core'
 import { useAudioQueue } from '@raven/ui/headless'
 import {
   act,
@@ -55,7 +60,7 @@ const mountCard = () => {
     ui: (
       <>
         <ul>
-          <AlbumCard album={OK_COMPUTER} />
+          <AlbumCard album={OK_COMPUTER} format={DEFAULT_DATE_FORMAT} />
         </ul>
         <Where />
       </>

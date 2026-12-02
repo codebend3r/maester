@@ -15,11 +15,14 @@ const OK_COMPUTER: AlbumToMatch = {
   folder: null,
 }
 
+const RADIOHEAD: Release['artists'] = [{ name: 'Radiohead', mbid: 'art-1' }]
+
 const release = (over: Partial<Release> = {}): Release => ({
   mbid: 'rel-1',
   title: 'OK Computer',
   artist: 'Radiohead',
-  artists: [{ name: 'Radiohead', mbid: 'art-1' }],
+  artists: RADIOHEAD,
+  artistNames: (over.artists ?? RADIOHEAD).map(({ name }) => name),
   year: 1997,
   trackCount: 12,
   type: ALBUM_TYPES.album,
@@ -92,6 +95,37 @@ describe('scoreRelease', () => {
         }),
       }),
     ).toBe(100)
+  })
+
+  it('is sure of a release that credits the artist by a shorter name, as "Conway" for Conway the Machine', () => {
+    const lulu: AlbumToMatch = {
+      id: 3,
+      title: 'LULU',
+      artist: 'Conway The Machine',
+      year: 2020,
+      trackCount: 7,
+      folder: null,
+    }
+    const credited = release({
+      title: 'LULU',
+      artist: 'Conway & The Alchemist',
+      artists: [
+        { name: 'Conway', mbid: 'art-4' },
+        { name: 'The Alchemist', mbid: 'art-5' },
+      ],
+      artistNames: ['Conway', 'Conway the Machine', 'The Alchemist'],
+      year: 2020,
+      trackCount: 7,
+    })
+    expect(scoreRelease({ album: lulu, release: credited })).toBeGreaterThanOrEqual(
+      CONFIDENCE_STRONG,
+    )
+    expect(
+      scoreRelease({
+        album: lulu,
+        release: { ...credited, artistNames: ['Conway', 'The Alchemist'] },
+      }),
+    ).toBeLessThan(CONFIDENCE_STRONG)
   })
 
   it('gives a compilation its artist share for the title alone, as Various Artists is no one', () => {
@@ -199,7 +233,7 @@ describe('scoreRelease for a near title', () => {
 })
 
 describe('searchesFor', () => {
-  it('searches the tags, then the plain title, then the folder, each once', () => {
+  it('searches the tags, then the plain title, then the folder, each once, then the title by its words', () => {
     expect(
       searchesFor({
         ...OK_COMPUTER,
@@ -209,6 +243,7 @@ describe('searchesFor', () => {
     ).toEqual([
       { album: 'OK Computer (Bonus Track)', artist: 'Radiohead' },
       { album: 'OK Computer', artist: 'Radiohead' },
+      { album: 'OK Computer', artist: 'Radiohead', isByWords: true },
     ])
     expect(
       searchesFor({
@@ -220,6 +255,34 @@ describe('searchesFor', () => {
     ).toEqual([
       { album: 'noop Dogg Presents Bible of Love', artist: 'Snoop Dogg' },
       { album: 'Snoop Dogg Presents Bible of Love', artist: 'Snoop Dogg' },
+      { album: 'noop Dogg Presents Bible of Love', artist: 'Snoop Dogg', isByWords: true },
+    ])
+  })
+
+  it('asks a folder that differs from the tags only in its marks, as MusicBrainz finds a title only as it writes it', () => {
+    expect(
+      searchesFor({
+        ...OK_COMPUTER,
+        title: "Let's Rock",
+        artist: 'The Black Keys',
+        folder: { artist: 'The Black Keys', title: '“Let’s Rock”', year: 2019 },
+      }).slice(0, 2),
+    ).toEqual([
+      { album: "Let's Rock", artist: 'The Black Keys' },
+      { album: '“Let’s Rock”', artist: 'The Black Keys' },
+    ])
+  })
+
+  it('closes up an "&", and searches a title by its words with the marks inside them taken out', () => {
+    expect(searchesFor({ ...OK_COMPUTER, title: 'DARK & WILD', artist: 'BTS' })).toEqual([
+      { album: 'DARK & WILD', artist: 'BTS' },
+      { album: 'DARK&WILD', artist: 'BTS' },
+      { album: 'DARK & WILD', artist: 'BTS', isByWords: true },
+    ])
+    expect(searchesFor({ ...OK_COMPUTER, title: 'O.K. Computer' })).toEqual([
+      { album: 'O.K. Computer', artist: 'Radiohead' },
+      { album: 'O.K. Computer', artist: 'Radiohead', isByWords: true },
+      { album: 'OK Computer', artist: 'Radiohead', isByWords: true },
     ])
   })
 })

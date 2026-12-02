@@ -66,6 +66,7 @@ export const MUSIC_COPY = {
     [MIX_KINDS.recentlyAdded]: 'Recently added',
   } as const satisfies Record<MixKind, string>,
   noMusic: 'raven has no music library yet.',
+  reverseOrder: 'Reverse sort order',
   minutes: (minutes: number) => `${minutes} min`,
   artistCounts: ({ albumCount, trackCount }: ArtistCountsProps) =>
     `${plural({ n: albumCount, one: 'album', many: 'albums' })}${COMMON_COPY.separator}${COMMON_COPY.tracks(trackCount)}`,

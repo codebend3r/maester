@@ -1,11 +1,13 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import {
   type AlbumSummary,
+  DATE_FORMATS,
   MATCH_STATES,
   MUSIC_PAGE,
   MUSIC_SORT_LABELS,
   MUSIC_SORTS,
   type PlaylistDetails,
+  albumCardDate,
   plural,
 } from '@raven/core'
 import type * as Native from '@raven/native'
@@ -25,7 +27,7 @@ import { useAudioQueue } from '@raven/ui/headless'
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library'
 
 import { queryClient } from '@/queryClient'
-import { useSongProgress, useWrenAccount, useToast } from '@raven/wren-native'
+import { accountServers, useSongProgress, useToast, useWrenAccount } from '@raven/wren-native'
 import { WREN_PAGES, WREN_ROUTES, collectionPathOf } from '@raven/wren-native/headless'
 import { DEFAULT_WREN_PREFS, useWrenPrefs } from '@/stores/wrenPrefs'
 import {
@@ -81,6 +83,9 @@ const FIRST_PAGE = Array.from({ length: MUSIC_PAGE.most }, (_, at) =>
 )
 
 const ALBUM_TILE = `${OK_COMPUTER.title}, Radiohead`
+
+// OK Computer's tile on Albums, which adds the date its order goes by: the year it came out.
+const DATED_TILE = KIT_COPY.labelled({ label: ALBUM_TILE, value: String(OK_COMPUTER.year) })
 
 // A second album, before OK Computer by title and after it by year.
 const AMNESIAC: AlbumSummary = {
@@ -191,14 +196,14 @@ describe('Library', () => {
     })
     expect(screen.getByText(plural({ n: 1, ...COUNTS_COPY.albums }))).toBeTruthy()
 
-    await fireEvent.press(screen.getAllByRole('button', { name: ALBUM_TILE }).at(-1)!)
+    await fireEvent.press(await screen.findByRole('button', { name: DATED_TILE }))
     expect(await screen.findByRole('header', { name: OK_COMPUTER.title })).toBeTruthy()
     expect(router.getPathname()).toBe(pagePathOf({ page: WREN_PAGES.album, id: OK_COMPUTER.id }))
   })
 
   it('finds albums by what is typed, and sorts them', async () => {
     await renderRouter(WREN_TREE, { initialUrl: collectionPathOf(LIBRARY_SEGMENTS.albums) })
-    expect(await screen.findByRole('button', { name: ALBUM_TILE })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: DATED_TILE })).toBeTruthy()
 
     await fireEvent.changeText(
       screen.getByLabelText(LIBRARY_PAGE_COPY.searchAlbums),
@@ -215,6 +220,47 @@ describe('Library', () => {
         name: LIBRARY_PAGE_COPY.sortLabel(MUSIC_SORT_LABELS[MUSIC_SORTS.year]),
       }),
     ).toBeTruthy()
+  })
+
+  describe("Albums' dates", () => {
+    const DATED: AlbumSummary = { ...OK_COMPUTER, releaseDate: '1997-05-21' }
+
+    const tileOf = (date: string) =>
+      screen.findByRole('button', { name: KIT_COPY.labelled({ label: ALBUM_TILE, value: date }) })
+
+    afterEach(() => {
+      mockApi.listAlbums.mockResolvedValue([OK_COMPUTER])
+    })
+
+    it('shows each album the day it came out, the month first until the account says otherwise', async () => {
+      mockApi.listAlbums.mockResolvedValue([DATED])
+      await renderRouter(WREN_TREE, { initialUrl: collectionPathOf(LIBRARY_SEGMENTS.albums) })
+      expect(await tileOf('May 21, 1997')).toBeTruthy()
+      expect(screen.getByText('May 21, 1997')).toBeTruthy()
+    })
+
+    it('shows the date the order picked goes by and nothing else, as the account writes dates', async () => {
+      mockApi.listAlbums.mockResolvedValue([DATED])
+      const format = DATE_FORMATS.dayFirst
+      const read = jest
+        .spyOn(accountServers, 'readPreferences')
+        .mockResolvedValue({ showPinServers: false, dateFormat: format })
+      await renderRouter(WREN_TREE, { initialUrl: collectionPathOf(LIBRARY_SEGMENTS.albums) })
+      expect(await tileOf('21 May 1997')).toBeTruthy()
+
+      await fireEvent.press(
+        screen.getByRole('button', {
+          name: LIBRARY_PAGE_COPY.sortLabel(MUSIC_SORT_LABELS[MUSIC_SORTS.title]),
+        }),
+      )
+      await fireEvent.press(
+        await screen.findByRole('radio', { name: MUSIC_SORT_LABELS[MUSIC_SORTS.added] }),
+      )
+      const added = albumCardDate({ album: DATED, sort: MUSIC_SORTS.added, format }) ?? ''
+      expect(await tileOf(added)).toBeTruthy()
+      expect(screen.queryByText('21 May 1997')).toBeNull()
+      read.mockRestore()
+    })
   })
 
   it("offers raven's sorts in raven's order and words, the one in use checked", async () => {

@@ -12,8 +12,8 @@ type AlbumTileProps = Press & {
   title: string
   // The line under the title: the artists, or a playlist's count.
   subtitle: string
-  // A third line, where the place adds one: the date Home's albums are ordered by.
-  detail?: string
+  // A third line, where the place adds one: the date an album's list is ordered by.
+  detail?: string | null
   cover: Cover | null
   // What the tile is called aloud: "OK Computer, Radiohead".
   label: string
@@ -28,7 +28,7 @@ type AlbumTileProps = Press & {
 export function AlbumTile({
   title,
   subtitle,
-  detail,
+  detail = null,
   cover,
   label,
   onArtHold,
@@ -45,7 +45,7 @@ export function AlbumTile({
         <span className={styles.subtitle} title={subtitle}>
           {subtitle}
         </span>
-        {detail !== undefined && (
+        {detail !== null && (
           <>
             {' '}
             <span className={styles.detail}>{detail}</span>
@@ -59,10 +59,8 @@ export function AlbumTile({
 type AlbumTileOfProps = {
   album: AlbumSummary
   coverOf: CoverOf
-  // The line under the title; its artists unless the place says otherwise (an artist's years).
-  subtitle?: string
-  // A third line under the title, read out after the artists.
-  detail?: string
+  // A third line under the title, read out after the artists; null draws none.
+  detail?: string | null
   // What else a press does on the way to the album's page: Search remembers it.
   onPress?: (album: AlbumSummary) => void
 }
@@ -71,7 +69,7 @@ type AlbumTileOfProps = {
  * An album as a tile, read out by its title, artists and any third line, that opens its page.
  * Holding its cover opens the album's menu: what it is, Go to album and Go to artist.
  */
-export function AlbumTileOf({ album, coverOf, subtitle, detail, onPress }: AlbumTileOfProps) {
+export function AlbumTileOf({ album, coverOf, detail = null, onPress }: AlbumTileOfProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const artists = artistNames(album)
   const label = KIT_COPY.labelled({ label: album.title, value: artists })
@@ -81,10 +79,10 @@ export function AlbumTileOf({ album, coverOf, subtitle, detail, onPress }: Album
         cover={coverOf({ albumId: album.id, coverVersion: album.coverVersion })}
         detail={detail}
         href={albumPath(album.id)}
-        label={detail === undefined ? label : KIT_COPY.labelled({ label, value: detail })}
+        label={detail === null ? label : KIT_COPY.labelled({ label, value: detail })}
         onArtHold={() => setIsMenuOpen(true)}
         onPress={onPress === undefined ? undefined : () => onPress(album)}
-        subtitle={subtitle ?? artists}
+        subtitle={artists}
         title={album.title}
       />
       {isMenuOpen && <AlbumCoverMenu album={album} onClose={() => setIsMenuOpen(false)} />}

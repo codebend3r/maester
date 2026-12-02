@@ -81,6 +81,13 @@ export const SETTINGS_COPY = {
   serverAddress: 'Address',
   serverNote:
     "Name the server anything you like; the name is your account's, so raven and Wren show it on every device you sign in on. The address Wren plays from, with its port, can't be changed here.",
+  // The group that picks how dates are written, kept on the account.
+  dates: 'Dates',
+  // What the two ways to write a date are chosen under, each called by its own example.
+  dateFormat: 'Date format',
+  datesNote:
+    "How dates are written on albums. The choice is your account's, so raven and Wren write them this way on every device you sign in on.",
+  dateFormatFailed: "Wren couldn't save the date format. Try again.",
   library: 'Library',
   libraryNote:
     'The music libraries on this server. Home, Search and your collection show the one you pick.',
@@ -199,13 +206,6 @@ export const HOME_COPY = {
   // What the two orders of Home's albums are chosen under.
   sortAlbums: 'Sort albums by',
   sorts: { added: 'Date added', release: 'Latest released' },
-  // The date each album's tile shows under the order it is in, so the order can be seen.
-  dates: {
-    released: (date: string) => `Released ${date}`,
-    added: (date: string) => `Added ${date}`,
-    releaseUnknown: 'Release date unknown',
-    addedUnknown: 'Date added unknown',
-  },
   // Where the queue stands: "Track 11 of 20".
   trackOf: ({ at, count }: TrackOfProps) => `Track ${at} of ${count}`,
   // The card's line under the album: "Sia · Track 11 of 20".

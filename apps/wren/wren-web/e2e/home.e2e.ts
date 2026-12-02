@@ -8,13 +8,10 @@ import {
   SIDEBAR_COPY,
   SIDEBAR_KEY,
 } from '@raven/wren'
-import { sideLink, sidebar } from '@/e2e/shell'
+import { DATED_ALBUM_TILE, sideLink, sidebar } from '@/e2e/shell'
 import { WREN_ROUTES } from '@/routes'
 
 const { album } = FIXTURE_SERVER
-
-// Home's tile says when its album was added after its name, so it is found by how it starts.
-const HOME_TILE = new RegExp(`^${album.title}, ${album.artist}`, 'u')
 
 test.describe('Home', () => {
   test('opens with no sign-in on the greeting over the album just added', async ({ page }) => {
@@ -30,18 +27,18 @@ test.describe('Home', () => {
     ).toBeVisible()
     await expect(page.getByRole('radio', { name: HOME_COPY.sorts.added })).toBeChecked()
 
-    await page.getByRole('link', { name: HOME_TILE }).click()
+    await page.getByRole('link', { name: DATED_ALBUM_TILE }).click()
     await expect(page.getByRole('heading', { level: 1, name: album.title })).toBeVisible()
   })
 
   test('sends sign-in and an address that leads nowhere Home', async ({ page }) => {
     await page.goto(WREN_ROUTES.signIn)
     await expect(page).toHaveURL(WREN_ROUTES.home)
-    await expect(page.getByRole('link', { name: HOME_TILE })).toBeVisible()
+    await expect(page.getByRole('link', { name: DATED_ALBUM_TILE })).toBeVisible()
 
     await page.goto('/nowhere/at/all')
     await expect(page).toHaveURL(WREN_ROUTES.home)
-    await expect(page.getByRole('link', { name: HOME_TILE })).toBeVisible()
+    await expect(page.getByRole('link', { name: DATED_ALBUM_TILE })).toBeVisible()
   })
 
   test('reaches Search, Albums and Settings from the sidebar', async ({ page }) => {
@@ -58,7 +55,7 @@ test.describe('Home', () => {
     await expect(page.getByRole('heading', { level: 1, name: SETTINGS_COPY.title })).toBeVisible()
 
     await sideLink({ page, name: HOME_COPY.title }).click()
-    await expect(page.getByRole('link', { name: HOME_TILE })).toBeVisible()
+    await expect(page.getByRole('link', { name: DATED_ALBUM_TILE })).toBeVisible()
   })
 
   test('folds the sidebar to its icons with B, and keeps it folded across a reload', async ({

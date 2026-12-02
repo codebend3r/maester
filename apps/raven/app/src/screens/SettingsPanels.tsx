@@ -37,6 +37,7 @@ import {
 import { COMING_SOON_COPY } from '@/queries/comingSoonCopy'
 import { APP_ROUTES } from '@/routes'
 import type { AppQueries } from '@/queries/useAppQueries'
+import { DateFormatSettings } from '@/screens/DateFormatSettings'
 import { ProfileSettings } from '@/screens/ProfileSettings'
 import { SETTINGS_COPY } from '@/screens/copy'
 import { useAppPrefs } from '@/stores/appPrefs'
@@ -189,9 +190,9 @@ export const SubtitlesPanel = () => {
 }
 
 /**
- * Account: the account's profile while someone is signed in, then who is signed in, Sign in a TV
- * on a phone or a tablet, which approves the code a TV shows, and Sign out, which sends the
- * viewer back to sign-in.
+ * Account: the account's profile and how it writes dates while someone is signed in, then who is
+ * signed in, Sign in a TV on a phone or a tablet, which approves the code a TV shows, and Sign
+ * out, which sends the viewer back to sign-in.
  */
 export const AccountPanel = () => {
   const router = useRouter()
@@ -201,6 +202,7 @@ export const AccountPanel = () => {
   return (
     <>
       {email !== null && userId !== null && <ProfileSettings email={email} userId={userId} />}
+      {userId !== null && <DateFormatSettings />}
       <SettingsSection
         note={email === null ? null : SETTINGS_COPY.signedInAs(email)}
         title={SETTINGS_COPY.account}

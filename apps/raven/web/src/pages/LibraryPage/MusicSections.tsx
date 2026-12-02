@@ -6,13 +6,13 @@ import {
   MUSIC_SORTS,
   type MusicSort,
   QUEUE_SOURCE_KINDS,
-  isMusicSort,
   MUSIC_LIST_PARAMS,
   MUSIC_DEFAULT_ORDERS,
   SORT_DIRECTIONS,
   type SortDirection,
   musicListQuery,
-  randomMusicSeed,
+  albumOrderingOf,
+  reversedDirection,
 } from '@raven/core'
 import { BUTTON_TONES, Button, useToasts } from '@raven/ui'
 import { type Search, isNone, keptRead, useAudioQueue } from '@raven/ui/headless'
@@ -22,6 +22,7 @@ import { AlbumGrid, AlbumGridSkeleton } from '@/components/AlbumGrid/AlbumGrid'
 import { AdminOnly } from '@/components/AdminOnly/AdminOnly'
 import { AlbumMatchWhy } from '@/components/AlbumMatchWhy/AlbumMatchWhy'
 import { JumpPicker } from '@/components/JumpPicker/JumpPicker'
+import { MusicSortPicker } from '@/components/MusicSortPicker/MusicSortPicker'
 import { ArtistList, ArtistListSkeleton } from '@/components/ArtistList/ArtistList'
 import { SearchField } from '@/components/SearchField/SearchField'
 import { useCanManage } from '@/lib/management'
@@ -86,30 +87,14 @@ const AlbumsToolbar = ({
         aria-label={LIBRARY_COPY.searchLibrary(library.name)}
         placeholder={LIBRARY_COPY.searchAlbums}
       />
-      <label className={styles.musicSort}>
-        <span className="visually-hidden">{COMMON_COPY.sort}</span>
-        <select
-          value={sort}
-          onChange={(event) => {
-            if (isMusicSort(event.target.value)) onSort(event.target.value)
-          }}
-        >
-          {Object.values(MUSIC_SORTS).map((key) => (
-            <option key={key} value={key}>
-              {LIBRARY_COPY.sortLabels[key]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Button
-        icon={order}
-        className={styles.musicOrder}
-        onClick={onOrder}
-        disabled={sort === MUSIC_SORTS.random}
-        aria-label={LIBRARY_COPY.reverseOrder}
-      >
-        {LIBRARY_COPY.directions[order]}
-      </Button>
+      <MusicSortPicker
+        sort={sort}
+        order={order}
+        onSort={onSort}
+        onReverse={onOrder}
+        sortClassName={styles.musicSort}
+        orderClassName={styles.musicOrder}
+      />
       <Button
         tone={BUTTON_TONES.primary}
         icon="play"
@@ -151,20 +136,16 @@ export const AlbumsSection = ({ library }: AlbumsSectionProps) => {
   const setSort = (next: MusicSort) =>
     setAddress((previous) => {
       const params = new URLSearchParams(previous)
-      params.set(MUSIC_LIST_PARAMS.sort, next)
-      params.set(MUSIC_LIST_PARAMS.order, MUSIC_DEFAULT_ORDERS[next])
-      if (next === MUSIC_SORTS.random) params.set(MUSIC_LIST_PARAMS.seed, String(randomMusicSeed()))
+      const picked = albumOrderingOf(next)
+      params.set(MUSIC_LIST_PARAMS.sort, picked.sort)
+      params.set(MUSIC_LIST_PARAMS.order, picked.order)
+      if (next === MUSIC_SORTS.random) params.set(MUSIC_LIST_PARAMS.seed, String(picked.seed))
       return params
     })
   const reverse = () =>
     setAddress((previous) => {
       const params = new URLSearchParams(previous)
-      params.set(
-        MUSIC_LIST_PARAMS.order,
-        order === SORT_DIRECTIONS.ascending
-          ? SORT_DIRECTIONS.descending
-          : SORT_DIRECTIONS.ascending,
-      )
+      params.set(MUSIC_LIST_PARAMS.order, reversedDirection(order))
       return params
     })
   const albums = useQuery(
@@ -206,7 +187,7 @@ export const AlbumsSection = ({ library }: AlbumsSectionProps) => {
       >
         {(listed) => (
           <>
-            <AlbumGrid albums={listed} />
+            <AlbumGrid albums={listed} sort={sort} />
             {scale && <JumpPicker scale={scale} scope={cards} />}
           </>
         )}
@@ -278,7 +259,11 @@ export const UnmatchedAlbumsSection = ({ library }: UnmatchedAlbumsSectionProps)
         {(listed) => (
           <>
             {/* Why each is unmatched is asked of an owner-only route, so only who may manage sees it. */}
-            <AlbumGrid albums={listed} hint={canManage ? AlbumMatchWhy : undefined} />
+            <AlbumGrid
+              albums={listed}
+              sort={MUSIC_SORTS.title}
+              hint={canManage ? AlbumMatchWhy : undefined}
+            />
             {scale && <JumpPicker scale={scale} scope={cards} />}
           </>
         )}

@@ -119,7 +119,7 @@ const OK_COMPUTER_PAGE: AlbumDetails = {
   isFavourite: false,
 }
 
-const RADIOHEAD_PAGE: ArtistDetails = {
+export const RADIOHEAD_PAGE: ArtistDetails = {
   artist: RADIOHEAD,
   albums: [OK_COMPUTER],
   appearsOn: [],
@@ -317,12 +317,17 @@ const WRITES: Record<string, (body: unknown) => Answer> = {
       : NOT_FOUND,
 }
 
-type AnswerForProps = { method: string; path: string; body: unknown }
+type AnswerForProps = {
+  method: string
+  path: string
+  body: unknown
+  reads: Record<string, unknown>
+}
 
 // What the server answers `method` at `path` with, sent `body`.
-const answerFor = ({ method, path, body }: AnswerForProps): Answer => {
+const answerFor = ({ method, path, body, reads }: AnswerForProps): Answer => {
   if (method !== HTTP_METHODS.get) return WRITES[writeKeyOf({ method, path })]?.(body) ?? NOT_FOUND
-  const read = ANSWERS[path]
+  const read = reads[path] ?? ANSWERS[path]
   return read === undefined ? NOT_FOUND : ok(read)
 }
 
@@ -333,6 +338,8 @@ type MusicApiProps = {
   hear?: (request: HeardRequest) => void
   // Answers each write once it resolves, so a test can look while the server is busy.
   writes?: () => Promise<void>
+  // What a test has the server answer a read with, by path, in place of its own answer, asked on each read.
+  reads?: () => Record<string, unknown>
 }
 
 /**
@@ -345,6 +352,7 @@ type MusicApiProps = {
 export const musicApi = ({
   hear = () => undefined,
   writes = async () => undefined,
+  reads = () => ({}),
 }: MusicApiProps = {}): ApiClient =>
   createApiClient({
     baseUrl: NAS.origin,
@@ -355,7 +363,7 @@ export const musicApi = ({
         const body = bodyOf(init.body)
         hear({ method, path, body })
         if (method !== HTTP_METHODS.get) await writes()
-        return responseOf(answerFor({ method, path, body }))
+        return responseOf(answerFor({ method, path, body, reads: reads() }))
       },
     }),
   })

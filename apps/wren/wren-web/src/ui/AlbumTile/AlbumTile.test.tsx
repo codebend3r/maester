@@ -29,13 +29,15 @@ describe('AlbumTile', () => {
       <AlbumTileOf
         album={OK_COMPUTER}
         coverOf={useCovers().coverOf}
+        detail="1997"
         onPress={onPress}
-        subtitle="1997"
       />,
     )
 
     expect(screen.getByText('1997')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('link', { name: ALBUM_LABEL }))
+    await userEvent.click(
+      screen.getByRole('link', { name: KIT_COPY.labelled({ label: ALBUM_LABEL, value: '1997' }) }),
+    )
 
     expect(onPress).toHaveBeenCalledWith(OK_COMPUTER)
     expect(screen.getByText(KIT_PAGES.album)).toBeInTheDocument()

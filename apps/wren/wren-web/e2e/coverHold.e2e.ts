@@ -2,7 +2,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test'
 import { TOUCH_HOLD_DELAY_MS } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { COVER_FACT_LABELS, TRACK_MENU_COPY } from '@raven/wren'
-import { ALBUM_TILE, nowPlayingButton, playAlbum } from '@/e2e/shell'
+import { DATED_ALBUM_TILE, nowPlayingButton, playAlbum } from '@/e2e/shell'
 import { COLLECTION_KINDS, collectionPath } from '@/routes'
 
 const { album } = FIXTURE_SERVER
@@ -46,7 +46,7 @@ test.describe('Holding a cover on a touch screen', () => {
   }) => {
     const albums = collectionPath(COLLECTION_KINDS.albums)
     await page.goto(albums)
-    const tile = page.getByRole('link', { name: ALBUM_TILE, exact: true })
+    const tile = page.getByRole('link', { name: DATED_ALBUM_TILE })
 
     await holdOn({ page, target: coverOf(tile) })
 
@@ -72,7 +72,7 @@ test.describe('Holding a cover on a touch screen', () => {
   test('a short tap on the cover still opens the album', async ({ page }) => {
     await page.goto(collectionPath(COLLECTION_KINDS.albums))
 
-    await coverOf(page.getByRole('link', { name: ALBUM_TILE, exact: true })).tap()
+    await coverOf(page.getByRole('link', { name: DATED_ALBUM_TILE })).tap()
 
     await expect(page.getByRole('heading', { level: 1, name: album.title })).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)

@@ -5,6 +5,7 @@ import { SETTINGS_COPY } from '@raven/wren'
 import { AboutGroup } from '@/screens/settings/AboutGroup'
 import { AccountCard } from '@/screens/settings/AccountCard'
 import { AppearanceGroup } from '@/screens/settings/AppearanceGroup'
+import { DatesGroup } from '@/screens/settings/DatesGroup'
 import { DownloadsGroup, RemoveAllDownloads } from '@/screens/settings/DownloadsGroup'
 import { LibraryGroup } from '@/screens/settings/LibraryGroup'
 import { ServerGroup } from '@/screens/settings/ServerGroup'
@@ -24,6 +25,7 @@ const useStyles = themedStyles(() => ({
 // Settings' groups, each drawn once, which a layout arranges.
 type SettingsGroups = {
   account: ReactNode
+  dates: ReactNode
   server: ReactNode
   library: ReactNode
   appearance: ReactNode
@@ -40,6 +42,7 @@ function OneColumn({ groups }: SettingsLayoutProps) {
   return (
     <View style={styles.column}>
       {groups.account}
+      {groups.dates}
       {groups.server}
       {groups.library}
       {groups.appearance}
@@ -57,6 +60,7 @@ function TwoColumns({ groups }: SettingsLayoutProps) {
     <View style={styles.columns}>
       <View style={styles.half}>
         {groups.account}
+        {groups.dates}
         {groups.server}
         {groups.library}
         {groups.appearance}
@@ -77,9 +81,9 @@ const LAYOUTS = {
 } as const satisfies Record<FormFactor, ComponentType<SettingsLayoutProps>>
 
 /**
- * The account and Sign out, the server with its address and whether it answers, the music
- * library worn, the appearance, the downloads' quality, limit and use, Remove all downloads,
- * and which Wren this is.
+ * The account and Sign out, how it writes its dates, the server with its address and whether it
+ * answers, the music library worn, the appearance, the downloads' quality, limit and use, Remove
+ * all downloads, and which Wren this is.
  */
 export function Settings() {
   const styles = useStyles()
@@ -89,6 +93,7 @@ export function Settings() {
   const Layout = LAYOUTS[useFormFactor()]
   const groups = {
     account: <AccountCard />,
+    dates: <DatesGroup />,
     server: session !== null && <ServerGroup session={session} />,
     library: session !== null && <LibraryGroup session={session} />,
     appearance: <AppearanceGroup />,

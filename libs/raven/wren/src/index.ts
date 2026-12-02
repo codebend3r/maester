@@ -99,9 +99,11 @@ export {
 } from '@/library/segments'
 export {
   ALBUMS_ORDER_PARAM,
+  FIRST_ARTIST_ORDER,
   FIRST_LIST_ORDER,
   type ListOrder,
   RECENT_SERVER_SORTS,
+  artistAlbumsOf,
   openingAlbumsOrderOf,
   listOrderOf,
   matchingAlbums,
@@ -109,7 +111,6 @@ export {
   recentAlbums,
   sortedAlbums,
 } from '@/library/sorts'
-export { recentDateLineOf } from '@/library/recentDates'
 export { nextPageOf, tracksOfPages } from '@/nextPage'
 export {
   LYRIC_TONES,
@@ -215,6 +216,7 @@ export { TOP_RESULT_KINDS, type TopResult, topResultOf } from '@/search/topResul
 export { ART, BRAND, ON_PICTURE, type Palette, SUSPENSION, WREN_PALETTES } from '@/palettes'
 export {
   COVER_SIZE_OPTIONS,
+  DATE_FORMAT_CHOICES,
   HOME_RECENT_CHOICES,
   HOME_RECENT_TITLES,
   MUSIC_SORT_OPTIONS,

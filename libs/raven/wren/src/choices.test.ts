@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'bun:test'
 
-import { MUSIC_SORTS, MUSIC_SORT_LABELS } from '@raven/core'
+import { DATE_FORMATS, DATE_FORMAT_LABELS, MUSIC_SORTS, MUSIC_SORT_LABELS } from '@raven/core'
 
 import {
   COVER_SIZE_OPTIONS,
+  DATE_FORMAT_CHOICES,
   HOME_RECENT_CHOICES,
   HOME_RECENT_TITLES,
   MUSIC_SORT_OPTIONS,
@@ -44,6 +45,15 @@ describe('COVER_SIZE_OPTIONS', () => {
       { value: COVER_SIZES.medium, label: LIBRARY_PAGE_COPY.coverSizes.medium },
       { value: COVER_SIZES.large, label: LIBRARY_PAGE_COPY.coverSizes.large },
       { value: COVER_SIZES.extraLarge, label: LIBRARY_PAGE_COPY.coverSizes.extraLarge },
+    ])
+  })
+})
+
+describe('DATE_FORMAT_CHOICES', () => {
+  it('offers the month first, then the day first, each called by its own example', () => {
+    expect(DATE_FORMAT_CHOICES).toEqual([
+      { key: DATE_FORMATS.monthFirst, label: DATE_FORMAT_LABELS[DATE_FORMATS.monthFirst] },
+      { key: DATE_FORMATS.dayFirst, label: DATE_FORMAT_LABELS[DATE_FORMATS.dayFirst] },
     ])
   })
 })

@@ -54,6 +54,7 @@ export {
   serverLibrariesQuery,
   serverNamesQuery,
 } from '@/query/accountQueries'
+export { useDateFormat, useDateFormatSetting } from '@/query/useDateFormat'
 export { useHostPlayer, useHostServices, usePlayerServices } from '@/stores/playerServices'
 export { playerQueriesFor } from '@/lib/playerQueries'
 export { useTrackCues } from '@/lib/useTrackCues'

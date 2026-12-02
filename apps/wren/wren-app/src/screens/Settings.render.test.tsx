@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { AUDIO_BITRATES } from '@raven/core'
+import { AUDIO_BITRATES, DATE_FORMATS, DATE_FORMAT_LABELS } from '@raven/core'
 import type * as Native from '@raven/native'
 import { RAVEN_SERVER, RENAME_OUTCOMES } from '@raven/native/headless'
 import {
@@ -13,14 +13,14 @@ import {
   THEME_MODES,
   WREN_THEMES,
 } from '@raven/wren'
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library'
 import { Dimensions } from 'react-native'
 
 import { wrenVersion } from '@/about/version'
 import { DOWNLOAD_STATUSES, type DownloadEntry, downloadKeyOf } from '@/downloads/downloadEntries'
 import { useDownloads } from '@/downloads/downloadStore'
 import { queryClient } from '@/queryClient'
-import { useWrenAccount, accountServers, useActiveServer } from '@raven/wren-native'
+import { accountServers, useActiveServer, useToast, useWrenAccount } from '@raven/wren-native'
 import { WREN_ROUTES } from '@raven/wren-native/headless'
 import { DEFAULT_WREN_PREFS, useWrenPrefs } from '@/stores/wrenPrefs'
 import { PHONE_WINDOW } from '@/test/jestSetup'
@@ -172,6 +172,59 @@ describe('Settings', () => {
     await fireEvent(field, 'submitEditing')
     expect(await screen.findByText(SETTINGS_COPY.serverNameNoAccount)).toBeTruthy()
     rename.mockRestore()
+  })
+
+  describe('Dates', () => {
+    const DAY_FIRST = DATE_FORMAT_LABELS[DATE_FORMATS.dayFirst]
+    const MONTH_FIRST = DATE_FORMAT_LABELS[DATE_FORMATS.monthFirst]
+
+    const isChecked = (name: string): boolean =>
+      screen.getByRole('radio', { name }).props.accessibilityState?.checked ?? false
+
+    it('shows how the account writes its dates, and saves a change beside its other choices', async () => {
+      const read = jest.spyOn(accountServers, 'readPreferences').mockResolvedValue({
+        showPinServers: true,
+        dateFormat: DATE_FORMATS.monthFirst,
+      })
+      const written = jest
+        .spyOn(accountServers, 'setPreferences')
+        .mockImplementation(async (kept) => kept)
+      await openSettings()
+      expect(screen.getByRole('header', { name: SETTINGS_COPY.dates })).toBeTruthy()
+      expect(screen.getByLabelText(SETTINGS_COPY.dateFormat)).toBeTruthy()
+      expect(screen.getByText(SETTINGS_COPY.datesNote)).toBeTruthy()
+      await waitFor(() => expect(isChecked(MONTH_FIRST)).toBe(true))
+
+      await fireEvent.press(screen.getByRole('radio', { name: DAY_FIRST }))
+      await waitFor(() =>
+        expect(written).toHaveBeenCalledWith({
+          showPinServers: true,
+          dateFormat: DATE_FORMATS.dayFirst,
+        }),
+      )
+      await waitFor(() => expect(isChecked(DAY_FIRST)).toBe(true))
+      read.mockRestore()
+      written.mockRestore()
+    })
+
+    it('shows the choice kept, and goes back to it when a change is refused, saying so', async () => {
+      const read = jest.spyOn(accountServers, 'readPreferences').mockResolvedValue({
+        showPinServers: false,
+        dateFormat: DATE_FORMATS.dayFirst,
+      })
+      const written = jest
+        .spyOn(accountServers, 'setPreferences')
+        .mockRejectedValue(new Error('refused'))
+      await openSettings()
+      await waitFor(() => expect(isChecked(DAY_FIRST)).toBe(true))
+
+      await fireEvent.press(screen.getByRole('radio', { name: MONTH_FIRST }))
+      await waitFor(() => expect(useToast.getState().message).toBe(SETTINGS_COPY.dateFormatFailed))
+      expect(isChecked(DAY_FIRST)).toBe(true)
+      await act(() => useToast.getState().hide())
+      read.mockRestore()
+      written.mockRestore()
+    })
   })
 
   it('switches the music library worn', async () => {

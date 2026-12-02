@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
-import { type Account, MEMBER_STATUSES } from '@raven/core'
+import { type Account, DATE_FORMATS, DATE_FORMAT_LABELS, MEMBER_STATUSES } from '@raven/core'
 import {
   COLOR_SCHEMES,
   KIT_COPY,
@@ -18,6 +18,7 @@ import { api } from '@/lib/api'
 import type { AuthClient } from '@/lib/authClient'
 import { WREN_ROUTES } from '@/routes'
 import { Settings } from '@/screens/Settings/Settings'
+import { useToast } from '@/stores/toast'
 import { useWrenPrefs } from '@/stores/wrenPrefs'
 import { SIGNED_IN, fakeAuthClient, readyConfig } from '@/test/authClient'
 import { DESKTOP_SERVER, servedByDesktop } from '@/test/desktopHost'
@@ -271,6 +272,63 @@ describe('Settings', () => {
     expect(screen.getByText('L')).toBeInTheDocument()
     expect(document.querySelector('img[src^="data:"]')).toBeNull()
     read.mockRestore()
+  })
+
+  describe('Dates', () => {
+    const dayFirst = { name: DATE_FORMAT_LABELS[DATE_FORMATS.dayFirst] }
+    const monthFirst = { name: DATE_FORMAT_LABELS[DATE_FORMATS.monthFirst] }
+
+    const formats = () => screen.findByRole('radiogroup', { name: SETTINGS_COPY.dateFormat })
+
+    it('shows how the account writes its dates, and saves a change beside its other choices', async () => {
+      const account = accountDataFor(readyConfig)
+      const read = spyOn(account, 'readPreferences').mockResolvedValue({
+        showPinServers: true,
+        dateFormat: DATE_FORMATS.monthFirst,
+      })
+      const written = spyOn(account, 'setPreferences').mockImplementation(async (kept) => kept)
+      renderSignedIn()
+      expect(screen.getByRole('heading', { name: SETTINGS_COPY.dates })).toBeInTheDocument()
+      expect(screen.getByText(SETTINGS_COPY.datesNote)).toBeInTheDocument()
+      expect(within(await formats()).getByRole('radio', monthFirst)).toBeChecked()
+
+      await userEvent.click(within(await formats()).getByRole('radio', dayFirst))
+      await waitFor(() =>
+        expect(written).toHaveBeenCalledWith({
+          showPinServers: true,
+          dateFormat: DATE_FORMATS.dayFirst,
+        }),
+      )
+      expect(within(await formats()).getByRole('radio', dayFirst)).toBeChecked()
+      read.mockRestore()
+      written.mockRestore()
+    })
+
+    it('shows the choice kept, and goes back to it when a change is refused, saying so', async () => {
+      const account = accountDataFor(readyConfig)
+      const read = spyOn(account, 'readPreferences').mockResolvedValue({
+        showPinServers: false,
+        dateFormat: DATE_FORMATS.dayFirst,
+      })
+      const written = spyOn(account, 'setPreferences').mockRejectedValue(new Error('refused'))
+      renderSignedIn()
+      await waitFor(async () =>
+        expect(within(await formats()).getByRole('radio', dayFirst)).toBeChecked(),
+      )
+
+      await userEvent.click(within(await formats()).getByRole('radio', monthFirst))
+      await waitFor(() => expect(useToast.getState().message).toBe(SETTINGS_COPY.dateFormatFailed))
+      expect(within(await formats()).getByRole('radio', dayFirst)).toBeChecked()
+      useToast.getState().hide()
+      read.mockRestore()
+      written.mockRestore()
+    })
+
+    it('has no date format on a server with accounts off, where no account could keep it', () => {
+      renderOpen()
+      expect(screen.queryByRole('heading', { name: SETTINGS_COPY.dates })).toBeNull()
+      expect(screen.queryByRole('radiogroup', { name: SETTINGS_COPY.dateFormat })).toBeNull()
+    })
   })
 
   it('has nothing of the downloads or the cellular stream', () => {

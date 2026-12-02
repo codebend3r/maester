@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 
 import { Grid } from '@/layouts'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
+import { useDateFormat } from '@/queries/accountPreferences'
 import type { ShelfCard } from '@/queries/cards'
 import { favouriteSectionsOf } from '@/queries/favouriteCards'
 import { showArtIdsOf } from '@/queries/showArt'
@@ -23,6 +24,7 @@ const ServerFavourites = ({ session }: ServerFavouritesProps) => {
   const albums = useQuery(queries.favouriteAlbumsQuery)
   const artists = useQuery(queries.favouriteArtistsQuery)
   const pictures = usePictures({ server, api })
+  const format = useDateFormat()
   const arts = useShowArts({
     queries,
     ids: [...(titles.data ?? []).map(({ id }) => id), ...showArtIdsOf(videos.data ?? [])],
@@ -41,6 +43,7 @@ const ServerFavourites = ({ session }: ServerFavouritesProps) => {
           arts,
           api,
           headersFor: pictures.headersFor,
+          format,
         })
   const count = sections.reduce((total, { cards }) => total + cards.length, 0)
   const failure = reads.find((read) => read.error !== null)?.error ?? null

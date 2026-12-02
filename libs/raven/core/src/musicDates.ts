@@ -1,3 +1,7 @@
+import type { AlbumSummary } from '@/contract/music'
+import { type DateFormat, formatCalendarDate, formatMomentDay } from '@/dateFormats'
+import { MUSIC_SORTS, type MusicSort } from '@/musicListQuery'
+
 // The phonograph's year: no recording was released before it, so an earlier year is a bad tag.
 export const EARLIEST_RELEASE_YEAR = 1877
 
@@ -27,10 +31,21 @@ export const releaseDateOf = (value: unknown): string | null => {
   return day <= lastDay ? date : null
 }
 
-type AlbumDateLabelProps = { releaseDate: string | null; year: number | null }
+type AlbumDateLabelProps = Pick<AlbumSummary, 'releaseDate' | 'year'> & {
+  // How the account writes dates; left out, the long "October 29, 1982" a details page reads.
+  format?: DateFormat
+}
 
-export const albumDateLabel = ({ releaseDate, year }: AlbumDateLabelProps): string | null => {
-  if (releaseDate !== null) return formatReleaseDate(releaseDate)
+export const albumDateLabel = ({
+  releaseDate,
+  year,
+  format,
+}: AlbumDateLabelProps): string | null => {
+  if (releaseDate !== null) {
+    return format === undefined
+      ? formatReleaseDate(releaseDate)
+      : formatCalendarDate({ value: releaseDate, format })
+  }
   const known = releaseYearOf(year)
   return known === null ? null : String(known)
 }
@@ -54,4 +69,33 @@ export const formatReleaseDate = (value: string): string => {
   if (value.length === 4) return value
   const format = value.length === 10 ? RELEASE_DAY : RELEASE_MONTH
   return format.format(new Date(`${value.padEnd(10, '-01')}T00:00:00Z`))
+}
+
+// The moment each date sort orders an album by; a sort left out orders by no date of its own.
+const SORTED_MOMENTS = {
+  [MUSIC_SORTS.added]: (album) => album.addedAt,
+  [MUSIC_SORTS.played]: (album) => album.playedAt ?? null,
+  [MUSIC_SORTS.modified]: (album) => album.modifiedAt ?? null,
+} as const satisfies Partial<Record<MusicSort, (album: AlbumSummary) => string | null>>
+
+type DateSort = keyof typeof SORTED_MOMENTS
+
+const isDateSort = (sort: MusicSort): sort is DateSort => sort in SORTED_MOMENTS
+
+type AlbumCardDateProps = {
+  album: AlbumSummary
+  // The order the album's list is in.
+  sort: MusicSort
+  format: DateFormat
+}
+
+/**
+ * The date an album's card shows, and nothing but the date: the day it was added, last played or
+ * last changed while its list is sorted by that, null for one never played, and the day it came
+ * out in any other order.
+ */
+export const albumCardDate = ({ album, sort, format }: AlbumCardDateProps): string | null => {
+  if (!isDateSort(sort)) return albumDateLabel({ ...album, format })
+  const moment = SORTED_MOMENTS[sort](album)
+  return moment === null ? null : formatMomentDay({ value: moment, format })
 }

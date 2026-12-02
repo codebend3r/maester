@@ -1,17 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  ARTIST_ALBUM_SORT,
   QUEUE_SOURCE_KINDS,
   RADIO_SEED_KINDS,
   type AlbumSummary,
   type ArtistDetails,
   routeState,
+  sortedAlbums,
+  albumOrderingOf,
+  reversedDirection,
 } from '@raven/core'
 import { Button } from '@raven/ui'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { useAudioQueue } from '@raven/ui/headless'
 import { AlbumGrid, AlbumGridSkeleton } from '@/components/AlbumGrid/AlbumGrid'
 import { BackButton } from '@/components/BackButton/BackButton'
 import { FavouriteButton } from '@/components/FavouriteButton/FavouriteButton'
+import { MusicSortPicker } from '@/components/MusicSortPicker/MusicSortPicker'
 import { RouteView } from '@/components/RouteState/RouteState'
 import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
 import { Bone } from '@/components/Skeleton/Skeleton'
@@ -32,18 +37,25 @@ type PlayAlbumsProps = { albums: readonly AlbumSummary[]; isShuffled: boolean }
 const hasTracks = (albums: readonly AlbumSummary[]): boolean =>
   albums.some((album) => album.trackCount > 0)
 
-// The page once its artist is known: the name and counts, their albums, and the albums of others they appear on.
+/**
+ * The page once its artist is known: the name and counts, their albums, and the albums of others
+ * they appear on, both in the one order picked here, which opens latest released first and is
+ * not kept between visits.
+ */
 const ArtistView = ({ details }: ArtistViewProps) => {
   const titleId = useId()
   const albumsId = useId()
   const appearsId = useId()
-  const { artist, albums, appearsOn } = details
+  const { artist } = details
+  const [ordering, setOrdering] = useState(() => albumOrderingOf(ARTIST_ALBUM_SORT))
+  const albums = sortedAlbums({ albums: details.albums, ...ordering })
+  const appearsOn = sortedAlbums({ albums: details.appearsOn, ...ordering })
   const favourite = useArtistFavourite({ artistId: artist.id })
   const links = useMusicLinks()
   const queryClient = useQueryClient()
   const playTracks = useAudioQueue((store) => store.playTracks)
   const source = { kind: QUEUE_SOURCE_KINDS.artist, id: artist.id }
-  // The albums' tracks are read only when one of the buttons asks for them, in the albums' order.
+  // The albums' tracks are read only when one of the buttons asks for them, in the order shown.
   const play = useMutation({
     mutationFn: async ({ albums: chosen, isShuffled }: PlayAlbumsProps) => {
       const read = await Promise.all(chosen.map(({ id }) => queryClient.fetchQuery(albumQuery(id))))
@@ -105,16 +117,28 @@ const ArtistView = ({ details }: ArtistViewProps) => {
           </p>
         )}
       </header>
+      {all.length > 0 && (
+        <div className={styles.sorting}>
+          <MusicSortPicker
+            sort={ordering.sort}
+            order={ordering.order}
+            onSort={(sort) => setOrdering(albumOrderingOf(sort))}
+            onReverse={() =>
+              setOrdering((current) => ({ ...current, order: reversedDirection(current.order) }))
+            }
+          />
+        </div>
+      )}
       {albums.length > 0 && (
         <section className={styles.section} aria-labelledby={albumsId}>
           <SectionHeading id={albumsId}>{COMMON_COPY.albums}</SectionHeading>
-          <AlbumGrid albums={albums} />
+          <AlbumGrid albums={albums} sort={ordering.sort} />
         </section>
       )}
       {appearsOn.length > 0 && (
         <section className={styles.section} aria-labelledby={appearsId}>
           <SectionHeading id={appearsId}>{ARTIST_COPY.appearsOn}</SectionHeading>
-          <AlbumGrid albums={appearsOn} />
+          <AlbumGrid albums={appearsOn} sort={ordering.sort} />
         </section>
       )}
       {albums.length === 0 && appearsOn.length === 0 && (
