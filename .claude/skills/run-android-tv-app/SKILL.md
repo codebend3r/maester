@@ -24,7 +24,7 @@ ADB="$ANDROID_HOME/platform-tools/adb"
 | A real TV on a LAN server over plain http | `APP_VARIANT=development bun run app:build:android-tv`                                                       |
 | The e2e flows (fixture server)            | `APP_VARIANT=development EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=http://127.0.0.1:8490 bun run app:build:android-tv` |
 
-For a sign-in that opens filled in, the user puts `EXPO_PUBLIC_RAVEN_TEST_EMAIL` and `EXPO_PUBLIC_RAVEN_TEST_PASSWORD` in the app's gitignored `apps/raven/app/.env.test-account` themselves; never ask for or type their password. Build it with `bun run build:android-tv:test-account` from `apps/raven/app`: only that script reads the file (Nx and Expo never load it), and it is no Nx target, so the APK, which then holds the password, is never cached locally or in Nx Cloud. Never share that APK.
+For a sign-in that opens filled in, the user puts `EXPO_PUBLIC_RAVEN_TEST_EMAIL` and `EXPO_PUBLIC_RAVEN_TEST_PASSWORD` in the app's gitignored `apps/raven/app/.env.test-account` themselves; never ask for or type their password. Build it with `bun run build:android-tv:test-account` from `apps/raven/app`: only that script reads the file (Nx and Expo never load it), and it is no Nx target, so the APK, which then holds the password, is never cached locally or in the Nx remote cache. Never share that APK.
 
 The APK lands at `apps/raven/app/android/app/build/outputs/apk/release/app-release.apk`. A cold build takes about 20 minutes. Nx keys the cache on both variables, so switching between rows restores the right APK.
 

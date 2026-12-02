@@ -22,6 +22,16 @@ INSTALL_JOBS = {
     "install-windows": "windows-2025",
 }
 INSTALL_ACTION = "./.github/actions/bun-install"
+NX_CACHE_ACTION = "./.github/actions/nx-remote-cache"
+# Each workflow whose jobs run Nx, and its jobs that check the repo out but run no Nx.
+NO_NX_JOBS = {
+    PULL_REQUEST: set(INSTALL_JOBS),
+    MAIN: {"select"},
+    "app-caches.yml": {"android-avd"},
+    "desktop-release.yml": {"publish", "homebrew"},
+    "device-release.yml": set(),
+    "sparrow-evals.yml": set(),
+}
 
 SELECT_SCRIPT = "python3 scripts/select_native_checks.py"
 GROUPS = ("app", "music", "desktop")
@@ -377,13 +387,40 @@ def test_native_jobs_select_and_plan_their_groups_once():
 
 
 @pytest.mark.parametrize("name", [PULL_REQUEST, MAIN])
-def test_every_job_reads_and_fills_nx_cloud_s_cache(name: str):
+def test_every_job_reads_and_fills_the_nx_remote_cache(name: str):
     workflow = load_workflow(name)
     # Set once for the whole workflow, so no job, a new one included, builds without it.
-    assert workflow["env"]["NX_CLOUD_ACCESS_TOKEN"] == "${{ secrets.NX_CLOUD_ACCESS_TOKEN }}"
-    assert all(
-        "NX_CLOUD_ACCESS_TOKEN" not in job.get("env", {}) for job in workflow["jobs"].values()
-    )
+    assert workflow["env"]["NX_CACHE_URL"] == "${{ vars.NX_CACHE_URL }}"
+    assert workflow["env"]["NX_CACHE_TOKEN"] == "${{ secrets.NX_CACHE_TOKEN }}"
+    assert all("NX_CACHE_TOKEN" not in job.get("env", {}) for job in workflow["jobs"].values())
+
+
+@pytest.mark.parametrize("name", sorted(NO_NX_JOBS))
+def test_every_nx_job_checks_the_remote_cache_right_after_its_checkout(name: str):
+    # Nx fails a run whose remote cache is unreachable, so each job that runs Nx asks first,
+    # before any step that could start Nx. A job that runs no Nx skips it.
+    jobs = load_workflow(name)["jobs"]
+    for job_id, job in jobs.items():
+        steps = job.get("steps", [])
+        checkouts = [
+            index
+            for index, step in enumerate(steps)
+            if step.get("uses", "").startswith("actions/checkout@")
+            and "repository" not in step.get("with", {})
+        ]
+        if not checkouts or job_id in NO_NX_JOBS[name]:
+            continue
+        after = steps[checkouts[0] + 1] if checkouts[0] + 1 < len(steps) else {}
+        assert after.get("uses") == NX_CACHE_ACTION, f"{name} {job_id}"
+        assert all(step.get("uses") != NX_CACHE_ACTION for step in steps[: checkouts[0]])
+
+
+def test_nx_cloud_is_gone():
+    # Nx turns to Nx Cloud whenever nx.json names a workspace or the env holds its token, and
+    # then never reads the self-hosted cache.
+    assert "nxCloudId" not in json.loads((ROOT / "nx.json").read_text())
+    files = [*WORKFLOWS.glob("*.yml"), *ACTIONS.glob("*/action.yml")]
+    assert all("NX_CLOUD" not in path.read_text() for path in files)
 
 
 @pytest.mark.parametrize("name", [PULL_REQUEST, MAIN])
@@ -495,9 +532,10 @@ def test_every_native_job_cancels_a_failing_pull_request_run(job_name: str):
 @pytest.mark.parametrize(("job_name", "action"), sorted(JOB_ACTIONS.items()))
 def test_each_native_job_s_steps_live_in_an_action(job_name: str, action: str):
     job = load_workflow(PULL_REQUEST)["jobs"][job_name]
-    # A checkout, the action, and the cancel.
+    # A checkout, the Nx remote cache, the action, and the cancel.
     assert [step.get("uses") for step in job["steps"]] == [
         "actions/checkout@v7",
+        NX_CACHE_ACTION,
         f"./.github/actions/{action}",
         None,
     ]
@@ -606,13 +644,19 @@ def test_the_mac_s_tests_run_with_its_build_and_its_suite_waits_for_main():
         "build-run-id": "${{ github.run_id }}",
         "build-sha": NATIVE_SHA,
     }
-    # Main's suite reads the handoff from whichever run holds it.
+    # Main's suite reads the handoff from whichever run holds it, and builds libmpv cold when the
+    # cache has no entry, so it asks for the toolchain.
     assert action_step(e2e, "raven-mac-playback")["with"] == {
         "target": "e2e",
+        "builds-native": "true",
         "build-run-id": "${{ needs.select.outputs.desktop_run }}",
         "build-sha": "${{ needs.select.outputs.desktop_sha }}",
     }
     steps = load_action("raven-mac-playback")["runs"]["steps"]
+    toolchain = next(
+        step for step in steps if step.get("uses") == "./.github/actions/raven-native-toolchain"
+    )
+    assert toolchain["if"] == "inputs.builds-native == 'true'"
     download = next(step for step in steps if step.get("uses") == "actions/download-artifact@v8")
     assert download["with"] == {
         "name": "raven-native-handoff-${{ inputs.build-sha }}",
@@ -743,9 +787,10 @@ def test_every_remote_test_build_caches_what_its_pack_step_reads():
 
 
 def test_each_device_s_flows_are_a_target_of_their_own():
-    # Nx Cloud restores a target's pass by its inputs, which a device shares with every other
-    # device of its app, so two jobs running one target would test one device and restore the
-    # other. A simulator and an emulator each get their own name too, and their own logs.
+    # The Nx remote cache restores a target's pass by its inputs, which a device shares with
+    # every other device of its app, so two jobs running one target would test one device and
+    # restore the other. A simulator and an emulator each get their own name too, and their own
+    # logs.
     jobs = load_workflow(MAIN)["jobs"]
     envs = [jobs[f"e2e-{device}"]["env"] for device in E2E_NAMES]
     for setting in ("APP_FLOWS", "APP_LOGS"):

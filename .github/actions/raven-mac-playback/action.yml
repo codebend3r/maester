@@ -5,7 +5,7 @@ description: >-
 
 # Shared by 🧪 Test Raven Mac player (pull-request-checks.yml) and by main's
 # Playwright suite (e2e-tests.yml). It selects the native build's Xcode, which the cached
-# results are keyed on; the workflow sets NX_CLOUD_ACCESS_TOKEN.
+# results are keyed on; the job's nx-remote-cache step sets Nx's cache.
 inputs:
   target:
     description: The desktop check to run, the root script's name after `desktop:`.
@@ -16,12 +16,22 @@ inputs:
   build-sha:
     description: The commit the native handoff is named for.
     required: true
+  builds-native:
+    description: >-
+      Whether the check's Nx tasks depend on the libmpv source build, which a cache that is down
+      or has no entry makes this job run cold.
+    required: false
+    default: 'false'
 
 runs:
   using: composite
   steps:
     - name: 🛠️ Xcode
       uses: ./.github/actions/raven-xcode
+
+    - name: 🛠️ Prepare disposable native toolchain
+      if: inputs.builds-native == 'true'
+      uses: ./.github/actions/raven-native-toolchain
 
     - name: 🍞 Set up Bun
       uses: oven-sh/setup-bun@v2

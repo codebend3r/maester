@@ -5,7 +5,7 @@ description: >-
   uploads the resources as an artifact named for the commit.
 
 # The 🎬 Build Raven Windows native job of pull-request-checks.yml.
-# The workflow sets NX_CLOUD_ACCESS_TOKEN in its env, which every step here inherits.
+# The job's nx-remote-cache step points Nx at the cache for every step here.
 inputs:
   sha:
     description: The commit the artifact is named for.

@@ -47,9 +47,10 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      # Nx Cloud's remote cache. A release's version is new, so its first build always runs
-      # and is stored; a rerun of the same tag restores the APK instead of building it again.
-      NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
+      # The Nx remote cache. A release's version is new, so its first build always runs and is
+      # stored; a rerun of the same tag restores the APK instead of building it again.
+      NX_CACHE_URL: ${{ vars.NX_CACHE_URL }}
+      NX_CACHE_TOKEN: ${{ secrets.NX_CACHE_TOKEN }}
     strategy:
       # One APK failing still ships the others.
       fail-fast: false
@@ -84,6 +85,9 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
+
+      - name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
 
       - name: 🏷️ Check the tag
         uses: ./.github/actions/check-release-tag
@@ -152,12 +156,16 @@ jobs:
     # Two Release builds of React Native for two ABIs, one after the other.
     timeout-minutes: 120
     env:
-      NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
+      NX_CACHE_URL: ${{ vars.NX_CACHE_URL }}
+      NX_CACHE_TOKEN: ${{ secrets.NX_CACHE_TOKEN }}
     steps:
       - name: 📥 Checkout the tag
         uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
+
+      - name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
 
       - name: 🏷️ Check the tag
         uses: ./.github/actions/check-release-tag

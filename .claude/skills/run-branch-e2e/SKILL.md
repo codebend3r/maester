@@ -1,14 +1,29 @@
 ---
 name: run-branch-e2e
 description: >-
-  Use when the 🎬 E2E Tests workflow (`.github/workflows/e2e-tests.yml`) should run on GitHub for a branch before it merges, instead of only after a push to main: "run the e2e workflow on this branch", "run the e2e tests from this branch", "test this PR end to end on CI", "make sure every e2e passes before I merge", "dispatch e2e-tests.yml for <branch>". Targets any branch with an open pull request. Covers the temporary manual trigger the branch needs and its removal afterwards, waiting for the pull request checks to build the apps, starting the run, reporting each job as it lands, the known flakes, and fixing failures until every job passes.
+  Use when the 🎬 E2E Tests workflow (`.github/workflows/e2e-tests.yml`) should run on GitHub for a branch before it merges, instead of only after a push to main: "run the e2e workflow on this branch", "run the e2e tests from this branch", "test this PR end to end on CI", "make sure every e2e passes before I merge", "dispatch e2e-tests.yml for <branch>". Targets any branch with an open pull request. Covers the temporary manual trigger the branch needs and its removal afterwards, waiting for the pull request checks to build the apps, starting the run, reporting each job as it lands, the known flakes and the jobs that never got a runner, and the loop that is the point of it: fix each real failure locally, push, wait for the builds and run again, unattended for hours, until one run has every job green.
 ---
 
 # Run the E2E workflow on a branch
 
 `e2e-tests.yml` runs on a push to main and nowhere else. Its device, desktop and Wren suites build nothing: they download the apps a pull request's checks run (`pull-request-checks.yml`) built for its head commit. To test a branch end to end before it merges, the branch gets a **temporary** manual trigger, its own pull request checks build the apps, and a manual run reads those builds. Once every job passes, the trigger comes out again, so main keeps running the workflow only on merges.
 
-Invoking this skill is permission to add and later drop the temporary commit, to force-push the branch, and to start the workflow by hand. It is never permission to touch main.
+Invoking this skill is permission to add and later drop the temporary commit, to force-push the branch, to start the workflow by hand, to rerun its jobs, and to fix what fails and push the fix, as many times as it takes. It is never permission to touch main.
+
+## The loop
+
+This skill is a loop, and it ends only when one run has every job green. The user starts it and walks away, for hours if that is what it takes:
+
+1. Wait for the pull request checks of the head commit (section 3).
+2. Start the run and watch it to its end (sections 4 and 5).
+3. Every job passed: take the trigger out (section 7), report, done.
+4. Anything else: read each job that did not pass (section 6). Rerun what never ran or flaked; fix what is real, locally, prove the fix with the suite's local twin, push, and go back to 1.
+
+Keep going without asking. A red job, a cancelled job, a flake, a fix that did not work and a tenth round are all the loop's own business, never a reason to stop or to ask the user what to do. Never end a turn with the run unfinished and nothing armed to wake you: a `Monitor` on the run, a background `watch-ci.sh`, or a `ScheduleWakeup` when the only thing to do is wait (runners that are not coming, a GitHub outage).
+
+Stop and ask only for what the loop cannot give itself: a decision that belongs to the user (the fix would change what the product does, or drop a test), something the skill does not permit (main, a secret, a repository setting), or a failure that three different fixes have not moved, with what each one tried.
+
+Keep a ledger in the scratchpad (`<scratch>/e2e-loop.md`): each round's head commit, run id and attempt, each job that did not pass, what it was and what was done. Context gets summarized over a long loop; the ledger is what the next round reads, and what the final report is written from.
 
 ## 1. Preflight
 
@@ -30,6 +45,8 @@ The branch can run the workflow by hand when both of these hold:
 grep -n '^  workflow_dispatch:' .github/workflows/e2e-tests.yml
 grep -n 'workflow_dispatch)' scripts/find_pr_builds.sh
 ```
+
+When `origin/main` already carries both (`git show origin/main:.github/workflows/e2e-tests.yml | grep workflow_dispatch`), the trigger is not temporary: skip this section, and section 7 has nothing to take out.
 
 When either is missing, add it as one commit of its own on top of the branch, `MAE: temporary: run the E2E workflow by hand on this branch`, so it drops cleanly at the end:
 
@@ -91,9 +108,11 @@ done
 
 Tell the user about every event as it arrives, with a table of passed, running, queued and failed jobs every few events. The longest suites (iPhone and iPad) take about 25 minutes.
 
-## 6. A failed job
+A `Monitor` expires after 30 minutes: arm it again while the run is unfinished. After a rerun, `gh run view` answers with the old attempt for a few seconds, so a watch armed at once reports the old results and exits. Make the watch wait for the new attempt, `[ "$(jq -r .attempt <<<"$s")" -ge <n> ] || { sleep 30; continue; }` with `attempt` added to `--json`, and trust a job's result only when its `startedAt` is later than the rerun.
 
-Read the failure before calling it anything:
+## 6. A job that did not pass
+
+`RUN DONE` with anything but `success` is the loop's next round, not its end. Read every job that did not pass before calling it anything, a cancelled one included:
 
 ```bash
 gh api --allow-escape-sequences "repos/codebend3r/maester/actions/jobs/<job id>/logs" | sed 's/\x1b\[[0-9;]*m//g' > "<scratch>/job.log"
@@ -109,8 +128,23 @@ Maestro's artifacts hold a screenshot and the view hierarchy of each failed step
 | `smoke:packaged` quit timeout, or a dpad flow that pressed Down before focus landed | Known CI flakes | Rerun once                                           |
 | A test or flow failing on what the branch changed                                   | Real            | Fix it                                               |
 | The same job failing the same way after a rerun                                     | Real            | Fix it                                               |
+| `cancelled` with no runner name and no steps, about 15 minutes after it queued      | Never ran       | Rerun; it does not count as the flake's one rerun    |
+| `cancelled` at the job's `timeout-minutes`, with no flow reported failed            | Slow or hung    | Rerun once; a second timeout is real                 |
 
-A fix goes into the branch's own commit, under the temporary one: commit it with `git commit --fixup=<the branch's commit>`, then `GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash origin/main`, which keeps the temporary commit on top. Run the failing suite's local twin (the `run-all-e2e` skill lists each), the affected projects' checks and `bun run affected`, push with `git push --force-with-lease origin "HEAD:refs/heads/$branch"`, then go back to step 3: a new head needs its own pull request builds and a new run.
+A job that never ran has no log (`BlobNotFound`); `gh api repos/codebend3r/maester/actions/jobs/<job id> --jq '{runner_name,steps:(.steps|length)}'` shows the empty runner and zero steps. GitHub hands out few `macos-26` runners at a time, so the last macOS jobs in line get cancelled in the queue. Rerun them once the run has ended, and when they are cancelled the same way again, wait 20 minutes with a `ScheduleWakeup` and rerun, for as long as it takes: nothing has been tested yet, so there is nothing to fix.
+
+`gh run rerun <run id> --failed` reruns the cancelled jobs too, works only once the whole run has completed, and sometimes answers `HTTP 502`: check that `gh run view <run id> --json attempt` went up, and send it again when it did not.
+
+### Fixing a real failure
+
+1. Find the cause in the job's log and artifacts, with the `superpowers:systematic-debugging` skill. The cause, not the symptom: never lengthen a timeout, add a retry or loosen an assertion to get past a failure the branch caused.
+2. Reproduce it with the suite's local twin (the `run-all-e2e` skill lists each: `run-ios-e2e`, `run-android-e2e`, `run-tvos-e2e`, `run-android-tv-e2e`, `run-desktop-e2e` and the web suites' Nx targets). A failure that will not reproduce locally is still real after its one rerun: fix it from the CI artifacts.
+3. Fix it, and run the local twin until it passes. Then the affected projects' checks and `bun run affected`.
+4. The fix goes into the branch's own commit, under the temporary one: commit it with `git commit --fixup=<the branch's commit>`, then `GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash origin/main`, which keeps the temporary commit on top.
+5. Push with `git push --force-with-lease origin "HEAD:refs/heads/$branch"`. Never skip the hooks; what they report is fixed too.
+6. Write the round in the ledger, then go back to section 3: a new head needs its own pull request builds and a new run. Every suite runs again, since a fix for one can break another.
+
+Several jobs failing in one run are all fixed before the push, so a round costs one build, not one per failure.
 
 ## 7. All green: take the trigger out
 
@@ -129,7 +163,10 @@ When the trigger was put in the branch's own commit instead (no separate tempora
 - Leave the manual trigger on the branch after the run passes, or merge it into main.
 - Put a fix into the temporary commit, or skip a hook to push.
 - Rerun a real failure until it passes: one rerun for a flake, and a repeat is real.
+- Stop, or ask what to do, because a run failed or a job was cancelled: read it, rerun or fix it, and go round again.
+- End a turn mid-loop with nothing armed to wake you.
+- Call the loop done on anything less than one run with every job green on the branch's final commit.
 
 ## Report
 
-The run's URL, each job's result as it came, the flakes rerun, each real failure with its cause and fix, the final run that passed, and the commit the branch ended on with the trigger gone.
+From the ledger: each round's run URL and head commit, each job's result as it came, the flakes and the never-ran jobs rerun, each real failure with its cause and fix, the final run that passed, and the commit the branch ended on with the trigger gone.

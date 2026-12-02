@@ -1,0 +1,34 @@
+name: 🗄️ Nx remote cache
+description: >-
+  Points Nx at the remote cache on Balerion when it answers, so every later step reads and fills
+  it, and leaves Nx on the runner's own cache when it does not. Runs right after the checkout.
+
+# Nx fails the whole run when its remote cache is unreachable, so a down NAS, router or ISP
+# would turn every check red. This asks first, with a five second limit, and hands Nx the cache
+# only when it answers; otherwise the job runs uncached and says so. A cache that goes away in
+# the middle of a job still fails it.
+#
+# A composite action reads no secrets, so the workflow's env carries NX_CACHE_URL (a repository
+# variable) and NX_CACHE_TOKEN (a secret). Nx reads neither name: only what this writes to
+# GITHUB_ENV turns the cache on. A fork's pull request gets neither and caches on the runner.
+runs:
+  using: composite
+  steps:
+    - name: 🗄️ Check the Nx remote cache
+      shell: bash
+      run: |
+        if [ -z "${NX_CACHE_URL:-}" ] || [ -z "${NX_CACHE_TOKEN:-}" ]; then
+          echo "::notice title=Nx remote cache::Not configured here; Nx caches on this runner alone."
+          exit 0
+        fi
+        status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 \
+          --header "Authorization: Bearer $NX_CACHE_TOKEN" "$NX_CACHE_URL/v1/cache/probe") || status=000
+        if [ "$status" != 404 ] && [ "$status" != 200 ]; then
+          echo "::warning title=Nx remote cache::$NX_CACHE_URL answered $status; this job runs uncached."
+          exit 0
+        fi
+        {
+          echo "NX_SELF_HOSTED_REMOTE_CACHE_SERVER=$NX_CACHE_URL"
+          echo "NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN=$NX_CACHE_TOKEN"
+        } >> "$GITHUB_ENV"
+        echo "Nx reads and fills the remote cache at $NX_CACHE_URL."

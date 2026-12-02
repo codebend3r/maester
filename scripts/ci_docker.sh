@@ -3,7 +3,7 @@
 # 24.04 container, so a failure that only shows on CI (a Linux-only path, a
 # missing tool, a cold cache) reproduces here. The working tree is copied in,
 # minus whatever .gitignore skips, and installed fresh, so the host's macOS
-# node_modules and Nx cache never leak in. Nx Cloud is off, as it is for a
+# node_modules and Nx cache never leak in. No remote cache is set, as for a
 # fork's PR.
 #
 #   bun run ci:docker                      all steps
@@ -30,7 +30,6 @@ docker run --rm \
   --platform "$PLATFORM" \
   --volume "$PWD:/src:ro" \
   --env CI=true \
-  --env NX_NO_CLOUD=true \
   --env UV_FROZEN=1 \
   "$IMAGE" \
   bash -euo pipefail -c '

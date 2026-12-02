@@ -1,0 +1,47 @@
+# Nx's self-hosted remote cache (README.md beside this file). Nx asks for GET and PUT on
+# /v1/cache/<hash>, each with the bearer token. An entry is written once and never replaced,
+# so a PUT of a hash that exists answers 409 and keeps what was there.
+{
+	order webdav before file_server
+	# The certificate comes over Porkbun's DNS API, so no plain-HTTP port is ever opened.
+	auto_https disable_redirects
+	acme_dns porkbun {
+		api_key {env.PORKBUN_API_KEY}
+		api_secret_key {env.PORKBUN_SECRET_API_KEY}
+	}
+}
+
+{$NX_CACHE_ADDRESS:nx.maester.tv:8445} {
+	# `route` keeps the token check first: Caddy otherwise orders `handle` before `respond`,
+	# and serves an entry to a request with no token.
+	route {
+		# Nx's client refuses a 401 that is not plain text.
+		@unauthorized not header Authorization "Bearer {env.NX_CACHE_TOKEN}"
+		header @unauthorized Content-Type text/plain
+		respond @unauthorized "Unauthorized" 401
+
+		# Each entry is one file, /cache/<hash>, so the folder needs no subfolders: WebDAV
+		# answers 409 to a PUT whose parent folder is missing.
+		@entry path_regexp ^/v1/cache/[A-Za-z0-9_-]+$
+		handle @entry {
+			root * /cache
+			uri strip_prefix /v1/cache
+
+			@read method GET HEAD
+			handle @read {
+				file_server
+			}
+
+			@write method PUT
+			handle @write {
+				@exists file
+				respond @exists "Exists" 409
+				webdav
+			}
+
+			respond 405
+		}
+
+		respond 404
+	}
+}

@@ -1,0 +1,29 @@
+# The Nx remote cache on Balerion, there as /volume1/docker/nx-cache/docker-compose.yml beside
+# this folder's Dockerfile and Caddyfile and an .env made from .env.example (README.md).
+services:
+  cache:
+    build: .
+    image: nx-cache:local
+    container_name: nx-cache
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - '8445:8445'
+    volumes:
+      - ./cache:/cache
+      # Caddy's certificate and ACME account, kept so a restart does not ask for a new one.
+      - ./caddy:/data
+
+  # An entry nothing has written for two weeks goes, so the folder stays the size of what CI
+  # still asks for. A task whose entry went runs once and stores it again.
+  prune:
+    image: alpine:3.22
+    container_name: nx-cache-prune
+    restart: unless-stopped
+    volumes:
+      - ./cache:/cache
+    command:
+      - sh
+      - -c
+      - 'while true; do find /cache -type f -mtime +14 -delete; sleep 86400; done'

@@ -1,7 +1,7 @@
 name: 🧪 Pull request checks
 
 # Every pull request, into any base branch: runs when it opens or reopens and on each push to its
-# branch. Every check runs on every project, and Nx Cloud's remote cache restores whatever an
+# branch. Every check runs on every project, and the Nx remote cache restores whatever an
 # earlier run already finished. Each runner OS installs the dependencies once, in a job of its
 # own, and every other job on that OS restores that install (the bun-install action; a Windows
 # job restores Bun's downloads and installs from them, since its links do not cache). Once the
@@ -18,10 +18,12 @@ permissions:
   contents: read
 
 env:
-  # Nx Cloud's remote cache, for every job: each reads and fills it, so a task any job or any
-  # earlier run finished is restored, not run again. A fork's pull request gets no secret, and
-  # its Nx caches on the runner alone.
-  NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
+  # The Nx remote cache on Balerion, for every job: each reads and fills it, so a task any job or
+  # any earlier run finished is restored, not run again. The nx-remote-cache step after each
+  # checkout hands it to Nx only when it answers (scripts/nx-cache/README.md). A fork's pull
+  # request gets no secret, and its Nx caches on the runner alone.
+  NX_CACHE_URL: ${{ vars.NX_CACHE_URL }}
+  NX_CACHE_TOKEN: ${{ secrets.NX_CACHE_TOKEN }}
   # raven's device app loads babel.config.ts through Node's own type stripping, which
   # needs Node 22.18 or newer, wherever Metro runs. `test_native_ci.py` holds every workflow
   # to the same version.
@@ -114,7 +116,7 @@ jobs:
           # it: the sign-in page, and Home against the server's Lighthouse fixture, which encodes
           # its pictures, clips and tracks with ffmpeg. Fails below the floors in the app's
           # lighthouserc.json. One app a runner, so the two never share a Chrome, each through its
-          # root script, whose Nx target Nx Cloud caches.
+          # root script, whose Nx target the remote cache keeps.
           - name: 🔦 Lighthouse Raven web
             target: lighthouse
             script: raven:web:lighthouse
@@ -135,7 +137,7 @@ jobs:
           # Each web app's Playwright suite in Google Chrome, against the server's fixture: the
           # end to end suites cheap enough to hold a pull request to, where main's run alone let a
           # stale test merge and fail every push after it. One app a runner, each through its root
-          # script, whose Nx target Nx Cloud restores while the app and the server are unchanged.
+          # script, whose Nx target the remote cache restores while the app and the server are unchanged.
           - name: 🌐 E2E Raven web
             target: e2e:browser
             script: web:e2e
@@ -178,6 +180,9 @@ jobs:
       # The PR's merge commit with its base, which is what lands if it merges.
       - name: 📥 Checkout
         uses: actions/checkout@v7
+
+      - name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
 
       - name: 🍞 Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -267,6 +272,9 @@ jobs:
       - name: 📥 Checkout
         uses: actions/checkout@v7
 
+      - name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
+
       - name: 🔩 Build, audit and test the Windows native pieces
         uses: ./.github/actions/raven-windows-native
         with:
@@ -288,6 +296,9 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ env.NATIVE_BUILD_SHA }}
+
+      - name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
 
       - name: 🪟 Build, package, audit and smoke the Windows app
         uses: ./.github/actions/raven-windows-app
@@ -321,6 +332,9 @@ jobs:
         with:
           ref: ${{ env.NATIVE_BUILD_SHA }}
 
+      - name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
+
       - name: 🏗️ Build and upload the app
         uses: ./.github/actions/raven-app-build
         with:
@@ -332,7 +346,7 @@ jobs:
   # The build runs `prebuild:tvos` first, which adds the Siri Remote's XCUITest target; Nx caches
   # only what the steps and main's flow read: the app, the two lockfiles, the Xcode project, the
   # remote test target and the pods' support files. Pods/ and DerivedData are left out, since
-  # they ran Nx Cloud's upload out of open files (EMFILE).
+  # they ran Nx's upload out of open files (EMFILE).
   build-apple-tv:
     name: 🎬 Build Raven Apple TV
     needs: [standard-checks, install-macos]
@@ -462,6 +476,9 @@ jobs:
         with:
           ref: ${{ env.NATIVE_BUILD_SHA }}
 
+      - name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
+
       - name: 🔩 Build, hand off, audit and test the Mac native pieces
         uses: ./.github/actions/raven-mac-native
         with:
@@ -482,6 +499,9 @@ jobs:
         with:
           ref: ${{ env.NATIVE_BUILD_SHA }}
 
+      - name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
+
       - name: 🍎 Build, package, audit and smoke the Mac app
         uses: ./.github/actions/raven-mac-app
         with:
@@ -501,6 +521,9 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ env.NATIVE_BUILD_SHA }}
+
+      - name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
 
       - name: 🧪 Test Raven Mac player
         uses: ./.github/actions/raven-mac-playback
@@ -559,6 +582,9 @@ jobs:
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54324
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:

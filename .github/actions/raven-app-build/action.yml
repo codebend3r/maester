@@ -6,9 +6,9 @@ description: >-
 
 # Shared by every Build job of a device, 🎬 raven's and 🎵 Wren's, in pull-request-checks.yml:
 # one list of steps, and what a device needs is its job's `APP_*` variables. A composite action
-# reads no secrets: the workflow sets NX_CLOUD_ACCESS_TOKEN in its env, which every step here inherits.
+# reads no secrets: the job's nx-remote-cache step points Nx at the cache for every step here.
 # One Release build of React Native takes up to an hour cold, its compile cached by ccache, and by
-# Gradle on Android; Nx Cloud's remote cache restores a build whose inputs a commit left alone.
+# Gradle on Android; the Nx remote cache restores a build whose inputs a commit left alone.
 # An Apple TV build names its Xcode project in APP_XCODE_PROJECT (Raven unless set; the remote
 # test target is that name and RemoteTests) and its pods' target in APP_PODS_TARGET (raven).
 inputs:

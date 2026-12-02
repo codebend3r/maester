@@ -6,7 +6,7 @@ description: >-
 
 # The 🎬 Build Raven Mac native job of pull-request-checks.yml. One
 # native build feeds packaging, the player's tests and main's suite through an artifact. The
-# native build selects Xcode for the steps after it; the workflow sets NX_CLOUD_ACCESS_TOKEN.
+# native build selects Xcode for the steps after it; the job's nx-remote-cache step sets Nx's cache.
 inputs:
   sha:
     description: The commit that was checked out, which the artifacts are named for.
