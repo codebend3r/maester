@@ -71,7 +71,7 @@ pre-push hook re-tests the whole stack below each branch, so pushes higher up ma
 1. No direct `bunx` in anything new: a `package.json` script, run with `bun run <script>`.
 2. One large commit per PR; the reviewer decides from the diff whether to split it.
 3. Run `/thermo-nuclear-code-quality-review` on the PR once the work is done and apply its findings before handing it over.
-4. Every new Nx target is cached, with its `inputs` and `outputs`, so Nx Cloud (back in November 2026) restores it.
+4. Every new Nx target is cached, with its `inputs` and `outputs`, so the Nx remote cache on Balerion restores it.
 5. The pre-push audit (`scripts/audit_claude_md.sh`) diffs since `origin/main`, so on a stacked branch it re-reads the whole stack below; to audit one PR's own diff, pass its stack parent: `bash scripts/audit_claude_md.sh $(git merge-base origin/<base> HEAD)`.
 
 ## Reporting

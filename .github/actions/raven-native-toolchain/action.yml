@@ -1,0 +1,23 @@
+name: 🛠️ raven native toolchain
+description: >-
+  Installs what building Raven's native pieces from source takes on a macOS arm64 runner: the
+  Metal toolchain, cmake, ninja, meson and pkgconf. Select Xcode first (raven-xcode).
+
+# Shared by the raven-desktop-native action, which builds libmpv and MoltenVK, and by the raven-mac-playback
+# action when its check depends on that build. Nx restores the build from the remote cache, but a
+# cache that is down or has no entry builds it cold, and a cold build fails without these.
+runs:
+  using: composite
+  steps:
+    - name: 🛠️ Prepare disposable native toolchain
+      shell: bash
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: '1'
+      run: |
+        test "$(uname -m)" = arm64
+        xcodebuild -version
+        if ! xcrun metal --version; then
+          xcodebuild -downloadComponent MetalToolchain
+        fi
+        xcrun metal --version
+        brew install cmake ninja meson pkgconf

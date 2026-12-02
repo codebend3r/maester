@@ -41,7 +41,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
+  # The Nx remote cache on Balerion, which the nx-remote-cache step hands to Nx when it answers.
+  NX_CACHE_URL: ${{ vars.NX_CACHE_URL }}
+  NX_CACHE_TOKEN: ${{ secrets.NX_CACHE_TOKEN }}
   # As pull-request-checks.yml's. Node runs Metro and the tooling, not the native compile,
   # so a difference would not leave a PR's compile caches unmatched.
   APP_NODE_VERSION: 24.21.0
@@ -79,6 +81,9 @@ jobs:
     steps: &build-steps
       - name: 📥 Checkout
         uses: actions/checkout@v7
+
+      - name: 🗄️ Nx remote cache
+        uses: ./.github/actions/nx-remote-cache
 
       - name: 🧰 Set up the app build
         id: setup

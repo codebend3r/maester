@@ -5,8 +5,8 @@ description: >-
 
 # Shared by the raven-windows-native action (the 🎬 Build Raven Windows native job, on pull
 # requests and main) and the release build (desktop-release.yml), so a release builds exactly as
-# the checks did. The Windows libmpv is a pinned prebuilt, not a source build. The calling workflow
-# sets NX_CLOUD_ACCESS_TOKEN in its env, which every step here inherits.
+# the checks did. The Windows libmpv is a pinned prebuilt, not a source build. The calling job's
+# nx-remote-cache step points Nx at the cache for every step here.
 runs:
   using: composite
   steps:

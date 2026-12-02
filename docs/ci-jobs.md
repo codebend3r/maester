@@ -1,6 +1,6 @@
 # CI jobs: run times and Nx caching
 
-How long each GitHub Actions job runs, slowest first, and whether Nx can restore its work from the remote cache (Nx Cloud) instead of running it.
+How long each GitHub Actions job runs, slowest first, and whether Nx can restore its work from the remote cache (on Balerion, `scripts/nx-cache/README.md`) instead of running it.
 
 The times are a snapshot: the 150 most recent completed workflow runs, 15 to 21 November 2026, counting successful jobs only, from the job's start to its end (time spent waiting for a runner is left out). Measure again before leaning on a number; the release and cache jobs have only 2 to 8 runs each, and Wren's two jobs one each.
 
@@ -84,7 +84,7 @@ The four end to end jobs that follow a build have no measured run yet:
 
 ## What a cache hit needs
 
-- **The token.** A job reads and writes the remote cache only when its `env` carries `NX_CLOUD_ACCESS_TOKEN`. Without it Nx Cloud answers 401 and the job runs everything, which is also what a fork's pull request does. `pull-request-checks.yml` and `e2e-tests.yml` set it once in their top-level `env`, so every job carries it, and `test_native_ci.py` fails when a job sets it again or goes without.
+- **The cache answering.** A job reads and writes the remote cache only when its `env` carries `NX_CACHE_URL` and `NX_CACHE_TOKEN` and the `nx-remote-cache` step right after its checkout gets an answer from Balerion; that step is what hands the cache to Nx. Without either, the job runs everything, which is also what a fork's pull request does. `pull-request-checks.yml` and `e2e-tests.yml` set both once in their top-level `env`, so every job carries them, and `test_native_ci.py` fails when a job sets the token again or a job that runs Nx goes without the step.
 - **Small outputs.** A cached target stores only what later steps read: the simulator app and the pod lockfiles for an Apple build, the `apk/release` folder for an Android one. Whole `Pods`, `DerivedData` or `android` folders are gigabytes and have failed to upload.
 - **No link out of an output.** Nx refuses to restore an output holding a symlink that points outside it, and runs the task instead. The libmpv build copies MoltenVK's headers as files for that reason.
 - **Honest inputs.** A target whose result depends on another project names that project's sources, as `e2e:browser` and `lighthouse` name the server's. A result that depends on an environment variable or a tool's version names it as an `env` or `runtime` input.
