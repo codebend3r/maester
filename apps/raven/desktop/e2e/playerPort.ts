@@ -51,13 +51,13 @@ const installTap = ({ tapKey, portKey, portMessage }: Keys) => {
 type PlayerRequest = Infer<typeof isPlayerRequest>
 type PlayerReply = Infer<typeof isPlayerReply>
 
-/** What crossed the player port in this page load, each side narrowed by the protocol's guards. */
+// What crossed the player port in this page load, each side narrowed by the protocol's guards.
 export type PlayerTraffic = {
   ports: number
   requests: PlayerRequest[]
   replies: PlayerReply[]
   events: PlayerEvent[]
-  /** Whatever came back that is neither a reply nor an event. */
+  // Whatever came back that is neither a reply nor an event.
   strays: unknown[]
 }
 
@@ -101,7 +101,7 @@ export const trafficOf = async ({ page }: TrafficOfProps): Promise<PlayerTraffic
 
 type PostOnPortProps = { page: Page; messages: unknown[] }
 
-/** Posts `messages` on the page's player port as they are, in order, the way a page could. */
+// Posts `messages` on the page's player port as they are, in order, the way a page could.
 export const postOnPort = async ({ page, messages }: PostOnPortProps) => {
   await page.evaluate(
     ({ key, sent }) => {
@@ -115,7 +115,7 @@ export const postOnPort = async ({ page, messages }: PostOnPortProps) => {
 
 type CommandsOfProps = { page: Page; type: PlayerCommand['type'] }
 
-/** The reply to each request of `type` the page sent, in order; null for one not answered yet. */
+// The reply to each request of `type` the page sent, in order; null for one not answered yet.
 export const repliesTo = async ({ page, type }: CommandsOfProps) => {
   const { requests, replies } = await trafficOf({ page })
   return requests
@@ -123,17 +123,17 @@ export const repliesTo = async ({ page, type }: CommandsOfProps) => {
     .map((sent) => replies.find((reply) => reply.id === sent.id) ?? null)
 }
 
-/** The reply to the last request of `type`; null before any, or while it is not answered. */
+// The reply to the last request of `type`; null before any, or while it is not answered.
 export const lastReplyOf = async ({ page, type }: CommandsOfProps) =>
   (await repliesTo({ page, type })).at(-1) ?? null
 
-/** Every command of `type` the page has sent mpv, in order. */
+// Every command of `type` the page has sent mpv, in order.
 export const sentOf = async ({ page, type }: CommandsOfProps): Promise<PlayerCommand[]> => {
   const { requests } = await trafficOf({ page })
   return requests.map(({ command }) => command).filter((command) => command.type === type)
 }
 
-/** The last command of `type` was answered, and mpv took it. */
+// The last command of `type` was answered, and mpv took it.
 export const expectTaken = async ({ page, type }: CommandsOfProps) => {
   await expect.poll(() => lastReplyOf({ page, type })).toMatchObject({ ok: true })
 }

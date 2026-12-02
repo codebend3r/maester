@@ -14,13 +14,13 @@ import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
 type TouchSearchBarProps = {
-  /** The box's state, from headless `useSearch`, so a page that searches as it is typed waits for a pause. */
+  // The box's state, from headless `useSearch`, so a page that searches as it is typed waits for a pause.
   search: Search
-  /** What it searches, shown while it is empty and said aloud: "Search every library". */
+  // What it searches, shown while it is empty and said aloud: "Search every library".
   label: string
-  /** Whether the page opens with the keyboard up on the field. */
+  // Whether the page opens with the keyboard up on the field.
   isPreferred?: boolean
-  /** Runs the search for what was typed, from the button or the keyboard's Search key. */
+  // Runs the search for what was typed, from the button or the keyboard's Search key.
   onRun: () => void
 }
 
@@ -89,7 +89,7 @@ export const TouchSearchBar = ({
 }
 
 type SearchEveryLibraryProps = {
-  /** Runs the search through every library for what was typed; empty when nothing was. */
+  // Runs the search through every library for what was typed; empty when nothing was.
   onSearch: (query: string) => void
 }
 
@@ -111,7 +111,7 @@ export const SearchEveryLibrary = ({ onSearch }: SearchEveryLibraryProps) => {
   )
 }
 
-/** The underline's width at rest, and focused, when it thickens as the web's ring does. */
+// The underline's width at rest, and focused, when it thickens as the web's ring does.
 const UNDERLINE = { rest: 1, focused: 2 } as const
 
 const useStyles = themedStyles((colours) =>

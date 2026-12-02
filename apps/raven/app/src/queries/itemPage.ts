@@ -49,50 +49,50 @@ import {
 import { ITEM_PAGE_COPY } from '@/queries/copy'
 import { ROUTE_TARGETS, type RouteTarget, itemTarget } from '@/routes'
 
-/** How far through something the viewer is, and what that is in words. */
+// How far through something the viewer is, and what that is in words.
 type Progress = { fraction: number; label: string }
 
-/** Where a page's title art stands: over the eyebrow (an episode's or a season's show), or in the title's own place (a show's or a film's own). */
+// Where a page's title art stands: over the eyebrow (an episode's or a season's show), or in the title's own place (a show's or a film's own).
 export const ART_PLACES = { over: 'over', title: 'title' } as const
 
 type ArtPlace = (typeof ART_PLACES)[keyof typeof ART_PLACES]
 
-/** A page's title art and where it stands. */
+// A page's title art and where it stands.
 type TitleArtOf = { picture: Picture; place: ArtPlace }
 
-/** The page the title art or the name over an episode or a season leads back to: its show. */
+// The page the title art or the name over an episode or a season leads back to: its show.
 type HeroHome = { target: RouteTarget; name: string }
 
-/** An episode's or a season's way back to its show; null for one that names no show. */
+// An episode's or a season's way back to its show; null for one that names no show.
 const heroHomeOf = (show: ItemDetails['show']): HeroHome | null =>
   show === null ? null : { target: itemTarget(show.id), name: show.title }
 
-/** What heads an item's page: its pictures, its names and its facts. */
+// What heads an item's page: its pictures, its names and its facts.
 export type ItemHero = {
-  /** The small line over the title: "Show", or an episode's show and place; its show's name is left to `logo` where there is art. */
+  // The small line over the title: "Show", or an episode's show and place; its show's name is left to `logo` where there is art.
   eyebrow: string | null
-  /** The title art: an episode's or a season's show's over the eyebrow, a show's or a film's own in the title's place. */
+  // The title art: an episode's or a season's show's over the eyebrow, a show's or a film's own in the title's place.
   logo: TitleArtOf | null
-  /** Where the art over the eyebrow, or the show's name there, leads: an episode's or a season's show; null on a show's or a film's own page. */
+  // Where the art over the eyebrow, or the show's name there, leads: an episode's or a season's show; null on a show's or a film's own page.
   home: HeroHome | null
   title: string
   byline: string | null
-  /** The content rating, "R". */
+  // The content rating, "R".
   rating: string | null
-  /** Every score it has, one per source, as the web's ratings panel shows them; none for a season. */
+  // Every score it has, one per source, as the web's ratings panel shows them; none for a season.
   ratings: readonly Rating[]
   facts: string[]
   progress: Progress | null
-  /** A movie's, show's or season's poster, or an episode's still. */
+  // A movie's, show's or season's poster, or an episode's still.
   poster: { shape: CardShape; picture: Picture | null }
   backdrop: Picture | null
   tagline: string | null
   summary: string | null
-  /** Lines under the actions, which say what the first action did or why it cannot: an upcoming title's request; none on a library's page. */
+  // Lines under the actions, which say what the first action did or why it cannot: an upcoming title's request; none on a library's page.
   notes: readonly string[]
 }
 
-/** One person in the cast and crew: their roles, and their photo or initials. */
+// One person in the cast and crew: their roles, and their photo or initials.
 export type PersonCard = {
   key: string
   name: string
@@ -113,22 +113,22 @@ export type VersionRow = {
   target: RouteTarget
 }
 
-/** One of the file's facts as the page draws it: its label, the picture's chips, and the rest in words. */
+// One of the file's facts as the page draws it: its label, the picture's chips, and the rest in words.
 type FileFactRow = { label: string; chips: FactPart[]; values: string[] }
 
-/** One episode on disk: its card, and what its row adds to it. */
+// One episode on disk: its card, and what its row adds to it.
 export type EpisodeRow = ShelfCard & {
   summary: string | null
   isWatched: boolean
   chips: readonly FactPart[]
 }
 
-/** Everything an item's page shows but its actions, which are the screen's. */
+// Everything an item's page shows but its actions, which are the screen's.
 export type ItemPage = {
   hero: ItemHero
-  /** The file Play starts, as its facts; none for a show or season. */
+  // The file Play starts, as its facts; none for a show or season.
   file: FileFactRow[]
-  /** A movie's files, once there are two or more. */
+  // A movie's files, once there are two or more.
   versions: VersionRow[]
   seasons: ShelfCard[]
   episodes: EpisodeRow[]
@@ -138,7 +138,7 @@ export type ItemPage = {
 
 const CAST_TITLES = { everyone: 'Cast & Crew', guests: 'Guest stars & crew' } as const
 
-/** An item and where its pictures come from. */
+// An item and where its pictures come from.
 type DetailsProps = Pictures & { details: ItemDetails }
 
 type CastOfProps = DetailsProps
@@ -164,7 +164,7 @@ const posterOf = ({ details, api, headersFor }: PosterOfProps) => ({
 
 type LogoOfProps = Pictures & { details: ItemDetails | null; place: ArtPlace }
 
-/** An item's title art, at `place`, or null while it has none or the item is unknown. */
+// An item's title art, at `place`, or null while it has none or the item is unknown.
 const logoOf = ({ details, place, api, headersFor }: LogoOfProps): TitleArtOf | null => {
   const version = details?.logoVersion ?? null
   if (details === null || version === null) return null
@@ -182,22 +182,22 @@ const backdropOf = ({ details, api, headersFor }: BackdropOfProps): Picture | nu
 
 type ChipsAndWords = { chips: FactPart[]; words: string[] }
 
-/** The parts the page draws as chips (a resolution, codec or range), apart from the words. */
+// The parts the page draws as chips (a resolution, codec or range), apart from the words.
 const chipsAndWords = (parts: readonly FactPart[]): ChipsAndWords => ({
   chips: parts.filter((part) => part.kind !== FACT_PART_KINDS.text),
   words: parts.flatMap((part) => (part.kind === FACT_PART_KINDS.text ? [part.text] : [])),
 })
 
-/** A file's fact with its picture marked as chips: the Video fact's `4K (HEVC) HDR`. */
+// A file's fact with its picture marked as chips: the Video fact's `4K (HEVC) HDR`.
 const fileFactRow = ({ label, values }: FileFact): FileFactRow => {
   const { chips, words } = chipsAndWords(values.flatMap(factParts))
   return { label, chips, values: words }
 }
 
-/** A line of facts, or null when it has none to say. */
+// A line of facts, or null when it has none to say.
 const lineOrNull = (line: string): string | null => (line === '' ? null : line)
 
-/** How much of a video started is left, with its line; nothing for one not started. */
+// How much of a video started is left, with its line; nothing for one not started.
 const timeLeft = (media: MediaItem): Progress | null => {
   const label = timeLeftOf(media)
   return label === null ? null : { fraction: progressOf(media), label }
@@ -215,12 +215,12 @@ const pageOf = ({ hero, details, ...rest }: PageOfProps) => ({
   cast: castOf({ details, ...rest }),
 })
 
-/** A playable item, the details as the one library shows them (`shown`) and the file Play starts. */
+// A playable item, the details as the one library shows them (`shown`) and the file Play starts.
 type PlayableHeroProps = DetailsProps & { shown: ItemDetails; primary: MediaItem }
 
 type MovieHeroProps = PlayableHeroProps
 
-/** A movie's heading: its title art in its name's place, its poster and backdrop, director, rating and facts. */
+// A movie's heading: its title art in its name's place, its poster and backdrop, director, rating and facts.
 const movieHero = ({ details, shown, primary, ...pictures }: MovieHeroProps): ItemHero => ({
   eyebrow: null,
   home: null,
@@ -239,9 +239,9 @@ const movieHero = ({ details, shown, primary, ...pictures }: MovieHeroProps): It
 })
 
 type EpisodeHeroProps = PlayableHeroProps & {
-  /** An episode's show, once read; null while it is read, when it cannot be, and for a movie. */
+  // An episode's show, once read; null while it is read, when it cannot be, and for a movie.
   show: ItemDetails | null
-  /** Whether an episode's show is still being read. */
+  // Whether an episode's show is still being read.
   isShowPending: boolean
 }
 
@@ -295,9 +295,9 @@ const episodeHero = ({
 type PlayablePageProps = Omit<EpisodeHeroProps, 'shown'> & {
   kind: typeof ITEM_TYPES.movie | typeof ITEM_TYPES.episode
   versions: MediaItem[]
-  /** Every file of the item in every library the viewer sees, each a row to play it by. */
+  // Every file of the item in every library the viewer sees, each a row to play it by.
   everyFile: MediaItem[]
-  /** The libraries' names by id, for rows that come from more than one. */
+  // The libraries' names by id, for rows that come from more than one.
   libraryNames: ReadonlyMap<number, string>
   tracks: MediaTracks | undefined
 }
@@ -372,7 +372,7 @@ export const playablePage = ({
 
 type ShowPageProps = DetailsProps
 
-/** A show's page: its title art in its name's place, poster and backdrop, creator, years and network, then its seasons. */
+// A show's page: its title art in its name's place, poster and backdrop, creator, years and network, then its seasons.
 export const showPage = ({ details, ...pictures }: ShowPageProps): ItemPage =>
   pageOf({
     hero: {

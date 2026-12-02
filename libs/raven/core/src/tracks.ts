@@ -42,7 +42,7 @@ const ALIASES: ReadonlyMap<string, string> = new Map(
   ),
 )
 
-/** Not a language at all: undetermined, no linguistic content, multiple. */
+// Not a language at all: undetermined, no linguistic content, multiple.
 const NOT_A_LANGUAGE: ReadonlySet<string> = new Set(['und', 'zxx', 'mul', 'mis', ''])
 
 /**
@@ -57,5 +57,5 @@ export const languageTag = (code: string | null): string | null => {
   return ALIASES.get(lower) ?? ALIASES.get(primary) ?? lower
 }
 
-/** Whether `code` is something `languageTag` recognises, for telling a language from a title. */
+// Whether `code` is something `languageTag` recognises, for telling a language from a title.
 export const isKnownLanguage = (code: string): boolean => ALIASES.has(code.trim().toLowerCase())

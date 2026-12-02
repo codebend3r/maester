@@ -25,10 +25,10 @@ export type MusicPlayer = ReturnType<typeof attachMusicPlayer>
 type AttachMusicPlayerProps = {
   window: BrowserWindow
   config: ConfigStore
-  /** The music relay's sources: a track's resolve and the words for its failure. */
+  // The music relay's sources: a track's resolve and the words for its failure.
   sources: Pick<ServerSources, 'resolveTrack' | 'explain'>
   relay: Pick<MediaRelay, 'close'>
-  /** A track's ready download plays from its file, with no server. */
+  // A track's ready download plays from its file, with no server.
   downloads: Pick<DownloadService, 'trackPathOf'>
   timers: Timers
   platform: DesktopPlatform
@@ -114,7 +114,7 @@ export const attachMusicPlayer = ({
   return {
     engine: attached.engine,
     connect: attached.connect,
-    /** Sets the output on the open engine; nothing to do while there is none. */
+    // Sets the output on the open engine; nothing to do while there is none.
     applyOutput: async () => {
       const current = attached.engine.current()
       if (current === null) return

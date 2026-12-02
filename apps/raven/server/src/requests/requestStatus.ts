@@ -1,10 +1,10 @@
 import { REQUEST_STATUSES, type RequestStatus } from '@raven/core'
 import type { ArrProgress, QueueEntry } from '@/requests/arrClient'
 
-/** A queue entry's `status` while the download client is fetching it, and once it has. */
+// A queue entry's `status` while the download client is fetching it, and once it has.
 const CLIENT_STATES = { downloading: 'downloading', completed: 'completed' } as const
 
-/** The arr's `trackedDownloadState`s once the download is whole and it is moving the file into the library. */
+// The arr's `trackedDownloadState`s once the download is whole and it is moving the file into the library.
 const IMPORT_STATES: ReadonlySet<string> = new Set(['importPending', 'importing', 'imported'])
 
 const isImporting = (entry: QueueEntry): boolean =>
@@ -14,7 +14,7 @@ const isDownloading = (entry: QueueEntry): boolean => entry.status === CLIENT_ST
 
 type StatusOfProps = {
   progress: ArrProgress
-  /** Whether the search the request started is still queued or running. */
+  // Whether the search the request started is still queued or running.
   isSearching: boolean
 }
 

@@ -17,9 +17,9 @@ type OpenPickerSheetProps<K extends string> = Pick<
   'label' | 'options' | 'onChoose' | 'isOverPicture'
 > & {
   anchor: SheetAnchor
-  /** The option drawn in red, as the sheet marks what cannot be undone. */
+  // The option drawn in red, as the sheet marks what cannot be undone.
   destructiveKey?: K | null
-  /** A line under the title: why an action is not offered. */
+  // A line under the title: why an action is not offered.
   message?: string | null
 }
 
@@ -92,5 +92,5 @@ const ToolButton = ({
   />
 )
 
-/** The toolbar on a phone or tablet: chips that open this device's sheet. */
+// The toolbar on a phone or tablet: chips that open this device's sheet.
 export const touchPicker: PickerKit = { Picker, ToolButton }

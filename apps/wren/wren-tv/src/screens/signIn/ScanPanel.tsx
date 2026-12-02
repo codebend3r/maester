@@ -28,7 +28,7 @@ const useStyles = themedStyles(({ colors }) => ({
   code: { ...TYPE.cardTitle, color: colors.text, letterSpacing: SIZE.codeTracking },
 }))
 
-/** The code to scan, with the address to type instead and the code itself in letters. */
+// The code to scan, with the address to type instead and the code itself in letters.
 function ScanCode({ link }: ScanPanelProps) {
   const styles = useStyles()
   return (
@@ -50,7 +50,7 @@ function ScanCode({ link }: ScanPanelProps) {
   )
 }
 
-/** A code that ran out on a screen left open, and the button for another. */
+// A code that ran out on a screen left open, and the button for another.
 function ScanExpired({ onRenew }: ScanPanelProps) {
   const styles = useStyles()
   return (

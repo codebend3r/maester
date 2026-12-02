@@ -2,28 +2,28 @@ import { type RefObject, useEffect, useState } from 'react'
 import type { SoundGraph } from '@/components/AudioHost/soundGraph'
 import { AUDIO_STATES, useAudioQueue } from '@/stores/audioQueue'
 
-/** The track each element has loaded, by its id; an element that has nothing is missing. */
+// The track each element has loaded, by its id; an element that has nothing is missing.
 export type ElementLoads = WeakMap<HTMLMediaElement, number>
 
-/** The fade under way: the element the next track fades in on, by its place, and that track. */
+// The fade under way: the element the next track fades in on, by its place, and that track.
 type Fade = { slot: number; id: number }
 
-/** A fade that ended: taken, once the queue reached its track, or stopped short. */
+// A fade that ended: taken, once the queue reached its track, or stopped short.
 type Settled = { fade: Fade; isTaken: boolean }
 
 type ElementRef = RefObject<HTMLAudioElement | null>
 
-/** Puts an element back to its track's top, ready to fade in again. */
+// Puts an element back to its track's top, ready to fade in again.
 const rewind = (element: HTMLMediaElement): void => {
   element.currentTime = 0
 }
 
 type UseCrossfadeProps = {
-  /** The host's two elements, which take turns to lead. */
+  // The host's two elements, which take turns to lead.
   elements: readonly [ElementRef, ElementRef]
   trackId: number | null
   nextId: number | null
-  /** How long a fade runs; 0 for none. */
+  // How long a fade runs; 0 for none.
   seconds: number
   graph: () => SoundGraph | null
   loads: RefObject<ElementLoads>
@@ -31,9 +31,9 @@ type UseCrossfadeProps = {
 }
 
 export type Crossfade = {
-  /** The place of the element that plays the queue's track. */
+  // The place of the element that plays the queue's track.
   lead: number
-  /** Starts the fade into the next track once `element`, the lead, is within the fade of its end. */
+  // Starts the fade into the next track once `element`, the lead, is within the fade of its end.
   startIfDue: (element: HTMLMediaElement) => void
 }
 

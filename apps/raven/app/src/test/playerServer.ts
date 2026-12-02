@@ -33,10 +33,10 @@ import { FILMS, NAS, SERIES } from '@/test/homeServer'
 import { BUSBOYS, GOOD_NEWS, GOOD_NEWS_ABOUT_HELL, HALF_LOOP, SEVERANCE } from '@/test/itemServer'
 import { SUBTITLE_CODECS } from '@/test/subtitleCodecs'
 
-/** The film library, which counts a video watched at 90%. */
+// The film library, which counts a video watched at 90%.
 const WATCHED_AT_90 = { ...FILMS, settings: { ...FILMS.settings, watchedPercent: 90 } }
 
-/** An MP4 an iPhone plays as it is, stopped 50 minutes into its 100. */
+// An MP4 an iPhone plays as it is, stopped 50 minutes into its 100.
 export const BUSBOYS_MP4 = mediaItemFor({
   id: 20,
   libraryId: FILMS.id,
@@ -53,10 +53,10 @@ export const BUSBOYS_MP4 = mediaItemFor({
   item: summaryFor({ id: 40, title: 'Busboys' }),
 })
 
-/** The same film as an MP4 with no subtitles, which every Apple device plays as it is. */
+// The same film as an MP4 with no subtitles, which every Apple device plays as it is.
 export const BUSBOYS_UNSUBTITLED = { ...BUSBOYS_MP4, id: 21, fileName: 'Busboys (2026) Plain.mp4' }
 
-/** The MP4's English text track. */
+// The MP4's English text track.
 const SUBTITLE_ID = 'embedded-0'
 
 const TRACKS: MediaTracks = {
@@ -89,13 +89,13 @@ const TRACKS: MediaTracks = {
 
 const UNSUBTITLED_TRACKS: MediaTracks = { ...TRACKS, subtitles: [] }
 
-/** The film as an MP4 with no subtitles and two audio tracks. */
+// The film as an MP4 with no subtitles and two audio tracks.
 export const BUSBOYS_DUAL = { ...BUSBOYS_MP4, id: 22, fileName: 'Busboys (2026) Dual.mp4' }
 
-/** The film with a Blu-ray picture track beside its text one: Japanese PGS. */
+// The film with a Blu-ray picture track beside its text one: Japanese PGS.
 export const BUSBOYS_PICTURES = { ...BUSBOYS_MP4, id: 25, fileName: 'Busboys (2026) Pictures.mkv' }
 
-/** The picture track's language, as the picker names it. */
+// The picture track's language, as the picker names it.
 export const PICTURE_LANGUAGE = 'Japanese'
 
 const PICTURE_TRACKS: MediaTracks = {
@@ -116,7 +116,7 @@ const PICTURE_TRACKS: MediaTracks = {
   ],
 }
 
-/** Severance's first episode as an MP4 an Android TV plays as it is, never started. */
+// Severance's first episode as an MP4 an Android TV plays as it is, never started.
 export const GOOD_NEWS_MP4 = mediaItemFor({
   ...BUSBOYS_UNSUBTITLED,
   id: 23,
@@ -128,7 +128,7 @@ export const GOOD_NEWS_MP4 = mediaItemFor({
   item: GOOD_NEWS.primary?.item ?? null,
 })
 
-/** The episode after it, which the server names as the show's next in turn. */
+// The episode after it, which the server names as the show's next in turn.
 export const HALF_LOOP_MP4 = mediaItemFor({
   ...GOOD_NEWS_MP4,
   id: 24,
@@ -137,7 +137,7 @@ export const HALF_LOOP_MP4 = mediaItemFor({
   item: HALF_LOOP.primary?.item ?? null,
 })
 
-/** The dual MP4's second audio track, a Japanese commentary. */
+// The dual MP4's second audio track, a Japanese commentary.
 export const DUAL_COMMENTARY = {
   index: 1,
   codec: HLS_COPY_AUDIO_CODECS.aac,
@@ -154,14 +154,14 @@ const DUAL_TRACKS: MediaTracks = {
 
 const TRACK_PARAM = ':trackId'
 
-/** The embedded track's one cue, from ten seconds in to twenty. */
+// The embedded track's one cue, from ten seconds in to twenty.
 export const CUE_TEXT = 'The tide is turning.'
 const VTT = ['WEBVTT', '', '00:00:10.000 --> 00:00:20.000', CUE_TEXT, ''].join('\n')
 
-/** A route's path for the MP4. */
+// A route's path for the MP4.
 const busboysPath = (path: string): string => pathWithId({ path, id: BUSBOYS_MP4.id })
 
-/** Each file the server holds, with its tracks. */
+// Each file the server holds, with its tracks.
 const FILES = [
   { media: BUSBOYS_MP4, tracks: TRACKS },
   { media: BUSBOYS_UNSUBTITLED, tracks: UNSUBTITLED_TRACKS },
@@ -188,11 +188,11 @@ const {
 
 type FilePathsProps = { path: string }
 
-/** A route's path for each file. */
+// A route's path for each file.
 const filePaths = ({ path }: FilePathsProps): string[] =>
   FILES.map(({ media }) => pathWithId({ path, id: media.id }))
 
-/** Good News About Hell's intro, which Skip intro jumps past: from 0:30 to 1:30. */
+// Good News About Hell's intro, which Skip intro jumps past: from 0:30 to 1:30.
 export const GOOD_NEWS_INTRO = {
   kind: MARKER_KINDS.intro,
   start: 30,
@@ -231,7 +231,7 @@ const TICKETS: ReadonlySet<string> = new Set(filePaths({ path: getMediaTicket.pa
 
 const bodyOf = (body: string | undefined): unknown => (body === undefined ? null : JSON.parse(body))
 
-/** The path a request names, without its query. */
+// The path a request names, without its query.
 const pathOnly = (path: string): string => path.split('?')[0] ?? path
 
 type PlayerApiProps = {

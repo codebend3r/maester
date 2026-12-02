@@ -30,7 +30,7 @@ import {
   type TrackPage,
 } from '@raven/core'
 
-/*
+/**
  * raven's music as Wren's screens ask for it, the one library the phone app's tests and the web
  * app's both read: a films library and a music library holding OK Computer by Radiohead, and the
  * listener's Mixtape. Nothing here is bundled into an app; only tests import it, and each app's
@@ -76,7 +76,7 @@ const libraryFor = ({ id, name, kind }: LibraryForProps): Library => ({
 })
 
 export const MUSIC = libraryFor({ id: 5, name: 'Music', kind: LIBRARY_KINDS.music })
-/** The music library as a library of audiobooks, so what it holds plays as a book. */
+// The music library as a library of audiobooks, so what it holds plays as a book.
 export const AUDIOBOOKS = libraryFor({
   id: MUSIC.id,
   name: 'Books',
@@ -113,7 +113,7 @@ export const OK_COMPUTER: AlbumSummary = {
 
 type TrackForProps = { id: number; title: string; disc?: number; number?: number }
 
-/** A track of OK Computer. */
+// A track of OK Computer.
 export const trackFor = ({ id, title, disc = 1, number = 1 }: TrackForProps): Track => ({
   id,
   libraryId: MUSIC.id,
@@ -156,7 +156,7 @@ export const RADIOHEAD_PAGE: ArtistDetails = {
   isFavourite: false,
 }
 
-/** Airbag's words, timed to the music, a bar with none at its end. */
+// Airbag's words, timed to the music, a bar with none at its end.
 export const AIRBAG_LYRICS: Lyrics = {
   kind: LYRICS_KINDS.synced,
   source: LYRICS_SOURCES.lrclib,
@@ -180,10 +180,10 @@ export const MIXTAPE: PlaylistSummary = {
 
 export const MIXTAPE_PAGE: PlaylistDetails = { playlist: MIXTAPE, tracks: [LUCKY, AIRBAG] }
 
-/** Every song of the music library, as one page of its list. */
+// Every song of the music library, as one page of its list.
 export const SONGS: TrackPage = { tracks: [AIRBAG, PARANOID, LUCKY], total: 3 }
 
-/** A track as the file raven lists it in In progress, Favourites and Recently finished. */
+// A track as the file raven lists it in In progress, Favourites and Recently finished.
 export const mediaOf = (track: Track): MediaItem => ({
   id: track.id,
   libraryId: track.libraryId,
@@ -218,7 +218,7 @@ export const mediaOf = (track: Track): MediaItem => ({
   album: { id: track.albumId, title: track.album.title, coverVersion: track.album.coverVersion },
 })
 
-/** What the music library's tabs hold for the listener, as the server counts them. */
+// What the music library's tabs hold for the listener, as the server counts them.
 export const MUSIC_COUNTS: LibraryCounts = {
   inProgress: 1,
   favourites: 1,
@@ -230,13 +230,13 @@ export const MUSIC_COUNTS: LibraryCounts = {
   unmatchedAlbums: 0,
 }
 
-/** Paranoid Android, left partway through. */
+// Paranoid Android, left partway through.
 export const IN_PROGRESS: PosterEntry[] = [{ media: mediaOf(PARANOID), poster: null }]
 
-/** Airbag, marked a favourite. */
+// Airbag, marked a favourite.
 export const FAVOURITES: PosterEntry[] = [{ media: mediaOf(AIRBAG), poster: null }]
 
-/** Lucky, played to its end. */
+// Lucky, played to its end.
 export const FINISHED: HistoryEntry[] = [
   {
     media: mediaOf(LUCKY),

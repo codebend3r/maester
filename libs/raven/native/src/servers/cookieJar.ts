@@ -4,7 +4,7 @@ import { type SecretStore, settle } from '@/servers/secretStore'
 
 type ServerCookieName = (typeof SERVER_COOKIES)[keyof typeof SERVER_COOKIES]
 
-/** A server's cookies by name: the PIN's unlock and the admin lock's. */
+// A server's cookies by name: the PIN's unlock and the admin lock's.
 export type ServerCookies = Partial<Record<ServerCookieName, string>>
 
 export const COOKIE_CHANGES = { set: 'set', cleared: 'cleared' } as const
@@ -13,12 +13,12 @@ type CookieChange =
   | { kind: typeof COOKIE_CHANGES.set; value: string }
   | { kind: typeof COOKIE_CHANGES.cleared }
 
-/** What a response's `set-cookie` does to each cookie it names; one it leaves out is unchanged. */
+// What a response's `set-cookie` does to each cookie it names; one it leaves out is unchanged.
 export type CookieChanges = Partial<Record<ServerCookieName, CookieChange>>
 
 type ApplyProps = { serverId: string; changes: CookieChanges }
 
-/** Each server's cookies, held by the app and never by the system's shared jar. */
+// Each server's cookies, held by the app and never by the system's shared jar.
 export type CookieJar = {
   read: (serverId: string) => Promise<ServerCookies>
   apply: (args: ApplyProps) => Promise<void>
@@ -30,13 +30,13 @@ const COOKIE_NAMES = Object.values(SERVER_COOKIES)
 const isServerCookieName = oneOf(COOKIE_NAMES)
 const COOKIE_ATTRIBUTES = { maxAge: 'max-age' } as const
 
-/*
+/**
  * The server signs each value in base64url with `.` between the parts; anything wider,
  * a `,`, `;`, space or line break above all, would split the header or add one.
  */
 const COOKIE_VALUE = /^[A-Za-z0-9._~-]+$/u
 
-/*
+/**
  * iOS and Android hand several `Set-Cookie` headers over as one, joined with commas, so a
  * cookie starts the header or follows a comma before a `name=`. An `Expires` date's comma
  * is followed by the day of the month, never by a name and an `=`.
@@ -61,7 +61,7 @@ const changeOf = (cookie: string): [ServerCookieName, CookieChange] | null => {
   return COOKIE_VALUE.test(value) ? [name, { kind: COOKIE_CHANGES.set, value }] : null
 }
 
-/** What a response's `set-cookie` does to the server's cookies; the last word on each one wins. */
+// What a response's `set-cookie` does to the server's cookies; the last word on each one wins.
 export const readServerCookies = (setCookie: string | null): CookieChanges =>
   Object.fromEntries(
     (setCookie ?? '').split(COOKIE_START).flatMap((cookie) => {
@@ -70,7 +70,7 @@ export const readServerCookies = (setCookie: string | null): CookieChanges =>
     }),
   )
 
-/** The `Cookie` header's value: the unlock cookie first, then the admin one; null for none. */
+// The `Cookie` header's value: the unlock cookie first, then the admin one; null for none.
 export const cookieHeaderOf = (cookies: ServerCookies): string | null => {
   const pairs = COOKIE_NAMES.flatMap((name) => {
     const value = cookies[name]
@@ -79,7 +79,7 @@ export const cookieHeaderOf = (cookies: ServerCookies): string | null => {
   return pairs.length === 0 ? null : pairs.join('; ')
 }
 
-/** What the store held for a server, read as untrusted: only the server's cookies, well formed. */
+// What the store held for a server, read as untrusted: only the server's cookies, well formed.
 const storedCookiesOf = (stored: string | null): ServerCookies => {
   const parsed = ((): unknown => {
     try {
@@ -108,14 +108,14 @@ const applied = ({ cookies, changes }: AppliedProps) =>
     }),
   )
 
-/** A server's cookies as the jar holds them, handed to whoever listens. */
+// A server's cookies as the jar holds them, handed to whoever listens.
 export type KnownCookies = { serverId: string; cookies: ServerCookies }
 
 type CreateCookieJarProps = {
   store: SecretStore
-  /** Hears a server's cookies once they are first read from the store. */
+  // Hears a server's cookies once they are first read from the store.
   onRead?: (known: KnownCookies) => void
-  /** Hears a server's cookies each time they change, once memory holds the new ones. */
+  // Hears a server's cookies each time they change, once memory holds the new ones.
   onChange?: (known: KnownCookies) => void
 }
 

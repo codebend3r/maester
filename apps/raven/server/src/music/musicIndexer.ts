@@ -63,7 +63,7 @@ export class MusicIndexer {
     })()
   }
 
-  /** The cover of the file's album folder, else of the folder it sits in, else none. */
+  // The cover of the file's album folder, else of the folder it sits in, else none.
   private async coverBeside(path: string): Promise<string | null> {
     return (await this.folderCover(albumFolderOf(path))) ?? (await this.folderCover(dirname(path)))
   }

@@ -1,4 +1,4 @@
-/** The library's five lists, each at its own address. */
+// The library's five lists, each at its own address.
 export const MUSIC_LIBRARY_SECTIONS = {
   albums: 'albums',
   artists: 'artists',

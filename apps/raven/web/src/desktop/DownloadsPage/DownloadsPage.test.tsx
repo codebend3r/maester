@@ -68,7 +68,7 @@ const ALBUM_TRACKS = [
   track({ id: 103, title: 'Subterranean Homesick Alien', number: 3 }),
 ]
 
-/** An album's tracks downloaded and ready, each keeping its `Track`. */
+// An album's tracks downloaded and ready, each keeping its `Track`.
 const albumRows = ALBUM_TRACKS.map((each, order) =>
   viewOf({
     downloadId: `0b000000-0000-4000-8000-00000000000${order + 1}`,

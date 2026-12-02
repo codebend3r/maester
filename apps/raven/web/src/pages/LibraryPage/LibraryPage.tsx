@@ -37,7 +37,7 @@ type OpenLibraryProps = {
   actions: ReturnType<typeof useLibraryActions>
 }
 
-/** The library open at one of its tabs. */
+// The library open at one of its tabs.
 const OpenLibrary = ({ library, section, titleId, lock, actions }: OpenLibraryProps) => {
   const isShut = lock.state !== LIBRARY_LOCK_STATES.open
   return (
@@ -70,7 +70,7 @@ const OpenLibrary = ({ library, section, titleId, lock, actions }: OpenLibraryPr
 
 type ToSectionProps = { to: string }
 
-/** Away from a tab the library's type does not have. */
+// Away from a tab the library's type does not have.
 const ToSection = ({ to }: ToSectionProps) => <Navigate to={to} replace />
 
 type LibraryViewsProps = {
@@ -87,7 +87,7 @@ const LIBRARY_VIEWS = {
 
 type LibraryViewOfProps = Omit<OpenLibraryProps, 'section'> & { section: LibrarySection | null }
 
-/** Which view the library shows: no such tab, a tab its type has not, or the tab. */
+// Which view the library shows: no such tab, a tab its type has not, or the tab.
 const libraryViewOf = ({
   library,
   section,
@@ -105,7 +105,7 @@ const libraryViewOf = ({
 
 type LibraryViewProps = { library: Library; param: string | undefined }
 
-/** The page once its library is known, open at one of its tabs. */
+// The page once its library is known, open at one of its tabs.
 const LibraryView = ({ library, param }: LibraryViewProps) => {
   const titleId = useId()
   const section = sectionFrom({ param, kind: library.settings.kind })
@@ -120,7 +120,7 @@ const LibraryView = ({ library, param }: LibraryViewProps) => {
   )
 }
 
-/** The page before anything of its library is known: the way back, its title and counts, its tabs, and a grid of cards. */
+// The page before anything of its library is known: the way back, its title and counts, its tabs, and a grid of cards.
 const LibrarySkeleton = () => (
   <>
     <Bone shape="button" />

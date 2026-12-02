@@ -11,17 +11,17 @@ import {
 import { create } from 'zustand'
 import { type StateStorage, createJSONStorage, persist } from 'zustand/middleware'
 
-/** One moment of a song's play, as the player reports it. */
+// One moment of a song's play, as the player reports it.
 type NoteSongProps = {
   serverId: string
   track: Pick<Track, 'id' | 'albumId' | 'libraryId' | 'duration'>
-  /** Seconds in. */
+  // Seconds in.
   position: number
 }
 
 type SongProgressState = {
   songs: SongProgress[]
-  /** Notes where a song is: partway, at its end, or not yet begun, which changes nothing. */
+  // Notes where a song is: partway, at its end, or not yet begun, which changes nothing.
   note: (props: NoteSongProps) => void
   clear: () => void
 }
@@ -63,22 +63,22 @@ export const useSongProgress = create<SongProgressState>()(
 
 type ConfigureSongProgressProps = { storage: StateStorage }
 
-/** Gives the songs' progress its storage, AsyncStorage in the app, and reads it back from it. */
+// Gives the songs' progress its storage, AsyncStorage in the app, and reads it back from it.
 export const configureSongProgress = async ({ storage }: ConfigureSongProgressProps) => {
   await loadPersisted({ store: useSongProgress, storage })
 }
 
-/** Who is signed in, as an account session store holds it. */
+// Who is signed in, as an account session store holds it.
 type AccountState = Parameters<typeof accountIdOf>[0]
 
-/** Hears each change of the account session, with the state before it. */
+// Hears each change of the account session, with the state before it.
 type AccountListener = (state: AccountState, previous: AccountState) => void
 
-/** The slice of an account session store the forgetting reads: each change, until it stops. */
+// The slice of an account session store the forgetting reads: each change, until it stops.
 type WatchedAccount = { subscribe: (listener: AccountListener) => () => void }
 
 type ForgetSongProgressProps = {
-  /** Who is signed in: Wren's account session, `useWrenAccount`. */
+  // Who is signed in: Wren's account session, `useWrenAccount`.
   session: WatchedAccount
 }
 

@@ -21,15 +21,15 @@ const isWords = (words: string | null): words is string => words !== null
 
 type TileProps = {
   title: string
-  /** The line under it: the artists, or a count. */
+  // The line under it: the artists, or a count.
   line: string | null
-  /** A third line, read out after the second: Home's date. */
+  // A third line, read out after the second: Home's date.
   detail?: string | null
   cover: Cover | null
-  /** What it is called aloud, where the place reads less than its lines: an artist by name. */
+  // What it is called aloud, where the place reads less than its lines: an artist by name.
   label?: string
   width: number
-  /** An artist's round photo, where an album's or a playlist's cover is square. */
+  // An artist's round photo, where an album's or a playlist's cover is square.
   isRound?: boolean
   onPress: () => void
   onLongPress?: () => void

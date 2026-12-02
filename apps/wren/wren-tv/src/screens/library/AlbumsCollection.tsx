@@ -25,7 +25,7 @@ import { SortButton } from '@/screens/library/SortButton'
 import { useWrenPrefs } from '@/stores/wrenPrefs'
 import { SIZE } from '@/theme/tvTokens'
 
-/** Each cover size's tile width on a 1920 point TV: Albums fits as many columns as it holds. */
+// Each cover size's tile width on a 1920 point TV: Albums fits as many columns as it holds.
 const COVER_WIDTHS = {
   [COVER_SIZES.extraSmall]: SIZE.coverExtraSmall,
   [COVER_SIZES.small]: SIZE.coverSmall,

@@ -11,7 +11,7 @@ import soundStyles from '@/pages/SettingsPage/SoundSettings.module.scss'
 
 const COPY = SETTINGS_COPY.sound
 
-/** Crossfade as a slider over its steps, off at the left. */
+// Crossfade as a slider over its steps, off at the left.
 const CrossfadeSlider = () => {
   const id = useId()
   const crossfade = usePlayerPrefs((prefs) => prefs.crossfade)
@@ -47,7 +47,7 @@ const CrossfadeSlider = () => {
   )
 }
 
-/** Where Raven's mpv engine plays the music: it plays one file at a time, so it has no crossfade. */
+// Where Raven's mpv engine plays the music: it plays one file at a time, so it has no crossfade.
 const CrossfadeLater = () => (
   <div className={styles.setting}>
     <p className={styles.legend}>
@@ -64,7 +64,7 @@ const RAVEN_CROSSFADES = {
   [CONNECTION_STATUSES.lost]: CrossfadeSlider,
 } as const satisfies Record<AudioConnection['status'], ComponentType>
 
-/** Inside Raven, crossfade as its music engine allows: none through mpv, the slider through Chromium. */
+// Inside Raven, crossfade as its music engine allows: none through mpv, the slider through Chromium.
 const RavenCrossfade = () => {
   const { status } = useAudioConnection()
   const View = RAVEN_CROSSFADES[status]
@@ -80,7 +80,7 @@ const CROSSFADES = {
   [SOUND_HOSTS.raven]: RavenCrossfade,
 } as const satisfies Record<SoundHost, ComponentType>
 
-/** The equalizer: a preset, or each of its ten bands set by hand, which makes it custom. */
+// The equalizer: a preset, or each of its ten bands set by hand, which makes it custom.
 const Equalizer = () => {
   const bandId = useId()
   const equalizer = usePlayerPrefs((prefs) => prefs.equalizer)

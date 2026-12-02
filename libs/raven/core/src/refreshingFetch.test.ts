@@ -10,7 +10,7 @@ const bearer = (token: string): string => `${AUTH_SCHEME} ${token}`
 
 type Answer = FetchResponse & { clone: () => FetchResponse }
 
-/** An answer a caller may read once more from a copy, as a browser's `Response` is. */
+// An answer a caller may read once more from a copy, as a browser's `Response` is.
 const answer = (props: Parameters<typeof respond>[0]): Answer => ({
   ...respond(props),
   clone: () => respond(props),
@@ -25,12 +25,12 @@ const signedOutAnswer = (): Answer =>
 const fine = (): Answer => answer({ body: { ok: true } })
 
 type ServerProps = {
-  /** The tokens the server still takes. */
+  // The tokens the server still takes.
   good: readonly string[]
   refresh: () => Promise<RefreshOutcome>
 }
 
-/** A server that refuses every token but `good`, under a fetch that refreshes when refused. */
+// A server that refuses every token but `good`, under a fetch that refreshes when refused.
 const serverTaking = ({ good, refresh }: ServerProps) => {
   const sent: (string | null)[] = []
   const signOut = mock(async () => undefined)

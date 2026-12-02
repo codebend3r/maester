@@ -20,7 +20,7 @@ import { PrefetchPlaybackSettings } from '@/lib/prefetchPlaybackSettings'
 import { AUTH_SESSION_STATUSES, useAuthSession } from '@/stores/authSession'
 import { readyConfig } from '@/test/authClient'
 
-/** The server's playback settings as a fresh install has them. */
+// The server's playback settings as a fresh install has them.
 export const DEFAULT_PLAYBACK_STATE: PlaybackSettingsState = {
   settings: DEFAULT_PLAYBACK_SETTINGS,
   effective: { encoder: 'software', tonemapAvailable: true },
@@ -29,9 +29,9 @@ export const DEFAULT_PLAYBACK_STATE: PlaybackSettingsState = {
 type RenderWithProvidersProps = {
   ui: ReactNode
   route?: string
-  /** The `location.state` `route` opens with, as a link inside the app would leave it. */
+  // The `location.state` `route` opens with, as a link inside the app would leave it.
   state?: unknown
-  /** Pages already in history before `route`, oldest first, as if the app had been browsed there. */
+  // Pages already in history before `route`, oldest first, as if the app had been browsed there.
   behind?: string[]
   playback?: PlaybackSettingsState | null
   display?: DisplaySettings | null
@@ -39,7 +39,7 @@ type RenderWithProvidersProps = {
   authConfig?: AuthConfig | null
   account?: Account | null
   libraries?: Library[] | null
-  /** The cache to render over, for a test that needs the one the session store resets. */
+  // The cache to render over, for a test that needs the one the session store resets.
   client?: QueryClient
 }
 

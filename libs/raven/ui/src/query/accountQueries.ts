@@ -9,13 +9,13 @@ import {
 import { queryKeys } from '@/query/queryClient'
 
 type AccountDataQueryProps<TRead extends keyof AccountDataClient> = {
-  /** What reads the account database, or null while nothing does (accounts off, or not read yet). */
+  // What reads the account database, or null while nothing does (accounts off, or not read yet).
   client: Pick<AccountDataClient, TRead> | null
-  /** Who is signed in; null while no one is, which the query waits on. */
+  // Who is signed in; null while no one is, which the query waits on.
   userId: string | null
 }
 
-/** The account's extra servers, from its own database, read again every `ACCOUNT_DATA_REFRESH_MS` so another device's change shows; it waits while there is no client or no one signed in. */
+// The account's extra servers, from its own database, read again every `ACCOUNT_DATA_REFRESH_MS` so another device's change shows; it waits while there is no client or no one signed in.
 export const accountServersQuery = ({ client, userId }: AccountDataQueryProps<'listServers'>) =>
   queryOptions({
     queryKey: queryKeys.accountServers(userId),
@@ -23,7 +23,7 @@ export const accountServersQuery = ({ client, userId }: AccountDataQueryProps<'l
     refetchInterval: ACCOUNT_DATA_REFRESH_MS,
   })
 
-/** The names the account gave servers it keeps no row for (its home one), read again as the servers are. */
+// The names the account gave servers it keeps no row for (its home one), read again as the servers are.
 export const serverNamesQuery = ({ client, userId }: AccountDataQueryProps<'listServerNames'>) =>
   queryOptions({
     queryKey: queryKeys.serverNames(userId),
@@ -31,7 +31,7 @@ export const serverNamesQuery = ({ client, userId }: AccountDataQueryProps<'list
     refetchInterval: ACCOUNT_DATA_REFRESH_MS,
   })
 
-/** The account's choices; the defaults stand while there is no client or no one signed in. */
+// The account's choices; the defaults stand while there is no client or no one signed in.
 export const accountPreferencesQuery = ({
   client,
   userId,
@@ -43,11 +43,11 @@ export const accountPreferencesQuery = ({
   })
 
 type ProfileQueryProps<T> = Omit<AccountDataQueryProps<'readProfile'>, 'client'> & {
-  /** The account database's client, or a device's account servers, which answer null with no account to ask. */
+  // The account database's client, or a device's account servers, which answer null with no account to ask.
   client: { readProfile: () => Promise<T> } | null
 }
 
-/** The account's username and picture; it waits while there is no client or no one signed in. */
+// The account's username and picture; it waits while there is no client or no one signed in.
 export const profileQuery = <T>({ client, userId }: ProfileQueryProps<T>) =>
   queryOptions({
     queryKey: queryKeys.profile(userId),
@@ -66,7 +66,7 @@ export const libraryPinsQuery = ({ client, userId }: AccountDataQueryProps<'list
     refetchInterval: ACCOUNT_DATA_REFRESH_MS,
   })
 
-/** Whether the account keeps pins of its own (false while it follows the owner's, and for the owner), read as the pins are. */
+// Whether the account keeps pins of its own (false while it follows the owner's, and for the owner), read as the pins are.
 export const pinsCustomQuery = ({ client, userId }: AccountDataQueryProps<'pinsAreCustom'>) =>
   queryOptions({
     queryKey: queryKeys.pinsCustom(userId),
@@ -74,12 +74,12 @@ export const pinsCustomQuery = ({ client, userId }: AccountDataQueryProps<'pinsA
     refetchInterval: ACCOUNT_DATA_REFRESH_MS,
   })
 
-/** How long another server's library list stands before the side menu asks it again. */
+// How long another server's library list stands before the side menu asks it again.
 const SERVER_LIBRARIES_FRESH_MS = 5 * 60_000
 
 type ServerLibrariesQueryProps = {
   serverId: ServerId
-  /** What reads that server's library list: its client at its own origin, or a host's relay to it. */
+  // What reads that server's library list: its client at its own origin, or a host's relay to it.
   api: Pick<ApiClient, 'listLibraries'>
 }
 

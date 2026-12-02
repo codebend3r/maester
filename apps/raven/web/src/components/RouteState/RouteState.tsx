@@ -40,7 +40,7 @@ const ROUTE_VIEWS = {
   [ROUTE_STATES.loading]: RouteLoading,
 } as const satisfies Record<RoutePending['state'], ComponentType<RouteStateProps>>
 
-/** What a page shows while what its address names is missing, failing or on its way. */
+// What a page shows while what its address names is missing, failing or on its way.
 const RouteState = (props: RouteStateProps) => {
   const View: ComponentType<RouteStateProps> = ROUTE_VIEWS[props.state.state]
   return <View {...props} />
@@ -64,7 +64,7 @@ const ROUTE_VIEW_VIEWS = {
 
 type RouteViewProps<T> = Omit<RouteStateProps, 'state'> & {
   page: RouteQuery<T>
-  /** The page once what its address names is read. */
+  // The page once what its address names is read.
   children: (data: T) => ReactNode
 }
 

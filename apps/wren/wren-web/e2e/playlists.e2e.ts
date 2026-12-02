@@ -18,7 +18,7 @@ const PLAYLIST_NAME = 'Before breakfast'
 
 type RequestProps = { request: APIRequestContext }
 
-/*
+/**
  * Deletes the test's playlist through the API, since Wren has no way to delete one, so the
  * fixture is left as it was found and a retry starts with none.
  */

@@ -8,7 +8,7 @@ export const BUTTON_TONES = { primary: 'primary', quiet: 'quiet', ghost: 'ghost'
 
 export type ButtonTone = (typeof BUTTON_TONES)[keyof typeof BUTTON_TONES]
 
-/** React Native's names for the keyboards a field opens. */
+// React Native's names for the keyboards a field opens.
 const KEYBOARDS = {
   digits: 'decimal-pad',
   email: 'email-address',
@@ -18,7 +18,7 @@ const KEYBOARDS = {
 
 type KeyboardForProps = { isSecret: boolean; isEmail: boolean; isNumber: boolean }
 
-/** The keyboard a field opens: digits for a number, plain for a password, a web address's otherwise. */
+// The keyboard a field opens: digits for a number, plain for a password, a web address's otherwise.
 export const keyboardFor = ({
   isSecret,
   isEmail,
@@ -29,10 +29,10 @@ export const keyboardFor = ({
   return isSecret ? KEYBOARDS.plain : KEYBOARDS.address
 }
 
-/** What a field tells the system it holds, so the system can fill it. */
+// What a field tells the system it holds, so the system can fill it.
 export type Autofill = Pick<TextInputProps, 'autoComplete' | 'textContentType'>
 
-/*
+/**
  * The system's names for an account's two fields. With them an iPhone near an Apple TV offers
  * the saved email and password, and a password manager fills them on a phone; Apple pairs
  * `username` with `password`, whatever the account's name looks like.
@@ -45,7 +45,7 @@ const AUTOFILLS = {
 
 type AutofillForProps = Pick<KeyboardForProps, 'isSecret' | 'isEmail'>
 
-/** What the system may fill a field with: the account's email or its password, else nothing. */
+// What the system may fill a field with: the account's email or its password, else nothing.
 export const autofillFor = ({ isSecret, isEmail }: AutofillForProps): Autofill => {
   if (isEmail) return AUTOFILLS.email
   return isSecret ? AUTOFILLS.secret : AUTOFILLS.none

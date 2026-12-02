@@ -1,10 +1,10 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 
-/** The key react-router gives the first page of a visit, which has nothing behind it. */
+// The key react-router gives the first page of a visit, which has nothing behind it.
 const FIRST_PAGE_KEY = 'default'
 
 type UseGoBackProps = {
-  /** Where back goes when the page was opened by its address, with no page behind it. */
+  // Where back goes when the page was opened by its address, with no page behind it.
   fallback: string
 }
 

@@ -1,4 +1,4 @@
-/** The words of `/design`, Wren's design on one page, which Wren on the web alone has. */
+// The words of `/design`, Wren's design on one page, which Wren on the web alone has.
 export const DESIGN_COPY = {
   page: {
     title: 'Design',
@@ -6,7 +6,7 @@ export const DESIGN_COPY = {
     lede: "Wren's look on one page: its logo, the palette of each theme, every token at its true size, its type styles and the kit's components. It reads the stylesheet itself, so it never falls behind it.",
     contents: 'Contents',
   },
-  /** Each section's title, as the contents bar and its heading both show it. */
+  // Each section's title, as the contents bar and its heading both show it.
   sections: {
     logo: 'Logo',
     colour: 'Colour',
@@ -34,7 +34,7 @@ export const DESIGN_COPY = {
     sampleText: 'Wren',
     lineText: (words: string) => `${words} ${words} ${words}`,
     tracking: 'Tracking',
-    /** The heading over each group of tokens. */
+    // The heading over each group of tokens.
     groups: {
       spacing: 'Spacing',
       radius: 'Radius',

@@ -24,7 +24,7 @@ import {
 import type { Rendition } from '@/components/Player/rendition'
 import type { Delivery } from '@/lib/streamSource'
 
-/** The ways to play, best first, for one audio track; a step down belongs to one ladder. */
+// The ways to play, best first, for one audio track; a step down belongs to one ladder.
 type Ladder = { modes: readonly PlaybackMode[]; audio: number | null }
 
 type SameLadderProps = { a: Ladder; b: Ladder }
@@ -36,25 +36,25 @@ const sameLadder = ({ a, b }: SameLadderProps): boolean =>
 
 type WaysOfProps = {
   modes: readonly PlaybackMode[]
-  /** The viewer chose to try the original though the plan has no way. */
+  // The viewer chose to try the original though the plan has no way.
   isForced: boolean
-  /** A picture subtitle is burned in, which only a transcode does. */
+  // A picture subtitle is burned in, which only a transcode does.
   isBurning: boolean
 }
 
-/** The ways to play, best first: the plan's, or the transcode alone for a burn, or the original when forced. */
+// The ways to play, best first: the plan's, or the transcode alone for a burn, or the original when forced.
 const waysOf = ({ modes, isForced, isBurning }: WaysOfProps): readonly PlaybackMode[] => {
   if (isBurning) return [PLAYBACK_MODES.transcode]
   return modes.length === 0 && isForced ? [PLAYBACK_MODES.direct] : modes
 }
 
-/** A way of playing the connection could not carry, and what it did carry. */
+// A way of playing the connection could not carry, and what it did carry.
 export type StepDown = { from: PlaybackMode; delivery: Delivery }
 
-/** Why the way being played failed, and what the picture was doing then, for a report. */
+// Why the way being played failed, and what the picture was doing then, for a report.
 export type PlaybackFailure = Omit<PlaybackAttempt, 'mode'>
 
-/** How the ladder went, as a report carries it. */
+// How the ladder went, as a report carries it.
 export type LadderFacts = NonNullable<PlaybackDiagnostics['playback']>
 
 export const PLAYBACK_STATUSES = {
@@ -64,7 +64,7 @@ export const PLAYBACK_STATUSES = {
 } as const
 
 export type PlaybackStatus =
-  /** What picks the first source, the server's playback settings, is on its way. */
+  // What picks the first source, the server's playback settings, is on its way.
   | { status: typeof PLAYBACK_STATUSES.waiting }
   | {
       status: typeof PLAYBACK_STATUSES.unplayable
@@ -82,7 +82,7 @@ export type PlaybackStatus =
       rendition: Rendition
       fail: (failure: PlaybackFailure) => void
       slow: ((delivery: Delivery) => void) | null
-      /** Why this is a transcode, when the connection is the reason. */
+      // Why this is a transcode, when the connection is the reason.
       steppedDown: StepDown | null
       choices: PlayChoices
     }
@@ -92,7 +92,7 @@ type UsePlaybackLadderProps = {
   api: ApiClient
   audio: number | null
   isDefaultAudio: boolean
-  /** A picture subtitle's track id: only a transcode can burn it into the picture. */
+  // A picture subtitle's track id: only a transcode can burn it into the picture.
   burn: string | null
 }
 
@@ -135,7 +135,7 @@ export const usePlaybackLadder = ({
   const [picked, setPicked] = useState<PlayPick | null>(null)
   const [attempts, setAttempts] = useState<PlaybackAttempt[]>([])
 
-  /*
+  /**
    * The server's settings say whether to force the original file and what it
    * converts; a plan made without them starts a stream it may refuse.
    */

@@ -4,7 +4,7 @@ import { Text } from '@/layouts/Text'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { themedStyles } from '@/theme/useTheme'
 
-/** The way back, and what it is called aloud without its arrow. */
+// The way back, and what it is called aloud without its arrow.
 const BACK = { text: '‹ Back', label: 'Back' } as const
 
 type TouchBackProps = {

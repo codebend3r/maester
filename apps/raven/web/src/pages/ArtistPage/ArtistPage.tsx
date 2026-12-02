@@ -28,11 +28,11 @@ type ArtistViewProps = { details: ArtistDetails }
 
 type PlayAlbumsProps = { albums: readonly AlbumSummary[]; isShuffled: boolean }
 
-/** Albums with a track to play between them. */
+// Albums with a track to play between them.
 const hasTracks = (albums: readonly AlbumSummary[]): boolean =>
   albums.some((album) => album.trackCount > 0)
 
-/** The page once its artist is known: the name and counts, their albums, and the albums of others they appear on. */
+// The page once its artist is known: the name and counts, their albums, and the albums of others they appear on.
 const ArtistView = ({ details }: ArtistViewProps) => {
   const titleId = useId()
   const albumsId = useId()
@@ -133,7 +133,7 @@ const ArtistSkeleton = () => (
   </>
 )
 
-/** `/artists/:id`: an artist's albums, and the albums of others they appear on. */
+// `/artists/:id`: an artist's albums, and the albums of others they appear on.
 export const ArtistPage = () => {
   const id = useRouteId()
   const page = routeState({ id, query: useQuery(artistQuery(id)) })

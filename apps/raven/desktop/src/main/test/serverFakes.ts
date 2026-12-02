@@ -38,7 +38,7 @@ export const fixedPicks = ({ serverOrigin, origin, remote }: FixedPicksProps) =>
   return { picks, forgets }
 }
 
-/** What the fake server answers one call: a status and a body, or no answer at all. */
+// What the fake server answers one call: a status and a body, or no answer at all.
 export type Reply = { status: number; body: unknown } | { unreachable: string }
 
 export const keyOf = (call: AllowedCall): string => {
@@ -177,7 +177,7 @@ export const season = ({ id, number }: SeasonProps): SeasonSummary => ({
 
 const RADIOHEAD = { id: 1, name: 'Radiohead' }
 
-/** A FLAC track of OK Computer, album 7 in music library 3. */
+// A FLAC track of OK Computer, album 7 in music library 3.
 export const track = (overrides: Partial<Track>): Track => ({
   id: 101,
   libraryId: 3,

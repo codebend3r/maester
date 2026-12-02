@@ -9,16 +9,16 @@ export const toQueryString = (params: Record<string, string>): string =>
 
 type PathWithQueryProps = { path: string; query: Record<string, string> }
 
-/** `path` with `query` after it, or `path` alone when the query is empty. */
+// `path` with `query` after it, or `path` alone when the query is empty.
 export const pathWithQuery = ({ path, query }: PathWithQueryProps): string =>
   Object.keys(query).length === 0 ? path : `${path}?${toQueryString(query)}`
 
-/** An address with no slash at its end, ready for a path that starts with one. */
+// An address with no slash at its end, ready for a path that starts with one.
 export const withoutTrailingSlash = (address: string): string => address.replace(/\/+$/, '')
 
 type FillPathProps = { path: string; params: Record<string, string | number> }
 
-/** A route's `:param` placeholders filled in, each value escaped: `/api/media/:id` to `/api/media/7`. */
+// A route's `:param` placeholders filled in, each value escaped: `/api/media/:id` to `/api/media/7`.
 export const fillPath = ({ path, params }: FillPathProps): string =>
   Object.entries(params).reduce(
     (filled, [name, value]) => filled.replace(`:${name}`, encodeURIComponent(String(value))),

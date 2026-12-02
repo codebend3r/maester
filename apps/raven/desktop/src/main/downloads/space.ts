@@ -12,13 +12,13 @@ import {
   type SavedPicture,
 } from '@/main/downloads/downloadState'
 
-/** What a download leaves free on the disk, so the system and Raven keep room to work. */
+// What a download leaves free on the disk, so the system and Raven keep room to work.
 export const SPACE_RESERVE_BYTES = 2 * 1024 ** 3
 
-/** The folder under userData that holds every server's downloads. */
+// The folder under userData that holds every server's downloads.
 export const DOWNLOADS_DIR = 'downloads'
 
-/** The parts of `node:fs/promises` the free-space read uses; main passes a recursive `mkdir`. */
+// The parts of `node:fs/promises` the free-space read uses; main passes a recursive `mkdir`.
 export type SpaceFs = {
   mkdir: (path: string) => Promise<void>
   statfs: (path: string) => Promise<{ bavail: number; bsize: number; blocks: number }>
@@ -50,7 +50,7 @@ type ServerDirForProps = {
   serverId: string
 }
 
-/** One server's downloads, the folder removing that server removes. */
+// One server's downloads, the folder removing that server removes.
 export const serverDirFor = ({ userData, serverId }: ServerDirForProps): string => {
   if (!isOpaqueId(serverId)) throw new RangeError('A download needs a server id')
   return join(downloadsDirFor({ userData }), serverId)
@@ -73,7 +73,7 @@ export const mediaPathFor = ({ container, ...entry }: MediaPathForProps): string
   return join(entryDirFor(entry), `${name}.${container}`)
 }
 
-/** Where the file lands while it downloads, before it is renamed to its `mediaPathFor`. */
+// Where the file lands while it downloads, before it is renamed to its `mediaPathFor`.
 export const partPathFor = (parts: MediaPathForProps): string => `${mediaPathFor(parts)}.part`
 
 export const subtitlesDirFor = (parts: EntryParts): string => join(entryDirFor(parts), 'subtitles')
@@ -83,7 +83,7 @@ export const sidecarPathFor = ({ trackId, ...entry }: EntryParts & { trackId: st
   return join(subtitlesDirFor(entry), `${trackId}.vtt`)
 }
 
-/** The folder under a server's downloads that holds every title's and album's saved pictures. */
+// The folder under a server's downloads that holds every title's and album's saved pictures.
 const PICTURES_DIR = 'pictures'
 
 export const picturesDirFor = (parts: ServerDirForProps): string =>
@@ -91,7 +91,7 @@ export const picturesDirFor = (parts: ServerDirForProps): string =>
 
 type PictureFolderForProps = ServerDirForProps & { folder: string }
 
-/** One title's or album's pictures, the folder that goes with its last download. */
+// One title's or album's pictures, the folder that goes with its last download.
 export const pictureFolderFor = ({ folder, ...server }: PictureFolderForProps): string => {
   if (!isPictureFolder(folder)) throw new RangeError('A picture needs an item or album folder')
   return join(picturesDirFor(server), folder)

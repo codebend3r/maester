@@ -26,34 +26,34 @@ export type EngineActions = {
   setRate: (rate: number) => void
   setAudio: (index: number | null) => void
   setSubtitle: (id: string | null) => void
-  /** Keeps this device's subtitle size, colour or both. */
+  // Keeps this device's subtitle size, colour or both.
   setCaptionStyle: (change: Partial<CaptionStyle>) => void
-  /** Shows or hides the engine's own video info overlay; null for an engine with none. */
+  // Shows or hides the engine's own video info overlay; null for an engine with none.
   toggleStats: (() => void) | null
 }
 
-/** What the picture is doing right now, for Playback info; null where the engine cannot tell. */
+// What the picture is doing right now, for Playback info; null where the engine cannot tell.
 export type EngineStats = {
-  /** What plays the video: "HTML video". */
+  // What plays the video: "HTML video".
   engine: string
-  /** The player's box in CSS pixels, and the screen's pixels to each. */
+  // The player's box in CSS pixels, and the screen's pixels to each.
   viewport: { width: number; height: number; scale: number } | null
-  /** The size of the frames being decoded. */
+  // The size of the frames being decoded.
   frame: { width: number; height: number } | null
-  /** Since the source was last loaded. */
+  // Since the source was last loaded.
   frames: { dropped: number; total: number } | null
 }
 
-/** The chrome never reaches into the engine's video element. */
+// The chrome never reaches into the engine's video element.
 export type EngineHandle = {
   state: VideoState
   duration: number | null
   position: RefObject<number>
   tracks: MediaTracks | null
-  /** How this device's subtitles look, whoever draws them. */
+  // How this device's subtitles look, whoever draws them.
   captionStyle: CaptionStyle
   actions: EngineActions
-  /** The tracks playing and the picks between them, which the menus show and change. */
+  // The tracks playing and the picks between them, which the menus show and change.
   selection: TrackSelection
   subtitles: EngineSubtitles
   surface: ReactNode
@@ -61,10 +61,10 @@ export type EngineHandle = {
   readStats: () => EngineStats
 }
 
-/** Whether the subtitles are ready, and who draws them. */
+// Whether the subtitles are ready, and who draws them.
 type EngineSubtitles = {
   status: SubtitleStatus
-  /** The page's own overlay, lifted over the controls while they show; null where the engine draws them itself. */
+  // The page's own overlay, lifted over the controls while they show; null where the engine draws them itself.
   overlay: ((isLifted: boolean) => ReactNode) | null
 }
 
@@ -86,21 +86,21 @@ export type HtmlSource =
     }
   | { kind: typeof PLAYER_SOURCE_KINDS.file; url: string; subtitles?: FileSubtitles }
 
-/** Marks the element the picture is drawn in, where the stage reads a finger's taps and holds. */
+// Marks the element the picture is drawn in, where the stage reads a finger's taps and holds.
 export const SURFACE_MARK = { 'data-player-surface': '' } as const
 
 export const SURFACE_SELECTOR = '[data-player-surface]'
 
-/** The library file a server source plays, for the header and Playback info; a local file has none. */
+// The library file a server source plays, for the header and Playback info; a local file has none.
 export type PlaybackFile = { media: MediaItem; api: ApiClient }
 
-/** A player in another process: commands out, each answered once, and events in. */
+// A player in another process: commands out, each answered once, and events in.
 export type NativePlayer = {
   send: (command: PlayerCommand) => Promise<void>
   subscribe: (listener: (event: PlayerEvent) => void) => () => void
 }
 
-/** The browser's own `<video>`, or a player in another process. */
+// The browser's own `<video>`, or a player in another process.
 export const ENGINE_KINDS = { html: 'html', native: 'native' } as const
 
 export type Engine =
@@ -116,10 +116,10 @@ export type Engine =
       file: PlaybackFile | null
     }
 
-/** The engine of one kind. */
+// The engine of one kind.
 export type EngineOf<K extends Engine['kind']> = Extract<Engine, { kind: K }>
 
-/** One key per video, so a different source remounts the native stage. */
+// One key per video, so a different source remounts the native stage.
 export const sourceKey = (source: PlayerSource): string => {
   switch (source.kind) {
     case PLAYER_SOURCE_KINDS.server:

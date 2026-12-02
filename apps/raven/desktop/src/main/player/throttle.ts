@@ -2,18 +2,18 @@ import type { Timers } from '@shared/desktop'
 
 type CreateThrottleProps<T> = {
   timers: Timers
-  /** The quiet period after a value is shown, during which the newest value is held instead. */
+  // The quiet period after a value is shown, during which the newest value is held instead.
   ms: number
-  /** Shows a value; false when it showed nothing, so no quiet period starts. */
+  // Shows a value; false when it showed nothing, so no quiet period starts.
   show: (value: T) => boolean
 }
 
 export type Throttle<T> = {
-  /** Shows the value now, or holds it until the quiet period ends and the newest held value is shown. */
+  // Shows the value now, or holds it until the quiet period ends and the newest held value is shown.
   push: (value: T) => void
-  /** Drops what is held; a quiet period under way still runs out. */
+  // Drops what is held; a quiet period under way still runs out.
   drop: () => void
-  /** Drops what is held and ends the quiet period, so the next push shows at once. */
+  // Drops what is held and ends the quiet period, so the next push shows at once.
   clear: () => void
 }
 

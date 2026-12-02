@@ -21,20 +21,20 @@ import type { Timers } from '@shared/desktop'
 
 const NO_SERVERS_MESSAGE = 'This player knows no servers.'
 
-/** Server sources for a player that knows no servers: every server title is refused. */
+// Server sources for a player that knows no servers: every server title is refused.
 export const NO_SERVERS = {
   resolve: async (): Promise<ResolvedServerSource> => ({ ok: false, message: NO_SERVERS_MESSAGE }),
 }
 
-/** A player whose server titles were never refused an account. */
+// A player whose server titles were never refused an account.
 export const noRefusedAccount: AccountRefusalReader = () => null
 
-/** An explainer for a player that never opens a server title. */
+// An explainer for a player that never opens a server title.
 export const noExplanation: FailureExplainer = async () => {
   throw new Error(NO_SERVERS_MESSAGE)
 }
 
-/** Timers that run only when the test fires them; `pending` holds what is set and not cleared. */
+// Timers that run only when the test fires them; `pending` holds what is set and not cleared.
 export const fakeTimers = () => {
   const pending = new Map<number, { run: () => void; ms: number }>()
   const counter = { next: 1 }
@@ -59,7 +59,7 @@ export const fakeTimers = () => {
 
 type FakePortProps = { log?: string[] }
 
-/** A port whose posts are recorded; `send` delivers a message and `fireClose` closes the far end. */
+// A port whose posts are recorded; `send` delivers a message and `fireClose` closes the far end.
 export const fakePort = ({ log = [] }: FakePortProps = {}) => {
   const posted: unknown[] = []
   const messageListeners: ((data: unknown) => void)[] = []
@@ -94,7 +94,7 @@ export const fakePort = ({ log = [] }: FakePortProps = {}) => {
 
 type FakeServiceProps = { outcome?: (command: PlayerCommand) => PlayerOutcome; log?: string[] }
 
-/** A service that records `handle`; `deferNext` holds the next answer until `release`. */
+// A service that records `handle`; `deferNext` holds the next answer until `release`.
 export const fakeService = ({ outcome = () => OK, log = [] }: FakeServiceProps = {}) => {
   const handled: PlayerCommand[] = []
   const listeners = new Set<(event: PlayerEvent) => void>()
@@ -162,7 +162,7 @@ type ReplyProps = { entry: string; onReply?: (reply: MpvReply) => void }
 type FakeReadProps<K extends MpvProperty> = { name: K }
 
 type CreateFakeMpvProps = {
-  /** What each read answers; a read of anything else, or of a value its guard refuses, fails. */
+  // What each read answers; a read of anything else, or of a value its guard refuses, fails.
   values?: ReadonlyMap<string, unknown>
 }
 
@@ -217,7 +217,7 @@ export const createFakeMpv = ({ values: initial = new Map() }: CreateFakeMpvProp
     held.splice(0).forEach((request) => request.reject(new Error(message)))
   }
 
-  /** Answers only what is held for calls starting with `prefix`, and goes on holding. */
+  // Answers only what is held for calls starting with `prefix`, and goes on holding.
   const releaseOnly = (prefix: string) => {
     const due = held.filter(({ entry }) => entry.startsWith(prefix))
     const kept = held.filter(({ entry }) => !entry.startsWith(prefix))
@@ -272,7 +272,7 @@ export const createFakeMpv = ({ values: initial = new Map() }: CreateFakeMpvProp
       sink.receive = receive
     },
     emit: (event: MpvEvent) => sink.receive(event),
-    /** Holds the replies to calls starting with `prefix`, or to every call, until a release. */
+    // Holds the replies to calls starting with `prefix`, or to every call, until a release.
     hold: (prefix = '') => {
       flags.holding = prefix
       return () => {
@@ -285,7 +285,7 @@ export const createFakeMpv = ({ values: initial = new Map() }: CreateFakeMpvProp
       held.splice(0).forEach(answer)
     },
     releaseOnly,
-    /** Answers what is held newest first, as no ordered stream would. */
+    // Answers what is held newest first, as no ordered stream would.
     releaseNewestFirst: () => {
       flags.holding = null
       held.splice(0).toReversed().forEach(answer)
@@ -293,12 +293,12 @@ export const createFakeMpv = ({ values: initial = new Map() }: CreateFakeMpvProp
     failOn: (prefix: string) => {
       failing.add(prefix)
     },
-    /** The wrapper's destroy rejects what is in flight and then hears nothing more. */
+    // The wrapper's destroy rejects what is in flight and then hears nothing more.
     destroy: () => {
       flags.isDestroyed = true
       rejectHeld('mpv is destroyed')
     },
-    /** The wrapper's shutdown rejects what is in flight, then passes the event on. */
+    // The wrapper's shutdown rejects what is in flight, then passes the event on.
     shutdown: () => {
       rejectHeld('mpv shutdown')
       sink.receive({ type: MPV_EVENTS.shutdown })

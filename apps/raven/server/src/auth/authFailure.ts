@@ -18,7 +18,7 @@ export const authFailure = (reason: AuthRefusal['reason']): HttpException => {
   return new HttpException({ reason, message } satisfies AuthRefusal, status)
 }
 
-/** The ways a membership answer can be one raven must not trust. */
+// The ways a membership answer can be one raven must not trust.
 export const INTEGRITY_FAILURES = {
   accountMismatch: 'account mismatch',
   ambiguousMembership: 'ambiguous membership',

@@ -39,7 +39,7 @@ const summary = ({ id, title, type = 'movie', year = 1999 }: SummaryProps): Item
   released: null,
 })
 
-/** Nothing held, nothing seen, no local credits: what each test then adds to. */
+// Nothing held, nothing seen, no local credits: what each test then adds to.
 const NONE = {
   holding: new Map<number, number[]>(),
   sees: () => true,

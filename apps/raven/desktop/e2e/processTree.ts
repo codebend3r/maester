@@ -5,7 +5,7 @@ const ERROR_CODES = { eperm: 'EPERM' } as const
 
 type PidProps = { pid: number }
 
-/** The pids the system lists as children of `pid`; none when the listing fails or is empty. */
+// The pids the system lists as children of `pid`; none when the listing fails or is empty.
 const childrenOf = ({ pid }: PidProps) =>
   new Promise<number[]>((resolve) => {
     const { command, args } = E2E_SYSTEM.listChildren({ pid })
@@ -20,7 +20,7 @@ const childrenOf = ({ pid }: PidProps) =>
     )
   })
 
-/** The app's process and every process under it (Electron's helpers), by pid. */
+// The app's process and every process under it (Electron's helpers), by pid.
 export const processTree = async ({ pid }: PidProps): Promise<number[]> => {
   const children = await childrenOf({ pid })
   const below = await Promise.all(children.map((child) => processTree({ pid: child })))

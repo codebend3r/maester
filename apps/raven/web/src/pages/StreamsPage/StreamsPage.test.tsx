@@ -45,7 +45,7 @@ const PROBE: MediaStreams = {
   ],
 }
 
-/** A 4K remux of an English Atmos track to sam's Windows PC. */
+// A 4K remux of an English Atmos track to sam's Windows PC.
 const remux = () =>
   liveStream({
     media: mediaItem({

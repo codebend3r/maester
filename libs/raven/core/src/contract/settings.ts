@@ -6,7 +6,7 @@ export const TRANSCODINGS = { on: 'on', remuxOnly: 'remuxOnly', off: 'off' } as 
 
 export const QUALITIES = { low: 'low', medium: 'medium', high: 'high' } as const
 
-/** The frames a transcode may be scaled down to, in lines: 4K, 1080p and 720p. */
+// The frames a transcode may be scaled down to, in lines: 4K, 1080p and 720p.
 export const MAX_HEIGHTS = { uhd: 2160, fullHd: 1080, hd: 720 } as const
 
 export const HW_ACCELS = {
@@ -16,7 +16,7 @@ export const HW_ACCELS = {
   none: 'none',
 } as const
 
-/** The values each playback setting takes. */
+// The values each playback setting takes.
 export const PLAYBACK_CHOICES = {
   directPlay: Object.values(DIRECT_PLAYS),
   transcoding: Object.values(TRANSCODINGS),
@@ -29,13 +29,13 @@ export const isHwAccel = oneOf(PLAYBACK_CHOICES.hwAccel)
 
 export const isMaxHeight = oneOf(PLAYBACK_CHOICES.maxHeight)
 
-/** The frame a transcode is scaled down to: one of `MAX_HEIGHTS`. */
+// The frame a transcode is scaled down to: one of `MAX_HEIGHTS`.
 export type MaxHeight = Infer<typeof isMaxHeight>
 
-/** What encodes a transcode: `auto` takes the GPU the machine has, `none` keeps to the CPU. */
+// What encodes a transcode: `auto` takes the GPU the machine has, `none` keeps to the CPU.
 export type HwAccel = Infer<typeof isHwAccel>
 
-/** How the server plays video, set once for every viewer in Settings. */
+// How the server plays video, set once for every viewer in Settings.
 export const isPlaybackSettings = object({
   /**
    * `auto` plays the original file when the browser takes it and converts
@@ -49,15 +49,15 @@ export const isPlaybackSettings = object({
    * are play.
    */
   transcoding: oneOf(PLAYBACK_CHOICES.transcoding),
-  /** The frame a transcode is scaled down to. */
+  // The frame a transcode is scaled down to.
   maxHeight: isMaxHeight,
-  /** How hard a transcode is squeezed: `low` for a slow network, `high` for a big screen. */
+  // How hard a transcode is squeezed: `low` for a slow network, `high` for a big screen.
   quality: oneOf(PLAYBACK_CHOICES.quality),
-  /** What encodes a transcode: `auto` takes the GPU the machine has, `none` keeps to the CPU. */
+  // What encodes a transcode: `auto` takes the GPU the machine has, `none` keeps to the CPU.
   hwAccel: isHwAccel,
-  /** Whether HDR is tone mapped to SDR on a transcode when the build can. */
+  // Whether HDR is tone mapped to SDR on a transcode when the build can.
   tonemap: isBoolean,
-  /** Whether the server listens to each season in the background for the intro its episodes share. */
+  // Whether the server listens to each season in the background for the intro its episodes share.
   detectMarkers: isBoolean,
 })
 
@@ -73,10 +73,10 @@ export const DEFAULT_PLAYBACK_SETTINGS: PlaybackSettings = {
   detectMarkers: true,
 }
 
-/** A change sends any of the fields; each given must be a value the setting takes. */
+// A change sends any of the fields; each given must be a value the setting takes.
 export const isPlaybackSettingsChange = exactPartial(isPlaybackSettings.shape)
 
-/** What transcodes encode with: the CPU, or a GPU through VAAPI or VideoToolbox. */
+// What transcodes encode with: the CPU, or a GPU through VAAPI or VideoToolbox.
 export const ENCODER_KINDS = {
   software: 'software',
   vaapi: 'vaapi',
@@ -85,13 +85,13 @@ export const ENCODER_KINDS = {
 
 export const isEncoderKind = oneOf(Object.values(ENCODER_KINDS))
 
-/** The settings as kept, with what they come to on this machine. */
+// The settings as kept, with what they come to on this machine.
 export const isPlaybackSettingsState = object({
   settings: isPlaybackSettings,
   effective: object({
-    /** What transcodes encode with, after the test encode. */
+    // What transcodes encode with, after the test encode.
     encoder: isEncoderKind,
-    /** Whether this ffmpeg can tone map at all. */
+    // Whether this ffmpeg can tone map at all.
     tonemapAvailable: isBoolean,
   }),
 })
@@ -100,14 +100,14 @@ export type PlaybackSettingsState = Infer<typeof isPlaybackSettingsState>
 
 export const TITLE_DISPLAYS = { logo: 'logo', text: 'text' } as const
 
-/** The values each display setting takes. */
+// The values each display setting takes.
 export const DISPLAY_CHOICES = {
   titles: Object.values(TITLE_DISPLAYS),
 } as const
 
-/** How pages look, set once for every viewer in Settings. */
+// How pages look, set once for every viewer in Settings.
 export const isDisplaySettings = object({
-  /** `logo` shows a movie's or show's title as its logo where TMDB has one; `text` always spells it out. */
+  // `logo` shows a movie's or show's title as its logo where TMDB has one; `text` always spells it out.
   titles: oneOf(DISPLAY_CHOICES.titles),
 })
 
@@ -115,7 +115,7 @@ export type DisplaySettings = Infer<typeof isDisplaySettings>
 
 export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = { titles: TITLE_DISPLAYS.logo }
 
-/** A change sends any of the fields; each given must be a value the setting takes. */
+// A change sends any of the fields; each given must be a value the setting takes.
 export const isDisplaySettingsChange = exactPartial(isDisplaySettings.shape)
 
 export type DisplaySettingsChange = Infer<typeof isDisplaySettingsChange>

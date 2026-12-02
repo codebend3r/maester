@@ -26,7 +26,7 @@ type NavButtonProps = {
   ref?: Ref<ComponentRef<typeof Pressable>>
 }
 
-/** An icon button of the header, as tall as a finger needs; raised, it sits on the picture's glass. */
+// An icon button of the header, as tall as a finger needs; raised, it sits on the picture's glass.
 const NavButton = ({ icon, label, onPress, isRaised, ref }: NavButtonProps) => {
   const styles = useStyles({ isOverPicture: isRaised })
   const text = useTheme((theme) => (isRaised ? theme.overPicture.text : theme.palette.text))
@@ -48,7 +48,7 @@ type NavPartProps = { isRaised: boolean }
 
 type HomeButtonProps = NavPartProps
 
-/** Back to Home, taking the screens above it off the stack rather than stacking another. */
+// Back to Home, taking the screens above it off the stack rather than stacking another.
 const HomeButton = ({ isRaised }: HomeButtonProps) => {
   const goHome = useGoHome()
   return (
@@ -63,7 +63,7 @@ const HomeButton = ({ isRaised }: HomeButtonProps) => {
 
 type MenuButtonProps = NavPartProps
 
-/** Slides the side menu out over the page. */
+// Slides the side menu out over the page.
 const MenuButton = ({ isRaised }: MenuButtonProps) => {
   const open = useTouchMenu((menu) => menu.open)
   return (
@@ -104,13 +104,13 @@ const ThemeButton = ({ isRaised }: ThemeButtonProps) => {
 }
 
 type TouchNavProps = {
-  /** The way back; left out where there is nothing behind the page. */
+  // The way back; left out where there is nothing behind the page.
   onBack?: () => void
-  /** Drawn on the picture's dark glass, for where the header sits over a picture. */
+  // Drawn on the picture's dark glass, for where the header sits over a picture.
   isRaised?: boolean
-  /** Home itself: no Home button. */
+  // Home itself: no Home button.
   isHome?: boolean
-  /** A search field for the pages that search: under the buttons, or between them on an iPad. */
+  // A search field for the pages that search: under the buttons, or between them on an iPad.
   search?: ReactNode
 }
 

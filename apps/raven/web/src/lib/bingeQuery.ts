@@ -5,7 +5,7 @@ import { api } from '@/lib/api'
 
 const BINGE_QUERY = 'binge' as const
 
-/** Passive cards must not request a PIN or cache a refusal as an interactive item's answer. */
+// Passive cards must not request a PIN or cache a refusal as an interactive item's answer.
 export const bingeQuery = (id: number) =>
   queryOptions({
     queryKey: [...queryKeys.item(id), BINGE_QUERY],

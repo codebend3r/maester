@@ -5,7 +5,7 @@ import type { IconAction } from '@/ui/WrenIcon/icons'
 import { WrenIcon } from '@/ui/WrenIcon/WrenIcon'
 import styles from '@/ui/EmptyState/EmptyState.module.scss'
 
-/** The button an empty state offers: New playlist, Clear search. */
+// The button an empty state offers: New playlist, Clear search.
 type EmptyAction = Omit<IconAction, 'icon'> & { variant?: ButtonVariant }
 
 type EmptyStateProps = {
@@ -15,7 +15,7 @@ type EmptyStateProps = {
   action?: EmptyAction
 }
 
-/** What a list says when it holds nothing: an icon, a heading, what to do, and a button to do it. */
+// What a list says when it holds nothing: an icon, a heading, what to do, and a button to do it.
 export function EmptyState({ icon, title, body, action }: EmptyStateProps) {
   return (
     <section className={styles.empty}>

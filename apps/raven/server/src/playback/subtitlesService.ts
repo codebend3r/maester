@@ -17,7 +17,7 @@ import { pictureCuesOf } from '@/playback/pictureCues'
 import { TracksService } from '@/playback/tracksService'
 import { removeFiles } from '@/fileSweep'
 
-/** Most sidecars that are not UTF-8 are Windows Latin-1, from the DVD-rip years. */
+// Most sidecars that are not UTF-8 are Windows Latin-1, from the DVD-rip years.
 const FALLBACK_CHARSET = 'CP1252'
 
 type SubtitlesServiceVttProps = {
@@ -26,17 +26,17 @@ type SubtitlesServiceVttProps = {
   window: number
 }
 
-/** How a track's cues are answered: text as WebVTT, a picture track's as its timed pictures. */
+// How a track's cues are answered: text as WebVTT, a picture track's as its timed pictures.
 export const CUE_KINDS = { text: 'text', pictures: 'pictures' } as const
 
-/** One window of a track's cues, in the form the track has. */
+// One window of a track's cues, in the form the track has.
 export type TrackCues =
   | { kind: typeof CUE_KINDS.text; vtt: string }
   | { kind: typeof CUE_KINDS.pictures; cues: PictureCue[] }
 
 type CachedPicturesProps = { path: string }
 
-/** A window's picture cues as they were cached, or null when the file is missing or not understood. */
+// A window's picture cues as they were cached, or null when the file is missing or not understood.
 const cachedPictures = async ({ path }: CachedPicturesProps): Promise<PictureCue[] | null> => {
   const text = await readFile(path, 'utf8').catch(() => null)
   if (text === null) return null
@@ -52,7 +52,7 @@ type SubtitlesServiceExtractProps = {
   folder: string
   path: string
   version: string
-  /** The names this one replaces under the same media version: a sidecar's older copies. */
+  // The names this one replaces under the same media version: a sidecar's older copies.
   supersedes: string | null
   args: (output: string) => string[][]
 }
@@ -98,7 +98,7 @@ export class SubtitlesService {
       : { kind: CUE_KINDS.text, vtt: await this.vtt(props) }
   }
 
-  /** One window of a picture track, read from the disc's own segments and cached as JSON. */
+  // One window of a picture track, read from the disc's own segments and cached as JSON.
   private async pictures({
     file,
     trackId,
@@ -156,7 +156,7 @@ export class SubtitlesService {
     }
   }
 
-  /** One track's WebVTT; for an embedded track, only window `window`. */
+  // One track's WebVTT; for an embedded track, only window `window`.
   async vtt({ file, trackId, window }: SubtitlesServiceVttProps): Promise<string> {
     if (!/^(embedded|external)-\d+$/.test(trackId) || !Number.isSafeInteger(window) || window < 0) {
       throw new NotFoundException('Invalid subtitle track or window')
@@ -205,7 +205,7 @@ export class SubtitlesService {
     return work
   }
 
-  /** Forget media that is gone, along with every cached track. */
+  // Forget media that is gone, along with every cached track.
   async discard(ids: readonly number[]): Promise<void> {
     await Promise.all(
       ids.map((id) => rm(join(this.dir, String(id)), { recursive: true, force: true })),

@@ -19,7 +19,7 @@ export const testDatabase = (prefix: string) => {
       state.database?.onModuleDestroy()
       await rm(state.dir, { recursive: true, force: true })
     },
-    /** The folder it lives in, for files a test wants beside it. */
+    // The folder it lives in, for files a test wants beside it.
     dir: (): string => state.dir,
     get: (): DatabaseService => {
       if (!state.database) throw new Error('The test database is not open')

@@ -38,16 +38,16 @@ export const isAccountSession = object({
   email: isString,
 })
 
-/** What the app keeps of a Supabase session: the two tokens, when the access one ends, and who. */
+// What the app keeps of a Supabase session: the two tokens, when the access one ends, and who.
 export type AccountSession = Infer<typeof isAccountSession>
 
 type AccountSessionOfProps = Omit<AccountSession, 'expiresAt'> & {
-  /** How long the access token lasts, in seconds, as Supabase Auth says it. */
+  // How long the access token lasts, in seconds, as Supabase Auth says it.
   expiresIn: number
   now: number
 }
 
-/** A session Supabase Auth made, as this device keeps one: its access token dated from `now`. */
+// A session Supabase Auth made, as this device keeps one: its access token dated from `now`.
 export const accountSessionOf = ({
   accessToken,
   refreshToken,
@@ -80,7 +80,7 @@ type ReadSupabaseConfigProps = {
   origin: string
 }
 
-/** The raven server's public sign-in settings (the same ones the web reads), or null when it has none. */
+// The raven server's public sign-in settings (the same ones the web reads), or null when it has none.
 export const readSupabaseConfig = async ({
   origin,
 }: ReadSupabaseConfigProps): Promise<SupabaseConfig | null> => {

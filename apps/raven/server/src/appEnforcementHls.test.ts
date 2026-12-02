@@ -41,12 +41,12 @@ import {
 describe("an account's HLS session", () => {
   const RECHECK_MS = 100
   const PIN = '7007'
-  /** `?t=` given twice, which Fastify reads as an array. */
+  // `?t=` given twice, which Fastify reads as an array.
   const REPEATED = `${MEDIA_TICKET_PARAM}=a&${MEDIA_TICKET_PARAM}=b`
-  /** Several rechecks long, and the bound a test holds the server to. */
+  // Several rechecks long, and the bound a test holds the server to.
   const ENDED_WITHIN_MS = 1_000
   const SUBRIP = ['1', '00:00:00,200 --> 00:00:00,900', 'Wake up, Neo.', ''].join('\n')
-  /** Any URL base, to read a URI's path and query with `URL`. */
+  // Any URL base, to read a URI's path and query with `URL`.
   const BASE = 'http://raven.test'
   const LOG_METHODS = ['log', 'warn', 'error', 'debug', 'verbose', 'fatal'] as const
   const CONSOLE_METHODS = ['log', 'info', 'warn', 'error', 'debug'] as const
@@ -54,7 +54,7 @@ describe("an account's HLS session", () => {
   let fixture: Awaited<ReturnType<typeof authFixture>>
   let plane: Awaited<ReturnType<typeof createEnforcedApp>>
   let root: string
-  /** Each video's sidecar track, by media id. */
+  // Each video's sidecar track, by media id.
   const sidecars = new Map<number, string>()
   let other: number
   let pin: ReturnType<typeof pinMoves>
@@ -98,7 +98,7 @@ describe("an account's HLS session", () => {
 
   type MintForProps = { id: number; headers: Record<string, string> }
 
-  /** Asks for an account ticket for `id` with `headers`, as the player does to open it again. */
+  // Asks for an account ticket for `id` with `headers`, as the player does to open it again.
   const mintFor = ({ id, headers }: MintForProps) =>
     plane.app.inject({
       method: ROUTES.accountTicket.method,
@@ -112,15 +112,15 @@ describe("an account's HLS session", () => {
     headers?: Record<string, string>
   }
 
-  /** An account ticket for `id`, minted by `caller` with Bearer, or with `headers` when given. */
+  // An account ticket for `id`, minted by `caller` with Bearer, or with `headers` when given.
   const ticketFor = async ({ caller, id, headers }: TicketForProps): Promise<string> =>
     mintedTicket({ app: plane.app, id, headers: headers ?? (await bearerOf(caller)) })
 
-  /** The URIs a playlist names on lines of their own: a master's variant, a media playlist's segments. */
+  // The URIs a playlist names on lines of their own: a master's variant, a media playlist's segments.
   const linesIn = (playlist: string): string[] =>
     playlist.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('#'))
 
-  /** The URIs a playlist's tags name: a master's renditions, a media playlist's init. */
+  // The URIs a playlist's tags name: a master's renditions, a media playlist's init.
   const attributesIn = (playlist: string): string[] =>
     [...playlist.matchAll(/URI="([^"]+)"/g)].flatMap((match) => match[1] ?? [])
 
@@ -134,18 +134,18 @@ describe("an account's HLS session", () => {
     session: string
     ticket: string
     capability: string
-    /** Every URI the master, video and subtitle playlists named. */
+    // Every URI the master, video and subtitle playlists named.
     named: string[]
   }
 
   type OpenProps = {
     caller: CallerKind
     id: number
-    /** What the ticket is minted with, when not the caller's Bearer alone. */
+    // What the ticket is minted with, when not the caller's Bearer alone.
     headers?: Record<string, string>
   }
 
-  /** Opens a remux of `id` with an account ticket alone, as a native player does. */
+  // Opens a remux of `id` with an account ticket alone, as a native player does.
   const open = async ({ caller, id, headers }: OpenProps): Promise<Opened> => {
     const ticket = await ticketFor({ caller, id, headers })
     const query = toQueryString({
@@ -179,7 +179,7 @@ describe("an account's HLS session", () => {
     key: string | null
   }
 
-  /** The five routes a session's capability opens, for `session` of media `id`, carrying `key`. */
+  // The five routes a session's capability opens, for `session` of media `id`, carrying `key`.
   const sessionRoutes = ({ id, session, key }: SessionRoutesProps): string[] =>
     [
       HLS_PATHS.video,
@@ -216,7 +216,7 @@ describe("an account's HLS session", () => {
     headers?: Record<string, string>
   }
 
-  /** The status and refusal of each response, for the routes that answer an auth refusal. */
+  // The status and refusal of each response, for the routes that answer an auth refusal.
   const refusalsOf = async ({ urls, headers }: RefusalsOfProps) =>
     Promise.all(
       urls.map(async (url) => {
@@ -235,7 +235,7 @@ describe("an account's HLS session", () => {
   const setStatus = ({ id, status }: SetStatusProps) =>
     plane.ownerApi.setMemberStatus({ id, change: { status } })
 
-  /*
+  /**
    * These move the clock ahead and back first, so a membership answer cached while it was ahead
    * must never hide what the tests after them check.
    */

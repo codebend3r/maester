@@ -34,26 +34,26 @@ import { HOME_PATH } from '@/lib/authRoutes'
 import { LINK_COPY } from '@/pages/LinkPage/copy'
 import styles from '@/pages/LinkPage/LinkPage.module.scss'
 
-/** The query that asks which device a code belongs to; never kept, since a code is spent in minutes. */
+// The query that asks which device a code belongs to; never kept, since a code is spent in minutes.
 const LINK_QUERY_KEY = 'device-sign-in'
 
-/** What the page shows: where the approval stands, or the camera while it looks for the code. */
+// What the page shows: where the approval stands, or the camera while it looks for the code.
 const LINK_VIEW_KEYS = { ...DEVICE_APPROVAL_STATES, scan: 'scan' } as const
 
 type LinkViewKey = (typeof LINK_VIEW_KEYS)[keyof typeof LINK_VIEW_KEYS]
 
 type LinkViewProps = {
-  /** The whole code in the address, as the TV shows it, or the empty string. */
+  // The whole code in the address, as the TV shows it, or the empty string.
   shown: string
   deviceName: string
   email: string
   isBusy: boolean
   onEnter: (code: string) => void
-  /** Opens the camera, to read the TV's QR code instead of typing its code. */
+  // Opens the camera, to read the TV's QR code instead of typing its code.
   onScan: () => void
-  /** Heard with the text of each QR code the camera reads. */
+  // Heard with the text of each QR code the camera reads.
   onScanned: (text: string) => void
-  /** Leaves the camera for the typed code. */
+  // Leaves the camera for the typed code.
   onType: () => void
   onApprove: () => void
   onCancel: () => void
@@ -105,7 +105,7 @@ const Unknown = ({ onEnter, onScan }: LinkViewProps) => (
   />
 )
 
-/** What the camera's card says as it starts, looks, or cannot look. */
+// What the camera's card says as it starts, looks, or cannot look.
 const SCAN_NOTES = {
   [QR_SCANNER_STATES.starting]: LINK_COPY.scanStarting,
   [QR_SCANNER_STATES.scanning]: LINK_COPY.scanLead,
@@ -113,7 +113,7 @@ const SCAN_NOTES = {
   [QR_SCANNER_STATES.unavailable]: LINK_COPY.scanDenied,
 } as const satisfies Record<QrScannerState, string>
 
-/** The camera, looking for the TV's QR code; a code it reads goes straight to the confirm step. */
+// The camera, looking for the TV's QR code; a code it reads goes straight to the confirm step.
 const Scan = ({ onScanned, onType }: LinkViewProps) => {
   const { videoRef, state } = useQrScanner({ onScan: onScanned })
   return (
@@ -136,7 +136,7 @@ const Checking = () => (
   <AuthCard title={LINK_COPY.enterTitle} lead={<Status>{LINK_COPY.checking}</Status>} />
 )
 
-/*
+/**
  * The ask itself. It names the device, the account it would sign in as and the code, because a
  * scanned link says nothing about who made it: the approver checks the code against their own TV.
  */

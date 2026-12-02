@@ -21,25 +21,25 @@ import {
 } from '@/schema'
 
 export const FILE_SCHEME = 'raven-file'
-/** The preload's hand-overs: the video player's port, and the music engine's. */
+// The preload's hand-overs: the video player's port, and the music engine's.
 export const WINDOW_MESSAGE_TYPES = {
   playerPort: 'raven:player-port',
   audioPort: 'raven:audio-port',
 } as const
-/** Main's words once mpv has gone. They ride with reason `engine`, which is what the page reads. */
+// Main's words once mpv has gone. They ride with reason `engine`, which is what the page reads.
 export const ENGINE_STOPPED = "Raven's video engine stopped. Open the video again."
 
 export const fileUrlFor = (fileId: string): string => `${FILE_SCHEME}://${fileId}`
 
-/** The scheme a download's saved pictures are read under: `raven-picture://<picture id>`. */
+// The scheme a download's saved pictures are read under: `raven-picture://<picture id>`.
 export const PICTURE_SCHEME = 'raven-picture'
 
-/** Where the page reads a saved picture from: its opaque id under `PICTURE_SCHEME`, never a path. */
+// Where the page reads a saved picture from: its opaque id under `PICTURE_SCHEME`, never a path.
 export const pictureUrlFor = (pictureId: string): string => `${PICTURE_SCHEME}://${pictureId}`
 
 export const isPlayTarget = object({ fileId: isOpaqueId, queue: listOf(isOpaqueId) })
 
-/** The longest path main asks the page to show. */
+// The longest path main asks the page to show.
 const MAX_PAGE_PATH = 2048
 
 /**
@@ -49,10 +49,10 @@ const MAX_PAGE_PATH = 2048
 export const isPagePath = (value: unknown): value is string =>
   isString(value) && value.length <= MAX_PAGE_PATH && /^\/(?![/\\])[^\\\s\p{Cc}]*$/u.test(value)
 
-/** The query a watch path carries for Raven: where to start, and the titles after it. */
+// The query a watch path carries for Raven: where to start, and the titles after it.
 export const WATCH_PARAMS = { at: 'at', next: 'next' } as const
 
-/** Where to start and what plays after, as a watch path's query carries them. */
+// Where to start and what plays after, as a watch path's query carries them.
 export type WatchQuery = { at: number; next: number[] }
 
 type WatchPathForProps = { mediaId: number } & WatchQuery
@@ -76,7 +76,7 @@ export const watchPathFor = ({ mediaId, at, next }: WatchPathForProps): string =
 
 const WHOLE_NUMBER = /^\d{1,15}$/u
 
-/** What a watch path's query asks for; a part it cannot read is left at its default. */
+// What a watch path's query asks for; a part it cannot read is left at its default.
 export const readWatchQuery = (search: string): WatchQuery => {
   const params = fromQueryString(search)
   const at = params[WATCH_PARAMS.at] ?? ''
@@ -88,17 +88,17 @@ export const readWatchQuery = (search: string): WatchQuery => {
   return { at: WHOLE_NUMBER.test(at) ? Number(at) : 0, next: isQueue ? next : [] }
 }
 
-/** The methods a server call may use; the app's own protocols also answer HEAD. */
+// The methods a server call may use; the app's own protocols also answer HEAD.
 export const SERVER_METHODS = {
   get: HTTP_METHODS.get,
   put: HTTP_METHODS.put,
   post: HTTP_METHODS.post,
 } as const
 
-/** The longest account id main takes from the page. */
+// The longest account id main takes from the page.
 export const MAX_SECRET = 256
 
-/** The longest access token main takes from the page: a Supabase JWT is a few kilobytes at most. */
+// The longest access token main takes from the page: a Supabase JWT is a few kilobytes at most.
 export const MAX_ACCESS_TOKEN = 16_384
 
 const isSecretText = (value: unknown): value is string =>
@@ -116,21 +116,21 @@ export const isPageSession = object({
 
 export type PageSession = Infer<typeof isPageSession>
 
-/** The titles that play after one, at most as many as a play link carries. */
+// The titles that play after one, at most as many as a play link carries.
 const isUpNext = (value: unknown): value is number[] =>
   listOf(isMediaId)(value) && value.length <= PLAY_LINK_MAX_NEXT
 
 export const isTrackChoice = object({ audio: nullable(isNumber), subtitle: nullable(isString) })
 
-/** A download as the play page shows it: main grants its file an id, and never hands over its path. */
+// A download as the play page shows it: main grants its file an id, and never hands over its path.
 export const isLocalFile = object({
   fileId: isOpaqueId,
   label: isString,
-  /** Where the download came from, "Downloaded from <server>", which the player's header names. */
+  // Where the download came from, "Downloaded from <server>", which the player's header names.
   folder: isString,
-  /** The download's media on the server, whose art the player's header draws; null once main no longer lists it. */
+  // The download's media on the server, whose art the player's header draws; null once main no longer lists it.
   mediaId: nullable(isMediaId),
-  /** A download's saved title art and the name it spells out, for the player's header; null with none. */
+  // A download's saved title art and the name it spells out, for the player's header; null with none.
   logo: nullable(object({ pictureId: isOpaqueId, name: isString })),
   resumeAt: isNumber,
   next: nullable(object({ fileId: isOpaqueId, label: isString, queue: listOf(isOpaqueId) })),
@@ -156,7 +156,7 @@ export const isMenuPlayerAction = oneOf(Object.values(MENU_PLAYER_ACTIONS))
 
 export type MenuPlayerAction = Infer<typeof isMenuPlayerAction>
 
-/** The release check as Settings shows it: the switch, the running version and the last answer. */
+// The release check as Settings shows it: the switch, the running version and the last answer.
 export const isUpdateStatus = object({
   isEnabled: isBoolean,
   current: isString,
@@ -167,14 +167,14 @@ export const isUpdateStatus = object({
 
 export type UpdateStatus = Infer<typeof isUpdateStatus>
 
-/** What Raven says of a release check, in main's own dialogs and in the page's Settings. */
+// What Raven says of a release check, in main's own dialogs and in the page's Settings.
 export const UPDATE_WORDS = {
   newer: (version: string) => `Raven ${version} is out.`,
   current: (version: string) => `Raven ${version} is the newest release.`,
   failed: 'Raven could not check for updates.',
 } as const
 
-/** What a page-drawn window control asks of the window; maximize restores a maximized one. */
+// What a page-drawn window control asks of the window; maximize restores a maximized one.
 export const WINDOW_ACTIONS = {
   minimize: 'minimize',
   maximize: 'maximize',
@@ -183,7 +183,7 @@ export const WINDOW_ACTIONS = {
 
 export type WindowAction = (typeof WINDOW_ACTIONS)[keyof typeof WINDOW_ACTIONS]
 
-/** The edge or corner a page-drawn resize handle drags. */
+// The edge or corner a page-drawn resize handle drags.
 export const WINDOW_EDGES = {
   top: 'top',
   right: 'right',
@@ -401,7 +401,7 @@ export type DesktopReplyType = DesktopReply['type']
 const R = DESKTOP_REQUESTS
 const A = DESKTOP_REPLIES
 
-/** What main answers a page's way of opening something with: a download to play, a page, a download to ask about. */
+// What main answers a page's way of opening something with: a download to play, a page, a download to ask about.
 export const OPEN_REPLY_TYPES = [A.play, A.navigate, A.downloadAsk] as const
 
 /**
@@ -450,21 +450,21 @@ export const DESKTOP_REPLIES_FOR = {
   [R.serverLibraries]: [A.libraries],
 } as const satisfies Record<DesktopRequestType, readonly DesktopReplyType[]>
 
-/** A reply of one of `types`, or a refusal. */
+// A reply of one of `types`, or a refusal.
 type ReplyOfType<T extends DesktopReplyType> = Extract<
   DesktopReply,
   { type: T | typeof DESKTOP_REPLIES.refused }
 >
 
-/** What main may answer a request of type `T` with. */
+// What main may answer a request of type `T` with.
 export type RepliesFor<T extends DesktopRequestType> = ReplyOfType<
   (typeof DESKTOP_REPLIES_FOR)[T][number]
 >
 
-/** What main answers a way of opening something with: a download, a link. */
+// What main answers a way of opening something with: a download, a link.
 export type OpenReply = ReplyOfType<(typeof OPEN_REPLY_TYPES)[number]>
 
-/** A guard for a reply of one of `allowed`, or a refusal, which any request may get. */
+// A guard for a reply of one of `allowed`, or a refusal, which any request may get.
 const isReplyAmong =
   <T extends DesktopReplyType>(allowed: readonly T[]) =>
   (reply: unknown): reply is ReplyOfType<T> => {
@@ -473,7 +473,7 @@ const isReplyAmong =
     return reply.type === DESKTOP_REPLIES.refused || types.includes(reply.type)
   }
 
-/** The guard for what main answers a request of `type`; anything else the page reads as a refusal. */
+// The guard for what main answers a request of `type`; anything else the page reads as a refusal.
 export const isReplyTo = <T extends DesktopRequestType>(type: T) =>
   isReplyAmong<(typeof DESKTOP_REPLIES_FOR)[T][number]>(DESKTOP_REPLIES_FOR[type])
 
@@ -522,13 +522,13 @@ export const isPlayerConnection = tagged({
 
 export type PlayerConnectionStatus = Infer<typeof isPlayerConnection>
 
-/** What the preload forwards to the page on each `ready`; the port, when there is one, rides with it. */
+// What the preload forwards to the page on each `ready`; the port, when there is one, rides with it.
 export const isPlayerPortMessage = object({
   type: literal(WINDOW_MESSAGE_TYPES.playerPort),
   connection: isPlayerConnection,
 })
 
-/** The music engine's hand-over, which rides the same way and carries the same kind of answer. */
+// The music engine's hand-over, which rides the same way and carries the same kind of answer.
 export const isAudioPortMessage = object({
   type: literal(WINDOW_MESSAGE_TYPES.audioPort),
   connection: isPlayerConnection,

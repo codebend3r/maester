@@ -20,14 +20,14 @@ const ROLES = { assistant: 'assistant' } as const satisfies Record<
   Anthropic.Message['role']
 >
 
-/** The header the SDK reads a retry hint from. */
+// The header the SDK reads a retry hint from.
 const CLAUDE_HEADERS = { shouldRetry: 'x-should-retry' } as const
 
-/** The key a request carried: the SDK sends an API key as `Authorization: Bearer <key>`. */
+// The key a request carried: the SDK sends an API key as `Authorization: Bearer <key>`.
 const keyOf = (headers: Headers): string | null =>
   headers.get(HEADERS.authorization)?.replace(`${AUTH_SCHEME} `, '') ?? null
 
-/** One reply Claude gives in a lookup, in turn: a tool call, a refusal, or words and no tool. */
+// One reply Claude gives in a lookup, in turn: a tool call, a refusal, or words and no tool.
 export type FakeReply =
   | {
       kind: typeof FAKE_REPLY_KINDS.search
@@ -42,21 +42,21 @@ export type FakeReply =
       confidence: AiConfidence
       reason: string
     }
-  /** Any tool call, as written, for one raven must refuse to run. */
+  // Any tool call, as written, for one raven must refuse to run.
   | { kind: typeof FAKE_REPLY_KINDS.call; name: string; input: Record<string, unknown> }
   | { kind: typeof FAKE_REPLY_KINDS.refuse }
   | { kind: typeof FAKE_REPLY_KINDS.say; text: string }
 
-/** A request raven sent Claude. */
+// A request raven sent Claude.
 type SeenRequest = {
   url: string
   apiKey: string | null
-  /** The body as sent. */
+  // The body as sent.
   raw: string
   body: Record<string, unknown>
-  /** The group its lookup is about, read from the facts its first message gives; null for any other request. */
+  // The group its lookup is about, read from the facts its first message gives; null for any other request.
   place: string | null
-  /** How many replies Claude had given in its lookup before it: 0 for a lookup's first request. */
+  // How many replies Claude had given in its lookup before it: 0 for a lookup's first request.
   turn: number
 }
 
@@ -75,7 +75,7 @@ const json = ({ body, status = 200, headers = {} }: JsonProps): Response =>
 const messagesOf = (body: Record<string, unknown>): unknown[] =>
   Array.isArray(body.messages) ? body.messages : []
 
-/** The place a lookup is about, read back from the JSON its first message ends with. */
+// The place a lookup is about, read back from the JSON its first message ends with.
 const placeOf = (body: Record<string, unknown>): string | null => {
   const [first] = messagesOf(body)
   const content = isRecord(first) && isString(first.content) ? first.content : ''

@@ -1,6 +1,6 @@
 import { type ComponentType, lazy } from 'react'
 
-/** Imports a page's module and picks the page out of it, so the module keeps its named exports. */
+// Imports a page's module and picks the page out of it, so the module keeps its named exports.
 type LoadPage<Props> = () => Promise<ComponentType<Props>>
 
 /**

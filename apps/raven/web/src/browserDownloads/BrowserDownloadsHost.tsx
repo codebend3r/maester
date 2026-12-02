@@ -12,7 +12,7 @@ import { useDownloadAsk } from '@/stores/downloadAsk'
 import { useDownloadPreparing } from '@/stores/downloadPreparing'
 import { useServerReach } from '@/stores/serverReach'
 
-/** Tells the engine whose downloads to show and run, and remembers who signed in for when no server says. */
+// Tells the engine whose downloads to show and run, and remembers who signed in for when no server says.
 const useDownloadsAccount = (engine: BrowserDownloads): void => {
   const authState = useQuery(authConfigQuery).data?.state ?? null
   const userId = useAuthSession((state) => state.session?.userId ?? null)

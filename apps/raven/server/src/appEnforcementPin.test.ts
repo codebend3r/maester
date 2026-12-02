@@ -90,7 +90,7 @@ describe('the library PIN bound to the account', () => {
     return Array.isArray(body) ? body.filter(isLibrary).map(({ id }) => id) : []
   }
 
-  /** The unlock cookie the owner earns by entering the PIN, as a browser keeps it. */
+  // The unlock cookie the owner earns by entering the PIN, as a browser keeps it.
   const ownerUnlockCookie = async (): Promise<string> => {
     const response = await unlockWith({ headers: await asOwner() })
     expect(response.statusCode).toBe(200)

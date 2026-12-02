@@ -9,19 +9,19 @@ import { createGate } from '@/scanner/concurrency'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** A filmography younger than this is served as it is; an older one is served while it is fetched again. */
+// A filmography younger than this is served as it is; an older one is served while it is fetched again.
 export const FRESH_DAYS = 14
 
-/** How long a failed fetch is remembered, so a page polling for it does not ask TMDB each time. */
+// How long a failed fetch is remembered, so a page polling for it does not ask TMDB each time.
 export const FAILURE_MEMORY_MS = 600_000
 
-/** How long a first view waits for TMDB before it answers `pending`. */
+// How long a first view waits for TMDB before it answers `pending`.
 export const DEADLINE_MS = 2500
 
-/** How many people are fetched at once. */
+// How many people are fetched at once.
 const AT_ONCE = 2
 
-/** How many fetches may wait their turn; past that, a page goes without until the line moves. */
+// How many fetches may wait their turn; past that, a page goes without until the line moves.
 export const MOST_WAITING = 20
 
 type FilmographiesEnsureProps = { personId: number }
@@ -37,7 +37,7 @@ type FilmographiesFetchProps = { personId: number; tmdbId: string }
 
 type FilmographiesLoadProps = { personId: number; tmdbId: string }
 
-/** Whether the ask was turned away, as when TMDB is not configured. */
+// Whether the ask was turned away, as when TMDB is not configured.
 type FilmographyEnsured = { isTurnedAway: boolean }
 
 /**
@@ -114,7 +114,7 @@ export class Filmographies {
     }
   }
 
-  /** TMDB is on, and has not failed this person in the last ten minutes. */
+  // TMDB is on, and has not failed this person in the last ten minutes.
   private mayFetch(personId: number): boolean {
     const failed = this.failedAt.get(personId)
     return this.tmdb.enabled && (failed == null || Date.now() - failed >= FAILURE_MEMORY_MS)
@@ -135,7 +135,7 @@ export class Filmographies {
     return fetching
   }
 
-  /** Fetches and stores a filmography. It never rejects: a failure is remembered instead. */
+  // Fetches and stores a filmography. It never rejects: a failure is remembered instead.
   private async load({ personId, tmdbId }: FilmographiesLoadProps): Promise<void> {
     try {
       const person = await this.gate.run(() => this.tmdb.person(tmdbId))
@@ -147,7 +147,7 @@ export class Filmographies {
     }
   }
 
-  /** Waits for `work` until the deadline at most; past it, `work` carries on alone. */
+  // Waits for `work` until the deadline at most; past it, `work` carries on alone.
   private async withinDeadline(work: Promise<void>): Promise<void> {
     const deadline = { stop: () => {} }
     const timeUp = new Promise<void>((resolve) => {

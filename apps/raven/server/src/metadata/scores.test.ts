@@ -14,7 +14,7 @@ type FakeSourceProps = {
   remaining?: number
 }
 
-/** A score source that answers `answer` while `enabled`, counting down `remaining` with each call. */
+// A score source that answers `answer` while `enabled`, counting down `remaining` with each call.
 const fakeSource = ({ provider, answer, enabled = true, remaining = 10 }: FakeSourceProps) => {
   const state = { enabled, remaining, answer }
   const lookUp = vi.fn<ScoreSource['lookUp']>(async () => {

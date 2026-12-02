@@ -5,7 +5,7 @@ import Svg, { Circle, Rect } from 'react-native-svg'
 
 import { useTheme } from '@/theme/useTheme'
 
-/** The cover visualizers in the handoff, all driven by the same decoded-audio spectrum. */
+// The cover visualizers in the handoff, all driven by the same decoded-audio spectrum.
 const EQUALIZER_VISUALIZERS = {
   rounded: 'rounded',
   mirrored: 'mirrored',

@@ -2,7 +2,7 @@ import { DEFAULT_THEME, type ThemeId, isThemeId } from '@raven/core'
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 
-/** Where the choice is kept, as the bare id; index.html reads it before first paint. */
+// Where the choice is kept, as the bare id; index.html reads it before first paint.
 export const THEME_KEY = 'raven-theme'
 
 const readTheme = (): ThemeId => {
@@ -15,7 +15,7 @@ const readTheme = (): ThemeId => {
   }
 }
 
-/** Puts a theme on the page, and its ground on the browser's own chrome. */
+// Puts a theme on the page, and its ground on the browser's own chrome.
 const applyTheme = (theme: ThemeId) => {
   const root = document.documentElement
   root.dataset.theme = theme
@@ -25,11 +25,11 @@ const applyTheme = (theme: ThemeId) => {
 
 type ThemeState = {
   theme: ThemeId
-  /** Wears a theme at once and keeps it on this device. */
+  // Wears a theme at once and keeps it on this device.
   pick: (theme: ThemeId) => void
 }
 
-/** The theme this device wears, kept across visits. */
+// The theme this device wears, kept across visits.
 export const useTheme = create<ThemeState>()(
   devtools(
     (set) => ({

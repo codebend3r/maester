@@ -18,7 +18,7 @@ import { parseBody } from '@/parseBody'
 import { ViewingAccount } from '@/media/viewingAccountParam'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 
-/** Which movies and shows the admin put in home's hero. */
+// Which movies and shows the admin put in home's hero.
 @Controller('api/hero')
 export class HeroController {
   constructor(

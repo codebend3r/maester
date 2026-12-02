@@ -2,7 +2,7 @@ import type { ViewStyle } from 'react-native'
 
 import { type Palette, SIZES } from '@/theme/appTheme'
 
-/** A foot sheet's tallest, as a share of the room it rises in. */
+// A foot sheet's tallest, as a share of the room it rises in.
 const SHEET_MAX_SHARE = '85%'
 
 /**

@@ -6,13 +6,13 @@ import frames from '@/pages/HomePage/HomeFrames.module.scss'
 import styles from '@/pages/HomePage/HomeSkeleton.module.scss'
 import { CARD_PICTURES } from '@/lib/cardPictures'
 
-/** How many library rows stand in before home says which are pinned. */
+// How many library rows stand in before home says which are pinned.
 const SHELF_COUNT = 2
 
-/** Cards in each standing-in row: as many as the widest screen shows across at once. */
+// Cards in each standing-in row: as many as the widest screen shows across at once.
 const SHELF_CARD_COUNT = 12
 
-/** The hero's shape: words at the left, a poster beside them. */
+// The hero's shape: words at the left, a poster beside them.
 const HeroShape = () => (
   <div className={styles.hero}>
     <div className={styles.words}>
@@ -28,7 +28,7 @@ const HeroShape = () => (
   </div>
 )
 
-/** A tile in progress on its way, in the tile's own shape: its logo's line, its words and its progress. */
+// A tile in progress on its way, in the tile's own shape: its logo's line, its words and its progress.
 const ContinueTileShape = () => (
   <SkeletonPanel className={frames.tile}>
     <span className={styles.tileLogo}>
@@ -44,7 +44,7 @@ const ContinueTileShape = () => (
 
 type ContinueTileShapesProps = { count: number }
 
-/** `count` tiles on their way, laid out as the real ones are. */
+// `count` tiles on their way, laid out as the real ones are.
 export const ContinueTileShapes = ({ count }: ContinueTileShapesProps) => (
   <ul className={frames.tiles}>
     {Array.from({ length: count }, (_, index) => (
@@ -53,7 +53,7 @@ export const ContinueTileShapes = ({ count }: ContinueTileShapesProps) => (
   </ul>
 )
 
-/** Continue watching's heading over its tiles. */
+// Continue watching's heading over its tiles.
 const ContinueShape = () => (
   <section className={frames.section}>
     <Bone shape="heading" width="short" />
@@ -63,7 +63,7 @@ const ContinueShape = () => (
 
 type ShelfShapesProps = { count: number }
 
-/** Rows of cards, each under a line for its library's name. */
+// Rows of cards, each under a line for its library's name.
 const ShelfShapes = ({ count }: ShelfShapesProps) =>
   Array.from({ length: count }, (_, index) => (
     <section key={index} className={frames.section}>
@@ -74,14 +74,14 @@ const ShelfShapes = ({ count }: ShelfShapesProps) =>
     </section>
   ))
 
-/** The hero, standing in while its titles are read. */
+// The hero, standing in while its titles are read.
 export const HeroSkeleton = () => (
   <Loading label={HOME_COPY.gatheringHero}>
     <HeroShape />
   </Loading>
 )
 
-/** What is being watched and each pinned library's row, standing in while home is read. */
+// What is being watched and each pinned library's row, standing in while home is read.
 export const ShelvesSkeleton = () => (
   <Loading label={HOME_COPY.gatheringLibraries}>
     <div className={frames.sections}>
@@ -91,7 +91,7 @@ export const ShelvesSkeleton = () => (
   </Loading>
 )
 
-/** A row of cards standing in while a search from home is answered. */
+// A row of cards standing in while a search from home is answered.
 export const SearchSkeleton = () => (
   <Loading label={HOME_COPY.searching}>
     <ShelfShapes count={1} />

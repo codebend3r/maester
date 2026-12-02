@@ -1,4 +1,4 @@
-/** The name of the language's `Array.prototype.toSorted`. */
+// The name of the language's `Array.prototype.toSorted`.
 export const TO_SORTED = 'toSorted'
 
 /**

@@ -8,7 +8,7 @@ import { MOTION, OPACITIES, RADIUS, SIZE, SPACE } from '@/theme/wrenTokens'
 import { TileGrid } from '@/ui/TileGrid'
 import { useLoop } from '@/ui/useLoop'
 
-/** What a list's entries look like, so the stand-in has their shape: tiles of covers, or rows of songs. */
+// What a list's entries look like, so the stand-in has their shape: tiles of covers, or rows of songs.
 export const LIST_SHAPES = { tiles: 'tiles', rows: 'rows' } as const
 
 export type ListShape = (typeof LIST_SHAPES)[keyof typeof LIST_SHAPES]
@@ -32,7 +32,7 @@ const layout = StyleSheet.create({ fill: { flex: 1 } })
 
 const breathing = Easing.inOut(Easing.quad)
 
-/** The stand-ins' breathing, low and back again; still when the listener asked for less motion. */
+// The stand-ins' breathing, low and back again; still when the listener asked for less motion.
 const useBreath = () => {
   const breath = useLoop({
     from: 1,
@@ -85,7 +85,7 @@ const SHAPE_BONES = {
 
 type ListSkeletonProps = { shape: ListShape }
 
-/** Grey stand-ins in the shape of a list's entries while it is read; the words are for a screen reader alone. */
+// Grey stand-ins in the shape of a list's entries while it is read; the words are for a screen reader alone.
 export function ListSkeleton({ shape }: ListSkeletonProps) {
   const breath = useBreath()
   const Bones = SHAPE_BONES[shape]

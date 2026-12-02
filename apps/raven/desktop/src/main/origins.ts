@@ -19,7 +19,7 @@ type HookInput = {
   warn: (message: string) => void
 }
 
-/** A test hook's value: what an unpackaged run's environment names, else ''. */
+// A test hook's value: what an unpackaged run's environment names, else ''.
 const hookOf = ({ isPackaged, env, name }: Omit<HookInput, 'warn'> & { name: string }): string =>
   isPackaged ? '' : (env[name] ?? '')
 

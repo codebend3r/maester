@@ -7,7 +7,7 @@ type TipPhase = (typeof TIP_PHASES)[keyof typeof TIP_PHASES]
 
 type NextPhaseProps = { phase: TipPhase; isPlaying: boolean; isListOpen: boolean }
 
-/** A due tip shows once the video plays, and is done once the full list it points to opens. */
+// A due tip shows once the video plays, and is done once the full list it points to opens.
 const nextPhase = ({ phase, isPlaying, isListOpen }: NextPhaseProps): TipPhase => {
   switch (phase) {
     case TIP_PHASES.waiting:

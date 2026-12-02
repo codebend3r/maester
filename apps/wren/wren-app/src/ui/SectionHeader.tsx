@@ -17,22 +17,22 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type SectionHeaderProps = {
   title: string
-  /** See all: the whole list this section shows the start of. */
+  // See all: the whole list this section shows the start of.
   onSeeAll?: () => void
-  /** Another link at the title's end: Clear. */
+  // Another link at the title's end: Clear.
   action?: TextAction
 }
 
 type ActionOfProps = Pick<SectionHeaderProps, 'title' | 'onSeeAll' | 'action'>
 
-/** The link at the title's end: the one asked for, else See all, named for its section. */
+// The link at the title's end: the one asked for, else See all, named for its section.
 const actionOf = ({ title, onSeeAll, action }: ActionOfProps): TextAction | undefined =>
   action ??
   (onSeeAll === undefined
     ? undefined
     : { label: KIT_COPY.seeAll, spoken: KIT_COPY.seeAllOf(title), onPress: onSeeAll, isLink: true })
 
-/** A section's title over its shelf or rows, and a link at its end: See all, Clear. */
+// A section's title over its shelf or rows, and a link at its end: See all, Clear.
 export function SectionHeader({ title, onSeeAll, action }: SectionHeaderProps) {
   const styles = useStyles()
   const link = actionOf({ title, onSeeAll, action })

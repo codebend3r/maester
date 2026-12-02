@@ -8,7 +8,7 @@ export const REFRESH_OUTCOMES = {
   unreachable: 'unreachable',
 } as const
 
-/** How asking Supabase for a new access token ended. */
+// How asking Supabase for a new access token ended.
 export type RefreshOutcome =
   | { kind: typeof REFRESH_OUTCOMES.refreshed; accessToken: string }
   | { kind: typeof REFRESH_OUTCOMES.rejected }
@@ -31,7 +31,7 @@ const isSignedOutRefusal = async (response: RefusableResponse): Promise<boolean>
   return isAuthRefusal(body) && body.reason === AUTH_REFUSALS.signedOut
 }
 
-/** One run of `task` at a time: a caller that arrives while it runs gets the same promise. */
+// One run of `task` at a time: a caller that arrives while it runs gets the same promise.
 const shared = <T>(task: () => Promise<T>): (() => Promise<T>) => {
   let running: Promise<T> | null = null
   return () => {
@@ -69,7 +69,7 @@ export const refreshingFetch = <Answer extends RefusableResponse>({
   const refreshOnce = shared(refresh)
   const signOutOnce = shared(signOut)
 
-  /** The token to repeat a refused call with, or null when there is none to try. */
+  // The token to repeat a refused call with, or null when there is none to try.
   const tokenAfterRefusal = async (sent: string): Promise<string | null> => {
     const current = accessToken()
     if (current !== null && sent !== bearer(current)) return current

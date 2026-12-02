@@ -20,7 +20,7 @@ import type { MarkTargets, RouteMark } from '@/routeMarks'
 
 const PRIVACY = Symbol('PRIVACY')
 
-/** What the routes answer for an id that names nothing, so one held out of sight reads the same. */
+// What the routes answer for an id that names nothing, so one held out of sight reads the same.
 const NOT_FOUND: Record<Privacy, string> = {
   library: 'No library',
   media: 'No media',
@@ -28,7 +28,7 @@ const NOT_FOUND: Record<Privacy, string> = {
   album: 'No album',
 }
 
-/** What a route says about the lock: what its `:id` names, or that it holds nothing back. */
+// What a route says about the lock: what its `:id` names, or that it holds nothing back.
 export const LOCK_MARKS = { ...PRIVACIES, public: 'public' } as const
 
 export type LockMark = (typeof LOCK_MARKS)[keyof typeof LOCK_MARKS]
@@ -54,7 +54,7 @@ export const Public = () => SetMetadata(PRIVACY, LOCK_MARKS.public)
 
 const decorators = new Reflector()
 
-/** A route's lock mark, else its controller's, read the same by the guard and the route inventory. */
+// A route's lock mark, else its controller's, read the same by the guard and the route inventory.
 export const lockMarkOf = (targets: MarkTargets): LockMark | null => {
   const mark: unknown = decorators.getAllAndOverride(PRIVACY, targets)
   return isLockMark(mark) ? mark : null

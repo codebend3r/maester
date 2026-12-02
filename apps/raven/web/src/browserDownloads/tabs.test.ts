@@ -10,7 +10,7 @@ import {
 
 type Locks = NonNullable<TabsWindow['navigator']['locks']>
 
-/** The Web Locks API as far as the tabs use it: one holder a name, the next when it lets go. */
+// The Web Locks API as far as the tabs use it: one holder a name, the next when it lets go.
 const fakeLocks = (): Locks => {
   const turns = new Map<string, Promise<unknown>>()
   return {
@@ -29,10 +29,10 @@ type Listener = (event: MessageEvent) => void
 
 type DeliverProps = { name: string; from: object | null; data: unknown }
 
-/** Broadcast channels in memory: what one posts reaches every other of its name, never itself. */
+// Broadcast channels in memory: what one posts reaches every other of its name, never itself.
 const fakeChannels = () => {
   const open: Array<{ name: string; listeners: Listener[] }> = []
-  /** Hands `data` to every channel of `name` but `from`, as the browser does. */
+  // Hands `data` to every channel of `name` but `from`, as the browser does.
   const deliver = ({ name, from, data }: DeliverProps) =>
     open
       .filter((channel) => channel.name === name && channel !== from)

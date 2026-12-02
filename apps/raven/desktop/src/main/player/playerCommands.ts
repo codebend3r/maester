@@ -6,12 +6,12 @@ import { OK, type PlayerOutcome } from '@/main/player/outcomes'
 import { setVolume } from '@/main/player/serviceKit'
 import { subtitleStyleOptions } from '@/main/player/subtitleLook'
 
-/** A command of one type. */
+// A command of one type.
 export type CommandOf<T extends PlayerCommand['type']> = Extract<PlayerCommand, { type: T }>
 
 type CreateCommandRouterProps = {
   mpv: MpvControl
-  /** Whether the output carries the stream as it is, so its volume stays where it is. */
+  // Whether the output carries the stream as it is, so its volume stays where it is.
   isVolumeFixed: () => boolean
   load: (command: CommandOf<typeof PLAYER_COMMANDS.load>) => Promise<PlayerOutcome>
   seek: (time: number) => Promise<PlayerOutcome>
@@ -20,7 +20,7 @@ type CreateCommandRouterProps = {
   stop: () => Promise<PlayerOutcome>
 }
 
-/** Each command to what does it: the title's own steps to the service, the rest straight to mpv. */
+// Each command to what does it: the title's own steps to the service, the rest straight to mpv.
 export const createCommandRouter =
   ({ mpv, isVolumeFixed, load, seek, audio, subtitle, stop }: CreateCommandRouterProps) =>
   async (command: PlayerCommand): Promise<PlayerOutcome> => {

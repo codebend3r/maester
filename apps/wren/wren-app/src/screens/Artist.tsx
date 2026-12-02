@@ -36,17 +36,17 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 }))
 
 type ArtistActionsProps = {
-  /** Whether Play and Shuffle share the width they are given. */
+  // Whether Play and Shuffle share the width they are given.
   isStretched: boolean
   onPlay: () => void
   onShuffle: () => void
   isFollowing: boolean
   onFollow: () => void
-  /** Opens the sheet of backgrounds, for the owner; null for everyone else, who has no button. */
+  // Opens the sheet of backgrounds, for the owner; null for everyone else, who has no button.
   onEditBackground: (() => void) | null
 }
 
-/** Play, Shuffle and Follow, and for the owner the button that edits the background image. */
+// Play, Shuffle and Follow, and for the owner the button that edits the background image.
 function ArtistActions({
   isStretched,
   onPlay,
@@ -91,7 +91,7 @@ function ArtistActions({
 
 type ActionsSlotProps = { children: ReactNode }
 
-/** Play, Shuffle and Follow in a row of their own under the hero, as a phone holds them. */
+// Play, Shuffle and Follow in a row of their own under the hero, as a phone holds them.
 function ActionsRow({ children }: ActionsSlotProps) {
   const styles = useStyles()
   const { paddingLeft, paddingRight } = usePageInsets()
@@ -99,15 +99,15 @@ function ActionsRow({ children }: ActionsSlotProps) {
 }
 
 type ArtistLayout = {
-  /** Whether Play and Shuffle share the width they are given. */
+  // Whether Play and Shuffle share the width they are given.
   isStretched: boolean
-  /** What holds the actions under the hero. */
+  // What holds the actions under the hero.
   Below: ComponentType<ActionsSlotProps>
-  /** What holds the actions at the hero's foot. */
+  // What holds the actions at the hero's foot.
   InHero: ComponentType<ActionsSlotProps>
 }
 
-/*
+/**
  * Where each form factor puts the actions, and how wide: under the hero on a phone, Play and
  * Shuffle sharing its width; in the hero's foot on a tablet, each keeping its own.
  */

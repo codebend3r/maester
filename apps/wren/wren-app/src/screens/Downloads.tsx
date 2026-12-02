@@ -51,7 +51,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   size: { ...TYPE.time, color: colors.text3 },
 }))
 
-/** What the downloads take of the limit, their quality, and the way to Settings to change them. */
+// What the downloads take of the limit, their quality, and the way to Settings to change them.
 function StorageCard() {
   const styles = useStyles()
   const router = useRouter()
@@ -79,7 +79,7 @@ function StorageCard() {
 
 type DownloadRowProps = { row: DownloadedRow; onPress: () => void }
 
-/** A downloaded album or playlist: the cover saved with it, its name, what it holds and takes. */
+// A downloaded album or playlist: the cover saved with it, its name, what it holds and takes.
 function DownloadRow({ row, onPress }: DownloadRowProps) {
   const styles = useStyles()
   return (

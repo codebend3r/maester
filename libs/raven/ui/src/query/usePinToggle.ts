@@ -1,11 +1,11 @@
 import { PINS_CAP, type ServerId, pinnedIdsOn, pinsToggled } from '@raven/core'
 import { type PinsReader, type SetPins, usePinsWrite } from '@/query/usePinsWrite'
 
-/** Whether a library is pinned, whether the account's pins are full, and the way to pin or unpin it. */
+// Whether a library is pinned, whether the account's pins are full, and the way to pin or unpin it.
 export type PinToggle = { isPinned: boolean; isFull: boolean; toggle: () => void }
 
 type UsePinToggleProps = PinsReader & {
-  /** The id of the server the library is on; null for one too old to say it, which no pin can name. */
+  // The id of the server the library is on; null for one too old to say it, which no pin can name.
   serverId: ServerId | null
   libraryId: number
   setPins: SetPins

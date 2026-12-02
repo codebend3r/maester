@@ -46,7 +46,7 @@ type RenderedNode = { type?: unknown; children?: readonly unknown[] }
 const isRenderedNode = (value: unknown): value is RenderedNode =>
   typeof value === 'object' && value !== null
 
-/** How many drawings (react-native-svg's views) sit in `node`'s rendered tree. */
+// How many drawings (react-native-svg's views) sit in `node`'s rendered tree.
 const drawingsIn = (node: unknown): number =>
   !isRenderedNode(node)
     ? 0
@@ -118,7 +118,7 @@ jest.mock('@raven/native', () => ({
 
 const { listMedia, listShows } = APP_CLIENT_CALLS
 
-/** How tall the row holding `card` stands: the nearest of its parents with a set height. */
+// How tall the row holding `card` stands: the nearest of its parents with a set height.
 const rowHeightOf = (card: ReturnType<typeof screen.getByRole>): unknown => {
   const heightOf = (node: typeof card | null): unknown => {
     if (node === null) return undefined
@@ -129,7 +129,7 @@ const rowHeightOf = (card: ReturnType<typeof screen.getByRole>): unknown => {
 
 type SheetsProps = { answer: string | null }
 
-/** The sheets the screen asked for, and the option each was answered with by `answer`. */
+// The sheets the screen asked for, and the option each was answered with by `answer`.
 const sheets = ({ answer }: SheetsProps) => {
   const asked: { title: string; options: string[] }[] = []
   jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((options, done) => {
@@ -140,7 +140,7 @@ const sheets = ({ answer }: SheetsProps) => {
   return asked
 }
 
-/** The titles of the cards on screen, in order. */
+// The titles of the cards on screen, in order.
 const cardTitles = (titles: readonly string[]): string[] =>
   screen
     .getAllByRole('button')
@@ -149,10 +149,10 @@ const cardTitles = (titles: readonly string[]): string[] =>
 
 const FILM_TITLES = ['Ashfall Gate', 'Busboys', 'Night Train'] as const
 
-/** How each toolbar chip's spoken label starts. */
+// How each toolbar chip's spoken label starts.
 const TOOLBAR_LABEL = /^(Show |Shuffle |Sort: |Order: |View: |Group by: |Lock )/
 
-/** The toolbar's chips by their spoken labels, in the order they stand. */
+// The toolbar's chips by their spoken labels, in the order they stand.
 const toolbarLabels = (): string[] =>
   screen
     .getAllByRole('button')
@@ -171,7 +171,7 @@ const renderLibrary = async ({ id, query }: RenderLibraryProps) => {
 
 const SEARCH_FILMS = 'Search Films'
 
-/** The searches of Films' listing the server heard. */
+// The searches of Films' listing the server heard.
 const filmSearches = (): string[] =>
   mockServer.requests.filter(
     (path) =>
@@ -179,7 +179,7 @@ const filmSearches = (): string[] =>
       path.includes(`${APP_ROUTE_PARAMS.query}=`),
   )
 
-/** Types `text` into Films' search box one key at a time, as a keyboard reports it. */
+// Types `text` into Films' search box one key at a time, as a keyboard reports it.
 const typeSearch = async (text: string) => {
   const field = screen.getByLabelText(SEARCH_FILMS)
   await [...text].reduce(async (typed, _, index) => {

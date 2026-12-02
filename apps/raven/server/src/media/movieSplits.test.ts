@@ -44,7 +44,7 @@ describe('splitting a movie library’s duplicates', () => {
 
   type AddMovieProps = { title: string; files: readonly string[] }
 
-  /** A movie and a file for each name, the first the biggest, so best. */
+  // A movie and a file for each name, the first the biggest, so best.
   const addMovie = ({ title, files }: AddMovieProps): number => {
     const { metadata } = repositories(database.get())
     const index = new MediaIndex(database.get())
@@ -67,7 +67,7 @@ describe('splitting a movie library’s duplicates', () => {
     return itemId
   }
 
-  /** The library's cards as the listing gives them: each card's file, how many share it, and its variant. */
+  // The library's cards as the listing gives them: each card's file, how many share it, and its variant.
   const cards = () =>
     media()
       .list({ libraryId: state.libraryId, sort: MEDIA_SORTS.title, account: TEST_ACCOUNTS.a })

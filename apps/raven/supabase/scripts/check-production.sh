@@ -22,7 +22,7 @@ check_secrets() {
   workdir=$(mktemp -d)
   names=$(supabase secrets list --project-ref "$SUPABASE_PROJECT_REF" --workdir "$workdir" -o json |
     jq -r '.. | objects | select(has("name")) | .name')
-  rmdir "$workdir"
+  rm -rf "$workdir"
   for name in "${required_secrets[@]}"; do
     grep -qx "$name" <<< "$names" || missing+=("$name")
   done

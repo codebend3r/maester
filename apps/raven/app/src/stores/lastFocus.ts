@@ -5,7 +5,7 @@ import { create } from 'zustand'
 type FocusedView = ComponentRef<typeof Pressable> | null
 
 type LastFocus = {
-  /** The control the remote was on last, among those that start music; null before any. */
+  // The control the remote was on last, among those that start music; null before any.
   view: FocusedView
   note: (view: FocusedView) => void
 }

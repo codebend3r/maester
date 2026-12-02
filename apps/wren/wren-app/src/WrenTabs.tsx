@@ -17,12 +17,12 @@ import { TabBar } from '@/ui/TabBar'
 
 type WrenTab = (typeof WREN_TABS)[keyof typeof WREN_TABS]
 
-/** The tab navigator's event for a press on a tab, which a listener may stop. */
+// The tab navigator's event for a press on a tab, which a listener may stop.
 const TAB_EVENTS = { press: 'tabPress' } as const
 
 type TabLook = { title: string; icon: WrenIconName }
 
-/** Each tab's name and drawing on the bar, in the bar's order. */
+// Each tab's name and drawing on the bar, in the bar's order.
 const TABS = {
   [WREN_TABS.home]: { title: HOME_COPY.title, icon: WREN_ICONS.home },
   [WREN_TABS.library]: { title: LIBRARY_PAGE_COPY.title, icon: WREN_ICONS.library },
@@ -39,7 +39,7 @@ const HAS_TAB_BAR = {
   [FORM_FACTORS.tablet]: false,
 } as const satisfies Record<FormFactor, boolean>
 
-/** The phone's tab bar with the mini player floating on it; a tablet has its sidebar instead. */
+// The phone's tab bar with the mini player floating on it; a tablet has its sidebar instead.
 function PhoneTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const formFactor = useFormFactor()
   const items = state.routes.flatMap((route, at) => {
@@ -68,7 +68,7 @@ function PhoneTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 
 const tabBarOf = (props: BottomTabBarProps) => <PhoneTabBar {...props} />
 
-/** Wren's four tabs, Home, Library, Search and Settings, each named and drawn on the bar. */
+// Wren's four tabs, Home, Library, Search and Settings, each named and drawn on the bar.
 export function WrenTabs() {
   const styles = useStyles()
   return (

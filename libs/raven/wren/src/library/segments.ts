@@ -19,10 +19,10 @@ export const LIBRARY_SEGMENTS = {
 
 export type LibrarySegment = (typeof LIBRARY_SEGMENTS)[keyof typeof LIBRARY_SEGMENTS]
 
-/** The one category only the phone and tablet apps have, since a browser keeps no downloads. */
+// The one category only the phone and tablet apps have, since a browser keeps no downloads.
 type DeviceSegment = typeof LIBRARY_SEGMENTS.downloads
 
-/** Every category a browser has too. */
+// Every category a browser has too.
 export type SharedSegment = Exclude<LibrarySegment, DeviceSegment>
 
 /**
@@ -41,7 +41,7 @@ export const LIBRARY_ORDER = [
   LIBRARY_SEGMENTS.downloads,
 ] as const satisfies readonly LibrarySegment[]
 
-/** Each category's name, as its row, its sidebar place and its page's title say it. */
+// Each category's name, as its row, its sidebar place and its page's title say it.
 export const LIBRARY_LABELS = {
   [LIBRARY_SEGMENTS.albums]: LIBRARY_PAGE_COPY.albums,
   [LIBRARY_SEGMENTS.artists]: LIBRARY_PAGE_COPY.artists,
@@ -54,7 +54,7 @@ export const LIBRARY_LABELS = {
   [LIBRARY_SEGMENTS.downloads]: LIBRARY_PAGE_COPY.downloads,
 } as const satisfies Record<LibrarySegment, string>
 
-/** Each category's drawing, as its row and its sidebar place draw it. */
+// Each category's drawing, as its row and its sidebar place draw it.
 export const LIBRARY_ICONS = {
   [LIBRARY_SEGMENTS.albums]: WREN_ICONS.album,
   [LIBRARY_SEGMENTS.artists]: WREN_ICONS.artist,
@@ -67,9 +67,9 @@ export const LIBRARY_ICONS = {
   [LIBRARY_SEGMENTS.downloads]: WREN_ICONS.downloads,
 } as const satisfies Record<LibrarySegment, WrenIconName>
 
-/** Whether a category is one a browser has too. */
+// Whether a category is one a browser has too.
 const isSharedSegment = (segment: LibrarySegment): segment is SharedSegment =>
   segment !== LIBRARY_SEGMENTS.downloads
 
-/** The categories a browser lists, in Library's order: every one but Downloads. */
+// The categories a browser lists, in Library's order: every one but Downloads.
 export const SHARED_ORDER: readonly SharedSegment[] = LIBRARY_ORDER.filter(isSharedSegment)

@@ -8,12 +8,12 @@ import { IconTile } from '@/ui/IconTile'
 import { pressedStyleOf } from '@/ui/press'
 import { WrenIcon } from '@/ui/WrenIcon'
 
-/** Where a navigation row sits: Library's categories, or a Settings card. */
+// Where a navigation row sits: Library's categories, or a Settings card.
 export const NAVIGATION_ROW_VARIANTS = { library: 'library', settings: 'settings' } as const
 
 type NavigationRowVariant = (typeof NAVIGATION_ROW_VARIANTS)[keyof typeof NAVIGATION_ROW_VARIANTS]
 
-/** The row's own styles, which a `FactRow` wears too. */
+// The row's own styles, which a `FactRow` wears too.
 export const useRowStyles = themedStyles(({ colors }: WrenTheme) => ({
   row: { alignItems: 'center', flexDirection: 'row', gap: SPACE.s4, minHeight: SIZE.navRow },
   [NAVIGATION_ROW_VARIANTS.library]: { ...TYPE.rowLarge, color: colors.text, flex: 1 },
@@ -23,7 +23,7 @@ export const useRowStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type IconLeadProps = { icon: WrenIconName }
 
-/** Library's lead: the icon alone, in red. */
+// Library's lead: the icon alone, in red.
 function LibraryIcon({ icon }: IconLeadProps) {
   const { colors } = useWrenTheme()
   return <WrenIcon color={colors.accentText} name={icon} size={SIZE.icon} />
@@ -36,15 +36,15 @@ const ICON_LEADS = {
 
 type RowBodyProps = {
   label: string
-  /** Its lead; left out, the label starts the row: Licenses. */
+  // Its lead; left out, the label starts the row: Licenses.
   icon?: WrenIconName
   variant: NavigationRowVariant
-  /** What it holds or is set to, quiet at the row's end: "1,980", "Off". */
+  // What it holds or is set to, quiet at the row's end: "1,980", "Off".
   value?: string
   hasChevron: boolean
 }
 
-/** What a row holds, whether it opens something or reads a fact: its lead, label, value and chevron. */
+// What a row holds, whether it opens something or reads a fact: its lead, label, value and chevron.
 export function RowBody({ label, icon, variant, value, hasChevron }: RowBodyProps) {
   const styles = useRowStyles()
   const { colors } = useWrenTheme()
@@ -64,7 +64,7 @@ export function RowBody({ label, icon, variant, value, hasChevron }: RowBodyProp
 }
 
 type NavigationRowProps = Omit<RowBodyProps, 'hasChevron'> & {
-  /** What a press opens. */
+  // What a press opens.
   onPress: () => void
 }
 

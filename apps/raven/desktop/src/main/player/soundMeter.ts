@@ -3,10 +3,10 @@ import { MPV_PROPERTIES, type MpvPropertyValue } from '@raven/mpv'
 import type { Timers } from '@shared/desktop'
 import type { MpvControl } from '@/main/player/guardedMpv'
 
-/** How long after a read is answered the next one starts, so the page hears at most 25 a second. */
+// How long after a read is answered the next one starts, so the page hears at most 25 a second.
 export const METER_READ_MS = 40
 
-/** The quietest level a measure carries, in dBFS: digital silence reads as this. */
+// The quietest level a measure carries, in dBFS: digital silence reads as this.
 export const METER_FLOOR_DB = -120
 
 /**
@@ -22,21 +22,21 @@ export const METER_FILTERS = [
   'aspectralstats=win_size=1024:measure=centroid',
 ].join(',')
 
-/** The metadata keys the meter's filters write. */
+// The metadata keys the meter's filters write.
 const METER_KEYS = {
   rms: 'lavfi.astats.Overall.RMS_level',
   peak: 'lavfi.astats.Overall.Peak_level',
 } as const
 
-/** `aspectralstats` writes one centroid per channel, numbered from 1. */
+// `aspectralstats` writes one centroid per channel, numbered from 1.
 const CENTROID_KEY = /^lavfi\.aspectralstats\.\d+\.centroid$/
 
-/** How ffmpeg writes the level of a frame of digital silence. */
+// How ffmpeg writes the level of a frame of digital silence.
 const SILENT_LEVEL = '-inf'
 
 type Metadata = MpvPropertyValue<typeof MPV_PROPERTIES.afMeter>
 
-/** A level in dBFS as ffmpeg writes it, floored; null for a key it did not write, or text that is no level. */
+// A level in dBFS as ffmpeg writes it, floored; null for a key it did not write, or text that is no level.
 const levelOf = (text: string | undefined): number | null => {
   if (text === undefined) return null
   if (text === SILENT_LEVEL) return METER_FLOOR_DB
@@ -44,7 +44,7 @@ const levelOf = (text: string | undefined): number | null => {
   return Number.isFinite(value) ? Math.max(value, METER_FLOOR_DB) : null
 }
 
-/** The channels' centroids averaged; null when none is a number, as for silence (`nan`). */
+// The channels' centroids averaged; null when none is a number, as for silence (`nan`).
 const centroidOf = (metadata: Metadata): number | null => {
   const centroids = Object.entries(metadata)
     .filter(([key]) => CENTROID_KEY.test(key))
@@ -54,7 +54,7 @@ const centroidOf = (metadata: Metadata): number | null => {
   return centroids.reduce((sum, value) => sum + value, 0) / centroids.length
 }
 
-/** What mpv's meter reported, or null before its filters have measured a frame. */
+// What mpv's meter reported, or null before its filters have measured a frame.
 export const measureOf = (metadata: Metadata): SoundMeasure | null => {
   const rms = levelOf(metadata[METER_KEYS.rms])
   const peak = levelOf(metadata[METER_KEYS.peak])
@@ -65,12 +65,12 @@ export const measureOf = (metadata: Metadata): SoundMeasure | null => {
 type CreateSoundMeterProps = {
   mpv: Pick<MpvControl, 'read'>
   timers: Timers
-  /** Hands the page each measure read, at most one every `METER_READ_MS`. */
+  // Hands the page each measure read, at most one every `METER_READ_MS`.
   send: (measure: SoundMeasure) => void
 }
 
 type SoundMeter = {
-  /** Reads mpv's meter while `isOn`, and stops reading, with nothing more sent, once it is not. */
+  // Reads mpv's meter while `isOn`, and stops reading, with nothing more sent, once it is not.
   set: (isOn: boolean) => void
 }
 

@@ -79,7 +79,7 @@ const WRITES = [
 
 const ownerCallNames: readonly string[] = Object.keys(APP_OWNER_CALLS)
 
-/** A server that answers every request with an empty body, writing down which listed call each one was. */
+// A server that answers every request with an empty body, writing down which listed call each one was.
 const recordingFetch = (heard: (AppClientCall | null)[]): FetchLike => {
   type AnswerProps = { method?: string }
 

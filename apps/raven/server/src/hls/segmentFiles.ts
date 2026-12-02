@@ -1,4 +1,4 @@
-/** The top-level MP4 boxes of a segment file: `ftyp moov`, then `moof mdat` pairs. */
+// The top-level MP4 boxes of a segment file: `ftyp moov`, then `moof mdat` pairs.
 export const MP4_BOXES = {
   fileType: 'ftyp',
   movie: 'moov',
@@ -8,13 +8,13 @@ export const MP4_BOXES = {
 
 const SEGMENT_FILE = { prefix: 'seg_', suffix: '.mp4' } as const
 
-/** The name ffmpeg's segment muxer writes each file under, `%d` standing for its number. */
+// The name ffmpeg's segment muxer writes each file under, `%d` standing for its number.
 export const SEGMENT_FILE_PATTERN = `${SEGMENT_FILE.prefix}%d${SEGMENT_FILE.suffix}`
 
 export const segmentFileName = (n: number): string =>
   `${SEGMENT_FILE.prefix}${n}${SEGMENT_FILE.suffix}`
 
-/** The segment number a file name carries, or null for any other name. */
+// The segment number a file name carries, or null for any other name.
 export const segmentNumberOf = (name: string): number | null => {
   if (!name.startsWith(SEGMENT_FILE.prefix) || !name.endsWith(SEGMENT_FILE.suffix)) return null
   const digits = name.slice(SEGMENT_FILE.prefix.length, -SEGMENT_FILE.suffix.length)
@@ -23,7 +23,7 @@ export const segmentNumberOf = (name: string): number | null => {
 
 const HEADER_BYTES = 8
 const LARGE_HEADER_BYTES = 16
-/** A size of 1 says the real size follows the type as 64 bits; 0 says the box runs to the end. */
+// A size of 1 says the real size follows the type as 64 bits; 0 says the box runs to the end.
 const SIZES = { large: 1, toEnd: 0 } as const
 
 type Box = { type: string; end: number }
@@ -56,7 +56,7 @@ const boxesFrom = ({ bytes, view, offset }: Reading): Box[] => {
   return [box, ...boxesFrom({ bytes, view, offset: box.end })]
 }
 
-/** A segment file split into its init and its media. */
+// A segment file split into its init and its media.
 type SplitSegment = { init: Uint8Array; media: Uint8Array }
 
 /**

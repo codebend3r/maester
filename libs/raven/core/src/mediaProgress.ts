@@ -1,6 +1,6 @@
 import type { MediaItem } from '@/contract'
 
-/** How far through the video playback stopped, as a fraction for the resume line. */
+// How far through the video playback stopped, as a fraction for the resume line.
 export const progressOf = (media: MediaItem): number =>
   media.duration != null && media.duration > 0 && media.position > 0
     ? Math.min(1, media.position / media.duration)
@@ -18,7 +18,7 @@ export const timeLeftOf = (media: MediaItem): string | null => {
   return `${minutes} min left`
 }
 
-/** How near a known end a stopped video starts over rather than resumes, in seconds. */
+// How near a known end a stopped video starts over rather than resumes, in seconds.
 const RESUME_MARGIN_S = 10
 
 type ResumeAtForProps = { at: number; media: MediaItem }

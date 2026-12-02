@@ -4,12 +4,12 @@ import { useWrenTheme } from '@/theme/wrenTheme'
 import { SIZE } from '@/theme/wrenTokens'
 
 type ProgressRingProps = {
-  /** How much is done, from 0 to 1. */
+  // How much is done, from 0 to 1.
   share: number
   size?: number
 }
 
-/** A download's progress as a ring filling clockwise from the top, in place of its icon. */
+// A download's progress as a ring filling clockwise from the top, in place of its icon.
 export function ProgressRing({ share, size = SIZE.icon }: ProgressRingProps) {
   const { colors } = useWrenTheme()
   const radius = (size - SIZE.activeStroke) / 2

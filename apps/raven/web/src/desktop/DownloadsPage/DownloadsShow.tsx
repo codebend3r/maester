@@ -13,7 +13,7 @@ const SHOW_LABELS = {
   [DOWNLOADS_SHOWS.byLibrary]: DOWNLOADS_PAGE_COPY.showByLibrary,
 } as const satisfies Record<DownloadsShow, string>
 
-/** The Show choice, as a muted label before it: one for both of the page's tabs. */
+// The Show choice, as a muted label before it: one for both of the page's tabs.
 export const ShowBar = () => {
   const id = useId()
   const show = useDownloadsShow((state) => state.show)
@@ -40,12 +40,12 @@ export const ShowBar = () => {
 }
 
 type LibrarySectionProps = {
-  /** The library's name, which heads the section; null for the one run of everything. */
+  // The library's name, which heads the section; null for the one run of everything.
   name: string | null
   children: ReactNode
 }
 
-/** A library's downloads under its name, or every download with no heading. */
+// A library's downloads under its name, or every download with no heading.
 export const LibrarySection = ({ name, children }: LibrarySectionProps) => {
   const headingId = useId()
   return (

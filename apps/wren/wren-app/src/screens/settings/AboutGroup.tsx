@@ -17,7 +17,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   notice: { ...TYPE.meta, color: colors.text2 },
 }))
 
-/** The fonts' copyright and their licence, the Open Font License's notice. */
+// The fonts' copyright and their licence, the Open Font License's notice.
 function LicenseNotices() {
   const styles = useStyles()
   return (
@@ -35,7 +35,7 @@ function LicenseNotices() {
   )
 }
 
-/** Which Wren this is, and the licences of what it is set in. */
+// Which Wren this is, and the licences of what it is set in.
 export function AboutGroup() {
   const [isShowingLicenses, setIsShowingLicenses] = useState(false)
   return (

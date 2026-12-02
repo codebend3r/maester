@@ -9,7 +9,7 @@ type ApplyReplyProps = {
   reply: OpenReply
   navigate: NavigateFunction
   pathname: string
-  /** The opening page's route state, which carries a playing file's way back on to the next. */
+  // The opening page's route state, which carries a playing file's way back on to the next.
   state: unknown
   showNotice: (message: string) => void
 }
@@ -42,7 +42,7 @@ const applyReply = ({ reply, navigate, pathname, state, showNotice }: ApplyReply
   }
 }
 
-/** `applyReply` bound to this page's router and toasts. */
+// `applyReply` bound to this page's router and toasts.
 export const useOpenReply = (): ((reply: OpenReply) => void) => {
   const navigate = useNavigate()
   const { pathname, state } = useLocation()

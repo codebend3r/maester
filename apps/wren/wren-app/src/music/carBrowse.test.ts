@@ -116,7 +116,7 @@ const carOver = ({ api }: CarOverProps) => {
   return { car, answers }
 }
 
-/** Lets the car's answer, made from promises, land. */
+// Lets the car's answer, made from promises, land.
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 const DOWNLOADED_NODE: BrowseNode = {

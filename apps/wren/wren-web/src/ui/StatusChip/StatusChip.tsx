@@ -3,13 +3,13 @@ import { STATUS_COPY } from '@raven/wren'
 import styles from '@/ui/StatusChip/StatusChip.module.scss'
 
 type StatusChipProps = {
-  /** The server's name. */
+  // The server's name.
   name: string
-  /** Whether the server answers: a green dot, or a red one, and the words for it. */
+  // Whether the server answers: a green dot, or a red one, and the words for it.
   isConnected: boolean
 }
 
-/** How each state is drawn and said: its dot's class and its words. */
+// How each state is drawn and said: its dot's class and its words.
 const CHIP_STATES = {
   connected: { dot: styles.ok, wordsOf: STATUS_COPY.connected },
   unreachable: { dot: styles.down, wordsOf: STATUS_COPY.unreachable },

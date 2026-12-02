@@ -41,7 +41,7 @@ const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle
 
 const reporterOf = (report: BugReport): string => report.reporter.email ?? report.reporter.accountId
 
-/** Everything a report holds as plain text: a few lines to read, then the diagnostics as sent. */
+// Everything a report holds as plain text: a few lines to read, then the diagnostics as sent.
 const debugText = (report: BugReport): string =>
   [
     BUG_REPORTS_COPY.debug.heading(report.id),
@@ -61,13 +61,13 @@ const debugText = (report: BugReport): string =>
 
 const MODE_LABELS = BUG_REPORT_MODE_COPY satisfies Record<PlaybackMode, string>
 
-/** The ways that were tried and failed, in order; null when none got as far as starting. */
+// The ways that were tried and failed, in order; null when none got as far as starting.
 const triedWords = (modes: readonly PlaybackMode[]): string | null =>
   modes.length === 0
     ? null
     : modes.map((mode) => MODE_LABELS[mode]).join(BUG_REPORTS_COPY.triedSeparator)
 
-/** The facts worth a glance before the full diagnostics; none from a report this page cannot read. */
+// The facts worth a glance before the full diagnostics; none from a report this page cannot read.
 const glanceFacts = (report: BugReport): Array<{ name: string; value: string }> => {
   const { diagnostics } = report
   if (!isPlaybackDiagnostics(diagnostics)) return []
@@ -91,7 +91,7 @@ type CopyFeedback = (typeof COPY_FEEDBACK)[keyof typeof COPY_FEEDBACK]
 
 type ReportsChange<T> = {
   mutationFn: (variables: T) => Promise<unknown>
-  /** The list as it reads once the change is made, shown before the server answers. */
+  // The list as it reads once the change is made, shown before the server answers.
   change: (reports: readonly BugReport[], variables: T) => BugReport[]
 }
 
@@ -132,7 +132,7 @@ const useArchive = () =>
 
 type ReportActionsProps = { report: BugReport }
 
-/** What the admin can do with a report on the current list: put it away. */
+// What the admin can do with a report on the current list: put it away.
 const CurrentActions = ({ report }: ReportActionsProps) => {
   const archive = useArchive()
   return (
@@ -154,7 +154,7 @@ const CurrentActions = ({ report }: ReportActionsProps) => {
   )
 }
 
-/** What the admin can do with an archived report: bring it back, or delete it, asked twice. */
+// What the admin can do with an archived report: bring it back, or delete it, asked twice.
 const ArchivedActions = ({ report }: ReportActionsProps) => {
   const [isConfirming, setConfirming] = useState(false)
   const restore = useArchive()
@@ -191,7 +191,7 @@ const ArchivedActions = ({ report }: ReportActionsProps) => {
   )
 }
 
-/** Each tab's actions on one of its reports. */
+// Each tab's actions on one of its reports.
 const REPORT_ACTIONS = {
   [REPORT_TABS.current]: CurrentActions,
   [REPORT_TABS.archived]: ArchivedActions,
@@ -286,7 +286,7 @@ const ReportRow = ({ report }: ReportRowProps) => {
   )
 }
 
-/** Two cards on their way. */
+// Two cards on their way.
 const RowsSkeleton = () => (
   <Loading label={BUG_REPORTS_COPY.loading}>
     <ul className={styles.list}>
@@ -314,7 +314,7 @@ const summaryOf = (reports: readonly BugReport[]): string => {
 
 type ArchiveFixedProps = { fixed: number }
 
-/** Archives every fixed report on the current list at once. */
+// Archives every fixed report on the current list at once.
 const ArchiveFixed = ({ fixed }: ArchiveFixedProps) => {
   const archiveFixed = useReportsChange({
     mutationFn: () => api.archiveBugReportsByStatus({ status: BUG_REPORT_STATUSES.fixed }),
@@ -348,7 +348,7 @@ const ArchiveFixed = ({ fixed }: ArchiveFixedProps) => {
 
 type ReportsTabsProps = { byTab: ReportsByTab }
 
-/** The current reports and the archived ones, each on its own tab, the current first. */
+// The current reports and the archived ones, each on its own tab, the current first.
 const ReportsTabs = ({ byTab }: ReportsTabsProps) => {
   const [tab, setTab] = useState<ReportTab>(REPORT_TABS.current)
   const shown = byTab[tab]
@@ -379,7 +379,7 @@ const ReportsTabs = ({ byTab }: ReportsTabsProps) => {
   )
 }
 
-/** The reports, newest first, with how many are current and how many of those are new; an empty tab says so itself. */
+// The reports, newest first, with how many are current and how many of those are new; an empty tab says so itself.
 const ReportsList = () => {
   const reports = useQuery(bugReportsQuery)
   const byTab = reports.data && reportsByTab(reports.data)

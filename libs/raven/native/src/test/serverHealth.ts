@@ -1,6 +1,6 @@
 import { ENCODER_KINDS, HEALTH_STATUSES, METADATA_SERVICE_STATES } from '@raven/core'
 
-/** An open `/api/health` answer, with `serverId` as a server names itself; one too old names none. */
+// An open `/api/health` answer, with `serverId` as a server names itself; one too old names none.
 export const healthOf = (serverId?: string) => ({
   status: HEALTH_STATUSES.ok,
   ffmpeg: '7.1',

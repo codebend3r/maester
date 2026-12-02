@@ -7,7 +7,7 @@ import { nativeTokens } from '@raven/native/headless'
 import { appThemeOf } from '@/theme/appTheme'
 import { OVER_PICTURE_TOKENS, PALETTE_TOKENS } from '@/theme/tokenNames'
 
-/*
+/**
  * The stylesheets themselves, not the built `@raven/ui/designTokens` the app reads, so a
  * stale build or a parse that drifted from them fails here.
  */
@@ -27,7 +27,7 @@ type PaletteFromProps = {
   declared: Record<string, string>
 }
 
-/** The palette `tokens` name, read off a set of declarations. */
+// The palette `tokens` name, read off a set of declarations.
 const paletteFrom = ({ tokens, declared }: PaletteFromProps) =>
   Object.fromEntries(Object.entries(tokens).map(([use, token]) => [use, declared[token]]))
 

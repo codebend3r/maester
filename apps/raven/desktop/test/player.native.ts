@@ -94,14 +94,14 @@ import { fixedPicks } from '@/main/test/serverFakes'
 import { createNodeTimers } from '@shared/desktop'
 import { HEADERS } from '@shared/http'
 
-/** The id the server gives a title's first sidecar (Ruling 18). */
+// The id the server gives a title's first sidecar (Ruling 18).
 const SIDECAR_ID = 'external-0'
 
 const sidecarOfMedia = (mediaId: number) => `/api/media/${mediaId}/subtitles/${SIDECAR_ID}`
 
 const WAIT_MS = 10000
 const DESTROY_MS = 5000
-/** How long a test lets late events land before it says none came. */
+// How long a test lets late events land before it says none came.
 const SETTLE_MS = 300
 
 const project = resolve(import.meta.dirname, '..')
@@ -147,7 +147,7 @@ const collectUntil = async ({
 
 type ReleasedProps = { deadline: number }
 
-/** Waits until no engine holds a libmpv handle or an event callback; both go on destroy. */
+// Waits until no engine holds a libmpv handle or an event callback; both go on destroy.
 const released = async ({ deadline }: ReleasedProps): Promise<void> => {
   const { handles, callbacks } = lifecycleCounts()
   if (handles === 0 && callbacks === 0) return
@@ -176,7 +176,7 @@ after(() => {
 
 const clip = await makeTrackClip()
 const nested = join(clip.folder, 'nested')
-/** Files named like videos whose contents name another file or a URL for mpv to open. */
+// Files named like videos whose contents name another file or a URL for mpv to open.
 const references = {
   empty: '#EXTM3U\n',
   single: `#EXTM3U\n${clip.path}\n`,
@@ -326,7 +326,7 @@ const openHarness = async ({
     timeoutMs?: number
   }
 
-  /** Registers now and resolves with the first matching event, or fails after `timeoutMs`. */
+  // Registers now and resolves with the first matching event, or fails after `timeoutMs`.
   const nextEvent = <T extends PlayerEvent>({
     matches,
     label,
@@ -386,7 +386,7 @@ const openHarness = async ({
     deadline?: number
   }
 
-  /** Polls observable state until it holds, so nothing here waits on a fixed sleep. */
+  // Polls observable state until it holds, so nothing here waits on a fixed sleep.
   const waitFor = async ({
     label,
     check,
@@ -410,7 +410,7 @@ const openHarness = async ({
   const errorsOf = () => events.filter(where({ type: 'error' }))
   const endingsOf = () => events.filter(where({ type: 'ended' }))
 
-  /** As main tears an engine down: the service forgets its timers, then mpv goes. */
+  // As main tears an engine down: the service forgets its timers, then mpv goes.
   const destroy = () => {
     service.dispose()
     return mpv.destroy()
@@ -645,7 +645,7 @@ describe('the desktop player service against headless libmpv', () => {
         }),
         action: () => sendOk({ type: 'seek', time: 4 }),
       })
-      /*
+      /**
        * Within 250 ms of the last time-pos, which the addon's throttle drops, so only the
        * read on playback-restart can report it.
        */
@@ -803,7 +803,7 @@ describe('the desktop player service against headless libmpv', () => {
 
   test('a playlist loaded right after a video never plays what it names', async () => {
     await withHarness(async ({ mpv, events, raw, eventAfter, load }) => {
-      /*
+      /**
        * The video's late file-loaded lands around the playlist's loadfile, the window a
        * stale event once used to slip the playlist's entry past the guard.
        */
@@ -929,7 +929,7 @@ describe('the desktop player service against headless libmpv', () => {
     await withHarness(async ({ mpv, events, load, waitFor, errorsOf, endingsOf }) => {
       const hasSidecar = async () =>
         (await mpv.read({ name: 'track-list' })).some((track) => track.external === true)
-      /*
+      /**
        * Gaps of a few milliseconds land the first file's file-loaded while the second load
        * is still waiting on mpv, which once made the second load skip its loadfile.
        */
@@ -1010,7 +1010,7 @@ const FIXTURE_SERVER = {
   id: '00000000-0000-4000-8000-0000000000c3',
   name: 'Fixture',
 } as const
-/** Where the fixture starts to trickle a file: past either clip's first second, short of its end. */
+// Where the fixture starts to trickle a file: past either clip's first second, short of its end.
 const THROTTLE_SHARE = 0.1
 /**
  * A server title's `reconnect_delay_max=3` lets FFmpeg retry a dropped stream after 0, 1
@@ -1028,15 +1028,15 @@ const LOST_WAIT_MS = 10_000
  */
 const STALL_TEST_MS = 3000
 const HUNG_BOUND_MS = STALL_TEST_MS + CLIP_SECONDS * THROTTLE_SHARE * 1000 + 3000
-/** How far past the budget a title that never opens may stop: the track list and mpv's stop. */
+// How far past the budget a title that never opens may stop: the track list and mpv's stop.
 const OPENING_SLACK_MS = 3000
-/** How long the throttled clip takes to use up what came at full speed, on a busy runner. */
+// How long the throttled clip takes to use up what came at full speed, on a busy runner.
 const DRAIN_WAIT_MS = 20_000
-/** How far past a budget a title may start: opening the clip over loopback, on a busy runner. */
+// How far past a budget a title may start: opening the clip over loopback, on a busy runner.
 const BUDGET_SLACK_MS = 3000
 
 const mp4Clips: { pending: Promise<Clips> | null } = { pending: null }
-/** The MP4 clips the fixture serves as its second title, made once by the first fixture. */
+// The MP4 clips the fixture serves as its second title, made once by the first fixture.
 const fixtureClips = () => {
   mp4Clips.pending ??= makeClips()
   return mp4Clips.pending
@@ -1049,7 +1049,7 @@ after(async () => {
 
 type StartFixtureProps = { mode: Omit<FixtureMode, 'accounts'> }
 
-/** A fixture whose accounts are ready, as every server Raven plays from is. */
+// A fixture whose accounts are ready, as every server Raven plays from is.
 const startFixture = async ({ mode }: StartFixtureProps) => {
   const { first, second } = await fixtureClips()
   return startFixtureServer({
@@ -1060,7 +1060,7 @@ const startFixture = async ({ mode }: StartFixtureProps) => {
 
 type Jar = readonly { name: string; value: string }[]
 
-/** The `name=value` of each `Set-Cookie`, as a session would keep them. */
+// The `name=value` of each `Set-Cookie`, as a session would keep them.
 const cookiesFrom = (response: Response): Jar =>
   response.headers.getSetCookie().flatMap((line) => {
     const [pair = ''] = line.split(';')
@@ -1179,7 +1179,7 @@ const requestsTo = ({ log, path, from = 0 }: RequestsToProps) =>
 const fileOfMedia = (mediaId: number) => `/api/media/${mediaId}/file`
 const SIDECAR_PATH = sidecarOfMedia(FIXTURE_MEDIA.first)
 
-/** The first byte a `Range: bytes=<n>-` header asks for, or null for a whole file. */
+// The first byte a `Range: bytes=<n>-` header asks for, or null for a whole file.
 const rangeStart = (range: string | null) => {
   const match = /^bytes=(\d+)-/u.exec(range ?? '')
   return match === null ? null : Number(match[1])
@@ -1467,7 +1467,7 @@ describe('server titles from a raven fixture server', () => {
           await harness.mpv.read({ name: 'options/demuxer-max-back-bytes' }),
           268_435_456,
         )
-        /*
+        /**
          * mpv's own read-ahead without the cache is a second; the cache holds the whole clip.
          * Any range heard so far counts, the snapshot's included.
          */
@@ -1508,7 +1508,7 @@ describe('a slow raven fixture server', () => {
         fixture,
         jar,
         run: async ({ harness }) => {
-          /*
+          /**
            * The MP4: the track clip's embedded subtitle spans the whole clip, so mpv seeks
            * back to its first cluster to show it, through the bytes the fixture holds.
            */
@@ -1642,22 +1642,22 @@ const ACCOUNT_SERVER = {
   id: '00000000-0000-4000-8000-0000000000d4',
   name: 'Accounts',
 } as const
-/** The real server's ticket life. */
+// The real server's ticket life.
 const ACCOUNT_TICKET_MS = 300_000
-/** Shorter than Supabase's hour, so the film of seeks below outlives the first JWT. */
+// Shorter than Supabase's hour, so the film of seeks below outlives the first JWT.
 const ACCOUNT_JWT_SECONDS = 1800
-/** Past a ticket's life, and past the four minutes Raven reuses one for. */
+// Past a ticket's life, and past the four minutes Raven reuses one for.
 const TICKET_STEP_MS = 310_000
 /**
  * Where the seeks land, latest first, so each lands where mpv has read nothing yet. Six steps
  * past a ticket's life are half an hour on the clock, past the JWT's end.
  */
 const SEEK_TARGETS = [27, 23, 19, 15, 11, 7] as const
-/** What the fixture sends at full speed before it trickles: several seconds of the track clip. */
+// What the fixture sends at full speed before it trickles: several seconds of the track clip.
 const BUFFER_SHARE = 0.3
-/** `eyJ`, the base64url of `{"`, opens every JWT. */
+// `eyJ`, the base64url of `{"`, opens every JWT.
 const JWT_HEAD = 'eyJ'
-/** Long enough for a request mpv still had to make to reach the relay. */
+// Long enough for a request mpv still had to make to reach the relay.
 const QUIET_MS = 1500
 const REFRESH_PATH = `${AUTH_V1.token}?${GRANT_PARAM}=${GRANTS.refresh}`
 const ACCOUNT_TICKET_PATH = AUTH_PATHS.ticket.replace(
@@ -1665,7 +1665,7 @@ const ACCOUNT_TICKET_PATH = AUTH_PATHS.ticket.replace(
   String(FIXTURE_MEDIA.first),
 )
 
-/** The one account's server, approved, with the real server's ticket life. */
+// The one account's server, approved, with the real server's ticket life.
 const READY_ACCOUNTS = {
   kind: FIXTURE_ACCOUNT_KINDS.ready,
   status: MEMBER_STATUSES.approved,
@@ -1673,7 +1673,7 @@ const READY_ACCOUNTS = {
   jwtSeconds: ACCOUNT_JWT_SECONDS,
 } as const
 
-/** The clock the fixture and Raven's account parts share, which a test moves on. */
+// The clock the fixture and Raven's account parts share, which a test moves on.
 type Clock = { skewMs: number }
 
 type StartAccountFixtureProps = {
@@ -1698,14 +1698,14 @@ const startAccountFixture = async ({
   })
 }
 
-/** What the stub Auth answers a sign in or a refresh with: the parts the page keeps. */
+// What the stub Auth answers a sign in or a refresh with: the parts the page keeps.
 const isAuthSession = object({
   access_token: isString,
   refresh_token: isString,
   expires_at: isNumber,
 })
 
-/** How long before its token runs out the page renews it, as Supabase's client does. */
+// How long before its token runs out the page renews it, as Supabase's client does.
 const FRESH_MARGIN_MS = 360_000
 
 type PageSessionForProps = {
@@ -1744,7 +1744,7 @@ const pageSessionFor = async ({ fixture, account, now }: PageSessionForProps) =>
     body: { email: FIXTURE_ACCOUNT.email, password: FIXTURE_ACCOUNT.password },
   })
   return {
-    /** Renews the token when it runs out within `FRESH_MARGIN_MS`, as the page would. */
+    // Renews the token when it runs out within `FRESH_MARGIN_MS`, as the page would.
     freshen: async () => {
       if (held.endsAt - now() > FRESH_MARGIN_MS) return
       await ask({ grant: GRANTS.refresh, body: { refresh_token: held.refresh } })
@@ -1756,7 +1756,7 @@ type AccountPartsForProps = {
   fixture: FixtureServer
   jar: Jar
   clock: Clock
-  /** The id and name the server goes by. */
+  // The id and name the server goes by.
   named?: { id: string; name: string }
 }
 
@@ -1904,13 +1904,13 @@ const playingAccountTitle = ({ harness }: PlayingAccountTitleProps) =>
     action: () => harness.sendOk(accountLoad({ mediaId: FIXTURE_MEDIA.first })),
   })
 
-/** The secret of a relayed load, the path segment its file URL opens with. */
+// The secret of a relayed load, the path segment its file URL opens with.
 const secretOf = (target: ServerTarget | undefined) =>
   new URL(target?.url ?? `http://${RELAY_HOST}/`).pathname.split('/')[1] ?? ''
 
 type ThrottleClipProps = { fixture: FixtureServer }
 
-/** Holds the track clip at a share of its bytes, so mpv reads only what a seek asks for past it. */
+// Holds the track clip at a share of its bytes, so mpv reads only what a seek asks for past it.
 const throttleClip = async ({ fixture }: ThrottleClipProps) => {
   const { size } = await stat(clip.path)
   fixture.throttle({ byte: Math.floor(size * THROTTLE_SHARE) })
@@ -2087,7 +2087,7 @@ describe('account titles through the relay against headless libmpv', () => {
           const failure = await harness.eventAfter({
             label: 'the removed account stopping the title',
             matches: where({ type: PLAYER_EVENTS.error }),
-            /*
+            /**
              * A seek past what mpv holds is the next request the server hears. Near the end,
              * where mpv runs a refused seek out as if the title had ended.
              */

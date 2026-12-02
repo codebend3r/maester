@@ -22,7 +22,7 @@ type Read = (from: ReadProps) => unknown
 
 const account = TEST_ACCOUNTS.b
 
-/** The reads of a library that join each file to its first item. */
+// The reads of a library that join each file to its first item.
 const READS = {
   'its newest cards': ({ database, libraryId }) =>
     repositories(database).media.list({
@@ -39,7 +39,7 @@ const READS = {
     new MovieSplits(database, repositories(database).media).list({ libraryId, account }),
 } as const satisfies Record<string, Read>
 
-/** The reads of what one account watched, kept and favoured. */
+// The reads of what one account watched, kept and favoured.
 const VIEWING_READS = {
   'its cards': ({ database, libraryId }) =>
     repositories(database).media.list({ libraryId, account }),
@@ -66,13 +66,13 @@ const VIEWING_READS = {
     repositories(database).media.watchedEpisodes({ ids: itemIds, account }),
 } as const satisfies Record<string, Read>
 
-/** A step over a spot, a favourite or a play, by its alias in the listings or its table. */
+// A step over a spot, a favourite or a play, by its alias in the listings or its table.
 const VIEWING_STEP = /^[A-Z-]+ (p|f|pl|plays|playback_progress|favourites)\b/
 
-/** A step over the viewing tables named as themselves, as a delete's cascade reads them. */
+// A step over the viewing tables named as themselves, as a delete's cascade reads them.
 const VIEWING_TABLE_STEP = /^[A-Z-]+ (playback_progress|favourites|item_favourites|plays)\b/
 
-/** A cascade's step that finds the rows of one video or title by the index kept for it. */
+// A cascade's step that finds the rows of one video or title by the index kept for it.
 const CASCADE_BY_INDEX =
   /^SEARCH \w+ USING (COVERING )?INDEX (playback_progress_media|favourites_media|item_favourites_item|plays_media) \((media|item)_id=\?\)$/
 
@@ -85,7 +85,7 @@ const CASCADE_BY_INDEX =
 const BY_ACCOUNT =
   /^SEARCH ((p|f) USING PRIMARY KEY \(account_id=\?|(p|f) USING (COVERING )?INDEX (playback_progress|favourites)_media \(media_id=\? AND account_id=\?\)|pl( EXISTS)? USING (COVERING )?INDEX plays_account \(account_id=\?)/
 
-/** How `FIRST_ITEM` finds a file's first item, `z`: by the file's own key. */
+// How `FIRST_ITEM` finds a file's first item, `z`: by the file's own key.
 const FIRST_ITEM_BY_KEY = /^SEARCH z USING (COVERING )?INDEX \w+ \(media_id=\?\)$/
 
 /**
@@ -107,7 +107,7 @@ const readsEveryFilesItems = (detail: string): boolean =>
   /^(SCAN|MATERIALIZE|CO-ROUTINE) (media_items|mi)\b/.test(detail) ||
   (/^[A-Z-]+ z\b/.test(detail) && !FIRST_ITEM_BY_KEY.test(detail))
 
-/*
+/**
  * How SQLite runs a library's reads, checked on the statements the
  * repositories send. The faults these catch cost nothing in a small test
  * library and seconds in a real one, so they are caught by their plan. The
@@ -123,7 +123,7 @@ describe.each([
 
   type AddMovieProps = { title: string; files: readonly string[] }
 
-  /** A movie of a saga, with a file for each name, as matching leaves it. */
+  // A movie of a saga, with a file for each name, as matching leaves it.
   const addMovie = ({ title, files }: AddMovieProps): void => {
     const { metadata } = repositories(database.get())
     const itemId = metadata.save({
@@ -141,7 +141,7 @@ describe.each([
     state.itemIds = [...state.itemIds, itemId]
   }
 
-  /** Every step SQLite took for `read`. */
+  // Every step SQLite took for `read`.
   const stepsOf = (read: Read) => {
     const traced = tracedDatabase(database.get())
     try {

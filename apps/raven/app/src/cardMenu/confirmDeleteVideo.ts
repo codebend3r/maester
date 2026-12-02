@@ -3,11 +3,11 @@ import { Alert } from 'react-native'
 import { CARD_MENU_COPY } from '@/cardMenu/menuOptions'
 
 type ConfirmDeleteVideoProps = {
-  /** The video as its card names it, in the alert's title. */
+  // The video as its card names it, in the alert's title.
   name: string
-  /** The file that goes, named since a movie's copies share a title. */
+  // The file that goes, named since a movie's copies share a title.
   fileName: string
-  /** Deletes it; a rejection is told in an alert of its own. */
+  // Deletes it; a rejection is told in an alert of its own.
   onDelete: () => Promise<unknown>
 }
 

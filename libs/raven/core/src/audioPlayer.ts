@@ -32,16 +32,16 @@ export const AUDIO_COMMANDS = {
   stop: 'stop',
 } as const
 
-/** A levelling factor, as `levelOf` gives it: above 0, and never above 1, as levelling only turns down. */
+// A levelling factor, as `levelOf` gives it: above 0, and never above 1, as levelling only turns down.
 const isLevel = (value: unknown): value is number => isNumber(value) && value > 0 && value <= 1
 
-/** A cover rides along as its bytes, which the page already holds; main asks no picture route. */
+// A cover rides along as its bytes, which the page already holds; main asks no picture route.
 export const ARTWORK_MAX_BYTES = 4 * 1024 * 1024
 
 const isArtwork = (value: unknown): value is ArrayBuffer =>
   value instanceof ArrayBuffer && value.byteLength <= ARTWORK_MAX_BYTES
 
-/** What the system shows for the playing track: on macOS, Control Center and the lock screen. */
+// What the system shows for the playing track: on macOS, Control Center and the lock screen.
 export const isNowPlayingInfo = object({
   title: isString,
   artist: isString,
@@ -62,7 +62,7 @@ const isQueuedTrack = object({
 })
 
 export const isAudioCommand = union(
-  /*
+  /**
    * Plays `mediaId` from `start` at `level`, from its file or its AAC transcode at `kbps`, with
    * `next` ready to follow it.
    */
@@ -83,7 +83,7 @@ export const isAudioCommand = union(
   // How fast it plays: an audiobook's chosen speed, 1 for music; the pitch stays as it was.
   object({ type: literal(AUDIO_COMMANDS.speed), rate: isNumber }),
   object({ type: literal(AUDIO_COMMANDS.nowPlaying), info: isNowPlayingInfo }),
-  /*
+  /**
    * How music sounds: the playing track's levelling factor, the queued one's (null for none),
    * and the equalizer's gains, from 32 Hz up.
    */
@@ -98,7 +98,7 @@ export const isAudioCommand = union(
 
 export type AudioCommand = Infer<typeof isAudioCommand>
 
-/** The system's transport controls, as the media keys and Control Center send them. */
+// The system's transport controls, as the media keys and Control Center send them.
 export const REMOTE_COMMANDS = {
   play: 'play',
   pause: 'pause',
@@ -170,10 +170,10 @@ export const isAudioEvent = union(
 
 export type AudioEvent = Infer<typeof isAudioEvent>
 
-/** A command on the music port, answered by a reply with the same id, as the player's are. */
+// A command on the music port, answered by a reply with the same id, as the player's are.
 export const isAudioRequest = object({ id: isNumber, command: isAudioCommand })
 
-/** The event an engine sends once when its mpv stops for good: the video player's, or the music engine's. */
+// The event an engine sends once when its mpv stops for good: the video player's, or the music engine's.
 export const isEngineStopEvent = <E extends PlayerEvent | AudioEvent>(
   event: E,
 ): event is Extract<E, { type: typeof AUDIO_EVENTS.error }> =>

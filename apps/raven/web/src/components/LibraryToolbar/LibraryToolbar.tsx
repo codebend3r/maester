@@ -78,9 +78,9 @@ const VIEW_ICONS = {
 } as const satisfies Record<LibraryView, IconName>
 
 type ToolbarPickerProps<T extends string> = {
-  /** Where the toolbar's grid places it. */
+  // Where the toolbar's grid places it.
   className: string | undefined
-  /** What a phone shows in place of its words; Sort and the level keep their words. */
+  // What a phone shows in place of its words; Sort and the level keep their words.
   icon?: IconName
   label: string
   value: T
@@ -90,7 +90,7 @@ type ToolbarPickerProps<T extends string> = {
   onPick: (value: T) => void
 }
 
-/** One of the toolbar's labelled choices: the sort, the view, the grouping or the level. */
+// One of the toolbar's labelled choices: the sort, the view, the grouping or the level.
 const ToolbarPicker = <T extends string>({
   className,
   icon,
@@ -154,7 +154,7 @@ type LibraryToolbarProps = {
   playable: boolean
   onPlay: () => void
   onShuffle: () => void
-  /** More pickers after the sort, as a TV library's `ShowLevelPicker`. */
+  // More pickers after the sort, as a TV library's `ShowLevelPicker`.
   children?: ReactNode
 }
 

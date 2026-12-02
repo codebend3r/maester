@@ -7,12 +7,12 @@ export const AUTH_ENV = {
   accounts: 'RAVEN_ACCOUNTS',
 } as const
 
-/** The one value of `RAVEN_ACCOUNTS` that reopens a server which once enforced accounts. */
+// The one value of `RAVEN_ACCOUNTS` that reopens a server which once enforced accounts.
 export const ACCOUNTS_OPT_OUT = 'off'
 
 const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'] as const
 
-/** An https origin with no path (http only on loopback), or null. */
+// An https origin with no path (http only on loopback), or null.
 export const originOf = (value: string): string | null => {
   try {
     const url = new URL(value)

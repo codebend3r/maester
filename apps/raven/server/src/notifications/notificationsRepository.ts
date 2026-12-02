@@ -13,7 +13,7 @@ type NotificationRow = { id: number; message: string; tone: string; at: string }
 
 type NotificationsAddProps = NotificationInput & ByAccount & { at?: Date }
 
-/** A row as the API answers it; a tone the schema's CHECK lets through is always one of core's. */
+// A row as the API answers it; a tone the schema's CHECK lets through is always one of core's.
 const toNotification = ({ id, message, tone, at }: NotificationRow): Notification[] =>
   isNotificationTone(tone) ? [{ id, message, tone, at }] : []
 
@@ -29,7 +29,7 @@ export class NotificationsRepository {
     return this.database.db
   }
 
-  /** Logs one notification for `account` and lets its oldest go past the cap; answers it as kept. */
+  // Logs one notification for `account` and lets its oldest go past the cap; answers it as kept.
   add({ account, message, tone, at = new Date() }: NotificationsAddProps): Notification {
     const kept = {
       account,
@@ -56,7 +56,7 @@ export class NotificationsRepository {
     })()
   }
 
-  /** The account's notifications, newest first. */
+  // The account's notifications, newest first.
   list(account: AccountKey): Notification[] {
     return this.db
       .prepare<ByAccount & { kept: number }, NotificationRow>(

@@ -6,7 +6,7 @@ import { DESIGN_COPY } from '@/pages/DesignPage/copy'
 import styles from '@/pages/DesignPage/IconSet.module.scss'
 import { handled } from '@/lib/handled'
 
-/** The player's own icons, grouped apart from the app's. */
+// The player's own icons, grouped apart from the app's.
 const PLAYBACK = [
   'play',
   'pause',
@@ -38,7 +38,7 @@ const GROUPS = [
   { name: COPY.libraryTypes, icons: ICON_NAMES.filter(isLibraryIcon) },
 ]
 
-/** How long a copied icon says so before it shows its name again. */
+// How long a copied icon says so before it shows its name again.
 const COPIED_MS = 2000
 
 /**

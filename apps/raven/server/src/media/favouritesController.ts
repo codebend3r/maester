@@ -19,25 +19,25 @@ export class FavouritesController {
     @Inject(MusicFavourites) private readonly music: MusicFavourites,
   ) {}
 
-  /** Every favourite video, each with the poster its card shows. */
+  // Every favourite video, each with the poster its card shows.
   @Get()
   list(@ViewingAccount() account: AccountKey): PosterEntry[] {
     return this.media.withPosters(this.media.listFavourites({ account }))
   }
 
-  /** Every favourite show and season. */
+  // Every favourite show and season.
   @Get('titles')
   listTitles(@ViewingAccount() account: AccountKey): ItemSummary[] {
     return this.titles.list({ account, libraryId: null })
   }
 
-  /** Every favourite album, most recently marked first. */
+  // Every favourite album, most recently marked first.
   @Get('albums')
   listAlbums(@ViewingAccount() account: AccountKey): AlbumSummary[] {
     return this.music.albums({ account })
   }
 
-  /** Every favourite artist, most recently marked first. */
+  // Every favourite artist, most recently marked first.
   @Get('artists')
   listArtists(@ViewingAccount() account: AccountKey): Artist[] {
     return this.music.artists({ account })

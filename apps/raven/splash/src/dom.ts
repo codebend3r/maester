@@ -5,7 +5,7 @@ type ElProps<Tag extends keyof HTMLElementTagNameMap> = {
   children?: readonly HTMLElement[]
 }
 
-/** One element with its class and its text or children, built without markup strings. */
+// One element with its class and its text or children, built without markup strings.
 export const el = <Tag extends keyof HTMLElementTagNameMap>({
   tag,
   className,

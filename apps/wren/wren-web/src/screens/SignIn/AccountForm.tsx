@@ -9,7 +9,7 @@ import styles from '@/screens/SignIn/AccountForm.module.scss'
 
 type AlertBannerProps = { text: string }
 
-/** Why the last submit failed, over the button, read out as it changes. */
+// Why the last submit failed, over the button, read out as it changes.
 function AlertBanner({ text }: AlertBannerProps) {
   return (
     <p className={styles.banner} role="alert">
@@ -19,7 +19,7 @@ function AlertBanner({ text }: AlertBannerProps) {
   )
 }
 
-/** The password field's end button, and how the field shows what is typed, by whether the password shows. */
+// The password field's end button, and how the field shows what is typed, by whether the password shows.
 const PASSWORD_TOGGLES = {
   show: { icon: WREN_ICONS.eye, label: SIGN_IN_COPY.showPassword, type: 'password' },
   hide: { icon: WREN_ICONS.eyeOff, label: SIGN_IN_COPY.hidePassword, type: 'text' },
@@ -27,7 +27,7 @@ const PASSWORD_TOGGLES = {
 
 type AccountFormProps = { flow: SignInFlow }
 
-/** The raven account's email and password, what went wrong with them, and Sign in. */
+// The raven account's email and password, what went wrong with them, and Sign in.
 export function AccountForm({ flow }: AccountFormProps) {
   const { email, setEmail, password, setPassword, isBusy, error, submitAccount } = flow
   const [isPasswordShown, setIsPasswordShown] = useState(false)

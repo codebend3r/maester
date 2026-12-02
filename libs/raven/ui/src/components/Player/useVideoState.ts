@@ -13,7 +13,7 @@ const clamp = ({ value, min, max }: ClampProps): number => Math.min(max, Math.ma
 
 type BufferedRangesProps = { element: HTMLVideoElement; shift: number }
 
-/** A <video>'s buffered ranges on the file's clock. */
+// A <video>'s buffered ranges on the file's clock.
 const bufferedRanges = ({ element, shift }: BufferedRangesProps): Ranges =>
   Array.from({ length: element.buffered.length }, (_, index): [number, number] => [
     Math.max(0, element.buffered.start(index) - shift),
@@ -24,7 +24,7 @@ type UseVideoStateProps = {
   videoRef: RefObject<HTMLVideoElement | null>
   shift: number
   startAt: number
-  /** The file's length as the probe found it, which wins over the element's. */
+  // The file's length as the probe found it, which wins over the element's.
   knownDuration: number | null
 }
 
@@ -99,7 +99,7 @@ export const useVideoState = ({ videoRef, shift, startAt, knownDuration }: UseVi
     },
   })
 
-  /** Moves playback to `target` seconds of the file, kept short of the very end. */
+  // Moves playback to `target` seconds of the file, kept short of the very end.
   const seek = (target: number) => {
     const element = videoRef.current
     if (!element) return
@@ -116,7 +116,7 @@ export const useVideoState = ({ videoRef, shift, startAt, knownDuration }: UseVi
     playing,
     fileTime,
     seek,
-    /** The browser refused to start playing. */
+    // The browser refused to start playing.
     refused: () => dispatch({ type: VIDEO_EVENTS.paused }),
   }
 }

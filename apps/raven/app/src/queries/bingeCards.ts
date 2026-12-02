@@ -33,9 +33,9 @@ export const BINGE_COPY = {
   separator: ' · ',
   listSeparator: ', ',
   play: 'Play',
-  /** What a row says of a show not started, the web's words; a card has room only for the code. */
+  // What a row says of a show not started, the web's words; a card has room only for the code.
   start: ({ season, episode }: StartProps) => `Start season ${season} episode ${episode}`,
-  /** How much of a show is watched, as the web's Binge row words it. */
+  // How much of a show is watched, as the web's Binge row words it.
   episodesSeen: ({ watched, total }: BingeSeen) =>
     `${watched} of ${total} ${total === 1 ? 'episode' : 'episodes'}`,
   percentSeen: (percent: number) => `${percent}%`,
@@ -48,29 +48,29 @@ export const BINGE_COPY = {
  * how far into the episode it is, and the way to the show's page.
  */
 export type BingeCard = ShelfCard & {
-  /** The year and the length, `2022 · 54m`; null with neither. */
+  // The year and the length, `2022 · 54m`; null with neither.
   meta: string | null
-  /** The episode it is on, `S01E02 · Half Loop`; null with none. */
+  // The episode it is on, `S01E02 · Half Loop`; null with none.
   episodeLine: string | null
-  /** The two leading stars, `A, B`, which a layout puts after `BINGE_COPY.starring`; null with no cast. */
+  // The two leading stars, `A, B`, which a layout puts after `BINGE_COPY.starring`; null with no cast.
   stars: string | null
-  /** The episode's synopsis, else the show's; null when neither has one. */
+  // The episode's synopsis, else the show's; null when neither has one.
   synopsis: string | null
-  /** What is left of the episode, or the code of the one it starts on; null with none. */
+  // What is left of the episode, or the code of the one it starts on; null with none.
   status: string | null
-  /** The show's page, which the title art opens. */
+  // The show's page, which the title art opens.
   page: RouteTarget
-  /** The show's poster, which the Binge page's row wears; null with none. */
+  // The show's poster, which the Binge page's row wears; null with none.
   poster: Picture | null
-  /** What a row says of the episode: what is left of it, or "Start season 1 episode 2"; null with none. */
+  // What a row says of the episode: what is left of it, or "Start season 1 episode 2"; null with none.
   rowStatus: string | null
-  /** What the row's resume button is called aloud, "Play" and the episode's own label; null with no episode left. */
+  // What the row's resume button is called aloud, "Play" and the episode's own label; null with no episode left.
   playLabel: string | null
-  /** How many of the show's episodes on disk are watched, of how many; null with none on disk. */
+  // How many of the show's episodes on disk are watched, of how many; null with none on disk.
   seen: BingeSeen | null
 }
 
-/** "23m left" once started, else the code of the episode it starts on, "S01E02", as a card has room for. */
+// "23m left" once started, else the code of the episode it starts on, "S01E02", as a card has room for.
 const statusWordsOf = (status: BingeStatus | null): string | null => {
   if (status === null) return null
   switch (status.kind) {
@@ -85,7 +85,7 @@ const statusWordsOf = (status: BingeStatus | null): string | null => {
   }
 }
 
-/** A row's words for the episode, the web's: "23m left" once started, else "Start season 1 episode 2". */
+// A row's words for the episode, the web's: "23m left" once started, else "Start season 1 episode 2".
 const rowStatusOf = (status: BingeStatus | null): string | null =>
   status !== null && status.kind === BINGE_STATUS_KINDS.start
     ? BINGE_COPY.start({ season: status.season, episode: status.episode })
@@ -93,9 +93,9 @@ const rowStatusOf = (status: BingeStatus | null): string | null =>
 
 type BingeCardOfProps = Pictures & {
   show: ItemDetails
-  /** The episode the show is on, as the server names it; null when none is left or not read yet. */
+  // The episode the show is on, as the server names it; null when none is left or not read yet.
   next: MediaItem | null
-  /** That episode's own page, for its synopsis; null until read. */
+  // That episode's own page, for its synopsis; null until read.
   episode: ItemDetails | null
 }
 
@@ -167,16 +167,16 @@ export const bingeCardOf = ({
   }
 }
 
-/** The share of a show that is watched, from 0 to 1. */
+// The share of a show that is watched, from 0 to 1.
 export const seenShareOf = ({ watched, total }: BingeSeen): number =>
   total > 0 ? watched / total : 0
 
-/** "3 of 9 episodes · 33%", as the web's Binge row says beside its bar. */
+// "3 of 9 episodes · 33%", as the web's Binge row says beside its bar.
 export const seenWordsOf = (seen: BingeSeen): string =>
   [BINGE_COPY.episodesSeen(seen), BINGE_COPY.percentSeen(Math.round(seenShareOf(seen) * 100))].join(
     BINGE_COPY.separator,
   )
 
-/** What a screen reader says of a binge card's title art, which opens the show's page. */
+// What a screen reader says of a binge card's title art, which opens the show's page.
 export const bingeArtLabelOf = (card: Pick<BingeCard, 'title'>): string =>
   `${BINGE_COPY.goTo} ${card.title}`

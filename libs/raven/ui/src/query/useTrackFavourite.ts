@@ -11,7 +11,7 @@ type UseTrackFavouriteProps = {
   onFailure: (error: unknown) => void
 }
 
-/** A song's favourite as a row or a menu shows it, and the press that turns it on or off. */
+// A song's favourite as a row or a menu shows it, and the press that turns it on or off.
 type TrackFavourite = { isLiked: boolean; onToggle: () => void }
 
 /**

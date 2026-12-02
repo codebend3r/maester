@@ -14,7 +14,7 @@ import {
 
 type DolbyVisionOnlyListingViewProps = SectionProps & { listing: DolbyVisionOnlyListing }
 
-/** Why the tab is there, then its shows, each with how many episodes are profile 5, then its other files. */
+// Why the tab is there, then its shows, each with how many episodes are profile 5, then its other files.
 const DolbyVisionOnlyListingView = ({ library, listing }: DolbyVisionOnlyListingViewProps) => {
   const counts = new Map(listing.shows.map(({ entry, episodes }) => [entry.show.id, episodes]))
   return (
@@ -36,7 +36,7 @@ const DolbyVisionOnlyListingView = ({ library, listing }: DolbyVisionOnlyListing
   )
 }
 
-/** Whether the listing holds no show and no file. */
+// Whether the listing holds no show and no file.
 const isEmptyListing = (listing: DolbyVisionOnlyListing): boolean =>
   listing.shows.length + listing.files.length === 0
 

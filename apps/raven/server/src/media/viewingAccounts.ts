@@ -7,10 +7,10 @@ import { type AccountKey, VIEWING_ACCOUNTS } from '@/media/viewingAccountKeys'
 import { ViewingAdoption } from '@/media/viewingAdoption'
 import { SettingsRepository } from '@/settings/settingsRepository'
 
-/** How long the owner's requests wait after a failed adoption before one tries again, so a lasting fault logs once a minute. */
+// How long the owner's requests wait after a failed adoption before one tries again, so a lasting fault logs once a minute.
 export const ADOPTION_RETRY_MS = 60_000
 
-/** The SQLite result code better-sqlite3 gives its errors, or null for any other error. */
+// The SQLite result code better-sqlite3 gives its errors, or null for any other error.
 const sqliteCodeOf = (error: unknown): string | null =>
   isRecord(error) && isString(error.code) ? error.code : null
 
@@ -19,7 +19,7 @@ type LegacyKeyForProps = {
   settings: Pick<SettingsRepository, 'viewingOwner'>
 }
 
-/** The adopted owner's key without accounts; never anyone's while accounts are ready or unavailable. */
+// The adopted owner's key without accounts; never anyone's while accounts are ready or unavailable.
 const legacyKeyFor = ({ auth, settings }: LegacyKeyForProps): AccountKey => {
   if (auth.state !== AUTH_CONFIG_STATES.off) return VIEWING_ACCOUNTS.local
   return settings.viewingOwner() ?? VIEWING_ACCOUNTS.local
@@ -37,9 +37,9 @@ type ViewingAccountsAdoptForProps = { account: Account }
 @Injectable()
 export class ViewingAccounts {
   private readonly logger = new Logger(ViewingAccounts.name)
-  /** Whose viewing a browser of a server without accounts shares; set only by an adoption, which needs accounts ready. */
+  // Whose viewing a browser of a server without accounts shares; set only by an adoption, which needs accounts ready.
   private readonly legacyKey: AccountKey
-  /** Nothing writes under `VIEWING_ACCOUNTS.local` while accounts are ready, so once false it stays false. */
+  // Nothing writes under `VIEWING_ACCOUNTS.local` while accounts are ready, so once false it stays false.
   private isAdoptionPending: boolean
   /**
    * When a failed adoption may be tried again; 0 until one fails. It also keeps a request that

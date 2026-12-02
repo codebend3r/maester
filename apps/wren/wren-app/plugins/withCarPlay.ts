@@ -12,7 +12,7 @@ import {
  */
 export const CARPLAY_FLAG = { name: 'WREN_CARPLAY', on: '1' } as const
 
-/** Apple grants it on request; until then CarPlay shows Wren in the simulator alone. */
+// Apple grants it on request; until then CarPlay shows Wren in the simulator alone.
 const CARPLAY_ENTITLEMENT = 'com.apple.developer.carplay-audio'
 
 const SCENE_KEYS = {
@@ -38,7 +38,7 @@ const SCENES = {
   },
 } as const
 
-/** CarPlay's scene: its delegate is `@raven/audio`'s `RavenCarPlay`, named with its pod's module. */
+// CarPlay's scene: its delegate is `@raven/audio`'s `RavenCarPlay`, named with its pod's module.
 const carPlayScenes = () => [
   {
     [SCENE_KEYS.className]: SCENES.carPlay.className,
@@ -47,7 +47,7 @@ const carPlayScenes = () => [
   },
 ]
 
-/*
+/**
  * The window's scene as Expo 58's template declares it, for a manifest that has none, since a
  * manifest with CarPlay's role alone would leave the app no window.
  */
@@ -65,7 +65,7 @@ const isPlistDictionary = (value: PlistValue): value is Record<string, PlistValu
 
 type InfoPlist = IOSConfig.InfoPlist
 
-/** The Info.plist with CarPlay's scene added to the manifest's, the window's scene kept. */
+// The Info.plist with CarPlay's scene added to the manifest's, the window's scene kept.
 export const carPlayInfoPlist = (plist: InfoPlist): InfoPlist => {
   const manifest = plist[SCENE_KEYS.manifest]
   const declared = isPlistDictionary(manifest) ? manifest : null
@@ -83,7 +83,7 @@ export const carPlayInfoPlist = (plist: InfoPlist): InfoPlist => {
   }
 }
 
-/** Wren in CarPlay: the audio entitlement, and CarPlay's scene added to the manifest's. */
+// Wren in CarPlay: the audio entitlement, and CarPlay's scene added to the manifest's.
 export const withCarPlay: ConfigPlugin = (config) =>
   withInfoPlist(
     withEntitlementsPlist(config, (mod) => ({

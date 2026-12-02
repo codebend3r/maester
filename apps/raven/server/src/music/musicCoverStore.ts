@@ -4,10 +4,10 @@ import type Sqlite from 'better-sqlite3'
 import { DatabaseService } from '@/db/database'
 import { PictureVersions } from '@/metadata/pictureVersions'
 
-/** Where an album's cover comes from: a picture embedded in one of its files, a file in its folder, or the Cover Art Archive. */
+// Where an album's cover comes from: a picture embedded in one of its files, a file in its folder, or the Cover Art Archive.
 export const COVER_SOURCES = { embedded: 'embedded', file: 'file', coverArtArchive: 'caa' } as const
 
-/** An album's cover: the media id of the file that embeds it, the path of the picture in its folder, or the release id the archive files it under. */
+// An album's cover: the media id of the file that embeds it, the path of the picture in its folder, or the release id the archive files it under.
 export type AlbumCover = {
   source: (typeof COVER_SOURCES)[keyof typeof COVER_SOURCES]
   ref: string
@@ -42,16 +42,16 @@ type ArtistPictureRow = ArtistSources & { picture: string | null; fetched_at: st
  */
 export type ArtistPicture = ArtistSources & { picture: string | null; isFetched: boolean }
 
-/** What names an artist's pictures: their MusicBrainz id, null while none is known, and the background an owner chose, null for none. */
+// What names an artist's pictures: their MusicBrainz id, null while none is known, and the background an owner chose, null for none.
 export type ArtistSources = { mbid: string | null; background: string | null }
 
-/** Every album's id, and every release id an album shows the archive's cover of. */
+// Every album's id, and every release id an album shows the archive's cover of.
 type KeptCovers = { albumIds: Set<number>; coverArtIds: Set<string> }
 
-/** An album with a cover, and the version its address carries. */
+// An album with a cover, and the version its address carries.
 type CoverVersion = { id: number; version: string }
 
-/** A file of an album, which may embed its cover. */
+// A file of an album, which may embed its cover.
 type CoverFile = { id: number; path: string }
 
 type MusicCoverStoreCoverProps = { id: number; version: string }
@@ -60,7 +60,7 @@ type MusicCoverStoreSetArtistPictureProps = { id: number; picture: string | null
 type MusicCoverStoreArtistPictureProps = { id: number; version: string }
 type MusicCoverStoreSetArtistBackgroundProps = { id: number; background: string | null }
 
-/** The music tables' pictures: where each album's cover and each artist's picture is read from, and the versions that address them. */
+// The music tables' pictures: where each album's cover and each artist's picture is read from, and the versions that address them.
 @Injectable()
 export class MusicCoverStore {
   constructor(
@@ -78,12 +78,12 @@ export class MusicCoverStore {
       .run(picture, new Date().toISOString(), id)
   }
 
-  /** Keeps the background an owner chose for the artist's page, or null to wear the default photo again. */
+  // Keeps the background an owner chose for the artist's page, or null to wear the default photo again.
   setArtistBackground({ id, background }: MusicCoverStoreSetArtistBackgroundProps): void {
     this.db.prepare('UPDATE artists SET background = ? WHERE id = ?').run(background, id)
   }
 
-  /** The artist's MusicBrainz id and chosen background; null for no such artist. */
+  // The artist's MusicBrainz id and chosen background; null for no such artist.
   artistSources(id: number): ArtistSources | null {
     return (
       this.db
@@ -92,7 +92,7 @@ export class MusicCoverStore {
     )
   }
 
-  /** The albums credited to the artist that have a cover, oldest first. */
+  // The albums credited to the artist that have a cover, oldest first.
   artistCoverAlbums(id: number): number[] {
     return this.db
       .prepare<[number], CoverOfProps & { id: number }>(
@@ -106,13 +106,13 @@ export class MusicCoverStore {
       .map((row) => row.id)
   }
 
-  /** The version an album's cover address carries; null for an album with no cover, or none at all. */
+  // The version an album's cover address carries; null for an album with no cover, or none at all.
   albumCoverVersion(id: number): string | null {
     const cover = this.albumCover(id)
     return cover === null ? null : this.pictureVersions.album({ id, cover })
   }
 
-  /** Where an album's cover is read from, whatever its version; null for an album with no cover, or none at all. */
+  // Where an album's cover is read from, whatever its version; null for an album with no cover, or none at all.
   private albumCover(id: number): AlbumCover | null {
     const row = this.db
       .prepare<[number], CoverOfProps>(
@@ -144,7 +144,7 @@ export class MusicCoverStore {
       : null
   }
 
-  /** Every album's id, and every release id an album shows the archive's cover of, for the image cache's sweep. */
+  // Every album's id, and every release id an album shows the archive's cover of, for the image cache's sweep.
   keptCovers(): KeptCovers {
     const rows = this.db
       .prepare<[], { id: number; mbid: string | null; group: string | null }>(
@@ -161,7 +161,7 @@ export class MusicCoverStore {
     }
   }
 
-  /** The release group an album's release belongs to, which the archive files a cover under when the release has none. */
+  // The release group an album's release belongs to, which the archive files a cover under when the release has none.
   releaseGroupOf(id: number): string | null {
     return (
       this.db
@@ -182,7 +182,7 @@ export class MusicCoverStore {
     return cover !== null && this.pictureVersions.album({ id, cover }) === version ? cover : null
   }
 
-  /** Every album that has a cover to show, with the version its address carries, for covers made ahead of a request. */
+  // Every album that has a cover to show, with the version its address carries, for covers made ahead of a request.
   coverVersions(): CoverVersion[] {
     return this.db
       .prepare<[], CoverOfProps & { id: number }>(

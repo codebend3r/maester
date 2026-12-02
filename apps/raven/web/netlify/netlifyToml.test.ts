@@ -3,7 +3,7 @@ import { DEFAULT_SERVER_ORIGIN, isRecord } from '@raven/core'
 
 const CONFIG = new URL('../netlify.toml', import.meta.url)
 
-/** The `[[redirects]]` rules of the site's `netlify.toml`, in order. */
+// The `[[redirects]]` rules of the site's `netlify.toml`, in order.
 const redirects = async (): Promise<Record<string, unknown>[]> => {
   const parsed: unknown = Bun.TOML.parse(await Bun.file(CONFIG).text())
   const rules = isRecord(parsed) ? parsed.redirects : null

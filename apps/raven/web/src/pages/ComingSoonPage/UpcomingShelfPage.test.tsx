@@ -38,7 +38,7 @@ const title = ({ type, id }: TitleProps): UpcomingTitle => ({
   poster: `/poster${id}.jpg`,
 })
 
-/** The shelf's pages, by the cursor each is asked with. */
+// The shelf's pages, by the cursor each is asked with.
 const answer = (pages: Record<string, UpcomingPage>) =>
   getUpcomingShelf.mockImplementation(async ({ after }) => {
     const page = pages[after ?? 'first']

@@ -52,7 +52,7 @@ export const FIXTURE_ITEMS = {
   saga: '100',
 } as const
 
-/** What each title is called, as the web shows it. */
+// What each title is called, as the web shows it.
 export const FIXTURE_TITLES = {
   first: 'Fixture One',
   second: 'Fixture Two',
@@ -65,7 +65,7 @@ export const FIXTURE_TITLES = {
 const ADDED_AT = '2026-10-16T00:00:00.000Z'
 const FIXTURE_YEAR = 2026
 
-/** How a movie is named where its year goes with it: the player, the download dialog, Downloads. */
+// How a movie is named where its year goes with it: the player, the download dialog, Downloads.
 export const FIXTURE_MOVIE_NAMES = {
   first: `${FIXTURE_TITLES.first} (${FIXTURE_YEAR})`,
   second: `${FIXTURE_TITLES.second} (${FIXTURE_YEAR})`,
@@ -95,7 +95,7 @@ const episodeSummary = ({ id, number, title }: EpisodeSummaryProps): ItemSummary
     episode: number,
   })
 
-/** The item each title is, so its card links to its page; null for a file matched to none. */
+// The item each title is, so its card links to its page; null for a file matched to none.
 export const FIXTURE_TITLE_ITEMS: ReadonlyMap<number, ItemSummary> = new Map([
   [
     FIXTURE_MEDIA.first,
@@ -158,7 +158,7 @@ const episodeCard = ({ item, primary }: EpisodeCardProps): EpisodeSummary => ({
 
 type TitleDetailsProps = { item: ItemSummary; primary: MediaItem }
 
-/** A movie's or an episode's own page: the item, with its file as its one version. */
+// A movie's or an episode's own page: the item, with its file as its one version.
 const titleDetails = ({ item, primary }: TitleDetailsProps): ItemDetails =>
   details({ ...item, tmdbId: String(item.id), versions: [primary] })
 
@@ -280,7 +280,7 @@ export const catalogOf = ({ media }: CatalogOfProps): FixtureCatalog => {
   return { items, libraries, sagas, home }
 }
 
-/** The second episode's intro, in seconds, as a chapter of its file would name it. */
+// The second episode's intro, in seconds, as a chapter of its file would name it.
 export const FIXTURE_INTRO = { start: 5, end: 20 } as const
 
 const NO_MARKERS = { intro: null, credits: null, chapters: [] } as const satisfies MediaMarkers
@@ -295,17 +295,17 @@ const INTRO_MARKERS = {
   },
 } as const satisfies MediaMarkers
 
-/** What `GET /api/media/:id/markers` answers: the second episode has an intro, and nothing else has any. */
+// What `GET /api/media/:id/markers` answers: the second episode has an intro, and nothing else has any.
 export const markersOf = (mediaId: number): MediaMarkers =>
   mediaId === FIXTURE_MEDIA.secondEpisode ? INTRO_MARKERS : NO_MARKERS
 
 type NextOfProps = MediaOfProps
 
-/** What plays after a title in any session: the show's second episode after its first, else nothing. */
+// What plays after a title in any session: the show's second episode after its first, else nothing.
 export const nextOf = ({ media, mediaId }: NextOfProps): MediaItem | null =>
   mediaId === FIXTURE_MEDIA.firstEpisode ? (media.get(FIXTURE_MEDIA.secondEpisode) ?? null) : null
 
-/** The show and its season, whose episodes a shuffle deals. */
+// The show and its season, whose episodes a shuffle deals.
 const SHUFFLED_ITEMS: ReadonlySet<number> = new Set([FIXTURE_ITEMS.show, FIXTURE_ITEMS.season])
 
 type DealtForProps = Pick<MediaOfProps, 'media'> & { itemId: number }

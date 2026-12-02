@@ -30,7 +30,7 @@ export class BingeShows {
     return this.database.db
   }
 
-  /** Every show on `account`'s list, a locked library's too, as the limit counts them. */
+  // Every show on `account`'s list, a locked library's too, as the limit counts them.
   private storedIds({ account }: BingeShowsStateProps): number[] {
     return this.db
       .prepare<ByAccount, { item_id: number }>(
@@ -41,13 +41,13 @@ export class BingeShows {
       .map((row) => row.item_id)
   }
 
-  /** Whether a library that is not locked holds `itemId`. */
+  // Whether a library that is not locked holds `itemId`.
   private isOpen(itemId: number): boolean {
     const locked = this.libraries.lockedIds()
     return this.metadata.librariesHolding(itemId).some((libraryId) => !locked.has(libraryId))
   }
 
-  /** `account`'s binge shows a library that is not locked holds, and whether it has dismissed the tip. */
+  // `account`'s binge shows a library that is not locked holds, and whether it has dismissed the tip.
   state({ account }: BingeShowsStateProps): BingeState {
     const ids = this.storedIds({ account }).filter((itemId) => this.isOpen(itemId))
     const hasSeenTip = !!this.db

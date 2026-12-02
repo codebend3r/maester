@@ -4,14 +4,14 @@ import type { ResolvedSource } from '@/main/player/loadTarget'
 import type { ServerSources } from '@/main/servers/serverSources'
 
 type CreateMusicResolveProps = {
-  /** The music relay's sources, which mint the track's first ticket. */
+  // The music relay's sources, which mint the track's first ticket.
   sources: Pick<ServerSources, 'resolveTrack'>
   downloads: Pick<DownloadService, 'trackPathOf'>
 }
 
 export type MusicResolveProps = {
   mediaId: number
-  /** The transcode's bitrate for a server track; null for its file. */
+  // The transcode's bitrate for a server track; null for its file.
   kbps: AudioBitrate | null
 }
 

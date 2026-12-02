@@ -33,7 +33,7 @@ const REQUEST_COLUMNS = {
 
 const COLUMNS = Object.values(REQUEST_COLUMNS)
 
-/** The columns that fold away as the table narrows, so their headers fold with them. */
+// The columns that fold away as the table narrows, so their headers fold with them.
 const HEAD_CLASSES: Partial<Record<(typeof COLUMNS)[number], string>> = {
   [REQUEST_COLUMNS.kind]: styles.kind,
 }

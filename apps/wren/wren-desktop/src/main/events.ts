@@ -1,4 +1,4 @@
-/** The Electron events main listens for, which the end to end suite listens for beside it. */
+// The Electron events main listens for, which the end to end suite listens for beside it.
 export const EVENTS = {
   activate: 'activate',
   beforeQuit: 'before-quit',

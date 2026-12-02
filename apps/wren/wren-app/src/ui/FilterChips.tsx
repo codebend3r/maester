@@ -28,7 +28,7 @@ type FilterChipsProps<K extends string | number> = {
   onSelect: (key: K) => void
 }
 
-/** Pills narrowing a list to one kind: All, Songs, Albums, Artists. */
+// Pills narrowing a list to one kind: All, Songs, Albums, Artists.
 export function FilterChips<K extends string | number>({
   label,
   chips,

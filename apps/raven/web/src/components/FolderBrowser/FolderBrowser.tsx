@@ -26,7 +26,7 @@ const ListingFolders = ({ directories, onOpen }: ListingFoldersProps) => (
   </ul>
 )
 
-/** Whether a folder holds no folders. */
+// Whether a folder holds no folders.
 const hasNoFolders = ({ directories }: DirectoryListing): boolean => directories.length === 0
 
 type FolderBrowserProps = {

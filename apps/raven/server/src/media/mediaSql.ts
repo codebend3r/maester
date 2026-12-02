@@ -1,12 +1,12 @@
 // SQL the media queries share, written once. Fragments assume `media m` and `libraries l`, `under` aside.
 
-/** `%`, `_` and `\` escaped, for a LIKE with `ESCAPE '\'`. */
+// `%`, `_` and `\` escaped, for a LIKE with `ESCAPE '\'`.
 export const escapeLike = (text: string): string => text.replace(/[\\%_]/g, (char) => `\\${char}`)
 
-/** A LIKE pattern for text containing `search`; a search for "50%" matches the text "50%". */
+// A LIKE pattern for text containing `search`; a search for "50%" matches the text "50%".
 export const likePattern = (search: string): string => `%${escapeLike(search)}%`
 
-/** The best of a movie's files first: the most pixels, then the biggest file. */
+// The best of a movie's files first: the most pixels, then the biggest file.
 export const BEST_FIRST = 'COALESCE(m.width * m.height, 0) DESC, m.size DESC, m.id'
 
 /**
@@ -52,7 +52,7 @@ export const cardWatched = ({ file, item }: CardWatchedProps): string =>
 
 type ScoreProps = { item: string; source: string }
 
-/** An item's score: from the source its library shows, else TMDB's own. */
+// An item's score: from the source its library shows, else TMDB's own.
 export const score = ({ item, source }: ScoreProps): string =>
   `COALESCE((SELECT r.value FROM ratings r WHERE r.item_id = ${item} AND r.source = ${source}),
             (SELECT r.value FROM ratings r WHERE r.item_id = ${item} AND r.source = 'tmdb'))`

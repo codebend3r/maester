@@ -19,7 +19,7 @@ const updated = (): UpdateResult => ({ data: { user: fakeSession().user }, error
 
 type RefusedProps = { code: string; message: string }
 
-/** What Supabase says for a weak password under raven's rules. */
+// What Supabase says for a weak password under raven's rules.
 const SUPABASE_WEAK_PASSWORD =
   'Password should be at least 10 characters. Password should contain at least one character of each: abcdefghijklmnopqrstuvwxyz, ABCDEFGHIJKLMNOPQRSTUVWXYZ, 0123456789.'
 

@@ -19,7 +19,7 @@ type NewPlaylistSheetProps = {
   onClose: () => void
 }
 
-/** A sheet asking a new playlist's name; Create makes it, says so and opens its page. */
+// A sheet asking a new playlist's name; Create makes it, says so and opens its page.
 export function NewPlaylistSheet({ session, isOpen, onClose }: NewPlaylistSheetProps) {
   const styles = useStyles()
   const router = useRouter()

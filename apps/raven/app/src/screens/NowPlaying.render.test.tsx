@@ -31,7 +31,7 @@ const mockApi = jest.fn(() =>
   musicApi({ hear: (request) => mockHeard.push(request), writes: () => mockServer.writes() }),
 )
 
-/** The window the screen is laid out in: a phone's unless a test makes it a tablet's. */
+// The window the screen is laid out in: a phone's unless a test makes it a tablet's.
 const PHONE = { width: 390, height: 844 }
 const TABLET = { width: 1180, height: 820 }
 const mockWindow = jest.fn(() => PHONE)
@@ -57,12 +57,12 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-/** The client this test's screen reads through. */
+// The client this test's screen reads through.
 const shown = { client: createScreenClient() }
 
 type RenderPlayingAtProps = { at: number }
 
-/** Puts the clock `at` seconds into the playing track, and opens Now Playing on it. */
+// Puts the clock `at` seconds into the playing track, and opens Now Playing on it.
 const renderPlayingAt = async ({ at }: RenderPlayingAtProps) => {
   useAudioQueue.getState().engine.time({ position: at, duration: 300 })
   shown.client = createScreenClient()

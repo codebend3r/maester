@@ -3,7 +3,7 @@ import type { Timers } from '@shared/desktop'
 
 export const BUFFERED_MS = 1000
 
-/** How far a buffered range edge must move before the page hears of it. */
+// How far a buffered range edge must move before the page hears of it.
 const BUFFERED_STEP_S = 0.5
 
 type Range = { start: number; end: number }
@@ -32,7 +32,7 @@ export type BufferedRanges = {
   clear: () => void
 }
 
-/** What mpv has buffered, at most once a `BUFFERED_MS`, and only once an edge has moved. */
+// What mpv has buffered, at most once a `BUFFERED_MS`, and only once an edge has moved.
 export const createBufferedRanges = ({
   timers,
   show,

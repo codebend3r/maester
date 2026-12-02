@@ -3,7 +3,7 @@ import { RAVEN_CONTENT_TYPES } from '@/http'
 import type { MetadataFetch } from '@/metadata/tmdbClient'
 import { FAKE_JPEG } from '@/test/fakeTmdb'
 
-/** The hosts the fake answers for. */
+// The hosts the fake answers for.
 const HOSTS = { musicBrainz: 'musicbrainz.org', coverArt: 'coverartarchive.org' } as const
 
 type FakeRelease = {
@@ -11,21 +11,21 @@ type FakeRelease = {
   title: string
   artist: string
   artistMbid?: string
-  /** `YYYY-MM-DD` or `YYYY`. */
+  // `YYYY-MM-DD` or `YYYY`.
   date?: string
   trackCount?: number
-  /** MusicBrainz's primary type, `Album` when not given, and its secondary types. */
+  // MusicBrainz's primary type, `Album` when not given, and its secondary types.
   primaryType?: string
   secondaryTypes?: string[]
   status?: string
   country?: string
   label?: string
   releaseGroupMbid?: string
-  /** Whether the Cover Art Archive has a front cover for it. */
+  // Whether the Cover Art Archive has a front cover for it.
   hasCover?: boolean
 }
 
-/** A release as MusicBrainz's JSON lists it in a search (with `score` and `track-count`) and a lookup (with `media`). */
+// A release as MusicBrainz's JSON lists it in a search (with `score` and `track-count`) and a lookup (with `media`).
 type ReleaseBodyProps = { release: FakeRelease; score: number }
 
 const releaseBody = ({ release, score }: ReleaseBodyProps): Record<string, unknown> => ({
@@ -60,7 +60,7 @@ const json = ({ body, status = 200 }: JsonProps): Response =>
     headers: { [HEADERS.contentType]: CONTENT_TYPES.json },
   })
 
-/** The words of a Lucene field, `release:"OK Computer"`, lowercased. */
+// The words of a Lucene field, `release:"OK Computer"`, lowercased.
 type TermOfProps = { query: string; field: string }
 
 const termOf = ({ query, field }: TermOfProps): string | null => {
@@ -70,7 +70,7 @@ const termOf = ({ query, field }: TermOfProps): string | null => {
 
 type FakeMusicBrainzProps = {
   releases: readonly FakeRelease[]
-  /** The JPEG the archive serves as every cover; a few bytes that only look like one when left out. */
+  // The JPEG the archive serves as every cover; a few bytes that only look like one when left out.
   cover?: Buffer
 }
 

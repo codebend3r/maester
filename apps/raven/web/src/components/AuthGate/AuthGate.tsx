@@ -59,7 +59,7 @@ const UNSETTLED: ReadonlySet<AccessState['kind']> = new Set([
   ACCESS_KINDS.unavailable,
 ])
 
-/** What the gate puts on screen in place of, or as, the page asked for. */
+// What the gate puts on screen in place of, or as, the page asked for.
 const GATE_VIEWS = {
   page: 'page',
   offline: 'offline',
@@ -72,7 +72,7 @@ const GATE_VIEWS = {
 } as const
 type GateView = (typeof GATE_VIEWS)[keyof typeof GATE_VIEWS]
 
-/** The view each account state shows, once the server is in reach and no file is playing. */
+// The view each account state shows, once the server is in reach and no file is playing.
 const ACCESS_VIEWS = {
   [ACCESS_KINDS.disabled]: GATE_VIEWS.page,
   [ACCESS_KINDS.approved]: GATE_VIEWS.page,
@@ -89,9 +89,9 @@ const ACCESS_VIEWS = {
 type GateViewOfProps = {
   access: AccessState
   isOffline: boolean
-  /** The route patterns the downloads host shows with no server; null where nothing keeps downloads. */
+  // The route patterns the downloads host shows with no server; null where nothing keeps downloads.
   offlinePages: readonly string[] | null
-  /** Whether the device has a network at all; without one the account can not be read. */
+  // Whether the device has a network at all; without one the account can not be read.
   isDeviceOnline: boolean
   pathname: string
 }
@@ -123,14 +123,14 @@ const isNetworkUp = () => onlineManager.isOnline()
  */
 const useIsDeviceOnline = () => useSyncExternalStore(subscribeToNetwork, isNetworkUp)
 
-/** The address asked for, which a redirect hands on to come back to. */
+// The address asked for, which a redirect hands on to come back to.
 type GateViewProps = { returnTo: string }
 
 const Page = () => <Outlet />
 
 type OfflineRedirectProps = GateViewProps
 
-/** To the Downloads of the mode the page asked for was in, which comes back to it once the server answers. */
+// To the Downloads of the mode the page asked for was in, which comes back to it once the server answers.
 const OfflineRedirect = ({ returnTo }: OfflineRedirectProps) => (
   <Navigate
     replace
@@ -147,7 +147,7 @@ const UnavailableRetry = () => (
   <Retry title={AUTH_GATE_COPY.unavailableTitle} message={AUTH_GATE_COPY.unavailableMessage} />
 )
 
-/** The installed app opened with no network: its shell is kept, the library is not. */
+// The installed app opened with no network: its shell is kept, the library is not.
 const NoNetworkRetry = () => (
   <Retry title={AUTH_GATE_COPY.noNetworkTitle} message={AUTH_GATE_COPY.noNetworkMessage} />
 )

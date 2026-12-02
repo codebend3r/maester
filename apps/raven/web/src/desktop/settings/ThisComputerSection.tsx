@@ -53,7 +53,7 @@ type ToggleFormatProps = {
   isOn: boolean
 }
 
-/** Speakers or TV take no setting of their own. */
+// Speakers or TV take no setting of their own.
 const NoProfileSettings = () => null
 
 type PassthroughFormatsProps = ProfileViewProps
@@ -86,7 +86,7 @@ const SpatialChoice = ({ shown, onSpatial }: SpatialChoiceProps) => (
   <ToggleChoice label={THIS_COMPUTER_COPY.spatial} isChecked={shown.spatial} onChange={onSpatial} />
 )
 
-/** What each sound output adds beneath the choice. */
+// What each sound output adds beneath the choice.
 const PROFILE_SETTINGS = {
   [AUDIO_PROFILES.pcm]: NoProfileSettings,
   [AUDIO_PROFILES.passthrough]: PassthroughFormats,
@@ -95,7 +95,7 @@ const PROFILE_SETTINGS = {
 
 type OutputPick = { id: number; apply: (base: OutputSettings) => OutputSettings }
 
-/** How Raven sends sound from this computer: mpv's audio output, passthrough and device. */
+// How Raven sends sound from this computer: mpv's audio output, passthrough and device.
 export const ThisComputerSection = () => {
   const { client } = useDesktop()
   const computer = useComputerName()
@@ -106,7 +106,7 @@ export const ThisComputerSection = () => {
   const [refusal, setRefusal] = useState('')
   // What the person chose and main has not answered yet, oldest first, shown over what main stores.
   const [picks, setPicks] = useState<readonly OutputPick[]>([])
-  /*
+  /**
    * One write at a time, each built from the last settings main confirmed, so a refused pick
    * never rides along in the write of a later one.
    */

@@ -1,6 +1,6 @@
 import type { Marker } from '@raven/core'
 
-/** Credits that end this close to the file's end leave nothing after them. */
+// Credits that end this close to the file's end leave nothing after them.
 const SCENE_AFTER_MIN_S = 2
 
 type CountdownSpanProps = {
@@ -31,31 +31,31 @@ const countdownSpan = ({
 
 type RunOfProps = { time: number; span: CountdownSpan }
 
-/** How far the countdown has run, 0 to 1. */
+// How far the countdown has run, 0 to 1.
 const runOf = ({ time, span }: RunOfProps): number => {
   const length = span.end - span.start
   return length <= 0 ? 1 : Math.min(1, (time - span.start) / length)
 }
 
-/** What a player shows of what is up next at one moment of the video. */
+// What a player shows of what is up next at one moment of the video.
 export type UpNextMoment = {
-  /** Whether the card that offers what is next shows. */
+  // Whether the card that offers what is next shows.
   isOffered: boolean
-  /** How far the countdown has run, 0 to 1; null while what is next waits for a press. */
+  // How far the countdown has run, 0 to 1; null while what is next waits for a press.
   countdown: number | null
-  /** Whole seconds until what is next plays by itself; null while nothing counts down. */
+  // Whole seconds until what is next plays by itself; null while nothing counts down.
   secondsLeft: number | null
-  /** The credits end before the file does: a scene follows them. */
+  // The credits end before the file does: a scene follows them.
   hasSceneAfter: boolean
 }
 
 export type UpNextAtProps = CountdownSpanProps & {
   time: number
-  /** Whether anything plays after this video. */
+  // Whether anything plays after this video.
   hasNext: boolean
-  /** Whether what is next plays by itself once the countdown runs out. */
+  // Whether what is next plays by itself once the countdown runs out.
   shouldPlayItself: boolean
-  /** Whether Watch credits put the card away for this title. */
+  // Whether Watch credits put the card away for this title.
   isDismissed: boolean
 }
 

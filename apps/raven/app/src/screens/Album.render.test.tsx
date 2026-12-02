@@ -36,7 +36,7 @@ const mockApi = jest.fn(() =>
   musicApi({ hear: (request) => mockHeard.push(request), writes: () => mockServer.writes() }),
 )
 
-/** The writes the screen sent, as method, path and body. */
+// The writes the screen sent, as method, path and body.
 const writes = (): HeardRequest[] =>
   mockHeard.filter((request) => request.method !== HTTP_METHODS.get)
 

@@ -18,7 +18,7 @@ const URL = 'blob:raven/clip'
 
 type FilePlayerProps = { subtitles?: FileSubtitles }
 
-/** A host of a local file, as the browser's player of a download is. */
+// A host of a local file, as the browser's player of a download is.
 const FilePlayer = ({ subtitles }: FilePlayerProps) => {
   const isHosting = useHostPlayer({
     title: {

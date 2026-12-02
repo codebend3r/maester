@@ -36,21 +36,21 @@ const LAN = 'https://raven.home.example'
 const HOSTNAME = 'raven.example.synology.me'
 const PUBLIC_ORIGIN = `https://${HOSTNAME}:8443`
 
-/** Where the outside check reaches raven from: Netlify, through the NAS's reverse proxy. */
+// Where the outside check reaches raven from: Netlify, through the NAS's reverse proxy.
 const OUTSIDE = { remoteAddress: TRUSTED_PROXY, forwardedFor: '198.51.100.7' } as const
 
-/** What raven signs each check with, as the reachability function's own variable holds it. */
+// What raven signs each check with, as the reachability function's own variable holds it.
 const PROXY_SECRET = 'a-proxy-secret-of-at-least-32-characters'
 
-/** The home network's address, as the outside check sees the call. */
+// The home network's address, as the outside check sees the call.
 const HOME_WAN = '203.0.113.9'
 
-/** A viewer away from home, as the socket names them. */
+// A viewer away from home, as the socket names them.
 const AWAY = '198.51.100.20'
 
 type Started = { app: NestFastifyApplication; admin: string; video: number }
 
-/** What the stand-in for the reachability function answers. */
+// What the stand-in for the reachability function answers.
 const CHECK_ANSWERS = { reachable: 'reachable', notRaven: 'notRaven', broken: 'broken' } as const
 
 type CheckAnswer = (typeof CHECK_ANSWERS)[keyof typeof CHECK_ANSWERS]
@@ -66,7 +66,7 @@ describe('Remote Access', () => {
     return state.started
   }
 
-  /** The web app's reachability function: it fetches the echo as the outside world would. */
+  // The web app's reachability function: it fetches the echo as the outside world would.
   const reachabilityFetch = vi.fn<ReachabilityFetch>(async ({ url }) => {
     if (state.answer === CHECK_ANSWERS.broken) throw new Error('fetch failed')
     const query = fromQueryString(url.slice(url.indexOf('?') + 1))

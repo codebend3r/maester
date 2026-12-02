@@ -38,7 +38,7 @@ export const foldTitle = (title: string): string =>
     .join(' ')
     .trim()
 
-/** Quotes, brackets and other marks before a title's first letter or digit. */
+// Quotes, brackets and other marks before a title's first letter or digit.
 const LEADING_PUNCTUATION = /^[^\p{L}\p{N}]+/u
 
 /**

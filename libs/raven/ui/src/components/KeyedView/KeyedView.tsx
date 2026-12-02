@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 
-/** The components of a keyed set of views, each taking its own props. */
+// The components of a keyed set of views, each taking its own props.
 export type ViewsOf<Props extends Record<keyof Props, object>> = {
   readonly [Key in keyof Props]: ComponentType<Props[Key]>
 }
@@ -23,7 +23,7 @@ type KeyedViewProps<Props extends Record<keyof Props, object>, Key extends keyof
   view: { key: Key; props: Props[Key] }
 }
 
-/** Renders the component `views` holds under `view.key`, with the props that key takes. */
+// Renders the component `views` holds under `view.key`, with the props that key takes.
 export const KeyedView = <
   Props extends Record<keyof Props, object>,
   Key extends keyof Props = keyof Props,

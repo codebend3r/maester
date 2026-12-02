@@ -2,7 +2,7 @@ import type { InvalidateQueryFilters, QueryClient } from '@tanstack/react-query'
 import type { ItemDetails, Library, Saga, SagaBackdrop } from '@raven/core'
 import { queryKeys } from '@/query/queryClient'
 
-/*
+/**
  * What to read again after each kind of change, named for the change, so a
  * component says what happened rather than which caches it touches.
  */
@@ -15,7 +15,7 @@ type RefetchProps = {
 const refetch = ({ queryClient, filters }: RefetchProps): Promise<unknown> =>
   Promise.all(filters.map((filter) => queryClient.invalidateQueries(filter)))
 
-/** A file or show now points somewhere else: its pages, the listings and their counts. */
+// A file or show now points somewhere else: its pages, the listings and their counts.
 export const afterMatch = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
@@ -30,7 +30,7 @@ export const afterMatch = (queryClient: QueryClient): Promise<unknown> =>
 
 type AfterLibraryDeletedProps = { queryClient: QueryClient; id: number }
 
-/** A library was deleted: the libraries list drops it at once, then reads again as after a save. */
+// A library was deleted: the libraries list drops it at once, then reads again as after a save.
 export const afterLibraryDeleted = ({
   queryClient,
   id,
@@ -90,31 +90,31 @@ export const afterWatched = (queryClient: QueryClient): Promise<unknown> =>
     ],
   })
 
-/** Another of the account's devices changed its binge list: the list, and Home, which leads with it. */
+// Another of the account's devices changed its binge list: the list, and Home, which leads with it.
 export const afterBingeEvent = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
     filters: [{ queryKey: queryKeys.bingeState }, { queryKey: queryKeys.home }],
   })
 
-/** A notification was logged, here or by the server: the account's log. */
+// A notification was logged, here or by the server: the account's log.
 export const afterNotification = (queryClient: QueryClient): Promise<unknown> =>
   refetch({ queryClient, filters: [{ queryKey: queryKeys.notifications }] })
 
-/** The admin put a title in the hero or took one out: the picks, and the hero they decide. */
+// The admin put a title in the hero or took one out: the picks, and the hero they decide.
 export const afterHeroPicked = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
     filters: [{ queryKey: queryKeys.heroPicks }, { queryKey: queryKeys.hero }],
   })
 
-/** Libraries were pinned or unpinned: the account's pins, which the side menu and home's shelves follow. */
+// Libraries were pinned or unpinned: the account's pins, which the side menu and home's shelves follow.
 export const afterPins = (queryClient: QueryClient): Promise<unknown> =>
   refetch({ queryClient, filters: [{ queryKey: queryKeys.accountPins }] })
 
 type AfterServersChangedProps = { queryClient: QueryClient; userId: string | null }
 
-/** The account's list of servers changed: the list, and its pins, which a removed server takes with it. */
+// The account's list of servers changed: the list, and its pins, which a removed server takes with it.
 export const afterServersChanged = ({
   queryClient,
   userId,
@@ -128,14 +128,14 @@ export const afterServersChanged = ({
     ],
   })
 
-/** The libraries were put in a new order: every library, and home, whose shelves follow it. */
+// The libraries were put in a new order: every library, and home, whose shelves follow it.
 export const afterLibraryOrder = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
     filters: [{ queryKey: queryKeys.libraries }, { queryKey: queryKeys.home }],
   })
 
-/** A library was included in the hero or left out: every library, and the hero and its picks. */
+// A library was included in the hero or left out: every library, and the hero and its picks.
 export const afterHeroLibraries = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
@@ -146,7 +146,7 @@ export const afterHeroLibraries = (queryClient: QueryClient): Promise<unknown> =
     ],
   })
 
-/** A library was rescanned: every library and everything listed under them. */
+// A library was rescanned: every library and everything listed under them.
 export const afterRescan = (queryClient: QueryClient): Promise<unknown> =>
   refetch({ queryClient, filters: [{ queryKey: queryKeys.libraries }] })
 
@@ -175,7 +175,7 @@ type AfterLibraryViewProps = {
   libraryId: number
 }
 
-/** A library's sort, view or grouping was saved: the library, and the list the side menu reads. */
+// A library's sort, view or grouping was saved: the library, and the list the side menu reads.
 export const afterLibraryView = ({
   queryClient,
   libraryId,
@@ -195,7 +195,7 @@ type AfterSagaBackdropProps = {
   backdrop: SagaBackdrop
 }
 
-/** A saga's backdrop was picked: the saga takes the answer, and the library's sagas, which its page and its deck read, are read again. */
+// A saga's backdrop was picked: the saga takes the answer, and the library's sagas, which its page and its deck read, are read again.
 export const afterSagaBackdrop = ({
   queryClient,
   libraryId,
@@ -230,7 +230,7 @@ export const afterWatching = ({ queryClient, libraryId }: AfterWatchingProps): P
     ],
   })
 
-/** What of an item an editor changes: its pictures or its metadata. */
+// What of an item an editor changes: its pictures or its metadata.
 export const EDITED_PARTS = { images: 'images', metadata: 'metadata' } as const
 
 type AfterItemEditedProps = {
@@ -239,7 +239,7 @@ type AfterItemEditedProps = {
   part: (typeof EDITED_PARTS)[keyof typeof EDITED_PARTS]
 }
 
-/** An item's pictures or metadata were edited: its page takes the answer, its editor and the listings read again. */
+// An item's pictures or metadata were edited: its page takes the answer, its editor and the listings read again.
 export const afterItemEdited = ({
   queryClient,
   updated,
@@ -266,7 +266,7 @@ type AfterLibraryEventProps = {
   libraryId: number
 }
 
-/** The server says a library's folders changed: it, its count, and whatever its videos show on. */
+// The server says a library's folders changed: it, its count, and whatever its videos show on.
 export const afterLibraryEvent = ({
   queryClient,
   libraryId,
@@ -304,7 +304,7 @@ export const afterSplit = ({ queryClient, libraryId }: AfterSplitProps): Promise
     ],
   })
 
-/** The event stream was down a while: anything may have changed. */
+// The event stream was down a while: anything may have changed.
 export const afterReconnect = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
@@ -321,7 +321,7 @@ type AfterMatchingPassProps = {
   libraryId: number
 }
 
-/** A matching pass finished: the library's count of files not matched changed, and home's shows with it. */
+// A matching pass finished: the library's count of files not matched changed, and home's shows with it.
 export const afterMatchingPass = ({
   queryClient,
   libraryId,
@@ -360,7 +360,7 @@ type AfterAlbumMatchProps = {
   libraryId: number
 }
 
-/** An album was pointed at a release, or at none: its page, its library's albums and artists, and every artist's page read again. */
+// An album was pointed at a release, or at none: its page, its library's albums and artists, and every artist's page read again.
 export const afterAlbumMatch = ({
   queryClient,
   libraryId,
@@ -370,13 +370,13 @@ export const afterAlbumMatch = ({
     filters: [{ queryKey: queryKeys.music }, { queryKey: queryKeys.library(libraryId) }],
   })
 
-/** An album or artist was marked or unmarked as a favourite: the favourites, and the album and artist pages. */
+// An album or artist was marked or unmarked as a favourite: the favourites, and the album and artist pages.
 export const afterMusicFavourites = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
     filters: [{ queryKey: queryKeys.favourites }, { queryKey: queryKeys.music }],
   })
 
-/** A playlist was made, renamed, filled, put in a new order or deleted: the list and every playlist's page. */
+// A playlist was made, renamed, filled, put in a new order or deleted: the list and every playlist's page.
 export const afterPlaylists = (queryClient: QueryClient): Promise<unknown> =>
   refetch({ queryClient, filters: [{ queryKey: queryKeys.playlists }] })

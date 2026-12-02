@@ -1,6 +1,6 @@
 import { PLAYER_ACTIONS, type PlayerAction, SEEK_EDGES, type SkipStep, stepSkip } from '@/shortcuts'
 
-/** What every player does the same way in answer to an action, or hands back to its host. */
+// What every player does the same way in answer to an action, or hands back to its host.
 export const PLAYER_ANSWERS = {
   togglePlay: 'togglePlay',
   seek: 'seek',
@@ -8,7 +8,7 @@ export const PLAYER_ANSWERS = {
   host: 'host',
 } as const
 
-/** The actions whose answer every player gives alike. */
+// The actions whose answer every player gives alike.
 type SharedActionType =
   | typeof PLAYER_ACTIONS.togglePlay
   | typeof PLAYER_ACTIONS.skip
@@ -17,7 +17,7 @@ type SharedActionType =
   | typeof PLAYER_ACTIONS.volumeBy
   | typeof PLAYER_ACTIONS.toggleMute
 
-/** An action only the host can carry out: its full screen, menus, subtitles and the rest. */
+// An action only the host can carry out: its full screen, menus, subtitles and the rest.
 export type HostAction = Exclude<PlayerAction, { type: SharedActionType }>
 
 export type PlayerAnswer =
@@ -26,24 +26,24 @@ export type PlayerAnswer =
   | { type: typeof PLAYER_ANSWERS.volume; volume: number; isMuted: boolean }
   | { type: typeof PLAYER_ANSWERS.host; action: HostAction }
 
-/** What an action is answered from. */
+// What an action is answered from.
 export type PlayerActionState = {
-  /** Where the video is, in seconds. */
+  // Where the video is, in seconds.
   position: number
-  /** How long it is, in seconds; null until known. */
+  // How long it is, in seconds; null until known.
   duration: number | null
   volume: number
   isMuted: boolean
-  /** The last skip, for the quick presses that go further. */
+  // The last skip, for the quick presses that go further.
   lastSkip: SkipStep | null
-  /** The clock the skips count by, in milliseconds. */
+  // The clock the skips count by, in milliseconds.
   now: number
 }
 
-/** The answer to an action, null for one there is nothing to do for, and the skip it made. */
+// The answer to an action, null for one there is nothing to do for, and the skip it made.
 export type ResolvedAction = { answer: PlayerAnswer | null; lastSkip: SkipStep | null }
 
-/** `value` within 0 and 1, as a player's volume is. */
+// `value` within 0 and 1, as a player's volume is.
 export const playerVolumeOf = (value: number): number => Math.min(1, Math.max(0, value))
 
 type ResolvePlayerActionProps = {

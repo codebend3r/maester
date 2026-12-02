@@ -69,10 +69,10 @@ const STATEMENTS = {
     }),
 } as const
 
-/** A step over the notifications, by its name. */
+// A step over the notifications, by its name.
 const NOTIFICATIONS_STEP = /^[A-Z-]+ notifications\b/
 
-/** Notifications found by the account's index, never every one. */
+// Notifications found by the account's index, never every one.
 const BY_KEY = /^SEARCH notifications USING (COVERING )?INDEX notifications_account \(account_id=\?/
 
 describe.each([

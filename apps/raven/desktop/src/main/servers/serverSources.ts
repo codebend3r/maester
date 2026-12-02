@@ -76,7 +76,7 @@ type Failure = { reason: PlayerErrorReason; message: string }
 
 type ServerSource = Extract<PlayerSource, { kind: typeof PLAYER_SOURCE_KINDS.server }>
 
-/** What the player says when the server refused the account mid-play. */
+// What the player says when the server refused the account mid-play.
 const ACCOUNT_FAILURES = {
   [AUTH_REFUSALS.signedOut]: {
     reason: PLAYER_ERROR_REASONS.account,
@@ -103,7 +103,7 @@ const ACCOUNT_FAILURES = {
 
 type StartRefusal = { reason: TitleRefusal; message: string }
 
-/** Why a title cannot start when its first ticket was refused for the account. */
+// Why a title cannot start when its first ticket was refused for the account.
 const ACCOUNT_START_REFUSALS = {
   [AUTH_REFUSALS.signedOut]: { reason: TITLE_REFUSALS.signedOut, message: SOURCE_MESSAGES.signIn },
   [AUTH_REFUSALS.pending]: { reason: TITLE_REFUSALS.denied, message: SOURCE_MESSAGES.pending },
@@ -135,22 +135,22 @@ export const startRefusalOf = (outcome: StartRefusalOfProps): StartRefusal => {
   }
 }
 
-/** The account refusal a `401` or `403` from the server carries, or null for any other answer. */
+// The account refusal a `401` or `403` from the server carries, or null for any other answer.
 const accountRefusalIn = (result: ServerCallResult): AccountRefusal | null =>
   result.ok ? accountRefusalOf(result) : null
 
 type CreateServerSourcesProps = {
-  /** The server in use: a title of any other is refused. */
+  // The server in use: a title of any other is refused.
   server: ServerInUse
   calls: Pick<ServerCalls, 'call'>
   tickets: Pick<AccountTickets, 'ticketFor'>
   relay: Pick<MediaRelay, 'open' | 'refusalOf' | 'close'>
-  /** The media origin each title is relayed from, shared with the downloads. */
+  // The media origin each title is relayed from, shared with the downloads.
   picks: OriginPicks
   warn: (message: string) => void
 }
 
-/** A track for the music engine: its file, or its AAC transcode at `kbps`. */
+// A track for the music engine: its file, or its AAC transcode at `kbps`.
 type TrackSource = { mediaId: number; kbps: AudioBitrate | null }
 
 type ServerCall = Parameters<ServerCalls['call']>[0]['call']
@@ -174,7 +174,7 @@ type JsonRead<T> =
 
 type JsonProblem<T> = Exclude<JsonRead<T>, { kind: typeof JSON_READS.read }>
 
-/** Why a title's tracks gave no sidecars, as the log says it. */
+// Why a title's tracks gave no sidecars, as the log says it.
 const tracksProblemOf = <T>(problem: JsonProblem<T>): string => {
   switch (problem.kind) {
     case JSON_READS.late:
@@ -202,9 +202,9 @@ const tracksProblemOf = <T>(problem: JsonProblem<T>): string => {
  * fails to open or stops one of its titles.
  */
 export type ServerSources = {
-  /** A video, with the server's subtitle sidecars. */
+  // A video, with the server's subtitle sidecars.
   resolve: (source: ServerSource) => Promise<ResolvedServerSource>
-  /** A track, which has no sidecars. */
+  // A track, which has no sidecars.
   resolveTrack: (source: TrackSource) => Promise<ResolvedServerSource>
   explain: FailureExplainer
   refusedAccount: AccountRefusalReader
@@ -224,7 +224,7 @@ export const createServerSources = ({
     guard: Guard<T>
   }
 
-  /** One bounded call's JSON, narrowed by `guard`, or why there is none. */
+  // One bounded call's JSON, narrowed by `guard`, or why there is none.
   const readJson = async <T>({ call, ms, guard }: ReadJsonProps<T>): Promise<JsonRead<T>> => {
     const bounded = await within({ task: calls.call({ call }), ms })
     if (bounded.outcome === BOUNDED_OUTCOMES.late) return { kind: JSON_READS.late }
@@ -256,7 +256,7 @@ export const createServerSources = ({
     }
   }
 
-  /** The media's bitrate as the server knows it; null when it does not, or does not say in time. */
+  // The media's bitrate as the server knows it; null when it does not, or does not say in time.
   const bitrateOf = async (mediaId: number): Promise<number | null> => {
     const read = await readJson({
       call: { name: CALL_NAMES.getMedia, mediaId },
@@ -290,7 +290,7 @@ export const createServerSources = ({
   type ResolveRelayedProps = {
     mediaId: number
     trackList: Promise<readonly SubtitleTrack[]>
-    /** What the load relays, given where it is played from. */
+    // What the load relays, given where it is played from.
     mediaFor: (place: MediaPlace) => Promise<RelayedMedia>
   }
 
@@ -299,7 +299,7 @@ export const createServerSources = ({
     trackList,
     mediaFor,
   }: ResolveRelayedProps): Promise<ResolvedServerSource> => {
-    /*
+    /**
      * The first ticket before anything opens: a title the account may not play is refused here.
      * The origin is picked meanwhile; a ticket opens the file on any of the server's origins.
      */
@@ -370,7 +370,7 @@ export const createServerSources = ({
     return reason === null ? null : ACCOUNT_FAILURES[reason]
   }
 
-  /** A failed title is over, so its relay secret is retired. */
+  // A failed title is over, so its relay secret is retired.
   const endRelayedLoad = (target: ServerTarget): void => {
     relay.close(target.relay.loadId)
   }

@@ -32,9 +32,9 @@ type TicketForProps = {
 }
 
 export type AccountTickets = {
-  /** `isFresh` mints another even inside the window: the one held was just refused. */
+  // `isFresh` mints another even inside the window: the one held was just refused.
   ticketFor: (input: TicketForProps) => Promise<TicketOutcome>
-  /** Drops what is held, as the account it was minted for is no longer signed in. */
+  // Drops what is held, as the account it was minted for is no longer signed in.
   forget: () => void
 }
 
@@ -69,7 +69,7 @@ type Held = { ticket: string; renewAt: number }
 
 type CreateAccountTicketsProps = {
   calls: Pick<ServerCalls, 'call'>
-  /** Whether the page is signed in, so a mint has a token to go out with. */
+  // Whether the page is signed in, so a mint has a token to go out with.
   isSignedIn: () => boolean
   now: () => number
 }

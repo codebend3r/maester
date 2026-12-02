@@ -289,7 +289,7 @@ describe('looking up the other titles of a show', () => {
     alternativeTitles,
     seasons: {},
   })
-  /*
+  /**
    * TMDB lists the show Archie is known by in Britain sixth, after five
    * shows with Archie somewhere in their names.
    */
@@ -353,7 +353,7 @@ describe('looking up the other titles of a show known only by an alternative', (
     alternativeTitles,
     seasons: {},
   })
-  /*
+  /**
    * TMDB finds Loveland by its alternative title "Expired", but lists it after
    * five shows with Expired mid-title.
    */

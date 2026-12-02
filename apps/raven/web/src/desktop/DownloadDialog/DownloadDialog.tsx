@@ -45,7 +45,7 @@ const filesFor = ({ kind, files }: FilesForProps): string => {
   }
 }
 
-/** Whether the title has files left to fetch, or every one is already downloaded. */
+// Whether the title has files left to fetch, or every one is already downloaded.
 const CONTENTS = { files: 'files', empty: 'empty' } as const
 
 type Contents = (typeof CONTENTS)[keyof typeof CONTENTS]
@@ -93,7 +93,7 @@ type ReadyDialogProps = {
   onClose: () => void
 }
 
-/** Asks before the title's files are fetched; leaving it any way but Download declines. */
+// Asks before the title's files are fetched; leaving it any way but Download declines.
 const ReadyDialog = ({ ask, status, onClose }: ReadyDialogProps) => {
   const host = useDownloadsHost()
   const computer = useComputerName()
@@ -169,7 +169,7 @@ const ReadyDialog = ({ ask, status, onClose }: ReadyDialogProps) => {
 
 type LockedDialogProps = { ask: DownloadAsk; onClose: () => void }
 
-/** The title sits in a locked library, which no client opens: it says so and is declined. */
+// The title sits in a locked library, which no client opens: it says so and is declined.
 const LockedDialog = ({ ask, onClose }: LockedDialogProps) => {
   const host = useDownloadsHost()
   const { dialog, keepKeys, close } = useModal()
@@ -205,7 +205,7 @@ const LockedDialog = ({ ask, onClose }: LockedDialogProps) => {
 
 type AccountDialogProps = { ask: DownloadAsk; onClose: () => void }
 
-/** The page is signed out, so main has no account to download with: the person signs in first. */
+// The page is signed out, so main has no account to download with: the person signs in first.
 const AccountDialog = ({ ask, onClose }: AccountDialogProps) => {
   const host = useDownloadsHost()
   const navigate = useNavigate()
@@ -251,7 +251,7 @@ type DialogViewProps = { ask: DownloadAsk; onClose: () => void }
 
 type ReadyViewProps = DialogViewProps
 
-/** The ready dialog reads the files the status lists, which only a ready status holds. */
+// The ready dialog reads the files the status lists, which only a ready status holds.
 const ReadyView = ({ ask, onClose }: ReadyViewProps) =>
   ask.status.kind === DOWNLOAD_ASK_KINDS.ready && (
     <ReadyDialog ask={ask} status={ask.status} onClose={onClose} />
@@ -265,7 +265,7 @@ const DIALOGS = {
 
 type DownloadDialogProps = { ask: DownloadAsk; onClose: () => void }
 
-/** What the downloads host asks before it downloads a title, from a Download button or a link. */
+// What the downloads host asks before it downloads a title, from a Download button or a link.
 export const DownloadDialog = ({ ask, onClose }: DownloadDialogProps) => {
   const Dialog = DIALOGS[ask.status.kind]
   return <Dialog ask={ask} onClose={onClose} />

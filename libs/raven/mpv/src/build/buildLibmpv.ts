@@ -134,7 +134,7 @@ const cmake = async ({ name, options }: CmakeProps) => {
   await run({ args: ['cmake', '--install', build], env })
 }
 
-/*
+/**
  * Stage every MoltenVK dependency from checked archives. Its fetchDependencies script
  * clones full repositories, so we reproduce its staging/build steps without network.
  */
@@ -182,7 +182,7 @@ await cp(
   resolve(mvk, 'Package/Release/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib'),
   resolve(prefix, 'lib/libMoltenVK.dylib'),
 )
-/*
+/**
  * MoltenVK's include/MoltenVK is a symlink to its API folder. Copied as a link it points
  * into native-build/sources, outside the prefix, and Nx refuses to restore a cached output
  * holding such a link, so the headers are copied as files.
@@ -255,7 +255,7 @@ await meson({
     '-Dvulkan=enabled',
     '-Dvk-proc-addr=enabled',
     '-Dglslang=enabled',
-    /*
+    /**
      * libplacebo's meson searches this directory for libSPIRV.a, but not for libglslang.a or
      * libglslang-default-resource-limits.a, so libmpv's link names those itself
      */
@@ -272,7 +272,7 @@ await run({
     'BUILDMODE=static',
     `PREFIX=${prefix}`,
     `MACOSX_DEPLOYMENT_TARGET=12.0`,
-    /*
+    /**
      * LuaJIT maps its machine code with MAP_JIT only when told to. Without it the hardened
      * runtime's allow-jit does not cover those pages, and the kernel kills Raven the first
      * time one of mpv's built-in Lua scripts (stats, auto_profiles) turns hot. That branch
@@ -348,7 +348,7 @@ await meson({
   name: 'mpv',
   stepEnv: withLinkLibraries({ env, libraries: libmpvLinkLibraries }),
   options: [
-    /*
+    /**
      * mpv defaults b_lundef to false, which makes meson link libmpv with
      * `-undefined dynamic_lookup` and ship unresolved symbols; true fails the link instead
      */

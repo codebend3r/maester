@@ -8,10 +8,10 @@ import {
 } from '@/music/listenBrainzClient'
 import { createOnce } from '@/once'
 
-/** How long what ListenBrainz said of an artist is kept before it is asked again. */
+// How long what ListenBrainz said of an artist is kept before it is asked again.
 const KEEP_MS = 30 * 24 * 60 * 60 * 1000
 
-/** How many artists the memo of answers no row records holds, the oldest going first. */
+// How many artists the memo of answers no row records holds, the oldest going first.
 const MEMO_LIMIT = 1024
 
 type SimilarArtistsOfProps = { artistId: number }
@@ -31,7 +31,7 @@ type SimilarArtistsRememberProps = { artistId: number; forMs: number }
 @Injectable()
 export class SimilarArtists {
   private readonly asking = createOnce<void>()
-  /** Until when each artist is not asked again: its answer was empty, which no row records, or failed. */
+  // Until when each artist is not asked again: its answer was empty, which no row records, or failed.
   private readonly memo = new Map<number, number>()
 
   constructor(
@@ -44,7 +44,7 @@ export class SimilarArtists {
     return this.database.db
   }
 
-  /** The library's artists similar to `artistId`, closest first. */
+  // The library's artists similar to `artistId`, closest first.
   async of({ artistId }: SimilarArtistsOfProps): Promise<number[]> {
     const mbid =
       this.db

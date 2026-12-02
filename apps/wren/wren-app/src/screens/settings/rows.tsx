@@ -16,16 +16,16 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 type ChoiceRowProps<K extends string | number> = {
   label: string
   icon: WrenIconName
-  /** The unit every choice is in, said once beside the heading rather than on each. */
+  // The unit every choice is in, said once beside the heading rather than on each.
   unit?: string
-  /** What the control is called aloud, its unit included. */
+  // What the control is called aloud, its unit included.
   accessibilityLabel?: string
   choices: readonly Choice<K>[]
   selected: K
   onSelect: (key: K) => void
 }
 
-/** A setting named over a segmented control of the values it may take. */
+// A setting named over a segmented control of the values it may take.
 export function ChoiceRow<K extends string | number>({
   label,
   icon,

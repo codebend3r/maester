@@ -7,18 +7,18 @@ import { WrenIcon } from '@/ui/WrenIcon/WrenIcon'
 import styles from '@/ui/AlbumArt/AlbumArt.module.scss'
 
 type AlbumArtProps = {
-  /** The server's cover, or null for an album that has none. */
+  // The server's cover, or null for an album that has none.
   cover: Cover | null
-  /** A fixed size of the kit; left out, the art fills the width it is given. */
+  // A fixed size of the kit; left out, the art fills the width it is given.
   size?: Size
   radius?: Radius
-  /** Whether it is a page's large cover, lifted off the ground on a soft shadow. */
+  // Whether it is a page's large cover, lifted off the ground on a soft shadow.
   isRaised?: boolean
-  /** What a touch long press or a right click on the cover does: its menu. Left out, it holds nothing. */
+  // What a touch long press or a right click on the cover does: its menu. Left out, it holds nothing.
   onHold?: () => void
 }
 
-/** What the hook is given for a cover with no menu, whose handlers it never wears. */
+// What the hook is given for a cover with no menu, whose handlers it never wears.
 const holdNothing = (): void => {}
 
 /**

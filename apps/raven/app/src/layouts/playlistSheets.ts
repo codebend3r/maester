@@ -9,7 +9,7 @@ import { themeNow } from '@/theme/useTheme'
 
 type AskPlaylistNameProps = {
   title: string
-  /** The name the field opens on: the playlist's own for a rename, empty for a new one. */
+  // The name the field opens on: the playlist's own for a rename, empty for a new one.
   initial: string
   submit: string
   onName: (name: string) => void
@@ -30,11 +30,11 @@ export const askPlaylistName = ({ title, initial, submit, onName }: AskPlaylistN
     },
   })
 
-/** The sheet's last line, New playlist, which no playlist's id can be. */
+// The sheet's last line, New playlist, which no playlist's id can be.
 const NEW_PLAYLIST_KEY = 'new-playlist'
 
 type OpenAddToPlaylistSheetProps = {
-  /** What is being added, the sheet's title: "Add Airbag to a playlist". */
+  // What is being added, the sheet's title: "Add Airbag to a playlist".
   title: string
   playlists: readonly PlaylistChoice[]
   onPick: (pick: PlaylistPick) => void
@@ -75,7 +75,7 @@ export const openAddToPlaylistSheet = ({ title, playlists, onPick }: OpenAddToPl
 
 type ConfirmDeletePlaylistProps = { name: string; onDelete: () => void }
 
-/** Asks before a playlist is deleted, in the system's alert; Delete is drawn as destructive. */
+// Asks before a playlist is deleted, in the system's alert; Delete is drawn as destructive.
 export const confirmDeletePlaylist = ({ name, onDelete }: ConfirmDeletePlaylistProps) => {
   Alert.alert(
     MUSIC_COPY.deletePlaylist(name),

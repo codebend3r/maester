@@ -8,7 +8,7 @@ type UseUpNextProps = {
   ended: boolean
   time: number
   duration: number | null
-  /** The file's credits; without them the countdown runs over the video's last seconds. */
+  // The file's credits; without them the countdown runs over the video's last seconds.
   credits: Marker | null
   seek: (time: number) => void
 }
@@ -66,7 +66,7 @@ export const useUpNext = ({ ended, time, duration, credits, seek }: UseUpNextPro
     isCardShown: isOffered,
     hasSceneAfter,
     dismiss,
-    /** To the scene after the credits, once Watch credits put the card away; null otherwise. */
+    // To the scene after the credits, once Watch credits put the card away; null otherwise.
     skipCredits:
       isDismissed && hasSceneAfter && isInCredits && credits != null
         ? () => seek(credits.end)

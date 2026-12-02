@@ -6,7 +6,7 @@ import { PE_MACHINES, readPe } from '@/pe'
 import { ADDON_DLLS, importProblems } from '@/windows'
 import { prebuilt, WINDOWS_FILES } from '@/build/windowsLock'
 
-/** What the addon calls, so a DLL missing one cannot pass as libmpv. */
+// What the addon calls, so a DLL missing one cannot pass as libmpv.
 export const REQUIRED_EXPORTS = [
   'mpv_client_api_version',
   'mpv_create',
@@ -21,14 +21,14 @@ export const REQUIRED_EXPORTS = [
   'mpv_render_context_create',
 ] as const
 
-/** The headers the addon compiles against. */
+// The headers the addon compiles against.
 const REQUIRED_HEADERS = ['client.h', 'render.h'] as const
 
 type ExportProblemsProps = {
   exports: readonly string[]
 }
 
-/** The required exports the DLL lacks. */
+// The required exports the DLL lacks.
 export const exportProblems = ({ exports }: ExportProblemsProps): readonly string[] =>
   REQUIRED_EXPORTS.filter((name) => !exports.includes(name))
 
@@ -38,7 +38,7 @@ type AuditedFile = {
   imports: readonly string[]
 }
 
-/** The addon, when it has been built: x64, and loading only libmpv beside it and Node. */
+// The addon, when it has been built: x64, and loading only libmpv beside it and Node.
 const auditAddon = async (): Promise<readonly AuditedFile[]> => {
   const file = Bun.file(resolve(windowsResources, WINDOWS_FILES.addon))
   if (!(await file.exists())) return []

@@ -4,14 +4,14 @@ import { messageOf } from '@/shared/messageOf'
 
 type GetProps = { url: string; name: string }
 
-/** The part of the page session's cookie jar main reads, as Electron's `session.cookies` has it. */
+// The part of the page session's cookie jar main reads, as Electron's `session.cookies` has it.
 export type PageCookies = {
   get: (filter: GetProps) => Promise<readonly { value: string }[]>
 }
 
 const MAX_VALUE_CHARS = 4096
 
-/** The characters RFC 6265 lets a cookie value hold, as ranges of char codes. */
+// The characters RFC 6265 lets a cookie value hold, as ranges of char codes.
 const COOKIE_OCTETS = [
   [0x21, 0x21],
   [0x23, 0x2b],
@@ -20,7 +20,7 @@ const COOKIE_OCTETS = [
   [0x5d, 0x7e],
 ] as const
 
-/** RFC 6265's cookie-octets only, so a value can neither end the header nor start another cookie. */
+// RFC 6265's cookie-octets only, so a value can neither end the header nor start another cookie.
 const isCookieValue = (value: string): boolean =>
   value.length > 0 &&
   value.length <= MAX_VALUE_CHARS &&

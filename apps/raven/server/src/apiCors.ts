@@ -3,7 +3,7 @@ import { HEADERS, HTTP_METHODS } from '@shared/server'
 import type { FastifyInstance } from 'fastify'
 import { type AllowedOriginCheck, type CorsPolicy, answerPreflight, responseHeaders } from '@/cors'
 
-/** What a page on another origin may call the JSON API with: its methods, and its Bearer and a JSON body's type. */
+// What a page on another origin may call the JSON API with: its methods, and its Bearer and a JSON body's type.
 const API_CORS = {
   methods: [
     HTTP_METHODS.get,
@@ -18,7 +18,7 @@ const API_CORS = {
 
 type RegisterApiCorsHookProps = {
   fastify: FastifyInstance
-  /** The media plane's routes, which answer CORS on their own terms (`registerMediaPlaneHook`). */
+  // The media plane's routes, which answer CORS on their own terms (`registerMediaPlaneHook`).
   isMediaPlanePath: (path: string) => boolean
   isAllowedOrigin: AllowedOriginCheck
 }

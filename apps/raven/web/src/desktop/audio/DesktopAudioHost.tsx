@@ -36,7 +36,7 @@ import { createSoundReader } from '@/desktop/audio/soundLevels'
 
 type ArtworkOfProps = { api: ApiClient; track: Track }
 
-/** A track's cover as bytes for Now Playing, or null when there is none or it cannot be read. */
+// A track's cover as bytes for Now Playing, or null when there is none or it cannot be read.
 const artworkOf = async ({ api, track }: ArtworkOfProps) => {
   const url = api.albumCoverUrl({ albumId: track.albumId, coverVersion: track.album.coverVersion })
   if (url === null) return null
@@ -56,7 +56,7 @@ type QueuedOfProps = {
   kbps: AudioBitrate | null
 }
 
-/** The next track as main queues it: with its level, so mpv opens it at that level from its first note. */
+// The next track as main queues it: with its level, so mpv opens it at that level from its first note.
 const queuedOf = ({ next, levelling, kbps }: QueuedOfProps) =>
   next === null
     ? null
@@ -65,12 +65,12 @@ const queuedOf = ({ next, levelling, kbps }: QueuedOfProps) =>
 type WindowedPlayerOfProps = {
   player: NativeAudio
   levelling: LevellingMode
-  /** The transcode's bitrate the playing track and the next are asked at; null for the file. */
+  // The transcode's bitrate the playing track and the next are asked at; null for the file.
   kbps: AudioBitrate | null
   nextKbps: AudioBitrate | null
 }
 
-/** Main's music engine as the shared windowed host drives it: each call one command on the port. */
+// Main's music engine as the shared windowed host drives it: each call one command on the port.
 const windowedPlayerOf = ({
   player,
   levelling,
@@ -101,7 +101,7 @@ const windowedPlayerOf = ({
   }
 }
 
-/** How long the sound must hold still before mpv rebuilds its filters for it. */
+// How long the sound must hold still before mpv rebuilds its filters for it.
 const SOUND_SETTLE_MS = 150
 
 type SetSoundProps = Omit<Extract<AudioCommand, { type: typeof AUDIO_COMMANDS.sound }>, 'type'>
@@ -145,7 +145,7 @@ const NativeAudioHost = ({ api, player }: NativeAudioHostProps) => {
   })
   useEffect(() => setRate(rate), [rate])
 
-  /*
+  /**
    * Main queues the next track again when its level or the EQ changes; a sound that only names
    * what main already holds, as after mpv moved on, sets nothing there. It waits for a dragged
    * slider to settle: a load carries its own level, so the wait costs nothing at a seam.
@@ -158,7 +158,7 @@ const NativeAudioHost = ({ api, player }: NativeAudioHostProps) => {
     return () => clearTimeout(timer)
   }, [level, nextLevel, eq])
 
-  /*
+  /**
    * A bitrate that changes while a track is queued (the libraries came, or the quality moved)
    * queues it again at the new one.
    */
@@ -203,7 +203,7 @@ const NativeAudioHost = ({ api, player }: NativeAudioHostProps) => {
 
   useEffect(() => player.subscribe((event) => onEvent(event)), [player])
 
-  /*
+  /**
    * The bars read what mpv measures while this engine is connected. Another host may have taken
    * the meter since, so the release lets go only of this reader when the engine goes.
    */
@@ -240,7 +240,7 @@ type AudioViewProps = {
   connection: AudioConnection
 }
 
-/** Main's answer is on its way, so nothing plays yet and a track never changes engine mid-play. */
+// Main's answer is on its way, so nothing plays yet and a track never changes engine mid-play.
 const AwaitingAudio = () => null
 
 type NativeAudioViewProps = AudioViewProps

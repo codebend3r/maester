@@ -1,37 +1,37 @@
-/** How far a download has come: its bytes, and its whole size, or -1 while unknown. */
+// How far a download has come: its bytes, and its whole size, or -1 while unknown.
 export type DownloadReading = { bytes: number; total: number }
 
-/** What a download fetches: the address and the headers it sends. */
+// What a download fetches: the address and the headers it sends.
 export type DiskSource = { uri: string; headers: Record<string, string> }
 
 export type DiskFetchProps = {
   source: DiskSource
   path: string
-  /** Aborted when the download is cancelled; null for one that is never cancelled mid-file. */
+  // Aborted when the download is cancelled; null for one that is never cancelled mid-file.
   signal: AbortSignal | null
-  /** Hears the bytes as they come in; null when nothing shows them. */
+  // Hears the bytes as they come in; null when nothing shows them.
   onProgress: ((reading: DownloadReading) => void) | null
 }
 
-/** Where the bytes go: `expo-file-system` on the device, memory in the tests. */
+// Where the bytes go: `expo-file-system` on the device, memory in the tests.
 export type DownloadDisk = {
-  /** Fetches `source` into a `.part` beside `path`, then moves it there; resolves its bytes. Leaves no file when it fails. */
+  // Fetches `source` into a `.part` beside `path`, then moves it there; resolves its bytes. Leaves no file when it fails.
   fetch: (props: DiskFetchProps) => Promise<number>
-  /** The `file://` address `path` is at now. */
+  // The `file://` address `path` is at now.
   uriOf: (path: string) => string
-  /** Whether a file is at `path`. */
+  // Whether a file is at `path`.
   exists: (path: string) => boolean
-  /** Every download's folder on disk, `downloads/<serverId>/<mediaId>`. */
+  // Every download's folder on disk, `downloads/<serverId>/<mediaId>`.
   folders: () => string[]
-  /** Deletes a download's folder and all in it. */
+  // Deletes a download's folder and all in it.
   remove: (folder: string) => Promise<void>
-  /** Deletes every download. */
+  // Deletes every download.
   removeAll: () => Promise<void>
-  /** The bytes free on the device; null where it cannot say. */
+  // The bytes free on the device; null where it cannot say.
   freeBytes: () => number | null
 }
 
-/** Holds the place of the device's disk until a store is configured: every fetch fails, and nothing is on disk. */
+// Holds the place of the device's disk until a store is configured: every fetch fails, and nothing is on disk.
 export const UNCONFIGURED_DISK: DownloadDisk = {
   fetch: async () => {
     throw new Error('Downloads are not configured.')
@@ -49,9 +49,9 @@ type ReconcileDownloadsProps<E> = {
   disk: Pick<DownloadDisk, 'exists' | 'folders' | 'remove'>
   isDone: (entry: E) => boolean
   pathOf: (entry: E) => string
-  /** The folders a finished entry's files are in: its own, and any it shares, as an album's cover. */
+  // The folders a finished entry's files are in: its own, and any it shares, as an album's cover.
   foldersOf: (entry: E) => readonly string[]
-  /** The entry failed, to be fetched again, once its file has gone. */
+  // The entry failed, to be fetched again, once its file has gone.
   failed: (entry: E) => E
 }
 
@@ -82,11 +82,11 @@ export const reconcileDownloads = async <E>({
 }
 
 type KeepReconciledProps<E> = {
-  /** The entries as they were read before reconciling. */
+  // The entries as they were read before reconciling.
   read: Readonly<Record<string, E>>
-  /** What reconciling made of them. */
+  // What reconciling made of them.
   checked: Readonly<Record<string, E>>
-  /** The entries now, which a download may have changed while the disk was squared. */
+  // The entries now, which a download may have changed while the disk was squared.
   now: Readonly<Record<string, E>>
 }
 

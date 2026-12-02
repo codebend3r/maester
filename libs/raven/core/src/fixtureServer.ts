@@ -6,21 +6,21 @@
  * which can import nothing.
  */
 export const FIXTURE_SERVER = {
-  /** The device apps' fixture listens here, the port their builds name. */
+  // The device apps' fixture listens here, the port their builds name.
   appPort: 8490,
-  /** raven's web suite's listens here, so it never meets a device fixture left running. */
+  // raven's web suite's listens here, so it never meets a device fixture left running.
   webPort: 8491,
-  /** Wren on the web's suite listens here, so it runs beside raven's web suite. */
+  // Wren on the web's suite listens here, so it runs beside raven's web suite.
   wrenWebPort: 8493,
-  /** Wren for Mac's suite listens here, so it runs beside the browser suites. */
+  // Wren for Mac's suite listens here, so it runs beside the browser suites.
   wrenDesktopPort: 8494,
-  /** The Lighthouse fixture's, which the web's Lighthouse server starts and sends `/api` to. */
+  // The Lighthouse fixture's, which the web's Lighthouse server starts and sends `/api` to.
   lighthousePort: 8492,
   host: '127.0.0.1',
-  /** What a runner polls until the fixture answers: it listens only once its scans are done. */
+  // What a runner polls until the fixture answers: it listens only once its scans are done.
   readyPath: '/api/health',
   env: {
-    /** The built web app's folder, which the fixture then serves beside its API. */
+    // The built web app's folder, which the fixture then serves beside its API.
     webDir: 'RAVEN_FIXTURE_WEB_DIR',
     port: 'RAVEN_FIXTURE_PORT',
   },
@@ -29,9 +29,9 @@ export const FIXTURE_SERVER = {
     library: 'Series',
     title: 'Lantern Bay',
     episodes: ['Low Tide', 'High Water'],
-    /** What the second episode's two sidecars say, each for nearly all of the clip. */
+    // What the second episode's two sidecars say, each for nearly all of the clip.
     cues: { english: 'The water is rising.', spanish: 'El agua está subiendo.' },
-    /** The second episode's intro, in seconds, which a chapter of its file names. */
+    // The second episode's intro, in seconds, which a chapter of its file names.
     intro: { start: 5, end: 25 },
   },
   album: {

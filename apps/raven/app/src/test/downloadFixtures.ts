@@ -14,10 +14,10 @@ import {
 } from '@/downloads/downloadEntries'
 import { AIRBAG, OK_COMPUTER } from '@/test/musicServer'
 
-/** The server every fixture download is from. */
+// The server every fixture download is from.
 export const DOWNLOADS_SERVER_ID = 'raven'
 
-/** A show's first season, with no library recorded. */
+// A show's first season, with no library recorded.
 export const SEASON_GROUP: DownloadGroup = {
   kind: GROUP_KINDS.show,
   id: 2,
@@ -26,7 +26,7 @@ export const SEASON_GROUP: DownloadGroup = {
   library: null,
 }
 
-/** OK Computer, with no library recorded. */
+// OK Computer, with no library recorded.
 export const ALBUM_GROUP: DownloadGroup = {
   kind: GROUP_KINDS.album,
   id: OK_COMPUTER.id,
@@ -35,7 +35,7 @@ export const ALBUM_GROUP: DownloadGroup = {
   library: null,
 }
 
-/** An open library. */
+// An open library.
 export const SERIES_LIBRARY: DownloadLibrary = {
   id: 7,
   name: 'Series',
@@ -43,10 +43,10 @@ export const SERIES_LIBRARY: DownloadLibrary = {
   isLocked: false,
 }
 
-/** A library behind the PIN. */
+// A library behind the PIN.
 export const VAULT_LIBRARY: DownloadLibrary = { id: 9, name: 'Adult', icon: 'film', isLocked: true }
 
-/** A finished download of 2 GB. */
+// A finished download of 2 GB.
 export const DONE_STATUS: DownloadStatus = { state: DOWNLOAD_STATES.done, bytes: 2_000_000_000 }
 
 type VideoEntryOfProps = {
@@ -58,7 +58,7 @@ type VideoEntryOfProps = {
   place?: number
 }
 
-/** Episode `id` of the season, with a poster saved beside the first. */
+// Episode `id` of the season, with a poster saved beside the first.
 export const videoEntryOf = ({
   id,
   status,
@@ -90,7 +90,7 @@ export const videoEntryOf = ({
 
 type TrackEntryOfProps = { track: typeof AIRBAG; addedAt: number }
 
-/** A finished track of the album, 30 MB, with its cover beside it. */
+// A finished track of the album, 30 MB, with its cover beside it.
 export const trackEntryOf = ({ track, addedAt }: TrackEntryOfProps): DownloadEntry => ({
   kind: DOWNLOAD_KINDS.track,
   serverId: DOWNLOADS_SERVER_ID,
@@ -113,7 +113,7 @@ export const trackEntryOf = ({ track, addedAt }: TrackEntryOfProps): DownloadEnt
   kbps: null,
 })
 
-/** The entries by key, as the store holds them. */
+// The entries by key, as the store holds them.
 export const recordOf = (entries: readonly DownloadEntry[]) =>
   Object.fromEntries(entries.map((entry) => [keyOfEntry(entry), entry]))
 

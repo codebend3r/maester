@@ -8,7 +8,7 @@ import styles from '@/screens/Design/Design.module.scss'
 
 const COPY = DESIGN_COPY.colour
 
-/** The colours text is drawn in, which a swatch shows the contrast of. */
+// The colours text is drawn in, which a swatch shows the contrast of.
 const TEXT_COLOURS: ReadonlySet<string> = new Set([
   COLOR_TOKEN_NAMES.text,
   COLOR_TOKEN_NAMES.text2,
@@ -18,11 +18,11 @@ const TEXT_COLOURS: ReadonlySet<string> = new Set([
 
 type ContrastOfProps = {
   token: DesignToken
-  /** The palette's ground, if it declares one. */
+  // The palette's ground, if it declares one.
   ground: DesignToken | undefined
 }
 
-/** How a text colour reads on its palette's ground, or null for a colour that is no text or has alpha. */
+// How a text colour reads on its palette's ground, or null for a colour that is no text or has alpha.
 const contrastOf = ({ token, ground }: ContrastOfProps): string | null => {
   if (!TEXT_COLOURS.has(token.name) || ground === undefined) return null
   const ratio = contrastRatio({ foreground: token.value, background: ground.value })
@@ -48,7 +48,7 @@ function Swatch({ token, contrast }: SwatchProps) {
 
 type PalettePanelProps = { palette: Palette }
 
-/** One theme on its own ground, which its `data-theme` gives it, with every colour it declares. */
+// One theme on its own ground, which its `data-theme` gives it, with every colour it declares.
 function PalettePanel({ palette }: PalettePanelProps) {
   const label = SETTINGS_COPY.themeNames[palette.id]
   const ground = palette.tokens.find(({ name }) => name === COLOR_TOKEN_NAMES.ground)
@@ -64,7 +64,7 @@ function PalettePanel({ palette }: PalettePanelProps) {
   )
 }
 
-/** The palette of every theme, and the colours no theme changes. */
+// The palette of every theme, and the colours no theme changes.
 export function ColourSection() {
   return (
     <DesignSection id={SECTION_IDS.colour} intro={COPY.intro}>

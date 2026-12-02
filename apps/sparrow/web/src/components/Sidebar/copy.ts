@@ -1,4 +1,4 @@
-/** The raven the sandbox searches, by its host; null for the case's fake. */
+// The raven the sandbox searches, by its host; null for the case's fake.
 type EnvironmentProps = { host: string | null }
 
 export const SIDEBAR_COPY = {

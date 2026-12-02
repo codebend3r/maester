@@ -21,12 +21,12 @@ type Run = {
 
 type RunPickProps = { downloadId: string; run: Run }
 
-/** Which runs an action picks. */
+// Which runs an action picks.
 export type RunPick = (input: RunPickProps) => boolean
 
 export const EVERY_RUN: RunPick = () => true
 
-/** Picks the one run of `downloadId`. */
+// Picks the one run of `downloadId`.
 export const runOf =
   (downloadId: string): RunPick =>
   (candidate) =>
@@ -36,23 +36,23 @@ export const runOf =
 const stopping = (): DOMException => new DOMException('The download was stopped', 'AbortError')
 
 export type QueueRuns = {
-  /** Starts tracking a run, until `drop` lets it go. */
+  // Starts tracking a run, until `drop` lets it go.
   track: (input: TrackProps) => Run
   drop: (downloadId: string) => void
   isRunning: (downloadId: string) => boolean
   count: () => number
-  /** The ids of the runs `isPicked` picks. */
+  // The ids of the runs `isPicked` picks.
   idsOf: (isPicked: RunPick) => string[]
-  /** Aborts the picked runs and settles once each has let go of its files. */
+  // Aborts the picked runs and settles once each has let go of its files.
   stop: (isPicked: RunPick) => Promise<void>
   /**
    * Writes what each picked run's part holds while its file is still downloading, before a
    * pause or a stop: progress is otherwise saved only every `PROGRESS_STEP_BYTES`.
    */
   saveBytes: (isPicked: RunPick) => void
-  /** The room the runs past their space check still lack, which no other file may count on. */
+  // The room the runs past their space check still lack, which no other file may count on.
   claimed: () => number
-  /** Aborts every run, waiting for none. */
+  // Aborts every run, waiting for none.
   abortAll: () => void
 }
 
@@ -60,7 +60,7 @@ type TrackProps = { downloadId: string; disk: RunDisk; done: Promise<void> }
 
 const lackedBy = ({ disk }: Run): number => (disk.hasRoom ? Math.max(disk.size - disk.bytes, 0) : 0)
 
-/** The files the queue fetches now, by download id. */
+// The files the queue fetches now, by download id.
 export const createQueueRuns = (store: DownloadsStore): QueueRuns => {
   const running = new Map<string, Run>()
 

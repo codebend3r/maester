@@ -24,9 +24,9 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 }))
 
 type StatusChipProps = {
-  /** The server's configured name. */
+  // The server's configured name.
   name: string
-  /** Whether the server answers: a green dot, or a red one, and the words for it. */
+  // Whether the server answers: a green dot, or a red one, and the words for it.
   isConnected: boolean
 }
 

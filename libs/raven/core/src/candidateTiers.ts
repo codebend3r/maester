@@ -1,4 +1,4 @@
-/** The TMDB genre ids the tiers read, the same for movies and shows. */
+// The TMDB genre ids the tiers read, the same for movies and shows.
 export const TMDB_GENRES = { animation: 16, family: 10751, documentary: 99 } as const
 
 /**
@@ -9,17 +9,17 @@ export const TMDB_GENRES = { animation: 16, family: 10751, documentary: 99 } as 
  */
 export type CandidateTier = {
   genres?: readonly number[]
-  /** ISO 639-1, as TMDB's `original_language` gives it: `ja`. */
+  // ISO 639-1, as TMDB's `original_language` gives it: `ja`.
   languages?: readonly string[]
-  /** ISO 3166-1, as TMDB's `origin_country` gives it: `JP`. */
+  // ISO 3166-1, as TMDB's `origin_country` gives it: `JP`.
   countries?: readonly string[]
 }
 
-/** What a tier reads of a search result. */
+// What a tier reads of a search result.
 export type TierFacts = {
   genreIds: readonly number[]
   originalLanguage: string | null
-  /** A show's countries of origin; a movie's search result has none. */
+  // A show's countries of origin; a movie's search result has none.
   countries: readonly string[]
 }
 
@@ -27,7 +27,7 @@ const ANYTHING = {} as const satisfies CandidateTier
 
 const { animation, family, documentary } = TMDB_GENRES
 
-/** The results a type of library can prefer, each a set of tiers in `TIER_SETS`. */
+// The results a type of library can prefer, each a set of tiers in `TIER_SETS`.
 export const TIER_SET_NAMES = {
   any: 'any',
   anime: 'anime',
@@ -54,7 +54,7 @@ export const TIER_SETS = {
   documentary: [{ genres: [documentary] }, ANYTHING],
 } as const satisfies Record<TierSet, readonly CandidateTier[]>
 
-/** Whether a tier is every result: the only tier a lone result in the name's year is taken from. */
+// Whether a tier is every result: the only tier a lone result in the name's year is taken from.
 export const isUnfiltered = (tier: CandidateTier): boolean =>
   tier.genres == null && tier.languages == null && tier.countries == null
 

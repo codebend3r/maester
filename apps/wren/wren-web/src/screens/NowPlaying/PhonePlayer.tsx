@@ -15,18 +15,18 @@ import styles from '@/screens/NowPlaying/PhonePlayer.module.scss'
 type PaneProps = {
   playing: Playing
   actions: SongActions
-  /** Where the sheet places the pane. */
+  // Where the sheet places the pane.
   className: string
 }
 
 type CompactPaneProps = Omit<PaneProps, 'actions'> & {
-  /** What fills the middle: the lyrics, or Up next. */
+  // What fills the middle: the lyrics, or Up next.
   body: ReactNode
-  /** What sits under it: the scrubber and the transport, or the transport alone. */
+  // What sits under it: the scrubber and the transport, or the transport alone.
   controls: ReactNode
 }
 
-/** A pane under the song's compact head, its controls along its foot. */
+// A pane under the song's compact head, its controls along its foot.
 function CompactPane({ playing, className, body, controls }: CompactPaneProps) {
   return (
     <div className={classNames([styles.compactPane, className])}>
@@ -39,7 +39,7 @@ function CompactPane({ playing, className, body, controls }: CompactPaneProps) {
   )
 }
 
-/** The lyrics, the scrubber and transport under them. */
+// The lyrics, the scrubber and transport under them.
 function LyricsPane({ playing, className }: PaneProps) {
   return (
     <CompactPane
@@ -60,7 +60,7 @@ function LyricsPane({ playing, className }: PaneProps) {
   )
 }
 
-/** What plays next, under what changes the queue, the transport under it. */
+// What plays next, under what changes the queue, the transport under it.
 function UpNextPane({ playing, className }: PaneProps) {
   return (
     <CompactPane

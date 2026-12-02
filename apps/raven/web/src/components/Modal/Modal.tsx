@@ -5,18 +5,18 @@ import styles from '@/components/Modal/Modal.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { useModal } from '@/lib/useModal'
 
-/** The two sizes a modal has: its own, framed over the page, or the whole window. */
+// The two sizes a modal has: its own, framed over the page, or the whole window.
 const MODAL_SIZES = { framed: 'framed', full: 'full' } as const
 
 type ModalSize = (typeof MODAL_SIZES)[keyof typeof MODAL_SIZES]
 
 type SizeLook = {
   className: string
-  /** The size button's drawing, its name, and whether it reads as pressed. */
+  // The size button's drawing, its name, and whether it reads as pressed.
   icon: IconName
   label: string
   isPressed: boolean
-  /** The size the button switches to. */
+  // The size the button switches to.
   next: ModalSize
 }
 
@@ -38,9 +38,9 @@ const SIZE_LOOKS = {
 } as const satisfies Record<ModalSize, SizeLook>
 
 type ModalProps = {
-  /** The heading over the body, which also names the dialog. */
+  // The heading over the body, which also names the dialog.
   title: string
-  /** Heard on every way out: the X, Escape, or the dialog closing itself. */
+  // Heard on every way out: the X, Escape, or the dialog closing itself.
   onClose: () => void
   children: ReactNode
 }

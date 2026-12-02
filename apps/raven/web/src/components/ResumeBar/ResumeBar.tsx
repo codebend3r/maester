@@ -27,6 +27,6 @@ export const ResumeBar = ({ media, tone = 'overlay', className }: ResumeBarProps
 
 type PartlyWatchedProps = { media: MediaItem }
 
-/** The resume line's words, for a screen reader; the line itself is hidden from it. */
+// The resume line's words, for a screen reader; the line itself is hidden from it.
 export const PartlyWatched = ({ media }: PartlyWatchedProps) =>
   progressOf(media) > 0 && <span className="visually-hidden">{RESUME_BAR_COPY.partlyWatched}</span>

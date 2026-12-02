@@ -13,7 +13,7 @@ import { WREN_ROUTES } from '@/routes'
 
 const { album } = FIXTURE_SERVER
 
-/** Home's tile says when its album was added after its name, so it is found by how it starts. */
+// Home's tile says when its album was added after its name, so it is found by how it starts.
 const HOME_TILE = new RegExp(`^${album.title}, ${album.artist}`, 'u')
 
 test.describe('Home', () => {

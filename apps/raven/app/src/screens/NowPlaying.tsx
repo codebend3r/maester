@@ -32,11 +32,11 @@ import { usePictures } from '@/queries/usePictures'
 type TrackHeartProps = {
   session: Pick<AppQueries, 'api' | 'queries'>
   track: Track
-  /** Told when the server refuses the mark, so the page can say so. */
+  // Told when the server refuses the mark, so the page can say so.
   onFailure: () => void
 }
 
-/** The playing track's heart: filled for a favourite, and pressing it marks or unmarks one. */
+// The playing track's heart: filled for a favourite, and pressing it marks or unmarks one.
 const TrackHeart = ({ session: { api, queries }, track, onFailure }: TrackHeartProps) => {
   const { isLiked, onToggle } = useTrackFavourite({ api, queries, track, onFailure })
   return <FavouriteButton isFavourite={isLiked} onToggle={onToggle} />

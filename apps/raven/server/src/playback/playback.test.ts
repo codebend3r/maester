@@ -31,7 +31,7 @@ const CUES = [
 
 const SIDECAR = ['1', '00:00:05,000 --> 00:00:06,000', 'Café forced', ''].join('\n')
 
-/** First packet times of each stream in an MP4, as ffprobe reads them. */
+// First packet times of each stream in an MP4, as ffprobe reads them.
 const firstPacketTimes = async (path: string): Promise<{ video: number; audio: number }> => {
   const first = async (stream: string): Promise<number> => {
     const { stdout } = await run('ffprobe', [
@@ -52,7 +52,7 @@ const firstPacketTimes = async (path: string): Promise<{ video: number; audio: n
   return { video: await first('v:0'), audio: await first('a:0') }
 }
 
-/** Rounded to the millisecond, as WebVTT is. */
+// Rounded to the millisecond, as WebVTT is.
 const ms = (seconds: number): number => Math.round(seconds * 1000) / 1000
 
 // As a browser with the admin lock off, so the library can be added and the settings changed.
@@ -92,7 +92,7 @@ describe('playback', () => {
     audio?: number | null
   }
 
-  /** A converted stream's address, built as the player builds it. */
+  // A converted stream's address, built as the player builds it.
   const streamUrl = ({ mode, start = 0, audio = null }: StreamUrlProps) =>
     api().streamUrl({ id: movieId(), mode, start, audio })
 
@@ -212,7 +212,7 @@ describe('playback', () => {
     const read = () =>
       api().getPictureSubtitles({ id: picturesId(), trackId: 'embedded-0', window: 0 })
     const cues = await read()
-    /*
+    /**
      * The two boxes `encodeRichClip` writes, on a canvas the size of the clip's frame. ffmpeg
      * muxes the picture track from its first cue, so the clip holds each a second early.
      */
@@ -317,7 +317,7 @@ describe('playback', () => {
         await fetchStream(streamUrl({ mode: 'remux', start: 12, audio: 1 })),
       )
       const video = times.video - STREAM_TIME_SHIFT - state.lead
-      /*
+      /**
        * Keyframes fall every two seconds from the video's start; ffmpeg
        * starts at one before the target.
        */
@@ -347,7 +347,7 @@ describe('playback', () => {
       const plainUrl = ({ start = 0 }: PlainUrlProps = {}) =>
         api().streamUrl({ id: picturesId(), mode: 'transcode', start, audio: null })
 
-      /** How alike two streams' frames are `seconds` into the file (`-ss` counts from the stream's start): PSNR in dB, high for alike. */
+      // How alike two streams' frames are `seconds` into the file (`-ss` counts from the stream's start): PSNR in dB, high for alike.
       type LikenessProps = { a: string; b: string; seconds: number }
       const likeness = async ({ a, b, seconds }: LikenessProps) => {
         const { stderr } = await run('ffmpeg', [

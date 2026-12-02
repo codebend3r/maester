@@ -1,12 +1,12 @@
 import { create } from 'zustand'
 import { keptInStorage, STORE_KEYS } from '@/stores/storage'
 
-/** The key that collapses or expands the side menu. */
+// The key that collapses or expands the side menu.
 export const SIDE_MENU_KEY = 'b'
 
 type SideMenu = {
   collapsed: boolean
-  /** Whether the tip about the B shortcut has done its job. */
+  // Whether the tip about the B shortcut has done its job.
   tipSeen: boolean
   /**
    * Whether the group under Manage (Libraries, Streams and the rest) is

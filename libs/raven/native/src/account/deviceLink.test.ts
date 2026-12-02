@@ -21,7 +21,7 @@ type WatchProps = {
   stopAfterAsks?: number
 }
 
-/** A watch on a clock that only `wait` moves, over the codes and answers handed out in order. */
+// A watch on a clock that only `wait` moves, over the codes and answers handed out in order.
 const watch = async ({ codes, answers, stopAfterAsks = Infinity }: WatchProps) => {
   const links: (DeviceLink | null)[] = []
   const asked: string[] = []

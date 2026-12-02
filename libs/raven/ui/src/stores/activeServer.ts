@@ -10,7 +10,7 @@ import { create } from 'zustand'
 import { createJSONStorage, devtools, persist } from 'zustand/middleware'
 import { STORE_KEYS, UNCONFIGURED_STORAGE } from '@/stores/storage'
 
-/** Another server than the home one, by its id and the origin the account keeps for it. */
+// Another server than the home one, by its id and the origin the account keeps for it.
 const isActiveServer = object({ serverId: isServerId, origin: isServerOrigin })
 
 export type ActiveServer = Infer<typeof isActiveServer>
@@ -23,7 +23,7 @@ type ActiveServerState = {
    * or the one the app was built for), else one of the account's extra servers.
    */
   active: ActiveServer | null
-  /** Talks to `server` from now on; null goes back home. */
+  // Talks to `server` from now on; null goes back home.
   choose: (server: ActiveServer | null) => void
 }
 
@@ -53,10 +53,10 @@ export const useActiveServer = create<ActiveServerState>()(
   ),
 )
 
-/** The API's origin now: '' for the home server's own `/api`, else the active server's origin. */
+// The API's origin now: '' for the home server's own `/api`, else the active server's origin.
 export const activeBaseUrl = (): string => useActiveServer.getState().active?.origin ?? ''
 
-/** The active server's id: null for the home one. */
+// The active server's id: null for the home one.
 export const activeServerId = (): ServerId | null =>
   useActiveServer.getState().active?.serverId ?? null
 

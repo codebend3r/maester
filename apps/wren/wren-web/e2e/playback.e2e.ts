@@ -10,7 +10,7 @@ const [firstTrack, secondTrack, thirdTrack] = album.tracks
 
 type RowActionProps = { action: string; title: string }
 
-/** One of Up next's row buttons, read out with its song: "Remove, Dawn Song". */
+// One of Up next's row buttons, read out with its song: "Remove, Dawn Song".
 const rowAction = ({ action, title }: RowActionProps): string =>
   KIT_COPY.labelled({ label: action, value: title })
 

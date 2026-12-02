@@ -63,11 +63,11 @@ type IconButtonProps = {
   size: number
   isGlass?: boolean
   onPress: () => void
-  /** A second way the button is used, by holding it; the screen reader offers it as an action. */
+  // A second way the button is used, by holding it; the screen reader offers it as an action.
   hold?: Hold
 }
 
-/** A round button wearing only the web's icon for it, said aloud by its label; glass where the web's is. */
+// A round button wearing only the web's icon for it, said aloud by its label; glass where the web's is.
 export const IconButton = ({
   icon,
   label,
@@ -94,7 +94,7 @@ export const IconButton = ({
 
 type SkipButtonProps = { direction: SkipDirection; label: string; onPress: () => void }
 
-/** A skip as Plex draws it: a circle open at the top with an arrowhead, the seconds set inside. */
+// A skip as Plex draws it: a circle open at the top with an arrowhead, the seconds set inside.
 const SkipButton = ({ direction, label, onPress }: SkipButtonProps) => {
   const styles = useTouchChromeStyles()
   const colour = useTheme((theme) => theme.overPicture.text)
@@ -153,7 +153,7 @@ const VolumeSlider = ({ shown, onVolume }: VolumeSliderProps) => {
 }
 
 type VolumeControlProps = {
-  /** Whether the controls are up: the slider goes with them. */
+  // Whether the controls are up: the slider goes with them.
   isShown: boolean
 }
 
@@ -206,7 +206,7 @@ type PickerButtonProps = {
   picker: TrackPicker
 }
 
-/** A track picker as a glass icon, said with its choice, opening the system's dark sheet beside it. */
+// A track picker as a glass icon, said with its choice, opening the system's dark sheet beside it.
 const PickerButton = ({ icon, label, picker }: PickerButtonProps) => {
   const anchor = useRef<ComponentRef<typeof View>>(null)
   const styles = useTouchChromeStyles()
@@ -232,15 +232,15 @@ type TransportControlsProps = Pick<
 > & {
   transport: Transport
   isShown: boolean
-  /** Skip intro, or Undo skip, while the intro offers one; null otherwise. */
+  // Skip intro, or Undo skip, while the intro offers one; null otherwise.
   intro: IntroOffer | null
-  /** A skip either way, by the chrome's one ladder. */
+  // A skip either way, by the chrome's one ladder.
   onSkip: (direction: SkipStep['direction']) => void
 }
 
 type IntroButtonProps = { offer: IntroOffer }
 
-/** Skip intro (or Undo skip) on the player's glass, its words said as they read. */
+// Skip intro (or Undo skip) on the player's glass, its words said as they read.
 const IntroButton = ({ offer }: IntroButtonProps) => {
   const styles = useTouchChromeStyles()
   return (

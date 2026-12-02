@@ -22,7 +22,7 @@ import {
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 
-/** What the audio player is doing. */
+// What the audio player is doing.
 export const AUDIO_STATES = {
   empty: 'empty',
   loading: 'loading',
@@ -33,14 +33,14 @@ export const AUDIO_STATES = {
 
 export type AudioState = (typeof AUDIO_STATES)[keyof typeof AUDIO_STATES]
 
-/** A seek the engine has yet to carry out: where to, and a count so the same spot twice still seeks. */
+// A seek the engine has yet to carry out: where to, and a count so the same spot twice still seeks.
 type SeekRequest = { seconds: number; nonce: number }
 
 type PlayTracksProps = {
   tracks: readonly Track[]
   startAt?: number
   source?: QueueSource | null
-  /** Whether to play them in a random order from the first of it. */
+  // Whether to play them in a random order from the first of it.
   isShuffled?: boolean
 }
 
@@ -50,30 +50,30 @@ type EngineTimeProps = { position: number; duration: number | null }
 
 export type AudioQueueState = {
   queue: Queue
-  /** Every queued track by its id, so the queue page and the bar need no fetch. */
+  // Every queued track by its id, so the queue page and the bar need no fetch.
   tracks: Record<number, Track>
   state: AudioState
-  /** Playback intent, kept apart from asynchronous engine state reports. */
+  // Playback intent, kept apart from asynchronous engine state reports.
   shouldPlay: boolean
-  /** Seconds into the playing track, as the engine last said. */
+  // Seconds into the playing track, as the engine last said.
   position: number
   duration: number | null
-  /** Why playback failed, for the bar; null otherwise. */
+  // Why playback failed, for the bar; null otherwise.
   error: string | null
-  /** The engine carries this out and clears it. */
+  // The engine carries this out and clears it.
   seek: SeekRequest | null
-  /** Replaces the queue with `tracks` and plays from `startAt`. */
+  // Replaces the queue with `tracks` and plays from `startAt`.
   playTracks: (props: PlayTracksProps) => void
-  /** Puts `tracks` right after the playing one; starts them when nothing plays. */
+  // Puts `tracks` right after the playing one; starts them when nothing plays.
   playNext: (tracks: readonly Track[]) => void
-  /** Adds `tracks` to the end; starts them when nothing plays. */
+  // Adds `tracks` to the end; starts them when nothing plays.
   addToQueue: (tracks: readonly Track[]) => void
   play: () => void
   pause: () => void
   toggle: () => void
-  /** The next track; at the end with repeat off, the queue runs out. */
+  // The next track; at the end with repeat off, the queue runs out.
   next: () => void
-  /** Restarts the track past `RESTART_AFTER_S` seconds, else the track before. */
+  // Restarts the track past `RESTART_AFTER_S` seconds, else the track before.
   previous: () => void
   jump: (place: number) => void
   remove: (place: number) => void
@@ -82,7 +82,7 @@ export type AudioQueueState = {
   cycleRepeat: () => void
   seekTo: (seconds: number) => void
   clear: () => void
-  /** The engine's word: what it is doing, where it is, that the track ended, or that it failed. */
+  // The engine's word: what it is doing, where it is, that the track ended, or that it failed.
   engine: {
     state: (state: Exclude<AudioState, typeof AUDIO_STATES.empty>) => void
     time: (props: EngineTimeProps) => void
@@ -107,7 +107,7 @@ type AfterMoveProps = {
   after: Queue
 }
 
-/** What the player state becomes once the queue moved: loading a new track, empty when it ran out, else as it was. */
+// What the player state becomes once the queue moved: loading a new track, empty when it ran out, else as it was.
 const stateAfter = ({ before, after }: AfterMoveProps): Partial<AudioQueueState> => {
   const was = currentOf(before)
   const now = currentOf(after)
@@ -133,7 +133,7 @@ const stateAfter = ({ before, after }: AfterMoveProps): Partial<AudioQueueState>
 export const useAudioQueue = create<AudioQueueState>()(
   devtools(
     (set, get) => {
-      /** Moves the queue, with the player state that follows. */
+      // Moves the queue, with the player state that follows.
       const moveQueue = (step: (queue: Queue) => Queue): void => {
         const before = get().queue
         const after = step(before)
@@ -226,7 +226,7 @@ export const useAudioQueue = create<AudioQueueState>()(
           ended: () => {
             const before = get().queue
             const after = afterEnd(before)
-            /*
+            /**
              * The same track again (repeat one, or repeat all with one track): a restart,
              * since nothing about the queue changes for an engine to see.
              */
@@ -255,26 +255,26 @@ export const useAudioQueue = create<AudioQueueState>()(
   ),
 )
 
-/** The track playing, with its details, or null for none. */
+// The track playing, with its details, or null for none.
 export const playingTrackOf = (state: AudioQueueState): Track | null => {
   const id = currentOf(state.queue)
   return id === null ? null : (state.tracks[id] ?? null)
 }
 
-/** The id of the track playing, or null for none. */
+// The id of the track playing, or null for none.
 export const playingIdOf = (state: AudioQueueState): number | null =>
   playingTrackOf(state)?.id ?? null
 
-/** Whether a track is queued to play, which is when a player shows at all. */
+// Whether a track is queued to play, which is when a player shows at all.
 export const hasPlayingTrackOf = (state: AudioQueueState): boolean => playingTrackOf(state) !== null
 
 type IsPlayingOfProps = Pick<AudioQueueState, 'state'>
 
-/** Whether the queue is playing or about to, which every transport shows as Pause. */
+// Whether the queue is playing or about to, which every transport shows as Pause.
 export const isPlayingOf = ({ state }: IsPlayingOfProps): boolean =>
   state === AUDIO_STATES.playing || state === AUDIO_STATES.loading
 
-/** The track after the playing one in play order, for preloading; null for none. */
+// The track after the playing one in play order, for preloading; null for none.
 export const nextTrackOf = (state: AudioQueueState): Track | null => {
   const id = currentOf(afterEnd(state.queue))
   const playing = currentOf(state.queue)

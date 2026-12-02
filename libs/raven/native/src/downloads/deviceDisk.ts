@@ -17,7 +17,7 @@ const PREPARE_REQUEST = { method: HTTP_METHODS.head, credentials: FETCH_CREDENTI
 
 type TransferProps = Omit<DiskFetchProps, 'path'> & { part: File }
 
-/** How a file's bytes come into its `.part`. */
+// How a file's bytes come into its `.part`.
 type Transfer = (props: TransferProps) => Promise<void>
 
 /**
@@ -53,19 +53,19 @@ const preparedTransfer: Transfer = async ({ source, part }) => {
   await File.downloadFileAsync(source.uri, part, { headers: source.headers, idempotent: true })
 }
 
-/** The ways a disk fetches a file: a cancellable task, or a prepared transcode. */
+// The ways a disk fetches a file: a cancellable task, or a prepared transcode.
 export const DISK_TRANSFERS = { task: taskTransfer, prepared: preparedTransfer } as const
 
 const fileOf = (path: string): File => new File(Paths.document, path)
 
 const folderAt = (path: string): Directory => new Directory(Paths.document, path)
 
-/** Deletes a file or folder that may not be there. */
+// Deletes a file or folder that may not be there.
 const deleteIfThere = (entry: File | Directory): void => {
   if (entry.exists) entry.delete()
 }
 
-/** The folders directly inside `folder`, by their paths under the documents. */
+// The folders directly inside `folder`, by their paths under the documents.
 const subfoldersOf = (folder: string): string[] => {
   const directory = folderAt(folder)
   if (!directory.exists) return []

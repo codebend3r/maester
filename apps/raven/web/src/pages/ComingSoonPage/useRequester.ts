@@ -37,7 +37,7 @@ const requesterOf = ({ ask, request, ownEmail, everyone, nameOf }: RequesterOfPr
 
 type UseRequesterProps = { ask: TitleRequestAsk; request: TitleRequest | null }
 
-/** Who asked for the title, as `requesterOf` names them. */
+// Who asked for the title, as `requesterOf` names them.
 export const useRequester = ({ ask, request }: UseRequesterProps): string => {
   const access = useAccessState()
   const canManage = useCanManage()

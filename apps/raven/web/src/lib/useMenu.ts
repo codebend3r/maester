@@ -7,7 +7,7 @@ type KeyAction = (event: KeyboardEvent<HTMLUListElement>) => void
 
 type MenuItems = { items: HTMLElement[]; index: number }
 
-/** The list's items, and where the focus is among them: -1 for none. */
+// The list's items, and where the focus is among them: -1 for none.
 const itemsOf = (list: HTMLUListElement | null): MenuItems => {
   const items = Array.from(list?.querySelectorAll<HTMLElement>(ITEMS) ?? [])
   return { items, index: items.findIndex((item) => item === document.activeElement) }
@@ -81,7 +81,7 @@ export const useMenuList = ({ isOpen, setOpen, root, trigger }: UseMenuListProps
   return { list, close, onKeyDown }
 }
 
-/** A button's menu that holds its own open state, with `useMenuList`'s keys, focus and closing. */
+// A button's menu that holds its own open state, with `useMenuList`'s keys, focus and closing.
 export const useMenu = () => {
   const [isOpen, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)

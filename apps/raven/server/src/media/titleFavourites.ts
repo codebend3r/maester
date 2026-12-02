@@ -6,7 +6,7 @@ import { FAVOURITE_OUTCOMES, type FavouriteOutcome } from '@/media/favouriteOutc
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 import { MetadataRepository } from '@/metadata/metadataRepository'
 
-/** A movie or episode is a favourite by its files; a show or season by itself. */
+// A movie or episode is a favourite by its files; a show or season by itself.
 const FAVOURITE_TITLE_TYPES: ReadonlySet<ItemType> = new Set([ITEM_TYPES.show, ITEM_TYPES.season])
 
 type TitleFavouritesFavouriteOfProps = { itemId: number; account: AccountKey }
@@ -17,7 +17,7 @@ type TitleFavouritesSetProps = {
   account: AccountKey
 }
 
-/** `libraryId` narrows the list to the one library; null takes every library that is not locked. */
+// `libraryId` narrows the list to the one library; null takes every library that is not locked.
 type TitleFavouritesListProps = { account: AccountKey; libraryId: number | null }
 
 type TitleFavouritesHeldInProps = {
@@ -43,14 +43,14 @@ export class TitleFavourites {
     return this.database.db
   }
 
-  /** Whether a library that is not locked, `libraryId` where given, holds a file under the item. */
+  // Whether a library that is not locked, `libraryId` where given, holds a file under the item.
   private isHeldIn({ itemId, locked, libraryId }: TitleFavouritesHeldInProps): boolean {
     return this.metadata
       .librariesHolding(itemId)
       .some((held) => !locked.has(held) && (libraryId == null || held === libraryId))
   }
 
-  /** Whether the item is a show or season a library that is not locked holds. */
+  // Whether the item is a show or season a library that is not locked holds.
   canBeFavourite(itemId: number): boolean {
     const type = this.metadata.get(itemId)?.type
     return (
@@ -101,7 +101,7 @@ export class TitleFavourites {
     })()
   }
 
-  /** The ids `list` would hand back, newest mark first, read without their summaries. */
+  // The ids `list` would hand back, newest mark first, read without their summaries.
   private ids({ account, libraryId }: TitleFavouritesListProps): number[] {
     const locked = this.libraries.lockedIds()
     return this.db
@@ -114,7 +114,7 @@ export class TitleFavourites {
       .filter((itemId) => this.isHeldIn({ itemId, locked, libraryId }))
   }
 
-  /** How many shows and seasons `list` would hand back, without reading them. */
+  // How many shows and seasons `list` would hand back, without reading them.
   count(props: TitleFavouritesListProps): number {
     return this.ids(props).length
   }

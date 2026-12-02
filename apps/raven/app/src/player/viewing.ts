@@ -1,7 +1,7 @@
 import { ITEM_TYPES, SESSION_KINDS, type ViewingSession } from '@raven/core'
 
 type ViewingOfProps = {
-  /** The session the route names, when the viewer chose one (a saga's). */
+  // The session the route names, when the viewer chose one (a saga's).
   chosen: ViewingSession | null
   itemType: (typeof ITEM_TYPES)[keyof typeof ITEM_TYPES] | null
 }

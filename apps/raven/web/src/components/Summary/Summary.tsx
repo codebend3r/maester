@@ -3,13 +3,13 @@ import { BUTTON_TONES, Button } from '@raven/ui'
 import { SUMMARY_COPY } from '@/components/Summary/copy'
 import styles from '@/components/Summary/Summary.module.scss'
 
-/** A summary longer than this gets clamped to three lines with More. */
+// A summary longer than this gets clamped to three lines with More.
 const LONG_SUMMARY = 240
 
 type SummaryProps = {
   tagline: string | null
   summary: string | null
-  /** Where the page's layout places it. */
+  // Where the page's layout places it.
   className?: string
 }
 

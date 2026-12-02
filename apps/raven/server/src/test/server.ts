@@ -50,6 +50,6 @@ type ApiForProps = {
   cookie?: string
 }
 
-/** The client every raven app uses, talking to `app` as a browser holding `cookie` would. */
+// The client every raven app uses, talking to `app` as a browser holding `cookie` would.
 export const apiFor = ({ app, cookie }: ApiForProps): ApiClient =>
   createApiClient({ fetch: injectFetch({ app, cookie }) })

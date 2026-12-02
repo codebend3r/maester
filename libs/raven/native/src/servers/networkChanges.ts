@@ -8,10 +8,10 @@ import { isRecord, isString } from '@raven/core'
 
 import type { WatchNetwork } from '@/servers/originPick'
 
-/** What the key reads of a state NetInfo reports. */
+// What the key reads of a state NetInfo reports.
 type NetworkState = { type: string; isConnected: boolean | null; details: unknown }
 
-/*
+/**
  * NetInfo checks for the internet by asking Google's generate_204 page now and then. raven has no
  * business there, and only a move to another network matters to it.
  */
@@ -19,7 +19,7 @@ configure({ reachabilityShouldRun: () => false })
 
 type NetworkKeyOfProps = NetworkState
 
-/** One network apart from another: its kind, whether it is up, and the device's address on it. */
+// One network apart from another: its kind, whether it is up, and the device's address on it.
 const networkKeyOf = ({ type, isConnected, details }: NetworkKeyOfProps): string => {
   const address = isRecord(details) && isString(details.ipAddress) ? details.ipAddress : ''
   return [type, String(isConnected), address].join(' ')
@@ -39,6 +39,6 @@ export const watchNetwork: WatchNetwork = ({ onChange }) => {
   })
 }
 
-/** Whether the device is on a mobile network now, where a track streams smaller to save data. */
+// Whether the device is on a mobile network now, where a track streams smaller to save data.
 export const isOnCellular = async (): Promise<boolean> =>
   (await fetch()).type === NetInfoStateType.cellular

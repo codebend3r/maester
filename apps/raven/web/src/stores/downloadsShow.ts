@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { keptInStorage, STORE_KEYS } from '@/stores/storage'
 
-/** How Downloads lays out what it holds: every download together, or under its library. */
+// How Downloads lays out what it holds: every download together, or under its library.
 export const DOWNLOADS_SHOWS = { everything: 'everything', byLibrary: 'byLibrary' } as const
 
 export type DownloadsShow = (typeof DOWNLOADS_SHOWS)[keyof typeof DOWNLOADS_SHOWS]
@@ -14,7 +14,7 @@ type DownloadsShowState = {
   setShow: (show: DownloadsShow) => void
 }
 
-/** The Show choice of Downloads, one for its Manage and Watch tabs, kept across visits. */
+// The Show choice of Downloads, one for its Manage and Watch tabs, kept across visits.
 export const useDownloadsShow = create<DownloadsShowState>()(
   keptInStorage({
     key: STORE_KEYS.downloadsShow,

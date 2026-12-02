@@ -7,7 +7,7 @@ import { MetadataRepository } from '@/metadata/metadataRepository'
 import { ROUTE_PARAMS } from '@/requestParts'
 import { QUERY_PARAMS, queryText } from '@/queryValues'
 
-/** A review's id names only its author's avatar, which is TMDB's and in no library. */
+// A review's id names only its author's avatar, which is TMDB's and in no library.
 @Controller('api/reviews')
 @Public()
 export class ReviewsController {
@@ -16,7 +16,7 @@ export class ReviewsController {
     @Inject(ImageCache) private readonly images: ImageCache,
   ) {}
 
-  /** A reviewer's avatar, when TMDB hosts it; fetched and cached on first use. */
+  // A reviewer's avatar, when TMDB hosts it; fetched and cached on first use.
   @Get(':id/avatar')
   async avatar(
     @Param(ROUTE_PARAMS.id, ParseIntPipe) id: number,

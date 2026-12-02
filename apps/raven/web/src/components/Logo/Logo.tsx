@@ -3,7 +3,7 @@ import { useTheme } from '@/stores/theme'
 import { LOGO_COPY } from '@/components/Logo/copy'
 import styles from '@/components/Logo/Logo.module.scss'
 
-/** Each mark is drawn for its ground: bark on a dark one, the original ink and red on a light one. */
+// Each mark is drawn for its ground: bark on a dark one, the original ink and red on a light one.
 const MARKS = {
   dark: '/brand/raven-mark-on-dark.svg',
   light: '/brand/raven-mark-on-light.svg',

@@ -41,7 +41,7 @@ const hideSplash = () => {
   hideAsync().catch(IGNORED)
 }
 
-/** How the system draws its own parts over each scheme's ground. */
+// How the system draws its own parts over each scheme's ground.
 const BAR_STYLES = {
   [COLOR_SCHEMES.dark]: 'light-content',
   [COLOR_SCHEMES.light]: 'dark-content',

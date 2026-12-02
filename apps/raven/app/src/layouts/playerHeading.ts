@@ -19,24 +19,24 @@ import type { Picture } from '@/queries/cards'
  */
 export type PlayerHeading = {
   show: string | null
-  /** The show's title art, or a film's own, drawn in place of its name where it has one. */
+  // The show's title art, or a film's own, drawn in place of its name where it has one.
   logo: Picture | null
   place: string | null
   title: string
   length: string | null
-  /** "4K", "1080p", "720p": the file's resolution, null when the index has no frame size. */
+  // "4K", "1080p", "720p": the file's resolution, null when the index has no frame size.
   quality: string | null
-  /** "HEVC": the file's video codec, null when the index does not know it. */
+  // "HEVC": the file's video codec, null when the index does not know it.
   codec: string | null
-  /** "HDR", "DV5": the file's range of light, null for SDR. */
+  // "HDR", "DV5": the file's range of light, null for SDR.
   range: string | null
-  /** The release year, null when unknown or when the title already ends with it. */
+  // The release year, null when unknown or when the title already ends with it.
   year: string | null
 }
 
 type PlayerHeadingOfProps = { media: MediaItem; logo: Picture | null }
 
-/** The heading over a playing video: "Slow Horses", "S01 · E03", "Bad Tradecraft". */
+// The heading over a playing video: "Slow Horses", "S01 · E03", "Bad Tradecraft".
 export const playerHeadingOf = ({ media, logo }: PlayerHeadingOfProps): PlayerHeading => {
   const { item } = media
   const picture = {
@@ -68,7 +68,7 @@ export const playerHeadingOf = ({ media, logo }: PlayerHeadingOfProps): PlayerHe
   }
 }
 
-/** The heading of the player's page while nothing plays: no title at all. */
+// The heading of the player's page while nothing plays: no title at all.
 export const NO_HEADING: PlayerHeading = {
   show: null,
   logo: null,

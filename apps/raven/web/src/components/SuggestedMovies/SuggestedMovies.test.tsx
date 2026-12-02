@@ -43,7 +43,7 @@ const FILES = [
   unmatchedFile({ id: 5, folder: 'Odds', fileName: 'Unknown.mkv', title: 'Unknown' }),
 ]
 
-/** Two movies in one folder, which the lookup asked about each on its own. */
+// Two movies in one folder, which the lookup asked about each on its own.
 const ODDS = [
   unmatchedFile({
     id: 6,

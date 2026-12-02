@@ -39,7 +39,7 @@ describe('formerPartitions', () => {
 describe('clearFormerPartitions', () => {
   const DIR = '/data/Partitions'
 
-  /** Lists the partitions and waits for the removals it started. */
+  // Lists the partitions and waits for the removals it started.
   const cleared = async (input: Omit<Parameters<typeof clearFormerPartitions>[0], 'timers'>) => {
     const { removing } = await clearFormerPartitions({ ...input, timers: fakeTimers().timers })
     await removing

@@ -25,7 +25,7 @@ const FANART_TV_ARTIST = {
 
 type FakeArtProps = { audioDb: unknown; fanartTv: unknown }
 
-/** Both databases as a test's fetch, each answering its body, or failing as a network does for an Error. */
+// Both databases as a test's fetch, each answering its body, or failing as a network does for an Error.
 const fakeArt = ({ audioDb, fanartTv }: FakeArtProps) => {
   const urls: string[] = []
   const answer = (body: unknown): Promise<Response> =>

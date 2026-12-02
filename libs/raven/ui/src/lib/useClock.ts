@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 
 const CLOCK = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 
-/** The part of a formatted time that says morning or afternoon. */
+// The part of a formatted time that says morning or afternoon.
 const DAY_PERIOD = 'dayPeriod' satisfies Intl.DateTimeFormatPartTypes
 
-/** A space no line breaks at. */
+// A space no line breaks at.
 const NO_BREAK_SPACE = '\u00A0'
 
 /**
@@ -19,12 +19,12 @@ export const clockTextOf = (parts: readonly Intl.DateTimeFormatPart[]): string =
     .join('')
     .replace(/\s/g, NO_BREAK_SPACE)
 
-/** How often the clock looks at the time; it re-renders only as the minute turns. */
+// How often the clock looks at the time; it re-renders only as the minute turns.
 const TICK_MS = 1000
 
 const now = (): string => clockTextOf(CLOCK.formatToParts(new Date()))
 
-/** The time of day, kept to the minute while the component is on screen. */
+// The time of day, kept to the minute while the component is on screen.
 export const useClock = (): string => {
   const [time, setTime] = useState(now)
   useEffect(() => {

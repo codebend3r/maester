@@ -49,7 +49,7 @@ function ArtLead({ lead }: LeadProps) {
   )
 }
 
-/** The queue's track in a list of covers: its cover, the equalizer over it. */
+// The queue's track in a list of covers: its cover, the equalizer over it.
 function ArtEqualizerLead({ lead, isPlaying }: LeadProps) {
   return (
     lead.kind === SONG_LEADS.artEqualizer && (
@@ -70,7 +70,7 @@ function EqualizerLead({ isPlaying }: LeadProps) {
   return <Equalizer isPlaying={isPlaying} />
 }
 
-/** What leads the row: its cover or its number, with the equalizer while it is the queue's track. */
+// What leads the row: its cover or its number, with the equalizer while it is the queue's track.
 const LEAD_VIEWS = {
   [SONG_LEADS.art]: ArtLead,
   [SONG_LEADS.number]: NumberLead,
@@ -80,18 +80,18 @@ const LEAD_VIEWS = {
 
 type SongRowProps = {
   title: string
-  /** The line under the title: the artists, or nothing on their own album. */
+  // The line under the title: the artists, or nothing on their own album.
   subtitle?: string | null
-  /** The track's length, "3:36"; none where the list says no lengths (Up next). */
+  // The track's length, "3:36"; none where the list says no lengths (Up next).
   duration?: string | null
   lead: SongLeadOf<Cover>
-  /** Whether this is the queue's track: its title in the accent and the equalizer in its lead. */
+  // Whether this is the queue's track: its title in the accent and the equalizer in its lead.
   isCurrent?: boolean
   isPlaying?: boolean
-  /** What the row is called aloud. */
+  // What the row is called aloud.
   label: string
   onPress: () => void
-  /** The track's menu: holding select on the row, or its More. */
+  // The track's menu: holding select on the row, or its More.
   onMore: () => void
   hasPreferredFocus?: boolean
   testID?: string

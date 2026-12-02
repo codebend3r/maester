@@ -3,7 +3,7 @@ import type { ComponentType } from 'react'
 import { TileGrid } from '@/ui/TileGrid/TileGrid'
 import styles from '@/components/ListSkeleton/ListSkeleton.module.scss'
 
-/** What a list's entries look like, so the stand-in has their shape: tiles of covers, or rows of songs. */
+// What a list's entries look like, so the stand-in has their shape: tiles of covers, or rows of songs.
 export const LIST_SHAPES = { tiles: 'tiles', rows: 'rows' } as const
 
 export type ListShape = (typeof LIST_SHAPES)[keyof typeof LIST_SHAPES]
@@ -47,7 +47,7 @@ const SHAPE_BONES = {
 
 type ListSkeletonProps = { shape: ListShape }
 
-/** Grey stand-ins in the shape of a list's entries while it is read; the words are for a screen reader alone. */
+// Grey stand-ins in the shape of a list's entries while it is read; the words are for a screen reader alone.
 export function ListSkeleton({ shape }: ListSkeletonProps) {
   const Bones = SHAPE_BONES[shape]
   return (

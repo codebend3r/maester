@@ -48,10 +48,10 @@ import { SegmentedControl } from '@/ui/SegmentedControl'
 import { ServerStatusChip } from '@/ui/ServerStatusChip'
 import { GRID_COLUMNS, type GridColumns, TileGrid } from '@/ui/TileGrid'
 
-/** How many rows of albums Home's grid shows. */
+// How many rows of albums Home's grid shows.
 const RECENT_ROWS = 6
 
-/** Home's grid holds six to a tablet's row, one more than a list's. */
+// Home's grid holds six to a tablet's row, one more than a list's.
 const RECENT_COLUMNS = {
   [FORM_FACTORS.phone]: GRID_COLUMNS[FORM_FACTORS.phone],
   [FORM_FACTORS.tablet]: 6,
@@ -72,7 +72,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type HomeHeaderProps = { session: WrenSession }
 
-/** The phone's header: the lockup, and whether the server answers. The tablet's sidebar has both. */
+// The phone's header: the lockup, and whether the server answers. The tablet's sidebar has both.
 function HomeHeader({ session }: HomeHeaderProps) {
   const styles = useStyles()
   return (
@@ -83,7 +83,7 @@ function HomeHeader({ session }: HomeHeaderProps) {
   )
 }
 
-/** With the server out of reach: why, and the way to what plays without it. */
+// With the server out of reach: why, and the way to what plays without it.
 type OfflineProps = { message: string }
 
 function Offline({ message }: OfflineProps) {
@@ -120,7 +120,7 @@ const useBesideStyles = themedStyles(() => ({
 
 type PlaylistsShortcutProps = { session: WrenSession }
 
-/** The tablet's third shortcut: the account's playlists. */
+// The tablet's third shortcut: the account's playlists.
 function PlaylistsShortcut({ session }: PlaylistsShortcutProps) {
   const router = useRouter()
   const playlists = usePlaylists(session)
@@ -150,7 +150,7 @@ const HEADERS = {
 
 type ShortcutsProps = { session: WrenSession; formFactor: FormFactor }
 
-/** Shuffle all and Downloads, and on a tablet Playlists too. */
+// Shuffle all and Downloads, and on a tablet Playlists too.
 function Shortcuts({ session, formFactor }: ShortcutsProps) {
   const styles = useStyles()
   const besideStyles = useBesideStyles()
@@ -197,7 +197,7 @@ function Shortcuts({ session, formFactor }: ShortcutsProps) {
 
 type RecentlyAddedProps = { session: WrenSession; coverOf: CoverOf }
 
-/*
+/**
  * Every music library's newest albums, six rows of them, by when they were added or when they
  * came out, as the control under the title sets; See all opens Albums in that same order.
  */

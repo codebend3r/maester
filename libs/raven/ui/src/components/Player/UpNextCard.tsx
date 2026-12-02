@@ -10,11 +10,11 @@ const secondsWords = (seconds: number): string =>
 
 type UpNextCardProps = {
   next: UpNext
-  /** How far the countdown has run, 0 to 1; null when what is next waits for a click. */
+  // How far the countdown has run, 0 to 1; null when what is next waits for a click.
   countdown: number | null
-  /** Whole seconds until it plays by itself; null when it waits for a click. */
+  // Whole seconds until it plays by itself; null when it waits for a click.
   secondsLeft: number | null
-  /** The credits end before the file does: a scene follows them. */
+  // The credits end before the file does: a scene follows them.
   hasSceneAfter: boolean
   onPlay: () => void
   onDismiss: () => void

@@ -6,16 +6,16 @@ import { loggable } from '@/main/servers/serverCalls'
 import type { Timers } from '@shared/desktop'
 import { TIMER_MAX_MS } from '@/main/timers'
 
-/** A download set to delete once watched goes this long after it counts as watched. */
+// A download set to delete once watched goes this long after it counts as watched.
 export const AUTO_DELETE_DELAY_MS = 600_000
 
 export type AutoDeleteDeps = {
   store: DownloadsStore
   timers: Timers
   now: () => number
-  /** Whether the player is on this download's video. */
+  // Whether the player is on this download's video.
   isPlaying: (downloadId: string) => boolean
-  /** Whether the player would resume this download partway, short of where it counts as watched. */
+  // Whether the player would resume this download partway, short of where it counts as watched.
   isMidTitle: (downloadId: string) => boolean
   /**
    * The download service's removal: it lets the server hear what was watched first, then
@@ -34,7 +34,7 @@ type CancelProps = { downloadId: string }
 type DeletesAtProps = { downloadId: string }
 
 export type AutoDelete = {
-  /** At launch: a clock for every ready download set to delete once watched and watched. */
+  // At launch: a clock for every ready download set to delete once watched and watched.
   rebuild: () => void
   /**
    * After a position is noted or the switch is turned on: a download with no clock gets one at
@@ -42,14 +42,14 @@ export type AutoDelete = {
    */
   schedule: (input: ScheduleProps) => void
   cancel: (input: CancelProps) => void
-  /** The player left a download: any deletion held while its file played is tried again. */
+  // The player left a download: any deletion held while its file played is tried again.
   playbackLeft: () => void
   /**
    * After a sleep: every running clock is armed again from its time. A timer stands still
    * while the Mac sleeps, so one left alone would delete late by the length of the sleep.
    */
   rearm: () => void
-  /** When the clock deletes this download, while it runs; null once it waits on the viewer. */
+  // When the clock deletes this download, while it runs; null once it waits on the viewer.
   deletesAt: (input: DeletesAtProps) => number | null
   dispose: () => void
 }
@@ -67,10 +67,10 @@ type Clock =
 
 const REMOVALS = { removed: 'removed', kept: 'kept' } as const
 
-/** How a removal the clock started went. */
+// How a removal the clock started went.
 type Removal = (typeof REMOVALS)[keyof typeof REMOVALS]
 
-/** When a download counts as watched, for a ready one set to delete once watched; else null. */
+// When a download counts as watched, for a ready one set to delete once watched; else null.
 const watchedAtOf = (entry: DownloadEntry | null): number | null =>
   entry !== null && entry.status.kind === DOWNLOAD_STATUS_KINDS.ready && entry.autoDelete
     ? entry.watchedAt
@@ -81,7 +81,7 @@ type IsDueForDeletionProps = {
   now: number
 }
 
-/** Whether a download's ten minutes have run out: ready, set to delete once watched, and watched. */
+// Whether a download's ten minutes have run out: ready, set to delete once watched, and watched.
 export const isDueForDeletion = ({ entry, now }: IsDueForDeletionProps): boolean => {
   const watchedAt = watchedAtOf(entry)
   return watchedAt !== null && watchedAt + AUTO_DELETE_DELAY_MS <= now
@@ -121,7 +121,7 @@ export const createAutoDelete = (deps: AutoDeleteDeps): AutoDelete => {
     }
   }
 
-  /** The time came: deletes the download, or holds it while the viewer is still on it. */
+  // The time came: deletes the download, or holds it while the viewer is still on it.
   const due = (downloadId: string): void => {
     if (isDisposed || clocks.get(downloadId)?.kind === CLOCK_KINDS.deleting) return
     const entry = entryOf(downloadId)
@@ -140,7 +140,7 @@ export const createAutoDelete = (deps: AutoDeleteDeps): AutoDelete => {
 
   type ArmProps = { downloadId: string; at: number }
 
-  /*
+  /**
    * A wait past what a timer holds (a clock put back since the title was watched) is cut to it,
    * and the timer then arms the rest, so the clock never runs out early.
    */
@@ -155,7 +155,7 @@ export const createAutoDelete = (deps: AutoDeleteDeps): AutoDelete => {
     clocks.set(downloadId, { kind: CLOCK_KINDS.running, at, timer })
   }
 
-  /** A clock at `watchedAt` plus the delay, read off the store now; none when not set to delete. */
+  // A clock at `watchedAt` plus the delay, read off the store now; none when not set to delete.
   const armFromStore = (downloadId: string): void => {
     const watchedAt = watchedAtOf(entryOf(downloadId))
     if (watchedAt === null) return cancel({ downloadId })

@@ -1,4 +1,4 @@
-/** The parts of `window` that say whether this browser can keep downloads. */
+// The parts of `window` that say whether this browser can keep downloads.
 export type DownloadsWindow = {
   isSecureContext: boolean
   navigator: { storage?: { getDirectory?: unknown } }

@@ -17,10 +17,10 @@ import { itemWatchedStateOf } from '@/queries/itemWatched'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { type BingeToggle, useBingeToggle } from '@/queries/useBinge'
 
-/** A Watched mark: how much is watched, and the press that marks the rest or takes the mark off. */
+// A Watched mark: how much is watched, and the press that marks the rest or takes the mark off.
 type WatchedMark = ReturnType<typeof useServerWatchedToggle>
 
-/** A Favourite mark: whether the title is one, and the press that marks or unmarks it. */
+// A Favourite mark: whether the title is one, and the press that marks or unmarks it.
 type FavouriteMark = { isOn: boolean; onToggle: (isMarked: boolean) => void }
 
 /**
@@ -33,12 +33,12 @@ export type ItemMarks = {
   binge: BingeToggle | null
 }
 
-/** A movie's or an episode's marks: Watched, and Favourite unless its library is locked. */
+// A movie's or an episode's marks: Watched, and Favourite unless its library is locked.
 export type VideoMarks = Pick<ItemMarks, 'watched' | 'favourite'>
 
 type UseItemMarksProps = { session: AppQueries; details: ItemDetails }
 
-/** The marks of a show or a season, each shown before the server answers. */
+// The marks of a show or a season, each shown before the server answers.
 export const useItemMarks = ({ session, details }: UseItemMarksProps): ItemMarks => {
   const watched = useServerWatchedToggle({
     api: session.api,

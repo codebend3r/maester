@@ -28,7 +28,7 @@ const LAYOUT_VIEWS = {
   [FORM_FACTORS.tablet]: TabletPlayer,
 } as const satisfies Record<FormFactor, ComponentType<LayoutProps>>
 
-/*
+/**
  * The layout for the screen: the tablet's two columns on a tablet held sideways, the phone's
  * panes otherwise, since an upright tablet's player column would be too narrow for the player.
  */
@@ -38,19 +38,19 @@ const usePlayerFormFactor = (): FormFactor => {
   return isPortrait ? FORM_FACTORS.phone : formFactor
 }
 
-/** Whether a song is queued for the sheet to show. */
+// Whether a song is queued for the sheet to show.
 const SHEET_STATES = { idle: 'idle', playing: 'playing' } as const
 
 type SheetState = (typeof SHEET_STATES)[keyof typeof SHEET_STATES]
 
-/** What the sheet shows: nothing queued, or the song that plays. */
+// What the sheet shows: nothing queued, or the song that plays.
 type Sheet =
   | { state: typeof SHEET_STATES.idle }
   | { state: typeof SHEET_STATES.playing; track: Track }
 
 type SheetViewProps<K extends SheetState> = { session: WrenSession; sheet: Sheet & { state: K } }
 
-/*
+/**
  * A song is queued: the layout for the screen, and the song's menu over it, opened on its
  * actions from More or on the listener's playlists from Add to playlist.
  */
@@ -76,7 +76,7 @@ function PlayingSheet({ session, sheet: { track } }: SheetViewProps<typeof SHEET
   )
 }
 
-/** Nothing is queued: the way down, and that nothing plays. */
+// Nothing is queued: the way down, and that nothing plays.
 function IdleSheet() {
   const styles = useStyles()
   const router = useRouter()

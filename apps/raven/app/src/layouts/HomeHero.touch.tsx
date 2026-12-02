@@ -24,24 +24,24 @@ import { useReduceMotion } from '@/stores/reduceMotion'
 import { SIZES } from '@/theme/appTheme'
 import { pictureStyles } from '@/theme/useTheme'
 
-/** A phone's slide is taller than 16:9: this share of the window's height, so the words fit. */
+// A phone's slide is taller than 16:9: this share of the window's height, so the words fit.
 const PHONE_HEIGHT_SHARE = 0.6
 
-/** The least a phone's slide stands, held sideways, so its words still fit over the picture. */
+// The least a phone's slide stands, held sideways, so its words still fit over the picture.
 const PHONE_MIN_HEIGHT = 300
 
 const WIDE_RATIO = 9 / 16
 
 const DOT_SIZE = 8
 
-/** How long a programmed slide's animation runs before the list hops off a copy onto its slide. */
+// How long a programmed slide's animation runs before the list hops off a copy onto its slide.
 const HOP_MS = 450
 
 type SlideSizeOfProps = { width: number; window: { width: number; height: number } }
 
 type SlideSize = { height: number; isTablet: boolean }
 
-/** How tall a slide stands: 16:9 on a tablet, a share of the window's height on a phone. */
+// How tall a slide stands: 16:9 on a tablet, a share of the window's height on a phone.
 const slideSizeOf = ({ width, window }: SlideSizeOfProps): SlideSize => {
   if (isTablet(window)) return { height: width * WIDE_RATIO, isTablet: true }
   return { height: Math.max(window.height * PHONE_HEIGHT_SHARE, PHONE_MIN_HEIGHT), isTablet: false }
@@ -49,14 +49,14 @@ const slideSizeOf = ({ width, window }: SlideSizeOfProps): SlideSize => {
 
 type HopOffCopyProps = {
   list: RefObject<ScrollViewInstance | null>
-  /** The page the list came to rest on. */
+  // The page the list came to rest on.
   rested: number
   count: number
   width: number
   setPage: (page: number) => void
 }
 
-/** Moves onto the slide a copy stands for, at once, so the loop never shows its seam. */
+// Moves onto the slide a copy stands for, at once, so the loop never shows its seam.
 const hopOffCopy = ({ list, rested, count, width, setPage }: HopOffCopyProps) => {
   const real = slideOfPage({ page: rested, count }) + 1
   if (real !== rested) list.current?.scrollTo({ x: real * width, animated: false })
@@ -65,7 +65,7 @@ const hopOffCopy = ({ list, rested, count, width, setPage }: HopOffCopyProps) =>
 
 type DotsProps = { count: number; at: number }
 
-/** Which slide is up, as a row of dots over the picture's foot; the slides say it aloud. */
+// Which slide is up, as a row of dots over the picture's foot; the slides say it aloud.
 const Dots = ({ count, at }: DotsProps) => {
   const styles = useStyles()
   return (

@@ -12,15 +12,15 @@ import { createServerCalls, fetchThrough, type ServerCalls } from '@/main/server
 import { createServerSources, type ServerSources } from '@/main/servers/serverSources'
 import type { Timers } from '@shared/desktop'
 
-/** One relay and the server titles played through it. */
+// One relay and the server titles played through it.
 type RelayedSources = { relay: MediaRelay; sources: ServerSources }
 
 export type ServerPlumbing = {
   calls: ServerCalls
   tickets: AccountTickets
-  /** Where media is fetched from, for the relays and the downloads alike: one probe serves both. */
+  // Where media is fetched from, for the relays and the downloads alike: one probe serves both.
   picks: OriginPicks
-  /** One load at a time: a new title retires the last one's secret. */
+  // One load at a time: a new title retires the last one's secret.
   video: RelayedSources
   /**
    * Music has a relay of its own, so a video and a track never retire each other's secrets, and
@@ -36,11 +36,11 @@ type CreateServerPlumbingProps = {
    */
   server: SwitchingServer
   account: PageAccount
-  /** The `Cookie` header with the page's unlock, so main's own calls carry the PIN it entered. */
+  // The `Cookie` header with the page's unlock, so main's own calls carry the PIN it entered.
   unlockOf: () => Promise<string | null>
-  /** The page signed out, or into another account. */
+  // The page signed out, or into another account.
   accessEnds: AccountSignal
-  /** Another account signed in, or none. */
+  // Another account signed in, or none.
   accountSwitches: AccountSignal
   timers: Timers
   warn: (message: string) => void

@@ -52,7 +52,7 @@ const mockBack = jest.fn()
 const mockParams = jest.fn((): Record<string, string> => ({
   [APP_ROUTE_PARAMS.mediaId]: String(BUSBOYS_MP4.id),
 }))
-/** What the server heard, and how it answers the ticket, per test. */
+// What the server heard, and how it answers the ticket, per test.
 const mockServer: { heard: HeardRequest[]; ticketStatus: number } = {
   heard: [],
   ticketStatus: STATUSES.ok,
@@ -98,30 +98,30 @@ const renderPlayer = async (params: Record<string, string>) => {
   return renderScreen({ ui: <Player />, client: shown.client })
 }
 
-/** The picture under the controls, which takes the taps and the holds. */
+// The picture under the controls, which takes the taps and the holds.
 const surface = () =>
   screen.getByRole('button', {
     name: new RegExp(`^(${PLAYER_COPY.hideControls}|${PLAYER_COPY.showControls})$`),
   })
 
-/** A touch on each half of the jest window, which is 750 points wide. */
+// A touch on each half of the jest window, which is 750 points wide.
 const RIGHT = { nativeEvent: { pageX: 700 } }
 const LEFT = { nativeEvent: { pageX: 20 } }
 
-/** The props the player was last drawn with. */
+// The props the player was last drawn with.
 const videoProps = (): ReactVideoProps => {
   const { props } = drawnVideo
   if (props === null) throw new Error('The player was never drawn')
   return props
 }
 
-/** The player's props once it has a source to play. */
+// The player's props once it has a source to play.
 const loadedVideo = async (): Promise<ReactVideoProps> => {
   await screen.findByRole('button', { name: 'Pause' })
   return videoProps()
 }
 
-/** The ticket the test server hands out, and the account signed in beside it. */
+// The ticket the test server hands out, and the account signed in beside it.
 const PLAYER_TICKET = 'tkt.player'
 
 const SIGNED_IN = {
@@ -135,7 +135,7 @@ const SIGNED_IN = {
 const progressPath = pathWithId({ path: APP_CLIENT_CALLS.saveProgress.path, id: BUSBOYS_MP4.id })
 const playsPath = pathWithId({ path: APP_CLIENT_CALLS.recordPlay.path, id: BUSBOYS_MP4.id })
 
-/** The audio track every save names: the file's only one. */
+// The audio track every save names: the file's only one.
 const AUDIO_PLAYED = 0
 
 const savedSpots = (): unknown[] =>
@@ -147,13 +147,13 @@ const playsRecorded = (): number =>
   mockServer.heard.filter(({ method, path }) => method === HTTP_METHODS.post && path === playsPath)
     .length
 
-/** A light theme, whose page colours would vanish over a bright picture. */
+// A light theme, whose page colours would vanish over a bright picture.
 const PATINA = THEMES.find((theme) => theme.name === 'Patina')?.id ?? DEFAULT_THEME
 
-/** What a drawn element is painted with. */
+// What a drawn element is painted with.
 const styleOf = (node: ReturnType<typeof screen.getByRole>) => StyleSheet.flatten(node.props.style)
 
-/** Fires what the player says as it opens Busboys and starts. */
+// Fires what the player says as it opens Busboys and starts.
 const start = async (props: ReactVideoProps) =>
   startVideo({ props, duration: BUSBOYS_MP4.duration ?? 0 })
 
@@ -170,7 +170,7 @@ describe('Player on a phone or tablet', () => {
     useActiveServer.setState({ servers: [server], activeId: server.id })
   })
 
-  /*
+  /**
    * The subtitle windows keep their own half hour in the cache, which would hold jest open: the
    * screen goes first, so no query is let go of after the cache is emptied.
    */
@@ -270,7 +270,7 @@ describe('Player on a phone or tablet', () => {
       [HLS_PARAMS.mode]: PLAYBACK_MODES.remux,
       [MEDIA_TICKET_PARAM]: PLAYER_TICKET,
     })
-    /** What AVPlayer said on the iOS simulator once the server had forgotten the stream's session. */
+    // What AVPlayer said on the iOS simulator once the server had forgotten the stream's session.
     const SESSION_GONE = {
       error: {
         code: URL_ERROR_HTTP_CODES.notFound,

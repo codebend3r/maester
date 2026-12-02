@@ -9,9 +9,9 @@ import { APP_THEMES, type AppTheme, type Palette, appThemeOf } from '@/theme/app
 export const useTheme = <T>(selector: (theme: AppTheme) => T): T =>
   useAppPrefs((prefs) => selector(appThemeOf(prefs.theme)))
 
-/** Where a layout is drawn: on the page, in the theme's colours, or over the video. */
+// Where a layout is drawn: on the page, in the theme's colours, or over the video.
 type Ground = {
-  /** Over the video: the player's dark glass and on-picture text, the same in every theme. */
+  // Over the video: the player's dark glass and on-picture text, the same in every theme.
   isOverPicture?: boolean
 }
 
@@ -53,7 +53,7 @@ export const pictureStyles = <T>(build: (palette: Palette) => T): (() => T) => {
   return usePictureStyles
 }
 
-/** The theme worn now, for code that runs outside a render, as a press does. */
+// The theme worn now, for code that runs outside a render, as a press does.
 export const themeNow = (): AppTheme => appThemeOf(useAppPrefs.getState().theme)
 
 type FollowThemeProps = { apply: (theme: AppTheme) => void }

@@ -6,12 +6,12 @@ import { type JumpScale, LETTERS } from '@raven/core'
  */
 export const JUMP_MARK_HEIGHTS = { least: 20, most: (40 * 16) / LETTERS.length } as const
 
-/** One mark the strip draws: one of the scale's, or neighbouring ones gathered into it. */
+// One mark the strip draws: one of the scale's, or neighbouring ones gathered into it.
 export type StripMark = {
   key: string
   label: string
   name: string
-  /** The cards under it; null for a mark no card is under, which cannot be pressed. */
+  // The cards under it; null for a mark no card is under, which cannot be pressed.
   keys: ReadonlySet<string> | null
 }
 

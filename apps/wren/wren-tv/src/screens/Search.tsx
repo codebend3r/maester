@@ -32,7 +32,7 @@ const useStyles = themedStyles(({ colors }) => ({
   header: { gap: SPACE.s4 },
 }))
 
-/** What Search shows: the Browse tiles and recent searches, or what a search found. */
+// What Search shows: the Browse tiles and recent searches, or what a search found.
 const SEARCH_MODES = { idle: 'idle', results: 'results' } as const
 
 type SearchMode = (typeof SEARCH_MODES)[keyof typeof SEARCH_MODES]

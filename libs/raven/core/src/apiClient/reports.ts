@@ -19,16 +19,16 @@ type SetBugReportStatusProps = {
   status: BugReportStatus
 }
 
-/** Bug reports: what a player sends when a video will not play, and how the admin works through them. */
+// Bug reports: what a player sends when a video will not play, and how the admin works through them.
 export const reportCalls = ({ ask, tell }: Transport) => ({
-  /** Sends what the player gathered about a video that would not play, for the admin to read later. */
+  // Sends what the player gathered about a video that would not play, for the admin to read later.
   reportPlaybackError: (diagnostics: PlaybackDiagnostics): Promise<BugReport> =>
     ask({ route: ROUTES.reportPlaybackError, body: diagnostics }),
 
-  /** Every bug report, newest first. Admin only. */
+  // Every bug report, newest first. Admin only.
   listBugReports: (): Promise<BugReport[]> => ask({ route: ROUTES.listBugReports }),
 
-  /** Moves a report on, as the admin works through it. Admin only. */
+  // Moves a report on, as the admin works through it. Admin only.
   setBugReportStatus: ({ id, status }: SetBugReportStatusProps): Promise<BugReport> =>
     ask({
       route: ROUTES.setBugReportStatus,
@@ -36,7 +36,7 @@ export const reportCalls = ({ ask, tell }: Transport) => ({
       body: { status } satisfies BugReportStatusChange,
     }),
 
-  /** Moves a report to the archive, or brings it back to the current list. Admin only. */
+  // Moves a report to the archive, or brings it back to the current list. Admin only.
   archiveBugReport: ({ id, isArchived }: ArchiveBugReportProps): Promise<BugReport> =>
     ask({
       route: ROUTES.archiveBugReport,
@@ -44,14 +44,14 @@ export const reportCalls = ({ ask, tell }: Transport) => ({
       body: { isArchived } satisfies BugReportArchiveChange,
     }),
 
-  /** Archives every report on the current list with `status`, and answers with them. Admin only. */
+  // Archives every report on the current list with `status`, and answers with them. Admin only.
   archiveBugReportsByStatus: ({ status }: BugReportStatusChange): Promise<BugReport[]> =>
     ask({
       route: ROUTES.archiveBugReportsByStatus,
       body: { status } satisfies BugReportStatusChange,
     }),
 
-  /** Hides an archived report from every list for good. Admin only. */
+  // Hides an archived report from every list for good. Admin only.
   deleteBugReport: async (id: number): Promise<void> => {
     await tell({ route: ROUTES.deleteBugReport, params: { [BUG_REPORT_PARAMS.id]: id } })
   },

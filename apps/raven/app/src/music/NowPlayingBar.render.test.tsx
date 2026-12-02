@@ -12,7 +12,7 @@ import { renderScreen } from '@/test/renderScreen'
 const mockPush = jest.fn()
 const mockSegments = jest.fn<() => string[]>(() => [])
 
-/** The window the strip is laid out in: a phone's unless a test makes it a tablet's. */
+// The window the strip is laid out in: a phone's unless a test makes it a tablet's.
 const PHONE = { width: 390, height: 844 }
 const TABLET = { width: 1180, height: 820 }
 const mockWindow = jest.fn(() => PHONE)

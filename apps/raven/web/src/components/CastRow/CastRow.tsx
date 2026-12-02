@@ -8,7 +8,7 @@ import { api } from '@/lib/api'
 import styles from '@/components/CastRow/CastRow.module.scss'
 import { scrollBehavior } from '@/lib/motion'
 
-/** Whether a person shows their photo, or their initials where TMDB has none. */
+// Whether a person shows their photo, or their initials where TMDB has none.
 const PHOTO_KINDS = { photo: 'photo', initials: 'initials' } as const
 type PhotoKind = (typeof PHOTO_KINDS)[keyof typeof PHOTO_KINDS]
 

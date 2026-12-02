@@ -27,14 +27,14 @@ import { itemDetails, track } from '@/test/fixtures'
 import { renderQueryHook } from '@/test/renderQueryHook'
 import { recordingApi } from '@/test/recordingApi'
 
-/** The addresses a run asks the server for, whether or not the answer passes its guard. */
+// The addresses a run asks the server for, whether or not the answer passes its guard.
 const requested = async (run: (api: ApiClient) => Promise<unknown>): Promise<string[]> => {
   const { api, calls } = recordingApi({ body: null })
   await run(api).catch(() => null)
   return calls.map(({ url }) => url)
 }
 
-/** A query of `ravenQueriesFor`, picked out by what it is called with. */
+// A query of `ravenQueriesFor`, picked out by what it is called with.
 type QueryPick<TData, TKey extends QueryKey> = (
   queries: RavenQueries,
 ) => FetchQueryOptions<TData, Error, TData, TKey>
@@ -70,7 +70,7 @@ type WaitingProps<TData, TKey extends QueryKey> = {
   pick: QueryPick<TData, TKey>
 }
 
-/** A query still waiting on what it needs, and the key it is filed under meanwhile. */
+// A query still waiting on what it needs, and the key it is filed under meanwhile.
 const waiting = <TData, TKey extends QueryKey>({ name, key, pick }: WaitingProps<TData, TKey>) => ({
   name,
   key,
@@ -104,7 +104,7 @@ const MATCH = {
   subject: { kind: MATCH_SUBJECT_KINDS.media, id: 7 },
 } as const
 
-/** Every query that asks the server for something. */
+// Every query that asks the server for something.
 const QUERIES = [
   asking({
     name: 'librariesQuery',
@@ -451,7 +451,7 @@ const QUERIES = [
   }),
 ]
 
-/** Queries still waiting on what they need, which ask the server for nothing until it comes. */
+// Queries still waiting on what they need, which ask the server for nothing until it comes.
 const WAITING = [
   waiting({
     name: 'libraryQuery',

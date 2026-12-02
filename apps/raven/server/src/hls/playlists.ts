@@ -13,12 +13,12 @@ type SubtitleRendition = { track: SubtitleTrack; uri: string }
 
 const SUBTITLE_GROUP = 'subs'
 
-/** RFC 8216's enumerated values for an attribute that is on or off. */
+// RFC 8216's enumerated values for an attribute that is on or off.
 const HLS_SWITCH = { yes: 'YES', no: 'NO' } as const
 
 const yesNo = (isYes: boolean) => (isYes ? HLS_SWITCH.yes : HLS_SWITCH.no)
 
-/** A quoted attribute value has no escape in RFC 8216, so a quote or a line break cannot appear in one. */
+// A quoted attribute value has no escape in RFC 8216, so a quote or a line break cannot appear in one.
 const quoted = (value: string): string => `"${value.replace(/["\r\n]/g, '')}"`
 
 const extinf = (seconds: number): string => `#EXTINF:${seconds.toFixed(3)},`
@@ -27,11 +27,11 @@ type CountedNameProps = {
   label: string
   taken: ReadonlySet<string>
   count: number
-  /** Which free count to give, 1 for the first free one from `count` on. */
+  // Which free count to give, 1 for the first free one from `count` on.
   nth: number
 }
 
-/** The label with the `nth` count from `count` on that names nothing in `taken`. */
+// The label with the `nth` count from `count` on that names nothing in `taken`.
 const countedName = ({ label, taken, count, nth }: CountedNameProps): string => {
   const name = `${label} ${count}`
   if (taken.has(name)) return countedName({ label, taken, count: count + 1, nth })
@@ -67,7 +67,7 @@ const mediaLine = ({ track, uri, name }: SubtitleRendition & { name: string }): 
     `URI=${quoted(uri)}`,
   ].join(',')
 
-/** RFC 8216's `VIDEO-RANGE` for each range: Dolby Vision and HDR10 are both PQ transfers. */
+// RFC 8216's `VIDEO-RANGE` for each range: Dolby Vision and HDR10 are both PQ transfers.
 const HLS_VIDEO_RANGES = {
   [VIDEO_RANGES.sdr]: 'SDR',
   [VIDEO_RANGES.hdr10]: 'PQ',
@@ -77,7 +77,7 @@ const HLS_VIDEO_RANGES = {
 
 type HlsVideoRangeProps = { mode: PlaybackMode; videoRange: VideoRange }
 
-/** A transcode is 8-bit H.264 SDR whatever the file is; a remux keeps the file's range. */
+// A transcode is 8-bit H.264 SDR whatever the file is; a remux keeps the file's range.
 const hlsVideoRange = ({ mode, videoRange }: HlsVideoRangeProps): string =>
   mode === PLAYBACK_MODES.transcode
     ? HLS_VIDEO_RANGES[VIDEO_RANGES.sdr]
@@ -85,7 +85,7 @@ const hlsVideoRange = ({ mode, videoRange }: HlsVideoRangeProps): string =>
 
 type MasterPlaylistProps = {
   mode: PlaybackMode
-  /** The file's picture range, which the variant declares as `VIDEO-RANGE` when remuxed. */
+  // The file's picture range, which the variant declares as `VIDEO-RANGE` when remuxed.
   videoRange: VideoRange
   variantUri: string
   subtitles: readonly SubtitleRendition[]
@@ -137,7 +137,7 @@ type MediaPlaylistProps = {
   segmentUri: (n: number) => string
 }
 
-/** The video playlist: every segment of the plan, behind the init segment. */
+// The video playlist: every segment of the plan, behind the init segment.
 export const mediaPlaylist = ({ plan, initUri, segmentUri }: MediaPlaylistProps): string => {
   const durations = segmentDurations(plan)
   return [
@@ -154,7 +154,7 @@ export const mediaPlaylist = ({ plan, initUri, segmentUri }: MediaPlaylistProps)
 
 const SUBTITLE_SEGMENT_MS = HLS_SEGMENT_SECONDS * 1000
 
-/** How many six-second WebVTT segments a subtitle playlist of `duration` seconds lists. */
+// How many six-second WebVTT segments a subtitle playlist of `duration` seconds lists.
 export const subtitleSegmentCount = (duration: number): number =>
   Math.ceil(Math.round(duration * 1000) / SUBTITLE_SEGMENT_MS)
 
@@ -163,7 +163,7 @@ type SubtitlePlaylistProps = {
   segmentUri: (n: number) => string
 }
 
-/** A subtitle track's playlist: six-second WebVTT segments, the last one shorter. */
+// A subtitle track's playlist: six-second WebVTT segments, the last one shorter.
 export const subtitlePlaylist = ({ duration, segmentUri }: SubtitlePlaylistProps): string => {
   const durationMs = Math.round(duration * 1000)
   return [

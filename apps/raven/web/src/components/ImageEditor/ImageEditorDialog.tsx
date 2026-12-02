@@ -10,7 +10,7 @@ import { COMMON_COPY } from '@/lib/copy'
 type ImageEditorDialogProps = {
   itemId: number
   itemKind: MatchItemType
-  /** The library of the card whose menu opened it, whose pictures it starts on. */
+  // The library of the card whose menu opened it, whose pictures it starts on.
   libraryId: number
   onClose: () => void
 }

@@ -16,7 +16,7 @@ export type EngineDiagnostics =
 
 export type DiagnosticsInput = {
   app: { version: string; isPackaged: boolean; arch: string }
-  /** The system's name and version, as `SYSTEM_NAMES` gives the name. */
+  // The system's name and version, as `SYSTEM_NAMES` gives the name.
   system: { name: string; version: string }
   versions: { electron: string; chrome: string; node: string }
   engine: EngineDiagnostics
@@ -37,7 +37,7 @@ type DiagnosableMpv = {
   display: () => DisplayInfo
 }
 
-/** How long Copy Diagnostics waits for each mpv reading, so a hung core cannot hold it. */
+// How long Copy Diagnostics waits for each mpv reading, so a hung core cannot hold it.
 export const DIAGNOSTICS_READ_MS = 1000
 
 const UNKNOWN = 'unknown'
@@ -106,7 +106,7 @@ type UnavailableReasonProps = {
   note: string | null
 }
 
-/** Why there is no engine to read: off for this run, what the engine said as it fell back, or not yet open. */
+// Why there is no engine to read: off for this run, what the engine said as it fell back, or not yet open.
 export const unavailableReason = ({ mode, note }: UnavailableReasonProps): string =>
   mode === ENGINE_MODES.off ? ENGINE_WORDS.video.off : (note ?? STILL_OPENING)
 
@@ -141,7 +141,7 @@ const engineLines = ({ engine, displayHz }: EngineLinesProps): string[] => {
   }
 }
 
-/** What Copy Diagnostics puts on the clipboard (Ruling 15): versions and readings, never a path, origin or cookie. */
+// What Copy Diagnostics puts on the clipboard (Ruling 15): versions and readings, never a path, origin or cookie.
 export const diagnosticsText = ({
   app,
   system,

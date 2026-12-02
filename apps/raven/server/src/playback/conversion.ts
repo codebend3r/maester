@@ -26,7 +26,7 @@ import type { FfmpegService } from '@/ffmpeg/ffmpegService'
 import type { ProbeResult } from '@/ffmpeg/probe'
 import type { MediaFile } from '@/media/mediaIndex'
 
-/** The mode a converted stream, MSE or HLS, was asked for, or a 400. */
+// The mode a converted stream, MSE or HLS, was asked for, or a 400.
 export const streamModeOf = (mode: string | undefined): StreamMode => {
   if (!isStreamMode(mode)) throw new BadRequestException('mode must be remux or transcode')
   return mode
@@ -37,7 +37,7 @@ type RefuseWhatSettingsTurnOffProps = {
   mode: StreamMode
 }
 
-/** Refuses a conversion the playback settings turn off. */
+// Refuses a conversion the playback settings turn off.
 export const refuseWhatSettingsTurnOff = ({
   playback,
   mode,
@@ -52,7 +52,7 @@ export const refuseWhatSettingsTurnOff = ({
 
 type StreamSize = (typeof STREAM_QUALITIES)[StreamQuality]
 
-/** A size the viewer asked a transcode for, by its key. */
+// A size the viewer asked a transcode for, by its key.
 export type SizedStream = { key: StreamQuality; size: StreamSize }
 
 type StreamSizeOfProps = {
@@ -60,7 +60,7 @@ type StreamSizeOfProps = {
   mode: StreamMode
 }
 
-/** The size a viewer asked a transcode for, or null for the server's settings. */
+// The size a viewer asked a transcode for, or null for the server's settings.
 export const streamSizeOf = ({ quality, mode }: StreamSizeOfProps): SizedStream | null => {
   if (quality == null) return null
   if (!isStreamQuality(quality)) {
@@ -77,7 +77,7 @@ type CapHeightProps = {
   maxHeight: number
 }
 
-/** The server's setting is the ceiling a viewer's pick can not lift. */
+// The server's setting is the ceiling a viewer's pick can not lift.
 export const capHeight = ({ size, maxHeight }: CapHeightProps): number =>
   Math.min(size?.height ?? maxHeight, maxHeight)
 
@@ -86,7 +86,7 @@ type AudioTrackOfProps = {
   audio: string | undefined
 }
 
-/** The audio track asked for by its `0:a:N` index, or the file's default when none is. */
+// The audio track asked for by its `0:a:N` index, or the file's default when none is.
 export const audioTrackOf = ({ tracks, audio }: AudioTrackOfProps): AudioTrack | null => {
   const chosen = audio == null ? tracks.defaultAudio : wholeNumber(audio)
   const track = tracks.audio.find((candidate) => candidate.index === chosen) ?? null
@@ -121,7 +121,7 @@ const burnTrackOf = ({ tracks, burn, mode }: BurnTrackOfProps): number | null =>
 }
 
 type BurnSubtitleOfProps = BurnTrackOfProps & {
-  /** Reads the file's probe for the canvas, only once a burn is asked for and valid. */
+  // Reads the file's probe for the canvas, only once a burn is asked for and valid.
   probe: () => Promise<ProbeResult | null>
 }
 
@@ -143,14 +143,14 @@ export const burnSubtitleOf = async ({
   return { stream, canvas: { width: found.width, height: found.height } }
 }
 
-/** The file's size in bytes, or a 404 once it is no longer on disk. */
+// The file's size in bytes, or a 404 once it is no longer on disk.
 export const sizeOnDisk = async (file: MediaFile): Promise<number> => {
   const info = await stat(file.path).catch(() => null)
   if (info === null || !info.isFile()) throw new NotFoundException('The file is no longer on disk')
   return info.size
 }
 
-/** How a transcode encodes its picture, and whether it tone maps HDR. */
+// How a transcode encodes its picture, and whether it tone maps HDR.
 export type VideoEncoding = { tonemap: boolean; encoder: VideoEncoder }
 
 type VideoEncodingOfProps = {
@@ -160,7 +160,7 @@ type VideoEncodingOfProps = {
   playback: PlaybackSettings
 }
 
-/** How the video is encoded: a remux encodes nothing, a transcode tone maps HDR when it can. */
+// How the video is encoded: a remux encodes nothing, a transcode tone maps HDR when it can.
 export const videoEncodingOf = async ({
   ffmpeg,
   file,

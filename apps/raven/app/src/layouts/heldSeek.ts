@@ -1,21 +1,21 @@
 import { SKIP_SECONDS } from '@/layouts/playerKit'
 import type { HeldSeek } from '@/layouts/remoteKeys'
 
-/** How often a hold moves the playhead along. */
+// How often a hold moves the playhead along.
 export const HOLD_TICK_MS = 200
 
-/** How long into a hold the playhead goes faster, and the seconds each tick carries it. */
+// How long into a hold the playhead goes faster, and the seconds each tick carries it.
 const HOLD_SPEEDS = [
   { after: 0, seconds: SKIP_SECONDS },
   { after: 2000, seconds: 30 },
   { after: 5000, seconds: 60 },
 ] as const
 
-/** The seconds one tick carries the playhead `heldMs` into a hold: faster the longer it is held. */
+// The seconds one tick carries the playhead `heldMs` into a hold: faster the longer it is held.
 export const holdStepOf = (heldMs: number): number =>
   HOLD_SPEEDS.reduce<number>((step, speed) => (heldMs >= speed.after ? speed.seconds : step), 0)
 
-/** A held left or right as it runs: which way, since when, and where it has carried the playhead. */
+// A held left or right as it runs: which way, since when, and where it has carried the playhead.
 export type Hold = { direction: HeldSeek['direction']; startedAt: number; at: number }
 
 export const HOLD_ACTIONS = { down: 'down', tick: 'tick', up: 'up' } as const

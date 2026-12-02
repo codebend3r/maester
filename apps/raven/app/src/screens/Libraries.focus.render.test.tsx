@@ -27,7 +27,7 @@ import {
 import { NATIVE_EVENTS } from '@/test/nativeEvents'
 import { renderScreen } from '@/test/renderScreen'
 
-/** Another library, which this screen lists. */
+// Another library, which this screen lists.
 const ARCHIVE = {
   ...SERIES,
   id: 3,
@@ -80,7 +80,7 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-/** The TV's list waits for the height left under the header, which jest never lays out. */
+// The TV's list waits for the height left under the header, which jest never lays out.
 const layOut = async () => {
   await screen.findByRole('header', { name: LIBRARIES_COPY.title })
   const layout = { nativeEvent: { layout: { x: 0, y: 0, width: 1920, height: 800 } } }

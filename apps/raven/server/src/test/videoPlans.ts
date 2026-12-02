@@ -9,7 +9,7 @@ import { SOFTWARE } from '@/ffmpeg/encoder'
 
 type CopyOfProps = Partial<Omit<CopyPlan, 'kind'>>
 
-/** A remux's copy of an H.264 picture, with what a test sets apart. */
+// A remux's copy of an H.264 picture, with what a test sets apart.
 export const copyOf = (over: CopyOfProps = {}): CopyPlan => ({
   kind: VIDEO_PLAN_KINDS.copy,
   videoCodec: VIDEO_CODECS.h264,
@@ -19,7 +19,7 @@ export const copyOf = (over: CopyOfProps = {}): CopyPlan => ({
 
 type TranscodeOfProps = Partial<Omit<TranscodePlan, 'kind'>>
 
-/** A software transcode of an H.264 picture at the default settings, with what a test sets apart. */
+// A software transcode of an H.264 picture at the default settings, with what a test sets apart.
 export const transcodeOf = (over: TranscodeOfProps = {}): TranscodePlan => ({
   kind: VIDEO_PLAN_KINDS.transcode,
   encoder: SOFTWARE,
@@ -33,6 +33,6 @@ export const transcodeOf = (over: TranscodeOfProps = {}): TranscodePlan => ({
   ...over,
 })
 
-/** The plain picture plan of `mode`. */
+// The plain picture plan of `mode`.
 export const pictureFor = (mode: StreamMode): PicturePlan =>
   mode === PLAYBACK_MODES.remux ? copyOf() : transcodeOf()

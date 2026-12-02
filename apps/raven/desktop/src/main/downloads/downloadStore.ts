@@ -30,10 +30,10 @@ import {
 } from '@/main/downloads/downloadState'
 import { JSON_READ_KINDS, readJsonFile, type JsonStore, type StateFs } from '@/main/stateStore'
 
-/** What version 1 kept pending, before a play belonged to an account. */
+// What version 1 kept pending, before a play belonged to an account.
 const isPendingV1 = object(PENDING_FIELDS)
 
-/** The reasons versions 1 and 2 failed a download for: `unauthorized` was read but never written. */
+// The reasons versions 1 and 2 failed a download for: `unauthorized` was read but never written.
 const V2_FAIL_REASONS = {
   noSpace: 'noSpace',
   changed: 'changed',
@@ -43,7 +43,7 @@ const V2_FAIL_REASONS = {
   other: 'other',
 } as const
 
-/** A status as versions 1 and 2 kept it: every failure carried a message, empty but for `other`. */
+// A status as versions 1 and 2 kept it: every failure carried a message, empty but for `other`.
 const isEntryStatusV2 = union(
   QUEUED,
   DOWNLOADING,
@@ -77,7 +77,7 @@ const isDownloadsV1 = object({
  */
 const isStoredDownloads = union(isDownloadsV1, isDownloadsV2, isDownloadsState)
 
-/** Version 1 noted no account, so what it kept pending goes to whoever is signed in, as it did. */
+// Version 1 noted no account, so what it kept pending goes to whoever is signed in, as it did.
 const sharedPending = ({ play, position, furthest, at }: Infer<typeof isPendingV1>): Pending => ({
   play,
   position,
@@ -148,7 +148,7 @@ export type DownloadsStore = JsonStore<DownloadsState>
 
 export const DOWNLOADS_DEBOUNCE_MS = 1000
 
-/** The downloads, and whether an unreadable `downloads.json` was set aside to load them empty. */
+// The downloads, and whether an unreadable `downloads.json` was set aside to load them empty.
 export type LoadedDownloads = { state: DownloadsState; wasSetAside: boolean }
 
 type LoadDownloadsProps = {

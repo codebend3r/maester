@@ -22,7 +22,7 @@ import type { ActiveServerStore } from '@/servers/activeServerStore'
 import { checkNewServer, openRead } from '@/servers/newServerCheck'
 import { appServerOf } from '@/servers/serverList'
 
-/** Who is signed in, as the account's calls need it: their token, their id and a new token once that one ends. */
+// Who is signed in, as the account's calls need it: their token, their id and a new token once that one ends.
 type AccountReader = {
   getState: () => {
     session: { accessToken: string; userId: string } | null
@@ -33,19 +33,19 @@ type AccountReader = {
 type AccountServersForProps = {
   servers: Pick<ActiveServerStore, 'getState'>
   session: AccountReader
-  /** A `fetch` that leaves the system's cookies alone, as every call of the app's does. */
+  // A `fetch` that leaves the system's cookies alone, as every call of the app's does.
   fetch: FetchLike
 }
 
-/** How a read of the account's list ended. */
+// How a read of the account's list ended.
 export const SYNC_OUTCOMES = {
-  /** The list is the account's, as its database has it now. */
+  // The list is the account's, as its database has it now.
   followed: 'followed',
-  /** Accounts are off on the home server, so home is the only server. */
+  // Accounts are off on the home server, so home is the only server.
   accountsOff: 'accountsOff',
-  /** No one is signed in, so the list stays as it was. */
+  // No one is signed in, so the list stays as it was.
   signedOut: 'signedOut',
-  /** Home or the database did not answer, so the list stays as it was. */
+  // Home or the database did not answer, so the list stays as it was.
   unreachable: 'unreachable',
 } as const
 
@@ -63,7 +63,7 @@ type RenameProps = { id: string; name: string }
 
 type WriteNameProps = RenameProps & { client: AccountDataClient }
 
-/** The code a TV shows, as the account's two calls about it take it. */
+// The code a TV shows, as the account's two calls about it take it.
 type DeviceCodeProps = Parameters<AccountDataClient['approveDeviceSignIn']>[0]
 
 /**
@@ -78,12 +78,12 @@ export const RENAME_OUTCOMES = {
 
 export type RenameOutcome = (typeof RENAME_OUTCOMES)[keyof typeof RENAME_OUTCOMES]
 
-/** Home's auth config as last read, and the database's client while accounts are on. */
+// Home's auth config as last read, and the database's client while accounts are on.
 type HomeConfig = { config: AuthConfig; client: AccountDataClient | null }
 
 type AccountList = { rows: AccountServer[]; names: ServerName[] }
 
-/** The account's servers and the names it gave the rest, or null when its database did not answer. */
+// The account's servers and the names it gave the rest, or null when its database did not answer.
 const readAccountList = async (client: AccountDataClient): Promise<AccountList | null> => {
   try {
     const [rows, names] = await Promise.all([client.listServers(), client.listServerNames()])
@@ -119,7 +119,7 @@ export const accountServersFor = ({ servers, session, fetch }: AccountServersFor
               supabaseUrl: body.supabaseUrl,
               publishableKey: body.publishableKey,
               accessToken: async () => session.getState().session?.accessToken ?? null,
-              /*
+              /**
                * An app opened after an hour away still holds its last token, which the database
                * refuses, and nothing asks for the servers or the pins again once the timer has
                * renewed it: the refused call renews it itself and goes again.
@@ -132,7 +132,7 @@ export const accountServersFor = ({ servers, session, fetch }: AccountServersFor
     return homeConfig
   }
 
-  /** The database's client, or null while accounts are off, home is out of reach or no one is signed in. */
+  // The database's client, or null while accounts are off, home is out of reach or no one is signed in.
   const accountData = async (): Promise<AccountDataClient | null> => {
     if (session.getState().session === null) return null
     return (await homeConfigNow())?.client ?? null
@@ -182,51 +182,51 @@ export const accountServersFor = ({ servers, session, fetch }: AccountServersFor
   return {
     sync,
 
-    /** The account's pins on every server, none while there is no account to ask. */
+    // The account's pins on every server, none while there is no account to ask.
     listPins: async (): Promise<LibraryPin[]> => (await accountData())?.listPins() ?? [],
 
-    /** Whether the account keeps pins of its own, or follows the owner's; false while there is no account to ask. */
+    // Whether the account keeps pins of its own, or follows the owner's; false while there is no account to ask.
     pinsAreCustom: async (): Promise<boolean> => (await accountData())?.pinsAreCustom() ?? false,
 
-    /** Writes the account's whole list of pins in its order; throws while there is no account to keep it. */
+    // Writes the account's whole list of pins in its order; throws while there is no account to keep it.
     setPins: async (pins: readonly LibraryPin[]): Promise<void> => {
       const client = await accountData()
       if (client === null) throw new Error('There is no account to keep the pins for.')
       await client.setPins({ pins })
     },
 
-    /** Puts the account back on the owner's pins; throws while there is no account to ask. */
+    // Puts the account back on the owner's pins; throws while there is no account to ask.
     resetPins: async (): Promise<void> => {
       const client = await accountData()
       if (client === null) throw new Error('There is no account to reset the pins for.')
       await client.resetPins()
     },
 
-    /** The account's username and picture, or null while there is no account to ask. */
+    // The account's username and picture, or null while there is no account to ask.
     readProfile: async (): Promise<Profile | null> => (await accountData())?.readProfile() ?? null,
 
-    /** Writes the parts of the account's profile `changes` names; throws while there is no account to keep it. */
+    // Writes the parts of the account's profile `changes` names; throws while there is no account to keep it.
     setProfile: async (changes: ProfileChanges): Promise<Profile> => {
       const client = await accountData()
       if (client === null) throw new Error('There is no account to keep the profile for.')
       return client.setProfile(changes)
     },
 
-    /** The device showing `code`, null for one no TV waits on; throws while there is no account to ask. */
+    // The device showing `code`, null for one no TV waits on; throws while there is no account to ask.
     deviceSignInRequest: async ({ code }: DeviceCodeProps): Promise<string | null> => {
       const client = await accountData()
       if (client === null) throw new Error('There is no account to ask about the code with.')
       return client.deviceSignInRequest({ code })
     },
 
-    /** Signs the TV showing `code` in as the account; false when the code no longer stands. */
+    // Signs the TV showing `code` in as the account; false when the code no longer stands.
     approveDeviceSignIn: async ({ code }: DeviceCodeProps): Promise<boolean> => {
       const client = await accountData()
       if (client === null) throw new Error('There is no account to sign the TV in as.')
       return client.approveDeviceSignIn({ code })
     },
 
-    /** Adds the server at `address` to the account, named after its address, and reads the list again. */
+    // Adds the server at `address` to the account, named after its address, and reads the list again.
     add: async (address: string): Promise<AddProblem | null> => {
       const client = await accountData()
       if (client === null) return ADD_PROBLEMS.signedOut
@@ -257,7 +257,7 @@ export const accountServersFor = ({ servers, session, fetch }: AccountServersFor
       return RENAME_OUTCOMES.renamed
     },
 
-    /** Takes a server off the account, and its pins with it; the one in use goes home first. */
+    // Takes a server off the account, and its pins with it; the one in use goes home first.
     remove: async (id: string): Promise<void> => {
       const client = await accountData()
       const rowId = rowIdOf(id)

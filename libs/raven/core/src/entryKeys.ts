@@ -7,7 +7,7 @@ import type {
   SeasonSummary,
 } from '@/contract'
 
-/** How a card names its entry, as `data-entry`: the jump strip and select mode find it by this. */
+// How a card names its entry, as `data-entry`: the jump strip and select mode find it by this.
 export const mediaEntryKey = (media: MediaItem): string => `media:${media.id}`
 export const showEntryKey = (show: ItemSummary): string => `show:${show.id}`
 export const seasonEntryKey = (season: Pick<SeasonSummary, 'id'>): string => `season:${season.id}`

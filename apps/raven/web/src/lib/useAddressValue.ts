@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router-dom'
 
 type AddressValue = [string | null, (next: string | null) => void]
 
-/** One of the address's search params, and a setter that drops it for null and keeps the rest. */
+// One of the address's search params, and a setter that drops it for null and keeps the rest.
 export const useAddressValue = (name: string): AddressValue => {
   const [searchParams, setSearchParams] = useSearchParams()
   const set = (next: string | null) =>

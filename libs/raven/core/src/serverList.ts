@@ -1,6 +1,6 @@
 import { cleanName } from '@/names'
 
-/** The most servers a client keeps on its list. */
+// The most servers a client keeps on its list.
 export const SERVERS_CAP = 20
 
 /**

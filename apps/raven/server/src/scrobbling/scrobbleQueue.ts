@@ -4,20 +4,20 @@ import { CLOCK, type Clock } from '@/clock'
 import { DatabaseService } from '@/db/database'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 
-/** A listen counts at half the track or this many seconds, whichever comes first. */
+// A listen counts at half the track or this many seconds, whichever comes first.
 const LISTEN_POINT_SECONDS = 240
 
-/** One listen waiting to go to one service for one account. */
+// One listen waiting to go to one service for one account.
 export type QueuedListen = {
   account: AccountKey
   service: ScrobbleService
   id: number
   mediaId: number
-  /** Unix seconds: when the listen began. */
+  // Unix seconds: when the listen began.
   listenedAt: number
-  /** How often sending it has failed. */
+  // How often sending it has failed.
   attempts: number
-  /** The MusicBrainz release its album was matched to, if any. */
+  // The MusicBrainz release its album was matched to, if any.
   releaseMbid: string | null
 }
 
@@ -26,7 +26,7 @@ type QueueKey = { account: AccountKey; service: ScrobbleService; id: number }
 type ScrobbleQueueNoteListenProps = {
   mediaId: number
   account: AccountKey
-  /** The services that can send now; a link to another waits for nothing. */
+  // The services that can send now; a link to another waits for nothing.
   services: readonly ScrobbleService[]
 }
 
@@ -59,7 +59,7 @@ export class ScrobbleQueue {
     return this.database.db
   }
 
-  /** Queues the play of `mediaId`; how many services it was queued for. */
+  // Queues the play of `mediaId`; how many services it was queued for.
   noteListen({ mediaId, account, services }: ScrobbleQueueNoteListenProps): number {
     const now = this.clock.now()
     return this.db
@@ -89,7 +89,7 @@ export class ScrobbleQueue {
       }).changes
   }
 
-  /** The listen for `service` due longest ago, or null with none due now. */
+  // The listen for `service` due longest ago, or null with none due now.
   nextDue({ service }: ScrobbleQueueNextDueProps): QueuedListen | null {
     const row = this.db
       .prepare<{ service: ScrobbleService; now: number }, DueRow>(
@@ -106,7 +106,7 @@ export class ScrobbleQueue {
     return { ...row, service: row.service }
   }
 
-  /** When the next listen for `service` falls due, in the clock's milliseconds; null with none waiting. */
+  // When the next listen for `service` falls due, in the clock's milliseconds; null with none waiting.
   nextAt({ service }: ScrobbleQueueNextAtProps): number | null {
     return (
       this.db
@@ -117,12 +117,12 @@ export class ScrobbleQueue {
     )
   }
 
-  /** Drops every listen begun before `seconds` (Unix), whatever service it waits for; how many went. */
+  // Drops every listen begun before `seconds` (Unix), whatever service it waits for; how many went.
   dropBefore({ seconds }: ScrobbleQueueDropBeforeProps): number {
     return this.db.prepare('DELETE FROM scrobble_queue WHERE listened_at < ?').run(seconds).changes
   }
 
-  /** A listen sent, or given up on. */
+  // A listen sent, or given up on.
   remove({ account, service, id }: ScrobbleQueueRemoveProps): void {
     this.db
       .prepare(
@@ -132,7 +132,7 @@ export class ScrobbleQueue {
       .run({ account, service, id })
   }
 
-  /** A listen that failed, to be tried again at `nextAt`. */
+  // A listen that failed, to be tried again at `nextAt`.
   retry({ account, service, id, attempts, nextAt }: ScrobbleQueueRetryProps): void {
     this.db
       .prepare(

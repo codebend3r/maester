@@ -30,7 +30,7 @@ import { api } from '@/lib/api'
 import { mediaQuery } from '@/lib/queries'
 import { useDesktop } from '@/stores/desktop'
 
-/** Why a title from the server is not playing: Raven plays them on mpv only. */
+// Why a title from the server is not playing: Raven plays them on mpv only.
 export const WATCH_COPY = {
   noEngine: "Raven's video engine did not start, so it cannot play this title.",
   engineStopped:
@@ -51,7 +51,7 @@ const TOO_SLOW = {
   message: WATCH_COPY.tooSlow,
 } as const satisfies DesktopReply
 
-/** The title main handed over, played from `resumeAt`; `load` changes for each new load of it. */
+// The title main handed over, played from `resumeAt`; `load` changes for each new load of it.
 type Held = { source: PlayerSource; resumeAt: number; load: number }
 
 /**
@@ -60,7 +60,7 @@ type Held = { source: PlayerSource; resumeAt: number; load: number }
  */
 type Relock = { at: number; after: number }
 
-/** Main's answer to `playTitle`, numbered, so a newer answer is told from the one it replaces. */
+// Main's answer to `playTitle`, numbered, so a newer answer is told from the one it replaces.
 type Answer = { reply: DesktopReply; count: number }
 
 /**
@@ -111,7 +111,7 @@ type UseLinkedNextProps = {
   handed: PlayerServices['title']['next']
 }
 
-/** The next title by id alone, as a play link names it: its label is read from the server. */
+// The next title by id alone, as a play link names it: its label is read from the server.
 const useLinkedNext = ({ next, handed }: UseLinkedNextProps): PlayerServices['title']['next'] => {
   const [first, ...rest] = next
   const isNeeded = handed === null && first !== undefined
@@ -124,14 +124,14 @@ const useLinkedNext = ({ next, handed }: UseLinkedNextProps): PlayerServices['ti
   }
 }
 
-/** Whether the player has a title from main to play, or a line to show while it has none. */
+// Whether the player has a title from main to play, or a line to show while it has none.
 const VIEW_KINDS = { playing: 'playing', message: 'message' } as const
 
 type ViewKind = (typeof VIEW_KINDS)[keyof typeof VIEW_KINDS]
 
 type TitleMessageOfProps = { isError: boolean; isFetching: boolean; reply: DesktopReply | null }
 
-/** What the page says while it holds no title: null while main is still answering. */
+// What the page says while it holds no title: null while main is still answering.
 const titleMessageOf = ({ isError, isFetching, reply }: TitleMessageOfProps): string | null => {
   if (isError) return WATCH_COPY.unreadable
   if (reply === null || reply.type === DESKTOP_REPLIES.title || isFetching) return null
@@ -202,7 +202,7 @@ const WatchTitle = ({
 }: WatchTitleProps) => {
   const { client, menu } = useDesktop()
   const { search } = useLocation()
-  /*
+  /**
    * Where to start and what follows, read once per title, so a later read of the video (its
    * position moving, a favourite) never asks main again: the address a play link opened says
    * them, else the page that opened it.
@@ -319,7 +319,7 @@ const WatchTitle = ({
 
 type EngineMessageOfProps = { chosen: Chosen | null; isLost: boolean }
 
-/** Why mpv cannot play the title, or null while main is still choosing the engine. */
+// Why mpv cannot play the title, or null while main is still choosing the engine.
 const engineMessageOf = ({ chosen, isLost }: EngineMessageOfProps): string | null => {
   if (chosen === null) return null
   // mpv stopped under this title, or under one before it: either way it is gone until a relaunch.

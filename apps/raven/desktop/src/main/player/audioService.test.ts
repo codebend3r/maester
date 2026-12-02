@@ -37,7 +37,7 @@ const targetOf = (mediaId: number): ServerTarget => ({
   relay: { loadId: String(mediaId), base: `${BASE}/secret-${mediaId}` },
 })
 
-/** Track 404 is on no server; a downloaded one plays its file; every other id resolves through the fake relay. */
+// Track 404 is on no server; a downloaded one plays its file; every other id resolves through the fake relay.
 const GONE = 404
 const fileOf = (mediaId: number) => `/Users/me/raven/downloads/${mediaId}/media.flac`
 const GONE_MESSAGE = 'This title is not on Vhagar any more.'
@@ -112,19 +112,19 @@ const LOAD = {
   kbps: null,
 } as const
 
-/** Queues `mediaId` at level 1 from its file, or clears what is queued for null. */
+// Queues `mediaId` at level 1 from its file, or clears what is queued for null.
 const queueOf = (mediaId: number | null) =>
   ({
     type: AUDIO_COMMANDS.queueNext,
     next: mediaId === null ? null : { mediaId, level: 1, kbps: null },
   }) as const
 
-/** The `af` of a track left as it is: the meter alone. */
+// The `af` of a track left as it is: the meter alone.
 const METER_ONLY = `@${MPV_FILTER_LABELS.meter}:lavfi=[${METER_FILTERS}]`
 
 type LoadfileOfProps = { mediaId: number; mode: string; start: number; filter?: string }
 
-/** A `loadfile` as the fake logs it, its `af` quoted with mpv's byte count. */
+// A `loadfile` as the fake logs it, its `af` quoted with mpv's byte count.
 const loadfileOf = ({ mediaId, mode, start, filter = METER_ONLY }: LoadfileOfProps) =>
   `loadfile ${BASE}/secret-${mediaId}/file ${mode} -1 start=${start},stream-lavf-o=%37%max_redirects=0,reconnect_delay_max=3,network-timeout=15,replaygain=no,af=%${filter.length}%${filter}`
 

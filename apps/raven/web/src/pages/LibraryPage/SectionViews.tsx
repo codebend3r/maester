@@ -16,7 +16,7 @@ import { NotMatchedSection } from '@/pages/LibraryPage/sections/NotMatchedSectio
 import { SagasSection } from '@/pages/LibraryPage/sections/SagasSection'
 import type { SectionProps } from '@/pages/LibraryPage/sections/sectionParts'
 
-/** Each tab's content. */
+// Each tab's content.
 const SECTION_VIEWS = {
   [LIBRARY_SECTIONS.all]: AllSection,
   [LIBRARY_SECTIONS.albums]: AlbumsSection,
@@ -34,7 +34,7 @@ const SECTION_VIEWS = {
 
 type SectionViewProps = SectionProps & { section: LibrarySection }
 
-/** The open tab's content. */
+// The open tab's content.
 export const SectionView = ({ library, section }: SectionViewProps) => {
   const View = SECTION_VIEWS[section]
   return <View library={library} />

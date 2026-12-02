@@ -37,12 +37,12 @@ import {
 import { downloadsDirFor, fits, readSpace, type SpaceFs } from '@/main/downloads/space'
 import { loggable, type ServerCalls } from '@/main/servers/serverCalls'
 
-/** How long main holds an expanded link for the page to answer. */
+// How long main holds an expanded link for the page to answer.
 export const ASK_TTL_MS = 600_000
 
 type DownloadAsksDeps = {
   store: DownloadsStore
-  /** The server in use, whose id a new download is filed under. */
+  // The server in use, whose id a new download is filed under.
   server: ServerInUse
   calls: Pick<ServerCalls, 'call'>
   userData: string
@@ -51,11 +51,11 @@ type DownloadAsksDeps = {
   newId: () => string
   send: (event: DesktopEvent) => void
   warn: (message: string) => void
-  /** Applies a change to the downloads, so the page hears it. */
+  // Applies a change to the downloads, so the page hears it.
   change: (apply: (state: DownloadsState) => DownloadsState) => void
-  /** The downloads as the page reads them, which a confirmation answers. */
+  // The downloads as the page reads them, which a confirmation answers.
   list: () => DesktopReply
-  /** Whether the page is signed in to the server, so main has an account to ask with. */
+  // Whether the page is signed in to the server, so main has an account to ask with.
   isSignedIn: () => boolean
 }
 
@@ -72,11 +72,11 @@ export type DownloadAsks = {
   retryAsk: (input: RetryAskProps) => Promise<DesktopReply>
   confirm: (input: ConfirmProps) => Promise<DesktopReply>
   decline: (input: DeclineProps) => DesktopReply
-  /** Drops every held ask. */
+  // Drops every held ask.
   clear: () => void
 }
 
-/** A link main has expanded, waiting on the page's answer. */
+// A link main has expanded, waiting on the page's answer.
 type HeldAsk = { target: DownloadTarget; expansion: Expansion; at: number }
 
 type ReadyExpansion = Extract<Expansion, { ok: true }>
@@ -128,7 +128,7 @@ const entryOf = ({
   track: file.track,
 })
 
-/** The asks a download link raises: expanded, held for the page's answer, then queued or dropped. */
+// The asks a download link raises: expanded, held for the page's answer, then queued or dropped.
 export const createDownloadAsks = (deps: DownloadAsksDeps): DownloadAsks => {
   const { store, server, now, change } = deps
   const asks = new Map<string, HeldAsk>()
@@ -162,7 +162,7 @@ export const createDownloadAsks = (deps: DownloadAsksDeps): DownloadAsks => {
     }
   }
 
-  /** The ask's status, or why there is no ask to hold. */
+  // The ask's status, or why there is no ask to hold.
   const statusOf = async (expansion: Expansion): Promise<AskStatus> => {
     if (expansion.ok) {
       const unstorable = expansion.files.find((file) => !isStorable(file))
@@ -210,7 +210,7 @@ export const createDownloadAsks = (deps: DownloadAsksDeps): DownloadAsks => {
     target: DownloadTarget
   }
 
-  /** Holds the ask until the page signs in; a confirmation meanwhile is refused with why. */
+  // Holds the ask until the page signs in; a confirmation meanwhile is refused with why.
   const holdForAccount = ({ askId, target }: HoldForAccountProps): DesktopReply => {
     const expansion: Expansion = {
       ok: false,
@@ -226,7 +226,7 @@ export const createDownloadAsks = (deps: DownloadAsksDeps): DownloadAsks => {
     target: DownloadTarget
   }
 
-  /** Expands `target` and holds it under `askId`; a refusal holds nothing, so a retry of it is gone. */
+  // Expands `target` and holds it under `askId`; a refusal holds nothing, so a retry of it is gone.
   const expandUnder = async ({ askId, target }: ExpandUnderProps): Promise<DesktopReply> => {
     // Main lists the files with the page's account, so a page signed out signs in first.
     if (!deps.isSignedIn()) return holdForAccount({ askId, target })

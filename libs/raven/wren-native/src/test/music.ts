@@ -57,7 +57,7 @@ export {
   trackFor,
 } from '@raven/wren/testing'
 
-/** The signed-in listener every screen test starts as. */
+// The signed-in listener every screen test starts as.
 export const LISTENER = {
   accessToken: 'access',
   refreshToken: 'refresh',
@@ -80,7 +80,7 @@ type ArtistBackgroundProps = { artistId: number; key: string | null }
 
 type TrackFavouriteProps = { id: number; favourite: boolean }
 
-/** The signed-in listener as raven knows them: approved, and not its owner. */
+// The signed-in listener as raven knows them: approved, and not its owner.
 export const LISTENER_ACCOUNT: Account = {
   id: LISTENER.userId,
   email: LISTENER.email,
@@ -88,7 +88,7 @@ export const LISTENER_ACCOUNT: Account = {
   isOwner: false,
 }
 
-/** The pictures an owner may pick from for Radiohead's background, the second one worn. */
+// The pictures an owner may pick from for Radiohead's background, the second one worn.
 export const RADIOHEAD_BACKGROUNDS: ArtistBackgrounds = {
   options: [
     { key: 'a1b2c3d4e5f6', kind: ARTIST_BACKGROUND_KINDS.photo },
@@ -97,16 +97,16 @@ export const RADIOHEAD_BACKGROUNDS: ArtistBackgrounds = {
   chosen: '0f9e8d7c6b5a',
 }
 
-/** What `jest.fn` takes: a function to mock. */
+// What `jest.fn` takes: a function to mock.
 type Mockable = NonNullable<Parameters<typeof jest.fn>[0]>
 
-/*
+/**
  * `jest.fn`, typed through `@jest/globals`' own `jest.Mock`, so the built declarations name the
  * mocks without reaching into jest-mock, which this package does not depend on.
  */
 const mockOf = <T extends Mockable>(implementation: T): jest.Mock<T> => jest.fn(implementation)
 
-/** raven's own address builders, which ask the network nothing. */
+// raven's own address builders, which ask the network nothing.
 const addresses = createApiClient({
   baseUrl: 'https://raven.example',
   fetch: () => new Promise(() => undefined),

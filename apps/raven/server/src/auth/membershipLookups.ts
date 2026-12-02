@@ -5,12 +5,12 @@ import { AUTH_ENCODINGS } from '@/auth/accessToken'
 import { AuthBackend } from '@/auth/authBackend'
 
 export const MEMBERSHIP_TTL = Symbol('MEMBERSHIP_TTL')
-/** How long a membership answer is reused (D2); a change in the database shows within this long. */
+// How long a membership answer is reused (D2); a change in the database shows within this long.
 export const MEMBERSHIP_TTL_MS = 5_000
-/** How many tokens' answers are held at once; past it the oldest go first. */
+// How many tokens' answers are held at once; past it the oldest go first.
 export const MAX_LOOKUPS = 4096
 
-/** A lookup: when it began, its answer, and whose membership it found once it has (null for none). */
+// A lookup: when it began, its answer, and whose membership it found once it has (null for none).
 type Entry = {
   startedAt: number
   result: Promise<Account | null>
@@ -80,7 +80,7 @@ export class MembershipLookups {
     return age >= 0 && age < this.ttlMs
   }
 
-  /** Notes whose membership the lookup found, or drops it once it fails, so a failure is never reused. */
+  // Notes whose membership the lookup found, or drops it once it fails, so a failure is never reused.
   private async settle({ key, entry }: MembershipLookupsSettleProps): Promise<void> {
     try {
       const account = await entry.result
@@ -90,7 +90,7 @@ export class MembershipLookups {
     }
   }
 
-  /** The backend's answer, a failure thrown before it returns a promise included, as a promise. */
+  // The backend's answer, a failure thrown before it returns a promise included, as a promise.
   private async ask({ token }: MembershipLookupsAskProps): Promise<Account | null> {
     return this.backend.current({ token })
   }

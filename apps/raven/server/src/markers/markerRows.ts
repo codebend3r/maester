@@ -8,23 +8,23 @@ import {
 } from '@raven/core'
 import type Sqlite from 'better-sqlite3'
 
-/** Where a file stands in detection: waiting, analysed (markers found or not), or failed. */
+// Where a file stands in detection: waiting, analysed (markers found or not), or failed.
 export const MARKER_STATES = {
   pending: 'pending',
   done: 'done',
   failed: 'failed',
 } as const
 
-/** The sources strongest first, as `MARKER_SOURCES` lists them. */
+// The sources strongest first, as `MARKER_SOURCES` lists them.
 const STRENGTH: readonly MarkerSource[] = Object.values(MARKER_SOURCES)
 
 type ReplacesProps = { offered: MarkerSource; held: MarkerSource }
 
-/** Whether a marker from `offered` takes the place of one from `held`: as strong or stronger, and never over an admin's own. */
+// Whether a marker from `offered` takes the place of one from `held`: as strong or stronger, and never over an admin's own.
 const replaces = ({ offered, held }: ReplacesProps): boolean =>
   held !== MARKER_SOURCES.manual && STRENGTH.indexOf(offered) <= STRENGTH.indexOf(held)
 
-/** Of the markers offered for one kind in turn, the one `offerMarkers` would keep. */
+// Of the markers offered for one kind in turn, the one `offerMarkers` would keep.
 export const strongest = (markers: readonly Marker[]): Marker | null =>
   markers.reduce<Marker | null>(
     (best, marker) =>
@@ -39,7 +39,7 @@ type WouldTakeProps = {
   source: MarkerSource
 }
 
-/** Whether a marker of `kind` from `source` would be stored over what the file holds. */
+// Whether a marker of `kind` from `source` would be stored over what the file holds.
 export const wouldTake = ({ db, mediaId, kind, source }: WouldTakeProps): boolean => {
   const stored =
     db
@@ -93,7 +93,7 @@ export const offerMarkers = ({
 
 type ForgetDetectedMarkersProps = { db: Sqlite.Database; mediaId: number }
 
-/** Drops what a file's chapters and the detectors said, for a file replaced on disk; an admin's own stay. */
+// Drops what a file's chapters and the detectors said, for a file replaced on disk; an admin's own stay.
 export const forgetDetectedMarkers = ({ db, mediaId }: ForgetDetectedMarkersProps): void => {
   db.prepare('DELETE FROM media_markers WHERE media_id = ? AND source <> ?').run(
     mediaId,
@@ -103,10 +103,10 @@ export const forgetDetectedMarkers = ({ db, mediaId }: ForgetDetectedMarkersProp
 
 type ReadMarkersProps = { db: Sqlite.Database; mediaId: number }
 
-/** A file's stored intro and credits, each null when none was found. */
+// A file's stored intro and credits, each null when none was found.
 export type StoredMarkers = { intro: Marker | null; credits: Marker | null }
 
-/** The file's intro and credits, each null when none is stored or the stored one no longer reads. */
+// The file's intro and credits, each null when none is stored or the stored one no longer reads.
 export const readMarkers = ({ db, mediaId }: ReadMarkersProps): StoredMarkers => {
   const markers = db
     .prepare<[number], MarkerRow>(

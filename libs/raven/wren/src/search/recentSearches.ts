@@ -12,16 +12,16 @@ import {
 
 import { SEARCH_COPY } from '@/copy/screens'
 
-/** The key the recent searches are stored under on the device. */
+// The key the recent searches are stored under on the device.
 export const RECENT_SEARCHES_KEY = 'wren.recentSearches'
 
-/** How many recent searches Search keeps, the newest first. */
+// How many recent searches Search keeps, the newest first.
 export const RECENT_SEARCHES_KEPT = 10
 
-/** What a recent search was: words searched for, or an artist or an album a search opened. */
+// What a recent search was: words searched for, or an artist or an album a search opened.
 export const RECENT_KINDS = { query: 'query', artist: 'artist', album: 'album' } as const
 
-/** A recent search as it is kept: words that are not blank, or an artist or an album by id. */
+// A recent search as it is kept: words that are not blank, or an artist or an album by id.
 const isRecentSearch = tagged({
   tag: 'kind',
   variants: {
@@ -33,14 +33,14 @@ const isRecentSearch = tagged({
 
 export type RecentSearch = Infer<typeof isRecentSearch>
 
-/** A recent search that opens a page when pressed: an artist or an album, by id. */
+// A recent search that opens a page when pressed: an artist or an album, by id.
 export type RecentPage = Exclude<RecentSearch, { kind: typeof RECENT_KINDS.query }>
 
-/** Whether a press on a recent search opens its page, an artist's or an album's; words are searched again instead. */
+// Whether a press on a recent search opens its page, an artist's or an album's; words are searched again instead.
 export const isRecentPage = (recent: RecentSearch): recent is RecentPage =>
   recent.kind !== RECENT_KINDS.query
 
-/** A recent search's identity, so the same one searched again moves to the top rather than twice. */
+// A recent search's identity, so the same one searched again moves to the top rather than twice.
 export const recentKeyOf = (recent: RecentSearch): string => {
   switch (recent.kind) {
     case RECENT_KINDS.query:
@@ -55,7 +55,7 @@ export const recentKeyOf = (recent: RecentSearch): string => {
   }
 }
 
-/** The recent searches kept, each once, newest first, at most `RECENT_SEARCHES_KEPT`. */
+// The recent searches kept, each once, newest first, at most `RECENT_SEARCHES_KEPT`.
 const keptOf = (recents: readonly RecentSearch[]): RecentSearch[] =>
   recents
     .filter(
@@ -64,7 +64,7 @@ const keptOf = (recents: readonly RecentSearch[]): RecentSearch[] =>
     )
     .slice(0, RECENT_SEARCHES_KEPT)
 
-/** What was read back: every entry that is a recent search, the rest dropped. */
+// What was read back: every entry that is a recent search, the rest dropped.
 export const recentSearchesOf = (saved: unknown): RecentSearch[] => {
   const entries = isRecord(saved) && Array.isArray(saved.recents) ? saved.recents : []
   return keptOf(entries.filter(isRecentSearch))
@@ -81,17 +81,17 @@ export const withRecent = ({ recents, recent }: WithRecentProps): RecentSearch[]
 
 type WithoutRecentProps = { recents: readonly RecentSearch[]; key: string }
 
-/** The list with the search of that key (`recentKeyOf`) forgotten. */
+// The list with the search of that key (`recentKeyOf`) forgotten.
 export const withoutRecent = ({ recents, key }: WithoutRecentProps): RecentSearch[] =>
   recents.filter((recent) => recentKeyOf(recent) !== key)
 
 type MergedRecentsOfProps = { current: readonly RecentSearch[]; saved: unknown }
 
-/** What was searched before the saved list was read, on top of what was read. */
+// What was searched before the saved list was read, on top of what was read.
 export const mergedRecentsOf = ({ current, saved }: MergedRecentsOfProps): RecentSearch[] =>
   keptOf([...current, ...recentSearchesOf(saved)])
 
-/** An album a search opened, as it is remembered. */
+// An album a search opened, as it is remembered.
 export const recentOfAlbum = (album: AlbumSummary): RecentSearch => ({
   kind: RECENT_KINDS.album,
   id: album.id,
@@ -99,17 +99,17 @@ export const recentOfAlbum = (album: AlbumSummary): RecentSearch => ({
   artists: artistNames(album),
 })
 
-/** An artist a search opened, as it is remembered. */
+// An artist a search opened, as it is remembered.
 export const recentOfArtist = (artist: Artist): RecentSearch => ({
   kind: RECENT_KINDS.artist,
   id: artist.id,
   name: artist.name,
 })
 
-/** What a recent search shows: its name and what it was. */
+// What a recent search shows: its name and what it was.
 type RecentText = { name: string; line: string }
 
-/** A recent search as its row reads: the words, the artist or the album, and which of them it is. */
+// A recent search as its row reads: the words, the artist or the album, and which of them it is.
 export const recentTextOf = (recent: RecentSearch): RecentText => {
   switch (recent.kind) {
     case RECENT_KINDS.query:

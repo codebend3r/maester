@@ -6,7 +6,7 @@ import {
 } from '@raven/core'
 import { SIGN_IN_COPY } from '@/copy/screens'
 
-/*
+/**
  * What each sign-in error says in Wren; a refusal says the service's or the server's own words.
  * `full` and `notAdded` are of the phone's server list, which the web has none of and never says.
  */
@@ -18,7 +18,7 @@ const SIGN_IN_ERROR_COPY = {
   [SIGN_IN_ERRORS.notAdded]: SIGN_IN_COPY.notAdded,
 } as const satisfies SignInErrorCopy
 
-/** What sign-in says went wrong: the banner over the button and each field's own line. */
+// What sign-in says went wrong: the banner over the button and each field's own line.
 type SignInErrors = {
   banner: string | null
   email: string | null

@@ -46,7 +46,7 @@ describe('ScrobbleSender', () => {
 
   type WiredProps = { lastFmKeys?: LastFmKeys | null }
 
-  /** Everything the sender is wired with, over the test's database, clock and fakes. */
+  // Everything the sender is wired with, over the test's database, clock and fakes.
   const wired = ({ lastFmKeys = FAKE_LASTFM_KEYS }: WiredProps = {}) => {
     const db = database.get()
     const { music } = musicLibrary(db)
@@ -97,7 +97,7 @@ describe('ScrobbleSender', () => {
 
   afterEach(() => database.close())
 
-  /** Links both services for `account`, as the routes do once each has said yes. */
+  // Links both services for `account`, as the routes do once each has said yes.
   const linkBoth = async ({ links, lastFm }: ReturnType<typeof wired>) => {
     links.save({
       account,

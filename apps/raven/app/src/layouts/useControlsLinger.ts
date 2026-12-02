@@ -4,7 +4,7 @@ import { Animated } from 'react-native'
 
 import { useReduceMotion } from '@/stores/reduceMotion'
 
-/** How long the controls take to fade, where motion is allowed. */
+// How long the controls take to fade, where motion is allowed.
 const FADE_MS = 200
 
 type UseFadeProps = { isVisible: boolean; isReduced: boolean }
@@ -38,7 +38,7 @@ type UseControlsLingerProps = {
    * TV's whenever there is a video to show, paused or playing.
    */
   canFade: boolean
-  /** Whether something holds them up while it plays, as a picker's open list or Skip intro's first seconds do; a hold brings them back. */
+  // Whether something holds them up while it plays, as a picker's open list or Skip intro's first seconds do; a hold brings them back.
   isHeld?: boolean
 }
 

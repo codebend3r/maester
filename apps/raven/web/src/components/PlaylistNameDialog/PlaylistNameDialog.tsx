@@ -7,20 +7,20 @@ import { COMMON_COPY } from '@/lib/copy'
 import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
 
 type PlaylistNameDialogProps = {
-  /** The dialog's heading: "New playlist", "Rename playlist". */
+  // The dialog's heading: "New playlist", "Rename playlist".
   title: string
-  /** What the field holds as it opens: '' for a new playlist, the name for a rename. */
+  // What the field holds as it opens: '' for a new playlist, the name for a rename.
   initialName: string
-  /** What the button that saves says. */
+  // What the button that saves says.
   submitLabel: string
   isPending: boolean
-  /** Why the server refused the last try; null for none. */
+  // Why the server refused the last try; null for none.
   error: Error | null
   onSubmit: (name: string) => void
   onClose: () => void
 }
 
-/** A playlist's name, asked for as one is made or renamed; a name of only spaces saves nothing. */
+// A playlist's name, asked for as one is made or renamed; a name of only spaces saves nothing.
 export const PlaylistNameDialog = ({
   title,
   initialName,

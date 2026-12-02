@@ -2,15 +2,15 @@ import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { notedTopIndex } from '@/lib/useScrollReset'
 
-/** How many of a list's cards draw before its page shows: more than the widest screen holds at once. */
+// How many of a list's cards draw before its page shows: more than the widest screen holds at once.
 const FIRST_CARDS = 60
 
-/** How many more draw each frame after, few enough that no frame waits long on them. */
+// How many more draw each frame after, few enough that no frame waits long on them.
 const CARDS_PER_FRAME = 120
 
 type UseDrawnFirstProps<Item> = {
   items: readonly Item[]
-  /** How many draw first, when a list shows fewer at once than a grid: a shelf's one row. */
+  // How many draw first, when a list shows fewer at once than a grid: a shelf's one row.
   first?: number
 }
 

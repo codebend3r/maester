@@ -98,7 +98,7 @@ const fakeSource = ({ provider, answer, limit = 100, hasKey = true }: FakeSource
     },
     lookUp,
   }
-  /** Holds every call from now until the returned function lets them go. */
+  // Holds every call from now until the returned function lets them go.
   const hold = (): (() => void) => {
     const gate = { open: () => {} }
     state.until = new Promise<void>((resolve) => {
@@ -121,10 +121,10 @@ const OMDB_OFF = () => fakeSource({ provider: 'omdb', answer: () => [], hasKey: 
 
 const MDBLIST_OFF = () => fakeSource({ provider: 'mdblist', answer: () => [], hasKey: false })
 
-/** TMDB's own score for any title, as a Refresh fetches it beside the others. */
+// TMDB's own score for any title, as a Refresh fetches it beside the others.
 const tmdbAnswering = () => vi.fn<TmdbClient['score']>(async () => ({ value: 7.5, votes: 40 }))
 
-/** The TMDB ids a source was asked about, in order. */
+// The TMDB ids a source was asked about, in order.
 const askedFor = (lookUp: ReturnType<typeof fakeSource>['lookUp']): string[] =>
   lookUp.mock.calls.map(([title]) => title.tmdbId)
 
@@ -198,7 +198,7 @@ describe('the score sweep', () => {
         "SELECT value FROM ratings WHERE item_id = ? AND source = 'tmdb'",
       )
       .get(itemId)?.value ?? null
-  /** A library holding `itemIds`, each in a file of its own. */
+  // A library holding `itemIds`, each in a file of its own.
   const libraryHolding = (itemIds: number[]): number => {
     const libraries = new LibrariesRepository(database.get())
     const index = new MediaIndex(database.get())
@@ -221,7 +221,7 @@ describe('the score sweep', () => {
     )
     return id
   }
-  /** A library holding `itemIds` whose ratings update asked for each of them now, as `RatingsRefresh.start` leaves it. */
+  // A library holding `itemIds` whose ratings update asked for each of them now, as `RatingsRefresh.start` leaves it.
   const refresh = (itemIds: number[]): number => {
     const id = libraryHolding(itemIds)
     const { db } = database.get()
@@ -240,12 +240,12 @@ describe('the score sweep', () => {
     )
     return startedAt == null && finishedAt != null
   }
-  /** Fake timers from 09:00 UTC, or `at`, so pauses read in whole times. */
+  // Fake timers from 09:00 UTC, or `at`, so pauses read in whole times.
   const fakeClock = (at = '2026-10-17T09:00:00.000Z'): void => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     vi.setSystemTime(new Date(at))
   }
-  /** How long from now until a second before `iso`. */
+  // How long from now until a second before `iso`.
   const untilJustBefore = (iso: string): number => Date.parse(iso) - Date.now() - 1000
   const MIDNIGHT = '2026-10-18T00:01:00.000Z'
 

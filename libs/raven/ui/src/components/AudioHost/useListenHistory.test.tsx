@@ -30,7 +30,7 @@ type Heard = {
   reported: { id: number; position: number }[]
 }
 
-/** An API that numbers each listen it starts and writes down every report. */
+// An API that numbers each listen it starts and writes down every report.
 const apiHearing = (heard: Heard): ApiClient => {
   const api = createApiClient({ fetch: () => new Promise(() => undefined) })
   spyOn(api, 'startListen').mockImplementation(async (started) => {

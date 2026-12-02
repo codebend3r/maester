@@ -1,7 +1,7 @@
 import { HTTP_METHODS } from '@raven/core'
 import { TICKET_OUTCOMES, type TicketOutcome } from '@/main/servers/accountTickets'
 
-/** The only methods the relay forwards. */
+// The only methods the relay forwards.
 export const RELAY_METHODS = { get: HTTP_METHODS.get, head: HTTP_METHODS.head } as const
 export type RelayMethod = (typeof RELAY_METHODS)[keyof typeof RELAY_METHODS]
 
@@ -27,15 +27,15 @@ export type UpstreamFetch = (input: UpstreamFetchProps) => Promise<{
 
 export type Upstream = Awaited<ReturnType<UpstreamFetch>>
 
-/** A request of the relay's, its path taken from the load's origins as they stand. */
+// A request of the relay's, its path taken from the load's origins as they stand.
 export type RelayRequest = Omit<UpstreamFetchProps, 'url'> & { path: string }
 
 export type TicketFailure = Exclude<TicketOutcome, { kind: typeof TICKET_OUTCOMES.ticket }>
 
-/** What the relay fetched for a request: the upstream's answer, or why no ticket was minted. */
+// What the relay fetched for a request: the upstream's answer, or why no ticket was minted.
 export type Fetched = { kind: typeof TICKET_OUTCOMES.ticket; upstream: Upstream } | TicketFailure
 
-/** Lets go of an answer's body unread. */
+// Lets go of an answer's body unread.
 export const discard = async (upstream: Upstream): Promise<void> => {
   if (upstream.body === null) return
   await upstream.body.cancel().catch(() => undefined)

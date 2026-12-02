@@ -106,22 +106,22 @@ export type MediaPlace = Pick<PlayNetwork, 'remote'> & {
 }
 
 export type OriginPicks = {
-  /** The origin a server's media is fetched from: the pick, or the server's own address when none answers. */
+  // The origin a server's media is fetched from: the pick, or the server's own address when none answers.
   originOf: () => Promise<string>
-  /** The same pick as `originOf`, with the origin it is and the server's word on remote play. */
+  // The same pick as `originOf`, with the origin it is and the server's word on remote play.
   placeOf: () => Promise<MediaPlace>
-  /** Lets go of the server's pick, so the next ask probes again: its origin went away, or the network moved. */
+  // Lets go of the server's pick, so the next ask probes again: its origin went away, or the network moved.
   forget: () => void
 }
 
 type CreateOriginPicksProps = {
-  /** The server in use, whose own address stands in when no origin answers. */
+  // The server in use, whose own address stands in when no origin answers.
   server: Pick<ServerInUse, 'current'>
   calls: Pick<ServerCalls, 'call'>
   probe: ProbeFetch
-  /** Times the probes in monotonic milliseconds, so a wall clock that jumps never skews one. */
+  // Times the probes in monotonic milliseconds, so a wall clock that jumps never skews one.
   probeClock: () => number
-  /** The wall clock a pick ages by. */
+  // The wall clock a pick ages by.
   now: () => number
   warn: (message: string) => void
 }
@@ -152,10 +152,10 @@ export const createOriginPicks = ({
 }: CreateOriginPicksProps): OriginPicks => {
   let held: Held | null = null
 
-  /** A log line never fails a pick. */
+  // A log line never fails a pick.
   const safeWarn = quietly(warn)
 
-  /** Never rejects: a pick is shared, so a rejected one would fail every ask that shares it. */
+  // Never rejects: a pick is shared, so a rejected one would fail every ask that shares it.
   const pickFor = async (): Promise<Picked> => {
     const reply = await calls.call({ call: { name: CALL_NAMES.getMediaOrigins } }).catch(() => null)
     const body =

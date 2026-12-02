@@ -6,7 +6,7 @@ export type Import =
   | { kind: typeof IMPORT_KINDS.bound; symbol: string; library: string }
   | { kind: typeof IMPORT_KINDS.lookup; symbol: string }
 
-/*
+/**
  * `nm -um` prints every undefined symbol with the library it binds to, or marks it
  * "dynamically looked up" when the link was told to leave it unresolved.
  */
@@ -31,24 +31,24 @@ export const parseImports = ({ listing }: ParseImportsProps): Import[] =>
 
 type ParseDefinitionsProps = { listing: string }
 
-/** Names from `nm -jU`, one per line; Swift and Objective-C names can hold spaces. */
+// Names from `nm -jU`, one per line; Swift and Objective-C names can hold spaces.
 export const parseDefinitions = ({ listing }: ParseDefinitionsProps) =>
   new Set(listing.split('\n').filter((line) => line !== ''))
 
 type LibraryNameProps = { installName: string }
 
-/** The short name nm prints in "(from ...)": the leaf of the install name up to its first dot. */
+// The short name nm prints in "(from ...)": the leaf of the install name up to its first dot.
 export const libraryName = ({ installName }: LibraryNameProps) =>
   basename(installName).split('.')[0] ?? installName
 
 type Policy = {
-  /** Symbol prefixes the host process provides at load time. */
+  // Symbol prefixes the host process provides at load time.
   lookups: readonly string[]
-  /** Symbols the file must define. */
+  // Symbols the file must define.
   defines: readonly string[]
 }
 
-/*
+/**
  * libplacebo's shader compiler entry points: pl_glslang_init calls the first and
  * pl_glslang_compile the second. Both were null in the libmpv whose window surface crashed.
  */
@@ -57,7 +57,7 @@ const glslangEntryPoints = ['__ZN7glslang17InitializeProcessEv', '__Z19GetDefaul
 const symbolPolicies = {
   'lib/libMoltenVK.dylib': { lookups: [], defines: [] },
   'lib/libmpv.2.dylib': { lookups: [], defines: glslangEntryPoints },
-  /*
+  /**
    * An N-API addon links with `-undefined dynamic_lookup`; Node or Electron supplies N-API,
    * and libuv for the handle that finishes exit cleanup on the loop thread.
    */

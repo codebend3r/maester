@@ -69,7 +69,7 @@ const usePinUnlock = ({ api, onUnlocked }: UsePinUnlockProps) => {
 export type LockedLibraryProps = {
   session: AppQueries
   library: LibraryRecord
-  /** Whether this account may enter the PIN: the owner, on a raven with a PIN set. */
+  // Whether this account may enter the PIN: the owner, on a raven with a PIN set.
   canUnlock: boolean
 }
 

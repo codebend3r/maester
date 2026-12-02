@@ -17,7 +17,7 @@ import {
 import { errorText } from '@/main/log/errorText'
 import { quietly } from '@/main/log/quietly'
 
-/** The log line the packaged smoke waits for: the page has somewhere to load from. */
+// The log line the packaged smoke waits for: the page has somewhere to load from.
 export const WEB_HOST_READY = 'web host ready'
 
 /**
@@ -40,11 +40,11 @@ export const policySourcesFor = ({ authOrigin }: PolicySourcesForProps): PolicyS
 
 type CreateRavenHostHandlerProps = {
   root: string
-  /** The server in use, read for each request, so `/api` follows the page's switch. */
+  // The server in use, read for each request, so `/api` follows the page's switch.
   serverOrigin: () => string
-  /** The server the build plays from, which answers `HOME_PATHS` whichever is in use. */
+  // The server the build plays from, which answers `HOME_PATHS` whichever is in use.
   homeOrigin: string
-  /** The test hook's Supabase Auth origin, which the policy lets the page call; null for none. */
+  // The test hook's Supabase Auth origin, which the policy lets the page call; null for none.
   authOrigin: string | null
   readFile: (path: string) => Promise<Uint8Array>
   timers: Timers
@@ -79,7 +79,7 @@ export const createRavenHostHandler = ({
     info: quietly(info),
   })
 
-/** What the person is told when the web host cannot listen, and Raven quits. */
+// What the person is told when the web host cannot listen, and Raven quits.
 export const webHostFailureText = (error: unknown): string =>
   isPortTaken(error)
     ? `Another app is using port ${WEB_HOST_PORT} on this computer. Quit it, then open Raven again.`

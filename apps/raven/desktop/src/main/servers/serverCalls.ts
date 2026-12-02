@@ -27,7 +27,7 @@ const LONG_REPLY_CALLS: ReadonlySet<AllowedCall['name']> = new Set([
   CALL_NAMES.getPlaylist,
 ])
 export const MAX_IN_FLIGHT = 6
-/** Slots past `MAX_IN_FLIGHT` that only a `PUT` or `POST` may take, so reads never starve a save or a ticket. */
+// Slots past `MAX_IN_FLIGHT` that only a `PUT` or `POST` may take, so reads never starve a save or a ticket.
 export const WRITE_RESERVE = 2
 
 export const CALL_MESSAGES = {
@@ -52,7 +52,7 @@ export type ServerFetch = (
   input: ServerFetchProps,
 ) => Promise<{ status: number; text: (input: TextProps) => Promise<string> }>
 
-/** A call refused because the server already has every slot in flight; it is worth asking again. */
+// A call refused because the server already has every slot in flight; it is worth asking again.
 type BusyRefusal = { ok: false; message: string; isBusy: true }
 
 export type ServerCallResult =
@@ -116,7 +116,7 @@ const headersFor = ({ body, token, unlock }: HeadersForProps): Record<string, st
   ...(unlock === null ? {} : { [AUTH_HEADERS.cookie]: unlock }),
 })
 
-/** How many characters of a call's reply main reads. */
+// How many characters of a call's reply main reads.
 export const replyCapFor = (call: AllowedCall): number =>
   LONG_REPLY_CALLS.has(call.name) ? MAX_LONG_REPLY_CHARS : MAX_REPLY_CHARS
 
@@ -124,19 +124,19 @@ const reasonOf = (error: unknown): string => (error instanceof Error ? error.mes
 
 const LOG_TEXT_MAX = 200
 
-/*
+/**
  * Controls, format characters (bidi overrides, zero widths), line and paragraph
  * separators and lone surrogates could break a log line or disguise it.
  */
 const UNPRINTABLE = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu
 
-/** Text fit for one log line: unprintable characters escaped, the length bounded. */
+// Text fit for one log line: unprintable characters escaped, the length bounded.
 export const loggable = (text: string): string =>
   text
     .slice(0, LOG_TEXT_MAX)
     .replace(UNPRINTABLE, (char) => `\\u{${(char.codePointAt(0) ?? 0).toString(16)}}`)
 
-/** The call as `matchCall` reads its own request back, or null when it does not survive that. */
+// The call as `matchCall` reads its own request back, or null when it does not survive that.
 const rematch = (call: AllowedCall): AllowedCall | null => {
   try {
     return matchCall(requestFor(call))
@@ -146,12 +146,12 @@ const rematch = (call: AllowedCall): AllowedCall | null => {
 }
 
 type CreateServerCallsProps = {
-  /** The server in use, read as each call starts, so a call goes whole to the server it began on. */
+  // The server in use, read as each call starts, so a call goes whole to the server it began on.
   server: Pick<ServerInUse, 'current'>
   fetch: ServerFetch
-  /** The access token to send to the server: the page's, or null while it is signed out. */
+  // The access token to send to the server: the page's, or null while it is signed out.
   authorize: () => string | null
-  /** The `Cookie` header with the page's unlock for the server, or null when it holds none. */
+  // The `Cookie` header with the page's unlock for the server, or null when it holds none.
   unlockOf: () => Promise<string | null>
   warn: (message: string) => void
 }
@@ -171,13 +171,13 @@ export const createServerCalls = ({
   unlockOf,
   warn,
 }: CreateServerCallsProps): ServerCalls => {
-  /** A log line never fails a call: the call has already been answered or refused. */
+  // A log line never fails a call: the call has already been answered or refused.
   const safeWarn = quietly(warn)
 
   let inFlight = 0
   let writes: ReadonlySet<Promise<void>> = new Set()
 
-  /** One request to the server, in one of its slots. */
+  // One request to the server, in one of its slots.
   const attempt = async ({ call, token, origin }: RequestProps): Promise<ServerCallResult> => {
     if (inFlight >= slotsFor(call)) return { ok: false, message: CALL_MESSAGES.busy, isBusy: true }
     inFlight += 1

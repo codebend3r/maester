@@ -14,7 +14,7 @@ import { FavouritesCollection } from '@/screens/Collection/FavouritesCollection'
 import { FinishedCollection, InProgressCollection } from '@/screens/Collection/TracksCollection'
 import { UnmatchedAlbumsCollection } from '@/screens/Collection/UnmatchedAlbumsCollection'
 
-/** The page each of Library's categories opens. */
+// The page each of Library's categories opens.
 const COLLECTION_PAGES = {
   [COLLECTION_KINDS.albums]: AlbumsCollection,
   [COLLECTION_KINDS.artists]: ArtistsCollection,

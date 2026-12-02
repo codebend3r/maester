@@ -16,10 +16,10 @@ import { errorMessage } from '@/errorMessage'
 
 const API = 'https://musicbrainz.org/ws/2'
 
-/** How often a 503 is waited out before the call gives up. */
+// How often a 503 is waited out before the call gives up.
 const RETRIES = 3
 
-/** How many releases a search asks for. */
+// How many releases a search asks for.
 const SEARCH_LIMIT = 10
 
 export const MUSICBRAINZ_ERROR_KINDS = {
@@ -32,7 +32,7 @@ export type MusicBrainzErrorKind =
 
 type MusicBrainzErrorProps = { kind: MusicBrainzErrorKind; message: string }
 
-/** 404 is an id MusicBrainz does not have; anything else is MusicBrainz being away. */
+// 404 is an id MusicBrainz does not have; anything else is MusicBrainz being away.
 export class MusicBrainzError extends Error {
   readonly kind: MusicBrainzErrorKind
 
@@ -50,9 +50,9 @@ export class MusicBrainzError extends Error {
 export type Release = {
   mbid: string
   title: string
-  /** The credited artists joined as MusicBrainz writes them: "A feat. B". */
+  // The credited artists joined as MusicBrainz writes them: "A feat. B".
   artist: string
-  /** The credited artists' names and ids, in order. */
+  // The credited artists' names and ids, in order.
   artists: { name: string; mbid: string }[]
   year: number | null
   releaseDate: string | null
@@ -61,9 +61,9 @@ export type Release = {
   country: string | null
   releaseGroupMbid: string | null
   label: string | null
-  /** Whether MusicBrainz lists it as an official release, rather than a bootleg or a promo. */
+  // Whether MusicBrainz lists it as an official release, rather than a bootleg or a promo.
   isOfficial: boolean
-  /** MusicBrainz's own relevance for a search's result, 0 to 100; 100 for a lookup. */
+  // MusicBrainz's own relevance for a search's result, 0 to 100; 100 for a lookup.
   score: number
 }
 
@@ -91,7 +91,7 @@ const MB_FIELDS = {
 const MB_STATUSES = { official: 'Official' } as const
 const MB_RELATION_TYPES = { wikidata: 'wikidata' } as const
 
-/** The year a MusicBrainz date opens with: `1997-05-21`, `1997`, or nothing. */
+// The year a MusicBrainz date opens with: `1997-05-21`, `1997`, or nothing.
 const yearOf = (date: unknown): number | null => {
   const match = /^(\d{4})/.exec(isString(date) ? date : '')
   return match?.[1] === undefined ? null : releaseYearOf(Number(match[1]))
@@ -110,7 +110,7 @@ const typeOf = (group: Record<string, unknown>): AlbumType => {
   return words.find(isAlbumType) ?? ALBUM_TYPES.album
 }
 
-/** A credit's names as one line, and each named artist. */
+// A credit's names as one line, and each named artist.
 type CreditNames = { names: string; list: { name: string; mbid: string }[] }
 
 const artistsOf = (release: Record<string, unknown>): CreditNames => {
@@ -134,7 +134,7 @@ const artistsOf = (release: Record<string, unknown>): CreditNames => {
   return { names, list }
 }
 
-/** The tracks across a lookup's media, which a search gives as `track-count` outright. */
+// The tracks across a lookup's media, which a search gives as `track-count` outright.
 const trackCountOf = (release: Record<string, unknown>): number | null => {
   const outright = release[MB_FIELDS.trackCount]
   if (isNumber(outright)) return outright
@@ -145,7 +145,7 @@ const trackCountOf = (release: Record<string, unknown>): number | null => {
   return counts.length === 0 ? null : counts.reduce((sum, count) => sum + count, 0)
 }
 
-/** A release as MusicBrainz's JSON describes it, or null when the record cannot be read. */
+// A release as MusicBrainz's JSON describes it, or null when the record cannot be read.
 export const toRelease = (value: unknown): Release | null => {
   if (!isRecord(value)) return null
   const mbid = value[MB_FIELDS.id]
@@ -191,14 +191,14 @@ const wikidataIdOf = (value: unknown): string | null => {
   return match?.[1] ?? null
 }
 
-/** A Lucene term with its quotes and operators escaped, so a title is searched for as words. */
+// A Lucene term with its quotes and operators escaped, so a title is searched for as words.
 const quoted = (text: string): string => `"${text.replace(/["\\]/g, (char) => `\\${char}`)}"`
 
 type MusicBrainzClientGetProps = { path: string; params: Record<string, string> }
 
 type MusicBrainzClientSearchReleasesProps = {
   album: string
-  /** The album artist; left out for a compilation or when the tags name none. */
+  // The album artist; left out for a compilation or when the tags name none.
   artist: string | null
 }
 
@@ -249,7 +249,7 @@ export class MusicBrainzClient {
     return attempt(RETRIES)
   }
 
-  /** The id of the artist's Wikidata entity, through MusicBrainz's relation to it; null when it has none. */
+  // The id of the artist's Wikidata entity, through MusicBrainz's relation to it; null when it has none.
   async wikidataId(mbid: string): Promise<string | null> {
     const artist = await this.get({
       path: `/artist/${encodeURIComponent(mbid)}`,
@@ -258,7 +258,7 @@ export class MusicBrainzClient {
     return wikidataIdOf(artist)
   }
 
-  /** Releases matching an album's title and artist, MusicBrainz's best first. */
+  // Releases matching an album's title and artist, MusicBrainz's best first.
   async searchReleases({
     album,
     artist,
@@ -278,7 +278,7 @@ export class MusicBrainzClient {
     })
   }
 
-  /** One release by its id, with its artists, group and labels. */
+  // One release by its id, with its artists, group and labels.
   async release(mbid: string): Promise<Release> {
     const body = await this.get({
       path: `/release/${encodeURIComponent(mbid)}`,

@@ -28,7 +28,7 @@ import { DOWNLOAD_ACTIONS, type DownloadControl } from '@/downloads/downloadCont
 import { type ItemLink, LINK_KINDS } from '@/queries/itemLinks'
 import { itemTarget } from '@/routes'
 
-/** A Download button's face as a fresh title's page draws it. */
+// A Download button's face as a fresh title's page draws it.
 const DOWNLOAD: DownloadControl = {
   label: DOWNLOAD_COPY.downloadAll('Season 1'),
   text: DOWNLOAD_COPY.download,

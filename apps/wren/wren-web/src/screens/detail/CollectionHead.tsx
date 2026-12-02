@@ -16,7 +16,7 @@ import styles from '@/screens/detail/CollectionHead.module.scss'
 
 type MoreActionProps = { onMore: () => void }
 
-/** The wide layout's More, among the head's actions; the narrow one's sits in its nav bar instead. */
+// The wide layout's More, among the head's actions; the narrow one's sits in its nav bar instead.
 function WideMore({ onMore }: MoreActionProps) {
   return <DetailAction icon={WREN_ICONS.more} label={DETAIL_COPY.more} onPress={onMore} />
 }
@@ -28,7 +28,7 @@ const MORE_ACTIONS = {
 
 type HeadTopProps = { onMore: () => void }
 
-/** The narrow layout's nav bar: back, and More at its end. */
+// The narrow layout's nav bar: back, and More at its end.
 function NarrowTop({ onMore }: HeadTopProps) {
   return (
     <nav className={styles.nav}>
@@ -43,7 +43,7 @@ function NarrowTop({ onMore }: HeadTopProps) {
   )
 }
 
-/** The wide layout's "< Back" in red above the cover; its More sits with the actions. */
+// The wide layout's "< Back" in red above the cover; its More sits with the actions.
 function WideTop() {
   const goBack = useGoBack({ fallback: WREN_ROUTES.library })
   return <BackLink onPress={goBack} />
@@ -57,17 +57,17 @@ const HEAD_TOPS = {
 type CollectionHeadProps = {
   cover: Cover | null
   title: string
-  /** The album's artists as links, or nothing for a playlist. */
+  // The album's artists as links, or nothing for a playlist.
   byline?: ReactNode
-  /** "Pop · 2014 · 20 songs · 1 hr 24 min". */
+  // "Pop · 2014 · 20 songs · 1 hr 24 min".
   meta: string
   onPlay: () => void
   onShuffle: () => void
-  /** Whether there is anything to play: an empty playlist shows no Play or Shuffle. */
+  // Whether there is anything to play: an empty playlist shows no Play or Shuffle.
   canPlay?: boolean
-  /** Opens the page's More sheet. */
+  // Opens the page's More sheet.
   onMore: () => void
-  /** Like, Queue. */
+  // Like, Queue.
   actions: ReactNode
 }
 

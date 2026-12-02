@@ -21,12 +21,12 @@ import {
 import type { GridSection } from '@/queries/libraryGrid'
 import { ROUTE_TARGETS, type RouteTarget } from '@/routes'
 
-/** TMDB keeps collections of movies alone, so only a library matched to movies has sagas, as the web's tabs have it. */
+// TMDB keeps collections of movies alone, so only a library matched to movies has sagas, as the web's tabs have it.
 export const hasSagas = (kind: LibraryKind): boolean => matchTypeFor(kind) === ITEM_TYPES.movie
 
 type SagaCardProps = Pictures & { saga: Saga; libraryId: number }
 
-/** A saga as a card: its first movie's poster, its name, and how many movies it holds over which years. */
+// A saga as a card: its first movie's poster, its name, and how many movies it holds over which years.
 const sagaCard = ({ saga, libraryId, api, headersFor }: SagaCardProps): ShelfCard => {
   const [first] = saga.media
   const uri =
@@ -51,7 +51,7 @@ const SECTION_KEYS = { sagas: 'sagas', films: 'films' } as const
 
 type SagaSectionsOfProps = Pictures & { sagas: readonly Saga[]; libraryId: number }
 
-/** A movie library's sagas as one run of cards, by name as the server sends them. */
+// A movie library's sagas as one run of cards, by name as the server sends them.
 export const sagaSectionsOf = ({
   sagas,
   libraryId,
@@ -72,7 +72,7 @@ export const sagaSectionsOf = ({
 
 type SagaFilmsSectionsOfProps = Pictures & { saga: Saga }
 
-/** A saga's movies as one run of rows, oldest first as the server sends them, each with its scores. */
+// A saga's movies as one run of rows, oldest first as the server sends them, each with its scores.
 export const sagaFilmsSectionsOf = ({
   saga,
   api,

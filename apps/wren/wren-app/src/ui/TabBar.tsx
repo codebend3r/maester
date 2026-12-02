@@ -29,7 +29,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   activeLabel: { ...TYPE.tabActive, color: colors.text },
 }))
 
-/** One tab on the bar: its name, its drawing, whether it shows, and what a press does. */
+// One tab on the bar: its name, its drawing, whether it shows, and what a press does.
 type TabItem = {
   key: string
   label: string

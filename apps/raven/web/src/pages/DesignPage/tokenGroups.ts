@@ -1,6 +1,6 @@
 import { type DesignToken, TOKEN_GROUPS } from '@raven/core'
 
-/** The tokens in ui's `globals.scss` that get a sample of their own. */
+// The tokens in ui's `globals.scss` that get a sample of their own.
 const SAMPLED_TOKENS = {
   focusRing: '--focus-ring',
   borderThick: '--border-thick',
@@ -11,41 +11,41 @@ const SAMPLED_TOKENS = {
   glow: '--glow',
 } as const
 
-/** How a token is drawn at its true size beside its value. */
+// How a token is drawn at its true size beside its value.
 export const SAMPLES = {
-  /** A bar as wide as the step. */
+  // A bar as wide as the step.
   bar: 'bar',
-  /** A bar as wide as the measure, or as the row allows. */
+  // A bar as wide as the measure, or as the row allows.
   width: 'width',
-  /** A box with the corners. */
+  // A box with the corners.
   radius: 'radius',
-  /** A line in the face. */
+  // A line in the face.
   family: 'family',
-  /** A line at the size, in the display serif. */
+  // A line at the size, in the display serif.
   size: 'size',
-  /** A paragraph set to the line height. */
+  // A paragraph set to the line height.
   line: 'line',
-  /** A title drawn in by the tracking. */
+  // A title drawn in by the tracking.
   tracking: 'tracking',
-  /** An eyebrow opened up by it. */
+  // An eyebrow opened up by it.
   eyebrow: 'eyebrow',
-  /** A square that moves along the curve while the row is pointed at. */
+  // A square that moves along the curve while the row is pointed at.
   ease: 'ease',
-  /** A card lifted by the shadow. */
+  // A card lifted by the shadow.
   shadow: 'shadow',
-  /** A word lifted by it, as subtitles are. */
+  // A word lifted by it, as subtitles are.
   textShadow: 'textShadow',
-  /** A picture with the fade over it. */
+  // A picture with the fade over it.
   fade: 'fade',
-  /** A colour wash as strong as the glow. */
+  // A colour wash as strong as the glow.
   glow: 'glow',
-  /** A control as tall as the size. */
+  // A control as tall as the size.
   height: 'height',
-  /** A dashed line as thick as the border. */
+  // A dashed line as thick as the border.
   border: 'border',
-  /** Something focused, with the ring around it. */
+  // Something focused, with the ring around it.
   focus: 'focus',
-  /** Nothing to draw. */
+  // Nothing to draw.
   none: 'none',
 } as const
 
@@ -59,7 +59,7 @@ type Group = {
   sample: (name: string) => Sample
 }
 
-/** Steps that are not --space-* but are spacing all the same. */
+// Steps that are not --space-* but are spacing all the same.
 const SPACING = new Set(['--gutter', '--section-gap', '--titlebar-inset'])
 
 const named =
@@ -129,7 +129,7 @@ const GROUPS: readonly Group[] = [
   },
 ]
 
-/** Every token but the colours, in the groups the tokens page shows, each with how it is drawn. */
+// Every token but the colours, in the groups the tokens page shows, each with how it is drawn.
 export const groupTokens = (
   tokens: readonly DesignToken[],
 ): Array<{ name: string; rows: TokenRow[] }> => {

@@ -22,7 +22,7 @@ import { BackLink } from '@/ui/BackLink'
 import { IconButton } from '@/ui/IconButton'
 import { WrenIcon } from '@/ui/WrenIcon'
 
-/** The cover on a phone's page, and in a tablet's left column. */
+// The cover on a phone's page, and in a tablet's left column.
 const COVER_SIZES = {
   [FORM_FACTORS.phone]: DETAIL_SIZES.cover,
   [FORM_FACTORS.tablet]: DETAIL_SIZES.tabletCover,
@@ -55,7 +55,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type HeadStyles = ReturnType<typeof useStyles>
 
-/** Where a form factor sets each part of the head. */
+// Where a form factor sets each part of the head.
 type HeadLook = {
   frame: StyleProp<ViewStyle>
   body: StyleProp<ViewStyle>
@@ -83,7 +83,7 @@ const HEAD_LOOKS = {
 
 type MoreActionProps = { onMore: () => void }
 
-/** A tablet's More, among the head's actions; a phone's sits in its nav bar instead. */
+// A tablet's More, among the head's actions; a phone's sits in its nav bar instead.
 function TabletMore({ onMore }: MoreActionProps) {
   const { colors } = useWrenTheme()
   return (
@@ -102,7 +102,7 @@ const MORE_ACTIONS = {
 
 type HeadTopProps = { onMore: () => void }
 
-/** A phone's nav bar: back, and More at its end. */
+// A phone's nav bar: back, and More at its end.
 function PhoneTop({ onMore }: HeadTopProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()
@@ -119,7 +119,7 @@ function PhoneTop({ onMore }: HeadTopProps) {
   )
 }
 
-/** A tablet's "< Back" in red above the cover; its More sits with the actions. */
+// A tablet's "< Back" in red above the cover; its More sits with the actions.
 function TabletTop() {
   const router = useRouter()
   return <BackLink onPress={() => router.back()} />
@@ -133,17 +133,17 @@ const HEAD_TOPS = {
 type CollectionHeadProps = {
   cover: Cover | null
   title: string
-  /** The album's artists as links, or nothing for a playlist. */
+  // The album's artists as links, or nothing for a playlist.
   byline?: ReactNode
-  /** "Pop · 2014 · 20 songs · 1 hr 24 min". */
+  // "Pop · 2014 · 20 songs · 1 hr 24 min".
   meta: string
   onPlay: () => void
   onShuffle: () => void
-  /** Whether there is anything to play: an empty playlist shows no Play or Shuffle. */
+  // Whether there is anything to play: an empty playlist shows no Play or Shuffle.
   canPlay?: boolean
-  /** Opens the page's More sheet. */
+  // Opens the page's More sheet.
   onMore: () => void
-  /** Download, Like, Queue. */
+  // Download, Like, Queue.
   actions: ReactNode
 }
 

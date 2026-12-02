@@ -19,7 +19,7 @@ import { PageHeader } from '@/ui/PageHeader/PageHeader'
 import { SearchField } from '@/ui/SearchField/SearchField'
 import styles from '@/screens/Search/Search.module.scss'
 
-/** What Search shows: the Browse tiles and recent searches, or what a search found. */
+// What Search shows: the Browse tiles and recent searches, or what a search found.
 const SEARCH_MODES = { idle: 'idle', results: 'results' } as const
 
 type SearchMode = (typeof SEARCH_MODES)[keyof typeof SEARCH_MODES]

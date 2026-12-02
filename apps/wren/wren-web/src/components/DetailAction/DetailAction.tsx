@@ -3,29 +3,29 @@ import { classNames } from '@raven/ui/headless'
 import { WrenIcon } from '@/ui/WrenIcon/WrenIcon'
 import styles from '@/components/DetailAction/DetailAction.module.scss'
 
-/** How an action is drawn: its icon over its word, or its icon alone in an outlined circle. */
+// How an action is drawn: its icon over its word, or its icon alone in an outlined circle.
 export const ACTION_SHAPES = { labelled: 'labelled', circle: 'circle' } as const
 
 type ActionShape = (typeof ACTION_SHAPES)[keyof typeof ACTION_SHAPES]
 
-/** The class each named shape wears; with none named, the stylesheet picks by the layout. */
+// The class each named shape wears; with none named, the stylesheet picks by the layout.
 const SHAPE_CLASSES = {
   [ACTION_SHAPES.labelled]: styles.labelled,
   [ACTION_SHAPES.circle]: styles.circle,
 } as const satisfies Record<ActionShape, string | undefined>
 
-/** What a switch is to a screen reader: Like and Follow say whether they are on. */
+// What a switch is to a screen reader: Like and Follow say whether they are on.
 const SWITCH_ROLE = 'switch'
 
 type DetailActionProps = {
-  /** The word under the icon on the narrow layout, and what it is called aloud: "Like", "Queue". */
+  // The word under the icon on the narrow layout, and what it is called aloud: "Like", "Queue".
   label: string
-  /** Its icon, in the quiet text colour, and in red while a switch is on. */
+  // Its icon, in the quiet text colour, and in red while a switch is on.
   icon: WrenIconName
   onPress: () => void
-  /** A switch's state, for Like and Follow; left out for a plain button. */
+  // A switch's state, for Like and Follow; left out for a plain button.
   isOn?: boolean
-  /** Its shape whatever the layout: an artist's Follow is always a circle. */
+  // Its shape whatever the layout: an artist's Follow is always a circle.
   shape?: ActionShape
 }
 

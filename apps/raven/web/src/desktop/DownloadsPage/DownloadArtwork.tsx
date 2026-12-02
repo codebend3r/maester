@@ -28,7 +28,7 @@ const coverOf: ServerSources = ({ artwork, initial, sizes }) =>
       })
     : []
 
-/** The server's address of each kind of picture, which stands in until one is saved on disk. */
+// The server's address of each kind of picture, which stands in until one is saved on disk.
 const SERVER_SOURCES = {
   [DOWNLOAD_ARTWORK_KINDS.poster]: posterOf,
   [DOWNLOAD_ARTWORK_KINDS.cover]: coverOf,
@@ -37,9 +37,9 @@ const SERVER_SOURCES = {
 
 type DownloadArtworkProps = {
   artwork: Artwork
-  /** The id of the picture saved with the download, shown by its host with no server; null for none yet. */
+  // The id of the picture saved with the download, shown by its host with no server; null for none yet.
   saved: string | null
-  /** What the picture shows when there is none: the title's first letter. */
+  // What the picture shows when there is none: the title's first letter.
   initial: string
   sizes: PosterSizes
 }

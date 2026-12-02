@@ -184,7 +184,7 @@ const PlayerChrome = ({
   )
 }
 
-/** The player under the thumb, on iPhones and iPads. */
+// The player under the thumb, on iPhones and iPads.
 export const touchPlayerChrome: PlayerChromeKit = {
   PlayerChrome,
   shouldDrawCaptions: true,

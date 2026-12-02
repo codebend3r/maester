@@ -4,20 +4,20 @@ import type { KeptFingerprint, MadeFingerprint } from '@/markers/fingerprintMatc
 import { detectSeasonIntros } from '@/markers/introDetector'
 import { REGIONS, type Region, type SeasonDetectorInput } from '@/markers/seasonListen'
 
-/** Each season detector, and the region of a file it listens to. */
+// Each season detector, and the region of a file it listens to.
 const DETECTORS = [
   { region: REGIONS.head, detect: detectSeasonIntros },
   { region: REGIONS.tail, detect: detectSeasonCredits },
 ] as const
 
-/** A fingerprint just made, whose it is, and which region of the file it covers. */
+// A fingerprint just made, whose it is, and which region of the file it covers.
 export type RegionFingerprint = MadeFingerprint & { region: Region }
 
-/** What a season's analysis found: each file's markers, and the files that could not be read. */
+// What a season's analysis found: each file's markers, and the files that could not be read.
 export type FoundMarkers = { markers: Map<number, Marker[]>; failed: Set<number> }
 
 type DetectSeasonMarkersProps = Omit<SeasonDetectorInput, 'kept' | 'onMade'> & {
-  /** The fingerprints kept of each region, by file. */
+  // The fingerprints kept of each region, by file.
   kept: Record<Region, ReadonlyMap<number, KeptFingerprint>>
   onMade: (made: RegionFingerprint) => void
 }

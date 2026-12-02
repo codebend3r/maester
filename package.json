@@ -206,6 +206,21 @@
           "{workspaceRoot}/scripts/check_one_command_per_script.sh"
         ]
       },
+      "lint:ts": {
+        "command": "oxlint knip.ts lint-staged.config.ts tooling",
+        "cache": true,
+        "inputs": [
+          "{workspaceRoot}/.oxlintrc.json",
+          "{workspaceRoot}/knip.ts",
+          "{workspaceRoot}/lint-staged.config.ts",
+          "{workspaceRoot}/tooling/**/*",
+          {
+            "externalDependencies": [
+              "oxlint"
+            ]
+          }
+        ]
+      },
       "dead-code": {
         "command": "knip --no-progress",
         "cache": true,

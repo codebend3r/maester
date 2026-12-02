@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-/** The tab names `label` while the component is mounted, and the host's title again after. */
+// The tab names `label` while the component is mounted, and the host's title again after.
 export const useDocumentTitle = (label: string): void => {
   useEffect(() => {
     const previousTitle = document.title

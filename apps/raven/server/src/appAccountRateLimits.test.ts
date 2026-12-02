@@ -14,12 +14,12 @@ import {
   pathOf,
 } from '@/test/enforced'
 
-/** One public address that every caller here shares, as a household or a CGNAT does. */
+// One public address that every caller here shares, as a household or a CGNAT does.
 const SHARED = '198.51.100.77'
 
 const STRICT = RATE_LIMITS[RATE_TIERS.strict]
 
-/** A stranger of its own: the strict tier counts IPv6 by /48, so each `n` is a new client. */
+// A stranger of its own: the strict tier counts IPv6 by /48, so each `n` is a new client.
 const strangerAt = (n: number): string => `2001:db8:${n.toString(16)}::1`
 
 describe("each account's own budget on the strict routes", () => {

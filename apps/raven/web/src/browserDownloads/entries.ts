@@ -25,10 +25,10 @@ import {
 import type { DiskPath } from '@/browserDownloads/disk'
 import { DOWNLOAD_WAYS } from '@/browserDownloads/ways'
 
-/** An account's id becomes a folder's name, so only what a Supabase id or `local` holds passes. */
+// An account's id becomes a folder's name, so only what a Supabase id or `local` holds passes.
 export const isAccountId = matching(/^[A-Za-z0-9_-]{1,64}$/u)
 
-/** The account every viewer shares on a server with accounts off, as the server names it. */
+// The account every viewer shares on a server with accounts off, as the server names it.
 export const LOCAL_ACCOUNT = 'local'
 
 const PICTURE_TYPES = {
@@ -42,13 +42,13 @@ type PictureType = keyof typeof PICTURE_TYPES
 
 const isPictureType = (value: string): value is PictureType => Object.hasOwn(PICTURE_TYPES, value)
 
-/** The extension a picture of a response's content type is saved under; null for any other type. */
+// The extension a picture of a response's content type is saved under; null for any other type.
 export const pictureExtensionOf = (contentType: string): string | null => {
   const type = contentType.split(';')[0]?.trim().toLowerCase() ?? ''
   return isPictureType(type) ? PICTURE_TYPES[type] : null
 }
 
-/** A picture on disk: the opaque id the page shows it by, and its file's name in its title's folder. */
+// A picture on disk: the opaque id the page shows it by, and its file's name in its title's folder.
 const isSavedPicture = object({
   id: isOpaqueId,
   name: matching(/^[0-9a-f-]{36}\.(?:jpg|png|webp|avif)$/u),
@@ -56,15 +56,15 @@ const isSavedPicture = object({
 
 export type SavedPicture = Infer<typeof isSavedPicture>
 
-/** A text subtitle saved as WebVTT beside its video, with the track it is as the server named it. */
+// A text subtitle saved as WebVTT beside its video, with the track it is as the server named it.
 const isSavedSubtitle = object({ track: isSubtitleTrack, name: matching(/^\d{1,3}\.vtt$/u) })
 
 export type SavedSubtitle = Infer<typeof isSavedSubtitle>
 
-/** Kept as the server sent it and checked again by whoever reads it, so a contract that grows drops no download. */
+// Kept as the server sent it and checked again by whoever reads it, so a contract that grows drops no download.
 const isKept = (value: unknown): value is unknown => value !== undefined
 
-/*
+/**
  * One video the browser keeps, with all the Downloads page and the player show of it, so both
  * work with no server. `size` is the original's until a copy is ready, then the copy's.
  */
@@ -81,22 +81,22 @@ const isBrowserEntry = object({
   createdAt: isNumber,
   artwork: isDownloadArtwork,
   library: nullable(isDownloadLibrary),
-  /** The item whose poster and title art the video wears: its show's for an episode. */
+  // The item whose poster and title art the video wears: its show's for an episode.
   titleItemId: nullable(isNumber),
   pictures: object({
     art: nullable(isSavedPicture),
     logo: nullable(isSavedPicture),
-    /** Whether every picture the title has is saved; false asks again at the next fill. */
+    // Whether every picture the title has is saved; false asks again at the next fill.
     isComplete: isBoolean,
   }),
   subtitles: listOf(isSavedSubtitle),
-  /** Whether the subtitles were asked for and saved, so a finished download asks no more. */
+  // Whether the subtitles were asked for and saved, so a finished download asks no more.
   hasSubtitles: isBoolean,
   facts: isDownloadFacts,
-  /** The `MediaItem` and its `MediaTracks`, as confirmed; null tracks until they are read. */
+  // The `MediaItem` and its `MediaTracks`, as confirmed; null tracks until they are read.
   media: isKept,
   tracks: nullable(isKept),
-  /** Where the viewer left it, in seconds, and its length once the player learned it. */
+  // Where the viewer left it, in seconds, and its length once the player learned it.
   position: isNumber,
   duration: nullable(isNumber),
 })
@@ -113,7 +113,7 @@ const SUBTITLES_DIR = 'subtitles'
 
 const PICTURES_DIR = 'pictures'
 
-/** The one file that lists every download of every account on this browser. */
+// The one file that lists every download of every account on this browser.
 export const INDEX_PATH = [DOWNLOADS_DIR, INDEX_FILE] as const satisfies DiskPath
 
 type EntryPlace = Pick<BrowserEntry, 'accountId' | 'downloadId'>
@@ -141,7 +141,7 @@ export const subtitlePathOf = ({ entry, name }: SubtitlePathOfProps): DiskPath =
 
 type PictureFolderOfProps = { accountId: string; itemId: number }
 
-/** A title's pictures, kept once for every download of the account that shows them. */
+// A title's pictures, kept once for every download of the account that shows them.
 export const pictureFolderOf = ({ accountId, itemId }: PictureFolderOfProps): DiskPath => [
   DOWNLOADS_DIR,
   accountId,
@@ -149,7 +149,7 @@ export const pictureFolderOf = ({ accountId, itemId }: PictureFolderOfProps): Di
   `item-${itemId}`,
 ]
 
-/** A download cut off by a closed tab was on its way: it reads back as waiting its turn. */
+// A download cut off by a closed tab was on its way: it reads back as waiting its turn.
 const settled = (entry: BrowserEntry): BrowserEntry =>
   entry.status.kind === DOWNLOAD_STATUS_KINDS.downloading
     ? { ...entry, status: { kind: DOWNLOAD_STATUS_KINDS.queued } }
@@ -180,7 +180,7 @@ export const writeIndex = (entries: readonly BrowserEntry[]): string =>
 
 type BytesOfProps = Pick<BrowserEntry, 'status' | 'size'>
 
-/** The bytes of an entry on disk, as its status says. */
+// The bytes of an entry on disk, as its status says.
 export const bytesOf = ({ status, size }: BytesOfProps): number => {
   switch (status.kind) {
     case DOWNLOAD_STATUS_KINDS.ready:
@@ -198,11 +198,11 @@ export const bytesOf = ({ status, size }: BytesOfProps): number => {
   }
 }
 
-/** Whether an entry waits its turn or is on its way: what a new ask leaves room for. */
+// Whether an entry waits its turn or is on its way: what a new ask leaves room for.
 export const isUnderWay = ({ kind }: DownloadStatus): boolean =>
   kind === DOWNLOAD_STATUS_KINDS.queued || kind === DOWNLOAD_STATUS_KINDS.downloading
 
-/** The one server a browser downloads from, named as the protocol's views need: by an opaque id. */
+// The one server a browser downloads from, named as the protocol's views need: by an opaque id.
 export const BROWSER_SERVER = {
   id: '00000000-0000-4000-8000-000000000000',
   name: 'raven',
@@ -213,7 +213,7 @@ type WatchedOfProps = Pick<BrowserEntry, 'position' | 'duration'>
 const watchedOf = ({ position, duration }: WatchedOfProps): number | null =>
   duration === null || duration <= 0 ? null : Math.min(position / duration, 1)
 
-/** An entry as the Downloads page reads it: the protocol's view, which names no file or account. */
+// An entry as the Downloads page reads it: the protocol's view, which names no file or account.
 export const viewOf = (entry: BrowserEntry): DownloadView => ({
   downloadId: entry.downloadId,
   serverId: BROWSER_SERVER.id,

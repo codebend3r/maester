@@ -1,18 +1,18 @@
 import { TOUCH_DRIFT_PX, TOUCH_HOLD_DELAY_MS } from '@raven/core'
 import { type DOMAttributes, type PointerEvent, useEffect, useRef } from 'react'
 
-/** The pointer a long press is for; a mouse's press stays a click. */
+// The pointer a long press is for; a mouse's press stays a click.
 const POINTER_TYPES = { touch: 'touch' } as const
 
-/** A finger resting where it went down. */
+// A finger resting where it went down.
 type Press = { x: number; y: number }
 
 type UseLongPressProps = {
-  /** Heard once a finger has rested on the element for the hold's delay, or on a right click. */
+  // Heard once a finger has rested on the element for the hold's delay, or on a right click.
   onLongPress: () => void
 }
 
-/** What the held element is given: the pointer's handlers, and the click and menu it keeps from the page. */
+// What the held element is given: the pointer's handlers, and the click and menu it keeps from the page.
 export type LongPressHandlers = Required<
   Pick<
     DOMAttributes<HTMLElement>,

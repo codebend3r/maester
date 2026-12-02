@@ -11,7 +11,7 @@ import {
   settingsWithoutCamera,
 } from '../src/config/cameraLinking.ts'
 
-/*
+/**
  * Expo applies expo-camera's own plugin to every prebuild that installs the module, listed or
  * not, and it adds the camera and microphone permissions. Marked as run under the module's name,
  * as the plugin marks itself, it never runs for a TV.

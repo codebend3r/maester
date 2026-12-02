@@ -4,12 +4,12 @@ import { DatabaseService } from '@/db/database'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { ScrobbleCipher } from '@/scrobbling/scrobbleCipher'
 
-/** One account's link to a service: the name it goes by there. */
+// One account's link to a service: the name it goes by there.
 export type ScrobbleLink = { service: ScrobbleService; username: string }
 
 type AccountService = { account: AccountKey; service: ScrobbleService }
 
-/** What reading a link's secret found: no link, a secret this server's key cannot open, or the secret. */
+// What reading a link's secret found: no link, a secret this server's key cannot open, or the secret.
 export const SECRET_READS = {
   missing: 'missing',
   unopenable: 'unopenable',
@@ -31,7 +31,7 @@ type ScrobbleLinksRemoveProps = AccountService
 
 type ContextOfProps = AccountService
 
-/** What a sealed secret is bound to, so it opens only on its own account's row for its service. */
+// What a sealed secret is bound to, so it opens only on its own account's row for its service.
 const contextOf = ({ account, service }: ContextOfProps): string => `${account} ${service}`
 
 /**
@@ -50,7 +50,7 @@ export class ScrobbleLinks {
     return this.database.db
   }
 
-  /** The account's links, by service. */
+  // The account's links, by service.
   list({ account }: ScrobbleLinksListProps): ScrobbleLink[] {
     return this.db
       .prepare<{ account: AccountKey }, { service: string; username: string }>(
@@ -62,7 +62,7 @@ export class ScrobbleLinks {
       )
   }
 
-  /** The account's token or session key for `service`, opened, or why there is none. */
+  // The account's token or session key for `service`, opened, or why there is none.
   secretOf({ account, service }: ScrobbleLinksSecretOfProps): SecretRead {
     const row = this.db
       .prepare<AccountService, { sealed: string }>(
@@ -80,7 +80,7 @@ export class ScrobbleLinks {
       : { kind: SECRET_READS.opened, secret }
   }
 
-  /** Links `service`, in place of a link the account had to it before. */
+  // Links `service`, in place of a link the account had to it before.
   save({ account, service, username, secret, at }: ScrobbleLinksSaveProps): void {
     this.db
       .prepare(
@@ -99,7 +99,7 @@ export class ScrobbleLinks {
       })
   }
 
-  /** Forgets the link, and the listens still waiting to go to it. */
+  // Forgets the link, and the listens still waiting to go to it.
   remove({ account, service }: ScrobbleLinksRemoveProps): void {
     this.db.transaction(() => {
       this.db

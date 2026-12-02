@@ -10,39 +10,39 @@ import type { RowMove } from '@/layouts/sortableKit'
 import type { Picture } from '@/queries/cards'
 import type { DownloadsGrouping } from '@/stores/appPrefs'
 
-/** A picture's and title art's addresses on this device. */
+// A picture's and title art's addresses on this device.
 export type ShownPictures = { art: Picture | null; logo: Picture | null }
 
-/** A finished group as the layout draws it: with its picture's and title art's addresses on this device. */
+// A finished group as the layout draws it: with its picture's and title art's addresses on this device.
 export type ShownGroup = FinishedGroup & ShownPictures
 
-/** A library's finished groups as the layout draws them. */
+// A library's finished groups as the layout draws them.
 export type ShownLibrarySection = Omit<LibrarySection, 'groups'> & { groups: readonly ShownGroup[] }
 
-/** A download on its way as the layout draws it: with its title art's address on this device. */
+// A download on its way as the layout draws it: with its title art's address on this device.
 export type ShownUnderway = UnderwayRow & ShownPictures
 
 export type DownloadsLayoutProps = {
-  /** "123.4 GB available"; null where the device cannot say. */
+  // "123.4 GB available"; null where the device cannot say.
   available: string | null
-  /** "Downloads use 4.2 GB". */
+  // "Downloads use 4.2 GB".
   used: string
-  /** "12.4 MB/s" across every running download; null while none is moving. */
+  // "12.4 MB/s" across every running download; null while none is moving.
   speed: string | null
   underway: readonly ShownUnderway[]
   finished: readonly ShownGroup[]
-  /** The same groups under their libraries, for the By library view. */
+  // The same groups under their libraries, for the By library view.
   finishedByLibrary: readonly ShownLibrarySection[]
-  /** How the finished downloads are laid out, this device's choice. */
+  // How the finished downloads are laid out, this device's choice.
   grouping: DownloadsGrouping
   onGrouping: (grouping: DownloadsGrouping) => void
   onCancel: (row: UnderwayRow) => void
   onRetry: (row: UnderwayRow) => void
-  /** Puts a queued download before another, or last (`before: null`). */
+  // Puts a queued download before another, or last (`before: null`).
   onMove: (move: RowMove) => void
-  /** Plays a finished video, or a group's tracks from the one pressed. */
+  // Plays a finished video, or a group's tracks from the one pressed.
   onPlay: (props: PlayRowProps) => void
-  /** Plays a group: an album's or a playlist's tracks, a season's first episode. */
+  // Plays a group: an album's or a playlist's tracks, a season's first episode.
   onPlayGroup: (group: ShownGroup) => void
   onDelete: (row: FinishedRow) => void
   onDeleteGroup: (group: ShownGroup) => void
@@ -59,6 +59,6 @@ type PlayRowProps = { group: ShownGroup; row: FinishedRow }
  */
 export type DownloadsKit = {
   DownloadsLayout: (props: DownloadsLayoutProps) => ReactNode
-  /** Whether this device downloads at all, which puts Download on the item and music pages. */
+  // Whether this device downloads at all, which puts Download on the item and music pages.
   canDownload: boolean
 }

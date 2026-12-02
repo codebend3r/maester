@@ -22,23 +22,23 @@ import { api } from '@/lib/api'
 import { HOME_COPY } from '@/pages/HomePage/copy'
 import { COMMON_COPY } from '@/lib/copy'
 
-/** One of the titles home's hero shows: what it says, its pictures, and where its buttons go. */
+// One of the titles home's hero shows: what it says, its pictures, and where its buttons go.
 export type Featured = {
   key: string
   poster: string
   backdrop: string
-  /** The backdrop's narrower copies from the image CDN, or null where there is none. */
+  // The backdrop's narrower copies from the image CDN, or null where there is none.
   backdropSrcSet: string | null
-  /** Where it is: "Featured in Movies". */
+  // Where it is: "Featured in Movies".
   eyebrow: string
   title: string
-  /** The release day (or year) and the length, or a show's years and episodes. */
+  // The release day (or year) and the length, or a show's years and episodes.
   facts: string[]
-  /** A movie's resolution, range and codec as chips; none for a show, or a file not yet probed. */
+  // A movie's resolution, range and codec as chips; none for a show, or a file not yet probed.
   picture: FactPart[]
-  /** Its summary, else its tagline; null when it has neither. */
+  // Its summary, else its tagline; null when it has neither.
   line: string | null
-  /** The video Play starts, handed over; null when a show has nothing left to watch. */
+  // The video Play starts, handed over; null when a show has nothing left to watch.
   play: { to: AppPath; state: WatchState } | null
   details: AppPath
 }
@@ -130,7 +130,7 @@ type FeaturedFromProps = {
   libraries: readonly Library[]
 }
 
-/** The hero's entry as the slide it is, or nothing when its library is not among `libraries` or its pictures have no address. */
+// The hero's entry as the slide it is, or nothing when its library is not among `libraries` or its pictures have no address.
 const featuredFrom = ({ entry, libraries }: FeaturedFromProps): Featured[] => {
   const library = libraries.find(({ id }) => id === entry.libraryId)
   if (!library) return []

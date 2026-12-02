@@ -18,7 +18,7 @@ import { MetadataRepository } from '@/metadata/metadataRepository'
 import { PictureVersions } from '@/metadata/pictureVersions'
 import type { FetchedCredit, FetchedPerson, FetchedPersonCredit } from '@/metadata/tmdbShapes'
 
-/** One of a person's TMDB credits as stored, with raven's item for its title. */
+// One of a person's TMDB credits as stored, with raven's item for its title.
 export type FilmographyRow = Pick<
   FetchedPersonCredit,
   | 'type'
@@ -31,16 +31,16 @@ export type FilmographyRow = Pick<
   | 'role'
   | 'episodes'
 > & {
-  /** The movie or show of that type and TMDB id, whether or not a file of it is on disk. */
+  // The movie or show of that type and TMDB id, whether or not a file of it is on disk.
   itemId: number | null
 }
 
-/** A person's TMDB id, name and photo, what TMDB says of them, and when their filmography was fetched. */
+// A person's TMDB id, name and photo, what TMDB says of them, and when their filmography was fetched.
 export type StoredProfile = {
   tmdbId: string
   name: string
   photoVersion: string | null
-  /** Null until a filmography has been fetched. */
+  // Null until a filmography has been fetched.
   profile: PersonProfile | null
   fetchedAt: string | null
 }
@@ -73,13 +73,13 @@ type CreditRow = {
 
 const isGenreIds = listOf(isNumber)
 
-/** A credit on a movie or show raven holds, with the title's TMDB id and date, which only the server reads. */
+// A credit on a movie or show raven holds, with the title's TMDB id and date, which only the server reads.
 export type LocalCredit = PersonDetails['credits'][number] & {
   tmdbId: string
   released: string | null
 }
 
-/** A person as raven's own credits know them; what TMDB says of them is `profile`'s. */
+// A person as raven's own credits know them; what TMDB says of them is `profile`'s.
 export type StoredPerson = Pick<PersonDetails, 'id' | 'tmdbId' | 'name' | 'photoVersion'> & {
   credits: LocalCredit[]
 }
@@ -94,10 +94,10 @@ type CreditOnDiskRow = {
   role: string | null
 }
 
-/** A credit on a title on disk whose job the contract knows. */
+// A credit on a title on disk whose job the contract knows.
 type CreditOnDisk = Omit<CreditOnDiskRow, 'job'> & { job: CreditJob }
 
-/** A person whose name a search matched. */
+// A person whose name a search matched.
 export type NamedPerson = { id: number; name: string; photoVersion: string | null }
 
 type PeopleRepositoryNamedProps = {
@@ -112,7 +112,7 @@ type PeopleRepositorySaveFilmographyProps = {
   at: string
 }
 
-/** A person's page as TMDB describes it: who they are, and everything they are credited on. */
+// A person's page as TMDB describes it: who they are, and everything they are credited on.
 @Injectable()
 export class PeopleRepository {
   constructor(
@@ -125,7 +125,7 @@ export class PeopleRepository {
     return this.database.db
   }
 
-  /** A person's page: the movies and shows on disk they are credited on, newest first. */
+  // A person's page: the movies and shows on disk they are credited on, newest first.
   person(id: number): StoredPerson | null {
     const row = this.db
       .prepare<[number], PersonRow>('SELECT id, tmdb_id, name, photo FROM people WHERE id = ?')
@@ -158,12 +158,12 @@ export class PeopleRepository {
     }
   }
 
-  /** The ids of the movies and shows on disk a person is credited on, once for each credit; a search counts them without reading each title. */
+  // The ids of the movies and shows on disk a person is credited on, once for each credit; a search counts them without reading each title.
   creditedItemIds(personId: number): number[] {
     return this.creditsOnDisk(personId).map((credit) => credit.item_id)
   }
 
-  /** A person's credits on movies and shows a file of is on disk, newest first. */
+  // A person's credits on movies and shows a file of is on disk, newest first.
   private creditsOnDisk(personId: number): CreditOnDisk[] {
     return this.db
       .prepare<[number, number], CreditOnDiskRow>(
@@ -193,7 +193,7 @@ export class PeopleRepository {
     }))
   }
 
-  /** A person's photo path on TMDB, or null. */
+  // A person's photo path on TMDB, or null.
   photo(personId: number): string | null {
     return (
       this.db
@@ -202,7 +202,7 @@ export class PeopleRepository {
     )
   }
 
-  /** Null for an id that names no one. */
+  // Null for an id that names no one.
   profile(personId: number): StoredProfile | null {
     const row = this.db
       .prepare<[number], ProfileRow>(
@@ -284,7 +284,7 @@ export class PeopleRepository {
           biography: person.biography,
           knownFor: person.knownFor,
         })
-      /*
+      /**
        * A person cleared up while TMDB was answering has no row to hang credits
        * on, and their id may since have gone to someone else.
        */
@@ -302,7 +302,7 @@ export class PeopleRepository {
     })()
   }
 
-  /** A person's TMDB credits in TMDB's order, each with the item raven keeps for its title. */
+  // A person's TMDB credits in TMDB's order, each with the item raven keeps for its title.
   filmographyRows(personId: number): FilmographyRow[] {
     return this.db
       .prepare<[number], CreditRow>(

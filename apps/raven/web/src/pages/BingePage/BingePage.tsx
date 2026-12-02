@@ -13,12 +13,12 @@ import styles from '@/pages/BingePage/BingePage.module.scss'
 import { BingeRow, BingeRowSkeleton } from '@/pages/BingePage/BingeRow'
 import { APP_PATHS } from '@/lib/appPaths'
 
-/** How many rows stand in on the Binge page before the list says how many it holds. */
+// How many rows stand in on the Binge page before the list says how many it holds.
 const UNKNOWN_SKELETON_COUNT = 2
 
 type BingeSkeletonProps = { count: number }
 
-/** Home's cards on their way, laid out as the grid lays the real ones. */
+// Home's cards on their way, laid out as the grid lays the real ones.
 const BingeSkeleton = ({ count }: BingeSkeletonProps) => (
   <Loading label={BINGE_COPY.loading}>
     <ul className={styles.grid}>
@@ -29,7 +29,7 @@ const BingeSkeleton = ({ count }: BingeSkeletonProps) => (
   </Loading>
 )
 
-/** The binge list read: its shows, whether any is still on its way, and those that could not be read. */
+// The binge list read: its shows, whether any is still on its way, and those that could not be read.
 const useBingeShows = () => {
   const { ids, isPending: isListPending } = useBingeProfile()
   const queries = useQueries({ queries: ids.map((id) => bingeQuery(id)) })
@@ -57,11 +57,11 @@ const useBingeShows = () => {
 
 type BingeGridProps = {
   shows: readonly ItemDetails[]
-  /** How many cards stand in while no show has arrived; none draws nothing then. */
+  // How many cards stand in while no show has arrived; none draws nothing then.
   skeletons: number
 }
 
-/** The shows as cards, the first across the grid; until one arrives, cards of their shape. */
+// The shows as cards, the first across the grid; until one arrives, cards of their shape.
 const BingeGrid = ({ shows, skeletons }: BingeGridProps) => (
   <>
     {shows.length === 0 && skeletons > 0 && <BingeSkeleton count={skeletons} />}
@@ -93,11 +93,11 @@ export const HomeBinge = () => {
 
 type BingeRowsProps = {
   shows: readonly ItemDetails[]
-  /** How many rows stand in while no show has arrived; none draws nothing then. */
+  // How many rows stand in while no show has arrived; none draws nothing then.
   skeletons: number
 }
 
-/** The Binge page's shows as a list, a row each; until one arrives, rows of their shape. */
+// The Binge page's shows as a list, a row each; until one arrives, rows of their shape.
 const BingeRows = ({ shows, skeletons }: BingeRowsProps) => (
   <>
     {shows.length === 0 && skeletons > 0 && (
@@ -121,13 +121,13 @@ const BingeRows = ({ shows, skeletons }: BingeRowsProps) => (
 
 type PageSkeletonCountProps = { isListPending: boolean; isPending: boolean; count: number }
 
-/** How many rows stand in on the page: a guess before the list is read, then one per show on its way. */
+// How many rows stand in on the page: a guess before the list is read, then one per show on its way.
 const pageSkeletonCountOf = ({ isListPending, isPending, count }: PageSkeletonCountProps) => {
   if (isListPending) return UNKNOWN_SKELETON_COUNT
   return isPending ? count : 0
 }
 
-/** The Binge page's list: the way to find shows while it is empty, each show that failed, then a row for each show. */
+// The Binge page's list: the way to find shows while it is empty, each show that failed, then a row for each show.
 const BingeList = () => {
   const { ids, isListPending, isPending, shows, failures } = useBingeShows()
   const setBinge = useSetBinge()

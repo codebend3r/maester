@@ -120,7 +120,7 @@ export const PlaylistLayout = ({
   )
 }
 
-/** New playlist in a toolbar: asks for its name, then makes it. */
+// New playlist in a toolbar: asks for its name, then makes it.
 export const NewPlaylistButton = ({ onCreate }: NewPlaylistButtonProps) => (
   <ToolButton
     accessibilityLabel={MUSIC_COPY.newPlaylist}

@@ -25,10 +25,10 @@ export type ShelfOrder = (typeof SHELF_ORDERS)[keyof typeof SHELF_ORDERS]
 
 export const isShelfOrder = oneOf(Object.values(SHELF_ORDERS))
 
-/** The order a shelf comes in when nothing names one. */
+// The order a shelf comes in when nothing names one.
 export const DEFAULT_SHELF_ORDER: ShelfOrder = SHELF_ORDERS.added
 
-/** The query parameter `GET /api/home` and `GET /api/home/albums` take a shelf order in: `?order=`. */
+// The query parameter `GET /api/home` and `GET /api/home/albums` take a shelf order in: `?order=`.
 export const SHELF_ORDER_PARAM = 'order'
 
 /**
@@ -47,7 +47,7 @@ export const isHomeShelf = union(
 
 export type HomeShelf = Infer<typeof isHomeShelf>
 
-/** A music library's row on the home page: its albums, the one added or released last first, one cover for each. */
+// A music library's row on the home page: its albums, the one added or released last first, one cover for each.
 export const isAlbumShelf = object({ libraryId: isNumber, albums: isAlbumList })
 
 export type AlbumShelf = Infer<typeof isAlbumShelf>
@@ -86,7 +86,7 @@ export const isFavouriteTitles = listOf(isItemSummary)
  * newest arrivals when none is named), as the side menu orders them.
  */
 export const isHome = object({
-  /** Videos with a saved spot, the most recently watched first. */
+  // Videos with a saved spot, the most recently watched first.
   inProgress: isPosterEntries,
   shelves: listOf(isHomeShelf),
 })
@@ -141,7 +141,7 @@ export const isHeroPicks = object({ itemIds: listOf(isNumber), limit: isNumber }
 
 export type HeroPicks = Infer<typeof isHeroPicks>
 
-/** `PUT /api/hero/picks`: a movie or show to add to the hero, or take out of it. */
+// `PUT /api/hero/picks`: a movie or show to add to the hero, or take out of it.
 export const isHeroPickChange = object({ itemId: isNumber, isShown: isBoolean })
 
 export type HeroPickChange = Infer<typeof isHeroPickChange>

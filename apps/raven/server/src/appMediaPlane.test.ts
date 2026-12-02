@@ -30,7 +30,7 @@ const ORIGINS: MediaOrigin[] = [
 
 const MIB = 1_048_576
 
-/** What a request from the LAN hears of remote play on a server with no limit. */
+// What a request from the LAN hears of remote play on a server with no limit.
 const HOME_REMOTE = { limit: null, isOutside: false } as const
 
 const SIX_HOURS = 21_600_000

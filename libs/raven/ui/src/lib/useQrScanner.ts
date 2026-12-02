@@ -1,31 +1,31 @@
 import jsQR from 'jsqr'
 import { type RefObject, useEffect, useRef, useState } from 'react'
 
-/** Where a camera scan stands. */
+// Where a camera scan stands.
 export const QR_SCANNER_STATES = {
   starting: 'starting',
   scanning: 'scanning',
-  /** The viewer, or the browser, said no to the camera. */
+  // The viewer, or the browser, said no to the camera.
   denied: 'denied',
-  /** This browser has no camera to ask for. */
+  // This browser has no camera to ask for.
   unavailable: 'unavailable',
 } as const
 
 export type QrScannerState = (typeof QR_SCANNER_STATES)[keyof typeof QR_SCANNER_STATES]
 
-/** How often a frame is read: often enough to feel at once, rarely enough to leave the page idle. */
+// How often a frame is read: often enough to feel at once, rarely enough to leave the page idle.
 const READ_EVERY_MS = 150
 
-/** `HTMLMediaElement.HAVE_CURRENT_DATA`: a frame is there to read. */
+// `HTMLMediaElement.HAVE_CURRENT_DATA`: a frame is there to read.
 const HAS_FRAME = 2
 
-/** The back camera on a phone; a computer's one camera otherwise. */
+// The back camera on a phone; a computer's one camera otherwise.
 const CAMERA = { video: { facingMode: 'environment' } } as const
 
-/** Reads the text of a QR code in the video's frame, or null when it shows none. */
+// Reads the text of a QR code in the video's frame, or null when it shows none.
 export type FrameDecoder = (video: HTMLVideoElement) => string | null
 
-/** Draws the frame on a canvas of its own and hands its pixels to jsQR. */
+// Draws the frame on a canvas of its own and hands its pixels to jsQR.
 const decodeFrame: FrameDecoder = (video) => {
   const canvas = document.createElement('canvas')
   canvas.width = video.videoWidth
@@ -37,14 +37,14 @@ const decodeFrame: FrameDecoder = (video) => {
   return jsQR(data, width, height, { inversionAttempts: 'dontInvert' })?.data ?? null
 }
 
-/** Whether this browser can ask for a camera at all. */
+// Whether this browser can ask for a camera at all.
 export const canScanQr = (): boolean =>
   typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 
 type UseQrScannerProps = {
-  /** Heard with each QR code's text the camera reads, until the scan ends. */
+  // Heard with each QR code's text the camera reads, until the scan ends.
   onScan: (text: string) => void
-  /** Swapped only by tests, which have no camera frames to read. */
+  // Swapped only by tests, which have no camera frames to read.
   decode?: FrameDecoder
 }
 

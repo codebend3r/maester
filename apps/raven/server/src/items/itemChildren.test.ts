@@ -27,7 +27,7 @@ type ViewerHidingProps = {
   metadata: MetadataRepository
 }
 
-/** A browser that sees every library but `hidden`, and an item when a library it sees holds it. */
+// A browser that sees every library but `hidden`, and an item when a library it sees holds it.
 const viewerHiding = ({ hidden, metadata }: ViewerHidingProps): Viewer => {
   const seesLibrary = (libraryId: number): boolean => libraryId !== hidden
   const seesItem = (itemId: number): boolean => {
@@ -96,7 +96,7 @@ describe("a page's children", () => {
     }
 
     const episode = ({ season, number }: EpisodeProps) => season.episodes.get(number) ?? -1
-    /*
+    /**
      * Episode 1 is in both libraries, the open copy watched part way; episode 2 only in the
      * locked one; episode 3 has no file. Season 2's only episode sits in the locked library.
      */

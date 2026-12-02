@@ -14,15 +14,15 @@ const OPEN_PAGE = comingSoonTitlePath({ type: ITEM_TYPES.movie, tmdbId: open.tmd
 
 type CardProps = { page: Page; title: string }
 
-/** A title's card on Coming soon's movie shelf. */
+// A title's card on Coming soon's movie shelf.
 const cardOf = ({ page, title }: CardProps): Locator =>
   page.getByRole('region', { name: MOVIES }).getByRole('listitem').filter({ hasText: title })
 
-/** The green check a requested or held title wears on its poster, which says its word to a screen reader. */
+// The green check a requested or held title wears on its poster, which says its word to a screen reader.
 const checkOn = (card: Locator): Locator =>
   card.getByText(REQUEST_COPY.requestedMark, { exact: true })
 
-/*
+/**
  * One fixture serves the whole suite and a request can not be taken back, so these run in order:
  * `open` is requested once, here, and no other file reads Coming soon.
  */

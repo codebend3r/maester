@@ -74,7 +74,7 @@ type PlayMainProps = {
   output?: OutputSettings | null
 }
 
-/** Main describing each file with `describe`, answering `output` for the sound, and done to the rest. */
+// Main describing each file with `describe`, answering `output` for the sound, and done to the rest.
 const playMain = ({
   describeFile = (fileId) => ({ type: DESKTOP_REPLIES.file, file: fileId === A ? CLIP_A : CLIP_B }),
   output = null,
@@ -533,7 +533,7 @@ describe('PlayPage over the real connection', () => {
     warnSpy.mockRestore()
   })
 
-  /** The page sends its subtitle size only once main answered the load. */
+  // The page sends its subtitle size only once main answered the load.
   const loaded = (main: ReturnType<typeof handedOver>) =>
     waitFor(() =>
       expect(main.commands.map(({ type }) => type)).toContain(PLAYER_COMMANDS.subtitleStyle),

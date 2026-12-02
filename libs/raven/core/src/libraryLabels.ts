@@ -2,7 +2,7 @@ import type { LibraryView, MediaGroupBy, SortDirection, SortFieldName } from '@/
 import type { JumpScale } from '@/jumpScale'
 import type { DirectedSortFieldName } from '@/sortFields'
 
-/** What each field a library sorts on is called in its sort menu. */
+// What each field a library sorts on is called in its sort menu.
 export const SORT_FIELD_LABELS: Record<SortFieldName, string> = {
   title: 'Title',
   added: 'Date added',
@@ -16,10 +16,10 @@ export const SORT_FIELD_LABELS: Record<SortFieldName, string> = {
   random: 'Random',
 }
 
-/** How a field that runs through time reads each way. */
+// How a field that runs through time reads each way.
 const BY_AGE = { ascending: 'Oldest first', descending: 'Newest first' } as const
 
-/** How each way a field runs reads: A to Z, newest first. */
+// How each way a field runs reads: A to Z, newest first.
 export const SORT_DIRECTION_LABELS: Record<DirectedSortFieldName, Record<SortDirection, string>> = {
   title: { ascending: 'A to Z', descending: 'Z to A' },
   added: BY_AGE,
@@ -32,7 +32,7 @@ export const SORT_DIRECTION_LABELS: Record<DirectedSortFieldName, Record<SortDir
   rating: { ascending: 'Lowest first', descending: 'Highest first' },
 }
 
-/** What each layout of a library's listing is called. */
+// What each layout of a library's listing is called.
 export const LIBRARY_VIEW_LABELS: Record<LibraryView, string> = {
   grid: 'Grid',
   covers: 'Covers',
@@ -41,7 +41,7 @@ export const LIBRARY_VIEW_LABELS: Record<LibraryView, string> = {
   grouped: 'Grouped',
 }
 
-/** What each grouping of the grouped view is called. */
+// What each grouping of the grouped view is called.
 export const GROUPING_LABELS: Record<MediaGroupBy, string> = {
   match: 'Matched or not',
   resolution: 'Resolution',
@@ -49,10 +49,10 @@ export const GROUPING_LABELS: Record<MediaGroupBy, string> = {
   month: 'Month added',
 }
 
-/** What a strip that jumps by year is called aloud. */
+// What a strip that jumps by year is called aloud.
 const JUMP_TO_YEAR = 'Jump to a year'
 
-/** What the jump strip is called aloud, by what it jumps by. */
+// What the jump strip is called aloud, by what it jumps by.
 export const JUMP_SCALE_LABELS: Record<JumpScale['field'], string> = {
   title: 'Jump to a letter',
   added: 'Jump to when videos came',

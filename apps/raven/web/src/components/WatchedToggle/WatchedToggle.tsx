@@ -9,7 +9,7 @@ const PRESSED = { unwatched: false, partly: 'mixed', watched: true } as const sa
   boolean | 'mixed'
 >
 
-/** Which of a page's phone words the mark shows: what pressing it does, until all of it is watched. */
+// Which of a page's phone words the mark shows: what pressing it does, until all of it is watched.
 const PHONE_WORD_OF = {
   [WATCHED_STATES.unwatched]: 'mark',
   [WATCHED_STATES.partly]: 'mark',
@@ -20,7 +20,7 @@ type WatchedToggleProps = {
   state: WatchedState
   onToggle: () => void
   label?: string
-  /** Whether the label shows beside the check; a header's toggle is the check alone. */
+  // Whether the label shows beside the check; a header's toggle is the check alone.
   isLabelShown?: boolean
   /**
    * The words a page's header shows beside the check on a phone, as the phone

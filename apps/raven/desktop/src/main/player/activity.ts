@@ -1,9 +1,9 @@
 import type { PlayerActivity } from '@/main/player/playerService'
 
-/** Electron reads `#AARRGGBB`; zero alpha lets the video under the page show through. */
+// Electron reads `#AARRGGBB`; zero alpha lets the video under the page show through.
 export const CLEAR = '#00000000'
 
-/** What the service's activity reports go through. */
+// What the service's activity reports go through.
 type Activity = { report: (activity: PlayerActivity) => void; hide: () => void }
 
 type CreateActivityProps = {

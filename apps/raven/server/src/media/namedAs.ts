@@ -16,7 +16,7 @@ type NamedAsProps = {
   folder: string
 }
 
-/** What a file's name says it is, and how far that goes as a match. */
+// What a file's name says it is, and how far that goes as a match.
 type NamedTitle = {
   title: string
   year: number | null
@@ -24,7 +24,7 @@ type NamedTitle = {
   match: MatchState
 }
 
-/** What a name says a file is, by its library's type. Extras and libraries that are not matched keep the tidied name. */
+// What a name says a file is, by its library's type. Extras and libraries that are not matched keep the tidied name.
 export const namedAs = ({ kind, fileName, folder }: NamedAsProps): NamedTitle => {
   const type = matchTypeFor(kind)
   if (type == null || isExtra({ fileName, folder })) {
@@ -46,7 +46,7 @@ export const namedAs = ({ kind, fileName, folder }: NamedAsProps): NamedTitle =>
       }
     }
     case ITEM_TYPES.show: {
-      /*
+      /**
        * An episode keeps its tidied file name until it is matched, since the
        * name alone rarely says which show it is; the year is the show's.
        */

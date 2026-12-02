@@ -18,15 +18,15 @@ import { DailyBudget } from '@/metadata/dailyBudget'
  */
 export type AiFetch = NonNullable<ClientOptions['fetch']>
 
-/** The DI token the fetch is provided under. */
+// The DI token the fetch is provided under.
 export const AI_FETCH = Symbol('AI_FETCH')
 
 const API = 'https://api.anthropic.com'
 
-/** One request may take this long; a lookup's replies are short. */
+// One request may take this long; a lookup's replies are short.
 const TIMEOUT_MS = 60_000
 
-/** The AI lookup could not ask: no key, a refused key, or Anthropic away. */
+// The AI lookup could not ask: no key, a refused key, or Anthropic away.
 export class AiError extends Error {
   constructor(message: string) {
     super(message)
@@ -38,7 +38,7 @@ export type AiState = { state: MetadataServiceState; error: string | null }
 
 type SaidProps = { status: number; body: unknown }
 
-/** A failed answer's status, and Anthropic's own words for it when its error body has some. */
+// A failed answer's status, and Anthropic's own words for it when its error body has some.
 const said = ({ status, body }: SaidProps): string => {
   const words = isRecord(body) && isRecord(body.error) ? body.error.message : null
   return isString(words) && words.trim() !== '' ? `${status}: ${words}` : String(status)
@@ -77,17 +77,17 @@ export class AiClient {
           })
   }
 
-  /** Whether there is a key, it was not refused, and today's lookups are not spent. */
+  // Whether there is a key, it was not refused, and today's lookups are not spent.
   get enabled(): boolean {
     return this.client != null && !this.status.isRefused && this.budget.left() > 0
   }
 
-  /** Lookups left today; none while the lookup is off or its key was refused. */
+  // Lookups left today; none while the lookup is off or its key was refused.
   remaining(): number {
     return this.client == null || this.status.isRefused ? 0 : this.budget.left()
   }
 
-  /** Books one of today's lookups; false once they are spent, or while the lookup is off. */
+  // Books one of today's lookups; false once they are spent, or while the lookup is off.
   take(): boolean {
     if (!this.enabled) return false
     this.budget.spend()
@@ -103,7 +103,7 @@ export class AiClient {
     }
   }
 
-  /** One request to Claude. Failing throws an `AiError` whose message never holds the key. */
+  // One request to Claude. Failing throws an `AiError` whose message never holds the key.
   async send(params: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message> {
     const { client } = this
     if (client == null || this.status.isRefused) throw new AiError('The AI lookup is off.')

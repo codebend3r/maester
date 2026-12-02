@@ -7,7 +7,7 @@ type FavouriteActionProps = Pick<ComponentProps<typeof DetailAction>, 'label' | 
   onToggle: () => void
 }
 
-/** An album's Like or an artist's Follow: a heart, red and filled while it is a favourite. */
+// An album's Like or an artist's Follow: a heart, red and filled while it is a favourite.
 export function FavouriteAction({ label, shape, isOn, onToggle }: FavouriteActionProps) {
   return (
     <DetailAction

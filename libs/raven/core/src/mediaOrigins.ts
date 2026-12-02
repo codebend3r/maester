@@ -14,22 +14,22 @@ export type OriginProbe = {
 
 const ORIGIN_KIND_RANK = { lan: 0, public: 1 } as const satisfies Record<MediaOriginKind, number>
 
-/** `GET /api/media-origins` as every client reads it: `remote` is null from an older server that sends none. */
+// `GET /api/media-origins` as every client reads it: `remote` is null from an older server that sends none.
 export type MediaOriginsAnswer = Omit<MediaOrigins, 'remote'> & { remote: RemotePlayback | null }
 
-/** The one place a client reads the server's media origins: an absent `remote` becomes null. */
+// The one place a client reads the server's media origins: an absent `remote` becomes null.
 export const readMediaOrigins = ({ origins, remote }: MediaOrigins): MediaOriginsAnswer => ({
   origins,
   remote: remote ?? null,
 })
 
-/** How long a client trusts a pick before it probes the origins again. */
+// How long a client trusts a pick before it probes the origins again.
 export const PICK_FRESH_MS = 600_000
 
-/** How much slower than the best an origin may be and still win on its kind. */
+// How much slower than the best an origin may be and still win on its kind.
 const PREFERENCE_BAND = 0.2
 
-/** Bytes per second for the whole probe body, first byte included, so latency and bandwidth both count. */
+// Bytes per second for the whole probe body, first byte included, so latency and bandwidth both count.
 const scoreOf = ({ firstByteMs, bytesPerSecond }: OriginProbe): number => {
   if (!Number.isFinite(bytesPerSecond) || bytesPerSecond <= 0) return 0
   const score = MEDIA_PROBE_BYTES / (firstByteMs / 1000 + MEDIA_PROBE_BYTES / bytesPerSecond)

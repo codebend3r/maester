@@ -21,7 +21,7 @@ export const SKIPPED_FOLDERS = {
 
 const SKIPPED_NAMES: ReadonlySet<string> = new Set(Object.values(SKIPPED_FOLDERS))
 
-/** What a walk finds at a path it can use. */
+// What a walk finds at a path it can use.
 const ENTRY_KINDS = { dir: 'dir', file: 'file' } as const
 
 type EntryKind = (typeof ENTRY_KINDS)[keyof typeof ENTRY_KINDS]
@@ -38,7 +38,7 @@ export const SCAN_FILESYSTEM: Gate = createGate({ limit: 4 })
 
 const isSkippedName = (name: string): boolean => name.startsWith('.') || SKIPPED_NAMES.has(name)
 
-/** Release samples ("movie-sample.mkv", "Sample/sample.mkv") would clutter every movie. */
+// Release samples ("movie-sample.mkv", "Sample/sample.mkv") would clutter every movie.
 const isSample = (fileName: string): boolean => {
   const stem = fileName.slice(0, fileName.length - extensionOf(fileName).length - 1)
   return /(^|[-._ ])sample$/i.test(stem)
@@ -46,17 +46,17 @@ const isSample = (fileName: string): boolean => {
 
 type IsIndexedProps = {
   fileName: string
-  /** The extensions the library indexes: its videos, or its audio files. */
+  // The extensions the library indexes: its videos, or its audio files.
   extensions: readonly string[]
 }
 
 const isIndexed = ({ fileName, extensions }: IsIndexedProps): boolean =>
   extensions.includes(extensionOf(fileName)) && !isSample(fileName)
 
-/** A video file a walk found, with what the scanner diffs against the index. */
+// A video file a walk found, with what the scanner diffs against the index.
 export type FoundFile = {
   path: string
-  /** The library path the walk found it under. */
+  // The library path the walk found it under.
   root: string
   size: number
   mtimeMs: number
@@ -64,11 +64,11 @@ export type FoundFile = {
 
 type IsUnderProps = { path: string; root: string }
 
-/** Whether `path` is `root` or lies under it. */
+// Whether `path` is `root` or lies under it.
 export const isUnder = ({ path, root }: IsUnderProps): boolean =>
   path === root || path.startsWith(root.endsWith('/') ? root : `${root}/`)
 
-/** The places not already under another: a folder copied in arrives with each of its files. */
+// The places not already under another: a folder copied in arrives with each of its files.
 export const outermost = (places: readonly string[]): string[] => {
   const distinct = [...new Set(places)]
   return distinct.filter(
@@ -78,7 +78,7 @@ export const outermost = (places: readonly string[]): string[] => {
 
 type IsSkippedPlaceProps = { root: string; path: string }
 
-/** Whether a walk from `root` would skip `path`: it sits in, or is, a hidden or NAS folder. */
+// Whether a walk from `root` would skip `path`: it sits in, or is, a hidden or NAS folder.
 export const isSkippedPlace = ({ root, path }: IsSkippedPlaceProps): boolean =>
   relative(root, path).split(sep).some(isSkippedName)
 
@@ -90,7 +90,7 @@ export type WalkResult = {
    * under them stays.
    */
   unreadable: string[]
-  /** Subfolders that failed mid-walk, as "path: reason". */
+  // Subfolders that failed mid-walk, as "path: reason".
   errors: string[]
 }
 
@@ -107,7 +107,7 @@ type ClassifyProps = {
   gate: Gate
 }
 
-/** A symlink is followed to a file, never to a folder, so a loop cannot trap the walk. */
+// A symlink is followed to a file, never to a folder, so a loop cannot trap the walk.
 const classify = async ({ dir, entry, gate }: ClassifyProps): Promise<EntryKind | null> => {
   if (entry.isDirectory()) return ENTRY_KINDS.dir
   if (entry.isFile()) return ENTRY_KINDS.file
@@ -150,11 +150,11 @@ type WalkTreeProps = {
   limit: number
   gate: Gate
   extensions: readonly string[]
-  /** Told how many videos each folder held, as each is read. */
+  // Told how many videos each folder held, as each is read.
   onFound?: (count: number) => void
 }
 
-/** Breadth-first, one level at a time, so no more than `limit` folders are open at once. */
+// Breadth-first, one level at a time, so no more than `limit` folders are open at once.
 const walkTree = async ({
   root,
   limit,
@@ -199,7 +199,7 @@ type FoldersUnderProps = {
   gate?: Gate
 }
 
-/** Every folder at and under `root` that a walk enters, for watching them one by one. */
+// Every folder at and under `root` that a walk enters, for watching them one by one.
 export const foldersUnder = async ({
   root,
   limit = 16,
@@ -266,21 +266,21 @@ const lookAt = async ({
   return { files: [], errors: [], unreadable: rootThere ? null : root }
 }
 
-/** The size and modification time a walk may take for a file instead of reading them. */
+// The size and modification time a walk may take for a file instead of reading them.
 export type KnownStats = Pick<FoundFile, 'size' | 'mtimeMs'>
 
 type WalkVideosProps = {
   roots: readonly string[]
-  /** The extensions the library indexes, by its type: `extensionsFor`. */
+  // The extensions the library indexes, by its type: `extensionsFor`.
   extensions: readonly string[]
   places?: readonly string[]
   limit?: number
   gate?: Gate
-  /** Once aborted, every filesystem call the walk has left fails at once, so it ends quickly. */
+  // Once aborted, every filesystem call the walk has left fails at once, so it ends quickly.
   signal?: AbortSignal
-  /** Told how many videos each folder held as the walk reads it, for a count that climbs. */
+  // Told how many videos each folder held as the walk reads it, for a count that climbs.
   onFound?: (count: number) => void
-  /** What is already known of a file at this path, or null to read it from disk. */
+  // What is already known of a file at this path, or null to read it from disk.
   known?: (path: string) => KnownStats | null
 }
 

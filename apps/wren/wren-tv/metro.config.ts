@@ -11,7 +11,7 @@ const config = getDefaultConfig(appRoot)
 
 type Resolver = NonNullable<NonNullable<typeof config.resolver>['resolveRequest']>
 
-/*
+/**
  * `@/` means the app's own src only when the app imports it: a package in
  * node_modules that writes `@/` means something of its own.
  */
@@ -29,7 +29,7 @@ const resolveRequest: Resolver = (context, moduleName, platform) => {
 
 export default {
   ...config,
-  /*
+  /**
    * The workspace packages (@raven/core, @raven/ui) and Bun's package store
    * live above the app, so Metro watches the whole workspace.
    */
@@ -40,7 +40,7 @@ export default {
       path.join(appRoot, 'node_modules'),
       path.join(workspaceRoot, 'node_modules'),
     ],
-    /*
+    /**
      * @raven/ui's entries (`@raven/ui/headless`, `@raven/ui/designTokens`)
      * exist only in its package exports.
      */

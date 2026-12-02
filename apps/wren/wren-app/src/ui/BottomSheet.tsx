@@ -62,13 +62,13 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   subtitle: { ...TYPE.meta, color: colors.text2 },
 }))
 
-/** What a sheet is about, at its top: a track's cover, its title and its line. */
+// What a sheet is about, at its top: a track's cover, its title and its line.
 type SheetHead = { title: string; subtitle?: string; cover?: Cover | null }
 
 type BottomSheetProps = {
-  /** Whether the sheet is up. */
+  // Whether the sheet is up.
   isOpen: boolean
-  /** Asked once the sheet has gone, after a drag, a tap on the scrim, or Close. */
+  // Asked once the sheet has gone, after a drag, a tap on the scrim, or Close.
   onClose: () => void
   head: SheetHead
   children: ReactNode

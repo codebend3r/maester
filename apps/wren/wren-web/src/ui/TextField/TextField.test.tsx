@@ -7,7 +7,7 @@ import { TextField } from '@/ui/TextField/TextField'
 
 type HeldFieldProps = { error?: string | null }
 
-/** The field as a screen holds it: what is typed kept in state. */
+// The field as a screen holds it: what is typed kept in state.
 function HeldField({ error = null }: HeldFieldProps) {
   const [value, setValue] = useState('')
   return (

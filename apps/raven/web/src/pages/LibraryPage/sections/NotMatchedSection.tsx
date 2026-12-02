@@ -24,7 +24,7 @@ import {
 import { useAiLookupsDone } from '@/pages/LibraryPage/useAiLookupsDone'
 import { POLL_MS, anyPending, useMatchingPassDone } from '@/pages/LibraryPage/useMatchingPassDone'
 
-/** What the AI lookup suggests for a file, read off the Not matched listing. */
+// What the AI lookup suggests for a file, read off the Not matched listing.
 const suggestionsIn =
   (files: readonly UnmatchedFile[]) =>
   (file: MediaItem): AiSuggestion | null =>
@@ -37,7 +37,7 @@ type NotMatchedHintProps = {
   management: ReturnType<typeof useManagement>
 }
 
-/** What the Not matched tab says to do about its files: Fix match, once the viewer may manage. */
+// What the Not matched tab says to do about its files: Fix match, once the viewer may manage.
 const notMatchedHint = ({ matchType, management }: NotMatchedHintProps): string => {
   const title = matchType ?? LIBRARY_COPY.title
   if (!management.canManage) {
@@ -54,7 +54,7 @@ const NOT_MATCHED_LAYOUTS = { shows: 'shows', files: 'files' } as const
 
 type NotMatchedLayout = (typeof NOT_MATCHED_LAYOUTS)[keyof typeof NOT_MATCHED_LAYOUTS]
 
-/** A TV library's files not matched are gathered by the show their folder is for; any other's are cards. */
+// A TV library's files not matched are gathered by the show their folder is for; any other's are cards.
 const notMatchedLayout = (matchType: MatchType): NotMatchedLayout =>
   matchType === ITEM_TYPES.show ? NOT_MATCHED_LAYOUTS.shows : NOT_MATCHED_LAYOUTS.files
 
@@ -72,7 +72,7 @@ const NotMatchedShape = ({ matchType }: NotMatchedShapeProps) => {
 
 type NotMatchedFilesProps = SectionProps & { files: UnmatchedFile[] }
 
-/** A TV library's files not matched, by the show their folder is for. */
+// A TV library's files not matched, by the show their folder is for.
 const UnmatchedShowFiles = ({ library, files }: NotMatchedFilesProps) => {
   const matchType = matchTypeFor(library.settings.kind)
   return (
@@ -84,7 +84,7 @@ const UnmatchedShowFiles = ({ library, files }: NotMatchedFilesProps) => {
   )
 }
 
-/** Any other library's files not matched, with the movies the AI lookup suggests. */
+// Any other library's files not matched, with the movies the AI lookup suggests.
 const UnmatchedFileCards = ({ library, files }: NotMatchedFilesProps) => (
   <>
     <SuggestedMovies files={files} libraryId={library.id} />

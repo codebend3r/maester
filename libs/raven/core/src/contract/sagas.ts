@@ -1,7 +1,7 @@
 import { isMediaList } from '@/contract/items'
 import { type Infer, isNumber, isString, listOf, object, oneOf, union, literal } from '@/schema'
 
-/** How a saga's slideshow moves from one movie's backdrop to the next. */
+// How a saga's slideshow moves from one movie's backdrop to the next.
 export const SLIDESHOW_MOTIONS = { fade: 'fade', kenBurns: 'kenBurns', slide: 'slide' } as const
 
 export const isSlideshowMotion = oneOf(Object.values(SLIDESHOW_MOTIONS))
@@ -22,7 +22,7 @@ export const isSagaBackdrop = union(
 
 export type SagaBackdrop = Infer<typeof isSagaBackdrop>
 
-/** A saga's backdrop until its library picks another. */
+// A saga's backdrop until its library picks another.
 export const DEFAULT_SAGA_BACKDROP: SagaBackdrop = {
   type: SAGA_BACKDROP_TYPES.slideshow,
   motion: SLIDESHOW_MOTIONS.fade,
@@ -42,5 +42,5 @@ export const isSaga = object({
 
 export type Saga = Infer<typeof isSaga>
 
-/** `GET /api/libraries/:id/sagas`: a library's sagas of two movies or more, by name. */
+// `GET /api/libraries/:id/sagas`: a library's sagas of two movies or more, by name.
 export const isSagaList = listOf(isSaga)

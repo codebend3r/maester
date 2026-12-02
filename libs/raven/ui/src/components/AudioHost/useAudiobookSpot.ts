@@ -27,13 +27,13 @@ export type TrackSpot =
   | { kind: typeof TRACK_SPOTS.saved; at: number }
   | { kind: typeof TRACK_SPOTS.device; at: number }
 
-/** Where the device left a track whose spot the server keeps none of; null to play it from its top. */
+// Where the device left a track whose spot the server keeps none of; null to play it from its top.
 export type DeviceSpotOf = (track: Track) => number | null
 
 const WAITING = { kind: TRACK_SPOTS.waiting } as const satisfies TrackSpot
 const NONE = { kind: TRACK_SPOTS.none } as const satisfies TrackSpot
 
-/** Where a host starts the playing track: null while its spot is still being read. */
+// Where a host starts the playing track: null while its spot is still being read.
 export const startOf = (spot: TrackSpot): number | null => {
   switch (spot.kind) {
     case TRACK_SPOTS.waiting:
@@ -52,7 +52,7 @@ export const startOf = (spot: TrackSpot): number | null => {
 
 type SavesSpotOfProps = { track: Track; libraries: readonly Library[] }
 
-/** Whether a track's spot is kept: its library's type keeps spots (audiobooks, never music), and the library does. */
+// Whether a track's spot is kept: its library's type keeps spots (audiobooks, never music), and the library does.
 const savesSpotOf = ({ track, libraries }: SavesSpotOfProps): boolean => {
   const library = libraries.find((candidate) => candidate.id === track.libraryId)
   if (library === undefined) return false
@@ -64,13 +64,13 @@ type UseTrackSpotProps = { api: ApiClient; track: Track | null; deviceSpotOf: De
 
 type SpotOnDeviceProps = { track: Track | null; deviceSpotOf: DeviceSpotOf }
 
-/** The device's own spot for a track the server keeps none for, or its top. */
+// The device's own spot for a track the server keeps none for, or its top.
 const spotOnDevice = ({ track, deviceSpotOf }: SpotOnDeviceProps): TrackSpot => {
   const at = track === null ? null : deviceSpotOf(track)
   return at === null || at <= 0 ? NONE : { kind: TRACK_SPOTS.device, at }
 }
 
-/** A spot read for one track, kept until another plays. */
+// A spot read for one track, kept until another plays.
 type Fixed = { id: number; spot: TrackSpot }
 
 /**
@@ -108,7 +108,7 @@ const useTrackSpot = ({ api, track, deviceSpotOf }: UseTrackSpotProps): TrackSpo
   return fixed.spot
 }
 
-/** One track's saves, from where it started to where it was left. */
+// One track's saves, from where it started to where it was left.
 type SpotReport = {
   id: number
   libraryId: number
@@ -121,7 +121,7 @@ type SpotReport = {
 
 type PlayerStateOfProps = { state: AudioState; position: number }
 
-/** The queue's word on the player, as the progress rules read a video's. */
+// The queue's word on the player, as the progress rules read a video's.
 const playerStateOf = ({ state, position }: PlayerStateOfProps): VideoState => ({
   time: position,
   elementDuration: null,
@@ -224,9 +224,9 @@ const useSpotReport = ({ api, track, spot, watchHide }: UseSpotReportProps): voi
 type UseAudiobookSpotProps = {
   api: ApiClient
   track: Track | null
-  /** Calls its save as the host is about to go away; the web's page hide, or nothing. */
+  // Calls its save as the host is about to go away; the web's page hide, or nothing.
   watchHide: WatchHide
-  /** Where the device left a song, which the server keeps no spot for; none starts each at its top. */
+  // Where the device left a song, which the server keeps no spot for; none starts each at its top.
   deviceSpotOf?: DeviceSpotOf
 }
 

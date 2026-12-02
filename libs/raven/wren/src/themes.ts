@@ -1,6 +1,6 @@
 import { isRecord, oneOf } from '@raven/core'
 
-/** The themes Wren wears, by the name the preferences keep and the page's `data-theme` says. */
+// The themes Wren wears, by the name the preferences keep and the page's `data-theme` says.
 export const WREN_THEMES = {
   night: 'night',
   paper: 'paper',
@@ -17,14 +17,14 @@ export type WrenThemeName = (typeof WREN_THEMES)[keyof typeof WREN_THEMES]
 
 const isWrenThemeName = oneOf(Object.values(WREN_THEMES))
 
-/** Whether a ground is dark or light: what the system reports, and what each theme is. */
+// Whether a ground is dark or light: what the system reports, and what each theme is.
 export const COLOR_SCHEMES = { dark: 'dark', light: 'light' } as const
 
 export type ColorScheme = (typeof COLOR_SCHEMES)[keyof typeof COLOR_SCHEMES]
 
 const isColorScheme = oneOf(Object.values(COLOR_SCHEMES))
 
-/** Each theme's scheme: how the system draws its own parts over it, and which ink the logo takes. */
+// Each theme's scheme: how the system draws its own parts over it, and which ink the logo takes.
 export const THEME_SCHEMES = {
   [WREN_THEMES.night]: COLOR_SCHEMES.dark,
   [WREN_THEMES.paper]: COLOR_SCHEMES.light,
@@ -37,31 +37,31 @@ export const THEME_SCHEMES = {
   [WREN_THEMES.ember]: COLOR_SCHEMES.dark,
 } as const satisfies Record<WrenThemeName, ColorScheme>
 
-/** How Wren picks its theme: one for each of the device's schemes, or one whatever the device says. */
+// How Wren picks its theme: one for each of the device's schemes, or one whatever the device says.
 export const THEME_MODES = { system: 'system', single: 'single' } as const
 
 export type ThemeMode = (typeof THEME_MODES)[keyof typeof THEME_MODES]
 
 const isThemeMode = oneOf(Object.values(THEME_MODES))
 
-/** What Settings' Appearance keeps: the mode, the one theme, and the theme for each scheme. */
+// What Settings' Appearance keeps: the mode, the one theme, and the theme for each scheme.
 export type ThemeChoice = {
   themeMode: ThemeMode
-  /** The theme worn in the `single` mode. */
+  // The theme worn in the `single` mode.
   theme: WrenThemeName
-  /** The theme worn in the `system` mode while the device is light. */
+  // The theme worn in the `system` mode while the device is light.
   lightTheme: WrenThemeName
-  /** The theme worn in the `system` mode while the device is dark. */
+  // The theme worn in the `system` mode while the device is dark.
   darkTheme: WrenThemeName
 }
 
-/** The preference that holds each scheme's theme. */
+// The preference that holds each scheme's theme.
 const SCHEME_KEYS = {
   [COLOR_SCHEMES.light]: 'lightTheme',
   [COLOR_SCHEMES.dark]: 'darkTheme',
 } as const satisfies Record<ColorScheme, keyof ThemeChoice>
 
-/** A first run: Paper while the device is light, Night while it is dark. */
+// A first run: Paper while the device is light, Night while it is dark.
 export const DEFAULT_THEME_CHOICE: ThemeChoice = {
   themeMode: THEME_MODES.system,
   theme: WREN_THEMES.night,
@@ -94,11 +94,11 @@ export const themeChoiceOf = (saved: unknown): ThemeChoice => {
   }
 }
 
-/** The scheme a device reports, dark when it says neither. */
+// The scheme a device reports, dark when it says neither.
 export const systemSchemeOf = (system: unknown): ColorScheme =>
   system === COLOR_SCHEMES.light ? COLOR_SCHEMES.light : COLOR_SCHEMES.dark
 
-/** The theme choice alone, out of a store that keeps it among other preferences. */
+// The theme choice alone, out of a store that keeps it among other preferences.
 export const themeChoiceIn = ({
   themeMode,
   theme,
@@ -108,7 +108,7 @@ export const themeChoiceIn = ({
 
 type ThemeForProps = {
   choice: ThemeChoice
-  /** The device's scheme now, or the slot of the two that Settings is picking. */
+  // The device's scheme now, or the slot of the two that Settings is picking.
   scheme: ColorScheme
 }
 
@@ -121,9 +121,9 @@ export const themeFor = ({ choice, scheme }: ThemeForProps): WrenThemeName =>
 
 type WithThemePickedProps = ThemeForProps & { theme: WrenThemeName }
 
-/** The preferences a pick can change: the one theme, or a scheme's own. */
+// The preferences a pick can change: the one theme, or a scheme's own.
 type PickedThemes = Partial<Pick<ThemeChoice, 'theme' | (typeof SCHEME_KEYS)[ColorScheme]>>
 
-/** What picking a theme changes: the one theme, or the scheme's own. */
+// What picking a theme changes: the one theme, or the scheme's own.
 export const withThemePicked = ({ choice, scheme, theme }: WithThemePickedProps): PickedThemes =>
   choice.themeMode === THEME_MODES.single ? { theme } : { [SCHEME_KEYS[scheme]]: theme }

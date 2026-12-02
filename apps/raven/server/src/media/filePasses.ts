@@ -8,7 +8,7 @@ import { ACCOUNT_TICKET_PREFIX } from '@/auth/accountTickets'
 import { TicketAccesses } from '@/auth/ticketAccesses'
 import { CLOCK, type Clock } from '@/clock'
 
-/** How many passes the server holds in all; one more lets go of the least recently used. */
+// How many passes the server holds in all; one more lets go of the least recently used.
 export const FILE_PASS_CAP = 256
 
 /**
@@ -21,14 +21,14 @@ export const FILE_PASSES_PER_ACCOUNT = 8
 type Held = {
   accountId: string
   mediaId: number
-  /** Null only while the pass opens, which may end it at once. */
+  // Null only while the pass opens, which may end it at once.
   pass: AccountPass | null
   lastUsedAt: number
-  /** Emits once the pass has ended, however it ended, so the responses it opened are cut. */
+  // Emits once the pass has ended, however it ended, so the responses it opened are cut.
   ended: AsyncSubject<void>
 }
 
-/** Ends a held pass; the pass then has it forgotten. */
+// Ends a held pass; the pass then has it forgotten.
 const endHeld = (record: Held): void => {
   if (record.pass !== null) record.pass.end()
 }
@@ -38,7 +38,7 @@ const endLeastRecentlyUsed = (records: readonly Held[]): void => {
   if (oldest !== undefined) endHeld(oldest)
 }
 
-/** What a ticket is held under: its digest, so the map's lookup never compares the ticket itself. */
+// What a ticket is held under: its digest, so the map's lookup never compares the ticket itself.
 const digestOf = (ticket: string): string =>
   createHash('sha256').update(ticket).digest(AUTH_ENCODINGS.base64url)
 
@@ -112,7 +112,7 @@ export class FilePasses implements OnModuleDestroy {
     return record.ended.asObservable()
   }
 
-  /** What `ticket`'s pass lets a request for media `mediaId`'s file through as, or null when it holds none. */
+  // What `ticket`'s pass lets a request for media `mediaId`'s file through as, or null when it holds none.
   grantOf({ ticket, mediaId }: FilePassesGrantOfProps): PassGrant | null {
     const record = this.held.get(digestOf(ticket))
     const grant = record?.pass?.grantFor({ given: ticket, mediaId }) ?? null
@@ -120,7 +120,7 @@ export class FilePasses implements OnModuleDestroy {
     return grant
   }
 
-  /** Ends every pass on a media whose file is gone. */
+  // Ends every pass on a media whose file is gone.
   drop({ mediaId }: FilePassesDropProps): void {
     ;[...this.held.values()].filter((record) => record.mediaId === mediaId).forEach(endHeld)
   }
@@ -135,7 +135,7 @@ export class FilePasses implements OnModuleDestroy {
     record.ended.complete()
   }
 
-  /** Ends the least recently used pass of the account at its share, else of all at the cap. */
+  // Ends the least recently used pass of the account at its share, else of all at the cap.
   private makeRoom({ accountId }: FilePassesMakeRoomProps): void {
     const all = [...this.held.values()]
     const own = all.filter((record) => record.accountId === accountId)

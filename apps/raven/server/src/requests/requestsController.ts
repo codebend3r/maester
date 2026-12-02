@@ -33,7 +33,7 @@ import { ARR_ERROR_KINDS, ArrError } from '@/requests/arrClient'
 import { DownloadRequests, RequestRefusal } from '@/requests/downloadRequests'
 import { titleAskOf } from '@/upcoming/titleAsk'
 
-/** An arr's failure or a refused request as the route answers it; anything else is thrown on. */
+// An arr's failure or a refused request as the route answers it; anything else is thrown on.
 const answerOf = (error: unknown): never => {
   if (error instanceof RequestRefusal) throw new ConflictException(error.message)
   if (error instanceof ArrError && error.kind === ARR_ERROR_KINDS.off) {
@@ -43,7 +43,7 @@ const answerOf = (error: unknown): never => {
   throw error
 }
 
-/** Coming soon's requests: members ask for a title to be downloaded for everyone. */
+// Coming soon's requests: members ask for a title to be downloaded for everyone.
 @Controller()
 export class RequestsController {
   constructor(
@@ -51,7 +51,7 @@ export class RequestsController {
     @Inject(Management) private readonly management: Pick<Management, 'canManage'>,
   ) {}
 
-  /** Every request and where it stands, and the caller's own budget. No library holds any of it. */
+  // Every request and where it stands, and the caller's own budget. No library holds any of it.
   @Header(HEADERS.cacheControl, CACHE_POLICIES.noStore)
   @Get(REQUEST_PATHS.requests)
   list(
@@ -61,7 +61,7 @@ export class RequestsController {
     return this.requests.list({ account, isUnlimited: this.management.canManage({ request }) })
   }
 
-  /** Every account's requests and whose each was, for the owner alone: the one read of requests that names accounts. */
+  // Every account's requests and whose each was, for the owner alone: the one read of requests that names accounts.
   @AdminOnly()
   @Header(HEADERS.cacheControl, CACHE_POLICIES.noStore)
   @Get(REQUEST_PATHS.everyone)
@@ -84,7 +84,7 @@ export class RequestsController {
     return this.requests.holding(titleAskOf({ type, tmdbId })).catch(answerOf)
   }
 
-  /** Asks for `{ type, tmdbId }` to be downloaded; 409 once someone has or its arr holds it already, or while the caller's budget is spent, which whoever manages raven has none of. */
+  // Asks for `{ type, tmdbId }` to be downloaded; 409 once someone has or its arr holds it already, or while the caller's budget is spent, which whoever manages raven has none of.
   @ForViewers()
   @Post(REQUEST_PATHS.requests)
   async create(

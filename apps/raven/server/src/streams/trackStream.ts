@@ -7,7 +7,7 @@ import { clientAddressOf } from '@/remoteAccess/clientNetwork'
 import type { StreamClient, StreamSessions } from '@/streams/streamSessions'
 import { HEADERS } from '@shared/server'
 
-/** The events of a Node response that raven listens for. */
+// The events of a Node response that raven listens for.
 export const RESPONSE_EVENTS = { close: 'close' } as const
 
 type ClientOfProps = {
@@ -32,7 +32,7 @@ export const clientOf = ({ request, auth }: ClientOfProps): StreamClient => {
 
 type TrackStreamProps = {
   sessions: StreamSessions
-  /** What ends the response: emits once its access is gone. */
+  // What ends the response: emits once its access is gone.
   ended: Observable<void>
   auth: Pick<AuthSessions, 'callerOf'>
   purpose: StreamPurpose
@@ -40,11 +40,11 @@ type TrackStreamProps = {
   mode: PlaybackMode
   quality: StreamQuality | null
   audio: number | null
-  /** The offset into the file the response starts at. */
+  // The offset into the file the response starts at.
   from: number
   request: FastifyRequest
   reply: FastifyReply
-  /** Runs once the response has closed, however it ended: what was held open for it lets go. */
+  // Runs once the response has closed, however it ended: what was held open for it lets go.
   onEnd?: () => void
 }
 
@@ -69,7 +69,7 @@ export const trackStream = ({
   reply,
   onEnd,
 }: TrackStreamProps): void => {
-  /*
+  /**
    * A finished response lets go of its socket before it says it closed, so
    * the count is read off the socket held from the start.
    */

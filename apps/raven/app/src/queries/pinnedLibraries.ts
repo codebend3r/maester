@@ -33,11 +33,11 @@ const apiOf = (server: AppServer): ApiClient => {
 type MenuLibraryOfProps = {
   library: Library
   server: AppServer
-  /** Whether the list holds several servers, when each pin names its own. */
+  // Whether the list holds several servers, when each pin names its own.
   hasSeveral: boolean
 }
 
-/** A pinned library as the menus list it, under its server. */
+// A pinned library as the menus list it, under its server.
 const menuLibraryOf = ({
   library: { id, name, settings },
   server,
@@ -54,7 +54,7 @@ const menuLibraryOf = ({
 
 type PinnedLibrariesProps = Pick<AppQueries, 'queries'>
 
-/** A pinned library as the menus list it, with the pin it stands for, which Settings moves and unpins. */
+// A pinned library as the menus list it, with the pin it stands for, which Settings moves and unpins.
 export type PinnedRow = { menu: MenuLibrary; pin: PinRef }
 
 /**
@@ -101,13 +101,13 @@ export const usePinnedRows = ({ queries }: PinnedLibrariesProps): PinnedRow[] =>
   }))
 }
 
-/** The menus' pinned libraries, `usePinnedRows`' without their pins. */
+// The menus' pinned libraries, `usePinnedRows`' without their pins.
 export const usePinnedLibraries = ({ queries }: PinnedLibrariesProps): MenuLibrary[] =>
   usePinnedRows({ queries }).map(({ menu }) => menu)
 
 type OpenPinnedProps = { library: MenuLibrary; go: (href: Href) => void }
 
-/** Opens a pinned library, switching first to its server when it is on another. */
+// Opens a pinned library, switching first to its server when it is on another.
 export const openPinned = ({ library, go }: OpenPinnedProps): void => {
   useActiveServer.getState().activate(library.serverId)
   go(hrefOf({ kind: ROUTE_TARGETS.library, libraryId: library.id, query: '' }))

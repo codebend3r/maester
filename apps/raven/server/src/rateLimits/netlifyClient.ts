@@ -13,18 +13,18 @@ export const NETLIFY_HEADERS = {
   clientAddress: 'x-nf-client-connection-ip',
 } as const
 
-/** What Netlify writes in a signed proxy request's `iss`. */
+// What Netlify writes in a signed proxy request's `iss`.
 const NETLIFY_ISSUER = 'netlify'
 
-/** The algorithm Netlify signs proxy requests with; no other is taken. */
+// The algorithm Netlify signs proxy requests with; no other is taken.
 const NETLIFY_ALGORITHMS = ['HS256']
 
-/** The claims a signature must carry, so one can not be replayed past its expiry. */
+// The claims a signature must carry, so one can not be replayed past its expiry.
 const REQUIRED_CLAIMS = ['exp']
 
 type NetlifyClientOfProps = {
   request: ClientRequest
-  /** The secret Netlify signs with; null when the server has none, and no request is believed. */
+  // The secret Netlify signs with; null when the server has none, and no request is believed.
   secret: Uint8Array | null
 }
 

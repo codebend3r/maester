@@ -3,7 +3,7 @@ import { Dimensions } from 'react-native'
 
 import { FONTS } from '@/theme/tvFonts'
 
-/*
+/**
  * Wren on TV's sizes, drawn for a 1920 point screen read from across the room and scaled to the
  * TV showing them. The palettes are `@raven/wren`'s, every Wren's; the faces are the phone app's.
  */
@@ -11,10 +11,10 @@ import { FONTS } from '@/theme/tvFonts'
 // A TV's window keeps its size, so it is read once.
 const SCALE = tvScaleOf(Dimensions.get('window'))
 
-/** `points`, a length drawn for a 1920 point TV, on this one. */
+// `points`, a length drawn for a 1920 point TV, on this one.
 const tvSize = (points: number): number => points * SCALE
 
-/** The gaps, on the phone's steps, made for the sofa. */
+// The gaps, on the phone's steps, made for the sofa.
 export const SPACE = {
   s1: tvSize(8),
   s2: tvSize(16),
@@ -22,7 +22,7 @@ export const SPACE = {
   s4: tvSize(32),
   s6: tvSize(48),
   s8: tvSize(64),
-  /** The title-safe margin every screen keeps from the TV's edges. */
+  // The title-safe margin every screen keeps from the TV's edges.
   gutter: tvSize(80),
 } as const
 
@@ -33,7 +33,7 @@ export const RADIUS = {
   pill: 999,
 } as const
 
-/** The type scale: Young Serif for identity, Instrument Sans for everything else. */
+// The type scale: Young Serif for identity, Instrument Sans for everything else.
 export const TYPE = {
   hero: { fontFamily: FONTS.display, fontSize: tvSize(76), lineHeight: tvSize(88) },
   title: { fontFamily: FONTS.display, fontSize: tvSize(56), lineHeight: tvSize(66) },
@@ -61,9 +61,9 @@ export const TYPE = {
   },
 } as const
 
-/** The fixed sizes of the kit and its screens. */
+// The fixed sizes of the kit and its screens.
 export const SIZE = {
-  /** The ring a focused control wears, and how far a focused tile stands out. */
+  // The ring a focused control wears, and how far a focused tile stands out.
   focusRing: tvSize(5),
   focusScale: 1.06,
   button: tvSize(68),
@@ -74,28 +74,28 @@ export const SIZE = {
   tile: tvSize(260),
   tileSmall: tvSize(200),
   tileLarge: tvSize(340),
-  /** Albums' covers at each of the Cover size choices, the phone's five steps made for the sofa. */
+  // Albums' covers at each of the Cover size choices, the phone's five steps made for the sofa.
   coverExtraSmall: tvSize(160),
   coverSmall: tvSize(210),
   coverExtraLarge: tvSize(440),
   artistPhoto: tvSize(220),
   headArt: tvSize(440),
-  /** Now Playing's cover at its largest; it gives way on a TV too short for it and the controls. */
+  // Now Playing's cover at its largest; it gives way on a TV too short for it and the controls.
   playerArt: tvSize(560),
-  /** Now Playing's player column, wide enough for the transport's five buttons in one row. */
+  // Now Playing's player column, wide enough for the transport's five buttons in one row.
   playerColumn: tvSize(760),
   sidebarOpen: tvSize(360),
   sidebarClosed: tvSize(128),
   logo: tvSize(56),
-  /** The bird over the spinner while anything is on its way. */
+  // The bird over the spinner while anything is on its way.
   loadingMark: tvSize(96),
-  /** The lockup's height as Wren opens, over the splash. */
+  // The lockup's height as Wren opens, over the splash.
   launchLogo: tvSize(200),
   field: tvSize(84),
   fieldWidth: tvSize(760),
-  /** The side of sign-in's QR code, large enough for a phone to read from the sofa. */
+  // The side of sign-in's QR code, large enough for a phone to read from the sofa.
   qr: tvSize(280),
-  /** How far apart a sign-in code's letters stand, so each reads alone across the room. */
+  // How far apart a sign-in code's letters stand, so each reads alone across the room.
   codeTracking: tvSize(6),
   sheetWidth: tvSize(760),
   scrubber: tvSize(10),

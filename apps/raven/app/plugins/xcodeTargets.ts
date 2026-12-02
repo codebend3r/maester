@@ -1,4 +1,4 @@
-/*
+/**
  * What the TV plugins share to add a native target to the `xcode` package's project Expo hands
  * an Xcode mod: its types, the guard that finds its methods, and the target itself.
  */
@@ -38,7 +38,7 @@ type NativeTarget = {
   }
 }
 
-/** A product file as `addProductFile` answers it. */
+// A product file as `addProductFile` answers it.
 type ProductFile = { uuid: string; fileRef: string; basename: string; group: string }
 
 type AddProductFileProps = { group: string; target: string; sourceTree: string }
@@ -102,7 +102,7 @@ export const isXcodeProjectApi = (value: unknown): value is XcodeProjectApi =>
   XCODE_METHODS.every((method) => typeof Reflect.get(value, method) === 'function') &&
   hasObjects(value)
 
-/** Quoted as a pbxproj value that holds a space, a slash or a hyphen must be. */
+// Quoted as a pbxproj value that holds a space, a slash or a hyphen must be.
 export const quoted = (value: string): string => `"${value}"`
 
 export const unquoted = (value: unknown): unknown =>
@@ -113,7 +113,7 @@ type TargetOfProps = {
   matches: (target: Record<string, unknown>) => boolean
 }
 
-/** The uuid of the first native target `matches` picks; null when none does. */
+// The uuid of the first native target `matches` picks; null when none does.
 export const targetOf = ({ project, matches }: TargetOfProps): string | null =>
   Object.entries(project.pbxNativeTargetSection()).find(
     ([, target]) => isRecord(target) && matches(target),
@@ -129,7 +129,7 @@ type HasTargetProps = { project: XcodeProjectApi; name: string }
 export const hasTarget = ({ project, name }: HasTargetProps): boolean =>
   targetOf({ project, matches: (target) => unquoted(target.name) === name }) !== null
 
-/** What every tvOS target the plugins add is built for. */
+// What every tvOS target the plugins add is built for.
 export const TV_TARGET_SETTINGS = {
   SDKROOT: 'appletvos',
   SUPPORTED_PLATFORMS: quoted('appletvos appletvsimulator'),
@@ -143,16 +143,16 @@ type AddNativeTargetProps = {
   project: XcodeProjectApi
   name: string
   productType: string
-  /** The product's file name, `<name>.appex` or `<name>.xctest`. */
+  // The product's file name, `<name>.appex` or `<name>.xctest`.
   productFile: string
-  /** The group `addProductFile` files the product under. */
+  // The group `addProductFile` files the product under.
   productGroup: string
   buildSettings: Record<string, string>
 }
 
 type AddedTarget = { uuid: string; product: ProductFile }
 
-/** Adds a native target with its Debug and Release settings and its product, and no phases yet. */
+// Adds a native target with its Debug and Release settings and its product, and no phases yet.
 export const addNativeTarget = ({
   project,
   name,
@@ -197,7 +197,7 @@ export const addNativeTarget = ({
 
 type AddTargetGroupProps = { project: XcodeProjectApi; name: string; files: string[] }
 
-/** The target's folder in `ios/` as a group under the project's main group. */
+// The target's folder in `ios/` as a group under the project's main group.
 export const addTargetGroup = ({ project, name, files }: AddTargetGroupProps): void => {
   const group = project.addPbxGroup(files, name, name)
   project.addToPbxGroup(group.uuid, project.getFirstProject().firstProject.mainGroup)

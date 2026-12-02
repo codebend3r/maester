@@ -12,10 +12,10 @@ import { held } from '@/test/held'
 import { pollFast } from '@/test/polls'
 import { renderWithProviders } from '@/test/render'
 
-/** The picture laid behind a row; the icons carry a style too, for their size. */
+// The picture laid behind a row; the icons carry a style too, for their size.
 const BACKDROP = 'img[class*="backdrop"]'
 
-/** Opens every card, which start folded, once the libraries are there. */
+// Opens every card, which start folded, once the libraries are there.
 const openAll = async () => {
   const toggles = await screen.findAllByRole('button', { name: /^Expand / })
   await toggles.reduce(

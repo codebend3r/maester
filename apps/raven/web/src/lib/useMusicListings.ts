@@ -11,17 +11,17 @@ import { albumsQuery, artistsQuery, librariesQuery, songsQuery } from '@/lib/que
 
 const NO_LIBRARIES: readonly Library[] = []
 
-/** A list read from every music library: what it holds so far, and how the reading stands. */
+// A list read from every music library: what it holds so far, and how the reading stands.
 export type MusicListing<T> = {
   entries: readonly T[]
-  /** Whether every library's part has come. */
+  // Whether every library's part has come.
   isRead: boolean
   error: Error | null
-  /** Whether the server holds no music library at all, once the libraries are read. */
+  // Whether the server holds no music library at all, once the libraries are read.
   hasNoMusic: boolean
 }
 
-/** The server's music libraries, and whether they have been read. */
+// The server's music libraries, and whether they have been read.
 export const useMusicLibraries = () => {
   const libraries = useQuery(librariesQuery)
   return {
@@ -36,12 +36,12 @@ type Part<T> = { data?: readonly T[]; error: Error | null; isSuccess: boolean }
 type MergedProps<T> = {
   music: ReturnType<typeof useMusicLibraries>
   parts: readonly Part<T>[]
-  /** The entries' order once merged, and the key two libraries' copies of one entry share. */
+  // The entries' order once merged, and the key two libraries' copies of one entry share.
   compare: (a: T, b: T) => number
   keyOf: (entry: T) => number
 }
 
-/** Every library's part as one list, each entry once, in `compare`'s order. */
+// Every library's part as one list, each entry once, in `compare`'s order.
 const merged = <T>({ music, parts, compare, keyOf }: MergedProps<T>): MusicListing<T> => {
   const all = parts.flatMap((part) => part.data ?? [])
   const unique = [...new Map(all.map((entry) => [keyOf(entry), entry])).values()]
@@ -53,12 +53,12 @@ const merged = <T>({ music, parts, compare, keyOf }: MergedProps<T>): MusicListi
   }
 }
 
-/** What every music library is searched for; '' lists everything. */
+// What every music library is searched for; '' lists everything.
 type UseMusicSearchProps = { search: string }
 
 type UseAllAlbumsProps = UseMusicSearchProps
 
-/** Every music library's albums matching `search` ('' for all), by title. */
+// Every music library's albums matching `search` ('' for all), by title.
 export const useAllAlbums = ({ search }: UseAllAlbumsProps): MusicListing<AlbumSummary> => {
   const music = useMusicLibraries()
   const parts = useQueries({
@@ -76,7 +76,7 @@ export const useAllAlbums = ({ search }: UseAllAlbumsProps): MusicListing<AlbumS
 
 type UseAllArtistsProps = UseMusicSearchProps
 
-/** Every music library's artists matching `search` ('' for all), each once, by name. */
+// Every music library's artists matching `search` ('' for all), each once, by name.
 export const useAllArtists = ({ search }: UseAllArtistsProps): MusicListing<Artist> => {
   const music = useMusicLibraries()
   const parts = useQueries({
@@ -92,14 +92,14 @@ export const useAllArtists = ({ search }: UseAllArtistsProps): MusicListing<Arti
 
 type UseAllSongsProps = UseMusicSearchProps
 
-/** The songs read so far, and how to read the next page. */
+// The songs read so far, and how to read the next page.
 type SongsListing = MusicListing<Track> & {
   hasMore: boolean
   isLoadingMore: boolean
   loadMore: () => void
 }
 
-/** Every music library's tracks matching `search` ('' for all), by title, a page at a time. */
+// Every music library's tracks matching `search` ('' for all), by title, a page at a time.
 export const useAllSongs = ({ search }: UseAllSongsProps): SongsListing => {
   const music = useMusicLibraries()
   const songs = useInfiniteQuery(

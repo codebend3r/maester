@@ -8,7 +8,7 @@ import { librariesQuery } from '@/lib/queries'
 import { keepHome } from '@/lib/savedHome'
 import { OPEN_SCOPE, keepListings } from '@/lib/savedListings'
 
-/** Whose listings these are on the home server, or null while no one is served. */
+// Whose listings these are on the home server, or null while no one is served.
 const accountScopeOf = (access: AccessState): string | null => {
   switch (access.kind) {
     case ACCESS_KINDS.approved:
@@ -57,7 +57,7 @@ const Keep = ({ scope }: KeepProps) => {
   return null
 }
 
-/** Puts back the home this device saved for `scope` as soon as the viewer is served, and keeps it saved. */
+// Puts back the home this device saved for `scope` as soon as the viewer is served, and keeps it saved.
 const KeepHome = ({ scope }: KeepProps) => {
   const queryClient = useQueryClient()
   useEffect(() => {

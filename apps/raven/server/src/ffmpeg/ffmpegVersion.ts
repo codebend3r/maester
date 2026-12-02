@@ -1,4 +1,4 @@
-/** The release in a tool's `-version` line: `6.1.1-3ubuntu5` from `ffmpeg version 6.1.1-3ubuntu5 Copyright ...`. */
+// The release in a tool's `-version` line: `6.1.1-3ubuntu5` from `ffmpeg version 6.1.1-3ubuntu5 Copyright ...`.
 const releaseOf = (line: string | null): string | null =>
   /^\S+ version (\S+)/.exec(line ?? '')?.[1] ?? null
 
@@ -7,7 +7,7 @@ type ToolMismatchProps = {
   ffprobe: string | null
 }
 
-/** What to warn of when ffmpeg and ffprobe are different builds, or null when they match or one is missing. */
+// What to warn of when ffmpeg and ffprobe are different builds, or null when they match or one is missing.
 export const toolMismatch = ({ ffmpeg, ffprobe }: ToolMismatchProps): string | null => {
   const [ffmpegRelease, ffprobeRelease] = [releaseOf(ffmpeg), releaseOf(ffprobe)]
   if (ffmpegRelease == null || ffprobeRelease == null || ffmpegRelease === ffprobeRelease) {
@@ -34,7 +34,7 @@ export const DEMUX_TIME_BASES = { named: 'demux', numbered: '-1' } as const
 
 type DemuxTimeBase = (typeof DEMUX_TIME_BASES)[keyof typeof DEMUX_TIME_BASES]
 
-/** How this ffmpeg build takes the HLS run's version-dependent flags. */
+// How this ffmpeg build takes the HLS run's version-dependent flags.
 export type HlsDialect = { segmentClock: SegmentClock; timeBase: DemuxTimeBase }
 
 type Release = { major: number; minor: number }
@@ -47,7 +47,7 @@ type IsBeforeProps = { release: Release; since: Release }
 const isBefore = ({ release, since }: IsBeforeProps): boolean =>
   release.major < since.major || (release.major === since.major && release.minor < since.minor)
 
-/** The dialect of the ffmpeg whose `-version` line this is; a build without a release number is new. */
+// The dialect of the ffmpeg whose `-version` line this is; a build without a release number is new.
 export const hlsDialectOf = (version: string | null): HlsDialect => {
   const match = /^ffmpeg version n?(\d+)\.(\d+)/.exec(version ?? '')
   if (!match) return { segmentClock: SEGMENT_CLOCKS.run, timeBase: DEMUX_TIME_BASES.named }

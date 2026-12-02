@@ -51,9 +51,9 @@ import {
 import type { Timers } from '@shared/desktop'
 import { HEADERS, HTTP_STATUSES, isSuccessStatus } from '@shared/http'
 
-/** The relay listens here alone, so nothing off this Mac can reach it. */
+// The relay listens here alone, so nothing off this Mac can reach it.
 export const RELAY_HOST = '127.0.0.1'
-/** Each load's secret: 32 random bytes, the capability its paths carry. */
+// Each load's secret: 32 random bytes, the capability its paths carry.
 export const RELAY_SECRET_BYTES = 32
 /**
  * How long a media origin has to answer a relayed request when the server's own address is left
@@ -65,10 +65,10 @@ export const ORIGIN_ANSWER_MS = 5000
 // 32 bytes in base64url without padding.
 const SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/u
 
-/** The `node:http` events the relay listens for. */
+// The `node:http` events the relay listens for.
 const STREAM_EVENTS = { close: 'close', drain: 'drain', error: 'error' } as const
 
-/** The upstream headers mpv hears back; nothing else the server sends crosses the relay. */
+// The upstream headers mpv hears back; nothing else the server sends crosses the relay.
 const PASSED_HEADERS = [
   HEADERS.contentType,
   HEADERS.contentLength,
@@ -78,7 +78,7 @@ const PASSED_HEADERS = [
 
 type RelayHandler = (request: IncomingMessage, response: ServerResponse) => void
 
-/** The part of a `node:http` server the relay listens with. */
+// The part of a `node:http` server the relay listens with.
 type LoopbackServer = {
   once: (event: typeof STREAM_EVENTS.error, listener: (error: Error) => void) => unknown
   on: (event: typeof STREAM_EVENTS.error, listener: (error: Error) => void) => unknown
@@ -86,7 +86,7 @@ type LoopbackServer = {
   address: () => AddressInfo | string | null
 }
 
-/** Starts a server for the handler and answers the port it listens on. */
+// Starts a server for the handler and answers the port it listens on.
 type RelayListen = (handler: RelayHandler) => Promise<{ port: number }>
 
 type ListenOnLoopbackProps = {
@@ -119,27 +119,27 @@ export const listenOnLoopback =
 
 type RelayedLoad = {
   loadId: string
-  /** `http://127.0.0.1:<port>/<secret>`, which the player blanks in mpv's warnings. */
+  // `http://127.0.0.1:<port>/<secret>`, which the player blanks in mpv's warnings.
   base: string
-  /** What mpv opens: `<base>/file`, or `<base>/hls/master.m3u8` for a transcode. */
+  // What mpv opens: `<base>/file`, or `<base>/hls/master.m3u8` for a transcode.
   fileUrl: string
-  /** In the order of the track ids given; an id that is not `external-N` is left out. */
+  // In the order of the track ids given; an id that is not `external-N` is left out.
   sidecarUrls: readonly string[]
 }
 
-/** What a load relays of the title. */
+// What a load relays of the title.
 export const RELAYED_MEDIA_KINDS = { file: 'file', audio: 'audio', transcode: 'transcode' } as const
 
 export type RelayedMedia =
-  /** The file itself. */
+  // The file itself.
   | { kind: typeof RELAYED_MEDIA_KINDS.file }
-  /** A track's AAC transcode at this bitrate. */
+  // A track's AAC transcode at this bitrate.
   | { kind: typeof RELAYED_MEDIA_KINDS.audio; kbps: AudioBitrate }
-  /** A video's HLS transcode at this size, as a viewer away from home is held to. */
+  // A video's HLS transcode at this size, as a viewer away from home is held to.
   | { kind: typeof RELAYED_MEDIA_KINDS.transcode; quality: StreamQuality }
 
 type OpenProps = {
-  /** Where the title's bytes are fetched from: the media origin picked, or the server's own address. */
+  // Where the title's bytes are fetched from: the media origin picked, or the server's own address.
   origin: string
   mediaId: number
   sidecarTrackIds: readonly string[]
@@ -147,10 +147,10 @@ type OpenProps = {
 }
 
 export type MediaRelay = {
-  /** Retires the oldest secrets past its capacity: the relay serves the newest loads alone. */
+  // Retires the oldest secrets past its capacity: the relay serves the newest loads alone.
   open: (input: OpenProps) => Promise<RelayedLoad>
   close: (loadId: string) => void
-  /** The page's sign-in ended: every load retires, and reads as signed out. */
+  // The page's sign-in ended: every load retires, and reads as signed out.
   accessEnded: () => void
   closeAll: () => void
   /**
@@ -186,36 +186,36 @@ type Route =
 
 type TicketedRoute = Extract<Route, { kind: typeof ROUTE_KINDS.ticketed }>
 
-/** What a load is before its routes: what each of its requests is fetched by. */
+// What a load is before its routes: what each of its requests is fetched by.
 type LoadBase = {
   loadId: string
-  /** Where requests go, the first that answers: the origin picked, then the server's own address. */
+  // Where requests go, the first that answers: the origin picked, then the server's own address.
   origins: readonly string[]
   mediaId: number
-  /** `/<secret>/`, which every path of the load begins with. */
+  // `/<secret>/`, which every path of the load begins with.
   prefix: string
-  /** Aborted as the load retires, ending what it fetches of its own. */
+  // Aborted as the load retires, ending what it fetches of its own.
   retired: AbortController
 }
 
 type Load = LoadBase & {
-  /** Each path mpv may ask for besides an HLS session's, to what it stands for. */
+  // Each path mpv may ask for besides an HLS session's, to what it stands for.
   routes: ReadonlyMap<string, Route>
-  /** A transcode's HLS sessions; null for a file. */
+  // A transcode's HLS sessions; null for a file.
   hls: HlsSessions | null
 }
 
 type MediaRouteOfProps = {
   mediaId: number
   media: RelayedMedia
-  /** The HLS sessions a transcode's master opens. */
+  // The HLS sessions a transcode's master opens.
   hlsFor: (master: ServerRequest) => HlsSessions
 }
 
-/** The title's own bytes, what mpv opens for them under the secret, and a transcode's HLS sessions. */
+// The title's own bytes, what mpv opens for them under the secret, and a transcode's HLS sessions.
 type MediaRoute = { path: string; route: TicketedRoute; hls: HlsSessions | null }
 
-/** The title's own bytes: its file, a track's transcode, or a video's HLS master playlist. */
+// The title's own bytes: its file, a track's transcode, or a video's HLS master playlist.
 const mediaRouteOf = ({ mediaId, media, hlsFor }: MediaRouteOfProps): MediaRoute => {
   const under = `${API_PATHS.media}/${mediaId}`
   const route = { kind: ROUTE_KINDS.ticketed, isMedia: true } as const
@@ -254,7 +254,7 @@ type Request = { loadId: string; controller: AbortController }
 const statusForRefusal = (reason: AccountRefusal): number =>
   reason === AUTH_REFUSALS.signedOut ? HTTP_STATUSES.unauthorized : HTTP_STATUSES.forbidden
 
-/** The status mpv hears for a ticket main could not mint. */
+// The status mpv hears for a ticket main could not mint.
 const statusForOutcome = (outcome: TicketFailure): number => {
   switch (outcome.kind) {
     case TICKET_OUTCOMES.refused:
@@ -288,7 +288,7 @@ type WriteChunkProps = {
   chunk: Uint8Array
 }
 
-/** Writes a chunk, waiting while the socket drains; a response that closes stops the wait. */
+// Writes a chunk, waiting while the socket drains; a response that closes stops the wait.
 const writeChunk = ({ response, chunk }: WriteChunkProps): Promise<void> =>
   new Promise((resolve, reject) => {
     if (response.destroyed) {
@@ -317,26 +317,26 @@ const passedHeaders = (upstream: Upstream): Record<string, string> =>
   )
 
 type CreateMediaRelayProps = {
-  /** The server in use's own address, which every load falls back to. */
+  // The server in use's own address, which every load falls back to.
   serverOrigin: () => string
   listen: RelayListen
   fetchUpstream: UpstreamFetch
   tickets: Pick<AccountTickets, 'ticketFor'>
-  /** `RELAY_SECRET_BYTES` random bytes in base64url. */
+  // `RELAY_SECRET_BYTES` random bytes in base64url.
   newSecret: (bytes: number) => string
   /**
    * How many loads stay served at once, the oldest retiring as a newer one opens: one for a
    * video, two for music, whose next track mpv opens while the playing one still streams.
    */
   capacity: number
-  /** Told when a media origin stops answering, so the next title probes again. */
+  // Told when a media origin stops answering, so the next title probes again.
   picks: Pick<OriginPicks, 'forget'>
-  /** Times a media origin's answer (`ORIGIN_ANSWER_MS`). */
+  // Times a media origin's answer (`ORIGIN_ANSWER_MS`).
   timers: Timers
   warn: (message: string) => void
 }
 
-/** How many refusals are remembered: a load's is read after it retires, so they outlive it a while. */
+// How many refusals are remembered: a load's is read after it retires, so they outlive it a while.
 const REFUSALS_KEPT = 8
 
 /**
@@ -398,7 +398,7 @@ export const createMediaRelay = ({
   type RecordProps = {
     load: LoadBase
     route: Route
-    /** Null for a refusal that was no account's: accounts that are down. */
+    // Null for a refusal that was no account's: accounts that are down.
     reason: AccountRefusal | null
   }
 
@@ -435,7 +435,7 @@ export const createMediaRelay = ({
 
   type FetchFromProps = Parameters<UpstreamFetch>[0] & { hasFallback: boolean }
 
-  /** One upstream fetch, given `ORIGIN_ANSWER_MS` to answer when another origin is left to try. */
+  // One upstream fetch, given `ORIGIN_ANSWER_MS` to answer when another origin is left to try.
   const fetchFrom = async ({
     url,
     method,
@@ -485,7 +485,7 @@ export const createMediaRelay = ({
     }
   }
 
-  /** The load's origins as they stand: an origin dropped since this request began is not tried. */
+  // The load's origins as they stand: an origin dropped since this request began is not tried.
   const originsOf = (load: LoadBase): readonly string[] =>
     loads.find((live) => live.loadId === load.loadId)?.origins ?? load.origins
 
@@ -519,7 +519,7 @@ export const createMediaRelay = ({
 
   type FetchTicketedProps = Omit<TicketedProps, 'isFresh'>
 
-  /** A ticketed request; a ticket the server no longer takes (it restarted, or the clocks disagree) is minted once more. */
+  // A ticketed request; a ticket the server no longer takes (it restarted, or the clocks disagree) is minted once more.
   const fetchTicketed = async (props: FetchTicketedProps): Promise<Fetched> => {
     const first = await ticketed({ ...props, isFresh: false })
     return first.kind === TICKET_OUTCOMES.ticket &&
@@ -552,7 +552,7 @@ export const createMediaRelay = ({
     response: ServerResponse
   }
 
-  /** What the server answered a reopen in place of a session, passed on as it said. */
+  // What the server answered a reopen in place of a session, passed on as it said.
   const passAnswer = ({ load, route, answered, method, response }: PassAnswerProps): void => {
     const { status, type, text } = answered
     if (status === HTTP_STATUSES.unauthorized || status === HTTP_STATUSES.forbidden) {
@@ -614,7 +614,7 @@ export const createMediaRelay = ({
       answer({ response, status: upstream.status })
       return
     }
-    /*
+    /**
      * The file served again after a refusal (the owner let the account back in): it plays on,
      * so its end is a plain one.
      */
@@ -650,7 +650,7 @@ export const createMediaRelay = ({
 
   type Served = { load: Load; route: Route }
 
-  /** The load a path is under and the route it stands for, or null for a path no live load serves. */
+  // The load a path is under and the route it stands for, or null for a path no live load serves.
   const servedOf = (url: string): Served | null => {
     const load = loads.find((live) => url.startsWith(live.prefix)) ?? null
     if (load === null) return null
@@ -772,7 +772,7 @@ export const createMediaRelay = ({
       }
     },
     close: (loadId) => retire((load) => load.loadId === loadId),
-    /*
+    /**
      * Access ends on a sign out, a removed server or a moved sign-in host: the title playing
      * stops at the end of what mpv holds, and that is read as an account to sign in to again.
      */

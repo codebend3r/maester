@@ -10,11 +10,11 @@ type AlbumTileOfProps = {
   album: AlbumSummary
   coverOf: CoverOf
   width?: number
-  /** The line under the title: its artists unless the place says otherwise (an artist's years). */
+  // The line under the title: its artists unless the place says otherwise (an artist's years).
   line?: string | null
-  /** A third line, read out after the second: Home's date. */
+  // A third line, read out after the second: Home's date.
   detail?: string | null
-  /** What a press does: opens the album's page, unless the place does more (Search remembers it). */
+  // What a press does: opens the album's page, unless the place does more (Search remembers it).
   onOpen?: (album: AlbumSummary) => void
 }
 
@@ -22,7 +22,7 @@ const openAlbum = (album: AlbumSummary): void => {
   router.push(pageHref({ page: WREN_PAGES.album, id: album.id }))
 }
 
-/** An album as a tile, read out by its title, its artists and any third line, that opens its page. */
+// An album as a tile, read out by its title, its artists and any third line, that opens its page.
 export function AlbumTileOf({
   album,
   coverOf,

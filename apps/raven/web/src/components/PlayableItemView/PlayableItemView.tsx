@@ -67,14 +67,14 @@ import { COMMON_COPY } from '@/lib/copy'
 
 type Facts = { details: ItemDetails; primary: MediaItem }
 
-/** What a page's header shows of its pictures, as its config draws them. */
+// What a page's header shows of its pictures, as its config draws them.
 type HeaderPictures = Pick<Parameters<typeof ItemHeader>[0], 'picture' | 'backdrop' | 'variant'>
 
 type HeaderPicturesProps = {
   details: ItemDetails
-  /** The episode's still, else the file's frame grab. */
+  // The episode's still, else the file's frame grab.
   still: string | null
-  /** The show's backdrop under an episode, the still standing in for none. */
+  // The show's backdrop under an episode, the still standing in for none.
   episodeBackdrop: HeaderBackdrop | null
   play: NonNullable<HeaderPictures['picture']>['play']
 }
@@ -85,30 +85,30 @@ type SagaSlotProps = { itemId: number; libraryId: number }
 
 type ReviewsSlotProps = { reviews: ItemDetails['reviews'] }
 
-/** What a page leaves out where the other kind shows something. */
+// What a page leaves out where the other kind shows something.
 const Nothing = () => null
 
-/** How a movie's page and an episode's page differ; everything else they share. */
+// How a movie's page and an episode's page differ; everything else they share.
 type PlayableConfig = {
   matchType: MatchItemType
   back: (facts: BackProps) => BackFallback
-  /** The library linked above the title, where the way back does not already name it. */
+  // The library linked above the title, where the way back does not already name it.
   library: (back: BackFallback) => BackFallback | undefined
-  /** The small line over the title: an episode's show and number. */
+  // The small line over the title: an episode's show and number.
   eyebrow: (details: ItemDetails) => ReactNode[]
   byline: (details: ItemDetails) => string | null
   facts: (facts: Facts) => string[]
   tagline: (details: ItemDetails) => string | null
   contentRating: (details: ItemDetails) => string | null
-  /** How far through the video the viewer is, where the header says so. */
+  // How far through the video the viewer is, where the header says so.
   progress: (media: MediaItem) => HeaderProgress | undefined
-  /** A movie has a poster and a backdrop; an episode its still under its show's backdrop. */
+  // A movie has a poster and a backdrop; an episode its still under its show's backdrop.
   pictures: (props: HeaderPicturesProps) => HeaderPictures
-  /** Whether the page offers Edit images and Edit metadata, once the admin lock is off. */
+  // Whether the page offers Edit images and Edit metadata, once the admin lock is off.
   editable: boolean
-  /** What follows the header: the file's facts, with the episodes either side for an episode. */
+  // What follows the header: the file's facts, with the episodes either side for an episode.
   About: ComponentType<AboutProps>
-  /** The saga a movie is in, linked under the header. */
+  // The saga a movie is in, linked under the header.
   Saga: ComponentType<SagaSlotProps>
   Reviews: ComponentType<ReviewsSlotProps>
   castTitle: string | undefined
@@ -140,7 +140,7 @@ const episodeEyebrow = ({ show, season, episode }: ItemDetails): ReactNode[] =>
     episode != null && episodeNumberTag(episode),
   ].filter((part) => !!part)
 
-/** How much of a video started is left, with its line; nothing for one not started. */
+// How much of a video started is left, with its line; nothing for one not started.
 const timeLeft = (media: MediaItem): HeaderProgress | undefined => {
   const fraction = progressOf(media)
   const left = formatRuntime((media.duration ?? 0) - media.position)
@@ -159,7 +159,7 @@ type AboutProps = {
 
 type AboutWithNeighboursProps = AboutProps
 
-/** An episode's summary over its file's facts beside the episodes either side. */
+// An episode's summary over its file's facts beside the episodes either side.
 const AboutWithNeighbours = ({ details, primary, tracks }: AboutWithNeighboursProps) => (
   <>
     <Summary tagline={null} summary={details.summary} />
@@ -172,7 +172,7 @@ const AboutWithNeighbours = ({ details, primary, tracks }: AboutWithNeighboursPr
 
 type AboutAloneProps = AboutProps
 
-/** A movie's tagline and summary beside its file's facts, or the facts alone. */
+// A movie's tagline and summary beside its file's facts, or the facts alone.
 const AboutAlone = ({ details, primary, tracks, tagline, hasSummary }: AboutAloneProps) => (
   <div className={hasSummary ? `${styles.about} ${styles.besides}` : styles.about}>
     <Summary tagline={tagline} summary={details.summary} className={styles.main} />
@@ -241,11 +241,11 @@ const PLAYABLE = {
 
 type PlayableItemViewProps = {
   kind: keyof typeof PLAYABLE
-  /** The item with every file this browser may see, in any library. */
+  // The item with every file this browser may see, in any library.
   details: ItemDetails
-  /** The files on the one card, in the one library, the page is for. */
+  // The files on the one card, in the one library, the page is for.
   versions: MediaItem[]
-  /** The item's files in that library, on every card. */
+  // The item's files in that library, on every card.
   everyCard: MediaItem[]
   primary: MediaItem
 }

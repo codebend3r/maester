@@ -13,7 +13,7 @@ import { pressedStyleOf } from '@/ui/press'
 const useStyles = themedStyles(() => ({ cover: { alignSelf: 'center' } }))
 
 type PlayerCoverProps = Pick<Playing, 'cover' | 'track'> & {
-  /** The cover's side, which the layout fits to its column. */
+  // The cover's side, which the layout fits to its column.
   size: number
 }
 

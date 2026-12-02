@@ -1,13 +1,13 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import styles from '@/ui/ListEnd/ListEnd.module.scss'
 
-/** How far under the screen the list's end is still counted as near: about a screen's worth of rows. */
+// How far under the screen the list's end is still counted as near: about a screen's worth of rows.
 const END_MARGIN = '0px 0px 800px 0px'
 
 type ListEndProps = {
-  /** What the list does as its end nears: ask for the next page. */
+  // What the list does as its end nears: ask for the next page.
   onEndReached: () => void
-  /** How many entries the list holds, so an end still near after a page asks again. */
+  // How many entries the list holds, so an end still near after a page asks again.
   count: number
 }
 

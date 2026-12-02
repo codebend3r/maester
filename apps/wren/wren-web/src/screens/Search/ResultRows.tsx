@@ -10,14 +10,14 @@ import styles from '@/screens/Search/SearchResults.module.scss'
 
 type FoundSongProps = {
   track: Track
-  /** The songs found, which a press plays from this one. */
+  // The songs found, which a press plays from this one.
   tracks: readonly Track[]
   index: number
   actions: ResultActions
   playingId: number | null
 }
 
-/** A song found: a press plays the songs found from it, remembering what was searched for. */
+// A song found: a press plays the songs found from it, remembering what was searched for.
 export function FoundSong({ track, tracks, index, actions, playingId }: FoundSongProps) {
   const { trackCoverOf } = useCovers()
   return (
@@ -37,7 +37,7 @@ export function FoundSong({ track, tracks, index, actions, playingId }: FoundSon
 
 type ArtistRowsProps = Pick<ResultsProps, 'results' | 'actions'>
 
-/** The artists found, a row each. */
+// The artists found, a row each.
 export function ArtistRows({ results, actions }: ArtistRowsProps) {
   const { artistPhotoOf } = useCovers()
   return (

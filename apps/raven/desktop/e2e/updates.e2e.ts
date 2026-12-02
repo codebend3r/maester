@@ -22,7 +22,7 @@ const NOTICE_WAIT_MS = 10_000
 // Long enough for a launch check against a local fixture to have asked, had it been going to.
 const QUIET_MS = 3000
 
-/** The version `package.json` gives the app, which `app.getVersion()` reports unpackaged. */
+// The version `package.json` gives the app, which `app.getVersion()` reports unpackaged.
 const appVersion = async (): Promise<string> => {
   const text = await readFile(join(import.meta.dirname, '..', 'package.json'), 'utf8')
   const manifest: unknown = JSON.parse(text)
@@ -35,11 +35,11 @@ const appVersion = async (): Promise<string> => {
 type ReleaseProps = {
   tag: string
   isPrerelease?: boolean
-  /** Whether the release carries the app for the system the suite runs on. */
+  // Whether the release carries the app for the system the suite runs on.
   hasApp?: boolean
 }
 
-/** The app a release of `tag` attaches for this system, as main's check names it: the dmg, or Windows' installer. */
+// The app a release of `tag` attaches for this system, as main's check names it: the dmg, or Windows' installer.
 const appAssetOf = (tag: string): string =>
   appAssetNameFor({ version: tag.slice(1), target: e2eTarget() })
 
@@ -50,10 +50,10 @@ const release = ({ tag, isPrerelease = false, hasApp = false }: ReleaseProps) =>
   assets: hasApp ? [{ name: appAssetOf(tag) }] : [],
 })
 
-/** The toast main's notice of a newer release raises, over whatever page is open. */
+// The toast main's notice of a newer release raises, over whatever page is open.
 const updateNotice = (page: Page) => page.getByText(/^Raven [\d.]+ is out\. Settings has/u)
 
-/** Settings' Updates section, from the side menu of the frame a launch with no server opens. */
+// Settings' Updates section, from the side menu of the frame a launch with no server opens.
 const openUpdates = async (page: Page) => {
   await expectOffline({ page })
   await sideLink({ page, name: 'Settings' }).click()
@@ -62,7 +62,7 @@ const openUpdates = async (page: Page) => {
   return updates
 }
 
-/** What main says about the release check, once it has an answer from the fixture. */
+// What main says about the release check, once it has an answer from the fixture.
 const checkedStatus = async (page: Page) => {
   const reply = await requestFromPage({ page, request: { type: DESKTOP_REQUESTS.readUpdates } })
   if (reply === null || reply.type !== DESKTOP_REPLIES.updates || reply.status.checkedAt === null) {
@@ -76,7 +76,7 @@ type EditUpdatesProps = {
   edit: (updates: Record<string, unknown>) => Record<string, unknown>
 }
 
-/** The stored config with `edit` applied to its `updates`, written back as main keeps it. */
+// The stored config with `edit` applied to its `updates`, written back as main keeps it.
 const editUpdates = async ({ userData, edit }: EditUpdatesProps): Promise<void> => {
   const file = join(userData, CONFIG_FILE)
   const config: unknown = JSON.parse(await readFile(file, 'utf8'))

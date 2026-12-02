@@ -15,7 +15,7 @@ let binge = fakeBinge()
 
 type SeasonProps = { id: number; episodeCount: number; watchedCount: number }
 
-/** A season on its show's page, with how many of its episodes are on disk and watched. */
+// A season on its show's page, with how many of its episodes are on disk and watched.
 const seasonSummary = ({ id, episodeCount, watchedCount }: SeasonProps): SeasonSummary => ({
   ...itemSummary({ id }),
   type: ITEM_TYPES.season,
@@ -23,7 +23,7 @@ const seasonSummary = ({ id, episodeCount, watchedCount }: SeasonProps): SeasonS
   watchedCount,
 })
 
-/** The ids the server holds, as `mark` adds them in order: the newest first. */
+// The ids the server holds, as `mark` adds them in order: the newest first.
 const mark = (...ids: number[]) => {
   binge.restore()
   binge = fakeBinge({ ids: ids.toReversed() })

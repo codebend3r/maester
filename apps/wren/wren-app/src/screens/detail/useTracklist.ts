@@ -6,7 +6,7 @@ import { useToast } from '@raven/wren-native'
 import { useFormFactor } from '@/theme/wrenTheme'
 import { FORM_FACTORS, type FormFactor } from '@/theme/wrenTokens'
 
-/** A tablet's tracklist marks the playing row with a soft fill as well as the equalizer. */
+// A tablet's tracklist marks the playing row with a soft fill as well as the equalizer.
 const IS_ROW_HIGHLIGHTED = {
   [FORM_FACTORS.phone]: false,
   [FORM_FACTORS.tablet]: true,
@@ -14,13 +14,13 @@ const IS_ROW_HIGHLIGHTED = {
 
 type UseTracklistProps = {
   tracks: readonly Track[]
-  /** The album or the playlist the queue says it plays from. */
+  // The album or the playlist the queue says it plays from.
   source: QueueSource
-  /** What the toast says once the tracks are queued. */
+  // What the toast says once the tracks are queued.
   queued: string
 }
 
-/** What a row of either page's tracklist is drawn from; a playlist's row has the same fields. */
+// What a row of either page's tracklist is drawn from; a playlist's row has the same fields.
 type TracklistRow = Pick<AlbumTrack, 'id' | 'index' | 'label' | 'length' | 'track'>
 
 /**

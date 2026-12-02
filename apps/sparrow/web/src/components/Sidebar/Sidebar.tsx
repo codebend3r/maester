@@ -17,7 +17,7 @@ import { useChat } from '@/stores/chat'
 
 type SandboxControlsProps = { world: SandboxState; tier: Tier }
 
-/** Which case's fakes sparrow runs in, at which tier, and that case's own messages. */
+// Which case's fakes sparrow runs in, at which tier, and that case's own messages.
 const SandboxControls = ({ world, tier }: SandboxControlsProps) => {
   const queryClient = useQueryClient()
   const isBusy = useChat((chat) => chat.isBusy)
@@ -108,7 +108,7 @@ const SandboxControls = ({ world, tier }: SandboxControlsProps) => {
 
 type SidebarProps = { world: SandboxState | null; tier: Tier }
 
-/** The sidebar: sparrow's name, the sandbox's controls when it is one, and a fresh start. */
+// The sidebar: sparrow's name, the sandbox's controls when it is one, and a fresh start.
 export const Sidebar = ({ world, tier }: SidebarProps) => {
   const isBusy = useChat((chat) => chat.isBusy)
   const startOver = useChat((chat) => chat.startOver)

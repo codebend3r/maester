@@ -68,16 +68,16 @@ const RESET_VIEWS = {
   [RESET_STATES.idle]: ResetAsk,
 } as const satisfies Record<ResetState, ComponentType<ResetControlProps>>
 
-/** Reset to defaults, and once clicked, the second click that makes sure. */
+// Reset to defaults, and once clicked, the second click that makes sure.
 const ResetControl = (props: ResetControlProps) => {
   const View = RESET_VIEWS[props.isConfirming ? RESET_STATES.confirming : RESET_STATES.idle]
   return <View {...props} />
 }
 
-/** Admin's second tab: the scans running across the server's libraries. */
+// Admin's second tab: the scans running across the server's libraries.
 const ServerPanel = () => <ScanSwitch />
 
-/** Admin's third tab: how raven is reached. Remote access, and the admin lock where it is what guards managing. */
+// Admin's third tab: how raven is reached. Remote access, and the admin lock where it is what guards managing.
 const AccessPanel = () => {
   const { mode } = useManagement()
   return (
@@ -88,19 +88,19 @@ const AccessPanel = () => {
   )
 }
 
-/** The signed-in account's id while it is the approved owner, who alone sees the accounts; else null. */
+// The signed-in account's id while it is the approved owner, who alone sees the accounts; else null.
 const useOwnerId = (): string | null => {
   const access = useAccessState()
   return access.kind === ACCESS_KINDS.approved && access.account.isOwner ? access.account.id : null
 }
 
-/** Admin's fourth tab, the owner's alone: who may use raven. */
+// Admin's fourth tab, the owner's alone: who may use raven.
 const UsersPanel = () => {
   const ownerId = useOwnerId()
   return ownerId !== null && <UsersSection key={ownerId} userId={ownerId} />
 }
 
-/** Admin's tabs, each a group of settings that belong together; the address names any but the first, so a reload keeps it. */
+// Admin's tabs, each a group of settings that belong together; the address names any but the first, so a reload keeps it.
 const ADMIN_TABS = {
   playback: 'playback',
   server: 'server',
@@ -115,7 +115,7 @@ const ADMIN_TAB_VALUES = Object.values(ADMIN_TABS)
 const isAdminTab = (value: string | null): value is AdminTab =>
   ADMIN_TAB_VALUES.some((tab) => tab === value)
 
-/** The address's search param that names the tab shown. */
+// The address's search param that names the tab shown.
 const ADMIN_SEARCH = { tab: 'tab' } as const
 
 const ADMIN_PANELS = {

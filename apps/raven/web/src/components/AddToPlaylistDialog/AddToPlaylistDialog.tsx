@@ -14,7 +14,7 @@ import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame
 
 type WhatOfProps = { tracks: readonly Track[] }
 
-/** What is being added, as the dialog names it: the track's title, or how many tracks. */
+// What is being added, as the dialog names it: the track's title, or how many tracks.
 const whatOf = ({ tracks }: WhatOfProps): string => {
   const [only] = tracks
   return tracks.length === 1 && only !== undefined ? only.title : COMMON_COPY.tracks(tracks.length)
@@ -70,7 +70,7 @@ export const AddToPlaylistDialog = ({ tracks, onClose }: AddToPlaylistDialogProp
   const failure = create.error ?? playlists.error
   const what = whatOf({ tracks })
 
-  /*
+  /**
    * The tracks show in the playlist at once, so the dialog closes before the
    * server answers; a refusal takes them out again and says so in a toast.
    */

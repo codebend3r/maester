@@ -12,7 +12,7 @@ type OtherCardsProps = {
   everyCard: readonly MediaItem[]
 }
 
-/** The movie's other cards in the library, each with its files, best first. */
+// The movie's other cards in the library, each with its files, best first.
 const otherCards = ({ files, everyCard }: OtherCardsProps): MediaItem[][] => {
   const shown = new Set(files.map((file) => file.id))
   const cards = everyCard
@@ -25,9 +25,9 @@ const otherCards = ({ files, everyCard }: OtherCardsProps): MediaItem[][] => {
 }
 
 type MovieFilesProps = {
-  /** The card's files; there is always at least one. */
+  // The card's files; there is always at least one.
   files: readonly [MediaItem, ...MediaItem[]]
-  /** The movie's files in the library, on every card. */
+  // The movie's files in the library, on every card.
   everyCard: readonly MediaItem[]
   itemId: number
 }

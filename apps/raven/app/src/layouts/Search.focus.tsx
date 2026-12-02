@@ -79,7 +79,7 @@ const SearchLayout = ({ title, label, search, notice, children }: SearchLayoutPr
   )
 }
 
-/** Search on a TV. */
+// Search on a TV.
 export const focusSearch: SearchKit = { SearchField, SearchLayout }
 
 const useStyles = themedStyles((colours) =>

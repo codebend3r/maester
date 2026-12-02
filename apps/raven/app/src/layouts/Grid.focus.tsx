@@ -67,7 +67,7 @@ import {
 
 const SizePicker = focusPicker.Picker
 
-/** Screens of rows kept drawn: the one in view and one above and below it. */
+// Screens of rows kept drawn: the one in view and one above and below it.
 const GRID_WINDOW = 3
 
 type RowCardProps = {
@@ -178,7 +178,7 @@ const firstKeyOf = (rows: readonly GridRow[]): string | null => {
   return first.kind === GRID_ROWS.header ? first.key : (first.cards[0]?.key ?? null)
 }
 
-/** What a grid's rows draw from beyond the row itself. */
+// What a grid's rows draw from beyond the row itself.
 type GridRowContext = {
   view: LibraryView
   preferred: string | null
@@ -196,7 +196,7 @@ type GridCellProps = { card: ShelfCard; width: number; grid: GridRowContext }
 
 type RowCellProps = GridCellProps
 
-/** A card of the list or tiles view, in its column. */
+// A card of the list or tiles view, in its column.
 const RowCell = ({ card, width, grid }: RowCellProps) => (
   <View style={{ width }}>
     <RowCard
@@ -270,7 +270,7 @@ type GridRowPartProps<K extends GridRowKind> = { row: GridRowOf<K>; grid: GridRo
 
 type BucketRowProps = GridRowPartProps<typeof GRID_ROWS.header>
 
-/** A bucket's heading, which the remote presses to open or fold it. */
+// A bucket's heading, which the remote presses to open or fold it.
 const BucketRow = ({ row, grid }: BucketRowProps) => {
   const styles = useStyles()
   return (
@@ -296,7 +296,7 @@ const BucketRow = ({ row, grid }: BucketRowProps) => {
 
 type CardsRowProps = GridRowPartProps<typeof GRID_ROWS.cards>
 
-/** A run of cards across the grid. */
+// A run of cards across the grid.
 const CardsRow = ({ row, grid }: CardsRowProps) => {
   const styles = useStyles()
   const layout = cardLayoutOf({ view: grid.view, hasPanels: row.hasPanels })
@@ -316,7 +316,7 @@ const CardsRow = ({ row, grid }: CardsRowProps) => {
   )
 }
 
-/** Each row kind's view props, or only `Keys`' for a builder generic over the kind. */
+// Each row kind's view props, or only `Keys`' for a builder generic over the kind.
 type GridRowViewsProps<Keys extends GridRowKind = GridRowKind> = {
   [K in Keys]: GridRowPartProps<K>
 }
@@ -328,7 +328,7 @@ const GRID_ROW_VIEWS = {
 
 type GridRowViewOfProps<K extends GridRowKind> = GridRowPartProps<K> & { kind: K }
 
-/** A row of the grid as its kind's view, so each view is handed its own kind of row. */
+// A row of the grid as its kind's view, so each view is handed its own kind of row.
 const gridRowViewOf = <K extends GridRowKind>({
   kind,
   row,
@@ -415,7 +415,7 @@ const Grid = ({
     heightOf,
     top: 0,
   })
-  /*
+  /**
    * Each jump counts, the same card twice included. The count last handled is kept apart from
    * rendering, so the card jumped to asks for the focus once for its jump and never again as it
    * mounts afresh: scrolled back to, its bucket reopened, the grid sorted again.
@@ -429,7 +429,7 @@ const Grid = ({
   }
   const jumpOf = (card: ShelfCard): JumpFocus | null =>
     jumped !== null && card.key === jumped.card ? { count: jumped.count, claim: claimJump } : null
-  /*
+  /**
    * The first card, or bucket, takes the focus as the grid opens, and only then: once anything
    * on the screen has had it, a card drawn later (after a sort, or once a search finds some)
    * must not pull it from the viewer. The header hears its controls' focus as it bubbles up.
@@ -536,7 +536,7 @@ const Grid = ({
   )
 }
 
-/** A library on a TV. */
+// A library on a TV.
 export const focusGrid: GridKit = { Grid }
 
 const useStyles = themedStyles((colours) =>
@@ -563,7 +563,7 @@ const useStyles = themedStyles((colours) =>
     line: { color: colours.muted, fontSize: TV_SIZES.textLg },
     toolbar: { flexDirection: 'row', alignItems: 'center', gap: TV_SIZES.space3 },
     notice: { color: colours.muted, fontSize: TV_SIZES.textLg },
-    /*
+    /**
      * A horizontal ScrollView grows by default, which would leave the cards below no room.
      * Beside the name and the line, taking the rest of the row and scrolling within it.
      */

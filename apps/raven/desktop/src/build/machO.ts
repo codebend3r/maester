@@ -4,7 +4,7 @@ import { open, readdir } from 'node:fs/promises'
 import { join, sep } from 'node:path'
 import { promisify } from 'node:util'
 
-/*
+/**
  * Ad hoc signing from the inside out. `codesign --deep` signs nested code in an order of its
  * own and skips Mach-O files outside the places it treats as code, such as the addon and
  * libmpv under Contents/Resources, so every file and bundle is signed one by one, deepest
@@ -44,7 +44,7 @@ type SigningOrderProps = {
   entries: readonly Signable[]
 }
 
-/** The paths to sign, deepest first and ties by path, so nothing is signed before what it holds; the app comes last. */
+// The paths to sign, deepest first and ties by path, so nothing is signed before what it holds; the app comes last.
 export const signingOrder = ({ app, entries }: SigningOrderProps): string[] => [
   ...entries
     .map(({ path }) => path)
@@ -85,10 +85,10 @@ const signableOf = async ({ app, entry }: SignableOfProps): Promise<Signable | n
 
 type ListSignablesProps = { app: string }
 
-/** Every regular Mach-O file and every nested `.app` or `.framework` inside the app; symlinks are skipped. */
+// Every regular Mach-O file and every nested `.app` or `.framework` inside the app; symlinks are skipped.
 export const listSignables = async ({ app }: ListSignablesProps): Promise<Signable[]> => {
   const entries = await readdir(app, { recursive: true, withFileTypes: true })
-  /*
+  /**
    * Defensive: on the real app Bun and Node list the same entries, but a recursive readdir
    * that descended into a symlinked folder (a framework's Versions/Current) would list its
    * files twice, so whatever sits under a symlink is dropped by path.
@@ -125,17 +125,17 @@ export const verifyAppArgs = ({ app }: VerifyAppArgsProps): string[] => [
 
 type RunCommandProps = { command: string; args: string[] }
 
-/** Runs a command to its end; rejects when it fails. */
+// Runs a command to its end; rejects when it fails.
 export type RunCommand = (command: RunCommandProps) => Promise<unknown>
 
 const execFileAsync = promisify(execFile)
 
-/** The `RunCommand` that runs on this machine, through `execFile`. */
+// The `RunCommand` that runs on this machine, through `execFile`.
 export const runCommand: RunCommand = ({ command, args }) => execFileAsync(command, args)
 
 type SignAdHocProps = { app: string; run: RunCommand }
 
-/** Signs every Mach-O and nested bundle in signing order, one at a time, then verifies the app. */
+// Signs every Mach-O and nested bundle in signing order, one at a time, then verifies the app.
 export const signAdHoc = async ({ app, run }: SignAdHocProps): Promise<void> => {
   const entries = await listSignables({ app })
   await signingOrder({ app, entries }).reduce<Promise<unknown>>(

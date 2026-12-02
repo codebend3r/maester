@@ -1,12 +1,12 @@
 import { formatByteRate } from '@/format'
 
-/** The speed a download reports: a share of each new reading, the rest from the readings before it. */
+// The speed a download reports: a share of each new reading, the rest from the readings before it.
 const SMOOTHING = 0.3
 
-/** Readings closer than this are the same moment heard twice. */
+// Readings closer than this are the same moment heard twice.
 export const MIN_READING_MS = 200
 
-/** A download that has sent nothing for this long is not moving, whatever its last reading said. */
+// A download that has sent nothing for this long is not moving, whatever its last reading said.
 export const STALE_MS = 3000
 
 const BITS_PER_BYTE = 8
@@ -18,7 +18,7 @@ const MINUTES_PER_HOUR = 60
 export type SpeedSample = {
   bytes: number
   at: number
-  /** Bytes a second, smoothed; null until a second reading gives one. */
+  // Bytes a second, smoothed; null until a second reading gives one.
   bytesPerSecond: number | null
 }
 
@@ -48,7 +48,7 @@ export const nextSample = ({ previous, bytes, now }: NextSampleProps): SpeedSamp
 
 type FreshSpeedProps = { sample: SpeedSample | undefined; now: number }
 
-/** The speed to show: the sample's, unless it has gone quiet or has none yet. */
+// The speed to show: the sample's, unless it has gone quiet or has none yet.
 export const freshSpeed = ({ sample, now }: FreshSpeedProps): number | null => {
   if (sample === undefined || now - sample.at > STALE_MS) return null
   return sample.bytesPerSecond
@@ -56,7 +56,7 @@ export const freshSpeed = ({ sample, now }: FreshSpeedProps): number | null => {
 
 type TotalSpeedProps = { samples: readonly SpeedSample[]; now: number }
 
-/** Every running download's fresh speed added up; null while none has one. */
+// Every running download's fresh speed added up; null while none has one.
 export const totalSpeed = ({ samples, now }: TotalSpeedProps): number | null =>
   samples.reduce<number | null>((total, sample) => {
     const speed = freshSpeed({ sample, now })
@@ -64,18 +64,18 @@ export const totalSpeed = ({ samples, now }: TotalSpeedProps): number | null =>
   }, null)
 
 type SecondsLeftProps = {
-  /** Bytes still to come. */
+  // Bytes still to come.
   remaining: number
   bytesPerSecond: number | null
 }
 
-/** How many seconds a download has left at its current speed; null while it is not moving or its size is unknown. */
+// How many seconds a download has left at its current speed; null while it is not moving or its size is unknown.
 export const secondsLeftOf = ({ remaining, bytesPerSecond }: SecondsLeftProps): number | null => {
   if (bytesPerSecond === null || bytesPerSecond <= 0 || remaining < 0) return null
   return Math.ceil(remaining / bytesPerSecond)
 }
 
-/** "45s", "36m", "1h 12m": a time left, rounded up to the minute past a minute. */
+// "45s", "36m", "1h 12m": a time left, rounded up to the minute past a minute.
 export const durationLabelOf = (seconds: number): string => {
   if (seconds < SECONDS_PER_MINUTE) return `${Math.max(1, seconds)}s`
   const minutes = Math.ceil(seconds / SECONDS_PER_MINUTE)
@@ -85,6 +85,6 @@ export const durationLabelOf = (seconds: number): string => {
   return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`
 }
 
-/** "12.4 MB/s", "640 KB/s", from bytes a second; null for none. */
+// "12.4 MB/s", "640 KB/s", from bytes a second; null for none.
 export const speedLabelOf = (bytesPerSecond: number | null): string | null =>
   bytesPerSecond === null ? null : formatByteRate(bytesPerSecond * BITS_PER_BYTE)

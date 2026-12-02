@@ -20,7 +20,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   title: { flex: 1 },
 }))
 
-/** The headings over a tablet's tracklist: #, Title and Time, lined up with the rows. */
+// The headings over a tablet's tracklist: #, Title and Time, lined up with the rows.
 export function TrackColumns() {
   const styles = useStyles()
   return (

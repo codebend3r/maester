@@ -18,17 +18,17 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   divided: { borderTopColor: colors.line, borderTopWidth: SIZE.hairline },
 }))
 
-/** A row's own key, which `Children.toArray` gives every element. */
+// A row's own key, which `Children.toArray` gives every element.
 const keyOf = (child: ReactNode): string =>
   isValidElement(child) ? String(child.key) : String(child)
 
 type GroupedListProps = {
-  /** The overline above the card: "Server", "Downloads". */
+  // The overline above the card: "Server", "Downloads".
   heading?: string
   children: ReactNode
 }
 
-/** A card of rows, divided by hairlines, under an overline heading: Settings' groups. */
+// A card of rows, divided by hairlines, under an overline heading: Settings' groups.
 export function GroupedList({ heading, children }: GroupedListProps) {
   const styles = useStyles()
   return (

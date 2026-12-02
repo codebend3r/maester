@@ -16,9 +16,9 @@ import { PageTools } from '@/screens/PageTools'
 
 type PlaylistsGridProps = {
   session: AppQueries
-  /** The music library the page was opened from, whose name and icon it keeps. */
+  // The music library the page was opened from, whose name and icon it keeps.
   library: Library
-  /** The library's pages, whose toggles and Lock are the toolbar. */
+  // The library's pages, whose toggles and Lock are the toolbar.
   frame: MusicFrame
 }
 

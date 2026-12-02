@@ -2,7 +2,7 @@ export const HTTP_METHODS = { get: 'GET', post: 'POST' } as const
 
 const HTTP_STATUSES = { ok: 200, badRequest: 400, methodNotAllowed: 405, badGateway: 502 } as const
 
-/** How a TV's ask ends: nobody has approved yet, the account's session, or a code to start over from. */
+// How a TV's ask ends: nobody has approved yet, the account's session, or a code to start over from.
 export const CLAIM_STATUSES = { pending: 'pending', approved: 'approved', gone: 'gone' } as const
 type ClaimStatus = (typeof CLAIM_STATUSES)[keyof typeof CLAIM_STATUSES]
 
@@ -18,7 +18,7 @@ const JSON_TYPE = 'application/json'
 // A session is never kept by anything between the function and the TV.
 export const NO_STORE = 'no-store'
 
-/** The project's own routes the function calls with its service key. */
+// The project's own routes the function calls with its service key.
 export const PROJECT_PATHS = {
   claim: '/rest/v1/rpc/claim_device_sign_in',
   generateLink: '/auth/v1/admin/generate_link',
@@ -36,7 +36,7 @@ type Json = Record<string, unknown>
 const isRecord = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** What a TV sends with its ask. */
+// What a TV sends with its ask.
 type ClaimBody = { deviceCode: string }
 
 const hasDeviceCode = (value: unknown): value is ClaimBody =>
@@ -52,7 +52,7 @@ const isClaim = (value: unknown): value is Claim =>
   isClaimStatus(value.status) &&
   (value.email === null || typeof value.email === 'string')
 
-/** The part of Auth's magic link the function verifies. */
+// The part of Auth's magic link the function verifies.
 type MagicLink = { hashed_token: string }
 
 const hasHashedToken = (value: unknown): value is MagicLink =>
@@ -73,7 +73,7 @@ const isTokenAnswer = (value: unknown): value is TokenAnswer =>
   isRecord(value.user) &&
   typeof value.user.id === 'string'
 
-/** The session an approved TV is handed, as core's `isDeviceSession` reads it. */
+// The session an approved TV is handed, as core's `isDeviceSession` reads it.
 type DeviceSession = {
   accessToken: string
   refreshToken: string
@@ -82,7 +82,7 @@ type DeviceSession = {
   email: string
 }
 
-/** What the TV is answered, as core's `isDeviceClaim` reads it. */
+// What the TV is answered, as core's `isDeviceClaim` reads it.
 type ClaimAnswer =
   | { status: typeof CLAIM_STATUSES.pending | typeof CLAIM_STATUSES.gone }
   | { status: typeof CLAIM_STATUSES.approved; session: DeviceSession }
@@ -97,7 +97,7 @@ type FetchLike = (url: string, init: RequestInit) => Promise<Response>
 
 type AskProjectProps = { project: Project; fetch: FetchLike; path: string; body: Json }
 
-/** One call to the project with the service key; null for any answer that is not JSON and 2xx. */
+// One call to the project with the service key; null for any answer that is not JSON and 2xx.
 const askProject = async ({ project, fetch, path, body }: AskProjectProps): Promise<unknown> => {
   try {
     const response = await fetch(`${project.url}${path}`, {
@@ -136,7 +136,7 @@ const answer = ({ status, body }: AnswerProps) =>
 
 type SessionForProps = { project: Project; fetch: FetchLike; email: string }
 
-/*
+/**
  * A new session for the approver's address: Supabase Auth makes a one-time sign-in link for it,
  * which is never mailed, and the function spends the link's token itself. The TV gets tokens of
  * its own, so signing it out later signs out nothing else.

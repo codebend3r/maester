@@ -14,7 +14,7 @@ import {
 } from '@/desktop/portConnection'
 import { useDesktop, useDesktopBridge } from '@/stores/desktop'
 
-/** The page's end of main's music engine. */
+// The page's end of main's music engine.
 export type NativeAudio = Remote<AudioCommand, AudioEvent>
 export type AudioConnection = Connection<AudioCommand, AudioEvent>
 export type AudioConnections = Connections<AudioCommand, AudioEvent>
@@ -28,7 +28,7 @@ type ListenForAudioProps = {
   waitMs?: number
 }
 
-/** Waits for the preload to hand over main's music engine; see `listenForPort`. */
+// Waits for the preload to hand over main's music engine; see `listenForPort`.
 export const listenForAudio = ({
   target,
   origin,
@@ -44,7 +44,7 @@ export const listenForAudio = ({
     notHanded: AUDIO_NOT_HANDED,
   })
 
-/** The page's music engine connection, read through the desktop bridge's store. */
+// The page's music engine connection, read through the desktop bridge's store.
 export const useAudioConnection = (): AudioConnection => {
   const { audio } = useDesktop()
   return useSyncExternalStore(audio.subscribe, audio.read)

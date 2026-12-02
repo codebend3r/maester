@@ -6,26 +6,26 @@ import type { Clock } from '@/clock'
 import { segmentNumberOf } from '@/hls/segmentFiles'
 import { removeFiles } from '@/fileSweep'
 
-/** How many segments a run may finish past the furthest one asked for before it is paused. */
+// How many segments a run may finish past the furthest one asked for before it is paused.
 const HLS_RUN_AHEAD = 10
 
-/** How far past a run's next segment a request still waits for it instead of restarting. */
+// How far past a run's next segment a request still waits for it instead of restarting.
 const HLS_WAIT_AHEAD = 2
 
-/** How long a request waits for its segment before giving up. */
+// How long a request waits for its segment before giving up.
 export const HLS_SEGMENT_WAIT_MS = 30_000
 
-/** What a run is sent: killed, paused while it is too far ahead, resumed. */
+// What a run is sent: killed, paused while it is too far ahead, resumed.
 export const RUN_SIGNALS = {
   kill: FFMPEG_SIGNALS.kill,
   stop: 'SIGSTOP',
   resume: 'SIGCONT',
 } as const
 
-/** The run's child process and stdout line events it follows. */
+// The run's child process and stdout line events it follows.
 export const RUN_EVENTS = { close: 'close', error: 'error', line: 'line' } as const
 
-/** A run killed for a later request; whoever waited on it asks again. */
+// A run killed for a later request; whoever waited on it asks again.
 export class RunReplaced extends Error {
   constructor() {
     super('A later request replaced the run')
@@ -41,12 +41,12 @@ type SegmentRunProps = {
   child: FfmpegStream
   folder: string
   from: number
-  /** The plan's last segment, after which the run ends rather than pauses. */
+  // The plan's last segment, after which the run ends rather than pauses.
   last: number
   clock: Clock
-  /** Told of each segment the run finishes, and its file. */
+  // Told of each segment the run finishes, and its file.
   onSegment: ({ n, path }: OnSegmentProps) => void
-  /** Told once ffmpeg has exited, whether it finished or was killed. */
+  // Told once ffmpeg has exited, whether it finished or was killed.
   onEnd: () => void
 }
 
@@ -65,16 +65,16 @@ export class SegmentRun {
   private readonly clock: Clock
   private readonly onSegment: ({ n, path }: OnSegmentProps) => void
   private readonly onEnd: () => void
-  /** The next segment it finishes. */
+  // The next segment it finishes.
   private next: number
   private furthestAsked: number
   private isPaused = false
-  /** Its first segment took too long, so a far request need not wait for it. */
+  // Its first segment took too long, so a far request need not wait for it.
   private hasStalled = false
-  /** Stopped or exited: nothing it lists from then on is its session's. */
+  // Stopped or exited: nothing it lists from then on is its session's.
   private isOver = false
   private readonly waiters = new Set<Waiter>()
-  /** Settles once ffmpeg has exited and its pipes have closed. */
+  // Settles once ffmpeg has exited and its pipes have closed.
   private readonly closed: Promise<void>
 
   constructor({ child, folder, from, last, clock, onSegment, onEnd }: SegmentRunProps) {
@@ -97,7 +97,7 @@ export class SegmentRun {
       this.finished(line.trim()),
     )
     child.once(RUN_EVENTS.close, () => this.ended())
-    /*
+    /**
      * Once spawned, an 'error' (a signal that could not be sent) leaves it running; only
      * 'close' ends it. One that never spawned has no pid and gets no 'close'.
      */
@@ -106,27 +106,27 @@ export class SegmentRun {
     })
   }
 
-  /** The furthest segment asked for since it started. */
+  // The furthest segment asked for since it started.
   get furthest(): number {
     return this.furthestAsked
   }
 
-  /** Whether it has written the segment it was started for. */
+  // Whether it has written the segment it was started for.
   get hasStarted(): boolean {
     return this.next > this.from
   }
 
-  /** Whether a far request may kill it: once it has started, or stalled before it could. */
+  // Whether a far request may kill it: once it has started, or stalled before it could.
   get canBeReplaced(): boolean {
     return this.hasStarted || this.hasStalled
   }
 
-  /** Whether `n` is the segment it writes next or one just after, worth waiting for. */
+  // Whether `n` is the segment it writes next or one just after, worth waiting for.
   isWrittenSoon(n: number): boolean {
     return n >= this.next && n <= this.next + HLS_WAIT_AHEAD
   }
 
-  /** Lets it go `HLS_RUN_AHEAD` past `n`, resuming it if it was paused short of that. */
+  // Lets it go `HLS_RUN_AHEAD` past `n`, resuming it if it was paused short of that.
   ask(n: number): void {
     this.furthestAsked = Math.max(this.furthestAsked, n)
     if (this.isPaused && this.next - 1 < this.furthestAsked + HLS_RUN_AHEAD) {
@@ -135,7 +135,7 @@ export class SegmentRun {
     }
   }
 
-  /** Settles once segment `n` is whole, or rejects when the run ends or `HLS_SEGMENT_WAIT_MS` pass first. */
+  // Settles once segment `n` is whole, or rejects when the run ends or `HLS_SEGMENT_WAIT_MS` pass first.
   waitFor(n: number): Promise<void> {
     if (this.next > n) return Promise.resolve()
     return new Promise<void>((resolve, reject) => {
@@ -160,7 +160,7 @@ export class SegmentRun {
     })
   }
 
-  /** Waits for the segment it was started for; one that does not come in time stalls the run. */
+  // Waits for the segment it was started for; one that does not come in time stalls the run.
   waitForStart(): Promise<void> {
     return this.waitFor(this.from).catch((error: unknown) => {
       if (error instanceof ServiceUnavailableException) this.hasStalled = true

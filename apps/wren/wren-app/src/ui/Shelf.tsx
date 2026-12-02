@@ -12,11 +12,11 @@ const styles = StyleSheet.create({ shelf: { gap: GRID_GAP } })
 type ShelfProps = {
   albums: readonly AlbumSummary[]
   coverOf: CoverOf
-  /** What a press on a tile does, when it is more than opening the album. */
+  // What a press on a tile does, when it is more than opening the album.
   onOpen?: (album: AlbumSummary) => void
 }
 
-/** Albums in a row of tiles that scrolls sideways, running out to the screen's edges. */
+// Albums in a row of tiles that scrolls sideways, running out to the screen's edges.
 export function Shelf({ albums, coverOf, onOpen }: ShelfProps) {
   const { paddingLeft, paddingRight } = usePageInsets()
   return (

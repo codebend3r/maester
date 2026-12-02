@@ -28,7 +28,7 @@ import type { SearchResult } from '@/metadata/tmdbShapes'
 export const notFound = (error: unknown): boolean =>
   error instanceof TmdbError && error.kind === TMDB_ERROR_KINDS.notFound
 
-/** A stored season, its number, and its episodes by number. */
+// A stored season, its number, and its episodes by number.
 export type SeasonData = {
   id: number
   number: number
@@ -36,10 +36,10 @@ export type SeasonData = {
   episodes: Map<number, number>
 }
 
-/** How many of a search's results have their alternative titles looked up. */
+// How many of a search's results have their alternative titles looked up.
 const ALIAS_LOOKUPS = 5
 
-/** How far from the name's year a result can be to have them looked up: as far as `pickMatch` reaches. */
+// How far from the name's year a result can be to have them looked up: as far as `pickMatch` reaches.
 const ALIAS_YEARS_APART = 3
 
 type AliasTierProps = { result: SearchResult; name: string }
@@ -59,12 +59,12 @@ const aliasTier = ({ result, name }: AliasTierProps): 0 | 1 | 2 => {
   return 1
 }
 
-/** A title to search TMDB for, with what narrows it. */
+// A title to search TMDB for, with what narrows it.
 export type SearchTitle = { title: string; year: number | null; country?: string | null }
 
 export const RESOLVED_KINDS = { unmatched: 'unmatched', matched: 'matched' } as const
 
-/** How a movie or show came out: the item it is, and whether a Fix match said so. */
+// How a movie or show came out: the item it is, and whether a Fix match said so.
 export type Resolved =
   | { kind: typeof RESOLVED_KINDS.unmatched }
   | {
@@ -76,7 +76,7 @@ export type Resolved =
 
 export type MatchPassDeps = {
   signal?: AbortSignal
-  /** The library's tiers, from `tiersFor`: every search in the pass prefers them in order. */
+  // The library's tiers, from `tiersFor`: every search in the pass prefers them in order.
   prefer: readonly CandidateTier[]
   tmdb: TmdbClient
   metadata: MetadataRepository
@@ -91,7 +91,7 @@ type MatchPassResolveProps = {
   ids: NameIds
   nfoPath: string | null
   titles: readonly SearchTitle[]
-  /** The TMDB id the AI lookup chose for the group, being sure; null when it was not asked, unsure, or chose nothing. */
+  // The TMDB id the AI lookup chose for the group, being sure; null when it was not asked, unsure, or chose nothing.
   decided?: string | null
 }
 
@@ -157,7 +157,7 @@ export class MatchPass {
   private readonly fetches = new OnceEach<Promise<number | null>>()
   private readonly seasons = new OnceEach<Promise<SeasonData>>()
   private readonly nfos = new OnceEach<Promise<NameIds | null>>()
-  /** Seasons fetched this pass, so an episode a season lacks fetches it again at most once. */
+  // Seasons fetched this pass, so an episode a season lacks fetches it again at most once.
   private readonly refetched = new Set<string>()
 
   constructor(private readonly deps: MatchPassDeps) {
@@ -201,7 +201,7 @@ export class MatchPass {
     }
   }
 
-  /** The id a name gives, or else the NFO beside it. */
+  // The id a name gives, or else the NFO beside it.
   private async fromIds({ type, ids, nfoPath }: MatchPassFromIdsProps): Promise<string | null> {
     const fromName = await this.idFromIds({ ids, type })
     if (fromName != null || nfoPath == null) return fromName
@@ -209,7 +209,7 @@ export class MatchPass {
     return nfoIds ? this.idFromIds({ ids: nfoIds, type }) : null
   }
 
-  /** TMDB's id for the first id a name or NFO gives, as a movie or a show. */
+  // TMDB's id for the first id a name or NFO gives, as a movie or a show.
   private async idFromIds({ ids, type }: MatchPassIdFromIdsProps): Promise<string | null> {
     if (ids.tmdb != null) return ids.tmdb
     const { tmdb } = this.deps
@@ -229,7 +229,7 @@ export class MatchPass {
     return null
   }
 
-  /** The first of `titles` a search finds a sure answer for. */
+  // The first of `titles` a search finds a sure answer for.
   private searchEach({ type, titles }: MatchPassSearchEachProps): Promise<string | null> {
     return titles.reduce<Promise<string | null>>(
       (previous, title) => previous.then((found) => found ?? this.search({ type, ...title })),
@@ -263,7 +263,7 @@ export class MatchPass {
           null
 
         const results = await ask({ query: title })
-        /*
+        /**
          * TMDB finds nothing for "The Few Good Men"; without the article it
          * offers "A Few Good Men", which folds to the same title.
          */
@@ -272,7 +272,7 @@ export class MatchPass {
           results.length === 0 && bare !== title ? await ask({ query: bare }) : results
         const sure = pick({ results: retried })
         if (sure != null) return sure
-        /*
+        /**
          * TMDB's search reads alternative titles too, so "Expired" finds
          * Loveland (2022), the name it was released under abroad.
          */
@@ -281,7 +281,7 @@ export class MatchPass {
           aliases: await this.aliasesOf({ type, title, year, results: retried }),
         })
         if (aliased != null || type !== ITEM_TYPES.movie) return aliased
-        /*
+        /**
          * TMDB leaves some films out of a search without adult titles though
          * it does not mark them adult, as with "Paprika" (1991). Only the
          * same title counts there, never a lone result of another.
@@ -329,7 +329,7 @@ export class MatchPass {
     return new Map(found)
   }
 
-  /** The stored movie or show for a TMDB id, fetched first when raven does not have it; null when TMDB has no such one. */
+  // The stored movie or show for a TMDB id, fetched first when raven does not have it; null when TMDB has no such one.
   private ensure({ type, tmdbId }: MatchPassEnsureProps): Promise<number | null> {
     const { tmdb, metadata, scores } = this.deps
     return this.fetches.get({

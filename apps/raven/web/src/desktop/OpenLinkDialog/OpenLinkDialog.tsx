@@ -13,12 +13,12 @@ import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame
 
 const OUTCOME_KINDS = { open: 'open', stay: 'stay' } as const
 
-/** What the dialog does with main's answer: leave and open it, or stay and say why not. */
+// What the dialog does with main's answer: leave and open it, or stay and say why not.
 type Outcome =
   | { kind: typeof OUTCOME_KINDS.open; reply: OpenReply }
   | { kind: typeof OUTCOME_KINDS.stay; message: string }
 
-/** What main answers a pasted link with. */
+// What main answers a pasted link with.
 type LinkReply = RepliesFor<typeof DESKTOP_REQUESTS.openLink>
 
 const outcomeOf = (reply: LinkReply): Outcome => {
@@ -38,7 +38,7 @@ const outcomeOf = (reply: LinkReply): Outcome => {
 
 type OpenLinkDialogProps = { onClose: () => void }
 
-/** File > Open Link: a pasted Raven link or watch page goes to main, which reads it. */
+// File > Open Link: a pasted Raven link or watch page goes to main, which reads it.
 export const OpenLinkDialog = ({ onClose }: OpenLinkDialogProps) => {
   const { client } = useDesktop()
   const openReply = useOpenReply()

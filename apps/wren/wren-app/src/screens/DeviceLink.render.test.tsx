@@ -33,7 +33,7 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-/** What the system says of the camera, which a test sets before it opens it. */
+// What the system says of the camera, which a test sets before it opens it.
 let mockCamera = { granted: true, canAskAgain: true }
 
 type CameraViewProps = ComponentProps<typeof NativeView> & {
@@ -54,7 +54,7 @@ const approve = jest.spyOn(accountServers, 'approveDeviceSignIn')
 
 const openLink = () => renderRouter(WREN_TREE, { initialUrl: LINK_ROUTE.path })
 
-/** Types a code into the field and sends it with Continue. */
+// Types a code into the field and sends it with Continue.
 const typeCode = async (typed: string) => {
   await fireEvent.changeText(await screen.findByLabelText(LINK_COPY.code), typed)
   await fireEvent.press(screen.getByRole('button', { name: LINK_COPY.continue }))

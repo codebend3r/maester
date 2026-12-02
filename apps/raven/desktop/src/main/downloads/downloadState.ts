@@ -26,13 +26,13 @@ import { isAccountRefusal } from '@/main/servers/authRefusals'
 
 export const DOWNLOADS_FILE = 'downloads.json'
 
-/** The version `downloads.json` is written at. */
+// The version `downloads.json` is written at.
 export const DOWNLOADS_VERSION = 3
 
-/** A subtitle file kept beside the video: `trackId` is the server's `external-<n>`. */
+// A subtitle file kept beside the video: `trackId` is the server's `external-<n>`.
 const isSidecar = object({ trackId: isSidecarTrackId, title: isString, language: isString })
 
-/** A file's size as the server gives it: a whole number of bytes above 0, or nothing to fetch. */
+// A file's size as the server gives it: a whole number of bytes above 0, or nothing to fetch.
 export const isFileSize = (value: unknown): value is number =>
   isNumber(value) && Number.isSafeInteger(value) && value > 0
 
@@ -52,7 +52,7 @@ export const PENDING_FIELDS = {
  */
 export const isPending = object({ ...PENDING_FIELDS, accountId: nullable(isString) })
 
-/** Why a download waits paused: the viewer paused it, or the queue did for the disk, a relock or an outage. */
+// Why a download waits paused: the viewer paused it, or the queue did for the disk, a relock or an outage.
 export const PAUSE_REASONS = {
   viewer: 'viewer',
   noSpace: 'noSpace',
@@ -75,7 +75,7 @@ export const FAIL_REASONS = {
   other: 'other',
 } as const
 
-/** The failures that need nothing besides their reason. */
+// The failures that need nothing besides their reason.
 const isPlainFailReason = oneOf([
   FAIL_REASONS.noSpace,
   FAIL_REASONS.changed,
@@ -102,10 +102,10 @@ const ACCOUNT_FAILURE = object({
 })
 const OTHER_FAILURE = object({ reason: oneOf([FAIL_REASONS.other]), message: isString })
 
-/** Why a download failed, as an entry keeps it: the reason, and what that reason needs. */
+// Why a download failed, as an entry keeps it: the reason, and what that reason needs.
 const isFailure = union(PLAIN_FAILURE, ACCOUNT_FAILURE, OTHER_FAILURE)
 
-/** What every failed status keeps besides why: the kind, and the bytes already on disk. */
+// What every failed status keeps besides why: the kind, and the bytes already on disk.
 const FAILED_FIELDS = { kind: oneOf([DOWNLOAD_STATUS_KINDS.failed]), bytes: isNumber }
 
 export type Failure = Infer<typeof isFailure>
@@ -124,14 +124,14 @@ const isEntryStatus = union(
   READY,
 )
 
-/** The kinds of picture file a download keeps, by the extension each is saved under. */
+// The kinds of picture file a download keeps, by the extension each is saved under.
 export const PICTURE_EXTENSIONS = { jpg: 'jpg', png: 'png', webp: 'webp', avif: 'avif' } as const
 
 export const isPictureExtension = oneOf(Object.values(PICTURE_EXTENSIONS))
 
 export type PictureExtension = Infer<typeof isPictureExtension>
 
-/** What a picture folder is named after: the item whose art it holds, or the album whose cover. */
+// What a picture folder is named after: the item whose art it holds, or the album whose cover.
 export const PICTURE_OWNERS = { item: 'item', album: 'album' } as const
 
 export type PictureOwner = (typeof PICTURE_OWNERS)[keyof typeof PICTURE_OWNERS]
@@ -141,11 +141,11 @@ const PICTURE_FOLDER = new RegExp(
   'u',
 )
 
-/** A picture folder's name, `item-<id>` or `album-<id>`, which is all a path is ever built from. */
+// A picture folder's name, `item-<id>` or `album-<id>`, which is all a path is ever built from.
 export const isPictureFolder = (value: unknown): value is string =>
   isString(value) && PICTURE_FOLDER.test(value)
 
-/*
+/**
  * A picture on disk: `pictures/<folder>/<id>.<extension>` under its server's downloads. The id is
  * all the page ever holds of it.
  */
@@ -157,7 +157,7 @@ const isSavedPicture = object({
 
 export type SavedPicture = Infer<typeof isSavedPicture>
 
-/*
+/**
  * The pictures an entry shows from disk, shared by every entry of its title or album. Not
  * `isComplete` while one could not be fetched, so the next pass asks again; complete with a null
  * means the server has none.
@@ -194,12 +194,12 @@ export const ENTRY_FIELDS = {
    */
   serverPosition: isNumber,
   createdAt: isNumber,
-  /** A track's `Track`, kept so Downloads queues it with no server; none for a video. */
+  // A track's `Track`, kept so Downloads queues it with no server; none for a video.
   track: optional(isTrack),
   artwork: optional(isDownloadArtwork),
   facts: optional(isDownloadFacts),
   library: optional(isDownloadLibrary),
-  /** The item whose poster and title art a video wears, its show's for an episode; null for none. */
+  // The item whose poster and title art a video wears, its show's for an episode; null for none.
   titleItemId: optional(nullable(isMediaId)),
   pictures: optional(isEntryPictures),
 }
@@ -250,7 +250,7 @@ export const NO_PENDING: Pending = {
   accountId: null,
 }
 
-/** A reducer's input: the state, and what it changes. */
+// A reducer's input: the state, and what it changes.
 type WithState<P> = P & { state: DownloadsState }
 
 type EntryByIdProps = WithState<{ downloadId: string }>
@@ -267,7 +267,7 @@ export const entryByMedia = ({
 }: EntryByMediaProps): DownloadEntry | null =>
   state.entries.find((entry) => entry.serverId === serverId && entry.mediaId === mediaId) ?? null
 
-/** What is on disk: the whole size when ready, else what the status says it has. */
+// What is on disk: the whole size when ready, else what the status says it has.
 export const bytesOf = (entry: DownloadEntry): number => {
   const { status } = entry
   switch (status.kind) {
@@ -311,7 +311,7 @@ type ChangeEachProps = WithState<{
   change: (entry: DownloadEntry) => DownloadEntry
 }>
 
-/** Applies `change` to every entry `isTouched` picks; the same state when it picks none. */
+// Applies `change` to every entry `isTouched` picks; the same state when it picks none.
 const changeEach = ({ state, isTouched, change }: ChangeEachProps): DownloadsState => {
   if (!state.entries.some(isTouched)) return state
   return {
@@ -327,7 +327,7 @@ const isSameMedia = ({ left, right }: SameMediaProps): boolean =>
 
 type QueueProps = WithState<{ entries: readonly DownloadEntry[] }>
 
-/** Each entry not yet known, the first of any the list repeats. */
+// Each entry not yet known, the first of any the list repeats.
 export const queue = ({ state, entries }: QueueProps): DownloadsState => {
   const added = entries.filter(
     (entry, index) =>
@@ -366,7 +366,7 @@ export const advance = ({ state, downloadId, bytes }: AdvanceProps): DownloadsSt
         : entry,
   })
 
-/** Whether a file waits to start or is fetching: what the queue still has to do. */
+// Whether a file waits to start or is fetching: what the queue still has to do.
 export const isUnderWay = ({ status }: DownloadEntry): boolean =>
   status.kind === DOWNLOAD_STATUS_KINDS.queued || status.kind === DOWNLOAD_STATUS_KINDS.downloading
 
@@ -388,16 +388,16 @@ export const pause = ({ state, downloadId, reason }: PauseProps): DownloadsState
 
 type PauseUnderWayProps = WithState<{ reason: PauseReason }>
 
-/** Every file still under way waits paused for `reason`. */
+// Every file still under way waits paused for `reason`.
 export const pauseUnderWay = ({ state, reason }: PauseUnderWayProps): DownloadsState =>
   changeEach({ state, isTouched: isUnderWay, change: (entry) => paused({ entry, reason }) })
 
-/** Whether a file waits on an outage, which the queue tries again on its own. */
+// Whether a file waits on an outage, which the queue tries again on its own.
 export const isWaitingOnOutage = ({ status }: DownloadEntry): boolean =>
   (status.kind === DOWNLOAD_STATUS_KINDS.paused && status.reason === PAUSE_REASONS.unreachable) ||
   (status.kind === DOWNLOAD_STATUS_KINDS.failed && status.reason === FAIL_REASONS.unreachable)
 
-/** Whether a file waits paused because its server locked its library again. */
+// Whether a file waits paused because its server locked its library again.
 export const isRelocked = ({ status }: DownloadEntry): boolean =>
   status.kind === DOWNLOAD_STATUS_KINDS.paused && status.reason === PAUSE_REASONS.relocked
 
@@ -427,7 +427,7 @@ export const resume = ({ state, downloadId }: ResumeProps): DownloadsState =>
 
 type FailProps = WithState<{ downloadId: string; failure: Failure }>
 
-/** A ready file stays ready: its video is in place whatever came after. */
+// A ready file stays ready: its video is in place whatever came after.
 export const fail = ({ state, downloadId, failure }: FailProps): DownloadsState =>
   changeEntry({
     state,
@@ -455,16 +455,16 @@ export const finish = ({ state, downloadId }: FinishProps): DownloadsState =>
 
 type HasPendingProps = { pending: Pending }
 
-/** Whether the server has yet to hear something of this download or owed item. */
+// Whether the server has yet to hear something of this download or owed item.
 export const hasPending = ({ pending }: HasPendingProps): boolean =>
   pending.play || pending.position !== null || pending.furthest !== null
 
-/** What one round of a sync sent: the play, if it went, and the positions it carried. */
+// What one round of a sync sent: the play, if it went, and the positions it carried.
 type Sent = { sentPlay: boolean; sentPosition: number | null; sentFurthest: number | null }
 
 type ClearedOfProps = Sent & { pending: Pending }
 
-/** `pending` less what a sync sent; the same object when the send cleared nothing. */
+// `pending` less what a sync sent; the same object when the send cleared nothing.
 const clearedOf = ({ pending, sentPlay, sentPosition, sentFurthest }: ClearedOfProps): Pending => {
   const position = pending.position === sentPosition ? null : pending.position
   const furthest = pending.furthest === sentFurthest ? null : pending.furthest
@@ -475,7 +475,7 @@ const clearedOf = ({ pending, sentPlay, sentPosition, sentFurthest }: ClearedOfP
   return { ...pending, play, position, furthest }
 }
 
-/** One owed item: a title of a server, under the account its play and positions belong to. */
+// One owed item: a title of a server, under the account its play and positions belong to.
 type OwedKey = { serverId: string; mediaId: number; accountId: string | null }
 
 const isOwedAs =
@@ -490,7 +490,7 @@ export const owedOf = ({ state, ...key }: OwedOfProps): Owed | null =>
 
 type FurthestOfProps = { a: number | null; b: number | null }
 
-/** The higher of two positions, either of which may be none. */
+// The higher of two positions, either of which may be none.
 const furthestOf = ({ a, b }: FurthestOfProps): number | null =>
   a === null ? b : Math.max(a, b ?? a)
 
@@ -516,7 +516,7 @@ const mergePending = ({ a, b }: MergePendingProps): Pending => {
 
 type OweInProps = { owed: readonly Owed[]; item: Owed }
 
-/** `owed` with `item` folded in: merged into the item of its title and account, else added. */
+// `owed` with `item` folded in: merged into the item of its title and account, else added.
 const oweIn = ({ owed, item }: OweInProps): Owed[] => {
   const { serverId, mediaId, pending } = item
   const known = owed.find(isOwedAs({ serverId, mediaId, accountId: pending.accountId }))
@@ -570,7 +570,7 @@ export const oweOtherAccounts = ({
 
 type RemoveProps = WithState<{ downloadId: string }>
 
-/** Drops one entry; what the server has not heard of it moves to `owed` in the same change. */
+// Drops one entry; what the server has not heard of it moves to `owed` in the same change.
 export const remove = ({ state, downloadId }: RemoveProps): DownloadsState => {
   const removed = entryById({ state, downloadId })
   if (removed === null) return state
@@ -581,7 +581,7 @@ export const remove = ({ state, downloadId }: RemoveProps): DownloadsState => {
   }
 }
 
-/** Drops every entry; what the servers have not heard of them moves to `owed`. */
+// Drops every entry; what the servers have not heard of them moves to `owed`.
 export const removeAll = (state: DownloadsState): DownloadsState =>
   state.entries.length === 0
     ? state
@@ -623,7 +623,7 @@ export const adoptServers = ({
     if (entry.status.kind !== DOWNLOAD_STATUS_KINDS.ready) return []
     return [hasPending(entry) ? { ...entry, pending: NO_PENDING } : entry]
   })
-  /*
+  /**
    * An adopted server's download that stayed where it was (a twin of a title the server has, or a
    * folder that could not move) still owes what was watched of it, now to the server.
    */
@@ -649,7 +649,7 @@ export const adoptServers = ({
 
 type ClearOwedProps = WithState<OwedKey & Sent>
 
-/** What the server took is no longer owed; an item it took all of goes. */
+// What the server took is no longer owed; an item it took all of goes.
 export const clearOwed = ({
   state,
   serverId,
@@ -671,7 +671,7 @@ export const clearOwed = ({
 
 type DropOwedProps = WithState<OwedKey>
 
-/** The server will never take this owed item (a 403 or a 404), so it goes. */
+// The server will never take this owed item (a 403 or a 404), so it goes.
 export const dropOwed = ({ state, ...key }: DropOwedProps): DownloadsState => {
   const current = owedOf({ state, ...key })
   return current === null
@@ -681,7 +681,7 @@ export const dropOwed = ({ state, ...key }: DropOwedProps): DownloadsState => {
 
 type SetSidecarsProps = WithState<{ downloadId: string; sidecars: readonly Sidecar[] }>
 
-/** The subtitles a finished download keeps beside its video. */
+// The subtitles a finished download keeps beside its video.
 export const setSidecars = ({ state, downloadId, sidecars }: SetSidecarsProps): DownloadsState =>
   changeEntry({
     state,
@@ -698,7 +698,7 @@ type SetLibraryProps = WithState<{
   titleItemId: number | null
 }>
 
-/** What the server said of an entry confirmed before its library and its title's item were kept. */
+// What the server said of an entry confirmed before its library and its title's item were kept.
 export const setLibrary = ({
   state,
   downloadId,
@@ -712,7 +712,7 @@ type SetPicturesProps = WithState<{
   pictures: EntryPictures
 }>
 
-/** The pictures saved for a title or an album, on each of its entries. */
+// The pictures saved for a title or an album, on each of its entries.
 export const setPictures = ({ state, downloadIds, pictures }: SetPicturesProps): DownloadsState =>
   downloadIds.reduce(
     (changed, downloadId) =>
@@ -759,7 +759,7 @@ type NoteWatchedProps = WithState<{
   at: number
 }>
 
-/** Marks the first time playback reaches the library's Watched at; a later report never moves it. */
+// Marks the first time playback reaches the library's Watched at; a later report never moves it.
 export const noteWatched = ({
   state,
   downloadId,
@@ -779,7 +779,7 @@ export const noteWatched = ({
 
 type ForgetServerPositionProps = WithState<{ downloadId: string }>
 
-/** A position was noted here, so the server's resume spot no longer says where the file starts. */
+// A position was noted here, so the server's resume spot no longer says where the file starts.
 export const forgetServerPosition = ({
   state,
   downloadId,
@@ -855,13 +855,13 @@ export const clearPending = ({
     },
   })
 
-/** The group a row is in, as one string a `Map` can key by: its server and its `group.key`. */
+// The group a row is in, as one string a `Map` can key by: its server and its `group.key`.
 const groupIdOf = ({ serverId, group }: DownloadEntry): string =>
   JSON.stringify([serverId, group.key])
 
 type SameGroupProps = { a: DownloadEntry; b: DownloadEntry }
 
-/** Whether two rows are one group: the same server and the same `group.key`, whatever their kind or title. */
+// Whether two rows are one group: the same server and the same `group.key`, whatever their kind or title.
 export const sameGroup = ({ a, b }: SameGroupProps): boolean => groupIdOf(a) === groupIdOf(b)
 
 /**

@@ -28,10 +28,10 @@ import { TV_GUTTER, TV_SIZES, tvSize } from '@/theme/tvSizes'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** The cover in the strip under the screens. */
+// The cover in the strip under the screens.
 const STRIP_COVER = tvSize(88)
 
-/** The strip's place, as the screen in front remembers what opened Now Playing. */
+// The strip's place, as the screen in front remembers what opened Now Playing.
 const STRIP_PLACE = 'now-playing-strip'
 
 type StripRemoteProps = { isOn: () => boolean }
@@ -75,7 +75,7 @@ const useStyles = themedStyles((colours) =>
       borderColor: 'transparent',
     },
     stripWords: { flex: 1 },
-    /*
+    /**
      * A sliver down the screen's left edge, left of every control, that hands the remote to the
      * strip: Left from the leftmost control on any screen finds it and lands on the strip.
      */
@@ -106,7 +106,7 @@ type StripButtonProps = {
   onBlur: () => void
 }
 
-/** Play or Pause, or Next, on a quiet plate beside the strip's words. */
+// Play or Pause, or Next, on a quiet plate beside the strip's words.
 const StripButton = ({ label, icon, canFocus, onPress, onFocus, onBlur }: StripButtonProps) => {
   const music = useMusicStyles()
   const plateStyles = useToneStyles()

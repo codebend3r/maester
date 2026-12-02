@@ -15,7 +15,7 @@ export const OTHER_SERVER_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
 export const USER_DATA = '/data'
 export const DOWNLOADS = `${USER_DATA}/downloads`
 export const NOW = 1_700_000_000_000
-/** When every file on the fake disk was last changed. */
+// When every file on the fake disk was last changed.
 export const MTIME = 1_600_000_000_000
 export const GIB = 1024 ** 3
 export const ID = '0f8fad5b-d9cb-469f-a165-70867728950e'
@@ -46,7 +46,7 @@ export const entryFor = (overrides: Partial<DownloadEntry>): DownloadEntry => ({
   ...overrides,
 })
 
-/** A store held in memory that never writes a file. */
+// A store held in memory that never writes a file.
 const memoryStore = <T>(initial: T): JsonStore<T> => {
   const held = { value: initial }
   return {
@@ -71,18 +71,18 @@ const fileIds = (): (() => string) => {
 
 type SetupProps = {
   entries?: DownloadEntry[]
-  /** Finished videos by path. */
+  // Finished videos by path.
   videos?: Record<string, Video>
   player?: PlayerState
-  /** The account signed in to the server, as the page's session names it. */
+  // The account signed in to the server, as the page's session names it.
   accountId?: string | null
-  /** The last account signed in to the server, as the config keeps it. */
+  // The last account signed in to the server, as the config keeps it.
   lastAccountId?: string | null
-  /** The server in use, as main reads it; `SERVER_ID` unless a test switches. */
+  // The server in use, as main reads it; `SERVER_ID` unless a test switches.
   serverIdOf?: () => string
 }
 
-/** A download playback over memory: its store, grants and disk, and what it told and warned. */
+// A download playback over memory: its store, grants and disk, and what it told and warned.
 export const setup = ({
   entries = [],
   videos = {},
@@ -100,7 +100,7 @@ export const setup = ({
     if (video === undefined) throw missing()
     return video
   }
-  /** What every grant and every read of a file waits on, so a test can hold one. */
+  // What every grant and every read of a file waits on, so a test can hold one.
   const granting: { hold: Promise<void> } = { hold: Promise.resolve() }
   const reading: { hold: Promise<void> } = { hold: Promise.resolve() }
   const grants = createGrants({

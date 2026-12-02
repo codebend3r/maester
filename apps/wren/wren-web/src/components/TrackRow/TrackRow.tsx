@@ -11,16 +11,16 @@ import styles from '@/components/TrackRow/TrackRow.module.scss'
 
 type TrackRowProps = {
   track: Track
-  /** Its number on its album's page, or its cover in a list of many albums' songs. */
+  // Its number on its album's page, or its cover in a list of many albums' songs.
   lead: SongLeadOf<Cover>
-  /** What sits under the title: the artists, or nothing on their own album. */
+  // What sits under the title: the artists, or nothing on their own album.
   subtitle?: string | null
   length: string
-  /** What the row is called aloud. */
+  // What the row is called aloud.
   label: string
-  /** Whether it is the queue's track: its title in red, and its number the equalizer. */
+  // Whether it is the queue's track: its title in red, and its number the equalizer.
   isCurrent: boolean
-  /** Whether the row sits inset and the queue's track stands out in a soft fill: the wide layout's tracklist. */
+  // Whether the row sits inset and the queue's track stands out in a soft fill: the wide layout's tracklist.
   isHighlighted?: boolean
   onPress: () => void
 }
@@ -45,7 +45,7 @@ export function TrackRow({
   const isPlaying = useAudioQueue((store) => isCurrent && isPlayingOf(store))
   const like = useTrackLike({ track })
   const openMenu = () => setIsMenuOpen(true)
-  /*
+  /**
    * The row's own menu stands in for the browser's, as the apps' long press opens it. A right
    * click inside the sheet once it is up is the browser's own, so a field there still pastes.
    */

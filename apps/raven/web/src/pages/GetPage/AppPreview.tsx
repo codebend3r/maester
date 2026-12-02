@@ -2,10 +2,10 @@ import { Logo } from '@/components/Logo/Logo'
 import { GET_COPY } from '@/pages/GetPage/copy'
 import styles from '@/pages/GetPage/AppPreview.module.scss'
 
-/** The side menu's rows, as wide as their names would be; the first is the page it is on. */
+// The side menu's rows, as wide as their names would be; the first is the page it is on.
 const ROWS = ['70%', '55%', '62%', '48%', '58%', '40%'] as const
 
-/** A shelf of posters, each its own colour. */
+// A shelf of posters, each its own colour.
 const SHELF = [60, 220, 230, 30, 200, 140, 10] as const
 
 const tint = (hue: number) => (node: HTMLSpanElement | null) =>

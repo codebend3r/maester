@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { BezelState } from '@/components/Player/Bezel'
 
-/** Whether the viewer has stirred lately, and the way to say they just did. */
+// Whether the viewer has stirred lately, and the way to say they just did.
 export type Idle = { active: boolean; wake: () => void }
 
 /**
@@ -33,14 +33,14 @@ export const useIdle = (ms: number): Idle => {
   }
 }
 
-/** The flash showing, whether it still shows, and the way to show another. */
+// The flash showing, whether it still shows, and the way to show another.
 export type BezelFlash = {
   bezel: BezelState | null
   isFlashing: boolean
   flash: (next: Omit<BezelState, 'id'>) => void
 }
 
-/** How long a flash shows: the length of the bezel's animation in `Bezel.module.scss`. */
+// How long a flash shows: the length of the bezel's animation in `Bezel.module.scss`.
 const BEZEL_MS = 700
 
 const FULLSCREEN_CHANGE = 'fullscreenchange'
@@ -68,7 +68,7 @@ export const useBezel = (): BezelFlash => {
   }
 }
 
-/** Whether the player fills the screen, and the way in and out. */
+// Whether the player fills the screen, and the way in and out.
 export type Fullscreen = { fullscreen: boolean; toggle: () => void }
 
 /**
@@ -109,7 +109,7 @@ export const useLeaveFullscreen = (): void =>
     [],
   )
 
-/** The time now, read again every `ms`, for a clock on the page that needs no finer step. */
+// The time now, read again every `ms`, for a clock on the page that needs no finer step.
 export const useNow = (ms: number): number => {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {

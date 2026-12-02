@@ -7,7 +7,7 @@ export const REMOTE_ACCESS_ENV = {
   trustedProxies: 'RAVEN_TRUSTED_PROXIES',
 } as const
 
-/** A shorter secret could be guessed; Netlify signs with whatever the site's variable holds. */
+// A shorter secret could be guessed; Netlify signs with whatever the site's variable holds.
 const MIN_PROXY_SECRET_LENGTH = 32
 
 export type RemoteAccessConfig = {
@@ -35,10 +35,10 @@ export type RemoteAccessConfig = {
   trustedProxies: readonly string[]
 }
 
-/** The widest prefix each IP version takes, by `isIP`'s answer. */
+// The widest prefix each IP version takes, by `isIP`'s answer.
 const PREFIX_BITS: Readonly<Record<number, number>> = { 4: 32, 6: 128 }
 
-/** Whether an entry is an address, or an address and a prefix length it can take. */
+// Whether an entry is an address, or an address and a prefix length it can take.
 const isProxyEntry = (entry: string): boolean => {
   const [address = '', prefix, ...rest] = entry.split('/')
   const maxBits = PREFIX_BITS[isIP(address)] ?? null
@@ -48,7 +48,7 @@ const isProxyEntry = (entry: string): boolean => {
   return /^\d+$/u.test(prefix) && bits <= maxBits
 }
 
-/** The trusted proxies, read once at boot; a malformed entry stops the server rather than trust too much or too little. */
+// The trusted proxies, read once at boot; a malformed entry stops the server rather than trust too much or too little.
 const readTrustedProxies = (raw: string): readonly string[] => {
   const entries = raw
     .split(',')

@@ -17,7 +17,7 @@ export const LINK_COPY = {
   confirmTitle: 'Sign in on this TV?',
   wants: ' wants to sign in to raven as ',
   wantsEnd: '.',
-  /** The check that stops someone else's code being approved by mistake. */
+  // The check that stops someone else's code being approved by mistake.
   onlyIf: 'Only approve if your TV is showing this code right now:',
   approve: 'Approve',
   approving: 'Approving',

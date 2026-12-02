@@ -1,6 +1,6 @@
 import { type DolbyVisionConfig, isNumber, isRecord, isString } from '@raven/core'
 
-/** What the index keeps from an ffprobe run: enough to pick a playback mode and label a card. */
+// What the index keeps from an ffprobe run: enough to pick a playback mode and label a card.
 export type ProbeResult = {
   duration: number | null
   width: number | null
@@ -8,9 +8,9 @@ export type ProbeResult = {
   videoCodec: string | null
   videoBitDepth: number | null
   hdr: boolean
-  /** Dolby Vision profile 5: no base layer anything but Dolby Vision can show. */
+  // Dolby Vision profile 5: no base layer anything but Dolby Vision can show.
   isDolbyVisionOnly: boolean
-  /** The Dolby Vision profile (5, 7, 8), or null for a picture without Dolby Vision. */
+  // The Dolby Vision profile (5, 7, 8), or null for a picture without Dolby Vision.
   dolbyVisionProfile: number | null
   audioCodec: string | null
   audioChannels: number | null
@@ -19,21 +19,21 @@ export type ProbeResult = {
 
 type Stream = Record<string, unknown>
 
-/** ffprobe's `codec_type` for each kind of stream. */
+// ffprobe's `codec_type` for each kind of stream.
 export const CODEC_TYPES = { video: 'video', audio: 'audio', subtitle: 'subtitle' } as const
 
 export type CodecType = (typeof CODEC_TYPES)[keyof typeof CODEC_TYPES]
 
-/** ffprobe's `color_transfer` for the two HDR transfers: PQ, which HDR10 uses, and HLG. */
+// ffprobe's `color_transfer` for the two HDR transfers: PQ, which HDR10 uses, and HLG.
 export const COLOR_TRANSFERS = { pq: 'smpte2084', hlg: 'arib-std-b67' } as const
 
-/** ffprobe reports most numbers as strings ("5812.768000"); both shapes are accepted. */
+// ffprobe reports most numbers as strings ("5812.768000"); both shapes are accepted.
 export const numeric = (value: unknown): number | null => {
   const parsed = isString(value) ? Number(value) : value
   return isNumber(parsed) && parsed > 0 ? parsed : null
 }
 
-/** The `disposition` flags raven reads off a stream. */
+// The `disposition` flags raven reads off a stream.
 const DISPOSITIONS = { default: 'default', attachedPicture: 'attached_pic' } as const
 
 type DispositionProps = { stream: Stream; flag: string }
@@ -41,7 +41,7 @@ type DispositionProps = { stream: Stream; flag: string }
 const disposition = ({ stream, flag }: DispositionProps): boolean =>
   isRecord(stream.disposition) && stream.disposition[flag] === 1
 
-/** 10 from "yuv420p10le", 12 from "yuv444p12be", 8 from "yuv420p". */
+// 10 from "yuv420p10le", 12 from "yuv444p12be", 8 from "yuv420p".
 const bitDepthOf = (stream: Stream): number | null => {
   const pixelFormat = isString(stream.pix_fmt) ? stream.pix_fmt : ''
   const match = /p(\d{2})(?:le|be)$/.exec(pixelFormat)
@@ -53,7 +53,7 @@ const bitDepthOf = (stream: Stream): number | null => {
 
 const HDR_TRANSFERS: ReadonlySet<string> = new Set(Object.values(COLOR_TRANSFERS))
 
-/** The stream's Dolby Vision configuration record, if it carries one. */
+// The stream's Dolby Vision configuration record, if it carries one.
 const doviRecordOf = (stream: Stream): Record<string, unknown> | null => {
   const sideData = Array.isArray(stream.side_data_list) ? stream.side_data_list : []
   return (
@@ -64,10 +64,10 @@ const doviRecordOf = (stream: Stream): Record<string, unknown> | null => {
   )
 }
 
-/** Whether the stream carries a Dolby Vision configuration record. */
+// Whether the stream carries a Dolby Vision configuration record.
 export const hasDolbyVision = (stream: Stream): boolean => doviRecordOf(stream) !== null
 
-/** ffprobe writes the record's numbers as JSON integers, unlike most of what it prints. */
+// ffprobe writes the record's numbers as JSON integers, unlike most of what it prints.
 const integer = (value: unknown): number | null =>
   isNumber(value) && Number.isInteger(value) ? value : null
 
@@ -85,7 +85,7 @@ export const dolbyVisionOf = (stream: Stream): DolbyVisionConfig | null => {
   return { profile, level, blSignalCompatibilityId }
 }
 
-/** The record's `dv_bl_signal_compatibility_id` when the base layer is something only Dolby Vision can show. */
+// The record's `dv_bl_signal_compatibility_id` when the base layer is something only Dolby Vision can show.
 const NO_COMPATIBLE_BASE = 0
 
 /**
@@ -96,13 +96,13 @@ const NO_COMPATIBLE_BASE = 0
 export const isDolbyVisionOnly = (stream: Stream): boolean =>
   dolbyVisionOf(stream)?.blSignalCompatibilityId === NO_COMPATIBLE_BASE
 
-/** PQ or HLG transfer, or a Dolby Vision record (profile 5 carries no HDR10 transfer at all). */
+// PQ or HLG transfer, or a Dolby Vision record (profile 5 carries no HDR10 transfer at all).
 const isHdr = (stream: Stream): boolean => {
   const transfer = isString(stream.color_transfer) ? stream.color_transfer : ''
   return HDR_TRANSFERS.has(transfer) || hasDolbyVision(stream)
 }
 
-/** ffprobe's names for the containers the HLS route treats apart, among the `format_name` it lists. */
+// ffprobe's names for the containers the HLS route treats apart, among the `format_name` it lists.
 const FORMAT_NAMES = { matroska: 'matroska', mpegts: 'mpegts' } as const
 
 const formatOf = (output: unknown): Record<string, unknown> =>
@@ -113,17 +113,17 @@ const formatNamesOf = (output: unknown): string[] => {
   return isString(name) ? name.split(',') : []
 }
 
-/** Whether the file is an MPEG transport stream, which has no seek index. */
+// Whether the file is an MPEG transport stream, which has no seek index.
 export const isTransportStream = (output: unknown): boolean =>
   formatNamesOf(output).includes(FORMAT_NAMES.mpegts)
 
-/** A number of seconds as ffprobe writes one, which may be negative: "2.500000", "-0.023000". */
+// A number of seconds as ffprobe writes one, which may be negative: "2.500000", "-0.023000".
 const secondsOf = (value: unknown): number | null => {
   const seconds = isString(value) ? Number(value) : value
   return isNumber(seconds) ? seconds : null
 }
 
-/** "24000/1001" from ffprobe, as 23.976; null for "0/0" and other nonsense. */
+// "24000/1001" from ffprobe, as 23.976; null for "0/0" and other nonsense.
 export const rateOf = (value: unknown): number | null => {
   if (!isString(value)) return null
   const [top = NaN, bottom = 1] = value.split('/').map(Number)
@@ -138,7 +138,7 @@ const videoStreamOf = (streams: readonly Stream[]): Stream | undefined =>
       !disposition({ stream, flag: DISPOSITIONS.attachedPicture }),
   )
 
-/** Where a file's media lies on its own clock, which the HLS plans are cut on. */
+// Where a file's media lies on its own clock, which the HLS plans are cut on.
 export type MediaClock = {
   /**
    * Where the file's clock begins, `format.start_time`, or 0 when it names
@@ -147,11 +147,11 @@ export type MediaClock = {
    * zero, are shifted by it.
    */
   start: number
-  /** Where the media ends, or null when ffprobe knows no duration. */
+  // Where the media ends, or null when ffprobe knows no duration.
   end: number | null
-  /** The video's first timestamp, where a transcode's first segment starts. */
+  // The video's first timestamp, where a transcode's first segment starts.
   videoStart: number
-  /** The video's frames per second, the grid a transcode's boundaries fall on; null when unknown. */
+  // The video's frames per second, the grid a transcode's boundaries fall on; null when unknown.
   frameRate: number | null
 }
 

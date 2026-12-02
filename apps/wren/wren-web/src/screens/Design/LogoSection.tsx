@@ -6,7 +6,7 @@ import { SIZES } from '@/theme/tokens'
 
 const COPY = DESIGN_COPY.logo
 
-/** The logo, in the ink of the theme worn. */
+// The logo, in the ink of the theme worn.
 export function LogoSection() {
   return (
     <DesignSection id={SECTION_IDS.logo} intro={COPY.intro}>

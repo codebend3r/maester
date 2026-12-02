@@ -8,7 +8,7 @@ import {
   withDangerousMod,
 } from 'expo/config-plugins'
 
-/** The meta-data Android Auto looks for, naming what the app does in the car. */
+// The meta-data Android Auto looks for, naming what the app does in the car.
 const CAR_APPLICATION = 'com.google.android.gms.car.application'
 
 const MANIFEST_KEYS = {
@@ -19,7 +19,7 @@ const MANIFEST_KEYS = {
 
 const AUTOMOTIVE_DESCRIPTION = 'automotive_app_desc'
 
-/** A media app: Auto browses `@raven/audio`'s `MediaLibraryService`. */
+// A media app: Auto browses `@raven/audio`'s `MediaLibraryService`.
 const AUTOMOTIVE_XML = `<?xml version="1.0" encoding="utf-8"?>
 <automotiveApp>
   <uses name="media" />
@@ -39,7 +39,7 @@ const withAutomotiveXml: ConfigPlugin = (config) =>
 
 type ManifestApplication = AndroidConfig.Manifest.ManifestApplication
 
-/** The application with the car's meta-data, held once, whatever it already had. */
+// The application with the car's meta-data, held once, whatever it already had.
 export const withCarMetaData = (application: ManifestApplication): ManifestApplication => {
   const carMetaData = {
     $: {
@@ -53,7 +53,7 @@ export const withCarMetaData = (application: ManifestApplication): ManifestAppli
   return { ...application, [MANIFEST_KEYS.metaData]: [...metaData, carMetaData] }
 }
 
-/** Wren in Android Auto: the description, and the meta-data that points Auto at it. */
+// Wren in Android Auto: the description, and the meta-data that points Auto at it.
 export const withAndroidAuto: ConfigPlugin = (config) =>
   withAndroidManifest(withAutomotiveXml(config), (mod) => {
     const { manifest } = mod.modResults

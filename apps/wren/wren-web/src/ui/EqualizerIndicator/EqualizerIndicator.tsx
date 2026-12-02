@@ -3,7 +3,7 @@ import { classNames } from '@raven/ui/headless'
 import { useRef } from 'react'
 import styles from '@/ui/EqualizerIndicator/EqualizerIndicator.module.scss'
 
-/** The four bars from the logo's chest, lowest band first; the stylesheet gives each its rest. */
+// The four bars from the logo's chest, lowest band first; the stylesheet gives each its rest.
 const BARS = ['first', 'second', 'third', 'fourth'] as const
 
 const SIZE_CLASSES = {
@@ -13,9 +13,9 @@ const SIZE_CLASSES = {
 } as const satisfies Record<EqualizerSize, string | undefined>
 
 type EqualizerIndicatorProps = {
-  /** Whether the track plays: the bars follow the sound while it does and hold while it is paused. */
+  // Whether the track plays: the bars follow the sound while it does and hold while it is paused.
   isPlaying: boolean
-  /** Whether it sits on a cover's veil, so its bars wear the picture's ink rather than the accent. */
+  // Whether it sits on a cover's veil, so its bars wear the picture's ink rather than the accent.
   isOnPicture?: boolean
   size?: EqualizerSize
 }

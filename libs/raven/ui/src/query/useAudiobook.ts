@@ -5,7 +5,7 @@ import { isAudiobookTrack, trackStreamOf } from '@raven/core'
 import { ravenQueriesFor } from '@/query/ravenQueries'
 import { MUSIC_QUALITIES, usePlayerPrefs } from '@/stores/playerPrefs'
 
-/** What a track that is no audiobook's has of chapters. */
+// What a track that is no audiobook's has of chapters.
 const NO_CHAPTERS: readonly Chapter[] = []
 
 type UseIsAudiobookProps = { api: ApiClient; track: Track | null }
@@ -21,7 +21,7 @@ export const useIsAudiobook = ({ api, track }: UseIsAudiobookProps): boolean => 
   return track !== null && isAudiobookTrack({ track, libraries })
 }
 
-/** How fast music plays: as it was recorded. */
+// How fast music plays: as it was recorded.
 const MUSIC_RATE = 1
 
 type UseTrackRateProps = { api: ApiClient; track: Track | null }

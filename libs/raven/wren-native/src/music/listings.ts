@@ -34,7 +34,7 @@ import { useMusicLibraries } from '@/music/musicLibraries'
 import { useSongProgress } from '@/stores/songProgress'
 import { type WrenSession } from '@/useWren'
 
-/** The query one music library is asked. */
+// The query one music library is asked.
 type PerLibrary<Answer, Data, Key extends QueryKey> = (
   library: Library,
 ) => UseQueryOptions<Answer, Error, Data, Key>
@@ -44,7 +44,7 @@ type UsePerLibraryProps<Answer, Data, Key extends QueryKey> = {
   build: PerLibrary<Answer, Data, Key>
 }
 
-/** The music libraries, and what each answers to the query `build` makes for it. */
+// The music libraries, and what each answers to the query `build` makes for it.
 const usePerLibrary = <Answer, Data, Key extends QueryKey>({
   session,
   build,
@@ -59,11 +59,11 @@ type UseMergedListingProps<Answer, Entry, Key extends QueryKey> = UsePerLibraryP
   Entry[],
   Key
 > & {
-  /** How entries from several libraries are put in one order. */
+  // How entries from several libraries are put in one order.
   order: (entries: readonly Entry[]) => Entry[]
 }
 
-/** Every music library's answer to `build` as one list in `order`, and where that list stands. */
+// Every music library's answer to `build` as one list in `order`, and where that list stands.
 const useMergedListing = <Answer, Entry, Key extends QueryKey>({
   session,
   build,
@@ -76,13 +76,13 @@ const useMergedListing = <Answer, Entry, Key extends QueryKey>({
 
 type ListingsProps = {
   session: WrenSession
-  /** What the server finds them by; blank for every one. */
+  // What the server finds them by; blank for every one.
   search: string
-  /** Whether to ask at all: a search asks only once something is typed. */
+  // Whether to ask at all: a search asks only once something is typed.
   isEnabled?: boolean
 }
 
-/** Every music library's albums that `search` finds as one list, by title, and where it stands. */
+// Every music library's albums that `search` finds as one list, by title, and where it stands.
 export const useAllAlbums = ({ session, search, isEnabled = true }: ListingsProps) => {
   const { entries, listing } = useMergedListing({
     session,
@@ -95,7 +95,7 @@ export const useAllAlbums = ({ session, search, isEnabled = true }: ListingsProp
   return { albums: entries, listing }
 }
 
-/** Every music library's artists that `search` finds as one list, each once, by name, and where it stands. */
+// Every music library's artists that `search` finds as one list, each once, by name, and where it stands.
 export const useAllArtists = ({ session, search, isEnabled = true }: ListingsProps) => {
   const { entries, listing } = useMergedListing({
     session,
@@ -110,13 +110,13 @@ export const useAllArtists = ({ session, search, isEnabled = true }: ListingsPro
 
 type UseRecentAlbumsProps = {
   session: WrenSession
-  /** What makes an album recent. */
+  // What makes an album recent.
   sort: RecentSort
-  /** How many to show, and to ask each library for. */
+  // How many to show, and to ask each library for.
   limit: number
 }
 
-/** The newest albums of every music library together by `sort`, newest first, and where they stand. */
+// The newest albums of every music library together by `sort`, newest first, and where they stand.
 export const useRecentAlbums = ({ session, sort, limit }: UseRecentAlbumsProps) => {
   const { entries, listing } = useMergedListing({
     session,
@@ -149,7 +149,7 @@ export const useSongCount = ({ session, search }: UseSongCountProps): number | n
 const NO_TRACKS: readonly Track[] = []
 
 type UseAllSongsProps = ListingsProps & {
-  /** The order the server pages them in, and the seed it deals a random one by. */
+  // The order the server pages them in, and the seed it deals a random one by.
   order: ListOrder
 }
 
@@ -175,7 +175,7 @@ export const useAllSongs = ({ session, search, order, isEnabled = true }: UseAll
   }
 }
 
-/** The account's playlists and the shared ones. */
+// The account's playlists and the shared ones.
 export const usePlaylists = (session: WrenSession) => useQuery(session.queries.playlistsQuery)
 
 /**
@@ -204,7 +204,7 @@ type UseListedTracksProps = {
   listing: ListState
 }
 
-/** Music files as the tracks they are, read from their albums' pages, and where the list stands. */
+// Music files as the tracks they are, read from their albums' pages, and where the list stands.
 const useListedTracks = ({ session, media, listing }: UseListedTracksProps) => {
   const albums = useQueries({
     queries: albumIdsOf(media).map((id) => session.queries.albumQuery(id)),
@@ -212,7 +212,7 @@ const useListedTracks = ({ session, media, listing }: UseListedTracksProps) => {
   return listedTracksOf({ media, listing, albums })
 }
 
-/** Picks some of this device's songs, of the server and libraries worn: In progress's or Recently finished's. */
+// Picks some of this device's songs, of the server and libraries worn: In progress's or Recently finished's.
 type SongsPick = typeof inProgressSongsOf
 
 type UseDeviceSongsProps = { session: WrenSession; pick: SongsPick }
@@ -239,7 +239,7 @@ const useDeviceSongs = ({ session, pick }: UseDeviceSongsProps) => {
   })
 }
 
-/** The songs left partway through on this device, in the libraries worn, the most recently left first. */
+// The songs left partway through on this device, in the libraries worn, the most recently left first.
 export const useInProgressTracks = (session: WrenSession) =>
   useDeviceSongs({ session, pick: inProgressSongsOf })
 
@@ -250,7 +250,7 @@ type UseAccountListingProps<Entry, Key extends QueryKey> = {
   query: UseQueryOptions<Entry[], Error, Entry[], Key>
 }
 
-/** A list the account keeps across every music library, and where it stands beside them. */
+// A list the account keeps across every music library, and where it stands beside them.
 const useAccountListing = <Entry, Key extends QueryKey>({
   session,
   query,
@@ -264,7 +264,7 @@ const useAccountListing = <Entry, Key extends QueryKey>({
   }
 }
 
-/** The artists the account marked a favourite, most recently marked first, and where they stand. */
+// The artists the account marked a favourite, most recently marked first, and where they stand.
 export const useFavouriteArtists = (session: WrenSession) => {
   const { entries, listing } = useAccountListing({
     session,
@@ -273,7 +273,7 @@ export const useFavouriteArtists = (session: WrenSession) => {
   return { artists: entries, listing }
 }
 
-/** The albums the account marked a favourite, most recently marked first, and where they stand. */
+// The albums the account marked a favourite, most recently marked first, and where they stand.
 export const useFavouriteAlbums = (session: WrenSession) => {
   const { entries, listing } = useAccountListing({
     session,
@@ -282,7 +282,7 @@ export const useFavouriteAlbums = (session: WrenSession) => {
   return { albums: entries, listing }
 }
 
-/** The songs marked a favourite in every music library, each library's most recently marked first. */
+// The songs marked a favourite in every music library, each library's most recently marked first.
 export const useFavouriteTracks = (session: WrenSession) => {
   const { entries, listing } = useMergedListing({
     session,
@@ -292,7 +292,7 @@ export const useFavouriteTracks = (session: WrenSession) => {
   return useListedTracks({ session, media: entries.map(({ media }) => media), listing })
 }
 
-/** The songs played to their end on this device, in the libraries worn, the newest first. */
+// The songs played to their end on this device, in the libraries worn, the newest first.
 export const useFinishedTracks = (session: WrenSession) =>
   useDeviceSongs({ session, pick: finishedSongsOf })
 

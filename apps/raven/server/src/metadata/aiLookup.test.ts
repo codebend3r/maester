@@ -46,7 +46,7 @@ const shape = <T>({ response, guard }: ShapeProps<T>): T => {
   return body
 }
 
-/** TMDB knows the show the misnamed folder is, and two shows called Archie something. */
+// TMDB knows the show the misnamed folder is, and two shows called Archie something.
 const SHOWS: FakeShow[] = [
   {
     id: 80001,
@@ -68,7 +68,7 @@ const SHOWS: FakeShow[] = [
   { id: 4321, title: 'The Archie Show', first: '1968-09-14', seasons: {} },
 ]
 
-/** TMDB knows the movie the misspelt folder is. */
+// TMDB knows the movie the misspelt folder is.
 const MOVIES: FakeMovie[] = [{ id: 949, title: 'Heat', released: '1995-12-15' }]
 
 const WILD_REASON = "Season 1's episode titles match TMDB's (Polar Night, The Thaw)."
@@ -76,7 +76,7 @@ const ARCHIE_REASON = 'The only Archie series from 2023; its episode titles are 
 const HEAT_REASON = 'Heat (1995) is the only 1995 film the misspelt title fits.'
 const HEAT_GUESS = 'Heat (1995) may be it, though the title is spelt far from it.'
 
-/** What Claude does for each group, as the spike saw it: sure, unsure, and nothing. */
+// What Claude does for each group, as the spike saw it: sure, unsure, and nothing.
 const LOOKUPS: Record<string, readonly FakeReply[]> = {
   'Destination Wild Arctic': [
     { kind: 'search', type: 'show', query: 'Wild Arctic', year: null },
@@ -117,12 +117,12 @@ const WILD = [
 ]
 const ARCHIE = 'Archie/Season 1/Archie - S01E01 - Episode 1.mp4'
 const CESAR = 'Cesar 911/Season 1/Cesar 911 - S01E01 - Lilly.mp4'
-/** Named as TMDB has it, so a search matches it with no lookup. */
+// Named as TMDB has it, so a search matches it with no lookup.
 const WILD_ARCTIC = 'Wild Arctic/Season 1/Wild Arctic - S01E01 - Polar Night.mp4'
 const HETE = 'Hete (1995)/Hete (1995).mp4'
-/** One movie in two qualities, in a folder of its own. */
+// One movie in two qualities, in a folder of its own.
 const HEET = ['Heet (1995)/Heet (1995) 1080p.mp4', 'Heet (1995)/Heet (1995) 2160p.mp4']
-/** Two movies in one folder, each asked about on its own. */
+// Two movies in one folder, each asked about on its own.
 const ODDS = ['Odds/Hete (1995).mp4', 'Odds/Haet (1995).mp4']
 const HOME_VIDEO = 'Home Video (2001)/Home Video (2001).mp4'
 
@@ -130,9 +130,9 @@ type StartServerProps = {
   prefix: string
   files: readonly string[]
   aiDailyLimit: number
-  /** The library `files` are in, named as its folder is. */
+  // The library `files` are in, named as its folder is.
   library?: { name: string; kind: LibraryKind }
-  /** Settings over the test's own, such as a PIN. */
+  // Settings over the test's own, such as a PIN.
   config?: Partial<ServerConfig>
 }
 
@@ -152,7 +152,7 @@ const startServer = ({
   const claude = fakeClaude({ lookups: LOOKUPS })
   const state: {
     root: string
-    /** The admin session's cookie, for the routes the admin lock holds back. */
+    // The admin session's cookie, for the routes the admin lock holds back.
     admin: string
     app: NestFastifyApplication | null
     library: number
@@ -162,7 +162,7 @@ const startServer = ({
     if (!state.app) throw new Error('app not started')
     return state.app
   }
-  /** A request by hand as the admin, for a route the admin lock holds back. */
+  // A request by hand as the admin, for a route the admin lock holds back.
   const asAdmin = (options: InjectOptions) => injectAs({ app: app(), cookie: state.admin })(options)
   const settle = async () => {
     await app().get(ScannerService).whenIdle(state.library)
@@ -196,11 +196,11 @@ const startServer = ({
       }),
       guard: isLibrary,
     }).id
-  /** The folder the library's files are in. */
+  // The folder the library's files are in.
   const libraryPath = () => join(state.root, library.name)
   type UpdateProps = { settings: LibraryInput['settings'] }
 
-  /** Edit library: `settings` over the library's own. */
+  // Edit library: `settings` over the library's own.
   const update = ({ settings }: UpdateProps) =>
     asAdmin({
       method: 'PUT',
@@ -241,7 +241,7 @@ const startServer = ({
     await asAdmin({ method: 'POST', url: `/api/libraries/${state.library}/match` })
     await settle()
   }
-  /** The places Claude was asked about from request `from` on, each once, in order. */
+  // The places Claude was asked about from request `from` on, each once, in order.
   const askedSince = (from: number): string[] => [
     ...new Set(claude.state.requests.slice(from).flatMap((request) => request.place ?? [])),
   ]
@@ -254,9 +254,9 @@ const startServer = ({
   }
   const unmatched = () =>
     get({ url: `/api/libraries/${state.library}/unmatched`, guard: isUnmatchedList })
-  /** How many lookups were started: a lookup's first request has no reply before it. */
+  // How many lookups were started: a lookup's first request has no reply before it.
   const lookups = () => claude.state.requests.filter((request) => request.turn === 0).length
-  /** The library's files in `folder`, as matching left them. */
+  // The library's files in `folder`, as matching left them.
   const filesIn = (folder: string) =>
     app().get(MatchFiles).inFolder({ libraryId: state.library, folder })
   return {

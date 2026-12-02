@@ -13,21 +13,21 @@ import {
 import type { BytesAnswer, DownloadServer } from '@/browserDownloads/server'
 import { HEADERS, HTTP_STATUSES } from '@shared/http'
 
-/*
+/**
  * A writable's bytes join the file only when it closes, and opening it again copies the file so
  * far, so a download commits each time it has doubled, and never less than this at once: a
  * closed tab loses at most half of what was fetched, and the copies add up to twice the file.
  */
 const COMMIT_MIN_BYTES = 64 * 1024 ** 2
 
-/** How long a response may send nothing, its first byte included, before it is given up: Raven's own wait. */
+// How long a response may send nothing, its first byte included, before it is given up: Raven's own wait.
 export const STALL_MS = 30_000
 
 const CONTENT_RANGE = /^bytes (\d+)-\d+\/(\d+)$/u
 
 type TotalOfProps = { answer: BytesAnswer; from: number }
 
-/** The file's whole size as the answer names it, or null when it names none. */
+// The file's whole size as the answer names it, or null when it names none.
 const totalOf = ({ answer, from }: TotalOfProps): number | null => {
   const range = CONTENT_RANGE.exec(answer.headers.get(HEADERS.contentRange) ?? '')
   if (range !== null) return Number(range[2])
@@ -37,15 +37,15 @@ const totalOf = ({ answer, from }: TotalOfProps): number | null => {
 
 type StallWatchProps = { clock: DownloadClock; signal: AbortSignal }
 
-/** A response under watch: `signal` aborts when the run stops or the response goes quiet. */
+// A response under watch: `signal` aborts when the run stops or the response goes quiet.
 type StallWatch = {
   signal: AbortSignal
-  /** Says the response answered or sent a chunk just now. */
+  // Says the response answered or sent a chunk just now.
   heard: () => void
   stop: () => void
 }
 
-/** Watches one response, and gives it up once it has sent nothing for `STALL_MS`. */
+// Watches one response, and gives it up once it has sent nothing for `STALL_MS`.
 const stallWatch = ({ clock, signal }: StallWatchProps): StallWatch => {
   const quiet = new AbortController()
   const state = { heardAt: clock.now(), stop: () => {} }
@@ -69,18 +69,18 @@ type FetchBytesProps = {
   server: DownloadServer
   clock: DownloadClock
   entry: BrowserEntry
-  /** Stops the run: a pause, a delete, an account that left. */
+  // Stops the run: a pause, a delete, an account that left.
   signal: AbortSignal
   isRetry: boolean
-  /** Hears how many bytes of the file are in hand, as each chunk lands. */
+  // Hears how many bytes of the file are in hand, as each chunk lands.
   onProgress: (bytes: number) => void
-  /** Hears the file's size when the answer names another than the entry holds. */
+  // Hears the file's size when the answer names another than the entry holds.
   onSize: (size: number) => void
 }
 
 const RETRY = 'retry'
 
-/** What one response came to: how the download ended, or that it is worth one more ask. */
+// What one response came to: how the download ended, or that it is worth one more ask.
 type Attempt = Outcome | { kind: typeof RETRY; size: number }
 
 type AttemptProps = FetchBytesProps & { watch: StallWatch }
@@ -129,7 +129,7 @@ const attempt = async ({
   if (total !== entry.size) onSize(total)
   const writer = await disk.open({ path, from: start })
   const written = { bytes: start, committed: start }
-  /** A cut or a response gone quiet after new bytes is asked for once more, from where it stopped. */
+  // A cut or a response gone quiet after new bytes is asked for once more, from where it stopped.
   const cut = (): Attempt =>
     written.bytes > start && !isRetry ? { kind: RETRY, size: total } : STALLED
   onProgress(start)

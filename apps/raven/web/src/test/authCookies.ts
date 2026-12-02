@@ -5,7 +5,7 @@ const encode = (value: unknown): string => Buffer.from(JSON.stringify(value)).to
 
 type SessionOfProps = { padding: number }
 
-/** A session Supabase accepts as a sign in answer; `padding` grows it past one cookie. */
+// A session Supabase accepts as a sign in answer; `padding` grows it past one cookie.
 export const sessionOf = ({ padding }: SessionOfProps) => {
   const expiresAt = Math.floor(Date.now() / 1000) + 3600
   const claims = { sub: 'u1', exp: expiresAt, aud: 'authenticated', role: 'authenticated' }
@@ -48,7 +48,7 @@ const authCookies = () =>
       name?.startsWith(AUTH_COOKIE) ? [{ name, value: value.join('=') }] : [],
     )
 
-/** happy-dom leaves an entry with an empty value behind a removed cookie, so only values count. */
+// happy-dom leaves an entry with an empty value behind a removed cookie, so only values count.
 export const heldCookies = () => authCookies().filter((cookie) => cookie.value !== '')
 
 export const clearCookies = (): void =>

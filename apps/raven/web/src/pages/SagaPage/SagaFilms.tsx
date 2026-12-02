@@ -26,7 +26,7 @@ import { SAGA_COPY } from '@/pages/SagaPage/copy'
 import styles from '@/pages/SagaPage/SagaFilms.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 
-/** Where a movie stands in the saga: watched, the one to watch next, or neither. */
+// Where a movie stands in the saga: watched, the one to watch next, or neither.
 const STANDINGS = { watched: 'watched', next: 'next', later: 'later' } as const
 
 type Standing = (typeof STANDINGS)[keyof typeof STANDINGS]
@@ -37,7 +37,7 @@ const TAGS = {
   [STANDINGS.later]: null,
 } as const satisfies Record<Standing, { label: string; className: string | undefined } | null>
 
-/** Each movie's standing: the watched ones, then the first not watched is up next. */
+// Each movie's standing: the watched ones, then the first not watched is up next.
 const standings = (media: readonly MediaItem[]): Standing[] => {
   const next = media.findIndex((each) => !each.watched)
   return media.map((each, index) => {
@@ -46,7 +46,7 @@ const standings = (media: readonly MediaItem[]): Standing[] => {
   })
 }
 
-/** "22 May 2001 · 2h 58m · 4K HDR HEVC": when it came out, how long it runs, and its picture. */
+// "22 May 2001 · 2h 58m · 4K HDR HEVC": when it came out, how long it runs, and its picture.
 const filmFacts = (media: MediaItem): ReactNode[] => {
   const { date } = cardTitle(media)
   return [
@@ -141,11 +141,11 @@ const SagaFilm = ({ media, session, place, standing }: SagaFilmProps) => {
 
 type SagaFilmsProps = {
   media: readonly MediaItem[]
-  /** The saga's TMDB collection id, the session its films play in. */
+  // The saga's TMDB collection id, the session its films play in.
   sagaId: string
 }
 
-/** A saga's movies in release order, numbered, each on a row of its own with every score it has. */
+// A saga's movies in release order, numbered, each on a row of its own with every score it has.
 export const SagaFilms = ({ media, sagaId }: SagaFilmsProps) => {
   const standing = standings(media)
   const session = { kind: SESSION_KINDS.saga, sagaId }

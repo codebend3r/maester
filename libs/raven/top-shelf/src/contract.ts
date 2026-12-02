@@ -1,4 +1,4 @@
-/** The two Top Shelves an app shows: an invitation to sign in, or a shelf of titles. */
+// The two Top Shelves an app shows: an invitation to sign in, or a shelf of titles.
 export const TOP_SHELF_KINDS = {
   signedOut: 'signedOut',
   titles: 'titles',
@@ -15,38 +15,38 @@ export const TOP_SHELF_LAYOUTS = {
 
 export type TopShelfLayout = (typeof TOP_SHELF_LAYOUTS)[keyof typeof TOP_SHELF_LAYOUTS]
 
-/** A picture on the server, with the headers its request carries: the server's cookies and the account's token. */
+// A picture on the server, with the headers its request carries: the server's cookies and the account's token.
 export type TopShelfPicture = { uri: string; headers: Record<string, string> }
 
-/** One title on the shelf. The native side downloads `picture` into the shared container, and leaves out an item whose picture cannot be read. */
+// One title on the shelf. The native side downloads `picture` into the shared container, and leaves out an item whose picture cannot be read.
 export type TopShelfItem = {
-  /** Unique on its shelf; it also names the picture's file. */
+  // Unique on its shelf; it also names the picture's file.
   id: string
   title: string
-  /** The line under the title on a carousel; a sectioned tile shows none. */
+  // The line under the title on a carousel; a sectioned tile shows none.
   summary: string | null
   picture: TopShelfPicture
-  /** The deep link the remote's Play button opens; null for an item with nothing to play straight away. */
+  // The deep link the remote's Play button opens; null for an item with nothing to play straight away.
   playUrl: string | null
-  /** The deep link pressing the item opens. */
+  // The deep link pressing the item opens.
   openUrl: string
 }
 
-/** The shelf shown while nobody is signed in: an invitation to sign in. */
+// The shelf shown while nobody is signed in: an invitation to sign in.
 export type TopShelfInvitation = {
   kind: typeof TOP_SHELF_KINDS.signedOut
   title: string
-  /** Where pressing the invitation goes: the sign-in page. */
+  // Where pressing the invitation goes: the sign-in page.
   openUrl: string
 }
 
-/** What the Top Shelf shows above the app's tile, as the app last wrote it. */
+// What the Top Shelf shows above the app's tile, as the app last wrote it.
 export type TopShelf =
   | TopShelfInvitation
   | {
       kind: typeof TOP_SHELF_KINDS.titles
       layout: TopShelfLayout
-      /** The shelf's name: the words over each slide of a carousel, the heading over a row. */
+      // The shelf's name: the words over each slide of a carousel, the heading over a row.
       title: string
       items: readonly TopShelfItem[]
     }
@@ -63,9 +63,9 @@ export const topShelfKeyOf = (shelf: TopShelf): string =>
         items: shelf.items.map(({ picture, ...item }) => ({ ...item, picture: picture.uri })),
       })
 
-/** A route's path as expo-router names it (`/play/[mediaId]`) and the params that fill it. */
+// A route's path as expo-router names it (`/play/[mediaId]`) and the params that fill it.
 type DeepLinkOfProps = {
-  /** The app's URL scheme, `raven` or `wren-tv`. */
+  // The app's URL scheme, `raven` or `wren-tv`.
   scheme: string
   pathname: string
   params: Readonly<Record<string, string>>

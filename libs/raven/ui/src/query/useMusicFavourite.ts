@@ -7,7 +7,7 @@ import { mutationKeys } from '@/query/queryClient'
 
 type UseServerAlbumFavouriteProps = { api: ApiClient; albumId: number }
 
-/** Marking an album a favourite, shown on its page before the server answers. */
+// Marking an album a favourite, shown on its page before the server answers.
 export const useServerAlbumFavourite = ({ api, albumId }: UseServerAlbumFavouriteProps) => {
   const queryClient = useQueryClient()
   return useOptimisticMutation({
@@ -20,7 +20,7 @@ export const useServerAlbumFavourite = ({ api, albumId }: UseServerAlbumFavourit
 
 type UseServerArtistFavouriteProps = { api: ApiClient; artistId: number }
 
-/** Marking an artist a favourite, shown on their page before the server answers. */
+// Marking an artist a favourite, shown on their page before the server answers.
 export const useServerArtistFavourite = ({ api, artistId }: UseServerArtistFavouriteProps) => {
   const queryClient = useQueryClient()
   return useOptimisticMutation({
@@ -37,7 +37,7 @@ type MusicFavouritesForUseAlbumFavouriteProps = { albumId: number }
 
 type MusicFavouritesForUseArtistFavouriteProps = { artistId: number }
 
-/** The album and artist favourite hooks over one server's `api`, for a host with one server. */
+// The album and artist favourite hooks over one server's `api`, for a host with one server.
 export const musicFavouritesFor = ({ api }: MusicFavouritesForProps) => ({
   useAlbumFavourite: ({ albumId }: MusicFavouritesForUseAlbumFavouriteProps) =>
     useServerAlbumFavourite({ api, albumId }),

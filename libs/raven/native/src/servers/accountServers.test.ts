@@ -61,7 +61,7 @@ const MELEYS_ROW: AccountServer = {
   addedAt: '2026-11-23T10:00:00.000Z',
 }
 
-/** The TV waiting on a code, and the code it shows. */
+// The TV waiting on a code, and the code it shows.
 const TV = 'Living room TV'
 const TV_CODE = 'BCDFGHJK'
 
@@ -70,12 +70,12 @@ type Call = { url: string; init: FetchInit }
 type FakeFetchProps = {
   config?: unknown
   rows?: () => AccountServer[]
-  /** The names the account gave servers it keeps no row for. */
+  // The names the account gave servers it keeps no row for.
   names?: () => ServerName[]
   health?: Record<string, unknown>
 }
 
-/** A fetch that answers home's auth config, servers' health and the account's servers and names, and logs every call. */
+// A fetch that answers home's auth config, servers' health and the account's servers and names, and logs every call.
 const fakeFetch = ({
   config = READY_CONFIG,
   rows = () => [],

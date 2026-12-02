@@ -64,7 +64,7 @@ type TitleMainProps = {
   isPassthrough?: boolean
 }
 
-/** Main answering `playTitle` with `answer` (the source it hands over, by default from the server). */
+// Main answering `playTitle` with `answer` (the source it hands over, by default from the server).
 const titleMain = ({
   answer = ({ at, next }) => ({
     type: DESKTOP_REPLIES.title,
@@ -111,7 +111,7 @@ const loadsOf = (fake: ReturnType<typeof fakePlayer>) =>
 
 type NavigateToProps = { to: string }
 
-/** Stands in for main's `navigate` event: a play link opened while the page shows a title. */
+// Stands in for main's `navigate` event: a play link opened while the page shows a title.
 const NavigateTo = ({ to }: NavigateToProps) => {
   const navigate = useNavigate()
   return (

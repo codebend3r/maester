@@ -8,7 +8,7 @@ import { SIGN_IN_FAILURES, type SignInFailure, signIn } from '@/lib/signIn'
 const failureText = (failure: SignInFailure): string =>
   failure.kind === SIGN_IN_FAILURES.refused ? failure.message : SIGN_IN_FAILURE_COPY[failure.kind]
 
-/** The raven account's email and password; once Supabase lets them in, the page asks sparrow again. */
+// The raven account's email and password; once Supabase lets them in, the page asks sparrow again.
 export const SignIn = () => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

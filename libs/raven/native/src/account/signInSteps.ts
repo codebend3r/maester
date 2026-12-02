@@ -17,7 +17,7 @@ export type SignInStep =
   | { kind: typeof SIGN_IN_STEPS.account }
   | { kind: typeof SIGN_IN_STEPS.ticketsOff }
 
-/** How sign-in ends: done, done with no media tickets, or the server could not be kept. */
+// How sign-in ends: done, done with no media tickets, or the server could not be kept.
 export const FINISH_OUTCOMES = {
   done: 'done',
   ticketsOff: 'ticketsOff',
@@ -33,7 +33,7 @@ type FinishSignInProps = {
   api: Pick<ApiClient, 'getHome' | 'getMediaTicket'>
 }
 
-/** Keeps the server and makes it the active one, then learns whether it hands out tickets. */
+// Keeps the server and makes it the active one, then learns whether it hands out tickets.
 export const finishSignIn = async ({
   servers,
   server,

@@ -14,14 +14,14 @@ const HELD_PRESS_MS = 1000
 type UseCardMenuProps = { card: Pick<ShelfCard, 'title' | 'subject'>; kit: CardMenuKit }
 
 type CardMenuState = {
-  /** Whether the remote is on the card, which the card draws its ring and growth from. */
+  // Whether the remote is on the card, which the card draws its ring and growth from.
   isFocused: boolean
-  /** The card's focus handlers: the menu listens for a held select only while the card has the focus. */
+  // The card's focus handlers: the menu listens for a held select only while the card has the focus.
   onFocus: () => void
   onBlur: () => void
-  /** The menu, drawn inside the card while it is open; null while it is not. */
+  // The menu, drawn inside the card while it is open; null while it is not.
   menu: ReactNode
-  /** `onPress`, unless the press is the tail of the hold that opened the menu. */
+  // `onPress`, unless the press is the tail of the hold that opened the menu.
   guard: (onPress: () => void) => () => void
 }
 

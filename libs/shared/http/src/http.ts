@@ -1,4 +1,4 @@
-/** Header names in lower case, as Node hands incoming ones over, so they index `request.headers` too. */
+// Header names in lower case, as Node hands incoming ones over, so they index `request.headers` too.
 export const HEADERS = {
   accept: 'accept',
   acceptEncoding: 'accept-encoding',
@@ -37,17 +37,17 @@ export const HEADERS = {
 
 export const CONTENT_TYPES = {
   eventStream: 'text/event-stream',
-  /** A form body, as `application/x-www-form-urlencoded` APIs take it. */
+  // A form body, as `application/x-www-form-urlencoded` APIs take it.
   form: 'application/x-www-form-urlencoded',
   html: 'text/html; charset=utf-8',
   json: 'application/json',
-  /** An HLS playlist. */
+  // An HLS playlist.
   m3u8: 'application/vnd.apple.mpegurl',
   octetStream: 'application/octet-stream',
   vtt: 'text/vtt; charset=utf-8',
 } as const
 
-/** `Cache-Control` values: `immutable` for fingerprinted files, `noCache` for what changes under the same name. */
+// `Cache-Control` values: `immutable` for fingerprinted files, `noCache` for what changes under the same name.
 export const CACHE_POLICIES = {
   immutable: 'public, max-age=31536000, immutable',
   noCache: 'no-cache',
@@ -89,8 +89,8 @@ export const HTTP_STATUSES = {
   unavailable: 503,
 } as const
 
-/** Whether a status is a 2xx: the server took the request. */
+// Whether a status is a 2xx: the server took the request.
 export const isSuccessStatus = (status: number): boolean => status >= 200 && status < 300
 
-/** Whether a status is a 5xx: the server, or a proxy in front of it, failed. */
+// Whether a status is a 5xx: the server, or a proxy in front of it, failed.
 export const isServerErrorStatus = (status: number): boolean => status >= 500 && status < 600

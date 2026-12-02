@@ -56,7 +56,7 @@ export class ThumbnailService implements OnApplicationBootstrap {
     this.retryPending()
   }
 
-  /** Queues every probed file still waiting on a thumbnail, such as one that timed out before. */
+  // Queues every probed file still waiting on a thumbnail, such as one that timed out before.
   retryPending(): void {
     this.index.pendingThumbnailIds().forEach((id) => this.enqueue(id))
   }
@@ -69,7 +69,7 @@ export class ThumbnailService implements OnApplicationBootstrap {
     this.queue.push({ key: String(id), task: (signal) => this.generate({ id, signal }) })
   }
 
-  /** Forget media that is gone: drop its queued work and its cached file. */
+  // Forget media that is gone: drop its queued work and its cached file.
   async discard(ids: readonly number[]): Promise<void> {
     ids.forEach((id) => this.queue.cancel(String(id)))
     await Promise.all(ids.map((id) => rm(this.pathFor(id), { force: true })))
@@ -110,7 +110,7 @@ export class ThumbnailService implements OnApplicationBootstrap {
     const tonemap = file.hdr && (await this.ffmpeg.canTonemap())
     const seek = thumbnailSeek(file.duration)
     try {
-      /*
+      /**
        * A duration that overstates the real stream can seek past the last
        * frame; the first frame beats no thumbnail at all.
        */

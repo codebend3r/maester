@@ -58,7 +58,7 @@ const setup = () => {
       sent.push(measure)
     },
   })
-  /** Fires the read due now and lets mpv answer it. */
+  // Fires the read due now and lets mpv answer it.
   const readOnce = async () => {
     const due = [...clock.pending.entries()].filter(([, timer]) => timer.ms === METER_READ_MS)
     due.forEach(([handle, timer]) => {

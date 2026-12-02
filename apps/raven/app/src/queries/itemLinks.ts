@@ -4,12 +4,12 @@ import type { IconName } from '@raven/ui/iconDrawings'
 import { ROUTE_TARGETS, type RouteTarget, itemTarget } from '@/routes'
 import { ITEM_LINK_COPY } from '@/queries/copy'
 
-/** Where a video's menu can go from it: an episode up to its show or its season, a movie to its saga. */
+// Where a video's menu can go from it: an episode up to its show or its season, a movie to its saga.
 export const LINK_KINDS = { show: 'show', season: 'season', saga: 'saga' } as const
 
 export type LinkKind = (typeof LINK_KINDS)[keyof typeof LINK_KINDS]
 
-/** The icon an item page's button for each way up wears. */
+// The icon an item page's button for each way up wears.
 export const LINK_ICONS = {
   [LINK_KINDS.show]: 'up',
   [LINK_KINDS.season]: 'up',
@@ -24,7 +24,7 @@ export type ItemLink = { kind: LinkKind; label: string; text: string; target: Ro
 
 type EpisodeLinksOfProps = {
   details: ItemDetails
-  /** The episode's show, once read; its seasons name the one this episode is in. */
+  // The episode's show, once read; its seasons name the one this episode is in.
   show: ItemDetails | null
 }
 
@@ -59,11 +59,11 @@ const episodeLinksOf = ({ details, show }: EpisodeLinksOfProps): ItemLink[] => {
 type SagaLinkOfProps = {
   itemId: number
   libraryId: number
-  /** The library's sagas, once read; the web's `SagaLink` finds the movie's the same way. */
+  // The library's sagas, once read; the web's `SagaLink` finds the movie's the same way.
   sagas: readonly Saga[]
 }
 
-/** A movie's way to its saga, when it is in one. */
+// A movie's way to its saga, when it is in one.
 const sagaLinkOf = ({ itemId, libraryId, sagas }: SagaLinkOfProps): ItemLink[] => {
   const saga = sagas.find((each) => each.media.some((media) => (media.item?.id ?? null) === itemId))
   return saga === undefined
@@ -79,14 +79,14 @@ const sagaLinkOf = ({ itemId, libraryId, sagas }: SagaLinkOfProps): ItemLink[] =
 }
 
 type VideoLinksOfProps = {
-  /** The video's page; null for a file with no page, which has no way up. */
+  // The video's page; null for a file with no page, which has no way up.
   details: ItemDetails | null
   show: ItemDetails | null
   libraryId: number
   sagas: readonly Saga[]
 }
 
-/** The ways up from a video: an episode's show and season, or a movie's saga. */
+// The ways up from a video: an episode's show and season, or a movie's saga.
 export const videoLinksOf = ({
   details,
   show,

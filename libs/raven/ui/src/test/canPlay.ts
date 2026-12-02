@@ -14,7 +14,7 @@ export const setBrowserSupport = (canPlay: CanPlay): void => {
   support.current = canPlay
 }
 
-/** What the pretend browser plays through Media Source Extensions; nothing unless a test says. */
+// What the pretend browser plays through Media Source Extensions; nothing unless a test says.
 export const setStreamSupport = (canStream: CanPlay): void => {
   support.stream = canStream
 }

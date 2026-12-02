@@ -14,17 +14,17 @@ import type { ListingStore } from '@/lib/listingStore'
 import { heroQuery, homeAlbumsQuery, homeQuery } from '@/lib/queries'
 import { ravenVersion } from '@/lib/version'
 
-/** A saved home older than this is not trusted to be worth showing first. */
+// A saved home older than this is not trusted to be worth showing first.
 const MAX_AGE_MS = 24 * 60 * 60_000
 
-/** The store keeps an account's listings under its scope; its home sits beside them under this prefix. */
+// The store keeps an account's listings under its scope; its home sits beside them under this prefix.
 const HOME_RECORD_PREFIX = 'home:'
 
 const recordKeyOf = (scope: string) => `${HOME_RECORD_PREFIX}${scope}`
 
 const savedAs = <T>(guard: Guard<T>) => nullable(object({ updatedAt: isNumber, data: guard }))
 
-/** What is kept for one account: home's shelves, its hero and its albums as last read, and the build that read them. */
+// What is kept for one account: home's shelves, its hero and its albums as last read, and the build that read them.
 const isRecord = object({
   version: isString,
   savedAt: isNumber,
@@ -49,7 +49,7 @@ type SaveHomeProps = {
   now?: number
 }
 
-/** Keeps home's cached shelves, hero and albums under `scope`. */
+// Keeps home's cached shelves, hero and albums under `scope`.
 export const saveHome = async ({
   store,
   scope,
@@ -124,7 +124,7 @@ type KeepHomeProps = {
   signal: AbortSignal
 }
 
-/** Puts back what was saved, then keeps home saved until `signal` aborts. */
+// Puts back what was saved, then keeps home saved until `signal` aborts.
 export const keepHome = async ({
   store,
   scope,

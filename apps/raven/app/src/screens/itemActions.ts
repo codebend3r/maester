@@ -17,7 +17,7 @@ import { ROUTE_TARGETS, type RouteTarget } from '@/routes'
 import { ITEM_COPY } from '@/screens/copy'
 import { APP_ICONS } from '@/theme/icons'
 
-/*
+/**
  * The actions an item's page offers, built from what the page knows: Play or Resume, from the
  * start, the next episode, the marks (favourite, watched, binge, download), Play all, Shuffle
  * and the item's links. Each is a plain `ItemAction` the layouts draw their own way.
@@ -35,14 +35,14 @@ const ACTION_KEYS = {
   download: 'download',
 } as const
 
-/** A Watched toggle reads as ticked for all of it, half ticked for some, as the web's does. */
+// A Watched toggle reads as ticked for all of it, half ticked for some, as the web's does.
 const WATCHED_CHECKS = {
   [WATCHED_STATES.unwatched]: false,
   [WATCHED_STATES.partly]: 'mixed',
   [WATCHED_STATES.watched]: true,
 } as const satisfies Record<WatchedState, CheckState>
 
-/** What a page's item is shown with: its pictures' headers, and where it leads. */
+// What a page's item is shown with: its pictures' headers, and where it leads.
 export type ItemContext = Pick<Pictures, 'headersFor'> & {
   onOpen: (target: RouteTarget) => void
   onBack: () => void
@@ -51,7 +51,7 @@ export type ItemContext = Pick<Pictures, 'headersFor'> & {
 type PlayOfProps = {
   media: MediaItem
   label: string
-  /** The words beside the icon: null for Play alone, the spot for Resume, the episode's code for a show's Play. */
+  // The words beside the icon: null for Play alone, the spot for Resume, the episode's code for a show's Play.
   text: string | null
   context: ItemContext
 }
@@ -68,7 +68,7 @@ export const playOf = ({ media, label, text, context }: PlayOfProps): ItemAction
 
 type RewatchOfProps = { media: MediaItem; context: ItemContext }
 
-/** Rewatch, in Play's place once all of a show or season is watched: its first episode, from the start. */
+// Rewatch, in Play's place once all of a show or season is watched: its first episode, from the start.
 const rewatchOf = ({ media, context }: RewatchOfProps): ItemAction => ({
   ...playOf({ media, label: ITEM_COPY.rewatch, text: ITEM_COPY.rewatch, context }),
   onPress: () =>
@@ -117,17 +117,17 @@ export const favouriteOf = ({ isOn, onToggle }: FavouriteOfProps): ItemAction =>
   onPress: () => onToggle(!isOn),
 })
 
-/** What a Watched mark says: what pressing it marks, and that it all is once it is. */
+// What a Watched mark says: what pressing it marks, and that it all is once it is.
 type WatchedWords = { mark: string; marked: string }
 
 type WatchedOfProps = {
   state: WatchedState
   onToggle: () => void
-  /** The words for what the mark covers: a video, a whole season, a whole show. */
+  // The words for what the mark covers: a video, a whole season, a whole show.
   words: WatchedWords
 }
 
-/** Watched says what pressing it does until everything is, then that it is, beside its icon as the web's. */
+// Watched says what pressing it does until everything is, then that it is, beside its icon as the web's.
 export const watchedOf = ({ state, onToggle, words }: WatchedOfProps): ItemAction => {
   const label = state === WATCHED_STATES.watched ? words.marked : words.mark
   return {
@@ -142,7 +142,7 @@ export const watchedOf = ({ state, onToggle, words }: WatchedOfProps): ItemActio
   }
 }
 
-/** Binge's label: what pressing it does, that it is on, or, while the list is full, why it cannot be. */
+// Binge's label: what pressing it does, that it is on, or, while the list is full, why it cannot be.
 type BingeLabelOfProps = Omit<BingeToggle, 'toggle'>
 
 const bingeLabelOf = ({ isBinging, isFull }: BingeLabelOfProps): string => {
@@ -190,7 +190,7 @@ export const downloadOf = ({ control, onPress }: DownloadButton): ItemAction[] =
 
 type NextOfProps = { media: MediaItem; context: ItemContext }
 
-/** "Next S01E03": the episode after this one in its show, played from where the server saved. */
+// "Next S01E03": the episode after this one in its show, played from where the server saved.
 export const nextOf = ({ media, context }: NextOfProps): ItemAction => {
   const code = media.item === null ? null : episodeCode(media.item)
   return {
@@ -220,7 +220,7 @@ export const linkActionOf = ({ link, context }: LinkActionOfProps): ItemAction =
 
 type MarksOfProps = {
   marks: ItemMarks
-  /** What the Watched mark says it covers: the whole show, or the whole season. */
+  // What the Watched mark says it covers: the whole show, or the whole season.
   words: WatchedWords
 }
 
@@ -270,11 +270,11 @@ export const playNextActionsOf = ({
 }
 
 type WordedOptionOfProps = Pick<ItemAction, 'key' | 'icon' | 'label'> & {
-  /** What the press does; null while there is nothing to press, which draws no option. */
+  // What the press does; null while there is nothing to press, which draws no option.
   onPress: (() => void) | null
 }
 
-/** Another way to play that says its words beside its icon: Play all, Shuffle. */
+// Another way to play that says its words beside its icon: Play all, Shuffle.
 const wordedOptionOf = ({ key, icon, label, onPress }: WordedOptionOfProps): ItemAction[] =>
   onPress === null ? [] : [{ kind: ITEM_ACTIONS.option, key, icon, label, text: label, onPress }]
 
@@ -304,7 +304,7 @@ export const playAllOf = ({ first, context }: PlayAllOfProps): ItemAction[] =>
 
 type ShuffleOfProps = { onShuffle: (() => void) | null }
 
-/** Shuffle: a random episode of the whole show, each next random too; none without a show. */
+// Shuffle: a random episode of the whole show, each next random too; none without a show.
 export const shuffleOf = ({ onShuffle }: ShuffleOfProps): ItemAction[] =>
   wordedOptionOf({
     key: ACTION_KEYS.shuffle,

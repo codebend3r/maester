@@ -5,7 +5,7 @@ import { useMemo } from 'react'
 import { mediaSourcesFor } from '@/player/mediaSources'
 import type { AppQueries } from '@/queries/useAppQueries'
 
-/** What a music host reads of the active server. */
+// What a music host reads of the active server.
 type MusicSession = Pick<AppQueries, 'server' | 'api'>
 
 type TvMusicHostProps = { session: MusicSession }

@@ -13,7 +13,7 @@ import { UNCONFIGURED_STORAGE } from '@raven/ui/headless'
 import { create } from 'zustand'
 import { type StateStorage, createJSONStorage, persist } from 'zustand/middleware'
 
-/** How large a TV's library grids draw their cards: the middle by default. */
+// How large a TV's library grids draw their cards: the middle by default.
 export const GRID_SIZES = { small: 'small', medium: 'medium', large: 'large' } as const
 
 export type GridSize = (typeof GRID_SIZES)[keyof typeof GRID_SIZES]
@@ -21,7 +21,7 @@ export type GridSize = (typeof GRID_SIZES)[keyof typeof GRID_SIZES]
 const isGridSize = (value: unknown): value is GridSize =>
   Object.values(GRID_SIZES).some((size) => size === value)
 
-/** How Downloads lays out what is on the device: every group in one list, or under each library. */
+// How Downloads lays out what is on the device: every group in one list, or under each library.
 export const DOWNLOAD_GROUPINGS = { all: 'all', byLibrary: 'byLibrary' } as const
 
 export type DownloadsGrouping = (typeof DOWNLOAD_GROUPINGS)[keyof typeof DOWNLOAD_GROUPINGS]
@@ -29,31 +29,31 @@ export type DownloadsGrouping = (typeof DOWNLOAD_GROUPINGS)[keyof typeof DOWNLOA
 const isDownloadsGrouping = (value: unknown): value is DownloadsGrouping =>
   Object.values(DOWNLOAD_GROUPINGS).some((grouping) => grouping === value)
 
-/** The key the preferences are stored under. */
+// The key the preferences are stored under.
 export const APP_PREFS_KEY = 'raven-app-prefs'
 
-/** What this device keeps of the viewer's choices, beside the player's own preferences. */
+// What this device keeps of the viewer's choices, beside the player's own preferences.
 export type AppPrefsValues = {
   theme: ThemeId
-  /** Whether a file this device may refuse (a maybe in its table) is tried as it is first. */
+  // Whether a file this device may refuse (a maybe in its table) is tried as it is first.
   shouldPreferDirectPlay: boolean
-  /** Whether the server may re-encode a file for this device; off, it only remuxes. */
+  // Whether the server may re-encode a file for this device; off, it only remuxes.
   isTranscodeAllowed: boolean
   /**
    * The tallest picture a transcode played from the server's public origin is asked for: one of
    * the heights the server's own cap offers (core's `MAX_HEIGHTS`).
    */
   awayMaxHeight: MaxHeight
-  /** How large a TV's library grids draw their cards. */
+  // How large a TV's library grids draw their cards.
   gridSize: GridSize
-  /** Whether Now Playing on a TV draws the equalizer over the cover; a select on the cover toggles it. */
+  // Whether Now Playing on a TV draws the equalizer over the cover; a select on the cover toggles it.
   isEqualizerShown: boolean
-  /** How Downloads lays out the finished downloads. */
+  // How Downloads lays out the finished downloads.
   downloadsGrouping: DownloadsGrouping
 }
 
 type AppPrefs = AppPrefsValues & {
-  /** Changes any of the preferences and keeps them on this device. */
+  // Changes any of the preferences and keeps them on this device.
   change: (change: Partial<AppPrefsValues>) => void
 }
 
@@ -72,7 +72,7 @@ export const DEFAULT_APP_PREFS: AppPrefsValues = {
   downloadsGrouping: DOWNLOAD_GROUPINGS.all,
 }
 
-/** What was read back, each preference kept only where it is one, the default otherwise. */
+// What was read back, each preference kept only where it is one, the default otherwise.
 const prefsOf = (saved: unknown): AppPrefsValues => {
   const kept = isRecord(saved) ? saved : {}
   return {
@@ -135,7 +135,7 @@ export const useAppPrefs = create<AppPrefs>()(
 
 type ConfigureAppPrefsProps = { storage: StateStorage }
 
-/** Gives the preferences their storage, AsyncStorage in the app, and reads them back from it. */
+// Gives the preferences their storage, AsyncStorage in the app, and reads them back from it.
 export const configureAppPrefs = async ({ storage }: ConfigureAppPrefsProps) => {
   await loadPersisted({ store: useAppPrefs, storage })
 }

@@ -14,13 +14,13 @@ import type { MarkTargets } from '@/routeMarks'
  */
 export const ACCOUNT_PASS_MS = 12 * 60 * 60 * 1000
 
-/** What a pass lets a request through as: the account and the PIN unlock of the ticket that opened it. */
+// What a pass lets a request through as: the account and the PIN unlock of the ticket that opened it.
 export type PassGrant = { account: Account; unlockedUntil: number | null }
 
-/** What opens a pass: its grant, when its account loses access, which ends it, and what its unlock rests on. */
+// What opens a pass: its grant, when its account loses access, which ends it, and what its unlock rests on.
 export type PassAccess = PassGrant & {
   ended: Observable<void>
-  /** Emits as the PIN locks again for the pass's account. */
+  // Emits as the PIN locks again for the pass's account.
   relocked: Observable<void>
   /**
    * Whether the pass's media sits in a locked library, asked as its unlock
@@ -51,7 +51,7 @@ export type AccountPass = {
    * so a host that slept through either timer carries no pass past it.
    */
   grantFor: ({ given, mediaId }: AccountPassGrantForProps) => PassGrant | null
-  /** Ends the pass, once: stops its recheck, its relocks and its timers, and tells its holder. */
+  // Ends the pass, once: stops its recheck, its relocks and its timers, and tells its holder.
   end: () => void
 }
 
@@ -60,7 +60,7 @@ type OpenPassProps = {
   mediaId: number
   access: PassAccess
   clock: Clock
-  /** Called once, however the pass ends, so its holder forgets it. */
+  // Called once, however the pass ends, so its holder forgets it.
   onEnd: () => void
 }
 
@@ -77,7 +77,7 @@ export const openPass = ({ secret, mediaId, access, clock, onEnd }: OpenPassProp
     state.stop()
     onEnd()
   }
-  /** The unlock goes: a pass on a locked library ends, as a fresh request would be refused; any other plays on without it. */
+  // The unlock goes: a pass on a locked library ends, as a fresh request would be refused; any other plays on without it.
   const loseUnlock = (): void => {
     if (state.unlockedUntil === null) return
     if (access.needsUnlock()) return end()
@@ -112,7 +112,7 @@ export const openPass = ({ secret, mediaId, access, clock, onEnd }: OpenPassProp
   return { grantFor, end }
 }
 
-/** Which pass opens a route: an HLS session's capability, or the pass a ticket earns on its file. */
+// Which pass opens a route: an HLS session's capability, or the pass a ticket earns on its file.
 export const PASS_KINDS = { capability: 'capability', ticket: 'ticket' } as const
 
 export type PassKind = (typeof PASS_KINDS)[keyof typeof PASS_KINDS]
@@ -131,7 +131,7 @@ export const OpenedByPass = (kind: PassKind) => SetMetadata(PASS_ROUTE, kind)
 
 const decorators = new Reflector()
 
-/** The pass that opens a route, or null; read the same by the account gate and the route inventory. */
+// The pass that opens a route, or null; read the same by the account gate and the route inventory.
 export const passKindOf = (targets: MarkTargets): PassKind | null => {
   const marked: unknown = decorators.getAllAndOverride(PASS_ROUTE, targets)
   return isPassKind(marked) ? marked : null

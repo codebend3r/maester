@@ -20,7 +20,7 @@ import { MediaIndex } from '@/media/mediaIndex'
 import { MetadataRepository } from '@/metadata/metadataRepository'
 import { MusicRepository } from '@/music/musicRepository'
 
-/** What a route's `:id` names, so its library can be found: a library, a video, a movie or show, or an album. */
+// What a route's `:id` names, so its library can be found: a library, a video, a movie or show, or an album.
 export const PRIVACIES = {
   library: 'library',
   media: 'media',
@@ -32,32 +32,32 @@ export type Privacy = (typeof PRIVACIES)[keyof typeof PRIVACIES]
 
 type SeesProps = { privacy: Privacy; id: number }
 
-/** What one request may see of the locked libraries. */
+// What one request may see of the locked libraries.
 export type Viewer = {
-  /** A library shows at all, by its name and type, unless it is locked and the caller cannot manage. */
+  // A library shows at all, by its name and type, unless it is locked and the caller cannot manage.
   listsLibrary: (libraryId: number) => boolean
-  /** A library's videos show when it is not locked, or this caller has unlocked it. */
+  // A library's videos show when it is not locked, or this caller has unlocked it.
   seesLibrary: (libraryId: number) => boolean
-  /** A movie or show shows when a library it may show from holds a file of it. */
+  // A movie or show shows when a library it may show from holds a file of it.
   seesItem: (itemId: number) => boolean
-  /** Whether what a route's id names may show; an id that names nothing is the route's to refuse. */
+  // Whether what a route's id names may show; an id that names nothing is the route's to refuse.
   sees: (args: SeesProps) => boolean
 }
 
 type Request = Pick<FastifyRequest, 'headers'>
 
-/** How unlocking went: a cookie to set, or why not with the status to say it with. */
+// How unlocking went: a cookie to set, or why not with the status to say it with.
 export type Unlocking =
   | { ok: true; cookie: string }
   | { ok: false; status: 401 | 429 | 503; message: string }
 
-/** What the unlock cookie names for a caller no account is behind: the browser of a server without accounts. */
+// What the unlock cookie names for a caller no account is behind: the browser of a server without accounts.
 const NO_ACCOUNT = ''
 const COOKIE_PARTS = 3
-/** An unlocked browser stays so this long, or until it locks again or the server restarts. */
+// An unlocked browser stays so this long, or until it locks again or the server restarts.
 const SESSION_MS = 12 * 60 * 60_000
 
-/** With nothing locked, or the PIN entered: everything shows, and nothing more is looked up. */
+// With nothing locked, or the PIN entered: everything shows, and nothing more is looked up.
 const EVERYTHING: Viewer = {
   listsLibrary: () => true,
   seesLibrary: () => true,
@@ -130,7 +130,7 @@ export class LockService {
     return { available: this.available, unlocked: this.isUnlocked({ request }) }
   }
 
-  /** Throws 403 `not_owner` for an account that is not the owner, before the PIN is even looked at. */
+  // Throws 403 `not_owner` for an account that is not the owner, before the PIN is even looked at.
   unlock({ pin, request }: LockServiceUnlockProps): Unlocking {
     if (!this.isOwnerOrLegacy({ request })) throw authFailure(AUTH_REFUSALS.notOwner)
     const expected = this.config.libraryPin
@@ -181,7 +181,7 @@ export class LockService {
     const seesLibrary = (libraryId: number): boolean => !locked.has(libraryId)
     const seesItem = (itemId: number): boolean => {
       const holding = this.metadata.librariesHolding(itemId)
-      /*
+      /**
        * An item no library holds is one a type change or rescan left waiting;
        * it may be a locked library's.
        */
@@ -210,7 +210,7 @@ export class LockService {
     return { listsLibrary, seesLibrary, seesItem, sees }
   }
 
-  /** The unlock cookie: scoped to the API, out of reach of scripts, and never sent from another site. */
+  // The unlock cookie: scoped to the API, out of reach of scripts, and never sent from another site.
   private cookieOf({ value, maxAgeSeconds }: LockServiceCookieOfProps): string {
     return serializeCookie({
       name: SERVER_COOKIES.unlock,
@@ -227,12 +227,12 @@ export class LockService {
     return createHmac('sha256', this.key).update(payload).digest('base64url')
   }
 
-  /** The account id the unlock cookie names for the request: none for a server without accounts or an unbound request. */
+  // The account id the unlock cookie names for the request: none for a server without accounts or an unbound request.
   private accountIdOf({ request }: LockServiceAccountIdOfProps): string {
     return accountOf(this.sessions.callerOf({ request }))?.id ?? NO_ACCOUNT
   }
 
-  /** Whether the PIN is this caller's to enter: the owner once accounts are ready, anyone before. */
+  // Whether the PIN is this caller's to enter: the owner once accounts are ready, anyone before.
   private isOwnerOrLegacy({ request }: LockServiceIsOwnerOrLegacyProps): boolean {
     return this.management.isLegacy() || this.management.canManage({ request })
   }

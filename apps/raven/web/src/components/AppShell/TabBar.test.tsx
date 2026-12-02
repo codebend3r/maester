@@ -23,7 +23,7 @@ type RenderBarProps = {
   route?: string
   hasMusic?: boolean
   pinned?: readonly Library[]
-  /** Pins on the account's other servers, after the home ones. */
+  // Pins on the account's other servers, after the home ones.
   pinnedElsewhere?: readonly PinnedLibrary[]
   servers?: readonly ServerEntry[]
   adminLock?: AdminLock

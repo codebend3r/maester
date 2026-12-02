@@ -1,4 +1,4 @@
-/** Hundredths: how a range set in fractions is read out, since Android's range info is whole. */
+// Hundredths: how a range set in fractions is read out, since Android's range info is whole.
 const PERCENT = 100
 
 type AdjusterRangeOfProps = { value: number; max: number; step: number }

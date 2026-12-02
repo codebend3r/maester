@@ -2,7 +2,7 @@ import { LOCKED_STATUS } from '@raven/core'
 import { HTTP_STATUSES } from '@shared/http'
 import type { OnVideoErrorData } from 'react-native-video'
 
-/** The error domains AVPlayer names its HTTP failures in: the URL loader's and CoreMedia's. */
+// The error domains AVPlayer names its HTTP failures in: the URL loader's and CoreMedia's.
 export const APPLE_ERROR_DOMAINS = {
   url: 'NSURLErrorDomain',
   coreMedia: 'CoreMediaErrorDomain',
@@ -26,10 +26,10 @@ export const CORE_MEDIA_HTTP_CODES = {
   unauthorized: -12937,
 } as const
 
-/** ExoPlayer's `ERROR_CODE_IO_BAD_HTTP_STATUS` (2004), as `react-native-video` prefixes it with a 2. */
+// ExoPlayer's `ERROR_CODE_IO_BAD_HTTP_STATUS` (2004), as `react-native-video` prefixes it with a 2.
 export const EXO_ERROR_CODES = { badHttpStatus: '22004' } as const
 
-/** The HTTP status each Apple code stands for, by its domain. */
+// The HTTP status each Apple code stands for, by its domain.
 const APPLE_HTTP_STATUSES: ReadonlyMap<string, ReadonlyMap<number, number>> = new Map([
   [
     APPLE_ERROR_DOMAINS.url,
@@ -59,7 +59,7 @@ const LET_GO_STATUSES: ReadonlySet<number> = new Set([
   LOCKED_STATUS,
 ])
 
-/** ExoPlayer names the response code in the cause it prints: `InvalidResponseCodeException: Response code: 404`. */
+// ExoPlayer names the response code in the cause it prints: `InvalidResponseCodeException: Response code: 404`.
 const EXO_RESPONSE_CODE = /InvalidResponseCodeException: Response code: (\d{3})/
 
 const appleStatusOf = ({ domain, code }: OnVideoErrorData['error']): number | null =>

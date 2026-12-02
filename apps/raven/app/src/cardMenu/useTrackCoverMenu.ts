@@ -6,7 +6,7 @@ import { CARD_SUBJECTS } from '@/queries/cards'
 
 type UseTrackCoverMenuProps = { track: Track | null }
 
-/** The playing track's cover under the thumb: a long press opens the track's menu; none while nothing plays. */
+// The playing track's cover under the thumb: a long press opens the track's menu; none while nothing plays.
 export const useTrackCoverMenu = ({ track }: UseTrackCoverMenuProps): TouchCard =>
   useTouchCard({
     card: {

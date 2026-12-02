@@ -7,16 +7,16 @@ import type { AppQueries } from '@/queries/useAppQueries'
 type UseVideoLinksProps = {
   session: AppQueries
   media: MediaItem
-  /** The video's page; null for a file with no page, which has no way up. */
+  // The video's page; null for a file with no page, which has no way up.
   details: ItemDetails | null
 }
 
-/** The ways up from a video, and the show they were read from. */
+// The ways up from a video, and the show they were read from.
 export type VideoLinks = {
   links: readonly ItemLink[]
-  /** An episode's show, once read; null for anything else, or until it is read. */
+  // An episode's show, once read; null for anything else, or until it is read.
   show: ItemDetails | null
-  /** Whether an episode's show is still being read. */
+  // Whether an episode's show is still being read.
   isShowPending: boolean
 }
 

@@ -13,6 +13,6 @@ const followScreen = (onChange: () => void) => {
   return () => query.removeEventListener('change', onChange)
 }
 
-/** Whether the screen is too narrow for the open side menu, following it as the window resizes. */
+// Whether the screen is too narrow for the open side menu, following it as the window resizes.
 export const useIsMediumScreen = (): boolean =>
   useSyncExternalStore(followScreen, () => window.matchMedia(MEDIUM_SCREEN).matches)

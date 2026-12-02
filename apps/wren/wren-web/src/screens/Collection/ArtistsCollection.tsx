@@ -14,7 +14,7 @@ import styles from '@/screens/Collection/ArtistsCollection.module.scss'
 
 type IndexRailProps = { onLetter: (letter: Letter) => void }
 
-/** The A to Z rail down the right edge: a letter jumps the list to the first artist under it. */
+// The A to Z rail down the right edge: a letter jumps the list to the first artist under it.
 function IndexRail({ onLetter }: IndexRailProps) {
   return (
     <ul className={styles.rail}>

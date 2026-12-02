@@ -42,11 +42,11 @@ const music = mockMusicApiEach()
 
 type RenderSettingsProps = {
   formFactor?: FormFactor
-  /** What Supabase answers a sign-out with. */
+  // What Supabase answers a sign-out with.
   signOut?: AuthClient['signOut']
 }
 
-/** Settings on a server with accounts on, the listener signed in. */
+// Settings on a server with accounts on, the listener signed in.
 const renderSignedIn = ({
   formFactor,
   signOut = async () => ({ error: null }),
@@ -66,7 +66,7 @@ const renderSignedIn = ({
 
 const HOME_SERVER_ID = '3f2b1c0d-9e8f-4a7b-8c6d-5e4f3a2b1c0d'
 
-/** Settings signed in to a server the account has named Vhagar. */
+// Settings signed in to a server the account has named Vhagar.
 const renderNamed = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   signedIn({ client, auth: fakeAuthClient().client })
@@ -78,7 +78,7 @@ const renderNamed = () => {
   return { client }
 }
 
-/** Settings on a server with accounts off, as the fixture server runs: nobody signed in. */
+// Settings on a server with accounts off, as the fixture server runs: nobody signed in.
 const renderOpen = () => renderWithProviders({ ui: <Settings />, route: WREN_ROUTES.settings })
 
 describe('Settings', () => {

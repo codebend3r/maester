@@ -102,7 +102,7 @@ import { fillPath } from '@/query'
 import { type Guard, nullable } from '@/schema'
 import { type HttpMethod } from '@shared/http'
 
-/** An HTTP method a raven route answers. */
+// An HTTP method a raven route answers.
 export type RouteMethod = HttpMethod
 
 /**
@@ -409,14 +409,14 @@ export const ROUTES = {
 
 export type RouteName = keyof typeof ROUTES
 
-/** The `:name` placeholders of a route's path. */
+// The `:name` placeholders of a route's path.
 export type PathParamName<P extends string> = P extends `${string}:${infer Name}/${infer Rest}`
   ? Name | PathParamName<Rest>
   : P extends `${string}:${infer Name}`
     ? Name
     : never
 
-/** The values a path's placeholders take; nothing for a path with none. */
+// The values a path's placeholders take; nothing for a path with none.
 export type PathParams<P extends string> = Readonly<Record<PathParamName<P>, string | number>>
 
 type PathForProps<P extends string> = {
@@ -424,6 +424,6 @@ type PathForProps<P extends string> = {
   params: PathParams<P>
 }
 
-/** A route's path with every placeholder filled in, each value escaped: `/api/media/:id` to `/api/media/7`. */
+// A route's path with every placeholder filled in, each value escaped: `/api/media/:id` to `/api/media/7`.
 export const pathFor = <P extends string>({ path, params }: PathForProps<P>): string =>
   fillPath({ path, params })

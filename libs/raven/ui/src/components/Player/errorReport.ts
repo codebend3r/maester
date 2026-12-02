@@ -23,17 +23,17 @@ import type { LadderFacts } from '@/components/Player/usePlaybackLadder'
 import { browserCanPlay, browserCanStream } from '@/lib/canPlay'
 import type { MediaPick } from '@/stores/mediaOrigin'
 
-/** What the player knew beyond the problems on screen; null where it knew nothing. */
+// What the player knew beyond the problems on screen; null where it knew nothing.
 export type ReportContext = {
   media: MediaItem | null
   tracks: MediaTracks | null
-  /** The audio track picked; null for the file's default. */
+  // The audio track picked; null for the file's default.
   audio: number | null
   subtitle: SubtitleTrack | null
   ladder: LadderFacts | null
 }
 
-/** A player with no library file or ladder: a local file's, or the native engine's. */
+// A player with no library file or ladder: a local file's, or the native engine's.
 export const NO_CONTEXT: ReportContext = {
   media: null,
   tracks: null,
@@ -42,15 +42,15 @@ export const NO_CONTEXT: ReportContext = {
   ladder: null,
 }
 
-/** What the toast says once a report is in. */
+// What the toast says once a report is in.
 export const REPORTED_MESSAGE = 'Error reported. The admin has been sent the details.'
 
-/** What Unplayable says when the report could not be sent. */
+// What Unplayable says when the report could not be sent.
 export const REPORT_FAILED_MESSAGE = 'The report could not be sent. Try again.'
 
 const isBrand = object({ brand: isString, version: isString })
 
-/** `navigator.userAgentData`, where Chromium has it. */
+// `navigator.userAgentData`, where Chromium has it.
 const isUserAgentData = object({
   brands: listOf(isBrand),
   mobile: isBoolean,
@@ -61,7 +61,7 @@ const textOrNull = (value: unknown): string | null => (isString(value) ? value :
 
 const numberOrNull = (value: unknown): number | null => (isNumber(value) ? value : null)
 
-/** `navigator.connection`, whose fields each browser fills as it likes. */
+// `navigator.connection`, whose fields each browser fills as it likes.
 const connectionFacts = (connection: unknown): DeviceFacts['connection'] => {
   if (!isRecord(connection)) return null
   return {
@@ -78,7 +78,7 @@ type SizeOrNullProps = { width: number; height: number }
 const sizeOrNull = ({ width, height }: SizeOrNullProps) =>
   width > 0 && height > 0 ? { width, height } : null
 
-/** The browser and machine, as far as they say; read at the press of the button. */
+// The browser and machine, as far as they say; read at the press of the button.
 export const readDevice = (): DeviceFacts => {
   const agentData: unknown = 'userAgentData' in navigator ? navigator.userAgentData : null
   const agent = isUserAgentData(agentData) ? agentData : null
@@ -179,7 +179,7 @@ const trackFacts = ({
   }
 }
 
-/** Where the picture was picked to play from, and when; null when it plays through the web host. */
+// Where the picture was picked to play from, and when; null when it plays through the web host.
 const originFacts = (pick: MediaPick | null): PlaybackDiagnostics['origin'] => {
   const origin = pick?.origin ?? null
   if (pick === null || origin === null) return null

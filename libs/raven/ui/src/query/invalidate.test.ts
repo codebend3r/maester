@@ -31,14 +31,14 @@ import {
 import { queryKeys } from '@/query/queryClient'
 import { itemDetails, library, mediaItem } from '@/test/fixtures'
 
-/** A client holding one query under each key, none of them stale. */
+// A client holding one query under each key, none of them stale.
 const holding = (keys: readonly QueryKey[]): QueryClient => {
   const client = new QueryClient()
   keys.forEach((key) => client.setQueryData(key, []))
   return client
 }
 
-/** One query under each kind of key, so a change shows which of them it reads again. */
+// One query under each kind of key, so a change shows which of them it reads again.
 const HELD = {
   libraries: queryKeys.libraries,
   library: queryKeys.library(2),
@@ -72,7 +72,7 @@ const saga = ({ tmdbId }: SagaProps): Saga => ({
 
 const HELD_KEYS: QueryKey[] = Object.values(HELD)
 
-/** Everything under `libraries`, every library's own queries included. */
+// Everything under `libraries`, every library's own queries included.
 const EVERY_LIBRARY: QueryKey[] = [
   HELD.libraries,
   HELD.library,
@@ -83,12 +83,12 @@ const EVERY_LIBRARY: QueryKey[] = [
   HELD.sagas,
 ]
 
-/** What sits under library 2: it and everything it lists. */
+// What sits under library 2: it and everything it lists.
 const THE_LIBRARY: QueryKey[] = [HELD.library, HELD.listing, HELD.shows, HELD.unmatched, HELD.sagas]
 
 const ITEMS: QueryKey[] = [HELD.item, HELD.itemImages, HELD.itemMetadata]
 
-/** The held keys a change left stale, hashed and sorted so lists compare whatever their order. */
+// The held keys a change left stale, hashed and sorted so lists compare whatever their order.
 const readAgain = async (
   change: (queryClient: QueryClient) => Promise<unknown>,
 ): Promise<string[]> => {

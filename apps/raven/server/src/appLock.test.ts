@@ -87,12 +87,12 @@ describe('a library locked behind the PIN', () => {
     if (!state.app) throw new Error('app not started')
     return state.app
   }
-  /** The client as a browser holding `cookie`, or none, beside its admin session. */
+  // The client as a browser holding `cookie`, or none, beside its admin session.
   const api = (cookie?: string): ApiClient =>
     apiFor({ app: app(), cookie: cookies(state.admin, cookie) })
   type InjectProps = { method: RouteMethod; url: string }
 
-  /** A request by hand from the same browser. */
+  // A request by hand from the same browser.
   const inject = ({ method, url }: InjectProps) =>
     app().inject({ method, url, headers: { cookie: state.admin } })
   const at = (...parts: string[]) => join(state.root, 'media', ...parts)
@@ -623,10 +623,10 @@ describe('the admin lock', () => {
     if (!state.app) throw new Error('app not started')
     return state.app
   }
-  /** The client as a browser holding `cookie`; with none, the admin lock is on for it. */
+  // The client as a browser holding `cookie`; with none, the admin lock is on for it.
   const api = (...cookie: string[]): ApiClient => apiFor({ app: app(), cookie: cookies(...cookie) })
   const at = (...parts: string[]) => join(state.root, 'media', ...parts)
-  /** The status a call fails with, or 200. */
+  // The status a call fails with, or 200.
   const status = (call: Promise<unknown>): Promise<unknown> =>
     call.then(
       () => 200,
@@ -634,7 +634,7 @@ describe('the admin lock', () => {
     )
   type PostProps = { path: string; cookie: string }
 
-  /** A POST to the admin lock by hand, for the cookie its answer sets. */
+  // A POST to the admin lock by hand, for the cookie its answer sets.
   const post = async ({ path, cookie }: PostProps) => {
     const response = await app().inject({
       method: 'POST',
@@ -773,7 +773,7 @@ describe('the admin lock', () => {
   })
 
   it('holds back every route marked AdminOnly, until the password is entered', async () => {
-    /*
+    /**
      * Ids that name nothing pass the PIN lock, and leave a route nothing to change. An item no
      * library holds is hidden while a library is locked, so an item's routes take the open
      * movie: sent no body, and with TMDB off, none of them changes it.

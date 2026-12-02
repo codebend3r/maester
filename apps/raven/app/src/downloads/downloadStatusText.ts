@@ -26,7 +26,7 @@ const queuedTextOf = (status: QueuedStatus): string => {
 
 type UnderwayTextOfProps = { status: UnderwayStatus; reading: DownloadReading | undefined }
 
-/** How far one download on its way has come: queued, the server's copy's percent, or its own. */
+// How far one download on its way has come: queued, the server's copy's percent, or its own.
 export const underwayTextOf = ({ status, reading }: UnderwayTextOfProps): string => {
   switch (status.state) {
     case DOWNLOAD_STATES.preparing:

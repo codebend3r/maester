@@ -5,7 +5,7 @@ const HOST = '127.0.0.1'
 const PORT = 4190
 const ORIGIN = `http://${HOST}:${PORT}`
 
-/*
+/**
  * maester.tv in a real browser: the built site, served by `vite preview` as Netlify serves it.
  * The pages keep nothing, and each test answers GitHub itself, so the files run side by side.
  */

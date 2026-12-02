@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 type RenderQueryHookProps<T> = { hook: () => T; client: QueryClient }
 
-/** Renders `hook` under `client`, as a host's provider hands it the cache. */
+// Renders `hook` under `client`, as a host's provider hands it the cache.
 export const renderQueryHook = <T,>({ hook, client }: RenderQueryHookProps<T>) => {
   type WrapperProps = { children: ReactNode }
 

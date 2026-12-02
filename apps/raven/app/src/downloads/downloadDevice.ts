@@ -9,7 +9,7 @@ import type { DownloadDevice, DownloadServer } from '@/downloads/downloadRun'
 import { mediaSourcesFor } from '@/player/mediaSources'
 import { useActiveServer } from '@/stores/activeServer'
 
-/** The groups whose id is an item with title art: a movie and a show. */
+// The groups whose id is an item with title art: a movie and a show.
 const TITLE_ART_GROUPS: ReadonlySet<DownloadGroup['kind']> = new Set([
   GROUP_KINDS.movie,
   GROUP_KINDS.show,
@@ -42,7 +42,7 @@ const serverOf = (serverId: string): DownloadServer | null => {
   }
 }
 
-/** The device's disk and servers, for `configureDownloads`. */
+// The device's disk and servers, for `configureDownloads`.
 export const DOWNLOAD_DEVICE: DownloadDevice = {
   disk: deviceDisk,
   serverOf,

@@ -20,13 +20,13 @@ const DEVICE_SIGN_IN_FUNCTION_PATH = '/functions/v1/device-sign-in'
 const MS_PER_SECOND = 1000
 
 type DeviceLinkUrlProps = {
-  /** raven's web address, `webUrl` in the server's `GET /api/auth/config`. */
+  // raven's web address, `webUrl` in the server's `GET /api/auth/config`.
   webUrl: string
-  /** Left out for the address a viewer types by hand, which then asks for the code. */
+  // Left out for the address a viewer types by hand, which then asks for the code.
   code?: string
 }
 
-/** Where a phone approves a code: the address the QR code holds, or the one read off the screen. */
+// Where a phone approves a code: the address the QR code holds, or the one read off the screen.
 export const deviceLinkUrl = ({ webUrl, code }: DeviceLinkUrlProps): string => {
   const page = `${withoutTrailingSlash(webUrl)}${DEVICE_LINK_PATH}`
   return code === undefined
@@ -34,13 +34,13 @@ export const deviceLinkUrl = ({ webUrl, code }: DeviceLinkUrlProps): string => {
     : `${page}?${toQueryString({ [DEVICE_LINK_PARAM]: shownDeviceCode(code) })}`
 }
 
-/** A sign-in a TV has started: the secret it keeps, the code it shows, and its clock. */
+// A sign-in a TV has started: the secret it keeps, the code it shows, and its clock.
 export type DeviceSignIn = {
   deviceCode: string
   userCode: string
-  /** How long the code stands, from when it was made. */
+  // How long the code stands, from when it was made.
   expiresInMs: number
-  /** How long to wait between asks. */
+  // How long to wait between asks.
   pollMs: number
 }
 

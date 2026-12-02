@@ -8,7 +8,7 @@ import {
 } from '@raven/mpv'
 import { messageOf } from '@/shared/messageOf'
 
-/** A surface's kind, or `off` for the test hook's run with no native engine at all. */
+// A surface's kind, or `off` for the test hook's run with no native engine at all.
 export const ENGINE_MODES = { ...MPV_SURFACE_KINDS, off: 'off' } as const
 
 export type EngineMode = (typeof ENGINE_MODES)[keyof typeof ENGINE_MODES]
@@ -30,7 +30,7 @@ export const engineModeFrom = ({ isPackaged, env }: EngineModeFromProps): Engine
 const ADDON = 'raven_mpv.node'
 
 type AddonPathForProps = {
-  /** The build this process can load, or null where raven has none. */
+  // The build this process can load, or null where raven has none.
   target: NativeTarget | null
   isPackaged: boolean
   appPath: string
@@ -89,13 +89,13 @@ export const engineOptionsFor = ({ surface }: EngineOptionsForProps): readonly M
   }
 }
 
-/** The surface music plays through in each mode: sound alone, or the silent test surface. */
+// The surface music plays through in each mode: sound alone, or the silent test surface.
 export const audioSurfaceFor = (mode: Exclude<EngineMode, typeof ENGINE_MODES.off>): MpvSurface =>
   mode === MPV_SURFACE_KINDS.headless
     ? { kind: MPV_SURFACE_KINDS.headless }
     : { kind: MPV_SURFACE_KINDS.audio }
 
-/** What an engine is called in the log, and what the page is told when it cannot open or is off. */
+// What an engine is called in the log, and what the page is told when it cannot open or is off.
 export type EngineWords = { name: string; unavailable: string; off: string }
 
 export const ENGINE_WORDS = {

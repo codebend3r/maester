@@ -19,7 +19,7 @@ import { useAuthSession } from '@/stores/authSession'
 import { SIGN_UP_COPY } from '@/pages/SignUpPage/copy'
 import { COMMON_COPY } from '@/lib/copy'
 
-/** A weak password in plain words; the rest of what the server says stays out of the page. */
+// A weak password in plain words; the rest of what the server says stays out of the page.
 const failureCopy = (error: unknown): string => {
   if (isRateLimited(error)) return RATE_LIMITED_COPY
   return weakPasswordMessage(error) ?? SIGN_UP_COPY.failed
@@ -39,7 +39,7 @@ const SignUpForm = () => {
     mutationFn: (credentials: SignUpMutationFnProps) =>
       callAuth(async (client) => {
         const answer = await client.signUp({ ...credentials, options: { emailRedirectTo } })
-        /*
+        /**
          * The same answer for a new address and for one that already has an
          * account, so the page gives nothing away about who is registered.
          */

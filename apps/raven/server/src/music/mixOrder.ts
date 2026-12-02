@@ -17,7 +17,7 @@ export const dayShuffle = <T>({ items, now, key }: DayShuffleProps<T>): T[] => {
   return shuffle({ items, seed })
 }
 
-/** The artist a track is filed under for spacing: its first credited, or none. */
+// The artist a track is filed under for spacing: its first credited, or none.
 const leadOf = (track: Track): number | null => track.artists[0]?.id ?? null
 
 type CountsOfProps = { tracks: readonly Track[] }

@@ -17,7 +17,7 @@ import { qualityLineOf } from '@/nowPlaying/quality'
 const SECONDS_PER_MINUTE = 60
 const MINUTES_PER_HOUR = 60
 
-/** A collection's length in hours and minutes, "1 hr 24 min" or "53 min"; null under half a minute. */
+// A collection's length in hours and minutes, "1 hr 24 min" or "53 min"; null under half a minute.
 export const lengthOf = (seconds: number): string | null => {
   const minutes = Math.round(seconds / SECONDS_PER_MINUTE)
   const hours = Math.floor(minutes / MINUTES_PER_HOUR)
@@ -49,13 +49,13 @@ export const albumMetaOf = ({ details: { album, genres } }: AlbumMetaOfProps): s
 
 type PlaylistMetaOfProps = { playlist: Pick<PlaylistSummary, 'trackCount' | 'duration'> }
 
-/** A playlist's line under its name: "12 songs · 53 min". */
+// A playlist's line under its name: "12 songs · 53 min".
 export const playlistMetaOf = ({ playlist }: PlaylistMetaOfProps): string =>
   factsLineOf([countsLineOf({ songs: playlist.trackCount }), lengthOf(playlist.duration)])
 
 type ArtistMetaOfProps = { artist: Pick<Artist, 'albumCount' | 'trackCount'> }
 
-/** An artist's counts under their name, zeros dropped: "8 albums · 132 songs". */
+// An artist's counts under their name, zeros dropped: "8 albums · 132 songs".
 export const artistMetaOf = ({ artist }: ArtistMetaOfProps): string =>
   countsLineOf({ albums: artist.albumCount, songs: artist.trackCount })
 
@@ -82,11 +82,11 @@ export const COVER_FACT_WORDING = {
     MUSIC_FACTS.length,
     MUSIC_FACTS.format,
   ],
-  /** "12", the label saying they are songs; unsaid when there are none. */
+  // "12", the label saying they are songs; unsaid when there are none.
   trackCount: (count: number) => (count > 0 ? formatCount(count) : null),
-  /** "Rock · Electronic". */
+  // "Rock · Electronic".
   genres: factsLineOf,
   albumLength: lengthOf,
-  /** "FLAC · 16-bit / 44.1 kHz · 912 kbps". */
+  // "FLAC · 16-bit / 44.1 kHz · 912 kbps".
   quality: qualityLineOf,
 } as const satisfies MusicFactWording

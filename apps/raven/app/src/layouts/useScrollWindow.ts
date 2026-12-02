@@ -6,7 +6,7 @@ import type {
   NativeSyntheticEvent,
 } from 'react-native'
 
-/** Which way the list being windowed scrolls. */
+// Which way the list being windowed scrolls.
 export const SCROLL_AXES = { vertical: 'vertical', horizontal: 'horizontal' } as const
 
 type ScrollAxis = (typeof SCROLL_AXES)[keyof typeof SCROLL_AXES]
@@ -30,21 +30,21 @@ const AXIS_READERS = {
   },
 } as const satisfies Record<ScrollAxis, AxisReader>
 
-/** How many screens of items stay drawn past the one in view, so the remote always finds the next. */
+// How many screens of items stay drawn past the one in view, so the remote always finds the next.
 const SCREENS_AHEAD = 0.25
 
 type Measure = { offset: number; viewport: number; content: number }
 
-/** Whether the screen in view is within `SCREENS_AHEAD` screens of the end of what is drawn. */
+// Whether the screen in view is within `SCREENS_AHEAD` screens of the end of what is drawn.
 export const isNearEnd = ({ offset, viewport, content }: Measure): boolean =>
   viewport > 0 && offset + viewport * (1 + SCREENS_AHEAD) >= content
 
 type UseScrollWindowProps = {
-  /** How many items there are to draw. */
+  // How many items there are to draw.
   total: number
-  /** How many are drawn before anything has scrolled. */
+  // How many are drawn before anything has scrolled.
   first: number
-  /** How many more a scroll toward the end draws. */
+  // How many more a scroll toward the end draws.
   step: number
   axis: ScrollAxis
 }

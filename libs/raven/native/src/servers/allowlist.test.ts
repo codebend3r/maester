@@ -5,7 +5,7 @@ import { allowlistedFetch } from '@/servers/allowlist'
 
 const ORIGIN = 'http://nas.local:8484'
 
-/** A server that answers every request with no content, keeping each address it was asked for. */
+// A server that answers every request with no content, keeping each address it was asked for.
 const answering = () => {
   const asked: string[] = []
   const fetch: FetchLike = async (url, init = {}) => {

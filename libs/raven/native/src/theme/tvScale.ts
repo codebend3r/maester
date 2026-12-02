@@ -1,4 +1,4 @@
-/** The width the TV layouts are drawn for: Apple TV's screen, in points. */
+// The width the TV layouts are drawn for: Apple TV's screen, in points.
 export const TV_DESIGN_WIDTH = 1920
 
 type TvScaleOfProps = { width: number }

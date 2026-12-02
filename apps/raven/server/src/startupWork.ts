@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common'
 import { errorMessage } from '@/errorMessage'
 
-/** The DI token for whether the boot's own work waits for `main.ts` to say the server listens. */
+// The DI token for whether the boot's own work waits for `main.ts` to say the server listens.
 export const STARTUP_HELD = Symbol('STARTUP_HELD')
 
 /**
@@ -40,17 +40,17 @@ export class StartupWork implements OnModuleDestroy {
       : Promise.resolve()
   }
 
-  /** The server listens: the steps added so far, and any added later, may run. */
+  // The server listens: the steps added so far, and any added later, may run.
   release(): void {
     this.open()
   }
 
-  /** The database closes with the app, so a step still waiting then never runs. */
+  // The database closes with the app, so a step still waiting then never runs.
   onModuleDestroy(): void {
     this.isClosed = true
   }
 
-  /** Queues `steps` to run in order, a gap apart, after every step added before them. */
+  // Queues `steps` to run in order, a gap apart, after every step added before them.
   add(steps: ReadonlyArray<() => void>): void {
     this.tail = steps.reduce(
       (before, step) => before.then(gap).then(() => this.runStep(step)),
@@ -58,12 +58,12 @@ export class StartupWork implements OnModuleDestroy {
     )
   }
 
-  /** Resolves once every step added so far has run. */
+  // Resolves once every step added so far has run.
   whenDone(): Promise<void> {
     return this.tail
   }
 
-  /** A step that throws is logged, and the next still runs. */
+  // A step that throws is logged, and the next still runs.
   private runStep(step: () => void): void {
     if (this.isClosed) return
     try {

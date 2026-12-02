@@ -20,7 +20,7 @@ import {
 
 type StatusLinesProps = { status: RemoteAccessStatus }
 
-/** Whether raven is reachable from outside, and why not when it is not. */
+// Whether raven is reachable from outside, and why not when it is not.
 const StatusLines = ({ status }: StatusLinesProps) => (
   <>
     <SettingsLine text={REMOTE_ACCESS_STATUS_COPY[status.state]} />
@@ -32,7 +32,7 @@ const StatusLines = ({ status }: StatusLinesProps) => (
 
 type FactsProps = { state: RemoteAccessState }
 
-/** The private address, the public one and the remote limit, each as the server holds it. */
+// The private address, the public one and the remote limit, each as the server holds it.
 const Facts = ({ state }: FactsProps) => {
   const { privateHop, publicHop } = remoteAccessHopsOf(state)
   const checkedAt = checkedTimeOf(state.status)

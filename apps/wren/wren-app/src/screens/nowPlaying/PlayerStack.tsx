@@ -27,7 +27,7 @@ const useStyles = themedStyles(() => ({
 type PlayerStackProps = {
   playing: Playing
   actions: SongActions
-  /** The width it is given: the phone's window, or the tablet's player column. */
+  // The width it is given: the phone's window, or the tablet's player column.
   width: number
 }
 

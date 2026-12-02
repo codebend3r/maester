@@ -10,14 +10,14 @@ import {
 } from '@/contract'
 
 type HistoryPageQuery = {
-  /** The cursor a page before this one answered as `next`; null for the newest page. */
+  // The cursor a page before this one answered as `next`; null for the newest page.
   before: number | null
   show: PlayHistoryShow
   limit?: number
 }
 
 type EveryoneHistoryQuery = HistoryPageQuery & {
-  /** One account's history; null for everyone's. */
+  // One account's history; null for everyone's.
   accountId: string | null
 }
 
@@ -31,13 +31,13 @@ const queryOf = ({ before, show, limit }: HistoryPageQuery): Record<string, stri
   ...(limit === undefined ? {} : { [PLAY_HISTORY_PARAMS.limit]: String(limit) }),
 })
 
-/** The play history: an account's own, everyone's for the owner, and the listens a music player reports. */
+// The play history: an account's own, everyone's for the owner, and the listens a music player reports.
 export const historyCalls = ({ ask, tell }: Transport) => ({
-  /** One page of the signed-in account's history, newest first. */
+  // One page of the signed-in account's history, newest first.
   listPlayHistory: (query: HistoryPageQuery): Promise<PlayHistoryPage> =>
     ask({ route: ROUTES.listPlayHistory, query: queryOf(query) }),
 
-  /** One page of every account's history, or one account's, newest first. Owner only. */
+  // One page of every account's history, or one account's, newest first. Owner only.
   listEveryonesHistory: ({ accountId, ...query }: EveryoneHistoryQuery): Promise<PlayHistoryPage> =>
     ask({
       route: ROUTES.listEveryonesHistory,
@@ -47,7 +47,7 @@ export const historyCalls = ({ ask, tell }: Transport) => ({
       },
     }),
 
-  /** Notes that a track started playing; answers the listen's id for `reportListen`. */
+  // Notes that a track started playing; answers the listen's id for `reportListen`.
   startListen: async ({ mediaId, position }: StartListenProps): Promise<number> => {
     const started = await ask({
       route: ROUTES.startListen,
@@ -57,7 +57,7 @@ export const historyCalls = ({ ask, tell }: Transport) => ({
     return started.id
   },
 
-  /** Notes how far a listen has got. */
+  // Notes how far a listen has got.
   reportListen: async ({ id, position }: ReportListenProps): Promise<void> => {
     await tell({
       route: ROUTES.reportListen,

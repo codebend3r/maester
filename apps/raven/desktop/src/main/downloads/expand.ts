@@ -45,12 +45,12 @@ export type ExpandedFile = {
   label: string
   group: DownloadGroup
   artwork: DownloadArtwork
-  /** The library the file is in, as the server names it now. */
+  // The library the file is in, as the server names it now.
   library: DownloadLibrary
-  /** The item whose poster and title art the file wears, its show's for an episode; null for none. */
+  // The item whose poster and title art the file wears, its show's for an episode; null for none.
   titleItemId: number | null
   watchedPercent: number
-  /** The track a music file is, which its download keeps; none for a video. */
+  // The track a music file is, which its download keeps; none for a video.
   track?: Track
 }
 
@@ -81,14 +81,14 @@ export const EXPAND_MESSAGES = {
 
 type Failure = Extract<Expansion, { ok: false }>
 type Read<T> = { ok: true; value: T } | { ok: false; failure: Failure }
-/** One file of a title; a music file also carries the track it is. */
+// One file of a title; a music file also carries the track it is.
 type Entry = TitleEntry & { track?: Track }
-/** A group before each file takes its place in it. */
+// A group before each file takes its place in it.
 type UnorderedGroup<G = DownloadGroup> = G extends DownloadGroup ? Omit<G, 'order'> : never
 type Draft = {
   title: string
   group: UnorderedGroup
-  /** The picture every file of the title shows; none leaves each file its own. */
+  // The picture every file of the title shows; none leaves each file its own.
   artwork: DownloadArtwork | null
   entries: Entry[]
 }
@@ -108,7 +108,7 @@ const fail = ({ reason, message }: Pick<Failure, 'reason' | 'message'>): Read<ne
   failure: { ok: false, reason, message },
 })
 
-/** How often a call the server is too busy for is asked again, and how long apart. */
+// How often a call the server is too busy for is asked again, and how long apart.
 export const BUSY_TRIES = 4
 export const BUSY_WAIT_MS = 250
 
@@ -162,7 +162,7 @@ const GONE: Read<never> = fail({ reason: EXPAND_REASONS.gone, message: EXPAND_ME
 
 type SeasonsOfProps = { server: Server; details: ItemDetails }
 
-/** A show's seasons, read one after another; the first refusal answers for all. */
+// A show's seasons, read one after another; the first refusal answers for all.
 const seasonsOf = ({ server, details }: SeasonsOfProps): Promise<Read<ItemDetails[]>> =>
   seasonIdsOf(details).reduce<Promise<Read<ItemDetails[]>>>(
     async (previous, itemId) => {
@@ -188,12 +188,12 @@ const draftOfDetails = async ({ server, details }: DraftOfDetailsProps): Promise
   return draft === null ? GONE : { ok: true, value: draft }
 }
 
-/** How many of a music group's files main reads at once, well under `serverCalls`' six reads in flight. */
+// How many of a music group's files main reads at once, well under `serverCalls`' six reads in flight.
 const MEDIA_READS_AT_ONCE = 2
 
 type ReadMediaProps = { server: Server; mediaIds: readonly number[] }
 
-/** Each file a track is, in the order asked, a few at a time; the first refusal answers for all. */
+// Each file a track is, in the order asked, a few at a time; the first refusal answers for all.
 const readMedia = ({ server, mediaIds }: ReadMediaProps): Promise<Read<MediaItem[]>> =>
   Array.from({ length: Math.ceil(mediaIds.length / MEDIA_READS_AT_ONCE) }, (_, index) =>
     mediaIds.slice(index * MEDIA_READS_AT_ONCE, (index + 1) * MEDIA_READS_AT_ONCE),
@@ -214,7 +214,7 @@ const readMedia = ({ server, mediaIds }: ReadMediaProps): Promise<Read<MediaItem
     Promise.resolve({ ok: true, value: [] }),
   )
 
-/** A playlist may hold a track twice; it is fetched once, in its first place. */
+// A playlist may hold a track twice; it is fetched once, in its first place.
 const oncePerTrack = (tracks: readonly Track[]): Track[] =>
   tracks.filter((track, index) => tracks.findIndex(({ id }) => id === track.id) === index)
 
@@ -256,7 +256,7 @@ const draftOfTracks = async ({
   }
 }
 
-/** An album's tracks by disc, then by number, as its page lists them. */
+// An album's tracks by disc, then by number, as its page lists them.
 const inDiscOrder = (tracks: readonly Track[]): Track[] =>
   tracks.toSorted(
     (left, right) =>
@@ -358,7 +358,7 @@ type LibrariesOfProps = {
   libraryIds: number[]
 }
 
-/** Each library, read once however many files it holds. */
+// Each library, read once however many files it holds.
 const librariesOf = ({
   server,
   libraryIds,
@@ -381,7 +381,7 @@ const librariesOf = ({
     Promise.resolve({ ok: true, value: {} }),
   )
 
-/** Turns a download link's target into the media files to fetch, through the allowlisted server calls. */
+// Turns a download link's target into the media files to fetch, through the allowlisted server calls.
 type ExpandTargetProps = Server & {
   target: DownloadTarget
   skip: (mediaId: number) => boolean

@@ -47,7 +47,7 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-/** Whatever on screen asks for the remote's focus, by its label. */
+// Whatever on screen asks for the remote's focus, by its label.
 const preferred = (): unknown[] =>
   [
     ...screen.getAllByRole('tab'),
@@ -57,7 +57,7 @@ const preferred = (): unknown[] =>
     .filter((node) => node.props.hasTVPreferredFocus === true)
     .map((node) => node.props.accessibilityLabel)
 
-/** Opens Settings' Admin tab once the account is known to be the owner's, as the remote lands on it. */
+// Opens Settings' Admin tab once the account is known to be the owner's, as the remote lands on it.
 const openAdmin = async () =>
   fireEvent(await screen.findByRole('tab', { name: 'Admin' }), NATIVE_EVENTS.focus)
 

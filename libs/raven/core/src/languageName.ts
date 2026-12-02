@@ -6,7 +6,7 @@ const names = (() => {
   }
 })()
 
-/** What `languageName` gives for a code it has no name for: the code uppercased, or as it came. */
+// What `languageName` gives for a code it has no name for: the code uppercased, or as it came.
 export const LANGUAGE_FALLBACKS = { uppercase: 'uppercase', original: 'original' } as const
 
 type LanguageFallback = (typeof LANGUAGE_FALLBACKS)[keyof typeof LANGUAGE_FALLBACKS]
@@ -16,7 +16,7 @@ type LanguageNameProps = {
   fallback?: LanguageFallback
 }
 
-/** "English" for 'en'; the code itself when the browser has no name for it. */
+// "English" for 'en'; the code itself when the browser has no name for it.
 export const languageName = ({
   tag,
   fallback = LANGUAGE_FALLBACKS.uppercase,

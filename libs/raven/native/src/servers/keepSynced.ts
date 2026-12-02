@@ -6,10 +6,10 @@ import type { AppActivity } from '@/servers/eventSource'
 type RepeatProps = { run: () => void; ms: number }
 
 type KeepSyncedProps = {
-  /** Reads the account's list again; a read that fails waits for the next. */
+  // Reads the account's list again; a read that fails waits for the next.
   sync: () => Promise<unknown>
   app: AppActivity
-  /** Runs `run` every `ms` until the function it hands back stops it. */
+  // Runs `run` every `ms` until the function it hands back stops it.
   repeat: (props: RepeatProps) => () => void
 }
 

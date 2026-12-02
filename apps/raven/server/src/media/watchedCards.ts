@@ -5,7 +5,7 @@ import type { Viewer } from '@/lock/lockService'
 import { BEST_FIRST } from '@/media/mediaSql'
 import { MetadataRepository } from '@/metadata/metadataRepository'
 
-/** A file of a card, with the length that a mark records as how far it got. */
+// A file of a card, with the length that a mark records as how far it got.
 type WatchFile = { id: number; duration: number | null }
 
 /**
@@ -76,7 +76,7 @@ export class WatchedCards {
     })
   }
 
-  /** The card a file is on: its first item's files in its library with its `split`, or the file alone. */
+  // The card a file is on: its first item's files in its library with its `split`, or the file alone.
   private ofFile({ id, viewer }: WatchedCardsOfFileProps): WatchCard[] {
     const file = this.db
       .prepare<
@@ -103,7 +103,7 @@ export class WatchedCards {
     })
   }
 
-  /** A card for each movie and episode under the item, in `libraryId` or in every library the viewer sees. */
+  // A card for each movie and episode under the item, in `libraryId` or in every library the viewer sees.
   private ofItem({ itemId, libraryId, viewer }: WatchedCardsOfItemProps): WatchCard[] {
     return this.cardsOf({
       itemIds: this.metadata.itemsUnder(itemId),

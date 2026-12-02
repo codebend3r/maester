@@ -10,7 +10,7 @@ import type { PlayerOutcome } from '@/main/player/outcomes'
 import { PLAYER_MESSAGES } from '@/main/player/playerMessages'
 import { messageOf } from '@/shared/messageOf'
 
-/** The few things the bridge needs of a `MessagePortMain`, so `bun test` can hand it a fake. */
+// The few things the bridge needs of a `MessagePortMain`, so `bun test` can hand it a fake.
 export type PortLike = {
   onMessage: (listener: (data: unknown) => void) => void
   onClose: (listener: () => void) => void
@@ -19,14 +19,14 @@ export type PortLike = {
   close: () => void
 }
 
-/** Requests waiting or in flight before the port refuses more; the page never needs this many. */
+// Requests waiting or in flight before the port refuses more; the page never needs this many.
 export const MAX_PENDING = 100
 
-/** A request on a port: a command of the service's kind, under an id its reply carries back. */
+// A request on a port: a command of the service's kind, under an id its reply carries back.
 export type PortRequest<C> = { id: number; command: C }
 type PlayerReply = Infer<typeof isPlayerReply>
 
-/** What a port drives: the video player's service, or the music engine's. */
+// What a port drives: the video player's service, or the music engine's.
 export type PortService<C, E> = {
   handle: (command: C) => Promise<PlayerOutcome>
   subscribe: (listener: (event: E) => void) => () => void
@@ -45,13 +45,13 @@ const refusal = ({ id, message }: RefusalProps): PlayerReply => ({
 const idOf = (data: unknown): number | null =>
   isRecord(data) && isNumber(data.id) ? data.id : null
 
-/** A page's port as the window holds it: closed when the page goes. */
+// A page's port as the window holds it: closed when the page goes.
 export type PortConnection = { close: () => void }
 
 type ConnectPortProps<C extends { type: string }, E> = {
   port: PortLike
   service: PortService<C, E>
-  /** What a message must pass to reach the service: `isPlayerRequest`, or the music port's. */
+  // What a message must pass to reach the service: `isPlayerRequest`, or the music port's.
   isRequest: Guard<PortRequest<C>>
   warn: (message: string) => void
 }
@@ -66,7 +66,7 @@ export const connectPort = <C extends { type: string }, E>({
   isRequest,
   warn,
 }: ConnectPortProps<C, E>): PortConnection => {
-  /*
+  /**
    * `isRefusing` quiets the warnings for a run of messages it cannot use, as
    * `isOverflowing` does for a run of commands past `MAX_PENDING`: one warning per run.
    */

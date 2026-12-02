@@ -12,10 +12,10 @@ import { AlbumCoverMenu } from '@/ui/CoverMenu'
 import { HeldArt, coverHoldPropsOf } from '@/ui/HeldArt'
 import { pressedStyleOf } from '@/ui/press'
 
-/** A title wraps to this many lines; the rest is cut with an ellipsis. */
+// A title wraps to this many lines; the rest is cut with an ellipsis.
 const TITLE_LINES = 4
 
-/** The line under the title wraps to this many. */
+// The line under the title wraps to this many.
 const SUBTITLE_LINES = 2
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
@@ -27,21 +27,21 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type AlbumTileProps = {
   title: string
-  /** The line under the title: the artists, or a playlist's count. */
+  // The line under the title: the artists, or a playlist's count.
   subtitle: string
-  /** A third line, where the place adds one: the date Home's albums are ordered by. */
+  // A third line, where the place adds one: the date Home's albums are ordered by.
   detail?: string
-  /** The square art at the tile's width: a cover, or one held for its menu. */
+  // The square art at the tile's width: a cover, or one held for its menu.
   art: ReactNode
   width: number
-  /** What the tile is called aloud: "OK Computer, Radiohead". */
+  // What the tile is called aloud: "OK Computer, Radiohead".
   label: string
   onPress: () => void
-  /** What holding the cover does: an album's menu, which the screen reader offers as the tile's long press. */
+  // What holding the cover does: an album's menu, which the screen reader offers as the tile's long press.
   onArtHold?: () => void
 }
 
-/** An album or a playlist as a tile: its square art, its title (up to four lines) and the line under it (up to two). */
+// An album or a playlist as a tile: its square art, its title (up to four lines) and the line under it (up to two).
 export function AlbumTile({
   title,
   subtitle,
@@ -83,11 +83,11 @@ type AlbumTileOfProps = {
   album: AlbumSummary
   coverOf: CoverOf
   width: number
-  /** The line under the title; its artists unless the place says otherwise (an artist's years). */
+  // The line under the title; its artists unless the place says otherwise (an artist's years).
   subtitle?: string
-  /** A third line under the title, read out after the artists. */
+  // A third line under the title, read out after the artists.
   detail?: string
-  /** What a press does; opening the album's page unless the place does more (Search remembers it). */
+  // What a press does; opening the album's page unless the place does more (Search remembers it).
   onPress?: (album: AlbumSummary) => void
 }
 

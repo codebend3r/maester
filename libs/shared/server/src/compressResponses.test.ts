@@ -23,7 +23,7 @@ const VTT = [
 const PAGE = `<!doctype html><title>app</title>${'<!-- padding -->'.repeat(100)}`
 const SCRIPT = `console.log(${JSON.stringify(LIST)})`
 const LOGO = `<svg xmlns="http://www.w3.org/2000/svg">${'<rect width="1" height="1"/>'.repeat(100)}</svg>`
-/*
+/**
  * A PNG's signature and then bytes that would compress well, so leaving them
  * alone is the server's choice rather than zlib finding nothing to gain.
  */
@@ -87,7 +87,7 @@ class SampleModule {}
 
 type DecodedProps = { headers: Record<string, unknown>; rawPayload: Buffer }
 
-/** The body as a browser's fetch hands it over, unpacked from whatever it was sent in. */
+// The body as a browser's fetch hands it over, unpacked from whatever it was sent in.
 const decoded = (response: DecodedProps): Buffer => {
   const encoding = response.headers[HEADERS.contentEncoding]
   if (encoding === ENCODINGS.br) return brotliDecompressSync(response.rawPayload)
@@ -96,7 +96,7 @@ const decoded = (response: DecodedProps): Buffer => {
   throw new Error(`Answered in ${String(encoding)}, which nobody asked for`)
 }
 
-/** What Chrome sends over https. */
+// What Chrome sends over https.
 const BROWSER = 'gzip, deflate, br, zstd'
 
 describe('compressResponses', () => {
@@ -287,7 +287,7 @@ describe('compressResponses', () => {
         return readUntil({ text, read: read + decoder.decode(chunk.value) })
       }
       events.next('first')
-      /*
+      /**
        * A compressed stream would hold the event back until it had more to
        * pack, and this read would never finish.
        */

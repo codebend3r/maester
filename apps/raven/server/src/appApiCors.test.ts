@@ -30,7 +30,7 @@ const configFor = ({ dataDir, mediaDir }: AppProps): ServerConfig => {
   }
 }
 
-/** What the suite starts once and reads in every test. */
+// What the suite starts once and reads in every test.
 type CorsSuiteState = {
   root: string
   app: NestFastifyApplication | null

@@ -39,19 +39,19 @@ export {
   trackFor,
 } from '@raven/wren/testing'
 
-/** A spy `spyOn` hands back, as far as putting the real method back reads it. */
+// A spy `spyOn` hands back, as far as putting the real method back reads it.
 type Spy = { mockRestore: () => void }
 
-/** The spies, and `restore`, which puts every real method back. */
+// The spies, and `restore`, which puts every real method back.
 const restorable = <Spies extends Record<string, Spy>>(spies: Spies) => ({
   ...spies,
   restore: () => Object.values(spies).forEach((spy) => spy.mockRestore()),
 })
 
-/** A cover's version, for a test of an album or a track that has one. */
+// A cover's version, for a test of an album or a track that has one.
 export const COVER_VERSION = 'cover-v1'
 
-/** What OK Computer's tile is called aloud: its title, then its artist. */
+// What OK Computer's tile is called aloud: its title, then its artist.
 export const OK_COMPUTER_TILE = KIT_COPY.labelled({
   label: OK_COMPUTER.title,
   value: RADIOHEAD.name,
@@ -82,7 +82,7 @@ export const mockMusicApi = () =>
     listHistory: spyOn(api, 'listHistory').mockResolvedValue(FINISHED),
   })
 
-/** A playlist the server makes when asked for a new one, empty until tracks are put in it. */
+// A playlist the server makes when asked for a new one, empty until tracks are put in it.
 export const ROAD_TRIP: PlaylistSummary = {
   ...MIXTAPE,
   id: MIXTAPE.id + 10,
@@ -91,7 +91,7 @@ export const ROAD_TRIP: PlaylistSummary = {
   duration: 0,
 }
 
-/*
+/**
  * Has the page's `api` take what a detail page writes in place of the network: a like, a follow,
  * tracks added to a playlist and a new playlist. `mockMusicAndWritesEach()` sets
  * it beside `mockMusicApi()` around every test.
@@ -111,10 +111,10 @@ const mockMusicWrites = () =>
     }),
   })
 
-/** What a test's mocks hand back to put the real `api` in their place again. */
+// What a test's mocks hand back to put the real `api` in their place again.
 type Restorable = { restore: () => void }
 
-/*
+/**
  * Runs `mocksOf` before each test of the file or `describe` that calls this and restores it after
  * each, once the page is unmounted, so nothing still drawn asks the real `api`. Returns the way
  * to the mocks of the test running.
@@ -135,7 +135,7 @@ const mockedEach = <Mocks extends Restorable>(mocksOf: () => Mocks) => {
   }
 }
 
-/** `mockMusicApi()` around each test: `const music = mockMusicApiEach()`, then `music().listAlbums`. */
+// `mockMusicApi()` around each test: `const music = mockMusicApiEach()`, then `music().listAlbums`.
 export const mockMusicApiEach = () => mockedEach(mockMusicApi)
 
 const mockMusicAndWrites = () => {
@@ -151,7 +151,7 @@ const mockMusicAndWrites = () => {
   }
 }
 
-/** `mockMusicApi()` and `mockMusicWrites()` around each test, as `mocked().music` and `mocked().writes`. */
+// `mockMusicApi()` and `mockMusicWrites()` around each test, as `mocked().music` and `mocked().writes`.
 export const mockMusicAndWritesEach = () => mockedEach(mockMusicAndWrites)
 
 /**

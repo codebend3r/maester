@@ -9,20 +9,20 @@ import { themedStyles, useTheme } from '@/theme/useTheme'
 
 export type ChipProps = {
   icon: IconName
-  /** What it says aloud, whatever words it shows. */
+  // What it says aloud, whatever words it shows.
   label: string
-  /** The words it shows beside the icon, or null for the icon alone in a square a finger wide. */
+  // The words it shows beside the icon, or null for the icon alone in a square a finger wide.
   text: string | null
-  /** A muted word before `text`, a picker's "Sort"; drawn only with `text`. */
+  // A muted word before `text`, a picker's "Sort"; drawn only with `text`.
   lead?: string | null
-  /** Filled in the accent, its words and icon in the on-accent colour: a mark that is on. */
+  // Filled in the accent, its words and icon in the on-accent colour: a mark that is on.
   isOn?: boolean
-  /** Drawn faint, its press doing nothing. */
+  // Drawn faint, its press doing nothing.
   isDisabled?: boolean
-  /** Drawn over the video: the player's dark glass in every theme. */
+  // Drawn over the video: the player's dark glass in every theme.
   isOverPicture?: boolean
   onPress: () => void
-  /** The chip's view, for a sheet that points at it. */
+  // The chip's view, for a sheet that points at it.
   ref?: Ref<ComponentRef<typeof View>>
 }
 
@@ -66,7 +66,7 @@ export const Chip = ({
   )
 }
 
-/** The chip's look, on the page or over the video. */
+// The chip's look, on the page or over the video.
 const useChipStyles = themedStyles((colours) =>
   StyleSheet.create({
     chip: {

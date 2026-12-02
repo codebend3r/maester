@@ -5,7 +5,7 @@ import { type HardenedElectron, hardenedElectron } from '@/e2e/hardenedRuntime'
 import { expectClockAdvancing, expectPlayingNatively } from '@/e2e/playerView'
 import { playDownload, seedDownloads } from '@/e2e/seedDownloads'
 
-/*
+/**
  * mpv's built-in Lua scripts run through LuaJIT, which compiles a trace once a loop or a
  * callback turns hot; Raven 0.10.0, signed with the hardened runtime, was killed for it
  * ("Code Signature Invalid", an untagged executable page) about 15 seconds in.

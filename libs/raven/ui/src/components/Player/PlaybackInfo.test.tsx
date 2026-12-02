@@ -102,7 +102,7 @@ const section = (title: string): HTMLElement => {
 
 type ValueOfProps = { title: string; term: string }
 
-/** The value beside a term, in the one section that has it. */
+// The value beside a term, in the one section that has it.
 const valueOf = ({ title, term }: ValueOfProps): string | null =>
   within(section(title)).queryByText(term)?.nextElementSibling?.textContent ?? null
 

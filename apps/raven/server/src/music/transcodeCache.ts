@@ -18,10 +18,10 @@ import { type Gate, createGate } from '@/scanner/concurrency'
 
 const EXTENSION = 'm4a'
 
-/** How much faster than it plays a track must encode before its run is given up. */
+// How much faster than it plays a track must encode before its run is given up.
 const ENCODE_SPEED = 4
 
-/** The time a track of unknown length may take: long enough for an audiobook of many hours. */
+// The time a track of unknown length may take: long enough for an audiobook of many hours.
 const UNKNOWN_LENGTH_SECONDS = 4 * 60 * 60
 
 type TranscodeTimeoutSecondsProps = { durationSeconds: number | null; baseSeconds: number }
@@ -40,11 +40,11 @@ export const transcodeTimeoutSeconds = ({
 
 type TranscodeCacheFileForProps = {
   mediaId: number
-  /** The track's file, read only. */
+  // The track's file, read only.
   path: string
-  /** The track's mtime as it is on disk, which names the version made of it. */
+  // The track's mtime as it is on disk, which names the version made of it.
   mtimeMs: number
-  /** How long the track plays, from the index; null when unknown. */
+  // How long the track plays, from the index; null when unknown.
   durationSeconds: number | null
   kbps: AudioBitrate
 }
@@ -59,7 +59,7 @@ type TranscodeCacheFileForProps = {
 @Injectable()
 export class TranscodeCache implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly cache: OutputCache
-  /** Keeps the file at a path from eviction while a response sends it; call what it returns once done. */
+  // Keeps the file at a path from eviction while a response sends it; call what it returns once done.
   readonly hold: OutputCache['hold']
   readonly sweep: OutputCache['sweep']
   private readonly baseTimeoutSeconds: number

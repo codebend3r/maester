@@ -62,7 +62,7 @@ const detailsFor = ({ summary, overrides }: DetailsForProps): ItemDetails => ({
 
 const BUSBOYS_SUMMARY = summaryFor({ id: 40, title: 'Busboys' })
 
-/** A movie stopped halfway: 50 minutes in, 50 left. */
+// A movie stopped halfway: 50 minutes in, 50 left.
 export const BUSBOYS_FILE = mediaItemFor({
   id: 20,
   libraryId: FILMS.id,
@@ -224,7 +224,7 @@ const {
   setBinge,
 } = APP_CLIENT_CALLS
 
-/** The saga Busboys is part of, as the films' library lists it. */
+// The saga Busboys is part of, as the films' library lists it.
 export const BUSBOYS_SAGA: Saga = {
   tmdbId: '505',
   name: 'Busboys Collection',
@@ -249,10 +249,10 @@ const READS: Record<string, unknown> = {
   ],
 }
 
-/** Whether a favourite change asks for a favourite. */
+// Whether a favourite change asks for a favourite.
 const isMarked = (body: unknown): boolean => isRecord(body) && body.favourite === true
 
-/** The answer of a write that sends nothing back, as `PUT /api/watched` does. */
+// The answer of a write that sends nothing back, as `PUT /api/watched` does.
 const NO_CONTENT: Answer = { status: STATUSES.noContent, body: null }
 
 const WRITES: Record<string, (body: unknown) => Answer> = {
@@ -274,7 +274,7 @@ type BingeAfterProps = {
   ids: readonly number[]
 }
 
-/** The binge list once a write adds Severance to it or takes it off; null for any other call. */
+// The binge list once a write adds Severance to it or takes it off; null for any other call.
 const bingeAfter = ({ method, path, body, ids }: BingeAfterProps): readonly number[] | null => {
   const isSevering =
     method === HTTP_METHODS.put && path === pathWithId({ path: setBinge.path, id: SEVERANCE.id })
@@ -285,7 +285,7 @@ const bingeAfter = ({ method, path, body, ids }: BingeAfterProps): readonly numb
 
 type IsBingeCallProps = { method: string; path: string }
 
-/** Whether a call reads or writes the binge list, which the server answers with the list. */
+// Whether a call reads or writes the binge list, which the server answers with the list.
 const isBingeCall = ({ method, path }: IsBingeCallProps): boolean =>
   (method === HTTP_METHODS.get && path === getBinge.path) ||
   (method === HTTP_METHODS.put && path === pathWithId({ path: setBinge.path, id: SEVERANCE.id }))
@@ -296,7 +296,7 @@ type AnswerForProps = {
   body: unknown
 }
 
-/** What the server answers `method` at `path` with, sent `body`. */
+// What the server answers `method` at `path` with, sent `body`.
 const answerFor = ({ method, path, body }: AnswerForProps): Answer => {
   if (method !== HTTP_METHODS.get) return WRITES[path]?.(body) ?? NOT_FOUND
   const read = READS[path]
@@ -305,13 +305,13 @@ const answerFor = ({ method, path, body }: AnswerForProps): Answer => {
 
 const bodyOf = (body: string | undefined): unknown => (body === undefined ? null : JSON.parse(body))
 
-/** The path a request names, without its query: the session a next is asked for. */
+// The path a request names, without its query: the session a next is asked for.
 const pathOnly = (path: string): string => path.split('?')[0] ?? path
 
-/** Where a test keeps the account's binge list: what it holds now, and the list a write leaves. */
+// Where a test keeps the account's binge list: what it holds now, and the list a write leaves.
 type BingeList = { read: () => readonly number[]; write: (ids: readonly number[]) => void }
 
-/** A binge list of the server's own, empty as it opens. */
+// A binge list of the server's own, empty as it opens.
 const ownBingeList = (): BingeList => {
   let ids: readonly number[] = []
   return {
@@ -326,7 +326,7 @@ type ItemApiProps = {
   hear?: (request: HeardRequest) => void
   writes?: () => Promise<void>
   reads?: (path: string) => Promise<void>
-  /** The account's binge list, most recently added first, where the test keeps it across its screens' clients. */
+  // The account's binge list, most recently added first, where the test keeps it across its screens' clients.
   binge?: BingeList
 }
 

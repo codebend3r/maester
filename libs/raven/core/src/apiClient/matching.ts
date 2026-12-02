@@ -11,7 +11,7 @@ import {
   type ServerHealth,
 } from '@/contract'
 
-/** The query a search's subject adds: the file, or the show, it is scored against. */
+// The query a search's subject adds: the file, or the show, it is scored against.
 const subjectQuery = (subject: MatchSubject | null): Record<string, string> => {
   if (subject == null) return {}
   switch (subject.kind) {
@@ -31,7 +31,7 @@ type SearchMatchesProps = {
   query: string
   year?: number | null
   libraryId?: number | null
-  /** The file or show the search is for, which its results are scored against. */
+  // The file or show the search is for, which its results are scored against.
   subject?: MatchSubject | null
 }
 
@@ -40,7 +40,7 @@ type SetMatchProps = {
   tmdbId: string | null
 }
 
-/** Fix match: TMDB's candidates for a file, the choice among them, and how matching is doing. */
+// Fix match: TMDB's candidates for a file, the choice among them, and how matching is doing.
 export const matchingCalls = ({ ask }: Transport) => ({
   /**
    * TMDB's results for Fix match, best first by confidence, scored against
@@ -75,10 +75,10 @@ export const matchingCalls = ({ ask }: Transport) => ({
       body: { tmdbId } satisfies MatchChoice,
     }),
 
-  /** How matching is doing, and whether TMDB is configured at all. */
+  // How matching is doing, and whether TMDB is configured at all.
   getMetadataHealth: async (): Promise<MetadataHealth> =>
     (await ask({ route: ROUTES.getServerHealth })).metadata,
 
-  /** The server's open health answer, its own id among it (left out by an older server). */
+  // The server's open health answer, its own id among it (left out by an older server).
   getServerHealth: (): Promise<ServerHealth> => ask({ route: ROUTES.getServerHealth }),
 })

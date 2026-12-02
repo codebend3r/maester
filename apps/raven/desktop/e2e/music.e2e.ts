@@ -56,24 +56,24 @@ const PAUSE_SETTLE_MS = 500
 
 type BarsProps = { page: Page }
 
-/** The page's words and marks the test finds the bar by: `NOW_PLAYING_BAR_COPY.miniPlayer`, its Pause and `EQUALIZER_MARK`. */
+// The page's words and marks the test finds the bar by: `NOW_PLAYING_BAR_COPY.miniPlayer`, its Pause and `EQUALIZER_MARK`.
 const BAR_FINDERS = {
   miniPlayer: 'Mini-player',
   pause: 'Pause',
   equalizer: '[data-equalizer] > span',
 } as const
 
-/** The mini-player's equalizer bars, low to high. */
+// The mini-player's equalizer bars, low to high.
 const barsOf = ({ page }: BarsProps) =>
   page.getByRole('region', { name: BAR_FINDERS.miniPlayer }).locator(BAR_FINDERS.equalizer)
 
-/** Each bar's drawn height in pixels, now. */
+// Each bar's drawn height in pixels, now.
 const barHeights = ({ page }: BarsProps): Promise<number[]> =>
   barsOf({ page }).evaluateAll((bars) => bars.map((bar) => bar.getBoundingClientRect().height))
 
 type SampleBarsProps = { page: Page; remaining: number; taken: readonly string[] }
 
-/** The bars' heights `remaining` times, `BAR_SAMPLE_MS` apart, each as one string. */
+// The bars' heights `remaining` times, `BAR_SAMPLE_MS` apart, each as one string.
 const sampleBars = async ({ page, remaining, taken }: SampleBarsProps): Promise<string[]> => {
   if (remaining === 0) return [...taken]
   const heights = await barHeights({ page })

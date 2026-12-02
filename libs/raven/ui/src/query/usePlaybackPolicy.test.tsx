@@ -12,7 +12,7 @@ const STATE: PlaybackSettingsState = {
   effective: { encoder: ENCODER_KINDS.software, tonemapAvailable: true },
 }
 
-/** The hook over queries whose settings answer with `body`. */
+// The hook over queries whose settings answer with `body`.
 const policyFor = (body: unknown) => {
   const { api } = recordingApi({ body })
   const queries = ravenQueriesFor(api)

@@ -47,7 +47,7 @@ export const BUG_REPORTS_COPY = {
   },
 } as const
 
-/** What each status of a report is called. */
+// What each status of a report is called.
 export const BUG_REPORT_STATUS_COPY = {
   [BUG_REPORT_STATUSES.new]: 'New',
   [BUG_REPORT_STATUSES.investigating]: 'Investigating',
@@ -55,20 +55,20 @@ export const BUG_REPORT_STATUS_COPY = {
   [BUG_REPORT_STATUSES.wontFix]: "Won't fix",
 } as const
 
-/** What each way of playing a file is called in a report. */
+// What each way of playing a file is called in a report.
 export const BUG_REPORT_MODE_COPY = {
   [PLAYBACK_MODES.direct]: 'Direct play',
   [PLAYBACK_MODES.remux]: 'Remux',
   [PLAYBACK_MODES.transcode]: 'Transcode',
 } as const
 
-/** What each tab of the page is called. */
+// What each tab of the page is called.
 export const BUG_REPORT_TAB_COPY = {
   [REPORT_TABS.current]: 'Current',
   [REPORT_TABS.archived]: 'Archived',
 } as const
 
-/** What an empty tab says. */
+// What an empty tab says.
 export const BUG_REPORT_EMPTY_COPY = {
   [REPORT_TABS.current]: 'Nothing has been reported',
   [REPORT_TABS.archived]: 'Nothing has been archived',

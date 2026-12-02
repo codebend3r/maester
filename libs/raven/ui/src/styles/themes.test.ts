@@ -6,7 +6,7 @@ import { DEFAULT_THEME, THEMES, parseThemes, parseTokens } from '@raven/core'
 const globals = readFileSync(join(import.meta.dir, 'globals.scss'), 'utf8')
 const themes = readFileSync(join(import.meta.dir, 'themes.scss'), 'utf8')
 
-/** The declarations in a theme's block of themes.scss, by name. */
+// The declarations in a theme's block of themes.scss, by name.
 const themeBlock = (id: string): Map<string, string> => {
   const start = themes.indexOf(`[data-theme='${id}'] {`)
   if (start === -1) return new Map()

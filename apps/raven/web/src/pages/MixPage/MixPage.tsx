@@ -26,7 +26,7 @@ import styles from '@/pages/MixPage/MixPage.module.scss'
 
 type MixTrackControlsProps = TrailProps
 
-/** A mix's row: Start radio from its track. */
+// A mix's row: Start radio from its track.
 const MixTrackControls = ({ track }: MixTrackControlsProps) => (
   <StartRadio
     seed={{ kind: RADIO_SEED_KINDS.track, id: track.id }}
@@ -37,7 +37,7 @@ const MixTrackControls = ({ track }: MixTrackControlsProps) => (
 
 type MixViewProps = { details: MixDetails }
 
-/** The page once its mix is known: its covers, name and length, Play and Shuffle, then its tracks. */
+// The page once its mix is known: its covers, name and length, Play and Shuffle, then its tracks.
 const MixView = ({ details }: MixViewProps) => {
   const titleId = useId()
   const links = useMusicLinks()
@@ -99,13 +99,13 @@ const MixSkeleton = () => (
   </>
 )
 
-/** The mix kind the address names, or null for anything else: the address is the viewer's to type. */
+// The mix kind the address names, or null for anything else: the address is the viewer's to type.
 const useRouteMix = (): MixKind | null => {
   const id = useParams().id
   return isMixKind(id) ? id : null
 }
 
-/** `/music/mixes/:id`: one of today's mixes, played as a queue whose source is the mix. */
+// `/music/mixes/:id`: one of today's mixes, played as a queue whose source is the mix.
 export const MixPage = () => {
   const kind = useRouteMix()
   const mix = useQuery(mixQuery(kind))

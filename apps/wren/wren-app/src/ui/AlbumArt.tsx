@@ -24,11 +24,11 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 }))
 
 export type AlbumArtProps = {
-  /** The server's cover, or null for an album that has none. */
+  // The server's cover, or null for an album that has none.
   cover: Cover | null
   size: number
   radius?: number
-  /** Whether it is a page's large cover, lifted off the ground on a soft shadow. */
+  // Whether it is a page's large cover, lifted off the ground on a soft shadow.
   isRaised?: boolean
 }
 

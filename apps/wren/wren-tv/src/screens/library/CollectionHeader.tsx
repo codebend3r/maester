@@ -14,10 +14,10 @@ const useStyles = themedStyles(() => ({
 
 type CollectionHeaderProps = {
   title: string
-  /** How many the list holds, "1,980 albums", or null until it is known. */
+  // How many the list holds, "1,980 albums", or null until it is known.
   count: string | null
   search?: CollectionSearch
-  /** The page's controls after the search: Sort, Cover size, Play and Shuffle, New playlist. */
+  // The page's controls after the search: Sort, Cover size, Play and Shuffle, New playlist.
   children?: ReactNode
 }
 

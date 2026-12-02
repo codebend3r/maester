@@ -22,25 +22,25 @@ import { APP_ICONS } from '@/theme/icons'
 import { translucent } from '@/theme/translucent'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 
-/** How opaque the button's plate is: enough to find, little enough to see the page through. */
+// How opaque the button's plate is: enough to find, little enough to see the page through.
 const PLATE_ALPHA = 0.6
 
-/** How far below its place the button starts as it comes in, in points. */
+// How far below its place the button starts as it comes in, in points.
 const RISE = SIZES.space8
 
-/** How often a scrolling page says where it is, in milliseconds: once a frame. */
+// How often a scrolling page says where it is, in milliseconds: once a frame.
 export const SCROLL_EVERY_MS = 16
 
-/** The button, once it has gone, has nothing left to do. */
+// The button, once it has gone, has nothing left to do.
 const onGone = () => {}
 
 type ScrollHome = {
-  /** Whether the page has left its top behind. */
+  // Whether the page has left its top behind.
   isAway: boolean
   onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void
 }
 
-/** Follows a page's scroll, to know when its top, and the header's buttons, are out of reach. */
+// Follows a page's scroll, to know when its top, and the header's buttons, are out of reach.
 export const useScrollHome = (): ScrollHome => {
   const [isAway, setAway] = useState(false)
   return {
@@ -51,7 +51,7 @@ export const useScrollHome = (): ScrollHome => {
 
 type ScrollHomeButtonProps = {
   isAway: boolean
-  /** Takes the page back to its top. */
+  // Takes the page back to its top.
   onPress: () => void
 }
 

@@ -7,7 +7,7 @@ import { GroupedList } from '@/ui/GroupedList/GroupedList'
 import { NAVIGATION_ROW_VARIANTS, NavigationRow } from '@/ui/NavigationRow/NavigationRow'
 import styles from '@/screens/Settings/AboutGroup.module.scss'
 
-/** The fonts' copyright and their licence, the Open Font License's notice. */
+// The fonts' copyright and their licence, the Open Font License's notice.
 function LicenseNotices() {
   return (
     <div className={styles.notices}>
@@ -22,7 +22,7 @@ function LicenseNotices() {
   )
 }
 
-/** Which Wren this is, and the licences of what it is set in. */
+// Which Wren this is, and the licences of what it is set in.
 export function AboutGroup() {
   const [isShowingLicenses, setIsShowingLicenses] = useState(false)
   return (

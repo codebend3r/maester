@@ -6,7 +6,7 @@ import { ABORTED, OUTCOMES, type Outcome } from '@/browserDownloads/outcomes'
 import type { DownloadServer } from '@/browserDownloads/server'
 import { VARIANT_OF } from '@/browserDownloads/ways'
 
-/** How often the server is asked how far along its copy is. */
+// How often the server is asked how far along its copy is.
 export const PREPARE_POLL_MS = 2000
 
 type PrepareCopyProps = {
@@ -14,9 +14,9 @@ type PrepareCopyProps = {
   clock: DownloadClock
   entry: Pick<BrowserEntry, 'mediaId' | 'way'>
   signal: AbortSignal
-  /** Hears how far along the copy is, from 0 to 1, and null once the wait is over. */
+  // Hears how far along the copy is, from 0 to 1, and null once the wait is over.
   onProgress: (progress: number | null) => void
-  /** Hears the copy's size once it is ready; until then the entry held the original's. */
+  // Hears the copy's size once it is ready; until then the entry held the original's.
   onSize: (size: number) => void
 }
 

@@ -27,7 +27,7 @@ const OWN_COLUMNS: readonly Column[] = [
   COLUMNS.reach,
 ]
 
-/** The columns that fold away as the table narrows, so their headers fold with them. */
+// The columns that fold away as the table narrows, so their headers fold with them.
 const HEAD_CLASSES: Partial<Record<Column, string>> = {
   [COLUMNS.from]: styles.from,
   [COLUMNS.library]: styles.library,
@@ -74,7 +74,7 @@ const AlbumRunRow = ({ run, span }: AlbumRunRowProps) => (
 
 type PlayHistoryTableProps = {
   entries: readonly PlayHistoryEntry[]
-  /** The account column's names; null for an account's own history, which has no such column. */
+  // The account column's names; null for an account's own history, which has no such column.
   nameOf: AccountName | null
 }
 

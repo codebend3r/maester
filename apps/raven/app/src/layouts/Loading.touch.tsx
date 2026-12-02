@@ -6,10 +6,10 @@ import { LoadingLayer, LoadingMark } from '@/layouts/LoadingMark'
 import { TouchNav } from '@/layouts/TouchNav'
 import { SIZES } from '@/theme/appTheme'
 
-/** The mark's size under the thumb. */
+// The mark's size under the thumb.
 const MARK = { gap: SIZES.space4, markWidth: SIZES.space6 * 2 } as const
 
-/** The loading screen under the thumb, with the header at the top while a page opens. */
+// The loading screen under the thumb, with the header at the top while a page opens.
 const Loading = ({ label, onBack, isHome = false }: LoadingProps) => {
   const insets = useSafeAreaInsets()
   return (
@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
 
 export const touchLoading: LoadingKit = { Loading }
 
-/** A page's cards on their way under the thumb: the loading screen's mark, dead centre, under the page's header. */
+// A page's cards on their way under the thumb: the loading screen's mark, dead centre, under the page's header.
 export const TouchLoadingLayer = ({ label }: LoadingLayerProps) => (
   <LoadingLayer {...MARK} label={label} />
 )

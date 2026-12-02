@@ -1,7 +1,7 @@
-/** The longest name a person may give a server, in code points. */
+// The longest name a person may give a server, in code points.
 export const NAME_MAX = 80
 
-/*
+/**
  * Control and format characters: a bidi control can reorder what is shown around it, and a
  * zero width space hides between letters. The joiners (ZWNJ, ZWJ) and the tag characters
  * stay: Persian spelling and emoji sequences, subdivision flags among them, need them, and
@@ -11,13 +11,13 @@ const HIDDEN = /(?!\u200c|\u200d|[\u{E0020}-\u{E007F}])[\p{Cc}\p{Cf}]/u
 const HIDDEN_ALL = /(?!\u200c|\u200d|[\u{E0020}-\u{E007F}])[\p{Cc}\p{Cf}]/gu
 const WHITESPACE = /\s+/gu
 
-/** Text from outside tidied for showing: whitespace collapsed, hidden characters dropped, trimmed. */
+// Text from outside tidied for showing: whitespace collapsed, hidden characters dropped, trimmed.
 const tidy = (text: string): string =>
   text.replace(WHITESPACE, ' ').replace(HIDDEN_ALL, '').replace(WHITESPACE, ' ').trim()
 
 type TidyTextProps = { text: string; max: number }
 
-/** `text` tidied and cut to `max` code points, so a cut never splits a surrogate pair. */
+// `text` tidied and cut to `max` code points, so a cut never splits a surrogate pair.
 export const tidyText = ({ text, max }: TidyTextProps): string =>
   Array.from(tidy(text)).slice(0, max).join('').trim()
 

@@ -7,7 +7,7 @@ import { useToneStyles, useTvFormStyles } from '@/layouts/formStyles'
 import { Text } from '@/layouts/Text'
 import { TV_SIZES } from '@/theme/tvSizes'
 
-/** The TV form's button, which sign-in's code panel wears too; the step's first takes the remote. */
+// The TV form's button, which sign-in's code panel wears too; the step's first takes the remote.
 export const FormButton = ({
   label,
   onPress,

@@ -11,21 +11,21 @@ import { PROFILE_COPY } from '@/pages/SettingsPage/profileCopy'
 import settings from '@/pages/SettingsPage/SettingsPage.module.scss'
 import styles from '@/pages/SettingsPage/ProfileSection.module.scss'
 
-/** What the file picker offers: any image the browser can read, which is then made small. */
+// What the file picker offers: any image the browser can read, which is then made small.
 const PICTURE_FILES = 'image/*'
 
 const PROBLEM = classNames([settings.error, styles.message])
 
-/** A chosen file the browser could not make into a picture small enough to keep. */
+// A chosen file the browser could not make into a picture small enough to keep.
 class UnreadablePicture extends Error {}
 
 type SetProfileProps<T> = {
   keeping: AccountKeeping
-  /** Writes the change `T` stands for, answering the profile as the database kept it. */
+  // Writes the change `T` stands for, answering the profile as the database kept it.
   write: (change: T) => Promise<Profile>
 }
 
-/** Writes part of the profile and keeps what the database answered, so every face of it redraws. */
+// Writes part of the profile and keeps what the database answered, so every face of it redraws.
 const useSetProfile = <T,>({ keeping, write }: SetProfileProps<T>) => {
   const queryClient = useQueryClient()
   return useMutation({
@@ -34,7 +34,7 @@ const useSetProfile = <T,>({ keeping, write }: SetProfileProps<T>) => {
   })
 }
 
-/** A refused save in the app's words: a file that is no picture, a username already taken, or the database's own. */
+// A refused save in the app's words: a file that is no picture, a username already taken, or the database's own.
 const failureOf = (error: Error): string => {
   if (error instanceof UnreadablePicture) return PROFILE_COPY.badPicture
   if (isUsernameTaken(error)) return PROFILE_COPY.taken
@@ -180,7 +180,7 @@ const UsernameEditor = ({ keeping, profile }: UsernameEditorProps) => {
 
 type ProfileEditorProps = { keeping: AccountKeeping; email: string }
 
-/** The two parts of the profile, once it is read, so the username field starts from what is kept. */
+// The two parts of the profile, once it is read, so the username field starts from what is kept.
 const ProfileEditor = ({ keeping, email }: ProfileEditorProps) => {
   const profile = useQuery(profileQuery(keeping)).data
   return (

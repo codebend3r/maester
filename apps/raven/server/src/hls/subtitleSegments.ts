@@ -11,7 +11,7 @@ import {
 } from '@raven/core'
 import type { SegmentPlan } from '@/hls/segmentPlan'
 
-/** The 90 kHz clock of MPEG-TS, which a WebVTT segment's `X-TIMESTAMP-MAP` ties its cues to. */
+// The 90 kHz clock of MPEG-TS, which a WebVTT segment's `X-TIMESTAMP-MAP` ties its cues to.
 const MPEG_TS_HZ = 90_000
 
 type Span = { from: number; to: number }

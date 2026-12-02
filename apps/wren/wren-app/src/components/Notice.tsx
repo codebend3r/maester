@@ -9,7 +9,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type NoticeProps = { text: string }
 
-/** What a page says in place of what it lists: that it is loading, empty, or could not be read. */
+// What a page says in place of what it lists: that it is loading, empty, or could not be read.
 export function Notice({ text }: NoticeProps) {
   const styles = useStyles()
   return (

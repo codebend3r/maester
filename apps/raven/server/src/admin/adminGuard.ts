@@ -16,7 +16,7 @@ import type { MarkTargets, RouteMark } from '@/routeMarks'
 
 const AUDIENCE = Symbol('AUDIENCE')
 
-/** Who a route is for: the admin alone, or anyone watching. */
+// Who a route is for: the admin alone, or anyone watching.
 export const AUDIENCES = { admin: 'admin', viewers: 'viewers' } as const
 
 export type Audience = (typeof AUDIENCES)[keyof typeof AUDIENCES]
@@ -34,12 +34,12 @@ const markAudience = (audience: Audience) => SetMetadata(AUDIENCE, audience)
  */
 export const AdminOnly = () => markAudience(AUDIENCES.admin)
 
-/** Marks a route that is not a GET, yet stays open with the admin lock on. */
+// Marks a route that is not a GET, yet stays open with the admin lock on.
 export const ForViewers = () => markAudience(AUDIENCES.viewers)
 
 const decorators = new Reflector()
 
-/** A route's audience, else its controller's, read the same by the guard and the route inventory. */
+// A route's audience, else its controller's, read the same by the guard and the route inventory.
 export const audienceOf = (targets: MarkTargets): Audience | null => {
   const audience: unknown = decorators.getAllAndOverride(AUDIENCE, targets)
   return isAudience(audience) ? audience : null

@@ -25,21 +25,21 @@ import { DailyBudget } from '@/metadata/dailyBudget'
 
 const API = 'https://api.mdblist.com'
 
-/** The header MDBList counts the day's calls left in. */
+// The header MDBList counts the day's calls left in.
 const MDBLIST_HEADERS = { remaining: 'x-ratelimit-remaining' } as const
 
 const TIMEOUT_MS = 10_000
 
-/** How often a 429 is waited out before the call gives up. */
+// How often a 429 is waited out before the call gives up.
 const RETRIES = 3
 
-/** What MDBList says when the day's calls are spent, as against a burst that only needs a pause. */
+// What MDBList says when the day's calls are spent, as against a burst that only needs a pause.
 const DAILY_LIMIT_ERROR = 'Daily API limit exceeded!'
 
-/** The longest wait a burst's 429 asks for: past MDBList's 5-minute window, the day is spent. */
+// The longest wait a burst's 429 asks for: past MDBList's 5-minute window, the day is spent.
 const BURST_WAIT_SECONDS = 300
 
-/*
+/**
  * The URL, a rating's fields and how an unknown title answers are unconfirmed
  * until checked with a key; they live in the next four helpers alone.
  */
@@ -61,17 +61,17 @@ const mdblistUrl = ({ type, tmdbId, key }: MdblistUrlProps): string =>
 const ratingsIn = (body: unknown): unknown[] | null =>
   isRecord(body) && Array.isArray(body.ratings) ? body.ratings : null
 
-/** Whether an answer says MDBList has nothing on the title: a 404, and nothing else. */
+// Whether an answer says MDBList has nothing on the title: a 404, and nothing else.
 const isUnknownTitle = (status: number): boolean => status === 404
 
-/** MDBList's names for each source we keep. Its `score` is 0 to 100 whatever the source counts in. */
+// MDBList's names for each source we keep. Its `score` is 0 to 100 whatever the source counts in.
 const SOURCES = new Map<string, ExternalScore['source']>([
   ['imdb', RATING_SOURCES.imdb],
   ['tomatoes', RATING_SOURCES.rottenTomatoes],
   ['metacritic', RATING_SOURCES.metacritic],
 ])
 
-/** The scores in an MDBList answer, each brought to a mark out of 10. */
+// The scores in an MDBList answer, each brought to a mark out of 10.
 export const parseMdblistRatings = (body: unknown): ExternalScore[] =>
   (ratingsIn(body) ?? []).flatMap((entry): ExternalScore[] => {
     if (!isRecord(entry) || !isString(entry.source) || !isNumber(entry.score)) return []
@@ -86,7 +86,7 @@ export const parseMdblistRatings = (body: unknown): ExternalScore[] =>
     ]
   })
 
-/** A header's whole number of zero or more, or null when it is missing or reads otherwise. */
+// A header's whole number of zero or more, or null when it is missing or reads otherwise.
 const wholeHeader = (header: string | null): number | null => {
   // Number(null) and Number('') are 0, which would read as a real count.
   if (header == null || header.trim() === '') return null
@@ -94,7 +94,7 @@ const wholeHeader = (header: string | null): number | null => {
   return Number.isInteger(value) && value >= 0 ? value : null
 }
 
-/** Seconds from a `Retry-After` header, capped so a strange answer cannot stall a pass for long. */
+// Seconds from a `Retry-After` header, capped so a strange answer cannot stall a pass for long.
 const retryAfterMs = (header: string | null): number =>
   Math.min(wholeHeader(header) ?? 1, 30) * 1000
 
@@ -111,7 +111,7 @@ const isDaySpent = ({ body, headers }: IsDaySpentProps): boolean =>
 
 type MdblistClientNoteReportedProps = { headers: Headers; atCall: number }
 
-/** The calls left MDBList last reported on `day`, as of the call numbered `atCall`. */
+// The calls left MDBList last reported on `day`, as of the call numbered `atCall`.
 type ReportedLeft = { day: string; left: number; atCall: number }
 
 /**
@@ -129,7 +129,7 @@ export class MdblistClient implements ScoreSource {
   readonly provider = SCORE_PROVIDERS.mdblist
   private readonly limit = createRateLimit({ perSecond: 3, inFlight: 2 })
   private readonly budget: DailyBudget
-  /** The calls left MDBList last reported, so the calls made since are taken off it. */
+  // The calls left MDBList last reported, so the calls made since are taken off it.
   private reported: ReportedLeft | null = null
   private readonly status: { error: string | null; refused: boolean } = {
     error: null,
@@ -143,7 +143,7 @@ export class MdblistClient implements ScoreSource {
     this.budget = new DailyBudget({ limit: config.mdblistDailyLimit })
   }
 
-  /** What MDBList last reported, while it is of today. */
+  // What MDBList last reported, while it is of today.
   private reportedToday(): ReportedLeft | null {
     const { reported } = this
     return reported !== null && reported.day === this.budget.day() ? reported : null
@@ -157,7 +157,7 @@ export class MdblistClient implements ScoreSource {
     return this.config.mdblistApiKey != null && !this.status.refused
   }
 
-  /** Today's calls left: the configured limit's, or fewer when MDBList last said so. */
+  // Today's calls left: the configured limit's, or fewer when MDBList last said so.
   remaining(): number {
     const used = this.budget.used()
     const reported = this.reportedToday()
@@ -166,7 +166,7 @@ export class MdblistClient implements ScoreSource {
     return Math.max(0, Math.min(byLimit, byMdblist))
   }
 
-  /** Notes the calls left that an answer to call `atCall` reports, unless a later call's is known. */
+  // Notes the calls left that an answer to call `atCall` reports, unless a later call's is known.
   private noteReported({ headers, atCall }: MdblistClientNoteReportedProps): void {
     const left = wholeHeader(headers.get(MDBLIST_HEADERS.remaining))
     const reported = this.reportedToday()
@@ -179,7 +179,7 @@ export class MdblistClient implements ScoreSource {
     return this.status.error == null ? METADATA_SERVICE_STATES.ok : METADATA_SERVICE_STATES.failing
   }
 
-  /** The scores MDBList has for a TMDB id; `SCORE_ANSWERS.unknown` when it knows nothing of it. */
+  // The scores MDBList has for a TMDB id; `SCORE_ANSWERS.unknown` when it knows nothing of it.
   async lookUp({ type, tmdbId }: ScoreTitle): Promise<ScoreAnswer> {
     const key = this.config.mdblistApiKey
     if (key == null || !this.enabled()) throw new Error('MDBList is not available right now.')

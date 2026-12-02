@@ -10,7 +10,7 @@ import type { Picture } from '@/queries/cards'
 import { TV_SIZES } from '@/theme/tvSizes'
 import { themedStyles } from '@/theme/useTheme'
 
-/** How much of a cover the equalizer's skyline takes along its foot. */
+// How much of a cover the equalizer's skyline takes along its foot.
 const BAND_SHARE = 0.31
 
 type PlayingCoverProps = {

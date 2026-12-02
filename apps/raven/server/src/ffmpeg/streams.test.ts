@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseStreams } from '@/ffmpeg/streams'
 
-/** ffprobe's `side_data_list` entry for a Dolby Vision profile 5 stream. */
+// ffprobe's `side_data_list` entry for a Dolby Vision profile 5 stream.
 const DV5_RECORD = {
   side_data_type: 'DOVI configuration record',
   dv_version_major: 1,

@@ -1,4 +1,4 @@
-/*
+/**
  * How AVPlayer is started on the spot to resume from, on iPhone, iPad and Apple TV. `react-native-video` 6.19.3's own
  * `startPosition` runs, once the item is ready, `setSeek` (which pauses the player and resumes
  * it only when the seek lands) and then, before it has landed, `applyModifiers`, which asks
@@ -8,14 +8,14 @@
  * only when that seek has landed.
  */
 
-/** How long a resume seek may take to report before the video plays anyway. */
+// How long a resume seek may take to report before the video plays anyway.
 export const SEEK_GRACE_MS = 3_000
 
 export const START_PHASES = { seeking: 'seeking', started: 'started' } as const
 
 type StartPhase = (typeof START_PHASES)[keyof typeof START_PHASES]
 
-/** Which attempt has loaded, and whether its resume seek has landed; attempts only count up. */
+// Which attempt has loaded, and whether its resume seek has landed; attempts only count up.
 export type StartState = { attempt: number; phase: StartPhase } | null
 
 export const START_EVENTS = { loaded: 'loaded', landed: 'landed' } as const
@@ -46,10 +46,10 @@ export const startReducer = (state: StartState, event: StartEvent): StartState =
 
 type IsStartedProps = { state: StartState; attempt: number | null }
 
-/** Whether `attempt`'s video has loaded and its resume seek has landed, so it may play. */
+// Whether `attempt`'s video has loaded and its resume seek has landed, so it may play.
 export const isStartedOf = ({ state, attempt }: IsStartedProps): boolean =>
   state !== null && state.attempt === attempt && state.phase === START_PHASES.started
 
-/** Whether the latest video to load is waiting on its resume seek. */
+// Whether the latest video to load is waiting on its resume seek.
 export const isHeldOf = (state: StartState): boolean =>
   state !== null && state.phase === START_PHASES.seeking

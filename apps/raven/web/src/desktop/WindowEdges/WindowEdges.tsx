@@ -25,7 +25,7 @@ const EDGES = [
 
 const PRIMARY_BUTTON = 0
 
-/** The page draws the resize border itself. */
+// The page draws the resize border itself.
 const DrawnEdges = () => {
   const { client } = useDesktop()
 
@@ -67,7 +67,7 @@ const DrawnEdges = () => {
   )
 }
 
-/** The system draws the window's frame, resize border included. */
+// The system draws the window's frame, resize border included.
 const SystemEdges = () => null
 
 const EDGES_BY_CHROME = {

@@ -26,10 +26,10 @@ const useStyles = themedStyles(({ colors }) => ({
 
 type SheetProps = {
   title: string
-  /** A quiet line under the title: the song's artists. */
+  // A quiet line under the title: the song's artists.
   line?: string | null
   isOpen: boolean
-  /** Back on Android TV and Menu on Apple TV close it, as a press of a choice usually does. */
+  // Back on Android TV and Menu on Apple TV close it, as a press of a choice usually does.
   onClose: () => void
   children: ReactNode
 }

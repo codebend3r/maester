@@ -18,7 +18,7 @@ import { renderQueryHook } from '@/test/renderQueryHook'
 const { api } = recordingApi({ body: null })
 const { useMediaMutations } = mediaMutationsFor({ api })
 
-/** The tabs beside library 2's listing, every one of them showing the video's menu, each as it is cached with nothing in it. */
+// The tabs beside library 2's listing, every one of them showing the video's menu, each as it is cached with nothing in it.
 const TABS: ReadonlyArray<readonly [QueryKey, unknown]> = [
   [queryKeys.inProgress(2), []],
   [queryKeys.unmatched(2), []],
@@ -30,7 +30,7 @@ const TABS: ReadonlyArray<readonly [QueryKey, unknown]> = [
 
 type SetUpProps = { media?: MediaItem }
 
-/** The hook for video 7 of library 2, its library's tabs already cached. */
+// The hook for video 7 of library 2, its library's tabs already cached.
 const setUp = ({ media = mediaItem() }: SetUpProps = {}) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   TABS.forEach(([key, empty]) => client.setQueryData(key, empty))
@@ -60,7 +60,7 @@ describe('useMediaMutations', () => {
     await waitFor(() => expect(TABS.filter(([key]) => !isStale(key))).toEqual([]))
   })
 
-  /** Library 2's listing, sorted by title. */
+  // Library 2's listing, sorted by title.
   const LISTING = queryKeys.media({ libraryId: 2, search: '', sort: MEDIA_SORTS.title, seed: 0 })
 
   it('marks the video a favourite wherever it is cached, before the server answers', async () => {

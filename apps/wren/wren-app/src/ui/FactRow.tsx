@@ -5,9 +5,9 @@ import { NAVIGATION_ROW_VARIANTS, RowBody, useRowStyles } from '@/ui/NavigationR
 
 type FactRowProps = {
   label: string
-  /** Its lead; left out, the label starts the row. */
+  // Its lead; left out, the label starts the row.
   icon?: WrenIconName
-  /** What the row says of its label: the version. */
+  // What the row says of its label: the version.
   value: string
 }
 

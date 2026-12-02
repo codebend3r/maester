@@ -77,7 +77,7 @@ const entryFor = ({ track, album }: EntryForProps): DownloadEntry => ({
   queueStamp: 1,
 })
 
-/** OK Computer's first two tracks downloaded from its page, and Airbag again in the Mixtape. */
+// OK Computer's first two tracks downloaded from its page, and Airbag again in the Mixtape.
 const DOWNLOADED = {
   entries: {
     [keyOf(AIRBAG.id)]: entryFor({ track: AIRBAG, album: OK_COMPUTER }),

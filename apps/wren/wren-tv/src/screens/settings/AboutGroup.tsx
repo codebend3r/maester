@@ -15,7 +15,7 @@ const useStyles = themedStyles(({ colors }) => ({
   notice: { ...TYPE.meta, color: colors.text2 },
 }))
 
-/** Which Wren this is, and the licences of what it is set in. */
+// Which Wren this is, and the licences of what it is set in.
 export function AboutGroup() {
   const styles = useStyles()
   const [isShowingLicenses, setIsShowingLicenses] = useState(false)

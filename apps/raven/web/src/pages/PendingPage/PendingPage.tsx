@@ -16,14 +16,14 @@ const ANSWERS = [
   AUTH_REFUSALS.signedOut,
 ]
 
-/** The states this page has words for: every account the gate sends here. */
+// The states this page has words for: every account the gate sends here.
 const WAITING_KINDS = [ACCESS_KINDS.pending, ACCESS_KINDS.revoked, ACCESS_KINDS.suspended] as const
 type WaitingKind = (typeof WAITING_KINDS)[number]
 
 const isWaiting = (kind: AccessKind): kind is WaitingKind =>
   WAITING_KINDS.some((waiting) => waiting === kind)
 
-/** Whether the server answered, even if the answer was no: only a failure to get one is a failed check. */
+// Whether the server answered, even if the answer was no: only a failure to get one is a failed check.
 const isAnswer = (error: Error | null): boolean =>
   error instanceof ApiError && ANSWERS.some((reason) => reason === error.refusal?.reason)
 

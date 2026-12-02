@@ -1,7 +1,7 @@
 import type { EpisodeSummary, ItemDetails, MediaItem, SeasonSummary } from '@raven/core'
 import { itemDetails, itemSummary, mediaItem } from '@/test/fixtures'
 
-/** Season 1 as a card: its poster stands for its episodes. */
+// Season 1 as a card: its poster stands for its episodes.
 export const SEASON_ONE_CARD = itemSummary({
   id: 5,
   type: 'season',
@@ -12,7 +12,7 @@ export const SEASON_ONE_CARD = itemSummary({
   posterVersion: 'p5',
 })
 
-/** Season 1 as its show's page lists it. */
+// Season 1 as its show's page lists it.
 export const SEASON_ONE_SUMMARY: SeasonSummary = {
   ...SEASON_ONE_CARD,
   type: 'season',
@@ -21,7 +21,7 @@ export const SEASON_ONE_SUMMARY: SeasonSummary = {
   runtime: null,
 }
 
-/** A show, its first season and two episodes, as the item routes would answer. */
+// A show, its first season and two episodes, as the item routes would answer.
 export const SEVERANCE: ItemDetails = itemDetails({
   ...itemSummary({ id: 4, type: 'show', title: 'Severance', year: 2022, posterVersion: 's4' }),
   tmdbId: '95396',
@@ -78,7 +78,7 @@ export const EPISODE_TWO = mediaItem({
   }),
 })
 
-/** An episode as its season's page lists it: its row, and the file Play starts. */
+// An episode as its season's page lists it: its row, and the file Play starts.
 const episodeRow = (media: MediaItem): EpisodeSummary => ({
   ...(media.item ?? itemSummary()),
   type: 'episode',

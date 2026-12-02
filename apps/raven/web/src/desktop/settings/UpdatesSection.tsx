@@ -20,7 +20,7 @@ import { ToggleChoice } from '@/pages/SettingsPage/ToggleChoice'
 
 type CheckedLineProps = Pick<UpdateStatus, 'current' | 'checkedAt'>
 
-/** The running version, and when its release check last ran. */
+// The running version, and when its release check last ran.
 const checkedLine = ({ current, checkedAt }: CheckedLineProps): string => {
   const checked =
     checkedAt === null
@@ -34,7 +34,7 @@ type ResultsOfProps = {
   hasJustChecked: boolean
 }
 
-/** The result lines a status holds; "newest" only from a check this visit just ran. */
+// The result lines a status holds; "newest" only from a check this visit just ran.
 const resultsOf = ({ status, hasJustChecked }: ResultsOfProps): string[] => {
   const newer = status.latest === null ? [] : [UPDATE_WORDS.newer(status.latest)]
   const failed = status.problem === null ? [] : [`${UPDATE_WORDS.failed} ${status.problem}`]
@@ -49,7 +49,7 @@ type UpdateRequest = Extract<
   { type: typeof DESKTOP_REQUESTS.setUpdateCheck | typeof DESKTOP_REQUESTS.checkForUpdates }
 >
 
-/** The release check: the daily switch, the running version, and what the last check found. */
+// The release check: the daily switch, the running version, and what the last check found.
 export const UpdatesSection = () => {
   const { client } = useDesktop()
   const queryClient = useQueryClient()
@@ -81,7 +81,7 @@ export const UpdatesSection = () => {
     fallback: string
   }
 
-  /** Sends `request` and keeps the status main answers with; false when it answered otherwise. */
+  // Sends `request` and keeps the status main answers with; false when it answered otherwise.
   const send = async ({ request, fallback }: SendProps): Promise<boolean> => {
     setRefusal('')
     const reply = await client.request(request)

@@ -26,7 +26,7 @@ const LoadingNotice = ({ text }: NoticeBodyProps) => (
 
 const WordsNotice = ({ text }: NoticeBodyProps) => <Notice text={text} />
 
-/** What a page with nothing to show says: the loading mark while it is read, else its words. */
+// What a page with nothing to show says: the loading mark while it is read, else its words.
 const NOTICE_VIEWS = {
   [NOTICE_KEYS.loading]: LoadingNotice,
   [NOTICE_KEYS.words]: WordsNotice,
@@ -34,7 +34,7 @@ const NOTICE_VIEWS = {
 
 type DetailNoticeProps = { text: string; isLoading: boolean }
 
-/** A page that has nothing to show yet, or will not: what it says, and the way back. */
+// A page that has nothing to show yet, or will not: what it says, and the way back.
 function DetailNotice({ text, isLoading }: DetailNoticeProps) {
   const Body = NOTICE_VIEWS[isLoading ? NOTICE_KEYS.loading : NOTICE_KEYS.words]
   return (
@@ -46,7 +46,7 @@ function DetailNotice({ text, isLoading }: DetailNoticeProps) {
 }
 
 type DetailReadyProps = {
-  /** The page itself, drawn once it is read. */
+  // The page itself, drawn once it is read.
   render: () => ReactNode
 }
 
@@ -61,13 +61,13 @@ type DetailViewsProps = {
   [DETAIL_VIEW_KEYS.ready]: DetailReadyProps
 }
 
-/** What a page reading one thing draws: what it says while it has nothing to show, else itself. */
+// What a page reading one thing draws: what it says while it has nothing to show, else itself.
 const DETAIL_VIEWS = {
   [DETAIL_VIEW_KEYS.pending]: DetailNotice,
   [DETAIL_VIEW_KEYS.ready]: DetailReady,
 } as const satisfies ViewsOf<DetailViewsProps>
 
-/** What a page says while it has nothing of its own to show. */
+// What a page says while it has nothing of its own to show.
 type DetailCopy = Parameters<typeof detailNoticeOf>[0]['copy']
 
 type DetailViewOfProps<T> = {
@@ -94,7 +94,7 @@ const detailViewOf = <T,>({
 }
 
 type DetailRouteProps<T, Key extends QueryKey> = Pick<DetailViewOfProps<T>, 'copy' | 'children'> & {
-  /** The query for the thing the address names by `id`, which is null when it names none. */
+  // The query for the thing the address names by `id`, which is null when it names none.
   queryOf: (id: number | null) => UseQueryOptions<T, Error, T, Key>
 }
 

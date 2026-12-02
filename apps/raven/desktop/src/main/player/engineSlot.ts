@@ -2,7 +2,7 @@ import { type AudioEvent, isEngineStopEvent, type PlayerEvent } from '@raven/cor
 import { ENGINE_STATUSES, type EngineWords, type OpenedEngine } from '@/main/player/engine'
 import { messageOf } from '@/shared/messageOf'
 
-/** An engine's status once it opened is the slot's state too. */
+// An engine's status once it opened is the slot's state too.
 const SLOT_STATES = {
   idle: 'idle',
   opening: 'opening',
@@ -13,7 +13,7 @@ const SLOT_STATES = {
 } as const
 type SlotState = (typeof SLOT_STATES)[keyof typeof SLOT_STATES]
 
-/** What a watched service shows the slot: its events, and whether its mpv already stopped. */
+// What a watched service shows the slot: its events, and whether its mpv already stopped.
 export type WatchedService<E extends PlayerEvent | AudioEvent> = {
   subscribe: (listener: (event: E) => void) => () => void
   isDead: () => boolean
@@ -81,7 +81,7 @@ export const createEngineSlot = <T>({
 
   const begin = () => {
     state = SLOT_STATES.opening
-    /*
+    /**
      * Deferred, so the pending open is on record before any of it runs: a quit can arrive
      * inside it (the inspector runs at interrupts), and must find something to stop.
      */
@@ -142,7 +142,7 @@ export const createEngineSlot = <T>({
 
   return {
     get,
-    /** The open engine, or null while it opens, when it could not open, once it died and once it is destroyed. */
+    // The open engine, or null while it opens, when it could not open, once it died and once it is destroyed.
     current: (): T | null => engine,
     isAlive: () =>
       state === SLOT_STATES.opening ||

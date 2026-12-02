@@ -17,7 +17,7 @@ type SagasNoticeOfProps = {
   error: Error | null
 }
 
-/** What stands in place of the cards: the loading mark while the sagas are read, else a line when they fail, or when there are none. */
+// What stands in place of the cards: the loading mark while the sagas are read, else a line when they fail, or when there are none.
 const sagasNoticeOf = ({ library, count, error }: SagasNoticeOfProps): PageNotice | null => {
   if (count === null) {
     return error === null ? loadingNotice(LIBRARY_COPY.gathering.sagas) : wordsNotice(error.message)
@@ -28,7 +28,7 @@ const sagasNoticeOf = ({ library, count, error }: SagasNoticeOfProps): PageNotic
 export type SagasGridProps<P extends string> = {
   session: AppQueries
   library: LibraryRecord
-  /** The library's pages, whose toggles and Lock are the toolbar; Sagas adds no button of its own. */
+  // The library's pages, whose toggles and Lock are the toolbar; Sagas adds no button of its own.
   frame: PageFrame<P>
 }
 

@@ -1,13 +1,13 @@
 import { CAPTION_FLOOR_SHARE, type CuePicture, type PictureCue } from '@raven/core'
 
-/** A width and a height: the screen's, or a picture cue's canvas. */
+// A width and a height: the screen's, or a picture cue's canvas.
 export type FrameSize = { width: number; height: number }
 
-/** Where a picture is drawn in the frame, in the frame's own points. */
+// Where a picture is drawn in the frame, in the frame's own points.
 type Placed = { left: number; top: number; width: number; height: number }
 
 type PlacedPictureOfProps = {
-  /** The room the video is fitted into: the player's whole view. */
+  // The room the video is fitted into: the player's whole view.
   frame: FrameSize
   canvas: PictureCue['canvas']
   picture: Pick<CuePicture, 'x' | 'y' | 'width' | 'height'>

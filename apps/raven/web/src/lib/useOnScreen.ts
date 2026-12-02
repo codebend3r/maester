@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 type OnScreen = {
-  /** Give it to the element to watch. */
+  // Give it to the element to watch.
   ref: (element: Element | null) => void
   isOnScreen: boolean
 }

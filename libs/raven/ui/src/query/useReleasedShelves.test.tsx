@@ -8,7 +8,7 @@ import { renderQueryHook } from '@/test/renderQueryHook'
 
 const SHELF = { libraryId: 2, type: HOME_SHELF_TYPES.media, media: [] }
 
-/** A server answering Home and its albums, which keeps the address of every call. */
+// A server answering Home and its albums, which keeps the address of every call.
 const serverWith = () => {
   const asked: string[] = []
   const api = createApiClient({

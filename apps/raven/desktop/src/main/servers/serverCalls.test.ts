@@ -48,7 +48,7 @@ const reply = ({ status = 200, text = '{}' }: ReplyProps = {}): Answer => ({
 
 type FakeFetchProps = { answer?: (sent: Sent) => Answer }
 
-/** A `ServerFetch` that records what it was sent and answers from `answer`, holding a reply until it is released. */
+// A `ServerFetch` that records what it was sent and answers from `answer`, holding a reply until it is released.
 const fakeFetch = ({ answer = () => reply() }: FakeFetchProps = {}) => {
   const sent: Sent[] = []
   const held: (() => void)[] = []
@@ -444,7 +444,7 @@ describe('createServerCalls.call', () => {
 
     type StreamingProps = { text: string }
 
-    /** Server calls over `fetchThrough`, so the cap is the one the real stream read keeps. */
+    // Server calls over `fetchThrough`, so the cap is the one the real stream read keeps.
     const streaming = ({ text }: StreamingProps) =>
       createServerCalls({
         server: { current: () => SERVER },
@@ -634,7 +634,7 @@ describe('createServerCalls with the page signed in', () => {
 
   type TokensOfProps = { tokens: readonly (string | null)[] }
 
-  /** Hands out `tokens` in order, one per call, and notes each ask. */
+  // Hands out `tokens` in order, one per call, and notes each ask.
   const tokensOf = ({ tokens }: TokensOfProps) => {
     const asked: string[] = []
     const queue = [...tokens]
@@ -713,7 +713,7 @@ describe('createServerCalls with the page signed in', () => {
 })
 
 describe('createServerCalls.call refuses a call that slipped past the types', () => {
-  /*
+  /**
    * A guard that passes any value, so a test can hand over what a compromised caller
    * would without a cast: the calls must refuse it on their own.
    */

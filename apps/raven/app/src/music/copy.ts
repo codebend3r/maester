@@ -1,6 +1,6 @@
 type LibraryLineProps = { kind: string; count: string }
 
-/** A music library's line under its name: "Music, 12 albums". */
+// A music library's line under its name: "Music, 12 albums".
 const libraryLine = ({ kind, count }: LibraryLineProps) => `${kind}, ${count}`
 
 export const ALBUMS_GRID_COPY = {

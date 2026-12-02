@@ -14,11 +14,11 @@ import { AUTH_TEST_CONFIG } from '@/test/auth'
 
 const LAN = 'https://raven.lan.example.test'
 
-/** A request from the home network, and one from the internet. */
+// A request from the home network, and one from the internet.
 const HOME = { ip: '192.168.50.20', headers: {} }
 const AWAY = { ip: '198.51.100.20', headers: {} }
 
-/** A server with media origins set and no media secret. */
+// A server with media origins set and no media secret.
 const CONFIG: ServerConfig = readServerConfig({
   [MEDIA_PLANE_ENV.origins]: `${MEDIA_ORIGIN_KINDS.lan}:${LAN}`,
 })

@@ -33,15 +33,15 @@ import { imageOf } from '@/queries/cards'
  * wants, why none can come, and what to ask the store for once pressed.
  */
 export type DownloadTarget = {
-  /** What it downloads, said in its label and in the alert before a delete. */
+  // What it downloads, said in its label and in the alert before a delete.
   name: string
-  /** Whether a download in the store is one of its: a movie's file, a season's episodes, an album's tracks. */
+  // Whether a download in the store is one of its: a movie's file, a season's episodes, an album's tracks.
   isFor: (entry: DownloadEntry) => boolean
-  /** How many files it stands for, to tell some downloaded from all. */
+  // How many files it stands for, to tell some downloaded from all.
   wanted: number
-  /** Why nothing of it can download to this device; null when it can. */
+  // Why nothing of it can download to this device; null when it can.
   blocked: string | null
-  /** What to ask for, read only once pressed: a show's seasons are read then. */
+  // What to ask for, read only once pressed: a show's seasons are read then.
   asks: () => Promise<readonly DownloadAsk[]>
 }
 
@@ -54,7 +54,7 @@ type OneVideoTargetOfProps = {
   ask: () => DownloadAsk
 }
 
-/** One video's Download: its one file, or why it can come to this device no way. */
+// One video's Download: its one file, or why it can come to this device no way.
 const oneVideoTargetOf = ({
   platform,
   media,
@@ -73,7 +73,7 @@ const oneVideoTargetOf = ({
 
 type MovieTargetOfProps = Platformed & { details: ItemDetails; media: MediaItem }
 
-/** A movie's Download: its file, or the server's MP4 copy, or none and why. */
+// A movie's Download: its file, or the server's MP4 copy, or none and why.
 export const movieTargetOf = ({
   api,
   platform,
@@ -88,11 +88,11 @@ export const movieTargetOf = ({
   })
 
 type EpisodeTargetOfProps = MovieTargetOfProps & {
-  /** The episode's show, for its poster; null until it is read. */
+  // The episode's show, for its poster; null until it is read.
   show: ItemDetails | null
 }
 
-/** An episode's Download: its file under its show's season, wearing the show's poster. */
+// An episode's Download: its file under its show's season, wearing the show's poster.
 export const episodeTargetOf = ({
   api,
   platform,
@@ -116,7 +116,7 @@ export const episodeTargetOf = ({
 
 type FileTargetOfProps = Platformed & { media: MediaItem }
 
-/** A lone video's Download, one with no page: under its own name, wearing its frame grab. */
+// A lone video's Download, one with no page: under its own name, wearing its frame grab.
 export const fileTargetOf = ({ api, platform, media }: FileTargetOfProps): DownloadTarget =>
   oneVideoTargetOf({
     platform,
@@ -127,13 +127,13 @@ export const fileTargetOf = ({ api, platform, media }: FileTargetOfProps): Downl
 
 type VideoTargetOfProps = Platformed & {
   media: MediaItem
-  /** The video's page; null for a file with no page. */
+  // The video's page; null for a file with no page.
   details: ItemDetails | null
-  /** An episode's show, once read; null for a movie, a file, or until it is read. */
+  // An episode's show, once read; null for a movie, a file, or until it is read.
   show: ItemDetails | null
 }
 
-/** A video's Download by what it is: a movie's, an episode's, or a lone file's. */
+// A video's Download by what it is: a movie's, an episode's, or a lone file's.
 export const videoTargetOf = ({
   api,
   platform,
@@ -153,7 +153,7 @@ export const videoTargetOf = ({
 
 type IsOfShowProps = { entry: DownloadEntry; showId: number; season: number | null }
 
-/** Whether a download is one of a show's episodes, or of one season's when `season` names one. */
+// Whether a download is one of a show's episodes, or of one season's when `season` names one.
 const isOfShow = ({ entry, showId, season }: IsOfShowProps): boolean =>
   entry.kind === DOWNLOAD_KINDS.video &&
   entry.group.kind === GROUP_KINDS.show &&
@@ -162,11 +162,11 @@ const isOfShow = ({ entry, showId, season }: IsOfShowProps): boolean =>
 
 type SeasonTargetOfProps = Platformed & {
   season: ItemDetails
-  /** The show, for its name and its poster; null until it is read. */
+  // The show, for its name and its poster; null until it is read.
   show: ItemDetails | null
 }
 
-/** A season's Download: every episode this device can take, under the show. */
+// A season's Download: every episode this device can take, under the show.
 export const seasonTargetOf = ({
   api,
   platform,
@@ -189,7 +189,7 @@ export const seasonTargetOf = ({
 
 type ShowTargetOfProps = Platformed & { show: ItemDetails }
 
-/** A show's Download: every season's episodes, each season read from the server once pressed. */
+// A show's Download: every season's episodes, each season read from the server once pressed.
 export const showTargetOf = ({ api, platform, show }: ShowTargetOfProps): DownloadTarget => {
   const wanted = seasonsOf(show).reduce((sum, season) => sum + season.episodeCount, 0)
   return {
@@ -203,7 +203,7 @@ export const showTargetOf = ({ api, platform, show }: ShowTargetOfProps): Downlo
 
 type ItemTargetOfProps = Platformed & {
   details: ItemDetails
-  /** A season's show, once read; null for a show, or until it is read. */
+  // A season's show, once read; null for a show, or until it is read.
   show: ItemDetails | null
 }
 
@@ -218,7 +218,7 @@ export const itemTargetOf = ({ api, platform, details, show }: ItemTargetOfProps
 
 type TracksTargetOfProps = { tracks: readonly Track[] }
 
-/** Whether a download is one of these tracks. */
+// Whether a download is one of these tracks.
 const isOfTracks =
   ({ tracks }: TracksTargetOfProps) =>
   (entry: DownloadEntry): boolean =>
@@ -226,7 +226,7 @@ const isOfTracks =
 
 type AlbumTargetOfProps = { api: ApiClient; album: AlbumSummary; tracks: readonly Track[] }
 
-/** An album's Download: its tracks, as their files or as AAC where AVPlayer cannot decode one. */
+// An album's Download: its tracks, as their files or as AAC where AVPlayer cannot decode one.
 export const albumTargetOf = ({ api, album, tracks }: AlbumTargetOfProps): DownloadTarget => ({
   name: album.title,
   isFor: isOfTracks({ tracks }),
@@ -241,7 +241,7 @@ type PlaylistTargetOfProps = {
   tracks: readonly Track[]
 }
 
-/** A playlist's Download: its tracks in its order; one already downloaded with its album stays there. */
+// A playlist's Download: its tracks in its order; one already downloaded with its album stays there.
 export const playlistTargetOf = ({
   api,
   playlist,

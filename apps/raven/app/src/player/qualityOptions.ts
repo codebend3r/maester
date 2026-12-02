@@ -11,15 +11,15 @@ import {
 
 import { QUALITY_COPY } from '@/player/copy'
 
-/** The quality picker's own choice beside the sizes: Direct play, which no size takes. */
+// The quality picker's own choice beside the sizes: Direct play, which no size takes.
 export const QUALITY_CHOICES = { direct: 'direct' } as const
 
-/** A choice in the quality picker: its key and how it reads. */
+// A choice in the quality picker: its key and how it reads.
 type QualityOption = { key: string; label: string }
 
 type LabelledProps = { label: string; bitsPerSecond: number | null }
 
-/** `label` with its bitrate beside it, or alone before the file is probed. */
+// `label` with its bitrate beside it, or alone before the file is probed.
 const labelled = ({ label, bitsPerSecond }: LabelledProps): string => {
   const details = formatBitrate(bitsPerSecond)
   return details === null ? label : QUALITY_COPY.withDetails({ label, details })
@@ -27,9 +27,9 @@ const labelled = ({ label, bitsPerSecond }: LabelledProps): string => {
 
 type QualityOptionsOfProps = {
   media: MediaItem
-  /** The plan's ways: sizes are offered only when it holds a transcode. */
+  // The plan's ways: sizes are offered only when it holds a transcode.
   modes: readonly PlaybackMode[]
-  /** The height the server's settings cap a transcode at. */
+  // The height the server's settings cap a transcode at.
   maxHeight: number
 }
 
@@ -74,6 +74,6 @@ export const qualityKeyOf = ({ mode, quality }: QualityKeyOfProps): string => {
   return mode === PLAYBACK_MODES.direct ? QUALITY_CHOICES.direct : ''
 }
 
-/** The size a picked key names; null for Direct play. */
+// The size a picked key names; null for Direct play.
 export const pickedQualityOf = (key: string): StreamQuality | null =>
   isStreamQuality(key) ? key : null

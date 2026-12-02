@@ -70,7 +70,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   },
 }))
 
-/** One place the sidebar opens: its name, its drawing, its address and the path it shows at. */
+// One place the sidebar opens: its name, its drawing, its address and the path it shows at.
 type SidebarPlace = { key: string; label: string; icon: WrenIconName; href: Href; path: string }
 
 type TabPlaceProps = { label: string; icon: WrenIconName; path: string }
@@ -83,7 +83,7 @@ const tabPlace = ({ label, icon, path }: TabPlaceProps): SidebarPlace => ({
   path,
 })
 
-/** One of Library's categories as a place the sidebar opens. */
+// One of Library's categories as a place the sidebar opens.
 const collectionPlace = ({ kind, label, icon }: Category): SidebarPlace => ({
   key: kind,
   label,
@@ -92,13 +92,13 @@ const collectionPlace = ({ kind, label, icon }: Category): SidebarPlace => ({
   path: collectionPathOf(kind),
 })
 
-/** Home and Search, at the sidebar's top. */
+// Home and Search, at the sidebar's top.
 const TOP_PLACES = [
   tabPlace({ label: HOME_COPY.title, icon: WREN_ICONS.home, path: WREN_ROUTES.home }),
   tabPlace({ label: SEARCH_COPY.title, icon: WREN_ICONS.search, path: WREN_ROUTES.search }),
 ] as const
 
-/** Library's categories, under its overline, in Library's order. */
+// Library's categories, under its overline, in Library's order.
 const LIBRARY_PLACES = CATEGORIES.map(collectionPlace)
 
 const SETTINGS_PLACE = tabPlace({
@@ -115,7 +115,7 @@ const SidebarMark = () => <WrenMark size={SIZE.largeIcon} />
 
 const SidebarLockup = () => <WrenLockup size={SIZE.lockup} />
 
-/** The lockup on the open sidebar, the bird alone on the rail, as the web's sidebar draws them. */
+// The lockup on the open sidebar, the bird alone on the rail, as the web's sidebar draws them.
 const LOGOS = {
   [LOGO_VIEWS.lockup]: SidebarLockup,
   [LOGO_VIEWS.mark]: SidebarMark,
@@ -123,7 +123,7 @@ const LOGOS = {
 
 type SidebarItemProps = { place: SidebarPlace; isRail: boolean }
 
-/** One of the sidebar's places, bright on a soft red ground while it is the page showing. */
+// One of the sidebar's places, bright on a soft red ground while it is the page showing.
 function SidebarItem({ place, isRail }: SidebarItemProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()

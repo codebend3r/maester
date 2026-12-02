@@ -6,10 +6,10 @@ import { parseJsonAs } from '@/db/json'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { ScrobbleCipher } from '@/scrobbling/scrobbleCipher'
 
-/** How long a sign-in may take on Last.fm's page before its state is refused. */
+// How long a sign-in may take on Last.fm's page before its state is refused.
 export const LASTFM_SIGN_IN_MS = 10 * 60 * 1000
 
-/** At most this many sign-ins wait at once, the oldest given up first past it. */
+// At most this many sign-ins wait at once, the oldest given up first past it.
 const MAX_WAITING = 256
 
 const isSignInState = object({
@@ -19,12 +19,12 @@ const isSignInState = object({
   expires: isNumber,
 })
 
-/** A sign-in the callback finished: whose it was, and the return it named. */
+// A sign-in the callback finished: whose it was, and the return it named.
 type SignIn = { account: AccountKey; returnTo: ScrobbleReturn }
 
 type LastFmSignInsStartProps = SignIn
 
-/** A sign-in waiting for its callback, under its nonce. */
+// A sign-in waiting for its callback, under its nonce.
 type Waiting = { account: AccountKey; expires: number }
 
 /**
@@ -72,7 +72,7 @@ export class LastFmSignIns {
     return `${text}.${this.cipher.sign(text)}`
   }
 
-  /** The sign-in `state` names, used up, or null for one that is not a live state of this server's. */
+  // The sign-in `state` names, used up, or null for one that is not a live state of this server's.
   finish(state: string): SignIn | null {
     this.prune()
     const [text, signature, ...rest] = state.split('.')

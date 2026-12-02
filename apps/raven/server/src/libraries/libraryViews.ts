@@ -7,17 +7,17 @@ import { MediaRepository } from '@/media/mediaRepository'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { ScannerService } from '@/scanner/scannerService'
 
-/** A locked library's scan failure, in place of the message, which names its folders. */
+// A locked library's scan failure, in place of the message, which names its folders.
 export const LOCKED_SCAN_ERROR = 'The last scan ran into trouble. Enter the PIN to see what.'
 
-/** A scan's failure for a viewer the admin lock holds, so who may not see the folders it names. */
+// A scan's failure for a viewer the admin lock holds, so who may not see the folders it names.
 export const HIDDEN_SCAN_ERROR =
   'The last scan ran into trouble. Turn the admin lock off in Admin to see what.'
 
-/** A scan's failure for a member once accounts are on: only the owner sees the folders it names. */
+// A scan's failure for a member once accounts are on: only the owner sees the folders it names.
 export const OWNER_SCAN_ERROR = 'The last scan ran into trouble. Only the owner can see what.'
 
-/** Whether the library's files are matched to movies: only such a library has sagas and duplicates. */
+// Whether the library's files are matched to movies: only such a library has sagas and duplicates.
 export const isMovieLibrary = (record: LibraryRecord): boolean =>
   matchTypeFor(record.settings.kind) === ITEM_TYPES.movie
 
@@ -41,7 +41,7 @@ type LibraryViewsWithStatusProps = {
 
 type LibraryViewsSagasOfProps = { record: LibraryRecord; account: AccountKey }
 
-/** A library as each of the library controllers answers it. */
+// A library as each of the library controllers answers it.
 @Injectable()
 export class LibraryViews {
   constructor(
@@ -82,19 +82,19 @@ export class LibraryViews {
     }
   }
 
-  /** A library as whoever may manage raven sees it: folders, picture and scan failure included. */
+  // A library as whoever may manage raven sees it: folders, picture and scan failure included.
   managed(record: LibraryRecord): Library {
     return this.withStatus({ record, canSee: true, isAdmin: true })
   }
 
-  /** The library as it is now, a 404 once it is gone: a route's `:id` (`LibraryById`), or one a route changed. */
+  // The library as it is now, a 404 once it is gone: a route's `:id` (`LibraryById`), or one a route changed.
   find(id: number): LibraryRecord {
     const record = this.libraries.get(id)
     if (!record) throw new NotFoundException(`No library ${id}`)
     return record
   }
 
-  /** Its sagas of two movies or more; none in a library that is not matched to movies. */
+  // Its sagas of two movies or more; none in a library that is not matched to movies.
   sagasOf({ record, account }: LibraryViewsSagasOfProps): Saga[] {
     return isMovieLibrary(record) ? this.media.listSagas({ libraryId: record.id, account }) : []
   }

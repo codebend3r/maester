@@ -35,7 +35,7 @@ import pageStyles from '@/pages/SettingsPage/SettingsPage.module.scss'
 import styles from '@/pages/SettingsPage/RemoteAccessSection.module.scss'
 import { ToggleChoice } from '@/pages/SettingsPage/ToggleChoice'
 
-/** How the status line reads: good once reachable, a problem once not, plain otherwise. */
+// How the status line reads: good once reachable, a problem once not, plain otherwise.
 const STATUS_TONES = {
   [REMOTE_ACCESS_STATES.disabled]: styles.plain,
   [REMOTE_ACCESS_STATES.unconfigured]: styles.plain,
@@ -46,7 +46,7 @@ const STATUS_TONES = {
 
 const SINGLE_SPACE = ' '
 
-/** The big mark before the status line's words, in their colour: a check once reachable, a warning once not. */
+// The big mark before the status line's words, in their colour: a check once reachable, a warning once not.
 const STATUS_ICONS = {
   [REMOTE_ACCESS_STATES.disabled]: null,
   [REMOTE_ACCESS_STATES.unconfigured]: null,
@@ -57,7 +57,7 @@ const STATUS_ICONS = {
 
 const STATUS_ICON_SIZE = '2em'
 
-/** A limit's words: Original, or a size with the bitrate it is held under. */
+// A limit's words: Original, or a size with the bitrate it is held under.
 const limitLabel = (limit: RemoteLimit): string =>
   remoteLimitLabelOf({ limit, copy: REMOTE_ACCESS_COPY })
 
@@ -81,7 +81,7 @@ const UPLOAD_INPUT = {
 
 type StatusProps = { status: RemoteAccessStatus }
 
-/** The status line, as Plex's: whether raven is reachable from outside, and what to do when not. */
+// The status line, as Plex's: whether raven is reachable from outside, and what to do when not.
 const RemoteAccessStatusLine = ({ status }: StatusProps) => {
   const icon = STATUS_ICONS[status.state]
   return (
@@ -102,7 +102,7 @@ const RemoteAccessStatusLine = ({ status }: StatusProps) => {
 
 type RouteProps = { state: RemoteAccessState }
 
-/** Private, then public, then the internet, as Plex draws the way in. */
+// Private, then public, then the internet, as Plex draws the way in.
 const RemoteAccessRoute = ({ state }: RouteProps) => {
   const { privateHop, publicHop } = remoteAccessHopsOf(state)
   return (
@@ -131,11 +131,11 @@ type FieldControlProps = { id: string; hintId: string }
 type FieldProps = {
   label: string
   hint: string
-  /** The control, given the ids its label and its hint name. */
+  // The control, given the ids its label and its hint name.
   children: (control: FieldControlProps) => ReactNode
 }
 
-/** One labelled control with what it means under it. */
+// One labelled control with what it means under it.
 const Field = ({ label, hint, children }: FieldProps) => {
   const id = useId()
   const hintId = useId()
@@ -155,12 +155,12 @@ const Field = ({ label, hint, children }: FieldProps) => {
 type TextFieldSpec = {
   label: string
   hint: string
-  /** What the input takes, so the browser checks it before Apply. */
+  // What the input takes, so the browser checks it before Apply.
   input: Pick<InputHTMLAttributes<HTMLInputElement>, 'type' | 'inputMode' | 'min' | 'max' | 'step'>
   placeholder?: string
 }
 
-/** The settings the form edits as text, in the order it shows them. */
+// The settings the form edits as text, in the order it shows them.
 const TEXT_FIELDS = {
   hostname: {
     label: REMOTE_ACCESS_COPY.hostname,
@@ -190,7 +190,7 @@ type FormProps = {
   onApply: (change: RemoteAccessChange) => void
 }
 
-/** The settings as a form: nothing is saved until Apply, which checks again from outside. */
+// The settings as a form: nothing is saved until Apply, which checks again from outside.
 const RemoteAccessForm = ({ settings, onApply }: FormProps) => {
   const [draft, setDraft] = useState(() => remoteAccessDraftOf(settings))
   const edit = (change: Partial<RemoteAccessDraft>) =>

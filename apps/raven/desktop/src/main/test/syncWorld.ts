@@ -51,7 +51,7 @@ const memoryStore = (initial: DownloadsState): JsonStore<DownloadsState> => {
   }
 }
 
-/** A promise settled from outside, so a test can hold a call and answer it later. */
+// A promise settled from outside, so a test can hold a call and answer it later.
 export const gate = () => {
   const held: { open: (result: ServerCallResult) => void } = { open: () => undefined }
   const answer = new Promise<ServerCallResult>((resolve) => {
@@ -64,11 +64,11 @@ type SetupSyncProps = {
   entries?: DownloadEntry[]
   owed?: Owed[]
   retryMs?: number
-  /** The account signed in to the server, as the page's session names it. */
+  // The account signed in to the server, as the page's session names it.
   accountId?: string | null
 }
 
-/** A sync over one store in memory, its calls answered by `server.answer` and recorded in `log`. */
+// A sync over one store in memory, its calls answered by `server.answer` and recorded in `log`.
 export const setupSync = ({
   entries = [entryFor()],
   owed = [],
@@ -83,7 +83,7 @@ export const setupSync = ({
     answer: async () => NO_CONTENT,
   }
   const warnings: string[] = []
-  /** The account each call was made for; null for one made for whoever is signed in. */
+  // The account each call was made for; null for one made for whoever is signed in.
   const asked: (string | null)[] = []
   const sync = createSync({
     store,
@@ -106,14 +106,14 @@ export const setupSync = ({
     position: number
   }
 
-  /** Records a play and a position for a download, as playback does, then touches it. */
+  // Records a play and a position for a download, as playback does, then touches it.
   const note = ({ downloadId = ID, play = false, position }: NoteProps): void => {
     store.update((state) =>
       notePending({ state, downloadId, play, position, at: NOW, accountId: signedIn.accountId }),
     )
     sync.touch({ downloadId })
   }
-  /** Runs the timers set for this long, as the clock would. */
+  // Runs the timers set for this long, as the clock would.
   const fireAt = (ms: number): void => {
     const due = [...pending].filter(([, timer]) => timer.ms === ms)
     due.forEach(([handle, timer]) => {

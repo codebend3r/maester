@@ -85,23 +85,23 @@ import type { AppQueries } from '@/queries/useAppQueries'
 import { queueNeighbourOf, useVideoQueue } from '@/stores/videoQueue'
 import { useWatching } from '@/stores/watching'
 
-/** How often the player says where it is, in milliseconds: often enough for a smooth clock. */
+// How often the player says where it is, in milliseconds: often enough for a smooth clock.
 const PROGRESS_EVERY_MS = 250
 
 const NO_CHAPTERS: readonly Chapter[] = []
 
 type VideoLabelOfProps = { word: string; media: MediaItem }
 
-/** "Previous The Matrix": what a shuffle's next or previous is called aloud. */
+// "Previous The Matrix": what a shuffle's next or previous is called aloud.
 const videoLabelOf = ({ word, media }: VideoLabelOfProps): string => `${word} ${media.title}`
 
-/** "Next episode, S01E03 Half Loop": what the Next button is called aloud. */
+// "Next episode, S01E03 Half Loop": what the Next button is called aloud.
 const nextLabelOf = (next: MediaItem): string =>
   [PLAYER_COPY.next, next.item === null ? null : episodeCode(next.item), next.title]
     .filter((part): part is string => part !== null)
     .join(' ')
 
-/** "Lucky · S01 · E02 · Make 'em Dance": what plays next, as the up next card shows it. */
+// "Lucky · S01 · E02 · Make 'em Dance": what plays next, as the up next card shows it.
 const upNextWordsOf = (next: MediaItem): string => {
   const { item } = next
   if (item === null || item.type !== ITEM_TYPES.episode) return mediaLabel(next)
@@ -113,7 +113,7 @@ const upNextWordsOf = (next: MediaItem): string => {
 type Neighbours = {
   next: MediaItem | null
   previous: MediaItem | null
-  /** What the Next button is called aloud for `next`. */
+  // What the Next button is called aloud for `next`.
   nextLabel: (to: MediaItem) => string
 }
 
@@ -121,7 +121,7 @@ type NeighboursOfProps = {
   isQueued: boolean
   queued: readonly MediaItem[]
   mediaId: number
-  /** The next the server named, for a session it answers for. */
+  // The next the server named, for a session it answers for.
   serverNext: MediaItem | null
 }
 
@@ -138,14 +138,14 @@ const neighboursOf = ({ isQueued, queued, mediaId, serverNext }: NeighboursOfPro
   }
 }
 
-/** Whether this device's player resumes by a seek of ours once loaded; see `PLATFORM_TRAITS`. */
+// Whether this device's player resumes by a seek of ours once loaded; see `PLATFORM_TRAITS`.
 const IS_SEEKING_TO_RESUME = DEVICE_TRAITS.shouldSeekToResume
 
-/** What the player saying it buffers, or not, tells the video state. */
+// What the player saying it buffers, or not, tells the video state.
 const bufferEventOf = (isBuffering: boolean) =>
   isBuffering ? VIDEO_EVENTS.waiting : VIDEO_EVENTS.flowing
 
-/** Keeps the screen on while it is drawn. */
+// Keeps the screen on while it is drawn.
 const StayAwake = () => {
   useKeepAwake()
   return null
@@ -153,7 +153,7 @@ const StayAwake = () => {
 
 type BurnForProps = { track: SubtitleTrack | null; ways: PictureWays }
 
-/** The track to burn in for `track` to show under `ways`, or null when it shows without a burn. */
+// The track to burn in for `track` to show under `ways`, or null when it shows without a burn.
 const burnFor = ({ track, ways }: BurnForProps): string | null =>
   track !== null &&
   isPictureSubtitle(track) &&
@@ -163,17 +163,17 @@ const burnFor = ({ track, ways }: BurnForProps): string | null =>
 
 export type PlayingProps = {
   media: MediaItem
-  /** How the video plays: its plan, its sources, its tracks, and whether a quality can be picked. */
+  // How the video plays: its plan, its sources, its tracks, and whether a quality can be picked.
   way: PlayWay
   summary: string | null
   at: number
-  /** Starts at the very beginning, past any spot the server saved. */
+  // Starts at the very beginning, past any spot the server saved.
   isFromStart: boolean
   session: AppQueries
-  /** What the route says the viewer chose to watch; null for the video's own. */
+  // What the route says the viewer chose to watch; null for the video's own.
   chosen: ViewingSession | null
   onBack: () => void
-  /** Plays another video in this one's place. */
+  // Plays another video in this one's place.
   onPlayNext: (next: MediaItem, viewing: ViewingSession) => void
 }
 
@@ -251,7 +251,7 @@ export const Playing = ({
     problems: plan.problems,
     sources,
     sidecars: sidecarIds,
-    /*
+    /**
      * AVPlayer says it waits at the end of a file too, and the viewer's pause is no stall; a
      * video still held for its resume seek is not stalled either.
      */
@@ -344,7 +344,7 @@ export const Playing = ({
     [sourced, tracks, startAt],
   )
 
-  /*
+  /**
    * ExoPlayer may play the original without the audio asked for, saying nothing: once the pick
    * has settled, a play with a way left below steps down when it did.
    */
@@ -359,7 +359,7 @@ export const Playing = ({
     }
   }
 
-  /*
+  /**
    * AVPlayer may play a file's sound without its picture, saying nothing (HEVC under `hev1`): a
    * direct play with a way left below steps down once its clock has run with nothing drawn.
    */
@@ -403,7 +403,7 @@ export const Playing = ({
     dispatch({ type: SESSION_EVENTS.audioPicked, audio: track.index, at: position.current })
   }
 
-  /*
+  /**
    * The player draws a picture track itself only from the file it plays, and raven lays over
    * the video only the tracks the server reads into pictures; any other the server burns into
    * a transcode.
@@ -424,7 +424,7 @@ export const Playing = ({
     }
   }
 
-  /*
+  /**
    * Direct play plays the file itself, whatever the plan started with. A size moves the play to
    * the transcode, where only a burn shows a picture track ExoPlayer drew from the file.
    */
@@ -456,7 +456,7 @@ export const Playing = ({
             dispatchVideo({ type: VIDEO_EVENTS.ended })
             if (shouldAutoplay) playNext()
           },
-          /*
+          /**
            * The server letting go of the source (a ticket past its life, an HLS session it ended)
            * opens the same way again from the spot; any other failure steps down the ladder.
            */
@@ -479,7 +479,7 @@ export const Playing = ({
             if (startAt > 0 && current !== null) current.seek(startAt)
           },
           onSeek: () => dispatchStart({ type: START_EVENTS.landed, attempt }),
-          /*
+          /**
            * AVPlayer says its buffer ran full only after it ran empty, which a fast stream never
            * does, so playing is also what says frames flow; without it the play never starts.
            */

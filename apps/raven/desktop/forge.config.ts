@@ -22,7 +22,7 @@ import { LINK_SCHEME } from '@raven/core'
 
 const APP_NAME = 'Raven'
 const AUTHOR = 'CJ Rivas'
-/*
+/**
  * Squirrel's package id, which names the install folder under %LOCALAPPDATA%: NuGet takes no
  * `@` or `/`, so the package name cannot serve.
  */
@@ -44,7 +44,7 @@ const config: ForgeConfig = {
     appCategoryType: 'public.app-category.video',
     icon: APP_ICON,
     asar: { unpack: '**/*.node' },
-    /*
+    /**
      * Bun's node_modules is symlinks into a shared store; main and preload are bundled, so
      * the asar holds dist and package.json alone.
      */
@@ -55,7 +55,7 @@ const config: ForgeConfig = {
     extendInfo: macInfoFor({ appName: APP_NAME }),
     // Task Manager and the Start menu shortcut Squirrel makes read Raven.exe's version info.
     win32metadata: { ProductName: APP_NAME, FileDescription: APP_NAME, CompanyName: AUTHOR },
-    /*
+    /**
      * stage:mpv fills staging/mpv/<target>, so it lands at Contents/Resources/mpv/darwin-arm64 on
      * macOS and resources/mpv/win32-x64 on Windows; the web app's build (a dependency of this
      * project's build) lands at Contents/Resources/dist or resources/dist; the subtitle fonts
@@ -86,7 +86,7 @@ const config: ForgeConfig = {
     }),
   ],
   hooks: {
-    /*
+    /**
      * An identity signs through osxSign after the packager is done; without one, nothing
      * seals the final bundle, so every Mach-O in it is signed ad hoc here, inside out.
      */

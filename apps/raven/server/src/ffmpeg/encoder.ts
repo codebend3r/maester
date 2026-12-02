@@ -1,6 +1,6 @@
 import { ENCODER_KINDS, HW_ACCELS, type HwAccel } from '@raven/core'
 
-/** The `process.platform` that has VideoToolbox. */
+// The `process.platform` that has VideoToolbox.
 const PLATFORMS = { darwin: 'darwin' } as const satisfies Record<string, NodeJS.Platform>
 
 /**

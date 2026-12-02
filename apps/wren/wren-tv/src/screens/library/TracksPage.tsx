@@ -14,19 +14,19 @@ import type { CollectionPageProps } from '@/screens/library/CollectionPage'
 import { SongTrackRow } from '@/components/SongTrackRow'
 
 type TracksPageProps = CollectionPageProps & {
-  /** What stands over the songs: the page's header. */
+  // What stands over the songs: the page's header.
   header: ReactNode
-  /** What the page says when it lists none; null where its header says it instead. */
+  // What the page says when it lists none; null where its header says it instead.
   empty: string | null
   tracks: readonly Track[]
   listing: ListState
-  /** Asks for the next page as the list nears its end; none for a list read whole. */
+  // Asks for the next page as the list nears its end; none for a list read whole.
   onEndReached?: () => void
 }
 
 const useStyles = themedStyles(() => ({ content: { gap: SPACE.s4, padding: SPACE.gutter } }))
 
-/** A page of songs under its header, each row playing the list from there. */
+// A page of songs under its header, each row playing the list from there.
 export function TracksPage({
   session,
   header,

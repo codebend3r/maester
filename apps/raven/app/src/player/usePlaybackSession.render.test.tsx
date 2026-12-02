@@ -16,7 +16,7 @@ import {
 
 const { direct, remux, transcode } = PLAYBACK_MODES
 
-/** Sources that answer at once, each naming the way it was asked for. */
+// Sources that answer at once, each naming the way it was asked for.
 const SOURCES: MediaSources = {
   source: async ({ mode }: SourceRequest) => ({
     ok: true,
@@ -31,7 +31,7 @@ const SOURCES: MediaSources = {
   close: () => undefined,
 }
 
-/** The file's one sidecar, which a player that draws the subtitles itself loads beside it. */
+// The file's one sidecar, which a player that draws the subtitles itself loads beside it.
 const SIDECAR_IDS = ['external-0'] as const
 
 const attemptOf = (state: SessionState): number =>
@@ -56,7 +56,7 @@ const renderSession = (modes: readonly PlaybackMode[]) =>
     { initialProps: { isWaiting: false } },
   )
 
-/** Lets the session's source requests answer. */
+// Lets the session's source requests answer.
 const settle = async () => act(async () => undefined)
 
 describe('usePlaybackSession', () => {
@@ -126,7 +126,7 @@ describe('usePlaybackSession', () => {
   })
 
   describe('a stall', () => {
-    /** The session playing its first way, its source loaded. */
+    // The session playing its first way, its source loaded.
     const playing = async (modes: readonly PlaybackMode[]) => {
       const session = await renderSession(modes)
       await settle()

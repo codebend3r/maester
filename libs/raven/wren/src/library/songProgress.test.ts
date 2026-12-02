@@ -203,10 +203,10 @@ describe('mergedSongProgressOf', () => {
   })
 })
 
-/** One moment of the queue a test plays through `songStepOf`. */
+// One moment of the queue a test plays through `songStepOf`.
 type Moment = { track: typeof AIRBAG | null; position: number; isPlaying: boolean }
 
-/** What a test's moments added up to: the song last heard, and each spot noted as `[id, position]`. */
+// What a test's moments added up to: the song last heard, and each spot noted as `[id, position]`.
 type Played = { heard: ReturnType<typeof songStepOf>['heard']; saves: number[][] }
 
 describe('songStepOf', () => {

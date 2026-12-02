@@ -43,14 +43,14 @@ export const CardLinks = ({ children }: CardLinksProps) => {
   return isFollowing && children
 }
 
-/** A click the browser would follow in this tab: the main button, no key held to open it elsewhere. */
+// A click the browser would follow in this tab: the main button, no key held to open it elsewhere.
 const isPlainClick = (event: MouseEvent): boolean =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 
 type CardLinkProps = Omit<ComponentProps<'a'>, 'href' | 'target' | 'download'> & {
   to: AppPath
   state?: unknown
-  /** The item whose page `to` opens, read ahead when the link is pointed at or focused. */
+  // The item whose page `to` opens, read ahead when the link is pointed at or focused.
   prefetchItem?: number | null
 }
 

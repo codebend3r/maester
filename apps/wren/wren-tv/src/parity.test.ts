@@ -14,7 +14,7 @@ const PHONE_ROUTES = join(import.meta.dir, '..', '..', 'wren-app', 'app')
  */
 const PHONE_ONLY = new Set([`${DEVICE_LINK_PATH.slice(1)}.tsx`])
 
-/** Every route file under `root`, by its path there, layouts left out. */
+// Every route file under `root`, by its path there, layouts left out.
 const routeFilesOf = (root: string): string[] =>
   readdirSync(root, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && !entry.name.startsWith('_layout'))

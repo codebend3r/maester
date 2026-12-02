@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify'
 import { type AllowedOriginCheck, type CorsPolicy, answerPreflight, responseHeaders } from '@/cors'
 import { routeMarks } from '@/routeMarks'
 
-/** The methods the media plane answers cross-origin: GET and HEAD, and the preflight. */
+// The methods the media plane answers cross-origin: GET and HEAD, and the preflight.
 const MEDIA_PLANE_METHODS = {
   get: HTTP_METHODS.get,
   head: HTTP_METHODS.head,
@@ -21,7 +21,7 @@ export const MEDIA_PLANE_CORS = {
   exposedHeaders: [HEADERS.contentLength, HEADERS.contentRange, HEADERS.acceptRanges],
 } as const satisfies CorsPolicy
 
-/** The path of every route marked for the media plane. */
+// The path of every route marked for the media plane.
 export const mediaPlanePaths = (controllers: readonly Type[]): string[] =>
   routeMarks(controllers).flatMap(({ path, mediaPlane }) => (mediaPlane ? [path] : []))
 
@@ -30,7 +30,7 @@ const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/
 const segmentPattern = (segment: string): string =>
   segment.startsWith(':') ? '[^/]+' : escapeRegExp(segment)
 
-/** Whether a request URL is one of `paths`, where a `:name` segment is any one non-empty segment; the query is ignored. */
+// Whether a request URL is one of `paths`, where a `:name` segment is any one non-empty segment; the query is ignored.
 export const pathMatcher = (paths: readonly string[]): ((path: string) => boolean) => {
   const patterns = paths.map(
     (path) => new RegExp(`^${path.split('/').map(segmentPattern).join('/')}$`),
@@ -44,7 +44,7 @@ export const pathMatcher = (paths: readonly string[]): ((path: string) => boolea
 const isMediaPlaneMethod = (method: string): boolean =>
   Object.values(MEDIA_PLANE_METHODS).some((allowed) => allowed === method)
 
-/** The origin of a `Referer`, or null for a missing or malformed one. */
+// The origin of a `Referer`, or null for a missing or malformed one.
 const refererOrigin = (referer: string | string[] | undefined): string | null => {
   const value = Array.isArray(referer) ? referer[0] : referer
   if (value === undefined || !URL.canParse(value)) return null
@@ -55,7 +55,7 @@ type RegisterMediaPlaneHookProps = {
   fastify: FastifyInstance
   isMediaPlanePath: (path: string) => boolean
   isAllowedOrigin: AllowedOriginCheck
-  /** Told the web origin whose `/api` proxy a media request came through. */
+  // Told the web origin whose `/api` proxy a media request came through.
   onProxied: (webOrigin: string) => void
 }
 

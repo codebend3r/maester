@@ -5,7 +5,7 @@ import { api } from '@/lib/api'
 import { itemQuery } from '@/lib/queries'
 
 type TitleLogoOfProps = {
-  /** The page whose art stands for the title: an episode's show's, else the video's own item's. */
+  // The page whose art stands for the title: an episode's show's, else the video's own item's.
   art: Pick<ItemDetails, 'id' | 'title' | 'logoVersion'> | undefined
 }
 
@@ -26,7 +26,7 @@ const titleLogoOf = ({ art }: TitleLogoOfProps): TitleLogo | null => {
 }
 
 type UseTitleLogoProps = {
-  /** The video on screen, or null while there is none to ask about. */
+  // The video on screen, or null while there is none to ask about.
   media: MediaItem | null
 }
 

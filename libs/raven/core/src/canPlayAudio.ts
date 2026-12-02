@@ -1,11 +1,11 @@
 import { AUDIO_CODECS, CONTAINERS } from '@/playback'
 
-/** The players a phone's music can come out of: AVPlayer, ExoPlayer, and the browser's own. */
+// The players a phone's music can come out of: AVPlayer, ExoPlayer, and the browser's own.
 export const AUDIO_PLATFORMS = { apple: 'apple', android: 'android', browser: 'browser' } as const
 
 export type AudioPlatform = (typeof AUDIO_PLATFORMS)[keyof typeof AUDIO_PLATFORMS]
 
-/** A codec a player refuses, in the listed containers or, with `null`, in any. */
+// A codec a player refuses, in the listed containers or, with `null`, in any.
 type AudioRefusal = { codec: string; containers: readonly string[] | null }
 
 /**
@@ -21,9 +21,9 @@ const AUDIO_REFUSALS = {
 
 type CanPlayAudioProps = {
   platform: AudioPlatform
-  /** ffprobe's codec name for the track. */
+  // ffprobe's codec name for the track.
   codec: string
-  /** The container, as `containerOf` names it. */
+  // The container, as `containerOf` names it.
   container: string
 }
 

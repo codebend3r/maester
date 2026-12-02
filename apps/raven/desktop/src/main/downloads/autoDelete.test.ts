@@ -20,7 +20,7 @@ const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
 const GIB = 1024 ** 3
 
-/** A ready episode set to delete once watched, watched just now. */
+// A ready episode set to delete once watched, watched just now.
 const entryFor = (overrides: Partial<DownloadEntry> = {}): DownloadEntry => ({
   downloadId: ID,
   serverId: SERVER_ID,
@@ -65,7 +65,7 @@ const setup = ({ entries = [entryFor()] }: SetupProps = {}) => {
   const removed: string[] = []
   const deleted: string[] = []
   const warnings: string[] = []
-  /** What each removal waits on before it removes. */
+  // What each removal waits on before it removes.
   const removal: { hold: Promise<void> } = { hold: Promise.resolve() }
   const autoDelete = createAutoDelete({
     store,
@@ -90,7 +90,7 @@ const setup = ({ entries = [entryFor()] }: SetupProps = {}) => {
     onDeleted: (entry) => deleted.push(entry.label),
     warn: (message) => warnings.push(message),
   })
-  /** Lets `ms` go by, then runs the timers set for that long, as the clock would. */
+  // Lets `ms` go by, then runs the timers set for that long, as the clock would.
   const after = (ms: number): void => {
     clock.now += ms
     const due = [...pending].filter(([, timer]) => timer.ms === ms)

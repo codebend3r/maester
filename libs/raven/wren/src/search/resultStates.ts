@@ -1,6 +1,6 @@
 import type { ListState } from '@/library/listState'
 
-/** Where a search stands: raven has no music, it failed, it is on its way, nothing matched, or it found some. */
+// Where a search stands: raven has no music, it failed, it is on its way, nothing matched, or it found some.
 export const RESULT_STATES = {
   noMusic: 'noMusic',
   failed: 'failed',
@@ -24,7 +24,7 @@ type ResultStateOfProps = {
   albums: ListState
   artists: ListState
   songs: ListState
-  /** Whether an album, an artist or a song has been found so far. */
+  // Whether an album, an artist or a song has been found so far.
   hasAny: boolean
 }
 

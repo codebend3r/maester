@@ -49,31 +49,31 @@ export const APP_PATHS = {
   design: '/design',
   watch: `${PAGE_PATHS.watch}/:id`,
   get: '/get',
-  /** Where a phone approves the code a TV shows; core names it, since the TV's QR code holds it. */
+  // Where a phone approves the code a TV shows; core names it, since the TV's QR code holds it.
   link: DEVICE_LINK_PATH,
 } as const satisfies Record<string, AppPath>
 
-/** A library's history of what was watched in it. */
+// A library's history of what was watched in it.
 export const libraryHistoryPath = (libraryId: number): AppPath =>
   `${libraryPath(libraryId)}/history`
 
-/** Where a Coming soon shelf's own page is. */
+// Where a Coming soon shelf's own page is.
 export const comingSoonShelfPath = (shelf: UpcomingShelf): AppPath =>
   `${APP_PATHS.comingSoon}/${shelf}`
 
-/** Where an upcoming title's own page is: `/coming-soon/movie/123`. */
+// Where an upcoming title's own page is: `/coming-soon/movie/123`.
 export const comingSoonTitlePath = ({ type, tmdbId }: TitleRequestAsk): AppPath =>
   `${APP_PATHS.comingSoon}/${type}/${tmdbId}`
 
 type LibrarySearchPathProps = { libraryId: number; query: string }
 
-/** A library's page searched for `query`, or the library itself for an empty one. */
+// A library's page searched for `query`, or the library itself for an empty one.
 export const librarySearchPath = ({ libraryId, query }: LibrarySearchPathProps): AppPath =>
   query === ''
     ? libraryPath(libraryId)
     : `${libraryPath(libraryId)}?${toQueryString({ [PAGE_PARAMS.search]: query })}`
 
-/** The search params a page reads off its own address. */
+// The search params a page reads off its own address.
 export const PAGE_PARAMS = {
   search: HOME_SEARCH_PARAM,
   library: 'library',

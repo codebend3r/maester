@@ -17,7 +17,7 @@ import { accountServers, useActiveServer } from '@/stores/activeServer'
 
 const PROBLEM_COPY = SERVERS_COPY.problems satisfies Record<AddProblem, string>
 
-/** What a rename that did not take says, by why; null once it did. */
+// What a rename that did not take says, by why; null once it did.
 const RENAME_COPY = {
   [RENAME_OUTCOMES.renamed]: null,
   [RENAME_OUTCOMES.badName]: SERVERS_COPY.badName,
@@ -26,7 +26,7 @@ const RENAME_COPY = {
 
 type RenameFormProps = { server: AppServer; onDone: () => void }
 
-/** A server's new name, tidied and checked as every client's list renames (`renamedServers`). */
+// A server's new name, tidied and checked as every client's list renames (`renamedServers`).
 const RenameForm = ({ server, onDone }: RenameFormProps) => {
   const [name, setName] = useState(server.name)
   const [refusal, setRefusal] = useState<string | null>(null)
@@ -60,7 +60,7 @@ const RenameForm = ({ server, onDone }: RenameFormProps) => {
 
 type ServerRowProps = {
   server: AppServer
-  /** Whether the account may change the list: someone is signed in. */
+  // Whether the account may change the list: someone is signed in.
   canChange: boolean
 }
 

@@ -13,7 +13,7 @@ const DAY = /^(\d{4})-(\d{2})-(\d{2})$/
 
 const longDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' })
 
-/** A `YYYY-MM-DD` day as the reader writes it, "November 21, 2000"; null for anything else. */
+// A `YYYY-MM-DD` day as the reader writes it, "November 21, 2000"; null for anything else.
 const formatDay = (day: string): string | null => {
   const match = DAY.exec(day)
   if (!match) return null
@@ -23,7 +23,7 @@ const formatDay = (day: string): string | null => {
 
 const twoDigits = (n: number): string => String(n).padStart(2, '0')
 
-/** Today where the reader is, `YYYY-MM-DD`, the day an age is counted to. */
+// Today where the reader is, `YYYY-MM-DD`, the day an age is counted to.
 const todayHere = (): string => {
   const now = new Date()
   return `${now.getFullYear()}-${twoDigits(now.getMonth() + 1)}-${twoDigits(now.getDate())}`
@@ -56,7 +56,7 @@ export const lifeLine = ({ profile, today }: LifeLineProps): string | null => {
   return `${birth}${COMMON_COPY.separator}${death}`
 }
 
-/** A pixel the clamp can leave between the two heights with nothing hidden, as each rounds on its own. */
+// A pixel the clamp can leave between the two heights with nothing hidden, as each rounds on its own.
 const ROUNDING_PX = 1
 
 type BiographyProps = { text: string }
@@ -105,7 +105,7 @@ const Biography = ({ text }: BiographyProps) => {
   )
 }
 
-/** Whether a person shows their photo or, with none, their initials. */
+// Whether a person shows their photo or, with none, their initials.
 const PHOTO_KEYS = { photo: 'photo', initials: 'initials' } as const
 
 type PhotoProps = { src: string }

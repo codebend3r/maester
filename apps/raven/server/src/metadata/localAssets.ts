@@ -3,10 +3,10 @@ import { SCAN_FILESYSTEM } from '@/scanner/walk'
 
 const IMAGE_EXTENSION = /\.(jpe?g|png|webp)$/i
 
-/** The NFO file names raven reads, as Kodi names them. */
+// The NFO file names raven reads, as Kodi names them.
 const NFO_NAMES = { show: 'tvshow.nfo' } as const
 
-/** A folder's file names, read through the scan's filesystem gate; none when it cannot be read. */
+// A folder's file names, read through the scan's filesystem gate; none when it cannot be read.
 export const listFolder = (dir: string): Promise<string[]> =>
   SCAN_FILESYSTEM.run(() => readdir(dir).catch((): string[] => []))
 
@@ -14,7 +14,7 @@ const stemOf = (name: string): string => name.slice(0, name.lastIndexOf('.')).to
 
 type FirstImageProps = { names: readonly string[]; stems: readonly string[] }
 
-/** The first of `stems`, in order, that names an image in `names`. */
+// The first of `stems`, in order, that names an image in `names`.
 export const firstImage = ({ names, stems }: FirstImageProps) =>
   stems
     .map((stem) =>
@@ -61,7 +61,7 @@ export type ShowAssets = {
   nfo: string | null
 }
 
-/** A show's pictures and NFO among its folder's file names. */
+// A show's pictures and NFO among its folder's file names.
 export const showAssets = (names: readonly string[]): ShowAssets => ({
   poster: firstImage({ names, stems: ['poster', 'folder', 'show'] }),
   backdrop: firstImage({ names, stems: ['fanart', 'backdrop', 'background'] }),
@@ -73,7 +73,7 @@ type SeasonPosterProps = {
   number: number
 }
 
-/** A season's poster: `Season01`, `season01-poster`, or `season-specials-poster` for season 0. */
+// A season's poster: `Season01`, `season01-poster`, or `season-specials-poster` for season 0.
 export const seasonPoster = ({ names, number }: SeasonPosterProps): string | null => {
   const padded = String(number).padStart(2, '0')
   return firstImage({
@@ -95,6 +95,6 @@ type EpisodeStillProps = {
   stem: string
 }
 
-/** An episode's still beside it: `<stem>-thumb`. */
+// An episode's still beside it: `<stem>-thumb`.
 export const episodeStill = ({ names, stem }: EpisodeStillProps): string | null =>
   firstImage({ names, stems: [`${stem}-thumb`] })

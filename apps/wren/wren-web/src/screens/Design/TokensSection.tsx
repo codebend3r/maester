@@ -80,7 +80,7 @@ const SAMPLE_VIEWS = {
 
 const GROUPS = groupTokens(designTokens)
 
-/** Every token but the colours and type styles, at its true size beside its value. */
+// Every token but the colours and type styles, at its true size beside its value.
 export function TokensSection() {
   return (
     <DesignSection id={SECTION_IDS.tokens} intro={COPY.intro}>

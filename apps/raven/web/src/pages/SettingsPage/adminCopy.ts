@@ -25,7 +25,7 @@ export const ADMIN_COPY = {
   ratings: 'Updating ratings',
 } as const
 
-/** The words of each of Admin's playback and display choices, and of each encoder it names. */
+// The words of each of Admin's playback and display choices, and of each encoder it names.
 export const ADMIN_CHOICES_COPY = {
   titles: {
     [TITLE_DISPLAYS.logo]: {

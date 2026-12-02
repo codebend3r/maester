@@ -17,7 +17,7 @@ type Favourites = { titles: ItemSummary[]; entries: PosterEntry[] }
 
 type FavouritesContentProps = Favourites & SectionProps
 
-/** The favourite shows and seasons as title cards, then the favourite videos as the library lays them out. */
+// The favourite shows and seasons as title cards, then the favourite videos as the library lays them out.
 const FavouritesContent = ({ library, titles, entries }: FavouritesContentProps) => (
   <>
     {titles.length > 0 && (
@@ -36,7 +36,7 @@ type FavouritesQueries = {
   videos: UseQueryResult<PosterEntry[]>
 }
 
-/** Both favourites queries as one: either's failure, pending while either loads, else both lists. */
+// Both favourites queries as one: either's failure, pending while either loads, else both lists.
 const favouritesOf = ({ titles, videos }: FavouritesQueries): QueryRead<Favourites> => {
   if (titles.isError) return titles
   if (videos.isError) return videos
@@ -44,11 +44,11 @@ const favouritesOf = ({ titles, videos }: FavouritesQueries): QueryRead<Favourit
   return { isError: false, isPending: false, data: { titles: titles.data, entries: videos.data } }
 }
 
-/** Whether neither list holds a favourite. */
+// Whether neither list holds a favourite.
 const hasNoFavourites = ({ titles, entries }: Favourites): boolean =>
   titles.length === 0 && entries.length === 0
 
-/** The library's favourites, shows and seasons first, then videos, each most recently marked first. */
+// The library's favourites, shows and seasons first, then videos, each most recently marked first.
 export const FavouritesSection = ({ library }: SectionProps) => {
   const titles = useQuery(libraryFavouriteTitlesQuery(library.id))
   const videos = useQuery(libraryFavouritesQuery(library.id))

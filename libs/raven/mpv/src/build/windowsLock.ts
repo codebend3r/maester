@@ -11,7 +11,7 @@ export const prebuilt = async (): Promise<Prebuilt> => {
   return value
 }
 
-/** What the Windows resources hold, relative to `resources/win32-x64`. */
+// What the Windows resources hold, relative to `resources/win32-x64`.
 export const WINDOWS_FILES = {
   libmpv: 'libmpv-2.dll',
   headers: 'include/mpv',

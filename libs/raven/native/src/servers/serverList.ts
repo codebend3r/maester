@@ -11,7 +11,7 @@ import {
   object,
 } from '@raven/core'
 
-/*
+/**
  * A server the app talks to: a name and an origin with a session of its own. The id is a uuid
  * (the server's own, or `RAVEN_SERVER`'s fixed one for home), which names its cookies in the
  * secure store, whose keys take only letters, digits, `.`, `-` and `_`, and its downloads.
@@ -57,7 +57,7 @@ export const addServer = ({ servers, server }: AddServerProps): AddOutcome => {
   return { kind: ADD_OUTCOMES.added, servers: [...servers, server] }
 }
 
-/** One of the account's servers as the app lists it: under the server's own id, which its cookies and downloads are kept by. */
+// One of the account's servers as the app lists it: under the server's own id, which its cookies and downloads are kept by.
 export const appServerOf = ({ serverId, name, origin, addedAt }: AccountServer): AppServer => ({
   id: serverId,
   name,
@@ -65,7 +65,7 @@ export const appServerOf = ({ serverId, name, origin, addedAt }: AccountServer):
   addedAt: Date.parse(addedAt) || 0,
 })
 
-/** Each server once: the first of a repeated id or origin. */
+// Each server once: the first of a repeated id or origin.
 const eachOnce = <T extends Pick<AppServer, 'id' | 'origin'>>(servers: readonly T[]): T[] =>
   servers.filter(
     (entry, index, all) =>
@@ -90,13 +90,13 @@ export const withHome = ({ home, servers }: WithHomeProps): AppServer[] => [
 ]
 
 type ListedWithProps = WithHomeProps & {
-  /** The server last in use, when one is known. */
+  // The server last in use, when one is known.
   activeId: string | null
 }
 
 type Listed = { servers: AppServer[]; activeId: string }
 
-/** The list with home first (`withHome`) and the server in use on it: the one last used while it is still listed, home otherwise. */
+// The list with home first (`withHome`) and the server in use on it: the one last used while it is still listed, home otherwise.
 export const listedWith = ({ home, servers, activeId }: ListedWithProps): Listed => {
   const listed = withHome({ home, servers })
   return {

@@ -1,9 +1,9 @@
-/** Electron's name for a page's request to use a camera or a microphone, and the camera's kind. */
+// Electron's name for a page's request to use a camera or a microphone, and the camera's kind.
 const MEDIA = { permission: 'media', video: 'video' } as const
 
 type CameraRequestProps = {
   permission: string
-  /** What a `media` request asks for; empty when Electron does not say. */
+  // What a `media` request asks for; empty when Electron does not say.
   mediaTypes: readonly string[]
 }
 

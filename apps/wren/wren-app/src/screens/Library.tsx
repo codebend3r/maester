@@ -33,7 +33,7 @@ import { PageHeader } from '@/ui/PageHeader'
 import { SectionHeader } from '@/ui/SectionHeader'
 import { TileGrid } from '@/ui/TileGrid'
 
-/** How many of the newest albums Library's grid shows: three rows on a phone, two on a tablet. */
+// How many of the newest albums Library's grid shows: three rows on a phone, two on a tablet.
 const RECENT_SHOWN = {
   [FORM_FACTORS.phone]: 6,
   [FORM_FACTORS.tablet]: 10,
@@ -49,7 +49,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type CategoryValuesProps = { session: WrenSession }
 
-/*
+/**
  * What each category holds, beside its row: the server's counts summed over every music library
  * (the albums, the artists, the unmatched albums, what is in progress, the favourites and what
  * was finished), the playlists, each library's total of songs, and the downloads. A count still
@@ -72,7 +72,7 @@ const useCategoryValues = ({
 
 type LibraryPageProps = { session: WrenSession }
 
-/** The newest albums of every music library, as a grid. */
+// The newest albums of every music library, as a grid.
 function RecentGrid({ session }: LibraryPageProps) {
   const styles = useStyles()
   const { coverOf } = useCovers(session)

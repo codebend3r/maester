@@ -11,7 +11,7 @@ import { handled } from '@/lib/handled'
 export const AUTH_SESSION_STATUSES = { booting: 'booting', ready: 'ready' } as const
 export type AuthSessionStatus = (typeof AUTH_SESSION_STATUSES)[keyof typeof AUTH_SESSION_STATUSES]
 
-/** The two things the app reads off a Supabase session, so no refresh token reaches a component. */
+// The two things the app reads off a Supabase session, so no refresh token reaches a component.
 export type SessionSummary = { accessToken: string; userId: string }
 
 type CreateClient = (input: Parameters<typeof createAuthClient>[0]) => Promise<AuthClient>
@@ -19,7 +19,7 @@ type CreateClient = (input: Parameters<typeof createAuthClient>[0]) => Promise<A
 type StartProps = {
   config: ReadyAuthConfig
   createClient?: CreateClient
-  /** `document.cookie` and the address's query and hash, read when the session starts. */
+  // `document.cookie` and the address's query and hash, read when the session starts.
   page?: { cookies: string; search: string; hash: string }
 }
 
@@ -33,20 +33,20 @@ export type AuthSessionState = {
    * visitor asks for a new link.
    */
   isRecovery: boolean
-  /** Whether `start` has run, which it does once, while the client may still be loading. */
+  // Whether `start` has run, which it does once, while the client may still be loading.
   hasStarted: boolean
   endRecovery: () => void
-  /** Builds the client once, reads the stored session and follows every change to it. */
+  // Builds the client once, reads the stored session and follows every change to it.
   start: (options: StartProps) => void
 }
 
 const PAGE_READY = { complete: 'complete' } as const
 const PAGE_EVENTS = { load: 'load' } as const
 
-/** The longest the client waits for an idle moment once the page has loaded. */
+// The longest the client waits for an idle moment once the page has loaded.
 const IDLE_TIMEOUT_MS = 2000
 
-/** Runs `then` at the first idle moment after the page and what it loaded have finished. */
+// Runs `then` at the first idle moment after the page and what it loaded have finished.
 const afterPageLoad = (then: () => void): void => {
   const whenIdle = () => {
     if (!('requestIdleCallback' in window)) return void setTimeout(then, 0)
@@ -101,7 +101,7 @@ const followAccount = ({ previous, next }: FollowAccountProps): void => {
     .catch(() => undefined)
 }
 
-/** Who is signed in on this browser, and the token every `/api/` call carries. */
+// Who is signed in on this browser, and the token every `/api/` call carries.
 export const useAuthSession = create<AuthSessionState>()(
   keptInStorage({
     key: STORE_KEYS.authSession,
@@ -147,7 +147,7 @@ export const useAuthSession = create<AuthSessionState>()(
         const build = () => {
           handled(createClient({ config }).then(follow, () => settle(null)))
         }
-        /*
+        /**
          * Signed out, the sign-in page draws first and its form waits for the client, so the client
          * loads once the page has, not beside the page's own code.
          */
@@ -159,11 +159,11 @@ export const useAuthSession = create<AuthSessionState>()(
   }),
 )
 
-/** The signed-in session's access token, the Bearer every call carries; null while no one is. */
+// The signed-in session's access token, the Bearer every call carries; null while no one is.
 export const currentAccessToken = (): string | null =>
   useAuthSession.getState().session?.accessToken ?? null
 
-/** Calls `listener` with the session's access token each time it changes, null on sign out; returns the unsubscribe. */
+// Calls `listener` with the session's access token each time it changes, null on sign out; returns the unsubscribe.
 export const onAccessTokenChange = (listener: (token: string | null) => void): (() => void) =>
   useAuthSession.subscribe((state, previous) => {
     const token = state.session?.accessToken ?? null

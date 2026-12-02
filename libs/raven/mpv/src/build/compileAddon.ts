@@ -6,11 +6,11 @@ import type { ARCHITECTURES } from '@/target'
 type CompileAddonProps = {
   arch: (typeof ARCHITECTURES)[keyof typeof ARCHITECTURES]
   defines: readonly string[]
-  /** A CMake generator to name outright; null lets cmake-js find one. */
+  // A CMake generator to name outright; null lets cmake-js find one.
   generator: string | null
 }
 
-/** Compiles the addon with cmake-js against the pinned Node headers. */
+// Compiles the addon with cmake-js against the pinned Node headers.
 export const compileAddon = async ({ arch, defines, generator }: CompileAddonProps) => {
   const headerDirectory = await fetchNodeHeaders()
   await run({

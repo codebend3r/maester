@@ -4,17 +4,17 @@ import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 import type { SelectionStore } from '@/stores/selection'
 
-/** What a section or page tells its scope about its cards. */
+// What a section or page tells its scope about its cards.
 export type SelectionSource = {
-  /** What marking the card named `key` marks. */
+  // What marking the card named `key` marks.
   resolve: (key: string) => readonly WatchTarget[]
-  /** Every card's key, those folded away in a closed bucket too. */
+  // Every card's key, those folded away in a closed bucket too.
   allKeys: () => readonly string[]
 }
 
 export type SelectionScopeValue = SelectionSource & {
   store: SelectionStore
-  /** The Select button, which gets the focus back when select mode ends. */
+  // The Select button, which gets the focus back when select mode ends.
   selectButton: RefObject<HTMLButtonElement | null>
 }
 
@@ -31,7 +31,7 @@ type SelectionScopes = {
 export const useSelectionScopes = create<SelectionScopes>()(
   devtools((): SelectionScopes => ({ scopes: [] }), {
     name: 'raven/selectionScopes',
-    /*
+    /**
      * A scope holds the Select button's element, and React's fiber on it
      * would have devtools serialize the whole tree.
      */
@@ -42,6 +42,6 @@ export const useSelectionScopes = create<SelectionScopes>()(
   }),
 )
 
-/** The scope whose cards can be selected now, or null where none can. */
+// The scope whose cards can be selected now, or null where none can.
 export const openScope = (state: SelectionScopes): SelectionScopeValue | null =>
   state.scopes.at(-1) ?? null

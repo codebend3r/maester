@@ -24,21 +24,21 @@ import { SIZES } from '@/theme/appTheme'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** How long a finger rests on the handle before the row lifts. */
+// How long a finger rests on the handle before the row lifts.
 const LIFT_MS = 350
 
-/** How much a lifted row grows, when motion is allowed. */
+// How much a lifted row grows, when motion is allowed.
 const LIFT_SCALE = 1.02
 
-/** How long the other rows take to part for the slot, when motion is allowed. */
+// How long the other rows take to part for the slot, when motion is allowed.
 const SHIFT_MS = 150
 
 const SHADOW = { opacity: 0.25, offset: 4, radius: 12 } as const
 
-/** The handle's test id, numbered by its row. */
+// The handle's test id, numbered by its row.
 const SORTABLE_TEST_ID = 'sortable-handle'
 
-/** The screen reader's moves, by name, each a step up or down. */
+// The screen reader's moves, by name, each a step up or down.
 const MOVE_ACTION_NAMES = { moveUp: 'moveUp', moveDown: 'moveDown' } as const
 
 type MoveActionName = (typeof MOVE_ACTION_NAMES)[keyof typeof MOVE_ACTION_NAMES]
@@ -56,7 +56,7 @@ const STEP_OF_ACTION = {
 const isMoveActionName = (value: string): value is MoveActionName =>
   Object.values(MOVE_ACTION_NAMES).some((name) => name === value)
 
-/** The row being dragged: where it was lifted from and where it would land now. */
+// The row being dragged: where it was lifted from and where it would land now.
 type Drag = { from: number; to: number }
 
 type DragHandlers = {
@@ -67,12 +67,12 @@ type DragHandlers = {
 
 type SortableRowProps = {
   index: number
-  /** May be dragged: has a handle. */
+  // May be dragged: has a handle.
   isMovable: boolean
   isLifted: boolean
-  /** How far the row has parted for the slot, when it is not the one lifted. */
+  // How far the row has parted for the slot, when it is not the one lifted.
   shift: number
-  /** How far the lifted row has been dragged. */
+  // How far the lifted row has been dragged.
   dy: Animated.Value
   height: number
   handlers: DragHandlers
@@ -169,16 +169,16 @@ export type SortableListProps<T> = {
   rows: readonly T[]
   keyOf: (row: T) => string
   renderRow: (row: T) => ReactNode
-  /** The first rows, which have no handle and above which nothing lands. */
+  // The first rows, which have no handle and above which nothing lands.
   pinnedCount: number
-  /** How many rows after the pinned ones may be dragged and landed among; the rest stay put. */
+  // How many rows after the pinned ones may be dragged and landed among; the rest stay put.
   movableCount: number
-  /** Every row's height, the same for all, so a drag's slot is read off the distance. */
+  // Every row's height, the same for all, so a drag's slot is read off the distance.
   rowHeight: number
-  /** The gap between rows. */
+  // The gap between rows.
   gap: number
   onMove: (move: RowMove) => void
-  /** Hears a row lift and drop, so the page stops scrolling under the drag. */
+  // Hears a row lift and drop, so the page stops scrolling under the drag.
   onDragChange: (isDragging: boolean) => void
 }
 

@@ -22,10 +22,10 @@ import {
 import { PROFILE_COPY } from '@/screens/copy'
 import { accountServers } from '@/stores/activeServer'
 
-/** The account's profile, null while there is no account to ask, under the key every client reads it by. */
+// The account's profile, null while there is no account to ask, under the key every client reads it by.
 const profileQueryOf = (userId: string) => profileQuery({ client: accountServers, userId })
 
-/** What a save that did not take says: a username another account goes by, or why else. */
+// What a save that did not take says: a username another account goes by, or why else.
 const refusalOf = (error: Error): string =>
   isUsernameTaken(error) ? PROFILE_COPY.taken : PROFILE_COPY.failed(error.message)
 

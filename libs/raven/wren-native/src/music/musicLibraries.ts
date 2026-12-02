@@ -7,20 +7,20 @@ import { type WrenSession } from '@/useWren'
 
 const NO_LIBRARIES: readonly Library[] = []
 
-/** What the listings read of an app's prefs: the music library picked in Settings, null for the server's first. */
+// What the listings read of an app's prefs: the music library picked in Settings, null for the server's first.
 type LibraryPick = { libraryId: number | null }
 
-/** A store read and never written here, as `useStore` reads one. */
+// A store read and never written here, as `useStore` reads one.
 type ReadOnlyStore<State> = Pick<StoreApi<State>, 'getState' | 'getInitialState' | 'subscribe'>
 
 type LibraryChoice = { prefs: ReadOnlyStore<LibraryPick> }
 
-/** The app's prefs once its root has handed them over; null until then. */
+// The app's prefs once its root has handed them over; null until then.
 type ConfiguredChoice = { prefs: ReadOnlyStore<LibraryPick> | null }
 
 const useLibraryChoice = create<ConfiguredChoice>()(() => ({ prefs: null }))
 
-/** What a release build reads when no prefs were handed over: no pick, so the server's first. */
+// What a release build reads when no prefs were handed over: no pick, so the server's first.
 const NO_PICK = createStore<LibraryPick>()(() => ({ libraryId: null }))
 
 /**
@@ -31,7 +31,7 @@ export const configureLibraryChoice = (choice: LibraryChoice): void => {
   useLibraryChoice.setState(choice)
 }
 
-/*
+/**
  * The prefs the listings read. A development build fails loudly when the root never handed
  * them over, since the listings would quietly ignore the library picked in Settings.
  */

@@ -1,10 +1,10 @@
-/** The phonograph's year: no recording was released before it, so an earlier year is a bad tag. */
+// The phonograph's year: no recording was released before it, so an earlier year is a bad tag.
 export const EARLIEST_RELEASE_YEAR = 1877
 
-/** The latest year a release can carry: next year's, as a pre-order can. */
+// The latest year a release can carry: next year's, as a pre-order can.
 const latestReleaseYear = (): number => new Date().getUTCFullYear() + 1
 
-/** A release year that could be true, or nothing for a tag like `6` or `20250`. */
+// A release year that could be true, or nothing for a tag like `6` or `20250`.
 export const releaseYearOf = (value: unknown): number | null =>
   typeof value === 'number' &&
   Number.isInteger(value) &&
@@ -13,7 +13,7 @@ export const releaseYearOf = (value: unknown): number | null =>
     ? value
     : null
 
-/** A release date at its actual precision, never filled with an invented month or day. */
+// A release date at its actual precision, never filled with an invented month or day.
 export const releaseDateOf = (value: unknown): string | null => {
   if (typeof value !== 'string') return null
   const date = value.trim()
@@ -49,7 +49,7 @@ const RELEASE_DAY = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 })
 
-/** UTC avoids shifting a calendar release date into the previous day. */
+// UTC avoids shifting a calendar release date into the previous day.
 export const formatReleaseDate = (value: string): string => {
   if (value.length === 4) return value
   const format = value.length === 10 ? RELEASE_DAY : RELEASE_MONTH

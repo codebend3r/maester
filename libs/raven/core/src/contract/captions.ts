@@ -1,6 +1,6 @@
 import { type Infer, object, oneOf } from '@/schema'
 
-/** How large the subtitles are drawn, smallest first. */
+// How large the subtitles are drawn, smallest first.
 export const CAPTION_SIZES = {
   small: 'small',
   medium: 'medium',
@@ -10,7 +10,7 @@ export const CAPTION_SIZES = {
 
 export type CaptionSize = (typeof CAPTION_SIZES)[keyof typeof CAPTION_SIZES]
 
-/** The colours the subtitles can be drawn in. */
+// The colours the subtitles can be drawn in.
 export const CAPTION_COLOURS = {
   white: 'white',
   yellow: 'yellow',
@@ -39,13 +39,13 @@ export const isCaptionStyle = object({
 
 export type CaptionStyle = Infer<typeof isCaptionStyle>
 
-/** The look a device has until it picks one. */
+// The look a device has until it picks one.
 export const DEFAULT_CAPTION_STYLE: CaptionStyle = {
   size: CAPTION_SIZES.medium,
   colour: CAPTION_COLOURS.white,
 }
 
-/** What each size multiplies a player's own subtitle size by. */
+// What each size multiplies a player's own subtitle size by.
 export const CAPTION_SIZE_SCALES = {
   [CAPTION_SIZES.small]: 0.8,
   [CAPTION_SIZES.medium]: 1,
@@ -53,7 +53,7 @@ export const CAPTION_SIZE_SCALES = {
   [CAPTION_SIZES.largest]: 1.6,
 } as const satisfies Record<CaptionSize, number>
 
-/** Each colour as `#rrggbb`, bright enough to read over any picture behind a dark edge. */
+// Each colour as `#rrggbb`, bright enough to read over any picture behind a dark edge.
 export const CAPTION_COLOUR_VALUES = {
   [CAPTION_COLOURS.white]: '#ffffff',
   [CAPTION_COLOURS.yellow]: '#ffe14d',

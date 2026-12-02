@@ -27,16 +27,16 @@ import styles from '@/pages/ComingSoonPage/UpcomingTitlePage.module.scss'
 
 const BACK_TO_COMING_SOON = { to: APP_PATHS.comingSoon, label: COMING_SOON_COPY.title } as const
 
-/** What the title is: a movie, a show, a documentary or anime as the server names it, else its type alone from an older server. */
+// What the title is: a movie, a show, a documentary or anime as the server names it, else its type alone from an older server.
 const kindOf = ({ kind, type }: UpcomingDetails): string =>
   kind === undefined ? COMING_SOON_COPY.kinds[type] : COMING_SOON_COPY.upcomingKinds[kind]
 
-/** The jobs the cast row shows; the directors are named in the details instead. */
+// The jobs the cast row shows; the directors are named in the details instead.
 const ACTING_JOBS: ReadonlySet<CreditJob> = new Set([CREDIT_JOBS.cast, CREDIT_JOBS.guest])
 
 const NAME_LIST = new Intl.ListFormat(undefined, { type: 'conjunction' })
 
-/** The directors' names as one run of text, or null when TMDB names none. */
+// The directors' names as one run of text, or null when TMDB names none.
 const directorsOf = (credits: readonly Credit[]): string | null => {
   const names = credits
     .filter((credit) => credit.job === CREDIT_JOBS.director)
@@ -46,12 +46,12 @@ const directorsOf = (credits: readonly Credit[]): string | null => {
 }
 
 type TitleDetailsProps = {
-  /** The title as the address names it, which is all a request sends. */
+  // The title as the address names it, which is all a request sends.
   ask: TitleRequestAsk
   details: UpcomingDetails
 }
 
-/** The title's picture, poster, name, facts, directors, request, summary and cast. */
+// The title's picture, poster, name, facts, directors, request, summary and cast.
 const TitleDetails = ({ ask, details }: TitleDetailsProps) => {
   const headingId = useId()
   const credits = details.credits ?? []

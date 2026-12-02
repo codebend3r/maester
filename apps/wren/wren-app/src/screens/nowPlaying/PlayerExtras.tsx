@@ -10,7 +10,7 @@ import { SegmentedControl } from '@/ui/SegmentedControl'
 // How far a screen reader's swipe moves the volume.
 const VOLUME_STEP = 0.1
 
-/** The speeds a book plays at, each keyed by its number: "1.25×". */
+// The speeds a book plays at, each keyed by its number: "1.25×".
 const SPEED_CHOICES = AUDIOBOOK_SPEEDS.map((speed) => ({
   key: speed,
   label: NOW_PLAYING_COPY.speedOf(speed),
@@ -18,7 +18,7 @@ const SPEED_CHOICES = AUDIOBOOK_SPEEDS.map((speed) => ({
 
 const useStyles = themedStyles(() => ({ extras: { gap: SPACE.s3 } }))
 
-/** The book's speed, which only an audiobook offers. */
+// The book's speed, which only an audiobook offers.
 function SpeedControl() {
   const speed = usePlayerPrefs((prefs) => prefs.audiobookSpeed)
   const setSpeed = usePlayerPrefs((prefs) => prefs.setAudiobookSpeed)

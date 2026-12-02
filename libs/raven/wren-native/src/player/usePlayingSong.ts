@@ -13,23 +13,23 @@ import { useQuery } from '@tanstack/react-query'
 import { type NowPlayingTrack, useNowPlaying } from '@/player/useNowPlaying'
 import type { WrenSession } from '@/useWren'
 
-/** What every Now Playing draws the playing song from, the phone's and the TV's. */
+// What every Now Playing draws the playing song from, the phone's and the TV's.
 export type PlayingSong = NowPlayingTrack & {
   session: WrenSession
-  /** Where the queue plays from, as the head names it. */
+  // Where the queue plays from, as the head names it.
   title: SourceTitle
-  /** The song's lyrics, or that they are still being read. */
+  // The song's lyrics, or that they are still being read.
   lyrics: ShownLyrics
   isAudiobook: boolean
-  /** The format and quality of what is playing; null until its source is made. */
+  // The format and quality of what is playing; null until its source is made.
   quality: AudioQuality | null
-  /** The song's first artist, whose page its artists open; null when it credits none. */
+  // The song's first artist, whose page its artists open; null when it credits none.
   firstArtist: ArtistCredit | null
 }
 
 type UsePlayingSongProps = { session: WrenSession; track: Track }
 
-/** The playing song, its cover, artists and length, its lyrics, where it plays from and what it plays as. */
+// The playing song, its cover, artists and length, its lyrics, where it plays from and what it plays as.
 export const usePlayingSong = ({ session, track }: UsePlayingSongProps): PlayingSong => {
   const nowPlaying = useNowPlaying({ session, track })
   const source = useAudioQueue((store) => store.queue.source)

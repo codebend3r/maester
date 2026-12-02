@@ -10,14 +10,14 @@ import styles from '@/ui/AlbumTile/AlbumTile.module.scss'
 
 type AlbumTileProps = Press & {
   title: string
-  /** The line under the title: the artists, or a playlist's count. */
+  // The line under the title: the artists, or a playlist's count.
   subtitle: string
-  /** A third line, where the place adds one: the date Home's albums are ordered by. */
+  // A third line, where the place adds one: the date Home's albums are ordered by.
   detail?: string
   cover: Cover | null
-  /** What the tile is called aloud: "OK Computer, Radiohead". */
+  // What the tile is called aloud: "OK Computer, Radiohead".
   label: string
-  /** What holding the cover does: an album's menu. A short tap still opens the tile. */
+  // What holding the cover does: an album's menu. A short tap still opens the tile.
   onArtHold?: () => void
 }
 
@@ -59,11 +59,11 @@ export function AlbumTile({
 type AlbumTileOfProps = {
   album: AlbumSummary
   coverOf: CoverOf
-  /** The line under the title; its artists unless the place says otherwise (an artist's years). */
+  // The line under the title; its artists unless the place says otherwise (an artist's years).
   subtitle?: string
-  /** A third line under the title, read out after the artists. */
+  // A third line under the title, read out after the artists.
   detail?: string
-  /** What else a press does on the way to the album's page: Search remembers it. */
+  // What else a press does on the way to the album's page: Search remembers it.
   onPress?: (album: AlbumSummary) => void
 }
 

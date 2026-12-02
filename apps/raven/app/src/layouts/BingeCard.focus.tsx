@@ -13,25 +13,25 @@ import { TV_SIZES, tvSize } from '@/theme/tvSizes'
 import { pictureStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** The web card's `--color-shade`, black at 45%, laid on twice where its two gradients meet. */
+// The web card's `--color-shade`, black at 45%, laid on twice where its two gradients meet.
 const SHADE = 0.45
 
-/** The web's shade: dark across the left third and clear by four fifths, dark along the foot and clear by three fifths. */
+// The web's shade: dark across the left third and clear by four fifths, dark along the foot and clear by three fifths.
 const SHADE_STOPS = { side: 0.35, sideClear: 0.8, footClear: 0.6 } as const
 
 const GRADIENT_IDS = { side: 'bingeFocusSide', foot: 'bingeFocusFoot' } as const
 
-/** The title art's room, as the web's: at most 44% of the card across and 5.5rem tall, at the TV's type boost. */
+// The title art's room, as the web's: at most 44% of the card across and 5.5rem tall, at the TV's type boost.
 const LOGO = { share: 0.44, height: tvSize(128) } as const
 
-/** The words' measure, the web's 40rem at the TV's type boost. */
+// The words' measure, the web's 40rem at the TV's type boost.
 const COPY_WIDTH = tvSize(928)
 
 const PLAY_SIZE = tvSize(36)
 
 type LogoWidthOfProps = { cardWidth: number; ratio: number | null }
 
-/** The title art's width: its own at the slot's height, never past its share of the card. */
+// The title art's width: its own at the slot's height, never past its share of the card.
 const logoWidthOf = ({ cardWidth, ratio }: LogoWidthOfProps): number => {
   const most = cardWidth * LOGO.share
   return ratio === null ? most : Math.min(most, LOGO.height * ratio)
@@ -39,19 +39,19 @@ const logoWidthOf = ({ cardWidth, ratio }: LogoWidthOfProps): number => {
 
 const SYNOPSIS_LINES = 3
 
-/** A soft shadow under the synopsis, which sits over the lightest part of the backdrop. */
+// A soft shadow under the synopsis, which sits over the lightest part of the backdrop.
 const SYNOPSIS_SHADOW = { offset: tvSize(1), radius: tvSize(3) } as const
 
 type BingeCardFocusProps = {
   card: BingeCard
   width: number
-  /** The least the card stands; its words make it taller where they need the room. */
+  // The least the card stands; its words make it taller where they need the room.
   height: number
   place: string
-  /** The shelf the card sits on, Home's binge shelf, for the shelves to bring into view as it takes the focus back. */
+  // The shelf the card sits on, Home's binge shelf, for the shelves to bring into view as it takes the focus back.
   shelf: string
   isPreferred: boolean
-  /** Whether the synopsis is set to the top right: the card across the width has the room, a half card not. */
+  // Whether the synopsis is set to the top right: the card across the width has the room, a half card not.
   hasSynopsis: boolean
   onPress: () => void
 }
@@ -216,7 +216,7 @@ const usePictureStyles = pictureStyles((colours) =>
       alignItems: 'flex-start',
       gap: TV_SIZES.space6,
     },
-    /*
+    /**
      * Over the backdrop's lightest part, so in the on-picture text colour with a shadow under it.
      * No line height of its own: Android clips each line to the height set, which cut the shadow
      * off at the line below.

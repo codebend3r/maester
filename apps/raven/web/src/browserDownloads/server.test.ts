@@ -21,7 +21,7 @@ type Sent = { url: string; headers: Record<string, string> }
 
 type ServedProps = { origin?: MediaOrigin | null }
 
-/** A media server over an API client whose every request is recorded and answered from a table. */
+// A media server over an API client whose every request is recorded and answered from a table.
 const served = ({ origin = null }: ServedProps = {}) => {
   const sent: Sent[] = []
   const minted = { count: 0 }

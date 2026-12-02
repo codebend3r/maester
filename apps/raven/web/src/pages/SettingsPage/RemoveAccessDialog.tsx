@@ -11,7 +11,7 @@ import styles from '@/pages/SettingsPage/RemoveAccessDialog.module.scss'
 const CHOICE_KEYS = { suspend: 'suspend', remove: 'remove' } as const
 type ChoiceKey = (typeof CHOICE_KEYS)[keyof typeof CHOICE_KEYS]
 
-/** What each choice says and how it looks, the status it leaves the account in, and its name for a screen reader. */
+// What each choice says and how it looks, the status it leaves the account in, and its name for a screen reader.
 const CHOICES = {
   [CHOICE_KEYS.suspend]: {
     label: REMOVE_ACCESS_COPY.suspend,
@@ -35,7 +35,7 @@ const CHOICES = {
   }
 >
 
-/** The choices for each status: a suspended account can only be removed, and a removed one is never asked about. */
+// The choices for each status: a suspended account can only be removed, and a removed one is never asked about.
 const CHOICES_FOR = {
   [MEMBER_STATUSES.pending]: [CHOICE_KEYS.suspend, CHOICE_KEYS.remove],
   [MEMBER_STATUSES.approved]: [CHOICE_KEYS.suspend, CHOICE_KEYS.remove],

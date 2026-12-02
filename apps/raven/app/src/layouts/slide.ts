@@ -2,10 +2,10 @@ import { Animated, Easing } from 'react-native'
 
 import { MENU_SLIDE_MS } from '@/layouts/touchMenuKit'
 
-/** How dark the page behind an open menu or sheet goes. */
+// How dark the page behind an open menu or sheet goes.
 export const SCRIM_OPACITY = 0.5
 
-/** How far a drag must go before it is a swipe and not a tap that wandered. */
+// How far a drag must go before it is a swipe and not a tap that wandered.
 export const SWIPE_START = 12
 
 type SlideProps = {

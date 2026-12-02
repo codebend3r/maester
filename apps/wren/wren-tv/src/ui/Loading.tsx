@@ -16,7 +16,7 @@ const useStyles = themedStyles(() => ({
 }))
 
 type LoadingProps = {
-  /** What is loading, said aloud; "Loading" when left out. */
+  // What is loading, said aloud; "Loading" when left out.
   label?: string
 }
 

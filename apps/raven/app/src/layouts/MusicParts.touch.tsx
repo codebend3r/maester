@@ -17,7 +17,7 @@ import { OPACITIES, SIZES, SEEK_LINE_HEIGHT } from '@/theme/appTheme'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** What the music pages under the thumb share of their look: the page, the words and the rows. */
+// What the music pages under the thumb share of their look: the page, the words and the rows.
 export const useMusicStyles = themedStyles((colours) =>
   StyleSheet.create({
     ground: { flex: 1, backgroundColor: colours.ground },
@@ -95,7 +95,7 @@ export const useMusicStyles = themedStyles((colours) =>
 
 type SeekBarProps = {
   position: number
-  /** The track's length, or null until the player knows it: the bar stands empty until then. */
+  // The track's length, or null until the player knows it: the bar stands empty until then.
   duration: number | null
   onSeek: (seconds: number) => void
 }
@@ -135,17 +135,17 @@ export const SeekBar = ({ position, duration, onSeek }: SeekBarProps) => {
 }
 
 type IconPlateProps = {
-  /** What it says aloud, since it shows no words. */
+  // What it says aloud, since it shows no words.
   label: string
   icon: IconName
-  /** Drawn in the accent: Play or Pause, and a mark that is on. */
+  // Drawn in the accent: Play or Pause, and a mark that is on.
   isOn: boolean
-  /** Drawn faint, its press doing nothing: a download on its way. */
+  // Drawn faint, its press doing nothing: a download on its way.
   isDisabled?: boolean
   onPress: () => void
 }
 
-/** A round control that shows only its icon, as the TV's Now Playing controls do. */
+// A round control that shows only its icon, as the TV's Now Playing controls do.
 export const IconPlate = ({ label, icon, isOn, isDisabled = false, onPress }: IconPlateProps) => {
   const styles = useMusicStyles()
   const palette = useTheme((theme) => theme.palette)
@@ -171,7 +171,7 @@ export const IconPlate = ({ label, icon, isOn, isDisabled = false, onPress }: Ic
 
 type TouchPageProps = { onBack: () => void; children: ReactNode }
 
-/** A music page under the thumb: one page scrolled clear of the notch and the home bar, Back first. */
+// A music page under the thumb: one page scrolled clear of the notch and the home bar, Back first.
 export const TouchPage = ({ onBack, children }: TouchPageProps) => {
   const insets = useSafeAreaInsets()
   const styles = useMusicStyles()
@@ -192,7 +192,7 @@ export const TouchPage = ({ onBack, children }: TouchPageProps) => {
 type CoverProps = {
   cover: Picture | null
   title: string
-  /** How wide the square stands; the shared scale's cover size unless told. */
+  // How wide the square stands; the shared scale's cover size unless told.
   size?: number
 }
 
@@ -218,13 +218,13 @@ const CoverInitial = ({ title }: CoverInitialProps) => {
   )
 }
 
-/** A cover's face: its picture, else its title's first letter. */
+// A cover's face: its picture, else its title's first letter.
 const COVER_FACES = {
   [PICTURE_STATES.shown]: CoverPicture,
   [PICTURE_STATES.missing]: CoverInitial,
 } as const satisfies Record<PictureState, ComponentType<CoverProps>>
 
-/** The cover, `size` wide or the shared scale's size, or the title's first letter while there is none. */
+// The cover, `size` wide or the shared scale's size, or the title's first letter while there is none.
 export const Cover = ({ cover, title, size = SIZES.cover }: CoverProps) => {
   const styles = useMusicStyles()
   const Face = COVER_FACES[pictureStateOf(cover)]
@@ -235,7 +235,7 @@ export const Cover = ({ cover, title, size = SIZES.cover }: CoverProps) => {
   )
 }
 
-/** A favourite mark on a plate: the heart, filled in the accent while it is on, said as Favourite. */
+// A favourite mark on a plate: the heart, filled in the accent while it is on, said as Favourite.
 export const FavouriteButton = ({ isFavourite, onToggle }: FavouriteButtonProps) => (
   <IconPlate
     icon={APP_ICONS.heart}
@@ -246,18 +246,18 @@ export const FavouriteButton = ({ isFavourite, onToggle }: FavouriteButtonProps)
 )
 
 type ListEntryProps = {
-  /** What its press is called aloud. */
+  // What its press is called aloud.
   label: string
-  /** Said as selected and drawn in the accent: the track playing. */
+  // Said as selected and drawn in the accent: the track playing.
   isSelected: boolean
   title: string
   line: string
   onPress: () => void
-  /** The buttons beside it: Up, Remove. */
+  // The buttons beside it: Up, Remove.
   children: ReactNode
 }
 
-/** A track in a list, its title over its line, pressed to play from it, beside its own buttons. */
+// A track in a list, its title over its line, pressed to play from it, beside its own buttons.
 export const ListEntry = ({
   label,
   isSelected,

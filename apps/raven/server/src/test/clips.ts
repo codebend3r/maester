@@ -6,22 +6,22 @@ import { PGS_CLOCK, PGS_SEGMENTS } from '@/playback/pgs'
 
 const run = promisify(execFile)
 
-/** The test pattern's frames per second. */
+// The test pattern's frames per second.
 const CLIP_FPS = 24
 
 type EncodeClipProps = {
   path: string
   seconds?: number
   audio?: 'aac' | 'ac3'
-  /** The frame size, `WIDTHxHEIGHT`. */
+  // The frame size, `WIDTHxHEIGHT`.
   size?: string
-  /** Seconds between keyframes, exactly, with no scene cut adding one. */
+  // Seconds between keyframes, exactly, with no scene cut adding one.
   keyframeEvery?: number
-  /** Where the file's own clock starts, in seconds, as a broadcast recording's does. */
+  // Where the file's own clock starts, in seconds, as a broadcast recording's does.
   startAt?: number
-  /** Frames per second, as ffmpeg writes a rate: `24000/1001` for NTSC film. */
+  // Frames per second, as ffmpeg writes a rate: `24000/1001` for NTSC film.
   frameRate?: string
-  /** How long after the sound the picture starts, as in many broadcast recordings. */
+  // How long after the sound the picture starts, as in many broadcast recordings.
   videoDelay?: number
 }
 
@@ -75,7 +75,7 @@ type AddChaptersProps = {
   chapters: ReadonlyArray<{ start: number; end: number; title: string }>
 }
 
-/** Rewrites a clip in place with `chapters`, times in seconds, as a remux with named chapters carries them. */
+// Rewrites a clip in place with `chapters`, times in seconds, as a remux with named chapters carries them.
 export const addChapters = async ({ path, chapters }: AddChaptersProps): Promise<void> => {
   const metadata = `${path}.ffmetadata`
   const chaptered = `${path}.chaptered${extname(path)}`
@@ -110,7 +110,7 @@ export const addChapters = async ({ path, chapters }: AddChaptersProps): Promise
 
 type PgsSegmentProps = { pts: number; type: number; data: readonly number[] }
 
-/** One segment: the "PG" magic, its time (and a decode time of 0), its type, size and data. */
+// One segment: the "PG" magic, its time (and a decode time of 0), its type, size and data.
 const pgsSegment = ({ pts, type, data }: PgsSegmentProps): number[] => {
   const stamp = Math.round(pts * PGS_CLOCK)
   return [
@@ -137,7 +137,7 @@ type PgsCue = { start: number; end: number }
 
 type PgsBytesProps = { width: number; height: number; cues: readonly PgsCue[] }
 
-/** The white box `pgsBytes` draws for each cue. */
+// The white box `pgsBytes` draws for each cue.
 export const PGS_BOX = { width: 96, height: 16 } as const
 
 /**
@@ -219,7 +219,7 @@ export const pgsBytes = ({ width, height, cues }: PgsBytesProps): Uint8Array => 
 
 type WritePgsProps = PgsBytesProps & { path: string }
 
-/** `pgsBytes` as a file, for ffmpeg to mux into a clip. */
+// `pgsBytes` as a file, for ffmpeg to mux into a clip.
 const writePgs = ({ path, ...stream }: WritePgsProps): Promise<void> =>
   writeFile(path, pgsBytes(stream))
 
@@ -228,7 +228,7 @@ type EncodeRichClipProps = {
   seconds?: number
   cues: string
   bFrames?: number
-  /** Writes a picture track (Blu-ray PGS) in place of the text cues, which only a burn can show. */
+  // Writes a picture track (Blu-ray PGS) in place of the text cues, which only a burn can show.
   isPictureSubtitle?: boolean
 }
 
@@ -321,7 +321,7 @@ type EncodeImageProps = {
   size?: string
 }
 
-/** A still picture, such as a poster beside a movie, of one flat colour. */
+// A still picture, such as a poster beside a movie, of one flat colour.
 export const encodeImage = async ({ path, size = '200x300' }: EncodeImageProps): Promise<void> => {
   await mkdir(dirname(path), { recursive: true })
   await run('ffmpeg', [
@@ -341,9 +341,9 @@ export const encodeImage = async ({ path, size = '200x300' }: EncodeImageProps):
 
 type EncodePictureProps = {
   path: string
-  /** The frame size, `WIDTHxHEIGHT`. */
+  // The frame size, `WIDTHxHEIGHT`.
   size: string
-  /** The gradient's colours, as ffmpeg writes one: `0x1d3557`. */
+  // The gradient's colours, as ffmpeg writes one: `0x1d3557`.
   colours: readonly [string, string, string]
 }
 
@@ -371,7 +371,7 @@ export const encodePicture = async ({ path, size, colours }: EncodePictureProps)
   ])
 }
 
-/** How wide and tall a JPEG says it is, read from its frame header. */
+// How wide and tall a JPEG says it is, read from its frame header.
 export const jpegSize = (jpeg: Buffer): { width: number; height: number } => {
   const read = (at: number): { width: number; height: number } => {
     if (at + 9 > jpeg.length || jpeg[at] !== 0xff) throw new Error('No JPEG frame header')
@@ -388,7 +388,7 @@ export const jpegSize = (jpeg: Buffer): { width: number; height: number } => {
 type EncodeTrackProps = {
   path: string
   seconds?: number
-  /** The tags written into the file; each one left out stays unwritten. */
+  // The tags written into the file; each one left out stays unwritten.
   tags?: Partial<
     Record<
       | 'title'
@@ -411,9 +411,9 @@ type EncodeTrackProps = {
       string
     >
   >
-  /** A JPEG to embed as the cover, as `encodeImage` writes one. */
+  // A JPEG to embed as the cover, as `encodeImage` writes one.
   cover?: string | null
-  /** Stereo white noise in place of the tone, which leaves a lossy encoder too little to spend its bitrate on. */
+  // Stereo white noise in place of the tone, which leaves a lossy encoder too little to spend its bitrate on.
   isNoise?: boolean
 }
 

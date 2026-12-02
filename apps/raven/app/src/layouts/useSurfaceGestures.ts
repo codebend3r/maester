@@ -12,7 +12,7 @@ import type { GestureResponderEvent } from 'react-native'
 import type { Transport, VideoSurface } from '@/layouts/playerKit'
 import { useTapLadder } from '@/layouts/useTapLadder'
 
-/** A finger held on the picture: its side, where and when it started, and where it has got to. */
+// A finger held on the picture: its side, where and when it started, and where it has got to.
 type Hold = { side: TouchSide; from: number; startedAt: number; at: number }
 
 type HeldPlaybackOfProps = { surface: VideoSurface; held: TouchSide | null }
@@ -33,13 +33,13 @@ export const heldPlaybackOf = ({
 }
 
 type UseSurfaceGesturesProps = {
-  /** Null while there is nothing to drive; a hold then starts nothing. */
+  // Null while there is nothing to drive; a hold then starts nothing.
   transport: Transport | null
-  /** The picture's width, which the finger's side is read against. */
+  // The picture's width, which the finger's side is read against.
   width: number
-  /** A double tap's skip, and each tap that goes on from it. */
+  // A double tap's skip, and each tap that goes on from it.
   onSkip: (direction: TouchSide) => void
-  /** A tap's own answer, showing or hiding the controls. */
+  // A tap's own answer, showing or hiding the controls.
   onTap: () => void
 }
 

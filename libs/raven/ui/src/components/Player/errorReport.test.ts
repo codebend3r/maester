@@ -8,7 +8,7 @@ import {
 } from '@/components/Player/errorReport'
 import { mediaItem } from '@/test/fixtures'
 
-/** Puts a field on `navigator` the way a browser that has it does, until the test ends. */
+// Puts a field on `navigator` the way a browser that has it does, until the test ends.
 const given: string[] = []
 type GiveNavigatorProps = { name: string; value: unknown }
 

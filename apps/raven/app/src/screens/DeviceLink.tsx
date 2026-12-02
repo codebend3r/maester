@@ -17,15 +17,15 @@ import { LINK_COPY } from '@/screens/copy'
 import { accountServers } from '@/stores/activeServer'
 
 type LinkViewProps = DeviceApproval & {
-  /** The account the TV would sign in as. */
+  // The account the TV would sign in as.
   email: string
-  /** Leaves the screen, for "Not my TV" and once the TV is on its way. */
+  // Leaves the screen, for "Not my TV" and once the TV is on its way.
   onLeave: () => void
 }
 
 type LineProps = { text: string }
 
-/** A line saying what a step asks or where it stands, read out as it changes. */
+// A line saying what a step asks or where it stands, read out as it changes.
 const Note = ({ text }: LineProps) => {
   const formStyles = useFormStyles()
   return (
@@ -37,7 +37,7 @@ const Note = ({ text }: LineProps) => {
 
 type CodeFormProps = Pick<LinkViewProps, 'enter' | 'scan'> & { title: string; lead: string }
 
-/** The code typed by hand, or the camera, to read it off the TV's QR code instead. */
+// The code typed by hand, or the camera, to read it off the TV's QR code instead.
 const CodeForm = ({ title, lead, enter, scan }: CodeFormProps) => {
   const [typed, setTyped] = useState('')
   return (
@@ -70,14 +70,14 @@ const Unknown = ({ enter, scan }: LinkViewProps) => (
   <CodeForm enter={enter} lead={LINK_COPY.unknownLead} scan={scan} title={LINK_COPY.unknownTitle} />
 )
 
-/** What the line over the camera says as it starts, looks, or cannot look. */
+// What the line over the camera says as it starts, looks, or cannot look.
 const CAMERA_NOTES = {
   [CAMERA_SCAN_STATES.starting]: LINK_COPY.scanStarting,
   [CAMERA_SCAN_STATES.scanning]: LINK_COPY.scanLead,
   [CAMERA_SCAN_STATES.unusable]: LINK_COPY.scanDenied,
 } as const satisfies Record<CameraScanState, string>
 
-/** The camera, looking for the TV's QR code; a code it reads goes straight on to the confirm step. */
+// The camera, looking for the TV's QR code; a code it reads goes straight on to the confirm step.
 const Scan = ({ scanned, type }: LinkViewProps) => (
   <Form title={LINK_COPY.scanTitle}>
     <CodeCamera name={LINK_COPY.camera} notes={CAMERA_NOTES} onScanned={scanned} />
@@ -91,7 +91,7 @@ const Checking = () => (
   </Form>
 )
 
-/*
+/**
  * The ask itself. It names the device, the account it would sign in as and the code, because a
  * scanned code says nothing about who made it: the viewer checks the code against their own TV.
  */

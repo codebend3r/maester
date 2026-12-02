@@ -43,13 +43,13 @@ type ChatView = (typeof CHAT_VIEWS)[keyof typeof CHAT_VIEWS]
 
 type ChatRoomProps = { signedIn: SignedIn; world: SandboxState | null }
 
-/** What each view is handed: the ready one the room, the others nothing. */
+// What each view is handed: the ready one the room, the others nothing.
 type ChatViewProps = Record<Exclude<ChatView, typeof CHAT_VIEWS.ready>, Record<string, never>> &
   Record<typeof CHAT_VIEWS.ready, ChatRoomProps>
 
 type ChatViews = { [K in ChatView]: ComponentType<ChatViewProps[K]> }
 
-/** A view, with the props it is handed. */
+// A view, with the props it is handed.
 type Shown<K extends ChatView> = { view: K; props: ChatViewProps[K] }
 
 type ShownView = { [K in ChatView]: Shown<K> }[ChatView]
@@ -64,7 +64,7 @@ const SHOWN = {
   notApproved: { view: CHAT_VIEWS.notApproved, props: NONE },
 } as const satisfies Record<Exclude<ChatView, typeof CHAT_VIEWS.ready>, ShownView>
 
-/** The views a refusal of `/api/me` shows. */
+// The views a refusal of `/api/me` shows.
 const REFUSED_VIEWS = {
   [SIGN_IN_STATES.notApproved]: SHOWN.notApproved,
   [SIGN_IN_STATES.unavailable]: SHOWN.signInUnavailable,
@@ -76,7 +76,7 @@ type SignedOutViewProps = {
   isAsking: boolean
 }
 
-/** Signed out: the form once raven's sign-in is known to be up and the kept session read, else why not. */
+// Signed out: the form once raven's sign-in is known to be up and the kept session read, else why not.
 const signedOutView = ({ config, isSessionRead, isAsking }: SignedOutViewProps): ShownView => {
   if (config === undefined || isAsking) return SHOWN.waking
   if (config.state !== AUTH_CONFIG_STATES.ready) return SHOWN.signInUnavailable
@@ -118,7 +118,7 @@ const SignInUnavailable = () => (
   </Notice>
 )
 
-/** Signed in to raven, but not approved there yet: whom to ask, and a way out to another account. */
+// Signed in to raven, but not approved there yet: whom to ask, and a way out to another account.
 const NotApproved = () => (
   <Notice>
     <p>{CHAT_PAGE_COPY.notApproved}</p>
@@ -126,7 +126,7 @@ const NotApproved = () => (
   </Notice>
 )
 
-/** The app: the icon rail, the sidebar, and the conversation with the composer under it. */
+// The app: the icon rail, the sidebar, and the conversation with the composer under it.
 const ChatRoom = ({ signedIn, world }: ChatRoomProps) => (
   <div className={styles.page}>
     <div className={styles.rail}>
@@ -158,7 +158,7 @@ const CHAT_VIEW_COMPONENTS = {
 // Read through the mapped type, so a view is looked up with its own props.
 const chatViews: ChatViews = CHAT_VIEW_COMPONENTS
 
-/** A view, rendered with its props; `createElement`, since JSX can't check a generic view's props. */
+// A view, rendered with its props; `createElement`, since JSX can't check a generic view's props.
 const ShownChatView = <K extends ChatView>({ view, props }: Shown<K>) =>
   createElement(chatViews[view], props)
 
@@ -173,13 +173,13 @@ type OwnerOfProps = {
   isSandboxPending: boolean
 }
 
-/** Whose conversation the server holds: the sandbox world's, else the signed-in user's. */
+// Whose conversation the server holds: the sandbox world's, else the signed-in user's.
 const ownerOf = ({ signedIn, world, isSandboxPending }: OwnerOfProps): string | null => {
   if (!signedIn || isSandboxPending) return null
   return world === null ? signedIn.id : world.world
 }
 
-/** sparrow's one page: the conversation, and in the sandbox, its controls and the case's messages. */
+// sparrow's one page: the conversation, and in the sandbox, its controls and the case's messages.
 export const ChatPage = () => {
   const accountId = useAuthSession((state) => state.session?.userId ?? null)
   const isSessionRead = useAuthSession((state) => state.status === AUTH_SESSION_STATUSES.ready)

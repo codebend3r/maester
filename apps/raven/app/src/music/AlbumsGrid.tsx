@@ -39,16 +39,16 @@ type AlbumsGridProps = {
   session: AppQueries
   library: Library
   asked: string
-  /** The library's pages, whose toggles and Lock are the toolbar. */
+  // The library's pages, whose toggles and Lock are the toolbar.
   frame: MusicFrame
 }
 
-/** The order the albums are listed in: the web's, Release Date newest first, until changed. */
+// The order the albums are listed in: the web's, Release Date newest first, until changed.
 type AlbumOrder = { sort: MusicSort; order: SortDirection; seed: number }
 
 const STARTING_SORT = MUSIC_SORTS.release
 
-/** A sort as the web's picker starts it: its own direction, and a fresh seed for Randomly. */
+// A sort as the web's picker starts it: its own direction, and a fresh seed for Randomly.
 const orderFor = (sort: MusicSort): AlbumOrder => ({
   sort,
   order: MUSIC_DEFAULT_ORDERS[sort],
@@ -57,7 +57,7 @@ const orderFor = (sort: MusicSort): AlbumOrder => ({
 
 type UseAlbumOrderProps = { serverId: string; libraryId: number }
 
-/** The order the albums are listed in on this device, and the way to choose again. */
+// The order the albums are listed in on this device, and the way to choose again.
 type AlbumOrderChoice = { listed: AlbumOrder; change: (listed: AlbumOrder) => void }
 
 /**
@@ -83,7 +83,7 @@ const useAlbumOrder = ({ serverId, libraryId }: UseAlbumOrderProps): AlbumOrderC
 
 type AlbumsSortProps = { listed: AlbumOrder; onChange: (listed: AlbumOrder) => void }
 
-/** The web's sort and its direction, the direction hidden for Randomly, which has none. */
+// The web's sort and its direction, the direction hidden for Randomly, which has none.
 const AlbumsSort = ({ listed, onChange }: AlbumsSortProps) => (
   <>
     <Picker
@@ -141,7 +141,7 @@ export const AlbumsGrid = ({
   })()
   const open = ({ target }: ShelfCard) => router.push(hrefOf(target))
   const playTracks = useAudioQueue((store) => store.playTracks)
-  /*
+  /**
    * A fresh seed each press: the server draws the most a page holds at random from the whole
    * library, never the first artists by name, and the queue shuffles them again. A read that
    * fails leaves the queue as it was.

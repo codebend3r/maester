@@ -18,32 +18,32 @@ const WIKIPEDIA_SUMMARY = 'https://en.wikipedia.org/api/rest_v1/page/summary'
 const COMMONS_FILE = 'https://commons.wikimedia.org/wiki/Special:Redirect/file'
 const COMMONS_API = 'https://commons.wikimedia.org/w/api.php'
 
-/** The width of the artist's page photo, and of an option an owner may pick instead. */
+// The width of the artist's page photo, and of an option an owner may pick instead.
 const PHOTO_WIDTH = 500
 const BACKGROUND_WIDTH = 1600
 
-/** How many photos an artist's background options hold from Commons. */
+// How many photos an artist's background options hold from Commons.
 const BACKGROUND_PHOTOS_MAX = 24
 
-/** How many files one Commons category query lists. */
+// How many files one Commons category query lists.
 const CATEGORY_FILES_MAX = 50
 
-/** What Commons puts before the name of each file a category lists. */
+// What Commons puts before the name of each file a category lists.
 const COMMONS_FILE_PREFIX = 'File:'
 
-/** The Commons files a background may be: pictures a browser draws, never a scan, a video or a sound. */
+// The Commons files a background may be: pictures a browser draws, never a scan, a video or a sound.
 const BACKGROUND_FILE = /\.(jpe?g|png)$/i
 
-/** A title as a wiki addresses its page: spaces written as underscores, then escaped. */
+// A title as a wiki addresses its page: spaces written as underscores, then escaped.
 const pageNameOf = (title: string): string => encodeURIComponent(title.replaceAll(' ', '_'))
 
 type CommonsAddressProps = { file: string; width: number }
 
-/** Where Commons serves `file` at `width`. */
+// Where Commons serves `file` at `width`.
 const commonsAddressOf = ({ file, width }: CommonsAddressProps): string =>
   `${COMMONS_FILE}/${pageNameOf(file)}?width=${width}`
 
-/** The file names a Commons category query lists, `File:` stripped, in the order Commons gives them. */
+// The file names a Commons category query lists, `File:` stripped, in the order Commons gives them.
 const categoryFilesOf = (value: unknown): string[] => {
   if (!isRecord(value)) return []
   return listAt({ record: recordAt({ record: value, key: 'query' }), key: 'categorymembers' })
@@ -56,11 +56,11 @@ const categoryFilesOf = (value: unknown): string[] => {
     })
 }
 
-/** The opening of an article in a Wikipedia summary answer. */
+// The opening of an article in a Wikipedia summary answer.
 export const extractOf = (value: unknown): string | null =>
   textAt(isRecord(value) ? value.extract : null)?.trim() ?? null
 
-/** The English names of the ids a `names` call asked for, any of them, in their order, each name once. */
+// The English names of the ids a `names` call asked for, any of them, in their order, each name once.
 type WikidataNames = (ids: string[]) => string[]
 
 /**
@@ -76,12 +76,12 @@ export class WikimediaClient {
     @Inject(METADATA_FETCH) private readonly fetch: MetadataFetch,
   ) {}
 
-  /** A Wikimedia answer, or null when it is away. */
+  // A Wikimedia answer, or null when it is away.
   private async json(url: string): Promise<unknown> {
     return serviceJson({ fetch: this.fetch, url }).catch(() => null)
   }
 
-  /** The artist's Wikidata entity through MusicBrainz's relation to it; null when either has none. */
+  // The artist's Wikidata entity through MusicBrainz's relation to it; null when either has none.
   async entity(mbid: string): Promise<WikidataEntity | null> {
     const id = await this.musicBrainz.wikidataId(mbid)
     if (id === null) return null
@@ -89,7 +89,7 @@ export class WikimediaClient {
     return value === null ? null : { value, id }
   }
 
-  /** The artist's Wikimedia Commons photo, when MusicBrainz and Wikidata have one. */
+  // The artist's Wikimedia Commons photo, when MusicBrainz and Wikidata have one.
   async artistPhoto(mbid: string): Promise<string | null> {
     const entity = await this.entity(mbid)
     if (entity === null) return null
@@ -118,7 +118,7 @@ export class WikimediaClient {
       .map((file) => commonsAddressOf({ file, width: BACKGROUND_WIDTH }))
   }
 
-  /** The files in a Commons category, or none when Commons does not answer. */
+  // The files in a Commons category, or none when Commons does not answer.
   private async categoryFiles(category: string): Promise<string[]> {
     const query = new URLSearchParams({
       action: 'query',
@@ -131,12 +131,12 @@ export class WikimediaClient {
     return categoryFilesOf(await this.json(`${COMMONS_API}?${query.toString()}`))
   }
 
-  /** The opening of the Wikipedia article `title` names, or null when it has none or is away. */
+  // The opening of the Wikipedia article `title` names, or null when it has none or is away.
   async intro(title: string): Promise<string | null> {
     return extractOf(await this.json(`${WIKIPEDIA_SUMMARY}/${pageNameOf(title)}`))
   }
 
-  /** The English names of `ids`, asked of Wikidata in one call; none when there are none to name. */
+  // The English names of `ids`, asked of Wikidata in one call; none when there are none to name.
   async names(ids: string[]): Promise<WikidataNames> {
     const query = new URLSearchParams({
       action: 'wbgetentities',

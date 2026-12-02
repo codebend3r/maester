@@ -36,7 +36,7 @@ type LyricRowProps = {
   onPlace: (top: number) => void
 }
 
-/** A synced line, toned by whether it is sung, being sung or to come; a press plays from it. */
+// A synced line, toned by whether it is sung, being sung or to come; a press plays from it.
 function LyricRow({ line, tone, onSeek, onPlace }: LyricRowProps) {
   const styles = useStyles()
   const words = line.text === '' ? NOW_PLAYING_COPY.instrumental : line.text
@@ -109,7 +109,7 @@ function SyncedLyrics({ lyrics }: LyricsOfProps<typeof SHOWN_LYRICS_KINDS.synced
   return <SyncedLines lines={lyrics.lines} />
 }
 
-/** The words as they are, with no times to follow. */
+// The words as they are, with no times to follow.
 function PlainLyrics({ lyrics }: LyricsOfProps<typeof SHOWN_LYRICS_KINDS.plain>) {
   const styles = useStyles()
   return (
@@ -128,13 +128,13 @@ function NoLyrics() {
   )
 }
 
-/** While the lyrics are read, the pane stays quiet. */
+// While the lyrics are read, the pane stays quiet.
 function ReadingLyrics() {
   const styles = useStyles()
   return <View style={styles.scroller} />
 }
 
-/** Each kind of lyrics' view props, or only `Keys`' for a builder generic over the kind. */
+// Each kind of lyrics' view props, or only `Keys`' for a builder generic over the kind.
 type LyricsProps<Keys extends LyricsKind = LyricsKind> = { [K in Keys]: LyricsOfProps<K> }
 
 const LYRICS_VIEWS = {
@@ -144,7 +144,7 @@ const LYRICS_VIEWS = {
   [SHOWN_LYRICS_KINDS.reading]: ReadingLyrics,
 } as const satisfies ViewsOf<LyricsProps>
 
-/** The lyrics as their kind's view, so each view is handed its own kind of lyrics. */
+// The lyrics as their kind's view, so each view is handed its own kind of lyrics.
 const lyricsViewOf = <K extends LyricsKind>({
   lyrics,
 }: LyricsOfProps<K>): ViewOf<LyricsProps<K>, K> => ({
@@ -154,7 +154,7 @@ const lyricsViewOf = <K extends LyricsKind>({
 
 type LyricsViewProps = { lyrics: ShownLyrics }
 
-/** The song's words: synced lines a press plays from, plain words, that it has none, or nothing yet while they are read. */
+// The song's words: synced lines a press plays from, plain words, that it has none, or nothing yet while they are read.
 export function LyricsView({ lyrics }: LyricsViewProps) {
   return <KeyedView<LyricsProps> view={lyricsViewOf({ lyrics })} views={LYRICS_VIEWS} />
 }

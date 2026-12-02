@@ -11,7 +11,7 @@ import { openFetch } from '@/servers/serverFetch'
 
 type WaitProps = { ms: number; signal: AbortSignal }
 
-/** A wait that a gone screen cuts short: its timer is dropped and it never ends. */
+// A wait that a gone screen cuts short: its timer is dropped and it never ends.
 const waitUnless = ({ ms, signal }: WaitProps): Promise<void> =>
   new Promise((resolve) => {
     const timer = setTimeout(resolve, ms)
@@ -19,11 +19,11 @@ const waitUnless = ({ ms, signal }: WaitProps): Promise<void> =>
   })
 
 type UseDeviceLinkProps = {
-  /** The raven server the account signs in to. */
+  // The raven server the account signs in to.
   origin: string
-  /** What the TV calls itself to whoever approves its code; undefined asks for no code. */
+  // What the TV calls itself to whoever approves its code; undefined asks for no code.
   deviceName: string | undefined
-  /** Whether the screen is asking for the account, the only step a code is offered on. */
+  // Whether the screen is asking for the account, the only step a code is offered on.
   isAsking: boolean
   onApproved: (session: DeviceSession) => void
 }

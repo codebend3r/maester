@@ -2,7 +2,7 @@ import { isPosterEntry } from '@/contract/home'
 import { isShowEntry } from '@/contract/items'
 import { type Infer, isNumber, listOf, object } from '@/schema'
 
-/** A show with Dolby Vision profile 5 episodes: how many of its episodes on disk are. */
+// A show with Dolby Vision profile 5 episodes: how many of its episodes on disk are.
 export const isDolbyVisionOnlyShow = object({ entry: isShowEntry, episodes: isNumber })
 
 /**

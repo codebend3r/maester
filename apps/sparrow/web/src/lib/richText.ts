@@ -1,4 +1,4 @@
-/*
+/**
  * The little Markdown sparrow's replies use: links, bold and italics. Everything else
  * stays text, and nothing is ever read as HTML. A link opens only an http or
  * https address; a bare address becomes a link too, so a reply never shows
@@ -18,7 +18,7 @@ export type Segment =
   | { kind: typeof SEGMENT_KINDS.strong; text: string }
   | { kind: typeof SEGMENT_KINDS.emphasis; text: string }
 
-/** What a bare address reads as, since the address itself is noise to whoever reads the reply. */
+// What a bare address reads as, since the address itself is noise to whoever reads the reply.
 export const BARE_LINK_LABEL = 'Open link'
 
 // `[label](https://...)`, `**bold**`, `*italics*`, or a bare `https://...`, in that order.
@@ -42,7 +42,7 @@ const toSegments = (match: RegExpMatchArray): Segment[] => {
 
 type Parsed = { segments: Segment[]; end: number }
 
-/** `text` split into plain runs, links and bold, in order. */
+// `text` split into plain runs, links and bold, in order.
 export const parseRichText = (text: string): Segment[] => {
   const { segments, end } = [...text.matchAll(TOKENS)].reduce<Parsed>(
     (parsed, match) => {

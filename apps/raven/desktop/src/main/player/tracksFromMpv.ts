@@ -5,7 +5,7 @@ type Subtitle = MediaTracks['subtitles'][number]
 
 const SUBTITLE_ID = /^(embedded|external)-(\d+)$/
 
-/** The one place subtitle ids are numbered: each source counts its own entries in list order. */
+// The one place subtitle ids are numbered: each source counts its own entries in list order.
 const subtitleEntries = (list: readonly MpvTrack[]) => {
   const subs = list.filter((track) => track.type === MPV_TRACK_TYPES.sub)
   return subs.map((track, position) => {

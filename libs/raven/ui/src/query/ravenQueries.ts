@@ -29,45 +29,45 @@ import {
 import { LISTING_GC_MS, queryKeys } from '@/query/queryClient'
 import { playerQueriesFor } from '@/lib/playerQueries'
 
-/** How long Coming soon is taken as read: the server keeps TMDB's answer for hours. */
+// How long Coming soon is taken as read: the server keeps TMDB's answer for hours.
 const UPCOMING_STALE_MS = 30 * 60_000
 
-/** How long an artist's about is taken as read: the server keeps it a day. */
+// How long an artist's about is taken as read: the server keeps it a day.
 const ARTIST_ABOUT_STALE_MS = 60 * 60_000
 
-/** How often a page that shows requests asks again where they stand: the server reads each arr as often. */
+// How often a page that shows requests asks again where they stand: the server reads each arr as often.
 const REQUESTS_REFETCH_MS = 30_000
 
-/** What a history lists: what was watched by the library's own measure, or everything that played. */
+// What a history lists: what was watched by the library's own measure, or everything that played.
 export const HISTORY_SHOWS = { watched: 'watched', all: 'all' } as const
 
 export type HistoryShow = (typeof HISTORY_SHOWS)[keyof typeof HISTORY_SHOWS]
 
 type Listing = { libraryId: number; search: string; sort: MediaSort; seed: number }
 
-/** Where the next page of songs starts: which of the libraries, and how far into it. */
+// Where the next page of songs starts: which of the libraries, and how far into it.
 type SongsPage = { at: number; offset: number }
 
 const FIRST_SONGS_PAGE: SongsPage = { at: 0, offset: 0 }
 
-/** A history's first page has no cursor before it. */
+// A history's first page has no cursor before it.
 const FIRST_HISTORY_PAGE: number | null = null
 
 const FIRST_UPCOMING_PAGE: string | null = null
 
-/** The cursor of the Coming soon page after `last`; undefined after the last. */
+// The cursor of the Coming soon page after `last`; undefined after the last.
 const nextUpcomingPage = (last: UpcomingPage): string | undefined => last.next ?? undefined
 
-/** The cursor of the page after `last`; undefined after the last page, which ends the list. */
+// The cursor of the page after `last`; undefined after the last page, which ends the list.
 const nextHistoryPage = (last: PlayHistoryPage): number | undefined => last.next ?? undefined
 
-/** How long a person's page waits between asks while their filmography is on its way. */
+// How long a person's page waits between asks while their filmography is on its way.
 const FILMOGRAPHY_POLL_MS = 1_500
 
-/** A moment past when a lock on its way is due, so the server holds it by the time it is asked. */
+// A moment past when a lock on its way is due, so the server holds it by the time it is asked.
 const PAST_DUE_MS = 250
 
-/** How often the Streams page asks who is streaming: often enough that Stop answers and a new stream shows within moments. */
+// How often the Streams page asks who is streaming: often enough that Stop answers and a new stream shows within moments.
 const LIVE_STREAMS_POLL_MS = 2000
 
 /**
@@ -93,14 +93,14 @@ export const ravenQueriesFor = (api: ApiClient) => {
   type RavenQueriesForRecentAlbumsQueryProps = {
     libraryId: number
     limit: number
-    /** The order that makes an album recent: by when it was added, or by when it came out. */
+    // The order that makes an album recent: by when it was added, or by when it came out.
     sort: typeof MUSIC_SORTS.added | typeof MUSIC_SORTS.release
   }
   type RavenQueriesForSongsQueryProps = {
     libraryIds: readonly number[]
     search: string
     sort: MusicSort
-    /** Deals a random listing; a new seed deals it anew. */
+    // Deals a random listing; a new seed deals it anew.
     seed?: number
   }
   type RavenQueriesForSongCountQueryProps = { libraryId: number; search: string }
@@ -158,7 +158,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
       staleTime: Infinity,
     })
 
-  /** The account's playlists and every account's shared ones, most recently changed first. */
+  // The account's playlists and every account's shared ones, most recently changed first.
   const playlistsQuery = queryOptions({
     queryKey: queryKeys.playlistList,
     queryFn: () => api.listPlaylists(),
@@ -203,7 +203,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         placeholderData: keepPreviousData,
       }),
 
-    /** How much each tab holds; under the library's key, so whatever reads the libraries again reads it again too. */
+    // How much each tab holds; under the library's key, so whatever reads the libraries again reads it again too.
     libraryCountsQuery: (libraryId: number) =>
       queryOptions({
         queryKey: queryKeys.libraryCounts(libraryId),
@@ -268,48 +268,48 @@ export const ravenQueriesFor = (api: ApiClient) => {
       gcTime: LISTING_GC_MS,
     }),
 
-    /** The titles home's hero takes turns with, read apart from the shelves. */
+    // The titles home's hero takes turns with, read apart from the shelves.
     heroQuery: queryOptions({
       queryKey: queryKeys.hero,
       queryFn: () => api.getHero(),
       gcTime: LISTING_GC_MS,
     }),
 
-    /** A shelf of albums for each pinned music library, read apart from the shelves. */
+    // A shelf of albums for each pinned music library, read apart from the shelves.
     homeAlbumsQuery: queryOptions({
       queryKey: queryKeys.homeAlbums,
       queryFn: () => api.getHomeAlbums(),
       gcTime: LISTING_GC_MS,
     }),
 
-    /** Each library's shelf by its newest releases, for the shelves turned to Newly released. */
+    // Each library's shelf by its newest releases, for the shelves turned to Newly released.
     releasedShelvesQuery: queryOptions({
       queryKey: queryKeys.releasedShelves,
       queryFn: async () => (await api.getHome({ order: SHELF_ORDERS.released })).shelves,
       gcTime: LISTING_GC_MS,
     }),
 
-    /** Each music library's albums by their newest releases, for the shelves turned to Newly released. */
+    // Each music library's albums by their newest releases, for the shelves turned to Newly released.
     releasedAlbumsQuery: queryOptions({
       queryKey: queryKeys.releasedAlbums,
       queryFn: () => api.getHomeAlbums({ order: SHELF_ORDERS.released }),
       gcTime: LISTING_GC_MS,
     }),
 
-    /** The admin's picks for the hero, and how many it holds at most. */
+    // The admin's picks for the hero, and how many it holds at most.
     heroPicksQuery: queryOptions({
       queryKey: queryKeys.heroPicks,
       queryFn: () => api.getHeroPicks(),
     }),
 
-    /** What is coming soon, which the server reads from TMDB a few times a day at most. */
+    // What is coming soon, which the server reads from TMDB a few times a day at most.
     upcomingQuery: queryOptions({
       queryKey: queryKeys.upcoming,
       queryFn: () => api.getUpcoming(),
       staleTime: UPCOMING_STALE_MS,
     }),
 
-    /** One upcoming movie or show as TMDB describes it; kept as long as the shelves. */
+    // One upcoming movie or show as TMDB describes it; kept as long as the shelves.
     upcomingDetailsQuery: (title: TitleRequestAsk) =>
       queryOptions({
         queryKey: queryKeys.upcomingTitle(title),
@@ -317,21 +317,21 @@ export const ravenQueriesFor = (api: ApiClient) => {
         staleTime: UPCOMING_STALE_MS,
       }),
 
-    /** Every request and where it stands, asked again while a page shows it. */
+    // Every request and where it stands, asked again while a page shows it.
     requestsQuery: queryOptions({
       queryKey: queryKeys.requests,
       queryFn: () => api.listRequests(),
       refetchInterval: REQUESTS_REFETCH_MS,
     }),
 
-    /** Every account's requests and whose each was, for the owner, asked again while a page shows them. */
+    // Every account's requests and whose each was, for the owner, asked again while a page shows them.
     everyonesRequestsQuery: queryOptions({
       queryKey: queryKeys.everyonesRequests,
       queryFn: () => api.listEveryonesRequests(),
       refetchInterval: REQUESTS_REFETCH_MS,
     }),
 
-    /** Whether one title's Sonarr or Radarr holds it already, and where it stands there. */
+    // Whether one title's Sonarr or Radarr holds it already, and where it stands there.
     requestHoldingQuery: (title: TitleRequestAsk) =>
       queryOptions({
         queryKey: queryKeys.requestHolding(title),
@@ -339,7 +339,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         refetchInterval: REQUESTS_REFETCH_MS,
       }),
 
-    /** One Coming soon shelf, a page at a time, the most popular first; kept as long as the shelves. */
+    // One Coming soon shelf, a page at a time, the most popular first; kept as long as the shelves.
     upcomingShelfQuery: (shelf: UpcomingShelf) =>
       infiniteQueryOptions({
         queryKey: queryKeys.upcomingShelf(shelf),
@@ -349,7 +349,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         staleTime: UPCOMING_STALE_MS,
       }),
 
-    /** Upcoming movies and shows a search finds that no library holds; a blank one asks for nothing. */
+    // Upcoming movies and shows a search finds that no library holds; a blank one asks for nothing.
     upcomingSearchQuery: (query: string) =>
       queryOptions({
         queryKey: queryKeys.upcomingSearch(query),
@@ -358,7 +358,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         staleTime: UPCOMING_STALE_MS,
       }),
 
-    /** What a search from home finds in every library; a blank one asks for nothing. */
+    // What a search from home finds in every library; a blank one asks for nothing.
     homeSearchQuery: (query: string) =>
       queryOptions({
         queryKey: queryKeys.homeSearch(query),
@@ -372,7 +372,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         queryFn: id == null ? skipToken : () => api.getMedia(id),
       }),
 
-    /** What plays after a video in its session; a session whose next is not the server's asks nothing. */
+    // What plays after a video in its session; a session whose next is not the server's asks nothing.
     nextInSessionQuery: ({ id, session }: RavenQueriesForNextInSessionQueryProps) =>
       queryOptions({
         queryKey: queryKeys.nextInSession({ id, session }),
@@ -381,13 +381,13 @@ export const ravenQueriesFor = (api: ApiClient) => {
 
     markersQuery,
 
-    /** A file's tracks only change when the file does, and the scan stores them. */
+    // A file's tracks only change when the file does, and the scan stores them.
     tracksQuery: playerQueries.tracks,
 
-    /** The server probes a file for each answer, so a stream's card asks once, when it opens. */
+    // The server probes a file for each answer, so a stream's card asks once, when it opens.
     mediaStreamsQuery: playerQueries.streams,
 
-    /** Where a file lives is read fresh each time its menu shows it. */
+    // Where a file lives is read fresh each time its menu shows it.
     mediaLocationQuery: (id: number) =>
       queryOptions({
         queryKey: queryKeys.mediaLocation(id),
@@ -452,7 +452,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         gcTime: LISTING_GC_MS,
       }),
 
-    /** A music library's newest albums, newest first. */
+    // A music library's newest albums, newest first.
     recentAlbumsQuery: ({ libraryId, limit, sort }: RavenQueriesForRecentAlbumsQueryProps) =>
       queryOptions({
         queryKey: queryKeys.recentAlbums({ libraryId, limit, sort }),
@@ -481,7 +481,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         gcTime: LISTING_GC_MS,
       }),
 
-    /** How many tracks a music library holds that `search` finds: the listing's total, from a page of one. */
+    // How many tracks a music library holds that `search` finds: the listing's total, from a page of one.
     songCountQuery: ({ libraryId, search }: RavenQueriesForSongCountQueryProps) =>
       queryOptions({
         queryKey: queryKeys.songCount({ libraryId, search }),
@@ -490,7 +490,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         gcTime: LISTING_GC_MS,
       }),
 
-    /** The account's own play history, a page at a time, newest first; read afresh whenever it shows. */
+    // The account's own play history, a page at a time, newest first; read afresh whenever it shows.
     playHistoryQuery: (show: PlayHistoryShow) =>
       infiniteQueryOptions({
         queryKey: queryKeys.playHistory(show),
@@ -500,7 +500,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         staleTime: 0,
       }),
 
-    /** Everyone's play history, or one account's, for the owner; read afresh whenever it shows. */
+    // Everyone's play history, or one account's, for the owner; read afresh whenever it shows.
     everyonesHistoryQuery: ({ accountId, show }: RavenQueriesForEveryonesHistoryQueryProps) =>
       infiniteQueryOptions({
         queryKey: queryKeys.everyonesHistory({ accountId, show }),
@@ -511,7 +511,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         staleTime: 0,
       }),
 
-    /** The account's mixes for today; each holds the same tracks all day. */
+    // The account's mixes for today; each holds the same tracks all day.
     mixesQuery: queryOptions({
       queryKey: queryKeys.mixes,
       queryFn: () => api.listMixes(),
@@ -523,7 +523,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         queryFn: id == null ? skipToken : () => api.getMix({ id }),
       }),
 
-    /** The albums the account played last, and the albums added last. */
+    // The albums the account played last, and the albums added last.
     recentMusicQuery: queryOptions({
       queryKey: queryKeys.recentMusic,
       queryFn: () => api.getRecentAlbums(),
@@ -541,7 +541,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         queryFn: id == null ? skipToken : () => api.getArtist(id),
       }),
 
-    /** Who the artist is: a short bio, their birth name and day, and their awards. */
+    // Who the artist is: a short bio, their birth name and day, and their awards.
     artistAboutQuery: (id: number) =>
       queryOptions({
         queryKey: queryKeys.artistAbout(id),
@@ -549,20 +549,20 @@ export const ravenQueriesFor = (api: ApiClient) => {
         staleTime: ARTIST_ABOUT_STALE_MS,
       }),
 
-    /** The pictures an owner may set behind an artist's name, and the one worn. */
+    // The pictures an owner may set behind an artist's name, and the one worn.
     artistBackgroundsQuery: (id: number) =>
       queryOptions({
         queryKey: queryKeys.artistBackgrounds(id),
         queryFn: () => api.listArtistBackgrounds(id),
       }),
 
-    /** The account's favourite albums, across every library it may see. */
+    // The account's favourite albums, across every library it may see.
     favouriteAlbumsQuery: queryOptions({
       queryKey: queryKeys.favouriteAlbums,
       queryFn: () => api.listFavouriteAlbums(),
     }),
 
-    /** The account's favourite artists. */
+    // The account's favourite artists.
     favouriteArtistsQuery: queryOptions({
       queryKey: queryKeys.favouriteArtists,
       queryFn: () => api.listFavouriteArtists(),
@@ -585,13 +585,13 @@ export const ravenQueriesFor = (api: ApiClient) => {
         queryFn: id == null ? skipToken : () => api.getPlaylist(id),
       }),
 
-    /** Each scrobbling service, whether this server offers it, and the account's name there once linked. */
+    // Each scrobbling service, whether this server offers it, and the account's name there once linked.
     scrobblingQuery: queryOptions({
       queryKey: queryKeys.scrobbling,
       queryFn: () => api.getScrobbling(),
     }),
 
-    /** A track's lyrics change only when its file or LRCLIB does, so they are read once a session. */
+    // A track's lyrics change only when its file or LRCLIB does, so they are read once a session.
     lyricsQuery: (id: number | null) =>
       queryOptions({
         queryKey: queryKeys.lyrics(id),
@@ -607,7 +607,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
     chaptersQuery: (id: number | null) =>
       queryOptions({ ...markersQuery(id), select: (markers) => markers.chapters }),
 
-    /** Why an album is unmatched, asked only while `isWanted`, since it searches MusicBrainz and asks Claude. */
+    // Why an album is unmatched, asked only while `isWanted`, since it searches MusicBrainz and asks Claude.
     albumMatchDiagnosisQuery: ({
       albumId,
       isWanted,
@@ -619,7 +619,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         retry: false,
       }),
 
-    /** MusicBrainz's releases for an album's Fix match; `query` '' searches by the album's own name. */
+    // MusicBrainz's releases for an album's Fix match; `query` '' searches by the album's own name.
     albumMatchSearchQuery: ({ albumId, query }: RavenQueriesForAlbumMatchSearchQueryProps) =>
       queryOptions({
         queryKey: queryKeys.albumMatchSearch({ albumId, query }),
@@ -628,7 +628,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
         retry: false,
       }),
 
-    /** A search for Fix match, scored against `subject` and best first; an empty title asks for nothing. */
+    // A search for Fix match, scored against `subject` and best first; an empty title asks for nothing.
     matchSearchQuery: ({
       type,
       query,
@@ -653,7 +653,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
 
     lockQuery: queryOptions({ queryKey: queryKeys.lock, queryFn: () => api.getLock() }),
 
-    /** Read again once a lock on its way holds, so every page can follow it. */
+    // Read again once a lock on its way holds, so every page can follow it.
     adminLockQuery: queryOptions({
       queryKey: queryKeys.adminLock,
       queryFn: () => api.getAdminLock(),
@@ -665,20 +665,20 @@ export const ravenQueriesFor = (api: ApiClient) => {
       },
     }),
 
-    /** Who is streaming right now. Admin only, so a page asks only while the admin lock is off. */
+    // Who is streaming right now. Admin only, so a page asks only while the admin lock is off.
     liveStreamsQuery: queryOptions({
       queryKey: queryKeys.liveStreams,
       queryFn: () => api.listLiveStreams(),
       refetchInterval: LIVE_STREAMS_POLL_MS,
     }),
 
-    /** Every bug report, newest first. Admin only, so a page asks only while the viewer may manage. */
+    // Every bug report, newest first. Admin only, so a page asks only while the viewer may manage.
     bugReportsQuery: queryOptions({
       queryKey: queryKeys.bugReports,
       queryFn: () => api.listBugReports(),
     }),
 
-    /** The account's notifications, newest first: its own and no one else's. */
+    // The account's notifications, newest first: its own and no one else's.
     notificationsQuery: queryOptions({
       queryKey: queryKeys.notifications,
       queryFn: () => api.listNotifications(),
@@ -698,7 +698,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
       staleTime: 60_000,
     }),
 
-    /** Whether accounts are on: the server's setting, which only a restart changes, so one read serves the visit. */
+    // Whether accounts are on: the server's setting, which only a restart changes, so one read serves the visit.
     authConfigQuery: queryOptions({
       queryKey: queryKeys.authConfig,
       queryFn: () => api.getAuthConfig(),

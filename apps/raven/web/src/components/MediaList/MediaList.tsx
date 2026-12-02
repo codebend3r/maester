@@ -128,7 +128,7 @@ const MediaRow = ({ media, movies, matchType }: MediaRowProps) => {
   )
 }
 
-/** The columns besides the scores that the video table sorts by. */
+// The columns besides the scores that the video table sorts by.
 const FACT_COLUMNS = {
   title: 'title',
   length: 'length',
@@ -172,9 +172,9 @@ const COLUMNS: Record<Column, SortColumn<MediaItem>> = {
 
 type MediaListProps = {
   items: MediaItem[]
-  /** A Movies library: titles open the movie's page, and the ratings and release date get columns. */
+  // A Movies library: titles open the movie's page, and the ratings and release date get columns.
   movies?: boolean
-  /** What the library matches its files to, for the menu's Fix match. */
+  // What the library matches its files to, for the menu's Fix match.
   matchType?: MatchItemType | null
 }
 

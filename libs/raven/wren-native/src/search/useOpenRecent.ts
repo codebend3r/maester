@@ -5,7 +5,7 @@ import { recentPageHref } from '@/routes'
 import { useRecentSearches } from '@/stores/recentSearches'
 
 type UseOpenRecentProps = {
-  /** Searches the words again, for a recent search of words. */
+  // Searches the words again, for a recent search of words.
   onSearch: (text: string) => void
 }
 

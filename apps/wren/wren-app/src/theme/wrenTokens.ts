@@ -1,4 +1,4 @@
-/*
+/**
  * Wren's design tokens, from the redesign handoff's `design/redesign/tokens/tokens.json`: the two
  * faces, the type scale, radii, spacing and fixed sizes. The palettes are `@raven/wren`'s
  * (`WREN_PALETTES`), which every Wren shares. app.config.ts reads this file by relative path, so
@@ -17,31 +17,31 @@ export const FONTS = {
   bodySemiBold: 'InstrumentSans-SemiBold',
 } as const
 
-/** The font files app.config.ts embeds, one per face. */
+// The font files app.config.ts embeds, one per face.
 export const FONT_FILES = Object.values(FONTS).map((face) => `./assets/fonts/${face}.ttf`)
 
-/** The type scale: Young Serif for identity, Instrument Sans for everything else. */
+// The type scale: Young Serif for identity, Instrument Sans for everything else.
 export const TYPE = {
   largeTitle: { fontFamily: FONTS.display, fontSize: 34, lineHeight: 40 },
   tabletTitle: { fontFamily: FONTS.display, fontSize: 38, lineHeight: 44 },
   albumTitle: { fontFamily: FONTS.display, fontSize: 26, lineHeight: 32 },
   artistName: { fontFamily: FONTS.display, fontSize: 44, lineHeight: 50 },
   lyric: { fontFamily: FONTS.display, fontSize: 27, lineHeight: 35 },
-  /** Now Playing's artist link, and the compact head's title. */
+  // Now Playing's artist link, and the compact head's title.
   playerArtist: { fontFamily: FONTS.body, fontSize: 17, lineHeight: 22 },
   compactTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 17, lineHeight: 22 },
   paneTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 18, lineHeight: 24 },
-  /** Now Playing's bottom bar: the Output pill's words. */
+  // Now Playing's bottom bar: the Output pill's words.
   control: { fontFamily: FONTS.bodyMedium, fontSize: 13, lineHeight: 18 },
   emptyTitle: { fontFamily: FONTS.display, fontSize: 24, lineHeight: 30 },
   dialogTitle: { fontFamily: FONTS.display, fontSize: 23, lineHeight: 29 },
   section: { fontFamily: FONTS.bodySemiBold, fontSize: 20, lineHeight: 26, letterSpacing: -0.3 },
   rowTitle: { fontFamily: FONTS.bodyMedium, fontSize: 16, lineHeight: 21 },
-  /** Library's categories and an album's artist links. */
+  // Library's categories and an album's artist links.
   rowLarge: { fontFamily: FONTS.bodyMedium, fontSize: 17, lineHeight: 21 },
-  /** A link in words beside a heading or in a card: See all, Clear, Manage. */
+  // A link in words beside a heading or in a card: See all, Clear, Manage.
   link: { fontFamily: FONTS.bodyMedium, fontSize: 15, lineHeight: 21 },
-  /** Continue listening's album title on a phone. */
+  // Continue listening's album title on a phone.
   cardTitle: { fontFamily: FONTS.display, fontSize: 20, lineHeight: 26 },
   rowStrong: { fontFamily: FONTS.bodySemiBold, fontSize: 15, lineHeight: 20 },
   button: { fontFamily: FONTS.bodySemiBold, fontSize: 15, lineHeight: 20 },
@@ -50,13 +50,13 @@ export const TYPE = {
   meta: { fontFamily: FONTS.body, fontSize: 13, lineHeight: 18 },
   metaStrong: { fontFamily: FONTS.bodySemiBold, fontSize: 13, lineHeight: 18 },
   tileTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 14, lineHeight: 19 },
-  /** An album's or a playlist's name on its tile. */
+  // An album's or a playlist's name on its tile.
   tileAlbum: { fontFamily: FONTS.display, fontSize: 17, lineHeight: 22 },
-  /** The line under it, the artists: a step over meta, and bold. */
+  // The line under it, the artists: a step over meta, and bold.
   tileArtist: { fontFamily: FONTS.bodySemiBold, fontSize: 14, lineHeight: 19 },
   time: { fontFamily: FONTS.body, fontSize: 14, lineHeight: 18, fontVariant: ['tabular-nums'] },
   small: { fontFamily: FONTS.body, fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
-  /** The word under an album's or a playlist's action on a phone. */
+  // The word under an album's or a playlist's action on a phone.
   actionLabel: {
     fontFamily: FONTS.bodyMedium,
     fontSize: 12,
@@ -81,11 +81,11 @@ export const RADIUS = {
   item: 12,
   md: 14,
   lg: 16,
-  /** Now Playing's large cover. */
+  // Now Playing's large cover.
   art: 18,
   xl: 26,
   sheet: 28,
-  /** Home's Continue listening card. */
+  // Home's Continue listening card.
   feature: 20,
   pill: 999,
 } as const
@@ -104,11 +104,11 @@ export const SHADOWS = {
 
 export type Shadow = (typeof SHADOWS)[keyof typeof SHADOWS]
 
-/** The kit's fixed sizes, in points: its controls, rows, icons, art and lines. */
+// The kit's fixed sizes, in points: its controls, rows, icons, art and lines.
 export const SIZE = {
   touchTarget: 44,
   loadingMark: 18,
-  /** A line of words in a list's stand-ins while it loads. */
+  // A line of words in a list's stand-ins while it loads.
   skeletonLine: 14,
   button: 48,
   buttonLarge: 52,
@@ -134,7 +134,7 @@ export const SIZE = {
   progressLine: 2,
   smallButton: 36,
   playButton: 44,
-  /** The player bar's Play and Pause. */
+  // The player bar's Play and Pause.
   playBar: 60,
   segment: 30,
   segmentInset: 3,
@@ -152,14 +152,14 @@ export const SIZE = {
   rowArt: 44,
   trackNumber: 24,
   avatar: 48,
-  /** An artist's card in Artists' grid: the least width a column is given, and its photo. */
+  // An artist's card in Artists' grid: the least width a column is given, and its photo.
   artistCard: 256,
   artistPhoto: 80,
   miniArt: 40,
   sheetArt: 52,
-  /** An album tile on a shelf that scrolls sideways: Home's Recently added and Search's albums. */
+  // An album tile on a shelf that scrolls sideways: Home's Recently added and Search's albums.
   shelfTile: 148,
-  /** Albums' tile at each of its cover sizes, the web's `--size-cover-*`. */
+  // Albums' tile at each of its cover sizes, the web's `--size-cover-*`.
   coverExtraSmall: 96,
   coverSmall: 128,
   coverMedium: 160,
@@ -179,25 +179,25 @@ export const SIZE = {
   equalizerRadius: 2,
 } as const
 
-/** The tablet's shell: the sidebar, its rail, the player bar and the pages' margins. */
+// The tablet's shell: the sidebar, its rail, the player bar and the pages' margins.
 export const SHELL_SIZES = {
   tabletSidebar: 256,
-  /** The rail's padding and its rows' on both sides of an icon: four `SPACE.s3` and `SIZE.navIcon`. */
+  // The rail's padding and its rows' on both sides of an icon: four `SPACE.s3` and `SIZE.navIcon`.
   tabletRail: 68,
   sidebarItem: 42,
   tabletPlayerBar: 84,
   barArt: 52,
-  /** The player bar's middle: its transport over its scrubber. */
+  // The player bar's middle: its transport over its scrubber.
   scrubber: 420,
   tabletPadTop: 36,
   tabletPadSide: 40,
 } as const
 
-/** Now Playing: its gutter, covers, transport, columns and Up next's head. */
+// Now Playing: its gutter, covers, transport, columns and Up next's head.
 export const PLAYER_SIZES = {
   gutter: 28,
   art: 334,
-  /** The most a tablet's player column grows, so a wide screen keeps the controls together. */
+  // The most a tablet's player column grows, so a wide screen keeps the controls together.
   column: 420,
   compactArt: 56,
   playLarge: 76,
@@ -210,7 +210,7 @@ export const PLAYER_SIZES = {
   upNextHeadBottom: 10,
 } as const
 
-/** Search: its Browse tiles, the top result's art and the artists' circles. */
+// Search: its Browse tiles, the top result's art and the artists' circles.
 export const SEARCH_SIZES = {
   browseTile: 84,
   topResultArt: 64,
@@ -218,64 +218,64 @@ export const SEARCH_SIZES = {
   artistCircleItem: 88,
 } as const
 
-/** An album's, an artist's and a playlist's pages. */
+// An album's, an artist's and a playlist's pages.
 export const DETAIL_SIZES = {
-  /** The left column of a tablet's album or playlist: its cover, title and actions. */
+  // The left column of a tablet's album or playlist: its cover, title and actions.
   tabletColumn: 300,
   cover: 236,
   tabletCover: 300,
   hero: 360,
   tabletHero: 400,
-  /** How far an artist's wide hero blurs the copy of the photo behind it; the web's `$backdrop-blur`. */
+  // How far an artist's wide hero blurs the copy of the photo behind it; the web's `$backdrop-blur`.
   heroBlur: 48,
-  /** The room the about needs beside the photo before it shows, so its lines never crowd; the web's `$about-room`. */
+  // The room the about needs beside the photo before it shows, so its lines never crowd; the web's `$about-room`.
   heroAboutRoom: 352,
-  /** How tall Add to playlist's list grows before it scrolls: six rows. */
+  // How tall Add to playlist's list grows before it scrolls: six rows.
   playlistList: 360,
 } as const
 
-/** Home: the Continue listening card's art on each layout. */
+// Home: the Continue listening card's art on each layout.
 export const HOME_SIZES = {
   continueArt: 96,
   tabletContinueArt: 132,
 } as const
 
-/** Settings' theme picker: a theme's small picture of itself, its parts, and a slot's dots. */
+// Settings' theme picker: a theme's small picture of itself, its parts, and a slot's dots.
 export const THEME_SIZES = {
-  /** How tall a tile's picture of its theme is. */
+  // How tall a tile's picture of its theme is.
   preview: 72,
-  /** A line of the picture: its title's and its meta's. */
+  // A line of the picture: its title's and its meta's.
   bar: 6,
   pillWidth: 44,
   pillHeight: 14,
-  /** One of the three colours a slot shows of its theme. */
+  // One of the three colours a slot shows of its theme.
   dot: 18,
-  /** The disc the picked tile's check sits in. */
+  // The disc the picked tile's check sits in.
   check: 20,
 } as const
 
-/** Sign-in, from the handoff's P01 and T01. */
+// Sign-in, from the handoff's P01 and T01.
 export const SIGN_IN_SIZES = {
-  /** The phone's mark, 76 wide. */
+  // The phone's mark, 76 wide.
   mark: 76,
-  /** The tablet's large mark, at most 300 wide. */
+  // The tablet's large mark, at most 300 wide.
   heroMark: 300,
-  /** The tablet's lockup, 44 tall. */
+  // The tablet's lockup, 44 tall.
   lockup: 44,
-  /** How wide the tablet's form grows. */
+  // How wide the tablet's form grows.
   formWidth: 400,
-  /** How wide the tablet's tagline runs. */
+  // How wide the tablet's tagline runs.
   taglineWidth: 420,
-  /** The tablet's Night panel's inset, and how far below the status bar the phone's mark sits. */
+  // The tablet's Night panel's inset, and how far below the status bar the phone's mark sits.
   inset: 56,
 } as const
 
-/** How a screen lays itself out: a phone's one column, or a tablet's wider one. */
+// How a screen lays itself out: a phone's one column, or a tablet's wider one.
 export const FORM_FACTORS = { phone: 'phone', tablet: 'tablet' } as const
 
 export type FormFactor = (typeof FORM_FACTORS)[keyof typeof FORM_FACTORS]
 
-/** The tablet layout starts where the screen's shortest side reaches this width. */
+// The tablet layout starts where the screen's shortest side reaches this width.
 export const BREAKPOINTS = { tablet: 744 } as const
 
 /**
@@ -284,5 +284,5 @@ export const BREAKPOINTS = { tablet: 744 } as const
  */
 export const OPACITIES = { pressed: 0.85, disabled: 0.4, sung: 0.55, breathe: 0.5 } as const
 
-/** How long a sheet or Now Playing takes to rise, a tile to lift, the mark to turn and a stand-in to breathe, in milliseconds. */
+// How long a sheet or Now Playing takes to rise, a tile to lift, the mark to turn and a stand-in to breathe, in milliseconds.
 export const MOTION = { sheet: 320, tile: 160, spin: 800, breathe: 1400 } as const

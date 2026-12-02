@@ -5,7 +5,7 @@ import styles from '@/screens/NowPlaying/PlayerHeader.module.scss'
 
 type SourceNameProps = { title: SourceTitle }
 
-/** "Playing from album" over "1000 Forms Of Fear". */
+// "Playing from album" over "1000 Forms Of Fear".
 function SourceName({ title }: SourceNameProps) {
   return (
     <p className={styles.middle}>
@@ -17,7 +17,7 @@ function SourceName({ title }: SourceNameProps) {
 
 type CloseButtonProps = { onClose: () => void }
 
-/** The way down, out of Now Playing. */
+// The way down, out of Now Playing.
 export function CloseButton({ onClose }: CloseButtonProps) {
   return (
     <IconButton
@@ -32,11 +32,11 @@ export function CloseButton({ onClose }: CloseButtonProps) {
 type PlayerHeaderProps = {
   title: SourceTitle
   onClose: () => void
-  /** Opens the song's actions. */
+  // Opens the song's actions.
   onMore: () => void
 }
 
-/** Now Playing's top: the way down, where the queue plays from, and the song's actions. */
+// Now Playing's top: the way down, where the queue plays from, and the song's actions.
 export function PlayerHeader({ title, onClose, onMore }: PlayerHeaderProps) {
   return (
     <header className={styles.header}>

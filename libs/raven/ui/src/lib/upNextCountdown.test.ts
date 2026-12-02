@@ -12,7 +12,7 @@ const creditsAt = ({ start, end }: CreditsAtProps): Marker => ({
   confidence: 1,
 })
 
-/** A hundred second video with something after it that plays by itself after ten. */
+// A hundred second video with something after it that plays by itself after ten.
 const PLAYING = {
   duration: 100,
   seconds: 10,

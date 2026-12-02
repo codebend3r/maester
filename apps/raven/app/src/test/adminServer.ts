@@ -26,7 +26,7 @@ import {
 
 import { FILMS, NAS, SERIES } from '@/test/homeServer'
 
-/** The account signed in on the device in these tests. */
+// The account signed in on the device in these tests.
 export const SIGNED_IN = {
   accessToken: 'access',
   refreshToken: 'refresh',
@@ -35,7 +35,7 @@ export const SIGNED_IN = {
   email: 'owner@raven.test',
 }
 
-/** The owner, as `GET /api/me` names the signed-in account. */
+// The owner, as `GET /api/me` names the signed-in account.
 export const OWNER: Account = {
   id: SIGNED_IN.userId,
   email: SIGNED_IN.email,
@@ -43,7 +43,7 @@ export const OWNER: Account = {
   isOwner: true,
 }
 
-/** A member waiting for the owner's approval. */
+// A member waiting for the owner's approval.
 export const WAITING: Account = {
   id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
   email: 'friend@raven.test',
@@ -51,10 +51,10 @@ export const WAITING: Account = {
   isOwner: false,
 }
 
-/** When `WAITING` signed up, as the owner's list says. */
+// When `WAITING` signed up, as the owner's list says.
 export const WAITING_SIGNED_UP_AT = '2026-11-28T14:04:00+00:00'
 
-/** The server's playback settings as a fresh install has them. */
+// The server's playback settings as a fresh install has them.
 export const PLAYBACK: PlaybackSettingsState = {
   settings: DEFAULT_PLAYBACK_SETTINGS,
   effective: { encoder: ENCODER_KINDS.software, tonemapAvailable: true },
@@ -69,14 +69,14 @@ const REMOTE_ACCESS: RemoteAccessState = {
 
 const { get, put, post } = HTTP_METHODS
 
-/** What the test server holds, read at each request, so a test can change it as it goes. */
+// What the test server holds, read at each request, so a test can change it as it goes.
 export type AdminServerState = {
-  /** Who `GET /api/me` says is signed in. */
+  // Who `GET /api/me` says is signed in.
   account: Account
   playback: PlaybackSettingsState
-  /** Every request the server heard, in order. */
+  // Every request the server heard, in order.
   heard: HeardRequest[]
-  /** The address `GET /api/auth/config` names for a suspended account; left out, as an older server does. */
+  // The address `GET /api/auth/config` names for a suspended account; left out, as an older server does.
   adminEmail?: string
 }
 

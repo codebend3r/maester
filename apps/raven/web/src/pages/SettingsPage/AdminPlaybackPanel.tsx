@@ -13,12 +13,12 @@ import styles from '@/pages/SettingsPage/SettingsPage.module.scss'
 import { Titled } from '@/pages/SettingsPage/Titled'
 import { ToggleChoice } from '@/pages/SettingsPage/ToggleChoice'
 
-/** The server's settings as Admin reads and saves them, which its header's Reset shares. */
+// The server's settings as Admin reads and saves them, which its header's Reset shares.
 type ServerSettingsSaves = ReturnType<typeof useServerSettingsSaves>
 
 export type AdminPanelProps = { saves: ServerSettingsSaves }
 
-/** Admin's first tab: how the server plays and converts video, then how pages show titles. Each choice saves as it is picked. */
+// Admin's first tab: how the server plays and converts video, then how pages show titles. Each choice saves as it is picked.
 export const AdminPlaybackPanel = ({
   saves: { playback, display, save, saveDisplay, reset },
 }: AdminPanelProps) => (

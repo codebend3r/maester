@@ -21,10 +21,10 @@ import { useLastFocus } from '@/stores/lastFocus'
 import { TV_SIZES } from '@/theme/tvSizes'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 
-/** What a TV control does on focus unless told more: nothing beyond its own ring or growth. */
+// What a TV control does on focus unless told more: nothing beyond its own ring or growth.
 export const NOTHING_ON_FOCUS = (): void => undefined
 
-/** The round end of tvOS's focused field plate: half the field's height. */
+// The round end of tvOS's focused field plate: half the field's height.
 const PLATE_END = TV_SIZES.controlLarge / 2
 
 /**
@@ -162,10 +162,10 @@ type PlateButtonProps = PlateFace & {
   label: string
   accessibilityRole?: AccessibilityRole
   isPreferred?: boolean
-  /** Asks the remote's focus once it is drawn, for a button that appears on a screen already open. */
+  // Asks the remote's focus once it is drawn, for a button that appears on a screen already open.
   shouldFocusOnMount?: boolean
   isOverPicture?: boolean
-  /** A mark that is on, as a favourite's heart: filled in the primary tone and said as selected. */
+  // A mark that is on, as a favourite's heart: filled in the primary tone and said as selected.
   isOn?: boolean
   onFocused?: () => void
   onPress: () => void

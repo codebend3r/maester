@@ -19,12 +19,12 @@ import { MUSIC_SORTS, type MusicSort } from '@/musicListQuery'
 import { sortTitle } from '@/naming/titles'
 import { sortParts } from '@/sortFields'
 
-/** One step of the jump strip. */
+// One step of the jump strip.
 type JumpMark = {
   key: string
-  /** What the strip shows: `A`, `70`, `4K`, `2020`, `Oct`. */
+  // What the strip shows: `A`, `70`, `4K`, `2020`, `Oct`.
   label: string
-  /** What it is called aloud: `70 to 75 Mb/s`, `October 2026`. */
+  // What it is called aloud: `70 to 75 Mb/s`, `October 2026`.
   name: string
 }
 
@@ -43,18 +43,18 @@ export type JumpScale = {
   entries: ReadonlyMap<string, ReadonlySet<string>>
 }
 
-/** A listing's entry as the strip reads it: the values each sort goes by. */
+// A listing's entry as the strip reads it: the values each sort goes by.
 type Entry = {
   key: string
   letter: Letter
   bitrate: number | null
   size: number | null
   resolution: Resolution | null
-  /** The year the release sorts go by: a show's newest episode's, a title's own. */
+  // The year the release sorts go by: a show's newest episode's, a title's own.
   year: number | null
-  /** The year a show first aired, or a title's own. */
+  // The year a show first aired, or a title's own.
   firstAired: number | null
-  /** Out of 10, as every source is kept. */
+  // Out of 10, as every source is kept.
   score: number | null
   added: string | null
   changed: string | null
@@ -95,10 +95,10 @@ const fromShow = ({ entry, source }: FromShowProps): Entry => ({
 
 const UNKNOWN: JumpMark = { key: '?', label: '?', name: 'Not known yet' }
 
-/** The least and the most of the values a strip is laid along. */
+// The least and the most of the values a strip is laid along.
 type Range = { low: number; high: number }
 
-/** A range cut into marks, each an index: the one a value falls under, and what each shows. */
+// A range cut into marks, each an index: the one a value falls under, and what each shows.
 type Cut = {
   of: (value: number) => number
   face: (index: number) => Omit<JumpMark, 'key'>
@@ -114,7 +114,7 @@ type Ruler = {
   unit: string | null
   value: (entry: Entry) => number | null
   full?: Range
-  /** Widens the entries' range before it is cut, as album years reach to this year. */
+  // Widens the entries' range before it is cut, as album years reach to this year.
   reach?: (known: Range) => Range
   cut: (range: Range) => Cut
 }
@@ -131,7 +131,7 @@ export const niceStep = ({ span, most }: NiceStepProps): number => {
   return [1, 2, 5, 10].map((n) => n * power).find((step) => span / step <= most) ?? 10 * power
 }
 
-/** How many marks a number scale reaches for at most, so the strip fits any screen. */
+// How many marks a number scale reaches for at most, so the strip fits any screen.
 const MOST_STEPS = 16
 
 type StepsProps = {
@@ -140,7 +140,7 @@ type StepsProps = {
   step: number | null
 }
 
-/** Round steps of `unit`, by `step` or else by what fits the strip. */
+// Round steps of `unit`, by `step` or else by what fits the strip.
 const steps = ({ unit, value, step: fixed }: StepsProps): Ruler => ({
   unit,
   value,
@@ -165,7 +165,7 @@ type ListedProps<T extends string> = {
   face: (each: T) => Omit<JumpMark, 'key'>
 }
 
-/** Every one of `list` in its order, whatever the entries hold; an entry's value is its place in it. */
+// Every one of `list` in its order, whatever the entries hold; an entry's value is its place in it.
 const listed = <T extends string>({ list, item, face }: ListedProps<T>): Ruler => ({
   unit: null,
   value: (entry) => {
@@ -184,10 +184,10 @@ const MONTH_NAME = new Intl.DateTimeFormat(undefined, {
   timeZone: 'UTC',
 })
 
-/** A year's worth of days and a little over, the most a scale of months spans. */
+// A year's worth of days and a little over, the most a scale of months spans.
 const MONTHS_SPAN_MS = 400 * 24 * 60 * 60 * 1000
 
-/** Months counted from year 0, so two months a year apart are 12 apart. */
+// Months counted from year 0, so two months a year apart are 12 apart.
 const BY_MONTH: Cut = {
   of: (time) => {
     const date = new Date(time)
@@ -203,7 +203,7 @@ const yearFace = (year: number) => ({ label: String(year), name: String(year) })
 
 const BY_YEAR: Cut = { of: (time) => new Date(time).getUTCFullYear(), face: yearFace }
 
-/** When entries came or changed: months across a year or so, else years. */
+// When entries came or changed: months across a year or so, else years.
 const dates = (at: (entry: Entry) => string | null): Ruler => ({
   unit: null,
   value: (entry) => {
@@ -213,7 +213,7 @@ const dates = (at: (entry: Entry) => string | null): Ruler => ({
   cut: ({ low, high }) => (high - low <= MONTHS_SPAN_MS ? BY_MONTH : BY_YEAR),
 })
 
-/** Scores in whole points out of 10, a perfect 10 its own, written as the library's source writes them. */
+// Scores in whole points out of 10, a perfect 10 its own, written as the library's source writes them.
 const scores = (source: RatingSource): Ruler => {
   const isOutOfTen = source === RATING_SOURCES.imdb
   const unit = isOutOfTen || source === RATING_SOURCES.metacritic ? null : '%'
@@ -233,7 +233,7 @@ const scores = (source: RatingSource): Ruler => {
   }
 }
 
-/** Years, or decades past twenty of them, along the year `value` reads. */
+// Years, or decades past twenty of them, along the year `value` reads.
 const years = (value: Ruler['value']): Ruler => ({
   unit: null,
   value,
@@ -274,7 +274,7 @@ const albumYears = (thisYear: number): Ruler => ({
   },
 })
 
-/** A TV library's bitrate step, the same whatever its shows run to. */
+// A TV library's bitrate step, the same whatever its shows run to.
 const SHOW_BITRATE_STEP = 5
 
 type RulersProps = {
@@ -282,7 +282,7 @@ type RulersProps = {
   hasShows: boolean
 }
 
-/** Each field's ruler, for a library whose scores come from `source` and which may list shows. */
+// Each field's ruler, for a library whose scores come from `source` and which may list shows.
 const rulers = ({ source, hasShows }: RulersProps): Record<JumpField, Ruler> => ({
   title: listed({
     list: LETTERS,
@@ -321,7 +321,7 @@ type ScaleOfProps = {
   entries: readonly Entry[]
 }
 
-/** The strip for `entries` laid along `ruler`, its marks in the listing's `direction`. */
+// The strip for `entries` laid along `ruler`, its marks in the listing's `direction`.
 const scaleOf = ({ field, direction, ruler, entries }: ScaleOfProps): JumpScale | null => {
   const values = entries.map((entry) => ({ key: entry.key, value: ruler.value(entry) }))
   const known = values.flatMap(({ value }) => value ?? [])
@@ -404,7 +404,7 @@ const firstYear = (date: string | null): number | null => {
   return Number.isNaN(year) ? null : year
 }
 
-/** An album as the strip reads it: the letter, year or date its sort goes by. */
+// An album as the strip reads it: the letter, year or date its sort goes by.
 const fromAlbum = ({ album, by }: AlbumEntryProps): Entry => ({
   key: albumEntryKey(album),
   letter: letterOf(by === 'artist' ? sortTitle(album.artists[0]?.name ?? '') : album.sortTitle),
@@ -422,7 +422,7 @@ type AlbumJumpScaleProps = {
   sort: MusicSort
   direction: SortDirection
   albums: readonly AlbumSummary[]
-  /** The year the strip counts back from, its newest mark under a year or release sort. */
+  // The year the strip counts back from, its newest mark under a year or release sort.
   thisYear: number
 }
 

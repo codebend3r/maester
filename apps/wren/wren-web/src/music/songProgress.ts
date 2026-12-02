@@ -31,7 +31,7 @@ export const useKeepSongProgress = (): void => {
   useEffect(() => watchPageHide(() => keep(songLeftOf(heard.current))), [])
 }
 
-/** Where this browser left a song, read as it starts, for the audio host to start it at. */
+// Where this browser left a song, read as it starts, for the audio host to start it at.
 export const deviceSpotOf: DeviceSpotOf = (track) =>
   resumeAtOf({
     songs: useSongProgress.getState().songs,

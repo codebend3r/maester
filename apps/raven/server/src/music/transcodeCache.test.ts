@@ -29,7 +29,7 @@ const run = promisify(execFile)
 
 const { low, standard, high } = AUDIO_BITRATES
 
-/** What ffprobe reads of a file's first audio stream: its codec and its bitrate in bits a second. */
+// What ffprobe reads of a file's first audio stream: its codec and its bitrate in bits a second.
 const probed = async (path: string): Promise<{ codec: string; bitRate: number }> => {
   const { stdout } = await run('ffprobe', [
     '-v',
@@ -49,7 +49,7 @@ const probed = async (path: string): Promise<{ codec: string; bitRate: number }>
     : { codec: '', bitRate: 0 }
 }
 
-/** A ticket on the injected app's own address, which has no origin of its own: its paths are relative. */
+// A ticket on the injected app's own address, which has no origin of its own: its paths are relative.
 const ownAddress = (ticket: string) => ({ origin: { url: '' }, ticket })
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
@@ -116,7 +116,7 @@ describe('the transcode cache', () => {
 
   type AskProps = { kbps: AudioBitrate; mtimeMs?: number; durationSeconds?: number | null }
 
-  /** The track at `kbps`, as the index has it unless the ask says otherwise. */
+  // The track at `kbps`, as the index has it unless the ask says otherwise.
   const ask = ({
     kbps,
     mtimeMs = track().mtimeMs,

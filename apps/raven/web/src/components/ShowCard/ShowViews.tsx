@@ -30,7 +30,7 @@ import { RATING_COLUMNS, RatingCells, ratingSortColumns } from '@/lib/ratingColu
 
 type NextPlayProps = { title: string; next: NonNullable<ShowEntry['next']> }
 
-/** The play button a show's row carries: its first episode not yet watched. */
+// The play button a show's row carries: its first episode not yet watched.
 const NextPlay = ({ title, next }: NextPlayProps) => {
   const code = next.item ? episodeCode(next.item) : null
   return (
@@ -64,7 +64,7 @@ const SmallPoster = ({ entry, inRow = false }: SmallPosterProps) => (
   </CardLink>
 )
 
-/** The columns besides the scores that the show table sorts by. */
+// The columns besides the scores that the show table sorts by.
 const FACT_COLUMNS = {
   title: 'title',
   years: 'years',
@@ -85,7 +85,7 @@ const COLUMNS: Record<Column, SortColumn<ShowEntry>> = {
 
 type ShowRowProps = { entry: ShowEntry }
 
-/** One show as a table row, its small poster before its title. */
+// One show as a table row, its small poster before its title.
 const ShowRow = ({ entry }: ShowRowProps) => {
   const select = useSelectable({ key: showEntryKey(entry.show), title: entry.show.title })
   return (
@@ -120,7 +120,7 @@ const ShowRow = ({ entry }: ShowRowProps) => {
 
 type ShowListProps = { shows: ShowEntry[] }
 
-/** Every show as a row of facts: title, years, episodes on disk and each of its scores, every column sortable. */
+// Every show as a row of facts: title, years, episodes on disk and each of its scores, every column sortable.
 export const ShowList = ({ shows }: ShowListProps) => {
   const { sorted, toggle, ariaSort } = useTableSort({ rows: shows, columns: COLUMNS })
   type HeaderProps = {
@@ -174,7 +174,7 @@ export const ShowList = ({ shows }: ShowListProps) => {
 
 type ShowTileProps = { entry: ShowEntry; sort: MediaSort | undefined }
 
-/** One show as a tile: a card with a small poster, its title and facts beside it. */
+// One show as a tile: a card with a small poster, its title and facts beside it.
 const ShowTile = ({ entry, sort }: ShowTileProps) => {
   const select = useSelectable({ key: showEntryKey(entry.show), title: entry.show.title })
   const sorted = sort ? showSortFact({ entry, sort }) : null
@@ -219,11 +219,11 @@ const ShowTile = ({ entry, sort }: ShowTileProps) => {
 
 type ShowTilesProps = {
   shows: ShowEntry[]
-  /** The order the listing is in, whose value each tile shows. */
+  // The order the listing is in, whose value each tile shows.
   sort?: MediaSort
 }
 
-/** Every show as a tile, as many side by side as fit, each a small poster beside its facts. */
+// Every show as a tile, as many side by side as fit, each a small poster beside its facts.
 export const ShowTiles = ({ shows, sort }: ShowTilesProps) => (
   <ul className={styles.tiles} aria-label={SHOW_CARD_COPY.shows}>
     {shows.map((entry) => (

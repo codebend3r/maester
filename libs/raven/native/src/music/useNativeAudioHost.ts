@@ -9,7 +9,7 @@ import { useNativePlayerHost } from '@/music/useNativePlayerHost'
 import type { MediaSources } from '@/servers/mediaAccess'
 import type { AppServer } from '@/servers/serverList'
 
-/** The player the music comes out of here: ExoPlayer on Android, AVPlayer on Apple's devices. */
+// The player the music comes out of here: ExoPlayer on Android, AVPlayer on Apple's devices.
 export const DEVICE_AUDIO_PLATFORM = Platform.select({
   android: AUDIO_PLATFORMS.android,
   default: AUDIO_PLATFORMS.apple,
@@ -24,7 +24,7 @@ type UseNativeAudioHostProps = {
   deviceSpotOf?: DeviceSpotOf
 }
 
-/** Opens ticketed tracks or downloads through the shared native player, with its lock-screen and car controls. */
+// Opens ticketed tracks or downloads through the shared native player, with its lock-screen and car controls.
 export const useNativeAudioHost = ({
   api,
   server,

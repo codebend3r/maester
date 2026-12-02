@@ -77,7 +77,7 @@ const LIBRARY_PAGES = {
 
 type LibraryPage = (typeof LIBRARY_PAGES)[keyof typeof LIBRARY_PAGES]
 
-/** What each page's button says and draws: the web's names for its tabs. */
+// What each page's button says and draws: the web's names for its tabs.
 const PAGE_TABS = {
   [LIBRARY_PAGES.library]: { name: LIBRARY_COPY.all, icon: APP_ICONS.grid },
   [LIBRARY_PAGES.continue]: { name: LIBRARY_COPY.inProgressPage, icon: APP_ICONS.history },
@@ -86,14 +86,14 @@ const PAGE_TABS = {
   [LIBRARY_PAGES.finished]: { name: LIBRARY_COPY.finishedPage, icon: APP_ICONS.check },
 } as const satisfies Record<LibraryPage, PageTab>
 
-/** A library's main pages, each under an iPad's name for its tab, in the order the tabs stand. */
+// A library's main pages, each under an iPad's name for its tab, in the order the tabs stand.
 const MAIN_PAGES = [
   { page: LIBRARY_PAGES.continue, label: LIBRARY_COPY.tabs.continue },
   { page: LIBRARY_PAGES.library, label: LIBRARY_COPY.tabs.browse },
   { page: LIBRARY_PAGES.favourites, label: LIBRARY_COPY.tabs.favourites },
 ] as const satisfies readonly MainPage<LibraryPage>[]
 
-/** The pages a library has, in the order the web's tabs stand: Sagas only where files are matched to movies. */
+// The pages a library has, in the order the web's tabs stand: Sagas only where files are matched to movies.
 const pagesOf = (kind: LibraryKind): LibraryPage[] =>
   Object.values(LIBRARY_PAGES).filter((page) => page !== LIBRARY_PAGES.sagas || hasSagas(kind))
 
@@ -138,7 +138,7 @@ const useListing = ({ queries, library, settings, search, seed }: UseListingProp
   return { listed, error: query.error, isStandIn: query.isPlaceholderData }
 }
 
-/** What a library's pages share: the page open, the pages, and the library the toolbar frames. */
+// What a library's pages share: the page open, the pages, and the library the toolbar frames.
 type LibraryFrame = PageFrame<LibraryPage>
 
 type ContinueGridProps = {
@@ -274,7 +274,7 @@ type LibraryPagesProps = {
   asked: string
 }
 
-/** What a library's pages draw: the mark while its videos in progress are read, then a page. */
+// What a library's pages draw: the mark while its videos in progress are read, then a page.
 const LIBRARY_PAGES_VIEW_KEYS = { loading: 'loading', ...LIBRARY_PAGES } as const
 
 type LibraryPagesViewProps = {
@@ -372,7 +372,7 @@ const LibraryPages = (props: LibraryPagesProps) => {
 
 type LibraryNoticeProps = { notice: string }
 
-/** The grid's frame with only a line in it: when the library is not there or could not be read. */
+// The grid's frame with only a line in it: when the library is not there or could not be read.
 const LibraryNotice = ({ notice }: LibraryNoticeProps) => {
   const router = useRouter()
   return (
@@ -400,14 +400,14 @@ type ServerLibraryProps = {
 
 type ReadyLibraryProps = LibraryPagesProps
 
-/** A library of videos once it is known, drawn afresh for each library. */
+// A library of videos once it is known, drawn afresh for each library.
 const ReadyLibrary = (props: ReadyLibraryProps) => (
   <LibraryPages key={props.library.id} {...props} />
 )
 
 type ReadyMusicProps = LibraryPagesProps
 
-/** A music library once it is known, drawn afresh for each library. */
+// A music library once it is known, drawn afresh for each library.
 const ReadyMusic = (props: ReadyMusicProps) => <MusicPages key={props.library.id} {...props} />
 
 const LIBRARY_VIEW_KEYS = {
@@ -436,7 +436,7 @@ const LIBRARY_PAGE_VIEWS = {
 
 type LibraryViewOfProps = Omit<ServerLibraryProps, 'id'> & {
   page: RouteQuery<LibraryRecord>
-  /** Where the library stands with the PIN, once it is known. */
+  // Where the library stands with the PIN, once it is known.
   lock: LibraryLock
   onBack: () => void
 }

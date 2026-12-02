@@ -26,35 +26,35 @@ import { filePlace } from '@/metadata/places'
 import { TmdbClient } from '@/metadata/tmdbClient'
 import type { SearchResult } from '@/metadata/tmdbShapes'
 
-/** The reasons a turn stops that it tells apart. */
+// The reasons a turn stops that it tells apart.
 export const STOP_REASONS = {
   endTurn: 'end_turn',
   refusal: 'refusal',
   toolUse: 'tool_use',
 } as const satisfies Record<string, NonNullable<Anthropic.Message['stop_reason']>>
 
-/** The content block a tool call comes in. */
+// The content block a tool call comes in.
 const BLOCK_TYPES = { toolUse: 'tool_use' } as const satisfies Record<
   string,
   Anthropic.Message['content'][number]['type']
 >
 
-/** How many file names a lookup is sent, spread over the group. */
+// How many file names a lookup is sent, spread over the group.
 const AI_FILE_SAMPLE = 12
 
-/** How many groups are asked about at once. */
+// How many groups are asked about at once.
 export const AI_CONCURRENCY = 2
 
-/** Replies Claude gets to choose in; past the last, the lookup has no decision. */
+// Replies Claude gets to choose in; past the last, the lookup has no decision.
 const AI_MAX_TURNS = 6
 
-/** Room for one reply's thinking and its tool calls. */
+// Room for one reply's thinking and its tool calls.
 const MAX_TOKENS = 4000
 
-/** The longest reason kept, in characters. */
+// The longest reason kept, in characters.
 const REASON_LENGTH = 500
 
-/** Sent with the tool results before Claude's last reply, so it chooses rather than runs out. */
+// Sent with the tool results before Claude's last reply, so it chooses rather than runs out.
 const LAST_REPLY: Anthropic.TextBlockParam = {
   type: 'text',
   text: 'This is your last reply: call choose_match now.',
@@ -64,7 +64,7 @@ const { years, seasons, queryLength } = AI_INPUT_BOUNDS
 
 type SpreadProps<T> = { items: readonly T[]; count: number }
 
-/** `count` of `items`, evenly spaced from the first, so a long show is sampled over every season. */
+// `count` of `items`, evenly spaced from the first, so a long show is sampled over every season.
 const spread = <T>({ items, count }: SpreadProps<T>): T[] =>
   items.length <= count
     ? [...items]
@@ -72,11 +72,11 @@ const spread = <T>({ items, count }: SpreadProps<T>): T[] =>
 
 type InPlaceProps = { place: string; file: MatchFile }
 
-/** A file's path inside its group's place; a loose file is its own place, so its name. */
+// A file's path inside its group's place; a loose file is its own place, so its name.
 const inPlace = ({ place, file }: InPlaceProps): string =>
   relative(place, filePlace(file)) || file.fileName
 
-/** Searches as Claude is told of them: the title and year, without the country a search narrows by. */
+// Searches as Claude is told of them: the title and year, without the country a search narrows by.
 const plainTitles = (
   titles: ReadonlyArray<{ title: string; year: number | null }>,
 ): AiGroup['tried'] => titles.map(({ title, year }) => ({ title, year }))
@@ -86,7 +86,7 @@ type ReadingOfProps = {
   first: MatchFile
 }
 
-/** What matching read from a group's first file, and the searches it ran with it. */
+// What matching read from a group's first file, and the searches it ran with it.
 const readingOf = ({ type, first }: ReadingOfProps): Pick<AiGroup, 'parsed' | 'tried'> => {
   if (type === ITEM_TYPES.show) {
     const parsed = readShowFile(first)
@@ -132,12 +132,12 @@ export const aiGroupOf = ({ library, type, place, files }: AiGroupOfProps): AiGr
   }
 }
 
-/** One lookup's own state: what `search_tmdb` offered, by type and id. */
+// One lookup's own state: what `search_tmdb` offered, by type and id.
 type Lookup = { group: AiGroup; offered: Map<string, AiPick> }
 
 type OfferedKeyProps = { type: MatchItemType; tmdbId: string }
 
-/** TMDB's movie and show ids overlap, so an offer is known by both. */
+// TMDB's movie and show ids overlap, so an offer is known by both.
 const offeredKey = ({ type, tmdbId }: OfferedKeyProps): string => `${type}:${tmdbId}`
 
 const undecided = (reason: string): AiOutcome => ({ kind: AI_OUTCOME_KINDS.undecided, reason })
@@ -203,7 +203,7 @@ export class AiMatcher {
     @Inject(TmdbClient) private readonly tmdb: TmdbClient,
   ) {}
 
-  /** The model lookups ask, kept beside each decision. */
+  // The model lookups ask, kept beside each decision.
   get model(): string {
     return this.config.aiMatchModel
   }
@@ -229,7 +229,7 @@ export class AiMatcher {
       max_tokens: MAX_TOKENS,
       thinking: { type: 'adaptive' },
       output_config: { effort: this.config.aiMatchEffort },
-      /*
+      /**
        * The prompt and the tools never change, so this one breakpoint caches
        * them for every lookup; the top-level one follows the conversation.
        */
@@ -270,7 +270,7 @@ export class AiMatcher {
     })
   }
 
-  /** Runs one tool call; one raven cannot run is answered as an error, for Claude to recover from. */
+  // Runs one tool call; one raven cannot run is answered as an error, for Claude to recover from.
   private run({ lookup, use }: AiMatcherRunProps): Promise<Anthropic.ToolResultBlockParam> {
     if (use.name === AI_TOOL_NAMES.search) return this.search({ lookup, use })
     if (use.name === AI_TOOL_NAMES.episodes) return this.episodes({ lookup, use })

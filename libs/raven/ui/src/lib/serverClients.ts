@@ -3,9 +3,9 @@ import { activeBaseUrl } from '@/stores/activeServer'
 
 type ServerClientsProps = {
   fetch: FetchLike
-  /** The signed-in account's token, the Bearer every call to the API carries. */
+  // The signed-in account's token, the Bearer every call to the API carries.
   accessToken: () => string | null
-  /** The path of an image CDN on the page's own site, which only the home server's pictures go through. */
+  // The path of an image CDN on the page's own site, which only the home server's pictures go through.
   pictureCdn?: string | null
   /**
    * Whether the page's own `/api` reaches whichever server is active, as Raven's does through

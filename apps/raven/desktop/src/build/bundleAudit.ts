@@ -6,10 +6,10 @@ import { MPV_MACH_O, MPV_PE, STAGE_TARGETS, WINDOWS_MPV_FILES } from '@/build/st
 
 export const PACKAGED_APP = join('out', 'Raven-darwin-arm64', 'Raven.app')
 export const MPV_IN_APP = join('Contents', 'Resources', 'mpv', STAGE_TARGETS.darwinArm64)
-/** The web app's build, which the web host serves the window. */
+// The web app's build, which the web host serves the window.
 export const WEB_IN_APP = join('Contents', 'Resources', basename(WEB_DIST))
 const WEB_PAGE = 'index.html'
-/** The face mpv draws subtitles in, which it reads from the app's fonts folder. */
+// The face mpv draws subtitles in, which it reads from the app's fonts folder.
 export const FONTS_IN_APP = join('Contents', 'Resources', basename(FONTS))
 const SUBTITLE_FONT_FILE = 'YoungSerif.ttf'
 
@@ -30,7 +30,7 @@ const RPATH_PATH = /^\s*path (.+) \(offset \d+\)$/m
 const MAIN_COMMAND = /^\s*cmd LC_MAIN$/m
 const PARENT_DIR = '..'
 
-/** What the audit reads of each Mach-O file: the tool and the flag that asks for it. */
+// What the audit reads of each Mach-O file: the tool and the flag that asks for it.
 export const MACH_O_READS = {
   links: { command: 'otool', flag: '-L' },
   loadCommands: { command: 'otool', flag: '-l' },
@@ -39,14 +39,14 @@ export const MACH_O_READS = {
 
 type MachORead = (typeof MACH_O_READS)[keyof typeof MACH_O_READS]
 
-/** The paths after the header line, without "(compatibility ...)". */
+// The paths after the header line, without "(compatibility ...)".
 export const parseLinks = (otoolL: string): string[] =>
   otoolL
     .split('\n')
     .filter((line) => /^\s/.test(line) && line.trim().length > 0)
     .map((line) => line.trim().replace(COMPATIBILITY, ''))
 
-/** Each LC_RPATH `path`. */
+// Each LC_RPATH `path`.
 export const parseRpaths = (otoolLoad: string): string[] =>
   otoolLoad
     .split(/^Load command \d+$/m)
@@ -56,13 +56,13 @@ export const parseRpaths = (otoolLoad: string): string[] =>
       return path === null ? [] : [path]
     })
 
-/** Only an executable has an entry point; a dylib, the addon included, has none. */
+// Only an executable has an entry point; a dylib, the addon included, has none.
 export const parseIsExecutable = (otoolLoad: string): boolean => MAIN_COMMAND.test(otoolLoad)
 
 export const parseArchs = (lipoArchs: string): string[] =>
   lipoArchs.split(/\s+/).filter((arch) => arch.length > 0)
 
-/** A Mach-O file of the app, with `relative` and `dir` relative to the app's folder. */
+// A Mach-O file of the app, with `relative` and `dir` relative to the app's folder.
 export type AuditedFile = {
   relative: string
   dir: string
@@ -72,7 +72,7 @@ export type AuditedFile = {
   isExecutable: boolean
 }
 
-/*
+/**
  * `@executable_path` is the folder of the process's executable: an executable's own, and for a
  * library the app's, since the engine is loaded by the app itself.
  */
@@ -86,7 +86,7 @@ const isUnder = ({ path, prefix }: IsUnderProps): boolean =>
 
 type ResolveRelativeProps = { path: string; file: AuditedFile }
 
-/** A loader or executable relative path, resolved against the app's folder; null for any other. */
+// A loader or executable relative path, resolved against the app's folder; null for any other.
 const resolveRelative = ({ path, file }: ResolveRelativeProps): string | null => {
   if (isUnder({ path, prefix: LOADER_PATH })) return join(file.dir, path.slice(LOADER_PATH.length))
   if (isUnder({ path, prefix: EXECUTABLE_PATH })) {
@@ -112,7 +112,7 @@ type EngineProblemsProps = {
   exists: (path: string) => boolean
 }
 
-/*
+/**
  * Only the engine's links are resolved here. Electron's resolve through its framework layout,
  * as Forge ships it, and the packaged smoke proves they load.
  */
@@ -190,10 +190,10 @@ export const bundleProblems = ({
 
 type ToolRunProps = { command: string; args: string[] }
 
-/** Runs a command and answers its standard output; rejects when it fails. */
+// Runs a command and answers its standard output; rejects when it fails.
 export type ToolRun = (command: ToolRunProps) => Promise<string>
 
-/** What a failed command said: its standard error when it wrote one, else its message. */
+// What a failed command said: its standard error when it wrote one, else its message.
 const failureText = (error: unknown): string => {
   if (
     typeof error === 'object' &&
@@ -234,11 +234,11 @@ type ToolProblemsProps = {
   run: ToolRun
   command: string
   args: string[]
-  /** What a failure means, before what the tool said: "Raven.app is not signed". */
+  // What a failure means, before what the tool said: "Raven.app is not signed".
   verdict: string
 }
 
-/** A tool that answers on stderr and fails with a status: a failure is the problem it names. */
+// A tool that answers on stderr and fails with a status: a failure is the problem it names.
 const toolProblems = async ({
   run,
   command,
@@ -325,13 +325,13 @@ export const auditMachO = async ({
   }
 }
 
-/** The packaged Windows app's folder, beside its `Raven.exe`. */
+// The packaged Windows app's folder, beside its `Raven.exe`.
 export const WINDOWS_APP = join('out', 'Raven-win32-x64')
 export const WINDOWS_EXE = 'Raven.exe'
 export const MPV_IN_WINDOWS_APP = join('resources', 'mpv', STAGE_TARGETS.win32X64)
 const WEB_IN_WINDOWS_APP = join('resources', basename(WEB_DIST))
 const FONTS_IN_WINDOWS_APP = join('resources', basename(FONTS))
-/** The lock that pins the Windows libmpv, from this project's folder. */
+// The lock that pins the Windows libmpv, from this project's folder.
 export const WINDOWS_LOCK = join(
   '..',
   '..',
@@ -344,13 +344,13 @@ export const WINDOWS_LOCK = join(
 )
 const PE_EXTENSIONS = ['.node', '.dll'] as const
 
-/** Whether a file of the engine's folder is code Windows loads: an addon or a DLL. */
+// Whether a file of the engine's folder is code Windows loads: an addon or a DLL.
 export const isPeFile = (name: string): boolean => {
   const lower = name.toLowerCase()
   return PE_EXTENSIONS.some((extension) => lower.endsWith(extension))
 }
 
-/** A PE file of the engine, with `relative` to the app's folder. */
+// A PE file of the engine, with `relative` to the app's folder.
 export type AuditedPe = {
   relative: string
   machine: number
@@ -360,7 +360,7 @@ export type AuditedPe = {
 
 type AuditPeProps = { relative: string; bytes: Uint8Array }
 
-/** One PE file of the engine; a file that does not read as one is a problem that names it. */
+// One PE file of the engine; a file that does not read as one is a problem that names it.
 export const auditPe = ({
   relative,
   bytes,
@@ -397,7 +397,7 @@ const peProblems = ({ file, libmpvSha256 }: PeProblemsProps): string[] => {
 type WindowsBundleProblemsProps = {
   files: readonly AuditedPe[]
   exists: (relative: string) => boolean
-  /** The DLL's digest in the Windows libmpv lock. */
+  // The DLL's digest in the Windows libmpv lock.
   libmpvSha256: string
 }
 

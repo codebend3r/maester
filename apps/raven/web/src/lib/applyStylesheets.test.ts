@@ -3,7 +3,7 @@ import { applyStylesheets } from '@/lib/applyStylesheets'
 
 type HeadProps = { links: readonly string[] }
 
-/** Links outside any document, which happy-dom never fetches, so each test fires their events. */
+// Links outside any document, which happy-dom never fetches, so each test fires their events.
 const headWith = ({ links }: HeadProps): HTMLElement => {
   const head = document.createElement('head')
   head.innerHTML = links.join('')

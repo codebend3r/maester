@@ -8,14 +8,14 @@ import {
   canPlayAudio,
 } from '@raven/core'
 
-/** What a player asks the server for a track (null for the file itself) and what that plays. */
+// What a player asks the server for a track (null for the file itself) and what that plays.
 export type TrackStreamPlan = { kbps: AudioBitrate | null; stream: TrackStream }
 
 type TrackStreamOfProps = {
   track: Track
-  /** Whose player decodes it: AVPlayer on Apple's devices, ExoPlayer on Android's. */
+  // Whose player decodes it: AVPlayer on Apple's devices, ExoPlayer on Android's.
   platform: AudioPlatform
-  /** The bitrate the listener chose for this network, or null for none (always, on a TV). */
+  // The bitrate the listener chose for this network, or null for none (always, on a TV).
   chosenKbps: AudioBitrate | null
 }
 

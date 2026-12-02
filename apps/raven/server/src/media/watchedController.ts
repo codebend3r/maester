@@ -26,7 +26,7 @@ export class WatchedController {
     @Inject(ServerEvents) private readonly events: ServerEvents,
   ) {}
 
-  /** Marks every target watched or unwatched; see `WatchedRepository.set` for what that does. */
+  // Marks every target watched or unwatched; see `WatchedRepository.set` for what that does.
   @ForViewers()
   @Put()
   @HttpCode(HTTP_STATUSES.noContent)

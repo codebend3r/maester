@@ -10,13 +10,13 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 
 type RecentSearchesState = {
   recents: RecentSearch[]
-  /** Remembers a search submitted, or the artist or album a search opened. */
+  // Remembers a search submitted, or the artist or album a search opened.
   remember: (recent: RecentSearch) => void
   forget: (key: string) => void
   clear: () => void
 }
 
-/** Search's recent searches in this browser, persisted to localStorage and guarded when read. */
+// Search's recent searches in this browser, persisted to localStorage and guarded when read.
 export const useRecentSearches = create<RecentSearchesState>()(
   persist(
     (set) => ({

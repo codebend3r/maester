@@ -4,7 +4,7 @@ import { Pressable } from '@/ui/Pressable/Pressable'
 import { STROKES, WrenIcon } from '@/ui/WrenIcon/WrenIcon'
 import styles from '@/ui/TabBar/TabBar.module.scss'
 
-/** One tab on the bar: its name, its drawing, whether it shows, and where a press goes. */
+// One tab on the bar: its name, its drawing, whether it shows, and where a press goes.
 type TabItem = {
   key: string
   label: string
@@ -15,7 +15,7 @@ type TabItem = {
 
 type TabBarProps = { items: readonly TabItem[] }
 
-/** How a tab is drawn while it shows and while it does not: its pill, its icon's line and its name. */
+// How a tab is drawn while it shows and while it does not: its pill, its icon's line and its name.
 const TAB_LOOKS = {
   active: {
     pill: classNames([styles.pill, styles.activePill]),

@@ -3,10 +3,10 @@ import { SPLASH_COPY } from '@/copy'
 
 const REPO_URL = 'https://github.com/codebend3r/maester'
 
-/** The splash's own pages. */
+// The splash's own pages.
 export const PATHS = { versions: '/releases/', devBuilds: '/dev-builds/' } as const
 
-/*
+/**
  * GitHub's releases, newest first, a page at a time. CI tags every merge as a build
  * (vX.Y.Z.N), so a version's release can sit pages down; the cap bounds the asks against
  * GitHub's 60 an hour for a visitor.
@@ -30,7 +30,7 @@ export const PLATFORMS = {
 } as const
 type Platform = (typeof PLATFORMS)[keyof typeof PLATFORMS]
 
-/** What the button calls each platform, and what the line under it calls its computers. */
+// What the button calls each platform, and what the line under it calls its computers.
 const PLATFORM_COPY = {
   mac: { name: 'Mac', computers: 'Macs with Apple silicon' },
   windows: { name: 'Windows', computers: 'Windows PCs' },
@@ -40,7 +40,7 @@ const PLATFORM_COPY = {
 
 type Download = { platform: Platform; label: string }
 
-/** How one workflow names its files, `<prefix>-<version>-<download>`, and the downloads it ships. */
+// How one workflow names its files, `<prefix>-<version>-<download>`, and the downloads it ships.
 export type Catalog = { fileName: RegExp; downloads: Readonly<Record<string, Download>> }
 
 // Wren's desktop and device files share one naming scheme and differ by suffix.
@@ -177,11 +177,11 @@ type PlatformOfProps = {
   userAgent: string
 }
 
-/** The visitor's platform, from the browser's user agent; anything but Windows is offered the Mac app. */
+// The visitor's platform, from the browser's user agent; anything but Windows is offered the Mac app.
 export const platformOf = ({ userAgent }: PlatformOfProps): Platform =>
   userAgent.includes(WINDOWS_USER_AGENT) ? PLATFORMS.windows : PLATFORMS.mac
 
-/** The download button's title and the files under it. */
+// The download button's title and the files under it.
 type DownloadMenu = { title: string; files: readonly ReleaseFile[] }
 
 type DownloadMenuProps = {
@@ -209,7 +209,7 @@ type PlatformListProps = {
   release: Release
 }
 
-/** The computers a release has files for: "Macs with Apple silicon and Windows PCs". */
+// The computers a release has files for: "Macs with Apple silicon and Windows PCs".
 export const platformList = ({ release }: PlatformListProps): string =>
   Object.values(PLATFORMS)
     .filter((platform) => release.files.some((file) => file.platform === platform))
@@ -248,11 +248,11 @@ const collectReleases = async ({
 
 type FetchReleasesProps = {
   catalogs: readonly Catalog[]
-  /** Stops asking GitHub for pages once this many releases are found. */
+  // Stops asking GitHub for pages once this many releases are found.
   limit?: number
 }
 
-/** Reads the releases from GitHub; no network, an outage or a rate limit answers an empty list. */
+// Reads the releases from GitHub; no network, an outage or a rate limit answers an empty list.
 export const fetchReleases = async ({
   catalogs,
   limit = Number.POSITIVE_INFINITY,

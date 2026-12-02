@@ -43,7 +43,7 @@ type ShowWindowButtonsProps = {
   platform: DesktopPlatform
 }
 
-/** The traffic lights are an inset chrome's; a page that draws its own hides them itself. */
+// The traffic lights are an inset chrome's; a page that draws its own hides them itself.
 export const showWindowButtons = ({
   window,
   isVisible,
@@ -106,7 +106,7 @@ export const startWebHost = async ({
 
 type ServeFilesProps = { grants: Grants }
 
-/** The `raven-file:` scheme: a granted file's bytes, by range, for the page's `<video>`. */
+// The `raven-file:` scheme: a granted file's bytes, by range, for the page's `<video>`.
 export const serveFiles = ({ grants }: ServeFilesProps): void => {
   protocol.handle(
     FILE_SCHEME,
@@ -124,7 +124,7 @@ export const serveFiles = ({ grants }: ServeFilesProps): void => {
 
 type ServePicturesProps = { pictures: Pick<DownloadPictures, 'fileOf'> }
 
-/** The `raven-picture:` scheme: a download's saved poster, cover or title art, for the page's `<img>`. */
+// The `raven-picture:` scheme: a download's saved poster, cover or title art, for the page's `<img>`.
 export const servePictures = ({ pictures }: ServePicturesProps): void => {
   protocol.handle(
     PICTURE_SCHEME,
@@ -134,7 +134,7 @@ export const servePictures = ({ pictures }: ServePicturesProps): void => {
 
 type SecureContentsProps = { warn: AppLog['warn'] }
 
-/** Every web contents: only its few permissions, no webview, and a navigation stays on the page or goes to the browser. */
+// Every web contents: only its few permissions, no webview, and a navigation stays on the page or goes to the browser.
 export const secureContents = ({ warn }: SecureContentsProps): void => {
   const openInBrowser = (url: string): void => {
     shell.openExternal(url).catch((error: unknown) => {
@@ -181,7 +181,7 @@ type AnswerRequestsProps = {
   appLog: Pick<AppLog, 'log' | 'warn'>
 }
 
-/** The page's requests over IPC, answered by the desktop service once the sender is trusted. */
+// The page's requests over IPC, answered by the desktop service once the sender is trusted.
 export const answerRequests = ({ service, grants, appLog: { log, warn } }: AnswerRequestsProps) => {
   const answer = createRequestHandler({
     isTrustedSender,
@@ -201,13 +201,13 @@ export const answerRequests = ({ service, grants, appLog: { log, warn } }: Answe
 
 type OpenWindowProps = {
   store: StateStore
-  /** When main began, so the launch mark measures to the first frame. */
+  // When main began, so the launch mark measures to the first frame.
   launchedAt: number
   appLog: Pick<AppLog, 'log' | 'mark' | 'reportError'>
   platform: DesktopPlatform
 }
 
-/** The one window, placed where it was last, shown on its first frame and loading the page. */
+// The one window, placed where it was last, shown on its first frame and loading the page.
 export const openWindow = ({
   store,
   launchedAt,
@@ -250,7 +250,7 @@ export const openWindow = ({
     store.update((state) => setWindowBounds({ state, bounds: { ...current, displayId } }))
   }
   window.on('moved', remember)
-  /*
+  /**
    * Not 'resized': on Windows that fires only after a native resize, never after the
    * setBounds a page-drawn resize handle drives. The store debounces the writes.
    */

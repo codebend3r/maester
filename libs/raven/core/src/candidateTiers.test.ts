@@ -19,7 +19,7 @@ const [japanese, animated, anything] = TIER_SETS.anime
 
 type FitsProps = { set: readonly CandidateTier[]; result: TierFacts }
 
-/** Which of a set's tiers a result fits, by index. */
+// Which of a set's tiers a result fits, by index.
 const fits = ({ set, result }: FitsProps): number[] =>
   set.flatMap((tier, index) => (fitsTier({ tier, result }) ? [index] : []))
 

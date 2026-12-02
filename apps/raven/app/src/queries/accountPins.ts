@@ -20,15 +20,15 @@ const NO_PINS: readonly LibraryPin[] = []
 
 const useUserId = (): string | null => useAccountSession((state) => state.session?.userId ?? null)
 
-/** The account's pins on every server in its order: its own, or the owner's while it follows them. */
+// The account's pins on every server in its order: its own, or the owner's while it follows them.
 export const usePins = (): readonly LibraryPin[] =>
   useQuery(libraryPinsQuery({ client: accountServers, userId: useUserId() })).data ?? NO_PINS
 
-/** Whether the account keeps pins of its own; false while it follows the owner's, and for the owner. */
+// Whether the account keeps pins of its own; false while it follows the owner's, and for the owner.
 export const usePinsAreCustom = (): boolean =>
   !!useQuery(pinsCustomQuery({ client: accountServers, userId: useUserId() })).data
 
-/** The account's pins as a list it orders, unpins from, or puts back to the owner's default. */
+// The account's pins as a list it orders, unpins from, or puts back to the owner's default.
 export const usePinList = (): PinList =>
   usePinListOn({
     client: accountServers,

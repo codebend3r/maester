@@ -7,7 +7,7 @@ type ReadOfProps<T> = {
   error: Error | null
 }
 
-/** A list's read: its failure first, then on its way, then read. */
+// A list's read: its failure first, then on its way, then read.
 const readOf = <T,>({ entries, error }: ReadOfProps<T>): QueryRead<readonly T[]> => {
   if (error !== null) return { isError: true, error }
   if (entries === undefined) return { isError: false, isPending: true }
@@ -15,14 +15,14 @@ const readOf = <T,>({ entries, error }: ReadOfProps<T>): QueryRead<readonly T[]>
 }
 
 type ListStateProps<T> = ReadOfProps<T> & {
-  /** What the list says when it holds nothing. */
+  // What the list says when it holds nothing.
   empty: string
-  /** What stands in while it is read; nothing when left out. */
+  // What stands in while it is read; nothing when left out.
   loading?: ReactNode
   children: (entries: readonly T[]) => ReactNode
 }
 
-/** A list in whichever state it stands: why it failed, its stand-in, its empty line, or its entries. */
+// A list in whichever state it stands: why it failed, its stand-in, its empty line, or its entries.
 export const ListState = <T,>({
   entries,
   error,

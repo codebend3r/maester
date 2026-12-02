@@ -20,14 +20,14 @@ const FNV_OFFSET = 2_166_136_261
 const FNV_PRIME = 16_777_619
 const UINT32 = 2 ** 32
 
-/** A number between 0 and 1 that `text` always gives (FNV-1a), so a shuffle holds until it is dealt again. */
+// A number between 0 and 1 that `text` always gives (FNV-1a), so a shuffle holds until it is dealt again.
 const unitOf = (text: string): number =>
   [...text].reduce(
     (hash, character) => Math.imul(hash ^ (character.codePointAt(0) ?? 0), FNV_PRIME) >>> 0,
     FNV_OFFSET,
   ) / UINT32
 
-/** What each field a library sorts on reads off a download; null where the file has no such fact. */
+// What each field a library sorts on reads off a download; null where the file has no such fact.
 const FIELD_VALUES = {
   title: ({ view }) => sortTitle(view.group.title),
   added: ({ view }) => timeOf(view.facts.addedAt),
@@ -44,7 +44,7 @@ const FIELD_VALUES = {
 
 type CompareProps = { left: SortValue; right: SortValue }
 
-/** Ascending order of two values; none sorts after any. */
+// Ascending order of two values; none sorts after any.
 const compareValues = ({ left, right }: CompareProps): number => {
   if (left === null || right === null) return Number(left === null) - Number(right === null)
   if (typeof left === 'string' && typeof right === 'string') return left.localeCompare(right)
@@ -55,7 +55,7 @@ const compareValues = ({ left, right }: CompareProps): number => {
 type SortDownloadsProps = {
   downloads: readonly DownloadView[]
   sort: MediaSort
-  /** Deals the order of the random sort. */
+  // Deals the order of the random sort.
   seed: number
 }
 

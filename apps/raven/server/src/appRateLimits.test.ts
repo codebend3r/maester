@@ -22,15 +22,15 @@ const STANDARD = RATE_LIMITS[RATE_TIERS.standard].limit
 const MEDIA = RATE_LIMITS[RATE_TIERS.media].limit
 const WINDOW_MS = RATE_LIMITS[RATE_TIERS.strict].windowMs
 
-/** The NAS's reverse proxy, as raven's socket sees it, which the test server trusts. */
+// The NAS's reverse proxy, as raven's socket sees it, which the test server trusts.
 const PROXY = TRUSTED_PROXY
 const HOME = '192.168.1.20'
-/** A device at home of its own, so the strict tier it fills is no other test's. */
+// A device at home of its own, so the strict tier it fills is no other test's.
 const HOME_GUESSER = '192.168.1.21'
-/** A private socket raven was not told to trust: a proxy it can not see past. */
+// A private socket raven was not told to trust: a proxy it can not see past.
 const UNTRUSTED = '172.18.0.1'
 
-/** A public address of its own for each test, so no test spends another's budget. */
+// A public address of its own for each test, so no test spends another's budget.
 const away = (n: number): string => `198.51.100.${n}`
 
 /**
@@ -40,7 +40,7 @@ const away = (n: number): string => `198.51.100.${n}`
  */
 const GATED = ROUTES.accountTicket
 
-/** The strict routes the gate lets through here, so their tier is counted. */
+// The strict routes the gate lets through here, so their tier is counted.
 const COUNTED_STRICT = RATE_ROUTES[RATE_TIERS.strict].filter((route) => route !== GATED)
 
 const ECHO = pathOf({ route: ROUTES.remoteAccessEcho, params: { nonce: 'AAAAAAAAAAAAAAAAAAAAAA' } })
@@ -71,7 +71,7 @@ describe('rate limits', () => {
 
   type SendProps = { options: InjectOptions; times: number }
 
-  /** Each response's status, sent one after another so they are counted in order. */
+  // Each response's status, sent one after another so they are counted in order.
   const statuses = async ({ options, times }: SendProps): Promise<number[]> =>
     Array.from({ length: times }).reduce<Promise<number[]>>(async (sent) => {
       const before = await sent
@@ -79,7 +79,7 @@ describe('rate limits', () => {
       return [...before, response.statusCode]
     }, Promise.resolve([]))
 
-  /** Each response's status, sent all at once, for a run whose order does not matter. */
+  // Each response's status, sent all at once, for a run whose order does not matter.
   const allStatuses = async ({ options, times }: SendProps): Promise<number[]> =>
     Promise.all(Array.from({ length: times }, async () => (await app().inject(options)).statusCode))
 

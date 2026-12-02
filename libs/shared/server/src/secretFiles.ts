@@ -4,7 +4,7 @@ import { text } from '@/env'
 
 export const SECRET_FILES_ENV = { dir: 'SECRETS_DIR' } as const
 
-/** Where Docker mounts a container's secrets, and where a compose file binds a folder of them. */
+// Where Docker mounts a container's secrets, and where a compose file binds a folder of them.
 const DEFAULT_SECRETS_DIR = '/run/secrets'
 
 // A file counts only when its name could be an environment variable's.

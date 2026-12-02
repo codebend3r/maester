@@ -57,7 +57,7 @@ type WatchedChangeForUseWatchedToggleProps = {
   targets: WatchedChange['targets']
 }
 
-/** The watched-change hooks over one server's `api`, for a host with one server. */
+// The watched-change hooks over one server's `api`, for a host with one server.
 export const watchedChangeFor = ({ api }: WatchedChangeForProps) => ({
   useWatchedChange: () => useServerWatchedChange({ api }),
   useWatchedToggle: ({ state, targets }: WatchedChangeForUseWatchedToggleProps) =>

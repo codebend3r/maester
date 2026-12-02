@@ -36,9 +36,9 @@ import {
 describe("an account ticket's pass on the file it opened", () => {
   const RECHECK_MS = 100
   const TICKET_MS = ACCOUNT_TICKET_SECONDS * 1000
-  /** Past the ticket's five minutes, well inside any token minted here. */
+  // Past the ticket's five minutes, well inside any token minted here.
   const PAST_TICKET_MS = TICKET_MS + 1_000
-  /** Several rechecks long, and the bound a test holds the server to. */
+  // Several rechecks long, and the bound a test holds the server to.
   const ENDED_WITHIN_MS = 1_000
   const FIRST_BYTES = { [HEADERS.range]: 'bytes=0-99' }
   const LATER_BYTES = { [HEADERS.range]: 'bytes=100-199' }
@@ -46,9 +46,9 @@ describe("an account ticket's pass on the file it opened", () => {
   const SIGNED_OUT = { status: 401, reason: AUTH_REFUSALS.signedOut } as const
   const LOG_METHODS = ['log', 'warn', 'error', 'debug', 'verbose', 'fatal'] as const
   const CONSOLE_METHODS = ['log', 'info', 'warn', 'error', 'debug'] as const
-  /** What `statusOf` gives a response cut short: a player asks such a one again by range. */
+  // What `statusOf` gives a response cut short: a player asks such a one again by range.
   const CUT = 0
-  /** How the faked clock runs: held where a test sets it, or on from there with real time. */
+  // How the faked clock runs: held where a test sets it, or on from there with real time.
   const CLOCKS = { held: 'held', running: 'running' } as const
 
   let fixture: Awaited<ReturnType<typeof authFixture>>
@@ -78,7 +78,7 @@ describe("an account ticket's pass on the file it opened", () => {
     headers?: Record<string, string>
   }
 
-  /** An account ticket for `id`, minted by `caller` with Bearer, or with `headers` when given. */
+  // An account ticket for `id`, minted by `caller` with Bearer, or with `headers` when given.
   const ticketFor = async ({
     caller = CALLER_KINDS.member,
     id = plane.ids.video,
@@ -97,7 +97,7 @@ describe("an account ticket's pass on the file it opened", () => {
     method?: RouteMethod
   }
 
-  /** Asks for `id`'s file with `ticket` alone, as a native player's range request does. */
+  // Asks for `id`'s file with `ticket` alone, as a native player's range request does.
   const play = ({
     ticket,
     id = plane.ids.video,
@@ -110,7 +110,7 @@ describe("an account ticket's pass on the file it opened", () => {
       headers,
     })
 
-  /** The status a request was answered with, or `CUT` when a recheck cut its response mid-way. */
+  // The status a request was answered with, or `CUT` when a recheck cut its response mid-way.
   const statusOf = (response: ReturnType<typeof play>): Promise<number> =>
     response.then(
       ({ statusCode }) => statusCode,
@@ -127,7 +127,7 @@ describe("an account ticket's pass on the file it opened", () => {
     work: (start: number) => Promise<void>
   }
 
-  /** Runs `work` on a faked clock, from `start`, the real time it was faked at. */
+  // Runs `work` on a faked clock, from `start`, the real time it was faked at.
   const onFakedClock = async ({ clock, work }: OnFakedClockProps): Promise<void> => {
     vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: clock === CLOCKS.running })
     try {

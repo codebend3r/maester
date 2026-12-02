@@ -13,7 +13,7 @@ import { themedStyles } from '@/theme/useTheme'
 
 type TouchNoticeProps = { children: ReactNode }
 
-/** A line of the page in place of what it would show: a failure, a wait, or nothing found. */
+// A line of the page in place of what it would show: a failure, a wait, or nothing found.
 export const TouchNotice = ({ children }: TouchNoticeProps) => {
   const styles = useStyles()
   return <Text style={styles.notice}>{children}</Text>
@@ -21,14 +21,14 @@ export const TouchNotice = ({ children }: TouchNoticeProps) => {
 
 type TouchShelfPageProps = {
   title: string
-  /** The way back; left out on Home, which has nothing behind it. */
+  // The way back; left out on Home, which has nothing behind it.
   onBack?: () => void
   isHome?: boolean
-  /** The search field under the header's buttons. */
+  // The search field under the header's buttons.
   search: ReactNode
-  /** In place of the shelves: the loading mark while they are read, else a line. */
+  // In place of the shelves: the loading mark while they are read, else a line.
   notice: PageNotice | null
-  /** The page's shelves. */
+  // The page's shelves.
   children: ReactNode
 }
 

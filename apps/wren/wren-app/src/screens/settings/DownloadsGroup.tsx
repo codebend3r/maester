@@ -19,7 +19,7 @@ import { GroupedList } from '@/ui/GroupedList'
 import { MeterBar } from '@/ui/MeterBar'
 import { NAVIGATION_ROW_VARIANTS, NavigationRow } from '@/ui/NavigationRow'
 
-/** The cellular choice that streams the file itself, which the prefs keep as null. */
+// The cellular choice that streams the file itself, which the prefs keep as null.
 const CELLULAR_ORIGINAL = { key: 'original' } as const
 
 type CellularKey = AudioBitrate | typeof CELLULAR_ORIGINAL.key
@@ -46,7 +46,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   meterValue: { ...TYPE.meta, color: colors.text2, fontVariant: ['tabular-nums'] },
 }))
 
-/** How much the downloads take, against the storage limit or the room on the device. */
+// How much the downloads take, against the storage limit or the room on the device.
 function UsageMeter() {
   const styles = useStyles()
   const { value, fraction } = useStorageMeter()
@@ -65,7 +65,7 @@ function UsageMeter() {
   )
 }
 
-/** The quality downloads and the cellular stream take, and how much downloads may use and do. */
+// The quality downloads and the cellular stream take, and how much downloads may use and do.
 export function DownloadsGroup() {
   const [isPickingLimit, setIsPickingLimit] = useState(false)
   const downloadKbps = useWrenPrefs((state) => state.downloadKbps)
@@ -108,11 +108,11 @@ export function DownloadsGroup() {
 }
 
 type RemoveAllDownloadsProps = {
-  /** The server's configured name, which the dialog says the music still streams from. */
+  // The server's configured name, which the dialog says the music still streams from.
   serverName: string | null
 }
 
-/** Remove all downloads, asking first in a dialog that says how much goes. */
+// Remove all downloads, asking first in a dialog that says how much goes.
 export function RemoveAllDownloads({ serverName }: RemoveAllDownloadsProps) {
   const [isAsking, setIsAsking] = useState(false)
   const usedBytes = useDownloads((state) => usedBytesOf(state.entries))

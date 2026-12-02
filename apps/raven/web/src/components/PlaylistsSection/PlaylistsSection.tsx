@@ -14,7 +14,7 @@ import styles from '@/components/PlaylistsSection/PlaylistsSection.module.scss'
 
 type PlaylistLinksProps = { playlists: readonly PlaylistSummary[]; label: string }
 
-/** Playlists as cards, each its name linking to its page over its length. */
+// Playlists as cards, each its name linking to its page over its length.
 const PlaylistLinks = ({ playlists, label }: PlaylistLinksProps) => {
   const links = useMusicLinks()
   return (

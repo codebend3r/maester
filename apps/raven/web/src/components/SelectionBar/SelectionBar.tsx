@@ -14,7 +14,7 @@ import styles from '@/components/SelectionBar/SelectionBar.module.scss'
 
 const OUTCOME_TYPES = { marked: 'marked', failed: 'failed' } as const
 
-/** What marking the selection came to, for the selection it was made on. */
+// What marking the selection came to, for the selection it was made on.
 type Result = {
   keys: ReadonlySet<string>
   outcome:
@@ -24,7 +24,7 @@ type Result = {
 
 type InPartsProps<T> = { list: readonly T[]; size: number }
 
-/** `list` cut into parts of at most `size`, in order. */
+// `list` cut into parts of at most `size`, in order.
 const inParts = <T,>({ list, size }: InPartsProps<T>): T[][] =>
   Array.from({ length: Math.ceil(list.length / size) }, (_, index) =>
     list.slice(index * size, (index + 1) * size),
@@ -32,7 +32,7 @@ const inParts = <T,>({ list, size }: InPartsProps<T>): T[][] =>
 
 type SelectingBarProps = { scope: SelectionScopeValue }
 
-/** The bar while selecting: the count, what marking came to, and the buttons. */
+// The bar while selecting: the count, what marking came to, and the buttons.
 const SelectingBar = ({ scope }: SelectingBarProps) => {
   const { store, resolve, allKeys } = scope
   const keys = useSelection((state) => state.keys)

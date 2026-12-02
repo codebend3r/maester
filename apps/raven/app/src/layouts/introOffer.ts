@@ -15,7 +15,7 @@ export type IntroOffer = {
 
 type SkipIntro = ReturnType<typeof useSkipIntro>
 
-/** Undo first, since it follows a skip out of the intro; then Skip intro while inside it; else nothing. */
+// Undo first, since it follows a skip out of the intro; then Skip intro while inside it; else nothing.
 export const introOfferOf = ({
   isInside,
   isPrompting,

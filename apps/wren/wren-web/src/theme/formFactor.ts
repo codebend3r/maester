@@ -1,12 +1,12 @@
 import { type MediaQuery, MEDIA_QUERIES, useMatchesMedia } from '@/theme/media'
 
-/** How a screen lays itself out: the apps' phone layout, or their tablet's. */
+// How a screen lays itself out: the apps' phone layout, or their tablet's.
 export const FORM_FACTORS = { phone: 'phone', tablet: 'tablet' } as const
 
 export type FormFactor = (typeof FORM_FACTORS)[keyof typeof FORM_FACTORS]
 
 type UseLayoutUnderProps = {
-  /** The media query the narrow layout holds under: `MEDIA_QUERIES.phone`. */
+  // The media query the narrow layout holds under: `MEDIA_QUERIES.phone`.
   query: MediaQuery
 }
 

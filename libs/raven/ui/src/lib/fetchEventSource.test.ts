@@ -9,10 +9,10 @@ type Asked = { url: string; init: RequestInit | undefined }
 
 type StreamingServerProps = { status?: number }
 
-/** The stream's controller once the body starts, so a test can push to it and end it. */
+// The stream's controller once the body starts, so a test can push to it and end it.
 type StreamHandle = { controller: ReadableStreamDefaultController<Uint8Array> | null }
 
-/** A server whose stream sends what the test pushes, and ends once it is told. */
+// A server whose stream sends what the test pushes, and ends once it is told.
 const streamingServer = ({ status = HTTP_STATUSES.ok }: StreamingServerProps = {}) => {
   const asked: Asked[] = []
   const encoder = new TextEncoder()

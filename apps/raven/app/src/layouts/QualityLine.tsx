@@ -42,7 +42,7 @@ export const TouchQualityLine = ({ quality }: QualityLineProps) => (
   <QualityLineBody Chips={TouchFactChips} quality={quality} styles={useTouchStyles()} />
 )
 
-/** The same line on a TV, sized to be read from the sofa. */
+// The same line on a TV, sized to be read from the sofa.
 export const FocusQualityLine = ({ quality }: QualityLineProps) => (
   <QualityLineBody Chips={FocusFactChips} quality={quality} styles={useFocusStyles()} />
 )

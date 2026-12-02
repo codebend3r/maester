@@ -61,7 +61,7 @@ type CoverListProps = {
   ref?: Ref<HTMLUListElement>
 }
 
-/** The grid of covers, posters or frame grabs, side by side with little between. */
+// The grid of covers, posters or frame grabs, side by side with little between.
 const CoverList = ({ picture, children, ref }: CoverListProps) => (
   <ul ref={ref} className={COVER_CLASSES[picture]}>
     {children}
@@ -95,7 +95,7 @@ export const MediaCovers = ({ items, picture }: MediaCoversProps) => {
 
 type ShowCoversProps = { shows: ShowEntry[] }
 
-/** A TV library's shows as nothing but their posters, each opening the show's page. */
+// A TV library's shows as nothing but their posters, each opening the show's page.
 export const ShowCovers = ({ shows }: ShowCoversProps) => {
   const drawn = useDrawnFirst({ items: shows })
   return (
@@ -114,12 +114,12 @@ export const ShowCovers = ({ shows }: ShowCoversProps) => {
   )
 }
 
-/** How many blank covers stand in before the grid is measured: a screen's worth at 1440 wide. */
+// How many blank covers stand in before the grid is measured: a screen's worth at 1440 wide.
 const SKELETON_COUNT = 24
 
 type CoverGridSkeletonProps = { picture: CardPicture }
 
-/** The covers while they are on their way: blank pictures in their places, down to the window's bottom. */
+// The covers while they are on their way: blank pictures in their places, down to the window's bottom.
 export const CoverGridSkeleton = ({ picture }: CoverGridSkeletonProps) => {
   const { holdList, count: screenful } = useScreenfulCount({ fallback: SKELETON_COUNT })
   return (

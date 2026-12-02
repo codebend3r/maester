@@ -2,13 +2,13 @@ import type { Marker } from '@raven/core'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { usePlayerPrefs } from '@/stores/playerPrefs'
 
-/** How long Skip intro keeps the controls up once the intro starts; after that it shows with them. */
+// How long Skip intro keeps the controls up once the intro starts; after that it shows with them.
 const SKIP_PROMPT_SECONDS = 8
 
-/** How long Undo stays after an intro skipped by itself. */
+// How long Undo stays after an intro skipped by itself.
 const UNDO_SKIP_MS = 6_000
 
-/** The intro's last second offers no skip: it is nearly over. */
+// The intro's last second offers no skip: it is nearly over.
 const END_MARGIN_S = 1
 
 type SkipItselfProps = { at: number; end: number }
@@ -56,7 +56,7 @@ export const useSkipIntro = ({ time, intro, seek }: UseSkipIntroProps) => {
     skip: () => {
       if (intro != null) seek(intro.end)
     },
-    /** Back to where the intro was skipped from; null unless it skipped by itself a moment ago. */
+    // Back to where the intro was skipped from; null unless it skipped by itself a moment ago.
     undo:
       undoTo == null
         ? null

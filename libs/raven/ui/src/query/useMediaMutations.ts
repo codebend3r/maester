@@ -52,7 +52,7 @@ export const useServerMediaMutations = ({ api, media }: UseServerMediaMutationsP
         queryKeys.favourites,
         (entries) => entries && withoutEntry({ entries, id: media.id }),
       )
-      /*
+      /**
        * Every library, the counts on the libraries list with them; not waited
        * on, as the lists above already show the video gone.
        */
@@ -84,7 +84,7 @@ type MediaMutationsForProps = { api: ApiClient }
 
 type MediaMutationsForUseMediaMutationsProps = { media: MediaItem }
 
-/** The media-mutation hook over one server's `api`, for a host with one server. */
+// The media-mutation hook over one server's `api`, for a host with one server.
 export const mediaMutationsFor = ({ api }: MediaMutationsForProps) => ({
   useMediaMutations: ({ media }: MediaMutationsForUseMediaMutationsProps) =>
     useServerMediaMutations({ api, media }),

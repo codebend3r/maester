@@ -7,42 +7,42 @@ import {
 } from '@/metadata/tmdbClient'
 import { TMDB_SEGMENTS } from '@/metadata/tmdbShapes'
 
-/** The hosts the fake answers for besides TMDB's API. */
+// The hosts the fake answers for besides TMDB's API.
 const HOSTS = {
   omdb: 'www.omdbapi.com',
   mdblist: 'api.mdblist.com',
   images: 'image.tmdb.org',
 } as const
 
-/** What a query flag such as `include_adult=true` says when it is on. */
+// What a query flag such as `include_adult=true` says when it is on.
 const QUERY_FLAGS = { true: 'true' } as const
 
-/** The bytes TMDB's CDN answers with here: enough of a JPEG to tell it apart. */
+// The bytes TMDB's CDN answers with here: enough of a JPEG to tell it apart.
 export const FAKE_JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9])
 
 export type FakeMovie = {
   id: number
   title: string
   originalTitle?: string
-  /** YYYY-MM-DD */
+  // YYYY-MM-DD
   released: string
   imdbId?: string
   poster?: string | null
-  /** The other titles TMDB knows it by, which its search reads too. */
+  // The other titles TMDB knows it by, which its search reads too.
   alternativeTitles?: string[]
-  /** Left out of a search without adult titles, as TMDB leaves out Paprika (1991). */
+  // Left out of a search without adult titles, as TMDB leaves out Paprika (1991).
   isHiddenFromSearch?: boolean
-  /** The collection it belongs to, as `belongs_to_collection`. */
+  // The collection it belongs to, as `belongs_to_collection`.
   saga?: { id: number; name: string }
-  /** TMDB's `genre_ids` in a search: Action and Science Fiction when not given. */
+  // TMDB's `genre_ids` in a search: Action and Science Fiction when not given.
   genreIds?: number[]
-  /** TMDB's `original_language`: `en` when not given. */
+  // TMDB's `original_language`: `en` when not given.
   language?: string
-  /** TMDB's `runtime` in minutes: 120 when not given. */
+  // TMDB's `runtime` in minutes: 120 when not given.
   runtime?: number
-  /** TMDB's `popularity` in a search; left out when not given. */
+  // TMDB's `popularity` in a search; left out when not given.
   popularity?: number
-  /** TMDB's `vote_average`: 8.2 when not given. */
+  // TMDB's `vote_average`: 8.2 when not given.
   voteAverage?: number
 }
 
@@ -57,7 +57,7 @@ const logosOf = (id: number) => [
   { file_path: `/logo${id}-plain.png`, iso_639_1: null, width: 500, height: 200 },
 ]
 
-/** A movie as TMDB's `/movie/{id}` answers with credits, release dates, external ids and images appended. */
+// A movie as TMDB's `/movie/{id}` answers with credits, release dates, external ids and images appended.
 export const movieBody = (movie: FakeMovie): Record<string, unknown> => ({
   id: movie.id,
   title: movie.title,
@@ -134,17 +134,17 @@ export const movieBody = (movie: FakeMovie): Record<string, unknown> => ({
   },
 })
 
-/** One entry of a person's `combined_credits`: cast with a character, or crew with a job and department. */
+// One entry of a person's `combined_credits`: cast with a character, or crew with a job and department.
 type FakePersonCredit = {
   creditId: string
   mediaType: 'movie' | 'tv'
   id: number
   title: string
-  /** YYYY-MM-DD; left out for a title with no date. */
+  // YYYY-MM-DD; left out for a title with no date.
   date?: string
   poster?: string | null
   genreIds?: number[]
-  /** A show's `episode_count`. */
+  // A show's `episode_count`.
   episodes?: number
 } & ({ character: string } | { job: string; department: string })
 
@@ -161,7 +161,7 @@ export type FakePerson = {
   credits: FakePersonCredit[]
 }
 
-/** Keanu Reeves, who is in the fake movies' cast: a title raven has, one it lacks, shows and crew work. */
+// Keanu Reeves, who is in the fake movies' cast: a title raven has, one it lacks, shows and crew work.
 export const keanuReeves: FakePerson = {
   id: 6384,
   name: 'Keanu Reeves',
@@ -237,7 +237,7 @@ export const keanuReeves: FakePerson = {
   ],
 }
 
-/** A person as `/person/{id}` answers with combined credits and external ids appended. */
+// A person as `/person/{id}` answers with combined credits and external ids appended.
 export const personBody = (person: FakePerson): Record<string, unknown> => {
   const entry = (credit: FakePersonCredit): Record<string, unknown> => ({
     credit_id: credit.creditId,
@@ -277,25 +277,25 @@ export type FakeEpisode = { number: number; title: string; aired: string }
 export type FakeShow = {
   id: number
   title: string
-  /** YYYY-MM-DD of the first episode. */
+  // YYYY-MM-DD of the first episode.
   first: string
-  /** Set once the show has ended. */
+  // Set once the show has ended.
   last?: string
   tvdbId?: string
-  /** TMDB's `origin_country`: `['GB']`. */
+  // TMDB's `origin_country`: `['GB']`.
   countries?: string[]
-  /** The other titles TMDB knows the show by, as `/tv/{id}/alternative_titles` gives them. */
+  // The other titles TMDB knows the show by, as `/tv/{id}/alternative_titles` gives them.
   alternativeTitles?: string[]
-  /** TMDB's `genre_ids` in a search: Drama when not given. */
+  // TMDB's `genre_ids` in a search: Drama when not given.
   genreIds?: number[]
-  /** TMDB's `original_language`: `en` when not given. */
+  // TMDB's `original_language`: `en` when not given.
   language?: string
-  /** TMDB's `popularity` in a search; left out when not given. */
+  // TMDB's `popularity` in a search; left out when not given.
   popularity?: number
   seasons: Record<number, FakeEpisode[]>
 }
 
-/** A show as `/tv/{id}` answers with aggregate credits, content ratings, external ids and images. */
+// A show as `/tv/{id}` answers with aggregate credits, content ratings, external ids and images.
 export const showBody = (show: FakeShow): Record<string, unknown> => ({
   id: show.id,
   name: show.title,
@@ -359,7 +359,7 @@ type SeasonBodyProps = {
   number: number
 }
 
-/** A season as `/tv/{id}/season/{n}` answers it, with its episodes. */
+// A season as `/tv/{id}/season/{n}` answers it, with its episodes.
 export const seasonBody = ({ show, number }: SeasonBodyProps): Record<string, unknown> => ({
   id: show.id * 100 + number,
   season_number: number,
@@ -405,14 +405,14 @@ const json = ({ body, status = 200, headers = {} }: JsonProps): Response =>
 
 const yearOf = (released: string): number => Number(released.slice(0, 4))
 
-/** TMDB ignores punctuation missing from a filesystem-safe title, such as a subtitle's colon. */
+// TMDB ignores punctuation missing from a filesystem-safe title, such as a subtitle's colon.
 const searchWords = (title: string): string =>
   title
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
 
-/** OMDb's answer for an IMDb id, as its `Ratings` strings. */
+// OMDb's answer for an IMDb id, as its `Ratings` strings.
 type FakeOmdb = Record<string, { imdb?: string; rottenTomatoes?: string; metacritic?: string }>
 
 /**

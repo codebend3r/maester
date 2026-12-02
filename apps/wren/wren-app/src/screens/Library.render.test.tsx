@@ -75,14 +75,14 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-/** A full first page of a library holding more songs than one page. */
+// A full first page of a library holding more songs than one page.
 const FIRST_PAGE = Array.from({ length: MUSIC_PAGE.most }, (_, at) =>
   trackFor({ id: 1000 + at, title: `Song ${at + 1}` }),
 )
 
 const ALBUM_TILE = `${OK_COMPUTER.title}, Radiohead`
 
-/** A second album, before OK Computer by title and after it by year. */
+// A second album, before OK Computer by title and after it by year.
 const AMNESIAC: AlbumSummary = {
   ...OK_COMPUTER,
   id: 2,
@@ -91,7 +91,7 @@ const AMNESIAC: AlbumSummary = {
   year: 2001,
 }
 
-/** The albums' titles in the order the grid shows them. */
+// The albums' titles in the order the grid shows them.
 const shownTitles = () =>
   screen
     .getAllByText(new RegExp(`^(${AMNESIAC.title}|${OK_COMPUTER.title})$`))

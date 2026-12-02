@@ -8,10 +8,10 @@ import { markWatchedAndBack } from '@/e2e/shell'
 
 const { movie } = FIXTURE_SERVER
 
-/** The player's own key for play and pause, which works wherever the focus is. */
+// The player's own key for play and pause, which works wherever the focus is.
 const PLAY_PAUSE_KEY = 'k'
 
-/** Long enough into the film that the server has saved a spot to resume from. */
+// Long enough into the film that the server has saved a spot to resume from.
 const PLAYED_SECONDS = 12
 
 test.describe('The player', () => {

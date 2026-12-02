@@ -19,7 +19,7 @@ export const OPEN_MS = 5000
 
 type PostProps<R> = { connection: PlayerConnectionStatus; ports: R[] }
 
-/** Hands the page its port to an engine, and takes it back. */
+// Hands the page its port to an engine, and takes it back.
 type Connector = { connect: () => Promise<void>; disconnect: () => void }
 
 type CreateConnectorProps<
@@ -32,7 +32,7 @@ type CreateConnectorProps<
   isRequest: Guard<PortRequest<C>>
   channel: () => { local: PortLike; remote: R }
   post: (input: PostProps<R>) => void
-  /** What a page is told when the engine could not open or did not open in time. */
+  // What a page is told when the engine could not open or did not open in time.
   unavailable: string
   warn: (message: string) => void
   timers: Timers

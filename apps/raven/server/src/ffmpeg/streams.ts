@@ -18,16 +18,16 @@ import {
 
 type Stream = Record<string, unknown>
 
-/** What ffprobe says for a codec with no profile names, lower-cased. */
+// What ffprobe says for a codec with no profile names, lower-cased.
 const PROFILES = { unknown: 'unknown' } as const
 
-/** mkvmerge's tag for a stream's bitrate, `BPS-eng` and the like in older versions. */
+// mkvmerge's tag for a stream's bitrate, `BPS-eng` and the like in older versions.
 const TAGS = { bps: 'BPS' } as const
 
 const text = (value: unknown): string | null =>
   isString(value) && value.trim() !== '' ? value.trim() : null
 
-/** ffprobe says 'unknown' for a codec it has no profile names for. */
+// ffprobe says 'unknown' for a codec it has no profile names for.
 const profileOf = (stream: Stream): string | null => {
   const profile = text(stream.profile)
   return profile == null || profile.toLowerCase() === PROFILES.unknown ? null : profile
@@ -45,7 +45,7 @@ const bitrateOf = (stream: Stream): number | null => {
   return numeric(stream.bit_rate) ?? numeric(tagged?.[1])
 }
 
-/** Dolby Vision wins over the HDR10 or HLG base layer it may sit on. */
+// Dolby Vision wins over the HDR10 or HLG base layer it may sit on.
 const rangeOf = (stream: Stream): VideoRange => {
   if (hasDolbyVision(stream)) return VIDEO_RANGES.dolbyVision
   if (stream.color_transfer === COLOR_TRANSFERS.pq) return VIDEO_RANGES.hdr10

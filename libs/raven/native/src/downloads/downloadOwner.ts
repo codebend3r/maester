@@ -1,19 +1,19 @@
-/** What signing in does to the downloads on the device. */
+// What signing in does to the downloads on the device.
 export const OWNER_DECISIONS = {
-  /** Nobody signed in, or their owner: they stay as they are. */
+  // Nobody signed in, or their owner: they stay as they are.
   keep: 'keep',
-  /** They have no owner yet, as downloads kept before owners were: the account claims them. */
+  // They have no owner yet, as downloads kept before owners were: the account claims them.
   claim: 'claim',
-  /** Another account's: they all go, files too, and the newcomer owns what follows. */
+  // Another account's: they all go, files too, and the newcomer owns what follows.
   replace: 'replace',
 } as const
 
 type OwnerDecision = (typeof OWNER_DECISIONS)[keyof typeof OWNER_DECISIONS]
 
 type OwnerDecisionOfProps = {
-  /** The account the downloads belong to; null for none yet. */
+  // The account the downloads belong to; null for none yet.
   ownerId: string | null
-  /** The account signed in now; null signed out. */
+  // The account signed in now; null signed out.
   accountId: string | null
 }
 
@@ -28,9 +28,9 @@ export const ownerDecisionOf = ({ ownerId, accountId }: OwnerDecisionOfProps): O
 }
 
 type KeepForOwnerProps = OwnerDecisionOfProps & {
-  /** Removes every download, files too. */
+  // Removes every download, files too.
   removeAll: () => Promise<void>
-  /** Writes the downloads' new owner. */
+  // Writes the downloads' new owner.
   own: (ownerId: string | null) => void
 }
 
@@ -52,7 +52,7 @@ export const keepForOwner = async ({
   return decision === OWNER_DECISIONS.replace
 }
 
-/** The owner a persisted value names: a string, or null for none, as an older version kept none. */
+// The owner a persisted value names: a string, or null for none, as an older version kept none.
 export const savedOwnerOf = (saved: unknown): string | null =>
   typeof saved === 'object' &&
   saved !== null &&

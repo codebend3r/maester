@@ -5,7 +5,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import type { FastifyRequest } from 'fastify'
 import { CONTENT_TYPES, HEADERS } from '@shared/http'
 
-/*
+/**
  * Past this list the plugin asks mime-db, which marks no video and neither JPEG
  * nor PNG compressible, and leaves out the HLS playlist, which is text.
  */
@@ -16,13 +16,13 @@ const baseTypeOf = (type: string): string => type.split(';', 1)[0]?.trim().toLow
 const isCompressible = (type: string): boolean =>
   COMPRESSIBLE.test(type) || baseTypeOf(type) === CONTENT_TYPES.m3u8
 
-/** The content codings offered, in order of preference. */
+// The content codings offered, in order of preference.
 export const ENCODINGS = { br: 'br', gzip: 'gzip' } as const
 
-/** The request header the plugin reads to skip one reply. */
+// The request header the plugin reads to skip one reply.
 const NO_COMPRESSION_HEADER = 'x-no-compression'
 
-/** Why a reply skips the plugin, as its `x-no-compression` value. */
+// Why a reply skips the plugin, as its `x-no-compression` value.
 const SKIP_REASONS = { range: 'range', bytes: 'bytes' } as const
 
 type SkipCompressionProps = {
@@ -63,7 +63,7 @@ export const compressResponses = async ({ app }: CompressResponsesProps): Promis
       skipCompression({ request, reason: SKIP_REASONS.range })
     }
   })
-  /*
+  /**
    * The plugin compresses a reply with no type as JSON, and Fastify names no
    * type for a stream, so a stream that names none would be packed and lose
    * its length. Called bytes, it goes out as it is. Fastify runs this hook

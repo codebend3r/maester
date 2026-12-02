@@ -9,7 +9,7 @@ const { x, y, width, height } = LOCKUP_VIEW_BOX
 
 type LockupLayerProps = { children: ReactNode }
 
-/** One layer of the lockup at the launch size: the layers share its box, so they line up. */
+// One layer of the lockup at the launch size: the layers share its box, so they line up.
 const LockupLayer = ({ children }: LockupLayerProps) => (
   <Svg
     height={SIZE.launchLogo}
@@ -20,7 +20,7 @@ const LockupLayer = ({ children }: LockupLayerProps) => (
   </Svg>
 )
 
-/** The bird as the TV icon wears it on the Leaf: Bark, with a Night eye. */
+// The bird as the TV icon wears it on the Leaf: Bark, with a Night eye.
 const LaunchMark = () => (
   <LockupLayer>
     <Path d={LOCKUP_DRAWING.body} fill={BRAND.bark} fillRule="evenodd" />

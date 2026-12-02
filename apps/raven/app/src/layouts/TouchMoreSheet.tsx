@@ -28,7 +28,7 @@ import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** The drag handle's size at the sheet's top. */
+// The drag handle's size at the sheet's top.
 const HANDLE = { width: 36, height: 4 } as const
 
 type MoreTileProps = {
@@ -36,11 +36,11 @@ type MoreTileProps = {
   label: string
   width: number
   onPress: () => void
-  /** A line in very small type under the name: a pinned library's server, while there are several. */
+  // A line in very small type under the name: a pinned library's server, while there are several.
   note?: string | null
 }
 
-/** One tile of the More sheet: its icon over its name. */
+// One tile of the More sheet: its icon over its name.
 const MoreTile = ({ icon, label, width, onPress, note = null }: MoreTileProps) => {
   const styles = useStyles()
   const text = useTheme((theme) => theme.palette.text)
@@ -67,7 +67,7 @@ const MoreTile = ({ icon, label, width, onPress, note = null }: MoreTileProps) =
 type TouchMoreSheetProps = {
   session: AppQueries
   isOpen: boolean
-  /** How tall the bar under the sheet stands, which the sheet and its scrim keep clear of. */
+  // How tall the bar under the sheet stands, which the sheet and its scrim keep clear of.
   barHeight: number
   onClose: () => void
 }

@@ -35,7 +35,7 @@ type LyricRowProps = {
   onPlace: (top: number) => void
 }
 
-/** A synced line, toned by whether it is sung, being sung or to come; a press plays from it. */
+// A synced line, toned by whether it is sung, being sung or to come; a press plays from it.
 function LyricRow({ line, tone, onSeek, onPlace }: LyricRowProps) {
   const styles = useStyles()
   return (
@@ -55,7 +55,7 @@ function LyricRow({ line, tone, onSeek, onPlace }: LyricRowProps) {
 
 type SyncedLinesProps = { lines: readonly LyricLine[] }
 
-/*
+/**
  * The synced lines, scrolled so the one being sung stays about a third of the way down, unless
  * a finger holds the list; the scroll jumps rather than glides for a listener who asked for
  * less motion.
@@ -118,7 +118,7 @@ function SyncedLyrics({ lyrics }: LyricsOfProps<typeof SHOWN_LYRICS_KINDS.synced
   return <SyncedLines lines={lyrics.lines} />
 }
 
-/** The words as they are, with no times to follow. */
+// The words as they are, with no times to follow.
 function PlainLyrics({ lyrics }: LyricsOfProps<typeof SHOWN_LYRICS_KINDS.plain>) {
   const styles = useStyles()
   return (
@@ -137,7 +137,7 @@ function NoLyrics() {
   )
 }
 
-/** While the lyrics are read, the pane stays quiet. */
+// While the lyrics are read, the pane stays quiet.
 function ReadingLyrics() {
   const styles = useStyles()
   return <View style={styles.scroller} />
@@ -155,7 +155,7 @@ const LYRICS_VIEWS = {
 // Typed as the mapped type, so a kind looks up the view that takes that kind's lyrics.
 const LYRICS: LyricsViews = LYRICS_VIEWS
 
-/** The song's words: synced lines a press plays from, plain words, that it has none, or nothing yet while they are read. */
+// The song's words: synced lines a press plays from, plain words, that it has none, or nothing yet while they are read.
 export function LyricsView<K extends LyricsKind>({ lyrics }: LyricsOfProps<K>) {
   const Shown: ComponentType<LyricsOfProps<K>> = LYRICS[lyrics.kind]
   return <Shown lyrics={lyrics} />

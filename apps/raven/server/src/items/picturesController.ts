@@ -29,7 +29,7 @@ type ArtistPhotoPathProps = { id: number; artist: ArtistPicture }
 
 type IsCurrentProps = { given: string; current: string | null | undefined }
 
-/** Whether `given` is the picture's current version; constant time, and never for a picture with none. */
+// Whether `given` is the picture's current version; constant time, and never for a picture with none.
 const isCurrent = ({ given, current }: IsCurrentProps) =>
   current != null && sameSecret({ given, expected: current })
 
@@ -63,7 +63,7 @@ export class PicturesController {
     @Inject(ArtistBackgroundOptions) private readonly backgrounds: ArtistBackgroundOptions,
   ) {}
 
-  /** An item's poster, backdrop, logo or still; a poster comes narrower when `w` asks. */
+  // An item's poster, backdrop, logo or still; a poster comes narrower when `w` asks.
   @OpenToAnyone()
   @Get(PICTURE_PATHS.item)
   async item(
@@ -84,7 +84,7 @@ export class PicturesController {
     await sendImage({ reply, path, version, audience: IMAGE_AUDIENCES.everyone })
   }
 
-  /** An album's cover, square, at a poster's widths: its own, or narrower when `w` asks. */
+  // An album's cover, square, at a poster's widths: its own, or narrower when `w` asks.
   @OpenToAnyone()
   @Get(PICTURE_PATHS.album)
   async album(
@@ -98,7 +98,7 @@ export class PicturesController {
     await sendImage({ reply, path, version, audience: IMAGE_AUDIENCES.everyone })
   }
 
-  /** An artist's photo from Wikimedia Commons, or the background an owner chose for them. */
+  // An artist's photo from Wikimedia Commons, or the background an owner chose for them.
   @OpenToAnyone()
   @Get(PICTURE_PATHS.artist)
   async artist(
@@ -115,7 +115,7 @@ export class PicturesController {
     await sendImage({ reply, path, version, audience: IMAGE_AUDIENCES.everyone })
   }
 
-  /** The cached file of the artist's default photo, looked for through MusicBrainz and Wikidata once. */
+  // The cached file of the artist's default photo, looked for through MusicBrainz and Wikidata once.
   private async artistPhotoPath({ id, artist }: ArtistPhotoPathProps): Promise<string | null> {
     if (artist.mbid === null) throw new NotFoundException('No picture')
     const picture =
@@ -125,7 +125,7 @@ export class PicturesController {
     return this.images.artist({ artistId: id, source: picture })
   }
 
-  /** One of the options an owner may set as an artist's background, by its key. */
+  // One of the options an owner may set as an artist's background, by its key.
   @OpenToAnyone()
   @Get(PICTURE_PATHS.artistBackground)
   async artistBackground(
@@ -139,7 +139,7 @@ export class PicturesController {
     await sendImage({ reply, path, version: key, audience: IMAGE_AUDIENCES.everyone })
   }
 
-  /** A person's photo from TMDB. */
+  // A person's photo from TMDB.
   @OpenToAnyone()
   @Get(PICTURE_PATHS.photo)
   async photo(

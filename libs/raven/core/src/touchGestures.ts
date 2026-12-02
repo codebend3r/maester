@@ -1,33 +1,33 @@
 import { SKIP_WINDOW_MS, type SkipStep } from '@/shortcuts'
 
-/** Two taps this close together on one side of the picture are a double tap. */
+// Two taps this close together on one side of the picture are a double tap.
 export const DOUBLE_TAP_MS = 300
 
-/** How long a finger rests on the picture before its hold starts. */
+// How long a finger rests on the picture before its hold starts.
 export const TOUCH_HOLD_DELAY_MS = 500
 
-/** How far a resting finger may drift, in CSS pixels, and still be held rather than scrolling. */
+// How far a resting finger may drift, in CSS pixels, and still be held rather than scrolling.
 export const TOUCH_DRIFT_PX = 10
 
-/** How fast a hold plays, forward on the right and backwards on the left. */
+// How fast a hold plays, forward on the right and backwards on the left.
 export const TOUCH_HOLD_RATE = 2
 
-/** How often a hold backwards moves the picture. */
+// How often a hold backwards moves the picture.
 export const TOUCH_REWIND_TICK_MS = 250
 
-/** A side of the picture, as the direction its skip goes: the left back, the right forward. */
+// A side of the picture, as the direction its skip goes: the left back, the right forward.
 export type TouchSide = SkipStep['direction']
 
 type TouchSideOfProps = {
-  /** Where the finger is, from the picture's left edge. */
+  // Where the finger is, from the picture's left edge.
   x: number
   width: number
 }
 
-/** The half of the picture a finger is on. */
+// The half of the picture a finger is on.
 export const touchSideOf = ({ x, width }: TouchSideOfProps): TouchSide => (x < width / 2 ? -1 : 1)
 
-/** One tap on the picture: which side, when, in milliseconds, and whether it skipped. */
+// One tap on the picture: which side, when, in milliseconds, and whether it skipped.
 export type SurfaceTap = { side: TouchSide; at: number; isSkip: boolean }
 
 type StepTapProps = {
@@ -50,12 +50,12 @@ export const stepTap = ({ last, side, at }: StepTapProps): SurfaceTap => {
 }
 
 type RewoundToProps = {
-  /** Where the video was as the hold started, in seconds. */
+  // Where the video was as the hold started, in seconds.
   from: number
-  /** How long the hold has run, in milliseconds. */
+  // How long the hold has run, in milliseconds.
   heldMs: number
 }
 
-/** Where a hold backwards has carried the video: back at the hold's rate, never past the start. */
+// Where a hold backwards has carried the video: back at the hold's rate, never past the start.
 export const rewoundTo = ({ from, heldMs }: RewoundToProps): number =>
   Math.max(0, from - (TOUCH_HOLD_RATE * heldMs) / 1000)

@@ -37,13 +37,13 @@ import { encodeClip } from '@/test/clips'
 import { ROUTES, withTicket } from '@/test/enforced'
 import { injectFetch } from '@/test/server'
 
-/** A cookie shaped like the admin lock's, which a server with accounts ready gives no meaning. */
+// A cookie shaped like the admin lock's, which a server with accounts ready gives no meaning.
 const ADMIN_COOKIE_BEFORE_ACCOUNTS = `${SERVER_COOKIES.admin}=1.2.${'x'.repeat(43)}`
 
 const LIBRARY_PIN = '3001'
-/** The address `RAVEN_ADMIN_EMAIL` names, which the open config hands every client for the suspension banner. */
+// The address `RAVEN_ADMIN_EMAIL` names, which the open config hands every client for the suspension banner.
 const ADMIN_EMAIL = 'owner@example.com'
-/** These tests change accounts, and the state of the auth service, under tokens they have already used. */
+// These tests change accounts, and the state of the auth service, under tokens they have already used.
 const NO_REUSE_MS = 0
 
 type AccountPathProps = { path: string; id: string | number }
@@ -57,7 +57,7 @@ let fixture: Awaited<ReturnType<typeof authFixture>>
 let video: number
 let friendToken: string
 let ownerToken: string
-/** The owner's client: Bearer alone manages. */
+// The owner's client: Bearer alone manages.
 let manager: ReturnType<typeof createApiClient>
 
 beforeAll(async () => {

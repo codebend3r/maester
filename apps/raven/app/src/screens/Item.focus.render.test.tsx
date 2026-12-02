@@ -37,7 +37,7 @@ const mockPush = jest.fn()
 const mockParams = jest.fn((): Record<string, string> => ({
   [APP_ROUTE_PARAMS.id]: String(BUSBOYS.id),
 }))
-/** The answers the server's writes and reads wait on, and what lets a held one through, per test. */
+// The answers the server's writes and reads wait on, and what lets a held one through, per test.
 const mockServer: {
   writes: () => Promise<void>
   reads: (path: string) => Promise<void>
@@ -80,13 +80,13 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-/** The labels of whatever on screen asks for the remote's focus. */
+// The labels of whatever on screen asks for the remote's focus.
 const preferred = (): string[] =>
   [...screen.queryAllByRole('button'), ...screen.queryAllByRole('checkbox')]
     .filter((node) => node.props.hasTVPreferredFocus === true)
     .map((node) => node.props.accessibilityLabel)
 
-/** A host element on screen, as the queries hand it back. */
+// A host element on screen, as the queries hand it back.
 type ScreenNode = ReturnType<typeof screen.getByRole>
 
 /**
@@ -98,7 +98,7 @@ const guideAround = (node: ScreenNode | null): ScreenNode | null => {
   return node.props.autoFocus === true ? node : guideAround(node.parent)
 }
 
-/** The client this test's screen reads through. */
+// The client this test's screen reads through.
 const shown = { client: createScreenClient() }
 
 const renderItem = async (id: number) => {
@@ -232,7 +232,7 @@ describe('Item on a TV', () => {
   it("brings the remote down from a show's actions to its seasons, and up again", async () => {
     await renderItem(SEVERANCE.id)
     const play = await screen.findByRole('button', { name: 'Play S01E01' })
-    /*
+    /**
      * Each is a guide the width of the page: Play sits to the right of the poster, past the
      * seasons' first card, so without them Down skipped the row for whatever lay under Play.
      */

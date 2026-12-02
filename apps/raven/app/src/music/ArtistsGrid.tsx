@@ -17,11 +17,11 @@ import { PageTools } from '@/screens/PageTools'
 type ArtistsGridProps = {
   session: AppQueries
   library: Library
-  /** The library's pages, whose toggles and Lock are the toolbar. */
+  // The library's pages, whose toggles and Lock are the toolbar.
   frame: MusicFrame
 }
 
-/** A music library's artists by name, as rows, each with how much of the library is theirs. */
+// A music library's artists by name, as rows, each with how much of the library is theirs.
 export const ArtistsGrid = ({ session: { queries }, library, frame }: ArtistsGridProps) => {
   const router = useRouter()
   const search = useSearch({ initial: '' })

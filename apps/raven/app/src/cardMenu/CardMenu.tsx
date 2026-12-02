@@ -23,29 +23,29 @@ import type { CardMenuKit, ReadingMenuProps } from '@/layouts/cardMenuKit'
 import { CARD_SUBJECTS, type CardSubject } from '@/queries/cards'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 
-/** What every menu is handed: the card's title over it, the server, how to draw it, and the way to close it. */
+// What every menu is handed: the card's title over it, the server, how to draw it, and the way to close it.
 type MenuProps = { title: string; session: AppQueries; kit: CardMenuKit; onClose: () => void }
 
-/** Whether a menu's title is still being read, or is there to mark. */
+// Whether a menu's title is still being read, or is there to mark.
 const MENU_READS = { reading: 'reading', ready: 'ready' } as const
 
 type ReadingProps = Pick<MenuProps, 'kit'> & ReadingMenuProps
 
-/** The menu while its title is read, or once the read failed, as the platform shows it. */
+// The menu while its title is read, or once the read failed, as the platform shows it.
 const ReadingMenu = ({ kit, ...props }: ReadingProps) => {
   const { ReadingMenu: Reading } = kit
   return <Reading {...props} />
 }
 
-/** What a menu's options are drawn from once its title is read. */
+// What a menu's options are drawn from once its title is read.
 type ReadyProps<Data> = MenuProps & { data: Data }
 
 type ReadyMenuProps<Data> = ReadyProps<Data> & { Ready: ComponentType<ReadyProps<Data>> }
 
-/** The menu once its title is read: the options `Ready` builds from what was read. */
+// The menu once its title is read: the options `Ready` builds from what was read.
 const ReadyMenu = <Data,>({ Ready, ...props }: ReadyMenuProps<Data>) => <Ready {...props} />
 
-/** A menu's two views: reading its title, and ready with its options. */
+// A menu's two views: reading its title, and ready with its options.
 type MenuViewProps<Data> = {
   [MENU_READS.reading]: ReadingProps
   [MENU_READS.ready]: ReadyMenuProps<Data>
@@ -57,13 +57,13 @@ const MENU_VIEWS = {
 } as const satisfies ViewsOf<MenuViewProps<unknown>>
 
 type ReadMenuProps<Data> = MenuProps & {
-  /** The read of the card's title. */
+  // The read of the card's title.
   read: UseQueryResult<Data>
-  /** The options, built once the read has answered. */
+  // The options, built once the read has answered.
   Ready: ComponentType<ReadyProps<Data>>
 }
 
-/** A card's menu: the reading view until its title is read, then its options. */
+// A card's menu: the reading view until its title is read, then its options.
 const ReadMenu = <Data,>({ read, Ready, ...menu }: ReadMenuProps<Data>) => {
   const view: ViewOf<MenuViewProps<Data>> =
     read.data === undefined
@@ -80,7 +80,7 @@ const ReadMenu = <Data,>({ read, Ready, ...menu }: ReadMenuProps<Data>) => {
   return <KeyedView<MenuViewProps<Data>> view={view} views={MENU_VIEWS} />
 }
 
-/** A show's or a season's options, drawn as the platform draws them. */
+// A show's or a season's options, drawn as the platform draws them.
 const ItemOptions = ({ title, session, kit, data, onClose }: ReadyProps<ItemDetails>) => {
   const { CardMenuView, canDownload } = kit
   const options = useItemMenuOptions({ session, canDownload, details: data })
@@ -89,12 +89,12 @@ const ItemOptions = ({ title, session, kit, data, onClose }: ReadyProps<ItemDeta
 
 type ItemMenuProps = MenuProps & { itemId: number }
 
-/** The menu over a show or a season: its page is read for how much is watched and its marks. */
+// The menu over a show or a season: its page is read for how much is watched and its marks.
 const ItemMenu = ({ itemId, ...menu }: ItemMenuProps) => (
   <ReadMenu {...menu} Ready={ItemOptions} read={useQuery(menu.session.queries.itemQuery(itemId))} />
 )
 
-/** A movie's or an episode's options, drawn as the platform draws them. */
+// A movie's or an episode's options, drawn as the platform draws them.
 const VideoOptions = ({ title, session, kit, data, onClose }: ReadyProps<MediaItem>) => {
   const { CardMenuView, canDownload } = kit
   const options = useVideoMenuOptions({ session, canDownload, media: data })
@@ -103,7 +103,7 @@ const VideoOptions = ({ title, session, kit, data, onClose }: ReadyProps<MediaIt
 
 type VideoMenuProps = MenuProps & { mediaId: number }
 
-/** The menu over a movie or an episode: the video is read afresh for its marks as they are now. */
+// The menu over a movie or an episode: the video is read afresh for its marks as they are now.
 const VideoMenu = ({ mediaId, ...menu }: VideoMenuProps) => (
   <ReadMenu
     {...menu}
@@ -112,10 +112,10 @@ const VideoMenu = ({ mediaId, ...menu }: VideoMenuProps) => (
   />
 )
 
-/** An album's page as its menu reads it, and whether the menu is on that page. */
+// An album's page as its menu reads it, and whether the menu is on that page.
 type AlbumRead = { details: AlbumDetails; isOnAlbum: boolean }
 
-/** An album's options, drawn as the platform draws them, under what is known of it. */
+// An album's options, drawn as the platform draws them, under what is known of it.
 const AlbumOptions = ({ title, session, kit, data, onClose }: ReadyProps<AlbumRead>) => {
   const { CardMenuView } = kit
   const { details, isOnAlbum } = data
@@ -128,7 +128,7 @@ const AlbumOptions = ({ title, session, kit, data, onClose }: ReadyProps<AlbumRe
 
 type AlbumMenuProps = MenuProps & Pick<AlbumRead, 'isOnAlbum'> & { albumId: number }
 
-/** The menu over an album: its page is read for whether it is a favourite, its genres and label. */
+// The menu over an album: its page is read for whether it is a favourite, its genres and label.
 const AlbumMenu = ({ albumId, isOnAlbum, ...menu }: AlbumMenuProps) => {
   const read = useQuery({
     ...menu.session.queries.albumQuery(albumId),
@@ -139,11 +139,11 @@ const AlbumMenu = ({ albumId, isOnAlbum, ...menu }: AlbumMenuProps) => {
 
 type TrackOptionsProps = Omit<MenuProps, 'session'> & {
   track: Track
-  /** The track's album page once read, for when it came out; null when the read failed. */
+  // The track's album page once read, for when it came out; null when the read failed.
   details: AlbumDetails | null
 }
 
-/** The playing track's options, drawn as the platform draws them, under what is known of it. */
+// The playing track's options, drawn as the platform draws them, under what is known of it.
 const TrackOptions = ({ title, kit, track, details, onClose }: TrackOptionsProps) => {
   const { CardMenuView } = kit
   const quality = usePlayedQuality({ track })
@@ -152,7 +152,7 @@ const TrackOptions = ({ title, kit, track, details, onClose }: TrackOptionsProps
   return <CardMenuView about={about} onClose={onClose} options={options} title={title} />
 }
 
-/** The track menu's two views: reading its album, and ready with its options. */
+// The track menu's two views: reading its album, and ready with its options.
 type TrackMenuViewProps = {
   [MENU_READS.reading]: ReadingProps
   [MENU_READS.ready]: TrackOptionsProps
@@ -196,7 +196,7 @@ const SUBJECT_MENUS = {
 
 type SubjectMenuViewOfProps = MenuProps & { subject: CardSubject }
 
-/** The menu for what a card stands for, each kind handed its own id. */
+// The menu for what a card stands for, each kind handed its own id.
 const subjectMenuViewOf = ({
   subject,
   ...menu

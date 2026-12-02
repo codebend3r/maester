@@ -3,7 +3,7 @@ import { app, type BrowserWindow } from 'electron'
 import { createQuitGate } from '@/main/quitGate'
 import { CLOSE_TIMEOUTS, closeTimeoutFor, DESTROY_MS } from '@/main/shutdown'
 
-/** What a window close waits on: each engine's life and its destroy. */
+// What a window close waits on: each engine's life and its destroy.
 export type ClosableEngine = { isAlive: () => boolean; destroy: () => Promise<void> }
 
 type CloseWindowAfterEnginesProps = {
@@ -11,11 +11,11 @@ type CloseWindowAfterEnginesProps = {
   engines: readonly ClosableEngine[]
 }
 
-/** Whether any of the window's engines is alive, which the app's quit asks too. */
+// Whether any of the window's engines is alive, which the app's quit asks too.
 export const isAnyEngineAlive = (engines: readonly ClosableEngine[]): boolean =>
   engines.some((engine) => engine.isAlive())
 
-/** Destroys every engine together. */
+// Destroys every engine together.
 export const destroyEngines = (engines: readonly ClosableEngine[]): Promise<void> =>
   Promise.all(engines.map((engine) => engine.destroy())).then(() => undefined)
 

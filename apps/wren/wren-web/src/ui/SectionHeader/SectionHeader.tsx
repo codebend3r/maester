@@ -5,20 +5,20 @@ import styles from '@/ui/SectionHeader/SectionHeader.module.scss'
 
 type SectionHeaderProps = {
   title: string
-  /** See all: the whole list this section shows the start of. */
+  // See all: the whole list this section shows the start of.
   seeAll?: Press
-  /** Another link at the title's end: Clear. */
+  // Another link at the title's end: Clear.
   action?: TextAction
 }
 
-/** The link at the title's end: the one asked for, else See all, named for its section. */
+// The link at the title's end: the one asked for, else See all, named for its section.
 const actionOf = ({ title, seeAll, action }: SectionHeaderProps): TextAction | undefined =>
   action ??
   (seeAll === undefined
     ? undefined
     : { ...seeAll, label: KIT_COPY.seeAll, spoken: KIT_COPY.seeAllOf(title) })
 
-/** A section's title over its shelf or rows, and a link at its end: See all, Clear. */
+// A section's title over its shelf or rows, and a link at its end: See all, Clear.
 export function SectionHeader({ title, seeAll, action }: SectionHeaderProps) {
   const link = actionOf({ title, seeAll, action })
   return (

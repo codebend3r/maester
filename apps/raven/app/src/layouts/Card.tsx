@@ -8,26 +8,26 @@ import { SIZES } from '@/theme/appTheme'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** A picture's height over its width: a poster at 2:3, a wide frame at 16:9, an album's cover square. */
+// A picture's height over its width: a poster at 2:3, a wide frame at 16:9, an album's cover square.
 const SHAPE_RATIOS = {
   [CARD_SHAPES.poster]: 3 / 2,
   [CARD_SHAPES.wide]: 9 / 16,
   [CARD_SHAPES.square]: 1,
 } as const satisfies Record<CardShape, number>
 
-/** How much of a card the title art may take, at its foot and to the left: wide and short, as title art runs. */
+// How much of a card the title art may take, at its foot and to the left: wide and short, as title art runs.
 const LOGO_SHARE = { width: 0.6, height: 0.32 } as const
 
-/** The check on a watched title's picture: a share of the width, between a thumb's and a hand's, and its share taken by the icon. */
+// The check on a watched title's picture: a share of the width, between a thumb's and a hand's, and its share taken by the icon.
 const WATCHED_BADGE = { share: 0.12, icon: 0.6 } as const
 
-/** How a watched check is sized: the least and most it stands, and its inset from the picture's corner. */
+// How a watched check is sized: the least and most it stands, and its inset from the picture's corner.
 export type WatchedBadge = { least: number; most: number; inset: number }
 
-/** The steps of a size scale a watched check is sized from: touch's `SIZES`, or a TV's, sized to its screen. */
+// The steps of a size scale a watched check is sized from: touch's `SIZES`, or a TV's, sized to its screen.
 type BadgeSizes = Pick<typeof SIZES, 'space2' | 'space5' | 'space6'>
 
-/** The sizes a watched check takes from a scale. */
+// The sizes a watched check takes from a scale.
 export const watchedBadgeOf = (sizes: BadgeSizes): WatchedBadge => ({
   least: sizes.space5,
   most: sizes.space6,
@@ -44,20 +44,20 @@ const watchedBadgeSizeOf = ({ width, badge }: WatchedBadgeSizeOfProps): number =
 type PictureHeightOfProps = {
   shape: CardShape
   width: number
-  /** The height over the width a layout asks for in place of the shape's own. */
+  // The height over the width a layout asks for in place of the shape's own.
   ratio?: number
 }
 
-/** How tall a card's picture stands for its width. */
+// How tall a card's picture stands for its width.
 export const pictureHeightOf = ({ shape, width, ratio }: PictureHeightOfProps): number =>
   width * (ratio ?? SHAPE_RATIOS[shape])
 
-/** Whether a picture is drawn, or a stand-in for it in its place. */
+// Whether a picture is drawn, or a stand-in for it in its place.
 export const PICTURE_STATES = { shown: 'shown', missing: 'missing' } as const
 
 export type PictureState = (typeof PICTURE_STATES)[keyof typeof PICTURE_STATES]
 
-/** Whether `picture` is there to draw. */
+// Whether `picture` is there to draw.
 export const pictureStateOf = (picture: Picture | null): PictureState =>
   picture === null ? PICTURE_STATES.missing : PICTURE_STATES.shown
 
@@ -81,7 +81,7 @@ const CardInitial = ({ title, height }: CardInitialProps) => {
 
 type CardImageProps = CardFaceProps
 
-/** The picture over its title's first letter, which shows while it loads and when it fails. */
+// The picture over its title's first letter, which shows while it loads and when it fails.
 const CardImage = ({ picture, onError, title, height }: CardImageProps) =>
   picture !== null && (
     <>
@@ -97,7 +97,7 @@ const CardImage = ({ picture, onError, title, height }: CardImageProps) =>
     </>
   )
 
-/** A card's face: its picture, else its title's first letter. */
+// A card's face: its picture, else its title's first letter.
 const CARD_FACES = {
   [PICTURE_STATES.shown]: CardImage,
   [PICTURE_STATES.missing]: CardInitial,
@@ -106,13 +106,13 @@ const CARD_FACES = {
 type CardPictureProps = {
   card: Pick<ShelfCard, 'title' | 'shape' | 'picture' | 'progress' | 'logo' | 'isWatched'>
   width: number
-  /** The picture's height over its width where a layout frames it otherwise than its shape. */
+  // The picture's height over its width where a layout frames it otherwise than its shape.
   ratio?: number
   ring?: number
   radius?: number
-  /** How the watched check is sized: touch's sizes unless a TV passes its own, as it does for the radius. */
+  // How the watched check is sized: touch's sizes unless a TV passes its own, as it does for the radius.
   badge?: WatchedBadge
-  /** Hears the title art fail to load, so the card can put its title's words back. */
+  // Hears the title art fail to load, so the card can put its title's words back.
   onLogoError?: () => void
 }
 

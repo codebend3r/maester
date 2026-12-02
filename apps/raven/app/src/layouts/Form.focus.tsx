@@ -14,10 +14,10 @@ import { TvTextField } from '@/layouts/tvControls'
 import { TV_SIZES } from '@/theme/tvSizes'
 import { ListenButton } from '@/voice/ListenButton'
 
-/** How wide the mark stands over a form. */
+// How wide the mark stands over a form.
 const LOGO_WIDTH = TV_SIZES.space6
 
-/** The form in the middle of the screen, or to the left of its `aside` when it has one. */
+// The form in the middle of the screen, or to the left of its `aside` when it has one.
 const Form = ({ title, children, aside }: FormProps) => {
   const formStyles = useTvFormStyles()
   return (
@@ -78,7 +78,7 @@ const Field = ({
   )
 }
 
-/** The TV form: read from the sofa, so larger, and driven by the remote's focus. */
+// The TV form: read from the sofa, so larger, and driven by the remote's focus.
 export const focusForm: FormKit = {
   Form,
   Field,

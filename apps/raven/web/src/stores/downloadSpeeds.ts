@@ -5,13 +5,13 @@ import { devtools } from 'zustand/middleware'
 type ObserveProps = { downloads: readonly DownloadView[]; now: number }
 
 type DownloadSpeeds = {
-  /** The last reading of each download that is downloading, by `downloadId`. */
+  // The last reading of each download that is downloading, by `downloadId`.
   samples: Readonly<Record<string, SpeedSample>>
-  /** Folds the list main just sent in: a sample for each file on its way, none for the rest. */
+  // Folds the list main just sent in: a sample for each file on its way, none for the rest.
   observe: (props: ObserveProps) => void
 }
 
-/** How fast each download is going, read off the bytes main reports between its progress events. */
+// How fast each download is going, read off the bytes main reports between its progress events.
 export const useDownloadSpeeds = create<DownloadSpeeds>()(
   devtools(
     (set) => ({

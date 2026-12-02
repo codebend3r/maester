@@ -7,7 +7,7 @@ import { TrackCoverMenu } from '@/ui/CoverMenu/CoverMenu'
 import styles from '@/screens/NowPlaying/PlayerCover.module.scss'
 
 type PlayerCoverProps = Pick<Playing, 'cover' | 'track'> & {
-  /** The layout's own class, which sizes the cover to its column. */
+  // The layout's own class, which sizes the cover to its column.
   className: string
 }
 

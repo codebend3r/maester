@@ -63,9 +63,9 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 type LeadProps = {
   lead: ShownLead<Cover>
   isPlaying: boolean
-  /** What holding the art does, where the row leads with art: the song's cover menu. */
+  // What holding the art does, where the row leads with art: the song's cover menu.
   onArtHold: () => void
-  /** The row's tap, which the art hands on. */
+  // The row's tap, which the art hands on.
   onPress: () => void
 }
 
@@ -83,7 +83,7 @@ function ArtLead({ lead, onArtHold, onPress }: LeadProps) {
   )
 }
 
-/** The queue's track in a list of covers: its cover under a veil, the equalizer over it. */
+// The queue's track in a list of covers: its cover under a veil, the equalizer over it.
 function ArtEqualizerLead({ lead, isPlaying, onArtHold, onPress }: LeadProps) {
   const styles = useStyles()
   return (
@@ -133,24 +133,24 @@ const LEAD_VIEWS = {
 
 type SongRowProps = {
   title: string
-  /** The line under the title: the artists, or nothing on their own album. */
+  // The line under the title: the artists, or nothing on their own album.
   subtitle?: string | null
-  /** The track's length, "3:36". */
+  // The track's length, "3:36".
   duration: string
-  /** What leads the row: its cover, or its number on its album's page. */
+  // What leads the row: its cover, or its number on its album's page.
   lead: SongLeadOf<Cover>
-  /** Whether this is the queue's track: its title in red and, numbered, the equalizer. */
+  // Whether this is the queue's track: its title in red and, numbered, the equalizer.
   isCurrent?: boolean
-  /** Whether the queue's track is playing rather than paused, so the equalizer moves. */
+  // Whether the queue's track is playing rather than paused, so the equalizer moves.
   isPlaying?: boolean
   isDownloaded?: boolean
-  /** What the row is called aloud. */
+  // What the row is called aloud.
   label: string
   onPress: () => void
   onLongPress?: () => void
-  /** What holding the row's art does: the song's cover menu. A short tap on it still plays. */
+  // What holding the row's art does: the song's cover menu. A short tap on it still plays.
   onArtHold: () => void
-  /** More: the track's menu. */
+  // More: the track's menu.
   onMore?: () => void
 }
 

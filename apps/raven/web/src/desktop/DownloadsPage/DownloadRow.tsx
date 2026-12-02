@@ -32,17 +32,17 @@ import styles from '@/desktop/DownloadsPage/DownloadsPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { useDownloadsHost } from '@/stores/downloadsHost'
 
-/** What a row shows: the download, or the question before it is deleted. */
+// What a row shows: the download, or the question before it is deleted.
 const ROW_MODES = { view: 'view', delete: 'delete' } as const
 
 type RowMode = (typeof ROW_MODES)[keyof typeof ROW_MODES]
 
-/** The one action a row's status allows beside Delete. */
+// The one action a row's status allows beside Delete.
 const ROW_ACTIONS = { play: 'play', pause: 'pause', resume: 'resume', retry: 'retry' } as const
 
 type RowAction = (typeof ROW_ACTIONS)[keyof typeof ROW_ACTIONS]
 
-/** Each action's button: its words and its icon. */
+// Each action's button: its words and its icon.
 const ACTION_BUTTONS = {
   [ROW_ACTIONS.play]: { label: COMMON_COPY.play, icon: 'play' },
   [ROW_ACTIONS.pause]: { label: COMMON_COPY.pause, icon: 'pause' },
@@ -50,7 +50,7 @@ const ACTION_BUTTONS = {
   [ROW_ACTIONS.retry]: { label: DOWNLOAD_ROW_COPY.retry, icon: 'rescan' },
 } as const satisfies Record<RowAction, { label: string; icon: IconName }>
 
-/** The action each status allows: Play once ready, Pause while it waits or runs, then Resume or Retry. */
+// The action each status allows: Play once ready, Pause while it waits or runs, then Resume or Retry.
 const STATUS_ACTIONS = {
   [DOWNLOAD_STATUS_KINDS.ready]: ROW_ACTIONS.play,
   [DOWNLOAD_STATUS_KINDS.queued]: ROW_ACTIONS.pause,
@@ -61,14 +61,14 @@ const STATUS_ACTIONS = {
 
 const actionOf = (status: DownloadStatus): RowAction => STATUS_ACTIONS[status.kind]
 
-/** The request each action but Play sends main. */
+// The request each action but Play sends main.
 const ACTION_REQUESTS = {
   [ROW_ACTIONS.pause]: DESKTOP_REQUESTS.pauseDownload,
   [ROW_ACTIONS.resume]: DESKTOP_REQUESTS.resumeDownload,
   [ROW_ACTIONS.retry]: DESKTOP_REQUESTS.retryDownload,
 } as const satisfies Record<Exclude<RowAction, typeof ROW_ACTIONS.play>, string>
 
-/** What deleting the row frees: the whole file once ready, else what its status says is on disk. */
+// What deleting the row frees: the whole file once ready, else what its status says is on disk.
 const bytesOnDisk = ({ status, size }: DownloadView): number => {
   switch (status.kind) {
     case DOWNLOAD_STATUS_KINDS.ready:
@@ -88,12 +88,12 @@ const bytesOnDisk = ({ status, size }: DownloadView): number => {
 
 const MINUTE_MS = 60_000
 
-/** How often the line is read again: well inside a minute, so it is never a minute behind. */
+// How often the line is read again: well inside a minute, so it is never a minute behind.
 const DELETES_TICK_MS = 10_000
 
 type DeletesInProps = { at: number }
 
-/** How long until a download set to delete once watched goes, in whole minutes rounded up. */
+// How long until a download set to delete once watched goes, in whole minutes rounded up.
 const DeletesIn = ({ at }: DeletesInProps) => {
   const [now, setNow] = useState(() => Date.now())
 
@@ -162,7 +162,7 @@ type RowKindOfProps = DownloadView
 const rowKindOf = ({ group }: RowKindOfProps) =>
   isMusicGroup(group) ? ROW_KINDS.music : ROW_KINDS.video
 
-/** What Play does on a ready row: opens a video in the player, or queues a track with its group. */
+// What Play does on a ready row: opens a video in the player, or queues a track with its group.
 export const ROW_PLAYS = { player: 'player', queue: 'queue', none: 'none' } as const
 
 /**
@@ -189,7 +189,7 @@ const ReadyLine = ({ view }: ReadyLineProps) =>
     </>
   )
 
-/** Where a download stands: its progress, its wait, why it stopped, or how much of it was watched. */
+// Where a download stands: its progress, its wait, why it stopped, or how much of it was watched.
 const STATUS_LINES = {
   [DOWNLOAD_STATUS_KINDS.downloading]: DownloadingLine,
   [DOWNLOAD_STATUS_KINDS.queued]: QueuedLine,
@@ -198,7 +198,7 @@ const STATUS_LINES = {
   [DOWNLOAD_STATUS_KINDS.ready]: ReadyLine,
 } as const satisfies Record<DownloadStatus['kind'], ComponentType<StatusLineProps>>
 
-/** Where a download stands, by its status. */
+// Where a download stands, by its status.
 const StatusLine = ({ view, textId }: StatusLineProps) => {
   const Line = STATUS_LINES[view.status.kind]
   return <Line view={view} textId={textId} />
@@ -210,9 +210,9 @@ type RowViewProps = {
   view: DownloadView
   ids: { label: string; status: string; question: string }
   action: RowAction
-  /** Whether the row shows its action: a ready track of a server Raven no longer holds has none. */
+  // Whether the row shows its action: a ready track of a server Raven no longer holds has none.
   hasAction: boolean
-  /** Whether the host deletes a download once watched, so the row offers the switch. */
+  // Whether the host deletes a download once watched, so the row offers the switch.
   canAutoDelete: boolean
   isDeleting: boolean
   deleteButton: ButtonRef
@@ -227,7 +227,7 @@ type RowViewProps = {
 
 type AskingRowProps = RowViewProps
 
-/** The question before the download is deleted. */
+// The question before the download is deleted.
 const AskingRow = ({
   view,
   ids,
@@ -261,7 +261,7 @@ const AskingRow = ({
 
 type ViewingRowProps = RowViewProps
 
-/** The download: what it is, where it stands, and what can be done with it. */
+// The download: what it is, where it stands, and what can be done with it.
 const ViewingRow = ({
   view,
   ids,
@@ -345,13 +345,13 @@ const ROW_VIEWS = {
 
 type DownloadRowProps = {
   view: DownloadView
-  /** What Play does once the row is ready. */
+  // What Play does once the row is ready.
   play: RowPlay
-  /** The row is gone with its buttons, so the page takes the focus. */
+  // The row is gone with its buttons, so the page takes the focus.
   onDeleted: () => void
 }
 
-/** One downloaded file: what it is, where it stands, and what can be done with it. */
+// One downloaded file: what it is, where it stands, and what can be done with it.
 export const DownloadRow = ({ view, play, onDeleted }: DownloadRowProps) => {
   const host = useDownloadsHost()
   const change = useChangeDownloads()

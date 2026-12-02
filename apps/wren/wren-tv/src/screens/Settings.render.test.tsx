@@ -34,7 +34,7 @@ jest.mock('@raven/native', () =>
     .nativeModuleMock({ apiOf: () => mockApi }),
 )
 
-/** A scheme's slot and the theme picked for it. */
+// A scheme's slot and the theme picked for it.
 type ThemePick = { scheme: ColorScheme; theme: string }
 
 const openSettings = async () => {

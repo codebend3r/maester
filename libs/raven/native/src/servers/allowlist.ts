@@ -14,7 +14,7 @@ export const checkAppCall = ({ method, url }: CheckAppCallProps): void => {
 
 type AllowlistedFetchProps = { fetch: FetchLike }
 
-/** `fetch` that sends only the app's calls and throws on any other, before the server hears of it. */
+// `fetch` that sends only the app's calls and throws on any other, before the server hears of it.
 export const allowlistedFetch =
   ({ fetch }: AllowlistedFetchProps): FetchLike =>
   async (url, init = {}) => {

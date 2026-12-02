@@ -26,13 +26,13 @@ export type ProbeFetch = (input: ProbeFetchProps) => Promise<ProbeAnswer>
 
 type WatchNetworkProps = { onChange: () => void }
 
-/** Calls `onChange` whenever the device moves to another network, until the returned stop is called. */
+// Calls `onChange` whenever the device moves to another network, until the returned stop is called.
 export type WatchNetwork = (input: WatchNetworkProps) => () => void
 
-/** The origin picked to play from, null for none, and the server's word on remote play (null when it says nothing). */
+// The origin picked to play from, null for none, and the server's word on remote play (null when it says nothing).
 type Picked = Pick<PlayNetwork, 'remote'> & { origin: MediaOrigin | null }
 
-/** What a server whose origins cannot be read lists: nothing, and no word on remote play. */
+// What a server whose origins cannot be read lists: nothing, and no word on remote play.
 const NOTHING_LISTED: MediaOriginsAnswer = { origins: [], remote: null }
 
 type OriginPickerProps = {
@@ -42,9 +42,9 @@ type OriginPickerProps = {
 }
 
 type OriginPicker = {
-  /** The held pick, or a fresh one; never rejects. */
+  // The held pick, or a fresh one; never rejects.
   pickOf: () => Promise<Picked>
-  /** Stops watching the network. */
+  // Stops watching the network.
   close: () => void
 }
 
@@ -73,7 +73,7 @@ export const originPickerFor = ({ api, probe, watchNetwork }: OriginPickerProps)
     }
   }
 
-  /** Never rejects: a server that lists nothing readable, or whose origins all fail, picks none. */
+  // Never rejects: a server that lists nothing readable, or whose origins all fail, picks none.
   const pickFor = async (): Promise<Picked> => {
     const { origins, remote } = await api.getMediaOrigins().catch(() => NOTHING_LISTED)
     // The server's word is never taken as it comes: React Native's `fetch` reads `file:` too.
@@ -85,7 +85,7 @@ export const originPickerFor = ({ api, probe, watchNetwork }: OriginPickerProps)
     return { origin: pickOrigin(probes.filter((each) => each !== null)), remote }
   }
 
-  /** A fresh pick to hold, let go of once it turns out to be none, so the next source asks again. */
+  // A fresh pick to hold, let go of once it turns out to be none, so the next source asks again.
   const freshPick = (): Promise<Picked> => {
     const next: Promise<Picked> = pickFor().then((picked) => {
       if (picked.origin === null && pick === next) pick = null

@@ -5,9 +5,9 @@ export type ThemeTone = (typeof THEME_TONES)[keyof typeof THEME_TONES]
 type Theme = {
   id: string
   name: string
-  /** One line under the name in the picker: the ground, then what Play wears. */
+  // One line under the name in the picker: the ground, then what Play wears.
   note: string
-  /** A light theme wears the logo drawn for light grounds. */
+  // A light theme wears the logo drawn for light grounds.
   tone: ThemeTone
 }
 
@@ -37,6 +37,6 @@ export const DEFAULT_THEME = 'verdigris' satisfies ThemeId
 export const isThemeId = (value: unknown): value is ThemeId =>
   THEMES.some((theme) => theme.id === value)
 
-/** The theme by its id. */
+// The theme by its id.
 export const themeOf = (id: ThemeId): (typeof THEMES)[number] =>
   THEMES.find((theme) => theme.id === id) ?? THEMES[0]

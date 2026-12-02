@@ -1,15 +1,15 @@
 import { type Fingerprint, type SharedRun, sharedRun } from '@/markers/fingerprintMatch'
 
-/** Two runs starting within this many seconds of each other are the same one. */
+// Two runs starting within this many seconds of each other are the same one.
 const AGREE_S = 2
 
-/** Below this share of partners agreeing, an episode gets no run. */
+// Below this share of partners agreeing, an episode gets no run.
 const MIN_CONFIDENCE = 0.5
 
-/** One episode's fingerprint over the stretch being matched: its head for intros, its tail for credits. */
+// One episode's fingerprint over the stretch being matched: its head for intros, its tail for credits.
 export type SeasonEpisode = { id: number; heard: Fingerprint }
 
-/** The run an episode shares with its season mates, in seconds of its file, and the share of its partners that agree. */
+// The run an episode shares with its season mates, in seconds of its file, and the share of its partners that agree.
 export type FoundRun = { start: number; end: number; confidence: number }
 
 type PartnersOfProps = { index: number; count: number }
@@ -30,7 +30,7 @@ type PairKeyProps = { a: number; b: number }
 
 const pairKey = ({ a, b }: PairKeyProps): string => (a < b ? `${a}:${b}` : `${b}:${a}`)
 
-/** One episode's side of a run it shares with a partner. */
+// One episode's side of a run it shares with a partner.
 type Side = { start: number; end: number }
 
 type SideOfProps = { run: SharedRun; isOwn: boolean }
@@ -40,7 +40,7 @@ const sideOf = ({ run, isOwn }: SideOfProps): Side =>
 
 type MatchSeasonProps = {
   episodes: readonly SeasonEpisode[]
-  /** The shortest and longest run worth keeping, in seconds. */
+  // The shortest and longest run worth keeping, in seconds.
   bounds: { min: number; max: number }
 }
 
@@ -96,7 +96,7 @@ export const matchSeason = ({ episodes, bounds }: MatchSeasonProps): Map<number,
   }, new Map<number, FoundRun>())
 }
 
-/** A chapter start this close wins over the audio's own boundary. */
+// A chapter start this close wins over the audio's own boundary.
 const CHAPTER_SNAP_S = 10
 
 /**
@@ -118,7 +118,7 @@ const nearest = ({ time, among }: NearestProps): number | null =>
 
 type SnapBoundaryProps = {
   time: number
-  /** Where the file's chapters start, in seconds. */
+  // Where the file's chapters start, in seconds.
   chapterStarts: readonly number[]
 }
 

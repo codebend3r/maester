@@ -2,14 +2,14 @@ import { classNames } from '@raven/ui/headless'
 import { type ReactNode, useId } from 'react'
 import styles from '@/ui/RadioChoices/RadioChoices.module.scss'
 
-/** One choice of a control or a chip row: what it stands for and what it says. */
+// One choice of a control or a chip row: what it stands for and what it says.
 export type Choice<K extends string | number> = { key: K; label: string }
 
-/** The classes the place that draws the choices gives each part. */
+// The classes the place that draws the choices gives each part.
 type ChoiceClasses = { group: string; choice: string; label: string }
 
 export type RadioChoicesProps<K extends string | number> = {
-  /** What the choices set, said aloud before them. */
+  // What the choices set, said aloud before them.
   label: string
   choices: readonly Choice<K>[]
   selected: K

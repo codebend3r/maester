@@ -24,16 +24,16 @@ import {
 import { mapWithConcurrency } from '@/scanner/concurrency'
 import { ScanControl } from '@/scanner/scanControl'
 
-/** Whether a MusicBrainz failure means the rest of a pass should wait for the next one. */
+// Whether a MusicBrainz failure means the rest of a pass should wait for the next one.
 const isMusicBrainzAway = (error: unknown): boolean =>
   error instanceof MusicBrainzError && error.kind === MUSICBRAINZ_ERROR_KINDS.unavailable
 
-/** The most track titles Claude is shown of an album, enough to know it by. */
+// The most track titles Claude is shown of an album, enough to know it by.
 const AI_TRACK_TITLES_MOST = 40
 
 type AlbumMatchingSearchProps = {
   album: AlbumToMatch
-  /** What to search for instead of the album's own title and artist. */
+  // What to search for instead of the album's own title and artist.
   query?: string
 }
 
@@ -41,24 +41,24 @@ type AlbumMatchingFixProps = { id: number; mbid: string | null }
 
 type AlbumMatchingSearchInTurnProps = { album: AlbumToMatch; searches: readonly SearchTerms[] }
 
-/** How an album was matched, or that it was not. */
+// How an album was matched, or that it was not.
 export const ALBUM_OUTCOMES = { matched: 'matched', unmatched: 'unmatched' } as const
 
-/** What one album's search came to. */
+// What one album's search came to.
 export type AlbumOutcome =
   | {
       kind: typeof ALBUM_OUTCOMES.matched
       album: AlbumToMatch
       release: Release
-      /** Whether Claude found or chose the release, as no search was sure of it. */
+      // Whether Claude found or chose the release, as no search was sure of it.
       isByClaude: boolean
     }
   | { kind: typeof ALBUM_OUTCOMES.unmatched; album: AlbumToMatch }
 
-/** The release an album's searches settled on, and whether Claude had a hand in it. */
+// The release an album's searches settled on, and whether Claude had a hand in it.
 type Settled = { chosen: Scored; isByClaude: boolean }
 
-/** Where an album's searches ended: the release settled on, if any, and the best found, for how close they came. */
+// Where an album's searches ended: the release settled on, if any, and the best found, for how close they came.
 type SettleResult = { settled: Settled | null; best?: Scored }
 
 /**
@@ -70,13 +70,13 @@ export type MatchTally = { matched: number; searched: number; total: number }
 
 type AlbumMatchingMatchLibraryProps = {
   libraryId: number
-  /** Whether the albums no release was found for are searched again too, staying unmatched until one is. */
+  // Whether the albums no release was found for are searched again too, staying unmatched until one is.
   isRetrying?: boolean
-  /** Told of each album as it is matched or not. */
+  // Told of each album as it is matched or not.
   onOutcome?: (outcome: AlbumOutcome) => void
 }
 
-/** A pass with nothing to search. */
+// A pass with nothing to search.
 const NOTHING_PENDING: MatchTally = { matched: 0, searched: 0, total: 0 }
 
 /**
@@ -103,7 +103,7 @@ export class AlbumMatching {
     @Inject(ScanControl) private readonly scans: ScanControl,
   ) {}
 
-  /** MusicBrainz's releases for an album's Fix match, scored against it, best first. */
+  // MusicBrainz's releases for an album's Fix match, scored against it, best first.
   async search({ album, query }: AlbumMatchingSearchProps): Promise<AlbumMatchCandidate[]> {
     const releases = await this.musicBrainz.searchReleases(
       query === undefined
@@ -130,12 +130,12 @@ export class AlbumMatching {
     }, Promise.resolve([]))
   }
 
-  /** Every release the album's own searches find, best first, for how close they come. */
+  // Every release the album's own searches find, best first, for how close they come.
   async closest(album: AlbumToMatch): Promise<Scored[]> {
     return this.searchInTurn({ album, searches: searchesFor(album) })
   }
 
-  /** What a search Claude suggests finds: a sure release, or Claude's pick of what it found. */
+  // What a search Claude suggests finds: a sure release, or Claude's pick of what it found.
   private async bySuggestion(album: AlbumToMatch): Promise<Scored | null> {
     const tracks = this.matches.trackTitlesOf({ id: album.id, most: AI_TRACK_TITLES_MOST })
     const suggested = await this.claude.suggest({ album, tracks })
@@ -158,7 +158,7 @@ export class AlbumMatching {
     return { settled: chosen === null ? null : { chosen, isByClaude: true }, best }
   }
 
-  /** One album searched and its answer saved: the release it is, or unmatched with how close the best came. */
+  // One album searched and its answer saved: the release it is, or unmatched with how close the best came.
   private async matchOne(album: AlbumToMatch): Promise<AlbumOutcome> {
     const { settled, best } = await this.settle(album)
     this.matches.saveMatch({
@@ -226,7 +226,7 @@ export class AlbumMatching {
     }
   }
 
-  /** A pass over the library's pending albums, then the duplicates folded; how it went. */
+  // A pass over the library's pending albums, then the duplicates folded; how it went.
   async matchLibrary(props: AlbumMatchingMatchLibraryProps): Promise<MatchTally> {
     const tally = await this.matchPending(props)
     if (tally.total === 0) return tally
@@ -238,7 +238,7 @@ export class AlbumMatching {
     return tally
   }
 
-  /** The albums no release was found for are searched again on the next pass. */
+  // The albums no release was found for are searched again on the next pass.
   retry(libraryId: number): number {
     return this.matches.resetUnmatched(libraryId)
   }

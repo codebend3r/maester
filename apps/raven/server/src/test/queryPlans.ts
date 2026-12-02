@@ -4,7 +4,7 @@ import type { DatabaseService } from '@/db/database'
 
 type PlanRow = { id: number; parent: number; detail: string }
 
-/** One step of SQLite's plan for a statement, with the steps it sits inside, outermost first. */
+// One step of SQLite's plan for a statement, with the steps it sits inside, outermost first.
 export type PlanStep = { detail: string; within: readonly string[] }
 
 const stepsOf = (rows: readonly PlanRow[]): PlanStep[] => {
@@ -120,7 +120,7 @@ export const tracedDatabase = (database: DatabaseService) => {
   }
   return {
     database: traced,
-    /** Every step of every statement run so far, in the order they ran. */
+    // Every step of every statement run so far, in the order they ran.
     steps: (): PlanStep[] =>
       statements.flatMap((sql) =>
         stepsOf(database.db.prepare<[], PlanRow>(`EXPLAIN QUERY PLAN ${sql}`).all()),

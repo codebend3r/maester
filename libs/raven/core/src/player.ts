@@ -54,7 +54,7 @@ export const isPlayerCommand = union(
   object({ type: literal(PLAYER_COMMANDS.subtitle), id: nullable(isString) }),
   object({ type: literal(PLAYER_COMMANDS.volume), volume: isNumber, muted: isBoolean }),
   object({ type: literal(PLAYER_COMMANDS.speed), rate: isNumber }),
-  /** How the player draws its subtitles: this device's look, which the player maps to its own. */
+  // How the player draws its subtitles: this device's look, which the player maps to its own.
   object({ type: literal(PLAYER_COMMANDS.subtitleStyle), style: isCaptionStyle }),
   object({ type: literal(PLAYER_COMMANDS.stats) }),
   object({ type: literal(PLAYER_COMMANDS.stop) }),
@@ -107,10 +107,10 @@ export const isPlayerEvent = union(
 
 export type PlayerEvent = Infer<typeof isPlayerEvent>
 
-/** A command on the player's MessagePort, answered by a reply with the same id. */
+// A command on the player's MessagePort, answered by a reply with the same id.
 export const isPlayerRequest = object({ id: isNumber, command: isPlayerCommand })
 
-/** Why a command was refused: `engine` means the native engine is gone and will not answer again. */
+// Why a command was refused: `engine` means the native engine is gone and will not answer again.
 export const PLAYER_REFUSAL_REASONS = { refused: 'refused', engine: 'engine' } as const
 
 export const isPlayerRefusalReason = oneOf(Object.values(PLAYER_REFUSAL_REASONS))
@@ -130,7 +130,7 @@ export const AUDIO_PROFILES = {
 
 export const isAudioProfile = oneOf(Object.values(AUDIO_PROFILES))
 
-/** mpv's `audio-spdif` vocabulary. */
+// mpv's `audio-spdif` vocabulary.
 export const PASSTHROUGH_FORMATS = {
   ac3: 'ac3',
   eac3: 'eac3',
@@ -141,7 +141,7 @@ export const PASSTHROUGH_FORMATS = {
 
 export const isPassthroughFormat = oneOf(Object.values(PASSTHROUGH_FORMATS))
 
-/** mpv's `audio-device` names raven knows by heart: `auto` follows the system. */
+// mpv's `audio-device` names raven knows by heart: `auto` follows the system.
 export const AUDIO_DEVICES = { auto: 'auto' } as const
 
 export const isOutputSettings = object({

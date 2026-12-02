@@ -10,13 +10,13 @@ import collectionStyles from '@/screens/Collection/Collection.module.scss'
 
 type TracksPageProps = {
   title: string
-  /** What the page says when it lists none. */
+  // What the page says when it lists none.
   empty: string
   tracks: readonly Track[]
   listing: ListState
 }
 
-/** A category of songs: its title and count, Play and Shuffle, then a row for each song, which plays the list from there. */
+// A category of songs: its title and count, Play and Shuffle, then a row for each song, which plays the list from there.
 function TracksPage({ title, empty, tracks, listing }: TracksPageProps) {
   const isCounted = listing.isRead && tracks.length > 0
   return (
@@ -35,7 +35,7 @@ function TracksPage({ title, empty, tracks, listing }: TracksPageProps) {
   )
 }
 
-/** In progress: the songs this device left partway through, in the music library worn. */
+// In progress: the songs this device left partway through, in the music library worn.
 export function InProgressCollection() {
   const { tracks, listing } = useInProgressTracks()
   return (
@@ -48,7 +48,7 @@ export function InProgressCollection() {
   )
 }
 
-/** Recently finished: the songs this device played to their end most recently, in the music library worn. */
+// Recently finished: the songs this device played to their end most recently, in the music library worn.
 export function FinishedCollection() {
   const { tracks, listing } = useFinishedTracks()
   return (

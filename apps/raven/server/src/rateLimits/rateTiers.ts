@@ -5,14 +5,14 @@ import { isMediaPlaneRoute } from '@/media/mediaPlaneMark'
 import { type RateLimit, WHEN_FULL } from '@/rateLimits/limitRequests'
 import type { MarkTargets } from '@/routeMarks'
 
-/** The budgets a route's requests are counted in, per client address. */
+// The budgets a route's requests are counted in, per client address.
 export const RATE_TIERS = { standard: 'standard', strict: 'strict', media: 'media' } as const
 
 export type RateTier = (typeof RATE_TIERS)[keyof typeof RATE_TIERS]
 
 const MINUTE_MS = 60_000
 
-/** The most clients a tier counts at once; at about a hundred bytes each, a megabyte. */
+// The most clients a tier counts at once; at about a hundred bytes each, a megabyte.
 const MAX_CLIENTS = 10_000
 
 /**
@@ -95,7 +95,7 @@ export const RATE_PREFIX_BITS = {
 
 const STRICTLY_LIMITED = Symbol('STRICTLY_LIMITED')
 
-/** Marks a route that checks or hands out a secret, so it is counted in the `strict` tier. */
+// Marks a route that checks or hands out a secret, so it is counted in the `strict` tier.
 export const StrictlyLimited = () => SetMetadata(STRICTLY_LIMITED, true)
 
 const decorators = new Reflector()

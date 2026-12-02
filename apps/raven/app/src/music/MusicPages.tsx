@@ -17,14 +17,14 @@ const MUSIC_PAGES = { albums: 'albums', artists: 'artists', playlists: 'playlist
 
 type MusicPage = (typeof MUSIC_PAGES)[keyof typeof MUSIC_PAGES]
 
-/** The pages in the order the toolbar names them. */
+// The pages in the order the toolbar names them.
 const PAGE_ORDER: readonly MusicPage[] = [
   MUSIC_PAGES.albums,
   MUSIC_PAGES.artists,
   MUSIC_PAGES.playlists,
 ]
 
-/** What each page's button says and draws. */
+// What each page's button says and draws.
 const PAGE_TABS = {
   [MUSIC_PAGES.albums]: { name: MUSIC_PAGES_COPY.albums, icon: APP_ICONS.disc },
   [MUSIC_PAGES.artists]: { name: MUSIC_PAGES_COPY.artists, icon: APP_ICONS.music },
@@ -33,12 +33,12 @@ const PAGE_TABS = {
 
 type MusicPagesProps = { session: AppQueries; library: Library; asked: string }
 
-/** What a music library's pages share: the page open, the pages, and the library the toolbar frames. */
+// What a music library's pages share: the page open, the pages, and the library the toolbar frames.
 export type MusicFrame = PageFrame<MusicPage>
 
 type MusicPageViewProps = MusicPagesProps & { frame: MusicFrame }
 
-/** Each page as the toolbar's choice draws it. */
+// Each page as the toolbar's choice draws it.
 const MUSIC_PAGE_VIEWS = {
   [MUSIC_PAGES.albums]: AlbumsGrid,
   [MUSIC_PAGES.artists]: ArtistsGrid,

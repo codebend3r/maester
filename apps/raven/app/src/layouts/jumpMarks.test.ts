@@ -14,7 +14,7 @@ const letters = () => {
   return scale
 }
 
-/** A mark's label at the default text size: 12.8 points (0.8rem), set 1.25 lines tall. */
+// A mark's label at the default text size: 12.8 points (0.8rem), set 1.25 lines tall.
 const LABEL = 16
 
 describe('fitJumpMarks', () => {

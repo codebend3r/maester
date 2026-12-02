@@ -33,7 +33,7 @@ type TestPlayerProps = {
   homeTo?: PlayerTitle['homeTo']
 }
 
-/** A host as the web's is: new services on every render, the player only once they are in the store. */
+// A host as the web's is: new services on every render, the player only once they are in the store.
 const TestPlayer = ({
   media,
   backTo,
@@ -111,7 +111,7 @@ const press = (key: string) => fireEvent.keyDown(window, { key })
 
 type TimeToProps = { video: HTMLVideoElement; time: number }
 
-/** Moves the video to `time`, as playback reaching it would. */
+// Moves the video to `time`, as playback reaching it would.
 const timeTo = ({ video, time }: TimeToProps) => {
   video.currentTime = time
   fireEvent(video, new Event('timeupdate'))
@@ -661,7 +661,7 @@ describe('the player controls', () => {
 
     type PlayMarkedProps = { next?: PlayerTitle['next'] }
 
-    /** A video with an intro at 0:40 to 1:40 and credits from 5500 s to 5700 s, a scene after them. */
+    // A video with an intro at 0:40 to 1:40 and credits from 5500 s to 5700 s, a scene after them.
     const playMarked = ({ next = null }: PlayMarkedProps = {}) => {
       const { container } = renderWithProviders({
         ui: (

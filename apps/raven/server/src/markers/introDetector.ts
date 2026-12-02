@@ -11,10 +11,10 @@ import {
 } from '@/markers/seasonListen'
 import { type FoundRun, matchSeason, snapBoundary } from '@/markers/seasonMatch'
 
-/** An intro runs this long at most; anything longer is a recap or a shared scene. */
+// An intro runs this long at most; anything longer is a recap or a shared scene.
 const INTRO_BOUNDS = { min: 15, max: 130 } as const
 
-/** The first pass listens to the first quarter, or 10 minutes, whichever is shorter. */
+// The first pass listens to the first quarter, or 10 minutes, whichever is shorter.
 const headSeconds = (duration: number): number => Math.min(duration * 0.25, 600)
 
 /**
@@ -72,7 +72,7 @@ type SecondPassProps = {
   input: Omit<SeasonDetectorInput, 'only'>
 }
 
-/** Hears each missing episode over the wider window and matches the season again, keeping only what that finds for them. */
+// Hears each missing episode over the wider window and matches the season again, keeping only what that finds for them.
 const secondPass = async ({ first, found, missing, input }: SecondPassProps) => {
   const wide = await hearSeason({
     ...input,
@@ -95,7 +95,7 @@ const secondPass = async ({ first, found, missing, input }: SecondPassProps) => 
 
 type IntroMarkerProps = PlacedRun
 
-/** The intro as a marker, both ends placed. */
+// The intro as a marker, both ends placed.
 const introMarker = ({ run, file }: IntroMarkerProps): Marker => ({
   kind: MARKER_KINDS.intro,
   start: snapBoundary({ time: run.start, chapterStarts: file.chapterStarts }),

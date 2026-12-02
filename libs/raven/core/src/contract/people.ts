@@ -12,12 +12,12 @@ import {
   literal,
 } from '@/schema'
 
-/** What TMDB says of a person; every field is null when it has nothing. */
+// What TMDB says of a person; every field is null when it has nothing.
 export const isPersonProfile = object({
   imdbId: nullable(isString),
-  /** `YYYY-MM-DD`. */
+  // `YYYY-MM-DD`.
   birthday: nullable(isString),
-  /** `YYYY-MM-DD`. */
+  // `YYYY-MM-DD`.
   deathday: nullable(isString),
   placeOfBirth: nullable(isString),
   biography: nullable(isString),
@@ -26,7 +26,7 @@ export const isPersonProfile = object({
 
 export type PersonProfile = Infer<typeof isPersonProfile>
 
-/** The kind of work a credit is: TMDB's departments, folded to the ones a filmography tabs by. */
+// The kind of work a credit is: TMDB's departments, folded to the ones a filmography tabs by.
 export const isFilmographyDepartment = oneOf([
   'acting',
   'directing',
@@ -37,27 +37,27 @@ export const isFilmographyDepartment = oneOf([
 
 export type FilmographyDepartment = Infer<typeof isFilmographyDepartment>
 
-/** One part a person played in a title; a title can hold several. */
+// One part a person played in a title; a title can hold several.
 export const isFilmographyCredit = object({
   department: isFilmographyDepartment,
   role: nullable(isString),
-  /** How many episodes of a show the credit covers, when TMDB says. */
+  // How many episodes of a show the credit covers, when TMDB says.
   episodes: nullable(isNumber),
-  /** Whether they appear as themselves, as on a talk show. */
+  // Whether they appear as themselves, as on a talk show.
   isSelf: isBoolean,
 })
 
 export type FilmographyCredit = Infer<typeof isFilmographyCredit>
 
-/** A movie or show a person is credited on in TMDB, and the item in raven when it holds one. */
+// A movie or show a person is credited on in TMDB, and the item in raven when it holds one.
 export const isFilmographyEntry = object({
   type: isMatchItemType,
   tmdbId: isString,
   title: isString,
   year: nullable(isNumber),
-  /** `YYYY-MM-DD`, or the part TMDB knows. */
+  // `YYYY-MM-DD`, or the part TMDB knows.
   released: nullable(isString),
-  /** TMDB's poster path, served through `/api/images/poster`. */
+  // TMDB's poster path, served through `/api/images/poster`.
   poster: nullable(isString),
   credits: listOf(isFilmographyCredit),
   item: nullable(isItemSummary),
@@ -88,7 +88,7 @@ export const isPersonFilmography = union(
 
 export type PersonFilmography = Infer<typeof isPersonFilmography>
 
-/** A person's page: who they are, and everything in raven they are credited on. */
+// A person's page: who they are, and everything in raven they are credited on.
 export const isPersonDetails = object({
   id: isNumber,
   tmdbId: isString,
@@ -96,13 +96,13 @@ export const isPersonDetails = object({
   photoVersion: nullable(isString),
   profile: nullable(isPersonProfile),
   filmography: isPersonFilmography,
-  /** Movies and shows on disk, newest first. */
+  // Movies and shows on disk, newest first.
   credits: listOf(object({ item: isItemSummary, job: isCreditJob, role: nullable(isString) })),
 })
 
 export type PersonDetails = Infer<typeof isPersonDetails>
 
-/** A person whose name a search matched, and how many movies and shows in raven the caller may see they are credited on. */
+// A person whose name a search matched, and how many movies and shows in raven the caller may see they are credited on.
 export const isPersonMatch = object({
   id: isNumber,
   name: isString,

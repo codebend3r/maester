@@ -25,7 +25,7 @@ import {
 import { isWindows, project } from '@/build/context'
 import { isCleanupMode } from '@/test/cleanupModes'
 
-/** Options this file sets that the wrapper does not name: the audio output, and mpv's silent one. */
+// Options this file sets that the wrapper does not name: the audio output, and mpv's silent one.
 const TEST_AUDIO_OUTPUTS = { null: 'null' } as const
 
 const directory = await mkdtemp(resolve(tmpdir(), 'raven-mpv-native-'))
@@ -422,7 +422,7 @@ test('an audio surface plays sound alone: no video track is picked, and nothing 
 const METER_GRAPH =
   'astats=metadata=1:reset=1:measure_perchannel=none:measure_overall=RMS_level+Peak_level,' +
   'aspectralstats=win_size=1024:measure=centroid'
-/** The keys the meter's frame metadata carries: the overall RMS level and the first channel's centroid. */
+// The keys the meter's frame metadata carries: the overall RMS level and the first channel's centroid.
 const METER_FIELDS = {
   rms: 'lavfi.astats.Overall.RMS_level',
   centroid: 'lavfi.aspectralstats.1.centroid',
@@ -432,7 +432,7 @@ const METER_KEYS = Object.values(METER_FIELDS)
 
 type MeteredProps = { player: Mpv; remaining?: number }
 
-/** What the meter measured once it has measured a frame; it is unavailable until the file opens. */
+// What the meter measured once it has measured a frame; it is unavailable until the file opens.
 const metered = async ({ player, remaining = 100 }: MeteredProps) => {
   const metadata = await player.read({ name: MPV_PROPERTIES.afMeter }).catch(() => null)
   if (metadata !== null && METER_KEYS.every((key) => Object.hasOwn(metadata, key))) return metadata

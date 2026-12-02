@@ -30,24 +30,24 @@ export const SCAN_STATES = {
 
 export const isScanState = oneOf(Object.values(SCAN_STATES))
 
-/** Which scan the status is of: one that reads every file, or one that takes in what is new. */
+// Which scan the status is of: one that reads every file, or one that takes in what is new.
 export const SCAN_KINDS = { full: 'full', quick: 'quick' } as const
 
 export const isScanKind = oneOf(Object.values(SCAN_KINDS))
 
 export const isScanStatus = object({
   state: isScanState,
-  /** The scan under way, or the last one to run; a quick scan takes in new, renamed and deleted files. */
+  // The scan under way, or the last one to run; a quick scan takes in new, renamed and deleted files.
   kind: isScanKind,
   /**
    * Video files found under the library's paths: climbing while the walk
    * looks, as a big share takes minutes, then all of them.
    */
   found: isNumber,
-  /** Files already indexed: unchanged ones count straight away, new and changed ones once probed. */
+  // Files already indexed: unchanged ones count straight away, new and changed ones once probed.
   processed: isNumber,
   startedAt: nullable(isString),
-  /** When the last full scan finished, kept across restarts; null before any. */
+  // When the last full scan finished, kept across restarts; null before any.
   finishedAt: nullable(isString),
   /**
    * When the last quick scan finished, kept across restarts; null before
@@ -55,13 +55,13 @@ export const isScanStatus = object({
    * reading the files it knows, and leaves the full scan's time alone.
    */
   quickScannedAt: nullable(isString),
-  /** The last full scan's failure, cleared when the next scan starts. */
+  // The last full scan's failure, cleared when the next scan starts.
   error: nullable(isString),
 })
 
 export type ScanStatus = Infer<typeof isScanStatus>
 
-/** Whether a scan is under way: walking, indexing or matching. */
+// Whether a scan is under way: walking, indexing or matching.
 export const isScanning = (scan: ScanStatus): boolean => scan.state !== SCAN_STATES.idle
 
 export const LIBRARY_VIEWS = {
@@ -76,7 +76,7 @@ export const isLibraryView = oneOf(Object.values(LIBRARY_VIEWS))
 
 export type LibraryView = Infer<typeof isLibraryView>
 
-/** What a library's page lists: its files, its shows with the files no show was found for after, or its albums. */
+// What a library's page lists: its files, its shows with the files no show was found for after, or its albums.
 export const LIBRARY_LISTINGS = { media: 'media', shows: 'shows', albums: 'albums' } as const
 
 export type LibraryListing = (typeof LIBRARY_LISTINGS)[keyof typeof LIBRARY_LISTINGS]
@@ -136,7 +136,7 @@ export const isLibraryIconName = oneOf(Object.values(LIBRARY_ICON_NAMES))
 
 export type LibraryIconName = Infer<typeof isLibraryIconName>
 
-/** `match` buckets a matched library, of movies or shows, by how far matching got. */
+// `match` buckets a matched library, of movies or shows, by how far matching got.
 export const MEDIA_GROUPINGS = {
   match: 'match',
   resolution: 'resolution',
@@ -170,57 +170,57 @@ export const isFolderLayout = oneOf(Object.values(FOLDER_LAYOUTS))
 
 export type FolderLayout = Infer<typeof isFolderLayout>
 
-/** What a library path turned out to be on its last full scan. */
+// What a library path turned out to be on its last full scan.
 export const PATH_LAYOUTS = { flat: 'flat', lettered: 'lettered', grouped: 'grouped' } as const
 
 export const isPathLayout = oneOf(Object.values(PATH_LAYOUTS))
 
 export type PathLayout = Infer<typeof isPathLayout>
 
-/** One library path, how it was read, and how many group folders it holds. */
+// One library path, how it was read, and how many group folders it holds.
 export const isLibraryPathLayout = object({
   path: isString,
-  /** null until a full scan has read the path. */
+  // null until a full scan has read the path.
   layout: nullable(isPathLayout),
   groups: isNumber,
 })
 
 export type LibraryPathLayout = Infer<typeof isLibraryPathLayout>
 
-/** A whole percentage from 1 to 100. */
+// A whole percentage from 1 to 100.
 export const isWatchedPercent = wholeNumberIn({ min: 1, max: 100 })
 
-/** How a library behaves, each one set per library. */
+// How a library behaves, each one set per library.
 export const isLibrarySettings = object({
-  /** Remember where each video stopped and resume there. Off keeps saved spots without using them. */
+  // Remember where each video stopped and resume there. Off keeps saved spots without using them.
   saveProgress: isBoolean,
-  /** Let home's hero show its titles, the newest releases and the admin's picks alike. */
+  // Let home's hero show its titles, the newest releases and the admin's picks alike.
   inHero: isBoolean,
-  /** The order its videos are listed in. */
+  // The order its videos are listed in.
   sort: isMediaSort,
-  /** How its videos are laid out: cards, a table, tiles, or cards in groups. */
+  // How its videos are laid out: cards, a table, tiles, or cards in groups.
   view: isLibraryView,
-  /** What the grouped view buckets videos by. */
+  // What the grouped view buckets videos by.
   groupBy: isMediaGroupBy,
-  /** How far into a video, as a whole percentage, a play must get for it to count as watched. */
+  // How far into a video, as a whole percentage, a play must get for it to count as watched.
   watchedPercent: isWatchedPercent,
-  /** What the library holds: movies, TV shows, anime movies or shows, sporting events, YouTube videos, or anything else. */
+  // What the library holds: movies, TV shows, anime movies or shows, sporting events, YouTube videos, or anything else.
   kind: isLibraryKind,
-  /** Whose score its cards show and its rating sorts use; TMDB's stands in where that source has none. */
+  // Whose score its cards show and its rating sorts use; TMDB's stands in where that source has none.
   ratingsSource: isRatingSource,
-  /** Watch the folders and take in videos added, removed, renamed or replaced there as it happens. */
+  // Watch the folders and take in videos added, removed, renamed or replaced there as it happens.
   autoRefresh: isBoolean,
-  /** Private, whatever its type: its videos stay hidden until the server's PIN is entered. */
+  // Private, whatever its type: its videos stay hidden until the server's PIN is entered.
   locked: isBoolean,
-  /** Read letter and group folders as holding the titles (`auto`), or every top folder as one title (`flat`). */
+  // Read letter and group folders as holding the titles (`auto`), or every top folder as one title (`flat`).
   folderLayout: isFolderLayout,
-  /** The icon it wears in the side menu, on its page and on Libraries; null wears its type's. */
+  // The icon it wears in the side menu, on its page and on Libraries; null wears its type's.
   icon: nullable(isLibraryIconName),
 })
 
 export type LibrarySettings = Infer<typeof isLibrarySettings>
 
-/** Some of a library's settings, each a value it takes, and nothing else. */
+// Some of a library's settings, each a value it takes, and nothing else.
 export const isLibrarySettingsChange = exactPartial(isLibrarySettings.shape)
 
 /**
@@ -236,12 +236,12 @@ export const isLibraryViewChange = exactPartial({
 
 export type LibraryViewChange = Infer<typeof isLibraryViewChange>
 
-/** `PUT /api/libraries/:id/hero`: whether the library's titles may show in home's hero. */
+// `PUT /api/libraries/:id/hero`: whether the library's titles may show in home's hero.
 export const isLibraryHeroChange = object({ inHero: isLibrarySettings.shape.inHero })
 
 export type LibraryHeroChange = Infer<typeof isLibraryHeroChange>
 
-/** `PUT /api/libraries/order`: every library's id, once each, in the order they should list. */
+// `PUT /api/libraries/order`: every library's id, once each, in the order they should list.
 export const isLibraryOrder = object({ ids: listOf(isNumber) })
 
 export type LibraryOrder = Infer<typeof isLibraryOrder>
@@ -301,23 +301,23 @@ export const isLibrary = object({
    * while the admin lock holds: only the admin sees where files live.
    */
   paths: isStringArray,
-  /** How each path was read on its last full scan, in path order. None while the library is locked to this browser or the admin lock holds. */
+  // How each path was read on its last full scan, in path order. None while the library is locked to this browser or the admin lock holds.
   layouts: listOf(isLibraryPathLayout),
   itemCount: isNumber,
-  /** Files no movie or show was found for; 0 in a library that is not matched. */
+  // Files no movie or show was found for; 0 in a library that is not matched.
   unmatchedCount: isNumber,
   createdAt: isString,
-  /** While the library is locked to this browser, a failure says only that there was one. */
+  // While the library is locked to this browser, a failure says only that there was one.
   scan: isScanStatus,
   settings: isLibrarySettings,
-  /** null when no video has a picture yet, or while the library is locked to this browser. */
+  // null when no video has a picture yet, or while the library is locked to this browser.
   backdrop: nullable(isLibraryBackdrop),
   ratingsRefresh: isRatingsRefresh,
 })
 
 export type Library = Infer<typeof isLibrary>
 
-/** Whether a library's missing ratings are being fetched, or are waiting to be. */
+// Whether a library's missing ratings are being fetched, or are waiting to be.
 export const isRefreshingRatings = (library: Library): boolean =>
   library.ratingsRefresh.state !== 'idle'
 
@@ -336,13 +336,13 @@ export const isLibraryCounts = object({
   sagas: isNumber,
   duplicates: isNumber,
   finished: isNumber,
-  /** Titles with a Dolby Vision profile 5 file; absent from an older server, whose tab stays hidden. */
+  // Titles with a Dolby Vision profile 5 file; absent from an older server, whose tab stays hidden.
   dolbyVisionOnly: optional(isNumber),
-  /** A music library's albums; absent for any other library and from an older server, whose tab shows no count. */
+  // A music library's albums; absent for any other library and from an older server, whose tab shows no count.
   albums: optional(isNumber),
-  /** A music library's album artists, as its Artists tab lists them; absent as `albums` is. */
+  // A music library's album artists, as its Artists tab lists them; absent as `albums` is.
   artists: optional(isNumber),
-  /** A music library's albums no MusicBrainz release was found for; absent as `albums` is. */
+  // A music library's albums no MusicBrainz release was found for; absent as `albums` is.
   unmatchedAlbums: optional(isNumber),
 })
 

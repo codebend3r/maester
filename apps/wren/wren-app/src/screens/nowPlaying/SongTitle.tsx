@@ -28,7 +28,7 @@ type SongProps = { playing: Playing }
 
 type ArtistLinkProps = SongProps & { style: StyleProp<TextStyle> }
 
-/** The song's artists, a link to the first one's page when it is known. */
+// The song's artists, a link to the first one's page when it is known.
 function ArtistLink({ playing, style }: ArtistLinkProps) {
   const { openArtist } = playing
   return (
@@ -45,7 +45,7 @@ function ArtistLink({ playing, style }: ArtistLinkProps) {
   )
 }
 
-/** What went wrong playing, said under the song while it stands. */
+// What went wrong playing, said under the song while it stands.
 function PlayError({ playing }: SongProps) {
   const styles = useStyles()
   return (
@@ -57,19 +57,19 @@ function PlayError({ playing }: SongProps) {
   )
 }
 
-/** The format and quality of what is playing, as chips under the song once its source is made. */
+// The format and quality of what is playing, as chips under the song once its source is made.
 function Quality({ playing }: SongProps) {
   return playing.quality !== null && <QualityChips quality={playing.quality} />
 }
 
-/** How the song's lines are set: large under the cover, or small beside a small one. */
+// How the song's lines are set: large under the cover, or small beside a small one.
 const SONG_VARIANTS = { large: 'large', compact: 'compact' } as const
 
 type SongVariant = (typeof SONG_VARIANTS)[keyof typeof SONG_VARIANTS]
 
 type SongLinesProps = SongProps & { variant: SongVariant }
 
-/** The song in words: its title, its artists, what it plays as and what went wrong playing it. */
+// The song in words: its title, its artists, what it plays as and what went wrong playing it.
 function SongLines({ playing, variant }: SongLinesProps) {
   const styles = useStyles()
   const lines = {
@@ -122,7 +122,7 @@ export function SongTitle({ playing, like, onAddToPlaylist }: SongTitleProps) {
   )
 }
 
-/** Lyrics' and Up next's head: a small cover beside the song's title and artists. */
+// Lyrics' and Up next's head: a small cover beside the song's title and artists.
 export function CompactSong({ playing }: SongProps) {
   const styles = useStyles()
   return (

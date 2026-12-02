@@ -13,16 +13,16 @@ import {
   outcomeOfStatus,
 } from '@/scrobbling/scrobbler'
 
-/** ListenBrainz's routes for checking a token and submitting listens. */
+// ListenBrainz's routes for checking a token and submitting listens.
 export const LISTENBRAINZ_ROUTES = {
   validate: '/1/validate-token',
   submit: '/1/submit-listens',
 } as const
 
-/** What one submission is: a listen that has finished, not one playing now. */
+// What one submission is: a listen that has finished, not one playing now.
 const LISTEN_TYPES = { single: 'single' } as const
 
-/** ListenBrainz's `Authorization` scheme for a user token. */
+// ListenBrainz's `Authorization` scheme for a user token.
 const TOKEN_SCHEME = 'Token'
 
 type ListenBrainzScrobblerValidateProps = { token: string }
@@ -38,7 +38,7 @@ const headersOf = ({ token }: HeadersOfProps): Record<string, string> => ({
   [HEADERS.userAgent]: RAVEN_USER_AGENT,
 })
 
-/** The submission ListenBrainz takes for `listen`, its ids only where the tags gave them. */
+// The submission ListenBrainz takes for `listen`, its ids only where the tags gave them.
 const submissionOf = (listen: Listen) => ({
   listen_type: LISTEN_TYPES.single,
   payload: [

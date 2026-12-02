@@ -36,7 +36,7 @@ import {
 import { type Edit, editAll, editKey } from '@/query/optimistic'
 import { queryKeys } from '@/query/queryClient'
 
-/*
+/**
  * What each change looks like in the cache before the server answers, named
  * for the change, as `invalidate.ts` names what is read again after it. Each
  * update hands back the very same data where it changes nothing, so a query
@@ -49,7 +49,7 @@ type MapWhereProps<T> = {
   change: (item: T) => T
 }
 
-/** `items` with `change` made to each one `matches`, or the very same list where none does. */
+// `items` with `change` made to each one `matches`, or the very same list where none does.
 const mapWhere = <T>({ items, matches, change }: MapWhereProps<T>): T[] => {
   if (!items.some(matches)) return items
   return items.map((item) => (matches(item) ? change(item) : item))
@@ -60,7 +60,7 @@ type KeepWhereProps<T> = {
   keeps: (item: T) => boolean
 }
 
-/** `items` that `keeps` keeps, or the very same list where it keeps them all. */
+// `items` that `keeps` keeps, or the very same list where it keeps them all.
 const keepWhere = <T>({ items, keeps }: KeepWhereProps<T>): T[] => {
   const kept = items.filter(keeps)
   return kept.length === items.length ? items : kept
@@ -71,13 +71,13 @@ type WithoutEntryProps = {
   id: number
 }
 
-/** Poster entries without video `id`'s. */
+// Poster entries without video `id`'s.
 export const withoutEntry = ({ entries, id }: WithoutEntryProps): PosterEntry[] =>
   entries.filter((entry) => entry.media.id !== id)
 
 type WithoutIdProps<T> = { items: T[]; id: number }
 
-/** `items` without the one whose `id` is `id`, or the very same list where none is. */
+// `items` without the one whose `id` is `id`, or the very same list where none is.
 const withoutId = <T extends { id: number }>({ items, id }: WithoutIdProps<T>): T[] =>
   keepWhere({ items, keeps: (item) => item.id !== id })
 
@@ -105,18 +105,18 @@ export const itemFavouriteEdits = ({ item, favourite }: ItemFavouriteEditsProps)
 
 type VideoPlacesProps = {
   media: MediaItem
-  /** Whether a file is one the change reaches and still differs from it. */
+  // Whether a file is one the change reaches and still differs from it.
   matches: (item: MediaItem) => boolean
   change: (item: MediaItem) => MediaItem
-  /** What In progress, a library's and home's, does with the video. */
+  // What In progress, a library's and home's, does with the video.
   inProgress: (entries: PosterEntry[]) => PosterEntry[]
-  /** What the favourites, across libraries and the library's own, do with it. */
+  // What the favourites, across libraries and the library's own, do with it.
   favourites: (entries: PosterEntry[]) => PosterEntry[]
 }
 
 type MarkEntriesProps = Pick<VideoPlacesProps, 'matches' | 'change'>
 
-/** Entries (posters, history, a card's files) with `change` made to the video of each one `matches`. */
+// Entries (posters, history, a card's files) with `change` made to the video of each one `matches`.
 const markEntriesWith =
   ({ matches, change }: MarkEntriesProps) =>
   <T extends { media: MediaItem }>(entries: T[]): T[] =>
@@ -318,7 +318,7 @@ type MarkFileProps = {
   watched: boolean
 }
 
-/** An episode's file marked as the episode was, and no longer holding a spot. */
+// An episode's file marked as the episode was, and no longer holding a spot.
 const markFile = ({ file, watched }: MarkFileProps): MediaItem | null =>
   file === null ? null : { ...file, watched, position: 0 }
 
@@ -332,7 +332,7 @@ const markEpisode = ({ child, watched }: MarkEpisodeProps): ItemChild => {
   return { ...child, watched, primary: markFile({ file: child.primary, watched }) }
 }
 
-/** A season's episodes, and the file each plays, marked as the season was. */
+// A season's episodes, and the file each plays, marked as the season was.
 const markEpisodes = ({ details, watched }: MarkEpisodesProps): ItemDetails => {
   const children = mapWhere<ItemChild>({
     items: details.children,
@@ -349,7 +349,7 @@ type CountedProps = {
   watched: boolean
 }
 
-/** How many of a season's episodes count as watched once it is marked. */
+// How many of a season's episodes count as watched once it is marked.
 const countedOf = ({ episodeCount, watched }: CountedProps): number => (watched ? episodeCount : 0)
 
 type MarkSeasonsProps = {
@@ -380,7 +380,7 @@ const markSeasons = ({ details, watched, seasonId }: MarkSeasonsProps): ItemDeta
 
 type NextEditProps = { showId: number; first: ItemChild | undefined; watched: boolean }
 
-/** The episode a show plays next: none once all is watched, the first again once none is. */
+// The episode a show plays next: none once all is watched, the first again once none is.
 const nextEdit = ({ showId, first, watched }: NextEditProps): Edit =>
   editKey<MediaItem | null>({
     queryKey: queryKeys.nextEpisode(showId),
@@ -484,7 +484,7 @@ type LibrarySettingsEditsProps = {
   change: Partial<LibrarySettings>
 }
 
-/** A library's settings changed: on its own page, and in the libraries list the side menu reads. */
+// A library's settings changed: on its own page, and in the libraries list the side menu reads.
 export const librarySettingsEdits = ({ libraryId, change }: LibrarySettingsEditsProps): Edit[] => {
   const settle = (library: Library): Library => ({
     ...library,
@@ -505,9 +505,9 @@ export const librarySettingsEdits = ({ libraryId, change }: LibrarySettingsEdits
 }
 
 type MarkedEditsProps = {
-  /** The album's or artist's page. */
+  // The album's or artist's page.
   detailsKey: QueryKey
-  /** The favourite albums or artists. */
+  // The favourite albums or artists.
   listKey: QueryKey
   id: number
   favourite: boolean
@@ -537,7 +537,7 @@ const markedEdits = <Details extends { isFavourite: boolean }, Listed extends { 
 
 type AlbumFavouriteEditsProps = { albumId: number; favourite: boolean }
 
-/** An album marked or unmarked as a favourite: its page, and the favourite albums. */
+// An album marked or unmarked as a favourite: its page, and the favourite albums.
 export const albumFavouriteEdits = ({ albumId, favourite }: AlbumFavouriteEditsProps): Edit[] =>
   markedEdits<AlbumDetails, AlbumSummary>({
     detailsKey: queryKeys.album(albumId),
@@ -548,7 +548,7 @@ export const albumFavouriteEdits = ({ albumId, favourite }: AlbumFavouriteEditsP
 
 type ArtistFavouriteEditsProps = { artistId: number; favourite: boolean }
 
-/** An artist marked or unmarked as a favourite: their page, and the favourite artists. */
+// An artist marked or unmarked as a favourite: their page, and the favourite artists.
 export const artistFavouriteEdits = ({ artistId, favourite }: ArtistFavouriteEditsProps): Edit[] =>
   markedEdits<ArtistDetails, Artist>({
     detailsKey: queryKeys.artist(artistId),
@@ -562,7 +562,7 @@ type PlaylistLineEditProps = {
   change: (playlist: PlaylistSummary) => PlaylistSummary
 }
 
-/** The playlist `id`'s line in the list of the account's playlists, with `change` made to it. */
+// The playlist `id`'s line in the list of the account's playlists, with `change` made to it.
 const playlistLineEdit = ({ id, change }: PlaylistLineEditProps): Edit =>
   editKey<PlaylistSummary[]>({
     queryKey: queryKeys.playlistList,
@@ -570,13 +570,13 @@ const playlistLineEdit = ({ id, change }: PlaylistLineEditProps): Edit =>
       mapWhere({ items: playlists, matches: (playlist) => playlist.id === id, change }),
   })
 
-/** How long `tracks` play together, a track of unknown length counting none. */
+// How long `tracks` play together, a track of unknown length counting none.
 const durationOf = (tracks: readonly Track[]): number =>
   tracks.reduce((total, track) => total + (track.duration ?? 0), 0)
 
 type PlaylistRenameEditsProps = { id: number; name: string }
 
-/** A playlist renamed: its page, and the list of the account's playlists. */
+// A playlist renamed: its page, and the list of the account's playlists.
 export const playlistRenameEdits = ({ id, name }: PlaylistRenameEditsProps): Edit[] => {
   const rename = (playlist: PlaylistSummary): PlaylistSummary =>
     playlist.name === name ? playlist : { ...playlist, name }
@@ -645,7 +645,7 @@ export const playlistAppendEdits = ({ id, tracks }: PlaylistAppendEditsProps): E
 
 type PlaylistDeleteEditsProps = { id: number }
 
-/** A playlist deleted: the list of playlists, which it leaves. Its page goes once the server agrees. */
+// A playlist deleted: the list of playlists, which it leaves. Its page goes once the server agrees.
 export const playlistDeleteEdits = ({ id }: PlaylistDeleteEditsProps): Edit[] => [
   editKey<PlaylistSummary[]>({
     queryKey: queryKeys.playlistList,
@@ -653,7 +653,7 @@ export const playlistDeleteEdits = ({ id }: PlaylistDeleteEditsProps): Edit[] =>
   }),
 ]
 
-/** A title put in home's hero or taken out: the admin's picks. The hero itself follows once read again. */
+// A title put in home's hero or taken out: the admin's picks. The hero itself follows once read again.
 export const heroPickEdits = ({ itemId, isShown }: HeroPickChange): Edit[] => [
   editKey<HeroPicks>({
     queryKey: queryKeys.heroPicks,
@@ -669,7 +669,7 @@ export const heroPickEdits = ({ itemId, isShown }: HeroPickChange): Edit[] => [
 
 type MemberStatusEditsProps = { userId: string; id: string; change: MemberStatusChange }
 
-/** An account approved, revoked or suspended by the owner `userId`: its row moves to its new tab. */
+// An account approved, revoked or suspended by the owner `userId`: its row moves to its new tab.
 export const memberStatusEdits = ({ userId, id, change }: MemberStatusEditsProps): Edit[] => [
   editKey<Account[]>({
     queryKey: queryKeys.members(userId),

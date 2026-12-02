@@ -21,7 +21,7 @@ import { SettingsRepository } from '@/settings/settingsRepository'
 
 type Grouped = { primaries: EpisodeFile[]; extras: { at: number; file: EpisodeFile }[] }
 
-/** Each episode's first file, its biggest picture, and the other versions beside it by episode position. */
+// Each episode's first file, its biggest picture, and the other versions beside it by episode position.
 const byEpisode = (files: readonly EpisodeFile[]): Grouped => {
   const firstOf = files.map((file) => files.findIndex(({ episode }) => episode === file.episode))
   const primaries = files.filter((_file, index) => firstOf[index] === index)
@@ -34,11 +34,11 @@ const byEpisode = (files: readonly EpisodeFile[]): Grouped => {
 }
 
 type RunJobProps<File extends { id: number }> = {
-  /** What the job is, for the log. */
+  // What the job is, for the log.
   label: string
   signal: AbortSignal
   isManual?: boolean
-  /** The job's files, read once playback has given way, so they are current. */
+  // The job's files, read once playback has given way, so they are current.
   load: () => readonly File[]
   detect: (files: readonly File[]) => Promise<FoundMarkers>
 }
@@ -85,7 +85,7 @@ export class MarkerDetection implements OnApplicationBootstrap, OnModuleDestroy 
     this.isStopping = true
   }
 
-  /** Explicit detection retries this library, without changing the automatic detection preference. */
+  // Explicit detection retries this library, without changing the automatic detection preference.
   scanLibrary(libraryId: number): boolean {
     if (this.scans.isStopped || !this.config.markerDetection) return false
     this.jobs.requestLibrary(libraryId)
@@ -152,7 +152,7 @@ export class MarkerDetection implements OnApplicationBootstrap, OnModuleDestroy 
       },
     }
   }
-  /** One job: wait for playback, detect, and mark every file done or failed; a job that throws fails all its files. */
+  // One job: wait for playback, detect, and mark every file done or failed; a job that throws fails all its files.
   private async runJob<File extends { id: number }>({
     label,
     load,
@@ -174,7 +174,7 @@ export class MarkerDetection implements OnApplicationBootstrap, OnModuleDestroy 
     }
   }
 
-  /** A film's credits by its crawl, unless its chapters or an admin already name them. */
+  // A film's credits by its crawl, unless its chapters or an admin already name them.
   private async detectFilm({ film, signal }: DetectFilmProps): Promise<FoundMarkers> {
     const shouldLook = this.jobs.wouldTake({
       id: film.id,

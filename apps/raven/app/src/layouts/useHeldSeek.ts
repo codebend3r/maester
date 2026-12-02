@@ -7,7 +7,7 @@ import { heldSeekOf } from '@/layouts/remoteKeys'
 
 type UseHeldSeekProps = {
   transport: Transport | null
-  /** Whether left and right seek now (`isSeekingWith`), read as each held key goes down. */
+  // Whether left and right seek now (`isSeekingWith`), read as each held key goes down.
   isSeeking: () => boolean
 }
 

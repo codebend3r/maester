@@ -19,7 +19,7 @@ type PlaylistEntryProps = {
   onPlayFrom: (index: number) => void
 }
 
-/** A track of a playlist, pressed to play the playlist from it. */
+// A track of a playlist, pressed to play the playlist from it.
 const PlaylistEntry = ({ track, isPlaying, onPlayFrom }: PlaylistEntryProps) => {
   const music = useMusicStyles()
   return (
@@ -38,7 +38,7 @@ const PlaylistEntry = ({ track, isPlaying, onPlayFrom }: PlaylistEntryProps) => 
   )
 }
 
-/** Whether a playlist holds any tracks to list. */
+// Whether a playlist holds any tracks to list.
 const PLAYLIST_FILLS = { empty: 'empty', filled: 'filled' } as const
 
 type PlaylistFill = (typeof PLAYLIST_FILLS)[keyof typeof PLAYLIST_FILLS]
@@ -50,7 +50,7 @@ type PlaylistTracksProps = Pick<PlaylistLayoutProps, 'name' | 'tracks' | 'playin
 
 type EmptyTracksProps = PlaylistTracksProps
 
-/** A word that the playlist holds nothing yet. */
+// A word that the playlist holds nothing yet.
 const EmptyTracks = ({ name }: EmptyTracksProps) => {
   const music = useMusicStyles()
   return <Text style={music.line}>{MUSIC_COPY.emptyPlaylist(name)}</Text>
@@ -58,7 +58,7 @@ const EmptyTracks = ({ name }: EmptyTracksProps) => {
 
 type TrackBandProps = PlaylistTracksProps
 
-/** The playlist's tracks in a band of their own. */
+// The playlist's tracks in a band of their own.
 const TrackBand = ({ tracks, playingId, onPlayFrom }: TrackBandProps) => {
   const music = useMusicStyles()
   return (
@@ -77,7 +77,7 @@ const TrackBand = ({ tracks, playingId, onPlayFrom }: TrackBandProps) => {
   )
 }
 
-/** What stands below the actions: the tracks, or a word that there are none. */
+// What stands below the actions: the tracks, or a word that there are none.
 const PLAYLIST_TRACKS = {
   [PLAYLIST_FILLS.empty]: EmptyTracks,
   [PLAYLIST_FILLS.filled]: TrackBand,
@@ -133,5 +133,5 @@ export const PlaylistLayout = ({
   )
 }
 
-/** A TV makes no playlist: naming one is the touch screens' and the web's. */
+// A TV makes no playlist: naming one is the touch screens' and the web's.
 export const NewPlaylistButton = () => null

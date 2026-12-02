@@ -24,7 +24,7 @@ export const shuffled = <T>({ items, roll = Math.random }: ShuffledProps<T>): T[
 
 type ShuffleChoicesProps = { shows: readonly ShowEntry[]; files: readonly MediaItem[] }
 
-/** What a library's Shuffle deals from: each show's next episode, then every file it lists. */
+// What a library's Shuffle deals from: each show's next episode, then every file it lists.
 export const shuffleChoices = ({ shows, files }: ShuffleChoicesProps): MediaItem[] => [
   ...shows.flatMap((entry) => entry.next ?? []),
   ...files,

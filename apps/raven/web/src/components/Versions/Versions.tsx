@@ -16,10 +16,10 @@ import styles from '@/components/Versions/Versions.module.scss'
 
 type FactViewProps = { fact: string }
 
-/** A resolution, codec or range, drawn as its own chip. */
+// A resolution, codec or range, drawn as its own chip.
 const PictureWord = ({ fact }: FactViewProps) => <WordFact fact={fact} />
 
-/** Plain words (the size, an edition, a library) in a chip of their own. */
+// Plain words (the size, an edition, a library) in a chip of their own.
 const WordsFact = ({ fact }: FactViewProps) => <span className={styles.chip}>{fact}</span>
 
 const FACT_VIEWS = {

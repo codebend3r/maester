@@ -40,15 +40,15 @@ type AlertDialogProps = {
   isOpen: boolean
   icon: WrenIconName
   title: string
-  /** What happens, and how to undo it: "You can still stream it whenever raven is reachable." */
+  // What happens, and how to undo it: "You can still stream it whenever raven is reachable."
   body: string
-  /** The destructive action's name: Remove. */
+  // The destructive action's name: Remove.
   confirmLabel: string
   onConfirm: () => void
   onCancel: () => void
 }
 
-/** A centred card asking before something that cannot be undone: Cancel, or the action. */
+// A centred card asking before something that cannot be undone: Cancel, or the action.
 export function AlertDialog({
   isOpen,
   icon,

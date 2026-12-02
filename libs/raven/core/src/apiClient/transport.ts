@@ -33,10 +33,10 @@ export type FetchResponse = {
   text: () => Promise<string>
 }
 
-/** A media origin and the ticket that opens a video on it, which stands in for the cookie. */
+// A media origin and the ticket that opens a video on it, which stands in for the cookie.
 export type MediaAccess = { origin: MediaOrigin; ticket: string }
 
-/** What a media address is built from: an origin's address and the ticket it takes, whatever its kind. */
+// What a media address is built from: an origin's address and the ticket it takes, whatever its kind.
 export type TicketedOrigin = { origin: Pick<MediaOrigin, 'url'>; ticket: string }
 
 export type FetchLike = (url: string, init?: FetchInit) => Promise<FetchResponse>
@@ -51,7 +51,7 @@ type ApiErrorProps = {
 export class ApiError extends Error {
   readonly status: number
   readonly refusal: AuthRefusal | null
-  /** Whether the answer came from in front of a server out of reach (see `isUnreachableAnswer`). */
+  // Whether the answer came from in front of a server out of reach (see `isUnreachableAnswer`).
   readonly isServerUnreachable: boolean
 
   constructor({ status, message, refusal = null, isServerUnreachable = false }: ApiErrorProps) {
@@ -63,16 +63,16 @@ export class ApiError extends Error {
   }
 }
 
-/** HTTP's Locked: what the server answers for a locked library's videos until its PIN is entered. */
+// HTTP's Locked: what the server answers for a locked library's videos until its PIN is entered.
 export const LOCKED_STATUS = HTTP_STATUSES.locked
 
-/** A call refused because what it asked for sits in a locked library. */
+// A call refused because what it asked for sits in a locked library.
 export const isLockedError = (error: unknown): error is ApiError =>
   error instanceof ApiError && error.status === LOCKED_STATUS
 
 type ErrorMessageProps = { body: unknown; fallback: string }
 
-/** Nest's error body carries `message` as a string or, for validation, a list; PostgREST's as a string. */
+// Nest's error body carries `message` as a string or, for validation, a list; PostgREST's as a string.
 export const errorMessage = ({ body, fallback }: ErrorMessageProps): string => {
   if (!isRecord(body)) return fallback
   if (isString(body.message)) return body.message
@@ -80,7 +80,7 @@ export const errorMessage = ({ body, fallback }: ErrorMessageProps): string => {
   return fallback
 }
 
-/** A response's JSON body, or null when it has none or it does not parse. */
+// A response's JSON body, or null when it has none or it does not parse.
 export const readJson = async (response: FetchResponse): Promise<unknown> => {
   try {
     return await response.json()
@@ -91,7 +91,7 @@ export const readJson = async (response: FetchResponse): Promise<unknown> => {
 
 export type Transport = ReturnType<typeof createTransport>
 
-/** A route's placeholders' values, which a route with none leaves out. */
+// A route's placeholders' values, which a route with none leaves out.
 type RouteParams<P extends string> = [PathParamName<P>] extends [never]
   ? { params?: undefined }
   : { params: PathParams<P> }
@@ -125,7 +125,7 @@ export const createTransport = ({ baseUrl, fetch, accessToken }: CreateTransport
   const rootOf = (): string =>
     (typeof baseUrl === 'function' ? baseUrl() : baseUrl).replace(/(?<!\/)\/+$/, '')
   const url = (path: string): string => `${rootOf()}${path}`
-  /** Whether the API is the page's own `/api`, under no origin, rather than another server's. */
+  // Whether the API is the page's own `/api`, under no origin, rather than another server's.
   const isOwnSite = (): boolean => rootOf() === ''
 
   type MediaUrlProps = {
@@ -134,7 +134,7 @@ export const createTransport = ({ baseUrl, fetch, accessToken }: CreateTransport
     access: TicketedOrigin | null
   }
 
-  /** A media path on the origin `access` names, with its ticket; on this server's own without. */
+  // A media path on the origin `access` names, with its ticket; on this server's own without.
   const mediaUrl = ({ path, query, access }: MediaUrlProps): string => {
     const ticketed = access === null ? query : { ...query, [MEDIA_TICKET_PARAM]: access.ticket }
     return `${access === null ? rootOf() : access.origin.url}${pathWithQuery({ path, query: ticketed })}`
@@ -153,9 +153,9 @@ export const createTransport = ({ baseUrl, fetch, accessToken }: CreateTransport
       }
     | { kind: typeof CALL_KINDS.media; href: string }
 
-  /** Calls the server, failing with its own message when it says no. */
+  // Calls the server, failing with its own message when it says no.
   const call = async (props: CallProps): Promise<FetchResponse> => {
-    /*
+    /**
      * Absolute media URLs are a separate trust boundary, even when their origin
      * happens to match the server. Only the generated API URL receives credentials.
      */
@@ -199,13 +199,13 @@ export const createTransport = ({ baseUrl, fetch, accessToken }: CreateTransport
     return response.status === HTTP_STATUSES.noContent ? null : readJson(response)
   }
 
-  /** A plain-text body, such as WebVTT. */
+  // A plain-text body, such as WebVTT.
   const sendForText = async (href: string): Promise<string> =>
     (await call({ kind: CALL_KINDS.media, href })).text()
 
   type AskMediaProps<T> = { href: string; guard: Guard<T> }
 
-  /** A JSON body from a media address, once its guard says it is what was asked for. */
+  // A JSON body from a media address, once its guard says it is what was asked for.
   const askMedia = async <T>({ href, guard }: AskMediaProps<T>): Promise<T> =>
     expect({ request: readJson(await call({ kind: CALL_KINDS.media, href })), guard })
 
@@ -235,7 +235,7 @@ export const createTransport = ({ baseUrl, fetch, accessToken }: CreateTransport
     route: { method: RouteMethod; path: P }
   }
 
-  /** Calls `route` with its placeholders filled and `query` after them. */
+  // Calls `route` with its placeholders filled and `query` after them.
   const sendRoute = <P extends string>({
     route,
     params,
@@ -248,11 +248,11 @@ export const createTransport = ({ baseUrl, fetch, accessToken }: CreateTransport
       body,
     })
 
-  /** Calls `route` and answers what it replied, once its guard says it is what the route sends. */
+  // Calls `route` and answers what it replied, once its guard says it is what the route sends.
   const ask = <T, P extends string>(props: AskProps<T, P>): Promise<T> =>
     expect({ request: sendRoute(props), guard: props.route.reply })
 
-  /** Calls `route` for what it does, not what it answers. */
+  // Calls `route` for what it does, not what it answers.
   const tell = async <P extends string>(props: SendRouteProps<P>): Promise<void> => {
     await sendRoute(props)
   }

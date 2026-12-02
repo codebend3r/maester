@@ -2,12 +2,12 @@ import type { LibraryPin, ServerId } from '@/contract'
 
 type PinnedIdsOnProps = { pins: readonly LibraryPin[]; serverId: ServerId | null }
 
-/** The ids of the libraries pinned on one server, in the account's order; none for a server with no id. */
+// The ids of the libraries pinned on one server, in the account's order; none for a server with no id.
 export const pinnedIdsOn = ({ pins, serverId }: PinnedIdsOnProps): number[] =>
   pins.filter((pin) => pin.serverId === serverId).map((pin) => pin.libraryId)
 
 type PinnedIdsListedOnProps = PinnedIdsOnProps & {
-  /** The server's libraries as it lists them for this viewer; undefined until they are read. */
+  // The server's libraries as it lists them for this viewer; undefined until they are read.
   libraries: readonly { id: number }[] | undefined
 }
 
@@ -26,12 +26,12 @@ export const pinnedIdsListedOn = ({
   return ids.filter((id) => libraries.some((library) => library.id === id))
 }
 
-/** A server a pin may name, with the libraries it lists for this viewer. */
+// A server a pin may name, with the libraries it lists for this viewer.
 type PinPlace = { serverId: ServerId | null; libraries: readonly { id: number }[] }
 
 type PinsInOrderProps<P extends PinPlace> = { pins: readonly LibraryPin[]; places: readonly P[] }
 
-/** A pin shown: the pin itself, its library, and the place it is on. */
+// A pin shown: the pin itself, its library, and the place it is on.
 export type PlacedPin<P extends PinPlace> = {
   pin: LibraryPin
   library: P['libraries'][number]
@@ -56,7 +56,7 @@ export const pinsInOrder = <P extends PinPlace>({
 
 type PinnedShelvesOfProps<T extends { libraryId: number }> = {
   shelves: readonly T[]
-  /** The libraries pinned on the server the shelves are from (`pinnedIdsOn`). */
+  // The libraries pinned on the server the shelves are from (`pinnedIdsOn`).
   pinnedHere: readonly number[]
 }
 
@@ -78,11 +78,11 @@ type PinsToggledProps = {
   serverId: ServerId
   libraryId: number
   shouldPin: boolean
-  /** When the pin is made, as its database will stamp it. */
+  // When the pin is made, as its database will stamp it.
   pinnedAt: string
 }
 
-/** The account's pins with one library pinned or unpinned, as they will read once the database has it. */
+// The account's pins with one library pinned or unpinned, as they will read once the database has it.
 export const pinsToggled = ({
   pins,
   serverId,
@@ -94,7 +94,7 @@ export const pinsToggled = ({
   return shouldPin ? [...others, { serverId, libraryId, pinnedAt }] : others
 }
 
-/** One pin, by its server and library. */
+// One pin, by its server and library.
 export type PinRef = Pick<LibraryPin, 'serverId' | 'libraryId'>
 
 type PinsSwappedProps = { pins: readonly LibraryPin[]; first: PinRef; second: PinRef }

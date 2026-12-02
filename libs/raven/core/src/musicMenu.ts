@@ -26,16 +26,16 @@ export const MUSIC_FACTS = {
   label: 'label',
   tracks: 'tracks',
   length: 'length',
-  /** The format and quality it plays in, which is not always its file's. */
+  // The format and quality it plays in, which is not always its file's.
   quality: 'quality',
-  /** The format its file is in, or an album's files share. */
+  // The format its file is in, or an album's files share.
   format: 'format',
   plays: 'plays',
 } as const
 
 export type MusicFactKey = (typeof MUSIC_FACTS)[keyof typeof MUSIC_FACTS]
 
-/** One fact of a cover's menu: what it is, and what it says. */
+// One fact of a cover's menu: what it is, and what it says.
 export type MusicFact = { key: MusicFactKey; value: string }
 
 /**
@@ -43,26 +43,26 @@ export type MusicFact = { key: MusicFactKey; value: string }
  * Raven and Wren read the same model.
  */
 export type MusicFactWording = {
-  /** The facts an album's menu shows, in the order it shows them. */
+  // The facts an album's menu shows, in the order it shows them.
   albumFacts: readonly MusicFactKey[]
-  /** The facts a track's menu shows, in the order it shows them. */
+  // The facts a track's menu shows, in the order it shows them.
   trackFacts: readonly MusicFactKey[]
-  /** An album's track count: Raven's "12 tracks", Wren's "12"; null to leave it unsaid. */
+  // An album's track count: Raven's "12 tracks", Wren's "12"; null to leave it unsaid.
   trackCount: (count: number) => string | null
-  /** An album's genres on one line: Raven's "Alternative, Rock", Wren's "Alternative · Rock". */
+  // An album's genres on one line: Raven's "Alternative, Rock", Wren's "Alternative · Rock".
   genres: (genres: readonly string[]) => string
-  /** An album's length: Raven's "53:21", Wren's "53 min"; null when it is not known. */
+  // An album's length: Raven's "53:21", Wren's "53 min"; null when it is not known.
   albumLength: (seconds: number) => string | null
-  /** A quality, or a format without its bitrate, on one line. */
+  // A quality, or a format without its bitrate, on one line.
   quality: (quality: AudioQuality) => string
 }
 
-/** The words Raven's facts say that no other row says. */
+// The words Raven's facts say that no other row says.
 const RAVEN_FACT_COPY = {
   plays: { one: 'play', many: 'plays' },
 } as const
 
-/** How Raven, on the web, the desktop and the device app, words and orders a cover's facts. */
+// How Raven, on the web, the desktop and the device app, words and orders a cover's facts.
 export const RAVEN_FACT_WORDING = {
   albumFacts: [
     MUSIC_FACTS.artists,
@@ -84,12 +84,12 @@ export const RAVEN_FACT_WORDING = {
   trackCount: (count: number) => plural({ n: count, ...MUSIC_ROWS_COPY.tracks }),
   genres: (genres: readonly string[]) => genres.join(', '),
   albumLength: (seconds: number) => (seconds > 0 ? formatDuration(seconds) : null),
-  /** "FLAC · 24-bit · 96 kHz · 2304 kbps". */
+  // "FLAC · 24-bit · 96 kHz · 2304 kbps".
   quality: (quality: AudioQuality) =>
     MUSIC_ROWS_COPY.facts([...qualityChipsOf(quality), ...qualityRestOf(quality)]),
 } as const satisfies MusicFactWording
 
-/** What each fact is called beside its value in Raven's menus. */
+// What each fact is called beside its value in Raven's menus.
 export const MUSIC_FACT_LABELS = {
   artists: 'Artist',
   album: 'Album',
@@ -104,33 +104,33 @@ export const MUSIC_FACT_LABELS = {
   plays: 'Played',
 } as const satisfies Record<MusicFactKey, string>
 
-/** What every fact could say, each null when there is nothing to say. */
+// What every fact could say, each null when there is nothing to say.
 type FactValues = Partial<Record<MusicFactKey, string | null>>
 
 type FactsInProps = { values: FactValues; keys: readonly MusicFactKey[] }
 
-/** The facts an app shows, in its order, each left out when there is nothing to say. */
+// The facts an app shows, in its order, each left out when there is nothing to say.
 const factsIn = ({ values, keys }: FactsInProps): MusicFact[] =>
   keys.flatMap((key) => {
     const value = values[key] ?? null
     return value === null || value === '' ? [] : [{ key, value }]
   })
 
-/** What an album's page knows of it beyond its summary: its label, genres and tracks. */
+// What an album's page knows of it beyond its summary: its label, genres and tracks.
 type AlbumExtras = Pick<AlbumDetails, 'label' | 'genres' | 'tracks'>
 
 type AlbumInfoOfProps = {
   album: AlbumSummary
-  /** Its page's facts, once read; null until then. */
+  // Its page's facts, once read; null until then.
   extras: AlbumExtras | null
   wording: MusicFactWording
 }
 
-/** A plain album says nothing of its kind; an EP, a single, a live album and the rest do. */
+// A plain album says nothing of its kind; an EP, a single, a live album and the rest do.
 const kindOf = (album: AlbumSummary): string | null =>
   album.type === ALBUM_TYPES.album ? null : ALBUM_TYPE_LABELS[album.type]
 
-/** How many times the account played it, said only once it has. */
+// How many times the account played it, said only once it has.
 const playsOf = (album: AlbumSummary): string | null => {
   const plays = album.plays ?? 0
   return plays > 0 ? plural({ n: plays, ...RAVEN_FACT_COPY.plays }) : null
@@ -174,9 +174,9 @@ export const albumInfoOf = ({ album, extras, wording }: AlbumInfoOfProps): Music
 
 type TrackInfoOfProps = {
   track: Track
-  /** The track's album page, once read, for when it came out and its genres; null until then. */
+  // The track's album page, once read, for when it came out and its genres; null until then.
   details: Pick<AlbumDetails, 'album' | 'genres'> | null
-  /** The format and quality it plays in, or null until that is known. */
+  // The format and quality it plays in, or null until that is known.
   quality: AudioQuality | null
   wording: MusicFactWording
 }
@@ -200,7 +200,7 @@ export const trackInfoOf = ({ track, details, quality, wording }: TrackInfoOfPro
     },
   })
 
-/** Where a cover's menu goes: the album, or one of its artists. */
+// Where a cover's menu goes: the album, or one of its artists.
 export const MUSIC_LINKS = { album: 'album', artist: 'artist' } as const
 
 export type MusicLink =
@@ -209,22 +209,22 @@ export type MusicLink =
       kind: typeof MUSIC_LINKS.artist
       artistId: number
       name: string
-      /** Whether the line names the artist: only when there are several to tell apart. */
+      // Whether the line names the artist: only when there are several to tell apart.
       isNamed: boolean
     }
 
-/** A link's key, one per line: the album's, or each artist's own. */
+// A link's key, one per line: the album's, or each artist's own.
 export type MusicLinkKey = typeof MUSIC_LINKS.album | `${typeof MUSIC_LINKS.artist}:${number}`
 
-/** The key a menu line keeps its link by. */
+// The key a menu line keeps its link by.
 export const musicLinkKeyOf = (link: MusicLink): MusicLinkKey =>
   link.kind === MUSIC_LINKS.album ? MUSIC_LINKS.album : `${MUSIC_LINKS.artist}:${link.artistId}`
 
 type MusicLinksOfProps = {
-  /** The album Go to album opens; null where it would go nowhere, as on the album's own page. */
+  // The album Go to album opens; null where it would go nowhere, as on the album's own page.
   albumId: number | null
   artists: readonly ArtistCredit[]
-  /** Wren goes to the first of an album's artists only; Raven to each of them. */
+  // Wren goes to the first of an album's artists only; Raven to each of them.
   isFirstArtistOnly?: boolean
 }
 
@@ -249,15 +249,15 @@ export const musicLinksOf = ({
   ]
 }
 
-/** What Raven's menus say to go from an album or a track. */
+// What Raven's menus say to go from an album or a track.
 export const MUSIC_LINK_COPY = {
   goToAlbum: 'Go to album',
   goToArtist: 'Go to artist',
-  /** One of several artists, named so they can be told apart. */
+  // One of several artists, named so they can be told apart.
   goToNamed: (name: string) => `Go to ${name}`,
 } as const
 
-/** Go to album, Go to artist, or Go to and the name when there are several artists. */
+// Go to album, Go to artist, or Go to and the name when there are several artists.
 export const musicLinkLabelOf = (link: MusicLink): string => {
   if (link.kind === MUSIC_LINKS.album) return MUSIC_LINK_COPY.goToAlbum
   return link.isNamed ? MUSIC_LINK_COPY.goToNamed(link.name) : MUSIC_LINK_COPY.goToArtist

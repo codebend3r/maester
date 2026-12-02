@@ -8,7 +8,7 @@ import { AIRBAG } from '@/test/music'
 
 const LENGTH = 300
 
-/** A track queued and `position` seconds in. */
+// A track queued and `position` seconds in.
 const playedTo = (position: number) =>
   act(() => {
     useAudioQueue.getState().playTracks({ tracks: [AIRBAG] })

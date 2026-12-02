@@ -8,7 +8,7 @@ import {
 import { MPV_OPTIONS, type MpvOption } from '@raven/mpv'
 import { FONTS } from '@/build/forgeOptions'
 
-/** The family name inside `resources/fonts/YoungSerif.ttf`, which is what libass matches on. */
+// The family name inside `resources/fonts/YoungSerif.ttf`, which is what libass matches on.
 const SUBTITLE_FONT = 'Young Serif'
 
 const SUBTITLE_OUTLINE = { colour: '#000000', size: 2 } as const
@@ -54,7 +54,7 @@ export const subtitleLookOptions = ({ fontsDir }: SubtitleLookOptionsProps): Mpv
   { name: MPV_OPTIONS.subPos, value: SUBTITLE_POSITION },
 ]
 
-/** A device's look as mpv draws it: a multiple of its own subtitle size, and a `#rrggbb` colour. */
+// A device's look as mpv draws it: a multiple of its own subtitle size, and a `#rrggbb` colour.
 export const subtitleStyleOptions = ({ size, colour }: CaptionStyle): MpvOption[] => [
   { name: MPV_OPTIONS.subScale, value: CAPTION_SIZE_SCALES[size] },
   { name: MPV_OPTIONS.subColor, value: CAPTION_COLOUR_VALUES[colour] },

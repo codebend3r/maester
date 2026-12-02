@@ -4,13 +4,13 @@ import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 
 const SERVER_DIR = join(import.meta.dirname, '..', '..', 'apps', 'raven', 'server')
 
-/** The files each suite runs: the flows, and the accessibility scan of every page. */
+// The files each suite runs: the flows, and the accessibility scan of every page.
 export const SUITE_MATCHES = {
   e2e: '**/*.e2e.ts',
   axe: '**/*.axe.ts',
 } as const
 
-/** What every suite's config starts from: where its files are and how a run reports. */
+// What every suite's config starts from: where its files are and how a run reports.
 export const SUITE_DEFAULTS = {
   testDir: 'e2e',
   // Bun's test runner never picks these up.
@@ -22,13 +22,13 @@ export const SUITE_DEFAULTS = {
 } as const
 
 type FixtureWebServerProps = {
-  /** The fixture's port, one per suite so the suites can run side by side. */
+  // The fixture's port, one per suite so the suites can run side by side.
   port: number
-  /** The built web app the fixture serves beside its API; none when the suite's app serves its own page. */
+  // The built web app the fixture serves beside its API; none when the suite's app serves its own page.
   webDir?: string
 }
 
-/** Playwright's `webServer` for a suite: `@raven/server`'s fixture, a real accountless raven. */
+// Playwright's `webServer` for a suite: `@raven/server`'s fixture, a real accountless raven.
 export const fixtureWebServer = ({ port, webDir }: FixtureWebServerProps) =>
   ({
     command: 'bun run serve:fixture',
@@ -47,11 +47,11 @@ export const fixtureWebServer = ({ port, webDir }: FixtureWebServerProps) =>
   }) as const
 
 type FixtureSuiteProps = {
-  /** The web app's folder, which holds its `e2e` suite and its `dist` build. */
+  // The web app's folder, which holds its `e2e` suite and its `dist` build.
   projectDir: string
-  /** The fixture's port, one per suite so the browser suites can run side by side. */
+  // The fixture's port, one per suite so the browser suites can run side by side.
   port: number
-  /** Which files run, the flows by default. */
+  // Which files run, the flows by default.
   suite?: keyof typeof SUITE_MATCHES
 }
 
@@ -69,7 +69,7 @@ export const fixtureSuiteConfig = ({ projectDir, port, suite }: FixtureSuiteProp
     timeout: 60_000,
     use: {
       baseURL: `http://${FIXTURE_SERVER.host}:${port}`,
-      /*
+      /**
        * Google Chrome, not Playwright's Chromium, which has no H.264 or AAC to play the fixture's
        * films and transcodes with. GitHub's Ubuntu runners have it installed.
        */
@@ -83,7 +83,7 @@ export const fixtureSuiteConfig = ({ projectDir, port, suite }: FixtureSuiteProp
 
 type AudioTimeProps = { page: Page }
 
-/** How far the page's audio has played, in seconds: the furthest of its elements. */
+// How far the page's audio has played, in seconds: the furthest of its elements.
 export const audioTime = ({ page }: AudioTimeProps): Promise<number> =>
   page.evaluate(() =>
     Math.max(0, ...[...document.querySelectorAll('audio')].map((audio) => audio.currentTime)),

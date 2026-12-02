@@ -31,7 +31,7 @@ import {
 import { renderWithProviders } from '@/test/render'
 import { FORM_FACTORS, type FormFactor } from '@/theme/formFactor'
 
-/** OK Computer's tile on Home, read out with the date its order is by. */
+// OK Computer's tile on Home, read out with the date its order is by.
 const homeTileOf = (sort: RecentSort) =>
   KIT_COPY.labelled({
     label: OK_COMPUTER_TILE,
@@ -52,7 +52,7 @@ const SHUFFLE_ALL = KIT_COPY.labelled({
 
 type RenderHomeProps = { formFactor?: FormFactor }
 
-/** Home beside the pages its links open. */
+// Home beside the pages its links open.
 const renderHome = ({ formFactor = FORM_FACTORS.tablet }: RenderHomeProps = {}) =>
   renderWithProviders({
     ui: (

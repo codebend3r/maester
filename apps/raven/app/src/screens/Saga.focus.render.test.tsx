@@ -50,7 +50,7 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-/** The TV's list waits for the height left under the header, which jest never lays out. */
+// The TV's list waits for the height left under the header, which jest never lays out.
 const layOut = async () => {
   await screen.findByRole('header', { name: NIGHT_SAGA.name })
   const layout = { nativeEvent: { layout: { x: 0, y: 0, width: 1920, height: 800 } } }

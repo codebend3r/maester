@@ -21,16 +21,16 @@ import {
 import { SECRET_READS, ScrobbleLinks } from '@/scrobbling/scrobbleLinks'
 import { type QueuedListen, ScrobbleQueue } from '@/scrobbling/scrobbleQueue'
 
-/** A failed listen waits this long before its first retry, doubling each time after. */
+// A failed listen waits this long before its first retry, doubling each time after.
 export const SCROBBLE_RETRY_MS = 60 * 1000
 
-/** The longest a failed listen waits between tries. */
+// The longest a failed listen waits between tries.
 export const SCROBBLE_RETRY_CAP_MS = 6 * 60 * 60 * 1000
 
-/** A listen not sent within this long of when it began is dropped. */
+// A listen not sent within this long of when it began is dropped.
 export const SCROBBLE_KEEP_MS = 7 * 24 * 60 * 60 * 1000
 
-/** Each service's name, as the log writes it. */
+// Each service's name, as the log writes it.
 const SERVICE_NAMES = {
   listenBrainz: 'ListenBrainz',
   lastFm: 'Last.fm',
@@ -44,7 +44,7 @@ type ScrobbleSenderSettleProps = { listen: QueuedListen; outcome: SendOutcome }
 
 type BackoffOfProps = { attempts: number }
 
-/** How long a listen that has failed `attempts` times before waits for its next try. */
+// How long a listen that has failed `attempts` times before waits for its next try.
 const backoffOf = ({ attempts }: BackoffOfProps): number =>
   Math.min(SCROBBLE_RETRY_MS * 2 ** attempts, SCROBBLE_RETRY_CAP_MS)
 
@@ -89,7 +89,7 @@ export class ScrobbleSender implements OnApplicationBootstrap, OnModuleDestroy {
     this.limits = { listenBrainz: limitOf(), lastFm: limitOf() }
   }
 
-  /** Sweeps what grew too old while the server was down, a service's left behind while it was off included, then sends. */
+  // Sweeps what grew too old while the server was down, a service's left behind while it was off included, then sends.
   onApplicationBootstrap(): void {
     this.queue.dropBefore({
       seconds: Math.floor((this.clock.now() - SCROBBLE_KEEP_MS) / 1000),
@@ -103,20 +103,20 @@ export class ScrobbleSender implements OnApplicationBootstrap, OnModuleDestroy {
     this.wakes.clear()
   }
 
-  /** The services this server can send to now. */
+  // The services this server can send to now.
   available(): ScrobbleService[] {
     return Object.values(SCROBBLE_SERVICES).filter((service) =>
       this.scrobblers[service].isAvailable(),
     )
   }
 
-  /** A play counted: queues it for each service the account links that can send, and sends. */
+  // A play counted: queues it for each service the account links that can send, and sends.
   noteListen({ mediaId, account }: ScrobbleSenderNoteListenProps): void {
     const services = this.available()
     if (this.queue.noteListen({ mediaId, account, services }) > 0) this.kick()
   }
 
-  /** Looks for listens due on every service that can send. */
+  // Looks for listens due on every service that can send.
   kick(): void {
     if (this.isStopping) return
     this.available().forEach((service) =>
@@ -124,7 +124,7 @@ export class ScrobbleSender implements OnApplicationBootstrap, OnModuleDestroy {
     )
   }
 
-  /** Resolves once no listen due now is waiting or being sent; one waiting for a retry is not. */
+  // Resolves once no listen due now is waiting or being sent; one waiting for a retry is not.
   whenIdle(): Promise<void> {
     return this.tasks.idle()
   }
@@ -141,7 +141,7 @@ export class ScrobbleSender implements OnApplicationBootstrap, OnModuleDestroy {
     this.tasks.again({ key: service, task: () => this.drain(service) })
   }
 
-  /** Wakes the service's queue when its next listen falls due, in place of an earlier wake. */
+  // Wakes the service's queue when its next listen falls due, in place of an earlier wake.
   private sleepUntilDue(service: ScrobbleService): void {
     this.wakes.get(service)?.()
     this.wakes.delete(service)

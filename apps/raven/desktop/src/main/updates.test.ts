@@ -150,7 +150,7 @@ const UNREADABLE: UpdateCheck = { ok: false, problem: UPDATE_PROBLEMS.unreadable
 
 type BuildsProps = { version: string; count: number }
 
-/** `count` build releases of `version`, as `main-smoke-test.yml` tags them, none with the app. */
+// `count` build releases of `version`, as `main-smoke-test.yml` tags them, none with the app.
 const builds = ({ version, count }: BuildsProps) =>
   Array.from({ length: count }, (_, index) =>
     release({ tag: `v${version}.${count - index}`, assets: [] }),
@@ -347,7 +347,7 @@ type Call = Parameters<UpdateFetch>[0]
 
 type Reply = { status: number; text: string; link?: string }
 
-/** GitHub as a map of URLs to replies; any other URL is a 404. */
+// GitHub as a map of URLs to replies; any other URL is a 404.
 const serving = (pages: Record<string, Reply>) => {
   const calls: Call[] = []
   const fetch: UpdateFetch = async (call) => {

@@ -30,10 +30,10 @@ import { HEADERS } from '@shared/http'
 
 afterEach(closeRelayServers)
 
-/** A media origin the server listed, other than its own address. */
+// A media origin the server listed, other than its own address.
 const LAN = 'https://192-168-50-6.vhagar.example'
 
-/** Resolves once `isDone` holds, looking again every millisecond. */
+// Resolves once `isDone` holds, looking again every millisecond.
 const until = async (isDone: () => boolean): Promise<void> => {
   if (isDone()) return
   await new Promise((resolve) => setTimeout(resolve, 1))

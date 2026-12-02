@@ -162,7 +162,7 @@ const useShowShuffle = ({ showId, session, context }: UseShowShuffleProps): (() 
 
 type ShowItemProps = {
   details: ItemDetails
-  /** The library the page was opened in, which its downloads are filed under; null when the address named none. */
+  // The library the page was opened in, which its downloads are filed under; null when the address named none.
   library: number | null
   session: AppQueries
   context: ItemContext
@@ -217,7 +217,7 @@ const ShowItem = ({ details, library: libraryId, session, context }: ShowItemPro
 
 type SeasonItemProps = {
   details: ItemDetails
-  /** The library the page was opened in, which its downloads are filed under; null when the address named none. */
+  // The library the page was opened in, which its downloads are filed under; null when the address named none.
   library: number | null
   session: AppQueries
   context: ItemContext
@@ -378,7 +378,7 @@ type ServerItemProps = {
 
 type ReadyItemProps = ItemOfProps
 
-/** A page once its item and pictures are known, drawn afresh for each item. */
+// A page once its item and pictures are known, drawn afresh for each item.
 const ReadyItem = (props: ReadyItemProps) => <ItemOf key={props.details.id} {...props} />
 
 const SERVER_ITEM_VIEW_KEYS = { notice: 'notice', loading: 'loading', ready: 'ready' } as const

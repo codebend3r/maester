@@ -4,11 +4,11 @@ import { useGoBack } from '@/shell/useGoBack'
 import { COLORS, type Color } from '@/theme/tokens'
 import { IconButton } from '@/ui/IconButton/IconButton'
 
-/** The icon's colour and the circle's fill over a picture. */
+// The icon's colour and the circle's fill over a picture.
 type OnPicture = { ink: Color; veil: Color }
 
 type BackButtonProps = {
-  /** The icon's colour and the circle's fill over a picture: the artist's hero. */
+  // The icon's colour and the circle's fill over a picture: the artist's hero.
   onPicture?: OnPicture | null
 }
 

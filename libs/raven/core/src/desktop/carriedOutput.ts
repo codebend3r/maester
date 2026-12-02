@@ -5,7 +5,7 @@ import {
   type PassthroughFormat,
 } from '@/player'
 
-/** What CoreAudio exclusive carries to a receiver; every other format decodes to PCM. */
+// What CoreAudio exclusive carries to a receiver; every other format decodes to PCM.
 export const CARRIED_FORMATS = [
   PASSTHROUGH_FORMATS.ac3,
   PASSTHROUGH_FORMATS.dts,
@@ -14,6 +14,6 @@ export const CARRIED_FORMATS = [
 export const carriedFormats = (output: OutputSettings) =>
   CARRIED_FORMATS.filter((format) => output.passthrough.includes(format))
 
-/** Whether a receiver gets the bitstream, which is what fixes the volume. Anything else plays as PCM. */
+// Whether a receiver gets the bitstream, which is what fixes the volume. Anything else plays as PCM.
 export const carriesPassthrough = (output: OutputSettings) =>
   output.profile === AUDIO_PROFILES.passthrough && carriedFormats(output).length > 0

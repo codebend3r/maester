@@ -46,7 +46,7 @@ describe('serverOriginOf', () => {
     expect(serverOriginOf(raw)).toBe(origin)
   })
 
-  /*
+  /**
    * UTS 46 folds case rather than lowering it: Cherokee folds to its capitals, and a Greek
    * letter with iota subscript to the letter and an iota. Final sigma and sharp s stay.
    */
@@ -143,7 +143,7 @@ describe('serverOriginOf', () => {
     expect(serverOriginOf(raw)).toBeNull()
   })
 
-  /*
+  /**
    * URL takes these, but no server address needs them.
    * URL folds each of these to nothing, so `rav<it>en` would be raven.example under it; refused
    * here rather than written as a second, look-alike host.

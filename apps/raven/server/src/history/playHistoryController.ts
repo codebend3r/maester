@@ -40,7 +40,7 @@ import { pageLimit } from '@/queryValues'
 import { ViewingAccount } from '@/media/viewingAccountParam'
 import { HTTP_STATUSES } from '@shared/server'
 
-/** What a page's query asks, as the routes read it off the address. */
+// What a page's query asks, as the routes read it off the address.
 type PageQuery = {
   before: unknown
   limit: unknown
@@ -58,7 +58,7 @@ const showOf = (asked: unknown): PlayHistoryShow => {
   throw new BadRequestException(`show must be one of ${isPlayHistoryShow.values.join(', ')}`)
 }
 
-/** The `next` an earlier page answered: an entry's id. */
+// The `next` an earlier page answered: an entry's id.
 const cursorOf = (asked: unknown): number | null => {
   if (asked === undefined) return null
   const cursor = isString(asked) && /^[1-9]\d*$/.test(asked) ? Number(asked) : Number.NaN
@@ -66,7 +66,7 @@ const cursorOf = (asked: unknown): number | null => {
   return cursor
 }
 
-/** An account the owner asked for: a Supabase user's id, or the viewer of a server without accounts. */
+// An account the owner asked for: a Supabase user's id, or the viewer of a server without accounts.
 const accountOf = (asked: unknown): AccountKey | null => {
   if (asked === undefined) return null
   if (asked === VIEWING_ACCOUNTS.local) return VIEWING_ACCOUNTS.local
@@ -86,7 +86,7 @@ export class PlayHistoryController {
     @Inject(ListenerScopes) private readonly scopes: ListenerScopes,
   ) {}
 
-  /** Locked libraries' entries stay out of sight until this caller unlocks them, the owner's view included. */
+  // Locked libraries' entries stay out of sight until this caller unlocks them, the owner's view included.
   private readPage({ scope, whose, before, limit, show }: ReadPageProps): PlayHistoryPage {
     return this.history.page({
       whose,
@@ -101,7 +101,7 @@ export class PlayHistoryController {
     })
   }
 
-  /** The caller's own history, newest first: only ever its own account's. */
+  // The caller's own history, newest first: only ever its own account's.
   @Get(PLAY_HISTORY_PATHS.own)
   own(
     @Req() request: FastifyRequest,
@@ -136,7 +136,7 @@ export class PlayHistoryController {
     })
   }
 
-  /** A track started playing: its listen's id, for the reports that follow. */
+  // A track started playing: its listen's id, for the reports that follow.
   @ForViewers()
   @PrivateBy(PRIVACIES.media)
   @Post(PLAY_HISTORY_PATHS.startListen)
@@ -160,7 +160,7 @@ export class PlayHistoryController {
     return { id: started }
   }
 
-  /** How far one of the caller's listens got; another account's is answered as missing. */
+  // How far one of the caller's listens got; another account's is answered as missing.
   @ForViewers()
   @Public()
   @Put(PLAY_HISTORY_PATHS.listen)

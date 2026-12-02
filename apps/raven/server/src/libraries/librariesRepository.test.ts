@@ -23,7 +23,7 @@ const PROBE = {
 
 const TRACKS = { audio: [], subtitles: [], defaultAudio: null, frameRate: 24 }
 
-/** A video's frame as a probe found it, or null for one not probed yet. */
+// A video's frame as a probe found it, or null for one not probed yet.
 type Frame = Pick<ProbeResult, 'width' | 'height'> | null
 
 const HD: Frame = { width: 1920, height: 1080 }
@@ -191,7 +191,7 @@ describe('what each library holds, and the order they come in', () => {
 
   type AddLibraryProps = { name: string; frames: readonly Frame[] }
 
-  /** A Movies library with a file for each frame, its files' ids in the same order. */
+  // A Movies library with a file for each frame, its files' ids in the same order.
   const addLibrary = ({ name, frames }: AddLibraryProps) => {
     const index = new MediaIndex(database.get())
     const { id } = libraries().create({ name, paths: [`/${name}`], settings: { kind: 'movies' } })

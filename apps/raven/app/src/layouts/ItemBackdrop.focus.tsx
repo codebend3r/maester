@@ -15,7 +15,7 @@ const BACKDROP_RATIO = 9 / 16
 const BACKDROP_OPACITY = 0.3
 const BACKDROP_HEIGHT = tvSize(700)
 
-/** Where down the backdrop it starts to fade into the page's ground, which it reaches at its foot. */
+// Where down the backdrop it starts to fade into the page's ground, which it reaches at its foot.
 const BACKDROP_FADE_FROM = 0.45
 
 const BACKDROP_GRADIENT_ID = 'tv-item-backdrop-fade'

@@ -130,7 +130,7 @@ const Harness = ({
     onFailure: (message) => onFailure(`${mode}: ${message}`),
     onSlow: null,
   })
-  /*
+  /**
    * After the commit and before the effect that swaps the source: where
    * an event the browser queued for the old source can still land.
    */

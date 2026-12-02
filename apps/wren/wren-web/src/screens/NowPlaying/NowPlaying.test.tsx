@@ -27,7 +27,7 @@ const OUTPUT = NOW_PLAYING_COPY.output({
 
 type OpenNowPlayingProps = { formFactor?: FormFactor }
 
-/** Now Playing opened over Home, as a press on the mini player opens it. */
+// Now Playing opened over Home, as a press on the mini player opens it.
 const openNowPlaying = ({ formFactor = FORM_FACTORS.phone }: OpenNowPlayingProps = {}) =>
   renderWithProviders({
     ui: (

@@ -1,6 +1,6 @@
 import { isString, object, type Infer } from '@raven/core'
 
-/*
+/**
  * What a Windows build of raven may load and where its libmpv comes from. The native build
  * audits the resources with it, and the desktop audits the packaged app with it.
  */
@@ -74,16 +74,16 @@ const SYSTEM_DLLS = [
   'ws2_32.dll',
 ] as const
 const API_SET_PREFIX = 'api-ms-win-'
-/** What the addon may import beyond Windows' own: libmpv beside it, and Node's exports. */
+// What the addon may import beyond Windows' own: libmpv beside it, and Node's exports.
 export const ADDON_DLLS = ['libmpv-2.dll', 'node.exe'] as const
 
 type ImportProblemsProps = {
   imports: readonly string[]
-  /** DLLs of our own the file may import, beside Windows'. */
+  // DLLs of our own the file may import, beside Windows'.
   allowed?: readonly string[]
 }
 
-/** The imports that are neither Windows' own nor allowed. */
+// The imports that are neither Windows' own nor allowed.
 export const importProblems = ({ imports, allowed = [] }: ImportProblemsProps): readonly string[] =>
   imports.filter((name) => {
     const lower = name.toLowerCase()

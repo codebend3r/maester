@@ -40,7 +40,7 @@ type PathLayoutLabelProps = {
   groups: number
 }
 
-/** What Edit library calls each way a path was read. */
+// What Edit library calls each way a path was read.
 const pathLayoutLabel = ({ layout, groups }: PathLayoutLabelProps): string => {
   if (layout == null) return LIBRARY_DIALOG_COPY.notScanned
   if (layout === PATH_LAYOUTS.flat) return LIBRARY_DIALOG_COPY.oneFolderPerTitle
@@ -51,7 +51,7 @@ const pathLayoutLabel = ({ layout, groups }: PathLayoutLabelProps): string => {
 
 type EnvNoteProps = { name: string; children: string }
 
-/** A line asking for a variable in raven's `.env`: Set NAME in raven's .env, then what it does. */
+// A line asking for a variable in raven's `.env`: Set NAME in raven's .env, then what it does.
 const EnvNote = ({ name, children }: EnvNoteProps) => (
   <>
     {LIBRARY_DIALOG_COPY.set} <code>{name}</code> {LIBRARY_DIALOG_COPY.inRavensEnv}{' '}
@@ -59,7 +59,7 @@ const EnvNote = ({ name, children }: EnvNoteProps) => (
   </>
 )
 
-/** Whether TMDB has a token, which decides what the Type hint says first. */
+// Whether TMDB has a token, which decides what the Type hint says first.
 const SERVICE_STATES = {
   on: 'on',
   off: 'off',
@@ -81,7 +81,7 @@ const LOCK_HINTS = {
   ),
 } as const satisfies Record<ServiceState, ComponentType>
 
-/** Where a setting's hint sits: alone, or beside what follows it. */
+// Where a setting's hint sits: alone, or beside what follows it.
 const HINT_LAYOUTS = {
   alone: 'alone',
   withExtra: 'withExtra',
@@ -111,13 +111,13 @@ type SettingToggleProps = {
   checked: boolean
   disabled?: boolean
   onChange: (checked: boolean) => void
-  /** The line under the label, which the box is described by. */
+  // The line under the label, which the box is described by.
   hint: ReactNode
-  /** What follows the hint, kept apart from it: the layouts read so far. */
+  // What follows the hint, kept apart from it: the layouts read so far.
   children?: ReactNode
 }
 
-/** One of the library's switches: its box, its label beside it and its hint under them. */
+// One of the library's switches: its box, its label beside it and its hint under them.
 const SettingToggle = ({
   id,
   label,
@@ -214,7 +214,7 @@ export const LibraryDialog = ({ library, onClose }: LibraryDialogProps) => {
     onError: (error) => setErrors([error.message]),
   })
 
-  /*
+  /**
    * A new library takes the view, grouping and saved spots its type starts
    * with; one being edited keeps its own where the new type can show them.
    */

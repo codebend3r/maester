@@ -6,14 +6,14 @@ import { lineRoleOf } from '@/layouts/lineRole'
 import { Text } from '@/layouts/Text'
 import type { Picture } from '@/queries/cards'
 
-/** The web card's picture: over the right 55% of the card, at a third of its strength, fading in from its left edge. */
+// The web card's picture: over the right 55% of the card, at a third of its strength, fading in from its left edge.
 const BACKDROP = { width: '55%', opacity: 0.32, clearFrom: 0.7 } as const
 
 const FADE_ID = 'library-card-fade'
 
 type LibraryBackdropProps = {
   picture: Picture
-  /** The card's own colour, which the picture fades in from. */
+  // The card's own colour, which the picture fades in from.
   ground: string
 }
 
@@ -44,11 +44,11 @@ export const LibraryBackdrop = ({ picture, ground }: LibraryBackdropProps) => (
 
 type LibraryCardLinesProps = {
   lines: readonly LibraryCardLine[]
-  /** The layout's style for a line, at its own scale. */
+  // The layout's style for a line, at its own scale.
   style: StyleProp<TextStyle>
 }
 
-/** An open card's lines, a status or why a press failed each, an alert read out at once. */
+// An open card's lines, a status or why a press failed each, an alert read out at once.
 export const LibraryCardLines = ({ lines, style }: LibraryCardLinesProps) =>
   lines.map((line) => (
     <Text key={line.key} accessibilityRole={lineRoleOf(line.isAlert)} style={style}>

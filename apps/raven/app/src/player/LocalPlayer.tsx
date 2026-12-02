@@ -6,7 +6,7 @@ import { Playing, type PlayingProps } from '@/player/Playing'
 import { type LocalCopy, localWayOf } from '@/player/playWay'
 
 export type LocalPlayerProps = Omit<PlayingProps, 'way' | 'summary'> & {
-  /** The video's download on this device, which plays in place of the server's. */
+  // The video's download on this device, which plays in place of the server's.
   local: LocalCopy
 }
 

@@ -38,20 +38,20 @@ import { useItemMarks, useVideoMarks } from '@/queries/useMarks'
 import { useVideoLinks } from '@/queries/useVideoLinks'
 import { ROUTE_TARGETS, hrefOf } from '@/routes'
 
-/** What every menu's options are built from: the server, and whether this device downloads. */
+// What every menu's options are built from: the server, and whether this device downloads.
 type MenuOptionsProps = {
   session: AppQueries
-  /** Whether the menu offers Download at all; a TV's never does. */
+  // Whether the menu offers Download at all; a TV's never does.
   canDownload: boolean
 }
 
 type DownloadOptionsOfProps = { canDownload: boolean; download: DownloadButton }
 
-/** The download line, where this device downloads at all. */
+// The download line, where this device downloads at all.
 const downloadOptionsOf = ({ canDownload, download }: DownloadOptionsOfProps): CardMenuOption[] =>
   canDownload ? downloadOptionOf(download) : []
 
-/** The library a season's files are in: its first episode's with a file; null for none. */
+// The library a season's files are in: its first episode's with a file; null for none.
 const seasonLibraryOf = (season: ItemDetails | null): number | null =>
   season === null
     ? null
@@ -146,7 +146,7 @@ export const useVideoMenuOptions = ({
   ]
 }
 
-/** Opens the album's page or the artist's a music menu's line goes to. */
+// Opens the album's page or the artist's a music menu's line goes to.
 const useOpenMusicLink = (): ((link: MusicLink) => void) => {
   const router = useRouter()
   return (link) =>
@@ -162,11 +162,11 @@ const useOpenMusicLink = (): ((link: MusicLink) => void) => {
 type UseAlbumMenuOptionsProps = {
   session: AppQueries
   details: AlbumDetails
-  /** On the album's own page, where Go to album is left out. */
+  // On the album's own page, where Go to album is left out.
   isOnAlbum: boolean
 }
 
-/** An album's menu: its one mark, Favourite, then Go to album and Go to each of its artists. */
+// An album's menu: its one mark, Favourite, then Go to album and Go to each of its artists.
 export const useAlbumMenuOptions = ({
   session,
   details,
@@ -185,7 +185,7 @@ export const useAlbumMenuOptions = ({
 
 type UseTrackMenuOptionsProps = { track: Track }
 
-/** The playing track's menu: Go to its album and Go to each of its artists. */
+// The playing track's menu: Go to its album and Go to each of its artists.
 export const useTrackMenuOptions = ({ track }: UseTrackMenuOptionsProps): CardMenuOption[] => {
   const onOpen = useOpenMusicLink()
   return musicLinksOf({ albumId: track.albumId, artists: track.artists }).map((link) =>

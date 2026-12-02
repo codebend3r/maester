@@ -6,7 +6,7 @@ import { HEADERS, HTTP_STATUSES } from '@shared/http'
 import { SOCKET_EVENTS, appForSuite, browserOpens, homeTile, stubBrowser } from '@/e2e/harness'
 import { EVENTS } from '@/main/events'
 
-/*
+/**
  * Written out rather than imported, so the test checks the header against what the app promises,
  * not against the module that sends it. `script-src` and `style-src` name the page's inline
  * script and style by their hashes, which change with every web build, so they are read apart.
@@ -27,7 +27,7 @@ const KEPT = 'kept'
 
 type StatusForProps = { host: string }
 
-/** What the web host answers a request sent with `host` as its `Host`, from outside the app. */
+// What the web host answers a request sent with `host` as its `Host`, from outside the app.
 const statusFor = ({ host }: StatusForProps) =>
   new Promise<number>((resolve, reject) => {
     const outgoing = request(
@@ -109,14 +109,14 @@ test.describe('the security the main process promises', () => {
     expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(1)
   })
 
-  /*
+  /**
    * Last: Playwright never hears that a navigation the app cancelled has ended, so locators on
    * the page would wait for it from then on. Only evaluations follow it.
    */
   test('opens another origin in the browser and keeps the page', async () => {
     const { app, page } = running()
     await stubBrowser({ app })
-    /*
+    /**
      * The app's own will-navigate listener was added when the window was made, so this one
      * runs after it and sees whether it prevented the navigation.
      */

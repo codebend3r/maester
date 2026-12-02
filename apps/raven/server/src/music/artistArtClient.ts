@@ -22,16 +22,16 @@ const AUDIO_DB_FIELDS = [
   'strArtistThumb',
 ] as const
 
-/** fanart.tv's artist pictures in the same order: the 1920x1080 backgrounds, then the thumbs. */
+// fanart.tv's artist pictures in the same order: the 1920x1080 backgrounds, then the thumbs.
 const FANART_TV_FIELDS = ['artistbackground', 'artistthumb'] as const
 
-/** The `artists` list TheAudioDB answers with, empty or null for an id it lacks. */
+// The `artists` list TheAudioDB answers with, empty or null for an id it lacks.
 const AUDIO_DB_ARTISTS = 'artists'
 
-/** Where each picture in a fanart.tv list keeps its address. */
+// Where each picture in a fanart.tv list keeps its address.
 const FANART_TV_URL = 'url'
 
-/** The picture addresses in TheAudioDB's artist lookup, in background order. */
+// The picture addresses in TheAudioDB's artist lookup, in background order.
 const audioDbPicturesOf = (body: unknown): string[] => {
   if (!isRecord(body)) return []
   const [artist] = listAt({ record: body, key: AUDIO_DB_ARTISTS })
@@ -39,7 +39,7 @@ const audioDbPicturesOf = (body: unknown): string[] => {
   return AUDIO_DB_FIELDS.flatMap((field) => textAt(artist[field]) ?? [])
 }
 
-/** The picture addresses in fanart.tv's artist lookup, in background order: each list's `url`s. */
+// The picture addresses in fanart.tv's artist lookup, in background order: each list's `url`s.
 const fanartTvPicturesOf = (body: unknown): string[] =>
   isRecord(body)
     ? FANART_TV_FIELDS.flatMap((field) =>
@@ -100,7 +100,7 @@ export class ArtistArtClient {
     return fanartTvPicturesOf(body)
   }
 
-  /** Every backdrop picture both databases hold for the artist, fanart.tv's first, without repeats. */
+  // Every backdrop picture both databases hold for the artist, fanart.tv's first, without repeats.
   async backgrounds(mbid: string): Promise<string[]> {
     const [fanartTv, audioDb] = await Promise.all([this.fanartTv(mbid), this.audioDb(mbid)])
     return [...new Set([...fanartTv, ...audioDb])]

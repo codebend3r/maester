@@ -8,11 +8,11 @@ type UseWatchProgressProps = {
   state: VideoState
   position: RefObject<number>
   duration: number | null
-  /** The audio track playing, which each save names for the admin's Streams page. */
+  // The audio track playing, which each save names for the admin's Streams page.
   audio: number | null
 }
 
-/** Progress follows engine state, not a particular engine's DOM events. */
+// Progress follows engine state, not a particular engine's DOM events.
 export const useWatchProgress = ({
   state,
   position,

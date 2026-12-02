@@ -1,7 +1,7 @@
 import { readFile, stat } from 'node:fs/promises'
 import type { NameIds } from '@raven/core'
 
-/** Radarr's and Sonarr's NFOs are a few KB; anything far bigger is not one. */
+// Radarr's and Sonarr's NFOs are a few KB; anything far bigger is not one.
 const MAX_BYTES = 1024 * 1024
 
 const ROOTS = /<(movie|tvshow|episodedetails)[\s>]/i
@@ -36,7 +36,7 @@ export const parseNfoIds = (xml: string): NameIds | null => {
   return (ids.tmdb ?? ids.imdb ?? ids.tvdb) ? ids : null
 }
 
-/** An NFO's ids, or null when it is missing, too big, or not an NFO. */
+// An NFO's ids, or null when it is missing, too big, or not an NFO.
 export const readNfoIds = async (path: string): Promise<NameIds | null> => {
   const info = await stat(path).catch(() => null)
   if (!info?.isFile() || info.size > MAX_BYTES) return null

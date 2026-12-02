@@ -44,10 +44,10 @@ const THEME = noise({ seed: 4242, count: pointsFor(45) })
 
 const END_THEME = noise({ seed: 4343, count: pointsFor(60) })
 
-/** Where each episode's end theme starts; it runs to within 5 s of the file's end. */
+// Where each episode's end theme starts; it runs to within 5 s of the file's end.
 const END_THEME_AT = 2335
 
-/** The films: one the crawl score reads, one whose chapters name its credits. */
+// The films: one the crawl score reads, one whose chapters name its credits.
 const FILMS = {
   crawled: 'Film (2020).mkv',
   named: 'Named (2021).mkv',
@@ -55,7 +55,7 @@ const FILMS = {
 
 const FILM_PROBE = { ...PROBE, duration: 7200 }
 
-/** The crawled film's last frames: picture, then the crawl from 6800 s, then a scene from 7110 s. */
+// The crawled film's last frames: picture, then the crawl from 6800 s, then a scene from 7110 s.
 const filmFrames = (start: number): PictureStat[] =>
   Array.from({ length: 7200 - start }, (_, index) => {
     const at = start + index
@@ -63,7 +63,7 @@ const filmFrames = (start: number): PictureStat[] =>
     return { at, saturation: isCrawl ? 1 : 40, dark: isCrawl ? 85 : 20 }
   })
 
-/** Where each made up episode's intro starts, by file name; null for one with none. */
+// Where each made up episode's intro starts, by file name; null for one with none.
 const INTRO_AT = new Map<string, number | null>([
   ['Show - S01E01.mkv', 50],
   ['Show - S01E02.mkv', 120],

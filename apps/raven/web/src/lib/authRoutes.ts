@@ -48,6 +48,6 @@ export const checkEmailPath = ({ email }: CheckEmailPathProps): string =>
 
 type ConfirmUrlProps = { webUrl: string }
 
-/** Where an email link lands: raven's confirm route on its own web address. */
+// Where an email link lands: raven's confirm route on its own web address.
 export const confirmUrl = ({ webUrl }: ConfirmUrlProps): string =>
   `${webUrl.replace(/\/+$/, '')}${AUTH_ROUTES.confirm}`

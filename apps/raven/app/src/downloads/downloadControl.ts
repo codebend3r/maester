@@ -12,7 +12,7 @@ import {
 import { underwayTextOf } from '@/downloads/downloadStatusText'
 import { APP_ICONS } from '@/theme/icons'
 
-/** What pressing a Download button does. */
+// What pressing a Download button does.
 export const DOWNLOAD_ACTIONS = {
   download: 'download',
   cancel: 'cancel',
@@ -23,30 +23,30 @@ export const DOWNLOAD_ACTIONS = {
 
 export type DownloadAction = (typeof DOWNLOAD_ACTIONS)[keyof typeof DOWNLOAD_ACTIONS]
 
-/** A Download button as it is drawn and said: its words, its icon, whether it is on, and what it does. */
+// A Download button as it is drawn and said: its words, its icon, whether it is on, and what it does.
 export type DownloadControl = {
   label: string
   text: string
   icon: IconName
-  /** Drawn filled: everything asked for is on the device. */
+  // Drawn filled: everything asked for is on the device.
   isOn: boolean
-  /** Drawn faint, its press doing nothing: a group on its way. */
+  // Drawn faint, its press doing nothing: a group on its way.
   isDisabled: boolean
   action: DownloadAction
 }
 
-/** A Download button: its face, and what its press does. */
+// A Download button: its face, and what its press does.
 export type DownloadButton = { control: DownloadControl; onPress: () => void }
 
 type ControlOfProps = {
-  /** The downloads already asked for of what the button is for. */
+  // The downloads already asked for of what the button is for.
   held: readonly DownloadEntry[]
-  /** How many files the button is for: 1 for a movie or an episode, a season's or an album's count. */
+  // How many files the button is for: 1 for a movie or an episode, a season's or an album's count.
   wanted: number
   readings: Readonly<Record<string, DownloadReading>>
-  /** What the button is said to download: "Season 1", the album's name. */
+  // What the button is said to download: "Season 1", the album's name.
   name: string
-  /** Why nothing of it can download to this device; null when it can. */
+  // Why nothing of it can download to this device; null when it can.
   blocked: string | null
 }
 

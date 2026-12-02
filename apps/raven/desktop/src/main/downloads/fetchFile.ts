@@ -29,17 +29,17 @@ export type PartFile = {
 export const FETCH_REASONS = {
   aborted: 'aborted',
   unreachable: 'unreachable',
-  /** The response began and ended short: its body broke, or ended before the bytes it promised. */
+  // The response began and ended short: its body broke, or ended before the bytes it promised.
   cut: 'cut',
   stalled: 'stalled',
   changed: 'changed',
   locked: 'locked',
-  /** A `401`: the ticket was refused. */
+  // A `401`: the ticket was refused.
   unauthorized: 'unauthorized',
-  /** A `403`: the account was refused. */
+  // A `403`: the account was refused.
   forbidden: 'forbidden',
   space: 'space',
-  /** Any other status the fetch cannot use. */
+  // Any other status the fetch cannot use.
   status: 'status',
 } as const
 
@@ -64,7 +64,7 @@ type Failure = Extract<FetchOutcome, { ok: false }>
 
 type CutReasonOfProps = { isAborted: boolean; isStalled: boolean; fallback: PlainReason }
 
-/** Why a fetch that failed stopped: aborted, else stalled, else `fallback`. */
+// Why a fetch that failed stopped: aborted, else stalled, else `fallback`.
 const cutReasonOf = ({ isAborted, isStalled, fallback }: CutReasonOfProps): PlainReason => {
   if (isAborted) return FETCH_REASONS.aborted
   return isStalled ? FETCH_REASONS.stalled : fallback
@@ -87,7 +87,7 @@ type FetchInput = {
 }
 
 export type FetchToFileProps = Omit<FetchInput, 'stallMs'> & {
-  /** `DOWNLOAD_STALL_MS` unless a test needs it short. */
+  // `DOWNLOAD_STALL_MS` unless a test needs it short.
   stallMs?: number
 }
 
@@ -101,7 +101,7 @@ type DownloadProps = FetchInput & { canRestart: boolean }
 
 type Answer = Awaited<ReturnType<StreamFetch>>
 
-/** Why the sink stopped the pipe, so the outcome is not guessed from the error that comes out of it. */
+// Why the sink stopped the pipe, so the outcome is not guessed from the error that comes out of it.
 const STOP_KINDS = { overflow: 'overflow', space: 'space', write: 'write' } as const
 
 type Stop =
@@ -125,7 +125,7 @@ const isNoSpace = (error: unknown): boolean => errorCodeOf(error) === ERROR_CODE
 
 const CONTENT_RANGE = /^bytes (\d+)-(\d+)\/(?:\d+|\*)$/u
 
-/** The first byte of a `Content-Range` such as `bytes 1024-2047/4096`; `null` when absent or malformed. */
+// The first byte of a `Content-Range` such as `bytes 1024-2047/4096`; `null` when absent or malformed.
 export const contentRangeStart = (header: string | null): number | null => {
   const start = CONTENT_RANGE.exec(header ?? '')?.[1] ?? null
   return start === null ? null : Number(start)
@@ -166,7 +166,7 @@ const discard = async (body: Answer['body']): Promise<void> => {
   await body?.cancel().catch(() => undefined)
 }
 
-/** The statuses a fetch is refused with, by the reason each stands for. */
+// The statuses a fetch is refused with, by the reason each stands for.
 const REFUSED_REASONS: ReadonlyMap<number, RefusedReason> = new Map([
   [HTTP_STATUSES.unauthorized, FETCH_REASONS.unauthorized],
   [HTTP_STATUSES.forbidden, FETCH_REASONS.forbidden],

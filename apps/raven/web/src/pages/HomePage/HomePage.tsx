@@ -66,7 +66,7 @@ type FilledShelfProps = ShelfBodyProps
 
 const FilledShelf = ({ children }: FilledShelfProps) => <ul className={frames.row}>{children}</ul>
 
-/** How many of a shelf's cards draw before Home shows: as many as the widest screen shows at once (`--shelf-columns`). */
+// How many of a shelf's cards draw before Home shows: as many as the widest screen shows at once (`--shelf-columns`).
 const SHELF_FIRST_CARDS = 12
 
 const SHELF_BODIES = {
@@ -76,10 +76,10 @@ const SHELF_BODIES = {
 
 type ShelfProps<Item> = {
   title: ReactNode
-  /** What sits at the heading's right: a library shelf's order toggle on Home. */
+  // What sits at the heading's right: a library shelf's order toggle on Home.
   aside?: ReactNode
   items: readonly Item[]
-  /** One item's card, its own `li`. */
+  // One item's card, its own `li`.
   renderCard: (item: Item) => ReactNode
 }
 
@@ -183,7 +183,7 @@ const LIBRARY_SHELVES = {
 
 type LibraryShelfViewOfProps = ShelfContentProps & { shelf: HomeShelf }
 
-/** The row's view for its type of shelf. */
+// The row's view for its type of shelf.
 const libraryShelfViewOf = ({
   shelf,
   ...content
@@ -223,7 +223,7 @@ type LibraryShelfProps = {
   shelf: HomeShelf
   library: Library
   query?: string
-  /** The order toggle at the heading's right, on Home's shelves; a search's rows have none. */
+  // The order toggle at the heading's right, on Home's shelves; a search's rows have none.
   aside?: ReactNode
 }
 
@@ -246,7 +246,7 @@ const LibraryShelf = ({ shelf, library, query = '', aside = null }: LibraryShelf
 
 type AlbumsShelfProps = { shelf: AlbumShelf; library: Library; aside: ReactNode }
 
-/** A music library's row: its newest arrivals or releases first, one cover each, the library's name opening it. */
+// A music library's row: its newest arrivals or releases first, one cover each, the library's name opening it.
 const AlbumsShelf = ({ shelf, library, aside }: AlbumsShelfProps) => (
   <Shelf
     title={<ShelfHeadingLink to={libraryPath(library.id)}>{library.name}</ShelfHeadingLink>}
@@ -279,7 +279,7 @@ const ShelfOrderToggle = ({ library }: ShelfOrderToggleProps) => {
 
 type LibraryRowProps = { shelf: HomeShelf; library: Library; albumShelves: readonly AlbumShelf[] }
 
-/** A library's row on Home: its albums when it is a music library, else its shelf laid out as its files are. */
+// A library's row on Home: its albums when it is a music library, else its shelf laid out as its files are.
 const LibraryRow = ({ shelf, library, albumShelves }: LibraryRowProps) => {
   const albums = albumShelves.find(({ libraryId }) => libraryId === library.id)
   const toggle = <ShelfOrderToggle library={library} />
@@ -301,7 +301,7 @@ type HomeBodyProps = {
 
 type SearchResultsProps = HomeBodyProps
 
-/** What a search from home found: a row for each library holding a match, in the side menu's order. */
+// What a search from home found: a row for each library holding a match, in the side menu's order.
 const SearchResults = ({ query, libraries }: SearchResultsProps) => {
   const results = useQuery(homeSearchQuery(query))
   const shelves = withLibraries({ shelves: results.data ?? [], libraries })

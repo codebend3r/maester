@@ -32,9 +32,9 @@ import { appThemeOf } from '@/theme/appTheme'
 const mockBack = jest.fn()
 const mockDismissTo = jest.fn()
 const mockPush = jest.fn()
-/** The paths each server was asked for, by its origin. */
+// The paths each server was asked for, by its origin.
 const mockAsked: string[] = []
-/** What the server answers for the caller's requests. */
+// What the server answers for the caller's requests.
 const REQUESTS: TitleRequests = {
   requests: [
     {
@@ -84,7 +84,7 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-/** The system sheet a touch picker opens, answered with the option named `answer`. */
+// The system sheet a touch picker opens, answered with the option named `answer`.
 const answerSheet = (answer: string) => {
   const asked: { title: string; options: string[] }[] = []
   jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((options, done) => {
@@ -94,10 +94,10 @@ const answerSheet = (answer: string) => {
   return asked
 }
 
-/** Opens one of Settings' tabs by its name. */
+// Opens one of Settings' tabs by its name.
 const openTab = (name: string) => fireEvent.press(screen.getByRole('tab', { name }))
 
-/** The first light theme, which the default is not. */
+// The first light theme, which the default is not.
 const LIGHT_THEME = THEMES.find((theme) => theme.tone !== themeOf(DEFAULT_APP_PREFS.theme).tone)
 
 describe('Settings on a phone or tablet', () => {
@@ -217,7 +217,7 @@ describe('Settings on a phone or tablet', () => {
     const after = appThemeOf(LIGHT_THEME.id)
     const colourOf = (name: string): unknown =>
       StyleSheet.flatten(screen.getByRole('header', { name }).props.style)?.color ?? null
-    /** What the mark's body is painted with: the brush react-native-svg hands the native path. */
+    // What the mark's body is painted with: the brush react-native-svg hands the native path.
     const markBody = (): unknown => screen.getByTestId(LOGO_TEST_IDS.body).props.fill
     const brushOf = (colour: string): object => ({ payload: processColor(colour) })
     answerSheet(LIGHT_THEME.name)

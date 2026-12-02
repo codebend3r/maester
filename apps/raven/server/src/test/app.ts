@@ -11,7 +11,7 @@ export type RouteMethod = (typeof ROUTE_METHODS)[keyof typeof ROUTE_METHODS]
 export const isRouteMethod = (value: string): value is RouteMethod =>
   Object.values(ROUTE_METHODS).some((method) => method === value)
 
-/** A watcher that never fires, for tests that scan by hand. */
+// A watcher that never fires, for tests that scan by hand.
 export const NOT_WATCHING = { watchFolder: () => ({ close: () => undefined }) }
 
 type EventuallyProps<T> = {
@@ -20,7 +20,7 @@ type EventuallyProps<T> = {
   ms?: number
 }
 
-/** Resolves with `read()` once `check` holds for it, polling, or fails after `ms`. */
+// Resolves with `read()` once `check` holds for it, polling, or fails after `ms`.
 export const eventually = async <T>({
   read,
   check,
@@ -37,7 +37,7 @@ export const eventually = async <T>({
   return poll()
 }
 
-/** A gate that holds a call until it is let go, and says once the call has reached it. */
+// A gate that holds a call until it is let go, and says once the call has reached it.
 export const holdOpen = () => {
   const gate = { open: () => {}, reach: () => {} }
   const opened = new Promise<void>((resolve) => {
@@ -54,14 +54,14 @@ type RoutePathProps = {
   values: Record<string, string | number>
 }
 
-/** A route with its `:name` placeholders filled in from `values`, keyed by the names. */
+// A route with its `:name` placeholders filled in from `values`, keyed by the names.
 export const routePath = ({ route, values }: RoutePathProps): string =>
   Object.entries(values).reduce(
     (path, [name, value]) => path.replace(`:${name}`, String(value)),
     route,
   )
 
-/** What Chrome offers over https: the browser that reaches raven through Netlify. */
+// What Chrome offers over https: the browser that reaches raven through Netlify.
 export const BROWSER_ENCODINGS = 'gzip, deflate, br, zstd'
 
 type DecodedBodyProps = {
@@ -69,7 +69,7 @@ type DecodedBodyProps = {
   rawPayload: Buffer
 }
 
-/** A response's body as a browser's fetch hands it over, unpacked from whatever it was sent in. */
+// A response's body as a browser's fetch hands it over, unpacked from whatever it was sent in.
 export const decodedBody = (response: DecodedBodyProps): Buffer => {
   const encoding = response.headers[HEADERS.contentEncoding]
   if (encoding === ENCODINGS.br) return brotliDecompressSync(response.rawPayload)
@@ -78,25 +78,25 @@ export const decodedBody = (response: DecodedBodyProps): Buffer => {
   throw new Error(`Answered in ${String(encoding)}, which no browser asked for`)
 }
 
-/** Every key anywhere in a parsed JSON body. */
+// Every key anywhere in a parsed JSON body.
 export const keysOf = (value: unknown): string[] => {
   if (Array.isArray(value)) return value.flatMap(keysOf)
   if (!isRecord(value)) return []
   return Object.entries(value).flatMap(([key, field]) => [key, ...keysOf(field)])
 }
 
-/** Strong enough for the admin lock, so the tests' servers can turn it off. */
+// Strong enough for the admin lock, so the tests' servers can turn it off.
 export const ADMIN_PASSWORD = 'Raven-Admin-2026'
 
 type CookieSetProps = { headers: Record<string, unknown> }
 
-/** The cookie a response sets, as a browser sends it back: its name and value, no attributes. */
+// The cookie a response sets, as a browser sends it back: its name and value, no attributes.
 export const cookieSet = (response: CookieSetProps): string => {
   const header = response.headers[HEADERS.setCookie]
   return typeof header === 'string' ? (header.split(';')[0] ?? '') : ''
 }
 
-/** Turns the admin lock off with the password, as Settings does, for the cookie a browser keeps. */
+// Turns the admin lock off with the password, as Settings does, for the cookie a browser keeps.
 export const adminCookie = async (app: NestFastifyApplication): Promise<string> =>
   cookieSet(
     await app.inject({
@@ -106,7 +106,7 @@ export const adminCookie = async (app: NestFastifyApplication): Promise<string> 
     }),
   )
 
-/** One request by hand, as `app.inject` takes it. */
+// One request by hand, as `app.inject` takes it.
 export type InjectOptions = Exclude<Parameters<NestFastifyApplication['inject']>[0], string>
 
 type InjectAsProps = { app: NestFastifyApplication; cookie: string }
@@ -120,7 +120,7 @@ export const injectAs =
   (options: InjectOptions) =>
     app.inject({ ...options, headers: { ...options.headers, cookie } })
 
-/** Every cookie given, in one Cookie header. */
+// Every cookie given, in one Cookie header.
 export const cookies = (...given: (string | undefined)[]): string =>
   given.filter((cookie) => !!cookie).join('; ')
 

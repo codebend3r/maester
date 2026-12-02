@@ -52,7 +52,7 @@ const useStyles = themedStyles(({ colors }) => ({
 
 type SongProps = { playing: Playing }
 
-/** "Playing from album" over "1000 Forms Of Fear", where the queue plays from. */
+// "Playing from album" over "1000 Forms Of Fear", where the queue plays from.
 function SourceName({ playing }: SongProps) {
   const styles = useStyles()
   return (
@@ -67,7 +67,7 @@ function SourceName({ playing }: SongProps) {
   )
 }
 
-/** The song's artists in words, where it credits none to open. */
+// The song's artists in words, where it credits none to open.
 function PlainArtists({ playing }: SongProps) {
   const styles = useStyles()
   return (
@@ -79,7 +79,7 @@ function PlainArtists({ playing }: SongProps) {
 
 type ArtistLinkProps = SongProps & { artist: ArtistCredit }
 
-/** The song's artists, a link to the first one's page. */
+// The song's artists, a link to the first one's page.
 function ArtistLink({ playing, artist }: ArtistLinkProps) {
   const styles = useStyles()
   return (
@@ -99,7 +99,7 @@ function ArtistLink({ playing, artist }: ArtistLinkProps) {
   )
 }
 
-/** Whether the song's artists open a page. */
+// Whether the song's artists open a page.
 const ARTIST_KINDS = { link: 'link', plain: 'plain' } as const
 
 type ArtistViewsProps = {
@@ -112,18 +112,18 @@ const ARTIST_VIEWS = {
   [ARTIST_KINDS.plain]: PlainArtists,
 } as const satisfies ViewsOf<ArtistViewsProps>
 
-/** The song's artists as a link where it credits one to open, else as plain words. */
+// The song's artists as a link where it credits one to open, else as plain words.
 const artistsViewOf = ({ playing }: SongProps): ViewOf<ArtistViewsProps> =>
   playing.firstArtist === null
     ? { key: ARTIST_KINDS.plain, props: { playing } }
     : { key: ARTIST_KINDS.link, props: { playing, artist: playing.firstArtist } }
 
-/** The song's artists: a link to the first one's page when it credits one, plain words when not. */
+// The song's artists: a link to the first one's page when it credits one, plain words when not.
 function Artists({ playing }: SongProps) {
   return <KeyedView<ArtistViewsProps> view={artistsViewOf({ playing })} views={ARTIST_VIEWS} />
 }
 
-/** The speeds a book plays at, each named by its number: "1.25×". */
+// The speeds a book plays at, each named by its number: "1.25×".
 function Speeds() {
   const speed = usePlayerPrefs((prefs) => prefs.audiobookSpeed)
   const setSpeed = usePlayerPrefs((prefs) => prefs.setAudiobookSpeed)

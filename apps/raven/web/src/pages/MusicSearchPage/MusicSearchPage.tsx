@@ -26,7 +26,7 @@ const Results = ({ title, children }: ResultsProps) => {
 
 type MatchesProps = { query: string }
 
-/** What matches `query` in every music library: its albums, its artists, then its songs. */
+// What matches `query` in every music library: its albums, its artists, then its songs.
 const Matches = ({ query }: MatchesProps) => {
   const albums = useAllAlbums({ search: query })
   const artists = useAllArtists({ search: query })

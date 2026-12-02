@@ -10,7 +10,7 @@ import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { parseBody } from '@/parseBody'
 import { SettingsRepository } from '@/settings/settingsRepository'
 
-/** Settings that hold for every viewer: how video is played, and how pages look. */
+// Settings that hold for every viewer: how video is played, and how pages look.
 @Controller('api/settings')
 export class SettingsController {
   constructor(
@@ -34,7 +34,7 @@ export class SettingsController {
     return this.state()
   }
 
-  /** Changes the fields sent; a new choice of hardware takes effect on the next transcode. */
+  // Changes the fields sent; a new choice of hardware takes effect on the next transcode.
   @AdminOnly()
   @Put('playback')
   async setPlayback(@Body() body: unknown): Promise<PlaybackSettingsState> {
@@ -54,7 +54,7 @@ export class SettingsController {
     return this.settings.display()
   }
 
-  /** Changes the fields sent. */
+  // Changes the fields sent.
   @AdminOnly()
   @Put('display')
   setDisplay(@Body() body: unknown): DisplaySettings {

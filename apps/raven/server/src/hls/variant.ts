@@ -13,12 +13,12 @@ import { type TranscodeQuality, isDolbyVisionCopy, transcodeBitrate } from '@/ff
 import { hlsAudioCodec } from '@/ffmpeg/hlsArgs'
 import { type SegmentPlan, playlistLength } from '@/hls/segmentPlan'
 
-/** RFC 6381 names HLS players read differently from `MediaSource`, which `audioCodecString` serves. */
+// RFC 6381 names HLS players read differently from `MediaSource`, which `audioCodecString` serves.
 const HLS_AUDIO_STRINGS: Readonly<Record<string, string>> = { [HLS_COPY_AUDIO_CODECS.flac]: 'fLaC' }
 
 type Frame = { width: number; height: number }
 
-/** The frame a transcode comes out at: no taller than `maxHeight`, the width kept in proportion and even. */
+// The frame a transcode comes out at: no taller than `maxHeight`, the width kept in proportion and even.
 const scaledTo = ({ width, height, maxHeight }: Frame & { maxHeight: number }): Frame => {
   const scaled = Math.min(height, maxHeight)
   return { width: Math.round((width * scaled) / height / 2) * 2, height: scaled }
@@ -28,7 +28,7 @@ type VideoStringOfProps = {
   mode: StreamMode
   videoCodec: string | null
   bitDepth: number | null
-  /** The picture's Dolby Vision configuration, or null for a picture without one. */
+  // The picture's Dolby Vision configuration, or null for a picture without one.
   dolbyVision: DolbyVisionConfig | null
 }
 
@@ -70,7 +70,7 @@ type VariantOfProps = {
   bitrate: number | null
 }
 
-/** The variant's `CODECS`, `RESOLUTION` and `BANDWIDTH`. */
+// The variant's `CODECS`, `RESOLUTION` and `BANDWIDTH`.
 type VariantFacts = { codecs: string; resolution: Frame; bandwidth: number }
 
 /**

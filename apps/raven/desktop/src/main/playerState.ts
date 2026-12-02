@@ -28,7 +28,7 @@ const isWindowBounds = object({
   displayId: isNumber,
 })
 
-/** What `player-state.json` holds. An older Raven's also listed the files it had opened, as `recents`. */
+// What `player-state.json` holds. An older Raven's also listed the files it had opened, as `recents`.
 export const isPlayerState = object({
   version: oneOf([1]),
   resume: listOf(isResumeEntry),
@@ -47,7 +47,7 @@ type ReadFactsProps = {
   path: string
 }
 
-/** The file as the state keys it, or null when it cannot be read. */
+// The file as the state keys it, or null when it cannot be read.
 export const readFacts = ({ stat, path }: ReadFactsProps): Promise<FileFacts | null> =>
   stat(path).then(
     ({ size, mtimeMs }): FileFacts | null => ({ path, size, mtimeMs }),
@@ -70,7 +70,7 @@ type UpsertFirstProps<T extends { path: string }> = {
 const upsertFirst = <T extends { path: string }>({ list, entry, cap }: UpsertFirstProps<T>): T[] =>
   [entry, ...list.filter((existing) => existing.path !== entry.path)].slice(0, cap)
 
-/** The state as this Raven keeps it: whatever else an older one stored, its recents among it, is left behind. */
+// The state as this Raven keeps it: whatever else an older one stored, its recents among it, is left behind.
 export const upgradeState = ({ version, resume, tracks, window }: PlayerState): PlayerState => ({
   version,
   resume,
@@ -88,7 +88,7 @@ const isFinished = ({ position, duration }: IsFinishedProps): boolean =>
 
 type SavedForProps = { state: PlayerState; file: FileFacts }
 
-/** The saved entry for this file as it is now: a replaced file (other size or mtime) has none. */
+// The saved entry for this file as it is now: a replaced file (other size or mtime) has none.
 const savedFor = ({ state, file }: SavedForProps): ResumeEntry | null => {
   const saved = state.resume.find((entry) => entry.path === file.path)
   if (!saved) return null
@@ -128,7 +128,7 @@ export const savePosition = ({
 
 type ForgetResumeProps = { state: PlayerState; path: string }
 
-/** Drops the path's resume spot; with none, the same state, so the store writes nothing. */
+// Drops the path's resume spot; with none, the same state, so the store writes nothing.
 export const forgetResume = ({ state, path }: ForgetResumeProps): PlayerState =>
   state.resume.some((entry) => entry.path === path)
     ? { ...state, resume: state.resume.filter((entry) => entry.path !== path) }
@@ -140,7 +140,7 @@ type ResumeForProps = {
   fallback?: number
 }
 
-/** Where the file starts: its saved spot, or `fallback` when it has none (a download's server spot). */
+// Where the file starts: its saved spot, or `fallback` when it has none (a download's server spot).
 export const resumeFor = ({ state, file, fallback = 0 }: ResumeForProps): number => {
   const saved = savedFor({ state, file })
   if (!saved) return fallback

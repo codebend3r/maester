@@ -45,13 +45,13 @@ const requesterOf = ({ ask, request, ownEmail, everyone, names }: RequesterOfPro
 type RequestControlOfProps = Omit<RequesterOfProps, 'request'> & {
   list: TitleRequests | undefined
   holding: TitleHolding | undefined
-  /** Whether the title's arr is still being asked. */
+  // Whether the title's arr is still being asked.
   isReading: boolean
-  /** Why the last ask did not go through; null with none. */
+  // Why the last ask did not go through; null with none.
   failure: string | null
 }
 
-/** The request button's state and the lines under it. */
+// The request button's state and the lines under it.
 export type RequestControl = { state: RequestState; notes: string[] }
 
 /**

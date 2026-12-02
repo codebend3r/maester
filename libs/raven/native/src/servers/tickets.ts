@@ -1,11 +1,11 @@
 import { ApiError, type ApiClient, HOME_SHELF_TYPES, type Home } from '@raven/core'
 
-/** Whether a server hands out media tickets: `off` is the 503 a server without `RAVEN_MEDIA_SECRET` answers. */
+// Whether a server hands out media tickets: `off` is the 503 a server without `RAVEN_MEDIA_SECRET` answers.
 export const TICKET_SUPPORT = { on: 'on', off: 'off', unknown: 'unknown' } as const
 
 type TicketSupport = (typeof TICKET_SUPPORT)[keyof typeof TICKET_SUPPORT]
 
-/** What the ticket route answers on a server without `RAVEN_MEDIA_SECRET`. */
+// What the ticket route answers on a server without `RAVEN_MEDIA_SECRET`.
 export const TICKETS_OFF_STATUS = 503
 
 const firstMediaIdOf = (home: Home): number | null => {

@@ -11,17 +11,17 @@ import type { LocalCredit } from '@/people/peopleRepository'
 import { TMDB_DEPARTMENTS, yearOf } from '@/metadata/tmdbShapes'
 import type { FilmographyRow } from '@/people/peopleRepository'
 
-/** Crew jobs that are no work on the title: a thank-you in the credits, a dedication. */
+// Crew jobs that are no work on the title: a thank-you in the credits, a dedication.
 const IGNORED_JOBS = ['Thanks', 'In Memory Of'] as const
 
-/** An appearance as themselves, by the role: "Self", "Himself (archive footage)", "Host". */
+// An appearance as themselves, by the role: "Self", "Himself (archive footage)", "Host".
 const SELF_ROLE =
   /^\s*(self|him\s*self|her\s*self|them\s*sel(f|ves)|host|co-host|guest host|presenter)\b/i
 
-/** Talk and News, where everyone on screen is themselves. */
+// Talk and News, where everyone on screen is themselves.
 const SELF_GENRES = [10767, 10763] as const
 
-/** The departments a filmography tabs its credits by, core's `isFilmographyDepartment` values. */
+// The departments a filmography tabs its credits by, core's `isFilmographyDepartment` values.
 const DEPARTMENTS = {
   acting: 'acting',
   directing: 'directing',
@@ -30,7 +30,7 @@ const DEPARTMENTS = {
   crew: 'crew',
 } as const satisfies Record<FilmographyDepartment, FilmographyDepartment>
 
-/** The department a filmography tabs a local credit under. */
+// The department a filmography tabs a local credit under.
 const LOCAL_DEPARTMENTS = {
   cast: DEPARTMENTS.acting,
   guest: DEPARTMENTS.acting,
@@ -67,7 +67,7 @@ type IsSelfAppearanceProps = {
   genreIds: readonly number[]
 }
 
-/** Whether an acting credit is as themselves: on a talk or news show, or by the role. */
+// Whether an acting credit is as themselves: on a talk or news show, or by the role.
 export const isSelfAppearance = ({ department, role, genreIds }: IsSelfAppearanceProps): boolean =>
   department === TMDB_DEPARTMENTS.acting &&
   (SELF_GENRES.some((genre) => genreIds.includes(genre)) || SELF_ROLE.test(role ?? ''))
@@ -86,7 +86,7 @@ type UnlistedOfProps = {
   local: readonly LocalCredit[]
 }
 
-/** raven's credits on a title in the departments none of TMDB's `listed` ones are in. */
+// raven's credits on a title in the departments none of TMDB's `listed` ones are in.
 const unlistedOf = ({ listed, local }: UnlistedOfProps): FilmographyCredit[] =>
   local
     .map((credit) => {
@@ -108,17 +108,17 @@ const byReleased = (a: FilmographyEntry, b: FilmographyEntry): number => {
   return b.released.localeCompare(a.released)
 }
 
-/** Undated first, as what is still to come, then newest first, then by title. */
+// Undated first, as what is still to come, then newest first, then by title.
 const inOrder = (a: FilmographyEntry, b: FilmographyEntry): number =>
   byReleased(a, b) || a.title.localeCompare(b.title)
 
 type ToEntriesProps = {
   rows: readonly FilmographyRow[]
-  /** The libraries holding a file of each row's item. */
+  // The libraries holding a file of each row's item.
   holding: ReadonlyMap<number, readonly number[]>
   sees: (libraryId: number) => boolean
   summaries: ReadonlyMap<number, ItemSummary>
-  /** The person's credits in raven, already narrowed to what the viewer sees. */
+  // The person's credits in raven, already narrowed to what the viewer sees.
   localCredits: readonly LocalCredit[]
 }
 

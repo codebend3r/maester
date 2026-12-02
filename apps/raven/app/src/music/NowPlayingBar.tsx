@@ -11,10 +11,10 @@ import { usePictures } from '@/queries/usePictures'
 import { APP_ROUTES, APP_SCREENS } from '@/routes'
 import { useMusicStarts } from '@/stores/musicStarts'
 
-/** The screens the bar stays off: the film player, and Now Playing, which is the bar opened up. */
+// The screens the bar stays off: the film player, and Now Playing, which is the bar opened up.
 const BARLESS_SCREENS: ReadonlySet<string> = new Set([APP_SCREENS.play, APP_SCREENS.nowPlaying])
 
-/** Whether the bar shows: while a track is queued, off the screens above. */
+// Whether the bar shows: while a track is queued, off the screens above.
 export const useIsBarShown = (): boolean => {
   const screen = useSegments().join('/')
   const hasTrack = useAudioQueue(hasPlayingTrackOf)

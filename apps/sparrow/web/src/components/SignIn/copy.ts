@@ -9,7 +9,7 @@ export const SIGN_IN_COPY = {
   signingIn: 'Signing in…',
 } as const
 
-/** What each failure says; a refusal says Supabase's own words instead. */
+// What each failure says; a refusal says Supabase's own words instead.
 export const SIGN_IN_FAILURE_COPY = {
   [SIGN_IN_FAILURES.missing]: 'Enter your email and password.',
   [SIGN_IN_FAILURES.badCredentials]: "That email and password don't match a raven account.",

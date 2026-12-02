@@ -24,21 +24,21 @@ import { Sheet } from '@/ui/Sheet'
 
 const useStyles = themedStyles(() => ({ group: { gap: SPACE.s1 } }))
 
-/** What a menu is about, at its top: a name and a quiet line under it. */
+// What a menu is about, at its top: a name and a quiet line under it.
 type MenuHead = { title: string; line: string | null }
 
 type TracksMenuProps = {
   session: WrenSession
   head: MenuHead
-  /** The tracks it acts on, read when an action needs them: an artist's are fetched then. */
+  // The tracks it acts on, read when an action needs them: an artist's are fetched then.
   tracksOf: () => Promise<readonly Track[]>
-  /** Whether Add to playlist shows: a track's and an album's do, an artist's and a playlist's not. */
+  // Whether Add to playlist shows: a track's and an album's do, an artist's and a playlist's not.
   canAddToPlaylist: boolean
-  /** Where the menu can go from here; `{}` for a menu with nowhere to go. */
+  // Where the menu can go from here; `{}` for a menu with nowhere to go.
   places: MenuPlaces
-  /** A song's Like or Unlike; left out of a menu over more than one. */
+  // A song's Like or Unlike; left out of a menu over more than one.
   like?: MenuLike
-  /** The view it opens on: its actions, unless a button beside a song asks for its playlists. */
+  // The view it opens on: its actions, unless a button beside a song asks for its playlists.
   startsOn?: MenuView
   onClose: () => void
 }
@@ -47,7 +47,7 @@ type MenuBodyProps = TracksMenuProps & { onPlaylists: () => void }
 
 type TracksAct = (tracks: readonly Track[]) => void
 
-/** Like, Play next, Add to queue and, where it shows, Add to playlist; then where to go from here. */
+// Like, Play next, Add to queue and, where it shows, Add to playlist; then where to go from here.
 function MenuActions({
   tracksOf,
   canAddToPlaylist,
@@ -94,7 +94,7 @@ function MenuActions({
   ))
 }
 
-/** Add to playlist, for what the menu is about. */
+// Add to playlist, for what the menu is about.
 function MenuPlaylists({ session, head, tracksOf, onClose }: MenuBodyProps) {
   return <AddToPlaylist name={head.title} onDone={onClose} session={session} tracksOf={tracksOf} />
 }
@@ -106,7 +106,7 @@ const MENU_BODIES = {
 
 type HeadOfProps = { view: MenuView; head: MenuHead }
 
-/** The sheet's head in each view: what it is about, or Add to playlist under its name. */
+// The sheet's head in each view: what it is about, or Add to playlist under its name.
 const headOf = ({ view, head }: HeadOfProps): MenuHead =>
   ({
     [MENU_VIEWS.actions]: head,
@@ -135,7 +135,7 @@ export function TracksMenu(props: TracksMenuProps) {
 
 type TrackMenuProps = Pick<TracksMenuProps, 'onClose' | 'startsOn'> & {
   track: Track
-  /** The song's Like, from `useTrackLike` where the menu is opened. */
+  // The song's Like, from `useTrackLike` where the menu is opened.
   like: MenuLike
 }
 

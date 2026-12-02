@@ -12,7 +12,7 @@ const BOUNDS = { min: 15, max: 130 }
 
 type EpisodeProps = { id: number; at: number | null; seconds?: number }
 
-/** An episode's head, its intro (the shared theme) at `at` seconds, or none. */
+// An episode's head, its intro (the shared theme) at `at` seconds, or none.
 const episode = ({ id, at, seconds = 600 }: EpisodeProps) => ({
   id,
   heard: {
@@ -78,7 +78,7 @@ describe('snapBoundary', () => {
 
 type FakeToolsProps = { at: ReadonlyMap<string, number | null>; failing?: ReadonlySet<string> }
 
-/** ffmpeg as detection uses it, over made up files: each path's theme at its seconds, heard as far as asked. */
+// ffmpeg as detection uses it, over made up files: each path's theme at its seconds, heard as far as asked.
 const fakeTools = ({ at, failing = new Set() }: FakeToolsProps) => ({
   fingerprint: vi.fn<FingerprintTools['fingerprint']>(async ({ path, seconds }) => {
     if (failing.has(path)) throw new Error('No audio stream')

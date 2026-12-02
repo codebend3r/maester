@@ -11,14 +11,14 @@ const LIBRARY_NAME_MAX = 80
 
 export type LibraryInputResult = { ok: true; value: LibraryInput } | { ok: false; errors: string[] }
 
-/** Trailing slashes off, but never the root itself down to ''. */
+// Trailing slashes off, but never the root itself down to ''.
 const normalisePath = (path: string): string => {
   const trimmed = path.trim()
   const stripped = trimmed.replace(/(?<!\/)\/+$/, '')
   return stripped === '' && trimmed.startsWith('/') ? '/' : stripped
 }
 
-/** What to say about each setting sent with a value it does not take. */
+// What to say about each setting sent with a value it does not take.
 const SETTING_PROBLEMS = {
   saveProgress: 'Save progress must be on or off.',
   inHero: 'Include in hero display must be on or off.',
@@ -36,7 +36,7 @@ const SETTING_PROBLEMS = {
 
 type SettingsResult = { settings: Partial<LibrarySettings>; errors: string[] }
 
-/** The known settings that were sent, and a problem for each one that is not a valid value. */
+// The known settings that were sent, and a problem for each one that is not a valid value.
 const readSettings = (input: unknown): SettingsResult => {
   if (input === undefined) return { settings: {}, errors: [] }
   if (!isRecord(input)) return { settings: {}, errors: ['Settings must be an object.'] }

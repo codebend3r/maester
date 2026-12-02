@@ -8,7 +8,7 @@ import styles from '@/pages/DesignPage/LogoSection.module.scss'
 
 const GROUNDS = { night: styles.groundNight, bark: styles.groundBark } as const
 
-/** Every version of the mark, each on the ground it is drawn for. */
+// Every version of the mark, each on the ground it is drawn for.
 const MARKS = [
   {
     name: 'On dark',
@@ -39,7 +39,7 @@ const MARKS = [
   note: string
 }>
 
-/** The mark drawn for the other tone, for the lockup on bark, which is light on a dark theme. */
+// The mark drawn for the other tone, for the lockup on bark, which is light on a dark theme.
 const INVERSE_MARKS = {
   dark: '/brand/raven-mark-on-light.svg',
   light: '/brand/raven-mark-on-dark.svg',

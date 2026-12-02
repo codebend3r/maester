@@ -1,30 +1,30 @@
 import { fileURLToPath } from 'node:url'
 import { type HtmlTagDescriptor, type Plugin, defineConfig } from 'vite'
 
-/** Where the splash is served, which a link preview needs whole: it reads no relative address. */
+// Where the splash is served, which a link preview needs whole: it reads no relative address.
 const SITE = 'https://maester.tv'
 
-/** The splash's themes: the green of `globals.scss`, and Ultraviolet, a page's `theme-ultraviolet` body class. */
+// The splash's themes: the green of `globals.scss`, and Ultraviolet, a page's `theme-ultraviolet` body class.
 const THEMES = { green: 'green', ultraviolet: 'ultraviolet' } as const
 type Theme = (typeof THEMES)[keyof typeof THEMES]
 
-/** Each theme's ground, its `--color-night`, which a browser tints its own bars with. */
+// Each theme's ground, its `--color-night`, which a browser tints its own bars with.
 const THEME_GROUNDS = {
   [THEMES.green]: '#15201e',
   [THEMES.ultraviolet]: '#0f0a1f',
 } as const satisfies Record<Theme, string>
 
-/** One page as a browser tab and a link preview name it. */
+// One page as a browser tab and a link preview name it.
 type PageMeta = {
-  /** The page's address on the site. */
+  // The page's address on the site.
   path: string
   title: string
   description: string
-  /** Matches the page's body class: `theme-ultraviolet` for Ultraviolet, none for the green. */
+  // Matches the page's body class: `theme-ultraviolet` for Ultraviolet, none for the green.
   theme: Theme
 }
 
-/** Every page of the splash by the file Vite builds it from, with its title and description. */
+// Every page of the splash by the file Vite builds it from, with its title and description.
 const PAGES: ReadonlyMap<string, PageMeta> = new Map([
   [
     '/index.html',
@@ -113,7 +113,7 @@ const headTagsOf = ({ path, title, description, theme }: PageMeta): HtmlTagDescr
   ].map((tag): HtmlTagDescriptor => ({ ...tag, injectTo: 'head' }))
 }
 
-/** Gives each page its head tags from `PAGES`; a page missing there fails the build. */
+// Gives each page its head tags from `PAGES`; a page missing there fails the build.
 const pageHead = (): Plugin => ({
   name: 'splash-page-head',
   transformIndexHtml: (_html, { path }) => {

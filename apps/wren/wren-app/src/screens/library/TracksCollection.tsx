@@ -22,13 +22,13 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type TracksPageProps = CollectionPageProps & {
   title: string
-  /** What the page says when it lists none. */
+  // What the page says when it lists none.
   empty: string
   tracks: readonly Track[]
   listing: ListState
 }
 
-/** A category of songs: its title and count, Play and Shuffle, then a row for each song, which plays the list from there. */
+// A category of songs: its title and count, Play and Shuffle, then a row for each song, which plays the list from there.
 function TracksPage({ session, onBack, title, empty, tracks, listing }: TracksPageProps) {
   const styles = useStyles()
   const insets = usePageInsets()
@@ -70,7 +70,7 @@ function TracksPage({ session, onBack, title, empty, tracks, listing }: TracksPa
   )
 }
 
-/** In progress: the songs this device left partway through, in the music library worn. */
+// In progress: the songs this device left partway through, in the music library worn.
 export function InProgressCollection({ session, onBack }: CollectionPageProps) {
   const { tracks, listing } = useInProgressTracks(session)
   return (
@@ -85,7 +85,7 @@ export function InProgressCollection({ session, onBack }: CollectionPageProps) {
   )
 }
 
-/** Recently finished: the songs this device played to their end most recently, in the music library worn. */
+// Recently finished: the songs this device played to their end most recently, in the music library worn.
 export function FinishedCollection({ session, onBack }: CollectionPageProps) {
   const { tracks, listing } = useFinishedTracks(session)
   return (

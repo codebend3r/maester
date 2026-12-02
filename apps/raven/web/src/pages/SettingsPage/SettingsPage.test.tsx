@@ -45,7 +45,7 @@ const STATE: PlaybackSettingsState = {
   effective: { encoder: 'videotoolbox', tonemapAvailable: true },
 }
 
-/** Three settings moved off their defaults. */
+// Three settings moved off their defaults.
 const CHANGED: PlaybackSettingsState = {
   ...STATE,
   settings: {
@@ -82,7 +82,7 @@ describe('AdminPage', () => {
     Object.values(spies).forEach((spy) => spy.mockReset())
   })
 
-  /** Serves playback settings that start as `start` and change as the page saves them. */
+  // Serves playback settings that start as `start` and change as the page saves them.
   const servePlayback = (start: PlaybackSettingsState) => {
     const server = { state: start }
     spies.get.mockImplementation(async () => server.state)

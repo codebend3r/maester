@@ -13,15 +13,15 @@ import {
   union,
 } from '@/schema'
 
-/*
+/**
  * What Raven keeps of a download, as main stores it and the page shows it: its kind and group,
  * its status, its pictures, library and facts, and the dialog that asks before one starts.
  */
 
-/** A container becomes `video.<container>` or `media.<container>` on disk, so only a short lowercase name passes. */
+// A container becomes `video.<container>` or `media.<container>` on disk, so only a short lowercase name passes.
 export const isContainerName = matching(/^[a-z0-9]{1,8}$/u)
 
-/** A sidecar's track id becomes `subtitles/<trackId>.vtt` on disk, so only the server's `external-<n>` passes. */
+// A sidecar's track id becomes `subtitles/<trackId>.vtt` on disk, so only the server's `external-<n>` passes.
 export const isSidecarTrackId = matching(/^external-\d+$/u)
 
 export const DOWNLOAD_KINDS = {
@@ -38,7 +38,7 @@ export const isDownloadKind = oneOf(Object.values(DOWNLOAD_KINDS))
 
 export type DownloadKind = Infer<typeof isDownloadKind>
 
-/** What a download group's `key` starts with, before its ids: `show:4`, `saga:2:1241`. */
+// What a download group's `key` starts with, before its ids: `show:4`, `saga:2:1241`.
 export const DOWNLOAD_GROUP_PREFIXES = {
   show: 'show',
   item: 'item',
@@ -55,17 +55,17 @@ const GROUP_KEY_SEPARATOR = ':'
 
 type DownloadGroupKeyProps = {
   prefix: DownloadGroupPrefix
-  /** The ids that name the group on its server: one for most, a library's and TMDB's for a saga. */
+  // The ids that name the group on its server: one for most, a library's and TMDB's for a saga.
   ids: readonly [number | string, ...(number | string)[]]
 }
 
-/** A download group's key on its server: `show:4`, `saga:2:1241`. */
+// A download group's key on its server: `show:4`, `saga:2:1241`.
 export const downloadGroupKey = ({ prefix, ids }: DownloadGroupKeyProps): string =>
   [prefix, ...ids].join(GROUP_KEY_SEPARATOR)
 
 const GROUP_FIELDS = { key: isString, title: isString, order: isNumber }
 
-/** The album cover a music group shows: an album's own, or a playlist's first track's album's. */
+// The album cover a music group shows: an album's own, or a playlist's first track's album's.
 const isDownloadCover = object({ albumId: isNumber, coverVersion: nullable(isString) })
 
 export type DownloadCover = Infer<typeof isDownloadCover>
@@ -219,7 +219,7 @@ export const isDownloadAskStatus = tagged({
 
 export type DownloadAskStatus = Infer<typeof isDownloadAskStatus>
 
-/** A download link main has expanded and holds under `askId` until the page answers it. */
+// A download link main has expanded and holds under `askId` until the page answers it.
 export const isDownloadAsk = object({
   askId: isOpaqueId,
   serverId: isOpaqueId,
@@ -249,10 +249,10 @@ export const isDownloadView = object({
   isLocked: isBoolean,
   artwork: isDownloadArtwork,
   pictures: isDownloadPictures,
-  /** Null for a download confirmed before libraries were kept, until main has asked the server. */
+  // Null for a download confirmed before libraries were kept, until main has asked the server.
   library: nullable(isDownloadLibrary),
   facts: isDownloadFacts,
-  /** When the download was confirmed, in milliseconds since the epoch. */
+  // When the download was confirmed, in milliseconds since the epoch.
   createdAt: isNumber,
   track: nullable(isTrack),
 })

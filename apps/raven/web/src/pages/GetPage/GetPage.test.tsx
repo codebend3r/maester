@@ -22,7 +22,7 @@ const renderGet = (route = '/get') =>
     route,
   })
 
-/** Pretends to be another browser until the test is done. */
+// Pretends to be another browser until the test is done.
 const browseWith = (userAgent: string) =>
   Object.defineProperty(window.navigator, 'userAgent', { value: userAgent, configurable: true })
 

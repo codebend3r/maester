@@ -2,7 +2,7 @@ import { resolve } from 'node:path'
 import { fetchNodeHeaderSources } from '@/build/nodeHeaders'
 import { checkedDownload, inSequence, sources, work } from '@/build/context'
 
-/** Digests were measured from the immutable official GitHub source archives, not vendor binaries. */
+// Digests were measured from the immutable official GitHub source archives, not vendor binaries.
 export const fetchSources = async () => {
   const locked = await sources()
   await inSequence({

@@ -8,7 +8,7 @@ import { playDownload, seedDownloads } from '@/e2e/seedDownloads'
 const SAVED = 'Sound output saved.'
 const LABEL = 'Clip 01'
 
-/** Settings' This computer section, which the frame offers with no server too. */
+// Settings' This computer section, which the frame offers with no server too.
 const openThisComputer = async (page: Page) => {
   await expectOffline({ page })
   await sideLink({ page, name: 'Settings' }).click()
@@ -18,7 +18,7 @@ const openThisComputer = async (page: Page) => {
 const soundOutput = (page: Page) =>
   page.getByRole('region', { name: 'This computer' }).getByRole('group', { name: 'Sound output' })
 
-/** The profile main wrote to `desktop-config.json`, or null before it has. */
+// The profile main wrote to `desktop-config.json`, or null before it has.
 const storedProfile = async (userData: string): Promise<unknown> => {
   const text = await readFile(join(userData, 'desktop-config.json'), 'utf8').catch(() => null)
   if (text === null) return null

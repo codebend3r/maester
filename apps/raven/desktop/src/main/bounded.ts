@@ -3,7 +3,7 @@ import { createNodeTimers } from '@shared/desktop'
 
 export const BOUNDED_OUTCOMES = { answered: 'answered', late: 'late', failed: 'failed' } as const
 
-/** The `AbortSignal` event a stopped run listens for. */
+// The `AbortSignal` event a stopped run listens for.
 export const SIGNAL_EVENTS = { abort: 'abort' } as const
 
 type Bounded<T> =
@@ -19,7 +19,7 @@ type WithinProps<T> = {
   timers?: Timers
 }
 
-/** The task's answer, or why there is none: it rejected, or did not answer within `ms`. */
+// The task's answer, or why there is none: it rejected, or did not answer within `ms`.
 export const within = async <T>({
   task,
   ms,
@@ -45,7 +45,7 @@ type UnlessStoppedProps<T> = {
   signal: AbortSignal
 }
 
-/** Settles with null as soon as `signal` aborts, so a stopped run never waits on a slow server. */
+// Settles with null as soon as `signal` aborts, so a stopped run never waits on a slow server.
 export const unlessStopped = <T>({ task, signal }: UnlessStoppedProps<T>): Promise<T | null> => {
   if (signal.aborted) return Promise.resolve(null)
   const stopped = Promise.withResolvers<null>()

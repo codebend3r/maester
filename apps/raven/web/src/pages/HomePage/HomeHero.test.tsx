@@ -39,17 +39,17 @@ const title = () => within(hero()).getByRole('heading', { level: 2 }).textConten
 const slide = () => within(hero()).getByRole('article')
 const announced = () => hero().querySelector('[aria-live]')
 
-/** The posters in the fan, in order, by the place each holds. */
+// The posters in the fan, in order, by the place each holds.
 const fan = () =>
   [...hero().querySelectorAll('img[src^="/poster"]')].map((poster) =>
     ['front', 'next', 'previous', 'away'].find((place) => poster.className.includes(place)),
   )
 
-/** Lets `turns` turns go by, one at a time, as each schedules the next once it has drawn. */
+// Lets `turns` turns go by, one at a time, as each schedules the next once it has drawn.
 const passTurns = (turns: number) =>
   Array.from({ length: turns }).forEach(() => act(() => jest.advanceTimersByTime(HERO_MS)))
 
-/** Lets `matchMedia` match only the ask for less motion; `all` matches any screen, `not all` none. */
+// Lets `matchMedia` match only the ask for less motion; `all` matches any screen, `not all` none.
 const askForLessMotion = () => {
   const real = window.matchMedia.bind(window)
   return spyOn(window, 'matchMedia').mockImplementation((query) =>

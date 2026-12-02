@@ -6,14 +6,14 @@ import type { AppServer } from '@/servers/serverList'
 
 type IsServerApiProps = { server: AppServer; address: string }
 
-/** Whether `address` is on the server's own API, the only place its cookies, `Path=/api`, go. */
+// Whether `address` is on the server's own API, the only place its cookies, `Path=/api`, go.
 export const isServerApi = ({ server, address }: IsServerApiProps): boolean =>
   address.startsWith(`${server.origin}${AUTH_API_PREFIX}`)
 
 type CookieHeadersForProps = {
   server: AppServer
   cookies: ServerCookies
-  /** The signed-in account's token, sent beside the cookies on the server's own API. */
+  // The signed-in account's token, sent beside the cookies on the server's own API.
   accessToken?: string | null
 }
 

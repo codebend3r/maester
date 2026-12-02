@@ -6,7 +6,7 @@ import { RADIUS, SHADOWS, SIZE } from '@/theme/wrenTokens'
 import { hitSlopOf, pressedStyleOf } from '@/ui/press'
 import { WrenIcon } from '@/ui/WrenIcon'
 
-/** An icon button's ground: none, a quiet fill, or a ring. */
+// An icon button's ground: none, a quiet fill, or a ring.
 export const ICON_BUTTON_VARIANTS = {
   plain: 'plain',
   filled: 'filled',
@@ -24,35 +24,35 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   lifted: shadowOf({ shadow: SHADOWS.card, color: colors.shadow }),
 }))
 
-/** How far a lifted circle rides above where it sits, as a share of its size: the web's too. */
+// How far a lifted circle rides above where it sits, as a share of its size: the web's too.
 const LIFT_SHARE = 0.25
 
-/** The icon's size for a button's size: about half of it, from 18 to 26. */
+// The icon's size for a button's size: about half of it, from 18 to 26.
 const iconSizeOf = (size: number): number =>
   Math.min(SIZE.largeIcon, Math.max(SIZE.smallIcon, Math.round(size / 2)))
 
 type IconButtonProps = {
   icon: WrenIconName
-  /** What the button is called aloud; it shows no words. */
+  // What the button is called aloud; it shows no words.
   label: string
   onPress: () => void
   variant?: IconButtonVariant
-  /** The circle's width, 36 to 56; anything under 44 still answers a 44 point finger. */
+  // The circle's width, 36 to 56; anything under 44 still answers a 44 point finger.
   size?: number
   iconSize?: number
-  /** The icon's colour, `text2` unless the place asks for another. */
+  // The icon's colour, `text2` unless the place asks for another.
   color?: string
-  /** Fills the circle with this colour instead: the tablet's play button in `text`. */
+  // Fills the circle with this colour instead: the tablet's play button in `text`.
   fill?: string
-  /** The circle rides above where it sits, bleeding past the bar's top edge. */
+  // The circle rides above where it sits, bleeding past the bar's top edge.
   isLifted?: boolean
   isDisabled?: boolean
-  /** A toggle's state, said aloud: Shuffle on, Like on. */
+  // A toggle's state, said aloud: Shuffle on, Like on.
   isSelected?: boolean
   role?: AccessibilityRole
 }
 
-/** A round button drawn as its icon alone, always named for a screen reader. */
+// A round button drawn as its icon alone, always named for a screen reader.
 export function IconButton({
   icon,
   label,

@@ -15,7 +15,7 @@ type LockedLibraryProps = { name: string; available: boolean }
  */
 export const LockedLibrary = ({ name, available }: LockedLibraryProps) => {
   const [isAsking, setAsking] = useState(false)
-  /*
+  /**
    * The unlock is a cookie of the server's own origin, which a page talking to another server
    * neither sends nor keeps, so there the owner is pointed to that server's own page.
    */

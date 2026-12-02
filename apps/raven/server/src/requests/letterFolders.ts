@@ -1,7 +1,7 @@
 import { letterOf, sortTitle } from '@raven/core'
 
 type LetterFolderOfProps = {
-  /** The folder whose letter folders the kind goes under: `/Meleys/Movies`. */
+  // The folder whose letter folders the kind goes under: `/Meleys/Movies`.
   base: string
   title: string
 }

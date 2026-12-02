@@ -26,7 +26,7 @@ import type { StepDown } from '@/components/Player/usePlaybackLadder'
 import styles from '@/components/Player/PlaybackInfo.module.scss'
 import { playerQueriesFor } from '@/lib/playerQueries'
 
-/** How often the live figures are read again. */
+// How often the live figures are read again.
 const REFRESH_MS = 1000
 
 type Fact = { term: string; value: string | null }
@@ -40,14 +40,14 @@ type RangeLabelProps = {
   video: VideoStream | null
 }
 
-/** The probe's name for the range once it is in, the index's HDR flag until then. */
+// The probe's name for the range once it is in, the index's HDR flag until then.
 const rangeLabel = ({ media, video }: RangeLabelProps): string | null => {
   if (video) return VIDEO_RANGE_LABELS[video.range]
   if (media.videoCodec == null) return null
   return media.hdr ? PLAYBACK_INFO_COPY.hdr : PLAYBACK_INFO_COPY.sdr
 }
 
-/** The file's frame and what raven calls it: "1920×800 (1080p)". */
+// The file's frame and what raven calls it: "1920×800 (1080p)".
 const frameSize = (media: MediaItem): string | null => {
   const { width, height } = media
   if (width == null || height == null) return null
@@ -65,19 +65,19 @@ const viewportSize = (viewport: EngineStats['viewport']): string | null => {
     : PLAYBACK_INFO_COPY.scaledSize({ size: dimensions(viewport), scale })
 }
 
-/** A conversion's height as the settings name it: "4K", or "720p". */
+// A conversion's height as the settings name it: "4K", or "720p".
 const heightName = (height: number): string =>
   height === 2160 ? PLAYBACK_INFO_COPY.fourK : PLAYBACK_INFO_COPY.height(height)
 
 type StreamsNoteOfProps = { isPending: boolean; isError: boolean }
 
-/** What the original file's section says while its streams are read, or once they could not be. */
+// What the original file's section says while its streams are read, or once they could not be.
 const streamsNoteOf = ({ isPending, isError }: StreamsNoteOfProps): string | null => {
   if (isPending) return PLAYBACK_INFO_COPY.readingStreams
   return isError ? PLAYBACK_INFO_COPY.streamsFailed : null
 }
 
-/** Reads the engine's figures now, then once a second while the panel is open. */
+// Reads the engine's figures now, then once a second while the panel is open.
 const useLiveStats = (read: () => EngineStats): EngineStats => {
   const [stats, setStats] = useState(read)
   const refresh = useEffectEvent(() => setStats(read()))
@@ -94,7 +94,7 @@ type FactsProps = {
   note?: string | null
 }
 
-/** A titled group of terms and values; a fact with no value is left out. */
+// A titled group of terms and values; a fact with no value is left out.
 const Facts = ({ title, facts, note = null }: FactsProps) => (
   <section className={styles.section}>
     <h3 className={styles.title}>{title}</h3>
@@ -114,7 +114,7 @@ const Facts = ({ title, facts, note = null }: FactsProps) => (
 
 type ConversionProps = { file: PlaybackFile; mode: StreamMode }
 
-/** What the server turns the file into, by the playback settings it streams with. */
+// What the server turns the file into, by the playback settings it streams with.
 const Conversion = ({ file: { media, api }, mode }: ConversionProps) => {
   const settings = useQuery(playerQueriesFor(api).playbackSettings).data?.settings ?? null
   const transcoded = settings
@@ -150,7 +150,7 @@ type OriginalFileProps = {
   audio: number | null
 }
 
-/** The file on disk: the index's figures at once, the probe's detail once it is read. */
+// The file on disk: the index's figures at once, the probe's detail once it is read.
 const OriginalFile = ({ file: { media, api }, tracks, audio }: OriginalFileProps) => {
   const streams = useQuery(playerQueriesFor(api).streams(media.id))
   const video = streams.data?.video ?? null
@@ -202,11 +202,11 @@ const OriginalFile = ({ file: { media, api }, tracks, audio }: OriginalFileProps
 type PlaybackInfoProps = {
   readStats: () => EngineStats
   mode: PlaybackMode
-  /** Why this is a transcode, when the connection is the reason. */
+  // Why this is a transcode, when the connection is the reason.
   steppedDown?: StepDown | null
   file: PlaybackFile | null
   tracks: MediaTracks | null
-  /** The audio track playing. */
+  // The audio track playing.
   audio: number | null
   onClose: () => void
 }

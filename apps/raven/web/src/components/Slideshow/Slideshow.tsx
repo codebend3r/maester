@@ -3,7 +3,7 @@ import type { SlideshowMotion } from '@raven/core'
 import { useEffect, useState } from 'react'
 import styles from '@/components/Slideshow/Slideshow.module.scss'
 
-/** How long each picture holds before the next comes in; the stylesheet reads it as `--slide-ms`. */
+// How long each picture holds before the next comes in; the stylesheet reads it as `--slide-ms`.
 export const SLIDE_MS = 8000
 
 /**
@@ -69,13 +69,13 @@ const useStep = (count: number): number => {
   return step
 }
 
-/** A picture in the show, with the narrower copies an image CDN makes of it, or null for none. */
+// A picture in the show, with the narrower copies an image CDN makes of it, or null for none.
 export type Slide = { src: string; srcSet: string | null }
 
 type SlideshowProps = {
   slides: readonly Slide[]
   motion: SlideshowMotion
-  /** How wide the pictures show, as an `img`'s `sizes`, for the browser to pick from a slide's `srcSet`. */
+  // How wide the pictures show, as an `img`'s `sizes`, for the browser to pick from a slide's `srcSet`.
   sizes: string
   className?: string
 }

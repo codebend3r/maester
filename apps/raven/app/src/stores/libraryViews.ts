@@ -18,7 +18,7 @@ import { UNCONFIGURED_STORAGE } from '@raven/ui/headless'
 import { create } from 'zustand'
 import { type StateStorage, createJSONStorage, persist } from 'zustand/middleware'
 
-/** The key the choices are stored under. */
+// The key the choices are stored under.
 export const LIBRARY_VIEWS_KEY = 'raven-library-views'
 
 /**
@@ -45,13 +45,13 @@ type KeyOfProps = { serverId: string; libraryId: number }
 type LibraryViews = {
   choices: Choices
   choose: (args: ChooseProps) => void
-  /** Turns a library's shelf on Home to its other order, read from the choices as they stand. */
+  // Turns a library's shelf on Home to its other order, read from the choices as they stand.
   turnShelfOrder: (args: KeyOfProps) => void
 }
 
 const keyOf = ({ serverId, libraryId }: KeyOfProps): string => `${serverId}/${libraryId}`
 
-/** Nothing chosen, the one value, so a selector reading it gives the same answer each time. */
+// Nothing chosen, the one value, so a selector reading it gives the same answer each time.
 const NO_CHOICE: LibraryChoice = {}
 
 type LibraryChoiceOfProps = {
@@ -60,13 +60,13 @@ type LibraryChoiceOfProps = {
   libraryId: number
 }
 
-/** The choice made for a library on a server, or nothing chosen. */
+// The choice made for a library on a server, or nothing chosen.
 export const libraryChoiceOf = ({ choices, ...library }: LibraryChoiceOfProps): LibraryChoice =>
   choices[keyOf(library)] ?? NO_CHOICE
 
 type ShelfOrdersOnProps = { choices: Choices; serverId: string }
 
-/** The order each library's shelf on Home is turned to on a server, by library id. */
+// The order each library's shelf on Home is turned to on a server, by library id.
 export const shelfOrdersOn = ({ choices, serverId }: ShelfOrdersOnProps): ShelfOrders =>
   Object.fromEntries(
     Object.entries(choices).flatMap(([key, { shelfOrder }]) => {
@@ -76,7 +76,7 @@ export const shelfOrdersOn = ({ choices, serverId }: ShelfOrdersOnProps): ShelfO
     }),
   )
 
-/** What was read back, kept only where it is a choice. */
+// What was read back, kept only where it is a choice.
 const choicesOf = (saved: unknown): Choices => {
   if (!isRecord(saved) || !isRecord(saved.choices)) return {}
   return Object.fromEntries(
@@ -129,7 +129,7 @@ export const useLibraryViews = create<LibraryViews>()(
 
 type ConfigureLibraryViewsProps = { storage: StateStorage }
 
-/** Gives the choices their storage, AsyncStorage in the app, and reads them back from it. */
+// Gives the choices their storage, AsyncStorage in the app, and reads them back from it.
 export const configureLibraryViews = async ({ storage }: ConfigureLibraryViewsProps) => {
   await loadPersisted({ store: useLibraryViews, storage })
 }

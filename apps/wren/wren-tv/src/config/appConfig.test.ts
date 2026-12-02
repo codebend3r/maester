@@ -16,14 +16,14 @@ const configOf = () =>
     config: {},
   })
 
-/** Every path a nested object of pictures names. */
+// Every path a nested object of pictures names.
 const pathsOf = (value: unknown): string[] => {
   if (typeof value === 'string') return [value]
   if (typeof value !== 'object' || value === null) return []
   return Object.values(value).flatMap(pathsOf)
 }
 
-/** The options a config plugin was handed, or null where it is not in the list. */
+// The options a config plugin was handed, or null where it is not in the list.
 const optionsOf = (name: string): unknown => {
   const entry = (configOf().plugins ?? []).find(
     (plugin) => Array.isArray(plugin) && plugin[0] === name,

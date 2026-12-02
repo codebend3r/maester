@@ -29,7 +29,7 @@ const closeAfterWork = async ({ app, libraryId }: CloseAfterWorkProps): Promise<
   await app.close()
 }
 
-/** The libraries the watcher's timer would check now. */
+// The libraries the watcher's timer would check now.
 const checked = (app: NestFastifyApplication): number[] => {
   const check = vi.spyOn(app.get(ScannerService), 'checkForChanges').mockImplementation(() => {})
   app.get(LibraryWatcher).checkUnheard()
@@ -159,7 +159,7 @@ describe('a library whose folders cannot be watched', () => {
     admin: string
     libraryId: number
     app: NestFastifyApplication | null
-    /** Every watch asked for, and whether it should fail. */
+    // Every watch asked for, and whether it should fail.
     watches: string[]
     failing: boolean
   } = { root: '', admin: '', libraryId: 0, app: null, watches: [], failing: true }

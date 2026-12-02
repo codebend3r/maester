@@ -6,7 +6,7 @@ import { useActiveServerId } from '@/lib/servers'
 import { LIBRARIES_COPY } from '@/pages/LibrariesPage/copy'
 import styles from '@/pages/LibrariesPage/LibrariesPage.module.scss'
 
-/** What pinning needs: the account database, who is signed in, and the server in use's id. */
+// What pinning needs: the account database, who is signed in, and the server in use's id.
 type Pinning = AccountKeeping & { serverId: ServerId }
 
 /**
@@ -22,7 +22,7 @@ export const usePinning = (): Pinning | null => {
 
 type PinButtonProps = { library: Library; pinning: Pinning }
 
-/** The button's tooltip: why it is greyed out when the pins are full, else what a press does. */
+// The button's tooltip: why it is greyed out when the pins are full, else what a press does.
 const titleOf = ({ isPinned, isFull }: PinToggle): string => {
   if (isFull) return LIBRARIES_COPY.pinsFull(PINS_CAP)
   return isPinned ? LIBRARIES_COPY.pinnedTitle : LIBRARIES_COPY.pinTitle

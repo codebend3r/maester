@@ -12,7 +12,7 @@ import {
 import { trackStreamOf } from '@/music/trackStream'
 import type { MediaSources } from '@/servers/mediaAccess'
 
-/** What a track is played through: the server's client, for its cover, and where its media plays from. */
+// What a track is played through: the server's client, for its cover, and where its media plays from.
 type AudioServer = {
   api: Pick<ApiClient, 'albumCoverUrl'>
   sources: Pick<MediaSources, 'trackSource'>
@@ -26,13 +26,13 @@ type DownloadedTrack = { uri: string; artworkUri: string | null; kbps: AudioBitr
 
 type OnStreamProps = { track: Track; stream: TrackStream }
 
-/** What this device would play a track from before the server's file: a download, or a smaller stream. */
+// What this device would play a track from before the server's file: a download, or a smaller stream.
 export type TrackPlan = {
-  /** The track's download, or null when it is not on this device. */
+  // The track's download, or null when it is not on this device.
   downloadedOf: (track: Track) => DownloadedTrack | null
-  /** The bitrate the listener chose for this network (a transcode on cellular), or null for none. */
+  // The bitrate the listener chose for this network (a transcode on cellular), or null for none.
   streamKbps: () => Promise<AudioBitrate | null>
-  /** Told what each track plays from as its source is made, for a player that shows it. */
+  // Told what each track plays from as its source is made, for a player that shows it.
   onStream: (props: OnStreamProps) => void
 }
 

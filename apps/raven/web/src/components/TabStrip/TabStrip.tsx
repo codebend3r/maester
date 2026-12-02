@@ -9,14 +9,14 @@ type TabStripProps = {
   children: ReactNode
 }
 
-/** A phone's tab bar, along the foot of the screen in a shell's side menu's place. */
+// A phone's tab bar, along the foot of the screen in a shell's side menu's place.
 export const TabStrip = ({ label, children }: TabStripProps) => (
   <nav className={styles.tabs} aria-label={label}>
     {children}
   </nav>
 )
 
-/** A page a tab reaches: where it goes, the pages that mark it, its icon and its name. */
+// A page a tab reaches: where it goes, the pages that mark it, its icon and its name.
 export type TabTarget = {
   to: string
   patterns: readonly string[]
@@ -25,11 +25,11 @@ export type TabTarget = {
 }
 
 type TabProps = TabTarget & {
-  /** What a screen reader calls it, where its short label alone would not say. */
+  // What a screen reader calls it, where its short label alone would not say.
   accessibleName?: string
 }
 
-/** A tab: its icon over its name, marked as current when the location matches any of its patterns. */
+// A tab: its icon over its name, marked as current when the location matches any of its patterns.
 export const Tab = ({ to, patterns, icon, label, accessibleName }: TabProps) => {
   const isCurrent = useIsCurrent(patterns)
   return (
@@ -48,14 +48,14 @@ export const Tab = ({ to, patterns, icon, label, accessibleName }: TabProps) => 
 type TabButtonProps = {
   icon: IconName
   label: string
-  /** Marked like the current tab: while what it opens is open, or holds the page open now. */
+  // Marked like the current tab: while what it opens is open, or holds the page open now.
   isMarked: boolean
   isExpanded: boolean
   onClick: () => void
   ref?: Ref<HTMLButtonElement>
 }
 
-/** A tab that opens a dialog rather than a page: its icon over its name, marked as a current tab is. */
+// A tab that opens a dialog rather than a page: its icon over its name, marked as a current tab is.
 export const TabButton = ({ icon, label, isMarked, isExpanded, onClick, ref }: TabButtonProps) => (
   <button
     ref={ref}

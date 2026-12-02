@@ -4,7 +4,7 @@ import { DatabaseService } from '@/db/database'
 import { MediaRepository } from '@/media/mediaRepository'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 
-/** A library's Dolby Vision profile 5 files, matched to an episode or not. */
+// A library's Dolby Vision profile 5 files, matched to an episode or not.
 const DOLBY_VISION_ONLY_FILES = `
   SELECT m.id AS media_id, s.parent_id AS show_id, e.id AS episode_id
     FROM media m
@@ -13,7 +13,7 @@ const DOLBY_VISION_ONLY_FILES = `
     LEFT JOIN shown_items s ON s.id = e.parent_id
    WHERE m.library_id = ? AND m.dolby_vision_only = 1`
 
-/** Each show's Dolby Vision profile 5 episodes, and the files that are no show's episode. */
+// Each show's Dolby Vision profile 5 episodes, and the files that are no show's episode.
 const SPLIT = `
   WITH files AS (${DOLBY_VISION_ONLY_FILES})
   SELECT show_id, COUNT(DISTINCT episode_id) AS episodes, NULL AS media_id
@@ -45,7 +45,7 @@ export class DolbyVisionOnly {
     return this.database.db.prepare<[number], SplitRow>(SPLIT).all(libraryId)
   }
 
-  /** The library's shows with profile 5 episodes, by title, and its other profile 5 files, by title. */
+  // The library's shows with profile 5 episodes, by title, and its other profile 5 files, by title.
   list({ libraryId, account }: DolbyVisionOnlyProps): DolbyVisionOnlyListing {
     const rows = this.split(libraryId)
     const episodes = new Map(
@@ -64,7 +64,7 @@ export class DolbyVisionOnly {
     }
   }
 
-  /** How many titles `list` lists: its shows and its other files, without reading them. */
+  // How many titles `list` lists: its shows and its other files, without reading them.
   count(libraryId: number): number {
     return this.split(libraryId).length
   }

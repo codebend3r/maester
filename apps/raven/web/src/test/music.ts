@@ -119,7 +119,7 @@ export const playlistDetails = (overrides: Partial<PlaylistDetails> = {}): Playl
   ...overrides,
 })
 
-/** A music library, the one the album and track fixtures sit in. */
+// A music library, the one the album and track fixtures sit in.
 export const musicLibrary = (overrides: Partial<Library> = {}): Library =>
   library({
     id: 3,

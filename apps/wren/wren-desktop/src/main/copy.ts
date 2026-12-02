@@ -1,9 +1,9 @@
 import { WREN_HOST_PORT } from '@raven/wren'
 
-/** The app's name, as the menu bar, the Dock and the window say it. */
+// The app's name, as the menu bar, the Dock and the window say it.
 export const PRODUCT_NAME = 'Wren'
 
-/** Every word the main process shows: the window's title, its menus and its dialogs. */
+// Every word the main process shows: the window's title, its menus and its dialogs.
 export const DESKTOP_COPY = {
   title: PRODUCT_NAME,
   cannotOpen: `${PRODUCT_NAME} could not open`,

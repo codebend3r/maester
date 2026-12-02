@@ -66,7 +66,7 @@ const BLOCK = 4096
 
 const SERVER: ServerEntry = { id: SERVER_ID, origin: 'https://vhagar.example' }
 
-/** Every origin answers its ping with the whole body at once. */
+// Every origin answers its ping with the whole body at once.
 const wholePing: ProbeFetch = async () => ({
   ok: true,
   body: new Blob([new Uint8Array(MEDIA_PROBE_BYTES)]).stream(),
@@ -130,7 +130,7 @@ type SetupProps = {
   access?: MediaAccess['accessFor']
   disk?: Record<string, number>
   tracks?: MediaTracks
-  /** The server in use, as main reads it; `SERVER_ID` unless a test switches. */
+  // The server in use, as main reads it; `SERVER_ID` unless a test switches.
   serverIdOf?: () => string
 }
 
@@ -180,7 +180,7 @@ const setup = ({
   })
   const statusOf = (n: number) =>
     entryById({ state: store.read(), downloadId: idOf(n) })?.status ?? null
-  /** Runs the timers set for `ms`, and only those. */
+  // Runs the timers set for `ms`, and only those.
   const fireAfter = (ms: number): void => {
     const due = [...pending].filter(([, timer]) => timer.ms === ms)
     due.forEach(([handle]) => pending.delete(handle))
@@ -850,7 +850,7 @@ describe('an account ticket', () => {
     })
     world.network.answers.file = serving({ size: 8 })
     world.queue.kick()
-    /** Lets the queue run until it finishes or waits on the budget, then moves the clock on to the wait's end. */
+    // Lets the queue run until it finishes or waits on the budget, then moves the clock on to the wait's end.
     const drive = async (rounds: number): Promise<void> => {
       await until(
         () =>
@@ -917,7 +917,7 @@ describe('an account ticket', () => {
 })
 
 describe('a response the server cuts mid-file', () => {
-  /** An account ticket per read, numbered per title: `account.<mediaId>.<read>`. */
+  // An account ticket per read, numbered per title: `account.<mediaId>.<read>`.
   const minting = (): MediaAccess['accessFor'] => {
     const reads = new Map<number, number>()
     return async ({ mediaId }) => {

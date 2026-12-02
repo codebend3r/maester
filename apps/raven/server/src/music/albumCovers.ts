@@ -16,7 +16,7 @@ import { albumFolderOf } from '@/music/filing'
 import { COVER_SOURCES, type AlbumCover, MusicCoverStore } from '@/music/musicCoverStore'
 import { MusicRepository } from '@/music/musicRepository'
 
-/** Files tried for a picture of their own when an album's cover failed: each read is a probe over the network share, and an album's files embed one picture or none. */
+// Files tried for a picture of their own when an album's cover failed: each read is a probe over the network share, and an album's files embed one picture or none.
 const EMBEDDED_RETRIES = 3
 const COVER_STEMS = ['cover', 'folder', 'front', 'album', 'artwork', 'albumart'] as const
 
@@ -24,10 +24,10 @@ type AlbumCoversPathOfProps = { id: number; version: string; width: ImageWidth }
 type AlbumCoversReadProps = { id: number; cover: AlbumCover; width: ImageWidth }
 type AlbumCoversTryProps = { id: number; covers: readonly AlbumCover[]; width: ImageWidth }
 
-/** How long after the server starts the covers are made ahead, so the start itself is not slowed. */
+// How long after the server starts the covers are made ahead, so the start itself is not slowed.
 const WARM_DELAY_MS = 20_000
 
-/** Covers made at once: each is a fetch from the archive or a read over the network share, then a scale. */
+// Covers made at once: each is a fetch from the archive or a read over the network share, then a scale.
 const WARM_CONCURRENCY = 3
 
 @Injectable()
@@ -128,7 +128,7 @@ export class AlbumCovers implements OnApplicationBootstrap, OnModuleDestroy {
     return result
   }
 
-  /** A failed local image must not hide healthy artwork elsewhere in the album. */
+  // A failed local image must not hide healthy artwork elsewhere in the album.
   async pathOf({ id, version, width }: AlbumCoversPathOfProps): Promise<string | null> {
     const cover = this.covers.cover({ id, version })
     if (cover === null) return null

@@ -5,7 +5,7 @@ export type MenuHub = {
   subscribe: (listener: (action: MenuPlayerAction) => void) => () => void
 }
 
-/** The Playback menu's actions, from the page that hears them to the player that acts on them. */
+// The Playback menu's actions, from the page that hears them to the player that acts on them.
 export const createMenuHub = (): MenuHub => {
   const listeners = new Set<(action: MenuPlayerAction) => void>()
   return {

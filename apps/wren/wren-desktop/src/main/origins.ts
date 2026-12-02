@@ -1,11 +1,11 @@
 import { DEFAULT_SERVER_ORIGIN, isServerOrigin } from '@raven/core'
 
-/** The environment variable a build names its server in, and an unpackaged run may replace it from. */
+// The environment variable a build names its server in, and an unpackaged run may replace it from.
 export const SERVER_ORIGIN_ENV = 'WREN_DESKTOP_SERVER_ORIGIN'
 
 type ServerOriginFromProps = {
   isPackaged: boolean
-  /** What the build put in, '' when it named none. */
+  // What the build put in, '' when it named none.
   built: string | undefined
   env: Readonly<Record<string, string | undefined>>
   warn: (message: string) => void

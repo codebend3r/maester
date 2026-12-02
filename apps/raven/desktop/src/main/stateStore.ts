@@ -28,11 +28,11 @@ export type JsonStoreOptions<T> = {
   timers: Timers
   debounceMs: number
   onError: (error: unknown) => void
-  /** `initial` is not what the file holds (an upgrade read it), so the next flush writes it. */
+  // `initial` is not what the file holds (an upgrade read it), so the next flush writes it.
   isInitialUnsaved?: boolean
 }
 
-/** What a JSON file held: nothing, a value its guard accepts, or something else, now set aside. */
+// What a JSON file held: nothing, a value its guard accepts, or something else, now set aside.
 export const JSON_READ_KINDS = { missing: 'missing', read: 'read', setAside: 'setAside' } as const
 
 export type JsonRead<T> =

@@ -35,13 +35,13 @@ const GridFrameCard = ({ media, matchType, sort }: GridFrameCardProps) => (
   <MediaCard media={media} matchType={matchType} sort={sort} />
 )
 
-/** How the grid draws each card: as a poster, or as a frame grab. */
+// How the grid draws each card: as a poster, or as a frame grab.
 const GRID_CARDS = {
   [CARD_PICTURES.poster]: GridPosterCard,
   [CARD_PICTURES.frame]: GridFrameCard,
 } as const satisfies Record<CardPicture, ComponentType<GridCardProps>>
 
-/** The grid's own look for each picture. */
+// The grid's own look for each picture.
 const GRID_CLASSES = {
   [CARD_PICTURES.poster]: classNames([styles.grid, styles.posters]),
   [CARD_PICTURES.frame]: styles.grid,
@@ -52,7 +52,7 @@ type MediaGridProps = {
   picture?: CardPicture
   matchType?: MatchItemType | null
   sort?: MediaSort
-  /** The item whose poster a card shows, when not the video's own: an episode's season. */
+  // The item whose poster a card shows, when not the video's own: an episode's season.
   posterOf?: (media: MediaItem) => ItemSummary | null
 }
 
@@ -84,7 +84,7 @@ type MediaGridSkeletonProps = {
   count?: number
 }
 
-/** The grid while its cards are on their way: stand-ins shaped as its cards, posters or frame grabs, down to the window's bottom. */
+// The grid while its cards are on their way: stand-ins shaped as its cards, posters or frame grabs, down to the window's bottom.
 export const MediaGridSkeleton = ({
   picture = CARD_PICTURES.frame,
   count = 12,

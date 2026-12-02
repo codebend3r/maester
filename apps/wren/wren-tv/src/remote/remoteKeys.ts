@@ -6,7 +6,7 @@ import {
   keyUpNameOf,
 } from '@raven/native/headless'
 
-/** What each media key does to the queue, wherever the remote's focus is: the skip keys step a track. */
+// What each media key does to the queue, wherever the remote's focus is: the skip keys step a track.
 export const QUEUE_ACTIONS = {
   [REMOTE_KEYS.playPause]: 'toggle',
   [REMOTE_KEYS.play]: 'play',
@@ -23,7 +23,7 @@ export type QueueAction = (typeof QUEUE_ACTIONS)[MediaKey]
 
 const isMediaKey = (name: string): name is MediaKey => Object.hasOwn(QUEUE_ACTIONS, name)
 
-/** The queue action a remote event asks for, once, as `keyUpNameOf` counts it, or null for any other key. */
+// The queue action a remote event asks for, once, as `keyUpNameOf` counts it, or null for any other key.
 export const queueActionOf = (event: unknown): QueueAction | null => {
   const key = keyUpNameOf(event)
   return key !== null && isMediaKey(key) ? QUEUE_ACTIONS[key] : null

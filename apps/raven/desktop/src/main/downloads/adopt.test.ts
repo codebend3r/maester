@@ -25,7 +25,7 @@ type FakeFsProps = {
   isBroken?: boolean
 }
 
-/** Folders by path; a rename moves one, and fails for a source that is not there. */
+// Folders by path; a rename moves one, and fails for a source that is not there.
 const fakeFs = ({ folders, isBroken = false }: FakeFsProps) => {
   const present = new Set(folders)
   const made: string[] = []

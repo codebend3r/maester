@@ -9,12 +9,12 @@ import { COMMON_COPY } from '@/lib/copy'
 import { SelectableCards } from '@/pages/LibraryPage/SelectableCards'
 import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
 
-/** The props every tab's content takes: the library it is a tab of. */
+// The props every tab's content takes: the library it is a tab of.
 export type SectionProps = { library: Library }
 
 type SectionFailedProps = { error: Error }
 
-/** Why what a tab lists could not be read. */
+// Why what a tab lists could not be read.
 export const SectionFailed = ({ error }: SectionFailedProps) => (
   <p className={styles.message} role="alert">
     {error.message}
@@ -23,23 +23,23 @@ export const SectionFailed = ({ error }: SectionFailedProps) => (
 
 type SectionMessageProps = { message: string }
 
-/** A line a tab says about what it lists. */
+// A line a tab says about what it lists.
 export const SectionMessage = ({ message }: SectionMessageProps) => (
   <p className={styles.message}>{message}</p>
 )
 
-/** How the library's cards are pictured: a matched library's wear posters, frame grabs elsewhere. */
+// How the library's cards are pictured: a matched library's wear posters, frame grabs elsewhere.
 export const libraryCardPicture = (library: Library): CardPicture =>
   cardPictureOf({ hasPosters: matchTypeFor(library.settings.kind) != null })
 
 type SectionQueryProps<T> = {
   query: QueryRead<T>
-  /** The shape of what is on its way, in grey. */
+  // The shape of what is on its way, in grey.
   shape: ReactNode
-  /** What a screen reader hears while it is on its way. */
+  // What a screen reader hears while it is on its way.
   loading?: string
   isEmpty: (data: T) => boolean
-  /** What the tab says when its list holds nothing. */
+  // What the tab says when its list holds nothing.
   empty: string
   children: (data: T) => ReactNode
 }

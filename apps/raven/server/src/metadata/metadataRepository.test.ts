@@ -225,7 +225,7 @@ describe('the libraries holding each item, and the people cleared up', () => {
 
   type FileProps = { libraryId: number; root: string; name: string }
 
-  /** A file in `libraryId` under `root`, as a scan leaves it. */
+  // A file in `libraryId` under `root`, as a scan leaves it.
   const file = ({ libraryId, root, name }: FileProps) =>
     new MediaIndex(database.get()).insert({
       libraryId,

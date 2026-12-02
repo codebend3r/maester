@@ -36,18 +36,18 @@ import { SIZES } from '@/theme/appTheme'
 import { themedStyles } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** How much of a wide screen the cover takes, beside the pane. */
+// How much of a wide screen the cover takes, beside the pane.
 const COVER_SHARE = 0.36
 
-/** The most a cover stands, so it never crowds the controls under it. */
+// The most a cover stands, so it never crowds the controls under it.
 const COVER_MOST = { columns: 420, stacked: 360 } as const
 
-/** Which of the two layouts Now Playing takes. */
+// Which of the two layouts Now Playing takes.
 const PLAYING_LAYOUTS = { columns: 'columns', stacked: 'stacked' } as const
 
 type PlayingLayout = (typeof PLAYING_LAYOUTS)[keyof typeof PLAYING_LAYOUTS]
 
-/** On a wide screen the pane stands beside the player; a phone stacks it under. */
+// On a wide screen the pane stands beside the player; a phone stacks it under.
 const layoutOf = (isWide: boolean): PlayingLayout =>
   isWide ? PLAYING_LAYOUTS.columns : PLAYING_LAYOUTS.stacked
 
@@ -184,18 +184,18 @@ const NothingPlaying = () => {
   return <Text style={styles.muted}>{MUSIC_COPY.nothingPlaying}</Text>
 }
 
-/** What stands under the heading: what plays, or a word that nothing does. */
+// What stands under the heading: what plays, or a word that nothing does.
 const PLAYING_VIEWS = {
   [PLAYING_STATES.idle]: NothingPlaying,
   [PLAYING_STATES.playing]: Player,
 } as const satisfies Record<PlayingState, ComponentType<PlayerProps>>
 
 type PaneViewProps = NowPlayingLayoutProps & {
-  /** Whether the pane stands in its own column beside the player, scrolling by itself. */
+  // Whether the pane stands in its own column beside the player, scrolling by itself.
   isWide: boolean
 }
 
-/*
+/**
  * Up next: how much is queued, with what changes the play order beside it, Shuffle and Repeat,
  * and Clear; then the queue, to play from or take tracks out of.
  */
@@ -264,7 +264,7 @@ const QueuePane = ({
   )
 }
 
-/** The other tab: the lyrics, or a book's chapters. */
+// The other tab: the lyrics, or a book's chapters.
 const ExtrasPane = ({ aside, isWide }: PaneViewProps) => (
   <NowPlayingAside aside={aside} isWide={isWide} />
 )
@@ -274,13 +274,13 @@ const PANE_VIEWS = {
   [PLAYING_PANES.extras]: ExtrasPane,
 } as const satisfies Record<PlayingPane, ComponentType<PaneViewProps>>
 
-/** The icon each of the pane's tabs wears. */
+// The icon each of the pane's tabs wears.
 const TAB_ICONS = {
   [PLAYING_PANES.queue]: APP_ICONS.music,
   [PLAYING_PANES.extras]: APP_ICONS.captions,
 } as const satisfies Record<PlayingPane, IconName>
 
-/*
+/**
  * The pane of two tabs, switched in place: Up next, the queue under its own controls, and the
  * lyrics or a book's chapters. Nothing while nothing plays.
  */
@@ -339,7 +339,7 @@ const Columns = (props: LayoutViewProps) => {
   )
 }
 
-/** A phone: the player across the screen, then the pane, its tabs switched in place. */
+// A phone: the player across the screen, then the pane, its tabs switched in place.
 const Stacked = (props: LayoutViewProps) => {
   const styles = useMusicStyles()
   const own = useStyles()

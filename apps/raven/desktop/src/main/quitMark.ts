@@ -15,7 +15,7 @@ export const createQuitMark = ({ isEnabled, now, write }: CreateQuitMarkProps) =
     hasEnded: false,
   }
   return {
-    /** The quit gate cancels and repeats `before-quit`; only the first one starts the clock. */
+    // The quit gate cancels and repeats `before-quit`; only the first one starts the clock.
     started: () => {
       if (quit.startedAt !== null) return
       quit.startedAt = now()

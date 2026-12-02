@@ -112,7 +112,7 @@ describe('account tickets on the media paths', () => {
 
   type UnlockAsOwnerProps = { headers: Record<string, string> }
 
-  /** The owner's Bearer with the unlock cookie the PIN earns it. */
+  // The owner's Bearer with the unlock cookie the PIN earns it.
   const unlockAsOwner = async ({ headers }: UnlockAsOwnerProps) =>
     (await pin.unlock({ headers })).headers
 

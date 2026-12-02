@@ -13,7 +13,7 @@ const PINNED_AT = '2026-11-01T00:00:00.000Z'
 const FILMS: LibraryPin = { serverId: MELEYS.serverId, libraryId: 1, pinnedAt: PINNED_AT }
 
 type SetUpProps = {
-  /** The account's pins in the cache; undefined while they have not been read. */
+  // The account's pins in the cache; undefined while they have not been read.
   pins: readonly LibraryPin[] | undefined
   libraryId: number
   userId?: string | null
@@ -21,7 +21,7 @@ type SetUpProps = {
   setPins?: SetPins
 }
 
-/** The toggle for one library over a cache holding the account's pins, and what it wrote. */
+// The toggle for one library over a cache holding the account's pins, and what it wrote.
 const setUp = ({
   pins,
   libraryId,

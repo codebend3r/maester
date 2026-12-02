@@ -9,7 +9,7 @@ import {
 } from '@/browserDownloads/ways'
 import { mediaItem } from '@/test/fixtures'
 
-/** A browser that plays exactly the MIME types and codecs named, each matched as a part of what is asked. */
+// A browser that plays exactly the MIME types and codecs named, each matched as a part of what is asked.
 const playing =
   (...parts: string[]): CanPlay =>
   (mimeType) =>

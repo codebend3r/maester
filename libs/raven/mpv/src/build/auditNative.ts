@@ -24,7 +24,7 @@ type InspectSymbolsProps = {
   dependencies: string[]
 }
 
-/** Every undefined symbol must bind to a library the file loads; nm is in Xcode and its CLI tools. */
+// Every undefined symbol must bind to a library the file loads; nm is in Xcode and its CLI tools.
 export const inspectSymbols = async ({ file, path, dependencies }: InspectSymbolsProps) =>
   symbolProblems({
     file,

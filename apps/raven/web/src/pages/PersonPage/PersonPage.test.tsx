@@ -51,7 +51,7 @@ const entry = (overrides: Partial<FilmographyEntry> = {}): FilmographyEntry => (
   ...overrides,
 })
 
-/** Keanu's filmography, newest first as the server lists it: an undated movie, a show, a talk show and two films. */
+// Keanu's filmography, newest first as the server lists it: an undated movie, a show, a talk show and two films.
 const ENTRIES: FilmographyEntry[] = [
   entry({
     tmdbId: '1000',
@@ -107,13 +107,13 @@ const ready = (entries: FilmographyEntry[]): PersonDetails['filmography'] => ({
   entries,
 })
 
-/** Where the app's address is, written out so a test can read it, on any page. */
+// Where the app's address is, written out so a test can read it, on any page.
 const Address = () => {
   const { pathname, search } = useLocation()
   return <output aria-label="Address">{`${pathname}${search}`}</output>
 }
 
-/** Stands in for the page behind the person's, where Back should land. */
+// Stands in for the page behind the person's, where Back should land.
 const Behind = () => <p>Behind</p>
 
 type RenderPersonProps = { route?: string; behind?: string[] }
@@ -137,7 +137,7 @@ const address = () => screen.getByLabelText('Address')
 
 const table = () => screen.getByRole('table', { name: 'Filmography' })
 
-/** A row's title, as its link reads before anything only a screen reader hears. */
+// A row's title, as its link reads before anything only a screen reader hears.
 const titleOf = (cell: HTMLElement): string =>
   within(cell).getByRole('link').childNodes[0]?.textContent ?? ''
 
@@ -152,7 +152,7 @@ const rowOf = (title: string): HTMLElement => {
   return row
 }
 
-/** The page's own header, apart from TMDB's mark at its foot. */
+// The page's own header, apart from TMDB's mark at its foot.
 const header = (): HTMLElement => {
   const found = screen.getByRole('heading', { level: 1 }).closest('header')
   if (!found) throw new Error('No header')

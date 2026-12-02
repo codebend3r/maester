@@ -12,7 +12,7 @@ import { VIEWING_ACCOUNTS } from '@/media/viewingAccountKeys'
 import { PLAY_KINDS } from '@/media/watchedRepository'
 import { LOUDNESS_STATES, REPLAYGAIN_SOURCES } from '@/music/loudness'
 
-/** A kind of play the `plays.kind` CHECK refuses. */
+// A kind of play the `plays.kind` CHECK refuses.
 const UNKNOWN_PLAY_KIND = 'bogus'
 
 describe('the database file', () => {

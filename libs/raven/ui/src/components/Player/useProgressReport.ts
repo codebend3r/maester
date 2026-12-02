@@ -13,9 +13,9 @@ type UseProgressReportProps = {
   state: VideoState
   position: RefObject<number>
   duration: number | null
-  /** The audio track playing, which each save names for the admin's Streams page. */
+  // The audio track playing, which each save names for the admin's Streams page.
   audio: number | null
-  /** Where playback started, the last spot saved until another is. */
+  // Where playback started, the last spot saved until another is.
   resumeAt: number
   progress: ProgressSink
   watchHide: WatchHide

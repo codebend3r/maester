@@ -22,7 +22,7 @@ import { NAVIGATION_ROW_VARIANTS, NavigationRow } from '@/ui/NavigationRow/Navig
 import { WREN_ROUTES } from '@/routes'
 import styles from '@/screens/Settings/AccountCard.module.scss'
 
-/** Ends the session; the routes then land on sign-in. A sign-out that fails says why. */
+// Ends the session; the routes then land on sign-in. A sign-out that fails says why.
 const leave = (): void => {
   signOut({ queryClient }).catch(toastFailure)
 }
@@ -35,7 +35,7 @@ const Picture = ({ avatar }: DiscProps) => (
 
 const Initial = ({ initial }: DiscProps) => <>{initial}</>
 
-/** What the disc wears: the account's picture, or the initial of its name where it set none. */
+// What the disc wears: the account's picture, or the initial of its name where it set none.
 const DISCS = {
   [PROFILE_FACES.picture]: Picture,
   [PROFILE_FACES.initial]: Initial,

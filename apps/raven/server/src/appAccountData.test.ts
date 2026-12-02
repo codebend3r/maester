@@ -58,7 +58,7 @@ import {
 import { viewingCountsOf } from '@/test/repositories'
 import { apiFor, injectFetch } from '@/test/server'
 
-/** Further in than the one-second clips of the other suites, so the spot is kept. */
+// Further in than the one-second clips of the other suites, so the spot is kept.
 const MOVIE_SECONDS = 60
 const SPOT = 30
 const SEARCH = 'Matrix'
@@ -70,12 +70,12 @@ let tv: ShowIds
 let extra: LeftoverIds
 let music: MusicIds
 
-/** ListenBrainz, knowing the member's user token and no other. */
+// ListenBrainz, knowing the member's user token and no other.
 const MEMBER_LB_TOKEN = 'member-listenbrainz-token'
 
 const listenBrainz = fakeListenBrainz({ users: { [MEMBER_LB_TOKEN]: 'member-lb' } })
 
-/** The member's playlist `recordMemberViewing` keeps, found again by its name. */
+// The member's playlist `recordMemberViewing` keeps, found again by its name.
 const MEMBER_MIX = 'Member mix'
 
 beforeAll(async () => {
@@ -106,7 +106,7 @@ const clientFor = async ({ id }: ClientForProps) => {
 
 type Client = Awaited<ReturnType<typeof clientFor>>
 
-/** What a video's card says about the one looking: where it resumes, and whether it is theirs. */
+// What a video's card says about the one looking: where it resumes, and whether it is theirs.
 const viewOf = ({ position, favourite, watched }: MediaItem) => ({ position, favourite, watched })
 
 const markOf = ({
@@ -121,7 +121,7 @@ const markOf = ({
   marked,
 })
 
-/** A video's card as one account sees it, named by the file. */
+// A video's card as one account sees it, named by the file.
 const cardOf = (media: MediaItem) => ({ id: media.id, ...viewOf(media) })
 
 const ascending = (a: number, b: number): number => a - b
@@ -132,7 +132,7 @@ const byId = (a: ByIdProps, b: ByIdProps): number => a.id - b.id
 
 type ViewingOfProps = { api: Client }
 
-/** Everything the per-account routes tell one account, boiled down to what differs between accounts. */
+// Everything the per-account routes tell one account, boiled down to what differs between accounts.
 const viewingOf = async ({ api }: ViewingOfProps) => {
   const { library, video } = enforced.ids
   const [movie, movies, history, showHistory, inProgress, libraryFavourites] = await Promise.all([
@@ -667,7 +667,7 @@ describe('each account sees only its own viewing', () => {
   })
 })
 
-/** How a server starts on a data dir that outlives it: without accounts, with them, or opted out after them. */
+// How a server starts on a data dir that outlives it: without accounts, with them, or opted out after them.
 const SERVER_MODES = { off: 'off', ready: 'ready', optedOut: 'optedOut' } as const
 
 type ServerMode = (typeof SERVER_MODES)[keyof typeof SERVER_MODES]
@@ -686,11 +686,11 @@ const PAST_FILES = {
   later: 'Qwvb Zzxq Unmatchable.mp4',
 } as const
 
-/** Long before anything a test records, so any spot of the owner's is newer. */
+// Long before anything a test records, so any spot of the owner's is newer.
 const LONG_AGO = new Date(Date.UTC(2000, 0, 1)).toISOString()
 const EARLIER_SPOT = 10
 
-/** Where the past is, once `recordThePast` has made it. */
+// Where the past is, once `recordThePast` has made it.
 type Past = {
   dir: string
   library: number
@@ -701,7 +701,7 @@ type Past = {
 describe("the owner's Streams page", () => {
   const browser = { [HEADERS.userAgent]: 'Friend Browser' }
 
-  /** The friend opens the video with an account ticket and reports a spot, as a player does. */
+  // The friend opens the video with an account ticket and reports a spot, as a player does.
   const playAsFriend = async (): Promise<void> => {
     const token = await fixture.mint({ id: AUTH_TEST_IDS.friend })
     const minted: unknown = (
@@ -830,7 +830,7 @@ describe('the viewing from before accounts', () => {
 
   type PastRowsProps = { app: NestFastifyApplication }
 
-  /** How many rows from before accounts each viewing table still holds. */
+  // How many rows from before accounts each viewing table still holds.
   const pastRows = ({ app }: PastRowsProps) =>
     viewingCountsOf({ database: app.get(DatabaseService), account: VIEWING_ACCOUNTS.local })
 
@@ -847,7 +847,7 @@ describe('the viewing from before accounts', () => {
 
   type SpotOwnersProps = { app: NestFastifyApplication; mediaId: number }
 
-  /** Whose spots on `mediaId` are kept, by account. */
+  // Whose spots on `mediaId` are kept, by account.
   const spotOwners = ({ app, mediaId }: SpotOwnersProps) =>
     app
       .get(DatabaseService)
@@ -905,7 +905,7 @@ describe('the viewing from before accounts', () => {
 
   type PastOfProps = { api: Client; past: Past }
 
-  /** What one account is shown of the past: the movie's card, Home, favourites and history. */
+  // What one account is shown of the past: the movie's card, Home, favourites and history.
   const pastOf = async ({ api, past }: PastOfProps) => {
     const [movie, home, favourites, titles, history, showHistory] = await Promise.all([
       api.getMedia(past.ids.movie),
@@ -945,7 +945,7 @@ describe('the viewing from before accounts', () => {
 
   type AdoptThePastProps = { past: Past }
 
-  /** Starts `ready` on the past and lets the owner's first request adopt it. */
+  // Starts `ready` on the past and lets the owner's first request adopt it.
   const adoptThePast = async ({ past }: AdoptThePastProps) => {
     const app = await startOn({ dir: past.dir, mode: SERVER_MODES.ready })
     await (await clientOn({ app, id: AUTH_TEST_IDS.owner })).getHome()

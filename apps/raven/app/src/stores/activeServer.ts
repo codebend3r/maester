@@ -13,7 +13,7 @@ export const useActiveServer = createActiveServerStore({
   home: RAVEN_SERVER,
 })
 
-/** The account's servers and pins, kept in its database and followed into `useActiveServer`. */
+// The account's servers and pins, kept in its database and followed into `useActiveServer`.
 export const accountServers = accountServersFor({
   servers: useActiveServer,
   session: useAccountSession,

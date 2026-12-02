@@ -10,7 +10,7 @@ import { useDrawnFirst } from '@/lib/useDrawnFirst'
 
 type ArtistListProps = {
   artists: readonly Artist[]
-  /** What the list is read aloud as. */
+  // What the list is read aloud as.
   label: string
 }
 
@@ -19,7 +19,7 @@ const photoSources = (artist: Artist): { src: string }[] => {
   return src === null ? [] : [{ src }]
 }
 
-/** Artists as tiles, each linking to their page with how many albums and tracks are theirs. */
+// Artists as tiles, each linking to their page with how many albums and tracks are theirs.
 export const ArtistList = ({ artists, label }: ArtistListProps) => {
   const links = useMusicLinks()
   const drawn = useDrawnFirst({ items: artists })
@@ -40,10 +40,10 @@ export const ArtistList = ({ artists, label }: ArtistListProps) => {
   )
 }
 
-/** How many artists stand in while the list is read. */
+// How many artists stand in while the list is read.
 const SKELETON_COUNT = 12
 
-/** The artists on their way, as tiles of the list's own shape: a photo, a name and a count. */
+// The artists on their way, as tiles of the list's own shape: a photo, a name and a count.
 export const ArtistListSkeleton = () => (
   <ul className={styles.artists} aria-hidden="true">
     {Array.from({ length: SKELETON_COUNT }, (_, index) => (

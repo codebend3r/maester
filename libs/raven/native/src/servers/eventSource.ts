@@ -9,34 +9,34 @@ type Listener = Parameters<ServerEventSource['addEventListener']>[1]
 
 type ListenerProps = { type: string; data?: string | null }
 
-/** The part of `react-native-sse`'s `EventSource` the app uses: only a message carries `data`. */
+// The part of `react-native-sse`'s `EventSource` the app uses: only a message carries `data`.
 export type NativeEventSource = {
   addEventListener: (type: StreamEvent, listener: (event: ListenerProps) => void) => void
   close: () => void
 }
 
-/** Where an event source connects, and the headers it sends. */
+// Where an event source connects, and the headers it sends.
 export type SourceRequest = { url: string; headers: Record<string, string> }
 
 type ScheduleProps = { run: () => void; ms: number }
 
-/** Runs `run` after `ms`; returns the way to cancel it. */
+// Runs `run` after `ms`; returns the way to cancel it.
 export type Schedule = (wait: ScheduleProps) => () => void
 
-/** Whether the app is in the foreground, and the way to hear when that changes. */
+// Whether the app is in the foreground, and the way to hear when that changes.
 export type AppActivity = {
   isForeground: () => boolean
   watch: (onChange: (isForeground: boolean) => void) => () => void
 }
 
-/** What React Native's `AppState` reports. */
+// What React Native's `AppState` reports.
 export const APP_STATES = {
   active: 'active',
   inactive: 'inactive',
   background: 'background',
 } as const
 
-/** What React Native's `AppState` says when the app's state changes. */
+// What React Native's `AppState` says when the app's state changes.
 export const APP_STATE_EVENTS = { change: 'change' } as const
 
 /**
@@ -60,12 +60,12 @@ type Stream = {
   isOpening: boolean
   isClosed: boolean
   isForeground: boolean
-  /** Failed opens since the last that held, which sets the next wait. */
+  // Failed opens since the last that held, which sets the next wait.
   attempt: number
   cancelWait: (() => void) | null
-  /** Cancels the count of an open connection's first seconds, after which it has held. */
+  // Cancels the count of an open connection's first seconds, after which it has held.
   cancelHold: (() => void) | null
-  /** Bumped whenever the stream is dropped, so an open still reading its headers gives up. */
+  // Bumped whenever the stream is dropped, so an open still reading its headers gives up.
   generation: number
 }
 

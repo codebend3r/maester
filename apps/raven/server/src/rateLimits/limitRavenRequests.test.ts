@@ -8,12 +8,12 @@ import { HEADERS } from '@shared/server'
 const SECRET = new TextEncoder().encode('a-proxy-secret-of-at-least-32-characters')
 const OTHER = new TextEncoder().encode('another-secret-of-at-least-32-characters')
 
-/** The address Netlify's proxy calls from, which Fastify resolves `ip` to past the trusted reverse proxy. */
+// The address Netlify's proxy calls from, which Fastify resolves `ip` to past the trusted reverse proxy.
 const NETLIFY = '3.120.0.9'
 
 type SignedProps = { secret?: Uint8Array; expiresIn?: string; issuer?: string }
 
-/** A signature as Netlify's signed proxy makes one. */
+// A signature as Netlify's signed proxy makes one.
 const signed = ({ secret = SECRET, expiresIn = '5m', issuer = 'netlify' }: SignedProps = {}) =>
   new SignJWT({ site_url: 'https://raven.maester.tv' })
     .setProtectedHeader({ alg: 'HS256' })

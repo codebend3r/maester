@@ -18,9 +18,9 @@ type SignInProps = { email: string; password: string }
 type AccountSessionState = {
   session: AccountSession | null
   signIn: (input: SignInProps) => Promise<AuthOutcome>
-  /** Takes a session made elsewhere as this device's own: the one a scanned code was approved for. */
+  // Takes a session made elsewhere as this device's own: the one a scanned code was approved for.
   adopt: (session: AccountSession) => void
-  /** A new access token, or null when there is none to give (signed out, or Supabase unreachable). */
+  // A new access token, or null when there is none to give (signed out, or Supabase unreachable).
   refresh: () => Promise<string | null>
   signOut: () => void
 }
@@ -32,13 +32,13 @@ const isStoredSession = (value: unknown): value is { session: AccountSession | n
   (value.session === null || isAccountSession(value.session))
 
 type CreateAccountSessionProps = {
-  /** The secure-store key the signed-in account is kept under, one per app. */
+  // The secure-store key the signed-in account is kept under, one per app.
   storageKey: string
 }
 
-/** Who is signed in on this device, kept in the secure store; it hydrates only when asked. */
+// Who is signed in on this device, kept in the secure store; it hydrates only when asked.
 export const createAccountSession = ({ storageKey }: CreateAccountSessionProps) => {
-  /** One refresh at a time: calls that arrive while it runs share its answer. */
+  // One refresh at a time: calls that arrive while it runs share its answer.
   let running: Promise<string | null> | null = null
   return create<AccountSessionState>()(
     persist(
@@ -86,11 +86,11 @@ export const createAccountSession = ({ storageKey }: CreateAccountSessionProps) 
   )
 }
 
-/** One app's account session, as `createAccountSession` makes it. */
+// One app's account session, as `createAccountSession` makes it.
 export type AccountSessionStore = ReturnType<typeof createAccountSession>
 
 type AccessTokenNowProps = { session: AccountSessionStore }
 
-/** The signed-in account's access token, null when nobody is signed in. */
+// The signed-in account's access token, null when nobody is signed in.
 export const accessTokenNow = ({ session }: AccessTokenNowProps): string | null =>
   session.getState().session?.accessToken ?? null

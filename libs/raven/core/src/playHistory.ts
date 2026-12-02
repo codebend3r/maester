@@ -1,6 +1,6 @@
 import { PLAYED_KINDS, type PlayHistoryEntry, type Played } from '@/contract'
 
-/** How far through counts as finished: the default watched percentage. */
+// How far through counts as finished: the default watched percentage.
 export const FINISHED_AT = 0.95
 
 export const REACH_KINDS = { unknown: 'unknown', finished: 'finished', partial: 'partial' } as const
@@ -36,18 +36,18 @@ export const reachOf = ({ furthest, duration }: ReachOfProps): Reach => {
   }
 }
 
-/** A run of one account's tracks off one album, back to back: how many played, and whether that was all of it. */
+// A run of one account's tracks off one album, back to back: how many played, and whether that was all of it.
 export type AlbumRun = {
   album: string
   artist: string | null
-  /** How many of the album's tracks the run heard at least once. */
+  // How many of the album's tracks the run heard at least once.
   tracksHeard: number
   albumTracks: number
-  /** Every track of the album was heard in the run. */
+  // Every track of the album was heard in the run.
   isWhole: boolean
 }
 
-/** Entries back to back, newest first, under a heading when they are a run of an album's tracks. */
+// Entries back to back, newest first, under a heading when they are a run of an album's tracks.
 export type HistoryGroup = {
   key: string
   run: AlbumRun | null
@@ -63,7 +63,7 @@ type Run = { albumId: number | null; accountId: string; entries: PlayHistoryEntr
 
 type ContinuesProps = { run: Run | undefined; entry: PlayHistoryEntry }
 
-/** Whether `entry` carries on the run before it: the same account, off the same album. */
+// Whether `entry` carries on the run before it: the same account, off the same album.
 const continues = ({ run, entry }: ContinuesProps): boolean => {
   const track = trackOf(entry)
   return (

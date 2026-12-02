@@ -1,12 +1,12 @@
 import type { AlbumTrack, QueueSource, Track } from '@raven/core'
 import { playingIdOf, useAudioQueue } from '@raven/ui/headless'
 
-/** What a row of either page's tracklist is drawn from; a playlist's row has the same fields. */
+// What a row of either page's tracklist is drawn from; a playlist's row has the same fields.
 type TracklistRow = Pick<AlbumTrack, 'id' | 'index' | 'label' | 'length' | 'track'>
 
 type UseTracklistRowsProps = {
   tracks: readonly Track[]
-  /** The album or the playlist the queue says it plays from. */
+  // The album or the playlist the queue says it plays from.
   source: QueueSource
 }
 

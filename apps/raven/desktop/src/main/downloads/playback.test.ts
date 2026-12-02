@@ -45,7 +45,7 @@ const episodeOf = (n: number, overrides: Partial<DownloadEntry> = {}): DownloadE
     ...overrides,
   })
 
-/** Each entry's finished video, as the fake disk keeps it. */
+// Each entry's finished video, as the fake disk keeps it.
 const shelved = (...entries: DownloadEntry[]): Record<string, Video> =>
   Object.fromEntries(
     entries.map((entry) => [
@@ -56,7 +56,7 @@ const shelved = (...entries: DownloadEntry[]): Record<string, Video> =>
 
 const factsOf = (path: string, video: Video = FILE): FileFacts => ({ path, ...video })
 
-/** A player state holding a resume spot at 100 of 3000 for each path. */
+// A player state holding a resume spot at 100 of 3000 for each path.
 const remembering = (...paths: string[]): PlayerState =>
   paths.reduce(
     (state, path) =>
@@ -83,7 +83,7 @@ const targetOf = (reply: DesktopReply) => {
 const opened = async (world: World, downloadId = ID): Promise<string> =>
   targetOf(await world.playback.open({ downloadId })).fileId
 
-/** A grant made outside `open`. */
+// A grant made outside `open`.
 const granted = async (world: World, path: string): Promise<string> => {
   const file = await world.grants.grant(path)
   if (file === null) throw new Error('expected a grant')
@@ -93,7 +93,7 @@ const granted = async (world: World, path: string): Promise<string> => {
 const entryOf = (world: World, downloadId = ID) =>
   world.store.read().entries.find((entry) => entry.downloadId === downloadId) ?? null
 
-/** As the queue removes a download: it leaves the list, then `onRemoved` hears of it. */
+// As the queue removes a download: it leaves the list, then `onRemoved` hears of it.
 const removing = (world: World, downloadId = ID): void => {
   const entry = entryOf(world, downloadId)
   if (entry === null) throw new Error('no such download')
@@ -101,7 +101,7 @@ const removing = (world: World, downloadId = ID): void => {
   world.playback.forget([entry])
 }
 
-/** A download of the same title again, under a new id, at the same path. */
+// A download of the same title again, under a new id, at the same path.
 const downloadedAgain = (world: World, overrides: Partial<DownloadEntry> = {}): void => {
   world.store.update((state) => ({
     ...state,
@@ -717,7 +717,7 @@ describe('what is playing', () => {
 })
 
 describe('a title left partway', () => {
-  /** A player state holding a resume spot for the video at `position` of 3000. */
+  // A player state holding a resume spot for the video at `position` of 3000.
   const spotAt = (position: number, path = VIDEO): PlayerState =>
     savePosition({ state: EMPTY_STATE, file: factsOf(path), position, duration: 3000, at: 1 })
 

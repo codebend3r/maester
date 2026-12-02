@@ -16,16 +16,16 @@ export type HelpActions = {
 type CreateHelpActionsProps = {
   folders: { logs: string; crashDumps: string }
   mkdir: (path: string) => Promise<unknown>
-  /** Electron's `shell.openPath`: '' on success, else why it failed. */
+  // Electron's `shell.openPath`: '' on success, else why it failed.
   openPath: (path: string) => Promise<string>
-  /** Electron's `clipboard.writeText`, which answers a promise in this Electron. */
+  // Electron's `clipboard.writeText`, which answers a promise in this Electron.
   writeClipboard: (text: string) => Promise<unknown>
   diagnostics: () => Promise<string>
   notify: (message: string) => void
   warn: (message: string) => void
 }
 
-/** The Help menu's own items. None of them rejects: a failure is a notice and a warning. */
+// The Help menu's own items. None of them rejects: a failure is a notice and a warning.
 export const createHelpActions = ({
   folders,
   mkdir,

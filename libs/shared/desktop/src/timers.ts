@@ -1,6 +1,6 @@
 type SetProps = { run: () => void; ms: number }
 
-/** The timers a main process's parts are handed, so a test can run them by hand. */
+// The timers a main process's parts are handed, so a test can run them by hand.
 export type Timers = {
   set: (input: SetProps) => unknown
   clear: (handle: unknown) => void

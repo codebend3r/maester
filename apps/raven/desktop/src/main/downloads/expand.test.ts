@@ -63,7 +63,7 @@ const albumCall = keyOf({ name: CALL_NAMES.getAlbum, albumId: 7 })
 const playlistCall = keyOf({ name: CALL_NAMES.getPlaylist, playlistId: 5 })
 const library3 = keyOf({ name: CALL_NAMES.getLibrary, libraryId: 3 })
 
-/** Each track's file in music library 3, as `getMedia` answers it. */
+// Each track's file in music library 3, as `getMedia` answers it.
 const trackFiles = (ids: number[]): Record<string, Reply> =>
   Object.fromEntries([
     [library3, ok(library({ id: 3, watchedPercent: 90 }))],

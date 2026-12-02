@@ -17,11 +17,11 @@ const useStyles = themedStyles(({ colors }) => ({
 type CollectionGridProps<Item> = {
   items: readonly Item[]
   keyOf: (item: Item) => number
-  /** One tile's width, which sets how many columns fit the page. */
+  // One tile's width, which sets how many columns fit the page.
   tile: number
-  /** The page's head: its title, count, search box and tools. */
+  // The page's head: its title, count, search box and tools.
   header: ReactElement
-  /** What stands in the tiles' place while there are none. */
+  // What stands in the tiles' place while there are none.
   empty: ReactElement
   renderTile: (item: Item) => ReactNode
 }

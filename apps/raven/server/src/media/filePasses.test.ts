@@ -13,9 +13,9 @@ import { AUTH_TEST_IDS } from '@/test/auth'
 import { manualClock } from '@/test/clock'
 
 const MEDIA = 7
-/** A media in a locked library, beside `MEDIA` in an unlocked one. */
+// A media in a locked library, beside `MEDIA` in an unlocked one.
 const LOCKED_MEDIA = 8
-/** When the unlock the tickets here are minted under lapses: never, within a test. */
+// When the unlock the tickets here are minted under lapses: never, within a test.
 const UNLOCKED_UNTIL = Number.MAX_SAFE_INTEGER
 
 const accountOf = (id: string): Account => ({
@@ -32,7 +32,7 @@ const newTicket = (): string => `${ACCOUNT_TICKET_PREFIX}${randomBytes(32).toStr
 
 type SetupProps = { clock?: Clock }
 
-/** File passes over real callers, whose account rechecks are subjects a test ends by hand. */
+// File passes over real callers, whose account rechecks are subjects a test ends by hand.
 const setup = ({ clock = manualClock().clock }: SetupProps = {}) => {
   const callers = new AuthSessions(
     async () => {
@@ -63,7 +63,7 @@ const setup = ({ clock = manualClock().clock }: SetupProps = {}) => {
   const passes = new FilePasses(clock, new TicketAccesses(callers, rechecks, lock))
   type TicketRequestProps = { account?: Account; unlockedUntil?: number | null }
 
-  /** A request the account gate bound to an account ticket of `account`'s, minted under `unlockedUntil`. */
+  // A request the account gate bound to an account ticket of `account`'s, minted under `unlockedUntil`.
   const ticketRequest = ({ account = FRIEND, unlockedUntil = null }: TicketRequestProps = {}) => {
     const request = {}
     callers.bindTicket({ request, grant: { account, unlockedUntil } })
@@ -71,7 +71,7 @@ const setup = ({ clock = manualClock().clock }: SetupProps = {}) => {
   }
   type HeldProps = { account?: Account; mediaId?: number; unlockedUntil?: number | null }
 
-  /** Holds a fresh ticket of `account`'s on `mediaId`, as its first `file` request does. */
+  // Holds a fresh ticket of `account`'s on `mediaId`, as its first `file` request does.
   const held = ({ account = FRIEND, mediaId = MEDIA, unlockedUntil = null }: HeldProps = {}) => {
     const request = ticketRequest({ account, unlockedUntil })
     const ticket = newTicket()
@@ -82,7 +82,7 @@ const setup = ({ clock = manualClock().clock }: SetupProps = {}) => {
     return {
       ticket,
       mediaId,
-      /** Whether what `hold` answered has told the response the pass ended. */
+      // Whether what `hold` answered has told the response the pass ended.
       hasEnded: () => told.isEnded,
       isOpen: () => passes.grantOf({ ticket, mediaId }) !== null,
       isWatched: () => watched.get(request)?.observed ?? false,

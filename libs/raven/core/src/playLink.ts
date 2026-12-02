@@ -7,13 +7,13 @@ import { LINK_SCHEME, URL_PROTOCOLS } from '@/urls'
 
 export const PLAY_LINK_MAX_NEXT = 100
 
-/** The longest link Raven reads. */
+// The longest link Raven reads.
 export const MAX_LINK_LENGTH = 4096
 
-/** What a `raven://` link asks for, named by its host. */
+// What a `raven://` link asks for, named by its host.
 export const LINK_HOSTS = { play: 'play', download: 'download' } as const
 
-/** The query parameters of `raven://play` and `raven://download`. */
+// The query parameters of `raven://play` and `raven://download`.
 export const LINK_PARAMS = {
   server: 'server',
   media: 'media',
@@ -27,7 +27,7 @@ export const LINK_PARAMS = {
 
 const linkOf = (host: string): string => `${LINK_SCHEME}://${host}`
 
-/** What a link asks the desktop to play: the server's origin, the title, where to start, and what plays after it. */
+// What a link asks the desktop to play: the server's origin, the title, where to start, and what plays after it.
 export type PlayRequest = { origin: string; mediaId: number; at: number; next: number[] }
 
 const startOf = (at: number): number => {
@@ -35,7 +35,7 @@ const startOf = (at: number): number => {
   return Number.isSafeInteger(seconds) ? seconds : 0
 }
 
-/** The link for a title; throws for a `mediaId` that is not one, and leaves out `next` ids that are not. */
+// The link for a title; throws for a `mediaId` that is not one, and leaves out `next` ids that are not.
 export const playLinkFor = ({ origin, mediaId, at, next }: PlayRequest): string => {
   if (!isMediaId(mediaId)) throw new RangeError(`${mediaId} is not a media id`)
   const query = toQueryString({
@@ -57,7 +57,7 @@ export const DOWNLOAD_TARGET_KINDS = {
   playlist: 'playlist',
 } as const
 
-/** What a download link asks the desktop to keep: one file, one title, one collection of a library, an album or a playlist. */
+// What a download link asks the desktop to keep: one file, one title, one collection of a library, an album or a playlist.
 export const isDownloadTarget = union(
   object({ kind: literal(DOWNLOAD_TARGET_KINDS.media), mediaId: isMediaId }),
   object({ kind: literal(DOWNLOAD_TARGET_KINDS.item), itemId: isMediaId }),
@@ -79,7 +79,7 @@ type DownloadLinkWithProps = { origin: string; param: string; value: string }
 const downloadLinkWith = ({ origin, param, value }: DownloadLinkWithProps): string =>
   `${linkOf(LINK_HOSTS.download)}?${toQueryString({ [LINK_PARAMS.server]: origin, [param]: value })}`
 
-/** The link for a download; throws for an id that is not one. */
+// The link for a download; throws for an id that is not one.
 export const downloadLinkFor = ({ origin, target }: DownloadRequest): string => {
   switch (target.kind) {
     case DOWNLOAD_TARGET_KINDS.media: {
@@ -136,12 +136,12 @@ export type ParsedLink = {
   searchParams: { entries: () => Iterable<[string, string]> }
 }
 
-/** Parses an address the way WHATWG's `URL` does, or null for one it cannot parse. */
+// Parses an address the way WHATWG's `URL` does, or null for one it cannot parse.
 export type LinkParser = (raw: string) => ParsedLink | null
 
 const ROOT_PATH = '/'
 
-/*
+/**
  * `new URL` silently drops tabs and newlines and ignores zero-width characters
  * in a host, so what it would rewrite is refused up front.
  */
@@ -194,7 +194,7 @@ type ReadRavenParamsProps = {
   keys: ReadonlySet<string>
 }
 
-/** The query of a `raven://<host>` link as a map, or null when the link is not strictly that host's. */
+// The query of a `raven://<host>` link as a map, or null when the link is not strictly that host's.
 const readRavenParams = ({
   url,
   host,
@@ -228,7 +228,7 @@ const readPlayQuery = (url: ParsedLink): PlayRequest | null => {
   return { origin, mediaId, at, next }
 }
 
-/** Each single-id target's parameter, and the target it names. */
+// Each single-id target's parameter, and the target it names.
 const ID_TARGETS = [
   {
     param: LINK_PARAMS.media,
@@ -277,7 +277,7 @@ const readDownloadQuery = (url: ParsedLink): DownloadRequest | null => {
   return { origin, target }
 }
 
-/** A link as typed, trimmed, and as parsed. */
+// A link as typed, trimmed, and as parsed.
 type ParsedText = { url: ParsedLink; text: string }
 
 const readWatchPage = ({ url, text }: ParsedText): PlayRequest | null => {
@@ -293,7 +293,7 @@ type ReadLinkProps = {
   parse: LinkParser
 }
 
-/** `link` trimmed and parsed, or null for one too long, hiding characters, or not an address. */
+// `link` trimmed and parsed, or null for one too long, hiding characters, or not an address.
 const parsedOf = ({ link, parse }: ReadLinkProps): ParsedText | null => {
   const text = link.trim()
   if (text.length > MAX_LINK_LENGTH || HIDDEN.test(text)) return null
@@ -301,7 +301,7 @@ const parsedOf = ({ link, parse }: ReadLinkProps): ParsedText | null => {
   return url === null ? null : { url, text }
 }
 
-/** What a `raven://play` link or a pasted watch page asks for, or null for anything else. */
+// What a `raven://play` link or a pasted watch page asks for, or null for anything else.
 export const readPlayLink = (props: ReadLinkProps): PlayRequest | null => {
   const parsed = parsedOf(props)
   if (parsed === null) return null
@@ -313,7 +313,7 @@ export const readPlayLink = (props: ReadLinkProps): PlayRequest | null => {
   return null
 }
 
-/** What a `raven://download` link asks to keep, or null for anything else. */
+// What a `raven://download` link asks to keep, or null for anything else.
 export const readDownloadLink = (props: ReadLinkProps): DownloadRequest | null => {
   const parsed = parsedOf(props)
   if (parsed === null || parsed.url.protocol !== URL_PROTOCOLS.raven) return null

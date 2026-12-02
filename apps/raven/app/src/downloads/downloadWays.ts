@@ -12,7 +12,7 @@ import { DOWNLOAD_WAYS } from '@/downloads/downloadEntries'
 import { canPlayFor } from '@/platform/canPlay'
 import type { AppPlatform } from '@/platform/platform'
 
-/** What a video download fetches, or why none can. */
+// What a video download fetches, or why none can.
 export type VideoWay =
   | { way: typeof DOWNLOAD_WAYS.file | typeof DOWNLOAD_WAYS.copy }
   | { way: null; reason: string }
@@ -42,7 +42,7 @@ type TrackFile = Pick<Track, 'codec' | 'container'>
 
 type TrackWay = typeof DOWNLOAD_WAYS.file | typeof DOWNLOAD_WAYS.transcode
 
-/** What a track download fetches: its file, or the AAC transcode of one AVPlayer cannot decode. */
+// What a track download fetches: its file, or the AAC transcode of one AVPlayer cannot decode.
 export const trackWayOf = ({ codec, container }: TrackFile): TrackWay =>
   codec === null || canPlayAudio({ platform: AUDIO_PLATFORMS.apple, codec, container })
     ? DOWNLOAD_WAYS.file

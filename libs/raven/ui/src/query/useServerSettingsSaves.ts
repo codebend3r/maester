@@ -12,7 +12,7 @@ import type { RavenQueries } from '@/query/ravenQueries'
 
 type IsAtDefaultsProps<T extends Record<string, unknown>> = { current: T; defaults: T }
 
-/** Whether every setting in `current` is where a fresh install has it. */
+// Whether every setting in `current` is where a fresh install has it.
 const isAtDefaults = <T extends Record<string, unknown>>({
   current,
   defaults,
@@ -22,7 +22,7 @@ const isAtDefaults = <T extends Record<string, unknown>>({
 type UseServerSettingsSavesProps = {
   api: ApiClient
   queries: Pick<RavenQueries, 'playbackSettingsQuery' | 'displaySettingsQuery'>
-  /** Called once Reset to defaults has landed on both, so the host can stop asking. */
+  // Called once Reset to defaults has landed on both, so the host can stop asking.
   onReset: () => void
 }
 

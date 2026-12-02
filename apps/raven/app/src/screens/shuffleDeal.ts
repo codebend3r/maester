@@ -5,9 +5,9 @@ import { ROUTE_TARGETS, type RouteTarget } from '@/routes'
 type ShuffleDealProps = { choices: readonly MediaItem[]; roll?: () => number }
 
 type ShuffleDeal = {
-  /** Every choice, in the order the shuffle plays them. */
+  // Every choice, in the order the shuffle plays them.
   queue: MediaItem[]
-  /** The first of them, played from where it was left in the `queue` session; null with none. */
+  // The first of them, played from where it was left in the `queue` session; null with none.
   target: RouteTarget | null
 }
 

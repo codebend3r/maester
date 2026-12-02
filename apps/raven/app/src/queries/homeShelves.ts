@@ -29,7 +29,7 @@ import { episodeWordsOf } from '@/queries/episodeMark'
 import { type ShowArts, logoOf, showArtOf } from '@/queries/showArt'
 import { timeLeftOf } from '@/queries/timeLeft'
 
-/** How a shelf lays its cards out: one row that scrolls sideways, or a grid of wide cards. */
+// How a shelf lays its cards out: one row that scrolls sideways, or a grid of wide cards.
 export const SHELF_LAYOUTS = { row: 'row', grid: 'grid' } as const
 
 export type ShelfLayout = (typeof SHELF_LAYOUTS)[keyof typeof SHELF_LAYOUTS]
@@ -45,16 +45,16 @@ export type ShelfView = {
   cards: ShelfCard[]
   layout: ShelfLayout
   hasMore: boolean
-  /** The order a library's shelf on Home is in, which its toggle turns; null for a shelf with no toggle. */
+  // The order a library's shelf on Home is in, which its toggle turns; null for a shelf with no toggle.
   order: ShelfOrder | null
 }
 
-/** No shelf turned yet: every library's shelf in the default order. */
+// No shelf turned yet: every library's shelf in the default order.
 const NO_ORDERS: ShelfOrders = {}
 
 export const CONTINUE_WATCHING = 'Continue watching'
 
-/** How many of the videos in progress Home shows: three rows of two, the app's own count, where the web shows nine. */
+// How many of the videos in progress Home shows: three rows of two, the app's own count, where the web shows nine.
 export const HOME_CONTINUE_COUNT = 6
 
 const IN_PROGRESS_KEY = 'in-progress'
@@ -110,7 +110,7 @@ type HomeRow = HomeShelf | AlbumRow
 
 type HomeRowsOfProps = {
   shelves: readonly HomeShelf[]
-  /** Each pinned music library's albums, which stand in its row in place of its files. */
+  // Each pinned music library's albums, which stand in its row in place of its files.
   albumShelves: readonly AlbumShelf[]
 }
 
@@ -151,7 +151,7 @@ const libraryCards = ({ row, library, ...pictures }: LibraryCardsProps): ShelfCa
 type LibraryShelvesOfProps = Pictures & {
   rows: readonly HomeRow[]
   libraries: readonly Library[]
-  /** The order each of Home's shelves is turned to, which gives each its toggle; a search's rows have none. */
+  // The order each of Home's shelves is turned to, which gives each its toggle; a search's rows have none.
   orders?: ShelfOrders | null
 }
 
@@ -180,9 +180,9 @@ type HomeShelvesOfProps = Pictures & {
   home: Home
   libraries: readonly Library[]
   albumShelves: readonly AlbumShelf[]
-  /** The art of the shows and films in progress, as `useShowArts` reads it. */
+  // The art of the shows and films in progress, as `useShowArts` reads it.
   arts: ShowArts
-  /** The order each library's shelf is turned to; the rows are already in it. */
+  // The order each library's shelf is turned to; the rows are already in it.
   orders?: ShelfOrders
 }
 

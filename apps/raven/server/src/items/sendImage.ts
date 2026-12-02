@@ -6,7 +6,7 @@ import type { FastifyReply } from 'fastify'
 import { RAVEN_CACHE_POLICIES } from '@/http'
 import { contentTypeOf } from '@/metadata/imageCache'
 
-/** Who may keep a picture: only the browser that asked, or any cache on the way. */
+// Who may keep a picture: only the browser that asked, or any cache on the way.
 export const IMAGE_AUDIENCES = { browser: 'browser', everyone: 'everyone' } as const
 
 type ImageAudience = (typeof IMAGE_AUDIENCES)[keyof typeof IMAGE_AUDIENCES]

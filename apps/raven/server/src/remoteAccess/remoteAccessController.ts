@@ -48,7 +48,7 @@ export class RemoteAccessController {
     @Inject(Reachability) private readonly reachability: Reachability,
   ) {}
 
-  /** The NAS's name on the home network, read off the `lan` media origin. */
+  // The NAS's name on the home network, read off the `lan` media origin.
   private privateAddress(): string | null {
     const lan = this.config.mediaPlane.origins.find(({ kind }) => kind === MEDIA_ORIGIN_KINDS.lan)
     return lan === undefined ? null : new URL(lan.url).hostname
@@ -71,7 +71,7 @@ export class RemoteAccessController {
     return this.state({ isFresh: false })
   }
 
-  /** Changes the fields sent and checks again from outside; an empty body only checks. */
+  // Changes the fields sent and checks again from outside; an empty body only checks.
   @AdminOnly()
   @Header(HEADERS.cacheControl, CACHE_POLICIES.noStore)
   @Put(REMOTE_ACCESS_PATHS.settings)

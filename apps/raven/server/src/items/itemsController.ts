@@ -65,7 +65,7 @@ type ItemsControllerDetailsProps = { id: number; request: FastifyRequest }
 
 type ItemsControllerRequireHolderProps = { id: number; libraryId: number | undefined }
 
-/** Movies, shows, seasons and episodes: their pages, their pictures, and fetching them again. */
+// Movies, shows, seasons and episodes: their pages, their pictures, and fetching them again.
 @Controller('api/items')
 @PrivateBy(PRIVACIES.item)
 export class ItemsController {
@@ -90,7 +90,7 @@ export class ItemsController {
     if (!this.metadata.get(id)) throw new NotFoundException(`No item ${id}`)
   }
 
-  /** The library whose pictures Edit images works on, which must hold the item. */
+  // The library whose pictures Edit images works on, which must hold the item.
   private requireHolder({ id, libraryId }: ItemsControllerRequireHolderProps): number {
     if (libraryId == null || !this.metadata.librariesHolding(id).includes(libraryId)) {
       throw new BadRequestException('Name a library that holds this title.')
@@ -98,7 +98,7 @@ export class ItemsController {
     return libraryId
   }
 
-  /** The item's page, with only the files, children and AI note this caller may see. */
+  // The item's page, with only the files, children and AI note this caller may see.
   private details({ id, request }: ItemsControllerDetailsProps): ItemDetails {
     const details = this.metadata.details(id)
     if (!details) throw new NotFoundException(`No item ${id}`)
@@ -158,7 +158,7 @@ export class ItemsController {
     return this.details({ id: moved, request })
   }
 
-  /** Marks a show or season a favourite, or not; a movie's or episode's files are favourites instead. */
+  // Marks a show or season a favourite, or not; a movie's or episode's files are favourites instead.
   @ForViewers()
   @Put(':id/favourite')
   setFavourite(
@@ -225,7 +225,7 @@ export class ItemsController {
     })
   }
 
-  /** Fetches the item from TMDB again now. One TMDB no longer has is gone after, so 404. */
+  // Fetches the item from TMDB again now. One TMDB no longer has is gone after, so 404.
   @AdminOnly()
   @Post(':id/refresh')
   @HttpCode(HTTP_STATUSES.ok)
@@ -240,7 +240,7 @@ export class ItemsController {
     return this.details({ id, request })
   }
 
-  /** Edit metadata: what the page shows, what TMDB says, and which fields were written over. */
+  // Edit metadata: what the page shows, what TMDB says, and which fields were written over.
   @AdminOnly()
   @Get(':id/metadata')
   getMetadata(@Param(ROUTE_PARAMS.id, ParseIntPipe) id: number): ItemMetadataState {
@@ -335,7 +335,7 @@ export class ItemsController {
     return this.details({ id, request })
   }
 
-  /** The picture beside the media, scaled, whatever the item shows: Edit images previews it. */
+  // The picture beside the media, scaled, whatever the item shows: Edit images previews it.
   @Get(':id/images/:kind/local')
   async localImage(
     @Param(ROUTE_PARAMS.id, ParseIntPipe) id: number,

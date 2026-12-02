@@ -5,12 +5,12 @@ import { isSamePlainTitle } from '@/music/albumTitles'
 import { albumFolderOf } from '@/music/filing'
 import { artistKeysOf, foldInto, parseNames } from '@/music/similarAlbums'
 
-/** The most tracks a stray in a folder beside its album may hold: a bonus track or two, never a disc. */
+// The most tracks a stray in a folder beside its album may hold: a bonus track or two, never a disc.
 const STRAY_TRACKS_MOST = 3
 
 type FoldStrayAlbumsProps = { db: Sqlite.Database; libraryId: number }
 
-/** One unmatched album folded into the album its tracks belong to. */
+// One unmatched album folded into the album its tracks belong to.
 export type StrayFold = { from: string; into: string; tracks: number }
 
 type StrayRow = {
@@ -22,7 +22,7 @@ type StrayRow = {
   artists: string | null
 }
 
-/** An album as folding reads it: a stray to fold, or a keeper to fold one into. */
+// An album as folding reads it: a stray to fold, or a keeper to fold one into.
 type FoldableAlbum = {
   id: number
   title: string
@@ -35,11 +35,11 @@ type FoldableAlbum = {
 type BelongsProps = {
   stray: FoldableAlbum
   album: FoldableAlbum
-  /** How many tracks the album holds now, the strays folded into it so far included. */
+  // How many tracks the album holds now, the strays folded into it so far included.
   holds: number
 }
 
-/** Two albums of one folder are one album, the folder being what makes an album. */
+// Two albums of one folder are one album, the folder being what makes an album.
 const isSameFolder = ({ stray, album }: BelongsProps): boolean => stray.folder === album.folder
 
 /**
@@ -56,9 +56,9 @@ const isBesideIt = ({ stray, album, holds }: BelongsProps): boolean =>
 const belongs = (props: BelongsProps): boolean => isSameFolder(props) || isBesideIt(props)
 
 type FoldsSoFar = {
-  /** The strays folded away already. */
+  // The strays folded away already.
   gone: Set<number>
-  /** How many tracks each keeper gained from the strays folded into it. */
+  // How many tracks each keeper gained from the strays folded into it.
   grown: Map<number, number>
   folds: StrayFold[]
 }

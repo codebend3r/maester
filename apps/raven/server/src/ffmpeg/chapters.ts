@@ -20,7 +20,7 @@ const CHAPTER_PATTERNS = {
   credits: /^(credits|end credits|cast and end credits|ending|ed|closing credits|outro)$/iu,
 } as const satisfies Record<MarkerKind, RegExp>
 
-/** ffprobe writes times as strings ("43.043000"); 0 is a time here, the first chapter's start. */
+// ffprobe writes times as strings ("43.043000"); 0 is a time here, the first chapter's start.
 const secondsOf = (value: unknown): number | null => {
   const parsed = isString(value) ? Number(value) : value
   return isNumber(parsed) && parsed >= 0 ? parsed : null
@@ -51,7 +51,7 @@ export const parseChapters = (output: unknown): Chapter[] => {
 
 type ChapterMarkerProps = { chapters: readonly Chapter[]; kind: MarkerKind }
 
-/** The first chapter whose title names `kind`, as a marker; none when no title does. */
+// The first chapter whose title names `kind`, as a marker; none when no title does.
 const chapterMarker = ({ chapters, kind }: ChapterMarkerProps): Marker[] => {
   const named = chapters.find(({ title }) => title != null && CHAPTER_PATTERNS[kind].test(title))
   if (!named) return []
@@ -60,6 +60,6 @@ const chapterMarker = ({ chapters, kind }: ChapterMarkerProps): Marker[] => {
   ]
 }
 
-/** The intro and credits the file's chapter titles name, trusted fully: the file says so. */
+// The intro and credits the file's chapter titles name, trusted fully: the file says so.
 export const chapterMarkers = (chapters: readonly Chapter[]): Marker[] =>
   Object.values(MARKER_KINDS).flatMap((kind) => chapterMarker({ chapters, kind }))

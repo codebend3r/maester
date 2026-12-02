@@ -23,10 +23,10 @@ const observer = new IntersectionObserver(
  */
 const arrived = new Map<string, number>()
 
-/** Whether `src` has arrived before, so whatever shows it can skip its stand-in. */
+// Whether `src` has arrived before, so whatever shows it can skip its stand-in.
 export const hasArrived = (src: string): boolean => arrived.has(src)
 
-/** How a picture loads: one on its way when near the screen, one that arrived before at once. */
+// How a picture loads: one on its way when near the screen, one that arrived before at once.
 const LOADING = {
   near: { loading: 'lazy', decoding: 'async' },
   arrived: { loading: 'eager', decoding: 'auto' },
@@ -83,7 +83,7 @@ const ViewportPicture = ({ src, srcSet, sizes, alt, onLoad, ...rest }: ViewportI
   )
 }
 
-/** Drawn afresh for each address, so a new one is watched or remembered as its own. */
+// Drawn afresh for each address, so a new one is watched or remembered as its own.
 export const ViewportImage = (props: ViewportImageProps) => (
   <ViewportPicture key={props.src} {...props} />
 )

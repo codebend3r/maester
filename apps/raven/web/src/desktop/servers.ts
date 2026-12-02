@@ -5,13 +5,13 @@ import type { OtherServerReads } from '@/lib/otherServers'
 import { onAccountLeft } from '@/stores/authSession'
 import { useDesktopBridge } from '@/stores/desktop'
 
-/** Why a call through Raven was not made, or a server not read. */
+// Why a call through Raven was not made, or a server not read.
 export const DESKTOP_SERVER_ERRORS = {
   notUsed: 'Raven could not switch to that server.',
   notRead: "Raven could not read that server's libraries.",
 } as const
 
-/** The server main was last asked to use, and whether it said it does. */
+// The server main was last asked to use, and whether it said it does.
 type Asked = { serverId: ServerId | null; isUsed: Promise<boolean> }
 
 const asked: { last: Asked | null } = { last: null }
@@ -78,7 +78,7 @@ export const followActiveServerInMain = (): (() => void) => {
   }
 }
 
-/** Whether the page's own `/api` is main's relay to the server in use: inside Raven. */
+// Whether the page's own `/api` is main's relay to the server in use: inside Raven.
 export const isRelayedByMain = (): boolean => useDesktopBridge.getState().desktop !== null
 
 /**

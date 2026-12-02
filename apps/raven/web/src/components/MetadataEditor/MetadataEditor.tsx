@@ -17,14 +17,14 @@ import { METADATA_EDITOR_COPY } from '@/components/MetadataEditor/copy'
 import styles from '@/components/MetadataEditor/MetadataEditor.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 
-/** The fields the form writes over, by their key in `ItemMetadata`. */
+// The fields the form writes over, by their key in `ItemMetadata`.
 const FIELD_KEYS = { title: 'title', year: 'year' } as const satisfies {
   [K in keyof ItemMetadata]?: K
 }
 
 type Field = (typeof FIELD_KEYS)[keyof typeof FIELD_KEYS]
 
-/** The fields the modal shows as the page does, read only, by their key in `ItemMetadata`. */
+// The fields the modal shows as the page does, read only, by their key in `ItemMetadata`.
 const SHOWN_KEYS = {
   contentRating: 'contentRating',
   tagline: 'tagline',
@@ -33,7 +33,7 @@ const SHOWN_KEYS = {
 
 type ShownField = (typeof SHOWN_KEYS)[keyof typeof SHOWN_KEYS]
 
-/** The box a field is typed in: a line or a number. */
+// The box a field is typed in: a line or a number.
 const FIELD_KINDS = { text: 'text', number: 'number' } as const
 type FieldKind = (typeof FIELD_KINDS)[keyof typeof FIELD_KINDS]
 
@@ -77,7 +77,7 @@ const FIELD_BOXES = {
   [FIELD_KINDS.number]: NumberBox,
 } as const satisfies Record<FieldKind, ComponentType<FieldBoxProps>>
 
-/** What the form holds: each field as text, so an empty box means "nothing". */
+// What the form holds: each field as text, so an empty box means "nothing".
 type Draft = Record<Field, string>
 
 const toDraft = (metadata: ItemMetadata): Draft => ({
@@ -87,7 +87,7 @@ const toDraft = (metadata: ItemMetadata): Draft => ({
 
 type ShownFactsProps = { shown: ItemMetadata }
 
-/** The rating, tagline and summary as the page shows them, not changed here. */
+// The rating, tagline and summary as the page shows them, not changed here.
 const ShownFacts = ({ shown }: ShownFactsProps) => (
   <dl className={styles.shown}>
     {SHOWN.map((field) => (
@@ -101,7 +101,7 @@ const ShownFacts = ({ shown }: ShownFactsProps) => (
 
 type ValueOfProps = { key: Field; text: string }
 
-/** A draft value as the API takes it; a blank is null, as is a year that is not a number. */
+// A draft value as the API takes it; a blank is null, as is a year that is not a number.
 const valueOf = ({ key, text }: ValueOfProps): string | number | null => {
   const trimmed = text.trim()
   if (trimmed === '') return null
@@ -110,19 +110,19 @@ const valueOf = ({ key, text }: ValueOfProps): string | number | null => {
   return Number.isInteger(year) ? year : null
 }
 
-/** The edition a file name carries, for the wand: the first version that has one. */
+// The edition a file name carries, for the wand: the first version that has one.
 const editionFrom = (versions: readonly ItemDetails['versions'][number][]): string | null =>
   versions.find((version) => version.edition != null)?.edition ?? null
 
 type TmdbLineProps = {
-  /** What TMDB says, as the form holds it. */
+  // What TMDB says, as the form holds it.
   original: string
-  /** What the box holds now. */
+  // What the box holds now.
   shown: string
   onReset: (original: string) => void
 }
 
-/** What TMDB says under a field, and Use TMDB's once the box says otherwise. */
+// What TMDB says under a field, and Use TMDB's once the box says otherwise.
 const TmdbLine = ({ original, shown, onReset }: TmdbLineProps) => (
   <p className={styles.original}>
     <span>
@@ -137,9 +137,9 @@ const TmdbLine = ({ original, shown, onReset }: TmdbLineProps) => (
 )
 
 type MetadataEditorProps = {
-  /** The item, its `versions` the files on the card the page is for. */
+  // The item, its `versions` the files on the card the page is for.
   details: ItemDetails
-  /** A movie's files in the page's library, on every card. */
+  // A movie's files in the page's library, on every card.
   everyCard?: readonly MediaItem[]
   itemKind: MatchItemType
   onDone: () => void
@@ -184,7 +184,7 @@ export const MetadataEditor = ({
     event.preventDefault()
     // A blank title would be refused; keep the one shown.
     if (!draft || !original || draft.title.trim() === '') return
-    /*
+    /**
      * A field back at TMDB's words is cleared rather than written over with
      * the same. One emptied where TMDB has words goes as '' (0 for the year),
      * which shows nothing, as null would bring TMDB's back. A field left out

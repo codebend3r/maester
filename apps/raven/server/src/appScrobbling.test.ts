@@ -39,10 +39,10 @@ const LB_TOKENS = { member: 'lb-member-token-0001', local: 'lb-local-token-0001'
 
 const FM_TOKENS = { member: 'fm-member-token-0001', unknown: 'fm-unknown-token-0001' } as const
 
-/** Where the web's named return lands: Settings on the web address the server knows. */
+// Where the web's named return lands: Settings on the web address the server knows.
 const WEB_SETTINGS = `${AUTH_TEST_CONFIG.webUrl}${SCROBBLE_WEB_PATH}`
 
-/** Every line any logger or the console was handed while this file ran. */
+// Every line any logger or the console was handed while this file ran.
 const logged: string[] = []
 
 const heard = (...parts: unknown[]): void => {
@@ -60,7 +60,7 @@ const SPY_LOGGER: LoggerService = {
   fatal: heard,
 }
 
-/** Every secret this file hands a fake or the server, which no log line may hold. */
+// Every secret this file hands a fake or the server, which no log line may hold.
 const secrets = new Set<string>([
   ...Object.values(LB_TOKENS),
   ...Object.values(FM_TOKENS),
@@ -92,7 +92,7 @@ afterAll(async () => {
   expect(logged.filter((line) => [...secrets].some((secret) => line.includes(secret)))).toEqual([])
 })
 
-/** The stored link rows, as SQLite holds them. */
+// The stored link rows, as SQLite holds them.
 const storedLinks = (app: NestFastifyApplication) =>
   app.get(DatabaseService).db.prepare('SELECT * FROM scrobble_links').all()
 
@@ -175,7 +175,7 @@ describe('scrobbling on a server with accounts', () => {
 
   type CallbackProps = { token: string; state: string }
 
-  /** Last.fm's page coming back, as the browser follows it: no session, no cookie. */
+  // Last.fm's page coming back, as the browser follows it: no session, no cookie.
   const callback = ({ token, state: signed }: CallbackProps) =>
     enforced().app.inject({
       url: `${SCROBBLING_PATHS.lastFmCallback}?${new URLSearchParams({ token, state: signed }).toString()}`,
@@ -185,7 +185,7 @@ describe('scrobbling on a server with accounts', () => {
 
   type StartRawProps = { id: string; returnTo: string }
 
-  /** `start` with any return at all, as a client that is not this one could send it. */
+  // `start` with any return at all, as a client that is not this one could send it.
   const startRaw = async ({ id, returnTo }: StartRawProps) => {
     const { app, fixture } = enforced()
     const token = await fixture.mint({ id })
@@ -197,7 +197,7 @@ describe('scrobbling on a server with accounts', () => {
     })
   }
 
-  /** The state Last.fm's page would hand back, read off the callback `start` named. */
+  // The state Last.fm's page would hand back, read off the callback `start` named.
   const started = async ({ api, returnTo }: StartedProps): Promise<string> => {
     const { url } = await api.startLastFm({ returnTo })
     const page = new URL(url)

@@ -1,7 +1,7 @@
 import { CHROMES, type Chrome } from '@/shell/chrome'
 import { FORM_FACTORS, type FormFactor, SHELL_SIZES, SIZE, SPACE } from '@/theme/wrenTokens'
 
-/** A page's padding, spread into a list's or a scroller's content style. */
+// A page's padding, spread into a list's or a scroller's content style.
 export type PageInsets = {
   paddingTop: number
   paddingBottom: number
@@ -9,14 +9,14 @@ export type PageInsets = {
   paddingRight: number
 }
 
-/** The safe area's edges, as `react-native-safe-area-context` gives them. */
+// The safe area's edges, as `react-native-safe-area-context` gives them.
 type SafeEdges = { top: number; bottom: number; left: number; right: number }
 
 type PageInsetsOfProps = {
   safe: SafeEdges
   formFactor: FormFactor
   chrome: Chrome
-  /** Whether a track is queued, so the mini player or the player bar sits under the page. */
+  // Whether a track is queued, so the mini player or the player bar sits under the page.
   hasPlayer: boolean
 }
 

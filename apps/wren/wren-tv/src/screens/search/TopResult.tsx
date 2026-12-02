@@ -35,11 +35,11 @@ type TopCardProps = {
   title: string
   line: string | null
   onOpen: () => void
-  /** Play: shown for a song or an album. */
+  // Play: shown for a song or an album.
   onPlay?: () => void
 }
 
-/** The top result as a card: its picture, what it is, its title and line, and Play. */
+// The top result as a card: its picture, what it is, its title and line, and Play.
 function TopCard({ cover, isRound, kind, title, line, onOpen, onPlay }: TopCardProps) {
   const styles = useStyles()
   const overline = SEARCH_COPY.topResult({ kind })
@@ -142,7 +142,7 @@ function TopArtist({
   )
 }
 
-/** Each kind of top result's view props, or only `Keys`' for a builder generic over the kind. */
+// Each kind of top result's view props, or only `Keys`' for a builder generic over the kind.
 type TopProps<Keys extends TopResultKind = TopResultKind> = { [K in Keys]: TopViewProps<K> }
 
 const TOP_RESULT_VIEWS = {
@@ -151,7 +151,7 @@ const TOP_RESULT_VIEWS = {
   [TOP_RESULT_KINDS.artist]: TopArtist,
 } as const satisfies ViewsOf<TopProps>
 
-/** The top result as its kind's card, so each card is handed its own kind of result. */
+// The top result as its kind's card, so each card is handed its own kind of result.
 const topViewOf = <K extends TopResultKind>({
   result,
   songs,
@@ -164,7 +164,7 @@ const topViewOf = <K extends TopResultKind>({
 
 type TopResultCardProps = Omit<TopViewProps<TopResultKind>, 'result'> & { result: TopResult }
 
-/** The top result's card, by what it is. */
+// The top result's card, by what it is.
 export function TopResultCard(props: TopResultCardProps) {
   return <KeyedView<TopProps> view={topViewOf(props)} views={TOP_RESULT_VIEWS} />
 }

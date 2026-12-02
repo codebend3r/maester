@@ -16,7 +16,7 @@ import { PlateButton, usePlateStyles } from '@/layouts/tvControls'
 import { TV_SIZES } from '@/theme/tvSizes'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 
-/** What a picker does as its list opens or closes unless told more: nothing. */
+// What a picker does as its list opens or closes unless told more: nothing.
 const NOTHING_ON_OPEN = (): void => undefined
 
 type PickerListProps<K extends string> = Pick<
@@ -151,7 +151,7 @@ const ToolButton = ({
   />
 )
 
-/** The toolbar on a TV: chips the remote reaches, each opening a list it moves through. */
+// The toolbar on a TV: chips the remote reaches, each opening a list it moves through.
 export const focusPicker: PickerKit = { Picker, ToolButton }
 
 const useStyles = themedStyles((colours) =>

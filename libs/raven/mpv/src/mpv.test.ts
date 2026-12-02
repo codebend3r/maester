@@ -11,7 +11,7 @@ import {
 import { MPV_CHOICES, MPV_PROPERTIES } from '@/properties'
 import { REMOTE_COMMANDS } from '@raven/core'
 
-/** Commands only this fake engine knows: each makes it answer, or not, in its own way. */
+// Commands only this fake engine knows: each makes it answer, or not, in its own way.
 const FAKE_COMMANDS = { throw: 'throw', pending: 'pending', fail: 'fail', ok: 'ok' } as const
 
 const fixture = ({ version = 'mpv 0.41.0', apiVersion = 131077 } = {}) => {

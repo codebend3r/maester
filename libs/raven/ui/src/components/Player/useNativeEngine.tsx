@@ -27,7 +27,7 @@ import { SUBTITLE_STATUSES } from '@/lib/useTrackCues'
 import { usePlayerPrefs } from '@/stores/playerPrefs'
 import { useCaptionStyle } from '@/query/useCaptionStyle'
 
-/** Where a seek stops short of the end, so the player never seeks past its last frame. */
+// Where a seek stops short of the end, so the player never seeks past its last frame.
 const END_MARGIN_SECONDS = 0.5
 
 const messageOf = (error: unknown): string =>

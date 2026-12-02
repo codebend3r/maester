@@ -22,19 +22,19 @@ const LAYOUT_VIEWS = {
   [FORM_FACTORS.tablet]: TabletPlayer,
 } as const satisfies Record<FormFactor, ComponentType<LayoutProps>>
 
-/** Whether a song is queued for the sheet to show. */
+// Whether a song is queued for the sheet to show.
 const SHEET_STATES = { idle: 'idle', playing: 'playing' } as const
 
 type SheetState = (typeof SHEET_STATES)[keyof typeof SHEET_STATES]
 
-/** What the sheet shows: nothing queued, or the song that plays. */
+// What the sheet shows: nothing queued, or the song that plays.
 type Sheet =
   | { state: typeof SHEET_STATES.idle }
   | { state: typeof SHEET_STATES.playing; track: Track }
 
 type SheetViewProps<K extends SheetState> = { sheet: Sheet & { state: K } }
 
-/*
+/**
  * A song is queued: the layout for the window, and the song's menu over it, opened on its
  * actions from More or on the listener's playlists from Add to playlist.
  */
@@ -62,7 +62,7 @@ function PlayingSheet({ sheet: { track } }: SheetViewProps<typeof SHEET_STATES.p
   )
 }
 
-/** Nothing is queued: the way down, and that nothing plays. */
+// Nothing is queued: the way down, and that nothing plays.
 function IdleSheet() {
   const close = useGoBack({ fallback: WREN_ROUTES.home })
   useEscape({ onEscape: close, isEnabled: true })

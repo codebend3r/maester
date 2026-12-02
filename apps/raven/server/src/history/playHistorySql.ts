@@ -1,13 +1,13 @@
 import type Sqlite from 'better-sqlite3'
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 
-/** How an entry is kept: a video's follows its play, a listen follows its music player's reports. */
+// How an entry is kept: a video's follows its play, a listen follows its music player's reports.
 export const PLAY_HISTORY_KINDS = { video: 'video', listen: 'listen' } as const
 
 type KeepVideoSittingProps = {
   db: Sqlite.Database
   account: AccountKey
-  /** The play the sitting is, from `plays`. */
+  // The play the sitting is, from `plays`.
   playId: number
   mediaId: number
   at: Date

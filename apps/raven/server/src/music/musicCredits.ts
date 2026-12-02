@@ -5,19 +5,19 @@ import { type NamedArtist, nameKeyOf } from '@/music/filing'
 
 const isArtistCredits = listOf(isArtistCredit)
 
-/** The credit tables, each keyed by what it credits. */
+// The credit tables, each keyed by what it credits.
 export const CREDITS = {
   album: { table: 'album_artists', owner: 'album_id' },
   track: { table: 'track_artists', owner: 'media_id' },
 } as const
 
-/** The artists a credit list's JSON names, or none when it is not what the queries write. */
+// The artists a credit list's JSON names, or none when it is not what the queries write.
 export const creditsOf = (json: string): ArtistCredit[] =>
   parseJsonAs({ json, guard: isArtistCredits }) ?? []
 
 type ArtistIdProps = NamedArtist & { db: Sqlite.Database }
 
-/** The artist's row, found by id, else by name; made when there is none. An id learnt later is kept. */
+// The artist's row, found by id, else by name; made when there is none. An id learnt later is kept.
 const artistId = ({ db, name, mbid }: ArtistIdProps): number => {
   const byMbid =
     mbid === null
@@ -49,7 +49,7 @@ type CreditArtistsProps = {
   artists: readonly NamedArtist[]
 }
 
-/** Credits `artists` on an album or a track in their order, in place of whoever was credited before; the same artist named twice is credited once. */
+// Credits `artists` on an album or a track in their order, in place of whoever was credited before; the same artist named twice is credited once.
 export const creditArtists = ({ db, credits, ownerId, artists }: CreditArtistsProps): void => {
   db.prepare(`DELETE FROM ${credits.table} WHERE ${credits.owner} = ?`).run(ownerId)
   const insert = db.prepare(

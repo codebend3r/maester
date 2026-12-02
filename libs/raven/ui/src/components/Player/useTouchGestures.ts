@@ -13,13 +13,13 @@ import {
 import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from 'react'
 import { type EngineHandle, SURFACE_SELECTOR } from '@/components/Player/engine'
 
-/** The pointer the gestures are for; a mouse keeps its click and double click. */
+// The pointer the gestures are for; a mouse keeps its click and double click.
 const POINTER_TYPES = { touch: 'touch' } as const
 
-/** A click this soon after a hold ended is the lifting finger's, not a tap. */
+// A click this soon after a hold ended is the lifting finger's, not a tap.
 const HOLD_CLICK_MS = 500
 
-/** A hold as it runs: its side, where and when it started, and what to put back as it ends. */
+// A hold as it runs: its side, where and when it started, and what to put back as it ends.
 type Hold = {
   side: TouchSide
   from: number
@@ -30,7 +30,7 @@ type Hold = {
 
 type Press = { x: number; y: number }
 
-/** What may be waiting to fire: a lone tap's answer, a resting finger's hold, a hold's next step back. */
+// What may be waiting to fire: a lone tap's answer, a resting finger's hold, a hold's next step back.
 const TIMERS = { tap: 'tap', hold: 'hold', rewind: 'rewind' } as const
 
 type Timers = Record<keyof typeof TIMERS, number | null>
@@ -39,9 +39,9 @@ const NO_TIMERS: Timers = { tap: null, hold: null, rewind: null }
 
 type UseTouchGesturesProps = {
   engine: EngineHandle
-  /** A double tap's skip, and each tap that goes on from it. */
+  // A double tap's skip, and each tap that goes on from it.
   onSkip: (direction: TouchSide) => void
-  /** A lone tap, once no second one followed it. */
+  // A lone tap, once no second one followed it.
   onTap: () => void
 }
 
@@ -50,7 +50,7 @@ const isSurface = (target: EventTarget | null): boolean =>
 
 type PointEvent = Pick<MouseEvent<HTMLElement>, 'clientX' | 'currentTarget'>
 
-/** The half of the stage an event landed on. */
+// The half of the stage an event landed on.
 const sideOf = ({ clientX, currentTarget }: PointEvent): TouchSide => {
   const box = currentTarget.getBoundingClientRect()
   return touchSideOf({ x: clientX - box.left, width: box.width })
@@ -167,7 +167,7 @@ export const useTouchGestures = (props: UseTouchGesturesProps) => {
     endHold()
   }
 
-  /*
+  /**
    * In the capture phase, so a touch's click never reaches the picture's own click, which plays
    * or pauses at once: a tap waits to learn whether it is half of a double tap.
    */

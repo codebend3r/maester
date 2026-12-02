@@ -1,11 +1,11 @@
 import type { Track } from '@/contract/music'
 
-/** How playback levels loudness: not at all, each track to the reference, or each album as a whole. */
+// How playback levels loudness: not at all, each track to the reference, or each album as a whole.
 export const LEVELLING_MODES = { off: 'off', track: 'track', album: 'album' } as const
 
 export type LevellingMode = (typeof LEVELLING_MODES)[keyof typeof LEVELLING_MODES]
 
-/** Albums play as their tracks were mastered against each other. */
+// Albums play as their tracks were mastered against each other.
 export const DEFAULT_LEVELLING_MODE: LevellingMode = LEVELLING_MODES.album
 
 type LevelOfProps = { track: Pick<Track, 'gain'>; mode: LevellingMode }

@@ -22,11 +22,11 @@ const NO_PLAYLISTS: readonly PlaylistSummary[] = []
 
 type AddToPlaylistProps = {
   session: WrenSession
-  /** What is added, read once a playlist is picked: a track, or an album's tracks. */
+  // What is added, read once a playlist is picked: a track, or an album's tracks.
   tracksOf: () => Promise<readonly Track[]>
-  /** What is added, by name, for the empty message. */
+  // What is added, by name, for the empty message.
   name: string
-  /** Closes the sheet once a playlist is picked. */
+  // Closes the sheet once a playlist is picked.
   onDone: () => void
 }
 

@@ -35,13 +35,13 @@ export type LibrarySection = (typeof LIBRARY_SECTIONS)[keyof typeof LIBRARY_SECT
 
 const always = (): boolean => true
 
-/** TMDB keeps collections of movies alone, and only a movie gathers several files on one card. */
+// TMDB keeps collections of movies alone, and only a movie gathers several files on one card.
 const matchedToMovies = (kind: LibraryKind): boolean => matchTypeFor(kind) === ITEM_TYPES.movie
 
 const matchedFiles = (kind: LibraryKind): boolean =>
   matchTypeFor(kind) != null && !listsAlbums(kind)
 
-/** Every library but music lists its files or shows; music lists albums, with its artists on a tab of their own. */
+// Every library but music lists its files or shows; music lists albums, with its artists on a tab of their own.
 const listsFiles = (kind: LibraryKind): boolean => !listsAlbums(kind)
 
 /**
@@ -51,7 +51,7 @@ const listsFiles = (kind: LibraryKind): boolean => !listsAlbums(kind)
 export type Tallies = Pick<Library, 'itemCount' | 'unmatchedCount'> &
   LibraryCounts & { playlists: number }
 
-/** How many finished videos Recently finished lists; the History page has the rest. */
+// How many finished videos Recently finished lists; the History page has the rest.
 export const FINISHED_LIMIT = 48
 
 /**
@@ -167,10 +167,10 @@ export const SECTIONS = {
     label: string
     icon: IconName
     isFor: (kind: LibraryKind) => boolean
-    /** The count beside the tab. */
+    // The count beside the tab.
     tally: keyof Tallies
     most: number | null
-    /** Whether the tab shows only once its tally is more than none. */
+    // Whether the tab shows only once its tally is more than none.
     onlyWhenAny: boolean
   }
 >
@@ -182,7 +182,7 @@ type CountTextProps = {
   tallies: Partial<Tallies>
 }
 
-/** The count beside a tab, `48+` past the most it lists; null while its tally is on its way. */
+// The count beside a tab, `48+` past the most it lists; null while its tally is on its way.
 export const countText = ({ section, tallies }: CountTextProps): string | null => {
   const { tally, most } = SECTIONS[section]
   const n = tallies[tally]
@@ -195,7 +195,7 @@ type HasSectionProps = {
   section: LibrarySection
 }
 
-/** Whether a library of `kind` has the tab. */
+// Whether a library of `kind` has the tab.
 export const hasSection = ({ kind, section }: HasSectionProps): boolean =>
   SECTIONS[section].isFor(kind)
 
@@ -204,7 +204,7 @@ export const sectionsFor = (kind: LibraryKind): LibrarySection[] =>
 
 type IsListedProps = { section: LibrarySection; tallies: Partial<Tallies> }
 
-/** Whether a tab of the library shows beside the others: always, or once its tally holds any. */
+// Whether a tab of the library shows beside the others: always, or once its tally holds any.
 export const isListed = ({ section, tallies }: IsListedProps): boolean => {
   const { onlyWhenAny, tally } = SECTIONS[section]
   if (!onlyWhenAny) return true
@@ -216,15 +216,15 @@ type SectionPathProps = {
   section: LibrarySection
 }
 
-/** The tab a library opens on: its albums, or All. */
+// The tab a library opens on: its albums, or All.
 export const openingSection = (kind: LibraryKind): LibrarySection =>
   listsAlbums(kind) ? LIBRARY_SECTIONS.albums : LIBRARY_SECTIONS.all
 
-/** Whether a tab is the one the library's own address opens: All, or a music library's Albums. */
+// Whether a tab is the one the library's own address opens: All, or a music library's Albums.
 const isOpening = (section: LibrarySection): boolean =>
   section === LIBRARY_SECTIONS.all || section === LIBRARY_SECTIONS.albums
 
-/** A tab's address; the opening tab is the library's own. */
+// A tab's address; the opening tab is the library's own.
 export const sectionPath = ({ libraryId, section }: SectionPathProps): string =>
   isOpening(section)
     ? libraryPath(libraryId)

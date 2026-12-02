@@ -13,7 +13,7 @@ type UseLoopProps = {
   to: number
   duration: number
   easing: EasingFunction
-  /** Whether each pass runs back from `to` to `from`, rather than starting over from `from`. */
+  // Whether each pass runs back from `to` to `from`, rather than starting over from `from`.
   isReversed: boolean
 }
 

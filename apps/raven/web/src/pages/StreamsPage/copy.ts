@@ -13,7 +13,7 @@ type DetailsToggleProps = { isOpen: boolean; title: string }
 
 type ReceivedProps = { received: string; size: string }
 
-/** What each way of sending a stream is called. */
+// What each way of sending a stream is called.
 export const STREAMS_MODE_COPY = {
   [PLAYBACK_MODES.direct]: 'Direct play',
   [PLAYBACK_MODES.remux]: 'Remuxing',
@@ -21,7 +21,7 @@ export const STREAMS_MODE_COPY = {
 } as const
 
 export const STREAMS_COPY = {
-  /** Every converted stream's audio, whatever the track was. */
+  // Every converted stream's audio, whatever the track was.
   convertedAudio: 'AAC stereo',
   title: 'Streams',
   starting: 'Starting',

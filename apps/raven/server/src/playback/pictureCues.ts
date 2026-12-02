@@ -11,11 +11,11 @@ const cuePicturesOf = ({ pictures }: PgsDisplay): CuePicture[] =>
   })
 
 type PictureCuesOfProps = {
-  /** A stretch of a PGS track as ffmpeg's `sup` muxer writes it. */
+  // A stretch of a PGS track as ffmpeg's `sup` muxer writes it.
   sup: Buffer
-  /** Where the stretch ends on the file's clock, in seconds. */
+  // Where the stretch ends on the file's clock, in seconds.
   end: number
-  /** Whether the video is HDR, whose disc writes the subtitle's colours on the picture's curve. */
+  // Whether the video is HDR, whose disc writes the subtitle's colours on the picture's curve.
   isHdr: boolean
 }
 

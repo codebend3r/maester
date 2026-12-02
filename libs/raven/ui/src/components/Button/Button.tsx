@@ -20,12 +20,12 @@ export const BUTTON_TONES = {
 
 export type ButtonTone = (typeof BUTTON_TONES)[keyof typeof BUTTON_TONES]
 
-/** `large` is for the one action a page is for, as Play all is on a saga's. */
+// `large` is for the one action a page is for, as Play all is on a saga's.
 const BUTTON_SIZES = { regular: 'regular', large: 'large' } as const
 
 export type ButtonSize = (typeof BUTTON_SIZES)[keyof typeof BUTTON_SIZES]
 
-/** A large button's icon is in ems, so it shrinks with the button on a phone. */
+// A large button's icon is in ems, so it shrinks with the button on a phone.
 const ICON_SIZES = { regular: 18, large: '1.15em' } as const satisfies Record<ButtonSize, IconSize>
 
 type ClassesProps = {
@@ -35,7 +35,7 @@ type ClassesProps = {
   extra: string | undefined
 }
 
-/** A caller's className adds placement (grid area, alignment) on top of the button's own look. */
+// A caller's className adds placement (grid area, alignment) on top of the button's own look.
 const classes = ({ tone, size, iconOnly, extra }: ClassesProps): string =>
   classNames([
     styles.button,
@@ -84,7 +84,7 @@ export const Button = ({
 
 type ButtonLinkProps = Shared & ComponentProps<typeof Link>
 
-/** A router link that looks like a button, for actions that are really navigation. Its aria-label is its hover title too, as a Button's is. */
+// A router link that looks like a button, for actions that are really navigation. Its aria-label is its hover title too, as a Button's is.
 export const ButtonLink = ({
   tone = BUTTON_TONES.quiet,
   size = BUTTON_SIZES.regular,

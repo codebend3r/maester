@@ -17,10 +17,10 @@ export {
   isBrowseNode,
 } from '@/contract'
 
-/** The one event the native side emits, carrying every player event as its payload. */
+// The one event the native side emits, carrying every player event as its payload.
 const NATIVE_EVENT = 'onAudioEvent'
 
-/** The name `RavenAudioModule` registers under, on iOS and Android alike. */
+// The name `RavenAudioModule` registers under, on iOS and Android alike.
 const NATIVE_MODULE = 'RavenAudio'
 
 type NativeAudioModule = {
@@ -29,13 +29,13 @@ type NativeAudioModule = {
    * seconds or holds it paused there.
    */
   setWindow: (items: AudioItem[], shouldPlay: boolean, start: number) => Promise<void>
-  /** Replaces what follows the playing item; an empty list clears it. */
+  // Replaces what follows the playing item; an empty list clears it.
   setNext: (items: AudioItem[]) => Promise<void>
   play: () => Promise<void>
   pause: () => Promise<void>
   seekTo: (seconds: number) => Promise<void>
   setVolume: (volume: number) => Promise<void>
-  /** How fast every item plays, kept across items and windows until it is set again. */
+  // How fast every item plays, kept across items and windows until it is set again.
   setRate: (rate: number) => Promise<void>
   stop: () => Promise<void>
   /**
@@ -47,12 +47,12 @@ type NativeAudioModule = {
     nodes: BrowseNode[],
     artworkHeaders: Record<string, string>,
   ) => Promise<void>
-  /** Forgets every list kept for the car while the app was away. */
+  // Forgets every list kept for the car while the app was away.
   clearBrowseCache: () => Promise<void>
   addListener: (name: typeof NATIVE_EVENT, listener: (event: unknown) => void) => EventSubscription
 }
 
-/** The rates the player is asked for: AVFoundation keeps speech clear between these. */
+// The rates the player is asked for: AVFoundation keeps speech clear between these.
 const RATE_RANGE = { min: 0.5, max: 2 } as const
 
 let cached: NativeAudioModule | null = null
@@ -71,7 +71,7 @@ type SetWindowProps = {
   playing: AudioItem
   next: AudioItem | null
   shouldPlay: boolean
-  /** Seconds into `playing` to start at: an audiobook's saved spot, else 0. */
+  // Seconds into `playing` to start at: an audiobook's saved spot, else 0.
   start: number
 }
 
@@ -79,7 +79,7 @@ type AnswerBrowseProps = BrowseAnswer
 
 type OnEventProps = {
   listener: (event: AudioPlayerEvent) => void
-  /** Hears an event the native side sent in a shape this contract does not know. */
+  // Hears an event the native side sent in a shape this contract does not know.
   onUnknown: (event: unknown) => void
 }
 
@@ -96,16 +96,16 @@ export const audioPlayer = {
   seekTo: (seconds: number): Promise<void> => native().seekTo(Math.max(0, seconds)),
   setVolume: (volume: number): Promise<void> =>
     native().setVolume(Math.min(1, Math.max(0, volume))),
-  /** How fast it plays, 1 as recorded: an audiobook's speed, or 1 for music. */
+  // How fast it plays, 1 as recorded: an audiobook's speed, or 1 for music.
   setRate: (rate: number): Promise<void> =>
     native().setRate(Math.min(RATE_RANGE.max, Math.max(RATE_RANGE.min, rate))),
   stop: (): Promise<void> => native().stop(),
-  /** Gives CarPlay or Android Auto the list a `browse` event asked for. */
+  // Gives CarPlay or Android Auto the list a `browse` event asked for.
   answerBrowse: ({ requestId, nodes, artworkHeaders }: AnswerBrowseProps): Promise<void> =>
     native().answerBrowse(requestId, nodes, artworkHeaders),
-  /** Forgets the lists native keeps for the car, so another account's titles never show there. */
+  // Forgets the lists native keeps for the car, so another account's titles never show there.
   clearBrowseCache: (): Promise<void> => native().clearBrowseCache(),
-  /** Hears the player; the subscription's `remove` stops it. */
+  // Hears the player; the subscription's `remove` stops it.
   onEvent: ({ listener, onUnknown }: OnEventProps): EventSubscription =>
     native().addListener(NATIVE_EVENT, (event) => {
       if (isAudioPlayerEvent(event)) {

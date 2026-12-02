@@ -2,27 +2,27 @@ import type { DownloadDisk } from '@/browserDownloads/disk'
 import { type BrowserEntry, INDEX_PATH, readIndex, writeIndex } from '@/browserDownloads/entries'
 import { type DownloadTabs, INDEX_CHANGED } from '@/browserDownloads/tabs'
 
-/** A change to the index, made of whatever the index holds when its turn comes. */
+// A change to the index, made of whatever the index holds when its turn comes.
 type Change = (entries: readonly BrowserEntry[]) => readonly BrowserEntry[]
 
 type PatchProps = { downloadId: string; patch: Partial<BrowserEntry> }
 
 export type DownloadStore = {
-  /** Reads the index from disk again, keeping the changes still on their way to it. Never rejects. */
+  // Reads the index from disk again, keeping the changes still on their way to it. Never rejects.
   refresh: () => Promise<void>
-  /** Every account's downloads. */
+  // Every account's downloads.
   all: () => readonly BrowserEntry[]
-  /** The downloads of the account the page shows. */
+  // The downloads of the account the page shows.
   own: () => BrowserEntry[]
   entryOf: (downloadId: string) => BrowserEntry | null
   account: () => string | null
   setAccount: (accountId: string | null) => void
-  /** Makes a change at once in memory, and on disk in its turn. */
+  // Makes a change at once in memory, and on disk in its turn.
   change: (change: Change) => void
   patch: (input: PatchProps) => void
 }
 
-/** A read or a write of the index, run in its turn. */
+// A read or a write of the index, run in its turn.
 type IndexTask = () => Promise<void>
 
 type DownloadStoreDeps = { disk: DownloadDisk; tabs: DownloadTabs }
@@ -41,7 +41,7 @@ const made = ({ entries, changes }: MadeProps): readonly BrowserEntry[] =>
 export const createDownloadStore = ({ disk, tabs }: DownloadStoreDeps): DownloadStore => {
   const state: {
     entries: readonly BrowserEntry[]
-    /** The changes memory shows that the disk does not hold yet. */
+    // The changes memory shows that the disk does not hold yet.
     waiting: readonly Change[]
     account: string | null
     turn: Promise<void>
@@ -52,7 +52,7 @@ export const createDownloadStore = ({ disk, tabs }: DownloadStoreDeps): Download
     return index === null ? [] : readIndex(await index.text())
   }
 
-  /** One read or write after another, so the index in memory is never an older one landing last. */
+  // One read or write after another, so the index in memory is never an older one landing last.
   const inTurn = (task: IndexTask): Promise<void> => {
     state.turn = state.turn.then(task).catch(() => undefined)
     return state.turn

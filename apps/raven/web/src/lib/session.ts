@@ -28,7 +28,7 @@ export const callAuth = async <T extends { error: Error | null }>(
 
 type ResendConfirmationProps = { email: string }
 
-/** Sends the email that confirms a new account's address again. */
+// Sends the email that confirms a new account's address again.
 export const resendConfirmation = ({ email }: ResendConfirmationProps) =>
   callAuth((client) => client.resend({ type: RESEND_TYPES.signup, email }))
 

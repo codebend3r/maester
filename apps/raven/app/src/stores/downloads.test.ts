@@ -59,7 +59,7 @@ const POSTER = `${ORIGIN}/api/pictures/poster`
 
 const LOGO = `${ORIGIN}/api/pictures/logo`
 
-/** The title art the server names for a download asked for before entries kept it. */
+// The title art the server names for a download asked for before entries kept it.
 const TITLE_ART = `${ORIGIN}/api/pictures/title-art`
 
 const TRACKS: MediaTracks = { audio: [], subtitles: [], defaultAudio: null, frameRate: null }
@@ -96,7 +96,7 @@ const gateOf = (): Gate => {
   return { open, promise }
 }
 
-/** A disk in memory: each fetch writes `bytes` (or the picture's 10), waiting first on its address's gate when it has one. */
+// A disk in memory: each fetch writes `bytes` (or the picture's 10), waiting first on its address's gate when it has one.
 const memoryDisk = () => {
   let files: ReadonlyMap<string, number> = new Map()
   let gates: ReadonlyMap<string, Gate> = new Map()
@@ -145,7 +145,7 @@ const memoryDisk = () => {
 
 const uriFor = (request: SourceRequest) => `${ORIGIN}/api/media/${request.media.id}/file?t=ticket`
 
-/** A server whose copies answer `answers` in turn, and whose sources name what they were asked for. */
+// A server whose copies answer `answers` in turn, and whose sources name what they were asked for.
 type ServerWithProps = { answers?: readonly DeviceDownload[] }
 
 const serverWith = ({ answers = [] }: ServerWithProps = {}) => {
@@ -197,7 +197,7 @@ const memoryStorage = (saved: string | null = null): MemoryStorage => {
 type SetUpProps = {
   server?: DownloadServer | null
   saved?: string | null
-  /** Files on the disk before the downloads are read. */
+  // Files on the disk before the downloads are read.
   initial?: readonly string[]
 }
 

@@ -6,7 +6,7 @@ import styles from '@/screens/Design/Design.module.scss'
 
 const COPY = DESIGN_COPY.text
 
-/** Each type style set as the `font` value it is. */
+// Each type style set as the `font` value it is.
 export function TextSection() {
   return (
     <DesignSection id={SECTION_IDS.text} intro={COPY.intro}>

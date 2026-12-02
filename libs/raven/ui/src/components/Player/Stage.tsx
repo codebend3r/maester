@@ -52,10 +52,10 @@ import { classNames } from '@/lib/classNames'
 import { usePlayerPrefs } from '@/stores/playerPrefs'
 import { useHostServices } from '@/stores/playerServices'
 
-/** "Ends at" names a minute, so a step of 15 seconds keeps it true. */
+// "Ends at" names a minute, so a step of 15 seconds keeps it true.
 const ENDS_AT_STEP_MS = 15_000
 
-/** The play mark over a paused picture. */
+// The play mark over a paused picture.
 const PAUSED_ICON_SIZE = 40
 
 export type StageProps = {
@@ -64,11 +64,11 @@ export type StageProps = {
   rendition: Rendition
   selection: TrackSelection
   onFailure: (failure: PlaybackFailure) => void
-  /** The connection cannot carry the converted stream as fast as it plays; null where nothing converts. */
+  // The connection cannot carry the converted stream as fast as it plays; null where nothing converts.
   onSlow: ((delivery: Delivery) => void) | null
   steppedDown: StepDown | null
   choices: PlayChoices | null
-  /** What the picture needs said over it as it plays. */
+  // What the picture needs said over it as it plays.
   notice: ReactNode
 }
 
@@ -112,13 +112,13 @@ type PlayerChromeProps = {
   onBack: () => void
   rendition: Rendition
   fullscreen: Fullscreen
-  /** The library file playing, for the line under the title and Playback info; null for a local file. */
+  // The library file playing, for the line under the title and Playback info; null for a local file.
   file: PlaybackFile | null
-  /** Why the picture dropped to a transcode, when the connection is the reason. */
+  // Why the picture dropped to a transcode, when the connection is the reason.
   steppedDown: StepDown | null
-  /** The ways to play this file and the viewer's pick among them; null where there is one. */
+  // The ways to play this file and the viewer's pick among them; null where there is one.
   choices: PlayChoices | null
-  /** What the engine's host needs said over the picture as it plays, beside the keyboard tip. */
+  // What the engine's host needs said over the picture as it plays, beside the keyboard tip.
   notice: ReactNode
 }
 
@@ -259,7 +259,7 @@ export const PlayerChrome = ({
     engine.focusSurface()
   }
 
-  /*
+  /**
    * The up next card keeps the controls up, so it and the ring it fills can be
    * seen, and so does an intro's first seconds, so Skip intro is.
    */
@@ -272,7 +272,7 @@ export const PlayerChrome = ({
     shouldPlayPickedAudio: selection.shouldPlayPickedAudio,
   }
 
-  /*
+  /**
    * The scrubber and the clock keep what they showed while the controls are
    * hidden, so a quiet page changes nothing in the DOM. Adjusting state during
    * render is React's way to derive this from the previous render.

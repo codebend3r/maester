@@ -28,7 +28,7 @@ export const NOW_PLAYING_COPY = {
   chapter: (number: number) => `Chapter ${number}`,
 } as const
 
-/** What the repeat button says in each of its modes. */
+// What the repeat button says in each of its modes.
 export const REPEAT_COPY = {
   [REPEAT_MODES.off]: 'Repeat off',
   [REPEAT_MODES.all]: 'Repeat all',

@@ -1,20 +1,20 @@
 import { AVATAR_RULES, isAvatarDataUrl } from '@raven/core'
 
-/** How the picture is drawn: on a 2D canvas, smoothed as well as the browser can when it shrinks. */
+// How the picture is drawn: on a 2D canvas, smoothed as well as the browser can when it shrinks.
 const CANVAS = { context: '2d', smoothing: 'high' } as const
 
 type PictureSize = { width: number; height: number }
 
-/** The largest square in the middle of a picture: where it starts and how big a side it has. */
+// The largest square in the middle of a picture: where it starts and how big a side it has.
 type SquareCrop = { x: number; y: number; side: number }
 
-/** The middle square of a picture `width` by `height`, which a profile picture keeps. */
+// The middle square of a picture `width` by `height`, which a profile picture keeps.
 export const squareCropOf = ({ width, height }: PictureSize): SquareCrop => {
   const side = Math.min(width, height)
   return { x: (width - side) / 2, y: (height - side) / 2, side }
 }
 
-/** The file decoded as a picture, or null for one the browser cannot read as one. */
+// The file decoded as a picture, or null for one the browser cannot read as one.
 const bitmapOf = async (file: Blob): Promise<ImageBitmap | null> => {
   try {
     return await createImageBitmap(file)
@@ -23,7 +23,7 @@ const bitmapOf = async (file: Blob): Promise<ImageBitmap | null> => {
   }
 }
 
-/** `canvas` encoded as the preferred kind, or the fallback where the browser cannot write it. */
+// `canvas` encoded as the preferred kind, or the fallback where the browser cannot write it.
 const encodedOf = (canvas: HTMLCanvasElement): string => {
   const preferred = canvas.toDataURL(AVATAR_RULES.preferred, AVATAR_RULES.quality)
   // A browser that cannot write the kind asked for answers a PNG instead.

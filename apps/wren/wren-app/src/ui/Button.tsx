@@ -7,7 +7,7 @@ import { pressedStyleOf } from '@/ui/press'
 import { UNSEEN } from '@/ui/Unseen'
 import { WrenIcon } from '@/ui/WrenIcon'
 
-/** What a button is for: the page's action, a quieter one, an outlined one, or one that removes. */
+// What a button is for: the page's action, a quieter one, an outlined one, or one that removes.
 export const BUTTON_VARIANTS = {
   primary: 'primary',
   secondary: 'secondary',
@@ -17,12 +17,12 @@ export const BUTTON_VARIANTS = {
 
 export type ButtonVariant = (typeof BUTTON_VARIANTS)[keyof typeof BUTTON_VARIANTS]
 
-/** A button's height: 48, or 52 for Sign in. */
+// A button's height: 48, or 52 for Sign in.
 export const BUTTON_SIZES = { regular: 'regular', large: 'large' } as const
 
 type ButtonSize = (typeof BUTTON_SIZES)[keyof typeof BUTTON_SIZES]
 
-/** The colour each variant writes its label and draws its icon in. */
+// The colour each variant writes its label and draws its icon in.
 const VARIANT_INKS = {
   [BUTTON_VARIANTS.primary]: 'accentInk',
   [BUTTON_VARIANTS.secondary]: 'text',
@@ -65,14 +65,14 @@ type ButtonProps = {
   variant?: ButtonVariant
   icon?: WrenIconName
   size?: ButtonSize
-  /** Whether it shares its row equally with the buttons beside it: Play and Shuffle. */
+  // Whether it shares its row equally with the buttons beside it: Play and Shuffle.
   isStretched?: boolean
   isDisabled?: boolean
-  /** Waiting on what it started: a spinner in place of the label, the width kept. */
+  // Waiting on what it started: a spinner in place of the label, the width kept.
   isLoading?: boolean
 }
 
-/** A pill button: Play, Sign in, Cancel, Sign out. */
+// A pill button: Play, Sign in, Cancel, Sign out.
 export function Button({
   label,
   onPress,

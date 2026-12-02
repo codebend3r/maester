@@ -23,7 +23,7 @@ const memoryStorage = (entries: [string, string][] = []) => {
 const PATINA = THEMES.find((theme) => theme.name === 'Patina')?.id ?? DEFAULT_THEME
 const BRONZE = THEMES.find((theme) => theme.name === 'Bronze')?.id ?? DEFAULT_THEME
 
-/** Follows the theme into a list, the way the app follows it into the system's UI. */
+// Follows the theme into a list, the way the app follows it into the system's UI.
 const follow = () => {
   const worn: AppTheme[] = []
   const stop = followTheme({ apply: (theme) => worn.push(theme) })

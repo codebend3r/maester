@@ -15,7 +15,7 @@ export type GrantFs = {
 }
 
 export type Grants = {
-  /** Grants a video file an id the page may hold; null for a path that is missing, no file or no video. */
+  // Grants a video file an id the page may hold; null for a path that is missing, no file or no video.
   grant: (path: string) => Promise<Readonly<GrantedFile> | null>
   fileOf: (fileId: string) => Readonly<GrantedFile> | null
 }

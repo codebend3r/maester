@@ -6,15 +6,15 @@ type RangeProps = { to: string; ordered: readonly string[] }
 type Selection = {
   selecting: boolean
   keys: ReadonlySet<string>
-  /** The card last clicked, where a shift-click's range starts. */
+  // The card last clicked, where a shift-click's range starts.
   anchor: string | null
-  /** Enters select mode, with `key` selected when a card started it. */
+  // Enters select mode, with `key` selected when a card started it.
   start: (key?: string) => void
   toggle: (key: string) => void
-  /** Selects every key of `ordered` from the anchor to `to`, whichever comes first. */
+  // Selects every key of `ordered` from the anchor to `to`, whichever comes first.
   range: (args: RangeProps) => void
   selectAll: (keys: readonly string[]) => void
-  /** Empties the selection and stays in select mode. */
+  // Empties the selection and stays in select mode.
   clear: () => void
   end: () => void
 }
@@ -65,7 +65,7 @@ export const createSelectionStore = () =>
 
 export type SelectionStore = ReturnType<typeof createSelectionStore>
 
-/** Closes the store's devtools connection, which zustand only opens when the extension is there. */
+// Closes the store's devtools connection, which zustand only opens when the extension is there.
 export const releaseSelectionStore = (store: SelectionStore): void => {
   if (Object.hasOwn(store, 'devtools')) store.devtools.cleanup()
 }

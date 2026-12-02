@@ -15,14 +15,14 @@ import { useDownloadsHostOrNone } from '@/stores/downloadsHost'
 
 type PlayedQualityOfProps = {
   track: Track
-  /** How the connection to Raven's music engine stands; null in a browser, which has none. */
+  // How the connection to Raven's music engine stands; null in a browser, which has none.
   engine: ReturnType<typeof useAudioConnectionStatus>
   /**
    * The quality of what `useBrowserStream` says a browser's host plays: the file's or the
    * transcode's, or null while the libraries that tell a book from music are read.
    */
   streamed: AudioQuality | null
-  /** Whether Raven holds a ready download of the track for the server in use. */
+  // Whether Raven holds a ready download of the track for the server in use.
   hasDownload: boolean
 }
 

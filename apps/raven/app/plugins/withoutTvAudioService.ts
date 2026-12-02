@@ -4,7 +4,7 @@ const TOOLS_NAMESPACE = 'http://schemas.android.com/tools'
 
 const REMOVE = 'remove'
 
-/** What `@raven/audio`'s own manifest adds that only a phone's music needs. */
+// What `@raven/audio`'s own manifest adds that only a phone's music needs.
 const AUDIO_SERVICE = 'expo.modules.ravenaudio.RavenAudioService'
 const AUDIO_ARTWORK = 'expo.modules.ravenaudio.RavenArtworkProvider'
 const AUDIO_PERMISSIONS = [
@@ -20,7 +20,7 @@ const removalOf = (name: string): Removal => ({
 
 type WithProviders = { provider: unknown[] }
 
-/** Expo's manifest type names no `provider`, so one a plugin before this added is read through a guard. */
+// Expo's manifest type names no `provider`, so one a plugin before this added is read through a guard.
 const hasProviders = (application: object): application is WithProviders =>
   'provider' in application && Array.isArray(application.provider)
 

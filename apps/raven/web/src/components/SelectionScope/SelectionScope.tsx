@@ -13,19 +13,19 @@ import {
   useSelectionScopes,
 } from '@/stores/selectionScope'
 
-/** A card outside any scope reads from this one, which never starts selecting. */
+// A card outside any scope reads from this one, which never starts selecting.
 const idle = createSelectionStore()
 
-/** A card's key and what marking it marks. */
+// A card's key and what marking it marks.
 export type SelectionEntry = readonly [string, readonly WatchTarget[]]
 
-/** A video's card as a selection entry: marking it marks the video. */
+// A video's card as a selection entry: marking it marks the video.
 export const mediaEntryOf = (media: MediaItem): SelectionEntry => [
   mediaEntryKey(media),
   [{ kind: WATCH_TARGET_KINDS.media, id: media.id }],
 ]
 
-/** A `SelectionSource` from each card's key with what it marks. */
+// A `SelectionSource` from each card's key with what it marks.
 export const sourceOf = (entries: readonly SelectionEntry[]): SelectionSource => {
   const targets = new Map(entries)
   return { resolve: (key) => targets.get(key) ?? [], allKeys: () => [...targets.keys()] }
@@ -65,14 +65,14 @@ export const SelectionScope = ({ resolve, allKeys, children }: SelectionScopePro
   return isOpen && children
 }
 
-/** The scope the card or button sits in, or null where nothing can be selected. */
+// The scope the card or button sits in, or null where nothing can be selected.
 export const useSelectionScope = (): SelectionScopeValue | null => useSelectionScopes(openScope)
 
-/** A slice of the scope's selection; a card outside any scope reads an unused one. */
+// A slice of the scope's selection; a card outside any scope reads an unused one.
 export const useSelection = <T,>(
   selector: (state: ReturnType<SelectionStore['getState']>) => T,
 ): T => useStore(useSelectionScopes(openScope)?.store ?? idle, selector)
 
-/** Where the scope's Select button puts itself, for the bar to hand the focus back to. */
+// Where the scope's Select button puts itself, for the bar to hand the focus back to.
 export const useSelectButtonRef = (): RefObject<HTMLButtonElement | null> | null =>
   useSelectionScopes((state) => openScope(state)?.selectButton ?? null)

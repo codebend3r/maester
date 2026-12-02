@@ -10,7 +10,7 @@ import { LINE_RATIO, linesHeightOf } from '@/layouts/textHeights'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { themedStyles } from '@/theme/useTheme'
 
-/** How tall a touch card's caption stands, from its picture's foot: its title, then its line. */
+// How tall a touch card's caption stands, from its picture's foot: its title, then its line.
 export const touchCaptionHeightOf = (fontScale: number): number =>
   SIZES.space1 + linesHeightOf({ sizes: [SIZES.textSm, SIZES.textXs], fontScale })
 
@@ -20,12 +20,12 @@ type TouchCardProps = {
   onPress: () => void
 }
 
-/** How a card is drawn: a picture with its words beneath, or a resume card with them over it. */
+// How a card is drawn: a picture with its words beneath, or a resume card with them over it.
 const CARD_LOOKS = { plain: 'plain', resume: 'resume' } as const
 
 type CardLook = (typeof CARD_LOOKS)[keyof typeof CARD_LOOKS]
 
-/** Whether a card has no caption under its picture: a resume card says its words over it. */
+// Whether a card has no caption under its picture: a resume card says its words over it.
 export const isCaptionless = (card: Pick<ShelfCard, 'resume'>): boolean => !!card.resume
 
 /**

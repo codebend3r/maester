@@ -95,7 +95,7 @@ const byRoute = (a: Declared, b: Declared): number =>
 
 type Sent = { route: Route; method: RouteMethod }
 
-/** Each route as it is sent: a GET also as the HEAD Fastify answers for it, through the same guards. */
+// Each route as it is sent: a GET also as the HEAD Fastify answers for it, through the same guards.
 const asSent = (routes: readonly Route[]): Sent[] =>
   routes.flatMap((route): Sent[] =>
     route.method === ROUTE_METHODS.get
@@ -120,14 +120,14 @@ const REFUSALS = {
 
 type RefusesProps = { route: Route; caller: keyof typeof REFUSALS }
 
-/** The callers with an account that is not approved, whom `me` still answers their own status. */
+// The callers with an account that is not approved, whom `me` still answers their own status.
 const UNAPPROVED_ACCOUNTS: ReadonlySet<keyof typeof REFUSALS> = new Set([
   CALLER_KINDS.pending,
   CALLER_KINDS.revoked,
   CALLER_KINDS.suspended,
 ])
 
-/** Whether a route refuses `caller`: every one not open to anyone, but `me` answers any account its own status. */
+// Whether a route refuses `caller`: every one not open to anyone, but `me` answers any account its own status.
 const refuses = ({ route, caller }: RefusesProps): boolean =>
   route.account !== ACCOUNT_REQUIREMENTS.anyone &&
   !(route.account === ACCOUNT_REQUIREMENTS.session && UNAPPROVED_ACCOUNTS.has(caller))
@@ -153,7 +153,7 @@ it('declares every route exactly as the inventory says', () => {
   )
 })
 
-/** The open routes whose address is their own permission: they answer only a current version. */
+// The open routes whose address is their own permission: they answer only a current version.
 const CAPABILITY_ROUTES: ReadonlySet<Route> = new Set([
   ROUTES.itemPicture,
   ROUTES.photoPicture,
@@ -162,10 +162,10 @@ const CAPABILITY_ROUTES: ReadonlySet<Route> = new Set([
   ROUTES.albumCover,
 ])
 
-/** The open routes a signed state names the account for: they answer only a live one. */
+// The open routes a signed state names the account for: they answer only a live one.
 const STATE_ROUTES: ReadonlySet<Route> = new Set([ROUTES.lastFmCallback])
 
-/** The open routes that answer only a nonce a check in flight holds. */
+// The open routes that answer only a nonce a check in flight holds.
 const NONCE_ROUTES: ReadonlySet<Route> = new Set([ROUTES.remoteAccessEcho])
 
 it("opens only an HLS session's own routes to its capability, and only `file`, `transcode` and the device copy to a ticket's pass", () => {
@@ -687,7 +687,7 @@ describe('an admin cookie from before accounts', () => {
 
   type MintAdminCookieProps = { dir: string }
 
-  /** The admin cookie a server with accounts off gives, which manages there. */
+  // The admin cookie a server with accounts off gives, which manages there.
   const mintAdminCookie = async ({ dir }: MintAdminCookieProps): Promise<string> => {
     const before = await createApp({
       config: testConfig({ dataDir: join(dir, 'data'), mediaDir: join(dir, 'media') }),

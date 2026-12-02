@@ -16,22 +16,22 @@ import { apiFor } from '@/test/server'
 
 const STOP_SIGNALS = ['SIGINT', 'SIGTERM'] as const
 
-/** The folders a fixture's `prepare` writes into, inside the run's own temporary folder. */
+// The folders a fixture's `prepare` writes into, inside the run's own temporary folder.
 export type FixtureFolders = { root: string; media: string }
 
 type RunFixtureProps = {
-  /** Names the fixture in its ready line and its temporary folder: `fixture`, `Lighthouse fixture`. */
+  // Names the fixture in its ready line and its temporary folder: `fixture`, `Lighthouse fixture`.
   name: string
   port: number
-  /** The built web app's folder, which the server then serves beside its API; null for none. */
+  // The built web app's folder, which the server then serves beside its API; null for none.
   webDir: string | null
-  /** TMDB as this fixture's server sees it, which may read what `prepare` wrote. */
+  // TMDB as this fixture's server sees it, which may read what `prepare` wrote.
   metadataFetchFor: (folders: FixtureFolders) => MetadataFetch
-  /** Writes the media under `folders.media` and answers the libraries to make over it. */
+  // Writes the media under `folders.media` and answers the libraries to make over it.
   prepare: (folders: FixtureFolders) => Promise<LibraryInput[]>
-  /** What to do as the admin once every library is scanned and matched, before the ready line. */
+  // What to do as the admin once every library is scanned and matched, before the ready line.
   settle?: (api: ApiClient) => Promise<void>
-  /** Coming soon's requests, the Sonarr and Radarr `metadataFetchFor` answers for; off when absent. */
+  // Coming soon's requests, the Sonarr and Radarr `metadataFetchFor` answers for; off when absent.
   requests?: RequestsConfig
 }
 
@@ -55,7 +55,7 @@ export const runFixture = async ({
   const root = await mkdtemp(join(tmpdir(), `raven-${name.toLowerCase().replaceAll(' ', '-')}-`))
   const removeRoot = () => rmSync(root, { recursive: true, force: true, maxRetries: 5 })
 
-  /*
+  /**
    * Until the server's own shutdown hook is registered, a stop ends the process here, so a
    * signal during the encodes cannot leave it running; after that the hook ends it once the
    * server has closed. Either way the folder goes first, synchronously.

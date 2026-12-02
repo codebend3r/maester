@@ -5,7 +5,7 @@ import styles from '@/components/SeasonGrid/SeasonGrid.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import type { SeasonEntry } from '@/pages/LibraryPage/seasons'
 
-/** A season's name: its number, or Specials for season 0. */
+// A season's name: its number, or Specials for season 0.
 const seasonName = (season: number): string =>
   season === 0 ? SEASON_GRID_COPY.specials : SEASON_GRID_COPY.season(season)
 

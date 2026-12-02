@@ -4,22 +4,22 @@ import { Image, type StyleProp, type TextStyle, View } from 'react-native'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import type { Picture } from '@/queries/cards'
 
-/** A logo's width for its height until the art says its own: title art runs wide. */
+// A logo's width for its height until the art says its own: title art runs wide.
 const LOGO_RATIO = 3
 
 type TitleArtProps = {
   name: string
   logo: Picture | null
-  /** How tall the art stands; its width follows the art's own shape. */
+  // How tall the art stands; its width follows the art's own shape.
   height: number
   maxWidth: number
-  /** How the name is set when there is no art, or it fails to load. */
+  // How the name is set when there is no art, or it fails to load.
   textStyle: StyleProp<TextStyle>
-  /** One colour to draw every visible pixel of the art in, so it reads on its ground; null keeps its own colours. */
+  // One colour to draw every visible pixel of the art in, so it reads on its ground; null keeps its own colours.
   tint?: string | null
 }
 
-/** What stands for a title: its art, or its name in type where it has none or the art failed. */
+// What stands for a title: its art, or its name in type where it has none or the art failed.
 const TITLE_FACES = { art: 'art', words: 'words' } as const
 
 type TitleFace = (typeof TITLE_FACES)[keyof typeof TITLE_FACES]
@@ -27,7 +27,7 @@ type TitleFace = (typeof TITLE_FACES)[keyof typeof TITLE_FACES]
 type TitleFaceProps = Omit<TitleArtProps, 'logo' | 'tint'> & {
   logo: Picture | null
   tint: string | null
-  /** Says the art failed to load, so the name stands in its place. */
+  // Says the art failed to load, so the name stands in its place.
   onFailed: (uri: string) => void
 }
 

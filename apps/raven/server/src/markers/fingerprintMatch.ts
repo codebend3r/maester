@@ -7,33 +7,33 @@ import { type Run, runsAcross } from '@/markers/runs'
  */
 export const POINT_SECONDS = 4096 / 3 / 11025
 
-/** Two points this close (differing bits) hear the same sound. */
+// Two points this close (differing bits) hear the same sound.
 const MAX_BIT_DIFF = 6
 
-/** A run may skip this many seconds of points that differ, as a sound effect over the theme does. */
+// A run may skip this many seconds of points that differ, as a sound effect over the theme does.
 const MAX_GAP_S = 3.5
 
-/** How many of the most common exact shifts are tried, each with its neighbours. */
+// How many of the most common exact shifts are tried, each with its neighbours.
 const CANDIDATE_SHIFTS = 12
 
-/** A file's fingerprint over one stretch of it, `start` seconds in. */
+// A file's fingerprint over one stretch of it, `start` seconds in.
 export type Fingerprint = { start: number; points: readonly number[] }
 
-/** A kept fingerprint of one region of a file: how many seconds it covers, and its points. */
+// A kept fingerprint of one region of a file: how many seconds it covers, and its points.
 export type KeptFingerprint = { seconds: number; points: readonly number[] }
 
-/** A fingerprint just made, and whose it is. */
+// A fingerprint just made, and whose it is.
 export type MadeFingerprint = KeptFingerprint & { id: number }
 
-/** A stretch of a file to fingerprint, in seconds. */
+// A stretch of a file to fingerprint, in seconds.
 type Stretch = { path: string; start: number; seconds: number }
 
-/** What detection needs ffmpeg for: `FfmpegService`, or a stand-in in tests. */
+// What detection needs ffmpeg for: `FfmpegService`, or a stand-in in tests.
 export type FingerprintTools = {
   fingerprint: (stretch: Stretch) => Promise<number[]>
 }
 
-/** The stretch two files share, in seconds of each. */
+// The stretch two files share, in seconds of each.
 export type SharedRun = { start: number; end: number; theirStart: number; theirEnd: number }
 
 const bitsSet = (value: number): number => {
@@ -42,7 +42,7 @@ const bitsSet = (value: number): number => {
   return (((b + (b >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24
 }
 
-/** The longest stretch of matching point indices, allowing gaps up to `MAX_GAP_S`. */
+// The longest stretch of matching point indices, allowing gaps up to `MAX_GAP_S`.
 const longestSpan = (indices: readonly number[]): Run | null => {
   const spans = runsAcross({ values: indices, gap: MAX_GAP_S / POINT_SECONDS })
   return spans.reduce<Run | null>(
@@ -53,7 +53,7 @@ const longestSpan = (indices: readonly number[]): Run | null => {
 
 type CandidateShiftsProps = { own: Fingerprint; theirs: Fingerprint }
 
-/** The shifts (their index minus ours) at which the most points match exactly, each with its neighbours. */
+// The shifts (their index minus ours) at which the most points match exactly, each with its neighbours.
 const candidateShifts = ({ own, theirs }: CandidateShiftsProps): number[] => {
   const where = theirs.points.reduce(
     (map, value, index) => map.set(value, [...(map.get(value) ?? []), index]),
@@ -73,7 +73,7 @@ const candidateShifts = ({ own, theirs }: CandidateShiftsProps): number[] => {
 type SharedRunProps = {
   own: Fingerprint
   theirs: Fingerprint
-  /** The shortest and longest run worth keeping, in seconds. */
+  // The shortest and longest run worth keeping, in seconds.
   bounds?: { min: number; max: number }
 }
 

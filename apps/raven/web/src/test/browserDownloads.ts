@@ -34,11 +34,11 @@ const keyOf = (path: DiskPath): string => path.join('/')
 
 type FakeDiskProps = {
   quota?: number
-  /** The most bytes one file takes before the disk says it is full; none by default. */
+  // The most bytes one file takes before the disk says it is full; none by default.
   fullAt?: number | null
 }
 
-/** A disk of blobs in a map. A writer's bytes join its file only on `commit` or `close`, as OPFS's do. */
+// A disk of blobs in a map. A writer's bytes join its file only on `commit` or `close`, as OPFS's do.
 export const fakeDisk = ({ quota = 1_000_000, fullAt = null }: FakeDiskProps = {}) => {
   const files = new Map<string, Blob>()
   const limits = { fullAt }
@@ -116,7 +116,7 @@ export const fakeClock = () => {
       }
     },
   }
-  /** Moves the clock on by `ms` and runs the timers that came due. */
+  // Moves the clock on by `ms` and runs the timers that came due.
   const advance = (ms: number): void => {
     state.now += ms
     const due = [...timers].filter(({ at }) => at <= state.now)
@@ -177,7 +177,7 @@ export const fakeTabs = () => {
         tab.listener = listener
       },
     }
-    /** Closes the tab: it hears no more, and the queue it held goes to the next that asked. */
+    // Closes the tab: it hears no more, and the queue it held goes to the next that asked.
     const close = (): void => {
       tab.isOpen = false
       if (state.holder !== tab) return
@@ -196,7 +196,7 @@ const CHUNK = 4
 
 type RangedProps = { bytes: Uint8Array; from: number }
 
-/** A whole file from 0, or the rest of it from `from` as a 206, a few bytes a chunk. */
+// A whole file from 0, or the rest of it from `from` as a 206, a few bytes a chunk.
 export const rangedAnswer = ({ bytes, from }: RangedProps): BytesAnswer => {
   const rest = bytes.slice(from)
   const chunks = Array.from({ length: Math.ceil(rest.byteLength / CHUNK) }, (_, index) =>
@@ -225,7 +225,7 @@ export const statusAnswer = (status: number): BytesAnswer => ({
   body: null,
 })
 
-/** An answer whose body sends `first` and then nothing, until the test ends it or its fetch is stopped. */
+// An answer whose body sends `first` and then nothing, until the test ends it or its fetch is stopped.
 export const stuckAnswer = (first: Uint8Array) => {
   const held: { controller: ReadableStreamDefaultController<Uint8Array> | null } = {
     controller: null,
@@ -242,11 +242,11 @@ export const stuckAnswer = (first: Uint8Array) => {
   }
   return {
     answer,
-    /** Ends the body short, as a server that cut the response does. */
+    // Ends the body short, as a server that cut the response does.
     cut: () => {
       held.controller?.error(new TypeError('The connection was lost.'))
     },
-    /** Sends more of the body, and leaves it open. */
+    // Sends more of the body, and leaves it open.
     send: (chunk: Uint8Array) => {
       held.controller?.enqueue(chunk)
     },
@@ -265,9 +265,9 @@ type FakeServerProps = {
   sagas?: Record<number, Saga[]>
   libraries?: Library[]
   tracks?: Record<number, MediaTracks>
-  /** Each video's bytes, the original's and any copy's alike. */
+  // Each video's bytes, the original's and any copy's alike.
   files?: Record<number, Uint8Array>
-  /** What `prepare` answers for a video, one answer an ask, the last one from then on. */
+  // What `prepare` answers for a video, one answer an ask, the last one from then on.
   copies?: Record<number, DeviceDownload[]>
   cues?: SubtitleCue[]
   pictures?: Record<string, Blob | null>
@@ -279,7 +279,7 @@ type PictureAsk = { itemId: number; kind: string }
 
 const NO_TRACKS: MediaTracks = { audio: [], subtitles: [], defaultAudio: null, frameRate: null }
 
-/** The server as a table. `answers` queues what `bytes` says next, ahead of the files' own bytes. */
+// The server as a table. `answers` queues what `bytes` says next, ahead of the files' own bytes.
 export const fakeServer = ({
   media = [],
   items = [],
@@ -355,13 +355,13 @@ type FakeEngineProps = {
   clock?: ReturnType<typeof fakeClock>
   canPlay?: CanPlay
   account?: string | null
-  /** The tabs the engine shares its disk with; alone by default, as in a browser with no locks. */
+  // The tabs the engine shares its disk with; alone by default, as in a browser with no locks.
   tabs?: DownloadTabs
-  /** The first id it hands out, so two engines over one disk name nothing alike. */
+  // The first id it hands out, so two engines over one disk name nothing alike.
   firstId?: number
 }
 
-/** An engine over fakes, started and signed in as `account`, with its object URLs counted. */
+// An engine over fakes, started and signed in as `account`, with its object URLs counted.
 export const fakeEngine = async ({
   disk = fakeDisk(),
   server = fakeServer(),
@@ -401,7 +401,7 @@ export const fakeEngine = async ({
   return { engine, disk, server, clock, urls }
 }
 
-/** Runs the page as a browser that keeps downloads, as `startBrowserDownloads` sets it: its host is `engine`. */
+// Runs the page as a browser that keeps downloads, as `startBrowserDownloads` sets it: its host is `engine`.
 export const asBrowserDownloads = (engine: BrowserDownloads): void => {
   useBrowserDownloads.setState({ engine })
   useDownloadsHostStore.setState({ host: browserDownloadsHost(engine) })
@@ -409,7 +409,7 @@ export const asBrowserDownloads = (engine: BrowserDownloads): void => {
 
 type ReadyDownloadProps = FakeEngineProps & { mediaId: number }
 
-/** A browser with one video downloaded and ready; answers the engine's fakes and the download's id. */
+// A browser with one video downloaded and ready; answers the engine's fakes and the download's id.
 export const withReadyDownload = async ({ mediaId, ...props }: ReadyDownloadProps) => {
   const fake = await fakeEngine(props)
   const asked = await fake.engine.ask({ kind: DOWNLOAD_TARGET_KINDS.media, mediaId })
@@ -433,7 +433,7 @@ export const videoTarget = (mediaId: number): DownloadTarget => ({
 
 type QueueVideoProps = { engine: BrowserDownloads; mediaId: number }
 
-/** Asks for a video and confirms it, as the dialog's Download does. */
+// Asks for a video and confirms it, as the dialog's Download does.
 export const queueVideo = async ({ engine, mediaId }: QueueVideoProps): Promise<DownloadAsk> => {
   const asked = await engine.ask(videoTarget(mediaId))
   if (!asked.ok) throw new Error(asked.message)

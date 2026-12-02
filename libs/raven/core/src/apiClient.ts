@@ -33,7 +33,7 @@ export {
   type TicketedOrigin,
 } from '@/apiClient/transport'
 
-/** One message off the server's event stream, or null for anything this client does not know. */
+// One message off the server's event stream, or null for anything this client does not know.
 export const parseServerEvent = (data: string): ServerEvent | null => {
   try {
     const parsed: unknown = JSON.parse(data)

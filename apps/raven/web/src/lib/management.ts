@@ -8,7 +8,7 @@ export const MANAGEMENT_MODES = {
   none: 'none',
 } as const
 
-/** Who decides whether this browser may manage raven: the admin lock, the owner, or nobody yet. */
+// Who decides whether this browser may manage raven: the admin lock, the owner, or nobody yet.
 export type ManagementMode = (typeof MANAGEMENT_MODES)[keyof typeof MANAGEMENT_MODES]
 
 type ManagementOfProps = {
@@ -47,11 +47,11 @@ export const managementOf = ({
 
 type CannotManageNoteProps = {
   mode: ManagementMode
-  /** What managing would do, after "to" or "can": "add a library". */
+  // What managing would do, after "to" or "can": "add a library".
   action: string
 }
 
-/** Why a viewer who may not manage cannot `action`, and with the admin lock, how to. */
+// Why a viewer who may not manage cannot `action`, and with the admin lock, how to.
 export const cannotManageNote = ({ mode, action }: CannotManageNoteProps): string =>
   mode === MANAGEMENT_MODES.adminLock
     ? `Turn the admin lock off in Admin to ${action}.`

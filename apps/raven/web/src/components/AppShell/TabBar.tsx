@@ -11,7 +11,7 @@ import type { ServerEntry } from '@/lib/servers'
 import { useDownloadsHostOrNone } from '@/stores/downloadsHost'
 import { useServerReach } from '@/stores/serverReach'
 
-/** History marks both its pages here, since everyone's has no tab of its own. */
+// History marks both its pages here, since everyone's has no tab of its own.
 const HISTORY_TAB = {
   ...NAV_PLACES.history,
   patterns: [APP_PATHS.history, APP_PATHS.everyonesHistory],
@@ -30,15 +30,15 @@ const useHostTabs = (): readonly TabTarget[] => {
 }
 
 type TabBarProps = {
-  /** Whether a music library exists, so the tabs offer the music mode. */
+  // Whether a music library exists, so the tabs offer the music mode.
   hasMusic: boolean
-  /** The pinned libraries, which More lists under the rest, as the phone app's sheet does. */
+  // The pinned libraries, which More lists under the rest, as the phone app's sheet does.
   pinned: readonly PinnedLibrary[]
-  /** The servers More offers to switch between; none where there is nothing to switch. */
+  // The servers More offers to switch between; none where there is nothing to switch.
   servers: readonly ServerEntry[]
 }
 
-/** While Raven cannot reach its server: the pages that need none, with no More. */
+// While Raven cannot reach its server: the pages that need none, with no More.
 const OfflineTabBar = () => {
   const hostTabs = useHostTabs()
   return (

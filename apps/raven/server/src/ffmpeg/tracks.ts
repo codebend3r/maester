@@ -10,16 +10,16 @@ import { CODEC_TYPES, type CodecType, rateOf } from '@/ffmpeg/probe'
 
 type Stream = Record<string, unknown>
 
-/** The tracks inside a file. Sidecar subtitles are added by `TracksService`. */
+// The tracks inside a file. Sidecar subtitles are added by `TracksService`.
 export type FileTracks = {
   audio: AudioTrack[]
-  /** Only the embedded ones, numbered as ffmpeg's `0:s:N` counts them. */
+  // Only the embedded ones, numbered as ffmpeg's `0:s:N` counts them.
   subtitles: SubtitleTrack[]
   defaultAudio: number | null
   frameRate: number | null
 }
 
-/** The subtitle codec an MP4 carries text in, which AVPlayer shows. */
+// The subtitle codec an MP4 carries text in, which AVPlayer shows.
 export const MP4_TEXT_SUBTITLE = 'mov_text'
 
 /**
@@ -48,7 +48,7 @@ const TEXT_SUBTITLES: ReadonlySet<string> = new Set([
 
 const isTextSubtitle = (codec: string | null): boolean => codec != null && TEXT_SUBTITLES.has(codec)
 
-/** The picture subtitle format the server reads into timed pictures itself: a Blu-ray's PGS. */
+// The picture subtitle format the server reads into timed pictures itself: a Blu-ray's PGS.
 const PICTURE_CUE_CODEC = 'hdmv_pgs_subtitle'
 
 type FlagProps = { stream: Stream; name: string }

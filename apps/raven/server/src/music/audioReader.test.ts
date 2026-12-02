@@ -16,7 +16,7 @@ import {
   lyricsOfTags,
 } from '@/music/audioReader'
 
-/** What `music-metadata` folds a file with no tags to. */
+// What `music-metadata` folds a file with no tags to.
 const BLANK: ICommonTagsResult = {
   track: { no: null, of: null },
   disk: { no: null, of: null },

@@ -13,17 +13,17 @@ import { useReduceMotion } from '@/stores/reduceMotion'
 import { TV_SIZES, tvSize } from '@/theme/tvSizes'
 import { themedStyles } from '@/theme/useTheme'
 
-/** A card's width in points on a 1920 by 1080 point screen, read from across the room. */
+// A card's width in points on a 1920 by 1080 point screen, read from across the room.
 export const FOCUS_CARD_WIDTHS = {
   [CARD_SHAPES.poster]: 232,
   [CARD_SHAPES.wide]: 400,
   [CARD_SHAPES.square]: 232,
 } as const
 
-/** A card's width on this TV: its width on a 1920 point screen, sized to this one. */
+// A card's width on this TV: its width on a 1920 point screen, sized to this one.
 export const focusCardWidthOf = (shape: CardShape): number => tvSize(FOCUS_CARD_WIDTHS[shape])
 
-/** The watched check on a TV card, sized to the screen as the card's radius and ring are. */
+// The watched check on a TV card, sized to the screen as the card's radius and ring are.
 export const TV_WATCHED_BADGE = watchedBadgeOf(TV_SIZES)
 
 /**
@@ -42,11 +42,11 @@ const GROW_MS = 150
 // The web's `--ease-out`, `cubic-bezier(0.2, 0.8, 0.2, 1)`, which the native tokens cannot carry.
 const EASE_OUT = Easing.bezier(0.2, 0.8, 0.2, 1)
 
-/** How tall a focus card's caption stands, from its picture's foot: its title, then its line. */
+// How tall a focus card's caption stands, from its picture's foot: its title, then its line.
 export const focusCaptionHeightOf = (fontScale: number): number =>
   TV_SIZES.space3 + linesHeightOf({ sizes: [TV_SIZES.textLg, TV_SIZES.text], fontScale })
 
-/** What leads a card's caption: an episode's name, the title in type, or nothing where title art says it. */
+// What leads a card's caption: an episode's name, the title in type, or nothing where title art says it.
 const CAPTION_TITLES = { episode: 'episode', words: 'words', art: 'art' } as const
 
 type CaptionTitle = (typeof CAPTION_TITLES)[keyof typeof CAPTION_TITLES]
@@ -91,14 +91,14 @@ const CAPTION_TITLE_VIEWS = {
 type FocusCardProps = {
   card: ShelfCard
   place?: string
-  /** The shelf the card sits on, for Home's shelves to bring into view as it takes the focus back; none in a grid. */
+  // The shelf the card sits on, for Home's shelves to bring into view as it takes the focus back; none in a grid.
   shelf?: string | null
   width: number
-  /** The picture's height over its width where the layout frames it otherwise than its shape. */
+  // The picture's height over its width where the layout frames it otherwise than its shape.
   ratio?: number
   isPreferred: boolean
   jump?: JumpFocus | null
-  /** Whether the title and its line show under the picture; a grid of posters leaves them out. */
+  // Whether the title and its line show under the picture; a grid of posters leaves them out.
   hasCaption?: boolean
   onPress: () => void
 }

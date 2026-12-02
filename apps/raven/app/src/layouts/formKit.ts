@@ -6,7 +6,7 @@ import type { FormStyles } from '@/layouts/formStyles'
 export type FormProps = {
   title: string
   children: ReactNode
-  /** What stands beside the form on a TV, as sign-in's code to scan; a phone has no room and no need. */
+  // What stands beside the form on a TV, as sign-in's code to scan; a phone has no room and no need.
   aside?: ReactNode
 }
 
@@ -16,14 +16,14 @@ export type FieldProps = {
   label: string
   value: string
   onChangeText: (text: string) => void
-  /** Gets the text the keyboard sent, which a fast typist's last keys may not have reached `value` with yet. */
+  // Gets the text the keyboard sent, which a fast typist's last keys may not have reached `value` with yet.
   onSubmit: (input: OnSubmitProps) => void
   placeholder?: string
   isSecret?: boolean
   isEmail?: boolean
-  /** Takes a number, a port or a speed, from the keyboard's digits. */
+  // Takes a number, a port or a speed, from the keyboard's digits.
   isNumber?: boolean
-  /** The field the screen opens on: focused first, on a TV by the remote. */
+  // The field the screen opens on: focused first, on a TV by the remote.
   isFirst?: boolean
 }
 
@@ -32,7 +32,7 @@ export type FormButtonProps = {
   onPress: () => void
   tone: ButtonTone
   isDisabled?: boolean
-  /** The button a step opens on, in place of its first field: on a TV, focused first by the remote. */
+  // The button a step opens on, in place of its first field: on a TV, focused first by the remote.
   isFirst?: boolean
 }
 
@@ -45,7 +45,7 @@ export type FormKit = {
   Form: (props: FormProps) => ReactNode
   Field: (props: FieldProps) => ReactNode
   FormButton: (props: FormButtonProps) => ReactNode
-  /** Sign-in's code to scan with a phone, which only a TV draws. */
+  // Sign-in's code to scan with a phone, which only a TV draws.
   ScanPanel: (props: ScanPanelProps) => ReactNode
   useFormStyles: () => FormStyles
 }

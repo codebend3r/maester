@@ -5,10 +5,10 @@ import { pictureStyles } from '@/theme/useTheme'
 
 // The touch chrome's styles, dark in every theme as the web player's.
 
-/** How dark the ground is laid over the picture under the controls. */
+// How dark the ground is laid over the picture under the controls.
 const SCRIM_OPACITY = 0.45
 
-/** The web's icon sizes: its transport, its play and its glass pills. */
+// The web's icon sizes: its transport, its play and its glass pills.
 export const ICON_SIZES = { transport: 24, play: 28, pill: 20, skip: 32 } as const
 
 /**
@@ -28,10 +28,10 @@ export const SCRUBBER_REACH = {
   right: SIZES.space3,
 } as const
 
-/** The vertical volume slider's track: a field wide, six fields tall, standing over its speaker. */
+// The vertical volume slider's track: a field wide, six fields tall, standing over its speaker.
 const VOLUME_TRACK = { width: SIZES.fieldHeight, height: SIZES.fieldHeight * 6 } as const
 
-/** How tall the title art in the corner stands, and the share of the screen's width it may take. */
+// How tall the title art in the corner stands, and the share of the screen's width it may take.
 export const LOGO_HEIGHT = SIZES.space6 * 1.5
 export const LOGO_WIDTH_SHARE = 0.4
 

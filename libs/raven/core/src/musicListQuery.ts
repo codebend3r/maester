@@ -2,7 +2,7 @@ import { SORT_DIRECTIONS, type SortDirection, isSortDirection } from '@/contract
 import { fromQueryString, toQueryString } from '@/query'
 import { type Infer, isString, oneOf } from '@/schema'
 
-/** The orders a music listing comes in: albums and tracks alike, artists by name. */
+// The orders a music listing comes in: albums and tracks alike, artists by name.
 export const MUSIC_SORTS = {
   title: 'title',
   artist: 'artist',
@@ -38,7 +38,7 @@ export const isMusicSort = oneOf(Object.values(MUSIC_SORTS))
 
 export type MusicSort = Infer<typeof isMusicSort>
 
-/** What each order is called in a sort menu, on the web and in the apps alike. */
+// What each order is called in a sort menu, on the web and in the apps alike.
 export const MUSIC_SORT_LABELS = {
   [MUSIC_SORTS.title]: 'Title',
   [MUSIC_SORTS.artist]: 'Album Artist',
@@ -51,36 +51,36 @@ export const MUSIC_SORT_LABELS = {
   [MUSIC_SORTS.modified]: 'Date Modified',
 } as const satisfies Record<MusicSort, string>
 
-/** What each direction of a music sort is called, on the button that reverses it. */
+// What each direction of a music sort is called, on the button that reverses it.
 export const MUSIC_ORDER_LABELS = {
   [SORT_DIRECTIONS.ascending]: 'Ascending',
   [SORT_DIRECTIONS.descending]: 'Descending',
 } as const satisfies Record<SortDirection, string>
 
-/** The most tracks one page of a listing holds, and what a page holds when none is asked for. */
+// The most tracks one page of a listing holds, and what a page holds when none is asked for.
 export const MUSIC_PAGE = { most: 500, fallback: 200 } as const
 
-/** How many seeds a random listing is dealt by: the server reads none past the last. */
+// How many seeds a random listing is dealt by: the server reads none past the last.
 export const MUSIC_SEEDS = 1_000_000
 
-/** A seed for a random listing, new each time: the same seed deals the same order. */
+// A seed for a random listing, new each time: the same seed deals the same order.
 export const randomMusicSeed = (): number => Math.floor(Math.random() * MUSIC_SEEDS)
 
-/** What a client asks a music listing for; anything left out takes its default. */
+// What a client asks a music listing for; anything left out takes its default.
 export type MusicListOptions = {
   search?: string
   sort?: MusicSort
   order?: SortDirection
-  /** Stable across pages and between the album grid and Play. */
+  // Stable across pages and between the album grid and Play.
   seed?: number
   byAlbum?: boolean
-  /** How many entries a page holds, up to `MUSIC_PAGE.most`; only the track listing pages. */
+  // How many entries a page holds, up to `MUSIC_PAGE.most`; only the track listing pages.
   limit?: number
-  /** How many entries to skip, for the next page. */
+  // How many entries to skip, for the next page.
   offset?: number
 }
 
-/** A music listing's options as the server reads them, every one filled in. */
+// A music listing's options as the server reads them, every one filled in.
 export type MusicListParams = Required<
   Pick<MusicListOptions, 'search' | 'sort' | 'limit' | 'offset'>
 > &
@@ -115,12 +115,12 @@ const musicListParams = ({
 })
 
 export const musicListQuery = {
-  /** The query's parameters, before they are written out. */
+  // The query's parameters, before they are written out.
   params: musicListParams,
 
   encode: (options: MusicListOptions): string => toQueryString(musicListParams(options)),
 
-  /** Takes a query string, or the record a server framework parsed it into. */
+  // Takes a query string, or the record a server framework parsed it into.
   decode: (query: string | Record<string, unknown>): MusicListParams => {
     const params: Record<string, unknown> = isString(query) ? fromQueryString(query) : query
     const limit = wholeNumber(params.limit)

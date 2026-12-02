@@ -58,12 +58,12 @@ const useShowCard = ({ entry, sort }: UseShowCardProps) => {
 type ShowFactsProps = {
   entry: ShowEntry
   facts: string[]
-  /** Whose score the facts show; none when null. */
+  // Whose score the facts show; none when null.
   ratingsSource: RatingSource | null
   className: string
 }
 
-/** The facts under a show's title, a dot apart, with its score and the words of its count. */
+// The facts under a show's title, a dot apart, with its score and the words of its count.
 const ShowFacts = ({ entry, facts, ratingsSource, className }: ShowFactsProps) => (
   <span className={className}>
     {facts.map((fact) => (
@@ -81,9 +81,9 @@ const ShowFacts = ({ entry, facts, ratingsSource, className }: ShowFactsProps) =
 type ShowCardProps = {
   entry: ShowEntry
   ratingsSource?: RatingSource
-  /** The order the listing is in, whose value the card shows. */
+  // The order the listing is in, whose value the card shows.
   sort?: MediaSort
-  /** How wide the list holding the card shows its poster. */
+  // How wide the list holding the card shows its poster.
   sizes: PosterSizes
 }
 
@@ -153,9 +153,9 @@ export const ShowCard = ({
 
 type WideShowCardProps = {
   entry: ShowEntry
-  /** The order the listing is in, whose value the card shows. */
+  // The order the listing is in, whose value the card shows.
   sort?: MediaSort
-  /** A line about the show under its title, as the list holding it says it, in place of the sorted value. */
+  // A line about the show under its title, as the list holding it says it, in place of the sorted value.
   note?: string | null
 }
 
@@ -244,11 +244,11 @@ const WideShowCard = ({ entry, sort, note = null }: WideShowCardProps) => {
 type ShowGridProps = {
   shows: ShowEntry[]
   sort?: MediaSort
-  /** The line under each show's title, if the list has one to say. */
+  // The line under each show's title, if the list has one to say.
   note?: (entry: ShowEntry) => string | null
 }
 
-/** The grid a TV library lays its shows out in, each a wide card. */
+// The grid a TV library lays its shows out in, each a wide card.
 export const ShowGrid = ({ shows, sort, note }: ShowGridProps) => {
   const drawn = useDrawnFirst({ items: shows })
   return (
@@ -260,7 +260,7 @@ export const ShowGrid = ({ shows, sort, note }: ShowGridProps) => {
   )
 }
 
-/** A wide show card on its way: its poster's place, a line for its title and one for its facts. */
+// A wide show card on its way: its poster's place, a line for its title and one for its facts.
 const WideShowSkeleton = () => (
   <li className={styles.wide}>
     <span className={styles.widePicture}>
@@ -277,7 +277,7 @@ const WideShowSkeleton = () => (
 
 type ShowGridSkeletonProps = { count?: number }
 
-/** The show grid while its shows are on their way, as wide cards of stand-ins down to the window's bottom. */
+// The show grid while its shows are on their way, as wide cards of stand-ins down to the window's bottom.
 export const ShowGridSkeleton = ({ count = 6 }: ShowGridSkeletonProps) => {
   const { holdList, count: screenful } = useScreenfulCount({ fallback: count })
   return (

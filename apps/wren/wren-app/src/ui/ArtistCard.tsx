@@ -11,7 +11,7 @@ import { ArtistAvatar } from '@/ui/ArtistAvatar'
 import { Card } from '@/ui/Card'
 import { pressedStyleOf } from '@/ui/press'
 
-/** How tall a card stands: its photo inside its padding and ring, so a grid of them scrolls by arithmetic. */
+// How tall a card stands: its photo inside its padding and ring, so a grid of them scrolls by arithmetic.
 export const ARTIST_CARD_HEIGHT = SIZE.artistPhoto + 2 * SPACE.s2 + 2 * SIZE.hairline
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
@@ -30,7 +30,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 type ArtistCardProps = {
   artist: Artist
   photoOf: ArtistPhotoOf
-  /** The column's width, which a grid works out. */
+  // The column's width, which a grid works out.
   width: number
 }
 

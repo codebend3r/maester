@@ -4,15 +4,15 @@ import { TRACK_STREAM_KINDS, type TrackStream } from '@/trackStream'
 
 const PER_KILO = 1000
 
-/** The format a transcode and a download play in. */
+// The format a transcode and a download play in.
 const TRANSCODE_FORMAT = 'AAC'
 
-/** The words the quality line says, in every app. */
+// The words the quality line says, in every app.
 const AUDIO_QUALITY_COPY = {
   downloaded: 'Downloaded',
-  /** A lossless file's bit depth: "16-bit". */
+  // A lossless file's bit depth: "16-bit".
   bitDepth: (bits: number) => `${bits}-bit`,
-  /** A bitrate: "912 kbps". */
+  // A bitrate: "912 kbps".
   kbps: (kbps: number) => `${kbps} kbps`,
 } as const
 
@@ -22,22 +22,22 @@ const AUDIO_QUALITY_COPY = {
  * the server has not read, or that the stream does not have, is null.
  */
 export type AudioQuality = {
-  /** "FLAC", "MP3", "AAC". */
+  // "FLAC", "MP3", "AAC".
   format: string
-  /** "16-bit", "24-bit"; a lossless file's alone. */
+  // "16-bit", "24-bit"; a lossless file's alone.
   bitDepth: string | null
-  /** "44.1 kHz"; a lossless file's alone. */
+  // "44.1 kHz"; a lossless file's alone.
   sampleRate: string | null
-  /** "912 kbps". */
+  // "912 kbps".
   bitrate: string | null
-  /** Whether it plays from a download, not from the server. */
+  // Whether it plays from a download, not from the server.
   isDownloaded: boolean
 }
 
 const kbpsOf = (kbps: number | null): string | null =>
   kbps === null ? null : AUDIO_QUALITY_COPY.kbps(kbps)
 
-/** The file itself: its codec, its resolution when it is lossless, and its bitrate. */
+// The file itself: its codec, its resolution when it is lossless, and its bitrate.
 export const fileQualityOf = (track: Track): AudioQuality => ({
   format: (track.codec ?? track.container).toUpperCase(),
   bitDepth:
@@ -75,11 +75,11 @@ export const audioQualityOf = ({ track, stream }: AudioQualityOfProps): AudioQua
   }
 }
 
-/** The facts a player shows as chips: the format, then the bit depth when there is one. */
+// The facts a player shows as chips: the format, then the bit depth when there is one.
 export const qualityChipsOf = ({ format, bitDepth }: AudioQuality): string[] =>
   bitDepth === null ? [format] : [format, bitDepth]
 
-/** What follows the chips, in order: the sample rate, the bitrate, and "Downloaded" for a download. */
+// What follows the chips, in order: the sample rate, the bitrate, and "Downloaded" for a download.
 export const qualityRestOf = ({ sampleRate, bitrate, isDownloaded }: AudioQuality): string[] =>
   [sampleRate, bitrate, isDownloaded ? AUDIO_QUALITY_COPY.downloaded : null].flatMap((fact) =>
     fact === null ? [] : [fact],

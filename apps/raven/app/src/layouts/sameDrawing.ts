@@ -1,9 +1,9 @@
-/** The field every React element carries, and plain data never does. */
+// The field every React element carries, and plain data never does.
 const REACT_ELEMENT = '$$typeof'
 
 type IsSameValueProps = { was: unknown; now: unknown }
 
-/** Whether two prop values draw the same: the same value, two callbacks, or data alike in every field. */
+// Whether two prop values draw the same: the same value, two callbacks, or data alike in every field.
 const isSameValue = ({ was, now }: IsSameValueProps): boolean => {
   if (Object.is(was, now)) return true
   if (typeof was === 'function' && typeof now === 'function') return true

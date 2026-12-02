@@ -20,7 +20,7 @@ import settings from '@/pages/SettingsPage/SettingsPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { ToggleChoice } from '@/pages/SettingsPage/ToggleChoice'
 
-/** Whether the section asks before deleting every download, or offers to. */
+// Whether the section asks before deleting every download, or offers to.
 const ASK_STATES = { idle: 'idle', asking: 'asking' } as const
 
 type AskState = (typeof ASK_STATES)[keyof typeof ASK_STATES]
@@ -32,7 +32,7 @@ type DeleteAllViewProps = {
   questionId: string
   isDeleting: boolean
   hasDownloads: boolean
-  /** Whether the host's downloads sit in a folder the system can show. */
+  // Whether the host's downloads sit in a folder the system can show.
   canShowFolder: boolean
   askButton: ButtonRef
   showButton: ButtonRef
@@ -110,7 +110,7 @@ const DELETE_ALL_VIEWS = {
   [ASK_STATES.asking]: DeleteAllQuestion,
 } as const satisfies Record<AskState, ComponentType<DeleteAllViewProps>>
 
-/** What a new download starts with, the room downloads take, where they are, and deleting them all. */
+// What a new download starts with, the room downloads take, where they are, and deleting them all.
 export const DownloadsSection = () => {
   const host = useDownloadsHost()
   const downloads = useDownloads()
@@ -130,7 +130,7 @@ export const DownloadsSection = () => {
   const hasDownloads = (data?.downloads.length ?? 0) > 0
   const used = space.data?.used ?? null
 
-  /*
+  /**
    * Focus follows the swap: into the question, then back to the button that asked, or beside it
    * once nothing is left to delete.
    */

@@ -6,7 +6,7 @@ export type SortDirection = (typeof SORT_DIRECTIONS)[keyof typeof SORT_DIRECTION
 
 export const isSortDirection = oneOf(Object.values(SORT_DIRECTIONS))
 
-/** Every field a library can be sorted on, in the order a menu offers them. */
+// Every field a library can be sorted on, in the order a menu offers them.
 export const SORT_FIELD_NAMES = {
   title: 'title',
   added: 'added',
@@ -24,7 +24,7 @@ export const isSortFieldName = oneOf(Object.values(SORT_FIELD_NAMES))
 
 export type SortFieldName = Infer<typeof isSortFieldName>
 
-/** Every sort a listing can be in; `SORT_FIELDS` files each one under its field. */
+// Every sort a listing can be in; `SORT_FIELDS` files each one under its field.
 export const MEDIA_SORTS = {
   title: 'title',
   titleDesc: 'title-desc',
@@ -51,7 +51,7 @@ export const isMediaSort = oneOf(Object.values(MEDIA_SORTS))
 
 export type MediaSort = Infer<typeof isMediaSort>
 
-/** A field that runs either way, or one with the one sort. */
+// A field that runs either way, or one with the one sort.
 export const SORT_FIELD_TYPES = { directed: 'directed', undirected: 'undirected' } as const
 
 /**
@@ -132,7 +132,7 @@ export const SORT_FIELDS = {
 
 type SortFieldRule = (typeof SORT_FIELDS)[SortFieldName]
 
-/** A field's sorts: one for each way it runs, or the one of a field with no way to it. */
+// A field's sorts: one for each way it runs, or the one of a field with no way to it.
 export const fieldSorts = (name: SortFieldName): MediaSort[] => {
   const field: SortFieldRule = SORT_FIELDS[name]
   return field.type === SORT_FIELD_TYPES.directed

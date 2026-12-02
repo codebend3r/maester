@@ -4,11 +4,11 @@ import { useDownloads } from '@/desktop/downloadsApi'
 import { hasPrivateDownloads, visibleDownloadsOf } from '@/desktop/DownloadsPage/libraries'
 import { lockQuery } from '@/lib/queries'
 
-/** The host's downloads, and those of them the viewer may see now. */
+// The host's downloads, and those of them the viewer may see now.
 export type VisibleDownloads = {
-  /** Every download the host keeps; null until the list is read. */
+  // Every download the host keeps; null until the list is read.
   held: DownloadView[] | null
-  /** The ones the viewer may see, a private library's left out until the PIN is entered; null until read. */
+  // The ones the viewer may see, a private library's left out until the PIN is entered; null until read.
   visible: DownloadView[] | null
   error: Error | null
 }

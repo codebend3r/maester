@@ -26,7 +26,7 @@ import type { LibraryChoice } from '@/stores/libraryViews'
 import { useVideoQueue } from '@/stores/videoQueue'
 import { APP_ICONS } from '@/theme/icons'
 
-/** What each view's chip draws beside its name: the web's icons for the views. */
+// What each view's chip draws beside its name: the web's icons for the views.
 const VIEW_ICONS = {
   [LIBRARY_VIEWS.grid]: APP_ICONS.grid,
   [LIBRARY_VIEWS.covers]: APP_ICONS.covers,

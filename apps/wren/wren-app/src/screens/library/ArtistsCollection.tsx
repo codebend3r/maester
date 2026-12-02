@@ -35,7 +35,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type IndexRailProps = { onLetter: (letter: Letter) => void; top: number; bottom: number }
 
-/** The A to Z rail down the right edge: a letter jumps the list to the first artist under it. */
+// The A to Z rail down the right edge: a letter jumps the list to the first artist under it.
 function IndexRail({ onLetter, top, bottom }: IndexRailProps) {
   const styles = useStyles()
   return (

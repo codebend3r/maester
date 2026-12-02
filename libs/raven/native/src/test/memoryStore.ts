@@ -1,6 +1,6 @@
 import type { SecretStore } from '@/servers/secretStore'
 
-/** A secure store over a map, which records its reads. */
+// A secure store over a map, which records its reads.
 export const memoryStore = (entries: [string, string][] = []) => {
   const items = new Map(entries)
   const reads: string[] = []
@@ -21,7 +21,7 @@ export const memoryStore = (entries: [string, string][] = []) => {
 
 const MISSING_ENTITLEMENT = 'A required entitlement is not present.'
 
-/** A store that fails every call, as the keychain does for a simulator build with no signature. */
+// A store that fails every call, as the keychain does for a simulator build with no signature.
 export const failingStore: SecretStore = {
   getItemAsync: async () => {
     throw new Error(MISSING_ENTITLEMENT)

@@ -16,7 +16,7 @@ const SIGNED_OUT: Reply = {
 
 const seen: string[] = []
 
-/** Answers each `/api/` call from `replies` in order, and notes the token it carried. */
+// Answers each `/api/` call from `replies` in order, and notes the token it carried.
 const serverReplying = (replies: Reply[], onCall: (call: number) => void = () => undefined) =>
   spyOn(window, 'fetch').mockImplementation(
     Object.assign(

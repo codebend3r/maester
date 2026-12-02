@@ -30,7 +30,7 @@ import { COMING_SOON_TABS, type ComingSoonTab } from '@/pages/ComingSoonPage/com
 import { EveryonesRequests } from '@/pages/ComingSoonPage/EveryonesRequests'
 import { AddedRequests, PendingRequests } from '@/pages/ComingSoonPage/RequestsGrid'
 
-/** How many rows of posters a shelf holds, however many fit across. */
+// How many rows of posters a shelf holds, however many fit across.
 const SHELF_ROWS = { one: 'one', two: 'two' } as const
 
 type ShelfRows = (typeof SHELF_ROWS)[keyof typeof SHELF_ROWS]
@@ -41,12 +41,12 @@ const ROW_CLASSES = {
 } as const satisfies Record<ShelfRows, string | undefined>
 
 type ShelfPlan = {
-  /** Which of the server's shelves it shows, and whose own page its heading opens. */
+  // Which of the server's shelves it shows, and whose own page its heading opens.
   name: UpcomingShelf
   rows: ShelfRows
 }
 
-/** The page's shelves, top to bottom. */
+// The page's shelves, top to bottom.
 const SHELVES = [
   { name: UPCOMING_SHELVES.movies, rows: SHELF_ROWS.two },
   { name: UPCOMING_SHELVES.shows, rows: SHELF_ROWS.two },
@@ -56,11 +56,11 @@ const SHELVES = [
 
 type ShelfProps = {
   plan: ShelfPlan
-  /** The shelf's titles; none while they are read. */
+  // The shelf's titles; none while they are read.
   titles: readonly UpcomingTitle[] | undefined
 }
 
-/*
+/**
  * One shelf under its ruled heading, which opens the shelf's own page: its
  * posters in as many rows as `rows` says, cut off at the last whole row at
  * any width, stand-ins while it is read, or a line saying nothing is announced.
@@ -97,7 +97,7 @@ const Shelf = ({ plan, titles }: ShelfProps) => {
 
 type ShelfOfProps = { upcoming: Upcoming | undefined; plan: ShelfPlan }
 
-/** A shelf's titles once the shelves are read; an older server sends no anime, which reads as none announced. */
+// A shelf's titles once the shelves are read; an older server sends no anime, which reads as none announced.
 const shelfOf = ({ upcoming, plan }: ShelfOfProps): readonly UpcomingTitle[] | undefined =>
   upcoming === undefined ? undefined : (upcoming[plan.name] ?? [])
 
@@ -134,7 +134,7 @@ const EVERYONE_VIEWS = {
   [MANAGE_STATES.refused]: NotManaging,
 } as const satisfies Record<ManageState, ComponentType>
 
-/** The All requests tab to whoever manages raven; anyone else who opens its address is told whose it is, and the server is asked nothing. */
+// The All requests tab to whoever manages raven; anyone else who opens its address is told whose it is, and the server is asked nothing.
 const EveryonesPanel = () => {
   const View = EVERYONE_VIEWS[useCanManage() ? MANAGE_STATES.managing : MANAGE_STATES.refused]
   return <View />
@@ -147,7 +147,7 @@ const TAB_PANELS = {
   [COMING_SOON_TABS.everyone]: EveryonesPanel,
 } as const satisfies Record<ComingSoonTab, ComponentType>
 
-/** Where each tab lives, so a tab is a link that survives a reload. */
+// Where each tab lives, so a tab is a link that survives a reload.
 const TAB_PATHS = {
   [COMING_SOON_TABS.upcoming]: APP_PATHS.comingSoon,
   [COMING_SOON_TABS.pending]: APP_PATHS.comingSoonPending,
@@ -157,7 +157,7 @@ const TAB_PATHS = {
 
 type ComingSoonPageProps = { tab: ComingSoonTab }
 
-/** Picks the caller's requests one tab holds, to count them. */
+// Picks the caller's requests one tab holds, to count them.
 type RequestPick = (list: TitleRequests) => readonly TitleRequest[]
 
 /**

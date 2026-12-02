@@ -25,7 +25,7 @@ const bytesOf = (length: number, fill = 1): Uint8Array => new Uint8Array(length)
 
 const textOf = (text: string): Uint8Array => new TextEncoder().encode(text)
 
-/** A body that delivers `chunks` and ends. */
+// A body that delivers `chunks` and ends.
 const bodyOf = (chunks: Uint8Array[]): ReadableStream<Uint8Array> =>
   new ReadableStream<Uint8Array>({
     start(controller) {
@@ -34,7 +34,7 @@ const bodyOf = (chunks: Uint8Array[]): ReadableStream<Uint8Array> =>
     },
   })
 
-/** A body that delivers `chunks` and then waits forever, the way a stalled connection does. */
+// A body that delivers `chunks` and then waits forever, the way a stalled connection does.
 const heldBody = (chunks: Uint8Array[]): ReadableStream<Uint8Array> =>
   new ReadableStream<Uint8Array>({
     start(controller) {
@@ -46,7 +46,7 @@ const reply = (input: Reply): Reply => input
 
 type FakeFetchProps = { replies: Reply[]; error?: unknown }
 
-/** A fetch that answers `replies` in order, or rejects with `error`, and records every call. */
+// A fetch that answers `replies` in order, or rejects with `error`, and records every call.
 const fakeFetch = ({ replies, error }: FakeFetchProps) => {
   const calls: { url: string; headers: Record<string, string> }[] = []
   const fetch: StreamFetch = async ({ url, headers }) => {
@@ -69,7 +69,7 @@ type FakePartProps = {
   failAppend?: unknown
 }
 
-/** A part file over an array of chunks. */
+// A part file over an array of chunks.
 const fakePart = ({ disk = [], failAppend }: FakePartProps = {}) => {
   const chunks = [...disk]
   const flags = { closes: 0, truncates: 0 }

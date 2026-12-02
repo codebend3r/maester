@@ -5,9 +5,9 @@ import styles from '@/components/Bucket/Bucket.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 
 type BucketProps = {
-  /** Text, or text with a mark: a resolution's group wears its chip. */
+  // Text, or text with a mark: a resolution's group wears its chip.
   label: ReactNode
-  /** "1,189 videos", "113 shows". */
+  // "1,189 videos", "113 shows".
   count: string
   children: ReactNode
 }

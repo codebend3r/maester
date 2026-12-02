@@ -1,18 +1,18 @@
 import type { MenuItemConstructorOptions } from 'electron'
 import { DESKTOP_COPY } from '@/main/copy'
 
-/** Wren on the web, which Help opens in the browser. */
+// Wren on the web, which Help opens in the browser.
 export const WEB_SITE = 'https://wren.maester.tv'
 
 type MenuTemplateProps = {
-  /** An unpackaged run adds the developer tools to View. */
+  // An unpackaged run adds the developer tools to View.
   isPackaged: boolean
-  /** Brings the window back after it was closed, as a press on the Dock icon does. */
+  // Brings the window back after it was closed, as a press on the Dock icon does.
   showWindow: () => void
   openWebSite: () => void
 }
 
-/** The menu bar: macOS's own app, Edit and Window menus, with a View and a Help of Wren's. */
+// The menu bar: macOS's own app, Edit and Window menus, with a View and a Help of Wren's.
 export const menuTemplate = ({
   isPackaged,
   showWindow,

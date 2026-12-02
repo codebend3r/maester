@@ -27,7 +27,7 @@ type ArtistRowProps = {
   onPress: () => void
 }
 
-/** An artist in a list: their circle, their name, and what they hold with the zeros left out. */
+// An artist in a list: their circle, their name, and what they hold with the zeros left out.
 export function ArtistRow({ name, albumCount, trackCount, picture, onPress }: ArtistRowProps) {
   const styles = useStyles()
   const counts = countsLineOf({ albums: albumCount, tracks: trackCount })

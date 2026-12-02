@@ -14,7 +14,7 @@ import type { TabTarget } from '@/components/TabStrip/TabStrip'
 
 type PlaceAtProps = Omit<TabTarget, 'patterns'>
 
-/** A place marked as current on its own page alone. */
+// A place marked as current on its own page alone.
 const placeAt = ({ to, icon, label }: PlaceAtProps): TabTarget => ({
   to,
   patterns: [to],

@@ -12,14 +12,14 @@ import {
 } from '@/music/wikidata'
 import { WikimediaClient } from '@/music/wikimediaClient'
 
-/** How many awards an about lists, and how many Wikidata names in one call (its limit). */
+// How many awards an about lists, and how many Wikidata names in one call (its limit).
 const AWARDS_MAX = 8
 const LABELS_PER_CALL = 50
 
-/** How long an artist's about is remembered before Wikipedia and Wikidata are asked again. */
+// How long an artist's about is remembered before Wikipedia and Wikidata are asked again.
 const ABOUT_TTL_MS = 24 * 60 * 60 * 1000
 
-/** What an artist with no Wikidata entity, or none reachable, is known by. */
+// What an artist with no Wikidata entity, or none reachable, is known by.
 const UNKNOWN: About = {
   bio: null,
   birthName: null,
@@ -31,7 +31,7 @@ const UNKNOWN: About = {
 
 type ClaimsProps = { claims: Record<string, unknown> }
 
-/** The name the artist was born with; the first Wikidata records. */
+// The name the artist was born with; the first Wikidata records.
 export const birthNameOf = ({ claims }: ClaimsProps): string | null => {
   const [name] = claimDataOf({ claims, property: WIKIDATA_PROPERTIES.birthName }).flatMap(
     (value) => textAt(isRecord(value) ? value.text : null)?.trim() ?? [],
@@ -39,10 +39,10 @@ export const birthNameOf = ({ claims }: ClaimsProps): string | null => {
   return name ?? null
 }
 
-/** Wikidata's day precision; a coarser date names a month or a year, not a birthday. */
+// Wikidata's day precision; a coarser date names a month or a year, not a birthday.
 const DAY_PRECISION = 11
 
-/** The day the artist was born, `1986-10-24`, when Wikidata knows it to the day. */
+// The day the artist was born, `1986-10-24`, when Wikidata knows it to the day.
 export const bornOf = ({ claims }: ClaimsProps): string | null => {
   const [day] = claimDataOf({ claims, property: WIKIDATA_PROPERTIES.born }).flatMap((value) => {
     if (!isRecord(value) || value.precision !== DAY_PRECISION || !isString(value.time)) return []
@@ -99,7 +99,7 @@ export class ArtistAbout {
     }
   }
 
-  /** The about of the artist `mbid` names, remembered under their id. */
+  // The about of the artist `mbid` names, remembered under their id.
   async of({ artistId, mbid }: ArtistAboutOfProps): Promise<About> {
     const kept = this.remembered.get(artistId)
     if (kept !== null) return kept

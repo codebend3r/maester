@@ -18,7 +18,7 @@ import {
 } from '@/stores/screenFocus'
 import { forgetShelf, placeShelf } from '@/stores/shelfBands'
 
-/** The navigator's events for its screen coming to the front and going behind another. */
+// The navigator's events for its screen coming to the front and going behind another.
 const SCREEN_EVENTS = { focus: 'focus', blur: 'blur' } as const
 
 type UseScreenTurnProps = { isToFront: boolean; onTurn: () => void }
@@ -70,7 +70,7 @@ export const useFocusOnMount = ({ view, isAsked = true }: UseFocusOnMountProps):
   }, [view])
 }
 
-/** Whether the screen still gives its opening focus, and the way to say something has had it. */
+// Whether the screen still gives its opening focus, and the way to say something has had it.
 type OpeningFocus = { isOpening: boolean; settle: () => void }
 
 /**
@@ -91,7 +91,7 @@ export const useOpeningFocus = (): OpeningFocus => {
 export const useScreenFocusScope = (): OpeningFocus => {
   const screen = useRoute().key
   useScreenTurn({ isToFront: false, onTurn: () => coverScreen({ screen }) })
-  /*
+  /**
    * A layout that takes another's place on the same route (Home's, on a server switch) first
    * draws with the entry it leaves, and again with a fresh one once this forgets it.
    */
@@ -101,7 +101,7 @@ export const useScreenFocusScope = (): OpeningFocus => {
 
 type IsInFrontProps = { screen: string }
 
-/** Whether the screen `screen` is still the one in front; stable for as long as its caller lives. */
+// Whether the screen `screen` is still the one in front; stable for as long as its caller lives.
 export type IsInFront = (props: IsInFrontProps) => boolean
 
 type UseReturnAsksProps = {
@@ -152,7 +152,7 @@ export const useReturnAsks = ({ screen, card, view, isInFront }: UseReturnAsksPr
     if (screen === null || !isAsked) return
     spendAsk({ screen })
     requestTVFocus(view.current)
-    /*
+    /**
      * Kept past `isAsked` turning false, which spending the ask does at once; cleared only as the
      * view goes. A screen pushed over this one within the wait keeps the focus: asked from a
      * screen behind it, the card took the remote off Android TV's screen altogether.
@@ -164,9 +164,9 @@ export const useReturnAsks = ({ screen, card, view, isInFront }: UseReturnAsksPr
 }
 
 type UseOpenerFocusProps = {
-  /** The card's place on its screen, unique there. */
+  // The card's place on its screen, unique there.
   place: string
-  /** The shelf the card sits on, for the layout to bring into view as the card takes the focus back; none off a shelf. */
+  // The shelf the card sits on, for the layout to bring into view as the card takes the focus back; none off a shelf.
   shelf?: string | null
   view: RefObject<unknown>
 }
@@ -195,7 +195,7 @@ export const useOpenerFocus = ({
   return { remember: () => rememberOpener({ screen, card: place, shelf }) }
 }
 
-/** What a shelf gives its root view to say where it stands. */
+// What a shelf gives its root view to say where it stands.
 type ShelfBandHandlers = { onLayout: (event: LayoutChangeEvent) => void }
 
 /**

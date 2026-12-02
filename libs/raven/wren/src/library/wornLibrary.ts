@@ -1,12 +1,12 @@
 import { isNumber, nullable } from '@raven/core'
 
-/** The library a listener picked in Settings, by its id; null until one is, which wears the server's first. */
+// The library a listener picked in Settings, by its id; null until one is, which wears the server's first.
 export const isLibraryPick = nullable(isNumber)
 
 type WornLibraryOfProps<L> = {
-  /** The server's music libraries, in its order. */
+  // The server's music libraries, in its order.
   libraries: readonly L[]
-  /** The library picked in Settings, or null for none yet. */
+  // The library picked in Settings, or null for none yet.
   libraryId: number | null
 }
 

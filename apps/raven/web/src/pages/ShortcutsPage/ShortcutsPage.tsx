@@ -7,7 +7,7 @@ import { SIDE_MENU_KEY } from '@/stores/sideMenu'
 import { SHORTCUTS_COPY } from '@/pages/ShortcutsPage/copy'
 import styles from '@/pages/ShortcutsPage/ShortcutsPage.module.scss'
 
-/** The keys raven's frame answers on any browsing page. */
+// The keys raven's frame answers on any browsing page.
 const FRAME_ROWS: readonly ShortcutRow[] = [
   {
     keys: [SIDE_MENU_KEY.toUpperCase()],
@@ -17,7 +17,7 @@ const FRAME_ROWS: readonly ShortcutRow[] = [
 
 type ShortcutListProps = { title: string; rows: readonly ShortcutRow[] }
 
-/** A titled list of keys and what each does. */
+// A titled list of keys and what each does.
 const ShortcutList = ({ title, rows }: ShortcutListProps) => {
   const headingId = useId()
   return (

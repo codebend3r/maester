@@ -5,13 +5,13 @@ import { api } from '@/lib/api'
 import { toastFailure, useToast } from '@/stores/toast'
 
 type UseAddToPlaylistProps = {
-  /** What is added, read once a playlist is picked: a track, or an album's tracks. */
+  // What is added, read once a playlist is picked: a track, or an album's tracks.
   tracksOf: () => Promise<readonly Track[]>
-  /** Closes the sheet once a playlist is picked. */
+  // Closes the sheet once a playlist is picked.
   onDone: () => void
 }
 
-/** The playlist the tracks go to, as far as adding them reads it. */
+// The playlist the tracks go to, as far as adding them reads it.
 export type PickedPlaylist = Pick<PlaylistSummary, 'id' | 'name'>
 
 /**

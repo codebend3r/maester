@@ -10,7 +10,7 @@ import { repositories } from '@/test/repositories'
 
 type FetchedProps = { type: FetchedItem['type']; tmdbId: string }
 
-/** The least TMDB item `MetadataRepository.save` takes, as `metadataRepository.test.ts` builds one. */
+// The least TMDB item `MetadataRepository.save` takes, as `metadataRepository.test.ts` builds one.
 const fetched = ({ type, tmdbId }: FetchedProps): FetchedItem => ({
   ...localSeason({ showTmdbId: '1', number: 1 }),
   type,

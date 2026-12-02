@@ -89,7 +89,7 @@ export const mediaItem = (overrides: Partial<MediaItem> = {}): MediaItem => ({
   ...overrides,
 })
 
-/** When the fixture movie came out, and what a card says for it. */
+// When the fixture movie came out, and what a card says for it.
 const RELEASED = '1999-03-31'
 export const RELEASED_LABEL = formatAirDate(RELEASED) ?? ''
 
@@ -213,7 +213,7 @@ const canPlayFrom =
     )
   }
 
-/** What desktop Chrome on a Mac answered: Matroska and HEVC yes, Dolby and DTS audio no. */
+// What desktop Chrome on a Mac answered: Matroska and HEVC yes, Dolby and DTS audio no.
 export const chromeLike = canPlayFrom([
   'video/mp4',
   'video/webm',
@@ -233,7 +233,7 @@ export const chromeLike = canPlayFrom([
   'vorbis',
 ])
 
-/** Safari: no Matroska at all, but Dolby audio is fine. */
+// Safari: no Matroska at all, but Dolby audio is fine.
 export const safariLike = canPlayFrom([
   'video/mp4',
   'avc1.640028',

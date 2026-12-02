@@ -37,15 +37,15 @@ import { ItemImagesRepository } from '@/metadata/itemImagesRepository'
 import { MetadataRepository } from '@/metadata/metadataRepository'
 import { MusicRepository } from '@/music/musicRepository'
 
-/** A card's library and the item on it, if any. */
+// A card's library and the item on it, if any.
 type CardItem = { libraryId: number; itemId: number | null }
 
-/** The items one library's cards hold. */
+// The items one library's cards hold.
 type LibraryItems = { ids: number[]; libraryId: number }
 
 type InEachLibraryProps = {
   entries: readonly CardItem[]
-  /** The summaries of `ids` as `libraryId`'s cards show them, keyed by id. */
+  // The summaries of `ids` as `libraryId`'s cards show them, keyed by id.
   lookup: (asked: LibraryItems) => Map<number, ItemSummary>
 }
 
@@ -95,7 +95,7 @@ type MediaRepositoryListShowsProps = {
   sort?: MediaSort
   seed?: number
   limit?: number
-  /** Only these shows; null lists them all. */
+  // Only these shows; null lists them all.
   showIds?: readonly number[] | null
   account: AccountKey
 }
@@ -148,12 +148,12 @@ type MediaRepositoryNextUpProps = { libraryId: number | null; account: AccountKe
 
 type NextUpShowRow = { show_id: number; library_id: number; last_played_at: string }
 
-/** A video in progress, with when its spot was last saved. */
+// A video in progress, with when its spot was last saved.
 type InProgressRow = MediaRow & { progress_at: string }
 
 type DatedVideo = { media: MediaItem; at: string }
 
-/** A next-up episode's file, before it is read. */
+// A next-up episode's file, before it is read.
 type DatedId = { mediaId: number; at: string }
 
 type MediaRepositoryCountFavouritesProps = { libraryId: number; account: AccountKey }
@@ -162,10 +162,10 @@ type MediaRepositoryCountWhereProps = { where: string; libraryId: number; accoun
 
 type MediaRepositorySagaGroupsProps = { libraryId: number; account: AccountKey }
 
-/** A saga as its movies make it, before the library's pick of backdrop is put on it. */
+// A saga as its movies make it, before the library's pick of backdrop is put on it.
 type SagaGroup = Omit<Saga, 'backdrop'>
 
-/** A watched episode, once for each library that holds one of its files. */
+// A watched episode, once for each library that holds one of its files.
 type WatchedEpisode = { episodeId: number; libraryId: number }
 
 /**
@@ -436,7 +436,7 @@ export class MediaRepository {
       .map((row) => ({ episodeId: row.episode_id, libraryId: row.library_id }))
   }
 
-  /** A library's files no show or movie was found for, pending ones included, by title. */
+  // A library's files no show or movie was found for, pending ones included, by title.
   listUnmatched({
     libraryId,
     search = '',
@@ -454,12 +454,12 @@ export class MediaRepository {
     )
   }
 
-  /** Every file that is an item, in any library, best first. */
+  // Every file that is an item, in any library, best first.
   forItem({ itemId, account }: MediaRepositoryForItemProps): MediaItem[] {
     return this.forItems({ itemIds: [itemId], account }).get(itemId) ?? []
   }
 
-  /** Every file that is each of the items, in any library, best first, in one read. */
+  // Every file that is each of the items, in any library, best first, in one read.
   forItems({ itemIds, account }: MediaRepositoryForItemsProps): Map<number, MediaItem[]> {
     if (itemIds.length === 0) return new Map()
     const rows = this.db
@@ -566,7 +566,7 @@ export class MediaRepository {
     return [...next].map(([showId, mediaId]) => ({ mediaId, at: lastWatched.get(showId) ?? '' }))
   }
 
-  /** `nextUpIds`' episodes, each to start from the beginning. */
+  // `nextUpIds`' episodes, each to start from the beginning.
   private nextUp(props: MediaRepositoryNextUpProps): DatedVideo[] {
     const dated = this.nextUpIds(props)
     const episodes = new Map(
@@ -641,7 +641,7 @@ export class MediaRepository {
     )
   }
 
-  /** How many of a library's videos match `where`, over the same rows its listings read. */
+  // How many of a library's videos match `where`, over the same rows its listings read.
   private countWhere({ where, libraryId, account }: MediaRepositoryCountWhereProps): number {
     return (
       this.db
@@ -652,7 +652,7 @@ export class MediaRepository {
     )
   }
 
-  /** How many videos `listInProgress` lists for the library, without reading them. */
+  // How many videos `listInProgress` lists for the library, without reading them.
   countInProgress({ libraryId, account }: MediaRepositoryCountInProgressProps): number {
     return (
       this.countWhere({ where: IN_PROGRESS, libraryId, account }) +
@@ -660,7 +660,7 @@ export class MediaRepository {
     )
   }
 
-  /** How many videos `listFavourites` lists for the library, without reading them. */
+  // How many videos `listFavourites` lists for the library, without reading them.
   countFavourites({ libraryId, account }: MediaRepositoryCountFavouritesProps): number {
     return this.countWhere({ where: FAVOURITE, libraryId, account })
   }
@@ -694,7 +694,7 @@ export class MediaRepository {
     return [...grouped.values()].filter((saga) => saga.media.length > 1)
   }
 
-  /** A library's sagas, by name, each with the backdrop the library picked for it. */
+  // A library's sagas, by name, each with the backdrop the library picked for it.
   listSagas({ libraryId, account }: MediaRepositoryListSagasProps): Saga[] {
     const backdrops = this.sagaBackdrops.ofLibrary(libraryId)
     return this.sagaGroups({ libraryId, account })

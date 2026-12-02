@@ -2,36 +2,36 @@ import { Inject, Injectable } from '@nestjs/common'
 import { type AiSuggestion, type Infer, oneOf } from '@raven/core'
 import { DatabaseService } from '@/db/database'
 
-/** How sure the AI lookup was: `high` is matched, `low` is a suggestion. */
+// How sure the AI lookup was: `high` is matched, `low` is a suggestion.
 export const AI_CONFIDENCES = { high: 'high', low: 'low' } as const
 
 export const isAiConfidence = oneOf(Object.values(AI_CONFIDENCES))
 
 export type AiConfidence = Infer<typeof isAiConfidence>
 
-/** The movie or show the AI lookup chose, as the search that offered it described it. */
+// The movie or show the AI lookup chose, as the search that offered it described it.
 export type AiPick = Omit<AiSuggestion, 'reason' | 'place'>
 
 export const AI_OUTCOME_KINDS = { chosen: 'chosen', none: 'none', undecided: 'undecided' } as const
 
-/** How one lookup came out. */
+// How one lookup came out.
 export type AiOutcome =
-  /** Claude chose a result `search_tmdb` offered in the lookup. */
+  // Claude chose a result `search_tmdb` offered in the lookup.
   | {
       kind: typeof AI_OUTCOME_KINDS.chosen
       pick: AiPick
       confidence: AiConfidence
       reason: string
     }
-  /** Claude chose nothing: no result fits, or the files are another show's. */
+  // Claude chose nothing: no result fits, or the files are another show's.
   | { kind: typeof AI_OUTCOME_KINDS.none; confidence: AiConfidence; reason: string }
-  /** No decision: a refusal, no `choose_match`, an id never offered, or out of turns. */
+  // No decision: a refusal, no `choose_match`, an id never offered, or out of turns.
   | { kind: typeof AI_OUTCOME_KINDS.undecided; reason: string }
 
-/** Where a decision is kept: a group's place in a library, as a Fix match is. */
+// Where a decision is kept: a group's place in a library, as a Fix match is.
 export type DecisionPlace = { libraryId: number; place: string }
 
-/** A decision as its columns hold it. */
+// A decision as its columns hold it.
 type Row = {
   tmdbId: string | null
   title: string | null
@@ -41,7 +41,7 @@ type Row = {
   reason: string
 }
 
-/** How an outcome is kept: one with no decision counts as low, with no id. */
+// How an outcome is kept: one with no decision counts as low, with no id.
 const rowOf = (outcome: AiOutcome): Row => {
   switch (outcome.kind) {
     case AI_OUTCOME_KINDS.chosen:
@@ -94,7 +94,7 @@ export class AiDecisions {
     return this.database.db
   }
 
-  /** Keeps a lookup's outcome for its place, replacing the one before. */
+  // Keeps a lookup's outcome for its place, replacing the one before.
   record({
     libraryId,
     place,
@@ -126,7 +126,7 @@ export class AiDecisions {
       )
   }
 
-  /** Whether a place was asked about, whatever came of it. */
+  // Whether a place was asked about, whatever came of it.
   isAsked({ libraryId, place }: DecisionPlace): boolean {
     return (
       this.db
@@ -137,7 +137,7 @@ export class AiDecisions {
     )
   }
 
-  /** The TMDB id of a sure pick for a place, which matching takes after its own search. */
+  // The TMDB id of a sure pick for a place, which matching takes after its own search.
   highPickAt({ libraryId, place }: DecisionPlace): string | null {
     return (
       this.db
@@ -197,7 +197,7 @@ export class AiDecisions {
     )
   }
 
-  /** The reason of the newest sure pick of `tmdbId` at any of `places`; null when none chose it. */
+  // The reason of the newest sure pick of `tmdbId` at any of `places`; null when none chose it.
   highReason({ places, tmdbId }: AiDecisionsHighReasonProps): string | null {
     if (places.length === 0) return null
     return (
@@ -215,7 +215,7 @@ export class AiDecisions {
     )
   }
 
-  /** Match again: the lookups that chose no id are forgotten, so their groups are asked again. How many. */
+  // Match again: the lookups that chose no id are forgotten, so their groups are asked again. How many.
   clearUndecided(libraryId: number): number {
     return Number(
       this.db
@@ -224,7 +224,7 @@ export class AiDecisions {
     )
   }
 
-  /** Every decision of a library, for a change that makes them stale: its type, or where its files sit. */
+  // Every decision of a library, for a change that makes them stale: its type, or where its files sit.
   forget(libraryId: number): void {
     this.db.prepare('DELETE FROM ai_decisions WHERE library_id = ?').run(libraryId)
   }

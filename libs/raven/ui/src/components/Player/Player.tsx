@@ -31,12 +31,12 @@ const Waiting = () => (
   </div>
 )
 
-/** Whether the player is still playing, or has failed and shows why. */
+// Whether the player is still playing, or has failed and shows why.
 const RUN_STATES = { running: 'running', failed: 'failed' } as const
 
 type RunState = (typeof RUN_STATES)[keyof typeof RUN_STATES]
 
-/** A player that fails once shows why, and stays failed: the one problem, and how to report it. */
+// A player that fails once shows why, and stays failed: the one problem, and how to report it.
 const useRunFailure = () => {
   const [problem, setProblem] = useState<string | null>(null)
   const runState: RunState = problem === null ? RUN_STATES.running : RUN_STATES.failed
@@ -53,12 +53,12 @@ type EngineKind = Engine['kind']
 
 type EngineScreenProps<K extends EngineKind> = { engine: EngineOf<K>; onBack: () => void }
 
-/** Each engine kind's view props, or only `Keys`' for a builder generic over the kind. */
+// Each engine kind's view props, or only `Keys`' for a builder generic over the kind.
 type EngineViewsProps<Keys extends EngineKind = EngineKind> = { [K in Keys]: EngineScreenProps<K> }
 
 type EngineViewOfProps<K extends EngineKind> = EngineScreenProps<K> & { kind: K }
 
-/** The view for the engine's kind, so each view is handed its own kind of engine. */
+// The view for the engine's kind, so each view is handed its own kind of engine.
 const engineViewOf = <K extends EngineKind>({
   kind,
   engine,
@@ -117,14 +117,14 @@ type HtmlSourceOf<K extends HtmlSourceKind> = Extract<HtmlSource, { kind: K }>
 
 type SourceScreenProps<K extends HtmlSourceKind> = { source: HtmlSourceOf<K>; onBack: () => void }
 
-/** Each source kind's player props, or only `Keys`' for a builder generic over the kind. */
+// Each source kind's player props, or only `Keys`' for a builder generic over the kind.
 type SourceViewsProps<Keys extends HtmlSourceKind = HtmlSourceKind> = {
   [K in Keys]: SourceScreenProps<K>
 }
 
 type SourceViewOfProps<K extends HtmlSourceKind> = SourceScreenProps<K> & { kind: K }
 
-/** The player for the source's kind, so each player is handed its own kind of source. */
+// The player for the source's kind, so each player is handed its own kind of source.
 const sourceViewOf = <K extends HtmlSourceKind>({
   kind,
   source,
@@ -198,7 +198,7 @@ type PlaybackViewProps<K extends StatusKey> = ServerPlayerProps & {
   selection: ReturnType<typeof useTrackSelection>
 }
 
-/** Each status's view props, or only `Keys`' for a builder generic over the status. */
+// Each status's view props, or only `Keys`' for a builder generic over the status.
 type PlaybackViewsProps<Keys extends StatusKey = StatusKey> = { [K in Keys]: PlaybackViewProps<K> }
 
 const WaitingView = () => <Waiting />
@@ -220,7 +220,7 @@ const UnplayableView = ({ source, onBack, playback, selection }: UnplayableViewP
   />
 )
 
-/** Whether the tracks a playing stage needs are in yet. */
+// Whether the tracks a playing stage needs are in yet.
 const TRACK_STATES = { waiting: 'waiting', ready: 'ready' } as const
 
 type TrackState = (typeof TRACK_STATES)[keyof typeof TRACK_STATES]
@@ -261,7 +261,7 @@ const PLAYBACK_VIEWS = {
 
 type PlaybackViewOfProps<K extends StatusKey> = PlaybackViewProps<K> & { status: K }
 
-/** The view for the ladder's status, so each view is handed its own kind of playback. */
+// The view for the ladder's status, so each view is handed its own kind of playback.
 const playbackViewOf = <K extends StatusKey>({
   status,
   ...props

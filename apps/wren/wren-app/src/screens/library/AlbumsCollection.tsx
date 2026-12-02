@@ -35,7 +35,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   columns: { gap: GRID_GAP },
 }))
 
-/** Each cover size's tile width: Albums fits as many columns of it as the width holds. */
+// Each cover size's tile width: Albums fits as many columns of it as the width holds.
 const COVER_WIDTHS = {
   [COVER_SIZES.extraSmall]: SIZE.coverExtraSmall,
   [COVER_SIZES.small]: SIZE.coverSmall,

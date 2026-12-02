@@ -38,7 +38,7 @@ const SPACE: SpaceView = { free: 412 * GB, total: 1000 * GB, used: 34.2 * GB }
 
 const DONE = { type: DESKTOP_REPLIES.done } as const satisfies DesktopReply
 
-/** An episode of Severance, queued unless `overrides` say otherwise. */
+// An episode of Severance, queued unless `overrides` say otherwise.
 export const viewOf = (overrides: Partial<DownloadView> = {}): DownloadView => ({
   downloadId: DL_1,
   serverId: SERVER_ID,
@@ -67,7 +67,7 @@ export const viewOf = (overrides: Partial<DownloadView> = {}): DownloadView => (
   ...overrides,
 })
 
-/** A client whose calls are recorded; `emit` pushes an event to whoever subscribed. */
+// A client whose calls are recorded; `emit` pushes an event to whoever subscribed.
 type FakeClientProps = Partial<Pick<DesktopClient, 'request' | 'platform'>>
 
 export const fakeClient = ({
@@ -93,7 +93,7 @@ export const fakeClient = ({
 
 export type FakeClient = ReturnType<typeof fakeClient>
 
-/** A connection to one of main's engines that changes only when the test says so. */
+// A connection to one of main's engines that changes only when the test says so.
 const settableConnectionsOf = <C, E>(initial: Connection<C, E>) => {
   const listeners = new Set<() => void>()
   let connection = initial
@@ -113,23 +113,23 @@ const settableConnectionsOf = <C, E>(initial: Connection<C, E>) => {
   } satisfies Connections<C, E> & { set: (next: Connection<C, E>) => void }
 }
 
-/** A player connection that changes only when the test says so. */
+// A player connection that changes only when the test says so.
 export const connectionsOf = (
   initial: PlayerConnection,
 ): PlayerConnections & { set: (next: PlayerConnection) => void } => settableConnectionsOf(initial)
 
-/** A music engine connection that changes only when the test says so. */
+// A music engine connection that changes only when the test says so.
 export const audioConnectionsOf = (
   initial: AudioConnection,
 ): AudioConnections & { set: (next: AudioConnection) => void } => settableConnectionsOf(initial)
 
-/** No video engine, as main says when mpv did not start. */
+// No video engine, as main says when mpv did not start.
 const NO_ENGINE: PlayerConnection = {
   status: PLAYER_CONNECTION_STATUSES.unavailable,
   message: 'The video engine is off for this test.',
 }
 
-/** No music engine either, so music plays through the page's own host. */
+// No music engine either, so music plays through the page's own host.
 const NO_MUSIC_ENGINE: AudioConnection = {
   status: PLAYER_CONNECTION_STATUSES.unavailable,
   message: 'The music engine is off for this test.',
@@ -141,7 +141,7 @@ type AsPlayingDesktopProps = {
   audio?: AudioConnections
 }
 
-/** Runs the page as Raven's, as `startDesktop` sets it: its bridge is `client`, `player` and `audio`. */
+// Runs the page as Raven's, as `startDesktop` sets it: its bridge is `client`, `player` and `audio`.
 export const asPlayingDesktop = ({
   client = fakeClient(),
   player = connectionsOf(NO_ENGINE),
@@ -153,10 +153,10 @@ export const asPlayingDesktop = ({
   return { client, menu, player, audio }
 }
 
-/** Runs the page as Raven's with no video engine: its bridge is `client`. */
+// Runs the page as Raven's with no video engine: its bridge is `client`.
 export const asDesktop = (client: DesktopClient = fakeClient()) => asPlayingDesktop({ client })
 
-/** A native player whose commands are recorded and answered at once; `emit` plays main's events. */
+// A native player whose commands are recorded and answered at once; `emit` plays main's events.
 export const fakePlayer = () => {
   const listeners = new Set<(event: PlayerEvent) => void>()
   const send = mock<NativePlayer['send']>(async () => {})
@@ -179,7 +179,7 @@ export const fakePlayer = () => {
   }
 }
 
-/** Lets the page's promises and timers of `ms` run. */
+// Lets the page's promises and timers of `ms` run.
 export const settled = (ms = 10) =>
   act(async () => {
     await new Promise((resolve) => setTimeout(resolve, ms))
@@ -190,7 +190,7 @@ type SentOfTypeProps<T extends DesktopRequest['type']> = {
   type: T
 }
 
-/** The requests of `type` the page sent, in order. */
+// The requests of `type` the page sent, in order.
 export const sentOfType = <T extends DesktopRequest['type']>({
   client,
   type,

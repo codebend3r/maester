@@ -25,7 +25,7 @@ import { NATIVE_EVENTS } from '@/test/nativeEvents'
 const mockPush = jest.fn()
 const mockBack = jest.fn()
 let mockParams: Record<string, string> = {}
-/** What the server heard, and what its answers wait on, per test. */
+// What the server heard, and what its answers wait on, per test.
 const mockServer: { heard: HeardRequest[]; reads: (path: string) => Promise<void> } = {
   heard: [],
   reads: async () => undefined,
@@ -57,10 +57,10 @@ jest.mock('@raven/native', () => ({
 
 const FIELD = 'Search every library'
 
-/** The searches the server heard, by path. */
+// The searches the server heard, by path.
 const searches = (): string[] => mockServer.heard.map(({ path }) => path).filter(isSearch)
 
-/** Types `text` into the field one key at a time, as a keyboard reports it. */
+// Types `text` into the field one key at a time, as a keyboard reports it.
 const type = async (text: string) => {
   const field = screen.getByLabelText(FIELD)
   await [...text].reduce(async (typed, _, index) => {
@@ -69,7 +69,7 @@ const type = async (text: string) => {
   }, Promise.resolve())
 }
 
-/** Lets the clock run on by `ms`, as a pause in typing does. */
+// Lets the clock run on by `ms`, as a pause in typing does.
 const pause = async (ms: number) => {
   await act(async () => {
     jest.advanceTimersByTime(ms)

@@ -6,30 +6,30 @@ import { useFormFactor } from '@/theme/wrenTheme'
 import { SIZE, SPACE, FORM_FACTORS, type FormFactor } from '@/theme/wrenTokens'
 import { columnsFitting, tileWidthOf } from '@/ui/tileWidth'
 
-/** How many tiles a grid's row holds on each form factor. */
+// How many tiles a grid's row holds on each form factor.
 export type GridColumns = Record<FormFactor, number>
 
-/** A grid's row, as the handoff's grids hold it: two tiles on a phone, five on a tablet. */
+// A grid's row, as the handoff's grids hold it: two tiles on a phone, five on a tablet.
 export const GRID_COLUMNS = {
   [FORM_FACTORS.phone]: 2,
   [FORM_FACTORS.tablet]: 5,
 } as const satisfies GridColumns
 
-/** The gap between tiles, across a row. */
+// The gap between tiles, across a row.
 export const GRID_GAP = SIZE.rowGap
 
 const styles = StyleSheet.create({
   grid: { columnGap: GRID_GAP, flexDirection: 'row', flexWrap: 'wrap', rowGap: SPACE.s5 },
 })
 
-/** The width inside the page's padding, until something has been measured. */
+// The width inside the page's padding, until something has been measured.
 const useInnerWidth = (): number => {
   const screen = useWindowDimensions()
   const { paddingLeft, paddingRight } = usePageInsets()
   return screen.width - paddingLeft - paddingRight
 }
 
-/** A grid's columns by the form factor, or a tile's width to fit as many columns of as the width holds. */
+// A grid's columns by the form factor, or a tile's width to fit as many columns of as the width holds.
 type UseGridProps = { columns?: GridColumns; tile?: never } | { tile: number; columns?: never }
 
 /**

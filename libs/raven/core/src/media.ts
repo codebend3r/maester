@@ -1,11 +1,11 @@
 import { oneOf } from '@/schema'
 
-/** What a library holds: videos, or audio files. Its type decides which. */
+// What a library holds: videos, or audio files. Its type decides which.
 export const MEDIA_TYPES = { video: 'video', audio: 'audio' } as const
 
 export type MediaType = (typeof MEDIA_TYPES)[keyof typeof MEDIA_TYPES]
 
-/** Extensions the scanner indexes in a video library. Anything else under a library path is ignored. */
+// Extensions the scanner indexes in a video library. Anything else under a library path is ignored.
 export const VIDEO_EXTENSIONS: readonly string[] = [
   '3gp',
   'avi',
@@ -24,7 +24,7 @@ export const VIDEO_EXTENSIONS: readonly string[] = [
   'wmv',
 ]
 
-/** Extensions the scanner indexes in an audio library. */
+// Extensions the scanner indexes in an audio library.
 const AUDIO_EXTENSIONS: readonly string[] = [
   'aac',
   'aif',
@@ -42,13 +42,13 @@ const AUDIO_EXTENSIONS: readonly string[] = [
   'wv',
 ]
 
-/** The extensions each type of media is indexed by. */
+// The extensions each type of media is indexed by.
 export const MEDIA_EXTENSIONS = {
   [MEDIA_TYPES.video]: VIDEO_EXTENSIONS,
   [MEDIA_TYPES.audio]: AUDIO_EXTENSIONS,
 } as const satisfies Record<MediaType, readonly string[]>
 
-/** The lowercased extension without its dot, or '' when the name has none. */
+// The lowercased extension without its dot, or '' when the name has none.
 export const extensionOf = (fileName: string): string => {
   const dot = fileName.lastIndexOf('.')
   return dot > 0 ? fileName.slice(dot + 1).toLowerCase() : ''
@@ -57,7 +57,7 @@ export const extensionOf = (fileName: string): string => {
 export const isVideoFile = (fileName: string): boolean =>
   VIDEO_EXTENSIONS.includes(extensionOf(fileName))
 
-/** Whether a container, as `containerOf` names it, is an audio file's. */
+// Whether a container, as `containerOf` names it, is an audio file's.
 export const isAudioContainer = (container: string): boolean => AUDIO_EXTENSIONS.includes(container)
 
 /**
@@ -92,7 +92,7 @@ export const titleFromFileName = (fileName: string): string => {
   return spaced.trim() || fileName
 }
 
-/** The resolutions `resolutionLabel` names, from the least to the most. */
+// The resolutions `resolutionLabel` names, from the least to the most.
 export const RESOLUTIONS = {
   sd: 'SD',
   p320: '320p',
@@ -107,7 +107,7 @@ export type Resolution = (typeof RESOLUTIONS)[keyof typeof RESOLUTIONS]
 
 export const isResolution = oneOf(Object.values(RESOLUTIONS))
 
-/** A fact split at its leading resolution: `4K HDR` is 4K and `HDR`; one with none keeps it all as `rest`. */
+// A fact split at its leading resolution: `4K HDR` is 4K and `HDR`; one with none keeps it all as `rest`.
 type ResolutionSplit = { resolution: Resolution | null; rest: string }
 
 /**
@@ -127,10 +127,10 @@ type ResolutionLabelProps = {
   height: number | null
 }
 
-/** "8K", "4K", "1080p", "720p", "480p", "320p" or "SD", from the frame size. */
+// "8K", "4K", "1080p", "720p", "480p", "320p" or "SD", from the frame size.
 export const resolutionLabel = ({ width, height }: ResolutionLabelProps): Resolution | null => {
   if (width == null || height == null) return null
-  /*
+  /**
    * Scope and letterboxed encodes shave height, so width decides as well:
    * 1920x800 is a 1080p file, not a 800p one.
    */

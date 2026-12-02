@@ -16,7 +16,7 @@ type PlayProps = {
   mode?: (typeof PLAYBACK_MODES)[keyof typeof PLAYBACK_MODES]
 }
 
-/** Hears each event in turn and says whether any of them found the picture missing. */
+// Hears each event in turn and says whether any of them found the picture missing.
 const play = ({
   hearings,
   platform = APP_PLATFORMS.tvos,

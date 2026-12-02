@@ -16,27 +16,27 @@ export const REQUESTS_ENV = {
   dailyLimit: 'REQUEST_DAILY_LIMIT',
 } as const
 
-/** Where a requested title's letter folders sit when nothing says otherwise: the library's own. */
+// Where a requested title's letter folders sit when nothing says otherwise: the library's own.
 const DEFAULT_FOLDERS = {
   [ITEM_TYPES.movie]: '/Meleys/Movies',
   [ITEM_TYPES.show]: '/Vermithor/TV',
 } as const satisfies Record<MatchItemType, string>
 
-/** The quality profile most of the library was added with. */
+// The quality profile most of the library was added with.
 const DEFAULT_QUALITY_PROFILE = 'HD-1080p'
 
-/** How many requests an account may make in 24 hours unless `REQUEST_DAILY_LIMIT` says otherwise. */
+// How many requests an account may make in 24 hours unless `REQUEST_DAILY_LIMIT` says otherwise.
 const DEFAULT_DAILY_LIMIT = 10
 
-/** One Sonarr or Radarr: its address, without a trailing slash, and its API key. Never logged. */
+// One Sonarr or Radarr: its address, without a trailing slash, and its API key. Never logged.
 export type ArrServer = { url: string; apiKey: string }
 
-/** Coming soon's requests: the arr for each kind of title (null while it is not set up) and the rules. */
+// Coming soon's requests: the arr for each kind of title (null while it is not set up) and the rules.
 export type RequestsConfig = {
   arrs: Record<MatchItemType, ArrServer | null>
-  /** The folder whose letter folders (`<folder>/B`, `<folder>/#`) each kind is added under. */
+  // The folder whose letter folders (`<folder>/B`, `<folder>/#`) each kind is added under.
   folders: Record<MatchItemType, string>
-  /** The quality profile a requested title is added with, by name. */
+  // The quality profile a requested title is added with, by name.
   qualityProfile: string
   dailyLimit: number
 }

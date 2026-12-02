@@ -24,7 +24,7 @@ export type PictureSubtitles = (typeof PICTURE_SUBTITLES)[keyof typeof PICTURE_S
 
 type IsShowableSubtitleProps = { track: SubtitleTrack; pictures: PictureSubtitles }
 
-/** A track the player can show now: any text track, and a picture track unless pictures are hidden. */
+// A track the player can show now: any text track, and a picture track unless pictures are hidden.
 export const isShowableSubtitle = ({ track, pictures }: IsShowableSubtitleProps): boolean =>
   track.supported || (pictures !== PICTURE_SUBTITLES.hidden && isPictureSubtitle(track))
 
@@ -36,15 +36,15 @@ export const isShowableSubtitle = ({ track, pictures }: IsShowableSubtitleProps)
  */
 const SUBTITLE_WINDOW_SECONDS = 300
 
-/** Each window starts this much early, so a cue straddling the boundary is not lost. */
+// Each window starts this much early, so a cue straddling the boundary is not lost.
 const SUBTITLE_WINDOW_LEAD = 10
 
-/** The next window is fetched this long before playback reaches it. */
+// The next window is fetched this long before playback reaches it.
 const PREFETCH_SECONDS = 60
 
 type SubtitleWindowRange = { start: number; duration: number }
 
-/** The stretch of the file window `window` covers, as the server reads it. */
+// The stretch of the file window `window` covers, as the server reads it.
 export const subtitleWindowRange = (window: number): SubtitleWindowRange => {
   const from = window * SUBTITLE_WINDOW_SECONDS
   const start = Math.max(0, from - SUBTITLE_WINDOW_LEAD)
@@ -59,7 +59,7 @@ type SubtitleWindowsProps = {
   duration: number | null
 }
 
-/** The windows playback needs at `time`: its own, plus the next once it is close. */
+// The windows playback needs at `time`: its own, plus the next once it is close.
 export const subtitleWindows = ({ time, duration }: SubtitleWindowsProps): number[] => {
   const current = subtitleWindowOf(time)
   const nextStart = (current + 1) * SUBTITLE_WINDOW_SECONDS
@@ -68,7 +68,7 @@ export const subtitleWindows = ({ time, duration }: SubtitleWindowsProps): numbe
   return close && exists ? [current, current + 1] : [current]
 }
 
-/** "01:02:03.456", "02:03.456" or SRT's "01:02:03,456", in seconds. */
+// "01:02:03.456", "02:03.456" or SRT's "01:02:03,456", in seconds.
 const parseTimestamp = (stamp: string): number => {
   const parts = stamp.replace(',', '.').split(':').map(Number)
   return parts.reduce((total, part) => total * 60 + part, 0)
@@ -106,7 +106,7 @@ export const parseWebVtt = (text: string): SubtitleCue[] =>
     .filter((cue): cue is SubtitleCue => cue != null)
     .toSorted((a, b) => a.start - b.start || a.end - b.end)
 
-/** Seconds as "HH:MM:SS.mmm", the way WebVTT writes a time; a time that is not a finite number is 0. */
+// Seconds as "HH:MM:SS.mmm", the way WebVTT writes a time; a time that is not a finite number is 0.
 const formatTimestamp = (seconds: number): string => {
   const total = Number.isFinite(seconds) ? Math.round(Math.max(0, seconds) * 1000) : 0
   const [hours, minutes, secs] = [
@@ -141,7 +141,7 @@ export const formatWebVtt = ({ cues, timestampMap }: FormatWebVttProps): string 
   return `${[header.join('\n'), ...blocks].join('\n\n')}\n\n`
 }
 
-/** What every cue has, text or picture: when it shows and when it goes. */
+// What every cue has, text or picture: when it shows and when it goes.
 type TimedCue = Pick<SubtitleCue, 'start' | 'end'>
 
 const inTimeOrder = (a: TimedCue, b: TimedCue): number => a.start - b.start || a.end - b.end
@@ -153,7 +153,7 @@ type MergeCuesProps = {
   incoming: readonly SubtitleCue[]
 }
 
-/** Two windows overlap by their lead, so the same cue can arrive twice. */
+// Two windows overlap by their lead, so the same cue can arrive twice.
 export const mergeCues = ({ existing, incoming }: MergeCuesProps): SubtitleCue[] => {
   const seen = new Set(existing.map(cueKey))
   const fresh = incoming.filter((cue) => !seen.has(cueKey(cue)))
@@ -180,11 +180,11 @@ type ActiveCuesProps<Cue extends TimedCue> = {
   time: number
 }
 
-/** Every cue showing at `time`, oldest first, as a viewer reads them top to bottom. */
+// Every cue showing at `time`, oldest first, as a viewer reads them top to bottom.
 export const activeCues = <Cue extends TimedCue>({ cues, time }: ActiveCuesProps<Cue>): Cue[] =>
   cues.filter((cue) => cue.start <= time && time < cue.end)
 
-/** A stretch of cue text with one style. Line breaks stay in `text` as `\n`. */
+// A stretch of cue text with one style. Line breaks stay in `text` as `\n`.
 export type CueRun = {
   text: string
   italic: boolean
@@ -211,7 +211,7 @@ type Styles = { italic: number; bold: number; underline: number }
 
 const STYLE_OF: Record<string, keyof Styles> = { i: 'italic', b: 'bold', u: 'underline' }
 
-/** `<i>`, `<i.yellow>` and `</i>` all name `i`; voice and class tags name `v` and `c`. */
+// `<i>`, `<i.yellow>` and `</i>` all name `i`; voice and class tags name `v` and `c`.
 const tagName = (tag: string): string => /^<\/?([a-z]+)/i.exec(tag)?.[1]?.toLowerCase() ?? ''
 
 /**

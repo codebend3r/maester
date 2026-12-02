@@ -15,9 +15,9 @@ const isKeptAcrossServers = (query: Query): boolean =>
 
 type FollowActiveServerProps = {
   queryClient: QueryClient
-  /** The home server's origin when the page's `/api` is a proxy to it; '' when `/api` is the server. */
+  // The home server's origin when the page's `/api` is a proxy to it; '' when `/api` is the server.
   apiOrigin: string
-  /** Anything else of the last server's the host keeps outside the cache, dropped on a switch. */
+  // Anything else of the last server's the host keeps outside the cache, dropped on a switch.
   onSwitch?: () => void
 }
 
@@ -33,7 +33,7 @@ export const followActiveServer = ({
   apiOrigin,
   onSwitch = () => undefined,
 }: FollowActiveServerProps): (() => void) => {
-  /*
+  /**
    * Media plays from the home server as the page names it, or from another server's own origin,
    * which the ticketed media plane opens with no cookie.
    */

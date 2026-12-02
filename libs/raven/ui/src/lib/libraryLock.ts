@@ -14,7 +14,7 @@ export type LibraryLock =
 
 type LockStateProps = {
   isLocked: boolean
-  /** The server's answer to `GET /api/lock`, or undefined while it has yet to say. */
+  // The server's answer to `GET /api/lock`, or undefined while it has yet to say.
   lock: LockState | undefined
 }
 

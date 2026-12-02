@@ -27,10 +27,10 @@ type Row = {
 const COLUMNS =
   'id, account_id, reporter_email, media_id, title, summary, status, diagnostics, created_at, archived_at'
 
-/** A report the admin has not deleted, the only kind any list or change sees. */
+// A report the admin has not deleted, the only kind any list or change sees.
 const KEPT = 'deleted_at IS NULL'
 
-/** How deleting a report went: only an archived one is deleted. */
+// How deleting a report went: only an archived one is deleted.
 export const BUG_REPORT_DELETIONS = {
   deleted: 'deleted',
   current: 'current',
@@ -77,7 +77,7 @@ type BugReportsRepositoryArchiveByStatusProps = { status: BugReportStatus; at: D
 
 type BugReportsRepositoryDeleteProps = { id: number; at: Date }
 
-/** What the player sent when a video would not play, and where the admin has got to with each. */
+// What the player sent when a video would not play, and where the admin has got to with each.
 @Injectable()
 export class BugReportsRepository {
   constructor(@Inject(DatabaseService) private readonly database: DatabaseService) {}
@@ -86,7 +86,7 @@ export class BugReportsRepository {
     return this.database.db
   }
 
-  /** Keeps a new report, under the account that sent it. */
+  // Keeps a new report, under the account that sent it.
   add({ account, email, diagnostics, at }: BugReportsRepositoryAddProps): BugReport {
     const now = at.toISOString()
     const row = this.db
@@ -112,7 +112,7 @@ export class BugReportsRepository {
     return toReport(row)
   }
 
-  /** Every report but the deleted, archived or not, newest first. */
+  // Every report but the deleted, archived or not, newest first.
   list(): BugReport[] {
     return this.db
       .prepare<[], Row>(`SELECT ${COLUMNS} FROM bug_reports WHERE ${KEPT} ORDER BY id DESC`)
@@ -120,7 +120,7 @@ export class BugReportsRepository {
       .map(toReport)
   }
 
-  /** How many reports `account` has sent since `since`. */
+  // How many reports `account` has sent since `since`.
   countSince({ account, since }: BugReportsRepositoryCountSinceProps): number {
     const row = this.db
       .prepare<[string, string], { sent: number }>(
@@ -130,7 +130,7 @@ export class BugReportsRepository {
     return row?.sent ?? 0
   }
 
-  /** The report with its new status, or null when no report has that id. */
+  // The report with its new status, or null when no report has that id.
   setStatus({ id, status, at }: BugReportsRepositorySetStatusProps): BugReport | null {
     const row = this.db
       .prepare<[string, string, number], Row>(
@@ -140,7 +140,7 @@ export class BugReportsRepository {
     return row === undefined ? null : toReport(row)
   }
 
-  /** The report archived, or brought back, or null when no report has that id. */
+  // The report archived, or brought back, or null when no report has that id.
   archive({ id, isArchived, at }: BugReportsRepositoryArchiveProps): BugReport | null {
     const now = at.toISOString()
     const row = this.db
@@ -151,7 +151,7 @@ export class BugReportsRepository {
     return row === undefined ? null : toReport(row)
   }
 
-  /** Archives every report on the current list with `status`; the ones it archived, newest first. */
+  // Archives every report on the current list with `status`; the ones it archived, newest first.
   archiveByStatus({ status, at }: BugReportsRepositoryArchiveByStatusProps): BugReport[] {
     const now = at.toISOString()
     return this.db
@@ -165,7 +165,7 @@ export class BugReportsRepository {
       .toSorted((a, b) => b.id - a.id)
   }
 
-  /** Deletes an archived report from every list; one on the current list is left as it is. */
+  // Deletes an archived report from every list; one on the current list is left as it is.
   delete({ id, at }: BugReportsRepositoryDeleteProps): BugReportDeletion {
     const now = at.toISOString()
     const deleted = this.db

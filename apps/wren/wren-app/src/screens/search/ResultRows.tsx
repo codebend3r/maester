@@ -6,12 +6,12 @@ import { ArtistRow } from '@/ui/ArtistRow'
 
 type FoundSongProps = Pick<ResultsProps, 'covers' | 'actions'> & {
   track: Track
-  /** The songs found, which a press plays from this one. */
+  // The songs found, which a press plays from this one.
   tracks: readonly Track[]
   index: number
 }
 
-/** A song found: a press plays the songs found from it, remembering what was searched for. */
+// A song found: a press plays the songs found from it, remembering what was searched for.
 export function FoundSong({ track, tracks, index, covers, actions }: FoundSongProps) {
   return (
     <SongTrackRow
@@ -24,7 +24,7 @@ export function FoundSong({ track, tracks, index, covers, actions }: FoundSongPr
 
 type FoundArtistProps = Pick<ResultsProps, 'covers' | 'actions'> & { artist: Artist }
 
-/** An artist found: a press opens its page, remembering it among the recent searches. */
+// An artist found: a press opens its page, remembering it among the recent searches.
 export function FoundArtist({ artist, covers, actions }: FoundArtistProps) {
   return (
     <ArtistRow

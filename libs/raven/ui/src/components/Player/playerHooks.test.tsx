@@ -37,7 +37,7 @@ describe('videoReducer', () => {
   })
 })
 
-/** A way that failed before the picture had a time or a frame. */
+// A way that failed before the picture had a time or a frame.
 const failure = (message: string): PlaybackFailure => ({
   message,
   position: null,

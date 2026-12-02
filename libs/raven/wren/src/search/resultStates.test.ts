@@ -74,7 +74,7 @@ describe('resultStateOf', () => {
     })
   })
 
-  /*
+  /**
    * Search's songs are one query folded with the music libraries by `listStateOf`, as its albums
    * and artists are. Folded or read raw, the answer is the same wherever the query and the
    * libraries stand.

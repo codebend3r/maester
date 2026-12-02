@@ -26,7 +26,7 @@ import {
 
 const COOKIE = { [AUTH_HEADERS.cookie]: 'raven_unlock=u.1' }
 const pictures = { api: itemApi(), headersFor: () => COOKIE }
-/** The libraries' names, as the page reads them. */
+// The libraries' names, as the page reads them.
 const LIBRARY_NAMES = new Map([
   [FILMS.id, FILMS.name],
   [SERIES.id, SERIES.name],

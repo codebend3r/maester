@@ -19,10 +19,10 @@ const useStyles = themedStyles(({ colors }) => ({
 }))
 
 type AlbumArtProps = {
-  /** The server's cover, or null for an album that has none. */
+  // The server's cover, or null for an album that has none.
   cover: Cover | null
   size: number
-  /** A round picture, an artist's, where an album's is square. */
+  // A round picture, an artist's, where an album's is square.
   isRound?: boolean
   radius?: number
 }

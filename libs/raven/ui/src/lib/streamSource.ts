@@ -1,6 +1,6 @@
 import { STREAM_TIME_SHIFT } from '@raven/core'
 
-/*
+/**
  * Feeds a converted stream to a <video> through Media Source Extensions.
  *
  * The server stamps every fragment with the file's own time plus
@@ -29,10 +29,10 @@ import { STREAM_TIME_SHIFT } from '@raven/core'
 
 type Listener = () => void
 
-/** A media source's `readyState`, which the stand-in below types as a plain string. */
+// A media source's `readyState`, which the stand-in below types as a plain string.
 export const MEDIA_SOURCE_STATES = { closed: 'closed', open: 'open', ended: 'ended' } as const
 
-/** What a source buffer fires when an append or a removal is done, or has failed. */
+// What a source buffer fires when an append or a removal is done, or has failed.
 export const BUFFER_EVENTS = { updateEnd: 'updateend', error: 'error' } as const
 
 export const ERROR_NAMES = { quotaExceeded: 'QuotaExceededError', abort: 'AbortError' } as const
@@ -89,59 +89,59 @@ type FetchProps = { signal: AbortSignal }
  * the very type `createMediaSource` made.
  */
 export type StreamEnvironment<S extends MediaSourceLike = MediaSourceLike> = {
-  /** Milliseconds on a steady clock, to time delivery by. */
+  // Milliseconds on a steady clock, to time delivery by.
   now: () => number
   createMediaSource: () => S | null
-  /** Points the video at the source; the returned function lets go of it again. */
+  // Points the video at the source; the returned function lets go of it again.
   attach: (source: S) => () => void
   fetch: (url: string, init: FetchProps) => Promise<StreamResponse>
 }
 
 export type StreamSession = { destroy: () => void }
 
-/** How fast a stream arrives and how fast it would have to, in bits per second. */
+// How fast a stream arrives and how fast it would have to, in bits per second.
 export type Delivery = {
   delivered: number
-  /** Null when not a whole frame of video arrived to say what it weighs. */
+  // Null when not a whole frame of video arrived to say what it weighs.
   needed: number | null
 }
 
-/** Where delivery was timed from: the wall clock, the delivered edge and the bytes since. */
+// Where delivery was timed from: the wall clock, the delivered edge and the bytes since.
 type Meter = { wall: number; edge: number; bytes: number }
 
 type SessionState = {
-  /** Bumped by every new stream and by destroy, so stale work can tell it is stale. */
+  // Bumped by every new stream and by destroy, so stale work can tell it is stale.
   generation: number
   destroyed: boolean
   controller: AbortController | null
   buffer: SourceBufferLike | null
-  /** File time the running stream started at, while one runs. */
+  // File time the running stream started at, while one runs.
   streamingFrom: number | null
   detach: () => void
-  /** Timing delivery since nothing last held the reading back; null until the next append. */
+  // Timing delivery since nothing last held the reading back; null until the next append.
   meter: Meter | null
-  /** A slow stream is reported once a session. */
+  // A slow stream is reported once a session.
   reportedSlow: boolean
-  /** Cuts in a row with nothing delivered since the last one. */
+  // Cuts in a row with nothing delivered since the last one.
   cuts: number
 }
 
-/** Stop reading while this much is buffered ahead of the playhead. */
+// Stop reading while this much is buffered ahead of the playhead.
 const MAX_AHEAD_SECONDS = 60
-/** Keep this much behind the playhead for quick skips back. */
+// Keep this much behind the playhead for quick skips back.
 const KEEP_BEHIND_SECONDS = 30
-/** Keep a decoding runway, but not thirty seconds of compressed video, when memory is full. */
+// Keep a decoding runway, but not thirty seconds of compressed video, when memory is full.
 const QUOTA_KEEP_BEHIND_SECONDS = 5
-/** Batch normal removals instead of making an MSE update on every timeupdate. */
+// Batch normal removals instead of making an MSE update on every timeupdate.
 const EVICT_INTERVAL_SECONDS = 5
-/** How close to a buffered edge still counts as inside it. */
+// How close to a buffered edge still counts as inside it.
 const EDGE_SECONDS = 0.1
 /**
  * A seek this far past what the running stream has delivered waits for it
  * rather than starting over: ffmpeg outruns playback, so it gets there first.
  */
 const REACH_SECONDS = 10
-/** Wall seconds of free-running delivery timed before judging the connection. */
+// Wall seconds of free-running delivery timed before judging the connection.
 const SLOW_WINDOW_SECONDS = 15
 /**
  * Seconds of video per wall second below which a stream is slow: under one,
@@ -155,10 +155,10 @@ const SLOW_PACE = 1
  * timed a fragment short, from costing the picture.
  */
 const SLOW_AHEAD_SECONDS = 10
-/** Cuts in a row, each delivering nothing, after which a stream has failed. */
+// Cuts in a row, each delivering nothing, after which a stream has failed.
 const MAX_CUTS = 3
 
-/** A response body that broke off partway, rather than ending or being aborted. */
+// A response body that broke off partway, rather than ending or being aborted.
 class StreamCut extends Error {
   constructor(cause: unknown) {
     super(cause instanceof Error ? cause.message : 'The converted video stopped.', { cause })
@@ -185,7 +185,7 @@ type NextEventProps = {
   signal: AbortSignal | null
 }
 
-/** Resolves on the first of `types`; the returned promise never rejects. */
+// Resolves on the first of `types`; the returned promise never rejects.
 const nextEvent = ({ target, types, signal }: NextEventProps): Promise<void> =>
   new Promise((resolve) => {
     if (signal?.aborted ?? false) {
@@ -229,7 +229,7 @@ const isQuotaError = (error: unknown): boolean =>
 const isAbort = (error: unknown): boolean =>
   error instanceof Error && error.name === ERROR_NAMES.abort
 
-/** The browser's own Media Source Extensions, managed (iOS Safari) or classic, for `video`. */
+// The browser's own Media Source Extensions, managed (iOS Safari) or classic, for `video`.
 export const browserEnvironment = (video: HTMLVideoElement): StreamEnvironment<MediaSource> => ({
   createMediaSource: () => {
     const Source = window.ManagedMediaSource ?? window.MediaSource
@@ -242,7 +242,7 @@ export const browserEnvironment = (video: HTMLVideoElement): StreamEnvironment<M
     video.src = url
     return () => {
       URL.revokeObjectURL(url)
-      /*
+      /**
        * The element may already be pointed at something else, such as the
        * original file after stepping back to direct play.
        */
@@ -259,9 +259,9 @@ export const browserEnvironment = (video: HTMLVideoElement): StreamEnvironment<M
 type CreateStreamSessionProps<S extends MediaSourceLike> = {
   video: VideoLike
   mime: string
-  /** The file's duration, so the timeline is whole before the stream reaches the end. */
+  // The file's duration, so the timeline is whole before the stream reaches the end.
   duration: number | null
-  /** File time to start at. */
+  // File time to start at.
   start: number
   url: (start: number) => string
   onError: (message: string) => void
@@ -270,7 +270,7 @@ type CreateStreamSessionProps<S extends MediaSourceLike> = {
    * the origin could not be reached. Called before `onError` hears of it.
    */
   onUnreachable?: () => void
-  /** The connection carries this stream slower than it plays. Called at most once. */
+  // The connection carries this stream slower than it plays. Called at most once.
   onSlow?: (delivery: Delivery) => void
   environment: StreamEnvironment<S>
 }
@@ -346,7 +346,7 @@ export const createStreamSession = <S extends MediaSourceLike>({
     generation: number
   }
 
-  /** Waits for the playhead to move on while a minute is already buffered. */
+  // Waits for the playhead to move on while a minute is already buffered.
   const waitForRoom = async ({ buffer, generation }: WaitForRoomProps): Promise<void> => {
     if (!current(generation) || ahead(buffer) < MAX_AHEAD_SECONDS) return
     // Held back, delivery runs at the pace of playback, not the connection.
@@ -355,7 +355,7 @@ export const createStreamSession = <S extends MediaSourceLike>({
     return waitForRoom({ buffer, generation })
   }
 
-  /** The end of what the running stream has delivered, on the shifted clock. */
+  // The end of what the running stream has delivered, on the shifted clock.
   const deliveredEdge = (buffer: SourceBufferLike): number => {
     const from = (state.streamingFrom ?? 0) + STREAM_TIME_SHIFT
     return Math.max(
@@ -368,7 +368,7 @@ export const createStreamSession = <S extends MediaSourceLike>({
 
   type MeasureProps = { buffer: SourceBufferLike; bytes: number }
 
-  /** Counts an appended chunk, and once a window is timed, judges the connection by it. */
+  // Counts an appended chunk, and once a window is timed, judges the connection by it.
   const measure = ({ buffer, bytes }: MeasureProps) => {
     const now = environment.now()
     const edge = deliveredEdge(buffer)
@@ -401,7 +401,7 @@ export const createStreamSession = <S extends MediaSourceLike>({
 
   const append = async ({ buffer, chunk, generation }: AppendProps): Promise<void> => {
     if (!current(generation)) return
-    /*
+    /**
      * Prune even when delivery never gets a minute ahead. Otherwise old
      * frames occupy the quota while a slower stream is trying to catch up.
      */
@@ -417,7 +417,7 @@ export const createStreamSession = <S extends MediaSourceLike>({
       if (!isQuotaError(error)) throw error
       // A full buffer means delivery has outrun playback.
       state.meter = null
-      /*
+      /**
        * Thirty seconds can itself exceed the quota. Retaining all of it
        * deadlocks once playback reaches the end and cannot wake this retry.
        */
@@ -465,13 +465,13 @@ export const createStreamSession = <S extends MediaSourceLike>({
   }
 
   type LoadProps = {
-    /** File time to stream from. */
+    // File time to stream from.
     from: number
-    /** Keep what is buffered, as picking a cut stream up again does, instead of throwing it away. */
+    // Keep what is buffered, as picking a cut stream up again does, instead of throwing it away.
     isResuming?: boolean
   }
 
-  /** Streams from `from` onwards, by default throwing away what is buffered. */
+  // Streams from `from` onwards, by default throwing away what is buffered.
   const load = async ({ from, isResuming = false }: LoadProps): Promise<void> => {
     const buffer = state.buffer
     if (!buffer || state.destroyed) return
@@ -483,7 +483,7 @@ export const createStreamSession = <S extends MediaSourceLike>({
     state.streamingFrom = from
     state.meter = null
     try {
-      /*
+      /**
        * A network read can stop partway through a fragment, and removing
        * what is buffered leaves the parser holding that fragment; the new
        * stream would be read as its rest. Only abort lets go of it, and
@@ -525,7 +525,7 @@ export const createStreamSession = <S extends MediaSourceLike>({
 
   type ReachableProps = { buffer: SourceBufferLike; time: number }
 
-  /** Whether the running stream will reach `time` (file time) soon without help. */
+  // Whether the running stream will reach `time` (file time) soon without help.
   const reachable = ({ buffer, time }: ReachableProps): boolean => {
     const from = state.streamingFrom
     if (from == null) return false

@@ -42,13 +42,13 @@ const momentFormat = new Intl.DateTimeFormat(undefined, {
   minute: '2-digit',
 })
 
-/** "18 Feb 2026, 15:00" from an ISO time. */
+// "18 Feb 2026, 15:00" from an ISO time.
 const momentOf = (at: string): string => momentFormat.format(new Date(at))
 
-/** "18 Feb 2026" from an ISO time. */
+// "18 Feb 2026" from an ISO time.
 export const dayOf = (at: string): string => dayFormat.format(new Date(at))
 
-/** Whether a shelf's cards say if each is a movie or a show: only where it holds both. */
+// Whether a shelf's cards say if each is a movie or a show: only where it holds both.
 const SHOWS_KIND = {
   [UPCOMING_SHELVES.movies]: false,
   [UPCOMING_SHELVES.shows]: false,
@@ -56,7 +56,7 @@ const SHOWS_KIND = {
   [UPCOMING_SHELVES.anime]: true,
 } as const satisfies Record<UpcomingShelf, boolean>
 
-/** The page's shelves, top to bottom, as the web's. */
+// The page's shelves, top to bottom, as the web's.
 const SHELF_ORDER = [
   UPCOMING_SHELVES.movies,
   UPCOMING_SHELVES.shows,
@@ -64,17 +64,17 @@ const SHELF_ORDER = [
   UPCOMING_SHELVES.anime,
 ] as const satisfies readonly UpcomingShelf[]
 
-/** The parts that say something, joined as one of Coming soon's lines; null when none does. */
+// The parts that say something, joined as one of Coming soon's lines; null when none does.
 export const lineOf = (parts: readonly (string | null)[]): string | null =>
   joinedOrNull({ parts, separator: COMING_SOON_COPY.separator })
 
 type PosterOfProps = Pictures & { poster: string | null }
 
-/** A TMDB poster through the server's image cache, at the width a card needs. */
+// A TMDB poster through the server's image cache, at the width a card needs.
 const posterOf = ({ poster, api, headersFor }: PosterOfProps) =>
   pictureAt({ uri: poster === null ? null : api.tmdbPosterSources(poster).src, headersFor })
 
-/** A title's own Coming soon page. */
+// A title's own Coming soon page.
 const upcomingTarget = ({ type, tmdbId }: TitleRequestAsk): RouteTarget => ({
   kind: ROUTE_TARGETS.upcoming,
   title: { type, tmdbId },
@@ -82,7 +82,7 @@ const upcomingTarget = ({ type, tmdbId }: TitleRequestAsk): RouteTarget => ({
 
 type PosterCardProps = Pick<ShelfCard, 'key' | 'title' | 'line' | 'picture' | 'target'>
 
-/** A title on its way as a poster card: nothing to resume, mark or open a menu on. */
+// A title on its way as a poster card: nothing to resume, mark or open a menu on.
 const posterCard = (card: PosterCardProps): ShelfCard => ({
   ...card,
   shape: CARD_SHAPES.poster,
@@ -93,7 +93,7 @@ const posterCard = (card: PosterCardProps): ShelfCard => ({
 
 type OneRunProps = { key: string; cards: ShelfCard[] }
 
-/** A page that is one run of cards under no heading; no section with no card. */
+// A page that is one run of cards under no heading; no section with no card.
 const oneRun = ({ key, cards }: OneRunProps): GridSection[] =>
   cards.length === 0 ? [] : [{ key, title: null, count: null, shape: CARD_SHAPES.poster, cards }]
 
@@ -156,14 +156,14 @@ export const upcomingSectionsOf = ({
         ]
   })
 
-/** Each requested title's TMDB details, by its request's key, once read: its poster and the day it comes out. */
+// Each requested title's TMDB details, by its request's key, once read: its poster and the day it comes out.
 export type RequestDetails = ReadonlyMap<string, UpcomingDetails>
 
-/** Where a request's card leads: the title in its library once a scan added it, else its Coming soon page. */
+// Where a request's card leads: the title in its library once a scan added it, else its Coming soon page.
 const requestTargetOf = (request: TitleRequest): RouteTarget =>
   isLibraryRequest(request) ? itemTarget(request.libraryItemId) : upcomingTarget(request)
 
-/** What a request's card says of where it stands: in the library, or how far its download got. */
+// What a request's card says of where it stands: in the library, or how far its download got.
 const requestStandingOf = (request: TitleRequest): string =>
   isLibraryRequest(request)
     ? COMING_SOON_COPY.requests.inLibrary
@@ -171,7 +171,7 @@ const requestStandingOf = (request: TitleRequest): string =>
 
 type RequestCardProps = Pictures & { request: TitleRequest; details: RequestDetails }
 
-/** One request as a poster card, the web's: its kind, the day it comes out, the day it was asked for and where it stands. */
+// One request as a poster card, the web's: its kind, the day it comes out, the day it was asked for and where it stands.
 const requestCard = ({ request, details, api, headersFor }: RequestCardProps): ShelfCard => {
   const title = details.get(requestKeyOf(request)) ?? null
   return posterCard({
@@ -189,7 +189,7 @@ const requestCard = ({ request, details, api, headersFor }: RequestCardProps): S
   })
 }
 
-/** Which of the caller's requests each of the two request pages holds. */
+// Which of the caller's requests each of the two request pages holds.
 const REQUEST_PICKS = {
   [COMING_SOON_PAGES.pending]: pendingRequestsOf,
   [COMING_SOON_PAGES.added]: addedRequestsOf,
@@ -197,13 +197,13 @@ const REQUEST_PICKS = {
 
 export type RequestsPage = keyof typeof REQUEST_PICKS
 
-/** Whether a page lists the caller's own requests, each a poster read from its title's details. */
+// Whether a page lists the caller's own requests, each a poster read from its title's details.
 export const isRequestsPage = (page: ComingSoonPage): page is RequestsPage =>
   Object.hasOwn(REQUEST_PICKS, page)
 
 type RequestsOnProps = { page: RequestsPage; list: TitleRequests | undefined }
 
-/** The requests a page holds, newest first as the server lists them. */
+// The requests a page holds, newest first as the server lists them.
 export const requestsOn = ({ page, list }: RequestsOnProps): TitleRequest[] =>
   REQUEST_PICKS[page](list)
 
@@ -213,7 +213,7 @@ type RequestSectionsOfProps = Pictures & {
   details: RequestDetails
 }
 
-/** The Pending or Requests Added page: the caller's titles on their way as one run of posters; none with none. */
+// The Pending or Requests Added page: the caller's titles on their way as one run of posters; none with none.
 export const requestSectionsOf = ({
   page,
   list,
@@ -228,18 +228,18 @@ export const requestSectionsOf = ({
     ),
   })
 
-/** An account's name by its id, as the owner reads it: its email, or the id while unknown. */
+// An account's name by its id, as the owner reads it: its email, or the id while unknown.
 export type AccountNames = ReadonlyMap<string, string>
 
 type NamedMember = { id: string; email: string }
 
-/** The members' emails by account id; none while the members are not read. */
+// The members' emails by account id; none while the members are not read.
 export const accountNamesOf = (members: readonly NamedMember[] | undefined): AccountNames =>
   new Map((members ?? []).map(({ id, email }) => [id, email]))
 
 type AccountNameOfProps = { id: string; names: AccountNames }
 
-/** An account as the owner reads it: its email, its id while its email is unknown, as the web's, else this server's one account. */
+// An account as the owner reads it: its email, its id while its email is unknown, as the web's, else this server's one account.
 const accountNameOf = ({ id, names }: AccountNameOfProps): string => {
   const email = names.get(id) ?? null
   if (email !== null) return email
@@ -248,7 +248,7 @@ const accountNameOf = ({ id, names }: AccountNameOfProps): string => {
 
 type MemberRequesterOfProps = { request: MemberRequest; names: AccountNames }
 
-/** Who put a title on its way: the account that asked, or the downloader that took it on with nobody asking. */
+// Who put a title on its way: the account that asked, or the downloader that took it on with nobody asking.
 export const memberRequesterOf = ({ request, names }: MemberRequesterOfProps): string =>
   request.requestedBy === null
     ? COMING_SOON_COPY.everyone.downloaders[request.type]
@@ -279,13 +279,13 @@ export const everyoneSectionsOf = ({ requests, names }: EveryoneSectionsOfProps)
     ),
   })
 
-/** "A", "A and B" or "A, B, and C": Hermes has no `Intl.ListFormat`, which words the web's list. */
+// "A", "A and B" or "A, B, and C": Hermes has no `Intl.ListFormat`, which words the web's list.
 const namesListOf = (names: readonly string[]): string => {
   if (names.length <= 2) return names.join(COMING_SOON_COPY.and)
   return `${names.slice(0, -1).join(COMING_SOON_COPY.listSeparator)}${COMING_SOON_COPY.lastAnd}${names.at(-1) ?? ''}`
 }
 
-/** The directors' names as one run of text, each once, or null when TMDB names none. */
+// The directors' names as one run of text, each once, or null when TMDB names none.
 const directorsOf = (credits: readonly Credit[]): string | null => {
   const names = credits
     .filter((credit) => credit.job === CREDIT_JOBS.director)
@@ -294,16 +294,16 @@ const directorsOf = (credits: readonly Credit[]): string | null => {
   return names.length === 0 ? null : namesListOf(names)
 }
 
-/** The jobs the cast row shows; the directors are named in the byline instead. */
+// The jobs the cast row shows; the directors are named in the byline instead.
 const ACTING_JOBS: ReadonlySet<Credit['job']> = new Set([CREDIT_JOBS.cast, CREDIT_JOBS.guest])
 
-/** What the title is: a movie, a show, a documentary or anime as the server names it, else its type alone from an older server. */
+// What the title is: a movie, a show, a documentary or anime as the server names it, else its type alone from an older server.
 const kindOf = ({ kind, type }: UpcomingDetails): string =>
   kind === undefined ? COMING_SOON_COPY.kinds[type] : COMING_SOON_COPY.upcomingKinds[kind]
 
 type UpcomingPageOfProps = Pictures & {
   details: UpcomingDetails
-  /** What the page says under its request button: where the request stands, who asked, what is left today. */
+  // What the page says under its request button: where the request stands, who asked, what is left today.
   notes: readonly string[]
 }
 

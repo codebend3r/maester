@@ -6,7 +6,7 @@ const ACCESSIBILITY_EVENTS = { reduceMotionChanged: 'reduceMotionChanged' } as c
 
 type UseNativeSpectrumProps = { count: number; isPlaying: boolean }
 
-/** Reads the shared decoded-audio meter at a UI-safe rate for native visualizers. */
+// Reads the shared decoded-audio meter at a UI-safe rate for native visualizers.
 export const useNativeSpectrum = ({
   count,
   isPlaying,

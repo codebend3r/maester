@@ -11,7 +11,7 @@ import { held } from '@/test/held'
 import { renderWithProviders } from '@/test/render'
 import { MELEYS_ID, MELEYS_ORIGIN, pin } from '@/test/servers'
 
-/** Opens every card, which start folded, once the libraries are there. */
+// Opens every card, which start folded, once the libraries are there.
 const openAll = async () => {
   const toggles = await screen.findAllByRole('button', { name: /^Expand / })
   await toggles.reduce(
@@ -45,7 +45,7 @@ describe('the Pin toggle on the Libraries page', () => {
 
   afterAll(() => Object.values(spies).forEach((spy) => spy.mockRestore()))
 
-  /** The pins the last write sent, by their server and library. */
+  // The pins the last write sent, by their server and library.
   const written = () =>
     (spies.setPins.mock.calls.at(-1)?.[0].pins ?? []).map(({ serverId, libraryId }) => ({
       serverId,

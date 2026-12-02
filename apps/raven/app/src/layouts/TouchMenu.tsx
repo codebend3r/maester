@@ -41,13 +41,13 @@ type MenuEntryProps = {
   label: string
   onPress: () => void
   ref?: Ref<ComponentRef<typeof Pressable>>
-  /** A library locked behind the PIN, which wears a lock after its name, as the web's does. */
+  // A library locked behind the PIN, which wears a lock after its name, as the web's does.
   isLocked?: boolean
-  /** A line in very small type under the name: a pinned library's server, while there are several. */
+  // A line in very small type under the name: a pinned library's server, while there are several.
   note?: string | null
 }
 
-/** One row of the menu: its icon and its name, a finger tall. */
+// One row of the menu: its icon and its name, a finger tall.
 const MenuEntry = ({
   icon,
   label,
@@ -256,7 +256,7 @@ const Drawer = ({ session }: DrawerProps) => {
   )
 }
 
-/** A strip down the left edge of Home that a swipe in from it slides the menu out from. */
+// A strip down the left edge of Home that a swipe in from it slides the menu out from.
 const EdgeSwipe = () => {
   const open = useTouchMenu((menu) => menu.open)
   const swipeOut = useMemo(

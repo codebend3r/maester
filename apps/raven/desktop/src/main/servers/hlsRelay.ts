@@ -16,10 +16,10 @@ import {
  */
 const HLS_RELAY_DIR = 'hls'
 
-/** The path under a load's secret that mpv opens for a transcode: the master playlist. */
+// The path under a load's secret that mpv opens for a transcode: the master playlist.
 export const HLS_MASTER_PATH = `${HLS_RELAY_DIR}/master.m3u8`
 
-/** The parts of a session mpv asks for once the master named it. */
+// The parts of a session mpv asks for once the master named it.
 export const HLS_PARTS = { video: 'video', init: 'init', segment: 'segment' } as const
 
 type HlsPartKind = (typeof HLS_PARTS)[keyof typeof HLS_PARTS]
@@ -30,13 +30,13 @@ export type HlsPart =
   | { kind: typeof HLS_PARTS.segment; n: number }
 
 type PartRoute = {
-  /** The server's route for the part, from `HLS_PATHS`. */
+  // The server's route for the part, from `HLS_PATHS`.
   server: string
-  /** mpv's name for it, relative to the master and the video playlist, which share a folder. */
+  // mpv's name for it, relative to the master and the video playlist, which share a folder.
   relay: string
 }
 
-/** Each part's two names, the server's and the relay's; a segment's `:n` is its number in both. */
+// Each part's two names, the server's and the relay's; a segment's `:n` is its number in both.
 const PART_ROUTES = {
   [HLS_PARTS.video]: { server: HLS_PATHS.video, relay: 'video.m3u8' },
   [HLS_PARTS.init]: { server: HLS_PATHS.init, relay: 'init.mp4' },
@@ -45,10 +45,10 @@ const PART_ROUTES = {
 
 const PART_KINDS = Object.values(HLS_PARTS)
 
-/** A segment number as the server's playlists count them, with room for a day of six-second segments. */
+// A segment number as the server's playlists count them, with room for a day of six-second segments.
 const SEGMENT_NUMBER = /^\d{1,6}$/u
 
-/** A route as a pattern, each placeholder a named group; the routes hold no other pattern character but `.`. */
+// A route as a pattern, each placeholder a named group; the routes hold no other pattern character but `.`.
 const patternOf = (path: string): RegExp =>
   new RegExp(`^${path.replaceAll('.', '\\.').replace(/:(\w+)/gu, '(?<$1>[^/]+)')}$`, 'u')
 
@@ -68,7 +68,7 @@ type Groups = Readonly<Record<string, string>>
 
 type PartFromProps = { kind: HlsPartKind; groups: Groups }
 
-/** The part a matched name stands for; a segment's needs a number the server could have written. */
+// The part a matched name stands for; a segment's needs a number the server could have written.
 const partFrom = ({ kind, groups }: PartFromProps): HlsPart | null => {
   if (kind !== HLS_PARTS.segment) return { kind }
   const n = groups[HLS_PARAMS.n] ?? ''
@@ -79,7 +79,7 @@ type MatchedPart = { part: HlsPart; groups: Groups }
 
 type MatchPartProps = { path: string; patterns: Readonly<Record<HlsPartKind, RegExp>> }
 
-/** The part whose pattern a path matches, with the placeholders it held, or null for none. */
+// The part whose pattern a path matches, with the placeholders it held, or null for none.
 const matchPart = ({ path, patterns }: MatchPartProps): MatchedPart | null =>
   PART_KINDS.reduce<MatchedPart | null>((found, kind) => {
     if (found !== null) return found
@@ -90,27 +90,27 @@ const matchPart = ({ path, patterns }: MatchPartProps): MatchedPart | null =>
     return part === null ? null : { part, groups }
   }, null)
 
-/** The session part a path under a load's secret stands for, or null for any other path. */
+// The session part a path under a load's secret stands for, or null for any other path.
 export const hlsPartOf = (path: string): HlsPart | null =>
   matchPart({ path, patterns: RELAY_PATTERNS })?.part ?? null
 
-/** The placeholders a part fills beyond its media and session: a segment's number. */
+// The placeholders a part fills beyond its media and session: a segment's number.
 const paramsOf = (part: HlsPart): Readonly<Record<string, number>> =>
   part.kind === HLS_PARTS.segment ? { [HLS_PARAMS.n]: part.n } : {}
 
-/** Where mpv asks for a part, relative to the master and the video playlist. */
+// Where mpv asks for a part, relative to the master and the video playlist.
 const relayNameOf = (part: HlsPart): string =>
   fillPath({ path: PART_ROUTES[part.kind].relay, params: paramsOf(part) })
 
-/** The session a master playlist opened: its id and the key (`?t=`) its routes take. */
+// The session a master playlist opened: its id and the key (`?t=`) its routes take.
 export type HlsSession = { id: string; key: string }
 
 type MasterRequestProps = { mediaId: number; quality: StreamQuality }
 
-/** A server path and the query that goes beside the ticket. */
+// A server path and the query that goes beside the ticket.
 export type ServerRequest = { path: string; query: Readonly<Record<string, string>> }
 
-/** The server's master playlist for a transcode at `quality`: its path and the query beside the ticket. */
+// The server's master playlist for a transcode at `quality`: its path and the query beside the ticket.
 export const masterRequestOf = ({ mediaId, quality }: MasterRequestProps): ServerRequest => ({
   path: fillPath({ path: HLS_PATHS.master, params: { [HLS_PARAMS.id]: mediaId } }),
   query: { [HLS_PARAMS.mode]: PLAYBACK_MODES.transcode, [HLS_PARAMS.quality]: quality },
@@ -118,7 +118,7 @@ export const masterRequestOf = ({ mediaId, quality }: MasterRequestProps): Serve
 
 type SessionUrlProps = { mediaId: number; session: HlsSession; part: HlsPart }
 
-/** Where a session part is on the server, with the session's key, from the path on. */
+// Where a session part is on the server, with the session's key, from the path on.
 export const sessionUrlOf = ({ mediaId, session, part }: SessionUrlProps): string => {
   const path = fillPath({
     path: PART_ROUTES[part.kind].server,
@@ -129,10 +129,10 @@ export const sessionUrlOf = ({ mediaId, session, part }: SessionUrlProps): strin
 
 type Named = { part: HlsPart; session: HlsSession }
 
-/** What a playlist URI is read against: the server writes each from the root, on its own host. */
+// What a playlist URI is read against: the server writes each from the root, on its own host.
 const STAND_IN_ORIGIN = 'http://upstream.invalid'
 
-/** A playlist URI from the root, read as a URL; null for one that names a host or is no URL. */
+// A playlist URI from the root, read as a URL; null for one that names a host or is no URL.
 const urlOf = (uri: string): URL | null => {
   try {
     const url = new URL(uri, STAND_IN_ORIGIN)
@@ -144,7 +144,7 @@ const urlOf = (uri: string): URL | null => {
 
 type NamedPartProps = { uri: string; mediaId: number }
 
-/** What a server's playlist URI names: a part of a session of this media, with its key; null for anything else. */
+// What a server's playlist URI names: a part of a session of this media, with its key; null for anything else.
 const namedPartOf = ({ uri, mediaId }: NamedPartProps): Named | null => {
   const url = urlOf(uri)
   const key = url?.searchParams.get(MEDIA_TICKET_PARAM) ?? null
@@ -157,7 +157,7 @@ const namedPartOf = ({ uri, mediaId }: NamedPartProps): Named | null => {
   return { part, session: { id: session, key } }
 }
 
-/** The tags the server's playlists carry (`apps/raven/server/src/hls/playlists.ts`), the only ones passed on. */
+// The tags the server's playlists carry (`apps/raven/server/src/hls/playlists.ts`), the only ones passed on.
 const HLS_TAGS = {
   playlist: '#EXTM3U',
   version: '#EXT-X-VERSION',
@@ -173,7 +173,7 @@ const HLS_TAGS = {
 
 const KNOWN_TAGS: ReadonlySet<string> = new Set(Object.values(HLS_TAGS))
 
-/** What makes a line a tag; any other line starting with `#` is a comment, which mpv ignores. */
+// What makes a line a tag; any other line starting with `#` is a comment, which mpv ignores.
 const TAG_PREFIX = '#EXT'
 const COMMENT_PREFIX = '#'
 
@@ -184,7 +184,7 @@ const COMMENT_PREFIX = '#'
  */
 const MAP_LINE = /^#EXT-X-MAP:URI="([^"]*)"$/u
 
-/** Anything a URI could hide behind, in any case: no tag but the map may carry one. */
+// Anything a URI could hide behind, in any case: no tag but the map may carry one.
 const ANY_URI = /uri/iu
 
 const SUBTITLE_TYPE = /^TYPE=SUBTITLES(?:,|$)/u
@@ -192,7 +192,7 @@ const SUBTITLE_GROUP = /,SUBTITLES="[^"]*"/u
 
 export const REWRITE_OUTCOMES = { rewritten: 'rewritten', refused: 'refused' } as const
 
-/** A playlist as mpv may hold it, and the session it named, if any. */
+// A playlist as mpv may hold it, and the session it named, if any.
 export type RewrittenPlaylist = {
   kind: typeof REWRITE_OUTCOMES.rewritten
   text: string
@@ -201,7 +201,7 @@ export type RewrittenPlaylist = {
 
 type Rewritten = RewrittenPlaylist | { kind: typeof REWRITE_OUTCOMES.refused }
 
-/** What a playlist's line comes to: what mpv reads in its place, if anything. */
+// What a playlist's line comes to: what mpv reads in its place, if anything.
 const LINE_OUTCOMES = {
   kept: 'kept',
   named: 'named',
@@ -210,13 +210,13 @@ const LINE_OUTCOMES = {
 } as const
 
 type LineOutcome =
-  /** The line as mpv reads it, naming nothing. */
+  // The line as mpv reads it, naming nothing.
   | { kind: typeof LINE_OUTCOMES.kept; line: string }
-  /** A line that named a session part, renamed for the relay, and the session it named. */
+  // A line that named a session part, renamed for the relay, and the session it named.
   | { kind: typeof LINE_OUTCOMES.named; line: string; session: HlsSession }
-  /** A line left out: a comment or a subtitle rendition. */
+  // A line left out: a comment or a subtitle rendition.
   | { kind: typeof LINE_OUTCOMES.dropped }
-  /** A line the relay does not pass on, which refuses the whole playlist. */
+  // A line the relay does not pass on, which refuses the whole playlist.
   | { kind: typeof LINE_OUTCOMES.refused }
 
 type RewriteLineProps = { line: string; mediaId: number }
@@ -227,7 +227,7 @@ const REFUSED: LineOutcome = { kind: LINE_OUTCOMES.refused }
 
 type RelayUriProps = RewriteLineProps & { uri: string; written: (relayed: string) => string }
 
-/** A part's URI checked and renamed for the relay, or the refusal of one that is not this media's. */
+// A part's URI checked and renamed for the relay, or the refusal of one that is not this media's.
 const relayUri = ({ uri, mediaId, written }: RelayUriProps): LineOutcome => {
   const named = namedPartOf({ uri, mediaId })
   if (named === null) return REFUSED
@@ -240,7 +240,7 @@ const relayUri = ({ uri, mediaId, written }: RelayUriProps): LineOutcome => {
 
 type RewriteTagProps = RewriteLineProps & { tag: string; attributes: string }
 
-/** A tag line: only the server's own tags pass, and only the map names a URI. */
+// A tag line: only the server's own tags pass, and only the map names a URI.
 const rewriteTag = ({ line, mediaId, tag, attributes }: RewriteTagProps): LineOutcome => {
   if (!KNOWN_TAGS.has(tag)) return REFUSED
   // Text subtitles come as sidecars, so their renditions are left out whatever they hold.
@@ -271,7 +271,7 @@ const rewriteLine = ({ line, mediaId }: RewriteLineProps): LineOutcome => {
   return relayUri({ line, mediaId, uri: line, written: (relayed) => relayed })
 }
 
-/** The line mpv reads for an outcome: none for one left out. */
+// The line mpv reads for an outcome: none for one left out.
 const linesOf = (outcome: LineOutcome): readonly string[] => {
   switch (outcome.kind) {
     case LINE_OUTCOMES.kept:
@@ -289,16 +289,16 @@ const linesOf = (outcome: LineOutcome): readonly string[] => {
 
 type RewritePlaylistProps = { text: string; mediaId: number }
 
-/** Every line ending lavf honours, so no line mpv reads is one the relay did not check. */
+// Every line ending lavf honours, so no line mpv reads is one the relay did not check.
 const LINE_ENDINGS = /\r\n|\r|\n/u
 
-/** Tab, line feed and carriage return: the only control characters a playlist may hold. */
+// Tab, line feed and carriage return: the only control characters a playlist may hold.
 const ALLOWED_CONTROL_CODES: ReadonlySet<number> = new Set([0x09, 0x0a, 0x0d])
 
-/** The first code point past the C0 controls, and DEL. */
+// The first code point past the C0 controls, and DEL.
 const CONTROL_CODES = { printable: 0x20, delete: 0x7f } as const
 
-/** Whether a character is a C0 control other than tab or a line ending, or DEL. */
+// Whether a character is a C0 control other than tab or a line ending, or DEL.
 const isControlCharacter = (character: string): boolean => {
   const code = character.codePointAt(0) ?? 0
   const isC0 = code < CONTROL_CODES.printable && !ALLOWED_CONTROL_CODES.has(code)

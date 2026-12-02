@@ -1,6 +1,6 @@
 import { MATCH_STATES, type MediaItem, THUMBNAIL_STATES } from '@raven/core'
 
-/** A whole server title, as `GET /api/media/:id` answers it, with what a test cares about changed. */
+// A whole server title, as `GET /api/media/:id` answers it, with what a test cares about changed.
 export const mediaItemFor = (overrides: Partial<MediaItem>): MediaItem => ({
   id: 7,
   libraryId: 1,

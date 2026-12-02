@@ -12,18 +12,18 @@ type RouteKeyProps = Pick<RouteMark, 'method' | 'path'>
 
 const routeKey = ({ method, path }: RouteKeyProps): string => `${method} ${path}`
 
-/** Fastify answers a HEAD with its GET route, so a HEAD is counted as the GET is. */
+// Fastify answers a HEAD with its GET route, so a HEAD is counted as the GET is.
 const routeMethodOf = (method: string): string =>
   method === HTTP_METHODS.head ? HTTP_METHODS.get : method
 
 type RateKeyOfProps = {
   request: ClientRequest
   tier: RateTier
-  /** The secret Netlify's proxy signs with, so its visitors are counted by their own addresses. */
+  // The secret Netlify's proxy signs with, so its visitors are counted by their own addresses.
   proxySecret: Uint8Array | null
 }
 
-/** Who a request is counted against in its tier: its client, a Netlify visitor by their own address. */
+// Who a request is counted against in its tier: its client, a Netlify visitor by their own address.
 export const rateKeyOf = async ({
   request,
   tier,
@@ -41,7 +41,7 @@ type LimitRavenRequestsProps = {
   proxySecret: Uint8Array | null
 }
 
-/** The tiers this hook counts: `strict` is `AccountRateGuard`'s, which knows the account. */
+// The tiers this hook counts: `strict` is `AccountRateGuard`'s, which knows the account.
 const HOOK_LIMITS = {
   [RATE_TIERS.standard]: RATE_LIMITS[RATE_TIERS.standard],
   [RATE_TIERS.media]: RATE_LIMITS[RATE_TIERS.media],

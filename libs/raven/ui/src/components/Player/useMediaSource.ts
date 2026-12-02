@@ -16,7 +16,7 @@ import { type Delivery, browserEnvironment, createStreamSession } from '@/lib/st
 
 export const VIDEO_SOURCE_KINDS = { file: 'file', stream: 'stream' } as const
 
-/** What the video plays: the file itself, or a converted stream of a known type. */
+// What the video plays: the file itself, or a converted stream of a known type.
 export type VideoSource =
   | { kind: typeof VIDEO_SOURCE_KINDS.file; url: string }
   | { kind: typeof VIDEO_SOURCE_KINDS.stream; mime: string; url: (start: number) => string }
@@ -25,15 +25,15 @@ type SourceForProps = {
   api: ApiClient
   id: number
   mode: PlaybackMode
-  /** The `0:a:N` track to play, or null for the file's default. */
+  // The `0:a:N` track to play, or null for the file's default.
   audio: number | null
-  /** The size a transcode is asked for; null for the server's settings. */
+  // The size a transcode is asked for; null for the server's settings.
   quality?: StreamQuality | null
-  /** A picture subtitle a transcode burns into the picture, by track id; null for none. */
+  // A picture subtitle a transcode burns into the picture, by track id; null for none.
   burn: string | null
-  /** The converted stream's type; null for direct play, which needs none. */
+  // The converted stream's type; null for direct play, which needs none.
   mime: string | null
-  /** Read for each URL built, so a stream's next request carries the newest ticket. */
+  // Read for each URL built, so a stream's next request carries the newest ticket.
   access: () => MediaAccess | null
 }
 
@@ -55,7 +55,7 @@ export const sourceFor = ({
         url: (start) => api.streamUrl({ id, mode, start, audio, quality, burn, access: access() }),
       }
 
-/** What a media element's error means to the viewer. */
+// What a media element's error means to the viewer.
 export const failureMessage = (error: MediaError | null): string => {
   if (error?.code === MediaError.MEDIA_ERR_NETWORK) return MEDIA_FAILURE_COPY.network
   if (error?.code === MediaError.MEDIA_ERR_DECODE) return MEDIA_FAILURE_COPY.decode
@@ -75,7 +75,7 @@ type SourcePlan = {
 
 type PlanOfProps = { source: HtmlSource; rendition: Rendition; audio: number | null }
 
-/** A library file plays its file or a converted stream; a local file plays itself. */
+// A library file plays its file or a converted stream; a local file plays itself.
 const planOf = ({ source, rendition, audio }: PlanOfProps): SourcePlan => {
   switch (source.kind) {
     case PLAYER_SOURCE_KINDS.server: {
@@ -109,10 +109,10 @@ type UseMediaSourceProps = {
   audio: number | null
   position: RefObject<number>
   playing: RefObject<boolean>
-  /** The browser would not start playing. */
+  // The browser would not start playing.
   onRefused: () => void
   onFailure: (message: string) => void
-  /** Null where nothing listens for a stream the connection cannot keep up with. */
+  // Null where nothing listens for a stream the connection cannot keep up with.
   onSlow: ((delivery: Delivery) => void) | null
 }
 
@@ -147,7 +147,7 @@ export const useMediaSource = ({
     accessRef.current = access
   }, [access])
   const originUrl = access?.origin.url ?? null
-  /*
+  /**
    * The source this render wants, and the one attached. They differ from
    * the commit that picks a new source until the effect swaps it in, and a
    * failure the browser queued for the old one can land in between; it
@@ -184,7 +184,7 @@ export const useMediaSource = ({
     element: HTMLVideoElement
     source: VideoSource
     duration: number | null
-    /** Whether the media comes from an origin that could prove unreachable. */
+    // Whether the media comes from an origin that could prove unreachable.
     isRemote: boolean
   }
 

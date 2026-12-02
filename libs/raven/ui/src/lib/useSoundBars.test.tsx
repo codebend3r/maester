@@ -19,12 +19,12 @@ const Bars = ({ isPlaying }: BarsProps) => {
   )
 }
 
-/** The frames asked for and not yet drawn, run one at a time by `nextFrame`. */
+// The frames asked for and not yet drawn, run one at a time by `nextFrame`.
 const frames: FrameRequestCallback[] = []
 
 const nextFrame = () => act(() => frames.shift()?.(0))
 
-/** A meter that answers `values`, whatever the count, and counts its reads. */
+// A meter that answers `values`, whatever the count, and counts its reads.
 const meterOf = (values: readonly number[]) => {
   const reads: number[] = []
   const levels: SoundLevels = ({ count }) => {

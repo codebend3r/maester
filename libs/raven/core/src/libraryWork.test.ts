@@ -5,7 +5,7 @@ import { library } from '@/test/fixtures'
 
 type Cancelled = { call: string; id: number }
 
-/** The three cancels, each answering the library it was asked about and noting the call. */
+// The three cancels, each answering the library it was asked about and noting the call.
 const cancelsFor = (libraries: readonly Library[]) => {
   const cancelled: Cancelled[] = []
   const answer = ({ call, id }: Cancelled) => {

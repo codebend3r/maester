@@ -55,7 +55,7 @@ const DOWNLOADS_PLACE = {
 
 type PlacesForProps = { isOffline: boolean; hasMusicDownloads: boolean }
 
-/** The places open now: those that need the server while it is in reach, and the downloads of a host that keeps music. */
+// The places open now: those that need the server while it is in reach, and the downloads of a host that keeps music.
 const placesFor = ({ isOffline, hasMusicDownloads }: PlacesForProps): readonly TabTarget[] => [
   ...(isOffline ? [] : [HOME_PLACE, LIBRARY_PLACE, SEARCH_PLACE]),
   ...(hasMusicDownloads ? [DOWNLOADS_PLACE] : []),
@@ -63,7 +63,7 @@ const placesFor = ({ isOffline, hasMusicDownloads }: PlacesForProps): readonly T
 
 type PlaceLinkProps = { place: TabTarget }
 
-/** A place's link in the side menu: its icon and name, marked as current on any of its pages. */
+// A place's link in the side menu: its icon and name, marked as current on any of its pages.
 const PlaceLink = ({ place }: PlaceLinkProps) => {
   const isCurrent = useIsCurrent(place.patterns)
   return (

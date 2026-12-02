@@ -1,6 +1,6 @@
 import { type Library, isScanning, RATINGS_REFRESH_STATES } from '@raven/core'
 
-/** While a scan counts files, so the counts climb live. */
+// While a scan counts files, so the counts climb live.
 export const SCAN_POLL_MS = 1500
 
 /**

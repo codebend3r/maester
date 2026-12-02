@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 
 import { type TopShelf, topShelfKeyOf } from '@/contract'
 
-/** The name `RavenTopShelfModule` registers under. */
+// The name `RavenTopShelfModule` registers under.
 const NATIVE_MODULE = 'RavenTopShelf'
 
 type NativeTopShelfModule = {
@@ -14,13 +14,13 @@ type NativeTopShelfModule = {
   show: (shelf: string) => Promise<void>
 }
 
-/*
+/**
  * Null on Android, which has no Top Shelf and builds no module of this package's. The pod builds
  * for iOS too, where `show` does nothing.
  */
 const native = requireOptionalNativeModule<NativeTopShelfModule>(NATIVE_MODULE)
 
-/** Writes the shelf the home screen shows above the app's tile. */
+// Writes the shelf the home screen shows above the app's tile.
 const showTopShelf = async (shelf: TopShelf): Promise<void> => {
   await native?.show(JSON.stringify(shelf))
 }

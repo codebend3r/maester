@@ -19,7 +19,7 @@ import { SIZES } from '@/theme/appTheme'
 import { themedStyles } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** What the screen reader offers on a track row besides playing it. */
+// What the screen reader offers on a track row besides playing it.
 const TRACK_ACTIONS = [{ name: ROW_ACTIONS.addToPlaylist, label: MUSIC_COPY.addToPlaylist }]
 
 const useStyles = themedStyles((colours) =>
@@ -39,7 +39,7 @@ type TrackRowProps = {
   track: AlbumTrack
   isPlaying: boolean
   onPress: () => void
-  /** Held, or the screen reader's action: adds the track to a playlist. */
+  // Held, or the screen reader's action: adds the track to a playlist.
   onAddToPlaylist: () => void
 }
 
@@ -73,7 +73,7 @@ const TrackRow = ({ track, isPlaying, onPress, onAddToPlaylist }: TrackRowProps)
   )
 }
 
-/** What one Add to playlist sheet is for: a track by its place and title, or the album's whole. */
+// What one Add to playlist sheet is for: a track by its place and title, or the album's whole.
 type AddFromProps = { index: number | null; name: string }
 
 /**

@@ -19,7 +19,7 @@ import { CHIP_COLOURS, type Palette, SIZES, type Sizes } from '@/theme/appTheme'
 import { TV_SIZES } from '@/theme/tvSizes'
 import { themedStyles } from '@/theme/useTheme'
 
-/** Each tier's own fill, as the web's; SD keeps the theme's raised ground. */
+// Each tier's own fill, as the web's; SD keeps the theme's raised ground.
 const TIER_FILLS = {
   [RESOLUTIONS.sd]: null,
   [RESOLUTIONS.p320]: CHIP_COLOURS.p320,
@@ -30,12 +30,12 @@ const TIER_FILLS = {
   [RESOLUTIONS.uhd8k]: CHIP_COLOURS.uhd8k,
 } as const satisfies Record<Resolution, string | null>
 
-/** The codecs with a fill of their own; any other keeps the raised ground, as SD does. */
+// The codecs with a fill of their own; any other keeps the raised ground, as SD does.
 const CODEC_FILLS: Readonly<Record<string, string>> = {
   [codecLabel(VIDEO_CODECS.hevc)]: CHIP_COLOURS.hevc,
 }
 
-/** The ranges with a fill of their own; every other high range wears HDR's. */
+// The ranges with a fill of their own; every other high range wears HDR's.
 const RANGE_FILLS: Readonly<Record<string, string>> = {
   [PICTURE_RANGES.dolbyVisionOnly]: CHIP_COLOURS.dolbyVisionOnly,
   [PICTURE_RANGES.dolbyVisionDualLayer]: CHIP_COLOURS.dolbyVisionDualLayer,
@@ -89,7 +89,7 @@ const useFocusChipStyles = themedStyles((colours) => chipStylesOf({ colours, siz
 
 type ChipProps = { part: FactPart; styles: ChipStyles }
 
-/** One chip: a tier, HEVC or a range filled in its own colour with the dark ink, the rest on the raised ground. */
+// One chip: a tier, HEVC or a range filled in its own colour with the dark ink, the rest on the raised ground.
 const Chip = ({ part, styles }: ChipProps) => {
   const fill = FILLS[part.kind](part.text)
   return (
@@ -115,9 +115,9 @@ const FactChipRow = ({ parts, styles, children }: FactChipRowProps) => (
 )
 
 type FactChipsProps = {
-  /** The chips, as `@raven/core`'s `factParts`, `wordPart` and `pictureParts` read them. */
+  // The chips, as `@raven/core`'s `factParts`, `wordPart` and `pictureParts` read them.
   parts: readonly FactPart[]
-  /** What follows the chips on their line: the words of the same facts. */
+  // What follows the chips on their line: the words of the same facts.
   children?: ReactNode
 }
 
@@ -131,7 +131,7 @@ export const TouchFactChips = ({ parts, children }: FactChipsProps) => (
   </FactChipRow>
 )
 
-/** The same chips on a TV, sized to be read from the sofa. */
+// The same chips on a TV, sized to be read from the sofa.
 export const FocusFactChips = ({ parts, children }: FactChipsProps) => (
   <FactChipRow parts={parts} styles={useFocusChipStyles()}>
     {children}

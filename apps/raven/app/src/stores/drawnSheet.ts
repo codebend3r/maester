@@ -1,19 +1,19 @@
 import { create } from 'zustand'
 
-/** One line of a choice sheet, its `key` unique on the sheet, and what choosing it does. */
+// One line of a choice sheet, its `key` unique on the sheet, and what choosing it does.
 type SheetOption = { key: string; label: string; isDestructive: boolean; onPress: () => void }
 
-/** A list to choose one line from, or Cancel, which chooses nothing. */
+// A list to choose one line from, or Cancel, which chooses nothing.
 export type ChoiceSheet = {
   title: string
-  /** A line under the title: why an action is not offered. */
+  // A line under the title: why an action is not offered.
   message: string | null
   options: readonly SheetOption[]
-  /** Dark over the video, whatever the theme, as the player's own pickers are. */
+  // Dark over the video, whatever the theme, as the player's own pickers are.
   isOverPicture: boolean
 }
 
-/** A field to type a name in, sent by its button or the keyboard's own. */
+// A field to type a name in, sent by its button or the keyboard's own.
 export type PromptSheet = {
   title: string
   initial: string

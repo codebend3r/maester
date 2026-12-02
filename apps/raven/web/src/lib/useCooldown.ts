@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 const COOLDOWN_SECONDS = 60
 const SECOND_MS = 1000
 
-/** Counts down from a minute once started. */
+// Counts down from a minute once started.
 export const useCooldown = () => {
   const [secondsLeft, setSecondsLeft] = useState(0)
   useEffect(() => {

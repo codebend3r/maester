@@ -16,7 +16,7 @@ export const libraryLineOf = ({ settings, itemCount, unmatchedCount }: Library):
     ...(unmatchedCount > 0 ? [LIBRARY_LIST_COPY.notMatched(count.format(unmatchedCount))] : []),
   ].join(LIBRARY_LIST_COPY.separator)
 
-/** How many libraries there are and how many videos they hold between them: "3 libraries · 1,204 videos". */
+// How many libraries there are and how many videos they hold between them: "3 libraries · 1,204 videos".
 export const librariesSummaryOf = (libraries: readonly Library[]): string =>
   [
     plural({ n: libraries.length, ...LIBRARY_LIST_COPY.libraries }),

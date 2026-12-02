@@ -4,7 +4,7 @@ import { pageWithoutLayout } from '@/test/scrolling'
 
 const cleanups: Array<() => void> = []
 
-/** A card in a page with no layout, sitting 5,000 px down it. */
+// A card in a page with no layout, sitting 5,000 px down it.
 const setUp = () => {
   const page = pageWithoutLayout()
   const card = document.createElement('li')

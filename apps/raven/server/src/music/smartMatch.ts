@@ -8,7 +8,7 @@ import { MusicMatchStore } from '@/music/musicMatchStore'
 import { SMART_MATCH_COPY } from '@/music/smartMatchCopy'
 import { Notices } from '@/notifications/notices'
 
-/** The notification each album's outcome makes. */
+// The notification each album's outcome makes.
 const noticeOf = (outcome: AlbumOutcome): NotificationInput => {
   switch (outcome.kind) {
     case ALBUM_OUTCOMES.matched:

@@ -28,40 +28,40 @@ import {
 import { MEDIA_EXTENSIONS, MEDIA_TYPES, type MediaType } from '@/media'
 import { sortParts } from '@/sortFields'
 
-/** Who a library's files are matched by: TMDB for films and shows, MusicBrainz for albums. */
+// Who a library's files are matched by: TMDB for films and shows, MusicBrainz for albums.
 export const MATCH_SOURCES = { tmdb: 'tmdb', musicBrainz: 'musicBrainz' } as const
 
-/** How a type of library is matched: a TMDB type, MusicBrainz, or not at all. */
+// How a type of library is matched: a TMDB type, MusicBrainz, or not at all.
 export type KindMatcher =
   | { by: typeof MATCH_SOURCES.tmdb; type: MatchItemType }
   | { by: typeof MATCH_SOURCES.musicBrainz }
   | null
 
-/** What a type of library can do: the one place each rule about each type lives. */
+// What a type of library can do: the one place each rule about each type lives.
 export type KindRules = {
-  /** What its files are: videos, or audio files. */
+  // What its files are: videos, or audio files.
   media: MediaType
-  /** Whether a new library saves the spot each file was left at. */
+  // Whether a new library saves the spot each file was left at.
   saveProgress: boolean
-  /** What its page lists: files, shows, or albums. */
+  // What its page lists: files, shows, or albums.
   listing: LibraryListing
-  /** How its files are matched: to a TMDB type, to MusicBrainz releases, or never. */
+  // How its files are matched: to a TMDB type, to MusicBrainz releases, or never.
   matcher: KindMatcher
-  /** The search results it prefers, tier by tier: a key of `TIER_SETS`. */
+  // The search results it prefers, tier by tier: a key of `TIER_SETS`.
   prefer: TierSet
-  /** The fields it can sort its videos on, in the order a menu offers them. */
+  // The fields it can sort its videos on, in the order a menu offers them.
   fields: readonly SortFieldName[]
-  /** The layouts it can show. */
+  // The layouts it can show.
   views: readonly LibraryView[]
-  /** What its grouped view can bucket by. */
+  // What its grouped view can bucket by.
   groupings: readonly MediaGroupBy[]
-  /** The layout a new library starts with, and what one it cannot show falls back to. */
+  // The layout a new library starts with, and what one it cannot show falls back to.
   view: LibraryView
-  /** The grouping a new library starts with, and what one it cannot use falls back to. */
+  // The grouping a new library starts with, and what one it cannot use falls back to.
   groupBy: MediaGroupBy
 }
 
-/** Scores come from TMDB, which only matched video libraries read. */
+// Scores come from TMDB, which only matched video libraries read.
 const MATCHED_FIELDS: readonly SortFieldName[] = [SORT_FIELD_NAMES.rating]
 
 /**
@@ -75,13 +75,13 @@ type WithoutProps<T> = { all: readonly T[]; left: readonly T[] }
 const without = <T>({ all, left }: WithoutProps<T>): T[] =>
   all.filter((item) => !left.includes(item))
 
-/** Fields only a show has, which only a TV library sorts on: the day it first aired. */
+// Fields only a show has, which only a TV library sorts on: the day it first aired.
 const SHOW_FIELDS: readonly SortFieldName[] = [SORT_FIELD_NAMES.firstAired]
 
-/** Every field a library of files can sort on, a download's among them. */
+// Every field a library of files can sort on, a download's among them.
 export const FILE_SORT_FIELDS = without({ all: isSortFieldName.values, left: SHOW_FIELDS })
 
-/** A library of movies opens on its posters. */
+// A library of movies opens on its posters.
 const MOVIE_RULES = {
   media: MEDIA_TYPES.video,
   saveProgress: true,
@@ -113,7 +113,7 @@ const SHOW_RULES = {
   groupBy: MEDIA_GROUPINGS.resolution,
 } as const satisfies KindRules
 
-/** A library that is never matched has no scores or match to sort or group by. */
+// A library that is never matched has no scores or match to sort or group by.
 const UNMATCHED_RULES = {
   media: MEDIA_TYPES.video,
   saveProgress: true,
@@ -127,7 +127,7 @@ const UNMATCHED_RULES = {
   groupBy: MEDIA_GROUPINGS.resolution,
 } as const satisfies KindRules
 
-/** A library of audio files has no frame to sort or group by. */
+// A library of audio files has no frame to sort or group by.
 const AUDIO_RULES = {
   media: MEDIA_TYPES.audio,
   saveProgress: true,
@@ -172,7 +172,7 @@ export const KIND_RULES = {
   audiobooks: AUDIO_RULES,
 } as const satisfies Record<LibraryKind, KindRules>
 
-/** How a library of `kind` is matched: by TMDB, by MusicBrainz, or never. */
+// How a library of `kind` is matched: by TMDB, by MusicBrainz, or never.
 export const matcherFor = (kind: LibraryKind): KindMatcher => KIND_RULES[kind].matcher
 
 /**
@@ -185,11 +185,11 @@ export const matchTypeFor = (kind: LibraryKind): MatchItemType | null => {
   return matcher?.by === MATCH_SOURCES.tmdb ? matcher.type : null
 }
 
-/** The tiers a library of `kind` searches TMDB's results in, in order. */
+// The tiers a library of `kind` searches TMDB's results in, in order.
 export const tiersFor = (kind: LibraryKind): readonly CandidateTier[] =>
   TIER_SETS[KIND_RULES[kind].prefer]
 
-/** The results a library of `kind` prefers most, which Fix match lists first. */
+// The results a library of `kind` prefers most, which Fix match lists first.
 export const firstTierFor = (kind: LibraryKind): CandidateTier =>
   TIER_SETS[KIND_RULES[kind].prefer][0]
 
@@ -207,41 +207,41 @@ export const matchesAlike = ({ before, after }: MatchesAlikeProps): boolean =>
   matchTypeFor(before) === matchTypeFor(after) &&
   KIND_RULES[before].prefer === KIND_RULES[after].prefer
 
-/** The extensions a library of `kind` indexes. */
+// The extensions a library of `kind` indexes.
 export const extensionsFor = (kind: LibraryKind): readonly string[] =>
   MEDIA_EXTENSIONS[KIND_RULES[kind].media]
 
-/** The types of library that are matched against TMDB. */
+// The types of library that are matched against TMDB.
 export const MATCHED_KINDS: readonly LibraryKind[] = isLibraryKind.values.filter(
   (kind) => matchTypeFor(kind) != null,
 )
 
-/** What a library of `kind` lists on its page. */
+// What a library of `kind` lists on its page.
 export const listingFor = (kind: LibraryKind): LibraryListing => KIND_RULES[kind].listing
 
-/** Whether the library lists albums: a music library. */
+// Whether the library lists albums: a music library.
 export const listsAlbums = (kind: LibraryKind): boolean =>
   listingFor(kind) === LIBRARY_LISTINGS.albums
 
 type MusicLibraryProps = Pick<Library, 'settings'>
 
-/** Whether a library is a music library, listed by album. */
+// Whether a library is a music library, listed by album.
 export const isMusicLibrary = (library: MusicLibraryProps): boolean =>
   listsAlbums(library.settings.kind)
 
-/** The server's music libraries, in its order. */
+// The server's music libraries, in its order.
 export const musicLibrariesOf = (libraries: readonly Library[]): Library[] =>
   libraries.filter(isMusicLibrary)
 
-/** Whether the library's cards are its shows, with its files no show was found for listed apart. */
+// Whether the library's cards are its shows, with its files no show was found for listed apart.
 export const listsShows = (kind: LibraryKind): boolean =>
   listingFor(kind) === LIBRARY_LISTINGS.shows
 
-/** The fields a library of `kind` can sort on, in the order a menu offers them. */
+// The fields a library of `kind` can sort on, in the order a menu offers them.
 export const sortFieldsFor = (kind: LibraryKind): readonly SortFieldName[] =>
   KIND_RULES[kind].fields
 
-/** Every sort a library of `kind` can list its videos in: each of its fields, each way. */
+// Every sort a library of `kind` can list its videos in: each of its fields, each way.
 export const sortsFor = (kind: LibraryKind): MediaSort[] => sortFieldsFor(kind).flatMap(fieldSorts)
 
 export const viewsFor = (kind: LibraryKind): readonly LibraryView[] => KIND_RULES[kind].views
@@ -249,7 +249,7 @@ export const viewsFor = (kind: LibraryKind): readonly LibraryView[] => KIND_RULE
 export const groupingsFor = (kind: LibraryKind): readonly MediaGroupBy[] =>
   KIND_RULES[kind].groupings
 
-/** What a new library starts with, and what a library made before settings existed has. */
+// What a new library starts with, and what a library made before settings existed has.
 export const DEFAULT_LIBRARY_SETTINGS: LibrarySettings = {
   saveProgress: true,
   inHero: true,
@@ -284,7 +284,7 @@ export const coherentSettings = (settings: LibrarySettings): LibrarySettings => 
   }
 }
 
-/** A library opens in its grid with newest releases first, regardless of saved choices. */
+// A library opens in its grid with newest releases first, regardless of saved choices.
 export const openingSettings = (settings: LibrarySettings): LibrarySettings => ({
   ...settings,
   sort: DEFAULT_LIBRARY_SETTINGS.sort,
@@ -300,7 +300,7 @@ export const withoutView = <T extends { view?: LibraryView }>(choice: T): Omit<T
   return kept
 }
 
-/** What a new library of `kind` starts with. */
+// What a new library of `kind` starts with.
 export const defaultLibrarySettings = (kind: LibraryKind): LibrarySettings => ({
   ...DEFAULT_LIBRARY_SETTINGS,
   kind,
@@ -314,7 +314,7 @@ type WithLibraryKindProps = {
   kind: LibraryKind
 }
 
-/** Settings with the library's type changed, and whatever the new type cannot show swapped for its own. */
+// Settings with the library's type changed, and whatever the new type cannot show swapped for its own.
 export const withLibraryKind = ({ settings, kind }: WithLibraryKindProps): LibrarySettings =>
   coherentSettings({ ...settings, kind })
 
@@ -338,7 +338,7 @@ export const KINDS: Record<LibraryKind, { label: string; icon: LibraryIconName }
   audiobooks: { label: 'Audiobooks', icon: 'audiobook' },
 }
 
-/** What each icon stands for, as Edit library names it. */
+// What each icon stands for, as Edit library names it.
 export const LIBRARY_ICON_LABELS: Record<LibraryIconName, string> = {
   film: 'Movies',
   tv: 'TV shows',
@@ -366,6 +366,6 @@ export const LIBRARY_ICON_LABELS: Record<LibraryIconName, string> = {
   audiobook: 'Audiobooks',
 }
 
-/** The icon a library wears: the one it picked, else its type's, which changes with the type. */
+// The icon a library wears: the one it picked, else its type's, which changes with the type.
 export const libraryIconOf = (settings: Pick<LibrarySettings, 'icon' | 'kind'>): LibraryIconName =>
   settings.icon ?? KINDS[settings.kind].icon

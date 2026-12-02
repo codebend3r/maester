@@ -1,6 +1,6 @@
 import { encode } from 'uqr'
 
-/** A QR code as one SVG path over a square of `size` units, a unit a module, with no quiet zone. */
+// A QR code as one SVG path over a square of `size` units, a unit a module, with no quiet zone.
 export type QrDrawing = { size: number; path: string }
 
 /**

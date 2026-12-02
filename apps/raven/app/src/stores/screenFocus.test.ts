@@ -25,7 +25,7 @@ const BUSBOYS = 'library:1/media:2'
 
 type PhaseOfProps = { screen: string; card: string }
 
-/** Which phase the card is in, or none. */
+// Which phase the card is in, or none.
 const phaseOf = ({ screen, card }: PhaseOfProps) =>
   Object.values(RESTORE_PHASES).find(
     (phase) =>

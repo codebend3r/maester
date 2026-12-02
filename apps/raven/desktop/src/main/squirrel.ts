@@ -20,7 +20,7 @@ const isSquirrelEvent = (value: unknown): value is SquirrelEvent =>
 
 export const SQUIRREL_STEP_KINDS = { launch: 'launch', quit: 'quit', run: 'run' } as const
 
-/** What the app does first: open as usual, quit, or run Squirrel's `Update.exe` and then quit. */
+// What the app does first: open as usual, quit, or run Squirrel's `Update.exe` and then quit.
 export type SquirrelStep =
   | { kind: typeof SQUIRREL_STEP_KINDS.launch }
   | { kind: typeof SQUIRREL_STEP_KINDS.quit }
@@ -33,9 +33,9 @@ type ShortcutFlag = (typeof SHORTCUT_FLAGS)[keyof typeof SHORTCUT_FLAGS]
 
 type SquirrelStepForProps = {
   platform: DesktopPlatform
-  /** The process's argv: Squirrel puts its flag right after the executable. */
+  // The process's argv: Squirrel puts its flag right after the executable.
   argv: readonly string[]
-  /** The running `Raven.exe`, in the version folder beside Squirrel's `Update.exe`. */
+  // The running `Raven.exe`, in the version folder beside Squirrel's `Update.exe`.
   execPath: string
 }
 
@@ -78,7 +78,7 @@ type RunProps = { command: string; args: string[]; done: () => void }
 
 type TakeSquirrelStepProps = {
   step: SquirrelStep
-  /** Starts the command and calls `done` once it ends or fails to start. */
+  // Starts the command and calls `done` once it ends or fails to start.
   run: (props: RunProps) => void
   quit: () => void
 }

@@ -6,7 +6,7 @@ import { WrenIcon } from '@/ui/WrenIcon'
 
 type QueueActionProps = { onPress: () => void }
 
-/** Queue, among an album's or a playlist's actions: adds its tracks after what is queued. */
+// Queue, among an album's or a playlist's actions: adds its tracks after what is queued.
 export function QueueAction({ onPress }: QueueActionProps) {
   const { colors } = useWrenTheme()
   return (

@@ -22,7 +22,7 @@ export const Bezel = ({ bezel }: BezelProps) => (
 
 type HoldLook = { icon: IconName; label: string }
 
-/** What a held finger does on each side of the picture: back on the left, on at speed on the right. */
+// What a held finger does on each side of the picture: back on the left, on at speed on the right.
 export const HOLD_LOOKS = {
   [-1]: { icon: 'rewind', label: PLAYER_ACTIONS_COPY.holdBack(TOUCH_HOLD_RATE) },
   [1]: { icon: 'forward', label: PLAYER_ACTIONS_COPY.holdForward(TOUCH_HOLD_RATE) },

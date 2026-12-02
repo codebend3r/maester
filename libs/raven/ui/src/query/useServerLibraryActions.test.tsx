@@ -25,7 +25,7 @@ type SetUpProps = {
   onAlbumsMerged?: (merged: number) => void
 }
 
-/** The hook for `shown`, library 2 by default, with the libraries list cached. */
+// The hook for `shown`, library 2 by default, with the libraries list cached.
 const setUp = ({ shown = library(), onMarkersQueued, onAlbumsMerged }: SetUpProps = {}) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(queryKeys.libraries, [shown])

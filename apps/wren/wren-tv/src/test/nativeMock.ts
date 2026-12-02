@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals'
 import type * as Native from '@raven/native'
 
-/** The test's client, read as each screen asks for it: `jest.mock` runs before the test's own lines. */
+// The test's client, read as each screen asks for it: `jest.mock` runs before the test's own lines.
 type NativeMockProps = { apiOf: () => unknown }
 
 /**

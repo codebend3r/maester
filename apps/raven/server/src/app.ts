@@ -22,23 +22,23 @@ import type { WatchOptions } from '@/scanner/libraryWatcher'
 type CreateAppProps = {
   config: ServerConfig
   quiet?: boolean
-  /** Stands in for TMDB in tests; left out, metadata calls go to the network. */
+  // Stands in for TMDB in tests; left out, metadata calls go to the network.
   metadataFetch?: MetadataFetch
-  /** Stands in for Claude in tests; left out, AI lookups go to the network. */
+  // Stands in for Claude in tests; left out, AI lookups go to the network.
   aiFetch?: AiFetch
-  /** Shorter waits for the folder watcher in tests. */
+  // Shorter waits for the folder watcher in tests.
   watch?: Partial<WatchOptions>
   authFetch?: AuthFetch
   authKeys?: JWTVerifyGetKey
-  /** Stands in for the web app's reachability function in tests. */
+  // Stands in for the web app's reachability function in tests.
   reachabilityFetch?: ReachabilityFetch
-  /** How often open SSE and media responses check their account again; a minute when left out. */
+  // How often open SSE and media responses check their account again; a minute when left out.
   accessRecheckMs?: number
-  /** How long a membership answer is reused; 5 s when left out. A test that changes an account under a token already used asks for 0. */
+  // How long a membership answer is reused; 5 s when left out. A test that changes an account under a token already used asks for 0.
   membershipTtlMs?: number
-  /** Holds the work on boot until `StartupWork.release`, which `main.ts` calls once listening. */
+  // Holds the work on boot until `StartupWork.release`, which `main.ts` calls once listening.
   shouldHoldStartupWork?: boolean
-  /** The clock the HLS sessions, the account passes and the rate limits run on; the system's when left out. */
+  // The clock the HLS sessions, the account passes and the rate limits run on; the system's when left out.
   clock?: Clock
 }
 
@@ -109,7 +109,7 @@ export const createApp = async ({
     now: () => clock.now(),
     proxySecret: config.remoteAccess.proxySecret,
   })
-  /*
+  /**
    * In Docker the server hands out the built web app too, so it and the API
    * share one port. Only `/api` answers CORS, for the web origins in
    * RAVEN_WEB_ORIGINS. In development Vite serves the app and

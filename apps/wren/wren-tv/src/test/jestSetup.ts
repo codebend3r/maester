@@ -3,7 +3,7 @@ import { configure } from '@testing-library/react-native'
 
 import type * as VideoMock from '@raven/native/testing/video'
 
-/*
+/**
  * A loaded CI runner can spend seconds on a file's first render while jest compiles what the
  * screen imports, past the library's one second wait.
  */
@@ -14,7 +14,7 @@ globalThis.fetch = async () => {
   throw new TypeError('Network request failed')
 }
 
-/*
+/**
  * `WrenTvRoot` mounts the music host on every screen, and jest has no native player: the
  * stand-in draws nothing and keeps the props a test fires the player's events through.
  */

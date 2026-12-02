@@ -24,12 +24,12 @@ const useStyles = themedStyles(({ colors }) => ({
   notice: { ...TYPE.body, color: colors.text2 },
 }))
 
-/** What each step's form is handed: the flow that runs it, and where a finished one goes. */
+// What each step's form is handed: the flow that runs it, and where a finished one goes.
 type StepFormProps = { flow: SignInFlow; onDone: () => void }
 
 type AlertBannerProps = { text: string }
 
-/** Why the last submit failed, over the button, read out as it changes. */
+// Why the last submit failed, over the button, read out as it changes.
 function AlertBanner({ text }: AlertBannerProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()
@@ -107,7 +107,7 @@ function AccountForm({ flow }: StepFormProps) {
   )
 }
 
-/** A server without media tickets, said before the tabs. */
+// A server without media tickets, said before the tabs.
 function TicketsOffForm({ onDone }: StepFormProps) {
   const styles = useStyles()
   return (
@@ -126,7 +126,7 @@ function TicketsOffForm({ onDone }: StepFormProps) {
   )
 }
 
-/** The form each step of sign-in draws. */
+// The form each step of sign-in draws.
 export const SIGN_IN_VIEWS = {
   [SIGN_IN_STEPS.account]: AccountForm,
   [SIGN_IN_STEPS.ticketsOff]: TicketsOffForm,

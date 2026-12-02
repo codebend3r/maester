@@ -28,7 +28,7 @@ import { STILL_CLOCK } from '@/test/clock'
 import { copyOf } from '@/test/videoPlans'
 
 const RECHECK_MS = 60_000
-/** Longer than one recheck, so a test sees a recheck pass before the token runs out. */
+// Longer than one recheck, so a test sees a recheck pass before the token runs out.
 const TOKEN_SECONDS = 90
 const TOKEN_MS = TOKEN_SECONDS * 1000
 const START = new Date('2026-10-19T12:00:00.000Z')
@@ -55,7 +55,7 @@ const setup = async () => {
 
   const signIn = async ({ expiresIn = TOKEN_SECONDS }: SignInProps = {}) =>
     sessions.authenticate({ token: await fixture.mint({ id: AUTH_TEST_IDS.friend, expiresIn }) })
-  /** A request the account gate bound to the friend's session, and what its recheck saw. */
+  // A request the account gate bound to the friend's session, and what its recheck saw.
   const watch = async () => {
     const request = {}
     const session = await signIn()
@@ -277,7 +277,7 @@ describe('an HLS session opened with an account ticket', () => {
     audio: null,
     video: copyOf(),
   }
-  /** Each test's sessions and data folder, let go once it is done. */
+  // Each test's sessions and data folder, let go once it is done.
   const made: { sessions: HlsSessions[]; dirs: string[] } = { sessions: [], dirs: [] }
 
   afterEach(async () => {
@@ -287,7 +287,7 @@ describe('an HLS session opened with an account ticket', () => {
     made.dirs = []
   })
 
-  /** A session minted as the master does for the friend's ticket, and whether its capability still opens it. */
+  // A session minted as the master does for the friend's ticket, and whether its capability still opens it.
   const minted = async () => {
     const env = await setup()
     const dataDir = await mkdtemp(join(tmpdir(), 'raven-rechecks-hls-'))
@@ -352,7 +352,7 @@ describe("a direct file's pass, held by the account ticket that opened it", () =
   const TICKET = 'account.0123456789abcdefghijklmnopqrstuvwxyzABCDEFG'
   const MEDIA = 1
 
-  /** A pass held as the friend's ticket's first `file` request holds it, and whether it still opens the file. */
+  // A pass held as the friend's ticket's first `file` request holds it, and whether it still opens the file.
   const held = async () => {
     const env = await setup()
     // Only the account's rechecks end it here: its deadline never comes.

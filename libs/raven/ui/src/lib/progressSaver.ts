@@ -1,14 +1,14 @@
 import type { ProgressReport } from '@raven/core'
 
-/** How long to wait before each retry of a save that did not land: about half a minute in all. */
+// How long to wait before each retry of a save that did not land: about half a minute in all.
 export const SAVE_RETRY_MS = [1_000, 2_000, 4_000, 8_000, 16_000] as const
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 export type ProgressSaver = {
-  /** Asks for `report` to reach the server; a newer report replaces one not yet sent. */
+  // Asks for `report` to reach the server; a newer report replaces one not yet sent.
   save: (report: ProgressReport) => void
-  /** Settles once every position asked for has been sent or given up on; it never rejects. */
+  // Settles once every position asked for has been sent or given up on; it never rejects.
   settled: () => Promise<void>
 }
 

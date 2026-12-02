@@ -7,7 +7,7 @@ import { hitSlopOf, pressedStyleOf } from '@/ui/press'
 // A segment is shorter than a finger, so it answers above and below its edges.
 const SEGMENT_SLOP = { top: hitSlopOf(SIZE.segment), bottom: hitSlopOf(SIZE.segment) } as const
 
-/** One choice of a control or a chip row: what it stands for and what it says. */
+// One choice of a control or a chip row: what it stands for and what it says.
 export type Choice<K extends string | number> = { key: K; label: string }
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
@@ -35,7 +35,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 }))
 
 type SegmentedControlProps<K extends string | number> = {
-  /** What the control sets, said aloud before its choices. */
+  // What the control sets, said aloud before its choices.
   label: string
   choices: readonly Choice<K>[]
   selected: K

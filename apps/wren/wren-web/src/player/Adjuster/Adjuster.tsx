@@ -4,14 +4,14 @@ import styles from '@/player/Adjuster/Adjuster.module.scss'
 
 type AdjusterProps = {
   label: string
-  /** Where it stands, from 0 to `max`. */
+  // Where it stands, from 0 to `max`.
   value: number
   max: number
-  /** How far an arrow key moves it. */
+  // How far an arrow key moves it.
   step: number
-  /** What it is said to stand at: "1:02 of 4:44", "80%". */
+  // What it is said to stand at: "1:02 of 4:44", "80%".
   valueText: (value: number) => string
-  /** Called once, as the pointer lets go or a key lands, with where it was left. */
+  // Called once, as the pointer lets go or a key lands, with where it was left.
   onChange: (value: number) => void
 }
 

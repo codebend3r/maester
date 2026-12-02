@@ -1,6 +1,6 @@
 import type { AUDIO_PLAYER_EVENTS, AudioPlayerEvent } from '@raven/audio/contract'
 
-/** What CarPlay or Android Auto asked for: a list to browse, or a node to play. */
+// What CarPlay or Android Auto asked for: a list to browse, or a node to play.
 export type BrowseRequest = Extract<AudioPlayerEvent, { type: typeof AUDIO_PLAYER_EVENTS.browse }>
 export type PlayRequest = Extract<
   AudioPlayerEvent,

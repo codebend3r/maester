@@ -7,5 +7,5 @@ export const API_ORIGIN = import.meta.env.VITE_API_ORIGIN ?? ''
 
 const IS_API_PROXIED = API_ORIGIN !== ''
 
-/** The server this page's media comes from: the proxied origin, else this page's own. */
+// The server this page's media comes from: the proxied origin, else this page's own.
 export const serverOrigin = (): string => (IS_API_PROXIED ? API_ORIGIN : window.location.origin)

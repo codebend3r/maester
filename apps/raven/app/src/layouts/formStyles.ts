@@ -6,7 +6,7 @@ import { OPACITIES, type Palette, SIZES, type Sizes } from '@/theme/appTheme'
 import { TV_SIZES } from '@/theme/tvSizes'
 import { themedStyles } from '@/theme/useTheme'
 
-/** How many times the largest heading size the form's "Raven" stands, and its line's share of it. */
+// How many times the largest heading size the form's "Raven" stands, and its line's share of it.
 const WORDMARK_SCALE = 2.5
 const WORDMARK_LINE = 1.1
 
@@ -81,17 +81,17 @@ const formStylesFor = ({ sizes, colours }: FormStylesForProps) =>
 
 export type FormStyles = ReturnType<typeof formStylesFor>
 
-/** The form under the thumb, at the shared scale, in the theme worn now. */
+// The form under the thumb, at the shared scale, in the theme worn now.
 export const useTouchFormStyles: () => FormStyles = themedStyles((colours) =>
   formStylesFor({ sizes: SIZES, colours }),
 )
 
-/** The form on a TV, sized to its screen, in the theme worn now. */
+// The form on a TV, sized to its screen, in the theme worn now.
 export const useTvFormStyles: () => FormStyles = themedStyles((colours) =>
   formStylesFor({ sizes: TV_SIZES, colours }),
 )
 
-/** Each tone's fill, edge and label, as the web's `.primary`, `.quiet` and `.ghost` paint them. */
+// Each tone's fill, edge and label, as the web's `.primary`, `.quiet` and `.ghost` paint them.
 export const useToneStyles = themedStyles(
   (colours) =>
     ({

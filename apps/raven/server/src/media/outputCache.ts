@@ -9,7 +9,7 @@ import { removeFiles } from '@/fileSweep'
 
 const SWEEP_MS = 6 * 60 * 60 * 1000
 
-/** A dot-file older than this was left by a run the server never finished, such as one cut by a restart. */
+// A dot-file older than this was left by a run the server never finished, such as one cut by a restart.
 const ABANDONED_MS = 24 * 60 * 60 * 1000
 
 const MEDIA_FOLDER = /^\d+$/
@@ -17,13 +17,13 @@ const MEDIA_FOLDER = /^\d+$/
 type Cached = { path: string; size: number; servedAt: number }
 
 type CreateOutputCacheProps = {
-  /** The folder every media's folder of outputs goes in; made when missing. */
+  // The folder every media's folder of outputs goes in; made when missing.
   root: string
-  /** The bytes the outputs may take, past which the least recently served go. */
+  // The bytes the outputs may take, past which the least recently served go.
   cap: number
-  /** The folder of a media no longer indexed goes at the sweep. */
+  // The folder of a media no longer indexed goes at the sweep.
   index: Pick<MediaIndex, 'fileOf'>
-  /** What the outputs are called when a sweep fails: "the transcodes". */
+  // What the outputs are called when a sweep fails: "the transcodes".
   what: string
   logger: Pick<Logger, 'warn'>
 }
@@ -31,17 +31,17 @@ type CreateOutputCacheProps = {
 type OutputCachePathOfProps = { mediaId: number; name: string }
 
 type OutputCacheWriteProps = {
-  /** The finished file, in its media's folder under the root. */
+  // The finished file, in its media's folder under the root.
   target: string
-  /** What every file made of the same version of the media starts with; the other versions go once this one lands. */
+  // What every file made of the same version of the media starts with; the other versions go once this one lands.
   version: string
   extension: string
-  /** Fills the hidden temporary file given, which becomes `target` once it resolves and goes when it rejects. */
+  // Fills the hidden temporary file given, which becomes `target` once it resolves and goes when it rejects.
   run: (temp: string) => Promise<void>
 }
 
 type OutputCacheSweepProps = {
-  /** Bytes an output about to be made needs inside the cap. */
+  // Bytes an output about to be made needs inside the cap.
   reserve?: number
 }
 
@@ -56,21 +56,21 @@ type OutputCacheKeptProps = { dir: string; now: number }
  */
 export type OutputCache = {
   readonly root: string
-  /** `<root>/<mediaId>/<name>`. */
+  // `<root>/<mediaId>/<name>`.
   pathOf: (props: OutputCachePathOfProps) => string
-  /** Writes `target` through a temporary beside it, then removes the folder's other versions that are not held. */
+  // Writes `target` through a temporary beside it, then removes the folder's other versions that are not held.
   write: (props: OutputCacheWriteProps) => Promise<void>
-  /** Marks the file served now, the order the sweep evicts in. Its mtime stays: the name holds the version. */
+  // Marks the file served now, the order the sweep evicts in. Its mtime stays: the name holds the version.
   touch: (path: string) => Promise<void>
-  /** Keeps the file from eviction, for a response sending it, until the release returned is called. */
+  // Keeps the file from eviction, for a response sending it, until the release returned is called.
   hold: (path: string) => () => void
   sweep: (props?: OutputCacheSweepProps) => Promise<void>
-  /** Sweeps now and every six hours, until `stop`. */
+  // Sweeps now and every six hours, until `stop`.
   start: () => void
   stop: () => void
 }
 
-/** The finished files in one media's folder, after removing the dot-files runs abandoned. */
+// The finished files in one media's folder, after removing the dot-files runs abandoned.
 const kept = async ({ dir, now }: OutputCacheKeptProps): Promise<Cached[]> => {
   const names = await readdir(dir).catch((): string[] => [])
   const files = await Promise.all(

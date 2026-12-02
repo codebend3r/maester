@@ -24,7 +24,7 @@ type PlaylistRow = {
 const VISIBLE = `p.id IN (SELECT id FROM playlists WHERE account_id = @account
                           UNION ALL SELECT id FROM playlists WHERE is_shared = 1)`
 
-/** A playlist the account may read, its tracks counted and timed, those in a hidden library left out. */
+// A playlist the account may read, its tracks counted and timed, those in a hidden library left out.
 const SELECT_PLAYLISTS = `SELECT p.id, p.name, p.created_at, p.updated_at, p.is_shared,
                                  p.account_id = @account AS is_own,
                                  COUNT(m.id) AS track_count, COALESCE(SUM(m.duration), 0) AS duration
@@ -34,12 +34,12 @@ const SELECT_PLAYLISTS = `SELECT p.id, p.name, p.created_at, p.updated_at, p.is_
                                  AND m.library_id NOT IN (SELECT value FROM json_each(@hidden))
                            WHERE ${VISIBLE}`
 
-/** Which of a playlist's tracks a read takes: those the caller sees, or those in its hidden libraries. */
+// Which of a playlist's tracks a read takes: those the caller sees, or those in its hidden libraries.
 const ENTRY_SCOPES = { shown: 'NOT IN', hidden: 'IN' } as const
 
 type EntryScope = (typeof ENTRY_SCOPES)[keyof typeof ENTRY_SCOPES]
 
-/** A readable playlist's tracks in order, in or out of `@hidden`'s libraries as `scope` says. */
+// A readable playlist's tracks in order, in or out of `@hidden`'s libraries as `scope` says.
 const selectEntries = (scope: EntryScope): string =>
   `SELECT pt.media_id FROM playlist_tracks pt
      JOIN playlists p ON p.id = pt.playlist_id AND ${VISIBLE}
@@ -107,7 +107,7 @@ export class Playlists {
     return this.database.db
   }
 
-  /** The account's playlists and every account's shared ones, most recently changed first. */
+  // The account's playlists and every account's shared ones, most recently changed first.
   list({ account, hidden }: PlaylistsListProps): PlaylistSummary[] {
     return this.db
       .prepare<{ account: AccountKey; hidden: string }, PlaylistRow>(
@@ -126,7 +126,7 @@ export class Playlists {
       .map((row) => row.media_id)
   }
 
-  /** A playlist the account may read, with its tracks in order, or null when it may read no such playlist. */
+  // A playlist the account may read, with its tracks in order, or null when it may read no such playlist.
   get({ id, account, hidden }: PlaylistsGetProps): PlaylistDetails | null {
     const row = this.db
       .prepare<{ id: number; account: AccountKey; hidden: string }, PlaylistRow>(
@@ -142,7 +142,7 @@ export class Playlists {
     }
   }
 
-  /** Makes an empty playlist for the account; its id. */
+  // Makes an empty playlist for the account; its id.
   create({ name, account }: PlaylistsCreateProps): number {
     const at = new Date().toISOString()
     const inserted = this.db
@@ -154,7 +154,7 @@ export class Playlists {
     return Number(inserted.lastInsertRowid)
   }
 
-  /** Renames the account's playlist; false when it has no such playlist. */
+  // Renames the account's playlist; false when it has no such playlist.
   rename({ id, name, account }: PlaylistsRenameProps): boolean {
     return (
       this.db
@@ -165,7 +165,7 @@ export class Playlists {
     )
   }
 
-  /** Deletes the account's playlist and its order; false when it has no such playlist. */
+  // Deletes the account's playlist and its order; false when it has no such playlist.
   remove({ id, account }: PlaylistsRemoveProps): boolean {
     return (
       this.db
@@ -174,7 +174,7 @@ export class Playlists {
     )
   }
 
-  /** Shares the account's playlist with every account, or stops; false when it has no such playlist. */
+  // Shares the account's playlist with every account, or stops; false when it has no such playlist.
   share({ id, isShared, account }: PlaylistsShareProps): boolean {
     return (
       this.db
@@ -205,7 +205,7 @@ export class Playlists {
     })()
   }
 
-  /** Marks the account's playlist changed now; false when it has no such playlist. */
+  // Marks the account's playlist changed now; false when it has no such playlist.
   private touch({ id, account }: PlaylistsTouchProps): boolean {
     return (
       this.db
@@ -214,7 +214,7 @@ export class Playlists {
     )
   }
 
-  /** Writes `mediaIds` from position `from` on, into the account's playlist `id`. */
+  // Writes `mediaIds` from position `from` on, into the account's playlist `id`.
   private insert({ id, mediaIds, from, account }: PlaylistsInsertProps): void {
     const insert = this.db.prepare<{
       id: number
@@ -249,7 +249,7 @@ export class Playlists {
     })()
   }
 
-  /** Adds `mediaIds` at the end of the playlist; false when the account has no such playlist. */
+  // Adds `mediaIds` at the end of the playlist; false when the account has no such playlist.
   append({ id, mediaIds, account }: PlaylistsAppendProps): boolean {
     return this.db.transaction(() => {
       if (!this.touch({ id, account })) return false

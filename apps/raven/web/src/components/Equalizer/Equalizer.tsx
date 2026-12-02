@@ -8,7 +8,7 @@ import {
 import { useRef } from 'react'
 import styles from '@/components/Equalizer/Equalizer.module.scss'
 
-/** One bar a band of the sound, the lowest first. */
+// One bar a band of the sound, the lowest first.
 const BARS = [0, 1, 2, 3, 4] as const
 
 const SIZE_CLASSES = {
@@ -18,7 +18,7 @@ const SIZE_CLASSES = {
 } as const satisfies Record<EqualizerSize, string | undefined>
 
 type EqualizerProps = {
-  /** Whether the song plays: the bars follow the sound while it does and hold while it is paused. */
+  // Whether the song plays: the bars follow the sound while it does and hold while it is paused.
   isPlaying: boolean
   size?: EqualizerSize
 }

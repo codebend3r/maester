@@ -90,7 +90,7 @@ type AlbumReadyProps = ServerAlbumViewProps
 const AlbumReady = ({ page, session }: AlbumReadyProps) =>
   page.state === ROUTE_STATES.ready && <AlbumPage details={page.data} session={session} />
 
-/** What the page draws in each state its read is in. */
+// What the page draws in each state its read is in.
 const SERVER_ALBUM_VIEWS = {
   [ROUTE_STATES.missing]: RouteMissing,
   [ROUTE_STATES.error]: RouteError,
@@ -109,7 +109,7 @@ const ServerAlbum = ({ session, id }: ServerAlbumProps) => {
   return <PageView copy={ALBUM_COPY} onBack={back} page={page} session={session} />
 }
 
-/** `/album/[id]`: the cover, the artists and the facts, Play and Shuffle, and the tracks by disc. */
+// `/album/[id]`: the cover, the artists and the facts, Play and Shuffle, and the tracks by disc.
 export const Album = () => {
   const session = useAppQueries()
   const params = useLocalSearchParams()

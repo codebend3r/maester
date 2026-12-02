@@ -17,11 +17,11 @@ import styles from '@/components/AddToPlaylist/AddToPlaylist.module.scss'
 const NO_PLAYLISTS: readonly PlaylistSummary[] = []
 
 type AddToPlaylistProps = {
-  /** What is added, read once a playlist is picked: a track, or an album's tracks. */
+  // What is added, read once a playlist is picked: a track, or an album's tracks.
   tracksOf: () => Promise<readonly Track[]>
-  /** What is added, by name, for the empty message: "Create one and Chandelier goes straight in." */
+  // What is added, by name, for the empty message: "Create one and Chandelier goes straight in."
   name: string
-  /** Closes the sheet once a playlist is picked. */
+  // Closes the sheet once a playlist is picked.
   onDone: () => void
 }
 
@@ -30,7 +30,7 @@ type PlaylistRowProps = {
   onAdd: (playlist: PickedPlaylist) => void
 }
 
-/** One of the listener's playlists: its art, its name and how many songs it holds. */
+// One of the listener's playlists: its art, its name and how many songs it holds.
 function PlaylistRow({ playlist, onAdd }: PlaylistRowProps) {
   const count = countsLineOf({ songs: playlist.trackCount })
   return (

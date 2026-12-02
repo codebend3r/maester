@@ -21,11 +21,11 @@ type WithinProps = {
   areaLength: number
 }
 
-/** Moves a span that fits in the area so it lies wholly inside it. */
+// Moves a span that fits in the area so it lies wholly inside it.
 const within = ({ start, length, area, areaLength }: WithinProps): number =>
   Math.min(Math.max(start, area), area + areaLength - length)
 
-/*
+/**
  * The room the default size leaves around it on a screen smaller than it. Windows reads a
  * transparent window that fills the work area as maximized, so the first window never does.
  */
@@ -48,12 +48,12 @@ type PlaceWindowProps = {
   primary: { workArea: Rect }
 }
 
-/** The window opens where it closed, or centred on the main display if that display is gone. */
+// The window opens where it closed, or centred on the main display if that display is gone.
 export const placeWindow = ({ saved, displays, primary }: PlaceWindowProps): Rect => {
   if (saved === null) return centred(primary.workArea)
   const display = displays.find(({ id }) => id === saved.displayId)
   if (display === undefined) return centred(primary.workArea)
-  /*
+  /**
    * Checked after clamping: a window wider than its display shrinks from the right, so
    * the clamped rect, not the saved one, is what has to stay on screen.
    */

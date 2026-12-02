@@ -10,10 +10,10 @@ import {
 } from '@raven/wren'
 import { type CollectionKind, WREN_ROUTES, collectionPath } from '@/routes'
 
-/** One place the tab bar, the sidebar or Library opens: its name, its drawing and its address. */
+// One place the tab bar, the sidebar or Library opens: its name, its drawing and its address.
 export type Place = { label: string; icon: WrenIconName; path: string }
 
-/** The four tabs, as the tab bar and the sidebar both name and draw them. */
+// The four tabs, as the tab bar and the sidebar both name and draw them.
 export const TAB_PLACES = {
   home: { label: HOME_COPY.title, icon: WREN_ICONS.home, path: WREN_ROUTES.home },
   library: { label: LIBRARY_PAGE_COPY.title, icon: WREN_ICONS.library, path: WREN_ROUTES.library },
@@ -21,7 +21,7 @@ export const TAB_PLACES = {
   settings: { label: SETTINGS_COPY.title, icon: WREN_ICONS.settings, path: WREN_ROUTES.settings },
 } as const satisfies Record<string, Place>
 
-/** The four tabs, in the bar's order. */
+// The four tabs, in the bar's order.
 export const TABS = [
   TAB_PLACES.home,
   TAB_PLACES.library,
@@ -29,7 +29,7 @@ export const TABS = [
   TAB_PLACES.settings,
 ] as const satisfies readonly Place[]
 
-/** One of Library's categories as a place: its kind beside its name, drawing and address. */
+// One of Library's categories as a place: its kind beside its name, drawing and address.
 type LibraryPlace = Place & { kind: CollectionKind }
 
 /**

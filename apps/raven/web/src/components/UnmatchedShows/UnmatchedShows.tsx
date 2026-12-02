@@ -100,13 +100,13 @@ const UnmatchedShowEntry = ({ group, renderFiles, suggestionOf }: UnmatchedShowE
   )
 }
 
-/** A listing the AI lookup has nothing for. */
+// A listing the AI lookup has nothing for.
 const NO_SUGGESTION = (): AiSuggestion | null => null
 
 type UnmatchedShowsProps = {
   files: MediaItem[]
   renderFiles: (files: MediaItem[]) => ReactNode
-  /** What the AI lookup suggests for a file's show folder; none unless given. */
+  // What the AI lookup suggests for a file's show folder; none unless given.
   suggestionOf?: (file: MediaItem) => AiSuggestion | null
 }
 

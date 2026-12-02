@@ -21,7 +21,7 @@ const account = TEST_ACCOUNTS.b
 
 type StoresProps = { database: DatabaseService }
 
-/** The per-account music stores over `database`, wired as the app wires them. */
+// The per-account music stores over `database`, wired as the app wires them.
 const stores = ({ database }: StoresProps) => {
   const music = new MusicRepository(database, pictureVersionsOf(database))
   const similar = new SimilarArtists(
@@ -99,7 +99,7 @@ const ACCOUNT_STATEMENTS = {
     }),
 } as const satisfies Record<string, Read>
 
-/** A step over the per-account music tables, by name or the playlists' alias. */
+// A step over the per-account music tables, by name or the playlists' alias.
 const ACCOUNT_STEP = /^[A-Z-]+ (p|playlists|album_favourites|artist_favourites|pl|plays)\b/
 
 /**
@@ -109,13 +109,13 @@ const ACCOUNT_STEP = /^[A-Z-]+ (p|playlists|album_favourites|artist_favourites|p
 const BY_ACCOUNT =
   /^SEARCH (p|playlists|album_favourites|artist_favourites) USING (PRIMARY KEY|(COVERING )?INDEX \w+|INTEGER PRIMARY KEY) \((account_id=\?|rowid=\?)|^SEARCH pl USING (COVERING )?INDEX plays_account \(account_id=\?|^SEARCH playlists USING COVERING INDEX playlists_shared \(is_shared=\?\)$/
 
-/** A step over a playlist's tracks, which are read by their playlist's key alone. */
+// A step over a playlist's tracks, which are read by their playlist's key alone.
 const ORDER_STEP = /^[A-Z-]+ (pt|playlist_tracks)\b/
 
 const ORDER_BY_KEY =
   /^SEARCH (pt|playlist_tracks) USING (COVERING )?(PRIMARY KEY|INDEX \w+) \(playlist_id=\?/
 
-/** A cascade's step over a per-account music table, found by the index kept for it. */
+// A cascade's step over a per-account music table, found by the index kept for it.
 const CASCADE_STEP = /^[A-Z-]+ (playlist_tracks|album_favourites|artist_favourites)\b/
 
 const CASCADE_BY_INDEX =
@@ -174,7 +174,7 @@ describe.each([
 
   afterEach(() => database.close())
 
-  /** Every step SQLite took for `read`. */
+  // Every step SQLite took for `read`.
   const stepsOf = async (read: Read) => {
     const traced = tracedDatabase(database.get())
     try {

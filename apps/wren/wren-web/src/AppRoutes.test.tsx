@@ -16,19 +16,19 @@ import { renderWithProviders, signedIn, signedOut } from '@/test/render'
 
 const title = (name: string | RegExp) => screen.findByRole('heading', { level: 1, name })
 
-/** Home's title is its greeting, whichever the hour gives. */
+// Home's title is its greeting, whichever the hour gives.
 const HOME_GREETING = new RegExp(`^(${Object.values(HOME_COPY.greeting).join('|')})$`)
 
 type RenderAtProps = { route: string }
 
-/** The app at `route` on a server with accounts on and nobody signed in. */
+// The app at `route` on a server with accounts on and nobody signed in.
 const renderSignedOut = ({ route }: RenderAtProps) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   signedOut({ client })
   return renderWithProviders({ ui: <AppRoutes />, route, authConfig: null, client })
 }
 
-/** The app at `route` on a server with accounts on and the listener signed in. */
+// The app at `route` on a server with accounts on and the listener signed in.
 const renderSignedIn = ({ route }: RenderAtProps) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   signedIn({ client })

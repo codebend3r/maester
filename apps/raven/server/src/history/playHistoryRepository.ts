@@ -18,12 +18,12 @@ import { TRACK_ARTISTS } from '@/music/musicSql'
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 import type { ListenerScope } from '@/music/listenerScope'
 
-/** A first page reads from past the newest entry. */
+// A first page reads from past the newest entry.
 const NEWEST = Number.MAX_SAFE_INTEGER
 
 type PlayHistoryKind = (typeof PLAY_HISTORY_KINDS)[keyof typeof PLAY_HISTORY_KINDS]
 
-/** The kind of entry each choice of `show` keeps; null keeps every kind. */
+// The kind of entry each choice of `show` keeps; null keeps every kind.
 const SHOW_KINDS = {
   [PLAY_HISTORY_SHOWS.all]: null,
   [PLAY_HISTORY_SHOWS.video]: PLAY_HISTORY_KINDS.video,
@@ -48,7 +48,7 @@ type HistoryRow = {
   album_id: number | null
   album_title: string | null
   album_tracks: number | null
-  /** The track's artists as a JSON list of `{ id, name }`, in credit order. */
+  // The track's artists as a JSON list of `{ id, name }`, in credit order.
   artists: string
 }
 
@@ -67,7 +67,7 @@ const COLUMNS = `
 
 type PlayedVideoProps = { media: MediaItem | undefined; title: string }
 
-/** What a video was, by its match: an episode of its show, a movie, or the file's own title. */
+// What a video was, by its match: an episode of its show, a movie, or the file's own title.
 const playedVideo = ({ media, title }: PlayedVideoProps): Played => {
   const item = media?.item ?? null
   const show = item?.show ?? null
@@ -95,7 +95,7 @@ const playedVideo = ({ media, title }: PlayedVideoProps): Played => {
 
 type PlayedOfProps = { row: HistoryRow; media: MediaItem | undefined }
 
-/** A listen reads as its track; one whose track has since lost its album reads as its file, as a video does. */
+// A listen reads as its track; one whose track has since lost its album reads as its file, as a video does.
 const playedOf = ({ row, media }: PlayedOfProps): Played => {
   if (row.kind === PLAY_HISTORY_KINDS.video || row.album_id === null || row.track_title === null) {
     return playedVideo({ media, title: row.file_title })
@@ -115,13 +115,13 @@ const playedOf = ({ row, media }: PlayedOfProps): Played => {
 }
 
 type PlayHistoryRepositoryPageProps = {
-  /** Whose history: one account's, or null for everyone's. */
+  // Whose history: one account's, or null for everyone's.
   whose: AccountKey | null
-  /** The `next` a page before this one answered; null for the newest page. */
+  // The `next` a page before this one answered; null for the newest page.
   before: number | null
   show: PlayHistoryShow
   limit: number
-  /** Who reads, for the files' facts, and the libraries whose entries they may not see. */
+  // Who reads, for the files' facts, and the libraries whose entries they may not see.
   scope: ListenerScope
 }
 
@@ -163,7 +163,7 @@ export class PlayHistoryRepository {
     return this.database.db
   }
 
-  /** One page of `whose` history, newest first, and the cursor of the page after it. */
+  // One page of `whose` history, newest first, and the cursor of the page after it.
   page({ whose, before, show, limit, scope }: PlayHistoryRepositoryPageProps): PlayHistoryPage {
     const kind = SHOW_KINDS[show]
     const conditions = [
@@ -213,7 +213,7 @@ export class PlayHistoryRepository {
     return { entries, next }
   }
 
-  /** A track started playing: a new entry for it, numbered; null when `mediaId` is no track. */
+  // A track started playing: a new entry for it, numbered; null when `mediaId` is no track.
   startListen({
     account,
     mediaId,
@@ -230,7 +230,7 @@ export class PlayHistoryRepository {
     return made.changes > 0 ? Number(made.lastInsertRowid) : null
   }
 
-  /** A listen got to `position`; false when the account started no such listen. */
+  // A listen got to `position`; false when the account started no such listen.
   reportListen({
     account,
     id,

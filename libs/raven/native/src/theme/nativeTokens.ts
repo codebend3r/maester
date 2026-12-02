@@ -1,4 +1,4 @@
-/** React Native's lengths are points, which the web's rem is sixteen of. */
+// React Native's lengths are points, which the web's rem is sixteen of.
 const POINTS_PER_REM = 16
 
 const REM = /^(-?\d*\.?\d+)rem$/
@@ -7,7 +7,7 @@ const NUMBER = /^-?\d*\.?\d+$/
 const HEX_COLOUR = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i
 const TRANSLUCENT_RGB = /^rgb\((\d{1,3}) (\d{1,3}) (\d{1,3}) \/ (\d*\.?\d+)%\)$/
 
-/** A colour as React Native takes it: hex as written, CSS's `rgb(r g b / a%)` as `rgba()`. */
+// A colour as React Native takes it: hex as written, CSS's `rgb(r g b / a%)` as `rgba()`.
 const colourOf = (value: string): string | null => {
   if (HEX_COLOUR.test(value)) return value
   const [, red, green, blue, alpha] = TRANSLUCENT_RGB.exec(value) ?? []
@@ -16,7 +16,7 @@ const colourOf = (value: string): string | null => {
   return `rgba(${red}, ${green}, ${blue}, ${Number(alpha) / 100})`
 }
 
-/** A length in points or a plain number; null for anything else. */
+// A length in points or a plain number; null for anything else.
 const numberOf = (value: string): number | null => {
   const rem = REM.exec(value)?.[1] ?? null
   if (rem !== null) return Number(rem) * POINTS_PER_REM
@@ -46,15 +46,15 @@ export const nativeTokens = (tokens: Readonly<Record<string, string>>): NativeTo
   )
 
 type TokenReaderOfProps = {
-  /** The web's custom properties by name, as `nativeTokens` takes them. */
+  // The web's custom properties by name, as `nativeTokens` takes them.
   tokens: Readonly<Record<string, string>>
-  /** Who reads them, named in the error a missing token throws. */
+  // Who reads them, named in the error a missing token throws.
   owner: string
 }
 
 type TokenReadProps<T> = { from: Readonly<Record<string, T>>; name: string }
 
-/** What a screen paints with, read by name from one set of tokens. */
+// What a screen paints with, read by name from one set of tokens.
 type TokenReader = { colour: (name: string) => string; size: (name: string) => number }
 
 /**

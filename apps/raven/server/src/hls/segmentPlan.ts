@@ -10,7 +10,7 @@ const SECOND_MS = 1000
 const SEGMENT_MS = HLS_SEGMENT_SECONDS * SECOND_MS
 const MAX_GAP_MS = HLS_MAX_KEYFRAME_GAP_SECONDS * SECOND_MS
 
-/*
+/**
  * Plans are computed in whole milliseconds so sums and differences of
  * three-decimal times never drift. A stored keyframe is already truncated to
  * three decimals, so this only undoes the float error of reading it.
@@ -94,7 +94,7 @@ export const transcodePlan = ({ start, duration, frameRate }: TranscodePlanProps
 
 export const segmentDurations = (plan: SegmentPlan): number[] => spansMs(plan).map(toSeconds)
 
-/** How long the playlists run: from the first segment's start to the end. */
+// How long the playlists run: from the first segment's start to the end.
 export const playlistLength = (plan: SegmentPlan): number =>
   plan.duration - (plan.boundaries[0] ?? 0)
 

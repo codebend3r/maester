@@ -1,9 +1,9 @@
 import { create } from 'zustand'
 
 type MusicStarts = {
-  /** How many queues have started playing this run. */
+  // How many queues have started playing this run.
   started: number
-  /** The last of them the TV's music strip took the remote for. */
+  // The last of them the TV's music strip took the remote for.
   met: number
   start: () => void
   meet: (count: number) => void

@@ -17,7 +17,7 @@ import { WrenIcon } from '@/ui/WrenIcon'
 
 const THEME_NAMES = Object.values(WREN_THEMES)
 
-/** How many tiles a row holds: two on a phone, three in a tablet's column. */
+// How many tiles a row holds: two on a phone, three in a tablet's column.
 const THEME_COLUMNS = {
   [FORM_FACTORS.phone]: 2,
   [FORM_FACTORS.tablet]: 3,
@@ -70,7 +70,7 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 
 type ThemePreviewProps = { theme: WrenThemeName }
 
-/** A small picture of a theme in its own colours: its ground, a rail, two lines and its accent. */
+// A small picture of a theme in its own colours: its ground, a rail, two lines and its accent.
 function ThemePreview({ theme }: ThemePreviewProps) {
   const styles = useStyles()
   const palette = WREN_PALETTES[theme]
@@ -95,7 +95,7 @@ type ThemeTileProps = {
   onPress: () => void
 }
 
-/** A theme's tile: its small picture over its name and scheme, with a check when it is the pick. */
+// A theme's tile: its small picture over its name and scheme, with a check when it is the pick.
 function ThemeTile({ theme, width, isPicked, onPress }: ThemeTileProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()
@@ -128,13 +128,13 @@ function ThemeTile({ theme, width, isPicked, onPress }: ThemeTileProps) {
 }
 
 type ThemePickerProps = {
-  /** What the pick sets, said aloud before the themes: "Theme when dark". */
+  // What the pick sets, said aloud before the themes: "Theme when dark".
   label: string
   selected: WrenThemeName
   onSelect: (theme: WrenThemeName) => void
 }
 
-/** Every theme as a tile in the kit's grid, one of them picked. */
+// Every theme as a tile in the kit's grid, one of them picked.
 export function ThemePicker({ label, selected, onSelect }: ThemePickerProps) {
   return (
     <View accessibilityLabel={label} accessibilityRole="radiogroup">

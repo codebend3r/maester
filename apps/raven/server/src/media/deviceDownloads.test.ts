@@ -41,7 +41,7 @@ type ProbedStream = { type: string; codec: string; language: string | null; titl
 
 type Probed = { format: string; streams: ProbedStream[] }
 
-/** What ffprobe reads of a file: its container and each stream's kind, codec, language and title. */
+// What ffprobe reads of a file: its container and each stream's kind, codec, language and title.
 const probed = async (path: string): Promise<Probed> => {
   const { stdout } = await run('ffprobe', [
     '-v',
@@ -76,7 +76,7 @@ const CUES = '1\n00:00:00,500 --> 00:00:02,000\nHello\n'
 
 type EncodeFlacMkvProps = { path: string; seconds: number }
 
-/** An MKV whose only sound is 5.1 FLAC, which AVPlayer does not play, with an English SRT track. */
+// An MKV whose only sound is 5.1 FLAC, which AVPlayer does not play, with an English SRT track.
 const encodeFlacMkv = async ({ path, seconds }: EncodeFlacMkvProps): Promise<void> => {
   await mkdir(dirname(path), { recursive: true })
   const cues = `${path}.srt`
@@ -123,7 +123,7 @@ const encodeFlacMkv = async ({ path, seconds }: EncodeFlacMkvProps): Promise<voi
   await rm(cues)
 }
 
-/** A ticket on the injected app's own address, which has no origin of its own: its paths are relative. */
+// A ticket on the injected app's own address, which has no origin of its own: its paths are relative.
 const ownAddress = (ticket: string): MediaAccess => ({
   origin: { kind: MEDIA_ORIGIN_KINDS.lan, url: '' },
   ticket,
@@ -151,7 +151,7 @@ describe('device downloads', () => {
 
   type CopyOf = { id: number; variant?: DeviceDownloadVariant }
 
-  /** Asks until the copy is no longer being made, as the device polls. */
+  // Asks until the copy is no longer being made, as the device polls.
   const prepared = async ({ id, variant }: CopyOf): Promise<DeviceDownload> => {
     const answer = await api().getDeviceDownload({ mediaId: id, variant })
     if (answer.state !== DEVICE_DOWNLOAD_STATES.preparing) return answer

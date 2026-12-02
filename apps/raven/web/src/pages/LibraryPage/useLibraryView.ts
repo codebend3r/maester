@@ -22,7 +22,7 @@ import {
 import { useAddressSearch } from '@/lib/useSearch'
 import { PAGE_PARAMS } from '@/lib/appPaths'
 
-/** A fresh deal for a random sort; the order holds while the page is open. */
+// A fresh deal for a random sort; the order holds while the page is open.
 const dealSeed = (): number => Math.floor(Math.random() * 2 ** 31)
 
 /**
@@ -47,7 +47,7 @@ type WriteViewProps = {
   change: LibraryViewChange
 }
 
-/** The address with `change` written into it. */
+// The address with `change` written into it.
 const writeView = ({ params, change }: WriteViewProps): URLSearchParams => {
   const next = new URLSearchParams(params)
   if (change.sort != null) next.set(PAGE_PARAMS.sort, change.sort)
@@ -99,9 +99,9 @@ export const useLibraryView = ({ library }: UseLibraryViewProps) => {
     settings,
     shown,
     search,
-    /** The search once typing settles. */
+    // The search once typing settles.
     query: search.query,
-    /** The random sort's deal; 0 for every other sort, so they share a cache entry. */
+    // The random sort's deal; 0 for every other sort, so they share a cache entry.
     seed: settings.sort === MEDIA_SORTS.random ? seed : 0,
     change: (change: LibraryViewChange) => {
       setRequest({ change: { ...asked, ...change }, against: address })

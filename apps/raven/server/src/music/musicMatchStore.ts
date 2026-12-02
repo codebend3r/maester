@@ -20,7 +20,7 @@ type AlbumToMatchRow = {
   path: string | null
 }
 
-/** An album as a search reads it: its title, first artist, year and how many tracks are on disk. */
+// An album as a search reads it: its title, first artist, year and how many tracks are on disk.
 const SELECT_TO_MATCH = `SELECT a.id, a.title, a.year, COUNT(t.media_id) AS track_count, MIN(m.path) AS path,
                                 (SELECT ar.name FROM album_artists aa JOIN artists ar ON ar.id = aa.artist_id
                                   WHERE aa.album_id = a.id ORDER BY aa.position LIMIT 1) AS artist
@@ -36,26 +36,26 @@ type MusicMatchStoreSaveMatchProps = {
   id: number
   release: Release | null
   match: typeof MATCH_STATES.matched | typeof MATCH_STATES.unmatched | typeof MATCH_STATES.manual
-  /** How sure the pass was, 0 to 100; null for a Fix match. */
+  // How sure the pass was, 0 to 100; null for a Fix match.
   confidence: number | null
 }
 
-/** An album as a MusicBrainz search reads it: what the tags and the files say of it. */
+// An album as a MusicBrainz search reads it: what the tags and the files say of it.
 export type AlbumToMatch = {
   id: number
   title: string
-  /** The first album artist's name; null for an album with none. */
+  // The first album artist's name; null for an album with none.
   artist: string | null
   year: number | null
   trackCount: number
-  /** What the album's folder's name says of it, which may be cleaner than its tags. */
+  // What the album's folder's name says of it, which may be cleaner than its tags.
   folder: FolderFacts | null
 }
 
-/** An album filed under a release whose MusicBrainz details are still to be read. */
+// An album filed under a release whose MusicBrainz details are still to be read.
 type AlbumToEnrich = { id: number; mbid: string }
 
-/** The music tables as matching reads and writes them: which release each album is, and how sure. */
+// The music tables as matching reads and writes them: which release each album is, and how sure.
 @Injectable()
 export class MusicMatchStore {
   constructor(@Inject(DatabaseService) private readonly database: DatabaseService) {}
@@ -135,7 +135,7 @@ export class MusicMatchStore {
       .map((row) => this.toAlbumToMatch(row))
   }
 
-  /** One album as a search reads it, or null when there is no such album. */
+  // One album as a search reads it, or null when there is no such album.
   albumToMatch(id: number): AlbumToMatch | null {
     const row = this.db
       .prepare<[number], AlbumToMatchRow>(`${SELECT_TO_MATCH} WHERE a.id = ? GROUP BY a.id`)
@@ -190,7 +190,7 @@ export class MusicMatchStore {
     })()
   }
 
-  /** How many of the library's albums no release was found for. */
+  // How many of the library's albums no release was found for.
   unmatchedCount(libraryId: number): number {
     return (
       this.db
@@ -201,7 +201,7 @@ export class MusicMatchStore {
     )
   }
 
-  /** An album's track titles in disc and track order, the first `most`, for Claude to read. */
+  // An album's track titles in disc and track order, the first `most`, for Claude to read.
   trackTitlesOf({ id, most }: MusicMatchStoreTrackTitlesOfProps): string[] {
     return this.db
       .prepare<[number, number], { title: string }>(
@@ -211,12 +211,12 @@ export class MusicMatchStore {
       .map(({ title }) => title)
   }
 
-  /** Folds the library's unmatched albums whose tracks belong to another album by where they sit (`foldStrayAlbums`). */
+  // Folds the library's unmatched albums whose tracks belong to another album by where they sit (`foldStrayAlbums`).
   foldStrays(libraryId: number): StrayFold[] {
     return foldStrayAlbums({ db: this.db, libraryId })
   }
 
-  /** The library's albums no release was found for go back to pending; how many. */
+  // The library's albums no release was found for go back to pending; how many.
   resetUnmatched(libraryId: number): number {
     return this.db
       .prepare('UPDATE albums SET match = ? WHERE library_id = ? AND match = ?')

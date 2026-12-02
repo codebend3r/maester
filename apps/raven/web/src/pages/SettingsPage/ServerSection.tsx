@@ -32,10 +32,10 @@ const COPY = SETTINGS_COPY.server
 
 const PROBLEM_COPY = COPY.problems satisfies Record<AddProblem, string>
 
-/** One of the account's own servers, where the viewer may change the list. */
+// One of the account's own servers, where the viewer may change the list.
 type KeptServer = { server: AccountEntry; keeping: AccountKeeping }
 
-/** A server the viewer may rename: one the account added, or the home one by its id. */
+// A server the viewer may rename: one the account added, or the home one by its id.
 type RenamableServer = { server: ServerEntry; keeping: AccountKeeping; serverId: ServerId }
 
 type RenameProps = RenamableServer & { name: string }
@@ -53,7 +53,7 @@ const renameServer = ({ server, keeping, serverId, name }: RenameProps): Promise
 
 type RenameFormProps = RenamableServer & { onDone: () => void }
 
-/** A server's new name, tidied and checked as every client's names are (`cleanName`). */
+// A server's new name, tidied and checked as every client's names are (`cleanName`).
 const RenameForm = ({ server, keeping, serverId, onDone }: RenameFormProps) => {
   const id = useId()
   const [name, setName] = useState(server.name)
@@ -106,7 +106,7 @@ const RenameForm = ({ server, keeping, serverId, onDone }: RenameFormProps) => {
 
 type ServerRowProps = {
   server: ServerEntry
-  /** Set where the viewer may change the list: signed in, with accounts on. */
+  // Set where the viewer may change the list: signed in, with accounts on.
   keeping: AccountKeeping | null
 }
 

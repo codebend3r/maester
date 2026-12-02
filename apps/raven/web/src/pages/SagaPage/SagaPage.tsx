@@ -54,7 +54,7 @@ import { SAGA_COPY } from '@/pages/SagaPage/copy'
 import styles from '@/pages/SagaPage/SagaPage.module.scss'
 import { CARD_PICTURES } from '@/lib/cardPictures'
 
-/** A saga on its way: its title and facts over stand-ins for its movies. */
+// A saga on its way: its title and facts over stand-ins for its movies.
 const SagaSkeleton = () => (
   <>
     <ItemHeaderSkeleton picture={PICTURE_SHAPES.none} />
@@ -91,7 +91,7 @@ const headerBackdrop = (saga: Saga): HeaderBackdrop | null => {
 
 type SagaWatchedToggleProps = { saga: Saga; libraryId: number }
 
-/** Watched for the whole saga: its movies are marked together. */
+// Watched for the whole saga: its movies are marked together.
 const SagaWatchedToggle = ({ saga, libraryId }: SagaWatchedToggleProps) => {
   const toggle = useWatchedToggle({
     state: watchedStateOf({
@@ -105,7 +105,7 @@ const SagaWatchedToggle = ({ saga, libraryId }: SagaWatchedToggleProps) => {
 
 type ShownSagaProps = { library: Library; saga: Saga }
 
-/** The saga, found in its library. */
+// The saga, found in its library.
 const ShownSaga = ({ library, saga }: ShownSagaProps) => {
   const titleId = useId()
   const filmsId = useId()
@@ -195,7 +195,7 @@ const ShownSaga = ({ library, saga }: ShownSagaProps) => {
 
 type SagaViewProps = { library: Library; sagaId: string }
 
-/** The saga once its library is known and open to this browser: its sagas on their way or failing, this one not among them, or it. */
+// The saga once its library is known and open to this browser: its sagas on their way or failing, this one not among them, or it.
 const SagaView = ({ library, sagaId }: SagaViewProps) => {
   const sagas = useQuery(sagasQuery(library.id))
   const page = pickRoute({
@@ -209,7 +209,7 @@ const SagaView = ({ library, sagaId }: SagaViewProps) => {
   )
 }
 
-/** Nothing, while the browser checks whether the library is locked to it. */
+// Nothing, while the browser checks whether the library is locked to it.
 const CheckingLock = () => null
 
 type SagaLockViewsProps = {
@@ -226,7 +226,7 @@ const SAGA_LOCK_VIEWS = {
 
 type SagaLockViewOfProps = SagaViewProps & { lock: LibraryLock }
 
-/** The library waiting on its lock, locked, or the saga in it. */
+// The library waiting on its lock, locked, or the saga in it.
 const sagaLockViewOf = ({
   library,
   lock,

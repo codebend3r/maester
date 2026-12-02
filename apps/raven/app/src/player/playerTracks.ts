@@ -15,16 +15,16 @@ import {
 
 import { PLAYER_TRACKS_COPY } from '@/player/copy'
 
-/** The subtitle picker's own choices beside the tracks: off, which no track id takes. */
+// The subtitle picker's own choices beside the tracks: off, which no track id takes.
 export const SUBTITLE_CHOICES = { off: 'off' } as const
 
-/** A choice in a track picker: its key and how it reads. */
+// A choice in a track picker: its key and how it reads.
 type TrackOption = { key: string; label: string }
 
 const labelText = ({ name, details }: TrackLabel): string =>
   details === '' ? name : `${name} · ${details}`
 
-/** The file's audio tracks, keyed by their index. */
+// The file's audio tracks, keyed by their index.
 export const audioOptionsOf = (tracks: MediaTracks): TrackOption[] =>
   tracks.audio.map((track) => ({ key: String(track.index), label: labelText(audioLabel(track)) }))
 
@@ -37,17 +37,17 @@ const subtitleLabelOf = (track: SubtitleTrack): string => {
   return track.hearingImpaired ? `${name} · ${PLAYER_TRACKS_COPY.hearingImpaired}` : name
 }
 
-/** The subtitle tracks every player can show: text ones, which become WebVTT. */
+// The subtitle tracks every player can show: text ones, which become WebVTT.
 const showable = (tracks: MediaTracks): SubtitleTrack[] =>
   tracks.subtitles.filter((track) => track.supported)
 
-/** The ways a picture track can be shown on this device now. */
+// The ways a picture track can be shown on this device now.
 export type PictureWays = {
-  /** Whether the player draws the file's picture tracks now: it can, and it plays the file as it is. */
+  // Whether the player draws the file's picture tracks now: it can, and it plays the file as it is.
   canDraw: boolean
-  /** Whether raven lays the server's timed pictures over the video itself, as it draws text. */
+  // Whether raven lays the server's timed pictures over the video itself, as it draws text.
   canOverlay: boolean
-  /** Whether the plan holds a transcode, which burns a picture track into the picture. */
+  // Whether the plan holds a transcode, which burns a picture track into the picture.
   canBurn: boolean
 }
 
@@ -69,7 +69,7 @@ export const picturesFor = ({
 
 type SubtitleOptionsOfProps = {
   tracks: MediaTracks
-  /** The ways a picture track can be shown now. */
+  // The ways a picture track can be shown now.
   ways: PictureWays
 }
 

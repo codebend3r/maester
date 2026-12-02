@@ -9,22 +9,22 @@ const { held, open, show } = FIXTURE_SERVER.upcoming
 
 type UpcomingFixture = (typeof FIXTURE_SERVER.upcoming)[keyof typeof FIXTURE_SERVER.upcoming]
 
-/** A day far enough off that Coming soon always counts it as still to come. */
+// A day far enough off that Coming soon always counts it as still to come.
 const RELEASED = '2030-05-17'
 
-/** Coming soon's movies as the fixture's fake TMDB describes them on their own pages. */
+// Coming soon's movies as the fixture's fake TMDB describes them on their own pages.
 export const UPCOMING_MOVIES: FakeMovie[] = [held, open].map(({ tmdbId, title }) => ({
   id: Number(tmdbId),
   title,
   released: RELEASED,
 }))
 
-/** Coming soon's show as the fixture's fake TMDB describes it on its own page. */
+// Coming soon's show as the fixture's fake TMDB describes it on its own page.
 export const UPCOMING_SHOWS: FakeShow[] = [
   { id: Number(show.tmdbId), title: show.title, first: RELEASED, seasons: {} },
 ]
 
-/** Where the fixture's Radarr and Sonarr answer; nothing listens there, the fetch answers for them. */
+// Where the fixture's Radarr and Sonarr answer; nothing listens there, the fetch answers for them.
 const ARR_ORIGINS = {
   [ITEM_TYPES.movie]: 'http://radarr.fixture',
   [ITEM_TYPES.show]: 'http://sonarr.fixture',
@@ -32,7 +32,7 @@ const ARR_ORIGINS = {
 
 const QUALITY_PROFILE = { id: 4, name: 'HD-1080p', resolution: 1080 } as const
 
-/** The fixture's requests: both arrs on, letter folders under `/media`, and a budget that never runs out. */
+// The fixture's requests: both arrs on, letter folders under `/media`, and a budget that never runs out.
 export const FIXTURE_REQUESTS: RequestsConfig = {
   arrs: {
     [ITEM_TYPES.movie]: { url: ARR_ORIGINS[ITEM_TYPES.movie], apiKey: 'fixture-radarr' },
@@ -43,7 +43,7 @@ export const FIXTURE_REQUESTS: RequestsConfig = {
   dailyLimit: 100,
 }
 
-/** Sonarr's and Radarr's v3 routes, as the fake answers them. */
+// Sonarr's and Radarr's v3 routes, as the fake answers them.
 const ARR_ROUTES = {
   rootFolders: '/api/v3/rootfolder',
   qualityProfiles: '/api/v3/qualityprofile',
@@ -58,22 +58,22 @@ const ARR_ROUTES = {
 
 const LETTERS = [...'#ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 
-/** TMDB's `/discover` routes, as the fixture's fetch sees them, under the API's `/3`. */
+// TMDB's `/discover` routes, as the fixture's fetch sees them, under the API's `/3`.
 const TMDB_DISCOVER_ROUTES = { any: '/3/discover/', shows: '/3/discover/tv' } as const
 
-/** The query parameters the fake reads: a discover page, the genres a list is made of, and a title's TMDB id as each arr sends it. */
+// The query parameters the fake reads: a discover page, the genres a list is made of, and a title's TMDB id as each arr sends it.
 const QUERY_KEYS = { page: 'page', genres: 'with_genres', tmdbId: 'tmdbId', term: 'term' } as const
 
-/** The prefix Sonarr's lookup term puts before a TMDB id. */
+// The prefix Sonarr's lookup term puts before a TMDB id.
 const TMDB_TERM = 'tmdb:'
 
-/** The first page of a `/discover` shelf, which holds every fixture title. */
+// The first page of a `/discover` shelf, which holds every fixture title.
 const FIRST_PAGE = '1'
 
 const json = (body: unknown): Response =>
   new Response(JSON.stringify(body), { headers: { [HEADERS.contentType]: CONTENT_TYPES.json } })
 
-/** TMDB's `/discover` result for a title, as Coming soon's shelves read one. */
+// TMDB's `/discover` result for a title, as Coming soon's shelves read one.
 const discovered = ({ tmdbId, title }: UpcomingFixture) => ({
   id: Number(tmdbId),
   title,
@@ -84,7 +84,7 @@ const discovered = ({ tmdbId, title }: UpcomingFixture) => ({
   popularity: 10,
 })
 
-/** A `/discover` shelf: no documentaries or anime, the lists made of a genre, and every movie or the show on its first page. */
+// A `/discover` shelf: no documentaries or anime, the lists made of a genre, and every movie or the show on its first page.
 const discover = (url: URL): Response => {
   const isOfGenre = url.searchParams.has(QUERY_KEYS.genres)
   const isFirstPage = url.searchParams.get(QUERY_KEYS.page) === FIRST_PAGE
@@ -93,13 +93,13 @@ const discover = (url: URL): Response => {
   return json({ total_results: results.length, results })
 }
 
-/** The TMDB ids the fixture's arrs hold: `held` from the start, and each title added since. */
+// The TMDB ids the fixture's arrs hold: `held` from the start, and each title added since.
 const holdings = new Set<string>([held.tmdbId])
 
 const titleOf = (tmdbId: string): string =>
   [held, open, show].find((each) => each.tmdbId === tmdbId)?.title ?? tmdbId
 
-/** The arr's record of a title, which it sends back whole to add it; an id once it holds it. */
+// The arr's record of a title, which it sends back whole to add it; an id once it holds it.
 const recordOf = (tmdbId: string) => ({
   title: titleOf(tmdbId),
   tmdbId: Number(tmdbId),

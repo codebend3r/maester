@@ -30,7 +30,7 @@ import { TV_SIZES } from '@/theme/tvSizes'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
-/** Where the entries that open a screen sit on Home, places no shelf's card shares. */
+// Where the entries that open a screen sit on Home, places no shelf's card shares.
 const MENU_PLACES = {
   settings: 'settings',
   favourites: 'favourites',
@@ -40,16 +40,16 @@ const MENU_PLACES = {
   libraries: 'libraries',
 } as const
 
-/** How wide a side menu icon stands: the size of the menu's own type, larger. */
+// How wide a side menu icon stands: the size of the menu's own type, larger.
 const MENU_ICON = TV_SIZES.textXl
 
-/** How wide the menu stands open. */
+// How wide the menu stands open.
 const OPEN_WIDTH = TV_SIZES.space8 * 5
 
-/** How wide it stands folded: an icon inside its row's padding and ring, inside the menu's padding. */
+// How wide it stands folded: an icon inside its row's padding and ring, inside the menu's padding.
 const FOLDED_WIDTH = MENU_ICON + 2 * (TV_SIZES.space3 + TV_SIZES.space2 + TV_SIZES.tvFocusRing)
 
-/** Lines a label may take while the remote is elsewhere; the one it is on shows whole. */
+// Lines a label may take while the remote is elsewhere; the one it is on shows whole.
 const LABEL_LINES = 2
 
 /**
@@ -64,9 +64,9 @@ type MenuRowProps = {
   icon: IconName
   onPress: () => void
   ref?: Ref<ComponentRef<typeof Pressable>>
-  /** A library locked behind the PIN, which wears a lock after its name, as the web's does. */
+  // A library locked behind the PIN, which wears a lock after its name, as the web's does.
   isLocked?: boolean
-  /** A line in very small type under the label: a pinned library's server, while there are several. */
+  // A line in very small type under the label: a pinned library's server, while there are several.
   note?: string | null
 }
 

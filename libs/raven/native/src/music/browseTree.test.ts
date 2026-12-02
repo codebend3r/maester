@@ -121,10 +121,10 @@ const MUSIC = libraryFor({ id: 5, kind: LIBRARY_KINDS.music })
 const MORE_MUSIC = libraryFor({ id: 6, kind: LIBRARY_KINDS.music })
 const FILMS = libraryFor({ id: 7, kind: LIBRARY_KINDS.movies })
 
-/** A day's timestamp, so a later day is a more recent addition. */
+// A day's timestamp, so a later day is a more recent addition.
 const dayOf = (day: number): string => new Date(Date.UTC(2026, 0, day)).toISOString()
 
-/** 80 albums in each music library, interleaved by day, the second library's the newer of each pair. */
+// 80 albums in each music library, interleaved by day, the second library's the newer of each pair.
 const ALBUMS: Record<number, AlbumSummary[]> = {
   [MUSIC.id]: Array.from({ length: 80 }, (_, index) =>
     albumFor({ id: 1000 + index, libraryId: MUSIC.id, addedAt: dayOf(index * 2 + 1) }),
@@ -190,12 +190,12 @@ const DOWNLOADED_ALBUMS = [
   albumFor({ id: 4, libraryId: MUSIC.id, addedAt: dayOf(2) }),
 ]
 
-/** The cover saved beside album 3's tracks. */
+// The cover saved beside album 3's tracks.
 const SAVED_COVER = 'file:///documents/downloads/raven/31/cover.jpg'
 
 const DOWNLOADED_PLAYLIST = { ...PLAYLIST, id: 12, name: 'Offline mix' }
 
-/** Two downloaded albums and a playlist, and album 3's tracks and one of album 4's on the device. */
+// Two downloaded albums and a playlist, and album 3's tracks and one of album 4's on the device.
 const downloads: DownloadedLibrary = {
   albums: () => DOWNLOADED_ALBUMS,
   playlists: () => [DOWNLOADED_PLAYLIST],

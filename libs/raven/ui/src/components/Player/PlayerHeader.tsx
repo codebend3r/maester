@@ -13,11 +13,11 @@ import { useHostServices } from '@/stores/playerServices'
 
 type PlayerHeaderProps = {
   isShown: boolean
-  /** The library file playing; null for a local file. */
+  // The library file playing; null for a local file.
   media: MediaItem | null
   rendition: Rendition
   duration: number | null
-  /** Where the title resumed, while the notice shows; null once it has gone. */
+  // Where the title resumed, while the notice shows; null once it has gone.
   resumedAt: number | null
   onBack: () => void
   onStartOver: () => void

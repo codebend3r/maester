@@ -19,7 +19,7 @@ import { loadJson, type JsonStore, type StateFs } from '@/main/stateStore'
 
 export const CONFIG_FILE = 'desktop-config.json'
 
-/** What Raven calls its server in what it says: it plays from that one alone. */
+// What Raven calls its server in what it says: it plays from that one alone.
 export const SERVER_NAME = 'raven'
 
 /**
@@ -29,10 +29,10 @@ export const SERVER_NAME = 'raven'
  */
 const isServerRecord = object({ id: isOpaqueId, origin: isServerOrigin })
 
-/** The server as the rest of main reads it: the id its downloads are filed under, and its origin. */
+// The server as the rest of main reads it: the id its downloads are filed under, and its origin.
 export type ServerEntry = Infer<typeof isServerRecord>
 
-/** Whether the release check runs at launch, and when it last answered. */
+// Whether the release check runs at launch, and when it last answered.
 const isUpdateSettings = object({ isEnabled: isBoolean, checkedAt: nullable(isNumber) })
 
 export type UpdateSettings = Infer<typeof isUpdateSettings>
@@ -74,7 +74,7 @@ type StoredConfig = Infer<typeof isStoredConfig>
 
 export type ConfigStore = JsonStore<DesktopConfig>
 
-/** A missing file reads as the first version, which takes the server with a new id. */
+// A missing file reads as the first version, which takes the server with a new id.
 const NO_CONFIG: StoredConfig = { version: 1, output: DEFAULT_OUTPUT_SETTINGS }
 
 /**
@@ -88,7 +88,7 @@ export type FixedServer = {
 
 type NamesServerProps = { server: FixedServer; origin: string }
 
-/** Whether `origin` names the fixed server: its own origin, or one of its aliases. */
+// Whether `origin` names the fixed server: its own origin, or one of its aliases.
 export const namesServer = ({ server, origin }: NamesServerProps): boolean =>
   origin === server.origin || server.aliases.includes(origin)
 
@@ -107,7 +107,7 @@ type SetLastAccountProps = {
   accountId: string
 }
 
-/** The account the page signed in with now, kept as the last one. */
+// The account the page signed in with now, kept as the last one.
 export const setLastAccount = ({ config, accountId }: SetLastAccountProps): DesktopConfig => ({
   ...config,
   lastAccountId: accountId,
@@ -123,7 +123,7 @@ export const setUpdates = ({ config, updates }: SetUpdatesProps): DesktopConfig 
   updates,
 })
 
-/** Rebuilds the settings from the four known fields, so nothing else a caller sent is stored. */
+// Rebuilds the settings from the four known fields, so nothing else a caller sent is stored.
 export const pickOutput = (output: OutputSettings): OutputSettings => ({
   profile: output.profile,
   device: output.device,
@@ -150,7 +150,7 @@ type FromListProps = {
   newId: () => string
 }
 
-/** The id the fixed server goes by, and what becomes of the other servers on the list. */
+// The id the fixed server goes by, and what becomes of the other servers on the list.
 type FromList = Pick<UpgradedConfig, 'adopted' | 'dropped'> & { id: string }
 
 /**
@@ -167,7 +167,7 @@ const fromList = ({ servers, server, newId }: FromListProps): FromList => {
   return { id: first ?? newId(), adopted, dropped }
 }
 
-/** The stored update settings rebuilt from their two fields; the defaults before version 3 had any. */
+// The stored update settings rebuilt from their two fields; the defaults before version 3 had any.
 const updatesOf = (stored: StoredConfig): UpdateSettings => {
   switch (stored.version) {
     case 1:

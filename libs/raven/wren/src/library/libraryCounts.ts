@@ -5,16 +5,16 @@ import { countValueOf } from '@/counts'
 import { songCountOf } from '@/library/listState'
 import { LIBRARY_SEGMENTS, type SharedSegment } from '@/library/segments'
 
-/** How many songs Recently finished lists, as raven's own tab lists them; past it the count reads "48+". */
+// How many songs Recently finished lists, as raven's own tab lists them; past it the count reads "48+".
 export const FINISHED_SHOWN = 48
 
-/** Where one music library's counts stand, as `useQueries` reports them. */
+// Where one music library's counts stand, as `useQueries` reports them.
 type CountsRead = { data: LibraryCounts | undefined; isSuccess: boolean }
 
-/** A count the server keeps for each library. */
+// A count the server keeps for each library.
 type Tally = keyof LibraryCounts
 
-/** The server's counts a category reads, by their names in `LibraryCounts`. */
+// The server's counts a category reads, by their names in `LibraryCounts`.
 const TALLIES = {
   albums: 'albums',
   artists: 'artists',
@@ -44,13 +44,13 @@ const tallyOf = ({ music, counts, tally }: TallyOfProps): number | null =>
 
 type LibraryValuesOfProps = {
   music: { isRead: boolean }
-  /** Each music library's counts, `libraryCountsQuery`'s answers. */
+  // Each music library's counts, `libraryCountsQuery`'s answers.
   counts: readonly CountsRead[]
-  /** The account's playlists, or null until they are read. */
+  // The account's playlists, or null until they are read.
   playlists: number | null
-  /** Every music library's songs, or null until they are counted. */
+  // Every music library's songs, or null until they are counted.
   songs: number | null
-  /** The songs left partway and played to their end on this device, in the libraries worn. */
+  // The songs left partway and played to their end on this device, in the libraries worn.
   progress: { inProgress: number; finished: number }
 }
 

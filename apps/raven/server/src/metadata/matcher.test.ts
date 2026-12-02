@@ -260,7 +260,7 @@ describe('pickMatch', () => {
 })
 
 describe('pickByTiers', () => {
-  /** The 2021 live-action series, listed first as the more popular. */
+  // The 2021 live-action series, listed first as the more popular.
   const liveAction = result({
     tmdbId: '90660',
     title: 'Cowboy Bebop',

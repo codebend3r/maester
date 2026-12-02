@@ -12,15 +12,15 @@ import { useAudioQueue } from '@raven/ui/headless'
 import { useDownloads } from '@/downloads/downloadStore'
 import { downloadedLibraryOf } from '@/downloads/downloadViews'
 
-/** A saved cover's address, which native reads from disk with no headers. */
+// A saved cover's address, which native reads from disk with no headers.
 const FILE_SCHEME = 'file://'
 
 type CarBrowseForProps = {
   api: BrowseApi
   serverId: string
-  /** The `file://` address a download's path is at now. */
+  // The `file://` address a download's path is at now.
   uriOf: (path: string) => string
-  /** The headers a request to `uri` on the server carries: its cookies and the account's token. */
+  // The headers a request to `uri` on the server carries: its cookies and the account's token.
   headersFor: (uri: string) => Promise<Record<string, string>>
   answer: (answer: BrowseAnswer) => Promise<void>
 }

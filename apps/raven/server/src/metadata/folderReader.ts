@@ -16,7 +16,7 @@ export class FolderReader {
 
   constructor(private readonly files: MatchFiles) {}
 
-  /** The file names in `dir`; none when it cannot be read. */
+  // The file names in `dir`; none when it cannot be read.
   names(dir: string): Promise<string[]> {
     return this.listings.get({ key: dir, make: () => listFolder(dir) })
   }

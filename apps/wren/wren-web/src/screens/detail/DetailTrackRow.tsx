@@ -10,7 +10,7 @@ const IS_ROW_HIGHLIGHTED = {
 
 type DetailTrackRowProps = Omit<ComponentProps<typeof TrackRow>, 'isHighlighted'>
 
-/** A track of an album's or a playlist's tracklist, set in and filled while it plays on the wide layout. */
+// A track of an album's or a playlist's tracklist, set in and filled while it plays on the wide layout.
 export function DetailTrackRow(props: DetailTrackRowProps) {
   const isHighlighted = IS_ROW_HIGHLIGHTED[useFormFactor()]
   return (

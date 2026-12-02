@@ -15,23 +15,23 @@ import { CACHE_POLICIES, CONTENT_TYPES, HEADERS, HTTP_METHODS, HTTP_STATUSES } f
 import { ERROR_CODES, errorCodeOf, errorText } from '@/errors'
 import type { Timers } from '@/timers'
 
-/** The only methods the page's own files answer. */
+// The only methods the page's own files answer.
 export const ALLOWED_METHODS = [HTTP_METHODS.get, HTTP_METHODS.head].join(', ')
 
-/** The paths the web host tells apart: the server's API, and Vite's hashed build files. */
+// The paths the web host tells apart: the server's API, and Vite's hashed build files.
 const PATHS = { api: '/api', assets: '/assets/' } as const
 const INDEX = 'index.html'
 
-/** The URL protocols a server may be reached by. */
+// The URL protocols a server may be reached by.
 const URL_PROTOCOLS = { https: 'https:' } as const
 
-/** How long the server may take to take the connection before the page hears it is unreachable. */
+// How long the server may take to take the connection before the page hears it is unreachable.
 const CONNECT_TIMEOUT_MS = 10_000
 
-/** `localhost` reaches either, so the web host holds both and no other app can take the other. */
+// `localhost` reaches either, so the web host holds both and no other app can take the other.
 export const LOOPBACK_ADDRESSES = ['127.0.0.1', '::1'] as const
 
-/** The content type of each file extension the web app's build holds. */
+// The content type of each file extension the web app's build holds.
 const TYPES_BY_EXTENSION: ReadonlyMap<string, string> = new Map(
   Object.entries({
     html: CONTENT_TYPES.html,
@@ -47,7 +47,7 @@ const TYPES_BY_EXTENSION: ReadonlyMap<string, string> = new Map(
   }),
 )
 
-/** The `node:http` events the web host listens for. */
+// The `node:http` events the web host listens for.
 const HTTP_EVENTS = {
   close: 'close',
   connect: 'connect',
@@ -56,7 +56,7 @@ const HTTP_EVENTS = {
   socket: 'socket',
 } as const
 
-/** Headers that belong to one connection, not to the request or answer it carries. */
+// Headers that belong to one connection, not to the request or answer it carries.
 const HOP_BY_HOP: ReadonlySet<string> = new Set([
   HEADERS.connection,
   HEADERS.keepAlive,
@@ -73,16 +73,16 @@ const HOP_BY_HOP: ReadonlySet<string> = new Set([
 // The page signs in with Supabase Auth directly: the one origin it calls besides its own.
 const SUPABASE_ORIGINS = 'https://*.supabase.co'
 
-/** The page's inline scripts and styles, each hashed as its CSP directive names it. */
+// The page's inline scripts and styles, each hashed as its CSP directive names it.
 export type InlineHashes = { scripts: readonly string[]; styles: readonly string[] }
 
 const NO_INLINE_HASHES = { scripts: [], styles: [] } as const satisfies InlineHashes
 
-/** What an app's page may load beyond its own origin, by the directive that allows it. */
+// What an app's page may load beyond its own origin, by the directive that allows it.
 export type PolicySources = {
   images: readonly string[]
   media: readonly string[]
-  /** Besides Supabase Auth, which every page signs in with. */
+  // Besides Supabase Auth, which every page signs in with.
   connections: readonly string[]
 }
 
@@ -128,7 +128,7 @@ const hashesOf = ({ html, pattern }: HashesOfProps): string[] =>
     createHash('sha256').update(body).digest('base64'),
   )
 
-/** Each inline script and style of a page, hashed as `script-src` and `style-src` name them. */
+// Each inline script and style of a page, hashed as `script-src` and `style-src` name them.
 export const inlineHashesOf = (html: string): InlineHashes => ({
   scripts: hashesOf({ html, pattern: INLINE_SCRIPT }),
   styles: hashesOf({ html, pattern: INLINE_STYLE }),
@@ -138,11 +138,11 @@ type WebRootForProps = {
   isPackaged: boolean
   appPath: string
   resourcesPath: string
-  /** The web project's build, relative to the app's own folder. */
+  // The web project's build, relative to the app's own folder.
   webDist: string
 }
 
-/** The web app's build: the copy in the app's resources, or the web project's own unpackaged. */
+// The web app's build: the copy in the app's resources, or the web project's own unpackaged.
 export const webRootFor = ({
   isPackaged,
   appPath,
@@ -190,7 +190,7 @@ const typeOf = (path: string): string =>
  */
 const reasonOf = (error: unknown): string => errorCodeOf(error) ?? errorText(error)
 
-/** The headers a message's `Connection` names, which belong to that one connection too. */
+// The headers a message's `Connection` names, which belong to that one connection too.
 const connectionNamed = (headers: IncomingHttpHeaders): ReadonlySet<string> =>
   new Set(
     (headers.connection ?? '')
@@ -210,7 +210,7 @@ const passed = (headers: IncomingHttpHeaders): OutgoingHttpHeaders => {
   )
 }
 
-/** What the web host logs as its server goes out of reach and comes back. */
+// What the web host logs as its server goes out of reach and comes back.
 export type ReachNotes = {
   unreachable: (reason: string) => string
   reachedAgain: string
@@ -218,16 +218,16 @@ export type ReachNotes = {
 
 type CreateWebHostHandlerProps = {
   root: string
-  /** The one `Host` the page is served on, `localhost:<port>`. */
+  // The one `Host` the page is served on, `localhost:<port>`.
   host: string
-  /** The page's origin, `http://localhost:<port>`. */
+  // The page's origin, `http://localhost:<port>`.
   pageOrigin: string
-  /** The server a request to `/api` goes to, read for each request. */
+  // The server a request to `/api` goes to, read for each request.
   upstreamOf: (url: URL) => string
   sources: PolicySources
-  /** The page as served, made from the build's `index.html`; the build's own when left out. */
+  // The page as served, made from the build's `index.html`; the build's own when left out.
   pageOf?: (html: string) => string
-  /** The JSON the page reads as its server out of reach, answered with a 502. */
+  // The JSON the page reads as its server out of reach, answered with a 502.
   unreachableBody: string
   notes: ReachNotes
   readFile: (path: string) => Promise<Uint8Array>
@@ -270,7 +270,7 @@ export const createWebHostHandler = ({
   const isOwnHost = (requested: string | undefined): boolean =>
     (requested ?? '').toLowerCase() === host
 
-  /** The request's address on the page's origin; null for one that names another host. */
+  // The request's address on the page's origin; null for one that names another host.
   const pageUrlOf = (url: string | undefined): URL | null => {
     const raw = url ?? ''
     if (!URL.canParse(raw, pageOrigin)) return null
@@ -450,7 +450,7 @@ const closeServer = (server: Server) =>
     server.close(() => resolvePromise())
   })
 
-/** What `listen` fails with for an address this Mac does not have, such as `::1` with IPv6 off. */
+// What `listen` fails with for an address this Mac does not have, such as `::1` with IPv6 off.
 const MISSING_ADDRESS_CODES: ReadonlySet<string | null> = new Set([
   ERROR_CODES.addressNotAvailable,
   ERROR_CODES.familyNotSupported,

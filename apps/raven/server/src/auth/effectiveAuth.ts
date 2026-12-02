@@ -4,7 +4,7 @@ import { AUTH_ENV, ACCOUNTS_OPT_OUT } from '@/auth/authConfig'
 import { type ServerConfig } from '@/config'
 import { SettingsRepository } from '@/settings/settingsRepository'
 
-/** The DI token the effective auth state is provided under: what every auth reader asks, never `config.auth`. */
+// The DI token the effective auth state is provided under: what every auth reader asks, never `config.auth`.
 export const AUTH_STATE = Symbol('AUTH_STATE')
 
 export const ENFORCEMENT_RECORDS = { keep: 'keep', mark: 'mark', forget: 'forget' } as const
@@ -12,7 +12,7 @@ type EnforcementRecord = (typeof ENFORCEMENT_RECORDS)[keyof typeof ENFORCEMENT_R
 
 const UNAVAILABLE: AuthConfig = { state: AUTH_CONFIG_STATES.unavailable }
 
-/** The auth state the server runs in, and the enforcement record it was read with. */
+// The auth state the server runs in, and the enforcement record it was read with.
 type EffectiveAuth = { auth: AuthConfig; record: EnforcementRecord }
 
 type EffectiveAuthProps = {
@@ -54,7 +54,7 @@ type ResolveAuthStateProps = {
   settings: SettingsRepository
 }
 
-/** Applies `effectiveAuth` to the config and the stored record at start, and says why when it fails closed. */
+// Applies `effectiveAuth` to the config and the stored record at start, and says why when it fails closed.
 export const resolveAuthState = ({ config, settings }: ResolveAuthStateProps): AuthConfig => {
   const hasEnforced = settings.accountsEnforcedAt() !== null
   const { auth, record } = effectiveAuth({

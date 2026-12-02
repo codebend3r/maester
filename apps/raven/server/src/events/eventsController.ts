@@ -7,7 +7,7 @@ import { ServerEvents, isForAccount } from '@/events/serverEvents'
 import { RAVEN_HEADERS } from '@/http'
 import { ViewingAccounts } from '@/media/viewingAccounts'
 
-/** What tells nginx (DSM's reverse proxy) to pass each event on at once instead of buffering it. */
+// What tells nginx (DSM's reverse proxy) to pass each event on at once instead of buffering it.
 const UNBUFFERED = 'no'
 
 @Controller('api/events')

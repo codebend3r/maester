@@ -2,10 +2,10 @@ import { readdir } from 'node:fs/promises'
 import { basename, dirname, extname, join } from 'node:path'
 import { isKnownLanguage, languageTag } from '@raven/core'
 
-/** A subtitle file beside a video, and what its name says about it. */
+// A subtitle file beside a video, and what its name says about it.
 export type Sidecar = {
   path: string
-  /** The extension: 'srt', 'vtt', 'ass' or 'ssa'. */
+  // The extension: 'srt', 'vtt', 'ass' or 'ssa'.
   codec: string
   language: string | null
   title: string | null
@@ -55,7 +55,7 @@ export const parseSidecarName = ({
   }
 }
 
-/** Every sidecar beside `videoPath`, sorted by name so their ids stay put. */
+// Every sidecar beside `videoPath`, sorted by name so their ids stay put.
 export const findSidecars = async (videoPath: string): Promise<Sidecar[]> => {
   const folder = dirname(videoPath)
   const videoFileName = basename(videoPath)

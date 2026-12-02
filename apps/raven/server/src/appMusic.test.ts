@@ -27,7 +27,7 @@ import { fakeMusicBrainz } from '@/test/fakeMusicBrainz'
 import { apiFor } from '@/test/server'
 import { ThumbnailService } from '@/thumbnails/thumbnailService'
 
-/** MusicBrainz release ids are UUIDs; these name the fake's releases. */
+// MusicBrainz release ids are UUIDs; these name the fake's releases.
 const MBIDS = {
   blur: '11111111-1111-4111-8111-000000000001',
   tribute: '11111111-1111-4111-8111-000000000002',
@@ -36,7 +36,7 @@ const MBIDS = {
   unknown: '11111111-1111-4111-8111-000000000009',
 } as const
 
-/** What the fake MusicBrainz knows: Blur's album with a cover in the archive, and a tribute to confuse it. */
+// What the fake MusicBrainz knows: Blur's album with a cover in the archive, and a tribute to confuse it.
 const RELEASES = [
   {
     mbid: MBIDS.blur,
@@ -64,7 +64,7 @@ describe('a music library', () => {
     admin: string
     library: number
     app: NestFastifyApplication | null
-    /** Called before each MusicBrainz request, to look at the library while a pass searches. */
+    // Called before each MusicBrainz request, to look at the library while a pass searches.
     onRequest: () => void
   } = {
     root: '',

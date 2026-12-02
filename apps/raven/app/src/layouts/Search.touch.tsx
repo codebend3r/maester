@@ -30,5 +30,5 @@ const SearchLayout = ({ title, label, search, notice, onBack, children }: Search
   </TouchShelfPage>
 )
 
-/** Search on a phone or tablet. */
+// Search on a phone or tablet.
 export const touchSearch: SearchKit = { SearchField, SearchLayout }

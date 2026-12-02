@@ -15,12 +15,12 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 }))
 
 type CardProps = {
-  /** How the card lays out what it holds: its padding, gap and direction. */
+  // How the card lays out what it holds: its padding, gap and direction.
   style?: StyleProp<ViewStyle>
   children: ReactNode
 }
 
-/** A raised surface on the ground: a quiet fill in a hairline ring, rounded. */
+// A raised surface on the ground: a quiet fill in a hairline ring, rounded.
 export function Card({ style, children }: CardProps) {
   const styles = useStyles()
   return <View style={[styles.card, style]}>{children}</View>

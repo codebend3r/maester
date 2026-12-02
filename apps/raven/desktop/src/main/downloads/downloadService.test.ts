@@ -81,14 +81,14 @@ const GIB = 1024 ** 3
 const BLOCK = 4096
 
 const SERVER = { id: SERVER_ID, origin: 'https://vhagar.example' }
-/** The account the page is signed in with, unless a test signs it out or in as another. */
+// The account the page is signed in with, unless a test signs it out or in as another.
 const ACCOUNT = '30000000-0000-4000-8000-00000000000c'
 
 const DOWNLOADS = `${USER_DATA}/downloads`
 
 const FAR_TICKET = accountTicket('one')
 
-/** An access read that never answers, so a queued file waits where it is. */
+// An access read that never answers, so a queued file waits where it is.
 const NEVER = (): Promise<AccessOutcome> => new Promise(() => undefined)
 
 const missing = (): Error => Object.assign(new Error('ENOENT'), { code: 'ENOENT' })
@@ -133,7 +133,7 @@ const sequentialIds = (prefix = '00000000'): (() => string) => {
   }
 }
 
-/** When every file on the fake disk was last changed. */
+// When every file on the fake disk was last changed.
 const MTIME = 1_600_000_000_000
 
 type Video = { size: number; mtimeMs: number }
@@ -199,16 +199,16 @@ type SetupProps = {
   initial?: DownloadsState
   access?: () => Promise<AccessOutcome>
   disk?: Record<string, number>
-  /** Finished videos by path, kept apart from `disk`, whose seed holds every byte in memory. */
+  // Finished videos by path, kept apart from `disk`, whose seed holds every byte in memory.
   videos?: Record<string, Video>
   player?: PlayerState
-  /** What the clock reads at launch. */
+  // What the clock reads at launch.
   startAt?: number
-  /** Whether the page says ready at once, as it does a moment after every launch. */
+  // Whether the page says ready at once, as it does a moment after every launch.
   isPageReady?: boolean
-  /** The sync's retry, as main passes it; the spec's five minutes unless a test shortens it. */
+  // The sync's retry, as main passes it; the spec's five minutes unless a test shortens it.
   syncRetryMs?: number
-  /** The account signed in to the server, as the page's session names it. */
+  // The account signed in to the server, as the page's session names it.
   accountId?: string | null
 }
 
@@ -227,14 +227,14 @@ const setup = ({
   accountId = ACCOUNT,
 }: SetupProps = {}) => {
   const signedIn = { accountId }
-  /** Each call the server heard, with the Bearer token it carried. */
+  // Each call the server heard, with the Bearer token it carried.
   const heard: { call: string; token: string | null }[] = []
   const table: Record<string, Reply> = {
     [libraryCall]: ok(library({ id: 1, watchedPercent: 90 })),
     ...replies,
   }
   const { calls: answering, log } = fakeCalls(table)
-  /** Server calls wait on this before they are answered, so a test can leave the server silent. */
+  // Server calls wait on this before they are answered, so a test can leave the server silent.
   const silence: { until: Promise<void> } = { until: Promise.resolve() }
   const calls: typeof answering = {
     call: async (input) => {
@@ -1463,7 +1463,7 @@ describe('playing a download', () => {
     if (last?.type !== 'downloads') throw new Error('expected a downloads event')
     return last.downloads
   }
-  /** A player state holding a resume spot at 100 of 3000 for each path. */
+  // A player state holding a resume spot at 100 of 3000 for each path.
   const remembering = (...paths: string[]): PlayerState =>
     paths.reduce(
       (state, path) =>
@@ -1607,7 +1607,7 @@ describe('reaching the server', () => {
   const withPending = (overrides: Partial<DownloadEntry> = {}): DownloadEntry =>
     entryFor({ pending: PLAYED, ...overrides })
   const entries = (world: World) => world.store.read().entries
-  /** Runs the timers set for this long, and no others. */
+  // Runs the timers set for this long, and no others.
   const fireAfter = (world: World, ms: number): void => {
     const due = [...world.pending].filter(([, timer]) => timer.ms === ms)
     due.forEach(([handle, timer]) => {
@@ -1954,7 +1954,7 @@ describe('deleting once watched', () => {
       isPageReady,
     })
   const entries = (world: World) => world.store.read().entries
-  /** Runs the timers set for this long, and no others. */
+  // Runs the timers set for this long, and no others.
   const fireAfter = (world: World, ms: number): void => {
     const due = [...world.pending].filter(([, timer]) => timer.ms === ms)
     due.forEach(([handle, timer]) => {
@@ -1962,7 +1962,7 @@ describe('deleting once watched', () => {
       timer.run()
     })
   }
-  /** Lets `ms` go by on the clock, then runs the timers set for that long. */
+  // Lets `ms` go by on the clock, then runs the timers set for that long.
   const after = (world: World, ms: number): void => {
     world.clock.now += ms
     fireAfter(world, ms)
@@ -1973,7 +1973,7 @@ describe('deleting once watched', () => {
     if (last?.type !== 'downloads') throw new Error('expected a downloads event')
     return last.downloads
   }
-  /** Opens the download as the Downloads page's Play does, and the play page describes it. */
+  // Opens the download as the Downloads page's Play does, and the play page describes it.
   const play = async (world: World): Promise<string> => {
     const reply = await world.service.open({ downloadId: ID })
     if (reply.type !== 'play') throw new Error(`expected play, got ${reply.type}`)
@@ -1982,7 +1982,7 @@ describe('deleting once watched', () => {
   }
   type ReachProps = { fileId: string; position: number }
 
-  /** Saves a position as the play page's savePosition does: the player state, then the download. */
+  // Saves a position as the play page's savePosition does: the player state, then the download.
   const reach = (world: World, { fileId, position }: ReachProps) => {
     world.state.update((state) =>
       savePosition({
@@ -2170,7 +2170,7 @@ describe('deleting once watched', () => {
   })
 
   describe('while its deletion waits on the server', () => {
-    /** Watched eleven minutes ago with a position still owed, its server holding the answer. */
+    // Watched eleven minutes ago with a position still owed, its server holding the answer.
     const waiting = async () => {
       const world = settingUp({
         watchedAt: NOW - 11 * MINUTE,

@@ -2,7 +2,7 @@ import { type RefObject, useEffect } from 'react'
 
 import { requestTVFocus } from '@/layouts/tvFocus'
 
-/** A jump that landed on a card: its count, and the grid's way to mark that count handled. */
+// A jump that landed on a card: its count, and the grid's way to mark that count handled.
 export type JumpFocus = { count: number; claim: (count: number) => boolean }
 
 type UseJumpFocusProps = {

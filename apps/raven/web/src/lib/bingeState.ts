@@ -5,7 +5,7 @@ import { moveLegacyBinge } from '@/lib/legacyBinge'
 
 type BingeStateQueryProps = { account: string }
 
-/** The account's binge shows from the server, after moving any this browser still held locally. */
+// The account's binge shows from the server, after moving any this browser still held locally.
 export const bingeStateQuery = ({ account }: BingeStateQueryProps) =>
   queryOptions({
     queryKey: [...queryKeys.bingeState, account],

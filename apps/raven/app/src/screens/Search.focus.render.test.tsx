@@ -20,7 +20,7 @@ import { DUNE_QUERY, isSearch, searchApi, searchPathFor } from '@/test/searchSer
 import { renderScreen } from '@/test/renderScreen'
 import { NATIVE_EVENTS } from '@/test/nativeEvents'
 
-/** What the server heard, per test. */
+// What the server heard, per test.
 const mockServer: { heard: HeardRequest[] } = { heard: [] }
 const mockApi = jest.fn((_server: AppServer) =>
   searchApi({
@@ -63,7 +63,7 @@ const FIELD = 'Search every library'
 
 const searches = (): string[] => mockServer.heard.map(({ path }) => path).filter(isSearch)
 
-/** The labels of whatever on screen asks for the remote's focus as it mounts. */
+// The labels of whatever on screen asks for the remote's focus as it mounts.
 const preferred = (): unknown[] =>
   [
     screen.getByLabelText(FIELD),
@@ -128,7 +128,7 @@ describe('Search on a TV', () => {
     await renderScreen({ ui: <Search /> })
     const field = screen.getByLabelText(FIELD)
     await fireEvent.changeText(field, 'du')
-    /*
+    /**
      * tvOS reports each key as it is typed, then puts the field back on Menu, saying so only
      * as the edit ends.
      */
@@ -149,7 +149,7 @@ describe('Search on a TV', () => {
     await fireEvent.press(show)
     await leaveTestScreen()
     await returnToTestScreen()
-    /*
+    /**
      * The field asked as the screen opened; the return asks only for the result, once as the
      * screen comes to the front and again as the transition that reveals it ends.
      */

@@ -25,28 +25,28 @@ import {
 import { HOME_HERO_COPY } from '@/queries/copy'
 import { ROUTE_TARGETS, type RouteTarget, itemTarget } from '@/routes'
 
-/** One of the titles Home's hero takes turns with, as the web's `Featured`. */
+// One of the titles Home's hero takes turns with, as the web's `Featured`.
 export type HeroSlide = {
   key: string
-  /** Where it is: "Featured in Movies". */
+  // Where it is: "Featured in Movies".
   eyebrow: string
   title: string
-  /** The release day and the length, or a show's years and episodes. */
+  // The release day and the length, or a show's years and episodes.
   facts: string[]
-  /** Its summary, else its tagline; null when it has neither. */
+  // Its summary, else its tagline; null when it has neither.
   line: string | null
   poster: Picture
   backdrop: Picture
-  /** What Play starts; null when a show has nothing left to watch. */
+  // What Play starts; null when a show has nothing left to watch.
   play: RouteTarget | null
   details: RouteTarget
-  /** What a long press on the slide acts on under the thumb: the film, or the show. */
+  // What a long press on the slide acts on under the thumb: the film, or the show.
   subject: CardSubject
 }
 
 type ArtworkOfProps = Pictures & { item: ItemSummary }
 
-/** The poster for the fan and the backdrop for the wash; null for an item missing either. */
+// The poster for the fan and the backdrop for the wash; null for an item missing either.
 const artworkOf = ({ item, api, headersFor }: ArtworkOfProps) => {
   const poster = pictureAt({
     uri: imageOf({ api, item, kind: ITEM_IMAGE_KINDS.poster }),

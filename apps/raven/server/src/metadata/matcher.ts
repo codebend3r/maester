@@ -8,7 +8,7 @@ import {
 } from '@raven/core'
 import type { SearchResult } from '@/metadata/tmdbShapes'
 
-/** The most popular of `results`, TMDB's own order (popularity first) breaking a tie. */
+// The most popular of `results`, TMDB's own order (popularity first) breaking a tie.
 const mostPopular = (results: readonly SearchResult[]): SearchResult | null =>
   results.reduce<SearchResult | null>(
     (best, result) =>
@@ -20,12 +20,12 @@ type PickMatchProps = {
   type: MatchItemType
   title: string
   year: number | null
-  /** The country the name gives, as TMDB writes it: `GB` for "(UK)". */
+  // The country the name gives, as TMDB writes it: `GB` for "(UK)".
   country?: string | null
   results: readonly SearchResult[]
-  /** The other titles TMDB knows a result by, by its id: Loveland (2022) is also `Expired`. */
+  // The other titles TMDB knows a result by, by its id: Loveland (2022) is also `Expired`.
   aliases?: ReadonlyMap<string, readonly string[]>
-  /** Whether a lone result in the name's year counts whatever its title. */
+  // Whether a lone result in the name's year counts whatever its title.
   canTakeLoneResult?: boolean
 }
 
@@ -112,7 +112,7 @@ export const pickByTiers = ({
   canTakeLoneResult = true,
   ...asked
 }: Parameters<typeof pickMatch>[0] & {
-  /** The library's tiers, from `tiersFor`. */
+  // The library's tiers, from `tiersFor`.
   prefer: readonly CandidateTier[]
 }): SearchResult | null =>
   prefer.reduce<SearchResult | null>(

@@ -3,19 +3,19 @@ import { type RefObject, useCallback, useEffect, useRef } from 'react'
 import { type SoundGraph, soundGraph } from '@/components/AudioHost/soundGraph'
 import { useSoundMeter } from '@/stores/soundMeter'
 
-/** The `AudioContext` state a browser holds a context in until a gesture lets it run. */
+// The `AudioContext` state a browser holds a context in until a gesture lets it run.
 const SUSPENDED: AudioContextState = 'suspended'
 
-/** The gestures a browser lets a suspended context resume on. */
+// The gestures a browser lets a suspended context resume on.
 const GESTURE_EVENTS = ['pointerdown', 'keydown'] as const
 
-/** Whether this browser has Web Audio at all. */
+// Whether this browser has Web Audio at all.
 export const hasWebAudio = (): boolean => typeof AudioContext !== 'undefined'
 
 type Routed = {
   context: AudioContext
   graph: SoundGraph
-  /** Lets go of the meter this graph claimed, unless another engine has taken it since. */
+  // Lets go of the meter this graph claimed, unless another engine has taken it since.
   releaseMeter: () => void
 }
 
@@ -25,9 +25,9 @@ type UseSoundGraphProps = {
 }
 
 type SoundRoute = {
-  /** The graph, once a play has built it; null until then, and where the browser has no Web Audio. */
+  // The graph, once a play has built it; null until then, and where the browser has no Web Audio.
   graph: () => SoundGraph | null
-  /** Builds the graph on the first play that needs it, and resumes a context the browser suspended. */
+  // Builds the graph on the first play that needs it, and resumes a context the browser suspended.
   wake: () => void
 }
 
@@ -58,7 +58,7 @@ export const useSoundGraph = ({ elements, gains }: UseSoundGraphProps): SoundRou
     [],
   )
 
-  /*
+  /**
    * A graph a play built with no gesture behind it (a media key, an advance, a fade) stays
    * suspended, its elements playing into silence, until the next gesture resumes it.
    */

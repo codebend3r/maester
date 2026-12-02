@@ -11,7 +11,7 @@ import { MediaIndex } from '@/media/mediaIndex'
 import { encodeRichClip } from '@/test/clips'
 import { testDatabase } from '@/test/database'
 
-/** ffprobe as the service runs it, counting the keyframe probes that started. */
+// ffprobe as the service runs it, counting the keyframe probes that started.
 class CountingFfmpeg extends FfmpegService {
   probes = 0
 
@@ -21,7 +21,7 @@ class CountingFfmpeg extends FfmpegService {
   }
 }
 
-/** A probe that answers only once the test lets it, so a file can change while it runs. */
+// A probe that answers only once the test lets it, so a file can change while it runs.
 class GatedFfmpeg extends FfmpegService {
   probes = 0
   release: () => void = () => undefined

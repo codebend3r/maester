@@ -20,7 +20,7 @@ const MEMBER: Account = { ...OWNER, id: AUTH_TEST_IDS.friend, isOwner: false }
 
 type LockForProps = { caller: Caller; lockedIds?: () => Set<number> }
 
-/** A lock with one locked library holding one video, read by a caller bound as `caller`. */
+// A lock with one locked library holding one video, read by a caller bound as `caller`.
 const lockFor = ({ caller, lockedIds = () => new Set([LOCKED_LIBRARY]) }: LockForProps) => {
   const sessions = { callerOf: () => caller }
   return new LockService(

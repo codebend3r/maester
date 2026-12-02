@@ -19,29 +19,29 @@ const IGNORED = () => undefined
 
 type UseDeviceApprovalProps = {
   approver: DeviceApprover
-  /** Who is signed in; null while the session is still on its way, so nothing is asked yet. */
+  // Who is signed in; null while the session is still on its way, so nothing is asked yet.
   userId: string | null
 }
 
-/** What an approve screen draws, and what each of its controls does. */
+// What an approve screen draws, and what each of its controls does.
 export type DeviceApproval = {
   view: DeviceApprovalView
-  /** The code held, as the TV shows it, or the empty string. */
+  // The code held, as the TV shows it, or the empty string.
   shown: string
-  /** The device the code belongs to, once the database has said. */
+  // The device the code belongs to, once the database has said.
   deviceName: string
-  /** Whether the approval is on its way. */
+  // Whether the approval is on its way.
   isBusy: boolean
-  /** Takes a typed code, asking about it once it is whole. */
+  // Takes a typed code, asking about it once it is whole.
   enter: (typed: string) => void
-  /** Hears each QR code the camera reads; one that holds no code changes nothing. */
+  // Hears each QR code the camera reads; one that holds no code changes nothing.
   scanned: (text: string) => void
-  /** Opens the camera, to read the TV's QR code instead of typing its code. */
+  // Opens the camera, to read the TV's QR code instead of typing its code.
   scan: () => void
-  /** Leaves the camera for the typed code. */
+  // Leaves the camera for the typed code.
   type: () => void
   approve: () => void
-  /** Asks about the code again once the database did not answer. */
+  // Asks about the code again once the database did not answer.
   retry: () => void
 }
 

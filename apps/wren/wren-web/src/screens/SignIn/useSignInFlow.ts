@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { signIn } from '@/lib/signIn'
 
 type UseSignInFlowProps = {
-  /** Where a finished sign-in goes. */
+  // Where a finished sign-in goes.
   onDone: () => void
 }
 
@@ -49,5 +49,5 @@ export const useSignInFlow = ({ onDone }: UseSignInFlowProps) => {
   return { email, setEmail, password, setPassword, isBusy, error, submitAccount }
 }
 
-/** What the flow hands the form: the fields, their setters, the error and the submit. */
+// What the flow hands the form: the fields, their setters, the error and the submit.
 export type SignInFlow = ReturnType<typeof useSignInFlow>

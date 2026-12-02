@@ -23,7 +23,7 @@ const FACES = {
 } as const satisfies Record<ProfileFace, ComponentType<FaceProps>>
 
 type AvatarProps = {
-  /** The account's profile, or undefined while it is read. */
+  // The account's profile, or undefined while it is read.
   profile: Profile | undefined
   email: string
   className?: string

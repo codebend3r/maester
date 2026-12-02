@@ -22,7 +22,7 @@ const mockBack = jest.fn()
 const mockParams = jest.fn((): Record<string, string> => ({
   [APP_ROUTE_PARAMS.mediaId]: String(BUSBOYS_UNSUBTITLED.id),
 }))
-/** What the server heard, per test. */
+// What the server heard, per test.
 const mockServer: { heard: HeardRequest[] } = { heard: [] }
 
 // The layouts pick their variant once, as they load, so the TV is set before anything does.
@@ -66,7 +66,7 @@ const shown = { client: createScreenClient() }
 
 let servers = 0
 
-/** A video id no server holds. */
+// A video id no server holds.
 const MISSING_ID = 404
 
 const renderPlayer = async (params: Record<string, string>) => {
@@ -75,7 +75,7 @@ const renderPlayer = async (params: Record<string, string>) => {
   return renderScreen({ ui: <Player />, client: shown.client })
 }
 
-/** The player's props once it has a source to play. */
+// The player's props once it has a source to play.
 const loadedVideo = async (): Promise<ReactVideoProps> =>
   waitFor(() => {
     const { props } = drawnVideo
@@ -88,7 +88,7 @@ const progressPath = pathWithId({
   id: BUSBOYS_UNSUBTITLED.id,
 })
 
-/** The audio track every save names: the file's only one. */
+// The audio track every save names: the file's only one.
 const AUDIO_PLAYED = 0
 
 const savedSpots = (): unknown[] =>
@@ -96,14 +96,14 @@ const savedSpots = (): unknown[] =>
     .filter(({ method, path }) => method === HTTP_METHODS.put && path === progressPath)
     .map(({ body }) => body)
 
-/** Every request for a track's WebVTT, which raven reads only to draw the cues itself. */
+// Every request for a track's WebVTT, which raven reads only to draw the cues itself.
 const subtitleReads = (): HeardRequest[] =>
   mockServer.heard.filter(({ method, path }) => {
     const call = appClientCallOf({ method, url: `${NAS.origin}${path}` })
     return call !== null && APP_CLIENT_CALLS[call] === APP_CLIENT_CALLS.subtitles
   })
 
-/** Fires what the player says as it opens Busboys and starts. */
+// Fires what the player says as it opens Busboys and starts.
 const start = async (props: ReactVideoProps) =>
   startVideo({ props, duration: BUSBOYS_MP4.duration ?? 0 })
 

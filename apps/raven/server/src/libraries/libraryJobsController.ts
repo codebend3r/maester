@@ -39,7 +39,7 @@ import { HTTP_STATUSES } from '@shared/server'
 
 type LibraryJobsControllerCommandedProps = { library: LibraryRecord; act: (id: number) => void }
 
-/** What an admin starts or stops on a library: scans, ratings, intros, matching and album clean-ups. */
+// What an admin starts or stops on a library: scans, ratings, intros, matching and album clean-ups.
 @Controller(LIBRARY_ROUTES)
 @PrivateBy(PRIVACIES.library)
 export class LibraryJobsController {
@@ -54,7 +54,7 @@ export class LibraryJobsController {
     @Inject(SmartMatch) private readonly smartMatch: SmartMatch,
   ) {}
 
-  /** An admin's command on a library: `act` runs on it, and the answer is the library as the admin sees it. */
+  // An admin's command on a library: `act` runs on it, and the answer is the library as the admin sees it.
   private commanded({ library, act }: LibraryJobsControllerCommandedProps): Library {
     act(library.id)
     return this.views.managed(library)
@@ -76,7 +76,7 @@ export class LibraryJobsController {
     })
   }
 
-  /** Cancels a full scan, or any scan running: it stops at its next step. */
+  // Cancels a full scan, or any scan running: it stops at its next step.
   @AdminOnly()
   @Post(':id/scan/cancel')
   @HttpCode(HTTP_STATUSES.ok)
@@ -103,7 +103,7 @@ export class LibraryJobsController {
     return this.commanded({ library, act: (libraryId) => this.ratings.quickScan(libraryId) })
   }
 
-  /** Cancels a quick scan, and the scores that would follow it. */
+  // Cancels a quick scan, and the scores that would follow it.
   @AdminOnly()
   @Post(':id/quick-scan/cancel')
   @HttpCode(HTTP_STATUSES.ok)
@@ -127,7 +127,7 @@ export class LibraryJobsController {
     return this.commanded({ library, act: (libraryId) => this.ratings.start({ libraryId }) })
   }
 
-  /** Cancels Update ratings: the titles still waiting are not asked for. */
+  // Cancels Update ratings: the titles still waiting are not asked for.
   @AdminOnly()
   @Post(':id/ratings/cancel')
   @HttpCode(HTTP_STATUSES.ok)

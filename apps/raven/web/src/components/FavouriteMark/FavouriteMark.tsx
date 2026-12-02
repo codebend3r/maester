@@ -5,7 +5,7 @@ import { COMMON_COPY } from '@/lib/copy'
 
 type FavouriteWordsProps = { media: MediaItem }
 
-/** The heart's word, for a screen reader; the heart itself is only a picture. */
+// The heart's word, for a screen reader; the heart itself is only a picture.
 export const FavouriteWords = ({ media }: FavouriteWordsProps) =>
   media.favourite && <span className="visually-hidden">{COMMON_COPY.favourite}</span>
 

@@ -30,26 +30,26 @@ import type { AccountKey } from '@/media/viewingAccountKeys'
 import { QUERY_PARAMS } from '@/queryValues'
 import { ViewingAccount } from '@/media/viewingAccountParam'
 
-/** How many of a library's newest arrivals or releases its shelf on the home page holds. */
+// How many of a library's newest arrivals or releases its shelf on the home page holds.
 const SHELF_SIZE = 50
 
-/** How a library's videos and shows are sorted for each shelf order. */
+// How a library's videos and shows are sorted for each shelf order.
 const SHELF_MEDIA_SORTS = {
   [SHELF_ORDERS.added]: MEDIA_SORTS.added,
   [SHELF_ORDERS.released]: MEDIA_SORTS.yearNew,
 } as const satisfies Record<ShelfOrder, MediaSort>
 
-/** How a music library's albums are sorted for each shelf order, the newest first. */
+// How a music library's albums are sorted for each shelf order, the newest first.
 const SHELF_ALBUM_SORTS = {
   [SHELF_ORDERS.added]: MUSIC_SORTS.added,
   [SHELF_ORDERS.released]: MUSIC_SORTS.release,
 } as const satisfies Record<ShelfOrder, MusicSort>
 
-/** The shelf order `?order=` names; anything else, or nothing, is the default. */
+// The shelf order `?order=` names; anything else, or nothing, is the default.
 const shelfOrderFrom = (order: unknown): ShelfOrder =>
   isShelfOrder(order) ? order : DEFAULT_SHELF_ORDER
 
-/** How many of a library's matches a search from home shows; the library's own search lists them all. */
+// How many of a library's matches a search from home shows; the library's own search lists them all.
 const SEARCH_SHELF_SIZE = 16
 
 type HomeControllerShelfProps = {
@@ -60,7 +60,7 @@ type HomeControllerShelfProps = {
   account: AccountKey
 }
 
-/** The home page cuts across libraries, as favourites do, so it hangs off its own root. */
+// The home page cuts across libraries, as favourites do, so it hangs off its own root.
 @Controller('api/home')
 export class HomeController {
   constructor(
@@ -71,7 +71,7 @@ export class HomeController {
     @Inject(HeroSelection) private readonly hero: HeroSelection,
   ) {}
 
-  /** A library's row: its shows for a TV shows library, its videos for any other. */
+  // A library's row: its shows for a TV shows library, its videos for any other.
   private shelf({
     library: { id, settings },
     search,

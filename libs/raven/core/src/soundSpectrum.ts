@@ -3,7 +3,7 @@ type ResampleSpectrumProps = {
   count: number
 }
 
-/** Resizes low-to-high audio bands for any visualizer, preserving the strongest signal in each band. */
+// Resizes low-to-high audio bands for any visualizer, preserving the strongest signal in each band.
 export const resampleSpectrum = ({ spectrum, count }: ResampleSpectrumProps): number[] =>
   Array.from({ length: Math.max(0, Math.floor(count)) }, (_, index) => {
     if (spectrum.length === 0) return 0

@@ -1,15 +1,15 @@
-/** What a capped read answers once a body runs past its cap. */
+// What a capped read answers once a body runs past its cap.
 export const OVERFLOWS = {
-  /** The text read so far, one chunk past the cap, so the caller can tell it ran over. */
+  // The text read so far, one chunk past the cap, so the caller can tell it ran over.
   truncate: (text: string): string => text,
-  /** Nothing: a body past its cap is not passed on at all. */
+  // Nothing: a body past its cap is not passed on at all.
   refuse: (): null => null,
 } as const
 
 type ReadCappedProps<Overflowed> = {
   body: ReadableStream<Uint8Array> | null
   maxChars: number
-  /** One of `OVERFLOWS`: what the read answers in place of a body past `maxChars`. */
+  // One of `OVERFLOWS`: what the read answers in place of a body past `maxChars`.
   onOverflow: (text: string) => Overflowed
 }
 

@@ -18,7 +18,7 @@ const music = mockMusicApiEach()
 
 type RenderPlaylistProps = { formFactor?: FormFactor }
 
-/** The app on the playlist's page, once the playlist is read. */
+// The app on the playlist's page, once the playlist is read.
 const renderPlaylist = async ({ formFactor = FORM_FACTORS.phone }: RenderPlaylistProps = {}) => {
   renderWithProviders({ ui: <AppRoutes />, route: PLAYLIST_URL, formFactor })
   await screen.findByRole('heading', { level: 1, name: MIXTAPE.name })

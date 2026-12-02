@@ -55,7 +55,7 @@ type AccessForProps = {
 }
 
 export type MediaAccess = {
-  /** `signal` is the run's: a run stopped while it waits on the mint budget mints nothing. */
+  // `signal` is the run's: a run stopped while it waits on the mint budget mints nothing.
   accessFor: (input: AccessForProps) => Promise<AccessOutcome>
   forget: () => void
 }
@@ -74,7 +74,7 @@ const mediaUrlFor = ({ access, mediaId, path, query = {} }: MediaUrlForProps): s
 
 type FileUrlForProps = { access: Access; mediaId: number }
 
-/** Names itself a download, so the server's Streams page lists it apart from what is being watched. */
+// Names itself a download, so the server's Streams page lists it apart from what is being watched.
 export const fileUrlFor = ({ access, mediaId }: FileUrlForProps): string =>
   mediaUrlFor({
     access,
@@ -98,7 +98,7 @@ const UNREACHABLE: AccessOutcome = { ok: false, reason: ACCESS_REFUSALS.unreacha
 
 type Refusal = Exclude<TicketOutcome, { kind: typeof TICKET_OUTCOMES.ticket }>
 
-/** What a mint that gave no ticket comes to, in the refusals the queue already knows. */
+// What a mint that gave no ticket comes to, in the refusals the queue already knows.
 const mintRefusalOf = (outcome: Refusal): AccessOutcome => {
   switch (outcome.kind) {
     case TICKET_OUTCOMES.refused:
@@ -133,12 +133,12 @@ export const createMediaAccess = ({
   timers,
   tickets,
 }: CreateMediaAccessProps): MediaAccess => {
-  /** When the downloads minted, by Raven's clock, inside the last window. */
+  // When the downloads minted, by Raven's clock, inside the last window.
   let minted: readonly number[] = []
 
   type WaitForProps = { ms: number; signal: AbortSignal }
 
-  /** True once `ms` has passed, false as soon as `signal` aborts. */
+  // True once `ms` has passed, false as soon as `signal` aborts.
   const waitFor = ({ ms, signal }: WaitForProps): Promise<boolean> =>
     new Promise((resolve) => {
       const timer: { handle: unknown } = { handle: undefined }
@@ -177,7 +177,7 @@ export const createMediaAccess = ({
   }
 
   return {
-    /** The picked origin, or the server's own when none answers, with a ticket minted fresh. */
+    // The picked origin, or the server's own when none answers, with a ticket minted fresh.
     accessFor: async ({ mediaId, signal }) => {
       // The queue has already let go of a stopped run, so what this answers is never read.
       if (!(await takeMint(signal))) return UNREACHABLE

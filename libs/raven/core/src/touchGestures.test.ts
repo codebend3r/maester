@@ -10,7 +10,7 @@ describe('touchSideOf', () => {
   })
 })
 
-/** A tap as a test lists it: its side and when it lands. */
+// A tap as a test lists it: its side and when it lands.
 type Tap = { side: TouchSide; at: number }
 
 describe('stepTap', () => {

@@ -24,7 +24,7 @@ export type SuggestedMovie = { file: MediaItem; label: string; suggestion: AiSug
 
 type LabelOfProps = { file: MediaItem; place: string }
 
-/** What a card is labelled by: its folder's name when its place is the file's folder, else the file. */
+// What a card is labelled by: its folder's name when its place is the file's folder, else the file.
 const labelOf = ({ file, place }: LabelOfProps): string =>
   place === file.folder ? (place.split('/').at(-1) ?? place) : file.fileName
 
@@ -52,7 +52,7 @@ type SuggestedMovieEntryProps = {
   libraryId: number
 }
 
-/** One suggestion: its card, labelled by the folder or the file it is for, and Fix match on that file. */
+// One suggestion: its card, labelled by the folder or the file it is for, and Fix match on that file.
 const SuggestedMovieEntry = ({ entry, libraryId }: SuggestedMovieEntryProps) => {
   const fixButton = useRef<HTMLButtonElement>(null)
   const [isFixing, setIsFixing] = useState(false)

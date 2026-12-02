@@ -14,10 +14,10 @@ import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { TV_SIZES } from '@/theme/tvSizes'
 import { themedStyles } from '@/theme/useTheme'
 
-/** The code's side: large enough for a phone to read from the sofa. */
+// The code's side: large enough for a phone to read from the sofa.
 const QR_SIDE = TV_SIZES.space8 * 5
 
-/** How far apart the code's letters stand, so each reads alone across the room. */
+// How far apart the code's letters stand, so each reads alone across the room.
 const CODE_TRACKING = TV_SIZES.space1
 
 const usePanelStyles = themedStyles((colours) =>
@@ -44,7 +44,7 @@ const usePanelStyles = themedStyles((colours) =>
   }),
 )
 
-/** The code to scan, the address to type instead, and the code itself in letters. */
+// The code to scan, the address to type instead, and the code itself in letters.
 const ScanCode = ({ link }: ScanPanelProps) => {
   const panelStyles = usePanelStyles()
   return (
@@ -66,7 +66,7 @@ const ScanCode = ({ link }: ScanPanelProps) => {
   )
 }
 
-/** A code that ran out on a screen left open, and the button for another. */
+// A code that ran out on a screen left open, and the button for another.
 const ScanExpired = ({ onRenew }: ScanPanelProps) => {
   const panelStyles = usePanelStyles()
   return (

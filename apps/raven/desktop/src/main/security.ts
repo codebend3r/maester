@@ -1,7 +1,7 @@
 import { PAGE_ORIGIN, URL_PROTOCOLS } from '@raven/core'
 import { isCameraRequest } from '@shared/desktop'
 
-/** The permissions the page may have; Electron names permissions as plain strings. */
+// The permissions the page may have; Electron names permissions as plain strings.
 export const PERMISSIONS = {
   fullscreen: 'fullscreen',
   // The web app's Copy buttons write with the Clipboard API.
@@ -12,7 +12,7 @@ const ALLOWED_PERMISSIONS = new Set<string>(Object.values(PERMISSIONS))
 
 const parse = (url: string): URL | null => (URL.canParse(url) ? new URL(url) : null)
 
-/** The web host's own page, `http://localhost:47484`, with no credentials in the address. */
+// The web host's own page, `http://localhost:47484`, with no credentials in the address.
 export const isPageUrl = (url: string): boolean => {
   const parsed = parse(url)
   if (parsed === null) return false
@@ -26,7 +26,7 @@ export const isExternalLink = (url: string): boolean => {
 
 const isElsewhere = (url: string): boolean => isExternalLink(url) && !isPageUrl(url)
 
-/** What Electron's `setWindowOpenHandler` is answered: no new window, ever. */
+// What Electron's `setWindowOpenHandler` is answered: no new window, ever.
 const WINDOW_OPEN_ACTIONS = { deny: 'deny' } as const
 
 type WindowOpen = { action: typeof WINDOW_OPEN_ACTIONS.deny; shouldOpenExternally: boolean }
@@ -36,7 +36,7 @@ export const windowOpenFor = (url: string): WindowOpen => ({
   shouldOpenExternally: isElsewhere(url),
 })
 
-/** The window stays on the page; a web address anywhere else opens in the browser instead. */
+// The window stays on the page; a web address anywhere else opens in the browser instead.
 export const navigationFor = (
   url: string,
 ): { isAllowed: boolean; shouldOpenExternally: boolean } => {
@@ -46,11 +46,11 @@ export const navigationFor = (
 
 type PermissionAsk = {
   permission: string
-  /** What a `media` request asks for; left out for every other permission. */
+  // What a `media` request asks for; left out for every other permission.
   mediaTypes?: readonly string[]
 }
 
-/** What the page may use: its own few permissions, and the camera alone to scan a TV's QR code. */
+// What the page may use: its own few permissions, and the camera alone to scan a TV's QR code.
 export const isPermissionAllowed = ({ permission, mediaTypes = [] }: PermissionAsk): boolean =>
   ALLOWED_PERMISSIONS.has(permission) || isCameraRequest({ permission, mediaTypes })
 

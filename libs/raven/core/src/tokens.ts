@@ -10,7 +10,7 @@ export const TOKEN_GROUPS = {
 
 export type TokenGroup = (typeof TOKEN_GROUPS)[keyof typeof TOKEN_GROUPS]
 
-/** One custom property declared on :root, and the comment written above it. */
+// One custom property declared on :root, and the comment written above it.
 export type DesignToken = {
   name: string
   value: string
@@ -18,7 +18,7 @@ export type DesignToken = {
   note: string | null
 }
 
-/** Longest prefix first, so `--font-size-` is not read as `--font-`. */
+// Longest prefix first, so `--font-size-` is not read as `--font-`.
 const GROUPS: ReadonlyArray<[string, TokenGroup]> = [
   ['--color-', TOKEN_GROUPS.colour],
   ['--space-', TOKEN_GROUPS.space],
@@ -36,7 +36,7 @@ const COMMENT = /^\/\/\s?(.*)$/
 const BLOCK_COMMENT = /\/\*+([\s\S]*?)\*\//g
 const BLOCK_LINE_STAR = /^\*\s?/
 
-/** Rewrites each block comment as `//` lines, so both kinds read as one note. */
+// Rewrites each block comment as `//` lines, so both kinds read as one note.
 const asLineComments = (scss: string): string =>
   scss.replace(BLOCK_COMMENT, (_block, body: string) =>
     body
@@ -49,7 +49,7 @@ const asLineComments = (scss: string): string =>
 
 type CommentAboveProps = { lines: readonly string[]; index: number }
 
-/** The run of `//` lines right above `lines[index]`, joined into one note. */
+// The run of `//` lines right above `lines[index]`, joined into one note.
 const commentAbove = ({ lines, index }: CommentAboveProps): string => {
   const start = lines.findLastIndex((line, at) => at < index && !COMMENT.test(line)) + 1
   return lines
@@ -101,7 +101,7 @@ export const parseThemes = (scss: string): Record<string, Record<string, string>
 
 const HEX = /^#([0-9a-f]{6})$/i
 
-/** WCAG relative luminance of a `#rrggbb` colour. */
+// WCAG relative luminance of a `#rrggbb` colour.
 const luminance = (hex: string): number => {
   const [red = 0, green = 0, blue = 0] = [0, 2, 4]
     .map((offset) => Number.parseInt(hex.slice(1 + offset, 3 + offset), 16) / 255)

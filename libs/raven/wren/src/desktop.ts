@@ -5,10 +5,10 @@
  */
 export const WREN_HOST_PORT = 47485
 
-/** The one `Host` Wren for Mac's web host answers; any other is refused, which blocks DNS rebinding. */
+// The one `Host` Wren for Mac's web host answers; any other is refused, which blocks DNS rebinding.
 export const WREN_HOST = `localhost:${WREN_HOST_PORT}` as const
 
-/** The page's origin: `localhost` rather than `127.0.0.1`, so it is a secure context. */
+// The page's origin: `localhost` rather than `127.0.0.1`, so it is a secure context.
 export const WREN_PAGE_ORIGIN = `http://${WREN_HOST}` as const
 
 /**

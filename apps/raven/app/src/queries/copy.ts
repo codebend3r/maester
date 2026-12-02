@@ -3,10 +3,10 @@ export const LIBRARY_GRID_COPY = {
   shows: { one: 'show', many: 'shows' },
   episodes: { one: 'episode', many: 'episodes' },
   matched: 'Matched',
-  /** Between a show panel's facts: "1 season · 6 episodes". */
+  // Between a show panel's facts: "1 season · 6 episodes".
   factsSeparator: ' · ',
   notMatched: (count: string) => `Not matched, ${count}`,
-  /** A title's score among a row's facts: "★ 82%". */
+  // A title's score among a row's facts: "★ 82%".
   score: (figure: string) => `★ ${figure}`,
 } as const
 
@@ -21,7 +21,7 @@ export const HOME_HERO_COPY = {
   episodes: { one: 'episode', many: 'episodes' },
 } as const
 
-/** A card on the Libraries screen, in the web card's words: its type, a lock, its counts. */
+// A card on the Libraries screen, in the web card's words: its type, a lock, its counts.
 export const LIBRARY_LIST_COPY = {
   separator: ' · ',
   locked: 'Locked',
@@ -30,10 +30,10 @@ export const LIBRARY_LIST_COPY = {
   notMatched: (count: string) => `${count} not matched`,
 } as const
 
-/** The ways up from a video, as an item page's buttons and a card's menu both say them. */
+// The ways up from a video, as an item page's buttons and a card's menu both say them.
 export const ITEM_LINK_COPY = {
-  /** "Go to Severance": the way up from an episode to its show or season. */
+  // "Go to Severance": the way up from an episode to its show or season.
   goTo: (title: string) => `Go to ${title}`,
-  /** "View saga The Lord of the Rings Collection": the way from a movie to its saga. */
+  // "View saga The Lord of the Rings Collection": the way from a movie to its saga.
   viewSaga: (name: string) => `View saga ${name}`,
 } as const

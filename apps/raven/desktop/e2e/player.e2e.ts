@@ -37,7 +37,7 @@ const expectClockAdvancing = async (page: Page) => {
 
 type DistanceFromProps = { page: Page; seconds: number }
 
-/** How far the video is from `seconds`, or Infinity before there is a video. */
+// How far the video is from `seconds`, or Infinity before there is a video.
 const distanceFrom = async ({ page, seconds }: DistanceFromProps) => {
   const facts = await videoFacts(page)
   return facts === null ? Number.POSITIVE_INFINITY : Math.abs(facts.currentTime - seconds)
@@ -91,7 +91,7 @@ test.describe.serial('playing a download through the web engine fallback', () =>
         await expect.poll(async () => isPlaying(await videoFacts(page))).toBe(true)
         await expectClockAdvancing(page)
 
-        /*
+        /**
          * Paused before the seek, so the position main stores is exactly half way: a seek
          * while playing keeps moving until the pause lands.
          */

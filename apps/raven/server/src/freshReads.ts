@@ -1,13 +1,13 @@
 import type { Clock } from '@/clock'
 
-/** A read under way (`settledAt` null) or one that landed, and its answer. */
+// A read under way (`settledAt` null) or one that landed, and its answer.
 type FreshRead<T> = { settledAt: number | null; answer: Promise<T> }
 
 type FreshReadsProps = {
   clock: Clock
-  /** How long an answer is served after it lands. */
+  // How long an answer is served after it lands.
   freshMs: number
-  /** How many reads are kept before the oldest go. */
+  // How many reads are kept before the oldest go.
   most: number
 }
 
@@ -29,7 +29,7 @@ export class FreshReads<T> {
 
   constructor(private readonly props: FreshReadsProps) {}
 
-  /** The answer under way or still fresh for `key`, or `read`'s. */
+  // The answer under way or still fresh for `key`, or `read`'s.
   read({ key, read }: ReadProps<T>): Promise<T> {
     const kept = this.reads.get(key)
     const isFresh =
@@ -45,7 +45,7 @@ export class FreshReads<T> {
     return answer
   }
 
-  /** Keeps `answer` for `key` as if a read had just landed it. */
+  // Keeps `answer` for `key` as if a read had just landed it.
   mark({ key, answer }: MarkProps<T>): void {
     this.keep({
       key,
@@ -53,7 +53,7 @@ export class FreshReads<T> {
     })
   }
 
-  /** Set anew so the Map's order stays oldest first, then the oldest past `most` go. */
+  // Set anew so the Map's order stays oldest first, then the oldest past `most` go.
   private keep({ key, entry }: EntryProps<T>): void {
     this.reads.delete(key)
     this.reads.set(key, entry)
@@ -61,13 +61,13 @@ export class FreshReads<T> {
     overflow.forEach((old) => this.reads.delete(old))
   }
 
-  /** Whether `answer` is still the one kept for `key`, no newer read having taken it. */
+  // Whether `answer` is still the one kept for `key`, no newer read having taken it.
   private isKept({ key, answer }: AnswerProps<T>): boolean {
     const kept = this.reads.get(key)
     return kept !== undefined && kept.answer === answer
   }
 
-  /** Marks the read landed, where it keeps its place among the oldest. */
+  // Marks the read landed, where it keeps its place among the oldest.
   private settle({ key, answer }: AnswerProps<T>): void {
     if (this.isKept({ key, answer }))
       this.reads.set(key, { settledAt: this.props.clock.now(), answer })

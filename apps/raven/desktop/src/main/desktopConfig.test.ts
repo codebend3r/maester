@@ -36,7 +36,7 @@ const newId = () => NEW_ID
 
 type ListedForProps = { n: number; origin: string }
 
-/** A server as versions 2 to 4 kept it: more fields than version 5 reads. */
+// A server as versions 2 to 4 kept it: more fields than version 5 reads.
 const listedFor = ({ n, origin }: ListedForProps) => ({
   id: idFor({ n }),
   origin,

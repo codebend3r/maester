@@ -6,12 +6,12 @@ import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { WrongTries } from '@/lock/wrongTries'
 import { SettingsRepository } from '@/settings/settingsRepository'
 
-/** How turning the admin lock off went: a cookie to set, or why not with the status to say it with. */
+// How turning the admin lock off went: a cookie to set, or why not with the status to say it with.
 export type AdminUnlocking =
   | { ok: true; cookie: string }
   | { ok: false; status: 401 | 429 | 503; message: string }
 
-/** A change to this browser's session: the cookie that carries it, and the lock as it then stands. */
+// A change to this browser's session: the cookie that carries it, and the lock as it then stands.
 export type AdminChange = { cookie: string; lock: AdminLock }
 
 /**
@@ -26,13 +26,13 @@ type Session = { since: number; locksAt: number | null }
  * Each read of the lock renews it, so a browser that comes back keeps it.
  */
 const COOKIE_MAX_AGE_S = 400 * 24 * 60 * 60
-/** Turned on, the lock waits this long, so a slip of the finger is undone without the password. */
+// Turned on, the lock waits this long, so a slip of the finger is undone without the password.
 export const TURN_ON_DELAY_MS = 15_000
 
 const MIN_LENGTH = 10
 const CHARACTER_KINDS = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z\d]/]
 
-/** Long enough, with lower and upper case letters, a digit and a symbol. */
+// Long enough, with lower and upper case letters, a digit and a symbol.
 export const isStrongPassword = (password: string): boolean =>
   password.length >= MIN_LENGTH && CHARACTER_KINDS.every((kind) => kind.test(password))
 
@@ -78,7 +78,7 @@ export class AdminService implements OnModuleInit {
     if (this.config.adminPassword != null && !this.available) this.logger.warn(WEAK_PASSWORD)
   }
 
-  /** Whether the lock can be turned off: a password is set, and strong enough. */
+  // Whether the lock can be turned off: a password is set, and strong enough.
   get available(): boolean {
     const password = this.config.adminPassword
     return password != null && isStrongPassword(password)
@@ -119,13 +119,13 @@ export class AdminService implements OnModuleInit {
     return this.change({ ...session, locksAt: Date.now() + TURN_ON_DELAY_MS })
   }
 
-  /** The session's cookie again, for another 400 days in the browser; null when the lock holds. */
+  // The session's cookie again, for another 400 days in the browser; null when the lock holds.
   renewed({ cookie }: AdminServiceRenewedProps): AdminChange | null {
     const session = this.session(cookie)
     return session == null ? null : this.change(session)
   }
 
-  /** Takes back a lock on its way, with no password. Null once it holds, when only the password opens it. */
+  // Takes back a lock on its way, with no password. Null once it holds, when only the password opens it.
   keepUnlocked({ cookie }: AdminServiceKeepUnlockedProps): AdminChange | null {
     const session = this.session(cookie)
     if (session == null) return null
@@ -141,7 +141,7 @@ export class AdminService implements OnModuleInit {
     return { cookie: this.cookieOf(session), lock: this.lockOf(session) }
   }
 
-  /** Scoped to the API, out of reach of scripts, never sent from another site, and kept when the browser closes. */
+  // Scoped to the API, out of reach of scripts, never sent from another site, and kept when the browser closes.
   private cookieOf({ since, locksAt }: Session): string {
     const value = `${since}.${locksAt ?? ''}`
     return serializeCookie({
@@ -159,7 +159,7 @@ export class AdminService implements OnModuleInit {
     return createHmac('sha256', this.key).update(value).digest('base64url')
   }
 
-  /** This browser's session while the lock is off for it, else null. */
+  // This browser's session while the lock is off for it, else null.
   private session(cookie: string | undefined): Session | null {
     const [since = '', locksAt = '', signature = ''] =
       readCookie({ header: cookie, name: SERVER_COOKIES.admin })?.split('.') ?? []

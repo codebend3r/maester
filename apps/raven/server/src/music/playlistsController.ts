@@ -76,7 +76,7 @@ export class PlaylistsController {
     return playlist
   }
 
-  /** The account's own playlist `id`; 404 for one it may only read, as for none. */
+  // The account's own playlist `id`; 404 for one it may only read, as for none.
   private findOwn({ id, request }: PlaylistsControllerFindProps): PlaylistDetails {
     const playlist = this.find({ id, request })
     if (!playlist.playlist.isOwn) throw new NotFoundException(`No playlist ${id}`)
@@ -114,7 +114,7 @@ export class PlaylistsController {
     return { id, mediaIds: body.mediaIds, ...this.scopes.of({ request }) }
   }
 
-  /** The account's playlists and every account's shared ones, most recently changed first. */
+  // The account's playlists and every account's shared ones, most recently changed first.
   @Get()
   list(@Req() request: FastifyRequest): PlaylistSummary[] {
     return this.playlists.list(this.scopes.of({ request }))
@@ -173,7 +173,7 @@ export class PlaylistsController {
     }
   }
 
-  /** The playlist's tracks in the order sent, in place of the old order: how a track is moved or taken out. */
+  // The playlist's tracks in the order sent, in place of the old order: how a track is moved or taken out.
   @ForViewers()
   @Put(':id/tracks')
   replaceTracks(
@@ -185,7 +185,7 @@ export class PlaylistsController {
     return this.find({ id, request })
   }
 
-  /** Adds tracks at the playlist's end, in the order sent. */
+  // Adds tracks at the playlist's end, in the order sent.
   @ForViewers()
   @Post(':id/tracks')
   appendTracks(
@@ -197,7 +197,7 @@ export class PlaylistsController {
     return this.find({ id, request })
   }
 
-  /** Shares the account's own playlist with every account, or stops sharing it. */
+  // Shares the account's own playlist with every account, or stops sharing it.
   @ForViewers()
   @Put(':id/sharing')
   setSharing(
@@ -216,7 +216,7 @@ export class PlaylistsController {
     return this.find({ id, request })
   }
 
-  /** Copies a playlist the account may read, its own or a shared one, into a new one of its own. */
+  // Copies a playlist the account may read, its own or a shared one, into a new one of its own.
   @ForViewers()
   @Post(':id/copy')
   copy(

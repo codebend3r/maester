@@ -9,7 +9,7 @@ import type { LocalCopy } from '@/player/playWay'
  */
 const LOCAL_PATIENCE_MS = 4000
 
-/** Whether a download still waits for the server: true until `LOCAL_PATIENCE_MS` past its start. */
+// Whether a download still waits for the server: true until `LOCAL_PATIENCE_MS` past its start.
 export const usePatience = (isWaiting: boolean): boolean => {
   const [isPatient, setPatient] = useState(true)
   useEffect(() => {
@@ -20,12 +20,12 @@ export const usePatience = (isWaiting: boolean): boolean => {
   return isPatient
 }
 
-/** A download on this device, as the player may open it: the video it kept, and its file. */
+// A download on this device, as the player may open it: the video it kept, and its file.
 export type KeptVideo = { media: MediaItem; copy: LocalCopy }
 
 export const PLAY_ORIGINS = { server: 'server', local: 'local' } as const
 
-/** Where the video's bytes come from: the server as the page says, or a download on this device. */
+// Where the video's bytes come from: the server as the page says, or a download on this device.
 type PlayOrigin =
   | { kind: typeof PLAY_ORIGINS.server }
   | { kind: typeof PLAY_ORIGINS.local; media: MediaItem; local: LocalCopy }
@@ -33,10 +33,10 @@ type PlayOrigin =
 const FROM_SERVER: PlayOrigin = { kind: PLAY_ORIGINS.server }
 
 type PlayOriginOfProps = {
-  /** The video's download on this device; null for none. */
+  // The video's download on this device; null for none.
   kept: KeptVideo | null
   page: RouteQuery<MediaItem>
-  /** Whether a download still waits for the server's word on the video. */
+  // Whether a download still waits for the server's word on the video.
   isPatient: boolean
 }
 

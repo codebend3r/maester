@@ -5,12 +5,12 @@ import { act, cleanup, render } from '@testing-library/react'
 import { renderKitWithRoutes } from '@/test/render'
 import { EqualizerIndicator } from '@/ui/EqualizerIndicator/EqualizerIndicator'
 
-/** The frames asked for and not yet drawn, run one at a time by `nextFrame`. */
+// The frames asked for and not yet drawn, run one at a time by `nextFrame`.
 const frames: FrameRequestCallback[] = []
 
 const nextFrame = () => act(() => frames.shift()?.(0))
 
-/** A meter as loud as `level` in every band. */
+// A meter as loud as `level` in every band.
 const steady =
   (level: number): SoundLevels =>
   ({ count }) =>

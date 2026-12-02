@@ -5,13 +5,13 @@ import { handled } from '@/lib/handled'
 import { useDownloadsHostStore } from '@/stores/downloadsHost'
 
 type DownloadAskState = {
-  /** The ask main sent last; `instance` counts the asks shown, so one sent again opens a dialog of its own. */
+  // The ask main sent last; `instance` counts the asks shown, so one sent again opens a dialog of its own.
   shown: { ask: DownloadAsk; instance: number } | null
   show: (ask: DownloadAsk) => void
   close: () => void
 }
 
-/** Tells the host the page said no to an ask, or let it go unanswered, so the host lets it go too. */
+// Tells the host the page said no to an ask, or let it go unanswered, so the host lets it go too.
 export const declineAsk = (ask: DownloadAsk): void => {
   const { host } = useDownloadsHostStore.getState()
   if (host === null) return

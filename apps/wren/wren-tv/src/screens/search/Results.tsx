@@ -31,18 +31,18 @@ const useStyles = themedStyles(() => ({
   rows: { gap: SPACE.s1 },
 }))
 
-/** All's songs on the TV, the tablet's count: See all opens the rest. */
+// All's songs on the TV, the tablet's count: See all opens the rest.
 const SONGS_SHOWN = SONGS_IN_ALL.tablet
 
 type ResultSectionProps = Pick<ResultsProps, 'onFilter'> & {
-  /** The kind this section shows the start of: its title, and what See all narrows to. */
+  // The kind this section shows the start of: its title, and what See all narrows to.
   filter: SearchFilter
-  /** How many of that kind were found; none, and the section is not drawn. */
+  // How many of that kind were found; none, and the section is not drawn.
   count: number
   children: ReactNode
 }
 
-/** One kind of result in All: its title, See all, and the start of what was found. */
+// One kind of result in All: its title, See all, and the start of what was found.
 function ResultSection({ filter, count, onFilter, children }: ResultSectionProps) {
   const page = usePageStyles()
   return (
@@ -62,7 +62,7 @@ function ResultSection({ filter, count, onFilter, children }: ResultSectionProps
   )
 }
 
-/** Everything a search found: the top result, then the start of each kind in turn. */
+// Everything a search found: the top result, then the start of each kind in turn.
 function AllResults({ results, query, onFilter, covers, actions }: ResultsProps) {
   const styles = useStyles()
   const { albums, artists, songs } = results
@@ -96,7 +96,7 @@ function AllResults({ results, query, onFilter, covers, actions }: ResultsProps)
   )
 }
 
-/** Nothing matched, the whole search or the kind a filter narrowed it to, with a way to clear it. */
+// Nothing matched, the whole search or the kind a filter narrowed it to, with a way to clear it.
 function NoMatches({ query, onClear }: ResultsProps) {
   return (
     <EmptyState
@@ -108,7 +108,7 @@ function NoMatches({ query, onClear }: ResultsProps) {
   )
 }
 
-/** Every song found, a page at a time, the next asked for near the end. */
+// Every song found, a page at a time, the next asked for near the end.
 function SongResults(props: ResultsProps) {
   const { results, covers, actions } = props
   const styles = useStyles()
@@ -138,12 +138,12 @@ function SongResults(props: ResultsProps) {
 }
 
 type FilteredGridProps = ResultsProps & {
-  /** How many of the kind were found; none, and it says nothing matched. */
+  // How many of the kind were found; none, and it says nothing matched.
   count: number
   children: ReactNode
 }
 
-/** One kind of result a filter narrowed to, as a grid of tiles, or that none of that kind matched. */
+// One kind of result a filter narrowed to, as a grid of tiles, or that none of that kind matched.
 function FilteredGrid({ count, children, ...props }: FilteredGridProps) {
   const styles = useStyles()
   return (
@@ -154,7 +154,7 @@ function FilteredGrid({ count, children, ...props }: FilteredGridProps) {
   )
 }
 
-/** Every album found, as a grid of tiles. */
+// Every album found, as a grid of tiles.
 function AlbumResults(props: ResultsProps) {
   const { results, covers, actions } = props
   return (
@@ -164,7 +164,7 @@ function AlbumResults(props: ResultsProps) {
   )
 }
 
-/** Every artist found, as a grid of round tiles. */
+// Every artist found, as a grid of round tiles.
 function ArtistResults(props: ResultsProps) {
   const { results, covers, actions } = props
   return (
@@ -181,7 +181,7 @@ const FILTER_VIEWS = {
   [SEARCH_FILTERS.artists]: ArtistResults,
 } as const satisfies Record<SearchFilter, ComponentType<ResultsProps>>
 
-/** What a search found, as the chosen filter narrows it. */
+// What a search found, as the chosen filter narrows it.
 function FilterResults(props: ResultsProps) {
   const FilterView = FILTER_VIEWS[props.filter]
   return <FilterView {...props} />
@@ -207,7 +207,7 @@ function NoMusic() {
   )
 }
 
-/** The search on its way: the loading mark, said aloud as Searching. */
+// The search on its way: the loading mark, said aloud as Searching.
 function Searching() {
   return <Loading label={SEARCH_COPY.searching} />
 }
@@ -220,7 +220,7 @@ const STATE_VIEWS = {
   [RESULT_STATES.found]: FilterResults,
 } as const satisfies Record<ResultState, ComponentType<ResultsProps>>
 
-/** A search's results, or why there are none, under the field and the filters. */
+// A search's results, or why there are none, under the field and the filters.
 export function Results(props: ResultsProps) {
   const StateView = STATE_VIEWS[props.results.state]
   return <StateView {...props} />

@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // The root's own TypeScript, which no project lints: the workspace configs and tooling/.
+  "extends": ["./tooling/oxlint/node.json"],
+  "overrides": [
+    {
+      // knip, lint-staged and oxlint read these through a default export.
+      "files": ["knip.ts", "lint-staged.config.ts", "tooling/web/oxlint-comments.ts"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
+      // Declaration merging into bun:test's Matchers requires `interface`.
+      "files": ["**/*.d.ts"],
+      "rules": {
+        "typescript/consistent-type-definitions": "off"
+      }
+    }
+  ]
+}

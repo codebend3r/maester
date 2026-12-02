@@ -1,6 +1,6 @@
 import type { AlbumSummary, Artist, Track } from '@raven/core'
 
-/** What the top result is: a song, an album or an artist. */
+// What the top result is: a song, an album or an artist.
 export const TOP_RESULT_KINDS = { song: 'song', album: 'album', artist: 'artist' } as const
 
 export type TopResult =

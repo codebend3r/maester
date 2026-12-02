@@ -27,7 +27,7 @@ import styles from '@/pages/PersonPage/PersonPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { ViewportImage } from '@/components/ViewportImage/ViewportImage'
 
-/** The groups a person's credits fall into, in page order. */
+// The groups a person's credits fall into, in page order.
 const GROUPS: ReadonlyArray<{ title: string; jobs: readonly CreditJob[] }> = [
   { title: PERSON_COPY.groups.acting, jobs: [CREDIT_JOBS.cast, CREDIT_JOBS.guest] },
   { title: PERSON_COPY.groups.directing, jobs: [CREDIT_JOBS.director] },
@@ -39,7 +39,7 @@ type Credit = PersonDetails['credits'][number]
 
 type CreditGroup = { title: string; credits: Credit[] }
 
-/** Credits by group, each item once per group, newest first as the server lists them. */
+// Credits by group, each item once per group, newest first as the server lists them.
 export const groupCredits = (credits: readonly Credit[]): CreditGroup[] =>
   GROUPS.map((group) => ({
     title: group.title,
@@ -72,7 +72,7 @@ const eyebrowOf = ({ person, groups }: EyebrowOfProps): string | null => {
   return credits > 0 ? PERSON_COPY.inYourLibraries(credits) : null
 }
 
-/** Whether a card shows its poster or, with none, its title's initial. */
+// Whether a card shows its poster or, with none, its title's initial.
 const CARD_PICTURE_KEYS = { poster: 'poster', initial: 'initial' } as const
 
 type CardPosterProps = { poster: NonNullable<ReturnType<typeof posterSources>> }
@@ -95,7 +95,7 @@ const CARD_PICTURES = {
   [CARD_PICTURE_KEYS.initial]: CardInitial,
 } as const satisfies ViewsOf<CardPictureProps>
 
-/** The card's picture: its poster where it has one, else its title's initial. */
+// The card's picture: its poster where it has one, else its title's initial.
 const cardPicture = (item: ItemSummary): ViewOf<CardPictureProps> => {
   const poster = posterSources({ item, sizes: POSTER_SIZES.grid })
   if (poster) return { key: CARD_PICTURE_KEYS.poster, props: { poster } }
@@ -104,7 +104,7 @@ const cardPicture = (item: ItemSummary): ViewOf<CardPictureProps> => {
 
 type CardProps = { item: ItemSummary; role: string | null }
 
-/** One title they are credited on: its poster, its name, and the year and their part under it. */
+// One title they are credited on: its poster, its name, and the year and their part under it.
 const Card = ({ item, role }: CardProps) => (
   <li className={styles.card}>
     <Link to={itemPath(item) ?? '/'} className={styles.link}>
@@ -124,7 +124,7 @@ const Card = ({ item, role }: CardProps) => (
 
 type HeldCreditsProps = { person: PersonDetails; groups: CreditGroup[] }
 
-/** What raven holds of theirs, grouped by job as poster cards, for when TMDB has no filmography to give. */
+// What raven holds of theirs, grouped by job as poster cards, for when TMDB has no filmography to give.
 const HeldCredits = ({ person, groups }: HeldCreditsProps) => {
   const id = useId()
   return (
@@ -158,7 +158,7 @@ const HeldCredits = ({ person, groups }: HeldCreditsProps) => {
 
 type FilmographySectionProps = { children: ReactNode }
 
-/** Their filmography under its heading. */
+// Their filmography under its heading.
 const FilmographySection = ({ children }: FilmographySectionProps) => {
   const id = useId()
   return (
@@ -199,7 +199,7 @@ const PERSON_CREDITS_VIEWS = {
 
 type PersonCreditsProps = { person: PersonDetails; groups: CreditGroup[] }
 
-/** Their filmography: in, on its way, or what raven holds when TMDB has none. */
+// Their filmography: in, on its way, or what raven holds when TMDB has none.
 type PersonCreditsViewOfProps = PersonCreditsProps
 
 const personCreditsViewOf = ({
@@ -224,7 +224,7 @@ const personCreditsViewOf = ({
   }
 }
 
-/** A person on their way: their photo's place and lines for the eyebrow and name, over rows of titles. */
+// A person on their way: their photo's place and lines for the eyebrow and name, over rows of titles.
 const PersonSkeleton = () => (
   <>
     <div className={styles.header}>

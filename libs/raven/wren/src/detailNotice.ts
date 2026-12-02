@@ -1,6 +1,6 @@
 import { ROUTE_STATES, type RoutePending } from '@raven/core'
 
-/** What a page says while it has nothing of its own to show. */
+// What a page says while it has nothing of its own to show.
 type DetailCopy = { opening: string; missing: string }
 
 type DetailNoticeOfProps = { page: RoutePending; copy: DetailCopy }

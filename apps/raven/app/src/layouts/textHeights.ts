@@ -1,4 +1,4 @@
-/** How tall the app sets a line of text for its size: `lineHeight` is the size times this. */
+// How tall the app sets a line of text for its size: `lineHeight` is the size times this.
 export const LINE_RATIO = 1.25
 
 type LinesHeightOfProps = {

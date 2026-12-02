@@ -14,7 +14,7 @@ type UsePictureCuesProps = {
     mediaId: number
     readAccess?: SubtitleAccessReader
   } | null
-  /** The picture track to read (core's `isOverlaySubtitle`), or null for none. */
+  // The picture track to read (core's `isOverlaySubtitle`), or null for none.
   track: SubtitleTrack | null
   time: number
   duration: number | null

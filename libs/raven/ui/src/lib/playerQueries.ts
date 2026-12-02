@@ -2,12 +2,12 @@ import { type QueryStatus, queryOptions } from '@tanstack/react-query'
 import { type ApiClient, TICKET_RENEW_MS, type TicketedOrigin } from '@raven/core'
 import { playerQueryKeys as queryKeys } from '@/lib/playerQueryKeys'
 
-/** How long a refused ticket waits before it is asked for again. */
+// How long a refused ticket waits before it is asked for again.
 const REFUSED_RETRY_MS = 60_000
 
 const QUERY_STATUSES = { error: 'error' } as const satisfies Record<string, QueryStatus>
 
-/** Keeps a ticket that is already due from being refetched in a tight loop. */
+// Keeps a ticket that is already due from being refetched in a tight loop.
 const MIN_REFRESH_WAIT_MS = 1000
 
 /**
@@ -31,7 +31,7 @@ export const playerQueriesFor = (api: ApiClient) => ({
       staleTime: Infinity,
       retry: false,
     }),
-  /** Probed afresh by the server on each fetch, so fetched once per file. */
+  // Probed afresh by the server on each fetch, so fetched once per file.
   streams: (id: number) =>
     queryOptions({
       queryKey: queryKeys.mediaStreams(id),
@@ -72,7 +72,7 @@ export const playerQueriesFor = (api: ApiClient) => ({
       gcTime: 30 * 60 * 1000,
       retry: 1,
     }),
-  /** A picture track's cues, kept a shorter while than text: each holds its pictures. */
+  // A picture track's cues, kept a shorter while than text: each holds its pictures.
   pictureSubtitles: (input: PlayerQueriesForSubtitlesProps) =>
     queryOptions({
       queryKey: queryKeys.pictureSubtitles(input),

@@ -8,9 +8,9 @@ import styles from '@/ui/SearchField/SearchField.module.scss'
 type SearchFieldProps = {
   value: string
   onChangeText: (text: string) => void
-  /** Enter: search at once, without waiting for the typing to pause. */
+  // Enter: search at once, without waiting for the typing to pause.
   onSubmit?: () => void
-  /** Cancel: leave the search. Shown while the field holds the focus. */
+  // Cancel: leave the search. Shown while the field holds the focus.
   onCancel?: () => void
   placeholder?: string
   label?: string

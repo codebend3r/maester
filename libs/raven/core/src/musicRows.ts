@@ -5,24 +5,24 @@ import { type Queue, orderedOf } from '@/queue'
 
 type NumberedProps = { place: number; title: string }
 
-/** The words the shared music rows say, in every app. */
+// The words the shared music rows say, in every app.
 export const MUSIC_ROWS_COPY = {
-  /** A disc's heading on an album of several. */
+  // A disc's heading on an album of several.
   disc: (n: number) => `Disc ${n}`,
   tracks: { one: 'track', many: 'tracks' },
-  /** A playlist's length in whole minutes: "53 min". */
+  // A playlist's length in whole minutes: "53 min".
   minutes: (minutes: number) => `${minutes} min`,
-  /** Facts on one line: "1997 · 12 tracks · 53:21". */
+  // Facts on one line: "1997 · 12 tracks · 53:21".
   facts: (facts: readonly string[]) => facts.join(' · '),
-  /** A track as it is read out: "1. Airbag". */
+  // A track as it is read out: "1. Airbag".
   numbered: ({ place, title }: NumberedProps) => `${place}. ${title}`,
-  /** How long is left of the track, as a scrubber's end says it: "-3:42". */
+  // How long is left of the track, as a scrubber's end says it: "-3:42".
   remaining: (left: string) => `-${left}`,
 } as const
 
 type PlaylistFactsOfProps = { playlist: PlaylistSummary }
 
-/** A playlist's facts on one line: "12 tracks · 53 min", the minutes left out under one. */
+// A playlist's facts on one line: "12 tracks · 53 min", the minutes left out under one.
 export const playlistFactsOf = ({ playlist }: PlaylistFactsOfProps): string => {
   const minutes = Math.round(playlist.duration / 60)
   return MUSIC_ROWS_COPY.facts([
@@ -31,25 +31,25 @@ export const playlistFactsOf = ({ playlist }: PlaylistFactsOfProps): string => {
   ])
 }
 
-/** One track of a playlist's page, as every app draws it. */
+// One track of a playlist's page, as every app draws it.
 export type PlaylistTrack = {
-  /** Its media id and place, since a playlist may hold one track twice. */
+  // Its media id and place, since a playlist may hold one track twice.
   key: string
   id: number
-  /** Its place in the playlist, which Play, Move up and Remove name. */
+  // Its place in the playlist, which Play, Move up and Remove name.
   index: number
-  /** The track itself, for what a row's menu and cover read. */
+  // The track itself, for what a row's menu and cover read.
   track: Track
   title: string
   line: string
   length: string
-  /** What it is called aloud: "1. Airbag". */
+  // What it is called aloud: "1. Airbag".
   label: string
 }
 
 type PlaylistTracksOfProps = { tracks: readonly Track[] }
 
-/** A playlist's tracks in order, each with its artists and length. */
+// A playlist's tracks in order, each with its artists and length.
 export const playlistTracksOf = ({ tracks }: PlaylistTracksOfProps): PlaylistTrack[] =>
   tracks.map((track, index) => ({
     key: `${track.id}:${index}`,
@@ -64,7 +64,7 @@ export const playlistTracksOf = ({ tracks }: PlaylistTracksOfProps): PlaylistTra
 
 type AlbumFactsOfProps = { album: AlbumSummary }
 
-/** An album's facts on one line: "1997 · 12 tracks · 53:21". */
+// An album's facts on one line: "1997 · 12 tracks · 53:21".
 export const albumFactsOf = ({ album }: AlbumFactsOfProps): string =>
   MUSIC_ROWS_COPY.facts(
     [
@@ -74,29 +74,29 @@ export const albumFactsOf = ({ album }: AlbumFactsOfProps): string =>
     ].filter((fact): fact is string => fact !== null),
   )
 
-/** One track of an album's page, as every app draws it. */
+// One track of an album's page, as every app draws it.
 export type AlbumTrack = {
   key: string
-  /** The track's media id, to say whether it is the one playing. */
+  // The track's media id, to say whether it is the one playing.
   id: number
-  /** Where it sits in the album's tracks, which Play starts from. */
+  // Where it sits in the album's tracks, which Play starts from.
   index: number
-  /** The track itself, for what a row's menu reads. */
+  // The track itself, for what a row's menu reads.
   track: Track
-  /** Its number on its disc, or its place in the album when the tags say none. */
+  // Its number on its disc, or its place in the album when the tags say none.
   number: string
   title: string
   length: string
-  /** What it is called aloud: "1. Airbag". */
+  // What it is called aloud: "1. Airbag".
   label: string
 }
 
-/** One disc of an album's page: its heading, on an album of several, and its tracks. */
+// One disc of an album's page: its heading, on an album of several, and its tracks.
 export type AlbumDisc = { key: string; title: string | null; tracks: AlbumTrack[] }
 
 type AlbumDiscsOfProps = { tracks: readonly Track[]; discCount: number }
 
-/** An album's tracks by disc, each disc titled only when the album has more than one. */
+// An album's tracks by disc, each disc titled only when the album has more than one.
 export const albumDiscsOf = ({ tracks, discCount }: AlbumDiscsOfProps): AlbumDisc[] =>
   Array.from({ length: Math.max(1, discCount) }, (_, at) => at + 1).map((disc) => ({
     key: String(disc),
@@ -119,23 +119,23 @@ export const albumDiscsOf = ({ tracks, discCount }: AlbumDiscsOfProps): AlbumDis
     ),
   }))
 
-/** One row of the queue on Now Playing, as every app draws it: a track in play order. */
+// One row of the queue on Now Playing, as every app draws it: a track in play order.
 export type QueueRow = {
   key: string
-  /** Where it sits in the play order, which a jump or a remove names. */
+  // Where it sits in the play order, which a jump or a remove names.
   place: number
-  /** The track itself, for what a row's menu and cover read. */
+  // The track itself, for what a row's menu and cover read.
   track: Track
   title: string
   line: string
-  /** How long the track runs, "4:05", so every listing of songs says it. */
+  // How long the track runs, "4:05", so every listing of songs says it.
   length: string
   isCurrent: boolean
 }
 
 type QueueRowsOfProps = { queue: Queue; tracks: Readonly<Record<number, Track>> }
 
-/** The queue in play order, each track the store knows, keyed by its place so a repeat is its own row. */
+// The queue in play order, each track the store knows, keyed by its place so a repeat is its own row.
 export const queueRowsOf = ({ queue, tracks }: QueueRowsOfProps): QueueRow[] =>
   orderedOf(queue).flatMap(({ id, isCurrent }, place) => {
     const track = tracks[id]
@@ -156,6 +156,6 @@ export const queueRowsOf = ({ queue, tracks }: QueueRowsOfProps): QueueRow[] =>
 
 type RemainingTimeOfProps = { position: number; length: number }
 
-/** How long is left of the track, never less than none: "-3:42". */
+// How long is left of the track, never less than none: "-3:42".
 export const remainingTimeOf = ({ position, length }: RemainingTimeOfProps): string =>
   MUSIC_ROWS_COPY.remaining(formatDuration(Math.max(length - position, 0)))

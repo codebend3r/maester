@@ -18,11 +18,11 @@ import { useShallow } from 'zustand/react/shallow'
  * downloads' and the cellular stream's too, which a TV has none of; the web keeps exactly these.
  */
 type WrenPrefs = WrenSharedPrefs & {
-  /** Changes any of the preferences and keeps them on the TV. */
+  // Changes any of the preferences and keeps them on the TV.
   change: (change: Partial<WrenSharedPrefs>) => void
 }
 
-/** Settings' themes, Home's order, Albums' cover size and the library, persisted to AsyncStorage. */
+// Settings' themes, Home's order, Albums' cover size and the library, persisted to AsyncStorage.
 export const useWrenPrefs = create<WrenPrefs>()(
   persist(
     (set) => ({
@@ -42,12 +42,12 @@ export const useWrenPrefs = create<WrenPrefs>()(
   ),
 )
 
-/** The theme choice Settings' Appearance keeps, read whole and redrawn only when a part of it changes. */
+// The theme choice Settings' Appearance keeps, read whole and redrawn only when a part of it changes.
 export const useThemeChoice = (): ThemeChoice => useWrenPrefs(useShallow(themeChoiceIn))
 
 type ConfigureWrenPrefsProps = { storage: StateStorage }
 
-/** Gives the preferences their storage, AsyncStorage on the TV, and reads them back from it. */
+// Gives the preferences their storage, AsyncStorage on the TV, and reads them back from it.
 export const configureWrenPrefs = async ({ storage }: ConfigureWrenPrefsProps) => {
   await loadPersisted({ store: useWrenPrefs, storage })
 }

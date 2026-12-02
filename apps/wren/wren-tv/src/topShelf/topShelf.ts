@@ -12,10 +12,10 @@ import { WREN_PAGES, WREN_ROUTES, pageHref } from '@raven/wren-native/headless'
 
 import { WREN_TV_SCHEME } from '@/config/linkScheme'
 
-/** How many covers the row holds: what the Top Shelf shows across the screen, and a few more to scroll to. */
+// How many covers the row holds: what the Top Shelf shows across the screen, and a few more to scroll to.
 export const TOP_SHELF_ALBUMS = 12
 
-/** Signed out: the invitation, which opens sign-in. */
+// Signed out: the invitation, which opens sign-in.
 export const SIGNED_OUT_SHELF: TopShelfInvitation = {
   kind: TOP_SHELF_KINDS.signedOut,
   title: TOP_SHELF_COPY.signIn,

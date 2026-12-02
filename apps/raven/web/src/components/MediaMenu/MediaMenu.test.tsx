@@ -13,7 +13,7 @@ type HarnessProps = {
   matchType?: MatchItemType | null
 }
 
-/** The card owns the open state so a right click can open the menu too. */
+// The card owns the open state so a right click can open the menu too.
 const Harness = ({ media, matchType = null }: HarnessProps) => {
   const [open, setOpen] = useState(false)
   return <MediaMenu media={media} open={open} onOpenChange={setOpen} matchType={matchType} />

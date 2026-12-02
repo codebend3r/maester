@@ -11,7 +11,7 @@ const MEDIA_ID = 7
 
 type SetUpProps = { isEnabled?: boolean }
 
-/** Video 7's ticket query, as the player holds it, beside the hook; `isEnabled` false as before an origin is picked. */
+// Video 7's ticket query, as the player holds it, beside the hook; `isEnabled` false as before an origin is picked.
 const setUp = ({ isEnabled = true }: SetUpProps = {}) => {
   useAuthSession.setState({ session: SIGNED_IN })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })

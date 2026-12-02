@@ -1,4 +1,4 @@
-/*
+/**
  * What the conversation on the page is made of, and the check that a saved
  * one read back from the browser's storage still has that shape. A reply and
  * a decision keep the server's events as they came, so reading one back goes
@@ -22,18 +22,18 @@ export const SAVED_CHAT_VERSION = 1
 
 type Said = { kind: typeof ENTRY_KINDS.said; id: number; text: string }
 
-/** A reply as kept: its stream's events, and why it failed when the page saw it fail. */
+// A reply as kept: its stream's events, and why it failed when the page saw it fail.
 export type ReplyEntry = {
   kind: typeof ENTRY_KINDS.reply
   id: number
   events: RawEvent[]
-  /** A failure the page saw itself: sparrow unreachable, the stream cut off, a reload. */
+  // A failure the page saw itself: sparrow unreachable, the stream cut off, a reload.
   failure: string | null
-  /** The case message this answers, when it was sent from the case's list. */
+  // The case message this answers, when it was sent from the case's list.
   expected: CaseTurn | null
 }
 
-/** A button press's answer, with the notice events it sent. */
+// A button press's answer, with the notice events it sent.
 type DecisionEntry = {
   kind: typeof ENTRY_KINDS.decision
   id: number
@@ -45,12 +45,12 @@ export type Entry = Said | ReplyEntry | DecisionEntry
 
 export type EntryKind = Entry['kind']
 
-/** A conversation as the page keeps it: whose it is, its entries, and the spent buttons. */
+// A conversation as the page keeps it: whose it is, its entries, and the spent buttons.
 export type SavedChat = { owner: string; entries: Entry[]; settled: number[] }
 
 const TERMINAL_EVENTS: ReadonlySet<string> = new Set([CHAT_EVENTS.done, CHAT_EVENTS.error])
 
-/** Whether a reply's stream said it was over, with `done` or `error`. */
+// Whether a reply's stream said it was over, with `done` or `error`.
 export const isFinished = (events: RawEvent[]): boolean =>
   events.some((event) => TERMINAL_EVENTS.has(event.name))
 
@@ -92,7 +92,7 @@ const isEntry = (value: unknown): value is Entry => {
 const isNumbers = (value: unknown): value is number[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'number')
 
-/** A reply that was still arriving when the page went away; its stream is gone with it. */
+// A reply that was still arriving when the page went away; its stream is gone with it.
 const settle = (entry: Entry): Entry =>
   entry.kind === ENTRY_KINDS.reply && entry.failure === null && !isFinished(entry.events)
     ? { ...entry, failure: CHAT_COPY.interrupted }
@@ -110,5 +110,5 @@ export const toSavedChat = (value: unknown): SavedChat | null => {
   return { owner: value.owner, entries: entries.map(settle), settled: value.settled }
 }
 
-/** What an older save becomes: nothing, so the page starts fresh instead of misreading it. */
+// What an older save becomes: nothing, so the page starts fresh instead of misreading it.
 export const dropOlderSave = (): Partial<SavedChat> => ({})

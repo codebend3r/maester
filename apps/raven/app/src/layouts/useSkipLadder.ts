@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { Transport } from '@/layouts/playerKit'
 
-/** What a skip moves: where it is and how to seek, a video's transport or the music's. */
+// What a skip moves: where it is and how to seek, a video's transport or the music's.
 export type SkipTarget = Pick<Transport, 'position' | 'onSeek'>
 
 type UseSkipLadderProps = {
-  /** Null while there is nothing to drive; a skip then does nothing. */
+  // Null while there is nothing to drive; a skip then does nothing.
   transport: SkipTarget | null
 }
 
@@ -33,7 +33,7 @@ export const useSkipLadder = ({ transport }: UseSkipLadderProps) => {
   }
 }
 
-/** The last skip a chrome shows, counted so the same one twice starts its mark afresh. */
+// The last skip a chrome shows, counted so the same one twice starts its mark afresh.
 type ShownSkip = { step: SkipStep; count: number }
 
 /**

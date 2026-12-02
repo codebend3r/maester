@@ -2,7 +2,7 @@ import { MIX_KINDS, type MixKind, plural } from '@raven/core'
 
 type ArtistCountsProps = { albumCount: number; trackCount: number }
 
-/** The words and phrases more than one part of the app says with one meaning, written once. */
+// The words and phrases more than one part of the app says with one meaning, written once.
 export const COMMON_COPY = {
   cancel: 'Cancel',
   close: 'Close',
@@ -48,9 +48,9 @@ export const COMMON_COPY = {
   rottenTomatoes: 'RT',
   metacritic: 'Metacritic',
   envFile: '.env',
-  /** Between the facts on one line: "1997 · Album · 12 tracks". */
+  // Between the facts on one line: "1997 · Album · 12 tracks".
   separator: ' · ',
-  /** Between the entries of a list read as one: "Alice, Bob". */
+  // Between the entries of a list read as one: "Alice, Bob".
   listSeparator: ', ',
   episodes: (n: number) => plural({ n, one: 'episode', many: 'episodes' }),
   videos: (n: number) => plural({ n, one: 'video', many: 'videos' }),
@@ -58,7 +58,7 @@ export const COMMON_COPY = {
 } as const
 
 export const MUSIC_COPY = {
-  /** What each mix is called, on Home and its own page. */
+  // What each mix is called, on Home and its own page.
   mixNames: {
     [MIX_KINDS.heavyRotation]: 'Heavy rotation',
     [MIX_KINDS.rediscover]: 'Rediscover',

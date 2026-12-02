@@ -19,7 +19,7 @@ import {
   stubBrowser,
 } from '@/e2e/harness'
 
-/*
+/**
  * Written out rather than imported, so the test checks the header against the spec, not
  * against the module that sends it. `script-src` and `style-src` name the page's inline script
  * and style by their hashes, which change with every web build, so they are read apart.
@@ -49,7 +49,7 @@ const ELSEWHERE = 'https://example.com/'
 
 type StatusForProps = { host: string }
 
-/** What the web host answers a request sent with `host` as its `Host`, from outside the app. */
+// What the web host answers a request sent with `host` as its `Host`, from outside the app.
 const statusFor = ({ host }: StatusForProps) =>
   new Promise<number>((resolve, reject) => {
     const outgoing = request(
@@ -145,7 +145,7 @@ test.describe('the security baseline', () => {
       }
     }
 
-    /*
+    /**
      * On the page's origin it has the bridge, so the preload runs in such a window; a missing
      * asset keeps the web app from starting there. Under another name for the web host's port,
      * which it refuses, it has none.
@@ -198,7 +198,7 @@ test.describe('the security baseline', () => {
   })
 
   test("refuses an encoded way out of the web app's folder", async () => {
-    /*
+    /**
      * The folder is the web app's `dist`. `%2e%2e` is normalized away by URL parsing before
      * the handler sees it, leaving `/package.json`, which the folder does not hold, so the
      * single-page app answers with its page. The other two decode to paths outside the folder,
@@ -235,7 +235,7 @@ test.describe('the security baseline', () => {
     )
     expect(outcome).toBe('error')
 
-    /*
+    /**
      * The page may not fetch `raven-file:` itself (the CSP's connect-src), so main asks its
      * own handler: a 404 is the grant check answering, where a broken scheme would throw.
      */
@@ -245,14 +245,14 @@ test.describe('the security baseline', () => {
     )
     expect(status).toBe(404)
   })
-  /*
+  /**
    * Last: Playwright never hears that a navigation the app cancelled has ended, so locators on
    * the page would wait for it from then on. Only evaluations follow it.
    */
   test('opens another origin in the browser and keeps the page', async () => {
     const { app, page } = running()
     await stubBrowser({ app })
-    /*
+    /**
      * The app's own will-navigate listener was added when the window was made, so this one
      * runs after it and sees whether it prevented the navigation.
      */

@@ -22,7 +22,7 @@ const EQUALIZER = `[${EQUALIZER_MARK}]`
 
 type RequestProps = { request: APIRequestContext }
 
-/** The fixture album's tracks' ids, in its order, read from its music library. */
+// The fixture album's tracks' ids, in its order, read from its music library.
 const albumTrackIds = async ({ request }: RequestProps): Promise<number[]> => {
   const libraries: unknown = await (await request.get(ROUTES.listLibraries.path)).json()
   if (!isLibraryList(libraries)) throw new Error('The fixture did not list its libraries')
@@ -37,7 +37,7 @@ const albumTrackIds = async ({ request }: RequestProps): Promise<number[]> => {
   )
 }
 
-/** Makes the test's playlist of the fixture album's tracks through the API, and hands back its id. */
+// Makes the test's playlist of the fixture album's tracks through the API, and hands back its id.
 const makeTestPlaylist = async ({ request }: RequestProps): Promise<number> => {
   const made: unknown = await (
     await request.post(ROUTES.createPlaylist.path, { data: { name: PLAYLIST_NAME } })
@@ -50,7 +50,7 @@ const makeTestPlaylist = async ({ request }: RequestProps): Promise<number> => {
   return id
 }
 
-/** Deletes the test's playlists through the API, since Wren has no way to delete one. */
+// Deletes the test's playlists through the API, since Wren has no way to delete one.
 const deleteTestPlaylists = async ({ request }: RequestProps) => {
   const listed: unknown = await (await request.get(ROUTES.listPlaylists.path)).json()
   if (!isPlaylistList(listed)) throw new Error('The fixture did not list its playlists')

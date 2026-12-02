@@ -1,17 +1,17 @@
-/** Frames in a row the card has to stay put before the hold lets go. */
+// Frames in a row the card has to stay put before the hold lets go.
 const STILL_FRAMES = 3
-/** Frames a smooth scroll gets to start moving before the hold stops waiting on it. */
+// Frames a smooth scroll gets to start moving before the hold stops waiting on it.
 const START_FRAMES = 10
-/** The longest a hold lasts, about three seconds, so one can never run on. */
+// The longest a hold lasts, about three seconds, so one can never run on.
 const MOST_FRAMES = 180
-/** What a viewer scrolls with. Any of it ends a hold, which never fights them. */
+// What a viewer scrolls with. Any of it ends a hold, which never fights them.
 const VIEWER_INPUT = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
 
 type Hold = {
   frames: number
   still: number
   hasMoved: boolean
-  /** How far the page was scrolled at the end of the frame before. */
+  // How far the page was scrolled at the end of the frame before.
   y: number
 }
 

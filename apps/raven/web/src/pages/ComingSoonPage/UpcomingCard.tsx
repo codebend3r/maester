@@ -16,7 +16,7 @@ import { COMING_SOON_COPY } from '@/pages/ComingSoonPage/copy'
 import { REQUEST_COPY, REQUEST_STATUS_COPY } from '@/pages/ComingSoonPage/requestCopy'
 import styles from '@/pages/ComingSoonPage/UpcomingCard.module.scss'
 
-/** Whether a shelf's cards say if each is a movie or a show: only where it holds both. */
+// Whether a shelf's cards say if each is a movie or a show: only where it holds both.
 const SHOWS_KIND = {
   [UPCOMING_SHELVES.movies]: false,
   [UPCOMING_SHELVES.shows]: false,
@@ -26,7 +26,7 @@ const SHOWS_KIND = {
 
 type UpcomingCardProps = {
   title: UpcomingTitle
-  /** The shelf it sits on, which says whether the card names its kind. */
+  // The shelf it sits on, which says whether the card names its kind.
   shelf: UpcomingShelf
 }
 

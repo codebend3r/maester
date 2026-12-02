@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { MAC_ENTITLEMENTS } from '@shared/desktop/build'
 
-/*
+/**
  * What forge.config.ts and the main process share. Forge loads its config with jiti, which does
  * not read tsconfig `paths`, so this file imports nothing from the project.
  */
@@ -19,13 +19,13 @@ export const WEB_DIST = join('..', 'wren-web', 'dist')
  */
 export const APP_ICON = join('resources', 'icon')
 
-/** What the dmg is named by: `wren-<version>-<arch>.dmg`. */
+// What the dmg is named by: `wren-<version>-<arch>.dmg`.
 export const DMG_FILE_STEM = 'wren'
 
-/** The macOS tool that seals a packaged app ad hoc. */
+// The macOS tool that seals a packaged app ad hoc.
 export const AD_HOC_SIGNER = 'codesign'
 
-/** The packager's paths for what goes in the asar. */
+// The packager's paths for what goes in the asar.
 const PACKAGED_PATHS = { project: '', manifest: '/package.json', dist: '/dist' } as const
 
 export const FUSES = {
@@ -37,16 +37,16 @@ export const FUSES = {
   EnableCookieEncryption: true,
 } as const
 
-/** The environment variables a signed build names its Developer ID and notary profile in. */
+// The environment variables a signed build names its Developer ID and notary profile in.
 export const SIGNING_ENV = {
   identity: 'RAVEN_SIGN_IDENTITY',
   notarizeProfile: 'RAVEN_NOTARIZE_PROFILE',
 } as const
 
-/** The environment a build reads, `process.env` or a test's own. */
+// The environment a build reads, `process.env` or a test's own.
 type BuildEnv = Readonly<Record<string, string | undefined>>
 
-/** Each file of the app signs with the entitlements a Developer ID build needs, the camera's among them. */
+// Each file of the app signs with the entitlements a Developer ID build needs, the camera's among them.
 type MacSign = { identity: string; optionsForFile: () => { entitlements: string } }
 
 export type Signing = { osxSign?: MacSign; osxNotarize?: { keychainProfile: string } }

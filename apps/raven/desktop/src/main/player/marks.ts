@@ -59,7 +59,7 @@ export const createMarks = ({
   }
 
   return {
-    /** The same service, noting when each load was asked for. */
+    // The same service, noting when each load was asked for.
     tracking: (service: PlayerService): PlayerService => ({
       ...service,
       handle: (command) => {

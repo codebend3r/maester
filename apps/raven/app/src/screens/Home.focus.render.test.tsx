@@ -35,13 +35,13 @@ import { createScreenClient, renderScreen, untilIdle } from '@/test/renderScreen
 import type * as RemoteModule from '@/test/tvRemote'
 import { holdRemote } from '@/test/tvRemote'
 
-/** What Home's read waits on before it is answered, and what it answers when not the server's. */
+// What Home's read waits on before it is answered, and what it answers when not the server's.
 const mockHome: { answer: Promise<void>; home: HomeAnswer | null; hero: Hero | null } = {
   answer: Promise.resolve(),
   home: null,
   hero: null,
 }
-/** Meleys' own library, named as home's Films is, which only its server's name tells apart. */
+// Meleys' own library, named as home's Films is, which only its server's name tells apart.
 const MELEYS_FILMS = { ...FILMS, id: 5 }
 
 let mockAccount: AccountData = accountDataOf()
@@ -104,7 +104,7 @@ const renderHome = async () => {
 const BUSBOYS = 'Busboys'
 const NIGHT_TRAIN = 'Night Train'
 
-/** Home with nothing being watched and no Films shelf: every card the shelves held goes. */
+// Home with nothing being watched and no Films shelf: every card the shelves held goes.
 const WITHOUT_FILMS: HomeAnswer = {
   inProgress: [],
   shelves: HOME.shelves.filter((shelf) => shelf.libraryId !== FILMS.id),
@@ -129,7 +129,7 @@ const answerHome = async ({ home, card, isDrawn }: AnswerHomeProps) => {
   )
 }
 
-/** Whatever on screen asks for the remote's focus, by its label. */
+// Whatever on screen asks for the remote's focus, by its label.
 const preferred = (): unknown[] =>
   [...cardButtons(), ...screen.getAllByRole('link')]
     .filter((node) => node.props.hasTVPreferredFocus === true)
@@ -454,7 +454,7 @@ describe('Home on a TV', () => {
     expect(askedFor()).toEqual([])
   })
 
-  /*
+  /**
    * Android TV restores no focus as a screen comes back, so with the card gone nothing on Home
    * would have it.
    */
@@ -478,7 +478,7 @@ describe('Home on a TV', () => {
     expect(preferred()).toEqual([BUSBOYS])
   })
 
-  /** Where a view is laid out down its parent, for the layout events a test fires. */
+  // Where a view is laid out down its parent, for the layout events a test fires.
   type LaidOut = { y: number; height: number }
 
   it('stands a shelf far from the view in as an empty box its height, and draws it again as it comes near', async () => {

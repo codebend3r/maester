@@ -2,17 +2,17 @@ import { basename } from 'node:path'
 import { foldTitle } from '@raven/core'
 import { albumFolderOf } from '@/music/filing'
 
-/** Words that mark a bracketed part of a title as the edition, not the album's name. */
+// Words that mark a bracketed part of a title as the edition, not the album's name.
 const EDITION_WORDS =
   /\b(?:deluxe|edition|expanded|remaster(?:ed|s)?|anniversary|bonus|explicit|reissue|special|limited|platinum|extended|version|cdm|japanese|import|clean|dirty|lyrics?|super|collector'?s?|\d+\s*cd|disc\s*\d+|cd\s*\d+)\b/i
 
-/** A bracketed part of a title: "(Deluxe Edition)", "[Explicit Lyrics]". */
+// A bracketed part of a title: "(Deluxe Edition)", "[Explicit Lyrics]".
 const BRACKETED = /\s*[([{]([^)\]}]*)[)\]}]?/g
 
-/** A disc named before the title: "Disc 1: Havoc And Bright Lights". */
+// A disc named before the title: "Disc 1: Havoc And Bright Lights".
 const LEADING_DISC = /^(?:disc|disk|cd)\s*\d+\s*[:\-.]\s*/i
 
-/** Words that only ever lead into "Edition" or "Reissue": "10th Anniversary", "Super Deluxe". */
+// Words that only ever lead into "Edition" or "Reissue": "10th Anniversary", "Super Deluxe".
 const EDITION_LEAD =
   "(?:\\d+(?:st|[nr]d|th)|first|second|third|fifth|tenth|\\w+teenth|\\w+ieth|anniversary|deluxe|special|limited|expanded|collector'?s|platinum|gold|super|definitive|european|japanese|target|remastered|bonus|digital)"
 
@@ -34,17 +34,17 @@ const TRAILING_EDITION = new RegExp(
   'i',
 )
 
-/** A year in brackets at the end of a folder's name: "Pac's Life (2006)". */
+// A year in brackets at the end of a folder's name: "Pac's Life (2006)".
 const FOLDER_YEAR = /\s*[([](\d{4})[)\]]\s*$/
 
-/** "Artist - Title", as a folder names an album. */
+// "Artist - Title", as a folder names an album.
 const ARTIST_AND_TITLE = /^(.+?)\s+-\s+(.+)$/
 
-/** A bracketed part of the title is the edition's when it names one; else it stays, as in "(What's the Story) Morning Glory?". */
+// A bracketed part of the title is the edition's when it names one; else it stays, as in "(What's the Story) Morning Glory?".
 const dropEditionBrackets = (title: string): string =>
   title.replace(BRACKETED, (whole, inside: string) => (EDITION_WORDS.test(inside) ? '' : whole))
 
-/** Takes edition words off the end until none is left. */
+// Takes edition words off the end until none is left.
 const dropTrailingEditions = (title: string): string => {
   const trimmed = title.replace(TRAILING_EDITION, '').trim()
   return trimmed === title || trimmed === '' ? title : dropTrailingEditions(trimmed)
@@ -64,10 +64,10 @@ export const plainAlbumTitle = (title: string): string => {
   return foldTitle(plain) === '' ? spaced : plain
 }
 
-/** What an album's folder says of it: "2Pac - Pac's Life (2006)" names its artist, title and year. */
+// What an album's folder says of it: "2Pac - Pac's Life (2006)" names its artist, title and year.
 export type FolderFacts = { artist: string | null; title: string; year: number | null }
 
-/** The album's facts as its folder's name gives them; null for a folder with no name. */
+// The album's facts as its folder's name gives them; null for a folder with no name.
 export const folderFactsOf = (path: string): FolderFacts | null => {
   const name = basename(albumFolderOf(path)).replace(/_+/g, ' ').trim()
   if (name === '') return null
@@ -83,7 +83,7 @@ export const folderFactsOf = (path: string): FolderFacts | null => {
 
 type IsSamePlainTitleProps = { a: string; b: string }
 
-/** Two album titles name one album once their editions are taken off. */
+// Two album titles name one album once their editions are taken off.
 export const isSamePlainTitle = ({ a, b }: IsSamePlainTitleProps): boolean => {
   const folded = foldTitle(plainAlbumTitle(a))
   return folded !== '' && folded === foldTitle(plainAlbumTitle(b))

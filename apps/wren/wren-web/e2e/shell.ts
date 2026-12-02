@@ -11,7 +11,7 @@ type NamedProps = { page: Page; name: string }
 
 type TrackProps = { page: Page; title: string }
 
-/** What the fixture's album's tile is called aloud wherever a grid draws it. */
+// What the fixture's album's tile is called aloud wherever a grid draws it.
 export const ALBUM_TILE = KIT_COPY.labelled({ label: album.title, value: album.artist })
 
 /**
@@ -23,27 +23,27 @@ export const sidebar = ({ page }: PageProps): Locator =>
     .getByRole('navigation')
     .filter({ has: page.getByRole('link', { name: HOME_COPY.title, exact: true }) })
 
-/** A place in the sidebar. */
+// A place in the sidebar.
 export const sideLink = ({ page, name }: NamedProps): Locator =>
   sidebar({ page }).getByRole('link', { name, exact: true })
 
-/** The shell's foot, which holds the player bar while a track is queued. */
+// The shell's foot, which holds the player bar while a track is queued.
 export const playerBar = ({ page }: PageProps): Locator => page.getByRole('contentinfo')
 
-/** The bar's button that opens Now Playing, named for the track it shows. */
+// The bar's button that opens Now Playing, named for the track it shows.
 export const nowPlayingButton = ({ page, title }: TrackProps): Locator =>
   playerBar({ page }).getByRole('button', {
     name: PLAYER_COPY.open({ title, artists: album.artist }),
   })
 
-/** Opens the fixture's album from Library's Albums. */
+// Opens the fixture's album from Library's Albums.
 export const openAlbum = async ({ page }: PageProps) => {
   await page.goto(collectionPath(COLLECTION_KINDS.albums))
   await page.getByRole('link', { name: ALBUM_TILE, exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: album.title })).toBeVisible()
 }
 
-/** Plays the fixture's album from its page, and waits for the bar to show its first track. */
+// Plays the fixture's album from its page, and waits for the bar to show its first track.
 export const playAlbum = async ({ page }: PageProps) => {
   await openAlbum({ page })
   await page.getByRole('main').getByRole('button', { name: PLAYER_COPY.play, exact: true }).click()
@@ -52,6 +52,6 @@ export const playAlbum = async ({ page }: PageProps) => {
 
 type NumberedTrackProps = { position: number; title: string }
 
-/** A tracklist row's button, read out with its place in the list: "2. Dawn Song". */
+// A tracklist row's button, read out with its place in the list: "2. Dawn Song".
 export const numberedTrack = ({ position, title }: NumberedTrackProps): string =>
   `${position}. ${title}`

@@ -10,7 +10,7 @@ const pretty = (text: string): string => {
   }
 }
 
-/** A call's arguments as the chip shows them, their values in order: ("movie", 10). */
+// A call's arguments as the chip shows them, their values in order: ("movie", 10).
 const shownArgument = (input: Record<string, unknown>): string =>
   Object.values(input)
     .map((value) => JSON.stringify(value))
@@ -18,7 +18,7 @@ const shownArgument = (input: Record<string, unknown>): string =>
 
 type ToolTraceProps = { tools: ToolCall[] }
 
-/** Each tool call a turn made as a chip, opening to its arguments and what it answered. */
+// Each tool call a turn made as a chip, opening to its arguments and what it answered.
 export const ToolTrace = ({ tools }: ToolTraceProps) => (
   <ul className={styles.chips} aria-label={TOOL_TRACE_COPY.label}>
     {tools.map((tool, index) => (

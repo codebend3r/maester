@@ -29,7 +29,7 @@ import { markedBySlot } from '@/deploy/deploySlot'
 import { splitSegmentFile } from '@/hls/segmentFiles'
 import { RunReplaced, SegmentRun } from '@/hls/segmentRun'
 
-/** How many times a request cuts its segment again when the listed file cannot be read. */
+// How many times a request cuts its segment again when the listed file cannot be read.
 const MAX_READ_MISSES = 2
 
 /**
@@ -40,7 +40,7 @@ const MAX_READ_MISSES = 2
  */
 export const HLS_INIT_GRACE_MS = 1500
 
-/** How many sessions the server keeps; minting one more drops the longest idle. */
+// How many sessions the server keeps; minting one more drops the longest idle.
 export const HLS_SESSION_CAP = 8
 
 /**
@@ -61,15 +61,15 @@ type SegmentsPastKeepingProps = {
 export const segmentsPastKeeping = ({ segments, furthest }: SegmentsPastKeepingProps): number[] =>
   [...segments].filter((n) => n <= furthest - HLS_KEPT_SEGMENTS)
 
-/** What a request for a session that is not kept, or not for it, is told. */
+// What a request for a session that is not kept, or not for it, is told.
 export const noSuchSession = (): NotFoundException =>
   new NotFoundException('No such stream session; open the stream again')
 
-/** What a request for a session that ended while it waited is told. */
+// What a request for a session that ended while it waited is told.
 const sessionEnded = (): NotFoundException =>
   new NotFoundException('This stream session has ended; open the stream again')
 
-/** No run started while an init waited for one, so it starts one itself. */
+// No run started while an init waited for one, so it starts one itself.
 class LaunchTimeout extends Error {
   constructor() {
     super('No run started')
@@ -93,30 +93,30 @@ export type HlsSession = HlsSource & {
 
 type Entry = {
   session: HlsSession
-  /** The account pass its capability is the secret of, which ends the session as it ends; null for a session with none. */
+  // The account pass its capability is the secret of, which ends the session as it ends; null for a session with none.
   pass: AccountPass | null
   keyframesFor: (() => readonly number[] | null) | null
-  /** Whether it has said that a restart without keyframes may start late. */
+  // Whether it has said that a restart without keyframes may start late.
   hasWarnedOfSeek: boolean
   folder: string
   lastAskedAt: number
   cancelTimers: () => void
   run: SegmentRun | null
   runs: number
-  /** The whole file of each segment on disk. A file not listed here is never served. */
+  // The whole file of each segment on disk. A file not listed here is never served.
   written: Map<number, string>
   init: Uint8Array | null
-  /** A run's first file, which the init is cut from when it is first asked for. */
+  // A run's first file, which the init is cut from when it is first asked for.
   initSource: string | null
-  /** Inits waiting for the next run to start. */
+  // Inits waiting for the next run to start.
   launches: Set<() => void>
-  /** Decisions take turns, so two never start runs over each other. */
+  // Decisions take turns, so two never start runs over each other.
   turn: Promise<unknown>
 }
 
 const STEPS = { ready: 'ready', wait: 'wait' } as const
 
-/** What a request does next: read the file, or wait and decide again. */
+// What a request does next: read the file, or wait and decide again.
 type Step<T> =
   | { kind: typeof STEPS.ready; value: T }
   | { kind: typeof STEPS.wait; until: Promise<void> }
@@ -148,7 +148,7 @@ const untilOrGone = ({ until, signal }: UntilOrGoneProps): Promise<void> => {
   })
 }
 
-/** Waits, then decides again; a run replaced under the wait is only a reason to ask again. */
+// Waits, then decides again; a run replaced under the wait is only a reason to ask again.
 const waitThenRetry = <T>(until: Promise<unknown>): Step<T> => ({
   kind: STEPS.wait,
   until: until.then(
@@ -168,7 +168,7 @@ type HlsSessionsMintProps = {
    * far as they are known when a run starts; null for any other.
    */
   keyframesFor: (() => readonly number[] | null) | null
-  /** The account an account ticket opened it for; null for any other caller. */
+  // The account an account ticket opened it for; null for any other caller.
   access: PassAccess | null
 }
 
@@ -237,7 +237,7 @@ type HlsSessionsRecordProps = {
 
 type HlsSessionsPruneProps = { entry: Entry; n: number }
 
-/** A session a key opens, and the pass it grants, if any. */
+// A session a key opens, and the pass it grants, if any.
 type OpenedSession = { entry: Entry; grant: PassGrant | null }
 
 /**
@@ -283,7 +283,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     this.root = join(config.dataDir, 'hls', config.deploySlot ?? '')
   }
 
-  /** What is on disk belongs to sessions of the last run of the server in this slot, all gone. */
+  // What is on disk belongs to sessions of the last run of the server in this slot, all gone.
   onModuleInit(): void {
     rmSync(this.root, { recursive: true, force: true })
     mkdirSync(this.root, { recursive: true })
@@ -294,7 +294,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     await Promise.all(this.cleanups)
   }
 
-  /** Opens a session. Nothing runs until a segment is asked for. */
+  // Opens a session. Nothing runs until a segment is asked for.
   mint({ mediaId, asked, source, keyframesFor, access }: HlsSessionsMintProps): HlsSession {
     const kept = [...this.entries.values()]
     if (kept.length >= HLS_SESSION_CAP) {
@@ -356,7 +356,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     return opened.entry.session
   }
 
-  /** What `capability` lets a request to this session of this media through as, or null when it opens none. */
+  // What `capability` lets a request to this session of this media through as, or null when it opens none.
   grantOf({ mediaId, session, capability }: HlsSessionsGrantOfProps): PassGrant | null {
     return this.openedBy({ mediaId, session, key: capability })?.grant ?? null
   }
@@ -385,7 +385,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     return this.serve({ entry, n, misses: 0, signal })
   }
 
-  /** Forgets every session playing a media, whose file is gone. */
+  // Forgets every session playing a media, whose file is gone.
   drop({ mediaId }: HlsSessionsDropProps): void {
     ;[...this.entries.values()]
       .filter((entry) => entry.session.mediaId === mediaId)
@@ -398,7 +398,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     return entry
   }
 
-  /** The kept session of this media that `key` opens, and what its pass grants (null for a session with none). */
+  // The kept session of this media that `key` opens, and what its pass grants (null for a session with none).
   private openedBy({ mediaId, session, key }: HlsSessionsOpenedByProps): OpenedSession | null {
     const entry = this.entries.get(session)
     if (!entry || entry.session.mediaId !== mediaId) return null
@@ -411,7 +411,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     return this.entries.get(entry.session.id) === entry
   }
 
-  /** Runs `work` once every decision queued before it is done. */
+  // Runs `work` once every decision queued before it is done.
   private enqueue<T>({ entry, work }: HlsSessionsEnqueueProps<T>): Promise<T> {
     const result = entry.turn.then(() => {
       if (!this.isKept(entry)) throw sessionEnded()
@@ -421,7 +421,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     return result
   }
 
-  /** A request's decision: it counts as the session being asked for, before and after. */
+  // A request's decision: it counts as the session being asked for, before and after.
   private async inTurn<T>({ entry, work }: HlsSessionsInTurnProps<T>): Promise<T> {
     this.touch(entry)
     try {
@@ -442,7 +442,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** `misses` counts the files listed for `n` that could not be read. */
+  // `misses` counts the files listed for `n` that could not be read.
   private async serve({ entry, n, misses, signal }: HlsSessionsServeProps): Promise<Uint8Array> {
     const step = await this.inTurn({
       entry,
@@ -465,7 +465,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** Where segment `n` is, or what to wait for before asking again. */
+  // Where segment `n` is, or what to wait for before asking again.
   private async locate({ entry, n }: HlsSessionsLocateProps): Promise<Step<string>> {
     const run = entry.run
     if (run) run.ask(n)
@@ -475,7 +475,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
       return ready(path)
     }
     if (run && run.isWrittenSoon(n)) return waitThenRetry(run.waitFor(n))
-    /*
+    /**
      * A run is not killed before it has written what it was started for, or
      * stalled on it, so two requests far apart cannot keep replacing each
      * other's runs.
@@ -519,7 +519,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     return waitThenRetry(fresh.waitFor(0))
   }
 
-  /** Whether waiting ended with no run started; the next launch resolves it false. */
+  // Whether waiting ended with no run started; the next launch resolves it false.
   private timedOut(until: Promise<void>): Promise<boolean> {
     return until.then(
       () => false,
@@ -551,7 +551,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     await this.stopRun({ entry, reason: new RunReplaced() })
     const dialect = await this.ffmpeg.hlsDialect()
     entry.runs += 1
-    /*
+    /**
      * Each run writes into a folder of its own, so a segment another run
      * wrote stays whole and servable while this one writes its own.
      */
@@ -566,14 +566,14 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     return run
   }
 
-  /** Takes the session's run off it and stops it, failing its waiters with `reason`. */
+  // Takes the session's run off it and stops it, failing its waiters with `reason`.
   private async stopRun({ entry, reason }: HlsSessionsStopRunProps): Promise<void> {
     const run = entry.run
     entry.run = null
     if (run) await run.stop(reason)
   }
 
-  /** Lets every init waiting for a run go and decide again. */
+  // Lets every init waiting for a run go and decide again.
   private release(entry: Entry): void {
     entry.launches.forEach((launched) => launched())
     entry.launches.clear()
@@ -604,7 +604,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     return run
   }
 
-  /** A transport stream's keyframes for a restart, saying once per session when they are not probed yet. */
+  // A transport stream's keyframes for a restart, saying once per session when they are not probed yet.
   private seekKeyframesOf({
     entry,
     from,
@@ -620,7 +620,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     return keyframes
   }
 
-  /** Lists a segment a run has written whole, and its run's first file as the init's source. */
+  // Lists a segment a run has written whole, and its run's first file as the init's source.
   private record({ entry, n, path, isFirst }: HlsSessionsRecordProps): void {
     if (entry.written.has(n)) {
       // Another run's copy is whole and may be being read; this one is spare.
@@ -631,7 +631,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     if (isFirst && !entry.init) entry.initSource = entry.written.get(n) ?? null
   }
 
-  /** Deletes all but the last `HLS_KEPT_SEGMENTS` at or behind the furthest asked for. */
+  // Deletes all but the last `HLS_KEPT_SEGMENTS` at or behind the furthest asked for.
   private async prune({ entry, n }: HlsSessionsPruneProps): Promise<void> {
     const furthest = Math.max(n, entry.run?.furthest ?? n)
     const paths = segmentsPastKeeping({ segments: entry.written.keys(), furthest })
@@ -645,7 +645,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     await Promise.all(paths.map((path) => rm(path, { force: true })))
   }
 
-  /** Lets an idle session's run and files go, keeping the session to resume. */
+  // Lets an idle session's run and files go, keeping the session to resume.
   private rest(entry: Entry): void {
     this.enqueue({
       entry,
@@ -660,7 +660,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     )
   }
 
-  /** Forgets a session, kills its run and deletes its folder once ffmpeg is gone. */
+  // Forgets a session, kills its run and deletes its folder once ffmpeg is gone.
   private end(entry: Entry): void {
     if (!this.isKept(entry)) return
     this.entries.delete(entry.session.id)

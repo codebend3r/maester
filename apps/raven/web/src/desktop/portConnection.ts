@@ -17,7 +17,7 @@ export const CONNECTION_STATUSES = {
   lost: 'lost',
 } as const
 
-/** The page's end of an engine in main: each command answered once, its events as they come. */
+// The page's end of an engine in main: each command answered once, its events as they come.
 export type Remote<C, E> = {
   send: (command: C) => Promise<void>
   subscribe: (listener: (event: E) => void) => () => void
@@ -39,7 +39,7 @@ type RendererPort = Pick<MessagePort, 'postMessage' | 'start' | 'close' | 'addEv
 export const REPLY_TIMEOUT_MS = 10_000
 export const PLAYER_NO_ANSWER = 'Raven did not answer.'
 export const PLAYER_CLOSED = 'Raven closed its connection to this page.'
-/** Longer than main waits on its engine (`OPEN_MS`, 5 s), so main's answer normally comes first. */
+// Longer than main waits on its engine (`OPEN_MS`, 5 s), so main's answer normally comes first.
 const PLAYER_WAIT_MS = 8000
 
 type Pending = {
@@ -50,7 +50,7 @@ type Pending = {
 
 type PlayerRefusalProps = { message: string; isEngineGone: boolean }
 
-/** A command the engine did not carry out, and whether its native engine is gone for good. */
+// A command the engine did not carry out, and whether its native engine is gone for good.
 export class PlayerRefusal extends Error {
   readonly isEngineGone: boolean
 
@@ -61,14 +61,14 @@ export class PlayerRefusal extends Error {
   }
 }
 
-/** A refusal that means the native engine is gone for good: main said it stopped, or the port closed. */
+// A refusal that means the native engine is gone for good: main said it stopped, or the port closed.
 export const isEngineGone = (error: unknown): error is PlayerRefusal =>
   error instanceof PlayerRefusal && error.isEngineGone
 
 type RemoteOverProps<E> = {
   port: RendererPort
   timeoutMs: number
-  /** What an event must pass to reach the listeners: the player's events, or the music engine's. */
+  // What an event must pass to reach the listeners: the player's events, or the music engine's.
   isEvent: Guard<E>
 }
 
@@ -181,12 +181,12 @@ type ListenForPortProps<E> = {
   target: Pick<Window, 'addEventListener' | 'removeEventListener'>
   origin: string
   waitMs?: number
-  /** The preload's hand-over message for this engine: the player's, or the music engine's. */
+  // The preload's hand-over message for this engine: the player's, or the music engine's.
   isPortMessage: Guard<PortMessage>
   isEvent: Guard<E>
-  /** The event main sends once when the engine stops under the page. */
+  // The event main sends once when the engine stops under the page.
   isEngineStop: (event: E) => event is E & { message: string }
-  /** The page's words when main never answered. */
+  // The page's words when main never answered.
   notHanded: string
 }
 

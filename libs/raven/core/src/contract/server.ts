@@ -15,29 +15,29 @@ import {
   literal,
 } from '@/schema'
 
-/** `off` when not configured, `failing` when the last call went wrong. */
+// `off` when not configured, `failing` when the last call went wrong.
 export const METADATA_SERVICE_STATES = { off: 'off', ok: 'ok', failing: 'failing' } as const
 
 export const isMetadataServiceState = oneOf(Object.values(METADATA_SERVICE_STATES))
 
 export type MetadataServiceState = Infer<typeof isMetadataServiceState>
 
-/** How metadata is doing, from `/api/health`. */
+// How metadata is doing, from `/api/health`.
 export const isMetadataHealth = object({
   tmdb: isMetadataServiceState,
   omdb: isMetadataServiceState,
   mdblist: isMetadataServiceState,
-  /** Files waiting to be matched. */
+  // Files waiting to be matched.
   pending: isNumber,
-  /** Why TMDB is failing, never the token itself. */
+  // Why TMDB is failing, never the token itself.
   error: nullable(isString),
-  /** When TMDB last answered. */
+  // When TMDB last answered.
   lastOk: nullable(isString),
-  /** The AI lookup: `off` without ANTHROPIC_API_KEY, `failing` when its last call went wrong. */
+  // The AI lookup: `off` without ANTHROPIC_API_KEY, `failing` when its last call went wrong.
   ai: isMetadataServiceState,
-  /** AI lookups left today; 0 while it is off. */
+  // AI lookups left today; 0 while it is off.
   aiRemaining: isNumber,
-  /** Groups waiting for or in an AI lookup, across libraries; 0 between passes. */
+  // Groups waiting for or in an AI lookup, across libraries; 0 between passes.
   aiPending: isNumber,
 })
 
@@ -45,25 +45,25 @@ export type MetadataHealth = Infer<typeof isMetadataHealth>
 
 export const HEALTH_STATUSES = { ok: 'ok' } as const
 
-/** What `/api/health` answers: the server is up, and how its parts are doing. */
+// What `/api/health` answers: the server is up, and how its parts are doing.
 export const isServerHealth = object({
   status: oneOf(Object.values(HEALTH_STATUSES)),
-  /** null when ffmpeg is missing, in which case nothing but direct play works. */
+  // null when ffmpeg is missing, in which case nothing but direct play works.
   ffmpeg: nullable(isString),
-  /** Whether HDR thumbnails and transcodes get tone mapped to SDR. */
+  // Whether HDR thumbnails and transcodes get tone mapped to SDR.
   tonemap: isBoolean,
-  /** What transcodes encode with: the CPU, or a GPU through VAAPI or VideoToolbox. */
+  // What transcodes encode with: the CPU, or a GPU through VAAPI or VideoToolbox.
   encoder: isEncoderKind,
   thumbnailsPending: isNumber,
-  /** Whether TMDB is configured and answering, and how many files wait to be matched. */
+  // Whether TMDB is configured and answering, and how many files wait to be matched.
   metadata: isMetadataHealth,
-  /** The server's own id, made once and kept; left out by a server older than multi-server support. */
+  // The server's own id, made once and kept; left out by a server older than multi-server support.
   serverId: optional(isServerId),
 })
 
 export type ServerHealth = Infer<typeof isServerHealth>
 
-/** Where a video's file lives, as the server sees it (a container path under Docker). */
+// Where a video's file lives, as the server sees it (a container path under Docker).
 export const isMediaLocation = object({
   path: isString,
 })
@@ -102,7 +102,7 @@ export type DirectoryEntry = Infer<typeof isDirectoryEntry>
 
 export const isDirectoryListing = object({
   path: isString,
-  /** null at the browse root, where the server will not go any higher. */
+  // null at the browse root, where the server will not go any higher.
   parent: nullable(isString),
   directories: listOf(isDirectoryEntry),
 })

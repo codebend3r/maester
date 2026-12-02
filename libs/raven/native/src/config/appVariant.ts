@@ -1,4 +1,4 @@
-/** The build variants `APP_VARIANT` names; unset is a release build. */
+// The build variants `APP_VARIANT` names; unset is a release build.
 export const APP_VARIANTS = { development: 'development' } as const
 
 type IsDevelopmentVariantProps = { variant: string | undefined }

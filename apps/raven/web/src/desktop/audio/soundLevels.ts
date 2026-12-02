@@ -1,30 +1,30 @@
 import { EQ_BANDS, type SoundMeasure } from '@raven/core'
 import type { SoundLevels } from '@raven/ui/headless'
 
-/** The loudness a bar spans, in dBFS: silent at the floor, full at the ceiling. */
+// The loudness a bar spans, in dBFS: silent at the floor, full at the ceiling.
 export const BAR_RANGE_DB = { floor: -60, ceiling: 0 } as const
 
-/** The frequencies the bars stand for, low to high: the equalizer's own span. */
+// The frequencies the bars stand for, low to high: the equalizer's own span.
 const SPECTRUM_HZ = {
   low: EQ_BANDS[0],
   high: EQ_BANDS[EQ_BANDS.length - 1] ?? EQ_BANDS[0],
 } as const
 
-/** Where a measure with no centroid leans: the middle, so every bar weighs the same. */
+// Where a measure with no centroid leans: the middle, so every bar weighs the same.
 const NO_LEAN = 0.5
 
-/** How much of a bar's height its distance from the centroid can take away. */
+// How much of a bar's height its distance from the centroid can take away.
 const LEAN_SHARE = 0.35
 
 type UnitProps = { value: number }
 
 const unit = ({ value }: UnitProps): number => Math.min(1, Math.max(0, value))
 
-/** A level in dBFS as a bar's share of its height. */
+// A level in dBFS as a bar's share of its height.
 const shareOf = (decibels: number): number =>
   unit({ value: (decibels - BAR_RANGE_DB.floor) / (BAR_RANGE_DB.ceiling - BAR_RANGE_DB.floor) })
 
-/** Where the centroid sits on the bars' log frequency axis, from 0 (lowest) to 1 (highest). */
+// Where the centroid sits on the bars' log frequency axis, from 0 (lowest) to 1 (highest).
 const leanOf = (centroid: number | null): number => {
   if (centroid === null || centroid <= 0) return NO_LEAN
   return unit({
@@ -64,13 +64,13 @@ export const barLevelsOf = ({ measure, count }: BarLevelsProps): number[] => {
 }
 
 type SoundReader = {
-  /** What `useSoundMeter` reads: the bars for the newest measure. */
+  // What `useSoundMeter` reads: the bars for the newest measure.
   levels: SoundLevels
-  /** Keeps the newest measure main sent. */
+  // Keeps the newest measure main sent.
   take: (measure: SoundMeasure) => void
 }
 
-/** A reader over the newest measure main sent, which the bars read on every frame. */
+// A reader over the newest measure main sent, which the bars read on every frame.
 export const createSoundReader = (): SoundReader => {
   let latest: SoundMeasure | null = null
   return {

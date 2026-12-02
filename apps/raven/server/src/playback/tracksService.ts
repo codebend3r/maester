@@ -5,14 +5,14 @@ import { parseTracks } from '@/ffmpeg/tracks'
 import { type MediaFile, MediaIndex } from '@/media/mediaIndex'
 import { type Sidecar, findSidecars } from '@/playback/sidecars'
 
-/** The tracks a client sees, plus where each sidecar lives, which it never does. */
+// The tracks a client sees, plus where each sidecar lives, which it never does.
 export type ResolvedTracks = {
   tracks: MediaTracks
-  /** By `external-N` index. */
+  // By `external-N` index.
   sidecars: Sidecar[]
 }
 
-/** Probing a file again picks up sidecars added since; a file that changed is keyed afresh. */
+// Probing a file again picks up sidecars added since; a file that changed is keyed afresh.
 const CACHE_MS = 10 * 60 * 1000
 const CACHE_LIMIT = 200
 
@@ -65,7 +65,7 @@ export class TracksService {
     return tracks
   }
 
-  /** Forgets what is cached of media that is gone. */
+  // Forgets what is cached of media that is gone.
   forget(ids: readonly number[]): void {
     const gone = new Set(ids.map(String))
     Array.from(this.cache.keys())
@@ -73,7 +73,7 @@ export class TracksService {
       .forEach((key) => this.cache.delete(key))
   }
 
-  /** The stored tracks, or a probe's, kept for next time. */
+  // The stored tracks, or a probe's, kept for next time.
   private async embedded(file: MediaFile): Promise<MediaTracks> {
     const stored = this.index.storedTracks(file.id)
     if (stored) return stored

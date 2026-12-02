@@ -10,7 +10,7 @@ import {
 import { TmdbClient } from '@/metadata/tmdbClient'
 import { LibraryTitles } from '@/upcoming/libraryTitles'
 
-/** The kinds a search looks among, as Coming soon's shelves do. */
+// The kinds a search looks among, as Coming soon's shelves do.
 const SEARCHED_TYPES = [ITEM_TYPES.movie, ITEM_TYPES.show] as const
 
 type Ranked = UpcomingTitle & { popularity: number }
@@ -26,7 +26,7 @@ export class UpcomingSearch {
     @Inject(LibraryTitles) private readonly library: Pick<LibraryTitles, 'heldOf'>,
   ) {}
 
-  /** What `query` finds; a blank one finds nothing without asking TMDB. Rejects with TMDB's error. */
+  // What `query` finds; a blank one finds nothing without asking TMDB. Rejects with TMDB's error.
   async search(query: string): Promise<UpcomingSearchResult> {
     if (query.trim() === '') return { titles: [] }
     const found = await Promise.all(

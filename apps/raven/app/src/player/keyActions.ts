@@ -13,7 +13,7 @@ import {
 
 import { SUBTITLE_CHOICES } from '@/player/playerTracks'
 
-/*
+/**
  * Every key a hardware keyboard might offer the player: the letters and digits, the symbols the
  * web's table names, Space and the named keys. Core's `shortcutFor` is the one table of what each
  * does, so the keys the player takes from the system are the ones it answers, no list of its own.
@@ -25,7 +25,7 @@ const KEY_CANDIDATES: readonly string[] = [
 
 const UNMODIFIED = { metaKey: false, ctrlKey: false, altKey: false } as const
 
-/** The keys the player answers under the thumb, by the web's `KeyboardEvent.key` names. */
+// The keys the player answers under the thumb, by the web's `KeyboardEvent.key` names.
 export const PLAYER_KEYS: readonly string[] = KEY_CANDIDATES.filter(
   (key) => shortcutFor({ key, ...UNMODIFIED }) !== null,
 )
@@ -39,14 +39,14 @@ export const KEY_ANSWERS = {
   leave: 'leave',
 } as const
 
-/** What the touch chrome does for a key: the same as the button for it would. */
+// What the touch chrome does for a key: the same as the button for it would.
 export type KeyAnswer =
   | Exclude<PlayerAnswer, { type: typeof PLAYER_ANSWERS.host }>
   | { type: typeof KEY_ANSWERS.skip; direction: SkipStep['direction'] }
   | { type: typeof KEY_ANSWERS.subtitle; key: string }
   | { type: typeof KEY_ANSWERS.leave }
 
-/** The subtitle picker as the keys see it: each option's key and the one picked. */
+// The subtitle picker as the keys see it: each option's key and the one picked.
 type SubtitleChoice = {
   options: ReadonlyArray<{ key: string }>
   value: string
@@ -54,13 +54,13 @@ type SubtitleChoice = {
 
 type KeyAnswerOfProps = {
   press: KeyPress
-  /** Where the video is, in seconds. */
+  // Where the video is, in seconds.
   position: number
-  /** How long it is, in seconds; null until known. */
+  // How long it is, in seconds; null until known.
   duration: number | null
   volume: number
   isMuted: boolean
-  /** Null while the video offers no subtitles to pick. */
+  // Null while the video offers no subtitles to pick.
   subtitles: SubtitleChoice | null
 }
 
@@ -68,11 +68,11 @@ type ActionAnswerOfProps = Pick<
   KeyAnswerOfProps,
   'position' | 'duration' | 'volume' | 'isMuted' | 'subtitles'
 > & {
-  /** Every action but a skip, which the chrome's one skip ladder answers. */
+  // Every action but a skip, which the chrome's one skip ladder answers.
   action: Exclude<PlayerAction, { type: typeof PLAYER_ACTIONS.skip }>
 }
 
-/** Subtitles go off when any are on, and otherwise the first the picker offers goes on. */
+// Subtitles go off when any are on, and otherwise the first the picker offers goes on.
 const subtitleToggleOf = (subtitles: SubtitleChoice | null): KeyAnswer | null => {
   if (subtitles === null) return null
   const off = SUBTITLE_CHOICES.off
@@ -86,7 +86,7 @@ type HostAnswerOfProps = {
   subtitles: SubtitleChoice | null
 }
 
-/** The chrome's answer to an action core hands back to its host: subtitles and Escape only. */
+// The chrome's answer to an action core hands back to its host: subtitles and Escape only.
 const hostAnswerOf = ({ action, subtitles }: HostAnswerOfProps): KeyAnswer | null => {
   switch (action.type) {
     case PLAYER_ACTIONS.toggleSubtitles:
@@ -107,7 +107,7 @@ const hostAnswerOf = ({ action, subtitles }: HostAnswerOfProps): KeyAnswer | nul
   }
 }
 
-/** The chrome's answer to every action but a skip: core's shared answers, then the host's. */
+// The chrome's answer to every action but a skip: core's shared answers, then the host's.
 const actionAnswerOf = ({ action, subtitles, ...state }: ActionAnswerOfProps): KeyAnswer | null => {
   // A skip never reaches here, so the skip ladder core keeps is never read.
   const { answer } = resolvePlayerAction({ action, state: { ...state, lastSkip: null, now: 0 } })

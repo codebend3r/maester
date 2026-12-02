@@ -43,7 +43,7 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-/** Another server, not yet on the account, which answers its health with its own id. */
+// Another server, not yet on the account, which answers its health with its own id.
 const CARAXES_ORIGIN = 'https://caraxes.example'
 const CARAXES_ID = '6e7f8091-a2b3-4c4d-9e5f-60718293a4b5'
 

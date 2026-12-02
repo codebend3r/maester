@@ -4,7 +4,7 @@ import { DOWNLOADS_SHOWS, type DownloadsShow } from '@/stores/downloadsShow'
 
 type VisibleDownloadsOfProps = {
   downloads: readonly DownloadView[]
-  /** Whether the PIN has been entered: the server's own word, never a guess. */
+  // Whether the PIN has been entered: the server's own word, never a guess.
   isUnlocked: boolean
 }
 
@@ -19,14 +19,14 @@ export const visibleDownloadsOf = ({
 }: VisibleDownloadsOfProps): DownloadView[] =>
   downloads.filter((view) => isUnlocked || !(view.library?.isPrivate ?? false))
 
-/** Whether any download came from a private library, so the page has a lock to ask about. */
+// Whether any download came from a private library, so the page has a lock to ask about.
 export const hasPrivateDownloads = (downloads: readonly DownloadView[]): boolean =>
   downloads.some((view) => !!view.library?.isPrivate)
 
-/** A run of downloads under one heading; `name` is null when they need none. */
+// A run of downloads under one heading; `name` is null when they need none.
 export type DownloadsSection = { key: string; name: string | null; downloads: DownloadView[] }
 
-/** What keys a section: the one run of everything, the downloads of no known library, or a library by id. */
+// What keys a section: the one run of everything, the downloads of no known library, or a library by id.
 const SECTION_KEYS = {
   everything: 'everything',
   other: 'other',
@@ -36,7 +36,7 @@ const SECTION_KEYS = {
 const keyOf = ({ library }: DownloadView): string =>
   library === null ? SECTION_KEYS.other : `${SECTION_KEYS.libraryPrefix}${library.id}`
 
-/** The downloads under their libraries, by name, those with no known library last under "Other". */
+// The downloads under their libraries, by name, those with no known library last under "Other".
 const byLibrary = (downloads: readonly DownloadView[]): DownloadsSection[] => {
   const sections = [...new Set(downloads.map(keyOf))].flatMap((key): DownloadsSection[] => {
     const held = downloads.filter((view) => keyOf(view) === key)

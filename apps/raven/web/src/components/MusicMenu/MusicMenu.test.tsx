@@ -19,10 +19,10 @@ import { api } from '@/lib/api'
 import { album, albumDetails, track } from '@/test/music'
 import { renderWithProviders } from '@/test/render'
 
-/** Where the page is, so a test sees a link taken. */
+// Where the page is, so a test sees a link taken.
 const Where = () => <output data-testid="where">{useLocation().pathname}</output>
 
-/** Holds a finger on the cover for the hold's delay, then lets the timers run as normal again. */
+// Holds a finger on the cover for the hold's delay, then lets the timers run as normal again.
 const hold = (cover: Element) => {
   fireEvent.pointerDown(cover, { pointerType: 'touch', clientX: 5, clientY: 5 })
   act(() => jest.advanceTimersByTime(TOUCH_HOLD_DELAY_MS))
@@ -30,7 +30,7 @@ const hold = (cover: Element) => {
   jest.useRealTimers()
 }
 
-/** The menu's fact, as a name and its value. */
+// The menu's fact, as a name and its value.
 const factOf = (label: string): string | null =>
   screen.getByText(label, { selector: 'dt' }).nextElementSibling?.textContent ?? null
 

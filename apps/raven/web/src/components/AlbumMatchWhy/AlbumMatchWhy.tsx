@@ -13,7 +13,7 @@ import { ALBUM_MATCH_WHY_COPY } from '@/components/AlbumMatchWhy/copy'
 import { albumMatchDiagnosisQuery } from '@/lib/queries'
 import styles from '@/components/AlbumMatchWhy/AlbumMatchWhy.module.scss'
 
-/** How a fact stood against the closest release. */
+// How a fact stood against the closest release.
 const STANDINGS = { agrees: 'agrees', near: 'near', differs: 'differs' } as const
 
 type Standing = (typeof STANDINGS)[keyof typeof STANDINGS]
@@ -29,7 +29,7 @@ const standingOf = ({ points, most }: MatchFactCheck): Standing => {
   return points > 0 ? STANDINGS.near : STANDINGS.differs
 }
 
-/** What a fact's line says under its name: both sides when they differ, the status for an official release. */
+// What a fact's line says under its name: both sides when they differ, the status for an official release.
 const detailOf = (check: MatchFactCheck): string | null => {
   if (check.fact === MATCH_FACTS.official) {
     return check.points > 0 ? ALBUM_MATCH_WHY_COPY.official : ALBUM_MATCH_WHY_COPY.notOfficial
@@ -56,7 +56,7 @@ const FactLine = ({ check }: FactLineProps) => {
   )
 }
 
-/** The facts a fix can be read off: all but whether the release is official. */
+// The facts a fix can be read off: all but whether the release is official.
 const FIXABLE = [
   MATCH_FACTS.title,
   MATCH_FACTS.artist,
@@ -64,7 +64,7 @@ const FIXABLE = [
   MATCH_FACTS.trackCount,
 ] as const satisfies readonly MatchFact[]
 
-/** A fact that differs from a release that says what it should be. */
+// A fact that differs from a release that says what it should be.
 type FixableCheck = MatchFactCheck & { fact: (typeof FIXABLE)[number]; release: string }
 
 const isFixableCheck = (check: MatchFactCheck): check is FixableCheck =>
@@ -72,7 +72,7 @@ const isFixableCheck = (check: MatchFactCheck): check is FixableCheck =>
   check.release !== null &&
   standingOf(check) !== STANDINGS.agrees
 
-/** A fix read off the first fact that differs, the title first, for when smart match has not said one. */
+// A fix read off the first fact that differs, the title first, for when smart match has not said one.
 const fixOf = ({ closest, facts }: AlbumMatchDiagnosis): string => {
   if (closest === null) return ALBUM_MATCH_WHY_COPY.fixNothingFound
   const first = facts.find(isFixableCheck)

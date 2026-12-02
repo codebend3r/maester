@@ -70,7 +70,7 @@ describe('AiMatcher', () => {
     return { outcome, requests: claude.state.requests }
   }
 
-  /** The tool results raven sent back on a request: its last message's content. */
+  // The tool results raven sent back on a request: its last message's content.
   const resultsIn = (body: Record<string, unknown>): unknown =>
     (Array.isArray(body.messages) ? body.messages : []).at(-1)
 

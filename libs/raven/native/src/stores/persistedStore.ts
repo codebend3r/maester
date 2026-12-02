@@ -1,6 +1,6 @@
 import { type PersistOptions, type StateStorage, createJSONStorage } from 'zustand/middleware'
 
-/** The slice of a persisted zustand store loading it reads. */
+// The slice of a persisted zustand store loading it reads.
 type PersistedStore<S, U> = {
   persist: {
     setOptions: (options: Partial<PersistOptions<S, U>>) => void
@@ -10,7 +10,7 @@ type PersistedStore<S, U> = {
 
 type LoadPersistedProps<S, U> = { store: PersistedStore<S, U>; storage: StateStorage }
 
-/** Gives a store its storage, AsyncStorage on the device, and reads it back from it. */
+// Gives a store its storage, AsyncStorage on the device, and reads it back from it.
 export const loadPersisted = async <S, U>({
   store,
   storage,

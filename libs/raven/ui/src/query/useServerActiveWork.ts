@@ -2,7 +2,7 @@ import { type ApiClient, activeWorkOf } from '@raven/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { RavenQueries } from '@/query/ravenQueries'
 
-/** How often the libraries are read again while the scans show, so their progress moves. */
+// How often the libraries are read again while the scans show, so their progress moves.
 const SCANS_POLL_MS = 2000
 
 type UseServerActiveWorkProps = {

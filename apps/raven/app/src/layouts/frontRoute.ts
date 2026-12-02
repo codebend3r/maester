@@ -1,7 +1,7 @@
-/** A route as a navigator's state lists it, with the state of a navigator nested in it. */
+// A route as a navigator's state lists it, with the state of a navigator nested in it.
 type RouteLike = { key?: string; state?: NavigationLike }
 
-/** A navigator's state, or the part of it a navigator nested in a route holds so far. */
+// A navigator's state, or the part of it a navigator nested in a route holds so far.
 type NavigationLike = { index?: number; routes: readonly RouteLike[] }
 
 type FrontRouteKeyOfProps = { state: NavigationLike | undefined }

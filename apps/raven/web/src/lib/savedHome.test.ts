@@ -28,7 +28,7 @@ const clientWithHome = () => {
 
 type DataOfProps = { client: QueryClient; queryKey: QueryKey }
 
-/** What the cache holds under `queryKey`, untyped, so a test compares it with its fixture. */
+// What the cache holds under `queryKey`, untyped, so a test compares it with its fixture.
 const dataOf = ({ client, queryKey }: DataOfProps): unknown => client.getQueryData(queryKey)
 
 describe('saved home', () => {

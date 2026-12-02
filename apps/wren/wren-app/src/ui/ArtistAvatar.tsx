@@ -20,13 +20,13 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 type ArtistAvatarProps = {
   name: string
   size?: number
-  /** Its corners, where it is no circle: an artist's card rounds a square. */
+  // Its corners, where it is no circle: an artist's card rounds a square.
   radius?: number
-  /** The artist's picture, or null until the server has one, when the initial stands alone. */
+  // The artist's picture, or null until the server has one, when the initial stands alone.
   picture: Cover | null
 }
 
-/** An artist's circle: their picture, or their initial in Young Serif. Decorative beside their name. */
+// An artist's circle: their picture, or their initial in Young Serif. Decorative beside their name.
 export function ArtistAvatar({
   name,
   size = SIZE.avatar,

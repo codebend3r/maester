@@ -30,7 +30,7 @@ const FRIEND: Account = {
 
 type AccessOfProps = { ended?: Subject<void> }
 
-/** Access for the friend that ends when `ended` emits. */
+// Access for the friend that ends when `ended` emits.
 const accessOf = ({ ended = new Subject<void>() }: AccessOfProps = {}) => ({
   ended,
   access: {
@@ -42,7 +42,7 @@ const accessOf = ({ ended = new Subject<void>() }: AccessOfProps = {}) => ({
   },
 })
 
-/*
+/**
  * The sessions an account's ticket opens, and the pass each holds. Nothing
  * here reads a segment, so one short clip does, though a run may start on
  * it as the clock moves past the init's grace.
@@ -171,7 +171,7 @@ describe("an account's HLS session", () => {
     const session = mintIn({ sessions, access })
     const plain = mintIn({ sessions })
     const capability = session.capability ?? ''
-    /** An hour: well inside the forget, so only the deadline can end the session. */
+    // An hour: well inside the forget, so only the deadline can end the session.
     const HOUR_MS = 60 * 60 * 1000
     const isOpen = () => ({
       capability: sessions.get({ mediaId: 1, session: session.id, key: capability }) !== null,

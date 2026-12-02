@@ -3,12 +3,12 @@ import { clientAddressOf, isAddressForwarded, isLanRequest } from '@/remoteAcces
 import { TRUSTED_PROXY } from '@/test/app'
 import { HEADERS } from '@shared/server'
 
-/** DSM's reverse proxy on raven's Docker network, the one proxy these requests trust. */
+// DSM's reverse proxy on raven's Docker network, the one proxy these requests trust.
 const PROXY = TRUSTED_PROXY
 
 type RequestProps = { ip: string; ips?: string[]; forwardedFor?: string | string[] }
 
-/** A request as Fastify's `trustProxy` hands it over: `ip` already walked past the trusted proxies. */
+// A request as Fastify's `trustProxy` hands it over: `ip` already walked past the trusted proxies.
 const request = ({ ip, ips = [ip], forwardedFor }: RequestProps) => ({
   ip,
   ips,

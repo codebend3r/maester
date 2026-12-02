@@ -6,7 +6,7 @@ export const MEDIA_PLANE_ENV = {
   secret: 'RAVEN_MEDIA_SECRET',
 } as const
 
-/** The schemes an origin may have, each with the port it leaves unsaid. */
+// The schemes an origin may have, each with the port it leaves unsaid.
 const SCHEMES = { http: 'http', https: 'https' } as const
 
 type Scheme = (typeof SCHEMES)[keyof typeof SCHEMES]
@@ -16,20 +16,20 @@ const DEFAULT_PORTS = { http: '80', https: '443' } as const satisfies Record<Sch
 const isScheme = (value: unknown): value is Scheme =>
   Object.values(SCHEMES).some((scheme) => scheme === value)
 
-/** The one host plain http is allowed for. */
+// The one host plain http is allowed for.
 const HOSTS = { localhost: 'localhost' } as const
 
-/** Tickets are signed with 32 random bytes at least; a shorter key is brute-forceable. */
+// Tickets are signed with 32 random bytes at least; a shorter key is brute-forceable.
 const MIN_SECRET_BYTES = 32
 
 export type MediaPlaneConfig = {
-  /** Where the browser may fetch media from, best first; offered only once a ticket can prove who asks. */
+  // Where the browser may fetch media from, best first; offered only once a ticket can prove who asks.
   origins: MediaOrigin[]
-  /** Origins allowed to call the media routes cross-origin; a pattern may hold a `*`. */
+  // Origins allowed to call the media routes cross-origin; a pattern may hold a `*`.
   webOrigins: string[]
-  /** The key tickets are signed with; null when unset or unusable. Never logged or sent to a client. */
+  // The key tickets are signed with; null when unset or unusable. Never logged or sent to a client.
   secret: Buffer | null
-  /** One sentence per origin entry that was dropped, for the boot log. */
+  // One sentence per origin entry that was dropped, for the boot log.
   problems: string[]
   /**
    * What is wrong with the media secret, for the boot log while accounts
@@ -44,10 +44,10 @@ const splitList = (value: string | undefined): string[] =>
     .map((entry) => entry.trim())
     .filter((entry) => entry !== '')
 
-/** An origin's scheme, host and port, as written. */
+// An origin's scheme, host and port, as written.
 type OriginParts = { scheme: Scheme; host: string; port: string | null }
 
-/** `scheme`, `host` (lower case) and `port` (null for the scheme's default) of an origin with no path, or null. */
+// `scheme`, `host` (lower case) and `port` (null for the scheme's default) of an origin with no path, or null.
 const splitOrigin = (value: string): OriginParts | null => {
   const match = /^(https?):\/\/([^/?#:@\s]+)(?::(\d{1,5}))?$/i.exec(value.replace(/\/+$/, ''))
   const scheme = match?.[1]?.toLowerCase()
@@ -58,7 +58,7 @@ const splitOrigin = (value: string): OriginParts | null => {
   return { scheme, host, port: isDefaultPort ? null : port }
 }
 
-/** The origin in its canonical form (lower case host, default port gone), or null for a path, query, fragment or login. */
+// The origin in its canonical form (lower case host, default port gone), or null for a path, query, fragment or login.
 const normalisedOrigin = (value: string): string | null => {
   if (!URL.canParse(value)) return null
   const url = new URL(value)
@@ -77,7 +77,7 @@ const normalisedOrigin = (value: string): string | null => {
 const originProblem = (entry: string): string =>
   `${MEDIA_PLANE_ENV.origins} entry "${entry}" is not an https origin with no path, query or fragment (http is for localhost only).`
 
-/** An origin read from the environment, or why it could not be. */
+// An origin read from the environment, or why it could not be.
 type OriginReading = { origin: MediaOrigin | null; problem: string | null }
 
 const parseMediaOrigin = (entry: string): OriginReading => {
@@ -95,10 +95,10 @@ const parseMediaOrigin = (entry: string): OriginReading => {
   return { origin: { kind, url: origin }, problem: null }
 }
 
-/** The media origins the environment names, and what was wrong with the rest. */
+// The media origins the environment names, and what was wrong with the rest.
 type OriginsReading = { origins: MediaOrigin[]; problems: string[] }
 
-/** `kind:url` entries, comma separated and best first; an entry that is not valid is dropped and named. */
+// `kind:url` entries, comma separated and best first; an entry that is not valid is dropped and named.
 export const parseMediaOrigins = (value: string | undefined): OriginsReading => {
   const parsed = splitList(value).map(parseMediaOrigin)
   return {
@@ -127,10 +127,10 @@ const parseWebOrigin = (entry: string): string | null => {
   return `${parts.scheme}://${parts.host}${parts.port ? `:${parts.port}` : ''}`
 }
 
-/** The web origins the environment names, and what was wrong with the rest. */
+// The web origins the environment names, and what was wrong with the rest.
 type WebOriginsReading = { origins: string[]; problems: string[] }
 
-/** Exact https origins, `http://localhost`, and https hosts whose first label holds a `*`. */
+// Exact https origins, `http://localhost`, and https hosts whose first label holds a `*`.
 export const parseWebOrigins = (value: string | undefined): WebOriginsReading => {
   const parsed = splitList(value).map((entry) => ({ entry, origin: parseWebOrigin(entry) }))
   return {
@@ -143,7 +143,7 @@ export const parseWebOrigins = (value: string | undefined): WebOriginsReading =>
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-/** `*` stands for one or more characters of a single label, never a `.`. */
+// `*` stands for one or more characters of a single label, never a `.`.
 const wildcardLabel = (label: string): RegExp =>
   new RegExp(`^${label.split('*').map(escapeRegExp).join('[^.]+')}$`)
 
@@ -165,7 +165,7 @@ type IsAllowedWebOriginProps = {
   allowed: readonly string[]
 }
 
-/** Whether a request's `Origin` header is one of `allowed` (as `parseWebOrigins` returns them). */
+// Whether a request's `Origin` header is one of `allowed` (as `parseWebOrigins` returns them).
 export const isAllowedWebOrigin = ({ origin, allowed }: IsAllowedWebOriginProps): boolean => {
   const requested = origin ? splitOrigin(origin) : null
   if (!requested || requested.host.includes('*')) return false
@@ -178,10 +178,10 @@ export const isAllowedWebOrigin = ({ origin, allowed }: IsAllowedWebOriginProps)
 const toBase64 = (value: string): string =>
   value.replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '')
 
-/** The proxy secret the environment holds, and what was wrong with it. */
+// The proxy secret the environment holds, and what was wrong with it.
 type SecretReading = { secret: Buffer | null; problems: string[] }
 
-/** Standard or url-safe base64 of 32 bytes or more; the problem never holds the value. */
+// Standard or url-safe base64 of 32 bytes or more; the problem never holds the value.
 export const readMediaSecret = (value: string | undefined): SecretReading => {
   const trimmed = value?.trim() ?? ''
   if (trimmed === '') {

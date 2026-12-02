@@ -29,11 +29,11 @@ type BarItemProps = {
   pane: Pane
   current: Pane
   onPane: (pane: Pane) => void
-  /** "raven · This iPhone", the Output pill's words. */
+  // "raven · This iPhone", the Output pill's words.
   output: string
 }
 
-/** One of the bar's buttons, on a soft red pill while its pane shows. */
+// One of the bar's buttons, on a soft red pill while its pane shows.
 function BarItem({ icon, pane, current, onPane, output }: BarItemProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()
@@ -67,7 +67,7 @@ const BAR_ITEMS = [
 type BottomBarProps = {
   pane: Pane
   onPane: (pane: Pane) => void
-  /** "raven · This iPhone". */
+  // "raven · This iPhone".
   output: string
 }
 

@@ -27,14 +27,14 @@ import { type FileTracks, parseTracks } from '@/ffmpeg/tracks'
 
 const run = promisify(execFile)
 
-/** The last line ffmpeg printed before failing, which is usually the reason. */
+// The last line ffmpeg printed before failing, which is usually the reason.
 const lastLine = (text: string): string =>
   text
     .split('\n')
     .findLast((line) => line.trim() !== '')
     ?.trim() ?? 'ffmpeg failed'
 
-/** The tools raven runs, as a timeout names them. */
+// The tools raven runs, as a timeout names them.
 const TOOLS = { ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' } as const
 
 type Tool = (typeof TOOLS)[keyof typeof TOOLS]
@@ -62,7 +62,7 @@ export class FfmpegTimeoutError extends Error {
   }
 }
 
-/** execFile marks a run it killed for exceeding `timeout` with `killed: true`. */
+// execFile marks a run it killed for exceeding `timeout` with `killed: true`.
 const wasKilled = (error: unknown): boolean =>
   error instanceof Error && 'killed' in error && error.killed === true
 
@@ -78,7 +78,7 @@ const failureText = (error: unknown): string => {
   return errorMessage(error)
 }
 
-/** `nice`'s lowest priority. */
+// `nice`'s lowest priority.
 const LOWEST_PRIORITY = 19
 
 type FfmpegServiceFingerprintProps = { path: string; start: number; seconds: number }
@@ -97,21 +97,21 @@ type FfmpegServiceAnalyseErrProps = FfmpegServiceRunAnalysisProps
 const PICTURE_FILTERS =
   'fps=1,scale=320:-2,signalstats,blackframe=amount=0:threshold=32,metadata=mode=print:file=-'
 
-/** The signals raven sends an ffmpeg it started. */
+// The signals raven sends an ffmpeg it started.
 export const FFMPEG_SIGNALS = { kill: 'SIGKILL' } as const satisfies Record<string, NodeJS.Signals>
 
-/** The events an ffmpeg child process and its output streams raise. */
+// The events an ffmpeg child process and its output streams raise.
 export const PROCESS_EVENTS = { data: 'data', error: 'error', close: 'close' } as const
 
-/** A running ffmpeg whose output is read as it is written. */
+// A running ffmpeg whose output is read as it is written.
 export type FfmpegStream = ChildProcessByStdio<null, Readable, Readable>
 
 type FfmpegServiceSpawnTrackedProps = { args: string[]; purpose: string }
 
-/** What an analysis run printed. */
+// What an analysis run printed.
 type AnalysisOutput = { stdout: Buffer; stderr: Buffer }
 
-/** What one probe of a file reads: its facts, tracks, chapters and streams. */
+// What one probe of a file reads: its facts, tracks, chapters and streams.
 type ProbedFile = {
   probe: ProbeResult
   tracks: FileTracks
@@ -119,7 +119,7 @@ type ProbedFile = {
   streams: MediaStreams
 }
 
-/** Everything that shells out to ffmpeg or ffprobe goes through here. */
+// Everything that shells out to ffmpeg or ffprobe goes through here.
 @Injectable()
 export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(FfmpegService.name)
@@ -134,7 +134,7 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
     @Inject(ScanControl) private readonly scans: ScanControl,
   ) {}
 
-  /** ffprobe's full `-show_format -show_streams -show_chapters` report, parsed but unchecked. */
+  // ffprobe's full `-show_format -show_streams -show_chapters` report, parsed but unchecked.
   async probeJson(path: string): Promise<unknown> {
     const stdout = await this.runTimed({
       tool: TOOLS.ffprobe,
@@ -234,7 +234,7 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
     return parsePictureStats({ text: out.toString(), start })
   }
 
-  /** Whether ffmpeg is converting a file for someone watching, which background analysis gives way to. */
+  // Whether ffmpeg is converting a file for someone watching, which background analysis gives way to.
   isConverting(): boolean {
     return this.streams.size > 0
   }
@@ -295,7 +295,7 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
     })
   }
 
-  /** One ffprobe run, read three ways: what the index keeps, the file's tracks and its chapters. */
+  // One ffprobe run, read three ways: what the index keeps, the file's tracks and its chapters.
   async probeFile(path: string): Promise<ProbedFile> {
     const output = await this.probeJson(path)
     const probe = parseProbe(output)
@@ -355,7 +355,7 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
     return child
   }
 
-  /** How this ffmpeg takes an HLS run's version-dependent flags, from its version. */
+  // How this ffmpeg takes an HLS run's version-dependent flags, from its version.
   async hlsDialect(): Promise<HlsDialect> {
     return hlsDialectOf(await this.ffmpegVersion())
   }
@@ -396,7 +396,7 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
     return this.encoder
   }
 
-  /** Forgets the chosen encoder, so the next transcode chooses again under new settings. */
+  // Forgets the chosen encoder, so the next transcode chooses again under new settings.
   resetEncoder(): void {
     this.encoder = null
   }
@@ -477,18 +477,18 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
     return this.filters
   }
 
-  /** Whether this ffmpeg can tone map HDR to SDR (it needs zscale from zimg). */
+  // Whether this ffmpeg can tone map HDR to SDR (it needs zscale from zimg).
   async canTonemap(): Promise<boolean> {
     const filters = await this.availableFilters()
     return filters.has('zscale') && filters.has('tonemap')
   }
 
-  /** "ffmpeg version 7.1.1-1+b1" style first line, or null when ffmpeg is missing. */
+  // "ffmpeg version 7.1.1-1+b1" style first line, or null when ffmpeg is missing.
   async version(): Promise<string | null> {
     return this.toolVersion(this.config.ffmpegPath)
   }
 
-  /** ffmpeg's `-version` line, asked once. */
+  // ffmpeg's `-version` line, asked once.
   private ffmpegVersion(): Promise<string | null> {
     this.versionLine ??= this.version()
     return this.versionLine

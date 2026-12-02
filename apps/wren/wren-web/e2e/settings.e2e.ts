@@ -23,7 +23,7 @@ test.describe('Settings', () => {
     ).toBeChecked()
   })
 
-  /*
+  /**
    * The name is the account's (`server_names`), and the fixture has no accounts, so a name typed
    * here is refused and raven keeps its own.
    */

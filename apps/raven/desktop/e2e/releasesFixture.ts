@@ -5,9 +5,9 @@ import { HEADERS } from '@shared/http'
 const RELEASES_PATH = '/releases'
 
 export type ReleasesFixture = {
-  /** What `RAVEN_DESKTOP_RELEASES_URL` points at. */
+  // What `RAVEN_DESKTOP_RELEASES_URL` points at.
   url: string
-  /** How many times `GET /releases` has been asked, every page counted. */
+  // How many times `GET /releases` has been asked, every page counted.
   requests: () => number
   close: () => Promise<void>
 }

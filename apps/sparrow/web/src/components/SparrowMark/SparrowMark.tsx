@@ -10,7 +10,7 @@ type SparrowSize = (typeof SPARROW_SIZES)[keyof typeof SPARROW_SIZES]
 
 type SparrowMarkProps = { size: SparrowSize }
 
-/** sparrow's glyph, in the colour of the text around it; decoration only. */
+// sparrow's glyph, in the colour of the text around it; decoration only.
 export const SparrowMark = ({ size }: SparrowMarkProps) => (
   <svg className={styles[size]} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
     <path d={SPARROW_PATH} fill="currentColor" />

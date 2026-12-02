@@ -44,7 +44,7 @@ export type WindowPlayer = ReturnType<typeof attachPlayer>
 
 type DisplayOfProps = { window: BrowserWindow; mpv: Mpv }
 
-/** The display the window is on, read for mpv; null once mpv is gone. */
+// The display the window is on, read for mpv; null once mpv is gone.
 const displayOf = ({ window, mpv }: DisplayOfProps) => {
   if (window.isDestroyed()) return null
   return displayReading({
@@ -75,7 +75,7 @@ type AttachPlayerProps = {
   downloads: Pick<DownloadService, 'sidecarsOf' | 'notePlaying'>
   timers: Timers
   platform: DesktopPlatform
-  /** The addon build this process loads, or null where raven has none. */
+  // The addon build this process loads, or null where raven has none.
   nativeTarget: NativeTarget | null
   info: (message: string) => void
   warn: (message: string) => void
@@ -111,7 +111,7 @@ export const attachPlayer = ({
     },
   }
   const resolveFrom = resolveSourceWith({ grants, servers, sidecarsOf: downloads.sidecarsOf })
-  /*
+  /**
    * Told as each load begins, in the order the loads come: a server title that resolves
    * slowly must not clear a download loaded after it.
    */
@@ -195,7 +195,7 @@ export const attachPlayer = ({
     return opened
   }
 
-  /*
+  /**
    * Why there is no engine, for Copy Diagnostics. The message the engine fell back with, not
    * the error behind it, which the log keeps: a failed dlopen names the addon's path.
    */
@@ -247,7 +247,7 @@ export const attachPlayer = ({
   screen.on('display-removed', followDisplay)
   screen.on('display-metrics-changed', followDisplay)
 
-  /*
+  /**
    * A crashed page holds no port: put the window back for a page with no video even when the
    * service had nothing left to stop.
    */

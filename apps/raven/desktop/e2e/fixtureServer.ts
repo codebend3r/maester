@@ -56,7 +56,7 @@ import { API_PATHS } from '@/main/servers/allowlist'
 import { mediaItemFor } from '@/shared/test/mediaItem'
 import { HEADERS } from '@shared/http'
 
-/** The lock routes the fixture answers. */
+// The lock routes the fixture answers.
 export const FIXTURE_LOCK_PATHS = {
   lock: ROUTES.getLock.path,
   unlock: ROUTES.unlock.path,
@@ -64,7 +64,7 @@ export const FIXTURE_LOCK_PATHS = {
   adminUnlock: ROUTES.unlockAdmin.path,
 } as const
 
-/** `METHOD path` for the lock routes, as `answer` reads a request. */
+// `METHOD path` for the lock routes, as `answer` reads a request.
 const API_ROUTES = {
   lock: `${ROUTES.getLock.method} ${ROUTES.getLock.path}`,
   unlock: `${ROUTES.unlock.method} ${ROUTES.unlock.path}`,
@@ -74,7 +74,7 @@ const API_ROUTES = {
 
 const byId = (path: string) => (id: number) => pathFor({ path, params: { id } })
 
-/** The path of one of a title's routes, as a request to the server carries it. */
+// The path of one of a title's routes, as a request to the server carries it.
 export const MEDIA_PATHS = {
   item: byId(ROUTES.getMedia.path),
   file: byId(ROUTES.file.path),
@@ -88,7 +88,7 @@ export const MEDIA_PATHS = {
   accountTicket: byId(ROUTES.getAccountMediaTicket.path),
 } as const
 
-/** `METHOD rest` for a title's routes, `rest` being what follows `/api/media/<id>`. */
+// `METHOD rest` for a title's routes, `rest` being what follows `/api/media/<id>`.
 const MEDIA_ROUTES = {
   item: `${SERVER_METHODS.get} `,
   tracks: `${SERVER_METHODS.get} /tracks`,
@@ -119,7 +119,7 @@ export type FixtureAdmin =
   | { kind: typeof FIXTURE_ADMIN_KINDS.password; password: string }
   | { kind: typeof FIXTURE_ADMIN_KINDS.noPassword }
 
-/** `accounts` left out is a server with accounts off. */
+// `accounts` left out is a server with accounts off.
 export type FixtureMode = {
   pin: string
   isLocked: boolean
@@ -129,13 +129,13 @@ export type FixtureMode = {
 
 export type FixtureRequest = {
   method: string
-  /** The path and query as sent, less any media ticket, whose value never reaches the log. */
+  // The path and query as sent, less any media ticket, whose value never reaches the log.
   path: string
-  /** Whether the query carried a media ticket in `t`. */
+  // Whether the query carried a media ticket in `t`.
   hasTicket: boolean
-  /** Whether that ticket was an account ticket. */
+  // Whether that ticket was an account ticket.
   hasAccountTicket: boolean
-  /** Whether the request carried a Bearer token; the token never reaches the log. */
+  // Whether the request carried a Bearer token; the token never reaches the log.
   hasBearer: boolean
   hasUnlock: boolean
   hasAdmin: boolean
@@ -157,7 +157,7 @@ export const isTicketOnly = ({
 }: FixtureRequest): boolean =>
   hasAccountTicket && !hasBearer && !hasUnlock && !hasAdmin && !hasOtherCookie
 
-/** `METHOD path` for each request, never the bodies, which hold PINs and passwords. */
+// `METHOD path` for each request, never the bodies, which hold PINs and passwords.
 export const routesOf = (requests: readonly FixtureRequest[]): string[] =>
   requests.map(({ method, path }) => `${method} ${path}`)
 
@@ -177,13 +177,13 @@ export type FixtureServer = {
    * on, it is the media origin the server lists, serving files and sidecars for a ticket alone.
    */
   elsewhere: { origin: string; requests: FixtureRequest[] }
-  /** Every cookie value it has handed out, unlock and admin, kept past a relock. */
+  // Every cookie value it has handed out, unlock and admin, kept past a relock.
   issued: () => readonly string[]
-  /** Every access token, refresh token and account ticket it has handed out, in order. */
+  // Every access token, refresh token and account ticket it has handed out, in order.
   issuedTokens: () => readonly string[]
-  /** Forgets every unlock, as a server restart does. */
+  // Forgets every unlock, as a server restart does.
   relock: () => void
-  /** Changes the status of the `ready` account from now on; the fixture throws when accounts are not `ready`. */
+  // Changes the status of the `ready` account from now on; the fixture throws when accounts are not `ready`.
   setStatus: (status: Account['status']) => void
   /**
    * Slows every file answer that reaches byte `byte` to a trickle from there, as a slow
@@ -191,14 +191,14 @@ export type FixtureServer = {
    * rest of each slowed answer at once and slows nothing more.
    */
   throttle: (input: ThrottleProps) => void
-  /** Holds every answer whose path matches `path` until the returned release is called. */
+  // Holds every answer whose path matches `path` until the returned release is called.
   stall: (input: StallProps) => () => void
   /**
    * Listens again at the same two addresses after `close`, keeping all it knew (sessions,
    * unlocks, the request logs), as a server back from an outage does.
    */
   reopen: () => Promise<void>
-  /** Cuts every open connection on both listeners, as a restart or a dropped link does. */
+  // Cuts every open connection on both listeners, as a restart or a dropped link does.
   disconnect: () => void
   /**
    * Stops sending anything while keeping every connection open, as a server that hangs
@@ -255,7 +255,7 @@ const UNLOCK_COOKIE = SERVER_COOKIES.unlock
 const ADMIN_COOKIE = SERVER_COOKIES.admin
 const COOKIE_ATTRIBUTES = 'Path=/api; HttpOnly; SameSite=Strict'
 const ADMIN_MAX_AGE_S = 34_560_000
-/** As the server's `WrongTries`: five wrong in a row make every try wait a minute, the right one too. */
+// As the server's `WrongTries`: five wrong in a row make every try wait a minute, the right one too.
 const WRONG_TRIES = 5
 const WRONG_WAIT_MS = 60_000
 const NO_PASSWORD = "Set ADMIN_PASSWORD in raven's .env to turn the admin lock off."
@@ -267,7 +267,7 @@ const LOCKED_MESSAGE = 'This library is locked.'
 const PROBE_MAX_BYTES = 1_048_576
 const PROBE_BYTES_PARAM = PING_BYTES_PARAM
 
-/** The one sidecar a fixture title has. */
+// The one sidecar a fixture title has.
 const SIDECAR_TRACK = 'external-0'
 
 const MEDIA_ROUTE = /^\/api\/media\/(\d+)(\/.*)?$/u
@@ -278,7 +278,7 @@ const SHUFFLE_ROUTE = /^\/api\/items\/(\d+)\/shuffle$/u
 const PING_PATH = ROUTES.ping.path
 const LIBRARY_ROUTE = /^\/api\/libraries\/(\d+)$/u
 const SAGAS_PATH = byId(ROUTES.listSagas.path)(FIXTURE_ITEMS.library)
-/** The web's reads beside the library's: the list, Home, its playback settings and its events. */
+// The web's reads beside the library's: the list, Home, its playback settings and its events.
 const WEB_PATHS = {
   libraries: ROUTES.listLibraries.path,
   home: ROUTES.getHome.path,
@@ -290,15 +290,15 @@ const WEB_PATHS = {
 // What a media origin serves for a ticket: a title's file and its sidecar.
 const MEDIA_PLANE_ROUTE = /^\/api\/media\/(\d+)\/(file|subtitles\/external-0)$/u
 
-/** What `MEDIA_PLANE_ROUTE` captures for a title's file; anything else it matches is the sidecar. */
+// What `MEDIA_PLANE_ROUTE` captures for a title's file; anything else it matches is the sidecar.
 const MEDIA_PLANE_FILE = 'file'
 
 const fileOf = byId(ROUTES.file.path)
 
-/** The ticket the fixture issues for a title, and the only one its media origin takes for it. */
+// The ticket the fixture issues for a title, and the only one its media origin takes for it.
 const ticketFor = (mediaId: number) => `fixture-ticket-${mediaId}`
 
-/** A slowed answer: `finish` sends the rest at once, `stop` leaves it as it is. */
+// A slowed answer: `finish` sends the rest at once, `stop` leaves it as it is.
 type Slowed = { finish: () => void; stop: () => void }
 type Stall = { path: RegExp; gate: Promise<void>; release: () => void }
 type Title = { title: string; path: string; bytes: Buffer }
@@ -313,7 +313,7 @@ type Serve = (input: ServeProps) => void
 
 const NO_TRIES: Tries = { failed: 0, waitUntil: 0 }
 
-/** A request's path for the log, its ticket left out, and whether it carried one and of which kind. */
+// A request's path for the log, its ticket left out, and whether it carried one and of which kind.
 const withoutTicket = (
   url: string,
 ): { path: string; hasTicket: boolean; hasAccountTicket: boolean } => {
@@ -329,10 +329,10 @@ const withoutTicket = (
   }
 }
 
-/** The container the server names a clip by, from its extension: `mkv`, `mp4`. */
+// The container the server names a clip by, from its extension: `mkv`, `mp4`.
 export const containerOf = (path: string) => extname(path).slice(1).toLowerCase()
 
-/** How many bytes the probe asked for, as the server reads `bytes`. */
+// How many bytes the probe asked for, as the server reads `bytes`.
 const probeLengthOf = (query: URLSearchParams): number => {
   const asked = Number(query.get(PROBE_BYTES_PARAM) ?? MEDIA_PROBE_BYTES)
   if (!Number.isSafeInteger(asked)) return MEDIA_PROBE_BYTES
@@ -346,7 +346,7 @@ const afterWrong = ({ tries, now }: AfterWrongProps): Tries =>
     ? { failed: tries.failed + 1, waitUntil: tries.waitUntil }
     : { failed: 0, waitUntil: now + WRONG_WAIT_MS }
 
-/** The cookies a request carries, by name; values stay here and never reach a log. */
+// The cookies a request carries, by name; values stay here and never reach a log.
 const cookiesOf = (request: IncomingMessage): ReadonlyMap<string, string> =>
   new Map(
     (request.headers.cookie ?? '')
@@ -377,7 +377,7 @@ type RangeOfProps = {
   size: number
 }
 
-/** A `Range` header read as raven's `parseRange` reads it. */
+// A `Range` header read as raven's `parseRange` reads it.
 const rangeOf = ({
   header,
   size,
@@ -811,7 +811,7 @@ export const startFixtureServer = async ({
     response: ServerResponse
   }
 
-  /** The web's reads that name no library or title; null for any other path. */
+  // The web's reads that name no library or title; null for any other path.
   const webRouteOf = ({ pathname, response }: WebRouteOfProps): (() => void) | null => {
     switch (pathname) {
       case WEB_PATHS.libraries:
@@ -973,7 +973,7 @@ export const startFixtureServer = async ({
 
   type ListenerProps = { serve: Serve }
 
-  /** A listener and its own request log: each request is logged, then held by any stall it matches. */
+  // A listener and its own request log: each request is logged, then held by any stall it matches.
   const listener = ({ serve }: ListenerProps) => {
     const requests: FixtureRequest[] = []
     type HandleProps = {
@@ -1010,7 +1010,7 @@ export const startFixtureServer = async ({
     },
   })
 
-  /*
+  /**
    * Home first: a stored `port` is free again only since the last fixture closed, and a
    * listener taking any free port first could be handed that very one.
    */
@@ -1091,11 +1091,11 @@ export const startFixtureServer = async ({
   }
 }
 
-/** The web fixture's PIN, which nothing asks for: it locks no library. */
+// The web fixture's PIN, which nothing asks for: it locks no library.
 const WEB_PIN = '3001'
-/** A ticket's life on the web's fixture: the server's five minutes. */
+// A ticket's life on the web's fixture: the server's five minutes.
 const WEB_TICKET_MS = 300_000
-/** An access token's life on the web's fixture, as Supabase's default hour. */
+// An access token's life on the web's fixture, as Supabase's default hour.
 const WEB_JWT_SECONDS = 3600
 
 type StartWebFixtureProps = {

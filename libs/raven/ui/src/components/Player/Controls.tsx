@@ -17,7 +17,7 @@ const muteLabel = ({ isVolumeFixed, muted }: MuteLabelProps) => {
   return muted ? CONTROLS_COPY.unmute : CONTROLS_COPY.mute
 }
 
-/** What each pill wears; its words show in a tip on hover or focus. */
+// What each pill wears; its words show in a tip on hover or focus.
 const MENU_ICONS = {
   subtitles: 'captions',
   audio: 'headphones',
@@ -33,7 +33,7 @@ type ControlButtonProps = {
   children: ReactNode
 }
 
-/** A round button for the bar; every one carries its own label. */
+// A round button for the bar; every one carries its own label.
 const ControlButton = ({ label, onClick, className, disabled, children }: ControlButtonProps) => (
   <button
     type="button"
@@ -50,7 +50,7 @@ const ControlButton = ({ label, onClick, className, disabled, children }: Contro
 type PillProps = ComponentPropsWithRef<'button'> & {
   label: string
   icon: IconName
-  /** The tip's words. */
+  // The tip's words.
   tip: ReactNode
 }
 
@@ -160,29 +160,29 @@ export type ControlsProps = {
   time: number
   duration: number | null
   buffered: ReadonlyArray<[number, number]>
-  /** Where each chapter starts, in seconds; without them the timeline is unbroken. */
+  // Where each chapter starts, in seconds; without them the timeline is unbroken.
   chapters?: readonly number[]
   volume: number
   muted: boolean
-  /** The output carries the sound untouched, so the volume cannot change here. */
+  // The output carries the sound untouched, so the volume cannot change here.
   isVolumeFixed?: boolean
   fullscreen: boolean
   subtitlesOn: boolean
-  /** What each pill says it is set to: "English", "English 5.1", "4K · Direct play". */
+  // What each pill says it is set to: "English", "English 5.1", "4K · Direct play".
   menuValues?: Partial<Record<MenuSection, string | null>>
-  /** The menu showing, if any. */
+  // The menu showing, if any.
   menuOpen: MenuSection | false
-  /** Held by the open menu's pill, for focus to go back to when the menu closes. */
+  // Held by the open menu's pill, for focus to go back to when the menu closes.
   settingsButton: RefObject<HTMLButtonElement | null>
-  /** What played before this, by name; null, the button goes back to the start. */
+  // What played before this, by name; null, the button goes back to the start.
   previous: string | null
-  /** Whether the session has a queue for the Queue pill to open. */
+  // Whether the session has a queue for the Queue pill to open.
   hasQueue: boolean
-  /** What is up next, by name; null with nothing to play after this. */
+  // What is up next, by name; null with nothing to play after this.
   upNext: string | null
-  /** How far the countdown to what is up next has run, 0 to 1; null while none runs. */
+  // How far the countdown to what is up next has run, 0 to 1; null while none runs.
   countdown: number | null
-  /** The up next card, above the timeline at the right, while it shows. */
+  // The up next card, above the timeline at the right, while it shows.
   card?: ReactNode
   /**
    * "Ends at 2:20 AM": when the video ends at this speed; null while its
@@ -194,7 +194,7 @@ export type ControlsProps = {
   onNext: () => void
   onTogglePlay: () => void
   onSeek: (time: number) => void
-  /** Back or forward 10 seconds, further on quick presses. */
+  // Back or forward 10 seconds, further on quick presses.
   onSkip: (direction: 1 | -1) => void
   onVolume: (volume: number) => void
   onToggleMute: () => void

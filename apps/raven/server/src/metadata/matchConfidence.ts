@@ -9,28 +9,28 @@ import {
 } from '@raven/core'
 import type { MatchFacts, SearchResult } from '@/metadata/tmdbShapes'
 
-/** A show file's numbers, and the year its name gives, as `parseEpisodeName` reads them. */
+// A show file's numbers, and the year its name gives, as `parseEpisodeName` reads them.
 export type EpisodeNumbers = Pick<ParsedEpisodeName, 'season' | 'episodes' | 'absolute' | 'year'>
 
-/** What the folder or file Fix match is for has on disk. */
+// What the folder or file Fix match is for has on disk.
 export type OnDisk =
   | { type: typeof ITEM_TYPES.show; files: readonly EpisodeNumbers[] }
   | {
       type: typeof ITEM_TYPES.movie
-      /** Seconds; null until the file has been probed, or for an edition, which runs its own length. */
+      // Seconds; null until the file has been probed, or for an edition, which runs its own length.
       duration: number | null
     }
 
 type ShowFacts = Extract<MatchFacts, { type: typeof ITEM_TYPES.show }>
 
-/** The most a title that is not the searched one counts for. */
+// The most a title that is not the searched one counts for.
 const PARTIAL_TITLE = 0.8
-/** What an exact title is worth when nothing else agrees: Possible, never Weak. */
+// What an exact title is worth when nothing else agrees: Possible, never Weak.
 const SUPPORT_FLOOR = 0.6
 const WEIGHTS = { year: 30, fit: 20, libraryType: 5, popularity: 5 } as const
-/** Where a result that cannot be the one is held: Weak. */
+// Where a result that cannot be the one is held: Weak.
 const RULED_OUT = 40
-/** How near the runner-up has to be to make a close call. */
+// How near the runner-up has to be to make a close call.
 const CLOSE_CALL = 10
 
 const NON_LATIN_LETTER = /(?!\p{Script=Latin})\p{L}/u
@@ -48,7 +48,7 @@ const comparable = (title: string): string => {
 
 type EditDistanceProps = { a: readonly string[]; b: readonly string[] }
 
-/** How many single-character edits turn `a` into `b`. */
+// How many single-character edits turn `a` into `b`.
 const editDistance = ({ a, b }: EditDistanceProps): number => {
   const first = Array.from({ length: b.length + 1 }, (_, index) => index)
   const last = a.reduce(
@@ -71,7 +71,7 @@ const editDistance = ({ a, b }: EditDistanceProps): number => {
 
 type SimilarityProps = { a: string; b: string }
 
-/** 1 for the same text, falling with each edit, by the longer's length. */
+// 1 for the same text, falling with each edit, by the longer's length.
 export const similarity = ({ a, b }: SimilarityProps): number => {
   const charsA = [...a]
   const charsB = [...b]
@@ -166,7 +166,7 @@ const fitScore = ({ onDisk, facts }: FitScoreProps): number | null => {
   return null
 }
 
-/** The weighted mean of the signals measured; 1 when none is. */
+// The weighted mean of the signals measured; 1 when none is.
 const supportOf = (signals: ReadonlyArray<{ weight: number; value: number | null }>): number => {
   const measured = signals.flatMap(({ weight, value }) =>
     value == null ? [] : [{ weight, value }],
@@ -176,7 +176,7 @@ const supportOf = (signals: ReadonlyArray<{ weight: number; value: number | null
   return measured.reduce((sum, { weight, value }) => sum + weight * value, 0) / weights
 }
 
-/** Two results within 10 of a Strong top, that nothing tells apart, are both held at Possible. */
+// Two results within 10 of a Strong top, that nothing tells apart, are both held at Possible.
 const settleCloseCall = (scores: readonly number[]): number[] => {
   const top = Math.max(0, ...scores)
   const isContender = (score: number): boolean => score >= top - CLOSE_CALL
@@ -187,17 +187,17 @@ const settleCloseCall = (scores: readonly number[]): number[] => {
 }
 
 type ScoreCandidatesProps = {
-  /** The searched title. */
+  // The searched title.
   title: string
-  /** The searched year; null when none was asked. */
+  // The searched year; null when none was asked.
   year: number | null
-  /** The country the subject's name or the searched title gives, as TMDB writes it: `GB`. */
+  // The country the subject's name or the searched title gives, as TMDB writes it: `GB`.
   country: string | null
   results: readonly SearchResult[]
-  /** The library type's first tier; one that filters nothing for no library. */
+  // The library type's first tier; one that filters nothing for no library.
   tier: CandidateTier
   onDisk: OnDisk | null
-  /** The details read for some results, by TMDB id. */
+  // The details read for some results, by TMDB id.
   facts: ReadonlyMap<string, MatchFacts>
 }
 

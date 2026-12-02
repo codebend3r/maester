@@ -15,7 +15,7 @@ import { type AppServer, pinServerIdOf } from '@/servers/serverList'
 
 type OpenReadProps = { url: string; fetch: FetchLike }
 
-/** An open GET's JSON answer, or null when the server does not answer or sends no JSON. */
+// An open GET's JSON answer, or null when the server does not answer or sends no JSON.
 export const openRead = async ({ url, fetch }: OpenReadProps): Promise<unknown> => {
   try {
     const response = await fetch(url, { headers: { [HEADERS.accept]: CONTENT_TYPES.json } })
@@ -27,7 +27,7 @@ export const openRead = async ({ url, fetch }: OpenReadProps): Promise<unknown> 
 
 type CheckNewServerProps = {
   address: string
-  /** Every server on the list, home among them. */
+  // Every server on the list, home among them.
   servers: readonly AppServer[]
   home: AppServer
   homeServerId: ServerId | null

@@ -10,7 +10,7 @@ import styles from '@/screens/Settings/LibraryGroup.module.scss'
 
 const CLASSES = { group: styles.rows, choice: styles.choice, label: styles.row } as const
 
-/** A library's row: its name, and a check on the one worn. */
+// A library's row: its name, and a check on the one worn.
 const rowOf = ({ label }: Choice<number>) => (
   <>
     <span className={styles.name}>{label}</span>
@@ -22,7 +22,7 @@ const rowOf = ({ label }: Choice<number>) => (
 
 type LibraryChoicesProps = {
   libraries: readonly Library[]
-  /** The library Wren shows now. */
+  // The library Wren shows now.
   worn: Library
 }
 

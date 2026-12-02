@@ -10,7 +10,7 @@ import {
 } from '@raven/core'
 import { MPV_OPTIONS, MPV_PROPERTIES, type MpvOption, type MpvPropertyValue } from '@raven/mpv'
 
-/** What a service applies when the output settings change: the settings, and the devices mpv lists. */
+// What a service applies when the output settings change: the settings, and the devices mpv lists.
 export type ApplyOutputProps = { output: OutputSettings; devices: readonly AudioDevice[] }
 
 const AUDIO_OUTPUTS = {
@@ -19,7 +19,7 @@ const AUDIO_OUTPUTS = {
   wasapi: 'wasapi',
 } as const
 
-/** What a choice of output is for: plain sound, or the spatial sound headphones may ask for. */
+// What a choice of output is for: plain sound, or the spatial sound headphones may ask for.
 const AO_USES = { plain: 'plain', spatial: 'spatial' } as const
 
 type AoUse = (typeof AO_USES)[keyof typeof AO_USES]
@@ -108,10 +108,10 @@ type ReadProps = {
 
 type DeviceList = MpvPropertyValue<typeof MPV_PROPERTIES.audioDeviceList>
 
-/** What `readDevices` needs of an mpv: the one read that lists its devices. */
+// What `readDevices` needs of an mpv: the one read that lists its devices.
 type DeviceReader = { read: (input: ReadProps) => Promise<DeviceList> }
 
-/** The engine's audio devices, or none without an engine or when it cannot list them. */
+// The engine's audio devices, or none without an engine or when it cannot list them.
 export const readDevices = async (mpv: DeviceReader | null): Promise<AudioDevice[]> => {
   if (mpv === null) return []
   try {

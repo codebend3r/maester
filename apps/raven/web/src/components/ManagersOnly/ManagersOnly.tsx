@@ -9,11 +9,11 @@ import { APP_PATHS } from '@/lib/appPaths'
 
 type ManagersOnlyProps = {
   mode: ManagementMode
-  /** The page as the heading names it: "Streams are for the admin". */
+  // The page as the heading names it: "Streams are for the admin".
   name: string
-  /** What turning the admin lock off lets the admin do, after "to". */
+  // What turning the admin lock off lets the admin do, after "to".
   forAdmin: string
-  /** What only the owner can do, after "can". */
+  // What only the owner can do, after "can".
   forOwner: string
 }
 
@@ -76,11 +76,11 @@ const FOR_MANAGERS_VIEWS = {
 } as const satisfies Record<ManageState, ComponentType<ForManagersViewProps>>
 
 type ForManagersProps = NoteProps & {
-  /** The page itself, rendered (and so asking the server) only while the viewer may manage. */
+  // The page itself, rendered (and so asking the server) only while the viewer may manage.
   children: ReactNode
 }
 
-/** A managing page: itself while the viewer may manage, else whom it is for. */
+// A managing page: itself while the viewer may manage, else whom it is for.
 export const ForManagers = ({ children, ...note }: ForManagersProps) => {
   const { mode, canManage } = useManagement()
   const View = FOR_MANAGERS_VIEWS[canManage ? MANAGE_STATES.managing : MANAGE_STATES.refused]

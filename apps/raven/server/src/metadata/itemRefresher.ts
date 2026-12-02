@@ -130,7 +130,7 @@ export class ItemRefresher implements OnApplicationBootstrap, OnModuleDestroy {
     )
   }
 
-  /** Fetches one season again; a season TMDB has dropped, or a made-up one, is left as it is. */
+  // Fetches one season again; a season TMDB has dropped, or a made-up one, is left as it is.
   private async refreshSeason(season: StoredItem): Promise<void> {
     if (
       this.scans.isStopped ||

@@ -21,7 +21,7 @@ import { ROUTE_PARAMS } from '@/requestParts'
 import { ViewingAccount } from '@/media/viewingAccountParam'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 
-/** The shows an account is binging, the same on every device it signs in on. */
+// The shows an account is binging, the same on every device it signs in on.
 @Controller('api/binge')
 export class BingeController {
   constructor(
@@ -34,7 +34,7 @@ export class BingeController {
     return this.binge.state({ account })
   }
 
-  /** Records that the account has seen the binge tip. Declared before `:id` so it is not read as one. */
+  // Records that the account has seen the binge tip. Declared before `:id` so it is not read as one.
   @ForViewers()
   @Put('tip')
   dismissTip(@ViewingAccount() account: AccountKey): BingeState {

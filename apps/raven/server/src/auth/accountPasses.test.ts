@@ -14,10 +14,10 @@ const FRIEND: Account = {
 }
 const SECRET = 'account.0123456789abcdefghijklmnopqrstuvwxyzABCDEFG'
 const MEDIA = 7
-/** An hour: a pass is used far more often than this, and its deadline falls on one. */
+// An hour: a pass is used far more often than this, and its deadline falls on one.
 const HOUR_MS = 60 * 60 * 1000
 
-/** Whether a pass's media sits in a locked library, as the test says it does at each moment. */
+// Whether a pass's media sits in a locked library, as the test says it does at each moment.
 const LIBRARIES = { locked: 'locked', open: 'open' } as const
 
 type OpenedProps = {

@@ -37,17 +37,17 @@ import { ROUTE_PARAMS } from '@/requestParts'
 import { LIBRARY_ROUTES } from '@/libraries/libraryRoutes'
 import { HTTP_STATUSES } from '@shared/server'
 
-/** The route parameter naming a saga by its TMDB id. */
+// The route parameter naming a saga by its TMDB id.
 const SAGA_PARAM = 'sagaId'
 
-/** A library matched to movies; the others keep each file on its own card, with nothing to split. */
+// A library matched to movies; the others keep each file on its own card, with nothing to split.
 const requireMovies = (library: LibraryRecord): void => {
   if (!isMovieLibrary(library)) {
     throw new BadRequestException('Only a library of movies has duplicates to split.')
   }
 }
 
-/** Tidying a library: its sagas' backdrops, its Dolby Vision only files, and its duplicate movies. */
+// Tidying a library: its sagas' backdrops, its Dolby Vision only files, and its duplicate movies.
 @Controller(LIBRARY_ROUTES)
 @PrivateBy(PRIVACIES.library)
 export class LibraryCurationController {
@@ -87,7 +87,7 @@ export class LibraryCurationController {
     return backdrop
   }
 
-  /** What in it is Dolby Vision profile 5: its shows with how many episodes are, and its other such files. */
+  // What in it is Dolby Vision profile 5: its shows with how many episodes are, and its other such files.
   @Get(':id/dolby-vision')
   listDolbyVisionOnly(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
@@ -96,7 +96,7 @@ export class LibraryCurationController {
     return this.dolbyVisionOnly.list({ libraryId: library.id, account })
   }
 
-  /** Its movies with more than one file, split apart or not; none in a library not matched to movies. */
+  // Its movies with more than one file, split apart or not; none in a library not matched to movies.
   @Get(':id/duplicates')
   listDuplicates(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
@@ -105,7 +105,7 @@ export class LibraryCurationController {
     return isMovieLibrary(library) ? this.splits.list({ libraryId: library.id, account }) : []
   }
 
-  /** Splits a card, named by any file on it: every file apart, or by cut. */
+  // Splits a card, named by any file on it: every file apart, or by cut.
   @AdminOnly()
   @Post(':id/duplicates/split')
   @HttpCode(HTTP_STATUSES.ok)
@@ -123,7 +123,7 @@ export class LibraryCurationController {
     return this.splits.split({ libraryId: library.id, ...asked, account })
   }
 
-  /** Puts a split movie's files back on one card. */
+  // Puts a split movie's files back on one card.
   @AdminOnly()
   @Post(':id/duplicates/join')
   @HttpCode(HTTP_STATUSES.ok)

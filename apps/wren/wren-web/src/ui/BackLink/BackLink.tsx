@@ -3,13 +3,13 @@ import { type Press, Pressable } from '@/ui/Pressable/Pressable'
 import { WrenIcon } from '@/ui/WrenIcon/WrenIcon'
 import styles from '@/ui/BackLink/BackLink.module.scss'
 
-/** Where a back link goes, and the page it names on the way. */
+// Where a back link goes, and the page it names on the way.
 export type BackTarget = Press & {
-  /** The page it returns to, shown and said: "Back to Library". Left out, it reads "Back". */
+  // The page it returns to, shown and said: "Back to Library". Left out, it reads "Back".
   to?: string
 }
 
-/** "< Library" in red above a page opened from another: the way back to the page it came from. */
+// "< Library" in red above a page opened from another: the way back to the page it came from.
 export function BackLink({ to, ...press }: BackTarget) {
   return (
     <Pressable

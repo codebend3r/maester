@@ -65,7 +65,7 @@ const TRACKS: MediaTracks = {
 }
 
 const spies: Array<{ mockRestore: () => void }> = []
-/** What the player reads beside the video: its tracks and its markers, none by default. */
+// What the player reads beside the video: its tracks and its markers, none by default.
 const stubPlayerReads = (tracks: MediaTracks = TRACKS) =>
   spies.push(
     spyOn(api, 'getTracks').mockImplementation(async () => tracks),
@@ -679,7 +679,7 @@ describe('WatchPlayer Open in Raven', () => {
 
   type PlayingAtProps = { video: HTMLVideoElement; seconds: number }
 
-  /** A title this browser plays, playing at `seconds` into the file. */
+  // A title this browser plays, playing at `seconds` into the file.
   const playingAt = ({ video, seconds }: PlayingAtProps) => {
     Object.defineProperties(video, {
       readyState: { value: HTMLMediaElement.HAVE_METADATA, configurable: true },

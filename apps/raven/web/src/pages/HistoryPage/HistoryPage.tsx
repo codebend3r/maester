@@ -15,10 +15,10 @@ import { HISTORY_COPY } from '@/pages/HistoryPage/copy'
 import styles from '@/pages/HistoryPage/HistoryPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 
-/** How many entries a page of history adds. */
+// How many entries a page of history adds.
 const PAGE = 100
 
-/** The address's search params this page reads. */
+// The address's search params this page reads.
 const SEARCH_PARAMS = { show: 'show' } as const
 
 const SHOWS: ReadonlyArray<{ show: HistoryShow; label: string }> = [
@@ -32,7 +32,7 @@ type HistoryDaySectionProps = {
   entries: HistoryEntry[]
 }
 
-/** One day's videos under its heading, each with how far it got and when. */
+// One day's videos under its heading, each with how far it got and when.
 const HistoryDaySection = ({ id, label, entries }: HistoryDaySectionProps) => {
   const notes = new Map(entries.map((entry) => [entry.media.id, historyNote(entry)]))
   return (
@@ -49,7 +49,7 @@ const HistoryDaySection = ({ id, label, entries }: HistoryDaySectionProps) => {
   )
 }
 
-/** The history on its way, before its library is known: the way back, its title and intro, its switch, over tiles. */
+// The history on its way, before its library is known: the way back, its title and intro, its switch, over tiles.
 const HistorySkeleton = () => (
   <>
     <Bone shape="button" />
@@ -62,7 +62,7 @@ const HistorySkeleton = () => (
 
 type HistoryViewProps = { library: Library }
 
-/** The history once its library is known: its switch, then the days, more on request. */
+// The history once its library is known: its switch, then the days, more on request.
 const HistoryView = ({ library }: HistoryViewProps) => {
   const ids = { title: useId() }
   const [searchParams, setSearchParams] = useSearchParams()

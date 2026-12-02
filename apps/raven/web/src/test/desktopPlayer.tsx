@@ -27,9 +27,9 @@ type RenderPlayersProps = {
   route: string
   state?: unknown
   behind?: string[]
-  /** Mounts under StrictMode, which runs every effect twice in development. */
+  // Mounts under StrictMode, which runs every effect twice in development.
   isStrict?: boolean
-  /** Rendered beside the pages, as the app's own parts are: a way to navigate, say. */
+  // Rendered beside the pages, as the app's own parts are: a way to navigate, say.
   beside?: ReactNode
 }
 

@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-query'
 import { useState } from 'react'
 
-/** A write an edit would make: to the query `queryKey` names, whose data it changes. */
+// A write an edit would make: to the query `queryKey` names, whose data it changes.
 type Write = { queryKey: QueryKey; write: () => void }
 
 /**
@@ -20,7 +20,7 @@ type Write = { queryKey: QueryKey; write: () => void }
  */
 export type Edit = { plan: (queryClient: QueryClient) => Write[] }
 
-/** What the edits of a change replaced, to put back if the server refuses it. */
+// What the edits of a change replaced, to put back if the server refuses it.
 type Snapshot = ReadonlyArray<readonly [QueryKey, unknown]>
 
 type EditAllProps<T> = {
@@ -52,7 +52,7 @@ type EditProps<T> = {
   update: (data: T) => T
 }
 
-/** An edit to the one query `queryKey` names, its data typed as that query's. */
+// An edit to the one query `queryKey` names, its data typed as that query's.
 export const edit = <T>({ queryKey, update }: EditProps<T>): Edit =>
   editAll<T>({ filters: { queryKey, exact: true }, update })
 
@@ -121,7 +121,7 @@ export const useOptimisticMutation = <TVariables>({
 }: UseOptimisticMutationProps<TVariables>) => {
   const queryClient = useQueryClient()
   const [failure, setFailure] = useState<Error | null>(null)
-  /*
+  /**
    * The change asking is still counted while its own callbacks run, and a
    * change waiting its turn counts too.
    */
@@ -131,7 +131,7 @@ export const useOptimisticMutation = <TVariables>({
     scope: { id: hashKey(mutationKey) },
     mutationFn,
     onMutate: (variables: TVariables) => applyEdits({ queryClient, edits: edits(variables) }),
-    /*
+    /**
      * A change still waiting its turn was made over this one, so only the
      * last puts the cache back; the reading again after it settles the rest.
      */
@@ -157,7 +157,7 @@ export const useOptimisticMutation = <TVariables>({
         .mutateAsync(variables)
         .catch((error: unknown) => error instanceof Error && onRefused(error))
     },
-    /** As `mutate`, for a caller that waits on the answer: it rejects with why the server refused. */
+    // As `mutate`, for a caller that waits on the answer: it rejects with why the server refused.
     mutateAsync: (variables: TVariables) => {
       setFailure(null)
       return mutation.mutateAsync(variables)

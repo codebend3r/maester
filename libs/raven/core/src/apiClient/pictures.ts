@@ -81,7 +81,7 @@ type AlbumCoverSrcSetProps = {
 
 type AlbumCoverPathProps = { albumId: number; coverVersion: string }
 
-/** The capability address of an album's cover at `coverVersion`, which it changes with. */
+// The capability address of an album's cover at `coverVersion`, which it changes with.
 const albumCoverPath = ({ albumId, coverVersion }: AlbumCoverPathProps): string =>
   fillPath({
     path: PICTURE_PATHS.album,
@@ -96,12 +96,12 @@ type ImageOptionUrlProps = {
   option: ImageOption
 }
 
-/** An `img`'s `src` and `srcset`. */
+// An `img`'s `src` and `srcset`.
 type PictureSources = { src: string; srcSet: string }
 
 type PictureCallsProps = {
   transport: Transport
-  /** The path of an image CDN on the page's own site, or null to fetch pictures from the server. */
+  // The path of an image CDN on the page's own site, or null to fetch pictures from the server.
   pictureCdn: string | null
 }
 
@@ -116,10 +116,10 @@ type PictureCallsProps = {
 export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: PictureCallsProps) => {
   type PictureAtProps = { path: string; width?: number }
 
-  /** The CDN pictures go through now: none while the API is another server's. */
+  // The CDN pictures go through now: none while the API is another server's.
   const cdn = (): string | null => (isOwnSite() ? pictureCdn : null)
 
-  /** A capability picture at `path`, narrowed to `width` when one is given. */
+  // A capability picture at `path`, narrowed to `width` when one is given.
   const pictureAt = ({ path, width }: PictureAtProps): string => {
     const through = cdn()
     if (through !== null) {
@@ -136,7 +136,7 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
     own: number
   }
 
-  /** `widths` as an `img`'s `srcset` of `path`, the widest, the picture's own, asked with no width. */
+  // `widths` as an `img`'s `srcset` of `path`, the widest, the picture's own, asked with no width.
   const pictureSrcSet = ({ path, widths, own }: PictureSrcSetProps): string =>
     widths
       .map((width) => `${pictureAt(width === own ? { path } : { path, width })} ${width}w`)
@@ -144,7 +144,7 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
 
   type ThumbnailAtProps = { id: number; version: number }
 
-  /** A video's thumbnail at `version`, which it changes with, so it can be cached for good. */
+  // A video's thumbnail at `version`, which it changes with, so it can be cached for good.
   const thumbnailAt = ({ id, version }: ThumbnailAtProps): string =>
     url(
       `${pathFor({ path: ROUTES.thumbnail.path, params: { id } })}?${toQueryString({ [PICTURE_VERSION_PARAM]: String(version) })}`,
@@ -156,13 +156,13 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
   const posterWidths = (): readonly number[] => (cdn() === null ? POSTER_WIDTHS : CDN_POSTER_WIDTHS)
 
   return {
-    /** null until the server has generated one; versioned so it can be cached forever. */
+    // null until the server has generated one; versioned so it can be cached forever.
     thumbnailUrl: (media: MediaItem): string | null =>
       media.thumbnail === THUMBNAIL_STATES.ready
         ? thumbnailAt({ id: media.id, version: media.thumbnailVersion })
         : null,
 
-    /** An item's poster, backdrop or still; null when it has none. Versioned, so cached for good. */
+    // An item's poster, backdrop or still; null when it has none. Versioned, so cached for good.
     itemImageUrl: ({ id, kind, version }: ItemImageUrlProps): string | null =>
       version == null ? null : itemImageAt({ id, kind, version }),
 
@@ -180,7 +180,7 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
             own: POSTER_OWN_WIDTH,
           }),
 
-    /** The widths `posterSrcSet` lists now, narrowest first: finer through an image CDN. */
+    // The widths `posterSrcSet` lists now, narrowest first: finer through an image CDN.
     posterWidths,
 
     /**
@@ -197,11 +197,11 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
             own: BACKDROP_OWN_WIDTH,
           }),
 
-    /** One of a saga's movies' backdrops; versioned, so cached for good. */
+    // One of a saga's movies' backdrops; versioned, so cached for good.
     sagaPictureUrl: (picture: SagaPicture): string =>
       itemImageAt({ id: picture.id, kind: ITEM_IMAGE_KINDS.backdrop, version: picture.version }),
 
-    /** The picture behind a library's row on the Libraries page; versioned, so cached for good. */
+    // The picture behind a library's row on the Libraries page; versioned, so cached for good.
     libraryBackdropUrl: (backdrop: LibraryBackdrop): string => {
       switch (backdrop.type) {
         case LIBRARY_BACKDROP_TYPES.item:
@@ -219,7 +219,7 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
       }
     },
 
-    /** A reviewer's avatar, when TMDB hosts it. */
+    // A reviewer's avatar, when TMDB hosts it.
     reviewAvatarUrl: ({ reviewId, avatarVersion }: ReviewAvatarUrlProps): string | null =>
       avatarVersion == null
         ? null
@@ -227,7 +227,7 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
             `${pathFor({ path: ROUTES.reviewAvatar.path, params: { id: reviewId } })}?${toQueryString({ [PICTURE_VERSION_PARAM]: avatarVersion })}`,
           ),
 
-    /** A person's photo; null when TMDB has none. */
+    // A person's photo; null when TMDB has none.
     photoUrl: ({ personId, photoVersion }: PhotoUrlProps): string | null =>
       photoVersion == null
         ? null
@@ -238,7 +238,7 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
             }),
           }),
 
-    /** An artist's Wikimedia Commons photo; null while none has been found. */
+    // An artist's Wikimedia Commons photo; null while none has been found.
     artistPhotoUrl: ({ artistId, photoVersion }: ArtistPhotoUrlProps): string | null =>
       photoVersion == null
         ? null
@@ -249,7 +249,7 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
             }),
           }),
 
-    /** One option for an artist's background, by its key. */
+    // One option for an artist's background, by its key.
     artistBackgroundUrl: ({ artistId, key }: ArtistBackgroundUrlProps): string =>
       pictureAt({
         path: fillPath({
@@ -258,11 +258,11 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
         }),
       }),
 
-    /** An album's cover at its own width; null while the album has none. Versioned, so cached for good. */
+    // An album's cover at its own width; null while the album has none. Versioned, so cached for good.
     albumCoverUrl: ({ albumId, coverVersion }: AlbumCoverUrlProps): string | null =>
       coverVersion == null ? null : pictureAt({ path: albumCoverPath({ albumId, coverVersion }) }),
 
-    /** An album's cover at each width a poster comes in, for an `img`'s `srcset`; null while it has none. */
+    // An album's cover at each width a poster comes in, for an `img`'s `srcset`; null while it has none.
     albumCoverSrcSet: ({ albumId, coverVersion }: AlbumCoverSrcSetProps): string | null =>
       coverVersion == null
         ? null
@@ -272,7 +272,7 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
             own: POSTER_OWN_WIDTH,
           }),
 
-    /** A Fix match result's poster, through the server's image cache. */
+    // A Fix match result's poster, through the server's image cache.
     candidatePosterUrl: (poster: string | null): string | null =>
       poster == null ? null : url(`${IMAGE_CACHE_PATH}/${ITEM_IMAGE_KINDS.poster}${poster}`),
 
@@ -292,11 +292,11 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
       }
     },
 
-    /** A TMDB backdrop path through the server's image cache, so the browser never talks to TMDB. */
+    // A TMDB backdrop path through the server's image cache, so the browser never talks to TMDB.
     tmdbBackdropUrl: (backdrop: string): string =>
       url(`${IMAGE_CACHE_PATH}/${ITEM_IMAGE_KINDS.backdrop}${backdrop}`),
 
-    /** A picture Edit images offers, through the server's cache (TMDB's) or scaled (a local one). */
+    // A picture Edit images offers, through the server's cache (TMDB's) or scaled (a local one).
     imageOptionUrl: ({ id, kind, option }: ImageOptionUrlProps): string =>
       option.source === IMAGE_SOURCES.local
         ? url(pathFor({ path: ROUTES.localItemImage.path, params: { id, kind } }))

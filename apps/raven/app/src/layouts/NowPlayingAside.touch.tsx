@@ -24,10 +24,10 @@ import { APP_ICONS } from '@/theme/icons'
 const { FormButton } = touchForm
 const { Picker } = touchPicker
 
-/** How tall the synced lyrics' box stands on a phone, so the line sung keeps to the middle of it. */
+// How tall the synced lyrics' box stands on a phone, so the line sung keeps to the middle of it.
 const LYRICS_HEIGHT = SIZES.cover
 
-/** The lyrics' type in their own column on a wide screen: larger, with room to read, as the TV's. */
+// The lyrics' type in their own column on a wide screen: larger, with room to read, as the TV's.
 const WIDE_LYRIC_POINTS = SIZES.textXl * 1.25
 
 const useStyles = themedStyles((colours) =>
@@ -46,7 +46,7 @@ const useStyles = themedStyles((colours) =>
 
 type BookSkipsProps = { aside: Aside }
 
-/** An audiobook's own controls, under the transport: the chapter before and after, and the speed. */
+// An audiobook's own controls, under the transport: the chapter before and after, and the speed.
 export const BookSkips = ({ aside }: BookSkipsProps) => {
   const styles = useMusicStyles()
   return (
@@ -77,7 +77,7 @@ export const BookSkips = ({ aside }: BookSkipsProps) => {
 
 type ChaptersProps = { book: BookControls }
 
-/** An audiobook's chapters to jump to, the one playing marked. */
+// An audiobook's chapters to jump to, the one playing marked.
 const Chapters = ({ book }: ChaptersProps) => {
   const styles = useMusicStyles()
   return (
@@ -107,7 +107,7 @@ const Chapters = ({ book }: ChaptersProps) => {
 
 type SyncedLinesProps = { lyrics: SyncedLyrics; isWide: boolean }
 
-/** Lines timed to the music in a box of their own, the one sung marked and kept in its middle. */
+// Lines timed to the music in a box of their own, the one sung marked and kept in its middle.
 const SyncedLines = ({ lyrics, isWide }: SyncedLinesProps) => {
   const styles = useStyles()
   const { scroll, onBoxLayout, lineLayoutOf } = useLineInView({ current: lyrics.current })
@@ -144,7 +144,7 @@ const SyncedBody = ({ lyrics, isWide }: SyncedBodyProps) =>
 
 type PlainBodyProps = LyricsBodyProps
 
-/** Untimed words, scrolled in their own column on a wide screen. */
+// Untimed words, scrolled in their own column on a wide screen.
 const PlainBody = ({ lyrics, isWide }: PlainBodyProps) => {
   const styles = useStyles()
   return (
@@ -163,14 +163,14 @@ const NoLyrics = () => {
   return <Text style={styles.muted}>{MUSIC_COPY.noLyrics}</Text>
 }
 
-/** The words in each shape they come in. */
+// The words in each shape they come in.
 const LYRICS_BODIES = {
   [LYRICS_KINDS.synced]: SyncedBody,
   [LYRICS_KINDS.plain]: PlainBody,
   [LYRICS_KINDS.none]: NoLyrics,
 } as const satisfies Record<LyricsView['kind'], ComponentType<LyricsBodyProps>>
 
-/** The words themselves: timed lines, plain text, or a quiet word that there are none. */
+// The words themselves: timed lines, plain text, or a quiet word that there are none.
 const LyricsBody = ({ lyrics, isWide }: LyricsBodyProps) => {
   const Body = LYRICS_BODIES[lyrics.kind]
   return <Body isWide={isWide} lyrics={lyrics} />
@@ -178,13 +178,13 @@ const LyricsBody = ({ lyrics, isWide }: LyricsBodyProps) => {
 
 type NowPlayingAsideProps = {
   aside: Aside
-  /** Whether it stands in the pane's column beside the player, filling the column's height. */
+  // Whether it stands in the pane's column beside the player, filling the column's height.
   isWide: boolean
 }
 
 type BookAsideProps = NowPlayingAsideProps
 
-/** A book's chapters, scrolled in their own column on a wide screen. */
+// A book's chapters, scrolled in their own column on a wide screen.
 const BookAside = ({ aside, isWide }: BookAsideProps) => {
   const own = useStyles()
   return (
@@ -212,7 +212,7 @@ const LyricsAside = ({ aside, isWide }: LyricsAsideProps) => {
 
 const NoAside = () => null
 
-/** What each kind of aside draws. */
+// What each kind of aside draws.
 const ASIDES = {
   [NOW_PLAYING_ASIDES.book]: BookAside,
   [NOW_PLAYING_ASIDES.lyrics]: LyricsAside,

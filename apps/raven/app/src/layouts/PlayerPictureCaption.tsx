@@ -4,11 +4,11 @@ import { Image, type LayoutChangeEvent, StyleSheet, View } from 'react-native'
 
 import { type FrameSize, placedPictureOf } from '@/layouts/pictureCaptionFit'
 
-/** What opens the address of a PNG held in the address itself, as a cue's pictures are. */
+// What opens the address of a PNG held in the address itself, as a cue's pictures are.
 const PNG_ADDRESS = 'data:image/png;base64,'
 
 type PictureCaptionsProps = {
-  /** The picture cues showing now. */
+  // The picture cues showing now.
   cues: readonly PictureCue[]
 }
 

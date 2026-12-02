@@ -25,7 +25,7 @@ const NO_SPACE = 'Raven could not read its disk space.'
 
 export type DownloadsData = { downloads: DownloadView[]; shouldAutoDelete: boolean }
 
-/** The read of the downloads `host` keeps; it asks nothing where there is no host. */
+// The read of the downloads `host` keeps; it asks nothing where there is no host.
 export const downloadsQueryOf = (host: DownloadsHost | null) =>
   queryOptions({
     queryKey: DESKTOP_QUERY_KEYS.downloads,
@@ -47,7 +47,7 @@ export const downloadsQueryOf = (host: DownloadsHost | null) =>
     retry: false,
   })
 
-/** The downloads the host keeps, and whether a new one starts out deleting once watched. */
+// The downloads the host keeps, and whether a new one starts out deleting once watched.
 export const useDownloads = (): UseQueryResult<DownloadsData> =>
   useQuery(downloadsQueryOf(useDownloadsHost()))
 
@@ -96,7 +96,7 @@ export const applyDownloadsEvent = async ({ queryClient, event }: ListChange): P
   }
 }
 
-/** The disk the host keeps its downloads on. */
+// The disk the host keeps its downloads on.
 export const useSpace = (): UseQueryResult<SpaceView> => {
   const host = useDownloadsHost()
   return useQuery({
@@ -113,12 +113,12 @@ export const useSpace = (): UseQueryResult<SpaceView> => {
   })
 }
 
-/** Queued or downloading: what the side menu's badge counts and what Pause all stops. */
+// Queued or downloading: what the side menu's badge counts and what Pause all stops.
 export const isInProgress = (view: DownloadView): boolean =>
   view.status.kind === DOWNLOAD_STATUS_KINDS.queued ||
   view.status.kind === DOWNLOAD_STATUS_KINDS.downloading
 
-/** How many downloads are queued or downloading; none until the list is read. */
+// How many downloads are queued or downloading; none until the list is read.
 export const useInProgressCount = (): number => {
   const downloads = useDownloads()
   return (downloads.data?.downloads ?? []).filter(isInProgress).length

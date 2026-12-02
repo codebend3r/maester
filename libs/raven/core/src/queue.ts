@@ -1,14 +1,14 @@
 import { isMixKind, isRadioSeedKind } from '@/contract/mixes'
 import { type Infer, isNumber, listOf, nullable, object, oneOf, union, literal } from '@/schema'
 
-/** What happens at the end of the queue: it stops, starts over, or the track plays again. */
+// What happens at the end of the queue: it stops, starts over, or the track plays again.
 export const REPEAT_MODES = { off: 'off', all: 'all', one: 'one' } as const
 
 export const isRepeatMode = oneOf(Object.values(REPEAT_MODES))
 
 export type RepeatMode = Infer<typeof isRepeatMode>
 
-/** Where a queue was started from, so Now Playing can name it and link back. */
+// Where a queue was started from, so Now Playing can name it and link back.
 export const QUEUE_SOURCE_KINDS = {
   album: 'album',
   artist: 'artist',
@@ -65,10 +65,10 @@ export const EMPTY_QUEUE: Queue = {
   source: null,
 }
 
-/** How far into a track Previous restarts it rather than stepping back, in seconds. */
+// How far into a track Previous restarts it rather than stepping back, in seconds.
 export const RESTART_AFTER_S = 3
 
-/** The media id playing, or null for none. */
+// The media id playing, or null for none.
 export const currentOf = (queue: Queue): number | null => {
   if (queue.at === null) return null
   const index = queue.order[queue.at]
@@ -77,7 +77,7 @@ export const currentOf = (queue: Queue): number | null => {
 
 type OrderedEntry = { id: number; isCurrent: boolean }
 
-/** The whole queue in play order, for the queue page: each media id and whether it is the one playing. */
+// The whole queue in play order, for the queue page: each media id and whether it is the one playing.
 export const orderedOf = (queue: Queue): OrderedEntry[] =>
   queue.order.flatMap((index, place) => {
     const id = queue.items[index]
@@ -86,17 +86,17 @@ export const orderedOf = (queue: Queue): OrderedEntry[] =>
 
 type StartQueueProps = {
   items: readonly number[]
-  /** The index into `items` to start at; 0 when left out, and ignored when shuffling. */
+  // The index into `items` to start at; 0 when left out, and ignored when shuffling.
   startAt?: number
   source?: QueueSource | null
   repeat?: RepeatMode
-  /** Whether to play `items` in a random order from the first of it. */
+  // Whether to play `items` in a random order from the first of it.
   isShuffled?: boolean
-  /** A number in [0, 1) each time it is called, as `Math.random` gives one. */
+  // A number in [0, 1) each time it is called, as `Math.random` gives one.
   random?: () => number
 }
 
-/** A queue of `items` in their order, playing from `startAt`, or in a random order; empty for no items. */
+// A queue of `items` in their order, playing from `startAt`, or in a random order; empty for no items.
 export const startQueue = ({
   items,
   startAt = 0,
@@ -135,23 +135,23 @@ export const next = (queue: Queue): Queue => {
     : movedTo({ queue, at: 0 })
 }
 
-/** What plays when the current track ends: the same one again under repeat one. */
+// What plays when the current track ends: the same one again under repeat one.
 export const afterEnd = (queue: Queue): Queue =>
   queue.repeat === REPEAT_MODES.one ? queue : next(queue)
 
-/** The track before the current one; the first stays first. */
+// The track before the current one; the first stays first.
 export const previous = (queue: Queue): Queue =>
   queue.at === null ? queue : movedTo({ queue, at: Math.max(queue.at - 1, 0) })
 
 type JumpProps = { queue: Queue; place: number }
 
-/** Jumps to the track at `place` in play order. */
+// Jumps to the track at `place` in play order.
 export const jump = ({ queue, place }: JumpProps): Queue =>
   place >= 0 && place < queue.order.length ? movedTo({ queue, at: place }) : queue
 
 type InsertNextProps = { queue: Queue; ids: readonly number[] }
 
-/** Puts `ids` right after the current track in play order. */
+// Puts `ids` right after the current track in play order.
 export const insertNext = ({ queue, ids }: InsertNextProps): Queue => {
   if (ids.length === 0) return queue
   const items = [...queue.items, ...ids]
@@ -167,7 +167,7 @@ export const insertNext = ({ queue, ids }: InsertNextProps): Queue => {
 
 type AppendProps = { queue: Queue; ids: readonly number[] }
 
-/** Adds `ids` to the end of the queue. */
+// Adds `ids` to the end of the queue.
 export const append = ({ queue, ids }: AppendProps): Queue => {
   if (ids.length === 0) return queue
   const added = ids.map((_, offset) => queue.items.length + offset)
@@ -198,7 +198,7 @@ export const remove = ({ queue, place }: RemoveProps): Queue => {
 
 type AtAfterRemoveProps = { at: number | null; place: number; length: number }
 
-/** Where the play position lands once `place` is gone: a step back past it, the same before it, run out past the end. */
+// Where the play position lands once `place` is gone: a step back past it, the same before it, run out past the end.
 const atAfterRemove = ({ at, place, length }: AtAfterRemoveProps): number | null => {
   if (at === null) return null
   if (place < at) return at - 1
@@ -207,7 +207,7 @@ const atAfterRemove = ({ at, place, length }: AtAfterRemoveProps): number | null
 
 type MoveProps = { queue: Queue; from: number; to: number }
 
-/** Moves the track at `from` in play order to `to`; the playing track stays the playing track. */
+// Moves the track at `from` in play order to `to`; the playing track stays the playing track.
 export const move = ({ queue, from, to }: MoveProps): Queue => {
   const index = queue.order[from]
   if (index === undefined || to < 0 || to >= queue.order.length || from === to) return queue
@@ -220,11 +220,11 @@ export const move = ({ queue, from, to }: MoveProps): Queue => {
 
 type ShuffleProps = {
   queue: Queue
-  /** A number in [0, 1) each time it is called, as `Math.random` gives one. */
+  // A number in [0, 1) each time it is called, as `Math.random` gives one.
   random?: () => number
 }
 
-/** Shuffles what is still to play after the current track, which stays where it is. */
+// Shuffles what is still to play after the current track, which stays where it is.
 export const shuffle = ({ queue, random = Math.random }: ShuffleProps): Queue => {
   if (queue.at === null) {
     const order = fisherYates({ list: queue.order, random })
@@ -234,7 +234,7 @@ export const shuffle = ({ queue, random = Math.random }: ShuffleProps): Queue =>
   return { ...queue, order: [...queue.order.slice(0, queue.at + 1), ...rest], isShuffled: true }
 }
 
-/** Puts the queue back in the order its tracks were queued, the playing track still playing. */
+// Puts the queue back in the order its tracks were queued, the playing track still playing.
 export const unshuffle = (queue: Queue): Queue => {
   const playing = queue.at === null ? null : queue.order[queue.at]
   const order = queue.items.map((_, index) => index)
@@ -250,7 +250,7 @@ type SetRepeatProps = { queue: Queue; repeat: RepeatMode }
 
 export const setRepeat = ({ queue, repeat }: SetRepeatProps): Queue => ({ ...queue, repeat })
 
-/** The next repeat mode as one button cycles them: off, all, one. */
+// The next repeat mode as one button cycles them: off, all, one.
 export const nextRepeat = (repeat: RepeatMode): RepeatMode => {
   switch (repeat) {
     case REPEAT_MODES.off:

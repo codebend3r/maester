@@ -31,7 +31,7 @@ type HistoryQuery = UseInfiniteQueryResult<InfiniteData<HistoryPage>>
 
 type ShowState = [PlayHistoryShow, (show: PlayHistoryShow) => void]
 
-/** What the address asks the history to show; everything unless it names a kind, which it leaves out. */
+// What the address asks the history to show; everything unless it names a kind, which it leaves out.
 const useShow = (): ShowState => {
   const [asked, setAsked] = useAddressValue(PLAY_HISTORY_SEARCH.show)
   const show = isPlayHistoryShow(asked) ? asked : PLAY_HISTORY_SHOWS.all
@@ -40,7 +40,7 @@ const useShow = (): ShowState => {
 
 type ShowSwitchProps = { show: PlayHistoryShow; onShow: (show: PlayHistoryShow) => void }
 
-/** Everything, videos or music, as a well of buttons with the one shown filled in. */
+// Everything, videos or music, as a well of buttons with the one shown filled in.
 const ShowSwitch = ({ show, onShow }: ShowSwitchProps) => (
   <fieldset className={styles.shows}>
     <legend className="visually-hidden">{PLAY_HISTORY_COPY.show}</legend>
@@ -58,7 +58,7 @@ const ShowSwitch = ({ show, onShow }: ShowSwitchProps) => (
   </fieldset>
 )
 
-/** Rows on their way, laid out as the table lays them. */
+// Rows on their way, laid out as the table lays them.
 const RowsSkeleton = () => (
   <Loading label={PLAY_HISTORY_COPY.loading}>
     <ul className={styles.bones}>
@@ -78,7 +78,7 @@ type HistoryResultsProps = {
   nameOf: AccountName | null
 }
 
-/** The history's pages as one table, with what went wrong, what is on its way, and more on request. */
+// The history's pages as one table, with what went wrong, what is on its way, and more on request.
 const HistoryResults = ({ history, show, nameOf }: HistoryResultsProps) => {
   const entries = history.data?.pages.flatMap((page) => page.entries) ?? []
   return (
@@ -117,11 +117,11 @@ type HistoryHeaderProps = {
   titleId: string
   title: string
   intro: string
-  /** A link the page offers beside its title. */
+  // A link the page offers beside its title.
   action?: ReactNode
 }
 
-/** A history page's top: the way back, its title and what it holds. */
+// A history page's top: the way back, its title and what it holds.
 const HistoryHeader = ({ titleId, title, intro, action }: HistoryHeaderProps) => (
   <header className={styles.header}>
     <BackButton fallback={HOME} className={styles.back} />
@@ -171,7 +171,7 @@ type AccountPickerProps = {
   onAccount: (accountId: string | null) => void
 }
 
-/** Whose history the owner reads: everyone's, or one account's. */
+// Whose history the owner reads: everyone's, or one account's.
 const AccountPicker = ({ accounts, accountId, onAccount }: AccountPickerProps) => {
   const id = useId()
   return (
@@ -193,7 +193,7 @@ const AccountPicker = ({ accounts, accountId, onAccount }: AccountPickerProps) =
   )
 }
 
-/** Everyone's history once the viewer may manage: whose to read, what to show, and the table with an account column. */
+// Everyone's history once the viewer may manage: whose to read, what to show, and the table with an account column.
 const EveryoneHistory = () => {
   const titleId = useId()
   const [show, setShow] = useShow()

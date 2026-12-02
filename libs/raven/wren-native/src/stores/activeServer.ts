@@ -3,7 +3,7 @@ import { RAVEN_SERVER, accountServersFor, createActiveServerStore } from '@raven
 
 import { useWrenAccount } from '@/session'
 
-/** The servers Wren knows, home (`RAVEN_SERVER`) first, and the one it talks to; each Wren's root hydrates it before any route. */
+// The servers Wren knows, home (`RAVEN_SERVER`) first, and the one it talks to; each Wren's root hydrates it before any route.
 export const useActiveServer: ReturnType<typeof createActiveServerStore> = createActiveServerStore({
   store: secretStore,
   jar: cookieJar,
@@ -12,11 +12,11 @@ export const useActiveServer: ReturnType<typeof createActiveServerStore> = creat
 
 type ActiveServerState = ReturnType<typeof useActiveServer.getState>
 
-/** The active server's configured name, or raven's before one is pinned. */
+// The active server's configured name, or raven's before one is pinned.
 const serverNameOf = ({ servers, activeId }: ActiveServerState): string =>
   servers.find((server) => server.id === activeId)?.name ?? RAVEN_SERVER.name
 
-/** The active server's name as sign-in shows it, redrawn when it changes. */
+// The active server's name as sign-in shows it, redrawn when it changes.
 export const useActiveServerName = (): string => useActiveServer(serverNameOf)
 
 /**

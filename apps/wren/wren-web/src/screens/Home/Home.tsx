@@ -35,16 +35,16 @@ import { ServerStatusChip } from '@/ui/ServerStatusChip/ServerStatusChip'
 import { GRID_COLUMNS, type GridColumns } from '@/ui/TileGrid/TileGrid'
 import styles from '@/screens/Home/Home.module.scss'
 
-/** How many rows of albums Home's grid shows. */
+// How many rows of albums Home's grid shows.
 const RECENT_ROWS = 6
 
-/** Home's grid holds six to the wide layout's row, one more than a list's. */
+// Home's grid holds six to the wide layout's row, one more than a list's.
 const RECENT_COLUMNS = {
   [FORM_FACTORS.phone]: GRID_COLUMNS[FORM_FACTORS.phone],
   [FORM_FACTORS.tablet]: 6,
 } as const satisfies GridColumns
 
-/** The narrow layout's header: the lockup, and whether the server answers. The sidebar has both. */
+// The narrow layout's header: the lockup, and whether the server answers. The sidebar has both.
 function HomeHeader() {
   return (
     <header className={styles.header}>
@@ -56,7 +56,7 @@ function HomeHeader() {
 
 type OfflineProps = { message: string }
 
-/** With the server out of reach: that it is, and why. */
+// With the server out of reach: that it is, and why.
 function Offline({ message }: OfflineProps) {
   return (
     <Card className={styles.offline}>
@@ -66,7 +66,7 @@ function Offline({ message }: OfflineProps) {
   )
 }
 
-/** The wide layout's second shortcut: the account's playlists. */
+// The wide layout's second shortcut: the account's playlists.
 function PlaylistsShortcut() {
   const playlists = usePlaylists()
   return (
@@ -84,7 +84,7 @@ function PlaylistsShortcut() {
 
 type ShortcutsProps = { formFactor: FormFactor }
 
-/** Shuffle all, and on the wide layout Playlists too. */
+// Shuffle all, and on the wide layout Playlists too.
 function Shortcuts({ formFactor }: ShortcutsProps) {
   const music = useMusicLibraries()
   const songs = useSongCount({ search: '' })
@@ -114,7 +114,7 @@ function Shortcuts({ formFactor }: ShortcutsProps) {
   )
 }
 
-/*
+/**
  * Every music library's newest albums, six rows of them, by when they were added or when they
  * came out, as the control under the title sets; See all opens Albums in that same order.
  */

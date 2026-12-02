@@ -3,14 +3,14 @@ import styles from '@/pages/SettingsPage/SettingsPage.module.scss'
 
 type ToggleChoiceProps = {
   label: string
-  /** What turning it on does, under its name; read with the box by a screen reader. */
+  // What turning it on does, under its name; read with the box by a screen reader.
   hint?: ReactNode
   isChecked: boolean
   disabled?: boolean
   onChange: (checked: boolean) => void
 }
 
-/** A setting that is on or off: its box, its name and, under them, what it does. */
+// A setting that is on or off: its box, its name and, under them, what it does.
 export const ToggleChoice = ({
   label,
   hint,

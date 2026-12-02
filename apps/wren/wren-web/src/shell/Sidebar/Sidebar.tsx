@@ -22,12 +22,12 @@ import styles from '@/shell/Sidebar/Sidebar.module.scss'
 
 const SIDEBAR_ID = 'sidebar'
 
-/** Home and Search, at the sidebar's top. */
+// Home and Search, at the sidebar's top.
 const TOP_PLACES = [TAB_PLACES.home, TAB_PLACES.search] as const
 
 type SidebarItemProps = { place: Place }
 
-/** What the sidebar's logo row shows: the whole lockup, or the bird alone. */
+// What the sidebar's logo row shows: the whole lockup, or the bird alone.
 const LOGO_VIEWS = { lockup: 'lockup', mark: 'mark' } as const
 
 type LogoView = (typeof LOGO_VIEWS)[keyof typeof LOGO_VIEWS]
@@ -47,13 +47,13 @@ const LOGOS = {
 
 type SidebarLogoProps = { isMarkOnly: boolean }
 
-/** The lockup, or the bird alone once the sidebar is down to its icons: the same row either way. */
+// The lockup, or the bird alone once the sidebar is down to its icons: the same row either way.
 function SidebarLogo({ isMarkOnly }: SidebarLogoProps) {
   const Logo = LOGOS[isMarkOnly ? LOGO_VIEWS.mark : LOGO_VIEWS.lockup]
   return <Logo />
 }
 
-/** One of the sidebar's places, bright on a soft red ground while it is the page showing. */
+// One of the sidebar's places, bright on a soft red ground while it is the page showing.
 function SidebarItem({ place }: SidebarItemProps) {
   const isActive = useShownPath() === place.path
   return (

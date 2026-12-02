@@ -7,16 +7,16 @@ export type PageAccount = {
    * token does not name the account sent with it.
    */
   set: (session: PageSession | null) => boolean
-  /** The Bearer for main's calls to the server; null while the page is signed out. */
+  // The Bearer for main's calls to the server; null while the page is signed out.
   accessToken: () => string | null
-  /** The account signed in, as the page's session names it; null while none is. */
+  // The account signed in, as the page's session names it; null while none is.
   accountId: () => string | null
 }
 
 type CreatePageAccountProps = {
-  /** Another account, or none, is signed in now. */
+  // Another account, or none, is signed in now.
   onSwitched: () => void
-  /** The page signed out, or into another account: whatever main holds on the last one's behalf ends. */
+  // The page signed out, or into another account: whatever main holds on the last one's behalf ends.
   onEnded: () => void
 }
 

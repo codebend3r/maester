@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dolbyVisionOf, isTransportStream, mediaClockOf, parseProbe } from '@/ffmpeg/probe'
 
-/** Trimmed from a real ffprobe run on a 4K HDR episode on the NAS. */
+// Trimmed from a real ffprobe run on a 4K HDR episode on the NAS.
 const hdrEpisode = {
   streams: [
     {
@@ -21,7 +21,7 @@ const hdrEpisode = {
   format: { duration: '2914.720000', bit_rate: '13515263', format_name: 'matroska,webm' },
 }
 
-/** ffprobe's `side_data_list` entry for a Dolby Vision profile 5 stream. */
+// ffprobe's `side_data_list` entry for a Dolby Vision profile 5 stream.
 const DV5_RECORD = {
   side_data_type: 'DOVI configuration record',
   dv_version_major: 1,

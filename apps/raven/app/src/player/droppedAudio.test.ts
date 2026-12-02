@@ -11,7 +11,7 @@ import {
   isAudioDropped,
 } from '@/player/droppedAudio'
 
-/** A TrueHD track ExoPlayer listed but could neither decode nor pass through. */
+// A TrueHD track ExoPlayer listed but could neither decode nor pass through.
 const DROPPED = [{ index: 0, selected: false }]
 
 const ON_TV = {
@@ -67,7 +67,7 @@ describe('isAudioDropped', () => {
   })
 })
 
-/** The film's two tracks, as ExoPlayer lists them with the one at `picked` playing. */
+// The film's two tracks, as ExoPlayer lists them with the one at `picked` playing.
 const pickedAt = (picked: number) => [
   { index: 0, selected: picked === 0 },
   { index: 1, selected: picked === 1 },
@@ -167,7 +167,7 @@ describe('hearAudio', () => {
   })
 
   it('keeps its one judgement until the session can act on it', () => {
-    /*
+    /**
      * ExoPlayer's first tick comes with the load, before the screen has drawn the playing
      * session, so a judgement made then would be spent on a play that cannot step down.
      */

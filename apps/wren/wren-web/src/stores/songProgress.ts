@@ -9,17 +9,17 @@ import {
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
-/** One moment of a song's play, as the player reports it. */
+// One moment of a song's play, as the player reports it.
 type NoteSongProps = {
   serverId: string
   track: Pick<Track, 'id' | 'albumId' | 'libraryId' | 'duration'>
-  /** Seconds in. */
+  // Seconds in.
   position: number
 }
 
 type SongProgressState = {
   songs: SongProgress[]
-  /** Notes where a song is: partway, at its end, or not yet begun, which changes nothing. */
+  // Notes where a song is: partway, at its end, or not yet begun, which changes nothing.
   note: (props: NoteSongProps) => void
   clear: () => void
 }

@@ -22,12 +22,12 @@ import { UPCOMING_FRESH_MS } from '@/upcoming/shelfStreams'
 
 type Asked = Parameters<TmdbClient['upcoming']>[0]
 
-/** One result of a fake TMDB list: its id, its day, how popular it is, and whether it has a poster or a name at all. */
+// One result of a fake TMDB list: its id, its day, how popular it is, and whether it has a poster or a name at all.
 type Listed = {
   id: number
   released: string
   popularity?: number
-  /** Animation made in Japanese, as TMDB lists anime. */
+  // Animation made in Japanese, as TMDB lists anime.
   isAnime?: boolean
   hasPoster?: boolean
   isNamed?: boolean
@@ -43,7 +43,7 @@ const keyOf = ({ type, list }: KeyOfProps): ListKey => `${type} ${list}`
 
 type PageOfProps = { lists: Lists; asked: Asked }
 
-/** TMDB's discover over `lists`: twenty results a page, in the order given. */
+// TMDB's discover over `lists`: twenty results a page, in the order given.
 const pageOf = ({ lists, asked }: PageOfProps): DiscoveredPage => {
   const list = lists[keyOf(asked)] ?? []
   const results = list.slice((asked.page - 1) * 20, asked.page * 20)
@@ -76,11 +76,11 @@ type DaysProps = {
   from: number
   count: number
   day: DayOf
-  /** How popular the result at an index is; TMDB lists the most popular first. */
+  // How popular the result at an index is; TMDB lists the most popular first.
   popular?: (index: number) => number
 } & Partial<Listed>
 
-/** `count` results with ids from `from`, each out on the day `day` gives its index. */
+// `count` results with ids from `from`, each out on the day `day` gives its index.
 const run = ({ from, count, day, popular = () => 0, ...rest }: DaysProps): Listed[] =>
   Array.from({ length: count }, (_, index) => ({
     id: from + index,
@@ -89,7 +89,7 @@ const run = ({ from, count, day, popular = () => 0, ...rest }: DaysProps): Liste
     ...rest,
   }))
 
-/** The day `n` days after 2026-11-10. */
+// The day `n` days after 2026-11-10.
 const dayAfter = (n: number): string =>
   new Date(Date.parse('2026-11-10T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10)
 
@@ -117,7 +117,7 @@ type ReadAllProps = { pages: UpcomingShelfPages; shelf: UpcomingShelf }
 
 type StepProps = { after: string | null; read: readonly UpcomingPage[] }
 
-/** Every page of `shelf`, first to last. */
+// Every page of `shelf`, first to last.
 const readAll = async ({ pages, shelf }: ReadAllProps): Promise<UpcomingPage[]> => {
   const step = async ({ after, read }: StepProps): Promise<UpcomingPage[]> => {
     const page = await pages.read({ shelf, after })

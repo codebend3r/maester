@@ -41,11 +41,11 @@ const MIXTAPE_TRACKS = pathWithId({
   id: MIXTAPE.id,
 })
 
-/** The writes the screen sent, as method, path and body. */
+// The writes the screen sent, as method, path and body.
 const writes = (): HeardRequest[] =>
   mockHeard.filter((request) => request.method !== HTTP_METHODS.get)
 
-/** The client this test's screen reads through. */
+// The client this test's screen reads through.
 const shown = { client: createScreenClient() }
 
 const renderPlaylist = async () => {

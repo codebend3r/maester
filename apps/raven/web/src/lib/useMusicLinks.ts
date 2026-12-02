@@ -5,22 +5,22 @@ import { NOW_PLAYING_PATH, isMusicPath } from '@/lib/music'
 import { MUSIC_PATHS } from '@/lib/musicPaths'
 import { libraryPath, albumPath, artistPath, playlistPath } from '@raven/core'
 
-/** Which shell the page is open in: raven's own, or the music mode under `/music`. */
+// Which shell the page is open in: raven's own, or the music mode under `/music`.
 const MUSIC_MODES = { raven: 'raven', music: 'music' } as const
 
 type MusicMode = (typeof MUSIC_MODES)[keyof typeof MUSIC_MODES]
 
 type LibraryProps = { libraryId: number; name: string }
 
-/** Where the music pages link, in one mode. */
+// Where the music pages link, in one mode.
 type MusicLinks = {
   album: (albumId: number) => string
   artist: (artistId: number) => string
   playlist: (playlistId: number) => string
   nowPlaying: string
-  /** Where a page that hangs off Home goes back to. */
+  // Where a page that hangs off Home goes back to.
   home: BackFallback
-  /** Where an album's page goes back to when nothing is behind it: its library, or the music's. */
+  // Where an album's page goes back to when nothing is behind it: its library, or the music's.
   library: (props: LibraryProps) => BackFallback
 }
 

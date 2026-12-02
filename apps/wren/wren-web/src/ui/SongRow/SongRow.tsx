@@ -22,7 +22,7 @@ import styles from '@/ui/SongRow/SongRow.module.scss'
 type LeadProps = {
   lead: ShownLead<Cover>
   isPlaying: boolean
-  /** What holding the art does, where the row leads with it. */
+  // What holding the art does, where the row leads with it.
   onArtHold?: () => void
 }
 
@@ -34,7 +34,7 @@ function ArtLead({ lead, onArtHold }: LeadProps) {
   )
 }
 
-/** The queue's track in a list of covers: its cover under a veil, the equalizer over it. */
+// The queue's track in a list of covers: its cover under a veil, the equalizer over it.
 function ArtEqualizerLead({ lead, isPlaying, onArtHold }: LeadProps) {
   return (
     lead.kind === SONG_LEADS.artEqualizer && (
@@ -75,24 +75,24 @@ const LEAD_VIEWS = {
 
 type SongRowProps = {
   title: string
-  /** The line under the title: the artists, or nothing on their own album. */
+  // The line under the title: the artists, or nothing on their own album.
   subtitle?: string | null
-  /** The track's length, "3:36". */
+  // The track's length, "3:36".
   duration: string
-  /** What leads the row: its cover, or its number on its album's page. */
+  // What leads the row: its cover, or its number on its album's page.
   lead: SongLeadOf<Cover>
-  /** Whether this is the queue's track: its title in red and, numbered, the equalizer. */
+  // Whether this is the queue's track: its title in red and, numbered, the equalizer.
   isCurrent?: boolean
-  /** Whether the queue's track is playing rather than paused, so the equalizer moves. */
+  // Whether the queue's track is playing rather than paused, so the equalizer moves.
   isPlaying?: boolean
-  /** What the row is called aloud. */
+  // What the row is called aloud.
   label: string
   onPress: () => void
-  /** More: the track's menu, which the apps also open by holding the row. */
+  // More: the track's menu, which the apps also open by holding the row.
   onMore?: () => void
-  /** What holding the row's art does: the song's cover menu. A short tap still plays. */
+  // What holding the row's art does: the song's cover menu. A short tap still plays.
   onArtHold?: () => void
-  /** The song's heart, at the row's end: always shown while it is a favourite, else on hover or focus. */
+  // The song's heart, at the row's end: always shown while it is a favourite, else on hover or focus.
   like?: MenuLike
 }
 

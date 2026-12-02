@@ -12,15 +12,15 @@ const [firstTrack] = album.tracks
 // A phone: a touch screen at a phone's width, so a held cover is a finger's.
 test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
 
-/** The events a finger's press is made of, as the page hears them. */
+// The events a finger's press is made of, as the page hears them.
 const PRESS_EVENTS = { down: 'pointerdown', up: 'pointerup', click: 'click' } as const
 
-/** A finger's pointer, as the hold reads it. */
+// A finger's pointer, as the hold reads it.
 const FINGER = { pointerType: 'touch', isPrimary: true } as const
 
 type HoldProps = { target: Locator }
 
-/** A finger resting on `target` past the hold's delay, then lifting, as a long press is. */
+// A finger resting on `target` past the hold's delay, then lifting, as a long press is.
 const hold = async ({ target }: HoldProps) => {
   const box = await target.boundingBox()
   if (box === null) throw new Error('the cover is not on screen')
@@ -33,7 +33,7 @@ const hold = async ({ target }: HoldProps) => {
 
 type PageProps = { page: Page }
 
-/** The fixture album's cover in the music library's grid. */
+// The fixture album's cover in the music library's grid.
 const albumCover = ({ page }: PageProps): Locator =>
   page
     .getByRole('listitem')

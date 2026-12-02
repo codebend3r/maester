@@ -20,13 +20,13 @@ import type { AppServer } from '@/servers/serverList'
 import { noteCookies } from '@/stores/cookieSnapshots'
 import { bumpCookieVersion } from '@/stores/cookieVersion'
 
-/** A change to a server's cookies: the snapshot first, so what the bump wakes reads the new ones. */
+// A change to a server's cookies: the snapshot first, so what the bump wakes reads the new ones.
 const cookiesChanged = (known: KnownCookies): void => {
   noteCookies(known)
   bumpCookieVersion()
 }
 
-/** Every server's cookies, its last word on each kept in `useCookieSnapshots`. */
+// Every server's cookies, its last word on each kept in `useCookieSnapshots`.
 export const cookieJar = createCookieJar({
   store: secretStore,
   onRead: noteCookies,
@@ -35,11 +35,11 @@ export const cookieJar = createCookieJar({
 
 export type ApiForProps = {
   server: AppServer
-  /** The account whose token the calls carry, refreshed once when the server answers 401. */
+  // The account whose token the calls carry, refreshed once when the server answers 401.
   session: AccountSessionStore
 }
 
-/** The client for one server, in its own session: its cookies and no other, and only the app's calls. */
+// The client for one server, in its own session: its cookies and no other, and only the app's calls.
 export const apiFor = ({ server, session }: ApiForProps): ApiClient =>
   createApiClient({
     baseUrl: server.origin,
@@ -54,7 +54,7 @@ export const apiFor = ({ server, session }: ApiForProps): ApiClient =>
 
 type HeadersForProps = ApiForProps & { url: string }
 
-/** What a request made outside `fetch` (a picture, the event stream) sends to `url` on `server`. */
+// What a request made outside `fetch` (a picture, the event stream) sends to `url` on `server`.
 const headersFor = async ({
   server,
   session,
@@ -68,7 +68,7 @@ const headersFor = async ({
 
 type OpenEventsForProps = ApiForProps
 
-/** Whether the app is in front, as React Native's `AppState` says, and the way to hear when that changes. */
+// Whether the app is in front, as React Native's `AppState` says, and the way to hear when that changes.
 export const deviceActivity: AppActivity = {
   // Before React Native has heard from the system it reports no state; the app is opening.
   isForeground: () => isForegroundState(AppState.currentState ?? APP_STATES.active),
@@ -80,7 +80,7 @@ export const deviceActivity: AppActivity = {
   },
 }
 
-/** The server's event stream, over `react-native-sse`, with its cookies, kept open while the app is. */
+// The server's event stream, over `react-native-sse`, with its cookies, kept open while the app is.
 export const openEventsFor = ({ server, session }: OpenEventsForProps) =>
   eventSourceFor({
     headersFor: (url) => headersFor({ server, session, url }),

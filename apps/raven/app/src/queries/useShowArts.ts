@@ -8,7 +8,7 @@ import type { AppQueries } from '@/queries/useAppQueries'
 
 type UseShowArtsProps = {
   queries: AppQueries['queries']
-  /** The shows and films whose art is wanted, by item id. */
+  // The shows and films whose art is wanted, by item id.
   ids: readonly number[]
   pictures: Pictures | null
 }
@@ -20,7 +20,7 @@ type ArtPictureProps = {
   version: ItemDetails['logoVersion']
 }
 
-/** One show's or film's title art and backdrop, each null where it has none. */
+// One show's or film's title art and backdrop, each null where it has none.
 const artOf = ({ item, pictures }: ArtOfProps): ShowArt => {
   const pictureOf = ({ kind, version }: ArtPictureProps) =>
     version === null

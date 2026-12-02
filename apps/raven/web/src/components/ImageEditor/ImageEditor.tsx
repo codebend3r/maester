@@ -26,7 +26,7 @@ import { COMMON_COPY } from '@/lib/copy'
 
 const KIND_LABELS: Record<ChoosableImageKind, string> = IMAGE_EDITOR_COPY.kinds
 
-/** What a picture is, for its label: where it comes from, its size and its language. */
+// What a picture is, for its label: where it comes from, its size and its language.
 const describe = (option: ImageOption): string =>
   [
     option.source === IMAGE_SOURCES.local ? IMAGE_EDITOR_COPY.besideFiles : COMMON_COPY.tmdb,
@@ -46,7 +46,7 @@ const choiceOf = (option: ImageOption): ImageChoice =>
     ? { source: IMAGE_SOURCES.local }
     : { source: IMAGE_SOURCES.tmdb, ref: option.ref }
 
-/** A movie and a show alike choose a poster, a backdrop and a logo. */
+// A movie and a show alike choose a poster, a backdrop and a logo.
 const CHOOSABLE_KINDS = [
   ITEM_IMAGE_KINDS.poster,
   ITEM_IMAGE_KINDS.backdrop,
@@ -59,7 +59,7 @@ const GRIDS: Record<ChoosableImageKind, string | undefined> = {
   [ITEM_IMAGE_KINDS.logo]: styles.logos,
 }
 
-/** A logo is drawn by its own component, so it can be recoloured; the rest are plain pictures. */
+// A logo is drawn by its own component, so it can be recoloured; the rest are plain pictures.
 const OPTION_PICTURES = { logo: 'logo', plain: 'plain' } as const
 
 type OptionPicture = (typeof OPTION_PICTURES)[keyof typeof OPTION_PICTURES]
@@ -89,7 +89,7 @@ type OptionsProps = {
   onChoose: (option: ImageOption) => void
 }
 
-/** A tab with no pictures to pick from, or the pictures to pick from. */
+// A tab with no pictures to pick from, or the pictures to pick from.
 const OPTION_LISTS = { empty: 'empty', listed: 'listed' } as const
 
 type OptionList = (typeof OPTION_LISTS)[keyof typeof OPTION_LISTS]
@@ -100,12 +100,12 @@ const NoOptions = ({ kind }: NoOptionsProps) => (
   <p className={styles.hint}>{IMAGE_EDITOR_COPY.noOptions(kind)}</p>
 )
 
-/** Which side of the grid a picture sits against, along one axis: where it grows from. */
+// Which side of the grid a picture sits against, along one axis: where it grows from.
 const ZOOM_EDGES = { start: 'start', center: 'center', end: 'end' } as const
 
 type ZoomEdge = (typeof ZOOM_EDGES)[keyof typeof ZOOM_EDGES]
 
-/** Where a hovered picture grows from, so at twice its size it stays inside its grid. */
+// Where a hovered picture grows from, so at twice its size it stays inside its grid.
 type ZoomOrigin = { x: ZoomEdge; y: ZoomEdge }
 
 // A pixel or two of rounding still counts as touching the grid's edge.
@@ -124,7 +124,7 @@ const edgeOf = ({ start, end, gridStart, gridEnd }: EdgeOfProps): ZoomEdge => {
   return ZOOM_EDGES.center
 }
 
-/** Where `item` grows from in `grid`, read off where each sits on the screen. */
+// Where `item` grows from in `grid`, read off where each sits on the screen.
 const zoomOriginOf = (item: Element): ZoomOrigin | null => {
   const grid = item.parentElement?.getBoundingClientRect() ?? null
   if (grid === null) return null
@@ -137,7 +137,7 @@ const zoomOriginOf = (item: Element): ZoomOrigin | null => {
 
 type ZoomableOptionProps = {
   option: ImageOption
-  /** What kind of picture it is, as its label names it. */
+  // What kind of picture it is, as its label names it.
   kindLabel: string
   isDisabled: boolean
   onChoose: () => void
@@ -210,7 +210,7 @@ const OPTION_LIST_VIEWS = {
   [OPTION_LISTS.listed]: OptionGrid,
 } as const satisfies Record<OptionList, ComponentType<OptionsProps>>
 
-/** One tab's pictures to pick from. */
+// One tab's pictures to pick from.
 const Options = (props: OptionsProps) => {
   const List =
     OPTION_LIST_VIEWS[props.options.length === 0 ? OPTION_LISTS.empty : OPTION_LISTS.listed]
@@ -220,24 +220,24 @@ const Options = (props: OptionsProps) => {
 type ImageEditorProps = {
   details: ItemDetails
   libraries: readonly Library[]
-  /** The library the editor was opened from, whose pictures it starts on; null for none. */
+  // The library the editor was opened from, whose pictures it starts on; null for none.
   libraryId: number | null
-  /** A show's pictures are its own; there are no linked files to list. */
+  // A show's pictures are its own; there are no linked files to list.
   itemKind?: MatchItemType
 }
 
 type LibraryImagesProps = {
   details: ItemDetails
   itemKind: MatchItemType
-  /** The library whose cards' pictures are being chosen. */
+  // The library whose cards' pictures are being chosen.
   libraryId: number
-  /** Every library holding the title that the viewer sees, to pick among. */
+  // Every library holding the title that the viewer sees, to pick among.
   holders: readonly number[]
   onPick: (libraryId: number) => void
   libraryName: (libraryId: number) => string | null
 }
 
-/** Edit images for one library: which library, its files of this movie, and the pictures to choose from. */
+// Edit images for one library: which library, its files of this movie, and the pictures to choose from.
 const LibraryImages = ({
   details,
   itemKind,

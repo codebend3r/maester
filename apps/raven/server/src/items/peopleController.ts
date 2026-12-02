@@ -20,13 +20,13 @@ import { PeopleRepository } from '@/people/peopleRepository'
 import { ROUTE_PARAMS } from '@/requestParts'
 import { QUERY_PARAMS, queryText } from '@/queryValues'
 
-/** How many people a name search weighs before it drops those with no title the caller sees. */
+// How many people a name search weighs before it drops those with no title the caller sees.
 const SEARCH_CANDIDATES = 40
 
-/** How many people a name search answers with. */
+// How many people a name search answers with.
 const SEARCH_RESULTS = 10
 
-/** People are in no library; a person's credits hide the movies and shows this caller may not see. */
+// People are in no library; a person's credits hide the movies and shows this caller may not see.
 @Controller('api/people')
 @Public()
 export class PeopleController {
@@ -78,7 +78,7 @@ export class PeopleController {
     if (!person) throw new NotFoundException(`No person ${id}`)
     const viewer = this.lock.viewer({ request })
     const credits = person.credits.filter((credit) => viewer.seesItem(credit.item.id))
-    /*
+    /**
      * A person whose titles are all hidden from this caller is never looked
      * up, but one credited on no title on disk (known from Coming soon) is;
      * they share two lookups at a time, with 20 waiting.
@@ -102,7 +102,7 @@ export class PeopleController {
     }
   }
 
-  /** A person's photo from TMDB, fetched and cached on first use. */
+  // A person's photo from TMDB, fetched and cached on first use.
   @Get(':id/photo')
   async photo(
     @Param(ROUTE_PARAMS.id, ParseIntPipe) id: number,

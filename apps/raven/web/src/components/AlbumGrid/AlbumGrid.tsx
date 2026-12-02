@@ -18,16 +18,16 @@ import { COMMON_COPY } from '@/lib/copy'
 import { useDrawnFirst } from '@/lib/useDrawnFirst'
 import { classNames } from '@raven/ui'
 
-/** What a card's hint is handed: its album, whether the pointer or the focus is on the card, and the id its title is described by. */
+// What a card's hint is handed: its album, whether the pointer or the focus is on the card, and the id its title is described by.
 export type AlbumHintProps = { album: AlbumSummary; isShown: boolean; id: string }
 
 type AlbumCardProps = {
   album: AlbumSummary
-  /** Shown over the cover while the pointer or the focus is on the card. */
+  // Shown over the cover while the pointer or the focus is on the card.
   hint?: ComponentType<AlbumHintProps>
 }
 
-/** The custom properties a card sets for its hint: the point, in the viewport, its top right corner sits at. */
+// The custom properties a card sets for its hint: the point, in the viewport, its top right corner sits at.
 const HINT_ANCHOR = { x: '--hint-x', y: '--hint-y' } as const
 
 type AnchorAtProps = { card: HTMLLIElement; x: number; y: number }
@@ -110,7 +110,7 @@ export const AlbumCard = ({ album, hint: Hint }: AlbumCardProps) => {
 
 type AlbumGridProps = { albums: readonly AlbumSummary[] } & Pick<AlbumCardProps, 'hint'>
 
-/** Albums as a grid of covers, each named with its artists and year, and a hint over each cover when given one. */
+// Albums as a grid of covers, each named with its artists and year, and a hint over each cover when given one.
 export const AlbumGrid = ({ albums, hint }: AlbumGridProps) => {
   const drawn = useDrawnFirst({ items: albums })
   return (
@@ -122,10 +122,10 @@ export const AlbumGrid = ({ albums, hint }: AlbumGridProps) => {
   )
 }
 
-/** How many blank covers stand in while the albums are on their way. */
+// How many blank covers stand in while the albums are on their way.
 const SKELETON_COUNT = 12
 
-/** The grid while the albums are on their way. */
+// The grid while the albums are on their way.
 export const AlbumGridSkeleton = () => (
   <ul className={styles.grid} aria-hidden="true">
     {Array.from({ length: SKELETON_COUNT }, (_, index) => (

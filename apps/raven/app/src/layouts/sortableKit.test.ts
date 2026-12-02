@@ -10,7 +10,7 @@ import {
 
 const KEYS = ['running', 'a', 'b', 'c', 'd'] as const
 
-/** One pinned row, then four queued. */
+// One pinned row, then four queued.
 const LINE = { pinnedCount: 1, movableCount: 4 }
 
 describe('dropIndexOf', () => {
