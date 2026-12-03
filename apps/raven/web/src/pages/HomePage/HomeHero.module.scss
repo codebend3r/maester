@@ -238,6 +238,12 @@
   box-shadow: var(--shadow-hero);
 }
 
+// An album's cover: square, as wide as a poster, so the fan keeps one width.
+.square {
+  height: min(calc(100% / var(--room)), var(--widest));
+  aspect-ratio: 1 / 1;
+}
+
 .front {
   z-index: 3;
   translate: 0 2%;

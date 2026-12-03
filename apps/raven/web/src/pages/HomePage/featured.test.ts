@@ -1,6 +1,7 @@
 import { describe, expect, it, spyOn } from 'bun:test'
 import {
   FACT_PART_KINDS,
+  HERO_TYPES,
   type Hero,
   PICTURE_RANGES,
   RESOLUTIONS,
@@ -9,7 +10,8 @@ import {
   codecLabel,
 } from '@raven/core'
 import { api } from '@/lib/api'
-import { featuredOf } from '@/pages/HomePage/featured'
+import { FEATURED_SHAPES, featuredOf } from '@/pages/HomePage/featured'
+import { album, musicLibrary } from '@/test/music'
 import {
   RELEASED_LABEL,
   itemSummary,
@@ -182,5 +184,38 @@ describe('featuredOf', () => {
     expect(widths).toHaveBeenCalledWith({ id: 105, version: 'b5' })
     expect(featured?.backdropSrcSet).toBe(srcSet)
     widths.mockRestore()
+  })
+
+  it('lays an album out by its cover, its artists as the line, with Details to its page and nothing to play', () => {
+    const music = musicLibrary({ id: 4, name: 'Music' })
+    const entry = {
+      libraryId: music.id,
+      type: HERO_TYPES.albums,
+      album: album({ id: 31, title: 'Brat', year: 2024, trackCount: 15, coverVersion: 'c31' }),
+      line: 'Charli XCX',
+    }
+    const [featured] = featuredOf({ hero: [entry], libraries: [...LIBRARIES, music] })
+    expect(featured).toMatchObject({
+      key: 'album:31',
+      shape: FEATURED_SHAPES.square,
+      eyebrow: 'Featured in Music',
+      title: 'Brat',
+      line: 'Charli XCX',
+      play: null,
+      details: '/albums/31',
+    })
+    expect(featured?.facts.slice(0, 2)).toEqual(['2024', '15 tracks'])
+    expect(featured?.poster).toBe(featured?.backdrop ?? '')
+  })
+
+  it('leaves out an album with no cover', () => {
+    const music = musicLibrary({ id: 4, name: 'Music' })
+    const entry = {
+      libraryId: music.id,
+      type: HERO_TYPES.albums,
+      album: album({ id: 32, coverVersion: null }),
+      line: null,
+    }
+    expect(featuredOf({ hero: [entry], libraries: [music] })).toEqual([])
   })
 })

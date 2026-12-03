@@ -6,7 +6,6 @@ type ReportedByProps = { reporter: string; accountId: string }
 
 export const BUG_REPORTS_COPY = {
   title: 'Bug reports',
-  managersOnlyFor: 'read what viewers reported',
   serverDidNotAnswer: 'The server did not answer: ',
   loading: 'Looking for bug reports',
   report: 'report',

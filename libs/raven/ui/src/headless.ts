@@ -84,7 +84,7 @@ export {
   afterLibraryDeleted,
   afterLibraryEvent,
   afterHeroLibraries,
-  afterHeroPicked,
+  afterHeroCurated,
   afterLibraryOrder,
   afterLibrarySaved,
   afterLibraryView,
@@ -105,6 +105,7 @@ export {
 } from '@/query/invalidate'
 export { edit, editAll, useOptimisticMutation } from '@/query/optimistic'
 export type { Edit } from '@/query/optimistic'
+export type { HeroLineupChange } from '@/query/edits'
 export { usePinToggle } from '@/query/usePinToggle'
 export { type PinList, usePinList } from '@/query/usePinList'
 export type { SetPins } from '@/query/usePinsWrite'
@@ -115,7 +116,7 @@ export {
   albumFavouriteEdits,
   artistFavouriteEdits,
   favouriteEdits,
-  heroPickEdits,
+  heroCurationEdits,
   itemFavouriteEdits,
   libraryOrderEdits,
   librarySettingsEdits,

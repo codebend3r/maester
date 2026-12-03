@@ -296,11 +296,19 @@ export const ravenQueriesFor = (api: ApiClient) => {
       gcTime: LISTING_GC_MS,
     }),
 
-    // The admin's picks for the hero, and how many it holds at most.
-    heroPicksQuery: queryOptions({
-      queryKey: queryKeys.heroPicks,
-      queryFn: () => api.getHeroPicks(),
+    // The hero's lineup as the admin edits it, and how many titles it holds at most.
+    heroCurationQuery: queryOptions({
+      queryKey: queryKeys.heroCuration,
+      queryFn: () => api.getHeroCuration(),
     }),
+
+    // The movies, shows and albums a search on Curate finds to add to the hero; nothing for a blank one.
+    heroCandidatesQuery: (query: string) =>
+      queryOptions({
+        queryKey: queryKeys.heroCandidates(query),
+        queryFn: query === '' ? skipToken : () => api.searchHeroCandidates(query),
+        placeholderData: keepPreviousData,
+      }),
 
     // What is coming soon, which the server reads from TMDB a few times a day at most.
     upcomingQuery: queryOptions({

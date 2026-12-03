@@ -6,6 +6,7 @@ import { BINGE_COPY } from '@/lib/binge'
 import { COMMON_COPY } from '@/lib/copy'
 import { MUSIC_PATHS } from '@/lib/musicPaths'
 import { COMING_SOON_COPY } from '@/pages/ComingSoonPage/copy'
+import { CURATE_COPY } from '@/pages/CuratePage/copy'
 import { CONTINUE_WATCHING_COPY } from '@/pages/ContinueWatchingPage/copy'
 import { NOTIFICATIONS_COPY } from '@/pages/NotificationsPage/copy'
 import { PLAY_HISTORY_COPY } from '@/pages/PlayHistoryPage/copy'
@@ -56,6 +57,7 @@ export const NAV_PLACES = {
   admin: placeAt({ to: APP_PATHS.admin, icon: 'settings', label: ADMIN_COPY.heading }),
   streams: placeAt({ to: APP_PATHS.streams, icon: 'playback', label: APP_SHELL_COPY.streams }),
   reports: placeAt({ to: APP_PATHS.reports, icon: 'alert', label: APP_SHELL_COPY.bugReports }),
+  curate: placeAt({ to: APP_PATHS.curate, icon: 'pin', label: CURATE_COPY.title }),
   everyonesHistory: placeAt({
     to: APP_PATHS.everyonesHistory,
     icon: 'list',

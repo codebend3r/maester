@@ -139,6 +139,7 @@ describe('TabBar', () => {
     expect(manage).toHaveAccessibleName('Manage')
     expect(manage && linksOf(manage)).toEqual([
       ['Admin', '/admin'],
+      ['Curate', '/curate'],
       ['Streams', '/streams'],
       ['Reports', '/reports'],
     ])
@@ -150,6 +151,7 @@ describe('TabBar', () => {
       'bell',
       'settings',
       'settings',
+      'pin',
       'playback',
       'alert',
     ])
@@ -224,6 +226,7 @@ describe('TabBar', () => {
       ['Notifications', '/notifications'],
       ['Settings', '/settings'],
       ['Admin', '/admin'],
+      ['Curate', '/curate'],
       ['Streams', '/streams'],
       ['Reports', '/reports'],
     ])

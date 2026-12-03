@@ -19,6 +19,7 @@ export const ITEM_PAGE_COPY = {
 export const HOME_HERO_COPY = {
   featuredIn: (library: string) => `Featured in ${library}`,
   episodes: { one: 'episode', many: 'episodes' },
+  tracks: { one: 'track', many: 'tracks' },
 } as const
 
 // A card on the Libraries screen, in the web card's words: its type, a lock, its counts.

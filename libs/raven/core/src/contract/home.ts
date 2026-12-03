@@ -1,5 +1,5 @@
 import { isItemSummary, isMediaItem, isMediaList, isShowEntry } from '@/contract/items'
-import { isAlbumList } from '@/contract/music'
+import { isAlbumList, isAlbumSummary } from '@/contract/music'
 import {
   type Infer,
   isBoolean,
@@ -102,21 +102,34 @@ export const isHomeSearch = listOf(isHomeShelf)
 export type HomeSearch = Infer<typeof isHomeSearch>
 
 /**
- * One title in home's hero: a show with what its card shows, or a movie's
- * best file, in the library that holds it, and the line the hero reads under
- * its title (its summary, else its tagline).
+ * What a hero entry can be: a library shelf's two kinds, and an album from a
+ * music library, which only the hero lays out on its own.
+ */
+export const HERO_TYPES = { ...HOME_SHELF_TYPES, albums: 'albums' } as const
+
+/**
+ * One title in home's hero: a show with what its card shows, a movie's best
+ * file, or an album, in the library that holds it, and the line the hero
+ * reads under its title (a film's or show's summary, else its tagline; an
+ * album's artists).
  */
 export const isHeroEntry = union(
   object({
     libraryId: isNumber,
-    type: literal(HOME_SHELF_TYPES.shows),
+    type: literal(HERO_TYPES.shows),
     entry: isShowEntry,
     line: nullable(isString),
   }),
   object({
     libraryId: isNumber,
-    type: literal(HOME_SHELF_TYPES.media),
+    type: literal(HERO_TYPES.media),
     media: isMediaItem,
+    line: nullable(isString),
+  }),
+  object({
+    libraryId: isNumber,
+    type: literal(HERO_TYPES.albums),
+    album: isAlbumSummary,
     line: nullable(isString),
   }),
 )
@@ -124,24 +137,64 @@ export const isHeroEntry = union(
 export type HeroEntry = Infer<typeof isHeroEntry>
 
 /**
- * `GET /api/home/hero`: the titles home's hero takes turns with. The ones the
- * admin picked when any are picked, else each included library's newest
- * released title, a round at a time; never more than the server's
- * `HERO_COUNT`.
+ * `GET /api/home/hero`: the titles home's hero takes turns with. The admin's
+ * curation, exactly and in its order, when there is one, else each included
+ * library's newest released title, a round at a time; never more than the
+ * server's `HERO_COUNT`.
  */
 export const isHero = listOf(isHeroEntry)
 
 export type Hero = Infer<typeof isHero>
 
+// What a curated title is: a movie or show by its item id, or an album by its own.
+export const HERO_PICK_KINDS = { item: 'item', album: 'album' } as const
+
+export const isHeroPickKind = oneOf(Object.values(HERO_PICK_KINDS))
+
+// One title the admin curated for the hero.
+export const isHeroPick = object({ kind: isHeroPickKind, id: isNumber })
+
+export type HeroPick = Infer<typeof isHeroPick>
+
+type SamePickProps = { a: HeroPick; b: HeroPick }
+
+// Whether two picks name the same title.
+export const isSamePick = ({ a, b }: SamePickProps): boolean => a.kind === b.kind && a.id === b.id
+
+// The pick an entry stands for; null for a file matched to no item, which the hero never holds.
+export const heroPickOf = (entry: HeroEntry): HeroPick | null => {
+  switch (entry.type) {
+    case HERO_TYPES.shows:
+      return { kind: HERO_PICK_KINDS.item, id: entry.entry.show.id }
+    case HERO_TYPES.media:
+      return entry.media.item ? { kind: HERO_PICK_KINDS.item, id: entry.media.item.id } : null
+    case HERO_TYPES.albums:
+      return { kind: HERO_PICK_KINDS.album, id: entry.album.id }
+    default: {
+      const unknown: never = entry
+      return unknown
+    }
+  }
+}
+
+// The picks a lineup stands for, in its order, so it can be sent back changed.
+export const heroPicksOf = (hero: Hero): HeroPick[] =>
+  hero.flatMap((entry) => heroPickOf(entry) ?? [])
+
 /**
- * `GET /api/hero/picks`: the movies and shows the admin picked for the hero,
- * in the order they were picked, and how many titles the hero holds at most.
+ * `GET /api/hero/curation`: the hero's lineup as the admin edits it. With
+ * `isCurated` the entries are the curation, else the default lineup; `limit`
+ * is how many titles the hero holds at most.
  */
-export const isHeroPicks = object({ itemIds: listOf(isNumber), limit: isNumber })
+export const isHeroCuration = object({
+  isCurated: isBoolean,
+  entries: isHero,
+  limit: isNumber,
+})
 
-export type HeroPicks = Infer<typeof isHeroPicks>
+export type HeroCuration = Infer<typeof isHeroCuration>
 
-// `PUT /api/hero/picks`: a movie or show to add to the hero, or take out of it.
-export const isHeroPickChange = object({ itemId: isNumber, isShown: isBoolean })
+// `PUT /api/hero/curation`: the whole curation, in order; none goes back to the default lineup.
+export const isHeroCurationChange = object({ picks: listOf(isHeroPick) })
 
-export type HeroPickChange = Infer<typeof isHeroPickChange>
+export type HeroCurationChange = Infer<typeof isHeroCurationChange>

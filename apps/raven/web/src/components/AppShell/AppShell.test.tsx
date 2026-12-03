@@ -204,6 +204,7 @@ describe('AppShell', () => {
       'Movies',
       'Libraries',
       'Admin',
+      'Curate',
       'Streams',
       'Bug reports',
       'Everyone’s history',
@@ -712,6 +713,7 @@ describe('AppShell', () => {
       '/',
       '/libraries',
       '/admin',
+      '/curate',
       '/streams',
       '/reports',
       '/history/everyone',
@@ -735,6 +737,7 @@ describe('AppShell', () => {
       'Downloads',
       'Settings',
       'Admin',
+      'Curate',
       'Streams',
       'Reports',
     ])

@@ -1,5 +1,22 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { HOME_SHELF_TYPES, type Hero, ITEM_TYPES, type ItemSummary, listsShows } from '@raven/core'
+import {
+  type AlbumSummary,
+  HERO_PICK_KINDS,
+  HERO_TYPES,
+  type Hero,
+  type HeroCuration,
+  type HeroEntry,
+  type HeroPick,
+  ITEM_TYPES,
+  type ItemSummary,
+  MEDIA_SORTS,
+  MUSIC_SORTS,
+  SORT_DIRECTIONS,
+  artistNames,
+  isMusicLibrary,
+  isSamePick,
+  listsShows,
+} from '@raven/core'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { HeroRepository } from '@/hero/heroRepository'
 import { type LibraryRecord, LibrariesRepository } from '@/libraries/librariesRepository'
@@ -7,6 +24,7 @@ import type { Viewer } from '@/lock/lockService'
 import { MediaRepository } from '@/media/mediaRepository'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { MetadataRepository } from '@/metadata/metadataRepository'
+import { MusicRepository } from '@/music/musicRepository'
 
 /**
  * How many times the hero's size a library's newest releases are read for,
@@ -14,52 +32,64 @@ import { MetadataRepository } from '@/metadata/metadataRepository'
  */
 const POOL_FACTOR = 2
 
-// A title the hero could show, and where in the library it stands.
-type Candidate = { itemId: number; entry: Hero[number] }
+// How many of each library's matches a search for titles to add answers.
+const SEARCH_SIZE = 12
+
+// A title the hero could show, the pick it stands for, and its entry.
+type Candidate = { pick: HeroPick; entry: HeroEntry }
+
+// A library's hero entry for an item id, or nothing when it holds none the hero can lay out.
+type EntryById = (id: number) => HeroEntry | undefined
 
 // `candidates` with a title held by several libraries kept in the first only.
 const distinct = (candidates: readonly Candidate[]): Candidate[] =>
   candidates.filter(
-    ({ itemId }, index) => candidates.findIndex((other) => other.itemId === itemId) === index,
+    ({ pick }, index) =>
+      candidates.findIndex((other) => isSamePick({ a: other.pick, b: pick })) === index,
   )
 
 const hasArtwork = (item: ItemSummary | null): item is ItemSummary =>
   item != null && item.posterVersion != null && item.backdropVersion != null
 
-type HeroSelectionCandidatesProps = {
+const hasCover = (album: AlbumSummary): boolean => album.coverVersion != null
+
+type HeroSelectionItemsProps = {
   library: LibraryRecord
   itemIds: readonly number[]
   account: AccountKey
 }
 
-type HeroSelectionNewestInProps = {
+type HeroSelectionAlbumsProps = {
   library: LibraryRecord
-  account: AccountKey
+  albums: readonly AlbumSummary[]
 }
 
-type HeroSelectionEntriesProps = { viewer: Viewer; account: AccountKey }
+type HeroSelectionLibraryProps = { library: LibraryRecord; account: AccountKey }
 
-type HeroSelectionCanPickProps = {
-  itemId: number
-  viewer: Viewer
-  account: AccountKey
-}
+type HeroSelectionSearchInProps = HeroSelectionLibraryProps & { search: string }
+
+type HeroSelectionCallerProps = { viewer: Viewer; account: AccountKey }
+
+type HeroSelectionPicksProps = HeroSelectionCallerProps & { picks: readonly HeroPick[] }
+
+type HeroSelectionSearchProps = HeroSelectionCallerProps & { search: string }
 
 /**
- * What home's hero shows, from the libraries the caller may see that
- * are not left out of it, and never from a locked one. The movies and shows the admin picked, in the order
- * they were picked, first; then each library's most recently released title,
- * then each one's second, and so on, to fill what the picks leave. At most
- * `HERO_COUNT`, and only titles with the poster and the backdrop the hero
- * lays out.
+ * What home's hero shows, from the libraries the caller may see that are not
+ * left out of it, and never from a locked one. The admin's curation, exactly
+ * and in its order, when there is one; else each library's most recently
+ * released title (a movie, a show or an album), then each one's second, and
+ * so on. At most `HERO_COUNT`, and only titles with the pictures the hero
+ * lays out: a poster and a backdrop, or an album's cover.
  */
 @Injectable()
 export class HeroSelection {
   constructor(
     @Inject(SERVER_CONFIG) private readonly config: ServerConfig,
-    @Inject(HeroRepository) private readonly picks: HeroRepository,
+    @Inject(HeroRepository) private readonly curation: HeroRepository,
     @Inject(LibrariesRepository) private readonly libraries: LibrariesRepository,
     @Inject(MediaRepository) private readonly media: MediaRepository,
+    @Inject(MusicRepository) private readonly music: MusicRepository,
     @Inject(MetadataRepository) private readonly metadata: MetadataRepository,
   ) {}
 
@@ -79,69 +109,167 @@ export class HeroSelection {
       .filter(({ id, settings }) => settings.inHero && !settings.locked && viewer.seesLibrary(id))
   }
 
-  // The titles among `itemIds` that `library` holds and the hero can lay out, in the order given.
-  private candidates({ library, itemIds, account }: HeroSelectionCandidatesProps): Candidate[] {
-    if (itemIds.length === 0) return []
-    const { id: libraryId, settings } = library
-    if (listsShows(settings.kind)) {
-      const entries = new Map(
-        this.media
-          .listShows({ libraryId, showIds: itemIds, account })
-          .map((entry) => [entry.show.id, entry]),
-      )
-      return itemIds.flatMap((itemId): Candidate[] => {
-        const entry = entries.get(itemId)
-        return entry && hasArtwork(entry.show)
-          ? [{ itemId, entry: { libraryId, type: HOME_SHELF_TYPES.shows, entry, line: null } }]
-          : []
-      })
+  // Each of `itemIds` that `library` lists as a show, by id, when it has the hero's pictures.
+  private showEntries({ library, itemIds, account }: HeroSelectionItemsProps): EntryById {
+    const entries = new Map(
+      this.media
+        .listShows({ libraryId: library.id, showIds: itemIds, account })
+        .filter(({ show }) => hasArtwork(show))
+        .map((entry) => [entry.show.id, entry]),
+    )
+    return (id) => {
+      const entry = entries.get(id)
+      return entry
+        ? { libraryId: library.id, type: HERO_TYPES.shows, entry, line: null }
+        : undefined
     }
+  }
+
+  // Each of `itemIds` as `library`'s file of it, by id, when it has the hero's pictures.
+  private mediaEntries({ library, itemIds, account }: HeroSelectionItemsProps): EntryById {
     const files = this.media.forItems({ itemIds, account })
-    return itemIds.flatMap((itemId): Candidate[] => {
-      const media = (files.get(itemId) ?? []).find((file) => file.libraryId === libraryId)
+    return (id) => {
+      const media = (files.get(id) ?? []).find((file) => file.libraryId === library.id)
       return media && hasArtwork(media.item)
-        ? [{ itemId, entry: { libraryId, type: HOME_SHELF_TYPES.media, media, line: null } }]
-        : []
+        ? { libraryId: library.id, type: HERO_TYPES.media, media, line: null }
+        : undefined
+    }
+  }
+
+  // The movies or shows among `itemIds` that `library` holds and the hero can lay out, in the order given.
+  private items(props: HeroSelectionItemsProps): Candidate[] {
+    const { library, itemIds } = props
+    if (itemIds.length === 0 || isMusicLibrary(library)) return []
+    const entryOf = listsShows(library.settings.kind)
+      ? this.showEntries(props)
+      : this.mediaEntries(props)
+    return itemIds.flatMap((id): Candidate[] => {
+      const entry = entryOf(id)
+      return entry ? [{ pick: { kind: HERO_PICK_KINDS.item, id }, entry }] : []
     })
+  }
+
+  // The albums among `albums` that `library` holds and that have a cover, in the order given.
+  private albums({ library, albums }: HeroSelectionAlbumsProps): Candidate[] {
+    if (!isMusicLibrary(library)) return []
+    return albums
+      .filter((album) => album.libraryId === library.id && hasCover(album))
+      .map((album) => ({
+        pick: { kind: HERO_PICK_KINDS.album, id: album.id },
+        entry: {
+          libraryId: library.id,
+          type: HERO_TYPES.albums,
+          album,
+          line: artistNames(album),
+        },
+      }))
   }
 
   // `library`'s most recently released titles, newest first.
-  private newestIn({ library, account }: HeroSelectionNewestInProps): Candidate[] {
+  private newestIn({ library, account }: HeroSelectionLibraryProps): Candidate[] {
+    const pool = this.limit * POOL_FACTOR
+    if (isMusicLibrary(library)) {
+      const albums = this.music
+        .listAlbums({
+          libraryId: library.id,
+          search: '',
+          sort: MUSIC_SORTS.release,
+          order: SORT_DIRECTIONS.descending,
+          account,
+        })
+        .slice(0, pool)
+      return this.albums({ library, albums })
+    }
     const type = listsShows(library.settings.kind) ? ITEM_TYPES.show : ITEM_TYPES.movie
-    const itemIds = this.media.newestReleased({
-      libraryId: library.id,
-      type,
-      limit: this.limit * POOL_FACTOR,
-    })
-    return this.candidates({ library, itemIds, account })
+    const itemIds = this.media.newestReleased({ libraryId: library.id, type, limit: pool })
+    return this.items({ library, itemIds, account })
   }
 
-  private withLines(candidates: readonly Candidate[]): Hero {
-    const blurbs = this.metadata.blurbs(candidates.map(({ itemId }) => itemId))
-    return candidates.map(({ itemId, entry }) => ({ ...entry, line: blurbs.get(itemId) ?? null }))
+  // The titles `search` finds in `library` that the hero can lay out, by title.
+  private searchIn({ library, search, account }: HeroSelectionSearchInProps): Candidate[] {
+    const { id: libraryId, settings } = library
+    if (isMusicLibrary(library)) {
+      const albums = this.music.listAlbums({
+        libraryId,
+        search,
+        sort: MUSIC_SORTS.title,
+        order: SORT_DIRECTIONS.ascending,
+        account,
+      })
+      return this.albums({ library, albums }).slice(0, SEARCH_SIZE)
+    }
+    const listing = { libraryId, search, sort: MEDIA_SORTS.title, account }
+    const itemIds = listsShows(settings.kind)
+      ? this.media.listShows(listing).map(({ show }) => show.id)
+      : this.media.list(listing).flatMap(({ item }) => (item ? [item.id] : []))
+    return this.items({ library, itemIds: [...new Set(itemIds)], account }).slice(0, SEARCH_SIZE)
   }
 
-  entries({ viewer, account }: HeroSelectionEntriesProps): Hero {
-    const libraries = this.heroLibrariesFor(viewer)
-    const picked = this.picks.picks()
-    const chosen =
-      picked.length === 0
-        ? []
-        : distinct(
-            libraries.flatMap((library) => this.candidates({ library, itemIds: picked, account })),
-          ).toSorted((a, b) => picked.indexOf(a.itemId) - picked.indexOf(b.itemId))
-    const lists = libraries.map((library) => this.newestIn({ library, account }))
+  // The picks among `picks` the caller's hero libraries hold and the hero can lay out, in their order.
+  private resolve({ picks, viewer, account }: HeroSelectionPicksProps): Candidate[] {
+    if (picks.length === 0) return []
+    const itemIds = picks.filter(({ kind }) => kind === HERO_PICK_KINDS.item).map(({ id }) => id)
+    const albumIds = picks.filter(({ kind }) => kind === HERO_PICK_KINDS.album).map(({ id }) => id)
+    const albums = albumIds.length === 0 ? [] : this.music.albumsInOrder({ ids: albumIds, account })
+    const found = distinct(
+      this.heroLibrariesFor(viewer).flatMap((library) => [
+        ...this.items({ library, itemIds, account }),
+        ...this.albums({ library, albums }),
+      ]),
+    )
+    return picks.flatMap((pick) =>
+      found.filter((candidate) => isSamePick({ a: candidate.pick, b: pick })),
+    )
+  }
+
+  // Each hero library's newest releases, a round at a time.
+  private defaults({ viewer, account }: HeroSelectionCallerProps): Candidate[] {
+    const lists = this.heroLibrariesFor(viewer).map((library) =>
+      this.newestIn({ library, account }),
+    )
     const depth = Math.max(0, ...lists.map((list) => list.length))
     const rounds = Array.from({ length: depth }, (_, round) =>
       lists.flatMap((list) => list.slice(round, round + 1)),
     )
-    return this.withLines(distinct([...chosen, ...rounds.flat()]).slice(0, this.limit))
+    return distinct(rounds.flat())
   }
 
-  // Whether `itemId` is a movie or show held by a hero library `viewer` may see, so the admin may pick it.
-  canPick({ itemId, viewer, account }: HeroSelectionCanPickProps): boolean {
-    return this.heroLibrariesFor(viewer).some(
-      (library) => this.candidates({ library, itemIds: [itemId], account }).length > 0,
+  private withLines(candidates: readonly Candidate[]): Hero {
+    const itemIds = candidates.flatMap(({ pick }) =>
+      pick.kind === HERO_PICK_KINDS.item ? [pick.id] : [],
     )
+    const blurbs = this.metadata.blurbs(itemIds)
+    return candidates.map(({ pick, entry }) =>
+      pick.kind === HERO_PICK_KINDS.item ? { ...entry, line: blurbs.get(pick.id) ?? null } : entry,
+    )
+  }
+
+  // The lineup and whether it is the admin's: the curation when there is one, else the defaults.
+  curationFor({ viewer, account }: HeroSelectionCallerProps): HeroCuration {
+    const picks = this.curation.picks()
+    const isCurated = picks.length > 0
+    const chosen = isCurated
+      ? this.resolve({ picks, viewer, account })
+      : this.defaults({ viewer, account })
+    return { isCurated, entries: this.withLines(chosen.slice(0, this.limit)), limit: this.limit }
+  }
+
+  entries(caller: HeroSelectionCallerProps): Hero {
+    return this.curationFor(caller).entries
+  }
+
+  // The picks among `picks` the hero can lay out, in their order and each once, so only those are kept.
+  picksToKeep({ picks, viewer, account }: HeroSelectionPicksProps): HeroPick[] {
+    return distinct(this.resolve({ picks, viewer, account })).map(({ pick }) => pick)
+  }
+
+  // What `search` finds across the hero libraries for the admin to add, a library at a time.
+  search({ search, viewer, account }: HeroSelectionSearchProps): Hero {
+    if (search === '') return []
+    return distinct(
+      this.heroLibrariesFor(viewer).flatMap((library) =>
+        this.searchIn({ library, search, account }),
+      ),
+    ).map(({ entry }) => entry)
   }
 }

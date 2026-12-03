@@ -101,11 +101,11 @@ export const afterBingeEvent = (queryClient: QueryClient): Promise<unknown> =>
 export const afterNotification = (queryClient: QueryClient): Promise<unknown> =>
   refetch({ queryClient, filters: [{ queryKey: queryKeys.notifications }] })
 
-// The admin put a title in the hero or took one out: the picks, and the hero they decide.
-export const afterHeroPicked = (queryClient: QueryClient): Promise<unknown> =>
+// The admin changed the hero's lineup: the curation, and the hero it decides.
+export const afterHeroCurated = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
-    filters: [{ queryKey: queryKeys.heroPicks }, { queryKey: queryKeys.hero }],
+    filters: [{ queryKey: queryKeys.heroCuration }, { queryKey: queryKeys.hero }],
   })
 
 // Libraries were pinned or unpinned: the account's pins, which the side menu and home's shelves follow.
@@ -135,14 +135,14 @@ export const afterLibraryOrder = (queryClient: QueryClient): Promise<unknown> =>
     filters: [{ queryKey: queryKeys.libraries }, { queryKey: queryKeys.home }],
   })
 
-// A library was included in the hero or left out: every library, and the hero and its picks.
+// A library was included in the hero or left out: every library, and the hero and its curation.
 export const afterHeroLibraries = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
     filters: [
       { queryKey: queryKeys.libraries },
       { queryKey: queryKeys.hero },
-      { queryKey: queryKeys.heroPicks },
+      { queryKey: queryKeys.heroCuration },
     ],
   })
 

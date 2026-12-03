@@ -43,7 +43,6 @@ export const COMING_SOON_COPY = {
       [ITEM_TYPES.movie]: 'Radarr',
       [ITEM_TYPES.show]: 'Sonarr',
     },
-    managersOnly: 'Only whoever manages raven can see what everyone requested.',
   },
   // The Pending and Added tabs: the caller's requests, and the titles the downloaders hold already, as posters.
   requests: {

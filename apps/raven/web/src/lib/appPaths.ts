@@ -42,6 +42,7 @@ export const APP_PATHS = {
   everyonesHistory: '/history/everyone',
   streams: '/streams',
   reports: '/reports',
+  curate: '/curate',
   notifications: '/notifications',
   settings: PAGE_PATHS.settings,
   admin: '/admin',

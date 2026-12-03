@@ -260,10 +260,11 @@ describe('StreamsPage', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /^Stop / })).toBeEnabled())
   })
 
-  it('asks for nothing and points to Admin while the admin lock is on', () => {
+  it('asks for nothing and says the page is not for this viewer while the admin lock is on', () => {
     renderWithProviders({ ui: <StreamsPage />, adminLock: { state: 'on', available: true } })
-    expect(screen.getByRole('heading', { name: 'Streams are for the admin' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin')
+    expect(
+      screen.getByRole('heading', { name: "You're not authorized to see this page" }),
+    ).toBeInTheDocument()
     expect(spies.list).not.toHaveBeenCalled()
   })
 
@@ -277,9 +278,11 @@ describe('StreamsPage', () => {
     expect(await screen.findByText('Mac, Chrome 141')).toBeInTheDocument()
   })
 
-  it('says streams are for the owner to a member, and asks for nothing', () => {
+  it('tells a member they are not authorized, and asks for nothing', () => {
     renderWithProviders({ ui: <StreamsPage />, account: fakeAccount(), adminLock: null })
-    expect(screen.getByRole('heading', { name: 'Streams are for the owner' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: "You're not authorized to see this page" }),
+    ).toBeInTheDocument()
     expect(screen.queryByText(/admin lock/i)).toBeNull()
     expect(spies.list).not.toHaveBeenCalled()
   })

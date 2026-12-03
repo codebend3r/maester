@@ -1,4 +1,5 @@
 import { Icon } from '@raven/native'
+import type { ComponentType } from 'react'
 import { Image, Pressable, StyleSheet, View } from 'react-native'
 
 import { useTouchCard } from '@/cardMenu/useTouchCard'
@@ -6,7 +7,8 @@ import { HERO_COPY, TITLE_SIZES, type TitleSize, titleSizeOf } from '@/layouts/h
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { VerticalFade, shadeStopsOf } from '@/layouts/VerticalFade'
 import { LINE_RATIO } from '@/layouts/textHeights'
-import type { HeroSlide } from '@/queries/heroSlides'
+import { CARD_SHAPES } from '@/queries/cards'
+import type { HeroShape, HeroSlide } from '@/queries/heroSlides'
 import type { RouteTarget } from '@/routes'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { pictureStyles, useTheme } from '@/theme/useTheme'
@@ -55,6 +57,51 @@ const heroActionOf = ({ slide }: HeroActionOfProps): HeroAction =>
         isPlay: true,
       }
 
+// How much an album's backdrop, its own cover, is blurred behind the cover drawn whole.
+const COVER_BLUR = 40
+
+// The share of the slide's height the cover drawn whole stands in, above the words.
+const COVER_SHARE = 0.55
+
+type SlidePictureProps = { slide: HeroSlide; width: number; height: number }
+
+// A film's or show's backdrop, edge to edge.
+const BackdropPicture = ({ slide, width, height }: SlidePictureProps) => (
+  <Image resizeMode="cover" source={slide.backdrop} style={{ width, height }} />
+)
+
+// An album's cover, blurred edge to edge, with the cover itself whole and square above the words.
+const CoverPicture = ({ slide, width, height }: SlidePictureProps) => {
+  const side = Math.min(width, height * COVER_SHARE)
+  return (
+    <View style={{ width, height }}>
+      <Image
+        blurRadius={COVER_BLUR}
+        resizeMode="cover"
+        source={slide.backdrop}
+        style={StyleSheet.absoluteFill}
+      />
+      <Image
+        resizeMode="cover"
+        source={slide.poster}
+        style={{
+          position: 'absolute',
+          top: (height * COVER_SHARE - side) / 2 + SIZES.space6,
+          left: (width - side) / 2,
+          width: side,
+          height: side,
+          borderRadius: SIZES.radiusLg,
+        }}
+      />
+    </View>
+  )
+}
+
+const SLIDE_PICTURES = {
+  [CARD_SHAPES.poster]: BackdropPicture,
+  [CARD_SHAPES.square]: CoverPicture,
+} as const satisfies Record<HeroShape, ComponentType<SlidePictureProps>>
+
 type HeroSlideViewProps = {
   slide: HeroSlide
   width: number
@@ -78,6 +125,7 @@ export const HeroSlideView = ({ slide, width, height, isTablet, onOpen }: HeroSl
   const onAccent = useTheme((theme) => theme.palette.onAccent)
   const text = useTheme((theme) => theme.overPicture.text)
   const action = heroActionOf({ slide })
+  const Picture = SLIDE_PICTURES[slide.shape]
   const titleSize =
     SIZES.textXl * TITLE_SCALES[titleSizeOf(slide.title)] * (isTablet ? TABLET_TITLE_SCALE : 1)
   return (
@@ -89,7 +137,7 @@ export const HeroSlideView = ({ slide, width, height, isTablet, onOpen }: HeroSl
         onPress={() => onOpen(slide.details)}
         style={StyleSheet.absoluteFill}
       >
-        <Image resizeMode="cover" source={slide.backdrop} style={{ width, height }} />
+        <Picture height={height} slide={slide} width={width} />
         <VerticalFade
           colour={ground}
           height={height}

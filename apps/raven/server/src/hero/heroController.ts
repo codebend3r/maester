@@ -1,81 +1,72 @@
-import {
-  BadRequestException,
-  Body,
-  ConflictException,
-  Controller,
-  Get,
-  Inject,
-  Put,
-  Req,
-} from '@nestjs/common'
-import { type HeroPicks, isHeroPickChange } from '@raven/core'
+import { Body, ConflictException, Controller, Get, Inject, Put, Query, Req } from '@nestjs/common'
+import { type Hero, type HeroCuration, isHeroCurationChange, isString } from '@raven/core'
 import type { FastifyRequest } from 'fastify'
 import { AdminOnly } from '@/admin/adminGuard'
 import { HeroRepository } from '@/hero/heroRepository'
 import { HeroSelection } from '@/hero/heroSelection'
 import { LockService } from '@/lock/lockService'
 import { parseBody } from '@/parseBody'
+import { QUERY_PARAMS } from '@/queryValues'
 import { ViewingAccount } from '@/media/viewingAccountParam'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 
-// Which movies and shows the admin put in home's hero.
+// The admin's lineup for home's hero: what it shows, in what order, and the titles that could join it.
 @Controller('api/hero')
 export class HeroController {
   constructor(
-    @Inject(HeroRepository) private readonly picks: HeroRepository,
+    @Inject(HeroRepository) private readonly curation: HeroRepository,
     @Inject(HeroSelection) private readonly selection: HeroSelection,
     @Inject(LockService) private readonly lock: LockService,
   ) {}
 
-  private state(): HeroPicks {
-    return { itemIds: this.picks.picks(), limit: this.selection.limit }
-  }
-
+  // The lineup as the admin edits it: the curation, else the newest releases it stands in for.
   @AdminOnly()
-  @Get('picks')
-  list(): HeroPicks {
-    return this.state()
+  @Get('curation')
+  read(@Req() request: FastifyRequest, @ViewingAccount() account: AccountKey): HeroCuration {
+    return this.selection.curationFor({ viewer: this.lock.viewer({ request }), account })
   }
 
   /**
-   * Puts a movie or show in the hero, or takes it out. Only a title with
-   * the pictures the hero lays out, in a library that is in the hero and not locked, can go in, and
-   * only while the hero has room.
+   * Puts the given picks in place of the lineup, in their order; none goes
+   * back to the newest releases. A pick the hero can not lay out (gone, with
+   * no pictures, in a library left out of the hero or locked) is dropped, a
+   * repeated one kept once, and more than the hero holds is refused.
    */
   @AdminOnly()
-  @Put('picks')
-  set(
+  @Put('curation')
+  replace(
     @Body() body: unknown,
     @Req() request: FastifyRequest,
     @ViewingAccount() account: AccountKey,
-  ): HeroPicks {
-    const { itemId, isShown } = parseBody({
-      guard: isHeroPickChange,
+  ): HeroCuration {
+    const { picks } = parseBody({
+      guard: isHeroCurationChange,
       body,
-      message: 'itemId must be an item id and isShown true or false.',
+      message: 'picks must be a list of { kind: "item" | "album", id }.',
     })
-    if (!isShown) {
-      this.picks.remove({ itemId })
-      return this.state()
-    }
-    const canPick = this.selection.canPick({
-      itemId,
-      viewer: this.lock.viewer({ request }),
-      account,
-    })
-    if (!canPick) {
-      throw new BadRequestException(
-        'Only a movie or show with a poster and a backdrop, in a library that is included in the hero and not locked, can go in it.',
-      )
-    }
-    const { itemIds } = this.state()
-    if (itemIds.includes(itemId)) return this.state()
-    if (itemIds.length >= this.selection.limit) {
+    const viewer = this.lock.viewer({ request })
+    const kept = this.selection.picksToKeep({ picks, viewer, account })
+    if (kept.length > this.selection.limit) {
       throw new ConflictException(
         `The hero holds at most ${this.selection.limit} titles; take one out first.`,
       )
     }
-    this.picks.add({ itemId })
-    return this.state()
+    this.curation.replace({ picks: kept })
+    return this.selection.curationFor({ viewer, account })
+  }
+
+  // The movies, shows and albums `?q=` finds that the hero can lay out, for the admin to add.
+  @AdminOnly()
+  @Get('candidates')
+  candidates(
+    @Query(QUERY_PARAMS.search) q: unknown,
+    @Req() request: FastifyRequest,
+    @ViewingAccount() account: AccountKey,
+  ): Hero {
+    return this.selection.search({
+      search: isString(q) ? q.trim() : '',
+      viewer: this.lock.viewer({ request }),
+      account,
+    })
   }
 }

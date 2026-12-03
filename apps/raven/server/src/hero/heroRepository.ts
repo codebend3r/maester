@@ -1,11 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common'
+import { HERO_PICK_KINDS, type HeroPick } from '@raven/core'
 import { DatabaseService } from '@/db/database'
 
-type HeroRepositoryAddProps = { itemId: number }
+type CurationRow = { item_id: number | null; album_id: number | null }
 
-type HeroRepositoryRemoveProps = { itemId: number }
+const pickOf = ({ item_id, album_id }: CurationRow): HeroPick[] => {
+  if (item_id !== null) return [{ kind: HERO_PICK_KINDS.item, id: item_id }]
+  return album_id === null ? [] : [{ kind: HERO_PICK_KINDS.album, id: album_id }]
+}
 
-// The movies and shows the admin picked for home's hero, in the order they were picked.
+type HeroRepositoryReplaceProps = { picks: readonly HeroPick[] }
+
+// The admin's lineup for home's hero, in order: movies and shows by their item, albums by their own id.
 @Injectable()
 export class HeroRepository {
   constructor(@Inject(DatabaseService) private readonly database: DatabaseService) {}
@@ -14,23 +20,27 @@ export class HeroRepository {
     return this.database.db
   }
 
-  picks(): number[] {
+  picks(): HeroPick[] {
     return this.db
-      .prepare<[], { item_id: number }>(
-        'SELECT item_id FROM hero_picks ORDER BY picked_at, item_id',
-      )
+      .prepare<[], CurationRow>('SELECT item_id, album_id FROM hero_curation ORDER BY position')
       .all()
-      .map((row) => row.item_id)
+      .flatMap(pickOf)
   }
 
-  // Adds the item, keeping the place it already has; a second add changes nothing.
-  add({ itemId }: HeroRepositoryAddProps): void {
-    this.db
-      .prepare('INSERT OR IGNORE INTO hero_picks (item_id, picked_at) VALUES (?, ?)')
-      .run(itemId, new Date().toISOString())
-  }
-
-  remove({ itemId }: HeroRepositoryRemoveProps): void {
-    this.db.prepare('DELETE FROM hero_picks WHERE item_id = ?').run(itemId)
+  // Puts `picks` in place of the lineup, in their order; none clears it.
+  replace({ picks }: HeroRepositoryReplaceProps): void {
+    const insert = this.db.prepare(
+      'INSERT INTO hero_curation (position, item_id, album_id) VALUES (?, ?, ?)',
+    )
+    this.db.transaction(() => {
+      this.db.prepare('DELETE FROM hero_curation').run()
+      picks.forEach(({ kind, id }, index) =>
+        insert.run(
+          index + 1,
+          kind === HERO_PICK_KINDS.item ? id : null,
+          kind === HERO_PICK_KINDS.album ? id : null,
+        ),
+      )
+    })()
   }
 }

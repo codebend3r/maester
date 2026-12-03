@@ -38,8 +38,8 @@ import {
   titleSizeOf,
 } from '@/layouts/heroKit'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
-import type { Picture } from '@/queries/cards'
-import type { HeroSlide } from '@/queries/heroSlides'
+import { CARD_SHAPES, type Picture } from '@/queries/cards'
+import type { HeroShape, HeroSlide } from '@/queries/heroSlides'
 import { useReduceMotion } from '@/stores/reduceMotion'
 import { TV_GUTTER, TV_SIZES, tvSize } from '@/theme/tvSizes'
 import { themedStyles, useTheme } from '@/theme/useTheme'
@@ -54,6 +54,12 @@ const EASE_OUT = Easing.bezier(0.2, 0.8, 0.2, 1)
 const POSTER_WIDTH = tvSize(340)
 
 const POSTER_HEIGHT = POSTER_WIDTH * 1.5
+
+// The styles each shape of picture stands in: a poster fills its box, a cover sits square in its middle.
+const FAN_SHAPES = {
+  [CARD_SHAPES.poster]: { frame: 'posterFrame', picture: 'posterPicture' },
+  [CARD_SHAPES.square]: { frame: 'squareFrame', picture: 'squarePicture' },
+} as const satisfies Record<HeroShape, { frame: string; picture: string }>
 
 // The fan's box: room for the posters tilted out to either side of the front one.
 const FAN_WIDTH = POSTER_WIDTH * 2.3
@@ -157,10 +163,10 @@ const Wash = ({ slides, turn }: WashProps) => {
   )
 }
 
-type FanPosterProps = { picture: Picture; place: FanPlace }
+type FanPosterProps = { picture: Picture; shape: HeroShape; place: FanPlace }
 
-// A poster in the fan, moving to its place as the turns go by.
-const FanPoster = ({ picture, place }: FanPosterProps) => {
+// A poster in the fan, or an album's square cover centred in a poster's room, moving to its place as the turns go by.
+const FanPoster = ({ picture, shape, place }: FanPosterProps) => {
   const pose = FAN_POSES[place]
   const [values] = useState(() => ({
     x: new Animated.Value(pose.x),
@@ -175,10 +181,12 @@ const FanPoster = ({ picture, place }: FanPosterProps) => {
   useEased({ value: values.scale, toValue: pose.scale, duration: MOTION_MS.fan })
   useEased({ value: values.opacity, toValue: pose.opacity, duration: MOTION_MS.fan })
   const styles = useStyles()
+  const shaped = FAN_SHAPES[shape]
   return (
     <Animated.View
       style={[
         styles.poster,
+        styles[shaped.frame],
         {
           zIndex: pose.z,
           elevation: pose.z,
@@ -197,7 +205,7 @@ const FanPoster = ({ picture, place }: FanPosterProps) => {
         },
       ]}
     >
-      <Image resizeMode="cover" source={picture} style={styles.posterPicture} />
+      <Image resizeMode="cover" source={picture} style={styles[shaped.picture]} />
     </Animated.View>
   )
 }
@@ -219,7 +227,12 @@ const Fan = ({ slides, at }: FanProps) => {
         .map((slide, index) => ({ slide, offset: fanOffsetOf({ index, at, count }) }))
         .filter(({ offset }) => isInFan({ offset, count }))
         .map(({ slide, offset }) => (
-          <FanPoster key={slide.key} picture={slide.poster} place={fanPlaceOf({ offset, count })} />
+          <FanPoster
+            key={slide.key}
+            picture={slide.poster}
+            shape={slide.shape}
+            place={fanPlaceOf({ offset, count })}
+          />
         ))}
     </View>
   )
@@ -510,13 +523,14 @@ const useStyles = themedStyles((colours) =>
     fan: { width: FAN_WIDTH, height: FAN_HEIGHT, alignItems: 'center' },
     poster: {
       position: 'absolute',
-      top: 0,
       width: POSTER_WIDTH,
-      height: POSTER_HEIGHT,
       borderRadius: TV_SIZES.radiusLg,
       overflow: 'hidden',
       backgroundColor: colours.raised,
     },
     posterPicture: { width: POSTER_WIDTH, height: POSTER_HEIGHT },
+    posterFrame: { top: 0, height: POSTER_HEIGHT },
+    squareFrame: { top: (POSTER_HEIGHT - POSTER_WIDTH) / 2, height: POSTER_WIDTH },
+    squarePicture: { width: POSTER_WIDTH, height: POSTER_WIDTH },
   }),
 )

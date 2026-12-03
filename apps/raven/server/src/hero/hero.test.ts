@@ -2,7 +2,15 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
-import { HOME_SHELF_TYPES, type Hero, isHero, isHeroPicks, isLibrary } from '@raven/core'
+import {
+  HERO_PICK_KINDS,
+  HOME_SHELF_TYPES,
+  type Hero,
+  type HeroPick,
+  isHero,
+  isHeroCuration,
+  isLibrary,
+} from '@raven/core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '@/app'
 import { MetadataService } from '@/metadata/metadataService'
@@ -56,20 +64,36 @@ describe('home hero', () => {
   }
   const hero = async (): Promise<Hero> =>
     shape({ response: await app().inject({ method: 'GET', url: '/api/home/hero' }), guard: isHero })
-  type PickProps = {
-    itemId: number
-    isShown: boolean
-    asAdmin?: boolean
-  }
+  type CurateProps = { itemIds: readonly number[]; asAdmin?: boolean }
 
-  const pick = ({ itemId, isShown, asAdmin = true }: PickProps) =>
-    asAdmin
-      ? injectAs({ app: app(), cookie: state.admin })({
-          method: 'PUT',
-          url: '/api/hero/picks',
-          payload: { itemId, isShown },
-        })
-      : app().inject({ method: 'PUT', url: '/api/hero/picks', payload: { itemId, isShown } })
+  const picksOf = (itemIds: readonly number[]): HeroPick[] =>
+    itemIds.map((id) => ({ kind: HERO_PICK_KINDS.item, id }))
+
+  // Puts the movies `itemIds` in place of the curation, in their order.
+  const curate = ({ itemIds, asAdmin = true }: CurateProps) => {
+    const request = {
+      method: 'PUT' as const,
+      url: '/api/hero/curation',
+      payload: { picks: picksOf(itemIds) },
+    }
+    return asAdmin ? injectAs({ app: app(), cookie: state.admin })(request) : app().inject(request)
+  }
+  const curation = async () =>
+    shape({
+      response: await injectAs({ app: app(), cookie: state.admin })({
+        method: 'GET',
+        url: '/api/hero/curation',
+      }),
+      guard: isHeroCuration,
+    })
+  const candidates = async (q: string) =>
+    shape({
+      response: await injectAs({ app: app(), cookie: state.admin })({
+        method: 'GET',
+        url: `/api/hero/candidates?q=${encodeURIComponent(q)}`,
+      }),
+      guard: isHero,
+    })
   // The item ids by title, read off the library's own listing.
   const idOf = async (title: string): Promise<number> => {
     const entries = await app()
@@ -151,30 +175,52 @@ describe('home hero', () => {
     expect(titlesOf(await hero())).toEqual(["Don't Make Me Go", 'The Matrix'])
   })
 
-  it('lets only the admin read or change the picks', async () => {
+  it('lets only the admin read or change the curation, or search for titles to add', async () => {
     const itemId = await idOf('Heat')
-    expect((await pick({ itemId, isShown: true, asAdmin: false })).statusCode).toBe(403)
-    expect((await app().inject({ method: 'GET', url: '/api/hero/picks' })).statusCode).toBe(403)
+    expect((await curate({ itemIds: [itemId], asAdmin: false })).statusCode).toBe(403)
+    expect((await app().inject({ method: 'GET', url: '/api/hero/curation' })).statusCode).toBe(403)
+    expect(
+      (await app().inject({ method: 'GET', url: '/api/hero/candidates?q=heat' })).statusCode,
+    ).toBe(403)
   })
 
-  it('shows what the admin picked first, in the order picked, then the newest releases', async () => {
+  it('answers the newest releases as the lineup while nothing is curated', async () => {
+    const lineup = await curation()
+    expect(lineup.isCurated).toBe(false)
+    expect(lineup.limit).toBe(HERO_COUNT)
+    expect(titlesOf(lineup.entries)).toEqual(["Don't Make Me Go", 'The Matrix'])
+  })
+
+  it('shows exactly what the admin curated, in its order, and the newest releases once cleared', async () => {
     const heat = await idOf('Heat')
     const pulp = await idOf('Pulp Fiction')
-    await pick({ itemId: pulp, isShown: true })
-    expect(titlesOf(await hero())).toEqual(['Pulp Fiction', "Don't Make Me Go"])
-    const added = shape({
-      response: await pick({ itemId: heat, isShown: true }),
-      guard: isHeroPicks,
-    })
-    expect(added).toEqual({ itemIds: [pulp, heat], limit: HERO_COUNT })
-    expect(titlesOf(await hero())).toEqual(['Pulp Fiction', 'Heat'])
+    await curate({ itemIds: [pulp] })
+    expect(titlesOf(await hero())).toEqual(['Pulp Fiction'])
 
-    await pick({ itemId: pulp, isShown: false })
-    await pick({ itemId: heat, isShown: false })
+    const reordered = shape({
+      response: await curate({ itemIds: [heat, pulp] }),
+      guard: isHeroCuration,
+    })
+    expect(reordered.isCurated).toBe(true)
+    expect(titlesOf(reordered.entries)).toEqual(['Heat', 'Pulp Fiction'])
+    expect(titlesOf(await hero())).toEqual(['Heat', 'Pulp Fiction'])
+
+    await curate({ itemIds: [] })
+    expect((await curation()).isCurated).toBe(false)
     expect(titlesOf(await hero())).toEqual(["Don't Make Me Go", 'The Matrix'])
   })
 
-  it('leaves a library out of the hero, picks included, while it is not included', async () => {
+  it('keeps a repeated pick once and drops one the hero cannot lay out', async () => {
+    const heat = await idOf('Heat')
+    const kept = shape({
+      response: await curate({ itemIds: [heat, 987654, heat] }),
+      guard: isHeroCuration,
+    })
+    expect(titlesOf(kept.entries)).toEqual(['Heat'])
+    await curate({ itemIds: [] })
+  })
+
+  it('leaves a library out of the hero, curation included, while it is not included', async () => {
     const heat = await idOf('Heat')
     const setInHero = (inHero: boolean) =>
       injectAs({ app: app(), cookie: state.admin })({
@@ -182,30 +228,29 @@ describe('home hero', () => {
         url: `/api/libraries/${state.library}/hero`,
         payload: { inHero },
       })
-    await pick({ itemId: heat, isShown: true })
+    await curate({ itemIds: [heat] })
 
     expect((await setInHero(false)).statusCode).toBe(200)
     expect(await hero()).toEqual([])
-    expect((await pick({ itemId: await idOf('Pulp Fiction'), isShown: true })).statusCode).toBe(400)
+    expect(await candidates('Heat')).toEqual([])
 
     expect((await setInHero(true)).statusCode).toBe(200)
-    expect(titlesOf(await hero())).toEqual(['Heat', "Don't Make Me Go"])
-    await pick({ itemId: heat, isShown: false })
+    expect(titlesOf(await hero())).toEqual(['Heat'])
+    await curate({ itemIds: [] })
   })
 
-  it('refuses a pick past the cap, and a title that is no movie or show here', async () => {
-    const [heat, pulp, matrix] = await Promise.all([
-      idOf('Heat'),
-      idOf('Pulp Fiction'),
-      idOf('The Matrix'),
-    ])
-    await pick({ itemId: heat, isShown: true })
-    await pick({ itemId: pulp, isShown: true })
-    expect((await pick({ itemId: matrix, isShown: true })).statusCode).toBe(409)
-    expect((await pick({ itemId: 987654, isShown: true })).statusCode).toBe(400)
-    await pick({ itemId: heat, isShown: false })
-    await pick({ itemId: pulp, isShown: false })
+  it('refuses a curation past the cap', async () => {
+    const ids = await Promise.all([idOf('Heat'), idOf('Pulp Fiction'), idOf('The Matrix')])
+    expect((await curate({ itemIds: ids })).statusCode).toBe(409)
+    expect((await curation()).isCurated).toBe(false)
   })
+
+  it('finds titles to add by name, in the libraries the hero draws on alone', async () => {
+    expect(titlesOf(await candidates('matrix'))).toEqual(['The Matrix'])
+    expect(await candidates('vault')).toEqual([])
+    expect(await candidates('')).toEqual([])
+  })
+
   describe('a locked library', () => {
     const unlockCookie = async (): Promise<string> =>
       cookieSet(

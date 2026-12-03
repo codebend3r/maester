@@ -158,6 +158,9 @@ const StreamsPage = lazyPage(() =>
 const BugReportsPage = lazyPage(() =>
   import('@/pages/BugReportsPage/BugReportsPage').then((page) => page.BugReportsPage),
 )
+const CuratePage = lazyPage(() =>
+  import('@/pages/CuratePage/CuratePage').then((page) => page.CuratePage),
+)
 const loadSettingsPage = () =>
   import('@/pages/SettingsPage/SettingsPage').then((page) => page.SettingsPage)
 const SettingsPage = lazyPage(loadSettingsPage)
@@ -292,6 +295,7 @@ export const AppRoutes = () => {
                 <Route path={APP_PATHS.everyonesHistory} element={<EveryonesHistoryPage />} />
                 <Route path={APP_PATHS.streams} element={<StreamsPage />} />
                 <Route path={APP_PATHS.reports} element={<BugReportsPage />} />
+                <Route path={APP_PATHS.curate} element={<CuratePage />} />
                 <Route path={APP_PATHS.notifications} element={<NotificationsPage />} />
                 <Route path={APP_PATHS.settings} element={<SettingsPage />} />
                 <Route path={APP_PATHS.admin} element={<AdminPage />} />

@@ -9,7 +9,7 @@ import {
   codecLabel,
   watchLink,
 } from '@raven/core'
-import { type Featured } from '@/pages/HomePage/featured'
+import { FEATURED_SHAPES, type Featured } from '@/pages/HomePage/featured'
 import { HERO_MS, HomeHero, WASH_SIZES, titleSize } from '@/pages/HomePage/HomeHero'
 import { matchedMovie } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
@@ -17,6 +17,7 @@ import { renderWithProviders } from '@/test/render'
 const arrival = (id: number): Featured => ({
   key: `media:${id}`,
   poster: `/poster-${id}.jpg`,
+  shape: FEATURED_SHAPES.poster,
   backdrop: `/backdrop-${id}.jpg`,
   backdropSrcSet: null,
   eyebrow: 'Featured in Films',

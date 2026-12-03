@@ -3,8 +3,8 @@ import { ROUTES } from '@/routes'
 import {
   type AlbumShelf,
   type Hero,
-  type HeroPickChange,
-  type HeroPicks,
+  type HeroCuration,
+  type HeroCurationChange,
   type Home,
   type HomeSearch,
   type ItemSummary,
@@ -51,12 +51,16 @@ export const homeCalls = ({ ask }: Transport) => ({
   getHomeAlbums: (query: ShelfOrderQuery = {}): Promise<AlbumShelf[]> =>
     ask({ route: ROUTES.getHomeAlbums, query: shelfOrderQueryOf(query) }),
 
-  // The movies and shows the admin picked for the hero, and how many it holds at most.
-  getHeroPicks: (): Promise<HeroPicks> => ask({ route: ROUTES.getHeroPicks }),
+  // The hero's lineup as the admin edits it: the curation, else the default lineup.
+  getHeroCuration: (): Promise<HeroCuration> => ask({ route: ROUTES.getHeroCuration }),
 
-  // Adds a movie or show to the hero, or takes it out; answers with the picks as they stand after.
-  setHeroPick: ({ itemId, isShown }: HeroPickChange): Promise<HeroPicks> =>
-    ask({ route: ROUTES.setHeroPick, body: { itemId, isShown } satisfies HeroPickChange }),
+  // Replaces the curation with `picks`, in order; none goes back to the default lineup.
+  setHeroCuration: ({ picks }: HeroCurationChange): Promise<HeroCuration> =>
+    ask({ route: ROUTES.setHeroCuration, body: { picks } satisfies HeroCurationChange }),
+
+  // The movies, shows and albums `query` finds that the hero can lay out, for the admin to add.
+  searchHeroCandidates: (query: string): Promise<Hero> =>
+    ask({ route: ROUTES.searchHeroCandidates, query: { [HOME_SEARCH_PARAM]: query.trim() } }),
 
   // The movies, shows and documentaries TMDB says are still to come, the most popular first.
   getUpcoming: (): Promise<Upcoming> => ask({ route: ROUTES.getUpcoming }),

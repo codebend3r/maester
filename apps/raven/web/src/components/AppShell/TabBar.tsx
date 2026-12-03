@@ -19,6 +19,7 @@ const HISTORY_TAB = {
 
 const MANAGE_TABS = [
   NAV_PLACES.admin,
+  NAV_PLACES.curate,
   NAV_PLACES.streams,
   { ...NAV_PLACES.reports, label: APP_SHELL_COPY.reports },
 ] as const satisfies readonly TabTarget[]

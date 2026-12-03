@@ -31,7 +31,7 @@ import {
 import { BUTTON_TONES, Button, FactParts } from '@raven/ui'
 import { type ReactNode, useId, useState } from 'react'
 import { BackButton, HOME } from '@/components/BackButton/BackButton'
-import { ForManagers } from '@/components/ManagersOnly/ManagersOnly'
+import { ForManagers } from '@/components/NotAuthorized/NotAuthorized'
 import { ResumeBar } from '@/components/ResumeBar/ResumeBar'
 import { Bone, Loading } from '@/components/Skeleton/Skeleton'
 import { STREAMS_COPY, STREAMS_MODE_COPY } from '@/pages/StreamsPage/copy'
@@ -530,11 +530,7 @@ const StreamsList = () => {
  * otherwise. The list is read every couple of seconds.
  */
 export const StreamsPage = () => (
-  <ForManagers
-    name={STREAMS_COPY.managersOnlyName}
-    forAdmin={STREAMS_COPY.forAdmin}
-    forOwner={STREAMS_COPY.forOwner}
-  >
+  <ForManagers>
     <StreamsList />
   </ForManagers>
 )

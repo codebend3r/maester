@@ -8,8 +8,8 @@ import {
   type Duplicate,
   type Duplicates,
   HOME_SHELF_TYPES,
-  type HeroPickChange,
-  type HeroPicks,
+  type Hero,
+  type HeroCuration,
   ITEM_TYPES,
   type HistoryEntry,
   type Home,
@@ -653,17 +653,14 @@ export const playlistDeleteEdits = ({ id }: PlaylistDeleteEditsProps): Edit[] =>
   }),
 ]
 
-// A title put in home's hero or taken out: the admin's picks. The hero itself follows once read again.
-export const heroPickEdits = ({ itemId, isShown }: HeroPickChange): Edit[] => [
-  editKey<HeroPicks>({
-    queryKey: queryKeys.heroPicks,
-    update: (picks) => {
-      if (picks.itemIds.includes(itemId) === isShown) return picks
-      const itemIds = isShown
-        ? [...picks.itemIds, itemId]
-        : picks.itemIds.filter((id) => id !== itemId)
-      return { ...picks, itemIds }
-    },
+// The hero's lineup as the admin changed it on Curate: the entries in their new order, none for the newest releases.
+export type HeroLineupChange = { entries: Hero }
+
+// The admin's lineup changed: shown at once, curated while it holds any title. The hero follows once read again.
+export const heroCurationEdits = ({ entries }: HeroLineupChange): Edit[] => [
+  editKey<HeroCuration>({
+    queryKey: queryKeys.heroCuration,
+    update: (curation) => ({ ...curation, isCurated: entries.length > 0, entries }),
   }),
 ]
 

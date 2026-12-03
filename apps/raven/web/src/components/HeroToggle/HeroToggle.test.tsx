@@ -2,19 +2,35 @@ import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import { QueryClient } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
-import type { HeroPicks } from '@raven/core'
+import { HERO_PICK_KINDS, type HeroCuration } from '@raven/core'
 import { HeroToggle } from '@/components/HeroToggle/HeroToggle'
 import { api } from '@/lib/api'
+import { heroMovie } from '@/test/fixtures'
 import { held } from '@/test/held'
 import { renderWithProviders } from '@/test/render'
 
+type CurationOfProps = { itemIds: readonly number[]; isCurated?: boolean; limit?: number }
+
+const curationOf = ({
+  itemIds,
+  isCurated = itemIds.length > 0,
+  limit = 10,
+}: CurationOfProps): HeroCuration => ({
+  isCurated,
+  entries: itemIds.map((itemId) => heroMovie({ itemId })),
+  limit,
+})
+
+const picksOf = (itemIds: readonly number[]) =>
+  itemIds.map((id) => ({ kind: HERO_PICK_KINDS.item, id }))
+
 describe('HeroToggle', () => {
-  const spies = { picks: spyOn(api, 'getHeroPicks'), set: spyOn(api, 'setHeroPick') }
+  const spies = { read: spyOn(api, 'getHeroCuration'), set: spyOn(api, 'setHeroCuration') }
 
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
-  const open = (picks: HeroPicks) => {
-    spies.picks.mockImplementation(async () => picks)
+  const open = (curation: HeroCuration) => {
+    spies.read.mockImplementation(async () => curation)
     renderWithProviders({ ui: <HeroToggle itemId={7} />, client })
   }
 
@@ -27,54 +43,65 @@ describe('HeroToggle', () => {
   afterEach(() => {
     cleanup()
     client.clear()
-    spies.picks.mockReset()
+    spies.read.mockReset()
     spies.set.mockReset()
   })
 
-  it('shows nothing until the picks are read', () => {
-    spies.picks.mockImplementation(() => held<HeroPicks>().promise)
+  it('shows nothing until the curation is read', () => {
+    spies.read.mockImplementation(() => held<HeroCuration>().promise)
     renderWithProviders({ ui: <HeroToggle itemId={7} /> })
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('adds a title that is not in the hero, and says so once it is', async () => {
-    spies.set.mockImplementation(async () => ({ itemIds: [7], limit: 10 }))
-    open({ itemIds: [], limit: 10 })
+  it('adds a title to the end of the lineup, and says so once it is in', async () => {
+    spies.set.mockImplementation(async () => curationOf({ itemIds: [3, 7] }))
+    open(curationOf({ itemIds: [3] }))
     const button = await screen.findByRole('button', { name: 'Add to hero' })
     expect(button).toHaveAttribute('aria-pressed', 'false')
-    spies.picks.mockImplementation(async () => ({ itemIds: [7], limit: 10 }))
+    spies.read.mockImplementation(async () => curationOf({ itemIds: [3, 7] }))
     await userEvent.click(button)
-    expect(spies.set).toHaveBeenCalledWith({ itemId: 7, isShown: true })
+    expect(spies.set).toHaveBeenCalledWith({ picks: picksOf([3, 7]) })
     expect(await screen.findByRole('button', { name: 'In hero' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
+    await untilRefetched()
   })
 
-  it('takes a title out of the hero', async () => {
-    spies.set.mockImplementation(async () => ({ itemIds: [], limit: 10 }))
-    open({ itemIds: [3, 7], limit: 10 })
+  it('starts a lineup of its own when the newest releases stand in for one', async () => {
+    spies.set.mockImplementation(async () => curationOf({ itemIds: [7] }))
+    open(curationOf({ itemIds: [1, 2], isCurated: false }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Add to hero' }))
+    expect(spies.set).toHaveBeenCalledWith({ picks: picksOf([7]) })
+    await untilRefetched()
+  })
+
+  it('takes a title out of the lineup', async () => {
+    spies.set.mockImplementation(async () => curationOf({ itemIds: [3] }))
+    open(curationOf({ itemIds: [3, 7] }))
     await userEvent.click(await screen.findByRole('button', { name: 'In hero' }))
-    await waitFor(() => expect(spies.set).toHaveBeenCalledWith({ itemId: 7, isShown: false }))
+    await waitFor(() => expect(spies.set).toHaveBeenCalledWith({ picks: picksOf([3]) }))
+    await untilRefetched()
   })
 
   it('shows the title in the hero before the server answers', async () => {
-    const answer = held<HeroPicks>()
+    const answer = held<HeroCuration>()
     spies.set.mockImplementation(() => answer.promise)
-    open({ itemIds: [], limit: 10 })
+    open(curationOf({ itemIds: [] }))
     await userEvent.click(await screen.findByRole('button', { name: 'Add to hero' }))
     expect(await screen.findByRole('button', { name: 'In hero' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
-    await act(async () => answer.answer({ itemIds: [7], limit: 10 }))
+    spies.read.mockImplementation(async () => curationOf({ itemIds: [7] }))
+    await act(async () => answer.answer(curationOf({ itemIds: [7] })))
     await untilRefetched()
   })
 
   it('puts the switch back when the server refuses', async () => {
-    const answer = held<HeroPicks>()
+    const answer = held<HeroCuration>()
     spies.set.mockImplementation(() => answer.promise)
-    open({ itemIds: [], limit: 10 })
+    open(curationOf({ itemIds: [] }))
     await userEvent.click(await screen.findByRole('button', { name: 'Add to hero' }))
     await screen.findByRole('button', { name: 'In hero' })
     await act(async () => answer.refuse(new Error('Hero is full')))
@@ -85,11 +112,11 @@ describe('HeroToggle', () => {
     await untilRefetched()
   })
 
-  it('holds a title back while the hero is full, but still lets one in it come out', async () => {
-    open({ itemIds: [1, 2], limit: 2 })
+  it('holds a title back while the lineup is full, but still lets one in it come out', async () => {
+    open(curationOf({ itemIds: [1, 2], limit: 2 }))
     expect(await screen.findByRole('button', { name: 'Add to hero' })).toBeDisabled()
     cleanup()
-    open({ itemIds: [7, 2], limit: 2 })
+    open(curationOf({ itemIds: [7, 2], limit: 2 }))
     expect(await screen.findByRole('button', { name: 'In hero' })).toBeEnabled()
   })
 })
