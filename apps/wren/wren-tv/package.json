@@ -1,6 +1,6 @@
 {
   "name": "@wren/tv",
-  "version": "0.10.5",
+  "version": "0.10.6",
   "private": true,
   "description": "Wren, raven's music app, on Apple TV and Android TV",
   "main": "index.ts",
