@@ -1,0 +1,25 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, var(--measure));
+  grid-template-areas:
+    'title'
+    'body'
+    'home';
+  gap: var(--space-4);
+  justify-items: start;
+  padding-block: var(--space-6);
+  color: var(--color-lichen);
+}
+
+.title {
+  grid-area: title;
+  color: var(--color-bark);
+}
+
+.body {
+  grid-area: body;
+}
+
+.home {
+  grid-area: home;
+}

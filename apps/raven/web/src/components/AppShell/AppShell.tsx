@@ -146,6 +146,7 @@ const PINNED_LIBRARIES = {
 // What only whoever may manage sees, under Libraries.
 const MANAGE_PLACES = [
   NAV_PLACES.admin,
+  NAV_PLACES.curate,
   NAV_PLACES.streams,
   NAV_PLACES.reports,
   NAV_PLACES.everyonesHistory,

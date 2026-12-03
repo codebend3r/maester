@@ -1,5 +1,6 @@
 import {
-  HOME_SHELF_TYPES,
+  type AlbumSummary,
+  HERO_TYPES,
   type Hero,
   type HeroEntry,
   ITEM_IMAGE_KINDS,
@@ -14,6 +15,7 @@ import {
 } from '@raven/core'
 
 import {
+  CARD_SHAPES,
   CARD_SUBJECTS,
   type CardSubject,
   type Picture,
@@ -25,9 +27,13 @@ import {
 import { HOME_HERO_COPY } from '@/queries/copy'
 import { ROUTE_TARGETS, type RouteTarget, itemTarget } from '@/routes'
 
+// A slide's picture: a film's or show's poster, or an album's square cover.
+export type HeroShape = typeof CARD_SHAPES.poster | typeof CARD_SHAPES.square
+
 // One of the titles Home's hero takes turns with, as the web's `Featured`.
 export type HeroSlide = {
   key: string
+  shape: HeroShape
   // Where it is: "Featured in Movies".
   eyebrow: string
   title: string
@@ -78,6 +84,7 @@ const fromMedia = ({ media, line, library, ...pictures }: FromMediaProps): HeroS
   return [
     {
       key: `media:${media.id}`,
+      shape: CARD_SHAPES.poster,
       ...artwork,
       eyebrow: HOME_HERO_COPY.featuredIn(library.name),
       title,
@@ -99,6 +106,7 @@ const fromShow = ({ entry, line, library, ...pictures }: FromShowProps): HeroSli
   return [
     {
       key: `show:${show.id}`,
+      shape: CARD_SHAPES.poster,
       ...artwork,
       eyebrow: HOME_HERO_COPY.featuredIn(library.name),
       title: show.title,
@@ -114,16 +122,48 @@ const fromShow = ({ entry, line, library, ...pictures }: FromShowProps): HeroSli
   ]
 }
 
+type FromAlbumProps = Pictures & { album: AlbumSummary; line: string | null; library: Library }
+
+// An album: its cover stands in the fan and washes the hero, and its line is its artists.
+const fromAlbum = ({ album, line, library, api, headersFor }: FromAlbumProps): HeroSlide[] => {
+  const cover = pictureAt({
+    uri: api.albumCoverUrl({ albumId: album.id, coverVersion: album.coverVersion }),
+    headersFor,
+  })
+  if (cover === null) return []
+  return [
+    {
+      key: `album:${album.id}`,
+      shape: CARD_SHAPES.square,
+      poster: cover,
+      backdrop: cover,
+      eyebrow: HOME_HERO_COPY.featuredIn(library.name),
+      title: album.title,
+      facts: [
+        album.year === null ? null : String(album.year),
+        plural({ n: album.trackCount, ...HOME_HERO_COPY.tracks }),
+        formatRuntime(album.duration),
+      ].filter(isFact),
+      line,
+      play: null,
+      details: { kind: ROUTE_TARGETS.album, albumId: album.id },
+      subject: { kind: CARD_SUBJECTS.album, albumId: album.id, isOnAlbum: false },
+    },
+  ]
+}
+
 type SlideFromProps = Pictures & { entry: HeroEntry; libraries: readonly Library[] }
 
 const slideFrom = ({ entry, libraries, ...pictures }: SlideFromProps): HeroSlide[] => {
   const library = libraries.find(({ id }) => id === entry.libraryId)
   if (library === undefined) return []
   switch (entry.type) {
-    case HOME_SHELF_TYPES.shows:
+    case HERO_TYPES.shows:
       return fromShow({ entry: entry.entry, line: entry.line, library, ...pictures })
-    case HOME_SHELF_TYPES.media:
+    case HERO_TYPES.media:
       return fromMedia({ media: entry.media, line: entry.line, library, ...pictures })
+    case HERO_TYPES.albums:
+      return fromAlbum({ album: entry.album, line: entry.line, library, ...pictures })
     default: {
       const unknown: never = entry
       return unknown

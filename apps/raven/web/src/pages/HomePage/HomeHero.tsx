@@ -8,7 +8,7 @@ import {
 } from '@raven/ui'
 import { Fragment, type KeyboardEvent, type TouchEvent, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Featured } from '@/pages/HomePage/featured'
+import { FEATURED_SHAPES, type Featured, type FeaturedShape } from '@/pages/HomePage/featured'
 import { HOME_COPY } from '@/pages/HomePage/copy'
 import styles from '@/pages/HomePage/HomeHero.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
@@ -52,6 +52,12 @@ const FAN = {
   [FAN_PLACES.previous]: styles.previous,
   [FAN_PLACES.away]: styles.away,
 } as const satisfies Record<FanPlace, string | undefined>
+
+// The class each picture's shape adds to a poster's: none for a poster, square for an album's cover.
+const SHAPES = {
+  [FEATURED_SHAPES.poster]: undefined,
+  [FEATURED_SHAPES.square]: styles.square,
+} as const satisfies Record<FeaturedShape, string | undefined>
 
 // How far past the front a poster is still fetched: the next, and the one after it.
 const FAN_LOADED = 2
@@ -322,10 +328,14 @@ export const HomeHero = ({ featured }: HomeHeroProps) => {
             .map((entry, index) => ({ entry, offset: (index - at + count) % count }))
             // Only the posters in view, and the one the next turn brings in, are fetched.
             .filter(({ offset }) => offset <= FAN_LOADED || offset === count - 1)
-            .map(({ entry: { key, poster }, offset }) => (
+            .map(({ entry: { key, poster, shape }, offset }) => (
               <img
                 key={key}
-                className={classNames([styles.poster, FAN[fanPlace({ offset, count })]])}
+                className={classNames([
+                  styles.poster,
+                  SHAPES[shape],
+                  FAN[fanPlace({ offset, count })],
+                ])}
                 src={poster}
                 alt=""
                 decoding="async"

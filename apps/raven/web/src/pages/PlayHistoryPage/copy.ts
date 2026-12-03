@@ -53,7 +53,6 @@ export const PLAY_HISTORY_COPY = {
   everyoneTitle: 'Everyone’s history',
   intro: 'Everything you played, newest first: every video and every track, however briefly.',
   everyoneIntro: 'Everything every account played, newest first.',
-  managersOnlyFor: 'see what everyone played',
   seeEveryone: 'See everyone’s history',
   show: 'Show',
   shows: {

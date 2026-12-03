@@ -1,15 +1,16 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { HeroPickChange, HeroPicks } from '@raven/core'
-import { Button, useToasts } from '@raven/ui'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  afterHeroPicked,
-  heroPickEdits,
-  mutationKeys,
-  useOptimisticMutation,
-} from '@raven/ui/headless'
+  HERO_PICK_KINDS,
+  type HeroCuration,
+  type HeroPick,
+  heroPicksOf,
+  isSamePick,
+} from '@raven/core'
+import { Button, useToasts } from '@raven/ui'
+import { afterHeroCurated, mutationKeys } from '@raven/ui/headless'
 import { HERO_TOGGLE_COPY } from '@/components/HeroToggle/copy'
 import { api } from '@/lib/api'
-import { heroPicksQuery } from '@/lib/queries'
+import { heroCurationQuery } from '@/lib/queries'
 
 type HeroTitleProps = { isFull: boolean; isShown: boolean; limit: number }
 
@@ -20,32 +21,34 @@ const heroTitle = ({ isFull, isShown, limit }: HeroTitleProps): string => {
   return HERO_TOGGLE_COPY.putIn
 }
 
-type HeroSwitchProps = { itemId: number; picks: HeroPicks }
+type HeroSwitchProps = { itemId: number; curation: HeroCuration }
 
-const HeroSwitch = ({ itemId, picks }: HeroSwitchProps) => {
+const HeroSwitch = ({ itemId, curation }: HeroSwitchProps) => {
   const queryClient = useQueryClient()
   const showNotice = useToasts((state) => state.show)
-  // It shows at once and goes back if the server refuses, which a toast says.
-  const update = useOptimisticMutation({
-    mutationKey: mutationKeys.heroPick,
-    mutationFn: (pick: HeroPickChange) => api.setHeroPick(pick),
-    edits: heroPickEdits,
-    settle: () => afterHeroPicked(queryClient),
+  const update = useMutation({
+    mutationKey: mutationKeys.heroCuration,
+    mutationFn: (picks: HeroPick[]) => api.setHeroCuration({ picks }),
+    onError: (error) => showNotice(error.message),
+    onSettled: () => afterHeroCurated(queryClient),
   })
-  const isShown = picks.itemIds.includes(itemId)
-  const isFull = !isShown && picks.itemIds.length >= picks.limit
+  const pick: HeroPick = { kind: HERO_PICK_KINDS.item, id: itemId }
+  // Only the admin's own lineup counts: the newest releases standing in for one are nobody's picks.
+  const picks = curation.isCurated ? heroPicksOf(curation.entries) : []
+  const isIn = (list: readonly HeroPick[]) => list.some((each) => isSamePick({ a: each, b: pick }))
+  // While the server answers the switch shows what it asked for, and goes back if refused.
+  const isShown = update.isPending ? isIn(update.variables) : isIn(picks)
+  const isFull = !isShown && picks.length >= curation.limit
+  const next = isShown
+    ? picks.filter((each) => !isSamePick({ a: each, b: pick }))
+    : [...picks, pick]
   return (
     <Button
       icon="pin"
       aria-pressed={isShown}
-      disabled={isFull}
-      title={heroTitle({ isFull, isShown, limit: picks.limit })}
-      onClick={() =>
-        update.attempt({
-          variables: { itemId, isShown: !isShown },
-          onRefused: (error) => showNotice(error.message),
-        })
-      }
+      disabled={isFull || update.isPending}
+      title={heroTitle({ isFull, isShown, limit: curation.limit })}
+      onClick={() => update.mutate(next)}
     >
       {isShown ? HERO_TOGGLE_COPY.inHero : HERO_TOGGLE_COPY.addToHero}
     </Button>
@@ -55,11 +58,12 @@ const HeroSwitch = ({ itemId, picks }: HeroSwitchProps) => {
 type HeroToggleProps = { itemId: number }
 
 /**
- * The admin's switch for one movie or show: whether home's hero shows it.
- * Mount it inside `AdminOnly`, so only a manager asks for the picks. It waits
- * for the picks, and a title not yet in is held back while the hero is full.
+ * The admin's switch for one movie or show: whether home's hero shows it,
+ * kept as the last title of the admin's lineup on Curate. Mount it inside
+ * `AdminOnly`, so only a manager asks for the curation. It waits for the
+ * curation, and a title not yet in is held back while the lineup is full.
  */
 export const HeroToggle = ({ itemId }: HeroToggleProps) => {
-  const picks = useQuery(heroPicksQuery)
-  return picks.data !== undefined && <HeroSwitch itemId={itemId} picks={picks.data} />
+  const curation = useQuery(heroCurationQuery)
+  return curation.data !== undefined && <HeroSwitch itemId={itemId} curation={curation.data} />
 }

@@ -1,6 +1,7 @@
 import {
+  type AlbumSummary,
   type AppPath,
-  HOME_SHELF_TYPES,
+  HERO_TYPES,
   type Hero,
   type HeroEntry,
   type ItemSummary,
@@ -17,15 +18,29 @@ import {
   watchLink,
   ITEM_IMAGE_KINDS,
   showPath,
+  albumPath,
 } from '@raven/core'
 import { api } from '@/lib/api'
 import { HOME_COPY } from '@/pages/HomePage/copy'
 import { COMMON_COPY } from '@/lib/copy'
 
+// The shape of the picture a title shows in the fan: a film's or a show's poster, or an album's cover.
+export const FEATURED_SHAPES = { poster: 'poster', square: 'square' } as const
+
+export type FeaturedShape = (typeof FEATURED_SHAPES)[keyof typeof FEATURED_SHAPES]
+
+// The shape each kind of hero title shows: films and shows a poster, albums their square cover.
+export const HERO_SHAPES = {
+  [HERO_TYPES.shows]: FEATURED_SHAPES.poster,
+  [HERO_TYPES.media]: FEATURED_SHAPES.poster,
+  [HERO_TYPES.albums]: FEATURED_SHAPES.square,
+} as const satisfies Record<HeroEntry['type'], FeaturedShape>
+
 // One of the titles home's hero shows: what it says, its pictures, and where its buttons go.
 export type Featured = {
   key: string
   poster: string
+  shape: FeaturedShape
   backdrop: string
   // The backdrop's narrower copies from the image CDN, or null where there is none.
   backdropSrcSet: string | null
@@ -86,6 +101,7 @@ const fromMedia = ({ media, line, library }: FromMediaProps): Featured[] => {
     {
       key: `media:${media.id}`,
       ...artwork,
+      shape: HERO_SHAPES[HERO_TYPES.media],
       eyebrow: HOME_COPY.featuredIn(library.name),
       title,
       facts: [date, formatRuntime(media.duration)].filter(isFact),
@@ -111,6 +127,7 @@ const fromShow = ({ entry, line, library }: FromShowProps): Featured[] => {
     {
       key: `show:${show.id}`,
       ...artwork,
+      shape: HERO_SHAPES[HERO_TYPES.shows],
       eyebrow: HOME_COPY.featuredIn(library.name),
       title: show.title,
       facts: [
@@ -125,6 +142,38 @@ const fromShow = ({ entry, line, library }: FromShowProps): Featured[] => {
   ]
 }
 
+type FromAlbumProps = {
+  album: AlbumSummary
+  line: string | null
+  library: Library
+}
+
+// An album's slide: its cover in the fan and washing the ground, its artists as the line, Details to its page.
+const fromAlbum = ({ album, line, library }: FromAlbumProps): Featured[] => {
+  const cover = api.albumCoverUrl({ albumId: album.id, coverVersion: album.coverVersion })
+  if (!cover) return []
+  return [
+    {
+      key: `album:${album.id}`,
+      poster: cover,
+      shape: HERO_SHAPES[HERO_TYPES.albums],
+      backdrop: cover,
+      backdropSrcSet: null,
+      eyebrow: HOME_COPY.featuredIn(library.name),
+      title: album.title,
+      facts: [
+        album.year === null ? null : String(album.year),
+        COMMON_COPY.tracks(album.trackCount),
+        formatRuntime(album.duration),
+      ].filter(isFact),
+      picture: [],
+      line,
+      play: null,
+      details: albumPath(album.id),
+    },
+  ]
+}
+
 type FeaturedFromProps = {
   entry: HeroEntry
   libraries: readonly Library[]
@@ -135,10 +184,12 @@ const featuredFrom = ({ entry, libraries }: FeaturedFromProps): Featured[] => {
   const library = libraries.find(({ id }) => id === entry.libraryId)
   if (!library) return []
   switch (entry.type) {
-    case HOME_SHELF_TYPES.shows:
+    case HERO_TYPES.shows:
       return fromShow({ entry: entry.entry, line: entry.line, library })
-    case HOME_SHELF_TYPES.media:
+    case HERO_TYPES.media:
       return fromMedia({ media: entry.media, line: entry.line, library })
+    case HERO_TYPES.albums:
+      return fromAlbum({ album: entry.album, line: entry.line, library })
     default: {
       const unknown: never = entry
       return unknown
@@ -153,7 +204,7 @@ type FeaturedOfProps = {
 
 /**
  * What home's hero takes turns with, as the server chose and ordered it: the
- * admin's picks, else each pinned library's newest release. The server holds
+ * admin's curation, else each pinned library's newest release. The server holds
  * it to `HERO_COUNT`; this only gives each title its pictures' addresses and
  * its buttons.
  */

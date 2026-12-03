@@ -19,6 +19,7 @@ import { Loading, SkeletonCards } from '@/components/Skeleton/Skeleton'
 import { Tabs } from '@/components/Tabs/Tabs'
 import { TmdbCredit } from '@/components/TmdbCredit/TmdbCredit'
 import { useCanManage } from '@/lib/management'
+import { NotAuthorized } from '@/components/NotAuthorized/NotAuthorized'
 import { everyonesRequestsQuery, requestsQuery, upcomingQuery } from '@/lib/queries'
 import styles from '@/pages/ComingSoonPage/ComingSoonPage.module.scss'
 import { COMING_SOON_COPY } from '@/pages/ComingSoonPage/copy'
@@ -123,15 +124,13 @@ const UpcomingShelves = () => {
   )
 }
 
-const NotManaging = () => <p className={styles.message}>{COMING_SOON_COPY.everyone.managersOnly}</p>
-
 const MANAGE_STATES = { managing: 'managing', refused: 'refused' } as const
 
 type ManageState = (typeof MANAGE_STATES)[keyof typeof MANAGE_STATES]
 
 const EVERYONE_VIEWS = {
   [MANAGE_STATES.managing]: EveryonesRequests,
-  [MANAGE_STATES.refused]: NotManaging,
+  [MANAGE_STATES.refused]: NotAuthorized,
 } as const satisfies Record<ManageState, ComponentType>
 
 // The All requests tab to whoever manages raven; anyone else who opens its address is told whose it is, and the server is asked nothing.

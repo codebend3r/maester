@@ -224,9 +224,11 @@ describe('EveryonesHistoryPage', () => {
     )
   })
 
-  it('asks nothing of the server for a member, and says the page is the owner’s', async () => {
+  it('asks nothing of the server for a member, and says they are not authorized', async () => {
     renderWithProviders({ ui: <EveryonesHistoryPage />, account: fakeAccount(), adminLock: null })
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/owner/i)
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      "You're not authorized to see this page",
+    )
     expect(spies.everyone).not.toHaveBeenCalled()
   })
 })

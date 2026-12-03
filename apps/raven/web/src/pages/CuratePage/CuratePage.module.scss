@@ -1,0 +1,177 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'header'
+    'search'
+    'lineup'
+    'preview';
+  gap: var(--space-6);
+}
+
+.header {
+  grid-area: header;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.back {
+  justify-self: start;
+}
+
+.heading {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.intro,
+.status,
+.note,
+.detail {
+  color: var(--color-lichen);
+}
+
+.status {
+  font-variant-numeric: tabular-nums;
+}
+
+.search {
+  grid-area: search;
+  display: grid;
+  grid-template-columns: minmax(0, var(--measure-form-wide));
+  gap: var(--space-3);
+}
+
+.subheading {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: 400;
+  color: var(--color-bark);
+}
+
+.field {
+  width: 100%;
+}
+
+.lineup {
+  grid-area: lineup;
+  display: grid;
+  grid-template-columns: minmax(0, var(--measure-form-wide));
+  gap: var(--space-3);
+}
+
+.preview {
+  grid-area: preview;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.rows {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+// A search's find: its picture, its words, and Showcase.
+.candidate {
+  display: grid;
+  grid-template-columns: var(--space-7) minmax(0, 1fr) auto;
+  grid-template-areas: 'thumb words action';
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2);
+  border: 1px solid var(--color-line-faint);
+  border-radius: var(--radius-xl);
+  background: var(--color-canopy);
+}
+
+// A title of the lineup: its place, its picture, its words, and the buttons that move or remove it.
+.item {
+  display: grid;
+  grid-template-columns: var(--space-4) var(--space-7) minmax(0, 1fr) auto;
+  grid-template-areas: 'place thumb words moves';
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2);
+  border: 1px solid var(--color-line-faint);
+  border-radius: var(--radius-xl);
+  background: var(--color-canopy);
+}
+
+.place {
+  grid-area: place;
+  justify-self: center;
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-lichen);
+}
+
+.thumb {
+  grid-area: thumb;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  background: var(--color-canopy-hi);
+}
+
+.square {
+  aspect-ratio: 1 / 1;
+}
+
+.words {
+  grid-area: words;
+  display: grid;
+  gap: var(--space-0);
+  min-width: 0;
+}
+
+.rowTitle {
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--color-bark);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  font-size: var(--font-size-sm);
+}
+
+.rowAction {
+  grid-area: action;
+}
+
+.moves {
+  grid-area: moves;
+  display: grid;
+  grid-auto-flow: column;
+  gap: var(--space-0);
+}
+
+@media (max-width: 30rem) {
+  .candidate {
+    grid-template-columns: var(--space-6) minmax(0, 1fr);
+    grid-template-areas:
+      'thumb words'
+      'action action';
+  }
+
+  .rowAction {
+    justify-self: end;
+  }
+
+  .item {
+    grid-template-columns: var(--space-3) var(--space-6) minmax(0, 1fr);
+    grid-template-areas:
+      'place thumb words'
+      'moves moves moves';
+  }
+
+  .moves {
+    justify-self: end;
+  }
+}

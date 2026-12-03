@@ -200,6 +200,8 @@ describe('upgrading cached anime release dates', () => {
     db.exec('DROP TABLE album_diagnoses')
     db.exec('ALTER TABLE bug_reports DROP COLUMN archived_at')
     db.exec('ALTER TABLE bug_reports DROP COLUMN deleted_at')
+    db.exec('DROP TABLE hero_curation')
+    db.exec('CREATE TABLE hero_picks (item_id INTEGER PRIMARY KEY, picked_at TEXT NOT NULL)')
     db.pragma('user_version = 50')
     tmdb.state.down = true
     await server.restart()

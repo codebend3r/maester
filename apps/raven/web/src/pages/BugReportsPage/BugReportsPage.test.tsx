@@ -187,15 +187,14 @@ describe('BugReportsPage', () => {
     expect(screen.getByText(/"userAgent": "Mozilla\/5\.0 \(iPhone\)/)).toBeVisible()
   })
 
-  it('asks for nothing and points to Admin while the admin lock is on', () => {
+  it('asks for nothing and says the page is not for this viewer while the admin lock is on', () => {
     renderWithProviders({
       ui: <BugReportsPage />,
       adminLock: { state: ADMIN_LOCK_STATES.on, available: true },
     })
     expect(
-      screen.getByRole('heading', { name: 'Bug reports are for the admin' }),
+      screen.getByRole('heading', { name: "You're not authorized to see this page" }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin')
     expect(spies.list).not.toHaveBeenCalled()
   })
 
@@ -209,10 +208,10 @@ describe('BugReportsPage', () => {
     expect(await screen.findByRole('heading', { name: 'Busboys (2026)' })).toBeInTheDocument()
   })
 
-  it('says reports are for the owner to a member, and asks for nothing', () => {
+  it('tells a member they are not authorized, and asks for nothing', () => {
     renderWithProviders({ ui: <BugReportsPage />, account: fakeAccount(), adminLock: null })
     expect(
-      screen.getByRole('heading', { name: 'Bug reports are for the owner' }),
+      screen.getByRole('heading', { name: "You're not authorized to see this page" }),
     ).toBeInTheDocument()
     expect(spies.list).not.toHaveBeenCalled()
   })

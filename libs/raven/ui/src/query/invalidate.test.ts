@@ -11,7 +11,7 @@ import {
   EDITED_PARTS,
   afterAiLookups,
   afterFavourites,
-  afterHeroPicked,
+  afterHeroCurated,
   afterItemEdited,
   afterLibraryDeleted,
   afterLibraryEvent,
@@ -242,14 +242,14 @@ describe('afterLibraryDeleted', () => {
   })
 })
 
-describe('afterHeroPicked', () => {
-  it("reads the hero and the admin's picks again, and the shelves under home's other keys not at all", async () => {
+describe('afterHeroCurated', () => {
+  it("reads the hero and the admin's curation again, and the shelves under home's other keys not at all", async () => {
     const shelves = ['home', 'shelves']
-    const client = holding([queryKeys.hero, queryKeys.heroPicks, queryKeys.favourites, shelves])
-    await afterHeroPicked(client)
+    const client = holding([queryKeys.hero, queryKeys.heroCuration, queryKeys.favourites, shelves])
+    await afterHeroCurated(client)
     const isStale = (key: QueryKey) => client.getQueryState(key)?.isInvalidated
     expect(isStale(queryKeys.hero)).toBe(true)
-    expect(isStale(queryKeys.heroPicks)).toBe(true)
+    expect(isStale(queryKeys.heroCuration)).toBe(true)
     expect(isStale(queryKeys.favourites)).toBe(false)
     expect(isStale(shelves)).toBe(false)
   })

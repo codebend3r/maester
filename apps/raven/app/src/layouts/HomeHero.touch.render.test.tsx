@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import { touchHero } from '@/layouts/HomeHero.touch'
-import { CARD_SUBJECTS } from '@/queries/cards'
+import { CARD_SHAPES, CARD_SUBJECTS } from '@/queries/cards'
 import type { HeroSlide } from '@/queries/heroSlides'
 import { ROUTE_TARGETS, type RouteTarget } from '@/routes'
 
@@ -18,6 +18,7 @@ const PLAY: RouteTarget = { kind: ROUTE_TARGETS.play, mediaId: 12, at: 0 }
 
 const FILM: HeroSlide = {
   key: 'media:12',
+  shape: CARD_SHAPES.poster,
   eyebrow: 'Featured in Films',
   title: 'Night Train',
   facts: ['2026', '1h 52m'],

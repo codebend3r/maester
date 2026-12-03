@@ -68,8 +68,5 @@ export const STREAMS_COPY = {
   downloads: 'downloads',
   nothingDownloading: 'Nothing is downloading right now',
   lookingForStreams: 'Looking for streams',
-  managersOnlyName: 'Streams',
-  forAdmin: 'see who is streaming and to stop a stream',
-  forOwner: 'see who is streaming and stop a stream',
   noAnswer: (reason: string) => `The server did not answer: ${reason}`,
 } as const

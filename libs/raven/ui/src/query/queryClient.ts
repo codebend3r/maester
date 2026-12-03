@@ -199,8 +199,10 @@ export const queryKeys = {
   releasedShelves: ['home', 'released'],
   // Each music library's newest album releases, under home's key like the albums shelves.
   releasedAlbums: ['home', 'albums', 'released'],
-  // The movies and shows the admin picked for the hero.
-  heroPicks: ['hero', 'picks'],
+  // The admin's lineup for the hero, or the newest releases it stands in for.
+  heroCuration: ['hero', 'curation'],
+  // The titles a search on Curate found to add to the hero.
+  heroCandidates: (query: string) => ['hero', 'candidates', query] as const,
   // What TMDB says is coming soon.
   upcoming: ['upcoming'],
   // One Coming soon shelf a page at a time, under Coming soon's key.
@@ -364,8 +366,8 @@ export const mutationKeys = {
   watched: ['watched'],
   // Any library's pin: they all show in the libraries list and on home.
   pin: ['pin'],
-  // Any title's place in the hero: they all show in the admin's picks.
-  heroPick: ['hero-pick'],
+  // Any change to the hero's lineup: the whole lineup is sent each time, so answers keep their order.
+  heroCuration: ['hero-curation'],
   // Any account's access: they all show in the owner's list of members.
   members: ['members'],
   // Any library's place in the hero: they all show in the libraries list and in the hero.

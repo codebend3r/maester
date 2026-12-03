@@ -11,7 +11,7 @@ import {
 import { BUTTON_TONES, Button } from '@raven/ui'
 import { type ComponentType, useId, useState } from 'react'
 import { BackButton, HOME } from '@/components/BackButton/BackButton'
-import { ForManagers } from '@/components/ManagersOnly/ManagersOnly'
+import { ForManagers } from '@/components/NotAuthorized/NotAuthorized'
 import { Bone, Loading } from '@/components/Skeleton/Skeleton'
 import { copyText } from '@/lib/clipboard'
 import { api } from '@/lib/api'
@@ -413,11 +413,7 @@ const ReportsList = () => {
  * viewer may manage, and says so otherwise.
  */
 export const BugReportsPage = () => (
-  <ForManagers
-    name={BUG_REPORTS_COPY.title}
-    forAdmin={BUG_REPORTS_COPY.managersOnlyFor}
-    forOwner={BUG_REPORTS_COPY.managersOnlyFor}
-  >
+  <ForManagers>
     <ReportsList />
   </ForManagers>
 )

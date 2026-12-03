@@ -3,6 +3,8 @@ import {
   STREAM_PURPOSES,
   type AiSuggestion,
   type BugReport,
+  HERO_TYPES,
+  type HeroEntry,
   type ItemDetails,
   type ItemSummary,
   type Library,
@@ -332,4 +334,29 @@ export const bugReport = (overrides: Partial<BugReport> = {}): BugReport => ({
   archivedAt: null,
   diagnostics: playbackDiagnostics(),
   ...overrides,
+})
+
+type HeroMovieProps = { itemId: number; title?: string; libraryId?: number; line?: string | null }
+
+// A movie as home's hero and Curate hold it: a file of item `itemId` with both pictures the hero needs.
+export const heroMovie = ({
+  itemId,
+  title = `Movie ${itemId}`,
+  libraryId = 2,
+  line = null,
+}: HeroMovieProps): HeroEntry => ({
+  libraryId,
+  type: HERO_TYPES.media,
+  line,
+  media: matchedMovie({
+    id: itemId + 1000,
+    libraryId,
+    title,
+    item: itemSummary({
+      id: itemId,
+      title,
+      posterVersion: `p${itemId}`,
+      backdropVersion: `b${itemId}`,
+    }),
+  }),
 })

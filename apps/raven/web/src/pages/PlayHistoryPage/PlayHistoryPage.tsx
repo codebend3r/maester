@@ -14,7 +14,7 @@ import { Button } from '@raven/ui'
 import { type ReactNode, useId } from 'react'
 import { Link } from 'react-router-dom'
 import { BackButton, HOME } from '@/components/BackButton/BackButton'
-import { ForManagers } from '@/components/ManagersOnly/ManagersOnly'
+import { ForManagers } from '@/components/NotAuthorized/NotAuthorized'
 import { PageTitle } from '@/components/PageTitle/PageTitle'
 import { Bone, Loading } from '@/components/Skeleton/Skeleton'
 import { useManagement } from '@/lib/management'
@@ -226,11 +226,7 @@ const EveryoneHistory = () => {
  * nothing is asked of the server, which refuses them anyway.
  */
 export const EveryonesHistoryPage = () => (
-  <ForManagers
-    name={PLAY_HISTORY_COPY.everyoneTitle}
-    forAdmin={PLAY_HISTORY_COPY.managersOnlyFor}
-    forOwner={PLAY_HISTORY_COPY.managersOnlyFor}
-  >
+  <ForManagers>
     <EveryoneHistory />
   </ForManagers>
 )
