@@ -16,20 +16,24 @@ import {
 } from '@raven/core'
 import { DatabaseService } from '@/db/database'
 import {
-  EPISODE_FILES,
   FAVOURITE,
   FROM_MEDIA,
   IN_PROGRESS,
+  MEDIA_SEARCHED,
   type MediaRow,
   ORDER_BY,
   SELECT_COLUMNS,
   SELECT_MEDIA,
+  SHOWS_SEARCHED,
   SHOW_ORDER_BY,
+  SHOW_SORT_COLUMNS,
   type ShowRow,
+  mediaListingSql,
+  showListingSql,
   sqlLimit,
   toItem,
 } from '@/media/mediaRows'
-import { BEST_FIRST, FIRST_ITEM, fileWatched, score } from '@/media/mediaSql'
+import { BEST_FIRST, FIRST_ITEM, fileWatched } from '@/media/mediaSql'
 import { SagaBackdrops } from '@/media/sagaBackdrops'
 import { shuffle } from '@/media/shuffle'
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
@@ -248,19 +252,11 @@ export class MediaRepository {
     const words = wordsSearchOf(search)
     const rows = this.db
       .prepare<[ByAccount & SearchWordParams, number, number], MediaRow>(
-        `WITH listed AS (
-           ${SELECT_COLUMNS},
-                  ROW_NUMBER() OVER (
-                    PARTITION BY CASE WHEN i.type = '${ITEM_TYPES.movie}' THEN i.id || '|' || COALESCE(m.split, '')
-                                      ELSE -m.id END
-                    ORDER BY ${BEST_FIRST}) AS version_rank
-           ${FROM_MEDIA}
-            WHERE m.library_id = ?)
-         SELECT * FROM listed
-          WHERE version_rank = 1
-            AND ${words.matching(['title', 'item_title', 'item_original_title'])}
-          ORDER BY ${ORDER_BY[sort]}
-          LIMIT ?`,
+        mediaListingSql({
+          columns: '*',
+          matching: words.matching(MEDIA_SEARCHED),
+          tail: `ORDER BY ${ORDER_BY[sort]} LIMIT ?`,
+        }),
       )
       .all({ account, ...words.params }, libraryId, sqlLimit({ sort, limit }))
     const items = this.items(rows)
@@ -331,22 +327,16 @@ export class MediaRepository {
         [ByAccount & SearchWordParams, number, string | null, string | null, number],
         ShowRow
       >(
-        `WITH files AS (${EPISODE_FILES})
-         SELECT sh.id, sh.ended, COUNT(DISTINCT f.episode_id) AS episodes,
+        showListingSql({
+          columns: `sh.id, sh.ended, COUNT(DISTINCT f.episode_id) AS episodes,
                 (SELECT COUNT(*) FROM items s WHERE s.parent_id = sh.id AND s.type = '${ITEM_TYPES.season}') AS seasons,
                 (SELECT COUNT(*) FROM items e JOIN items s ON s.id = e.parent_id
                   WHERE s.parent_id = sh.id AND s.type = '${ITEM_TYPES.season}' AND e.type = '${ITEM_TYPES.episode}') AS total_episodes,
                 COUNT(DISTINCT CASE WHEN f.watched = 1 THEN f.episode_id END) AS watched_episodes,
-                MAX(f.added_at) AS added_at, MAX(f.episode_released) AS latest_aired,
-                MAX(f.changed_at) AS changed_at, AVG(f.bitrate) AS bitrate,
-                ${score({ item: 'sh.id', source: 'l.ratings_source' })} AS score
-           FROM files f
-           JOIN shown_items sh ON sh.id = f.show_id
-           JOIN libraries l ON l.id = f.library_id
-          WHERE ${words.matching(['sh.title', 'sh.original_title'])}
-          GROUP BY sh.id
-          ORDER BY ${SHOW_ORDER_BY[sort]}
-          LIMIT ?`,
+                ${SHOW_SORT_COLUMNS}`,
+          matching: words.matching(SHOWS_SEARCHED),
+          tail: `GROUP BY sh.id ORDER BY ${SHOW_ORDER_BY[sort]} LIMIT ?`,
+        }),
       )
       .all({ account, ...words.params }, libraryId, only, only, sqlLimit({ sort, limit }))
     const listedIds = rows.map((row) => row.id)

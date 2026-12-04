@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { COMMON_COPY } from '@/lib/copy'
 import styles from '@/components/Skeleton/Skeleton.module.scss'
 import { CARD_PICTURES, type CardPicture } from '@/lib/cardPictures'
+import { type WaitingSlot, slotProps } from '@/lib/listingSlots'
 
 // What a stand-in stands in for: a picture, a line of type at one size, or a button.
 const SHAPES = {
@@ -40,11 +41,15 @@ export const Bone = ({ shape, width }: BoneProps) => (
   />
 )
 
-type SkeletonCardProps = { picture: CardPicture }
+type SkeletonCardProps = {
+  picture: CardPicture
+  // The place in a listing it stands in for, whose page reads once it nears the screen.
+  slot?: WaitingSlot
+}
 
 // A card on its way: its picture, a line for its title and one for its facts.
-const SkeletonCard = ({ picture }: SkeletonCardProps) => (
-  <li className={styles.card}>
+export const SkeletonCard = ({ picture, slot }: SkeletonCardProps) => (
+  <li className={styles.card} {...slotProps(slot)}>
     <Bone shape={picture} />
     <Bone shape="text" width="most" />
     <Bone shape="small" width="short" />

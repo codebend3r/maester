@@ -1,18 +1,28 @@
 import type { QueryClient } from '@tanstack/react-query'
 import {
-  type MediaItem,
-  type ShowListing,
-  isMediaList,
+  type ListingIndex,
+  type MediaPage,
+  type ShowListingIndex,
+  type ShowPage,
+  isListingIndex,
+  isMediaPage,
   isNumber,
   isMediaSort,
-  isShowListing,
+  isShowListingIndex,
+  isShowPage,
   isString,
   listOf,
   listsShows,
   object,
 } from '@raven/core'
 import { queryKeys } from '@raven/ui/headless'
-import { type ListedLibrary, isCacheable, listingKeyOf, seedListing } from '@/lib/libraryListing'
+import {
+  type ListedLibrary,
+  firstPageKeyOf,
+  indexKeyOf,
+  isCacheable,
+  seedListing,
+} from '@/lib/libraryListing'
 import { keepSaved } from '@/lib/keepSaved'
 import type { ListingStore } from '@/lib/listingStore'
 import { librariesQuery } from '@/lib/queries'
@@ -24,15 +34,27 @@ const MAX_AGE_MS = 24 * 60 * 60_000
 // Whose listings these are when accounts are off.
 export const OPEN_SCOPE = 'open'
 
-const isListing = (value: unknown): value is MediaItem[] | ShowListing =>
-  isMediaList(value) || isShowListing(value)
+const isIndex = (value: unknown): value is ListingIndex | ShowListingIndex =>
+  isListingIndex(value) || isShowListingIndex(value)
 
-// What is kept for one account: every cacheable library's listing as last read, and the build that read it.
+const isPage = (value: unknown): value is MediaPage | ShowPage =>
+  isMediaPage(value) || isShowPage(value)
+
+/**
+ * What is kept for one account: the listing each cacheable library opens
+ * on, as its index and first page were last read, and the build that read it.
+ */
 const isRecord = object({
   version: isString,
   savedAt: isNumber,
   listings: listOf(
-    object({ libraryId: isNumber, sort: isMediaSort, updatedAt: isNumber, data: isListing }),
+    object({
+      libraryId: isNumber,
+      sort: isMediaSort,
+      updatedAt: isNumber,
+      index: isIndex,
+      page: isPage,
+    }),
   ),
 })
 
@@ -44,7 +66,7 @@ type SaveListingsProps = {
   now?: number
 }
 
-// Keeps every cacheable library's cached listing under `scope`.
+// Keeps the index and first page of every cacheable library's cached listing under `scope`.
 export const saveListings = async ({
   store,
   scope,
@@ -53,12 +75,12 @@ export const saveListings = async ({
   now = Date.now(),
 }: SaveListingsProps): Promise<void> => {
   const listings = libraries.filter(isCacheable).flatMap((library) => {
-    const queryKey = listingKeyOf(library)
-    const data = queryClient.getQueryData(queryKey)
-    const updatedAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt
-    return data === undefined || updatedAt === undefined
+    const index = queryClient.getQueryData(indexKeyOf(library))
+    const page = queryClient.getQueryData(firstPageKeyOf(library))
+    const updatedAt = queryClient.getQueryState(indexKeyOf(library))?.dataUpdatedAt
+    return index === undefined || page === undefined || updatedAt === undefined
       ? []
-      : [{ libraryId: library.id, sort: library.settings.sort, updatedAt, data }]
+      : [{ libraryId: library.id, sort: library.settings.sort, updatedAt, index, page }]
   })
   await store.write({ scope, record: { version: ravenVersion, savedAt: now, listings } })
 }
@@ -72,10 +94,10 @@ type RestoreListingsProps = {
 }
 
 /**
- * Puts the saved listings back in the cache, as old as they were when read so
- * the page still asks again. Only a library that is still there, still
- * cacheable and still sorted the way it was is restored, and nothing
- * replaces a listing already read this visit.
+ * Puts the saved listings' indexes and first pages back in the cache, as old
+ * as they were when read so the page still asks again. Only a library that
+ * is still there, still cacheable and still sorted the way it was is
+ * restored, and nothing replaces what was already read this visit.
  */
 export const restoreListings = async ({
   store,
@@ -89,11 +111,12 @@ export const restoreListings = async ({
     return
   }
   const current = new Map(libraries.filter(isCacheable).map((library) => [library.id, library]))
-  record.listings.forEach(({ libraryId, sort, updatedAt, data }) => {
+  record.listings.forEach(({ libraryId, sort, updatedAt, index, page }) => {
     const library = current.get(libraryId)
     if (library == null || library.settings.sort !== sort) return
-    if (isShowListing(data) !== listsShows(library.settings.kind)) return
-    seedListing({ queryClient, library, data, updatedAt })
+    const isShows = listsShows(library.settings.kind)
+    if (isShowListingIndex(index) !== isShows || isShowPage(page) !== isShows) return
+    seedListing({ queryClient, library, index, page, updatedAt })
   })
 }
 

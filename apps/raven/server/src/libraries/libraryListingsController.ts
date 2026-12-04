@@ -3,13 +3,18 @@ import {
   type HistoryEntry,
   type ItemSummary,
   type LibraryCounts,
+  type ListingIndex,
   type MediaItem,
   type MediaListParams,
+  type MediaPage,
   type PosterEntry,
   type Saga,
   type ShowListing,
+  type ShowListingIndex,
+  type ShowPage,
   type UnmatchedFile,
   isRecord,
+  listingPageQuery,
   listsAlbums,
   matchTypeFor,
   mediaListQuery,
@@ -21,6 +26,7 @@ import { PrivateBy } from '@/lock/lockGuard'
 import { PRIVACIES } from '@/lock/lockService'
 import { DolbyVisionOnly } from '@/media/dolbyVisionOnly'
 import { withShowPosters } from '@/media/historyPosters'
+import { ListingPages } from '@/media/listingPages'
 import { MediaRepository } from '@/media/mediaRepository'
 import { MovieSplits } from '@/media/movieSplits'
 import { TitleFavourites } from '@/media/titleFavourites'
@@ -38,6 +44,9 @@ import { LIBRARY_ROUTES } from '@/libraries/libraryRoutes'
 // A listing's search, sort and seed, read as the client's `mediaListQuery.encode` wrote them.
 const listParams = (query: unknown): MediaListParams =>
   mediaListQuery.decode(isRecord(query) ? query : {})
+
+// A page of a listing: `listParams`, and where the page starts and how many it holds, held to `LISTING_PAGE`.
+const pageParams = (query: unknown) => listingPageQuery.decode(isRecord(query) ? query : {})
 
 // How many history entries a request gets unless it asks, and the most it may ask for.
 const HISTORY_LIMIT = { fallback: 100, most: 500 } as const
@@ -57,6 +66,7 @@ export class LibraryListingsController {
     @Inject(TitleFavourites) private readonly titles: TitleFavourites,
     @Inject(MusicRepository) private readonly music: MusicRepository,
     @Inject(MusicMatchStore) private readonly matches: MusicMatchStore,
+    @Inject(ListingPages) private readonly pages: ListingPages,
   ) {}
 
   // The library's played videos, last played first; `watched=true` keeps the ones watched.
@@ -98,6 +108,56 @@ export class LibraryListingsController {
     @ViewingAccount() account: AccountKey,
   ): MediaItem[] {
     return this.media.list({ libraryId: library.id, ...listParams(query), account })
+  }
+
+  // A page of its videos, as `/media` lists them, with how many the whole listing holds.
+  @Get(':id/media/page')
+  listMediaPage(
+    @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
+    @Query() query: unknown,
+    @ViewingAccount() account: AccountKey,
+  ): MediaPage {
+    return this.pages.mediaPage({ libraryId: library.id, ...pageParams(query), account })
+  }
+
+  // How many videos `/media` lists and its jump strip, each mark with where its first card is.
+  @Get(':id/media/index')
+  mediaIndex(
+    @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
+    @Query() query: unknown,
+    @ViewingAccount() account: AccountKey,
+  ): ListingIndex {
+    return this.pages.mediaIndex({
+      libraryId: library.id,
+      ...listParams(query),
+      source: library.settings.ratingsSource,
+      account,
+    })
+  }
+
+  // A page of a TV library's shows, as `/shows` lists them, with how many the whole listing holds.
+  @Get(':id/shows/page')
+  listShowPage(
+    @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
+    @Query() query: unknown,
+    @ViewingAccount() account: AccountKey,
+  ): ShowPage {
+    return this.pages.showPage({ libraryId: library.id, ...pageParams(query), account })
+  }
+
+  // How many shows `/shows` lists, the files no show was found for, and the jump strip over both.
+  @Get(':id/shows/index')
+  showIndex(
+    @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
+    @Query() query: unknown,
+    @ViewingAccount() account: AccountKey,
+  ): ShowListingIndex {
+    return this.pages.showIndex({
+      libraryId: library.id,
+      ...listParams(query),
+      source: library.settings.ratingsSource,
+      account,
+    })
   }
 
   /**

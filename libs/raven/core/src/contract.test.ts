@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 import {
+  isListingIndex,
+  isMediaPage,
+  isShowListingIndex,
+  isShowPage,
   ACCOUNT_TICKET_SECONDS,
   AUDIO_BITRATES,
   isAudioBitrate,
@@ -388,6 +392,32 @@ describe('the metadata guards', () => {
     expect(isShowListing({ shows: [{ ...showEntry(), next: { id: 1 } }], unmatched: [] })).toBe(
       false,
     )
+  })
+
+  it('accepts a page of a listing and its index, and refuses a negative place or a random strip', () => {
+    expect(isMediaPage({ total: 2, items: [mediaItem()] })).toBe(true)
+    expect(isMediaPage({ total: -1, items: [] })).toBe(false)
+    expect(isShowPage({ total: 1, shows: [showEntry()] })).toBe(true)
+    expect(isShowPage({ total: 1, shows: [mediaItem()] })).toBe(false)
+    const jumps = {
+      field: 'title',
+      unit: null,
+      marks: [
+        { key: '1', label: 'A', name: 'A', at: 0 },
+        { key: '2', label: 'B', name: 'B', at: null },
+      ],
+    }
+    expect(isListingIndex({ total: 3, jumps })).toBe(true)
+    expect(isListingIndex({ total: 3, jumps: null })).toBe(true)
+    expect(isListingIndex({ total: 3, jumps: { ...jumps, field: 'random' } })).toBe(false)
+    expect(
+      isListingIndex({
+        total: 3,
+        jumps: { ...jumps, marks: [{ key: '1', label: 'A', name: 'A', at: 1.5 }] },
+      }),
+    ).toBe(false)
+    expect(isShowListingIndex({ total: 3, jumps, unmatched: [mediaItem()] })).toBe(true)
+    expect(isShowListingIndex({ total: 3, jumps })).toBe(false)
   })
 
   it('accepts reviews and a person, and refuses a settings record without a ratings source', () => {

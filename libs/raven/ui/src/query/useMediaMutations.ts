@@ -1,9 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { type ApiClient, type MediaItem, type PosterEntry, WATCH_TARGET_KINDS } from '@raven/core'
+import {
+  type ApiClient,
+  type MediaItem,
+  type MediaPage,
+  type PosterEntry,
+  WATCH_TARGET_KINDS,
+} from '@raven/core'
 import { favouriteEdits, watchedEdits, withoutEntry } from '@/query/edits'
 import { afterFavourites, afterWatched } from '@/query/invalidate'
 import { useOptimisticMutation } from '@/query/optimistic'
-import { mutationKeys, queryKeys } from '@/query/queryClient'
+import { mutationKeys, queryKeys, wholeListings } from '@/query/queryClient'
 
 type UseServerMediaMutationsProps = { api: ApiClient; media: MediaItem }
 
@@ -19,7 +25,8 @@ type UseServerMediaMutationsProps = { api: ApiClient; media: MediaItem }
  */
 export const useServerMediaMutations = ({ api, media }: UseServerMediaMutationsProps) => {
   const queryClient = useQueryClient()
-  const lists = { queryKey: queryKeys.mediaLists(media.libraryId) }
+  const lists = wholeListings(queryKeys.mediaLists(media.libraryId))
+  const pages = { queryKey: queryKeys.mediaPages(media.libraryId) }
   const library = { queryKey: queryKeys.library(media.libraryId) }
 
   const favourite = useOptimisticMutation({
@@ -48,6 +55,11 @@ export const useServerMediaMutations = ({ api, media }: UseServerMediaMutationsP
         lists,
         (items) => items?.filter((item) => item.id !== media.id) ?? undefined,
       )
+      queryClient.setQueriesData<MediaPage>(pages, (page) => {
+        if (page === undefined) return page
+        const items = page.items.filter((item) => item.id !== media.id)
+        return items.length === page.items.length ? page : { total: page.total - 1, items }
+      })
       queryClient.setQueryData<PosterEntry[]>(
         queryKeys.favourites,
         (entries) => entries && withoutEntry({ entries, id: media.id }),

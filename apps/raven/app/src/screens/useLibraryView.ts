@@ -24,7 +24,7 @@ export const appViewsFor = (kind: Parameters<typeof viewsFor>[0]): LibraryView[]
   viewsFor(kind).filter((view) => view !== LIBRARY_VIEWS.covers)
 
 // A fresh deal for a random sort; the order holds while the library is open.
-const dealSeed = (): number => Math.floor(Math.random() * 2 ** 31)
+export const dealSeed = (): number => Math.floor(Math.random() * 2 ** 31)
 
 type UseLibraryViewProps = {
   serverId: string

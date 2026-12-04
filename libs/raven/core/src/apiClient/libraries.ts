@@ -14,16 +14,25 @@ import {
   type LibraryInput,
   type LibraryOrder,
   type LibraryViewChange,
+  type ListingIndex,
   type MediaItem,
+  type MediaPage,
   type PosterEntry,
   type SmartMatchStarted,
   type Saga,
   type SagaBackdrop,
   type ShowListing,
+  type ShowListingIndex,
+  type ShowPage,
   type SplitRequest,
   type UnmatchedFile,
 } from '@/contract'
-import { type MediaListOptions, mediaListQuery } from '@/mediaListQuery'
+import {
+  type ListingPageOptions,
+  type MediaListOptions,
+  listingPageQuery,
+  mediaListQuery,
+} from '@/mediaListQuery'
 
 type UpdateLibraryProps = { id: number; input: LibraryInput }
 
@@ -32,6 +41,8 @@ type SetLibraryViewProps = { id: number; change: LibraryViewChange }
 type SetLibraryInHeroProps = { id: number } & LibraryHeroChange
 
 type ListMediaProps = { libraryId: number } & MediaListOptions
+
+type ListPageProps = { libraryId: number } & ListingPageOptions
 
 type SetSagaBackdropProps = {
   libraryId: number
@@ -141,6 +152,42 @@ export const libraryCalls = ({ ask, tell }: Transport) => ({
   listShows: ({ libraryId, ...options }: ListMediaProps): Promise<ShowListing> =>
     ask({
       route: ROUTES.listShows,
+      params: { id: libraryId },
+      query: mediaListQuery.params(options),
+    }),
+
+  /**
+   * A page of a library's videos: `limit` of them from `offset`, in the
+   * order, search and deal `listMedia` lists them in, with how many the
+   * whole listing holds.
+   */
+  listMediaPage: ({ libraryId, ...options }: ListPageProps): Promise<MediaPage> =>
+    ask({
+      route: ROUTES.listMediaPage,
+      params: { id: libraryId },
+      query: listingPageQuery.params(options),
+    }),
+
+  // A page of a TV library's shows, as `listMediaPage` is of videos; the files no show was found for are the index's.
+  listShowPage: ({ libraryId, ...options }: ListPageProps): Promise<ShowPage> =>
+    ask({
+      route: ROUTES.listShowPage,
+      params: { id: libraryId },
+      query: listingPageQuery.params(options),
+    }),
+
+  // How many videos a library's listing holds and its jump strip, each mark with where its first card is.
+  getMediaIndex: ({ libraryId, ...options }: ListMediaProps): Promise<ListingIndex> =>
+    ask({
+      route: ROUTES.getMediaIndex,
+      params: { id: libraryId },
+      query: mediaListQuery.params(options),
+    }),
+
+  // A TV library's index, as `getMediaIndex`'s, with the files no show was found for.
+  getShowIndex: ({ libraryId, ...options }: ListMediaProps): Promise<ShowListingIndex> =>
+    ask({
+      route: ROUTES.getShowIndex,
       params: { id: libraryId },
       query: mediaListQuery.params(options),
     }),

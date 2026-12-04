@@ -25,6 +25,13 @@ import { POSTER_SIZES, type PosterSizes, posterSources } from '@/lib/posters'
 import { useSelectable } from '@/lib/useSelectable'
 import { ViewportImage } from '@/components/ViewportImage/ViewportImage'
 import { SHOW_CARD_COPY } from '@/components/ShowCard/copy'
+import {
+  type Slotted,
+  type WaitingSlot,
+  isWaitingSlot,
+  slotEntryKey,
+  slotProps,
+} from '@/lib/listingSlots'
 import styles from '@/components/ShowCard/ShowCard.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { useDrawnFirst } from '@/lib/useDrawnFirst'
@@ -242,7 +249,8 @@ const WideShowCard = ({ entry, sort, note = null }: WideShowCardProps) => {
 }
 
 type ShowGridProps = {
-  shows: ShowEntry[]
+  // The shows, or the places of those not read yet, which stand in as cards on their way.
+  shows: readonly Slotted<ShowEntry>[]
   sort?: MediaSort
   // The line under each show's title, if the list has one to say.
   note?: (entry: ShowEntry) => string | null
@@ -253,16 +261,30 @@ export const ShowGrid = ({ shows, sort, note }: ShowGridProps) => {
   const drawn = useDrawnFirst({ items: shows })
   return (
     <ul className={styles.grid}>
-      {drawn.map((entry) => (
-        <WideShowCard key={entry.show.id} entry={entry} sort={sort} note={note?.(entry) ?? null} />
-      ))}
+      {drawn.map((entry) =>
+        isWaitingSlot(entry) ? (
+          <WideShowSkeleton key={slotEntryKey(entry.at)} slot={entry} />
+        ) : (
+          <WideShowCard
+            key={entry.show.id}
+            entry={entry}
+            sort={sort}
+            note={note?.(entry) ?? null}
+          />
+        ),
+      )}
     </ul>
   )
 }
 
+type WideShowSkeletonProps = {
+  // The place in a listing it stands in for, whose page reads once it nears the screen.
+  slot?: WaitingSlot
+}
+
 // A wide show card on its way: its poster's place, a line for its title and one for its facts.
-const WideShowSkeleton = () => (
-  <li className={styles.wide}>
+const WideShowSkeleton = ({ slot }: WideShowSkeletonProps) => (
+  <li className={styles.wide} {...slotProps(slot)}>
     <span className={styles.widePicture}>
       <span className={styles.wideFrame}>
         <Bone shape="fill" />

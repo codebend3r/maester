@@ -12,10 +12,14 @@ import {
   type ItemSummary,
   type Library,
   MEDIA_SORTS,
+  type ListingIndex,
   type MediaItem,
+  type MediaPage,
   type PosterEntry,
   type Saga,
   type ShowListing,
+  type ShowListingIndex,
+  type ShowPage,
 } from '@raven/core'
 import {
   favouriteEdits,
@@ -230,6 +234,50 @@ describe('watchedEdits on a TV library', () => {
       mediaItem({ id: 21 }),
     ])
     expect(client.getQueryData<MediaItem[]>(queryKeys.unmatched(2))).toEqual([marked])
+  })
+})
+
+describe('edits on a listing read a page at a time', () => {
+  const page = { libraryId: 2, search: '', sort: MEDIA_SORTS.title, seed: 0 }
+  const FIRST = queryKeys.mediaPage({ ...page, offset: 0 })
+  const SECOND = queryKeys.mediaPage({ ...page, offset: 60 })
+  const INDEX = queryKeys.mediaIndex(page)
+  const SHOW_INDEX = queryKeys.showIndex(page)
+  const SHOW_PAGE = queryKeys.showPage({ ...page, offset: 0 })
+
+  it('marks the card on whichever page holds it, and leaves the other pages and the index alone', () => {
+    const client = new QueryClient()
+    const first: MediaPage = { total: 3, items: [cardFile, anotherMovie] }
+    const second: MediaPage = { total: 3, items: [splitFile] }
+    const index: ListingIndex = { total: 3, jumps: null }
+    client.setQueryData(LISTING, [cardFile, anotherMovie, splitFile])
+    client.setQueryData(FIRST, first)
+    client.setQueryData(SECOND, second)
+    client.setQueryData(INDEX, index)
+    apply({ client, edits: watchedEdits({ media: cardFile, watched: true }) })
+    const marked = { ...cardFile, watched: true, position: 0 }
+    expect(client.getQueryData<MediaPage>(FIRST)).toEqual({
+      total: 3,
+      items: [marked, anotherMovie],
+    })
+    expect(client.getQueryData<MediaPage>(SECOND)).toBe(second)
+    expect(client.getQueryData<ListingIndex>(INDEX)).toBe(index)
+    expect(client.getQueryData<MediaItem[]>(LISTING)).toEqual([marked, anotherMovie, splitFile])
+  })
+
+  it('hearts a file not matched in the show index, beside the show pages it leaves alone', () => {
+    const client = new QueryClient()
+    const lone = mediaItem({ id: 20 })
+    const shows: ShowPage = { total: 0, shows: [] }
+    const index: ShowListingIndex = { total: 0, jumps: null, unmatched: [lone] }
+    client.setQueryData(SHOWS, { shows: [], unmatched: [lone] } satisfies ShowListing)
+    client.setQueryData(SHOW_PAGE, shows)
+    client.setQueryData(SHOW_INDEX, index)
+    apply({ client, edits: favouriteEdits({ media: lone, favourite: true }) })
+    const marked = { ...lone, favourite: true }
+    expect(client.getQueryData<ShowListingIndex>(SHOW_INDEX)!.unmatched).toEqual([marked])
+    expect(client.getQueryData<ShowListing>(SHOWS)!.unmatched).toEqual([marked])
+    expect(client.getQueryData<ShowPage>(SHOW_PAGE)).toBe(shows)
   })
 })
 

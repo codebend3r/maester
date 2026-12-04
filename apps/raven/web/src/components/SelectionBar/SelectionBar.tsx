@@ -7,19 +7,26 @@ import {
   useSelectionScope,
 } from '@/components/SelectionScope/SelectionScope'
 import { SELECTION_BAR_COPY } from '@/components/SelectionBar/copy'
+import { handled } from '@/lib/handled'
 import { useReturnFocus } from '@/lib/useReturnFocus'
 import { useWatchedChange } from '@/lib/useWatchedChange'
 import type { SelectionScopeValue } from '@/stores/selectionScope'
 import styles from '@/components/SelectionBar/SelectionBar.module.scss'
 
-const OUTCOME_TYPES = { marked: 'marked', failed: 'failed' } as const
+const OUTCOME_TYPES = { marked: 'marked', failed: 'failed', unread: 'unread' } as const
+
+// What the bar says for each way a press came to nothing: marking refused, or the cards not read.
+const FAILURES = {
+  [OUTCOME_TYPES.failed]: SELECTION_BAR_COPY.failed,
+  [OUTCOME_TYPES.unread]: SELECTION_BAR_COPY.unread,
+} as const
 
 // What marking the selection came to, for the selection it was made on.
 type Result = {
   keys: ReadonlySet<string>
   outcome:
     | { type: typeof OUTCOME_TYPES.marked; count: number; watched: boolean }
-    | { type: typeof OUTCOME_TYPES.failed }
+    | { type: typeof OUTCOME_TYPES.failed | typeof OUTCOME_TYPES.unread }
 }
 
 type InPartsProps<T> = { list: readonly T[]; size: number }
@@ -61,6 +68,15 @@ const SelectingBar = ({ scope }: SelectingBarProps) => {
   const isEmpty = keys.size === 0
   const { selectAll, clear, end } = store.getState()
 
+  // What is not read yet is read first, so every card is selected; a failed read says so.
+  const selectEvery = async () => {
+    try {
+      selectAll(await allKeys())
+    } catch {
+      setResult({ keys, outcome: { type: OUTCOME_TYPES.unread } })
+    }
+  }
+
   return (
     <section className={styles.bar} aria-label={SELECTION_BAR_COPY.label}>
       <div className={styles.status}>
@@ -73,14 +89,14 @@ const SelectingBar = ({ scope }: SelectingBarProps) => {
             </span>
           )}
         </output>
-        {outcome != null && outcome.type === OUTCOME_TYPES.failed && (
+        {outcome != null && outcome.type !== OUTCOME_TYPES.marked && (
           <p className={styles.failure} role="alert">
-            {SELECTION_BAR_COPY.failed}
+            {FAILURES[outcome.type]}
           </p>
         )}
       </div>
       <div className={styles.actions}>
-        <Button className={styles.button} onClick={() => selectAll(allKeys())}>
+        <Button className={styles.button} onClick={() => handled(selectEvery())}>
           {SELECTION_BAR_COPY.selectAll}
         </Button>
         <Button

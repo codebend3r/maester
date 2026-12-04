@@ -7,6 +7,7 @@ import {
 import {
   ADMIN_LOCK_STATES,
   FILMOGRAPHY_STATES,
+  LISTING_PAGE,
   MUSIC_PAGE,
   MUSIC_SORTS,
   type MusicListOptions,
@@ -43,6 +44,12 @@ export const HISTORY_SHOWS = { watched: 'watched', all: 'all' } as const
 export type HistoryShow = (typeof HISTORY_SHOWS)[keyof typeof HISTORY_SHOWS]
 
 type Listing = { libraryId: number; search: string; sort: MediaSort; seed: number }
+
+// A page of a listing, `LISTING_PAGE.size` entries from `offset`.
+type ListingPage = Listing & { offset: number }
+
+// What a listing's index is read by: a deal changes neither its count nor its strip.
+type ListingIndexOf = Omit<Listing, 'seed'>
 
 // Where the next page of songs starts: which of the libraries, and how far into it.
 type SongsPage = { at: number; offset: number }
@@ -187,6 +194,40 @@ export const ravenQueriesFor = (api: ApiClient) => {
       queryOptions({
         queryKey: queryKeys.shows(listing),
         queryFn: () => api.listShows(listing),
+        gcTime: LISTING_GC_MS,
+        placeholderData: keepPreviousData,
+      }),
+
+    // A page of a library's videos, `LISTING_PAGE.size` of them from `offset`.
+    mediaPageQuery: (page: ListingPage) =>
+      queryOptions({
+        queryKey: queryKeys.mediaPage(page),
+        queryFn: () => api.listMediaPage({ ...page, limit: LISTING_PAGE.size }),
+        gcTime: LISTING_GC_MS,
+      }),
+
+    // A page of a TV library's shows, as `mediaPageQuery` is of videos.
+    showPageQuery: (page: ListingPage) =>
+      queryOptions({
+        queryKey: queryKeys.showPage(page),
+        queryFn: () => api.listShowPage({ ...page, limit: LISTING_PAGE.size }),
+        gcTime: LISTING_GC_MS,
+      }),
+
+    // How many videos a listing holds and its jump strip, each mark with where its first card is.
+    mediaIndexQuery: (index: ListingIndexOf) =>
+      queryOptions({
+        queryKey: queryKeys.mediaIndex(index),
+        queryFn: () => api.getMediaIndex(index),
+        gcTime: LISTING_GC_MS,
+        placeholderData: keepPreviousData,
+      }),
+
+    // A TV library's index, with the files no show was found for.
+    showIndexQuery: (index: ListingIndexOf) =>
+      queryOptions({
+        queryKey: queryKeys.showIndex(index),
+        queryFn: () => api.getShowIndex(index),
         gcTime: LISTING_GC_MS,
         placeholderData: keepPreviousData,
       }),

@@ -23,12 +23,14 @@ import {
   type Library,
   type LibrarySettings,
   type MediaItem,
+  type MediaPage,
   type MemberStatusChange,
   type PlaylistDetails,
   type PlaylistSummary,
   type PosterEntry,
   type Saga,
   type ShowListing,
+  type ShowListingIndex,
   type Track,
   firstEpisodeIn,
   firstSeasonIn,
@@ -36,7 +38,7 @@ import {
   seasonsOf,
 } from '@raven/core'
 import { type Edit, editAll, editKey } from '@/query/optimistic'
-import { queryKeys } from '@/query/queryClient'
+import { queryKeys, wholeListings } from '@/query/queryClient'
 
 /**
  * What each change looks like in the cache before the server answers, named
@@ -129,7 +131,8 @@ const markEntriesWith =
     })
 
 /**
- * Wherever a video's file shows a heart or a watched mark: its library's listings, files not
+ * Wherever a video's file shows a heart or a watched mark: its library's listings, read whole or
+ * a page at a time, the files not matched a TV library's listing and index hold, files not
  * matched, In progress, the favourites, home and its searches, and its item's versions.
  */
 const videoPlaces = ({
@@ -148,17 +151,26 @@ const videoPlaces = ({
       change: (shelf) =>
         shelf.type === HOME_SHELF_TYPES.media ? { ...shelf, media: all(shelf.media) } : shelf,
     })
+  const withUnmatched = <T extends Pick<ShowListing, 'unmatched'>>(listing: T): T => {
+    const unmatched = all(listing.unmatched)
+    return unmatched === listing.unmatched ? listing : { ...listing, unmatched }
+  }
   return [
-    editAll<MediaItem[]>({
-      filters: { queryKey: queryKeys.mediaLists(libraryId) },
-      update: all,
+    editAll<MediaItem[]>({ filters: wholeListings(queryKeys.mediaLists(libraryId)), update: all }),
+    editAll<MediaPage>({
+      filters: { queryKey: queryKeys.mediaPages(libraryId) },
+      update: (page) => {
+        const items = all(page.items)
+        return items === page.items ? page : { ...page, items }
+      },
     }),
     editAll<ShowListing>({
-      filters: { queryKey: queryKeys.showLists(libraryId) },
-      update: (listing) => {
-        const unmatched = all(listing.unmatched)
-        return unmatched === listing.unmatched ? listing : { ...listing, unmatched }
-      },
+      filters: wholeListings(queryKeys.showLists(libraryId)),
+      update: withUnmatched,
+    }),
+    editAll<ShowListingIndex>({
+      filters: { queryKey: queryKeys.showIndexes(libraryId) },
+      update: withUnmatched,
     }),
     editKey<MediaItem[]>({ queryKey: queryKeys.unmatched(libraryId), update: all }),
     editKey<PosterEntry[]>({ queryKey: queryKeys.inProgress(libraryId), update: inProgress }),

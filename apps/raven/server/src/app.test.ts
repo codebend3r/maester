@@ -6,6 +6,7 @@ import {
   type ApiClient,
   type LibraryInput,
   type LibrarySettings,
+  type ListingPageOptions,
   type MediaItem,
   MEDIA_SORTS,
   SHELF_ORDERS,
@@ -34,6 +35,9 @@ import {
 import { encodeClip } from '@/test/clips'
 import { apiFor } from '@/test/server'
 import { ThumbnailService } from '@/thumbnails/thumbnailService'
+
+// Where a page of a listing starts and how many it holds.
+type PageAsk = Pick<ListingPageOptions, 'offset' | 'limit'>
 
 // As a browser with the admin lock off, so every route answers; `the admin lock` covers it on.
 describe('the media server', () => {
@@ -218,6 +222,46 @@ describe('the media server', () => {
       })
       expect(listed).toMatchObject({ status: 423 })
       expect(unlocked).toMatchObject({ status: 503 })
+    })
+
+    it('keeps the pages and the index of a locked library shut, as its listing', async () => {
+      const libraries = app().get(LibrariesRepository)
+      const input = { name: 'Everything', paths: paths() }
+      libraries.update({ id: library.id, input: { ...input, settings: { locked: true } } })
+      const libraryId = library.id
+      const asked = await Promise.all(
+        [
+          api().listMediaPage({ libraryId }),
+          api().getMediaIndex({ libraryId }),
+          api().listShowPage({ libraryId }),
+          api().getShowIndex({ libraryId }),
+        ].map((reading) => reading.catch((error: unknown) => error)),
+      )
+      libraries.update({
+        id: library.id,
+        input: { ...input, settings: { locked: false, inHero: true } },
+      })
+      expect(asked).toEqual(
+        Array.from({ length: 4 }, () => expect.objectContaining({ status: 423 })),
+      )
+    })
+
+    it('pages the listing as /media lists it, held to what a page may hold', async () => {
+      const libraryId = library.id
+      const whole = await listMedia(libraryId)
+      const page = (options: PageAsk) => api().listMediaPage({ libraryId, ...options })
+      expect(await page({ offset: 1, limit: 1 })).toEqual({ total: 2, items: [whole[1]] })
+      expect(await page({})).toEqual({ total: 2, items: whole })
+      expect((await page({ limit: 0 })).items).toEqual([whole[0]])
+      expect(await page({ offset: 9 })).toEqual({ total: 2, items: [] })
+      const index = await api().getMediaIndex({ libraryId })
+      expect(index.total).toBe(2)
+      expect(index.jumps?.marks.find((mark) => mark.label === 'B')?.at).toBe(0)
+      expect(index.jumps?.marks.find((mark) => mark.label === 'S')?.at).toBe(1)
+      expect(await api().getMediaIndex({ libraryId, sort: MEDIA_SORTS.random })).toEqual({
+        total: 2,
+        jumps: null,
+      })
     })
 
     it("tells a client where a video's file lives when it asks", async () => {

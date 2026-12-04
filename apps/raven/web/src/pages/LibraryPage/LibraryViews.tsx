@@ -28,8 +28,12 @@ import { LIBRARY_COPY } from '@/pages/LibraryPage/copy'
 import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { cardPictureOf, type CardPicture } from '@/lib/cardPictures'
+import { type Slotted, readEntries } from '@/lib/listingSlots'
 
-type ShowsViewProps = { settings: LibrarySettings; shows: ShowEntry[] }
+// What sorting a list by one of its columns reads first: the rest of the listing, so every row sorts.
+type SortAll = { onSortAll: () => void }
+
+type ShowsViewProps = SortAll & { settings: LibrarySettings; shows: readonly Slotted<ShowEntry>[] }
 
 type ShowGridViewProps = ShowsViewProps
 
@@ -39,7 +43,9 @@ const ShowGridView = ({ settings, shows }: ShowGridViewProps) => (
 
 // A TV library's shows for each view setting; the grouped view is the grid, as the page itself splits matched from not.
 const SHOWS_VIEWS = {
-  [LIBRARY_VIEWS.list]: ({ shows }: ShowsViewProps) => <ShowList shows={shows} />,
+  [LIBRARY_VIEWS.list]: ({ shows, onSortAll }: ShowsViewProps) => (
+    <ShowList shows={shows} onSortAll={onSortAll} />
+  ),
   [LIBRARY_VIEWS.covers]: ({ shows }: ShowsViewProps) => <ShowCovers shows={shows} />,
   [LIBRARY_VIEWS.tiles]: ({ settings, shows }: ShowsViewProps) => (
     <ShowTiles shows={shows} sort={settings.sort} />
@@ -49,16 +55,19 @@ const SHOWS_VIEWS = {
 } as const satisfies Record<LibraryView, ComponentType<ShowsViewProps>>
 
 // A TV library's shows laid out the way its view setting says.
-const ShowsView = ({ settings, shows }: ShowsViewProps) => {
-  const View = SHOWS_VIEWS[settings.view]
-  return <View settings={settings} shows={shows} />
+const ShowsView = (props: ShowsViewProps) => {
+  const View = SHOWS_VIEWS[props.settings.view]
+  return <View {...props} />
 }
 
 // A Movies library lays its videos out as posters; any other, as frame grabs.
 const isMovieLibrary = (settings: LibrarySettings): boolean =>
   matchTypeFor(settings.kind) === ITEM_TYPES.movie
 
-type MediaViewProps = { settings: LibrarySettings; items: MediaItem[] }
+type MediaViewProps = SortAll & {
+  settings: LibrarySettings
+  items: readonly Slotted<MediaItem>[]
+}
 
 // A Movies library's cards wear posters; any other's, frame grabs.
 const movieCardPicture = (settings: LibrarySettings): CardPicture =>
@@ -66,11 +75,12 @@ const movieCardPicture = (settings: LibrarySettings): CardPicture =>
 
 // The library's videos for each view setting, a Movies library's as posters.
 const MEDIA_VIEWS = {
-  [LIBRARY_VIEWS.list]: ({ settings, items }: MediaViewProps) => (
+  [LIBRARY_VIEWS.list]: ({ settings, items, onSortAll }: MediaViewProps) => (
     <MediaList
       items={items}
       movies={isMovieLibrary(settings)}
       matchType={matchTypeFor(settings.kind)}
+      onSortAll={onSortAll}
     />
   ),
   [LIBRARY_VIEWS.covers]: ({ settings, items }: MediaViewProps) => (
@@ -84,9 +94,10 @@ const MEDIA_VIEWS = {
       sort={settings.sort}
     />
   ),
+  // A grouped view's listing is read whole, to build its groups.
   [LIBRARY_VIEWS.grouped]: ({ settings, items }: MediaViewProps) => (
     <MediaGroups
-      items={items}
+      items={readEntries(items)}
       by={settings.groupBy}
       picture={movieCardPicture(settings)}
       matchType={matchTypeFor(settings.kind)}
@@ -108,16 +119,17 @@ const MEDIA_VIEWS = {
  * tile showing the value the listing is sorted by. The settings are coherent
  * with the library's type, so a TV library's leftover files are never grouped.
  */
-const MediaView = ({ settings, items }: MediaViewProps) => {
-  const View = MEDIA_VIEWS[settings.view]
-  return <View settings={settings} items={items} />
+const MediaView = (props: MediaViewProps) => {
+  const View = MEDIA_VIEWS[props.settings.view]
+  return <View {...props} />
 }
 
-type LibraryListingProps = Listing & {
-  settings: LibrarySettings
-  // What a TV library lists; any other lists its files.
-  level: ShowLevel
-}
+type LibraryListingProps = Listing &
+  SortAll & {
+    settings: LibrarySettings
+    // What a TV library lists; any other lists its files.
+    level: ShowLevel
+  }
 
 const LISTING_LAYOUTS = {
   files: 'files',
@@ -131,47 +143,53 @@ type ListingLayout = (typeof LISTING_LAYOUTS)[keyof typeof LISTING_LAYOUTS]
 type ListingBucketsProps = LibraryListingProps
 
 // Matched shows, then the files no show was found for, each in a bucket.
-const ListingBuckets = ({ settings, shows, files }: ListingBucketsProps) => (
+const ListingBuckets = ({ settings, shows, files, onSortAll }: ListingBucketsProps) => (
   <div className={styles.buckets}>
     {shows.length > 0 && (
       <Bucket
         label={LIBRARY_COPY.matched}
         count={plural({ n: shows.length, one: LIBRARY_COPY.show, many: LIBRARY_COPY.shows })}
       >
-        <ShowsView settings={settings} shows={shows} />
+        <ShowsView settings={settings} shows={shows} onSortAll={onSortAll} />
       </Bucket>
     )}
     <Bucket
       label={COMMON_COPY.notMatched}
       count={plural({
-        n: unmatchedShowsOf(files).length,
+        n: unmatchedShowsOf(readEntries(files)).length,
         one: LIBRARY_COPY.show,
         many: LIBRARY_COPY.shows,
       })}
     >
       <UnmatchedShows
-        files={files}
-        renderFiles={(group) => <MediaView settings={settings} items={group} />}
+        files={readEntries(files)}
+        renderFiles={(group) => (
+          <MediaView settings={settings} items={group} onSortAll={onSortAll} />
+        )}
       />
     </Bucket>
   </div>
 )
 
 const LISTING_VIEWS = {
-  [LISTING_LAYOUTS.files]: ({ settings, files }: LibraryListingProps) => (
-    <MediaView settings={settings} items={files} />
+  [LISTING_LAYOUTS.files]: ({ settings, files, onSortAll }: LibraryListingProps) => (
+    <MediaView settings={settings} items={files} onSortAll={onSortAll} />
   ),
-  [LISTING_LAYOUTS.shows]: ({ settings, shows }: LibraryListingProps) => (
-    <ShowsView settings={settings} shows={shows} />
+  [LISTING_LAYOUTS.shows]: ({ settings, shows, onSortAll }: LibraryListingProps) => (
+    <ShowsView settings={settings} shows={shows} onSortAll={onSortAll} />
   ),
   [LISTING_LAYOUTS.buckets]: ListingBuckets,
   [LISTING_LAYOUTS.seasons]: ({ seasons }: LibraryListingProps) => <SeasonGrid seasons={seasons} />,
 } as const satisfies Record<ListingLayout, ComponentType<LibraryListingProps>>
 
-type ListingLayoutOfProps = { settings: LibrarySettings; level: ShowLevel; files: MediaItem[] }
+type ListingLayoutOfProps = {
+  settings: LibrarySettings
+  level: ShowLevel
+  files: readonly Slotted<MediaItem>[]
+}
 
 // A TV library's shows when every file is matched, else them and the files no show was found for.
-const showsLayoutOf = (files: MediaItem[]): ListingLayout =>
+const showsLayoutOf = (files: readonly Slotted<MediaItem>[]): ListingLayout =>
   files.length === 0 ? LISTING_LAYOUTS.shows : LISTING_LAYOUTS.buckets
 
 // How each of a TV library's levels lays its listing out.
@@ -179,7 +197,7 @@ const LEVEL_LAYOUTS = {
   [SHOW_LEVELS.shows]: showsLayoutOf,
   [SHOW_LEVELS.seasons]: () => LISTING_LAYOUTS.seasons,
   [SHOW_LEVELS.episodes]: () => LISTING_LAYOUTS.files,
-} as const satisfies Record<ShowLevel, (files: MediaItem[]) => ListingLayout>
+} as const satisfies Record<ShowLevel, (files: readonly Slotted<MediaItem>[]) => ListingLayout>
 
 // Files alone outside a TV library; a TV library's as its level lays it out.
 const listingLayoutOf = ({ settings, level, files }: ListingLayoutOfProps): ListingLayout =>

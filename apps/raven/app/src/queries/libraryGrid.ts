@@ -28,22 +28,36 @@ import { LIBRARY_GRID_COPY } from '@/queries/copy'
 import { continueCard } from '@/queries/homeShelves'
 import type { ShowArts } from '@/queries/showArt'
 
+// A place in a library's listing: its entry once the page holding it is read, null until then.
+type Slot<Entry> = Entry | null
+
 /**
  * What a library lists, whatever its type: a TV library's shows and the files no show was found
- * for, or its files.
+ * for, or its files, each in its place in the listing whether or not its page is read yet.
  */
-export type Listing = { shows: ShowEntry[]; files: MediaItem[] }
+export type Listing = { shows: readonly Slot<ShowEntry>[]; files: readonly Slot<MediaItem>[] }
+
+// A place in a grid whose card is not read yet, drawn as an empty card its size.
+export type WaitingCell = { key: string; shape: CardShape; isWaiting: true }
+
+// What a grid draws in a card's place: the card, or the empty one while its page is read.
+export type GridCell = ShelfCard | WaitingCell
+
+export const isWaitingCell = (cell: GridCell): cell is WaitingCell => 'isWaiting' in cell
+
+export const isReadCell = (cell: GridCell): cell is ShelfCard => !isWaitingCell(cell)
 
 /**
  * One run of a library's grid. A section with a title is a bucket, folded until opened, as
- * the web's are; the one untitled section of a plain grid is always open.
+ * the web's are; the one untitled section of a plain grid is always open. A library's paged
+ * run holds a cell for every place in its listing, read or not.
  */
-export type GridSection = {
+export type GridSection<Cell extends GridCell = ShelfCard> = {
   key: string
   title: string | null
   count: string | null
   shape: CardShape
-  cards: ShelfCard[]
+  cards: Cell[]
   // Whether a titled section starts open, as Coming soon's shelves do; a library's buckets start shut.
   isOpenFirst?: boolean
   /**
@@ -58,6 +72,38 @@ export type GridSection = {
  * shows.
  */
 const SECTION_KEYS = { all: 'all', shows: 'shows', continue: 'continue' } as const
+
+// What a paged run's cells are keyed by: their place, so a card keeps its key as its page is read.
+const SLOT_KEY_PREFIX = 'slot:'
+
+// The key of the cell at `at` in a library's paged run.
+export const slotKeyOf = (at: number): string => `${SLOT_KEY_PREFIX}${at}`
+
+/**
+ * The place in its listing of a paged run's cell, read back off its key; null for any other
+ * card's key.
+ */
+export const slotOfKey = (key: string): number | null => {
+  if (!key.startsWith(SLOT_KEY_PREFIX)) return null
+  const at = Number(key.slice(SLOT_KEY_PREFIX.length))
+  return Number.isSafeInteger(at) ? at : null
+}
+
+const isRead = <Entry>(slot: Slot<Entry>): slot is Entry => slot !== null
+
+type SlotCellsProps<Entry> = {
+  slots: readonly Slot<Entry>[]
+  shape: CardShape
+  cardOf: (entry: Entry) => ShelfCard
+}
+
+// A paged run's cells: each read entry's card, keyed by its place, and an empty card for the rest.
+const slotCells = <Entry>({ slots, shape, cardOf }: SlotCellsProps<Entry>): GridCell[] =>
+  slots.map((slot, at) =>
+    slot === null
+      ? { key: slotKeyOf(at), shape, isWaiting: true }
+      : { ...cardOf(slot), key: slotKeyOf(at) },
+  )
 
 type ContinueSectionsOfProps = Pictures & { entries: readonly PosterEntry[]; arts: ShowArts }
 
@@ -84,41 +130,51 @@ export const continueSectionsOf = ({
 
 type Cards = Pictures & { settings: LibrarySettings; now: Date }
 
-type FileCardsProps = Cards & { files: MediaItem[] }
+type FileCardOfProps = Cards & { media: MediaItem }
 
-// A library's videos as its type draws them, each saying what it is sorted by, with its row's facts.
-const fileCards = ({ settings, now, files, ...pictures }: FileCardsProps) => ({
-  shape: videoShapeFor(settings.kind),
-  cards: files.map((media) => ({
-    ...libraryVideoCard({
-      kind: settings.kind,
-      media,
-      order: { sort: settings.sort, now },
-      ...pictures,
-    }),
-    rowFacts: videoRowFacts({ media, source: settings.ratingsSource }),
-  })),
+// A library's video as its type draws it, saying what it is sorted by, with its row's facts.
+const fileCardOf = ({ settings, now, media, ...pictures }: FileCardOfProps): ShelfCard => ({
+  ...libraryVideoCard({
+    kind: settings.kind,
+    media,
+    order: { sort: settings.sort, now },
+    ...pictures,
+  }),
+  rowFacts: videoRowFacts({ media, source: settings.ratingsSource }),
 })
 
 const videos = (n: number): string => plural({ n, ...LIBRARY_GRID_COPY.videos })
 
-type FileSectionsProps = FileCardsProps
+type FileSectionsProps = Cards & { files: readonly Slot<MediaItem>[] }
 
-// A library of files: one run, or the grouped view's buckets, as the web's `MediaGroups` cuts them.
-const fileSections = ({ files, ...cards }: FileSectionsProps): GridSection[] => {
+/**
+ * A library of files: one run with a cell for every place in its listing, or the grouped view's
+ * buckets, as the web's `MediaGroups` cuts them, which only a listing read whole is laid out in.
+ */
+const fileSections = ({ files, ...cards }: FileSectionsProps): GridSection<GridCell>[] => {
+  const shape = videoShapeFor(cards.settings.kind)
   if (cards.settings.view !== LIBRARY_VIEWS.grouped) {
-    return [{ key: SECTION_KEYS.all, title: null, count: null, ...fileCards({ files, ...cards }) }]
+    return [
+      {
+        key: SECTION_KEYS.all,
+        title: null,
+        count: null,
+        shape,
+        cards: slotCells({
+          slots: files,
+          shape,
+          cardOf: (media) => fileCardOf({ media, ...cards }),
+        }),
+      },
+    ]
   }
-  return groupMedia({ items: files, by: cards.settings.groupBy }).map((group) => {
-    const { shape, cards: grouped } = fileCards({ files: group.items, ...cards })
-    return {
-      key: `group:${group.key}`,
-      title: group.label,
-      count: videos(group.items.length),
-      shape,
-      cards: grouped,
-    }
-  })
+  return groupMedia({ items: files.filter(isRead), by: cards.settings.groupBy }).map((group) => ({
+    key: `group:${group.key}`,
+    title: group.label,
+    count: videos(group.items.length),
+    shape,
+    cards: group.items.map((media) => fileCardOf({ media, ...cards })),
+  }))
 }
 
 type ShowSectionsProps = Cards & Listing
@@ -138,24 +194,28 @@ const showSections = ({
   settings,
   now,
   ...pictures
-}: ShowSectionsProps): GridSection[] => {
+}: ShowSectionsProps): GridSection<GridCell>[] => {
   const order = { sort: settings.sort, now }
   const isBucketed = files.length > 0
   const hasPanels = PANEL_VIEWS.has(settings.view)
-  const cardOf = hasPanels ? showPanelCard : showCard
-  const showRun: GridSection = {
+  const showCardOf = hasPanels ? showPanelCard : showCard
+  const showRun: GridSection<GridCell> = {
     key: SECTION_KEYS.shows,
     title: isBucketed ? LIBRARY_GRID_COPY.matched : null,
     count: isBucketed ? plural({ n: shows.length, ...LIBRARY_GRID_COPY.shows }) : null,
     shape: CARD_SHAPES.poster,
     hasPanels,
-    cards: shows.map((entry) => ({
-      ...cardOf({ entry, order, ...pictures }),
-      rowFacts: showRowFacts({ entry, source: settings.ratingsSource }),
-    })),
+    cards: slotCells({
+      slots: shows,
+      shape: CARD_SHAPES.poster,
+      cardOf: (entry) => ({
+        ...showCardOf({ entry, order, ...pictures }),
+        rowFacts: showRowFacts({ entry, source: settings.ratingsSource }),
+      }),
+    }),
   }
-  const shown: GridSection[] = shows.length === 0 ? [] : [showRun]
-  const folders = unmatchedShowsOf(files).map((folder) => ({
+  const shown: GridSection<GridCell>[] = shows.length === 0 ? [] : [showRun]
+  const folders = unmatchedShowsOf(files.filter(isRead)).map((folder) => ({
     key: `folder:${folder.key}`,
     title: folder.title,
     count: LIBRARY_GRID_COPY.notMatched(
@@ -174,9 +234,13 @@ type LibrarySectionsOfProps = Cards & { listing: Listing }
 
 /**
  * A library's listing as its grid lays it out, by its settings, which are already coherent
- * with its type, so a TV library is never grouped.
+ * with its type, so a TV library is never grouped. A TV library's `files` are the files no show
+ * was found for, every one of them read.
  */
-export const librarySectionsOf = ({ listing, ...cards }: LibrarySectionsOfProps): GridSection[] =>
+export const librarySectionsOf = ({
+  listing,
+  ...cards
+}: LibrarySectionsOfProps): GridSection<GridCell>[] =>
   listsShows(cards.settings.kind)
     ? showSections({ ...listing, ...cards })
     : fileSections({ files: listing.files, ...cards })

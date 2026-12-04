@@ -1,5 +1,8 @@
-import type { CardShape, ShelfCard } from '@/queries/cards'
-import type { GridSection } from '@/queries/libraryGrid'
+import type { CardShape } from '@/queries/cards'
+import type { GridCell, GridSection as AnyGridSection } from '@/queries/libraryGrid'
+
+// A section as a grid lays it out, its cells read or waiting.
+type GridSection = AnyGridSection<GridCell>
 
 // A grid as a list draws it: one row at a time, a bucket's heading or a run of cards.
 export const GRID_ROWS = { header: 'header', cards: 'cards' } as const
@@ -9,7 +12,7 @@ export type CardRun = { shape: CardShape; hasPanels: boolean }
 
 export type GridRow =
   | { kind: typeof GRID_ROWS.header; key: string; section: GridSection; isOpen: boolean }
-  | ({ kind: typeof GRID_ROWS.cards; key: string; cards: ShelfCard[] } & CardRun)
+  | ({ kind: typeof GRID_ROWS.cards; key: string; cards: GridCell[] } & CardRun)
 
 export type GridRowKind = GridRow['kind']
 

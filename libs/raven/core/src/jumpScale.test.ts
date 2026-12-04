@@ -2,7 +2,15 @@ import { describe, expect, it } from 'bun:test'
 import { type AlbumSummary, MATCH_STATES, SORT_DIRECTIONS } from '@/contract'
 import type { MediaItem, ShowEntry } from '@/contract'
 import { mediaEntryKey } from '@/entryKeys'
-import { albumJumpScale, jumpScale, niceStep } from '@/jumpScale'
+import {
+  albumJumpScale,
+  jumpScale,
+  jumpScaleOf,
+  jumpStripOf,
+  mediaJumpEntry,
+  niceStep,
+  showJumpEntry,
+} from '@/jumpScale'
 import { MUSIC_SORTS } from '@/musicListQuery'
 import { itemSummary, mediaItem, showEntry } from '@/test/fixtures'
 
@@ -370,5 +378,57 @@ describe('albumJumpScale', () => {
     expect(albumJumpScale({ ...input, sort: MUSIC_SORTS.random })).toBeNull()
     expect(albumJumpScale({ ...input, sort: MUSIC_SORTS.plays })).toBeNull()
     expect(albumJumpScale({ ...input, sort: MUSIC_SORTS.played })).toBeNull()
+  })
+})
+
+describe('jumpScaleOf', () => {
+  it("draws the strip `jumpScale` draws from a listing's sort keys alone", () => {
+    const files = [
+      movie({ id: 1, title: 'Heat', bitrate: 9_000_000 }),
+      mediaItem({ id: 2, title: 'file', item: itemSummary({ title: 'The Matrix', year: 1999 }) }),
+    ]
+    const entries = files.map((media) =>
+      mediaJumpEntry({
+        ...media,
+        key: mediaEntryKey(media),
+        item: media.item && { title: media.item.title, year: media.item.year, score: null },
+      }),
+    )
+    expect(jumpScaleOf({ sort: 'title', entries, hasShows: false, source: 'tmdb' })).toEqual(
+      jumpScale({ sort: 'title', files, source: 'tmdb' }),
+    )
+    expect(jumpScaleOf({ sort: 'random', entries, hasShows: false, source: 'tmdb' })).toBeNull()
+  })
+
+  it("has none for shows sorted by when files changed, and reads a show's year off its newest episode", () => {
+    const show = showJumpEntry({
+      key: 'show:1',
+      title: 'The Wire',
+      year: 2002,
+      latestAired: '2008-03-09',
+      bitrate: null,
+      addedAt: '2026-01-01T00:00:00.000Z',
+      score: null,
+    })
+    expect(show).toMatchObject({ letter: 'W', year: 2008, firstAired: 2002 })
+    expect(
+      jumpScaleOf({ sort: 'changed', entries: [show], hasShows: true, source: 'tmdb' }),
+    ).toBeNull()
+  })
+})
+
+describe('jumpStripOf', () => {
+  it('places each mark at the first entry under it in the listing, and none where no entry is', () => {
+    const files = [
+      movie({ id: 1, title: 'Alien' }),
+      movie({ id: 2, title: 'Brazil' }),
+      movie({ id: 3, title: 'Aliens' }),
+    ]
+    const scale = jumpScale({ sort: 'title', files, source: 'tmdb' })
+    if (scale === null) throw new Error('A title order draws a strip')
+    const placed = jumpStripOf({ scale, order: ['media:2', 'media:3', 'media:1'] })
+    const at = (label: string) => placed.marks.find((mark) => mark.label === label)?.at
+    expect(placed).toMatchObject({ field: 'title', unit: null })
+    expect([at('A'), at('B'), at('C')]).toEqual([1, 0, null])
   })
 })

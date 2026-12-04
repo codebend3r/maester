@@ -50,8 +50,12 @@ export const letterOf = (title: string): Letter => {
  * a leading "The", "A" or "An", as the server sorts matched titles, or the
  * file's own title as it stands.
  */
-export const mediaLetter = (media: MediaItem): Letter =>
+// What a video's letter is read from: its own title and its movie's.
+type MediaLetterKeys = Pick<MediaItem, 'title'> & { item: Pick<ItemSummary, 'title'> | null }
+
+export const mediaLetter = (media: MediaLetterKeys): Letter =>
   letterOf(media.item ? sortTitle(media.item.title) : media.title)
 
 // The letter a show files under: its title without a leading article.
-export const showLetter = (show: ItemSummary): Letter => letterOf(sortTitle(show.title))
+export const showLetter = (show: Pick<ItemSummary, 'title'>): Letter =>
+  letterOf(sortTitle(show.title))

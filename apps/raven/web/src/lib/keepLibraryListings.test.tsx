@@ -6,6 +6,7 @@ import { KeepLibraryListings } from '@/lib/keepLibraryListings'
 import { listingStore } from '@/lib/listingStore'
 import { fakeAccount, readyConfig } from '@/test/authClient'
 import { library, mediaItem } from '@/test/fixtures'
+import { mediaIndexOf, mediaPageOf } from '@/test/listings'
 import { renderWithProviders } from '@/test/render'
 
 const listing = { libraryId: 1, search: '', sort: 'title', seed: 0 } as const
@@ -13,7 +14,8 @@ const listing = { libraryId: 1, search: '', sort: 'title', seed: 0 } as const
 const stubs = () => ({
   read: spyOn(listingStore, 'read').mockResolvedValue(undefined),
   write: spyOn(listingStore, 'write').mockResolvedValue(undefined),
-  media: spyOn(api, 'listMedia').mockResolvedValue([mediaItem({ libraryId: 1 })]),
+  index: spyOn(api, 'getMediaIndex').mockResolvedValue(mediaIndexOf({ items: [mediaItem()] })),
+  page: spyOn(api, 'listMediaPage').mockResolvedValue(mediaPageOf({ items: [mediaItem()] })),
 })
 
 const restoreAll = (spies: ReturnType<typeof stubs>) =>
@@ -38,8 +40,9 @@ describe('KeepLibraryListings', () => {
     await waitFor(() => expect(spies.read).toHaveBeenCalled())
     // Long enough for an idle browser's background read, which no longer happens.
     await new Promise((resolve) => setTimeout(resolve, 200))
-    expect(spies.media).not.toHaveBeenCalled()
-    expect(client.getQueryData(queryKeys.media(listing))).toBeUndefined()
+    expect(spies.index).not.toHaveBeenCalled()
+    expect(spies.page).not.toHaveBeenCalled()
+    expect(client.getQueryData(queryKeys.mediaIndex(listing))).toBeUndefined()
     restoreAll(spies)
   })
 
@@ -55,7 +58,7 @@ describe('KeepLibraryListings', () => {
     render({ authConfig: readyConfig })
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(spies.read).not.toHaveBeenCalled()
-    expect(spies.media).not.toHaveBeenCalled()
+    expect(spies.index).not.toHaveBeenCalled()
     restoreAll(spies)
   })
 })

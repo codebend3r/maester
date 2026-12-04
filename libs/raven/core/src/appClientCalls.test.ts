@@ -37,6 +37,24 @@ describe('appClientCallOf', () => {
     )
   })
 
+  it("tells a library's listing from its pages and its index", () => {
+    expect(callOf({ method: get, url: '/api/libraries/4/media?sort=title' })).toBe(
+      APP_CLIENT_CALLS.listMedia,
+    )
+    expect(callOf({ method: get, url: '/api/libraries/4/media/page?offset=60&limit=60' })).toBe(
+      APP_CLIENT_CALLS.listMediaPage,
+    )
+    expect(callOf({ method: get, url: '/api/libraries/4/media/index?sort=added' })).toBe(
+      APP_CLIENT_CALLS.getMediaIndex,
+    )
+    expect(callOf({ method: get, url: '/api/libraries/4/shows/page?offset=60' })).toBe(
+      APP_CLIENT_CALLS.listShowPage,
+    )
+    expect(callOf({ method: get, url: '/api/libraries/4/shows/index' })).toBe(
+      APP_CLIENT_CALLS.getShowIndex,
+    )
+  })
+
   it('allows capability pictures with their version in the path', () => {
     expect(callOf({ method: get, url: '/api/pictures/items/40/backdrop/b40' })).toBe(
       APP_CLIENT_CALLS.itemPicture,

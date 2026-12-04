@@ -23,6 +23,7 @@ import {
 import { fakeAccount } from '@/test/authClient'
 import { playlistSummary } from '@/test/music'
 import { renderLibraryPage } from '@/test/libraryPage'
+import { answerListings, resetListings, spyOnListings } from '@/test/listings'
 import { pollFast } from '@/test/polls'
 
 type MovieProps = { id: number; title: string; year: number }
@@ -50,9 +51,11 @@ describe('LibraryPage tabs', () => {
     match: spyOn(api, 'matchLibrary'),
     setMatch: spyOn(api, 'setMatch'),
   }
+  const listings = spyOnListings()
 
   beforeEach(() => {
     spies.list.mockImplementation(async () => [mediaItem({ id: 1, title: 'Wide' })])
+    answerListings({ spies: listings, items: [mediaItem({ id: 1, title: 'Wide' })] })
     spies.inProgress.mockImplementation(async () => [])
     spies.favourites.mockImplementation(async () => [])
     spies.favouriteTitles.mockImplementation(async () => [])
@@ -71,6 +74,7 @@ describe('LibraryPage tabs', () => {
   afterEach(() => {
     cleanup()
     Object.values(spies).forEach((spy) => spy.mockReset())
+    resetListings(listings)
   })
 
   type OpenProps = {
@@ -241,6 +245,7 @@ describe('LibraryPage tabs', () => {
     expect(await screen.findByRole('heading', { name: 'Alexander' })).toBeInTheDocument()
     expect(spies.duplicates).toHaveBeenCalledWith(2)
     expect(spies.list).not.toHaveBeenCalled()
+    expect(listings.mediaIndex).not.toHaveBeenCalled()
   })
 
   it('shows the Dolby Vision 5 tab only while the library holds some', async () => {
@@ -272,6 +277,7 @@ describe('LibraryPage tabs', () => {
     expect(screen.getAllByText('Loose').length).toBeGreaterThan(0)
     expect(spies.dolbyVisionOnly).toHaveBeenCalledWith(2)
     expect(spies.list).not.toHaveBeenCalled()
+    expect(listings.mediaIndex).not.toHaveBeenCalled()
   })
 
   it('lays each saga out as a deck of its posters, opening its own page', async () => {
@@ -300,6 +306,7 @@ describe('LibraryPage tabs', () => {
     open({ route: '/libraries/2/favourites' })
     await screen.findByText(/No favourites in Films yet/)
     expect(spies.list).not.toHaveBeenCalled()
+    expect(listings.mediaIndex).not.toHaveBeenCalled()
     expect(spies.favourites).toHaveBeenCalledWith(2)
     expect(spies.favouriteTitles).toHaveBeenCalledWith(2)
   })

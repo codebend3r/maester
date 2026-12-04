@@ -35,26 +35,33 @@ const VIEW_ICONS = {
   [LIBRARY_VIEWS.grouped]: APP_ICONS.grouped,
 } as const satisfies Record<LibraryView, IconName>
 
-type ShuffleButtonProps = { library: LibraryRecord; choices: readonly MediaItem[] }
+type ShuffleButtonProps = {
+  library: LibraryRecord
+  // What the shuffle deals from, read only as it is pressed.
+  choicesOf: () => Promise<readonly MediaItem[]>
+}
 
 /**
- * Shuffle, first after the way to the other page: `choices` dealt into the device's video queue
- * and the first of them played from where it was left, the player's Next and back walking the
- * rest of the deal.
+ * Shuffle, first after the way to the other page: the choices read as it is pressed, dealt into
+ * the device's video queue, and the first of them played from where it was left, the player's
+ * Next and back walking the rest of the deal. A read that fails leaves the queue as it was.
  */
-export const ShuffleButton = ({ library, choices }: ShuffleButtonProps) => {
+export const ShuffleButton = ({ library, choicesOf }: ShuffleButtonProps) => {
   const router = useRouter()
   const start = useVideoQueue((queue) => queue.start)
+  const shuffle = async () => {
+    const { queue, target } = shuffleDeal({ choices: await choicesOf() })
+    if (target === null) return
+    start(queue)
+    router.push(hrefOf(target))
+  }
   return (
     <ToolButton
       accessibilityLabel={LIBRARY_COPY.shuffleLibrary(library.name)}
       icon={APP_ICONS.shuffle}
       label={LIBRARY_COPY.shuffle}
       onPress={() => {
-        const { queue, target } = shuffleDeal({ choices })
-        if (target === null) return
-        start(queue)
-        router.push(hrefOf(target))
+        shuffle().catch(() => undefined)
       }}
     />
   )

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import { cardsUpTo, reachOf } from '@/layouts/cardsReached'
+import { cardsUpTo, keysNear, reachOf, spanOf } from '@/layouts/cardsReached'
 import { GRID_ROWS, type GridRow } from '@/layouts/gridRows'
 import { CARD_SHAPES, type ShelfCard } from '@/queries/cards'
 import { ROUTE_TARGETS } from '@/routes'
@@ -40,5 +40,22 @@ describe('reachOf', () => {
     const inView = [1, 2, 3].map((index) => ({ index, isViewable: true, item: null, key: '' }))
     expect(reachOf({ viewableItems: inView })).toBe(6)
     expect(reachOf({ viewableItems: [] })).toBe(-1)
+  })
+})
+
+describe('spanOf', () => {
+  it('spans the rows in view, from the first to the last', () => {
+    const inView = [4, 2, 3].map((index) => ({ index, isViewable: true, item: null, key: '' }))
+    expect(spanOf({ viewableItems: inView })).toEqual({ first: 2, last: 4 })
+    expect(spanOf({ viewableItems: [] })).toBeNull()
+  })
+})
+
+describe('keysNear', () => {
+  const rows = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((key) => cardsRow([key]))
+
+  it("names the cards in view and a span's worth of rows either side of it", () => {
+    expect(keysNear({ rows, span: { first: 3, last: 3 } })).toEqual(['c', 'd', 'e'])
+    expect(keysNear({ rows, span: { first: 0, last: 1 } })).toEqual(['a', 'b', 'c', 'd'])
   })
 })

@@ -1,5 +1,9 @@
 import {
   type AlbumSummary,
+  type ItemSummary,
+  type JumpField,
+  type JumpMark,
+  type JumpStrip,
   type MediaItem,
   type MediaSort,
   RATING_SOURCES,
@@ -8,7 +12,6 @@ import {
   SORT_FIELD_NAMES,
   type ShowEntry,
   type SortDirection,
-  type SortFieldName,
 } from '@/contract'
 import { albumEntryKey, mediaEntryKey, showEntryKey } from '@/entryKeys'
 import { pickScore } from '@/items'
@@ -19,16 +22,8 @@ import { MUSIC_SORTS, type MusicSort } from '@/musicListQuery'
 import { sortTitle } from '@/naming/titles'
 import { sortParts } from '@/sortFields'
 
-// One step of the jump strip.
-type JumpMark = {
-  key: string
-  // What the strip shows: `A`, `70`, `4K`, `2020`, `Oct`.
-  label: string
-  // What it is called aloud: `70 to 75 Mb/s`, `October 2026`.
-  name: string
-}
-
-type JumpField = Exclude<SortFieldName, 'random'>
+// One step of the jump strip, before it knows where in a listing its first entry is.
+type ScaleMark = Omit<JumpMark, 'at'>
 
 /**
  * The strip for a listing in one order: what it jumps by, the unit its
@@ -39,7 +34,7 @@ type JumpField = Exclude<SortFieldName, 'random'>
 export type JumpScale = {
   field: JumpField
   unit: string | null
-  marks: JumpMark[]
+  marks: ScaleMark[]
   entries: ReadonlyMap<string, ReadonlySet<string>>
 }
 
@@ -60,40 +55,90 @@ type Entry = {
   changed: string | null
 }
 
-type FromMediaProps = { media: MediaItem; source: RatingSource }
+/**
+ * What the strip reads of a video: the values its sorts go by, as a
+ * `MediaItem` holds them or as the server's listing reads them, with the
+ * score already picked from the library's source.
+ */
+export type MediaJumpKeys = Pick<
+  MediaItem,
+  'title' | 'year' | 'bitrate' | 'size' | 'width' | 'height' | 'addedAt' | 'changedAt'
+> & {
+  key: string
+  item: (Pick<ItemSummary, 'title' | 'year'> & { score: number | null }) | null
+}
 
-const fromMedia = ({ media, source }: FromMediaProps): Entry => {
-  const year = media.item?.year ?? media.year
+// A video as the strip reads it.
+export const mediaJumpEntry = (keys: MediaJumpKeys): Entry => {
+  const year = keys.item?.year ?? keys.year
   return {
-    key: mediaEntryKey(media),
-    letter: mediaLetter(media),
-    bitrate: media.bitrate,
-    size: media.size,
-    resolution: resolutionLabel(media),
+    key: keys.key,
+    letter: mediaLetter(keys),
+    bitrate: keys.bitrate,
+    size: keys.size,
+    resolution: resolutionLabel(keys),
     year,
     firstAired: year,
-    score: media.item ? (pickScore({ ratings: media.item.ratings, source })?.value ?? null) : null,
-    added: media.addedAt,
-    changed: media.changedAt,
+    score: keys.item?.score ?? null,
+    added: keys.addedAt,
+    changed: keys.changedAt,
   }
 }
 
-type FromShowProps = { entry: ShowEntry; source: RatingSource }
+/**
+ * What the strip reads of a show: its title and first year, the day its
+ * newest episode aired, its files' mean bitrate, when its newest file came
+ * and its score from the library's source.
+ */
+export type ShowJumpKeys = Pick<ItemSummary, 'title' | 'year'> &
+  Pick<ShowEntry, 'bitrate' | 'addedAt'> & {
+    key: string
+    latestAired: string | null
+    score: number | null
+  }
 
-const fromShow = ({ entry, source }: FromShowProps): Entry => ({
-  key: showEntryKey(entry.show),
-  letter: showLetter(entry.show),
-  bitrate: entry.bitrate,
+// A show as the strip reads it.
+export const showJumpEntry = (keys: ShowJumpKeys): Entry => ({
+  key: keys.key,
+  letter: showLetter(keys),
+  bitrate: keys.bitrate,
   size: null,
   resolution: null,
-  year: firstYear(entry.latestAired ?? null) ?? entry.show.year,
-  firstAired: entry.show.year,
-  score: pickScore({ ratings: entry.show.ratings, source })?.value ?? null,
-  added: entry.addedAt,
+  year: firstYear(keys.latestAired) ?? keys.year,
+  firstAired: keys.year,
+  score: keys.score,
+  added: keys.addedAt,
   changed: null,
 })
 
-const UNKNOWN: JumpMark = { key: '?', label: '?', name: 'Not known yet' }
+type MediaItemJumpEntryProps = { media: MediaItem; source: RatingSource }
+
+// A video read whole as the strip reads it, its score picked from the library's `source`.
+export const mediaItemJumpEntry = ({ media, source }: MediaItemJumpEntryProps): Entry =>
+  mediaJumpEntry({
+    ...media,
+    key: mediaEntryKey(media),
+    item: media.item && {
+      title: media.item.title,
+      year: media.item.year,
+      score: pickScore({ ratings: media.item.ratings, source })?.value ?? null,
+    },
+  })
+
+type FromShowProps = { entry: ShowEntry; source: RatingSource }
+
+const fromShow = ({ entry, source }: FromShowProps): Entry =>
+  showJumpEntry({
+    key: showEntryKey(entry.show),
+    title: entry.show.title,
+    year: entry.show.year,
+    latestAired: entry.latestAired ?? null,
+    bitrate: entry.bitrate,
+    addedAt: entry.addedAt,
+    score: pickScore({ ratings: entry.show.ratings, source })?.value ?? null,
+  })
+
+const UNKNOWN: ScaleMark = { key: '?', label: '?', name: 'Not known yet' }
 
 // The least and the most of the values a strip is laid along.
 type Range = { low: number; high: number }
@@ -101,7 +146,7 @@ type Range = { low: number; high: number }
 // A range cut into marks, each an index: the one a value falls under, and what each shows.
 type Cut = {
   of: (value: number) => number
-  face: (index: number) => Omit<JumpMark, 'key'>
+  face: (index: number) => Omit<ScaleMark, 'key'>
 }
 
 /**
@@ -162,7 +207,7 @@ const steps = ({ unit, value, step: fixed }: StepsProps): Ruler => ({
 type ListedProps<T extends string> = {
   list: readonly T[]
   item: (entry: Entry) => T | null
-  face: (each: T) => Omit<JumpMark, 'key'>
+  face: (each: T) => Omit<ScaleMark, 'key'>
 }
 
 // Every one of `list` in its order, whatever the entries hold; an entry's value is its place in it.
@@ -350,6 +395,35 @@ const scaleOf = ({ field, direction, ruler, entries }: ScaleOfProps): JumpScale 
   }
 }
 
+type JumpScaleOfProps = {
+  sort: MediaSort
+  // The listing's entries, its shows before its files, as `mediaJumpEntry` and `showJumpEntry` read them.
+  entries: readonly Entry[]
+  // Whether the listing holds shows, which step bitrate by a fixed step and have no changed date.
+  hasShows: boolean
+  source: RatingSource
+}
+
+/**
+ * The jump strip for a listing in `sort` order, from what its entries are
+ * sorted by: letters for titles, round steps of bitrate or size,
+ * resolutions, years or decades, whole scores, and months or years for when
+ * files came or changed. None for a random order, which has nothing to jump
+ * by, nor for a TV library's order by when files changed, which its shows
+ * do not have.
+ */
+export const jumpScaleOf = ({
+  sort,
+  entries,
+  hasShows,
+  source,
+}: JumpScaleOfProps): JumpScale | null => {
+  const { field, direction } = sortParts(sort)
+  if (field === SORT_FIELD_NAMES.random || (hasShows && field === SORT_FIELD_NAMES.changed))
+    return null
+  return scaleOf({ field, direction, ruler: rulers({ source, hasShows })[field], entries })
+}
+
 type JumpScaleProps = {
   sort: MediaSort
   files: readonly MediaItem[]
@@ -357,32 +431,45 @@ type JumpScaleProps = {
   source: RatingSource
 }
 
-/**
- * The jump strip for a listing in `sort` order: letters for titles, round
- * steps of bitrate or size, resolutions, years or decades, whole scores,
- * and months or years for when files came or changed. None for a random
- * order, which has nothing to jump by, nor for a TV library's order by
- * when files changed, which its shows do not have.
- */
-export const jumpScale = ({
-  sort,
-  files,
-  shows = [],
-  source,
-}: JumpScaleProps): JumpScale | null => {
-  const { field, direction } = sortParts(sort)
-  const hasShows = shows.length > 0
-  if (field === SORT_FIELD_NAMES.random || (hasShows && field === SORT_FIELD_NAMES.changed))
-    return null
-  return scaleOf({
-    field,
-    direction,
-    ruler: rulers({ source, hasShows })[field],
+// The jump strip for a listing read whole: its shows, then its files, as `jumpScaleOf` lays it out.
+export const jumpScale = ({ sort, files, shows = [], source }: JumpScaleProps): JumpScale | null =>
+  jumpScaleOf({
+    sort,
+    hasShows: shows.length > 0,
+    source,
     entries: [
       ...shows.map((entry) => fromShow({ entry, source })),
-      ...files.map((media) => fromMedia({ media, source })),
+      ...files.map((media) => mediaItemJumpEntry({ media, source })),
     ],
   })
+
+type JumpStripOfProps = {
+  scale: JumpScale
+  // The listing's entry keys, in its order.
+  order: readonly string[]
+}
+
+/**
+ * The strip a listing's index answers: each mark of `scale` with the place
+ * in `order` of the first entry under it, so a client can jump to a card it
+ * has not read; null for a mark no entry is under.
+ */
+export const jumpStripOf = ({ scale, order }: JumpStripOfProps): JumpStrip => {
+  const places = new Map(order.map((key, place) => [key, place]))
+  const firstOf = (keys: ReadonlySet<string>): number | null =>
+    [...keys].reduce<number | null>((first, key) => {
+      const place = places.get(key)
+      if (place === undefined) return first
+      return first === null ? place : Math.min(first, place)
+    }, null)
+  return {
+    field: scale.field,
+    unit: scale.unit,
+    marks: scale.marks.map((mark) => {
+      const keys = scale.entries.get(mark.key)
+      return { ...mark, at: keys ? firstOf(keys) : null }
+    }),
+  }
 }
 
 const ALBUM_SCALES = {

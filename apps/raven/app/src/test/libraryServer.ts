@@ -8,16 +8,25 @@ import {
   type HistoryEntry,
   type ItemSummary,
   type Library,
+  LISTING_PAGE,
   MATCH_STATES,
   MEDIA_GROUPINGS,
   MEDIA_SORTS,
+  type MediaItem,
   type MediaSort,
   type PosterEntry,
   type Saga,
   type ShowEntry,
   type ShowListing,
   createApiClient,
+  isMediaList,
+  isShowListing,
+  jumpScale,
+  jumpStripOf,
+  listingPageQuery,
+  mediaEntryKey,
   mediaListQuery,
+  showEntryKey,
 } from '@raven/core'
 import { allowlistedFetch } from '@raven/native/headless'
 import {
@@ -92,6 +101,38 @@ const SHOWS: ShowListing = {
   unmatched: [],
 }
 
+// The letters a long library's titles run through, a run of films each.
+const ARCHIVE_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXY'
+
+// How many films each letter of the long library holds.
+export const ARCHIVE_PER_LETTER = 8
+
+// A movie library long enough to need many pages: its films by title, a run under each letter.
+export const ARCHIVE: Library = {
+  ...FILMS,
+  id: 3,
+  name: 'Archive',
+  itemCount: ARCHIVE_LETTERS.length * ARCHIVE_PER_LETTER,
+}
+
+const ARCHIVE_FILMS: MediaItem[] = [...ARCHIVE_LETTERS].flatMap((letter, run) =>
+  Array.from({ length: ARCHIVE_PER_LETTER }, (_, at) => {
+    const n = run * ARCHIVE_PER_LETTER + at
+    const title = `${letter.repeat(3)} ${String(n).padStart(3, '0')}`
+    return mediaItemFor({
+      id: 1000 + n,
+      libraryId: ARCHIVE.id,
+      title,
+      fileName: `${title}.mkv`,
+      match: MATCH_STATES.matched,
+      item: summaryFor({ id: 5000 + n, title, year: 2000 }),
+    })
+  }),
+)
+
+// The title of the long library's film at `at`, in its title order.
+export const archiveTitleAt = (at: number): string => ARCHIVE_FILMS[at]?.title ?? ''
+
 type LibraryPathProps = {
   call: AppClientCall
   library: Library
@@ -106,6 +147,18 @@ export const libraryPath = ({ call, library, sort, search }: LibraryPathProps): 
   return sort === undefined ? path : `${path}?${mediaListQuery.encode({ sort, search })}`
 }
 
+// Where the page starts, beside the listing's path.
+type PagePathProps = LibraryPathProps & { offset: number }
+
+// A page's path for `library`, as the screen asks it: `LISTING_PAGE.size` entries from `offset`.
+export const pagePath = ({ call, library, sort, search, offset }: PagePathProps): string =>
+  `${pathWithId({ path: call.path, id: library.id })}?${listingPageQuery.encode({
+    sort,
+    search,
+    offset,
+    limit: LISTING_PAGE.size,
+  })}`
+
 // What a viewer types in Films' search box to find Busboys, and to find nothing.
 export const FILM_SEARCHES = { busboys: 'bus', nothing: 'zzz' } as const
 
@@ -119,6 +172,10 @@ const {
   listMedia,
   listSagas,
   listShows,
+  listMediaPage,
+  listShowPage,
+  getMediaIndex,
+  getShowIndex,
 } = APP_CLIENT_CALLS
 
 // Ashfall Gate, watched, then Night Train: one TMDB collection, oldest first.
@@ -134,6 +191,8 @@ const ANSWERS: Record<string, unknown> = {
   [listLibraries.path]: [FILMS, SERIES],
   [libraryPath({ call: getLibrary, library: FILMS })]: FILMS,
   [libraryPath({ call: getLibrary, library: SERIES })]: SERIES,
+  [libraryPath({ call: getLibrary, library: ARCHIVE })]: ARCHIVE,
+  [libraryPath({ call: listMedia, library: ARCHIVE, sort: MEDIA_SORTS.title })]: ARCHIVE_FILMS,
   [libraryPath({ call: listMedia, library: FILMS, sort: MEDIA_SORTS.title })]: [
     ASHFALL_GATE,
     BUSBOYS,
@@ -177,6 +236,73 @@ const ANSWERS: Record<string, unknown> = {
   [libraryPath({ call: listShows, library: SERIES, sort: MEDIA_SORTS.yearNew })]: SHOWS,
   [libraryPath({ call: listInProgress, library: FILMS })]: [],
   [libraryPath({ call: listInProgress, library: SERIES })]: [],
+  [libraryPath({ call: listInProgress, library: ARCHIVE })]: [],
+}
+
+type WholeOfProps = { call: AppClientCall; library: Library; query: string }
+
+/**
+ * The whole listing a page or index is cut from: the listing's own answer for its sort and
+ * search, and a random order's deal as the title order, which a test does not depend on.
+ */
+const wholeOf = ({ call, library, query }: WholeOfProps): unknown => {
+  const { sort, search } = mediaListQuery.decode(query)
+  const dealt = sort === MEDIA_SORTS.random ? MEDIA_SORTS.title : sort
+  return ANSWERS[libraryPath({ call, library, sort: dealt, search })]
+}
+
+type ListingAnswerProps = { library: Library; route: string; query: string }
+
+/**
+ * The paged listing's routes, cut from the whole listings as the server cuts them: a page of
+ * `limit` from `offset`, or the index, how many the listing holds and its jump strip, each mark
+ * with the place of its first entry, a TV library's unmatched files counted after its shows.
+ */
+const listingAnswer = ({ library, route, query }: ListingAnswerProps): unknown => {
+  const source = library.settings.ratingsSource
+  const { sort } = mediaListQuery.decode(query)
+  const { offset, limit } = listingPageQuery.decode(query)
+  const files = wholeOf({ call: listMedia, library, query })
+  const listing = wholeOf({ call: listShows, library, query })
+  if (route === listMediaPage.path && isMediaList(files)) {
+    return { total: files.length, items: files.slice(offset, offset + limit) }
+  }
+  if (route === listShowPage.path && isShowListing(listing)) {
+    return { total: listing.shows.length, shows: listing.shows.slice(offset, offset + limit) }
+  }
+  if (route === getMediaIndex.path && isMediaList(files)) {
+    const scale = jumpScale({ sort, files, source })
+    return {
+      total: files.length,
+      jumps: scale && jumpStripOf({ scale, order: files.map(mediaEntryKey) }),
+    }
+  }
+  if (route === getShowIndex.path && isShowListing(listing)) {
+    const { shows, unmatched } = listing
+    const scale = jumpScale({ sort, files: unmatched, shows, source })
+    const order = [...shows.map(({ show }) => showEntryKey(show)), ...unmatched.map(mediaEntryKey)]
+    return { total: shows.length, jumps: scale && jumpStripOf({ scale, order }), unmatched }
+  }
+  return undefined
+}
+
+// The paged listing's routes, by their path's pattern.
+const LISTING_ROUTES = [listMediaPage, listShowPage, getMediaIndex, getShowIndex].map(
+  ({ path }) => path,
+)
+
+type PagedAnswerProps = { path: string; libraries: readonly Library[] }
+
+// What a paged listing's route answers for `path`, or undefined for any other path.
+const pagedAnswer = ({ path, libraries }: PagedAnswerProps): unknown => {
+  const [route, query = ''] = path.split('?')
+  return [FILMS, SERIES, ARCHIVE, ...libraries]
+    .flatMap((library) =>
+      LISTING_ROUTES.filter(
+        (pattern) => pathWithId({ path: pattern, id: library.id }) === route,
+      ).map((pattern) => listingAnswer({ library, route: pattern, query })),
+    )
+    .find((answer) => answer !== undefined)
 }
 
 // Night Train, stopped twenty minutes in, as Films' in-progress route lists it.
@@ -243,7 +369,7 @@ export const libraryApi = ({
       return favouriteTitles()
     // The history is asked with a limit, which the answer here does not depend on.
     if (path.startsWith(`${libraryPath({ call: listHistory, library: FILMS })}?`)) return finished()
-    return ANSWERS[path]
+    return ANSWERS[path] ?? pagedAnswer({ path, libraries: libraries() })
   }
   return createApiClient({
     baseUrl: NAS.origin,

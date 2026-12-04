@@ -14,7 +14,14 @@ import {
 import { mediaItemFor } from '@raven/native/testing'
 
 import { CARD_SHAPES } from '@/queries/cards'
-import { librarySectionsOf } from '@/queries/libraryGrid'
+import {
+  type GridCell,
+  type GridSection,
+  isReadCell,
+  librarySectionsOf,
+  slotKeyOf,
+  slotOfKey,
+} from '@/queries/libraryGrid'
 import { FILMS, NAS, SERIES } from '@/test/homeServer'
 import { ASHFALL_GATE, BUSBOYS, NIGHT_TRAIN, libraryApi } from '@/test/libraryServer'
 import { ROUTE_TARGETS } from '@/routes'
@@ -49,6 +56,10 @@ const ASHFALL_SHOW = {
   next: null,
 }
 
+// The cards a section has read, leaving out the places still waiting for their page.
+const readOf = (section: GridSection<GridCell> | undefined) =>
+  (section?.cards ?? []).filter(isReadCell)
+
 describe('librarySectionsOf', () => {
   it('lays a movies library out as one run of posters, each under its year in a title sort', () => {
     const sections = librarySectionsOf({
@@ -60,13 +71,13 @@ describe('librarySectionsOf', () => {
     const [all] = sections
     expect(all!.title).toBeNull()
     expect(all!.shape).toBe(CARD_SHAPES.poster)
-    expect(all!.cards.map(({ title, line }) => [title, line])).toEqual([
+    expect(readOf(all).map(({ title, line }) => [title, line])).toEqual([
       ['Ashfall Gate', '2021'],
       ['Busboys', '2026'],
       ['Night Train', '2025'],
     ])
-    expect(all!.cards[1]).toMatchObject({
-      key: 'media:31',
+    expect(readOf(all)[1]).toMatchObject({
+      key: slotKeyOf(1),
       target: { kind: ROUTE_TARGETS.item, itemId: 51, libraryId: FILMS.id, fileId: null },
       picture: { uri: `${NAS.origin}/api/pictures/items/51/poster/p51`, headers: COOKIE },
     })
@@ -78,7 +89,7 @@ describe('librarySectionsOf', () => {
       listing: { shows: [], files: [BUSBOYS] },
       ...pictures,
     })
-    expect(all!.cards[0]!.line).toBe('Added 4 days ago')
+    expect(readOf(all)[0]!.line).toBe('Added 4 days ago')
   })
 
   it("gives a film its row's facts: its release, the library's score, then its picture and codec", () => {
@@ -96,7 +107,7 @@ describe('librarySectionsOf', () => {
       listing: { shows: [], files: [scored, ASHFALL_GATE] },
       ...pictures,
     })
-    expect(all!.cards.map(({ rowFacts }) => rowFacts)).toEqual([
+    expect(readOf(all).map(({ rowFacts }) => rowFacts)).toEqual([
       ['2026', '★ 82%', '1080p', 'HEVC'],
       ['2021', '1080p', 'HEVC'],
     ])
@@ -108,7 +119,7 @@ describe('librarySectionsOf', () => {
       listing: { shows: [ASHFALL_SHOW], files: [] },
       ...pictures,
     })
-    expect(shows!.cards[0]!.rowFacts).toEqual(['2020 to 2022'])
+    expect(readOf(shows)[0]!.rowFacts).toEqual(['2020 to 2022'])
   })
 
   it('buckets the grouped view as the web groups it, each bucket with its count', () => {
@@ -122,7 +133,7 @@ describe('librarySectionsOf', () => {
       ['group:matched', 'Matched', '2 videos'],
       ['group:unmatched', 'Not matched', '1 video'],
     ])
-    expect(sections[1]!.cards.map(({ title }) => title)).toEqual(['Night Train'])
+    expect(readOf(sections[1]).map(({ title }) => title)).toEqual(['Night Train'])
   })
 
   it('lays a library that is never matched out as frame grabs with their lengths', () => {
@@ -133,7 +144,7 @@ describe('librarySectionsOf', () => {
       ...pictures,
     })
     expect(all!.shape).toBe(CARD_SHAPES.wide)
-    expect(all!.cards[0]).toMatchObject({
+    expect(readOf(all)[0]).toMatchObject({
       title: 'Pier at dusk',
       line: '2m',
       picture: { uri: `${NAS.origin}/api/media/80/thumbnail?v=1`, headers: COOKIE },
@@ -162,8 +173,8 @@ describe('librarySectionsOf', () => {
       ...pictures,
     })
     expect(sections.map(({ key, title }) => [key, title])).toEqual([['shows', null]])
-    expect(sections[0]!.cards[0]).toMatchObject({
-      key: 'show:60',
+    expect(readOf(sections[0])[0]).toMatchObject({
+      key: slotKeyOf(0),
       title: 'Ashfall',
       line: '2020 to 2022',
       target: { kind: ROUTE_TARGETS.item, itemId: 60, libraryId: null, fileId: null },
@@ -180,7 +191,7 @@ describe('librarySectionsOf', () => {
       ...pictures,
     })
     expect(shows!.hasPanels).toBe(true)
-    expect(shows!.cards.map(({ line, facts }) => [line, facts])).toEqual([
+    expect(readOf(shows).map(({ line, facts }) => [line, facts])).toEqual([
       ['Added 4 days ago', '1 season · 8 episodes'],
       ['Added 4 days ago', '1 episode'],
     ])
@@ -206,5 +217,37 @@ describe('librarySectionsOf', () => {
       ['folder:Harbour Lights', 'Harbour Lights', 'Not matched, 2 episodes'],
     ])
     expect(sections[0]!.shape).toBe(CARD_SHAPES.wide)
+  })
+
+  it('keeps a place for every entry of a paged listing, an empty card where its page is not read', () => {
+    const [all] = librarySectionsOf({
+      settings: FILMS.settings,
+      listing: { shows: [], files: [ASHFALL_GATE, null, NIGHT_TRAIN] },
+      ...pictures,
+    })
+    expect(all!.cards.map(({ key }) => key)).toEqual([0, 1, 2].map(slotKeyOf))
+    expect(all!.cards[1]).toEqual({ key: slotKeyOf(1), shape: CARD_SHAPES.poster, isWaiting: true })
+    expect(readOf(all).map(({ title }) => title)).toEqual(['Ashfall Gate', 'Night Train'])
+  })
+
+  it("keys a TV library's waiting shows as posters, by their place", () => {
+    const [shows] = librarySectionsOf({
+      settings: SERIES.settings,
+      listing: { shows: [null, ASHFALL_SHOW], files: [] },
+      ...pictures,
+    })
+    expect(shows!.cards[0]).toEqual({
+      key: slotKeyOf(0),
+      shape: CARD_SHAPES.poster,
+      isWaiting: true,
+    })
+    expect(readOf(shows).map(({ key }) => key)).toEqual([slotKeyOf(1)])
+  })
+})
+
+describe('slotOfKey', () => {
+  it("reads a place back off its cell's key, and nothing off any other card's", () => {
+    expect(slotOfKey(slotKeyOf(42))).toBe(42)
+    expect(slotOfKey('media:31')).toBeNull()
   })
 })

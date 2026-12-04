@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query'
+import type { QueryClient, QueryKey } from '@tanstack/react-query'
 import { type Library, type LibrarySettings, MEDIA_SORTS, listsShows } from '@raven/core'
 import { LISTING_GC_MS, queryKeys } from '@raven/ui/headless'
 
@@ -29,27 +29,53 @@ const listingOf = (library: ListedLibrary) => ({
   seed: 0,
 })
 
-// The cache key of the listing a library opens on: its shows for a TV library, its items otherwise.
-export const listingKeyOf = (library: ListedLibrary) =>
+// The cache key of the index of the listing a library opens on: its shows' for a TV library, its items' otherwise.
+export const indexKeyOf = (library: ListedLibrary) =>
   listsShows(library.settings.kind)
-    ? queryKeys.shows(listingOf(library))
-    : queryKeys.media(listingOf(library))
+    ? queryKeys.showIndex(listingOf(library))
+    : queryKeys.mediaIndex(listingOf(library))
 
-type SeedListingProps = {
+// The cache key of that listing's first page, the cards a library opens on.
+export const firstPageKeyOf = (library: ListedLibrary) =>
+  listsShows(library.settings.kind)
+    ? queryKeys.showPage({ ...listingOf(library), offset: 0 })
+    : queryKeys.mediaPage({ ...listingOf(library), offset: 0 })
+
+type SeedQueryProps = {
   queryClient: QueryClient
-  library: ListedLibrary
+  queryKey: QueryKey
   data: unknown
   updatedAt: number
 }
 
 /**
- * Puts a listing read earlier in the cache as old as it was, unless one is
+ * Puts what was read earlier in the cache as old as it was, unless it is
  * already there. With no one watching it yet it would be dropped in minutes,
  * so it is given the keep a listing read now gets.
  */
-export const seedListing = ({ queryClient, library, data, updatedAt }: SeedListingProps): void => {
-  const queryKey = listingKeyOf(library)
+const seedQuery = ({ queryClient, queryKey, data, updatedAt }: SeedQueryProps): void => {
   if (queryClient.getQueryData(queryKey) !== undefined) return
   queryClient.setQueryData(queryKey, data, { updatedAt })
   queryClient.getQueryCache().find({ queryKey })?.setOptions({ gcTime: LISTING_GC_MS })
+}
+
+type SeedListingProps = {
+  queryClient: QueryClient
+  library: ListedLibrary
+  // The listing's index and its first page, as they were read.
+  index: unknown
+  page: unknown
+  updatedAt: number
+}
+
+// Puts the index and first page of the listing a library opens on back in the cache, so its page draws at once.
+export const seedListing = ({
+  queryClient,
+  library,
+  index,
+  page,
+  updatedAt,
+}: SeedListingProps): void => {
+  seedQuery({ queryClient, queryKey: indexKeyOf(library), data: index, updatedAt })
+  seedQuery({ queryClient, queryKey: firstPageKeyOf(library), data: page, updatedAt })
 }

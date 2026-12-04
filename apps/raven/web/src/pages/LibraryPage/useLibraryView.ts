@@ -23,7 +23,7 @@ import { useAddressSearch } from '@/lib/useSearch'
 import { PAGE_PARAMS } from '@/lib/appPaths'
 
 // A fresh deal for a random sort; the order holds while the page is open.
-const dealSeed = (): number => Math.floor(Math.random() * 2 ** 31)
+export const dealSeed = (): number => Math.floor(Math.random() * 2 ** 31)
 
 /**
  * The view the address carries, `?q=&sort=&view=&group=`, so a refresh or a
