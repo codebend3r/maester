@@ -32,12 +32,12 @@ export function FavouritesCollection({ session }: CollectionPageProps) {
   const page = usePageStyles()
   const { artists, listing: artistListing } = useFavouriteArtists(session)
   const { albums, listing: albumListing } = useFavouriteAlbums(session)
-  const { tracks, listing: trackListing } = useFavouriteTracks(session)
+  const { tracks, listing: trackListing, count, nextPage, tracksOf } = useFavouriteTracks(session)
   const { artistPhotoOf, coverOf } = useCovers(session)
   const { listing, isEmpty, countLine } = favouritesOf({
     artists: { count: artists.length, listing: artistListing },
     albums: { count: albums.length, listing: albumListing },
-    tracks: { count: tracks.length, listing: trackListing },
+    tracks: { count, listing: trackListing },
   })
   return (
     <TracksPage
@@ -67,15 +67,17 @@ export function FavouritesCollection({ session }: CollectionPageProps) {
             <View style={page.section}>
               <SectionHeader title={LIBRARY_PAGE_COPY.songs} />
               <View style={styles.actions}>
-                <PlayButtons tracksOf={async () => tracks} />
+                <PlayButtons tracksOf={tracksOf} />
               </View>
             </View>
           )}
         </View>
       }
       listing={listing}
+      onEndReached={nextPage}
       session={session}
       tracks={tracks}
+      tracksOf={tracksOf}
     />
   )
 }

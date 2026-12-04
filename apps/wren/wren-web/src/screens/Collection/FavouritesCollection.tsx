@@ -7,6 +7,7 @@ import { Section } from '@/components/Section/Section'
 import { useFavouriteAlbums, useFavouriteArtists, useFavouriteTracks } from '@/music/listings'
 import { CollectionHeader } from '@/screens/Collection/CollectionHeader'
 import { TrackActions, TrackList } from '@/screens/Collection/TrackList'
+import { ListEnd } from '@/ui/ListEnd/ListEnd'
 import { Page } from '@/shell/Page/Page'
 import styles from '@/screens/Collection/FavouritesCollection.module.scss'
 
@@ -18,11 +19,11 @@ import styles from '@/screens/Collection/FavouritesCollection.module.scss'
 export function FavouritesCollection() {
   const { artists, listing: artistListing } = useFavouriteArtists()
   const { albums, listing: albumListing } = useFavouriteAlbums()
-  const { tracks, listing: trackListing } = useFavouriteTracks()
+  const { tracks, listing: trackListing, count, nextPage, tracksOf } = useFavouriteTracks()
   const { listing, isEmpty, countLine } = favouritesOf({
     artists: { count: artists.length, listing: artistListing },
     albums: { count: albums.length, listing: albumListing },
-    tracks: { count: tracks.length, listing: trackListing },
+    tracks: { count, listing: trackListing },
   })
   return (
     <Page className={styles.page}>
@@ -46,8 +47,9 @@ export function FavouritesCollection() {
       )}
       {tracks.length > 0 && (
         <Section title={LIBRARY_PAGE_COPY.songs}>
-          <TrackActions tracks={tracks} />
-          <TrackList tracks={tracks} />
+          <TrackActions tracksOf={tracksOf} />
+          <TrackList tracks={tracks} tracksOf={tracksOf} />
+          <ListEnd count={tracks.length} onEndReached={nextPage} />
         </Section>
       )}
     </Page>

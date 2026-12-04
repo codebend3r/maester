@@ -94,10 +94,14 @@ export class LibraryMusicController {
     @ViewingAccount() account: AccountKey,
   ): AlbumSummary[] {
     this.find(id)
+    const { limit, ...params } = listParams(query)
+    // Tracks always page, albums only when the client asks: a recent albums shelf wants its first few, not every one.
+    const isLimited = isRecord(query) && query.limit !== undefined
     return this.music.listAlbums({
       libraryId: id,
-      ...listParams(query),
+      ...params,
       account,
+      ...(isLimited ? { limit } : {}),
     })
   }
 

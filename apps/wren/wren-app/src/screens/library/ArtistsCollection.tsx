@@ -12,7 +12,7 @@ import { usePageInsets } from '@/shell/useShell'
 import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
 import { SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { ARTIST_CARD_HEIGHT, ArtistCard } from '@/ui/ArtistCard'
-import { GRID_GAP, useGrid } from '@/ui/TileGrid'
+import { GRID_GAP, GRID_WINDOW, useGrid } from '@/ui/TileGrid'
 
 // Every row of cards is the same height, gap included, so the rail jumps by arithmetic.
 const ROW_HEIGHT = ARTIST_CARD_HEIGHT + SPACE.s3
@@ -115,6 +115,7 @@ export function ArtistsCollection({ session, onBack }: CollectionPageProps) {
           </View>
         )}
         showsVerticalScrollIndicator={false}
+        windowSize={GRID_WINDOW}
       />
       {shown.length > 0 && (
         <IndexRail bottom={insets.paddingBottom} onLetter={jump} top={headerEnd} />

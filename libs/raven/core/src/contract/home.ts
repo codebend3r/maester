@@ -52,6 +52,21 @@ export const isAlbumShelf = object({ libraryId: isNumber, albums: isAlbumList })
 
 export type AlbumShelf = Infer<typeof isAlbumShelf>
 
+// What one library's row on Home holds: a video library's shelf, or a music library's albums.
+export const HOME_ROW_TYPES = { ...HOME_SHELF_TYPES, albums: 'albums' } as const
+
+/**
+ * `GET /api/home/rows/:id?order=`: one library's row on Home, read on its own so a client asks
+ * only for the rows on its screen. Its `type` says what it holds, so a client draws it by type
+ * and never asks which kind of library it came from.
+ */
+export const isHomeRow = union(
+  isHomeShelf,
+  object({ libraryId: isNumber, type: literal(HOME_ROW_TYPES.albums), albums: isAlbumList }),
+)
+
+export type HomeRow = Infer<typeof isHomeRow>
+
 /**
  * `GET /api/home/albums?order=`: a shelf of albums for each music library, as
  * the side menu orders them, the newest arrivals first when no order is named. Read apart from the shelves, which keep each

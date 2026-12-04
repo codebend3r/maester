@@ -14,7 +14,7 @@ import { renderScreen } from '@/test/renderScreen'
 
 const HOME_FAILURE = 'The server is resting.'
 
-// What Home's read waits on before it is answered, and whether it fails.
+// What the read of what is in progress waits on before it is answered, and whether it fails.
 const mockHome = { answer: Promise.resolve(), isFailing: false }
 const mockPush = jest.fn()
 const mockBack = jest.fn()
@@ -22,10 +22,10 @@ const mockApi = jest.fn((server: AppServer) => {
   const api = homeApi(server)
   return {
     ...api,
-    getHome: async () => {
+    getHomeInProgress: async () => {
       await mockHome.answer
       if (mockHome.isFailing) throw new Error(HOME_FAILURE)
-      return api.getHome()
+      return api.getHomeInProgress()
     },
   }
 })
@@ -79,7 +79,7 @@ describe('Continue watching on a phone or tablet', () => {
     expect(await screen.findByText(CONTINUE_WATCHING_COPY.none)).toBeTruthy()
   })
 
-  it('says what the server said when it cannot read Home', async () => {
+  it('says what the server said when it cannot read what is in progress', async () => {
     mockHome.isFailing = true
     await renderScreen({ ui: <ContinueWatching /> })
     expect(await screen.findByText(HOME_FAILURE)).toBeTruthy()

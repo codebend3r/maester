@@ -395,24 +395,26 @@ describe('PendingPage', () => {
       'takes a %s account from the library to this page and stays, with no shell or library data',
       async (_name, status, heading) => {
         getMe.mockResolvedValue(fakeAccount({ status }))
-        const getHome = spyOn(api, 'getHome')
+        const getHomeInProgress = spyOn(api, 'getHomeInProgress')
         renderApp({ route: '/libraries/3' })
 
         expect(await screen.findByRole('heading', { level: 1, ...heading })).toBeVisible()
         expect(where()).toBe(AUTH_ROUTES.pending)
         expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull()
-        expect(getHome).not.toHaveBeenCalled()
+        expect(getHomeInProgress).not.toHaveBeenCalled()
         expect(screen.getByRole('main')).toContainElement(
           screen.getByRole('heading', { level: 1, ...heading }),
         )
-        getHome.mockRestore()
+        getHomeInProgress.mockRestore()
       },
     )
 
     it('lets an approved account on to the library once approved', async () => {
       const user = userEvent.setup()
       getMe.mockResolvedValue(fakeAccount({ status: MEMBER_STATUSES.pending }))
-      const getHome = spyOn(api, 'getHome').mockReturnValue(new Promise(() => undefined))
+      const getHomeInProgress = spyOn(api, 'getHomeInProgress').mockReturnValue(
+        new Promise(() => undefined),
+      )
       renderApp({ route: '/libraries/3' })
       const checkAgain = await screen.findByRole('button', { name: 'Check again' })
 
@@ -421,7 +423,7 @@ describe('PendingPage', () => {
 
       await waitFor(() => expect(where()).toBe(HOME_PATH))
       expect(screen.queryByRole('heading', WAITING)).toBeNull()
-      getHome.mockRestore()
+      getHomeInProgress.mockRestore()
     })
   })
 })

@@ -1,3 +1,5 @@
+import { type ReactNode, useId } from 'react'
+import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
 import { Bone, Loading, SkeletonCards, SkeletonPanel } from '@/components/Skeleton/Skeleton'
 import { COMMON_COPY } from '@/lib/copy'
 import { HOME_CONTINUE_COUNT } from '@/lib/homeContinue'
@@ -81,15 +83,35 @@ export const HeroSkeleton = () => (
   </Loading>
 )
 
-// What is being watched and each pinned library's row, standing in while home is read.
-export const ShelvesSkeleton = () => (
+// What is being watched, standing in while it is read.
+export const ContinueSkeleton = () => (
   <Loading label={HOME_COPY.gatheringLibraries}>
-    <div className={frames.sections}>
-      <ContinueShape />
-      <ShelfShapes count={SHELF_COUNT} />
-    </div>
+    <ContinueShape />
   </Loading>
 )
+
+type ShelfSkeletonProps = {
+  // The library's heading, drawn as it will be, so the row reads as its library while its cards are on their way.
+  title: ReactNode
+  aside: ReactNode
+}
+
+// One library's row with its heading, its cards standing in while its shelf is read.
+export const ShelfSkeleton = ({ title, aside }: ShelfSkeletonProps) => {
+  const id = useId()
+  return (
+    <section className={frames.section} aria-labelledby={id} aria-busy>
+      <SectionHeading id={id} aside={aside}>
+        {title}
+      </SectionHeading>
+      <Loading label={HOME_COPY.gatheringLibraries}>
+        <ul className={frames.row}>
+          <SkeletonCards picture={CARD_PICTURES.poster} count={SHELF_CARD_COUNT} />
+        </ul>
+      </Loading>
+    </section>
+  )
+}
 
 // A row of cards standing in while a search from home is answered.
 export const SearchSkeleton = () => (

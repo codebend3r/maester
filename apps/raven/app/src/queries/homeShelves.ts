@@ -1,25 +1,23 @@
 import {
-  type AlbumShelf,
-  type AlbumSummary,
   DEFAULT_DATE_FORMAT,
   type DateFormat,
-  HOME_SHELF_TYPES,
-  type Home,
-  type HomeShelf,
+  HOME_ROW_TYPES,
+  type HomeRow,
   ITEM_IMAGE_KINDS,
   type Library,
   MUSIC_SORTS,
   type PosterEntry,
   SHELF_MUSIC_SORTS,
   type ShelfOrder,
-  type ShelfOrders,
-  shelfOrderOf,
+  isMusicLibrary,
+  listsShows,
   tileWords,
   withLibraries,
 } from '@raven/core'
 
 import {
   CARD_SHAPES,
+  type CardShape,
   type Pictures,
   type ShelfCard,
   imageOf,
@@ -27,6 +25,7 @@ import {
   pictureAt,
   showCard,
   videoCard,
+  videoShapeFor,
 } from '@/queries/cards'
 import { albumCard } from '@/music/musicCards'
 import { episodeWordsOf } from '@/queries/episodeMark'
@@ -51,10 +50,12 @@ export type ShelfView = {
   hasMore: boolean
   // The order a library's shelf on Home is in, which its toggle turns; null for a shelf with no toggle.
   order: ShelfOrder | null
+  /**
+   * The shape of the cards a library's shelf on Home waits for while it is read, which the row
+   * stands in for at their height; null once its cards are here.
+   */
+  waitingFor: CardShape | null
 }
-
-// No shelf turned yet: every library's shelf in the default order.
-const NO_ORDERS: ShelfOrders = {}
 
 export const CONTINUE_WATCHING = 'Continue watching'
 
@@ -62,6 +63,10 @@ export const CONTINUE_WATCHING = 'Continue watching'
 export const HOME_CONTINUE_COUNT = 6
 
 const IN_PROGRESS_KEY = 'in-progress'
+
+// The videos in progress Home draws, and so the only ones whose art it reads: the newest `HOME_CONTINUE_COUNT`.
+export const continueShownOf = (entries: readonly PosterEntry[]): readonly PosterEntry[] =>
+  entries.slice(0, HOME_CONTINUE_COUNT)
 
 type ContinueCardProps = Pictures & { entry: PosterEntry; arts: ShowArts }
 
@@ -98,37 +103,21 @@ export const continueCard = ({ entry, arts, api, headersFor }: ContinueCardProps
   }
 }
 
-/**
- * What a library's row on Home holds: the server's shelf of shows or videos, or, for a music
- * library, its albums, read apart from the shelves (`GET /api/home/albums`).
- */
-export const HOME_ROW_TYPES = { ...HOME_SHELF_TYPES, albums: 'albums' } as const
-
-type AlbumRow = {
-  libraryId: number
-  type: typeof HOME_ROW_TYPES.albums
-  albums: readonly AlbumSummary[]
+// How many cards a library's row holds.
+export const homeRowSizeOf = (row: HomeRow): number => {
+  switch (row.type) {
+    case HOME_ROW_TYPES.albums:
+      return row.albums.length
+    case HOME_ROW_TYPES.shows:
+      return row.shows.length
+    case HOME_ROW_TYPES.media:
+      return row.media.length
+    default: {
+      const unknown: never = row
+      return unknown
+    }
+  }
 }
-
-type HomeRow = HomeShelf | AlbumRow
-
-type HomeRowsOfProps = {
-  shelves: readonly HomeShelf[]
-  // Each pinned music library's albums, which stand in its row in place of its files.
-  albumShelves: readonly AlbumShelf[]
-}
-
-/**
- * The rows Home draws: each shelf as the server gave it, but a music library's shelf of files,
- * which the clients that draw no albums keep, gives way to its albums where they were read.
- */
-export const homeRowsOf = ({ shelves, albumShelves }: HomeRowsOfProps): HomeRow[] =>
-  shelves.map((shelf) => {
-    const albums = albumShelves.find(({ libraryId }) => libraryId === shelf.libraryId)
-    if (shelf.type !== HOME_SHELF_TYPES.media || albums === undefined) return shelf
-    return { libraryId: shelf.libraryId, type: HOME_ROW_TYPES.albums, albums: albums.albums }
-  })
-
 type LibraryCardsProps = Pictures & {
   row: HomeRow
   library: Library
@@ -171,91 +160,108 @@ const libraryCards = ({
   }
 }
 
+// A library's shelf by its id, which its cards' places on the screen name too.
+const libraryShelfKeyOf = (libraryId: number): string => `library:${libraryId}`
+
+type LibraryShelfOfProps = Pictures & {
+  row: HomeRow
+  library: Library
+  // The order the row is turned to, which gives the shelf its toggle; a search's row has none.
+  order: ShelfOrder | null
+  // How the account writes an album's date.
+  format: DateFormat
+}
+
+// One library's row as a shelf under the library's name.
+export const libraryShelfOf = ({
+  row,
+  library,
+  order,
+  format,
+  ...pictures
+}: LibraryShelfOfProps): ShelfView => ({
+  key: libraryShelfKeyOf(library.id),
+  title: library.name,
+  libraryId: library.id,
+  cards: libraryCards({ row, library, order, format, ...pictures }),
+  layout: SHELF_LAYOUTS.row,
+  hasMore: false,
+  order,
+  waitingFor: null,
+})
+
 type LibraryShelvesOfProps = Pictures & {
   rows: readonly HomeRow[]
   libraries: readonly Library[]
-  // The order each of Home's shelves is turned to, which gives each its toggle; a search's rows have none.
-  orders?: ShelfOrders | null
   // How the account writes an album's date; left out, as an account that never chose reads it.
   format?: DateFormat
 }
 
 /**
- * A shelf for each library's row, under the library's name, in the server's order: Home's
- * newest arrivals or releases, or what a search found. A row for a library not in the list is
- * left out.
+ * A shelf for each library's row, under the library's name, in the server's order, as a search
+ * found them. A row for a library not in the list is left out.
  */
 export const libraryShelvesOf = ({
   rows,
   libraries,
-  orders = null,
   format = DEFAULT_DATE_FORMAT,
   ...pictures
 }: LibraryShelvesOfProps): ShelfView[] =>
-  withLibraries({ shelves: rows, libraries }).map(({ shelf: row, library }) => {
-    const order = orders === null ? null : shelfOrderOf({ orders, libraryId: library.id })
-    return {
-      key: `library:${library.id}`,
-      title: library.name,
-      libraryId: library.id,
-      cards: libraryCards({ row, library, order, format, ...pictures }),
-      layout: SHELF_LAYOUTS.row,
-      hasMore: false,
-      order,
-    }
-  })
+  withLibraries({ shelves: rows, libraries }).map(({ shelf: row, library }) =>
+    libraryShelfOf({ row, library, order: null, format, ...pictures }),
+  )
 
-type HomeShelvesOfProps = Pictures & {
-  home: Home
-  libraries: readonly Library[]
-  albumShelves: readonly AlbumShelf[]
+// The shape a library's cards on Home take: a music library's album covers, shows' and movies' posters, other videos' frames.
+const homeCardShapeOf = ({ settings }: Library): CardShape => {
+  if (isMusicLibrary({ settings })) return CARD_SHAPES.square
+  return listsShows(settings.kind) ? CARD_SHAPES.poster : videoShapeFor(settings.kind)
+}
+
+type WaitingShelfOfProps = { library: Library; order: ShelfOrder }
+
+/**
+ * A library's shelf on Home while its row is read: its title and toggle, and in place of its
+ * cards a row as tall as theirs, so nothing under it moves as they come.
+ */
+export const waitingShelfOf = ({ library, order }: WaitingShelfOfProps): ShelfView => ({
+  key: libraryShelfKeyOf(library.id),
+  title: library.name,
+  libraryId: library.id,
+  cards: [],
+  layout: SHELF_LAYOUTS.row,
+  hasMore: false,
+  order,
+  waitingFor: homeCardShapeOf(library),
+})
+
+type ContinueShelvesOfProps = Pictures & {
+  entries: readonly PosterEntry[]
   // The art of the shows and films in progress, as `useShowArts` reads it.
   arts: ShowArts
-  // The order each library's shelf is turned to; the rows are already in it.
-  orders?: ShelfOrders
-  // How the account writes an album's date; left out, as an account that never chose reads it.
-  format?: DateFormat
 }
 
 /**
- * Home's shelves as the web lays them out: what is being watched, its newest
- * `HOME_CONTINUE_COUNT` as a grid, then each pinned library's newest arrivals or releases, as
- * `orders` turns each (`libraryShelvesOf`), a music library's as its albums (`homeRowsOf`). An
- * empty Continue watching is left out.
+ * Home's Continue watching as the web lays it out, its newest `HOME_CONTINUE_COUNT` as a grid
+ * that says when there are more; none while nothing is in progress.
  */
-export const homeShelvesOf = ({
-  home,
-  libraries,
-  albumShelves,
+export const continueShelvesOf = ({
+  entries,
   arts,
-  orders = NO_ORDERS,
-  format,
   ...pictures
-}: HomeShelvesOfProps): ShelfView[] => {
-  const continuing: ShelfView[] =
-    home.inProgress.length === 0
-      ? []
-      : [
-          {
-            key: IN_PROGRESS_KEY,
-            title: CONTINUE_WATCHING,
-            libraryId: null,
-            cards: home.inProgress
-              .slice(0, HOME_CONTINUE_COUNT)
-              .map((entry) => continueCard({ entry, arts, ...pictures })),
-            layout: SHELF_LAYOUTS.grid,
-            hasMore: home.inProgress.length > HOME_CONTINUE_COUNT,
-            order: null,
-          },
-        ]
-  return [
-    ...continuing,
-    ...libraryShelvesOf({
-      rows: homeRowsOf({ shelves: home.shelves, albumShelves }),
-      libraries,
-      orders,
-      format,
-      ...pictures,
-    }),
-  ]
-}
+}: ContinueShelvesOfProps): ShelfView[] =>
+  entries.length === 0
+    ? []
+    : [
+        {
+          key: IN_PROGRESS_KEY,
+          title: CONTINUE_WATCHING,
+          libraryId: null,
+          cards: continueShownOf(entries).map((entry) =>
+            continueCard({ entry, arts, ...pictures }),
+          ),
+          layout: SHELF_LAYOUTS.grid,
+          hasMore: entries.length > HOME_CONTINUE_COUNT,
+          order: null,
+          waitingFor: null,
+        },
+      ]

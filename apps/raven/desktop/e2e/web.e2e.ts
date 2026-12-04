@@ -11,6 +11,7 @@ import {
   launchApp,
   removeDir,
   serverEnv,
+  shelfOnHome,
   sideLink,
   signIn,
   withApp,
@@ -73,16 +74,12 @@ test.describe.serial('the raven web app in Raven', () => {
     await expect(
       page.getByRole('navigation', { name: 'Browse' }).getByRole('link', { name: 'Favourites' }),
     ).toBeVisible()
-    const movies = page.getByRole('region', { name: 'Fixture Movies' })
+    const movies = await shelfOnHome({ page, library: 'Fixture Movies' })
     await expect(
       movies.getByRole('link', { name: FIXTURE_TITLES.first, exact: true }),
     ).toBeVisible()
-    await expect(
-      page.getByRole('region', { name: 'Fixture Shows' }).getByRole('link', {
-        name: FIXTURE_TITLES.show,
-        exact: true,
-      }),
-    ).toBeVisible()
+    const shows = await shelfOnHome({ page, library: 'Fixture Shows' })
+    await expect(shows.getByRole('link', { name: FIXTURE_TITLES.show, exact: true })).toBeVisible()
   })
 
   test('plays a movie from its page in mpv, through the relay', async () => {

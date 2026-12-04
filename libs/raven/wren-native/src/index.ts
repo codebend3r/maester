@@ -42,6 +42,7 @@ export {
   useUnmatchedAlbums,
 } from '@/music/listings'
 export { useAlbumTracks } from '@/music/useAlbumTracks'
+export { useListPlays } from '@/music/useListPlays'
 export { useTrackLike } from '@/music/useTrackLike'
 export { mediaSourcesFor } from '@/music/mediaSources'
 export { type PickedPlaylist, useAddToPlaylist } from '@/music/useAddToPlaylist'

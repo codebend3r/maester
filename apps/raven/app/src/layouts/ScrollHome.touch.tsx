@@ -103,7 +103,11 @@ type HomeScrollViewProps = ComponentProps<typeof ScrollView>
  * A touch page that scrolls as one: a `ScrollView` filling its room, with the way back to its
  * top (`ScrollHomeButton`) over its foot.
  */
-export const HomeScrollView = ({ children, ...props }: HomeScrollViewProps) => {
+export const HomeScrollView = ({
+  children,
+  onScroll: onScrolled,
+  ...props
+}: HomeScrollViewProps) => {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
   const isReduced = useReduceMotion((motion) => motion.isReduced)
   const { isAway, onScroll } = useScrollHome()
@@ -112,7 +116,10 @@ export const HomeScrollView = ({ children, ...props }: HomeScrollViewProps) => {
       <ScrollView
         {...props}
         ref={scroller}
-        onScroll={onScroll}
+        onScroll={(event) => {
+          onScroll(event)
+          onScrolled?.(event)
+        }}
         scrollEventThrottle={SCROLL_EVERY_MS}
       >
         {children}

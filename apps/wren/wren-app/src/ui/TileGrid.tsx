@@ -18,6 +18,12 @@ export const GRID_COLUMNS = {
 // The gap between tiles, across a row.
 export const GRID_GAP = SIZE.rowGap
 
+/**
+ * How many screens of a long grid a list keeps drawn: the one showing and two either side, so a
+ * cover is asked for only near the screen rather than ten screens ahead, as React Native's default.
+ */
+export const GRID_WINDOW = 5
+
 const styles = StyleSheet.create({
   grid: { columnGap: GRID_GAP, flexDirection: 'row', flexWrap: 'wrap', rowGap: SPACE.s5 },
 })

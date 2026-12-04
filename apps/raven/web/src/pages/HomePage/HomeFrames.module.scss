@@ -183,3 +183,9 @@
     --shelf-columns: 2;
   }
 }
+
+// One library's row on Home, watched for when it nears the screen; the row inside lays itself out.
+.lazyRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}

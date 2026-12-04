@@ -74,8 +74,8 @@ type KeepLibraryListingsProps = { children: ReactNode }
 
 /**
  * Once the viewer is served, puts back the library listings this device
- * saved, reads the rest in the background one library at a time while the
- * browser is idle, and keeps the cache saved for the next visit. It waits
+ * saved and keeps the cache saved for the next visit; a library not saved is
+ * read only when its page opens. It waits
  * for an approved account when accounts are on, as the server answers no
  * one else, and keeps each account's listings, and each server's, apart. Home's shelves, hero and
  * albums are kept the same way, so a return visit draws home at once.

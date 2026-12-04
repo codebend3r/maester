@@ -3,7 +3,13 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
-import { _electron, type ElectronApplication, expect, type Page } from '@playwright/test'
+import {
+  _electron,
+  type ElectronApplication,
+  expect,
+  type Locator,
+  type Page,
+} from '@playwright/test'
 import {
   DESKTOP_PLATFORMS,
   DESKTOP_REPLIES,
@@ -410,6 +416,16 @@ export const signIn = async ({ page }: SignInProps): Promise<void> => {
 }
 
 type GoHomeProps = { page: Page }
+
+type ShelfOnHomeProps = { page: Page; library: string }
+
+// A library's shelf on Home, scrolled to as a viewer would: a row reads its titles only once it nears the screen.
+export const shelfOnHome = async ({ page, library }: ShelfOnHomeProps): Promise<Locator> => {
+  const shelf = page.getByRole('region', { name: library })
+  // The row's stand-in gives way to its shelf as it is read, so the scroll is tried again until one holds.
+  await expect(() => shelf.scrollIntoViewIfNeeded({ timeout: 1_000 })).toPass()
+  return shelf
+}
 
 // Home, from the side menu.
 export const goHome = async ({ page }: GoHomeProps) => {

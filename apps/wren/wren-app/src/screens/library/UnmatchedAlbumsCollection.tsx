@@ -11,7 +11,7 @@ import { usePageInsets } from '@/shell/useShell'
 import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
 import { SPACE } from '@/theme/wrenTokens'
 import { AlbumTileOf } from '@/ui/AlbumTile'
-import { GRID_GAP, useGrid } from '@/ui/TileGrid'
+import { GRID_GAP, GRID_WINDOW, useGrid } from '@/ui/TileGrid'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   ground: { backgroundColor: colors.bg, flex: 1 },
@@ -56,6 +56,7 @@ export function UnmatchedAlbumsCollection({ session, onBack }: CollectionPagePro
       onLayout={onLayout}
       renderItem={({ item }) => <AlbumTileOf album={item} coverOf={coverOf} width={tileWidth} />}
       style={styles.ground}
+      windowSize={GRID_WINDOW}
     />
   )
 }

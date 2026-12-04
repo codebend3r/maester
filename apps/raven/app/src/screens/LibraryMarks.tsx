@@ -9,8 +9,10 @@ import {
 import { HISTORY_SHOWS } from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
+import { useState } from 'react'
 
 import { Grid } from '@/layouts'
+import type { GridProps } from '@/layouts/gridKit'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { favouriteSectionsOf } from '@/queries/favouriteCards'
 import { type GridSection, continueSectionsOf } from '@/queries/libraryGrid'
@@ -55,6 +57,7 @@ type MarksPageProps<P extends string> = Pick<MarksGridProps<P>, 'library' | 'fra
   sections: GridSection[]
   line: string | null
   notice: PageNotice | null
+  onCardsReached?: GridProps['onCardsReached']
 }
 
 // A page of a library's marked videos: its cards under the library's name and the way to its other pages.
@@ -64,6 +67,7 @@ const MarksPage = <P extends string>({
   sections,
   line,
   notice,
+  onCardsReached,
 }: MarksPageProps<P>) => {
   const router = useRouter()
   return (
@@ -73,6 +77,7 @@ const MarksPage = <P extends string>({
       line={line}
       notice={notice}
       onBack={() => router.back()}
+      onCardsReached={onCardsReached}
       onOpen={({ target }) => router.push(hrefOf(target))}
       search={null}
       sections={sections}
@@ -155,7 +160,13 @@ export const FinishedGrid = <P extends string>({
   )
   const entries = finished.data?.map(posterEntryOf) ?? null
   const pictures = usePictures({ server, api })
-  const arts = useShowArts({ queries, ids: showArtIdsOf(entries ?? []), pictures })
+  // Only the cards on or near the screen wear their show's art, so only theirs is read.
+  const [reached, setReached] = useState(0)
+  const arts = useShowArts({
+    queries,
+    ids: showArtIdsOf((entries ?? []).slice(0, reached)),
+    pictures,
+  })
   const sections =
     pictures === null || entries === null ? [] : continueSectionsOf({ entries, arts, ...pictures })
   return (
@@ -172,6 +183,7 @@ export const FinishedGrid = <P extends string>({
           percent: library.settings.watchedPercent,
         }),
       })}
+      onCardsReached={setReached}
       sections={sections}
     />
   )

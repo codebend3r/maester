@@ -109,8 +109,6 @@ export type { HeroLineupChange } from '@/query/edits'
 export { usePinToggle } from '@/query/usePinToggle'
 export { type PinList, usePinList } from '@/query/usePinList'
 export type { SetPins } from '@/query/usePinsWrite'
-export { useReleasedShelves } from '@/query/useReleasedShelves'
-export type { ReleasedShelves } from '@/query/useReleasedShelves'
 export type { PinToggle } from '@/query/usePinToggle'
 export {
   albumFavouriteEdits,

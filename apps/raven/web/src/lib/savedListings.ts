@@ -17,7 +17,6 @@ import { keepSaved } from '@/lib/keepSaved'
 import type { ListingStore } from '@/lib/listingStore'
 import { librariesQuery } from '@/lib/queries'
 import { ravenVersion } from '@/lib/version'
-import { warmLibraries } from '@/lib/warmLibraries'
 
 // A saved listing older than this is not trusted to be worth showing first.
 const MAX_AGE_MS = 24 * 60 * 60_000
@@ -131,8 +130,9 @@ type KeepListingsProps = {
 }
 
 /**
- * Puts back what was saved, then keeps the cache saved and reads the rest of
- * the libraries in the background until `signal` aborts.
+ * Puts back what was saved, then keeps the cache saved until `signal` aborts. A library is read
+ * only when its page is opened, never ahead in the background: that spent the server's one
+ * database thread on libraries no one was looking at.
  */
 export const keepListings = async ({
   store,
@@ -144,5 +144,4 @@ export const keepListings = async ({
   await restoreListings({ store, scope, queryClient, libraries })
   if (signal.aborted) return
   signal.addEventListener('abort', keepListingsSaved({ store, scope, queryClient }), { once: true })
-  await warmLibraries({ queryClient, libraries, signal })
 }

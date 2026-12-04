@@ -24,9 +24,8 @@ import {
   type UpcomingShelf,
   type ViewingSession,
   asksServerForNext,
-  SHELF_ORDERS,
 } from '@raven/core'
-import { LISTING_GC_MS, queryKeys } from '@/query/queryClient'
+import { type HomeRowKey, LISTING_GC_MS, queryKeys } from '@/query/queryClient'
 import { playerQueriesFor } from '@/lib/playerQueries'
 
 // How long Coming soon is taken as read: the server keeps TMDB's answer for hours.
@@ -262,12 +261,6 @@ export const ravenQueriesFor = (api: ApiClient) => {
       queryFn: () => api.listFavouriteTitles(),
     }),
 
-    homeQuery: queryOptions({
-      queryKey: queryKeys.home,
-      queryFn: () => api.getHome(),
-      gcTime: LISTING_GC_MS,
-    }),
-
     // The titles home's hero takes turns with, read apart from the shelves.
     heroQuery: queryOptions({
       queryKey: queryKeys.hero,
@@ -275,26 +268,20 @@ export const ravenQueriesFor = (api: ApiClient) => {
       gcTime: LISTING_GC_MS,
     }),
 
-    // A shelf of albums for each pinned music library, read apart from the shelves.
-    homeAlbumsQuery: queryOptions({
-      queryKey: queryKeys.homeAlbums,
-      queryFn: () => api.getHomeAlbums(),
+    // What is in progress on home, read on its own so the shelves below wait until they are in view.
+    homeInProgressQuery: queryOptions({
+      queryKey: queryKeys.homeInProgress,
+      queryFn: () => api.getHomeInProgress(),
       gcTime: LISTING_GC_MS,
     }),
 
-    // Each library's shelf by its newest releases, for the shelves turned to Newly released.
-    releasedShelvesQuery: queryOptions({
-      queryKey: queryKeys.releasedShelves,
-      queryFn: async () => (await api.getHome({ order: SHELF_ORDERS.released })).shelves,
-      gcTime: LISTING_GC_MS,
-    }),
-
-    // Each music library's albums by their newest releases, for the shelves turned to Newly released.
-    releasedAlbumsQuery: queryOptions({
-      queryKey: queryKeys.releasedAlbums,
-      queryFn: () => api.getHomeAlbums({ order: SHELF_ORDERS.released }),
-      gcTime: LISTING_GC_MS,
-    }),
+    // One library's row on home in `order`, read once the row nears the screen.
+    homeRowQuery: ({ libraryId, order }: HomeRowKey) =>
+      queryOptions({
+        queryKey: queryKeys.homeRow({ libraryId, order }),
+        queryFn: () => api.getHomeRow({ libraryId, order }),
+        gcTime: LISTING_GC_MS,
+      }),
 
     // The hero's lineup as the admin edits it, and how many titles it holds at most.
     heroCurationQuery: queryOptions({
@@ -465,7 +452,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
       queryOptions({
         queryKey: queryKeys.recentAlbums({ libraryId, limit, sort }),
         queryFn: () => api.listAlbums({ libraryId, sort, limit }),
-        // The server lists a library's every album whatever the limit, so the newest are kept here.
+        // A server from before albums honoured `limit` lists every album, so the newest are kept here too.
         select: (albums) => albums.slice(0, limit),
       }),
 

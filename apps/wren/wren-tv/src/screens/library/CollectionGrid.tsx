@@ -14,6 +14,12 @@ const useStyles = themedStyles(({ colors }) => ({
   columns: { gap: SPACE.s4 },
 }))
 
+/**
+ * How many screens of the grid the list keeps drawn: the one showing and two either side, so a
+ * cover is asked for only near the screen rather than ten screens ahead, as React Native's default.
+ */
+const GRID_WINDOW = 5
+
 type CollectionGridProps<Item> = {
   items: readonly Item[]
   keyOf: (item: Item) => number
@@ -56,6 +62,7 @@ export function CollectionGrid<Item>({
           numColumns={columns}
           renderItem={({ item }) => renderTile(item)}
           style={fill}
+          windowSize={GRID_WINDOW}
         />
       )}
     </ListFrame>

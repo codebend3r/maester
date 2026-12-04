@@ -1,17 +1,27 @@
-import { type DataTag, type QueryClient, type QueryKey, hashKey } from '@tanstack/react-query'
+import {
+  type DataTag,
+  type Query,
+  type QueryClient,
+  type QueryKey,
+  hashKey,
+} from '@tanstack/react-query'
 import {
   type Guard,
-  isAlbumShelves,
+  type ShelfOrder,
   isHero,
-  isHome,
+  isHomeRow,
   isNumber,
+  isPosterEntries,
+  isShelfOrder,
   isString,
+  listOf,
   nullable,
   object,
 } from '@raven/core'
+import { queryKeys } from '@raven/ui/headless'
 import { keepSaved } from '@/lib/keepSaved'
 import type { ListingStore } from '@/lib/listingStore'
-import { heroQuery, homeAlbumsQuery, homeQuery } from '@/lib/queries'
+import { heroQuery, homeInProgressQuery, homeRowQuery } from '@/lib/queries'
 import { ravenVersion } from '@/lib/version'
 
 // A saved home older than this is not trusted to be worth showing first.
@@ -24,13 +34,18 @@ const recordKeyOf = (scope: string) => `${HOME_RECORD_PREFIX}${scope}`
 
 const savedAs = <T>(guard: Guard<T>) => nullable(object({ updatedAt: isNumber, data: guard }))
 
-// What is kept for one account: home's shelves, its hero and its albums as last read, and the build that read them.
+/**
+ * What is kept for one account: what is in progress, the hero, and each library's row read
+ * so far, as last read, and the build that read them.
+ */
 const isRecord = object({
   version: isString,
   savedAt: isNumber,
-  home: savedAs(isHome),
+  inProgress: savedAs(isPosterEntries),
   hero: savedAs(isHero),
-  albums: savedAs(isAlbumShelves),
+  rows: listOf(
+    object({ libraryId: isNumber, order: isShelfOrder, updatedAt: isNumber, data: isHomeRow }),
+  ),
 })
 
 type SavedEntryProps = { queryClient: QueryClient; queryKey: readonly unknown[] }
@@ -42,6 +57,31 @@ const savedEntryOf = ({ queryClient, queryKey }: SavedEntryProps) => {
     : { updatedAt: state.dataUpdatedAt, data: state.data }
 }
 
+type RowKey = { libraryId: number; order: ShelfOrder }
+
+// The library and order a home row's query key names, or null for any other key.
+const rowKeyOf = (queryKey: QueryKey): RowKey | null => {
+  const [first, second, libraryId, order, ...rest] = queryKey
+  const isRow =
+    first === queryKeys.homeRows[0] &&
+    second === queryKeys.homeRows[1] &&
+    rest.length === 0 &&
+    isNumber(libraryId) &&
+    isShelfOrder(order)
+  return isRow ? { libraryId, order } : null
+}
+
+// Every home row that has been read, with its library, order and when it was read.
+const savedRowsOf = (queryClient: QueryClient) =>
+  queryClient
+    .getQueryCache()
+    .findAll({ queryKey: queryKeys.homeRows })
+    .flatMap((query) => {
+      const key = rowKeyOf(query.queryKey)
+      const { data, dataUpdatedAt } = query.state
+      return key === null || data === undefined ? [] : [{ ...key, updatedAt: dataUpdatedAt, data }]
+    })
+
 type SaveHomeProps = {
   store: ListingStore
   scope: string
@@ -49,7 +89,7 @@ type SaveHomeProps = {
   now?: number
 }
 
-// Keeps home's cached shelves, hero and albums under `scope`.
+// Keeps home's cached in progress, hero and rows under `scope`.
 export const saveHome = async ({
   store,
   scope,
@@ -61,9 +101,9 @@ export const saveHome = async ({
     record: {
       version: ravenVersion,
       savedAt: now,
-      home: savedEntryOf({ queryClient, queryKey: homeQuery.queryKey }),
+      inProgress: savedEntryOf({ queryClient, queryKey: homeInProgressQuery.queryKey }),
       hero: savedEntryOf({ queryClient, queryKey: heroQuery.queryKey }),
-      albums: savedEntryOf({ queryClient, queryKey: homeAlbumsQuery.queryKey }),
+      rows: savedRowsOf(queryClient),
     },
   })
 }
@@ -106,16 +146,18 @@ export const restoreHome = async ({
   if (!isRecord(record) || record.version !== ravenVersion || now - record.savedAt > MAX_AGE_MS) {
     return
   }
-  seed({ queryClient, queryKey: homeQuery.queryKey, saved: record.home })
+  seed({ queryClient, queryKey: homeInProgressQuery.queryKey, saved: record.inProgress })
   seed({ queryClient, queryKey: heroQuery.queryKey, saved: record.hero })
-  seed({ queryClient, queryKey: homeAlbumsQuery.queryKey, saved: record.albums })
+  record.rows.forEach(({ libraryId, order, ...saved }) =>
+    seed({ queryClient, queryKey: homeRowQuery({ libraryId, order }).queryKey, saved }),
+  )
 }
 
 // Read when asked, not when the module loads: `queries` reaches this module through the session's sign out.
-const isSavedQuery = (queryHash: string): boolean =>
-  [homeQuery.queryKey, heroQuery.queryKey, homeAlbumsQuery.queryKey].some(
-    (queryKey) => hashKey(queryKey) === queryHash,
-  )
+const isSavedQuery = ({ queryKey, queryHash }: Query): boolean =>
+  [homeInProgressQuery.queryKey, heroQuery.queryKey].some(
+    (saved) => hashKey(saved) === queryHash,
+  ) || rowKeyOf(queryKey) !== null
 
 type KeepHomeProps = {
   store: ListingStore
@@ -135,7 +177,7 @@ export const keepHome = async ({
   if (signal.aborted) return
   const stop = keepSaved({
     queryClient,
-    isSaved: (query) => isSavedQuery(query.queryHash),
+    isSaved: isSavedQuery,
     save: () => saveHome({ store, scope, queryClient }),
   })
   signal.addEventListener('abort', stop, { once: true })

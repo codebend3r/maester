@@ -5,6 +5,7 @@ import { openSqlite, refreshStatistics } from '@shared/server'
 import type Sqlite from 'better-sqlite3'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { MIGRATIONS } from '@/db/migrations'
+import { registerSearchFold } from '@/search/searchWords'
 
 // The index's file in the data folder. Before raven was renamed it was `weirwood.db`.
 const DATABASE_FILE = 'raven.db'
@@ -46,6 +47,7 @@ export class DatabaseService implements OnModuleDestroy {
     adoptLegacyDatabase({ dataDir: config.dataDir })
     // WAL lets the API read while a scan writes, which is most of the time.
     this.db = openSqlite({ dataDir: config.dataDir, file: DATABASE_FILE, migrations: MIGRATIONS })
+    registerSearchFold({ db: this.db })
   }
 
   /**

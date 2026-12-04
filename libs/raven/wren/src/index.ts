@@ -66,9 +66,16 @@ export { albumsByTitle, artistsByName } from '@/library/order'
 export { PLAYLIST_STATES, type PlaylistState, playlistsStateOf } from '@/library/playlistStates'
 export { FINISHED_SHOWN, libraryValuesOf } from '@/library/libraryCounts'
 export {
+  LISTED_PAGE,
+  type ListedSong,
   albumIdsOf,
+  hasNextListedPage,
   inLibraryOrder,
+  listedPagesOf,
   listedTracksOf,
+  songsOfMedia,
+  startAtOf,
+  tracksOfSongs,
   unmatchedAlbumsOf,
 } from '@/library/listedTracks'
 export {
@@ -81,7 +88,7 @@ export {
   isSongSaveDue,
   mergedSongProgressOf,
   resumeAtOf,
-  songAlbumIdsOf,
+  songsOfProgress,
   songCountsOf,
   songLeftOf,
   songNoteOf,

@@ -24,3 +24,24 @@ export const useOnScreen = (margin: string): OnScreen => {
   }, [element, margin])
   return { ref: setElement, isOnScreen }
 }
+
+type SeenOnScreen = {
+  // Give it to the element to watch.
+  ref: (element: Element | null) => void
+  hasBeenNear: boolean
+}
+
+/**
+ * Whether an element has come within `margin` of the screen since it was drawn: true from then
+ * on, so what it read on the way in stays read when it scrolls back out. A part of a page asks
+ * the server for nothing until it is, so a page reads only what is on its screen.
+ */
+export const useSeenOnScreen = (margin: string): SeenOnScreen => {
+  const { ref, isOnScreen } = useOnScreen(margin)
+  const [hasBeenNear, setHasBeenNear] = useState(false)
+  if (isOnScreen && !hasBeenNear) setHasBeenNear(true)
+  return { ref, hasBeenNear: hasBeenNear || isOnScreen }
+}
+
+// How far ahead of the screen a part of a page starts reading: one screen, so a steady scroll finds it read.
+export const NEAR_SCREEN = '100% 0px'

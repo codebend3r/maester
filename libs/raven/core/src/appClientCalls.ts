@@ -56,6 +56,8 @@ export const APP_CLIENT_CALLS = {
   getHome: ROUTES.getHome,
   getHero: ROUTES.getHero,
   getHomeAlbums: ROUTES.getHomeAlbums,
+  getHomeInProgress: ROUTES.getHomeInProgress,
+  getHomeRow: ROUTES.getHomeRow,
   searchHome: ROUTES.searchHome,
   events: ROUTES.events,
   getPlaybackSettings: ROUTES.getPlaybackSettings,

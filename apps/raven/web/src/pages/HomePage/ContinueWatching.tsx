@@ -21,6 +21,7 @@ import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
 import { api } from '@/lib/api'
 import { HOME_CONTINUE_COUNT } from '@/lib/homeContinue'
 import { itemQuery } from '@/lib/queries'
+import { NEAR_SCREEN, useSeenOnScreen } from '@/lib/useOnScreen'
 import { HOME_COPY } from '@/pages/HomePage/copy'
 import styles from '@/pages/HomePage/ContinueWatching.module.scss'
 import frames from '@/pages/HomePage/HomeFrames.module.scss'
@@ -56,16 +57,20 @@ const tileBackdropOf = ({ media, art }: TileBackdropOfProps): TileBackdrop => {
   }
 }
 
-type TileArtProps = { entry: PosterEntry }
+type TileArtProps = {
+  entry: PosterEntry
+  // Whether the tile has come near the screen; until it has, its show's page is not asked for.
+  isNear: boolean
+}
 
 /**
  * The art a tile wears: its backdrop and the title's logo for the corner.
  * An episode's summary carries neither version, so the show's page is read
  * once through the query cache every page shares.
  */
-const useTileArt = ({ entry: { media } }: TileArtProps) => {
+const useTileArt = ({ entry: { media }, isNear }: TileArtProps) => {
   const artId = media.item === null ? null : artItemIdOf(media.item)
-  const { data } = useQuery({ ...itemQuery(artId ?? 0), enabled: artId !== null })
+  const { data } = useQuery({ ...itemQuery(artId ?? 0), enabled: artId !== null && isNear })
   const logo =
     data?.logoVersion == null
       ? null
@@ -136,10 +141,11 @@ const ContinueTile = ({ entry }: ContinueTileProps) => {
   const page = cardLink({ media, hasPages: true })
   const TileTitle = TILE_TITLES[page.state == null ? TITLE_KINDS.linked : TITLE_KINDS.plain]
   const picture = pictureParts(media)
-  const art = useTileArt({ entry })
+  const { ref, hasBeenNear } = useSeenOnScreen(NEAR_SCREEN)
+  const art = useTileArt({ entry, isNear: hasBeenNear })
 
   return (
-    <li className={`${frames.tile} ${styles.tile} ${menu.hostClass}`}>
+    <li ref={ref} className={`${frames.tile} ${styles.tile} ${menu.hostClass}`}>
       <CardLink
         {...watchLink({ media })}
         className={styles.play}

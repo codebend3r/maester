@@ -53,6 +53,56 @@ const hasArtwork = (item: ItemSummary | null): item is ItemSummary =>
 
 const hasCover = (album: AlbumSummary): boolean => album.coverVersion != null
 
+// A year standing alone in a search, bare or in brackets: "odyssey 2026", "the matrix (1999)".
+const SEARCH_YEAR = /(?:^|\s)\(?(?<year>(?:18|19|20)\d{2})\)?(?=\s|$)/
+
+// A search's words to match a title by, and the year it names, if any.
+type SearchTerms = { words: string; year: string | null }
+
+/**
+ * `search` with a year standing alone taken out, so "odyssey 2026" looks
+ * for "odyssey" and keeps what is from 2026. A search that is only a year
+ * stays a title search, since "1917" is a film.
+ */
+const termsOf = (search: string): SearchTerms => {
+  const year = SEARCH_YEAR.exec(search)?.groups?.year
+  const words = search.replace(SEARCH_YEAR, ' ').trim()
+  return year === undefined || words === '' ? { words: search, year: null } : { words, year }
+}
+
+// The title and release year an entry shows.
+type EntryFacts = { title: string; year: number | null }
+
+const factsOf = (entry: HeroEntry): EntryFacts => {
+  switch (entry.type) {
+    case HERO_TYPES.shows:
+      return { title: entry.entry.show.title, year: entry.entry.show.year }
+    case HERO_TYPES.media:
+      return {
+        title: entry.media.item?.title ?? entry.media.title,
+        year: entry.media.item?.year ?? null,
+      }
+    case HERO_TYPES.albums:
+      return { title: entry.album.title, year: entry.album.year }
+    default: {
+      const unhandled: never = entry
+      throw new Error(`Unknown hero entry: ${JSON.stringify(unhandled)}`)
+    }
+  }
+}
+
+type FromYearProps = { candidate: Candidate; year: string | null }
+
+/**
+ * Whether `candidate` is from the year a search named: released then, or
+ * named for it, since "blade runner 2049" came out in 2017.
+ */
+const isFromYear = ({ candidate, year }: FromYearProps): boolean => {
+  if (year === null) return true
+  const facts = factsOf(candidate.entry)
+  return String(facts.year) === year || facts.title.includes(year)
+}
+
 type HeroSelectionItemsProps = {
   library: LibraryRecord
   itemIds: readonly number[]
@@ -169,15 +219,14 @@ export class HeroSelection {
   private newestIn({ library, account }: HeroSelectionLibraryProps): Candidate[] {
     const pool = this.limit * POOL_FACTOR
     if (isMusicLibrary(library)) {
-      const albums = this.music
-        .listAlbums({
-          libraryId: library.id,
-          search: '',
-          sort: MUSIC_SORTS.release,
-          order: SORT_DIRECTIONS.descending,
-          account,
-        })
-        .slice(0, pool)
+      const albums = this.music.listAlbums({
+        libraryId: library.id,
+        search: '',
+        sort: MUSIC_SORTS.release,
+        order: SORT_DIRECTIONS.descending,
+        account,
+        limit: pool,
+      })
       return this.albums({ library, albums })
     }
     const type = listsShows(library.settings.kind) ? ITEM_TYPES.show : ITEM_TYPES.movie
@@ -185,8 +234,16 @@ export class HeroSelection {
     return this.items({ library, itemIds, account })
   }
 
-  // The titles `search` finds in `library` that the hero can lay out, by title.
+  // The titles `search` finds in `library` that the hero can lay out, by title, a year in it kept to that year.
   private searchIn({ library, search, account }: HeroSelectionSearchInProps): Candidate[] {
+    const { words, year } = termsOf(search)
+    return this.matchesIn({ library, search: words, account })
+      .filter((candidate) => isFromYear({ candidate, year }))
+      .slice(0, SEARCH_SIZE)
+  }
+
+  // Every title whose name holds `search` in `library` that the hero can lay out, by title.
+  private matchesIn({ library, search, account }: HeroSelectionSearchInProps): Candidate[] {
     const { id: libraryId, settings } = library
     if (isMusicLibrary(library)) {
       const albums = this.music.listAlbums({
@@ -196,13 +253,13 @@ export class HeroSelection {
         order: SORT_DIRECTIONS.ascending,
         account,
       })
-      return this.albums({ library, albums }).slice(0, SEARCH_SIZE)
+      return this.albums({ library, albums })
     }
     const listing = { libraryId, search, sort: MEDIA_SORTS.title, account }
     const itemIds = listsShows(settings.kind)
       ? this.media.listShows(listing).map(({ show }) => show.id)
       : this.media.list(listing).flatMap(({ item }) => (item ? [item.id] : []))
-    return this.items({ library, itemIds: [...new Set(itemIds)], account }).slice(0, SEARCH_SIZE)
+    return this.items({ library, itemIds: [...new Set(itemIds)], account })
   }
 
   // The picks among `picks` the caller's hero libraries hold and the hero can lay out, in their order.

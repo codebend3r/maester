@@ -1,17 +1,20 @@
-import { describe, expect, it } from 'bun:test'
+import { afterEach, describe, expect, it } from 'bun:test'
 import { LIBRARY_KINDS } from '@raven/core'
-import { RECENT_SORTS, queryListStateOf } from '@raven/wren'
+import { LISTED_PAGE, RECENT_SORTS, type SongProgress, queryListStateOf } from '@raven/wren'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import {
   useAllAlbums,
   useAllArtists,
+  useInProgressTracks,
   usePlaylists,
   useRecentAlbums,
   useSongCount,
 } from '@/music/listings'
+import { serverAddress } from '@/lib/serverAddress'
 import { useMusicLibraries } from '@/music/musicLibraries'
+import { useSongProgress } from '@/stores/songProgress'
 import { useWrenPrefs } from '@/stores/wrenPrefs'
 import { FILMS, MIXTAPE, MUSIC, OK_COMPUTER, RADIOHEAD, mockMusicApiEach } from '@/test/music'
 import { testQueryClient } from '@/test/render'
@@ -139,5 +142,37 @@ describe('the lists over the music library worn', () => {
       isRead: true,
       hasNoMusic: false,
     })
+  })
+})
+
+describe('a list of songs read a page at a time', () => {
+  const music = mockMusicApiEach()
+  afterEach(() => useSongProgress.getState().clear())
+
+  // More songs left partway than a page holds, each of an album of its own.
+  const songs = Array.from({ length: LISTED_PAGE + 5 }, (_, index): SongProgress => ({
+    serverId: serverAddress(),
+    trackId: 5000 + index,
+    albumId: 500 + index,
+    libraryId: MUSIC.id,
+    left: { position: 60, at: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString() },
+    finishedAt: null,
+  }))
+
+  it("reads only the first page's albums until the list nears its end, and every one to play", async () => {
+    act(() => useSongProgress.setState({ songs }))
+    const { result } = renderHook(() => useInProgressTracks(), { wrapper: withQueries() })
+
+    await waitFor(() => expect(result.current.listing.isRead).toBe(true))
+    expect(music().getAlbum).toHaveBeenCalledTimes(LISTED_PAGE)
+    expect(result.current.count).toBe(songs.length)
+
+    act(() => result.current.nextPage())
+
+    await waitFor(() => expect(music().getAlbum).toHaveBeenCalledTimes(songs.length))
+    await waitFor(() => expect(result.current.listing.isRead).toBe(true))
+
+    await result.current.tracksOf()
+    expect(music().getAlbum).toHaveBeenCalledTimes(songs.length)
   })
 })

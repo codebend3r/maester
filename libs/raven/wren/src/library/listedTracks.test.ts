@@ -2,16 +2,22 @@ import { describe, expect, it } from 'bun:test'
 import { MATCH_STATES } from '@raven/core'
 
 import {
+  LISTED_PAGE,
   albumIdsOf,
+  hasNextListedPage,
   inLibraryOrder,
+  listedPagesOf,
   listedTracksOf,
+  songsOfMedia,
+  startAtOf,
+  tracksOfSongs,
   unmatchedAlbumsOf,
 } from '@/library/listedTracks'
 import { AIRBAG, LUCKY, OK_COMPUTER, OK_COMPUTER_PAGE, PARANOID, mediaOf } from '@/testing'
 
 const READ = { failure: null, isRead: true, hasNoMusic: false }
-const PAGE_READ = { data: OK_COMPUTER_PAGE, error: null, isSuccess: true }
-const PAGE_PENDING = { data: undefined, error: null, isSuccess: false }
+const PAGE_READ = { data: OK_COMPUTER_PAGE, error: null, isSuccess: true, isPending: false }
+const PAGE_PENDING = { data: undefined, error: null, isSuccess: false, isPending: true }
 const DOWN = new Error('raven is out of reach')
 
 describe('unmatchedAlbumsOf', () => {
@@ -28,17 +34,34 @@ describe('inLibraryOrder', () => {
   })
 })
 
-describe('albumIdsOf', () => {
-  it('names each album once, and none for a file of no album', () => {
+describe('songsOfMedia', () => {
+  it('lists each file by its track and album, and none for a file of no album', () => {
     const film = { ...mediaOf(AIRBAG), id: 1, album: null }
-    expect(albumIdsOf([mediaOf(AIRBAG), film, mediaOf(LUCKY)])).toEqual([OK_COMPUTER.id])
+    expect(songsOfMedia([mediaOf(AIRBAG), film])).toEqual([
+      { id: AIRBAG.id, albumId: OK_COMPUTER.id },
+    ])
+  })
+})
+
+describe('albumIdsOf', () => {
+  it('names each album once', () => {
+    expect(albumIdsOf(songsOfMedia([mediaOf(AIRBAG), mediaOf(LUCKY)]))).toEqual([OK_COMPUTER.id])
+  })
+})
+
+describe('tracksOfSongs', () => {
+  it("takes the songs from their albums' pages in the songs' order, leaving out one not held", () => {
+    const gone = { id: 9999, albumId: OK_COMPUTER.id }
+    const songs = [...songsOfMedia([mediaOf(LUCKY), mediaOf(AIRBAG)]), gone]
+    expect(tracksOfSongs({ songs, pages: [OK_COMPUTER_PAGE] })).toEqual([LUCKY, AIRBAG])
+    expect(tracksOfSongs({ songs, pages: [] })).toEqual([])
   })
 })
 
 describe('listedTracksOf', () => {
-  it("lists the files as their albums' tracks, in the files' order", () => {
+  it("lists the songs as their albums' tracks, in the songs' order", () => {
     const listed = listedTracksOf({
-      media: [mediaOf(LUCKY), mediaOf(AIRBAG)],
+      songs: songsOfMedia([mediaOf(LUCKY), mediaOf(AIRBAG)]),
       listing: READ,
       albums: [PAGE_READ],
     })
@@ -46,9 +69,9 @@ describe('listedTracksOf', () => {
     expect(listed.listing).toEqual(READ)
   })
 
-  it('is not read until every album is, and leaves out a file whose album has not answered', () => {
+  it('is not read until every album is, and leaves out a song whose album has not answered', () => {
     const listed = listedTracksOf({
-      media: [mediaOf(PARANOID)],
+      songs: songsOfMedia([mediaOf(PARANOID)]),
       listing: READ,
       albums: [PAGE_PENDING],
     })
@@ -57,14 +80,40 @@ describe('listedTracksOf', () => {
   })
 
   it("fails with the listing's failure first, else an album's", () => {
-    const failed = { data: undefined, error: DOWN, isSuccess: false }
+    const failed = { data: undefined, error: DOWN, isSuccess: false, isPending: false }
     const own = new Error('no listing')
-    expect(listedTracksOf({ media: [], listing: READ, albums: [failed] }).listing.failure).toBe(
+    expect(listedTracksOf({ songs: [], listing: READ, albums: [failed] }).listing.failure).toBe(
       DOWN,
     )
     expect(
-      listedTracksOf({ media: [], listing: { ...READ, failure: own }, albums: [failed] }).listing
+      listedTracksOf({ songs: [], listing: { ...READ, failure: own }, albums: [failed] }).listing
         .failure,
     ).toBe(own)
+  })
+})
+
+describe('the pages of a list', () => {
+  const songs = Array.from({ length: LISTED_PAGE + 5 }, (_, index) => ({
+    id: index,
+    albumId: OK_COMPUTER.id,
+  }))
+
+  it('reads the albums of a page of songs at a time', () => {
+    expect(listedPagesOf({ songs, pages: 1 })).toHaveLength(LISTED_PAGE)
+    expect(listedPagesOf({ songs, pages: 2 })).toHaveLength(LISTED_PAGE + 5)
+  })
+
+  it('reads another page only once the albums asked have answered and songs are left', () => {
+    const shown = listedPagesOf({ songs, pages: 1 })
+    expect(hasNextListedPage({ songs, shown, albums: [PAGE_READ] })).toBe(true)
+    expect(hasNextListedPage({ songs, shown, albums: [PAGE_PENDING] })).toBe(false)
+    expect(hasNextListedPage({ songs, shown: songs, albums: [PAGE_READ] })).toBe(false)
+  })
+})
+
+describe('startAtOf', () => {
+  it("starts at the song's place in the whole list, or the top once it is gone", () => {
+    expect(startAtOf({ tracks: [LUCKY, AIRBAG], trackId: AIRBAG.id })).toBe(1)
+    expect(startAtOf({ tracks: [LUCKY, AIRBAG], trackId: PARANOID.id })).toBe(0)
   })
 })

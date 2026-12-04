@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import {
+  HOME_ROW_TYPES,
   type ApiClient,
   LIBRARY_KINDS,
   MATCH_FACTS,
@@ -237,6 +238,30 @@ describe('a music library', () => {
     expect(shelf?.albums.map(({ id }) => id)).toEqual(released.map(({ id }) => id))
   })
 
+  it("gives Home a music library's row as its albums, in either order", async () => {
+    const [shelf] = await api().getHomeAlbums()
+    expect(await api().getHomeRow({ libraryId: state.library })).toEqual({
+      libraryId: state.library,
+      type: HOME_ROW_TYPES.albums,
+      albums: shelf?.albums,
+    })
+    const [released] = await api().getHomeAlbums({ order: SHELF_ORDERS.released })
+    expect(
+      await api().getHomeRow({ libraryId: state.library, order: SHELF_ORDERS.released }),
+    ).toMatchObject({ albums: released?.albums })
+  })
+
+  it('lists only the first albums a limit asks for, and every one without a limit', async () => {
+    const all = await api().listAlbums({ libraryId: state.library, sort: MUSIC_SORTS.added })
+    const first = await api().listAlbums({
+      libraryId: state.library,
+      sort: MUSIC_SORTS.added,
+      limit: 1,
+    })
+    expect(all.length).toBeGreaterThan(1)
+    expect(first).toEqual(all.slice(0, 1))
+  })
+
   it('matches each album to MusicBrainz: by the id in its tags, by a sure search, or not at all', async () => {
     const albums = await api().listAlbums({ libraryId: state.library })
     expect(albums.map(({ title, match }) => `${title}: ${match}`)).toEqual([
@@ -457,6 +482,11 @@ describe('a music library', () => {
     ).toEqual(['Blur 1/1', 'Radiohead 1/2', 'Someone Else 1/1'])
     expect(
       (await api().listArtists({ libraryId: state.library, search: 'radio' })).map(
+        ({ name }) => name,
+      ),
+    ).toEqual(['Radiohead'])
+    expect(
+      (await api().listArtists({ libraryId: state.library, search: 'HEAD radio' })).map(
         ({ name }) => name,
       ),
     ).toEqual(['Radiohead'])

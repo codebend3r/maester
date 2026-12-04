@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { type FetchLike, type Hero, type Home as HomeAnswer, isRecord } from '@raven/core'
+import {
+  type FetchLike,
+  HOME_SHELF_TYPES,
+  type Hero,
+  type Home as HomeAnswer,
+  isRecord,
+} from '@raven/core'
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import { type AppServer, KEY_ACTIONS, LONG_PRESS_NAMES } from '@raven/native/headless'
@@ -52,10 +58,19 @@ const mockApi = jest.fn((server: AppServer) => {
   return {
     ...api,
     listLibraries: async () => (server.id === MELEYS.id ? [MELEYS_FILMS] : api.listLibraries()),
-    getHome: async (query?: Parameters<typeof api.getHome>[0]) => {
+    getHomeInProgress: async () => {
       await mockHome.answer
-      return mockHome.home ?? api.getHome(query)
+      return mockHome.home?.inProgress ?? api.getHomeInProgress()
     },
+    // A library the answer holds no shelf for has an empty one.
+    getHomeRow: async (query: Parameters<typeof api.getHomeRow>[0]) =>
+      mockHome.home === null
+        ? api.getHomeRow(query)
+        : (mockHome.home.shelves.find(({ libraryId }) => libraryId === query.libraryId) ?? {
+            libraryId: query.libraryId,
+            type: HOME_SHELF_TYPES.media,
+            media: [],
+          }),
     getHero: async () => mockHome.hero ?? api.getHero(),
   }
 })
@@ -104,7 +119,10 @@ const renderHome = async () => {
 const BUSBOYS = 'Busboys'
 const NIGHT_TRAIN = 'Night Train'
 
-// Home with nothing being watched and no Films shelf: every card the shelves held goes.
+// Waits for the Films shelf's cards, which its shelf reads apart from the rest of Home.
+const shelvesRead = () => screen.findByRole('button', { name: NIGHT_TRAIN })
+
+// Home with nothing being watched and an empty Films shelf: every card the shelves held goes.
 const WITHOUT_FILMS: HomeAnswer = {
   inProgress: [],
   shelves: HOME.shelves.filter((shelf) => shelf.libraryId !== FILMS.id),
@@ -171,8 +189,15 @@ describe('Home on a TV', () => {
     expect(await screen.findByRole('header', { name: 'Continue watching' })).toBeTruthy()
     expect(screen.getByRole('header', { name: 'Films' })).toBeTruthy()
     expect(screen.getByRole('header', { name: 'Series' })).toBeTruthy()
-    const cards = cardButtons().map((card) => card.props.accessibilityLabel)
-    expect(cards).toEqual(['Busboys', 'Busboys', 'Night Train', 'Severance'])
+    // Each shelf reads its cards apart from the rest of Home, so they may come after its title.
+    await waitFor(() =>
+      expect(cardButtons().map((card) => card.props.accessibilityLabel)).toEqual([
+        'Busboys',
+        'Busboys',
+        'Night Train',
+        'Severance',
+      ]),
+    )
   })
 
   it('draws no way Home on Home, while it loads or once its shelves are drawn', async () => {
@@ -183,13 +208,13 @@ describe('Home on a TV', () => {
     expect(screen.queryByRole('button', { name: 'Home' })).toBeNull()
 
     release()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     expect(screen.queryByRole('button', { name: 'Home' })).toBeNull()
   })
 
   it('puts focus on the first card as it opens, and on no other', async () => {
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     const [first, ...rest] = cardButtons()
     if (first === undefined) throw new Error('No card')
     expect(first.props.hasTVPreferredFocus).toBe(true)
@@ -199,7 +224,7 @@ describe('Home on a TV', () => {
   it('grows the focused card to its box and rings it, at once when the system asks for less motion', async () => {
     useReduceMotion.setState({ isReduced: true })
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     const [first] = cardButtons()
     if (first === undefined) throw new Error('No card')
     const scaleOf = () => {
@@ -264,7 +289,7 @@ describe('Home on a TV', () => {
     expect(screen.queryByRole('link', { name: 'Search' })).toBeNull()
 
     release()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     const search = screen.getByRole('link', { name: 'Search' })
     expect(search.props.hasTVPreferredFocus).not.toBe(true)
     expect(cardButtons()[0]!.props.hasTVPreferredFocus).toBe(true)
@@ -281,7 +306,7 @@ describe('Home on a TV', () => {
     expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull()
 
     release()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     const settings = screen.getByRole('link', { name: 'Settings' })
     expect(preferred()).toEqual(['Busboys'])
 
@@ -298,7 +323,7 @@ describe('Home on a TV', () => {
 
   it('offers Continue watching in the side menu, and takes the focus back to it on return', async () => {
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     const entry = screen.getByRole('link', { name: 'Continue watching' })
 
     await fireEvent(entry, NATIVE_EVENTS.focus)
@@ -317,7 +342,7 @@ describe('Home on a TV', () => {
     'offers $name in the side menu, and takes the focus back to it on return',
     async ({ name, route }) => {
       await renderHome()
-      await screen.findByRole('header', { name: 'Films' })
+      await shelvesRead()
       const entry = screen.getByRole('link', { name })
 
       await fireEvent(entry, NATIVE_EVENTS.focus)
@@ -331,7 +356,7 @@ describe('Home on a TV', () => {
 
   it('offers every library in the side menu, and takes the focus back to it on return', async () => {
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     const entry = screen.getByRole('link', { name: 'Libraries' })
 
     await fireEvent(entry, NATIVE_EVENTS.focus)
@@ -345,7 +370,7 @@ describe('Home on a TV', () => {
   it('puts focus on the first card of the first shelf that has one', async () => {
     useActiveServer.setState({ servers: [SPARSE], activeId: SPARSE.id })
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     expect(screen.getByRole('header', { name: 'Cartoons' })).toBeTruthy()
     const [first, ...rest] = cardButtons()
     if (first === undefined) throw new Error('No card')
@@ -356,7 +381,7 @@ describe('Home on a TV', () => {
 
   it('lets the opening focus go once anything on Home has had it, so nothing drawn later takes it', async () => {
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     expect(preferred()).toEqual(['Busboys'])
 
     await fireEvent(screen.getByRole('link', { name: 'Search' }), NATIVE_EVENTS.focus)
@@ -371,7 +396,7 @@ describe('Home on a TV', () => {
 
   it('takes the focus back to the card a screen was opened from, on the shelf it sits on', async () => {
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     const cards = cardButtons()
     await fireEvent(cards[2]!, NATIVE_EVENTS.focus)
     await fireEvent.press(cards[2]!)
@@ -387,7 +412,7 @@ describe('Home on a TV', () => {
 
   it('takes it back to the copy on its own shelf when a title sits on two', async () => {
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     // Busboys is under Continue watching and under Films; the one in Films opens.
     const [, inFilms] = cardButtons()
     await fireEvent.press(inFilms!)
@@ -407,7 +432,7 @@ describe('Home on a TV', () => {
 
   it('takes it back once, never on a later return from a screen no card opened', async () => {
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     await fireEvent.press(cardButtons()[2]!)
     await leaveTestScreen()
     await returnToTestScreen()
@@ -424,7 +449,7 @@ describe('Home on a TV', () => {
 
   it('takes the focus back to a card drawn afresh while another screen covered Home', async () => {
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     await fireEvent.press(screen.getByRole('button', { name: NIGHT_TRAIN }))
     await leaveTestScreen()
 
@@ -439,7 +464,7 @@ describe('Home on a TV', () => {
 
   it('lets go of an opener no card took, once another screen covers Home again', async () => {
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     await fireEvent.press(screen.getByRole('button', { name: NIGHT_TRAIN }))
     await leaveTestScreen()
     await answerHome({ home: WITHOUT_FILMS, card: NIGHT_TRAIN, isDrawn: false })
@@ -460,7 +485,7 @@ describe('Home on a TV', () => {
    */
   it('gives Home its opening focus again when the card a screen was opened from has gone', async () => {
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     // Busboys under Continue watching opens; while its page covers Home, the spot is cleared.
     await fireEvent(cardButtons()[2]!, NATIVE_EVENTS.focus)
     await fireEvent.press(cardButtons()[0]!)
@@ -584,7 +609,7 @@ describe("Home's hero on a TV", () => {
   it('leaves the shelves at the top, the first card focused, when there is nothing to feature', async () => {
     mockHome.hero = []
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     expect(screen.queryByText('FEATURED IN FILMS')).toBeNull()
     expect(preferred()).toEqual(['Busboys'])
   })
@@ -615,7 +640,7 @@ describe("Home's side menu on a TV, with the account's servers", () => {
 
   it('lists the pins of every server, and opens one on another server by switching to it', async () => {
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     await waitFor(() => expect(screen.getAllByRole('link', { name: 'Films' })).toHaveLength(2))
     const [, onMeleys] = screen.getAllByRole('link', { name: 'Films' })
     await fireEvent.press(onMeleys)
@@ -627,7 +652,7 @@ describe("Home's side menu on a TV, with the account's servers", () => {
 
   it('names the server in use at the head of the menu, and switches from its list', async () => {
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     await fireEvent.press(screen.getByRole('link', { name: `Server: ${NAS.name}` }))
     await fireEvent.press(await screen.findByRole('button', { name: MELEYS.name }))
     expect(useActiveServer.getState().activeId).toBe(MELEYS.id)
@@ -636,7 +661,7 @@ describe("Home's side menu on a TV, with the account's servers", () => {
   it('has no server row while the account keeps one server', async () => {
     useActiveServer.setState({ servers: [NAS], activeId: NAS.id })
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
+    await shelvesRead()
     expect(screen.queryByRole('link', { name: `Server: ${NAS.name}` })).toBeNull()
   })
 })

@@ -3,7 +3,7 @@ import { useId } from 'react'
 import { BackButton, HOME } from '@/components/BackButton/BackButton'
 import { PageTitle } from '@/components/PageTitle/PageTitle'
 import { Loading } from '@/components/Skeleton/Skeleton'
-import { homeQuery } from '@/lib/queries'
+import { homeInProgressQuery } from '@/lib/queries'
 import { CONTINUE_WATCHING_COPY } from '@/pages/ContinueWatchingPage/copy'
 import styles from '@/pages/ContinueWatchingPage/ContinueWatchingPage.module.scss'
 import { ContinueTiles } from '@/pages/HomePage/ContinueWatching'
@@ -18,8 +18,8 @@ const SKELETON_COUNT = 6
  */
 export const ContinueWatchingPage = () => {
   const titleId = useId()
-  const home = useQuery(homeQuery)
-  const entries = home.data?.inProgress ?? []
+  const home = useQuery(homeInProgressQuery)
+  const entries = home.data ?? []
   return (
     <section className={styles.page} aria-labelledby={titleId}>
       <header className={styles.header}>

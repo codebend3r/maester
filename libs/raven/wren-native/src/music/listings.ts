@@ -1,4 +1,4 @@
-import { type Library, MUSIC_SORTS, type MediaItem, type Track } from '@raven/core'
+import { type Library, MUSIC_SORTS, type Track } from '@raven/core'
 import {
   albumIdsOf,
   albumsByTitle,
@@ -9,17 +9,22 @@ import {
   libraryValuesOf,
   type ListOrder,
   type ListState,
+  type ListedSong,
+  hasNextListedPage,
   listStateOf,
+  listedPagesOf,
   listedTracksOf,
   mergedOf,
   nextPageOf,
   RECENT_SERVER_SORTS,
   type RecentSort,
   recentAlbums,
-  songAlbumIdsOf,
   songCountOf,
   songCountsOf,
+  songsOfMedia,
+  songsOfProgress,
   tracksOfPages,
+  tracksOfSongs,
   unmatchedAlbumsOf,
 } from '@raven/wren'
 import {
@@ -28,7 +33,9 @@ import {
   useInfiniteQuery,
   useQueries,
   useQuery,
+  useQueryClient,
 } from '@tanstack/react-query'
+import { useState } from 'react'
 
 import { useMusicLibraries } from '@/music/musicLibraries'
 import { useSongProgress } from '@/stores/songProgress'
@@ -198,18 +205,43 @@ export const useUnmatchedAlbums = (session: WrenSession) => {
   return { albums: entries, listing }
 }
 
-type UseListedTracksProps = {
+type UsePagedTracksProps = {
   session: WrenSession
-  media: readonly MediaItem[]
+  songs: readonly ListedSong[]
+  // Where the listing of those songs stands.
   listing: ListState
 }
 
-// Music files as the tracks they are, read from their albums' pages, and where the list stands.
-const useListedTracks = ({ session, media, listing }: UseListedTracksProps) => {
+/**
+ * A list of songs as the tracks they are, reading the albums of only a page of songs at a time
+ * so a long list asks for no album no row near the screen needs: the tracks read so far, where
+ * they stand, how many songs the whole list holds, `nextPage`, which the list calls near its
+ * end, and `tracksOf`, every track of the list, read as Play or a row needs them.
+ */
+const usePagedTracks = ({ session, songs, listing }: UsePagedTracksProps) => {
+  const queryClient = useQueryClient()
+  const [pages, setPages] = useState(1)
+  const shown = listedPagesOf({ songs, pages })
   const albums = useQueries({
-    queries: albumIdsOf(media).map((id) => session.queries.albumQuery(id)),
+    queries: albumIdsOf(shown).map((id) => session.queries.albumQuery(id)),
   })
-  return listedTracksOf({ media, listing, albums })
+  const tracksOf = async (): Promise<readonly Track[]> => {
+    // An album the rows already read is taken as it is, not asked for again.
+    const read = await Promise.all(
+      albumIdsOf(songs).map((id) => queryClient.ensureQueryData(session.queries.albumQuery(id))),
+    )
+    return tracksOfSongs({ songs, pages: read })
+  }
+  const nextPage = () => {
+    if (!hasNextListedPage({ songs, shown, albums })) return
+    setPages((read) => read + 1)
+  }
+  return {
+    ...listedTracksOf({ songs: shown, listing, albums }),
+    count: songs.length,
+    nextPage,
+    tracksOf,
+  }
 }
 
 // Picks some of this device's songs, of the server and libraries worn: In progress's or Recently finished's.
@@ -217,10 +249,7 @@ type SongsPick = typeof inProgressSongsOf
 
 type UseDeviceSongsProps = { session: WrenSession; pick: SongsPick }
 
-/**
- * Songs this device keeps the progress of, as `pick` lists them from the music libraries worn,
- * each the track its album's page holds; read once the libraries and those albums are.
- */
+// Songs this device keeps the progress of, as `pick` lists them from the music libraries worn, a page at a time.
 const useDeviceSongs = ({ session, pick }: UseDeviceSongsProps) => {
   const music = useMusicLibraries(session)
   const kept = useSongProgress((state) => state.songs)
@@ -229,13 +258,10 @@ const useDeviceSongs = ({ session, pick }: UseDeviceSongsProps) => {
     serverId: session.server.id,
     libraryIds: music.libraries.map(({ id }) => id),
   })
-  const albums = useQueries({
-    queries: songAlbumIdsOf(songs).map((id) => session.queries.albumQuery(id)),
-  })
-  return listedTracksOf({
-    media: songs.map(({ trackId }) => ({ id: trackId })),
+  return usePagedTracks({
+    session,
+    songs: songsOfProgress(songs),
     listing: listStateOf({ music, failure: null, isRead: true }),
-    albums,
   })
 }
 
@@ -289,7 +315,11 @@ export const useFavouriteTracks = (session: WrenSession) => {
     build: (library) => session.queries.libraryFavouritesQuery(library.id),
     order: inLibraryOrder,
   })
-  return useListedTracks({ session, media: entries.map(({ media }) => media), listing })
+  return usePagedTracks({
+    session,
+    songs: songsOfMedia(entries.map(({ media }) => media)),
+    listing,
+  })
 }
 
 // The songs played to their end on this device, in the libraries worn, the newest first.

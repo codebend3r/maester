@@ -287,6 +287,16 @@ describe("listing a TV library's shows", () => {
     ).toEqual(['Aired'])
   })
 
+  it('searches shows by every word of the search, each part of a word', () => {
+    const found = (search: string) =>
+      media()
+        .listShows({ libraryId: state.libraryId, search, account: TEST_ACCOUNTS.a })
+        .map((entry) => entry.show.title)
+    expect(found('SPEC')).toEqual(['Special'])
+    expect(found('aired spec')).toEqual([])
+    expect(found('')).toEqual(['Aired', 'Special'])
+  })
+
   it("sorts shows by their files' mean bitrate, a show with none probed last either way", () => {
     const bitrates = database
       .get()

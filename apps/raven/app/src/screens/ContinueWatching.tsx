@@ -2,6 +2,7 @@ import { LIBRARY_VIEWS, plural } from '@raven/core'
 import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
+import { useState } from 'react'
 
 import { Grid, Loading } from '@/layouts'
 import type { GridProps } from '@/layouts/gridKit'
@@ -15,7 +16,7 @@ import { useShowArts } from '@/queries/useShowArts'
 import { hrefOf } from '@/routes'
 import { CONTINUE_WATCHING_COPY, LIBRARY_COPY } from '@/screens/copy'
 
-// What the page draws: the mark while Home's list is read, then the cards.
+// What the page draws: the mark while what is in progress is read, then the cards.
 const CONTINUE_VIEW_KEYS = { loading: 'loading', grid: 'grid' } as const
 
 type ContinueViewProps = {
@@ -33,21 +34,23 @@ type ServerContinueWatchingProps = { session: AppQueries }
 const ServerContinueWatching = ({ session }: ServerContinueWatchingProps) => {
   const { server, api, queries } = session
   const router = useRouter()
-  const home = useQuery(queries.homeQuery)
+  const inProgress = useQuery(queries.homeInProgressQuery)
   const pictures = usePictures({ server, api })
-  const entries = home.data?.inProgress ?? []
-  const arts = useShowArts({ queries, ids: showArtIdsOf(entries), pictures })
+  const entries = inProgress.data ?? []
+  // Only the cards on or near the screen wear their show's art, so only theirs is read.
+  const [reached, setReached] = useState(0)
+  const arts = useShowArts({ queries, ids: showArtIdsOf(entries.slice(0, reached)), pictures })
   const sections = pictures === null ? [] : continueSectionsOf({ entries, arts, ...pictures })
   const back = () => router.back()
   const notice = ((): PageNotice | null => {
-    if (home.error !== null) return wordsNotice(home.error.message)
+    if (inProgress.error !== null) return wordsNotice(inProgress.error.message)
     return entries.length === 0 ? wordsNotice(CONTINUE_WATCHING_COPY.none) : null
   })()
 
   const line =
     entries.length === 0 ? null : plural({ n: entries.length, ...LIBRARY_COPY.inProgress })
 
-  const view: ViewOf<ContinueViewProps> = home.isPending
+  const view: ViewOf<ContinueViewProps> = inProgress.isPending
     ? {
         key: CONTINUE_VIEW_KEYS.loading,
         props: { label: CONTINUE_WATCHING_COPY.gathering, onBack: back },
@@ -60,6 +63,7 @@ const ServerContinueWatching = ({ session }: ServerContinueWatchingProps) => {
           line,
           notice,
           onBack: back,
+          onCardsReached: setReached,
           onOpen: ({ target }: ShelfCard) => router.push(hrefOf(target)),
           search: null,
           sections,

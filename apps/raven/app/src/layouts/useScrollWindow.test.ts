@@ -20,4 +20,9 @@ describe('isNearEnd', () => {
   it('is true again once the page has scrolled toward the end', () => {
     expect(isNearEnd({ offset: 1750, viewport: 1000, content: 3000 })).toBe(true)
   })
+
+  it('reaches as many screens ahead as it is asked to', () => {
+    expect(isNearEnd({ offset: 0, viewport: 1000, content: 2000, ahead: 1 })).toBe(true)
+    expect(isNearEnd({ offset: 0, viewport: 1000, content: 2001, ahead: 1 })).toBe(false)
+  })
 })

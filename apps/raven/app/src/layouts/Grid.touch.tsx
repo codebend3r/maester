@@ -16,6 +16,7 @@ import { TouchNav } from '@/layouts/TouchNav'
 import { TouchLoadingLayer } from '@/layouts/Loading.touch'
 import { loadingLabelOf, noticeWordsOf } from '@/layouts/loadingKit'
 import { TouchCard, isCaptionless, touchCaptionHeightOf } from '@/layouts/TouchCard'
+import { useCardsReached } from '@/layouts/cardsReached'
 import { PanelFace, type PanelScale, panelHeightOf } from '@/layouts/PanelCard'
 import { fitJumpMarks } from '@/layouts/jumpMarks'
 import { type RowLook, rowLineOf, rowLookOf } from '@/layouts/rowLooks'
@@ -295,6 +296,9 @@ const gridRowViewOf = <K extends GridRowKind>({
 // No tabs, one stable list so a grid handed none keeps the same one across renders.
 const NO_TABS: NonNullable<GridProps['tabs']> = []
 
+// Rows the list draws before it scrolls, React Native's own first batch.
+const TOUCH_ROWS_AT_ONCE = 10
+
 /**
  * A library under the thumb: the way back, its name and what it holds, its search box and the
  * pickers, then its cards in as many columns as the screen's width fits, the buckets folded
@@ -314,6 +318,7 @@ const Grid = ({
   jump,
   onOpen,
   onBack,
+  onCardsReached,
 }: GridProps) => {
   const screen = useWindowDimensions()
   const insets = useSafeAreaInsets()
@@ -361,6 +366,11 @@ const Grid = ({
     )
   }
   const { list, rows, toggle, jumpTo } = useGrid({ sections, columnsOf, heightOf, top })
+  const { onViewableItemsChanged } = useCardsReached({
+    rows,
+    firstRows: TOUCH_ROWS_AT_ONCE,
+    onCardsReached,
+  })
 
   type RenderRowProps = { item: GridRow }
 
@@ -394,7 +404,9 @@ const Grid = ({
          */
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
+        initialNumToRender={TOUCH_ROWS_AT_ONCE}
         onScroll={home.onScroll}
+        onViewableItemsChanged={onViewableItemsChanged}
         scrollEventThrottle={SCROLL_EVERY_MS}
         ListHeaderComponent={
           <View

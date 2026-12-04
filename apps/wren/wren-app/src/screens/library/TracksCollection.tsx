@@ -1,11 +1,10 @@
-import { type Track, plural } from '@raven/core'
-import { useAudioQueue } from '@raven/ui/headless'
-import { COUNTS_COPY, LIBRARY_PAGE_COPY, type ListState } from '@raven/wren'
+import { plural } from '@raven/core'
+import { COUNTS_COPY, LIBRARY_PAGE_COPY } from '@raven/wren'
 import { FlatList, View } from 'react-native'
 
 import { PlayButtons } from '@/components/PlayButtons'
 import { SongTrackRow } from '@/components/SongTrackRow'
-import { useCovers, useFinishedTracks, useInProgressTracks } from '@raven/wren-native'
+import { useCovers, useFinishedTracks, useInProgressTracks, useListPlays } from '@raven/wren-native'
 import { CollectionHeader } from '@/screens/library/CollectionHeader'
 import type { CollectionPageProps } from '@/screens/library/CollectionPage'
 import { LIST_SHAPES } from '@/components/ListSkeleton'
@@ -20,36 +19,47 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   actions: { flexDirection: 'row', gap: SPACE.s3 },
 }))
 
-type TracksPageProps = CollectionPageProps & {
-  title: string
-  // What the page says when it lists none.
-  empty: string
-  tracks: readonly Track[]
-  listing: ListState
-}
+type TracksPageProps = CollectionPageProps &
+  // The songs, read a page at a time, with how many the list holds and every one as a play needs them.
+  ReturnType<typeof useInProgressTracks> & {
+    title: string
+    // What the page says when it lists none.
+    empty: string
+  }
 
-// A category of songs: its title and count, Play and Shuffle, then a row for each song, which plays the list from there.
-function TracksPage({ session, onBack, title, empty, tracks, listing }: TracksPageProps) {
+/**
+ * A category of songs: its title and count, Play and Shuffle, then a row for each song, which
+ * plays the list from there. Rows are read a page at a time as the list nears its end; a play
+ * reads the whole list first.
+ */
+function TracksPage({
+  session,
+  onBack,
+  title,
+  empty,
+  tracks,
+  listing,
+  count,
+  nextPage,
+  tracksOf,
+}: TracksPageProps) {
   const styles = useStyles()
   const insets = usePageInsets()
   const { trackCoverOf } = useCovers(session)
-  const playTracks = useAudioQueue((store) => store.playTracks)
-  const isCounted = listing.isRead && tracks.length > 0
+  const { play, playFrom } = useListPlays(tracksOf)
+  const isCounted = listing.isRead && count > 0
   return (
     <FlatList
       ListEmptyComponent={<ListNotice empty={empty} listing={listing} shape={LIST_SHAPES.rows} />}
       ListHeaderComponent={
         <CollectionHeader
-          count={isCounted ? plural({ n: tracks.length, ...COUNTS_COPY.songs }) : null}
+          count={isCounted ? plural({ n: count, ...COUNTS_COPY.songs }) : null}
           onBack={onBack}
           title={title}
         >
           {tracks.length > 0 && (
             <View style={styles.actions}>
-              <PlayButtons
-                onPlay={() => playTracks({ tracks })}
-                onShuffle={() => playTracks({ tracks, isShuffled: true })}
-              />
+              <PlayButtons onPlay={play(false)} onShuffle={play(true)} />
             </View>
           )}
         </CollectionHeader>
@@ -58,12 +68,9 @@ function TracksPage({ session, onBack, title, empty, tracks, listing }: TracksPa
       contentContainerStyle={insets}
       data={tracks}
       keyExtractor={(track) => String(track.id)}
-      renderItem={({ item, index }) => (
-        <SongTrackRow
-          cover={trackCoverOf(item)}
-          onPress={() => playTracks({ tracks, startAt: index })}
-          track={item}
-        />
+      onEndReached={nextPage}
+      renderItem={({ item }) => (
+        <SongTrackRow cover={trackCoverOf(item)} onPress={playFrom(item.id)} track={item} />
       )}
       style={styles.ground}
     />
@@ -72,30 +79,28 @@ function TracksPage({ session, onBack, title, empty, tracks, listing }: TracksPa
 
 // In progress: the songs this device left partway through, in the music library worn.
 export function InProgressCollection({ session, onBack }: CollectionPageProps) {
-  const { tracks, listing } = useInProgressTracks(session)
+  const songs = useInProgressTracks(session)
   return (
     <TracksPage
+      {...songs}
       empty={LIBRARY_PAGE_COPY.noInProgress}
-      listing={listing}
       onBack={onBack}
       session={session}
       title={LIBRARY_PAGE_COPY.inProgress}
-      tracks={tracks}
     />
   )
 }
 
 // Recently finished: the songs this device played to their end most recently, in the music library worn.
 export function FinishedCollection({ session, onBack }: CollectionPageProps) {
-  const { tracks, listing } = useFinishedTracks(session)
+  const songs = useFinishedTracks(session)
   return (
     <TracksPage
+      {...songs}
       empty={LIBRARY_PAGE_COPY.noFinished}
-      listing={listing}
       onBack={onBack}
       session={session}
       title={LIBRARY_PAGE_COPY.finished}
-      tracks={tracks}
     />
   )
 }

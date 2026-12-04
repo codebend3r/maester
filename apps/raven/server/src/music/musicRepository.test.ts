@@ -220,6 +220,9 @@ describe('MusicRepository', () => {
     expect(titles({ sort: MUSIC_SORTS.added })[0]).toBe('Demo Tape')
     expect(titles({ sort: MUSIC_SORTS.title, search: 'radio' })).toEqual(['Kid A', 'OK Computer'])
     expect(titles({ sort: MUSIC_SORTS.title, search: 'kid' })).toEqual(['Kid A'])
+    expect(titles({ sort: MUSIC_SORTS.title, search: 'computer ok' })).toEqual(['OK Computer'])
+    // A word may match the title and another an artist.
+    expect(titles({ sort: MUSIC_SORTS.title, search: 'radiohead kid' })).toEqual(['Kid A'])
   })
 
   it('dates each album by its newest file on disk, sorts albums and tracks by it, and keeps undated albums last', () => {
@@ -400,6 +403,11 @@ describe('MusicRepository', () => {
         .listTracks({ libraryId: state.library, ...LIST, search: 'guest' })
         .tracks.map(({ title }) => title),
     ).toEqual(['A Guest Appears'])
+    expect(
+      repository()
+        .listTracks({ libraryId: state.library, ...LIST, search: 'android radiohead paranoid' })
+        .tracks.map(({ title }) => title),
+    ).toEqual(['Paranoid Android'])
   })
 
   it('reads a track as the queue needs it: its file facts, its artists and its album', () => {
