@@ -251,6 +251,19 @@ describe('home hero', () => {
     expect(await candidates('')).toEqual([])
   })
 
+  it('finds a title by its name and its year, the year anywhere in the search', async () => {
+    expect(titlesOf(await candidates('matrix 1999'))).toEqual(['The Matrix'])
+    expect(titlesOf(await candidates('1999 matrix'))).toEqual(['The Matrix'])
+    expect(titlesOf(await candidates('the matrix (1999)'))).toEqual(['The Matrix'])
+    expect(await candidates('matrix 2003')).toEqual([])
+  })
+
+  it('finds a title by its words in any order, punctuation and case aside', async () => {
+    expect(titlesOf(await candidates('matrix the'))).toEqual(['The Matrix'])
+    expect(titlesOf(await candidates('go DONT make'))).toEqual(["Don't Make Me Go"])
+    expect(await candidates('matrix heat')).toEqual([])
+  })
+
   describe('a locked library', () => {
     const unlockCookie = async (): Promise<string> =>
       cookieSet(

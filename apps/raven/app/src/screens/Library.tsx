@@ -156,7 +156,9 @@ const ContinueGrid = ({ session, library, entries, frame }: ContinueGridProps) =
   const { server, api, queries } = session
   const router = useRouter()
   const pictures = usePictures({ server, api })
-  const arts = useShowArts({ queries, ids: showArtIdsOf(entries), pictures })
+  // Only the cards on or near the screen wear their show's art, so only theirs is read.
+  const [reached, setReached] = useState(0)
+  const arts = useShowArts({ queries, ids: showArtIdsOf(entries.slice(0, reached)), pictures })
   const sections = pictures === null ? [] : continueSectionsOf({ entries, arts, ...pictures })
   return (
     <Grid
@@ -165,6 +167,7 @@ const ContinueGrid = ({ session, library, entries, frame }: ContinueGridProps) =
       line={plural({ n: entries.length, ...LIBRARY_COPY.inProgress })}
       notice={entries.length === 0 ? wordsNotice(LIBRARY_COPY.nothingInProgress) : null}
       onBack={() => router.back()}
+      onCardsReached={setReached}
       onOpen={({ target }) => router.push(hrefOf(target))}
       search={null}
       sections={sections}

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -30,6 +30,11 @@ type TouchShelfPageProps = {
   notice: PageNotice | null
   // The page's shelves.
   children: ReactNode
+  // Follows the page's scroll, for a page that draws its shelves only as they come near.
+  scrollWindow?: Pick<
+    ComponentProps<typeof HomeScrollView>,
+    'onLayout' | 'onContentSizeChange' | 'onScroll'
+  >
 }
 
 /**
@@ -45,6 +50,7 @@ export const TouchShelfPage = ({
   search,
   notice,
   children,
+  scrollWindow,
 }: TouchShelfPageProps) => {
   const insets = useSafeAreaInsets()
   const styles = useStyles()
@@ -53,6 +59,7 @@ export const TouchShelfPage = ({
   return (
     <View style={styles.ground}>
       <HomeScrollView
+        {...scrollWindow}
         contentContainerStyle={[
           styles.shelves,
           {

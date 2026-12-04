@@ -225,6 +225,28 @@ const SPARSE_HOME: Home = {
   ],
 }
 
+// A fourth server, with more libraries than a screen holds shelves for.
+export const SHELVED: AppServer = {
+  id: '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f',
+  name: 'shelved:8484',
+  origin: 'http://shelved:8484',
+  addedAt: 4,
+}
+
+// Its libraries, named in order from `Shelf 1`.
+export const SHELVED_LIBRARIES = Array.from({ length: 8 }, (_, index) =>
+  libraryFor({ id: 20 + index, name: `Shelf ${index + 1}`, kind: LIBRARY_KINDS.movies }),
+)
+
+const SHELVED_HOME: Home = {
+  inProgress: HOME.inProgress,
+  shelves: SHELVED_LIBRARIES.map(({ id }) => ({
+    libraryId: id,
+    type: HOME_SHELF_TYPES.media,
+    media: [],
+  })),
+}
+
 // Home by its newest releases: the Films shelf the other way round.
 const RELEASED_HOME: Home = {
   ...HOME,
@@ -233,10 +255,36 @@ const RELEASED_HOME: Home = {
   ),
 }
 
+type HomeAnswersProps = { origin: string; home: Home; released?: Home }
+
+/**
+ * What a server answers for its Home, read a part at a time: what is in progress, and each
+ * library's shelf in either order (by its newest releases, `released`'s shelf where given).
+ */
+const homeAnswersOf = ({
+  origin,
+  home,
+  released = home,
+}: HomeAnswersProps): Record<string, unknown> => ({
+  [`${origin}${APP_CLIENT_CALLS.getHomeInProgress.path}`]: home.inProgress,
+  ...Object.fromEntries(
+    home.shelves.flatMap((shelf) => {
+      const path = `${origin}${pathWithId({ path: APP_CLIENT_CALLS.getHomeRow.path, id: shelf.libraryId })}`
+      const turned = released.shelves.find(({ libraryId }) => libraryId === shelf.libraryId)
+      return [
+        [`${path}?${SHELF_ORDER_PARAM}=${SHELF_ORDERS.added}`, shelf],
+        [`${path}?${SHELF_ORDER_PARAM}=${SHELF_ORDERS.released}`, turned ?? shelf],
+      ]
+    }),
+  ),
+})
+
 const ANSWERS: Record<string, unknown> = {
-  [`${NAS.origin}${APP_CLIENT_CALLS.getHome.path}`]: HOME,
-  [`${NAS.origin}${APP_CLIENT_CALLS.getHome.path}?${SHELF_ORDER_PARAM}=${SHELF_ORDERS.released}`]:
-    RELEASED_HOME,
+  ...homeAnswersOf({ origin: NAS.origin, home: HOME, released: RELEASED_HOME }),
+  ...homeAnswersOf({ origin: OTHER.origin, home: OTHER_HOME }),
+  ...homeAnswersOf({ origin: SPARSE.origin, home: SPARSE_HOME }),
+  ...homeAnswersOf({ origin: SHELVED.origin, home: SHELVED_HOME }),
+  [`${SHELVED.origin}${APP_CLIENT_CALLS.listLibraries.path}`]: SHELVED_LIBRARIES,
   [`${NAS.origin}${APP_CLIENT_CALLS.listLibraries.path}`]: [FILMS, SERIES],
   [`${NAS.origin}${pathWithId({ path: APP_CLIENT_CALLS.getItem.path, id: SEVERANCE_PAGE.id })}`]:
     SEVERANCE_PAGE,
@@ -248,17 +296,15 @@ const ANSWERS: Record<string, unknown> = {
     ids: [SEVERANCE_PAGE.id],
     hasSeenTip: true,
   },
-  [`${OTHER.origin}${APP_CLIENT_CALLS.getHome.path}`]: OTHER_HOME,
   [`${OTHER.origin}${APP_CLIENT_CALLS.listLibraries.path}`]: [OTHER_SHOWS],
-  [`${SPARSE.origin}${APP_CLIENT_CALLS.getHome.path}`]: SPARSE_HOME,
   [`${SPARSE.origin}${APP_CLIENT_CALLS.listLibraries.path}`]: [OTHER_SHOWS, FILMS],
 }
 
 /**
- * A client for `server` as it answers: `NAS` with `HOME` (by its newest releases, the films the
- * other way round), its two libraries, Severance's page
+ * A client for `server` as it answers: `NAS` with `HOME`, a part at a time (by its newest
+ * releases, the films the other way round), its two libraries, Severance's page
  * and the binge list, `OTHER` with its one library, `SPARSE` with an empty shelf before Films,
- * each 404 to the rest.
+ * `SHELVED` with eight empty shelves, each 404 to the rest.
  */
 export const homeApi = (server: AppServer = NAS): ApiClient =>
   createApiClient({

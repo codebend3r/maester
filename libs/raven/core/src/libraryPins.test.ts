@@ -2,11 +2,13 @@ import { describe, expect, it } from 'bun:test'
 import {
   pinnedIdsListedOn,
   pinnedIdsOn,
+  homeLibrariesOf,
   pinnedShelvesOf,
   pinsInOrder,
   pinsSwapped,
   pinsToggled,
 } from '@/libraryPins'
+import { library } from '@/test/fixtures'
 
 const HERE = '11111111-2222-4333-8444-555555555555'
 const THERE = '66666666-7777-4888-9999-000000000000'
@@ -114,5 +116,29 @@ describe('pinsToggled', () => {
     expect(
       pinsToggled({ pins: PINS, serverId: HERE, libraryId: 1, shouldPin: false, pinnedAt: AT }),
     ).toEqual(PINS.slice(0, 2))
+  })
+})
+
+describe('homeLibrariesOf', () => {
+  const films = library({ id: 1, name: 'Films' })
+  const shows = library({ id: 2, name: 'Shows' })
+  const locked = library({
+    id: 3,
+    name: 'Home Videos',
+    settings: { ...films.settings, locked: true },
+  })
+
+  it('gives every library but the locked ones while none is pinned here', () => {
+    expect(homeLibrariesOf({ libraries: [films, locked, shows], pinnedHere: [] })).toEqual([
+      films,
+      shows,
+    ])
+  })
+
+  it('gives the pinned ones in the order of their pins, never a locked one', () => {
+    expect(homeLibrariesOf({ libraries: [films, shows, locked], pinnedHere: [3, 2, 1] })).toEqual([
+      shows,
+      films,
+    ])
   })
 })

@@ -29,13 +29,14 @@ import {
   sqlLimit,
   toItem,
 } from '@/media/mediaRows'
-import { BEST_FIRST, FIRST_ITEM, fileWatched, likePattern, score } from '@/media/mediaSql'
+import { BEST_FIRST, FIRST_ITEM, fileWatched, score } from '@/media/mediaSql'
 import { SagaBackdrops } from '@/media/sagaBackdrops'
 import { shuffle } from '@/media/shuffle'
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 import { ItemImagesRepository } from '@/metadata/itemImagesRepository'
 import { MetadataRepository } from '@/metadata/metadataRepository'
 import { MusicRepository } from '@/music/musicRepository'
+import { type SearchWordParams, wordsSearchOf } from '@/search/searchWords'
 
 // A card's library and the item on it, if any.
 type CardItem = { libraryId: number; itemId: number | null }
@@ -244,9 +245,9 @@ export class MediaRepository {
     limit,
     account,
   }: MediaRepositoryListProps): MediaItem[] {
-    const pattern = likePattern(search.trim())
+    const words = wordsSearchOf(search)
     const rows = this.db
-      .prepare<[ByAccount, number, string, string, string, number], MediaRow>(
+      .prepare<[ByAccount & SearchWordParams, number, number], MediaRow>(
         `WITH listed AS (
            ${SELECT_COLUMNS},
                   ROW_NUMBER() OVER (
@@ -257,12 +258,11 @@ export class MediaRepository {
             WHERE m.library_id = ?)
          SELECT * FROM listed
           WHERE version_rank = 1
-            AND (title LIKE ? ESCAPE '\\' OR item_title LIKE ? ESCAPE '\\'
-                 OR item_original_title LIKE ? ESCAPE '\\')
+            AND ${words.matching(['title', 'item_title', 'item_original_title'])}
           ORDER BY ${ORDER_BY[sort]}
           LIMIT ?`,
       )
-      .all({ account }, libraryId, pattern, pattern, pattern, sqlLimit({ sort, limit }))
+      .all({ account, ...words.params }, libraryId, sqlLimit({ sort, limit }))
     const items = this.items(rows)
     return sort === MEDIA_SORTS.random ? shuffle({ items, seed }).slice(0, limit) : items
   }
@@ -324,10 +324,13 @@ export class MediaRepository {
     showIds = null,
     account,
   }: MediaRepositoryListShowsProps): ShowEntry[] {
-    const pattern = likePattern(search.trim())
+    const words = wordsSearchOf(search)
     const only = showIds == null ? null : JSON.stringify(showIds)
     const rows = this.db
-      .prepare<[ByAccount, number, string | null, string | null, string, string, number], ShowRow>(
+      .prepare<
+        [ByAccount & SearchWordParams, number, string | null, string | null, number],
+        ShowRow
+      >(
         `WITH files AS (${EPISODE_FILES})
          SELECT sh.id, sh.ended, COUNT(DISTINCT f.episode_id) AS episodes,
                 (SELECT COUNT(*) FROM items s WHERE s.parent_id = sh.id AND s.type = '${ITEM_TYPES.season}') AS seasons,
@@ -340,12 +343,12 @@ export class MediaRepository {
            FROM files f
            JOIN shown_items sh ON sh.id = f.show_id
            JOIN libraries l ON l.id = f.library_id
-          WHERE sh.title LIKE ? ESCAPE '\\' OR sh.original_title LIKE ? ESCAPE '\\'
+          WHERE ${words.matching(['sh.title', 'sh.original_title'])}
           GROUP BY sh.id
           ORDER BY ${SHOW_ORDER_BY[sort]}
           LIMIT ?`,
       )
-      .all({ account }, libraryId, only, only, pattern, pattern, sqlLimit({ sort, limit }))
+      .all({ account, ...words.params }, libraryId, only, only, sqlLimit({ sort, limit }))
     const listedIds = rows.map((row) => row.id)
     const summaries = this.metadata.summaries({ ids: listedIds, libraryId })
     const next = this.nextUnwatched({ showIds: listedIds, libraryIds: [libraryId], account })
@@ -442,15 +445,16 @@ export class MediaRepository {
     search = '',
     account,
   }: MediaRepositoryListUnmatchedProps): MediaItem[] {
+    const words = wordsSearchOf(search)
     return this.items(
       this.db
-        .prepare<[ByAccount, number, string], MediaRow>(
+        .prepare<[ByAccount & SearchWordParams, number], MediaRow>(
           `${SELECT_MEDIA}
             WHERE m.library_id = ? AND m.match IN ('${MATCH_STATES.pending}', '${MATCH_STATES.unmatched}')
-              AND m.title LIKE ? ESCAPE '\\'
+              AND ${words.matching(['m.title'])}
             ORDER BY m.title COLLATE NOCASE, m.id`,
         )
-        .all({ account }, libraryId, likePattern(search.trim())),
+        .all({ account, ...words.params }, libraryId),
     )
   }
 

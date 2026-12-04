@@ -2,6 +2,7 @@ import type { Transport } from '@/apiClient/transport'
 import { ROUTES } from '@/routes'
 import {
   type AlbumShelf,
+  type HomeRow,
   type Hero,
   type HeroCuration,
   type HeroCurationChange,
@@ -31,6 +32,8 @@ type ShelfOrderQuery = {
   order?: ShelfOrder
 }
 
+type LibraryShelfQuery = ShelfOrderQuery & { libraryId: number }
+
 const shelfOrderQueryOf = ({ order }: ShelfOrderQuery): Record<string, string> =>
   order === undefined ? {} : { [SHELF_ORDER_PARAM]: order }
 
@@ -39,6 +42,17 @@ export const homeCalls = ({ ask }: Transport) => ({
   // Every video in progress, then each library's shelf in `order`; libraries still locked stay out.
   getHome: (query: ShelfOrderQuery = {}): Promise<Home> =>
     ask({ route: ROUTES.getHome, query: shelfOrderQueryOf(query) }),
+
+  // Every video in progress with its poster, the most recently watched first; libraries still locked stay out.
+  getHomeInProgress: (): Promise<PosterEntry[]> => ask({ route: ROUTES.getHomeInProgress }),
+
+  // One library's row on home in `order`, read on its own so a page asks only for the rows in view.
+  getHomeRow: ({ libraryId, ...query }: LibraryShelfQuery): Promise<HomeRow> =>
+    ask({
+      route: ROUTES.getHomeRow,
+      params: { id: libraryId },
+      query: shelfOrderQueryOf(query),
+    }),
 
   // What `query` finds in every library, a row for each holding a match; libraries still locked stay out.
   searchHome: (query: string): Promise<HomeSearch> =>

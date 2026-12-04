@@ -11,6 +11,7 @@ import {
 } from '@raven/core'
 
 import { FINISHED_SHOWN } from '@/library/libraryCounts'
+import type { ListedSong } from '@/library/listedTracks'
 
 // The key the songs' progress is stored under on the device.
 export const SONG_PROGRESS_KEY = 'wren.songProgress'
@@ -287,10 +288,9 @@ export const songCountsOf = (props: SongsOfProps) => ({
   finished: datedFinishedOf(props).length,
 })
 
-// The albums a list of songs needs read to play them as tracks, each once, in the order first met.
-export const songAlbumIdsOf = (songs: readonly SongProgress[]): number[] => [
-  ...new Set(songs.map(({ albumId }) => albumId)),
-]
+// The device's songs as a list names them, each by its track and the album that holds it.
+export const songsOfProgress = (songs: readonly SongProgress[]): ListedSong[] =>
+  songs.map(({ trackId, albumId }) => ({ id: trackId, albumId }))
 
 type ResumeAtOfProps = { songs: readonly SongProgress[] } & SongRef
 

@@ -47,10 +47,6 @@ export const turnedShelfOrders = ({ orders, libraryId }: ShelfOrderOfProps): She
   [libraryId]: otherShelfOrder(shelfOrderOf({ orders, libraryId })),
 })
 
-// Whether any shelf is turned away from the default, so the other order's shelves need reading.
-export const isAnyShelfReleased = (orders: ShelfOrders): boolean =>
-  Object.values(orders).some((order) => order === SHELF_ORDERS.released)
-
 type ShelfToggleLabelProps = { name: string; order: ShelfOrder }
 
 // The words a shelf's toggle is said aloud in: the order the shelf is in, and the one a press shows.
@@ -58,25 +54,3 @@ export const SHELF_TOGGLE_COPY = {
   label: ({ name, order }: ShelfToggleLabelProps) =>
     `${name}: ${SHELF_ORDER_COPY[order]}. Show ${SHELF_ORDER_COPY[otherShelfOrder(order)].toLowerCase()}`,
 } as const
-
-type ShelvesInOrderProps<S extends LibraryRow> = {
-  // Every shelf in the default order, which sets which shelves there are and their order.
-  shelves: readonly S[]
-  // The shelves in the other order, once read; null until then.
-  released: readonly S[] | null
-  orders: ShelfOrders
-}
-
-/**
- * Each shelf in the order its library's toggle is turned to: a shelf turned to Newly released
- * takes the released list's shelf for its library, and keeps its own until that list is read.
- */
-export const shelvesInOrder = <S extends LibraryRow>({
-  shelves,
-  released,
-  orders,
-}: ShelvesInOrderProps<S>): S[] =>
-  shelves.map((shelf) => {
-    if (shelfOrderOf({ orders, libraryId: shelf.libraryId }) !== SHELF_ORDERS.released) return shelf
-    return released?.find(({ libraryId }) => libraryId === shelf.libraryId) ?? shelf
-  })

@@ -7,12 +7,16 @@ import {
   type MusicSort,
   type MixKind,
   type PlayHistoryShow,
+  type ShelfOrder,
   type TitleRequestAsk,
   type UpcomingShelf,
   type ViewingSession,
   ApiError,
 } from '@raven/core'
 import { playerQueryKeys } from '@/lib/playerQueryKeys'
+
+// One library's row on home, in one order.
+export type HomeRowKey = { libraryId: number; order: ShelfOrder }
 
 /**
  * How long a library's listing, or Home's shelves, stays cached once nothing
@@ -193,12 +197,12 @@ export const queryKeys = {
   homeSearches: ['home', 'search'],
   // The hero's titles, under home's key so whatever reads home again reads them again too.
   hero: ['home', 'hero'],
-  // The albums shelves, under home's key like the hero.
-  homeAlbums: ['home', 'albums'],
-  // Each library's newest releases, which a shelf turned to Newly released shows, under home's key.
-  releasedShelves: ['home', 'released'],
-  // Each music library's newest album releases, under home's key like the albums shelves.
-  releasedAlbums: ['home', 'albums', 'released'],
+  // What is in progress, read apart from the shelves, under home's key.
+  homeInProgress: ['home', 'in-progress'],
+  // Every library's row on home, whichever order each is in.
+  homeRows: ['home', 'rows'],
+  // One library's row on home in one order, under home's key.
+  homeRow: ({ libraryId, order }: HomeRowKey) => ['home', 'rows', libraryId, order],
   // The admin's lineup for the hero, or the newest releases it stands in for.
   heroCuration: ['hero', 'curation'],
   // The titles a search on Curate found to add to the hero.

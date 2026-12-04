@@ -35,10 +35,21 @@ export const openFromManage = async ({ page, name }: SideLinkProps) => {
   await sideLink({ page, name }).click()
 }
 
+type ShelfOnHomeProps = { page: Page; library: string }
+
+// A library's shelf on Home, scrolled to as a viewer would: a row reads its titles only once it nears the screen.
+export const shelfOnHome = async ({ page, library }: ShelfOnHomeProps): Promise<Locator> => {
+  const shelf = page.getByRole('region', { name: library })
+  // The row's stand-in gives way to its shelf as it is read, so the scroll is tried again until one holds.
+  await expect(() => shelf.scrollIntoViewIfNeeded({ timeout: 1_000 })).toPass()
+  return shelf
+}
+
 // Opens a library from its shelf's heading on Home, which shelves every library while none is pinned.
 export const openLibraryFromHome = async ({ page, name }: SideLinkProps) => {
   await page.goto('/')
-  await page.getByRole('region', { name }).getByRole('link', { name, exact: true }).click()
+  const shelf = await shelfOnHome({ page, library: name })
+  await shelf.getByRole('link', { name, exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
 }
 
@@ -47,10 +58,8 @@ type OpenFromShelfProps = { page: Page; library: string; title: string }
 // Opens a title's page from its library's shelf on Home.
 export const openFromShelf = async ({ page, library, title }: OpenFromShelfProps) => {
   await page.goto('/')
-  await page
-    .getByRole('region', { name: library })
-    .getByRole('link', { name: title, exact: true })
-    .click()
+  const shelf = await shelfOnHome({ page, library })
+  await shelf.getByRole('link', { name: title, exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
 }
 

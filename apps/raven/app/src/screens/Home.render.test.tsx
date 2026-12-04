@@ -37,7 +37,7 @@ import {
 } from '@/test/accountData'
 import { cardButtons } from '@/test/shelfToggles'
 import { useLibraryViews } from '@/stores/libraryViews'
-import { FILMS, NAS, OTHER, SERIES, homeApi } from '@/test/homeServer'
+import { FILMS, NAS, OTHER, SERIES, SHELVED, SHELVED_LIBRARIES, homeApi } from '@/test/homeServer'
 import { NATIVE_EVENTS } from '@/test/nativeEvents'
 import { createScreenClient, renderScreen } from '@/test/renderScreen'
 
@@ -51,6 +51,9 @@ const NAV_LABELS: ReadonlySet<string | undefined> = new Set([
 // The cards on the page: its buttons but the header's.
 const cardsOnPage = () =>
   cardButtons().filter((button) => !NAV_LABELS.has(button.props.accessibilityLabel))
+// The width of each card on the page, once its shelf's row is read.
+const cardWidths = () =>
+  cardsOnPage().map((card) => StyleSheet.flatten(card.props.style)?.width ?? null)
 const mockApi = jest.fn(homeApi)
 const mockCookies = jest.fn<() => Record<string, string>>(() => ({}))
 // The first light theme, which the default is not.
@@ -113,6 +116,45 @@ describe('Home on a phone or tablet', () => {
     expect(screen.getByRole('header', { name: 'Series' })).toBeTruthy()
   })
 
+  it('reads only the shelves on or near the screen, and the next ones as the page scrolls to them', async () => {
+    const asked: number[] = []
+    mockApi.mockImplementation((server) => {
+      const api = homeApi(server)
+      return {
+        ...api,
+        getHomeRow: async (query: Parameters<typeof api.getHomeRow>[0]) => {
+          asked.push(query.libraryId)
+          return api.getHomeRow(query)
+        },
+      }
+    })
+    useActiveServer.setState({ servers: [SHELVED], activeId: SHELVED.id })
+    await renderHome()
+    expect(await screen.findByRole('header', { name: 'Shelf 2' })).toBeTruthy()
+    const [first, second] = SHELVED_LIBRARIES
+    if (first === undefined || second === undefined) throw new Error('Too few libraries')
+    // Continue watching and two shelves fill the first screen; the rest are neither drawn nor read.
+    await waitFor(() => expect(asked).toEqual([first.id, second.id]))
+    expect(screen.queryByRole('header', { name: 'Shelf 3' })).toBeNull()
+
+    const [page] = screen.container.queryAll(
+      (node) => typeof node.props.onScroll === 'function' && node.props.horizontal !== true,
+    )
+    if (page === undefined) throw new Error('No page to scroll')
+    // A screen 800 high over 5000 of shelves: far from their end until scrolled down near it.
+    await fireEvent(page, NATIVE_EVENTS.contentSizeChange, PHONE_WIDTH, 5000)
+    await fireEvent(page, NATIVE_EVENTS.layout, {
+      nativeEvent: { layout: { x: 0, y: 0, width: PHONE_WIDTH, height: 800 } },
+    })
+    expect(asked).toEqual([first.id, second.id])
+    await fireEvent(page, NATIVE_EVENTS.scroll, {
+      nativeEvent: { contentOffset: { x: 0, y: 3600 } },
+    })
+    expect(await screen.findByRole('header', { name: 'Shelf 3' })).toBeTruthy()
+    // The window grows by two shelves, read once each, and the last is still far below.
+    await waitFor(() => expect(asked).toEqual(SHELVED_LIBRARIES.slice(0, 4).map(({ id }) => id)))
+  })
+
   it('opens each library shelf on what it gained last, and turns one to its newest releases', async () => {
     useLibraryViews.setState({ choices: {} })
     await renderHome()
@@ -173,9 +215,14 @@ describe('Home on a phone or tablet', () => {
 
   it('names every card by its title', async () => {
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
-    const cards = cardsOnPage().map((card) => card.props.accessibilityLabel)
-    expect(cards).toEqual(['Busboys', 'Busboys', 'Night Train', 'Severance'])
+    await waitFor(() =>
+      expect(cardsOnPage().map((card) => card.props.accessibilityLabel)).toEqual([
+        'Busboys',
+        'Busboys',
+        'Night Train',
+        'Severance',
+      ]),
+    )
   })
 
   it('opens the item a card is for', async () => {
@@ -280,19 +327,19 @@ describe('Home on a phone or tablet', () => {
 
   it('draws Continue watching across the page, then posters as wide as their shape asks', async () => {
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
-    const widths = cardsOnPage().map((card) => StyleSheet.flatten(card.props.style)?.width ?? null)
     // Continue watching is one stacked column on a phone, as wide as the page less its margins.
-    expect(widths).toEqual([PHONE_WIDTH - SIZES.space3 * 2, 128, 128, 128])
+    await waitFor(() =>
+      expect(cardWidths()).toEqual([PHONE_WIDTH - SIZES.space3 * 2, 128, 128, 128]),
+    )
   })
 
   it('draws Continue watching in two columns and the posters larger on a tablet', async () => {
     mockWindowWidth.mockReturnValue(1024)
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
-    const widths = cardsOnPage().map((card) => StyleSheet.flatten(card.props.style)?.width ?? null)
     // Continue watching is two columns on a tablet.
-    expect(widths).toEqual([(1024 - SIZES.space3 * 3) / 2, 168, 168, 168])
+    await waitFor(() =>
+      expect(cardWidths()).toEqual([(1024 - SIZES.space3 * 3) / 2, 168, 168, 168]),
+    )
   })
 
   it('asks for no focus on a touch screen', async () => {
@@ -313,14 +360,13 @@ describe('Home on a phone or tablet', () => {
     expect(screen.queryByRole('header', { name: 'Films' })).toBeNull()
     expect(await screen.findByRole('header', { name: 'Cartoons' })).toBeTruthy()
     expect(screen.queryByRole('header', { name: 'Continue watching' })).toBeNull()
-    expect(screen.getByText('Nothing here yet.')).toBeTruthy()
+    expect(await screen.findByText('Nothing here yet.')).toBeTruthy()
     stop()
   })
 
   it('sends the new cookie with every picture after an unlock, and retries one that failed', async () => {
     await renderHome()
-    await screen.findByRole('header', { name: 'Films' })
-    expect(pictures()).toHaveLength(4)
+    await waitFor(() => expect(pictures()).toHaveLength(4))
     expect(pictures().map(({ headers }) => headers)).toEqual([{}, {}, {}, {}])
 
     const [refused] = screen.container.queryAll((node) => isPicture(node.props.source))

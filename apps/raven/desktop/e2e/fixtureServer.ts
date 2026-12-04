@@ -7,6 +7,7 @@ import {
   ADMIN_LOCK_STATES,
   DEFAULT_DISPLAY_SETTINGS,
   DEFAULT_PLAYBACK_SETTINGS,
+  HOME_SHELF_TYPES,
   isMediaTracks,
   ITEM_TYPES,
   MEDIA_PROBE_BYTES,
@@ -277,11 +278,13 @@ const ITEM_ROUTE = /^\/api\/items\/(\d+)$/u
 const SHUFFLE_ROUTE = /^\/api\/items\/(\d+)\/shuffle$/u
 const PING_PATH = ROUTES.ping.path
 const LIBRARY_ROUTE = /^\/api\/libraries\/(\d+)$/u
+const HOME_ROW_ROUTE = /^\/api\/home\/rows\/(\d+)$/u
 const SAGAS_PATH = byId(ROUTES.listSagas.path)(FIXTURE_ITEMS.library)
 // The web's reads beside the library's: the list, Home, its playback settings and its events.
 const WEB_PATHS = {
   libraries: ROUTES.listLibraries.path,
   home: ROUTES.getHome.path,
+  homeInProgress: ROUTES.getHomeInProgress.path,
   playback: ROUTES.getPlaybackSettings.path,
   display: ROUTES.getDisplaySettings.path,
   events: ROUTES.events.path,
@@ -791,6 +794,8 @@ export const startFixtureServer = async ({
     }
     const webRoute = webRouteOf({ pathname, response })
     if (webRoute !== null) return webRoute
+    const homeRow = HOME_ROW_ROUTE.exec(pathname)
+    if (homeRow !== null) return () => answerHomeRow({ response, libraryId: Number(homeRow[1]) })
     // Public, as the server's is: a library's settings hold nothing the lock keeps back.
     const libraryId = Number(LIBRARY_ROUTE.exec(pathname)?.[1] ?? 0)
     const found = libraries.find(({ id }) => id === libraryId)
@@ -806,6 +811,20 @@ export const startFixtureServer = async ({
     return () => answerItem({ request, response, itemId: Number(item[1]) })
   }
 
+  type AnswerHomeRowProps = { response: ServerResponse; libraryId: number }
+
+  // A library's row on Home, in either order: its shelf, or an empty one for a library with none.
+  const answerHomeRow = ({ response, libraryId }: AnswerHomeRowProps) =>
+    sendJson({
+      response,
+      status: 200,
+      body: homePage.shelves.find((shelf) => shelf.libraryId === libraryId) ?? {
+        libraryId,
+        type: HOME_SHELF_TYPES.media,
+        media: [],
+      },
+    })
+
   type WebRouteOfProps = {
     pathname: string
     response: ServerResponse
@@ -818,6 +837,8 @@ export const startFixtureServer = async ({
         return () => sendJson({ response, status: 200, body: libraries })
       case WEB_PATHS.home:
         return () => sendJson({ response, status: 200, body: homePage })
+      case WEB_PATHS.homeInProgress:
+        return () => sendJson({ response, status: 200, body: homePage.inProgress })
       case WEB_PATHS.playback:
         return () => sendJson({ response, status: 200, body: DEFAULT_PLAYBACK_SETTINGS })
       case WEB_PATHS.display:

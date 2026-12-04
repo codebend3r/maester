@@ -7,6 +7,7 @@ import {
   closeApp,
   freshUserData,
   goHome,
+  shelfOnHome,
   heading,
   type Launched,
   launchApp,
@@ -89,10 +90,8 @@ type PlayEpisodeProps = PageProps & { number: EpisodeNumber }
 // Plays an episode of the fixture's show from its season's page, so it plays in that season.
 const playEpisode = async ({ page, number }: PlayEpisodeProps) => {
   await goHome({ page })
-  await page
-    .getByRole('region', { name: 'Fixture Shows' })
-    .getByRole('link', { name: FIXTURE_TITLES.show, exact: true })
-    .click()
+  const shows = await shelfOnHome({ page, library: 'Fixture Shows' })
+  await shows.getByRole('link', { name: FIXTURE_TITLES.show, exact: true }).click()
   await page.getByRole('link', { name: new RegExp(`^${FIXTURE_TITLES.season}`, 'u') }).click()
   await page.getByRole('link', { name: `Play ${EPISODES[number].title}`, exact: true }).click()
   await settle({ page })

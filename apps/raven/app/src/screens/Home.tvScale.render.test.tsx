@@ -25,12 +25,16 @@ jest.mock('react-native/Libraries/Utilities/Dimensions', () => {
     default: { get: (dimension: string) => Record<string, number> }
   }>('react-native/Libraries/Utilities/Dimensions')
   const measured = dimensions.default.get
+  // An ES module, so `useWindowDimensions`, which imports it by default, finds this one too.
   return {
     ...dimensions,
+    __esModule: true,
     default: {
       ...dimensions.default,
       // A 1080p Android TV's window, in dp: half the width the TV layouts are drawn for.
       get: (dimension: string) => ({ ...measured(dimension), width: 960, height: 540 }),
+      // The window never changes size here, so nothing listening is ever told of one.
+      addEventListener: () => ({ remove: () => {} }),
     },
   }
 })
@@ -74,6 +78,8 @@ describe('Home on a 960 dp Android TV', () => {
     useActiveServer.setState({ servers: [NAS], activeId: NAS.id })
     await renderScreen({ ui: <Home />, client: createScreenClient() })
     expect(await screen.findByRole('header', { name: FILMS.name })).toBeTruthy()
+    // The Films shelf reads its cards apart from the rest of Home.
+    expect(await screen.findByRole('button', { name: 'Night Train' })).toBeTruthy()
     const widths = screen.getAllByRole('button').flatMap((card) => drawnWidths(card))
     expect(widths).toContain(FOCUS_CARD_WIDTHS.poster / 2)
     expect(widths).not.toContain(FOCUS_CARD_WIDTHS.poster)

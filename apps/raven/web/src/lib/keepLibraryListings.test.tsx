@@ -31,12 +31,15 @@ const render = (options: Partial<Parameters<typeof renderWithProviders>[0]>) =>
   })
 
 describe('KeepLibraryListings', () => {
-  it('reads each library in the background once the viewer is served, and draws the app throughout', async () => {
+  it('puts back what was saved once the viewer is served, reading no library ahead of its page', async () => {
     const spies = stubs()
     const { getByText, client } = render({})
     expect(getByText('The app')).toBeInTheDocument()
-    await waitFor(() => expect(spies.media).toHaveBeenCalledTimes(1), { timeout: 4_000 })
-    await waitFor(() => expect(client.getQueryData(queryKeys.media(listing))).toBeDefined())
+    await waitFor(() => expect(spies.read).toHaveBeenCalled())
+    // Long enough for an idle browser's background read, which no longer happens.
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(spies.media).not.toHaveBeenCalled()
+    expect(client.getQueryData(queryKeys.media(listing))).toBeUndefined()
     restoreAll(spies)
   })
 

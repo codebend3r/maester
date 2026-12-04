@@ -16,6 +16,7 @@ import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { type CardShape, type ShelfCard, cardLabelOf } from '@/queries/cards'
 import { CardPicture, pictureHeightOf } from '@/layouts/Card'
 import { FocusCard, focusCaptionHeightOf, TV_WATCHED_BADGE } from '@/layouts/FocusCard'
+import { useCardsReached } from '@/layouts/cardsReached'
 import { FocusBand } from '@/layouts/FocusBand'
 import { PanelFace, type PanelScale, panelHeightOf } from '@/layouts/PanelCard'
 import { RowRatings, rowRatingsHeightOf } from '@/layouts/RatingPanel'
@@ -353,6 +354,7 @@ const Grid = ({
   jump,
   onOpen,
   hasPosterCaptions = false,
+  onCardsReached,
 }: GridProps) => {
   const screen = useWindowDimensions()
   const styles = useStyles()
@@ -414,6 +416,11 @@ const Grid = ({
     columnsOf,
     heightOf,
     top: 0,
+  })
+  const { onViewableItemsChanged } = useCardsReached({
+    rows,
+    firstRows: GRID_ROWS_AT_ONCE,
+    onCardsReached,
   })
   /**
    * Each jump counts, the same card twice included. The count last handled is kept apart from
@@ -525,6 +532,7 @@ const Grid = ({
             keyExtractor={(row) => row.key}
             initialNumToRender={GRID_ROWS_AT_ONCE}
             maxToRenderPerBatch={GRID_ROWS_AT_ONCE}
+            onViewableItemsChanged={onViewableItemsChanged}
             renderItem={renderRow}
             style={{ height: listHeight }}
             windowSize={GRID_WINDOW}

@@ -79,6 +79,8 @@ export const ROUTES = {
   home: { method: GET, path: '/api/home', account: approved },
   homeHero: { method: GET, path: '/api/home/hero', account: approved },
   homeAlbums: { method: GET, path: '/api/home/albums', account: approved },
+  homeInProgress: { method: GET, path: '/api/home/in-progress', account: approved },
+  homeRow: { method: GET, path: '/api/home/rows/:id', account: approved },
   homeSearch: { method: GET, path: '/api/home/search', account: approved },
   upcoming: { method: GET, path: '/api/upcoming', account: approved },
   upcomingShelf: { method: GET, path: '/api/upcoming/:shelf', account: approved },

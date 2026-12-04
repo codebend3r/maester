@@ -30,6 +30,7 @@ export function SongsCollection() {
   const [order, setOrder] = useState<ListOrder>(FIRST_LIST_ORDER)
   const n = useSongCount({ search: search.query })
   const { tracks, listing, nextPage } = useAllSongs({ search: search.query, order })
+  const tracksOf = async () => tracks
   return (
     <Page className={collectionStyles.songs}>
       <CollectionHeader
@@ -38,12 +39,12 @@ export function SongsCollection() {
         title={LIBRARY_PAGE_COPY.songs}
         tools={<SortButton onSort={(sort) => setOrder(listOrderOf(sort))} sort={order.sort} />}
       >
-        {tracks.length > 0 && <TrackActions tracks={tracks} />}
+        {tracks.length > 0 && <TrackActions tracksOf={tracksOf} />}
       </CollectionHeader>
       {tracks.length === 0 && (
         <ListNotice empty={search.empty} listing={listing} shape={LIST_SHAPES.rows} />
       )}
-      <TrackList tracks={tracks} />
+      <TrackList tracks={tracks} tracksOf={tracksOf} />
       <ListEnd count={tracks.length} onEndReached={nextPage} />
     </Page>
   )

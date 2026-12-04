@@ -4,6 +4,7 @@ export const NATIVE_EVENTS = {
   blur: 'blur',
   layout: 'layout',
   scroll: 'scroll',
+  contentSizeChange: 'contentSizeChange',
   error: 'error',
   endEditing: 'endEditing',
   submitEditing: 'submitEditing',

@@ -4,6 +4,7 @@ import {
   DEFAULT_SAGA_BACKDROP,
   type Duplicates,
   HOME_SHELF_TYPES,
+  SHELF_ORDERS,
   type HistoryEntry,
   type Home,
   type HomeSearch,
@@ -130,19 +131,20 @@ describe('watchedEdits', () => {
     ])
   })
 
-  it('marks the video on the shelves turned to Newly released too', () => {
+  it("marks the video on its library's own home shelf, in either order, and in progress", () => {
     const client = new QueryClient()
-    client.setQueryData(queryKeys.releasedShelves, [
-      { libraryId: 2, type: HOME_SHELF_TYPES.media, media: [anotherMovie, cardFile] },
-    ])
+    const key = queryKeys.homeRow({ libraryId: 2, order: SHELF_ORDERS.released })
+    client.setQueryData(key, {
+      libraryId: 2,
+      type: HOME_SHELF_TYPES.media,
+      media: [anotherMovie, cardFile],
+    })
     apply({ client, edits: watchedEdits({ media: cardFile, watched: true }) })
-    expect(client.getQueryData(queryKeys.releasedShelves)).toEqual([
-      {
-        libraryId: 2,
-        type: HOME_SHELF_TYPES.media,
-        media: [anotherMovie, { ...cardFile, watched: true, position: 0 }],
-      },
-    ])
+    expect(client.getQueryData(key)).toEqual({
+      libraryId: 2,
+      type: HOME_SHELF_TYPES.media,
+      media: [anotherMovie, { ...cardFile, watched: true, position: 0 }],
+    })
   })
 
   it('covers sagas, duplicates, history and the item versions', () => {

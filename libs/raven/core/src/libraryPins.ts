@@ -1,4 +1,4 @@
-import type { LibraryPin, ServerId } from '@/contract'
+import type { Library, LibraryPin, ServerId } from '@/contract'
 
 type PinnedIdsOnProps = { pins: readonly LibraryPin[]; serverId: ServerId | null }
 
@@ -72,6 +72,24 @@ export const pinnedShelvesOf = <T extends { libraryId: number }>({
   pinnedHere.length === 0
     ? [...shelves]
     : pinnedHere.flatMap((id) => shelves.filter((shelf) => shelf.libraryId === id))
+
+type HomeLibrariesOfProps = {
+  // Every library the server lists, in the side menu's order.
+  libraries: readonly Library[]
+  pinnedHere: readonly number[]
+}
+
+/**
+ * The libraries with a row on Home: every one not locked (a locked library never shows there,
+ * PIN or not), pinned here in the account's order of its pins, or all of them while none is.
+ */
+export const homeLibrariesOf = ({ libraries, pinnedHere }: HomeLibrariesOfProps): Library[] =>
+  pinnedShelvesOf({
+    shelves: libraries
+      .filter(({ settings }) => !settings.locked)
+      .map((library) => ({ libraryId: library.id, library })),
+    pinnedHere,
+  }).map(({ library }) => library)
 
 type PinsToggledProps = {
   pins: readonly LibraryPin[]

@@ -9,7 +9,7 @@ import {
 
 import { APP_SCHEME } from '@/config/linkScheme'
 import type { Pictures, ShelfCard } from '@/queries/cards'
-import { CONTINUE_WATCHING, HOME_CONTINUE_COUNT, continueCard } from '@/queries/homeShelves'
+import { CONTINUE_WATCHING, continueCard, continueShownOf } from '@/queries/homeShelves'
 import type { ShowArts } from '@/queries/showArt'
 import { APP_ROUTES, ROUTE_TARGETS, type RouteTarget, hrefOf } from '@/routes'
 
@@ -52,7 +52,7 @@ export const continueShelfOf = ({
   kind: TOP_SHELF_KINDS.titles,
   layout: TOP_SHELF_LAYOUTS.carousel,
   title: CONTINUE_WATCHING,
-  items: entries.slice(0, HOME_CONTINUE_COUNT).flatMap((entry) => {
+  items: continueShownOf(entries).flatMap((entry) => {
     const card = continueCard({ entry, arts, ...pictures })
     if (card.picture === null) return []
     return [

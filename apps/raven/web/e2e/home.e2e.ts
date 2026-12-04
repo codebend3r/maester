@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { HOME_COPY } from '@/pages/HomePage/copy'
+import { shelfOnHome } from '@/e2e/shell'
 
 const { movie, show } = FIXTURE_SERVER
 
@@ -11,9 +12,9 @@ test.describe('Home', () => {
     await expect(hero.getByText(HOME_COPY.featuredIn(movie.library))).toBeVisible()
     await expect(hero.getByRole('heading', { name: movie.title })).toBeVisible()
 
-    const films = page.getByRole('region', { name: movie.library })
+    const films = await shelfOnHome({ page, library: movie.library })
     await expect(films.getByRole('link', { name: movie.title, exact: true })).toBeVisible()
-    const series = page.getByRole('region', { name: show.library })
+    const series = await shelfOnHome({ page, library: show.library })
     await expect(series.getByRole('link', { name: show.title, exact: true })).toBeVisible()
   })
 

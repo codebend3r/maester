@@ -5,7 +5,7 @@ import { CARD_SHAPES } from '@/queries/cards'
 import { ROUTE_TARGETS } from '@/routes'
 import { SHELF_ORDERS } from '@raven/core'
 import { SHELF_LAYOUTS, type ShelfView } from '@/queries/homeShelves'
-import { bingeRowsOf, shelfOrderToggleOf } from '@/layouts/shelfKit'
+import { SHELF_STATES, bingeRowsOf, shelfOrderToggleOf, shelfStateOf } from '@/layouts/shelfKit'
 
 const binge = (key: string): BingeCard => ({
   key,
@@ -58,6 +58,7 @@ const shelfView = (overrides: Partial<ShelfView>): ShelfView => ({
   layout: SHELF_LAYOUTS.row,
   hasMore: false,
   order: SHELF_ORDERS.added,
+  waitingFor: null,
   ...overrides,
 })
 
@@ -88,5 +89,13 @@ describe('shelfOrderToggleOf', () => {
       shelfOrderToggleOf({ shelf: shelfView({ order: null }), onTurnOrder: () => undefined }),
     ).toBeNull()
     expect(shelfOrderToggleOf({ shelf: shelfView({}) })).toBeNull()
+  })
+})
+
+describe('shelfStateOf', () => {
+  it('waits while a shelf waits for its cards, then is filled or empty', () => {
+    expect(shelfStateOf(shelfView({ waitingFor: CARD_SHAPES.poster }))).toBe(SHELF_STATES.waiting)
+    expect(shelfStateOf(shelfView({}))).toBe(SHELF_STATES.empty)
+    expect(shelfStateOf(shelfView({ cards: [binge('a')] }))).toBe(SHELF_STATES.filled)
   })
 })

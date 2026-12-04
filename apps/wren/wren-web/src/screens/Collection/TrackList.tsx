@@ -4,27 +4,31 @@ import { SONG_LEADS } from '@raven/wren'
 import { PlayButtons } from '@/components/PlayButtons/PlayButtons'
 import { TrackRow } from '@/components/TrackRow/TrackRow'
 import { useCovers } from '@/music/useCovers'
+import { type TracksOf, useListPlays } from '@/music/useListPlays'
 import styles from '@/screens/Collection/TrackList.module.scss'
 
-type TrackListProps = { tracks: readonly Track[] }
+type TrackActionsProps = { tracksOf: TracksOf }
 
 // Play and Shuffle over a list of songs, sharing the width they are given.
-export function TrackActions({ tracks }: TrackListProps) {
-  const playTracks = useAudioQueue((store) => store.playTracks)
+export function TrackActions({ tracksOf }: TrackActionsProps) {
+  const { play } = useListPlays(tracksOf)
   return (
     <div className={styles.actions}>
-      <PlayButtons
-        onPlay={() => playTracks({ tracks })}
-        onShuffle={() => playTracks({ tracks, isShuffled: true })}
-      />
+      <PlayButtons onPlay={play(false)} onShuffle={play(true)} />
     </div>
   )
 }
 
-// A row for each song, with its cover and its artists, which plays the list from there.
-export function TrackList({ tracks }: TrackListProps) {
+type TrackListProps = {
+  // The songs read so far, the rows drawn.
+  tracks: readonly Track[]
+  tracksOf: TracksOf
+}
+
+// A row for each song, with its cover and its artists, which plays the whole list from there.
+export function TrackList({ tracks, tracksOf }: TrackListProps) {
   const { trackCoverOf } = useCovers()
-  const playTracks = useAudioQueue((store) => store.playTracks)
+  const { playFrom } = useListPlays(tracksOf)
   const playingId = useAudioQueue(playingIdOf)
   return (
     <ul className={styles.list}>
@@ -36,7 +40,7 @@ export function TrackList({ tracks }: TrackListProps) {
             label={track.title}
             lead={{ kind: SONG_LEADS.art, cover: trackCoverOf(track) }}
             length={formatDuration(track.duration)}
-            onPress={() => playTracks({ tracks, startAt: index })}
+            onPress={playFrom(track.id)}
             subtitle={artistNames(track)}
             track={track}
           />

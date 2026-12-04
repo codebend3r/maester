@@ -1,6 +1,7 @@
 import { refreshStatistics } from '@shared/server'
 import Sqlite from 'better-sqlite3'
 import type { DatabaseService } from '@/db/database'
+import { registerSearchFold } from '@/search/searchWords'
 
 type PlanRow = { id: number; parent: number; detail: string }
 
@@ -113,6 +114,7 @@ export const tracedDatabase = (database: DatabaseService) => {
       if (typeof sql === 'string') statements.push(sql)
     },
   })
+  registerSearchFold({ db })
   const traced: DatabaseService = {
     db,
     refreshStatistics: () => refreshStatistics({ db }),

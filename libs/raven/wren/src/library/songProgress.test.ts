@@ -11,7 +11,7 @@ import {
   isSongSaveDue,
   mergedSongProgressOf,
   resumeAtOf,
-  songAlbumIdsOf,
+  songsOfProgress,
   songCountsOf,
   songLeftOf,
   songNoteOf,
@@ -164,8 +164,9 @@ describe('the lists', () => {
     expect(songCountsOf(props)).toEqual({ inProgress: 0, finished: FINISHED_SHOWN + 2 })
   })
 
-  it('names each album once', () => {
-    expect(songAlbumIdsOf(songs)).toEqual([OK_COMPUTER.id])
+  it('lists each song by its track and the album that holds it', () => {
+    expect(songsOfProgress(songs)).toHaveLength(3)
+    expect(songsOfProgress(songs)).toContainEqual({ id: LUCKY.id, albumId: OK_COMPUTER.id })
   })
 
   it('resumes a song left partway from its spot, and no other', () => {

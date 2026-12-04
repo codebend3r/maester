@@ -1,7 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { type Library, type LibrarySettings, MEDIA_SORTS, listsShows } from '@raven/core'
 import { LISTING_GC_MS, queryKeys } from '@raven/ui/headless'
-import { mediaListQuery, showListQuery } from '@/lib/queries'
 
 // What of a library decides whether and how its listing is read ahead, so a scan's progress changes none of it.
 export type ListedLibrary = Pick<Library, 'id'> & {
@@ -35,23 +34,6 @@ export const listingKeyOf = (library: ListedLibrary) =>
   listsShows(library.settings.kind)
     ? queryKeys.shows(listingOf(library))
     : queryKeys.media(listingOf(library))
-
-type PrefetchListingProps = {
-  queryClient: QueryClient
-  library: ListedLibrary
-}
-
-// Reads the listing a library opens on into the cache, unless it is still fresh.
-export const prefetchListing = async ({
-  queryClient,
-  library,
-}: PrefetchListingProps): Promise<void> => {
-  if (listsShows(library.settings.kind)) {
-    await queryClient.prefetchQuery(showListQuery(listingOf(library)))
-    return
-  }
-  await queryClient.prefetchQuery(mediaListQuery(listingOf(library)))
-}
 
 type SeedListingProps = {
   queryClient: QueryClient

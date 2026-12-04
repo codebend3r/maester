@@ -7,6 +7,7 @@ import {
   type ArtistDetails,
   type Duplicate,
   type Duplicates,
+  HOME_ROW_TYPES,
   HOME_SHELF_TYPES,
   type Hero,
   type HeroCuration,
@@ -14,6 +15,7 @@ import {
   type HistoryEntry,
   type Home,
   type HomeSearch,
+  type HomeRow,
   type HomeShelf,
   type ItemChild,
   type ItemDetails,
@@ -175,7 +177,11 @@ const videoPlaces = ({
           : { ...home, inProgress: progressing, shelves: shelved }
       },
     }),
-    editKey<HomeShelf[]>({ queryKey: queryKeys.releasedShelves, update: shelves }),
+    editKey<PosterEntry[]>({ queryKey: queryKeys.homeInProgress, update: inProgress }),
+    editAll<HomeRow>({
+      filters: { queryKey: queryKeys.homeRows },
+      update: (row) => (row.type === HOME_ROW_TYPES.media ? (shelves([row])[0] ?? row) : row),
+    }),
     editAll<HomeSearch>({ filters: { queryKey: queryKeys.homeSearches }, update: shelves }),
     ...(media.item
       ? [

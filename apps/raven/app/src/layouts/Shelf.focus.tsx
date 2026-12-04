@@ -18,6 +18,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from 'react-native'
 
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
@@ -25,7 +26,8 @@ import type { ShelfCard } from '@/queries/cards'
 import type { ShelfView } from '@/queries/homeShelves'
 
 import { FocusBand } from '@/layouts/FocusBand'
-import { focusCardWidthOf, FocusCard } from '@/layouts/FocusCard'
+import { focusCaptionHeightOf, focusCardWidthOf, FocusCard } from '@/layouts/FocusCard'
+import { pictureHeightOf } from '@/layouts/Card'
 import { useOpeningFocus, useScreenFocusScope } from '@/layouts/focus'
 import {
   type BingeShelfProps,
@@ -267,6 +269,24 @@ const CardsRow = ({ shelf, onOpen, isFirst = false }: CardsRowProps) => {
   )
 }
 
+/**
+ * A library's row while its cards are read: an empty band as tall as the row of cards it waits
+ * for, so the shelves below stay where they will be and the window of shelves grows only as far
+ * as the screen reaches.
+ */
+const WaitingRow = ({ shelf }: CardsRowProps) => {
+  const { fontScale } = useWindowDimensions()
+  const shape = shelf.waitingFor
+  // The cards' picture and caption, and the room the row keeps above and below them.
+  const height =
+    shape === null
+      ? 0
+      : pictureHeightOf({ shape, width: focusCardWidthOf(shape) }) +
+        focusCaptionHeightOf(fontScale) +
+        TV_SIZES.space4 * 2
+  return <View style={{ height }} />
+}
+
 // The columns of Continue watching's grid on a TV: three rows of two.
 const GRID_COLUMNS = 2
 
@@ -337,6 +357,7 @@ const FilledShelf = (props: ShelfProps) => {
 }
 
 const SHELF_ROWS = {
+  [SHELF_STATES.waiting]: WaitingRow,
   [SHELF_STATES.empty]: EmptyRow,
   [SHELF_STATES.filled]: FilledShelf,
 } as const satisfies Record<ShelfState, ComponentType<ShelfProps>>

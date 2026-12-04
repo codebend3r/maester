@@ -2,11 +2,18 @@ import { describe, expect, it } from 'bun:test'
 import {
   AUTH_HEADERS,
   DATE_FORMATS,
+  DEFAULT_DATE_FORMAT,
+  HOME_ROW_TYPES,
   HOME_SHELF_TYPES,
+  type Home,
   ITEM_TYPES,
   LIBRARY_KINDS,
+  type Library,
   SHELF_ORDERS,
+  type ShelfOrders,
   THUMBNAIL_STATES,
+  shelfOrderOf,
+  withLibraries,
 } from '@raven/core'
 import { mediaItemFor, summaryFor } from '@raven/native/testing'
 
@@ -14,12 +21,16 @@ import { CARD_SHAPES, CARD_SUBJECTS } from '@/queries/cards'
 import {
   CONTINUE_WATCHING,
   HOME_CONTINUE_COUNT,
-  HOME_ROW_TYPES,
   SHELF_LAYOUTS,
-  homeRowsOf,
-  homeShelvesOf,
+  type ShelfView,
+  continueShelvesOf,
+  continueShownOf,
+  homeRowSizeOf,
+  libraryShelfOf,
   libraryShelvesOf,
+  waitingShelfOf,
 } from '@/queries/homeShelves'
+import type { Pictures } from '@/queries/cards'
 import type { ShowArts } from '@/queries/showArt'
 import { FILMS, HOME, NAS, SERIES, homeApi } from '@/test/homeServer'
 import { OK_COMPUTER } from '@/test/musicServer'
@@ -31,11 +42,37 @@ const headersFor = () => COOKIE
 // No art read yet.
 const NO_ARTS: ShowArts = new Map()
 
-describe('homeShelvesOf', () => {
+type HomeShelvesProps = Pictures & {
+  home: Home
+  libraries: readonly Library[]
+  arts: ShowArts
+  orders?: ShelfOrders
+}
+
+// Home's shelves as the screen lays them out: Continue watching, then each library's shelf once read.
+const homeShelves = ({
+  home,
+  libraries,
+  arts,
+  orders = {},
+  ...pictures
+}: HomeShelvesProps): ShelfView[] => [
+  ...continueShelvesOf({ entries: home.inProgress, arts, ...pictures }),
+  ...withLibraries({ shelves: home.shelves, libraries }).map(({ shelf, library }) =>
+    libraryShelfOf({
+      row: shelf,
+      library,
+      order: shelfOrderOf({ orders, libraryId: library.id }),
+      format: DEFAULT_DATE_FORMAT,
+      ...pictures,
+    }),
+  ),
+]
+
+describe("Home's shelves", () => {
   it('puts Continue watching first, then each library shelf under its name', () => {
-    const shelves = homeShelvesOf({
+    const shelves = homeShelves({
       arts: NO_ARTS,
-      albumShelves: [],
       home: HOME,
       libraries: [FILMS, SERIES],
       api: homeApi(),
@@ -50,9 +87,8 @@ describe('homeShelvesOf', () => {
   })
 
   it('names the library each library shelf opens, and none for Continue watching', () => {
-    const shelves = homeShelvesOf({
+    const shelves = homeShelves({
       arts: NO_ARTS,
-      albumShelves: [],
       home: HOME,
       libraries: [FILMS, SERIES],
       api: homeApi(),
@@ -62,9 +98,8 @@ describe('homeShelvesOf', () => {
   })
 
   it('gives each library shelf the order it is turned to, and Continue watching no toggle', () => {
-    const shelves = homeShelvesOf({
+    const shelves = homeShelves({
       arts: NO_ARTS,
-      albumShelves: [],
       home: HOME,
       libraries: [FILMS, SERIES],
       orders: { [SERIES.id]: SHELF_ORDERS.released },
@@ -79,9 +114,8 @@ describe('homeShelvesOf', () => {
   })
 
   it('shows Continue watching wide, on the backdrop, with how far in it is', () => {
-    const [continuing] = homeShelvesOf({
+    const [continuing] = homeShelves({
       arts: NO_ARTS,
-      albumShelves: [],
       home: HOME,
       libraries: [FILMS, SERIES],
       api: homeApi(),
@@ -104,9 +138,8 @@ describe('homeShelvesOf', () => {
   })
 
   it("shows a movie library's and a show library's cards as posters", () => {
-    const [, films, series] = homeShelvesOf({
+    const [, films, series] = homeShelves({
       arts: NO_ARTS,
-      albumShelves: [],
       home: HOME,
       libraries: [FILMS, SERIES],
       api: homeApi(),
@@ -138,9 +171,8 @@ describe('homeShelvesOf', () => {
 
   it('shows any other library as frame grabs, and a card with no picture as none', () => {
     const clips = { ...FILMS, id: 3, settings: { ...FILMS.settings, kind: LIBRARY_KINDS.other } }
-    const [shelf] = homeShelvesOf({
+    const [shelf] = homeShelves({
       arts: NO_ARTS,
-      albumShelves: [],
       home: {
         inProgress: [],
         shelves: [
@@ -213,11 +245,10 @@ describe('homeShelvesOf', () => {
     })
     const logo = { uri: `${NAS.origin}/api/pictures/items/4/logo/l4`, headers: COOKIE }
     const backdrop = { uri: `${NAS.origin}/api/pictures/items/4/backdrop/b4`, headers: COOKIE }
-    const [shelf] = homeShelvesOf({
+    const [shelf] = homeShelves({
       arts: new Map([[show.id, { logo, backdrop }]]),
       home: { inProgress: [{ media: episode, poster: season }], shelves: [] },
       libraries: [],
-      albumShelves: [],
       api: homeApi(),
       headersFor,
     })
@@ -251,9 +282,8 @@ describe('homeShelvesOf', () => {
         released: null,
       },
     })
-    const [shelf] = homeShelvesOf({
+    const [shelf] = homeShelves({
       arts: NO_ARTS,
-      albumShelves: [],
       home: { inProgress: [{ media: episode, poster: null }], shelves: [] },
       libraries: [],
       api: homeApi(),
@@ -275,9 +305,8 @@ describe('homeShelvesOf', () => {
       ...entry,
       media: { ...entry.media, id: 900 + index },
     }))
-    const shelves = homeShelvesOf({
+    const shelves = homeShelves({
       arts: NO_ARTS,
-      albumShelves: [],
       home: { ...HOME, inProgress: many },
       libraries: [FILMS, SERIES],
       api: homeApi(),
@@ -293,9 +322,8 @@ describe('homeShelvesOf', () => {
   })
 
   it('says Continue watching holds no more when it shows them all', () => {
-    const [continuing] = homeShelvesOf({
+    const [continuing] = homeShelves({
       arts: NO_ARTS,
-      albumShelves: [],
       home: HOME,
       libraries: [FILMS, SERIES],
       api: homeApi(),
@@ -305,9 +333,8 @@ describe('homeShelvesOf', () => {
   })
 
   it('leaves out a shelf for a library not in the list, and an empty Continue watching', () => {
-    const shelves = homeShelvesOf({
+    const shelves = homeShelves({
       arts: NO_ARTS,
-      albumShelves: [],
       home: { ...HOME, inProgress: [] },
       libraries: [SERIES],
       api: homeApi(),
@@ -317,80 +344,99 @@ describe('homeShelvesOf', () => {
   })
 })
 
-describe('homeRowsOf', () => {
-  it("puts a music library's albums in its row, and leaves every other shelf as it is", () => {
+describe('homeRowSizeOf', () => {
+  it("counts a row's cards: a music library's albums, any other's shows or videos", () => {
     const albums = [{ ...OK_COMPUTER, id: 2 }]
-    const rows = homeRowsOf({
-      shelves: [...HOME.shelves, { libraryId: 7, type: HOME_SHELF_TYPES.media, media: [] }],
-      albumShelves: [{ libraryId: 7, albums }],
-    })
-    expect(rows.map(({ libraryId, type }) => ({ libraryId, type }))).toEqual([
-      { libraryId: FILMS.id, type: HOME_ROW_TYPES.media },
-      { libraryId: SERIES.id, type: HOME_ROW_TYPES.shows },
-      { libraryId: 7, type: HOME_ROW_TYPES.albums },
-    ])
-    expect(rows[2]).toEqual({ libraryId: 7, type: HOME_ROW_TYPES.albums, albums })
-  })
-
-  it('keeps a shelf of shows even where albums were read for its library', () => {
-    const rows = homeRowsOf({
-      shelves: HOME.shelves,
-      albumShelves: [{ libraryId: SERIES.id, albums: [OK_COMPUTER] }],
-    })
-    expect(rows.map(({ type }) => type)).toEqual([HOME_ROW_TYPES.media, HOME_ROW_TYPES.shows])
+    expect(homeRowSizeOf({ libraryId: 7, type: HOME_ROW_TYPES.albums, albums })).toBe(1)
+    expect(HOME.shelves.map(homeRowSizeOf)).toEqual([2, 1])
   })
 })
 
-describe('libraryShelvesOf', () => {
+describe('waitingShelfOf', () => {
+  it("waits for a library's cards in the shape they will take, its title and toggle already there", () => {
+    const music = { ...FILMS, id: 7, settings: { ...FILMS.settings, kind: LIBRARY_KINDS.music } }
+    const clips = { ...FILMS, id: 3, settings: { ...FILMS.settings, kind: LIBRARY_KINDS.other } }
+    const shelves = [FILMS, SERIES, music, clips].map((library) =>
+      waitingShelfOf({ library, order: SHELF_ORDERS.released }),
+    )
+    expect(shelves.map(({ waitingFor }) => waitingFor)).toEqual([
+      CARD_SHAPES.poster,
+      CARD_SHAPES.poster,
+      CARD_SHAPES.square,
+      CARD_SHAPES.wide,
+    ])
+    expect(shelves[0]).toMatchObject({
+      key: `library:${FILMS.id}`,
+      title: 'Films',
+      libraryId: FILMS.id,
+      cards: [],
+      order: SHELF_ORDERS.released,
+    })
+  })
+})
+
+describe('continueShownOf', () => {
+  it('keeps the newest as many as Home shows', () => {
+    const [entry] = HOME.inProgress
+    if (entry === undefined) throw new Error('No video in progress')
+    const many = Array.from({ length: HOME_CONTINUE_COUNT + 2 }, () => entry)
+    expect(continueShownOf(many)).toHaveLength(HOME_CONTINUE_COUNT)
+  })
+})
+
+describe('libraryShelfOf', () => {
   it("shows a music library's row as its albums, square covers in the server's order", () => {
-    const [shelf] = libraryShelvesOf({
-      rows: homeRowsOf({
-        shelves: [{ libraryId: FILMS.id, type: HOME_SHELF_TYPES.media, media: [] }],
-        albumShelves: [
-          {
-            libraryId: FILMS.id,
-            albums: [
-              { ...OK_COMPUTER, id: 2, title: 'Newest', coverVersion: 'v1' },
-              { ...OK_COMPUTER, id: 1, title: 'Older' },
-            ],
-          },
+    const shelf = libraryShelfOf({
+      row: {
+        libraryId: FILMS.id,
+        type: HOME_ROW_TYPES.albums,
+        albums: [
+          { ...OK_COMPUTER, id: 2, title: 'Newest', coverVersion: 'v1' },
+          { ...OK_COMPUTER, id: 1, title: 'Older' },
         ],
-      }),
-      libraries: [FILMS],
+      },
+      library: FILMS,
+      order: SHELF_ORDERS.added,
+      format: DEFAULT_DATE_FORMAT,
       api: homeApi(),
       headersFor,
     })
-    expect(shelf?.cards.map(({ key, title, shape }) => ({ key, title, shape }))).toEqual([
+    expect(shelf.cards.map(({ key, title, shape }) => ({ key, title, shape }))).toEqual([
       { key: 'album:2', title: 'Newest', shape: CARD_SHAPES.square },
       { key: 'album:1', title: 'Older', shape: CARD_SHAPES.square },
     ])
-    expect(shelf?.cards[0]?.picture?.uri).toContain('/albums/2')
+    expect(shelf.cards[0]?.picture?.uri).toContain('/albums/2')
+    expect(shelf.waitingFor).toBeNull()
   })
 
   it("draws an album under the date its row is in order by, written the account's way", () => {
     const album = { ...OK_COMPUTER, releaseDate: '1997-05-21', addedAt: '2026-01-02T12:00:00' }
-    type LineInProps = Pick<Parameters<typeof libraryShelvesOf>[0], 'orders' | 'format'>
+    type LineInProps = Pick<Parameters<typeof libraryShelfOf>[0], 'order' | 'format'>
 
-    const lineIn = (props: LineInProps) =>
-      libraryShelvesOf({
-        rows: homeRowsOf({
-          shelves: [{ libraryId: FILMS.id, type: HOME_SHELF_TYPES.media, media: [] }],
-          albumShelves: [{ libraryId: FILMS.id, albums: [album] }],
-        }),
-        libraries: [FILMS],
+    const lineIn = ({ order, format }: LineInProps) =>
+      libraryShelfOf({
+        row: { libraryId: FILMS.id, type: HOME_ROW_TYPES.albums, albums: [album] },
+        library: FILMS,
+        order,
+        format,
         api: homeApi(),
         headersFor,
-        ...props,
-      })[0]?.cards[0]?.line
-    expect(lineIn({ orders: {} })).toBe('Radiohead · Jan 2, 2026')
-    expect(lineIn({ orders: { [FILMS.id]: SHELF_ORDERS.released } })).toBe(
+      }).cards[0]?.line
+    expect(lineIn({ order: SHELF_ORDERS.added, format: DEFAULT_DATE_FORMAT })).toBe(
+      'Radiohead · Jan 2, 2026',
+    )
+    expect(lineIn({ order: SHELF_ORDERS.released, format: DEFAULT_DATE_FORMAT })).toBe(
       'Radiohead · May 21, 1997',
     )
-    expect(lineIn({ orders: {}, format: DATE_FORMATS.dayFirst })).toBe('Radiohead · 2 Jan 2026')
+    expect(lineIn({ order: SHELF_ORDERS.added, format: DATE_FORMATS.dayFirst })).toBe(
+      'Radiohead · 2 Jan 2026',
+    )
     // A row with no order of its own shows when the album came out.
-    expect(lineIn({})).toBe('Radiohead · May 21, 1997')
+    expect(lineIn({ order: null, format: DEFAULT_DATE_FORMAT })).toBe('Radiohead · May 21, 1997')
   })
+})
 
+describe('libraryShelvesOf', () => {
   it('lays out what a search found as library shelves, leaving out a library not listed', () => {
     const shelves = libraryShelvesOf({
       rows: [...HOME.shelves, { libraryId: 9, type: HOME_SHELF_TYPES.media, media: [] }],

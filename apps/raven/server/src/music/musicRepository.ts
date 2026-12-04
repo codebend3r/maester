@@ -18,7 +18,6 @@ import {
 import type Sqlite from 'better-sqlite3'
 import { DatabaseService } from '@/db/database'
 import { parseJsonAs } from '@/db/json'
-import { likePattern } from '@/media/mediaSql'
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 import { PictureVersions } from '@/metadata/pictureVersions'
 import type { AudioFormat, AudioTags } from '@/music/audioReader'
@@ -27,7 +26,7 @@ import { REPLAYGAIN_SOURCES } from '@/music/loudness'
 import { CREDITS, creditArtists, creditsOf } from '@/music/musicCredits'
 import { type AlbumCover, COVER_SOURCES, type CoverOfProps, coverOf } from '@/music/musicCoverStore'
 import {
-  ALBUM_SEARCH,
+  ALBUM_SEARCH_FIELDS,
   APPEARS_ON_ALBUMS,
   OWN_ALBUMS,
   SELECT_ACCOUNT_ALBUM_DETAILS,
@@ -35,11 +34,12 @@ import {
   SELECT_ALBUMS,
   SELECT_TRACKS,
   SHOWN_TRACK,
-  TRACK_SEARCH,
+  TRACK_SEARCH_FIELDS,
   albumOrderOf,
   trackOrderOf,
 } from '@/music/musicSql'
 import { reconcileAlbums } from '@/music/reconcileAlbums'
+import { type SearchWordParams, wordsSearchOf } from '@/search/searchWords'
 
 type AlbumRow = {
   id: number
@@ -151,7 +151,13 @@ type MusicRepositoryRecreditAlbumProps = { id: number; filing: Filing; path: str
 type MusicRepositoryListArtistsProps = { libraryId: number } & Pick<MusicListParams, 'search'>
 
 type MusicRepositoryListAlbumsProps = { libraryId: number } & ByAccount &
-  Pick<MusicListParams, 'search' | 'sort' | 'order' | 'seed'>
+  Pick<MusicListParams, 'search' | 'sort' | 'order' | 'seed'> & {
+    // How many of the first to keep; left out, every one.
+    limit?: number
+  }
+
+// SQLite's LIMIT for no limit at all.
+const NO_LIMIT = -1
 
 type MusicRepositoryListTracksProps = { libraryId: number } & ByAccount & MusicListParams
 
@@ -601,8 +607,9 @@ export class MusicRepository implements OnModuleInit {
    * artist credited only on a track (a featured guest) is not listed.
    */
   listArtists({ libraryId, search }: MusicRepositoryListArtistsProps): Artist[] {
+    const words = wordsSearchOf(search)
     return this.db
-      .prepare<{ libraryId: number; pattern: string }, ArtistRow>(
+      .prepare<{ libraryId: number } & SearchWordParams, ArtistRow>(
         `WITH credits AS (
            SELECT DISTINCT aa.artist_id, aa.album_id FROM album_artists aa
              JOIN albums a ON a.id = aa.album_id
@@ -617,11 +624,11 @@ export class MusicRepository implements OnModuleInit {
            FROM credits
            JOIN artists ar ON ar.id = credits.artist_id
            LEFT JOIN shown ON shown.album_id = credits.album_id
-          WHERE ar.name LIKE @pattern ESCAPE '\\'
+          WHERE ${words.matching(['ar.name'])}
           GROUP BY ar.id
           ORDER BY ar.sort_name COLLATE NOCASE, ar.id`,
       )
-      .all({ libraryId, pattern: likePattern(search.trim()) })
+      .all({ libraryId, ...words.params })
       .map((row) => this.toArtist(row))
   }
 
@@ -657,15 +664,31 @@ export class MusicRepository implements OnModuleInit {
     order,
     seed = 0,
     account,
+    limit = NO_LIMIT,
   }: MusicRepositoryListAlbumsProps): AlbumSummary[] {
+    const words = wordsSearchOf(search)
+    const where = `a.library_id = @libraryId AND ${words.matching(ALBUM_SEARCH_FIELDS)}`
+    const ordered = albumOrderOf({ sort, order })
+    /**
+     * Every album's tracks are joined and summed before the order can cut them, so a shelf of
+     * the newest fifty picks its albums by their own columns first and joins only theirs.
+     */
+    const picked =
+      limit === NO_LIMIT
+        ? where
+        : `a.id IN (SELECT a.id FROM albums a WHERE ${where} ORDER BY ${ordered} LIMIT @limit)`
     return this.db
-      .prepare<{ libraryId: number; pattern: string; seed: number; account: string }, AlbumRow>(
+      .prepare<
+        { libraryId: number; seed: number; account: string; limit: number } & SearchWordParams,
+        AlbumRow
+      >(
         `${SELECT_ALBUMS}
-          WHERE a.library_id = @libraryId AND ${ALBUM_SEARCH}
+          WHERE ${picked}
           GROUP BY a.id
-          ORDER BY ${albumOrderOf({ sort, order })}`,
+          ORDER BY ${ordered}
+          LIMIT @limit`,
       )
-      .all({ libraryId, pattern: likePattern(search.trim()), seed, account })
+      .all({ libraryId, seed, account, limit, ...words.params })
       .map((row) => this.toAlbum(row))
   }
 
@@ -681,11 +704,12 @@ export class MusicRepository implements OnModuleInit {
     offset,
     byAlbum,
   }: MusicRepositoryListTracksProps): TrackPage {
-    const params = { libraryId, pattern: likePattern(search.trim()), limit, offset, seed, account }
+    const words = wordsSearchOf(search)
+    const params = { libraryId, limit, offset, seed, account, ...words.params }
     const tracks = this.db
       .prepare<typeof params, TrackRow>(
         `${SELECT_TRACKS}
-          WHERE m.library_id = @libraryId AND ${TRACK_SEARCH}
+          WHERE m.library_id = @libraryId AND ${words.matching(TRACK_SEARCH_FIELDS)}
           ORDER BY ${trackOrderOf({ sort, order, byAlbum })}
           LIMIT @limit OFFSET @offset`,
       )
@@ -696,7 +720,7 @@ export class MusicRepository implements OnModuleInit {
         .prepare<typeof params, { total: number }>(
           `SELECT COUNT(*) AS total
              FROM tracks t JOIN media m ON m.id = t.media_id JOIN albums a ON a.id = t.album_id
-            WHERE m.library_id = @libraryId AND ${TRACK_SEARCH}`,
+            WHERE m.library_id = @libraryId AND ${words.matching(TRACK_SEARCH_FIELDS)}`,
         )
         .get(params)?.total ?? 0
     return { tracks, total }

@@ -270,6 +270,8 @@ describe('the media server', () => {
         sort: 'added',
       })
       expect(found.map((item) => item.title)).toEqual(['Show - S01E01'])
+      const byWords = await api().listMedia({ libraryId: library.id, search: 'test buck' })
+      expect(byWords.map((item) => item.title)).toEqual(['Big Buck Test 2008'])
     })
 
     it('serves a JPEG thumbnail that the browser alone caches forever when versioned', async () => {
@@ -611,6 +613,28 @@ describe('the media server', () => {
         const response = await app().inject({ method: 'GET', url: '/api/home?order=sideways' })
         expect(response.statusCode).toBe(200)
         expect(response.json()).toEqual(await api().getHome())
+      })
+
+      it('answers each part of home on its own, as the whole of home answers it', async () => {
+        const [movie] = await listMedia(library.id)
+        const id = movie?.id ?? -1
+        await api().saveProgress({ id, position: 3, audio: null })
+        try {
+          expect(await api().getHomeInProgress()).toEqual((await api().getHome()).inProgress)
+        } finally {
+          await api().saveProgress({ id, position: 0, audio: null })
+        }
+        expect(await api().getHomeRow({ libraryId: library.id })).toEqual(await shelfOf(library.id))
+        expect(
+          await api().getHomeRow({ libraryId: library.id, order: SHELF_ORDERS.released }),
+        ).toEqual(
+          (await api().getHome({ order: SHELF_ORDERS.released })).shelves.find(
+            (shelf) => shelf.libraryId === library.id,
+          ),
+        )
+        await expect(api().getHomeRow({ libraryId: 999_999 })).rejects.toMatchObject({
+          status: 404,
+        })
       })
 
       it('searches every library by title, leaving out those with no match', async () => {

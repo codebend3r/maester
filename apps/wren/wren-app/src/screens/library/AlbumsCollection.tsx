@@ -19,7 +19,7 @@ import { useCovers, useAllAlbums, useCollectionSearch, useDateFormat } from '@ra
 import { AlbumTileOf } from '@/ui/AlbumTile'
 import { CollectionHeader } from '@/screens/library/CollectionHeader'
 import type { CollectionPageProps } from '@/screens/library/CollectionPage'
-import { GRID_GAP, useGrid } from '@/ui/TileGrid'
+import { GRID_GAP, GRID_WINDOW, useGrid } from '@/ui/TileGrid'
 import { LIST_SHAPES } from '@/components/ListSkeleton'
 import { ListNotice } from '@/screens/library/ListNotice'
 import { CoverSizeButton } from '@/screens/library/CoverSizeButton'
@@ -103,6 +103,7 @@ export function AlbumsCollection({ session, onBack }: CollectionPageProps) {
         />
       )}
       style={styles.ground}
+      windowSize={GRID_WINDOW}
     />
   )
 }

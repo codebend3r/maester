@@ -145,16 +145,24 @@ export const albumOrderOf = ({ sort, order }: AlbumOrderOfProps): string => {
   return `${field} IS NULL, ${field} ${SQL_DIRECTIONS[order]}, ${tieBreak}, a.id`
 }
 
+// The names credited on the outer query's row, one after another, for its search.
+const creditedNames = ({ table, column, owner }: CreditedArtistsProps): string =>
+  `(SELECT group_concat(ar.name, ' ')
+      FROM ${table} cr JOIN artists ar ON ar.id = cr.artist_id
+     WHERE cr.${column} = ${owner})`
+
 // Where an album's search looks: the title, and the names of its artists.
-export const ALBUM_SEARCH = `(a.title LIKE @pattern ESCAPE '\\' OR EXISTS (
-                         SELECT 1 FROM album_artists aa JOIN artists ar ON ar.id = aa.artist_id
-                          WHERE aa.album_id = a.id AND ar.name LIKE @pattern ESCAPE '\\'))`
+export const ALBUM_SEARCH_FIELDS = [
+  'a.title',
+  creditedNames({ table: 'album_artists', column: 'album_id', owner: 'a.id' }),
+] as const
 
 // Where a track's search looks: its title, its album's, and the names of its artists.
-export const TRACK_SEARCH = `(t.title LIKE @pattern ESCAPE '\\' OR a.title LIKE @pattern ESCAPE '\\'
-                       OR EXISTS (
-                         SELECT 1 FROM track_artists ta JOIN artists ar ON ar.id = ta.artist_id
-                          WHERE ta.media_id = m.id AND ar.name LIKE @pattern ESCAPE '\\'))`
+export const TRACK_SEARCH_FIELDS = [
+  't.title',
+  'a.title',
+  creditedNames({ table: 'track_artists', column: 'media_id', owner: 'm.id' }),
+] as const
 
 type TrackOrder = { field: string; initial: SortDirection }
 

@@ -1,7 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { type UseQueryResult, keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
-  type AlbumShelf,
+  HOME_ROW_TYPES,
   HOME_SHELF_TYPES,
+  type HomeRow,
   type HomeShelf,
   ITEM_TYPES,
   type Library,
@@ -11,16 +12,15 @@ import {
   SHELF_ORDER_COPY,
   SHELF_TOGGLE_COPY,
   matchTypeFor,
-  pinnedShelvesOf,
+  homeLibrariesOf,
   shelfOrderOf,
-  shelvesInOrder,
   withLibraries,
   libraryPath,
 } from '@raven/core'
 import { type ComponentType, type ReactNode, useId } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BUTTON_TONES, Button, Icon, SHELF_ORDER_ICONS } from '@raven/ui'
-import { KeyedView, type ViewOf, type ViewsOf, useReleasedShelves } from '@raven/ui/headless'
+import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 import { AlbumCard } from '@/components/AlbumGrid/AlbumGrid'
 import { BackButton } from '@/components/BackButton/BackButton'
 import { MediaCard } from '@/components/MediaCard/MediaCard'
@@ -34,17 +34,22 @@ import { useDrawnFirst } from '@/lib/useDrawnFirst'
 import { POSTER_SIZES } from '@/lib/posters'
 import {
   heroQuery,
-  homeAlbumsQuery,
-  homeQuery,
+  homeInProgressQuery,
   homeSearchQuery,
+  homeRowQuery,
   librariesQuery,
-  ravenQueries,
 } from '@/lib/queries'
+import { NEAR_SCREEN, useSeenOnScreen } from '@/lib/useOnScreen'
 import { useShelfOrders } from '@/stores/shelfOrders'
 import { ContinueWatching } from '@/pages/HomePage/ContinueWatching'
 import { HOME_COPY } from '@/pages/HomePage/copy'
 import { HomeHero } from '@/pages/HomePage/HomeHero'
-import { HeroSkeleton, SearchSkeleton, ShelvesSkeleton } from '@/pages/HomePage/HomeSkeleton'
+import {
+  ContinueSkeleton,
+  HeroSkeleton,
+  SearchSkeleton,
+  ShelfSkeleton,
+} from '@/pages/HomePage/HomeSkeleton'
 import { featuredOf } from '@/pages/HomePage/featured'
 import styles from '@/pages/HomePage/HomePage.module.scss'
 import frames from '@/pages/HomePage/HomeFrames.module.scss'
@@ -173,17 +178,39 @@ const MediaShelf = ({ title, aside, matchType, shelf }: MediaShelfProps) => {
   )
 }
 
+type AlbumsShelfProps = ShelfContentProps & {
+  shelf: Extract<HomeRow, { type: typeof HOME_ROW_TYPES.albums }>
+}
+
+// A music library's row: its newest arrivals or releases first, one cover each.
+const AlbumsShelf = ({ title, aside, shelf }: AlbumsShelfProps) => {
+  const format = useDateFormat()
+  const order = useShelfOrders(({ orders }) => shelfOrderOf({ orders, libraryId: shelf.libraryId }))
+  return (
+    <Shelf
+      title={title}
+      aside={aside}
+      items={shelf.albums}
+      renderCard={(album) => (
+        <AlbumCard key={album.id} album={album} sort={SHELF_MUSIC_SORTS[order]} format={format} />
+      )}
+    />
+  )
+}
+
 type LibraryShelfViewProps = {
-  [HOME_SHELF_TYPES.shows]: ShowsShelfProps
-  [HOME_SHELF_TYPES.media]: MediaShelfProps
+  [HOME_ROW_TYPES.shows]: ShowsShelfProps
+  [HOME_ROW_TYPES.media]: MediaShelfProps
+  [HOME_ROW_TYPES.albums]: AlbumsShelfProps
 }
 
 const LIBRARY_SHELVES = {
-  [HOME_SHELF_TYPES.shows]: ShowsShelf,
-  [HOME_SHELF_TYPES.media]: MediaShelf,
+  [HOME_ROW_TYPES.shows]: ShowsShelf,
+  [HOME_ROW_TYPES.media]: MediaShelf,
+  [HOME_ROW_TYPES.albums]: AlbumsShelf,
 } as const satisfies ViewsOf<LibraryShelfViewProps>
 
-type LibraryShelfViewOfProps = ShelfContentProps & { shelf: HomeShelf }
+type LibraryShelfViewOfProps = ShelfContentProps & { shelf: HomeRow }
 
 // The row's view for its type of shelf.
 const libraryShelfViewOf = ({
@@ -195,6 +222,8 @@ const libraryShelfViewOf = ({
       return { key: HOME_SHELF_TYPES.shows, props: { ...content, shelf } }
     case HOME_SHELF_TYPES.media:
       return { key: HOME_SHELF_TYPES.media, props: { ...content, shelf } }
+    case HOME_ROW_TYPES.albums:
+      return { key: HOME_ROW_TYPES.albums, props: { ...content, shelf } }
     default: {
       const unknown: never = shelf
       return unknown
@@ -222,7 +251,7 @@ const ShelfHeadingLink = ({ to, children }: ShelfHeadingLinkProps) => (
 )
 
 type LibraryShelfProps = {
-  shelf: HomeShelf
+  shelf: HomeRow
   library: Library
   query?: string
   // The order toggle at the heading's right, on Home's shelves; a search's rows have none.
@@ -230,8 +259,8 @@ type LibraryShelfProps = {
 }
 
 /**
- * A library's row, laid out as the library lays it out: posters, shows or
- * frame grabs. Its heading opens the library, on `query` when the row is
+ * A library's row, laid out as the library lays it out: posters, shows,
+ * frame grabs or album covers. Its heading opens the library, on `query` when the row is
  * what a search found, so the library lists every match.
  */
 const LibraryShelf = ({ shelf, library, query = '', aside = null }: LibraryShelfProps) => {
@@ -242,24 +271,6 @@ const LibraryShelf = ({ shelf, library, query = '', aside = null }: LibraryShelf
     <KeyedView<LibraryShelfViewProps>
       views={LIBRARY_SHELVES}
       view={libraryShelfViewOf({ shelf, title, aside, matchType })}
-    />
-  )
-}
-
-type AlbumsShelfProps = { shelf: AlbumShelf; library: Library; aside: ReactNode }
-
-// A music library's row: its newest arrivals or releases first, one cover each, the library's name opening it.
-const AlbumsShelf = ({ shelf, library, aside }: AlbumsShelfProps) => {
-  const format = useDateFormat()
-  const order = useShelfOrders(({ orders }) => shelfOrderOf({ orders, libraryId: library.id }))
-  return (
-    <Shelf
-      title={<ShelfHeadingLink to={libraryPath(library.id)}>{library.name}</ShelfHeadingLink>}
-      aside={aside}
-      items={shelf.albums}
-      renderCard={(album) => (
-        <AlbumCard key={album.id} album={album} sort={SHELF_MUSIC_SORTS[order]} format={format} />
-      )}
     />
   )
 }
@@ -285,16 +296,75 @@ const ShelfOrderToggle = ({ library }: ShelfOrderToggleProps) => {
   )
 }
 
-type LibraryRowProps = { shelf: HomeShelf; library: Library; albumShelves: readonly AlbumShelf[] }
+// Where a row's read is: on its way, failed, or answered.
+const ROW_STATES = { pending: 'pending', failed: 'failed', ready: 'ready' } as const
+type RowState = (typeof ROW_STATES)[keyof typeof ROW_STATES]
 
-// A library's row on Home: its albums when it is a music library, else its shelf laid out as its files are.
-const LibraryRow = ({ shelf, library, albumShelves }: LibraryRowProps) => {
-  const albums = albumShelves.find(({ libraryId }) => libraryId === library.id)
-  const toggle = <ShelfOrderToggle library={library} />
-  return albums === undefined ? (
-    <LibraryShelf shelf={shelf} library={library} aside={toggle} />
-  ) : (
-    <AlbumsShelf shelf={albums} library={library} aside={toggle} />
+type RowRead = Pick<UseQueryResult<HomeRow>, 'data' | 'isError' | 'error'>
+
+// What a row draws for its read; a row that once had its shelf keeps drawing it through a refetch.
+const rowStateOf = ({ data, isError }: RowRead): RowState => {
+  if (data !== undefined) return ROW_STATES.ready
+  return isError ? ROW_STATES.failed : ROW_STATES.pending
+}
+
+type RowViewProps = {
+  library: Library
+  title: ReactNode
+  aside: ReactNode
+  read: RowRead
+}
+
+const PendingRow = ({ title, aside }: RowViewProps) => <ShelfSkeleton title={title} aside={aside} />
+
+const FailedRow = ({ title, aside, read }: RowViewProps) => {
+  const id = useId()
+  return (
+    <section className={frames.section} aria-labelledby={id}>
+      <SectionHeading id={id} aside={aside}>
+        {title}
+      </SectionHeading>
+      <p className={styles.message} role="alert">
+        {read.error?.message ?? ''}
+      </p>
+    </section>
+  )
+}
+
+const ReadyRow = ({ library, aside, read }: RowViewProps) =>
+  read.data !== undefined && <LibraryShelf shelf={read.data} library={library} aside={aside} />
+
+const ROW_VIEWS = {
+  [ROW_STATES.pending]: PendingRow,
+  [ROW_STATES.failed]: FailedRow,
+  [ROW_STATES.ready]: ReadyRow,
+} as const satisfies Record<RowState, ComponentType<RowViewProps>>
+
+type LibraryRowProps = { library: Library }
+
+/**
+ * A library's row on Home, which asks the server for its row only once it comes within a screen
+ * of being seen, so opening Home reads what is at its top and nothing below it. Turned to its
+ * other order, it keeps its cards until the other order's are read.
+ */
+const LibraryRow = ({ library }: LibraryRowProps) => {
+  const { ref, hasBeenNear } = useSeenOnScreen(NEAR_SCREEN)
+  const order = useShelfOrders(({ orders }) => shelfOrderOf({ orders, libraryId: library.id }))
+  const read = useQuery({
+    ...homeRowQuery({ libraryId: library.id, order }),
+    enabled: hasBeenNear,
+    placeholderData: keepPreviousData,
+  })
+  const View = ROW_VIEWS[rowStateOf(read)]
+  return (
+    <div ref={ref} className={frames.lazyRow}>
+      <View
+        library={library}
+        title={<ShelfHeadingLink to={libraryPath(library.id)}>{library.name}</ShelfHeadingLink>}
+        aside={<ShelfOrderToggle library={library} />}
+        read={read}
+      />
+    </div>
   )
 }
 
@@ -339,33 +409,20 @@ const SearchResults = ({ query, libraries }: SearchResultsProps) => {
 type ShelvesProps = HomeBodyProps
 
 /**
- * The hero's titles in turn, then what is being watched, then each pinned library's newest
- * arrivals, or its newest releases where its shelf is turned to them.
+ * Binge first, then the hero's titles in turn, then what is being watched, then each pinned
+ * library's newest arrivals, or its newest releases where its shelf is turned to them. The top
+ * three are read as the page opens; each library's row waits until it nears the screen.
  */
 const Shelves = ({ libraries, areLibrariesPending }: ShelvesProps) => {
-  const home = useQuery(homeQuery)
   const hero = useQuery(heroQuery)
-  const albums = useQuery(homeAlbumsQuery)
-  const orders = useShelfOrders((state) => state.orders)
-  const released = useReleasedShelves({ queries: ravenQueries, orders })
+  const inProgress = useQuery(homeInProgressQuery)
   const pinnedHere = usePinnedHere()
   const canPin = useCanManage()
-  const shelves = withLibraries({
-    shelves: shelvesInOrder({
-      shelves: pinnedShelvesOf({ shelves: home.data?.shelves ?? [], pinnedHere }),
-      released: released.shelves,
-      orders,
-    }),
-    libraries,
-  })
-  const albumShelves = shelvesInOrder({
-    shelves: albums.data ?? [],
-    released: released.albums,
-    orders,
-  })
+  const rows = homeLibrariesOf({ libraries, pinnedHere })
   const featured = featuredOf({ hero: hero.data ?? [], libraries })
-  const inProgress = home.data?.inProgress ?? []
-  const isBare = home.isSuccess && inProgress.length === 0 && home.data.shelves.length === 0
+  const entries = inProgress.data ?? []
+  const isBare =
+    inProgress.isSuccess && entries.length === 0 && !areLibrariesPending && rows.length === 0
 
   return (
     <div className={frames.slots}>
@@ -377,25 +434,20 @@ const Shelves = ({ libraries, areLibrariesPending }: ShelvesProps) => {
         {featured.length > 0 && <HomeHero featured={featured} />}
       </div>
       <div className={frames.slot3}>
-        {home.isPending && <ShelvesSkeleton />}
-        {inProgress.length > 0 && <ContinueWatching entries={inProgress} />}
-      </div>
-      <div className={frames.slot4}>
-        {home.isError && (
+        {inProgress.isPending && <ContinueSkeleton />}
+        {inProgress.isError && (
           <p className={styles.message} role="alert">
-            {home.error.message}
+            {inProgress.error.message}
           </p>
         )}
+        {entries.length > 0 && <ContinueWatching entries={entries} />}
+      </div>
+      <div className={frames.slot4}>
         {isBare && (
           <p className={styles.message}>{canPin ? HOME_COPY.bare : HOME_COPY.bareForMembers}</p>
         )}
-        {shelves.map(({ shelf, library }) => (
-          <LibraryRow
-            key={library.id}
-            shelf={shelf}
-            library={library}
-            albumShelves={albumShelves}
-          />
+        {rows.map((library) => (
+          <LibraryRow key={library.id} library={library} />
         ))}
       </div>
     </div>

@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router'
-import { type ComponentType, useState } from 'react'
+import { Children, type ComponentType, useState } from 'react'
 import {
+  FlatList,
   type LayoutChangeEvent,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -13,8 +13,9 @@ import { BingeCardView } from '@/layouts/BingeCard.touch'
 import { Chip } from '@/layouts/Chip.touch'
 import { BingeRowView } from '@/layouts/BingeRow.touch'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
-import { CARD_SHAPES } from '@/queries/cards'
-import { TouchCard } from '@/layouts/TouchCard'
+import { CARD_SHAPES, type ShelfCard } from '@/queries/cards'
+import { pictureHeightOf } from '@/layouts/Card'
+import { TouchCard, touchCaptionHeightOf } from '@/layouts/TouchCard'
 import { BREAKPOINTS } from '@/layouts/screenSizes'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import {
@@ -38,6 +39,7 @@ import { SHELF_LAYOUTS, type ShelfLayout } from '@/queries/homeShelves'
 import { wordsNotice } from '@/layouts/loadingKit'
 import { TouchNotice, TouchShelfPage } from '@/layouts/TouchShelfPage'
 import { SearchEveryLibrary } from '@/layouts/TouchSearchBar'
+import { SCROLL_AXES, useScrollWindow } from '@/layouts/useScrollWindow'
 import { searchHrefOf } from '@/routes'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { themedStyles } from '@/theme/useTheme'
@@ -81,16 +83,34 @@ const columnWidthOf = ({ width, columns }: ColumnWidthOfProps): number =>
  */
 const BINGE_RATIOS = { full: 0.42, half: 0.7, stacked: 0.78 } as const
 
+/**
+ * Shelves drawn before any scroll, the shelves a scroll toward the end adds, and how many screens
+ * below the view are drawn: a library's shelf reads its cards as it is drawn, so a shelf further
+ * down asks the server nothing until the page comes within a screen of it.
+ */
+const SHELF_WINDOW = { first: 3, step: 2, ahead: 1 } as const
+
+/**
+ * Home's shelves under the header and the search field: Binge, the hero and Continue watching
+ * first, then each library's shelf as the page scrolls near it.
+ */
 const Shelves = ({ title, notice, children }: ShelvesProps) => {
   const router = useRouter()
+  const shelves = Children.toArray(children)
+  const { count, ...scrollWindow } = useScrollWindow({
+    ...SHELF_WINDOW,
+    total: shelves.length,
+    axis: SCROLL_AXES.vertical,
+  })
   return (
     <TouchShelfPage
       isHome
       notice={notice === null ? null : wordsNotice(notice)}
+      scrollWindow={scrollWindow}
       search={<SearchEveryLibrary onSearch={(query) => router.push(searchHrefOf(query))} />}
       title={title}
     >
-      {children}
+      {shelves.slice(0, count)}
     </TouchShelfPage>
   )
 }
@@ -142,6 +162,15 @@ const EmptyRow = () => <TouchNotice>{NOTHING_HERE}</TouchNotice>
 
 type CardsRowProps = ShelfProps
 
+/**
+ * How many cards a row draws at first and adds at a time, more than a tablet's width holds, and
+ * how many widths of it stay drawn around the view: a card off to the side is not drawn, so its
+ * picture is not fetched until the row scrolls near it.
+ */
+const ROW_WINDOW = { first: 8, batch: 6, widths: 3 } as const
+
+type RenderCardProps = { item: ShelfCard }
+
 // A shelf's row, which scrolls sideways and comes to rest on a card's edge.
 const CardsRow = ({ shelf, onOpen }: CardsRowProps) => {
   const widths = useCardWidths()
@@ -150,29 +179,52 @@ const CardsRow = ({ shelf, onOpen }: CardsRowProps) => {
     (offsets, card) => offsets.concat((offsets.at(-1) ?? 0) + widths[card.shape] + SIZES.space3),
     [0],
   )
+  const renderCard = ({ item: card }: RenderCardProps) => (
+    <TouchCard card={card} onPress={() => onOpen(card)} width={widths[card.shape]} />
+  )
   return (
-    <ScrollView
+    <FlatList
       contentContainerStyle={styles.row}
+      data={shelf.cards}
       decelerationRate="fast"
+      getItemLayout={(_cards, index) => ({
+        index,
+        length: (snaps[index + 1] ?? 0) - (snaps[index] ?? 0),
+        offset: SIZES.space3 + (snaps[index] ?? 0),
+      })}
       horizontal
+      initialNumToRender={ROW_WINDOW.first}
+      keyExtractor={(card) => card.key}
       /**
        * Under a search box the keyboard may be up: a card's first tap opens it, not only
        * puts the keyboard away.
        */
       keyboardShouldPersistTaps="handled"
+      maxToRenderPerBatch={ROW_WINDOW.batch}
+      renderItem={renderCard}
       showsHorizontalScrollIndicator={false}
       snapToOffsets={snaps}
-    >
-      {shelf.cards.map((card) => (
-        <TouchCard
-          key={card.key}
-          card={card}
-          onPress={() => onOpen(card)}
-          width={widths[card.shape]}
-        />
-      ))}
-    </ScrollView>
+      windowSize={ROW_WINDOW.widths}
+    />
   )
+}
+
+/**
+ * A library's row while its cards are read: an empty band as tall as the row of cards it waits
+ * for, so the shelves below stay where they will be.
+ */
+const WaitingRow = ({ shelf }: CardsRowProps) => {
+  const widths = useCardWidths()
+  const { fontScale } = useWindowDimensions()
+  const shape = shelf.waitingFor
+  // The cards' picture and caption, and the room the row keeps under them.
+  const height =
+    shape === null
+      ? 0
+      : pictureHeightOf({ shape, width: widths[shape] }) +
+        touchCaptionHeightOf(fontScale) +
+        SIZES.space2
+  return <View style={{ height }} />
 }
 
 /**
@@ -204,6 +256,7 @@ const FilledShelf = (props: ShelfProps) => {
 }
 
 const SHELF_ROWS = {
+  [SHELF_STATES.waiting]: WaitingRow,
   [SHELF_STATES.empty]: EmptyRow,
   [SHELF_STATES.filled]: FilledShelf,
 } as const satisfies Record<ShelfState, ComponentType<ShelfProps>>

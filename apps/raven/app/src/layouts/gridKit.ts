@@ -45,6 +45,11 @@ export type GridProps = {
   jump: JumpScale | null
   onOpen: (card: ShelfCard) => void
   onBack: () => void
+  /**
+   * Told how many cards, from the first, are on or near the screen as the list scrolls, for a
+   * page that reads what its cards wear only for those.
+   */
+  onCardsReached?: (count: number) => void
 }
 
 // A library's grid, which each platform lays out and drives its own way.

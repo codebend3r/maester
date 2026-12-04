@@ -1,4 +1,3 @@
-import { useAudioQueue } from '@raven/ui/headless'
 import { LIBRARY_PAGE_COPY, favouritesOf } from '@raven/wren'
 import { FlatList, View } from 'react-native'
 
@@ -10,6 +9,7 @@ import {
   useFavouriteAlbums,
   useFavouriteArtists,
   useFavouriteTracks,
+  useListPlays,
 } from '@raven/wren-native'
 import { CollectionHeader } from '@/screens/library/CollectionHeader'
 import type { CollectionPageProps } from '@/screens/library/CollectionPage'
@@ -39,13 +39,13 @@ export function FavouritesCollection({ session, onBack }: CollectionPageProps) {
   const insets = usePageInsets()
   const { artists, listing: artistListing } = useFavouriteArtists(session)
   const { albums, listing: albumListing } = useFavouriteAlbums(session)
-  const { tracks, listing: trackListing } = useFavouriteTracks(session)
+  const { tracks, listing: trackListing, count, nextPage, tracksOf } = useFavouriteTracks(session)
   const { artistPhotoOf, coverOf, trackCoverOf } = useCovers(session)
-  const playTracks = useAudioQueue((store) => store.playTracks)
+  const { play, playFrom } = useListPlays(tracksOf)
   const { listing, isEmpty, countLine } = favouritesOf({
     artists: { count: artists.length, listing: artistListing },
     albums: { count: albums.length, listing: albumListing },
-    tracks: { count: tracks.length, listing: trackListing },
+    tracks: { count, listing: trackListing },
   })
   return (
     <FlatList
@@ -96,10 +96,7 @@ export function FavouritesCollection({ session, onBack }: CollectionPageProps) {
             <View style={styles.section}>
               <SectionHeader title={LIBRARY_PAGE_COPY.songs} />
               <View style={styles.actions}>
-                <PlayButtons
-                  onPlay={() => playTracks({ tracks })}
-                  onShuffle={() => playTracks({ tracks, isShuffled: true })}
-                />
+                <PlayButtons onPlay={play(false)} onShuffle={play(true)} />
               </View>
             </View>
           )}
@@ -108,12 +105,9 @@ export function FavouritesCollection({ session, onBack }: CollectionPageProps) {
       contentContainerStyle={insets}
       data={tracks}
       keyExtractor={(track) => String(track.id)}
-      renderItem={({ item, index }) => (
-        <SongTrackRow
-          cover={trackCoverOf(item)}
-          onPress={() => playTracks({ tracks, startAt: index })}
-          track={item}
-        />
+      onEndReached={nextPage}
+      renderItem={({ item }) => (
+        <SongTrackRow cover={trackCoverOf(item)} onPress={playFrom(item.id)} track={item} />
       )}
       style={styles.ground}
     />

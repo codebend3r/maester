@@ -35,9 +35,18 @@ const SCREENS_AHEAD = 0.25
 
 type Measure = { offset: number; viewport: number; content: number }
 
-// Whether the screen in view is within `SCREENS_AHEAD` screens of the end of what is drawn.
-export const isNearEnd = ({ offset, viewport, content }: Measure): boolean =>
-  viewport > 0 && offset + viewport * (1 + SCREENS_AHEAD) >= content
+type IsNearEndProps = Measure & {
+  // How many screens past the one in view count as near; `SCREENS_AHEAD` when left out.
+  ahead?: number
+}
+
+// Whether the screen in view is within `ahead` screens of the end of what is drawn.
+export const isNearEnd = ({
+  offset,
+  viewport,
+  content,
+  ahead = SCREENS_AHEAD,
+}: IsNearEndProps): boolean => viewport > 0 && offset + viewport * (1 + ahead) >= content
 
 type UseScrollWindowProps = {
   // How many items there are to draw.
@@ -47,6 +56,8 @@ type UseScrollWindowProps = {
   // How many more a scroll toward the end draws.
   step: number
   axis: ScrollAxis
+  // How many screens past the one in view are drawn; `SCREENS_AHEAD` when left out.
+  ahead?: number
 }
 
 /**
@@ -56,13 +67,13 @@ type UseScrollWindowProps = {
  * third of the screen's refresh rate. The window grows as the list scrolls toward its end and
  * never shrinks, so nothing already seen moves.
  */
-export const useScrollWindow = ({ total, first, step, axis }: UseScrollWindowProps) => {
+export const useScrollWindow = ({ total, first, step, axis, ahead }: UseScrollWindowProps) => {
   const [count, setCount] = useState(first)
   const measure = useRef<Measure>({ offset: 0, viewport: 0, content: 0 })
   const reader = AXIS_READERS[axis]
 
   const grow = () => {
-    if (count >= total || !isNearEnd(measure.current)) return
+    if (count >= total || !isNearEnd({ ...measure.current, ahead })) return
     setCount((drawn) => Math.min(total, drawn + step))
   }
 
