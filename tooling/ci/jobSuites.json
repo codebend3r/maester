@@ -1,0 +1,125 @@
+{
+  "e2e-tests.yml": {
+    "e2e-iphone": {
+      "projects": ["@raven/app"],
+      "targets": ["e2e"]
+    },
+    "e2e-ipad": {
+      "projects": ["@raven/app"],
+      "targets": ["e2e:ipad"]
+    },
+    "e2e-apple-tv": {
+      "projects": ["@raven/app"],
+      "targets": ["e2e:tvos"]
+    },
+    "e2e-android-tv": {
+      "projects": ["@raven/app"],
+      "targets": ["e2e:android-tv"]
+    },
+    "e2e-android-phone": {
+      "projects": ["@raven/app"],
+      "targets": ["e2e:android"]
+    },
+    "e2e-wren-iphone": {
+      "projects": ["@wren/app"],
+      "targets": ["e2e"]
+    },
+    "e2e-wren-ipad": {
+      "projects": ["@wren/app"],
+      "targets": ["e2e:ipad"]
+    },
+    "e2e-wren-android": {
+      "projects": ["@wren/app"],
+      "targets": ["e2e:android"]
+    },
+    "e2e-wren-apple-tv": {
+      "projects": ["@wren/tv"],
+      "targets": ["e2e:tvos"]
+    },
+    "e2e-wren-android-tv": {
+      "projects": ["@wren/tv"],
+      "targets": ["e2e:android-tv"]
+    },
+    "desktop-e2e": {
+      "projects": ["@raven/desktop"],
+      "targets": ["e2e"]
+    },
+    "windows-e2e": {
+      "projects": ["@raven/desktop"],
+      "targets": ["e2e:windows"]
+    },
+    "wren-desktop-e2e": {
+      "projects": ["@wren/desktop"],
+      "targets": ["e2e"]
+    },
+    "web-e2e": {
+      "projects": ["@raven/web"],
+      "targets": ["e2e:browser"]
+    },
+    "wren-web-e2e": {
+      "projects": ["@wren/web"],
+      "targets": ["e2e:browser"]
+    },
+    "splash-e2e": {
+      "projects": ["@raven/splash"],
+      "targets": ["e2e:browser"]
+    },
+    "screen-tests": {
+      "targets": ["test:screens"]
+    }
+  },
+  "pull-request-checks.yml": {
+    "build-iphone": {
+      "projects": ["@raven/app"],
+      "targets": ["build:ios"]
+    },
+    "build-apple-tv": {
+      "projects": ["@raven/app"],
+      "targets": ["build:tvos"]
+    },
+    "build-android-tv": {
+      "projects": ["@raven/app"],
+      "targets": ["build:android-tv"]
+    },
+    "build-android-phone": {
+      "projects": ["@raven/app"],
+      "targets": ["build:android"]
+    },
+    "build-wren-iphone": {
+      "projects": ["@wren/app"],
+      "targets": ["build:ios"]
+    },
+    "build-wren-android": {
+      "projects": ["@wren/app"],
+      "targets": ["build:android"]
+    },
+    "build-wren-apple-tv": {
+      "projects": ["@wren/tv"],
+      "targets": ["build:tvos"]
+    },
+    "build-wren-android-tv": {
+      "projects": ["@wren/tv"],
+      "targets": ["build:android-tv"]
+    },
+    "windows-native": {
+      "projects": ["@raven/mpv"],
+      "targets": ["audit:native:windows", "test:native:windows"]
+    },
+    "windows-app": {
+      "projects": ["@raven/desktop"],
+      "targets": ["build", "make", "audit:bundle", "smoke:packaged"]
+    },
+    "desktop-native": {
+      "projects": ["@raven/mpv"],
+      "targets": ["fetch:libmpv", "build:native", "audit:native", "test:native"]
+    },
+    "desktop-app": {
+      "projects": ["@raven/desktop"],
+      "targets": ["build", "make", "audit:bundle", "smoke:packaged"]
+    },
+    "desktop-test": {
+      "projects": ["@raven/desktop"],
+      "targets": ["test:native"]
+    }
+  }
+}

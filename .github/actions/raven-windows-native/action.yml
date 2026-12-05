@@ -6,21 +6,69 @@ description: >-
 
 # The 🎬 Build Raven Windows native job of pull-request-checks.yml.
 # The job's nx-remote-cache step points Nx at the cache for every step here.
+#
+# What an earlier run already made on exactly these inputs is not made again: the `pass` the
+# keys job found names the run and the commit that hold it, and the steps here download that
+# run's artifacts beside the checkout, skip the work, and upload them again under this commit's
+# name. A download that fails does the work as if nothing had been found.
 inputs:
   sha:
     description: The commit the artifact is named for.
     required: true
+  pass:
+    description: >-
+      JSON, this job's entry in the keys job's `passes`: its `key`, and the `run` and `sha` of
+      what an earlier run made when it `passed`.
+    required: false
+    default: 'null'
 
 runs:
   using: composite
   steps:
+    - name: 📥 The Windows native resources an earlier run made
+      id: earlier-0
+      if: fromJSON(inputs.pass).passed && fromJSON(inputs.pass).run != github.run_id
+      continue-on-error: true
+      uses: actions/download-artifact@v8
+      with:
+        name: raven-native-win32-x64-${{ fromJSON(inputs.pass).sha }}
+        run-id: ${{ fromJSON(inputs.pass).run }}
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/earlier/raven-native-win32-x64
+
+    # Reused only when everything this job uploads came down. A run started again is its own
+    # earlier run: its artifacts are already in it, so nothing comes down or goes up.
+    - name: ♻️ Reuse the earlier run's work
+      id: earlier
+      if: fromJSON(inputs.pass).passed && (fromJSON(inputs.pass).run == github.run_id || (steps.earlier-0.outcome == 'success'))
+      shell: bash
+      env:
+        EARLIER_RUN: ${{ fromJSON(inputs.pass).run }}
+      run: |
+        echo "reused=true" >> "$GITHUB_OUTPUT"
+        if [ "$EARLIER_RUN" = "$GITHUB_RUN_ID" ]; then
+          echo "published=true" >> "$GITHUB_OUTPUT"
+        fi
+        echo "::notice title=Already built::Run $EARLIER_RUN made this on the same inputs; nothing is built again."
+
     - name: 🔩 Fetch libmpv, build the addon, audit and test them
+      if: steps.earlier.outputs.reused != 'true'
       uses: ./.github/actions/raven-windows-mpv
 
     # The DLL, the addon, the headers and the provenance the audit wrote.
     - name: 📤 Windows native resources
+      if: steps.earlier.outputs.published != 'true'
       uses: actions/upload-artifact@v7
       with:
         name: raven-native-win32-x64-${{ inputs.sha }}
-        path: libs/raven/mpv/resources/win32-x64
+        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/raven-native-win32-x64', runner.temp) || 'libs/raven/mpv/resources/win32-x64' }}
         if-no-files-found: error
+
+    # The last step, so only a job whose every step passed is remembered, under this run and
+    # the commit its artifacts are named for. A job with no key remembers nothing.
+    - name: ⚡ Remember the pass
+      if: steps.earlier.outputs.reused != 'true' && fromJSON(inputs.pass).key
+      uses: ./.github/actions/remember-pass
+      with:
+        key: ${{ fromJSON(inputs.pass).key }}
+        sha: ${{ inputs.sha }}

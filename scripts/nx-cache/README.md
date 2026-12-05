@@ -23,17 +23,25 @@ ISP makes CI slower, not red. The job's log then carries a warning naming the an
 
 Local runs never use it: a Mac caches in `.nx/cache`, as before.
 
-## What the server guarantees
+## The job passes
 
-- No token, or the wrong one: `401` as plain text, which Nx reports as `Unauthorized`.
-- An entry is written once. A `PUT` of a hash that exists answers `409` and keeps the first one,
-  so nothing can replace a result CI already trusts.
-- Only `GET`, `HEAD` and `PUT` on `/v1/cache/<hash>`, where a hash is letters, digits, `_` and
-  `-`. Anything else is `404` or `405`, so there is no listing, no delete and no path out of the
-  folder.
-- Each entry is one file in `/volume1/docker/nx-cache/cache` on Balerion. The prune container
-  deletes a file two weeks after it was written; the next run that needs it rebuilds and stores
-  it again.
+Two workflows keep one more kind of entry here, which Nx never reads: `job-pass-<job>-<hash>`,
+written by a job as its last step once every step before it passed
+(`.github/actions/remember-pass`). The hash is made by `tooling/ci/jobKeys.ts`, from the Nx hash
+of every task the job runs (`tooling/ci/jobSuites.json` lists them per job) and from the CI
+files, so it changes when anything the job's result depends on does. The entry holds the id of
+the run that passed and the commit it named its artifacts for. A later run that makes the same
+key finds the entry (`.github/actions/job-passes`) and does none of the job's work again:
+
+- `e2e-tests.yml`, in its 🔎 Select job: an end to end job that already passed skips every
+  step and ends green in seconds.
+- `pull-request-checks.yml`, in its 🔑 keys job: a native job that already built downloads the
+  earlier run's artifacts and uploads them under the new commit's name, so main's flows find
+  them as they find any build, and builds nothing. A run started again finds its own entry,
+  and its artifacts are already in it, so it moves none.
+
+An entry is pruned two weeks after it was written like any other, so a job does its work in
+full at least that often, and an artifact outlives its entry.
 
 ## Set it up on Balerion
 
