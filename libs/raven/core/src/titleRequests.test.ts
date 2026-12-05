@@ -14,6 +14,11 @@ import {
   requestOf,
   requestStandingOf,
   requestStateOf,
+  SHOWN_STATUSES,
+  isShownStatus,
+  sentStatusOf,
+  shownStatusOf,
+  withMadeRequest,
 } from '@/titleRequests'
 
 type RequestProps = Pick<TitleRequest, 'tmdbId' | 'isMine' | 'libraryItemId'> &
@@ -147,5 +152,75 @@ describe('a title’s request', () => {
       REQUEST_STATES.spent,
     )
     expect(stateOf({})).toBe(REQUEST_STATES.open)
+  })
+})
+
+describe('a request not out yet', () => {
+  it('shows a title nothing was found for because it is not out as awaiting its release', () => {
+    expect(
+      shownStatusOf({ status: REQUEST_STATUSES.notDownloadable, isAwaitingRelease: true }),
+    ).toBe(SHOWN_STATUSES.awaitingRelease)
+    expect(shownStatusOf({ status: REQUEST_STATUSES.notDownloadable })).toBe(
+      SHOWN_STATUSES.notDownloadable,
+    )
+    expect(shownStatusOf({ status: REQUEST_STATUSES.downloading, isAwaitingRelease: true })).toBe(
+      SHOWN_STATUSES.downloading,
+    )
+  })
+
+  it('sends awaiting its release as nothing found, with the flag an older app passes over', () => {
+    const sent = sentStatusOf(SHOWN_STATUSES.awaitingRelease)
+    expect(sent).toEqual({ status: REQUEST_STATUSES.notDownloadable, isAwaitingRelease: true })
+    expect(shownStatusOf(sent)).toBe(SHOWN_STATUSES.awaitingRelease)
+    expect(sentStatusOf(SHOWN_STATUSES.downloading)).toEqual({
+      status: REQUEST_STATUSES.downloading,
+      isAwaitingRelease: false,
+    })
+    const list = {
+      ...LIST,
+      requests: [{ ...request({ tmdbId: '9', isMine: true, libraryItemId: null }), ...sent }],
+    }
+    expect(isTitleRequests(list)).toBe(true)
+  })
+
+  it('reads every shown status, and nothing else, from a stored row', () => {
+    expect(Object.values(SHOWN_STATUSES).every(isShownStatus)).toBe(true)
+    expect(isShownStatus('lost')).toBe(false)
+  })
+
+  it('stands as awaiting its release where only the arr holds a title not out yet', () => {
+    expect(
+      requestStandingOf({
+        list: LIST,
+        ask: { type: ITEM_TYPES.movie, tmdbId: '404' },
+        holding: { status: REQUEST_STATUSES.notDownloadable, isAwaitingRelease: true },
+      }),
+    ).toEqual({ status: SHOWN_STATUSES.awaitingRelease, request: null })
+  })
+})
+
+describe('a request just made', () => {
+  const made = request({ tmdbId: '50', isMine: true, libraryItemId: null })
+  const list: TitleRequests = {
+    requests: [request({ tmdbId: '1', isMine: false, libraryItemId: null })],
+    budget: { limit: 3, left: 2, nextAt: null, isUnlimited: false },
+    kinds: { movie: true, show: true },
+  }
+
+  it('heads the list and spends one of the day’s requests', () => {
+    const after = withMadeRequest({ list, made })
+    expect(after?.requests.map((each) => each.tmdbId)).toEqual(['50', '1'])
+    expect(after?.budget.left).toBe(1)
+  })
+
+  it('spends nothing of whoever has no limit, and is listed once', () => {
+    const unlimited = { ...list, budget: { ...list.budget, isUnlimited: true }, requests: [made] }
+    const after = withMadeRequest({ list: unlimited, made })
+    expect(after?.requests).toHaveLength(1)
+    expect(after?.budget.left).toBe(2)
+  })
+
+  it('leaves a list not read yet unread', () => {
+    expect(withMadeRequest({ list: undefined, made })).toBeUndefined()
   })
 })

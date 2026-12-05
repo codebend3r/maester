@@ -30,6 +30,8 @@ type FakeArrState = {
   hasFile: boolean
   // The first day out each title's record says, as the arr writes it; none when unset.
   released?: string
+  // Radarr's own reading of whether a movie is out; left out when unset, as an older Radarr does.
+  isAvailable?: boolean
   // What Radarr's calendar lists, and every series Sonarr holds.
   calendar: unknown[]
   series: unknown[]
@@ -112,7 +114,11 @@ const fakeArrs =
     if (path === '/api/v3/calendar') return json(state.calendar)
     if (method === 'GET' && path === '/api/v3/series') return json(state.series)
     if (path.startsWith('/api/v3/movie/')) {
-      return json({ hasFile: state.hasFile, inCinemas: state.released })
+      return json({
+        hasFile: state.hasFile,
+        inCinemas: state.released,
+        isAvailable: state.isAvailable,
+      })
     }
     if (path.startsWith('/api/v3/series/')) {
       return json({
@@ -229,6 +235,7 @@ describe('download requests', () => {
     const service = requests()
     expect(await service.holding({ type: ITEM_TYPES.movie, tmdbId: '2' })).toEqual({
       status: REQUEST_STATUSES.willDownload,
+      isAwaitingRelease: false,
     })
     expect(await service.holding({ type: ITEM_TYPES.movie, tmdbId: '1' })).toEqual({
       status: null,
@@ -238,23 +245,38 @@ describe('download requests', () => {
     })
     expect(await service.holding({ type: ITEM_TYPES.show, tmdbId: '11' })).toEqual({
       status: REQUEST_STATUSES.willDownload,
+      isAwaitingRelease: false,
     })
   })
 
-  it('counts no file the arr holds of a title that has not come out yet', async () => {
+  it('counts no file the arr holds of a title that has not come out yet, which waits for its day', async () => {
     state.arr.hasFile = true
     state.arr.released = '2099-11-25T00:00:00Z'
     const service = requests()
-    expect(await service.holding({ type: ITEM_TYPES.show, tmdbId: '11' })).toEqual({
-      status: REQUEST_STATUSES.notDownloadable,
-    })
-    expect(await service.holding({ type: ITEM_TYPES.movie, tmdbId: '2' })).toEqual({
-      status: REQUEST_STATUSES.notDownloadable,
-    })
+    const awaiting = { status: REQUEST_STATUSES.notDownloadable, isAwaitingRelease: true }
+    expect(await service.holding({ type: ITEM_TYPES.show, tmdbId: '11' })).toEqual(awaiting)
+    expect(await service.holding({ type: ITEM_TYPES.movie, tmdbId: '2' })).toEqual(awaiting)
     state.arr.released = new Date(time.clock.now()).toISOString()
     time.advance(STATUS_FRESH_MS)
     expect(await service.holding({ type: ITEM_TYPES.show, tmdbId: '11' })).toEqual({
       status: REQUEST_STATUSES.downloaded,
+      isAwaitingRelease: false,
+    })
+  })
+
+  it('waits for a movie Radarr says is not available yet, whatever its first day', async () => {
+    state.arr.released = '1960-01-01T00:00:00Z'
+    state.arr.isAvailable = false
+    const service = requests()
+    expect(await service.holding({ type: ITEM_TYPES.movie, tmdbId: '2' })).toEqual({
+      status: REQUEST_STATUSES.notDownloadable,
+      isAwaitingRelease: true,
+    })
+    state.arr.isAvailable = true
+    time.advance(STATUS_FRESH_MS)
+    expect(await service.holding({ type: ITEM_TYPES.movie, tmdbId: '2' })).toEqual({
+      status: REQUEST_STATUSES.notDownloadable,
+      isAwaitingRelease: false,
     })
   })
 
@@ -348,6 +370,7 @@ describe('download requests', () => {
         tmdbId: '400',
         title: 'Blade Runner 2099',
         status: REQUEST_STATUSES.downloaded,
+        isAwaitingRelease: false,
         requestedAt: '2026-01-04T00:00:00Z',
         isMine: false,
         isHeld: true,
@@ -358,6 +381,7 @@ describe('download requests', () => {
         tmdbId: '300',
         title: 'Dune: Part Three',
         status: REQUEST_STATUSES.downloading,
+        isAwaitingRelease: false,
         requestedAt: '2026-01-02T03:04:05Z',
         isMine: false,
         isHeld: true,
@@ -368,6 +392,7 @@ describe('download requests', () => {
         tmdbId: '402',
         title: 'Not Out Yet',
         status: REQUEST_STATUSES.notDownloadable,
+        isAwaitingRelease: true,
         requestedAt: '2025-10-25T04:27:41Z',
         isMine: false,
         isHeld: true,
@@ -612,6 +637,131 @@ describe('download requests', () => {
       }),
     ).rejects.toThrow('off')
     expect(state.arr.sent).toHaveLength(0)
+  })
+
+  it('answers a request for a title not out yet as waiting for its day', async () => {
+    state.arr.released = '2099-05-05T00:00:00Z'
+    const made = await requests().request({
+      account: TEST_ACCOUNTS.a,
+      isUnlimited: false,
+      ask: { type: ITEM_TYPES.movie, tmdbId: '1' },
+    })
+    expect(made).toMatchObject({
+      status: REQUEST_STATUSES.notDownloadable,
+      isAwaitingRelease: true,
+    })
+  })
+
+  it('reads the root folders once, not for every request', async () => {
+    const service = requests()
+    const ask = (tmdbId: string) =>
+      service.request({
+        account: TEST_ACCOUNTS.a,
+        isUnlimited: true,
+        ask: { type: ITEM_TYPES.movie, tmdbId },
+      })
+    await ask('1')
+    await ask('4')
+    const reads = state.arr.sent.filter((sent) => sent.url.endsWith('/rootfolder'))
+    expect(reads).toHaveLength(1)
+  })
+
+  it('reads the root folders again for a folder added since', async () => {
+    const service = requests()
+    state.arr.rootFolders = ['/Meleys/Movies/S']
+    await expect(
+      service.request({
+        account: TEST_ACCOUNTS.a,
+        isUnlimited: true,
+        ask: { type: ITEM_TYPES.movie, tmdbId: '1' },
+      }),
+    ).rejects.toThrow('/Meleys/Movies/B')
+    state.arr.rootFolders = ['/Meleys/Movies/B', '/Meleys/Movies/S']
+    await expect(
+      service.request({
+        account: TEST_ACCOUNTS.a,
+        isUnlimited: true,
+        ask: { type: ITEM_TYPES.movie, tmdbId: '1' },
+      }),
+    ).resolves.toMatchObject({ tmdbId: '1' })
+  })
+
+  it('searches again on a sweep for a request out by now that nothing was found for', async () => {
+    const service = requests()
+    await service.request({
+      account: TEST_ACCOUNTS.a,
+      isUnlimited: false,
+      ask: { type: ITEM_TYPES.movie, tmdbId: '1' },
+    })
+    state.arr.commandStatus = 'completed'
+    time.advance(STATUS_FRESH_MS)
+    await service.list({ account: TEST_ACCOUNTS.a, isUnlimited: false })
+    const searches = () => state.arr.sent.filter((sent) => sent.url.endsWith('/command')).length
+    expect(searches()).toBe(1)
+    await service.sweep()
+    expect(searches()).toBe(2)
+    const listed = await service.list({ account: TEST_ACCOUNTS.a, isUnlimited: false })
+    expect(listed.requests[0]?.status).toBe(REQUEST_STATUSES.searching)
+  })
+
+  it('leaves a request not out yet, or on its way, unsearched on a sweep', async () => {
+    const service = requests()
+    state.arr.released = '2099-05-05T00:00:00Z'
+    await service.request({
+      account: TEST_ACCOUNTS.a,
+      isUnlimited: false,
+      ask: { type: ITEM_TYPES.movie, tmdbId: '1' },
+    })
+    state.arr.released = undefined
+    state.arr.queue = [{ status: 'downloading' }]
+    await service.request({
+      account: TEST_ACCOUNTS.a,
+      isUnlimited: false,
+      ask: { type: ITEM_TYPES.movie, tmdbId: '4' },
+    })
+    state.arr.released = '2099-05-05T00:00:00Z'
+    state.arr.queue = []
+    const searches = () => state.arr.sent.filter((sent) => sent.url.endsWith('/command')).length
+    const before = searches()
+    await service.sweep()
+    expect(searches()).toBe(before)
+  })
+
+  it('searches on a sweep once a title waiting for its day is out', async () => {
+    const service = requests()
+    state.arr.released = '2099-05-05T00:00:00Z'
+    await service.request({
+      account: TEST_ACCOUNTS.a,
+      isUnlimited: false,
+      ask: { type: ITEM_TYPES.movie, tmdbId: '1' },
+    })
+    const searches = () => state.arr.sent.filter((sent) => sent.url.endsWith('/command')).length
+    expect(searches()).toBe(1)
+    state.arr.released = '1960-01-01T00:00:00Z'
+    state.arr.commandStatus = 'completed'
+    await service.sweep()
+    expect(searches()).toBe(2)
+  })
+
+  it('keeps sweeping the other requests when one fails', async () => {
+    const service = requests()
+    await service.request({
+      account: TEST_ACCOUNTS.a,
+      isUnlimited: true,
+      ask: { type: ITEM_TYPES.show, tmdbId: '10' },
+    })
+    await service.request({
+      account: TEST_ACCOUNTS.a,
+      isUnlimited: true,
+      ask: { type: ITEM_TYPES.movie, tmdbId: '1' },
+    })
+    state.arr.commandStatus = 'completed'
+    state.arr.failing = ['/api/v3/series/500']
+    const before = state.arr.sent.filter((sent) => sent.url.endsWith('/command')).length
+    await service.sweep()
+    const after = state.arr.sent.filter((sent) => sent.url.endsWith('/command'))
+    expect(after).toHaveLength(before + 1)
+    expect(after.at(-1)?.url).toBe(`${RADARR}/api/v3/command`)
   })
 
   it('never sends the key anywhere but the header', async () => {

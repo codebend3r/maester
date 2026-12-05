@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import {
   CREDIT_JOBS,
   ITEM_TYPES,
@@ -8,6 +8,7 @@ import {
   type Account,
   type MemberRequest,
   type TitleHolding,
+  type TitleRequest,
   type TitleRequests,
   UPCOMING_KINDS,
   type UpcomingDetails,
@@ -18,6 +19,7 @@ import { COMING_SOON_COPY } from '@/pages/ComingSoonPage/copy'
 import { api } from '@/lib/api'
 import { APP_PATHS } from '@/lib/appPaths'
 import { UpcomingTitlePage } from '@/pages/ComingSoonPage/UpcomingTitlePage'
+import { held } from '@/test/held'
 import { renderWithProviders } from '@/test/render'
 
 const getUpcomingDetails = spyOn(api, 'getUpcomingDetails')
@@ -202,6 +204,51 @@ describe('UpcomingTitlePage', () => {
     expect(requestDownload).toHaveBeenCalledWith({ type: ITEM_TYPES.movie, tmdbId: '1' })
     expect(screen.queryByRole('button', { name: 'Request download' })).toBeNull()
     expect(screen.getByText(`Requested by you on ${REQUESTED_DAY}.`)).toBeInTheDocument()
+  })
+
+  it('turns the button into a spinner at once, and sends one request however often it is pressed', async () => {
+    open({ requests: NO_REQUESTS })
+    const answer = held<TitleRequest>()
+    requestDownload.mockImplementation(() => answer.promise)
+    const button = await screen.findByRole('button', { name: 'Request download' })
+    fireEvent.click(button)
+    const busy = await screen.findByRole('button', { name: 'Requesting' })
+    expect(busy).toHaveAttribute('aria-busy', 'true')
+    expect(busy).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(busy)
+    fireEvent.click(busy)
+    expect(requestDownload).toHaveBeenCalledTimes(1)
+    const made: TitleRequest = {
+      type: ITEM_TYPES.movie,
+      tmdbId: '1',
+      title: DUNE.title,
+      status: REQUEST_STATUSES.notDownloadable,
+      isAwaitingRelease: true,
+      requestedAt: '2026-11-12T10:00:00.000Z',
+      isMine: true,
+      libraryItemId: null,
+    }
+    listRequests.mockImplementation(async () => ({ ...NO_REQUESTS, requests: [made] }))
+    await act(async () => answer.answer(made))
+    expect(await screen.findByRole('status')).toHaveTextContent('Downloads on release')
+    expect(screen.queryByRole('button', { name: 'Request download' })).toBeNull()
+  })
+
+  it('says a title not out yet downloads on its release, and is checked on every few hours', async () => {
+    open({
+      requests: {
+        ...NO_REQUESTS,
+        requests: [
+          {
+            ...withRequest({ status: REQUEST_STATUSES.notDownloadable, isMine: true }).requests[0]!,
+            isAwaitingRelease: true,
+          },
+        ],
+      },
+    })
+    expect(await screen.findByRole('status')).toHaveTextContent('Downloads on release')
+    expect(await screen.findByText(/every 3 hours/)).toBeInTheDocument()
+    expect(await screen.findByText(`Requested by you on ${REQUESTED_DAY}.`)).toBeInTheDocument()
   })
 
   it("shows someone else's request where it stands, with no button", async () => {

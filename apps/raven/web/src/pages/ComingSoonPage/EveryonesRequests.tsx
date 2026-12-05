@@ -1,6 +1,6 @@
 import { REQUESTS_STATES, type RequestsState, requestsStateOf } from '@raven/core'
 import type { MemberRequest } from '@raven/core'
-import { requestKeyOf } from '@raven/core'
+import { requestKeyOf, shownStatusOf } from '@raven/core'
 import { type UseQueryResult, useQuery } from '@tanstack/react-query'
 import type { ComponentType } from 'react'
 import { Link } from 'react-router-dom'
@@ -60,7 +60,7 @@ const RequestRow = ({ request, nameOf }: RequestRowProps) => {
         </Link>
       </th>
       <td>
-        <RequestStatusPill status={request.status} />
+        <RequestStatusPill status={shownStatusOf(request)} />
       </td>
       <td className={styles.by}>{requesterOf({ request, nameOf })}</td>
       <td className={styles.when}>

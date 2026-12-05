@@ -11,6 +11,7 @@ import {
   myRequestsOf,
   requestKeyOf,
   requestsStateOf,
+  shownStatusOf,
 } from '@raven/core'
 import {
   AUTOPLAY_COUNTDOWN_SECONDS,
@@ -269,7 +270,7 @@ const RequestsListed = ({ mine }: RequestsViewProps) =>
     <SettingsFact
       key={requestKeyOf(request)}
       label={request.title}
-      value={COMING_SOON_COPY.statuses[request.status].label}
+      value={COMING_SOON_COPY.statuses[shownStatusOf(request)].label}
     />
   ))
 

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { Icon } from '@raven/native'
+import { ActionGlyph } from '@/layouts/ActionGlyph'
 import { BUTTON_TONES } from '@raven/native/headless'
 
 import { HomeScrollView } from '@/layouts/ScrollHome.touch'
@@ -122,7 +122,7 @@ const ActionButton = ({ action }: ActionButtonProps) => {
     <Pressable
       accessibilityLabel={action.label}
       accessibilityRole={look.role}
-      accessibilityState={look.state}
+      accessibilityState={{ ...look.state, busy: !!action.isBusy }}
       onPress={action.onPress}
       style={({ pressed }) => [
         styles.action,
@@ -132,7 +132,7 @@ const ActionButton = ({ action }: ActionButtonProps) => {
         pressed && styles.pressed,
       ]}
     >
-      <Icon colour={colour} name={look.icon} size={SIZES.textLg} />
+      <ActionGlyph colour={colour} isBusy={!!action.isBusy} name={look.icon} size={SIZES.textLg} />
       {look.text !== null && (
         <Text style={[styles.actionLabel, toneStyles[look.tone].label]}>{look.text}</Text>
       )}

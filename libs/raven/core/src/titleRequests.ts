@@ -7,6 +7,7 @@ import {
   type TitleRequests,
   requestKeyOf,
 } from '@/contract/requests'
+import { oneOf } from '@/schema'
 
 // A request a scan has added to a library, which its card opens there.
 export type LibraryRequest = TitleRequest & { libraryItemId: number }
@@ -74,8 +75,34 @@ type RequestOfProps = { list: TitleRequests | undefined; ask: TitleRequestAsk }
 export const requestOf = ({ list, ask }: RequestOfProps): TitleRequest | null =>
   list?.requests.find((request) => requestKeyOf(request) === requestKeyOf(ask)) ?? null
 
+/**
+ * Where a request stands as an app shows it: the server's status, or
+ * `awaitingRelease` for a `notDownloadable` title that is not out yet.
+ */
+export const SHOWN_STATUSES = {
+  ...REQUEST_STATUSES,
+  awaitingRelease: 'awaitingRelease',
+} as const
+
+export type ShownStatus = (typeof SHOWN_STATUSES)[keyof typeof SHOWN_STATUSES]
+
+export const isShownStatus = oneOf(Object.values(SHOWN_STATUSES))
+
+// What a shown status is sent as: `awaitingRelease` goes out as `notDownloadable` with its flag, which an older app reads.
+export const sentStatusOf = (shown: ShownStatus): ShownStatusOfProps =>
+  shown === SHOWN_STATUSES.awaitingRelease
+    ? { status: REQUEST_STATUSES.notDownloadable, isAwaitingRelease: true }
+    : { status: shown, isAwaitingRelease: false }
+
+type ShownStatusOfProps = { status: RequestStatus; isAwaitingRelease?: boolean }
+
+export const shownStatusOf = ({ status, isAwaitingRelease }: ShownStatusOfProps): ShownStatus =>
+  status === REQUEST_STATUSES.notDownloadable && !!isAwaitingRelease
+    ? SHOWN_STATUSES.awaitingRelease
+    : status
+
 // Where a requested title stands, and raven's request for it: null while only its arr holds it.
-export type RequestStanding = { status: RequestStatus; request: TitleRequest | null }
+export type RequestStanding = { status: ShownStatus; request: TitleRequest | null }
 
 type RequestStandingOfProps = RequestOfProps & { holding: TitleHolding | undefined }
 
@@ -86,9 +113,13 @@ export const requestStandingOf = ({
   holding,
 }: RequestStandingOfProps): RequestStanding | null => {
   const request = requestOf({ list, ask })
-  if (request !== null) return { status: request.status, request }
+  if (request !== null) return { status: shownStatusOf(request), request }
   const held = holding?.status ?? null
-  return held === null ? null : { status: held, request: null }
+  if (held === null) return null
+  return {
+    status: shownStatusOf({ status: held, isAwaitingRelease: holding?.isAwaitingRelease ?? false }),
+    request: null,
+  }
 }
 
 // What a title's request control shows: nothing yet, requests off, where the title stands, the budget spent, or the button.
@@ -120,4 +151,23 @@ export const requestStateOf = ({
   if (!list.kinds[ask.type]) return REQUEST_STATES.off
   if (list.budget.left === 0) return REQUEST_STATES.spent
   return REQUEST_STATES.open
+}
+
+type WithMadeRequestProps = { list: TitleRequests | undefined; made: TitleRequest }
+
+/**
+ * The list with a request just made at its head and one fewer left today
+ * (none taken from whoever has no limit), so a page shows where the title
+ * stands the moment the server takes it, before the list is read again.
+ */
+export const withMadeRequest = ({
+  list,
+  made,
+}: WithMadeRequestProps): TitleRequests | undefined => {
+  if (list === undefined) return list
+  const others = list.requests.filter((request) => requestKeyOf(request) !== requestKeyOf(made))
+  const budget = list.budget.isUnlimited
+    ? list.budget
+    : { ...list.budget, left: Math.max(0, list.budget.left - 1) }
+  return { ...list, requests: [made, ...others], budget }
 }

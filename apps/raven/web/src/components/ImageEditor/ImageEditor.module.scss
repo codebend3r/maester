@@ -83,13 +83,14 @@
   gap: var(--space-2);
 }
 
+// A fifth larger than the cards they once matched: 7rem posters, 14rem backdrops and logos.
 .posters {
-  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr));
 }
 
 .backdrops,
 .logos {
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(16.8rem, 1fr));
 }
 
 .option {
@@ -97,7 +98,7 @@
   gap: var(--space-1);
   width: 100%;
   padding: var(--space-1);
-  border: 2px solid var(--color-line-faint);
+  border: 2px solid transparent;
   border-radius: var(--radius-lg);
   background: var(--color-deep);
   color: var(--color-bark);
@@ -111,20 +112,23 @@
     object-fit: cover;
   }
 
-  &:hover:not(:disabled) {
-    border-color: var(--color-line-strong);
-  }
-
   &:focus-visible {
     outline: var(--focus-ring);
     outline-offset: 2px;
   }
 
-  // The one shown now, chosen as a choice is everywhere: bark around it.
+  /*
+   * The one shown now, in grey tones, with a rounded line around the picture
+   * itself two pixels off it, so it reads as taken rather than offered.
+   */
   &[aria-pressed='true'] {
-    border-color: var(--color-bark);
-    background: var(--color-moss);
     cursor: default;
+
+    img {
+      outline: 2px solid var(--color-bark);
+      outline-offset: 2px;
+      filter: grayscale(1);
+    }
   }
 
   &:disabled:not([aria-pressed='true']) {
@@ -158,10 +162,11 @@
 }
 
 /*
- * Pointed at, a picture grows to twice its size over its neighbours, from the
- * side the grid sets (`zoomOriginOf`), so it stays inside the grid. A touch
- * screen has no pointing, so its pictures stay put. The raised layer drops
- * only once the shrink ends, or the picture would shrink under the others.
+ * Pointed at, a picture grows a tenth over its neighbours, from the side the
+ * grid sets (`zoomOriginOf`), so it stays inside the grid, and its border
+ * comes in. A touch screen has no pointing, so its pictures stay put. The
+ * raised layer drops only once the shrink ends, or the picture would shrink
+ * under the others.
  */
 .zoomable {
   position: relative;
@@ -205,7 +210,8 @@
     z-index: 1;
 
     .option {
-      scale: 2;
+      border-color: var(--color-bark);
+      scale: 1.1;
     }
 
     .option::after {
@@ -221,6 +227,12 @@
       background-color 150ms ease;
   }
 
+  .option img {
+    transition:
+      filter 220ms var(--ease-out),
+      outline-color 220ms var(--ease-out);
+  }
+
   @media (hover: hover) {
     .zoomable {
       transition: z-index 0s linear 220ms;
@@ -233,7 +245,7 @@
     .option {
       transition:
         scale 220ms var(--ease-out),
-        border-color 150ms ease,
+        border-color 220ms var(--ease-out),
         background-color 150ms ease;
     }
 

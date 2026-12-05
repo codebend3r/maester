@@ -6,6 +6,7 @@ import {
   myRequestsOf,
   requestKeyOf,
   requestsStateOf,
+  shownStatusOf,
 } from '@raven/core'
 import { type UseQueryResult, useQuery } from '@tanstack/react-query'
 import { type ComponentType, useId } from 'react'
@@ -70,7 +71,7 @@ const RequestRow = ({ request }: RequestRowProps) => (
       </time>
     </td>
     <td>
-      <RequestStatusPill status={request.status} className={styles.status} />
+      <RequestStatusPill status={shownStatusOf(request)} className={styles.status} />
     </td>
   </tr>
 )

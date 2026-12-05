@@ -163,6 +163,18 @@
   font-size: var(--font-size-xs);
 }
 
+// The button to ask for a title, and why the last ask failed under it.
+.request {
+  display: inline-grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+.requestFailed {
+  color: var(--color-amber);
+  font-size: var(--font-size-xs);
+}
+
 @container (max-width: 48rem) {
   .roomy {
     display: none;

@@ -6,13 +6,14 @@ import {
   type TitleRequestAsk,
   type TitleRequests,
   isMatchItemType,
-  isRequestStatus,
+  isShownStatus,
   ITEM_TYPES,
   type MatchItemType,
-  REQUEST_STATUSES,
   type RequestBudget,
-  type RequestStatus,
   requestKeyOf,
+  sentStatusOf,
+  SHOWN_STATUSES,
+  type ShownStatus,
 } from '@raven/core'
 import { CLOCK, type Clock, utcDayOf } from '@/clock'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
@@ -38,6 +39,19 @@ export const STATUS_FRESH_MS = 30_000
 
 // How long the titles an arr holds are kept before the arr is asked for them all again.
 export const HOLDINGS_FRESH_MS = 5 * 60 * 1000
+
+// How often the requests nothing could be found for are read again, and searched for once they are out.
+export const SWEEP_MS = 3 * 60 * 60 * 1000
+
+/**
+ * The statuses a sweep reads again: a search last seen running, which may
+ * since have found nothing, nothing found yet, or not out yet.
+ */
+const SWEPT_STATUSES: ReadonlySet<ShownStatus> = new Set([
+  SHOWN_STATUSES.searching,
+  SHOWN_STATUSES.notDownloadable,
+  SHOWN_STATUSES.awaitingRelease,
+])
 
 // How many titles' reads of an arr are kept before the oldest go.
 const HELD_READS = 10_000
@@ -73,14 +87,18 @@ type RequestRow = {
   library_item_id: number | null
 }
 
-// A row whose type and status the contract's guards have read.
+/**
+ * A row whose type and status the contract's guards have read. The status
+ * column keeps the shown status, `awaitingRelease` included, which goes out
+ * as `notDownloadable` with its flag.
+ */
 type KeptRequest = Omit<RequestRow, 'type' | 'status'> & {
   type: MatchItemType
-  status: RequestStatus
+  status: ShownStatus
 }
 
 const keptOf = (row: RequestRow): KeptRequest | null =>
-  isMatchItemType(row.type) && isRequestStatus(row.status)
+  isMatchItemType(row.type) && isShownStatus(row.status)
     ? { ...row, type: row.type, status: row.status }
     : null
 
@@ -103,7 +121,11 @@ type FinishProps = { ask: TitleRequestAsk; title: string; arrId: number; command
 
 type ReadStatusProps = { row: KeptRequest; arrId: number }
 
-type KeepStatusProps = { row: KeptRequest; status: RequestStatus }
+type KeepStatusProps = { row: KeptRequest; status: ShownStatus }
+
+type RecheckProps = { row: KeptRequest; arrId: number }
+
+type SearchedParams = TitleKeyParams & { commandId: number; status: string }
 
 type AddToProps = { type: MatchItemType; found: ArrTitle }
 
@@ -129,7 +151,7 @@ const viewOf = ({ row, account }: ViewOfProps): TitleRequest => ({
   type: row.type,
   tmdbId: row.tmdb_id,
   title: row.title,
-  status: row.status,
+  ...sentStatusOf(row.status),
   requestedAt: row.requested_at,
   isMine: row.account_id === account,
   isHeld: false,
@@ -162,6 +184,13 @@ export class DownloadRequests {
   private readonly holdingReads: FreshReads<TitleHolding>
   // Each arr's held titles still to come, at most once every `HOLDINGS_FRESH_MS`.
   private readonly holdingLists: FreshReads<ArrHolding[]>
+  /**
+   * Each arr's root folders, as last read. Radarr works out every folder's
+   * free space to answer, which on a busy NAS outlasts the call's timeout,
+   * so a request reads them only when none are kept or its folder is
+   * missing, and each sweep reads them again.
+   */
+  private readonly rootFolders = new Map<MatchItemType, string[]>()
 
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
@@ -289,7 +318,7 @@ export class DownloadRequests {
       type,
       tmdbId: holding.tmdbId,
       title: holding.title,
-      status: statusOf({ progress: holding.progress, isSearching: false }),
+      ...sentStatusOf(statusOf({ progress: holding.progress, isSearching: false })),
       requestedAt: holding.addedAt,
       isMine: false,
       isHeld: true,
@@ -320,7 +349,7 @@ export class DownloadRequests {
       .run({ type: row.type, tmdbId: row.tmdb_id, status })
   }
 
-  private async readStatus({ row, arrId }: ReadStatusProps): Promise<RequestStatus> {
+  private async readStatus({ row, arrId }: ReadStatusProps): Promise<ShownStatus> {
     const [progress, isSearching] = await Promise.all([
       this.arrs.progress({ type: row.type, arrId, today: this.today() }),
       row.command_id === null
@@ -340,7 +369,7 @@ export class DownloadRequests {
     const arrId = await this.arrs.heldId(ask)
     if (arrId === null) return NOT_HELD
     const progress = await this.arrs.progress({ type: ask.type, arrId, today: this.today() })
-    return { status: statusOf({ progress, isSearching: false }) }
+    return sentStatusOf(statusOf({ progress, isSearching: false }))
   }
 
   /**
@@ -373,9 +402,87 @@ export class DownloadRequests {
       this.release(ask)
       throw error
     }
-    const row = this.rows().find((kept) => kept.type === ask.type && kept.tmdb_id === ask.tmdbId)
-    if (row === undefined) throw new Error('A request vanished as it was made')
-    return viewOf({ row, account })
+    const made = this.rowOf(ask)
+    if (made === null) throw new Error('A request vanished as it was made')
+    await this.settleFirst(made)
+    return viewOf({ row: this.rowOf(ask) ?? made, account })
+  }
+
+  private rowOf(ask: TitleRequestAsk): KeptRequest | null {
+    return this.rows().find((kept) => kept.type === ask.type && kept.tmdb_id === ask.tmdbId) ?? null
+  }
+
+  /**
+   * Reads a new request's status once, so the answer already says a title
+   * not out yet waits for its day; an arr that fails leaves it searching.
+   */
+  private async settleFirst(row: KeptRequest): Promise<void> {
+    if (row.arr_id === null) return
+    const arrId = row.arr_id
+    await this.readStatus({ row, arrId })
+      .then((status) => this.keepStatus({ row, status }))
+      .catch((error: unknown) => {
+        this.log.warn(`Left a new request searching: ${errorMessage(error)}`)
+      })
+  }
+
+  // The arr's root folders, kept since the last read, else read now.
+  private async rootFoldersOf(type: MatchItemType): Promise<string[]> {
+    return this.rootFolders.get(type) ?? this.readRootFolders(type)
+  }
+
+  private async readRootFolders(type: MatchItemType): Promise<string[]> {
+    const folders = await this.arrs.rootFolders(type)
+    this.rootFolders.set(type, folders)
+    return folders
+  }
+
+  /**
+   * Every few hours: reads each arr's root folders again, then each request
+   * nothing was found for, one at a time so a struggling arr is asked little
+   * at once. One out by now that nothing is downloading is searched for
+   * again, so a title not out when it was asked for downloads once it is.
+   */
+  async sweep(): Promise<void> {
+    const types = [ITEM_TYPES.movie, ITEM_TYPES.show].filter((type) => this.arrs.isOn(type))
+    await Promise.all(
+      types.map((type) =>
+        this.readRootFolders(type).catch((error: unknown) => {
+          this.log.warn(`Kept the ${type} downloader's root folders: ${errorMessage(error)}`)
+        }),
+      ),
+    )
+    const due = this.rows().filter(
+      (row) => row.arr_id !== null && this.arrs.isOn(row.type) && SWEPT_STATUSES.has(row.status),
+    )
+    await due.reduce<Promise<void>>(
+      (previous, row) =>
+        previous.then(() =>
+          row.arr_id === null
+            ? undefined
+            : this.recheck({ row, arrId: row.arr_id }).catch((error: unknown) => {
+                this.log.warn(`Could not check on a request: ${errorMessage(error)}`)
+              }),
+        ),
+      Promise.resolve(),
+    )
+  }
+
+  // Reads the request's status anew, and searches for it again when it is out and nothing is on its way.
+  private async recheck({ row, arrId }: RecheckProps): Promise<void> {
+    const key = requestKeyOf({ type: row.type, tmdbId: row.tmdb_id })
+    const status = await this.readStatus({ row, arrId })
+    this.keepStatus({ row, status })
+    this.statusReads.mark({ key, answer: undefined })
+    if (status !== SHOWN_STATUSES.notDownloadable) return
+    const commandId = await this.arrs.search({ type: row.type, arrId })
+    this.db
+      .prepare<SearchedParams>(
+        `UPDATE download_requests SET command_id = @commandId, status = @status
+          WHERE type = @type AND tmdb_id = @tmdbId`,
+      )
+      .run({ type: row.type, tmdbId: row.tmdb_id, commandId, status: SHOWN_STATUSES.searching })
+    this.statusReads.mark({ key, answer: undefined })
   }
 
   // Adds the title under its letter folder, through a profile that allows `REQUEST_RESOLUTION` and nothing else; answers the arr's id.
@@ -385,7 +492,9 @@ export class DownloadRequests {
       base: this.config.requests.folders[type],
       title: found.title,
     })
-    const folders = await this.arrs.rootFolders(type)
+    const kept = await this.rootFoldersOf(type)
+    // A folder added since the last read is looked for once more before the request is refused.
+    const folders = kept.includes(rootFolder) ? kept : await this.readRootFolders(type)
     if (!folders.includes(rootFolder)) {
       throw new ArrError({
         kind: ARR_ERROR_KINDS.failed,
@@ -441,7 +550,7 @@ export class DownloadRequests {
           tmdbId: ask.tmdbId,
           account,
           at: new Date(now).toISOString(),
-          status: REQUEST_STATUSES.searching,
+          status: SHOWN_STATUSES.searching,
         })
     })()
   }

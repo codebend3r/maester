@@ -19,7 +19,12 @@
   }
 }
 
-// Full screen: the whole window, edge to edge, with no frame.
+// A tenth wider than its own width, for the pictures an editor lays out.
+.wide {
+  width: min(66rem, calc(100vw - 2 * var(--space-3)));
+}
+
+// Full screen: the whole window, edge to edge, with no frame; it comes after `.wide`, so it wins.
 .full {
   width: 100%;
   height: 100%;

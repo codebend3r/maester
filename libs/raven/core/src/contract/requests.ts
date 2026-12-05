@@ -77,6 +77,13 @@ export const isTitleRequest = object({
    * added, so its whole list stays readable as pending.
    */
   libraryItemId: optional(nullable(isNumber)),
+  /**
+   * True while nothing is found because the title is not out yet: the
+   * server searches again once it is. A flag beside `notDownloadable`
+   * rather than a status of its own, so an app built before it still reads
+   * the list. An older server leaves it out.
+   */
+  isAwaitingRelease: optional(isBoolean),
 })
 
 export type TitleRequest = Infer<typeof isTitleRequest>
@@ -131,6 +138,8 @@ export type TitleRequests = Infer<typeof isTitleRequests>
  */
 export const isTitleHolding = object({
   status: nullable(isRequestStatus),
+  // As a request's: the title is not out yet. An older server leaves it out.
+  isAwaitingRelease: optional(isBoolean),
 })
 
 export type TitleHolding = Infer<typeof isTitleHolding>

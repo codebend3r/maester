@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { MatchItemType } from '@raven/core'
 import { ImageEditor } from '@/components/ImageEditor/ImageEditor'
-import { Modal } from '@/components/Modal/Modal'
+import { MODAL_WIDTHS, Modal } from '@/components/Modal/Modal'
 import { itemQuery, librariesQuery } from '@/lib/queries'
 import { IMAGE_EDITOR_COPY } from '@/components/ImageEditor/copy'
 import styles from '@/components/ImageEditor/ImageEditor.module.scss'
@@ -29,7 +29,7 @@ export const ImageEditorDialog = ({
   const libraries = useQuery(librariesQuery)
 
   return (
-    <Modal title={COMMON_COPY.editImages} onClose={onClose}>
+    <Modal title={COMMON_COPY.editImages} onClose={onClose} width={MODAL_WIDTHS.wide}>
       {details.data && (
         <ImageEditor
           details={details.data}

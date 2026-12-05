@@ -2,6 +2,7 @@ import { type ReactNode, useId, useState } from 'react'
 import { BUTTON_TONES, Button, type IconName } from '@raven/ui'
 import { MODAL_COPY } from '@/components/Modal/copy'
 import styles from '@/components/Modal/Modal.module.scss'
+import { classNames } from '@raven/ui'
 import { COMMON_COPY } from '@/lib/copy'
 import { useModal } from '@/lib/useModal'
 
@@ -9,6 +10,16 @@ import { useModal } from '@/lib/useModal'
 const MODAL_SIZES = { framed: 'framed', full: 'full' } as const
 
 type ModalSize = (typeof MODAL_SIZES)[keyof typeof MODAL_SIZES]
+
+// How wide a framed modal is: its own width, or a tenth more for an editor that lays out pictures.
+export const MODAL_WIDTHS = { regular: 'regular', wide: 'wide' } as const
+
+type ModalWidth = (typeof MODAL_WIDTHS)[keyof typeof MODAL_WIDTHS]
+
+const WIDTH_CLASSES = {
+  [MODAL_WIDTHS.regular]: '',
+  [MODAL_WIDTHS.wide]: styles.wide,
+} as const satisfies Record<ModalWidth, string>
 
 type SizeLook = {
   className: string
@@ -43,6 +54,8 @@ type ModalProps = {
   // Heard on every way out: the X, Escape, or the dialog closing itself.
   onClose: () => void
   children: ReactNode
+  // Its framed width; full screen fills the window whatever it is.
+  width?: ModalWidth
 }
 
 /**
@@ -51,7 +64,7 @@ type ModalProps = {
  * it mounts and makes the page behind it inert, so only one is ever open:
  * the page's other buttons cannot be pressed until it closes.
  */
-export const Modal = ({ title, onClose, children }: ModalProps) => {
+export const Modal = ({ title, onClose, children, width = MODAL_WIDTHS.regular }: ModalProps) => {
   const headingId = useId()
   const { dialog, close, keepKeys } = useModal()
   const [size, setSize] = useState<ModalSize>(MODAL_SIZES.framed)
@@ -60,7 +73,7 @@ export const Modal = ({ title, onClose, children }: ModalProps) => {
   return (
     <dialog
       ref={dialog}
-      className={look.className}
+      className={classNames([look.className, WIDTH_CLASSES[width]])}
       aria-labelledby={headingId}
       onClose={onClose}
       onKeyDown={keepKeys}

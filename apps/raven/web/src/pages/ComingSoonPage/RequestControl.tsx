@@ -8,14 +8,14 @@ import {
   requestStateOf,
 } from '@raven/core'
 import { BUTTON_TONES, Button, Icon } from '@raven/ui'
-import { queryKeys } from '@raven/ui/headless'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { type ComponentType, useId } from 'react'
-import { api } from '@/lib/api'
+import { RequestButton } from '@/components/RequestButton/RequestButton'
 import { requestHoldingQuery, requestsQuery } from '@/lib/queries'
 import styles from '@/pages/ComingSoonPage/RequestControl.module.scss'
 import { REQUEST_COPY, REQUEST_STATUS_COPY } from '@/pages/ComingSoonPage/requestCopy'
 import { useRequester } from '@/pages/ComingSoonPage/useRequester'
+import { useRequestDownload } from '@/lib/useRequestDownload'
 
 const requestedDay = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 
@@ -93,27 +93,20 @@ const Spent = ({ list }: RequestViewProps) => (
 )
 
 const Open = ({ ask, list }: RequestViewProps) => {
-  const queryClient = useQueryClient()
-  const request = useMutation({
-    mutationFn: () => api.requestDownload(ask),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.requests }),
-  })
+  const download = useRequestDownload(ask)
   return (
     <>
-      <Button
-        tone={BUTTON_TONES.primary}
+      <RequestButton
+        download={download}
         size="large"
-        icon="download"
-        disabled={request.isPending}
-        onClick={() => request.mutate()}
-      >
-        {request.isPending ? REQUEST_COPY.requesting : REQUEST_COPY.request}
-      </Button>
+        label={REQUEST_COPY.request}
+        busyLabel={REQUEST_COPY.requesting}
+      />
       {list !== undefined && <p className={styles.note}>{REQUEST_COPY.left(list.budget)}</p>}
       <p className={styles.note}>{REQUEST_COPY.explain}</p>
-      {request.isError && (
+      {download.error !== null && (
         <p className={styles.error} role="alert">
-          {REQUEST_COPY.failed} {request.error.message}
+          {REQUEST_COPY.failed} {download.error.message}
         </p>
       )}
     </>

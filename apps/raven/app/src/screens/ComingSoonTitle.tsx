@@ -2,9 +2,11 @@ import {
   REQUEST_STATES,
   type RequestState,
   type TitleRequestAsk,
+  type TitleRequests,
   type UpcomingDetails,
   isTitleRequestAsk,
   requestKeyOf,
+  withMadeRequest,
 } from '@raven/core'
 import { KeyedView, type ViewOf, type ViewsOf, queryKeys } from '@raven/ui/headless'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -38,6 +40,7 @@ const openAction = ({ isAsking, onRequest }: RequestActionOfProps): ItemAction =
   label: isAsking ? COMING_SOON_COPY.request.requesting : COMING_SOON_COPY.request.request,
   text: isAsking ? COMING_SOON_COPY.request.requesting : COMING_SOON_COPY.request.request,
   onPress: isAsking ? nothing : onRequest,
+  isBusy: isAsking,
 })
 
 type GreyedActionProps = { isRequested: boolean }
@@ -92,6 +95,11 @@ const UpcomingTitle = ({ session, ask, details, pictures, onBack }: UpcomingTitl
   const members = useQuery(queries.membersQuery(ownerId))
   const request = useMutation({
     mutationFn: () => api.requestDownload(ask),
+    // The request goes into the list at once, so the page says where it stands before it is read again.
+    onSuccess: (made) =>
+      queryClient.setQueryData<TitleRequests>(queryKeys.requests, (cached) =>
+        withMadeRequest({ list: cached, made }),
+      ),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.requests }),
   })
   const control = requestControlOf({

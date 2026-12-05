@@ -53,6 +53,11 @@ export const PERSON_COPY = {
   titleOnRaven: (title: string) => `${title} on raven`,
   onRaven: 'On raven',
   notOnRaven: 'Not on raven',
+  // A title raven does not hold, asked for from its row.
+  request: 'Request',
+  requesting: 'Requesting',
+  requestTitle: (title: string) => `Request ${title}`,
+  requestFailed: 'Request failed',
   role: 'Role',
   department: 'Department',
   searchTitles: 'Search titles',

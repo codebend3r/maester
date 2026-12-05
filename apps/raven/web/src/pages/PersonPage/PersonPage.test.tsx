@@ -5,6 +5,9 @@ import {
   type FilmographyCredit,
   type FilmographyEntry,
   type PersonDetails,
+  REQUEST_STATUSES,
+  type TitleRequest,
+  type TitleRequests,
   type PersonProfile,
 } from '@raven/core'
 import { Route, Routes, useLocation } from 'react-router-dom'
@@ -220,9 +223,13 @@ describe('lifeLine', () => {
 
 describe('PersonPage', () => {
   const spy = spyOn(api, 'getPerson')
+  const listRequests = spyOn(api, 'listRequests')
+  const requestDownload = spyOn(api, 'requestDownload')
   afterEach(() => {
     cleanup()
     spy.mockReset()
+    listRequests.mockReset()
+    requestDownload.mockReset()
     setSystemTime()
   })
 
@@ -353,6 +360,81 @@ describe('PersonPage', () => {
       expect(within(severance).getByText('Directing · Producing')).toBeInTheDocument()
       expect(within(severance).getByText('TV')).toBeInTheDocument()
       expect(within(rowOf('The Matrix')).getByText('Movie')).toBeInTheDocument()
+    })
+
+    it('requests a title raven does not hold from its row, a spinner standing in while it goes', async () => {
+      const list: TitleRequests = {
+        requests: [],
+        budget: { limit: 10, left: 10, nextAt: null, isUnlimited: false },
+        kinds: { movie: true, show: true },
+      }
+      listRequests.mockImplementation(async () => list)
+      const answer = held<TitleRequest>()
+      requestDownload.mockImplementation(() => answer.promise)
+      spy.mockImplementation(async () => person({ filmography: ready(ENTRIES) }))
+      renderPerson()
+      await screen.findByRole('table', { name: 'Filmography' })
+      const button = await within(rowOf('Severance')).findByRole('button', {
+        name: 'Request Severance',
+      })
+      expect(within(rowOf('The Matrix')).queryByRole('button', { name: /Request/ })).toBeNull()
+      fireEvent.click(button)
+      const busy = await within(rowOf('Severance')).findByRole('button', { name: 'Requesting' })
+      fireEvent.click(busy)
+      expect(requestDownload).toHaveBeenCalledTimes(1)
+      expect(requestDownload).toHaveBeenCalledWith({ type: 'show', tmdbId: '95396' })
+      const made: TitleRequest = {
+        type: 'show',
+        tmdbId: '95396',
+        title: 'Severance',
+        status: REQUEST_STATUSES.downloading,
+        requestedAt: '2026-11-12T10:00:00.000Z',
+        isMine: true,
+        libraryItemId: null,
+      }
+      listRequests.mockImplementation(async () => ({ ...list, requests: [made] }))
+      await act(async () => answer.answer(made))
+      expect(
+        await within(rowOf('Severance')).findByText('Currently downloading'),
+      ).toBeInTheDocument()
+      expect(within(rowOf('Severance')).queryByRole('button')).toBeNull()
+    })
+
+    it('says a row could not be requested, and offers the button again', async () => {
+      listRequests.mockImplementation(async () => ({
+        requests: [],
+        budget: { limit: 10, left: 10, nextAt: null },
+        kinds: { movie: true, show: true },
+      }))
+      requestDownload.mockImplementation(async () => {
+        throw new Error('Could not reach the show downloader')
+      })
+      spy.mockImplementation(async () => person({ filmography: ready(ENTRIES) }))
+      renderPerson()
+      await screen.findByRole('table', { name: 'Filmography' })
+      fireEvent.click(
+        await within(rowOf('Severance')).findByRole('button', { name: 'Request Severance' }),
+      )
+      expect(await within(rowOf('Severance')).findByRole('alert')).toHaveTextContent(
+        'Request failed Could not reach the show downloader',
+      )
+      expect(
+        within(rowOf('Severance')).getByRole('button', { name: 'Request Severance' }),
+      ).toBeInTheDocument()
+    })
+
+    it('offers no button where requests of its kind are off or none are left today', async () => {
+      listRequests.mockImplementation(async () => ({
+        requests: [],
+        budget: { limit: 10, left: 0, nextAt: '2026-11-13T10:00:00.000Z' },
+        kinds: { movie: true, show: true },
+      }))
+      spy.mockImplementation(async () => person({ filmography: ready(ENTRIES) }))
+      renderPerson()
+      await screen.findByRole('table', { name: 'Filmography' })
+      await waitFor(() => expect(listRequests).toHaveBeenCalled())
+      expect(await within(rowOf('Severance')).findByText('Not on raven')).toBeInTheDocument()
+      expect(within(rowOf('Severance')).queryByRole('button')).toBeNull()
     })
 
     it("marks what raven holds with a link to its page, and links the rest to TMDB's", async () => {

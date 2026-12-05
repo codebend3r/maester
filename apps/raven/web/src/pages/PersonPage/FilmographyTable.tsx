@@ -17,6 +17,7 @@ import { POSTER_SIZES, posterSources } from '@/lib/posters'
 import { tmdbTitleUrl } from '@/lib/tmdbLinks'
 import { useTableSort } from '@/lib/useTableSort'
 import { PERSON_COPY } from '@/pages/PersonPage/copy'
+import { FilmographyRequest } from '@/pages/PersonPage/FilmographyRequest'
 import styles from '@/pages/PersonPage/FilmographyTable.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 
@@ -168,7 +169,7 @@ const HeldMark = ({ entry, page }: HeldMarkProps) => (
   </CardLink>
 )
 
-const MissingMark = () => <span className={styles.notOnRaven}>{PERSON_COPY.notOnRaven}</span>
+const MissingMark = ({ entry }: MissingTitleProps) => <FilmographyRequest entry={entry} />
 
 type HoldingViewProps = {
   [HOLDING_KEYS.held]: HeldTitleProps

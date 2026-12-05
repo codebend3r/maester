@@ -1,34 +1,38 @@
 import {
   ITEM_TYPES,
   type MatchItemType,
-  REQUEST_STATUSES,
   type RequestBudget,
-  type RequestStatus,
+  SHOWN_STATUSES,
+  type ShownStatus,
 } from '@raven/core'
 
 // What each status says: a short label for a card, and a line under it on the title's page.
 export const REQUEST_STATUS_COPY = {
-  [REQUEST_STATUSES.searching]: {
+  [SHOWN_STATUSES.searching]: {
     label: 'Searching',
     line: 'The server is looking for a copy to download.',
   },
-  [REQUEST_STATUSES.notDownloadable]: {
+  [SHOWN_STATUSES.notDownloadable]: {
     label: 'Tracked and ready',
     line: 'Nothing could be found to download yet. The server keeps looking and starts once a copy turns up.',
   },
-  [REQUEST_STATUSES.willDownload]: {
+  [SHOWN_STATUSES.awaitingRelease]: {
+    label: 'Downloads on release',
+    line: 'It is not out yet. The server checks every 3 hours and downloads it once it comes out.',
+  },
+  [SHOWN_STATUSES.willDownload]: {
     label: 'Will download soon',
     line: 'A copy was found and is waiting its turn to download.',
   },
-  [REQUEST_STATUSES.downloading]: {
+  [SHOWN_STATUSES.downloading]: {
     label: 'Currently downloading',
     line: 'It is downloading now.',
   },
-  [REQUEST_STATUSES.downloaded]: {
+  [SHOWN_STATUSES.downloaded]: {
     label: 'Download complete, moving to library',
     line: 'It has downloaded and is on its way into the library.',
   },
-} as const satisfies Record<RequestStatus, { label: string; line: string }>
+} as const satisfies Record<ShownStatus, { label: string; line: string }>
 
 const TIME_FORMAT = new Intl.DateTimeFormat(undefined, {
   weekday: 'short',

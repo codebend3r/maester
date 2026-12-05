@@ -1,7 +1,8 @@
 import { REQUESTS_STATES, type RequestsState, requestsStateOf } from '@raven/core'
 import {
   type AppPath,
-  type RequestStatus,
+  type ShownStatus,
+  shownStatusOf,
   type TitleRequest,
   type TitleRequests,
   addedRequestsOf,
@@ -65,7 +66,7 @@ type CardStanding = {
   to: AppPath
   status: string
   // The download's status, which the card colours a note by; null for a request in a library.
-  tone: RequestStatus | null
+  tone: ShownStatus | null
 }
 
 type PosterCardProps = RequestCardProps & CardStanding
@@ -109,8 +110,8 @@ const PosterCard = ({ request, to, status, tone }: PosterCardProps) => {
 // A request no library holds yet says how far its download got.
 const onItsWay = (request: TitleRequest): CardStanding => ({
   to: requestPathOf(request),
-  status: REQUEST_STATUS_COPY[request.status].label,
-  tone: request.status,
+  status: REQUEST_STATUS_COPY[shownStatusOf(request)].label,
+  tone: shownStatusOf(request),
 })
 
 // An added request says it is in the library, or stands as one on its way while its download moves there.
