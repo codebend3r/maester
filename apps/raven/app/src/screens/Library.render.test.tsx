@@ -5,18 +5,20 @@ import {
   type Library as LibraryRecord,
   LIBRARY_VIEWS,
   LIBRARY_VIEW_LABELS,
+  LISTING_PAGE,
   MEDIA_SORTS,
   type PosterEntry,
   type Saga,
   SEARCH_DELAY_MS,
   SORT_FIELD_LABELS,
+  listingPageQuery,
   sortFieldsFor,
 } from '@raven/core'
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import type { AppServer } from '@raven/native/headless'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
-import { ActionSheetIOS, StyleSheet } from 'react-native'
+import { ActionSheetIOS, FlatList, StyleSheet } from 'react-native'
 
 import type * as DevicePlatform from '@/platform/devicePlatform'
 import { NAV_KINDS, type NavKind } from '@/platform/platform'
@@ -27,13 +29,17 @@ import { useActiveServer } from '@/stores/activeServer'
 import { useLibraryViews } from '@/stores/libraryViews'
 import { FILMS, NAS, SERIES } from '@/test/homeServer'
 import {
+  ARCHIVE,
+  ARCHIVE_PER_LETTER,
   BUSBOYS_FINISHED,
   FILM_SEARCHES,
   GROUPED_FILMS,
   NIGHT_SAGA,
   NIGHT_TRAIN,
+  archiveTitleAt,
   libraryApi,
   libraryPath,
+  pagePath,
 } from '@/test/libraryServer'
 import { heldAnswer } from '@/test/heldAnswer'
 import { keyboardTapsAbove, renderScreen } from '@/test/renderScreen'
@@ -116,7 +122,7 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-const { listMedia, listShows } = APP_CLIENT_CALLS
+const { getMediaIndex, getShowIndex, listMedia, listMediaPage } = APP_CLIENT_CALLS
 
 // How tall the row holding `card` stands: the nearest of its parents with a set height.
 const rowHeightOf = (card: ReturnType<typeof screen.getByRole>): unknown => {
@@ -171,13 +177,54 @@ const renderLibrary = async ({ id, query }: RenderLibraryProps) => {
 
 const SEARCH_FILMS = 'Search Films'
 
-// The searches of Films' listing the server heard.
+// The searches of Films' listing the server heard, each read through the listing's index.
 const filmSearches = (): string[] =>
   mockServer.requests.filter(
     (path) =>
-      path.startsWith(libraryPath({ call: listMedia, library: FILMS })) &&
+      path.startsWith(libraryPath({ call: getMediaIndex, library: FILMS })) &&
       path.includes(`${APP_ROUTE_PARAMS.query}=`),
   )
+
+// Where each page of the long library the server was asked for starts, in the order asked.
+const archivePagesAsked = (): number[] =>
+  mockServer.requests
+    .filter((path) => path.startsWith(`${libraryPath({ call: listMediaPage, library: ARCHIVE })}?`))
+    .map((path) => listingPageQuery.decode(queryOf(path)).offset)
+
+// The query a request's path carries.
+const queryOf = (path: string): string => path.split('?')[1] ?? ''
+
+// Whether a request read a library's whole listing.
+const readsWhole = (path: string): boolean =>
+  [FILMS, ARCHIVE].some((library) =>
+    path.startsWith(`${libraryPath({ call: listMedia, library })}?`),
+  )
+
+// The long library by title in its list view, a card a row on a phone.
+const listArchive = () =>
+  useLibraryViews.setState({
+    choices: {
+      [`${NAS.id}/${ARCHIVE.id}`]: { sort: MEDIA_SORTS.title, view: LIBRARY_VIEWS.list },
+    },
+  })
+
+type ViewRowsProps = { first: number; last: number }
+
+// Tells the grid's list that the rows from `first` to `last` are in view, as a scroll would.
+const viewRows = async ({ first, last }: ViewRowsProps) => {
+  const [list] = screen.container.queryAll(
+    (node) => typeof node.props.onViewableItemsChanged === 'function',
+  )
+  const viewableItems = Array.from({ length: last - first + 1 }, (_, at) => ({
+    index: first + at,
+    isViewable: true,
+    item: null,
+    key: String(first + at),
+  }))
+  await act(async () => {
+    list?.props.onViewableItemsChanged({ viewableItems, changed: [] })
+  })
+}
 
 // Types `text` into Films' search box one key at a time, as a keyboard reports it.
 const typeSearch = async (text: string) => {
@@ -225,8 +272,12 @@ describe('Library on a phone or tablet', () => {
     await screen.findByRole('button', { name: 'Night Train' })
     expect(cardTitles(FILM_TITLES)).toEqual(['Busboys', 'Night Train', 'Ashfall Gate'])
     expect(mockServer.requests).toContain(
-      libraryPath({ call: listMedia, library: FILMS, sort: MEDIA_SORTS.yearNew }),
+      libraryPath({ call: getMediaIndex, library: FILMS, sort: MEDIA_SORTS.yearNew }),
     )
+    expect(mockServer.requests).toContain(
+      pagePath({ call: listMediaPage, library: FILMS, sort: MEDIA_SORTS.yearNew, offset: 0 }),
+    )
+    expect(mockServer.requests.some((path) => path.includes('/media?'))).toBe(false)
     expect(screen.getByRole('button', { name: 'Sort: Release date' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Order: Newest first' })).toBeTruthy()
   })
@@ -238,7 +289,7 @@ describe('Library on a phone or tablet', () => {
     await screen.findByRole('button', { name: 'Night Train' })
     expect(cardTitles(FILM_TITLES)).toEqual(['Ashfall Gate', 'Busboys', 'Night Train'])
     expect(mockServer.requests).toContain(
-      libraryPath({ call: listMedia, library: FILMS, sort: MEDIA_SORTS.title }),
+      libraryPath({ call: getMediaIndex, library: FILMS, sort: MEDIA_SORTS.title }),
     )
     expect(screen.getByRole('button', { name: 'Sort: Title' })).toBeTruthy()
     expect(screen.getByRole('button', { name: `View: ${LIBRARY_VIEW_LABELS.grid}` })).toBeTruthy()
@@ -360,7 +411,7 @@ describe('Library on a phone or tablet', () => {
       expect(cardTitles(FILM_TITLES)).toEqual(['Busboys', 'Night Train', 'Ashfall Gate']),
     )
     expect(mockServer.requests).toContain(
-      libraryPath({ call: listMedia, library: FILMS, sort: MEDIA_SORTS.added }),
+      pagePath({ call: listMediaPage, library: FILMS, sort: MEDIA_SORTS.added, offset: 0 }),
     )
     expect(screen.getByRole('button', { name: 'Order: Newest first' })).toBeTruthy()
     expect(useLibraryViews.getState().choices).toEqual({
@@ -392,7 +443,7 @@ describe('Library on a phone or tablet', () => {
     await screen.findByRole('button', { name: 'Saltmarsh' })
 
     expect(mockServer.requests).toContain(
-      libraryPath({ call: listShows, library: SERIES, sort: MEDIA_SORTS.yearNew }),
+      libraryPath({ call: getShowIndex, library: SERIES, sort: MEDIA_SORTS.yearNew }),
     )
     expect(mockServer.requests.some((path) => path.includes(MEDIA_SORTS.largest))).toBe(false)
     expect(screen.getByRole('button', { name: 'Sort: Release date' })).toBeTruthy()
@@ -505,7 +556,7 @@ describe('Library on a phone or tablet', () => {
     await pause(1)
     expect(filmSearches()).toEqual([
       libraryPath({
-        call: listMedia,
+        call: getMediaIndex,
         library: FILMS,
         sort: MEDIA_SORTS.title,
         search: FILM_SEARCHES.busboys,
@@ -552,7 +603,7 @@ describe('Library on a phone or tablet', () => {
 
     const answer = heldAnswer()
     const searched = libraryPath({
-      call: listMedia,
+      call: getMediaIndex,
       library: FILMS,
       sort: MEDIA_SORTS.title,
       search: FILM_SEARCHES.busboys,
@@ -571,7 +622,7 @@ describe('Library on a phone or tablet', () => {
   })
   it("shows raven's loading mark, never a line of words, while the library's videos are read", async () => {
     const answer = heldAnswer()
-    const listing = `${libraryPath({ call: listMedia, library: FILMS })}?`
+    const listing = `${libraryPath({ call: getMediaIndex, library: FILMS })}?`
     mockServer.reads = (path) => (path.startsWith(listing) ? answer.answer : Promise.resolve())
     await renderLibrary({ id: FILMS.id })
     expect(await screen.findByRole('progressbar', { name: 'Gathering the videos' })).toBeTruthy()
@@ -599,7 +650,7 @@ describe('Library on a phone or tablet', () => {
     expect(screen.getByLabelText(SEARCH_FILMS).props.value).toBe(FILM_SEARCHES.busboys)
     expect(cardTitles(FILM_TITLES)).toEqual(['Busboys'])
     expect(mockServer.requests).not.toContain(
-      libraryPath({ call: listMedia, library: FILMS, sort: MEDIA_SORTS.title }),
+      libraryPath({ call: getMediaIndex, library: FILMS, sort: MEDIA_SORTS.title }),
     )
   })
 
@@ -616,6 +667,80 @@ describe('Library on a phone or tablet', () => {
         path.startsWith(`${APP_CLIENT_CALLS.listLibraries.path}/`),
       ),
     ).toBe(false)
+  })
+
+  it('reads the grouped view whole, since its buckets cut the whole listing', async () => {
+    mockServer.libraries = [GROUPED_FILMS]
+    useLibraryViews.setState({
+      choices: { [`${NAS.id}/${FILMS.id}`]: { view: LIBRARY_VIEWS.grouped } },
+    })
+    await renderLibrary({ id: FILMS.id })
+    await screen.findByRole('button', { name: 'Matched, 3 videos' })
+    expect(mockServer.requests.some(readsWhole)).toBe(true)
+  })
+
+  describe('a long library, read a page at a time', () => {
+    it('reads its index and the first page as it opens, and no page past the screen', async () => {
+      listArchive()
+      await renderLibrary({ id: ARCHIVE.id })
+      expect(await screen.findByRole('button', { name: archiveTitleAt(0) })).toBeTruthy()
+      expect(mockServer.requests).toContain(
+        libraryPath({ call: getMediaIndex, library: ARCHIVE, sort: MEDIA_SORTS.title }),
+      )
+      expect(archivePagesAsked()).toEqual([0])
+      expect(mockServer.requests.some(readsWhole)).toBe(false)
+      expect(screen.getByText('200 videos')).toBeTruthy()
+    })
+
+    it('reads a page once its rows reach the window, that page alone', async () => {
+      listArchive()
+      await renderLibrary({ id: ARCHIVE.id })
+      await screen.findByRole('button', { name: archiveTitleAt(0) })
+
+      // Five rows in view and a screen of look-ahead either way: places 120 to 134, all on page 2.
+      await viewRows({ first: 125, last: 129 })
+      await waitFor(() => expect(archivePagesAsked()).toEqual([0, 2 * LISTING_PAGE.size]))
+    })
+
+    it('jumps at once, never scrolled through, to the row of the place a mark names, and reads its page', async () => {
+      listArchive()
+      const scrolls = jest.spyOn(FlatList.prototype, 'scrollToOffset')
+      await renderLibrary({ id: ARCHIVE.id })
+      const first = await screen.findByRole('button', { name: archiveTitleAt(0) })
+      const rowHeight = rowHeightOf(first)
+      const strip = within(screen.getByLabelText('Jump to a letter'))
+
+      await fireEvent.press(strip.getByRole('button', { name: 'A' }))
+      // S is the 19th letter, and each letter holds a run of films: its first is at 144.
+      const at = 18 * ARCHIVE_PER_LETTER
+      await fireEvent.press(strip.getByRole('button', { name: 'S' }))
+      const [top, toS] = scrolls.mock.calls.map(([options]) => options)
+      expect(top?.animated).toBe(false)
+      expect(toS?.animated).toBe(false)
+      expect(typeof rowHeight === 'number' && (toS?.offset ?? 0) - (top?.offset ?? 0)).toBeCloseTo(
+        at * (typeof rowHeight === 'number' ? rowHeight : 0),
+      )
+      await waitFor(() => expect(archivePagesAsked()).toEqual([0, 2 * LISTING_PAGE.size]))
+    })
+
+    it('reads a random deal for Shuffle only as it is pressed, and plays the first of it', async () => {
+      listArchive()
+      await renderLibrary({ id: ARCHIVE.id })
+      await screen.findByRole('button', { name: archiveTitleAt(0) })
+      const deals = () =>
+        mockServer.requests.filter(
+          (path) => listingPageQuery.decode(queryOf(path)).sort === MEDIA_SORTS.random,
+        )
+      expect(deals()).toEqual([])
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Shuffle Archive' }))
+      await waitFor(() => expect(mockPush).toHaveBeenCalled())
+      const [deal] = deals()
+      expect(deal?.startsWith(libraryPath({ call: listMediaPage, library: ARCHIVE }))).toBe(true)
+      expect(listingPageQuery.decode(queryOf(deal ?? '')).limit).toBe(LISTING_PAGE.most)
+      expect(deals()).toHaveLength(1)
+      expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: APP_ROUTES.play }))
+    })
   })
 
   describe('favourites', () => {

@@ -14,9 +14,10 @@ import { Icon } from '@raven/native'
 import { useTvCard } from '@/cardMenu/useTvCard'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { type CardShape, type ShelfCard, cardLabelOf } from '@/queries/cards'
+import { type GridCell, isReadCell, isWaitingCell } from '@/queries/libraryGrid'
 import { CardPicture, pictureHeightOf } from '@/layouts/Card'
 import { FocusCard, focusCaptionHeightOf, TV_WATCHED_BADGE } from '@/layouts/FocusCard'
-import { useCardsReached } from '@/layouts/cardsReached'
+import { useCardsReached, useRowSpan } from '@/layouts/cardsReached'
 import { FocusBand } from '@/layouts/FocusBand'
 import { PanelFace, type PanelScale, panelHeightOf } from '@/layouts/PanelCard'
 import { RowRatings, rowRatingsHeightOf } from '@/layouts/RatingPanel'
@@ -267,6 +268,42 @@ const GRID_CELLS = {
   [CARD_LAYOUTS.panels]: PanelCell,
 } as const satisfies Record<CardLayout, ComponentType<GridCellProps>>
 
+type ReadSlotProps = GridCellProps & { layout: CardLayout }
+
+// A card that is read, drawn as its run lays cards out.
+const ReadSlot = ({ layout, ...cell }: ReadSlotProps) => {
+  const Cell = GRID_CELLS[layout]
+  return <Cell {...cell} />
+}
+
+type WaitingSlotProps = { width: number }
+
+/**
+ * A place whose page is not read yet: an empty card its width in a row its height, which the
+ * remote cannot land on, so a jump's focus waits for the card that takes its place.
+ */
+const WaitingSlot = ({ width }: WaitingSlotProps) => <View style={{ width }} />
+
+// What a place in a row draws: its card once read, the empty card until then.
+const SLOT_KINDS = { read: 'read', waiting: 'waiting' } as const
+
+type SlotViewsProps = {
+  [SLOT_KINDS.read]: ReadSlotProps
+  [SLOT_KINDS.waiting]: WaitingSlotProps
+}
+
+const SLOT_VIEWS = {
+  [SLOT_KINDS.read]: ReadSlot,
+  [SLOT_KINDS.waiting]: WaitingSlot,
+} as const satisfies ViewsOf<SlotViewsProps>
+
+type SlotViewOfProps = { cell: GridCell; width: number; grid: GridRowContext; layout: CardLayout }
+
+const slotViewOf = ({ cell, width, grid, layout }: SlotViewOfProps): ViewOf<SlotViewsProps> =>
+  isWaitingCell(cell)
+    ? { key: SLOT_KINDS.waiting, props: { width } }
+    : { key: SLOT_KINDS.read, props: { card: cell, width, grid, layout } }
+
 type GridRowPartProps<K extends GridRowKind> = { row: GridRowOf<K>; grid: GridRowContext }
 
 type BucketRowProps = GridRowPartProps<typeof GRID_ROWS.header>
@@ -301,7 +338,6 @@ type CardsRowProps = GridRowPartProps<typeof GRID_ROWS.cards>
 const CardsRow = ({ row, grid }: CardsRowProps) => {
   const styles = useStyles()
   const layout = cardLayoutOf({ view: grid.view, hasPanels: row.hasPanels })
-  const Cell = GRID_CELLS[layout]
   return (
     <View
       style={[
@@ -310,8 +346,12 @@ const CardsRow = ({ row, grid }: CardsRowProps) => {
         { height: grid.heightOf(row) },
       ]}
     >
-      {row.cards.map((card) => (
-        <Cell key={card.key} card={card} grid={grid} width={grid.widthOf(row)} />
+      {row.cards.map((cell) => (
+        <KeyedView<SlotViewsProps>
+          key={cell.key}
+          view={slotViewOf({ cell, width: grid.widthOf(row), grid, layout })}
+          views={SLOT_VIEWS}
+        />
       ))}
     </View>
   )
@@ -355,6 +395,7 @@ const Grid = ({
   onOpen,
   hasPosterCaptions = false,
   onCardsReached,
+  onCardsShown,
 }: GridProps) => {
   const screen = useWindowDimensions()
   const styles = useStyles()
@@ -398,7 +439,11 @@ const Grid = ({
       const picture = pictureHeightOf({ shape: row.shape, width: TILE_WIDTHS[row.shape] })
       const words =
         wordsHeight +
-        rowRatingsHeightOf({ cards: row.cards, sizes: TV_SIZES, fontScale: screen.fontScale })
+        rowRatingsHeightOf({
+          cards: row.cards.filter(isReadCell),
+          sizes: TV_SIZES,
+          fontScale: screen.fontScale,
+        })
       return (
         Math.max(view === LIBRARY_VIEWS.tiles ? picture : 0, words) +
         TV_SIZES.space3 * 2 +
@@ -411,17 +456,17 @@ const Grid = ({
       2 * GROWTH_ROOM
     )
   }
+  const { lastRow, span, onViewableItemsChanged, showRow } = useRowSpan({
+    firstRows: GRID_ROWS_AT_ONCE,
+  })
   const { list, rows, toggle, jumpTo, getItemLayout } = useGrid({
     sections,
     columnsOf,
     heightOf,
     top: 0,
+    onLanded: showRow,
   })
-  const { onViewableItemsChanged } = useCardsReached({
-    rows,
-    firstRows: GRID_ROWS_AT_ONCE,
-    onCardsReached,
-  })
+  useCardsReached({ rows, lastRow, span, onCardsReached, onCardsShown })
   /**
    * Each jump counts, the same card twice included. The count last handled is kept apart from
    * rendering, so the card jumped to asks for the focus once for its jump and never again as it

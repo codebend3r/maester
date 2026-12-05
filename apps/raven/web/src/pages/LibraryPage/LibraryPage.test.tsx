@@ -6,8 +6,10 @@ import type {
   Library,
   LibrarySettings,
   LibraryViewChange,
+  ListingIndex,
   MediaItem,
   MediaSort,
+  ShowListingIndex,
 } from '@raven/core'
 import { useToasts } from '@raven/ui'
 import { api } from '@/lib/api'
@@ -23,6 +25,15 @@ import {
 } from '@/test/fixtures'
 import { held } from '@/test/held'
 import { renderLibraryPage } from '@/test/libraryPage'
+import { moveOnScreen, startOnScreen } from '@/test/viewport'
+import {
+  answerListings,
+  mediaIndexOf,
+  mediaPageOf,
+  resetListings,
+  showIndexOf,
+  spyOnListings,
+} from '@/test/listings'
 import { pollFast } from '@/test/polls'
 
 const ISO = '2026-10-17T09:00:00.000Z'
@@ -43,6 +54,7 @@ describe('LibraryPage', () => {
     markers: spyOn(api, 'scanLibraryMarkers'),
     counts: spyOn(api, 'getLibraryCounts').mockImplementation(async () => libraryCounts()),
   }
+  const listings = spyOnListings()
   const state: { sent: LibraryViewChange[]; listed: Array<{ sort?: MediaSort; seed?: number }> } = {
     sent: [],
     listed: [],
@@ -70,6 +82,11 @@ describe('LibraryPage', () => {
       state.listed.push({ sort: request.sort, seed: request.seed })
       return items
     })
+    answerListings({ spies: listings, items })
+    listings.mediaPage.mockImplementation(async (request) => {
+      state.listed.push({ sort: request.sort, seed: request.seed })
+      return mediaPageOf({ items, offset: request.offset, limit: request.limit })
+    })
     spies.view.mockImplementation(async ({ change }) => {
       state.sent.push(change)
       current.library = {
@@ -78,8 +95,26 @@ describe('LibraryPage', () => {
       }
       return current.library
     })
-    renderLibraryPage({ route, adminLock })
+    return renderLibraryPage({ route, adminLock })
   }
+
+  // A library long enough for three pages: 140 titles under A, then 10 under Z.
+  const MANY = Array.from({ length: 150 }, (_, n) =>
+    mediaItem({ id: n + 1, title: n < 140 ? `Alpha ${n}` : `Zulu ${n}` }),
+  )
+
+  // The stand-in at a place in the listing, while its page is not read.
+  const slotAt = async (place: number): Promise<Element> => {
+    const found = await waitFor(() => {
+      const slot = document.querySelector(`[data-slot="${place}"]`)
+      if (!slot) throw new Error(`no stand-in at ${place}`)
+      return slot
+    })
+    return found
+  }
+
+  // Where each page the listing asked for starts.
+  const pagesRead = () => listings.mediaPage.mock.calls.map(([request]) => request.offset ?? 0)
 
   afterEach(() => {
     cleanup()
@@ -91,13 +126,14 @@ describe('LibraryPage', () => {
     spies.unlock.mockReset()
     spies.ratings.mockReset()
     spies.markers.mockReset()
+    resetListings(listings)
     state.sent = []
     state.listed = []
   })
 
   it('opens on what the libraries list knows while the library itself is read', async () => {
     spies.get.mockImplementation(() => held<Library>().promise)
-    spies.list.mockImplementation(() => held<MediaItem[]>().promise)
+    listings.mediaIndex.mockImplementation(() => held<ListingIndex>().promise)
     renderLibraryPage({ libraries: [library({ id: 2, name: 'Films' })] })
     expect(await screen.findByRole('heading', { level: 1, name: 'Films' })).toBeInTheDocument()
     expect(screen.getByText('Gathering the videos')).toBeInTheDocument()
@@ -105,7 +141,6 @@ describe('LibraryPage', () => {
 
   it('puts the icon the side menu shows beside the name', async () => {
     spies.get.mockImplementation(() => held<Library>().promise)
-    spies.list.mockImplementation(() => held<MediaItem[]>().promise)
     renderLibraryPage({
       libraries: [
         library({
@@ -127,7 +162,7 @@ describe('LibraryPage', () => {
 
   it('says why its videos could not be read', async () => {
     spies.get.mockImplementation(async () => library({ id: 2 }))
-    spies.list.mockImplementation(async () => {
+    listings.mediaIndex.mockImplementation(async () => {
       throw new Error('The server is away.')
     })
     const { client } = renderLibraryPage()
@@ -167,7 +202,8 @@ describe('LibraryPage', () => {
     expect(screen.getByLabelText('Search Movies')).toHaveValue('wide')
     expect(screen.getByLabelText('Sort')).toHaveValue('size')
     expect(state.listed.at(-1)?.sort).toBe('largest')
-    expect(spies.list.mock.calls.at(-1)?.[0]?.search).toBe('wide')
+    expect(listings.mediaPage.mock.calls.at(-1)?.[0]?.search).toBe('wide')
+    expect(listings.mediaIndex.mock.calls.at(-1)?.[0]?.search).toBe('wide')
   })
 
   it('writes each change of view and the search into the address', async () => {
@@ -323,14 +359,132 @@ describe('LibraryPage', () => {
     expect(await screen.findByText('Watching 1')).toBeInTheDocument()
   })
 
-  it('shuffles to a random video whatever the sort', async () => {
+  it('shuffles to a random video whatever the sort, reading a random deal only when pressed', async () => {
     serve({ settings: { sort: 'title' } })
     await screen.findByRole('link', { name: 'Wide' })
+    expect(listings.mediaPage.mock.calls.map(([request]) => request.sort)).not.toContain('random')
     // Each video drops in first, so the shuffle deals the listing backwards.
     const random = spyOn(Math, 'random').mockReturnValue(0)
-    await userEvent.click(screen.getByRole('button', { name: 'Shuffle' }))
-    random.mockRestore()
-    expect(await screen.findByText('Watching 3')).toBeInTheDocument()
+    try {
+      await userEvent.click(screen.getByRole('button', { name: 'Shuffle' }))
+      expect(await screen.findByText('Watching 3')).toBeInTheDocument()
+    } finally {
+      random.mockRestore()
+    }
+    expect(listings.mediaPage).toHaveBeenLastCalledWith({
+      libraryId: 2,
+      search: '',
+      sort: 'random',
+      seed: 0,
+      offset: 0,
+      limit: 200,
+    })
+  })
+
+  it('lays out a place for every video, and reads no page until its places near the screen', async () => {
+    startOnScreen(false)
+    try {
+      serve({ items: MANY, settings: { sort: 'title' }, route: '/libraries/2?sort=title' })
+      await slotAt(149)
+      expect(document.querySelectorAll('[data-slot]')).toHaveLength(150)
+      expect(listings.mediaPage).not.toHaveBeenCalled()
+
+      moveOnScreen({ target: await slotAt(0), isOnScreen: true })
+      expect(await screen.findByRole('link', { name: 'Alpha 0' })).toBeInTheDocument()
+      expect(pagesRead()).toEqual([0])
+      expect(screen.queryByRole('link', { name: 'Zulu 140' })).toBeNull()
+
+      moveOnScreen({ target: await slotAt(130), isOnScreen: true })
+      expect(await screen.findByRole('link', { name: 'Zulu 149' })).toBeInTheDocument()
+      expect(pagesRead()).toEqual([0, 120])
+      expect(screen.queryByRole('link', { name: 'Alpha 60' })).toBeNull()
+    } finally {
+      startOnScreen(true)
+    }
+  })
+
+  it('jumps at once to the place a mark names, and reads the page found there', async () => {
+    startOnScreen(false)
+    const scrolled = spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {})
+    try {
+      serve({ items: MANY, settings: { sort: 'title' }, route: '/libraries/2?sort=title' })
+      moveOnScreen({ target: await slotAt(0), isOnScreen: true })
+      await screen.findByRole('link', { name: 'Alpha 0' })
+      const picker = screen.getByRole('navigation', { name: 'Jump to a letter' })
+      await userEvent.click(within(picker).getByRole('button', { name: 'Z' }))
+      const landed = await slotAt(140)
+      expect(scrolled.mock.contexts).toEqual([landed])
+      expect(scrolled).toHaveBeenCalledWith({ behavior: 'instant', block: 'start' })
+      expect(pagesRead()).toEqual([0])
+
+      moveOnScreen({ target: landed, isOnScreen: true })
+      expect(await screen.findByRole('link', { name: 'Zulu 140' })).toBeInTheDocument()
+      expect(pagesRead()).toEqual([0, 120])
+    } finally {
+      scrolled.mockRestore()
+      startOnScreen(true)
+    }
+  })
+
+  it('reads the pages not read yet when every card is selected', async () => {
+    startOnScreen(false)
+    try {
+      serve({ items: MANY, settings: { sort: 'title' }, route: '/libraries/2?sort=title' })
+      moveOnScreen({ target: await slotAt(0), isOnScreen: true })
+      await screen.findByRole('link', { name: 'Alpha 0' })
+      await userEvent.click(screen.getByRole('button', { name: 'Select' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Select all' }))
+      expect(await screen.findByText('150 selected')).toBeInTheDocument()
+      expect(pagesRead().toSorted((a, b) => a - b)).toEqual([0, 60, 120])
+    } finally {
+      startOnScreen(true)
+    }
+  })
+
+  it('says so when the cards to select could not all be read', async () => {
+    startOnScreen(false)
+    try {
+      serve({ items: MANY, settings: { sort: 'title' }, route: '/libraries/2?sort=title' })
+      moveOnScreen({ target: await slotAt(0), isOnScreen: true })
+      await screen.findByRole('link', { name: 'Alpha 0' })
+      listings.mediaPage.mockImplementation(async () => {
+        throw new Error('The server is away.')
+      })
+      await userEvent.click(screen.getByRole('button', { name: 'Select' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Select all' }))
+      expect(
+        await screen.findByText('Could not read every card to select. Try again.'),
+      ).toHaveAttribute('role', 'alert')
+      expect(screen.getByText('0 selected')).toBeInTheDocument()
+    } finally {
+      startOnScreen(true)
+    }
+  })
+
+  it('reads every row before a column of the list sorts them', async () => {
+    startOnScreen(false)
+    try {
+      serve({
+        items: MANY,
+        settings: { sort: 'title' },
+        route: '/libraries/2?view=list&sort=title',
+      })
+      moveOnScreen({ target: await slotAt(0), isOnScreen: true })
+      await screen.findByRole('link', { name: 'Alpha 0' })
+      await userEvent.click(screen.getByRole('button', { name: 'Title' }))
+      expect(await screen.findByRole('link', { name: 'Zulu 149' })).toBeInTheDocument()
+      expect(pagesRead().toSorted((a, b) => a - b)).toEqual([0, 60, 120])
+    } finally {
+      startOnScreen(true)
+    }
+  })
+
+  it('says why a page could not be read, keeping the rest', async () => {
+    serve()
+    listings.mediaPage.mockImplementation(async () => {
+      throw new Error('The page is away.')
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('The page is away.')
   })
 
   it('offers the letters of its titles down the side', async () => {
@@ -418,7 +572,7 @@ describe('LibraryPage', () => {
         ratingsRefresh: { state: 'running', done: 1200, total: 3400, startedAt: ISO },
       }),
     )
-    spies.list.mockImplementation(async () => ITEMS)
+    answerListings({ spies: listings, items: ITEMS })
     renderLibraryPage()
     expect(await screen.findByText('Updating ratings · 1,200 of 3,400')).toBeInTheDocument()
   })
@@ -430,7 +584,7 @@ describe('LibraryPage', () => {
         ratingsRefresh: { state: 'running', done: 1200, total: 3400, startedAt: ISO },
       }),
     )
-    spies.list.mockImplementation(async () => ITEMS)
+    answerListings({ spies: listings, items: ITEMS })
     renderLibraryPage({ adminLock: { state: 'on', available: true } })
     await screen.findByRole('link', { name: /^History/ })
     expect(screen.queryByText(/Updating ratings/)).toBeNull()
@@ -447,8 +601,11 @@ describe('LibraryPage', () => {
     // The poll that finds it finished waits for the test, so it lands inside act().
     const finished = held<Library>()
     spies.get.mockImplementation(() => finished.promise)
-    spies.list.mockImplementationOnce(async () => ITEMS)
-    spies.list.mockImplementation(async () => [...ITEMS, mediaItem({ id: 4, title: 'Rescored' })])
+    const rescored = [...ITEMS, mediaItem({ id: 4, title: 'Rescored' })]
+    listings.mediaIndex.mockImplementationOnce(async () => mediaIndexOf({ items: ITEMS }))
+    listings.mediaIndex.mockImplementation(async () => mediaIndexOf({ items: rescored }))
+    listings.mediaPage.mockImplementationOnce(async () => mediaPageOf({ items: ITEMS }))
+    listings.mediaPage.mockImplementation(async () => mediaPageOf({ items: rescored }))
     renderLibraryPage()
     await screen.findByText('Updating ratings · 1 of 3')
     await waitFor(() => expect(spies.get.mock.calls.length).toBeGreaterThan(1))
@@ -492,6 +649,7 @@ describe('LibraryPage', () => {
     expect(locked).toHaveTextContent('Movies is locked.')
     expect(screen.queryByRole('search')).toBeNull()
     expect(state.listed).toEqual([])
+    expect(listings.mediaIndex).not.toHaveBeenCalled()
     expect(within(locked).getByRole('button', { name: 'Unlock' })).toBeEnabled()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -612,9 +770,11 @@ describe('LibraryPage for TV shows', () => {
     match: spyOn(api, 'matchLibrary'),
     counts: spyOn(api, 'getLibraryCounts').mockImplementation(async () => libraryCounts()),
   }
+  const listings = spyOnListings()
 
   afterEach(() => {
     cleanup()
+    resetListings(listings)
     spies.get.mockReset()
     spies.shows.mockReset()
     spies.list.mockReset()
@@ -639,6 +799,11 @@ describe('LibraryPage for TV shows', () => {
       shows: [showEntry()],
       unmatched: [unknownEpisode('unmatched')],
     }))
+    answerListings({
+      spies: listings,
+      shows: [showEntry()],
+      unmatched: [unknownEpisode('unmatched')],
+    })
   }
 
   // A library opens on its type's own view, so one asked for rides in the address.
@@ -649,7 +814,7 @@ describe('LibraryPage for TV shows', () => {
 
   it("stands wide show cards in while a TV library's shows are read", async () => {
     answerTv()
-    spies.shows.mockImplementation(() => held<Awaited<ReturnType<typeof api.listShows>>>().promise)
+    listings.showIndex.mockImplementation(() => held<ShowListingIndex>().promise)
     const { container } = renderLibraryPage()
     expect(await screen.findByText('Gathering the shows')).toBeInTheDocument()
     expect(container.querySelectorAll('li.wide')).toHaveLength(6)
@@ -673,6 +838,8 @@ describe('LibraryPage for TV shows', () => {
       '/watch/30',
     )
     expect(spies.list).not.toHaveBeenCalled()
+    expect(spies.shows).not.toHaveBeenCalled()
+    expect(listings.mediaIndex).not.toHaveBeenCalled()
   })
 
   it('lists an Anime shows library as its shows, the same way', async () => {
@@ -683,6 +850,8 @@ describe('LibraryPage for TV shows', () => {
     )
     expect(screen.getByText('Anime shows · 12 videos · 1 not matched')).toBeInTheDocument()
     expect(spies.list).not.toHaveBeenCalled()
+    expect(spies.shows).not.toHaveBeenCalled()
+    expect(listings.mediaIndex).not.toHaveBeenCalled()
   })
 
   it('asks the server to match the files no show was found for again', async () => {
@@ -707,10 +876,9 @@ describe('LibraryPage for TV shows', () => {
         settings: { ...library().settings, kind: 'shows' },
       }),
     )
-    spies.shows.mockImplementationOnce(async () => ({
-      shows: [showEntry()],
-      unmatched: [unknownEpisode('pending')],
-    }))
+    listings.showIndex.mockImplementationOnce(async () =>
+      showIndexOf({ shows: [showEntry()], unmatched: [unknownEpisode('pending')] }),
+    )
     const button = screen.getByRole('button', { name: 'Match again TV' })
     await waitFor(() => expect(button).toBeEnabled())
     await userEvent.click(button)
@@ -767,16 +935,20 @@ describe('LibraryPage for TV shows', () => {
           episode: number,
         }),
       })
-    spies.list.mockImplementation(async () => [
-      episode(11, 1, 1),
-      episode(12, 1, 2),
-      episode(13, 2, 1),
-    ])
+    const episodes = [episode(11, 1, 1), episode(12, 1, 2), episode(13, 2, 1)]
+    spies.list.mockImplementation(async () => episodes)
     serve()
+    answerListings({
+      spies: listings,
+      items: episodes,
+      shows: [showEntry()],
+      unmatched: [unknownEpisode('unmatched')],
+    })
     await screen.findByRole('link', { name: 'Severance' })
     const level = screen.getByLabelText('Show')
     expect(level).toHaveValue('shows')
     expect(spies.list).not.toHaveBeenCalled()
+    expect(listings.mediaPage).not.toHaveBeenCalled()
 
     await userEvent.selectOptions(level, 'seasons')
     expect(await screen.findByRole('link', { name: /Season 1/ })).toHaveAttribute(
@@ -798,6 +970,44 @@ describe('LibraryPage for TV shows', () => {
       ).toBe(true),
     )
     expect(screen.queryByRole('link', { name: /Season 1/ })).toBeNull()
+  })
+
+  it('reads a page of shows only as its places near the screen, and deals Shuffle a random page', async () => {
+    const shows = Array.from({ length: 70 }, (_, n) =>
+      showEntry({
+        show: itemSummary({ id: 100 + n, type: 'show', title: `Show ${n}`, year: 2022 }),
+        next: mediaItem({ id: 500 + n, title: `Show ${n} - S01E01` }),
+      }),
+    )
+    startOnScreen(false)
+    try {
+      answerTv()
+      answerListings({ spies: listings, shows })
+      renderLibraryPage()
+      const first = await waitFor(() => {
+        const slot = document.querySelector('[data-slot="0"]')
+        if (!slot) throw new Error('no stand-in at 0')
+        return slot
+      })
+      await waitFor(() => expect(document.querySelectorAll('[data-slot]')).toHaveLength(70))
+      expect(listings.showPage).not.toHaveBeenCalled()
+      moveOnScreen({ target: first, isOnScreen: true })
+      expect(await screen.findByRole('link', { name: 'Show 0' })).toHaveAttribute(
+        'href',
+        '/shows/100',
+      )
+      expect(listings.showPage.mock.calls.map(([request]) => request.offset ?? 0)).toEqual([0])
+      expect(screen.queryByRole('link', { name: 'Show 65' })).toBeNull()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Shuffle' }))
+      expect(await screen.findByText(/^Watching 5\d\d$/)).toBeInTheDocument()
+      expect(listings.showPage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sort: 'random', offset: 0, limit: 200 }),
+      )
+      expect(spies.shows).not.toHaveBeenCalled()
+    } finally {
+      startOnScreen(true)
+    }
   })
 
   it('offers no file sorts and no grouped view, and plays the next episode', async () => {

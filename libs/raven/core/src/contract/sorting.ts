@@ -24,6 +24,21 @@ export const isSortFieldName = oneOf(Object.values(SORT_FIELD_NAMES))
 
 export type SortFieldName = Infer<typeof isSortFieldName>
 
+// The fields a listing's jump strip steps through: every one but random, which has no order to jump in.
+export const isJumpField = oneOf([
+  SORT_FIELD_NAMES.title,
+  SORT_FIELD_NAMES.added,
+  SORT_FIELD_NAMES.changed,
+  SORT_FIELD_NAMES.size,
+  SORT_FIELD_NAMES.bitrate,
+  SORT_FIELD_NAMES.resolution,
+  SORT_FIELD_NAMES.release,
+  SORT_FIELD_NAMES.firstAired,
+  SORT_FIELD_NAMES.rating,
+])
+
+export type JumpField = Infer<typeof isJumpField>
+
 // Every sort a listing can be in; `SORT_FIELDS` files each one under its field.
 export const MEDIA_SORTS = {
   title: 'title',

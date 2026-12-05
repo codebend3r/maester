@@ -59,6 +59,7 @@ import { MediaController } from '@/media/mediaController'
 import { DeviceDownloadCache } from '@/media/deviceDownloadCache'
 import { MediaIndex } from '@/media/mediaIndex'
 import { MediaOriginsController } from '@/media/mediaOriginsController'
+import { ListingPages } from '@/media/listingPages'
 import { MediaRepository } from '@/media/mediaRepository'
 import { MediaTickets } from '@/media/mediaTickets'
 import { SagaBackdrops } from '@/media/sagaBackdrops'
@@ -316,6 +317,7 @@ export class AppModule {
         ItemOverrides,
         SagaBackdrops,
         MediaRepository,
+        ListingPages,
         WatchNext,
         HeroRepository,
         HeroSelection,

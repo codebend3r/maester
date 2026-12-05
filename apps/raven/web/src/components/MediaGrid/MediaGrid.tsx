@@ -2,13 +2,14 @@ import { type ItemSummary, type MatchItemType, type MediaItem, type MediaSort } 
 import type { ComponentType } from 'react'
 import { MediaCard } from '@/components/MediaCard/MediaCard'
 import { PosterCard } from '@/components/PosterCard/PosterCard'
-import { SkeletonCards } from '@/components/Skeleton/Skeleton'
+import { SkeletonCard, SkeletonCards } from '@/components/Skeleton/Skeleton'
 import { POSTER_SIZES } from '@/lib/posters'
 import styles from '@/components/MediaGrid/MediaGrid.module.scss'
 import { CARD_PICTURES, type CardPicture } from '@/lib/cardPictures'
 import { classNames } from '@raven/ui'
 import { useDrawnFirst } from '@/lib/useDrawnFirst'
 import { useScreenfulCount } from '@/lib/useScreenfulCount'
+import { type Slotted, isWaitingSlot, slotEntryKey } from '@/lib/listingSlots'
 
 type GridCardProps = {
   media: MediaItem
@@ -48,7 +49,8 @@ const GRID_CLASSES = {
 } as const satisfies Record<CardPicture, string>
 
 type MediaGridProps = {
-  items: MediaItem[]
+  // The videos, or the places of those not read yet, which stand in as cards on their way.
+  items: readonly Slotted<MediaItem>[]
   picture?: CardPicture
   matchType?: MatchItemType | null
   sort?: MediaSort
@@ -72,9 +74,13 @@ export const MediaGrid = ({
   const drawn = useDrawnFirst({ items })
   return (
     <ul className={GRID_CLASSES[picture]}>
-      {drawn.map((item) => (
-        <Card key={item.id} media={item} matchType={matchType} sort={sort} posterOf={posterOf} />
-      ))}
+      {drawn.map((item) =>
+        isWaitingSlot(item) ? (
+          <SkeletonCard key={slotEntryKey(item.at)} picture={picture} slot={item} />
+        ) : (
+          <Card key={item.id} media={item} matchType={matchType} sort={sort} posterOf={posterOf} />
+        ),
+      )}
     </ul>
   )
 }

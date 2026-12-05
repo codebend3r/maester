@@ -18,6 +18,7 @@ import {
   showEntry,
 } from '@/test/fixtures'
 import { renderLibraryPage } from '@/test/libraryPage'
+import { answerListings, resetListings, spyOnListings } from '@/test/listings'
 
 type FileProps = { id: number; title: string; duration?: number }
 
@@ -36,7 +37,6 @@ describe('LibraryPage select mode', () => {
   const spies = {
     get: spyOn(api, 'getLibrary'),
     list: spyOn(api, 'listMedia'),
-    shows: spyOn(api, 'listShows'),
     inProgress: spyOn(api, 'listInProgress'),
     favourites: spyOn(api, 'listLibraryFavourites'),
     favouriteTitles: spyOn(api, 'listLibraryFavouriteTitles'),
@@ -58,7 +58,12 @@ describe('LibraryPage select mode', () => {
     spies.counts.mockImplementation(async () => libraryCounts())
   })
 
-  afterEach(() => Object.values(spies).forEach((spy) => spy.mockReset()))
+  const listings = spyOnListings()
+
+  afterEach(() => {
+    Object.values(spies).forEach((spy) => spy.mockReset())
+    resetListings(listings)
+  })
 
   type OpenProps = {
     kind?: LibraryKind
@@ -77,6 +82,7 @@ describe('LibraryPage select mode', () => {
       library({ id: 2, name: 'Films', settings: { ...library().settings, kind, ...settings } }),
     )
     spies.list.mockImplementation(async () => items)
+    answerListings({ spies: listings, items })
     renderLibraryPage({ route })
   }
 
@@ -172,7 +178,8 @@ describe('LibraryPage select mode', () => {
         settings: { ...library().settings, kind: 'shows' },
       }),
     )
-    spies.shows.mockImplementation(async () => ({
+    answerListings({
+      spies: listings,
       shows: [showEntry()],
       unmatched: [
         mediaItem({
@@ -182,7 +189,7 @@ describe('LibraryPage select mode', () => {
           match: 'unmatched',
         }),
       ],
-    }))
+    })
     renderLibraryPage()
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Select Severance' }))
     await userEvent.click(screen.getByText('Not matched', { selector: 'h2' }))
@@ -284,7 +291,7 @@ describe('LibraryPage select mode', () => {
       spies.get.mockImplementation(async () =>
         library({ id: 2, name: 'TV', settings: { ...library().settings, kind: 'shows', view } }),
       )
-      spies.shows.mockImplementation(async () => ({ shows: [showEntry()], unmatched: [] }))
+      answerListings({ spies: listings, shows: [showEntry()] })
       renderLibraryPage()
       await userEvent.click(await screen.findByRole('button', { name: 'Select' }))
       await userEvent.click(screen.getByRole('link', { name: 'Severance' }))

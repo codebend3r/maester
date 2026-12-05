@@ -33,6 +33,15 @@ import { COMMON_COPY } from '@/lib/copy'
 import { RATING_COLUMNS, RatingCells, ratingSortColumns } from '@/lib/ratingColumns'
 import { CARD_PICTURES, type CardPicture } from '@/lib/cardPictures'
 import { useDrawnFirst } from '@/lib/useDrawnFirst'
+import { Bone } from '@/components/Skeleton/Skeleton'
+import {
+  type Slotted,
+  type WaitingSlot,
+  isWaitingSlot,
+  readEntries,
+  slotEntryKey,
+  slotProps,
+} from '@/lib/listingSlots'
 
 const day = new Intl.DateTimeFormat(undefined, {
   day: 'numeric',
@@ -170,12 +179,40 @@ const COLUMNS: Record<Column, SortColumn<MediaItem>> = {
   },
 }
 
+// The columns a row has beside its title: the facts, the menu's, and a Movies library's scores.
+const FACTS_SPAN = 7
+
+type WaitingRowProps = { slot: WaitingSlot; isMovies: boolean }
+
+// A row on its way, across the table: its picture's place and a line for its title.
+const WaitingRow = ({ slot, isMovies }: WaitingRowProps) => (
+  <tr {...slotProps(slot)}>
+    <td colSpan={1 + FACTS_SPAN + (isMovies ? RATING_COLUMNS.length : 0)}>
+      <span className={styles.titleCell}>
+        <span className={isMovies ? styles.poster : styles.frame}>
+          <Bone shape="fill" />
+        </span>
+        <span className={styles.title}>
+          <Bone shape="text" width="half" />
+        </span>
+      </span>
+      <span className="visually-hidden">{COMMON_COPY.loading}</span>
+    </td>
+  </tr>
+)
+
 type MediaListProps = {
-  items: MediaItem[]
+  // The videos, or the places of those not read yet, which stand in as rows on their way.
+  items: readonly Slotted<MediaItem>[]
   // A Movies library: titles open the movie's page, and the ratings and release date get columns.
   movies?: boolean
   // What the library matches its files to, for the menu's Fix match.
   matchType?: MatchItemType | null
+  /**
+   * Reads the rows not read yet, so a click on a column sorts every row;
+   * until they come the rows read sort, the rest after them.
+   */
+  onSortAll?: () => void
 }
 
 /**
@@ -184,9 +221,18 @@ type MediaListProps = {
  * the table has: a narrow one keeps title, length and resolution, then
  * drops resolution too, so titles have room to read.
  */
-export const MediaList = ({ items, movies = false, matchType = null }: MediaListProps) => {
-  const { sorted, toggle, ariaSort } = useTableSort({ rows: items, columns: COLUMNS })
-  const drawn = useDrawnFirst({ items: sorted })
+export const MediaList = ({
+  items,
+  movies = false,
+  matchType = null,
+  onSortAll,
+}: MediaListProps) => {
+  const { sorted, active, toggle, ariaSort } = useTableSort({
+    rows: readEntries(items),
+    columns: COLUMNS,
+  })
+  const rows = active === null ? items : [...sorted, ...items.filter(isWaitingSlot)]
+  const drawn = useDrawnFirst({ items: rows })
   type HeaderProps = {
     key: Column
     label: string
@@ -194,7 +240,15 @@ export const MediaList = ({ items, movies = false, matchType = null }: MediaList
   }
 
   const header = ({ key, label, className }: HeaderProps) => (
-    <SortHeader key={key} sort={ariaSort(key)} onToggle={() => toggle(key)} className={className}>
+    <SortHeader
+      key={key}
+      sort={ariaSort(key)}
+      onToggle={() => {
+        onSortAll?.()
+        toggle(key)
+      }}
+      className={className}
+    >
       {label}
     </SortHeader>
   )
@@ -251,9 +305,13 @@ export const MediaList = ({ items, movies = false, matchType = null }: MediaList
           </tr>
         </thead>
         <tbody>
-          {drawn.map((item) => (
-            <MediaRow key={item.id} media={item} movies={movies} matchType={matchType} />
-          ))}
+          {drawn.map((item) =>
+            isWaitingSlot(item) ? (
+              <WaitingRow key={slotEntryKey(item.at)} slot={item} isMovies={movies} />
+            ) : (
+              <MediaRow key={item.id} media={item} movies={movies} matchType={matchType} />
+            ),
+          )}
         </tbody>
       </table>
     </div>

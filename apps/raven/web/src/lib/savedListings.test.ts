@@ -6,6 +6,7 @@ import type { ListingStore } from '@/lib/listingStore'
 import { librariesQuery } from '@/lib/queries'
 import { keepListingsSaved, restoreListings, saveListings } from '@/lib/savedListings'
 import { library, mediaItem } from '@/test/fixtures'
+import { mediaIndexOf, mediaPageOf, showIndexOf, showPageOf } from '@/test/listings'
 
 const memoryStore = (): ListingStore & { records: Map<string, unknown> } => {
   const records = new Map<string, unknown>()
@@ -21,41 +22,67 @@ const listing = (id: number) => ({ libraryId: id, search: '', sort: 'title', see
 
 const items = [mediaItem({ id: 70, libraryId: 1 })]
 
+const indexKey = (id: number) => queryKeys.mediaIndex(listing(id))
+
+const pageKey = (id: number) => queryKeys.mediaPage({ ...listing(id), offset: 0 })
+
+type ListedProps = { client: QueryClient; id: number; updatedAt?: number }
+
+// A library's opening listing as a visit reads it: its index and its first page.
+const list = ({ client, id, updatedAt }: ListedProps) => {
+  client.setQueryData(indexKey(id), mediaIndexOf({ items }), { updatedAt })
+  client.setQueryData(pageKey(id), mediaPageOf({ items }), { updatedAt })
+}
+
 type ReadProps = { client: QueryClient; id: number }
 
-const read = ({ client, id }: ReadProps) => client.getQueryData(queryKeys.media(listing(id)))
+// The first page a restored library draws, if any was put back.
+const read = ({ client, id }: ReadProps) => client.getQueryData(pageKey(id))
 
 describe('saved listings', () => {
   it('brings a listing back as old as it was, for another visit to show first', async () => {
     const store = memoryStore()
     const first = new QueryClient()
-    first.setQueryData(queryKeys.media(listing(1)), items, { updatedAt: 1_000 })
+    list({ client: first, id: 1, updatedAt: 1_000 })
     const libraries = [library({ id: 1 })]
     await saveListings({ store, scope: 'a', queryClient: first, libraries, now: 5_000 })
 
     const second = new QueryClient()
     await restoreListings({ store, scope: 'a', queryClient: second, libraries, now: 6_000 })
-    expect(read({ client: second, id: 1 })).toEqual(items)
-    expect(second.getQueryState(queryKeys.media(listing(1)))?.dataUpdatedAt).toBe(1_000)
+    expect(read({ client: second, id: 1 })).toEqual(mediaPageOf({ items }))
+    expect(second.getQueryData(indexKey(1))).toEqual(mediaIndexOf({ items }))
+    expect(second.getQueryState(indexKey(1))?.dataUpdatedAt).toBe(1_000)
+    expect(second.getQueryState(pageKey(1))?.dataUpdatedAt).toBe(1_000)
   })
 
   it('keeps TV libraries as shows', async () => {
     const store = memoryStore()
     const first = new QueryClient()
-    const shows = { shows: [], unmatched: [] }
-    first.setQueryData(queryKeys.shows(listing(1)), shows)
+    const index = showIndexOf({ shows: [] })
+    const page = showPageOf({ shows: [] })
+    first.setQueryData(queryKeys.showIndex(listing(1)), index)
+    first.setQueryData(queryKeys.showPage({ ...listing(1), offset: 0 }), page)
     const libraries = [library({ id: 1, settings: { ...library().settings, kind: 'shows' } })]
     await saveListings({ store, scope: 'a', queryClient: first, libraries })
 
     const second = new QueryClient()
     await restoreListings({ store, scope: 'a', queryClient: second, libraries })
-    expect<unknown>(second.getQueryData(queryKeys.shows(listing(1)))).toEqual(shows)
+    expect<unknown>(second.getQueryData(queryKeys.showIndex(listing(1)))).toEqual(index)
+    expect<unknown>(second.getQueryData(queryKeys.showPage({ ...listing(1), offset: 0 }))).toEqual(
+      page,
+    )
+
+    // A library whose type has changed since is not given another type's listing.
+    const movies = [library({ id: 1 })]
+    const third = new QueryClient()
+    await restoreListings({ store, scope: 'a', queryClient: third, libraries: movies })
+    expect(read({ client: third, id: 1 })).toBeUndefined()
   })
 
   it('never saves a locked library', async () => {
     const store = memoryStore()
     const client = new QueryClient()
-    client.setQueryData(queryKeys.media(listing(1)), items)
+    list({ client, id: 1 })
     const libraries = [library({ id: 1, settings: { ...library().settings, locked: true } })]
     await saveListings({ store, scope: 'a', queryClient: client, libraries })
 
@@ -68,7 +95,7 @@ describe('saved listings', () => {
   it('leaves out a library that has since been locked, deleted or re-sorted', async () => {
     const store = memoryStore()
     const client = new QueryClient()
-    ;[1, 2, 3].forEach((id) => client.setQueryData(queryKeys.media(listing(id)), items))
+    ;[1, 2, 3].forEach((id) => list({ client, id }))
     await saveListings({
       store,
       scope: 'a',
@@ -96,20 +123,21 @@ describe('saved listings', () => {
   it('does not replace a listing already read this visit', async () => {
     const store = memoryStore()
     const first = new QueryClient()
-    first.setQueryData(queryKeys.media(listing(1)), items)
+    list({ client: first, id: 1 })
     const libraries = [library({ id: 1 })]
     await saveListings({ store, scope: 'a', queryClient: first, libraries })
 
     const second = new QueryClient()
-    second.setQueryData(queryKeys.media(listing(1)), [])
+    const fresh = mediaPageOf({ items: [] })
+    second.setQueryData(pageKey(1), fresh)
     await restoreListings({ store, scope: 'a', queryClient: second, libraries })
-    expect(read({ client: second, id: 1 })).toEqual([])
+    expect(read({ client: second, id: 1 })).toEqual(fresh)
   })
 
   it('ignores another account, an old record, another build and a damaged one', async () => {
     const store = memoryStore()
     const first = new QueryClient()
-    first.setQueryData(queryKeys.media(listing(1)), items)
+    list({ client: first, id: 1 })
     const libraries = [library({ id: 1 })]
     await saveListings({ store, scope: 'a', queryClient: first, libraries, now: 0 })
 
@@ -138,8 +166,8 @@ describe('keepListingsSaved', () => {
       const client = new QueryClient()
       client.setQueryData(librariesQuery.queryKey, [library({ id: 1 })])
       const stop = keepListingsSaved({ store, scope: 'a', queryClient: client })
-      client.setQueryData(queryKeys.media(listing(1)), items)
-      client.setQueryData(queryKeys.media(listing(1)), items)
+      list({ client, id: 1 })
+      list({ client, id: 1 })
       expect(store.records.size).toBe(0)
       jest.advanceTimersByTime(5_000)
       await Promise.resolve()
@@ -159,7 +187,7 @@ describe('keepListingsSaved', () => {
       client.setQueryData(queryKeys.favourites, [])
       jest.advanceTimersByTime(10_000)
       expect(store.records.size).toBe(0)
-      client.setQueryData(queryKeys.media(listing(1)), items)
+      list({ client, id: 1 })
       stop()
       jest.advanceTimersByTime(10_000)
       expect(store.records.size).toBe(0)
@@ -175,7 +203,7 @@ describe('keepListingsSaved', () => {
       const client = new QueryClient()
       client.setQueryData(librariesQuery.queryKey, [library({ id: 1 })])
       keepListingsSaved({ store, scope: 'a', queryClient: client })
-      client.setQueryData(queryKeys.media(listing(1)), items)
+      list({ client, id: 1 })
       stopKeepingSaved()
       jest.advanceTimersByTime(10_000)
       expect(store.records.size).toBe(0)

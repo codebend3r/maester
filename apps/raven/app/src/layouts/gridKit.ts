@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 import type { PageNotice } from '@/layouts/loadingKit'
 import type { ShelfCard } from '@/queries/cards'
-import type { GridSection } from '@/queries/libraryGrid'
+import type { GridCell, GridSection } from '@/queries/libraryGrid'
 
 // One of a library's main pages as a tab beside its name.
 export type GridTab = {
@@ -33,7 +33,7 @@ export type GridProps = {
    * an iPad's grid; with none, the toolbar reaches them.
    */
   tabs?: readonly GridTab[]
-  sections: GridSection[]
+  sections: GridSection<GridCell>[]
   view: LibraryView
   /**
    * Whether a poster keeps its words under it on a TV, where a library's posters are the picture
@@ -50,6 +50,11 @@ export type GridProps = {
    * page that reads what its cards wear only for those.
    */
   onCardsReached?: (count: number) => void
+  /**
+   * Told the keys of the cards on or near the screen whenever they change, as the list scrolls
+   * or a jump lands, for a page that reads its listing a page at a time.
+   */
+  onCardsShown?: (keys: readonly string[]) => void
 }
 
 // A library's grid, which each platform lays out and drives its own way.
@@ -78,7 +83,7 @@ export const cardLayoutOf = ({ view, hasPanels }: CardLayoutOfProps): CardLayout
 }
 
 // A section's heading as it is read out: "Matched, 3 videos".
-export const headingLabelOf = (section: GridSection): string =>
+export const headingLabelOf = (section: GridSection<GridCell>): string =>
   section.count === null ? (section.title ?? '') : `${section.title ?? ''}, ${section.count}`
 
 // Turns a bucket's chevron to show whether it is open.

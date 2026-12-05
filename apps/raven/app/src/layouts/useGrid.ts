@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FlatList } from 'react-native'
 
-import type { GridSection } from '@/queries/libraryGrid'
+import type { GridCell, GridSection as AnyGridSection } from '@/queries/libraryGrid'
 import {
   type CardRun,
   GRID_ROWS,
@@ -11,13 +11,17 @@ import {
   jumpTargetOf,
   rowOffsetsOf,
 } from '@/layouts/gridRows'
-import { useReduceMotion } from '@/stores/reduceMotion'
+
+// A section as a grid lays it out, its cells read or waiting.
+type GridSection = AnyGridSection<GridCell>
 
 type UseGridProps = {
   sections: readonly GridSection[]
   columnsOf: (run: CardRun) => number
   heightOf: (row: GridRow) => number
   top: number
+  // Hears the row a jump scrolled to, which the list has not yet said is in view.
+  onLanded: (row: number) => void
 }
 
 type OpenBucketProps = Pick<GridSection, 'key' | 'isOpenFirst'>
@@ -35,10 +39,10 @@ const flipped = ({ turned, key }: FlippedProps): ReadonlySet<string> => {
  * What both grids share: the rows the sections cut into, which buckets are open (none, to
  * start, as the web's, but those a page says start open), and the jump, which scrolls to a card, opening its bucket first and
  * scrolling once the bucket's rows are drawn. `top` is how far down the list its first row
- * starts.
+ * starts. A jump lands at once on every platform, whatever the motion setting: it is a leap to
+ * a place, and scrolled through a paged listing it would pass rows whose pages it need not read.
  */
-export const useGrid = ({ sections, columnsOf, heightOf, top }: UseGridProps) => {
-  const isReduced = useReduceMotion((state) => state.isReduced)
+export const useGrid = ({ sections, columnsOf, heightOf, top, onLanded }: UseGridProps) => {
   const list = useRef<FlatList<GridRow>>(null)
   // A card jumped to in a bucket that was shut, scrolled to once the bucket's rows are drawn.
   const pending = useRef<string | null>(null)
@@ -59,7 +63,8 @@ export const useGrid = ({ sections, columnsOf, heightOf, top }: UseGridProps) =>
     )
     const shownList = list.current
     if (index === -1 || shownList === null) return false
-    shownList.scrollToOffset({ offset: top + (offsets[index] ?? 0), animated: !isReduced })
+    shownList.scrollToOffset({ offset: top + (offsets[index] ?? 0), animated: false })
+    onLanded(index)
     return true
   }
 

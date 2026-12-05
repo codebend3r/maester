@@ -2,14 +2,16 @@ import {
   type Library as LibraryRecord,
   type LibraryKind,
   type LibrarySettings,
+  type MediaItem,
   type PosterEntry,
   LIBRARY_VIEWS,
+  LISTING_PAGE,
+  MEDIA_SORTS,
   ROUTE_STATES,
   type RouteQuery,
   emptyListingMessage,
   isScanning,
   isString,
-  jumpScale,
   libraryIconOf,
   listsShows,
   plural,
@@ -38,7 +40,7 @@ import { SagasGrid, type SagasGridProps } from '@/screens/LibrarySagas'
 import type { ShelfCard } from '@/queries/cards'
 import { showArtIdsOf } from '@/queries/showArt'
 import { useShowArts } from '@/queries/useShowArts'
-import { type Listing, continueSectionsOf, librarySectionsOf } from '@/queries/libraryGrid'
+import { continueSectionsOf, librarySectionsOf } from '@/queries/libraryGrid'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 import { usePictures } from '@/queries/usePictures'
 import { Grid, Loading, SearchField } from '@/layouts'
@@ -59,7 +61,8 @@ import {
   loadingNotice,
   wordsNotice,
 } from '@/layouts/loadingKit'
-import { useLibraryView } from '@/screens/useLibraryView'
+import { useLibraryListing } from '@/screens/useLibraryListing'
+import { dealSeed, useLibraryView } from '@/screens/useLibraryView'
 import { APP_ICONS } from '@/theme/icons'
 
 /**
@@ -97,46 +100,46 @@ const MAIN_PAGES = [
 const pagesOf = (kind: LibraryKind): LibraryPage[] =>
   Object.values(LIBRARY_PAGES).filter((page) => page !== LIBRARY_PAGES.sagas || hasSagas(kind))
 
-type LineOfProps = { settings: LibrarySettings; library: LibraryRecord; listed: Listing | null }
+type LineOfProps = { settings: LibrarySettings; library: LibraryRecord; entries: number | null }
 
 /**
  * What a library holds, under its name: a library of shows counts its shows, once they are read,
  * and any other its videos. Its type is not said, since its name says it.
  */
-const lineOf = ({ settings, library, listed }: LineOfProps): string | null => {
+const lineOf = ({ settings, library, entries }: LineOfProps): string | null => {
   if (!listsShows(settings.kind)) return plural({ n: library.itemCount, ...LIBRARY_COPY.videos })
-  return listed === null ? null : plural({ n: listed.shows.length, ...LIBRARY_COPY.shows })
+  return entries === null ? null : plural({ n: entries, ...LIBRARY_COPY.shows })
 }
 
-type UseListingProps = {
-  queries: AppQueries['queries']
+type ShuffleChoicesOfProps = {
+  api: AppQueries['api']
   library: LibraryRecord
   settings: LibrarySettings
   search: string
-  seed: number
+  // A TV library's files no show was found for, which its shuffle deals from with its shows.
+  unmatched: readonly MediaItem[]
 }
 
 /**
- * What the library holds: its shows and the files no show was found for, or its files, of
- * those the search finds. The server searches, as it does for the web.
+ * What a library's Shuffle deals from, read as it is pressed and never before: the most a page
+ * holds, drawn at random from the whole searched listing by a fresh deal, never the first by
+ * name. A TV library deals each show's next episode and its unmatched files, as before.
  */
-const useListing = ({ queries, library, settings, search, seed }: UseListingProps) => {
-  const isShowList = listsShows(settings.kind)
-  const listing = { libraryId: library.id, search, sort: settings.sort, seed }
-  const shows = useQuery({ ...queries.showListQuery(listing), enabled: isShowList })
-  const files = useQuery({ ...queries.mediaListQuery(listing), enabled: !isShowList })
-  const query = isShowList ? shows : files
-  const listed = ((): Listing | null => {
-    if (isShowList) {
-      return shows.data === undefined
-        ? null
-        : { shows: shows.data.shows, files: shows.data.unmatched }
+const shuffleChoicesOf =
+  ({ api, library, settings, search, unmatched }: ShuffleChoicesOfProps) =>
+  async (): Promise<readonly MediaItem[]> => {
+    const page = {
+      libraryId: library.id,
+      search,
+      sort: MEDIA_SORTS.random,
+      seed: dealSeed(),
+      offset: 0,
+      limit: LISTING_PAGE.most,
     }
-    return files.data === undefined ? null : { shows: [], files: files.data }
-  })()
-  // While a new search is read, the last one's answer stands in for it.
-  return { listed, error: query.error, isStandIn: query.isPlaceholderData }
-}
+    if (!listsShows(settings.kind)) return (await api.listMediaPage(page)).items
+    const { shows } = await api.listShowPage(page)
+    return shuffleChoices({ shows, files: [...unmatched] })
+  }
 
 // What a library's pages share: the page open, the pages, and the library the toolbar frames.
 type LibraryFrame = PageFrame<LibraryPage>
@@ -175,7 +178,10 @@ const ContinueGrid = ({ session, library, entries, frame }: ContinueGridProps) =
       title={library.name}
       toolbar={
         <PageTools frame={frame}>
-          <ShuffleButton choices={entries.map((entry) => entry.media)} library={library} />
+          <ShuffleButton
+            choicesOf={async () => entries.map((entry) => entry.media)}
+            library={library}
+          />
         </PageTools>
       }
       view={LIBRARY_VIEWS.grid}
@@ -200,58 +206,52 @@ const LibraryGrid = ({ session, library, asked, frame }: LibraryGridProps) => {
   const view = useLibraryView({ serverId: server.id, library })
   const search = useSearch({ initial: asked })
   const { settings } = view
-  const { listed, error, isStandIn } = useListing({
+  // The cards on or near the screen, as the grid last said, so only their pages are read.
+  const [shown, setShown] = useState<readonly string[] | null>(null)
+  const { listing, entries, unmatched, jump, error, isStandIn } = useLibraryListing({
     queries,
     library,
     settings,
     search: search.query,
     seed: view.seed,
+    shown,
   })
   const pictures = usePictures({ server, api })
   // Taken once, as the screen opens: render stays pure, and a listing never needs the clock to tick.
   const [now] = useState(() => new Date())
 
   const sections =
-    listed === null || pictures === null
+    listing === null || pictures === null
       ? []
-      : librarySectionsOf({ settings, listing: listed, now, ...pictures })
+      : librarySectionsOf({ settings, listing, now, ...pictures })
   // Nothing matches only once the server says so, not while the last search stands in.
   const empty =
-    listed === null || isStandIn
+    entries === null || isStandIn
       ? null
       : emptyListingMessage({
-          isEmpty: listed.shows.length === 0 && listed.files.length === 0,
+          isEmpty: entries === 0 && unmatched.length === 0,
           query: search.query,
           isScanning: isScanning(library.scan),
         })
   const notice = ((): PageNotice | null => {
-    if (error !== null && listed === null) return wordsNotice(error.message)
+    if (error !== null && listing === null) return wordsNotice(error.message)
     if (empty !== null) return wordsNotice(empty)
     if (sections.length > 0) return null
     return loadingNotice(
       listsShows(settings.kind) ? LIBRARY_COPY.gathering.shows : LIBRARY_COPY.gathering.videos,
     )
   })()
-  // The strip follows the order: letters for titles, steps of the value sorted by for the rest.
-  const jump =
-    listed === null || empty !== null
-      ? null
-      : jumpScale({
-          sort: settings.sort,
-          files: listed.files,
-          shows: listed.shows,
-          source: settings.ratingsSource,
-        })
 
   const open = ({ target }: ShelfCard) => router.push(hrefOf(target))
 
   return (
     <Grid
       icon={libraryIconOf(library.settings)}
-      jump={jump}
-      line={lineOf({ settings, library, listed })}
+      jump={empty === null ? jump : null}
+      line={lineOf({ settings, library, entries })}
       notice={notice}
       onBack={() => router.back()}
+      onCardsShown={setShown}
       onOpen={open}
       search={<SearchField label={LIBRARY_COPY.search(library.name)} search={search} />}
       sections={sections}
@@ -260,7 +260,13 @@ const LibraryGrid = ({ session, library, asked, frame }: LibraryGridProps) => {
       toolbar={
         <PageTools frame={frame}>
           <ShuffleButton
-            choices={listed === null ? [] : shuffleChoices(listed)}
+            choicesOf={shuffleChoicesOf({
+              api,
+              library,
+              settings,
+              search: search.query,
+              unmatched,
+            })}
             library={library}
           />
           <LibraryToolbar onChange={view.change} settings={settings} />

@@ -1,10 +1,11 @@
 import {
+  LISTING_PAGE,
   type LibrarySettings,
+  MEDIA_SORTS,
   type MediaItem,
   WATCH_TARGET_KINDS,
   emptyListingMessage,
   isScanning,
-  jumpScale,
   listsShows,
   queueLink,
   showEntryKey,
@@ -24,6 +25,9 @@ import {
   sourceOf,
 } from '@/components/SelectionScope/SelectionScope'
 import { Spinner } from '@/components/Spinner/Spinner'
+import { api } from '@/lib/api'
+import { handled } from '@/lib/handled'
+import { readEntries } from '@/lib/listingSlots'
 import { SHOW_LEVELS, type ShowLevel } from '@/lib/showLevels'
 import { LIBRARY_COPY } from '@/pages/LibraryPage/copy'
 import { LibraryListing, LibraryListingSkeleton } from '@/pages/LibraryPage/LibraryViews'
@@ -34,7 +38,7 @@ import {
   type SectionProps,
 } from '@/pages/LibraryPage/sections/sectionParts'
 import { useLibraryListing } from '@/pages/LibraryPage/useLibraryListing'
-import { useLibraryView } from '@/pages/LibraryPage/useLibraryView'
+import { dealSeed, useLibraryView } from '@/pages/LibraryPage/useLibraryView'
 import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
 
 type SameLayoutProps = { a: LibrarySettings; b: LibrarySettings }
@@ -46,6 +50,48 @@ const sameLayout = ({ a, b }: SameLayoutProps): boolean =>
 // What the listing holds once read, or nothing while it is on its way or failed.
 const listedOf = (listing: QueryRead<Listing>): Listing =>
   !listing.isError && !listing.isPending ? listing.data : NOTHING_LISTED
+
+type EntriesOfProps = { libraryId: number; listing: Listing }
+
+// Every card of the listing read, those in a closed bucket too, with what marking it marks.
+const entriesOf = ({ libraryId, listing }: EntriesOfProps): SelectionEntry[] => [
+  ...readEntries(listing.shows).map((entry): SelectionEntry => [
+    showEntryKey(entry.show),
+    [{ kind: WATCH_TARGET_KINDS.item, id: entry.show.id, libraryId }],
+  ]),
+  ...readEntries(listing.files).map(mediaEntryOf),
+]
+
+type DealtProps = {
+  libraryId: number
+  search: string
+  level: ShowLevel
+  // What the page lists now: a TV library's seasons, and the files no show was found for, come from it.
+  listed: Listing
+}
+
+/**
+ * What Shuffle deals from, read as it is pressed: the listing in a fresh
+ * random order, as many as one read holds, a TV library's shows with the
+ * files no show was found for; seasons, which are read whole, as listed.
+ */
+const dealtListing = async ({ libraryId, search, level, listed }: DealtProps): Promise<Listing> => {
+  if (level === SHOW_LEVELS.seasons) return listed
+  const deal = {
+    libraryId,
+    search,
+    sort: MEDIA_SORTS.random,
+    seed: dealSeed(),
+    offset: 0,
+    limit: LISTING_PAGE.most,
+  }
+  if (level === SHOW_LEVELS.shows) {
+    const page = await api.listShowPage(deal)
+    return { ...NOTHING_LISTED, shows: page.shows, files: listed.files }
+  }
+  const page = await api.listMediaPage(deal)
+  return { ...NOTHING_LISTED, files: page.items }
+}
 
 // Whether a listing holds nothing at all.
 const isEmptyListing = ({ shows, seasons, files }: Listing): boolean =>
@@ -65,7 +111,11 @@ export const AllSection = ({ library }: SectionProps) => {
   const settings = useDeferredValue(view.settings)
   const isChanging = !sameLayout({ a: settings, b: view.settings })
   const isLibraryScanning = isScanning(library.scan)
-  const listing = useLibraryListing({
+  /**
+   * The strip down the side (`scale`) follows the order: letters for titles,
+   * steps of the value sorted by for the rest, none for a random order.
+   */
+  const { listing, scale, pageError, readAll } = useLibraryListing({
     libraryId: library.id,
     settings,
     level,
@@ -75,16 +125,8 @@ export const AllSection = ({ library }: SectionProps) => {
   })
   const listed = listedOf(listing)
   const queue = playQueue({ settings, listing: listed })
-  /**
-   * The strip down the side follows the order: letters for titles, steps of
-   * the value sorted by for the rest, none for a random order.
-   */
-  const scale = jumpScale({
-    sort: settings.sort,
-    files: listed.files,
-    shows: listed.shows,
-    source: settings.ratingsSource,
-  })
+  // A TV library lists its shows unless another level is picked; any other lists its files.
+  const shownLevel = listsShows(library.settings.kind) ? level : SHOW_LEVELS.episodes
   const empty = emptyListingMessage({
     isEmpty: isEmptyListing(listed),
     query: view.query,
@@ -102,17 +144,26 @@ export const AllSection = ({ library }: SectionProps) => {
     navigate(link.to, { state: link.state })
   }
 
-  // Every card the listing holds, those in a closed bucket too.
-  const entries = [
-    ...listed.shows.map((entry): SelectionEntry => [
-      showEntryKey(entry.show),
-      [{ kind: WATCH_TARGET_KINDS.item, id: entry.show.id, libraryId: library.id }],
-    ]),
-    ...listed.files.map(mediaEntryOf),
-  ]
+  const shuffle = async () => {
+    const dealt = await dealtListing({
+      libraryId: library.id,
+      search: view.query,
+      level: shownLevel,
+      listed,
+    })
+    const link = queueLink({ queue: playQueue({ settings, listing: dealt }).shuffled() })
+    if (link) navigate(link.to, { state: link.state })
+  }
+
+  const source = sourceOf(entriesOf({ libraryId: library.id, listing: listed }))
 
   return (
-    <SelectionScope {...sourceOf(entries)}>
+    <SelectionScope
+      resolve={source.resolve}
+      allKeys={async () =>
+        entriesOf({ libraryId: library.id, listing: await readAll() }).map(([key]) => key)
+      }
+    >
       <div ref={cards} className={classNames([styles.section, !!scale && styles.withJump])}>
         <LibraryToolbar
           name={library.name}
@@ -121,10 +172,7 @@ export const AllSection = ({ library }: SectionProps) => {
           onChange={view.change}
           playable={queue.playable}
           onPlay={() => watch(queue.first())}
-          onShuffle={() => {
-            const link = queueLink({ queue: queue.shuffled() })
-            if (link) navigate(link.to, { state: link.state })
-          }}
+          onShuffle={() => handled(shuffle())}
         >
           {listsShows(library.settings.kind) && (
             <ShowLevelPicker level={level} onChange={setLevel} />
@@ -138,6 +186,8 @@ export const AllSection = ({ library }: SectionProps) => {
         )}
 
         {scale && !isEmpty && <JumpPicker scale={scale} scope={cards} />}
+
+        {pageError && <SectionFailed error={pageError} />}
 
         <div className={styles.listing} aria-busy={isChanging}>
           <div className={classNames([styles.listingBody, isChanging && styles.changing])}>
@@ -157,6 +207,7 @@ export const AllSection = ({ library }: SectionProps) => {
                   shows={shows}
                   seasons={seasons}
                   files={files}
+                  onSortAll={() => handled(readAll())}
                 />
               )}
             </QueryView>

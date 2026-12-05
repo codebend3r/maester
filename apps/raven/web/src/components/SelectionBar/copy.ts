@@ -7,6 +7,7 @@ export const SELECTION_BAR_COPY = {
   marked: ({ count, watched }: MarkedProps) =>
     `Marked ${count} ${watched ? 'watched' : 'unwatched'}`,
   failed: 'Could not mark. Try again.',
+  unread: 'Could not read every card to select. Try again.',
   selectAll: 'Select all',
   markWatched: 'Mark watched',
   markUnwatched: 'Mark unwatched',

@@ -87,32 +87,4 @@ describe('holdInPlace', () => {
     page.frame()
     expect(window.scrollY).toBe(5000)
   })
-
-  it('after a smooth scroll, waits for it to end before putting the card back', () => {
-    const { page, card, top } = setUp()
-    holdInPlace({ card, top: 0, afterScroll: true })
-    page.frame()
-    // The scroll gets under way, and the cards drawn on the way move the card down.
-    page.scrollTo(2500)
-    page.place({ element: card, top: 5150 })
-    page.frame()
-    page.scrollTo(4800)
-    page.frame()
-    expect(window.scrollY).toBe(4800)
-    page.scrollTo(5000)
-    page.frame()
-    expect(top()).toBe(150)
-    // It has come to rest, short of the card.
-    page.frame()
-    expect(top()).toBe(0)
-  })
-
-  it('after a smooth scroll that never gets under way, holds the card all the same', () => {
-    const { page, card, top } = setUp()
-    page.scrollTo(5000)
-    holdInPlace({ card, top: 0, afterScroll: true })
-    page.place({ element: card, top: 5100 })
-    page.frame(12)
-    expect(top()).toBe(0)
-  })
 })

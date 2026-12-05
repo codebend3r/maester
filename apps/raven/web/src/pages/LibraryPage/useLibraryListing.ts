@@ -1,40 +1,296 @@
-import { useQuery } from '@tanstack/react-query'
 import {
+  type QueryKey,
+  type UseQueryOptions,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
+import {
+  type JumpScale,
+  type JumpStrip,
+  LIBRARY_VIEWS,
   type LibrarySettings,
   MATCH_STATES,
   type MediaItem,
+  type MediaSort,
   type ShowListing,
   THUMBNAIL_STATES,
+  jumpScale,
+  listingPageOffset,
+  listingPagesOf,
+  listingSlotsOf,
   listsShows,
   matchTypeFor,
+  mediaEntryKey,
+  showEntryKey,
+  stripScaleOf,
 } from '@raven/core'
-import { mediaListQuery, showListQuery } from '@/lib/queries'
+import { type QueryRead, keptRead } from '@raven/ui/headless'
+import {
+  mediaIndexQuery,
+  mediaListQuery,
+  mediaPageQuery,
+  showIndexQuery,
+  showListQuery,
+  showPageQuery,
+} from '@/lib/queries'
 import { useCanMatch } from '@/lib/useCanMatch'
-import type { QueryRead } from '@raven/ui/headless'
-import type { Listing } from '@/pages/LibraryPage/libraryShape'
+import {
+  type SlotWatch,
+  WaitingSlot,
+  isWaitingSlot,
+  readEntries,
+  slotEntryKey,
+} from '@/lib/listingSlots'
+import { useNearPages } from '@/lib/useNearPages'
+import { NOTHING_LISTED, type Listing } from '@/pages/LibraryPage/libraryShape'
 import { seasonsOf } from '@/pages/LibraryPage/seasons'
 import { SHOW_LEVELS, type ShowLevel } from '@/lib/showLevels'
 import { POLL_MS, anyPending, useMatchingPassDone } from '@/pages/LibraryPage/useMatchingPassDone'
 import { useScanDone } from '@/pages/LibraryPage/useScanDone'
 
-type ReadProps = { shows: ShowListing | undefined; files: MediaItem[] | undefined }
+/**
+ * How a listing is read: a page of shows or of files at a time as their
+ * places near the screen, or whole, for the two layouts that need every
+ * entry to build their groups (a grouped view's buckets, a TV library's
+ * seasons).
+ */
+const LISTING_READS = { shows: 'shows', files: 'files', whole: 'whole' } as const
+
+type ListingReadKind = (typeof LISTING_READS)[keyof typeof LISTING_READS]
+
+type ReadKindOfProps = { settings: LibrarySettings; level: ShowLevel }
+
+const readKindOf = ({ settings, level }: ReadKindOfProps): ListingReadKind => {
+  if (level === SHOW_LEVELS.seasons) return LISTING_READS.whole
+  if (level === SHOW_LEVELS.shows) return LISTING_READS.shows
+  return settings.view === LIBRARY_VIEWS.grouped ? LISTING_READS.whole : LISTING_READS.files
+}
+
+// What the page reads of a listing, however it is read.
+export type ListingRead = {
+  listing: QueryRead<Listing>
+  // The strip down the side, each mark keyed to the card or stand-in it jumps to.
+  scale: JumpScale | null
+  // Why a page of the listing could not be read, while the rest of it stands.
+  pageError: Error | null
+  // Reads whatever of the listing is not read yet, at a viewer's asking, and answers all of it.
+  readAll: () => Promise<Listing>
+}
+
+// A listing's entries as the page asks for them: its search, its order and the deal of a random one.
+type ListingOptions = { libraryId: number; search: string; sort: MediaSort; seed: number }
+
+type ReadProps = {
+  listing: ListingOptions
+  settings: LibrarySettings
+  isEnabled: boolean
+  canMatch: boolean
+  near: ReadonlySet<number>
+  watch: SlotWatch
+}
+
+type IsFillingProps = { canMatch: boolean; media: MediaItem }
+
+// Whether a video is still being filled in: its frame grab on its way, or its match while TMDB answers.
+const isFilling = ({ canMatch, media }: IsFillingProps): boolean =>
+  media.thumbnail === THUMBNAIL_STATES.pending || (canMatch && media.match === MATCH_STATES.pending)
+
+type PollDelayProps = { canMatch: boolean; files: readonly MediaItem[] }
+
+// How soon a read is asked again: while anything in it is filling in, every `POLL_MS`.
+const pollDelay = ({ canMatch, files }: PollDelayProps): number | false =>
+  files.some((media) => isFilling({ canMatch, media })) ? POLL_MS : false
+
+// What a listing's read hands back beside the read itself: its files read so far, which the matching pass watches.
+type ListingReadOfFiles = ListingRead & { files: readonly MediaItem[] }
+
+// Each card's `data-entry` in the order the listing lays them out: its shows, then its files.
+const entryKeysOf = ({ shows, files }: Listing): string[] => [
+  ...shows.map((slot) => (isWaitingSlot(slot) ? slotEntryKey(slot.at) : showEntryKey(slot.show))),
+  ...files.map((slot) =>
+    isWaitingSlot(slot) ? slotEntryKey(slot.at + shows.length) : mediaEntryKey(slot),
+  ),
+]
+
+type ScaleOfProps = { jumps: JumpStrip | null; listing: Listing }
 
 /**
- * How each level's listing is made from what was read: a TV library's shows
- * with the files no show was found for, its seasons, which every episode
- * fills and the shows order and search, or every file, as any other library
- * lists them.
+ * The index's strip, each mark keyed to the card at its place, or the
+ * stand-in there while its page is not read; a mark no entry is under
+ * cannot be pressed.
  */
-const LISTINGS = {
-  [SHOW_LEVELS.shows]: ({ shows }: ReadProps): Listing | null =>
-    shows ? { shows: shows.shows, seasons: [], files: shows.unmatched } : null,
-  [SHOW_LEVELS.seasons]: ({ shows, files }: ReadProps): Listing | null =>
-    shows && files
-      ? { shows: [], seasons: seasonsOf({ shows: shows.shows, files }), files: [] }
+const scaleOf = ({ jumps, listing }: ScaleOfProps): JumpScale | null => {
+  if (jumps === null) return null
+  const keys = entryKeysOf(listing)
+  return stripScaleOf({ strip: jumps, cardAt: (at) => keys[at] ?? null })
+}
+
+// A page's query, as `ravenQueries` builds it.
+type PagedQuery<Page, Key extends QueryKey> = UseQueryOptions<Page, Error, Page, Key>
+
+// What a page's poll reads of its query: the page as last read.
+type PageQueryState<Page> = { state: { data?: Page } }
+
+type UsePagedSlotsProps<Page, Entry, Key extends QueryKey> = {
+  // How many entries the paged run holds, once the index says.
+  total: number
+  // The query for the page that starts at `offset`.
+  pageQuery: (offset: number) => PagedQuery<Page, Key>
+  // The entries a page holds.
+  entriesOf: (page: Page) => readonly Entry[]
+  // How soon a page is read again, from what it last held; never unless given.
+  poll?: (page: Page | undefined) => number | false
+  near: ReadonlySet<number>
+  watch: SlotWatch
+}
+
+/**
+ * A paged run of a listing: a slot for each of its `total` places, each page
+ * read once its place nears the screen, the first failure among them, and
+ * every entry read at a viewer's asking.
+ */
+const usePagedSlots = <Page, Entry, Key extends QueryKey>({
+  total,
+  pageQuery,
+  entriesOf,
+  poll = () => false,
+  near,
+  watch,
+}: UsePagedSlotsProps<Page, Entry, Key>) => {
+  const queryClient = useQueryClient()
+  const numbers = listingPagesOf(total)
+  const reads = useQueries({
+    queries: numbers.map((page) => ({
+      ...pageQuery(listingPageOffset(page)),
+      enabled: near.has(page),
+      refetchInterval: ({ state }: PageQueryState<Page>) => poll(state.data),
+    })),
+  })
+  const pages = new Map(
+    reads.flatMap((read, page) => (read.data ? [[page, entriesOf(read.data)] as const] : [])),
+  )
+  return {
+    slots: listingSlotsOf({ total, pages, waiting: (at) => new WaitingSlot({ at, watch }) }),
+    pageError: reads.find((read) => read.error !== null)?.error ?? null,
+    readAll: async (): Promise<Entry[]> => {
+      const read = await Promise.all(
+        numbers.map((page) => queryClient.ensureQueryData(pageQuery(listingPageOffset(page)))),
+      )
+      return read.flatMap(entriesOf)
+    },
+  }
+}
+
+// A listing read a page of files at a time, any library's videos or a TV library's episodes.
+const useFilePages = ({
+  listing,
+  isEnabled,
+  canMatch,
+  near,
+  watch,
+}: ReadProps): ListingReadOfFiles => {
+  const index = useQuery({ ...mediaIndexQuery(listing), enabled: isEnabled })
+  const paged = usePagedSlots({
+    total: isEnabled ? (index.data?.total ?? 0) : 0,
+    pageQuery: (offset) => mediaPageQuery({ ...listing, offset }),
+    entriesOf: (page) => page.items,
+    poll: (page) => pollDelay({ canMatch, files: page?.items ?? [] }),
+    near,
+    watch,
+  })
+  const listed = index.data && { ...NOTHING_LISTED, files: paged.slots }
+  return {
+    listing: keptRead({ data: listed, error: index.error }),
+    scale: listed ? scaleOf({ jumps: index.data?.jumps ?? null, listing: listed }) : null,
+    pageError: paged.pageError,
+    readAll: async () => ({ ...NOTHING_LISTED, files: await paged.readAll() }),
+    files: readEntries(paged.slots),
+  }
+}
+
+// A TV library's shows read a page at a time, with the files no show was found for whole from the index.
+const useShowPages = ({
+  listing,
+  isEnabled,
+  canMatch,
+  near,
+  watch,
+}: ReadProps): ListingReadOfFiles => {
+  const index = useQuery({
+    ...showIndexQuery(listing),
+    enabled: isEnabled,
+    refetchInterval: ({ state }) =>
+      canMatch && anyPending(state.data?.unmatched ?? []) ? POLL_MS : false,
+  })
+  const paged = usePagedSlots({
+    total: isEnabled ? (index.data?.total ?? 0) : 0,
+    pageQuery: (offset) => showPageQuery({ ...listing, offset }),
+    entriesOf: (page) => page.shows,
+    near,
+    watch,
+  })
+  const unmatched = index.data?.unmatched ?? []
+  const listed = index.data && { ...NOTHING_LISTED, shows: paged.slots, files: unmatched }
+  return {
+    listing: keptRead({ data: listed, error: index.error }),
+    scale: listed ? scaleOf({ jumps: index.data?.jumps ?? null, listing: listed }) : null,
+    pageError: paged.pageError,
+    readAll: async () => ({ ...NOTHING_LISTED, shows: await paged.readAll(), files: unmatched }),
+    files: unmatched,
+  }
+}
+
+type WholeOfProps = {
+  isSeasons: boolean
+  shows: ShowListing | undefined
+  files: MediaItem[] | undefined
+}
+
+// A TV library's seasons, which every episode fills and the shows order and search, or every file.
+const wholeOf = ({ isSeasons, shows, files }: WholeOfProps): Listing | undefined => {
+  if (!files) return undefined
+  if (!isSeasons) return { ...NOTHING_LISTED, files }
+  return shows && { ...NOTHING_LISTED, seasons: seasonsOf({ shows: shows.shows, files }) }
+}
+
+type WholeReadProps = ReadProps & { isSeasons: boolean }
+
+/**
+ * A listing read whole, for the layouts that group every entry: a grouped
+ * view's buckets, or a TV library's seasons, which go by their shows'
+ * search and order, so their episodes are read whole and unsearched.
+ */
+const useWholeListing = ({
+  listing,
+  settings,
+  isEnabled,
+  isSeasons,
+  canMatch,
+}: WholeReadProps): ListingReadOfFiles => {
+  const shows = useQuery({ ...showListQuery(listing), enabled: isEnabled && isSeasons })
+  const files = useQuery({
+    ...mediaListQuery(isSeasons ? { ...listing, search: '' } : listing),
+    enabled: isEnabled,
+    refetchInterval: ({ state }) => pollDelay({ canMatch, files: state.data ?? [] }),
+  })
+  const read = wholeOf({ isSeasons, shows: shows.data, files: files.data })
+  // Only a read this layout makes can fail it; the other may hold an old failure.
+  const error = (isSeasons ? shows.error : null) ?? files.error
+  return {
+    listing: keptRead({ data: read, error }),
+    scale: read
+      ? jumpScale({
+          sort: settings.sort,
+          files: readEntries(read.files),
+          source: settings.ratingsSource,
+        })
       : null,
-  [SHOW_LEVELS.episodes]: ({ files }: ReadProps): Listing | null =>
-    files ? { shows: [], seasons: [], files } : null,
-} as const satisfies Record<ShowLevel, (read: ReadProps) => Listing | null>
+    pageError: null,
+    readAll: async () => read ?? NOTHING_LISTED,
+    files: readEntries(read?.files ?? []),
+  }
+}
 
 type UseLibraryListingProps = {
   libraryId: number
@@ -49,7 +305,10 @@ type UseLibraryListingProps = {
 /**
  * What a library lists, one shape whatever its type: a TV library's shows
  * and the files no show was found for, its seasons or its episodes, or every
- * file of any other. While thumbnails are made or files matched it keeps
+ * file of any other. Shows and files are read a page at a time, only as
+ * their places near the screen, after the index that says how many there
+ * are and where the strip's marks fall; a place not read yet is a waiting
+ * slot. While thumbnails are made or files matched each read page keeps
  * filling in; a scan's changes come by the server's event and its end.
  */
 export const useLibraryListing = ({
@@ -59,46 +318,28 @@ export const useLibraryListing = ({
   search,
   seed,
   isScanning,
-}: UseLibraryListingProps): QueryRead<Listing> => {
+}: UseLibraryListingProps): ListingRead => {
   const level = listsShows(settings.kind) ? chosen : SHOW_LEVELS.episodes
-  const readsShows = level !== SHOW_LEVELS.episodes
-  const readsFiles = level !== SHOW_LEVELS.shows
+  const kind = readKindOf({ settings, level })
   // Files only leave pending while TMDB answers; without it they wait for good.
   const canMatch = useCanMatch({ isEnabled: matchTypeFor(settings.kind) != null })
   const listing = { libraryId, search, sort: settings.sort, seed }
-  // Seasons go by their shows' search and order, so their episodes are read whole.
-  const fileListing = level === SHOW_LEVELS.seasons ? { ...listing, search: '' } : listing
+  const near = useNearPages({ listingKey: JSON.stringify({ kind, ...listing }) })
+  const props = { listing, settings, canMatch, near: near.pages, watch: near.watch }
 
-  const shows = useQuery({
-    ...showListQuery(listing),
-    enabled: readsShows,
-    refetchInterval: (current) =>
-      canMatch && anyPending(current.state.data?.unmatched ?? []) ? POLL_MS : false,
-  })
-  const files = useQuery({
-    ...mediaListQuery(fileListing),
-    enabled: readsFiles,
-    refetchInterval: (current) =>
-      (current.state.data ?? []).some(
-        (item) =>
-          item.thumbnail === THUMBNAIL_STATES.pending ||
-          (canMatch && item.match === MATCH_STATES.pending),
-      )
-        ? POLL_MS
-        : false,
-  })
+  const reads = {
+    [LISTING_READS.shows]: useShowPages({ ...props, isEnabled: kind === LISTING_READS.shows }),
+    [LISTING_READS.files]: useFilePages({ ...props, isEnabled: kind === LISTING_READS.files }),
+    [LISTING_READS.whole]: useWholeListing({
+      ...props,
+      isEnabled: kind === LISTING_READS.whole,
+      isSeasons: level === SHOW_LEVELS.seasons,
+    }),
+  } as const satisfies Record<ListingReadKind, ListingReadOfFiles>
+  const { files, ...read } = reads[kind]
 
-  const listed = LISTINGS[level]({ shows: shows.data, files: files.data })
-
-  useMatchingPassDone({ libraryId, files: listed?.files ?? [] })
+  useMatchingPassDone({ libraryId, files })
   useScanDone({ libraryId, isScanning })
 
-  // A failed read again keeps what was read before.
-  if (listed) return { isError: false, isPending: false, data: listed }
-  // Only a read this level makes can fail it; another level's may hold an old failure.
-  const error = [readsShows && shows.error, readsFiles && files.error].find(
-    (failure) => failure instanceof Error,
-  )
-  if (error) return { isError: true, error }
-  return { isError: false, isPending: true }
+  return read
 }

@@ -8,6 +8,7 @@ import { Icon } from '@raven/native'
 import { useTouchCard } from '@/cardMenu/useTouchCard'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { CARD_SHAPES, type CardShape, type ShelfCard, cardLabelOf } from '@/queries/cards'
+import { type GridCell, isReadCell, isWaitingCell } from '@/queries/libraryGrid'
 import { CardPicture, pictureHeightOf } from '@/layouts/Card'
 import { Chip } from '@/layouts/Chip.touch'
 import { RowRatings, rowRatingsHeightOf } from '@/layouts/RatingPanel'
@@ -16,7 +17,7 @@ import { TouchNav } from '@/layouts/TouchNav'
 import { TouchLoadingLayer } from '@/layouts/Loading.touch'
 import { loadingLabelOf, noticeWordsOf } from '@/layouts/loadingKit'
 import { TouchCard, isCaptionless, touchCaptionHeightOf } from '@/layouts/TouchCard'
-import { useCardsReached } from '@/layouts/cardsReached'
+import { useCardsReached, useRowSpan } from '@/layouts/cardsReached'
 import { PanelFace, type PanelScale, panelHeightOf } from '@/layouts/PanelCard'
 import { fitJumpMarks } from '@/layouts/jumpMarks'
 import { type RowLook, rowLineOf, rowLookOf } from '@/layouts/rowLooks'
@@ -231,6 +232,39 @@ const GRID_CELLS = {
   [CARD_LAYOUTS.panels]: PanelCell,
 } as const satisfies Record<CardLayout, ComponentType<GridCellProps>>
 
+type ReadSlotProps = GridCellProps & { layout: CardLayout }
+
+// A card that is read, drawn as its run lays cards out.
+const ReadSlot = ({ layout, ...cell }: ReadSlotProps) => {
+  const Cell = GRID_CELLS[layout]
+  return <Cell {...cell} />
+}
+
+type WaitingSlotProps = { width: number }
+
+// A place whose page is not read yet: an empty card its width in a row its height, so nothing moves as it fills.
+const WaitingSlot = ({ width }: WaitingSlotProps) => <View style={{ width }} />
+
+// What a place in a row draws: its card once read, the empty card until then.
+const SLOT_KINDS = { read: 'read', waiting: 'waiting' } as const
+
+type SlotViewsProps = {
+  [SLOT_KINDS.read]: ReadSlotProps
+  [SLOT_KINDS.waiting]: WaitingSlotProps
+}
+
+const SLOT_VIEWS = {
+  [SLOT_KINDS.read]: ReadSlot,
+  [SLOT_KINDS.waiting]: WaitingSlot,
+} as const satisfies ViewsOf<SlotViewsProps>
+
+type SlotViewOfProps = { cell: GridCell; width: number; grid: GridRowContext; layout: CardLayout }
+
+const slotViewOf = ({ cell, width, grid, layout }: SlotViewOfProps): ViewOf<SlotViewsProps> =>
+  isWaitingCell(cell)
+    ? { key: SLOT_KINDS.waiting, props: { width } }
+    : { key: SLOT_KINDS.read, props: { card: cell, width, grid, layout } }
+
 type GridRowPartProps<K extends GridRowKind> = { row: GridRowOf<K>; grid: GridRowContext }
 
 type BucketRowProps = GridRowPartProps<typeof GRID_ROWS.header>
@@ -264,11 +298,16 @@ type CardsRowProps = GridRowPartProps<typeof GRID_ROWS.cards>
 // A run of cards across the grid.
 const CardsRow = ({ row, grid }: CardsRowProps) => {
   const styles = useStyles()
-  const Cell = GRID_CELLS[cardLayoutOf({ view: grid.view, hasPanels: row.hasPanels })]
+  const layout = cardLayoutOf({ view: grid.view, hasPanels: row.hasPanels })
+  const width = grid.widthOf(row)
   return (
     <View style={[styles.cards, { height: grid.heightOf(row) }]}>
-      {row.cards.map((card) => (
-        <Cell key={card.key} card={card} grid={grid} width={grid.widthOf(row)} />
+      {row.cards.map((cell) => (
+        <KeyedView<SlotViewsProps>
+          key={cell.key}
+          view={slotViewOf({ cell, width, grid, layout })}
+          views={SLOT_VIEWS}
+        />
       ))}
     </View>
   )
@@ -319,6 +358,7 @@ const Grid = ({
   onOpen,
   onBack,
   onCardsReached,
+  onCardsShown,
 }: GridProps) => {
   const screen = useWindowDimensions()
   const insets = useSafeAreaInsets()
@@ -326,7 +366,10 @@ const Grid = ({
   const text = useTheme((theme) => theme.palette.text)
   const noticeWords = noticeWordsOf(notice)
   const loading = loadingLabelOf(notice)
-  const [top, setTop] = useState(0)
+  const [headerHeight, setHeaderHeight] = useState(0)
+  const paddingTop = insets.top + SIZES.space2
+  // How far down the list its first row starts: its padding, then the header.
+  const top = paddingTop + headerHeight
   /**
    * The strip's slot runs between the top and bottom insets; until it is laid out, that is
    * the window's height between them.
@@ -356,21 +399,32 @@ const Grid = ({
           : pictureHeightOf({ shape: row.shape, width: rowLook.pictures[row.shape] })
       const words =
         linesHeightOf({ sizes: [rowLook.title, rowLook.line], fontScale: screen.fontScale }) +
-        rowRatingsHeightOf({ cards: row.cards, sizes: SIZES, fontScale: screen.fontScale })
+        rowRatingsHeightOf({
+          cards: row.cards.filter(isReadCell),
+          sizes: SIZES,
+          fontScale: screen.fontScale,
+        })
       return Math.max(picture, words) + SIZES.space2 * 2
     }
     return (
       pictureHeightOf({ shape: row.shape, width: widthOf(row) }) +
-      (row.cards.every(isCaptionless) ? 0 : touchCaptionHeightOf(screen.fontScale)) +
+      (row.cards.every((cell) => isReadCell(cell) && isCaptionless(cell))
+        ? 0
+        : touchCaptionHeightOf(screen.fontScale)) +
       ROW_GAP
     )
   }
-  const { list, rows, toggle, jumpTo } = useGrid({ sections, columnsOf, heightOf, top })
-  const { onViewableItemsChanged } = useCardsReached({
-    rows,
+  const { lastRow, span, onViewableItemsChanged, showRow } = useRowSpan({
     firstRows: TOUCH_ROWS_AT_ONCE,
-    onCardsReached,
   })
+  const { list, rows, toggle, jumpTo, getItemLayout } = useGrid({
+    sections,
+    columnsOf,
+    heightOf,
+    top,
+    onLanded: showRow,
+  })
+  useCardsReached({ rows, lastRow, span, onCardsReached, onCardsShown })
 
   type RenderRowProps = { item: GridRow }
 
@@ -391,12 +445,13 @@ const Grid = ({
       <FlatList
         ref={list}
         contentContainerStyle={{
-          paddingTop: insets.top + SIZES.space2,
+          paddingTop,
           paddingBottom: insets.bottom + SIZES.space5,
           paddingLeft: left,
           paddingRight: right,
         }}
         data={rows}
+        getItemLayout={getItemLayout}
         keyExtractor={(row) => row.key}
         /**
          * The search box sits in the header: a drag puts its keyboard away, and with the
@@ -410,7 +465,7 @@ const Grid = ({
         scrollEventThrottle={SCROLL_EVERY_MS}
         ListHeaderComponent={
           <View
-            onLayout={({ nativeEvent }) => setTop(nativeEvent.layout.height)}
+            onLayout={({ nativeEvent }) => setHeaderHeight(nativeEvent.layout.height)}
             style={styles.header}
           >
             <TouchNav onBack={onBack} search={search} />

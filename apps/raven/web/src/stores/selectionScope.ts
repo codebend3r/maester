@@ -8,8 +8,11 @@ import type { SelectionStore } from '@/stores/selection'
 export type SelectionSource = {
   // What marking the card named `key` marks.
   resolve: (key: string) => readonly WatchTarget[]
-  // Every card's key, those folded away in a closed bucket too.
-  allKeys: () => readonly string[]
+  /**
+   * Every card's key, those folded away in a closed bucket too, and those of
+   * a listing's pages not read yet, which Select all reads first.
+   */
+  allKeys: () => readonly string[] | Promise<readonly string[]>
 }
 
 export type SelectionScopeValue = SelectionSource & {

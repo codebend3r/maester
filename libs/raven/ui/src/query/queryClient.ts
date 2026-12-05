@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, type QueryFilters, type QueryKey } from '@tanstack/react-query'
 import {
   type MatchItemType,
   type MatchSubject,
@@ -44,6 +44,30 @@ type QueryKeysMediaProps = {
   sort: MediaSort
   seed: number
 }
+
+// A page of a library's listing: its search, sort and deal, and how many entries come before it.
+type QueryKeysListingPageProps = QueryKeysMediaProps & { offset: number }
+
+// A library's listing index: its search and sort, which a deal does not change.
+type QueryKeysListingIndexProps = Omit<QueryKeysMediaProps, 'seed'>
+
+/**
+ * What a library's listing holds beside the whole list, under the list's own
+ * prefix so whatever reads the listing again reads these again too.
+ */
+const LISTING_PARTS = { page: 'page', index: 'index' } as const
+
+const isListingPart = (part: unknown): boolean =>
+  Object.values(LISTING_PARTS).some((listed) => listed === part)
+
+/**
+ * The whole listings under a library's listing prefix (`queryKeys.mediaLists`
+ * or `queryKeys.showLists`), not their pages or index, which hold another shape.
+ */
+export const wholeListings = (queryKey: QueryKey): QueryFilters => ({
+  queryKey,
+  predicate: (query) => !isListingPart(query.queryKey[queryKey.length]),
+})
 
 type QueryKeysMusicListProps = { libraryId: number; search: string; sort: string } & Pick<
   MusicListOptions,
@@ -172,6 +196,41 @@ export const queryKeys = {
   ],
   // The prefix a library's show listings share.
   showLists: (libraryId: number) => ['libraries', libraryId, 'shows'],
+  // The prefix every page of a library's videos shares, under its listings.
+  mediaPages: (libraryId: number) => ['libraries', libraryId, 'media', LISTING_PARTS.page],
+  mediaPage: ({ libraryId, search, sort, seed, offset }: QueryKeysListingPageProps) => [
+    'libraries',
+    libraryId,
+    'media',
+    LISTING_PARTS.page,
+    { search, sort, seed, offset },
+  ],
+  // How many videos a listing holds and its jump strip, under its listings.
+  mediaIndex: ({ libraryId, search, sort }: QueryKeysListingIndexProps) => [
+    'libraries',
+    libraryId,
+    'media',
+    LISTING_PARTS.index,
+    { search, sort },
+  ],
+  // The prefix every page of a library's shows shares, under its show listings.
+  showPages: (libraryId: number) => ['libraries', libraryId, 'shows', LISTING_PARTS.page],
+  showPage: ({ libraryId, search, sort, seed, offset }: QueryKeysListingPageProps) => [
+    'libraries',
+    libraryId,
+    'shows',
+    LISTING_PARTS.page,
+    { search, sort, seed, offset },
+  ],
+  // The prefix a library's show indexes share, which hold the files no show was found for.
+  showIndexes: (libraryId: number) => ['libraries', libraryId, 'shows', LISTING_PARTS.index],
+  showIndex: ({ libraryId, search, sort }: QueryKeysListingIndexProps) => [
+    'libraries',
+    libraryId,
+    'shows',
+    LISTING_PARTS.index,
+    { search, sort },
+  ],
   // Every video's own queries: the item, its tracks, subtitles and location.
   allMedia: ['media'],
   mediaItem: (id: number | null) => ['media', id],

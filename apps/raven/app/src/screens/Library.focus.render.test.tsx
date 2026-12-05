@@ -6,6 +6,7 @@ import {
   type PosterEntry,
   JUMP_SCALE_LABELS,
   LIBRARY_VIEWS,
+  LISTING_PAGE,
   SORT_FIELD_LABELS,
   sortFieldsFor,
 } from '@raven/core'
@@ -13,7 +14,7 @@ import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import type { AppServer } from '@raven/native/headless'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
-import { ActionSheetIOS, StyleSheet } from 'react-native'
+import { ActionSheetIOS, FlatList, StyleSheet } from 'react-native'
 
 import { APP_ROUTE_PARAMS, APP_ROUTES } from '@/routes'
 import { Library } from '@/screens/Library'
@@ -22,12 +23,15 @@ import { useLibraryViews } from '@/stores/libraryViews'
 import { useReduceMotion } from '@/stores/reduceMotion'
 import { FILMS, NAS, SERIES } from '@/test/homeServer'
 import {
+  ARCHIVE,
   FILM_SEARCHES,
   GROUPED_FILMS,
   NIGHT_SAGA,
   NIGHT_TRAIN_IN_PROGRESS,
+  archiveTitleAt,
   libraryApi,
   libraryPath,
+  pagePath,
 } from '@/test/libraryServer'
 import type * as NavigationFocus from '@/test/navigationFocus'
 import {
@@ -109,10 +113,17 @@ const preferred = (titles: readonly string[]): string[] =>
     )
     .map((card) => card.props.accessibilityLabel)
 
+// Each library's name, by its id, as its header says it.
+const LIBRARY_NAMES: Record<string, string> = {
+  [String(FILMS.id)]: FILMS.name,
+  [String(SERIES.id)]: SERIES.name,
+  [String(ARCHIVE.id)]: ARCHIVE.name,
+}
+
 // The TV's list waits for the height left under the header, which jest never lays out.
 const layOut = async () => {
   await screen.findByRole('header', {
-    name: mockParams()[APP_ROUTE_PARAMS.id] === String(FILMS.id) ? 'Films' : 'Series',
+    name: LIBRARY_NAMES[mockParams()[APP_ROUTE_PARAMS.id] ?? ''] ?? '',
   })
   const layout = { nativeEvent: { layout: { x: 0, y: 0, width: 1920, height: 800 } } }
   // One at a time: each event is an act() of its own, and they may not overlap.
@@ -163,7 +174,7 @@ describe('Library on a TV', () => {
 
   it("shows raven's loading mark, never a line of words, while the library's videos are read", async () => {
     const answer = heldAnswer()
-    const listing = `${libraryPath({ call: APP_CLIENT_CALLS.listMedia, library: FILMS })}?`
+    const listing = `${libraryPath({ call: APP_CLIENT_CALLS.getMediaIndex, library: FILMS })}?`
     mockServer.reads = (path) => (path.startsWith(listing) ? answer.answer : Promise.resolve())
     await renderLibrary({ id: FILMS.id })
     expect(await screen.findByRole('progressbar', { name: 'Gathering the videos' })).toBeTruthy()
@@ -361,7 +372,7 @@ describe('Library on a TV', () => {
       expect(
         mockServer.requests.includes(
           libraryPath({
-            call: APP_CLIENT_CALLS.listMedia,
+            call: APP_CLIENT_CALLS.getMediaIndex,
             library: FILMS,
             sort: MEDIA_SORTS.added,
           }),
@@ -471,5 +482,31 @@ describe('Library on a TV', () => {
     expect(screen.getByText(/^\d+ shows?$/u)).toBeTruthy()
 
     expect(screen.queryByRole('button', { name: 'Show Sagas' })).toBeNull()
+  })
+
+  it('jumps at once to a card whose page is not read, reads that page alone, and asks no focus before it is read', async () => {
+    useLibraryViews.setState({
+      choices: { [`${NAS.id}/${ARCHIVE.id}`]: { sort: MEDIA_SORTS.title } },
+    })
+    const scrolls = jest.spyOn(FlatList.prototype, 'scrollToOffset')
+    await renderLibrary({ id: ARCHIVE.id })
+    await screen.findByRole('button', { name: archiveTitleAt(0) })
+    const pageOf = (offset: number) =>
+      pagePath({
+        call: APP_CLIENT_CALLS.listMediaPage,
+        library: ARCHIVE,
+        sort: MEDIA_SORTS.title,
+        offset,
+      })
+    expect(mockServer.requests).not.toContain(pageOf(2 * LISTING_PAGE.size))
+
+    // S's first film is at 144, on the third page; jest lays out no rows, so no card is read yet.
+    const row = within(screen.getByLabelText('Jump to a letter'))
+    await fireEvent.press(row.getByRole('button', { name: 'S' }))
+    const [jump] = scrolls.mock.calls.map(([options]) => options)
+    expect(jump?.animated).toBe(false)
+    await waitFor(() => expect(mockServer.requests).toContain(pageOf(2 * LISTING_PAGE.size)))
+    expect(mockServer.requests).not.toContain(pageOf(LISTING_PAGE.size))
+    expect(askedFor()).toEqual([])
   })
 })

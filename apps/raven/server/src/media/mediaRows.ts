@@ -12,7 +12,7 @@ import {
   readRelease,
 } from '@raven/core'
 import { cutOfSplit } from '@/media/cardSplits'
-import { FIRST_ITEM, cardWatched, fileWatched, score } from '@/media/mediaSql'
+import { BEST_FIRST, FIRST_ITEM, cardWatched, fileWatched, score } from '@/media/mediaSql'
 
 // A media row as the listings read it; the path is selected with the rest but never leaves `MediaRepository`.
 export type MediaRow = {
@@ -202,7 +202,7 @@ export const SHOW_ORDER_BY = {
 } as const satisfies Record<MediaSort, string>
 
 // The files of a library that are episodes, with their show and numbers.
-export const EPISODE_FILES = `
+const EPISODE_FILES = `
   SELECT m.id AS media_id, m.library_id, m.added_at, m.changed_at, m.bitrate, e.id AS episode_id,
          e.released AS episode_released,
          s.parent_id AS show_id, ${fileWatched('m')} AS watched
@@ -263,3 +263,53 @@ export const ORDER_BY = {
   [MEDIA_SORTS.ratingLow]: `score IS NULL, score, ${BY_TITLE}`,
   [MEDIA_SORTS.random]: BY_TITLE,
 } as const satisfies Record<MediaSort, string>
+
+// What a SQL listing selects, what its rows must match, and what follows its WHERE: an order, a limit.
+type ListingSqlProps = { columns: string; matching: string; tail: string }
+
+/**
+ * A library's videos as its listing lists them: a movie kept as several
+ * files is one row, its best file, unless its files were split apart into a
+ * card each or one for each cut. `columns` and `tail` read the CTE `listed`,
+ * whose columns are `SELECT_COLUMNS`'. Binds `@account` and the search's
+ * words, then the library's id.
+ */
+export const mediaListingSql = ({ columns, matching, tail }: ListingSqlProps): string =>
+  `WITH listed AS (
+     ${SELECT_COLUMNS},
+            ROW_NUMBER() OVER (
+              PARTITION BY CASE WHEN i.type = '${ITEM_TYPES.movie}' THEN i.id || '|' || COALESCE(m.split, '')
+                                ELSE -m.id END
+              ORDER BY ${BEST_FIRST}) AS version_rank
+     ${FROM_MEDIA}
+      WHERE m.library_id = ?)
+   SELECT ${columns} FROM listed
+    WHERE version_rank = 1
+      AND ${matching}
+    ${tail}`
+
+// What a search of a library's videos looks through: the file's title and its movie's.
+export const MEDIA_SEARCHED = ['title', 'item_title', 'item_original_title'] as const
+
+/**
+ * A TV library's shows, over their episodes' files `f` and the show `sh`;
+ * `tail` groups them (`GROUP BY sh.id`) for one row a show. Binds `@account`
+ * and the search's words, then `EPISODE_FILES`' library id and its list of
+ * shows twice.
+ */
+export const showListingSql = ({ columns, matching, tail }: ListingSqlProps): string =>
+  `WITH files AS (${EPISODE_FILES})
+   SELECT ${columns}
+     FROM files f
+     JOIN shown_items sh ON sh.id = f.show_id
+     JOIN libraries l ON l.id = f.library_id
+    WHERE ${matching}
+    ${tail}`
+
+// What a search of a library's shows looks through: their titles.
+export const SHOWS_SEARCHED = ['sh.title', 'sh.original_title'] as const
+
+// The columns a show is sorted by, one row a show.
+export const SHOW_SORT_COLUMNS = `MAX(f.added_at) AS added_at, MAX(f.episode_released) AS latest_aired,
+                MAX(f.changed_at) AS changed_at, AVG(f.bitrate) AS bitrate,
+                ${score({ item: 'sh.id', source: 'l.ratings_source' })} AS score`

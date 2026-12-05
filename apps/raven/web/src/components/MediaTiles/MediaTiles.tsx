@@ -32,6 +32,13 @@ import { MEDIA_TILES_COPY } from '@/components/MediaTiles/copy'
 import styles from '@/components/MediaTiles/MediaTiles.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { useScreenfulCount } from '@/lib/useScreenfulCount'
+import {
+  type Slotted,
+  type WaitingSlot,
+  isWaitingSlot,
+  slotEntryKey,
+  slotProps,
+} from '@/lib/listingSlots'
 
 const PICTURE_KINDS = {
   poster: 'poster',
@@ -221,7 +228,8 @@ const MediaTile = ({
 }
 
 type MediaTilesProps = {
-  items: MediaItem[]
+  // The videos, or the places of those not read yet, which stand in as tiles on their way.
+  items: readonly Slotted<MediaItem>[]
   note?: (media: MediaItem) => string | null
   // A Movies library's tiles: small posters, opening the movie's page.
   posters?: boolean
@@ -250,24 +258,33 @@ export const MediaTiles = ({
   sort,
 }: MediaTilesProps) => (
   <ul className={styles.tiles}>
-    {items.map((item) => (
-      <MediaTile
-        key={item.id}
-        media={item}
-        note={note ? note(item) : null}
-        posters={posters}
-        poster={posterOf?.(item) ?? null}
-        withWatched={withWatched}
-        matchType={matchType}
-        sort={sort}
-      />
-    ))}
+    {items.map((item) =>
+      isWaitingSlot(item) ? (
+        <TileSkeleton key={slotEntryKey(item.at)} slot={item} />
+      ) : (
+        <MediaTile
+          key={item.id}
+          media={item}
+          note={note ? note(item) : null}
+          posters={posters}
+          poster={posterOf?.(item) ?? null}
+          withWatched={withWatched}
+          matchType={matchType}
+          sort={sort}
+        />
+      ),
+    )}
   </ul>
 )
 
+type TileSkeletonProps = {
+  // The place in a listing it stands in for, whose page reads once it nears the screen.
+  slot?: WaitingSlot
+}
+
 // A tile on its way, laid out as a tile: its frame grab's place, a line for its title and one for its facts.
-const TileSkeleton = () => (
-  <li className={styles.tile}>
+const TileSkeleton = ({ slot }: TileSkeletonProps) => (
+  <li className={styles.tile} {...slotProps(slot)}>
     <span className={styles.frame}>
       <Bone shape="fill" />
     </span>

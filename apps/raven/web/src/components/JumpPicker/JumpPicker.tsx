@@ -1,9 +1,7 @@
 import type { RefObject } from 'react'
 import { JUMP_SCALE_LABELS, type JumpScale } from '@raven/core'
-import { asksForLessMotion } from '@raven/ui'
 import { holdInPlace } from '@/lib/holdInPlace'
 import styles from '@/components/JumpPicker/JumpPicker.module.scss'
-import { scrollBehavior } from '@/lib/motion'
 
 // A link the keyboard reaches: not a picture link hidden from it and from screen readers.
 const FOCUSABLE_LINK = 'a[href]:not([aria-hidden="true"]):not([tabindex="-1"])'
@@ -28,10 +26,10 @@ const jumpTo = ({ scope, keys }: JumpToProps): void => {
   if (!entry) return
   const bucket = entry.closest('details')
   if (bucket) bucket.open = true
-  const behavior = scrollBehavior()
-  entry.scrollIntoView({ behavior, block: 'start' })
+  // A jump lands at once, never scrolled through, whatever the viewer's motion setting.
+  entry.scrollIntoView({ behavior: 'instant', block: 'start' })
   entry.querySelector<HTMLElement>(FOCUSABLE_LINK)?.focus({ preventScroll: true })
-  holdInPlace({ card: entry, top: 0, afterScroll: !asksForLessMotion() })
+  holdInPlace({ card: entry, top: 0 })
 }
 
 type JumpPickerProps = {

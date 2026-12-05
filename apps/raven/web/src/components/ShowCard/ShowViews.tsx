@@ -27,6 +27,15 @@ import { SHOW_CARD_COPY } from '@/components/ShowCard/copy'
 import styles from '@/components/ShowCard/ShowViews.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { RATING_COLUMNS, RatingCells, ratingSortColumns } from '@/lib/ratingColumns'
+import { Bone } from '@/components/Skeleton/Skeleton'
+import {
+  type Slotted,
+  type WaitingSlot,
+  isWaitingSlot,
+  readEntries,
+  slotEntryKey,
+  slotProps,
+} from '@/lib/listingSlots'
 
 type NextPlayProps = { title: string; next: NonNullable<ShowEntry['next']> }
 
@@ -118,11 +127,45 @@ const ShowRow = ({ entry }: ShowRowProps) => {
   )
 }
 
-type ShowListProps = { shows: ShowEntry[] }
+// The columns a row has beside its title and scores: years, episodes and the play button's.
+const FACTS_SPAN = 3
+
+type WaitingRowProps = { slot: WaitingSlot }
+
+// A show's row on its way, across the table: its poster's place and a line for its title.
+const WaitingRow = ({ slot }: WaitingRowProps) => (
+  <tr {...slotProps(slot)}>
+    <td colSpan={1 + FACTS_SPAN + RATING_COLUMNS.length}>
+      <span className={styles.titleCell}>
+        <span className={`${styles.frame} ${styles.rowFrame}`}>
+          <Bone shape="fill" />
+        </span>
+        <span className={styles.title}>
+          <Bone shape="text" width="half" />
+        </span>
+      </span>
+      <span className="visually-hidden">{COMMON_COPY.loading}</span>
+    </td>
+  </tr>
+)
+
+type ShowListProps = {
+  // The shows, or the places of those not read yet, which stand in as rows on their way.
+  shows: readonly Slotted<ShowEntry>[]
+  /**
+   * Reads the rows not read yet, so a click on a column sorts every row;
+   * until they come the rows read sort, the rest after them.
+   */
+  onSortAll?: () => void
+}
 
 // Every show as a row of facts: title, years, episodes on disk and each of its scores, every column sortable.
-export const ShowList = ({ shows }: ShowListProps) => {
-  const { sorted, toggle, ariaSort } = useTableSort({ rows: shows, columns: COLUMNS })
+export const ShowList = ({ shows, onSortAll }: ShowListProps) => {
+  const { sorted, active, toggle, ariaSort } = useTableSort({
+    rows: readEntries(shows),
+    columns: COLUMNS,
+  })
+  const rows = active === null ? shows : [...sorted, ...shows.filter(isWaitingSlot)]
   type HeaderProps = {
     key: Column
     label: string
@@ -130,7 +173,15 @@ export const ShowList = ({ shows }: ShowListProps) => {
   }
 
   const header = ({ key, label, className }: HeaderProps) => (
-    <SortHeader key={key} sort={ariaSort(key)} onToggle={() => toggle(key)} className={className}>
+    <SortHeader
+      key={key}
+      sort={ariaSort(key)}
+      onToggle={() => {
+        onSortAll?.()
+        toggle(key)
+      }}
+      className={className}
+    >
       {label}
     </SortHeader>
   )
@@ -163,9 +214,13 @@ export const ShowList = ({ shows }: ShowListProps) => {
           </tr>
         </thead>
         <tbody>
-          {sorted.map((entry) => (
-            <ShowRow key={entry.show.id} entry={entry} />
-          ))}
+          {rows.map((entry) =>
+            isWaitingSlot(entry) ? (
+              <WaitingRow key={slotEntryKey(entry.at)} slot={entry} />
+            ) : (
+              <ShowRow key={entry.show.id} entry={entry} />
+            ),
+          )}
         </tbody>
       </table>
     </div>
@@ -217,8 +272,24 @@ const ShowTile = ({ entry, sort }: ShowTileProps) => {
   )
 }
 
+type WaitingTileProps = { slot: WaitingSlot }
+
+// A show's tile on its way: its poster's place, a line for its title and one for its facts.
+const WaitingTile = ({ slot }: WaitingTileProps) => (
+  <li className={styles.tile} {...slotProps(slot)}>
+    <span className={styles.frame}>
+      <Bone shape="fill" />
+    </span>
+    <div className={styles.body}>
+      <Bone shape="text" width="most" />
+      <Bone shape="small" width="half" />
+    </div>
+  </li>
+)
+
 type ShowTilesProps = {
-  shows: ShowEntry[]
+  // The shows, or the places of those not read yet, which stand in as tiles on their way.
+  shows: readonly Slotted<ShowEntry>[]
   // The order the listing is in, whose value each tile shows.
   sort?: MediaSort
 }
@@ -226,8 +297,12 @@ type ShowTilesProps = {
 // Every show as a tile, as many side by side as fit, each a small poster beside its facts.
 export const ShowTiles = ({ shows, sort }: ShowTilesProps) => (
   <ul className={styles.tiles} aria-label={SHOW_CARD_COPY.shows}>
-    {shows.map((entry) => (
-      <ShowTile key={entry.show.id} entry={entry} sort={sort} />
-    ))}
+    {shows.map((entry) =>
+      isWaitingSlot(entry) ? (
+        <WaitingTile key={slotEntryKey(entry.at)} slot={entry} />
+      ) : (
+        <ShowTile key={entry.show.id} entry={entry} sort={sort} />
+      ),
+    )}
   </ul>
 )
