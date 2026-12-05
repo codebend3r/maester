@@ -1075,15 +1075,19 @@ def test_a_native_job_that_already_built_publishes_the_earlier_build_again():
             assert step["with"]["run-id"] == f"${{{{ {EARLIER_RUN} }}}}", action
             assert step["with"]["name"].endswith("-${{ fromJSON(inputs.pass).sha }}"), action
         # An upload reads the earlier run's when it was reused, and every other step is skipped.
-        # A run started again is its own earlier run: it holds its artifacts, so it uploads none.
         guard = NOT_REUSED if uploads else NO_PASS_GIVEN
         for upload in uploads:
             assert "steps.earlier.outputs.reused == 'true' &&" in upload["with"]["path"], action
-            assert upload["if"].startswith("steps.earlier.outputs.published != 'true'"), action
+            # Nothing of the earlier run stops an upload: a run started again has lost the
+            # artifacts its attempt before uploaded, so it builds and uploads them again.
+            assert "earlier" not in upload.get("if", ""), action
         if uploads:
+            # Reused on what came down alone, never on the entry being this run's own.
             reuse = next(step for step in steps if step.get("id") == "earlier")
-            same_run = f"{EARLIER_PASSED} && ({EARLIER_RUN} == github.run_id || ("
-            assert reuse["if"].startswith(same_run), action
+            assert "run_id" not in reuse["if"], action
+            assert all(
+                f"steps.{step['id']}.outcome == 'success'" in reuse["if"] for step in earlier
+            ), action
         work = [
             step for step in steps if step not in uploads and "earlier" not in step.get("id", "")
         ]

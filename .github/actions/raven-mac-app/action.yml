@@ -37,19 +37,17 @@ runs:
         github-token: ${{ github.token }}
         path: ${{ runner.temp }}/earlier/raven-player-darwin-arm64
 
-    # Reused only when everything this job uploads came down. A run started again is its own
-    # earlier run: its artifacts are already in it, so nothing comes down or goes up.
+    # Reused only when everything this job uploads came down. A run started again finds its
+    # own entry, which the downloads above skip: starting every job again drops the artifacts
+    # its attempt before uploaded, so the job builds and uploads them again.
     - name: ♻️ Reuse the earlier run's work
       id: earlier
-      if: fromJSON(inputs.pass).passed && (fromJSON(inputs.pass).run == github.run_id || (steps.earlier-0.outcome == 'success'))
+      if: steps.earlier-0.outcome == 'success'
       shell: bash
       env:
         EARLIER_RUN: ${{ fromJSON(inputs.pass).run }}
       run: |
         echo "reused=true" >> "$GITHUB_OUTPUT"
-        if [ "$EARLIER_RUN" = "$GITHUB_RUN_ID" ]; then
-          echo "published=true" >> "$GITHUB_OUTPUT"
-        fi
         echo "::notice title=Already built::Run $EARLIER_RUN made this on the same inputs; nothing is built again."
 
     - name: 🛠️ Xcode
@@ -103,7 +101,6 @@ runs:
       run: bun run desktop:smoke:packaged
 
     - name: 📤 Unsigned Raven
-      if: steps.earlier.outputs.published != 'true'
       uses: actions/upload-artifact@v7
       with:
         name: raven-player-darwin-arm64-${{ inputs.sha }}
