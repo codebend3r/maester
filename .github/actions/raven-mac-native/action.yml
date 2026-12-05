@@ -7,20 +7,81 @@ description: >-
 # The 🎬 Build Raven Mac native job of pull-request-checks.yml. One
 # native build feeds packaging, the player's tests and main's suite through an artifact. The
 # native build selects Xcode for the steps after it; the job's nx-remote-cache step sets Nx's cache.
+#
+# What an earlier run already made on exactly these inputs is not made again: the `pass` the
+# keys job found names the run and the commit that hold it, and the steps here download that
+# run's artifacts beside the checkout, skip the work, and upload them again under this commit's
+# name. A download that fails does the work as if nothing had been found.
 inputs:
   sha:
     description: The commit that was checked out, which the artifacts are named for.
     required: true
+  pass:
+    description: >-
+      JSON, this job's entry in the keys job's `passes`: its `key`, and the `run` and `sha` of
+      what an earlier run made when it `passed`.
+    required: false
+    default: 'null'
 
 runs:
   using: composite
   steps:
+    - name: 📥 The playback handoff an earlier run made
+      id: earlier-0
+      if: fromJSON(inputs.pass).passed && fromJSON(inputs.pass).run != github.run_id
+      continue-on-error: true
+      uses: actions/download-artifact@v8
+      with:
+        name: raven-native-handoff-${{ fromJSON(inputs.pass).sha }}
+        run-id: ${{ fromJSON(inputs.pass).run }}
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/earlier/raven-native-handoff
+
+    - name: 📥 The native playback resources an earlier run made
+      id: earlier-1
+      if: fromJSON(inputs.pass).passed && fromJSON(inputs.pass).run != github.run_id
+      continue-on-error: true
+      uses: actions/download-artifact@v8
+      with:
+        name: raven-native-darwin-arm64-${{ fromJSON(inputs.pass).sha }}
+        run-id: ${{ fromJSON(inputs.pass).run }}
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/earlier/raven-native-darwin-arm64
+
+    - name: 📥 The matching native sources an earlier run made
+      id: earlier-2
+      if: fromJSON(inputs.pass).passed && fromJSON(inputs.pass).run != github.run_id
+      continue-on-error: true
+      uses: actions/download-artifact@v8
+      with:
+        name: raven-native-sources-${{ fromJSON(inputs.pass).sha }}
+        run-id: ${{ fromJSON(inputs.pass).run }}
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/earlier/raven-native-sources
+
+    # Reused only when everything this job uploads came down. A run started again is its own
+    # earlier run: its artifacts are already in it, so nothing comes down or goes up.
+    - name: ♻️ Reuse the earlier run's work
+      id: earlier
+      if: fromJSON(inputs.pass).passed && (fromJSON(inputs.pass).run == github.run_id || (steps.earlier-0.outcome == 'success' && steps.earlier-1.outcome == 'success' && steps.earlier-2.outcome == 'success'))
+      shell: bash
+      env:
+        EARLIER_RUN: ${{ fromJSON(inputs.pass).run }}
+      run: |
+        echo "reused=true" >> "$GITHUB_OUTPUT"
+        if [ "$EARLIER_RUN" = "$GITHUB_RUN_ID" ]; then
+          echo "published=true" >> "$GITHUB_OUTPUT"
+        fi
+        echo "::notice title=Already built::Run $EARLIER_RUN made this on the same inputs; nothing is built again."
+
     # Shared with desktop-release.yml so a release builds as this does.
     - name: 🔩 Build the native pieces
+      if: steps.earlier.outputs.reused != 'true'
       uses: ./.github/actions/raven-desktop-native
 
     # A tar keeps ffmpeg's execute bit, which an artifact drops.
     - name: 📦 Pack the playback handoff
+      if: steps.earlier.outputs.reused != 'true'
       shell: bash
       run: >-
         tar -cf "$RUNNER_TEMP/raven-native-handoff.tar"
@@ -30,10 +91,11 @@ runs:
     # The Mac app and the player's tests read it, and so does main's suite once the pull request
     # merges, which can be weeks after it was built.
     - name: 📤 Playback handoff
+      if: steps.earlier.outputs.published != 'true'
       uses: actions/upload-artifact@v7
       with:
         name: raven-native-handoff-${{ inputs.sha }}
-        path: ${{ runner.temp }}/raven-native-handoff.tar
+        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/raven-native-handoff', runner.temp) || format('{0}/raven-native-handoff.tar', runner.temp) }}
         if-no-files-found: error
         retention-days: 30
         # A re-run of this job replaces the handoff its first attempt left.
@@ -41,20 +103,32 @@ runs:
 
     # Both only read the built resources, so Nx runs them at once.
     - name: 🔎 Audit native resources and run the real headless libmpv tests
+      if: steps.earlier.outputs.reused != 'true'
       shell: bash
       run: bun run mpv:native
 
     - name: 📤 Native playback resources
+      if: steps.earlier.outputs.published != 'true'
       uses: actions/upload-artifact@v7
       with:
         name: raven-native-darwin-arm64-${{ inputs.sha }}
-        path: libs/raven/mpv/resources/darwin-arm64
+        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/raven-native-darwin-arm64', runner.temp) || 'libs/raven/mpv/resources/darwin-arm64' }}
         if-no-files-found: error
 
     # mpv's GPL and FFmpeg's LGPL want the matching source beside the binaries.
     - name: 📤 Matching native sources
+      if: steps.earlier.outputs.published != 'true'
       uses: actions/upload-artifact@v7
       with:
         name: raven-native-sources-${{ inputs.sha }}
-        path: libs/raven/mpv/native-build/source-bundle
+        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/raven-native-sources', runner.temp) || 'libs/raven/mpv/native-build/source-bundle' }}
         if-no-files-found: error
+
+    # The last step, so only a job whose every step passed is remembered, under this run and
+    # the commit its artifacts are named for. A job with no key remembers nothing.
+    - name: ⚡ Remember the pass
+      if: steps.earlier.outputs.reused != 'true' && fromJSON(inputs.pass).key
+      uses: ./.github/actions/remember-pass
+      with:
+        key: ${{ fromJSON(inputs.pass).key }}
+        sha: ${{ inputs.sha }}
