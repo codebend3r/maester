@@ -1,0 +1,29 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["../../../tooling/oxlint/react.json"],
+  // React Native has no DOM: a browser global here is a bug.
+  "env": {
+    "browser": false
+  },
+  "ignorePatterns": ["device/build", "device/generated", "device/index.js"],
+  "rules": {
+    // React Native has no DOM: `hasTVPreferredFocus` and `autoFocus` are how a remote finds its first control.
+    "jsx-a11y/no-autofocus": ["error", { "ignoreNonDOM": true }]
+  },
+  "overrides": [
+    {
+      // Metro reads its config from the file's default export.
+      "files": ["device/metro.config.ts"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
+      "files": ["device/src/**/*.test.ts", "device/e2e/**/*.ts"],
+      "rules": {
+        "typescript/no-non-null-assertion": "off",
+        "unicorn/consistent-function-scoping": "off"
+      }
+    }
+  ]
+}

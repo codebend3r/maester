@@ -1,0 +1,25 @@
+import { create } from 'zustand'
+
+import { HOME_SCREEN, type Screen } from '@/navigation/screens'
+
+type NavigationState = {
+  // Home at the bottom, the screen on show at the top.
+  stack: readonly Screen[]
+  open: (screen: Screen) => void
+  // Back to the screen below; false on Home, where Back leaves the app.
+  back: () => boolean
+}
+
+export const useNavigation = create<NavigationState>((set, get) => ({
+  stack: [HOME_SCREEN],
+  open: (screen) => set(({ stack }) => ({ stack: [...stack, screen] })),
+  back: () => {
+    const { stack } = get()
+    if (stack.length <= 1) return false
+    set({ stack: stack.slice(0, -1) })
+    return true
+  },
+}))
+
+// The screen on show.
+export const topOf = (stack: readonly Screen[]): Screen => stack.at(-1) ?? HOME_SCREEN

@@ -52,6 +52,25 @@ export default {
       ignoreBinaries: ['watchman', 'maestro'],
       ignoreDependencies: ['expo-updates', '@raven/audio', 'expo-file-system'],
     },
+    'apps/raven/vega': {
+      /**
+       * Raven on Vega OS: the member holds the scripts, and `device/`, installed on its own
+       * outside Bun's workspaces, is read as a workspace below.
+       */
+      entry: ['scripts/*.ts'],
+      ignore: ['device/**'],
+    },
+    'apps/raven/vega/device': {
+      /**
+       * The Vega project: Metro bundles `src/main.ts` through the `index.js` `build:entry`
+       * writes, and bun runs the suite under `e2e/`. knip's Metro plugin loads the config, which
+       * fails wherever `device/` is not installed (the PR checks), so the config is read as a
+       * plain entry instead.
+       */
+      entry: ['src/main.ts', 'e2e/**/*.test.ts', 'src/**/*.test.ts', 'metro.config.ts'],
+      project: ['src/**/*.{ts,tsx}', 'e2e/**/*.ts'],
+      metro: false,
+    },
     'apps/raven/web': {
       /**
        * Netlify runs each function by its folder's file of the same name, and Lighthouse CI the
