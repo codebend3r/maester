@@ -22,27 +22,38 @@ inputs:
       or has no entry makes this job run cold.
     required: false
     default: 'false'
+  pass:
+    description: >-
+      JSON, this job's entry in the keys job's `passes`: its `key`, and whether the check
+      already `passed` on exactly these inputs, which skips every step here. Main's suite
+      passes none: its workflow skips the job's steps itself.
+    required: false
+    default: 'null'
 
 runs:
   using: composite
   steps:
     - name: 🛠️ Xcode
+      if: fromJSON(inputs.pass).passed != true
       uses: ./.github/actions/raven-xcode
 
     - name: 🛠️ Prepare disposable native toolchain
-      if: inputs.builds-native == 'true'
+      if: fromJSON(inputs.pass).passed != true && inputs.builds-native == 'true'
       uses: ./.github/actions/raven-native-toolchain
 
     - name: 🍞 Set up Bun
+      if: fromJSON(inputs.pass).passed != true
       uses: oven-sh/setup-bun@v2
       with:
         bun-version-file: package.json
 
     - name: 📦 Install
+      if: fromJSON(inputs.pass).passed != true
       uses: ./.github/actions/bun-install
 
     # The token lets it read another run's artifact, the pull request's.
     - name: 📥 Playback handoff
+      if: fromJSON(inputs.pass).passed != true
       uses: actions/download-artifact@v8
       with:
         name: raven-native-handoff-${{ inputs.build-sha }}
@@ -51,6 +62,7 @@ runs:
         path: ${{ runner.temp }}
 
     - name: 📂 Unpack the playback handoff
+      if: fromJSON(inputs.pass).passed != true
       shell: bash
       run: tar -xf "$RUNNER_TEMP/raven-native-handoff.tar"
 
@@ -58,7 +70,16 @@ runs:
     # encodes the test clips; `clips.ts` passes `-allow_sw 1`, so VideoToolbox falls back to its
     # software H.264 encoder on a VM.
     - name: ▶️ Run the check
+      if: fromJSON(inputs.pass).passed != true
       shell: bash
       env:
         RAVEN_E2E_FFMPEG: ${{ github.workspace }}/libs/raven/mpv/native-build/prefix/bin/ffmpeg
       run: bun run desktop:${{ inputs.target }}
+
+    # The last step, so only a check whose every step passed is remembered.
+    - name: ⚡ Remember the pass
+      if: fromJSON(inputs.pass).passed != true && fromJSON(inputs.pass).key
+      uses: ./.github/actions/remember-pass
+      with:
+        key: ${{ fromJSON(inputs.pass).key }}
+        sha: ${{ inputs.build-sha }}

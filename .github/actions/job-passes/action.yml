@@ -1,0 +1,74 @@
+name: ⚡ Job passes
+description: >-
+  Finds which jobs of a workflow have already passed on exactly what this commit holds, so each
+  of them does none of its work again. The caller checks out the commit, sets up Bun and
+  installs first.
+
+# `tooling/ci/jobKeys.ts` makes each job a key from the Nx hash of every task it runs and from
+# the CI files, and this asks the Nx remote cache for the entry under it: a job that passes
+# writes one (remember-pass), holding the run that passed and the commit it named its
+# artifacts for. It runs on a Linux runner for every job, the Mac's and Windows's included, so
+# a job that has passed costs no install of its own.
+#
+# The 🔎 Select job of e2e-tests.yml and the 🔑 keys job of pull-request-checks.yml, each for
+# its own workflow. A composite action reads no secrets, so the workflow's env carries
+# NX_CACHE_URL and NX_CACHE_TOKEN. Without them, or when the script fails, no job has a key:
+# each runs in full and remembers nothing. A cache that does not answer says no job passed.
+inputs:
+  workflow:
+    description: The workflow's file name, which `tooling/ci/jobSuites.json` lists its jobs under.
+    required: true
+
+outputs:
+  passes:
+    description: >-
+      JSON: each job id of the workflow, its `key`, whether it has `passed`, and then the `run`
+      that passed and the `sha` it named its artifacts for.
+    value: ${{ steps.passes.outputs.passes }}
+
+runs:
+  using: composite
+  steps:
+    # Nx hashes what a runtime input's command prints, and Linux has no xcodebuild and the
+    # runner no ffmpeg. The Xcode a Mac's job runs is named in raven-xcode, a CI file the key
+    # covers, so a stand-in that prints the same line every time loses nothing.
+    - name: ⚡ Find the jobs that already passed
+      id: passes
+      shell: bash
+      env:
+        NX_DAEMON: 'false'
+        WORKFLOW: ${{ inputs.workflow }}
+      run: |
+        if [ -z "${NX_CACHE_URL:-}" ] || [ -z "${NX_CACHE_TOKEN:-}" ]; then
+          echo "::notice title=Job passes::No Nx remote cache here; every job runs in full."
+          echo 'passes={}' >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        stubs="$RUNNER_TEMP/job-passes-stubs"
+        mkdir -p "$stubs"
+        for tool in xcodebuild ffmpeg cmake; do
+          if ! command -v "$tool" > /dev/null; then
+            printf '#!/bin/sh\necho "%s is not on this runner"\n' "$tool" > "$stubs/$tool"
+            chmod +x "$stubs/$tool"
+          fi
+        done
+        if ! keys=$(PATH="$stubs:$PATH" bun tooling/ci/jobKeys.ts "$WORKFLOW"); then
+          echo "::warning title=Job passes::The keys could not be made; every job runs in full."
+          echo 'passes={}' >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        passes='{}'
+        while read -r job key; do
+          entry=$(curl --silent --fail --max-time 5 \
+            --header "Authorization: Bearer $NX_CACHE_TOKEN" "$NX_CACHE_URL/v1/cache/$key") || entry=''
+          read -r run sha <<< "$entry" || true
+          passed=false
+          if [[ "$run" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            passed=true
+          fi
+          echo "$job: passed=$passed ($key)"
+          passes=$(jq --compact-output --arg job "$job" --arg key "$key" --argjson passed "$passed" \
+            --arg run "$run" --arg sha "$sha" \
+            '. + {($job): {key: $key, passed: $passed, run: $run, sha: $sha}}' <<< "$passes")
+        done <<< "$keys"
+        echo "passes=$passes" >> "$GITHUB_OUTPUT"

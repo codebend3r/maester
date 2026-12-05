@@ -1,0 +1,35 @@
+name: ⚡ Remember the pass
+description: >-
+  Writes an entry under a job's key to the Nx remote cache, as the job's last step, so the next
+  run that makes the same key (job-passes) does none of the job's work again. The caller runs
+  it only when every step before it passed.
+
+# The entry holds this run's id and the commit the job named its artifacts for, which is where
+# a later build job finds the artifacts to publish again. The cache keeps an entry for two weeks
+# and never replaces one (scripts/nx-cache/README.md), so a second write of the same key answers
+# 409, which is fine. A cache that does not answer costs the next run its shortcut and never
+# fails this job.
+inputs:
+  key:
+    description: The job's key, from the lookup's `passes`.
+    required: true
+  sha:
+    description: The commit the job named its artifacts for.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: ⚡ Write the pass
+      shell: bash
+      env:
+        PASS_KEY: ${{ inputs.key }}
+        PASS_SHA: ${{ inputs.sha }}
+      run: |
+        status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 \
+          --request PUT --data "$GITHUB_RUN_ID $PASS_SHA" \
+          --header "Authorization: Bearer $NX_CACHE_TOKEN" "$NX_CACHE_URL/v1/cache/$PASS_KEY") || status=000
+        case "$status" in
+          2*|409) echo "Remembered under $PASS_KEY." ;;
+          *) echo "::warning title=Job passes::The cache answered $status; the next run repeats this job." ;;
+        esac

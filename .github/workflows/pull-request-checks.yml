@@ -8,6 +8,8 @@ name: 🧪 Pull request checks
 # standard checks pass, every native build starts at once, each a job of this workflow, and
 # ✅ Checks waits for them. Beside them the production images are built and health checked. The
 # two browser suites run here, as standard checks, so a pull request that breaks one cannot merge.
+# A native job that already did its work on exactly what the commit holds does not do it again:
+# it publishes the earlier run's artifacts under this commit's name (the 🔑 keys job).
 # No device suite runs here, and none is listed: each build is uploaded as an artifact, and the
 # push to main that merges the PR runs the flows on those builds (e2e-tests.yml), where a
 # failure emails the pusher. Merges to main are also covered by main-smoke-test.yml.
@@ -87,6 +89,43 @@ jobs:
     timeout-minutes: 15
     permissions: *native-permissions
     steps: *install-steps
+
+  # Which native jobs below already did their work on exactly what this commit holds: each
+  # job's key (`tooling/ci/jobKeys.ts`, from the Nx hash of the tasks the job runs and from the
+  # CI files), and, when the Nx remote cache holds an entry under it, the run that passed and
+  # the commit it named its artifacts for. A job that already passed publishes that run's
+  # artifacts again under this commit's name and builds nothing; one that passes writes its
+  # entry as its last step. The keys are made of the commit the native jobs build.
+  keys:
+    name: 🔑 Find the builds already made
+    needs: install
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: *native-permissions
+    outputs:
+      passes: ${{ steps.passes.outputs.passes }}
+    steps:
+      - name: 📥 Checkout exact commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.NATIVE_BUILD_SHA }}
+
+      # Bun's version comes from `packageManager` in package.json.
+      - name: 🍞 Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: 📦 Install
+        uses: ./.github/actions/bun-install
+
+      - name: ⚡ Find the jobs that already passed
+        id: passes
+        uses: ./.github/actions/job-passes
+        with:
+          workflow: pull-request-checks.yml
+
+      - *native-cancel
 
   # Every check `bun run verify` runs, the web apps' Lighthouse runs and the workspace's build, one
   # target per runner so they execute in parallel and each has its own named log, all at once.
@@ -264,7 +303,7 @@ jobs:
   # The pinned prebuilt libmpv, the addon built against it with MSVC, their audit and tests.
   windows-native:
     name: 🎬 Build Raven Windows native
-    needs: [standard-checks, install-windows]
+    needs: [standard-checks, install-windows, keys]
     runs-on: windows-2025
     timeout-minutes: 15
     permissions: *native-permissions
@@ -279,13 +318,14 @@ jobs:
         uses: ./.github/actions/raven-windows-native
         with:
           sha: ${{ env.NATIVE_BUILD_SHA }}
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
 
       - *native-cancel
 
   # Forge bundles the addon and libmpv (stage:mpv), so this waits for the Windows native build.
   windows-app:
     name: 🎬 Build Raven Windows app
-    needs: windows-native
+    needs: [windows-native, keys]
     runs-on: windows-2025
     timeout-minutes: 30
     permissions: *native-permissions
@@ -304,6 +344,7 @@ jobs:
         uses: ./.github/actions/raven-windows-app
         with:
           sha: ${{ env.NATIVE_BUILD_SHA }}
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
 
       - *native-cancel
 
@@ -315,7 +356,7 @@ jobs:
   # regenerates ios/ and installs the pods; Nx caches only the app and the two lockfiles.
   build-iphone:
     name: 🎬 Build Raven iPhone
-    needs: [standard-checks, install-macos]
+    needs: [standard-checks, install-macos, keys]
     runs-on: macos-26
     timeout-minutes: 60
     permissions: *native-permissions
@@ -340,6 +381,7 @@ jobs:
         with:
           sha: ${{ env.NATIVE_BUILD_SHA }}
           node-version: ${{ env.APP_NODE_VERSION }}
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
 
       - *native-cancel
 
@@ -349,7 +391,7 @@ jobs:
   # they ran Nx's upload out of open files (EMFILE).
   build-apple-tv:
     name: 🎬 Build Raven Apple TV
-    needs: [standard-checks, install-macos]
+    needs: [standard-checks, install-macos, keys]
     runs-on: macos-26
     timeout-minutes: 60
     permissions: *native-permissions
@@ -369,7 +411,7 @@ jobs:
   # runners cannot run the Android emulator.
   build-android-tv:
     name: 🎬 Build Raven Android TV
-    needs: standard-checks
+    needs: [standard-checks, keys]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions: *native-permissions
@@ -385,7 +427,7 @@ jobs:
   # caches and its x86_64-only build among them.
   build-android-phone:
     name: 🎬 Build Raven Android phone
-    needs: standard-checks
+    needs: [standard-checks, keys]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions: *native-permissions
@@ -401,7 +443,7 @@ jobs:
   # Native and pods.
   build-wren-iphone:
     name: 🎵 Build Wren iPhone
-    needs: [standard-checks, install-macos]
+    needs: [standard-checks, install-macos, keys]
     runs-on: macos-26
     timeout-minutes: 60
     permissions: *native-permissions
@@ -416,7 +458,7 @@ jobs:
 
   build-wren-android:
     name: 🎵 Build Wren Android
-    needs: standard-checks
+    needs: [standard-checks, keys]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions: *native-permissions
@@ -432,7 +474,7 @@ jobs:
   # tvOS build packs its Siri Remote XCUITest beside the app, as raven's Apple TV build does.
   build-wren-apple-tv:
     name: 🎵 Build Wren Apple TV
-    needs: [standard-checks, install-macos]
+    needs: [standard-checks, install-macos, keys]
     runs-on: macos-26
     timeout-minutes: 60
     permissions: *native-permissions
@@ -450,7 +492,7 @@ jobs:
 
   build-wren-android-tv:
     name: 🎵 Build Wren Android TV
-    needs: standard-checks
+    needs: [standard-checks, keys]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions: *native-permissions
@@ -465,7 +507,7 @@ jobs:
   # One native build feeds packaging, the player's tests and main's suite through an artifact.
   desktop-native:
     name: 🎬 Build Raven Mac native
-    needs: [standard-checks, install-macos]
+    needs: [standard-checks, install-macos, keys]
     # Standard macos-26 is arm64; macos-26-intel is explicitly not supported.
     runs-on: macos-26
     timeout-minutes: 120
@@ -483,13 +525,14 @@ jobs:
         uses: ./.github/actions/raven-mac-native
         with:
           sha: ${{ env.NATIVE_BUILD_SHA }}
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
 
       - *native-cancel
 
   # Forge bundles the addon and libmpv (stage:mpv), so this waits for the native build.
   desktop-app:
     name: 🎬 Build Raven Mac app
-    needs: desktop-native
+    needs: [desktop-native, keys]
     runs-on: macos-26
     timeout-minutes: 30
     permissions: *native-permissions
@@ -506,13 +549,14 @@ jobs:
         uses: ./.github/actions/raven-mac-app
         with:
           sha: ${{ env.NATIVE_BUILD_SHA }}
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
 
       - *native-cancel
 
   # The desktop player against headless libmpv, on the native pieces this run built.
   desktop-test:
     name: 🧪 Test Raven Mac player
-    needs: desktop-native
+    needs: [desktop-native, keys]
     runs-on: macos-26
     timeout-minutes: 30
     permissions: *native-permissions
@@ -531,6 +575,7 @@ jobs:
           target: test:native
           build-run-id: ${{ github.run_id }}
           build-sha: ${{ env.NATIVE_BUILD_SHA }}
+          pass: ${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}
 
       - *native-cancel
 
@@ -543,6 +588,7 @@ jobs:
       - install
       - install-macos
       - install-windows
+      - keys
       - standard-checks
       - windows-native
       - windows-app

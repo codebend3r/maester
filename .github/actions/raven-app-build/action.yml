@@ -9,6 +9,11 @@ description: >-
 # reads no secrets: the job's nx-remote-cache step points Nx at the cache for every step here.
 # One Release build of React Native takes up to an hour cold, its compile cached by ccache, and by
 # Gradle on Android; the Nx remote cache restores a build whose inputs a commit left alone.
+# A build an earlier run already made on exactly these inputs is not made again: the `pass` the
+# keys job found names the run and the commit that hold it, and the steps here download that
+# run's artifacts beside the checkout, skip the setup and the build, and upload them again
+# under this commit's name, so main's flows find them as they find any build.
+# A download that fails (an artifact deleted or expired) builds as if nothing had been found.
 # An Apple TV build names its Xcode project in APP_XCODE_PROJECT (Raven unless set; the remote
 # test target is that name and RemoteTests) and its pods' target in APP_PODS_TARGET (raven).
 inputs:
@@ -18,15 +23,61 @@ inputs:
   node-version:
     description: The Node the app's setup installs.
     required: true
+  pass:
+    description: >-
+      JSON, this job's entry in the keys job's `passes`: its `key`, and the `run` and `sha` of
+      the build an earlier run made when it `passed`.
+    required: false
+    default: 'null'
 
 runs:
   using: composite
   steps:
+    # The earlier run's build, kept beside the checkout so a build that still has to run starts
+    # from a clean tree. The token lets it read another run's artifact.
+    - name: 📥 The build an earlier run made
+      id: earlier-build
+      if: fromJSON(inputs.pass).passed && fromJSON(inputs.pass).run != github.run_id
+      continue-on-error: true
+      uses: actions/download-artifact@v8
+      with:
+        name: ${{ env.APP_ARTIFACT }}-${{ fromJSON(inputs.pass).sha }}
+        run-id: ${{ fromJSON(inputs.pass).run }}
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/earlier/build
+
+    - name: 📥 The remote test project an earlier run made
+      id: earlier-tests
+      if: fromJSON(inputs.pass).passed && fromJSON(inputs.pass).run != github.run_id && env.APP_TEST_PROJECT == 'true'
+      continue-on-error: true
+      uses: actions/download-artifact@v8
+      with:
+        name: ${{ env.APP_ARTIFACT }}-test-project-${{ fromJSON(inputs.pass).sha }}
+        run-id: ${{ fromJSON(inputs.pass).run }}
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/earlier/test-project
+
+    # Reused only when everything this job uploads came down. A run started again is its own
+    # earlier run: its artifacts are already in it, so nothing comes down or goes up.
+    - name: ♻️ Reuse the earlier build
+      id: earlier
+      if: fromJSON(inputs.pass).passed && (fromJSON(inputs.pass).run == github.run_id || (steps.earlier-build.outcome == 'success' && (env.APP_TEST_PROJECT != 'true' || steps.earlier-tests.outcome == 'success')))
+      shell: bash
+      env:
+        EARLIER_RUN: ${{ fromJSON(inputs.pass).run }}
+      run: |
+        echo "reused=true" >> "$GITHUB_OUTPUT"
+        if [ "$EARLIER_RUN" = "$GITHUB_RUN_ID" ]; then
+          echo "published=true" >> "$GITHUB_OUTPUT"
+        fi
+        echo "::notice title=Already built::Run $EARLIER_RUN made this on the same inputs; nothing is built again."
+
     # Bun, Node, JDK 17 on Android (Gradle runs on it; the runner's Android SDK is
     # ANDROID_HOME already), the build caches restored from what app-caches.yml saved on
     # main, ffmpeg, ccache, the build environment (an x86_64-only APK on Android), the
     # install and the libraries (built once, so the app build below skips its own).
     - name: 🧰 Set up the app build
+      if: steps.earlier.outputs.reused != 'true'
       uses: ./.github/actions/raven-app-setup
       with:
         platform: ${{ env.APP_SETUP }}
@@ -34,16 +85,18 @@ runs:
         node-version: ${{ inputs.node-version }}
 
     - name: 🏗️ Build
+      if: steps.earlier.outputs.reused != 'true'
       shell: bash
       run: ${{ env.APP_BUILD }}
 
     # How much of the compile ccache served, to tell a warm cache from a cold one.
     - name: 📊 ccache
+      if: steps.earlier.outputs.reused != 'true'
       shell: bash
       run: ccache --show-stats
 
     - name: 🔎 Check the project targets Apple TV
-      if: env.APP_RUNTIME == 'tvOS'
+      if: steps.earlier.outputs.reused != 'true' && env.APP_RUNTIME == 'tvOS'
       shell: bash
       working-directory: ${{ env.APP_PROJECT }}/ios
       run: grep -q 'SDKROOT = appletvos' "${APP_XCODE_PROJECT:-Raven}.xcodeproj/project.pbxproj"
@@ -51,7 +104,7 @@ runs:
     # `expo prebuild` exits 0 when `pod install` fails, so the pods are checked by hand:
     # CocoaPods writes Pods/Manifest.lock as a copy of Podfile.lock once it has installed.
     - name: 🔎 Check the pods
-      if: env.APP_BUNDLE != ''
+      if: steps.earlier.outputs.reused != 'true' && env.APP_BUNDLE != ''
       shell: bash
       working-directory: ${{ env.APP_PROJECT }}/ios
       run: cmp Podfile.lock Pods/Manifest.lock
@@ -59,7 +112,7 @@ runs:
     # The build zipped as Finder would, which keeps the execute bits an artifact drops,
     # so the unzipped app still launches.
     - name: 📦 Pack the simulator app
-      if: env.APP_BUNDLE != ''
+      if: steps.earlier.outputs.reused != 'true' && env.APP_BUNDLE != ''
       shell: bash
       working-directory: ${{ env.APP_PROJECT }}
       run: ditto -c -k --keepParent "${{ env.APP_BUNDLE }}" "$RUNNER_TEMP/simulator-app.zip"
@@ -68,24 +121,34 @@ runs:
     # simulator app, or Gradle's Release APK, signed with the debug key Expo's template sets
     # up. The APK holds only x86_64 code, so it installs on an x86_64 emulator, not a device.
     - name: 📤 The build
+      if: steps.earlier.outputs.published != 'true'
       uses: actions/upload-artifact@v7
       with:
         name: ${{ env.APP_ARTIFACT }}-${{ inputs.sha }}
-        path: ${{ env.APP_BUNDLE != '' && format('{0}/simulator-app.zip', runner.temp) || format('{0}/android/app/build/outputs/apk/release', env.APP_PROJECT) }}
+        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/build', runner.temp) || (env.APP_BUNDLE != '' && format('{0}/simulator-app.zip', runner.temp) || format('{0}/android/app/build/outputs/apk/release', env.APP_PROJECT)) }}
         if-no-files-found: error
 
     # What the Siri Remote's flow reads beside the app, the build target's other Nx outputs: the
     # Xcode project, the remote test target, the pods' support files and the two lockfiles.
     - name: 📦 Pack the remote test project
-      if: env.APP_TEST_PROJECT == 'true'
+      if: steps.earlier.outputs.reused != 'true' && env.APP_TEST_PROJECT == 'true'
       shell: bash
       working-directory: ${{ env.APP_PROJECT }}
       run: tar -czf "$RUNNER_TEMP/remote-test-project.tgz" ios/Podfile.lock ios/Pods/Manifest.lock "ios/Pods/Target Support Files/Pods-${APP_PODS_TARGET:-raven}" "ios/${APP_XCODE_PROJECT:-Raven}.xcodeproj" "ios/${APP_XCODE_PROJECT:-Raven}RemoteTests"
 
     - name: 📤 Remote test project
-      if: env.APP_TEST_PROJECT == 'true'
+      if: steps.earlier.outputs.published != 'true' && env.APP_TEST_PROJECT == 'true'
       uses: actions/upload-artifact@v7
       with:
         name: ${{ env.APP_ARTIFACT }}-test-project-${{ inputs.sha }}
-        path: ${{ runner.temp }}/remote-test-project.tgz
+        path: ${{ steps.earlier.outputs.reused == 'true' && format('{0}/earlier/test-project', runner.temp) || format('{0}/remote-test-project.tgz', runner.temp) }}
         if-no-files-found: error
+
+    # The last step, so only a build whose every step passed is remembered, under this run
+    # and the commit its artifacts are named for. A build with no key remembers nothing.
+    - name: ⚡ Remember the build
+      if: steps.earlier.outputs.reused != 'true' && fromJSON(inputs.pass).key
+      uses: ./.github/actions/remember-pass
+      with:
+        key: ${{ fromJSON(inputs.pass).key }}
+        sha: ${{ inputs.sha }}

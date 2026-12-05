@@ -21,11 +21,15 @@ INSTALL_JOBS = {
     "install-macos": "macos-26",
     "install-windows": "windows-2025",
 }
+# The job that finds which native jobs already did their work, and each job's own entry in its
+# answer, which the job hands its action.
+KEYS_JOB = "keys"
+JOB_PASS = "${{ toJSON(fromJSON(needs.keys.outputs.passes || '{}')[github.job]) }}"
 INSTALL_ACTION = "./.github/actions/bun-install"
 NX_CACHE_ACTION = "./.github/actions/nx-remote-cache"
 # Each workflow whose jobs run Nx, and its jobs that check the repo out but run no Nx.
 NO_NX_JOBS = {
-    PULL_REQUEST: set(INSTALL_JOBS),
+    PULL_REQUEST: {*INSTALL_JOBS, KEYS_JOB},
     MAIN: {"select"},
     "app-caches.yml": {"android-avd"},
     "desktop-release.yml": {"publish", "homebrew"},
@@ -34,6 +38,18 @@ NO_NX_JOBS = {
 }
 
 SELECT_SCRIPT = "python3 scripts/select_native_checks.py"
+# The script that makes the key each job is remembered under, the jobs it makes one for and
+# what each runs, and a step's guard against a job that already passed: main's by its
+# environment, an action's by the pass it was handed or by the earlier run's work it reused.
+KEYS_SCRIPT = "tooling/ci/jobKeys.ts"
+JOB_SUITES = ROOT / "tooling/ci/jobSuites.json"
+NOT_PASSED = "env.E2E_PASSED != 'true'"
+NO_PASS_GIVEN = "fromJSON(inputs.pass).passed != true"
+NOT_REUSED = "steps.earlier.outputs.reused != 'true'"
+REMEMBER_ACTION = "./.github/actions/remember-pass"
+# A build action's reading of the pass it was handed: whether an earlier run passed, and which.
+EARLIER_PASSED = "fromJSON(inputs.pass).passed"
+EARLIER_RUN = "fromJSON(inputs.pass).run"
 GROUPS = ("app", "music", "desktop")
 # Each device's job id suffix, the name its jobs carry, its group, and whether it has flows.
 DEVICES = {
@@ -161,6 +177,7 @@ def test_pull_requests_list_the_native_jobs_and_wait_for_them():
     # as a group of jobs under the caller's name.
     assert set(jobs) == {
         *INSTALL_JOBS,
+        KEYS_JOB,
         "standard-checks",
         *NATIVE_JOBS,
         "checks-complete",
@@ -173,7 +190,7 @@ def test_pull_requests_list_the_native_jobs_and_wait_for_them():
     assert "NATIVE_SELECT_BASE" not in workflow["env"]
     complete = jobs["checks-complete"]
     assert complete["name"] == "✅ Checks"
-    assert set(complete["needs"]) == {*INSTALL_JOBS, "standard-checks", *NATIVE_JOBS}
+    assert set(complete["needs"]) == {*INSTALL_JOBS, KEYS_JOB, "standard-checks", *NATIVE_JOBS}
     gate = complete["steps"][-1]
     assert gate["env"] == {"ALL_RESULTS": "${{ join(needs.*.result, ' ') }}"}
 
@@ -334,7 +351,8 @@ def test_every_main_push_runs_the_end_to_end_jobs_without_cancellation():
     }
     for name, project in browser_projects.items():
         web = workflow["jobs"][name]
-        assert "needs" not in web
+        # Each waits on the selection, which says whether it has already passed.
+        assert web["needs"] == "select"
         assert web["if"] == NOT_A_RELEASE
         assert web["env"]["WEB_PROJECT"] == project
         assert web["steps"] == workflow["jobs"]["web-e2e"]["steps"]
@@ -343,7 +361,7 @@ def test_every_main_push_runs_the_end_to_end_jobs_without_cancellation():
         )
     # The device apps' screen tests run here alone, on every push, never on a pull request.
     screens = workflow["jobs"]["screen-tests"]
-    assert "needs" not in screens
+    assert screens["needs"] == "select"
     assert screens["if"] == NOT_A_RELEASE
     assert any("-t test:screens" in step.get("run", "") for step in screens["steps"])
     assert all(check["target"] != "test:screens" for check in standard_checks())
@@ -364,11 +382,11 @@ def test_native_jobs_select_and_plan_their_groups_once():
     assert plan["with"] == {"sha": NATIVE_SHA, "base": "${{ env.NATIVE_SELECT_BASE }}"}
     facts = [f"{group}_{fact}" for group in GROUPS for fact in ("selected", "build", "run", "sha")]
     # Every job reads the plan, never the selection or the lookup themselves.
-    assert select["outputs"] == {fact: f"${{{{ steps.plan.outputs.{fact} }}}}" for fact in facts}
+    planned = {fact: f"${{{{ steps.plan.outputs.{fact} }}}}" for fact in facts}
+    # Beside the plan, which jobs have already passed on what the commit holds.
+    assert select["outputs"] == {**planned, "passes": "${{ steps.passes.outputs.passes }}"}
     action = load_action("raven-native-select")
-    assert {name: output["value"] for name, output in action["outputs"].items()} == select[
-        "outputs"
-    ]
+    assert {name: output["value"] for name, output in action["outputs"].items()} == planned
     steps = {step["id"]: step for step in action["runs"]["steps"] if "id" in step}
     assert steps["select"]["run"] == SELECT_SCRIPT
     assert steps["select"]["env"]["NATIVE_BASE"] == "${{ inputs.base }}"
@@ -503,11 +521,11 @@ def test_end_to_end_jobs_wait_only_for_the_selection(job_name: str, group: str):
     assert job["if"] == f"needs.select.outputs.{group}_selected == 'true'"
     # Main builds nothing, so a group the plan says to build has no build to test.
     assert job["env"]["BUILD_MISSING"] == f"${{{{ needs.select.outputs.{group}_build }}}}"
-    guard = job["steps"][0]
-    assert guard["if"] == "env.BUILD_MISSING == 'true'"
+    guard = job["steps"][1]
+    assert guard["if"] == f"{NOT_PASSED} && env.BUILD_MISSING == 'true'"
     assert "exit 1" in guard["run"]
     # The flows are the pushed commit's, whichever commit the build is of.
-    assert job["steps"][1]["with"]["ref"] == "${{ github.sha }}"
+    assert job["steps"][2]["with"]["ref"] == "${{ github.sha }}"
     # Main cancels nothing: every push is tested to the end.
     assert all(step.get("name") != CANCEL_STEP["name"] for step in job["steps"])
 
@@ -515,7 +533,8 @@ def test_end_to_end_jobs_wait_only_for_the_selection(job_name: str, group: str):
 @pytest.mark.parametrize(("job_name", "native_job"), sorted(FOLLOW_ON_JOBS.items()))
 def test_follow_on_jobs_wait_for_their_native_build(job_name: str, native_job: str):
     job = load_workflow(PULL_REQUEST)["jobs"][job_name]
-    assert job["needs"] == native_job
+    # Beside its native build, the keys job, which says whether it already did its work.
+    assert job["needs"] == [native_job, KEYS_JOB]
     # A skipped native build skips its follow-ons; a gate of their own would be a second truth.
     assert "if" not in job
 
@@ -560,6 +579,7 @@ def test_each_device_is_built_by_a_job_named_for_it(device: str, facts: tuple[st
     assert action_step(build, "raven-app-build")["with"] == {
         "sha": NATIVE_SHA,
         "node-version": "${{ env.APP_NODE_VERSION }}",
+        "pass": JOB_PASS,
     }
     steps = load_action("raven-app-build")["runs"]["steps"]
     assert any(
@@ -616,7 +636,7 @@ def test_the_mac_s_build_jobs_build_the_named_commit_and_pass_the_handoff(
     job = load_workflow(PULL_REQUEST)["jobs"][job_name]
     assert job["runs-on"] == "macos-26"
     assert job["steps"][0]["with"] == {"ref": NATIVE_SHA}
-    assert action_step(job, action)["with"] == {"sha": NATIVE_SHA}
+    assert action_step(job, action)["with"] == {"sha": NATIVE_SHA, "pass": JOB_PASS}
     # The native job uploads the handoff and the app job reads this run's.
     handoff_action = {
         "desktop-native": "actions/upload-artifact@v7",
@@ -637,12 +657,13 @@ def test_the_mac_s_tests_run_with_its_build_and_its_suite_waits_for_main():
         "🎬 E2E Raven Mac desktop",
     )
     # The tests run on the native pieces this run built.
-    assert test["needs"] == "desktop-native"
+    assert test["needs"] == ["desktop-native", KEYS_JOB]
     assert "if" not in test
     assert action_step(test, "raven-mac-playback")["with"] == {
         "target": "test:native",
         "build-run-id": "${{ github.run_id }}",
         "build-sha": NATIVE_SHA,
+        "pass": JOB_PASS,
     }
     # Main's suite reads the handoff from whichever run holds it, and builds libmpv cold when the
     # cache has no entry, so it asks for the toolchain.
@@ -656,7 +677,7 @@ def test_the_mac_s_tests_run_with_its_build_and_its_suite_waits_for_main():
     toolchain = next(
         step for step in steps if step.get("uses") == "./.github/actions/raven-native-toolchain"
     )
-    assert toolchain["if"] == "inputs.builds-native == 'true'"
+    assert toolchain["if"] == f"{NO_PASS_GIVEN} && inputs.builds-native == 'true'"
     download = next(step for step in steps if step.get("uses") == "actions/download-artifact@v8")
     assert download["with"] == {
         "name": "raven-native-handoff-${{ inputs.build-sha }}",
@@ -754,7 +775,7 @@ def test_a_release_builds_the_native_pieces_as_the_checks_do():
     assert "./.github/actions/raven-desktop-native" in release
     assert "./.github/actions/raven-windows-mpv" in release
     windows = load_action("raven-windows-native")["runs"]["steps"]
-    assert windows[0]["uses"] == "./.github/actions/raven-windows-mpv"
+    assert any(step.get("uses") == "./.github/actions/raven-windows-mpv" for step in windows)
 
 
 def test_every_remote_test_build_caches_what_its_pack_step_reads():
@@ -863,7 +884,7 @@ def test_main_finds_a_group_only_with_every_build_its_flows_read():
     windows = action_step(
         load_workflow(PULL_REQUEST)["jobs"]["windows-native"], "raven-windows-native"
     )
-    assert windows["with"] == {"sha": NATIVE_SHA}
+    assert windows["with"] == {"sha": NATIVE_SHA, "pass": JOB_PASS}
     download = next(
         step
         for step in jobs["windows-e2e"]["steps"]
@@ -918,3 +939,157 @@ def test_android_releases_ship_wrens_tv_apk_beside_its_phone_apk():
         "android.apk": ("@wren/app", "apps/wren/wren-app", "build:android"),
         "android-tv.apk": ("@wren/tv", "apps/wren/wren-tv", "build:android-tv"),
     }
+
+
+def job_suites(workflow: str) -> dict[str, dict]:
+    """Each job id the keys script names for a workflow, and what the script hashes for it."""
+    return json.loads(JOB_SUITES.read_text())[workflow]
+
+
+def run_lines(steps: list[dict]) -> list[str]:
+    """What a list of steps runs, the steps of the repo's own actions they use included."""
+    lines = []
+    for step in steps:
+        lines.append(step.get("run", ""))
+        uses = step.get("uses", "")
+        if uses.startswith("./.github/actions/"):
+            lines += run_lines(load_action(uses.rsplit("/", 1)[1])["runs"]["steps"])
+        if uses.endswith("/raven-mac-playback"):
+            lines.append(f"bun run desktop:{step['with']['target']}")
+    return lines
+
+
+def nx_commands(job: dict) -> str:
+    """Every Nx command a job runs, with each root script it calls read as its command."""
+    scripts = json.loads((ROOT / "package.json").read_text())["scripts"]
+    env = job.get("env", {})
+    lines = [env.get("APP_FLOWS", ""), env.get("APP_BUILD", ""), *run_lines(job["steps"])]
+    text = "\n".join(lines).replace('"$WEB_PROJECT"', env.get("WEB_PROJECT", ""))
+    return re.sub(r"bun run (\S+)", lambda called: scripts.get(called[1], called[0]), text)
+
+
+def runs_target(commands: str, projects: list[str], target: str) -> bool:
+    """Whether a job's commands run the target: on each project named, or on every project."""
+    many = [line for line in commands.splitlines() if "nx run-many" in line]
+    listed = [line for line in many if target in line.split("-t ", 1)[-1].split(" -")[0].split()]
+    if not projects:
+        return any("-p " not in line for line in listed)
+    return all(
+        re.search(rf"nx run {re.escape(project)}:{re.escape(target)}(\s|$)", commands)
+        or any(f"-p {project}" in line for line in listed)
+        for project in projects
+    )
+
+
+def assert_keys_match_the_jobs(workflow: str, jobs: dict[str, dict]):
+    suites = job_suites(workflow)
+    # The script names every job that is remembered, each by its id, and hashes the targets
+    # the job's own steps run.
+    assert set(suites) == set(jobs)
+    for name, suite in suites.items():
+        commands = nx_commands(jobs[name])
+        for target in suite["targets"]:
+            assert runs_target(commands, suite.get("projects", []), target), (name, target)
+
+
+def assert_looks_passes_up(job: dict, workflow: str):
+    lookup = action_step(job, "job-passes")
+    assert lookup["id"] == "passes"
+    assert lookup["with"] == {"workflow": workflow}
+    assert job["outputs"]["passes"] == "${{ steps.passes.outputs.passes }}"
+    # Bun and the install come first, which the keys' script runs on.
+    uses = [step.get("uses", "") for step in job["steps"]]
+    assert any(
+        action.endswith(("/bun-install", "/raven-native-select"))
+        for action in uses[: uses.index(lookup["uses"])]
+    )
+
+
+def test_the_lookup_makes_every_job_a_key_and_asks_the_cache():
+    script = load_action("job-passes")["runs"]["steps"][0]
+    assert script["env"]["WORKFLOW"] == "${{ inputs.workflow }}"
+    assert f'bun {KEYS_SCRIPT} "$WORKFLOW"' in script["run"]
+    # No cache or no keys leaves every job without one, so each runs in full.
+    assert script["run"].count("echo 'passes={}' >> \"$GITHUB_OUTPUT\"") == 2
+    # An entry holds the run that passed and the commit it named its artifacts for.
+    remember = load_action("remember-pass")["runs"]["steps"][0]
+    assert '--data "$GITHUB_RUN_ID $PASS_SHA"' in remember["run"]
+    assert 'read -r run sha <<< "$entry"' in script["run"]
+
+
+def test_a_job_that_already_passed_runs_no_step():
+    workflow = load_workflow(MAIN)
+    assert_looks_passes_up(workflow["jobs"]["select"], MAIN)
+    jobs = {name: job for name, job in workflow["jobs"].items() if name != "select"}
+    assert_keys_match_the_jobs(MAIN, jobs)
+    passes = "fromJSON(needs.select.outputs.passes || '{}')[github.job]"
+    for name, job in jobs.items():
+        assert job["needs"] == "select", name
+        # The first step reads the job's own pass, by its id, for every step after it.
+        first, *steps, last = job["steps"]
+        assert "if" not in first, name
+        assert first["env"] == {
+            "PASS_KEY": f"${{{{ {passes}.key }}}}",
+            "PASSED": f"${{{{ {passes}.passed }}}}",
+        }, name
+        assert 'echo "E2E_PASS_KEY=$PASS_KEY"' in first["run"]
+        assert 'echo "E2E_PASSED=$PASSED"' in first["run"]
+        # Every other step is skipped once the job passed, but those a failure alone starts.
+        for step in [*steps, last]:
+            assert step["if"].startswith((NOT_PASSED, "failure()")), (name, step["name"])
+        # Its last step, so only a job whose every step passed is remembered.
+        assert last["uses"] == REMEMBER_ACTION, name
+        assert last["if"] == f"{NOT_PASSED} && env.E2E_PASS_KEY != ''", name
+        assert last["with"] == {"key": "${{ env.E2E_PASS_KEY }}", "sha": "${{ github.sha }}"}, name
+
+
+def test_a_native_job_that_already_built_publishes_the_earlier_build_again():
+    jobs = load_workflow(PULL_REQUEST)["jobs"]
+    keys = jobs[KEYS_JOB]
+    assert_looks_passes_up(keys, PULL_REQUEST)
+    # The keys are of the commit the native jobs build, and wait for no check.
+    assert keys["needs"] == "install"
+    assert keys["steps"][0]["with"] == {"ref": NATIVE_SHA}
+    native = {name: jobs[name] for name in NATIVE_JOBS}
+    assert_keys_match_the_jobs(PULL_REQUEST, native)
+    actions = set()
+    for name, job in native.items():
+        assert KEYS_JOB in job["needs"], name
+        # Each job hands its action its own entry, and the action does the rest.
+        handed = [step for step in job["steps"] if step.get("with", {}).get("pass") == JOB_PASS]
+        assert len(handed) == 1, name
+        actions.add(handed[0]["uses"].rsplit("/", 1)[1])
+    for action in actions:
+        spec = load_action(action)
+        assert spec["inputs"]["pass"]["default"] == "null", action
+        steps = spec["runs"]["steps"]
+        uploads = [step for step in steps if step.get("uses") == "actions/upload-artifact@v7"]
+        earlier = [step for step in steps if step.get("id", "").startswith("earlier-")]
+        # One download of the earlier run's for each artifact the job uploads, none failing it.
+        assert len(earlier) == len(uploads), action
+        for step in earlier:
+            assert step["uses"] == "actions/download-artifact@v8", action
+            came_down = f"{EARLIER_PASSED} && {EARLIER_RUN} != github.run_id"
+            assert step["if"].startswith(came_down), action
+            assert step["continue-on-error"] == "true", action
+            assert step["with"]["run-id"] == f"${{{{ {EARLIER_RUN} }}}}", action
+            assert step["with"]["name"].endswith("-${{ fromJSON(inputs.pass).sha }}"), action
+        # An upload reads the earlier run's when it was reused, and every other step is skipped.
+        # A run started again is its own earlier run: it holds its artifacts, so it uploads none.
+        guard = NOT_REUSED if uploads else NO_PASS_GIVEN
+        for upload in uploads:
+            assert "steps.earlier.outputs.reused == 'true' &&" in upload["with"]["path"], action
+            assert upload["if"].startswith("steps.earlier.outputs.published != 'true'"), action
+        if uploads:
+            reuse = next(step for step in steps if step.get("id") == "earlier")
+            same_run = f"{EARLIER_PASSED} && ({EARLIER_RUN} == github.run_id || ("
+            assert reuse["if"].startswith(same_run), action
+        work = [
+            step for step in steps if step not in uploads and "earlier" not in step.get("id", "")
+        ]
+        assert all(step["if"].startswith(guard) for step in work), action
+        # Its last step, so only a job whose every step passed is remembered.
+        last = steps[-1]
+        assert last["uses"] == REMEMBER_ACTION, action
+        assert last["if"] == f"{guard} && fromJSON(inputs.pass).key", action
+        assert last["with"]["key"] == "${{ fromJSON(inputs.pass).key }}", action
