@@ -1,0 +1,20 @@
+{
+  /**
+   * What runs under Node or Bun: Metro's config, the build's scripts, and the bun tests with the
+   * modules they import. device/tsconfig.json checks the app itself.
+   */
+  "extends": "../../../tooling/tsconfig/node.json",
+  "compilerOptions": {
+    "types": ["bun"],
+    "paths": {
+      "@/*": ["./device/src/*"],
+      "@e2e/*": ["./device/e2e/*"]
+    }
+  },
+  "include": [
+    "scripts/**/*.ts",
+    "device/metro.config.ts",
+    "device/src/**/*.test.ts",
+    "device/e2e/**/*.ts"
+  ]
+}

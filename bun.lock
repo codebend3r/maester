@@ -149,6 +149,20 @@
         "supabase": "3.0.0",
       },
     },
+    "apps/raven/vega": {
+      "name": "@raven/vega",
+      "version": "0.10.6",
+      "dependencies": {
+        "@raven/core": "workspace:*",
+        "@raven/native": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "@typescript/native-preview": "7.0.0-dev.20260707.2",
+        "oxfmt": "0.77.0",
+        "oxlint": "1.92.0",
+      },
+    },
     "apps/raven/web": {
       "name": "@raven/web",
       "version": "0.10.7",
@@ -1506,6 +1520,8 @@
     "@raven/top-shelf": ["@raven/top-shelf@workspace:libs/raven/top-shelf"],
 
     "@raven/ui": ["@raven/ui@workspace:libs/raven/ui"],
+
+    "@raven/vega": ["@raven/vega@workspace:apps/raven/vega"],
 
     "@raven/web": ["@raven/web@workspace:apps/raven/web"],
 

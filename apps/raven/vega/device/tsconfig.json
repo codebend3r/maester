@@ -1,0 +1,23 @@
+{
+  /**
+   * The app on Vega OS: React Native 0.83 with Vega's own types, so code that reaches for a Node
+   * or Bun global fails here. `tsconfig.json` beside `package.json` checks the configs and tests.
+   * It extends the base, not `tooling/tsconfig/react-native.json`, whose types are the tvOS fork's.
+   */
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "jsx": "react-native",
+    "resolveJsonModule": true,
+    "types": ["@amazon-devices/react-native-kepler"],
+    "paths": {
+      "@/*": ["./src/*"],
+      // The end to end suite's own modules, which Bun resolves through this file.
+      "@e2e/*": ["./e2e/*"],
+      // Metro sends `react-native` to Vega's package, whose types add the TV's focus and remote.
+      "react-native": ["./node_modules/@amazon-devices/react-native-kepler/types"]
+    }
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "@raven/vega-device",
+  "version": "0.10.6",
+  "private": true,
+  "dependencies": {
+    "@amazon-devices/react-native-kepler": "4.0.2",
+    "@amazon-devices/react-native-w3cmedia": "2.3.5",
+    "@formatjs/intl-displaynames": "8.0.1",
+    "@formatjs/intl-getcanonicallocales": "3.3.0",
+    "@formatjs/intl-locale": "5.4.2",
+    "@formatjs/intl-pluralrules": "7.0.2",
+    "@formatjs/intl-relativetimeformat": "13.0.1",
+    "@tanstack/react-query": "5.107.1",
+    "react": "19.2.0",
+    "react-native": "0.83.0",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@amazon-devices/kepler-cli-platform": "0.22.14",
+    "@babel/plugin-transform-class-static-block": "7.29.17",
+    "@react-native-community/cli": "20.0.0",
+    "@react-native/babel-preset": "0.83.0",
+    "@react-native/metro-config": "0.83.0",
+    "@react-native/typescript-config": "0.83.0",
+    "@types/react": "19.2.18",
+    "appium": "2.19.0",
+    "webdriverio": "10.2.0"
+  },
+  "kepler": {
+    "projectType": "application",
+    "appName": "raven",
+    "targets": [
+      "tv"
+    ]
+  }
+}

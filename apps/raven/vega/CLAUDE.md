@@ -1,0 +1,44 @@
+# Claude context for Raven on Vega OS
+
+`@raven/vega` is Raven on Amazon's Vega OS, the Linux-based system on the newer Fire TV sticks. The rules that apply to it are in the root `CLAUDE.md` and `apps/raven/CLAUDE.md`; this file holds what only this app needs.
+
+## Two installs
+
+- **The workspace member is `apps/raven/vega`.** Its `package.json` is what Nx and Bun's workspaces see: the scripts, the lint, format and type tooling, and `@raven/core` and `@raven/native`.
+- **The Vega project is `apps/raven/vega/device`, installed on its own.** Vega needs upstream React Native 0.83.0 and React 19.2.0, and the root `package.json` overrides `react-native` to the tvOS fork for every workspace, so the device folder sits outside the workspace globs (`apps/*/*` stops one level above it) with its own `package.json`, `bun.lock` and `bunfig.toml` (hoisted, since the Vega CLI expects npm's flat `node_modules`). `install:device` installs it: `build:release` and `build:debug` run it first, and it is an uncached Nx target that `typecheck` and `test` depend on, so a fresh checkout (the PR checks) has the device's packages before either runs.
+- **No target is called `build`.** The builds need Amazon's Vega SDK, which CI does not have, and `verify`, `affected` and the PR checks run every project's `build`; so the release is `build:release`, as the device app's builds are named per platform.
+- **Metro finds the workspace libraries by path.** `device/metro.config.ts` maps `@raven/core`, `@raven/native` and the `@shared/http` core imports to their folders and watches them, so the app bundles their built `dist`. TypeScript finds them through the member's own `node_modules`.
+- **`metro.config.ts` chains onto the CLI's resolver.** The React Native CLI's `resolveRequest`, which sends `react-native` to `@amazon-devices/react-native-kepler`, lives in `getDefaultConfig`'s result, and a project's own `resolveRequest` replaces it in the merge. The `@/` alias hands every request on to it; without that the bundle pulls upstream React Native's iOS and Android modules and fails.
+
+## Pins
+
+- `@amazon-devices/react-native-kepler` `4.0.2` (React Native 0.83.0), `@amazon-devices/react-native-w3cmedia` `2.3.5`, `@amazon-devices/kepler-cli-platform` `0.22.14`, `@react-native-community/cli` `20.0.0`, and `@react-native/*` `0.83.0`, the versions `vega project generate` and `vega project install` picked for the helloWorld template. A bump moves them together.
+
+## Entry
+
+- **The Vega CLI bundles only an `index.js` at the project's root.** The repo holds no `.js` file, so `build:entry` (`scripts/writeEntry.ts`) writes `device/index.js`, which sets the server origin and imports `src/main.ts`, and git ignores it. Metro reads `metro.config.ts` itself.
+- **The server comes from `RAVEN_VEGA_BYPASS_ORIGIN` at build time.** `build:entry` writes it into `globalThis.RAVEN_BYPASS_ORIGIN`, and `src/server/server.ts` reads it. A build without one shows the sign-in placeholder; device sign-in comes later.
+- **`src/main.ts` imports `@raven/native/polyfills` first.** Vega's Hermes lacks `Intl.DisplayNames`, `Intl.RelativeTimeFormat` and `toSorted`, which `@raven/core` calls at load; without them the app hangs on a black screen with no log line. The polyfills need `@babel/plugin-transform-class-static-block`, which `device/babel.config.json` adds to the preset (Babel 7, matching `@babel/core`).
+
+## Types and rendering
+
+- **`react-native` types are Kepler's.** `device/tsconfig.json` maps `react-native` to `@amazon-devices/react-native-kepler/types`, which add `focused`, `useTVEventHandler` and the rest of the TV surface.
+- **A map of components keyed by a union renders through `createElement`.** JSX loses the link between a key and its props, so `createElement(MAP[kind], props)` stands where `<View {...props} />` would not typecheck.
+
+## Playback
+
+- **The Vega Virtual Device does not decode AC-3.** H.264, HEVC, MP4, MKV and HLS play; AC-3 or E-AC-3 audio stalls, in MKV, MP4 and the server's HLS alike. The fixture's movie and Low Tide carry AC-3, so the end to end suite plays High Water (MP4, H.264, AAC). Real Fire TV hardware passes AC-3 through.
+- **Use a release build for screenshots and the suite.** A debug build overlays LogBox warnings, one of them a `forwardRef` warning from a library.
+
+## Running on the virtual device
+
+- `vega virtual-device start`, then `bun run build:debug` (or `build:e2e`) and `vega run-app device/build/aarch64-release/vega-device_aarch64.vpkg`. `vega device start-port-forwarding -p 8490 -f false` makes the Mac's fixture reachable on the device's loopback.
+- **`vega device start-log-stream` stops when `run-app` reinstalls the app.** Start it again after each install. JavaScript logs carry the tag `[KeplerScript-JavaScript]`.
+
+## End to end
+
+- **`e2e` drives the app through Vega's Appium driver**, `@amazon-devices/appium-vega-driver`, with WebdriverIO and bun's test runner (`device/e2e`). It expects the fixture server on 8490 (`bunx nx run @raven/server:serve:fixture` with `RAVEN_FIXTURE_PORT=8490`) and a running virtual device.
+- **The driver lives in `APPIUM_HOME` (`~/.appium`), outside the repo.** It bundles a package npm does not serve, so Bun cannot install it; the suite installs it through `appium driver install --source=npm` the first time. Appium run with the device folder as its home writes a `package-lock.json` and a caret range there.
+- **The driver runs the SDK's `vda` by name and names the device `vda://<serial>`**, the serial `vda devices` lists (`emulator-5554` for the virtual device, not the `vega device list` id). The suite puts `vda`'s folder on Appium's `PATH`; `VEGA_E2E_DEVICE` names another device.
+- **Vega's page source lists only what is on screen.** A shelf further down Home is found after the remote scrolls to it, and XPath matches text as `//*[text="..."]`.
+- **Appium's log goes to `device/build/appium.log`.** A pipe nobody reads closes, and Appium dies writing to it.

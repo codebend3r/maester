@@ -14,6 +14,7 @@ import {
   ITEM_TYPES,
   MATCH_STATES,
   MATCH_SUBJECT_KINDS,
+  LISTING_PAGE,
   MEDIA_SORTS,
   MIX_KINDS,
   MUSIC_PAGE,
@@ -96,6 +97,8 @@ const ALBUM: AlbumSummary = {
 }
 
 const LISTING = { libraryId: 2, search: 'bus', sort: MEDIA_SORTS.title, seed: 4 } as const
+const LISTING_AT = { ...LISTING, offset: 120 } as const
+const LISTING_INDEX = { libraryId: 2, search: 'bus', sort: MEDIA_SORTS.title } as const
 const MATCH = {
   type: ITEM_TYPES.movie,
   query: 'Busboys',
@@ -129,6 +132,30 @@ const QUERIES = [
     key: queryKeys.shows(LISTING),
     pick: (queries) => queries.showListQuery(LISTING),
     call: (api) => api.listShows(LISTING),
+  }),
+  asking({
+    name: 'mediaPageQuery',
+    key: queryKeys.mediaPage(LISTING_AT),
+    pick: (queries) => queries.mediaPageQuery(LISTING_AT),
+    call: (api) => api.listMediaPage({ ...LISTING_AT, limit: LISTING_PAGE.size }),
+  }),
+  asking({
+    name: 'showPageQuery',
+    key: queryKeys.showPage(LISTING_AT),
+    pick: (queries) => queries.showPageQuery(LISTING_AT),
+    call: (api) => api.listShowPage({ ...LISTING_AT, limit: LISTING_PAGE.size }),
+  }),
+  asking({
+    name: 'mediaIndexQuery',
+    key: queryKeys.mediaIndex(LISTING_INDEX),
+    pick: (queries) => queries.mediaIndexQuery(LISTING_INDEX),
+    call: (api) => api.getMediaIndex(LISTING_INDEX),
+  }),
+  asking({
+    name: 'showIndexQuery',
+    key: queryKeys.showIndex(LISTING_INDEX),
+    pick: (queries) => queries.showIndexQuery(LISTING_INDEX),
+    call: (api) => api.getShowIndex(LISTING_INDEX),
   }),
   asking({
     name: 'historyQuery for what was watched',
