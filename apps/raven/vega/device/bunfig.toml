@@ -1,0 +1,5 @@
+[install]
+# Every dependency is pinned; bun add never writes a range.
+exact = true
+# The Vega CLI and Metro expect npm's flat node_modules, not Bun's isolated store.
+linker = "hoisted"

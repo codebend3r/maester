@@ -1,0 +1,6 @@
+# What `build:entry` writes for the Vega CLI, which bundles only an index.js.
+index.js
+# The Vega CLI's output.
+build/
+buildinfo.json
+generated/

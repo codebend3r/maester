@@ -1,12 +1,11 @@
 import {
-  type CanPlay,
   type MediaItem,
   type PlaybackPlan,
   type PlaybackPolicy,
   TRANSCODINGS,
   type PlayNetwork,
   planForNetwork,
-  planPlayback,
+  planOnSupport,
 } from '@raven/core'
 
 import { canPlayFor } from '@/platform/canPlay'
@@ -48,14 +47,14 @@ type PlanHereProps = Omit<PlanForProps, 'network'>
 
 // The plan on this device under its prefs, wherever it plays from.
 const planHere = ({ platform, media, policy, prefs }: PlanHereProps): PlaybackPlan => {
-  const { canPlay, canPlaySurely, canStream } = canPlayFor(platform)
   const isTranscodeTaken = !prefs.isTranscodeAllowed && policy.transcoding === TRANSCODINGS.on
   const policyHere = isTranscodeTaken ? { ...policy, transcoding: TRANSCODINGS.remuxOnly } : policy
-  const planWith = (answer: CanPlay): PlaybackPlan =>
-    planPlayback({ media, canPlay: answer, canStream, defaultAudio: true, policy: policyHere })
-  const generous = planWith(canPlay)
-  const sure = prefs.shouldPreferDirectPlay ? generous : planWith(canPlaySurely)
-  const chosen = sure.modes.length > 0 ? sure : generous
+  const chosen = planOnSupport({
+    media,
+    support: canPlayFor(platform),
+    policy: policyHere,
+    shouldTryMaybes: prefs.shouldPreferDirectPlay,
+  })
   return isTranscodeTaken && chosen.modes.length === 0
     ? { ...chosen, problems: [...chosen.problems, TRANSCODING_OFF_HERE] }
     : chosen
