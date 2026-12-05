@@ -38,7 +38,8 @@ key finds the entry (`.github/actions/job-passes`) and does none of the job's wo
 - `pull-request-checks.yml`, in its 🔑 keys job: a native job that already built downloads the
   earlier run's artifacts and uploads them under the new commit's name, so main's flows find
   them as they find any build, and builds nothing. A run started again finds its own entry,
-  and its artifacts are already in it, so it moves none.
+  which the downloads skip, and builds in full: starting every job again drops the artifacts
+  its attempt before uploaded, so there is no earlier build to publish.
 
 An entry is pruned two weeks after it was written like any other, so a job does its work in
 full at least that often, and an artifact outlives its entry.

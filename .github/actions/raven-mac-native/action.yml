@@ -59,19 +59,17 @@ runs:
         github-token: ${{ github.token }}
         path: ${{ runner.temp }}/earlier/raven-native-sources
 
-    # Reused only when everything this job uploads came down. A run started again is its own
-    # earlier run: its artifacts are already in it, so nothing comes down or goes up.
+    # Reused only when everything this job uploads came down. A run started again finds its
+    # own entry, which the downloads above skip: starting every job again drops the artifacts
+    # its attempt before uploaded, so the job builds and uploads them again.
     - name: ♻️ Reuse the earlier run's work
       id: earlier
-      if: fromJSON(inputs.pass).passed && (fromJSON(inputs.pass).run == github.run_id || (steps.earlier-0.outcome == 'success' && steps.earlier-1.outcome == 'success' && steps.earlier-2.outcome == 'success'))
+      if: steps.earlier-0.outcome == 'success' && steps.earlier-1.outcome == 'success' && steps.earlier-2.outcome == 'success'
       shell: bash
       env:
         EARLIER_RUN: ${{ fromJSON(inputs.pass).run }}
       run: |
         echo "reused=true" >> "$GITHUB_OUTPUT"
-        if [ "$EARLIER_RUN" = "$GITHUB_RUN_ID" ]; then
-          echo "published=true" >> "$GITHUB_OUTPUT"
-        fi
         echo "::notice title=Already built::Run $EARLIER_RUN made this on the same inputs; nothing is built again."
 
     # Shared with desktop-release.yml so a release builds as this does.
@@ -91,7 +89,6 @@ runs:
     # The Mac app and the player's tests read it, and so does main's suite once the pull request
     # merges, which can be weeks after it was built.
     - name: 📤 Playback handoff
-      if: steps.earlier.outputs.published != 'true'
       uses: actions/upload-artifact@v7
       with:
         name: raven-native-handoff-${{ inputs.sha }}
@@ -108,7 +105,6 @@ runs:
       run: bun run mpv:native
 
     - name: 📤 Native playback resources
-      if: steps.earlier.outputs.published != 'true'
       uses: actions/upload-artifact@v7
       with:
         name: raven-native-darwin-arm64-${{ inputs.sha }}
@@ -117,7 +113,6 @@ runs:
 
     # mpv's GPL and FFmpeg's LGPL want the matching source beside the binaries.
     - name: 📤 Matching native sources
-      if: steps.earlier.outputs.published != 'true'
       uses: actions/upload-artifact@v7
       with:
         name: raven-native-sources-${{ inputs.sha }}
