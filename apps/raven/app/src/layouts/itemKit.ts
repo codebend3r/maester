@@ -29,6 +29,8 @@ type ActionFace = {
   // What stands beside the icon: a time, a code, a name; null for the icon alone.
   text: string | null
   onPress: () => void
+  // Whether what it started is under way: a turning ring stands in for its icon. Left out for none.
+  isBusy?: boolean
 }
 
 export type ItemAction =

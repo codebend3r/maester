@@ -2,7 +2,7 @@ import { type ComponentProps, type ComponentType, type ReactNode, useState } fro
 import { Button } from '@raven/ui'
 import { ImageEditor } from '@/components/ImageEditor/ImageEditor'
 import { MetadataEditor } from '@/components/MetadataEditor/MetadataEditor'
-import { Modal } from '@/components/Modal/Modal'
+import { MODAL_WIDTHS, Modal } from '@/components/Modal/Modal'
 import { COMMON_COPY } from '@/lib/copy'
 
 // The editors an item's page opens, one at a time.
@@ -18,7 +18,7 @@ type EditorModalProps = {
 }
 
 const ImagesModal = ({ images, onClose }: EditorModalProps) => (
-  <Modal title={COMMON_COPY.editImages} onClose={onClose}>
+  <Modal title={COMMON_COPY.editImages} onClose={onClose} width={MODAL_WIDTHS.wide}>
     <ImageEditor {...images} />
   </Modal>
 )

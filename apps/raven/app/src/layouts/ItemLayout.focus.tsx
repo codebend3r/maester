@@ -1,7 +1,7 @@
 import { type ComponentType, type ReactNode, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
-import { Icon } from '@raven/native'
+import { ActionGlyph } from '@/layouts/ActionGlyph'
 import { BUTTON_TONES } from '@raven/native/headless'
 
 import { Text } from '@/layouts/Text'
@@ -97,7 +97,7 @@ const ActionButton = ({ action, isFirst }: ActionButtonProps) => {
     <Pressable
       accessibilityLabel={action.label}
       accessibilityRole={look.role}
-      accessibilityState={look.state}
+      accessibilityState={{ ...look.state, busy: !!action.isBusy }}
       hasTVPreferredFocus={isOpening && isFirst}
       onFocus={settle}
       onPress={action.onPress}
@@ -110,7 +110,13 @@ const ActionButton = ({ action, isFirst }: ActionButtonProps) => {
     >
       {({ focused }) => (
         <>
-          <Icon colour={colour} isFocused={focused} name={look.icon} size={TV_SIZES.textXl} />
+          <ActionGlyph
+            colour={colour}
+            isBusy={!!action.isBusy}
+            isFocused={focused}
+            name={look.icon}
+            size={TV_SIZES.textXl}
+          />
           {look.text !== null && (
             <Text style={[styles.actionLabel, toneStyles[look.tone].label]}>{look.text}</Text>
           )}

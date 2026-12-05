@@ -118,7 +118,8 @@ const isQueueEntry = object({
 
 export type QueueEntry = Infer<typeof isQueueEntry>
 
-const isMovie = object({ hasFile: optional(isBoolean) })
+// `isAvailable` is Radarr's own reading of whether the movie is out by its minimum availability.
+const isMovie = object({ hasFile: optional(isBoolean), isAvailable: optional(isBoolean) })
 
 const isSeries = object({
   statistics: optional(object({ episodeFileCount: optional(isNumber) })),
@@ -176,6 +177,8 @@ export type ArrProgress = {
   queue: QueueEntry[]
   // False before the title comes out, whatever the arr says: see `hasFileOf`.
   hasFile: boolean
+  // Whether the title is not out yet, so no search can find it: see `isAwaitingReleaseOf`.
+  isAwaitingRelease: boolean
 }
 
 type CallProps = {
@@ -415,6 +418,7 @@ export class ArrClient {
           progress: {
             queue: queue.filter((entry) => entry[QUEUE_FILTERS[type]] === held.id),
             hasFile: hasFileOf({ type, held, today: from }),
+            isAwaitingRelease: isAwaitingReleaseOf({ type, held, today: from }),
           },
         },
       ]
@@ -431,7 +435,11 @@ export class ArrClient {
       this.call({ type, path: `${TITLE_ROUTES[type]}/${arrId}` }),
     ])
     if (!listOf(isQueueEntry)(queue)) throw this.unreadable('the download queue')
-    return { queue, hasFile: hasFileOf({ type, held, today }) }
+    return {
+      queue,
+      hasFile: hasFileOf({ type, held, today }),
+      isAwaitingRelease: isAwaitingReleaseOf({ type, held, today }),
+    }
   }
 }
 
@@ -456,4 +464,16 @@ const hasFileOf = ({ type, held, today }: HasFileOfProps): boolean => {
   if (isUnreleased({ held, today })) return false
   if (type === ITEM_TYPES.movie) return isMovie(held) && !!held.hasFile
   return isSeries(held) && (held.statistics?.episodeFileCount ?? 0) > 0
+}
+
+/**
+ * Whether no search can find the title yet. Radarr says so itself, by the
+ * minimum availability raven adds a movie with, so a movie in cinemas but not
+ * out to download still waits; a show waits for its first episode.
+ */
+const isAwaitingReleaseOf = ({ type, held, today }: HasFileOfProps): boolean => {
+  if (type === ITEM_TYPES.movie && isMovie(held) && held.isAvailable !== undefined) {
+    return !held.isAvailable
+  }
+  return isUnreleased({ held, today })
 }

@@ -3,13 +3,14 @@ import { Draining } from '@/deploy/draining'
 import { ItemRefresher } from '@/metadata/itemRefresher'
 import { LoudnessScan } from '@/music/loudnessScan'
 import { LibraryWatcher } from '@/scanner/libraryWatcher'
+import { RequestSweep } from '@/requests/requestSweep'
 import { ScrobbleSender } from '@/scrobbling/scrobbleSender'
 import { StartupWork } from '@/startupWork'
 
 /**
  * Stops the work a draining instance would start of its own, as its shutdown
  * would: the boot's steps, the watches and quick scans, the daily sweep, the
- * loudness scan and the scrobbles. Each stop is the one its shutdown runs, so
+ * loudness scan, the scrobbles and the requests' sweep. Each stop is the one its shutdown runs, so
  * running it again then changes nothing.
  */
 @Injectable()
@@ -21,6 +22,7 @@ export class DrainWork implements OnApplicationBootstrap {
     @Inject(ItemRefresher) private readonly refresher: ItemRefresher,
     @Inject(LoudnessScan) private readonly loudness: LoudnessScan,
     @Inject(ScrobbleSender) private readonly scrobbles: ScrobbleSender,
+    @Inject(RequestSweep) private readonly requestSweep: RequestSweep,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -30,6 +32,7 @@ export class DrainWork implements OnApplicationBootstrap {
       this.refresher.onModuleDestroy()
       this.loudness.onModuleDestroy()
       this.scrobbles.onModuleDestroy()
+      this.requestSweep.onModuleDestroy()
     })
   }
 }

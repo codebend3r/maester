@@ -19,6 +19,7 @@ import {
   pendingRequestsOf,
   requestKeyOf,
   requestOf,
+  shownStatusOf,
 } from '@raven/core'
 
 import { CARD_SHAPES, type Pictures, type ShelfCard, pictureAt } from '@/queries/cards'
@@ -115,7 +116,7 @@ const upcomingCard = ({ title, shelf, list, api, headersFor }: UpcomingCardProps
     title: title.title,
     // Where its request stands comes first: a card's line is cut at its width.
     line: lineOf([
-      request === null ? null : COMING_SOON_COPY.statuses[request.status].label,
+      request === null ? null : COMING_SOON_COPY.statuses[shownStatusOf(request)].label,
       formatAirDate(title.released),
       SHOWS_KIND[shelf] ? COMING_SOON_COPY.kinds[title.type] : null,
     ]),
@@ -167,7 +168,7 @@ const requestTargetOf = (request: TitleRequest): RouteTarget =>
 const requestStandingOf = (request: TitleRequest): string =>
   isLibraryRequest(request)
     ? COMING_SOON_COPY.requests.inLibrary
-    : COMING_SOON_COPY.statuses[request.status].label
+    : COMING_SOON_COPY.statuses[shownStatusOf(request)].label
 
 type RequestCardProps = Pictures & { request: TitleRequest; details: RequestDetails }
 
@@ -269,7 +270,7 @@ export const everyoneSectionsOf = ({ requests, names }: EveryoneSectionsOfProps)
         key: `everyone:${requestKeyOf(request)}`,
         title: request.title,
         line: lineOf([
-          COMING_SOON_COPY.statuses[request.status].label,
+          COMING_SOON_COPY.statuses[shownStatusOf(request)].label,
           memberRequesterOf({ request, names }),
           momentOf(request.requestedAt),
         ]),

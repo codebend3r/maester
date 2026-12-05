@@ -133,6 +133,7 @@ import { MusicRepository } from '@/music/musicRepository'
 import { Filmographies } from '@/people/filmographies'
 import { ArrClient } from '@/requests/arrClient'
 import { DownloadRequests } from '@/requests/downloadRequests'
+import { RequestSweep } from '@/requests/requestSweep'
 import { RequestsController } from '@/requests/requestsController'
 import { UpcomingController } from '@/upcoming/upcomingController'
 import { LibraryTitles } from '@/upcoming/libraryTitles'
@@ -330,6 +331,7 @@ export class AppModule {
         BingeShows,
         ArrClient,
         DownloadRequests,
+        RequestSweep,
         WatchedCards,
         WatchedRepository,
         MediaIndex,
