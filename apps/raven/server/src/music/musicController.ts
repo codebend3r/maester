@@ -34,6 +34,7 @@ import {
 import type { FastifyRequest } from 'fastify'
 import { AdminOnly, ForViewers } from '@/admin/adminGuard'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
+import { HiddenLibraries } from '@/lock/hiddenLibrariesParam'
 import { PrivateBy, Public } from '@/lock/lockGuard'
 import { LockService, PRIVACIES } from '@/lock/lockService'
 import { favouriteAnswered } from '@/media/favouriteOutcomes'
@@ -152,7 +153,7 @@ export class AlbumsController {
     return this.find({ id, request })
   }
 
-  // Marks the album the account's favourite, or not; a locked library's album cannot be one.
+  // Marks the album the account's favourite, or not; a locked library's only past its PIN.
   @ForViewers()
   @Put(':id/favourite')
   setFavourite(
@@ -169,7 +170,6 @@ export class AlbumsController {
         account,
       }),
       missing: `No album ${id}`,
-      locked: 'A locked library’s albums cannot be favourites.',
     })
     return this.find({ id, request })
   }
@@ -289,7 +289,7 @@ export class ArtistsController {
     return this.find({ id, request })
   }
 
-  // Marks the artist the account's favourite, or not; one only locked libraries credit cannot be one.
+  // Marks the artist the account's favourite, or not; one only locked libraries credit only past their PIN.
   @ForViewers()
   @Put(':id/favourite')
   setFavourite(
@@ -297,6 +297,7 @@ export class ArtistsController {
     @Body() body: unknown,
     @Req() request: FastifyRequest,
     @ViewingAccount() account: AccountKey,
+    @HiddenLibraries() hidden: readonly number[],
   ): ArtistDetails {
     if (!isFavouriteChange(body)) throw new BadRequestException('favourite must be true or false')
     favouriteAnswered({
@@ -304,9 +305,9 @@ export class ArtistsController {
         artistId: id,
         favourite: body.favourite,
         account,
+        hidden,
       }),
       missing: `No artist ${id}`,
-      locked: 'An artist only locked libraries hold cannot be a favourite.',
     })
     return this.find({ id, request })
   }

@@ -628,7 +628,6 @@ describe('DownloadsPage private libraries', () => {
     status: { kind: DOWNLOAD_STATUS_KINDS.downloading, bytes: GB },
     library: HOME,
   })
-  const HIDDEN_LINE = 'Some downloads are hidden until the library PIN is entered.'
   type LockAnswer = typeof api.getLock
   type LockSpy = ReturnType<typeof spyOn<typeof api, 'getLock'>>
   const spies: LockSpy[] = []
@@ -643,18 +642,18 @@ describe('DownloadsPage private libraries', () => {
     spies.splice(0).forEach((made) => made.mockRestore())
   })
 
-  it('hides them from the lists and the counts while locked, and says some are hidden', async () => {
+  it('leaves them out of the lists, the counts and the bytes on their way while locked, saying nothing', async () => {
     lockAnswers(async () => ({ available: true, unlocked: false }))
     renderPage(downloadsMain({ downloads: [SECRET, DUNE] }))
-    expect(await screen.findByText(HIDDEN_LINE)).toBeInTheDocument()
-    expect(screen.getByText('Dune (2021)')).toBeInTheDocument()
+    expect(await screen.findByText('Dune (2021)')).toBeInTheDocument()
+    expect(screen.queryByText(/hidden/i)).toBeNull()
     expect(screen.queryByText('Birthday')).toBeNull()
     expect(screen.queryByText('Home videos')).toBeNull()
     expect(screen.getByRole('tab', { name: /Manage/ })).toHaveTextContent('1')
     expect(screen.getByRole('tab', { name: /Watch/ })).toHaveTextContent('1')
-    // Nothing shown is in progress, so there is nothing to pause; the bytes on their way still count.
+    // Nothing shown is in progress, so there is nothing to pause and nothing on its way.
     expect(screen.queryByRole('button', { name: 'Pause all' })).toBeNull()
-    expect(screen.getByText('Downloading 1 file')).toBeInTheDocument()
+    expect(screen.queryByText(/Downloading/)).toBeNull()
     await userEvent.selectOptions(screen.getByLabelText('Show'), 'By library')
     expect(screen.queryByRole('heading', { name: 'Home videos' })).toBeNull()
     await userEvent.click(screen.getByRole('tab', { name: /Watch/ }))
@@ -666,8 +665,8 @@ describe('DownloadsPage private libraries', () => {
     lockAnswers(async () => ({ available: true, unlocked: true }))
     renderPage(downloadsMain({ downloads: [SECRET, DUNE] }))
     expect(await screen.findByText('Birthday')).toBeInTheDocument()
-    expect(screen.queryByText(HIDDEN_LINE)).toBeNull()
     expect(screen.getByRole('tab', { name: /Manage/ })).toHaveTextContent('2')
+    expect(screen.getByText('Downloading 1 file')).toBeInTheDocument()
     await userEvent.selectOptions(screen.getByLabelText('Show'), 'By library')
     expect(screen.getByRole('heading', { name: 'Home videos' })).toBeInTheDocument()
   })
@@ -675,7 +674,7 @@ describe('DownloadsPage private libraries', () => {
   it('keeps them hidden while the server has yet to answer', async () => {
     lockAnswers(() => new Promise(() => undefined))
     renderPage(downloadsMain({ downloads: [SECRET, DUNE] }))
-    expect(await screen.findByText(HIDDEN_LINE)).toBeInTheDocument()
+    expect(await screen.findByText('Dune (2021)')).toBeInTheDocument()
     expect(screen.queryByText('Birthday')).toBeNull()
   })
 
@@ -684,16 +683,17 @@ describe('DownloadsPage private libraries', () => {
       throw new Error('unreachable')
     })
     renderPage(downloadsMain({ downloads: [SECRET, DUNE] }))
-    expect(await screen.findByText(HIDDEN_LINE)).toBeInTheDocument()
+    expect(await screen.findByText('Dune (2021)')).toBeInTheDocument()
     await waitFor(() => expect(lock).toHaveBeenCalled())
     expect(screen.queryByText('Birthday')).toBeNull()
   })
 
-  it('says only that some are hidden when every download is', async () => {
+  it('reads as nothing downloaded when every download is a locked library’s', async () => {
     lockAnswers(async () => ({ available: true, unlocked: false }))
     renderPage(downloadsMain({ downloads: [SECRET] }))
-    expect(await screen.findByText(HIDDEN_LINE)).toBeInTheDocument()
-    expect(screen.queryByText(/Nothing downloaded yet/)).toBeNull()
+    expect(await screen.findByText(/Nothing downloaded yet/)).toBeInTheDocument()
+    expect(screen.queryByText(/hidden/i)).toBeNull()
+    expect(screen.queryByText('Birthday')).toBeNull()
     expect(screen.queryByLabelText('Show')).toBeNull()
   })
 
@@ -702,7 +702,6 @@ describe('DownloadsPage private libraries', () => {
     renderPage(downloadsMain({ downloads: [DUNE] }))
     await screen.findByText('Dune (2021)')
     expect(lock).not.toHaveBeenCalled()
-    expect(screen.queryByText(HIDDEN_LINE)).toBeNull()
   })
 })
 

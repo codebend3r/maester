@@ -1,13 +1,14 @@
 import type { DownloadView } from '@raven/core'
 import { useQuery } from '@tanstack/react-query'
-import { useDownloads } from '@/desktop/downloadsApi'
+import { isInProgress, useDownloads } from '@/desktop/downloadsApi'
 import { hasPrivateDownloads, visibleDownloadsOf } from '@/desktop/DownloadsPage/libraries'
 import { lockQuery } from '@/lib/queries'
 
-// The host's downloads, and those of them the viewer may see now.
+/**
+ * The host's downloads the viewer may see now. Every download held stays inside this hook, so no
+ * page can show, count or hint at a locked library's.
+ */
 export type VisibleDownloads = {
-  // Every download the host keeps; null until the list is read.
-  held: DownloadView[] | null
   // The ones the viewer may see, a private library's left out until the PIN is entered; null until read.
   visible: DownloadView[] | null
   error: Error | null
@@ -25,8 +26,14 @@ export const useVisibleDownloads = (): VisibleDownloads => {
   const lock = useQuery({ ...lockQuery, enabled: hasPrivateDownloads(held ?? []) })
   const isUnlocked = !!lock.data?.unlocked
   return {
-    held,
     visible: held === null ? null : visibleDownloadsOf({ downloads: held, isUnlocked }),
     error: downloads.error,
   }
 }
+
+/**
+ * How many of the downloads the viewer may see are queued or downloading, for the side menu's
+ * badge: a locked library's count for nothing, so the badge never says they are there.
+ */
+export const useInProgressCount = (): number =>
+  (useVisibleDownloads().visible ?? []).filter(isInProgress).length

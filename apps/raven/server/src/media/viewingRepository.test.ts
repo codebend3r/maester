@@ -391,7 +391,7 @@ describe('play history', () => {
     ])
     expect(historyOf(TEST_ACCOUNTS.b)).toEqual([])
     expect(inProgressOf(TEST_ACCOUNTS.b)).toEqual([])
-    expect(media().listFavourites({ libraryId, account: TEST_ACCOUNTS.b })).toEqual([])
+    expect(media().listFavourites({ libraryId, account: TEST_ACCOUNTS.b, hidden: [] })).toEqual([])
 
     viewing().report({ id: started, position: 45, at: at(2), account: TEST_ACCOUNTS.b })
     viewing().setFavourite({ id: started, favourite: false, account: TEST_ACCOUNTS.b })
@@ -435,7 +435,7 @@ describe('play history', () => {
     expect(media().get({ id, account: TEST_ACCOUNTS.a })?.favourite ?? null).toBe(false)
   })
 
-  it('never marks a locked library’s video, but unmarks one', () => {
+  it('marks a locked library’s video, and lists it only to a caller its PIN let through', () => {
     const libraryId = libraries().create({
       name: 'hidden',
       paths: ['/hidden'],
@@ -443,11 +443,22 @@ describe('play history', () => {
     }).id
     const id = add({ libraryId, name: 'secret' })
     expect(viewing().setFavourite({ id, favourite: true, account: TEST_ACCOUNTS.a })).toBe(
-      FAVOURITE_OUTCOMES.locked,
+      FAVOURITE_OUTCOMES.done,
     )
-    expect(media().get({ id, account: TEST_ACCOUNTS.a })?.favourite ?? null).toBe(false)
+    expect(media().get({ id, account: TEST_ACCOUNTS.a })?.favourite ?? null).toBe(true)
+    const listed = (hidden: readonly number[]) =>
+      media()
+        .listFavourites({ account: TEST_ACCOUNTS.a, hidden })
+        .map((item) => item.id)
+    expect(listed([])).toContain(id)
+    expect(listed([libraryId])).not.toContain(id)
+    expect(media().countFavourites({ libraryId, account: TEST_ACCOUNTS.a, hidden: [] })).toBe(1)
+    expect(
+      media().countFavourites({ libraryId, account: TEST_ACCOUNTS.a, hidden: [libraryId] }),
+    ).toBe(0)
     expect(viewing().setFavourite({ id, favourite: false, account: TEST_ACCOUNTS.a })).toBe(
       FAVOURITE_OUTCOMES.done,
     )
+    expect(listed([])).not.toContain(id)
   })
 })

@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { LIBRARY_KINDS } from '@raven/core'
 import type { FastifyRequest } from 'fastify'
-import { LibrariesRepository } from '@/libraries/librariesRepository'
 import { LockService } from '@/lock/lockService'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { ViewingAccounts } from '@/media/viewingAccounts'
@@ -38,15 +37,13 @@ type ListenerScopesOfProps = { request: FastifyRequest }
 export class ListenerScopes {
   constructor(
     @Inject(LockService) private readonly lock: LockService,
-    @Inject(LibrariesRepository) private readonly libraries: LibrariesRepository,
     @Inject(ViewingAccounts) private readonly accounts: ViewingAccounts,
   ) {}
 
   of({ request }: ListenerScopesOfProps): ListenerScope {
-    const viewer = this.lock.viewer({ request })
     return {
       account: this.accounts.keyOf({ request }),
-      hidden: [...this.libraries.lockedIds()].filter((id) => !viewer.seesLibrary(id)),
+      hidden: this.lock.hiddenLibraries({ request }),
     }
   }
 }

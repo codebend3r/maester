@@ -71,6 +71,8 @@ type LockServiceUnlockProps = { pin: string; request: Request }
 
 type LockServiceViewerProps = { request: Request }
 
+type LockServiceHiddenLibrariesProps = { request: Request }
+
 type LockServiceUnlockNeedOfProps = { mediaId: number }
 
 type LockServiceAccountIdOfProps = { request: Request }
@@ -208,6 +210,15 @@ export class LockService {
       }
     }
     return { listsLibrary, seesLibrary, seesItem, sees }
+  }
+
+  /**
+   * The locked libraries this caller may not see: every one until its PIN is entered, none once
+   * it is. What they hold (its favourites, its tracks) stays out of the caller's lists.
+   */
+  hiddenLibraries({ request }: LockServiceHiddenLibrariesProps): number[] {
+    const { seesLibrary } = this.viewer({ request })
+    return [...this.libraries.lockedIds()].filter((libraryId) => !seesLibrary(libraryId))
   }
 
   // The unlock cookie: scoped to the API, out of reach of scripts, and never sent from another site.

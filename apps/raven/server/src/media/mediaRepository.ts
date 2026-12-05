@@ -143,6 +143,8 @@ type MediaRepositoryListInProgressProps = {
 type MediaRepositoryListFavouritesProps = {
   libraryId?: number | null
   account: AccountKey
+  // The libraries locked to the caller, whose favourites are left out.
+  hidden: readonly number[]
 }
 
 type MediaRepositoryListSagasProps = { libraryId: number; account: AccountKey }
@@ -161,9 +163,14 @@ type DatedVideo = { media: MediaItem; at: string }
 // A next-up episode's file, before it is read.
 type DatedId = { mediaId: number; at: string }
 
-type MediaRepositoryCountFavouritesProps = { libraryId: number; account: AccountKey }
+type MediaRepositoryCountFavouritesProps = {
+  libraryId: number
+  account: AccountKey
+  hidden: readonly number[]
+}
 
-type MediaRepositoryCountWhereProps = { where: string; libraryId: number; account: AccountKey }
+// `hidden` fills the `@hidden` a fragment like `FAVOURITE` reads; one that reads none ignores it.
+type MediaRepositoryCountWhereProps = MediaRepositoryCountFavouritesProps & { where: string }
 
 type MediaRepositorySagaGroupsProps = { libraryId: number; account: AccountKey }
 
@@ -620,43 +627,52 @@ export class MediaRepository {
 
   /**
    * Every favourite of `account` across every library, or in `libraryId`
-   * alone, most recently marked first. A locked library's are left out,
-   * whether or not the PIN is entered.
+   * alone, most recently marked first. A library in `hidden` keeps its
+   * favourites out until the caller enters its PIN.
    */
-  listFavourites({ libraryId = null, account }: MediaRepositoryListFavouritesProps): MediaItem[] {
+  listFavourites({
+    libraryId = null,
+    account,
+    hidden,
+  }: MediaRepositoryListFavouritesProps): MediaItem[] {
     return this.items(
       this.db
-        .prepare<{ libraryId: number | null; account: AccountKey }, MediaRow>(
+        .prepare<{ libraryId: number | null; account: AccountKey; hidden: string }, MediaRow>(
           `${SELECT_MEDIA} WHERE ${FAVOURITE}
               AND (@libraryId IS NULL OR m.library_id = @libraryId)
             ORDER BY f.added_at DESC, m.id DESC`,
         )
-        .all({ libraryId, account }),
+        .all({ libraryId, account, hidden: JSON.stringify(hidden) }),
     )
   }
 
   // How many of a library's videos match `where`, over the same rows its listings read.
-  private countWhere({ where, libraryId, account }: MediaRepositoryCountWhereProps): number {
+  private countWhere({
+    where,
+    libraryId,
+    account,
+    hidden,
+  }: MediaRepositoryCountWhereProps): number {
     return (
       this.db
-        .prepare<[ByAccount, number], { count: number }>(
-          `SELECT COUNT(*) AS count${FROM_MEDIA} WHERE ${where} AND m.library_id = ?`,
+        .prepare<{ libraryId: number; account: AccountKey; hidden: string }, { count: number }>(
+          `SELECT COUNT(*) AS count${FROM_MEDIA} WHERE ${where} AND m.library_id = @libraryId`,
         )
-        .get({ account }, libraryId)?.count ?? 0
+        .get({ libraryId, account, hidden: JSON.stringify(hidden) })?.count ?? 0
     )
   }
 
   // How many videos `listInProgress` lists for the library, without reading them.
   countInProgress({ libraryId, account }: MediaRepositoryCountInProgressProps): number {
     return (
-      this.countWhere({ where: IN_PROGRESS, libraryId, account }) +
+      this.countWhere({ where: IN_PROGRESS, libraryId, account, hidden: [] }) +
       this.nextUpIds({ libraryId, account }).length
     )
   }
 
   // How many videos `listFavourites` lists for the library, without reading them.
-  countFavourites({ libraryId, account }: MediaRepositoryCountFavouritesProps): number {
-    return this.countWhere({ where: FAVOURITE, libraryId, account })
+  countFavourites({ libraryId, account, hidden }: MediaRepositoryCountFavouritesProps): number {
+    return this.countWhere({ where: FAVOURITE, libraryId, account, hidden })
   }
 
   /**

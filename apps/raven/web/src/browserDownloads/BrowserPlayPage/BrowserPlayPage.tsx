@@ -20,7 +20,6 @@ import { useParams } from 'react-router-dom'
 import { BROWSER_PLAY_COPY } from '@/browserDownloads/BrowserPlayPage/copy'
 import { BROWSER_DOWNLOAD_COPY } from '@/browserDownloads/copy'
 import type { BrowserDownloads, PlayableDownload } from '@/browserDownloads/engine'
-import { DOWNLOADS_PAGE_COPY } from '@/desktop/DownloadsPage/copy'
 import { useVisibleDownloads } from '@/desktop/DownloadsPage/useVisibleDownloads'
 import { PlayerMessage } from '@/desktop/player/PlayerMessage'
 import { api } from '@/lib/api'
@@ -143,16 +142,15 @@ const useOpened = ({ engine, downloadId, isReady }: UseOpenedProps) => {
 }
 
 type MessageOfProps = {
+  // Null for a download the page does not hold, a locked library's included until its PIN is entered.
   view: DownloadView | null
-  isHidden: boolean
   // Whether the list is whole: read from disk, for the account the page shows.
   isListed: boolean
   refusal: string | null
 }
 
 // Why a download does not play; null for one that does, or while the list is still being read.
-const messageOf = ({ view, isHidden, isListed, refusal }: MessageOfProps): string | null => {
-  if (isHidden) return DOWNLOADS_PAGE_COPY.hidden
+const messageOf = ({ view, isListed, refusal }: MessageOfProps): string | null => {
   if (view === null) return isListed ? BROWSER_DOWNLOAD_COPY.unknown : null
   return view.status.kind === DOWNLOAD_STATUS_KINDS.ready ? refusal : BROWSER_DOWNLOAD_COPY.notReady
 }
@@ -183,26 +181,19 @@ type BrowserPlayPageProps = { engine: BrowserDownloads; downloadId: string }
 
 /**
  * A download playing with no server. It reads the same list the Downloads page does, so a
- * private library's download stays shut until the PIN is entered. While the list is still being
+ * private library's download is one it does not hold until the PIN is entered. While the list is still being
  * read from disk the page waits; once it is whole, a download it does not hold is refused, with
  * the way back to Downloads.
  */
 const BrowserPlayPage = ({ engine, downloadId }: BrowserPlayPageProps) => {
   useLeaveFullscreen()
-  const { held: listed, visible } = useVisibleDownloads()
+  const { visible } = useVisibleDownloads()
   const view = (visible ?? []).find((each) => each.downloadId === downloadId) ?? null
-  const isHidden = view === null && (listed ?? []).some((each) => each.downloadId === downloadId)
   const isReady = (view?.status.kind ?? null) === DOWNLOAD_STATUS_KINDS.ready
   const { opened, refusal } = useOpened({ engine, downloadId, isReady })
   const View = PAGE_VIEWS[opened === null ? PAGE_KINDS.message : PAGE_KINDS.playing]
-  const isListed = listed !== null && engine.isSettled()
-  return (
-    <View
-      engine={engine}
-      opened={opened}
-      message={messageOf({ view, isHidden, isListed, refusal })}
-    />
-  )
+  const isListed = visible !== null && engine.isSettled()
+  return <View engine={engine} opened={opened} message={messageOf({ view, isListed, refusal })} />
 }
 
 const ROUTE_KINDS = { known: 'known', invalid: 'invalid' } as const

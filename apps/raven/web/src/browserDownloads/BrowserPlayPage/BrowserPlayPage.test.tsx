@@ -14,7 +14,6 @@ import { BrowserPlayRoute } from '@/browserDownloads/BrowserPlayPage/BrowserPlay
 import { BROWSER_PLAY_COPY } from '@/browserDownloads/BrowserPlayPage/copy'
 import { BROWSER_DOWNLOAD_COPY } from '@/browserDownloads/copy'
 import { BROWSER_PLAY_PATH, browserPlayPathOf } from '@/browserDownloads/paths'
-import { DOWNLOADS_PAGE_COPY } from '@/desktop/DownloadsPage/copy'
 import { api } from '@/lib/api'
 import { useServerReach } from '@/stores/serverReach'
 import { Where, where } from '@/test/authPage'
@@ -164,13 +163,13 @@ describe('BrowserPlayPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(BROWSER_DOWNLOAD_COPY.notReady)
   })
 
-  it("keeps a private library's download shut until the PIN is entered", async () => {
+  it("refuses a private library's download as one it does not hold until the PIN is entered", async () => {
     spyOn(api, 'getLock').mockResolvedValue({ unlocked: false, available: true })
     const locked = library({ settings: { ...library().settings, locked: true } })
     const server = serverOf({ libraries: [locked] })
     const { downloadId } = await withReadyDownload({ mediaId: 7, server })
     renderPlay({ downloadId })
-    expect(await screen.findByRole('alert')).toHaveTextContent(DOWNLOADS_PAGE_COPY.hidden)
+    expect(await screen.findByRole('alert')).toHaveTextContent(BROWSER_DOWNLOAD_COPY.unknown)
     expect(document.querySelector('video')).toBeNull()
   })
 

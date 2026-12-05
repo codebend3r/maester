@@ -59,7 +59,6 @@ import { Versions } from '@/components/Versions/Versions'
 import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
 import { api } from '@/lib/api'
 import { displaySettingsQuery, itemQuery, librariesQuery, tracksQuery } from '@/lib/queries'
-import { useCanFavourite } from '@/lib/useCanFavourite'
 import { useMediaMutations } from '@/lib/useMediaMutations'
 import { PLAYABLE_ITEM_VIEW_COPY } from '@/components/PlayableItemView/copy'
 import styles from '@/components/PlayableItemView/PlayableItemView.module.scss'
@@ -274,8 +273,6 @@ export const PlayableItemView = ({
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const { favourite, watched } = useMediaMutations({ media: primary })
-  // A locked library's videos are never marked, but one marked before it locked can be unmarked.
-  const canFavourite = useCanFavourite(primary.libraryId) || primary.favourite
   const libraries = useQuery(librariesQuery)
   const tracks = useQuery(tracksQuery(primary.id))
   // The neighbours read the show too, so the backdrop costs no request of its own.
@@ -367,15 +364,13 @@ export const PlayableItemView = ({
           target={{ kind: DOWNLOAD_TARGET_KINDS.media, mediaId: primary.id }}
           isDolbyVisionOnly={primary.isDolbyVisionOnly}
         />
-        {canFavourite && (
-          <FavouriteButton isFavourite={primary.favourite} onToggle={favourite.mutate} />
-        )}
+        <FavouriteButton isFavourite={primary.favourite} onToggle={favourite.mutate} />
         <WatchedToggle
           state={primary.watched ? WATCHED_STATES.watched : WATCHED_STATES.unwatched}
           onToggle={() => watched.mutate(!primary.watched)}
         />
         <AdminOnly>
-          {/* Without its favourite and watched, which the page has beside it, all the menu holds needs the admin lock off. */}
+          {/* Without its download, favourite and watched, which the page has beside it, all the menu holds needs the admin lock off. */}
           <MediaMenu
             media={primary}
             open={menuOpen}
@@ -385,6 +380,7 @@ export const PlayableItemView = ({
             aiMatch={details.aiMatch}
             withFavourite={false}
             withWatched={false}
+            withDownload={false}
             onMatched={(updated) => {
               const page = updated.item ? itemPath(updated.item) : null
               navigate(

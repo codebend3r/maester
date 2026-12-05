@@ -171,7 +171,6 @@ export class ItemsController {
     favouriteAnswered({
       outcome: this.titleFavourites.set({ itemId: id, favourite: body.favourite, account }),
       missing: `No show or season ${id}`,
-      locked: 'A locked library’s shows cannot be favourites.',
     })
     return this.details({ id, request })
   }

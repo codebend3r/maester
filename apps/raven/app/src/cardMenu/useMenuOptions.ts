@@ -100,7 +100,7 @@ type UseVideoMenuOptionsProps = MenuOptionsProps & { media: MediaItem }
 
 /**
  * A movie's or an episode's menu: Download for its file (or the server's copy, or why neither),
- * Watched and Favourite unless its library is locked, as its page offers them, then its ways
+ * Watched and Favourite, as its page offers them, then its ways
  * up: an episode's show and season, a movie's saga. A file with no page downloads under its
  * own name and has no way up. The owner's menu ends in Delete this episode, or Delete this
  * movie, which asks before the file leaves the server.
@@ -140,7 +140,7 @@ export const useVideoMenuOptions = ({
   return [
     ...downloadOptionsOf({ canDownload, download }),
     watchedOptionOf(marks.watched),
-    ...(marks.favourite === null ? [] : [favouriteOptionOf(marks.favourite)]),
+    favouriteOptionOf(marks.favourite),
     ...links.map((link) => linkOptionOf({ link, onOpen })),
     ...(isOwner ? [deleteOptionOf({ media, onDelete })] : []),
   ]

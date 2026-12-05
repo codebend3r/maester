@@ -23,6 +23,7 @@ import type { LibraryRecord } from '@/libraries/librariesRepository'
 import { LibraryById } from '@/libraries/libraryById'
 import { LibraryViews, isMovieLibrary } from '@/libraries/libraryViews'
 import { PrivateBy } from '@/lock/lockGuard'
+import { HiddenLibraries } from '@/lock/hiddenLibrariesParam'
 import { PRIVACIES } from '@/lock/lockService'
 import { DolbyVisionOnly } from '@/media/dolbyVisionOnly'
 import { withShowPosters } from '@/media/historyPosters'
@@ -169,14 +170,15 @@ export class LibraryListingsController {
   counts(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
     @ViewingAccount() account: AccountKey,
+    @HiddenLibraries() hidden: readonly number[],
   ): LibraryCounts {
     const libraryId = library.id
     const isMovies = isMovieLibrary(library)
     return {
       inProgress: this.media.countInProgress({ libraryId, account }),
       favourites:
-        this.media.countFavourites({ libraryId, account }) +
-        this.titles.count({ account, libraryId }),
+        this.media.countFavourites({ libraryId, account, hidden }) +
+        this.titles.count({ account, libraryId, hidden }),
       sagas: isMovies ? this.media.countSagas(libraryId) : 0,
       duplicates: isMovies ? this.splits.count(libraryId) : 0,
       finished: this.viewing.finishedCount({ libraryId, account }),
@@ -203,8 +205,11 @@ export class LibraryListingsController {
   listFavourites(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
     @ViewingAccount() account: AccountKey,
+    @HiddenLibraries() hidden: readonly number[],
   ): PosterEntry[] {
-    return this.media.withPosters(this.media.listFavourites({ libraryId: library.id, account }))
+    return this.media.withPosters(
+      this.media.listFavourites({ libraryId: library.id, account, hidden }),
+    )
   }
 
   // Its favourite shows and seasons, most recently marked first.
@@ -212,8 +217,9 @@ export class LibraryListingsController {
   listFavouriteTitles(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
     @ViewingAccount() account: AccountKey,
+    @HiddenLibraries() hidden: readonly number[],
   ): ItemSummary[] {
-    return this.titles.list({ account, libraryId: library.id })
+    return this.titles.list({ account, libraryId: library.id, hidden })
   }
 
   @Get(':id/sagas')

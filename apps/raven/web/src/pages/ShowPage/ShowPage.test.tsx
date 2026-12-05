@@ -104,7 +104,7 @@ describe('ShowPage', () => {
     mark.mockRestore()
   })
 
-  it('has no heart for a show only a locked library holds', async () => {
+  it('has no heart where the server says the show can be no favourite', async () => {
     open({ details: { ...SEVERANCE, favourite: null } })
     await screen.findByRole('heading', { level: 1, name: 'Severance' })
     expect(screen.queryByRole('button', { name: 'Favourite' })).toBeNull()

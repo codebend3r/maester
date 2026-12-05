@@ -35,7 +35,7 @@ const stores = ({ database }: StoresProps) => {
   )
   return {
     playlists: new Playlists(database, music),
-    favourites: new MusicFavourites(database, music, new LibrariesRepository(database)),
+    favourites: new MusicFavourites(database, music),
     mixes: new Mixes(database, music, STILL_CLOCK),
     radio: new Radio(database, music, similar, STILL_CLOCK),
   }
@@ -78,9 +78,16 @@ const ACCOUNT_STATEMENTS = {
   'an album unmarked': ({ database, ids }) =>
     stores({ database }).favourites.setAlbum({ albumId: ids.album, favourite: false, account }),
   'an artist unmarked': ({ database, ids }) =>
-    stores({ database }).favourites.setArtist({ artistId: ids.artist, favourite: false, account }),
-  'its favourite albums': ({ database }) => stores({ database }).favourites.albums({ account }),
-  'its favourite artists': ({ database }) => stores({ database }).favourites.artists({ account }),
+    stores({ database }).favourites.setArtist({
+      artistId: ids.artist,
+      favourite: false,
+      account,
+      hidden: [],
+    }),
+  'its favourite albums': ({ database }) =>
+    stores({ database }).favourites.albums({ account, hidden: [] }),
+  'its favourite artists': ({ database }) =>
+    stores({ database }).favourites.artists({ account, hidden: [] }),
   // Recently added reads no plays, so it has no account's key to search by.
   ...Object.fromEntries(
     Object.values(MIX_KINDS)
