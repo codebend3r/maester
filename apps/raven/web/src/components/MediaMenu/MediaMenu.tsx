@@ -12,16 +12,17 @@ import {
 import { Fragment, type RefObject, useId, useRef, useState } from 'react'
 import { AdminOnly } from '@/components/AdminOnly/AdminOnly'
 import { ConfirmDelete } from '@/components/ConfirmDelete/ConfirmDelete'
-import { Icon, type IconName, classNames } from '@raven/ui'
+import { Icon, classNames } from '@raven/ui'
 import { FixMatchDialog } from '@/components/FixMatchDialog/FixMatchDialog'
 import { ImageEditorDialog } from '@/components/ImageEditor/ImageEditorDialog'
 import { api } from '@/lib/api'
 import { copyText } from '@/lib/clipboard'
 import { itemQuery, mediaLocationQuery } from '@/lib/queries'
-import { useCanFavourite } from '@/lib/useCanFavourite'
 import { useMediaMutations } from '@/lib/useMediaMutations'
 import { useMenuList } from '@/lib/useMenu'
 import { MEDIA_MENU_COPY } from '@/components/MediaMenu/copy'
+import { DownloadItem } from '@/components/MediaMenu/DownloadItem'
+import { MenuItem } from '@/components/MediaMenu/MenuItem'
 import styles from '@/components/MediaMenu/MediaMenu.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 
@@ -42,22 +43,6 @@ const artworkOf = (item: ItemSummary | null): { id: number; kind: MatchItemType 
     return { id: item.show.id, kind: ITEM_TYPES.show }
   return null
 }
-
-type MenuItemProps = {
-  icon: IconName
-  label: string
-  onClick: () => void
-}
-
-// One entry in the menu.
-const MenuItem = ({ icon, label, onClick }: MenuItemProps) => (
-  <li role="none">
-    <button type="button" role="menuitem" className={styles.item} onClick={onClick}>
-      <Icon name={icon} size={16} />
-      {label}
-    </button>
-  </li>
-)
 
 type WrappingPathProps = { path: string }
 
@@ -133,6 +118,8 @@ type MenuProps = {
   withFavourite?: boolean
   // Off where the page has its own Watched button.
   withWatched?: boolean
+  // Off where the page has its own Download button.
+  withDownload?: boolean
   onMatched?: (updated: MediaItem) => void
   onDeleted?: () => void
 }
@@ -157,6 +144,7 @@ const MenuBody = ({
   aiMatch = null,
   withFavourite = true,
   withWatched = true,
+  withDownload = true,
   onMatched,
   onDeleted,
   id,
@@ -168,8 +156,6 @@ const MenuBody = ({
   const [fixing, setFixing] = useState(false)
   const [editingImages, setEditingImages] = useState(false)
   const { favourite, watched, refresh } = useMediaMutations({ media })
-  // A locked library's videos are never marked, but one marked before it locked can be unmarked.
-  const canFavourite = useCanFavourite(media.libraryId) || media.favourite
   const matchable = matchType != null && media.match !== MATCH_STATES.off
   const item = media.item
   // Only a movie's details carry an AI note: an episode's never do.
@@ -196,7 +182,8 @@ const MenuBody = ({
           className={styles.list}
           onKeyDown={onKeyDown}
         >
-          {withFavourite && canFavourite && (
+          {withDownload && <DownloadItem media={media} onChosen={() => close({ refocus: true })} />}
+          {withFavourite && (
             <MenuItem
               icon="heart"
               label={media.favourite ? MEDIA_MENU_COPY.removeFavourite : COMMON_COPY.favourite}
@@ -313,7 +300,7 @@ const MenuBody = ({
 type MediaMenuProps = MenuProps
 
 /**
- * A card's context menu: mark or unmark a favourite, mark it watched or
+ * A card's context menu: download its file, mark or unmark a favourite, mark it watched or
  * unwatched and, with the admin lock
  * off, fix the match or fetch the details again where the library matches
  * its files, change the pictures of its movie or show, delete the video, or

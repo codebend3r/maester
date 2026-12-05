@@ -1,10 +1,20 @@
 import { describe, expect, it, spyOn } from 'bun:test'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ApiError, type MatchItemType, type MediaItem } from '@raven/core'
+import {
+  ApiError,
+  DESKTOP_REPLIES,
+  DESKTOP_REQUESTS,
+  DOWNLOAD_TARGET_KINDS,
+  type MatchItemType,
+  type MediaItem,
+} from '@raven/core'
+import { usePlayerPrefs } from '@raven/ui/headless'
 import { useState } from 'react'
 import { MediaMenu } from '@/components/MediaMenu/MediaMenu'
 import { api } from '@/lib/api'
+import { ravenPlayer } from '@/lib/ravenPlayer'
+import { asDesktop, fakeClient } from '@/test/desktop'
 import { itemDetails, itemSummary, matchedMovie, mediaItem } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
 
@@ -23,6 +33,38 @@ const openMenu = () =>
   userEvent.click(screen.getByRole('button', { name: 'Options for Busboys (2026)' }))
 
 describe('MediaMenu', () => {
+  it('downloads the card’s own file inside Raven, a file with no page included, and closes', async () => {
+    const client = fakeClient({ request: async () => ({ type: DESKTOP_REPLIES.done }) })
+    asDesktop(client)
+    renderWithProviders({ ui: <Harness media={mediaItem({ item: null })} /> })
+    await openMenu()
+    expect(screen.getAllByRole('menuitem')[0]).toHaveTextContent('Download')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Download' }))
+    expect(client.request).toHaveBeenCalledWith({
+      type: DESKTOP_REQUESTS.askDownload,
+      target: { kind: DOWNLOAD_TARGET_KINDS.media, mediaId: 7 },
+    })
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('hands the file to the installed Raven from a browser that keeps no downloads', async () => {
+    const open = spyOn(ravenPlayer, 'open').mockImplementation(() => {})
+    usePlayerPrefs.setState({ opensInRavenPlayer: true })
+    renderWithProviders({ ui: <Harness media={mediaItem()} /> })
+    await openMenu()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Download to Raven' }))
+    expect(open).toHaveBeenCalledWith(
+      `raven://download?server=${encodeURIComponent(window.location.origin)}&media=7`,
+    )
+    open.mockRestore()
+  })
+
+  it('offers no Download where the page keeps none and Raven is not installed', async () => {
+    renderWithProviders({ ui: <Harness media={mediaItem()} /> })
+    await openMenu()
+    expect(screen.queryByRole('menuitem', { name: /Download/ })).toBeNull()
+  })
+
   it('marks a favourite through the API and closes', async () => {
     const calls: unknown[] = []
     const spy = spyOn(api, 'setFavourite').mockImplementation(async (input) => {

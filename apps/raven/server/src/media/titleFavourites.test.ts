@@ -23,7 +23,7 @@ describe('favourite shows and seasons', () => {
   const state = { open: 0, season: 0, episode: 0, hidden: 0, library: 0, lockedLibrary: 0 }
   const favourites = () => {
     const { metadata } = repositories(database.get())
-    return new TitleFavourites(database.get(), metadata, new LibrariesRepository(database.get()))
+    return new TitleFavourites(database.get(), metadata)
   }
 
   beforeAll(async () => {
@@ -83,7 +83,7 @@ describe('favourite shows and seasons', () => {
     expect(favourites().favouriteOf({ itemId: state.open, account: TEST_ACCOUNTS.a })).toBe(true)
     expect(
       favourites()
-        .list({ account: TEST_ACCOUNTS.a, libraryId: null })
+        .list({ account: TEST_ACCOUNTS.a, libraryId: null, hidden: [] })
         .map((item) => item.id),
     ).toEqual([state.season, state.open])
     expect(
@@ -91,7 +91,7 @@ describe('favourite shows and seasons', () => {
     ).toBe(FAVOURITE_OUTCOMES.done)
     expect(
       favourites()
-        .list({ account: TEST_ACCOUNTS.a, libraryId: null })
+        .list({ account: TEST_ACCOUNTS.a, libraryId: null, hidden: [] })
         .map((item) => item.id),
     ).toEqual([state.open])
   })
@@ -101,13 +101,15 @@ describe('favourite shows and seasons', () => {
     favourites().set({ itemId: state.season, favourite: true, account: TEST_ACCOUNTS.a })
     expect(
       favourites()
-        .list({ account: TEST_ACCOUNTS.a, libraryId: state.library })
+        .list({ account: TEST_ACCOUNTS.a, libraryId: state.library, hidden: [] })
         .map((item) => item.id),
     ).toEqual([state.season, state.open])
-    expect(favourites().list({ account: TEST_ACCOUNTS.a, libraryId: state.lockedLibrary })).toEqual(
+    expect(
+      favourites().list({ account: TEST_ACCOUNTS.a, libraryId: state.lockedLibrary, hidden: [] }),
+    ).toEqual([])
+    expect(favourites().list({ account: TEST_ACCOUNTS.a, libraryId: 999_999, hidden: [] })).toEqual(
       [],
     )
-    expect(favourites().list({ account: TEST_ACCOUNTS.a, libraryId: 999_999 })).toEqual([])
     favourites().set({ itemId: state.season, favourite: false, account: TEST_ACCOUNTS.a })
   })
 
@@ -121,39 +123,41 @@ describe('favourite shows and seasons', () => {
     )
   })
 
-  it('never marks or lists a show only a locked library holds, but unmarks one', () => {
-    expect(favourites().favouriteOf({ itemId: state.hidden, account: TEST_ACCOUNTS.a })).toBeNull()
+  it('marks a show only a locked library holds, and lists it only while that library is open to the caller', () => {
+    expect(favourites().favouriteOf({ itemId: state.hidden, account: TEST_ACCOUNTS.a })).toBe(false)
     expect(
       favourites().set({ itemId: state.hidden, favourite: true, account: TEST_ACCOUNTS.a }),
-    ).toBe(FAVOURITE_OUTCOMES.locked)
-    database
-      .get()
-      .db.prepare('INSERT INTO item_favourites (account_id, item_id, added_at) VALUES (?, ?, ?)')
-      .run(TEST_ACCOUNTS.a, state.hidden, new Date().toISOString())
-    expect(
+    ).toBe(FAVOURITE_OUTCOMES.done)
+    expect(favourites().favouriteOf({ itemId: state.hidden, account: TEST_ACCOUNTS.a })).toBe(true)
+    const listed = (hidden: readonly number[]) =>
       favourites()
-        .list({ account: TEST_ACCOUNTS.a, libraryId: null })
-        .map((item) => item.id),
-    ).not.toContain(state.hidden)
+        .list({ account: TEST_ACCOUNTS.a, libraryId: null, hidden })
+        .map((item) => item.id)
+    const lockedOnly = { account: TEST_ACCOUNTS.a, libraryId: state.lockedLibrary }
+    expect(listed([])).toContain(state.hidden)
+    expect(listed([state.lockedLibrary])).not.toContain(state.hidden)
+    expect(favourites().count({ ...lockedOnly, hidden: [] })).toBe(1)
+    expect(favourites().count({ ...lockedOnly, hidden: [state.lockedLibrary] })).toBe(0)
     expect(
       favourites().set({ itemId: state.hidden, favourite: false, account: TEST_ACCOUNTS.a }),
     ).toBe(FAVOURITE_OUTCOMES.done)
+    expect(listed([])).not.toContain(state.hidden)
   })
 
   it('keeps one account’s favourite shows and seasons from another', () => {
     favourites().set({ itemId: state.season, favourite: true, account: TEST_ACCOUNTS.a })
     expect(favourites().favouriteOf({ itemId: state.season, account: TEST_ACCOUNTS.b })).toBe(false)
-    expect(favourites().list({ account: TEST_ACCOUNTS.b, libraryId: null })).toEqual([])
+    expect(favourites().list({ account: TEST_ACCOUNTS.b, libraryId: null, hidden: [] })).toEqual([])
     favourites().set({ itemId: state.open, favourite: true, account: TEST_ACCOUNTS.b })
     favourites().set({ itemId: state.season, favourite: false, account: TEST_ACCOUNTS.b })
     expect(
       favourites()
-        .list({ account: TEST_ACCOUNTS.a, libraryId: null })
+        .list({ account: TEST_ACCOUNTS.a, libraryId: null, hidden: [] })
         .map((item) => item.id),
     ).toEqual([state.season, state.open])
     expect(
       favourites()
-        .list({ account: TEST_ACCOUNTS.b, libraryId: null })
+        .list({ account: TEST_ACCOUNTS.b, libraryId: null, hidden: [] })
         .map((item) => item.id),
     ).toEqual([state.open])
   })

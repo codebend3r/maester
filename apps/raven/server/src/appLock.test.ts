@@ -310,11 +310,47 @@ describe('a library locked behind the PIN', () => {
     await expect(api(cookie).listMedia({ libraryId: state.private })).resolves.toHaveLength(1)
     expect(await api(cookie).getLock()).toEqual({ available: true, unlocked: true })
 
-    // A locked library's videos are never favourites, even with the PIN entered.
+    // With the PIN entered a locked library's video is a favourite like any other.
+    const marked = await api(cookie).setFavourite({ id: state.privateVideo, favourite: true })
+    expect(marked.favourite).toBe(true)
+    const favouriteIds = async (as: ReturnType<typeof api>) =>
+      (await as.listFavourites()).map(({ media }) => media.id)
+    expect(await favouriteIds(api(cookie))).toEqual([state.privateVideo])
+    expect((await api(cookie).getLibraryCounts(state.private)).favourites).toBe(1)
+    expect(
+      (await api(cookie).listLibraryFavourites(state.private)).map(({ media }) => media.id),
+    ).toEqual([state.privateVideo])
+
+    // Without it the library holds no favourites at all: not listed, not counted, not marked.
+    expect(await favouriteIds(api())).toEqual([])
+    await expect(api().getLibraryCounts(state.private)).rejects.toMatchObject({ status: 423 })
     await expect(
-      api(cookie).setFavourite({ id: state.privateVideo, favourite: true }),
-    ).rejects.toMatchObject({ status: 403 })
-    expect(await api(cookie).listFavourites()).toEqual([])
+      api().setFavourite({ id: state.privateVideo, favourite: true }),
+    ).rejects.toMatchObject({ status: 423 })
+    await api(cookie).setFavourite({ id: state.privateVideo, favourite: false })
+
+    // A locked library's album and its artist follow the same rule.
+    const album = await api(cookie).setAlbumFavourite({
+      albumId: state.privateAlbum,
+      favourite: true,
+    })
+    expect(album.isFavourite).toBe(true)
+    const [artist] = album.album.artists
+    const artistId = artist?.id ?? 0
+    expect((await api(cookie).setArtistFavourite({ artistId, favourite: true })).isFavourite).toBe(
+      true,
+    )
+    expect((await api(cookie).listFavouriteAlbums()).map(({ id }) => id)).toEqual([
+      state.privateAlbum,
+    ])
+    expect((await api(cookie).listFavouriteArtists()).map(({ id }) => id)).toEqual([artistId])
+    expect(await api().listFavouriteAlbums()).toEqual([])
+    expect(await api().listFavouriteArtists()).toEqual([])
+    await expect(api().setArtistFavourite({ artistId, favourite: true })).rejects.toMatchObject({
+      status: 404,
+    })
+    await api(cookie).setAlbumFavourite({ albumId: state.privateAlbum, favourite: false })
+    await api(cookie).setArtistFavourite({ artistId, favourite: false })
 
     // The cookie that forgets the session is only in the response's headers.
     const locked = await app().inject({ method: 'POST', url: '/api/lock/lock' })

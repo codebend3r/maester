@@ -1,17 +1,8 @@
-import {
-  type ExecutionContext,
-  Inject,
-  Injectable,
-  type PipeTransform,
-  createParamDecorator,
-} from '@nestjs/common'
+import { Inject, Injectable, type PipeTransform } from '@nestjs/common'
 import { isRecord } from '@raven/core'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { ViewingAccounts } from '@/media/viewingAccounts'
-
-const requestOf = createParamDecorator((_data: unknown, context: ExecutionContext): unknown =>
-  context.switchToHttp().getRequest(),
-)
+import { requestOf } from '@/requestParam'
 
 // Reads the viewing account off the request, as `ViewingAccounts.keyOf` does for every route.
 @Injectable()

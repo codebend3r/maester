@@ -290,7 +290,6 @@ export class MediaController {
     favouriteAnswered({
       outcome: this.viewing.setFavourite({ id, favourite, account }),
       missing: `No media ${id}`,
-      locked: 'A locked library’s videos cannot be favourites.',
     })
     return this.find({ id, account })
   }

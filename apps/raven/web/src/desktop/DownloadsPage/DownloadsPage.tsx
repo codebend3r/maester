@@ -319,9 +319,6 @@ const Disk = ({ disk, lineId }: DiskProps) => (
   </div>
 )
 
-// What the list is read from: every download held, and those the viewer may see.
-type HeldDownloads = { held: DownloadView[]; list: DownloadView[] }
-
 // Every title Raven has downloaded or is downloading, and the disk they are kept on.
 export const DownloadsPage = () => {
   const host = useDownloadsHost()
@@ -332,17 +329,13 @@ export const DownloadsPage = () => {
 
   const focusTitle = () => title.current?.focus()
 
-  // A private library's downloads are left out of everything below but the bytes on their way.
-  const { held, visible: list, error: listError } = useVisibleDownloads()
+  // A locked library's downloads are left out of everything below, as if there were none.
+  const { visible: list, error: listError } = useVisibleDownloads()
   const show = useDownloadsShow((state) => state.show)
-  const hasHidden = (held ?? []).length > (list ?? []).length
   const bulks = bulksOf(list ?? [])
   const [tab, setTab] = useState<PageTab>(PAGE_TABS.manage)
   const ListView = TAB_VIEWS[tab]
-  const read = keptRead<HeldDownloads>({
-    data: held === null || list === null ? undefined : { held, list },
-    error: listError,
-  })
+  const read = keptRead<DownloadView[]>({ data: list ?? undefined, error: listError })
 
   return (
     <section className={styles.page} aria-labelledby={ids.title}>
@@ -375,7 +368,7 @@ export const DownloadsPage = () => {
             </Button>
           )}
         </div>
-        <Activity downloads={held ?? []} />
+        <Activity downloads={list ?? []} />
         <QueryView
           query={keptRead(space)}
           pending={null}
@@ -396,17 +389,16 @@ export const DownloadsPage = () => {
       >
         <div className={styles.panel}>
           {(list ?? []).length > 0 && <ShowBar />}
-          {hasHidden && <p className={styles.line}>{DOWNLOADS_PAGE_COPY.hidden}</p>}
           <QueryView
             query={read}
             pending={null}
             renderFailed={(error) => <p role="alert">{error.message}</p>}
             empty={{
-              isEmpty: ({ held: all }) => all.length === 0,
+              isEmpty: (shown) => shown.length === 0,
               shown: <p className={styles.empty}>{DOWNLOADS_PAGE_COPY.empty[host.kind]}</p>,
             }}
           >
-            {({ list: shown }) => (
+            {(shown) => (
               <ListView sections={sectionsOf({ downloads: shown, show })} onDeleted={focusTitle} />
             )}
           </QueryView>

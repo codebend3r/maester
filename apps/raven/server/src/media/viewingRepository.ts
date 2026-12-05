@@ -97,25 +97,19 @@ export class ViewingRepository {
 
   /**
    * Marking a favourite again keeps its original time, so the list does not
-   * reshuffle. A locked library's videos are never marked, whether or not
-   * the PIN is entered, but unmarking always goes through, so a favourite
-   * left behind in a library locked since can still be cleared.
+   * reshuffle. A locked library's video is marked like any other: only a
+   * caller its PIN let through reaches the route, and the lists leave the mark
+   * out while the library is locked to the caller who reads them.
    */
   setFavourite({ id, favourite, account }: ViewingRepositorySetFavouriteProps): FavouriteOutcome {
     return this.db.transaction(() => {
-      const row = this.db
-        .prepare<[number], { locked: number }>(
-          'SELECT l.locked FROM media m JOIN libraries l ON l.id = m.library_id WHERE m.id = ?',
-        )
-        .get(id)
-      if (!row) return FAVOURITE_OUTCOMES.missing
+      if (!this.fileOf(id)) return FAVOURITE_OUTCOMES.missing
       if (!favourite) {
         this.db
           .prepare('DELETE FROM favourites WHERE account_id = @account AND media_id = ?')
           .run({ account }, id)
         return FAVOURITE_OUTCOMES.done
       }
-      if (row.locked) return FAVOURITE_OUTCOMES.locked
       this.db
         .prepare(
           `INSERT INTO favourites (account_id, media_id, added_at) VALUES (@account, ?, ?)

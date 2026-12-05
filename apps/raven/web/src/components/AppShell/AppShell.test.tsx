@@ -743,6 +743,31 @@ describe('AppShell', () => {
     ])
   })
 
+  it("leaves a locked library's downloads under way out of the badge until its PIN is entered", async () => {
+    spies.list.mockImplementation(async () => [])
+    const lock = spyOn(api, 'getLock').mockImplementation(async () => ({
+      available: true,
+      unlocked: false,
+    }))
+    const secret = viewOf({
+      downloadId: DL_2,
+      library: { id: 3, name: 'Home videos', isPrivate: true },
+    })
+    asDesktop(downloadsMain({ downloads: [viewOf(), secret] }))
+    renderShell({ route: '/' })
+    expect(
+      await within(nav()).findByRole('link', { name: 'Downloads (1 in progress)' }),
+    ).toBeInTheDocument()
+    cleanup()
+    lock.mockImplementation(async () => ({ available: true, unlocked: true }))
+    asDesktop(downloadsMain({ downloads: [viewOf(), secret] }))
+    renderShell({ route: '/' })
+    expect(
+      await within(nav()).findByRole('link', { name: 'Downloads (2 in progress)' }),
+    ).toBeInTheDocument()
+    lock.mockRestore()
+  })
+
   it('has no badge with nothing under way, and no Downloads in a browser', async () => {
     spies.list.mockImplementation(async () => [])
     asDesktop(

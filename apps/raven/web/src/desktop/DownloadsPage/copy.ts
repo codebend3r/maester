@@ -32,7 +32,6 @@ export const DOWNLOADS_PAGE_COPY = {
   showAll: 'All',
   showByLibrary: 'By library',
   otherLibrary: 'Other',
-  hidden: 'Some downloads are hidden until the library PIN is entered.',
   space: ({ used, free, total }: SpaceView) =>
     `${formatBytes(used)} of downloads · ${formatBytes(free)} free of ${formatBytes(total)}`,
 } as const

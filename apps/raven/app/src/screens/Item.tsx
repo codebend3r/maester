@@ -120,7 +120,7 @@ const PlayableItem = ({
     playOf({ media: primary, label: resume ?? ITEM_COPY.play, text: resume, context }),
     ...fromStartOf({ media: primary, context }),
     ...(nextFile === null ? [] : [nextOf({ media: nextFile, context })]),
-    ...(marks.favourite === null ? [] : [favouriteOf(marks.favourite)]),
+    favouriteOf(marks.favourite),
     watchedOf({ ...marks.watched, words: ITEM_COPY.videoWatched }),
     ...downloadOf(download),
   ]

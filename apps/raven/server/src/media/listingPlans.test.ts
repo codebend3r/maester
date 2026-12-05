@@ -56,7 +56,7 @@ const VIEWING_READS = {
   'its count in progress': ({ database, libraryId }) =>
     repositories(database).media.countInProgress({ libraryId, account }),
   'its count of favourites': ({ database, libraryId }) =>
-    repositories(database).media.countFavourites({ libraryId, account }),
+    repositories(database).media.countFavourites({ libraryId, account, hidden: [] }),
   'its finished count': ({ database, libraryId }) =>
     new ViewingRepository(database, repositories(database).media).finishedCount({
       libraryId,

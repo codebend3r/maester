@@ -95,8 +95,12 @@ export const SELECT_MEDIA = `${SELECT_COLUMNS}${FROM_MEDIA}`
 // A video `account` has a saved spot in, in a library that saves progress: what is in progress.
 export const IN_PROGRESS = 'p.media_id IS NOT NULL AND l.save_progress = 1'
 
-// A video `account` favoured, in a library that is not locked.
-export const FAVOURITE = 'f.media_id IS NOT NULL AND l.locked = 0'
+/**
+ * A video `account` favoured, in no library of `@hidden` (a JSON list of ids): those locked to the
+ * caller, whose favourites show only once its PIN is entered.
+ */
+export const FAVOURITE = `f.media_id IS NOT NULL
+  AND m.library_id NOT IN (SELECT value FROM json_each(@hidden))`
 
 /**
  * What sets a split movie file's card apart: the cut Smart split apart

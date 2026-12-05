@@ -299,8 +299,8 @@ export const isItemDetails = object({
   logoVersion: nullable(isString),
   /**
    * Whether a show or season is a favourite; null where it cannot be one: a
-   * movie or episode, whose files are favourites instead, or one only locked
-   * libraries hold.
+   * movie or episode, whose files are favourites instead, or one no library
+   * holds.
    */
   favourite: nullable(isBoolean),
   /**

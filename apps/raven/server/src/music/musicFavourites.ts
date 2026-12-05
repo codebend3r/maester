@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { AlbumSummary, Artist } from '@raven/core'
 import { DatabaseService } from '@/db/database'
-import { LibrariesRepository } from '@/libraries/librariesRepository'
 import { FAVOURITE_OUTCOMES, type FavouriteOutcome } from '@/media/favouriteOutcomes'
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 import { MusicRepository } from '@/music/musicRepository'
@@ -25,8 +24,6 @@ type MusicFavouritesMarkProps = {
   id: number
   favourite: boolean
   account: AccountKey
-  // Whether a library that is not locked holds it, asked only when marking.
-  isOpen: () => boolean
 }
 
 type MusicFavouritesMarkedIdsProps = { of: FavouriteTable; account: AccountKey }
@@ -37,27 +34,33 @@ type MusicFavouritesIsArtistProps = { artistId: number; account: AccountKey }
 
 type MusicFavouritesSetAlbumProps = { albumId: number; favourite: boolean; account: AccountKey }
 
-type MusicFavouritesSetArtistProps = { artistId: number; favourite: boolean; account: AccountKey }
+type MusicFavouritesSetArtistProps = {
+  artistId: number
+  favourite: boolean
+  account: AccountKey
+  // The libraries locked to the caller: an artist only they credit is none of the caller's.
+  hidden: readonly number[]
+}
 
-type MusicFavouritesAlbumsProps = { account: AccountKey }
+// `hidden` are the libraries locked to the caller, whose albums and artists are left out.
+type MusicFavouritesAlbumsProps = { account: AccountKey; hidden: readonly number[] }
 
-type MusicFavouritesArtistsProps = { account: AccountKey }
+type MusicFavouritesArtistsProps = { account: AccountKey; hidden: readonly number[] }
 
 /**
  * The albums and artists each account marked as favourites, in two small
  * tables keyed by account rather than a kind column on `item_favourites`,
  * whose ids are TMDB items: an album or artist row cascades away with what
  * it names, as a title's does. As with the titles, a locked library's are
- * left out whether or not the PIN is entered: an album in one can never be
- * marked, nor an artist credited only in locked libraries, and neither is
- * listed.
+ * marked by a caller its PIN let through and listed only to a caller who has
+ * entered its PIN; an artist credited only in libraries locked to the caller
+ * is no artist of theirs.
  */
 @Injectable()
 export class MusicFavourites {
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(MusicRepository) private readonly music: MusicRepository,
-    @Inject(LibrariesRepository) private readonly libraries: LibrariesRepository,
   ) {}
 
   private get db() {
@@ -72,19 +75,14 @@ export class MusicFavourites {
       .get({ account }, id)
   }
 
-  /**
-   * Marking again keeps the first time, so the list does not reshuffle;
-   * unmarking always goes through, so a favourite left in a library locked
-   * since can still be cleared.
-   */
-  private mark({ of, id, favourite, account, isOpen }: MusicFavouritesMarkProps): FavouriteOutcome {
+  // Marking again keeps the first time, so the list does not reshuffle.
+  private mark({ of, id, favourite, account }: MusicFavouritesMarkProps): FavouriteOutcome {
     if (!favourite) {
       this.db
         .prepare(`DELETE FROM ${of.table} WHERE account_id = @account AND ${of.key} = ?`)
         .run({ account }, id)
       return FAVOURITE_OUTCOMES.done
     }
-    if (!isOpen()) return FAVOURITE_OUTCOMES.locked
     this.db
       .prepare(
         `INSERT INTO ${of.table} (account_id, ${of.key}, added_at) VALUES (@account, ?, ?)
@@ -113,60 +111,53 @@ export class MusicFavourites {
     return this.isMarked({ of: FAVOURITE_TABLES.artist, id: artistId, account })
   }
 
-  // Marks or unmarks an album, which is locked away with its library.
+  // Marks or unmarks an album; the album's route holds a locked library's to its PIN.
   setAlbum({ albumId, favourite, account }: MusicFavouritesSetAlbumProps): FavouriteOutcome {
     return this.db.transaction(() => {
-      const libraryId = this.music.libraryOfAlbum(albumId)
-      if (libraryId === null) return FAVOURITE_OUTCOMES.missing
-      return this.mark({
-        of: FAVOURITE_TABLES.album,
-        id: albumId,
-        favourite,
-        account,
-        isOpen: () => !this.libraries.lockedIds().has(libraryId),
-      })
+      if (this.music.libraryOfAlbum(albumId) === null) return FAVOURITE_OUTCOMES.missing
+      return this.mark({ of: FAVOURITE_TABLES.album, id: albumId, favourite, account })
     })()
   }
 
-  // Marks or unmarks an artist, who is locked away when only locked libraries credit them.
-  setArtist({ artistId, favourite, account }: MusicFavouritesSetArtistProps): FavouriteOutcome {
+  /**
+   * Marks or unmarks an artist. The artist's route is open, so one credited only in libraries
+   * locked to the caller is missing to them, as their page is; unmarking always goes through.
+   */
+  setArtist({
+    artistId,
+    favourite,
+    account,
+    hidden,
+  }: MusicFavouritesSetArtistProps): FavouriteOutcome {
     return this.db.transaction(() => {
       if (!this.music.artists({ ids: [artistId], hidden: [] }).has(artistId)) {
         return FAVOURITE_OUTCOMES.missing
       }
-      return this.mark({
-        of: FAVOURITE_TABLES.artist,
-        id: artistId,
-        favourite,
-        account,
-        isOpen: () =>
-          isCredited(
-            this.music
-              .artists({ ids: [artistId], hidden: [...this.libraries.lockedIds()] })
-              .get(artistId),
-          ),
-      })
+      if (favourite && !isCredited(this.music.artists({ ids: [artistId], hidden }).get(artistId))) {
+        return FAVOURITE_OUTCOMES.missing
+      }
+      return this.mark({ of: FAVOURITE_TABLES.artist, id: artistId, favourite, account })
     })()
   }
 
-  // Every album `account` favoured that a library that is not locked holds, most recently marked first.
-  albums({ account }: MusicFavouritesAlbumsProps): AlbumSummary[] {
-    const locked = this.libraries.lockedIds()
+  // Every album `account` favoured that a library outside `hidden` holds, most recently marked first.
+  albums({ account, hidden }: MusicFavouritesAlbumsProps): AlbumSummary[] {
+    const closed = new Set(hidden)
     const ids = this.markedIds({ of: FAVOURITE_TABLES.album, account })
     const albums = this.music.albums({ ids, account })
     return ids.flatMap((id) => {
       const album = albums.get(id)
-      return album === undefined || locked.has(album.libraryId) ? [] : [album]
+      return album === undefined || closed.has(album.libraryId) ? [] : [album]
     })
   }
 
   /**
-   * Every artist `account` favoured that a library that is not locked
-   * credits, most recently marked first, counted over those libraries.
+   * Every artist `account` favoured that a library outside `hidden` credits,
+   * most recently marked first, counted over those libraries.
    */
-  artists({ account }: MusicFavouritesArtistsProps): Artist[] {
+  artists({ account, hidden }: MusicFavouritesArtistsProps): Artist[] {
     const ids = this.markedIds({ of: FAVOURITE_TABLES.artist, account })
-    const artists = this.music.artists({ ids, hidden: [...this.libraries.lockedIds()] })
+    const artists = this.music.artists({ ids, hidden })
     return ids.flatMap((id) => {
       const artist = artists.get(id)
       return isCredited(artist) ? [artist] : []

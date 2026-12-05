@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { ITEM_TYPES, type ItemSummary, type ItemType } from '@raven/core'
 import { DatabaseService } from '@/db/database'
-import { LibrariesRepository } from '@/libraries/librariesRepository'
 import { FAVOURITE_OUTCOMES, type FavouriteOutcome } from '@/media/favouriteOutcomes'
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 import { MetadataRepository } from '@/metadata/metadataRepository'
@@ -17,46 +16,53 @@ type TitleFavouritesSetProps = {
   account: AccountKey
 }
 
-// `libraryId` narrows the list to the one library; null takes every library that is not locked.
-type TitleFavouritesListProps = { account: AccountKey; libraryId: number | null }
+/**
+ * `libraryId` narrows the list to the one library; null takes every library. `hidden` are the
+ * libraries locked to the caller, which list nothing.
+ */
+type TitleFavouritesListProps = {
+  account: AccountKey
+  libraryId: number | null
+  hidden: readonly number[]
+}
 
 type TitleFavouritesHeldInProps = {
   itemId: number
-  locked: ReadonlySet<number>
+  hidden: ReadonlySet<number>
   libraryId: number | null
 }
 
 /**
  * Shows and seasons each account marked as favourites. A locked library's
- * are left out, whether or not the PIN is entered: one that only locked
- * libraries hold can never be marked, and is never listed.
+ * are marked like any other, by a caller its PIN let through, and listed
+ * only to a caller who has entered its PIN: one that only libraries locked
+ * to the caller hold is left out.
  */
 @Injectable()
 export class TitleFavourites {
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(MetadataRepository) private readonly metadata: MetadataRepository,
-    @Inject(LibrariesRepository) private readonly libraries: LibrariesRepository,
   ) {}
 
   private get db() {
     return this.database.db
   }
 
-  // Whether a library that is not locked, `libraryId` where given, holds a file under the item.
-  private isHeldIn({ itemId, locked, libraryId }: TitleFavouritesHeldInProps): boolean {
+  // Whether a library outside `hidden`, `libraryId` where given, holds a file under the item.
+  private isHeldIn({ itemId, hidden, libraryId }: TitleFavouritesHeldInProps): boolean {
     return this.metadata
       .librariesHolding(itemId)
-      .some((held) => !locked.has(held) && (libraryId == null || held === libraryId))
+      .some((held) => !hidden.has(held) && (libraryId == null || held === libraryId))
   }
 
-  // Whether the item is a show or season a library that is not locked holds.
-  canBeFavourite(itemId: number): boolean {
+  // Whether the item is a show or season some library holds.
+  private canBeFavourite(itemId: number): boolean {
     const type = this.metadata.get(itemId)?.type
     return (
       type != null &&
       FAVOURITE_TITLE_TYPES.has(type) &&
-      this.isHeldIn({ itemId, locked: this.libraries.lockedIds(), libraryId: null })
+      this.isHeldIn({ itemId, hidden: new Set(), libraryId: null })
     )
   }
 
@@ -75,8 +81,8 @@ export class TitleFavourites {
 
   /**
    * Marking a favourite again keeps its original time, so the list does not
-   * reshuffle. Unmarking always goes through, so a favourite left behind in
-   * a library locked since can still be cleared.
+   * reshuffle. Unmarking always goes through, so a favourite whose files
+   * have gone can still be cleared.
    */
   set({ itemId, favourite, account }: TitleFavouritesSetProps): FavouriteOutcome {
     return this.db.transaction(() => {
@@ -88,9 +94,7 @@ export class TitleFavourites {
           .run({ account }, itemId)
         return FAVOURITE_OUTCOMES.done
       }
-      if (!this.isHeldIn({ itemId, locked: this.libraries.lockedIds(), libraryId: null })) {
-        return FAVOURITE_OUTCOMES.locked
-      }
+      if (!this.canBeFavourite(itemId)) return FAVOURITE_OUTCOMES.missing
       this.db
         .prepare(
           `INSERT INTO item_favourites (account_id, item_id, added_at) VALUES (@account, ?, ?)
@@ -102,8 +106,8 @@ export class TitleFavourites {
   }
 
   // The ids `list` would hand back, newest mark first, read without their summaries.
-  private ids({ account, libraryId }: TitleFavouritesListProps): number[] {
-    const locked = this.libraries.lockedIds()
+  private ids({ account, libraryId, hidden }: TitleFavouritesListProps): number[] {
+    const closed = new Set(hidden)
     return this.db
       .prepare<ByAccount, { item_id: number }>(
         `SELECT item_id FROM item_favourites WHERE account_id = @account
@@ -111,7 +115,7 @@ export class TitleFavourites {
       )
       .all({ account })
       .map((row) => row.item_id)
-      .filter((itemId) => this.isHeldIn({ itemId, locked, libraryId }))
+      .filter((itemId) => this.isHeldIn({ itemId, hidden: closed, libraryId }))
   }
 
   // How many shows and seasons `list` would hand back, without reading them.
@@ -120,11 +124,11 @@ export class TitleFavourites {
   }
 
   /**
-   * Every show and season `account` favoured that a library that is not
-   * locked holds, or that `libraryId` holds, most recently marked first.
+   * Every show and season `account` favoured that a library outside `hidden`
+   * holds, or that `libraryId` holds, most recently marked first.
    */
-  list({ account, libraryId }: TitleFavouritesListProps): ItemSummary[] {
-    const ids = this.ids({ account, libraryId })
+  list({ account, libraryId, hidden }: TitleFavouritesListProps): ItemSummary[] {
+    const ids = this.ids({ account, libraryId, hidden })
     const summaries = this.metadata.summaries({ ids, libraryId })
     return ids.flatMap((id) => summaries.get(id) ?? [])
   }

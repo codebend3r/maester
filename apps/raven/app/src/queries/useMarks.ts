@@ -4,14 +4,12 @@ import {
   type MediaItem,
   WATCHED_STATES,
   WATCH_TARGET_KINDS,
-  canFavouriteIn,
 } from '@raven/core'
 import {
   useServerItemFavourite,
   useServerMediaMutations,
   useServerWatchedToggle,
 } from '@raven/ui/headless'
-import { useQuery } from '@tanstack/react-query'
 
 import { itemWatchedStateOf } from '@/queries/itemWatched'
 import type { AppQueries } from '@/queries/useAppQueries'
@@ -33,8 +31,8 @@ export type ItemMarks = {
   binge: BingeToggle | null
 }
 
-// A movie's or an episode's marks: Watched, and Favourite unless its library is locked.
-export type VideoMarks = Pick<ItemMarks, 'watched' | 'favourite'>
+// A movie's or an episode's marks: Watched and Favourite, both always offered.
+export type VideoMarks = Pick<ItemMarks, 'watched'> & { favourite: FavouriteMark }
 
 type UseItemMarksProps = { session: AppQueries; details: ItemDetails }
 
@@ -59,19 +57,15 @@ type UseVideoMarksProps = { session: AppQueries; media: MediaItem }
 
 /**
  * The marks of a movie or an episode, each shown before the server answers. A locked library's
- * videos are never marked favourites, but one marked before the library locked can be unmarked.
+ * videos are marked like any other, since only its PIN opens their page or card.
  */
 export const useVideoMarks = ({ session, media }: UseVideoMarksProps): VideoMarks => {
   const { favourite, watched } = useServerMediaMutations({ api: session.api, media })
-  const libraries = useQuery(session.queries.librariesQuery)
-  const canFavourite =
-    canFavouriteIn({ libraries: libraries.data ?? [], libraryId: media.libraryId }) ||
-    media.favourite
   return {
     watched: {
       state: media.watched ? WATCHED_STATES.watched : WATCHED_STATES.unwatched,
       onToggle: () => watched.mutate(!media.watched),
     },
-    favourite: canFavourite ? { isOn: media.favourite, onToggle: favourite.mutate } : null,
+    favourite: { isOn: media.favourite, onToggle: favourite.mutate },
   }
 }

@@ -118,12 +118,6 @@ export const isInProgress = (view: DownloadView): boolean =>
   view.status.kind === DOWNLOAD_STATUS_KINDS.queued ||
   view.status.kind === DOWNLOAD_STATUS_KINDS.downloading
 
-// How many downloads are queued or downloading; none until the list is read.
-export const useInProgressCount = (): number => {
-  const downloads = useDownloads()
-  return (downloads.data?.downloads ?? []).filter(isInProgress).length
-}
-
 /**
  * Sends a change to the host. The list it answers with replaces the query's, and the disk is read
  * again, so the space line follows a delete; a refusal is said as a toast. Resolves true once
