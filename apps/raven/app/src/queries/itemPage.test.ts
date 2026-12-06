@@ -12,6 +12,7 @@ import {
 import { mediaItemFor } from '@raven/native/testing'
 
 import { CARD_SHAPES, CARD_SUBJECTS } from '@/queries/cards'
+import { ITEM_PAGE_COPY } from '@/queries/copy'
 import { ART_PLACES, playablePage, seasonPage, showPage } from '@/queries/itemPage'
 import { ROUTE_TARGETS } from '@/routes'
 import { FILMS, NAS, SERIES } from '@/test/homeServer'
@@ -76,7 +77,7 @@ describe('playablePage', () => {
     expect(movie({ versions: [fresh] }).hero.progress).toBeNull()
   })
 
-  it('lists the cast once a person, with their photo or initials', () => {
+  it('lists the cast once a person, with their photo or initials, each opening their page', () => {
     const page = movie()
     expect(page.castTitle).toBe('Cast & Crew')
     expect(page.cast).toEqual([
@@ -86,8 +87,16 @@ describe('playablePage', () => {
         role: 'Rudy / Director',
         initials: 'MK',
         picture: at('/api/pictures/people/1/k1'),
+        target: { kind: ROUTE_TARGETS.person, personId: 1 },
       },
-      { key: '2', name: 'Ana Ortiz', role: 'Lena', initials: 'AO', picture: null },
+      {
+        key: '2',
+        name: 'Ana Ortiz',
+        role: 'Lena',
+        initials: 'AO',
+        picture: null,
+        target: { kind: ROUTE_TARGETS.person, personId: 2 },
+      },
     ])
   })
 
@@ -221,19 +230,25 @@ describe('showPage', () => {
     expect(
       showPage({ details: { ...SEVERANCE, logoVersion: 'l4' }, ...pictures }).hero.logo,
     ).toEqual({ picture: at('/api/pictures/items/4/logo/l4'), place: ART_PLACES.title })
-    expect(page.seasons).toEqual([
+    expect(page.shelves).toEqual([
       {
-        key: 'season:5',
-        title: 'Season 1',
-        line: '2 episodes',
-        shape: CARD_SHAPES.poster,
-        picture: at('/api/pictures/items/5/poster/p5'),
-        progress: 0,
-        subject: { kind: CARD_SUBJECTS.item, itemId: 5 },
-        isWatched: false,
-        target: { kind: ROUTE_TARGETS.item, itemId: 5, libraryId: null, fileId: null },
+        key: 'seasons',
+        title: ITEM_PAGE_COPY.seasons,
+        cards: [
+          {
+            key: 'season:5',
+            title: 'Season 1',
+            line: '2 episodes',
+            shape: CARD_SHAPES.poster,
+            picture: at('/api/pictures/items/5/poster/p5'),
+            progress: 0,
+            subject: { kind: CARD_SUBJECTS.item, itemId: 5 },
+            check: null,
+            target: { kind: ROUTE_TARGETS.item, itemId: 5, libraryId: null, fileId: null },
+          },
+          expect.objectContaining({ key: 'season:7', title: 'Season 2' }),
+        ],
       },
-      expect.objectContaining({ key: 'season:7', title: 'Season 2' }),
     ])
     expect(page.episodes).toEqual([])
   })

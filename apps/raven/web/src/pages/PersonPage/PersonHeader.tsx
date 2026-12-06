@@ -1,5 +1,4 @@
-import { type PersonDetails, type PersonProfile, initialsOf } from '@raven/core'
-import { ageOn } from '@/pages/PersonPage/ageOn'
+import { type PersonDetails, initialsOf, lifeLineOf, localDayOf } from '@raven/core'
 import { BUTTON_TONES, Button, ButtonLink } from '@raven/ui'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
@@ -8,53 +7,6 @@ import { api } from '@/lib/api'
 import { PERSON_COPY } from '@/pages/PersonPage/copy'
 import styles from '@/pages/PersonPage/PersonPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
-
-const DAY = /^(\d{4})-(\d{2})-(\d{2})$/
-
-const longDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' })
-
-// A `YYYY-MM-DD` day as the reader writes it, "November 21, 2000"; null for anything else.
-const formatDay = (day: string): string | null => {
-  const match = DAY.exec(day)
-  if (!match) return null
-  // Built and read in UTC, so no time zone moves it to the day before.
-  return longDate.format(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
-}
-
-const twoDigits = (n: number): string => String(n).padStart(2, '0')
-
-// Today where the reader is, `YYYY-MM-DD`, the day an age is counted to.
-const todayHere = (): string => {
-  const now = new Date()
-  return `${now.getFullYear()}-${twoDigits(now.getMonth() + 1)}-${twoDigits(now.getDate())}`
-}
-
-type LifeLineProps = {
-  profile: PersonProfile | null
-  today: string
-}
-
-/**
- * When and where they were born, then their age now or the day they died
- * and their age then: "Born November 21, 2000 in Santa Monica, California,
- * USA · 25 years old". A part TMDB leaves out is left out; null with no
- * birthday.
- */
-export const lifeLine = ({ profile, today }: LifeLineProps): string | null => {
-  const birthday = profile?.birthday ?? null
-  const born = birthday == null ? null : formatDay(birthday)
-  if (profile == null || born == null) return null
-  const place = profile.placeOfBirth ? PERSON_COPY.bornIn(profile.placeOfBirth) : ''
-  const birth = `${PERSON_COPY.born(born)}${place}`
-  const age = ageOn({ birthday, on: profile.deathday ?? today })
-  if (profile.deathday == null) {
-    return age == null ? birth : `${birth}${COMMON_COPY.separator}${PERSON_COPY.yearsOld(age)}`
-  }
-  const died = formatDay(profile.deathday)
-  if (died == null) return birth
-  const death = age == null ? PERSON_COPY.died(died) : PERSON_COPY.diedAged({ day: died, age })
-  return `${birth}${COMMON_COPY.separator}${death}`
-}
 
 // A pixel the clamp can leave between the two heights with nothing hidden, as each rounds on its own.
 const ROUNDING_PX = 1
@@ -147,7 +99,9 @@ type PersonHeaderProps = {
 export const PersonHeader = ({ person, headingId, eyebrow }: PersonHeaderProps) => {
   const photo = api.photoUrl({ personId: person.id, photoVersion: person.photoVersion })
   const { profile } = person
-  const life = lifeLine({ profile, today: todayHere() })
+  // Read once as the header mounts, so a render never reads the clock.
+  const [today] = useState(() => localDayOf(new Date()))
+  const life = lifeLineOf({ profile, today })
   return (
     <header className={styles.header}>
       <BackButton fallback={HOME} className={styles.back} />

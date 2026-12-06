@@ -11,11 +11,11 @@ import { TOUCH_NAV_COPY } from '@/layouts/touchMenuKit'
 import { useGoHome } from '@/layouts/useGoHome'
 import { deviceNavKind } from '@/platform/devicePlatform'
 import { NAV_KINDS } from '@/platform/platform'
-import { useAppPrefs } from '@/stores/appPrefs'
+import { useAppPrefs, useThemeChoice } from '@/stores/appPrefs'
+import { useDeviceTone } from '@/stores/deviceTone'
 import { useTouchMenu } from '@/stores/touchMenu'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
-import { THEME_PICKER } from '@/theme/themeOptions'
-import { themedStyles, useTheme } from '@/theme/useTheme'
+import { themePickOf, themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
 type NavButtonProps = {
@@ -80,11 +80,15 @@ type ThemeButtonProps = NavPartProps
 
 /**
  * The theme swap, in the header's top right as the web's corner button is: it opens the system's
- * sheet of themes, a popover on an iPad, and wears the pick at once, keeping it on this device.
+ * sheet of themes, a popover on an iPad, and wears the pick at once, keeping it on this device;
+ * while Raven matches the device, as the theme for the scheme the device is in.
  */
 const ThemeButton = ({ isRaised }: ThemeButtonProps) => {
   const button = useRef<ComponentRef<typeof Pressable>>(null)
+  const choice = useThemeChoice()
+  const tone = useDeviceTone((device) => device.tone)
   const change = useAppPrefs((prefs) => prefs.change)
+  const { label, options, onChoose } = themePickOf({ choice, tone, change })
   return (
     <NavButton
       ref={button}
@@ -92,12 +96,7 @@ const ThemeButton = ({ isRaised }: ThemeButtonProps) => {
       isRaised={isRaised}
       label={TOUCH_NAV_COPY.theme}
       onPress={() =>
-        openPickerSheet({
-          ...THEME_PICKER,
-          anchor: button,
-          isOverPicture: isRaised,
-          onChoose: (theme) => change({ theme }),
-        })
+        openPickerSheet({ label, options, onChoose, anchor: button, isOverPicture: isRaised })
       }
     />
   )

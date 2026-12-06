@@ -121,7 +121,7 @@ describe('TabBar', () => {
     )
   })
 
-  it('opens a sheet of the rest, with Binge first when Music took its slot, then Coming soon, and Manage for an admin', async () => {
+  it('opens a sheet of the rest, with Binge first when Music took its slot, then Requests, and Manage for an admin', async () => {
     renderBar({ hasMusic: true })
     await userEvent.click(more())
     expect(more()).toHaveAttribute('aria-expanded', 'true')
@@ -130,7 +130,7 @@ describe('TabBar', () => {
     expect(main && linksOf(main)).toEqual([
       ['Search', '/'],
       ['Binge', '/binge'],
-      ['Coming soon', '/coming-soon'],
+      ['Requests', '/coming-soon'],
       ['Play history', '/history'],
       ['Notifications', '/notifications'],
       ['Settings', '/settings'],
@@ -221,7 +221,7 @@ describe('TabBar', () => {
     await userEvent.click(more())
     expect(linksOf(sheet())).toEqual([
       ['Search', '/'],
-      ['Coming soon', '/coming-soon'],
+      ['Requests', '/coming-soon'],
       ['Play history', '/history'],
       ['Notifications', '/notifications'],
       ['Settings', '/settings'],
@@ -238,7 +238,7 @@ describe('TabBar', () => {
     expect(within(sheet()).queryByRole('heading', { name: 'Manage' })).toBeNull()
     expect(linksOf(sheet())).toEqual([
       ['Search', '/'],
-      ['Coming soon', '/coming-soon'],
+      ['Requests', '/coming-soon'],
       ['Play history', '/history'],
       ['Notifications', '/notifications'],
       ['Settings', '/settings'],
@@ -253,7 +253,7 @@ describe('TabBar', () => {
     const [main] = within(sheet()).getAllByRole('list')
     expect(main && linksOf(main)).toEqual([
       ['Search', '/'],
-      ['Coming soon', '/coming-soon'],
+      ['Requests', '/coming-soon'],
       ['Play history', '/history'],
       ['Notifications', '/notifications'],
       ['Downloads', DESKTOP_PATHS.downloads],

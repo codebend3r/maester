@@ -7,6 +7,7 @@ import {
   type MediaItem,
   bingeCardFacts,
   episodeCode,
+  joinedOrNull,
   mediaLabel,
   pictureParts,
   progressOf,
@@ -20,7 +21,6 @@ import {
   type ShelfCard,
   pictureAt,
 } from '@/queries/cards'
-import { joinedOrNull } from '@/queries/lines'
 import { timeLeftOf } from '@/queries/timeLeft'
 import { ROUTE_TARGETS, type RouteTarget } from '@/routes'
 
@@ -145,7 +145,7 @@ export const bingeCardOf = ({
     resume: null,
     subject: { kind: CARD_SUBJECTS.item, itemId: show.id },
     // A show being binged has episodes left, so it never wears the check.
-    isWatched: false,
+    check: null,
     target: next === null ? page : { kind: ROUTE_TARGETS.play, mediaId: next.id, at: 0 },
     meta: joinedOrNull({ parts: [facts.year, facts.runtime], separator: BINGE_COPY.separator }),
     episodeLine: facts.episodeLine,

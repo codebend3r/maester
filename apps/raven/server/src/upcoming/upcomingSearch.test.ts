@@ -28,9 +28,11 @@ const found = ({
 type SetUpProps = {
   answers: Record<MatchItemType, DiscoveredTitle[]>
   held?: readonly string[]
+  // Each title's Metascore, by its request key.
+  scores?: Record<string, number>
 }
 
-const setUp = ({ answers, held = [] }: SetUpProps) => {
+const setUp = ({ answers, held = [], scores = {} }: SetUpProps) => {
   const asked: string[] = []
   const search = new UpcomingSearch(
     {
@@ -40,6 +42,10 @@ const setUp = ({ answers, held = [] }: SetUpProps) => {
       },
     },
     { heldOf: (asks) => new Set(asks.map(requestKeyOf).filter((key) => held.includes(key))) },
+    {
+      scored: async (titles) =>
+        titles.map((title) => ({ ...title, metacritic: scores[requestKeyOf(title)] ?? null })),
+    },
   )
   return { search, asked }
 }
@@ -55,6 +61,7 @@ describe('UpcomingSearch', () => {
         ],
         [ITEM_TYPES.show]: [found({ id: 4, released: '2026-12-01', popularity: 40 })],
       },
+      scores: { 'movie:1': 67 },
     })
     const { titles } = await search.search('gladiator')
     expect(titles.map(({ type, tmdbId }) => `${type}:${tmdbId}`)).toEqual([
@@ -68,7 +75,9 @@ describe('UpcomingSearch', () => {
       title: 'Title 4',
       released: '2026-12-01',
       poster: '/p4.jpg',
+      metacritic: null,
     })
+    expect(titles[0]?.metacritic).toBe(67)
     expect(asked.toSorted()).toEqual(['movie:gladiator', 'show:gladiator'])
   })
 

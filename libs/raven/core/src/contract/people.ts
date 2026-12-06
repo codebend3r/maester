@@ -26,14 +26,16 @@ export const isPersonProfile = object({
 
 export type PersonProfile = Infer<typeof isPersonProfile>
 
-// The kind of work a credit is: TMDB's departments, folded to the ones a filmography tabs by.
-export const isFilmographyDepartment = oneOf([
-  'acting',
-  'directing',
-  'writing',
-  'producing',
-  'crew',
-])
+// The kind of work a credit is: TMDB's departments, folded to the ones a filmography tabs by, in its tabs' order.
+export const FILMOGRAPHY_DEPARTMENTS = {
+  acting: 'acting',
+  directing: 'directing',
+  writing: 'writing',
+  producing: 'producing',
+  crew: 'crew',
+} as const
+
+export const isFilmographyDepartment = oneOf(Object.values(FILMOGRAPHY_DEPARTMENTS))
 
 export type FilmographyDepartment = Infer<typeof isFilmographyDepartment>
 

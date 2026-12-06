@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { FILMOGRAPHY_STATES, type PersonFilmography } from '@raven/core'
+import { CLOCK, type Clock, withinDeadline } from '@/clock'
 import { errorMessage } from '@/errorMessage'
 import { MetadataRepository } from '@/metadata/metadataRepository'
 import { TmdbClient } from '@/metadata/tmdbClient'
@@ -56,6 +57,7 @@ export class Filmographies {
     @Inject(TmdbClient) private readonly tmdb: Pick<TmdbClient, 'enabled' | 'person'>,
     @Inject(PeopleRepository) private readonly people: PeopleRepository,
     @Inject(MetadataRepository) private readonly metadata: MetadataRepository,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   /**
@@ -75,7 +77,7 @@ export class Filmographies {
     if (!this.mayFetch(personId)) return { isTurnedAway: false }
     const fetching = this.fetch({ personId, tmdbId })
     if (!fetching) return { isTurnedAway: true }
-    await this.withinDeadline(fetching)
+    await withinDeadline({ work: fetching, ms: DEADLINE_MS, clock: this.clock })
     return { isTurnedAway: false }
   }
 
@@ -144,20 +146,6 @@ export class Filmographies {
     } catch (error) {
       this.failedAt.set(personId, Date.now())
       this.logger.warn(`No filmography for TMDB person ${tmdbId}: ${errorMessage(error)}`)
-    }
-  }
-
-  // Waits for `work` until the deadline at most; past it, `work` carries on alone.
-  private async withinDeadline(work: Promise<void>): Promise<void> {
-    const deadline = { stop: () => {} }
-    const timeUp = new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, DEADLINE_MS)
-      deadline.stop = () => clearTimeout(timer)
-    })
-    try {
-      await Promise.race([work, timeUp])
-    } finally {
-      deadline.stop()
     }
   }
 }

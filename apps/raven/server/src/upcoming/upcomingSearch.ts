@@ -9,21 +9,24 @@ import {
 } from '@raven/core'
 import { TmdbClient } from '@/metadata/tmdbClient'
 import { LibraryTitles } from '@/upcoming/libraryTitles'
+import { UpcomingScores } from '@/upcoming/upcomingScores'
 
-// The kinds a search looks among, as Coming soon's shelves do.
+// The kinds a search looks among, as Requests' shelves do.
 const SEARCHED_TYPES = [ITEM_TYPES.movie, ITEM_TYPES.show] as const
 
 type Ranked = UpcomingTitle & { popularity: number }
 
 /**
- * Searches all of TMDB for Coming soon: movies and shows with a poster that
- * no library holds, out already or still to come, the most popular first.
+ * Searches all of TMDB for Requests: movies and shows with a poster that no
+ * library holds, out already or still to come, the most popular first, each
+ * that is out with its Metascore.
  */
 @Injectable()
 export class UpcomingSearch {
   constructor(
     @Inject(TmdbClient) private readonly tmdb: Pick<TmdbClient, 'searchDated'>,
     @Inject(LibraryTitles) private readonly library: Pick<LibraryTitles, 'heldOf'>,
+    @Inject(UpcomingScores) private readonly scores: Pick<UpcomingScores, 'scored'>,
   ) {}
 
   // What `query` finds; a blank one finds nothing without asking TMDB. Rejects with TMDB's error.
@@ -41,11 +44,10 @@ export class UpcomingSearch {
       found.flat().toSorted((a, b) => b.popularity - a.popularity),
     )
     const held = this.library.heldOf(titles)
-    return {
-      titles: titles
-        .filter((title) => !held.has(requestKeyOf(title)))
-        .slice(0, UPCOMING_SEARCH_SIZE)
-        .map(({ popularity: _popularity, ...title }) => title),
-    }
+    const shown = titles
+      .filter((title) => !held.has(requestKeyOf(title)))
+      .slice(0, UPCOMING_SEARCH_SIZE)
+      .map(({ popularity: _popularity, ...title }) => title)
+    return { titles: await this.scores.scored(shown) }
   }
 }

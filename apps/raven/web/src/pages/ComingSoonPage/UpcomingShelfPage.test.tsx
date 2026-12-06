@@ -4,6 +4,7 @@ import {
   ITEM_TYPES,
   type MatchItemType,
   REQUEST_STATUSES,
+  REQUESTS_COPY,
   type TitleRequests,
   UPCOMING_SHELVES,
   type UpcomingPage,
@@ -11,7 +12,7 @@ import {
   type UpcomingTitle,
 } from '@raven/core'
 import { api } from '@/lib/api'
-import { COMING_SOON_COPY } from '@/pages/ComingSoonPage/copy'
+import { REQUESTS_WEB_COPY } from '@/pages/ComingSoonPage/copy'
 import { HIDE_REQUESTED_SEARCH } from '@/pages/ComingSoonPage/useHideRequested'
 import { useUpcomingFilter } from '@/stores/upcomingFilter'
 import { UpcomingShelfPage } from '@/pages/ComingSoonPage/UpcomingShelfPage'
@@ -68,7 +69,7 @@ describe('UpcomingShelfPage', () => {
     answer({ first: { titles: [title({ type: ITEM_TYPES.movie, id: 1 })], next: null } })
     open(UPCOMING_SHELVES.movies)
     expect(
-      await screen.findByRole('heading', { name: 'Upcoming movies', level: 1 }),
+      await screen.findByRole('heading', { name: 'New and upcoming movies', level: 1 }),
     ).toBeInTheDocument()
     const card = await screen.findByRole('link', { name: 'Title 1' })
     expect(card).toHaveAttribute('href', '/coming-soon/movie/1')
@@ -130,7 +131,7 @@ describe('UpcomingShelfPage', () => {
     })
     open(UPCOMING_SHELVES.anime)
     expect(
-      await screen.findByRole('heading', { name: COMING_SOON_COPY.shelves.anime.title, level: 1 }),
+      await screen.findByRole('heading', { name: REQUESTS_COPY.shelves.anime, level: 1 }),
     ).toBeInTheDocument()
     await screen.findByRole('link', { name: 'Title 2' })
     expect(screen.getByText('Movie')).toBeInTheDocument()
@@ -171,7 +172,7 @@ describe('UpcomingShelfPage', () => {
     }))
     getRequestHolding.mockImplementation(async () => ({ status: null }))
     open(UPCOMING_SHELVES.movies)
-    const hide = screen.getByRole('checkbox', { name: COMING_SOON_COPY.hideRequested })
+    const hide = screen.getByRole('checkbox', { name: REQUESTS_WEB_COPY.hideRequested })
     expect(hide).not.toBeChecked()
     await screen.findByRole('link', { name: /Title 3/ })
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
@@ -191,22 +192,22 @@ describe('UpcomingShelfPage', () => {
       ui: <UpcomingShelfPage shelf={UPCOMING_SHELVES.shows} />,
       route: `/coming-soon/shows?${HIDE_REQUESTED_SEARCH.name}=${HIDE_REQUESTED_SEARCH.value}`,
     })
-    expect(screen.getByRole('checkbox', { name: COMING_SOON_COPY.hideRequested })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: REQUESTS_WEB_COPY.hideRequested })).toBeChecked()
     await screen.findByRole('link', { name: 'Title 1' })
     expect(useUpcomingFilter.getState().isHidingRequested).toBe(true)
     cleanup()
     open(UPCOMING_SHELVES.movies)
-    expect(screen.getByRole('checkbox', { name: COMING_SOON_COPY.hideRequested })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: REQUESTS_WEB_COPY.hideRequested })).toBeChecked()
     await screen.findByRole('link', { name: 'Title 1' })
   })
 
   it('says when nothing is announced, and when the server cannot reach TMDB', async () => {
     answer({ first: { titles: [], next: null } })
     open(UPCOMING_SHELVES.shows)
-    expect(await screen.findByText('Nothing announced yet.')).toBeInTheDocument()
+    expect(await screen.findByText('Nothing new or announced yet.')).toBeInTheDocument()
     cleanup()
     getUpcomingShelf.mockImplementation(async () => {
-      throw new Error('Set TMDB_API_TOKEN to see what is coming soon.')
+      throw new Error('Set TMDB_API_TOKEN to see what is new and coming soon.')
     })
     open(UPCOMING_SHELVES.shows)
     expect(await screen.findByRole('alert')).toHaveTextContent('Set TMDB_API_TOKEN')

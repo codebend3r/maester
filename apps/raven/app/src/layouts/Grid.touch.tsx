@@ -14,7 +14,7 @@ import { Chip } from '@/layouts/Chip.touch'
 import { RowRatings, rowRatingsHeightOf } from '@/layouts/RatingPanel'
 import { SCROLL_EVERY_MS, ScrollHomeButton, useScrollHome } from '@/layouts/ScrollHome.touch'
 import { TouchNav } from '@/layouts/TouchNav'
-import { TouchLoadingLayer } from '@/layouts/Loading.touch'
+import { TouchLoadingInline } from '@/layouts/Loading.touch'
 import { loadingLabelOf, noticeWordsOf } from '@/layouts/loadingKit'
 import { TouchCard, isCaptionless, touchCaptionHeightOf } from '@/layouts/TouchCard'
 import { useCardsReached, useRowSpan } from '@/layouts/cardsReached'
@@ -489,15 +489,16 @@ const Grid = ({
                 </View>
               )}
             </View>
-            {line !== null && <Text style={styles.line}>{line}</Text>}
+            {/* The buttons stay put as a page switches: the line, whose length changes with the page, sits under them. */}
             <View style={styles.toolbar}>{toolbar}</View>
+            {line !== null && <Text style={styles.line}>{line}</Text>}
             {noticeWords !== null && <Text style={styles.notice}>{noticeWords}</Text>}
+            {loading !== null && <TouchLoadingInline label={loading} />}
           </View>
         }
         renderItem={renderRow}
         style={styles.ground}
       />
-      {loading !== null && <TouchLoadingLayer label={loading} />}
       <ScrollHomeButton
         isAway={home.isAway}
         onPress={() => list.current?.scrollToOffset({ offset: 0, animated: !isReduced })}

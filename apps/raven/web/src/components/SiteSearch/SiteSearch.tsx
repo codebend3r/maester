@@ -3,6 +3,7 @@ import {
   type HomeShelf,
   KEYS,
   type Library,
+  REQUESTS_COPY,
   type MediaItem,
   type Rating,
   type RatingSource,
@@ -32,7 +33,6 @@ import { SITE_SEARCH_COPY } from '@/components/SiteSearch/copy'
 import { APP_PATHS, comingSoonTitlePath } from '@/lib/appPaths'
 import { POSTER_SIZES } from '@/lib/posters'
 import { homeSearchQuery, librariesQuery, upcomingSearchQuery } from '@/lib/queries'
-import { COMING_SOON_COPY } from '@/pages/ComingSoonPage/copy'
 import { useOnScreen } from '@/lib/useOnScreen'
 import { useAddressSearch } from '@/lib/useSearch'
 import styles from '@/components/SiteSearch/SiteSearch.module.scss'
@@ -155,7 +155,7 @@ const upcomingSuggestion = (title: UpcomingTitle): Suggestion => ({
   key: `upcoming:${requestKeyOf(title)}`,
   to: comingSoonTitlePath(title),
   title: title.title,
-  facts: [formatAirDate(title.released), COMING_SOON_COPY.kinds[title.type]],
+  facts: [formatAirDate(title.released), REQUESTS_COPY.kinds[title.type]],
   poster: (
     <TmdbPoster poster={title.poster} sizes={POSTER_SIZES.list} className={styles.upcomingPoster} />
   ),

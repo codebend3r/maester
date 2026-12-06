@@ -191,8 +191,10 @@ export {
   PIN_LIST_COPY,
   REQUESTS_COPY,
   type RangeHintProps,
+  THEME_CHOICE_COPY,
   pinStandingOf,
   playbackPrefsCopy,
+  themePickerLabelOf,
 } from '@/settings/copy'
 export type { TabEntry } from '@/settings/tabEntry'
 export {

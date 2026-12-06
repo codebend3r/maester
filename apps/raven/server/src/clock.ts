@@ -22,3 +22,22 @@ export const SYSTEM_CLOCK: Clock = {
 
 // The calendar day `at` falls on, in UTC, as `YYYY-MM-DD`: the same for every viewer and every server zone.
 export const utcDayOf = (at: number): string => new Date(at).toISOString().slice(0, 10)
+
+type WithinDeadlineProps = { work: Promise<unknown>; ms: number; clock: Clock }
+
+/**
+ * Waits for `work` for `ms` at most; past that it carries on alone, and a
+ * rejection it settles with then is handled here. One before the deadline
+ * rejects this too.
+ */
+export const withinDeadline = async ({ work, ms, clock }: WithinDeadlineProps): Promise<void> => {
+  const deadline = { stop: () => {} }
+  const timeUp = new Promise<void>((resolve) => {
+    deadline.stop = clock.after({ ms, run: resolve })
+  })
+  try {
+    await Promise.race([work, timeUp])
+  } finally {
+    deadline.stop()
+  }
+}

@@ -3,7 +3,8 @@ import { describe, expect, it } from 'bun:test'
 import {
   CREDIT_JOBS,
   ITEM_TYPES,
-  REQUEST_STATES,
+  REQUESTS_COPY,
+  REQUESTS_PAGES,
   REQUEST_STATUSES,
   type TitleRequest,
   type TitleRequests,
@@ -11,13 +12,16 @@ import {
   type Upcoming,
   type UpcomingDetails,
   createApiClient,
+  requestCardLineOf,
+  requestKeyOf,
+  upcomingCardLineOf,
 } from '@raven/core'
 
-import { COMING_SOON_COPY, COMING_SOON_PAGES } from '@/queries/comingSoonCopy'
-import { requestControlOf } from '@/queries/requestControl'
+import { CARD_CHECKS } from '@/queries/cards'
 import {
   everyoneSectionsOf,
   requestSectionsOf,
+  searchSectionsOf,
   upcomingPageOf,
   upcomingSectionsOf,
 } from '@/queries/upcomingCards'
@@ -87,10 +91,15 @@ const DETAILS: UpcomingDetails = {
 
 describe('upcomingSectionsOf', () => {
   it('shelves what is announced under the web headings, and leaves an empty shelf out', () => {
-    const sections = upcomingSectionsOf({ upcoming: UPCOMING, list: undefined, ...pictures })
+    const sections = upcomingSectionsOf({
+      upcoming: UPCOMING,
+      list: undefined,
+      held: new Set(),
+      ...pictures,
+    })
     expect(sections.map(({ title }) => title)).toEqual([
-      COMING_SOON_COPY.shelves.movies,
-      COMING_SOON_COPY.shelves.documentaries,
+      REQUESTS_COPY.shelves.movies,
+      REQUESTS_COPY.shelves.documentaries,
     ])
     const [movies] = sections
     expect(movies?.cards[0]).toMatchObject({
@@ -100,12 +109,62 @@ describe('upcomingSectionsOf', () => {
     })
   })
 
-  it('names the kind only on a shelf that holds movies and shows, and says where a request stands', () => {
+  it("wears core's line, naming the kind only on a shelf that holds movies and shows", () => {
+    const request = requestOf({})
+    const [movies, documentaries] = upcomingSectionsOf({
+      upcoming: UPCOMING,
+      list: listOf({ requests: [request] }),
+      held: new Set(),
+      ...pictures,
+    })
+    expect(movies?.cards[0]?.line).toBe(
+      upcomingCardLineOf({ title: DUNE, isKindShown: false, request }),
+    )
+    expect(documentaries?.cards[0]?.line).toBe(
+      upcomingCardLineOf({ title: SILO, isKindShown: true, request: null }),
+    )
+  })
+
+  it('checks a title requested through raven, and one its downloader holds, as the web card does', () => {
     const list = listOf({ requests: [requestOf({})] })
-    const [movies, documentaries] = upcomingSectionsOf({ upcoming: UPCOMING, list, ...pictures })
-    expect(movies?.cards[0]?.line).toContain(COMING_SOON_COPY.statuses.searching.label)
-    expect(movies?.cards[0]?.line).not.toContain(COMING_SOON_COPY.kinds.movie)
-    expect(documentaries?.cards[0]?.line).toContain(COMING_SOON_COPY.kinds.show)
+    const [requested] = upcomingSectionsOf({
+      upcoming: UPCOMING,
+      list,
+      held: new Set(),
+      ...pictures,
+    })
+    expect(requested?.cards[0]?.check).toBe(CARD_CHECKS.requested)
+    const [none, unasked] = upcomingSectionsOf({
+      upcoming: UPCOMING,
+      list: undefined,
+      held: new Set([requestKeyOf(SILO)]),
+      ...pictures,
+    })
+    expect(none?.cards[0]?.check).toBeNull()
+    expect(unasked?.cards[0]?.check).toBe(CARD_CHECKS.requested)
+  })
+})
+
+describe('searchSectionsOf', () => {
+  it('lays what a search found out as one run of posters naming their kinds, and checks the requested', () => {
+    const list = listOf({ requests: [requestOf({})] })
+    const [run] = searchSectionsOf({ found: [DUNE, SILO], list, held: new Set(), ...pictures })
+    expect(run?.title).toBeNull()
+    expect(run?.cards.map((card) => [card.title, card.check])).toEqual([
+      [DUNE.title, CARD_CHECKS.requested],
+      [SILO.title, null],
+    ])
+    expect(run?.cards[1]?.line).toContain(REQUESTS_COPY.kinds.show)
+    expect(run?.cards[1]?.target).toEqual({
+      kind: ROUTE_TARGETS.upcoming,
+      title: { type: SILO.type, tmdbId: SILO.tmdbId },
+    })
+  })
+
+  it('has no section when the search found nothing', () => {
+    expect(searchSectionsOf({ found: [], list: undefined, held: new Set(), ...pictures })).toEqual(
+      [],
+    )
   })
 })
 
@@ -122,31 +181,33 @@ describe('requestSectionsOf', () => {
 
   it('keeps a request on its way under Pending, with its poster from its own details', () => {
     const [section] = requestSectionsOf({
-      page: COMING_SOON_PAGES.pending,
+      page: REQUESTS_PAGES.pending,
       list,
       details,
       ...pictures,
     })
     expect(section?.cards.map(({ title }) => title)).toEqual([DUNE.title])
     expect(section?.cards[0]?.picture?.uri).toContain('/api/images/poster/dune.jpg')
-    expect(section?.cards[0]?.line).toContain(COMING_SOON_COPY.statuses.searching.label)
+    expect(section?.cards[0]?.line).toBe(
+      requestCardLineOf({ request: pending, released: DETAILS.released }),
+    )
   })
 
   it('opens a request a library holds on its page there', () => {
     const [section] = requestSectionsOf({
-      page: COMING_SOON_PAGES.added,
+      page: REQUESTS_PAGES.added,
       list,
       details,
       ...pictures,
     })
     expect(section?.cards[0]).toMatchObject({ title: SILO.title, target: itemTarget(40) })
-    expect(section?.cards[0]?.line).toContain(COMING_SOON_COPY.requests.inLibrary)
+    expect(section?.cards[0]?.line).toContain(REQUESTS_COPY.requests.inLibrary)
   })
 
   it('holds no section with nothing requested', () => {
     expect(
       requestSectionsOf({
-        page: COMING_SOON_PAGES.pending,
+        page: REQUESTS_PAGES.pending,
         list: listOf({}),
         details,
         ...pictures,
@@ -168,7 +229,7 @@ describe('everyoneSectionsOf', () => {
       names: new Map([['account-1', 'ada@example.com']]),
     })
     expect(section?.cards[0]?.line).toContain('ada@example.com')
-    expect(section?.cards[1]?.line).toContain(COMING_SOON_COPY.everyone.downloaders.show)
+    expect(section?.cards[1]?.line).toContain(REQUESTS_COPY.everyone.downloaders.show)
   })
 })
 
@@ -177,76 +238,27 @@ describe('upcomingPageOf', () => {
     const page = upcomingPageOf({ details: DETAILS, notes: ['A note'], ...pictures })
     expect(page.hero).toMatchObject({
       title: DUNE.title,
-      byline: COMING_SOON_COPY.directedBy('Denis Villeneuve'),
+      byline: REQUESTS_COPY.directedBy('Denis Villeneuve'),
       tagline: DETAILS.tagline,
       summary: DETAILS.summary,
       notes: ['A note'],
     })
     expect(page.hero.facts).toEqual(
       expect.arrayContaining([
-        COMING_SOON_COPY.upcomingKinds.movie,
-        COMING_SOON_COPY.minutes(165),
+        REQUESTS_COPY.upcomingKinds.movie,
+        REQUESTS_COPY.minutes(165),
         'Science Fiction',
       ]),
     )
+    expect(page.hero.facts).not.toContain(REQUESTS_COPY.metacritic(81))
+    expect(
+      upcomingPageOf({ details: { ...DETAILS, metacritic: 81 }, notes: [], ...pictures }).hero
+        .facts,
+    ).toContain('Metacritic 81')
     expect(page.hero.backdrop?.uri).toContain('/api/images/backdrop/dune-wide.jpg')
     expect(page.cast.map(({ name }) => name)).toEqual(['Zendaya'])
-  })
-})
-
-describe('requestControlOf', () => {
-  const ask = { type: DUNE.type, tmdbId: DUNE.tmdbId }
-  const who = { ownEmail: 'me@example.com', everyone: undefined, names: new Map<string, string>() }
-  const base = { ask, holding: { status: null }, isReading: false, failure: null, ...who }
-
-  it('shows nothing while the requests or the downloader are read', () => {
-    expect(requestControlOf({ ...base, list: undefined }).state).toBe(REQUEST_STATES.loading)
-    expect(requestControlOf({ ...base, list: listOf({}), isReading: true }).state).toBe(
-      REQUEST_STATES.loading,
-    )
-  })
-
-  it('offers the button with what is left today', () => {
-    const control = requestControlOf({ ...base, list: listOf({}) })
-    expect(control.state).toBe(REQUEST_STATES.open)
-    expect(control.notes).toEqual(['3 of 5 requests left today', COMING_SOON_COPY.request.explain])
-  })
-
-  it('says why an ask did not go through', () => {
-    const control = requestControlOf({ ...base, list: listOf({}), failure: 'Radarr is down' })
-    expect(control.notes.at(-1)).toBe(`${COMING_SOON_COPY.request.failed} Radarr is down`)
-  })
-
-  it('says where a request stands, what that means and that the viewer asked', () => {
-    const control = requestControlOf({ ...base, list: listOf({ requests: [requestOf({})] }) })
-    expect(control.state).toBe(REQUEST_STATES.requested)
-    expect(control.notes[0]).toBe(
-      `${COMING_SOON_COPY.statuses.searching.label}: ${COMING_SOON_COPY.statuses.searching.line}`,
-    )
-    expect(control.notes[1]).toContain('Requested by me@example.com on ')
-  })
-
-  it('names the downloader for a title it holds with nobody asking', () => {
-    const control = requestControlOf({
-      ...base,
-      list: listOf({}),
-      holding: { status: REQUEST_STATUSES.downloading },
-    })
-    expect(control.state).toBe(REQUEST_STATES.requested)
-    expect(control.notes[1]).toBe(COMING_SOON_COPY.request.requestedBy('Radarr'))
-  })
-
-  it('says requests of the kind are off, and when the budget is spent', () => {
-    expect(
-      requestControlOf({ ...base, list: listOf({ kinds: { movie: false, show: true } }) }),
-    ).toEqual({ state: REQUEST_STATES.off, notes: [COMING_SOON_COPY.request.off.movie] })
-    const spent = requestControlOf({
-      ...base,
-      list: listOf({ budget: { limit: 5, left: 0, nextAt: null } }),
-    })
-    expect(spent).toEqual({
-      state: REQUEST_STATES.spent,
-      notes: [COMING_SOON_COPY.request.spent(5)],
-    })
+    expect(page.cast.map(({ target }) => target)).toEqual([
+      { kind: ROUTE_TARGETS.person, personId: 2 },
+    ])
   })
 })

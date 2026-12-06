@@ -64,13 +64,13 @@ describe('themeChoiceOf', () => {
 
 describe('themeFor', () => {
   it("is the theme kept for a scheme, the device's or a slot's", () => {
-    expect(themeFor({ choice: SYSTEM, scheme: COLOR_SCHEMES.light })).toBe(WREN_THEMES.banana)
-    expect(themeFor({ choice: SYSTEM, scheme: COLOR_SCHEMES.dark })).toBe(WREN_THEMES.midnight)
+    expect(themeFor({ choice: SYSTEM, tone: COLOR_SCHEMES.light })).toBe(WREN_THEMES.banana)
+    expect(themeFor({ choice: SYSTEM, tone: COLOR_SCHEMES.dark })).toBe(WREN_THEMES.midnight)
   })
 
   it('is the one theme whatever the scheme', () => {
-    expect(themeFor({ choice: SINGLE, scheme: COLOR_SCHEMES.light })).toBe(WREN_THEMES.garnet)
-    expect(themeFor({ choice: SINGLE, scheme: COLOR_SCHEMES.dark })).toBe(WREN_THEMES.garnet)
+    expect(themeFor({ choice: SINGLE, tone: COLOR_SCHEMES.light })).toBe(WREN_THEMES.garnet)
+    expect(themeFor({ choice: SINGLE, tone: COLOR_SCHEMES.dark })).toBe(WREN_THEMES.garnet)
   })
 })
 
@@ -92,16 +92,16 @@ describe('systemSchemeOf', () => {
 describe("Settings' picker", () => {
   it("changes the slot's theme while following the device", () => {
     expect(
-      withThemePicked({ choice: SYSTEM, scheme: COLOR_SCHEMES.dark, theme: WREN_THEMES.ember }),
+      withThemePicked({ choice: SYSTEM, tone: COLOR_SCHEMES.dark, theme: WREN_THEMES.ember }),
     ).toEqual({ darkTheme: WREN_THEMES.ember })
     expect(
-      withThemePicked({ choice: SYSTEM, scheme: COLOR_SCHEMES.light, theme: WREN_THEMES.mint }),
+      withThemePicked({ choice: SYSTEM, tone: COLOR_SCHEMES.light, theme: WREN_THEMES.mint }),
     ).toEqual({ lightTheme: WREN_THEMES.mint })
   })
 
   it('changes the one theme otherwise', () => {
     expect(
-      withThemePicked({ choice: SINGLE, scheme: COLOR_SCHEMES.light, theme: WREN_THEMES.blush }),
+      withThemePicked({ choice: SINGLE, tone: COLOR_SCHEMES.light, theme: WREN_THEMES.blush }),
     ).toEqual({ theme: WREN_THEMES.blush })
   })
 })

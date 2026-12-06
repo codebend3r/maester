@@ -139,12 +139,14 @@ const ToolButton = ({
   icon,
   accessibilityLabel,
   onPress,
+  isOn,
   isOverPicture,
 }: ToolButtonProps) => (
   <PlateButton
     label={accessibilityLabel}
     onPress={onPress}
     accessibilityRole="button"
+    isOn={isOn}
     isOverPicture={isOverPicture}
     text={label}
     icon={icon}

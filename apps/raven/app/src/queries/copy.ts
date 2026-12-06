@@ -12,6 +12,7 @@ export const LIBRARY_GRID_COPY = {
 
 export const ITEM_PAGE_COPY = {
   show: 'Show',
+  seasons: 'Seasons',
   episodes: { one: 'episode', many: 'episodes' },
   episodeNumber: (episode: number) => `E${episode}`,
 } as const

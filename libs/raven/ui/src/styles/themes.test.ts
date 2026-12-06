@@ -5,6 +5,30 @@ import { DEFAULT_THEME, THEMES, parseThemes, parseTokens } from '@raven/core'
 
 const globals = readFileSync(join(import.meta.dir, 'globals.scss'), 'utf8')
 const themes = readFileSync(join(import.meta.dir, 'themes.scss'), 'utf8')
+const wrenGlobals = readFileSync(
+  join(import.meta.dir, '../../../../../apps/wren/wren-web/src/styles/globals.scss'),
+  'utf8',
+)
+
+// Each of Raven's colours in Banana, by the Wren colour it wears.
+const BANANA_FROM_WREN = {
+  '--color-night': '--color-bg',
+  '--color-canopy': '--color-surface',
+  '--color-canopy-hi': '--color-raised',
+  '--color-deep': '--color-field',
+  '--color-moss': '--color-surface-2',
+  '--color-moss-hi': '--color-raised',
+  '--color-bark': '--color-text',
+  '--color-birch': '--color-text-2',
+  '--color-lichen': '--color-text-3',
+  '--color-moss-line': '--color-text-3',
+  '--color-leaf': '--color-accent',
+  '--color-leaf-hi': '--color-accent',
+  '--color-amber': '--color-accent',
+  '--color-on-leaf': '--color-accent-ink',
+  '--color-leaf-bright': '--color-accent-text',
+  '--color-fern': '--color-ok',
+} as const
 
 // The declarations in a theme's block of themes.scss, by name.
 const themeBlock = (id: string): Map<string, string> => {
@@ -49,6 +73,15 @@ describe('THEMES', () => {
       const start = themes.indexOf(`[data-theme='${theme.id}'] {`)
       const block = themes.slice(start, themes.indexOf('\n}', start))
       expect(block).toContain(`color-scheme: ${theme.tone};`)
+    })
+  })
+
+  it("wears Wren's Banana: each mapped colour is the value Wren on the web gives it", () => {
+    const raven = Object.fromEntries(themeBlock('banana'))
+    const wren = parseThemes(wrenGlobals).banana ?? {}
+    expect(Object.keys(wren).length).toBeGreaterThan(0)
+    Object.entries(BANANA_FROM_WREN).forEach(([ravenName, wrenName]) => {
+      expect({ [ravenName]: raven[ravenName] }).toEqual({ [ravenName]: wren[wrenName] })
     })
   })
 })

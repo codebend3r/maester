@@ -62,7 +62,7 @@ type ThemeSlotProps = {
 // One slot: when it shows, its theme in three of that theme's colours and its name, and whether it is showing now.
 function ThemeSlot({ choice, scheme, isPicked, isShowing, onPress }: ThemeSlotProps) {
   const styles = useStyles()
-  const theme = themeFor({ choice, scheme })
+  const theme = themeFor({ choice, tone: scheme })
   const palette = WREN_PALETTES[theme]
   return (
     <Pressable

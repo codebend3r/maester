@@ -55,8 +55,8 @@ export function AppearanceGroup() {
         <Text style={styles.heading}>{pickerLabel}</Text>
         <ThemePicker
           label={pickerLabel}
-          onSelect={(picked) => change(withThemePicked({ choice, scheme: slot, theme: picked }))}
-          selected={themeFor({ choice, scheme: slot })}
+          onSelect={(picked) => change(withThemePicked({ choice, tone: slot, theme: picked }))}
+          selected={themeFor({ choice, tone: slot })}
         />
       </View>
     </GroupedList>

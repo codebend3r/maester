@@ -1,6 +1,12 @@
 import { Suspense, useEffect } from 'react'
 import { Route, Routes } from 'react-router-dom'
-import { AUTH_ROUTES, DESKTOP_PATHS, type DownloadView, UPCOMING_SHELVES } from '@raven/core'
+import {
+  AUTH_ROUTES,
+  DESKTOP_PATHS,
+  type DownloadView,
+  REQUESTS_PAGES,
+  UPCOMING_SHELVES,
+} from '@raven/core'
 import { Toaster } from '@raven/ui'
 import { lazyPage } from '@raven/ui/headless'
 import { AuthGate } from '@/components/AuthGate/AuthGate'
@@ -25,7 +31,6 @@ import { useIsDesktop } from '@/stores/desktop'
 import { useDownloadsHostOrNone } from '@/stores/downloadsHost'
 import { useLogToasts } from '@/lib/useLogToasts'
 import { APP_PATHS, comingSoonShelfPath } from '@/lib/appPaths'
-import { COMING_SOON_TABS } from '@/pages/ComingSoonPage/comingSoonTabs'
 
 // What react-router matches when no other route of a frame does.
 const NOT_FOUND_ROUTE = '*'
@@ -268,19 +273,19 @@ export const AppRoutes = () => {
                 <Route path={APP_PATHS.continueWatching} element={<ContinueWatchingPage />} />
                 <Route
                   path={APP_PATHS.comingSoon}
-                  element={<ComingSoonPage tab={COMING_SOON_TABS.upcoming} />}
+                  element={<ComingSoonPage tab={REQUESTS_PAGES.discover} />}
                 />
                 <Route
                   path={APP_PATHS.comingSoonPending}
-                  element={<ComingSoonPage tab={COMING_SOON_TABS.pending} />}
+                  element={<ComingSoonPage tab={REQUESTS_PAGES.pending} />}
                 />
                 <Route
                   path={APP_PATHS.comingSoonAdded}
-                  element={<ComingSoonPage tab={COMING_SOON_TABS.added} />}
+                  element={<ComingSoonPage tab={REQUESTS_PAGES.added} />}
                 />
                 <Route
                   path={APP_PATHS.comingSoonEveryone}
-                  element={<ComingSoonPage tab={COMING_SOON_TABS.everyone} />}
+                  element={<ComingSoonPage tab={REQUESTS_PAGES.everyone} />}
                 />
                 {Object.values(UPCOMING_SHELVES).map((shelf) => (
                   <Route

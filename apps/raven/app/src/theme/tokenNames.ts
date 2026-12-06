@@ -54,6 +54,12 @@ export const CHIP_TOKENS = {
   dolbyVisionDualLayer: '--color-range-dv7',
 } as const
 
+// A requested title's check over its poster, green in every theme, as the web's Coming soon card wears it.
+export const REQUESTED_TOKENS = {
+  fill: '--color-picture-requested',
+  ink: '--color-on-picture',
+} as const
+
 // The suspension banner's fill and words, red in every theme.
 export const SUSPENSION_TOKENS = {
   fill: '--color-suspension',

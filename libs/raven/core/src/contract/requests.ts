@@ -1,6 +1,6 @@
 import { isCredit, isMatchItemType } from '@/contract/items'
 import { isTmdbId } from '@/contract/metadata'
-import { isUpcomingKind } from '@/contract/upcoming'
+import { isMetascore, isUpcomingKind } from '@/contract/upcoming'
 import {
   type Infer,
   isBoolean,
@@ -164,6 +164,8 @@ export const isUpcomingDetails = object({
   kind: optional(isUpcomingKind),
   // Its cast and crew in page order, each person one raven knows; an older server leaves it out.
   credits: optional(listOf(isCredit)),
+  // Its Metascore once it is out and OMDb has one, else null; an older server leaves it out.
+  metacritic: optional(nullable(isMetascore)),
 })
 
 export type UpcomingDetails = Infer<typeof isUpcomingDetails>

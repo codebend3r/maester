@@ -97,12 +97,15 @@ export const APP_CLIENT_CALLS = {
 
   getUpcoming: ROUTES.getUpcoming,
   getUpcomingDetails: ROUTES.getUpcomingDetails,
+  // Requests' search of every movie and show no library holds.
+  searchUpcoming: ROUTES.searchUpcoming,
   listRequests: ROUTES.listRequests,
   getRequestHolding: ROUTES.getRequestHolding,
   requestDownload: ROUTES.requestDownload,
   cachedImage: ROUTES.cachedImage,
 
   getItem: ROUTES.getItem,
+  getPerson: ROUTES.getPerson,
   nextEpisode: ROUTES.nextEpisode,
   shuffleEpisodes: ROUTES.shuffleEpisodes,
   itemImage: ROUTES.itemImage,

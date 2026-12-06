@@ -1,17 +1,19 @@
 import {
-  DEFAULT_THEME,
+  DEFAULT_THEME_CHOICE,
   MAX_HEIGHTS,
   type MaxHeight,
-  type ThemeId,
+  type ThemeChoice,
   isBoolean,
   isMaxHeight,
   isRecord,
-  isThemeId,
+  themeChoiceIn,
+  themeChoiceOf,
 } from '@raven/core'
 import { loadPersisted } from '@raven/native/headless'
 import { UNCONFIGURED_STORAGE } from '@raven/ui/headless'
 import { create } from 'zustand'
 import { type StateStorage, createJSONStorage, persist } from 'zustand/middleware'
+import { useShallow } from 'zustand/react/shallow'
 
 // How large a TV's library grids draw their cards: the middle by default.
 export const GRID_SIZES = { small: 'small', medium: 'medium', large: 'large' } as const
@@ -32,9 +34,11 @@ const isDownloadsGrouping = (value: unknown): value is DownloadsGrouping =>
 // The key the preferences are stored under.
 export const APP_PREFS_KEY = 'raven-app-prefs'
 
-// What this device keeps of the viewer's choices, beside the player's own preferences.
-export type AppPrefsValues = {
-  theme: ThemeId
+/**
+ * What this device keeps of the viewer's choices, beside the player's own preferences: first
+ * the theme choice, one theme or one for each of the device's schemes, as the web keeps it.
+ */
+export type AppPrefsValues = ThemeChoice & {
   // Whether a file this device may refuse (a maybe in its table) is tried as it is first.
   shouldPreferDirectPlay: boolean
   // Whether the server may re-encode a file for this device; off, it only remuxes.
@@ -58,12 +62,12 @@ type AppPrefs = AppPrefsValues & {
 }
 
 /**
- * Every preference as a fresh install has it: the default theme, the device's maybes tried as
+ * Every preference as a fresh install has it: the one default theme, the device's maybes tried as
  * they are, transcoding allowed, and a transcode away from home at 1080p, the server's own
  * default cap, which spares a NAS's CPU and a phone's data.
  */
 export const DEFAULT_APP_PREFS: AppPrefsValues = {
-  theme: DEFAULT_THEME,
+  ...DEFAULT_THEME_CHOICE,
   shouldPreferDirectPlay: true,
   isTranscodeAllowed: true,
   awayMaxHeight: MAX_HEIGHTS.fullHd,
@@ -76,7 +80,7 @@ export const DEFAULT_APP_PREFS: AppPrefsValues = {
 const prefsOf = (saved: unknown): AppPrefsValues => {
   const kept = isRecord(saved) ? saved : {}
   return {
-    theme: isThemeId(kept.theme) ? kept.theme : DEFAULT_APP_PREFS.theme,
+    ...themeChoiceOf(kept),
     shouldPreferDirectPlay: isBoolean(kept.shouldPreferDirectPlay)
       ? kept.shouldPreferDirectPlay
       : DEFAULT_APP_PREFS.shouldPreferDirectPlay,
@@ -112,7 +116,10 @@ export const useAppPrefs = create<AppPrefs>()(
       storage: createJSONStorage(() => UNCONFIGURED_STORAGE),
       skipHydration: true,
       partialize: ({
+        themeMode,
         theme,
+        lightTheme,
+        darkTheme,
         shouldPreferDirectPlay,
         isTranscodeAllowed,
         awayMaxHeight,
@@ -120,7 +127,10 @@ export const useAppPrefs = create<AppPrefs>()(
         isEqualizerShown,
         downloadsGrouping,
       }) => ({
+        themeMode,
         theme,
+        lightTheme,
+        darkTheme,
         shouldPreferDirectPlay,
         isTranscodeAllowed,
         awayMaxHeight,
@@ -132,6 +142,9 @@ export const useAppPrefs = create<AppPrefs>()(
     },
   ),
 )
+
+// The theme choice alone, so a picker re-renders only when the choice changes.
+export const useThemeChoice = (): ThemeChoice => useAppPrefs(useShallow(themeChoiceIn))
 
 type ConfigureAppPrefsProps = { storage: StateStorage }
 

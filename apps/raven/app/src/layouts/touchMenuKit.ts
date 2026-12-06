@@ -1,8 +1,9 @@
+import { REQUESTS_COPY } from '@raven/core'
+
 import { DOWNLOAD_COPY } from '@/downloads/copy'
 import { BINGE_COPY } from '@/queries/bingeCards'
 import { FAVOURITES_ENTRY, HOME_NAV_COPY, LIBRARIES_ENTRY } from '@/layouts/copy'
 import { CONTINUE_WATCHING } from '@/queries/homeShelves'
-import { COMING_SOON_COPY } from '@/queries/comingSoonCopy'
 import { APP_ROUTES } from '@/routes'
 
 // What the touch header's buttons and the side menu are called aloud, and the field's button.
@@ -17,7 +18,7 @@ export const TOUCH_NAV_COPY = {
   favourites: FAVOURITES_ENTRY.label,
   continueWatching: CONTINUE_WATCHING,
   binge: BINGE_COPY.title,
-  comingSoon: COMING_SOON_COPY.title,
+  comingSoon: REQUESTS_COPY.title,
   downloads: DOWNLOAD_COPY.title,
   libraries: LIBRARIES_ENTRY.label,
 } as const

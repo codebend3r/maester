@@ -7,8 +7,8 @@ import { PRODUCTION_STATISTICS } from '@/test/queryPlans'
  * none: `ai_decisions` was empty on the real server, and `saga_backdrops`,
  * `person_credits`, `score_requests`, `bug_reports`, `media_markers`,
  * `media_fingerprints`, the music tables, the playlists, the album and
- * artist favourites, the lyrics cache, the similar artists and the
- * scrobbling tables came after the copy was taken.
+ * artist favourites, the lyrics cache, the similar artists, the
+ * scrobbling tables and Requests' Metascores came after the copy was taken.
  */
 const NOT_IN_THE_COPY: ReadonlySet<string> = new Set([
   'ai_decisions',
@@ -33,6 +33,7 @@ const NOT_IN_THE_COPY: ReadonlySet<string> = new Set([
   'similar_artists',
   'scrobble_links',
   'scrobble_queue',
+  'upcoming_scores',
 ])
 
 type KeyOfProps = { table: string; index: string | null }

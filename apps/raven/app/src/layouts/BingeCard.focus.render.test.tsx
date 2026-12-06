@@ -28,7 +28,7 @@ const CARD: BingeCard = {
   progress: 0,
   logo: null,
   subject: { kind: CARD_SUBJECTS.item, itemId: 4 },
-  isWatched: false,
+  check: null,
   target: { kind: ROUTE_TARGETS.play, mediaId: 70, at: 0 },
   meta: '2022 · 50m',
   episodeLine: 'S01E02 · Half Loop',

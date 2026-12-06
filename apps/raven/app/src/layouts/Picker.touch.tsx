@@ -81,10 +81,12 @@ const ToolButton = ({
   label,
   accessibilityLabel,
   onPress,
+  isOn,
   isOverPicture,
 }: ToolButtonProps) => (
   <Chip
     icon={icon}
+    isOn={isOn}
     isOverPicture={isOverPicture}
     label={accessibilityLabel}
     onPress={onPress}

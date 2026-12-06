@@ -24,6 +24,7 @@ import { createApp } from '@/app'
 import type { MetadataFetch } from '@/metadata/tmdbClient'
 import { ROUTE_PARAMS } from '@/requestParts'
 import { testConfig } from '@/test/app'
+import { fakeTmdb } from '@/test/fakeTmdb'
 
 // TMDB's discover, answering each call with one dated title named after the route asked.
 const discover: MetadataFetch = async ({ url }) => {
@@ -71,20 +72,61 @@ const described: MetadataFetch = async ({ url }) => {
 
 const down: MetadataFetch = async () => new Response('', { status: 500 })
 
+// A movie out long ago and one still to come, as TMDB's discover lists them.
+const OUT_AND_SOON = [
+  {
+    id: 5,
+    title: 'Out Already',
+    release_date: '2001-05-04',
+    poster_path: '/out.jpg',
+    popularity: 9,
+  },
+  {
+    id: 6,
+    title: 'Still To Come',
+    release_date: '2999-12-25',
+    poster_path: '/soon.jpg',
+    popularity: 4,
+  },
+]
+
+// The fake TMDB, which knows both movies' IMDb ids, and OMDb, which has a Metascore for each.
+const scoring = fakeTmdb({
+  movies: [
+    { id: 5, title: 'Out Already', released: '2001-05-04', popularity: 9, imdbId: 'tt5' },
+    { id: 6, title: 'Still To Come', released: '2999-12-25', popularity: 4, imdbId: 'tt6' },
+  ],
+  omdb: { tt5: { metacritic: '74/100' }, tt6: { metacritic: '90/100' } },
+})
+
+// TMDB's discover answering every movie list with both movies, and every other call as the fake does.
+const scored: MetadataFetch = async (call) => {
+  const { pathname, searchParams } = new URL(call.url)
+  if (!pathname.startsWith('/3/discover/')) return scoring.fetch(call)
+  const isFirstMovies = pathname === '/3/discover/movie' && searchParams.get('page') === '1'
+  const results = isFirstMovies && !searchParams.has('with_genres') ? OUT_AND_SOON : []
+  return new Response(JSON.stringify({ total_results: results.length, results }))
+}
+
 const shelfUrl = (shelf: UpcomingShelf | string): string =>
   fillPath({ path: UPCOMING_SHELF_PATH, params: { [UPCOMING_PARAMS.shelf]: shelf } })
 
-type StartProps = { token: string | null; fetch: MetadataFetch }
+type StartProps = { token: string | null; fetch: MetadataFetch; omdbApiKey?: string }
 
 describe('GET /api/upcoming', () => {
   const state: { root: string; app: NestFastifyApplication | null } = { root: '', app: null }
 
-  const start = async ({ token, fetch }: StartProps): Promise<NestFastifyApplication> => {
+  const start = async ({
+    token,
+    fetch,
+    omdbApiKey,
+  }: StartProps): Promise<NestFastifyApplication> => {
     state.root = await mkdtemp(join(tmpdir(), 'raven-upcoming-'))
     const app = await createApp({
       config: {
         ...testConfig({ dataDir: join(state.root, 'data'), mediaDir: state.root }),
         tmdbApiToken: token,
+        ...(omdbApiKey === undefined ? {} : { omdbApiKey }),
       },
       quiet: true,
       metadataFetch: fetch,
@@ -110,6 +152,24 @@ describe('GET /api/upcoming', () => {
     expect(body.movies).toMatchObject([{ type: ITEM_TYPES.movie, title: '/3/discover/movie' }])
     expect(body.shows).toMatchObject([{ type: ITEM_TYPES.show, title: '/3/discover/tv' }])
     expect(body.documentaries.map((each) => each.type)).toEqual([ITEM_TYPES.movie, ITEM_TYPES.show])
+  })
+
+  it('gives a title that is out its Metacritic score from OMDb, and asks nothing for one still to come', async () => {
+    const app = await start({ token: 'test-token', fetch: scored, omdbApiKey: 'omdb-key' })
+    const response = await app.inject({ method: 'GET', url: UPCOMING_PATH })
+    const body: unknown = response.json()
+    if (!isUpcoming(body)) throw new Error(`Unexpected body: ${response.payload}`)
+    expect(body.movies.map(({ title, metacritic }) => ({ title, metacritic }))).toEqual([
+      { title: 'Out Already', metacritic: 74 },
+      { title: 'Still To Come', metacritic: null },
+    ])
+    expect(scoring.state.calls.filter((url) => url.includes('i=tt6'))).toEqual([])
+    const page: unknown = (
+      await app.inject({ method: 'GET', url: shelfUrl(UPCOMING_SHELVES.movies) })
+    ).json()
+    if (!isUpcomingPage(page)) throw new Error('Unexpected page')
+    expect(page.titles[0]?.metacritic).toBe(74)
+    expect(scoring.state.omdbCalls).toBe(1)
   })
 
   it('answers a shelf a page at a time, the documentaries of both kinds merged', async () => {
@@ -146,7 +206,7 @@ describe('GET /api/upcoming', () => {
     const response = await app.inject({ method: 'GET', url: UPCOMING_PATH })
     expect(response.statusCode).toBe(503)
     expect(response.json()).toMatchObject({
-      message: 'Set TMDB_API_TOKEN to see what is coming soon.',
+      message: 'Set TMDB_API_TOKEN to see what is new and coming soon.',
     })
   })
 
@@ -163,6 +223,7 @@ describe('GET /api/upcoming', () => {
     expect(response.statusCode).toBe(200)
     const body: unknown = response.json()
     if (!isUpcomingDetails(body)) throw new Error(`Unexpected body: ${response.payload}`)
+    expect(body.metacritic).toBeNull()
     expect(body.credits?.map(({ name, job, role }) => ({ name, job, role }))).toEqual([
       { name: 'Timothée Chalamet', job: CREDIT_JOBS.cast, role: 'Paul' },
       { name: 'Zendaya', job: CREDIT_JOBS.cast, role: 'Chani' },

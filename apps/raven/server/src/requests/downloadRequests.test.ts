@@ -1,4 +1,4 @@
-import { ITEM_TYPES, REQUEST_STATUSES } from '@raven/core'
+import { ITEM_TYPES, REQUEST_STATUSES, isRecord } from '@raven/core'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { readServerConfig } from '@/config'
 import type { MetadataFetch } from '@/metadata/tmdbClient'
@@ -72,8 +72,6 @@ const fakeArrs =
     state.sent.push({ method, url, body })
     const path = parsed.pathname
     if (state.failing.includes(path)) return json({ message: 'down' }, 500)
-    if (path === '/api/v3/rootfolder')
-      return json(state.rootFolders.map((folder) => ({ path: folder })))
     if (path === '/api/v3/qualityprofile') {
       return json([
         {
@@ -106,6 +104,19 @@ const fakeArrs =
       return json(found ? [found] : [])
     }
     if (method === 'POST' && (path === '/api/v3/movie' || path === '/api/v3/series')) {
+      // Both arrs refuse an add under a folder that is not one of their root folders, naming it.
+      const folder = isRecord(body) ? body.rootFolderPath : undefined
+      if (typeof folder !== 'string' || !state.rootFolders.includes(folder)) {
+        return json(
+          [
+            {
+              propertyName: 'RootFolderPath',
+              errorMessage: `Root Folder '${String(folder)}' does not exist`,
+            },
+          ],
+          400,
+        )
+      }
       return json({ id: 500 })
     }
     if (method === 'POST' && path === '/api/v3/command') return json({ id: 900 })
@@ -547,7 +558,7 @@ describe('download requests', () => {
     ).toBe(2)
   })
 
-  it('refuses a title whose letter folder the arr does not list', async () => {
+  it("passes on the arr's refusal of a letter folder that is not one of its root folders", async () => {
     state.arr.rootFolders = ['/Meleys/Movies/S']
     await expect(
       requests().request({
@@ -652,21 +663,18 @@ describe('download requests', () => {
     })
   })
 
-  it('reads the root folders once, not for every request', async () => {
+  it('never reads the root folders, which Radarr is slow to list', async () => {
     const service = requests()
-    const ask = (tmdbId: string) =>
-      service.request({
-        account: TEST_ACCOUNTS.a,
-        isUnlimited: true,
-        ask: { type: ITEM_TYPES.movie, tmdbId },
-      })
-    await ask('1')
-    await ask('4')
-    const reads = state.arr.sent.filter((sent) => sent.url.endsWith('/rootfolder'))
-    expect(reads).toHaveLength(1)
+    await service.request({
+      account: TEST_ACCOUNTS.a,
+      isUnlimited: true,
+      ask: { type: ITEM_TYPES.movie, tmdbId: '1' },
+    })
+    await service.sweep()
+    expect(state.arr.sent.some((sent) => sent.url.endsWith('/rootfolder'))).toBe(false)
   })
 
-  it('reads the root folders again for a folder added since', async () => {
+  it('adds the title once the arr lists its letter folder', async () => {
     const service = requests()
     state.arr.rootFolders = ['/Meleys/Movies/S']
     await expect(

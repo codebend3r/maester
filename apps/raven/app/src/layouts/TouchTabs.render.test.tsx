@@ -171,7 +171,7 @@ describe('the More sheet', () => {
     expect(screen.getAllByRole('link').map((link) => link.props.accessibilityLabel)).toEqual([
       'Search',
       'Binge',
-      'Coming soon',
+      'Requests',
       'Downloads',
       'Settings',
       'Films',

@@ -1,13 +1,16 @@
 import {
+  REQUESTS_COPY,
+  REQUESTS_PAGES,
+  REQUESTS_SHELF_ORDER,
+  type RequestsListPage,
+  type RequestsPage,
   UPCOMING_SHELF_SIZES,
   UPCOMING_SHELVES,
-  type TitleRequest,
-  type TitleRequests,
   type Upcoming,
   type UpcomingShelf,
   type UpcomingTitle,
-  addedRequestsOf,
-  pendingRequestsOf,
+  requestsOn,
+  shelfTitlesOf,
 } from '@raven/core'
 import { useQuery } from '@tanstack/react-query'
 import { type ComponentType, useId } from 'react'
@@ -22,12 +25,10 @@ import { useCanManage } from '@/lib/management'
 import { NotAuthorized } from '@/components/NotAuthorized/NotAuthorized'
 import { everyonesRequestsQuery, requestsQuery, upcomingQuery } from '@/lib/queries'
 import styles from '@/pages/ComingSoonPage/ComingSoonPage.module.scss'
-import { COMING_SOON_COPY } from '@/pages/ComingSoonPage/copy'
 import { UpcomingCard } from '@/pages/ComingSoonPage/UpcomingCard'
 import { APP_PATHS, comingSoonShelfPath } from '@/lib/appPaths'
 import { CARD_PICTURES } from '@/lib/cardPictures'
 import { handled } from '@/lib/handled'
-import { COMING_SOON_TABS, type ComingSoonTab } from '@/pages/ComingSoonPage/comingSoonTabs'
 import { EveryonesRequests } from '@/pages/ComingSoonPage/EveryonesRequests'
 import { AddedRequests, PendingRequests } from '@/pages/ComingSoonPage/RequestsGrid'
 
@@ -41,22 +42,17 @@ const ROW_CLASSES = {
   [SHELF_ROWS.two]: styles.twoRows,
 } as const satisfies Record<ShelfRows, string | undefined>
 
-type ShelfPlan = {
-  // Which of the server's shelves it shows, and whose own page its heading opens.
-  name: UpcomingShelf
-  rows: ShelfRows
-}
-
-// The page's shelves, top to bottom.
-const SHELVES = [
-  { name: UPCOMING_SHELVES.movies, rows: SHELF_ROWS.two },
-  { name: UPCOMING_SHELVES.shows, rows: SHELF_ROWS.two },
-  { name: UPCOMING_SHELVES.documentaries, rows: SHELF_ROWS.one },
-  { name: UPCOMING_SHELVES.anime, rows: SHELF_ROWS.one },
-] as const satisfies readonly ShelfPlan[]
+// How many rows each shelf holds: two of movies and of TV shows, one of documentaries and of anime.
+const SHELF_ROW_COUNTS = {
+  [UPCOMING_SHELVES.movies]: SHELF_ROWS.two,
+  [UPCOMING_SHELVES.shows]: SHELF_ROWS.two,
+  [UPCOMING_SHELVES.documentaries]: SHELF_ROWS.one,
+  [UPCOMING_SHELVES.anime]: SHELF_ROWS.one,
+} as const satisfies Record<UpcomingShelf, ShelfRows>
 
 type ShelfProps = {
-  plan: ShelfPlan
+  // Which of the server's shelves it shows, and whose own page its heading opens.
+  name: UpcomingShelf
   // The shelf's titles; none while they are read.
   titles: readonly UpcomingTitle[] | undefined
 }
@@ -64,27 +60,26 @@ type ShelfProps = {
 /**
  * One shelf under its ruled heading, which opens the shelf's own page: its
  * posters in as many rows as `rows` says, cut off at the last whole row at
- * any width, stand-ins while it is read, or a line saying nothing is announced.
+ * any width, stand-ins while it is read, or a line saying nothing is new or announced.
  */
-const Shelf = ({ plan, titles }: ShelfProps) => {
-  const { name, rows } = plan
+const Shelf = ({ name, titles }: ShelfProps) => {
   const headingId = useId()
-  const shelfClass = `${styles.shelf} ${ROW_CLASSES[rows]}`
+  const shelfClass = `${styles.shelf} ${ROW_CLASSES[SHELF_ROW_COUNTS[name]]}`
   return (
     <section className={styles.section} aria-labelledby={headingId}>
       <SectionHeading id={headingId}>
         <Link to={comingSoonShelfPath(name)} className={styles.shelfLink}>
-          {COMING_SOON_COPY.shelves[name].title}
+          {REQUESTS_COPY.shelves[name]}
         </Link>
       </SectionHeading>
       {titles === undefined && (
-        <Loading label={COMING_SOON_COPY.loading}>
+        <Loading label={REQUESTS_COPY.loading}>
           <ul className={shelfClass}>
             <SkeletonCards picture={CARD_PICTURES.poster} count={UPCOMING_SHELF_SIZES[name]} />
           </ul>
         </Loading>
       )}
-      {(titles?.length ?? null) === 0 && <p className={styles.message}>{COMING_SOON_COPY.empty}</p>}
+      {(titles?.length ?? null) === 0 && <p className={styles.message}>{REQUESTS_COPY.empty}</p>}
       {!!titles?.length && (
         <ul className={shelfClass}>
           {titles.map((title) => (
@@ -96,14 +91,15 @@ const Shelf = ({ plan, titles }: ShelfProps) => {
   )
 }
 
-type ShelfOfProps = { upcoming: Upcoming | undefined; plan: ShelfPlan }
+type ShelfOfProps = { upcoming: Upcoming | undefined; shelf: UpcomingShelf }
 
-// A shelf's titles once the shelves are read; an older server sends no anime, which reads as none announced.
-const shelfOf = ({ upcoming, plan }: ShelfOfProps): readonly UpcomingTitle[] | undefined =>
-  upcoming === undefined ? undefined : (upcoming[plan.name] ?? [])
+// A shelf's titles once the shelves are read.
+const shelfOf = ({ upcoming, shelf }: ShelfOfProps): readonly UpcomingTitle[] | undefined =>
+  upcoming === undefined ? undefined : shelfTitlesOf({ upcoming, shelf })
 
 /**
- * The Upcoming tab: what TMDB says is on its way, the most popular first.
+ * The Discover tab: the popular titles TMDB says are out lately or on their
+ * way, the most popular first.
  * Two rows of movies, two of TV shows, then one row of documentaries and one
  * of anime, each of both kinds, each card a poster as a library shows them.
  */
@@ -117,8 +113,8 @@ const UpcomingShelves = () => {
         </p>
       )}
       {!upcoming.isError &&
-        SHELVES.map((plan) => (
-          <Shelf key={plan.name} plan={plan} titles={shelfOf({ upcoming: upcoming.data, plan })} />
+        REQUESTS_SHELF_ORDER.map((shelf) => (
+          <Shelf key={shelf} name={shelf} titles={shelfOf({ upcoming: upcoming.data, shelf })} />
         ))}
     </div>
   )
@@ -140,29 +136,26 @@ const EveryonesPanel = () => {
 }
 
 const TAB_PANELS = {
-  [COMING_SOON_TABS.upcoming]: UpcomingShelves,
-  [COMING_SOON_TABS.pending]: PendingRequests,
-  [COMING_SOON_TABS.added]: AddedRequests,
-  [COMING_SOON_TABS.everyone]: EveryonesPanel,
-} as const satisfies Record<ComingSoonTab, ComponentType>
+  [REQUESTS_PAGES.discover]: UpcomingShelves,
+  [REQUESTS_PAGES.pending]: PendingRequests,
+  [REQUESTS_PAGES.added]: AddedRequests,
+  [REQUESTS_PAGES.everyone]: EveryonesPanel,
+} as const satisfies Record<RequestsPage, ComponentType>
 
 // Where each tab lives, so a tab is a link that survives a reload.
 const TAB_PATHS = {
-  [COMING_SOON_TABS.upcoming]: APP_PATHS.comingSoon,
-  [COMING_SOON_TABS.pending]: APP_PATHS.comingSoonPending,
-  [COMING_SOON_TABS.added]: APP_PATHS.comingSoonAdded,
-  [COMING_SOON_TABS.everyone]: APP_PATHS.comingSoonEveryone,
-} as const satisfies Record<ComingSoonTab, string>
+  [REQUESTS_PAGES.discover]: APP_PATHS.comingSoon,
+  [REQUESTS_PAGES.pending]: APP_PATHS.comingSoonPending,
+  [REQUESTS_PAGES.added]: APP_PATHS.comingSoonAdded,
+  [REQUESTS_PAGES.everyone]: APP_PATHS.comingSoonEveryone,
+} as const satisfies Record<RequestsPage, string>
 
-type ComingSoonPageProps = { tab: ComingSoonTab }
-
-// Picks the caller's requests one tab holds, to count them.
-type RequestPick = (list: TitleRequests) => readonly TitleRequest[]
+type ComingSoonPageProps = { tab: RequestsPage }
 
 /**
  * `/coming-soon`, `/coming-soon/pending` and `/coming-soon/added`: three
- * tabs, each its own route. Upcoming is what TMDB says is on its way;
- * Pending is the caller's requests, and the titles the downloaders hold
+ * tabs, each its own route. Discover is the popular titles TMDB says are
+ * out lately or on their way; Pending is the caller's requests, and the titles the downloaders hold
  * already, that are still on their way, with how many requests are left
  * today; Added is those a library holds now or that have downloaded.
  * Whoever manages raven has a fourth, All requests: every account's
@@ -172,14 +165,14 @@ export const ComingSoonPage = ({ tab }: ComingSoonPageProps) => {
   const titleId = useId()
   const navigate = useNavigate()
   const { data: requests } = useQuery(requestsQuery)
-  const countOf = (pick: RequestPick) =>
-    requests === undefined ? {} : { count: pick(requests).length }
+  const countOf = (page: RequestsListPage) =>
+    requests === undefined ? {} : { count: requestsOn({ page, list: requests }).length }
   // Only whoever manages raven sees the tab of every account's requests, or is asked for them.
   const canManage = useCanManage()
   const { data: everyones } = useQuery({ ...everyonesRequestsQuery, enabled: canManage })
   const everyoneTab = {
-    value: COMING_SOON_TABS.everyone,
-    label: COMING_SOON_COPY.tabs.everyone,
+    value: REQUESTS_PAGES.everyone,
+    label: REQUESTS_COPY.pages.everyone,
     ...(everyones === undefined ? {} : { count: everyones.length }),
   }
   const Panel = TAB_PANELS[tab]
@@ -188,25 +181,25 @@ export const ComingSoonPage = ({ tab }: ComingSoonPageProps) => {
       <header className={styles.header}>
         <BackButton fallback={HOME} className={styles.back} />
         <PageTitle id={titleId} icon="calendar">
-          {COMING_SOON_COPY.title}
+          {REQUESTS_COPY.title}
         </PageTitle>
-        <p className={styles.intro}>{COMING_SOON_COPY.intro}</p>
+        <p className={styles.intro}>{REQUESTS_COPY.intro}</p>
       </header>
       <Tabs
-        label={COMING_SOON_COPY.tabs.label}
+        label={REQUESTS_COPY.title}
         tabs={[
-          { value: COMING_SOON_TABS.upcoming, label: COMING_SOON_COPY.tabs.upcoming },
+          { value: REQUESTS_PAGES.discover, label: REQUESTS_COPY.pages.discover },
           {
-            value: COMING_SOON_TABS.pending,
-            label: COMING_SOON_COPY.tabs.pending,
-            ...countOf(pendingRequestsOf),
+            value: REQUESTS_PAGES.pending,
+            label: REQUESTS_COPY.pages.pending,
+            ...countOf(REQUESTS_PAGES.pending),
           },
           {
-            value: COMING_SOON_TABS.added,
-            label: COMING_SOON_COPY.tabs.added,
-            ...countOf(addedRequestsOf),
+            value: REQUESTS_PAGES.added,
+            label: REQUESTS_COPY.pages.added,
+            ...countOf(REQUESTS_PAGES.added),
           },
-          ...(canManage || tab === COMING_SOON_TABS.everyone ? [everyoneTab] : []),
+          ...(canManage || tab === REQUESTS_PAGES.everyone ? [everyoneTab] : []),
         ]}
         chosen={tab}
         onChoose={(next) => handled(Promise.resolve(navigate(TAB_PATHS[next])))}

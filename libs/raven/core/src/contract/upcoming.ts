@@ -1,7 +1,16 @@
 import { isMatchItemType } from '@/contract/items'
-import { type Infer, isString, listOf, nullable, object, oneOf, optional } from '@/schema'
+import {
+  type Infer,
+  isString,
+  listOf,
+  nullable,
+  object,
+  oneOf,
+  optional,
+  wholeNumberIn,
+} from '@/schema'
 
-// Where the server answers with what is coming soon.
+// Where the server answers with the popular titles out lately or still to come.
 export const UPCOMING_PATH = '/api/upcoming'
 
 // Coming soon's shelves, each also a page of its own.
@@ -33,7 +42,7 @@ export const UPCOMING_SHELF_SIZES = {
 // How many titles a page of a shelf of its own holds at most.
 export const UPCOMING_PAGE_SIZE = 20
 
-// What a title still to come is, as its own page names it and Coming soon shelves it.
+// What a title out lately or still to come is, as its own page names it and Requests shelves it.
 export const UPCOMING_KINDS = {
   movie: 'movie',
   show: 'show',
@@ -46,7 +55,15 @@ export type UpcomingKind = (typeof UPCOMING_KINDS)[keyof typeof UPCOMING_KINDS]
 
 export const isUpcomingKind = oneOf(Object.values(UPCOMING_KINDS))
 
-// A movie or show TMDB says is still to come, whether or not raven holds it.
+// A Metacritic score, its Metascore out of 100.
+export const isMetascore = wholeNumberIn({ min: 0, max: 100 })
+
+/**
+ * A popular movie or show TMDB says is out lately or still to come. Its
+ * `metacritic` is its Metascore once it is out and OMDb has one, null while
+ * there is none (always for a title still to come); an older server leaves
+ * it out.
+ */
 export const isUpcomingTitle = object({
   type: isMatchItemType,
   tmdbId: isString,
@@ -55,6 +72,7 @@ export const isUpcomingTitle = object({
   released: isString,
   // TMDB's poster path, served through `/api/images/poster`.
   poster: isString,
+  metacritic: optional(nullable(isMetascore)),
 })
 
 export type UpcomingTitle = Infer<typeof isUpcomingTitle>
@@ -70,9 +88,10 @@ export const uniqueUpcomingTitles = <Title extends Pick<UpcomingTitle, 'type' | 
   )
 
 /**
- * Coming soon's shelves, the most popular first in each: movies and shows
- * that are neither documentary nor anime, then the documentaries of both
- * kinds, then the anime of both kinds. An older server sends no anime.
+ * Requests' shelves of titles out lately or still to come, the most popular
+ * first in each: movies and shows that are neither documentary nor anime,
+ * then the documentaries of both kinds, then the anime of both kinds. An
+ * older server sends no anime.
  */
 export const isUpcoming = object({
   movies: listOf(isUpcomingTitle),

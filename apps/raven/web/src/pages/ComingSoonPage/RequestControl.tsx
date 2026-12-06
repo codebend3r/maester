@@ -1,11 +1,14 @@
 import {
   REQUEST_STATES,
+  REQUESTS_COPY,
   type RequestStanding,
   type RequestState,
   type TitleRequestAsk,
   type TitleRequests,
   requestStandingOf,
   requestStateOf,
+  requestedNoteOf,
+  spentNotesOf,
 } from '@raven/core'
 import { BUTTON_TONES, Button, Icon } from '@raven/ui'
 import { useQuery } from '@tanstack/react-query'
@@ -13,11 +16,11 @@ import { type ComponentType, useId } from 'react'
 import { RequestButton } from '@/components/RequestButton/RequestButton'
 import { requestHoldingQuery, requestsQuery } from '@/lib/queries'
 import styles from '@/pages/ComingSoonPage/RequestControl.module.scss'
-import { REQUEST_COPY, REQUEST_STATUS_COPY } from '@/pages/ComingSoonPage/requestCopy'
-import { useRequester } from '@/pages/ComingSoonPage/useRequester'
+import { REQUESTS_WEB_COPY } from '@/pages/ComingSoonPage/copy'
+import { useRequesterReads } from '@/pages/ComingSoonPage/useRequesterReads'
 import { useRequestDownload } from '@/lib/useRequestDownload'
 
-const requestedDay = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
+const COPY = REQUESTS_COPY.request
 
 type RequestViewProps = {
   ask: TitleRequestAsk
@@ -27,32 +30,31 @@ type RequestViewProps = {
 
 const Loading = () => null
 
-const Off = ({ ask }: RequestViewProps) => (
-  <p className={styles.note}>{REQUEST_COPY.off[ask.type]}</p>
-)
+const Off = ({ ask }: RequestViewProps) => <p className={styles.note}>{COPY.off[ask.type]}</p>
 
-type StandingNoteProps = RequestStanding & { ask: TitleRequestAsk }
+type StandingNoteProps = { ask: TitleRequestAsk; standing: RequestStanding }
 
 /**
  * Where the title stands, who asked for it and on which day, under the
  * button greyed out: a title asked for once, or that its arr holds, is never
  * asked for again, so the button can not send it.
  */
-const StandingNote = ({ ask, status, request }: StandingNoteProps) => {
-  const copy = REQUEST_STATUS_COPY[status]
-  const who = useRequester({ ask, request })
+const StandingNote = ({ ask, standing }: StandingNoteProps) => {
+  const { status } = standing
+  const copy = REQUESTS_COPY.statuses[status]
+  const reads = useRequesterReads()
   const lineId = useId()
   return (
     <>
       <span className={styles.standing}>
         <Button tone={BUTTON_TONES.primary} size="large" icon="check" disabled>
-          {REQUEST_COPY.requested}
+          {COPY.requested}
         </Button>
         <span className={styles.status} data-status={status}>
           <button
             type="button"
             className={styles.info}
-            aria-label={REQUEST_COPY.aboutStatus}
+            aria-label={REQUESTS_WEB_COPY.aboutStatus}
             aria-describedby={lineId}
           >
             <Icon name="info" size="1.25em" />
@@ -63,32 +65,20 @@ const StandingNote = ({ ask, status, request }: StandingNoteProps) => {
           <output>{copy.label}</output>
         </span>
       </span>
-      <p className={styles.note}>
-        {request === null
-          ? REQUEST_COPY.requestedBy(who)
-          : REQUEST_COPY.requestedByOn({
-              who,
-              day: requestedDay.format(new Date(request.requestedAt)),
-            })}
-      </p>
+      <p className={styles.note}>{requestedNoteOf({ ask, standing, ...reads })}</p>
     </>
   )
 }
 
 const Requested = ({ ask, standing }: RequestViewProps) =>
-  standing !== null && <StandingNote ask={ask} {...standing} />
+  standing !== null && <StandingNote ask={ask} standing={standing} />
 
 const Spent = ({ list }: RequestViewProps) => (
   <>
     <Button tone={BUTTON_TONES.primary} size="large" icon="download" disabled>
-      {REQUEST_COPY.request}
+      {COPY.request}
     </Button>
-    {list !== undefined && (
-      <p className={styles.note}>
-        {REQUEST_COPY.spent(list.budget.limit)}{' '}
-        {list.budget.nextAt !== null && REQUEST_COPY.nextAt(list.budget.nextAt)}
-      </p>
-    )}
+    {list !== undefined && <p className={styles.note}>{spentNotesOf(list.budget).join(' ')}</p>}
   </>
 )
 
@@ -99,14 +89,14 @@ const Open = ({ ask, list }: RequestViewProps) => {
       <RequestButton
         download={download}
         size="large"
-        label={REQUEST_COPY.request}
-        busyLabel={REQUEST_COPY.requesting}
+        label={COPY.request}
+        busyLabel={COPY.requesting}
       />
-      {list !== undefined && <p className={styles.note}>{REQUEST_COPY.left(list.budget)}</p>}
-      <p className={styles.note}>{REQUEST_COPY.explain}</p>
+      {list !== undefined && <p className={styles.note}>{COPY.left(list.budget)}</p>}
+      <p className={styles.note}>{COPY.explain}</p>
       {download.error !== null && (
         <p className={styles.error} role="alert">
-          {REQUEST_COPY.failed} {download.error.message}
+          {COPY.failed} {download.error.message}
         </p>
       )}
     </>
@@ -134,7 +124,7 @@ export const RequestControl = ({ ask }: RequestControlProps) => {
   const standing = requestStandingOf({ list, ask, holding })
   const View = REQUEST_VIEWS[requestStateOf({ ask, list, standing, isReading: isHoldingPending })]
   return (
-    <section className={styles.control} aria-label={REQUEST_COPY.heading}>
+    <section className={styles.control} aria-label={REQUESTS_WEB_COPY.requestHeading}>
       <View ask={ask} list={list} standing={standing} />
     </section>
   )

@@ -1,58 +1,62 @@
+import { ITEM_TYPES, type MatchItemType } from '@/contract/items'
+import { type RequestBudget } from '@/contract/requests'
 import {
-  ITEM_TYPES,
-  type MatchItemType,
-  SHOWN_STATUSES,
-  type RequestBudget,
-  type ShownStatus,
   UPCOMING_KINDS,
   UPCOMING_SHELVES,
   type UpcomingKind,
   type UpcomingShelf,
-} from '@raven/core'
+} from '@/contract/upcoming'
+import { SHOWN_STATUSES, type ShownStatus } from '@/titleRequests'
 
-// Coming soon's pages, the web's tabs: what is on its way, the caller's requests still pending, those added, and every account's for the owner.
-export const COMING_SOON_PAGES = {
-  upcoming: 'upcoming',
+/**
+ * Requests' pages, every app's tabs: the popular titles out lately or on their way, the caller's
+ * requests still pending, those added to a library, and every account's for the owner.
+ */
+export const REQUESTS_PAGES = {
+  discover: 'discover',
   pending: 'pending',
   added: 'added',
   everyone: 'everyone',
 } as const
 
-export type ComingSoonPage = (typeof COMING_SOON_PAGES)[keyof typeof COMING_SOON_PAGES]
+export type RequestsPage = (typeof REQUESTS_PAGES)[keyof typeof REQUESTS_PAGES]
 
 type RequestedByOnProps = { who: string; day: string }
 
-// Coming soon's words, the web's.
-export const COMING_SOON_COPY = {
-  title: 'Coming soon',
-  intro: 'Movies and TV shows on their way, the most anticipated first.',
-  loading: 'Finding what is coming soon',
-  empty: 'Nothing announced yet.',
+// Requests' words, the same on the web, the device app and Vega.
+export const REQUESTS_COPY = {
+  title: 'Requests',
+  intro: 'Popular movies and TV shows, out lately or on their way, the most popular first.',
+  loading: 'Finding what is new and coming soon',
+  empty: 'Nothing new or announced yet.',
   notFound: 'This title could not be found.',
+  // What runs between the parts of a card's line or a title's facts.
+  separator: ' · ',
   minutes: (minutes: number) => `${minutes} min`,
   directedBy: (names: string) => `Directed by ${names}`,
+  // A title's Metascore, on its card in place of the day it came out, and among its page's facts.
+  metacritic: (score: number) => `Metacritic ${score}`,
   cast: 'Cast',
-  separator: ' · ',
-  listSeparator: ', ',
-  and: ' and ',
-  lastAnd: ', and ',
+  // What a page's button says aloud: "Show Pending".
   showPage: (name: string) => `Show ${name}`,
   pages: {
-    [COMING_SOON_PAGES.upcoming]: 'Upcoming',
-    [COMING_SOON_PAGES.pending]: 'Pending',
-    [COMING_SOON_PAGES.added]: 'Requests Added',
-    [COMING_SOON_PAGES.everyone]: 'All requests',
-  } as const satisfies Record<ComingSoonPage, string>,
+    [REQUESTS_PAGES.discover]: 'Discover',
+    [REQUESTS_PAGES.pending]: 'Pending',
+    [REQUESTS_PAGES.added]: 'Requests Added',
+    [REQUESTS_PAGES.everyone]: 'All requests',
+  } as const satisfies Record<RequestsPage, string>,
+  // Each of Discover's shelves, under its heading.
   shelves: {
-    [UPCOMING_SHELVES.movies]: 'Upcoming movies',
-    [UPCOMING_SHELVES.shows]: 'Upcoming TV shows',
-    [UPCOMING_SHELVES.documentaries]: 'Upcoming documentaries',
-    [UPCOMING_SHELVES.anime]: 'Upcoming anime',
+    [UPCOMING_SHELVES.movies]: 'New and upcoming movies',
+    [UPCOMING_SHELVES.shows]: 'New and upcoming TV shows',
+    [UPCOMING_SHELVES.documentaries]: 'New and upcoming documentaries',
+    [UPCOMING_SHELVES.anime]: 'New and upcoming anime',
   } as const satisfies Record<UpcomingShelf, string>,
   kinds: {
     [ITEM_TYPES.movie]: 'Movie',
     [ITEM_TYPES.show]: 'TV show',
   } as const satisfies Record<MatchItemType, string>,
+  // What a title's own page says it is.
   upcomingKinds: {
     [UPCOMING_KINDS.movie]: 'Movie',
     [UPCOMING_KINDS.show]: 'TV show',
@@ -60,27 +64,39 @@ export const COMING_SOON_COPY = {
     [UPCOMING_KINDS.animeMovie]: 'Anime movie',
     [UPCOMING_KINDS.animeShow]: 'Anime show',
   } as const satisfies Record<UpcomingKind, string>,
+  // The search through every movie and show on TMDB that no library holds.
+  search: {
+    label: 'Search all movies and shows',
+    intro: 'Movies and TV shows no library holds, out already or still to come.',
+    reading: 'Searching all movies and shows',
+    failed: 'Could not search: ',
+    none: 'Nothing matches so far',
+  },
+  // The Pending and Added pages: the caller's requests, and the titles the downloaders hold already.
   requests: {
     reading: 'Reading your requests',
     failed: 'Could not read your requests: ',
     requestedOn: (day: string) => `Requested ${day}`,
     inLibrary: 'In the library',
     none: {
-      [COMING_SOON_PAGES.pending]: 'Nothing is on its way. Open a title in Upcoming to request it.',
-      [COMING_SOON_PAGES.added]:
+      [REQUESTS_PAGES.pending]: 'Nothing is on its way. Open a title in Discover to request it.',
+      [REQUESTS_PAGES.added]:
         'Nothing requested has arrived yet. Each title shows here once it has downloaded.',
     },
   },
+  // The All requests page: every account's requests, for the owner.
   everyone: {
     reading: 'Reading everyone’s requests',
     failed: 'Could not read everyone’s requests: ',
     none: 'Nothing has been requested yet.',
     thisServer: 'This server',
+    // Who a title is down to when its downloader took it on with nobody asking.
     downloaders: {
       [ITEM_TYPES.movie]: 'Radarr',
       [ITEM_TYPES.show]: 'Sonarr',
     } as const satisfies Record<MatchItemType, string>,
   },
+  // What each status says: a short label for a card, and a line under it on the title's page.
   statuses: {
     [SHOWN_STATUSES.searching]: {
       label: 'Searching',
@@ -107,14 +123,18 @@ export const COMING_SOON_COPY = {
       line: 'It has downloaded and is on its way into the library.',
     },
   } as const satisfies Record<ShownStatus, { label: string; line: string }>,
+  // A title's request: its button and the lines under it.
   request: {
     request: 'Request download',
     requesting: 'Requesting',
     requested: 'Requested',
+    // Who asked for a title, and the day they did; a title only its arr holds has no day.
     requestedByOn: ({ who, day }: RequestedByOnProps) => `Requested by ${who} on ${day}.`,
     requestedBy: (who: string) => `Requested by ${who}.`,
+    // Who asked, where the viewer may not know their email.
     you: 'you',
     someone: 'someone',
+    // What is left of the day's requests; whoever manages raven has no limit.
     left: ({ left, limit, isUnlimited }: RequestBudget) =>
       isUnlimited ? 'Unlimited requests' : `${left} of ${limit} requests left today`,
     spent: (limit: number) => `You have used all ${limit} of today's requests.`,

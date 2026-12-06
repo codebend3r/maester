@@ -1,5 +1,6 @@
 import {
   type CreditJob,
+  FILMOGRAPHY_DEPARTMENTS,
   type FilmographyCredit,
   type FilmographyDepartment,
   type FilmographyEntry,
@@ -21,23 +22,14 @@ const SELF_ROLE =
 // Talk and News, where everyone on screen is themselves.
 const SELF_GENRES = [10767, 10763] as const
 
-// The departments a filmography tabs its credits by, core's `isFilmographyDepartment` values.
-const DEPARTMENTS = {
-  acting: 'acting',
-  directing: 'directing',
-  writing: 'writing',
-  producing: 'producing',
-  crew: 'crew',
-} as const satisfies Record<FilmographyDepartment, FilmographyDepartment>
-
 // The department a filmography tabs a local credit under.
 const LOCAL_DEPARTMENTS = {
-  cast: DEPARTMENTS.acting,
-  guest: DEPARTMENTS.acting,
-  director: DEPARTMENTS.directing,
-  writer: DEPARTMENTS.writing,
-  creator: DEPARTMENTS.writing,
-  producer: DEPARTMENTS.producing,
+  cast: FILMOGRAPHY_DEPARTMENTS.acting,
+  guest: FILMOGRAPHY_DEPARTMENTS.acting,
+  director: FILMOGRAPHY_DEPARTMENTS.directing,
+  writer: FILMOGRAPHY_DEPARTMENTS.writing,
+  creator: FILMOGRAPHY_DEPARTMENTS.writing,
+  producer: FILMOGRAPHY_DEPARTMENTS.producing,
 } as const satisfies Record<CreditJob, FilmographyDepartment>
 
 type DepartmentOfProps = {
@@ -50,15 +42,15 @@ type DepartmentOfProps = {
  * one by the job, whatever department TMDB files it under.
  */
 export const departmentOf = ({ department, role }: DepartmentOfProps): FilmographyDepartment => {
-  if (department === TMDB_DEPARTMENTS.acting) return DEPARTMENTS.acting
-  if (role?.includes(TMDB_DEPARTMENTS.producer) ?? false) return DEPARTMENTS.producing
-  if (department === TMDB_DEPARTMENTS.directing) return DEPARTMENTS.directing
+  if (department === TMDB_DEPARTMENTS.acting) return FILMOGRAPHY_DEPARTMENTS.acting
+  if (role?.includes(TMDB_DEPARTMENTS.producer) ?? false) return FILMOGRAPHY_DEPARTMENTS.producing
+  if (department === TMDB_DEPARTMENTS.directing) return FILMOGRAPHY_DEPARTMENTS.directing
   const isWriting =
     department === TMDB_DEPARTMENTS.writing ||
     department === TMDB_DEPARTMENTS.creator ||
     role === TMDB_DEPARTMENTS.creator
-  if (isWriting) return DEPARTMENTS.writing
-  return DEPARTMENTS.crew
+  if (isWriting) return FILMOGRAPHY_DEPARTMENTS.writing
+  return FILMOGRAPHY_DEPARTMENTS.crew
 }
 
 type IsSelfAppearanceProps = {
@@ -78,7 +70,8 @@ const isIgnored = ({ department, role }: FilmographyRow): boolean =>
 const actingFirst = (credits: readonly FilmographyCredit[]): FilmographyCredit[] =>
   credits.toSorted(
     (a, b) =>
-      Number(b.department === DEPARTMENTS.acting) - Number(a.department === DEPARTMENTS.acting),
+      Number(b.department === FILMOGRAPHY_DEPARTMENTS.acting) -
+      Number(a.department === FILMOGRAPHY_DEPARTMENTS.acting),
   )
 
 type UnlistedOfProps = {
@@ -96,7 +89,7 @@ const unlistedOf = ({ listed, local }: UnlistedOfProps): FilmographyCredit[] =>
         role: credit.role,
         episodes: null,
         // raven's own credits carry no genres, so only the role can say.
-        isSelf: department === DEPARTMENTS.acting && SELF_ROLE.test(credit.role ?? ''),
+        isSelf: department === FILMOGRAPHY_DEPARTMENTS.acting && SELF_ROLE.test(credit.role ?? ''),
       }
     })
     .filter((credit) => !listed.some((known) => known.department === credit.department))

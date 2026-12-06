@@ -65,7 +65,7 @@ describe('MusicShell', () => {
     expect(namesOf(browse)).toEqual([
       'Continue watching',
       'Binge',
-      'Coming soon',
+      'Requests',
       'Favourites',
       'Music',
     ])
