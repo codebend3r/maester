@@ -3,6 +3,8 @@ import { PLAYBACK_MODES, describeMode } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import {
   END_KEY,
+  ESCAPE_KEY,
+  LANGUAGES,
   PLAYER_COPY,
   PLAYER_MENUS,
   closeMenu,
@@ -31,7 +33,8 @@ const BETWEEN_SKIPS_MS = 1_200
 // Long enough for a next that plays itself to have started.
 const HOLD_MS = 3_000
 
-const LANGUAGES = { english: 'English', spanish: 'Spanish', japanese: 'Japanese' } as const
+// What Playback info says of a film Chrome plays through the server's remux, in the panel's own words.
+const PLAYBACK_INFO = { engine: 'HTML video', remux: 'Remux' } as const
 
 test.describe("The player's buttons", () => {
   test('pauses and plays from the bar', async ({ page }) => {
@@ -143,6 +146,29 @@ test.describe("The player's buttons", () => {
 
     await menu.getByRole('radio', { name: copied }).check()
     await expect(menu.getByRole('radio', { name: copied })).toBeChecked()
+    await expectAdvancing({ page })
+  })
+
+  test('opens Playback info on how the film reaches the browser, and Escape puts it away', async ({
+    page,
+  }) => {
+    await playFilm({ page })
+    const menu = await openMenu({ page, menu: PLAYER_MENUS.playback })
+    await menu.getByRole('button', { name: PLAYER_COPY.playbackInfo, exact: true }).click()
+    const info = page.getByRole('dialog', { name: PLAYER_COPY.playbackInfo })
+    await expect(info).toBeVisible()
+    // The panel takes the menu's place.
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await expect(
+      info.getByRole('definition').filter({ hasText: PLAYBACK_INFO.engine }),
+    ).toBeVisible()
+    await expect(
+      info.getByRole('definition').filter({ hasText: PLAYBACK_INFO.remux }),
+    ).toBeVisible()
+    await expectAdvancing({ page })
+
+    await page.keyboard.press(ESCAPE_KEY)
+    await expect(info).toHaveCount(0)
     await expectAdvancing({ page })
   })
 })

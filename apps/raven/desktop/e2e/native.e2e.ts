@@ -7,7 +7,7 @@ import {
   PLAYER_SOURCE_KINDS,
 } from '@raven/core'
 import { type Clips, makeClips, makeTrackClip } from '@/e2e/clips'
-import { containerOf } from '@/e2e/fixtureServer'
+import { containerOf } from '@/e2e/fixtureFiles'
 import {
   closeApp,
   expectOffline,

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import {
   type Account,
+  ACCOUNT_RPC_PATH,
   AUTH_CONFIG_STATES,
   AUTH_COOKIE,
   AUTH_HEADERS,
@@ -11,6 +12,9 @@ import {
   AUTH_SCHEME,
   type AuthConfig,
   type AuthRefusal,
+  cleanDeviceCode,
+  DEVICE_SIGN_IN_ARGS,
+  DEVICE_SIGN_IN_RPCS,
   MEDIA_TICKET_PARAM,
   MEMBER_STATUSES,
   PAGE_ORIGIN,
@@ -69,6 +73,15 @@ export const AUTH_V1 = {
   token: `${AUTH_V1_PREFIX}token`,
   logout: `${AUTH_V1_PREFIX}logout`,
 } as const
+/**
+ * The two database functions a signed-in page calls to sign a TV in: which device shows a code,
+ * and the approval. They sit in the Supabase project, which the fixture's own origin stands in for.
+ */
+export const DEVICE_RPC_PATHS = {
+  request: `${ACCOUNT_RPC_PATH}${DEVICE_SIGN_IN_RPCS.request}`,
+  approve: `${ACCOUNT_RPC_PATH}${DEVICE_SIGN_IN_RPCS.approve}`,
+} as const
+const DEVICE_RPC_ROUTES: readonly string[] = Object.values(DEVICE_RPC_PATHS)
 export const GRANT_PARAM = 'grant_type'
 export const GRANTS = { password: 'password', refresh: 'refresh_token' } as const
 const AUTH_FIELDS = {
@@ -87,6 +100,9 @@ const SESSION_NAMES = {
   tokenType: 'bearer',
   algorithm: 'ES256',
 } as const
+
+// A TV waiting to be signed in: the code on its screen and the name it gave itself.
+export type WaitingDevice = { code: string; deviceName: string }
 
 // A title's account ticket: valid for that title alone, until `expiresAt` in epoch milliseconds.
 type AccountTicket = { mediaId: number; expiresAt: number }
@@ -200,6 +216,9 @@ export const createFixtureAuth = ({
   // Access token to the epoch milliseconds its JWT ends.
   let accessEnds: ReadonlyMap<string, number> = new Map()
   let accountTickets: ReadonlyMap<string, AccountTicket> = new Map()
+  // Code to the name of the device showing it, until it is approved; a code is good for one approval.
+  let waitingDevices: ReadonlyMap<string, string> = new Map()
+  let approvedCodes: readonly string[] = []
 
   // Whether a Bearer token is one this server signed in and that has not ended.
   const isLive = (token: string | null): token is string => {
@@ -333,6 +352,32 @@ export const createFixtureAuth = ({
     sendJson({ response, status: 200, body: { ticket, expiresAt } })
   }
 
+  type AnswerDeviceProps = {
+    request: IncomingMessage
+    response: ServerResponse
+    pathname: string
+    body: string | null
+  }
+
+  /**
+   * The device sign-in functions, as the database answers a signed-in account: the name of the
+   * device showing a code, null for a code no device waits on, and whether an approval took.
+   */
+  const answerDevice = ({ request, response, pathname, body }: AnswerDeviceProps) => {
+    if (!isLive(bearerOf(request))) return sendRefusal({ response, refusal: SIGNED_OUT })
+    const code = cleanDeviceCode(fieldOf({ body, name: DEVICE_SIGN_IN_ARGS.code }) ?? '')
+    const deviceName = code === null ? null : (waitingDevices.get(code) ?? null)
+    if (pathname === DEVICE_RPC_PATHS.request) {
+      return sendJson({ response, status: 200, body: deviceName })
+    }
+    if (code === null || deviceName === null) {
+      return sendJson({ response, status: 200, body: false })
+    }
+    waitingDevices = new Map([...waitingDevices].filter(([waiting]) => waiting !== code))
+    approvedCodes = [...approvedCodes, code]
+    return sendJson({ response, status: 200, body: true })
+  }
+
   // What the config route answers; null for a server too old to have the route.
   const authConfig = (): AuthConfig | null => {
     switch (accounts.kind) {
@@ -385,6 +430,16 @@ export const createFixtureAuth = ({
       sendEmpty({ response, status: 204 })
       return true
     }
+    if (DEVICE_RPC_ROUTES.includes(pathname)) {
+      allowCrossOrigin({ response, origin: PAGE_ORIGIN })
+      if (method === PREFLIGHT_METHOD) {
+        sendEmpty({ response, status: 204 })
+        return true
+      }
+      if (method !== SERVER_METHODS.post) return false
+      answerDevice({ request, response, pathname, body })
+      return true
+    }
     if (method === SERVER_METHODS.post && pathname === AUTH_V1.token) {
       answerToken({ response, query, body })
       return true
@@ -435,6 +490,10 @@ export const createFixtureAuth = ({
     answerAccounts,
     checkTicket,
     issuedTokens: () => issuedTokens,
+    showDeviceCode: ({ code, deviceName }: WaitingDevice) => {
+      waitingDevices = new Map([...waitingDevices, [code, deviceName]])
+    },
+    approvedDeviceCodes: () => approvedCodes,
     setStatus: (next: Account['status']) => {
       if (accounts.kind !== FIXTURE_ACCOUNT_KINDS.ready) {
         throw new Error('The fixture has no account whose status could change')

@@ -26,7 +26,12 @@ import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from 'bun:te
 import { useNavigate } from 'react-router-dom'
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { PLAY_TITLE_WAIT_MS, WATCH_COPY } from '@/desktop/DesktopWatch/DesktopWatch'
+import {
+  MAX_REOPENS,
+  PLAY_TITLE_WAIT_MS,
+  REOPEN_PROGRESS_S,
+  WATCH_COPY,
+} from '@/desktop/DesktopWatch/DesktopWatch'
 import { handled } from '@/lib/handled'
 import { CONNECTION_STATUSES } from '@/desktop/playerConnection'
 import { api } from '@/lib/api'
@@ -54,6 +59,9 @@ const SERVER_SOURCE: PlayerSource = {
   mediaId: MEDIA.id,
 }
 const FILE_SOURCE: PlayerSource = { kind: PLAYER_SOURCE_KINDS.file, fileId: FILE_ID }
+
+// Main's words for a server title whose stream ended short of its end.
+const STOPPED = 'Raven could not keep playing this video.'
 
 const DONE = { type: DESKTOP_REPLIES.done } as const satisfies DesktopReply
 
@@ -101,13 +109,41 @@ const refusedWith = (reason: (typeof TITLE_REFUSALS)[keyof typeof TITLE_REFUSALS
     message: 'Your access to raven is waiting for approval.',
   }) as const satisfies DesktopReply
 
-const nativeOf = (fake: ReturnType<typeof fakePlayer>) =>
+type FakePlayer = ReturnType<typeof fakePlayer>
+
+const nativeOf = (fake: FakePlayer) =>
   connectionsOf({ status: CONNECTION_STATUSES.native, player: fake.player })
 
-const loadsOf = (fake: ReturnType<typeof fakePlayer>) =>
+const loadsOf = (fake: FakePlayer) =>
   fake.send.mock.calls
     .map(([command]) => command)
     .filter((command) => command.type === PLAYER_COMMANDS.load)
+
+type PlayOnProps = { fake: FakePlayer; time: number }
+
+// The title plays on to `time`, without a pause to save it there.
+const playOn = ({ fake, time }: PlayOnProps) => {
+  fake.emit({ type: PLAYER_EVENTS.paused, paused: false })
+  fake.emit({ type: PLAYER_EVENTS.waiting, waiting: false })
+  fake.emit({ type: PLAYER_EVENTS.time, time })
+}
+
+type StopStreamProps = { fake: FakePlayer }
+
+// The title's stream stops short, as main says of one cut mid-play.
+const stopStream = ({ fake }: StopStreamProps) =>
+  fake.emit({ type: PLAYER_EVENTS.error, reason: PLAYER_ERROR_REASONS.decode, message: STOPPED })
+
+type LoadedProps = { fake: FakePlayer; loads: number }
+
+// Waits until the player has made `loads` loads, as each reopening of the title makes one.
+const loaded = async ({ fake, loads }: LoadedProps) => {
+  await waitFor(() => expect(loadsOf(fake)).toHaveLength(loads))
+  await settled()
+}
+
+// Where a title's stream stops, and how many loads the player has made once it is reopened.
+type StopAtProps = { time: number; loads: number }
 
 type NavigateToProps = { to: string }
 
@@ -524,6 +560,79 @@ describe('WatchPage inside Raven', () => {
     expect(sentOfType({ client, type: DESKTOP_REQUESTS.playTitle })).toHaveLength(2)
   })
 
+  it('asks main again for a title whose stream stopped, and carries on from where it stood', async () => {
+    const client = titleMain()
+    const fake = fakePlayer()
+    renderPlayers({ client, player: nativeOf(fake), route: WATCH })
+    await screen.findByRole('heading', { name: 'Busboys (2026)' })
+    await settled()
+    playOn({ fake, time: 700 })
+    fake.emit({ type: PLAYER_EVENTS.paused, paused: true })
+    playOn({ fake, time: 706 })
+    stopStream({ fake })
+    await waitFor(() => expect(loadsOf(fake)).toHaveLength(2))
+    expect(loadsOf(fake)[1]).toMatchObject({ source: SERVER_SOURCE, start: 706 })
+    expect(sentOfType({ client, type: DESKTOP_REQUESTS.playTitle })).toHaveLength(2)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says a title stopped once opening it again did not help', async () => {
+    const client = titleMain()
+    const fake = fakePlayer()
+    renderPlayers({ client, player: nativeOf(fake), route: WATCH })
+    await screen.findByRole('heading', { name: 'Busboys (2026)' })
+    await settled()
+    stopStream({ fake })
+    await loaded({ fake, loads: 2 })
+    stopStream({ fake })
+    await loaded({ fake, loads: 3 })
+    stopStream({ fake })
+    expect(await screen.findByText(STOPPED)).toBeInTheDocument()
+    await settled()
+    expect(loadsOf(fake)).toHaveLength(1 + MAX_REOPENS)
+    expect(sentOfType({ client, type: DESKTOP_REQUESTS.playTitle })).toHaveLength(1 + MAX_REOPENS)
+  })
+
+  it('counts its reopens afresh once the title has played on, forward or back', async () => {
+    const client = titleMain()
+    const fake = fakePlayer()
+    renderPlayers({ client, player: nativeOf(fake), route: WATCH })
+    await screen.findByRole('heading', { name: 'Busboys (2026)' })
+    await settled()
+    const stopAt = async ({ time, loads }: StopAtProps) => {
+      playOn({ fake, time })
+      fake.emit({ type: PLAYER_EVENTS.paused, paused: true })
+      stopStream({ fake })
+      await loaded({ fake, loads })
+    }
+    const start = MEDIA.position ?? 0
+    await stopAt({ time: start + 1, loads: 2 })
+    await stopAt({ time: start + 2, loads: 3 })
+    await stopAt({ time: start + 2 + REOPEN_PROGRESS_S, loads: 4 })
+    await stopAt({ time: start + 3 + REOPEN_PROGRESS_S, loads: 5 })
+    await stopAt({ time: start + 3, loads: 6 })
+    expect(screen.queryByText(STOPPED)).toBeNull()
+  })
+
+  it('leaves a download that stopped as it is, its file being on this computer', async () => {
+    const client = titleMain({
+      answer: ({ at, next }) => ({
+        type: DESKTOP_REPLIES.title,
+        source: FILE_SOURCE,
+        resumeAt: at,
+        next,
+      }),
+    })
+    const fake = fakePlayer()
+    renderPlayers({ client, player: nativeOf(fake), route: WATCH })
+    await screen.findByRole('heading', { name: 'Busboys (2026)' })
+    await settled()
+    stopStream({ fake })
+    expect(await screen.findByText(STOPPED)).toBeInTheDocument()
+    await settled()
+    expect(loadsOf(fake)).toHaveLength(1)
+  })
+
   it('keeps the title it plays when the page reads everything again', async () => {
     const client = titleMain()
     const fake = fakePlayer()
@@ -551,7 +660,7 @@ describe('WatchPage inside Raven', () => {
     await settled()
     fake.emit({
       type: PLAYER_EVENTS.error,
-      reason: PLAYER_ERROR_REASONS.decode,
+      reason: PLAYER_ERROR_REASONS.open,
       message: 'Raven could not play this video.',
     })
     expect(await screen.findByRole('button', { name: 'Copy file link' })).toBeInTheDocument()

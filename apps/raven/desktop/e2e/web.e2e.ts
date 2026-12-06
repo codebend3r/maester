@@ -1,8 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { AUTH_ROUTES, PAGE_ORIGIN, SERVER_METHODS } from '@raven/core'
 import { makeClips, makeTrackClip } from '@/e2e/clips'
-import { FIXTURE_MEDIA, FIXTURE_MOVIE_NAMES, FIXTURE_TITLES } from '@/e2e/fixtureLibrary'
-import { type FixtureServer, isTicketOnly, MEDIA_PATHS, startWebFixture } from '@/e2e/fixtureServer'
+import {
+  FIXTURE_LIBRARIES,
+  FIXTURE_MEDIA,
+  FIXTURE_MOVIE_NAMES,
+  FIXTURE_TITLES,
+} from '@/e2e/fixtureLibrary'
+import { isTicketOnly } from '@/e2e/fixtureRequests'
+import { type FixtureServer, MEDIA_PATHS, startWebFixture } from '@/e2e/fixtureServer'
 import {
   closeApp,
   freshUserData,
@@ -74,11 +80,11 @@ test.describe.serial('the raven web app in Raven', () => {
     await expect(
       page.getByRole('navigation', { name: 'Browse' }).getByRole('link', { name: 'Favourites' }),
     ).toBeVisible()
-    const movies = await shelfOnHome({ page, library: 'Fixture Movies' })
+    const movies = await shelfOnHome({ page, library: FIXTURE_LIBRARIES.movies })
     await expect(
       movies.getByRole('link', { name: FIXTURE_TITLES.first, exact: true }),
     ).toBeVisible()
-    const shows = await shelfOnHome({ page, library: 'Fixture Shows' })
+    const shows = await shelfOnHome({ page, library: FIXTURE_LIBRARIES.shows })
     await expect(shows.getByRole('link', { name: FIXTURE_TITLES.show, exact: true })).toBeVisible()
   })
 

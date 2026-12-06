@@ -1,0 +1,11 @@
+appId: tv.maester.raven
+name: On Favourites, with the film listed, open it, press its heart off, and go back to Favourites
+# The heart reads Favourite on and off, so what says it worked is the page it came from, which the
+# caller waits on.
+---
+- tapOn: Kestrel Point.*
+- extendedWaitUntil:
+    visible: Mark watched|Watched
+    timeout: 30000
+- tapOn: Favourite
+- runFlow: back.yaml

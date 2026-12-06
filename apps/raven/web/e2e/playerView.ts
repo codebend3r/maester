@@ -31,6 +31,18 @@ type PlayerMenu = (typeof PLAYER_MENUS)[keyof typeof PLAYER_MENUS]
 // The player's key that seeks to the end, which is how a test reaches a video's last frame.
 export const END_KEY = 'End'
 
+// The player's own key for play and pause, which works wherever the focus is.
+export const PLAY_PAUSE_KEY = 'k'
+
+// The key that closes what is open over the picture.
+export const ESCAPE_KEY = 'Escape'
+
+// Long enough into the film that the server has saved a spot to resume from.
+const SAVED_SPOT_SECONDS = 12
+
+// The fixture's track languages, as the menus name them.
+export const LANGUAGES = { english: 'English', spanish: 'Spanish', japanese: 'Japanese' } as const
+
 // An episode of the fixture's series as the player names it: "Lantern Bay · S01E02 · High Water".
 type EpisodeNumber = 1 | 2
 
@@ -38,6 +50,10 @@ export const episodeLabel = (number: EpisodeNumber): string =>
   `${show.title} · S01E0${number} · ${show.episodes[number - 1]}`
 
 type PageProps = { page: Page }
+
+type ExpectPlayingProps = PageProps & { title: string }
+
+const WATCH_ID = /\/watch\/(\d+)/u
 
 const videoOf = ({ page }: PageProps): Locator => page.locator('video')
 
@@ -69,7 +85,7 @@ export const expectAdvancing = async ({ page }: PageProps) => {
 }
 
 // Waits for the video to play, and puts away the keyboard tip a first video raises over the menus.
-const settle = async ({ page }: PageProps) => {
+export const settle = async ({ page }: PageProps) => {
   await expect.poll(() => timeOf({ page }), { timeout: 30_000 }).toBeGreaterThan(0)
   const gotIt = page.getByRole('button', { name: PLAYER_COPY.gotIt, exact: true })
   if (await gotIt.isVisible()) await gotIt.click()
@@ -80,6 +96,32 @@ export const playFilm = async ({ page }: PageProps) => {
   await openFromShelf({ page, library: movie.library, title: movie.title })
   await page.getByRole('link', { name: COMMON_COPY.play, exact: true }).click()
   await settle({ page })
+}
+
+// Pauses with the player's own key, and waits for the picture to stop.
+export const pauseByKey = async ({ page }: PageProps) => {
+  await page.keyboard.press(PLAY_PAUSE_KEY)
+  await expect.poll(() => isPaused({ page })).toBe(true)
+}
+
+// Plays the fixture's film long enough for the server to save a spot for it, then pauses it.
+export const playFilmPartWay = async ({ page }: PageProps) => {
+  await playFilm({ page })
+  await expect.poll(() => timeOf({ page }), { timeout: 30_000 }).toBeGreaterThan(SAVED_SPOT_SECONDS)
+  await pauseByKey({ page })
+}
+
+/**
+ * The player is up on `title`: its address is a video's, its heading starts with the title (a
+ * film's goes on to its year), and its picture plays.
+ */
+export const expectPlaying = async ({ page, title }: ExpectPlayingProps) => {
+  await expect(page).toHaveURL(WATCH_ID)
+  await wake({ page })
+  await expect(
+    page.getByRole('heading', { level: 1, name: new RegExp(`^${title}`, 'u') }),
+  ).toBeVisible()
+  await expectAdvancing({ page })
 }
 
 type PlayEpisodeProps = PageProps & { number: EpisodeNumber }
@@ -116,8 +158,6 @@ export const closeMenu = async ({ page }: PageProps) => {
   await page.getByRole('button', { name: PLAYER_COPY.closeMenu, exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
-
-const WATCH_ID = /\/watch\/(\d+)/u
 
 // Notes every video a page plays, by the id its address names, so a test can clear what it left.
 const trackPlayed = ({ page }: PageProps): Set<number> => {

@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/identity'
 import { E2E_CONFIG } from '@e2e/e2eConfig'
 
 type VegaProps = { args: readonly string[] }
@@ -32,8 +33,23 @@ export const installApp = async (): Promise<void> => {
   await vega({ args: ['run-app', E2E_CONFIG.vpkg] })
 }
 
+/**
+ * Stops the app a run before this one left open, so a video it was still playing saves no spot
+ * after this run has cleared them. A device that never held the app has nothing to stop.
+ */
+export const stopApp = async (): Promise<void> => {
+  await vega({ args: ['device', 'terminate-app', '-a', APP_NAME] }).catch(() => undefined)
+}
+
 // The remote's buttons a flow presses, in the names `inputd-cli` takes.
-export const REMOTE_KEYS = { down: 'KEY_DOWN' } as const
+export const REMOTE_KEYS = {
+  down: 'KEY_DOWN',
+  left: 'KEY_LEFT',
+  right: 'KEY_RIGHT',
+  select: 'KEY_ENTER',
+  back: 'KEY_BACK',
+  playPause: 'KEY_PLAYPAUSE',
+} as const
 
 type RemoteKey = (typeof REMOTE_KEYS)[keyof typeof REMOTE_KEYS]
 

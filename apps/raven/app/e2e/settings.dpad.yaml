@@ -1,0 +1,73 @@
+appId: tv.maester.raven
+name: On a TV Settings opens each of its tabs as the remote moves along them, and a setting changed there is kept across a relaunch
+tags:
+  - dpad
+---
+- runFlow: signIn.yaml
+- runFlow: steps/healHome.dpad.yaml
+# Settings opens on Playback, and the remote landing on a tab chooses it, so Right along the
+# band opens each in turn: this device's own first, then the server's Requests. The fixture has
+# no accounts, so Servers asks for a sign-in and there is no Admin or Users.
+- runFlow: steps/openSettings.dpad.yaml
+- assertVisible: Prefer direct play
+- assertVisible: Allow transcoding
+- runFlow:
+    file: steps/settingsTab.dpad.yaml
+    env:
+      TAB: Subtitles
+      TIMES: 2
+- assertVisible: 'Size: .*'
+- assertVisible: 'Colour: .*'
+- runFlow:
+    file: steps/settingsTab.dpad.yaml
+    env:
+      TAB: Servers
+      TIMES: 2
+- assertVisible: Sign in to keep more servers on your account\.
+- runFlow:
+    file: steps/settingsTab.dpad.yaml
+    env:
+      TAB: Account
+      TIMES: 2
+- assertVisible: Sign out
+- runFlow:
+    file: steps/settingsTab.dpad.yaml
+    env:
+      TAB: This app
+      TIMES: 2
+- assertVisible: 'Theme: .*'
+- runFlow:
+    file: steps/settingsTab.dpad.yaml
+    env:
+      TAB: Advanced
+      TIMES: 2
+- assertVisible: "Hide the player's controls after: 5 seconds"
+- runFlow:
+    file: steps/settingsTab.dpad.yaml
+    env:
+      TAB: Requests.*
+      TIMES: 2
+- extendedWaitUntil:
+    visible: Your requests
+    timeout: 30000
+# How long the player's controls linger is this device's to keep: set to ten seconds, it reads
+# ten seconds again once the app has been closed and opened.
+- runFlow:
+    file: steps/controlsLinger.dpad.yaml
+    env:
+      SECONDS: 10
+- runFlow: steps/reopen.dpad.yaml
+- runFlow: steps/openSettings.dpad.yaml
+- runFlow:
+    file: steps/settingsTab.dpad.yaml
+    env:
+      TAB: Advanced
+      TIMES: 8
+- assertVisible: "Hide the player's controls after: 10 seconds"
+# Back from Settings lands on the side menu's row that opened it.
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: Settings
+      focused: true
+    timeout: 30000

@@ -7,6 +7,7 @@ import {
   mediaLabel,
   PLAYER_ERROR_REASONS,
   PLAYER_SOURCE_KINDS,
+  type PlayerErrorReason,
   type PlayerSource,
   readWatchQuery,
   watchPathFor,
@@ -55,10 +56,51 @@ const TOO_SLOW = {
 type Held = { source: PlayerSource; resumeAt: number; load: number }
 
 /**
- * A title that lost its access mid-play: where the player stood, and the answer from main its
- * next load must outlast.
+ * A title that lost its access or its stream mid-play: where the player stood, and the answer
+ * from main its next load must outlast.
  */
 type Relock = { at: number; after: number }
+
+/**
+ * A server title whose stream stopped short (the server restarted, a proxy cut it, a transcode's
+ * segment came too late) is asked of main again and carries on from where it stood, as the
+ * browser's player and the device app do. It is asked `MAX_REOPENS` times in a row; a title that
+ * played `REOPEN_PROGRESS_S` on since the last one starts the count over, so a long film outlives
+ * any number of cuts while one that cannot play says so after a few tries.
+ */
+export const MAX_REOPENS = 2
+export const REOPEN_PROGRESS_S = 30
+
+// The failures opening the title again may mend: the stream stopped, or the server went quiet.
+const STREAM_FAILURES: ReadonlySet<PlayerErrorReason> = new Set([
+  PLAYER_ERROR_REASONS.decode,
+  PLAYER_ERROR_REASONS.network,
+])
+
+// How often the title was reopened in a row, and where it stood at the last one.
+type Reopens = { count: number; at: number }
+
+type ReopensAfterProps = {
+  reason: PlayerErrorReason
+  // A download has no reopens: its file is on this computer, so opening it again mends nothing.
+  isDownload: boolean
+  reopens: Reopens
+  // Where the player stood when the stream stopped.
+  stood: number
+}
+
+// The reopens once a stopped stream is opened again, or null when it is not to be.
+const reopensAfter = ({
+  reason,
+  isDownload,
+  reopens,
+  stood,
+}: ReopensAfterProps): Reopens | null => {
+  if (isDownload || !STREAM_FAILURES.has(reason)) return null
+  const hasPlayedOn = Math.abs(stood - reopens.at) >= REOPEN_PROGRESS_S
+  const tried = hasPlayedOn ? 0 : reopens.count
+  return tried >= MAX_REOPENS ? null : { count: tried + 1, at: stood }
+}
 
 // Main's answer to `playTitle`, numbered, so a newer answer is told from the one it replaces.
 type Answer = { reply: DesktopReply; count: number }
@@ -190,7 +232,7 @@ type WatchTitleProps = {
  * Mac, reporting its spot to main, which sends it on under the account that opened it; anything
  * else plays from the server, reporting through the page's own services as the browser does.
  * A locked library asks for the PIN, then main again, and so does one locked again mid-play,
- * which carries on from where the player stood.
+ * which carries on from where the player stood, as does a title whose stream stopped short.
  */
 const WatchTitle = ({
   services,
@@ -270,14 +312,26 @@ const WatchTitle = ({
     [client, fileId],
   )
 
+  const reopens = useRef<Reopens>({ count: 0, at })
+  // A relock always asks main again; a stopped stream only while it has reopens left.
   const onEngineError = useCallback<NonNullable<PlayerServices['onEngineError']>>(
     ({ reason }) => {
-      if (reason !== PLAYER_ERROR_REASONS.locked) return
-      setRelock({ at: lastSaved.current, after: count })
+      const stood = lastSaved.current
+      if (reason !== PLAYER_ERROR_REASONS.locked) {
+        const reopened = reopensAfter({
+          reason,
+          isDownload: fileId !== null,
+          reopens: reopens.current,
+          stood,
+        })
+        if (reopened === null) return
+        reopens.current = reopened
+      }
+      setRelock({ at: stood, after: count })
       setHeld(null)
       handled(refetch())
     },
-    [count, refetch],
+    [fileId, count, refetch],
   )
 
   const { progress } = services

@@ -3,6 +3,13 @@ name: Open the fixture server on a clean install
 # The build names the fixture through EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN, so this accountless test
 # goes straight to Home on it: the app never asks for a PIN.
 ---
+# A flow that failed in the player leaves the iPhone simulator on its side, where the player
+# turned it (steps/playAndPause.touch.yaml), so every flow starts by standing it upright.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - setOrientation: PORTRAIT
 - launchApp:
     clearState: true
     clearKeychain: true
@@ -13,6 +20,22 @@ name: Open the fixture server on a clean install
 # with its name, which no shelf card writes) says Home is drawn too, and healHome takes it off.
 # On an Android phone the hero fills the screen and the shelves start below it, so its overline
 # ("Featured in Films", drawn in capitals there) says Home is drawn; each flow scrolls from it.
+# On an iPhone the hero is read out as one button ("Details for Kestrel Point") that takes its
+# overline in, and a Continue watching shelf pushes Films below the screen, so the hero's own
+# label says Home is drawn there.
 - extendedWaitUntil:
-    visible: 'Films|FEATURED IN .*|Featured in .*|S\d\dE\d\d · .*'
+    visible: 'Films|FEATURED IN .*|Featured in .*|Details for .*|S\d\dE\d\d · .*'
     timeout: 60000
+# An iPhone's pages hang off a tab bar, whose last tab is More, and an iPad's off a sidebar. The
+# player's buttons stand in different places on the two, and a step that presses one by where it
+# stands (steps/playAndPause.touch.yaml) reads which this is from here.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - evalScript: ${output.isPhone = false}
+      - runFlow:
+          when:
+            visible: More
+          commands:
+            - evalScript: ${output.isPhone = true}

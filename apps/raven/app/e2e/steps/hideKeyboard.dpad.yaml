@@ -1,0 +1,14 @@
+appId: tv.maester.raven
+name: Put the TV's keyboard away, if it is up
+# A text field that takes the focus can raise the TV's own keyboard, and the remote then moves
+# among its keys, not the page's. Back puts the keyboard away and leaves the focus on the field.
+# The keyboard is known by its symbols key, which no page of raven's names.
+---
+- runFlow:
+    when:
+      visible: Symbol keyboard
+    commands:
+      - pressKey: Back
+      - extendedWaitUntil:
+          notVisible: Symbol keyboard
+          timeout: 10000

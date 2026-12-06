@@ -1,0 +1,35 @@
+appId: tv.maester.raven
+name: A music library opens from its Home shelf on its albums, and an album on its tracks
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+# Each library shelf's title has a way into the library beside it, named for the library, and
+# on an iPhone the hero pushes the shelves down the screen.
+# The iPhone's tab bar covers the foot of the page, and iOS still reports what scrolls under it as
+# on screen, so a scroll brings its target to the middle, clear of the bar, before the tap.
+- scrollUntilVisible:
+    element: See all in Music
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- tapOn: See all in Music
+# A music library opens on its albums, each a card.
+- extendedWaitUntil:
+    visible: Morning Chorus.*
+    timeout: 30000
+# The album's card opens its page, which lists the fixture's three tracks in order. A press that
+# lands while the grid is still drawing opens nothing, so one that opened nothing is made again.
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: Morning Chorus.*
+      - extendedWaitUntil:
+          visible: '1. First Light'
+          timeout: 30000
+- assertVisible: '2. Dawn Song'
+- assertVisible: '3. Open Sky'
+# The album's artist stands under its name, alone or in a longer line.
+- assertVisible: .*The Fixture Birds.*
+# Nothing was played, so no strip stands over the foot of the page for the flows after this one.
+- assertNotVisible: Open Now Playing

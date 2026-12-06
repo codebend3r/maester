@@ -24,13 +24,10 @@ tags:
       text: Lantern Bay.*
       focused: true
     timeout: 30000
-- pressKey: Back
-- extendedWaitUntil:
-    visible:
-      text: Series
-      focused: true
-    timeout: 30000
-- pressKey: Back
+- runFlow:
+    file: steps/leaveLibrary.dpad.yaml
+    env:
+      LIBRARY: Series
 # The Binge card stands over the hero now and pushes the shelves below the screen, so Home is
 # known by the card, the one on Home that writes its episode as S01E01 with its name.
 - extendedWaitUntil:
@@ -49,16 +46,7 @@ tags:
     focused: true
 # The Binge card plays the show's next episode straight away. Paused and skipped ten seconds on,
 # the episode has a spot to save, and Back from the player lands on the card again.
-- pressKey: Remote Dpad Center
-- extendedWaitUntil:
-    visible: Show the controls
-    timeout: 60000
-- pressKey: Remote Media Play Pause
-- extendedWaitUntil:
-    visible:
-      text: Position, .*
-      focused: true
-    timeout: 10000
+- runFlow: steps/playAndPause.dpad.yaml
 - pressKey: Remote Dpad Right
 - runFlow: steps/leavePlayer.dpad.yaml
 - extendedWaitUntil:
@@ -91,13 +79,10 @@ tags:
 # Back through Libraries to Home, and the show is taken off the binge list on its page again.
 # Opened afresh, Home gives its opening focus to the hero's Play, as it does with no show binged,
 # and nothing is in progress, so the flows after this one find Home as the fixture had it.
-- pressKey: Back
-- extendedWaitUntil:
-    visible:
-      text: Series
-      focused: true
-    timeout: 30000
-- pressKey: Back
+- runFlow:
+    file: steps/leaveLibrary.dpad.yaml
+    env:
+      LIBRARY: Series
 - runFlow:
     file: steps/openShow.dpad.yaml
     env:

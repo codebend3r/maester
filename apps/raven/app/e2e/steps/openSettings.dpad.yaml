@@ -1,0 +1,15 @@
+appId: tv.maester.raven
+name: From Home, open Settings through the side menu, onto its first tab
+# Settings opens with the remote on the chosen tab, Playback, and Back from it lands on the side
+# menu's Settings row.
+---
+- runFlow:
+    file: menuRow.dpad.yaml
+    env:
+      ROW: Settings
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Playback
+      focused: true
+    timeout: 30000

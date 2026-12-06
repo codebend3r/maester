@@ -1,0 +1,14 @@
+appId: tv.maester.raven
+name: On Downloads, delete Kestrel Point's download and see the page empty
+---
+# The row's bin only asks: the system's alert names the film over Keep and Delete download.
+# Android can draw an alert's buttons in capitals.
+- tapOn: Delete Kestrel Point
+- extendedWaitUntil:
+    visible: Delete download|DELETE DOWNLOAD
+    timeout: 10000
+- tapOn: Delete download|DELETE DOWNLOAD
+- extendedWaitUntil:
+    visible: Nothing downloaded yet\. Download a movie, a show or an album from its page\.
+    timeout: 30000
+- assertNotVisible: Play Kestrel Point

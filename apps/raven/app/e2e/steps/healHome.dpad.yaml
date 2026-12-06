@@ -41,13 +41,10 @@ name: Leave Home as the fixture had it, nothing in progress and no show on Binge
             - extendedWaitUntil:
                 visible: Show In progress
                 timeout: 30000
-      - pressKey: Back
-      - extendedWaitUntil:
-          visible:
-            text: Series
-            focused: true
-          timeout: 30000
-      - pressKey: Back
+      - runFlow:
+          file: leaveLibrary.dpad.yaml
+          env:
+            LIBRARY: Series
       - runFlow:
           file: openShow.dpad.yaml
           env:
@@ -67,43 +64,56 @@ name: Leave Home as the fixture had it, nothing in progress and no show on Binge
       text: Play .*
       focused: true
     timeout: 30000
-- runFlow:
-    when:
-      visible:
-        id: in-progress
+# A flow that played one episode after another (nextEpisode) and stopped part way leaves two
+# spots, and Home shows the next once the first is cleared, so the heal is made twice; the second
+# pass finds nothing in progress and does nothing.
+- repeat:
+    times: 2
     commands:
-      - repeat:
-          while:
-            notVisible:
-              text: Kestrel Point|Lantern Bay, .*
-              focused: true
-          times: 3
+      - runFlow:
+          when:
+            visible:
+              id: in-progress
           commands:
-            - pressKey: Remote Dpad Down
-      - assertVisible:
-          text: Kestrel Point|Lantern Bay, .*
-          focused: true
-      - runFlow:
-          when:
-            visible:
-              text: Kestrel Point
-              focused: true
-          file: clearSpot.dpad.yaml
-          env:
-            ROW: first
-      - runFlow:
-          when:
-            visible:
-              text: Lantern Bay, .*
-              focused: true
-          file: clearSpot.dpad.yaml
-          env:
-            ROW: second
-      - runFlow: ../signIn.yaml
-      - extendedWaitUntil:
-          visible:
-            text: Play .*
-            focused: true
-          timeout: 30000
-      - assertNotVisible:
-          id: in-progress
+            - repeat:
+                while:
+                  notVisible:
+                    text: Kestrel Point|Lantern Bay, .*
+                    focused: true
+                times: 3
+                commands:
+                  - pressKey: Remote Dpad Down
+            - assertVisible:
+                text: Kestrel Point|Lantern Bay, .*
+                focused: true
+            - runFlow:
+                when:
+                  visible:
+                    text: Kestrel Point
+                    focused: true
+                file: clearSpot.dpad.yaml
+                env:
+                  ROW: first
+            - runFlow:
+                when:
+                  visible:
+                    text: Lantern Bay, .*Low Tide
+                    focused: true
+                file: clearSpot.dpad.yaml
+                env:
+                  ROW: second
+            # The second episode has no Next, so its marks may stand in either row of its page.
+            - runFlow:
+                when:
+                  visible:
+                    text: Lantern Bay, .*High Water
+                    focused: true
+                file: clearEpisode.dpad.yaml
+            - runFlow: ../signIn.yaml
+            - extendedWaitUntil:
+                visible:
+                  text: Play .*
+                  focused: true
+                timeout: 30000
+- assertNotVisible:
+    id: in-progress

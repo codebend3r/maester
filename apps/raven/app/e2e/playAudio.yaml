@@ -1,0 +1,40 @@
+appId: tv.maester.raven
+name: In the player the audio picker changes to the film's other track and back
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+- runFlow: steps/openFilmUnstarted.touch.yaml
+- runFlow:
+    file: steps/playAndPause.touch.yaml
+    env:
+      PLAY: Play
+# The fixture's film holds two audio tracks, English and a Japanese commentary, so the player
+# draws the audio picker: a glass icon said with its choice ("Audio: English · AAC · Stereo").
+# It opens the system's sheet on an iPhone or iPad and raven's own on Android, each option a
+# track by its language, title, codec and channels. A press that lands while the sheet is still
+# rising opens nothing, so a press that opened nothing is made once more.
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: 'Audio: .*'
+      - extendedWaitUntil:
+          visible: Japanese.*
+          timeout: 10000
+- tapOn: Japanese.*
+# The film plays through the server's remux, which opens again with the track picked.
+- extendedWaitUntil:
+    visible: 'Audio: Japanese.*'
+    timeout: 30000
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: 'Audio: Japanese.*'
+      - extendedWaitUntil:
+          visible: English.*
+          timeout: 10000
+- tapOn: English.*
+- extendedWaitUntil:
+    visible: 'Audio: English.*'
+    timeout: 30000
+- runFlow: steps/leaveUnstarted.touch.yaml

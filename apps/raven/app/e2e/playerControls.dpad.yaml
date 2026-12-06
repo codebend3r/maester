@@ -1,0 +1,168 @@
+appId: tv.maester.raven
+name: The TV player's controls skip back, go back to the start, turn the subtitles on and off, and change the audio track
+tags:
+  - dpad
+---
+- runFlow: signIn.yaml
+- runFlow: steps/healHome.dpad.yaml
+# The controls fade a few seconds after the last press, so they are given their longest linger
+# first: every press below is followed by a check before the next.
+- runFlow: steps/slowControls.dpad.yaml
+- runFlow: steps/heroToFilm.dpad.yaml
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Play
+      focused: true
+    timeout: 30000
+# Played, then paused, the controls come back with the remote on the line, some seconds in.
+- runFlow: steps/playAndPause.dpad.yaml
+# Down from the line lands on the first button under it, back to the start, and Right is skip
+# back, which takes ten seconds off the spot the line reads out, or stops at the start.
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible:
+      text: Back to the start
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: Back 10 seconds
+      focused: true
+    timeout: 10000
+- copyTextFrom:
+    text: Position, .*
+- evalScript: ${output.back = ((said) => { const spot = said.match(/(\d+):(\d\d) of/); if (spot === null) { throw new Error("The line read out " + said + ", not a spot of a length"); } const seconds = Math.max(0, Number(spot[1]) * 60 + Number(spot[2]) - 10); return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'); })(maestro.copiedText)}
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: Position, ${output.back} of .*
+    timeout: 10000
+# Back to the start, the button before it, puts the line at nothing played.
+- pressKey: Remote Dpad Left
+- extendedWaitUntil:
+    visible:
+      text: Back to the start
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: Position, 0:00 of .*
+    timeout: 10000
+# Right along the buttons, past skip back, Play and skip forward, are the pickers: Audio, then
+# Subtitles, each said with its choice. The film has an English subtitle track, off at first.
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: Back 10 seconds
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: Play
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: Forward 10 seconds
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: 'Audio: English.*'
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: 'Subtitles: Off'
+      focused: true
+    timeout: 10000
+# The picker's list opens over the video with the remote on the choice made now, and holds the
+# controls up while it is open. English, under Off, turns the subtitles on.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: 'Off'
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible:
+      text: English
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: 'Subtitles: English'
+      focused: true
+    timeout: 10000
+# Off, above English, turns them off again.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: English
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Up
+- extendedWaitUntil:
+    visible:
+      text: 'Off'
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: 'Subtitles: Off'
+      focused: true
+    timeout: 10000
+# Audio, the picker before it, lists the film's two tracks, English and a Japanese commentary.
+- pressKey: Remote Dpad Left
+- extendedWaitUntil:
+    visible:
+      text: 'Audio: English.*'
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: English.*
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible:
+      text: Japanese.*
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: 'Audio: Japanese.*'
+      focused: true
+    timeout: 30000
+# Back, twice with the controls up, leaves the player for the film's page. It was played, so a
+# mark and its undoing leave it never started, as the fixture had it, whatever spot was saved.
+- runFlow: steps/leavePlayer.dpad.yaml
+- extendedWaitUntil:
+    visible:
+      text: Play|Resume from .*
+      focused: true
+    timeout: 30000
+- runFlow:
+    file: steps/markAndUndo.dpad.yaml
+    env:
+      ROW: first
+- extendedWaitUntil:
+    notVisible:
+      id: in-progress
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: Kestrel Point
+      focused: true
+    timeout: 30000

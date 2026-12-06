@@ -106,6 +106,12 @@ export const control = async ({ page, name }: ControlProps) => {
   return page.getByRole('button', { name, exact: true })
 }
 
+// Back to the page the player was opened from, with mpv stopped.
+export const leavePlayer = async ({ page }: PageProps) => {
+  await (await control({ page, name: PLAYER_COPY.back })).click()
+  await expect(page.locator('html')).not.toHaveAttribute(SURFACE.attribute, SURFACE.native)
+}
+
 type OpenMenuProps = PageProps & { menu: PlayerMenu }
 
 // Opens one of the bar's menus by its pill, and answers the menu.

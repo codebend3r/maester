@@ -122,7 +122,7 @@ jobs:
     needs: select
     if: needs.select.outputs.app_selected == 'true'
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       # The run that holds the build and the commit it is named for.
       BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
@@ -338,9 +338,10 @@ jobs:
         run: xcrun simctl spawn "$APP_SIMULATOR" log show --last 30m --style compact --predicate "process == \"$(basename "$APP_BUNDLE" .app)\"" > "$RUNNER_TEMP/simulator.log" || true
 
       # Maestro's screenshots and logs or the XCUITest's, the simulator's log and the fixture
-      # server's, only when a step failed.
+      # server's, only when a step failed or the job ran out of time, which GitHub counts as
+      # cancelled, not failed.
       - name: 📤 End to end logs
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v7
         with:
           name: ${{ env.APP_LOGS }}-${{ github.sha }}
@@ -378,7 +379,7 @@ jobs:
     needs: select
     if: needs.select.outputs.app_selected == 'true'
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       BUILD_RUN_ID: ${{ needs.select.outputs.app_run }}
       BUILD_MISSING: ${{ needs.select.outputs.app_build }}

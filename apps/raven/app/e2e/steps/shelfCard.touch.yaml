@@ -3,7 +3,8 @@ name: Scroll Home to ${TITLE}'s card on the ${SHELF} shelf
 ---
 # The hero above the shelves rotates through the titles, so a title's name alone may be the
 # hero's slide; its card is the one below its shelf's title. On a phone the hero fills most of
-# the screen, so Home scrolls down to the card.
+# the screen, so Home scrolls down to the card. An iPhone reads a card out with its marks
+# ("Kestrel Point, Watched"), so the name is matched with whatever follows its comma.
 # On Android the shelf's title comes to the middle, its first cards on screen under it: a scroll
 # straight to the card moves past the title, and centering the card would push the title off the
 # top, where the card is no longer told apart beneath it.
@@ -16,6 +17,15 @@ name: Scroll Home to ${TITLE}'s card on the ${SHELF} shelf
           direction: DOWN
           centerElement: true
           timeout: 30000
+      # A shelf above this one (Continue watching, once anything is in progress) can leave the
+      # title on screen below the middle, its card's name under the tab bar, where no scroll is
+      # made for it. One more, only then, brings the name up with the title still over it.
+      - scrollUntilVisible:
+          element:
+            text: ${TITLE}(, .*)?
+            below: ${SHELF}
+          direction: DOWN
+          timeout: 30000
 # The iPhone's tab bar covers the foot of the page, and iOS still reports what scrolls under it as
 # on screen, so a scroll brings its target to the middle, clear of the bar, before the tap.
 - runFlow:
@@ -24,7 +34,7 @@ name: Scroll Home to ${TITLE}'s card on the ${SHELF} shelf
     commands:
       - scrollUntilVisible:
           element:
-            text: ${TITLE}
+            text: ${TITLE}(, .*)?
             below: ${SHELF}
           direction: DOWN
           centerElement: true

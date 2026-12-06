@@ -1,0 +1,11 @@
+appId: tv.maester.raven
+name: Open Kestrel Point's page from Home, as one never started
+# A film a flow before this one left part way or watched starts from Play again: a mark and its
+# undoing clear its spot and its mark.
+---
+- runFlow: openFilm.touch.yaml
+- runFlow:
+    file: clearSpot.touch.yaml
+    env:
+      MARK: Mark watched
+      MARKED: Watched

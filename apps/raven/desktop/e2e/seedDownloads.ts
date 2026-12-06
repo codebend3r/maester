@@ -12,7 +12,7 @@ import {
   type Track,
 } from '@raven/core'
 import { CLIP_SECONDS } from '@/e2e/clips'
-import { containerOf } from '@/e2e/fixtureServer'
+import { containerOf } from '@/e2e/fixtureFiles'
 import { NO_SERVER } from '@/e2e/harness'
 import { CONFIG_FILE, DEFAULT_UPDATE_SETTINGS, type DesktopConfig } from '@/main/desktopConfig'
 import {

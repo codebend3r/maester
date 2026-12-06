@@ -1,0 +1,22 @@
+appId: tv.maester.raven
+name: Open ${PAGE} from the phone's tab bar or the iPad's side menu
+# An iPhone and an Android phone move by the tab bar along the foot, which holds Home, Libraries,
+# Favourites, Continue watching and More; an iPad has no bar and moves by the side menu its
+# header's menu button opens. The bar's More tab says which this is. PAGE is the page's name as
+# both say it. The caller opens it from a page that does not write PAGE itself (Home writes
+# Continue watching over its shelf), and waits for what the page shows.
+---
+- runFlow:
+    when:
+      visible: More
+    commands:
+      - tapOn: ${PAGE}
+- runFlow:
+    when:
+      notVisible: More
+    commands:
+      - tapOn: Open menu
+      - extendedWaitUntil:
+          visible: ${PAGE}
+          timeout: 10000
+      - tapOn: ${PAGE}

@@ -1,0 +1,13 @@
+appId: tv.maester.raven
+name: Close the app and open it again, keeping what it stored, onto Home
+# Unlike signIn, nothing is cleared, so what the device keeps (a setting, a sort) is read back.
+# With nothing in progress and no show binged, Home gives its opening focus to the hero's Play.
+---
+- launchApp:
+    stopApp: true
+- runFlow: systemDialogs.yaml
+- extendedWaitUntil:
+    visible:
+      text: Play .*
+      focused: true
+    timeout: 60000

@@ -1,0 +1,37 @@
+appId: tv.maester.raven
+name: Home shelves every library under the thumb, each with its newest title and the way into it
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+# Home's header holds the search through every library, above the hero.
+- assertVisible: Search every library
+# With no pins Home shelves every library in the server's order: Films, Music, then Series. On a
+# phone the hero fills most of the screen, so Home scrolls down to each shelf's card in turn.
+- runFlow:
+    file: steps/shelfCard.touch.yaml
+    env:
+      TITLE: Kestrel Point
+      SHELF: Films
+- assertVisible:
+    text: Kestrel Point(, .*)?
+    below: Films
+- assertVisible: See all in Films
+- runFlow:
+    file: steps/shelfCard.touch.yaml
+    env:
+      TITLE: Morning Chorus
+      SHELF: Music
+- assertVisible:
+    text: Morning Chorus
+    below: Music
+- assertVisible: See all in Music
+- runFlow:
+    file: steps/shelfCard.touch.yaml
+    env:
+      TITLE: Lantern Bay
+      SHELF: Series
+- assertVisible:
+    text: Lantern Bay
+    below: Series
+- assertVisible: See all in Series

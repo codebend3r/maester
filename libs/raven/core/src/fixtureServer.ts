@@ -49,4 +49,30 @@ export const FIXTURE_SERVER = {
     open: { tmdbId: '9102', title: 'Quiet Meridian' },
     show: { tmdbId: '9103', title: 'The Long Thaw' },
   },
+  /**
+   * The fixture's stand-in Supabase project, served from the fixture's own origin so a suite can
+   * sign in and approve a TV's code (`@raven/server`'s `e2e/fixtureAccounts.ts`). The fixture stays
+   * accountless and says so until a suite asks it to offer the account; the `paths` are the
+   * suite's own, each a POST, and no app calls them.
+   */
+  accounts: {
+    // The one account it signs in, approved and not the owner.
+    user: {
+      id: '30000000-0000-4000-8000-000000000001',
+      email: 'friend@maester.test',
+      password: 'fixture-password',
+    },
+    publishableKey: 'sb_publishable_fixture',
+    paths: {
+      // Forgets every session and code, then answers `/api/auth/config` as a server with accounts on.
+      offer: '/e2e/accounts/offer',
+      // Forgets every session and code, and answers `/api/auth/config` as the accountless server again.
+      reset: '/e2e/accounts/reset',
+      // Starts a sign-in as a TV would, for `params.device` under `params.code`, and answers it.
+      pending: '/e2e/accounts/pending',
+      // Approves the code in `params.code` as the account, as its phone would.
+      approve: '/e2e/accounts/approve',
+    },
+    params: { code: 'code', device: 'device' },
+  },
 } as const

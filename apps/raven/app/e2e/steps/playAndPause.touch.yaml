@@ -1,0 +1,90 @@
+appId: tv.maester.raven
+name: Press ${PLAY}, wait for the video it opens to play, then pause it with the controls up
+# PLAY is what opens the player: a page's Play or Resume, a download's row, or the player's own
+# Next.
+---
+# A playing video never settles, so the press caps Maestro's wait for it.
+- tapOn:
+    text: ${PLAY}
+    waitToSettleTimeoutMs: 500
+# The controls show while the video starts; once they fade, the catcher that brings them back
+# stands for them.
+- extendedWaitUntil:
+    visible: Pause|Show the controls
+    timeout: 60000
+# The opening mark, never shown in words but said aloud, stays until the video has loaded, and a
+# skip pressed before then moves nothing. The video is left playing while it loads.
+- extendedWaitUntil:
+    notVisible: Opening the video
+    timeout: 60000
+# An iPhone's player locks itself to landscape while the simulator stays upright, and Maestro aims
+# its presses by the simulator's orientation, so there the simulator is turned with the player;
+# steps/back.yaml stands it upright again once Back has left the player, and signIn.yaml before
+# every flow, for a flow that failed in the player.
+# The controls fade five seconds after a touch, and a playing video never settles, so a press on a
+# button found by its name takes some seven seconds on the simulator and lands on the hidden
+# controls' catcher, bringing them back instead of pausing; four tries of that outlast a one
+# minute film. So, as on Android below, the flow waits for the controls to fade, then makes two
+# presses in one step where Pause stands: the first lands on the catcher and brings the controls
+# back, the second on Pause. A press takes the simulator one to three seconds by itself, so only
+# half a second is left between the two, or the second would find the controls faded again.
+# Every button is in one row at the foot of the screen, Pause third from the left; the row
+# stands in its own place on an iPhone on its side and on an iPad upright. signIn.yaml says which of the
+# two this is. Play showing says the press landed. Paused, the controls stay up and the screen
+# settles, so the presses that follow need no cap.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          when:
+            true: ${output.isPhone === true}
+          commands:
+            - setOrientation: LANDSCAPE_LEFT
+            - evalScript: ${output.isTurned = true}
+      - evalScript: "${output.pauseSpot = output.isPhone ? '25%, 85%' : '22%, 87%'}"
+      - retry:
+          maxRetries: 4
+          commands:
+            - extendedWaitUntil:
+                visible: Show the controls|Play
+                timeout: 30000
+            - runFlow:
+                when:
+                  visible: Show the controls
+                commands:
+                  - tapOn:
+                      point: ${output.pauseSpot}
+                      repeat: 2
+                      delay: 500
+                      waitToSettleTimeoutMs: 500
+            - assertVisible: Play
+# Android answers what is on screen only once the app is idle, which a playing video never is, so
+# every step there takes longer than the controls stay up: a Pause found by its name has faded
+# by the time it is pressed, and so has one pressed by a step of its own. So the flow first waits
+# for the controls to fade, which says the video plays and where things stand, then makes two
+# presses in one step where Pause stands on the phone emulator: the player holds the phone on
+# its side, every button in one row at the foot of the screen, Pause third from the left, its
+# middle a fifth of the way across (x 399 to 546 of 2400 on the pixel_7 profile, so a press at
+# 23% landed just past its edge). The first press lands on the catcher and brings the controls
+# back, the second on Pause. Play showing says it landed.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - retry:
+          maxRetries: 4
+          commands:
+            - extendedWaitUntil:
+                visible: Show the controls|Play
+                timeout: 30000
+            - runFlow:
+                when:
+                  visible: Show the controls
+                commands:
+                  - tapOn:
+                      point: 20%, 84%
+                      repeat: 2
+                      delay: 2000
+                      waitToSettleTimeoutMs: 500
+            - assertVisible: Play

@@ -30,3 +30,25 @@ export const episodeMedia = async ({ title }: EpisodeProps): Promise<MediaItem> 
   }
   return episode.primary
 }
+
+// The fixture's film, as Home's shelf of films lists it.
+export const movieMedia = async (): Promise<MediaItem> => {
+  const { shelves } = await fixture.getHome()
+  const movie = shelves
+    .flatMap((shelf) => (shelf.type === HOME_SHELF_TYPES.media ? shelf.media : []))
+    .find((media) => media.item?.title === FIXTURE_SERVER.movie.title)
+  if (movie === undefined) throw new Error('The fixture has no film')
+  return movie
+}
+
+type SpotProps = { id: number }
+
+// Where the server has the video stopped, in seconds: 0 for one Home does not list as in progress.
+export const savedSpot = async ({ id }: SpotProps): Promise<number> => {
+  const { inProgress } = await fixture.getHome()
+  return inProgress.find(({ media }) => media.id === id)?.media.position ?? 0
+}
+
+// Takes the video's saved spot away, as the fixture starts.
+export const clearSpot = ({ id }: SpotProps): Promise<void> =>
+  fixture.saveProgress({ id, position: 0, audio: null })

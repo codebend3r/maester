@@ -1,0 +1,72 @@
+appId: tv.maester.raven
+name: In the player the subtitle picker shows an episode's subtitles in the language picked, and turns them off
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+- runFlow:
+    file: steps/openEpisode.touch.yaml
+    env:
+      EPISODE: E2 · High Water.*
+# The page's Play says Resume while a flow before this one left a spot.
+- runFlow:
+    file: steps/playAndPause.touch.yaml
+    env:
+      PLAY: Play|Resume from .*
+# The episode's two sidecars, English and Spanish, each say one line from its first second to
+# its last but two, so ten seconds in a line is always up. Back to the start first, so the skip
+# lands inside the minute wherever the pause did.
+- tapOn: Back to the start
+- tapOn: Forward 10 seconds
+# A clean install plays with subtitles off, and the picker, a glass icon, says so. It opens the
+# system's sheet on an iPhone or iPad and raven's own on Android: Off, then each track by its
+# language. A press that lands while the sheet is still rising opens nothing, so a press that
+# opened nothing is made once more.
+- assertVisible: 'Subtitles: Off'
+- assertNotVisible: The water is rising\.
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: 'Subtitles: Off'
+      - extendedWaitUntil:
+          visible: English
+          timeout: 10000
+- tapOn: English
+# raven draws the line itself over the picture, in the language picked.
+- extendedWaitUntil:
+    visible: 'Subtitles: English'
+    timeout: 10000
+- extendedWaitUntil:
+    visible: The water is rising\.
+    timeout: 30000
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: 'Subtitles: English'
+      - extendedWaitUntil:
+          visible: Spanish
+          timeout: 10000
+- tapOn: Spanish
+- extendedWaitUntil:
+    visible: 'Subtitles: Spanish'
+    timeout: 10000
+# The accent is matched by any one character, so the file's encoding never decides the flow.
+- extendedWaitUntil:
+    visible: El agua est. subiendo\.
+    timeout: 30000
+- assertNotVisible: The water is rising\.
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: 'Subtitles: Spanish'
+      - extendedWaitUntil:
+          visible: 'Off'
+          timeout: 10000
+- tapOn: 'Off'
+- extendedWaitUntil:
+    visible: 'Subtitles: Off'
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible: El agua est. subiendo\.
+    timeout: 10000
+- runFlow: steps/leaveUnstarted.touch.yaml

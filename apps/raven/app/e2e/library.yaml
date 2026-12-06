@@ -14,29 +14,32 @@ tags:
     centerElement: true
     timeout: 30000
 - tapOn: See all in Films
+# A phone folds the sort and its order into one button, said with both ("Sort: Release date,
+# Newest first"), and its sheet lists the sorts over the orders; an iPad keeps Order a button of
+# its own.
 - extendedWaitUntil:
-    visible: 'Sort: Release date'
+    visible: 'Sort: Release date(, Newest first)?'
     timeout: 30000
 # A movie library opens on its grid, as on the web.
 - assertVisible: 'View: Grid'
-- assertVisible: 'Order: Newest first'
-- assertVisible: Kestrel Point
+- assertVisible: 'Order: Newest first|Sort: .*, Newest first'
+- assertVisible: Kestrel Point(, .*)?
 # The sort opens the system's action sheet with the sorts a movie library has. A press that lands
 # while the page is still drawing its toolbar opens nothing, so a press that opened nothing is
 # made once more.
 - retry:
     maxRetries: 1
     commands:
-      - tapOn: 'Sort: Release date'
+      - tapOn: 'Sort: Release date(, Newest first)?'
       - extendedWaitUntil:
           visible: File size
           timeout: 10000
 - tapOn: Date added
 - extendedWaitUntil:
-    visible: 'Sort: Date added'
+    visible: 'Sort: Date added(, Newest first)?'
     timeout: 30000
-- assertVisible: Kestrel Point
-- assertVisible: 'Order: Newest first'
+- assertVisible: Kestrel Point(, .*)?
+- assertVisible: 'Order: Newest first|Sort: .*, Newest first'
 - runFlow: steps/back.yaml
 - scrollUntilVisible:
     element: See all in Series
@@ -44,14 +47,15 @@ tags:
     centerElement: true
     timeout: 30000
 - tapOn: See all in Series
+# A show a flow before this one left part way is read out with its episode after its name.
 - extendedWaitUntil:
-    visible: Lantern Bay
+    visible: Lantern Bay(, .*)?
     timeout: 30000
 # A show library's cards are shows, so it has no sort by a file's size.
 - retry:
     maxRetries: 1
     commands:
-      - tapOn: 'Sort: Release date'
+      - tapOn: 'Sort: Release date(, Newest first)?'
       - extendedWaitUntil:
           visible: Date changed
           timeout: 10000
@@ -69,4 +73,4 @@ tags:
       - tapOn:
           point: 50%,90%
 - assertNotVisible: Date changed
-- assertVisible: 'Sort: Release date'
+- assertVisible: 'Sort: Release date(, Newest first)?'

@@ -1,0 +1,93 @@
+appId: tv.maester.raven
+name: Settings opens each of its tabs, and the theme picked there is kept across a relaunch
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+- runFlow:
+    file: steps/openMorePage.touch.yaml
+    env:
+      PAGE: Settings
+# Settings opens on Playback, the first of its tabs.
+- extendedWaitUntil:
+    visible: Prefer direct play
+    timeout: 30000
+- assertVisible: Allow transcoding
+# Subtitles: how they look on this device, each a row said with its choice.
+- tapOn: Subtitles
+- extendedWaitUntil:
+    visible: 'Size: .*'
+    timeout: 10000
+- assertVisible: 'Colour: .*'
+# Servers: the fixture, and with no account a line asking for a sign-in before more are kept.
+- tapOn: Servers
+- extendedWaitUntil:
+    visible: Sign in to keep more servers on your account\.
+    timeout: 10000
+# The tabs are one row that scrolls sideways where a phone is too narrow for them all, so the
+# later ones are drawn onto the screen before they are pressed.
+# Account: with no one signed in, only the way out.
+- runFlow:
+    file: steps/settingsTab.touch.yaml
+    env:
+      TAB: Account
+- extendedWaitUntil:
+    visible: Sign out
+    timeout: 10000
+# This app: the theme this device wears, a row said with its choice. It opens the system's sheet
+# on an iPhone or iPad and raven's own on Android, each option a theme's name. A press that
+# lands while the row is still settling from the swipe opens nothing, so it is made once more.
+- runFlow:
+    file: steps/settingsTab.touch.yaml
+    env:
+      TAB: This app
+- extendedWaitUntil:
+    visible: 'Theme: Verdigris'
+    timeout: 10000
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: 'Theme: Verdigris'
+      - extendedWaitUntil:
+          visible: Patina
+          timeout: 10000
+- tapOn: Patina
+- extendedWaitUntil:
+    visible: 'Theme: Patina'
+    timeout: 10000
+# Advanced: how long the player's controls stay up.
+- runFlow:
+    file: steps/settingsTab.touch.yaml
+    env:
+      TAB: Advanced
+- extendedWaitUntil:
+    visible: 'Hide the player.s controls after: .*'
+    timeout: 10000
+# Closed and opened again with nothing cleared, the app still wears the theme picked.
+- runFlow: steps/relaunch.touch.yaml
+- runFlow:
+    file: steps/openMorePage.touch.yaml
+    env:
+      PAGE: Settings
+- extendedWaitUntil:
+    visible: Prefer direct play
+    timeout: 30000
+- runFlow:
+    file: steps/settingsTab.touch.yaml
+    env:
+      TAB: This app
+- extendedWaitUntil:
+    visible: 'Theme: Patina'
+    timeout: 10000
+# The default theme goes back on, so the device is left as it was found.
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: 'Theme: Patina'
+      - extendedWaitUntil:
+          visible: Verdigris
+          timeout: 10000
+- tapOn: Verdigris
+- extendedWaitUntil:
+    visible: 'Theme: Verdigris'
+    timeout: 10000

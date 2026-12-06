@@ -1,0 +1,21 @@
+appId: tv.maester.raven
+name: Open Kestrel Point's page from its card on Home's Films shelf
+---
+# A press that lands as Home is still settling from the scroll opens nothing, and Home laying
+# out again (its hero turning, a shelf read late) can carry the card off the spot the scroll left
+# it on, so the retry scrolls to the card again before it presses once more. The page is up once
+# its mark is, which says Watched when a flow before this one stopped with the film watched.
+- retry:
+    maxRetries: 1
+    commands:
+      - runFlow:
+          file: shelfCard.touch.yaml
+          env:
+            TITLE: Kestrel Point
+            SHELF: Films
+      - tapOn:
+          text: Kestrel Point(, .*)?
+          below: Films
+      - extendedWaitUntil:
+          visible: Mark watched|Watched
+          timeout: 30000

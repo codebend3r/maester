@@ -1,0 +1,27 @@
+appId: tv.maester.raven
+name: Download Kestrel Point from its page and open Downloads
+---
+- runFlow: openFilm.touch.yaml
+# The actions wrap on a phone, so Download is brought clear of the tab bar before the press.
+- scrollUntilVisible:
+    element: Download
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- tapOn: Download
+# The film is an MKV. An iPhone and an iPad cannot play it as it is, so the server makes an MP4
+# copy first and the button counts that, then the bytes; an Android phone takes the file itself.
+# Whole, the button says Downloaded, and aloud what a press then does ("Downloaded. Delete
+# download").
+- extendedWaitUntil:
+    visible: Downloaded.*
+    timeout: 180000
+- runFlow:
+    file: openMorePage.touch.yaml
+    env:
+      PAGE: Downloads
+# A finished download waits under On this device, its row read out by what a press does.
+- extendedWaitUntil:
+    visible: On this device
+    timeout: 30000
+- assertVisible: Play Kestrel Point

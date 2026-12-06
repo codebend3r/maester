@@ -9,6 +9,7 @@ import {
   UPCOMING_MOVIES,
   UPCOMING_SHOWS,
 } from '@/e2e/fixtureRequests'
+import { registerFixtureAccounts } from '@/e2e/fixtureAccounts'
 import { switchableDeviceSignIn } from '@/e2e/fixtureDeviceSignIn'
 import { runFixture } from '@/e2e/fixtureRun'
 import { addChapters, encodeClip, encodeRichClip, encodeTrack } from '@/test/clips'
@@ -27,6 +28,8 @@ import { fakeTmdb } from '@/test/fakeTmdb'
  * Coming soon reads the same fake TMDB's `/discover`, and its requests go to a fake Radarr and
  * Sonarr that the one fetch answers for (`fixtureRequests.ts`), so a request is made end to end.
  * A flow can switch on signing in by a scanned code (`fixtureDeviceSignIn.ts`), off otherwise.
+ * A stand-in Supabase project answers on the same origin (`fixtureAccounts.ts`), silent until a
+ * suite asks it to offer its account, so a suite can sign in and approve a TV's code.
  */
 const FIXTURE = {
   movie: { folder: 'Kestrel Point (2024)', file: 'Kestrel Point (2024).mkv' },
@@ -100,7 +103,10 @@ await runFixture({
   webDir: fixtureWebDir === '' ? null : resolve(fixtureWebDir),
   metadataFetchFor: () => fixtureRequestsFetch({ tmdb: tmdb.fetch }),
   requests: FIXTURE_REQUESTS,
-  extend: switchableDeviceSignIn,
+  extend: (server) => {
+    switchableDeviceSignIn(server)
+    registerFixtureAccounts(server)
+  },
   prepare: async ({ media }) => {
     const movies = join(media, 'movies')
     const shows = join(media, 'shows')

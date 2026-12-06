@@ -1,0 +1,158 @@
+appId: tv.maester.raven
+name: The TV player's Next plays the show's next episode in this one's place, and Back still leaves for the show's page
+tags:
+  - dpad
+---
+- runFlow: signIn.yaml
+- runFlow: steps/healHome.dpad.yaml
+# The controls fade a few seconds after the last press, so they are given their longest linger
+# first: every press below is followed by a check before the next. The first episode runs half a
+# minute and its up next card, which takes the remote from the controls, shows over its last
+# fifteen seconds, so the card is put off to the last five: a slow emulator can take longer than
+# fifteen seconds to pause what it started.
+- runFlow: steps/openSettings.dpad.yaml
+- runFlow:
+    file: steps/upNextCountdown.dpad.yaml
+    env:
+      SECONDS: 5
+- runFlow:
+    file: steps/controlsLinger.dpad.yaml
+    env:
+      SECONDS: 10
+- runFlow: steps/reopen.dpad.yaml
+- runFlow:
+    file: steps/openShow.dpad.yaml
+    env:
+      SHOW: Lantern Bay
+- assertVisible:
+    text: Play S01E01
+    focused: true
+- pressKey: Remote Dpad Center
+# The first episode runs half a minute and offers what is next over its last seconds, so it is
+# paused as soon as it plays: while its controls still show from opening, with the line past
+# nothing played, or once they have faded.
+- extendedWaitUntil:
+    visible: Show the controls|Position, 0:0[1-9] of .*
+    timeout: 60000
+- runFlow: steps/pause.dpad.yaml
+# Down from the line lands on the first button under it, and Right along them, past skip back,
+# Play and skip forward, is Next, said with the episode it plays.
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible:
+      text: Back to the start
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: Back 10 seconds
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: Play
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: Forward 10 seconds
+      focused: true
+    timeout: 10000
+# Next is said with the episode's own name, never its file's title.
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: Next episode S01E02 High Water
+      focused: true
+    timeout: 10000
+# The second episode opens in the first one's place. A slow emulator can take longer over the
+# press than the controls linger, so the episode is known by its name over the controls, or by
+# what stands once they have gone: the catcher, or Skip intro over its opening. Paused, the
+# controls are up again with its name, and it has no episode after it, so they offer no Next.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: High Water|Show the controls|Skip intro
+    timeout: 60000
+- pressKey: Remote Media Play Pause
+- extendedWaitUntil:
+    visible: High Water
+    timeout: 10000
+- assertNotVisible: Next episode .*
+# Its controls are up, so Back twice leaves it, for the show's page that pressed Play: the
+# second episode took the first one's place, and stacked no screen over it.
+- extendedWaitUntil:
+    visible: Position, .*
+    timeout: 10000
+- runFlow: steps/leavePlayer.dpad.yaml
+- extendedWaitUntil:
+    visible:
+      text: Play S\d\dE\d\d|Resume .*
+      focused: true
+    timeout: 100000
+- assertVisible: Seasons
+# Both episodes were opened, so each is left never started, as the fixture had it: from the
+# season's list, a mark and its undoing on each one's page.
+- repeat:
+    while:
+      notVisible:
+        text: Season 1
+        focused: true
+    times: 3
+    commands:
+      - pressKey: Remote Dpad Down
+- assertVisible:
+    text: Season 1
+    focused: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Play S\d\dE\d\d|Resume .*
+      focused: true
+    timeout: 100000
+- repeat:
+    while:
+      notVisible:
+        text: E1 · Low Tide.*
+        focused: true
+    times: 3
+    commands:
+      - pressKey: Remote Dpad Down
+- assertVisible:
+    text: E1 · Low Tide.*
+    focused: true
+- runFlow: steps/clearEpisode.dpad.yaml
+- extendedWaitUntil:
+    visible:
+      text: E1 · Low Tide.*
+      focused: true
+    timeout: 100000
+# The season's episodes are one row of cards, so the second stands to the right of the first.
+- repeat:
+    while:
+      notVisible:
+        text: E2 · High Water.*
+        focused: true
+    times: 3
+    commands:
+      - pressKey: Remote Dpad Right
+- assertVisible:
+    text: E2 · High Water.*
+    focused: true
+- runFlow: steps/clearEpisode.dpad.yaml
+- extendedWaitUntil:
+    visible:
+      text: E2 · High Water.*
+      focused: true
+    timeout: 100000
+# Opened afresh, Home has nothing in progress and gives its opening focus to the hero's Play.
+- runFlow: signIn.yaml
+- extendedWaitUntil:
+    visible:
+      text: Play Kestrel Point
+      focused: true
+    timeout: 100000
+- assertNotVisible:
+    id: in-progress

@@ -1,0 +1,16 @@
+appId: tv.maester.raven
+name: In Settings, move the remote Right along the tabs onto the tab named TAB, which opens it
+# The tabs are a band the remote chooses from as it moves, so landing on a tab opens it. TIMES is
+# how many presses at most reach it.
+---
+- repeat:
+    while:
+      notVisible:
+        text: ${TAB}
+        focused: true
+    times: ${TIMES}
+    commands:
+      - pressKey: Remote Dpad Right
+- assertVisible:
+    text: ${TAB}
+    focused: true

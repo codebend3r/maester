@@ -1,0 +1,92 @@
+appId: tv.maester.raven
+name: On a TV a track played from its album brings up the strip with the remote on it, where it pauses, and the strip opens Now Playing
+tags:
+  - dpad
+---
+- runFlow: signIn.yaml
+- runFlow: steps/healHome.dpad.yaml
+# A music library opens on its albums, and the album's page with the remote on Play, over its
+# tracks, each said by its number and name.
+- runFlow:
+    file: steps/openLibrary.dpad.yaml
+    env:
+      LIBRARY: Music
+- extendedWaitUntil:
+    visible: Morning Chorus
+    timeout: 30000
+- repeat:
+    while:
+      notVisible:
+        text: Morning Chorus.*
+        focused: true
+    times: 6
+    commands:
+      - pressKey: Remote Dpad Right
+- assertVisible:
+    text: Morning Chorus.*
+    focused: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Play
+      focused: true
+    timeout: 30000
+- assertVisible: Go to The Fixture Birds
+- assertVisible: 3. Open Sky
+- repeat:
+    while:
+      notVisible:
+        text: 1\. First Light
+        focused: true
+    times: 3
+    commands:
+      - pressKey: Remote Dpad Down
+- assertVisible:
+    text: 1\. First Light
+    focused: true
+# A track pressed plays the album from it. The strip comes up across the top of the screen and
+# takes the remote, so the music can be paused at once: Right from it is Pause, which reads Play
+# once pressed. The fixture's tracks last twenty seconds each, so the pause is not left waiting.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Open Now Playing
+      focused: true
+    timeout: 30000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: Pause
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Play
+      focused: true
+    timeout: 10000
+- assertVisible: Next
+# Left again is the strip itself, which opens Now Playing on its transport, paused as it was
+# left, with the track's name. Back lands on the strip.
+- pressKey: Remote Dpad Left
+- extendedWaitUntil:
+    visible:
+      text: Open Now Playing
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Play
+      focused: true
+    timeout: 30000
+- assertVisible: First Light
+- assertVisible: Previous
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: Open Now Playing
+      focused: true
+    timeout: 30000
+# A TV's strip has no way to stop the music, so it is left paused; the next flow's clean
+# install starts with nothing queued.

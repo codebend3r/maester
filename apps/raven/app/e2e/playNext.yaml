@@ -1,0 +1,54 @@
+appId: tv.maester.raven
+name: In the player an episode's Next goes on to the episode after it
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+- runFlow:
+    file: steps/openEpisode.touch.yaml
+    env:
+      EPISODE: E1 · Low Tide.*
+# The page's Play says Resume while a flow before this one left a spot.
+- runFlow:
+    file: steps/playAndPause.touch.yaml
+    env:
+      PLAY: Play|Resume from .*
+# The first episode is half a minute long, which the time right of the line says ("0:30"), as
+# the line's own value does: Android reads it with its name ("Position, 0:04 of 0:30") and iOS
+# apart from it ("0:04 of 0:30"). After the skips stands Next, said with the episode it plays
+# ("Next episode S01E02 High Water"), once the server has named it.
+- assertVisible: '(Position, )?.* of 0:30|0:30'
+- extendedWaitUntil:
+    visible: Next episode S01E02.*
+    timeout: 30000
+# Next puts the second episode in the first one's place. It is a minute long and the show's
+# last, so its length says it is the one playing, and it has no Next of its own.
+- runFlow:
+    file: steps/playAndPause.touch.yaml
+    env:
+      PLAY: Next episode S01E02.*
+- extendedWaitUntil:
+    visible: '(Position, )?.* of 1:00|1:00'
+    timeout: 30000
+- assertNotVisible: Next episode.*
+# The next took the first episode's place, so Back goes to the page that pressed Play.
+- runFlow: steps/back.yaml
+- extendedWaitUntil:
+    visible: Back to Lantern Bay
+    timeout: 30000
+# Both episodes now hold a spot. The show's own mark covers every episode, so on the show's page
+# a mark and its undoing clear them all, and the series is left as the fixture had it.
+- tapOn: Back to Lantern Bay
+- extendedWaitUntil:
+    visible: Seasons
+    timeout: 30000
+- scrollUntilVisible:
+    element: Mark show watched|Show watched
+    direction: UP
+    centerElement: true
+    timeout: 30000
+- runFlow:
+    file: steps/clearSpot.touch.yaml
+    env:
+      MARK: Mark show watched
+      MARKED: Show watched

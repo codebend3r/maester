@@ -3,23 +3,64 @@ import XCTest
 /// raven on the Apple TV, driven only by the Siri Remote, against
 /// `@raven/server`'s `serve:fixture` on the loopback. It drives the build installed on the
 /// simulator (Release, development variant), so it names the app by its bundle id.
-final class RemoteFlowTests: XCTestCase {
+final class RemoteFlowTests: RemoteTestCase {
   private enum Fixture {
     static let film = "Kestrel Point"
+    static let show = "Lantern Bay"
+    static let season = "Season 1"
+    /// The first episode's row in its season, which goes on to say how long it runs.
+    static let episodeRow = "E1 · Low Tide"
+    static let album = "Morning Chorus"
+    /// The libraries, in the server's order, which is the order Libraries stacks them in.
+    static let films = "Films"
+    static let music = "Music"
+    static let series = "Series"
   }
 
   private enum Copy {
     static let play = "Play"
     /// The hero's Play says the title it plays: "Play Kestrel Point".
     static let heroPlay = "Play "
+    /// A show's and a season's Play says the episode it plays next: "Play S01E01".
+    static let playEpisode = "Play S"
     static let continueWatching = "Continue watching"
     static let resume = "Resume from"
     static let markWatched = "Mark watched"
     static let watched = "Watched"
+    static let seasons = "Seasons"
+    static let episodes = "Episodes"
+    /// An episode's ways up, to its season and its show.
+    static let goToSeason = "Go to Season 1"
+    static let goToShow = "Go to Lantern Bay"
+    /// The side menu's rows, top to bottom, with no library pinned.
+    static let search = "Search"
+    static let libraries = "Libraries"
+    static let settings = "Settings"
+    static let menuRows: Set<String> = [
+      search, continueWatching, "Binge", "Coming soon", "Favourites", libraries, settings,
+      "Keep menu open", "Fold menu away",
+    ]
+    /// The side menu's theme row says the theme worn: "Theme: Patina".
+    static let themeRow = "Theme: "
+    /// Libraries' summary counts the videos too: "3 libraries · 4 videos".
+    static let librariesSummary = "3 libraries · "
+    /// A library's Sort says the sort chosen: "Sort: Release date".
+    static let sort = "Sort: "
+    /// Settings' tabs, in their order, and a word each one's settings show.
+    static let playbackTab = "Playback"
+    static let preferDirect = "Prefer direct play"
+    static let subtitlesTab = "Subtitles"
+    static let subtitleSize = "Size: "
+    static let serversTab = "Servers"
+    static let signInToAdd = "Sign in to keep more servers on your account."
+    static let accountTab = "Account"
+    static let signOut = "Sign out"
+    static let thisAppTab = "This app"
+    static let advancedTab = "Advanced"
+    static let linger = "Hide the player's controls after: "
+    /// The server's tab says how many requests the viewer made: "Requests, 0".
+    static let requestsTab = "Requests"
   }
-
-  private let app = XCUIApplication(bundleIdentifier: "tv.maester.raven")
-  private let remote = XCUIRemote.shared
 
   override func setUp() {
     continueAfterFailure = false
@@ -29,17 +70,17 @@ final class RemoteFlowTests: XCTestCase {
   /// Menu, finds it under Continue watching with the focus back on the card it was opened from,
   /// then leaves the app with Menu on Home.
   func testPlaysFromHomeAndMenuComesBack() throws {
-    app.launch()
-
-    XCTAssertTrue(
-      waitForFocus(timeout: 60) { $0.hasPrefix(Copy.heroPlay) },
-      "Home opens on the hero's Play"
-    )
-    // Down from the hero can stop on the shelf's See all, above its row, before the film's card.
-    XCTAssertTrue(
-      waitForFocus(pressing: .down, tries: 3) { $0 == Fixture.film },
-      "Down goes to the film's card"
-    )
+    /*
+     * The play below saves a spot. Home is opened afresh and the spot cleared however the test
+     * ends, a failed assertion included, so the tests and flows after it find the film never
+     * started.
+     */
+    addTeardownBlock {
+      self.launchHome()
+      self.clearAnySavedSpot()
+    }
+    launchHome()
+    moveDownToTheFilm()
     XCTAssertFalse(app.staticTexts[Copy.continueWatching].exists, "Nothing is being watched yet")
 
     press(.select)
@@ -86,72 +127,322 @@ final class RemoteFlowTests: XCTestCase {
     // On Home, Menu is tvOS's: the app goes to the background.
     press(.menu)
     XCTAssertTrue(app.wait(for: .runningBackground, timeout: 15), "Menu on Home leaves the app")
+  }
 
-    clearTheSpot()
+  /// A show's card on Home leads to its page, its season, an episode's row and the episode's
+  /// page, and Menu walks the same way back, the focus on what opened each page.
+  func testShowLeadsToItsSeasonAndEpisode() throws {
+    launchHome()
+
+    /*
+     * With no library pinned Home shelves every library, in the server's order, so the series
+     * are the last: Down goes from the hero through each shelf's See all and card to the show.
+     */
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 10) { $0 == Fixture.show },
+      "Down goes to the show's card"
+    )
+    press(.select)
+    XCTAssertTrue(waitForEpisodesPage(), "The show's page opens on the episode it plays next")
+    XCTAssertTrue(shows(Copy.seasons), "The show lists its seasons")
+
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 3) { $0 == Fixture.season },
+      "Down from the actions lands on the first season"
+    )
+    press(.select)
+    XCTAssertTrue(waitForEpisodesPage(), "The season's page opens on the episode it plays next")
+    XCTAssertTrue(shows(Copy.episodes), "The season lists its episodes")
+
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 3) { $0.hasPrefix(Fixture.episodeRow) },
+      "Down from the actions lands on the first episode"
+    )
+    press(.select)
+    XCTAssertTrue(waitForTitlePage(), "The episode's page opens on Play")
+    XCTAssertTrue(shows(Copy.goToSeason), "The episode links up to its season")
+    XCTAssertTrue(shows(Copy.goToShow), "The episode links up to its show")
+    attachScreenshot(named: "episode")
+
+    press(.menu)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0.hasPrefix(Fixture.episodeRow) },
+      "Menu goes back to the season, on the episode's row"
+    )
+    press(.menu)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0 == Fixture.season },
+      "Menu goes back to the show, on the season's card"
+    )
+    press(.menu)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0 == Fixture.show },
+      "Menu goes back to Home, on the show's card"
+    )
+  }
+
+  /// Libraries, in the side menu, lists every library on the server, and each opens on its
+  /// grid: the shows, the albums and the films, with Menu back on the library's own card.
+  func testLibrariesListsEveryLibraryAndEachOpensOnItsGrid() throws {
+    launchHome()
+    moveToMenuRow(Copy.libraries)
+    press(.select)
+
+    // The cards stack in the server's order, the focus on the first.
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0 == Fixture.films },
+      "Libraries opens on its first library"
+    )
+    XCTAssertTrue(shows(startingWith: Copy.librariesSummary), "The summary counts three libraries")
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 3) { $0 == Fixture.music },
+      "Down goes to the music library"
+    )
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 3) { $0 == Fixture.series },
+      "Down goes to the show library"
+    )
+    attachScreenshot(named: "libraries")
+
+    press(.select)
+    XCTAssertTrue(shows(Fixture.show), "The show library opens on its shows")
+    XCTAssertTrue(shows(startingWith: Copy.sort), "A library's grid has its Sort")
+    press(.menu)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0 == Fixture.series },
+      "Menu goes back to Libraries, on the show library's card"
+    )
+
+    XCTAssertTrue(waitForFocus(pressing: .up, tries: 3) { $0 == Fixture.music })
+    press(.select)
+    XCTAssertTrue(shows(Fixture.album), "The music library opens on its albums")
+    press(.menu)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0 == Fixture.music },
+      "Menu goes back to Libraries, on the music library's card"
+    )
+
+    XCTAssertTrue(waitForFocus(pressing: .up, tries: 3) { $0 == Fixture.films })
+    press(.select)
+    XCTAssertTrue(shows(Fixture.film), "The movie library opens on its films")
+    XCTAssertTrue(shows(startingWith: Copy.sort), "A library's grid has its Sort")
+    attachScreenshot(named: "films")
+    press(.menu)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0 == Fixture.films },
+      "Menu goes back to Libraries, on the movie library's card"
+    )
+  }
+
+  /// The film's page marks it watched and takes the mark off again, the mark saying each time
+  /// what it now is, and the film is left never started, as the fixture had it.
+  func testMarksTheFilmWatchedAndTakesTheMarkOff() throws {
+    launchHome()
+    moveDownToTheFilm()
+    press(.select)
+    XCTAssertTrue(waitForTitlePage(), "The film's page opens on Play")
+
+    // The marks stand on the row Play opens on. A run stopped part way can leave the mark on.
+    XCTAssertTrue(focusTheMark(), "Right along the actions reaches the Watched mark")
+    if focusedLabel() == Copy.watched {
+      pressTheMark(untilItSays: Copy.markWatched)
+    }
+
+    pressTheMark(untilItSays: Copy.watched, "Pressed, the mark says the film is watched")
+    attachScreenshot(named: "watched")
+
+    pressTheMark(
+      untilItSays: Copy.markWatched, "Pressed again, the mark offers to mark it once more")
+    XCTAssertTrue(
+      app.buttons[Copy.play].waitForExistence(timeout: 15),
+      "Unmarked, the film is never started, so its page offers Play"
+    )
+  }
+
+  /// The hero's Play plays the title it names: Menu leaves the player for Home, where the title
+  /// is now under Continue watching, and its page offers to resume. A mark and its undoing then
+  /// clear the spot.
+  func testHeroPlayPlaysItsTitle() throws {
+    launchHome()
+    clearAnySavedSpot()
+
+    let title = String((focusedLabel() ?? "").dropFirst(Copy.heroPlay.count))
+    XCTAssertFalse(title.isEmpty, "The hero's Play names its title")
+    XCTAssertFalse(app.staticTexts[Copy.continueWatching].exists, "Nothing is being watched yet")
+
+    /*
+     * Twenty seconds in, more than one ten-second save has landed and the controls have faded,
+     * so a single Menu leaves the player. It was opened from Home, so that is where Menu lands,
+     * the focus on the hero's Play again.
+     */
+    press(.select)
+    sleep(20)
+    attachScreenshot(named: "hero-playing")
+    press(.menu)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0.hasPrefix(Copy.heroPlay) },
+      "Menu leaves the player for Home, on the hero's Play"
+    )
+    XCTAssertTrue(
+      app.staticTexts[Copy.continueWatching].waitForExistence(timeout: 30),
+      "What the hero played is under Continue watching"
+    )
+
+    // Down from the hero now lands on the Continue watching card, the first of the first shelf.
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 3) { self.isContinuing($0, title: title) },
+      "The card under Continue watching is \(title)'s"
+    )
+    clearTheSpotOfTheFocusedCard()
+  }
+
+  /// Settings, in the side menu, opens on Playback, and the focus landing on a tab chooses it,
+  /// so Right along the band opens each tab's settings in turn. Menu goes back to the row that
+  /// opened it.
+  func testSettingsOpensEachOfItsTabs() throws {
+    launchHome()
+    moveToMenuRow(Copy.settings)
+    press(.select)
+
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0 == Copy.playbackTab },
+      "Settings opens on its first tab"
+    )
+    XCTAssertTrue(shows(Copy.preferDirect), "Playback holds how this device plays a file")
+
+    XCTAssertTrue(waitForFocus(pressing: .right, tries: 2) { $0 == Copy.subtitlesTab })
+    XCTAssertTrue(shows(startingWith: Copy.subtitleSize), "Subtitles holds their size")
+
+    // The fixture has no accounts, so Servers asks for a sign-in and Account only signs out.
+    XCTAssertTrue(waitForFocus(pressing: .right, tries: 2) { $0 == Copy.serversTab })
+    XCTAssertTrue(shows(Copy.signInToAdd), "Servers says a sign-in keeps more of them")
+
+    XCTAssertTrue(waitForFocus(pressing: .right, tries: 2) { $0 == Copy.accountTab })
+    XCTAssertTrue(shows(Copy.signOut), "Account holds Sign out")
+
+    XCTAssertTrue(waitForFocus(pressing: .right, tries: 2) { $0 == Copy.thisAppTab })
+    XCTAssertTrue(shows(startingWith: Copy.themeRow), "This app holds the theme")
+
+    XCTAssertTrue(waitForFocus(pressing: .right, tries: 2) { $0 == Copy.advancedTab })
+    XCTAssertTrue(shows(startingWith: Copy.linger), "Advanced holds the controls' linger")
+
+    XCTAssertTrue(
+      waitForFocus(pressing: .right, tries: 2) { $0.hasPrefix(Copy.requestsTab) },
+      "The server's Requests tab follows the device's own"
+    )
+    attachScreenshot(named: "settings")
+
+    press(.menu)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0 == Copy.settings },
+      "Menu goes back to Home, on the side menu's Settings"
+    )
   }
 
   // MARK: - Steps
 
-  /// Leaves the fixture as it was found: a mark clears the saved spot, and taking it off again
-  /// leaves the film never started, so the iPhone flows that follow see what they expect.
-  private func clearTheSpot() {
-    app.activate()
-    XCTAssertTrue(waitForFocus(timeout: 30) { $0 == Fixture.film })
+  /// Opens Home afresh, which gives its opening focus to the hero's Play.
+  private func launchHome() {
+    app.launch()
+    XCTAssertTrue(
+      waitForFocus(timeout: 60) { $0.hasPrefix(Copy.heroPlay) },
+      "Home opens on the hero's Play"
+    )
+  }
+
+  /*
+   * Moves the focus into the side menu and onto the row named `row`. The menu stands folded at
+   * Home's left edge and its rows keep their names while folded: Left from wherever the focus
+   * is on Home reaches one, Up walks to Search at the top, and Down to the row wanted.
+   */
+  private func moveToMenuRow(_ row: String) {
+    XCTAssertTrue(
+      waitForFocus(pressing: .left, tries: 8) {
+        Copy.menuRows.contains($0) || $0.hasPrefix(Copy.themeRow)
+      },
+      "Left reaches the side menu"
+    )
+    XCTAssertTrue(
+      waitForFocus(pressing: .up, tries: 10) { $0 == Copy.search },
+      "Up walks the side menu to Search"
+    )
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 14) { $0 == row },
+      "Down walks the side menu to \(row)"
+    )
+  }
+
+  /// Down from the hero can stop on the shelf's See all, above its row, before the film's card.
+  private func moveDownToTheFilm() {
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 3) { $0 == Fixture.film },
+      "Down goes to the film's card"
+    )
+  }
+
+  /// Whether the focus is on a title's page, on its Play or, with a spot saved, its Resume.
+  private func waitForTitlePage() -> Bool {
+    waitForFocus(timeout: 30) { $0 == Copy.play || $0.hasPrefix(Copy.resume) }
+  }
+
+  /// Whether the focus is on a show's or a season's page, on the episode it plays next.
+  private func waitForEpisodesPage() -> Bool {
+    waitForFocus(timeout: 30) { $0.hasPrefix(Copy.playEpisode) || $0.hasPrefix(Copy.resume) }
+  }
+
+  /*
+   * Moves the focus to a title's Watched mark, whatever it reads now. An item's actions are one
+   * run that wraps: a film's mark stands on the row Play opens on, and an episode offering
+   * Resume, Play from the beginning and Next pushes its mark to the row below.
+   */
+  private func focusTheMark() -> Bool {
+    let isMark: (String) -> Bool = { $0 == Copy.markWatched || $0 == Copy.watched }
+    if waitForFocus(pressing: .right, tries: 4, isMark) { return true }
+    press(.down)
+    if waitForFocus(pressing: .left, tries: 4, isMark) { return true }
+    return waitForFocus(pressing: .right, tries: 4, isMark)
+  }
+
+  /// Presses the focused mark and waits for it to say `label`, what the press made it.
+  private func pressTheMark(untilItSays label: String, _ message: String = "") {
+    press(.select)
+    XCTAssertTrue(waitForFocus(timeout: 15) { $0 == label }, message)
+  }
+
+  /*
+   * From a focused card whose title has a saved spot: its page opens offering to resume, a mark
+   * clears the spot, and taking the mark off again leaves the title never started, with Play
+   * where Resume stood.
+   */
+  private func clearTheSpotOfTheFocusedCard() {
     press(.select)
     XCTAssertTrue(waitForFocus(timeout: 30) { $0.hasPrefix(Copy.resume) })
-    XCTAssertTrue(waitForFocus(pressing: .right, tries: 4) { $0 == Copy.markWatched })
-    press(.select)
-    XCTAssertTrue(waitForFocus(timeout: 15) { $0 == Copy.watched })
-    press(.select)
-    XCTAssertTrue(waitForFocus(timeout: 15) { $0 == Copy.markWatched })
+    XCTAssertTrue(focusTheMark(), "The page has a Watched mark")
+    pressTheMark(untilItSays: Copy.watched)
+    pressTheMark(untilItSays: Copy.markWatched)
     XCTAssertTrue(app.buttons[Copy.play].waitForExistence(timeout: 15))
   }
 
-  // MARK: - The remote and the focus
-
-  private func press(_ button: XCUIRemote.Button) {
-    remote.press(button)
-    usleep(800_000)
+  /// Whether a card's label is a title's under Continue watching: the film's own name, or a
+  /// show's with its episode after it ("Lantern Bay, S1.E1, Low Tide").
+  private func isContinuing(_ label: String, title: String) -> Bool {
+    label == title || label.hasPrefix("\(title), ")
   }
 
-  private func focusedElement() -> XCUIElement {
-    app.descendants(matching: .any).element(matching: NSPredicate(format: "hasFocus == true"))
-  }
-
-  /// The focused element's label, or nothing while nothing in the app has the focus.
-  private func focusedLabel() -> String? {
-    let element = focusedElement()
-    return element.exists ? element.label : nil
-  }
-
-  /// Waits until the focused element's label passes `check`.
-  private func waitForFocus(timeout: TimeInterval, _ check: @escaping (String) -> Bool) -> Bool {
-    let deadline = Date().addingTimeInterval(timeout)
-    while Date() < deadline {
-      if let label = focusedLabel(), check(label) { return true }
-      usleep(500_000)
-    }
-    print("Focus was on \(focusedLabel() ?? "nothing")")
-    return false
-  }
-
-  /// Presses `button` until the focused element's label passes `check`, at most `tries` times.
-  private func waitForFocus(
-    pressing button: XCUIRemote.Button,
-    tries: Int,
-    _ check: @escaping (String) -> Bool
-  ) -> Bool {
-    (0...tries).contains { attempt in
-      if let label = focusedLabel(), check(label) { return true }
-      if attempt < tries { press(button) }
-      return false
-    }
-  }
-
-  private func attachScreenshot(named name: String) {
-    let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-    attachment.name = name
-    attachment.lifetime = .keepAlways
-    add(attachment)
+  /*
+   * A run stopped before its clean-up leaves a title under Continue watching, the first shelf
+   * under the hero. Its spot is cleared and Home opened afresh, so a test that reads the shelf
+   * starts with nothing in progress.
+   */
+  private func clearAnySavedSpot() {
+    guard app.staticTexts[Copy.continueWatching].waitForExistence(timeout: 3) else { return }
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 3) {
+        self.isContinuing($0, title: Fixture.film) || self.isContinuing($0, title: Fixture.show)
+      },
+      "Down goes to the card under Continue watching"
+    )
+    clearTheSpotOfTheFocusedCard()
+    launchHome()
   }
 }

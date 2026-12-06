@@ -1,0 +1,167 @@
+appId: tv.maester.raven
+name: A signed-in phone approves the code a TV shows, from Settings' Sign in a TV
+tags:
+  - touch
+# The fixture is accountless, and so is this build, until a flow asks the fixture's stand-in
+# Supabase project to offer its account (`@raven/server`'s `e2e/fixtureAccounts.ts`); the build
+# then still opens on Home, and sign-in is opened by its link. Maestro's own `http` asks the
+# stand-in from this computer, where the fixture listens: it starts the sign-in a TV would, under
+# the code on the picture `e2e:camera` hangs in front of the Android phone's camera, and asks as
+# that TV whether the phone's approval reached it.
+env:
+  FIXTURE: ${FIXTURE || 'http://127.0.0.1:8490'}
+  TV: Raven on Apple TV
+  EMAIL: friend@maester.test
+  PASSWORD: fixture-password
+# However the flow ends, the fixture is accountless again for the flows after it, each of which
+# opens the app with its state and keychain cleared, and so signed out.
+onFlowComplete:
+  - evalScript: "${http.post(FIXTURE + '/e2e/accounts/reset', { body: '' })}"
+---
+- evalScript: "${http.post(FIXTURE + '/e2e/accounts/offer', { body: '' })}"
+- runFlow: signIn.yaml
+# iOS asks before an app's own link opens it; Android opens it at once. A tap on Open made
+# before iOS has asked misses, and the link is left on Home, so a link that opened nothing is
+# opened once more.
+- retry:
+    maxRetries: 1
+    commands:
+      - openLink: raven://sign-in
+      - tapOn:
+          text: Open
+          optional: true
+      - extendedWaitUntil:
+          visible: Sign in to continue
+          timeout: 30000
+# A phone signs in with its own keyboard, and is offered no code to scan; an iPad shows one beside
+# the form, which signInScan.yaml reads, and signIn.yaml says which of the two this is. A slow
+# emulator's keyboard can double a letter, so the email is read back, and a refused sign-in is
+# typed again.
+- runFlow:
+    when:
+      true: ${output.isPhone !== false}
+    commands:
+      - assertNotVisible: Scan to sign in
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          text: Email
+          below: Email
+      - eraseText
+      - inputText: ${EMAIL}
+      - assertVisible: friend@maester\.test
+      - tapOn:
+          text: Password
+          below: Password
+      - eraseText
+      - inputText: ${PASSWORD}
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible: 'Films|FEATURED IN .*|Featured in .*|Details for .*'
+          timeout: 60000
+# Settings, from the phone's More sheet or the iPad's side menu, and its Account tab, which a
+# phone's row of tabs keeps beyond the screen's edge.
+- runFlow:
+    file: steps/openMorePage.touch.yaml
+    env:
+      PAGE: Settings
+- extendedWaitUntil:
+    visible: Prefer direct play
+    timeout: 30000
+- runFlow:
+    file: steps/settingsTab.touch.yaml
+    env:
+      TAB: Account
+- scrollUntilVisible:
+    element: Sign in a TV
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- assertVisible: Signed in as friend@maester\.test\.
+# A TV starts its sign-in and shows its code.
+- evalScript: "${output.tv = json(http.post(FIXTURE + '/e2e/accounts/pending?code=BCDFGHJK&device=' + encodeURIComponent(TV), { body: '' }).body)}"
+- tapOn: Sign in a TV
+- extendedWaitUntil:
+    visible: Type the code your TV is showing\.
+    timeout: 30000
+# A code no TV is showing says so, and offers nothing to approve.
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          text: Code
+          below: Code
+      - eraseText
+      - inputText: ZZZZ-ZZZZ
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible: That code is not waiting
+          timeout: 30000
+- assertNotVisible: Approve
+# The TV's own code, typed in small letters, asks: the TV, the account it would sign in as and the
+# code are all named before anything is approved.
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          text: Code
+          below: Code
+      - eraseText
+      - inputText: bcdf-ghjk
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible: Sign in on this TV\?
+          timeout: 30000
+- assertVisible: Raven on Apple TV wants to sign in to raven as friend@maester\.test\.
+- assertVisible: BCDF-GHJK|B C D F G H J K
+- evalScript: "${output.claim = json(http.post(FIXTURE + '/functions/v1/device-sign-in', { body: JSON.stringify({ deviceCode: output.tv.deviceCode }) }).body)}"
+- assertTrue: ${output.claim.status == 'pending'}
+- tapOn: Approve
+- extendedWaitUntil:
+    visible: Your TV is signing in
+    timeout: 30000
+# The TV's next ask is handed a session of the account that approved it.
+- evalScript: "${output.claim = json(http.post(FIXTURE + '/functions/v1/device-sign-in', { body: JSON.stringify({ deviceCode: output.tv.deviceCode }) }).body)}"
+- assertTrue: ${output.claim.status == 'approved'}
+- assertTrue: ${output.claim.session.email == EMAIL}
+- tapOn: Done
+- extendedWaitUntil:
+    visible: Sign in a TV
+    timeout: 30000
+# The Android phone's camera faces a TV's QR code on its virtual scene's wall, which holds the
+# code the fixture's TV now waits under again: the camera reads it and the phone approves that TV
+# with nothing typed. A simulator has no camera, so an iPhone and an iPad stop at the typed code.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - evalScript: "${output.tv = json(http.post(FIXTURE + '/e2e/accounts/pending?code=BCDFGHJK&device=' + encodeURIComponent(TV), { body: '' }).body)}"
+      - tapOn: Sign in a TV
+      - extendedWaitUntil:
+          visible: Scan the QR code
+          timeout: 30000
+      - tapOn: Scan the QR code
+      - tapOn:
+          text: While using the app|Allow
+          optional: true
+      - extendedWaitUntil:
+          visible: Sign in on this TV\?
+          timeout: 60000
+      - assertVisible: Raven on Apple TV wants to sign in to raven as friend@maester\.test\.
+      - tapOn: Approve
+      - extendedWaitUntil:
+          visible: Your TV is signing in
+          timeout: 30000
+      - evalScript: "${output.claim = json(http.post(FIXTURE + '/functions/v1/device-sign-in', { body: JSON.stringify({ deviceCode: output.tv.deviceCode }) }).body)}"
+      - assertTrue: ${output.claim.status == 'approved'}
+      - tapOn: Done
+# Sign out leaves the device as the flow found it, with no account.
+- extendedWaitUntil:
+    visible: Sign out
+    timeout: 30000
+- tapOn: Sign out
+- extendedWaitUntil:
+    notVisible: Signed in as .*
+    timeout: 30000
+- assertNotVisible: Sign in a TV

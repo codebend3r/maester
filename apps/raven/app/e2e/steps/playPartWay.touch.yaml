@@ -1,0 +1,26 @@
+appId: tv.maester.raven
+name: From a title's page, play it, pause, leave it ten seconds in and go back to the page
+# Where the video is shows twice: as the time drawn left of the line ("0:10"), and as the line's
+# own value, which Android reads with its name ("Position, 0:10 of 1:00") and iOS apart from it
+# ("0:10 of 1:00"). Either says the spot. A seek on a paused stream can land a second to either
+# side of the spot asked for, so the spot ten seconds in is read as 0:09 to 0:11.
+---
+# The page's Play says Resume while a flow before this one left a spot.
+- runFlow:
+    file: playAndPause.touch.yaml
+    env:
+      PLAY: Play|Resume from .*
+# Back to the start, then one skip forward, is ten seconds in wherever the pause landed. A press
+# that the player took while it was still seeking is made again from the start.
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: Back to the start
+      - extendedWaitUntil:
+          visible: '(Position, )?0:00 of .*|0:00'
+          timeout: 10000
+      - tapOn: Forward 10 seconds
+      - extendedWaitUntil:
+          visible: '(Position, )?0:(09|10|11) of .*|0:(09|10|11)'
+          timeout: 10000
+- runFlow: back.yaml

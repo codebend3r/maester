@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { HOME_COPY } from '@/pages/HomePage/copy'
+import { expectPlaying, settle, test } from '@/e2e/playerView'
 import { shelfOnHome } from '@/e2e/shell'
 
 const { movie, show } = FIXTURE_SERVER
@@ -27,5 +28,14 @@ test.describe('Home', () => {
 
     await hero.getByRole('link', { name: HOME_COPY.details }).click()
     await expect(page.getByRole('heading', { level: 1, name: show.title })).toBeVisible()
+  })
+
+  test("plays the hero's title from its Play", async ({ page }) => {
+    await page.goto('/')
+    const hero = page.getByRole('region', { name: HOME_COPY.featured })
+    await expect(hero.getByRole('heading', { name: movie.title })).toBeVisible()
+    await hero.getByRole('link', { name: HOME_COPY.playTitle(movie.title), exact: true }).click()
+    await settle({ page })
+    await expectPlaying({ page, title: movie.title })
   })
 })
