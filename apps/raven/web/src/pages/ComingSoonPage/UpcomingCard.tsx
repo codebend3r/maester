@@ -1,9 +1,11 @@
 import {
-  UPCOMING_SHELVES,
+  REQUESTS_COPY,
+  REQUESTS_SHELF_KINDS,
   type UpcomingShelf,
   type UpcomingTitle,
-  formatAirDate,
   requestOf,
+  shownStatusOf,
+  upcomingFactsOf,
 } from '@raven/core'
 import { Icon } from '@raven/ui'
 import { useQuery } from '@tanstack/react-query'
@@ -12,17 +14,7 @@ import { TmdbPoster } from '@/components/PosterImage/PosterImage'
 import { POSTER_SIZES } from '@/lib/posters'
 import { requestHoldingQuery, requestsQuery } from '@/lib/queries'
 import { comingSoonTitlePath } from '@/lib/appPaths'
-import { COMING_SOON_COPY } from '@/pages/ComingSoonPage/copy'
-import { REQUEST_COPY, REQUEST_STATUS_COPY } from '@/pages/ComingSoonPage/requestCopy'
 import styles from '@/pages/ComingSoonPage/UpcomingCard.module.scss'
-
-// Whether a shelf's cards say if each is a movie or a show: only where it holds both.
-const SHOWS_KIND = {
-  [UPCOMING_SHELVES.movies]: false,
-  [UPCOMING_SHELVES.shows]: false,
-  [UPCOMING_SHELVES.documentaries]: true,
-  [UPCOMING_SHELVES.anime]: true,
-} as const satisfies Record<UpcomingShelf, boolean>
 
 type UpcomingCardProps = {
   title: UpcomingTitle
@@ -31,17 +23,15 @@ type UpcomingCardProps = {
 }
 
 /**
- * A title still to come, as a library's poster card: its poster, its name,
- * the day it comes out, and where its request stands once someone made one.
+ * A title out lately or still to come, as a library's poster card: its
+ * poster, its name, its Metascore once it is out and has one or else the day
+ * it comes out, and where its request stands once someone made one.
  * A title requested through raven, or that its Sonarr or Radarr holds
  * already, wears a green check in the poster's corner. It opens the title's
  * own page, where it can be requested.
  */
 export const UpcomingCard = ({ title, shelf }: UpcomingCardProps) => {
-  const facts = [
-    formatAirDate(title.released),
-    SHOWS_KIND[shelf] ? COMING_SOON_COPY.kinds[title.type] : null,
-  ].filter((fact): fact is string => fact != null)
+  const facts = upcomingFactsOf({ title, isKindShown: REQUESTS_SHELF_KINDS[shelf] })
   const { data: list } = useQuery(requestsQuery)
   const request = requestOf({ list, ask: title })
   // A card reads its holding once; the title's own page keeps it fresh.
@@ -56,7 +46,7 @@ export const UpcomingCard = ({ title, shelf }: UpcomingCardProps) => {
             <span className={styles.marks}>
               <span className={styles.requested}>
                 <Icon name="check" size={14} />
-                <span className="visually-hidden">{REQUEST_COPY.requestedMark}</span>
+                <span className="visually-hidden">{REQUESTS_COPY.request.requested}</span>
               </span>
             </span>
           )}
@@ -72,7 +62,7 @@ export const UpcomingCard = ({ title, shelf }: UpcomingCardProps) => {
       </span>
       {request !== null && (
         <span className={styles.status} data-status={request.status}>
-          {REQUEST_STATUS_COPY[request.status].label}
+          {REQUESTS_COPY.statuses[shownStatusOf(request)].label}
         </span>
       )}
     </li>

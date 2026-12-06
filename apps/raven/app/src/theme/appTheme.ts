@@ -15,6 +15,7 @@ import {
   OVER_PICTURE_TOKENS,
   PALETTE_TOKENS,
   RATING_TOKENS,
+  REQUESTED_TOKENS,
   SUSPENSION_TOKENS,
 } from '@/theme/tokenNames'
 
@@ -51,6 +52,12 @@ export const RATING_COLOURS = {
   [RATING_SOURCES.metacritic]: fixed(RATING_TOKENS.metacritic),
   [RATING_SOURCES.tmdb]: fixed(RATING_TOKENS.tmdb),
 } as const satisfies Record<RatingSource, string>
+
+// A requested title's green check and its ink, the same in every theme.
+export const REQUESTED_COLOURS = {
+  fill: fixed(REQUESTED_TOKENS.fill),
+  ink: fixed(REQUESTED_TOKENS.ink),
+} as const satisfies Record<keyof typeof REQUESTED_TOKENS, string>
 
 // The suspension banner's red and its words, the same in every theme.
 export const SUSPENSION_COLOURS = {

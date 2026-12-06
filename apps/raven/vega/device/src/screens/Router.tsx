@@ -6,6 +6,8 @@ import { type Screen, type ScreenKind, SCREEN_KINDS } from '@/navigation/screens
 import { HomeScreen } from '@/screens/HomeScreen'
 import { ItemScreen } from '@/screens/ItemScreen'
 import { PlayerScreen } from '@/screens/PlayerScreen'
+import { RequestTitleScreen } from '@/screens/RequestTitleScreen'
+import { RequestsScreen } from '@/screens/RequestsScreen'
 
 type ScreenViewProps<K extends ScreenKind> = { screen: Screen<K> }
 
@@ -15,6 +17,8 @@ const SCREEN_VIEWS = {
   [SCREEN_KINDS.home]: HomeScreen,
   [SCREEN_KINDS.item]: ItemScreen,
   [SCREEN_KINDS.player]: PlayerScreen,
+  [SCREEN_KINDS.requests]: RequestsScreen,
+  [SCREEN_KINDS.requestTitle]: RequestTitleScreen,
 } as const satisfies ScreenViews
 
 type ScreenViewOfProps<K extends ScreenKind> = { kind: K; screen: Screen<K> }

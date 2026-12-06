@@ -1,11 +1,10 @@
-import { DESKTOP_PATHS } from '@raven/core'
+import { DESKTOP_PATHS, REQUESTS_COPY } from '@raven/core'
 import { APP_SHELL_COPY } from '@/components/AppShell/copy'
 import { libraryPages } from '@/components/AppShell/currentPage'
 import { APP_PATHS } from '@/lib/appPaths'
 import { BINGE_COPY } from '@/lib/binge'
 import { COMMON_COPY } from '@/lib/copy'
 import { MUSIC_PATHS } from '@/lib/musicPaths'
-import { COMING_SOON_COPY } from '@/pages/ComingSoonPage/copy'
 import { CURATE_COPY } from '@/pages/CuratePage/copy'
 import { CONTINUE_WATCHING_COPY } from '@/pages/ContinueWatchingPage/copy'
 import { NOTIFICATIONS_COPY } from '@/pages/NotificationsPage/copy'
@@ -38,7 +37,7 @@ export const NAV_PLACES = {
   comingSoon: placeAt({
     to: APP_PATHS.comingSoon,
     icon: 'calendar',
-    label: COMING_SOON_COPY.title,
+    label: REQUESTS_COPY.title,
   }),
   favourites: placeAt({ to: APP_PATHS.favourites, icon: 'heart', label: COMMON_COPY.favourites }),
   // Marked on every page of the music mode, whose own row of places shows it.

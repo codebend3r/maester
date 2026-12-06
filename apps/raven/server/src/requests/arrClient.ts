@@ -81,7 +81,11 @@ export class ArrError extends Error {
   }
 }
 
-const isRootFolder = object({ path: isString })
+/**
+ * One reason the arr gave for refusing a write, as both answer a 400: a missing root folder
+ * comes back as "Root Folder '/Meleys/Movies/B' does not exist".
+ */
+const isRefusal = object({ errorMessage: isString })
 
 const isQuality = object({ quality: object({ resolution: isNumber }) })
 
@@ -272,9 +276,18 @@ export class ArrClient {
     // A 404 is a record that is not there: a command the arr has since forgotten.
     if (response.status === HTTP_STATUSES.notFound) return null
     if (!response.ok) {
+      const reasons = await response.json().then(
+        (answer: unknown) =>
+          listOf(isRefusal)(answer) ? answer.map((each) => each.errorMessage) : [],
+        () => [],
+      )
+      const asked = `${method ?? HTTP_METHODS.get} ${path.split('?')[0] ?? path}`
       throw new ArrError({
         kind: ARR_ERROR_KINDS.failed,
-        message: `The ${type} downloader answered ${response.status} to ${method ?? HTTP_METHODS.get} ${path.split('?')[0] ?? path}`,
+        message:
+          reasons.length === 0
+            ? `The ${type} downloader answered ${response.status} to ${asked}`
+            : `The ${type} downloader refused ${asked}: ${reasons.join('; ')}`,
       })
     }
     return response.json().catch(() => {
@@ -322,13 +335,6 @@ export class ArrClient {
     if (answer === null) return null
     if (!listOf(isIdentified)(answer)) throw this.unreadable('the movie library')
     return idOf(answer[0]?.id)
-  }
-
-  // The arr's root folders' paths.
-  async rootFolders(type: MatchItemType): Promise<string[]> {
-    const answer = await this.call({ type, path: `${API}/rootfolder` })
-    if (!listOf(isRootFolder)(answer)) throw this.unreadable('the root folders')
-    return answer.map((folder) => folder.path.replace(/\/+$/u, ''))
   }
 
   // The quality profile called `name`, or null when the arr has none by that name.

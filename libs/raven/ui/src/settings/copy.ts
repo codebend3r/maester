@@ -1,3 +1,11 @@
+import {
+  THEME_MODES,
+  THEME_TONES,
+  type ThemeChoice,
+  type ThemeTone,
+  themeLabelOf,
+} from '@raven/core'
+
 // A range's ends, as a hint names them.
 export type RangeHintProps = { min: number; max: number }
 
@@ -20,13 +28,13 @@ export const playbackPrefsCopy = ({ press }: PlaybackPrefsCopyProps) =>
     skipIntrosHint: `Jumps past an episode's intro, once per episode, with a moment to undo it. Off, Skip intro waits for a ${press}.`,
   }) as const
 
-// Settings' list of the caller's Coming soon requests, in the same words on every host.
+// Settings' list of the caller's requests, in the same words on every host.
 export const REQUESTS_COPY = {
   heading: 'Your requests',
-  help: 'The movies and TV shows you asked Coming soon to download, and where each one stands.',
+  help: 'The movies and TV shows you asked Requests to download, and where each one stands.',
   reading: 'Reading your requests',
   failed: 'Could not read your requests: ',
-  none: 'You have not requested anything yet. Ask for a title on its Coming soon page.',
+  none: 'You have not requested anything yet. Ask for a title on its page in Requests.',
 } as const
 
 // Settings' Pinned libraries, in the same words on every host but the help line, which names its menu.
@@ -53,3 +61,36 @@ export const pinStandingOf = ({ isOwner, isCustom }: PinStandingProps): string =
   if (isOwner) return PIN_LIST_COPY.ownerDefault
   return isCustom ? PIN_LIST_COPY.custom : PIN_LIST_COPY.following
 }
+
+// How Raven picks its theme, in the same words wherever it is picked: the web's corner picker and the device app's Settings.
+export const THEME_CHOICE_COPY = {
+  // The heading over the themes, and the picker's name in the One theme mode.
+  theme: 'Theme',
+  // What the control that picks the mode sets, said aloud before its choices.
+  mode: 'How Raven picks its theme',
+  modes: {
+    [THEME_MODES.system]: 'Match device',
+    [THEME_MODES.single]: 'One theme',
+  },
+  // What each mode does, under the mode's control.
+  modeNotes: {
+    [THEME_MODES.system]:
+      'Raven switches between two themes as your device goes light or dark. Pick one for each.',
+    [THEME_MODES.single]: 'Raven always wears this theme, whether your device is light or dark.',
+  },
+  // The heading over the themes, for each slot of the Match device mode.
+  themeFor: {
+    [THEME_TONES.light]: 'Theme when light',
+    [THEME_TONES.dark]: 'Theme when dark',
+  },
+} as const
+
+type ThemePickerLabelOfProps = {
+  choice: ThemeChoice
+  // The slot the picker sets while Raven matches the device, or the device's scheme now.
+  tone: ThemeTone
+}
+
+// What a theme picker is called: the slot's theme while Raven matches the device, else the one theme.
+export const themePickerLabelOf = ({ choice, tone }: ThemePickerLabelOfProps): string =>
+  themeLabelOf({ choice, tone, labels: THEME_CHOICE_COPY })

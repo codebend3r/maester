@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { FocusCard } from '@/layouts/FocusCard'
-import { CARD_SHAPES, type ShelfCard } from '@/queries/cards'
+import { CARD_CHECKS, CARD_SHAPES, type ShelfCard } from '@/queries/cards'
 import { ROUTE_TARGETS } from '@/routes'
 import { useReduceMotion } from '@/stores/reduceMotion'
 import { NATIVE_EVENTS } from '@/test/nativeEvents'
@@ -25,7 +25,7 @@ const CARD: ShelfCard = {
   picture: null,
   progress: 0.4,
   subject: null,
-  isWatched: false,
+  check: null,
   logo: { uri: 'https://nas.example/api/items/4/images/logo', headers: {} },
   episode: { name: 'Half Loop', mark: 'S1.E2' },
   resume: { timeLeft: '42m left' },
@@ -62,14 +62,14 @@ describe('FocusCard', () => {
 
 describe('FocusCard watched', () => {
   it('says a watched title is watched, and a title not yet watched nothing more', async () => {
-    const watched = { ...CARD, episode: null, isWatched: true }
+    const watched = { ...CARD, episode: null, check: CARD_CHECKS.watched }
     const { rerender } = await render(
       <FocusCard card={watched} isPreferred={false} onPress={() => undefined} width={400} />,
     )
     expect(screen.getByRole('button', { name: 'Severance, Watched' })).toBeTruthy()
     await rerender(
       <FocusCard
-        card={{ ...watched, isWatched: false }}
+        card={{ ...watched, check: null }}
         isPreferred={false}
         onPress={() => undefined}
         width={400}

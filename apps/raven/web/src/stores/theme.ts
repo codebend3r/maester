@@ -1,21 +1,22 @@
-import type { ThemeId, ThemeTone } from '@raven/core'
-import { create } from 'zustand'
-import { devtools } from 'zustand/middleware'
-import { followSystemTone, systemTone } from '@/lib/systemTone'
 import {
   type ThemeChoice,
+  type ThemeId,
   type ThemeMode,
+  type ThemeTone,
   themeChoiceOf,
   themeFor,
   withThemePicked,
-} from '@/lib/themeChoice'
+} from '@raven/core'
+import { create } from 'zustand'
+import { devtools } from 'zustand/middleware'
+import { followSystemTone, systemTone } from '@/lib/systemTone'
 
 /**
  * Where each part of the choice is kept, as a bare word; index.html reads them before first
  * paint. `theme` is the key an older Raven kept its one theme under, so that choice carries over.
  */
 export const THEME_KEYS = {
-  mode: 'raven-theme-mode',
+  themeMode: 'raven-theme-mode',
   theme: 'raven-theme',
   lightTheme: 'raven-theme-light',
   darkTheme: 'raven-theme-dark',
@@ -37,7 +38,7 @@ const keptPart = (key: string): string | null => {
 
 const readChoice = (): ThemeChoice =>
   themeChoiceOf({
-    mode: keptPart(THEME_KEYS.mode),
+    themeMode: keptPart(THEME_KEYS.themeMode),
     theme: keptPart(THEME_KEYS.theme),
     lightTheme: keptPart(THEME_KEYS.lightTheme),
     darkTheme: keptPart(THEME_KEYS.darkTheme),
@@ -45,7 +46,7 @@ const readChoice = (): ThemeChoice =>
 
 const keepChoice = (choice: ThemeChoice): void => {
   try {
-    window.localStorage.setItem(THEME_KEYS.mode, choice.mode)
+    window.localStorage.setItem(THEME_KEYS.themeMode, choice.themeMode)
     window.localStorage.setItem(THEME_KEYS.theme, choice.theme)
     window.localStorage.setItem(THEME_KEYS.lightTheme, choice.lightTheme)
     window.localStorage.setItem(THEME_KEYS.darkTheme, choice.darkTheme)
@@ -103,8 +104,11 @@ export const useTheme = create<ThemeState>()(
       }
       return {
         ...wornFor(readChoice()),
-        pick: ({ theme, tone }) => change(withThemePicked({ choice: get().choice, tone, theme })),
-        setMode: (mode) => change({ ...get().choice, mode }),
+        pick: ({ theme, tone }) => {
+          const { choice } = get()
+          change({ ...choice, ...withThemePicked({ choice, tone, theme }) })
+        },
+        setMode: (themeMode) => change({ ...get().choice, themeMode }),
       }
     },
     { name: 'raven/theme' },

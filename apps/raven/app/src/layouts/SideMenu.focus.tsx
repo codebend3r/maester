@@ -1,3 +1,4 @@
+import { REQUESTS_COPY } from '@raven/core'
 import type { IconName } from '@raven/ui/iconDrawings'
 import { useRouter } from 'expo-router'
 import { type ComponentRef, type Ref, useRef } from 'react'
@@ -20,14 +21,13 @@ import {
 } from '@/layouts/shelfKit'
 import { BINGE_COPY } from '@/queries/bingeCards'
 import { CONTINUE_WATCHING } from '@/queries/homeShelves'
-import { COMING_SOON_COPY } from '@/queries/comingSoonCopy'
 import { APP_ROUTES } from '@/routes'
 import { useActiveServer } from '@/stores/activeServer'
-import { useAppPrefs } from '@/stores/appPrefs'
+import { useAppPrefs, useThemeChoice } from '@/stores/appPrefs'
+import { useDeviceTone } from '@/stores/deviceTone'
 import { isMenuOpen, useSideMenu } from '@/stores/sideMenu'
-import { THEME_PICKER } from '@/theme/themeOptions'
 import { TV_SIZES } from '@/theme/tvSizes'
-import { themedStyles, useTheme } from '@/theme/useTheme'
+import { themePickOf, themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
 // Where the entries that open a screen sit on Home, places no shelf's card shares.
@@ -143,16 +143,15 @@ const OpenerRow = ({ place, onPress, ...row }: OpenerRowProps) => {
 /**
  * The theme, as the web's picker at the foot of its side menu: the row names the theme worn and
  * opens the TV's picker list over the screen, focus on that theme. Picking one wears it at once
- * and keeps it on this device, as Settings' choice does.
+ * and keeps it on this device, as Settings' choice does; while Raven matches the device, as the
+ * theme for the scheme the TV is in.
  */
 const ThemeChoice = () => {
-  const theme = useAppPrefs((prefs) => prefs.theme)
+  const choice = useThemeChoice()
+  const tone = useDeviceTone((device) => device.tone)
   const change = useAppPrefs((prefs) => prefs.change)
-  const { open, label, list } = usePickerList({
-    ...THEME_PICKER,
-    value: theme,
-    onChoose: (picked) => change({ theme: picked }),
-  })
+  const pick = themePickOf({ choice, tone, change })
+  const { open, label, list } = usePickerList(pick)
   return (
     <>
       <MenuRow icon={APP_ICONS.sun} label={label} onPress={open} />
@@ -224,7 +223,7 @@ export const SideMenu = ({ libraries, onSearch, onSettings, onOpenPinned }: Side
       />
       <OpenerRow
         icon={APP_ICONS.calendar}
-        label={COMING_SOON_COPY.title}
+        label={REQUESTS_COPY.title}
         onPress={() => router.push(APP_ROUTES.comingSoon)}
         place={MENU_PLACES.comingSoon}
       />

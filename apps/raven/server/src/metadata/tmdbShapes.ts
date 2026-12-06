@@ -811,6 +811,9 @@ export const toFoundIds = (body: unknown): FoundIds => {
   return { movies: idsOf(found.movie_results), shows: idsOf(found.tv_results) }
 }
 
+// The IMDb id in an `external_ids` body, or null when TMDB has none.
+export const toImdbId = (body: unknown): string | null => text(record(body).imdb_id)
+
 // The other titles in an `alternative_titles` body: a movie's come as `titles`, a show's as `results`.
 export const toAlternativeTitles = (body: unknown): string[] => {
   const titled = record(body)

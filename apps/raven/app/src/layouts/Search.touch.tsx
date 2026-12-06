@@ -1,17 +1,28 @@
 import { TouchSearchBar } from '@/layouts/TouchSearchBar'
 import { TouchShelfPage } from '@/layouts/TouchShelfPage'
-import type { SearchFieldProps, SearchKit, SearchLayoutProps } from '@/layouts/searchKit'
+import {
+  SEARCH_SIZES,
+  type SearchFieldProps,
+  type SearchKit,
+  type SearchLayoutProps,
+} from '@/layouts/searchKit'
 
 /**
  * A search box under the thumb, the one Home wears too: the keyboard's Search key searches at
  * once, and while it holds text a button beside it empties it, which asks for nothing.
  */
-const SearchField = ({ search, label, isPreferred = false }: SearchFieldProps) => (
+const SearchField = ({
+  search,
+  label,
+  isPreferred = false,
+  size = SEARCH_SIZES.large,
+}: SearchFieldProps) => (
   <TouchSearchBar
     isPreferred={isPreferred}
     label={label}
     onRun={() => search.searchFor(search.text.trim())}
     search={search}
+    size={size}
   />
 )
 

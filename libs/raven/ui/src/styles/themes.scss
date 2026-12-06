@@ -145,6 +145,35 @@
   color-scheme: light;
 }
 
+/*
+ * Banana is Wren's Banana in Raven's tokens: the same colours, from
+ * WREN_PALETTES.banana in @raven/wren. Wren has no hover steps, so the -hi
+ * fills reuse its raised white and its one accent, and its accent stands in
+ * for amber too.
+ */
+[data-theme='banana'] {
+  --color-night: #fcefa8;
+  --color-canopy: #fff7cc;
+  --color-canopy-hi: #ffffff;
+  --color-deep: #fffdf0;
+  --color-moss: #f3e08a;
+  --color-moss-hi: #ffffff;
+  --color-bark: #2b2204;
+  --color-lichen: #6b5d2a;
+  --color-birch: #54471a;
+  --color-leaf: #7a5200;
+  --color-leaf-hi: #7a5200;
+  --color-on-leaf: #fff8d6;
+  --color-leaf-bright: #7a5200;
+  --color-fern: #2f7a57;
+  --color-amber: #7a5200;
+  --color-moss-line: #6b5d2a;
+  --glow: 0.3;
+  --shadow-ground-text: none;
+
+  color-scheme: light;
+}
+
 [data-theme='contrast'] {
   --color-night: #000000;
   --color-canopy: #0f0f0f;

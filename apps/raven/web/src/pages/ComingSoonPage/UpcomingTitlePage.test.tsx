@@ -4,6 +4,7 @@ import {
   CREDIT_JOBS,
   ITEM_TYPES,
   REQUEST_STATUSES,
+  REQUESTS_COPY,
   type RequestStatus,
   type Account,
   type MemberRequest,
@@ -15,7 +16,6 @@ import {
 } from '@raven/core'
 import { Route, Routes } from 'react-router-dom'
 import { fakeAccount } from '@/test/authClient'
-import { COMING_SOON_COPY } from '@/pages/ComingSoonPage/copy'
 import { api } from '@/lib/api'
 import { APP_PATHS } from '@/lib/appPaths'
 import { UpcomingTitlePage } from '@/pages/ComingSoonPage/UpcomingTitlePage'
@@ -149,25 +149,34 @@ describe('UpcomingTitlePage', () => {
         ],
       },
     })
-    const cast = await screen.findByRole('region', { name: COMING_SOON_COPY.cast })
+    const cast = await screen.findByRole('region', { name: REQUESTS_COPY.cast })
     expect(cast).toHaveTextContent('Zendaya')
     expect(cast).toHaveTextContent('Chani')
     expect(cast).not.toHaveTextContent('Denis Villeneuve')
     expect(screen.getByRole('link', { name: /Zendaya/ })).toHaveAttribute('href', '/people/5')
-    expect(screen.getByText(COMING_SOON_COPY.directedBy('Denis Villeneuve'))).toBeInTheDocument()
+    expect(screen.getByText(REQUESTS_COPY.directedBy('Denis Villeneuve'))).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Denis Villeneuve/ })).toBeNull()
+  })
+
+  it('lists the Metascore of a title that is out among its facts, and none for one with no score', async () => {
+    open({ requests: NO_REQUESTS, details: { ...DUNE, released: '2026-10-02', metacritic: 81 } })
+    expect(await screen.findByText('Metacritic 81')).toBeInTheDocument()
+    cleanup()
+    open({ requests: NO_REQUESTS, details: { ...DUNE, metacritic: null } })
+    expect(await screen.findByText('160 min')).toBeInTheDocument()
+    expect(screen.queryByText(/Metacritic/)).toBeNull()
   })
 
   it('shows no cast or directors when the server sends no credits', async () => {
     open({ requests: NO_REQUESTS })
     expect(await screen.findByRole('heading', { name: 'Dune: Part Three', level: 1 })).toBeVisible()
-    expect(screen.queryByRole('region', { name: COMING_SOON_COPY.cast })).toBeNull()
+    expect(screen.queryByRole('region', { name: REQUESTS_COPY.cast })).toBeNull()
     expect(screen.queryByText(/Directed by/)).toBeNull()
   })
 
   it('says what the title is: a movie from an older server, and the kind a newer one names', async () => {
     open({ requests: NO_REQUESTS })
-    expect(await screen.findByText(COMING_SOON_COPY.kinds.movie)).toBeInTheDocument()
+    expect(await screen.findByText(REQUESTS_COPY.kinds.movie)).toBeInTheDocument()
     cleanup()
     getUpcomingDetails.mockImplementation(async () => ({
       ...DUNE,
@@ -181,7 +190,7 @@ describe('UpcomingTitlePage', () => {
       ),
       route: '/coming-soon/movie/1',
     })
-    expect(await screen.findByText(COMING_SOON_COPY.upcomingKinds.animeMovie)).toBeInTheDocument()
+    expect(await screen.findByText(REQUESTS_COPY.upcomingKinds.animeMovie)).toBeInTheDocument()
   })
 
   it('requests the title for everyone, sending only its type and id', async () => {

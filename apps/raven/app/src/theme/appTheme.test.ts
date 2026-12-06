@@ -73,8 +73,21 @@ describe('appThemeOf', () => {
       expect(appThemeOf(id).tone).toBe(tone)
     })
     expect(THEMES.filter(({ tone }) => tone === THEME_TONES.light).map(({ name }) => name)).toEqual(
-      ['Patina', 'Mint'],
+      ['Patina', 'Mint', 'Banana'],
     )
+  })
+
+  it("paints Banana in Wren's Banana colours: its paper ground, stem brown play and ink", () => {
+    const banana = appThemeOf('banana')
+    expect(banana.tone).toBe(THEME_TONES.light)
+    expect(banana.palette).toMatchObject({
+      ground: '#fcefa8',
+      raised: '#fff7cc',
+      text: '#2b2204',
+      muted: '#6b5d2a',
+      accent: '#7a5200',
+      onAccent: '#fff8d6',
+    })
   })
 
   it('hands back the same theme each time, so a selector on it never re-renders for nothing', () => {

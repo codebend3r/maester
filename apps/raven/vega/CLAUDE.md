@@ -4,10 +4,10 @@
 
 ## Two installs
 
-- **The workspace member is `apps/raven/vega`.** Its `package.json` is what Nx and Bun's workspaces see: the scripts, the lint, format and type tooling, and `@raven/core` and `@raven/native`.
+- **The workspace member is `apps/raven/vega`.** Its `package.json` is what Nx and Bun's workspaces see: the scripts, the lint, format and type tooling, and `@raven/core`, `@raven/native` and `@raven/ui`.
 - **The Vega project is `apps/raven/vega/device`, installed on its own.** Vega needs upstream React Native 0.83.0 and React 19.2.0, and the root `package.json` overrides `react-native` to the tvOS fork for every workspace, so the device folder sits outside the workspace globs (`apps/*/*` stops one level above it) with its own `package.json`, `bun.lock` and `bunfig.toml` (hoisted, since the Vega CLI expects npm's flat `node_modules`). `install:device` installs it: `build:release` and `build:debug` run it first, and it is an uncached Nx target that `typecheck` and `test` depend on, so a fresh checkout (the PR checks) has the device's packages before either runs.
 - **No target is called `build`.** The builds need Amazon's Vega SDK, which CI does not have, and `verify`, `affected` and the PR checks run every project's `build`; so the release is `build:release`, as the device app's builds are named per platform.
-- **Metro finds the workspace libraries by path.** `device/metro.config.ts` maps `@raven/core`, `@raven/native` and the `@shared/http` core imports to their folders and watches them, so the app bundles their built `dist`. TypeScript finds them through the member's own `node_modules`.
+- **Metro finds the workspace libraries by path.** `device/metro.config.ts` maps `@raven/core`, `@raven/native`, `@raven/ui` and the `@shared/http` core imports to their folders and watches them, so the app bundles their built `dist`. From `@raven/ui` the app imports only `@raven/ui/search` (`useSearch`, which holds every search box in raven): its `headless` entry reaches `react-router-dom`, which this project does not install. TypeScript finds them through the member's own `node_modules`.
 - **`metro.config.ts` chains onto the CLI's resolver.** The React Native CLI's `resolveRequest`, which sends `react-native` to `@amazon-devices/react-native-kepler`, lives in `getDefaultConfig`'s result, and a project's own `resolveRequest` replaces it in the merge. The `@/` alias hands every request on to it; without that the bundle pulls upstream React Native's iOS and Android modules and fails.
 
 ## Pins

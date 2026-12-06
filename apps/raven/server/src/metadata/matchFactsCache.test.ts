@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { SYSTEM_CLOCK } from '@/clock'
 import { readServerConfig } from '@/config'
 import { MatchFactsCache } from '@/metadata/matchFactsCache'
 import { type MetadataFetch, TmdbClient } from '@/metadata/tmdbClient'
@@ -32,7 +33,7 @@ describe('MatchFactsCache', () => {
       return tmdb.fetch({ url, init })
     }
     const client = new TmdbClient({ ...readServerConfig({}), tmdbApiToken: 'secret-token' }, fetch)
-    return { tmdb, client, cache: new MatchFactsCache(client) }
+    return { tmdb, client, cache: new MatchFactsCache(client, SYSTEM_CLOCK) }
   }
 
   it('reads each result once, and from memory after', async () => {

@@ -9,11 +9,12 @@ import { HomeScrollView } from '@/layouts/ScrollHome.touch'
 import { TouchFactChips } from '@/layouts/FactChips'
 import { RATING_PANEL_SIZES, RatingPanel } from '@/layouts/RatingPanel'
 import { Text } from '@/layouts/Text'
-import { CARD_SHAPES, type ShelfCard } from '@/queries/cards'
+import { CARD_SHAPES } from '@/queries/cards'
 import {
   type EpisodeRow,
   type ItemHero,
   type ItemPage,
+  type ItemShelf,
   type PersonCard,
   type VersionRow,
 } from '@/queries/itemPage'
@@ -288,24 +289,6 @@ const Rail = ({ title, children }: RailProps) => {
   )
 }
 
-type SeasonsProps = { seasons: ShelfCard[]; onOpen: Opens }
-
-const Seasons = ({ seasons, onOpen }: SeasonsProps) => {
-  const screen = useWindowDimensions()
-  return (
-    <Rail title={ITEM_HEADINGS.seasons}>
-      {seasons.map((season) => (
-        <TouchCard
-          key={season.key}
-          card={season}
-          onPress={() => onOpen(season.target)}
-          width={isTablet(screen) ? SEASON_WIDTHS.tablet : SEASON_WIDTHS.phone}
-        />
-      ))}
-    </Rail>
-  )
-}
-
 type EpisodesProps = { episodes: EpisodeRow[]; onOpen: Opens }
 
 const Episodes = ({ episodes, onOpen }: EpisodesProps) => {
@@ -339,12 +322,37 @@ const Episodes = ({ episodes, onOpen }: EpisodesProps) => {
   )
 }
 
-type PersonProps = { person: PersonCard }
+type ShelvesProps = { shelves: ItemShelf[]; onOpen: Opens }
 
-const Person = ({ person }: PersonProps) => {
+// Runs of posters under their own headings, each card opening its page: a show's seasons, a filmography.
+const Shelves = ({ shelves, onOpen }: ShelvesProps) => {
+  const screen = useWindowDimensions()
+  return shelves.map((shelf) => (
+    <Rail key={shelf.key} title={shelf.title}>
+      {shelf.cards.map((card) => (
+        <TouchCard
+          key={card.key}
+          card={card}
+          onPress={() => onOpen(card.target)}
+          width={isTablet(screen) ? SEASON_WIDTHS.tablet : SEASON_WIDTHS.phone}
+        />
+      ))}
+    </Rail>
+  ))
+}
+
+type PersonProps = { person: PersonCard; onOpen: Opens }
+
+// A person in the cast and crew, pressed to open their page and filmography.
+const Person = ({ person, onOpen }: PersonProps) => {
   const styles = useStyles()
   return (
-    <View style={styles.person}>
+    <Pressable
+      accessibilityLabel={ITEM_LAYOUT_COPY.person(person)}
+      accessibilityRole="button"
+      onPress={() => onOpen(person.target)}
+      style={({ pressed }) => [styles.person, pressed && styles.pressed]}
+    >
       <View style={styles.photo}>
         <PersonPhoto person={person} />
       </View>
@@ -354,16 +362,16 @@ const Person = ({ person }: PersonProps) => {
       <Text numberOfLines={2} style={styles.personRole}>
         {person.role}
       </Text>
-    </View>
+    </Pressable>
   )
 }
 
-type CastProps = { title: string; cast: PersonCard[] }
+type CastProps = { title: string; cast: PersonCard[]; onOpen: Opens }
 
-const Cast = ({ title, cast }: CastProps) => (
+const Cast = ({ title, cast, onOpen }: CastProps) => (
   <Rail title={title}>
     {cast.map((person) => (
-      <Person key={person.key} person={person} />
+      <Person key={person.key} onOpen={onOpen} person={person} />
     ))}
   </Rail>
 )
@@ -411,8 +419,8 @@ const Backdrop = ({ backdrop }: BackdropProps) => {
 /**
  * An item on a phone or tablet: the backdrop behind the whole page, fixed while it scrolls, and
  * over it the way back, then the poster at the top left beside the names and facts, the
- * actions, the summary and the file, then a movie's versions, a show's seasons or a season's
- * episodes, and the cast. It scrolls as one page, clear of the side insets held sideways. The
+ * actions, the summary and the file, then a movie's versions, a season's episodes, a show's
+ * seasons or a person's runs of titles, and the cast, each of whom opens their page. It scrolls as one page, clear of the side insets held sideways. The
  * marks are drawn at once and Play once it is known, as on the web.
  */
 const ItemLayout = ({ page, actions, links, onOpen, onBack }: ItemLayoutProps) => {
@@ -441,13 +449,13 @@ const ItemLayout = ({ page, actions, links, onOpen, onBack }: ItemLayoutProps) =
             <Versions onOpen={onOpen} versions={page.versions} />
           </View>
         )}
-        {page.seasons.length > 0 && <Seasons onOpen={onOpen} seasons={page.seasons} />}
         {page.episodes.length > 0 && (
           <View style={padded}>
             <Episodes episodes={page.episodes} onOpen={onOpen} />
           </View>
         )}
-        {page.cast.length > 0 && <Cast cast={page.cast} title={page.castTitle} />}
+        {page.shelves.length > 0 && <Shelves onOpen={onOpen} shelves={page.shelves} />}
+        {page.cast.length > 0 && <Cast cast={page.cast} onOpen={onOpen} title={page.castTitle} />}
       </HomeScrollView>
     </View>
   )

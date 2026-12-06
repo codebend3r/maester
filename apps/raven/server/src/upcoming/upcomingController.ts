@@ -27,17 +27,18 @@ import { requireTmdb, tmdbUnavailable } from '@/metadata/tmdbGate'
 import { Public } from '@/lock/lockGuard'
 import { PeopleRepository } from '@/people/peopleRepository'
 import { upcomingKindOf } from '@/upcoming/upcomingKind'
+import { UpcomingScores } from '@/upcoming/upcomingScores'
 import { UpcomingSearch } from '@/upcoming/upcomingSearch'
 import { UpcomingShelfPages } from '@/upcoming/upcomingShelfPages'
 import { titleAskOf } from '@/upcoming/titleAsk'
 
-// What the 503 says Coming soon needs TMDB for.
-const TMDB_TO_DO = 'see what is coming soon'
+// What the 503 says Requests needs TMDB for.
+const TMDB_TO_DO = 'see what is new and coming soon'
 
 // What the 503 says a title's own page needs TMDB for.
-const TMDB_TO_DESCRIBE = 'describe a title that is coming soon'
+const TMDB_TO_DESCRIBE = 'describe a title that is new or coming soon'
 
-// What the 503 says Coming soon's search needs TMDB for.
+// What the 503 says Requests' search needs TMDB for.
 const TMDB_TO_SEARCH = 'search for movies and shows'
 
 // What a 400 says of a `q` that is no single string.
@@ -46,7 +47,7 @@ const BAD_QUERY = 'q must be the words to search for'
 // What a 400 says of an `after` that is no cursor.
 const BAD_CURSOR = 'after must be the cursor a page answered as next'
 
-// Coming soon: the movies, shows and documentaries TMDB says are still to come.
+// Requests: the popular movies, shows, documentaries and anime TMDB says are out lately or still to come.
 @Controller()
 export class UpcomingController {
   constructor(
@@ -54,6 +55,7 @@ export class UpcomingController {
     @Inject(UpcomingShelfPages) private readonly shelves: UpcomingShelfPages,
     @Inject(UpcomingSearch) private readonly searches: UpcomingSearch,
     @Inject(PeopleRepository) private readonly people: PeopleRepository,
+    @Inject(UpcomingScores) private readonly scores: Pick<UpcomingScores, 'metascoreOf'>,
   ) {}
 
   /**
@@ -68,7 +70,7 @@ export class UpcomingController {
     return this.searches.search(query ?? '').catch(tmdbUnavailable)
   }
 
-  // The three shelves, the same for every viewer: none of it is in a library, so no lock holds it.
+  // The four shelves, the same for every viewer: none of it is in a library, so no lock holds it.
   @Get(UPCOMING_PATH)
   async list(): Promise<Upcoming> {
     requireTmdb({ tmdb: this.tmdb, toDo: TMDB_TO_DO })
@@ -96,8 +98,9 @@ export class UpcomingController {
   }
 
   /**
-   * One upcoming movie or show as TMDB describes it, cast and crew included,
-   * the same for every viewer. Public to the PIN lock: no library holds it.
+   * One movie or show as TMDB describes it, cast and crew included, with its
+   * Metascore once it is out, the same for every viewer. Public to the PIN
+   * lock: no library holds it.
    */
   @Get(UPCOMING_TITLE_PATH)
   @Public()
@@ -110,6 +113,11 @@ export class UpcomingController {
     const item = await (
       ask.type === ITEM_TYPES.movie ? this.tmdb.movie(ask.tmdbId) : this.tmdb.show(ask.tmdbId)
     ).catch(tmdbUnavailable)
+    const metacritic = await this.scores.metascoreOf({
+      ...ask,
+      released: item.released,
+      imdbId: item.imdbId,
+    })
     return {
       type: ask.type,
       tmdbId: ask.tmdbId,
@@ -123,6 +131,7 @@ export class UpcomingController {
       runtime: item.runtime,
       kind: upcomingKindOf({ ...item, type: ask.type }),
       credits: this.people.creditsOf(item.credits),
+      metacritic,
     }
   }
 }

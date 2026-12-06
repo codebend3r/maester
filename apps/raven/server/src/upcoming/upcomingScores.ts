@@ -1,0 +1,238 @@
+import { Inject, Injectable, Logger } from '@nestjs/common'
+import { ITEM_TYPES, RATING_KINDS, RATING_SOURCES, requestKeyOf, scoreFigure } from '@raven/core'
+import { CLOCK, type Clock, utcDayOf, withinDeadline } from '@/clock'
+import { SERVER_CONFIG, type ServerConfig } from '@/config'
+import { DatabaseService } from '@/db/database'
+import { errorMessage } from '@/errorMessage'
+import { DailyBudget } from '@/metadata/dailyBudget'
+import { MdblistClient } from '@/metadata/mdblistClient'
+import { OmdbClient } from '@/metadata/omdbClient'
+import {
+  SCORE_ANSWERS,
+  type ScoreAnswer,
+  type ScoreSource,
+  type ScoreTitle,
+} from '@/metadata/scoreSources'
+import { TmdbClient } from '@/metadata/tmdbClient'
+import { createGate } from '@/scanner/concurrency'
+
+/**
+ * The share of OMDb's daily calls Requests may spend, so the libraries'
+ * ratings, which share the key and its limit, still fill.
+ */
+const OMDB_SHARE = 0.25
+
+// How many titles are asked about at once, across every request.
+const AT_ONCE = 2
+
+// How long a request waits for the scores it asked for before answering with what it has; the rest land for the next.
+export const SCORES_WAIT_MS = 2_000
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * When a title is asked about again: soon while it has no score, since
+ * critics review around a release, and after a month once it has one.
+ */
+const RECHECK_MS = { unscored: 3 * DAY_MS, scored: 30 * DAY_MS } as const
+
+// A title to score: a movie or show by its TMDB id, and the day it came out.
+export type ScoreAsk = Pick<ScoreTitle, 'type' | 'tmdbId'> & { released: string | null }
+
+// A title page's title, whose IMDb id TMDB's details gave already: null when it has none.
+type DetailsAsk = ScoreAsk & Pick<ScoreTitle, 'imdbId'>
+
+// A title with its Metascore, or null while it has none.
+type Scored<Title extends ScoreAsk> = Title & { metacritic: number | null }
+
+type ScoreRow = {
+  type: ScoreTitle['type']
+  tmdb_id: string
+  imdb_id: string | null
+  metacritic: number | null
+  checked_at: string
+}
+
+// A title to ask about, and where its IMDb id comes from should OMDb be asked.
+type Lookup = { ask: ScoreAsk; imdbIdOf: () => Promise<string | null> }
+
+// A title being asked about, with what is kept for it.
+type Asking = Lookup & { row: ScoreRow | null }
+
+type AskAboutProps = { due: readonly Lookup[]; kept: ReadonlyMap<string, ScoreRow> }
+
+type StoreProps = { ask: ScoreAsk; imdbId: string | null; metacritic: number | null }
+
+// The Metascore out of 100 in a source's answer, or null when it has none.
+const metascoreIn = (answer: ScoreAnswer): number | null => {
+  if (answer === SCORE_ANSWERS.unknown) return null
+  const metacritic = answer.find(({ source }) => source === RATING_SOURCES.metacritic)
+  if (metacritic === undefined) return null
+  return Number(scoreFigure({ ...metacritic, kind: RATING_KINDS.critic }))
+}
+
+/**
+ * The Metascores of Requests' titles that are out. MDBList is asked first,
+ * by TMDB id, and has them for shows as well as movies; OMDb is asked for a
+ * movie MDBList cannot be asked about or does not know, by the IMDb id
+ * TMDB's external ids give, and never for a show, which it has no Metascore
+ * for. Each is kept in `upcoming_scores`, so a title is asked about once and
+ * again only when due; a title still to come is never asked about. Both
+ * sources' keys and daily limits are the libraries' ratings', and Requests
+ * spends at most a quarter of OMDb's calls a day. With no source to ask, a
+ * source's day spent or a call failing, titles keep the scores already kept
+ * and the rest have none.
+ */
+@Injectable()
+export class UpcomingScores {
+  private readonly log = new Logger(UpcomingScores.name)
+  private readonly budget: DailyBudget
+  private readonly gate = createGate({ limit: AT_ONCE })
+  // Each title being asked about, by request key, so two requests share one ask.
+  private readonly underway = new Map<string, Promise<void>>()
+
+  constructor(
+    @Inject(DatabaseService) private readonly database: DatabaseService,
+    @Inject(MdblistClient) private readonly mdblist: Pick<ScoreSource, 'enabled' | 'lookUp'>,
+    @Inject(OmdbClient) private readonly omdb: Pick<ScoreSource, 'enabled' | 'lookUp'>,
+    @Inject(TmdbClient) private readonly tmdb: Pick<TmdbClient, 'imdbIdOf'>,
+    @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(SERVER_CONFIG) config: Pick<ServerConfig, 'omdbDailyLimit'>,
+  ) {
+    this.budget = new DailyBudget({
+      limit: Math.max(1, Math.floor(config.omdbDailyLimit * OMDB_SHARE)),
+    })
+  }
+
+  // `titles` each with its Metascore, or null while it has none, after asking about those due for up to `SCORES_WAIT_MS`. Never rejects.
+  async scored<Title extends ScoreAsk>(titles: readonly Title[]): Promise<Scored<Title>[]> {
+    const kept = await this.keptAfterAsking(
+      titles.map((ask) => ({ ask, imdbIdOf: () => this.tmdb.imdbIdOf(ask) })),
+    )
+    return titles.map((title) => ({
+      ...title,
+      metacritic: kept.get(requestKeyOf(title))?.metacritic ?? null,
+    }))
+  }
+
+  // A title page's Metascore, or null while it has none, as `scored` finds it. Never rejects.
+  async metascoreOf({ imdbId, ...ask }: DetailsAsk): Promise<number | null> {
+    const kept = await this.keptAfterAsking([{ ask, imdbIdOf: async () => imdbId }])
+    return kept.get(requestKeyOf(ask))?.metacritic ?? null
+  }
+
+  // What is kept for the titles in `lookups` that are out, after asking about the ones due for up to `SCORES_WAIT_MS`.
+  private async keptAfterAsking(
+    lookups: readonly Lookup[],
+  ): Promise<ReadonlyMap<string, ScoreRow>> {
+    const today = utcDayOf(this.clock.now())
+    const out = lookups.filter(({ ask }) => ask.released !== null && ask.released <= today)
+    const asks = out.map(({ ask }) => ask)
+    const kept = this.keptOf(asks)
+    const due = out.filter(
+      ({ ask }) => this.canAsk(ask) && this.isDue(kept.get(requestKeyOf(ask)) ?? null),
+    )
+    if (due.length === 0) return kept
+    await withinDeadline({
+      work: this.askAbout({ due, kept }),
+      ms: SCORES_WAIT_MS,
+      clock: this.clock,
+    })
+    return this.keptOf(asks)
+  }
+
+  // Asks about each of `due`, sharing an ask already underway, `AT_ONCE` at a time across every request. Never rejects.
+  private async askAbout({ due, kept }: AskAboutProps): Promise<void> {
+    await Promise.all(
+      due.map((lookup) =>
+        this.asking({ ...lookup, row: kept.get(requestKeyOf(lookup.ask)) ?? null }),
+      ),
+    )
+  }
+
+  // One title's ask: the one underway, or a new one in the gate's turn. Never rejects.
+  private asking(asking: Asking): Promise<void> {
+    const key = requestKeyOf(asking.ask)
+    const underway = this.underway.get(key)
+    if (underway !== undefined) return underway
+    const asked = this.gate
+      .run(() => this.askOne(asking))
+      .catch((error: unknown) => {
+        this.log.warn(`No Metascore for ${key}: ${errorMessage(error)}`)
+      })
+      .finally(() => this.underway.delete(key))
+    this.underway.set(key, asked)
+    return asked
+  }
+
+  // Whether any source can be asked about `ask` now.
+  private canAsk(ask: ScoreAsk): boolean {
+    return this.mdblist.enabled() || this.canAskOmdb(ask)
+  }
+
+  // Whether OMDb can be asked about `ask` now: a movie, with OMDb's key usable and calls left, and Requests' share not spent.
+  private canAskOmdb({ type }: ScoreAsk): boolean {
+    return type === ITEM_TYPES.movie && this.omdb.enabled() && this.budget.left() > 0
+  }
+
+  // One title's Metascore: from MDBList by TMDB id, else, for a movie, from OMDb by IMDb id.
+  private async askOne({ ask, row, imdbIdOf }: Asking): Promise<void> {
+    const keptImdbId = row?.imdb_id ?? null
+    if (this.mdblist.enabled()) {
+      const answer = await this.mdblist.lookUp({
+        type: ask.type,
+        tmdbId: ask.tmdbId,
+        imdbId: keptImdbId,
+      })
+      if (answer !== SCORE_ANSWERS.unknown || !this.canAskOmdb(ask)) {
+        this.store({ ask, imdbId: keptImdbId, metacritic: metascoreIn(answer) })
+        return
+      }
+    }
+    if (!this.canAskOmdb(ask)) return
+    const imdbId = keptImdbId ?? (await imdbIdOf())
+    if (imdbId === null) {
+      this.store({ ask, imdbId, metacritic: null })
+      return
+    }
+    // While TMDB answered, another title's call may have spent the share.
+    if (!this.canAskOmdb(ask)) return
+    this.budget.spend()
+    const answer = await this.omdb.lookUp({ type: ask.type, tmdbId: ask.tmdbId, imdbId })
+    this.store({ ask, imdbId, metacritic: metascoreIn(answer) })
+  }
+
+  // Whether a title is to be asked about: never yet, or not since its wait ran out.
+  private isDue(row: ScoreRow | null): boolean {
+    if (row === null) return true
+    const wait = row.metacritic === null ? RECHECK_MS.unscored : RECHECK_MS.scored
+    return this.clock.now() - Date.parse(row.checked_at) >= wait
+  }
+
+  // What is kept for each of `asks`, by request key, read in one statement.
+  private keptOf(asks: readonly ScoreAsk[]): ReadonlyMap<string, ScoreRow> {
+    if (asks.length === 0) return new Map()
+    const rows = this.database.db
+      .prepare<[string], ScoreRow>(
+        `SELECT s.type, s.tmdb_id, s.imdb_id, s.metacritic, s.checked_at
+           FROM upcoming_scores s
+           JOIN json_each(?) asked
+             ON s.type = json_extract(asked.value, '$.type')
+            AND s.tmdb_id = json_extract(asked.value, '$.tmdbId')`,
+      )
+      .all(JSON.stringify(asks.map(({ type, tmdbId }) => ({ type, tmdbId }))))
+    return new Map(rows.map((row) => [requestKeyOf({ type: row.type, tmdbId: row.tmdb_id }), row]))
+  }
+
+  private store({ ask, imdbId, metacritic }: StoreProps): void {
+    this.database.db
+      .prepare<[string, string, string | null, number | null, string]>(
+        `INSERT INTO upcoming_scores (type, tmdb_id, imdb_id, metacritic, checked_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT (type, tmdb_id) DO UPDATE SET
+           imdb_id = excluded.imdb_id, metacritic = excluded.metacritic,
+           checked_at = excluded.checked_at`,
+      )
+      .run(ask.type, ask.tmdbId, imdbId, metacritic, new Date(this.clock.now()).toISOString())
+  }
+}

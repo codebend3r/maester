@@ -6,8 +6,13 @@ import {
   type TitleRequest,
   type TitleRequests,
   isMaxHeight,
+  REQUESTS_COPY,
   REQUESTS_STATES,
   type RequestsState,
+  THEME_MODES,
+  THEME_TONES,
+  type ThemeMode,
+  type ThemeTone,
   myRequestsOf,
   requestKeyOf,
   requestsStateOf,
@@ -18,6 +23,7 @@ import {
   CAPTION_COLOUR_NAMES,
   CAPTION_SIZE_NAMES,
   CONTROLS_LINGER_SECONDS,
+  THEME_CHOICE_COPY,
   useCaptionStyle,
   usePlayerPrefs,
 } from '@raven/ui/headless'
@@ -35,14 +41,14 @@ import {
   SettingsToggle,
   canSignInTv,
 } from '@/layouts'
-import { COMING_SOON_COPY } from '@/queries/comingSoonCopy'
 import { APP_ROUTES } from '@/routes'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { DateFormatSettings } from '@/screens/DateFormatSettings'
 import { ProfileSettings } from '@/screens/ProfileSettings'
 import { SETTINGS_COPY } from '@/screens/copy'
-import { useAppPrefs } from '@/stores/appPrefs'
-import { THEME_PICKER } from '@/theme/themeOptions'
+import { useAppPrefs, useThemeChoice } from '@/stores/appPrefs'
+import { THEME_MODE_PICKER, THEME_PICKER } from '@/theme/themeOptions'
+import { themePickOf } from '@/theme/useTheme'
 
 // What the away cap is called, as the web's server settings name the same heights.
 const AWAY_LABELS = {
@@ -221,18 +227,31 @@ export const AccountPanel = () => {
   )
 }
 
-// This app: how raven looks on this device, as the web's This app tab holds Raven's own.
+// The schemes whose theme each mode picks: the one theme, worn whatever the device says, or light then dark.
+const MODE_TONES = {
+  [THEME_MODES.single]: [THEME_TONES.dark],
+  [THEME_MODES.system]: [THEME_TONES.light, THEME_TONES.dark],
+} as const satisfies Record<ThemeMode, readonly ThemeTone[]>
+
+/**
+ * This app: how raven looks on this device, as the web's This app tab holds Raven's own. Raven
+ * wears one theme, or matches the device with a theme for when it is light and one for dark.
+ */
 export const ThisAppPanel = () => {
-  const theme = useAppPrefs((state) => state.theme)
+  const choice = useThemeChoice()
   const change = useAppPrefs((state) => state.change)
   return (
     <SettingsSection note={SETTINGS_COPY.themeNote} title={THEME_PICKER.label}>
       <SettingsChoice
-        label={THEME_PICKER.label}
-        onChoose={(picked) => change({ theme: picked })}
-        options={THEME_PICKER.options}
-        value={theme}
+        label={THEME_MODE_PICKER.label}
+        onChoose={(picked) => change({ themeMode: picked })}
+        options={THEME_MODE_PICKER.options}
+        value={choice.themeMode}
       />
+      <SettingsLine text={THEME_CHOICE_COPY.modeNotes[choice.themeMode]} />
+      {MODE_TONES[choice.themeMode].map((tone) => (
+        <SettingsChoice key={tone} {...themePickOf({ choice, tone, change })} />
+      ))}
     </SettingsSection>
   )
 }
@@ -270,7 +289,7 @@ const RequestsListed = ({ mine }: RequestsViewProps) =>
     <SettingsFact
       key={requestKeyOf(request)}
       label={request.title}
-      value={COMING_SOON_COPY.statuses[shownStatusOf(request)].label}
+      value={REQUESTS_COPY.statuses[shownStatusOf(request)].label}
     />
   ))
 
@@ -291,7 +310,7 @@ export const RequestsPanel = ({ session }: RequestsPanelProps) => {
   return (
     <SettingsSection note={SETTINGS_COPY.requests.help} title={SETTINGS_COPY.requests.heading}>
       {query.data !== undefined && (
-        <SettingsLine text={COMING_SOON_COPY.request.left(query.data.budget)} />
+        <SettingsLine text={REQUESTS_COPY.request.left(query.data.budget)} />
       )}
       <View mine={mine} query={query} />
     </SettingsSection>

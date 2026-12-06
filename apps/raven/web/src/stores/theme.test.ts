@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { THEME_TONES } from '@raven/core'
-import { DEFAULT_THEME_CHOICE, THEME_MODES } from '@/lib/themeChoice'
+import { DEFAULT_THEME_CHOICE, THEME_MODES, THEME_TONES } from '@raven/core'
 import { THEME_KEYS, followTheme, useTheme } from '@/stores/theme'
 import { deviceAsItIs, deviceIs } from '@/test/deviceScheme'
 
@@ -35,7 +34,7 @@ describe('useTheme', () => {
     useTheme.getState().setMode(THEME_MODES.system)
     expect(useTheme.getState().theme).toBe('patina')
     expect(document.documentElement.dataset.theme).toBe('patina')
-    expect(window.localStorage.getItem(THEME_KEYS.mode)).toBe(THEME_MODES.system)
+    expect(window.localStorage.getItem(THEME_KEYS.themeMode)).toBe(THEME_MODES.system)
 
     deviceIs(THEME_TONES.dark)
     useTheme.getState().setMode(THEME_MODES.system)
@@ -53,6 +52,15 @@ describe('useTheme', () => {
     useTheme.getState().pick({ theme: 'oxblood', tone: THEME_TONES.dark })
     expect(useTheme.getState().theme).toBe('oxblood')
     expect(document.documentElement.dataset.theme).toBe('oxblood')
+  })
+
+  it('wears Banana while the device is light once it is the light theme', () => {
+    deviceIs(THEME_TONES.light)
+    useTheme.getState().setMode(THEME_MODES.system)
+    useTheme.getState().pick({ theme: 'banana', tone: THEME_TONES.light })
+    expect(useTheme.getState().theme).toBe('banana')
+    expect(document.documentElement.dataset.theme).toBe('banana')
+    expect(window.localStorage.getItem(THEME_KEYS.lightTheme)).toBe('banana')
   })
 
   it('goes back to the one theme, which matching the device never changed', () => {
@@ -87,7 +95,7 @@ describe('followTheme', () => {
     keptElsewhere({ key: THEME_KEYS.lightTheme, value: 'mint' })
     expect(useTheme.getState().theme).toBe('verdigris')
 
-    keptElsewhere({ key: THEME_KEYS.mode, value: THEME_MODES.system })
+    keptElsewhere({ key: THEME_KEYS.themeMode, value: THEME_MODES.system })
     expect(useTheme.getState().theme).toBe('mint')
     expect(document.documentElement.dataset.theme).toBe('mint')
     stop()

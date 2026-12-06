@@ -278,7 +278,33 @@
   --icon-tint: 0.9;
 }
 
+/*
+ * A phone's card, the device app's: the well with Pin and the toggle at its
+ * right, then the name and counts under them across the whole card, a size
+ * down, so a long name wraps by words instead of letters.
+ */
 @container (max-width: 40rem) {
+  .details {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'icon . pin toggle'
+      'name name name name'
+      'count count count count'
+      'more more more more';
+    padding: var(--space-3);
+  }
+
+  .folded {
+    grid-template-areas:
+      'icon . pin toggle'
+      'name name name name'
+      'count count count count';
+  }
+
+  .name {
+    font-size: var(--font-size-lg);
+  }
+
   .paths {
     grid-template-columns: minmax(0, 1fr);
   }

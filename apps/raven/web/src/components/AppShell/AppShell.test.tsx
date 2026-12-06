@@ -371,7 +371,7 @@ describe('AppShell', () => {
     ).toEqual([
       ['Continue watching', '/continue-watching'],
       ['Binge', '/binge'],
-      ['Coming soon', '/coming-soon'],
+      ['Requests', '/coming-soon'],
       ['Favourites', '/favourites'],
     ])
     expect(within(places).getAllByRole('link').map(iconOf)).toEqual([
@@ -731,7 +731,7 @@ describe('AppShell', () => {
         .map((link) => link.textContent),
     ).toEqual([
       'Search',
-      'Coming soon',
+      'Requests',
       'Play history',
       'Notifications',
       'Downloads',

@@ -30,7 +30,7 @@ export function ThemeSlots({ choice, slot, onSelect }: ThemeSlotsProps) {
   const system = useSystemScheme()
   const choices = SLOTS.map((key) => ({ key, label: themeSlotLabelOf({ choice, slot: key }) }))
   const slotOf = ({ key }: Choice<ColorScheme>) => {
-    const theme = themeFor({ choice, scheme: key })
+    const theme = themeFor({ choice, tone: key })
     return (
       <>
         <span className={styles.when}>{SETTINGS_COPY.themeSlotNames[key]}</span>

@@ -22,7 +22,7 @@ const tellGround = (): void => {
 const wearTheme = (): void => {
   document.documentElement.dataset.theme = themeFor({
     choice: useWrenPrefs.getState(),
-    scheme: systemScheme(),
+    tone: systemScheme(),
   })
   tellGround()
 }

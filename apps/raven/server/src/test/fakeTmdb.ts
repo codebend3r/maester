@@ -434,7 +434,8 @@ type FakeTmdbProps = {
 
 /**
  * TMDB in miniature: searches by a title or alternative title holding the
- * query (year optional), `/find` by IMDb id, and movies by id. `down` makes every call fail as if TMDB were
+ * query (year optional), `/find` by IMDb id, movies by id, and a movie's or
+ * show's `external_ids`. `down` makes every call fail as if TMDB were
  * unreachable, and `failing` lists the paths (after `/3`) whose calls fail
  * the same way, by prefix; `omdbSpent` makes OMDb answer as it does once a
  * key's day is used up, and `mdblistSpent` does the same for MDBList with a
@@ -697,6 +698,17 @@ export const fakeTmdb = ({
             : {}),
         },
       })
+    }
+
+    const externalIds = /^\/(movie|tv)\/(\d+)\/external_ids$/.exec(path)
+    if (externalIds) {
+      const id = Number(externalIds[2])
+      const isMovie = externalIds[1] === TMDB_SEGMENTS.movie
+      const movie = state.movies.find((entry) => entry.id === id)
+      const isKnown = isMovie ? movie !== undefined : state.shows.some((entry) => entry.id === id)
+      if (!isKnown) return json({ body: { status_code: 34 }, status: 404 })
+      const imdbId = isMovie ? (movie?.imdbId ?? null) : `tt${id}`
+      return json({ body: { id, imdb_id: imdbId } })
     }
 
     const images = /^\/(movie|tv)\/(\d+)\/images$/.exec(path)

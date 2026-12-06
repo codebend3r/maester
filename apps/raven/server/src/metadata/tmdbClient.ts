@@ -26,6 +26,7 @@ import {
   toAlternativeTitles,
   toDiscoveredPage,
   toFoundIds,
+  toImdbId,
   toLogo,
   toMatchFacts,
   toMovie,
@@ -88,7 +89,7 @@ const TMDB_DISCOVER = {
 // TMDB's order by popularity, the most popular first.
 const TMDB_MOST_POPULAR = 'popularity.desc'
 
-// The lists of titles still to come that discover is asked for: documentaries alone, anime alone, or everything but documentaries.
+// The lists of titles out from a day on that discover is asked for: documentaries alone, anime alone, or everything but documentaries.
 export const UPCOMING_LISTS = {
   general: 'general',
   documentaries: 'documentaries',
@@ -124,8 +125,8 @@ const SHOW_EPISODE_FROM = 'air_date.gte'
 
 /**
  * The parameter each list takes its earliest day in. Anime shows go by any
- * episode still to air, since TMDB dates few new series ahead and a new
- * season of a running one is what is on its way.
+ * episode aired from that day on, since TMDB dates few new series ahead and
+ * a new season of a running one is what is new or on its way.
  */
 const LIST_FROM = {
   movie: {
@@ -237,7 +238,8 @@ type TmdbClientScoreProps = {
   tmdbId: string
 }
 
-type TmdbClientImagesProps = { type: MatchItemType; tmdbId: string }
+// A movie or show by its TMDB id.
+type TmdbTitleProps = { type: MatchItemType; tmdbId: string }
 
 type TmdbClientSearchDatedProps = {
   type: MatchItemType
@@ -248,7 +250,7 @@ type TmdbClientUpcomingProps = {
   type: MatchItemType
   // `YYYY-MM-DD`, the earliest day out.
   from: string
-  // Which of the lists of titles still to come it reads.
+  // Which of the lists it reads.
   list: UpcomingList
   // TMDB's page of twenty, from 1.
   page: number
@@ -482,6 +484,13 @@ export class TmdbClient {
     )
   }
 
+  // A movie's or show's IMDb id, from its external ids alone; null when TMDB has none.
+  async imdbIdOf({ type, tmdbId }: TmdbTitleProps): Promise<string | null> {
+    return toImdbId(
+      await this.get({ path: `${itemPath(sourceOf({ type, tmdbId }))}/external_ids` }),
+    )
+  }
+
   // TMDB's ids for an IMDb or TVDB id, by kind.
   async find({ id, source }: TmdbClientFindProps): Promise<FoundIds> {
     return toFoundIds(
@@ -524,7 +533,7 @@ export class TmdbClient {
    * Every poster, backdrop and PNG logo TMDB holds for a movie or show, in
    * the language details come in and without text, most voted first.
    */
-  async images({ type, tmdbId }: TmdbClientImagesProps): Promise<TmdbImages> {
+  async images({ type, tmdbId }: TmdbTitleProps): Promise<TmdbImages> {
     return toTmdbImages(
       await this.get({
         path: `${itemPath(sourceOf({ type, tmdbId }))}/images`,

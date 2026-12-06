@@ -137,6 +137,7 @@ import { RequestSweep } from '@/requests/requestSweep'
 import { RequestsController } from '@/requests/requestsController'
 import { UpcomingController } from '@/upcoming/upcomingController'
 import { LibraryTitles } from '@/upcoming/libraryTitles'
+import { UpcomingScores } from '@/upcoming/upcomingScores'
 import { UpcomingSearch } from '@/upcoming/upcomingSearch'
 import { UpcomingShelfPages } from '@/upcoming/upcomingShelfPages'
 import { PeopleRepository } from '@/people/peopleRepository'
@@ -378,6 +379,7 @@ export class AppModule {
         Filmographies,
         UpcomingShelfPages,
         UpcomingSearch,
+        UpcomingScores,
         LibraryTitles,
         OmdbClient,
         MdblistClient,

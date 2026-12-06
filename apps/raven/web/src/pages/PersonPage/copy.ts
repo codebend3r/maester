@@ -1,52 +1,18 @@
-import { plural } from '@raven/core'
-
-import { COMMON_COPY } from '@/lib/copy'
-
-type DiedAgedProps = { day: string; age: number }
+import { PERSON_COPY as SHARED_PERSON_COPY, plural } from '@raven/core'
 
 type TabWithCountProps = { label: string; count: string }
 
+// The person page's words: core's, which every client says alike, and the web's own.
 export const PERSON_COPY = {
+  ...SHARED_PERSON_COPY,
   noun: 'page',
-  groups: {
-    acting: 'Acting',
-    directing: 'Directing',
-    writing: 'Writing',
-    producing: 'Producing',
-  },
-  departments: {
-    acting: 'Acting',
-    directing: 'Directing',
-    writing: 'Writing',
-    producing: 'Producing',
-    crew: 'Crew',
-  },
-  tabs: {
-    all: 'All',
-    acting: 'Acting',
-    directing: 'Directing',
-    writing: 'Writing',
-    producing: 'Producing',
-  },
+  // All, then the departments' own words.
+  tabs: { all: 'All', ...SHARED_PERSON_COPY.departments },
   titles: (count: number) => plural({ n: count, one: 'title', many: 'titles' }),
-  titlesOnRaven: (count: number) =>
-    `${plural({ n: count, one: 'title', many: 'titles' })} on raven`,
-  inYourLibraries: (count: number) =>
-    `In your libraries${COMMON_COPY.separator}${plural({ n: count, one: 'credit', many: 'credits' })}`,
-  tmdbUnreachable: 'TMDB could not be reached, so this lists only what raven holds.',
-  nothingCredits: (name: string) => `Nothing in raven credits ${name} yet.`,
   filmography: 'Filmography',
-  fetchingFilmography: (name: string) => `Fetching ${name}'s filmography`,
-  noTitles: (name: string) => `TMDB lists no titles for ${name}.`,
   noMatch: (query: string) => `No titles match "${query}".`,
-  born: (day: string) => `Born ${day}`,
-  bornIn: (place: string) => ` in ${place}`,
-  yearsOld: (age: number) => plural({ n: age, one: 'year old', many: 'years old' }),
-  died: (day: string) => `Died ${day}`,
-  diedAged: ({ day, age }: DiedAgedProps) => `Died ${day}, aged ${age}`,
   less: 'Less',
   more: 'More',
-  undated: 'TBA',
   onTmdb: ' on TMDB',
   movie: 'Movie',
   tv: 'TV',

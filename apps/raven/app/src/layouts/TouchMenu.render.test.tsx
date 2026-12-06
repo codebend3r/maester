@@ -108,7 +108,7 @@ describe('the side menu of a phone or tablet', () => {
       'Home',
       'Continue watching',
       'Binge',
-      'Coming soon',
+      'Requests',
       'Favourites',
       'Downloads',
       'Libraries',

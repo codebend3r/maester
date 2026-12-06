@@ -1,33 +1,28 @@
-import { type FilmographyEntry, type FilmographyDepartment, type Infer, oneOf } from '@raven/core'
+import {
+  FILMOGRAPHY_DEPARTMENTS,
+  type FilmographyEntry,
+  type Infer,
+  oneOf,
+  shownFilmography,
+} from '@raven/core'
 
-// The tabs a filmography table offers, in order; `crew` credits show on `all` only.
+/**
+ * The tabs a filmography table offers, in order: All, then core's departments in their order but
+ * `crew`, whose credits show on All only.
+ */
 export const FILMOGRAPHY_TAB_NAMES = {
   all: 'all',
-  acting: 'acting',
-  directing: 'directing',
-  writing: 'writing',
-  producing: 'producing',
+  acting: FILMOGRAPHY_DEPARTMENTS.acting,
+  directing: FILMOGRAPHY_DEPARTMENTS.directing,
+  writing: FILMOGRAPHY_DEPARTMENTS.writing,
+  producing: FILMOGRAPHY_DEPARTMENTS.producing,
 } as const
 
-export const FILMOGRAPHY_TABS = [
-  FILMOGRAPHY_TAB_NAMES.all,
-  FILMOGRAPHY_TAB_NAMES.acting,
-  FILMOGRAPHY_TAB_NAMES.directing,
-  FILMOGRAPHY_TAB_NAMES.writing,
-  FILMOGRAPHY_TAB_NAMES.producing,
-] as const
+export const FILMOGRAPHY_TABS = Object.values(FILMOGRAPHY_TAB_NAMES)
 
 export const isFilmographyTab = oneOf(FILMOGRAPHY_TABS)
 
 export type FilmographyTab = Infer<typeof isFilmographyTab>
-
-type IsOnTabProps = {
-  department: FilmographyDepartment
-  tab: FilmographyTab
-}
-
-const isOnTab = ({ department, tab }: IsOnTabProps): boolean =>
-  tab === FILMOGRAPHY_TAB_NAMES.all || department === tab
 
 type EntriesOnProps = {
   entries: readonly FilmographyEntry[]
@@ -41,12 +36,10 @@ type EntriesOnProps = {
  * unless `isSelfShown`.
  */
 export const entriesOn = ({ entries, tab, isSelfShown }: EntriesOnProps): FilmographyEntry[] =>
-  entries.flatMap((entry) => {
-    const credits = entry.credits.filter(
-      (credit) =>
-        (isSelfShown || !credit.isSelf) && isOnTab({ department: credit.department, tab }),
-    )
-    return credits.length > 0 ? [{ ...entry, credits }] : []
+  shownFilmography({
+    entries,
+    department: tab === FILMOGRAPHY_TAB_NAMES.all ? null : tab,
+    isSelfShown,
   })
 
 type TabCountsProps = {

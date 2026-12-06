@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { MAX_HEIGHTS, THEMES, themeOf } from '@raven/core'
+import { MAX_HEIGHTS, THEMES, THEME_MODES, themeOf } from '@raven/core'
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import { fireEvent, screen, within } from '@testing-library/react-native'
@@ -132,6 +132,27 @@ describe('Settings on a TV', () => {
     await fireEvent.press(list.getByRole('button', { name: light.name }))
     expect(sheet).not.toHaveBeenCalled()
     expect(useAppPrefs.getState().theme).toBe(light.id)
+  })
+
+  it('matches the device from the remote, picking Banana for when it is light', async () => {
+    await renderScreen({ ui: <Settings /> })
+    await fireEvent.press(screen.getByRole('tab', { name: 'This app' }))
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'How Raven picks its theme: One theme' }),
+    )
+    await fireEvent.press(
+      within(screen.getByLabelText('How Raven picks its theme')).getByRole('button', {
+        name: 'Match device',
+      }),
+    )
+    expect(useAppPrefs.getState().themeMode).toBe(THEME_MODES.system)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Theme when light: Patina' }))
+    await fireEvent.press(
+      within(screen.getByLabelText('Theme when light')).getByRole('button', { name: 'Banana' }),
+    )
+    expect(useAppPrefs.getState()).toMatchObject({ lightTheme: 'banana', darkTheme: 'verdigris' })
+    expect(screen.getByRole('button', { name: 'Theme when dark: Verdigris' })).toBeTruthy()
   })
 
   it('wears a theme the moment it is picked: the page, its plates and the focus ring', async () => {

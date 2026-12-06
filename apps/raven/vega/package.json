@@ -23,7 +23,8 @@
   },
   "dependencies": {
     "@raven/core": "workspace:*",
-    "@raven/native": "workspace:*"
+    "@raven/native": "workspace:*",
+    "@raven/ui": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "1.4.4",

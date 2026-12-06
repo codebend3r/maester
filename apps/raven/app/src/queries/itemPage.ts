@@ -5,6 +5,7 @@ import {
   type MediaItem,
   type MediaTracks,
   type Rating,
+  type CastMember,
   FACT_PART_KINDS,
   type FactPart,
   type FileFact,
@@ -45,6 +46,7 @@ import {
   type ShelfCard,
   imageOf,
   pictureAt,
+  watchedCheckOf,
 } from '@/queries/cards'
 import { ITEM_PAGE_COPY } from '@/queries/copy'
 import { ROUTE_TARGETS, type RouteTarget, itemTarget } from '@/routes'
@@ -92,14 +94,19 @@ export type ItemHero = {
   notes: readonly string[]
 }
 
-// One person in the cast and crew: their roles, and their photo or initials.
+// One person in the cast and crew: their roles, their photo or initials, and their page.
 export type PersonCard = {
   key: string
   name: string
   role: string
   initials: string
   picture: Picture | null
+  // Their page and filmography, which pressing them opens.
+  target: RouteTarget
 }
+
+// A run of cards under its own heading: a show's seasons, or a person's filmography, a run a kind of work.
+export type ItemShelf = { key: string; title: string; cards: ShelfCard[] }
 
 /**
  * One of a movie's files, with what sets it apart, playing on its own: its picture as chips (its
@@ -130,27 +137,47 @@ export type ItemPage = {
   file: FileFactRow[]
   // A movie's files, once there are two or more.
   versions: VersionRow[]
-  seasons: ShelfCard[]
   episodes: EpisodeRow[]
+  // Runs of cards under their own headings, after the episodes: a show's seasons, a person's filmography.
+  shelves: ItemShelf[]
   castTitle: string
   cast: PersonCard[]
 }
+
+// A page with nothing but its heading, which a page that is no library item's spreads and fills in.
+export const BLANK_ITEM_PAGE: Omit<ItemPage, 'hero'> = {
+  file: [],
+  versions: [],
+  episodes: [],
+  shelves: [],
+  castTitle: '',
+  cast: [],
+}
+
+// The shelves an item's own page names.
+const ITEM_SHELF_KEYS = { seasons: 'seasons' } as const
 
 const CAST_TITLES = { everyone: 'Cast & Crew', guests: 'Guest stars & crew' } as const
 
 // An item and where its pictures come from.
 type DetailsProps = Pictures & { details: ItemDetails }
 
+type PersonCardOfProps = Pictures & { member: CastMember }
+
+// One of the cast and crew as a card, opening their page.
+export const personCardOf = ({ member, api, headersFor }: PersonCardOfProps): PersonCard => ({
+  key: String(member.personId),
+  name: member.name,
+  role: member.roles.join(' / '),
+  initials: initialsOf(member.name),
+  picture: pictureAt({ uri: api.photoUrl(member), headersFor }),
+  target: { kind: ROUTE_TARGETS.person, personId: member.personId },
+})
+
 type CastOfProps = DetailsProps
 
-const castOf = ({ details, api, headersFor }: CastOfProps) =>
-  castMembers(details.credits).map((member): PersonCard => ({
-    key: String(member.personId),
-    name: member.name,
-    role: member.roles.join(' / '),
-    initials: initialsOf(member.name),
-    picture: pictureAt({ uri: api.photoUrl(member), headersFor }),
-  }))
+const castOf = ({ details, ...pictures }: CastOfProps) =>
+  castMembers(details.credits).map((member) => personCardOf({ member, ...pictures }))
 
 type PosterOfProps = DetailsProps
 
@@ -209,8 +236,8 @@ const pageOf = ({ hero, details, ...rest }: PageOfProps) => ({
   hero,
   file: rest.file ?? [],
   versions: rest.versions ?? [],
-  seasons: rest.seasons ?? [],
   episodes: rest.episodes ?? [],
+  shelves: rest.shelves ?? [],
   castTitle: rest.castTitle ?? CAST_TITLES.everyone,
   cast: castOf({ details, ...rest }),
 })
@@ -373,8 +400,24 @@ export const playablePage = ({
 type ShowPageProps = DetailsProps
 
 // A show's page: its title art in its name's place, poster and backdrop, creator, years and network, then its seasons.
-export const showPage = ({ details, ...pictures }: ShowPageProps): ItemPage =>
-  pageOf({
+export const showPage = ({ details, ...pictures }: ShowPageProps): ItemPage => {
+  const seasons = seasonsOf(details).map((season): ShelfCard => ({
+    key: seasonEntryKey(season),
+    title: season.title,
+    line: plural({ n: season.episodeCount, ...ITEM_PAGE_COPY.episodes }),
+    shape: CARD_SHAPES.poster,
+    picture: pictureAt({
+      uri: imageOf({ ...pictures, item: season, kind: ITEM_IMAGE_KINDS.poster }),
+      headersFor: pictures.headersFor,
+    }),
+    progress: 0,
+    subject: { kind: CARD_SUBJECTS.item, itemId: season.id },
+    check: watchedCheckOf(
+      isAllWatched({ watched: season.watchedCount, total: season.episodeCount }),
+    ),
+    target: itemTarget(season.id),
+  }))
+  return pageOf({
     hero: {
       eyebrow: ITEM_PAGE_COPY.show,
       logo: logoOf({ details, place: ART_PLACES.title, ...pictures }),
@@ -392,22 +435,13 @@ export const showPage = ({ details, ...pictures }: ShowPageProps): ItemPage =>
       notes: [],
     },
     details,
-    seasons: seasonsOf(details).map((season): ShelfCard => ({
-      key: seasonEntryKey(season),
-      title: season.title,
-      line: plural({ n: season.episodeCount, ...ITEM_PAGE_COPY.episodes }),
-      shape: CARD_SHAPES.poster,
-      picture: pictureAt({
-        uri: imageOf({ ...pictures, item: season, kind: ITEM_IMAGE_KINDS.poster }),
-        headersFor: pictures.headersFor,
-      }),
-      progress: 0,
-      subject: { kind: CARD_SUBJECTS.item, itemId: season.id },
-      isWatched: isAllWatched({ watched: season.watchedCount, total: season.episodeCount }),
-      target: itemTarget(season.id),
-    })),
+    shelves:
+      seasons.length === 0
+        ? []
+        : [{ key: ITEM_SHELF_KEYS.seasons, title: ITEM_PAGE_COPY.seasons, cards: seasons }],
     ...pictures,
   })
+}
 
 type SeasonPageProps = Pictures & { season: ItemDetails; show: ItemDetails | null }
 
@@ -468,6 +502,7 @@ export const seasonPage = ({ season, show, ...pictures }: SeasonPageProps): Item
           libraryId: episode.primary?.libraryId ?? null,
           fileId: null,
         },
+        check: watchedCheckOf(episode.watched),
         summary: episode.summary,
         isWatched: episode.watched,
       }

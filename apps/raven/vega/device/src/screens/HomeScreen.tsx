@@ -4,17 +4,19 @@ import {
   isMusicLibrary,
   type Library,
   type PosterEntry,
+  REQUESTS_COPY,
 } from '@raven/core'
 import { type ComponentType, createElement } from 'react'
-import { ScrollView, StyleSheet } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 
+import { ActionButton } from '@/components/ActionButton'
 import { QueryBody } from '@/components/QueryBody'
 import { Message } from '@/components/StatusViews'
 import { PosterCard } from '@/components/PosterCard'
 import { Shelf } from '@/components/Shelf'
 import { VEGA_COPY } from '@/copy'
 import { useNavigation } from '@/navigation/navigation'
-import { SCREEN_KINDS } from '@/navigation/screens'
+import { REQUESTS_SCREEN, SCREEN_KINDS } from '@/navigation/screens'
 import { useHome, useLibraries } from '@/queries/queries'
 import { posterOf, screenForMedia } from '@/screens/cards'
 import type { Api } from '@/server/server'
@@ -121,6 +123,16 @@ type HomeAnswer = Awaited<ReturnType<Api['getHome']>>
 
 type HomeShelvesProps = { home: HomeAnswer }
 
+// The way to Requests above the shelves, as every other Raven's menu has one: Vega has no menu yet.
+const PlacesRow = () => {
+  const open = useNavigation((state) => state.open)
+  return (
+    <View style={styles.places}>
+      <ActionButton label={REQUESTS_COPY.title} onPress={() => open(REQUESTS_SCREEN)} />
+    </View>
+  )
+}
+
 const HomeShelves = ({ home }: HomeShelvesProps) => {
   const libraries = useLibraries().data ?? []
   const { inProgress } = home
@@ -128,6 +140,7 @@ const HomeShelves = ({ home }: HomeShelvesProps) => {
   const hasInProgress = inProgress.length > 0
   return (
     <ScrollView contentContainerStyle={styles.shelves}>
+      <PlacesRow />
       {hasInProgress && <InProgress entries={inProgress} />}
       {shelves.length === 0 && !hasInProgress && <Message message={VEGA_COPY.empty} />}
       {shelves.map(({ shelf, title }, index) => (
@@ -153,4 +166,5 @@ export const HomeScreen = () => {
 
 const styles = StyleSheet.create({
   shelves: { gap: SPACE.large, paddingVertical: SPACE.edge },
+  places: { flexDirection: 'row', gap: SPACE.medium, paddingHorizontal: SPACE.edge },
 })

@@ -6,6 +6,7 @@ import {
   UPCOMING_SHELVES,
   type UpcomingPage,
   type UpcomingShelf,
+  requestKeyOf,
 } from '@raven/core'
 import { describe, expect, it } from 'vitest'
 import {
@@ -95,9 +96,16 @@ const dayAfter = (n: number): string =>
 
 type Upcoming = TmdbClient['upcoming']
 
-type SetUpProps = { lists: Lists; upcoming?: Upcoming }
+type SetUpProps = {
+  lists: Lists
+  upcoming?: Upcoming
+  // The titles a library holds, as request keys.
+  held?: readonly string[]
+  // Each title's Metascore, by its request key.
+  scores?: Record<string, number>
+}
 
-const setUp = ({ lists, upcoming }: SetUpProps) => {
+const setUp = ({ lists, upcoming, held = [], scores = {} }: SetUpProps) => {
   const asked: Asked[] = []
   const { clock, advance } = manualClock()
   advance(Date.parse('2026-11-10T15:00:00Z'))
@@ -107,6 +115,11 @@ const setUp = ({ lists, upcoming }: SetUpProps) => {
         asked.push(props)
         return upcoming?.(props) ?? Promise.resolve(pageOf({ lists, asked: props }))
       },
+    },
+    { heldOf: (asks) => new Set(asks.map(requestKeyOf).filter((key) => held.includes(key))) },
+    {
+      scored: async (titles) =>
+        titles.map((title) => ({ ...title, metacritic: scores[requestKeyOf(title)] ?? null })),
     },
     clock,
   )
@@ -138,7 +151,7 @@ const ANIME_MOVIES = keyOf({ type: ITEM_TYPES.movie, list: UPCOMING_LISTS.anime 
 const ANIME_SHOWS = keyOf({ type: ITEM_TYPES.show, list: UPCOMING_LISTS.anime })
 
 describe('UpcomingShelfPages', () => {
-  it("pages through the movies from today on, in TMDB's order of popularity, to the last", async () => {
+  it("pages through the movies from three months back on, in TMDB's order of popularity, to the last", async () => {
     const { pages, asked } = setUp({
       lists: { [MOVIES]: run({ from: 1, count: 55, day: (index) => dayAfter(index) }) },
     })
@@ -152,9 +165,10 @@ describe('UpcomingShelfPages', () => {
       title: 'Title 1',
       released: '2026-11-10',
       poster: '/p1.jpg',
+      metacritic: null,
     })
     expect(read.at(-1)?.next).toBeNull()
-    expect(new Set(asked.map((each) => each.from))).toEqual(new Set(['2026-11-10']))
+    expect(new Set(asked.map((each) => each.from))).toEqual(new Set(['2026-08-12']))
     expect(new Set(asked.map((each) => each.list))).toEqual(new Set([UPCOMING_LISTS.general]))
   })
 
@@ -317,6 +331,37 @@ describe('UpcomingShelfPages', () => {
     ])
   })
 
+  it('leaves out what a library holds, reading on to fill the page', async () => {
+    const { pages } = setUp({
+      lists: { [MOVIES]: run({ from: 1, count: 25, day: (index) => dayAfter(index - 10) }) },
+      held: ['movie:1', 'movie:3', 'show:2'],
+    })
+    const first = await pages.read({ shelf: UPCOMING_SHELVES.movies, after: null })
+    expect(first?.titles.map((title) => Number(title.tmdbId))).toEqual([
+      2,
+      ...Array.from({ length: 19 }, (_, index) => index + 4),
+    ])
+    expect((await pages.shelves()).movies.map((title) => title.tmdbId)).not.toContain('1')
+  })
+
+  it('carries the Metascore of each title that has one, on its page and on the shelves', async () => {
+    const { pages } = setUp({
+      lists: {
+        [MOVIES]: [
+          { id: 1, released: dayAfter(-20), popularity: 9 },
+          { id: 2, released: dayAfter(30), popularity: 8 },
+        ],
+      },
+      scores: { 'movie:1': 81 },
+    })
+    const first = await pages.read({ shelf: UPCOMING_SHELVES.movies, after: null })
+    expect(first?.titles.map(({ tmdbId, metacritic }) => ({ tmdbId, metacritic }))).toEqual([
+      { tmdbId: '1', metacritic: 81 },
+      { tmdbId: '2', metacritic: null },
+    ])
+    expect((await pages.shelves()).movies[0]?.metacritic).toBe(81)
+  })
+
   it('answers an empty last page for a shelf TMDB lists nothing on', async () => {
     const { pages } = setUp({ lists: {} })
     expect(await pages.read({ shelf: UPCOMING_SHELVES.shows, after: null })).toEqual({
@@ -332,7 +377,7 @@ describe('UpcomingShelfPages', () => {
     const first = await pages.read({ shelf: UPCOMING_SHELVES.movies, after: null })
     advance(86_400_000)
     await pages.read({ shelf: UPCOMING_SHELVES.movies, after: first?.next ?? '' })
-    expect(new Set(asked.map((each) => each.from))).toEqual(new Set(['2026-11-10']))
+    expect(new Set(asked.map((each) => each.from))).toEqual(new Set(['2026-08-12']))
   })
 
   it('answers null for a cursor that is not one of the shelf', async () => {

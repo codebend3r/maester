@@ -60,6 +60,13 @@ describe('hrefOf', () => {
     })
   })
 
+  it("opens a person's page by raven's id for them, at the path the web keeps it", () => {
+    expect(hrefOf({ kind: ROUTE_TARGETS.person, personId: 7 })).toEqual({
+      pathname: APP_ROUTES.person,
+      params: { [APP_ROUTE_PARAMS.id]: '7' },
+    })
+  })
+
   it('plays a file, from the spot Resume names', () => {
     expect(hrefOf({ kind: ROUTE_TARGETS.play, mediaId: 20, at: 0 })).toEqual({
       pathname: APP_ROUTES.play,

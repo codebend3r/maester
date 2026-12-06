@@ -195,6 +195,9 @@ export const isCreditJob = oneOf(Object.values(CREDIT_JOBS))
 
 export type CreditJob = Infer<typeof isCreditJob>
 
+// The jobs a title's cast row shows and a person's Acting group gathers: its cast and its guest stars.
+export const ACTING_JOBS: ReadonlySet<CreditJob> = new Set([CREDIT_JOBS.cast, CREDIT_JOBS.guest])
+
 export const isCredit = object({
   personId: isNumber,
   name: isString,

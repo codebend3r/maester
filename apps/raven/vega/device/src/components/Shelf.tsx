@@ -3,12 +3,16 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { COLOURS, FONT_SIZES, SPACE } from '@/theme/tokens'
 
-type ShelfProps = { title: string; children: ReactNode }
+type ShelfProps = {
+  // The shelf's name over its cards; null for a page that is one run, which has none.
+  title: string | null
+  children: ReactNode
+}
 
-// A row of cards under its name, scrolled sideways by the remote.
+// A row of cards under its name, if it has one, scrolled sideways by the remote.
 export const Shelf = ({ title, children }: ShelfProps) => (
   <View style={styles.shelf}>
-    <Text style={styles.title}>{title}</Text>
+    {title !== null && <Text style={styles.title}>{title}</Text>}
     <ScrollView horizontal contentContainerStyle={styles.cards}>
       {children}
     </ScrollView>

@@ -70,6 +70,14 @@ export type CardSubject =
     }
   | { kind: typeof CARD_SUBJECTS.track; track: Track }
 
+/**
+ * The check a card's picture may wear in its corner: all of it watched, in the theme's primary
+ * tone, or requested (or held by its downloader already), in green.
+ */
+export const CARD_CHECKS = { watched: 'watched', requested: 'requested' } as const
+
+export type CardCheck = (typeof CARD_CHECKS)[keyof typeof CARD_CHECKS]
+
 // One card, on a shelf or in a grid, as both layouts draw it.
 export type ShelfCard = {
   key: string
@@ -100,24 +108,31 @@ export type ShelfCard = {
   icon?: LibraryIconName | null
   // What a held select's menu on a TV, or a long press under the thumb, acts on: the card's item, video or album; null offers no menu.
   subject: CardSubject | null
-  // Whether all of it is watched (a video, or every episode of a season or show): a check on its picture.
-  isWatched: boolean
+  // The check in its picture's corner: all of it watched (a video, or every episode of a season or show), or requested; null for none.
+  check: CardCheck | null
   // Where pressing it goes: its item's page, or the player for a file with no page.
   target: RouteTarget
 }
 
-// The word the check on a watched title's picture stands for, said with the card's name.
-const CARD_COPY = { watched: 'Watched' } as const
+// The words the checks on a card's picture stand for, said with the card's name.
+const CHECK_WORDS = {
+  [CARD_CHECKS.watched]: 'Watched',
+  [CARD_CHECKS.requested]: 'Requested',
+} as const satisfies Record<CardCheck, string>
 
-type CardLabelOfProps = { card: Pick<ShelfCard, 'title' | 'episode' | 'isWatched'> }
+// The watched check for something all of whose parts are watched; none otherwise.
+export const watchedCheckOf = (isWatched: boolean): CardCheck | null =>
+  isWatched ? CARD_CHECKS.watched : null
 
-// What a screen reader says of a card: its title, for an episode its place and name, and that it is watched.
+type CardLabelOfProps = { card: Pick<ShelfCard, 'title' | 'episode' | 'check'> }
+
+// What a screen reader says of a card: its title, for an episode its place and name, and the check it wears.
 export const cardLabelOf = ({ card }: CardLabelOfProps): string =>
   [
     card.title,
     card.episode?.mark ?? null,
     card.episode?.name ?? null,
-    card.isWatched ? CARD_COPY.watched : null,
+    card.check === null ? null : CHECK_WORDS[card.check],
   ]
     .filter((part): part is string => part !== null)
     .join(', ')
@@ -218,7 +233,7 @@ export const videoCard = ({
   picture: pictureAt({ uri, headersFor }),
   progress: progressOf(media),
   subject: { kind: CARD_SUBJECTS.video, mediaId: media.id },
-  isWatched: media.watched,
+  check: watchedCheckOf(media.watched),
   target: videoTarget({ media, hasPages }),
 })
 
@@ -326,7 +341,7 @@ export const showCard = ({ entry, api, headersFor, order = null }: ShowCardProps
   }),
   progress: 0,
   subject: { kind: CARD_SUBJECTS.item, itemId: entry.show.id },
-  isWatched: isAllWatched({ watched: entry.watchedEpisodes, total: entry.episodes }),
+  check: watchedCheckOf(isAllWatched({ watched: entry.watchedEpisodes, total: entry.episodes })),
   target: itemTarget(entry.show.id),
 })
 

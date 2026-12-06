@@ -4,12 +4,12 @@ import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, TextInput, View } from 'react-native'
 
 import { Text } from '@/layouts/Text'
-import { CLEAR_SEARCH } from '@/layouts/searchKit'
+import { CLEAR_SEARCH, SEARCH_SIZES, type SearchSize } from '@/layouts/searchKit'
 import { SEARCH_EVERY_LIBRARY } from '@/layouts/shelfKit'
 import { TOUCH_NAV_COPY } from '@/layouts/touchMenuKit'
 import { useSearchFocus } from '@/stores/searchFocus'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
-import { DISPLAY_FONT } from '@/theme/fonts'
+import { BODY_FONT, DISPLAY_FONT } from '@/theme/fonts'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
@@ -20,6 +20,8 @@ type TouchSearchBarProps = {
   label: string
   // Whether the page opens with the keyboard up on the field.
   isPreferred?: boolean
+  // Whether its words are the display face's large size or the body's face and size.
+  size?: SearchSize
   // Runs the search for what was typed, from the button or the keyboard's Search key.
   onRun: () => void
 }
@@ -35,6 +37,7 @@ export const TouchSearchBar = ({
   search,
   label,
   isPreferred = false,
+  size = SEARCH_SIZES.large,
   onRun,
 }: TouchSearchBarProps) => {
   const styles = useStyles()
@@ -55,7 +58,7 @@ export const TouchSearchBar = ({
         onPress={onRun}
         style={({ pressed }) => [styles.action, pressed && styles.pressed]}
       >
-        <Icon colour={colours.muted} name={APP_ICONS.search} size={SIZES.textXl} />
+        <Icon colour={colours.muted} name={APP_ICONS.search} size={ICON_SIZES[size]} />
       </Pressable>
       <TextInput
         accessibilityLabel={label}
@@ -70,7 +73,7 @@ export const TouchSearchBar = ({
         placeholder={label}
         placeholderTextColor={colours.muted}
         returnKeyType="search"
-        style={styles.input}
+        style={[styles.input, styles[size]]}
         value={search.text}
       />
       {search.text !== '' && (
@@ -111,6 +114,12 @@ export const SearchEveryLibrary = ({ onSearch }: SearchEveryLibraryProps) => {
   )
 }
 
+// The search icon's size beside the words at each size.
+const ICON_SIZES = {
+  [SEARCH_SIZES.large]: SIZES.textXl,
+  [SEARCH_SIZES.compact]: SIZES.textLg,
+} as const satisfies Record<SearchSize, number>
+
 // The underline's width at rest, and focused, when it thickens as the web's ring does.
 const UNDERLINE = { rest: 1, focused: 2 } as const
 
@@ -129,10 +138,11 @@ const useStyles = themedStyles((colours) =>
       flex: 1,
       alignSelf: 'stretch',
       color: colours.text,
-      fontFamily: DISPLAY_FONT,
-      fontSize: SIZES.textXl,
       paddingRight: SIZES.space1,
     },
+    // The words at each of `SEARCH_SIZES`, keyed by it.
+    [SEARCH_SIZES.large]: { fontFamily: DISPLAY_FONT, fontSize: SIZES.textXl },
+    [SEARCH_SIZES.compact]: { fontFamily: BODY_FONT, fontSize: SIZES.text },
     action: {
       minWidth: SIZES.fieldHeight,
       alignSelf: 'stretch',

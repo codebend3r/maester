@@ -23,6 +23,12 @@ export const THEMES = [
   { id: 'patina', name: 'Patina', note: 'Light parchment, teal ink', tone: THEME_TONES.light },
   { id: 'mint', name: 'Mint', note: 'Cool mint, coral play', tone: THEME_TONES.light },
   {
+    id: 'banana',
+    name: 'Banana',
+    note: 'Banana yellow, stem brown play',
+    tone: THEME_TONES.light,
+  },
+  {
     id: 'contrast',
     name: 'High contrast',
     note: 'Black, white and yellow, 7:1 or more',

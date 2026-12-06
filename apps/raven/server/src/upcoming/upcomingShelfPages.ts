@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
   type MatchItemType,
+  requestKeyOf,
   type Upcoming,
   UPCOMING_PAGE_SIZE,
   UPCOMING_SHELF_SIZES,
@@ -14,8 +15,15 @@ import { CLOCK, type Clock, utcDayOf } from '@/clock'
 import { TmdbClient, UPCOMING_LISTS } from '@/metadata/tmdbClient'
 import type { DiscoveredPage, DiscoveredTitle } from '@/metadata/tmdbShapes'
 import { FreshReads } from '@/freshReads'
-import { SHELF_STREAMS, type ShelfStream, UPCOMING_FRESH_MS } from '@/upcoming/shelfStreams'
+import { LibraryTitles } from '@/upcoming/libraryTitles'
+import {
+  RECENT_MS,
+  SHELF_STREAMS,
+  type ShelfStream,
+  UPCOMING_FRESH_MS,
+} from '@/upcoming/shelfStreams'
 import { isAnime } from '@/upcoming/upcomingKind'
+import { UpcomingScores } from '@/upcoming/upcomingScores'
 
 // How many results a page of TMDB's discover holds, its last page aside.
 const TMDB_PAGE_SIZE = 20
@@ -55,7 +63,7 @@ type Entry = {
   type: MatchItemType
   raw: number
   title: DiscoveredTitle
-  // Whether the shelf shows it: it has a poster, and is no anime among the movies or shows, which have a shelf of their own.
+  // Whether the shelf shows it: it has a poster, no library holds it, and it is no anime among the movies or shows, which have a shelf of their own.
   isShown: boolean
 }
 
@@ -152,12 +160,14 @@ type ReadProps = { shelf: UpcomingShelf; after: string | null }
 type PageFromProps = { shelf: UpcomingShelf; cursor: Cursor }
 
 /**
- * Coming soon's shelves, the most popular first: TMDB's lists read from
- * today on, documentaries and anime of both kinds merged by popularity,
- * titles with no poster yet left out, and anime kept to its own shelf. Coming soon's own page shows the start of
- * each shelf's first page, so a shelf's page carries on from the very titles
- * it showed. Each of TMDB's pages is kept six hours, so everyone shares one
- * read of it and scrolling on asks TMDB once for each.
+ * Requests' shelves, the most popular first: TMDB's lists read from three
+ * months back on, so the popular titles out lately sit among those still to
+ * come, documentaries and anime of both kinds merged by popularity, titles
+ * with no poster yet or that a library holds left out, and anime kept to its
+ * own shelf. Each title that is out carries its Metascore. Requests' own
+ * page shows the start of each shelf's first page, so a shelf's page carries
+ * on from the very titles it showed. Each of TMDB's pages is kept six hours,
+ * so everyone shares one read of it and scrolling on asks TMDB once for each.
  */
 @Injectable()
 export class UpcomingShelfPages {
@@ -165,15 +175,19 @@ export class UpcomingShelfPages {
 
   constructor(
     @Inject(TmdbClient) private readonly tmdb: Pick<TmdbClient, 'upcoming'>,
+    @Inject(LibraryTitles) private readonly library: Pick<LibraryTitles, 'heldOf'>,
+    @Inject(UpcomingScores) private readonly scores: Pick<UpcomingScores, 'scored'>,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {
     this.pages = new FreshReads({ clock, freshMs: UPCOMING_FRESH_MS, most: HELD_PAGES })
   }
 
-  // The three shelves as Coming soon's own page shows them: the first titles of each. Rejects with TMDB's error when a read fails.
+  // The four shelves as Requests' own page shows them: the first titles of each, scored. Rejects with TMDB's error when a read fails.
   async shelves(): Promise<Upcoming> {
-    const startOf = async (shelf: UpcomingShelf): Promise<UpcomingTitle[]> =>
-      (await this.first(shelf)).titles.slice(0, UPCOMING_SHELF_SIZES[shelf])
+    const startOf = async (shelf: UpcomingShelf) => {
+      const page = await this.pageFrom({ shelf, cursor: this.firstCursor(shelf) })
+      return this.scores.scored(page.titles.slice(0, UPCOMING_SHELF_SIZES[shelf]))
+    }
     const [movies, shows, documentaries, anime] = await Promise.all([
       startOf(UPCOMING_SHELVES.movies),
       startOf(UPCOMING_SHELVES.shows),
@@ -183,20 +197,23 @@ export class UpcomingShelfPages {
     return { movies, shows, documentaries, anime }
   }
 
-  // The page after `after`, or the first; null when `after` is no cursor of this shelf's.
+  // The page after `after`, or the first, scored; null when `after` is no cursor of this shelf's.
   async read({ shelf, after }: ReadProps): Promise<UpcomingPage | null> {
-    if (after === null) return this.first(shelf)
-    const cursor = cursorOf({ after, streams: SHELF_STREAMS[shelf].length })
-    return cursor === null ? null : this.pageFrom({ shelf, cursor })
+    const cursor =
+      after === null
+        ? this.firstCursor(shelf)
+        : cursorOf({ after, streams: SHELF_STREAMS[shelf].length })
+    if (cursor === null) return null
+    const page = await this.pageFrom({ shelf, cursor })
+    return { ...page, titles: await this.scores.scored(page.titles) }
   }
 
-  // A shelf's first page, its lists read from today on.
-  private first(shelf: UpcomingShelf): Promise<UpcomingPage> {
-    const cursor = {
-      from: utcDayOf(this.clock.now()),
+  // Where a shelf's first page starts: its lists read from three months back on.
+  private firstCursor(shelf: UpcomingShelf): Cursor {
+    return {
+      from: utcDayOf(this.clock.now() - RECENT_MS),
       offsets: SHELF_STREAMS[shelf].map(() => 0),
     }
-    return this.pageFrom({ shelf, cursor })
   }
 
   private async pageFrom({ shelf, cursor }: PageFromProps): Promise<UpcomingPage> {
@@ -226,6 +243,11 @@ export class UpcomingShelfPages {
         ]
       : [first]
     const last = read.at(-1) ?? first
+    const held = this.library.heldOf(
+      read.flatMap(({ page }) =>
+        page.titles.map(({ title }) => ({ type: stream.type, tmdbId: title.tmdbId })),
+      ),
+    )
     const reach = Math.max(offset, (last.number - 1) * TMDB_PAGE_SIZE + last.page.size)
     return {
       offset,
@@ -237,7 +259,9 @@ export class UpcomingShelfPages {
             raw: (number - 1) * TMDB_PAGE_SIZE + at,
             title,
             isShown:
-              title.poster != null && !(stream.list === UPCOMING_LISTS.general && isAnime(title)),
+              title.poster != null &&
+              !held.has(requestKeyOf({ type: stream.type, tmdbId: title.tmdbId })) &&
+              !(stream.list === UPCOMING_LISTS.general && isAnime(title)),
           })),
         )
         .filter((entry) => entry.raw >= offset),

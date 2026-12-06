@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test'
-import { DEFAULT_THEME, MAX_HEIGHTS, THEMES } from '@raven/core'
+import { DEFAULT_THEME, DEFAULT_THEME_CHOICE, MAX_HEIGHTS, THEMES, THEME_MODES } from '@raven/core'
 import type { StateStorage } from 'zustand/middleware'
 
 import {
@@ -27,10 +27,14 @@ const memoryStorage = (entries: [string, string][] = []) => {
 
 // The last theme on the list, which is not the default.
 const CONTRAST = THEMES[THEMES.length - 1]?.id ?? DEFAULT_THEME
+const BANANA = THEMES.find((theme) => theme.name === 'Banana')?.id ?? DEFAULT_THEME
 
 const prefsOf = () => {
   const {
+    themeMode,
     theme,
+    lightTheme,
+    darkTheme,
     shouldPreferDirectPlay,
     isTranscodeAllowed,
     awayMaxHeight,
@@ -39,7 +43,10 @@ const prefsOf = () => {
     downloadsGrouping,
   } = useAppPrefs.getState()
   return {
+    themeMode,
     theme,
+    lightTheme,
+    darkTheme,
     shouldPreferDirectPlay,
     isTranscodeAllowed,
     awayMaxHeight,
@@ -52,9 +59,9 @@ const prefsOf = () => {
 describe('useAppPrefs', () => {
   beforeEach(() => useAppPrefs.setState(DEFAULT_APP_PREFS))
 
-  it('starts on the default theme, preferring direct play, transcoding, 1080p away, medium grids and every download in one list', () => {
+  it('starts on the one default theme, preferring direct play, transcoding, 1080p away, medium grids and every download in one list', () => {
     expect(prefsOf()).toEqual({
-      theme: DEFAULT_THEME,
+      ...DEFAULT_THEME_CHOICE,
       shouldPreferDirectPlay: true,
       isTranscodeAllowed: true,
       awayMaxHeight: MAX_HEIGHTS.fullHd,
@@ -69,6 +76,7 @@ describe('useAppPrefs', () => {
     await configureAppPrefs({ storage })
     const { change } = useAppPrefs.getState()
     change({ theme: CONTRAST })
+    change({ themeMode: THEME_MODES.system, lightTheme: BANANA, darkTheme: BANANA })
     change({ isTranscodeAllowed: false, awayMaxHeight: MAX_HEIGHTS.hd })
     change({ shouldPreferDirectPlay: false })
     change({ gridSize: GRID_SIZES.large, isEqualizerShown: false })
@@ -79,7 +87,10 @@ describe('useAppPrefs', () => {
     useAppPrefs.setState(DEFAULT_APP_PREFS)
     await configureAppPrefs({ storage: relaunch.storage })
     expect(prefsOf()).toEqual({
+      themeMode: THEME_MODES.system,
       theme: CONTRAST,
+      lightTheme: BANANA,
+      darkTheme: BANANA,
       shouldPreferDirectPlay: false,
       isTranscodeAllowed: false,
       awayMaxHeight: MAX_HEIGHTS.hd,
@@ -92,7 +103,10 @@ describe('useAppPrefs', () => {
   it('falls back to the default for each value it cannot use, and keeps the rest', async () => {
     const saved = {
       state: {
+        themeMode: 'sometimes',
         theme: 'neon',
+        lightTheme: 'banana',
+        darkTheme: 7,
         shouldPreferDirectPlay: 'no',
         isTranscodeAllowed: false,
         awayMaxHeight: 480,
@@ -104,7 +118,11 @@ describe('useAppPrefs', () => {
     }
     const { storage } = memoryStorage([[APP_PREFS_KEY, JSON.stringify(saved)]])
     await configureAppPrefs({ storage })
-    expect(prefsOf()).toEqual({ ...DEFAULT_APP_PREFS, isTranscodeAllowed: false })
+    expect(prefsOf()).toEqual({
+      ...DEFAULT_APP_PREFS,
+      lightTheme: BANANA,
+      isTranscodeAllowed: false,
+    })
   })
 
   it('starts from the defaults when what it kept is not JSON or not its own', async () => {

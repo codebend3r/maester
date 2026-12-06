@@ -23,6 +23,8 @@ export const APP_ROUTES = {
   binge: '/binge',
   comingSoon: '/coming-soon',
   comingSoonTitle: '/coming-soon/[type]/[tmdbId]',
+  // A person's page, at the path raven web keeps it.
+  person: '/people/[id]',
   libraries: '/libraries',
   settings: '/settings',
   downloads: '/downloads',
@@ -68,6 +70,7 @@ export const APP_SCREENS = {
   binge: 'binge',
   comingSoon: 'coming-soon/index',
   comingSoonTitle: 'coming-soon/[type]/[tmdbId]',
+  person: 'people/[id]',
   libraries: 'libraries',
   settings: 'settings',
   downloads: 'downloads',
@@ -76,7 +79,7 @@ export const APP_SCREENS = {
 
 /**
  * Where a card or a link takes the viewer: an item's page, the player, a library, an album, an
- * artist, a saga, one of the account's playlists or a title still to come.
+ * artist, a saga, one of the account's playlists, a title still to come or a person's page.
  */
 export const ROUTE_TARGETS = {
   item: 'item',
@@ -87,6 +90,7 @@ export const ROUTE_TARGETS = {
   saga: 'saga',
   playlist: 'playlist',
   upcoming: 'upcoming',
+  person: 'person',
 } as const
 
 export type RouteTarget =
@@ -121,6 +125,8 @@ export type RouteTarget =
   | { kind: typeof ROUTE_TARGETS.playlist; playlistId: number }
   // A title still to come, on its own Coming soon page, by its type and TMDB id.
   | { kind: typeof ROUTE_TARGETS.upcoming; title: TitleRequestAsk }
+  // A person's page and filmography, by raven's id for them.
+  | { kind: typeof ROUTE_TARGETS.person; personId: number }
 
 // An item's page, with neither a library nor a file named.
 export const itemTarget = (itemId: number): RouteTarget => ({
@@ -205,6 +211,11 @@ export const hrefOf = (target: RouteTarget): Href => {
           [APP_ROUTE_PARAMS.type]: target.title.type,
           [APP_ROUTE_PARAMS.tmdbId]: target.title.tmdbId,
         },
+      }
+    case ROUTE_TARGETS.person:
+      return {
+        pathname: APP_ROUTES.person,
+        params: { [APP_ROUTE_PARAMS.id]: String(target.personId) },
       }
     default: {
       const unknown: never = target
