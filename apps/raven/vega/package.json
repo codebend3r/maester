@@ -1,0 +1,81 @@
+{
+  "name": "@raven/vega",
+  "version": "0.10.6",
+  "private": true,
+  "scripts": {
+    "build:debug": "bun run --sequential install:device build:entry build:vpkg:debug",
+    "build:e2e": "RAVEN_VEGA_BYPASS_ORIGIN=http://127.0.0.1:8490 bun run build:release",
+    "build:entry": "bun scripts/writeEntry.ts",
+    "build:release": "bun run --sequential install:device build:entry build:vpkg",
+    "build:vpkg": "bun run --cwd device react-native build-vega --build-type Release",
+    "build:vpkg:debug": "bun run --cwd device react-native build-vega --build-type Debug",
+    "e2e": "bun run --sequential build:e2e e2e:flows",
+    "e2e:flows": "bun test --timeout 600000 device/e2e",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "install:device": "bun install --cwd device --frozen-lockfile",
+    "lint:ts": "oxlint",
+    "lint:ts:fix": "oxlint --fix",
+    "test": "bun test --dots device/src",
+    "typecheck": "bun run --parallel typecheck:app typecheck:node",
+    "typecheck:app": "tsgo --noEmit -p device/tsconfig.json",
+    "typecheck:node": "tsgo --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@raven/core": "workspace:*",
+    "@raven/native": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "@typescript/native-preview": "7.0.0-dev.20260707.2",
+    "oxfmt": "0.77.0",
+    "oxlint": "1.92.0"
+  },
+  "nx": {
+    "projectType": "application",
+    "tags": [
+      "scope:raven",
+      "lang:ts"
+    ],
+    "includedScripts": [
+      "build:release",
+      "build:debug",
+      "install:device",
+      "typecheck",
+      "lint:ts",
+      "lint:ts:fix",
+      "format",
+      "format:check",
+      "test",
+      "e2e"
+    ],
+    "targets": {
+      "e2e": {
+        "dependsOn": [
+          "^build"
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          "againstServer"
+        ],
+        "cache": true
+      },
+      "install:device": {
+        "cache": false
+      },
+      "typecheck": {
+        "dependsOn": [
+          "^build",
+          "install:device"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "^build",
+          "install:device"
+        ]
+      }
+    }
+  }
+}
