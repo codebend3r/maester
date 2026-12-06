@@ -1,4 +1,4 @@
-appId: app.netlify.wren.tv
+appId: tv.maester.wren
 name: Wren opens on Home with the fixture's album under Recently added
 ---
 - runFlow: steps/signIn.yaml

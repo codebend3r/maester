@@ -1,4 +1,4 @@
-appId: io.github.codebend3r.raven.app
+appId: tv.maester.raven
 name: Home shows the fixture's movie and series
 ---
 - runFlow: signIn.yaml

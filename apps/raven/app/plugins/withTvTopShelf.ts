@@ -81,7 +81,10 @@ const appTargetOf = (project: XcodeProjectApi): string | null =>
 
 type InfoPlistOfProps = { group: string; version: string; build: string; name: string }
 
-// The extension's Info.plist: the app's version, the Top Shelf extension point and the App Group.
+/**
+ * The extension's Info.plist: the app's version, the Top Shelf extension point and the App Group.
+ * App Store Connect refuses an upload whose 64-bit extension does not ask for `arm64`.
+ */
 const infoPlistOf = ({
   group,
   version,
@@ -111,6 +114,10 @@ const infoPlistOf = ({
   <string>${build}</string>
   <key>${GROUP_KEY}</key>
   <string>${group}</string>
+  <key>UIRequiredDeviceCapabilities</key>
+  <array>
+    <string>arm64</string>
+  </array>
   <key>NSExtension</key>
   <dict>
     <key>NSExtensionPointIdentifier</key>

@@ -1,4 +1,4 @@
-appId: io.github.codebend3r.raven.app
+appId: tv.maester.raven
 name: The remote plays a film from Home, skips ahead, and Back leaves it under Continue watching
 tags:
   - dpad

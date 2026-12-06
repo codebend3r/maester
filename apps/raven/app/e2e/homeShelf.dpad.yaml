@@ -1,4 +1,4 @@
-appId: io.github.codebend3r.raven.app
+appId: tv.maester.raven
 name: On a TV a shelf card on Home opens its title's page on Play, and Back lands on the card again
 tags:
   - dpad

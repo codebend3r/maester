@@ -150,6 +150,15 @@ test.describe("Raven's page", () => {
     )
   })
 
+  test('says how to install on iPhone, iPad and Apple TV through TestFlight', async ({ page }) => {
+    await open({ page, sitePage: SITE_PAGES.raven })
+    await expect(page.getByRole('heading', { name: PAGE_COPY.appleInstall })).toBeVisible()
+    await expect(page.getByRole('link', { name: PAGE_COPY.ravenTestFlight })).toHaveAttribute(
+      ATTRIBUTES.href,
+      LINKS.ravenTestFlight,
+    )
+  })
+
   test('leads to the web app, the source, every version and the dev builds', async ({ page }) => {
     await open({ page, sitePage: SITE_PAGES.raven })
     await expect(page.getByRole('link', { name: PAGE_COPY.openTheWebApp })).toHaveAttribute(

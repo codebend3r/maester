@@ -6,7 +6,7 @@ description: >-
 
 # Run the Android TV app
 
-`@raven/app` builds one APK per variant, all under one application id, `io.github.codebend3r.raven.app`, so installing one replaces whichever raven is on the device (`-r` keeps its servers and settings). Tools come from the `get-started` skill (Android Studio, SDK, `raven_tv` AVD, Maestro). iPhone, iPad and Apple TV are the `run-device-app` skill.
+`@raven/app` builds one APK per variant, all under one application id, `tv.maester.raven`, so installing one replaces whichever raven is on the device (`-r` keeps its servers and settings). Tools come from the `get-started` skill (Android Studio, SDK, `raven_tv` AVD, Maestro). iPhone, iPad and Apple TV are the `run-device-app` skill.
 
 Every command below needs:
 
@@ -82,13 +82,13 @@ while True:
 ```bash
 TV=127.0.0.1:15556
 $ADB -s $TV install -r apps/raven/app/android/app/build/outputs/apk/release/app-release.apk
-$ADB -s $TV shell am start -W -n io.github.codebend3r.raven.app/.MainActivity
+$ADB -s $TV shell am start -W -n tv.maester.raven/.MainActivity
 $ADB -s $TV shell dumpsys activity activities | grep -m1 topResumedActivity
 ```
 
 The last line names raven's `MainActivity` once it is in front. `monkey` with the leanback category can leave a launcher dialog on top instead.
 
-To see which server the app talks to, read its sockets: `pid=$($ADB -s $TV shell pidof io.github.codebend3r.raven.app)`, `uid=$($ADB -s $TV shell stat -c %u /proc/$pid)`, then `$ADB -s $TV shell "cat /proc/net/tcp /proc/net/tcp6" | awk -v u=$uid '$8==u {print $3}'`. Each remote is little-endian hex: `...A4F09326:20FB` is `38.147.240.164:8443`, which is what raven's public origin resolves to.
+To see which server the app talks to, read its sockets: `pid=$($ADB -s $TV shell pidof tv.maester.raven)`, `uid=$($ADB -s $TV shell stat -c %u /proc/$pid)`, then `$ADB -s $TV shell "cat /proc/net/tcp /proc/net/tcp6" | awk -v u=$uid '$8==u {print $3}'`. Each remote is little-endian hex: `...A4F09326:20FB` is `38.147.240.164:8443`, which is what raven's public origin resolves to.
 
 When you stop for the day, `$ADB disconnect 127.0.0.1:15556` and stop the relay: a stale `offline` entry hides the emulator from Maestro (see below).
 

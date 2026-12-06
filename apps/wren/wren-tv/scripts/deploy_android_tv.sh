@@ -10,6 +10,6 @@ set -euo pipefail
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 export APP_DIR
 export APP_LABEL=Wren
-export ANDROID_APP_ID=app.netlify.wren.tv
+export ANDROID_APP_ID=tv.maester.wren
 
 exec "$APP_DIR/../../raven/app/scripts/deploy_android_tv.sh"

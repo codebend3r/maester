@@ -1,4 +1,4 @@
-appId: io.github.codebend3r.raven.app
+appId: tv.maester.raven
 name: From a focused card whose title has a saved spot, clear the spot with a mark and its undoing
 # The card's page opens offering to resume. The spot is cleared by a mark, and taking the mark off
 # again leaves the title as the fixture had it, never started, so Play stands where Resume did

@@ -13,6 +13,6 @@ APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 export APP_DIR
 export APP_NAME=Wren
 export APP_LABEL=Wren
-export IOS_BUNDLE_ID=app.netlify.wren
+export IOS_BUNDLE_ID=tv.maester.wren
 
 exec "$APP_DIR/../../raven/app/scripts/deploy_ios.sh"

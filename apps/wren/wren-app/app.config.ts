@@ -15,7 +15,7 @@ import { withAndroidAuto } from './plugins/withAndroidAuto.ts'
 import { CARPLAY_FLAG, withCarPlay } from './plugins/withCarPlay.ts'
 import { withCleartextTraffic } from './plugins/withCleartextTraffic.ts'
 
-const APP_ID = 'app.netlify.wren'
+const APP_ID = 'tv.maester.wren'
 
 // The app icon files, rendered at 1024 px from the brand's SVGs in `assets/brand`.
 export const WREN_ICONS = {
@@ -70,6 +70,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       supportsTablet: true,
       infoPlist: {
         NSLocalNetworkUsageDescription: LOCAL_NETWORK_USE,
+        // Wren's only encryption is the system's HTTPS, which is exempt, so TestFlight never asks.
+        ITSAppUsesNonExemptEncryption: false,
         // Music goes on playing with the screen locked or another app in front.
         UIBackgroundModes: ['audio'],
         /**

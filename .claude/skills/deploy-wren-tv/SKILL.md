@@ -6,7 +6,7 @@ description: >-
 
 # Deploy Wren to the TVs
 
-Wren on TV deploys exactly as raven's TV app does (the `deploy-tv-apps` skill): the same discovery, relay, signing and launch, run for Wren's folder, project and id (`app.netlify.wren.tv`). It installs beside raven, never over it. One command builds the working tree as it is and puts it on both TVs, from the repo root:
+Wren on TV deploys exactly as raven's TV app does (the `deploy-tv-apps` skill): the same discovery, relay, signing and launch, run for Wren's folder, project and id (`tv.maester.wren`). It installs beside raven, never over it. One command builds the working tree as it is and puts it on both TVs, from the repo root:
 
 ```bash
 bun run wren:tv:deploy:tvs

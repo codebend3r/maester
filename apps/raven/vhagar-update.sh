@@ -140,6 +140,14 @@ drain() {
 
 live="$(live_slot)"
 
+# The live slot is down, and Docker restarts only what once started: a start
+# that failed (a share's mount not answering as its bind was made) or a
+# container stopped by hand leaves nothing serving. Start it before anything else.
+if [ -n "$live" ] && ! is_running "raven-$live"; then
+  log "→ raven-$live is live but not running; starting it"
+  "$DOCKER" compose up -d --no-deps "raven-$live"
+fi
+
 # A run cut short mid-drain (a reboot) left the old slot running: finish it.
 if [ -n "$live" ]; then
   drain "$(other_slot "$live")"

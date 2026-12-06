@@ -87,6 +87,15 @@ test.describe("Wren's page", () => {
     )
   })
 
+  test('says how to install on iPhone, iPad and Apple TV through TestFlight', async ({ page }) => {
+    await open({ page, sitePage: SITE_PAGES.wren })
+    await expect(page.getByRole('heading', { name: PAGE_COPY.appleInstall })).toBeVisible()
+    await expect(page.getByRole('link', { name: PAGE_COPY.wrenTestFlight })).toHaveAttribute(
+      ATTRIBUTES.href,
+      LINKS.wrenTestFlight,
+    )
+  })
+
   test('leads to Raven and dev builds from its navigation', async ({ page }) => {
     await open({ page, sitePage: SITE_PAGES.wren })
     await expect(navLink({ page, nav: NAVS.project, name: PAGE_COPY.source })).toHaveAttribute(

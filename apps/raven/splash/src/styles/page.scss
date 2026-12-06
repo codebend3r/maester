@@ -13,6 +13,12 @@
   stroke-linejoin: round;
 }
 
+// A platform's logo: a filled shape, where the other icons are strokes.
+.icon-brand {
+  fill: currentcolor;
+  stroke: none;
+}
+
 /*
  * A plain document, Maester's home and the versions pages: the masthead, the
  * page and the colophon in one column held to the web app's measure.
@@ -104,7 +110,7 @@
     }
 
     &:hover {
-      color: var(--color-on-leaf);
+      color: var(--color-bark);
     }
   }
 
@@ -139,7 +145,7 @@
   gap: var(--space-4);
   min-height: var(--control-size-tall);
   padding: 0 var(--space-10);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-action);
   font-size: var(--font-size-md);
   font-weight: 600;
   text-decoration: none;
@@ -223,8 +229,8 @@
 
 .file-link {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
   gap: var(--space-6);
   padding: var(--space-5) var(--space-6);
   border-radius: var(--radius-md);

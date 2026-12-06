@@ -27,7 +27,7 @@ final class DevicePlaybackTests: XCTestCase {
   /// The controls fade five seconds after a press; this waits them out, so the picture is bare.
   private static let controlsFade: UInt32 = 8
 
-  private let app = XCUIApplication(bundleIdentifier: "io.github.codebend3r.raven.app")
+  private let app = XCUIApplication(bundleIdentifier: "tv.maester.raven")
   private let remote = XCUIRemote.shared
 
   override func setUp() {

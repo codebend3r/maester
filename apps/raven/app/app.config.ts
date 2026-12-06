@@ -22,7 +22,7 @@ import { withoutTvAudioService } from './plugins/withoutTvAudioService.ts'
 import { withoutTvCamera } from './plugins/withoutTvCamera.ts'
 import { withUploadSigning } from './plugins/withUploadSigning.ts'
 
-const APP_ID = 'io.github.codebend3r.raven.app'
+const APP_ID = 'tv.maester.raven'
 
 const buildNumber = buildNumberOf({ runNumber: process.env[BUILD_ENV.runNumber] })
 const isDevelopment = isDevelopmentVariant({ variant: process.env[BUILD_ENV.appVariant] })

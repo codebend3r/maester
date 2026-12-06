@@ -1,4 +1,4 @@
-appId: app.netlify.wren
+appId: tv.maester.wren
 name: Open the fixture's album from Library's Albums
 ---
 - extendedWaitUntil:

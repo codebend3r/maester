@@ -1,4 +1,4 @@
-appId: io.github.codebend3r.raven.app
+appId: tv.maester.raven
 name: Leave Home as the fixture had it, nothing in progress and no show on Binge, however the last flow ended
 # A flow that fails part way can leave the film or the first episode with a saved spot, or the show
 # on the binge list, and every flow after it would then find Home, the show library and the show's

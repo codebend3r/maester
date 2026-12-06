@@ -47,7 +47,7 @@ What happens: the app's `predev:*` script regenerates `ios/` with `APP_VARIANT=d
 APP_VARIANT=development bun run app:build:ios     # or app:build:tvos
 xcrun simctl boot raven-phone && open -a Simulator
 xcrun simctl install booted apps/raven/app/build/ios/Build/Products/Release-iphonesimulator/Raven.app
-xcrun simctl launch booted io.github.codebend3r.raven.app
+xcrun simctl launch booted tv.maester.raven
 ```
 
 `app:build:*` runs its `prebuild:*` first and is cached by Nx. Omit `APP_VARIANT=development` for a build that keeps App Transport Security strict.

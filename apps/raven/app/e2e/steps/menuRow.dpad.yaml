@@ -1,4 +1,4 @@
-appId: io.github.codebend3r.raven.app
+appId: tv.maester.raven
 name: Move the remote into the side menu and onto the row named ROW
 # The side menu stands folded at Home's left edge and opens, labels and all, while the remote is
 # on one of its rows. Its rows keep their names while folded, so what says it is open is the

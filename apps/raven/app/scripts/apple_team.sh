@@ -36,16 +36,19 @@ require_team() {
 # Sets AUTH to xcodebuild's App Store Connect API key flags, or to nothing. With the key, automatic
 # signing makes and renews its profiles without an Apple ID signed in to Xcode, which Xcode drops
 # every week or two. The issuer is ASC_KEY_ISSUER_ID, else the one line of
-# ~/.appstoreconnect/issuer_id; the key is ASC_KEY_PATH, else the one .p8 in
-# ~/.appstoreconnect/private_keys. With no issuer, xcodebuild falls back to Xcode's account.
+# ~/.appstoreconnect/issuer_id; the key is ASC_KEY_PATH, else the .p8 in
+# ~/.appstoreconnect/private_keys that the one line of ~/.appstoreconnect/key_id names (the folder
+# also holds the notarization key, which may not sign or upload an app), else the one .p8 there.
+# With no issuer, xcodebuild falls back to Xcode's account.
 asc_auth() {
-  local issuer key id
+  local issuer key id named
   AUTH=()
   issuer="${ASC_KEY_ISSUER_ID:-$(tr -d '[:space:]' <"$HOME/.appstoreconnect/issuer_id" 2>/dev/null || true)}"
   if [ -z "$issuer" ]; then
     return
   fi
-  key="${ASC_KEY_PATH:-$(find "$HOME/.appstoreconnect/private_keys" -name 'AuthKey_*.p8' 2>/dev/null | head -1)}"
+  named="$(tr -d '[:space:]' <"$HOME/.appstoreconnect/key_id" 2>/dev/null || true)"
+  key="${ASC_KEY_PATH:-$(find "$HOME/.appstoreconnect/private_keys" -name "AuthKey_${named:-*}.p8" 2>/dev/null | head -1)}"
   if [ -z "$key" ]; then
     echo "An App Store Connect issuer is set but no AuthKey_*.p8 is in ~/.appstoreconnect/private_keys: set ASC_KEY_PATH." >&2
     exit 1

@@ -71,7 +71,7 @@ For each simulator, by its UDID:
 xcrun simctl boot <udid>                 # "Unable to boot device in current state: Booted" is fine
 xcrun simctl bootstatus <udid> -b
 xcrun simctl install <udid> apps/raven/app/build/ios/Build/Products/Release-iphonesimulator/Raven.app
-xcrun simctl launch --terminate-running-process <udid> io.github.codebend3r.raven.app
+xcrun simctl launch --terminate-running-process <udid> tv.maester.raven
 ```
 
 The Apple TV installs `apps/raven/app/build/tvos/Build/Products/Release-appletvsimulator/Raven.app` instead. Wait about five seconds past the splash, then `xcrun simctl io <udid> screenshot <file>.png` and look at it: raven shows Home.

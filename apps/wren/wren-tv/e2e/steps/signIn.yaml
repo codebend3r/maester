@@ -1,4 +1,4 @@
-appId: app.netlify.wren.tv
+appId: tv.maester.wren
 ---
 # Opens Wren clean on the fixture, whose accounts are off, so it lands on Home with no sign-in,
 # the remote on Shuffle all, and the fixture's album under Recently added.

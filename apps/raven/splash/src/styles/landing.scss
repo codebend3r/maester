@@ -1,7 +1,7 @@
 /*
- * An app's landing page, raven's and Wren's: a hero over a wall of posters or
- * album covers, three features, for raven the screens it plays on, then the
- * colophon.
+ * An app's landing page, raven's and Maester's home: a hero over a wall of
+ * posters, three features, for raven the screens it plays on, then the
+ * colophon. Wren's page is a plain document with styles of its own (`wren.scss`).
  */
 
 .landing {
@@ -88,11 +88,6 @@
   @media (max-width: 48rem) {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
-}
-
-// Wren's wall is of album covers, which are square.
-.wall-albums {
-  --wall-tile: 1;
 }
 
 .hero-pitch {
@@ -199,6 +194,8 @@
 
 .screens {
   grid-area: screens;
+  display: grid;
+  gap: var(--space-8);
   width: 100%;
   max-width: 76rem;
   padding: 0 var(--inset);

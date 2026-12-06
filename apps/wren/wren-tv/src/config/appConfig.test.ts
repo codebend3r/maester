@@ -32,7 +32,7 @@ const optionsOf = (name: string): unknown => {
 }
 
 describe("Wren on TV's Expo config", () => {
-  it('names the TV app by its own id on both platforms, beside raven and the phone', () => {
+  it("names the TV app by Wren's one id on both platforms, the phone app's too", () => {
     const config = configOf()
     expect(config.ios?.bundleIdentifier).toBe(WREN_TV_ID)
     expect(config.android?.package).toBe(WREN_TV_ID)

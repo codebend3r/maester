@@ -21,8 +21,8 @@ import { withTvRemoteTests } from '../../raven/app/plugins/withTvRemoteTests.ts'
 import { withTvTopShelf } from '../../raven/app/plugins/withTvTopShelf.ts'
 import { withoutTvAudioService } from '../../raven/app/plugins/withoutTvAudioService.ts'
 
-// Wren on TV's own id, so it installs beside raven's TV app and beside the phone's Wren.
-export const WREN_TV_ID = 'app.netlify.wren.tv'
+// The phone Wren's id too (`@wren/app`), so each store lists one Wren for phones and TVs, as raven is.
+export const WREN_TV_ID = 'tv.maester.wren'
 
 // Where `scripts/tv_images.sh` draws the launcher pictures.
 const IMAGES = './assets/images'

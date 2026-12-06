@@ -1,6 +1,7 @@
 import '@/pageBase'
-import '@/styles/landing.scss'
-import '@/styles/devBuilds.scss'
+import '@/styles/themes.scss'
+import '@/styles/installNote.scss'
+import '@/styles/wren.scss'
 
 import { showLandingDownload } from '@/landingDownload'
 import { CATALOGS, PATHS } from '@/releases'

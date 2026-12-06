@@ -12,6 +12,6 @@ APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 export APP_DIR
 export APP_NAME=Wren
 export APP_LABEL=Wren
-export TV_BUNDLE_ID=app.netlify.wren.tv
+export TV_BUNDLE_ID=tv.maester.wren
 
 exec "$APP_DIR/../../raven/app/scripts/deploy_tvos.sh"

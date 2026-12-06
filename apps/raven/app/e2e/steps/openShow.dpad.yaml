@@ -1,4 +1,4 @@
-appId: io.github.codebend3r.raven.app
+appId: tv.maester.raven
 name: From Home, open the show named SHOW through the Series library, onto its page
 # The show library opens on its grid, the remote on its toolbar or its first card, and Right along
 # the cards reaches the show. Its page opens with the remote on the episode it plays next, or on

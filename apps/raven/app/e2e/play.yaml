@@ -1,4 +1,4 @@
-appId: io.github.codebend3r.raven.app
+appId: tv.maester.raven
 name: A film plays from its page under raven's controls, and Back returns to the page
 tags:
   - touch

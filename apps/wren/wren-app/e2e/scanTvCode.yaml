@@ -1,4 +1,4 @@
-appId: app.netlify.wren
+appId: tv.maester.wren
 name: Sign in a TV reads the TV's QR code with the camera, and offers the typed code without it
 # The accountless build signs in no one, so Settings shows no Sign in a TV and the flow opens
 # `/link` by its deep link; a code read there stays on Looking for your TV, with no account to ask.

@@ -1,4 +1,4 @@
-appId: io.github.codebend3r.raven.app
+appId: tv.maester.raven
 name: Press Back, and press it again if a system banner took the press
 ---
 # Back sits in the top left corner, under where iOS draws its banners. A fresh simulator posts an

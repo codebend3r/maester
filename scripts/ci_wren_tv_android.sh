@@ -20,7 +20,7 @@ PROFILE=tv_1080p
 BUILD_SCRIPT=wren:tv:build:android-tv
 E2E_SCRIPT=wren:tv:e2e:android-tv
 APK=apps/wren/wren-tv/android/app/build/outputs/apk/release/app-release.apk
-APP_ID=app.netlify.wren.tv
+APP_ID=tv.maester.wren
 
 # shellcheck source=scripts/local_ci_android.sh
 source "$(dirname "$0")/local_ci_android.sh"

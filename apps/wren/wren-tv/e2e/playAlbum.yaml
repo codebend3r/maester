@@ -1,4 +1,4 @@
-appId: app.netlify.wren.tv
+appId: tv.maester.wren
 name: The remote plays the fixture's album from Home and steps through it with the media keys
 ---
 - runFlow: steps/signIn.yaml

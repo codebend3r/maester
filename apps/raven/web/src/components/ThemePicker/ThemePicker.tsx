@@ -1,7 +1,10 @@
-import { THEMES, type ThemeId } from '@raven/core'
+import { KEYS, THEMES, THEME_TONES, type ThemeId, type ThemeTone, themeOf } from '@raven/core'
 import { Icon, classNames } from '@raven/ui'
-import { useId } from 'react'
+import { type FocusEvent, type KeyboardEvent, useId, useState } from 'react'
+import { RadioRow } from '@/components/ThemePicker/RadioRow'
 import { THEME_PICKER_COPY } from '@/components/ThemePicker/copy'
+import { useSystemTone } from '@/lib/systemTone'
+import { THEME_MODES, type ThemeChoice, themeFor } from '@/lib/themeChoice'
 import { useMenu } from '@/lib/useMenu'
 import { useTheme } from '@/stores/theme'
 import styles from '@/components/ThemePicker/ThemePicker.module.scss'
@@ -21,22 +24,90 @@ const Preview = ({ theme }: PreviewProps) => (
   </span>
 )
 
+const MODE_CHOICES = Object.values(THEME_MODES).map((key) => ({
+  key,
+  label: THEME_PICKER_COPY.modes[key],
+}))
+
+const SLOTS = [THEME_TONES.light, THEME_TONES.dark] as const
+
+const MODE_CLASSES = { group: styles.modes, choice: styles.mode, radio: styles.radio } as const
+const SLOT_CLASSES = { group: styles.slots, choice: styles.slot, radio: styles.radio } as const
+
+type SlotProps = {
+  choice: ThemeChoice
+  slot: ThemeTone
+  // Whether the device's scheme is this slot's, so its theme is the one showing.
+  isShowing: boolean
+}
+
+// A slot of the Match device mode: its scheme, its theme in that theme's own colours, and whether it shows now.
+const Slot = ({ choice, slot, isShowing }: SlotProps) => {
+  const theme = themeFor({ choice, tone: slot })
+  return (
+    <>
+      <span className={styles.when}>{THEME_PICKER_COPY.slotNames[slot]}</span>
+      <span className={styles.slotTheme}>
+        <span className={styles.dot} data-theme={theme} aria-hidden="true" />
+        <span>{themeOf(theme).name}</span>
+      </span>
+      {isShowing && <span className={styles.now}>{THEME_PICKER_COPY.showingNow}</span>}
+    </>
+  )
+}
+
+type SlotLabelProps = Pick<SlotProps, 'choice' | 'slot'>
+
+// What a slot is called aloud: its scheme and the theme it wears.
+const slotLabelOf = ({ choice, slot }: SlotLabelProps): string =>
+  `${THEME_PICKER_COPY.slotNames[slot]}: ${themeOf(themeFor({ choice, tone: slot })).name}`
+
 type ThemePickerProps = { className?: string }
 
 /**
  * The round button in a page's corner, its swatch the current theme's play,
- * text and moss, and the menu it opens: every theme with a preview, its name
- * and note, a check on the one worn. Picking one wears it at once, keeps it
- * on this device and closes the menu. Escape, Tab or a click elsewhere
- * closes it too.
+ * text and moss, and the popover it opens. Raven matches the device, wearing
+ * one theme while it is light and another while it is dark, or wears one
+ * theme whatever the device says. The list holds every theme with a preview,
+ * its name and note, and a check on the one picked: for the slot chosen above
+ * it in the first mode, which starts on the slot showing, and as the one
+ * theme in the second. A pick is worn at once and kept on this device, and
+ * closes the popover when there is only the one theme to pick. Escape, a
+ * click elsewhere or the focus leaving closes it too.
  */
 export const ThemePicker = ({ className }: ThemePickerProps) => {
   const id = useId()
   const { isOpen, toggle, close, root, trigger, list, onKeyDown } = useMenu()
-  const { theme, pick } = useTheme()
+  const choice = useTheme((state) => state.choice)
+  const pick = useTheme((state) => state.pick)
+  const setMode = useTheme((state) => state.setMode)
+  const system = useSystemTone()
+  const [slot, setSlot] = useState<ThemeTone>(system)
+  const isMatching = choice.mode === THEME_MODES.system
+  const picked = themeFor({ choice, tone: slot })
+  const listLabel = isMatching ? THEME_PICKER_COPY.themeFor[slot] : THEME_PICKER_COPY.theme
+
+  // Tab moves through the popover's controls, where the menu's own Tab would close it.
+  const onListKey = (event: KeyboardEvent<HTMLUListElement>) => {
+    if (event.key !== KEYS.tab) onKeyDown(event)
+  }
+
+  // A click on the popover's own ground takes the focus nowhere, and is not a way out.
+  const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+    const { relatedTarget } = event
+    if (relatedTarget === null || event.currentTarget.contains(relatedTarget)) return
+    close({ refocus: false })
+  }
+
+  const closeToTrigger = () => close({ refocus: true })
+
+  const onPick = (theme: ThemeId) => {
+    pick({ theme, tone: slot })
+    if (!isMatching) closeToTrigger()
+  }
 
   return (
-    <div ref={root} className={classNames([styles.picker, className])}>
+    <div ref={root} className={classNames([styles.picker, className])} onBlur={onBlur}>
       <button
         ref={trigger}
         type="button"
@@ -58,30 +129,51 @@ export const ThemePicker = ({ className }: ThemePickerProps) => {
             </h2>
             <p className={styles.saved}>{THEME_PICKER_COPY.saved}</p>
           </header>
+          <RadioRow
+            label={THEME_PICKER_COPY.mode}
+            choices={MODE_CHOICES}
+            selected={choice.mode}
+            onSelect={setMode}
+            onEscape={closeToTrigger}
+            classes={MODE_CLASSES}
+          />
+          <p className={styles.modeNote}>{THEME_PICKER_COPY.modeNotes[choice.mode]}</p>
+          {isMatching && (
+            <RadioRow
+              label={THEME_PICKER_COPY.slots}
+              choices={SLOTS.map((key) => ({
+                key,
+                label: slotLabelOf({ choice, slot: key }),
+                content: <Slot choice={choice} slot={key} isShowing={key === system} />,
+              }))}
+              selected={slot}
+              onSelect={setSlot}
+              onEscape={closeToTrigger}
+              classes={SLOT_CLASSES}
+            />
+          )}
+          {isMatching && <h3 className={styles.listHeading}>{listLabel}</h3>}
           <ul
             ref={list}
             id={id}
             role="menu"
-            aria-labelledby={`${id}-heading`}
+            aria-label={listLabel}
             className={styles.list}
-            onKeyDown={onKeyDown}
+            onKeyDown={onListKey}
           >
             {THEMES.map((option) => (
               <li key={option.id} role="none">
                 <button
                   type="button"
                   role="menuitemradio"
-                  aria-checked={option.id === theme}
+                  aria-checked={option.id === picked}
                   className={styles.option}
-                  onClick={() => {
-                    pick(option.id)
-                    close({ refocus: true })
-                  }}
+                  onClick={() => onPick(option.id)}
                 >
                   <Preview theme={option.id} />
                   <span className={styles.name}>{option.name}</span>
                   <span className={styles.note}>{option.note}</span>
-                  {option.id === theme && (
+                  {option.id === picked && (
                     <span className={styles.check}>
                       <Icon name="check" size={18} />
                     </span>

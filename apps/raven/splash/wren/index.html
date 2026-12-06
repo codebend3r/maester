@@ -4,122 +4,85 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   </head>
-  <body class="landing">
-    <header class="hero">
-      <div class="backdrop" aria-hidden="true">
-        <ul class="wall wall-albums">
-          <li class="tone-1"></li>
-          <li class="tone-4"></li>
-          <li class="tone-7"></li>
-          <li class="tone-2"></li>
-          <li class="tone-5"></li>
-          <li class="tone-8"></li>
-          <li class="tone-3"></li>
-          <li class="tone-6"></li>
-          <li class="tone-1"></li>
-          <li class="tone-4"></li>
-          <li class="tone-8"></li>
-          <li class="tone-3"></li>
-          <li class="tone-6"></li>
-          <li class="tone-1"></li>
-          <li class="tone-4"></li>
-          <li class="tone-7"></li>
-          <li class="tone-2"></li>
-          <li class="tone-5"></li>
-          <li class="tone-8"></li>
-          <li class="tone-3"></li>
-          <li class="tone-7"></li>
-          <li class="tone-2"></li>
-          <li class="tone-5"></li>
-          <li class="tone-8"></li>
-          <li class="tone-3"></li>
-          <li class="tone-6"></li>
-          <li class="tone-1"></li>
-          <li class="tone-4"></li>
-          <li class="tone-7"></li>
-          <li class="tone-2"></li>
-          <li class="tone-6"></li>
-          <li class="tone-1"></li>
-          <li class="tone-4"></li>
-          <li class="tone-7"></li>
-          <li class="tone-2"></li>
-          <li class="tone-5"></li>
-          <li class="tone-8"></li>
-          <li class="tone-3"></li>
-          <li class="tone-6"></li>
-          <li class="tone-1"></li>
-          <li class="tone-5"></li>
-          <li class="tone-8"></li>
-          <li class="tone-3"></li>
-          <li class="tone-6"></li>
-          <li class="tone-1"></li>
-          <li class="tone-4"></li>
-          <li class="tone-7"></li>
-          <li class="tone-2"></li>
-          <li class="tone-5"></li>
-          <li class="tone-8"></li>
-        </ul>
-      </div>
-
-      <div class="masthead">
-        <a class="wordmark" href="/wren/">
-          <img src="/brand/wren-lockup-on-dark.svg" alt="Wren" width="110" height="37" />
+  <body class="document theme-garnet">
+    <header class="masthead">
+      <a class="wordmark" href="/wren/">
+        <img src="/brand/wren-lockup-on-dark.svg" alt="Wren" width="110" height="37" />
+      </a>
+      <nav class="masthead-links" aria-label="Project">
+        <a href="https://github.com/codebend3r/maester">
+          <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#github" /></svg>
+          <span>Source</span>
         </a>
-        <nav class="masthead-links" aria-label="Project">
-          <a href="https://github.com/codebend3r/maester">
-            <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#github" /></svg>
-            <span>Source</span>
-          </a>
-          <a href="/dev-builds/">
-            <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#flask-conical" /></svg>
-            <span>Dev builds</span>
-          </a>
-          <a href="/raven/">
-            <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#film" /></svg>
-            <span>Raven</span>
-          </a>
-        </nav>
-      </div>
-
-      <div class="hero-pitch">
-        <img src="/brand/wren-mark-on-dark.svg" alt="" width="99" height="96" />
-        <h1>Your music, played from your own disk.</h1>
-        <p class="lede">
-          Wren plays the albums and playlists on your Raven server. It streams each track as the
-          file it is, keeps what you download for when you are offline, and goes on playing with the
-          screen locked.
-        </p>
-        <div class="actions">
-          <details class="download" id="download">
-            <summary class="action action-primary">
-              <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#download" /></svg>
-              <span id="download-title">Download Wren</span>
-            </summary>
-            <ul class="download-menu" id="download-menu">
-              <li>
-                <a class="file-link" href="https://github.com/codebend3r/maester/releases/latest">
-                  <span>Latest release on GitHub</span>
-                </a>
-              </li>
-            </ul>
-          </details>
-          <a class="action action-quiet" href="https://wren.maester.tv">
-            <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#globe" /></svg>
-            <span>Open the web app</span>
-          </a>
-        </div>
-        <p class="fine" id="release-note">
-          <span>For Macs with Apple silicon. </span><a href="/dev-builds/">Every version</a>
-        </p>
-        <p class="fine">Wren signs in with your Raven account.</p>
-      </div>
+        <a href="/dev-builds/">
+          <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#flask-conical" /></svg>
+          <span>Dev builds</span>
+        </a>
+        <a href="/raven/">
+          <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#film" /></svg>
+          <span>Raven</span>
+        </a>
+      </nav>
     </header>
 
-    <main class="landing-main">
-      <section class="features" aria-label="What Wren does">
-        <ul class="feature-list">
-          <li class="feature">
-            <span class="feature-icon" aria-hidden="true">
+    <main class="page">
+      <section class="pitch">
+        <div class="pitch-copy">
+          <h1>Your music, played from <span class="accent">your own disk.</span></h1>
+          <p class="lede">
+            Wren plays the albums and playlists on your Raven server. It streams each track as the
+            file it is, keeps what you download for when you are offline, and goes on playing with
+            the screen locked.
+          </p>
+          <div class="actions">
+            <details class="download" id="download">
+              <summary class="action action-primary">
+                <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#download" /></svg>
+                <span id="download-title">Download Wren</span>
+              </summary>
+              <ul class="download-menu" id="download-menu">
+                <li>
+                  <a class="file-link" href="https://github.com/codebend3r/maester/releases/latest">
+                    <span>Latest release on GitHub</span>
+                  </a>
+                </li>
+              </ul>
+            </details>
+            <a class="action action-quiet" href="https://wren.maester.tv">
+              <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#globe" /></svg>
+              <span>Open the web app</span>
+            </a>
+          </div>
+          <p class="fine" id="release-note">
+            <span>For Macs with Apple silicon. </span><a href="/dev-builds/">Every version</a>
+          </p>
+          <p class="fine">Wren signs in with your Raven account.</p>
+        </div>
+
+        <figure class="now-playing" aria-hidden="true">
+          <span class="np-art">
+            <img src="/brand/wren-mark-on-dark.svg" alt="" width="99" height="96" />
+          </span>
+          <span class="np-names">
+            <span class="np-track"></span>
+            <span class="np-artist"></span>
+          </span>
+          <span class="np-progress"><span class="np-played"></span></span>
+          <span class="np-times"><span>1:24</span><span>3:41</span></span>
+          <span class="np-controls">
+            <svg class="icon"><use href="/brand/icons.svg#skip-back" /></svg>
+            <span class="np-pause">
+              <svg class="icon"><use href="/brand/icons.svg#pause" /></svg>
+            </span>
+            <svg class="icon"><use href="/brand/icons.svg#skip-forward" /></svg>
+          </span>
+        </figure>
+      </section>
+
+      <section aria-label="What Wren does">
+        <ul class="feature-cards">
+          <li class="feature-card">
+            <span class="feature-chip" aria-hidden="true">
               <svg class="icon"><use href="/brand/icons.svg#hard-drive" /></svg>
             </span>
             <h2>The file itself</h2>
@@ -128,8 +91,8 @@
               can choose a smaller stream, and only then is it converted.
             </p>
           </li>
-          <li class="feature">
-            <span class="feature-icon" aria-hidden="true">
+          <li class="feature-card">
+            <span class="feature-chip" aria-hidden="true">
               <svg class="icon"><use href="/brand/icons.svg#download" /></svg>
             </span>
             <h2>Yours offline</h2>
@@ -138,8 +101,8 @@
               with no network at all.
             </p>
           </li>
-          <li class="feature">
-            <span class="feature-icon" aria-hidden="true">
+          <li class="feature-card">
+            <span class="feature-chip" aria-hidden="true">
               <svg class="icon"><use href="/brand/icons.svg#smartphone" /></svg>
             </span>
             <h2>Plays on</h2>
@@ -151,19 +114,64 @@
         </ul>
       </section>
 
-      <section class="screens" aria-labelledby="dev-builds-title">
-        <div class="screens-card">
-          <div class="screens-copy">
-            <h2 id="dev-builds-title">Dev builds</h2>
-            <p>
-              Listen on Android TV with Wren's APK. These are test builds and need an approved Raven
-              account.
-            </p>
-            <a class="action action-primary" href="/dev-builds/">
-              <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#tv-minimal" /></svg>
-              <span>Get Wren for Android TV</span>
-            </a>
-          </div>
+      <section class="screens-panel" aria-labelledby="screens-title">
+        <div class="panel-copy">
+          <h2 id="screens-title">On every screen</h2>
+          <p>
+            The web app in any browser, Wren for Mac, and the apps for iPhone, iPad, Apple TV,
+            Android phones and Android TV. The Android apps are test builds and need an approved
+            Raven account.
+          </p>
+          <ul class="platform-chips">
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="/brand/icons.svg#globe" /></svg>
+              <span>Any browser</span>
+            </li>
+            <li>
+              <svg class="icon icon-brand" aria-hidden="true">
+                <use href="/brand/icons.svg#apple" />
+              </svg>
+              <span>Mac</span>
+            </li>
+            <li>
+              <svg class="icon icon-brand" aria-hidden="true">
+                <use href="/brand/icons.svg#apple" />
+              </svg>
+              <span>iPhone</span>
+            </li>
+            <li>
+              <svg class="icon icon-brand" aria-hidden="true">
+                <use href="/brand/icons.svg#apple" />
+              </svg>
+              <span>iPad</span>
+            </li>
+            <li>
+              <svg class="icon icon-brand" aria-hidden="true">
+                <use href="/brand/icons.svg#apple" />
+              </svg>
+              <span>Apple TV</span>
+            </li>
+            <li>
+              <svg class="icon icon-brand" aria-hidden="true">
+                <use href="/brand/icons.svg#android" />
+              </svg>
+              <span>Android phones</span>
+            </li>
+            <li>
+              <svg class="icon icon-brand" aria-hidden="true">
+                <use href="/brand/icons.svg#android" />
+              </svg>
+              <span>Android TV</span>
+            </li>
+          </ul>
+          <a class="action action-primary" href="/dev-builds/">
+            <svg class="icon icon-brand" aria-hidden="true">
+              <use href="/brand/icons.svg#android" />
+            </svg>
+            <span>Get Wren for Android TV</span>
+          </a>
+        </div>
+        <div class="panel-notes">
           <article class="install-note">
             <h2>Install on Android TV</h2>
             <ol>
@@ -175,6 +183,28 @@
               </li>
             </ol>
             <p>A newer APK installs over the one you have and keeps your sign-in.</p>
+          </article>
+          <article class="install-note">
+            <h2>Install on iPhone, iPad and Apple TV</h2>
+            <ol>
+              <li>
+                Install <strong>TestFlight</strong>, Apple's app for test builds, from the App
+                Store.
+              </li>
+              <li>
+                On the iPhone or iPad, open
+                <a href="https://testflight.apple.com/join/GVFZytFx"
+                  >Wren's TestFlight invitation</a
+                >
+                and choose Accept, then Install.
+              </li>
+              <li>
+                On Apple TV, install TestFlight and sign in with the same Apple Account. Wren is
+                listed there once the invitation is accepted.
+              </li>
+              <li>Open Wren and sign in with an approved Raven account.</li>
+            </ol>
+            <p>TestFlight keeps Wren up to date by itself.</p>
           </article>
         </div>
       </section>

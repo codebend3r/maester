@@ -123,7 +123,7 @@ xcrun devicectl device install app --device <ipad-udid> \
 
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
 xcrun devicectl device process launch --device <ipad-udid> \
-  io.github.codebend3r.raven.app
+  tv.maester.raven
 ```
 
 If installation succeeds but launch returns `CoreDeviceError 10002`, `FBSOpenApplicationErrorDomain` with `Security`, and says the signature, entitlements or profile trust is invalid, do not assume the build is broken. Check the local bundle first:

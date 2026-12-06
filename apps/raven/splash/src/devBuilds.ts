@@ -1,6 +1,7 @@
 import '@/pageBase'
 import '@/styles/versions.scss'
 import '@/styles/devBuilds.scss'
+import '@/styles/installNote.scss'
 
 import { SPLASH_COPY } from '@/copy'
 import { CATALOGS } from '@/releases'

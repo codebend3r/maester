@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { THEMES, parseTokens } from '@raven/core'
+import { THEMES, THEME_TONES, parseTokens } from '@raven/core'
 import { EQUALIZER_MARK, EQUALIZER_SIZES } from '@raven/ui'
 import { useTheme } from '@/stores/theme'
 import { Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
@@ -51,7 +51,7 @@ describe('DesignPage', () => {
   afterEach(() => {
     document.documentElement.removeAttribute('style')
     document.head.querySelectorAll('style[data-test]').forEach((style) => style.remove())
-    act(() => useTheme.getState().pick('verdigris'))
+    act(() => useTheme.getState().pick({ theme: 'verdigris', tone: THEME_TONES.dark }))
     window.localStorage.clear()
   })
 
@@ -85,7 +85,7 @@ describe('DesignPage', () => {
     expect(swatchesIn(colours)[2]).toHaveTextContent('#ffffff')
 
     document.documentElement.removeAttribute('style')
-    act(() => useTheme.getState().pick('patina'))
+    act(() => useTheme.getState().pick({ theme: 'patina', tone: THEME_TONES.dark }))
     const bark = swatchesIn(colours)[2]
     expect(bark).toHaveTextContent('#1b2825')
     expect(bark).toHaveTextContent('On night12.2:1')
@@ -95,7 +95,7 @@ describe('DesignPage', () => {
   })
 
   it('shows every theme in its own colours, the one worn marked', () => {
-    act(() => useTheme.getState().pick('oxblood'))
+    act(() => useTheme.getState().pick({ theme: 'oxblood', tone: THEME_TONES.dark }))
     renderWithProviders({ ui: <DesignPage /> })
     const strip = within(screen.getByRole('region', { name: 'Colour' })).getByRole('list', {
       name: 'Themes',

@@ -1,4 +1,4 @@
-appId: app.netlify.wren.tv
+appId: tv.maester.wren
 name: Search finds the fixture's album by a word of its title
 ---
 - runFlow: steps/signIn.yaml

@@ -22,7 +22,7 @@ final class WrenRemoteFlowTests: XCTestCase {
     static let nowPlaying = "Now Playing: \(Fixture.firstTrack), \(Fixture.artist)"
   }
 
-  private let app = XCUIApplication(bundleIdentifier: "app.netlify.wren.tv")
+  private let app = XCUIApplication(bundleIdentifier: "tv.maester.wren")
   private let remote = XCUIRemote.shared
 
   override func setUp() {

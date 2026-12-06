@@ -35,7 +35,7 @@ To try a simulator build, install it on a booted simulator:
 
 ```sh
 xcrun simctl install booted apps/raven/app/build/tvos/Build/Products/Release-appletvsimulator/Raven.app
-xcrun simctl launch booted io.github.codebend3r.raven.app
+xcrun simctl launch booted tv.maester.raven
 ```
 
 ## Dev loop

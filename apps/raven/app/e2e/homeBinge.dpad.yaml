@@ -1,4 +1,4 @@
-appId: io.github.codebend3r.raven.app
+appId: tv.maester.raven
 name: On a TV a show marked as binging stands first on Home as a Binge card that plays its next episode, until it is taken off the list
 tags:
   - dpad

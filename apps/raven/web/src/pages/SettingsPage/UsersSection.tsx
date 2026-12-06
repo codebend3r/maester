@@ -7,7 +7,7 @@ import {
   MEMBER_STATUSES,
   signedUpLabel,
 } from '@raven/core'
-import { BUTTON_TONES, Button, type ButtonTone } from '@raven/ui'
+import { BUTTON_TONES, Button, type ButtonTone, classNames } from '@raven/ui'
 import { Bone, Loading } from '@/components/Skeleton/Skeleton'
 import { Tabs } from '@/components/Tabs/Tabs'
 import { useMembers } from '@/lib/useMembers'
@@ -136,7 +136,7 @@ const MemberRow = ({ member, isAsking, onChange, onAsk }: MemberRowProps) => {
   const signedUp = signedUpLabel({ signedUpAt: member.signedUpAt })
 
   return (
-    <li className={usersStyles.member}>
+    <li className={classNames([usersStyles.member, member.isOwner && usersStyles.owner])}>
       <span className={usersStyles.email}>{member.email}</span>
       {signedUp !== null && (
         <time className={usersStyles.signedUp} dateTime={member.signedUpAt}>

@@ -6,7 +6,7 @@ import wrenConfig, { CAMERA_USE, WREN_ICONS } from '#app-config'
 
 const PACKAGE_ROOT = join(import.meta.dir, '..', '..')
 
-const WREN_ID = 'app.netlify.wren'
+const WREN_ID = 'tv.maester.wren'
 
 const configOf = () =>
   wrenConfig({

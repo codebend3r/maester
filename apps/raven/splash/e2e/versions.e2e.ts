@@ -113,6 +113,13 @@ test.describe('Dev builds', () => {
 
     await expect(notes.getByRole('heading', { level: 2 })).toHaveText(PAGE_COPY.installOn)
     await expect(notes.getByText(PAGE_COPY.tvAddress)).toBeVisible()
+    await expect(notes.getByRole('link', { name: PAGE_COPY.ravenTestFlight })).toHaveAttribute(
+      ATTRIBUTES.href,
+      LINKS.ravenTestFlight,
+    )
+    await expect(
+      notes.getByRole('link', { name: PAGE_COPY.wrenTestFlightToo, exact: true }),
+    ).toHaveAttribute(ATTRIBUTES.href, LINKS.wrenTestFlight)
   })
 
   test('says so when GitHub cannot be reached', async ({ page }) => {
