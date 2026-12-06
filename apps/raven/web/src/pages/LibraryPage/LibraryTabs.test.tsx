@@ -41,7 +41,7 @@ describe('LibraryPage tabs', () => {
     sagas: spyOn(api, 'listSagas'),
     unmatched: spyOn(api, 'listUnmatched'),
     duplicates: spyOn(api, 'listDuplicates'),
-    dolbyVisionOnly: spyOn(api, 'listDolbyVisionOnly'),
+    dolbyVision: spyOn(api, 'listDolbyVision'),
     counts: spyOn(api, 'getLibraryCounts'),
     albums: spyOn(api, 'listAlbums'),
     playlists: spyOn(api, 'listPlaylists'),
@@ -62,7 +62,7 @@ describe('LibraryPage tabs', () => {
     spies.sagas.mockImplementation(async () => [])
     spies.unmatched.mockImplementation(async () => [])
     spies.duplicates.mockImplementation(async () => [])
-    spies.dolbyVisionOnly.mockImplementation(async () => ({ shows: [], files: [] }))
+    spies.dolbyVision.mockImplementation(async () => ({ shows: [], files: [] }))
     spies.counts.mockImplementation(async () => libraryCounts())
     spies.albums.mockImplementation(async () => [])
     spies.playlists.mockImplementation(async () => [])
@@ -248,22 +248,22 @@ describe('LibraryPage tabs', () => {
     expect(listings.mediaIndex).not.toHaveBeenCalled()
   })
 
-  it('shows the Dolby Vision 5 tab only while the library holds some', async () => {
+  it('shows the Dolby Vision tab only while the library holds some', async () => {
     open({ kind: 'shows' })
     expect(await screen.findByRole('link', { name: 'In progress' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Dolby Vision 5' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Dolby Vision' })).toBeNull()
     cleanup()
-    spies.counts.mockImplementation(async () => libraryCounts({ dolbyVisionOnly: 2 }))
+    spies.counts.mockImplementation(async () => libraryCounts({ dolbyVision: 2 }))
     open({ kind: 'shows' })
-    expect(await screen.findByRole('link', { name: 'Dolby Vision 5' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Dolby Vision' })).toHaveAttribute(
       'href',
       '/libraries/2/dolby-vision',
     )
   })
 
-  it('lists each show with how many of its episodes are profile 5, and the files that are no show’s', async () => {
-    spies.counts.mockImplementation(async () => libraryCounts({ dolbyVisionOnly: 2 }))
-    spies.dolbyVisionOnly.mockImplementation(async () => ({
+  it('lists each show with how many of its episodes are Dolby Vision, and the files that are no show’s', async () => {
+    spies.counts.mockImplementation(async () => libraryCounts({ dolbyVision: 2 }))
+    spies.dolbyVision.mockImplementation(async () => ({
       shows: [{ entry: showEntry({ episodes: 24 }), episodes: 3 }],
       files: [
         {
@@ -273,9 +273,9 @@ describe('LibraryPage tabs', () => {
       ],
     }))
     open({ kind: 'shows', route: '/libraries/2/dolby-vision' })
-    expect(await screen.findByText('3 of 24 episodes in profile 5')).toBeInTheDocument()
+    expect(await screen.findByText('3 of 24 episodes in Dolby Vision')).toBeInTheDocument()
     expect(screen.getAllByText('Loose').length).toBeGreaterThan(0)
-    expect(spies.dolbyVisionOnly).toHaveBeenCalledWith(2)
+    expect(spies.dolbyVision).toHaveBeenCalledWith(2)
     expect(spies.list).not.toHaveBeenCalled()
     expect(listings.mediaIndex).not.toHaveBeenCalled()
   })

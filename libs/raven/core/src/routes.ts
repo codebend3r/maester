@@ -36,7 +36,7 @@ import {
   isDeviceDownload,
   isDirectoryListing,
   isDisplaySettings,
-  isDolbyVisionOnlyListing,
+  isDolbyVisionListing,
   isDuplicates,
   isFavouriteTitles,
   isHero,
@@ -203,10 +203,10 @@ export const ROUTES = {
     reply: isSagaBackdrop,
   },
   listUnmatched: { method: get, path: '/api/libraries/:id/unmatched', reply: isUnmatchedList },
-  listDolbyVisionOnly: {
+  listDolbyVision: {
     method: get,
     path: '/api/libraries/:id/dolby-vision',
-    reply: isDolbyVisionOnlyListing,
+    reply: isDolbyVisionListing,
   },
   listDuplicates: { method: get, path: '/api/libraries/:id/duplicates', reply: isDuplicates },
   splitDuplicate: {

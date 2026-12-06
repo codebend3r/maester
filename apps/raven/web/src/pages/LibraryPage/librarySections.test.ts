@@ -84,7 +84,7 @@ describe('the tabs of a library', () => {
       favourites: 5,
       sagas: 3,
       duplicates: 4,
-      dolbyVisionOnly: 6,
+      dolbyVision: 6,
       finished: 31,
       albums: 1480,
       artists: 212,
@@ -123,10 +123,10 @@ describe('the tabs of a library', () => {
     ])
   })
 
-  it('shows the Dolby Vision 5 tab only once the library holds any, and every other tab always', () => {
-    const listed = (dolbyVisionOnly: number | undefined) =>
+  it('shows the Dolby Vision tab only once the library holds any, and every other tab always', () => {
+    const listed = (dolbyVision: number | undefined) =>
       sectionsFor('shows').filter((section) =>
-        isListed({ section, tallies: libraryCounts({ dolbyVisionOnly }) }),
+        isListed({ section, tallies: libraryCounts({ dolbyVision }) }),
       )
     expect(listed(3)).toContain('dolby-vision')
     expect(listed(0)).toEqual(['all', 'in-progress', 'favourites', 'not-matched', 'finished'])

@@ -18,6 +18,7 @@ import {
 import { library } from '@/test/fixtures'
 import { album, artist, track } from '@/test/music'
 import { renderWithProviders } from '@/test/render'
+import { useLibraryViews } from '@/stores/libraryViews'
 
 const MUSIC = library({
   id: 3,
@@ -112,6 +113,31 @@ describe('AlbumsSection', () => {
     expect(useAudioQueue.getState().queue.isShuffled).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Shuffle' }))
     await waitFor(() => expect(useAudioQueue.getState().queue.isShuffled).toBe(true))
+  })
+
+  it('opens on the albums sort it was last left in, and keeps a new one', async () => {
+    useLibraryViews.setState({
+      choices: {
+        3: { albums: { sort: MUSIC_SORTS.year, order: SORT_DIRECTIONS.descending, seed: 0 } },
+      },
+    })
+    renderWithProviders({ ui: <AlbumsSection library={MUSIC} />, route: '/libraries/3' })
+    await screen.findByRole('link', { name: 'OK Computer' })
+    expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveValue(MUSIC_SORTS.year)
+    expect(api.listAlbums).not.toHaveBeenCalledWith(
+      expect.objectContaining({ sort: MUSIC_SORTS.release }),
+    )
+    expect(api.listAlbums).toHaveBeenCalledWith({
+      libraryId: 3,
+      search: '',
+      sort: MUSIC_SORTS.year,
+      order: SORT_DIRECTIONS.descending,
+      seed: 0,
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Reverse sort order' }))
+    expect(useLibraryViews.getState().choices[3]).toEqual({
+      albums: { sort: MUSIC_SORTS.year, order: SORT_DIRECTIONS.ascending, seed: 0 },
+    })
   })
 
   it('restores precise release-date sorting from the address and reverses it', async () => {

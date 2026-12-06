@@ -10,6 +10,7 @@ export const STORE_KEYS = {
   downloadAsk: 'raven-download-ask',
   downloadNotes: 'raven-download-notes',
   downloadsShow: 'raven-downloads-show',
+  libraryViews: 'raven-library-views',
   seasonView: 'raven-season-view',
   upcomingFilter: 'raven-upcoming-filter',
   serverReach: 'raven-server-reach',

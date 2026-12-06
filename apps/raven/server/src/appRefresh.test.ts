@@ -190,7 +190,7 @@ describe('upgrading cached anime release dates', () => {
       "UPDATE items SET released = '2026-09-04', fetched_at = '2026-11-01' WHERE tmdb_id = '149'",
     )
     // Rewinding runs every later migration again; undo the ones a second run would refuse.
-    db.exec('DROP INDEX media_library_dolby_vision_only')
+    db.exec('DROP INDEX media_library_dolby_vision')
     db.exec('ALTER TABLE media DROP COLUMN dolby_vision_only')
     db.exec('DROP TABLE play_history')
     db.exec('DROP TABLE notifications')

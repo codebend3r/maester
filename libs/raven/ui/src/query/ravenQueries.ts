@@ -286,10 +286,10 @@ export const ravenQueriesFor = (api: ApiClient) => {
         queryFn: () => api.listDuplicates(libraryId),
       }),
 
-    dolbyVisionOnlyQuery: (libraryId: number) =>
+    dolbyVisionQuery: (libraryId: number) =>
       queryOptions({
-        queryKey: queryKeys.dolbyVisionOnly(libraryId),
-        queryFn: () => api.listDolbyVisionOnly(libraryId),
+        queryKey: queryKeys.dolbyVision(libraryId),
+        queryFn: () => api.listDolbyVision(libraryId),
       }),
 
     favouritesQuery: queryOptions({

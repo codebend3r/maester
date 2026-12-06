@@ -364,7 +364,7 @@ describe('createApiClient', () => {
           sagas: 3,
           duplicates: 4,
           finished: 5,
-          dolbyVisionOnly: 0,
+          dolbyVision: 0,
         },
         call: (client) => client.getLibraryCounts(3),
       }),

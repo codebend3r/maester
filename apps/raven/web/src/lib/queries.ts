@@ -23,7 +23,7 @@ export const {
   sagasQuery,
   unmatchedQuery,
   duplicatesQuery,
-  dolbyVisionOnlyQuery,
+  dolbyVisionQuery,
   favouritesQuery,
   favouriteTitlesQuery,
   favouriteAlbumsQuery,

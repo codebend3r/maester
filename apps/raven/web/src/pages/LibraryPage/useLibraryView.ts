@@ -10,8 +10,7 @@ import {
   isMediaGroupBy,
   isMediaSort,
 } from '@raven/core'
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useCallback, useMemo, useState } from 'react'
 import { api } from '@/lib/api'
 import {
   afterLibraryView,
@@ -19,17 +18,20 @@ import {
   mutationKeys,
   useOptimisticMutation,
 } from '@raven/ui/headless'
+import { useFilledAddress } from '@/lib/useFilledAddress'
 import { useAddressSearch } from '@/lib/useSearch'
 import { PAGE_PARAMS } from '@/lib/appPaths'
+import { type LibraryChoice, libraryChoiceOf, useLibraryViews } from '@/stores/libraryViews'
 
 // A fresh deal for a random sort; the order holds while the page is open.
 export const dealSeed = (): number => Math.floor(Math.random() * 2 ** 31)
 
 /**
  * The view the address carries, `?q=&sort=&view=&group=`, so a refresh or a
- * shared link lands on the same search, order and layout; what the address
- * leaves out comes from `openingSettings`: the grid and newest releases
- * first, with the library's saved grouping.
+ * shared link lands on the same search, order and layout; a sort or view it
+ * leaves out is the one the library was last left in on this browser
+ * (`useLibraryViews`), and the rest comes from `openingSettings`: the grid and
+ * newest releases first, with the library's saved grouping.
  */
 const viewFromUrl = (params: URLSearchParams): LibraryViewChange => {
   const sort = params.get(PAGE_PARAMS.sort)
@@ -56,6 +58,20 @@ const writeView = ({ params, change }: WriteViewProps): URLSearchParams => {
   return next
 }
 
+type MissingFromProps = { params: URLSearchParams; kept: LibraryChoice }
+
+// What of the kept sort and view the address does not name.
+const missingFrom = ({ params, kept }: MissingFromProps): LibraryViewChange => ({
+  ...(kept.sort !== undefined && !params.has(PAGE_PARAMS.sort) ? { sort: kept.sort } : {}),
+  ...(kept.view !== undefined && !params.has(PAGE_PARAMS.view) ? { view: kept.view } : {}),
+})
+
+// What of a change this browser keeps for the library: its sort and view.
+const keptOf = ({ sort, view }: LibraryViewChange): LibraryChoice => ({
+  ...(sort === undefined ? {} : { sort }),
+  ...(view === undefined ? {} : { view }),
+})
+
 type UseLibraryViewProps = { library: Library }
 
 /**
@@ -68,9 +84,19 @@ type UseLibraryViewProps = { library: Library }
  */
 export const useLibraryView = ({ library }: UseLibraryViewProps) => {
   const queryClient = useQueryClient()
-  const [address, setAddress] = useSearchParams()
   const search = useAddressSearch()
   const [seed] = useState(dealSeed)
+  const kept = useLibraryViews(({ choices }) => libraryChoiceOf({ choices, libraryId: library.id }))
+  const remember = useLibraryViews((state) => state.remember)
+  // The address with the kept sort and view written in where it names none of its own.
+  const fill = useCallback(
+    (params: URLSearchParams) => {
+      const missing = missingFrom({ params, kept })
+      return Object.keys(missing).length === 0 ? params : writeView({ params, change: missing })
+    },
+    [kept],
+  )
+  const { address, filled, setAddress } = useFilledAddress(fill)
   // What was asked for, until the address it was asked against gives way to one that carries it.
   const [request, setRequest] = useState<{
     change: LibraryViewChange
@@ -79,13 +105,13 @@ export const useLibraryView = ({ library }: UseLibraryViewProps) => {
   const asked = request != null && request.against === address ? request.change : null
   // The address may ask for what the library's type cannot show; that is settled here, once.
   const settings = useMemo(
-    () => coherentSettings({ ...openingSettings(library.settings), ...viewFromUrl(address) }),
-    [library.settings, address],
+    () => coherentSettings({ ...openingSettings(library.settings), ...viewFromUrl(filled) }),
+    [library.settings, filled],
   )
   const shown = useMemo(
     () =>
-      coherentSettings({ ...openingSettings(library.settings), ...viewFromUrl(address), ...asked }),
-    [library.settings, address, asked],
+      coherentSettings({ ...openingSettings(library.settings), ...viewFromUrl(filled), ...asked }),
+    [library.settings, filled, asked],
   )
 
   const save = useOptimisticMutation({
@@ -105,8 +131,9 @@ export const useLibraryView = ({ library }: UseLibraryViewProps) => {
     seed: settings.sort === MEDIA_SORTS.random ? seed : 0,
     change: (change: LibraryViewChange) => {
       setRequest({ change: { ...asked, ...change }, against: address })
-      setAddress(writeView({ params: address, change }), { replace: true })
-      // A view picked holds for the visit, in the address; the library opens on its own next time.
+      setAddress(writeView({ params: filled, change }), { replace: true })
+      remember({ libraryId: library.id, choice: keptOf(change) })
+      // The view is this browser's alone; the sort and grouping are saved to the library too.
       const saved = withoutView(change)
       if (Object.keys(saved).length > 0) save.mutate({ id: library.id, change: saved })
     },

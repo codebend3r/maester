@@ -25,7 +25,7 @@ import { LibraryViews, isMovieLibrary } from '@/libraries/libraryViews'
 import { PrivateBy } from '@/lock/lockGuard'
 import { HiddenLibraries } from '@/lock/hiddenLibrariesParam'
 import { PRIVACIES } from '@/lock/lockService'
-import { DolbyVisionOnly } from '@/media/dolbyVisionOnly'
+import { DolbyVisionTitles } from '@/media/dolbyVisionTitles'
 import { withShowPosters } from '@/media/historyPosters'
 import { ListingPages } from '@/media/listingPages'
 import { MediaRepository } from '@/media/mediaRepository'
@@ -60,7 +60,7 @@ export class LibraryListingsController {
     @Inject(LibraryViews) private readonly views: LibraryViews,
     @Inject(MediaRepository) private readonly media: MediaRepository,
     @Inject(MovieSplits) private readonly splits: MovieSplits,
-    @Inject(DolbyVisionOnly) private readonly dolbyVisionOnly: DolbyVisionOnly,
+    @Inject(DolbyVisionTitles) private readonly dolbyVision: DolbyVisionTitles,
     @Inject(ViewingRepository) private readonly viewing: ViewingRepository,
     @Inject(MetadataService) private readonly metadata: MetadataService,
     @Inject(MetadataRepository) private readonly items: MetadataRepository,
@@ -182,7 +182,7 @@ export class LibraryListingsController {
       sagas: isMovies ? this.media.countSagas(libraryId) : 0,
       duplicates: isMovies ? this.splits.count(libraryId) : 0,
       finished: this.viewing.finishedCount({ libraryId, account }),
-      dolbyVisionOnly: this.dolbyVisionOnly.count(libraryId),
+      dolbyVision: this.dolbyVision.count(libraryId),
       ...(listsAlbums(library.settings.kind) && {
         albums: this.music.countAlbums(libraryId),
         artists: this.music.countArtists(libraryId),
