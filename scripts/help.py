@@ -228,6 +228,11 @@ GROUPS: tuple[Group, ...] = (
                 "Xcode",
             ),
             Command(
+                "wren:testflight:ios",
+                "Archives Wren for the iPhone and iPad and uploads it to TestFlight.",
+                "Xcode",
+            ),
+            Command(
                 "wren:build:android",
                 "Wren's Release APK for Android phones.",
                 "Android SDK",
@@ -358,6 +363,11 @@ GROUPS: tuple[Group, ...] = (
                 "wren:tv:deploy:android-tv",
                 "Builds the Release APK and puts it on the Android TV over adb, found over mDNS.",
                 "Android SDK",
+            ),
+            Command(
+                "wren:tv:testflight:tvos",
+                "Archives Wren for the Apple TV and uploads it to TestFlight.",
+                "Xcode",
             ),
             Command(
                 "wren:tv:deploy:tvs",

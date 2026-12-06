@@ -1,4 +1,4 @@
-appId: io.github.codebend3r.raven.app
+appId: tv.maester.raven
 name: From Home, open the library named LIBRARY through Libraries in the side menu
 # The side menu lists only the account's pins, and the fixture's accountless sign-in pins
 # nothing, so a library is reached through Libraries, whose cards stack every library in the

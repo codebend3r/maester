@@ -1,4 +1,4 @@
-appId: app.netlify.wren
+appId: tv.maester.wren
 name: Open the fixture server on a clean install
 # The build names the fixture through EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN, so this accountless test
 # goes straight to the tabs on it: Wren never asks for a PIN.

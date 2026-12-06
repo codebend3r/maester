@@ -1,4 +1,4 @@
-appId: app.netlify.wren.tv
+appId: tv.maester.wren
 ---
 # Takes the remote to the sidebar and down it to the place named ${PLACE}, then opens it. Left
 # from a page's leftmost control reaches the sidebar, which opens on the place showing.

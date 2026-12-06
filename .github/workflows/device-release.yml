@@ -208,7 +208,7 @@ jobs:
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
-          packageName: io.github.codebend3r.raven.app
+          packageName: tv.maester.raven
           releaseFiles: apps/raven/app/build/play-*/*.aab
           releaseName: ${{ env.TAG }}
           track: internal

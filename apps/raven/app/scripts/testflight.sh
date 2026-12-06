@@ -10,14 +10,19 @@
 # App Store profile, both of which Xcode makes the first time. It authenticates with the App
 # Store Connect API key when apple_team.sh's asc_auth finds an issuer (ASC_KEY_ISSUER_ID, or
 # ~/.appstoreconnect/issuer_id), and with the Apple ID signed in to Xcode otherwise. The app
-# record (bundle id io.github.codebend3r.raven.app, with the tvOS platform added for the Apple
+# record (bundle id tv.maester.raven, with the tvOS platform added for the Apple
 # TV) must already exist in App Store Connect: the API cannot create one.
 #
 # Every upload of a version needs a build number above the last, so the build number is the
 # time of the build (yymmddHHMM), passed to app.config.ts as the run number CI would pass.
+#
+# Wren's uploads (`testflight:ios` in apps/wren/wren-app, `testflight:tvos` in apps/wren/wren-tv)
+# run this script too, naming their own folder and Xcode project through APP_DIR and APP_NAME.
 set -euo pipefail
 source "$(dirname "$0")/apple_team.sh"
-cd "$(dirname "$0")/.."
+cd "${APP_DIR:-$(dirname "$0")/..}"
+
+APP_NAME="${APP_NAME:-Raven}"
 
 PLATFORM="${1:?say which platform: ios or tvos}"
 case "$PLATFORM" in
@@ -38,7 +43,7 @@ esac
 export APP_VARIANT=production
 export GITHUB_RUN_NUMBER="${GITHUB_RUN_NUMBER:-$(date +%y%m%d%H%M)}"
 OUT="build/testflight-$PLATFORM"
-ARCHIVE="$OUT/Raven.xcarchive"
+ARCHIVE="$OUT/$APP_NAME.xcarchive"
 
 # The paid team is read off its Apple Distribution or Developer ID certificate; a Personal Team's
 # Apple Development one cannot upload.
@@ -54,7 +59,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 
 say "Archiving"
-xcodebuild -workspace ios/Raven.xcworkspace -scheme Raven -configuration Release \
+xcodebuild -workspace "ios/$APP_NAME.xcworkspace" -scheme "$APP_NAME" -configuration Release \
   -destination "$DESTINATION" -archivePath "$ARCHIVE" \
   -allowProvisioningUpdates ${AUTH[@]+"${AUTH[@]}"} \
   DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic archive -quiet

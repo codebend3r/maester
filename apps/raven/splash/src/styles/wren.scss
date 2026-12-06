@@ -1,0 +1,240 @@
+/*
+ * Wren's page, a plain document after hours: the pitch beside a phone that is
+ * playing, three feature cards, then one red panel for the screens Wren runs on.
+ */
+
+.pitch {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-areas: 'copy playing';
+  align-items: center;
+  gap: var(--space-13);
+
+  @media (max-width: 48rem) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'copy'
+      'playing';
+    gap: var(--space-12);
+  }
+}
+
+// The copy reads from the left, so the menu hangs from the button's left edge.
+.pitch-copy {
+  grid-area: copy;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-9);
+
+  .download-menu {
+    left: 0;
+    translate: none;
+  }
+
+  .actions {
+    @media (max-width: 30rem) {
+      width: 100%;
+    }
+  }
+}
+
+.accent {
+  color: var(--color-amber);
+}
+
+/*
+ * A phone with a track playing, drawn in the theme's colours. It is decoration:
+ * the names are bars, and nothing in it is read out.
+ */
+.now-playing {
+  grid-area: playing;
+  justify-self: center;
+  display: grid;
+  gap: var(--space-8);
+  width: min(100%, 18.75rem);
+  padding: var(--space-10) var(--space-9);
+  border: var(--space-3) solid var(--color-bezel);
+  border-radius: calc(var(--radius-phone) * 2);
+  background: var(--color-leaf-bright);
+  box-shadow: 0 0 7.5rem color-mix(in srgb, var(--color-leaf-bright) 45%, transparent);
+}
+
+.np-art {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: var(--radius-xl);
+  background: var(--color-on-leaf);
+  box-shadow: var(--shadow-poster);
+
+  img {
+    width: 40%;
+    height: auto;
+  }
+}
+
+.np-names {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.np-track {
+  width: 62%;
+  height: var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-bark);
+}
+
+.np-artist {
+  width: 40%;
+  height: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-birch);
+}
+
+.np-progress {
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  height: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-bark-faint);
+}
+
+.np-played {
+  border-radius: var(--radius-pill);
+  background: var(--color-leaf);
+}
+
+.np-times {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: space-between;
+  color: var(--color-birch);
+  font-size: var(--font-size-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.np-controls {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-10);
+  color: var(--color-leaf);
+  font-size: var(--font-size-xl);
+
+  .icon {
+    fill: currentcolor;
+  }
+}
+
+.np-pause {
+  display: grid;
+  place-items: center;
+  width: var(--control-size-tall);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-leaf);
+  color: var(--color-on-leaf);
+}
+
+.feature-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+  gap: var(--space-8);
+}
+
+.feature-card {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-6);
+  padding: var(--space-11);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-canopy);
+
+  h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-xl);
+    font-weight: 400;
+    line-height: var(--line-heading);
+  }
+
+  p {
+    color: var(--color-birch);
+    text-wrap: pretty;
+  }
+}
+
+.feature-chip {
+  display: grid;
+  place-items: center;
+  width: var(--control-size-tall);
+  aspect-ratio: 1;
+  border-radius: var(--radius-xl);
+  background: var(--color-leaf-bright);
+  color: var(--color-leaf);
+  font-size: var(--font-size-heading);
+}
+
+// The page's one red surface, with the install steps dark again inside it.
+.screens-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21.25rem), 1fr));
+  align-items: start;
+  gap: var(--space-12);
+  padding: clamp(1.5rem, 4.5vw, 3.5rem);
+  border-radius: var(--radius-card);
+  background: var(--color-leaf-bright);
+
+  .install-note {
+    background: var(--color-night);
+  }
+}
+
+// The install steps, one card per kind of device, stacked beside the copy.
+.panel-notes {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.panel-copy {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-9);
+
+  h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-section);
+    font-weight: 400;
+    line-height: var(--line-heading);
+  }
+
+  p {
+    color: var(--color-bark);
+    font-size: var(--font-size-body-lg);
+    text-wrap: pretty;
+  }
+}
+
+.platform-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: var(--space-3);
+  width: 100%;
+  font-size: var(--font-size-ui);
+  font-weight: 500;
+
+  li {
+    display: grid;
+    grid-auto-flow: column;
+    justify-content: start;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-6);
+    border-radius: var(--radius-poster);
+    background: var(--color-wine);
+  }
+}

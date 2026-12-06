@@ -23,7 +23,7 @@ cd "${APP_DIR:-$(dirname "$0")/..}"
 export APP_VARIANT="${APP_VARIANT:-development}"
 APP_NAME="${APP_NAME:-Raven}"
 APP_LABEL="${APP_LABEL:-raven}"
-BUNDLE_ID="${IOS_BUNDLE_ID:-io.github.codebend3r.raven.app}"
+BUNDLE_ID="${IOS_BUNDLE_ID:-tv.maester.raven}"
 DERIVED=build/ios-device
 APP="$DERIVED/Build/Products/Release-iphoneos/$APP_NAME.app"
 WAIT_SECONDS="${IOS_WAIT_SECONDS:-120}"

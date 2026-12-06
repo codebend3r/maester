@@ -1,4 +1,4 @@
-appId: app.netlify.wren
+appId: tv.maester.wren
 name: Clear what the system lays over the app as it launches
 # A CI emulator just booted can starve Google's own apps of CPU, and Android then leaves its
 # "System UI isn't responding" dialog over every screen; waiting it out is what a person would do.

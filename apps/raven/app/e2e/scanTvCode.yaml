@@ -1,4 +1,4 @@
-appId: io.github.codebend3r.raven.app
+appId: tv.maester.raven
 name: Sign in a TV reads the TV's QR code with the camera, and offers the typed code without it
 tags:
   - touch

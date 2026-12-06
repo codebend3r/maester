@@ -4,7 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val OWN = "app.netlify.wren"
+private const val OWN = "tv.maester.wren"
 
 class BrowseCallersTest {
   @Test

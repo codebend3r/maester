@@ -21,7 +21,7 @@ cd "${APP_DIR:-$(dirname "$0")/..}"
 export APP_VARIANT="${APP_VARIANT:-development}"
 APP_NAME="${APP_NAME:-Raven}"
 APP_LABEL="${APP_LABEL:-raven}"
-BUNDLE_ID="${TV_BUNDLE_ID:-io.github.codebend3r.raven.app}"
+BUNDLE_ID="${TV_BUNDLE_ID:-tv.maester.raven}"
 DERIVED=build/tvos-device
 APP="$DERIVED/Build/Products/Release-appletvos/$APP_NAME.app"
 

@@ -6,7 +6,7 @@
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 ADB="$ANDROID_HOME/platform-tools/adb"
 APK=android/app/build/outputs/apk/release/app-release.apk
-APP_ID="${ANDROID_APP_ID:-io.github.codebend3r.raven.app}"
+APP_ID="${ANDROID_APP_ID:-tv.maester.raven}"
 APP_LABEL="${APP_LABEL:-raven}"
 
 say() { printf '\n==> %s\n' "$*"; }

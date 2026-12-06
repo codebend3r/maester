@@ -24,7 +24,7 @@ PROFILE=pixel_7
 BUILD_SCRIPT=wren:build:android
 E2E_SCRIPT=wren:e2e:android
 APK=apps/wren/wren-app/android/app/build/outputs/apk/release/app-release.apk
-APP_ID=app.netlify.wren
+APP_ID=tv.maester.wren
 
 # shellcheck source=scripts/local_ci_android.sh
 source "$(dirname "$0")/local_ci_android.sh"

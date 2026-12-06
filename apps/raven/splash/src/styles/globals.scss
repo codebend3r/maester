@@ -66,6 +66,8 @@
   --radius-card: 20px;
   --radius-phone: 22px;
   --radius-pill: 999px;
+  // A button's corners, which a theme may square off.
+  --radius-action: var(--radius-pill);
 
   --font-display: 'Young Serif', georgia, serif;
   --font-body: 'Instrument Sans Variable', system-ui, sans-serif;

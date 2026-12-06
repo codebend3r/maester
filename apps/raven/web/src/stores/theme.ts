@@ -1,17 +1,56 @@
-import { DEFAULT_THEME, type ThemeId, isThemeId } from '@raven/core'
+import type { ThemeId, ThemeTone } from '@raven/core'
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
+import { followSystemTone, systemTone } from '@/lib/systemTone'
+import {
+  type ThemeChoice,
+  type ThemeMode,
+  themeChoiceOf,
+  themeFor,
+  withThemePicked,
+} from '@/lib/themeChoice'
 
-// Where the choice is kept, as the bare id; index.html reads it before first paint.
-export const THEME_KEY = 'raven-theme'
+/**
+ * Where each part of the choice is kept, as a bare word; index.html reads them before first
+ * paint. `theme` is the key an older Raven kept its one theme under, so that choice carries over.
+ */
+export const THEME_KEYS = {
+  mode: 'raven-theme-mode',
+  theme: 'raven-theme',
+  lightTheme: 'raven-theme-light',
+  darkTheme: 'raven-theme-dark',
+} as const satisfies Record<keyof ThemeChoice, string>
 
-const readTheme = (): ThemeId => {
+const isThemeKey = (key: string | null): boolean =>
+  Object.values(THEME_KEYS).some((kept) => kept === key)
+
+const STORAGE = 'storage'
+
+const keptPart = (key: string): string | null => {
   try {
-    const saved = window.localStorage.getItem(THEME_KEY)
-    return isThemeId(saved) ? saved : DEFAULT_THEME
+    return window.localStorage.getItem(key)
   } catch {
     // Storage refused, as in a locked-down private window: the default it is.
-    return DEFAULT_THEME
+    return null
+  }
+}
+
+const readChoice = (): ThemeChoice =>
+  themeChoiceOf({
+    mode: keptPart(THEME_KEYS.mode),
+    theme: keptPart(THEME_KEYS.theme),
+    lightTheme: keptPart(THEME_KEYS.lightTheme),
+    darkTheme: keptPart(THEME_KEYS.darkTheme),
+  })
+
+const keepChoice = (choice: ThemeChoice): void => {
+  try {
+    window.localStorage.setItem(THEME_KEYS.mode, choice.mode)
+    window.localStorage.setItem(THEME_KEYS.theme, choice.theme)
+    window.localStorage.setItem(THEME_KEYS.lightTheme, choice.lightTheme)
+    window.localStorage.setItem(THEME_KEYS.darkTheme, choice.darkTheme)
+  } catch {
+    // Storage refused: the theme still changes, for this visit only.
   }
 }
 
@@ -23,43 +62,68 @@ const applyTheme = (theme: ThemeId) => {
   if (ground) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ground)
 }
 
-type ThemeState = {
+type PickProps = {
   theme: ThemeId
-  // Wears a theme at once and keeps it on this device.
-  pick: (theme: ThemeId) => void
+  // The slot the theme is for while Raven matches the device; the one theme ignores it.
+  tone: ThemeTone
 }
 
-// The theme this device wears, kept across visits.
+type ThemeState = {
+  // The theme worn now: the one theme, or the one for the device's scheme.
+  theme: ThemeId
+  choice: ThemeChoice
+  // Keeps a theme on this device, as the one theme or a scheme's own, and wears what that asks for.
+  pick: (props: PickProps) => void
+  // Matches the device or wears one theme, kept on this device.
+  setMode: (mode: ThemeMode) => void
+}
+
+type WornState = Pick<ThemeState, 'theme' | 'choice'>
+
+// A choice, and the theme it asks for on this device now.
+const wornFor = (choice: ThemeChoice): WornState => ({
+  choice,
+  theme: themeFor({ choice, tone: systemTone() }),
+})
+
+// Wears what a choice asks for now. Returns what the store holds of it.
+const wear = (choice: ThemeChoice): WornState => {
+  const worn = wornFor(choice)
+  applyTheme(worn.theme)
+  return worn
+}
+
+// The theme this device wears and the choice behind it, kept across visits.
 export const useTheme = create<ThemeState>()(
   devtools(
-    (set) => ({
-      theme: readTheme(),
-      pick: (theme) => {
-        try {
-          window.localStorage.setItem(THEME_KEY, theme)
-        } catch {
-          // Storage refused: the theme still changes, for this visit only.
-        }
-        applyTheme(theme)
-        set({ theme })
-      },
-    }),
+    (set, get) => {
+      const change = (choice: ThemeChoice) => {
+        keepChoice(choice)
+        set(wear(choice))
+      }
+      return {
+        ...wornFor(readChoice()),
+        pick: ({ theme, tone }) => change(withThemePicked({ choice: get().choice, tone, theme })),
+        setMode: (mode) => change({ ...get().choice, mode }),
+      }
+    },
     { name: 'raven/theme' },
   ),
 )
 
 /**
- * Wears the saved theme, then follows a theme picked in another tab, which
- * the browser announces with a `storage` event. Returns the way to stop.
+ * Wears the saved theme, then follows the device as it goes light or dark and a choice made
+ * in another tab, which the browser announces with a `storage` event. Returns the way to stop.
  */
 export const followTheme = (): (() => void) => {
   applyTheme(useTheme.getState().theme)
   const onStorage = (event: StorageEvent) => {
-    if (event.key !== THEME_KEY) return
-    const theme = isThemeId(event.newValue) ? event.newValue : DEFAULT_THEME
-    applyTheme(theme)
-    useTheme.setState({ theme })
+    if (isThemeKey(event.key)) useTheme.setState(wear(readChoice()))
   }
-  window.addEventListener('storage', onStorage)
-  return () => window.removeEventListener('storage', onStorage)
+  const stopSystem = followSystemTone(() => useTheme.setState(wear(useTheme.getState().choice)))
+  window.addEventListener(STORAGE, onStorage)
+  return () => {
+    window.removeEventListener(STORAGE, onStorage)
+    stopSystem()
+  }
 }

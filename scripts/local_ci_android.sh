@@ -33,7 +33,7 @@ export MAESTRO_CLI_NO_ANALYTICS=1
 FAILURE_HINT="Maestro's screenshots and logs: ~/.maestro/tests; $FAILURE_HINT"
 
 APK="${APK:-apps/raven/app/android/app/build/outputs/apk/release/app-release.apk}"
-APP_ID="${APP_ID:-io.github.codebend3r.raven.app}"
+APP_ID="${APP_ID:-tv.maester.raven}"
 # The SDK's own manager, never another on the path, whose default SDK root is its own folder.
 SDK_TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
 # Outside $WORK, which each step makes afresh, so the wait can show what the start logged.

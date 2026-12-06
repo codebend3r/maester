@@ -1,4 +1,4 @@
-appId: app.netlify.wren.tv
+appId: tv.maester.wren
 name: The sidebar opens Library, whose Albums holds the fixture's album, and Back returns
 ---
 - runFlow: steps/signIn.yaml

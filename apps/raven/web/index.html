@@ -19,10 +19,17 @@
     <script>
       /*
        * The saved theme goes on before first paint, so it never flashes the
-       * default; stores/theme.ts takes over once the app loads.
+       * default; stores/theme.ts takes over once the app loads. A viewer who
+       * matches the device wears the theme kept for its scheme, Patina and
+       * Verdigris until they pick their own.
        */
       try {
-        const theme = localStorage.getItem('raven-theme')
+        const isMatching = localStorage.getItem('raven-theme-mode') === 'system'
+        const isLight = matchMedia('(prefers-color-scheme: light)').matches
+        const forDevice = isLight
+          ? (localStorage.getItem('raven-theme-light') ?? 'patina')
+          : (localStorage.getItem('raven-theme-dark') ?? 'verdigris')
+        const theme = isMatching ? forDevice : localStorage.getItem('raven-theme')
         if (theme) document.documentElement.dataset.theme = theme
       } catch {}
     </script>

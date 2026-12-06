@@ -1,4 +1,4 @@
-appId: app.netlify.wren
+appId: tv.maester.wren
 name: An album plays from its page, and the bar follows Next to the second track
 ---
 - runFlow: steps/signIn.yaml

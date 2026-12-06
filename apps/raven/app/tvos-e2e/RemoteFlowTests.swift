@@ -18,7 +18,7 @@ final class RemoteFlowTests: XCTestCase {
     static let watched = "Watched"
   }
 
-  private let app = XCUIApplication(bundleIdentifier: "io.github.codebend3r.raven.app")
+  private let app = XCUIApplication(bundleIdentifier: "tv.maester.raven")
   private let remote = XCUIRemote.shared
 
   override func setUp() {

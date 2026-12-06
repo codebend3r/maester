@@ -1,7 +1,7 @@
 /*
  * Ultraviolet: the same tokens as `globals.scss`, given violet values. A page
- * opts in with `theme-ultraviolet` on its body, so Raven's and Wren's pages
- * keep the green until they add the class too.
+ * opts in with `theme-ultraviolet` on its body, so Raven's pages keep the green
+ * until they add the class too.
  *
  * The tokens built from other tokens (the lines, the focus ring) are set again
  * here: a custom property resolves its `var()` where it is declared, so the
@@ -34,5 +34,42 @@
   --color-line: color-mix(in srgb, var(--color-bark) 10%, transparent);
   --color-line-strong: color-mix(in srgb, var(--color-bark) 16%, transparent);
   --color-bark-faint: rgb(240 236 255 / 22%);
+  --focus-ring: 2px solid var(--color-bark);
+}
+
+/*
+ * Garnet after hours, Wren's page: the darkest reds of Wren's own red theme
+ * (`WREN_PALETTES.garnet` in `@raven/wren`) are the ground, its brand red is
+ * `--color-leaf-bright`, the one bright surface, and its cream does the accent's work.
+ * Wren's page opts in with `theme-garnet` on its body.
+ */
+.theme-garnet {
+  --color-night: #24050a;
+  --color-canopy: #32070b;
+  --color-canopy-hi: #3c080c;
+  --color-deep: #1a0306;
+  --color-moss: #4a0d13;
+  --color-moss-hi: #5c1219;
+  --color-bark: #ffffff;
+  --color-lichen: #e0b4b0;
+  --color-birch: #fbdcd8;
+  --color-leaf: #fff4ea;
+  --color-leaf-hi: #ffffff;
+  --color-on-leaf: #8f1f29;
+  --color-leaf-bright: #b8323b;
+  --color-fern: #c8f0d8;
+  --color-amber: #ff8a8f;
+  --color-amber-hi: #ffb3b6;
+  --color-bezel: #0f0204;
+  --color-sand: #d9a43f;
+  --color-pine: #2e4a44;
+  --color-wine: #98232c;
+  --color-sun: #efe7d8;
+  --color-dusk: #3a3e57;
+  --color-faint: #e0b4b0;
+  --color-line: rgb(255 244 234 / 12%);
+  --color-line-strong: rgb(255 244 234 / 22%);
+  --color-bark-faint: rgb(255 255 255 / 22%);
+  --radius-action: var(--radius-xl);
   --focus-ring: 2px solid var(--color-bark);
 }

@@ -42,6 +42,8 @@ export const LINKS = {
   releasesOnGitHub: `${REPO_URL}/releases`,
   webApp: 'https://raven.maester.tv',
   wrenWebApp: 'https://wren.maester.tv',
+  ravenTestFlight: 'https://testflight.apple.com/join/SxGPJFwe',
+  wrenTestFlight: 'https://testflight.apple.com/join/GVFZytFx',
 } as const
 
 // What each page's navigation is called aloud.
@@ -68,9 +70,13 @@ export const PAGE_COPY = {
   forWrenComputers: 'For Macs with Apple silicon.',
   wrenTvDownload: 'Get Wren for Android TV',
   wrenTvInstall: 'Install on Android TV',
+  appleInstall: 'Install on iPhone, iPad and Apple TV',
+  ravenTestFlight: "Raven's TestFlight invitation",
+  wrenTestFlight: "Wren's TestFlight invitation",
+  wrenTestFlightToo: "Wren's",
   asking: 'Asking GitHub for the list.',
   installNotes: 'How to install',
-  installOn: ['Android TV', 'Android phones', 'Apple TV, iPhone and iPad'],
+  installOn: ['Android TV', 'Android phones', 'Apple TV, iPhone and iPad', 'Fire TV'],
   tvAddress: 'maester.tv/tv',
 } as const
 

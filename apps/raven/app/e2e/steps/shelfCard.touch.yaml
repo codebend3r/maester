@@ -1,4 +1,4 @@
-appId: io.github.codebend3r.raven.app
+appId: tv.maester.raven
 name: Scroll Home to ${TITLE}'s card on the ${SHELF} shelf
 ---
 # The hero above the shelves rotates through the titles, so a title's name alone may be the

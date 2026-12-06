@@ -88,6 +88,7 @@ Expo on react-native-tvos: iPhone, iPad, Apple TV and Android TV.
 | `app:build:android`       | A Release APK for Android phones, to install on the emulator or a phone.         | Android SDK |
 | `app:deploy:ios`          | Builds the signed Release and puts it on every paired iPhone and iPad.           | Xcode       |
 | `wren:deploy:ios`         | Builds Wren's signed Release and puts it on every paired iPhone and iPad.        | Xcode       |
+| `wren:testflight:ios`     | Archives Wren for the iPhone and iPad and uploads it to TestFlight.              | Xcode       |
 | `wren:build:android`      | Wren's Release APK for Android phones.                                           | Android SDK |
 | `wren:e2e`                | Wren's Maestro flows on the iPhone simulator, against the fixture server.        | Maestro     |
 | `wren:e2e:ipad`           | The same flows on an iPad simulator, a target of their own.                      | Maestro     |
@@ -120,6 +121,7 @@ Expo on react-native-tvos: Wren, raven's music app, on Apple TV and Android TV.
 | `wren:tv:build:android-tv`  | The Release APK for Android TV.                                                  | Android SDK |
 | `wren:tv:deploy:tvos`       | Builds the signed Release and puts it on the paired Apple TV.                    | Xcode       |
 | `wren:tv:deploy:android-tv` | Builds the Release APK and puts it on the Android TV over adb, found over mDNS.  | Android SDK |
+| `wren:tv:testflight:tvos`   | Archives Wren for the Apple TV and uploads it to TestFlight.                     | Xcode       |
 | `wren:tv:deploy:tvs`        | Puts the checked-out Wren on TV on the Android TV, then on the Apple TV.         | Xcode       |
 | `wren:tv:e2e:tvos`          | The Siri Remote XCUITest on the Apple TV simulator.                              | Xcode       |
 | `wren:tv:e2e:android-tv`    | The remote's Maestro flows on the Android TV emulator.                           | emulator    |

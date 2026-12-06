@@ -116,7 +116,7 @@ stateDiagram-v2
 > The TV's Up next moves a song with Move up and Move down, and takes it off with Remove, as Wren on the web already does with its buttons, instead of a drag and a swipe. The TV and the web read the same there.
 
 > [!IMPORTANT]
-> Wren on TV gets its own bundle id and package, `app.netlify.wren.tv`, so it installs beside raven and beside a phone Wren signed with the same team. Overrule this if the TV build should share `app.netlify.wren` with the phone app.
+> Wren on TV first had its own bundle id and package, `app.netlify.wren.tv`. Overruled on 2026-12-05: the TV build shares the phone app's id, now `tv.maester.wren` on the maester.tv domain, so each store lists one Wren for phones and TVs, as raven's one id (`tv.maester.raven`) does. It still installs beside raven.
 
 ## Testing
 
