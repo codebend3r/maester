@@ -2,6 +2,14 @@ appId: tv.maester.raven
 name: A film plays from its page under raven's controls, and Back returns to the page
 tags:
   - touch
+# The player turns the app to landscape, so the iOS steps below turn the simulator with it. Ended
+# however the flow ends, the simulator is upright again for the flows after it.
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: iOS
+      commands:
+        - setOrientation: PORTRAIT
 ---
 - runFlow: signIn.yaml
 # A press that lands as Home is still settling from the scroll opens nothing, and Home laying
@@ -32,6 +40,14 @@ tags:
 - extendedWaitUntil:
     visible: Pause|Show the controls
     timeout: 60000
+# An iPhone's player locks itself to landscape while the simulator stays upright, and Maestro aims
+# its taps by the simulator's orientation, so a tap on Back lands off its button. Turned
+# with the player, the simulator and the screen agree. Android aims by the screen and needs no turn.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
 # The controls fade five seconds after a touch, and a playing video never settles, so a tap left
 # to wait for the screen to settle spends seconds before and after it and lands on the hidden
 # controls' catcher. The taps cap that wait. Each try brings the controls back when they are gone
@@ -59,6 +75,12 @@ tags:
 - assertVisible: Back 10 seconds
 - assertVisible: Forward 10 seconds
 - runFlow: steps/back.yaml
+# The page turns freely, so it stands upright again with the simulator.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - setOrientation: PORTRAIT
 # The film is a minute long and a tap on a playing video can take several seconds to settle, so
 # the server may already count it watched by the pause. Either way the page is back, and a watched
 # film has its mark taken off first, so the marks below start from the same place.

@@ -99,7 +99,7 @@ const mockApi = jest.fn((_server: AppServer) =>
 const mockNavKind = jest.fn<() => NavKind>(() => NAV_KINDS.tabs)
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams(),
 }))
 jest.mock('@/platform/devicePlatform', () => ({

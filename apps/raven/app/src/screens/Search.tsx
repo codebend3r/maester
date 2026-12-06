@@ -9,6 +9,7 @@ import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 import { usePictures } from '@/queries/usePictures'
 import { SearchLayout, Shelf } from '@/layouts'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
+import { useGoBack } from '@/layouts/useGoBack'
 import { APP_ROUTE_PARAMS, APP_ROUTES, ROUTE_TARGETS, hrefOf } from '@/routes'
 import { SEARCH_COPY } from '@/screens/copy'
 
@@ -17,6 +18,7 @@ type ServerSearchProps = { session: AppQueries; asked: string }
 const ServerSearch = ({ session, asked }: ServerSearchProps) => {
   const { server, api, queries } = session
   const router = useRouter()
+  const goBack = useGoBack()
   const search = useSearch({ initial: asked })
   const { query } = search
   const isAsked = query !== ''
@@ -52,7 +54,7 @@ const ServerSearch = ({ session, asked }: ServerSearchProps) => {
     <SearchLayout
       label={SEARCH_COPY.label}
       notice={notice}
-      onBack={() => router.back()}
+      onBack={goBack}
       search={search}
       title={SEARCH_COPY.title}
     >

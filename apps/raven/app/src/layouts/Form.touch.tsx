@@ -15,24 +15,27 @@ import {
   type FormKit,
   type FormProps,
 } from '@/layouts/formKit'
-import { FIELD_COPY } from '@/layouts/copy'
+import { FIELD_COPY, TOUCH_SCAN_COPY } from '@/layouts/copy'
 import { Text } from '@/layouts/Text'
 import { ShowSecretToggle } from '@/layouts/ShowSecretToggle'
 import { useToneStyles, useTouchFormStyles } from '@/layouts/formStyles'
 import { FormMasthead } from '@/layouts/FormMasthead'
+import { scanPanelOf } from '@/layouts/ScanPanel'
 import { SIZES } from '@/theme/appTheme'
 import { useTheme } from '@/theme/useTheme'
 
 // How wide the mark stands over a form.
 const LOGO_WIDTH = SIZES.space6
 
-const Form = ({ title, children }: FormProps) => {
+// One column: the form, then its `aside` under it, as an iPad's code to scan.
+const Form = ({ title, children, aside }: FormProps) => {
   const formStyles = useTouchFormStyles()
   return (
     <KeyboardAvoidingView behavior="padding" style={formStyles.ground}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <FormMasthead formStyles={formStyles} logoWidth={LOGO_WIDTH} title={title} />
         {children}
+        {!!aside && <View style={styles.aside}>{aside}</View>}
       </ScrollView>
     </KeyboardAvoidingView>
   )
@@ -102,15 +105,18 @@ const FormButton = ({ label, onPress, tone, isDisabled = false }: FormButtonProp
   )
 }
 
-// A phone signs in under the thumb, with its keyboard and its password manager: it shows no code.
-const NoScanPanel = () => null
-
 // The phone and tablet form: one column under the thumb, lifted clear of the keyboard.
 export const touchForm: FormKit = {
   Form,
   Field,
   FormButton,
-  ScanPanel: NoScanPanel,
+  // Only an iPad is handed a code to show; an iPhone signs in with its keyboard and password manager.
+  ScanPanel: scanPanelOf({
+    sizes: SIZES,
+    qrSide: SIZES.space8 * 4,
+    note: TOUCH_SCAN_COPY.note,
+    FormButton,
+  }),
   useFormStyles: useTouchFormStyles,
 }
 
@@ -125,4 +131,5 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   field: { gap: SIZES.space1 },
+  aside: { alignItems: 'center', paddingTop: SIZES.space3 },
 })

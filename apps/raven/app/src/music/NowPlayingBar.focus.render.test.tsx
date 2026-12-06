@@ -28,7 +28,7 @@ jest.mock('react-native/Libraries/Utilities/Platform', () => {
   return platform
 })
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn(), push: mockPush }),
+  useRouter: () => ({ back: jest.fn(), canGoBack: () => true, push: mockPush }),
   useSegments: () => mockSegments(),
   useRootNavigationState: () => ({ index: 0, routes: [{ key: mockFront }] }),
 }))

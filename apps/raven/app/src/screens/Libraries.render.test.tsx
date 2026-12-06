@@ -57,7 +57,9 @@ const mockApi = jest.fn((server: AppServer) => ({
 let mockAccount: AccountData = accountDataOf()
 const mockAccountFetch: FetchLike = (url, init) => accountFetchOf(mockAccount)(url, init)
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }))
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }),
+}))
 jest.mock('@raven/native', () => ({
   ...jest.requireActual<typeof Native>('@raven/native'),
   openFetch: ((url, init) => mockAccountFetch(url, init)) satisfies FetchLike,

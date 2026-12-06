@@ -28,7 +28,7 @@ const mockHeard: HeardRequest[] = []
 const mockApi = jest.fn(() => musicApi({ hear: (request) => mockHeard.push(request) }))
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams(),
 }))
 jest.mock('@raven/native', () => ({

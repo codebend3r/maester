@@ -20,6 +20,7 @@ import { useState } from 'react'
 import { Grid, SearchField, ToolButton } from '@/layouts'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { MUSIC_COPY } from '@/layouts/copy'
+import { useGoBack } from '@/layouts/useGoBack'
 import { AlbumsSort } from '@/music/AlbumsSort'
 import { ALBUMS_GRID_COPY } from '@/music/copy'
 import { albumSectionsOf } from '@/music/musicCards'
@@ -81,6 +82,7 @@ export const AlbumsGrid = ({
   frame,
 }: AlbumsGridProps) => {
   const router = useRouter()
+  const goBack = useGoBack()
   const search = useSearch({ initial: asked })
   const { listed, change } = useAlbumOrder({ serverId: server.id, libraryId: library.id })
   // Taken once, as the page opens, so render stays pure.
@@ -152,7 +154,7 @@ export const AlbumsGrid = ({
         count: plural({ n: albums.data?.length ?? 0, ...MUSIC_COPY.albums }),
       })}
       notice={notice}
-      onBack={() => router.back()}
+      onBack={goBack}
       onOpen={open}
       search={<SearchField label={ALBUMS_GRID_COPY.search(library.name)} search={search} />}
       sections={sections}

@@ -10,6 +10,7 @@ import { DOWNLOAD_KINDS } from '@/downloads/downloadEntries'
 import { FINISHED_KINDS, downloadsPageOf } from '@/downloads/downloadsPage'
 import { DownloadsLayout } from '@/layouts'
 import type { ShownGroup, ShownLibrarySection, ShownPictures } from '@/layouts/downloadsKit'
+import { useGoBack } from '@/layouts/useGoBack'
 import type { Picture } from '@/queries/cards'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 import { ROUTE_TARGETS, hrefOf } from '@/routes'
@@ -62,6 +63,7 @@ type ServerDownloadsProps = { session: AppQueries }
 const ServerDownloads = ({ session }: ServerDownloadsProps) => {
   const serverId = session.server.id
   const router = useRouter()
+  const goBack = useGoBack()
   const entries = useDownloads((state) => state.entries)
   const disk = useDownloads((state) => state.device.disk)
   const readings = useDownloadProgress((state) => state.readings)
@@ -111,7 +113,7 @@ const ServerDownloads = ({ session }: ServerDownloadsProps) => {
       finished={finished}
       finishedByLibrary={finishedByLibrary}
       grouping={grouping}
-      onBack={() => router.back()}
+      onBack={goBack}
       onCancel={({ key }) => {
         store().cancel({ key }).catch(IGNORED)
       }}

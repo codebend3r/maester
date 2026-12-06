@@ -7,11 +7,11 @@ import {
 } from '@raven/core'
 import { queryKeys } from '@raven/ui/headless'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { Grid, LockedNotice, PinPad, ToolButton } from '@/layouts'
 import { type PadDigit, pinWith, pinWithoutLast } from '@/layouts/lockKit'
+import { useGoBack } from '@/layouts/useGoBack'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { LIBRARY_COPY } from '@/screens/copy'
 import { APP_ICONS } from '@/theme/icons'
@@ -80,7 +80,7 @@ export type LockedLibraryProps = {
  * grid's toolbar, the one slot under the header the grid kit has; the pad is a modal beside it.
  */
 export const LockedLibrary = ({ session: { api }, library, canUnlock }: LockedLibraryProps) => {
-  const router = useRouter()
+  const goBack = useGoBack()
   const [isAsking, setAsking] = useState(false)
   const { clear, ...pad } = usePinUnlock({ api, onUnlocked: () => setAsking(false) })
   return (
@@ -90,7 +90,7 @@ export const LockedLibrary = ({ session: { api }, library, canUnlock }: LockedLi
         jump={null}
         line={null}
         notice={null}
-        onBack={() => router.back()}
+        onBack={goBack}
         onOpen={() => undefined}
         search={null}
         sections={[]}

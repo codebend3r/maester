@@ -7,12 +7,12 @@ import {
   type DeviceApprovalView,
   useDeviceApproval,
 } from '@raven/native/headless'
-import { useRouter } from 'expo-router'
 import { type ComponentType, useState } from 'react'
 
 import { useAccountSession } from '@/account/session'
 import { BUTTON_TONES, CodeCamera, Field, Form, FormButton, useFormStyles } from '@/layouts'
 import { TEXT_VARIANTS, Text } from '@/layouts/Text'
+import { useGoBack } from '@/layouts/useGoBack'
 import { LINK_COPY } from '@/screens/copy'
 import { accountServers } from '@/stores/activeServer'
 
@@ -155,10 +155,10 @@ const LINK_VIEWS = {
  * screen only asks, and says what it is about to let in.
  */
 export const DeviceLink = () => {
-  const router = useRouter()
+  const goBack = useGoBack()
   const userId = useAccountSession((state) => state.session?.userId ?? null)
   const email = useAccountSession((state) => state.session?.email ?? '')
   const approval = useDeviceApproval({ approver: accountServers, userId })
   const View = LINK_VIEWS[approval.view]
-  return <View {...approval} email={email} onLeave={() => router.back()} />
+  return <View {...approval} email={email} onLeave={goBack} />
 }

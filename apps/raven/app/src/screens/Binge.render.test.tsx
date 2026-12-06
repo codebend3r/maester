@@ -20,7 +20,9 @@ const mockApi = jest.fn((server: AppServer) => {
   return { ...api, getBinge: async () => ({ ids: mockBinge.ids, hasSeenTip: true }) }
 })
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }))
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }),
+}))
 jest.mock('@raven/native', () => ({
   ...jest.requireActual<typeof Native>('@raven/native'),
   apiFor: ({ server }: ApiForProps) => mockApi(server),

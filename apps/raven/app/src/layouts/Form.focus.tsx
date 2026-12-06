@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { autofillFor, keyboardFor } from '@raven/native/headless'
+import { DEVICE_SCAN_COPY, autofillFor, keyboardFor } from '@raven/native/headless'
 
 import { type FieldProps, type FormKit, type FormProps } from '@/layouts/formKit'
 import { FIELD_COPY } from '@/layouts/copy'
 import { FormButton } from '@/layouts/FormButton.focus'
 import { Text } from '@/layouts/Text'
-import { ScanPanel } from '@/layouts/ScanPanel.focus'
+import { scanPanelOf } from '@/layouts/ScanPanel'
 import { ShowSecretToggle } from '@/layouts/ShowSecretToggle'
 import { useTvFormStyles } from '@/layouts/formStyles'
 import { FormMasthead } from '@/layouts/FormMasthead'
@@ -83,7 +83,12 @@ export const focusForm: FormKit = {
   Form,
   Field,
   FormButton,
-  ScanPanel,
+  ScanPanel: scanPanelOf({
+    sizes: TV_SIZES,
+    qrSide: TV_SIZES.space8 * 5,
+    note: DEVICE_SCAN_COPY.note,
+    FormButton,
+  }),
   useFormStyles: useTvFormStyles,
 }
 

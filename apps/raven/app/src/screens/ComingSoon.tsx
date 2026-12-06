@@ -32,6 +32,7 @@ import { useOwnerId } from '@/account/useOwnerId'
 import { Grid, SearchField, ToolButton } from '@/layouts'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { SEARCH_SIZES } from '@/layouts/searchKit'
+import { useGoBack } from '@/layouts/useGoBack'
 import type { Pictures, ShelfCard } from '@/queries/cards'
 import type { GridSection } from '@/queries/libraryGrid'
 import {
@@ -211,6 +212,7 @@ type ServerComingSoonProps = { session: AppQueries }
 const ServerComingSoon = ({ session }: ServerComingSoonProps) => {
   const { server, api, queries } = session
   const router = useRouter()
+  const goBack = useGoBack()
   const ownerId = useOwnerId(session)
   const [page, setPage] = useState<RequestsPage>(REQUESTS_PAGES.discover)
   const search = useSearch()
@@ -266,7 +268,7 @@ const ServerComingSoon = ({ session }: ServerComingSoonProps) => {
       jump={null}
       line={requestsLineOf([plan.pageName, body?.line ?? null])}
       notice={body === null ? loadingNotice(REQUESTS_COPY.loading) : noticeOf(body)}
-      onBack={() => router.back()}
+      onBack={goBack}
       onOpen={({ target }: ShelfCard) => router.push(hrefOf(target))}
       search={
         <SearchField

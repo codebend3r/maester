@@ -3,7 +3,7 @@ import { Icon } from '@raven/native'
 import { useClock, usePlayerPrefs } from '@raven/ui/headless'
 import { type IconName, volumeIconOf } from '@raven/ui/iconDrawings'
 import { type ComponentRef, useRef, useState } from 'react'
-import { type GestureResponderEvent, Pressable, View, useWindowDimensions } from 'react-native'
+import { type GestureResponderEvent, Pressable, View } from 'react-native'
 
 import { TouchFactChips } from '@/layouts/FactChips'
 import { type Hold, holdPropsOf } from '@/layouts/holdProps'
@@ -31,7 +31,6 @@ import { APP_ICONS } from '@/theme/icons'
 import {
   ICON_SIZES,
   LOGO_HEIGHT,
-  LOGO_WIDTH_SHARE,
   SCRUBBER_REACH,
   useTouchChromeStyles,
 } from '@/layouts/PlayerChromeStyles.touch'
@@ -343,15 +342,19 @@ export const TransportControls = ({
   )
 }
 
-type PlayerLogoProps = Pick<PlayerChromeProps, 'heading' | 'title'>
+type PlayerLogoProps = Pick<PlayerChromeProps, 'heading' | 'title'> & {
+  // How many lines its name in type wraps to.
+  lines: number
+  // The widest it may run.
+  maxWidth: number
+}
 
 /**
  * What is playing, beside Back in the top left corner, fading in and out with the controls: the
  * show's or the film's title art, or its name where there is none, and an episode's season and
- * number under it.
+ * number under it, as wide and as many lines as the chrome's layout gives it.
  */
-export const PlayerLogo = ({ heading, title }: PlayerLogoProps) => {
-  const { width } = useWindowDimensions()
+export const PlayerLogo = ({ heading, title, lines, maxWidth }: PlayerLogoProps) => {
   const styles = useTouchChromeStyles()
   const name = heading.show ?? (heading.title === '' ? title : heading.title)
   return (
@@ -360,8 +363,9 @@ export const PlayerLogo = ({ heading, title }: PlayerLogoProps) => {
         <TitleArt
           height={LOGO_HEIGHT}
           logo={heading.logo}
-          maxWidth={width * LOGO_WIDTH_SHARE}
+          maxWidth={maxWidth}
           name={name}
+          lines={lines}
           textStyle={styles.title}
         />
         {heading.place !== null && <Text style={styles.place}>{heading.place}</Text>}
@@ -370,18 +374,26 @@ export const PlayerLogo = ({ heading, title }: PlayerLogoProps) => {
   )
 }
 
-type CornerProps = Pick<PlayerChromeProps, 'mode' | 'heading'>
+type CornerProps = Pick<PlayerChromeProps, 'mode' | 'heading'> & {
+  // At the foot, the time of day is set small.
+  isSmall: boolean
+}
 
 /**
  * The top right corner, as the TV player's: the time of day, the picture's chips, then how the
- * video plays on a line of its own, read out together.
+ * video plays on a line of its own, read out together. Held upright it sits at the foot's right
+ * in small text.
  */
-export const Corner = ({ mode, heading }: CornerProps) => {
+export const Corner = ({ mode, heading, isSmall }: CornerProps) => {
   const styles = useTouchChromeStyles()
   const { clock, chips, way, label } = cornerFactsOf({ mode, heading, clock: useClock() })
   return (
     <View accessibilityLabel={label} accessible style={styles.corner}>
-      <Text variant={TEXT_VARIANTS.display} numberOfLines={1} style={styles.clock}>
+      <Text
+        variant={TEXT_VARIANTS.display}
+        numberOfLines={1}
+        style={[styles.clock, isSmall && styles.smallClock]}
+      >
         {clock}
       </Text>
       {chips.length > 0 && <TouchFactChips parts={chips} />}

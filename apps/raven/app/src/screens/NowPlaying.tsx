@@ -16,13 +16,13 @@ import {
   useTrackFavourite,
 } from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
-import { useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { FavouriteButton, NowPlayingLayout } from '@/layouts'
 import { MUSIC_COPY } from '@/layouts/copy'
 import type { BookControls } from '@/layouts/musicKit'
 import { chapterRowsOf, nowPlayingAsideOf, queueFactsOf } from '@/layouts/musicRows'
+import { useGoBack } from '@/layouts/useGoBack'
 import { trackCoverOf } from '@/music/musicCards'
 import { usePlayingQuality } from '@/music/usePlayingQuality'
 import { usePlaylistAdd } from '@/music/usePlaylistAdd'
@@ -46,7 +46,7 @@ type NowPlayingPageProps = { session: AppQueries }
 
 const NowPlayingPage = ({ session }: NowPlayingPageProps) => {
   const { server, api, queries } = session
-  const router = useRouter()
+  const goBack = useGoBack()
   const pictures = usePictures({ server, api })
   const track = useAudioQueue(playingTrackOf)
   const queue = useAudioQueue((store) => store.queue)
@@ -121,7 +121,7 @@ const NowPlayingPage = ({ session }: NowPlayingPageProps) => {
       onAddToPlaylist={(pick) => {
         if (track !== null) addToPlaylist({ pick, tracks: [track] })
       }}
-      onBack={() => router.back()}
+      onBack={goBack}
       onClear={clear}
       onJump={jump}
       onNext={next}

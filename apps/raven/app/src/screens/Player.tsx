@@ -30,6 +30,7 @@ import { useEffect, useMemo } from 'react'
 import { Loading, PlayerChrome } from '@/layouts'
 import type { LoadingProps } from '@/layouts/loadingKit'
 import { NO_HEADING } from '@/layouts/playerHeading'
+import { useGoBack } from '@/layouts/useGoBack'
 import { LocalPlayer, type LocalPlayerProps } from '@/player/LocalPlayer'
 import { type KeptVideo, PLAY_ORIGINS, playOriginOf, usePatience } from '@/player/localPlay'
 import { mediaSourcesFor } from '@/player/mediaSources'
@@ -304,6 +305,7 @@ const serverPlayerViewOf = ({
 
 const ServerPlayer = ({ session, chosen, mediaId, at, isFromStart }: ServerPlayerProps) => {
   const router = useRouter()
+  const onBack = useGoBack()
   const isUnlocked = useServerUnlock({ serverId: session.server.id })
   const download = useDownloads((state) =>
     mediaId === null
@@ -327,7 +329,6 @@ const ServerPlayer = ({ session, chosen, mediaId, at, isFromStart }: ServerPlaye
     [download, disk],
   )
   const isPatient = usePatience(kept !== null)
-  const onBack = () => router.back()
   /**
    * The next takes this video's place, so Back from it still goes to the page that pressed Play,
    * and it plays in the same session, so a saga's films keep walking the saga.

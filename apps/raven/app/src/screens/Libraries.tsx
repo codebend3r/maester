@@ -8,6 +8,7 @@ import { useOwnerId } from '@/account/useOwnerId'
 import { LibrariesPage, LibraryCard, Loading } from '@/layouts'
 import type { LibraryCardPin, LibraryCardProps } from '@/layouts/librariesKit'
 import type { LoadingProps } from '@/layouts/loadingKit'
+import { useGoBack } from '@/layouts/useGoBack'
 import { usePinToggle } from '@/queries/accountPins'
 import { type Picture, pictureAt } from '@/queries/cards'
 import { librariesSummaryOf, libraryLineOf } from '@/queries/libraryList'
@@ -73,6 +74,7 @@ type LibraryCardsProps = {
 // The cards, stacked full width under the title and counts, each opening its library.
 const LibraryCards = ({ session, libraries, notice }: LibraryCardsProps) => {
   const router = useRouter()
+  const goBack = useGoBack()
   const ownerId = useOwnerId(session)
   const pictures = usePictures({ server: session.server, api: session.api })
   const [openIds, setOpenIds] = useState<ReadonlySet<number>>(new Set())
@@ -91,7 +93,7 @@ const LibraryCards = ({ session, libraries, notice }: LibraryCardsProps) => {
     <LibrariesPage
       line={libraries.length === 0 ? null : librariesSummaryOf(libraries)}
       notice={notice}
-      onBack={() => router.back()}
+      onBack={goBack}
       title={LIBRARIES_COPY.title}
     >
       {libraries.map((library, index) => (
@@ -136,7 +138,7 @@ const LIBRARIES_VIEWS = {
 type ServerLibrariesProps = { session: AppQueries }
 
 const ServerLibraries = ({ session }: ServerLibrariesProps) => {
-  const router = useRouter()
+  const goBack = useGoBack()
   const libraries = useQuery(session.queries.librariesQuery)
   const listed = libraries.data ?? []
   const notice = ((): string | null => {
@@ -146,7 +148,7 @@ const ServerLibraries = ({ session }: ServerLibrariesProps) => {
   const view: ViewOf<LibrariesViewProps> = libraries.isPending
     ? {
         key: LIBRARIES_VIEW_KEYS.loading,
-        props: { label: LIBRARIES_COPY.gathering, onBack: () => router.back() },
+        props: { label: LIBRARIES_COPY.gathering, onBack: goBack },
       }
     : { key: LIBRARIES_VIEW_KEYS.cards, props: { session, libraries: listed, notice } }
   return <KeyedView<LibrariesViewProps> view={view} views={LIBRARIES_VIEWS} />

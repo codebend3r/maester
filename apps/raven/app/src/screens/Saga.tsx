@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import type { ComponentType } from 'react'
 
 import { Grid, ToolButton } from '@/layouts'
+import { useGoBack } from '@/layouts/useGoBack'
 import { sagaFilmsSectionsOf, sagaPlayTarget } from '@/queries/sagaCards'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 import { usePictures } from '@/queries/usePictures'
@@ -31,6 +32,7 @@ type SagaGridProps = { session: AppQueries; saga: SagaRecord }
 const SagaGrid = ({ session, saga }: SagaGridProps) => {
   const { server, api } = session
   const router = useRouter()
+  const goBack = useGoBack()
   const pictures = usePictures({ server, api })
   const play = sagaPlayTarget({ sagaId: saga.tmdbId, media: saga.media })
   const sections =
@@ -41,7 +43,7 @@ const SagaGrid = ({ session, saga }: SagaGridProps) => {
       jump={null}
       line={sagaFacts(saga).join(', ')}
       notice={null}
-      onBack={() => router.back()}
+      onBack={goBack}
       onOpen={({ target }) => router.push(hrefOf(target))}
       search={null}
       sections={sections}
@@ -108,19 +110,11 @@ type ServerSagaProps = {
 }
 
 const ServerSaga = ({ session, libraryId, sagaId }: ServerSagaProps) => {
-  const router = useRouter()
+  const goBack = useGoBack()
   const sagas = useQuery(session.queries.sagasQuery(libraryId))
   const page = routeState({ id: sagaId === null ? null : libraryId, query: sagas })
   const PageView = SERVER_SAGA_VIEWS[page.state]
-  return (
-    <PageView
-      copy={SAGA_COPY}
-      onBack={() => router.back()}
-      page={page}
-      sagaId={sagaId}
-      session={session}
-    />
-  )
+  return <PageView copy={SAGA_COPY} onBack={goBack} page={page} sagaId={sagaId} session={session} />
 }
 
 // `/saga/[id]?library=`: a saga's movies, from the library that lists it, and Play all.

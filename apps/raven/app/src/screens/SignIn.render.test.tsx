@@ -1,11 +1,19 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { ApiError, type Home, type MediaTicket, SERVERS_CAP } from '@raven/core'
 import type * as Native from '@raven/native'
-import { AUTH_OUTCOMES, type AuthOutcome, RAVEN_SERVER } from '@raven/native/headless'
-import { fireEvent, render, screen } from '@testing-library/react-native'
-import { mediaItemFor } from '@raven/native/testing'
+import {
+  AUTH_OUTCOMES,
+  type AuthOutcome,
+  DEVICE_SCAN_COPY,
+  RAVEN_SERVER,
+} from '@raven/native/headless'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { fakeDeviceSignInServer, mediaItemFor } from '@raven/native/testing'
 
 import { useAccountSession } from '@/account/session'
+import { TOUCH_SCAN_COPY } from '@/layouts/copy'
+import type * as DevicePlatform from '@/platform/devicePlatform'
+import { NAV_KINDS, type NavKind } from '@/platform/platform'
 import { APP_ROUTES } from '@/routes'
 import { SIGN_IN_COPY } from '@/screens/copy'
 import { SignIn } from '@/screens/SignIn'
@@ -21,6 +29,8 @@ const SESSION = {
 }
 
 const mockDismissTo = jest.fn<(href: string) => void>()
+// An iPhone unless a test stands in an iPad.
+const mockNavKind = jest.fn<() => NavKind>(() => NAV_KINDS.tabs)
 type MockSignInCallbackProps = { email: string; password: string }
 
 const mockSignIn = jest.fn<(input: MockSignInCallbackProps) => Promise<AuthOutcome>>()
@@ -30,6 +40,10 @@ const mockApiFor = jest.fn((_server: unknown) => ({ getHome, getMediaTicket }))
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ dismissTo: mockDismissTo }),
+}))
+jest.mock('@/platform/devicePlatform', () => ({
+  ...jest.requireActual<typeof DevicePlatform>('@/platform/devicePlatform'),
+  deviceNavKind: () => mockNavKind(),
 }))
 jest.mock('@raven/native', () => ({
   ...jest.requireActual<typeof Native>('@raven/native'),
@@ -55,6 +69,7 @@ const signInAsViewer = () => signInWith({ email: SESSION.email, password: 'hunte
 describe('SignIn', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockNavKind.mockReturnValue(NAV_KINDS.tabs)
     useActiveServer.setState({ servers: [], activeId: RAVEN_SERVER.id })
     useAccountSession.setState({ signIn: mockSignIn })
     mockSignIn.mockResolvedValue({ kind: AUTH_OUTCOMES.ok, session: SESSION })
@@ -138,5 +153,54 @@ describe('SignIn', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
     expect(mockDismissTo).toHaveBeenCalledWith(APP_ROUTES.home)
+  })
+
+  describe('with a server that offers a code', () => {
+    const offline = globalThis.fetch
+    const server = fakeDeviceSignInServer()
+
+    beforeEach(() => {
+      server.reset()
+      globalThis.fetch = server.fetch
+    })
+
+    afterEach(() => {
+      globalThis.fetch = offline
+    })
+
+    it('shows an iPad the code to scan under the form, naming the iPad', async () => {
+      mockNavKind.mockReturnValue(NAV_KINDS.drawer)
+      await render(<SignIn />)
+      expect(await screen.findByText(DEVICE_SCAN_COPY.title)).toBeTruthy()
+      expect(screen.getByText(TOUCH_SCAN_COPY.note)).toBeTruthy()
+      expect(screen.getByLabelText(DEVICE_SCAN_COPY.qrLabel)).toBeTruthy()
+      expect(screen.getByText(DEVICE_SCAN_COPY.orOpen(server.address))).toBeTruthy()
+      expect(screen.getByLabelText(`Code ${server.spokenCode}`)).toBeTruthy()
+      expect(screen.getByLabelText('Email')).toBeTruthy()
+    })
+
+    it('signs an iPad in with the session a phone approved the code for, with nothing typed', async () => {
+      mockNavKind.mockReturnValue(NAV_KINDS.drawer)
+      await render(<SignIn />)
+      await screen.findByText(DEVICE_SCAN_COPY.title)
+      server.approve({
+        accessToken: 'access',
+        refreshToken: 'refresh',
+        expiresIn: 3600,
+        userId: 'u2',
+        email: 'phone@example.com',
+      })
+      await waitFor(() =>
+        expect(useAccountSession.getState().session?.email).toBe('phone@example.com'),
+      )
+      expect(mockSignIn).not.toHaveBeenCalled()
+    })
+
+    it('shows an iPhone no code: it signs in with its keyboard', async () => {
+      await render(<SignIn />)
+      await signInAsViewer()
+      expect(mockDismissTo).toHaveBeenCalledWith(APP_ROUTES.home)
+      expect(screen.queryByText(DEVICE_SCAN_COPY.title)).toBeNull()
+    })
   })
 })

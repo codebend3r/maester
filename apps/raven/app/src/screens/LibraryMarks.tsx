@@ -14,6 +14,7 @@ import { useState } from 'react'
 import { Grid } from '@/layouts'
 import type { GridProps } from '@/layouts/gridKit'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
+import { useGoBack } from '@/layouts/useGoBack'
 import { favouriteSectionsOf } from '@/queries/favouriteCards'
 import { type GridSection, continueSectionsOf } from '@/queries/libraryGrid'
 import { showArtIdsOf } from '@/queries/showArt'
@@ -70,13 +71,14 @@ const MarksPage = <P extends string>({
   onCardsReached,
 }: MarksPageProps<P>) => {
   const router = useRouter()
+  const goBack = useGoBack()
   return (
     <Grid
       icon={libraryIconOf(library.settings)}
       jump={null}
       line={line}
       notice={notice}
-      onBack={() => router.back()}
+      onBack={goBack}
       onCardsReached={onCardsReached}
       onOpen={({ target }) => router.push(hrefOf(target))}
       search={null}

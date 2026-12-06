@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 
 import { ItemLayout } from '@/layouts'
+import { useGoBack } from '@/layouts/useGoBack'
 import type { Pictures } from '@/queries/cards'
 import { personPageOf } from '@/queries/personPage'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
@@ -51,9 +52,9 @@ type ServerPersonProps = { session: AppQueries; id: number | null }
  */
 const ServerPerson = ({ session, id }: ServerPersonProps) => {
   const router = useRouter()
+  const onBack = useGoBack()
   const person = useQuery(session.queries.personQuery(id))
   const pictures = usePictures(session)
-  const onBack = () => router.back()
   const view = routeViewOf({
     page: routeState({ id, query: person }),
     pictures,
