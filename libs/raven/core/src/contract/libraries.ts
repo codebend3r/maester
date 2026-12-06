@@ -336,8 +336,8 @@ export const isLibraryCounts = object({
   sagas: isNumber,
   duplicates: isNumber,
   finished: isNumber,
-  // Titles with a Dolby Vision profile 5 file; absent from an older server, whose tab stays hidden.
-  dolbyVisionOnly: optional(isNumber),
+  // Titles with a Dolby Vision file, profile 5 or 7; absent from an older server, whose tab stays hidden.
+  dolbyVision: optional(isNumber),
   // A music library's albums; absent for any other library and from an older server, whose tab shows no count.
   albums: optional(isNumber),
   // A music library's album artists, as its Artists tab lists them; absent as `albums` is.

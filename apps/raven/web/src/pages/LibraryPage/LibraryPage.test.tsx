@@ -35,6 +35,7 @@ import {
   spyOnListings,
 } from '@/test/listings'
 import { pollFast } from '@/test/polls'
+import { useLibraryViews } from '@/stores/libraryViews'
 
 const ISO = '2026-10-17T09:00:00.000Z'
 
@@ -230,6 +231,40 @@ describe('LibraryPage', () => {
     await userEvent.selectOptions(screen.getByLabelText('Sort'), 'Bitrate')
     expect(state.sent).toEqual([{ sort: 'bitrate-high' }])
     expect(state.listed.at(-1)?.sort).toBe('bitrate-high')
+  })
+
+  it('keeps the sort and view picked for that library alone, on this browser', async () => {
+    useLibraryViews.setState({ choices: { 5: { sort: 'title' } } })
+    serve()
+    await screen.findByRole('link', { name: 'Wide' })
+    await userEvent.selectOptions(screen.getByLabelText('Sort'), 'File size')
+    await userEvent.click(screen.getByRole('button', { name: 'Covers' }))
+    expect(useLibraryViews.getState().choices).toEqual({
+      2: { sort: 'largest', view: 'covers' },
+      5: { sort: 'title' },
+    })
+    expect(state.sent).toEqual([{ sort: 'largest' }])
+  })
+
+  it('opens on the sort and view it was last left in, written into the address', async () => {
+    useLibraryViews.setState({ choices: { 2: { sort: 'first-aired-new', view: 'covers' } } })
+    serve({ settings: { kind: 'shows' } })
+    await waitFor(() =>
+      expect(screen.getByTestId('address').textContent).toBe(
+        '/libraries/2?sort=first-aired-new&view=covers',
+      ),
+    )
+    expect(screen.getByLabelText('Sort')).toHaveValue('firstAired')
+    expect(screen.getByRole('button', { name: 'Covers' })).toHaveAttribute('aria-pressed', 'true')
+    expect(state.listed.map(({ sort }) => sort)).not.toContain('year-new')
+  })
+
+  it('lets a sort and view in the address win over the kept ones', async () => {
+    useLibraryViews.setState({ choices: { 2: { sort: 'title', view: 'covers' } } })
+    serve({ route: '/libraries/2?sort=largest&view=list' })
+    await screen.findByRole('link', { name: 'Wide' })
+    expect(screen.getByTestId('address').textContent).toBe('/libraries/2?sort=largest&view=list')
+    expect(state.listed.at(-1)?.sort).toBe('largest')
   })
 
   it('turns the order around with the button beside the sort', async () => {

@@ -1,8 +1,8 @@
-import type { DolbyVisionOnlyListing } from '@raven/core'
+import type { DolbyVisionListing } from '@raven/core'
 import { useQuery } from '@tanstack/react-query'
 import { MediaGridSkeleton } from '@/components/MediaGrid/MediaGrid'
 import { ShowGrid } from '@/components/ShowCard/ShowCard'
-import { dolbyVisionOnlyQuery } from '@/lib/queries'
+import { dolbyVisionQuery } from '@/lib/queries'
 import { LIBRARY_COPY } from '@/pages/LibraryPage/copy'
 import {
   EntryGrid,
@@ -12,19 +12,19 @@ import {
   libraryCardPicture,
 } from '@/pages/LibraryPage/sections/sectionParts'
 
-type DolbyVisionOnlyListingViewProps = SectionProps & { listing: DolbyVisionOnlyListing }
+type DolbyVisionListingViewProps = SectionProps & { listing: DolbyVisionListing }
 
-// Why the tab is there, then its shows, each with how many episodes are profile 5, then its other files.
-const DolbyVisionOnlyListingView = ({ library, listing }: DolbyVisionOnlyListingViewProps) => {
+// Why the tab is there, then its shows, each with how many episodes are Dolby Vision, then its other files.
+const DolbyVisionListingView = ({ library, listing }: DolbyVisionListingViewProps) => {
   const counts = new Map(listing.shows.map(({ entry, episodes }) => [entry.show.id, episodes]))
   return (
     <>
-      <SectionMessage message={LIBRARY_COPY.dolbyVisionOnlyNote} />
+      <SectionMessage message={LIBRARY_COPY.dolbyVisionNote} />
       {listing.shows.length > 0 && (
         <ShowGrid
           shows={listing.shows.map(({ entry }) => entry)}
           note={(entry) =>
-            LIBRARY_COPY.dolbyVisionOnlyEpisodes({
+            LIBRARY_COPY.dolbyVisionEpisodes({
               count: counts.get(entry.show.id) ?? 0,
               total: entry.episodes,
             })
@@ -37,24 +37,25 @@ const DolbyVisionOnlyListingView = ({ library, listing }: DolbyVisionOnlyListing
 }
 
 // Whether the listing holds no show and no file.
-const isEmptyListing = (listing: DolbyVisionOnlyListing): boolean =>
+const isEmptyListing = (listing: DolbyVisionListing): boolean =>
   listing.shows.length + listing.files.length === 0
 
 /**
- * What in the library is Dolby Vision profile 5, which a browser plays
- * purple and green: its shows, with how many of their episodes are, and its
- * other such files, each wearing the DV5 chip.
+ * What in the library is Dolby Vision: profile 5, which a browser plays
+ * purple and green, and profile 7, a 4K Blu-ray's. Its shows, with how many
+ * of their episodes are, and its other such files, each wearing its DV5 or
+ * DV7 chip.
  */
-export const DolbyVisionOnlySection = ({ library }: SectionProps) => {
-  const query = useQuery(dolbyVisionOnlyQuery(library.id))
+export const DolbyVisionSection = ({ library }: SectionProps) => {
+  const query = useQuery(dolbyVisionQuery(library.id))
   return (
     <SectionQuery
       query={query}
       shape={<MediaGridSkeleton picture={libraryCardPicture(library)} />}
       isEmpty={isEmptyListing}
-      empty={LIBRARY_COPY.dolbyVisionOnlyEmpty(library.name)}
+      empty={LIBRARY_COPY.dolbyVisionEmpty(library.name)}
     >
-      {(listing) => <DolbyVisionOnlyListingView library={library} listing={listing} />}
+      {(listing) => <DolbyVisionListingView library={library} listing={listing} />}
     </SectionQuery>
   )
 }

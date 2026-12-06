@@ -12,6 +12,7 @@ import { useDownloadAsk } from '@/stores/downloadAsk'
 import { useDownloadNotes } from '@/stores/downloadNotes'
 import { useDownloadPreparing } from '@/stores/downloadPreparing'
 import { useDownloadsHostStore } from '@/stores/downloadsHost'
+import { useLibraryViews } from '@/stores/libraryViews'
 import { useSeasonView } from '@/stores/seasonView'
 import { useSelectionScopes } from '@/stores/selectionScope'
 import { useServerReach } from '@/stores/serverReach'
@@ -42,6 +43,7 @@ const initialDownloadNotes = useDownloadNotes.getInitialState()
 const initialDownloadPreparing = useDownloadPreparing.getInitialState()
 const initialDownloadsHost = useDownloadsHostStore.getInitialState()
 const initialServerReach = useServerReach.getInitialState()
+const initialLibraryViews = useLibraryViews.getInitialState()
 const initialToasts = useToasts.getInitialState()
 const initialSeasonView = useSeasonView.getInitialState()
 const initialWindowChrome = useWindowChrome.getInitialState()
@@ -70,6 +72,7 @@ afterEach(() => {
   useDownloadPreparing.setState(initialDownloadPreparing, true)
   useDownloadsHostStore.setState(initialDownloadsHost, true)
   useServerReach.setState(initialServerReach, true)
+  useLibraryViews.setState(initialLibraryViews, true)
   useToasts.setState(initialToasts, true)
   useSeasonView.setState(initialSeasonView, true)
   useWindowChrome.setState(initialWindowChrome, true)

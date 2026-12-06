@@ -12,7 +12,7 @@ import {
   Put,
 } from '@nestjs/common'
 import {
-  type DolbyVisionOnlyListing,
+  type DolbyVisionListing,
   type Duplicates,
   SAGA_BACKDROP_TYPES,
   type SagaBackdrop,
@@ -27,7 +27,7 @@ import { LibraryById } from '@/libraries/libraryById'
 import { LibraryViews, isMovieLibrary } from '@/libraries/libraryViews'
 import { PrivateBy } from '@/lock/lockGuard'
 import { PRIVACIES } from '@/lock/lockService'
-import { DolbyVisionOnly } from '@/media/dolbyVisionOnly'
+import { DolbyVisionTitles } from '@/media/dolbyVisionTitles'
 import { MovieSplits } from '@/media/movieSplits'
 import { SagaBackdrops } from '@/media/sagaBackdrops'
 import type { AccountKey } from '@/media/viewingAccountKeys'
@@ -54,7 +54,7 @@ export class LibraryCurationController {
   constructor(
     @Inject(LibraryViews) private readonly views: LibraryViews,
     @Inject(MovieSplits) private readonly splits: MovieSplits,
-    @Inject(DolbyVisionOnly) private readonly dolbyVisionOnly: DolbyVisionOnly,
+    @Inject(DolbyVisionTitles) private readonly dolbyVision: DolbyVisionTitles,
     @Inject(SagaBackdrops) private readonly sagaBackdrops: SagaBackdrops,
   ) {}
 
@@ -87,13 +87,13 @@ export class LibraryCurationController {
     return backdrop
   }
 
-  // What in it is Dolby Vision profile 5: its shows with how many episodes are, and its other such files.
+  // What in it is Dolby Vision, profile 5 or 7: its shows with how many episodes are, and its other such files.
   @Get(':id/dolby-vision')
-  listDolbyVisionOnly(
+  listDolbyVision(
     @Param(ROUTE_PARAMS.id, ParseIntPipe, LibraryById) library: LibraryRecord,
     @ViewingAccount() account: AccountKey,
-  ): DolbyVisionOnlyListing {
-    return this.dolbyVisionOnly.list({ libraryId: library.id, account })
+  ): DolbyVisionListing {
+    return this.dolbyVision.list({ libraryId: library.id, account })
   }
 
   // Its movies with more than one file, split apart or not; none in a library not matched to movies.

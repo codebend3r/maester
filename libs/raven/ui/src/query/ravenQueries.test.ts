@@ -261,10 +261,10 @@ const QUERIES = [
     call: (api) => api.listDuplicates(2),
   }),
   asking({
-    name: 'dolbyVisionOnlyQuery',
-    key: queryKeys.dolbyVisionOnly(2),
-    pick: (queries) => queries.dolbyVisionOnlyQuery(2),
-    call: (api) => api.listDolbyVisionOnly(2),
+    name: 'dolbyVisionQuery',
+    key: queryKeys.dolbyVision(2),
+    pick: (queries) => queries.dolbyVisionQuery(2),
+    call: (api) => api.listDolbyVision(2),
   }),
   asking({
     name: 'favouritesQuery',

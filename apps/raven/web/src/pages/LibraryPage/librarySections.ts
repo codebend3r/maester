@@ -27,7 +27,7 @@ export const LIBRARY_SECTIONS = {
   sagas: 'sagas',
   notMatched: 'not-matched',
   duplicates: 'duplicates',
-  dolbyVisionOnly: 'dolby-vision',
+  dolbyVision: 'dolby-vision',
   finished: 'finished',
 } as const
 
@@ -144,12 +144,12 @@ export const SECTIONS = {
     most: null,
     onlyWhenAny: false,
   },
-  // What a browser plays purple and green; the tab is there only while the library holds some.
+  // Its Dolby Vision files, profile 5 and 7; the tab is there only while the library holds some.
   'dolby-vision': {
-    label: LIBRARY_COPY.sectionLabels.dolbyVisionOnly,
+    label: LIBRARY_COPY.sectionLabels.dolbyVision,
     icon: 'sun',
     isFor: listsFiles,
-    tally: 'dolbyVisionOnly',
+    tally: 'dolbyVision',
     most: null,
     onlyWhenAny: true,
   },

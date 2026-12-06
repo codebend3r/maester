@@ -3,7 +3,7 @@ import { ROUTES } from '@/routes'
 import {
   type AlbumMerge,
   type DirectoryListing,
-  type DolbyVisionOnlyListing,
+  type DolbyVisionListing,
   type Duplicates,
   type HistoryEntry,
   type ItemSummary,
@@ -224,9 +224,9 @@ export const libraryCalls = ({ ask, tell }: Transport) => ({
   listUnmatched: (libraryId: number): Promise<UnmatchedFile[]> =>
     ask({ route: ROUTES.listUnmatched, params: { id: libraryId } }),
 
-  // What in a library is Dolby Vision profile 5: its shows with how many episodes are, and its other such files.
-  listDolbyVisionOnly: (libraryId: number): Promise<DolbyVisionOnlyListing> =>
-    ask({ route: ROUTES.listDolbyVisionOnly, params: { id: libraryId } }),
+  // What in a library is Dolby Vision, profile 5 or 7: its shows with how many episodes are, and its other such files.
+  listDolbyVision: (libraryId: number): Promise<DolbyVisionListing> =>
+    ask({ route: ROUTES.listDolbyVision, params: { id: libraryId } }),
 
   // A movie library's movies with more than one file, each with its cards, split apart or not.
   listDuplicates: (libraryId: number): Promise<Duplicates> =>

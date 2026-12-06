@@ -7,7 +7,7 @@ import {
   UnmatchedAlbumsSection,
 } from '@/pages/LibraryPage/MusicSections'
 import { AllSection } from '@/pages/LibraryPage/sections/AllSection'
-import { DolbyVisionOnlySection } from '@/pages/LibraryPage/sections/DolbyVisionOnlySection'
+import { DolbyVisionSection } from '@/pages/LibraryPage/sections/DolbyVisionSection'
 import { DuplicatesSection } from '@/pages/LibraryPage/sections/DuplicatesSection'
 import { FavouritesSection } from '@/pages/LibraryPage/sections/FavouritesSection'
 import { FinishedSection } from '@/pages/LibraryPage/sections/FinishedSection'
@@ -28,7 +28,7 @@ const SECTION_VIEWS = {
   [LIBRARY_SECTIONS.sagas]: SagasSection,
   [LIBRARY_SECTIONS.notMatched]: NotMatchedSection,
   [LIBRARY_SECTIONS.duplicates]: DuplicatesSection,
-  [LIBRARY_SECTIONS.dolbyVisionOnly]: DolbyVisionOnlySection,
+  [LIBRARY_SECTIONS.dolbyVision]: DolbyVisionSection,
   [LIBRARY_SECTIONS.finished]: FinishedSection,
 } as const satisfies Record<LibrarySection, ComponentType<SectionProps>>
 

@@ -63,7 +63,7 @@ import { ListingPages } from '@/media/listingPages'
 import { MediaRepository } from '@/media/mediaRepository'
 import { MediaTickets } from '@/media/mediaTickets'
 import { SagaBackdrops } from '@/media/sagaBackdrops'
-import { DolbyVisionOnly } from '@/media/dolbyVisionOnly'
+import { DolbyVisionTitles } from '@/media/dolbyVisionTitles'
 import { MovieSplits } from '@/media/movieSplits'
 import { TitleFavourites } from '@/media/titleFavourites'
 import { ViewingAccounts } from '@/media/viewingAccounts'
@@ -323,7 +323,7 @@ export class AppModule {
         HeroRepository,
         HeroSelection,
         MovieSplits,
-        DolbyVisionOnly,
+        DolbyVisionTitles,
         ViewingAdoption,
         ViewingAccounts,
         ViewingRepository,
