@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { MatchItemType } from '@raven/core'
+import { CLOCK, type Clock, withinDeadline } from '@/clock'
 import { TmdbClient, TmdbError } from '@/metadata/tmdbClient'
 import type { MatchFacts } from '@/metadata/tmdbShapes'
 
@@ -31,7 +32,10 @@ type MatchFactsCacheOneProps = {
 export class MatchFactsCache {
   private readonly kept = new Map<string, { facts: MatchFacts; at: number }>()
 
-  constructor(@Inject(TmdbClient) private readonly tmdb: TmdbClient) {}
+  constructor(
+    @Inject(TmdbClient) private readonly tmdb: TmdbClient,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
 
   /**
    * Each result's details, by TMDB id, read together: those that arrive
@@ -43,35 +47,30 @@ export class MatchFactsCache {
     tmdbIds,
     deadlineMs,
   }: MatchFactsCacheReadProps): Promise<Map<string, MatchFacts>> {
-    const deadline = { stop: () => {} }
-    const timeUp = new Promise<null>((resolve) => {
-      const timer = setTimeout(() => resolve(null), deadlineMs)
-      deadline.stop = () => clearTimeout(timer)
-    })
-    try {
-      const read = await Promise.all(
-        tmdbIds.map(async (tmdbId) => {
-          // The race handles a call that settles after the deadline, so its rejection never floats.
-          const facts = await Promise.race([
-            this.one({ type, tmdbId }).catch(unlessTmdbFailed),
-            timeUp,
-          ])
-          return facts == null ? [] : [[tmdbId, facts] as const]
-        }),
-      )
-      return new Map(read.flat())
-    } finally {
-      deadline.stop()
-    }
+    const read = new Map<string, MatchFacts>()
+    const work = Promise.all(
+      tmdbIds.map(async (tmdbId) => {
+        const facts = await this.one({ type, tmdbId }).catch(unlessTmdbFailed)
+        if (facts != null) read.set(tmdbId, facts)
+      }),
+    )
+    await withinDeadline({ work, ms: deadlineMs, clock: this.clock })
+    // A copy in the order asked, since a read that lands later still sets `read`.
+    return new Map(
+      tmdbIds.flatMap((tmdbId) => {
+        const facts = read.get(tmdbId)
+        return facts === undefined ? [] : [[tmdbId, facts] as const]
+      }),
+    )
   }
 
   private async one({ type, tmdbId }: MatchFactsCacheOneProps): Promise<MatchFacts> {
     const key = `${type}:${tmdbId}`
     const kept = this.kept.get(key)
-    if (kept != null && Date.now() - kept.at < DAY_MS) return kept.facts
+    if (kept != null && this.clock.now() - kept.at < DAY_MS) return kept.facts
     const facts = await this.tmdb.matchFacts({ type, tmdbId })
     this.kept.delete(key)
-    this.kept.set(key, { facts, at: Date.now() })
+    this.kept.set(key, { facts, at: this.clock.now() })
     const [oldest] = this.kept.keys()
     if (this.kept.size > MOST_KEPT && oldest != null) this.kept.delete(oldest)
     return facts

@@ -1,4 +1,4 @@
-import { type ComponentType, type ReactNode, useState } from 'react'
+import { type ComponentRef, type ComponentType, type ReactNode, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import { ActionGlyph } from '@/layouts/ActionGlyph'
@@ -14,7 +14,7 @@ import { FocusFactChips } from '@/layouts/FactChips'
 import { focusCardWidthOf, FocusCard } from '@/layouts/FocusCard'
 import { HeroHome } from '@/layouts/HeroHome'
 import { HomePlate } from '@/layouts/HomePlate.focus'
-import { useOpeningFocus, useScreenFocusScope } from '@/layouts/focus'
+import { useOpenerFocus, useOpeningFocus, useScreenFocusScope } from '@/layouts/focus'
 import { useToneStyles } from '@/layouts/formStyles'
 import {
   ITEM_HEADINGS,
@@ -281,22 +281,31 @@ const Rail = ({ title, children }: RailProps) => {
   )
 }
 
-type CardRowProps = { title: string; cards: ShelfCard[]; onOpen: Opens }
+type CardRowProps = {
+  title: string
+  cards: ShelfCard[]
+  // Whether the first card takes the screen's opening focus: the first run of a page with no action.
+  isFirstPreferred: boolean
+  onOpen: Opens
+}
 
-// A row of cards the remote moves along, under its heading.
-const CardRow = ({ title, cards, onOpen }: CardRowProps) => (
-  <Rail title={title}>
-    {cards.map((card) => (
-      <FocusCard
-        key={card.key}
-        card={card}
-        isPreferred={false}
-        onPress={() => onOpen(card.target)}
-        width={focusCardWidthOf(card.shape)}
-      />
-    ))}
-  </Rail>
-)
+// A row of cards the remote moves along, under its heading: episodes, seasons or a run of titles.
+const CardRow = ({ title, cards, isFirstPreferred, onOpen }: CardRowProps) => {
+  const { isOpening } = useOpeningFocus()
+  return (
+    <Rail title={title}>
+      {cards.map((card, index) => (
+        <FocusCard
+          key={card.key}
+          card={card}
+          isPreferred={isFirstPreferred && isOpening && index === 0}
+          onPress={() => onOpen(card.target)}
+          width={focusCardWidthOf(card.shape)}
+        />
+      ))}
+    </Rail>
+  )
+}
 
 type VersionsProps = { versions: VersionRow[]; onOpen: Opens }
 
@@ -333,26 +342,28 @@ const Versions = ({ versions, onOpen }: VersionsProps) => {
   )
 }
 
-type PersonProps = { person: PersonCard }
+type PersonProps = { person: PersonCard; onOpen: Opens }
 
-// A person the remote can move to, so the row scrolls along with the focus.
-const Person = ({ person }: PersonProps) => {
+// A person the remote moves to and selects to open their page; Back from it lands here again.
+const Person = ({ person, onOpen }: PersonProps) => {
+  const view = useRef<ComponentRef<typeof Pressable>>(null)
   const { settle } = useOpeningFocus()
+  const { remember } = useOpenerFocus({ place: `person:${person.key}`, view })
   const styles = useStyles()
   const [isFocused, setFocused] = useState(false)
   return (
-    /**
-     * Deliberately inert until the app has a person page: it takes the focus only so the
-     * remote can move along the row and scroll it.
-     */
     <Pressable
+      ref={view}
       accessibilityLabel={ITEM_LAYOUT_COPY.person(person)}
-      accessibilityRole="text"
-      focusable
+      accessibilityRole="button"
       onBlur={() => setFocused(false)}
       onFocus={() => {
         setFocused(true)
         settle()
+      }}
+      onPress={() => {
+        remember()
+        onOpen(person.target)
       }}
       style={styles.person}
     >
@@ -372,7 +383,8 @@ const Person = ({ person }: PersonProps) => {
 /**
  * An item on a TV, never the touch page made larger: the backdrop behind a heading the remote
  * opens on, its first action holding the focus until the viewer moves it, then rows to move
- * along for the seasons or episodes, the versions and the cast.
+ * along for the episodes, a show's seasons or a person's runs of titles, the versions and the cast, each
+ * of whom opens their page.
  */
 const ItemLayout = ({ page, actions, links, isPlayPending, onOpen }: ItemLayoutProps) => {
   const styles = useStyles()
@@ -402,17 +414,28 @@ const ItemLayout = ({ page, actions, links, isPlayPending, onOpen }: ItemLayoutP
         {/* The rows wait for the actions, so nothing below can take the opening focus from Play. */}
         {!isPlayPending && (
           <>
-            {page.seasons.length > 0 && (
-              <CardRow cards={page.seasons} onOpen={onOpen} title={ITEM_HEADINGS.seasons} />
-            )}
             {page.episodes.length > 0 && (
-              <CardRow cards={page.episodes} onOpen={onOpen} title={ITEM_HEADINGS.episodes} />
+              <CardRow
+                cards={page.episodes}
+                isFirstPreferred={false}
+                onOpen={onOpen}
+                title={ITEM_HEADINGS.episodes}
+              />
             )}
+            {page.shelves.map((shelf, index) => (
+              <CardRow
+                key={shelf.key}
+                cards={shelf.cards}
+                isFirstPreferred={actions.length === 0 && index === 0}
+                onOpen={onOpen}
+                title={shelf.title}
+              />
+            ))}
             {page.versions.length > 0 && <Versions onOpen={onOpen} versions={page.versions} />}
             {page.cast.length > 0 && (
               <Rail title={page.castTitle}>
                 {page.cast.map((person) => (
-                  <Person key={person.key} person={person} />
+                  <Person key={person.key} onOpen={onOpen} person={person} />
                 ))}
               </Rail>
             )}

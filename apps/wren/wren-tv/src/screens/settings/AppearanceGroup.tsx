@@ -45,7 +45,7 @@ export function AppearanceGroup() {
   const [slot, setSlot] = useState<ColorScheme>(system)
   const isFollowing = choice.themeMode === THEME_MODES.system
   const pickerLabel = themePickerLabelOf({ choice, slot })
-  const worn = themeFor({ choice, scheme: slot })
+  const worn = themeFor({ choice, tone: slot })
   return (
     <SettingsGroup heading={SETTINGS_COPY.appearance}>
       <ChoiceRow
@@ -74,7 +74,7 @@ export function AppearanceGroup() {
         chosen={worn}
         icon={WREN_ICONS.grid}
         look={CHOICE_LOOKS.row}
-        onChoose={(theme) => change(withThemePicked({ choice, scheme: slot, theme }))}
+        onChoose={(theme) => change(withThemePicked({ choice, tone: slot, theme }))}
         options={THEME_NAMES.map((theme) => ({
           value: theme,
           label: SETTINGS_COPY.themeNames[theme],

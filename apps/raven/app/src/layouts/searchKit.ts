@@ -3,6 +3,11 @@ import type { ReactNode } from 'react'
 
 import type { PageNotice } from '@/layouts/loadingKit'
 
+// How large a phone or tablet draws a search box: the display face's large size, or the body's for a page whose field sits under its own title.
+export const SEARCH_SIZES = { large: 'large', compact: 'compact' } as const
+
+export type SearchSize = (typeof SEARCH_SIZES)[keyof typeof SEARCH_SIZES]
+
 export type SearchFieldProps = {
   // The box's state, from headless `useSearch`, so it searches only once typing pauses.
   search: Search
@@ -13,6 +18,8 @@ export type SearchFieldProps = {
    * and brings the keyboard up under the thumb.
    */
   isPreferred?: boolean
+  // How large a phone or tablet draws it; large unless the page picks compact.
+  size?: SearchSize
   // Hears each time the field gets the focus.
   onFocused?: () => void
 }

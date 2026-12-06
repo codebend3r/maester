@@ -82,8 +82,8 @@ export const RAVEN_FEATURES = [
     text: 'Choose up to three shows you are watching most and they stay at the front of your home page.',
   },
   {
-    title: 'Coming soon',
-    text: 'See the movies and shows on their way, the most anticipated first, and request a title to have it added.',
+    title: 'Requests',
+    text: 'See the popular movies and shows out lately or on their way, search for any other one no library holds, and request a title to have it added.',
   },
   {
     title: 'Favourites',

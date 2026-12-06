@@ -4,15 +4,15 @@ import {
   ITEM_TYPES,
   type MatchItemType,
   REQUEST_STATUSES,
+  REQUESTS_COPY,
+  REQUESTS_PAGES,
   UPCOMING_SHELVES,
   type Upcoming,
   type UpcomingTitle,
 } from '@raven/core'
 import { api } from '@/lib/api'
 import { ComingSoonPage } from '@/pages/ComingSoonPage/ComingSoonPage'
-import { COMING_SOON_TABS } from '@/pages/ComingSoonPage/comingSoonTabs'
-import { COMING_SOON_COPY } from '@/pages/ComingSoonPage/copy'
-import { REQUEST_STATUS_COPY } from '@/pages/ComingSoonPage/requestCopy'
+import { REQUESTS_WEB_COPY } from '@/pages/ComingSoonPage/copy'
 import { fakeAccount } from '@/test/authClient'
 import { held } from '@/test/held'
 import { renderWithProviders } from '@/test/render'
@@ -36,7 +36,7 @@ const title = ({ type, id, name }: TitleProps): UpcomingTitle => ({
 
 const open = (upcoming: Upcoming) => {
   getUpcoming.mockImplementation(async () => upcoming)
-  renderWithProviders({ ui: <ComingSoonPage tab={COMING_SOON_TABS.upcoming} /> })
+  renderWithProviders({ ui: <ComingSoonPage tab={REQUESTS_PAGES.discover} /> })
 }
 
 const shelf = (name: string): HTMLElement => screen.getByRole('region', { name })
@@ -64,10 +64,8 @@ describe('ComingSoonPage', () => {
         title({ type: ITEM_TYPES.show, id: 5, name: 'Planet Earth IV' }),
       ],
     })
-    expect(
-      await screen.findByRole('heading', { name: 'Coming soon', level: 1 }),
-    ).toBeInTheDocument()
-    const movies = within(await screen.findByRole('region', { name: 'Upcoming movies' }))
+    expect(await screen.findByRole('heading', { name: 'Requests', level: 1 })).toBeInTheDocument()
+    const movies = within(await screen.findByRole('region', { name: 'New and upcoming movies' }))
     expect(movies.getAllByRole('listitem')).toHaveLength(2)
     const dune = movies.getByRole('link', { name: 'Dune: Part Three' })
     expect(dune).toHaveAttribute('href', '/coming-soon/movie/1')
@@ -76,7 +74,7 @@ describe('ComingSoonPage', () => {
       api.tmdbPosterSources('/poster1.jpg').src,
     )
     expect(
-      within(shelf('Upcoming TV shows')).getByRole('link', { name: 'Blade Runner 2099' }),
+      within(shelf('New and upcoming TV shows')).getByRole('link', { name: 'Blade Runner 2099' }),
     ).toHaveAttribute('href', '/coming-soon/show/3')
   })
 
@@ -84,13 +82,30 @@ describe('ComingSoonPage', () => {
     open({ movies: [], shows: [], documentaries: [] })
     const headingLink = (name: string) =>
       within(screen.getByRole('heading', { name, level: 2 })).getByRole('link', { name })
-    await screen.findByRole('region', { name: 'Upcoming movies' })
-    expect(headingLink('Upcoming movies')).toHaveAttribute('href', '/coming-soon/movies')
-    expect(headingLink('Upcoming TV shows')).toHaveAttribute('href', '/coming-soon/shows')
-    expect(headingLink('Upcoming documentaries')).toHaveAttribute(
+    await screen.findByRole('region', { name: 'New and upcoming movies' })
+    expect(headingLink('New and upcoming movies')).toHaveAttribute('href', '/coming-soon/movies')
+    expect(headingLink('New and upcoming TV shows')).toHaveAttribute('href', '/coming-soon/shows')
+    expect(headingLink('New and upcoming documentaries')).toHaveAttribute(
       'href',
       '/coming-soon/documentaries',
     )
+  })
+
+  it('says the Metascore of a title that is out in place of its day, and the day of one to come', async () => {
+    open({
+      movies: [
+        { ...title({ type: ITEM_TYPES.movie, id: 1, name: 'Out Lately' }), metacritic: 78 },
+        { ...title({ type: ITEM_TYPES.movie, id: 2, name: 'Still To Come' }), metacritic: null },
+      ],
+      shows: [],
+      documentaries: [],
+    })
+    const [out, soon] = within(
+      await screen.findByRole('region', { name: 'New and upcoming movies' }),
+    ).getAllByRole('listitem')
+    expect(within(out!).getByText('Metacritic 78')).toBeInTheDocument()
+    expect(within(soon!).queryByText(/Metacritic/)).toBeNull()
+    expect(within(soon!).getByText(/2026/)).toBeInTheDocument()
   })
 
   it('says which kind each documentary is, and no kind on the other shelves', async () => {
@@ -103,29 +118,29 @@ describe('ComingSoonPage', () => {
       ],
     })
     const [ocean, planet] = within(
-      await screen.findByRole('region', { name: 'Upcoming documentaries' }),
+      await screen.findByRole('region', { name: 'New and upcoming documentaries' }),
     ).getAllByRole('listitem')
     expect(within(ocean!).getByText('Movie')).toBeInTheDocument()
     expect(within(planet!).getByText('TV show')).toBeInTheDocument()
-    expect(within(shelf('Upcoming movies')).queryByText('Movie')).toBeNull()
+    expect(within(shelf('New and upcoming movies')).queryByText('Movie')).toBeNull()
     expect(
-      within(shelf('Upcoming TV shows')).getByText('Nothing announced yet.'),
+      within(shelf('New and upcoming TV shows')).getByText('Nothing new or announced yet.'),
     ).toBeInTheDocument()
   })
 
   it('says so while it reads, and when the server cannot reach TMDB', async () => {
     getUpcoming.mockImplementation(() => held<Upcoming>().promise)
-    renderWithProviders({ ui: <ComingSoonPage tab={COMING_SOON_TABS.upcoming} /> })
-    expect(await screen.findAllByText('Finding what is coming soon')).toHaveLength(
+    renderWithProviders({ ui: <ComingSoonPage tab={REQUESTS_PAGES.discover} /> })
+    expect(await screen.findAllByText('Finding what is new and coming soon')).toHaveLength(
       Object.values(UPCOMING_SHELVES).length,
     )
     cleanup()
     getUpcoming.mockImplementation(async () => {
-      throw new Error('Set TMDB_API_TOKEN to see what is coming soon.')
+      throw new Error('Set TMDB_API_TOKEN to see what is new and coming soon.')
     })
-    renderWithProviders({ ui: <ComingSoonPage tab={COMING_SOON_TABS.upcoming} /> })
+    renderWithProviders({ ui: <ComingSoonPage tab={REQUESTS_PAGES.discover} /> })
     expect(await screen.findByRole('alert')).toHaveTextContent('Set TMDB_API_TOKEN')
-    expect(screen.queryByRole('region', { name: 'Upcoming movies' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'New and upcoming movies' })).toBeNull()
   })
 
   it("shows where a title's request stands on its card", async () => {
@@ -153,7 +168,7 @@ describe('ComingSoonPage', () => {
       documentaries: [],
     })
     const [dune, batman] = within(
-      await screen.findByRole('region', { name: 'Upcoming movies' }),
+      await screen.findByRole('region', { name: 'New and upcoming movies' }),
     ).getAllByRole('listitem')
     expect(await within(dune!).findByText('Will download soon')).toBeInTheDocument()
     expect(within(batman!).queryByText('Will download soon')).toBeNull()
@@ -173,7 +188,7 @@ describe('ComingSoonPage', () => {
       documentaries: [],
     })
     const [dune, focker] = within(
-      await screen.findByRole('region', { name: 'Upcoming movies' }),
+      await screen.findByRole('region', { name: 'New and upcoming movies' }),
     ).getAllByRole('listitem')
     expect(await within(focker!).findByText('Requested')).toBeInTheDocument()
     expect(within(dune!).queryByText('Requested')).toBeNull()
@@ -226,14 +241,14 @@ describe('ComingSoonPage', () => {
       genres: [],
       runtime: null,
     }))
-    renderWithProviders({ ui: <ComingSoonPage tab={COMING_SOON_TABS.pending} /> })
+    renderWithProviders({ ui: <ComingSoonPage tab={REQUESTS_PAGES.pending} /> })
     expect(await screen.findByRole('tab', { name: /Pending/ })).toHaveAttribute(
       'aria-selected',
       'true',
     )
     expect(await screen.findByText('6 of 10 requests left today')).toBeInTheDocument()
     const [dig, dune, ...rest] = within(
-      screen.getByRole('list', { name: COMING_SOON_COPY.requests.pending.list }),
+      screen.getByRole('list', { name: REQUESTS_WEB_COPY.lists.pending }),
     ).getAllByRole('listitem')
     expect(rest).toHaveLength(0)
     expect(within(dune!).getByRole('link', { name: 'Dune: Part Three' })).toHaveAttribute(
@@ -305,13 +320,13 @@ describe('ComingSoonPage', () => {
       genres: [],
       runtime: null,
     }))
-    renderWithProviders({ ui: <ComingSoonPage tab={COMING_SOON_TABS.added} /> })
+    renderWithProviders({ ui: <ComingSoonPage tab={REQUESTS_PAGES.added} /> })
     expect(await screen.findByRole('tab', { name: /Requests Added/ })).toHaveAttribute(
       'aria-selected',
       'true',
     )
     const [jumanji, bladeRunner, ...rest] = within(
-      await screen.findByRole('list', { name: COMING_SOON_COPY.requests.added.list }),
+      await screen.findByRole('list', { name: REQUESTS_WEB_COPY.lists.added }),
     ).getAllByRole('listitem')
     expect(rest).toHaveLength(0)
     expect(within(bladeRunner!).getByRole('link', { name: 'Blade Runner 2099' })).toHaveAttribute(
@@ -319,13 +334,13 @@ describe('ComingSoonPage', () => {
       '/coming-soon/show/11',
     )
     expect(
-      within(bladeRunner!).getByText(REQUEST_STATUS_COPY[REQUEST_STATUSES.downloaded].label),
+      within(bladeRunner!).getByText(REQUESTS_COPY.statuses[REQUEST_STATUSES.downloaded].label),
     ).toBeInTheDocument()
     expect(within(jumanji!).getByRole('link', { name: 'Jumanji: Open World' })).toHaveAttribute(
       'href',
       '/movies/42',
     )
-    expect(within(jumanji!).getByText(COMING_SOON_COPY.requests.added.status)).toBeInTheDocument()
+    expect(within(jumanji!).getByText(REQUESTS_COPY.requests.inLibrary)).toBeInTheDocument()
     expect(screen.queryByText('6 of 10 requests left today')).toBeNull()
   })
 
@@ -383,39 +398,39 @@ describe('ComingSoonPage', () => {
       everyone()
       listMembers.mockImplementation(async () => [owner, member])
       renderWithProviders({
-        ui: <ComingSoonPage tab={COMING_SOON_TABS.everyone} />,
+        ui: <ComingSoonPage tab={REQUESTS_PAGES.everyone} />,
         account: owner,
       })
       expect(
-        await screen.findByRole('tab', { name: new RegExp(COMING_SOON_COPY.tabs.everyone) }),
+        await screen.findByRole('tab', { name: new RegExp(REQUESTS_COPY.pages.everyone) }),
       ).toHaveAttribute('aria-selected', 'true')
       const table = within(
-        await screen.findByRole('table', { name: COMING_SOON_COPY.everyone.table }),
+        await screen.findByRole('table', { name: REQUESTS_WEB_COPY.everyone.table }),
       )
       expect(table.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(
-        Object.values(COMING_SOON_COPY.everyone.columns),
+        Object.values(REQUESTS_WEB_COPY.everyone.columns),
       )
       expect(table.getByRole('link', { name: 'Jumanji: Open World' })).toHaveAttribute(
         'href',
         '/coming-soon/movie/9',
       )
       expect(
-        table.getByText(REQUEST_STATUS_COPY[REQUEST_STATUSES.notDownloadable].label),
+        table.getByText(REQUESTS_COPY.statuses[REQUEST_STATUSES.notDownloadable].label),
       ).toBeInTheDocument()
       expect(await table.findByText('kin@raven.test')).toBeInTheDocument()
       expect(table.getAllByRole('time')[0]).toHaveAttribute('datetime', '2026-11-15T19:07:59.002Z')
-      expect(table.getByText(COMING_SOON_COPY.everyone.downloaders.show)).toBeInTheDocument()
+      expect(table.getByText(REQUESTS_COPY.everyone.downloaders.show)).toBeInTheDocument()
     })
 
     it('keeps the tab and its read from a member', async () => {
       everyone()
       renderWithProviders({
-        ui: <ComingSoonPage tab={COMING_SOON_TABS.pending} />,
+        ui: <ComingSoonPage tab={REQUESTS_PAGES.pending} />,
         account: member,
       })
       await screen.findByRole('tab', { name: /Pending/ })
       expect(
-        screen.queryByRole('tab', { name: new RegExp(COMING_SOON_COPY.tabs.everyone) }),
+        screen.queryByRole('tab', { name: new RegExp(REQUESTS_COPY.pages.everyone) }),
       ).toBeNull()
       expect(listEveryonesRequests).not.toHaveBeenCalled()
     })

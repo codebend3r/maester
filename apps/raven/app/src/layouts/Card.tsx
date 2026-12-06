@@ -3,8 +3,15 @@ import { type ComponentType, useState } from 'react'
 import { Image, StyleSheet, View } from 'react-native'
 
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
-import { CARD_SHAPES, type CardShape, type Picture, type ShelfCard } from '@/queries/cards'
-import { SIZES } from '@/theme/appTheme'
+import {
+  CARD_CHECKS,
+  CARD_SHAPES,
+  type CardCheck,
+  type CardShape,
+  type Picture,
+  type ShelfCard,
+} from '@/queries/cards'
+import { REQUESTED_COLOURS, SIZES } from '@/theme/appTheme'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
@@ -40,6 +47,24 @@ type WatchedBadgeSizeOfProps = { width: number; badge: WatchedBadge }
 
 const watchedBadgeSizeOf = ({ width, badge }: WatchedBadgeSizeOfProps): number =>
   Math.min(badge.most, Math.max(badge.least, width * WATCHED_BADGE.share))
+
+// A check's fill and the ink of its tick.
+type CheckColours = { fill: string; ink: string }
+
+type CheckColoursOfProps = {
+  check: CardCheck
+  // The theme's primary tone, which a watched check wears.
+  watched: CheckColours
+}
+
+// The check in a picture's corner: the theme's primary tone once all of it is watched, green once it is requested.
+const checkColoursOf = ({ check, watched }: CheckColoursOfProps): CheckColours => {
+  const colours = {
+    [CARD_CHECKS.watched]: watched,
+    [CARD_CHECKS.requested]: REQUESTED_COLOURS,
+  } as const satisfies Record<CardCheck, CheckColours>
+  return colours[check]
+}
 
 type PictureHeightOfProps = {
   shape: CardShape
@@ -104,7 +129,7 @@ const CARD_FACES = {
 } as const satisfies Record<PictureState, ComponentType<CardFaceProps>>
 
 type CardPictureProps = {
-  card: Pick<ShelfCard, 'title' | 'shape' | 'picture' | 'progress' | 'logo' | 'isWatched'>
+  card: Pick<ShelfCard, 'title' | 'shape' | 'picture' | 'progress' | 'logo' | 'check'>
   width: number
   // The picture's height over its width where a layout frames it otherwise than its shape.
   ratio?: number
@@ -118,8 +143,9 @@ type CardPictureProps = {
 
 /**
  * A card's picture: its poster, backdrop or frame grab, else its title's first letter, with
- * where playback stopped along its foot and, once all of it is watched, a check in its bottom
- * right corner. `ring` draws the focus ring just outside it, as the web's `:focus-visible`
+ * where playback stopped along its foot and the card's check in its bottom right corner: the
+ * theme's primary tone once all of it is watched, green on a requested Requests title. `ring`
+ * draws the focus ring just outside it, as the web's `:focus-visible`
  * outline does, in the theme's focus colour. `radius` rounds its corners: the web's
  * `--radius-md`, which a TV sizes to its screen.
  */
@@ -136,7 +162,12 @@ export const CardPicture = ({
   const [failed, setFailed] = useState<string | null>(null)
   const [failedLogo, setFailedLogo] = useState<string | null>(null)
   const styles = useStyles()
+  const accent = useTheme((theme) => theme.palette.accent)
   const onAccent = useTheme((theme) => theme.palette.onAccent)
+  const check =
+    card.check === null
+      ? null
+      : checkColoursOf({ check: card.check, watched: { fill: accent, ink: onAccent } })
   const badgeSize = watchedBadgeSizeOf({ width, badge })
   const cardLogo = card.logo ?? null
   const logo = cardLogo === null || cardLogo.uri === failedLogo ? null : cardLogo
@@ -174,12 +205,13 @@ export const CardPicture = ({
             <View style={[styles.fill, { width: `${card.progress * 100}%` }]} />
           </View>
         )}
-        {!!card.isWatched && (
+        {check !== null && (
           <View
             pointerEvents="none"
             style={[
-              styles.watched,
+              styles.check,
               {
+                backgroundColor: check.fill,
                 width: badgeSize,
                 height: badgeSize,
                 borderRadius: badgeSize / 2,
@@ -188,7 +220,7 @@ export const CardPicture = ({
               },
             ]}
           >
-            <Icon colour={onAccent} name={APP_ICONS.check} size={badgeSize * WATCHED_BADGE.icon} />
+            <Icon colour={check.ink} name={APP_ICONS.check} size={badgeSize * WATCHED_BADGE.icon} />
           </View>
         )}
       </View>
@@ -230,12 +262,11 @@ const useStyles = themedStyles((colours) =>
       backgroundColor: colours.track,
     },
     fill: { height: '100%', backgroundColor: colours.accent },
-    // The watched check, in the primary tone a mark that is on wears, clear of the progress line.
-    watched: {
+    // The watched or requested check, clear of the progress line; its fill is the check's own.
+    check: {
       position: 'absolute',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colours.accent,
     },
     ring: { position: 'absolute', borderColor: colours.text },
     // The title art at the card's foot, clear of the progress line, flush left as the art reads.

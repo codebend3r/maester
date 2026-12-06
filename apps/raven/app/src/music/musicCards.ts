@@ -53,7 +53,7 @@ export const albumCard = ({ api, headersFor, album, sort, format }: AlbumCardPro
   }),
   progress: 0,
   subject: { kind: CARD_SUBJECTS.album, albumId: album.id, isOnAlbum: false },
-  isWatched: false,
+  check: null,
   target: { kind: ROUTE_TARGETS.album, albumId: album.id },
 })
 
@@ -132,7 +132,7 @@ export const artistCard = ({ artist }: ArtistCardProps): ShelfCard => ({
   picture: null,
   progress: 0,
   subject: null,
-  isWatched: false,
+  check: null,
   target: { kind: ROUTE_TARGETS.artist, artistId: artist.id },
 })
 
@@ -160,7 +160,7 @@ export const playlistCard = ({ playlist }: PlaylistCardProps): ShelfCard => ({
   picture: null,
   progress: 0,
   subject: null,
-  isWatched: false,
+  check: null,
   target: { kind: ROUTE_TARGETS.playlist, playlistId: playlist.id },
 })
 

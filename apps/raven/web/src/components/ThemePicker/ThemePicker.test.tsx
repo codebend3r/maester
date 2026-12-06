@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test'
-import { THEME_TONES } from '@raven/core'
+import { THEMES, THEME_TONES } from '@raven/core'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ThemePicker } from '@/components/ThemePicker/ThemePicker'
@@ -18,13 +18,14 @@ describe('ThemePicker', () => {
     await user.click(screen.getByRole('button', { name: 'Theme' }))
 
     const options = screen.getAllByRole('menuitemradio')
-    expect(options).toHaveLength(7)
+    expect(options).toHaveLength(THEMES.length)
     expect(screen.getByRole('menuitemradio', { name: /Verdigris/ })).toHaveAttribute(
       'aria-checked',
       'true',
     )
     expect(screen.getByRole('menuitemradio', { name: /Verdigris/ })).toHaveFocus()
     expect(screen.getByText('Light parchment, teal ink')).toBeInTheDocument()
+    expect(screen.getByText('Banana yellow, stem brown play')).toBeInTheDocument()
   })
 
   it('wears a picked theme, keeps it and closes', async () => {
@@ -98,7 +99,7 @@ describe('ThemePicker', () => {
     await user.keyboard('{ArrowLeft}')
     expect(screen.getByRole('radio', { name: 'Match device' })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'Match device' })).toHaveFocus()
-    expect(useTheme.getState().choice.mode).toBe('system')
+    expect(useTheme.getState().choice.themeMode).toBe('system')
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('menu')).toBeNull()
     expect(trigger).toHaveFocus()

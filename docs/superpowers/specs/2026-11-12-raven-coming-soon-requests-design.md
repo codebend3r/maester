@@ -65,7 +65,7 @@ flowchart TB
 
 ### Letter folders
 
-The library files titles under their sort title's first letter, as Radarr and Sonarr already hold them on Vermithor: "The Bear" in `TV/B`, "A Beautiful Mind" in `Movies/B`, "10 Cloverfield Lane" and "The 13th Warrior" in `Movies/#`. `letterFolderOf` takes core's `sortTitle` (leading punctuation and "The", "A" or "An" dropped), folds accents, and answers the upper case letter, or `#` for anything else. The root folder is `<base>/<letter>`, and it must be one the arr lists in `rootfolder`; if it is not, the request fails with a 502 naming the folder, and nothing is spent.
+The library files titles under their sort title's first letter, as Radarr and Sonarr already hold them on Vermithor: "The Bear" in `TV/B`, "A Beautiful Mind" in `Movies/B`, "10 Cloverfield Lane" and "The 13th Warrior" in `Movies/#`. `letterFolderOf` takes core's `sortTitle` (leading punctuation and "The", "A" or "An" dropped), folds accents, and answers the upper case letter, or `#` for anything else. The root folder is `<base>/<letter>`, and it must be one of the arr's root folders; raven never reads Radarr's `rootfolder` list (about 50 s to answer for Vermithor's 60 lettered folders), and the arr's own check refuses the add, so the request fails with a 502 carrying the arr's reason, which names the folder, and nothing is spent.
 
 > [!IMPORTANT]
 > Documentaries file by kind, not by genre: a documentary film goes to `/Meleys/Movies/<letter>` and a documentary series to `/Vermithor/TV/<letter>`, since the ask was alphabet folders. The library's existing documentary roots (`/Vermithor/Documentaries`, `/Meleys/Documentary Shows`) are flat, not lettered. Confirm or point them elsewhere with `REQUEST_MOVIE_FOLDER` and `REQUEST_SHOW_FOLDER`.

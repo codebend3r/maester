@@ -13,8 +13,8 @@ type LoadingMarkProps = {
 
 type MarkAndSpinnerProps = LoadingMarkProps & { ground: ViewStyle }
 
-// The mark over its spinner, said aloud as what is loading.
-const MarkAndSpinner = ({
+// The mark over its spinner, said aloud as what is loading, laid out on the ground it is given.
+export const MarkAndSpinner = ({
   label,
   markWidth,
   gap,

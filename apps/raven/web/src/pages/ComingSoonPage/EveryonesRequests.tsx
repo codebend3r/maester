@@ -1,6 +1,16 @@
-import { REQUESTS_STATES, type RequestsState, requestsStateOf } from '@raven/core'
-import type { MemberRequest } from '@raven/core'
-import { requestKeyOf, shownStatusOf } from '@raven/core'
+import {
+  type AccountNames,
+  type MemberRequest,
+  REQUESTS_COPY,
+  REQUESTS_STATES,
+  type RequestsState,
+  accountNamesOf,
+  memberRequesterOf,
+  requestKeyOf,
+  requestMomentOf,
+  requestsStateOf,
+  shownStatusOf,
+} from '@raven/core'
 import { type UseQueryResult, useQuery } from '@tanstack/react-query'
 import type { ComponentType } from 'react'
 import { Link } from 'react-router-dom'
@@ -8,20 +18,18 @@ import { TmdbPoster } from '@/components/PosterImage/PosterImage'
 import { Bone, Loading } from '@/components/Skeleton/Skeleton'
 import { POSTER_SIZES } from '@/lib/posters'
 import { everyonesRequestsQuery, upcomingDetailsQuery } from '@/lib/queries'
-import { type AccountName, accountNamesOf, useAccounts } from '@/lib/useAccounts'
-import { COMING_SOON_COPY } from '@/pages/ComingSoonPage/copy'
+import { useAccounts } from '@/lib/useAccounts'
+import { REQUESTS_WEB_COPY } from '@/pages/ComingSoonPage/copy'
 import styles from '@/pages/ComingSoonPage/EveryonesRequests.module.scss'
 import { requestPathOf } from '@/pages/ComingSoonPage/requestPath'
 import { RequestStatusPill } from '@/pages/ComingSoonPage/RequestStatusPill'
 import tableStyles from '@/pages/ComingSoonPage/RequestsTable.module.scss'
 
-const COPY = COMING_SOON_COPY.everyone
-
-const requestedAt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+const COPY = REQUESTS_COPY.everyone
 
 const COLUMNS = ['title', 'status', 'requestedBy', 'requested'] as const
 
-type EveryoneViewProps = { query: UseQueryResult<MemberRequest[]>; nameOf: AccountName }
+type EveryoneViewProps = { query: UseQueryResult<MemberRequest[]>; names: AccountNames }
 
 const Reading = () => (
   <Loading label={COPY.reading}>
@@ -39,14 +47,10 @@ const Failed = ({ query }: EveryoneViewProps) => (
 
 const Nothing = () => <p className={styles.message}>{COPY.none}</p>
 
-type RequestRowProps = { request: MemberRequest; nameOf: AccountName }
-
-// Who put a title on its way: the account that asked, or the downloader that took it on with nobody asking.
-const requesterOf = ({ request, nameOf }: RequestRowProps): string =>
-  request.requestedBy === null ? COPY.downloaders[request.type] : nameOf(request.requestedBy)
+type RequestRowProps = { request: MemberRequest; names: AccountNames }
 
 // One request as a row: its small poster and name, where it stands, whose it was and when they asked.
-const RequestRow = ({ request, nameOf }: RequestRowProps) => {
+const RequestRow = ({ request, names }: RequestRowProps) => {
   const { data: details } = useQuery(upcomingDetailsQuery(request))
   const poster = details?.poster ?? null
   return (
@@ -62,31 +66,29 @@ const RequestRow = ({ request, nameOf }: RequestRowProps) => {
       <td>
         <RequestStatusPill status={shownStatusOf(request)} />
       </td>
-      <td className={styles.by}>{requesterOf({ request, nameOf })}</td>
+      <td className={styles.by}>{memberRequesterOf({ request, names })}</td>
       <td className={styles.when}>
-        <time dateTime={request.requestedAt}>
-          {requestedAt.format(new Date(request.requestedAt))}
-        </time>
+        <time dateTime={request.requestedAt}>{requestMomentOf(request.requestedAt)}</time>
       </td>
     </tr>
   )
 }
 
-const Listed = ({ query, nameOf }: EveryoneViewProps) => (
+const Listed = ({ query, names }: EveryoneViewProps) => (
   <div className={tableStyles.room}>
-    <table className={tableStyles.table} aria-label={COPY.table}>
+    <table className={tableStyles.table} aria-label={REQUESTS_WEB_COPY.everyone.table}>
       <thead>
         <tr>
           {COLUMNS.map((column) => (
             <th key={column} scope="col">
-              {COPY.columns[column]}
+              {REQUESTS_WEB_COPY.everyone.columns[column]}
             </th>
           ))}
         </tr>
       </thead>
       <tbody>
         {(query.data ?? []).map((request) => (
-          <RequestRow key={requestKeyOf(request)} request={request} nameOf={nameOf} />
+          <RequestRow key={requestKeyOf(request)} request={request} names={names} />
         ))}
       </tbody>
     </table>
@@ -101,7 +103,7 @@ const EVERYONE_VIEWS = {
 } as const satisfies Record<RequestsState, ComponentType<EveryoneViewProps>>
 
 /**
- * Coming soon's All requests tab, for whoever manages raven: every request
+ * Requests' All requests tab, for whoever manages raven: every request
  * any account made and every title still to come the downloaders hold,
  * newest first, as a table of its title beside a small poster, where it
  * stands, whose it was (an account, or Sonarr or Radarr where nobody asked)
@@ -109,7 +111,7 @@ const EVERYONE_VIEWS = {
  */
 export const EveryonesRequests = () => {
   const query = useQuery(everyonesRequestsQuery)
-  const nameOf = accountNamesOf({ accounts: useAccounts(), thisServer: COPY.thisServer })
+  const names = accountNamesOf(useAccounts())
   const View = EVERYONE_VIEWS[requestsStateOf({ query, count: query.data?.length ?? 0 })]
-  return <View query={query} nameOf={nameOf} />
+  return <View query={query} names={names} />
 }

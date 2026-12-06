@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { ITEM_TYPES } from '@/contract/items'
-import { uniqueUpcomingTitles } from '@/contract/upcoming'
+import { isUpcomingDetails } from '@/contract/requests'
+import { isUpcomingTitle, uniqueUpcomingTitles } from '@/contract/upcoming'
 
 describe('uniqueUpcomingTitles', () => {
   it('keeps each movie or show once, where it first comes', () => {
@@ -9,5 +10,39 @@ describe('uniqueUpcomingTitles', () => {
     expect(
       uniqueUpcomingTitles([movie, show, { type: ITEM_TYPES.movie, tmdbId: '1', at: 'third' }]),
     ).toEqual([movie, show])
+  })
+})
+
+const TITLE = {
+  type: ITEM_TYPES.movie,
+  tmdbId: '7',
+  title: 'Dune: Part Three',
+  released: '2026-11-02',
+  poster: '/dune.jpg',
+}
+
+const DETAILS = {
+  ...TITLE,
+  backdrop: null,
+  summary: null,
+  tagline: null,
+  genres: [],
+  runtime: null,
+}
+
+describe('the Metacritic score of an upcoming title', () => {
+  it('passes a Metascore, a null and an older server that sends none', () => {
+    expect(isUpcomingTitle({ ...TITLE, metacritic: 78 })).toBe(true)
+    expect(isUpcomingTitle({ ...TITLE, metacritic: null })).toBe(true)
+    expect(isUpcomingTitle(TITLE)).toBe(true)
+    expect(isUpcomingDetails({ ...DETAILS, metacritic: 0 })).toBe(true)
+    expect(isUpcomingDetails(DETAILS)).toBe(true)
+  })
+
+  it('refuses a score that is no whole number out of 100', () => {
+    expect(isUpcomingTitle({ ...TITLE, metacritic: 7.8 })).toBe(false)
+    expect(isUpcomingTitle({ ...TITLE, metacritic: 101 })).toBe(false)
+    expect(isUpcomingTitle({ ...TITLE, metacritic: '78' })).toBe(false)
+    expect(isUpcomingDetails({ ...DETAILS, metacritic: -1 })).toBe(false)
   })
 })

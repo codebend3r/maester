@@ -1,10 +1,11 @@
 import {
+  ACTING_JOBS,
   type Credit,
   CREDIT_JOBS,
-  type CreditJob,
-  formatAirDate,
   isTitleRequestAsk,
+  REQUESTS_COPY,
   type TitleRequestAsk,
+  titleFactsOf,
   UPCOMING_TITLE_PARAMS,
   type UpcomingDetails,
 } from '@raven/core'
@@ -21,18 +22,11 @@ import { POSTER_SIZES } from '@/lib/posters'
 import { upcomingDetailsQuery } from '@/lib/queries'
 import { tmdbTitleUrl } from '@/lib/tmdbLinks'
 import { APP_PATHS } from '@/lib/appPaths'
-import { COMING_SOON_COPY } from '@/pages/ComingSoonPage/copy'
+import { REQUESTS_WEB_COPY } from '@/pages/ComingSoonPage/copy'
 import { RequestControl } from '@/pages/ComingSoonPage/RequestControl'
 import styles from '@/pages/ComingSoonPage/UpcomingTitlePage.module.scss'
 
-const BACK_TO_COMING_SOON = { to: APP_PATHS.comingSoon, label: COMING_SOON_COPY.title } as const
-
-// What the title is: a movie, a show, a documentary or anime as the server names it, else its type alone from an older server.
-const kindOf = ({ kind, type }: UpcomingDetails): string =>
-  kind === undefined ? COMING_SOON_COPY.kinds[type] : COMING_SOON_COPY.upcomingKinds[kind]
-
-// The jobs the cast row shows; the directors are named in the details instead.
-const ACTING_JOBS: ReadonlySet<CreditJob> = new Set([CREDIT_JOBS.cast, CREDIT_JOBS.guest])
+const BACK_TO_REQUESTS = { to: APP_PATHS.comingSoon, label: REQUESTS_COPY.title } as const
 
 const NAME_LIST = new Intl.ListFormat(undefined, { type: 'conjunction' })
 
@@ -51,17 +45,12 @@ type TitleDetailsProps = {
   details: UpcomingDetails
 }
 
-// The title's picture, poster, name, facts, directors, request, summary and cast.
+// The title's picture, poster, name, facts (its Metascore among them), directors, request, summary and cast.
 const TitleDetails = ({ ask, details }: TitleDetailsProps) => {
   const headingId = useId()
   const credits = details.credits ?? []
   const directors = directorsOf(credits)
-  const facts = [
-    details.released === null ? null : formatAirDate(details.released),
-    kindOf(details),
-    details.runtime === null ? null : COMING_SOON_COPY.minutes(details.runtime),
-    ...details.genres,
-  ].filter((fact): fact is string => fact !== null)
+  const facts = titleFactsOf(details)
   return (
     <>
       <article className={styles.title} aria-labelledby={headingId}>
@@ -96,18 +85,18 @@ const TitleDetails = ({ ask, details }: TitleDetailsProps) => {
             ))}
           </ul>
           {directors !== null && (
-            <p className={styles.directors}>{COMING_SOON_COPY.directedBy(directors)}</p>
+            <p className={styles.directors}>{REQUESTS_COPY.directedBy(directors)}</p>
           )}
           <RequestControl ask={ask} />
           {details.summary !== null && <p className={styles.summary}>{details.summary}</p>}
           <a className={styles.tmdb} href={tmdbTitleUrl(details)} target="_blank" rel="noreferrer">
-            {COMING_SOON_COPY.viewOnTmdb}
+            {REQUESTS_WEB_COPY.viewOnTmdb}
           </a>
         </div>
       </article>
       <CastRow
         credits={credits.filter((credit) => ACTING_JOBS.has(credit.job))}
-        title={COMING_SOON_COPY.cast}
+        title={REQUESTS_COPY.cast}
       />
     </>
   )
@@ -121,7 +110,7 @@ const UpcomingTitle = ({ ask }: UpcomingTitleProps) => {
     <QueryView
       query={details}
       pending={
-        <Loading label={COMING_SOON_COPY.loading}>
+        <Loading label={REQUESTS_COPY.loading}>
           <span className={styles.standIn} />
         </Loading>
       }
@@ -137,9 +126,10 @@ const UpcomingTitle = ({ ask }: UpcomingTitleProps) => {
 }
 
 /**
- * `/coming-soon/<type>/<tmdbId>`: a movie or show that is still to come, as
- * TMDB describes it, with the button that asks for it to be downloaded for
- * everyone, or where that request stands.
+ * `/coming-soon/<type>/<tmdbId>`: a movie or show out lately or still to
+ * come, as TMDB describes it, with its Metascore once it is out, and the
+ * button that asks for it to be downloaded for everyone, or where that
+ * request stands.
  */
 export const UpcomingTitlePage = () => {
   const params = useParams()
@@ -149,9 +139,9 @@ export const UpcomingTitlePage = () => {
   }
   return (
     <section className={styles.page}>
-      <BackButton fallback={BACK_TO_COMING_SOON} className={styles.back} />
+      <BackButton fallback={BACK_TO_REQUESTS} className={styles.back} />
       {isTitleRequestAsk(ask) && <UpcomingTitle key={`${ask.type}-${ask.tmdbId}`} ask={ask} />}
-      {!isTitleRequestAsk(ask) && <p className={styles.message}>{COMING_SOON_COPY.notFound}</p>}
+      {!isTitleRequestAsk(ask) && <p className={styles.message}>{REQUESTS_COPY.notFound}</p>}
       <TmdbCredit />
     </section>
   )

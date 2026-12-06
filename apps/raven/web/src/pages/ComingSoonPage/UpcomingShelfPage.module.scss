@@ -32,7 +32,7 @@
   color: var(--color-lichen);
 }
 
-// Eight to a row, as the shelf on Coming soon's own page, whose rows these carry on from.
+// Eight to a row, as the shelf on Requests' Discover tab, whose rows these carry on from.
 .grid {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));

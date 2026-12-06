@@ -1,35 +1,15 @@
-import {
-  ITEM_TYPES,
-  type MatchItemType,
-  UPCOMING_KINDS,
-  UPCOMING_SHELVES,
-  type UpcomingKind,
-  type UpcomingShelf,
-} from '@raven/core'
+import { UPCOMING_SHELVES, type UpcomingShelf } from '@raven/core'
 
-export const COMING_SOON_COPY = {
-  title: 'Coming soon',
-  intro: 'Movies and TV shows on their way, the most anticipated first.',
-  loading: 'Finding what is coming soon',
+// The words only the web's Requests says; every app's shared words are core's `REQUESTS_COPY`.
+export const REQUESTS_WEB_COPY = {
   loadingMore: 'Finding more',
-  empty: 'Nothing announced yet.',
   viewOnTmdb: 'View on TMDB',
-  notFound: 'This title could not be found.',
-  minutes: (minutes: number) => `${minutes} min`,
-  directedBy: (names: string) => `Directed by ${names}`,
-  cast: 'Cast',
-  tabs: {
-    label: 'Coming soon',
-    upcoming: 'Upcoming',
-    pending: 'Pending',
-    added: 'Requests Added',
-    everyone: 'All requests',
-  },
+  // What a title's request control is called aloud.
+  requestHeading: 'Request',
+  // The info button beside a request's status, whose tooltip says what the status means.
+  aboutStatus: 'What this status means',
   // The All requests tab: every account's requests as a table, for whoever manages raven.
   everyone: {
-    reading: 'Reading everyone’s requests',
-    failed: 'Could not read everyone’s requests: ',
-    none: 'Nothing has been requested yet.',
     table: 'Everyone’s requests',
     columns: {
       title: 'Title',
@@ -37,60 +17,24 @@ export const COMING_SOON_COPY = {
       requestedBy: 'Requested by',
       requested: 'Requested',
     },
-    thisServer: 'This server',
-    // Who a title is down to when its downloader took it on with nobody asking.
-    downloaders: {
-      [ITEM_TYPES.movie]: 'Radarr',
-      [ITEM_TYPES.show]: 'Sonarr',
-    },
   },
-  // The Pending and Added tabs: the caller's requests, and the titles the downloaders hold already, as posters.
-  requests: {
-    reading: 'Reading your requests',
-    failed: 'Could not read your requests: ',
-    requestedOn: (day: string) => `Requested ${day}`,
-    pending: {
-      none: 'Nothing is on its way. Open a title in Upcoming to request it.',
-      list: 'Requests on their way',
-    },
-    added: {
-      none: 'Nothing requested has arrived yet. Each title shows here once it has downloaded.',
-      list: 'Requests that have arrived',
-      status: 'In the library',
-    },
+  // What the Pending and Added tabs' lists are called aloud.
+  lists: {
+    pending: 'Requests on their way',
+    added: 'Requests that have arrived',
   },
-  kinds: {
-    [ITEM_TYPES.movie]: 'Movie',
-    [ITEM_TYPES.show]: 'TV show',
-  } as const satisfies Record<MatchItemType, string>,
-  // What a title's own page says it is.
-  upcomingKinds: {
-    [UPCOMING_KINDS.movie]: 'Movie',
-    [UPCOMING_KINDS.show]: 'TV show',
-    [UPCOMING_KINDS.documentary]: 'Documentary',
-    [UPCOMING_KINDS.animeMovie]: 'Anime movie',
-    [UPCOMING_KINDS.animeShow]: 'Anime show',
-  } as const satisfies Record<UpcomingKind, string>,
   // A shelf page's checkbox, which leaves out the titles someone asked for or a downloader holds.
   hideRequested: 'Hide requested',
   allRequested: 'Everything here is requested already. Clear “Hide requested” to see it.',
-  // Each shelf's own page: its title and the line under it.
-  shelves: {
-    [UPCOMING_SHELVES.movies]: {
-      title: 'Upcoming movies',
-      intro: 'Every movie on its way, the most anticipated first.',
-    },
-    [UPCOMING_SHELVES.shows]: {
-      title: 'Upcoming TV shows',
-      intro: 'Every TV show on its way, the most anticipated first.',
-    },
-    [UPCOMING_SHELVES.documentaries]: {
-      title: 'Upcoming documentaries',
-      intro: 'Every documentary film and series on its way, the most anticipated first.',
-    },
-    [UPCOMING_SHELVES.anime]: {
-      title: 'Upcoming anime',
-      intro: 'Every anime movie and series on its way, the most anticipated first.',
-    },
-  } as const satisfies Record<UpcomingShelf, { title: string; intro: string }>,
+  // The line under each shelf's own page's title.
+  shelfIntros: {
+    [UPCOMING_SHELVES.movies]:
+      'Every popular movie out lately or on its way, the most popular first.',
+    [UPCOMING_SHELVES.shows]:
+      'Every popular TV show out lately or on its way, the most popular first.',
+    [UPCOMING_SHELVES.documentaries]:
+      'Every popular documentary film and series out lately or on its way, the most popular first.',
+    [UPCOMING_SHELVES.anime]:
+      'Every popular anime movie and series out lately or on its way, the most popular first.',
+  } as const satisfies Record<UpcomingShelf, string>,
 } as const

@@ -14,6 +14,7 @@ const row = (overrides: Partial<EpisodeRow> = {}): EpisodeRow => ({
   progress: 0,
   subject: null,
   target: itemTarget(8),
+  check: null,
   summary: null,
   isWatched: false,
   chips: [],

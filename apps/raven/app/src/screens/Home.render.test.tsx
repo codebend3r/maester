@@ -5,6 +5,8 @@ import {
   type FetchLike,
   SERVER_COOKIES,
   THEMES,
+  THEME_MODES,
+  THEME_TONES,
   isRecord,
   isString,
   themeOf,
@@ -26,6 +28,7 @@ import { APP_ROUTES, APP_ROUTE_PARAMS, searchHrefOf } from '@/routes'
 import { Home } from '@/screens/Home'
 import { useActiveServer } from '@/stores/activeServer'
 import { DEFAULT_APP_PREFS, useAppPrefs } from '@/stores/appPrefs'
+import { useDeviceTone } from '@/stores/deviceTone'
 import { useTouchMenu } from '@/stores/touchMenu'
 import { SIZES } from '@/theme/appTheme'
 import { useAccountSession } from '@/account/session'
@@ -101,6 +104,7 @@ describe('Home on a phone or tablet', () => {
     jest.clearAllMocks()
     useTouchMenu.setState({ isOpen: false })
     useAppPrefs.setState(DEFAULT_APP_PREFS)
+    useDeviceTone.setState({ tone: THEME_TONES.dark })
     mockCookies.mockReturnValue({})
     mockWindowWidth.mockReturnValue(PHONE_WIDTH)
     mockNavKind.mockReturnValue(NAV_KINDS.tabs)
@@ -323,6 +327,25 @@ describe('Home on a phone or tablet', () => {
     await fireEvent.press(screen.getByRole('button', { name: TOUCH_NAV_COPY.theme }))
     expect(asked).toEqual([[...THEMES.map((theme) => theme.name), 'Cancel']])
     expect(useAppPrefs.getState().theme).toBe(LIGHT_THEME?.id)
+  })
+
+  it("swaps the theme for the device's scheme while matching the device", async () => {
+    const titles: string[] = []
+    jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((options, done) => {
+      titles.push(options.title ?? '')
+      done(options.options.indexOf('Banana'))
+    })
+    useAppPrefs.setState({ themeMode: THEME_MODES.system })
+    useDeviceTone.setState({ tone: THEME_TONES.light })
+    await renderHome()
+    await screen.findByRole('header', { name: 'Films' })
+    await fireEvent.press(screen.getByRole('button', { name: TOUCH_NAV_COPY.theme }))
+    expect(titles).toEqual(['Theme when light'])
+    expect(useAppPrefs.getState()).toMatchObject({
+      theme: DEFAULT_APP_PREFS.theme,
+      lightTheme: 'banana',
+      darkTheme: DEFAULT_APP_PREFS.darkTheme,
+    })
   })
 
   it('draws Continue watching across the page, then posters as wide as their shape asks', async () => {

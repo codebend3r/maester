@@ -4,6 +4,8 @@ import {
   HOME_SHELF_TYPES,
   type Hero,
   type Home as HomeAnswer,
+  THEME_MODES,
+  THEME_TONES,
   isRecord,
 } from '@raven/core'
 import type { ApiForProps } from '@raven/native'
@@ -15,6 +17,8 @@ import { StyleSheet } from 'react-native'
 import { APP_ROUTES, APP_ROUTE_PARAMS, ROUTE_TARGETS, hrefOf, itemTarget } from '@/routes'
 import { Home } from '@/screens/Home'
 import { useActiveServer } from '@/stores/activeServer'
+import { DEFAULT_APP_PREFS, useAppPrefs } from '@/stores/appPrefs'
+import { useDeviceTone } from '@/stores/deviceTone'
 import { useReduceMotion } from '@/stores/reduceMotion'
 import {
   type AccountData,
@@ -337,7 +341,7 @@ describe('Home on a TV', () => {
   it.each([
     { name: 'Favourites', route: APP_ROUTES.favourites },
     { name: 'Binge', route: APP_ROUTES.binge },
-    { name: 'Coming soon', route: APP_ROUTES.comingSoon },
+    { name: 'Requests', route: APP_ROUTES.comingSoon },
   ])(
     'offers $name in the side menu, and takes the focus back to it on return',
     async ({ name, route }) => {
@@ -663,5 +667,18 @@ describe("Home's side menu on a TV, with the account's servers", () => {
     await renderHome()
     await shelvesRead()
     expect(screen.queryByRole('link', { name: `Server: ${NAS.name}` })).toBeNull()
+  })
+
+  it("picks the theme for the TV's scheme from the menu while matching the device", async () => {
+    useAppPrefs.setState({ themeMode: THEME_MODES.system })
+    useDeviceTone.setState({ tone: THEME_TONES.light })
+    await renderHome()
+    await shelvesRead()
+    await fireEvent.press(screen.getByRole('link', { name: 'Theme when light: Patina' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Banana' }))
+    expect(useAppPrefs.getState()).toMatchObject({ theme: 'verdigris', lightTheme: 'banana' })
+    expect(screen.getByRole('link', { name: 'Theme when light: Banana' })).toBeTruthy()
+    useAppPrefs.setState(DEFAULT_APP_PREFS)
+    useDeviceTone.setState({ tone: THEME_TONES.dark })
   })
 })

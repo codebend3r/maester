@@ -45,7 +45,6 @@ export const FIXTURE_REQUESTS: RequestsConfig = {
 
 // Sonarr's and Radarr's v3 routes, as the fake answers them.
 const ARR_ROUTES = {
-  rootFolders: '/api/v3/rootfolder',
   qualityProfiles: '/api/v3/qualityprofile',
   movieLookup: '/api/v3/movie/lookup/tmdb',
   seriesLookup: '/api/v3/series/lookup',
@@ -55,8 +54,6 @@ const ARR_ROUTES = {
   queue: '/api/v3/queue/details',
   calendar: '/api/v3/calendar',
 } as const
-
-const LETTERS = [...'#ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 
 // TMDB's `/discover` routes, as the fixture's fetch sees them, under the API's `/3`.
 const TMDB_DISCOVER_ROUTES = { any: '/3/discover/', shows: '/3/discover/tv' } as const
@@ -126,13 +123,6 @@ const arrAnswer = ({ url, init }: ArrAnswerProps): Response => {
   const tmdbId =
     url.searchParams.get(QUERY_KEYS.tmdbId) ??
     (url.searchParams.get(QUERY_KEYS.term) ?? '').replace(TMDB_TERM, '')
-  if (path === ARR_ROUTES.rootFolders) {
-    return json(
-      Object.values(FIXTURE_REQUESTS.folders).flatMap((folder) =>
-        LETTERS.map((letter) => ({ path: `${folder}/${letter}` })),
-      ),
-    )
-  }
   if (path === ARR_ROUTES.qualityProfiles) {
     const { id, name, resolution } = QUALITY_PROFILE
     return json([{ id, name, items: [{ allowed: true, quality: { resolution } }] }])

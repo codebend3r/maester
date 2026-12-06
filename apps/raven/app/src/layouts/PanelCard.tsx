@@ -6,7 +6,7 @@ import { CardPicture, pictureHeightOf } from '@/layouts/Card'
 import { PANEL_COPY } from '@/layouts/copy'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { LINE_RATIO, linesHeightOf } from '@/layouts/textHeights'
-import { CARD_SHAPES, type ShelfCard } from '@/queries/cards'
+import { CARD_CHECKS, CARD_SHAPES, type ShelfCard } from '@/queries/cards'
 import { themedStyles, useTheme } from '@/theme/useTheme'
 import { APP_ICONS } from '@/theme/icons'
 
@@ -111,7 +111,7 @@ export const PanelFace = ({ card, scale, width }: PanelFaceProps) => {
       {card.picture !== null && <PanelWash picture={card.picture} />}
       {/* The check is said in words at the foot, so the poster wears none, as the web's. */}
       <CardPicture
-        card={{ ...card, logo: null, isWatched: false }}
+        card={{ ...card, logo: null, check: null }}
         radius={scale.posterRadius}
         width={scale.poster}
       />
@@ -133,7 +133,7 @@ export const PanelFace = ({ card, scale, width }: PanelFaceProps) => {
             {card.facts}
           </Text>
         )}
-        {card.isWatched && (
+        {card.check === CARD_CHECKS.watched && (
           <View style={[styles.done, { gap: scale.gap / 3 }]}>
             <Icon colour={muted} name={APP_ICONS.check} size={scale.line} />
             <Text style={[styles.facts, lineSize]}>{PANEL_COPY.allWatched}</Text>

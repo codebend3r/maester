@@ -1,10 +1,21 @@
-import { KEYS, THEMES, THEME_TONES, type ThemeId, type ThemeTone, themeOf } from '@raven/core'
+import {
+  KEYS,
+  THEMES,
+  THEME_MODES,
+  THEME_TONES,
+  type ThemeChoice,
+  type ThemeId,
+  type ThemeTone,
+  isMatchingDevice,
+  themeFor,
+  themeOf,
+} from '@raven/core'
 import { Icon, classNames } from '@raven/ui'
+import { THEME_CHOICE_COPY, themePickerLabelOf } from '@raven/ui/headless'
 import { type FocusEvent, type KeyboardEvent, useId, useState } from 'react'
 import { RadioRow } from '@/components/ThemePicker/RadioRow'
 import { THEME_PICKER_COPY } from '@/components/ThemePicker/copy'
 import { useSystemTone } from '@/lib/systemTone'
-import { THEME_MODES, type ThemeChoice, themeFor } from '@/lib/themeChoice'
 import { useMenu } from '@/lib/useMenu'
 import { useTheme } from '@/stores/theme'
 import styles from '@/components/ThemePicker/ThemePicker.module.scss'
@@ -26,7 +37,7 @@ const Preview = ({ theme }: PreviewProps) => (
 
 const MODE_CHOICES = Object.values(THEME_MODES).map((key) => ({
   key,
-  label: THEME_PICKER_COPY.modes[key],
+  label: THEME_CHOICE_COPY.modes[key],
 }))
 
 const SLOTS = [THEME_TONES.light, THEME_TONES.dark] as const
@@ -83,9 +94,9 @@ export const ThemePicker = ({ className }: ThemePickerProps) => {
   const setMode = useTheme((state) => state.setMode)
   const system = useSystemTone()
   const [slot, setSlot] = useState<ThemeTone>(system)
-  const isMatching = choice.mode === THEME_MODES.system
+  const isMatching = isMatchingDevice(choice)
   const picked = themeFor({ choice, tone: slot })
-  const listLabel = isMatching ? THEME_PICKER_COPY.themeFor[slot] : THEME_PICKER_COPY.theme
+  const listLabel = themePickerLabelOf({ choice, tone: slot })
 
   // Tab moves through the popover's controls, where the menu's own Tab would close it.
   const onListKey = (event: KeyboardEvent<HTMLUListElement>) => {
@@ -112,11 +123,11 @@ export const ThemePicker = ({ className }: ThemePickerProps) => {
         ref={trigger}
         type="button"
         className={styles.trigger}
-        aria-label={THEME_PICKER_COPY.theme}
+        aria-label={THEME_CHOICE_COPY.theme}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls={id}
-        title={THEME_PICKER_COPY.theme}
+        title={THEME_CHOICE_COPY.theme}
         onClick={toggle}
       >
         <span className={styles.swatch} />
@@ -125,19 +136,19 @@ export const ThemePicker = ({ className }: ThemePickerProps) => {
         <section className={styles.popover} aria-labelledby={`${id}-heading`}>
           <header className={styles.head}>
             <h2 id={`${id}-heading`} className={styles.heading}>
-              {THEME_PICKER_COPY.theme}
+              {THEME_CHOICE_COPY.theme}
             </h2>
             <p className={styles.saved}>{THEME_PICKER_COPY.saved}</p>
           </header>
           <RadioRow
-            label={THEME_PICKER_COPY.mode}
+            label={THEME_CHOICE_COPY.mode}
             choices={MODE_CHOICES}
-            selected={choice.mode}
+            selected={choice.themeMode}
             onSelect={setMode}
             onEscape={closeToTrigger}
             classes={MODE_CLASSES}
           />
-          <p className={styles.modeNote}>{THEME_PICKER_COPY.modeNotes[choice.mode]}</p>
+          <p className={styles.modeNote}>{THEME_CHOICE_COPY.modeNotes[choice.themeMode]}</p>
           {isMatching && (
             <RadioRow
               label={THEME_PICKER_COPY.slots}

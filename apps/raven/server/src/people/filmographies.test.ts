@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { SYSTEM_CLOCK } from '@/clock'
 import { TmdbError } from '@/metadata/tmdbClient'
 import { BLANK_ITEM, type FetchedPerson } from '@/metadata/tmdbShapes'
 import {
@@ -106,6 +107,7 @@ describe("a person's filmography from TMDB", () => {
       tmdb.client,
       people(),
       repositories(database.get()).metadata,
+      SYSTEM_CLOCK,
     )
     // What a page would say of the filmography.
     const stateOf = (personId: number) =>

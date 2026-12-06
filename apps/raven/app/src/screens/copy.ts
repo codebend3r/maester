@@ -19,6 +19,12 @@ export const HOME_COPY = {
     'Nothing to show yet. The newest videos of the libraries the owner pins show here, and whatever you start watching waits at the top.',
 } as const
 
+// A person's page's own words; the rest are core's `PERSON_COPY`, the web's.
+export const PERSON_SCREEN_COPY = {
+  opening: 'Opening the page',
+  missing: 'This person is not on the server.',
+} as const
+
 type ResumeFromProps = { at: string }
 
 export const ITEM_COPY = {

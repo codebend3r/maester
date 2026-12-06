@@ -57,7 +57,7 @@ const titleCard = ({ item, arts, api, headersFor }: TitleCardProps): ShelfCard =
     progress: 0,
     subject: { kind: CARD_SUBJECTS.item, itemId: item.id },
     // The favourites list carries no count of what is watched, so no check here.
-    isWatched: false,
+    check: null,
     target: itemTarget(item.id),
   }
   if (art !== null && art.backdrop !== null) {

@@ -1,4 +1,4 @@
-import { MEMBER_STATUSES } from '@raven/core'
+import { isApprovedOwner } from '@raven/core'
 import { useQuery } from '@tanstack/react-query'
 
 import { useAccountSession } from '@/account/session'
@@ -12,6 +12,5 @@ import type { AppQueries } from '@/queries/useAppQueries'
 export const useOwnerId = ({ queries }: AppQueries): string | null => {
   const userId = useAccountSession((state) => state.session?.userId ?? null)
   const { data: account } = useQuery(queries.accountQuery(userId))
-  const isOwner = !!account?.isOwner && account.status === MEMBER_STATUSES.approved
-  return isOwner ? account.id : null
+  return isApprovedOwner(account) ? (account?.id ?? null) : null
 }

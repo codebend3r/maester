@@ -2,7 +2,7 @@
 
 Which features each raven app's end to end suite exercises, so the gaps show at a glance. A row is a feature some suite tests; a column is an app. It covers raven's video apps only: Wren, raven's music app, has a table of its own, [Wren's end to end coverage](../../wren/docs/e2e-coverage.md), and sparrow has none. It lists what the suites run, not what unit tests cover.
 
-Read on 2026-11-28 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
+Read on 2026-11-28 from the suites themselves, and Vega's on 2026-12-06. A new end to end test, or a new app, changes this table: update it in the same change.
 
 | Mark | Meaning |
 | :-: | --- |
@@ -23,85 +23,86 @@ Read on 2026-11-28 from the suites themselves. A new end to end test, or a new a
 | Android phone | `apps/raven/app/e2e`, the flows tagged `touch` | Maestro on an Android phone emulator | 🎬 E2E Raven Android phone |
 | Android TV | `apps/raven/app/e2e`, the flows not tagged `touch` | Maestro on an Android TV emulator, with the remote's keys | 🎬 E2E Raven Android TV |
 | Apple TV | `apps/raven/app/tvos-e2e` | XCUITest pressing the Siri Remote | 🎬 E2E Raven Apple TV |
+| Vega | `apps/raven/vega/device/e2e` | Appium's Vega driver on the Vega Virtual Device, with the remote's keys, against `@raven/server`'s fixture | None: run by hand (`bun run e2e`), since CI has no Vega SDK |
 
 ## Coverage
 
-| Feature | Web | Raven macOS | Raven Windows | iPhone | iPad | Android phone | Android TV | Apple TV |
-| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| **Signing in** | | | | | | | | |
-| Sign in with an account | ❌ | ⚠️ 1 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Stay signed in across a relaunch | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Open straight onto the server with no account | ❌ | ➖ | ➖ | ✅ | ❌ | ❌ | ✅ | ✅ |
-| Sign in a TV: the camera reads its QR code, or the code is typed without it | ❌ | ⚠️ 13 | ⚠️ 13 | ⚠️ 12 | ⚠️ 12 | ✅ | ➖ | ➖ |
-| **Home** | | | | | | | | |
-| Home shows a shelf for each library | ✅ | ⚠️ 2 | ❌ | ✅ | ❌ | ❌ | ✅ | ⚠️ 3 |
-| Hero steps to the next title and opens it | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Hero's Play plays its title | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
-| A title played part way appears under Continue watching | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| Binge list: add a show, play from its card, take it off | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
-| Side menu lists the app pages | ❌ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| Back returns the focus to the card a page was opened from | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ |
-| **Browsing** | | | | | | | | |
-| A library opens on its grid | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ |
-| A library sorts by its own fields | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ⚠️ 4 | ❌ |
-| Libraries page lists every library | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
-| A film's page opens with Play | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ |
-| Show to season to episode | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ |
-| Mark watched and take the mark off | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ |
-| Favourite a title and remove it | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Search every library | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| Search that finds nothing says so | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| Search one library from its own box | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| Coming soon: held titles and requesting one | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Settings tabs, and a preference kept across a reload | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| An address that leads nowhere offers the way home | ✅ | ❌ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| **Video playback** | | | | | | | | |
-| Play a film | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ |
-| Pause and play | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ | ⚠️ 5 |
-| Skip back and forward ten seconds | ✅ | ✅ | ❌ | ⚠️ 6 | ❌ | ❌ | ⚠️ 7 | ⚠️ 5 |
-| Back to the start | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 5 |
-| Resume from where it stopped | ✅ | ⚠️ 8 | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| Next video | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Previous video | ✅ | ✅ | ❌ | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 |
-| Skip intro | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Subtitles on and off | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Switch subtitle track | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Switch audio track | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| A track pick is remembered for the next play | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Switch quality | ✅ | ⚠️ 10 | ⚠️ 10 | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Queue menu lists the session and plays a pick | ✅ | ✅ | ❌ | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 |
-| Autoplay rolls on to the next video at the end | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Autoplay off holds at the end | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Shuffle on and off inside the player | ✅ | ✅ | ❌ | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 |
-| Video info overlay | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Player keyboard shortcuts | ⚠️ 11 | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| Leaving the player returns to the page it was opened from | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ |
-| **Music** | | | | | | | | |
-| Play a track from its album | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Pause or stop the music | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| The equalizer marks the playing track's playlist row and the mini-player | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| `/design` shows the equalizer at its three sizes | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| A music library opens on its albums | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
-| Clear the queue from Up next | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Downloads and offline** | | | | | | | | |
-| Download a video | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ |
-| Download a whole season, with the count of what is left | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ |
-| Pause and resume a download | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ |
-| Delete a download | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ |
-| A download survives a reload or relaunch | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ |
-| Play a download with no server or network | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ |
-| A position saved offline reaches the server later | ➖ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ |
-| A watched download deletes itself | ➖ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ |
-| A `raven://download` link from outside starts a download | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| **Desktop shell** | | | | | | | | |
-| Plays through the built-in player when mpv is off | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| mpv stays responsive, refuses forged commands, quits cleanly | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| Security baseline: CSP, bridge, Host check, file grants | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| Release check against GitHub | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| Logs hold the launch marks and never a secret | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| Help menu copies diagnostics | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| Sound output choice kept across a relaunch | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ |
-| Launch time and idle memory budgets | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Feature | Web | Raven macOS | Raven Windows | iPhone | iPad | Android phone | Android TV | Apple TV | Vega |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| **Signing in** | | | | | | | | | |
+| Sign in with an account | ❌ | ⚠️ 1 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Stay signed in across a relaunch | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Open straight onto the server with no account | ❌ | ➖ | ➖ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ |
+| Sign in a TV: the camera reads its QR code, or the code is typed without it | ❌ | ⚠️ 13 | ⚠️ 13 | ⚠️ 12 | ⚠️ 12 | ✅ | ➖ | ➖ | ➖ |
+| **Home** | | | | | | | | | |
+| Home shows a shelf for each library | ✅ | ⚠️ 2 | ❌ | ✅ | ❌ | ❌ | ✅ | ⚠️ 3 | ✅ |
+| Hero steps to the next title and opens it | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Hero's Play plays its title | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| A title played part way appears under Continue watching | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ |
+| Binge list: add a show, play from its card, take it off | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| Side menu lists the app pages | ❌ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Back returns the focus to the card a page was opened from | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ | ❌ |
+| **Browsing** | | | | | | | | | |
+| A library opens on its grid | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| A library sorts by its own fields | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ⚠️ 4 | ❌ | ❌ |
+| Libraries page lists every library | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| A film's page opens with Play | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ |
+| Show to season to episode | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ |
+| Mark watched and take the mark off | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ |
+| Favourite a title and remove it | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Search every library | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Search that finds nothing says so | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Search one library from its own box | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Requests: held titles and requesting one | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Settings tabs, and a preference kept across a reload | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| An address that leads nowhere offers the way home | ✅ | ❌ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| **Video playback** | | | | | | | | | |
+| Play a film | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | ⚠️ 14 |
+| Pause and play | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ | ⚠️ 5 | ❌ |
+| Skip back and forward ten seconds | ✅ | ✅ | ❌ | ⚠️ 6 | ❌ | ❌ | ⚠️ 7 | ⚠️ 5 | ❌ |
+| Back to the start | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 5 | ❌ |
+| Resume from where it stopped | ✅ | ⚠️ 8 | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ |
+| Next video | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Previous video | ✅ | ✅ | ❌ | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ❌ |
+| Skip intro | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Subtitles on and off | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Switch subtitle track | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Switch audio track | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| A track pick is remembered for the next play | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Switch quality | ✅ | ⚠️ 10 | ⚠️ 10 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Queue menu lists the session and plays a pick | ✅ | ✅ | ❌ | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ❌ |
+| Autoplay rolls on to the next video at the end | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Autoplay off holds at the end | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Shuffle on and off inside the player | ✅ | ✅ | ❌ | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ⚠️ 9 | ❌ |
+| Video info overlay | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Player keyboard shortcuts | ⚠️ 11 | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Leaving the player returns to the page it was opened from | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ |
+| **Music** | | | | | | | | | |
+| Play a track from its album | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Pause or stop the music | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| The equalizer marks the playing track's playlist row and the mini-player | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `/design` shows the equalizer at its three sizes | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| A music library opens on its albums | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| Clear the queue from Up next | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Downloads and offline** | | | | | | | | | |
+| Download a video | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ |
+| Download a whole season, with the count of what is left | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ |
+| Pause and resume a download | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ |
+| Delete a download | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ |
+| A download survives a reload or relaunch | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ |
+| Play a download with no server or network | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ |
+| A position saved offline reaches the server later | ➖ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ |
+| A watched download deletes itself | ➖ | ✅ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ |
+| A `raven://download` link from outside starts a download | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| **Desktop shell** | | | | | | | | | |
+| Plays through the built-in player when mpv is off | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| mpv stays responsive, refuses forged commands, quits cleanly | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Security baseline: CSP, bridge, Host check, file grants | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Release check against GitHub | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Logs hold the launch marks and never a secret | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Help menu copies diagnostics | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Sound output choice kept across a relaunch | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
+| Launch time and idle memory budgets | ➖ | ✅ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
 
 ## Notes
 
@@ -118,6 +119,7 @@ Read on 2026-11-28 from the suites themselves. A new end to end test, or a new a
 11. The web suite presses only `k` for play and pause and `End` to reach a video's end. Raven macOS also presses the number keys, `?`, `i`, Escape and the arrows.
 12. A simulator has no camera, so `scanTvCode.yaml` checks the camera opens once allowed and the typed code is offered once refused; it reads a QR code only on the Android phone emulator, from its virtual scene's wall.
 13. The security spec checks the page is granted the camera and refused the microphone; nothing scans a code there.
+14. Vega plays High Water, an episode of the fixture's series, not a film: the Vega Virtual Device does not decode the AC-3 the fixture's film carries (`apps/raven/vega/CLAUDE.md`, "Playback"). It checks the server saved a spot, not the player's controls.
 
 ## The widest gaps
 
@@ -125,5 +127,5 @@ Read on 2026-11-28 from the suites themselves. A new end to end test, or a new a
 - **Sign-in is tested in one place,** Raven macOS, and against a fake Auth. Sign-up, password reset and the pending page are tested nowhere.
 - **The player's controls beyond play, pause and skip are web and macOS only.** No device suite touches subtitles, audio tracks, skip intro, next or autoplay.
 - **Downloads are untested on every phone and tablet,** though the iPhone, iPad and Android phone apps all download.
-- **Raven macOS tests the shell, not the pages.** Search, libraries, favourites, settings, Coming soon and the series pages are never driven inside its window.
+- **Raven macOS tests the shell, not the pages.** Search, libraries, favourites, settings, Requests and the series pages are never driven inside its window.
 - **Music is thin:** the web plays one track and clears the queue, and Raven macOS and the device app play none. No suite here presses Next on a track, makes a playlist or downloads an album; Wren's suites do, in [its own table](../../wren/docs/e2e-coverage.md).

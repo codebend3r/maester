@@ -124,7 +124,7 @@ describe('AppRoutes for Coming soon', () => {
       route: comingSoonShelfPath(UPCOMING_SHELVES.documentaries),
     })
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Upcoming documentaries' }),
+      await screen.findByRole('heading', { level: 1, name: 'New and upcoming documentaries' }),
     ).toBeInTheDocument()
     expect(getUpcomingShelf).toHaveBeenCalledWith({
       shelf: UPCOMING_SHELVES.documentaries,

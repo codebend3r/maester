@@ -129,7 +129,7 @@ describe("Home's shelves", () => {
       picture: { uri: `${NAS.origin}/api/pictures/items/40/backdrop/b40`, headers: COOKIE },
       progress: 0.25,
       subject: { kind: CARD_SUBJECTS.video, mediaId: 20 },
-      isWatched: false,
+      check: null,
       target: { kind: ROUTE_TARGETS.item, itemId: 40, libraryId: FILMS.id, fileId: null },
       logo: null,
       episode: null,
@@ -153,7 +153,7 @@ describe("Home's shelves", () => {
       picture: { uri: `${NAS.origin}/api/pictures/items/41/poster/p41`, headers: COOKIE },
       progress: 0,
       subject: { kind: CARD_SUBJECTS.video, mediaId: 21 },
-      isWatched: false,
+      check: null,
       target: { kind: ROUTE_TARGETS.item, itemId: 41, libraryId: FILMS.id, fileId: null },
     })
     expect(series?.cards[0] ?? null).toEqual({
@@ -164,7 +164,7 @@ describe("Home's shelves", () => {
       picture: { uri: `${NAS.origin}/api/pictures/items/4/poster/p4`, headers: COOKIE },
       progress: 0,
       subject: { kind: CARD_SUBJECTS.item, itemId: 4 },
-      isWatched: false,
+      check: null,
       target: { kind: ROUTE_TARGETS.item, itemId: 4, libraryId: null, fileId: null },
     })
   })

@@ -15,7 +15,7 @@ const LIBRARY_PATHS = {
   [ITEM_TYPES.show]: showPath,
 } as const satisfies Record<MatchItemType, (itemId: number) => AppPath>
 
-// Where a request opens: the title in its library once one holds it, else its Coming soon page.
+// Where a request opens: the title in its library once one holds it, else its own Requests page.
 export const requestPathOf = (request: TitleRequest): AppPath =>
   isLibraryRequest(request)
     ? LIBRARY_PATHS[request.type](request.libraryItemId)

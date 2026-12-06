@@ -7,6 +7,7 @@ import {
   MAX_HEIGHTS,
   REQUEST_STATUSES,
   THEMES,
+  THEME_MODES,
   type TitleRequests,
   themeOf,
 } from '@raven/core'
@@ -209,6 +210,26 @@ describe('Settings on a phone or tablet', () => {
     ])
     expect(useAppPrefs.getState().theme).toBe(LIGHT_THEME.id)
     expect(screen.getByRole('button', { name: `Theme: ${LIGHT_THEME.name}` })).toBeTruthy()
+  })
+
+  it('matches the device: a theme for when it is light and one for when it is dark', async () => {
+    const asked = answerSheet('Match device')
+    await renderScreen({ ui: <Settings /> })
+    await openTab('This app')
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'How Raven picks its theme: One theme' }),
+    )
+    expect(asked).toEqual([
+      { title: 'How Raven picks its theme', options: ['Match device', 'One theme', 'Cancel'] },
+    ])
+    expect(useAppPrefs.getState().themeMode).toBe(THEME_MODES.system)
+    expect(screen.queryByRole('button', { name: /^Theme: /u })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Theme when dark: Verdigris' })).toBeTruthy()
+
+    answerSheet('Banana')
+    await fireEvent.press(screen.getByRole('button', { name: 'Theme when light: Patina' }))
+    expect(useAppPrefs.getState()).toMatchObject({ lightTheme: 'banana', darkTheme: 'verdigris' })
+    expect(screen.getByRole('button', { name: 'Theme when light: Banana' })).toBeTruthy()
   })
 
   it('wears a theme the moment it is picked: Home and Settings repaint, the logo with them', async () => {

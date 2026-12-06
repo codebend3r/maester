@@ -1,4 +1,4 @@
-import { type FilmographyEntry } from '@raven/core'
+import { type FilmographyEntry, isOnlySelf } from '@raven/core'
 import {
   entriesOn,
   hasSelfCredits,
@@ -38,23 +38,6 @@ const emptyMessage = ({ rows, query, name }: EmptyMessageProps): string | null =
   if (query) return PERSON_COPY.noMatch(query)
   return PERSON_COPY.noTitles(name)
 }
-
-/**
- * Whether every credit is an appearance as themselves. Hiding those would
- * leave nothing, so then they show from the start and the toggle goes.
- */
-const isOnlySelf = (entries: readonly FilmographyEntry[]): boolean =>
-  tabCounts({ entries, isSelfShown: false }).all === 0
-
-/**
- * How many titles raven holds of those the table lists as it opens, on All
- * with appearances as themselves hidden, so the count over their name
- * matches the On raven marks under it.
- */
-export const heldOnOpening = (entries: readonly FilmographyEntry[]): number =>
-  entriesOn({ entries, tab: FILMOGRAPHY_TAB_NAMES.all, isSelfShown: isOnlySelf(entries) }).filter(
-    (entry) => entry.item != null,
-  ).length
 
 type FilmographySkeletonProps = { name: string }
 

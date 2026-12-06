@@ -1,11 +1,15 @@
 import {
+  REQUESTS_COPY,
   REQUEST_STATES,
   type RequestState,
   type TitleRequestAsk,
   type TitleRequests,
   type UpcomingDetails,
+  accountNamesOf,
   isTitleRequestAsk,
+  requestControlOf,
   requestKeyOf,
+  routeState,
   withMadeRequest,
 } from '@raven/core'
 import { KeyedView, type ViewOf, type ViewsOf, queryKeys } from '@raven/ui/headless'
@@ -14,16 +18,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useAccountSession } from '@/account/session'
 import { useOwnerId } from '@/account/useOwnerId'
-import { ItemLayout, ItemNotice, Loading } from '@/layouts'
+import { ItemLayout, ItemNotice } from '@/layouts'
 import { ITEM_ACTIONS, type ItemAction, type ItemNoticeProps } from '@/layouts/itemKit'
-import type { LoadingProps } from '@/layouts/loadingKit'
 import type { Pictures } from '@/queries/cards'
-import { COMING_SOON_COPY } from '@/queries/comingSoonCopy'
-import { requestControlOf } from '@/queries/requestControl'
-import { accountNamesOf, upcomingPageOf } from '@/queries/upcomingCards'
+import { upcomingPageOf } from '@/queries/upcomingCards'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 import { usePictures } from '@/queries/usePictures'
 import { APP_ROUTE_PARAMS, type RouteTarget, hrefOf } from '@/routes'
+import { type RouteViewProps, routeViewOf, routeViewsOf } from '@/screens/routeView'
 import { APP_ICONS } from '@/theme/icons'
 
 const REQUEST_KEY = 'request'
@@ -37,8 +39,8 @@ const openAction = ({ isAsking, onRequest }: RequestActionOfProps): ItemAction =
   kind: ITEM_ACTIONS.play,
   key: REQUEST_KEY,
   icon: APP_ICONS.download,
-  label: isAsking ? COMING_SOON_COPY.request.requesting : COMING_SOON_COPY.request.request,
-  text: isAsking ? COMING_SOON_COPY.request.requesting : COMING_SOON_COPY.request.request,
+  label: isAsking ? REQUESTS_COPY.request.requesting : REQUESTS_COPY.request.request,
+  text: isAsking ? REQUESTS_COPY.request.requesting : REQUESTS_COPY.request.request,
   onPress: isAsking ? nothing : onRequest,
   isBusy: isAsking,
 })
@@ -50,7 +52,7 @@ type GreyedActionProps = { isRequested: boolean }
  * is never asked for again; else as it was, with the line under it saying why it cannot ask now.
  */
 const greyedAction = ({ isRequested }: GreyedActionProps): ItemAction => {
-  const words = isRequested ? COMING_SOON_COPY.request.requested : COMING_SOON_COPY.request.request
+  const words = isRequested ? REQUESTS_COPY.request.requested : REQUESTS_COPY.request.request
   return {
     kind: ITEM_ACTIONS.toggle,
     key: REQUEST_KEY,
@@ -127,20 +129,7 @@ const UpcomingTitle = ({ session, ask, details, pictures, onBack }: UpcomingTitl
   )
 }
 
-// What the page shows: the loading mark while it is read, a word in place of the title, or the title.
-const TITLE_VIEW_KEYS = { loading: 'loading', notice: 'notice', title: 'title' } as const
-
-type TitleViewProps = {
-  [TITLE_VIEW_KEYS.loading]: LoadingProps
-  [TITLE_VIEW_KEYS.notice]: ItemNoticeProps
-  [TITLE_VIEW_KEYS.title]: UpcomingTitleProps
-}
-
-const TITLE_VIEWS = {
-  [TITLE_VIEW_KEYS.loading]: Loading,
-  [TITLE_VIEW_KEYS.notice]: ItemNotice,
-  [TITLE_VIEW_KEYS.title]: UpcomingTitle,
-} as const satisfies ViewsOf<TitleViewProps>
+const TITLE_VIEWS = routeViewsOf(UpcomingTitle)
 
 type ServerTitleProps = { session: AppQueries; ask: TitleRequestAsk; onBack: () => void }
 
@@ -149,22 +138,26 @@ const ServerTitle = ({ session, ask, onBack }: ServerTitleProps) => {
   const { server, api, queries } = session
   const pictures = usePictures({ server, api })
   const details = useQuery(queries.upcomingDetailsQuery(ask))
-  const view = ((): ViewOf<TitleViewProps> => {
-    if (details.data !== undefined && pictures !== null) {
-      return {
-        key: TITLE_VIEW_KEYS.title,
-        props: { session, ask, details: details.data, pictures, onBack },
-      }
-    }
-    if (details.error !== null) {
-      return { key: TITLE_VIEW_KEYS.notice, props: { notice: details.error.message, onBack } }
-    }
-    return { key: TITLE_VIEW_KEYS.loading, props: { label: COMING_SOON_COPY.loading, onBack } }
-  })()
-  return <KeyedView<TitleViewProps> view={view} views={TITLE_VIEWS} />
+  const view = routeViewOf({
+    page: routeState({ id: requestKeyOf(ask), query: details }),
+    pictures,
+    copy: { missing: REQUESTS_COPY.notFound, opening: REQUESTS_COPY.loading },
+    onBack,
+    ready: ({ data, pictures: shown }) => ({
+      session,
+      ask,
+      details: data,
+      pictures: shown,
+      onBack,
+    }),
+  })
+  return <KeyedView<RouteViewProps<UpcomingTitleProps>> view={view} views={TITLE_VIEWS} />
 }
 
-type RouteViewProps = {
+// What the address names: a title, or nothing that reads as one.
+const TITLE_VIEW_KEYS = { notice: 'notice', title: 'title' } as const
+
+type TitleRouteViewProps = {
   [TITLE_VIEW_KEYS.notice]: ItemNoticeProps
   [TITLE_VIEW_KEYS.title]: ServerTitleProps
 }
@@ -172,7 +165,7 @@ type RouteViewProps = {
 const ROUTE_VIEWS = {
   [TITLE_VIEW_KEYS.notice]: ItemNotice,
   [TITLE_VIEW_KEYS.title]: ServerTitle,
-} as const satisfies ViewsOf<RouteViewProps>
+} as const satisfies ViewsOf<TitleRouteViewProps>
 
 type TitleRouteProps = { session: AppQueries }
 
@@ -182,11 +175,11 @@ const TitleRoute = ({ session }: TitleRouteProps) => {
   const params = useLocalSearchParams()
   const named = { type: params[APP_ROUTE_PARAMS.type], tmdbId: params[APP_ROUTE_PARAMS.tmdbId] }
   const onBack = () => router.back()
-  const view: ViewOf<RouteViewProps> = isTitleRequestAsk(named)
+  const view: ViewOf<TitleRouteViewProps> = isTitleRequestAsk(named)
     ? { key: TITLE_VIEW_KEYS.title, props: { session, ask: named, onBack } }
-    : { key: TITLE_VIEW_KEYS.notice, props: { notice: COMING_SOON_COPY.notFound, onBack } }
+    : { key: TITLE_VIEW_KEYS.notice, props: { notice: REQUESTS_COPY.notFound, onBack } }
   return (
-    <KeyedView<RouteViewProps>
+    <KeyedView<TitleRouteViewProps>
       key={`${session.server.id}:${isTitleRequestAsk(named) ? requestKeyOf(named) : ''}`}
       view={view}
       views={ROUTE_VIEWS}

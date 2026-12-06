@@ -15,7 +15,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { Stack } from 'expo-router'
 import { hideAsync, preventAutoHideAsync } from 'expo-splash-screen'
 import { type ComponentType, Fragment, useEffect, useMemo } from 'react'
-import { Appearance, StatusBar, StyleSheet, View } from 'react-native'
+import { StatusBar, StyleSheet, View } from 'react-native'
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAccountSession } from '@/account/session'
@@ -41,8 +41,8 @@ import { configureLibraryViews } from '@/stores/libraryViews'
 import { configureSideMenu } from '@/stores/sideMenu'
 import { followReduceMotion } from '@/stores/reduceMotion'
 import { returnScreen } from '@/stores/screenFocus'
-import type { AppTheme } from '@/theme/appTheme'
-import { followTheme, useTheme } from '@/theme/useTheme'
+import { followDeviceTone, followSystemLook } from '@/theme/systemLook'
+import { useTheme } from '@/theme/useTheme'
 import { ContinueShelf } from '@/topShelf/ContinueShelf'
 import { SIGNED_OUT_SHELF } from '@/topShelf/topShelf'
 
@@ -104,12 +104,6 @@ const ServerEvents = ({ session }: ServerEventsProps) => {
   session.useServerEvents()
   return null
 }
-
-/**
- * Has the system draw what it draws for raven (alerts, action sheets, keyboards, the TV's own
- * focused fields) light or dark as the theme's ground is.
- */
-const wearSystemLook = ({ tone }: AppTheme) => Appearance.setColorScheme(tone)
 
 type DeviceNavProps = { session: AppQueries }
 
@@ -199,6 +193,7 @@ const AppRoutes = () => {
               <Stack.Screen name={APP_SCREENS.continueWatching} />
               <Stack.Screen name={APP_SCREENS.comingSoon} />
               <Stack.Screen name={APP_SCREENS.comingSoonTitle} />
+              <Stack.Screen name={APP_SCREENS.person} />
               <Stack.Screen name={APP_SCREENS.libraries} />
               <Stack.Screen name={APP_SCREENS.settings} />
               <Stack.Screen name={APP_SCREENS.downloads} />
@@ -237,7 +232,8 @@ export const AppRoot = () => {
   useEffect(forgetAccount, [])
   useEffect(() => clearOnServerSwitch({ client: queryClient, store: useActiveServer }), [])
   useEffect(() => followReduceMotion(), [])
-  useEffect(() => (isLoaded ? followTheme({ apply: wearSystemLook }) : undefined), [isLoaded])
+  useEffect(() => followDeviceTone(), [])
+  useEffect(() => (isLoaded ? followSystemLook() : undefined), [isLoaded])
   useEffect(
     () =>
       isLoaded

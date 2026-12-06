@@ -1,4 +1,5 @@
 import {
+  REQUESTS_COPY,
   REQUESTS_STATES,
   type RequestsState,
   type TitleRequest,
@@ -14,8 +15,6 @@ import { Link } from 'react-router-dom'
 import { Bone, Loading } from '@/components/Skeleton/Skeleton'
 import { requestsQuery } from '@/lib/queries'
 import { comingSoonTitlePath } from '@/lib/appPaths'
-import { COMING_SOON_COPY } from '@/pages/ComingSoonPage/copy'
-import { REQUEST_COPY } from '@/pages/ComingSoonPage/requestCopy'
 import { RequestStatusPill } from '@/pages/ComingSoonPage/RequestStatusPill'
 import tableStyles from '@/pages/ComingSoonPage/RequestsTable.module.scss'
 import { SETTINGS_COPY } from '@/pages/SettingsPage/copy'
@@ -64,7 +63,7 @@ const RequestRow = ({ request }: RequestRowProps) => (
     <th scope="row" className={styles.title}>
       <Link to={comingSoonTitlePath(request)}>{request.title}</Link>
     </th>
-    <td className={styles.kind}>{COMING_SOON_COPY.kinds[request.type]}</td>
+    <td className={styles.kind}>{REQUESTS_COPY.kinds[request.type]}</td>
     <td className={styles.when}>
       <time dateTime={request.requestedAt}>
         {requestedOn.format(new Date(request.requestedAt))}
@@ -122,7 +121,7 @@ export const RequestsTab = () => {
         </h2>
         <p className={settingsStyles.help}>{SETTINGS_COPY.requests.help}</p>
         {query.data && (
-          <p className={settingsStyles.hint}>{REQUEST_COPY.left(query.data.budget)}</p>
+          <p className={settingsStyles.hint}>{REQUESTS_COPY.request.left(query.data.budget)}</p>
         )}
       </header>
       <View query={query} mine={mine} />

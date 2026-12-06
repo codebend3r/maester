@@ -14,8 +14,7 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import { api } from '@/lib/api'
 import { POSTER_SIZES } from '@/lib/posters'
 import { initialsOf } from '@raven/core'
-import { lifeLine } from '@/pages/PersonPage/PersonHeader'
-import { PersonPage, groupCredits } from '@/pages/PersonPage/PersonPage'
+import { PersonPage } from '@/pages/PersonPage/PersonPage'
 import { itemSummary } from '@/test/fixtures'
 import { held } from '@/test/held'
 import { pollFast } from '@/test/polls'
@@ -164,60 +163,11 @@ const header = (): HTMLElement => {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-describe('groupCredits', () => {
-  it('groups by job, keeping an item once per group', () => {
-    const groups = groupCredits([
-      { item: MATRIX, job: 'cast', role: 'Neo' },
-      { item: MATRIX, job: 'producer', role: 'Producer' },
-      { item: SHOW, job: 'guest', role: 'Himself' },
-      { item: SHOW, job: 'cast', role: 'Himself' },
-    ])
-    expect(groups.map((group) => [group.title, group.credits.length])).toEqual([
-      ['Acting', 2],
-      ['Producing', 1],
-    ])
-  })
-})
-
 describe('initialsOf', () => {
   it('takes the first letter of the first two words', () => {
     expect(initialsOf('Rebecca Ferguson')).toBe('RF')
     expect(initialsOf('guillermo  del Toro')).toBe('GD')
     expect(initialsOf('Zendaya')).toBe('Z')
-  })
-})
-
-describe('lifeLine', () => {
-  const today = '2026-10-17'
-
-  it('leaves out what TMDB does not say', () => {
-    expect(lifeLine({ profile: null, today })).toBeNull()
-    expect(lifeLine({ profile: profile(), today })).toBeNull()
-    expect(lifeLine({ profile: profile({ birthday: '1964' }), today })).toBeNull()
-    expect(lifeLine({ profile: profile({ birthday: '1964-09-02' }), today })).toBe(
-      'Born September 2, 1964 · 62 years old',
-    )
-  })
-
-  it('counts one year as one, and no age from a birthday after today', () => {
-    expect(lifeLine({ profile: profile({ birthday: '2025-01-01' }), today })).toBe(
-      'Born January 1, 2025 · 1 year old',
-    )
-    expect(lifeLine({ profile: profile({ birthday: '2027-01-01' }), today })).toBe(
-      'Born January 1, 2027',
-    )
-  })
-
-  it('says when they died, and leaves the day out when it cannot be read', () => {
-    expect(
-      lifeLine({ profile: profile({ birthday: '1930-08-25', deathday: '2020-10-31' }), today }),
-    ).toBe('Born August 25, 1930 · Died October 31, 2020, aged 90')
-    expect(
-      lifeLine({ profile: profile({ birthday: '1930-08-25', deathday: '1920-01-01' }), today }),
-    ).toBe('Born August 25, 1930 · Died January 1, 1920')
-    expect(
-      lifeLine({ profile: profile({ birthday: '1930-08-25', deathday: 'soon' }), today }),
-    ).toBe('Born August 25, 1930')
   })
 })
 

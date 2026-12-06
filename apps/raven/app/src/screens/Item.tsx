@@ -2,8 +2,6 @@ import {
   ITEM_TYPES,
   type ItemDetails,
   type MediaItem,
-  ROUTE_STATES,
-  type RouteQuery,
   SHOW_SESSION,
   shuffleSessionOf,
   episodeCode,
@@ -25,16 +23,14 @@ import type { ComponentType } from 'react'
 import { seasonTargetOf, showTargetOf, videoTargetOf } from '@/downloads/downloadTargets'
 import { useDownloadButton } from '@/downloads/useDownloadButton'
 import { DEVICE_PLATFORM } from '@/platform/devicePlatform'
-import type { Pictures } from '@/queries/cards'
 import { playablePage, seasonPage, showPage } from '@/queries/itemPage'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 import { useItemMarks, useVideoMarks } from '@/queries/useMarks'
 import { usePictures } from '@/queries/usePictures'
 import { useDownloadLibrary } from '@/queries/useDownloadLibrary'
 import { useVideoLinks } from '@/queries/useVideoLinks'
-import { ItemLayout, ItemNotice, Loading } from '@/layouts'
+import { ItemLayout, ItemNotice } from '@/layouts'
 import type { ItemNoticeProps } from '@/layouts/itemKit'
-import type { LoadingProps } from '@/layouts/loadingKit'
 import { APP_ROUTE_PARAMS, ROUTE_TARGETS, type RouteTarget, hrefOf } from '@/routes'
 import {
   downloadOf,
@@ -51,6 +47,7 @@ import {
   watchedOf,
 } from '@/screens/itemActions'
 import { ITEM_COPY } from '@/screens/copy'
+import { type RouteViewProps, routeViewOf, routeViewsOf } from '@/screens/routeView'
 
 type PlayableItemProps = {
   kind: typeof ITEM_TYPES.movie | typeof ITEM_TYPES.episode
@@ -381,87 +378,28 @@ type ReadyItemProps = ItemOfProps
 // A page once its item and pictures are known, drawn afresh for each item.
 const ReadyItem = (props: ReadyItemProps) => <ItemOf key={props.details.id} {...props} />
 
-const SERVER_ITEM_VIEW_KEYS = { notice: 'notice', loading: 'loading', ready: 'ready' } as const
-
-type ServerItemViewProps = {
-  [SERVER_ITEM_VIEW_KEYS.notice]: ItemNoticeProps
-  [SERVER_ITEM_VIEW_KEYS.loading]: LoadingProps
-  [SERVER_ITEM_VIEW_KEYS.ready]: ItemOfProps
-}
-
-const SERVER_ITEM_VIEWS = {
-  [SERVER_ITEM_VIEW_KEYS.notice]: ItemNotice,
-  [SERVER_ITEM_VIEW_KEYS.loading]: Loading,
-  [SERVER_ITEM_VIEW_KEYS.ready]: ReadyItem,
-} as const satisfies ViewsOf<ServerItemViewProps>
-
-type ServerItemViewOfProps = Omit<ServerItemProps, 'id'> & {
-  page: RouteQuery<ItemDetails>
-  pictures: Pick<Pictures, 'headersFor'> | null
-  onOpen: (target: RouteTarget) => void
-  onBack: () => void
-}
-
-type NoticeViewProps = ItemNoticeProps
-
-const noticeView = ({ notice, onBack }: NoticeViewProps): ViewOf<ServerItemViewProps> => ({
-  key: SERVER_ITEM_VIEW_KEYS.notice,
-  props: { notice, onBack },
-})
-
-type LoadingViewProps = LoadingProps
-
-const loadingView = ({ label, onBack }: LoadingViewProps): ViewOf<ServerItemViewProps> => ({
-  key: SERVER_ITEM_VIEW_KEYS.loading,
-  props: { label, onBack },
-})
-
-const serverItemViewOf = ({
-  page,
-  pictures,
-  onOpen,
-  onBack,
-  ...item
-}: ServerItemViewOfProps): ViewOf<ServerItemViewProps> => {
-  switch (page.state) {
-    case ROUTE_STATES.missing:
-      return noticeView({ notice: ITEM_COPY.missing, onBack })
-    case ROUTE_STATES.error:
-      return noticeView({ notice: page.message, onBack })
-    case ROUTE_STATES.loading:
-      return loadingView({ label: ITEM_COPY.opening, onBack })
-    case ROUTE_STATES.ready:
-      // The pictures wait for the server's cookies, so none is asked for twice.
-      if (pictures === null) return loadingView({ label: ITEM_COPY.opening, onBack })
-      return {
-        key: SERVER_ITEM_VIEW_KEYS.ready,
-        props: {
-          ...item,
-          details: page.data,
-          context: { headersFor: pictures.headersFor, onOpen, onBack },
-        },
-      }
-    default: {
-      const unknown: never = page
-      return unknown
-    }
-  }
-}
+const SERVER_ITEM_VIEWS = routeViewsOf(ReadyItem)
 
 const ServerItem = ({ session, id, library, file }: ServerItemProps) => {
   const router = useRouter()
   const item = useQuery(session.queries.itemQuery(id))
   const pictures = usePictures(session)
-  const view = serverItemViewOf({
+  const onBack = () => router.back()
+  const onOpen = (target: RouteTarget) => router.push(hrefOf(target))
+  const view = routeViewOf({
     page: routeState({ id, query: item }),
     pictures,
-    onOpen: (target) => router.push(hrefOf(target)),
-    onBack: () => router.back(),
-    library,
-    file,
-    session,
+    copy: ITEM_COPY,
+    onBack,
+    ready: ({ data, pictures: shown }) => ({
+      library,
+      file,
+      session,
+      details: data,
+      context: { headersFor: shown.headersFor, onOpen, onBack },
+    }),
   })
-  return <KeyedView<ServerItemViewProps> view={view} views={SERVER_ITEM_VIEWS} />
+  return <KeyedView<RouteViewProps<ReadyItemProps>> view={view} views={SERVER_ITEM_VIEWS} />
 }
 
 /**

@@ -64,7 +64,7 @@ export const createWrenTheming = ({ useThemeChoice }: CreateWrenThemingProps) =>
   // The name of the theme Wren draws in now, following Settings' Appearance and the device.
   const useThemeName = (): WrenThemeName => {
     const scheme = useSystemScheme()
-    return useThemeChoice((choice) => themeFor({ choice, scheme }))
+    return useThemeChoice((choice) => themeFor({ choice, tone: scheme }))
   }
 
   const useWrenTheme = (): WrenTheme => THEMES[useThemeName()]

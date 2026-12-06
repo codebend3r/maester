@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals'
 import { render, screen } from '@testing-library/react-native'
 
 import { TouchCard } from '@/layouts/TouchCard'
-import { CARD_SHAPES, type ShelfCard } from '@/queries/cards'
+import { CARD_CHECKS, CARD_SHAPES, type ShelfCard } from '@/queries/cards'
 import { ROUTE_TARGETS } from '@/routes'
 
 const CARD: ShelfCard = {
@@ -13,7 +13,7 @@ const CARD: ShelfCard = {
   picture: null,
   progress: 0.4,
   subject: null,
-  isWatched: false,
+  check: null,
   logo: { uri: 'https://nas.example/api/items/4/images/logo', headers: {} },
   episode: { name: 'Half Loop', mark: 'S1.E2' },
   resume: { timeLeft: '42m left' },
@@ -41,6 +41,18 @@ describe('TouchCard', () => {
     expect(screen.getByRole('button', { name: 'Severance' })).toBeTruthy()
     expect(screen.queryByText('Severance')).toBeNull()
     expect(screen.getByText('2026')).toBeTruthy()
+  })
+
+  it('says a requested card is requested, as its green check shows', async () => {
+    const requested = {
+      ...CARD,
+      episode: null,
+      resume: null,
+      logo: null,
+      check: CARD_CHECKS.requested,
+    }
+    await render(<TouchCard card={requested} onPress={() => undefined} width={128} />)
+    expect(screen.getByRole('button', { name: 'Severance, Requested' })).toBeTruthy()
   })
 
   it('names a plain card with no title art in type', async () => {

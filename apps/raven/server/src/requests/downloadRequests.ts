@@ -184,13 +184,6 @@ export class DownloadRequests {
   private readonly holdingReads: FreshReads<TitleHolding>
   // Each arr's held titles still to come, at most once every `HOLDINGS_FRESH_MS`.
   private readonly holdingLists: FreshReads<ArrHolding[]>
-  /**
-   * Each arr's root folders, as last read. Radarr works out every folder's
-   * free space to answer, which on a busy NAS outlasts the call's timeout,
-   * so a request reads them only when none are kept or its folder is
-   * missing, and each sweep reads them again.
-   */
-  private readonly rootFolders = new Map<MatchItemType, string[]>()
 
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
@@ -426,32 +419,13 @@ export class DownloadRequests {
       })
   }
 
-  // The arr's root folders, kept since the last read, else read now.
-  private async rootFoldersOf(type: MatchItemType): Promise<string[]> {
-    return this.rootFolders.get(type) ?? this.readRootFolders(type)
-  }
-
-  private async readRootFolders(type: MatchItemType): Promise<string[]> {
-    const folders = await this.arrs.rootFolders(type)
-    this.rootFolders.set(type, folders)
-    return folders
-  }
-
   /**
-   * Every few hours: reads each arr's root folders again, then each request
-   * nothing was found for, one at a time so a struggling arr is asked little
-   * at once. One out by now that nothing is downloading is searched for
-   * again, so a title not out when it was asked for downloads once it is.
+   * Every few hours: reads each request nothing was found for, one at a time
+   * so a struggling arr is asked little at once. One out by now that nothing
+   * is downloading is searched for again, so a title not out when it was
+   * asked for downloads once it is.
    */
   async sweep(): Promise<void> {
-    const types = [ITEM_TYPES.movie, ITEM_TYPES.show].filter((type) => this.arrs.isOn(type))
-    await Promise.all(
-      types.map((type) =>
-        this.readRootFolders(type).catch((error: unknown) => {
-          this.log.warn(`Kept the ${type} downloader's root folders: ${errorMessage(error)}`)
-        }),
-      ),
-    )
     const due = this.rows().filter(
       (row) => row.arr_id !== null && this.arrs.isOn(row.type) && SWEPT_STATUSES.has(row.status),
     )
@@ -485,22 +459,18 @@ export class DownloadRequests {
     this.statusReads.mark({ key, answer: undefined })
   }
 
-  // Adds the title under its letter folder, through a profile that allows `REQUEST_RESOLUTION` and nothing else; answers the arr's id.
+  /**
+   * Adds the title under its letter folder, through a profile that allows `REQUEST_RESOLUTION`
+   * and nothing else; answers the arr's id. The arr checks the letter folder is one of its root
+   * folders and refuses the add, naming it, when it is not: raven never reads Radarr's root folder
+   * list, which takes about 50 s to answer on Vermithor's 60 lettered folders.
+   */
   private async addTo({ type, found }: AddToProps): Promise<number> {
     const profileId = await this.profileIdOf(type)
     const rootFolder = letterFolderOf({
       base: this.config.requests.folders[type],
       title: found.title,
     })
-    const kept = await this.rootFoldersOf(type)
-    // A folder added since the last read is looked for once more before the request is refused.
-    const folders = kept.includes(rootFolder) ? kept : await this.readRootFolders(type)
-    if (!folders.includes(rootFolder)) {
-      throw new ArrError({
-        kind: ARR_ERROR_KINDS.failed,
-        message: `The ${type} downloader has no root folder ${rootFolder}`,
-      })
-    }
     return this.arrs.add({ type, title: found, rootFolder, qualityProfileId: profileId })
   }
 

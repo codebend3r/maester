@@ -118,6 +118,8 @@ export type ToolButtonProps = {
   icon: IconName
   accessibilityLabel: string
   onPress: () => void
+  // Filled in the primary tone and said as selected: the page a row of page buttons is on now.
+  isOn?: boolean
   // Drawn over the video: dark in every theme.
   isOverPicture?: boolean
 }

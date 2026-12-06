@@ -42,7 +42,7 @@ const sagaCard = ({ saga, libraryId, api, headersFor }: SagaCardProps): ShelfCar
     picture: pictureAt({ uri, headersFor }),
     progress: 0,
     subject: null,
-    isWatched: false,
+    check: null,
     target: { kind: ROUTE_TARGETS.saga, libraryId, sagaId: saga.tmdbId },
   }
 }

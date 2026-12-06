@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import {
-  CREDIT_JOBS,
-  type CreditJob,
+  type CreditGroup,
   FILMOGRAPHY_STATES,
   type FilmographyEntry,
   type ItemSummary,
   type PersonDetails,
+  creditGroupsOf,
   itemPath,
+  personEyebrowOf,
   routeState,
 } from '@raven/core'
 import { type ReactNode, useId } from 'react'
@@ -20,57 +21,11 @@ import { POSTER_SIZES, posterSources } from '@/lib/posters'
 import { personQuery } from '@/lib/queries'
 import { useRouteId } from '@/lib/routeQuery'
 import { PERSON_COPY } from '@/pages/PersonPage/copy'
-import { Filmography, FilmographySkeleton, heldOnOpening } from '@/pages/PersonPage/Filmography'
+import { Filmography, FilmographySkeleton } from '@/pages/PersonPage/Filmography'
 import { FilmographyBones } from '@/pages/PersonPage/FilmographyTable'
 import { PersonHeader } from '@/pages/PersonPage/PersonHeader'
 import styles from '@/pages/PersonPage/PersonPage.module.scss'
-import { COMMON_COPY } from '@/lib/copy'
 import { ViewportImage } from '@/components/ViewportImage/ViewportImage'
-
-// The groups a person's credits fall into, in page order.
-const GROUPS: ReadonlyArray<{ title: string; jobs: readonly CreditJob[] }> = [
-  { title: PERSON_COPY.groups.acting, jobs: [CREDIT_JOBS.cast, CREDIT_JOBS.guest] },
-  { title: PERSON_COPY.groups.directing, jobs: [CREDIT_JOBS.director] },
-  { title: PERSON_COPY.groups.writing, jobs: [CREDIT_JOBS.writer, CREDIT_JOBS.creator] },
-  { title: PERSON_COPY.groups.producing, jobs: [CREDIT_JOBS.producer] },
-]
-
-type Credit = PersonDetails['credits'][number]
-
-type CreditGroup = { title: string; credits: Credit[] }
-
-// Credits by group, each item once per group, newest first as the server lists them.
-export const groupCredits = (credits: readonly Credit[]): CreditGroup[] =>
-  GROUPS.map((group) => ({
-    title: group.title,
-    credits: credits
-      .filter((credit) => group.jobs.includes(credit.job))
-      .filter((credit, index, all) => all.findIndex((c) => c.item.id === credit.item.id) === index),
-  })).filter((group) => group.credits.length > 0)
-
-type EyebrowOfProps = {
-  person: PersonDetails
-  groups: readonly CreditGroup[]
-}
-
-/**
- * The line over their name: what they are known for and how many of their
- * titles raven holds, once TMDB's filmography is in, counted as the table
- * opens so it matches the On raven marks; until then, how many credits
- * raven's own titles give them.
- */
-const eyebrowOf = ({ person, groups }: EyebrowOfProps): string | null => {
-  if (person.filmography.state === FILMOGRAPHY_STATES.ready) {
-    const held = heldOnOpening(person.filmography.entries)
-    const parts = [
-      person.profile?.knownFor ?? null,
-      held > 0 ? PERSON_COPY.titlesOnRaven(held) : null,
-    ].filter((part): part is string => part != null)
-    return parts.length > 0 ? parts.join(COMMON_COPY.separator) : null
-  }
-  const credits = groups.reduce((sum, group) => sum + group.credits.length, 0)
-  return credits > 0 ? PERSON_COPY.inYourLibraries(credits) : null
-}
 
 // Whether a card shows its poster or, with none, its title's initial.
 const CARD_PICTURE_KEYS = { poster: 'poster', initial: 'initial' } as const
@@ -248,10 +203,10 @@ type PersonViewProps = { person: PersonDetails }
 
 const PersonView = ({ person }: PersonViewProps) => {
   const id = useId()
-  const groups = groupCredits(person.credits)
+  const groups = creditGroupsOf(person.credits)
   return (
     <article className={styles.page} aria-labelledby={id}>
-      <PersonHeader person={person} headingId={id} eyebrow={eyebrowOf({ person, groups })} />
+      <PersonHeader person={person} headingId={id} eyebrow={personEyebrowOf(person)} />
       <KeyedView<PersonCreditsViewProps>
         views={PERSON_CREDITS_VIEWS}
         view={personCreditsViewOf({ person, groups })}
