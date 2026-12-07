@@ -15,7 +15,7 @@ import {
   albumOrderingOf,
   reversedDirection,
 } from '@raven/core'
-import { BUTTON_TONES, Button, useToasts } from '@raven/ui'
+import { Button, useToasts } from '@raven/ui'
 import { type Search, isNone, keptRead, useAudioQueue } from '@raven/ui/headless'
 import { useCallback, useRef, useState } from 'react'
 import { AlbumGrid, AlbumGridSkeleton } from '@/components/AlbumGrid/AlbumGrid'
@@ -24,7 +24,9 @@ import { AlbumMatchWhy } from '@/components/AlbumMatchWhy/AlbumMatchWhy'
 import { JumpPicker } from '@/components/JumpPicker/JumpPicker'
 import { MusicSortPicker } from '@/components/MusicSortPicker/MusicSortPicker'
 import { ArtistList, ArtistListSkeleton } from '@/components/ArtistList/ArtistList'
-import { SearchField } from '@/components/SearchField/SearchField'
+import { InLibrarySlot } from '@/components/LibrarySlot/LibrarySlot'
+import { PlayButtons } from '@/components/PlayButtons/PlayButtons'
+import { ToolbarSearch } from '@/components/ToolbarSearch/ToolbarSearch'
 import { useCanManage } from '@/lib/management'
 import { libraryTracks } from '@/lib/music'
 import { albumsQuery, artistsQuery } from '@/lib/queries'
@@ -32,9 +34,9 @@ import { useAddressSearch } from '@/lib/useSearch'
 import { LIBRARY_COPY } from '@/pages/LibraryPage/copy'
 import { SectionQuery } from '@/pages/LibraryPage/sections/sectionParts'
 import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
-import { COMMON_COPY } from '@/lib/copy'
 import { useFilledAddress } from '@/lib/useFilledAddress'
 import { api } from '@/lib/api'
+import { LIBRARY_SLOTS } from '@/stores/librarySlots'
 import { libraryChoiceOf, useLibraryViews } from '@/stores/libraryViews'
 
 type AlbumsToolbarProps = {
@@ -52,7 +54,7 @@ type AlbumsToolbarProps = {
 // The year as the section opens: read once, so render stays pure.
 const useThisYear = (): number => useState(() => new Date().getFullYear())[0]
 
-// Search, the sort, and Play and Shuffle, which queue the library's tracks in the order shown.
+// Search and the sort in the page's place for a tab's tools, and Play and Shuffle beside the library's name, which queue its tracks in the order shown.
 const AlbumsToolbar = ({
   library,
   search,
@@ -82,44 +84,38 @@ const AlbumsToolbar = ({
     },
   })
   return (
-    <div className={styles.musicToolbar}>
-      <SearchField
-        search={search}
-        className={styles.musicSearch}
-        aria-label={LIBRARY_COPY.searchLibrary(library.name)}
-        placeholder={LIBRARY_COPY.searchAlbums}
-      />
-      <MusicSortPicker
-        sort={sort}
-        order={order}
-        onSort={onSort}
-        onReverse={onOrder}
-        sortClassName={styles.musicSort}
-        orderClassName={styles.musicOrder}
-      />
-      <Button
-        tone={BUTTON_TONES.primary}
-        icon="play"
-        className={styles.musicPlay}
-        disabled={play.isPending || !isPlayable}
-        onClick={() => play.mutate(false)}
-      >
-        {COMMON_COPY.play}
-      </Button>
-      <Button
-        icon="shuffle"
-        className={styles.musicShuffle}
-        disabled={play.isPending || !isPlayable}
-        onClick={() => play.mutate(true)}
-      >
-        {COMMON_COPY.shuffle}
-      </Button>
+    <>
+      <InLibrarySlot name={LIBRARY_SLOTS.play}>
+        <PlayButtons
+          playable={isPlayable && !play.isPending}
+          onPlay={() => play.mutate(false)}
+          onShuffle={() => play.mutate(true)}
+        />
+      </InLibrarySlot>
+      <InLibrarySlot name={LIBRARY_SLOTS.tools}>
+        <div className={styles.musicToolbar}>
+          <ToolbarSearch
+            search={search}
+            label={LIBRARY_COPY.searchLibrary(library.name)}
+            placeholder={LIBRARY_COPY.searchAlbums}
+            className={styles.musicSearch}
+          />
+          <MusicSortPicker
+            sort={sort}
+            order={order}
+            onSort={onSort}
+            onReverse={onOrder}
+            sortClassName={styles.musicSort}
+            orderClassName={styles.musicOrder}
+          />
+        </div>
+      </InLibrarySlot>
       {play.error && (
         <p className={styles.message} role="alert">
           {LIBRARY_COPY.tracksFailed(play.error.message)}
         </p>
       )}
-    </div>
+    </>
   )
 }
 
@@ -296,14 +292,16 @@ export const ArtistsSection = ({ library }: ArtistsSectionProps) => {
   const artists = useQuery(artistsQuery({ libraryId: library.id, search: search.query }))
   return (
     <div className={styles.section}>
-      <div className={styles.musicToolbar}>
-        <SearchField
-          search={search}
-          className={styles.musicSearch}
-          aria-label={LIBRARY_COPY.searchArtists}
-          placeholder={LIBRARY_COPY.searchArtists}
-        />
-      </div>
+      <InLibrarySlot name={LIBRARY_SLOTS.tools}>
+        <div className={styles.musicToolbar}>
+          <ToolbarSearch
+            search={search}
+            label={LIBRARY_COPY.searchArtists}
+            placeholder={LIBRARY_COPY.searchArtists}
+            className={styles.musicSearch}
+          />
+        </div>
+      </InLibrarySlot>
       <SectionQuery
         query={keptRead(artists)}
         shape={<ArtistListSkeleton />}

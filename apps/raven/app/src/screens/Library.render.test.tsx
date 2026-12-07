@@ -61,6 +61,9 @@ const drawingsIn = (node: unknown): number =>
 
 const mockPush = jest.fn()
 const mockFontScale = jest.fn(() => 1)
+// How wide the window stands: a phone, an iPad upright, and an iPad held sideways.
+const WIDTHS = { phone: 390, upright: 834, sideways: 1194 } as const
+const mockWidth = jest.fn<() => number>(() => WIDTHS.phone)
 const mockParams = jest.fn((): Record<string, string> => ({
   [APP_ROUTE_PARAMS.id]: String(FILMS.id),
 }))
@@ -108,7 +111,7 @@ jest.mock('@/platform/devicePlatform', () => ({
 }))
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
-  default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale() }),
+  default: () => ({ width: mockWidth(), height: 844, scale: 3, fontScale: mockFontScale() }),
 }))
 jest.mock('@raven/native', () => ({
   ...jest.requireActual<typeof Native>('@raven/native'),
@@ -155,15 +158,22 @@ const cardTitles = (titles: readonly string[]): string[] =>
 
 const FILM_TITLES = ['Ashfall Gate', 'Busboys', 'Night Train'] as const
 
-// How each toolbar chip's spoken label starts.
-const TOOLBAR_LABEL = /^(Show |Shuffle |Sort: |Order: |View: |Group by: |Lock )/
+// How each of a library's controls' spoken label starts.
+const CONTROL_LABEL = /^(Section: |Show (?!search)|Shuffle |Sort: |Order: |View: |Group by: |Lock )/
 
-// The toolbar's chips by their spoken labels, in the order they stand.
-const toolbarLabels = (): string[] =>
+// The library's controls by their spoken labels, in the order they stand.
+const controlLabels = (): string[] =>
   screen
     .getAllByRole('button')
     .map((chip) => chip.props.accessibilityLabel)
-    .filter((label) => typeof label === 'string' && TOOLBAR_LABEL.test(label))
+    .filter((label) => typeof label === 'string' && CONTROL_LABEL.test(label))
+
+// Whether anything on the screen scrolls sideways.
+const scrollsSideways = (): boolean =>
+  screen.container.queryAll((node) => !!node.props.horizontal).length > 0
+
+// An iPad upright, or one sharing the screen: the pages as pills, and the toolbar's tools as themselves.
+const standUpright = () => mockWidth.mockReturnValue(WIDTHS.upright)
 
 type RenderLibraryProps = { id: number | string; query?: string }
 
@@ -252,6 +262,7 @@ describe('Library on a phone or tablet', () => {
     mockServer.finished = []
     mockServer.reads = async () => undefined
     mockFontScale.mockReturnValue(1)
+    mockWidth.mockReturnValue(WIDTHS.phone)
     mockNavKind.mockReturnValue(NAV_KINDS.tabs)
     useActiveServer.setState({ servers: [NAS], activeId: NAS.id })
     useLibraryViews.setState({
@@ -267,6 +278,7 @@ describe('Library on a phone or tablet', () => {
   })
 
   it('opens without a device preference on newest releases first', async () => {
+    standUpright()
     useLibraryViews.setState({ choices: {} })
     await renderLibrary({ id: FILMS.id })
     await screen.findByRole('button', { name: 'Night Train' })
@@ -283,6 +295,7 @@ describe('Library on a phone or tablet', () => {
   })
 
   it("honours this device's chosen title sort", async () => {
+    standUpright()
     await renderLibrary({ id: FILMS.id })
 
     expect(await screen.findByRole('header', { name: 'Films' })).toBeTruthy()
@@ -295,80 +308,300 @@ describe('Library on a phone or tablet', () => {
     expect(screen.getByRole('button', { name: `View: ${LIBRARY_VIEW_LABELS.grid}` })).toBeTruthy()
   })
 
-  it('draws an icon on every toolbar chip, with words only on Sort', async () => {
-    await renderLibrary({ id: FILMS.id })
-    await screen.findByRole('button', { name: 'Night Train' })
+  describe('on a phone', () => {
+    it('keeps its controls to one row: the section picker, then Sort and View as icons', async () => {
+      await renderLibrary({ id: FILMS.id })
+      await screen.findByRole('button', { name: 'Night Train' })
 
-    const sort = screen.getByRole('button', { name: 'Sort: Title' })
-    expect(drawingsIn(sort)).toBe(1)
-    expect(within(sort).getByText('Sort')).toBeTruthy()
-    expect(within(sort).getByText('Title')).toBeTruthy()
+      expect(controlLabels()).toEqual([
+        'Shuffle Films',
+        'Section: All',
+        'Sort: Title, A to Z',
+        `View: ${LIBRARY_VIEW_LABELS.grid}`,
+      ])
+      const picker = screen.getByRole('button', { name: 'Section: All' })
+      expect(within(picker).getByText('All')).toBeTruthy()
+      expect(within(picker).getByText(String(FILMS.itemCount))).toBeTruthy()
+      expect(StyleSheet.flatten(picker.props.style)?.flex).toBe(1)
+      const iconOnly = [
+        screen.getByRole('button', { name: 'Shuffle Films' }),
+        screen.getByRole('button', { name: 'Sort: Title, A to Z' }),
+        screen.getByRole('button', { name: `View: ${LIBRARY_VIEW_LABELS.grid}` }),
+      ]
+      iconOnly.forEach((button) => {
+        expect(drawingsIn(button)).toBe(1)
+        expect(within(button).queryAllByText(/./)).toEqual([])
+      })
+      expect(scrollsSideways()).toBe(false)
+    })
 
-    const iconOnly = [
-      screen.getByRole('button', { name: 'Show In progress' }),
-      screen.getByRole('button', { name: 'Shuffle Films' }),
-      screen.getByRole('button', { name: 'Order: A to Z' }),
-      screen.getByRole('button', { name: `View: ${LIBRARY_VIEW_LABELS.grid}` }),
-    ]
-    iconOnly.forEach((chip) => {
-      expect(drawingsIn(chip)).toBe(1)
-      expect(within(chip).queryAllByText(/./)).toEqual([])
+    it('says what the library holds under its name, over the controls', async () => {
+      await renderLibrary({ id: FILMS.id })
+      await screen.findByRole('button', { name: 'Night Train' })
+      expect(screen.getByRole('header', { name: 'Films' })).toBeTruthy()
+      expect(screen.getByText(`${FILMS.itemCount} videos`)).toBeTruthy()
+    })
+
+    it('lists every section in the picker, the open one ticked, and opens the one chosen', async () => {
+      const asked = sheets({ answer: LIBRARY_COPY.favourites })
+      await renderLibrary({ id: FILMS.id })
+      await screen.findByRole('button', { name: 'Night Train' })
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Section: All' }))
+      expect(asked).toEqual([
+        {
+          title: 'Section',
+          options: [
+            `✓ All, ${FILMS.itemCount}`,
+            'In progress, 0',
+            'Favourites',
+            'Sagas',
+            'Finished',
+            'Cancel',
+          ],
+        },
+      ])
+      expect(await screen.findByText(LIBRARY_COPY.favouritesEmpty('Films'))).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Section: Favourites' })).toBeTruthy()
+    })
+
+    it("lists the sort's fields and both its directions in one sheet, and reverses from it", async () => {
+      const asked = sheets({ answer: 'Z to A' })
+      await renderLibrary({ id: FILMS.id })
+      await screen.findByRole('button', { name: 'Night Train' })
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Sort: Title, A to Z' }))
+      expect(asked).toEqual([
+        {
+          title: 'Sort',
+          options: [
+            ...sortFieldsFor(FILMS.settings.kind).map((field) =>
+              field === 'title' ? `✓ ${SORT_FIELD_LABELS[field]}` : SORT_FIELD_LABELS[field],
+            ),
+            '✓ A to Z',
+            'Z to A',
+            'Cancel',
+          ],
+        },
+      ])
+      expect(await screen.findByRole('button', { name: 'Sort: Title, Z to A' })).toBeTruthy()
+      expect(useLibraryViews.getState().choices[`${NAS.id}/${FILMS.id}`]).toEqual({
+        sort: MEDIA_SORTS.titleDesc,
+      })
+    })
+
+    it('lists the views in one sheet, and under them the groupings once grouped', async () => {
+      const asked = sheets({ answer: LIBRARY_VIEW_LABELS.grouped })
+      mockServer.libraries = [GROUPED_FILMS]
+      await renderLibrary({ id: FILMS.id })
+      await screen.findByRole('button', { name: 'Night Train' })
+
+      await fireEvent.press(screen.getByRole('button', { name: 'View: Grid' }))
+      expect(asked[0]).toEqual({
+        title: 'View',
+        options: ['✓ Grid', 'List', 'Tiles', 'Grouped', 'Cancel'],
+      })
+      const grouped = await screen.findByRole('button', { name: 'View: Grouped, Matched or not' })
+      expect(screen.queryByRole('button', { name: /^Group by: / })).toBeNull()
+
+      await fireEvent.press(grouped)
+      expect(asked[1]!.options).toEqual([
+        'Grid',
+        'List',
+        'Tiles',
+        '✓ Grouped',
+        '✓ Group by Matched or not',
+        'Group by Resolution',
+        'Group by Video codec',
+        'Group by Month added',
+        'Cancel',
+      ])
+    })
+
+    it('keeps the search box behind a button in the top row', async () => {
+      await renderLibrary({ id: FILMS.id })
+      await screen.findByRole('button', { name: 'Night Train' })
+      expect(screen.queryByLabelText(SEARCH_FILMS)).toBeNull()
+
+      const show = screen.getByRole('button', { name: 'Show search' })
+      expect(show.props.accessibilityState).toEqual({ expanded: false })
+      await fireEvent.press(show)
+      expect(screen.getByLabelText(SEARCH_FILMS)).toBeTruthy()
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Hide search' }))
+      expect(screen.queryByLabelText(SEARCH_FILMS)).toBeNull()
+    })
+
+    it('offers no search button on a section that has no search', async () => {
+      sheets({ answer: LIBRARY_COPY.favourites })
+      await renderLibrary({ id: FILMS.id })
+      await screen.findByRole('button', { name: 'Night Train' })
+      await fireEvent.press(screen.getByRole('button', { name: 'Section: All' }))
+      await screen.findByText(LIBRARY_COPY.favouritesEmpty('Films'))
+      expect(screen.queryByRole('button', { name: 'Show search' })).toBeNull()
     })
   })
 
-  it('stands the toolbar as page toggles, Shuffle, Sort, its direction, then View', async () => {
-    await renderLibrary({ id: FILMS.id })
-    await screen.findByRole('button', { name: 'Night Train' })
+  describe('on an iPad upright', () => {
+    it('draws the sections as equal pills that wrap, the open one filled, and no rail', async () => {
+      standUpright()
+      await renderLibrary({ id: FILMS.id })
+      await screen.findByRole('button', { name: 'Night Train' })
 
-    expect(toolbarLabels()).toEqual([
-      'Show In progress',
-      'Show Favourites',
-      'Show Sagas',
-      'Show Finished',
-      'Shuffle Films',
-      'Sort: Title',
-      'Order: A to Z',
-      `View: ${LIBRARY_VIEW_LABELS.grid}`,
-    ])
+      const pills = ['All', 'In progress', 'Favourites', 'Sagas', 'Finished'].map((name) =>
+        screen.getByRole('button', { name: `Show ${name}` }),
+      )
+      expect(pills.map((pill) => !!pill.props.accessibilityState?.selected)).toEqual([
+        true,
+        false,
+        false,
+        false,
+        false,
+      ])
+      const widths = pills.map((pill) => StyleSheet.flatten(pill.props.style)?.width)
+      expect(new Set(widths).size).toBe(1)
+      expect(typeof widths[0]).toBe('number')
+      const row = StyleSheet.flatten(screen.getByLabelText('Sections').props.style)
+      expect(row?.flexWrap).toBe('wrap')
+      expect(within(pills[0]!).getByText(String(FILMS.itemCount))).toBeTruthy()
+      expect(within(pills[2]!).queryAllByText(/\d/)).toEqual([])
+      expect(scrollsSideways()).toBe(false)
+    })
+
+    it('stands Shuffle beside the name with its word, then the toolbar as Sort, its direction and View', async () => {
+      standUpright()
+      await renderLibrary({ id: FILMS.id })
+      await screen.findByRole('button', { name: 'Night Train' })
+
+      expect(controlLabels()).toEqual([
+        'Shuffle Films',
+        'Show All',
+        'Show In progress',
+        'Show Favourites',
+        'Show Sagas',
+        'Show Finished',
+        'Sort: Title',
+        'Order: A to Z',
+        `View: ${LIBRARY_VIEW_LABELS.grid}`,
+      ])
+      expect(
+        within(screen.getByRole('button', { name: 'Shuffle Films' })).getByText('Shuffle'),
+      ).toBeTruthy()
+      const sort = screen.getByRole('button', { name: 'Sort: Title' })
+      expect(within(sort).getByText('Sort')).toBeTruthy()
+      expect(within(sort).getByText('Title')).toBeTruthy()
+      expect(screen.getByLabelText(SEARCH_FILMS)).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Show search' })).toBeNull()
+    })
+
+    it('opens a section from its pill, and keeps the pills where they were', async () => {
+      standUpright()
+      await renderLibrary({ id: FILMS.id })
+      await screen.findByRole('button', { name: 'Night Train' })
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Show Favourites' }))
+      expect(await screen.findByText(LIBRARY_COPY.favouritesEmpty('Films'))).toBeTruthy()
+      expect(
+        screen.getByRole('button', { name: 'Show Favourites' }).props.accessibilityState?.selected,
+      ).toBe(true)
+      expect(controlLabels().slice(0, 5)).toEqual([
+        'Show All',
+        'Show In progress',
+        'Show Favourites',
+        'Show Sagas',
+        'Show Finished',
+      ])
+    })
   })
 
-  it("draws an iPad's main pages as tabs beside the name, and leaves them out of the toolbar", async () => {
-    mockNavKind.mockReturnValue(NAV_KINDS.drawer)
-    await renderLibrary({ id: FILMS.id })
-    await screen.findByRole('button', { name: 'Night Train' })
+  describe('on an iPad held sideways', () => {
+    const holdSideways = () => {
+      mockWidth.mockReturnValue(WIDTHS.sideways)
+      mockNavKind.mockReturnValue(NAV_KINDS.drawer)
+    }
 
-    const tabs = Object.values(LIBRARY_COPY.tabs).map((name) =>
-      screen.getByRole('button', { name }),
-    )
-    expect(tabs.map((tab) => !!tab.props.accessibilityState?.selected)).toEqual([
-      false,
-      true,
-      false,
-    ])
-    expect(toolbarLabels()).toEqual([
-      'Show Sagas',
-      'Show Finished',
-      'Shuffle Films',
-      'Sort: Title',
-      'Order: A to Z',
-      `View: ${LIBRARY_VIEW_LABELS.grid}`,
-    ])
+    it('draws the sections as a rail down the left, a row each with its count', async () => {
+      holdSideways()
+      await renderLibrary({ id: FILMS.id })
+      await screen.findByRole('button', { name: 'Night Train' })
 
-    await fireEvent.press(screen.getByRole('button', { name: LIBRARY_COPY.tabs.favourites }))
-    expect(await screen.findByText(LIBRARY_COPY.favouritesEmpty('Films'))).toBeTruthy()
-    expect(screen.getByRole('button', { name: LIBRARY_COPY.tabs.browse })).toBeTruthy()
-  })
+      const rail = screen.getByLabelText('Sections')
+      expect(StyleSheet.flatten(rail.props.style)?.flexWrap).toBeUndefined()
+      const rows = within(rail).getAllByRole('button')
+      expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
+        'Show All',
+        'Show In progress',
+        'Show Favourites',
+        'Show Sagas',
+        'Show Finished',
+      ])
+      expect(rows.map((row) => !!row.props.accessibilityState?.selected)).toEqual([
+        true,
+        false,
+        false,
+        false,
+        false,
+      ])
+      expect(within(rows[0]!).getByText(String(FILMS.itemCount))).toBeTruthy()
+      // The rail stands outside the list, so it stays while the cards scroll.
+      const [list] = screen.container.queryAll(
+        (node) => typeof node.props.onViewableItemsChanged === 'function',
+      )
+      expect(within(list!).queryByLabelText('Sections')).toBeNull()
+      expect(scrollsSideways()).toBe(false)
+    })
 
-  it("shows every toolbar chip's words on an iPad", async () => {
-    mockNavKind.mockReturnValue(NAV_KINDS.drawer)
-    await renderLibrary({ id: FILMS.id })
-    await screen.findByRole('button', { name: 'Night Train' })
+    it("draws the views as a run of buttons at the toolbar's end, the one in use filled", async () => {
+      holdSideways()
+      await renderLibrary({ id: FILMS.id })
+      await screen.findByRole('button', { name: 'Night Train' })
 
-    expect(
-      within(screen.getByRole('button', { name: 'Shuffle Films' })).getByText('Shuffle'),
-    ).toBeTruthy()
-    const view = screen.getByRole('button', { name: `View: ${LIBRARY_VIEW_LABELS.grid}` })
-    expect(within(view).getByText(LIBRARY_VIEW_LABELS.grid)).toBeTruthy()
+      const views = within(screen.getByLabelText('View')).getAllByRole('button')
+      expect(views.map((view) => view.props.accessibilityLabel)).toEqual([
+        'View: Grid',
+        'View: List',
+        'View: Tiles',
+        'View: Grouped',
+      ])
+      expect(views.map((view) => !!view.props.accessibilityState?.selected)).toEqual([
+        true,
+        false,
+        false,
+        false,
+      ])
+      expect(controlLabels().slice(0, 9)).toEqual([
+        'Show All',
+        'Show In progress',
+        'Show Favourites',
+        'Show Sagas',
+        'Show Finished',
+        'Shuffle Films',
+        'Sort: Title',
+        'Order: A to Z',
+        'View: Grid',
+      ])
+
+      await fireEvent.press(screen.getByRole('button', { name: 'View: List' }))
+      expect(useLibraryViews.getState().choices[`${NAS.id}/${FILMS.id}`]).toEqual({
+        sort: MEDIA_SORTS.title,
+        view: LIBRARY_VIEWS.list,
+      })
+      expect(
+        screen.getByRole('button', { name: 'View: List' }).props.accessibilityState?.selected,
+      ).toBe(true)
+    })
+
+    it('opens a section from its row of the rail', async () => {
+      holdSideways()
+      await renderLibrary({ id: FILMS.id })
+      await screen.findByRole('button', { name: 'Night Train' })
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Show Sagas' }))
+      expect(await screen.findByRole('button', { name: 'Night Trains' })).toBeTruthy()
+      expect(
+        screen.getByRole('button', { name: 'Show Sagas' }).props.accessibilityState?.selected,
+      ).toBe(true)
+    })
   })
 
   it("says each title's facts after its line in an iPad's list, and not in a phone's", async () => {
@@ -391,6 +624,7 @@ describe('Library on a phone or tablet', () => {
   })
 
   it('refetches with a sort the type allows, chosen from the sheet, and keeps it on this device', async () => {
+    standUpright()
     const asked = sheets({ answer: SORT_FIELD_LABELS.added })
     await renderLibrary({ id: FILMS.id })
     await screen.findByRole('button', { name: 'Night Train' })
@@ -421,6 +655,7 @@ describe('Library on a phone or tablet', () => {
   })
 
   it("does not offer a sort a show library's type cannot use", async () => {
+    standUpright()
     const asked = sheets({ answer: null })
     await renderLibrary({ id: SERIES.id })
     await screen.findByRole('button', { name: 'Saltmarsh' })
@@ -436,6 +671,7 @@ describe('Library on a phone or tablet', () => {
   })
 
   it("lists a show library by newest release when this device's choice is one its type cannot use", async () => {
+    standUpright()
     useLibraryViews.setState({
       choices: { [`${NAS.id}/${SERIES.id}`]: { sort: MEDIA_SORTS.largest } },
     })
@@ -462,6 +698,7 @@ describe('Library on a phone or tablet', () => {
   })
 
   it("shows the server's grouping as folded buckets, each opening on a press", async () => {
+    standUpright()
     mockServer.libraries = [GROUPED_FILMS]
     // A library opens on its grid; the grouped view is picked here.
     useLibraryViews.setState({
@@ -478,6 +715,7 @@ describe('Library on a phone or tablet', () => {
   })
 
   it('offers only the views and groupings the type has', async () => {
+    standUpright()
     const asked = sheets({ answer: null })
     mockServer.libraries = [GROUPED_FILMS]
     // A library opens on its grid; the grouped view is picked here.
@@ -501,6 +739,7 @@ describe('Library on a phone or tablet', () => {
   })
 
   it('shows a library the web left on covers as its grid, and offers no covers here', async () => {
+    standUpright()
     const asked = sheets({ answer: null })
     mockServer.libraries = [
       { ...FILMS, settings: { ...FILMS.settings, view: LIBRARY_VIEWS.covers } },
@@ -545,6 +784,7 @@ describe('Library on a phone or tablet', () => {
   })
 
   it('filters the grid by its search box once typing pauses, never for each key', async () => {
+    standUpright()
     jest.useFakeTimers()
     await renderLibrary({ id: FILMS.id })
     await screen.findByRole('button', { name: 'Night Train' })
@@ -566,6 +806,7 @@ describe('Library on a phone or tablet', () => {
   })
 
   it('searches at once when the keyboard sends it, and lists everything again once cleared', async () => {
+    standUpright()
     jest.useFakeTimers()
     await renderLibrary({ id: FILMS.id })
     await screen.findByRole('button', { name: 'Night Train' })
@@ -585,6 +826,7 @@ describe('Library on a phone or tablet', () => {
   })
 
   it('says when nothing in the library matches the search', async () => {
+    standUpright()
     jest.useFakeTimers()
     await renderLibrary({ id: FILMS.id })
     await screen.findByRole('button', { name: 'Night Train' })
@@ -594,6 +836,7 @@ describe('Library on a phone or tablet', () => {
   })
 
   it('says nothing matches only once the server says so, not while the last search stands in', async () => {
+    standUpright()
     jest.useFakeTimers()
     await renderLibrary({ id: FILMS.id })
     await screen.findByRole('button', { name: 'Night Train' })
@@ -640,6 +883,7 @@ describe('Library on a phone or tablet', () => {
   })
 
   it('leaves the keyboard down as it opens: its box is there to be chosen', async () => {
+    standUpright()
     await renderLibrary({ id: FILMS.id })
     expect((await screen.findByLabelText(SEARCH_FILMS)).props.autoFocus).toBe(false)
   })
@@ -745,6 +989,7 @@ describe('Library on a phone or tablet', () => {
 
   describe('favourites', () => {
     it("opens a library's favourites from a button, each a card", async () => {
+      standUpright()
       mockServer.favourites = [{ media: NIGHT_TRAIN, poster: null }]
       await renderLibrary({ id: FILMS.id })
       await screen.findByRole('button', { name: 'Night Train' })
@@ -758,6 +1003,7 @@ describe('Library on a phone or tablet', () => {
     })
 
     it('says so when the library has none', async () => {
+      standUpright()
       await renderLibrary({ id: FILMS.id })
       await screen.findByRole('button', { name: 'Night Train' })
 
@@ -769,6 +1015,7 @@ describe('Library on a phone or tablet', () => {
 
   describe('recently finished', () => {
     it('opens what was finished in a library from a button, each a card', async () => {
+      standUpright()
       mockServer.finished = [BUSBOYS_FINISHED]
       await renderLibrary({ id: FILMS.id })
       await screen.findByRole('button', { name: 'Night Train' })
@@ -781,6 +1028,7 @@ describe('Library on a phone or tablet', () => {
     })
 
     it('says so when nothing was finished there', async () => {
+      standUpright()
       await renderLibrary({ id: FILMS.id })
       await screen.findByRole('button', { name: 'Night Train' })
 
@@ -796,6 +1044,7 @@ describe('Library on a phone or tablet', () => {
 
   describe('sagas', () => {
     it("opens a movies library's sagas from a button, each a card that opens its page", async () => {
+      standUpright()
       await renderLibrary({ id: FILMS.id })
       await screen.findByRole('button', { name: 'Night Train' })
 
@@ -817,6 +1066,7 @@ describe('Library on a phone or tablet', () => {
     })
 
     it('says so when the library has none', async () => {
+      standUpright()
       mockServer.sagas = []
       await renderLibrary({ id: FILMS.id })
       await screen.findByRole('button', { name: 'Night Train' })
@@ -827,6 +1077,7 @@ describe('Library on a phone or tablet', () => {
     })
 
     it('offers no sagas where files are not matched to movies', async () => {
+      standUpright()
       await renderLibrary({ id: SERIES.id })
       await screen.findByRole('button', { name: 'Saltmarsh' })
 

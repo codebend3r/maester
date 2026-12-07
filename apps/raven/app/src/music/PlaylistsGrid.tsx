@@ -13,7 +13,7 @@ import { playlistSectionsOf } from '@/music/musicCards'
 import type { ShelfCard } from '@/queries/cards'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { ROUTE_TARGETS, hrefOf } from '@/routes'
-import { PageTools } from '@/screens/PageTools'
+import { pageChromeOf } from '@/screens/PageTools'
 
 type PlaylistsGridProps = {
   session: AppQueries
@@ -51,6 +51,7 @@ export const PlaylistsGrid = ({
     })
   return (
     <Grid
+      {...pageChromeOf({ frame, tools: <NewPlaylistButton onCreate={make} /> })}
       icon={libraryIconOf(library.settings)}
       jump={null}
       line={plural({ n: playlists.data?.length ?? 0, ...MUSIC_COPY.playlists })}
@@ -60,11 +61,6 @@ export const PlaylistsGrid = ({
       search={null}
       sections={playlistSectionsOf(playlists.data ?? [])}
       title={library.name}
-      toolbar={
-        <PageTools frame={frame}>
-          <NewPlaylistButton onCreate={make} />
-        </PageTools>
-      }
       view={LIBRARY_VIEWS.list}
     />
   )

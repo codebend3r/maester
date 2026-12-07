@@ -1,7 +1,14 @@
 import { type Library, LIBRARY_KINDS, matchTypeFor } from '@raven/core'
 import { type ReactNode, useState } from 'react'
 import { AdminOnly } from '@/components/AdminOnly/AdminOnly'
-import { Button, ButtonLink, type IconName, useToasts } from '@raven/ui'
+import {
+  BUTTON_TONES,
+  Button,
+  ButtonLink,
+  type ButtonTone,
+  type IconName,
+  useToasts,
+} from '@raven/ui'
 import { useRatingsRefreshDone } from '@/components/LibraryActions/useRatingsRefreshDone'
 import { LibraryDialog } from '@/components/LibraryDialog/LibraryDialog'
 import styles from '@/components/LibraryActions/LibraryActions.module.scss'
@@ -73,7 +80,21 @@ export const LibraryActionErrors = ({
       ),
   )
 
+// How the buttons are laid out: packed in rows, or one to a line down a rail or a menu.
+export const LIBRARY_ACTION_LAYOUTS = { rows: 'rows', list: 'list' } as const
+
+type LibraryActionLayout = (typeof LIBRARY_ACTION_LAYOUTS)[keyof typeof LIBRARY_ACTION_LAYOUTS]
+
+// What a layout gives each run of buttons, and the tone of each button in it.
+type ActionLook = { run: string | undefined; tone: ButtonTone }
+
+const ACTION_LOOKS = {
+  [LIBRARY_ACTION_LAYOUTS.rows]: { run: styles.row, tone: BUTTON_TONES.quiet },
+  [LIBRARY_ACTION_LAYOUTS.list]: { run: styles.list, tone: BUTTON_TONES.ghost },
+} as const satisfies Record<LibraryActionLayout, ActionLook>
+
 type LongActionProps = {
+  tone: ButtonTone
   label: string
   // What the button wears until it runs, when the spinner takes its place.
   icon: IconName
@@ -94,6 +115,7 @@ type LongActionProps = {
  * it is, and names its library to a screen reader.
  */
 const LongAction = ({
+  tone,
   label,
   icon,
   whose,
@@ -106,6 +128,7 @@ const LongAction = ({
   onCancel,
 }: LongActionProps) => (
   <Button
+    tone={tone}
     icon={isRunning ? undefined : icon}
     disabled={isRunning ? isCancelling : isDisabled}
     title={isRunning ? cancelTitle : title}
@@ -136,11 +159,13 @@ type LibraryActionsProps = {
   // What goes last in it: the library page's Lock.
   trail?: ReactNode
   actions: ReturnType<typeof useLibraryActions>
+  // Rows on a library's card; a list down its page's rail and in its Manage menu.
+  layout?: LibraryActionLayout
 }
 
 /**
  * A library's history, and Quick scan, Full scan, Update ratings, Match again and Edit with the
- * admin lock off, in its page's header and on its card on the Libraries page,
+ * admin lock off, down its page's rail and on its card on the Libraries page,
  * as words alone. Each names its library to a screen reader, as the list has
  * the same buttons on every card.
  */
@@ -148,6 +173,7 @@ export const LibraryActions = ({
   library,
   isShut,
   trail,
+  layout = LIBRARY_ACTION_LAYOUTS.rows,
   actions: {
     quickScan,
     cancelQuickScan,
@@ -170,11 +196,13 @@ export const LibraryActions = ({
   const canMatch = useCanMatch({ isEnabled: matchType != null })
   const whose = <span className="visually-hidden"> {library.name}</span>
   const canMergeAlbums = library.settings.kind === LIBRARY_KINDS.music
+  const look = ACTION_LOOKS[layout]
 
   return (
     <>
-      <div className={styles.row}>
+      <div className={look.run}>
         <ButtonLink
+          tone={look.tone}
           icon="history"
           to={libraryHistoryPath(library.id)}
           title={LIBRARY_ACTIONS_COPY.historyTitle}
@@ -185,6 +213,7 @@ export const LibraryActions = ({
         <AdminOnly>
           {matchType && (
             <Button
+              tone={look.tone}
               icon="search"
               disabled={!canMatch || library.unmatchedCount === 0 || rematch.isPending}
               title={matchAgainTitle({ matchType, canMatch, unmatched: library.unmatchedCount })}
@@ -195,6 +224,7 @@ export const LibraryActions = ({
             </Button>
           )}
           <Button
+            tone={look.tone}
             icon="edit"
             title={LIBRARY_ACTIONS_COPY.editTitle}
             disabled={isShut}
@@ -208,8 +238,9 @@ export const LibraryActions = ({
         {trail}
       </div>
       <AdminOnly>
-        <div className={styles.row}>
+        <div className={look.run}>
           <LongAction
+            tone={look.tone}
             label={LIBRARY_ACTIONS_COPY.quickScan}
             icon="forward"
             whose={whose}
@@ -222,6 +253,7 @@ export const LibraryActions = ({
             onCancel={() => cancelQuickScan.mutate()}
           />
           <LongAction
+            tone={look.tone}
             label={LIBRARY_ACTIONS_COPY.fullScan}
             icon="rescan"
             whose={whose}
@@ -234,13 +266,19 @@ export const LibraryActions = ({
             onCancel={() => cancelFullScan.mutate()}
           />
           {matchType && (
-            <Button icon="skipNext" disabled={isBusy} onClick={() => scanMarkers.mutate()}>
+            <Button
+              tone={look.tone}
+              icon="skipNext"
+              disabled={isBusy}
+              onClick={() => scanMarkers.mutate()}
+            >
               {LIBRARY_ACTIONS_COPY.scanMarkers}
               {whose}
             </Button>
           )}
           {canMergeAlbums && (
             <Button
+              tone={look.tone}
               icon="shuffle"
               disabled={mergeAlbums.isPending}
               title={LIBRARY_ACTIONS_COPY.mergeAlbumsTitle}
@@ -252,6 +290,7 @@ export const LibraryActions = ({
             </Button>
           )}
           <LongAction
+            tone={look.tone}
             label={LIBRARY_ACTIONS_COPY.updateRatings}
             icon="gauge"
             whose={whose}

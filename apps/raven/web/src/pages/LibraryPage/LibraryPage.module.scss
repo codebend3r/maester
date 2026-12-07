@@ -1,3 +1,10 @@
+// A button as its icon alone: the word shrinks to nothing, still in the name a screen reader hears.
+@mixin icon-alone {
+  gap: 0;
+  padding: 0;
+  font-size: 0;
+}
+
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -16,36 +23,26 @@
 }
 
 /*
- * The way back over the heading, which is the rest of the header.
- * The header is a container, so its buttons go under the title by the room
- * the page leaves it, whatever the side menu takes.
+ * The way back, then the library's name over its counts and how its scan
+ * stands, with the page's place for the open tab's Play and Shuffle beside
+ * the name.
  */
 .header {
-  container-type: inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    'back'
-    'heading';
-  gap: var(--space-4);
-}
-
-.back {
-  grid-area: back;
-}
-
-/*
- * The title over its counts, how the scan stands, and the buttons under them,
- * whatever the page's width: up to eight buttons beside the title would squeeze it.
- */
-.heading {
-  grid-area: heading;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    'title stats'
-    'actions actions';
+    'ways ways'
+    'title play'
+    'stats play';
+  align-items: center;
   gap: var(--space-1) var(--space-4);
+}
+
+// The way back keeps clear of the name under it.
+.ways {
+  grid-area: ways;
+  justify-self: start;
+  padding-bottom: var(--space-3);
 }
 
 // The library's icon, the one the side menu shows, before its name.
@@ -68,12 +65,9 @@
 .stats {
   grid-area: stats;
   display: grid;
-  justify-items: end;
-  align-content: center;
   gap: var(--space-0);
   color: var(--color-lichen);
   font-size: var(--font-size-sm);
-  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
@@ -83,15 +77,89 @@
 
 .status {
   display: grid;
-  justify-items: end;
+  justify-items: start;
   gap: var(--space-0);
 }
 
-.actions {
-  grid-area: actions;
+// The open tab's Play and Shuffle, in a run.
+.play {
+  grid-area: play;
   display: grid;
+  grid-auto-flow: column;
   gap: var(--space-1);
-  padding-top: var(--space-2);
+}
+
+// Manage, for a page too narrow for the rail: a wide page has what it opens in the rail.
+.header .manage {
+  grid-area: manage;
+  display: none;
+}
+
+/*
+ * The rail down the left, holding the tabs and what can be done to the
+ * library, beside the open tab's tools over its cards. The rows have no gap
+ * of their own: the tools' place leaves room under itself, so a tab that
+ * brings no tools leaves none. The body is positioned, as a narrow page's
+ * Manage panel hangs from its corner.
+ */
+.body {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16.5rem minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'rail tools'
+    'rail main';
+  align-items: start;
+  column-gap: var(--space-4);
+
+  @media (max-width: 120rem) {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+}
+
+.rail {
+  grid-area: rail;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+// The name over each of the rail's two lists.
+.railLabel {
+  padding: 0 var(--space-2) var(--space-1);
+  color: var(--color-lichen);
+  font-size: var(--font-size-2xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+// What can be done to the library, under the tabs and a hairline.
+.jobs {
+  display: grid;
+  gap: var(--space-0);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-line);
+}
+
+.tools {
+  grid-area: tools;
+  min-width: 0;
+  padding-bottom: var(--space-4);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.main {
+  grid-area: main;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
 }
 
 .buckets {
@@ -101,63 +169,50 @@
 }
 
 /*
- * The tabs as one row over a hairline, the open one underlined in the leaf.
- * A narrow screen scrolls the row sideways, so each tab draws its focus ring
- * inside itself, where the scrolling cannot clip it.
+ * The tabs down the rail, one to a line: its icon, its name and, at the
+ * right, the count of what it holds. The open one is filled in moss.
  */
 .tabsNav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
 
 .tabs {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: max-content;
-  gap: var(--space-0);
-  border-bottom: 1px solid var(--color-line);
-  overflow-x: auto;
-  scrollbar-width: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-hair);
 }
 
 .tabItem {
   display: grid;
+  min-width: 0;
 }
 
 .tab {
-  position: relative;
   display: grid;
-  grid-auto-flow: column;
-  gap: var(--space-1);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
   align-items: center;
-  padding: var(--space-2) var(--space-3);
-  color: var(--color-lichen);
+  min-height: var(--control-size);
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-birch);
   font-weight: 500;
   text-decoration: none;
-  white-space: nowrap;
 
   &:hover {
+    background: var(--color-hover);
     color: var(--color-bark);
   }
 
   &[aria-current='page'] {
     --icon-tint: 1;
 
+    background: var(--color-moss);
     color: var(--color-bark);
-
-    &::after {
-      scale: 1 1;
-    }
-  }
-
-  // The open tab's underline, a layer that grows from the middle when the tab opens.
-  &::after {
-    position: absolute;
-    inset: auto 0 0;
-    height: var(--border-thick);
-    background: var(--color-leaf);
-    scale: 0 1;
-    content: '';
-    pointer-events: none;
+    font-weight: 600;
   }
 
   &:focus-visible {
@@ -165,20 +220,109 @@
   }
 }
 
+// A long name is cut short, so its count stays on the line.
+.tabLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .tabCount {
   color: var(--color-lichen);
   font-size: var(--font-size-xs);
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 
+// A phone's one picker of the tabs; a wider page has the list.
+.tabPicker {
+  display: none;
+}
+
 /*
- * A narrow screen keeps each tab to its icon and count, the tabs sharing
- * the width, so a phone's row fits whole; counts too long for it still
- * scroll. The name stays for a screen reader. The label is hidden as the
- * global .visually-hidden hides, rule for rule: that class cannot apply
- * under a media query, and @raven/ui ships no SCSS to share.
+ * A page too narrow for the rail: the tabs are pills of one width that wrap
+ * onto as many rows as they need, so every one stays in sight and nothing
+ * scrolls sideways, with the tools under them. What can be done to the
+ * library waits behind Manage, beside Play, and opens as a panel hung from
+ * the body's corner.
+ */
+@media (max-width: 64rem) {
+  .header {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'ways ways ways'
+      'title play manage'
+      'stats play manage';
+    column-gap: var(--space-1);
+  }
+
+  .header .manage {
+    display: grid;
+  }
+
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      'rail'
+      'tools'
+      'main';
+  }
+
+  .rail {
+    padding-bottom: var(--space-4);
+  }
+
+  .tabsNav .railLabel {
+    display: none;
+  }
+
+  .tabs {
+    grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 100%), 1fr));
+    gap: var(--space-1);
+  }
+
+  .tab {
+    padding: 0 var(--space-3);
+    border-color: var(--color-line-strong);
+    border-radius: var(--radius-pill);
+
+    &[aria-current='page'] {
+      border-color: transparent;
+    }
+  }
+
+  .jobs {
+    display: none;
+  }
+
+  .jobs.jobsOpen {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 40;
+    display: grid;
+    width: min(18rem, 100%);
+    padding: var(--space-2);
+    border: 1px solid color-mix(in srgb, var(--color-bark) 12%, transparent);
+    border-radius: var(--radius-xl);
+    background: color-mix(in srgb, var(--color-bark) 6%, var(--color-night));
+    box-shadow: var(--shadow-popover);
+  }
+}
+
+/*
+ * A phone: Manage is a square beside the way back, clear of the corner the
+ * shell keeps; Play and Shuffle are round buttons beside the name; and one
+ * row holds the picker of the tabs, as wide as is left, and the open tab's
+ * tools as squares. Manage opens a sheet from the foot of the screen.
  */
 @media (max-width: 40rem) {
+  // The box a tab's search is placed in, at the end of the top row.
+  .page {
+    position: relative;
+  }
+
   // The phone app's size for a library's name.
   .title {
     font-size: var(--font-size-xl);
@@ -186,72 +330,107 @@
     letter-spacing: normal;
   }
 
-  .heading {
-    grid-template-columns: minmax(0, 1fr);
+  .header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'title'
-      'stats'
-      'actions';
+      'ways manage manage'
+      'title title play'
+      'stats stats play';
   }
 
-  .stats,
-  .status {
-    justify-items: start;
-    text-align: left;
-  }
+  .header .manage {
+    @include icon-alone;
 
-  /*
-   * The tabs as the phone app's page toggles: a row of square icon chips, the
-   * open one lit in the leaf where the app leaves it out, so the web keeps
-   * saying where it is; the counts stay for a wider screen.
-   */
-  .tabs {
-    grid-auto-columns: var(--field-size);
-    gap: var(--space-1);
-    border-bottom: 0;
-  }
-
-  .tab {
-    justify-content: center;
+    justify-self: start;
+    align-self: start;
+    min-width: var(--field-size);
     min-height: var(--field-size);
-    padding: 0;
-    border-radius: var(--radius-md);
-    background: var(--color-moss);
-    color: var(--color-bark);
+  }
 
-    &::after {
-      display: none;
-    }
+  // Play and Shuffle as round icons.
+  .play > * {
+    @include icon-alone;
 
-    &[aria-current='page'] {
-      background: var(--color-leaf);
-      color: var(--color-on-leaf);
+    min-width: var(--control-size-tall);
+    min-height: var(--control-size-tall);
+    border-radius: var(--radius-pill);
+  }
+
+  .body {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'rail tools'
+      'main main';
+    position: static;
+    column-gap: var(--space-1);
+
+    &:has(.tools:empty) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'rail'
+        'main';
     }
   }
 
-  .tabCount {
+  .rail,
+  .tools {
+    padding-bottom: var(--space-3);
+  }
+
+  .tabs {
     display: none;
   }
 
-  .tabLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  // The picker as a field: the open tab's icon, then the select with its name and count.
+  .tabPicker {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    min-height: var(--field-size);
+    padding-inline-start: var(--space-2);
+    border: 1px solid color-mix(in srgb, var(--color-bark) 12%, transparent);
+    border-radius: var(--radius-md);
+    background: var(--color-canopy);
+
+    &:has(:focus-visible) {
+      border-color: var(--color-bark);
+    }
+  }
+
+  .tabPickerIcon {
+    display: grid;
+    color: var(--color-lichen);
+
+    // The narrowest phones give the picker's words the icon's room.
+    @media (max-width: 30rem) {
+      display: none;
+    }
+  }
+
+  .tabSelect {
+    align-self: stretch;
+    min-width: 0;
+    min-height: 0;
+    padding-block: 0;
+    padding-inline-start: var(--space-1);
     border: 0;
-  }
-}
+    background-color: transparent;
+    font-weight: 600;
+    text-overflow: ellipsis;
 
-@media (prefers-reduced-motion: no-preference) {
-  .tab {
-    transition: color 120ms ease-out;
+    &:focus-visible {
+      box-shadow: none;
+    }
   }
 
-  .tab::after {
-    transition: scale 120ms ease-out;
+  .jobs.jobsOpen {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 60;
+    width: auto;
+    padding: var(--space-3) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   }
 }
 
@@ -263,14 +442,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
-}
-
-// Play and Shuffle in a run, above a tab's cards.
-.playRow {
-  display: grid;
-  grid-auto-flow: column;
-  justify-content: start;
-  gap: var(--space-1);
 }
 
 /*
@@ -319,8 +490,8 @@
   justify-self: start;
 }
 
-// Select, at the end of a row of its own above a tab's cards.
-.selectHeader {
+// Select alone in the page's place for a tab's tools, at its end.
+.selectTools {
   display: grid;
   justify-content: end;
 }
@@ -345,23 +516,14 @@
   }
 }
 
-// A music library's toolbar: the search, then the sort, Play and Shuffle in a run.
+// A music library's tools: the search, then the sort and which way it runs.
 .musicToolbar {
   display: grid;
-  grid-template-columns: minmax(0, 26.25rem) auto auto auto auto;
-  grid-template-areas: 'search sort order play shuffle';
+  grid-template-columns: minmax(9rem, 22rem) auto auto;
+  grid-template-areas: 'search sort order';
+  justify-content: start;
   align-items: center;
   gap: var(--space-2);
-}
-
-@media (max-width: 48rem) {
-  .musicToolbar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'search search'
-      'sort order'
-      'play shuffle';
-  }
 }
 
 // The admin's Smart match button, kept to its own width in the section's grid.
@@ -383,52 +545,31 @@
   grid-area: order;
 }
 
-.musicPlay {
-  grid-area: play;
-}
-
-.musicShuffle {
-  grid-area: shuffle;
-}
-
 /*
- * A phone's music toolbar is the phone app's chips: the search as an
- * underline in the display face over Shuffle, the sort with its choice, the
- * direction and Play, each but the sort its icon alone, its words still read aloud.
+ * A phone's music tools stand beside the tabs' picker: the sort cut to a
+ * width and the direction as its arrow alone, its words still read aloud.
+ * The search lifts itself to the page's top row.
  */
-@media (max-width: 30rem) {
+@media (max-width: 40rem) {
   .musicToolbar {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      'search search search search'
-      'shuffle sort order play';
+    grid-template-columns: 7.5rem auto;
+    grid-template-areas: 'sort order';
     gap: var(--space-1);
   }
 
-  .musicToolbar .musicSearch {
-    min-height: var(--field-size);
-    border: 0;
-    border-bottom: 1px solid var(--color-line);
-    border-radius: 0;
-    background: transparent;
-    font-family: var(--font-display);
-    font-size: var(--font-size-xl);
-
-    &:focus-visible {
-      border-bottom-color: var(--color-bark);
-      box-shadow: none;
-    }
+  .musicSearch {
+    grid-area: auto;
   }
 
-  .musicToolbar :is(.musicOrder, .musicPlay, .musicShuffle) {
+  .musicSort select {
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+
+  .musicToolbar .musicOrder {
+    @include icon-alone;
+
     min-width: var(--field-size);
     min-height: var(--field-size);
-    gap: 0;
-    padding: 0;
-    font-size: 0;
-  }
-
-  .musicToolbar :is(.musicOrder, .musicShuffle) {
-    background: var(--color-moss);
   }
 }

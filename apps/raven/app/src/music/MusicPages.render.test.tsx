@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { HTTP_METHODS, APP_CLIENT_CALLS } from '@raven/core'
 import type * as Native from '@raven/native'
-import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { Alert } from 'react-native'
 import type { HeardRequest } from '@raven/native/testing'
 
 import { APP_ROUTE_PARAMS, ROUTE_TARGETS, hrefOf } from '@/routes'
 import { Library } from '@/screens/Library'
 import { useActiveServer } from '@/stores/activeServer'
+import { answerSheet } from '@/test/actionSheet'
 import { NAS } from '@/test/homeServer'
 import {
   MIXTAPE,
@@ -24,12 +25,19 @@ const mockPush = jest.fn()
 const mockParams = jest.fn((): Record<string, string> => ({
   [APP_ROUTE_PARAMS.id]: String(MUSIC.id),
 }))
+// How wide the window stands: an iPad upright unless a test holds a phone.
+const WIDTHS = { phone: 390, upright: 750 } as const
+const mockWidth = jest.fn<() => number>(() => WIDTHS.upright)
 const mockHeard: HeardRequest[] = []
 const mockApi = jest.fn(() => musicApi({ hear: (request) => mockHeard.push(request) }))
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams(),
+}))
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: mockWidth(), height: 1334, scale: 2, fontScale: 1 }),
 }))
 jest.mock('@raven/native', () => ({
   ...jest.requireActual<typeof Native>('@raven/native'),
@@ -48,6 +56,7 @@ describe('a music library', () => {
     jest.clearAllMocks()
     jest.restoreAllMocks()
     mockHeard.splice(0)
+    mockWidth.mockReturnValue(WIDTHS.upright)
     useActiveServer.setState({ servers: [NAS], activeId: NAS.id })
   })
 
@@ -55,6 +64,37 @@ describe('a music library', () => {
     await renderScreen({ ui: <Library /> })
     expect(await screen.findByText(OK_COMPUTER.title)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Show Artists' })).toBeTruthy()
+  })
+
+  it('keeps its pages as pills, the open one filled, with Shuffle beside the name', async () => {
+    await renderScreen({ ui: <Library /> })
+    await screen.findByText(OK_COMPUTER.title)
+    const pills = ['Albums', 'Artists', 'Playlists'].map((name) =>
+      screen.getByRole('button', { name: `Show ${name}` }),
+    )
+    expect(pills.map((pill) => !!pill.props.accessibilityState?.selected)).toEqual([
+      true,
+      false,
+      false,
+    ])
+    expect(
+      within(screen.getByRole('button', { name: `Shuffle ${MUSIC.name}` })).getByText('Shuffle'),
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sort: Release Date' })).toBeTruthy()
+  })
+
+  it("folds a phone's pages into one picker and its sort into one button", async () => {
+    mockWidth.mockReturnValue(WIDTHS.phone)
+    const offered = answerSheet({ answer: 'Artists' })
+    await renderScreen({ ui: <Library /> })
+    await screen.findByText(OK_COMPUTER.title)
+    expect(screen.queryByRole('button', { name: 'Show Artists' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Sort: Release Date, Descending' })).toBeTruthy()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Section: Albums' }))
+    expect(offered).toEqual([['✓ Albums', 'Artists', 'Playlists', 'Cancel']])
+    expect(await screen.findByText(RADIOHEAD.name)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Section: Artists' })).toBeTruthy()
   })
 
   it('lists its artists by name, each opening their page, and goes back to the albums', async () => {

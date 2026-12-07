@@ -17,11 +17,12 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 
-import { Grid, SearchField, ToolButton } from '@/layouts'
+import { Grid, SearchField } from '@/layouts'
+import { GRID_ACTIONS } from '@/layouts/gridKit'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { MUSIC_COPY } from '@/layouts/copy'
 import { useGoBack } from '@/layouts/useGoBack'
-import { AlbumsSort } from '@/music/AlbumsSort'
+import { AlbumsSortFold } from '@/music/AlbumsSort'
 import { ALBUMS_GRID_COPY } from '@/music/copy'
 import { albumSectionsOf } from '@/music/musicCards'
 import type { MusicFrame } from '@/music/MusicPages'
@@ -30,7 +31,7 @@ import { useDateFormat } from '@/queries/accountPreferences'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { usePictures } from '@/queries/usePictures'
 import { hrefOf } from '@/routes'
-import { PageTools } from '@/screens/PageTools'
+import { pageChromeOf } from '@/screens/PageTools'
 import { libraryChoiceOf, useLibraryViews } from '@/stores/libraryViews'
 import { APP_ICONS } from '@/theme/icons'
 
@@ -138,7 +139,21 @@ export const AlbumsGrid = ({
       .catch(() => undefined)
   return (
     <Grid
+      {...pageChromeOf({
+        frame,
+        actions: [
+          {
+            key: GRID_ACTIONS.shuffle,
+            accessibilityLabel: ALBUMS_GRID_COPY.shuffle(library.name),
+            icon: APP_ICONS.shuffle,
+            label: MUSIC_COPY.shuffle,
+            onPress: () => void shuffle(),
+          },
+        ],
+        tools: <AlbumsSortFold listed={listed} onChange={change} />,
+      })}
       icon={libraryIconOf(library.settings)}
+      isSearched={search.text !== ''}
       jump={
         albums.data === undefined || albums.data.length === 0
           ? null
@@ -159,17 +174,6 @@ export const AlbumsGrid = ({
       search={<SearchField label={ALBUMS_GRID_COPY.search(library.name)} search={search} />}
       sections={sections}
       title={library.name}
-      toolbar={
-        <PageTools frame={frame}>
-          <ToolButton
-            accessibilityLabel={ALBUMS_GRID_COPY.shuffle(library.name)}
-            icon={APP_ICONS.shuffle}
-            label={MUSIC_COPY.shuffle}
-            onPress={() => void shuffle()}
-          />
-          <AlbumsSort listed={listed} onChange={change} />
-        </PageTools>
-      }
       view={LIBRARY_VIEWS.grid}
     />
   )

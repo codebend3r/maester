@@ -333,7 +333,7 @@ Beside the sort, **Play** starts the first video as the page shows it (the top o
 
 ## Library tabs
 
-A library's page opens on **All**, its listing with the search, sort and view above. Tabs beside it each have an address of their own under the library's (`/libraries/4/sagas`), so they can be linked to and the back button steps between them, and each reads only what it shows:
+A library's page opens on **All**, its listing with the search, sort and view above. Its tabs run down a rail at the left, each with its icon and count, over what can be done to the library (History, the scans, Edit); Play and Shuffle sit beside the library's name. Under 1024px the tabs are pills that wrap onto rows and the library's tools wait behind **Manage**; on a phone the tabs are one picker, the sort and the view are menus, and Manage opens a sheet, so nothing scrolls sideways. The tabs each have an address of their own under the library's (`/libraries/4/sagas`), so they can be linked to and the back button steps between them, and each reads only what it shows:
 
 - **In progress**: the videos left partway through, the most recently watched first. Empty in a library that does not save where videos stop.
 - **Favourites**: the library's own favourites, most recently marked first.

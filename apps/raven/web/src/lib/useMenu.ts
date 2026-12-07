@@ -1,5 +1,6 @@
 import { KEYS } from '@raven/core'
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react'
+import { useOutsidePress } from '@/lib/useOutsidePress'
 
 const ITEMS = '[role^="menuitem"]'
 
@@ -45,14 +46,7 @@ export const useMenuList = ({ isOpen, setOpen, root, trigger }: UseMenuListProps
     first?.focus()
   }, [isOpen])
 
-  useEffect(() => {
-    if (!isOpen) return undefined
-    const onPointerDown = (event: PointerEvent) => {
-      if (!(event.target instanceof Node) || !root.current?.contains(event.target)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    return () => document.removeEventListener('pointerdown', onPointerDown)
-  }, [isOpen, setOpen, root])
+  useOutsidePress({ isActive: isOpen, inside: [root], onOutside: () => setOpen(false) })
 
   // What each key the list answers does; any other key is the browser's.
   const keyActions: Readonly<Record<string, KeyAction>> = {

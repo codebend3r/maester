@@ -128,6 +128,48 @@ describe('LibraryPage tabs', () => {
     expect(screen.getByRole('link', { name: 'All' })).toHaveAttribute('aria-current', 'page')
   })
 
+  it('offers the same tabs as one picker for a phone, which opens the one picked in place of this one', async () => {
+    const user = userEvent.setup()
+    spies.counts.mockImplementation(async () => libraryCounts({ favourites: 5 }))
+    open({ kind: 'movies' })
+    const picker = await screen.findByRole('combobox', { name: 'Section' })
+    expect(picker).toHaveValue('all')
+    expect(
+      await within(picker).findByRole('option', { name: 'Favourites · 5' }),
+    ).toBeInTheDocument()
+    await user.selectOptions(picker, 'Favourites · 5')
+    expect(screen.getByTestId('address')).toHaveTextContent('/libraries/2/favourites')
+    expect(screen.getByRole('link', { name: 'Favourites' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('keeps what can be done to the library under Library, behind Manage on a narrow page', async () => {
+    const user = userEvent.setup()
+    open({ kind: 'movies' })
+    const manage = await screen.findByRole('button', { name: 'Manage' })
+    const tools = screen.getByRole('region', { name: 'Library' })
+    expect(within(tools).getByRole('link', { name: /^History/ })).toBeInTheDocument()
+    expect(manage).toHaveAttribute('aria-expanded', 'false')
+    await user.click(manage)
+    expect(manage).toHaveAttribute('aria-expanded', 'true')
+    await user.keyboard('{Escape}')
+    expect(manage).toHaveAttribute('aria-expanded', 'false')
+    await user.click(manage)
+    await user.click(within(tools).getByText('Library'))
+    expect(manage).toHaveAttribute('aria-expanded', 'true')
+    await user.click(screen.getByTestId('address'))
+    expect(manage).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it("draws the open tab's Play and Shuffle in the header and its tools beside the tabs", async () => {
+    open({ kind: 'movies' })
+    const header = (await screen.findByRole('heading', { name: 'Films' })).closest('header')
+    if (!header) throw new Error('the library has no header')
+    expect(await within(header).findByRole('button', { name: 'Play' })).toBeInTheDocument()
+    expect(within(header).getByRole('button', { name: 'Shuffle' })).toBeInTheDocument()
+    expect(within(header).queryByRole('searchbox')).toBeNull()
+    expect(screen.getByRole('searchbox', { name: 'Search Films' })).toBeInTheDocument()
+  })
+
   it('counts what every tab holds, the library counting All and Not matched and the account the rest', async () => {
     spies.get.mockImplementation(async () =>
       library({
@@ -377,7 +419,7 @@ describe('LibraryPage tabs', () => {
 
   it('keeps Play and Shuffle at the top of In progress while it is empty, with nothing to play', async () => {
     open({ route: '/libraries/2/in-progress' })
-    await screen.findByText(/Nothing in progress|in progress/i)
+    await screen.findByText(/Nothing in progress in/)
     expect(screen.getByRole('button', { name: 'Shuffle' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled()
   })

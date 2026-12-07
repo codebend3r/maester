@@ -652,6 +652,45 @@ describe('LibraryPage', () => {
     expect(await screen.findByRole('link', { name: 'Rescored' })).toBeInTheDocument()
   })
 
+  it('sorts and reverses from the Sort menu a phone has', async () => {
+    const user = userEvent.setup()
+    serve({ settings: { kind: 'movies' } })
+    await user.click(await screen.findByRole('button', { name: 'Sort and order' }))
+    const menu = screen.getByRole('menu', { name: 'Sort and order' })
+    expect(within(menu).getByRole('menuitemradio', { name: 'Release date' })).toBeChecked()
+    expect(within(menu).getByRole('menuitemradio', { name: 'Newest first' })).toBeChecked()
+    await user.click(within(menu).getByRole('menuitemradio', { name: 'Oldest first' }))
+    await waitFor(() => expect(screen.getByLabelText('Sort')).toHaveValue('release'))
+    await user.click(screen.getByRole('button', { name: 'Sort and order' }))
+    expect(screen.getByRole('menuitemradio', { name: 'Oldest first' })).toBeChecked()
+    await user.click(screen.getByRole('menuitemradio', { name: 'File size' }))
+    await waitFor(() => expect(screen.getByLabelText('Sort')).toHaveValue('size'))
+  })
+
+  it('changes the view and the grouping from the View menu', async () => {
+    const user = userEvent.setup()
+    serve()
+    await screen.findByRole('link', { name: 'Wide' })
+    await user.click(screen.getByRole('button', { name: 'View options' }))
+    await user.click(screen.getByRole('menuitemradio', { name: 'Grouped' }))
+    expect(screen.getByRole('button', { name: 'Grouped' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'View options' }))
+    const menu = screen.getByRole('menu', { name: 'View options' })
+    expect(within(menu).getByRole('menuitemradio', { name: 'Grouped' })).toBeChecked()
+    await user.click(within(menu).getByRole('menuitemradio', { name: 'Video codec' }))
+    expect(state.sent.at(-1)).toEqual({ groupBy: 'codec' })
+  })
+
+  it('lists what a TV library shows in the View menu', async () => {
+    const user = userEvent.setup()
+    serve({ settings: { kind: 'shows' } })
+    await user.click(await screen.findByRole('button', { name: 'View options' }))
+    const menu = screen.getByRole('menu', { name: 'View options' })
+    expect(within(menu).getByRole('menuitemradio', { name: 'Shows' })).toBeChecked()
+    await user.click(within(menu).getByRole('menuitemradio', { name: 'Episodes' }))
+    expect(screen.getByLabelText('Show')).toHaveValue('episodes')
+  })
+
   it('leaves the scans, Update ratings, Match again and Edit out while the admin lock is on', async () => {
     serve({ settings: { kind: 'movies' }, adminLock: { state: 'on', available: true } })
     expect(await screen.findByRole('link', { name: /^History/ })).toBeInTheDocument()

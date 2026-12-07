@@ -13,7 +13,7 @@ import { artistListSectionsOf } from '@/music/musicCards'
 import type { ShelfCard } from '@/queries/cards'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { hrefOf } from '@/routes'
-import { PageTools } from '@/screens/PageTools'
+import { pageChromeOf } from '@/screens/PageTools'
 
 type ArtistsGridProps = {
   session: AppQueries
@@ -40,7 +40,9 @@ export const ArtistsGrid = ({ session: { queries }, library, frame }: ArtistsGri
   })()
   return (
     <Grid
+      {...pageChromeOf({ frame })}
       icon={libraryIconOf(library.settings)}
+      isSearched={search.text !== ''}
       jump={null}
       line={ARTISTS_GRID_COPY.line({
         kind: KINDS[library.settings.kind].label,
@@ -52,7 +54,6 @@ export const ArtistsGrid = ({ session: { queries }, library, frame }: ArtistsGri
       search={<SearchField label={ARTISTS_GRID_COPY.search(library.name)} search={search} />}
       sections={artistListSectionsOf(artists.data ?? [])}
       title={library.name}
-      toolbar={<PageTools frame={frame} />}
       view={LIBRARY_VIEWS.list}
     />
   )
