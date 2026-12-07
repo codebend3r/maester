@@ -3,6 +3,8 @@ import { queryKeys, useAudioQueue } from '@raven/ui/headless'
 import { waitFor } from '@testing-library/react'
 import { queryClient } from '@/lib/queryClient'
 import { AUTH_SESSION_STATUSES, useAuthSession } from '@/stores/authSession'
+import { useSongProgress } from '@/stores/songProgress'
+import { forgetSongs } from '@/test/songProgress'
 import {
   SESSION_COOKIES,
   fakeAuthClient,
@@ -126,4 +128,43 @@ describe('useAuthSession', () => {
       expect(useAudioQueue.getState().queue.order).toHaveLength(0)
     },
   )
+
+  describe("each song's progress in this browser", () => {
+    // A song left a minute into Airbag, kept with no owner, as before owners were kept.
+    const leftPartway = () => {
+      forgetSongs()
+      useSongProgress.getState().note({ serverId: 'home', track: AIRBAG, position: 60 })
+    }
+
+    it('goes to the account read back as the page starts', async () => {
+      leftPartway()
+      await signedInAs()
+
+      expect(useSongProgress.getState().ownerId).toBe('u1')
+      expect(useSongProgress.getState().songs).toHaveLength(1)
+    })
+
+    it('stays through a sign-out or a lapsed session, and as the account signs back in', async () => {
+      leftPartway()
+      const fake = await signedInAs()
+
+      fake.emit({ event: AUTH_CHANGES.signedOut, session: null })
+      expect(useSongProgress.getState().songs).toHaveLength(1)
+      fake.emit({ event: AUTH_CHANGES.signedIn, session: fakeSession({ userId: 'u1' }) })
+
+      expect(useSongProgress.getState().ownerId).toBe('u1')
+      expect(useSongProgress.getState().songs).toHaveLength(1)
+    })
+
+    it('is forgotten as another account signs in, even after a sign-out', async () => {
+      leftPartway()
+      const fake = await signedInAs()
+
+      fake.emit({ event: AUTH_CHANGES.signedOut, session: null })
+      fake.emit({ event: AUTH_CHANGES.signedIn, session: fakeSession({ userId: 'u2' }) })
+
+      expect(useSongProgress.getState().ownerId).toBe('u2')
+      expect(useSongProgress.getState().songs).toEqual([])
+    })
+  })
 })

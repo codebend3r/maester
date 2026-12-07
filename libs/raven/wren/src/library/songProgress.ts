@@ -1,12 +1,15 @@
 import {
   FINISHED_AT,
   type Infer,
+  OWNER_DECISIONS,
   type Track,
   isNumber,
   isRecord,
   isString,
   nullable,
   object,
+  ownerDecisionOf,
+  savedOwnerOf,
   wholeNumberIn,
 } from '@raven/core'
 
@@ -225,26 +228,63 @@ export const songProgressOf = (saved: unknown): SongProgress[] => {
   return entries.filter(isSongProgress).toSorted(newestFirst).slice(0, SONG_PROGRESS_KEPT)
 }
 
+/**
+ * The songs' progress as a device keeps it: the songs, and the account they belong to, null when
+ * none has claimed them yet, as progress kept before owners were.
+ */
+type KeptSongProgress = { ownerId: string | null; songs: SongProgress[] }
+
+type SongProgressForProps = KeptSongProgress & {
+  // The account signed in now; null signed out.
+  accountId: string | null
+}
+
+/**
+ * The songs' progress once `accountId` is signed in, as `ownerDecisionOf` rules for whatever a
+ * device keeps for its owner: a sign-out or a lapsed session loses no song left partway, and
+ * only another account forgets them, so it never sees what the last one played.
+ */
+export const songProgressFor = ({
+  ownerId,
+  songs,
+  accountId,
+}: SongProgressForProps): KeptSongProgress => {
+  const decision = ownerDecisionOf({ ownerId, accountId })
+  if (decision === OWNER_DECISIONS.keep) return { ownerId, songs }
+  return { ownerId: accountId, songs: decision === OWNER_DECISIONS.claim ? songs : [] }
+}
+
 type MergedSongProgressOfProps = {
   // What was noted since the device started, before what it kept was read back.
-  current: readonly SongProgress[]
+  current: KeptSongProgress
   // What was read back, unchecked.
   saved: unknown
 }
 
-// The songs read back with those noted meanwhile, which stand over the same song read back.
+/**
+ * The progress read back with what was noted meanwhile, which stands over the same song read
+ * back. An account signed in before the read keeps what was read only if it owns it, as
+ * `songProgressFor` says.
+ */
 export const mergedSongProgressOf = ({
   current,
   saved,
-}: MergedSongProgressOfProps): SongProgress[] =>
-  [
-    ...current,
-    ...songProgressOf(saved).filter(
-      (song) => !current.some(isSong({ serverId: song.serverId, trackId: song.trackId })),
+}: MergedSongProgressOfProps): KeptSongProgress => {
+  const read = songProgressFor({
+    ownerId: savedOwnerOf(saved),
+    songs: songProgressOf(saved),
+    accountId: current.ownerId,
+  })
+  const songs = [
+    ...current.songs,
+    ...read.songs.filter(
+      (song) => !current.songs.some(isSong({ serverId: song.serverId, trackId: song.trackId })),
     ),
   ]
     .toSorted(newestFirst)
     .slice(0, SONG_PROGRESS_KEPT)
+  return { ownerId: read.ownerId, songs }
+}
 
 type SongsOfProps = {
   songs: readonly SongProgress[]

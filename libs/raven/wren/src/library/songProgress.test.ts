@@ -15,6 +15,7 @@ import {
   songCountsOf,
   songLeftOf,
   songNoteOf,
+  songProgressFor,
   songStepOf,
   songProgressOf,
   withSongNote,
@@ -190,8 +191,13 @@ describe('mergedSongProgressOf', () => {
       ...note({ songs: [], track: AIRBAG, position: 60, minute: 1 }),
       ...note({ songs: [], track: LUCKY, position: 30, minute: 2 }),
     ]
-    const current = note({ songs: [], track: AIRBAG, position: 200, minute: 3 })
-    expect(mergedSongProgressOf({ current, saved: { songs: saved } })).toEqual([
+    const songs = note({ songs: [], track: AIRBAG, position: 200, minute: 3 })
+    const merged = mergedSongProgressOf({
+      current: { ownerId: null, songs },
+      saved: { ownerId: 'u1', songs: saved },
+    })
+    expect(merged.ownerId).toBe('u1')
+    expect(merged.songs).toEqual([
       expect.objectContaining({
         trackId: AIRBAG.id,
         left: expect.objectContaining({ position: 200 }),
@@ -201,6 +207,57 @@ describe('mergedSongProgressOf', () => {
         left: expect.objectContaining({ position: 30 }),
       }),
     ])
+  })
+
+  it('reads back what kept no owner, as progress did before owners were kept', () => {
+    const saved = note({ songs: [], track: LUCKY, position: 30, minute: 2 })
+    const merged = mergedSongProgressOf({
+      current: { ownerId: null, songs: [] },
+      saved: { songs: saved },
+    })
+    expect(merged).toEqual({ ownerId: null, songs: saved })
+  })
+
+  it('drops what another account kept when an account signed in before it was read back', () => {
+    const saved = note({ songs: [], track: LUCKY, position: 30, minute: 2 })
+    const songs = note({ songs: [], track: AIRBAG, position: 200, minute: 3 })
+    const merged = mergedSongProgressOf({
+      current: { ownerId: 'u2', songs },
+      saved: { ownerId: 'u1', songs: saved },
+    })
+    expect(merged).toEqual({ ownerId: 'u2', songs })
+  })
+})
+
+describe('songProgressFor', () => {
+  const songs = note({ songs: [], track: AIRBAG, position: 60, minute: 1 })
+
+  it('keeps the progress through a sign-out or a session that lapses', () => {
+    expect(songProgressFor({ ownerId: 'u1', songs, accountId: null })).toEqual({
+      ownerId: 'u1',
+      songs,
+    })
+  })
+
+  it('keeps it as its own account signs back in', () => {
+    expect(songProgressFor({ ownerId: 'u1', songs, accountId: 'u1' })).toEqual({
+      ownerId: 'u1',
+      songs,
+    })
+  })
+
+  it('hands progress kept with no owner to the first account to sign in', () => {
+    expect(songProgressFor({ ownerId: null, songs, accountId: 'u1' })).toEqual({
+      ownerId: 'u1',
+      songs,
+    })
+  })
+
+  it('forgets it as another account signs in', () => {
+    expect(songProgressFor({ ownerId: 'u1', songs, accountId: 'u2' })).toEqual({
+      ownerId: 'u2',
+      songs: [],
+    })
   })
 })
 

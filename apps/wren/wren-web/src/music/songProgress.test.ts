@@ -7,6 +7,7 @@ import { clearAccountState } from '@/lib/clearAccountState'
 import { serverAddress } from '@/lib/serverAddress'
 import { deviceSpotOf, useKeepSongProgress } from '@/music/songProgress'
 import { useSongProgress } from '@/stores/songProgress'
+import { forgetSongs } from '@/test/songProgress'
 import { AIRBAG, LUCKY } from '@/test/music'
 
 const queue = () => useAudioQueue.getState()
@@ -25,7 +26,7 @@ describe('useKeepSongProgress', () => {
   afterEach(() => {
     cleanup()
     act(() => queue().clear())
-    useSongProgress.getState().clear()
+    forgetSongs()
   })
 
   it('keeps a song left partway in this browser, and starts it there again', () => {
@@ -64,9 +65,9 @@ describe('useKeepSongProgress', () => {
     expect(deviceSpotOf(AIRBAG)).toBeNull()
   })
 
-  it('is forgotten with the rest of what an account leaves', async () => {
+  it('outlasts the rest of what an account leaves, as a sign-out or a lapsed session clears it', async () => {
     useSongProgress.getState().note({ serverId: serverAddress(), track: AIRBAG, position: 60 })
     await clearAccountState({ queryClient: new QueryClient() })
-    expect(songs()).toEqual([])
+    expect(deviceSpotOf(AIRBAG)).toBe(60)
   })
 })

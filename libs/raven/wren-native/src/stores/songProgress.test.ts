@@ -6,7 +6,7 @@ import type { StateStorage } from 'zustand/middleware'
 
 import {
   configureSongProgress,
-  forgetSongProgressOnAccountChange,
+  keepSongProgressForAccount,
   useSongProgress,
 } from '@/stores/songProgress'
 
@@ -41,10 +41,10 @@ type SessionState = { session: ReturnType<typeof listener> | null }
 const accountStore = () => create<SessionState>()(() => ({ session: null }))
 
 describe('useSongProgress', () => {
-  beforeEach(() => useSongProgress.setState({ songs: [] }))
+  beforeEach(() => useSongProgress.setState({ ownerId: null, songs: [] }))
 
-  it('keeps a song left partway, then finished, and clears', () => {
-    const { note, clear } = useSongProgress.getState()
+  it('keeps a song left partway, then finished', () => {
+    const { note } = useSongProgress.getState()
     note({ serverId: SERVER, track: AIRBAG, position: 120 })
     expect(useSongProgress.getState().songs).toEqual([
       expect.objectContaining({
@@ -58,8 +58,6 @@ describe('useSongProgress', () => {
       expect.objectContaining({ trackId: AIRBAG.id, left: null }),
     ])
     expect(useSongProgress.getState().songs[0]?.finishedAt).not.toBeNull()
-    clear()
-    expect(useSongProgress.getState().songs).toEqual([])
   })
 
   it('reads back what the device kept, and what played meanwhile stands over it', async () => {
@@ -85,29 +83,40 @@ describe('useSongProgress', () => {
   })
 })
 
-describe('forgetSongProgressOnAccountChange', () => {
+describe('keepSongProgressForAccount', () => {
   beforeEach(() => {
-    useSongProgress.setState({ songs: [] })
+    useSongProgress.setState({ ownerId: null, songs: [] })
     useSongProgress.getState().note({ serverId: SERVER, track: AIRBAG, position: 60 })
   })
 
   it('keeps the progress as an account signs in or its token is renewed', () => {
     const session = accountStore()
-    const stop = forgetSongProgressOnAccountChange({ session })
+    const stop = keepSongProgressForAccount({ session })
     session.setState({ session: listener('u1') })
     session.setState({ session: { ...listener('u1'), accessToken: 'renewed' } })
+    expect(useSongProgress.getState().ownerId).toBe('u1')
     expect(useSongProgress.getState().songs).toHaveLength(1)
     stop()
   })
 
-  it('forgets it as the account signs out or another signs in', () => {
+  it('keeps it through a sign-out or a lapsed session, and as the account signs back in', () => {
     const session = accountStore()
-    const stop = forgetSongProgressOnAccountChange({ session })
+    const stop = keepSongProgressForAccount({ session })
     session.setState({ session: listener('u1') })
-    session.setState({ session: listener('u2') })
-    expect(useSongProgress.getState().songs).toEqual([])
-    useSongProgress.getState().note({ serverId: SERVER, track: AIRBAG, position: 60 })
     session.setState({ session: null })
+    expect(useSongProgress.getState().songs).toHaveLength(1)
+    session.setState({ session: listener('u1') })
+    expect(useSongProgress.getState().songs).toHaveLength(1)
+    stop()
+  })
+
+  it('forgets it as another account signs in, even after a sign-out', () => {
+    const session = accountStore()
+    const stop = keepSongProgressForAccount({ session })
+    session.setState({ session: listener('u1') })
+    session.setState({ session: null })
+    session.setState({ session: listener('u2') })
+    expect(useSongProgress.getState().ownerId).toBe('u2')
     expect(useSongProgress.getState().songs).toEqual([])
     stop()
   })

@@ -18,5 +18,5 @@ export const keepSongs = ({ partway = [], finished = [] }: KeepSongsProps): void
 
 // Forgets every song's progress in this browser, as a test that kept some puts back; a page still drawn redraws in `act`.
 export const forgetSongs = (): void => {
-  act(() => useSongProgress.getState().clear())
+  act(() => useSongProgress.setState({ ownerId: null, songs: [] }))
 }

@@ -1,10 +1,10 @@
+import { savedOwnerOf } from '@raven/core'
 import {
   IGNORED,
   UNCONFIGURED_DISK,
   keepForOwner,
   keepReconciled,
   loadPersisted,
-  savedOwnerOf,
 } from '@raven/native/headless'
 import { UNCONFIGURED_STORAGE } from '@raven/ui/headless'
 import { create } from 'zustand'

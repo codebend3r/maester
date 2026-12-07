@@ -13,7 +13,7 @@ export { configureRecentSearches, useRecentSearches } from '@/stores/recentSearc
 export { useOpenRecent } from '@/search/useOpenRecent'
 export {
   configureSongProgress,
-  forgetSongProgressOnAccountChange,
+  keepSongProgressForAccount,
   useSongProgress,
 } from '@/stores/songProgress'
 export { deviceSpotFor, useKeepSongProgress } from '@/music/songProgress'
