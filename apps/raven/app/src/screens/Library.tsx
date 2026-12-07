@@ -46,15 +46,9 @@ import { usePictures } from '@/queries/usePictures'
 import { Grid, Loading, SearchField } from '@/layouts'
 import { APP_ROUTE_PARAMS, hrefOf } from '@/routes'
 import { LIBRARY_COPY } from '@/screens/copy'
-import { LibraryToolbar, ShuffleButton } from '@/screens/LibraryToolbar'
+import { LibrarySort, LibraryViews, useShuffleAction } from '@/screens/LibraryToolbar'
 import { LockedLibrary, type LockedLibraryProps } from '@/screens/LockedLibrary'
-import {
-  type MainPage,
-  type PageFrame,
-  type PageTab,
-  PageTools,
-  pageTabsOf,
-} from '@/screens/PageTools'
+import { type PageFrame, type PageTab, pageChromeOf } from '@/screens/PageTools'
 import {
   type LoadingProps,
   type PageNotice,
@@ -89,13 +83,6 @@ const PAGE_TABS = {
   [LIBRARY_PAGES.sagas]: { name: LIBRARY_COPY.sagas, icon: APP_ICONS.covers },
   [LIBRARY_PAGES.finished]: { name: LIBRARY_COPY.finishedPage, icon: APP_ICONS.check },
 } as const satisfies Record<LibraryPage, PageTab>
-
-// A library's main pages, each under an iPad's name for its tab, in the order the tabs stand.
-const MAIN_PAGES = [
-  { page: LIBRARY_PAGES.continue, label: LIBRARY_COPY.tabs.continue },
-  { page: LIBRARY_PAGES.library, label: LIBRARY_COPY.tabs.browse },
-  { page: LIBRARY_PAGES.favourites, label: LIBRARY_COPY.tabs.favourites },
-] as const satisfies readonly MainPage<LibraryPage>[]
 
 // The pages a library has, in the order the web's tabs stand: Sagas only where files are matched to movies.
 const pagesOf = (kind: LibraryKind): LibraryPage[] =>
@@ -165,8 +152,13 @@ const ContinueGrid = ({ session, library, entries, frame }: ContinueGridProps) =
   const [reached, setReached] = useState(0)
   const arts = useShowArts({ queries, ids: showArtIdsOf(entries.slice(0, reached)), pictures })
   const sections = pictures === null ? [] : continueSectionsOf({ entries, arts, ...pictures })
+  const shuffle = useShuffleAction({
+    library,
+    choicesOf: async () => entries.map((entry) => entry.media),
+  })
   return (
     <Grid
+      {...pageChromeOf({ frame, actions: [shuffle] })}
       icon={libraryIconOf(library.settings)}
       jump={null}
       line={plural({ n: entries.length, ...LIBRARY_COPY.inProgress })}
@@ -176,16 +168,7 @@ const ContinueGrid = ({ session, library, entries, frame }: ContinueGridProps) =
       onOpen={({ target }) => router.push(hrefOf(target))}
       search={null}
       sections={sections}
-      tabs={pageTabsOf(frame)}
       title={library.name}
-      toolbar={
-        <PageTools frame={frame}>
-          <ShuffleButton
-            choicesOf={async () => entries.map((entry) => entry.media)}
-            library={library}
-          />
-        </PageTools>
-      }
       view={LIBRARY_VIEWS.grid}
     />
   )
@@ -246,10 +229,21 @@ const LibraryGrid = ({ session, library, asked, frame }: LibraryGridProps) => {
   })()
 
   const open = ({ target }: ShelfCard) => router.push(hrefOf(target))
+  const shuffle = useShuffleAction({
+    library,
+    choicesOf: shuffleChoicesOf({ api, library, settings, search: search.query, unmatched }),
+  })
 
   return (
     <Grid
+      {...pageChromeOf({
+        frame,
+        actions: [shuffle],
+        tools: <LibrarySort onChange={view.change} settings={settings} />,
+        views: <LibraryViews onChange={view.change} settings={settings} />,
+      })}
       icon={libraryIconOf(library.settings)}
+      isSearched={search.text !== ''}
       jump={empty === null ? jump : null}
       line={lineOf({ settings, library, entries })}
       notice={notice}
@@ -258,23 +252,7 @@ const LibraryGrid = ({ session, library, asked, frame }: LibraryGridProps) => {
       onOpen={open}
       search={<SearchField label={LIBRARY_COPY.search(library.name)} search={search} />}
       sections={sections}
-      tabs={pageTabsOf(frame)}
       title={library.name}
-      toolbar={
-        <PageTools frame={frame}>
-          <ShuffleButton
-            choicesOf={shuffleChoicesOf({
-              api,
-              library,
-              settings,
-              search: search.query,
-              unmatched,
-            })}
-            library={library}
-          />
-          <LibraryToolbar onChange={view.change} settings={settings} />
-        </PageTools>
-      }
       view={settings.view}
     />
   )
@@ -351,6 +329,14 @@ const libraryPagesViewOf = ({
   }
 }
 
+type CountsOfProps = { library: LibraryRecord; entries: readonly PosterEntry[] | null }
+
+// How many the pages hold that the screen has read anyway: a library of videos' own count, and what is in progress.
+const countsOf = ({ library, entries }: CountsOfProps): LibraryFrame['counts'] => ({
+  ...(listsShows(library.settings.kind) ? {} : { [LIBRARY_PAGES.library]: library.itemCount }),
+  ...(entries === null ? {} : { [LIBRARY_PAGES.continue]: entries.length }),
+})
+
 /**
  * A library's pages, the web's tabs: All, In progress, Favourites, in a movie library its Sagas,
  * and Finished, with a press to each of the others. It opens on In progress while
@@ -370,7 +356,7 @@ const LibraryPages = (props: LibraryPagesProps) => {
       page,
       pages: pagesOf(props.library.settings.kind),
       tabs: PAGE_TABS,
-      mainPages: MAIN_PAGES,
+      counts: countsOf({ library: props.library, entries }),
       onChange: setChosen,
       library: props.library,
       api: props.session.api,

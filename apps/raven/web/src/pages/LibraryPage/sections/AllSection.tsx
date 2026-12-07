@@ -16,7 +16,7 @@ import { QueryView, type QueryRead } from '@raven/ui/headless'
 import { useDeferredValue, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { JumpPicker } from '@/components/JumpPicker/JumpPicker'
-import { LibraryToolbar, ShowLevelPicker } from '@/components/LibraryToolbar/LibraryToolbar'
+import { LibraryToolbar } from '@/components/LibraryToolbar/LibraryToolbar'
 import { SelectionBar } from '@/components/SelectionBar/SelectionBar'
 import {
   type SelectionEntry,
@@ -99,8 +99,9 @@ const isEmptyListing = ({ shows, seasons, files }: Listing): boolean =>
 
 /**
  * Every video or show in the library, searched, sorted and laid out as it
- * was left, with Play and Shuffle, and a strip down the side that jumps
- * through the order. The strip scrolls within this tab's cards.
+ * was left, with Play and Shuffle beside the library's name, its tools in
+ * the page's place for them, and a strip down the side that jumps through
+ * the order. The strip scrolls within this tab's cards.
  */
 export const AllSection = ({ library }: SectionProps) => {
   const cards = useRef<HTMLDivElement>(null)
@@ -173,11 +174,8 @@ export const AllSection = ({ library }: SectionProps) => {
           playable={queue.playable}
           onPlay={() => watch(queue.first())}
           onShuffle={() => handled(shuffle())}
-        >
-          {listsShows(library.settings.kind) && (
-            <ShowLevelPicker level={level} onChange={setLevel} />
-          )}
-        </LibraryToolbar>
+          level={listsShows(library.settings.kind) ? { level, onChange: setLevel } : undefined}
+        />
 
         {view.saveError && (
           <p className={styles.message} role="alert">

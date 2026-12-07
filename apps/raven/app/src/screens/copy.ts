@@ -75,8 +75,6 @@ export const LIBRARY_COPY = {
   inProgressPage: 'In progress',
   favourites: 'Favourites',
   finishedPage: 'Finished',
-  // The main pages' names as an iPad's tabs beside the library's name.
-  tabs: { continue: 'Continue Watching', browse: 'Browse', favourites: 'Favourites' },
   favourite: { one: 'favourite', many: 'favourites' },
   finished: { one: 'video finished', many: 'videos finished' },
   favouritesEmpty: (name: string) =>
@@ -90,6 +88,8 @@ export const LIBRARY_COPY = {
   order: (direction: string) => `Order: ${direction}`,
   view: 'View',
   groupBy: 'Group by',
+  // A grouping in the phone's View sheet, under the views: "Group by Genre".
+  groupedBy: (grouping: string) => `Group by ${grouping}`,
   search: (library: string) => `Search ${library}`,
   videos: { one: 'video', many: 'videos' },
   shows: { one: 'show', many: 'shows' },

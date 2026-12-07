@@ -590,7 +590,7 @@ const Grid = ({
 }
 
 // A library on a TV.
-export const focusGrid: GridKit = { Grid }
+export const focusGrid: GridKit = { Grid, canDrawPages: false }
 
 const useStyles = themedStyles((colours) =>
   StyleSheet.create({

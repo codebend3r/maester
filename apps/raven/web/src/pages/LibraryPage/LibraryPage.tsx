@@ -1,13 +1,21 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type Library, routeState } from '@raven/core'
 import { useId } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
+import { BUTTON_TONES, Button, classNames } from '@raven/ui'
 import { KeyedView, LIBRARY_LOCK_STATES, type ViewOf, type ViewsOf } from '@raven/ui/headless'
-import { LibraryActionErrors, useLibraryActions } from '@/components/LibraryActions/LibraryActions'
+import {
+  LIBRARY_ACTION_LAYOUTS,
+  LibraryActionErrors,
+  LibraryActions,
+  useLibraryActions,
+} from '@/components/LibraryActions/LibraryActions'
+import { LibrarySlot } from '@/components/LibrarySlot/LibrarySlot'
 import { LockedLibrary } from '@/components/LockedLibrary/LockedLibrary'
 import { MediaGridSkeleton } from '@/components/MediaGrid/MediaGrid'
 import { RouteView } from '@/components/RouteState/RouteState'
 import { Bone } from '@/components/Skeleton/Skeleton'
+import { api } from '@/lib/api'
 import { libraryPollDelay } from '@/lib/libraryPolling'
 import { useLibraryLock } from '@/lib/libraryLock'
 import { librariesQuery, libraryQuery } from '@/lib/queries'
@@ -24,7 +32,9 @@ import {
   sectionFrom,
   sectionPath,
 } from '@/pages/LibraryPage/librarySections'
+import { useManagePanel } from '@/pages/LibraryPage/useManagePanel'
 import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage'
+import { LIBRARY_SLOTS } from '@/stores/librarySlots'
 import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
 
 const LIBRARY_VIEW_KEYS = { missing: 'missing', elsewhere: 'elsewhere', open: 'open' } as const
@@ -37,33 +47,84 @@ type OpenLibraryProps = {
   actions: ReturnType<typeof useLibraryActions>
 }
 
-// The library open at one of its tabs.
+/**
+ * The library open at one of its tabs: its header, then a rail holding its
+ * tabs and, under Library, what can be done to it (its history, Quick scan,
+ * Full scan, Update ratings, Match again, Edit, and Lock once open), beside
+ * the open tab's tools and its cards. The tab draws its Play and Shuffle and
+ * its tools into the page's places for them.
+ */
 const OpenLibrary = ({ library, section, titleId, lock, actions }: OpenLibraryProps) => {
+  const queryClient = useQueryClient()
+  const relock = useMutation({
+    mutationFn: api.lock,
+    onSuccess: () => queryClient.invalidateQueries(),
+  })
+  const manage = useManagePanel()
+  const { isOpen: isManaging, panel, panelId } = manage
   const isShut = lock.state !== LIBRARY_LOCK_STATES.open
   return (
     <section className={styles.page} aria-labelledby={titleId}>
-      <LibraryHeader titleId={titleId} library={library} actions={actions} isShut={isShut} />
+      <LibraryHeader titleId={titleId} library={library} manage={manage} />
 
       {lock.state === LIBRARY_LOCK_STATES.shut && (
         <LockedLibrary name={library.name} available={lock.canUnlock} />
       )}
 
-      {!isShut && (
-        <>
-          <LibraryTabs library={library} current={section} />
-
-          <LibraryActionErrors actions={actions} className={styles.message} />
-
-          {/* Keyed by its library and tab, so moving to another starts its body, and its drawn cards, afresh. */}
+      <div className={styles.body}>
+        <div className={styles.rail}>
+          {!isShut && <LibraryTabs library={library} current={section} />}
           <section
-            key={`${library.id}:${section}`}
-            className={styles.section}
-            aria-label={SECTIONS[section].label}
+            ref={panel}
+            id={panelId}
+            className={classNames([styles.jobs, isManaging && styles.jobsOpen])}
+            aria-label={LIBRARY_COPY.libraryTools}
           >
-            <SectionView library={library} section={section} />
+            <p className={styles.railLabel} aria-hidden="true">
+              {LIBRARY_COPY.libraryTools}
+            </p>
+            <LibraryActions
+              library={library}
+              isShut={isShut}
+              actions={actions}
+              layout={LIBRARY_ACTION_LAYOUTS.list}
+              trail={
+                library.settings.locked &&
+                !isShut && (
+                  <Button
+                    tone={BUTTON_TONES.ghost}
+                    icon="lock"
+                    disabled={relock.isPending}
+                    title={LIBRARY_COPY.lockTitle}
+                    onClick={() => relock.mutate()}
+                  >
+                    {LIBRARY_COPY.lock}
+                  </Button>
+                )
+              }
+            />
           </section>
-        </>
-      )}
+        </div>
+
+        {!isShut && (
+          <>
+            <LibrarySlot name={LIBRARY_SLOTS.tools} className={styles.tools} />
+
+            <div className={styles.main}>
+              <LibraryActionErrors actions={actions} className={styles.message} />
+
+              {/* Keyed by its library and tab, so moving to another starts its body, and its drawn cards, afresh. */}
+              <section
+                key={`${library.id}:${section}`}
+                className={styles.section}
+                aria-label={SECTIONS[section].label}
+              >
+                <SectionView library={library} section={section} />
+              </section>
+            </div>
+          </>
+        )}
+      </div>
     </section>
   )
 }

@@ -14,6 +14,19 @@ export const GRID_SIZE_COPY = {
   sizes: { small: 'Small', medium: 'Medium', large: 'Large' },
 } as const
 
+type CountedProps = { name: string; count: string }
+
+// A library's controls under the thumb: its pages' picker, and the button a phone keeps its search box behind.
+export const LIBRARY_CHROME_COPY = {
+  // The pages' picker and its sheet, said with the open page as every picker is: "Section: All".
+  section: 'Section',
+  pages: 'Sections',
+  showSearch: 'Show search',
+  hideSearch: 'Hide search',
+  // A page in the picker's sheet with how many it holds: "All, 1,204".
+  counted: ({ name, count }: CountedProps) => `${name}, ${count}`,
+} as const
+
 // What a show panel says at its words' foot once every episode is watched.
 export const PANEL_COPY = { allWatched: 'All watched' } as const
 

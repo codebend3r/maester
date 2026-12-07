@@ -23,7 +23,7 @@ import { usePictures } from '@/queries/usePictures'
 import { useShowArts } from '@/queries/useShowArts'
 import { hrefOf } from '@/routes'
 import { LIBRARY_COPY } from '@/screens/copy'
-import { type PageFrame, PageTools, pageTabsOf } from '@/screens/PageTools'
+import { type PageFrame, pageChromeOf } from '@/screens/PageTools'
 
 // How many finished videos Finished lists, as the web's tab does.
 const FINISHED_LIMIT = 48
@@ -74,6 +74,7 @@ const MarksPage = <P extends string>({
   const goBack = useGoBack()
   return (
     <Grid
+      {...pageChromeOf({ frame })}
       icon={libraryIconOf(library.settings)}
       jump={null}
       line={line}
@@ -83,9 +84,7 @@ const MarksPage = <P extends string>({
       onOpen={({ target }) => router.push(hrefOf(target))}
       search={null}
       sections={sections}
-      tabs={pageTabsOf(frame)}
       title={library.name}
-      toolbar={<PageTools frame={frame} />}
       view={LIBRARY_VIEWS.grid}
     />
   )

@@ -10,12 +10,12 @@ import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { CARD_SHAPES, type CardShape, type ShelfCard, cardLabelOf } from '@/queries/cards'
 import { type GridCell, isReadCell, isWaitingCell } from '@/queries/libraryGrid'
 import { CardPicture, pictureHeightOf } from '@/layouts/Card'
-import { Chip } from '@/layouts/Chip.touch'
 import { RowRatings, rowRatingsHeightOf } from '@/layouts/RatingPanel'
 import { SCROLL_EVERY_MS, ScrollHomeButton, useScrollHome } from '@/layouts/ScrollHome.touch'
+import { GRID_HEADERS, gridHeaderKindOf } from '@/layouts/GridHeader.touch'
+import { PageRail, RAIL_GAP, RAIL_WIDTH } from '@/layouts/LibraryPages.touch'
+import { LIBRARY_LAYOUTS } from '@/layouts/libraryLayout'
 import { TouchNav } from '@/layouts/TouchNav'
-import { TouchLoadingInline } from '@/layouts/Loading.touch'
-import { loadingLabelOf, noticeWordsOf } from '@/layouts/loadingKit'
 import { TouchCard, isCaptionless, touchCaptionHeightOf } from '@/layouts/TouchCard'
 import { useCardsReached, useRowSpan } from '@/layouts/cardsReached'
 import { PanelFace, type PanelScale, panelHeightOf } from '@/layouts/PanelCard'
@@ -44,9 +44,6 @@ import { useGrid } from '@/layouts/useGrid'
 import { useReduceMotion } from '@/stores/reduceMotion'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { themedStyles, useTheme } from '@/theme/useTheme'
-
-// How wide the library's icon stands beside its name.
-const TITLE_ICON = SIZES.textXl * 1.25
 
 const GUTTER = SIZES.space3
 const GAP = SIZES.space3
@@ -332,8 +329,9 @@ const gridRowViewOf = <K extends GridRowKind>({
   grid,
 }: GridRowViewOfProps<K>): ViewOf<GridRowViewsProps<K>, K> => ({ key: kind, props: { row, grid } })
 
-// No tabs, one stable list so a grid handed none keeps the same one across renders.
-const NO_TABS: NonNullable<GridProps['tabs']> = []
+// No pages and no actions, one stable list each so a grid handed none keeps the same across renders.
+const NO_PAGES: NonNullable<GridProps['pages']> = []
+const NO_ACTIONS: NonNullable<GridProps['actions']> = []
 
 // Rows the list draws before it scrolls, React Native's own first batch.
 const TOUCH_ROWS_AT_ONCE = 10
@@ -341,8 +339,10 @@ const TOUCH_ROWS_AT_ONCE = 10
 /**
  * A library under the thumb: the way back, its name and what it holds, its search box and the
  * pickers, then its cards in as many columns as the screen's width fits, the buckets folded
- * until pressed, and the jump strip along the right edge. Handed tabs, as an iPad's library is,
- * it draws them at the right of its name's row.
+ * until pressed, and the jump strip along the right edge. Handed pages, as a library's grid
+ * is, it lays them and the library's controls out by the window's width (`libraryLayoutOf`): a
+ * rail down the left of a wide window, under the way back, with the cards beside it; pills that
+ * wrap on a medium one; and one picker on a phone. Nothing in it scrolls sideways.
  */
 const Grid = ({
   title,
@@ -351,7 +351,10 @@ const Grid = ({
   notice,
   search,
   toolbar,
-  tabs = NO_TABS,
+  pages = NO_PAGES,
+  actions = NO_ACTIONS,
+  ends,
+  isSearched,
   sections,
   view,
   jump,
@@ -363,13 +366,15 @@ const Grid = ({
   const screen = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const styles = useStyles()
-  const text = useTheme((theme) => theme.palette.text)
-  const noticeWords = noticeWordsOf(notice)
-  const loading = loadingLabelOf(notice)
   const [headerHeight, setHeaderHeight] = useState(0)
+  const header = gridHeaderKindOf({ pages, width: screen.width })
+  // A wide library keeps the way back in a bar over its rail and its list, so neither scrolls under it.
+  const hasRail = header === LIBRARY_LAYOUTS.rail
+  const Header = GRID_HEADERS[header]
   const paddingTop = insets.top + SIZES.space2
+  const listTop = hasRail ? 0 : paddingTop
   // How far down the list its first row starts: its padding, then the header.
-  const top = paddingTop + headerHeight
+  const top = listTop + headerHeight
   /**
    * The strip's slot runs between the top and bottom insets; until it is laid out, that is
    * the window's height between them.
@@ -382,8 +387,10 @@ const Grid = ({
   const left = GUTTER + insets.left
   const right = GUTTER + (jump === null ? 0 : STRIP_WIDTH) + insets.right
   const rowLook = rowLookOf(view)
+  // What the list keeps for itself, across: the window but its gutters and, on a wide one, the rail.
+  const room = screen.width - left - right - (hasRail ? RAIL_WIDTH + RAIL_GAP : 0)
   const { columnsOf, widthOf } = gridColumnsOf({
-    room: screen.width - left - right,
+    room,
     gap: GAP,
     leastOf: (run) => leastOf({ run, look: rowLook, screen: screen.width }),
   })
@@ -442,63 +449,59 @@ const Grid = ({
 
   return (
     <View style={styles.ground}>
-      <FlatList
-        ref={list}
-        contentContainerStyle={{
-          paddingTop,
-          paddingBottom: insets.bottom + SIZES.space5,
-          paddingLeft: left,
-          paddingRight: right,
-        }}
-        data={rows}
-        getItemLayout={getItemLayout}
-        keyExtractor={(row) => row.key}
-        /**
-         * The search box sits in the header: a drag puts its keyboard away, and with the
-         * keyboard up a card or the clear button still takes the first tap.
-         */
-        keyboardDismissMode="on-drag"
-        keyboardShouldPersistTaps="handled"
-        initialNumToRender={TOUCH_ROWS_AT_ONCE}
-        onScroll={home.onScroll}
-        onViewableItemsChanged={onViewableItemsChanged}
-        scrollEventThrottle={SCROLL_EVERY_MS}
-        ListHeaderComponent={
-          <View
-            onLayout={({ nativeEvent }) => setHeaderHeight(nativeEvent.layout.height)}
-            style={styles.header}
-          >
-            <TouchNav onBack={onBack} search={search} />
-            <View style={styles.titleRow}>
-              {icon !== null && <Icon colour={text} name={icon} size={TITLE_ICON} />}
-              <Text variant={TEXT_VARIANTS.display} accessibilityRole="header" style={styles.title}>
-                {title}
-              </Text>
-              {tabs.length > 0 && (
-                <View accessibilityRole="tablist" style={styles.tabs}>
-                  {tabs.map((tab) => (
-                    <Chip
-                      key={tab.key}
-                      icon={tab.icon}
-                      isOn={tab.isOn}
-                      label={tab.label}
-                      onPress={tab.onPress}
-                      text={tab.label}
-                    />
-                  ))}
-                </View>
-              )}
+      {hasRail && (
+        <View style={{ paddingTop, paddingLeft: left, paddingRight: right }}>
+          <TouchNav onBack={onBack} />
+        </View>
+      )}
+      <View style={styles.body}>
+        {hasRail && <PageRail left={left} pages={pages} />}
+        <FlatList
+          ref={list}
+          contentContainerStyle={{
+            paddingTop: listTop,
+            paddingBottom: insets.bottom + SIZES.space5,
+            paddingLeft: hasRail ? RAIL_GAP : left,
+            paddingRight: right,
+          }}
+          data={rows}
+          getItemLayout={getItemLayout}
+          keyExtractor={(row) => row.key}
+          /**
+           * The search box sits in the header: a drag puts its keyboard away, and with the
+           * keyboard up a card or the clear button still takes the first tap.
+           */
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          initialNumToRender={TOUCH_ROWS_AT_ONCE}
+          onScroll={home.onScroll}
+          onViewableItemsChanged={onViewableItemsChanged}
+          scrollEventThrottle={SCROLL_EVERY_MS}
+          ListHeaderComponent={
+            <View
+              onLayout={({ nativeEvent }) => setHeaderHeight(nativeEvent.layout.height)}
+              style={styles.header}
+            >
+              <Header
+                actions={actions}
+                ends={ends}
+                icon={icon}
+                isSearched={isSearched}
+                line={line}
+                notice={notice}
+                onBack={onBack}
+                pages={pages}
+                room={room}
+                search={search}
+                title={title}
+                toolbar={toolbar}
+              />
             </View>
-            {/* The buttons stay put as a page switches: the line, whose length changes with the page, sits under them. */}
-            <View style={styles.toolbar}>{toolbar}</View>
-            {line !== null && <Text style={styles.line}>{line}</Text>}
-            {noticeWords !== null && <Text style={styles.notice}>{noticeWords}</Text>}
-            {loading !== null && <TouchLoadingInline label={loading} />}
-          </View>
-        }
-        renderItem={renderRow}
-        style={styles.ground}
-      />
+          }
+          renderItem={renderRow}
+          style={styles.ground}
+        />
+      </View>
       <ScrollHomeButton
         isAway={home.isAway}
         onPress={() => list.current?.scrollToOffset({ offset: 0, animated: !isReduced })}
@@ -525,18 +528,13 @@ const Grid = ({
 }
 
 // A library on a phone or tablet.
-export const touchGrid: GridKit = { Grid }
+export const touchGrid: GridKit = { Grid, canDrawPages: true }
 
 const useStyles = themedStyles((colours) =>
   StyleSheet.create({
     ground: { flex: 1, backgroundColor: colours.ground },
+    body: { flex: 1, flexDirection: 'row' },
     header: { gap: SIZES.space2, paddingBottom: SIZES.space4 },
-    titleRow: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space2 },
-    title: { flex: 1, color: colours.text, fontSize: SIZES.textXl, fontWeight: 'bold' },
-    tabs: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space1 },
-    line: { color: colours.muted, fontSize: SIZES.textSm },
-    toolbar: { flexDirection: 'row', flexWrap: 'wrap', gap: SIZES.space1 },
-    notice: { color: colours.muted, fontSize: SIZES.text },
     pressed: { opacity: OPACITIES.pressed },
     bucket: { flexDirection: 'row', alignItems: 'center', gap: SIZES.space1 },
     chevron: { color: colours.muted, fontSize: SIZES.text, width: SIZES.space3 },

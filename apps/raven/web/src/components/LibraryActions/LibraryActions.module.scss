@@ -16,3 +16,22 @@
     justify-items: start;
   }
 }
+
+/*
+ * One to a line down a rail or a menu, each as wide as it and its words at
+ * the left, a hairline between the first run and the scans.
+ */
+.list {
+  display: grid;
+  gap: var(--space-hair);
+
+  & + & {
+    padding-top: var(--space-1);
+    border-top: 1px solid var(--color-line);
+  }
+}
+
+.list > * {
+  justify-content: start;
+  text-align: left;
+}

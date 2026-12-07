@@ -1,0 +1,101 @@
+// The magnifier sits inside the field, over its left padding.
+.search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'field';
+  align-items: center;
+  min-width: 0;
+}
+
+.icon {
+  grid-area: field;
+  z-index: 1;
+  display: grid;
+  justify-self: start;
+  padding-inline-start: var(--space-3);
+  color: var(--color-lichen);
+  pointer-events: none;
+}
+
+.input {
+  grid-area: field;
+  width: 100%;
+  padding-inline-start: var(--space-6);
+}
+
+/*
+ * A phone's search is a square holding the magnifier, lifted out of its
+ * toolbar to the top row of the library's page, the positioned box, where it
+ * stands beside the corner the shell keeps for the account. Typing in it
+ * opens the field across that row. It is lit in the leaf while it holds a
+ * search, since the words are out of sight.
+ */
+@media (max-width: 40rem) {
+  .search {
+    position: absolute;
+    top: 0;
+    right: calc(var(--field-size) + var(--space-2));
+    width: var(--field-size);
+  }
+
+  .icon {
+    justify-self: center;
+    padding-inline-start: 0;
+    color: var(--color-bark);
+  }
+
+  .input {
+    min-height: var(--field-size);
+    padding: 0;
+    border-color: transparent;
+    background: var(--color-moss);
+    color: transparent;
+    cursor: pointer;
+
+    &::placeholder {
+      color: transparent;
+    }
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+
+  .search:has(.input:not(:placeholder-shown)) {
+    .input {
+      background: var(--color-leaf);
+    }
+
+    .icon {
+      color: var(--color-on-leaf);
+    }
+  }
+
+  .search:focus-within {
+    left: 0;
+    z-index: 2;
+    width: auto;
+
+    .icon {
+      justify-self: start;
+      padding-inline-start: var(--space-3);
+      color: var(--color-lichen);
+    }
+
+    .input {
+      padding-inline: var(--space-6) var(--space-2);
+      border-color: var(--color-bark);
+      background: var(--color-canopy);
+      color: var(--color-bark);
+      cursor: text;
+
+      &::placeholder {
+        color: var(--color-lichen);
+      }
+
+      &::-webkit-search-cancel-button {
+        display: block;
+      }
+    }
+  }
+}

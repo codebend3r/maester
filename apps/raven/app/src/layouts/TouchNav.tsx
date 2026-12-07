@@ -23,11 +23,13 @@ type NavButtonProps = {
   label: string
   onPress: () => void
   isRaised: boolean
+  // Said as expanded or collapsed: a button that shows and hides something.
+  isExpanded?: boolean
   ref?: Ref<ComponentRef<typeof Pressable>>
 }
 
 // An icon button of the header, as tall as a finger needs; raised, it sits on the picture's glass.
-const NavButton = ({ icon, label, onPress, isRaised, ref }: NavButtonProps) => {
+export const NavButton = ({ icon, label, onPress, isRaised, isExpanded, ref }: NavButtonProps) => {
   const styles = useStyles({ isOverPicture: isRaised })
   const text = useTheme((theme) => (isRaised ? theme.overPicture.text : theme.palette.text))
   return (
@@ -35,6 +37,7 @@ const NavButton = ({ icon, label, onPress, isRaised, ref }: NavButtonProps) => {
       ref={ref}
       accessibilityLabel={label}
       accessibilityRole="button"
+      accessibilityState={isExpanded === undefined ? undefined : { expanded: isExpanded }}
       hitSlop={SIZES.space1}
       onPress={onPress}
       style={({ pressed }) => [styles.button, isRaised && styles.raised, pressed && styles.pressed]}
@@ -111,6 +114,8 @@ type TouchNavProps = {
   isHome?: boolean
   // A search field for the pages that search: under the buttons, or between them on an iPad.
   search?: ReactNode
+  // The page's own buttons, before the theme swap: a phone's library keeps its search box behind one.
+  tools?: ReactNode
 }
 
 /**
@@ -120,7 +125,13 @@ type TouchNavProps = {
  * out of Home's own header; the player has its own chrome. An iPhone moves by its tab bar, so
  * only an iPad's header has the menu button.
  */
-export const TouchNav = ({ onBack, isRaised = false, isHome = false, search }: TouchNavProps) => {
+export const TouchNav = ({
+  onBack,
+  isRaised = false,
+  isHome = false,
+  search,
+  tools,
+}: TouchNavProps) => {
   const styles = useStyles()
   const isInRow = !!search && isTabletLayout()
   return (
@@ -133,7 +144,10 @@ export const TouchNav = ({ onBack, isRaised = false, isHome = false, search }: T
           {deviceNavKind() === NAV_KINDS.drawer && <MenuButton isRaised={isRaised} />}
         </View>
         {isInRow && <View style={styles.inRow}>{search}</View>}
-        <ThemeButton isRaised={isRaised} />
+        <View style={styles.side}>
+          {tools}
+          <ThemeButton isRaised={isRaised} />
+        </View>
       </View>
       {!isInRow && search}
     </View>

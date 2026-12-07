@@ -6,13 +6,34 @@ import type { PageNotice } from '@/layouts/loadingKit'
 import type { ShelfCard } from '@/queries/cards'
 import type { GridCell, GridSection } from '@/queries/libraryGrid'
 
-// One of a library's main pages as a tab beside its name.
-export type GridTab = {
+/**
+ * One of a library's pages, as the touch grid draws its way there: a row of the rail, a pill or
+ * a line of the picker's sheet.
+ */
+export type GridPage = {
   key: string
+  // What it is called: "In progress".
+  name: string
+  // What its press is called aloud: "Show In progress".
   label: string
   icon: IconName
+  // How many it holds, where the screen already knows; null where it would cost a read.
+  count: number | null
   // The page open now.
   isOn: boolean
+  onPress: () => void
+}
+
+// The buttons beside a library's name, which play from it.
+export const GRID_ACTIONS = { shuffle: 'shuffle' } as const
+
+// A button beside the library's name, which plays from it: Shuffle.
+export type GridAction = {
+  key: (typeof GRID_ACTIONS)[keyof typeof GRID_ACTIONS]
+  // The words a TV's plate and a tablet's chip show; on a phone the button is its icon alone.
+  label: string
+  icon: IconName
+  accessibilityLabel: string
   onPress: () => void
 }
 
@@ -29,10 +50,17 @@ export type GridProps = {
   // The pickers over the cards.
   toolbar: ReactNode
   /**
-   * The library's main pages as tabs at the right of its name's row, which a screen hands only
-   * an iPad's grid; with none, the toolbar reaches them.
+   * The library's pages, which a screen hands only a grid that draws them itself (`canDrawPages`):
+   * the touch grid lays them out, with the rest of the library's controls, by the window's
+   * width (`libraryLayoutOf`). With none, the header is the plain one and the toolbar reaches them.
    */
-  tabs?: readonly GridTab[]
+  pages?: readonly GridPage[]
+  // The buttons that play from the library, beside its name where the grid draws its pages.
+  actions?: readonly GridAction[]
+  // The toolbar's far end where the grid draws its pages: the view's pickers, then Lock.
+  ends?: ReactNode
+  // Whether the search box holds text, so a phone's library, which keeps the box behind a button, shows it.
+  isSearched?: boolean
   sections: GridSection<GridCell>[]
   view: LibraryView
   /**
@@ -58,7 +86,11 @@ export type GridProps = {
 }
 
 // A library's grid, which each platform lays out and drives its own way.
-export type GridKit = { Grid: (props: GridProps) => ReactNode }
+export type GridKit = {
+  Grid: (props: GridProps) => ReactNode
+  // Whether the grid draws a library's pages and actions itself, from `pages` and `actions`.
+  canDrawPages: boolean
+}
 
 // The views that lay the cards out as rows of words, one card a row, rather than as cards.
 const ROW_VIEW_LIST = [LIBRARY_VIEWS.list, LIBRARY_VIEWS.tiles] as const
@@ -89,7 +121,12 @@ export const headingLabelOf = (section: GridSection<GridCell>): string =>
 // Turns a bucket's chevron to show whether it is open.
 export const CHEVRONS = { open: '▾', shut: '▸' } as const
 
-type PickerOption<K extends string> = { key: K; label: string }
+type PickerOption<K extends string> = {
+  key: K
+  label: string
+  // The option's own drawing, which a run of buttons (`isSegmented`) wears in place of its word.
+  icon?: IconName
+}
 
 export type PickerProps<K extends string> = {
   // What is being picked: "Sort".
@@ -109,6 +146,12 @@ export type PickerProps<K extends string> = {
    * unchanged, and the TV ignores it.
    */
   isIconOnly?: boolean
+  /**
+   * Drawn as a run of buttons, one an option, the chosen one filled, where a touch window is
+   * wide enough for a library's rail (the views); a chip that opens the sheet anywhere else,
+   * and the TV ignores it.
+   */
+  isSegmented?: boolean
 }
 
 export type ToolButtonProps = {
@@ -127,10 +170,29 @@ export type ToolButtonProps = {
 // The way back out of a picker without choosing.
 export const CANCEL = 'Cancel'
 
-// A toolbar's pieces: a picker, the platform's own, and a plain button.
+// One line of a fold's sheet: ticked while it is the choice in use.
+export type FoldChoice = { key: string; label: string; isOn: boolean; onPress: () => void }
+
+export type ToolFoldProps = {
+  // What the folded button and its sheet are called: "Sort".
+  label: string
+  // What the folded button says aloud: "Sort: Title, A to Z".
+  accessibilityLabel: string
+  icon: IconName
+  // Every choice the tools inside offer, in one list, for the folded button's sheet.
+  choices: readonly FoldChoice[]
+  // The tools as they stand where there is room for them.
+  children: ReactNode
+}
+
+/**
+ * A toolbar's pieces: a picker, the platform's own, a plain button, and a fold, which stands a
+ * few tools as one icon button on a phone-wide touch window and as themselves everywhere else.
+ */
 export type PickerKit = {
   Picker: <K extends string>(props: PickerProps<K>) => ReactNode
   ToolButton: (props: ToolButtonProps) => ReactNode
+  ToolFold: (props: ToolFoldProps) => ReactNode
 }
 
 type ChosenLabelOfProps<K extends string> = Pick<PickerProps<K>, 'options' | 'value'>
@@ -143,6 +205,16 @@ export const chosenLabelOf = <K extends string>({
 
 type PickerLabelOfProps<K extends string> = Pick<PickerProps<K>, 'label' | 'options' | 'value'>
 
+type FoldLabelOfProps = {
+  label: string
+  // What its tools are set to now, in the order they stand.
+  values: readonly string[]
+}
+
+// A folded button as it is read out, its tools' choices after its name: "Sort: Title, A to Z".
+export const foldLabelOf = ({ label, values }: FoldLabelOfProps): string =>
+  `${label}: ${values.join(', ')}`
+
 // A picker's button as it is read out: "Sort: Title".
 export const pickerLabelOf = <K extends string>(props: PickerLabelOfProps<K>): string =>
-  `${props.label}: ${chosenLabelOf(props)}`
+  foldLabelOf({ label: props.label, values: [chosenLabelOf(props)] })

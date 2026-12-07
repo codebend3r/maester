@@ -6,6 +6,7 @@ import {
   type PickerKit,
   type PickerProps,
   type ToolButtonProps,
+  type ToolFoldProps,
   chosenLabelOf,
   pickerLabelOf,
 } from '@/layouts/gridKit'
@@ -153,8 +154,11 @@ const ToolButton = ({
   />
 )
 
+// A TV has the room: a fold's tools always stand as themselves.
+const ToolFold = ({ children }: ToolFoldProps) => children
+
 // The toolbar on a TV: chips the remote reaches, each opening a list it moves through.
-export const focusPicker: PickerKit = { Picker, ToolButton }
+export const focusPicker: PickerKit = { Picker, ToolButton, ToolFold }
 
 const useStyles = themedStyles((colours) =>
   StyleSheet.create({

@@ -87,15 +87,21 @@ export const { LibrariesPage, LibraryCard } = byInput({
   [INPUT_KINDS.touch]: touchLibraries,
 })
 
-// A library's grid: rows the remote moves through on a TV, columns under the thumb elsewhere.
-export const { Grid } = byInput({ [INPUT_KINDS.focus]: focusGrid, [INPUT_KINDS.touch]: touchGrid })
+/**
+ * A library's grid: rows the remote moves through on a TV, columns under the thumb elsewhere,
+ * and whether it draws the library's pages and actions itself, as the touch one does.
+ */
+export const { Grid, canDrawPages } = byInput({
+  [INPUT_KINDS.focus]: focusGrid,
+  [INPUT_KINDS.touch]: touchGrid,
+})
 
 /**
  * The toolbar's pickers: a list the remote moves through on a TV, where tvOS has no action
  * sheet, and the system's action sheet on the only touch screens the app runs on, iPhones
  * and iPads.
  */
-export const { Picker, ToolButton } = byInput({
+export const { Picker, ToolButton, ToolFold } = byInput({
   [INPUT_KINDS.focus]: focusPicker,
   [INPUT_KINDS.touch]: touchPicker,
 })

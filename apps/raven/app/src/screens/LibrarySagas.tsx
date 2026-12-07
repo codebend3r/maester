@@ -10,7 +10,7 @@ import type { AppQueries } from '@/queries/useAppQueries'
 import { usePictures } from '@/queries/usePictures'
 import { hrefOf } from '@/routes'
 import { LIBRARY_COPY } from '@/screens/copy'
-import { type PageFrame, PageTools, pageTabsOf } from '@/screens/PageTools'
+import { type PageFrame, pageChromeOf } from '@/screens/PageTools'
 
 type SagasNoticeOfProps = {
   library: LibraryRecord
@@ -58,6 +58,7 @@ export const SagasGrid = <P extends string>({
         })
   return (
     <Grid
+      {...pageChromeOf({ frame })}
       icon={libraryIconOf(library.settings)}
       jump={null}
       line={plural({ n: listed?.length ?? 0, ...LIBRARY_COPY.saga })}
@@ -70,9 +71,7 @@ export const SagasGrid = <P extends string>({
       onOpen={({ target }) => router.push(hrefOf(target))}
       search={null}
       sections={sections}
-      tabs={pageTabsOf(frame)}
       title={library.name}
-      toolbar={<PageTools frame={frame} />}
       view={LIBRARY_VIEWS.grid}
     />
   )
