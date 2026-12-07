@@ -2,7 +2,7 @@ import { HEADERS } from '@shared/server'
 import { createHash } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { rename, rm, stat, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { join, resolve, sep } from 'node:path'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import {
   BACKDROP_OWN_WIDTH,
@@ -48,6 +48,19 @@ const KEPT_WIDTHS: readonly ImageWidth[] = [
 
 const TIMEOUT_MS = 10_000
 
+type FileInsideProps = { dir: string; name: string }
+
+/**
+ * `name` as a file in `dir`, or null when it would land anywhere else. The
+ * routes check what they are given before it reaches here, so this is the
+ * cache's own guard against a name that climbs out of its folder.
+ */
+const fileInside = ({ dir, name }: FileInsideProps): string | null => {
+  const folder = resolve(dir)
+  const path = resolve(folder, name)
+  return path.startsWith(`${folder}${sep}`) ? path : null
+}
+
 const exists = async (path: string): Promise<boolean> =>
   stat(path).then(
     (info) => info.isFile() && info.size > 0,
@@ -62,8 +75,10 @@ type ImageCacheWarnOnceProps = { key: string; message: string }
 type ImageCacheTmdbProps = { path: string; width: ImageWidth }
 
 type ImageCacheDownloadedProps = {
-  // Where the picture is kept; its folder exists.
-  target: string
+  // The folder the picture is kept in; it exists.
+  dir: string
+  // The picture's file name in `dir`.
+  name: string
   url: string
   // What the picture is, for the warning when it cannot be had.
   what: string
@@ -71,7 +86,7 @@ type ImageCacheDownloadedProps = {
 
 type ImageCacheLocalProps = {
   itemId: number
-  kind: string
+  kind: ItemImageKind
   source: string
   width: ImageWidth
 }
@@ -164,7 +179,8 @@ export class ImageCache {
     if (!TMDB_IMAGE_PATH.test(path)) return Promise.resolve(null)
     const size = `w${width}`
     return this.downloaded({
-      target: join(this.root, TMDB_DIR, size, path.slice(1)),
+      dir: join(this.root, TMDB_DIR, size),
+      name: path.slice(1),
       url: `https://image.tmdb.org/t/p/${size}${path}`,
       what: `${size}${path}`,
     })
@@ -178,7 +194,8 @@ export class ImageCache {
   coverArt(mbid: string): Promise<string | null> {
     if (!isMbid(mbid)) return Promise.resolve(null)
     return this.downloaded({
-      target: join(this.root, COVER_ART_DIR, `${mbid}.jpg`),
+      dir: join(this.root, COVER_ART_DIR),
+      name: `${mbid}.jpg`,
       url: `https://coverartarchive.org/release/${encodeURIComponent(mbid)}/front-500`,
       what: `the cover of release ${mbid}`,
     })
@@ -192,14 +209,17 @@ export class ImageCache {
   releaseGroupCoverArt(mbid: string): Promise<string | null> {
     if (!isMbid(mbid)) return Promise.resolve(null)
     return this.downloaded({
-      target: join(this.root, COVER_ART_DIR, `${mbid}.jpg`),
+      dir: join(this.root, COVER_ART_DIR),
+      name: `${mbid}.jpg`,
       url: `https://coverartarchive.org/release-group/${encodeURIComponent(mbid)}/front-500`,
       what: `the cover of release group ${mbid}`,
     })
   }
 
-  // A picture fetched from `url` into `target` once; null when it cannot be had, warned of once.
-  private downloaded({ target, url, what }: ImageCacheDownloadedProps): Promise<string | null> {
+  // A picture fetched from `url` into `dir` once; null when it cannot be had, warned of once.
+  private downloaded({ dir, name, url, what }: ImageCacheDownloadedProps): Promise<string | null> {
+    const target = fileInside({ dir, name })
+    if (target == null) return Promise.resolve(null)
     return this.working.run({
       key: target,
       make: async () => {
@@ -216,7 +236,6 @@ export class ImageCache {
             this.warnOnce({ key: url, message: `Could not fetch ${what}` })
             return null
           }
-          const dir = dirname(target)
           const temp = temporary({ dir, extension: target.endsWith('.png') ? 'png' : 'jpg' })
           try {
             await writeFile(temp, Buffer.from(await response.arrayBuffer()))
@@ -236,7 +255,8 @@ export class ImageCache {
   artist({ artistId, source }: ImageCacheArtistProps): Promise<string | null> {
     const identity = createHash('sha256').update(source).digest('hex').slice(0, 12)
     return this.downloaded({
-      target: join(this.root, ARTIST_DIR, `${artistId}-${identity}.jpg`),
+      dir: join(this.root, ARTIST_DIR),
+      name: `${artistId}-${identity}.jpg`,
       url: source,
       what: `the photo of artist ${artistId}`,
     })
@@ -267,21 +287,25 @@ export class ImageCache {
     source,
     width,
   }: ImageCacheScaledProps): Promise<string | null> {
+    const dir = join(this.root, name)
+    // Every file a scale reads or writes starts with the owner's prefix, so one check covers them all.
+    const owner = fileInside({ dir, name: prefix })
+    if (owner == null) return Promise.resolve(null)
     return this.working.run({
       key: `${name}/${prefix}${source}/${width}`,
       make: async () => {
         const info = await stat(source).catch(() => null)
         if (!info?.isFile()) return null
-        const dir = join(this.root, name)
         const identity = createHash('sha256').update(source).digest('hex').slice(0, 12)
-        const current = `${prefix}${identity}-${Math.round(info.mtimeMs)}-`
-        const target = join(dir, `${current}${width}.jpg`)
+        const mtime = Math.round(info.mtimeMs)
+        const current = `${prefix}${identity}-${mtime}-`
+        const target = `${owner}${identity}-${mtime}-${width}.jpg`
         if (await exists(target)) return target
         /**
          * A scale made before the name carried the source's identity is the same picture
          * (it names the same mtime), so it moves to its new name instead of being made again.
          */
-        const legacy = join(dir, `${prefix}${Math.round(info.mtimeMs)}-${width}.jpg`)
+        const legacy = `${owner}${mtime}-${width}.jpg`
         if (
           await rename(legacy, target).then(
             () => true,
