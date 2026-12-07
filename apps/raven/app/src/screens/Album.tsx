@@ -16,6 +16,7 @@ import type { ComponentType } from 'react'
 import { albumTargetOf } from '@/downloads/downloadTargets'
 import { useDownloadButton } from '@/downloads/useDownloadButton'
 import { AlbumLayout } from '@/layouts'
+import { useGoBack } from '@/layouts/useGoBack'
 import { usePlaylistAdd } from '@/music/usePlaylistAdd'
 import { pictureAt } from '@/queries/cards'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
@@ -30,6 +31,7 @@ type AlbumPageProps = { session: AppQueries; details: AlbumDetails }
 const AlbumPage = ({ session, details }: AlbumPageProps) => {
   const { server, api } = session
   const router = useRouter()
+  const goBack = useGoBack()
   const pictures = usePictures({ server, api })
   const playingId = useAudioQueue(playingIdOf)
   const playTracks = useAudioQueue((store) => store.playTracks)
@@ -70,7 +72,7 @@ const AlbumPage = ({ session, details }: AlbumPageProps) => {
       }
       onAddToQueue={() => addToQueue(tracks)}
       onFavourite={() => favourite.mutate(!isFavourite)}
-      onBack={() => router.back()}
+      onBack={goBack}
       onOpenArtist={(artistId) => router.push(hrefOf({ kind: ROUTE_TARGETS.artist, artistId }))}
       onPlay={() => playTracks({ tracks, source })}
       onPlayFrom={(startAt) => playTracks({ tracks, startAt, source })}
@@ -101,10 +103,9 @@ const SERVER_ALBUM_VIEWS = {
 type ServerAlbumProps = { session: AppQueries; id: number | null }
 
 const ServerAlbum = ({ session, id }: ServerAlbumProps) => {
-  const router = useRouter()
+  const back = useGoBack()
   const album = useQuery(session.queries.albumQuery(id))
   const page = routeState({ id, query: album })
-  const back = () => router.back()
   const PageView = SERVER_ALBUM_VIEWS[page.state]
   return <PageView copy={ALBUM_COPY} onBack={back} page={page} session={session} />
 }

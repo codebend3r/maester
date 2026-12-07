@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 
 import { Grid } from '@/layouts'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
+import { useGoBack } from '@/layouts/useGoBack'
 import { sagaSectionsOf } from '@/queries/sagaCards'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { usePictures } from '@/queries/usePictures'
@@ -42,6 +43,7 @@ export const SagasGrid = <P extends string>({
   frame,
 }: SagasGridProps<P>) => {
   const router = useRouter()
+  const goBack = useGoBack()
   const pictures = usePictures({ server, api })
   const sagas = useQuery(queries.sagasQuery(library.id))
   const listed = sagas.data ?? null
@@ -64,7 +66,7 @@ export const SagasGrid = <P extends string>({
         count: listed?.length ?? null,
         error: sagas.error,
       })}
-      onBack={() => router.back()}
+      onBack={goBack}
       onOpen={({ target }) => router.push(hrefOf(target))}
       search={null}
       sections={sections}

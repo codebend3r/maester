@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router'
 import { Grid, NewPlaylistButton } from '@/layouts'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { MUSIC_COPY } from '@/layouts/copy'
+import { useGoBack } from '@/layouts/useGoBack'
 import { PLAYLISTS_GRID_COPY } from '@/music/copy'
 import type { MusicFrame } from '@/music/MusicPages'
 import { playlistSectionsOf } from '@/music/musicCards'
@@ -33,6 +34,7 @@ export const PlaylistsGrid = ({
   frame,
 }: PlaylistsGridProps) => {
   const router = useRouter()
+  const goBack = useGoBack()
   const playlists = useQuery(queries.playlistsQuery)
   const { create } = useServerPlaylistMutations({ api })
   const notice = ((): PageNotice | null => {
@@ -53,7 +55,7 @@ export const PlaylistsGrid = ({
       jump={null}
       line={plural({ n: playlists.data?.length ?? 0, ...MUSIC_COPY.playlists })}
       notice={notice}
-      onBack={() => router.back()}
+      onBack={goBack}
       onOpen={({ target }: ShelfCard) => router.push(hrefOf(target))}
       search={null}
       sections={playlistSectionsOf(playlists.data ?? [])}

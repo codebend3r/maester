@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router'
 
 import { BingeRows, ShelfPage } from '@/layouts'
+import { useGoBack } from '@/layouts/useGoBack'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 import { useBingeIds } from '@/queries/useBinge'
 import { useBingeCards } from '@/queries/useBingeCards'
@@ -13,13 +14,14 @@ type ServerBingeProps = { session: AppQueries }
 const ServerBinge = ({ session }: ServerBingeProps) => {
   const { server, api, queries } = session
   const router = useRouter()
+  const goBack = useGoBack()
   const pictures = usePictures({ server, api })
   const ids = useBingeIds()
   const cards = useBingeCards({ queries, pictures })
   return (
     <ShelfPage
       note={ids.length === 0 ? BINGE_PAGE_COPY.none : null}
-      onBack={() => router.back()}
+      onBack={goBack}
       title={BINGE_PAGE_COPY.title}
     >
       {cards.length > 0 && (

@@ -35,6 +35,11 @@ export const SERVER_SWITCHER_COPY = {
 // What the checkbox under a secret field says.
 export const FIELD_COPY = { showPassword: 'Show password' } as const
 
+// What an iPad's code to scan asks of the viewer; a TV's words are `DEVICE_SCAN_COPY`'s.
+export const TOUCH_SCAN_COPY = {
+  note: "Point your phone's camera at the code, then approve this iPad. No typing.",
+} as const
+
 // A TV picker's option chosen now, marked with a tick.
 export const PICKER_LIST_COPY = { chosen: (label: string) => `✓ ${label}` } as const
 

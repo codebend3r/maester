@@ -15,7 +15,7 @@ import {
 import { toQueryString, withoutTrailingSlash } from '@/query'
 
 // Where the Edge Function that answers a waiting TV is served, under the project's address.
-const DEVICE_SIGN_IN_FUNCTION_PATH = '/functions/v1/device-sign-in'
+export const DEVICE_SIGN_IN_FUNCTION_PATH = '/functions/v1/device-sign-in'
 
 const MS_PER_SECOND = 1000
 

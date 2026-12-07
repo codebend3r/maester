@@ -18,6 +18,7 @@ import { type ComponentType, useMemo, useState } from 'react'
 
 import { FavouriteButton, Grid } from '@/layouts'
 import { MUSIC_COPY } from '@/layouts/copy'
+import { useGoBack } from '@/layouts/useGoBack'
 import { AlbumsSort } from '@/music/AlbumsSort'
 import { artistSectionsOf } from '@/music/musicCards'
 import { useDateFormat } from '@/queries/accountPreferences'
@@ -37,6 +38,7 @@ type ArtistGridProps = { session: AppQueries; details: ArtistDetails }
  */
 const ArtistGrid = ({ session: { server, api }, details }: ArtistGridProps) => {
   const router = useRouter()
+  const goBack = useGoBack()
   const pictures = usePictures({ server, api })
   const { artist, albums, appearsOn, isFavourite } = details
   const favourite = useServerArtistFavourite({ api, artistId: artist.id })
@@ -63,7 +65,7 @@ const ArtistGrid = ({ session: { server, api }, details }: ArtistGridProps) => {
       jump={null}
       line={plural({ n: albums.length, ...MUSIC_COPY.albums })}
       notice={null}
-      onBack={() => router.back()}
+      onBack={goBack}
       onOpen={({ target }: ShelfCard) => router.push(hrefOf(target))}
       search={null}
       sections={sections}
@@ -103,10 +105,9 @@ const SERVER_ARTIST_VIEWS = {
 type ServerArtistProps = { session: AppQueries; id: number | null }
 
 const ServerArtist = ({ session, id }: ServerArtistProps) => {
-  const router = useRouter()
+  const back = useGoBack()
   const artist = useQuery(session.queries.artistQuery(id))
   const page = routeState({ id, query: artist })
-  const back = () => router.back()
   const PageView = SERVER_ARTIST_VIEWS[page.state]
   return <PageView copy={ARTIST_COPY} onBack={back} page={page} session={session} />
 }

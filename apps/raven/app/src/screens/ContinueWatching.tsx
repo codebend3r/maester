@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { Grid, Loading } from '@/layouts'
 import type { GridProps } from '@/layouts/gridKit'
 import { type LoadingProps, type PageNotice, wordsNotice } from '@/layouts/loadingKit'
+import { useGoBack } from '@/layouts/useGoBack'
 import type { ShelfCard } from '@/queries/cards'
 import { continueSectionsOf } from '@/queries/libraryGrid'
 import { showArtIdsOf } from '@/queries/showArt'
@@ -34,6 +35,7 @@ type ServerContinueWatchingProps = { session: AppQueries }
 const ServerContinueWatching = ({ session }: ServerContinueWatchingProps) => {
   const { server, api, queries } = session
   const router = useRouter()
+  const back = useGoBack()
   const inProgress = useQuery(queries.homeInProgressQuery)
   const pictures = usePictures({ server, api })
   const entries = inProgress.data ?? []
@@ -41,7 +43,6 @@ const ServerContinueWatching = ({ session }: ServerContinueWatchingProps) => {
   const [reached, setReached] = useState(0)
   const arts = useShowArts({ queries, ids: showArtIdsOf(entries.slice(0, reached)), pictures })
   const sections = pictures === null ? [] : continueSectionsOf({ entries, arts, ...pictures })
-  const back = () => router.back()
   const notice = ((): PageNotice | null => {
     if (inProgress.error !== null) return wordsNotice(inProgress.error.message)
     return entries.length === 0 ? wordsNotice(CONTINUE_WATCHING_COPY.none) : null

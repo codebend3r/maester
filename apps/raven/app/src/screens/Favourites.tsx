@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 
 import { Grid } from '@/layouts'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
+import { useGoBack } from '@/layouts/useGoBack'
 import { useDateFormat } from '@/queries/accountPreferences'
 import type { ShelfCard } from '@/queries/cards'
 import { favouriteSectionsOf } from '@/queries/favouriteCards'
@@ -19,6 +20,7 @@ type ServerFavouritesProps = { session: AppQueries }
 const ServerFavourites = ({ session }: ServerFavouritesProps) => {
   const { server, api, queries } = session
   const router = useRouter()
+  const goBack = useGoBack()
   const videos = useQuery(queries.favouritesQuery)
   const titles = useQuery(queries.favouriteTitlesQuery)
   const albums = useQuery(queries.favouriteAlbumsQuery)
@@ -61,7 +63,7 @@ const ServerFavourites = ({ session }: ServerFavouritesProps) => {
       jump={null}
       line={count === 0 ? null : plural({ n: count, ...FAVOURITES_COPY.count })}
       notice={notice}
-      onBack={() => router.back()}
+      onBack={goBack}
       onOpen={({ target }: ShelfCard) => router.push(hrefOf(target))}
       search={null}
       sections={sections}

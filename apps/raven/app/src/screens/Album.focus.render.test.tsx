@@ -35,7 +35,7 @@ jest.mock('react-native/Libraries/Utilities/Platform', () => {
 })
 jest.mock('expo-router', () => ({
   ...jest.requireActual<typeof NavigationFocus>('@/test/navigationFocus').navigationFocusMocks,
-  useRouter: () => ({ push: mockPush, back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams(),
 }))
 jest.mock(

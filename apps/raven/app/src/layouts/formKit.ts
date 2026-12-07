@@ -6,7 +6,7 @@ import type { FormStyles } from '@/layouts/formStyles'
 export type FormProps = {
   title: string
   children: ReactNode
-  // What stands beside the form on a TV, as sign-in's code to scan; a phone has no room and no need.
+  // Sign-in's code to scan: beside the form on a TV, under it on an iPad; an iPhone has none.
   aside?: ReactNode
 }
 
@@ -45,7 +45,7 @@ export type FormKit = {
   Form: (props: FormProps) => ReactNode
   Field: (props: FieldProps) => ReactNode
   FormButton: (props: FormButtonProps) => ReactNode
-  // Sign-in's code to scan with a phone, which only a TV draws.
+  // Sign-in's code to scan with a phone, which a TV and an iPad are handed.
   ScanPanel: (props: ScanPanelProps) => ReactNode
   useFormStyles: () => FormStyles
 }

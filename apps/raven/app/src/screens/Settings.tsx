@@ -1,12 +1,12 @@
 import { myRequestCountOf } from '@raven/core'
 import { KeyedView, type TabEntry, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
-import { useRouter } from 'expo-router'
 import { type ComponentType, type ReactNode, useState } from 'react'
 
 import { useAccountSession } from '@/account/session'
 import { useOwnerId } from '@/account/useOwnerId'
 import { SettingsPage, SettingsTabs } from '@/layouts'
+import { useGoBack } from '@/layouts/useGoBack'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 import { AdminSettings } from '@/screens/AdminSettings'
 import { AdminUsers } from '@/screens/AdminUsers'
@@ -81,13 +81,13 @@ type SettingsViewProps = {
 
 // The page: the title, the tabs, and the chosen tab's settings, which last while the page is open.
 const SettingsView = ({ serverTabs }: SettingsViewProps) => {
-  const router = useRouter()
+  const goBack = useGoBack()
   const [asked, setAsked] = useState<SettingsTabKey>(SETTINGS_TABS.playback)
   const shown = [...DEVICE_TABS, ...serverTabs]
   // A tab that has gone (Admin or Users, once the account is no longer the owner's) gives way to the first.
   const chosen = shown.find(({ tab }) => tab.value === asked) ?? FIRST_TAB
   return (
-    <SettingsPage onBack={() => router.back()} title={SETTINGS_COPY.title}>
+    <SettingsPage onBack={goBack} title={SETTINGS_COPY.title}>
       <SettingsTabs
         chosen={chosen.tab.value}
         label={SETTINGS_COPY.tabs.label}

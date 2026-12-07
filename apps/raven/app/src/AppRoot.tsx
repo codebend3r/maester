@@ -121,7 +121,8 @@ const DEVICE_NAVS = {
  * The player takes no gesture that moves between pages: a finger dragged along its timeline
  * scrubs, where the swipe from the edge would have gone back. Its own back button leaves.
  */
-const PLAY_SCREEN_OPTIONS = { gestureEnabled: false } as const
+// Films are watched as they were made, sideways, on every phone and tablet; a TV is always so.
+const PLAY_SCREEN_OPTIONS = { gestureEnabled: false, orientation: 'landscape' } as const
 
 // The routes, once the stores are read: every route but sign-in needs a server.
 const AppRoutes = () => {

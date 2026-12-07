@@ -15,14 +15,15 @@ import {
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import { ACCOUNT_ACCESS_MESSAGES, type AppServer } from '@raven/native/headless'
-import { SAVE_EVERY_S, usePlayerPrefs } from '@raven/ui/headless'
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { PLAYBACK_MODE_NAMES, SAVE_EVERY_S, usePlayerPrefs } from '@raven/ui/headless'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { ActionSheetIOS, StyleSheet } from 'react-native'
 import type { ReactVideoProps } from 'react-native-video'
 import { SelectedTrackType } from 'react-native-video'
 import { type HeardRequest, STATUSES, pathWithId } from '@raven/native/testing'
 
 import { useAccountSession } from '@/account/session'
+import { chromeLayoutOf } from '@/layouts/PlayerChromeStyles.touch'
 import { PLAYER_COPY, SKIP_SECONDS } from '@/layouts/playerKit'
 import { SEEK_GRACE_MS } from '@/player/startUp'
 import { APPLE_ERROR_DOMAINS, URL_ERROR_HTTP_CODES } from '@/player/playerErrors'
@@ -42,7 +43,7 @@ import {
   playerApi,
 } from '@/test/playerServer'
 import { createScreenClient, renderScreen, untilIdle } from '@/test/renderScreen'
-import { appThemeOf } from '@/theme/appTheme'
+import { SIZES, appThemeOf } from '@/theme/appTheme'
 import type * as VideoMock from '@raven/native/testing/video'
 import { drawnVideo, moveVideoTo, resetDrawnVideo, startVideo } from '@raven/native/testing/video'
 
@@ -58,8 +59,28 @@ const mockServer: { heard: HeardRequest[]; ticketStatus: number } = {
   ticketStatus: STATUSES.ok,
 }
 
+// The corner's time of day, whatever the hour.
+const CLOCK = /^\d{1,2}:\d{2}/
+
+// An iPhone's window, upright or sideways, as each test holds it.
+const PORTRAIT_WINDOW = { width: 390, height: 844, scale: 3, fontScale: 1 } as const
+const LANDSCAPE_WINDOW = { width: 844, height: 390, scale: 3, fontScale: 1 } as const
+const mockWindow = jest.fn<() => typeof PORTRAIT_WINDOW | typeof LANDSCAPE_WINDOW>(
+  () => PORTRAIT_WINDOW,
+)
+
+// The size of the time of day in the corner, found by the play mode its label ends on.
+const cornerClockSize = () => {
+  const corner = screen.getByLabelText(new RegExp(`${PLAYBACK_MODE_NAMES[PLAYBACK_MODES.direct]}$`))
+  return styleOf(within(corner).getByText(CLOCK))?.fontSize ?? null
+}
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockWindow(),
+}))
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, back: mockBack }),
+  useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }),
   useLocalSearchParams: () => mockParams(),
   usePathname: () => mockPathname(),
 }))
@@ -160,6 +181,7 @@ const start = async (props: ReactVideoProps) =>
 describe('Player on a phone or tablet', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockWindow.mockImplementation(() => PORTRAIT_WINDOW)
     mockServer.heard = []
     mockServer.ticketStatus = STATUSES.ok
     resetDrawnVideo()
@@ -494,6 +516,25 @@ describe('Player on a phone or tablet', () => {
     expect(screen.queryByText(mediaLabel(BUSBOYS_MP4))).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.showControls }))
     expect(screen.getByText(mediaLabel(BUSBOYS_MP4))).toBeTruthy()
+  })
+
+  it('runs the title across the row beside Back upright, to four lines, with the corner small at the foot', async () => {
+    await renderPlayer({ [APP_ROUTE_PARAMS.mediaId]: String(BUSBOYS_MP4.id) })
+    await start(await loadedVideo())
+    expect(screen.getByText(mediaLabel(BUSBOYS_MP4)).props.numberOfLines).toBe(
+      chromeLayoutOf(PORTRAIT_WINDOW).titleLines,
+    )
+    expect(cornerClockSize()).toBe(SIZES.textSm)
+  })
+
+  it('keeps the title to two lines sideways, with the corner at the top right in full size', async () => {
+    mockWindow.mockImplementation(() => LANDSCAPE_WINDOW)
+    await renderPlayer({ [APP_ROUTE_PARAMS.mediaId]: String(BUSBOYS_MP4.id) })
+    await start(await loadedVideo())
+    expect(screen.getByText(mediaLabel(BUSBOYS_MP4)).props.numberOfLines).toBe(
+      chromeLayoutOf(LANDSCAPE_WINDOW).titleLines,
+    )
+    expect(cornerClockSize()).toBe(SIZES.textXl)
   })
 
   it("draws the picked track's cues from the server's WebVTT while they last", async () => {

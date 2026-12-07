@@ -5,6 +5,7 @@ import { constants, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type ApiClient, type LibraryInput } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
+import type { FastifyInstance } from 'fastify'
 import { createApp } from '@/app'
 import type { RequestsConfig } from '@/requests/requestsConfig'
 import { MetadataService } from '@/metadata/metadataService'
@@ -18,6 +19,9 @@ const STOP_SIGNALS = ['SIGINT', 'SIGTERM'] as const
 
 // The folders a fixture's `prepare` writes into, inside the run's own temporary folder.
 export type FixtureFolders = { root: string; media: string }
+
+// The server a fixture's `extend` adds to, and the origin it will listen on.
+type FixtureExtendProps = { instance: FastifyInstance; origin: string }
 
 type RunFixtureProps = {
   // Names the fixture in its ready line and its temporary folder: `fixture`, `Lighthouse fixture`.
@@ -33,6 +37,8 @@ type RunFixtureProps = {
   settle?: (api: ApiClient) => Promise<void>
   // Coming soon's requests, the Sonarr and Radarr `metadataFetchFor` answers for; off when absent.
   requests?: RequestsConfig
+  // Adds what only this fixture answers, before the server starts.
+  extend?: (props: FixtureExtendProps) => void
 }
 
 /**
@@ -51,6 +57,7 @@ export const runFixture = async ({
   prepare,
   settle = async () => undefined,
   requests,
+  extend = () => undefined,
 }: RunFixtureProps): Promise<void> => {
   const root = await mkdtemp(join(tmpdir(), `raven-${name.toLowerCase().replaceAll(' ', '-')}-`))
   const removeRoot = () => rmSync(root, { recursive: true, force: true, maxRetries: 5 })
@@ -67,6 +74,8 @@ export const runFixture = async ({
       if (!hasShutdownHook) process.exit(128 + constants.signals[signal])
     }),
   )
+
+  const origin = `http://${FIXTURE_SERVER.host}:${port}`
 
   const serve = async (): Promise<string> => {
     const folders = { root, media: join(root, 'media') }
@@ -90,6 +99,7 @@ export const runFixture = async ({
       metadataFetch: metadataFetchFor(folders),
     })
     hasShutdownHook = true
+    extend({ instance: app.getHttpAdapter().getInstance(), origin })
     await app.init()
 
     const api = apiFor({ app, cookie: await adminCookie(app) })
@@ -100,7 +110,7 @@ export const runFixture = async ({
     await settle(api)
     // Only now, so a runner polling `readyPath` never meets a library still scanning.
     await app.listen({ host: FIXTURE_SERVER.host, port })
-    return `http://${FIXTURE_SERVER.host}:${port}`
+    return origin
   }
 
   // A failed start (an encode, the port taken, a library refused) leaves no folder behind.

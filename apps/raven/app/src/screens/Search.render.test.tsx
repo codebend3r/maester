@@ -40,7 +40,7 @@ const mockApi = jest.fn((_server: AppServer) =>
 )
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, back: mockBack }),
+  useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
 }))
 jest.mock('@raven/native', () => ({

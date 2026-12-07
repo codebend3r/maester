@@ -30,7 +30,7 @@ const mockApi = jest.fn(homeApi)
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual<typeof NavigationFocus>('@/test/navigationFocus').navigationFocusMocks,
-  useRouter: () => ({ push: mockPush, back: mockBack }),
+  useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }),
 }))
 jest.mock(
   '@/layouts/tvFocus',

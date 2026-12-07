@@ -19,7 +19,9 @@ const mockBack = jest.fn()
 let mockHeld: ServerFavourites = {}
 const mockApi = jest.fn((): ApiClient => favouritesApi({ read: () => mockHeld }))
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }))
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }),
+}))
 jest.mock('@raven/native', () => ({
   ...jest.requireActual<typeof Native>('@raven/native'),
   apiFor: () => mockApi(),

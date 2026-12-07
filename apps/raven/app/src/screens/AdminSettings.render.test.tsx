@@ -33,7 +33,7 @@ const mockServer: AdminServerState = { account: OWNER, playback: PLAYBACK, heard
 const mockApi = jest.fn((server: AppServer) => adminApi(mockServer)(server))
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn(), dismissTo: jest.fn() }),
+  useRouter: () => ({ back: jest.fn(), canGoBack: () => true, dismissTo: jest.fn() }),
 }))
 jest.mock('@raven/native', () => ({
   ...jest.requireActual<typeof Native>('@raven/native'),

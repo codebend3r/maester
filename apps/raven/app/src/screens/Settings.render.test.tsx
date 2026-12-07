@@ -31,6 +31,8 @@ import { renderScreen } from '@/test/renderScreen'
 import { appThemeOf } from '@/theme/appTheme'
 
 const mockBack = jest.fn()
+const mockCanGoBack = jest.fn(() => true)
+const mockReplace = jest.fn()
 const mockDismissTo = jest.fn()
 const mockPush = jest.fn()
 // The paths each server was asked for, by its origin.
@@ -71,7 +73,13 @@ const mockApi = jest.fn((server: AppServer) => {
 })
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, dismissTo: mockDismissTo, push: mockPush }),
+  useRouter: () => ({
+    back: mockBack,
+    canGoBack: mockCanGoBack,
+    dismissTo: mockDismissTo,
+    push: mockPush,
+    replace: mockReplace,
+  }),
 }))
 jest.mock('@raven/native', () => ({
   ...jest.requireActual<typeof Native>('@raven/native'),
@@ -320,5 +328,13 @@ describe('Settings on a phone or tablet', () => {
     await renderScreen({ ui: <Settings /> })
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
     expect(mockBack).toHaveBeenCalled()
+  })
+
+  it('goes Home from its Back when it opened with nothing under it', async () => {
+    mockCanGoBack.mockReturnValueOnce(false)
+    await renderScreen({ ui: <Settings /> })
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }))
+    expect(mockBack).not.toHaveBeenCalled()
+    expect(mockReplace).toHaveBeenCalledWith(APP_ROUTES.home)
   })
 })

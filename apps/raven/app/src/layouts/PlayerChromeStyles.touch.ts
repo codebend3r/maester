@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native'
+import { type ScaledSize, StyleSheet } from 'react-native'
 
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { pictureStyles } from '@/theme/useTheme'
@@ -31,9 +31,47 @@ export const SCRUBBER_REACH = {
 // The vertical volume slider's track: a field wide, six fields tall, standing over its speaker.
 const VOLUME_TRACK = { width: SIZES.fieldHeight, height: SIZES.fieldHeight * 6 } as const
 
-// How tall the title art in the corner stands, and the share of the screen's width it may take.
+// How tall the title art in the corner stands.
 export const LOGO_HEIGHT = SIZES.space6 * 1.5
-export const LOGO_WIDTH_SHARE = 0.4
+
+// What the top row keeps for all but the title when it has the row: the frame's sides, Back and the gap after it.
+const BESIDE_TITLE = SIZES.space4 * 2 + SIZES.controlLarge + SIZES.space3
+
+const CHROME_ORIENTATIONS = { landscape: 'landscape', portrait: 'portrait' } as const
+
+type ChromeOrientation = (typeof CHROME_ORIENTATIONS)[keyof typeof CHROME_ORIENTATIONS]
+
+type WindowSize = Pick<ScaledSize, 'width' | 'height'>
+
+type ChromeLayout = {
+  // How many lines a title set in type wraps to before it is cut short.
+  titleLines: number
+  // The widest the title may run in a window this wide.
+  titleWidthOf: (width: number) => number
+  // Whether the corner's facts leave the top row for the foot, set small, so the title has the row.
+  isCornerAtFoot: boolean
+}
+
+/**
+ * How the chrome lays out held each way: sideways the title takes two fifths of the width beside
+ * the corner; upright the corner goes to the foot and the title runs the row, wrapping further.
+ */
+const CHROME_LAYOUTS = {
+  [CHROME_ORIENTATIONS.landscape]: {
+    titleLines: 2,
+    titleWidthOf: (width) => width * 0.4,
+    isCornerAtFoot: false,
+  },
+  [CHROME_ORIENTATIONS.portrait]: {
+    titleLines: 4,
+    titleWidthOf: (width) => width - BESIDE_TITLE,
+    isCornerAtFoot: true,
+  },
+} as const satisfies Record<ChromeOrientation, ChromeLayout>
+
+// The layout for a window: upright when it stands taller than it is wide.
+export const chromeLayoutOf = ({ width, height }: WindowSize): ChromeLayout =>
+  CHROME_LAYOUTS[height > width ? CHROME_ORIENTATIONS.portrait : CHROME_ORIENTATIONS.landscape]
 
 export const useTouchChromeStyles = pictureStyles((colours) =>
   StyleSheet.create({
@@ -47,10 +85,16 @@ export const useTouchChromeStyles = pictureStyles((colours) =>
     top: { flexDirection: 'row', alignItems: 'flex-start', gap: SIZES.space3 },
     // Beside Back, its art centred on the button's height until the art stands taller.
     logoSlot: { flexShrink: 1, minHeight: SIZES.controlLarge, justifyContent: 'center' },
+    // The title with the row to itself, the corner having gone to the foot.
+    rowLogoSlot: { flex: 1 },
     logo: { gap: SIZES.space1 },
     // Pushed to the right edge, never squeezed by the title, which shrinks instead.
     cornerSlot: { flex: 1, alignItems: 'flex-end' },
     corner: { flexShrink: 0, alignItems: 'flex-end', gap: SIZES.space1 },
+    // The controls along the foot, and the corner's facts under them when they sit there.
+    foot: { gap: SIZES.space2 },
+    // The corner at the foot's right, under the controls.
+    footCorner: { alignSelf: 'flex-end' },
     // The time of day over any picture, so a shadow keeps it readable unfaded.
     clock: {
       color: colours.text,
@@ -59,6 +103,8 @@ export const useTouchChromeStyles = pictureStyles((colours) =>
       textShadowColor: colours.ground,
       textShadowRadius: SIZES.space2,
     },
+    // The time of day in small text, where the corner sits at the foot.
+    smallClock: { fontSize: SIZES.textSm },
     // Direct play, Remux or Transcode, on the player's glass.
     wayChip: {
       paddingHorizontal: SIZES.space2,

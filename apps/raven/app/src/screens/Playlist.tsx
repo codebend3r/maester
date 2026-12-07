@@ -12,12 +12,13 @@ import {
 } from '@raven/core'
 import { playingIdOf, useAudioQueue, useServerPlaylistMutations } from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams } from 'expo-router'
 import type { ComponentType } from 'react'
 
 import { playlistTargetOf } from '@/downloads/downloadTargets'
 import { useDownloadButton } from '@/downloads/useDownloadButton'
 import { PlaylistLayout } from '@/layouts'
+import { useGoBack } from '@/layouts/useGoBack'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
 import { useDownloadLibrary } from '@/queries/useDownloadLibrary'
 import { APP_ROUTE_PARAMS } from '@/routes'
@@ -28,7 +29,7 @@ type PlaylistPageProps = { session: AppQueries; details: PlaylistDetails }
 
 const PlaylistPage = ({ session, details }: PlaylistPageProps) => {
   const { api } = session
-  const router = useRouter()
+  const goBack = useGoBack()
   const playingId = useAudioQueue(playingIdOf)
   const playTracks = useAudioQueue((store) => store.playTracks)
   const { rename, setTracks, remove } = useServerPlaylistMutations({ api })
@@ -49,12 +50,12 @@ const PlaylistPage = ({ session, details }: PlaylistPageProps) => {
       isOwn={playlist.isOwn}
       name={playlist.name}
       note={failure === null ? null : PLAYLIST_COPY.failed(failure.message)}
-      onBack={() => router.back()}
+      onBack={goBack}
       // It leaves the list at once; the page waits for the server, to say why if it refuses.
       onDelete={() =>
         remove
           .mutateAsync(playlist.id)
-          .then(() => router.back())
+          .then(goBack)
           .catch(() => undefined)
       }
       onMoveUp={(index) =>
@@ -94,10 +95,9 @@ const SERVER_PLAYLIST_VIEWS = {
 type ServerPlaylistProps = { session: AppQueries; id: number | null }
 
 const ServerPlaylist = ({ session, id }: ServerPlaylistProps) => {
-  const router = useRouter()
+  const back = useGoBack()
   const playlist = useQuery(session.queries.playlistQuery(id))
   const page = routeState({ id, query: playlist })
-  const back = () => router.back()
   const PageView = SERVER_PLAYLIST_VIEWS[page.state]
   return <PageView copy={PLAYLIST_COPY} onBack={back} page={page} session={session} />
 }

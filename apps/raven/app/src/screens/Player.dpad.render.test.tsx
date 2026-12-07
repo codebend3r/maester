@@ -109,7 +109,12 @@ jest.mock('react-native-video', () =>
 jest.mock('expo-router', () => ({
   usePreventRemove: (isPrevented: boolean, onPrevent?: (call: RemoveCall) => void) =>
     mockPrevent(isPrevented, onPrevent),
-  useRouter: () => ({ push: jest.fn(), back: mockBack, replace: mockReplace }),
+  useRouter: () => ({
+    push: jest.fn(),
+    back: mockBack,
+    canGoBack: () => true,
+    replace: mockReplace,
+  }),
   useLocalSearchParams: () => mockParams(),
 }))
 const mockApi = jest.fn((_server: AppServer) =>

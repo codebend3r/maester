@@ -61,6 +61,7 @@ import {
   loadingNotice,
   wordsNotice,
 } from '@/layouts/loadingKit'
+import { useGoBack } from '@/layouts/useGoBack'
 import { useLibraryListing } from '@/screens/useLibraryListing'
 import { dealSeed, useLibraryView } from '@/screens/useLibraryView'
 import { APP_ICONS } from '@/theme/icons'
@@ -158,6 +159,7 @@ type ContinueGridProps = {
 const ContinueGrid = ({ session, library, entries, frame }: ContinueGridProps) => {
   const { server, api, queries } = session
   const router = useRouter()
+  const goBack = useGoBack()
   const pictures = usePictures({ server, api })
   // Only the cards on or near the screen wear their show's art, so only theirs is read.
   const [reached, setReached] = useState(0)
@@ -169,7 +171,7 @@ const ContinueGrid = ({ session, library, entries, frame }: ContinueGridProps) =
       jump={null}
       line={plural({ n: entries.length, ...LIBRARY_COPY.inProgress })}
       notice={entries.length === 0 ? wordsNotice(LIBRARY_COPY.nothingInProgress) : null}
-      onBack={() => router.back()}
+      onBack={goBack}
       onCardsReached={setReached}
       onOpen={({ target }) => router.push(hrefOf(target))}
       search={null}
@@ -203,6 +205,7 @@ type LibraryGridProps = {
 const LibraryGrid = ({ session, library, asked, frame }: LibraryGridProps) => {
   const { server, api, queries } = session
   const router = useRouter()
+  const goBack = useGoBack()
   const view = useLibraryView({ serverId: server.id, library })
   const search = useSearch({ initial: asked })
   const { settings } = view
@@ -250,7 +253,7 @@ const LibraryGrid = ({ session, library, asked, frame }: LibraryGridProps) => {
       jump={empty === null ? jump : null}
       line={lineOf({ settings, library, entries })}
       notice={notice}
-      onBack={() => router.back()}
+      onBack={goBack}
       onCardsShown={setShown}
       onOpen={open}
       search={<SearchField label={LIBRARY_COPY.search(library.name)} search={search} />}
@@ -355,7 +358,7 @@ const libraryPagesViewOf = ({
  * search handed over opens All too.
  */
 const LibraryPages = (props: LibraryPagesProps) => {
-  const router = useRouter()
+  const goBack = useGoBack()
   const inProgress = useQuery(props.session.queries.inProgressQuery(props.library.id))
   const [chosen, setChosen] = useState<LibraryPage | null>(null)
   const entries = inProgress.data ?? null
@@ -374,7 +377,7 @@ const LibraryPages = (props: LibraryPagesProps) => {
     },
     isWaiting: entries === null && inProgress.isPending && chosen === null,
     entries: entries ?? [],
-    onBack: () => router.back(),
+    onBack: goBack,
   })
   return <KeyedView<LibraryPagesViewProps> view={view} views={LIBRARY_PAGES_VIEWS} />
 }
@@ -383,14 +386,14 @@ type LibraryNoticeProps = { notice: string }
 
 // The grid's frame with only a line in it: when the library is not there or could not be read.
 const LibraryNotice = ({ notice }: LibraryNoticeProps) => {
-  const router = useRouter()
+  const goBack = useGoBack()
   return (
     <Grid
       icon={null}
       jump={null}
       line={null}
       notice={wordsNotice(notice)}
-      onBack={() => router.back()}
+      onBack={goBack}
       onOpen={() => undefined}
       search={null}
       sections={[]}
@@ -513,7 +516,7 @@ const libraryViewOf = ({
 }
 
 const ServerLibrary = ({ session, id, asked }: ServerLibraryProps) => {
-  const router = useRouter()
+  const goBack = useGoBack()
   const queryClient = useQueryClient()
   const { queries } = session
   // The libraries Home read already hold this one, so the page opens on that while it is read.
@@ -532,7 +535,7 @@ const ServerLibrary = ({ session, id, asked }: ServerLibraryProps) => {
     lock: lockState({ isLocked, lock: lock.data }),
     session,
     asked,
-    onBack: () => router.back(),
+    onBack: goBack,
   })
   return <KeyedView<LibraryViewProps> view={view} views={LIBRARY_PAGE_VIEWS} />
 }

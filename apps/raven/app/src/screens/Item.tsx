@@ -31,6 +31,7 @@ import { useDownloadLibrary } from '@/queries/useDownloadLibrary'
 import { useVideoLinks } from '@/queries/useVideoLinks'
 import { ItemLayout, ItemNotice } from '@/layouts'
 import type { ItemNoticeProps } from '@/layouts/itemKit'
+import { useGoBack } from '@/layouts/useGoBack'
 import { APP_ROUTE_PARAMS, ROUTE_TARGETS, type RouteTarget, hrefOf } from '@/routes'
 import {
   downloadOf,
@@ -382,9 +383,9 @@ const SERVER_ITEM_VIEWS = routeViewsOf(ReadyItem)
 
 const ServerItem = ({ session, id, library, file }: ServerItemProps) => {
   const router = useRouter()
+  const onBack = useGoBack()
   const item = useQuery(session.queries.itemQuery(id))
   const pictures = usePictures(session)
-  const onBack = () => router.back()
   const onOpen = (target: RouteTarget) => router.push(hrefOf(target))
   const view = routeViewOf({
     page: routeState({ id, query: item }),

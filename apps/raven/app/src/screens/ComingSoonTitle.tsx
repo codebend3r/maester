@@ -20,6 +20,7 @@ import { useAccountSession } from '@/account/session'
 import { useOwnerId } from '@/account/useOwnerId'
 import { ItemLayout, ItemNotice } from '@/layouts'
 import { ITEM_ACTIONS, type ItemAction, type ItemNoticeProps } from '@/layouts/itemKit'
+import { useGoBack } from '@/layouts/useGoBack'
 import type { Pictures } from '@/queries/cards'
 import { upcomingPageOf } from '@/queries/upcomingCards'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
@@ -171,10 +172,9 @@ type TitleRouteProps = { session: AppQueries }
 
 // The title the address names, on a page of its own a server and a title; an address that names none says so.
 const TitleRoute = ({ session }: TitleRouteProps) => {
-  const router = useRouter()
+  const onBack = useGoBack()
   const params = useLocalSearchParams()
   const named = { type: params[APP_ROUTE_PARAMS.type], tmdbId: params[APP_ROUTE_PARAMS.tmdbId] }
-  const onBack = () => router.back()
   const view: ViewOf<TitleRouteViewProps> = isTitleRequestAsk(named)
     ? { key: TITLE_VIEW_KEYS.title, props: { session, ask: named, onBack } }
     : { key: TITLE_VIEW_KEYS.notice, props: { notice: REQUESTS_COPY.notFound, onBack } }

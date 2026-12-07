@@ -1,0 +1,41 @@
+appId: tv.maester.raven
+name: An iPad's sign-in shows a code to scan under the form
+tags:
+  - ipad
+env:
+  SIGN_IN_SWITCH: http://127.0.0.1:8490/__fixture/device-sign-in
+# The accountless build skips sign-in, so the flow opens it by its deep link. The fixture has
+# accounts off and offers no code, so the flow switches its scanned sign-in on just before, and
+# off again however the flow ends (`apps/raven/server/src/e2e/fixtureDeviceSignIn.ts`): every
+# other flow keeps a server with accounts off.
+onFlowComplete:
+  - evalScript: '${http.delete(SIGN_IN_SWITCH)}'
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: steps/systemDialogs.yaml
+- extendedWaitUntil:
+    visible: 'Films|FEATURED IN .*|Featured in .*'
+    timeout: 60000
+- evalScript: "${http.post(SIGN_IN_SWITCH, { body: '' })}"
+# iOS asks before an app's own link opens it. A tap on Open made before iOS has asked misses,
+# and the link is left on Home, so a link that opened nothing is opened once more.
+- retry:
+    maxRetries: 1
+    commands:
+      - openLink: raven://sign-in
+      - tapOn:
+          text: Open
+          optional: true
+      - extendedWaitUntil:
+          visible: Scan to sign in
+          timeout: 30000
+- assertVisible: "Point your phone's camera at the code, then approve this iPad. No typing."
+- assertVisible: QR code that opens the approve page on your phone
+- assertVisible: Or open 127.0.0.1:8490/link and enter
+# The code is read out a letter at a time, which is what Maestro matches.
+- assertVisible: Code B C D F G H J K
+# The form stays whole beside it, for a viewer who would rather type.
+- assertVisible: Email
+- assertVisible: Password

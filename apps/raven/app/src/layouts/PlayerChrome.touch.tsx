@@ -18,7 +18,11 @@ import { heldPlaybackOf, useSurfaceGestures } from '@/layouts/useSurfaceGestures
 import { usePlayerKeys } from '@/player/usePlayerKeys'
 import { SIZES } from '@/theme/appTheme'
 import { APP_ICONS } from '@/theme/icons'
-import { ICON_SIZES, useTouchChromeStyles } from '@/layouts/PlayerChromeStyles.touch'
+import {
+  ICON_SIZES,
+  chromeLayoutOf,
+  useTouchChromeStyles,
+} from '@/layouts/PlayerChromeStyles.touch'
 import { Corner, IconButton, TransportControls, PlayerLogo } from '@/layouts/PlayerParts.touch'
 
 /**
@@ -66,7 +70,8 @@ const PlayerChrome = ({
     canFade: isPlaying,
     isHeld: !!introOffer?.isPrompting,
   })
-  const { width } = useWindowDimensions()
+  const { width, height } = useWindowDimensions()
+  const layout = chromeLayoutOf({ width, height })
   const { skipped, skipBy } = useSkipMark({ transport })
   // The last double tap's side, counted so the same side twice washes afresh.
   const [tapped, setTapped] = useState<{ side: SkipStep['direction']; count: number } | null>(null)
@@ -148,26 +153,43 @@ const PlayerChrome = ({
               onPress={onBack}
               size={ICON_SIZES.pill}
             />
-            <View pointerEvents="none" style={styles.logoSlot}>
-              <PlayerLogo heading={heading} title={title} />
+            <View
+              pointerEvents="none"
+              style={[styles.logoSlot, layout.isCornerAtFoot && styles.rowLogoSlot]}
+            >
+              <PlayerLogo
+                heading={heading}
+                lines={layout.titleLines}
+                maxWidth={layout.titleWidthOf(width)}
+                title={title}
+              />
             </View>
-            <View pointerEvents="none" style={styles.cornerSlot}>
-              <Corner heading={heading} mode={mode} />
-            </View>
+            {!layout.isCornerAtFoot && (
+              <View pointerEvents="none" style={styles.cornerSlot}>
+                <Corner heading={heading} isSmall={false} mode={mode} />
+              </View>
+            )}
           </View>
-          {gestures.transport !== null && (
-            <TransportControls
-              audio={audio}
-              intro={introOffer}
-              isShown={isVisible}
-              next={next}
-              onSkip={skipBy}
-              previous={previous}
-              quality={quality}
-              subtitles={subtitles}
-              transport={gestures.transport}
-            />
-          )}
+          <View pointerEvents="box-none" style={styles.foot}>
+            {gestures.transport !== null && (
+              <TransportControls
+                audio={audio}
+                intro={introOffer}
+                isShown={isVisible}
+                next={next}
+                onSkip={skipBy}
+                previous={previous}
+                quality={quality}
+                subtitles={subtitles}
+                transport={gestures.transport}
+              />
+            )}
+            {layout.isCornerAtFoot && (
+              <View pointerEvents="none" style={styles.footCorner}>
+                <Corner heading={heading} isSmall mode={mode} />
+              </View>
+            )}
+          </View>
         </View>
       </Animated.View>
       {tapped !== null && <TapAreaFlash key={tapped.count} side={tapped.side} />}

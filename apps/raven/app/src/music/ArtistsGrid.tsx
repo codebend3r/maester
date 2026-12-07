@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router'
 import { Grid, SearchField } from '@/layouts'
 import { type PageNotice, loadingNotice, wordsNotice } from '@/layouts/loadingKit'
 import { MUSIC_COPY } from '@/layouts/copy'
+import { useGoBack } from '@/layouts/useGoBack'
 import { ARTISTS_GRID_COPY } from '@/music/copy'
 import type { MusicFrame } from '@/music/MusicPages'
 import { artistListSectionsOf } from '@/music/musicCards'
@@ -24,6 +25,7 @@ type ArtistsGridProps = {
 // A music library's artists by name, as rows, each with how much of the library is theirs.
 export const ArtistsGrid = ({ session: { queries }, library, frame }: ArtistsGridProps) => {
   const router = useRouter()
+  const goBack = useGoBack()
   const search = useSearch({ initial: '' })
   const artists = useQuery(queries.artistsQuery({ libraryId: library.id, search: search.query }))
   const notice = ((): PageNotice | null => {
@@ -45,7 +47,7 @@ export const ArtistsGrid = ({ session: { queries }, library, frame }: ArtistsGri
         count: plural({ n: artists.data?.length ?? 0, ...MUSIC_COPY.artists }),
       })}
       notice={notice}
-      onBack={() => router.back()}
+      onBack={goBack}
       onOpen={({ target }: ShelfCard) => router.push(hrefOf(target))}
       search={<SearchField label={ARTISTS_GRID_COPY.search(library.name)} search={search} />}
       sections={artistListSectionsOf(artists.data ?? [])}

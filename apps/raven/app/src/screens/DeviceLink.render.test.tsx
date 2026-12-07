@@ -49,7 +49,7 @@ jest.mock('@raven/native', () => ({
 }))
 
 const mockBack = jest.fn()
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }))
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, canGoBack: () => true }) }))
 
 // What the system says of the camera, which a test sets before it opens it.
 let mockCamera = { granted: true, canAskAgain: true }
