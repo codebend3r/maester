@@ -15,14 +15,9 @@ import {
   nullable,
   object,
   oneOf,
-} from '@raven/core'
-import {
-  DOWNLOADS_FOLDER,
-  folderOf,
-  folderOfPath,
-  inFolder,
   savedOwnerOf,
-} from '@raven/native/headless'
+} from '@raven/core'
+import { DOWNLOADS_FOLDER, folderOf, folderOfPath, inFolder } from '@raven/native/headless'
 
 // The one file a downloaded track is: the server's AAC transcode, in an `.m4a`.
 const MEDIA_FILE = 'media.m4a'

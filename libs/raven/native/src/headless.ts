@@ -35,7 +35,7 @@ export {
   keepReconciled,
   reconcileDownloads,
 } from '@/downloads/downloadDisk'
-export { keepForOwner, savedOwnerOf } from '@/downloads/downloadOwner'
+export { keepForOwner } from '@/downloads/downloadOwner'
 export {
   DOWNLOADS_FOLDER,
   PART_SUFFIX,

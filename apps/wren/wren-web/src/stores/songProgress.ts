@@ -4,6 +4,7 @@ import {
   type SongProgress,
   mergedSongProgressOf,
   songNoteOf,
+  songProgressFor,
   withSongNote,
 } from '@raven/wren'
 import { create } from 'zustand'
@@ -17,21 +18,31 @@ type NoteSongProps = {
   position: number
 }
 
+type KeepForProps = {
+  // The account signed in now; null signed out.
+  accountId: string | null
+}
+
 type SongProgressState = {
+  // The account the songs belong to; null until one signs in.
+  ownerId: string | null
   songs: SongProgress[]
   // Notes where a song is: partway, at its end, or not yet begun, which changes nothing.
   note: (props: NoteSongProps) => void
-  clear: () => void
+  // Keeps the songs for `accountId`, as `songProgressFor` says: only another account forgets them.
+  keepFor: (props: KeepForProps) => void
 }
 
 /**
  * Each song's progress in this browser alone, persisted to localStorage and guarded when read:
  * where it was left partway and when, and when it last played to its end. Nothing of it goes to
- * the server, so another device keeps its own.
+ * the server, so another device keeps its own. It belongs to the account that signed in: a
+ * sign-out or a lapsed session keeps it, and only another account signing in forgets it.
  */
 export const useSongProgress = create<SongProgressState>()(
   persist(
     (set) => ({
+      ownerId: null,
       songs: [],
       note: ({ serverId, track, position }) =>
         set(({ songs }) => ({
@@ -43,16 +54,17 @@ export const useSongProgress = create<SongProgressState>()(
             at: new Date().toISOString(),
           }),
         })),
-      clear: () => set({ songs: [] }),
+      keepFor: ({ accountId }) =>
+        set(({ ownerId, songs }) => songProgressFor({ ownerId, songs, accountId })),
     }),
     {
       name: SONG_PROGRESS_KEY,
       storage: createJSONStorage(() => window.localStorage),
-      partialize: ({ songs }) => ({ songs }),
+      partialize: ({ ownerId, songs }) => ({ ownerId, songs }),
       // What played before the kept progress was read stands over what was read.
       merge: (saved, current) => ({
         ...current,
-        songs: mergedSongProgressOf({ current: current.songs, saved }),
+        ...mergedSongProgressOf({ current, saved }),
       }),
     },
   ),

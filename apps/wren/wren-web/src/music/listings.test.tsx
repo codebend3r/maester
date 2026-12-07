@@ -15,6 +15,7 @@ import {
 import { serverAddress } from '@/lib/serverAddress'
 import { useMusicLibraries } from '@/music/musicLibraries'
 import { useSongProgress } from '@/stores/songProgress'
+import { forgetSongs } from '@/test/songProgress'
 import { useWrenPrefs } from '@/stores/wrenPrefs'
 import { FILMS, MIXTAPE, MUSIC, OK_COMPUTER, RADIOHEAD, mockMusicApiEach } from '@/test/music'
 import { testQueryClient } from '@/test/render'
@@ -147,7 +148,7 @@ describe('the lists over the music library worn', () => {
 
 describe('a list of songs read a page at a time', () => {
   const music = mockMusicApiEach()
-  afterEach(() => useSongProgress.getState().clear())
+  afterEach(forgetSongs)
 
   // More songs left partway than a page holds, each of an album of its own.
   const songs = Array.from({ length: LISTED_PAGE + 5 }, (_, index): SongProgress => ({

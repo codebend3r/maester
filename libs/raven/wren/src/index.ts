@@ -92,6 +92,7 @@ export {
   songCountsOf,
   songLeftOf,
   songNoteOf,
+  songProgressFor,
   songStepOf,
   withSongNote,
 } from '@/library/songProgress'

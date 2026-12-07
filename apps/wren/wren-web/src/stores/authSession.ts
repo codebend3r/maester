@@ -5,6 +5,7 @@ import { create } from 'zustand'
 import { type AuthClient, createAuthClient } from '@/lib/authClient'
 import { clearAccountState } from '@/lib/clearAccountState'
 import { queryClient } from '@/lib/queryClient'
+import { useSongProgress } from '@/stores/songProgress'
 
 export const AUTH_SESSION_STATUSES = { booting: 'booting', ready: 'ready' } as const
 
@@ -40,6 +41,10 @@ type AuthSessionState = {
 const summaryOf = (session: Session | null): SessionSummary | null =>
   session === null ? null : { accessToken: session.access_token, userId: session.user.id }
 
+// Hands each song's progress in this browser to whoever is signed in; only another account forgets it.
+const keepSongsFor = (session: SessionSummary | null): void =>
+  useSongProgress.getState().keepFor({ accountId: session?.userId ?? null })
+
 type FollowAccountProps = { previous: SessionSummary | null; next: SessionSummary | null }
 
 /**
@@ -72,7 +77,9 @@ export const useAuthSession = create<AuthSessionState>()((set, get) => ({
     // A store emptied while Supabase's code loads (a test's reset) has moved on.
     const settle = (session: Session | null) => {
       if (get().clientLoad === null) return
-      set({ session: summaryOf(session), status: AUTH_SESSION_STATUSES.ready })
+      const summary = summaryOf(session)
+      set({ session: summary, status: AUTH_SESSION_STATUSES.ready })
+      keepSongsFor(summary)
     }
     const follow = (client: AuthClient): AuthClient => {
       if (get().clientLoad === null) return client
@@ -98,6 +105,7 @@ export const useAuthSession = create<AuthSessionState>()((set, get) => ({
     const previous = get().session
     const next = summaryOf(session)
     set({ session: next })
+    keepSongsFor(next)
     followAccount({ previous, next })
   },
 }))
