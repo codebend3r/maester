@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import {
   AUDIO_BITRATES,
   AUDIO_CODECS,
+  type AudioChip,
   TRACK_STREAM_KINDS,
   type Track,
   type TrackStream,
@@ -56,44 +57,51 @@ type ViewOfProps = { track: Track; stream: TrackStream }
 
 const viewOf = ({ track, stream }: ViewOfProps) => qualityViewOf(audioQualityOf({ track, stream }))
 
+const wordsOf = (chips: readonly AudioChip[]) => chips.map((chip) => chip.text)
+
 const spoken = (line: string) => KIT_COPY.labelled({ label: NOW_PLAYING_COPY.quality, value: line })
 
 describe('qualityViewOf', () => {
   it("draws a lossless file's format and bit depth as chips, then its sample rate and bitrate", () => {
-    expect(viewOf({ track: AIRBAG, stream: FILE })).toEqual({
-      chips: ['FLAC', '16-bit'],
+    const view = viewOf({ track: AIRBAG, stream: FILE })
+    expect(wordsOf(view.chips)).toEqual(['FLAC', '16-bit'])
+    expect(view).toMatchObject({
       facts: '44.1 kHz · 912 kbps',
       label: spoken('FLAC · 16-bit / 44.1 kHz · 912 kbps'),
     })
   })
 
   it("draws a lossy file's codec as its one chip, then its bitrate alone", () => {
-    expect(viewOf({ track: MP3, stream: FILE })).toEqual({
-      chips: ['MP3'],
+    const view = viewOf({ track: MP3, stream: FILE })
+    expect(wordsOf(view.chips)).toEqual(['MP3'])
+    expect(view).toMatchObject({
       facts: '320 kbps',
       label: spoken('MP3 · 320 kbps'),
     })
   })
 
   it('names the container and says nothing after it for a file the server has not read yet', () => {
-    expect(viewOf({ track: UNREAD, stream: FILE })).toEqual({
-      chips: ['FLAC'],
+    const view = viewOf({ track: UNREAD, stream: FILE })
+    expect(wordsOf(view.chips)).toEqual(['FLAC'])
+    expect(view).toMatchObject({
       facts: null,
       label: spoken('FLAC'),
     })
   })
 
   it('says the transcode that plays, not the file it was made from', () => {
-    expect(viewOf({ track: AIRBAG, stream: TRANSCODE })).toEqual({
-      chips: ['AAC'],
+    const view = viewOf({ track: AIRBAG, stream: TRANSCODE })
+    expect(wordsOf(view.chips)).toEqual(['AAC'])
+    expect(view).toMatchObject({
       facts: '256 kbps',
       label: spoken('AAC · 256 kbps'),
     })
   })
 
   it('says that a download is one, after the bitrate it was made at', () => {
-    expect(viewOf({ track: AIRBAG, stream: DOWNLOAD })).toEqual({
-      chips: ['AAC'],
+    const view = viewOf({ track: AIRBAG, stream: DOWNLOAD })
+    expect(wordsOf(view.chips)).toEqual(['AAC'])
+    expect(view).toMatchObject({
       facts: '320 kbps · Downloaded',
       label: spoken('AAC · 320 kbps · Downloaded'),
     })

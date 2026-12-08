@@ -54,6 +54,24 @@ export const CHIP_TOKENS = {
   dolbyVisionDualLayer: '--color-range-dv7',
 } as const
 
+/**
+ * A music file's chips' fills, from globals.scss and the same in every theme, as the web's
+ * `AudioChip` wears them: one for each of the five commonest formats and bit depths, on the
+ * picture's chips' ink. Any other format or depth keeps the theme's raised ground, as SD does.
+ */
+export const AUDIO_CHIP_TOKENS = {
+  flac: '--color-audio-flac',
+  alac: '--color-audio-alac',
+  wav: '--color-audio-wav',
+  mp3: '--color-audio-mp3',
+  aac: '--color-audio-aac',
+  bits1: '--color-audio-1-bit',
+  bits8: '--color-audio-8-bit',
+  bits16: '--color-audio-16-bit',
+  bits24: '--color-audio-24-bit',
+  bits32: '--color-audio-32-bit',
+} as const
+
 // A requested title's check over its poster, green in every theme, as the web's Coming soon card wears it.
 export const REQUESTED_TOKENS = {
   fill: '--color-picture-requested',

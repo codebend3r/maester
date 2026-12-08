@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test'
 import { render, screen } from '@testing-library/react'
-import { resolutionLabel } from '@raven/core'
+import { AUDIO_CHIP_TONES, resolutionLabel } from '@raven/core'
 import {
+  AudioChip,
   FactText,
   PictureChip,
   PictureChips,
@@ -181,5 +182,28 @@ describe('ResolutionChip', () => {
     const { container } = render(<FactText fact="2h 58m" />)
     expect(container).toHaveTextContent('2h 58m')
     expect(container.querySelector('span')).toBeNull()
+  })
+})
+
+describe('AudioChip', () => {
+  it.each([
+    [AUDIO_CHIP_TONES.flac, 'FLAC', 'flac'],
+    [AUDIO_CHIP_TONES.alac, 'ALAC', 'alac'],
+    [AUDIO_CHIP_TONES.wav, 'WAV', 'wav'],
+    [AUDIO_CHIP_TONES.mp3, 'MP3', 'mp3'],
+    [AUDIO_CHIP_TONES.aac, 'AAC', 'aac'],
+    [AUDIO_CHIP_TONES.bits1, '1-bit', 'bits1'],
+    [AUDIO_CHIP_TONES.bits8, '8-bit', 'bits8'],
+    [AUDIO_CHIP_TONES.bits16, '16-bit', 'bits16'],
+    [AUDIO_CHIP_TONES.bits24, '24-bit', 'bits24'],
+    [AUDIO_CHIP_TONES.bits32, '32-bit', 'bits32'],
+  ] as const)('fills a %s chip in its own colour', (tone, text, fill) => {
+    render(<AudioChip tone={tone}>{text}</AudioChip>)
+    expect(screen.getByText(text)).toHaveClass(styles.chip ?? '', styles[fill] ?? '')
+  })
+
+  it('leaves any other format or depth on plain glass', () => {
+    render(<AudioChip tone={AUDIO_CHIP_TONES.plain}>OPUS</AudioChip>)
+    expect(screen.getByText('OPUS')).toHaveAttribute('class', styles.chip)
   })
 })

@@ -1,4 +1,6 @@
 import {
+  AUDIO_CHIP_TONES,
+  type AudioChipHue,
   DEFAULT_THEME,
   RATING_SOURCES,
   type RatingSource,
@@ -11,6 +13,7 @@ import { tokenReaderOf } from '@raven/native/headless'
 import { designTokenValues, themeTokens } from '@raven/ui/designTokens'
 
 import {
+  AUDIO_CHIP_TOKENS,
   CHIP_TOKENS,
   OVER_PICTURE_TOKENS,
   PALETTE_TOKENS,
@@ -44,6 +47,20 @@ export const CHIP_COLOURS = {
   dolbyVisionOnly: fixed(CHIP_TOKENS.dolbyVisionOnly),
   dolbyVisionDualLayer: fixed(CHIP_TOKENS.dolbyVisionDualLayer),
 } as const satisfies Record<keyof typeof CHIP_TOKENS, string>
+
+// A music file's chips' fills, the same in every theme, on the picture's chips' ink.
+export const AUDIO_CHIP_COLOURS = {
+  [AUDIO_CHIP_TONES.flac]: fixed(AUDIO_CHIP_TOKENS.flac),
+  [AUDIO_CHIP_TONES.alac]: fixed(AUDIO_CHIP_TOKENS.alac),
+  [AUDIO_CHIP_TONES.wav]: fixed(AUDIO_CHIP_TOKENS.wav),
+  [AUDIO_CHIP_TONES.mp3]: fixed(AUDIO_CHIP_TOKENS.mp3),
+  [AUDIO_CHIP_TONES.aac]: fixed(AUDIO_CHIP_TOKENS.aac),
+  [AUDIO_CHIP_TONES.bits1]: fixed(AUDIO_CHIP_TOKENS.bits1),
+  [AUDIO_CHIP_TONES.bits8]: fixed(AUDIO_CHIP_TOKENS.bits8),
+  [AUDIO_CHIP_TONES.bits16]: fixed(AUDIO_CHIP_TOKENS.bits16),
+  [AUDIO_CHIP_TONES.bits24]: fixed(AUDIO_CHIP_TOKENS.bits24),
+  [AUDIO_CHIP_TONES.bits32]: fixed(AUDIO_CHIP_TOKENS.bits32),
+} as const satisfies Record<AudioChipHue, string>
 
 // Each rating source's bar, the same in every theme.
 export const RATING_COLOURS = {

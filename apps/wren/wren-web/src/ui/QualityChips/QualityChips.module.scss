@@ -17,13 +17,72 @@
 }
 
 .chip {
+  /**
+   * The chip's colour, set by its tone. Its label carries the theme's share of it, the rest the
+   * theme's text, so it reads on every ground; the wash and the edge are faint washes of it.
+   */
+  --chip-hue: var(--color-text-2);
+
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: var(--space-1);
+  align-items: center;
   padding-inline: var(--space-2);
-  border: var(--size-hairline) solid var(--color-line-2);
   border-radius: var(--radius-xs);
-  color: var(--color-text-2);
+  background: color-mix(in srgb, var(--chip-hue) 12%, transparent);
+  box-shadow: inset 0 0 0 var(--size-hairline) color-mix(in srgb, var(--chip-hue) 35%, transparent);
+  color: color-mix(in srgb, var(--chip-hue) var(--chip-ink-share), var(--color-text));
   font: var(--type-small);
+  font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.dot {
+  inline-size: var(--size-chip-dot);
+  block-size: var(--size-chip-dot);
+  border-radius: var(--radius-pill);
+  background: var(--chip-hue);
+}
+
+.flac {
+  --chip-hue: var(--color-audio-flac);
+}
+
+.alac {
+  --chip-hue: var(--color-audio-alac);
+}
+
+.wav {
+  --chip-hue: var(--color-audio-wav);
+}
+
+.mp3 {
+  --chip-hue: var(--color-audio-mp3);
+}
+
+.aac {
+  --chip-hue: var(--color-audio-aac);
+}
+
+.bits1 {
+  --chip-hue: var(--color-audio-1-bit);
+}
+
+.bits8 {
+  --chip-hue: var(--color-audio-8-bit);
+}
+
+.bits16 {
+  --chip-hue: var(--color-audio-16-bit);
+}
+
+.bits24 {
+  --chip-hue: var(--color-audio-24-bit);
+}
+
+.bits32 {
+  --chip-hue: var(--color-audio-32-bit);
 }
 
 .facts {

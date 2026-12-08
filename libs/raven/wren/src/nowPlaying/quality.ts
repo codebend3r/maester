@@ -1,4 +1,4 @@
-import { type AudioQuality, qualityChipsOf, qualityRestOf } from '@raven/core'
+import { type AudioChip, type AudioQuality, qualityChipsOf, qualityRestOf } from '@raven/core'
 
 import { NOW_PLAYING_COPY } from '@/copy/screens'
 import { KIT_COPY, factsLineOf } from '@/copy/kit'
@@ -23,8 +23,8 @@ export const qualityLineOf = (quality: AudioQuality): string =>
 
 // The quality of what is playing as both Wrens draw it.
 export type QualityView = {
-  // The format, then a lossless file's bit depth, each a chip.
-  chips: string[]
+  // The format, then a lossless file's bit depth, each a chip in its colour.
+  chips: AudioChip[]
   // What follows the chips as quiet words, "44.1 kHz · 912 kbps"; null when nothing does.
   facts: string | null
   // What a screen reader says in the chips' and the words' place: "Quality, FLAC · 912 kbps".

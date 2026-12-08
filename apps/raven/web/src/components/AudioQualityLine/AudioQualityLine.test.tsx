@@ -29,6 +29,7 @@ describe('AudioQualityLine', () => {
     const { container } = render(<AudioQualityLine quality={FLAC} className={PLACED} />)
     const chips = Array.from(container.querySelectorAll(`.${styles.chips} > span`))
     expect(chips.map((chip) => chip.textContent)).toEqual(['FLAC', '16-bit'])
+    expect(new Set(chips.map((chip) => chip.className)).size).toBe(2)
     expect(container.querySelector(`.${styles.rest}`)?.textContent).toBe('44.1 kHz · 912 kbps')
   })
 

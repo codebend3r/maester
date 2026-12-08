@@ -4,6 +4,7 @@ import { KIT_COPY, NOW_PLAYING_COPY } from '@raven/wren'
 import { render, screen } from '@testing-library/react'
 import { AIRBAG } from '@/test/music'
 import { QualityChips } from '@/ui/QualityChips/QualityChips'
+import styles from '@/ui/QualityChips/QualityChips.module.scss'
 
 const FILE: TrackStream = { kind: TRACK_STREAM_KINDS.file }
 
@@ -37,5 +38,16 @@ describe('QualityChips', () => {
     expect(screen.getByText('AAC')).toBeInTheDocument()
     expect(screen.queryByText('16-bit')).toBeNull()
     expect(screen.getByText('256 kbps')).toBeInTheDocument()
+  })
+
+  it('wears each chip in its own colour, the format led by a dot', () => {
+    render(<QualityChips quality={audioQualityOf({ track: AIRBAG, stream: FILE })} />)
+
+    const format = screen.getByText('FLAC')
+    expect(format).toHaveClass(styles.chip ?? '', styles.flac ?? '')
+    expect(format.querySelector(`.${styles.dot}`)).not.toBeNull()
+    const depth = screen.getByText('16-bit')
+    expect(depth).toHaveClass(styles.chip ?? '', styles.bits16 ?? '')
+    expect(depth.querySelector(`.${styles.dot}`)).toBeNull()
   })
 })

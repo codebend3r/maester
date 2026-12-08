@@ -1,4 +1,6 @@
 import {
+  AUDIO_CHIP_TONES,
+  type AudioChipTone,
   FACT_PART_KINDS,
   type FactPart,
   type FactPartKind,
@@ -102,6 +104,31 @@ export const RangeChip = ({ range }: RangeChipProps) => {
     </PictureChip>
   )
 }
+
+// Each tone's fill; a plain chip stays on glass, as SD's does.
+const AUDIO_FILLS = {
+  [AUDIO_CHIP_TONES.flac]: styles.flac,
+  [AUDIO_CHIP_TONES.alac]: styles.alac,
+  [AUDIO_CHIP_TONES.wav]: styles.wav,
+  [AUDIO_CHIP_TONES.mp3]: styles.mp3,
+  [AUDIO_CHIP_TONES.aac]: styles.aac,
+  [AUDIO_CHIP_TONES.bits1]: styles.bits1,
+  [AUDIO_CHIP_TONES.bits8]: styles.bits8,
+  [AUDIO_CHIP_TONES.bits16]: styles.bits16,
+  [AUDIO_CHIP_TONES.bits24]: styles.bits24,
+  [AUDIO_CHIP_TONES.bits32]: styles.bits32,
+  [AUDIO_CHIP_TONES.plain]: undefined,
+} as const satisfies Record<AudioChipTone, string | undefined>
+
+type AudioChipProps = { tone: AudioChipTone; children: ReactNode }
+
+/**
+ * A music file's format or bit depth as a chip in its own colour, the picture's chip in shape:
+ * each of the commonest five of either filled, anything else on glass.
+ */
+export const AudioChip = ({ tone, children }: AudioChipProps) => (
+  <PictureChip className={AUDIO_FILLS[tone]}>{children}</PictureChip>
+)
 
 type PartViewProps = { text: string }
 

@@ -66,6 +66,8 @@ export const SIZE = {
   // The ring a focused control wears, and how far a focused tile stands out.
   focusRing: tvSize(5),
   focusScale: 1.06,
+  // The dot of its colour that leads a format's chip.
+  chipDot: tvSize(9),
   button: tvSize(68),
   icon: tvSize(34),
   iconSmall: tvSize(26),

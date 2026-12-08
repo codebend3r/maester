@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'bun:test'
 import { parseThemes } from '@raven/core'
-import { THEME_SCHEMES, WREN_PALETTES, WREN_THEMES } from '@raven/wren'
+import {
+  AUDIO_CHIP_HUES,
+  CHIP_INK_SHARES,
+  THEME_SCHEMES,
+  WREN_PALETTES,
+  WREN_THEMES,
+} from '@raven/wren'
 
 const GLOBALS = new URL('./globals.scss', import.meta.url)
 
@@ -20,6 +26,12 @@ const colourOf = (value: string): string => {
   if (red === undefined) return value.toLowerCase()
   return [red, green, blue, Number(alpha) / (percent === '' ? 1 : 100)].join()
 }
+
+// A chip tone's token: `bits16` is `--color-audio-16-bit`.
+const audioTokenOf = (tone: string): string =>
+  `--color-audio-${tone.replace(/^bits(\d+)$/, '$1-bit')}`
+
+const CHIP_INK_SHARE = '--chip-ink-share'
 
 const namesOf = (theme: string): string[] => Object.keys(blocks[theme] ?? {}).toSorted()
 
@@ -59,6 +71,20 @@ describe("the stylesheet's themes", () => {
         .filter(([key, value]) => web[key] !== colourOf(value))
         .map(([key]) => `${theme}.${key}`)
     })
+    expect(drifted).toEqual([])
+  })
+
+  it("gives each theme the chips' share of their colour that the apps give it", () => {
+    const drifted = Object.values(WREN_THEMES).filter(
+      (theme) => blocks[theme]?.[CHIP_INK_SHARE] !== `${CHIP_INK_SHARES[theme]}%`,
+    )
+    expect(drifted).toEqual([])
+  })
+
+  it("holds the apps' colour for every music chip", () => {
+    const drifted = Object.entries(AUDIO_CHIP_HUES).filter(
+      ([tone, hue]) => !stylesheet.includes(`${audioTokenOf(tone)}: ${hue};`),
+    )
     expect(drifted).toEqual([])
   })
 })

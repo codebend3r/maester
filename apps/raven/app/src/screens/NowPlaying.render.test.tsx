@@ -3,6 +3,7 @@ import { APP_CLIENT_CALLS, HTTP_METHODS, TRACK_STREAM_KINDS, MUSIC_LINK_COPY } f
 import type * as Native from '@raven/native'
 import { AUDIO_STATES, useAudioQueue, usePlayerPrefs } from '@raven/ui/headless'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { type HeardRequest, pathWithId } from '@raven/native/testing'
 
 import { NowPlaying } from '@/screens/NowPlaying'
@@ -21,6 +22,7 @@ import {
 } from '@/test/musicServer'
 import { answerSheet, answerSheetShown } from '@/test/actionSheet'
 import { MUSIC_COPY } from '@/layouts/copy'
+import { CHIP_COLOURS } from '@/theme/appTheme'
 import { ROUTE_TARGETS, hrefOf } from '@/routes'
 import { NATIVE_EVENTS } from '@/test/nativeEvents'
 import { createScreenClient, renderScreen, untilIdle, untilSettled } from '@/test/renderScreen'
@@ -277,6 +279,9 @@ describe('Now Playing under the thumb', () => {
     expect(screen.getByLabelText('Playing in FLAC, 16-bit, 44.1 kHz, 900 kbps.')).toBeTruthy()
     expect(screen.getByText('FLAC')).toBeTruthy()
     expect(screen.getByText('16-bit')).toBeTruthy()
+    // Both chips are filled in their colours, so both wear the dark ink.
+    expect(StyleSheet.flatten(screen.getByText('FLAC').props.style).color).toBe(CHIP_COLOURS.ink)
+    expect(StyleSheet.flatten(screen.getByText('16-bit').props.style).color).toBe(CHIP_COLOURS.ink)
     expect(screen.getByText('44.1 kHz \u00B7 900 kbps')).toBeTruthy()
 
     await act(() =>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import {
   AUDIO_BITRATES,
+  AUDIO_CHIP_TONES,
   LYRICS_KINDS,
   REPEAT_MODES,
   TRACK_STREAM_KINDS,
@@ -83,6 +84,10 @@ describe('playingQualityOf', () => {
       audioQualityOf({ track: AIRBAG, stream: { kind: TRACK_STREAM_KINDS.file } }),
     )
     expect(quality.chips.map(({ text }) => text)).toEqual(['FLAC', '16-bit'])
+    expect(quality.chips.map(({ tone }) => tone)).toEqual([
+      AUDIO_CHIP_TONES.flac,
+      AUDIO_CHIP_TONES.bits16,
+    ])
     expect(quality.facts).toBe('44.1 kHz \u00B7 900 kbps')
     expect(quality.label).toBe('Playing in FLAC, 16-bit, 44.1 kHz, 900 kbps.')
   })

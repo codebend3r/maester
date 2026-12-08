@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native'
 
-import { FocusFactChips, TouchFactChips } from '@/layouts/FactChips'
+import { FocusAudioChips, TouchAudioChips } from '@/layouts/FactChips'
 import type { PlayingQuality } from '@/layouts/musicKit'
 import { Text } from '@/layouts/Text'
 import { type Palette, SIZES, type Sizes } from '@/theme/appTheme'
@@ -21,13 +21,13 @@ const useFocusStyles = themedStyles((colours) => qualityStylesOf({ colours, size
 type QualityLineProps = { quality: PlayingQuality }
 
 type QualityLineBodyProps = QualityLineProps & {
-  Chips: typeof TouchFactChips
+  Chips: typeof TouchAudioChips
   styles: QualityStyles
 }
 
 const QualityLineBody = ({ quality, Chips, styles }: QualityLineBodyProps) => (
   <View accessibilityLabel={quality.label} accessible>
-    <Chips parts={quality.chips}>
+    <Chips chips={quality.chips}>
       {quality.facts !== null && <Text style={styles.facts}>{quality.facts}</Text>}
     </Chips>
   </View>
@@ -35,14 +35,14 @@ const QualityLineBody = ({ quality, Chips, styles }: QualityLineBodyProps) => (
 
 /**
  * The format and quality of what plays, under the thumb: the format and a lossless file's bit
- * depth as chips, then the sample rate, the bitrate and Downloaded in quiet words, read out as
- * one sentence in place of its chips and words apart.
+ * depth as chips in their colours, then the sample rate, the bitrate and Downloaded in quiet
+ * words, read out as one sentence in place of its chips and words apart.
  */
 export const TouchQualityLine = ({ quality }: QualityLineProps) => (
-  <QualityLineBody Chips={TouchFactChips} quality={quality} styles={useTouchStyles()} />
+  <QualityLineBody Chips={TouchAudioChips} quality={quality} styles={useTouchStyles()} />
 )
 
 // The same line on a TV, sized to be read from the sofa.
 export const FocusQualityLine = ({ quality }: QualityLineProps) => (
-  <QualityLineBody Chips={FocusFactChips} quality={quality} styles={useFocusStyles()} />
+  <QualityLineBody Chips={FocusAudioChips} quality={quality} styles={useFocusStyles()} />
 )

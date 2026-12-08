@@ -1,7 +1,6 @@
 import {
   type AudioQuality,
   type Chapter,
-  FACT_PART_KINDS,
   LYRICS_KINDS,
   type Lyrics,
   type QueueRow,
@@ -10,6 +9,7 @@ import {
   activeLineAt,
   formatDuration,
   plural,
+  qualityChipWordsOf,
   qualityChipsOf,
   qualityRestOf,
 } from '@raven/core'
@@ -124,15 +124,16 @@ export const chapterRowsOf = ({ chapters, current }: ChapterRowsOfProps): Chapte
 
 /**
  * The format and quality of what plays, from the stream the host chose: the format and bit
- * depth as chips, then the sample rate, the bitrate and Downloaded as one quiet line.
+ * depth as chips in their colours, then the sample rate, the bitrate and Downloaded as one
+ * quiet line.
  */
 export const playingQualityOf = (quality: AudioQuality): PlayingQuality => {
   const chips = qualityChipsOf(quality)
   const facts = qualityRestOf(quality)
   return {
-    chips: chips.map((text) => ({ kind: FACT_PART_KINDS.text, text })),
+    chips,
     facts: facts.length === 0 ? null : MUSIC_COPY.facts(facts),
-    label: MUSIC_COPY.qualityLabel([...chips, ...facts]),
+    label: MUSIC_COPY.qualityLabel([...qualityChipWordsOf(quality), ...facts]),
   }
 }
 

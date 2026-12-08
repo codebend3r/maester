@@ -37,6 +37,7 @@ export { QR_SCANNER_STATES, type QrScannerState, canScanQr, useQrScanner } from 
 export { watchPageHide } from '@/components/Player/watchPageHide'
 export { type Toast, useToasts } from '@/stores/toasts'
 export {
+  AudioChip,
   FactParts,
   FactText,
   PictureChip,

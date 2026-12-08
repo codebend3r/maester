@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { contrastRatio, parseThemes, parseTokens } from '@/tokens'
+import { contrastRatio, mixColours, parseThemes, parseTokens } from '@/tokens'
 
 const SCSS = `
 // The palette.
@@ -112,5 +112,18 @@ describe('contrastRatio', () => {
 
   it('has no answer for a colour that is not a plain hex value', () => {
     expect(contrastRatio({ foreground: 'rgb(0 0 0 / 55%)', background: '#15201e' })).toBeNull()
+  })
+})
+
+describe('mixColours', () => {
+  it('mixes the share of one colour into the other, channel by channel', () => {
+    expect(mixColours({ colour: '#ffffff', other: '#000000', share: 40 })).toBe('#666666')
+    expect(mixColours({ colour: '#6fd3d6', other: '#131416', share: 100 })).toBe('#6fd3d6')
+    expect(mixColours({ colour: '#6fd3d6', other: '#131416', share: 0 })).toBe('#131416')
+  })
+
+  it('is null for a colour that is not #rrggbb', () => {
+    expect(mixColours({ colour: 'rgba(0,0,0,0.1)', other: '#000000', share: 50 })).toBeNull()
+    expect(mixColours({ colour: '#000000', other: '#fff', share: 50 })).toBeNull()
   })
 })

@@ -2,7 +2,7 @@ import {
   type ArtistCredit,
   CROSSFADE_SECONDS,
   type CrossfadeSeconds,
-  type FactPart,
+  type AudioChip,
   type PlaylistSummary,
   type RepeatMode,
   type AlbumDisc,
@@ -162,7 +162,7 @@ export type NowPlayingLayoutProps = {
  * a lossless file's bit depth), the rest as one quiet line, and the whole as one sentence.
  */
 export type PlayingQuality = {
-  chips: FactPart[]
+  chips: AudioChip[]
   // "44.1 kHz · 912 kbps · Downloaded", or null when the chips say it all.
   facts: string | null
   // "Playing in FLAC, 16-bit, 44.1 kHz, 912 kbps."
