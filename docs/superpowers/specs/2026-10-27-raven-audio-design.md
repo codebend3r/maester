@@ -1,6 +1,6 @@
 # raven: audio libraries, and a standalone music player
 
-Date: 2026-10-27. Status: approved on 2026-10-27, building as ten PRs; PRs 1 to 5 are merged, PR 6 is open as #345 and PR 7 is built as three stacked PRs. Written as a spike, its four spikes ran on 2026-10-27 and their results are in section "Spikes".
+Date: 2026-10-27. Status: approved on 2026-10-27 and built as the PRs of its Plan section. Written as a spike, its four spikes ran on 2026-10-27 and their results are in section "Spikes".
 
 ## Why
 

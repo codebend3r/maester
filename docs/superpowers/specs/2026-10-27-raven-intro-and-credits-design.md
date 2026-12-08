@@ -1,6 +1,6 @@
 # raven's intro and credits: skip the intro, roll on at the credits
 
-Date: 2026-10-27. Status: approved on 2026-10-28, review points and spike
+Date: 2026-10-27. Status: built; approved on 2026-10-28, review points and spike
 verdicts as written. Written from research on how Plex, Jellyfin and Emby do
 it and a survey of raven's scanner and player. The three spikes ran on
 2026-10-28; their findings and verdicts are under Research findings, and

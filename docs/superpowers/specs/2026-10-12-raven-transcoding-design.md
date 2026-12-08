@@ -1,6 +1,6 @@
 # raven transcoding: fast, HDR-aware, and shaped by the client
 
-Status: proposed, not yet reviewed. Companion to `2026-10-12-raven-desktop-design.md`, whose remote mode uses the mkv container below.
+Date: 2026-10-12. Status: proposed, not yet reviewed. Companion to `2026-10-12-raven-desktop-design.md`, whose remote mode uses the mkv container below.
 
 ## Context
 

@@ -18,7 +18,7 @@ The command is `bun run --sequential app:deploy:android-tv app:deploy:tvos`: the
 
 ## The variant
 
-The three root scripts set `APP_VARIANT=development` unless the shell sets it, so both TVs get the same variant: plain http to a LAN server is allowed, and the public raven over https works as it does in a release. `APP_VARIANT=production bun run app:deploy:tvs` builds the strict release instead. Never set `EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN` for a TV: that is the fixture build, which looks for a server on the TV itself.
+The two deploy root scripts set `APP_VARIANT=development` unless the shell sets it, so both TVs get the same variant: plain http to a LAN server is allowed, and the public raven over https works as it does in a release. `APP_VARIANT=production bun run app:deploy:tvs` builds the strict release instead. Never set `EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN` for a TV: that is the fixture build, which looks for a server on the TV itself.
 
 ## What each deploy does
 

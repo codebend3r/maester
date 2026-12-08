@@ -68,7 +68,10 @@ export function TextField({
         autoCapitalize="none"
         autoCorrect={false}
         hasTVPreferredFocus={hasPreferredFocus}
-        onBlur={() => setIsFocused(false)}
+        onBlur={() => {
+          opening.onLeft()
+          setIsFocused(false)
+        }}
         onFocus={() => {
           opening.onReached()
           setIsFocused(true)

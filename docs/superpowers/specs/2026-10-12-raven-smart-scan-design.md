@@ -1,7 +1,7 @@
 # raven's smart scan: folder layouts, matching by library type, and an AI lookup
 
-Date: 2026-10-12. Status: spikes run, outcomes below; open to review in the
-PR. Decided with the user:
+Date: 2026-10-12. Status: built; spikes run, outcomes below. Decided with the
+user:
 
 - an Anime library prefers anime and falls back;
 - the AI lookup applies a confident pick and suggests the rest;

@@ -8,7 +8,7 @@ description: >-
 
 The goal is a machine ready to run every command in the root `package.json`, not just `bun run verify`. Read its current `scripts` and the project scripts they invoke before setup; do not assume this skill's command list stays exhaustive. Install all required tool tiers by default for a full `/get-started` request, unless the user explicitly scopes it down. Inventory each root script against its tools, generated artifacts, services, credentials and platform requirements. Report blockers rather than claiming readiness from `verify` alone.
 
-`bun run verify` is the baseline gate. It runs spellcheck, one-command-per-script, dead-code, dead-css, lint (Python, TypeScript, SCSS), format check, typecheck, unit and screen tests, and generic builds. It does not prove native builds, packaging, simulator flows, Docker or authenticated tools work.
+`bun run verify` is the baseline gate. It runs spellcheck, one-command-per-script, dead-code, dead-css, lint (Python, TypeScript, SCSS), format check, typecheck, unit and screen tests, generic builds, and the web apps' Lighthouse and axe-core runs against the fixture server. It does not prove native builds, packaging, simulator flows, Docker or authenticated tools work.
 
 A fresh clone that fails `verify` almost always has an environment problem, not a code problem. Fix the machine; don't edit source, configs or tests to make a check pass, and never skip the hooks.
 
@@ -18,12 +18,13 @@ Install by tier. A full setup includes every tier below; a scoped setup includes
 
 **Core** (`verify`, lint, typecheck, format, unit tests, `dev:*`, `sandbox:sparrow`)
 
-| Tool               | Why                                                                                          | Check                                 | Install                                                      |
-| ------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------ |
-| Bun                | Runs everything; must match `packageManager` in `package.json`                               | `bun --version`                       | `curl -fsSL https://bun.sh/install \| bash -s bun-v<pinned>` |
-| uv / uvx           | Python lint, format and tests; `uvx typos` spellcheck                                        | `uv --version`                        | `brew install uv`                                            |
-| Python 3.12        | `apps/sparrow/api` pins `>=3.12,<3.13`; `scripts` uses its env                               | `uv python find 3.12`                 | `uv python install 3.12`                                     |
-| ffmpeg and ffprobe | `@raven/server` and `@raven/core` tests make real clips, and the dev server probes with them | `ffmpeg -version && ffprobe -version` | `brew install ffmpeg`                                        |
+| Tool               | Why                                                                                          | Check                                  | Install                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------ |
+| Bun                | Runs everything; must match `packageManager` in `package.json`                               | `bun --version`                        | `curl -fsSL https://bun.sh/install \| bash -s bun-v<pinned>` |
+| uv / uvx           | Python lint, format and tests; `uvx typos` spellcheck                                        | `uv --version`                         | `brew install uv`                                            |
+| Python 3.12        | `apps/sparrow/api` pins `>=3.12,<3.13`; `scripts` uses its env                               | `uv python find 3.12`                  | `uv python install 3.12`                                     |
+| ffmpeg and ffprobe | `@raven/server` and `@raven/core` tests make real clips, and the dev server probes with them | `ffmpeg -version && ffprobe -version`  | `brew install ffmpeg`                                        |
+| Google Chrome      | `verify`'s `lighthouse` (Lighthouse CI) and `axe` (Playwright's `chrome` channel)            | `ls "/Applications/Google Chrome.app"` | `brew install --cask google-chrome`                          |
 
 **Device app** (`app:prebuild:*`, `app:build:ios`, `app:build:tvos`, `app:start`, `test:screens`, `app:e2e`)
 
@@ -37,7 +38,7 @@ Install by tier. A full setup includes every tier below; a scoped setup includes
 
 Missing Xcode is a download to start, not something to hand back to the user. Start it as soon as the check fails: `brew install mas`, then `mas get 497799835`. mas 7 installs through `sudo`, which an agent cannot answer, so have the user run `! sudo mas get 497799835`, or open the App Store page with `open "macappstore://apps.apple.com/app/id497799835"` for them to click Get. The download lands in `$(getconf DARWIN_USER_CACHE_DIR)com.apple.appstoreagent` first; `/Applications/Xcode.app` appears only once installing starts. Xcode 27 is about 4 GB installed, since its platforms download separately, so don't wait for a bigger bundle: `mas list` showing Xcode and `/Applications/Xcode.app/Contents/_MASReceipt` mean it is done. Then `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -checkFirstLaunchStatus`: exit 69 means the license is unaccepted, so the user runs `! sudo /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -license accept && sudo /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -runFirstLaunch`, after which it exits 0. Only then download the Metal Toolchain and the iOS and tvOS runtimes. In zsh, write those flags out literally: an unquoted `$var` holding `-downloadPlatform iOS` is not split into words, and `xcodebuild` exits 64 with its usage text.
 
-The Maestro tap installs its latest release (2.12.1 in November 2026), not the 2.11.0 CI pins as `MAESTRO_VERSION` in `.github/workflows/e2e-tests.yml`. For the exact pin, unzip `https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.11.0/maestro.zip` instead. Either way it needs `JAVA_HOME` (see the failure table).
+The Maestro tap installs its latest release (2.12.1 in November 2026), not the 2.11.0 CI pins as `MAESTRO_VERSION` in `.github/actions/raven-maestro/action.yml`. For the exact pin, unzip `https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.11.0/maestro.zip` instead. Either way it needs `JAVA_HOME` (see the failure table).
 
 **Android TV** (`app:prebuild:android-tv`, `app:build:android-tv`): Android Studio with the SDK in `~/Library/Android/sdk` (`ANDROID_HOME`), a TV emulator named `raven_tv`, and Gradle on Android Studio's JDK (`JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`). CI runs this job on Linux because GitHub's macOS runners cannot run the emulator.
 
@@ -45,16 +46,16 @@ The Maestro tap installs its latest release (2.12.1 in November 2026), not the 2
 
 **Supabase** (`@raven/supabase`'s `test:db`, `lint:db`, `check:functions`, `test:functions`; none run in `verify`): Docker with its daemon running (`brew install --cask docker`), and Deno (`brew install deno`, CI runs 2.9.7). The Supabase CLI itself arrives with `bun install` (a devDependency), so there is nothing to install for it.
 
-**Docker images** (`ci:docker`, `docker build -f apps/<product>/Dockerfile .`): Docker as above. Check `docker info`, not just `docker --version`: the daemon must be running. `ci:docker` builds the disposable Linux checks image; it cannot run the macOS native or simulator jobs. It stops at the first failing step, so rerun only the rest by naming them: `bun run ci:docker -- test dead-code dead-css test:screens build`. Its image installs Ubuntu's apt `ffmpeg`, not the BtbN ffmpeg 9.0.2 the PR checks pin, so `@raven/server`'s playback test "draws the subtitle while it is up" fails there every time (`expected 33.645364 to be less than 30`). That is a gap in `scripts/ci.Dockerfile`, not the machine; report it rather than counting `ci:docker` as broken setup. Don't run anything heavy on the host while it runs: the container's tests time out under load.
+**Docker images** (`ci:docker`, `docker build -f apps/<product>/Dockerfile .`): Docker as above. Check `docker info`, not just `docker --version`: the daemon must be running. `ci:docker` builds the disposable Linux checks image; it cannot run the macOS native or simulator jobs. It stops at the first failing step, so rerun only the rest by naming them: `bun run ci:docker -- test dead-code dead-css test:screens build`. Its image installs the same pinned BtbN ffmpeg as the PR checks, through `scripts/install_ffmpeg.sh`. Don't run anything heavy on the host while it runs: the container's tests time out under load.
 
 **Git and authenticated tooling** (`affected`, `affected:tasks`, `lint-staged`, `claude-audit`, `dev:sparrow`, `sandbox:sparrow`): Apple's Git and command-line tools, `jq` for the simulator recipes, and a signed-in Claude Code CLI with network access. Install missing `jq` with `brew install jq` and Claude Code with `brew install --cask claude-code`; check `git --version`, `jq --version`, `claude --version` and `claude auth status`. Let the user complete any sign-in, never collect their credentials. Read `scripts/audit_claude_md.sh` for its current model/access requirements; the root command is `bun run claude-audit`, not `bun run audit`. Fetch `origin` so affected checks and audits have their base ref. `lint-staged` operates on the user's index: do not stage files just to exercise it. `graph` needs no extra global package; Nx comes with the workspace install. A browser is only needed to view its interactive output.
 
 One shot for a Mac that needs everything but the GUI apps:
 
 ```bash
-brew install uv ffmpeg node@22 cocoapods watchman deno nx jq cmake ninja meson pkgconf
+brew install uv ffmpeg node@22 cocoapods watchman deno jq cmake ninja meson pkgconf
 brew tap mobile-dev-inc/tap && brew install mobile-dev-inc/tap/maestro
-brew install --cask docker android-studio claude-code
+brew install --cask docker android-studio claude-code google-chrome
 uv python install 3.12
 ```
 
@@ -135,8 +136,8 @@ The root `ci:raven:ios`, `ci:raven:tvos`, `ci:raven:android-tv`, `ci:wren:ios` a
 
 `bun run app:e2e` runs Maestro's flows in `apps/raven/app/e2e`. It needs three things in place first, the way the PR checks set them up:
 
-1. Build the fixture build: `APP_VARIANT=development EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=http://127.0.0.1:8490 bun run app:build:ios`. The development variant allows plain http to the loopback, and the bypass origin is the fixture server Expo bakes into the bundle, so the app opens straight on Home. Without it every flow fails within a minute on `Assertion is false: "Kestrel Point" is visible`, starting with `signIn.yaml`, because the app never reaches the fixture. Both values are Nx inputs, so a cached build made without them does not stand in.
-2. Start the fixture server in a second terminal and wait for `raven fixture server ready`: `bunx nx run @raven/server:serve:fixture`.
+1. Build the fixture build: `APP_VARIANT=development EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=http://127.0.0.1:8490 bun run app:build:ios`. The development variant allows plain http to the loopback, and the bypass origin is the fixture server Expo bakes into the bundle, so the app opens straight on Home. Without it every flow fails within a minute, starting with `signIn.yaml`'s wait for Home's shelves, because the app never reaches the fixture. Both values are Nx inputs, so a cached build made without them does not stand in.
+2. Start the fixture server in a second terminal and wait for `raven fixture ready at <origin>`: `bunx nx run @raven/server:serve:fixture`.
 3. Boot an iPhone simulator and install the build on it:
 
    ```bash

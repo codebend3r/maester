@@ -4,9 +4,9 @@ How the app reaches raven, plays a title and keeps its settings. Part of [raven'
 
 ## Reaching raven
 
-The app talks to raven at its public origin, `https://raven-player.synology.me:8443` (core's `DEFAULT_SERVER_ORIGIN`), as the desktop does, and asks for the account's email and password. It never asks for the PIN, and a locked library stays unavailable. The account session and the server's cookies stay in the device's keychain or keystore.
+The app talks to raven at its public origin, `https://raven-player.synology.me:8443` (core's `DEFAULT_SERVER_ORIGIN`), as the desktop does, and asks for the account's email and password. It asks for the PIN only when the owner presses a locked library's Unlock. The account session and the server's cookies stay in the device's keychain or keystore.
 
-A release build reaches that HTTPS address only. A development build may use plain HTTP for Metro and for the end to end fixture: `APP_VARIANT=development` sets `NSAllowsLocalNetworking` on Apple and `usesCleartextTraffic` on Android. The fixture build also sets `EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=http://127.0.0.1:8490`, which skips account sign-in on that accountless server and starts at its PIN.
+A release build reaches that HTTPS address only. A development build may use plain HTTP for Metro and for the end to end fixture: `APP_VARIANT=development` sets `NSAllowsLocalNetworking` on Apple and `usesCleartextTraffic` on Android. The fixture build also sets `EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=http://127.0.0.1:8490`, which skips account sign-in on that accountless server and goes straight to Home.
 
 Under an account every video plays by the account ticket the app asks the server for as it opens the video, from the fastest media origin or the server's own address; the player sends no cookie and no token. A direct file plays on the pass its ticket earns by opening it, and a remux or a transcode on its stream's own pass, which the server ties to that file or that stream, so a film longer than the ticket's five minutes plays to its end. When the server lets go of a video mid-play (a pass or a stream it ended or forgot after its twelve hours, a restart, or too many at once), the app opens it again from the same spot and says nothing. If the server will not hand out the ticket, the player says why in raven player's words: "Sign in to X again." or "Your access to X was removed."
 
@@ -26,7 +26,7 @@ A file the device plays as it is (on Apple, an MP4 or MOV of H.264 or HEVC with 
 
 ## Settings
 
-Settings opens from the gear beside Search at the top of Home on an iPhone or iPad, and from the Settings button beside Search on a TV. Everything in it stays on the device; it changes nothing on any server.
+Settings opens from the More sheet on an iPhone, from the side menu on an iPad, and from the Settings row of Home's side menu on a TV. Everything in it stays on the device; it changes nothing on any server.
 
 - **Account.** Who is signed in, with Sign out, which goes back to sign-in.
 - **Theme.** One of the web's eight themes, Banana (Wren's Banana) among them, from the system's sheet under the thumb or a list on a TV. Settings' This app picks how: One theme, worn whatever the device says, or Match device, with a theme for when the device is light and one for when it is dark, Raven switching between them as the device does; the header's theme button and the TV menu's theme row then pick the theme for the scheme the device is in. Every screen takes it up at once, with no restart, and it is the theme raven opens in next time. Patina, Mint and Banana are light, and wear the logo drawn for a light ground; on them the system's own sheets, alerts and keyboards are light too. The player looks the same in every theme, dark over the picture as on the web: its buttons, track chips and the lists and sheets they open are dark glass, and only its played line takes the theme's colour. raven opens on its splash in the default theme's dark and holds it until the theme picked is ready, so it never flashes white or the wrong theme.

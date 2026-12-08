@@ -1,7 +1,6 @@
 # raven's own player: tracks, subtitles and server conversion
 
-Date: 2026-10-08. Status: decided autonomously from the request; open to
-review in the PR.
+Date: 2026-10-08. Status: built. Decided autonomously from the request.
 
 ## Goal
 

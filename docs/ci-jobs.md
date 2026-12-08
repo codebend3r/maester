@@ -16,7 +16,7 @@ Rows 1, 2, 3 and 6 were measured with each job building the app and running its 
 | 4 | 🖥️ Build Raven for macOS arm64 | Desktop release | 19m 04s | 18m 14s | 19m 54s | 2 | Partly | The libmpv source build; the app is always made, signed, audited and smoke-tested afresh |
 | 5 | 🎬 Build Raven Mac native | PR checks | 14m 48s | 1m 55s | 24m 46s | 72 | Mostly | The libmpv source build and the native tests; the addon build and its audit always run |
 | 6 | 🎬 Build Raven Apple TV | PR checks | 12m 19s | 2m 50s | 22m 02s | 70 | Yes | The simulator build; the remote flow's pass, in its end to end job |
-| 7 | 📺 Build and attach the Android TV APK | Device app release | 9m 37s | 8m 48s | 10m 27s | 2 | Reruns | The APK, on a rerun of the same tag; a new version always builds |
+| 7 | 📺 Build and attach the Android TV APK | Android releases | 9m 37s | 8m 48s | 10m 27s | 2 | Reruns | The APK, on a rerun of the same tag; a new version always builds |
 | 8 | 📱 iPhone and iPad caches | App build caches | 9m 25s | 4m 41s | 19m 51s | 8 | No | Nothing, on purpose (see below) |
 | 9 | 🎵 Build Wren Android | PR checks | 9m 21s | 9m 21s | 9m 21s | 1 | Yes | The Release APK |
 | 10 | 📺 Apple TV caches | App build caches | 9m 12s | 6m 24s | 14m 10s | 8 | No | Nothing, on purpose (see below) |
@@ -58,17 +58,17 @@ The step times are from the same 150 runs, which ran the device app's and Wren's
 | Wren on the web          | 🎵 E2E Wren web (its own job)               | Playwright in Google Chrome           | `@wren/web:e2e:browser` | Not yet measured | Not yet measured |
 
 - The Android TV step's time includes booting the emulator, since one action boots it and runs the flows.
-- Wren's build jobs (🎵 Build Wren iPhone and 🎵 Build Wren Android) run on every pull request, and its 🎵 E2E Wren iPhone runs on main whenever a push touches Wren. The two build jobs ran once in those runs.
-- 🎬 E2E Raven iPad and 🎵 E2E Wren iPad run the iPhone's flows on an iPad simulator, on the iPhone's build, each under a target of its own (`e2e:ipad`) so Nx never restores the iPhone's pass for them. 🎬 E2E Raven Android phone and 🎵 E2E Wren Android run on an Android phone emulator, whose snapshot main caches beside the TV's. 🎬 E2E Raven Windows desktop runs the desktop's suite on the libmpv and the addon the pull request's 🎬 Build Raven Windows native job uploaded. 🎵 E2E Wren Mac desktop and 🏠 E2E maester.tv need no build from a pull request and run on every push; a pull request runs 🏠 E2E maester.tv too, as a standard check. None of these has a measured time yet.
+- Wren's build jobs (🎵 Build Wren iPhone, 🎵 Build Wren Android, 🎵 Build Wren Apple TV and 🎵 Build Wren Android TV) run on every pull request, and its end to end jobs run on main whenever a push touches Wren. The iPhone and Android build jobs ran once in those runs; the TV ones have no measured run.
+- 🎬 E2E Raven iPad and 🎵 E2E Wren iPad run the iPhone's flows on an iPad simulator, on the iPhone's build, each under a target of its own (`e2e:ipad`) so Nx never restores the iPhone's pass for them. 🎬 E2E Raven Android phone and 🎵 E2E Wren Android run on an Android phone emulator, whose snapshot main caches beside the TV's. 🎵 E2E Wren Apple TV and 🎵 E2E Wren Android TV run Wren on TV's remote flows (`@wren/tv:e2e:tvos`, `@wren/tv:e2e:android-tv`) on the builds of 🎵 Build Wren Apple TV and 🎵 Build Wren Android TV. 🎬 E2E Raven Windows desktop runs the desktop's suite on the libmpv and the addon the pull request's 🎬 Build Raven Windows native job uploaded. 🎵 E2E Wren Mac desktop and 🏠 E2E maester.tv need no build from a pull request and run on every push; a pull request runs 🏠 E2E maester.tv too, as a standard check. None of these has a measured time yet.
 - 🎵 E2E Wren web was added after those 150 runs, so it has no times here yet. It runs on every pull request and every push to main, as 🌐 E2E Raven web does, and Nx restores its pass while Wren on the web, its libraries and the server are unchanged.
 
 The PR checks run one matrix, `standard-checks`: each check, the build of every project and the two web apps' Lighthouse runs (🔦 Lighthouse Raven web, 🔦 Lighthouse Wren web) and their axe-core scan (♿ axe-core), one target a runner, on every project and on every pull request, every one Nx cached. Each runner OS installs the dependencies once, in 📦 Install Linux, 📦 Install macOS and 📦 Install Windows, and every other job restores that install from the cache (the `bun-install` action); a Windows job restores Bun's downloaded packages and installs from them, since the cache cannot keep the links a Windows install is made of. A failing check cancels the run, and the native builds wait for every check.
 
-The native workflow has no matrix: each device is a build job named for it (`build-iphone`) and, where it has flows, an end to end job (`e2e-iphone`) that waits for that build alone, so one slow device never holds another's flows. What a device needs is its job's `APP_*` variables; the builds share one list of steps, and the end to end jobs share theirs.
+The native jobs have no matrix: each device is a build job in `pull-request-checks.yml` named for it (`build-iphone`) and, where it has flows, an end to end job in `e2e-tests.yml` (`e2e-iphone`) that waits only for 🔎 Select affected E2E tests and downloads that build, so one slow device never holds another's flows. What a device needs is its job's `APP_*` variables; the builds share one list of steps, and the end to end jobs share theirs.
 
-The four end to end jobs that follow a build have no measured run yet:
+These end to end jobs, each on one pull request build, have no measured run yet:
 
-| Job | Waits for | Nx cached | What Nx restores |
+| Job | Runs the build of | Nx cached | What Nx restores |
 | --- | --- | --- | --- |
 | 🎬 E2E Raven iPhone | 🎬 Build Raven iPhone | Yes | The flows' pass, while the app and the server are unchanged |
 | 🎬 E2E Raven Android TV | 🎬 Build Raven Android TV | Yes | The flows' pass, while the app and the server are unchanged |
@@ -77,7 +77,7 @@ The four end to end jobs that follow a build have no measured run yet:
 
 ## What is not cached, and why
 
-- **The app build caches (rows 8, 10 and 11, and Wren's iPhone and Android legs, which have no times yet).** These jobs exist to compile on main and save ccache's, Gradle's and CocoaPods' caches for every pull request to restore, one leg for each app and platform a pull request builds, each saved under its app's own keys. A build restored from Nx would compile nothing and save empty caches, so they pass `--skip-nx-cache`. ccache reads paths under the checkout as relative, so an app with no cache of its own yet falls back to the other app's for the sources the two share.
+- **The app build caches (rows 8, 10 and 11, and Wren's legs, which have no times yet).** These jobs exist to compile on main and save ccache's, Gradle's and CocoaPods' caches for every pull request to restore, one leg for each app and platform a pull request builds, each saved under its app's own keys. A build restored from Nx would compile nothing and save empty caches, so they pass `--skip-nx-cache`. ccache reads paths under the checkout as relative, so an app with no cache of its own yet falls back to the other app's for the sources the two share.
 - **Packaging (rows 4, 13, 15 and 20).** `make`, `audit:bundle`, `smoke:packaged` and `release:assets` are `cache: false`. They package the native pieces another job hands over as an artifact, which Nx does not hash, so a cached installer could hold stale binaries; a release must also be signed and smoke-tested as built.
 - **The addon build and its audit (row 5).** `build:native` and `audit:native` take about 11 seconds each and write into the folder the libmpv build owns, so they run every time.
 - **The Docker smoke tests (row 25).** They build each product's image and ask its health route. Nothing in them is an Nx task.

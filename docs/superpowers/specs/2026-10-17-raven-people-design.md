@@ -1,6 +1,6 @@
 # raven: people, back buttons, show ratings and library Refresh
 
-Date: 2026-10-17. Status: approved, building as a stack of PRs.
+Date: 2026-10-17. Status: approved, built as a stack of PRs.
 
 ## Why
 

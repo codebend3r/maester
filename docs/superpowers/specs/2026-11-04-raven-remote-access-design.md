@@ -1,6 +1,6 @@
 # raven remote access
 
-Date: 2026-11-04. Status: built, on branch `trusted-proxies`; revised 2026-11-05 after a code review (the server alone sizes a remote transcode, the strict tier is counted whole after the account gate, the reachability check is signed and pinned to its vetted address, and the Netlify build reads its API origin from core).
+Date: 2026-11-04. Status: built; revised 2026-11-05 after a code review (the server alone sizes a remote transcode, the strict tier is counted whole after the account gate, the reachability check is signed and pinned to its vetted address, and the Netlify build reads its API origin from core).
 
 raven reaches the internet through a third-party relay today. The relay was measured at about 0.58 MB/s (4.7 Mb/s), which makes a 25.7 Mb/s 4K file unwatchable away from home, while the LAN origin carries about 86 Mb/s. This design takes the relay out of raven on every device and platform and makes raven reachable the way Plex is: a router port forward to the NAS, a public port the owner names in the Admin page, a status line that says whether raven is "Fully accessible outside your network", an upload speed and a limit on remote stream bitrate.
 

@@ -6,7 +6,7 @@ description: Use when the "maester roadmap" GitHub Project board (github.com/use
 # Board sync
 
 > [!IMPORTANT]
-> The "maester roadmap" board was closed on 2026-10-27. Work is tracked as one GitHub Project per feature now (below). `sync_board.py` lists open boards only, so it would plan to create a new roadmap board: skip that step and apply only the issue and `docs/roadmap.md` steps.
+> The "maester roadmap" board was closed on 2026-10-27. Work is tracked as one GitHub Project per feature now (below). `sync_board.py` lists open boards only, so it would plan to create a new roadmap board: skip that step. The repo has no `docs/roadmap.md`, yet the roadmap step writes one, so skip it too and apply only the issue steps.
 
 ## Feature projects
 

@@ -1,5 +1,7 @@
 # raven direct media
 
+Date: 2026-10-16. Status: built.
+
 > **2026-11-04:** The public route is now raven's own: `2026-11-04-raven-remote-access-design.md` makes the public origin a router port forward to DSM's reverse proxy, and the origin kinds are `lan` and `public`.
 
 On Netlify, raven lags on large files while Plex on the same NAS plays them smoothly on the LAN. The cause is the route the bytes take, not the server: every `/api` request, the video included, goes browser → Netlify edge → a third-party relay → Vhagar and back the same way. This splits raven into a **control plane** (JSON, cookies, events), which can stay behind Netlify's proxy, and a **media plane** (streams, files), which goes from the browser straight to Vhagar by the fastest route available.

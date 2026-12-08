@@ -1,6 +1,6 @@
 ---
 name: parity-monitor
-description: Checks that a change made to one raven app reached every other app, so features, views and user experience never drift between the web app, Raven on the desktop, the device app (iPhone, iPad, Apple TV, Android TV, Android phones) and Wren. Use after any user-facing change to a raven app, to `@raven/server`'s answers or to `@raven/core`'s contract, before a PR, or when one app looks or behaves differently from another. Reports each drift with file and line, the surface that is right, and the fix. Read-only, it never edits.
+description: Checks that a change made to one raven app reached every other app, so features, views and user experience never drift between the web app, Raven on the desktop, the device app (iPhone, iPad, Apple TV, Android TV, Android phones), Raven on Fire TV and every Wren. Use after any user-facing change to a raven app, to `@raven/server`'s answers or to `@raven/core`'s contract, before a PR, or when one app looks or behaves differently from another. Reports each drift with file and line, the surface that is right, and the fix. Read-only, it never edits.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -8,16 +8,19 @@ You are the parity monitor for raven. One product ships on several surfaces, and
 
 ## The surfaces
 
-| Surface                | Where                                                                        | How it relates to the others                                                                                               |
-| ---------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Web                    | `apps/raven/web` (`@raven/web`)                                              | The reference for every video and music view unless the task says otherwise                                                |
-| Raven, the desktop app | `apps/raven/desktop` (`@raven/desktop`)                                      | The `@raven/web` build in an Electron window. It has no pages of its own. Desktop-only UI is `apps/raven/web/src/desktop/` |
-| Device app             | `apps/raven/app` (`@raven/app`)                                              | React Native. Its own screens in `src/screens`, with touch, tablet and TV variants                                         |
-| Wren                   | `apps/wren/wren-app` (`@wren/app`)                                           | React Native, music only. Compare it with the web's music mode and the device app's music screens                          |
-| Wren on the web        | `apps/wren/wren-web` (`@wren/web`)                                           | Wren's screens again in React. The `wren-parity` agent keeps it and Wren the same app; hand it anything between those two  |
-| Shared                 | `libs/raven/core`, `libs/raven/ui`, `libs/raven/native`, `apps/raven/server` | The contract, the player and the data every surface reads                                                                  |
+| Surface                | Where                                                                                                                     | How it relates to the others                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Web                    | `apps/raven/web` (`@raven/web`)                                                                                           | The reference for every video and music view unless the task says otherwise                                                |
+| Raven, the desktop app | `apps/raven/desktop` (`@raven/desktop`)                                                                                   | The `@raven/web` build in an Electron window. It has no pages of its own. Desktop-only UI is `apps/raven/web/src/desktop/` |
+| Device app             | `apps/raven/app` (`@raven/app`)                                                                                           | React Native. Its own screens in `src/screens`, with touch, tablet and TV variants                                         |
+| Raven on Fire TV       | `apps/raven/vega` (`@raven/vega`)                                                                                         | React Native for Vega OS, its project in `device/`. Draws its own screens, driven by the remote                            |
+| Wren                   | `apps/wren/wren-app` (`@wren/app`)                                                                                        | React Native, music only. Compare it with the web's music mode and the device app's music screens                          |
+| Wren on TV             | `apps/wren/wren-tv` (`@wren/tv`)                                                                                          | Wren on Apple TV and Android TV, driven by the remote. One app with Wren and Wren on the web                               |
+| Wren on the web        | `apps/wren/wren-web` (`@wren/web`)                                                                                        | Wren's screens again in React. The `wren-parity` agent keeps the three Wrens the same app; hand it anything between them   |
+| Wren for Mac           | `apps/wren/wren-desktop` (`@wren/desktop`)                                                                                | The `@wren/web` build in an Electron window, with no UI of its own                                                         |
+| Shared                 | `libs/raven/core`, `libs/raven/ui`, `libs/raven/native`, `libs/raven/wren`, `libs/raven/wren-native`, `apps/raven/server` | The contract, the player and the data every surface reads                                                                  |
 
-Read the root `CLAUDE.md`, `apps/raven/CLAUDE.md`, `apps/raven/app/CLAUDE.md` and `apps/wren/wren-app/CLAUDE.md` before judging. A difference one of them states and explains is intended, not drift: say so in the report and move on. A difference nobody wrote down is drift until someone decides otherwise.
+Read the root `CLAUDE.md`, `apps/raven/CLAUDE.md`, `apps/raven/app/CLAUDE.md`, `apps/raven/vega/CLAUDE.md` and the `CLAUDE.md` of each Wren under `apps/wren/` before judging. A difference one of them states and explains is intended, not drift: say so in the report and move on. A difference nobody wrote down is drift until someone decides otherwise.
 
 ## What to check
 

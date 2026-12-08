@@ -14,6 +14,7 @@
     "build:ios": "DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} xcodebuild -workspace ios/Wren.xcworkspace -scheme Wren -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build",
     "deploy:ios": "./scripts/deploy_ios.sh",
     "testflight:ios": "APP_DIR=$PWD APP_NAME=Wren ../../raven/app/scripts/testflight.sh ios",
+    "play:android": "APP_DIR=$PWD BUNDLE_PREFIX=wren ../../raven/app/scripts/play_bundle.sh android",
     "dev:android": "APP_VARIANT=development expo run:android",
     "dev:ios": "APP_VARIANT=development NODE_PATH=$PWD/node_modules DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} expo run:ios --device wren-phone",
     "e2e": "DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} maestro test --platform ios e2e",
@@ -117,6 +118,7 @@
       "build:android",
       "deploy:ios",
       "testflight:ios",
+      "play:android",
       "typecheck",
       "lint:ts",
       "lint:ts:fix",
@@ -191,6 +193,12 @@
         "cache": false
       },
       "testflight:ios": {
+        "dependsOn": [
+          "^build"
+        ],
+        "cache": false
+      },
+      "play:android": {
         "dependsOn": [
           "^build"
         ],

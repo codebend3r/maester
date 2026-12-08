@@ -1,7 +1,7 @@
 ---
 name: run-android-e2e
 description: >-
-  Use when running raven's end to end tests for Android phones locally on a Mac, or any of its steps: "run the Android phone e2e", "run the Android e2e", "run the phone flows on the emulator", "run app:e2e:android", "run ci:raven:android", "build the Android phone APK for the fixture", "test raven on an Android phone". Covers the one command that runs the whole job, the emulator it always runs on, what it installs, its Nx caching, and what appears on screen. Not for Android TV (use `run-android-tv-e2e`) or for a real phone (use `run-device-app`).
+  Use when running raven's end to end tests for Android phones locally on a Mac, or any of its steps: "run the Android phone e2e", "run the Android e2e", "run the phone flows on the emulator", "run app:e2e:android", "run ci:raven:android", "build the Android phone APK for the fixture", "test raven on an Android phone". Covers the one command that runs the whole job, the emulator it always runs on, what it installs, its Nx caching, and what appears on screen. Not for Android TV (use `run-android-tv-e2e`) or for a real phone (`bun run app:deploy:android`, `apps/raven/app/scripts/deploy_android.sh`).
 ---
 
 # Run the Android phone check locally
@@ -14,7 +14,7 @@ bun run ci:raven:android
 
 It is `scripts/ci_raven_android.sh`. Run it yourself in the background (it takes up to 30 minutes cold) and report its steps as they print. Before starting, tell the user what will appear on screen (below).
 
-CI has no Android phone end to end job yet: `🎬 Build Raven Android phone` builds the APK on a pull request and nothing runs flows on it. This job is local only.
+It is the local twin of the `🎬 Build Raven Android phone` job (`.github/workflows/pull-request-checks.yml`, on a pull request) and the `🎬 E2E Raven Android phone` job (`e2e-tests.yml`, on main), which runs the flows on the APK the pull request built.
 
 ## Always the emulator
 
@@ -39,7 +39,7 @@ Each step is a root script of its own, so one can run alone, with the job's envi
 | Wait for the emulator    | `bun run ci:raven:android:emulator:wait` | `sys.boot_completed` on `raven_phone`, then animations off                                                                                                                                                                                                | no           |
 | Install the APK          | `bun run ci:raven:android:install`       | `adb install -r` on the emulator, uninstalling first when a build signed with another key is there                                                                                                                                                        | no, instant  |
 | Wait for the fixture     | `bun run ci:app:fixture:wait`            | Waits up to three minutes for the server to listen, which it does only once it is ready                                                                                                                                                                   | no           |
-| App end to end           | `bun run ci:raven:android:e2e`           | `@raven/app:e2e:android`: `adb reverse tcp:8490 tcp:8490`, then the flows tagged `touch`: `library`, `item`, `play` and `search`                                                                                                                          | yes          |
+| App end to end           | `bun run ci:raven:android:e2e`           | `@raven/app:e2e:android`: `adb reverse tcp:8490 tcp:8490`, the emulator's camera scene (`e2e:camera`), then the flows tagged `touch`: `library`, `item`, `play`, `search`, `musicMenu` and `scanTvCode`                                                   | yes          |
 
 It sets `ANDROID_HOME` (`~/Library/Android/sdk` unless set), `JAVA_HOME` (Android Studio's JDK), `APP_VARIANT=development`, `EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=http://127.0.0.1:8490` and `ORG_GRADLE_PROJECT_reactNativeArchitectures=arm64-v8a` (only the local emulator's ABI). The last three are baked into the APK and are Nx inputs of the build and the flows, so the cache keys stay the same run to run. The fixture server stops when the script ends; the emulator is left running so a rerun skips its boot (`adb -s <serial> emu kill` closes it).
 
@@ -63,7 +63,7 @@ The arguments go to the flows' `nx run`, so the build stays cached.
 
 - **Android Emulator** opens as its own window ("Android Emulator - raven_phone") with a Dock icon: the Android logo for a minute or two on a cold boot, then a Pixel's home screen. macOS may ask once whether `qemu-system-aarch64` may accept incoming connections; either answer works, since everything is on the loopback.
 - During the build, nothing new: Expo and Gradle print to the terminal.
-- Maestro opens nothing of its own; it drives the emulator. Each flow relaunches raven with its state cleared, so each one opens straight on Home with **Kestrel Point** and **Lantern Bay**. Then, flow by flow: a library opened from See all and sorted, the film's page marked watched and back, a show's season and episode, the film playing under raven's controls and paused, and a search from Home's header.
+- Maestro opens nothing of its own; it drives the emulator. Each flow relaunches raven with its state cleared, so each one opens straight on Home with **Kestrel Point** and **Lantern Bay**. Then, flow by flow: a library opened from See all and sorted, the film's page marked watched and back, a show's season and episode, the film playing under raven's controls and paused, a search from Home's header, the music menus, and Settings' Sign in a TV reading a QR code from the emulator's camera.
 - Ask the user not to click in the emulator while it runs; a tap can fail a flow.
 - The terminal prints each flow with a pass or fail mark.
 

@@ -24,7 +24,7 @@ Run from the repo root, with `run_in_background` and the log in the scratchpad. 
 
 2. **Dev server (hot reload).** Create the scratchpad folder first (`mkdir -p`); it may not exist yet. Then `bun run dev:raven:splash` (`@raven/splash:dev`). Read the log for the `Local:   http://localhost:5190/` line, then check `http://localhost:5190/` and `http://localhost:5190/releases/` both answer `200`.
 
-3. **Or the production build.** To see what Netlify serves (hashed assets, both entry pages):
+3. **Or the production build.** To see what Netlify serves (hashed assets, every entry page):
 
    ```bash
    bun run build:raven:splash

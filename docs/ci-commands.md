@@ -13,13 +13,15 @@ Each `ci:*` command runs one CI job on this machine, so a check that fails on a 
 | `bun run ci:wren:ios`           | `scripts/ci_wren_ios.sh`            | The 🎵 Build Wren iPhone job and its end to end job: the iPhone simulator, Wren's Release build, the pods check and the Maestro flows.                                          |
 | `bun run ci:wren:ipad`      | `scripts/ci_wren_ipad.sh`       | The 🎵 E2E Wren iPad job: the iPhone job's build and flows on an iPad simulator, `wren-pad`. |
 | `bun run ci:wren:android`   | `scripts/ci_wren_android.sh`    | The 🎵 Build Wren Android job and its end to end job: the Android phone emulator `wren_phone` (arm64), Wren's Release APK and its Maestro flows. It leaves the emulator running. |
+| `bun run ci:wren:tv:tvos`   | `scripts/ci_wren_tv_tvos.sh`    | The 🎵 Build Wren Apple TV job and its end to end job: Wren on TV's Release build for the Apple TV simulator, the pods check and the XCUITest driven by the Siri Remote. |
+| `bun run ci:wren:tv:android-tv` | `scripts/ci_wren_tv_android.sh` | The 🎵 Build Wren Android TV job and its end to end job: the same `raven_tv` emulator (arm64), Wren on TV's Release APK and the Maestro flows the remote drives. It leaves the emulator running. |
 | `bun run ci:desktop:e2e`    | `scripts/ci_desktop_e2e.sh`     | The 🎬 E2E Raven Mac desktop check from `e2e-tests.yml`: Playwright tests against the unpackaged Raven.                                                          |
 
 The ✅ Checks job lives in `.github/workflows/pull-request-checks.yml`. The native build jobs are listed there too, one job each with no workflow called, every one on every pull request; their steps live in the actions under `.github/actions/`. The end to end jobs live in `.github/workflows/e2e-tests.yml` and nowhere else: it runs on every push to main, on the builds the merged pull request uploaded, and builds nothing.
 
 ## Options
 
-- `ci:raven:ios`, `ci:raven:ipad`, `ci:raven:tvos`, `ci:raven:android-tv`, `ci:raven:android`, `ci:wren:ios`, `ci:wren:ipad` and `ci:wren:android` take `-- --skip-nx-cache`, which runs the flows for real even when Nx has a cached pass.
+- `ci:raven:ios`, `ci:raven:ipad`, `ci:raven:tvos`, `ci:raven:android-tv`, `ci:raven:android`, `ci:wren:ios`, `ci:wren:ipad`, `ci:wren:android`, `ci:wren:tv:tvos` and `ci:wren:tv:android-tv` take `-- --skip-nx-cache`, which runs the flows for real even when Nx has a cached pass.
 - `ci:docker` runs `format:check`, `typecheck`, `spellcheck`, `lint`, `test`, `dead-code`, `dead-css`, `test:screens` and `build` in that order, stopping at the first failure. Name steps to run only those: `bun run ci:docker -- test lint`.
 - `ci:docker` runs on arm64 by default. `PLATFORM=linux/amd64 bun run ci:docker` matches CI's x86_64, slowly, under emulation.
 
@@ -36,6 +38,8 @@ The ✅ Checks job lives in `.github/workflows/pull-request-checks.yml`. The nat
 | `ci:wren:ios`           | macOS and Xcode                    |
 | `ci:wren:ipad`      | macOS and Xcode                    |
 | `ci:wren:android`   | The Android SDK and its emulator   |
+| `ci:wren:tv:tvos`   | macOS and Xcode                    |
+| `ci:wren:tv:android-tv` | The Android SDK and its emulator |
 | `ci:desktop:e2e`    | macOS                              |
 
 `bun run raven:web:lighthouse` and `bun run wren:web:lighthouse` run the 🔦 Lighthouse Raven web and 🔦 Lighthouse Wren web checks, as those jobs do: each is its app's `lighthouse` Nx target, which the Nx remote cache keeps, so a run is restored while the app and the server are unchanged. Both start the server's Lighthouse fixture on its one port, so run them one after the other.

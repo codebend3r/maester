@@ -84,18 +84,18 @@ Report to the user, per device, whether raven launched, and say there is no sign
 
 ## When it fails
 
-| Symptom                                                       | Fix                                                                                       |
-| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| "Unable to find application named 'Simulator'"                | Xcode 27 replaced it with DeviceHub, as in step 6                                         |
-| `xcrun: error: unable to find utility "simctl"`               | The Command Line Tools are selected: prefix `DEVELOPER_DIR`                               |
-| `pod install` fails, "Error installing ExpoModulesCore"       | Usually a download that broke midway: run the same build again                            |
-| `SwiftExplicitDependencyGeneratePcm x86_64 ... .pcm` failed   | Run the same build again; it resumes. If it fails twice, build Apple silicon only (below) |
-| "No devices are booted"                                       | Boot it (step 6)                                                                          |
-| "fetch failed: Could not connect to the server."              | The server is down: start it (step 4), then launch the app again                          |
-| The app refuses `http://127.0.0.1:8490`                       | The build lacked `APP_VARIANT=development`: build again with it                           |
-| Installing the tvOS build on an iPhone, or the reverse, fails | Each platform installs its own build (step 6)                                             |
+| Symptom                                                       | Fix                                                                                                     |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| "Unable to find application named 'Simulator'"                | Xcode 27 replaced it with DeviceHub, as in step 6                                                       |
+| `xcrun: error: unable to find utility "simctl"`               | The Command Line Tools are selected: prefix `DEVELOPER_DIR`                                             |
+| `pod install` fails, "Error installing ExpoModulesCore"       | Usually a download that broke midway: run the same build again                                          |
+| `SwiftExplicitDependencyGeneratePcm x86_64 ... .pcm` failed   | Run the same build again; it resumes. If it fails twice, regenerate `ios/` and build outside Nx (below) |
+| "No devices are booted"                                       | Boot it (step 6)                                                                                        |
+| "fetch failed: Could not connect to the server."              | The server is down: start it (step 4), then launch the app again                                        |
+| The app refuses `http://127.0.0.1:8490`                       | The build lacked `APP_VARIANT=development`: build again with it                                         |
+| Installing the tvOS build on an iPhone, or the reverse, fails | Each platform installs its own build (step 6)                                                           |
 
-The Apple silicon only build. The prebuild puts back the iPhone's `ios/` in case the Apple TV's was built since:
+`build:ios`'s own command outside Nx (Apple silicon only, as `build:ios` already is). The prebuild puts back the iPhone's `ios/` in case the Apple TV's was built since:
 
 ```bash
 APP_VARIANT=development EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=http://127.0.0.1:8490 bunx nx run @raven/app:prebuild:ios

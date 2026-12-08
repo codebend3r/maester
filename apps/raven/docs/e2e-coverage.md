@@ -18,14 +18,14 @@ Read on 2026-12-07 from the suites themselves. A new end to end test, or a new a
 | Web | `apps/raven/web/e2e`, every `*.e2e.ts` | Playwright in Google Chrome, against `@raven/server`'s fixture | 🌐 E2E Raven web |
 | Raven macOS | `apps/raven/desktop/e2e`, all but `windowsChrome.e2e.ts` | Playwright driving Electron, against a stand-in server | 🎬 E2E Raven Mac desktop |
 | Raven Windows | `apps/raven/desktop/e2e`, all but `hardened.e2e.ts` (note 24) | Playwright driving Electron, against a stand-in server | 🎬 E2E Raven Windows desktop |
-| iPhone | `apps/raven/app/e2e`, the flows not tagged `dpad` | Maestro on an iPhone simulator | 🎬 E2E Raven iPhone |
-| iPad | The iPhone's flows | Maestro on an iPad simulator | 🎬 E2E Raven iPad |
+| iPhone | `apps/raven/app/e2e`, the flows not tagged `dpad` or `ipad` | Maestro on an iPhone simulator | 🎬 E2E Raven iPhone |
+| iPad | `apps/raven/app/e2e`, the flows not tagged `dpad`: the iPhone's and those tagged `ipad` | Maestro on an iPad simulator | 🎬 E2E Raven iPad |
 | Android phone | `apps/raven/app/e2e`, the flows tagged `touch` | Maestro on an Android phone emulator | 🎬 E2E Raven Android phone |
-| Android TV | `apps/raven/app/e2e`, the flows not tagged `touch` | Maestro on an Android TV emulator, with the remote's keys | 🎬 E2E Raven Android TV |
+| Android TV | `apps/raven/app/e2e`, the flows not tagged `touch` or `ipad` | Maestro on an Android TV emulator, with the remote's keys | 🎬 E2E Raven Android TV |
 | Apple TV | `apps/raven/app/tvos-e2e` | XCUITest pressing the Siri Remote | 🎬 E2E Raven Apple TV |
 | Vega OS | `apps/raven/vega/device/e2e` | Appium's Vega driver and WebdriverIO under bun's test runner, on the Vega Virtual Device, against `@raven/server`'s fixture | None: CI has no Vega SDK, so `bunx nx run @raven/vega:e2e` runs only on a Mac that has it |
 
-Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch` or `dpad`, so the iPhone, the iPad and the Android phone run the same flows, and Android TV runs the `dpad` ones. `signIn.yaml` has none and every other flow starts with it.
+Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, `dpad` or `ipad`, so the iPhone, the iPad and the Android phone run the same flows, the iPad adds the `ipad` ones, and Android TV runs the `dpad` ones. `signIn.yaml` has none and every other flow starts with it.
 
 ## Coverage
 
@@ -37,6 +37,7 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch` o
 | Stay signed in across a relaunch | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | Open straight onto the server with no account | ✅ | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | A TV shows its sign-in code and QR code, and signs in once the code is approved (note 1) | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ | ⚠️ 18 |
+| An iPad's sign-in shows a code to scan under the form | ➖ | ➖ | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |
 | Approve a TV's sign-in from its code, typed or carried in the QR code's link (note 1) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
 | The camera reads a TV's QR code, and the TV is approved with nothing typed | ❌ | ⚠️ 13 | ⚠️ 13 | ⚠️ 12 | ⚠️ 12 | ✅ | ➖ | ➖ | ➖ |
 | Sign up, reset a password, and wait on the pending page | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |

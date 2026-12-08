@@ -1,6 +1,6 @@
 # Wren on Apple TV and Android TV
 
-Date: 2026-11-26. Status: approved. Wren, raven's music app, gains a fourth and fifth home: the living room's Apple TV and Android TV, as one new Expo app, `@wren/tv`, driven by the remote, with the same screens, words, order and themes as Wren on the phone, the tablet and the web.
+Date: 2026-11-26. Status: approved and built. Wren, raven's music app, gains a fourth and fifth home: the living room's Apple TV and Android TV, as one new Expo app, `@wren/tv`, driven by the remote, with the same screens, words, order and themes as Wren on the phone, the tablet and the web.
 
 ## Why
 

@@ -14,6 +14,8 @@ import { latestVersionTag } from '../../../tooling/web/versionTag.ts'
 import { withAndroidAuto } from './plugins/withAndroidAuto.ts'
 import { CARPLAY_FLAG, withCarPlay } from './plugins/withCarPlay.ts'
 import { withCleartextTraffic } from './plugins/withCleartextTraffic.ts'
+// raven's, by path: signs the Android release with the Play upload key when `play_bundle.sh` passes it.
+import { withUploadSigning } from '../../raven/app/plugins/withUploadSigning.ts'
 
 const APP_ID = 'tv.maester.wren'
 
@@ -128,6 +130,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
    * CarPlay and Android Auto browse and play through `@raven/audio`'s browse bridge. CarPlay's
    * entitlement waits for Apple's grant, so a build declares it only when asked to.
    */
-  const app = withAndroidAuto(isCarPlay ? withCarPlay(base) : base)
+  const app = withUploadSigning(withAndroidAuto(isCarPlay ? withCarPlay(base) : base))
   return isDevelopment ? withCleartextTraffic(app) : app
 }

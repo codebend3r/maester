@@ -1,6 +1,6 @@
 # luwin's web chat
 
-Date: 2026-09-30. Status: approved in conversation, awaiting written review.
+Date: 2026-09-30. Status: approved in conversation; built.
 Amended 2026-10-01 for the Nx workspace
 (`2026-10-01-nx-workspace-design.md`): the frontend is React on Vite instead
 of Next.js, served by the maester container instead of a second one, and

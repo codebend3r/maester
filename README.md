@@ -1,11 +1,12 @@
 # maester
 
-maester is a self-hosted media suite: a library and player, and an AI assistant for the friends who share the server. This repo is its workspace, an [Nx](https://nx.dev) 23 monorepo over [Bun](https://bun.sh) workspaces.
+maester is a self-hosted media suite: a library and player, and an AI assistant for the friends who share the server. This repo is its workspace, an [Nx](https://nx.dev) 24 monorepo over [Bun](https://bun.sh) workspaces.
 
 | App     | What it is                                                                                       |
 | ------- | ------------------------------------------------------------------------------------------------ |
 | raven   | A self-hosted media library and direct-play player                                               |
 | sparrow | The AI assistant: requests, playback fixes and lag answers, in its own chat app and inside raven |
+| Wren    | raven's music app: on the web, the Mac, phones, tablets and TVs                                  |
 
 | Project           | Path                  | What                                                                     |
 | ----------------- | --------------------- | ------------------------------------------------------------------------ |
@@ -16,6 +17,8 @@ maester is a self-hosted media suite: a library and player, and an AI assistant 
 | `@raven/core`     | `libs/raven/core`     | raven's platform-agnostic core: API types, client, direct-play check     |
 | `@shared/server`  | `libs/shared/server`  | Node server scaffolding: web app serving, SQLite migrations, env         |
 | `scripts`         | `scripts`             | Repo tooling: tracker and board sync, NAS deploy, version bump           |
+
+These are the core projects; [`CLAUDE.md`](CLAUDE.md#structure) lists every one, the device, desktop and Wren apps included.
 
 Each app has a README of its own: [sparrow](apps/sparrow/README.md), [raven](apps/raven/README.md).
 
@@ -41,10 +44,10 @@ The `ci:*` commands run those jobs on this machine, so a failing check reproduce
 
 The git hooks are lefthook's (`lefthook.yml`):
 
-| Hook         | What it runs                                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pre-commit` | lint-staged (`lint-staged.config.ts`): oxlint, oxfmt, gale and ruff fix the staged files                                                                      |
-| `pre-push`   | The checks `bun run verify` runs but `dead-code` and `dead-css`, which the PR checks run, one at a time: spellcheck through build, stopping at the first fail |
+| Hook         | What it runs                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pre-commit` | lint-staged (`lint-staged.config.ts`): oxlint, oxfmt, gale and ruff fix the staged files                                                                                                   |
+| `pre-push`   | The checks `bun run verify` runs but `dead-code`, `dead-css`, Lighthouse and axe-core, which the PR checks run, as one Nx run (`verify:push`), beside the CLAUDE.md audit (`claude-audit`) |
 
 Start a product with `bun run dev:sparrow` or `bun run dev:raven`, then open it here:
 
@@ -66,7 +69,7 @@ apps/<product>/<project>/  its Nx projects, e.g. apps/sparrow/api
 libs/<product>/<lib>/      libraries a product shares between its projects
 libs/shared/<lib>/         libraries more than one product uses
 scripts/                   repo tooling
-docs/                      the command lists, the CI job timings, the tracker's roadmap and every product's design specs
+docs/                      the command lists, the CI job timings and every product's design specs
 ```
 
 The root holds only what the workspace needs. Projects have no `project.json`: Nx infers targets from each `package.json`'s scripts, limited to its `nx.includedScripts`. A Python project's scripts call uv.
@@ -75,7 +78,7 @@ Keep `.env` files in their product's folder. Nx loads a `.env` at the repo root 
 
 ## Tracker
 
-Work is tracked in [GitHub Issues](https://github.com/codebend3r/maester/issues) and on the [maester roadmap board](https://github.com/users/codebend3r/projects/1). [`docs/roadmap.md`](docs/roadmap.md) and the issues are rendered from [`scripts/catalog.py`](scripts/catalog.py); see [sparrow's README](apps/sparrow/README.md#roadmap-and-tracker).
+Work is tracked in [GitHub Issues](https://github.com/codebend3r/maester/issues), rendered from [`scripts/catalog.py`](scripts/catalog.py), and on one GitHub Project per feature: the `🗂️ Feature projects` workflow (`.github/workflows/feature-projects.yml`) runs [`scripts/sync_features.py`](scripts/sync_features.py) on every pull request, putting it on its feature's project, which [`scripts/features.py`](scripts/features.py) names. The `board-sync` skill covers both.
 
 ## Releases
 

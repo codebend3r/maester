@@ -14,12 +14,14 @@ import { BUILD_EXTRA } from './src/about/buildExtra.ts'
 import { latestVersionTag } from '../../../tooling/web/versionTag.ts'
 /**
  * raven's TV plugins and the phone's cleartext plugin, by path: the remote's test target named
- * for Wren, the Top Shelf extension, and the Android TV manifest without the phone's music service.
+ * for Wren, the Top Shelf extension, the Android TV manifest without the phone's music service,
+ * and the release signed with the Play upload key when `play_bundle.sh` passes it.
  */
 import { withCleartextTraffic } from '../wren-app/plugins/withCleartextTraffic.ts'
 import { withTvRemoteTests } from '../../raven/app/plugins/withTvRemoteTests.ts'
 import { withTvTopShelf } from '../../raven/app/plugins/withTvTopShelf.ts'
 import { withoutTvAudioService } from '../../raven/app/plugins/withoutTvAudioService.ts'
+import { withUploadSigning } from '../../raven/app/plugins/withUploadSigning.ts'
 
 // The phone Wren's id too (`@wren/app`), so each store lists one Wren for phones and TVs, as raven is.
 export const WREN_TV_ID = 'tv.maester.wren'
@@ -131,10 +133,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   }
   /**
    * The remote-driven test and the Top Shelf extension join the Apple TV's project; Android TV
-   * drops the phone's music service.
+   * drops the phone's music service and signs a Play bundle with the upload key.
    */
-  const withTv = withoutTvAudioService(
-    withTvTopShelf(withTvRemoteTests(app, REMOTE_TESTS), { signIn: WREN_TV_IMAGES.signIn }),
+  const withTv = withUploadSigning(
+    withoutTvAudioService(
+      withTvTopShelf(withTvRemoteTests(app, REMOTE_TESTS), { signIn: WREN_TV_IMAGES.signIn }),
+    ),
   )
   return isDevelopment ? withCleartextTraffic(withTv) : withTv
 }
