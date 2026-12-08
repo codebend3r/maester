@@ -1,0 +1,82 @@
+appId: tv.maester.raven
+name: On a TV a film marked a favourite on its page waits on Favourites, and its heart pressed off takes it away again
+tags:
+  - dpad
+---
+- runFlow: signIn.yaml
+- runFlow: steps/healHome.dpad.yaml
+# Favourites, in the side menu, says so while nothing is a favourite. A run stopped part way can
+# leave the film marked, so it is taken off first, and the flow starts from an empty page.
+- runFlow:
+    file: steps/menuRow.dpad.yaml
+    env:
+      ROW: Favourites
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: Nothing is a favourite yet\..*|Kestrel Point.*
+    timeout: 30000
+- runFlow:
+    when:
+      visible: Kestrel Point.*
+    file: steps/dropFavourite.dpad.yaml
+- assertVisible: Nothing is a favourite yet\..*
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: Favourites
+      focused: true
+    timeout: 30000
+# The film's page, opened from its library's grid, has its heart on the row Play opens on.
+- runFlow:
+    file: steps/openLibrary.dpad.yaml
+    env:
+      LIBRARY: Films
+- extendedWaitUntil:
+    visible: Kestrel Point
+    timeout: 30000
+- repeat:
+    while:
+      notVisible:
+        text: Kestrel Point
+        focused: true
+    times: 6
+    commands:
+      - pressKey: Remote Dpad Right
+- assertVisible:
+    text: Kestrel Point
+    focused: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Play
+      focused: true
+    timeout: 30000
+- runFlow:
+    file: steps/toggleMark.dpad.yaml
+    env:
+      MARK: Favourite
+      MARKED: Favourite
+      ROW: first
+# Back through the library and Libraries to Home, and Favourites now lists the film.
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: Kestrel Point
+      focused: true
+    timeout: 30000
+- runFlow:
+    file: steps/leaveLibrary.dpad.yaml
+    env:
+      LIBRARY: Films
+- runFlow:
+    file: steps/menuRow.dpad.yaml
+    env:
+      ROW: Favourites
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: Kestrel Point.*
+    timeout: 30000
+- assertNotVisible: Nothing is a favourite yet\..*
+# Its heart pressed off on its page, the film leaves Favourites, as the fixture had it.
+- runFlow: steps/dropFavourite.dpad.yaml
+- assertNotVisible: Kestrel Point.*

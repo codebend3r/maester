@@ -1,0 +1,16 @@
+appId: tv.maester.raven
+name: From a focused card or row of an episode, leave the episode never started, with a mark and its undoing
+# The episode's page opens on Play, or on Resume while it has a saved spot, so the step is safe on
+# an episode that was opened and left at once. Its marks stand in the first or the second row, by
+# what else the page offers. Back leaves the page; where it lands is the caller's to wait for.
+---
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Play|Resume from .*
+      focused: true
+    timeout: 30000
+- runFlow:
+    file: markAndUndo.dpad.yaml
+    env:
+      ROW: any

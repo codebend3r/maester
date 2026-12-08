@@ -1,0 +1,13 @@
+appId: tv.maester.raven
+name: From Home, have the player's controls linger ten seconds, and come back to Home
+# The player's controls fade five seconds after the last press, paused or playing, and a flow
+# that walks them makes a press and a check between every two presses. Ten seconds, the most
+# Settings offers, leaves each of those room on a slow emulator. Home opens again afterwards, the
+# remote on the hero's Play, with the setting read back from the device.
+---
+- runFlow: openSettings.dpad.yaml
+- runFlow:
+    file: controlsLinger.dpad.yaml
+    env:
+      SECONDS: 10
+- runFlow: reopen.dpad.yaml

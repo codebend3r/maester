@@ -6,7 +6,7 @@ import XCTest
 /// in and pointed at a server holding the videos. It runs only when `RAVEN_DEVICE_MEDIA_IDS`
 /// names them, comma separated (`TEST_RUNNER_RAVEN_DEVICE_MEDIA_IDS` to `xcodebuild test`), so
 /// the fixture run in CI skips it. It moves the account's saved spot for each video.
-final class DevicePlaybackTests: XCTestCase {
+final class DevicePlaybackTests: RemoteTestCase {
   private enum Env {
     static let mediaIds = "RAVEN_DEVICE_MEDIA_IDS"
   }
@@ -26,9 +26,6 @@ final class DevicePlaybackTests: XCTestCase {
 
   /// The controls fade five seconds after a press; this waits them out, so the picture is bare.
   private static let controlsFade: UInt32 = 8
-
-  private let app = XCUIApplication(bundleIdentifier: "tv.maester.raven")
-  private let remote = XCUIRemote.shared
 
   override func setUp() {
     continueAfterFailure = true
@@ -58,7 +55,7 @@ final class DevicePlaybackTests: XCTestCase {
       let held = screenSample()
       sleep(3)
       XCTAssertEqual(held, screenSample(), "\(id): paused, the picture holds still")
-      attach(named: "\(id)-paused")
+      attachScreenshot(named: "\(id)-paused")
       press(.playPause)
       sleep(4)
       XCTAssertNotEqual(held, screenSample(), "\(id): playing again, the picture moves on")
@@ -116,11 +113,7 @@ final class DevicePlaybackTests: XCTestCase {
   // MARK: - Steps
 
   private func open(id: String, query: String?) {
-    let link = query.map { "raven://play/\(id)?\($0)" } ?? "raven://play/\(id)"
-    guard let url = URL(string: link) else { return XCTFail("\(link) is no link") }
-    // The system opens the link as one from outside the app would; the app's own `open` waits on accessibility it never reports.
-    XCUIDevice.shared.system.open(url)
-    XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "raven opens \(link)")
+    open(query.map { "raven://play/\(id)?\($0)" } ?? "raven://play/\(id)")
   }
 
   /// Menu leaves the player; the spot is saved on the way out.
@@ -147,7 +140,7 @@ final class DevicePlaybackTests: XCTestCase {
     let lit = litShare()
     press(.down)
     let mode = playingMode() ?? "unknown"
-    attach(named: "\(id)-\(step)-\(mode)-\(isStillOpening ? "stuck" : "\(wait)s")")
+    attachScreenshot(named: "\(id)-\(step)-\(mode)-\(isStillOpening ? "stuck" : "\(wait)s")")
     XCTAssertFalse(
       isStillOpening,
       "\(id) \(step): still opening \(Int(Self.firstPicture))s after it was asked for (as \(mode))"
@@ -160,11 +153,6 @@ final class DevicePlaybackTests: XCTestCase {
   }
 
   // MARK: - The remote and the screen
-
-  private func press(_ button: XCUIRemote.Button) {
-    remote.press(button)
-    usleep(800_000)
-  }
 
   /// How the video plays, as the controls' corner says it, while the controls are up.
   private func playingMode() -> String? {
@@ -229,12 +217,5 @@ final class DevicePlaybackTests: XCTestCase {
       Sample.middleColumns.map { (x: Int) -> UInt8 in sample[y * Sample.width + x] }
     }
     return middle.filter { (value: UInt8) -> Bool in value > Sample.litAbove }.count
-  }
-
-  private func attach(named name: String) {
-    let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-    attachment.name = name
-    attachment.lifetime = .keepAlways
-    add(attachment)
   }
 }

@@ -31,13 +31,8 @@ import {
   GRANTS,
   MAX_ACCOUNT_TICKETS,
 } from '@/e2e/fixtureAuth'
-import {
-  FIXTURE_ADMIN_KINDS,
-  FIXTURE_LOCK_PATHS,
-  type FixtureServer,
-  MEDIA_PATHS,
-  startFixtureServer,
-} from '@/e2e/fixtureServer'
+import { FIXTURE_ADMIN_KINDS, FIXTURE_LOCK_PATHS } from '@/e2e/fixtureLock'
+import { type FixtureServer, MEDIA_PATHS, startFixtureServer } from '@/e2e/fixtureServer'
 import { FIXTURE_MEDIA } from '@/e2e/fixtureLibrary'
 import { HEADERS } from '@shared/http'
 

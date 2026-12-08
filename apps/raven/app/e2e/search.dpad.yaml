@@ -1,0 +1,94 @@
+appId: tv.maester.raven
+name: On a TV a search from the side menu finds a show in every library and opens it, and a search that finds nothing says so
+tags:
+  - dpad
+---
+- runFlow: signIn.yaml
+- runFlow: steps/healHome.dpad.yaml
+# Search, the side menu's first row, opens the search through every library with the remote on
+# its field. A TV's library has no search box of its own: it searches from here.
+- runFlow:
+    file: steps/menuRow.dpad.yaml
+    env:
+      ROW: Search
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Search every library
+      focused: true
+    timeout: 30000
+# The field takes the keys as they are typed and searches once the typing pauses. The search
+# runs under the library holding the match, and only under it. The TV's keyboard, raised with the
+# field, is put away before the remote moves down the page.
+- inputText: lantern
+- extendedWaitUntil:
+    visible: See all in Series
+    timeout: 30000
+- assertNotVisible: See all in Films
+- runFlow: steps/hideKeyboard.dpad.yaml
+# Down from the field can stop on the shelf's See all, above its row, before the show's card,
+# which opens the show's page on the episode it plays next. Back lands on the card again.
+- repeat:
+    while:
+      notVisible:
+        text: Lantern Bay
+        focused: true
+    times: 4
+    commands:
+      - pressKey: Remote Dpad Down
+- assertVisible:
+    text: Lantern Bay
+    focused: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Play S\d\dE\d\d|Resume .*
+      focused: true
+    timeout: 30000
+- assertVisible: Seasons
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: Lantern Bay
+      focused: true
+    timeout: 30000
+# Up goes back to the field, past See all, or to the clear button beside the field, which
+# stands at its right. The field is emptied a key at a time, as it was typed.
+- repeat:
+    while:
+      notVisible:
+        text: Search every library|Clear search
+        focused: true
+    times: 4
+    commands:
+      - pressKey: Remote Dpad Up
+- repeat:
+    while:
+      notVisible:
+        text: Search every library
+        focused: true
+    times: 2
+    commands:
+      - pressKey: Remote Dpad Left
+- assertVisible:
+    text: Search every library
+    focused: true
+- eraseText: 20
+# A search that finds nothing says so, and shelves nothing.
+- inputText: nowhere
+- extendedWaitUntil:
+    visible: Nothing in any library matches "nowhere"\.
+    timeout: 30000
+- assertNotVisible: See all in Series
+- runFlow: steps/hideKeyboard.dpad.yaml
+# Back leaves the search for Home, known by its hero. A keyboard that came up after it was
+# looked for takes the first Back to itself, and the search still stands, so Back is pressed again.
+- pressKey: Back
+- runFlow:
+    when:
+      visible: Nothing in any library matches "nowhere"\.
+    commands:
+      - pressKey: Back
+- extendedWaitUntil:
+    visible: Play Kestrel Point
+    timeout: 30000

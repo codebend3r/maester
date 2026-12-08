@@ -1,0 +1,27 @@
+appId: tv.maester.raven
+name: A downloaded film plays from Downloads, from its file on the device
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+- runFlow: steps/downloadFilm.touch.yaml
+# The row plays the file on the device, under raven's own controls.
+- runFlow:
+    file: steps/playAndPause.touch.yaml
+    env:
+      PLAY: Play Kestrel Point
+# Android reads the scrubber's value with its name ("Position, 0:11 of 1:00"); iOS keeps the two apart.
+- assertVisible: 'Position(, .*)?'
+- assertVisible: Back 10 seconds
+- assertVisible: Forward 10 seconds
+# Back returns to Downloads, where the download is deleted, so the device holds nothing.
+- runFlow: steps/back.yaml
+- extendedWaitUntil:
+    visible: On this device
+    timeout: 30000
+- runFlow: steps/deleteFilmDownload.touch.yaml
+# A download's progress still goes to the server, so the pause saved a spot there. Opened afresh
+# from Home, the film's page clears it, and the film is left as the fixture had it.
+- tapOn: Home
+- runFlow: steps/openFilmUnstarted.touch.yaml
+- assertVisible: Play

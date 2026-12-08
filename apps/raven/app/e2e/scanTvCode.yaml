@@ -13,7 +13,7 @@ tags:
       camera: deny
 - runFlow: steps/systemDialogs.yaml
 - extendedWaitUntil:
-    visible: 'Films|FEATURED IN .*|Featured in .*'
+    visible: 'Films|FEATURED IN .*|Featured in .*|Details for .*'
     timeout: 60000
 # iOS asks before an app's own link opens it; Android opens it at once. A tap on Open made
 # before iOS has asked misses, and the link is left on Home, so a link that opened nothing is
@@ -46,7 +46,7 @@ tags:
       camera: allow
 - runFlow: steps/systemDialogs.yaml
 - extendedWaitUntil:
-    visible: 'Films|FEATURED IN .*|Featured in .*'
+    visible: 'Films|FEATURED IN .*|Featured in .*|Details for .*'
     timeout: 60000
 # iOS asks before an app's own link opens it; Android opens it at once. A tap on Open made
 # before iOS has asked misses, and the link is left on Home, so a link that opened nothing is

@@ -1,0 +1,28 @@
+appId: tv.maester.raven
+name: On a title's page, clear its saved spot and its mark with ${MARK} and its undoing
+# A mark clears the saved spot of every video it covers, and taking the mark off again leaves
+# them as the fixture had them, never started, so Play stands where Resume did and nothing of
+# them is under Continue watching. MARK is what the page's mark says before it is pressed and
+# MARKED what it says after: Mark watched and Watched for a film or an episode, Mark show watched
+# and Show watched for a show. A title a flow before this one left watched has its mark taken off
+# first, so the two presses always start from the same place.
+---
+- extendedWaitUntil:
+    visible: ${MARK}|${MARKED}
+    timeout: 30000
+- runFlow:
+    when:
+      visible: ${MARKED}
+    commands:
+      - tapOn: ${MARKED}
+      - extendedWaitUntil:
+          visible: ${MARK}
+          timeout: 10000
+- tapOn: ${MARK}
+- extendedWaitUntil:
+    visible: ${MARKED}
+    timeout: 10000
+- tapOn: ${MARKED}
+- extendedWaitUntil:
+    visible: ${MARK}
+    timeout: 10000

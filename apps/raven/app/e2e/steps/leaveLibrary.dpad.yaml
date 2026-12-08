@@ -1,0 +1,12 @@
+appId: tv.maester.raven
+name: From a library opened through Libraries, go Back to its card there, and Back again to Home
+# LIBRARY is the library's card on Libraries, which takes the remote again as the library goes.
+# Where the second Back lands is the caller's to wait for.
+---
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: ${LIBRARY}
+      focused: true
+    timeout: 30000
+- pressKey: Back

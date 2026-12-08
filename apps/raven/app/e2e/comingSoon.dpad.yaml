@@ -1,0 +1,75 @@
+appId: tv.maester.raven
+name: On a TV Requests shelves the movies and shows on their way, and a title's page offers to request it
+tags:
+  - dpad
+---
+- runFlow: signIn.yaml
+- runFlow: steps/healHome.dpad.yaml
+# Requests, in the side menu, opens on Discover, which reads what the server's TMDB says is on its way: the fixture's
+# two movies under one heading and its show under the next, each poster with its name under it.
+- runFlow:
+    file: steps/menuRow.dpad.yaml
+    env:
+      ROW: Requests
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: Quiet Meridian
+    timeout: 60000
+- assertVisible: Harbour Lights
+- assertVisible: New and upcoming movies
+# The page opens on its first heading or card. Down reaches the movies' row and Right along it
+# the movie nobody holds yet, whose page opens with the remote on its one action, the request.
+# The flow does not press it: a request cannot be taken back, and the fixture is every lane's.
+- repeat:
+    while:
+      notVisible:
+        text: Harbour Lights.*|Quiet Meridian.*
+        focused: true
+    times: 3
+    commands:
+      - pressKey: Remote Dpad Down
+- repeat:
+    while:
+      notVisible:
+        text: Quiet Meridian.*
+        focused: true
+    times: 3
+    commands:
+      - pressKey: Remote Dpad Right
+- assertVisible:
+    text: Quiet Meridian.*
+    focused: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Request download
+      focused: true
+    timeout: 30000
+- assertVisible: Quiet Meridian
+# Back lands on the movie's poster, and Down from the movies reaches the show under its own
+# heading.
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: Quiet Meridian.*
+      focused: true
+    timeout: 30000
+- repeat:
+    while:
+      notVisible:
+        text: The Long Thaw.*
+        focused: true
+    times: 6
+    commands:
+      - pressKey: Remote Dpad Down
+- assertVisible:
+    text: The Long Thaw.*
+    focused: true
+- assertVisible: New and upcoming TV shows
+# Back from Requests lands on the side menu's row that opened it.
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: Requests
+      focused: true
+    timeout: 30000

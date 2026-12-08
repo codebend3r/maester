@@ -1,0 +1,12 @@
+appId: tv.maester.raven
+name: Leave the player for the film's or episode's page, and leave the title never started
+# Playing saved a spot, which a mark and its undoing clear, so the title is left as the fixture
+# had it, with Play where Resume stood.
+---
+- runFlow: back.yaml
+- runFlow:
+    file: clearSpot.touch.yaml
+    env:
+      MARK: Mark watched
+      MARKED: Watched
+- assertVisible: Play

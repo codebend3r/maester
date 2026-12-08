@@ -1,0 +1,25 @@
+appId: tv.maester.raven
+name: Open ${PAGE} from the phone's More sheet or the iPad's side menu
+# An iPhone and an Android phone keep Search, Binge, Coming soon, Downloads and Settings on the
+# sheet the tab bar's More raises; an iPad has no bar and lists them in the side menu its header's
+# menu button opens. The bar's More tab says which this is. PAGE is the page's name as both say
+# it, and the caller waits for what the page shows.
+---
+- runFlow:
+    when:
+      visible: More
+    commands:
+      - tapOn: More
+      - extendedWaitUntil:
+          visible: ${PAGE}
+          timeout: 10000
+      - tapOn: ${PAGE}
+- runFlow:
+    when:
+      notVisible: More
+    commands:
+      - tapOn: Open menu
+      - extendedWaitUntil:
+          visible: ${PAGE}
+          timeout: 10000
+      - tapOn: ${PAGE}

@@ -1,0 +1,11 @@
+appId: tv.maester.raven
+name: A film downloads from its page, waits on Downloads, and is deleted there
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+# A clean install holds no downloads, so the film's page offers Download.
+- runFlow: steps/downloadFilm.touch.yaml
+# Deleted, Downloads is empty again and the device holds nothing, as it was found. Nothing of
+# this reaches the server, so the fixture is untouched.
+- runFlow: steps/deleteFilmDownload.touch.yaml

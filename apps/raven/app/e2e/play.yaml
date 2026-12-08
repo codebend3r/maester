@@ -2,107 +2,19 @@ appId: tv.maester.raven
 name: A film plays from its page under raven's controls, and Back returns to the page
 tags:
   - touch
-# The player turns the app to landscape, so the iOS steps below turn the simulator with it. Ended
-# however the flow ends, the simulator is upright again for the flows after it.
-onFlowComplete:
-  - runFlow:
-      when:
-        platform: iOS
-      commands:
-        - setOrientation: PORTRAIT
 ---
 - runFlow: signIn.yaml
-# A press that lands as Home is still settling from the scroll opens nothing, and Home laying
-# out again (its hero turning, a shelf read late) can carry the card off the spot the scroll left
-# it on, so the retry scrolls to the card again before it presses once more.
-- retry:
-    maxRetries: 1
-    commands:
-      - runFlow:
-          file: steps/shelfCard.touch.yaml
-          env:
-            TITLE: Kestrel Point
-            SHELF: Films
-      - tapOn:
-          text: Kestrel Point
-          below: Films
-      - extendedWaitUntil:
-          visible: Mark watched
-          timeout: 30000
-# A playing video never settles, so the press caps Maestro's wait for it, or the controls have
-# faded before the wait below starts.
-- tapOn:
-    text: Play
-    waitToSettleTimeoutMs: 500
-# The film is an MKV, which plays through the server's HLS remux. The controls show while it
-# starts; once they fade, the catcher that brings them back stands for them, and the retry below
-# brings them back.
-- extendedWaitUntil:
-    visible: Pause|Show the controls
-    timeout: 60000
-# An iPhone's player locks itself to landscape while the simulator stays upright, and Maestro aims
-# its taps by the simulator's orientation, so a tap on Back lands off its button. Turned
-# with the player, the simulator and the screen agree. Android aims by the screen and needs no turn.
+- runFlow: steps/openFilmUnstarted.touch.yaml
+# The film is an MKV, which plays through the server's HLS remux.
 - runFlow:
-    when:
-      platform: iOS
-    commands:
-      - setOrientation: LANDSCAPE_LEFT
-# The controls fade five seconds after a touch, and a playing video never settles, so a tap left
-# to wait for the screen to settle spends seconds before and after it and lands on the hidden
-# controls' catcher. The taps cap that wait. Each try brings the controls back when they are gone
-# and presses Pause when it is there, until Play shows.
-- retry:
-    maxRetries: 4
-    commands:
-      - runFlow:
-          when:
-            visible: Show the controls
-          commands:
-            - tapOn:
-                text: Show the controls
-                waitToSettleTimeoutMs: 500
-      - runFlow:
-          when:
-            visible: Pause
-          commands:
-            - tapOn:
-                text: Pause
-                waitToSettleTimeoutMs: 500
-      - assertVisible: Play
+    file: steps/playAndPause.touch.yaml
+    env:
+      PLAY: Play
 # Android reads the scrubber's value with its name ("Position, 0:11 of 1:00"); iOS keeps the two apart.
 - assertVisible: 'Position(, .*)?'
 - assertVisible: Back 10 seconds
 - assertVisible: Forward 10 seconds
-- runFlow: steps/back.yaml
-# The page turns freely, so it stands upright again with the simulator.
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - setOrientation: PORTRAIT
 # The film is a minute long and a tap on a playing video can take several seconds to settle, so
-# the server may already count it watched by the pause. Either way the page is back, and a watched
-# film has its mark taken off first, so the marks below start from the same place.
-- extendedWaitUntil:
-    visible: Mark watched|Watched
-    timeout: 30000
-- runFlow:
-    when:
-      visible: Watched
-    commands:
-      - tapOn: Watched
-      - extendedWaitUntil:
-          visible: Mark watched
-          timeout: 10000
-# The spot saved on the pause is cleared by a mark, and taking the mark off again leaves the
-# film as the fixture had it, never started.
-- tapOn: Mark watched
-- extendedWaitUntil:
-    visible: Watched
-    timeout: 10000
-- tapOn: Watched
-- extendedWaitUntil:
-    visible: Mark watched
-    timeout: 10000
-- assertVisible: Play
+# the server may already count it watched by the pause. Either way the page is back, and the film
+# is left as the fixture had it.
+- runFlow: steps/leaveUnstarted.touch.yaml

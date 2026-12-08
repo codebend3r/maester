@@ -20,23 +20,9 @@ tags:
       focused: true
     timeout: 30000
 - assertVisible: Mark watched
-# The film is an MKV, which plays through the server's HLS remux under raven's own controls.
-# They fade once it has played untouched for a few seconds, which says frames are flowing.
-- pressKey: Remote Dpad Center
-- extendedWaitUntil:
-    visible: Show the controls
-    timeout: 60000
-# The remote's play and pause key pauses wherever the focus is, and the controls come back
-# and stay while it is paused, with the remote on the line.
-- pressKey: Remote Media Play Pause
-- extendedWaitUntil:
-    visible: Play
-    timeout: 10000
-- extendedWaitUntil:
-    visible:
-      text: Position, .*
-      focused: true
-    timeout: 10000
+# The film is an MKV, which plays through the server's HLS remux under raven's own controls,
+# and paused, the controls come back with the remote on the line.
+- runFlow: steps/playAndPause.dpad.yaml
 # Paused, right on the line skips ten seconds ahead of the spot it reads out.
 - copyTextFrom:
     text: Position, .*

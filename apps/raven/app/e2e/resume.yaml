@@ -1,0 +1,54 @@
+appId: tv.maester.raven
+name: A film left part way offers to resume from its spot, and resumes there
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+- runFlow: steps/openFilmUnstarted.touch.yaml
+- assertVisible: Play
+- assertNotVisible: Resume from .*
+# Paused and left half a minute in, the film's page says the spot on its Play and offers the
+# beginning beside it. Back to the start, then three skips forward, is thirty seconds in wherever
+# the pause landed; a seek on a paused stream can land a second to either side, and a press the
+# player took while it was still seeking is made again from the start. The server keeps what the
+# player told it.
+- runFlow:
+    file: steps/playAndPause.touch.yaml
+    env:
+      PLAY: Play
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: Back to the start
+      - extendedWaitUntil:
+          visible: '(Position, )?0:00 of .*|0:00'
+          timeout: 10000
+      - tapOn: Forward 10 seconds
+      - extendedWaitUntil:
+          visible: '(Position, )?0:(09|10|11) of .*|0:(09|10|11)'
+          timeout: 10000
+      - tapOn: Forward 10 seconds
+      - extendedWaitUntil:
+          visible: '(Position, )?0:(19|20|21) of .*|0:(19|20|21)'
+          timeout: 10000
+      - tapOn: Forward 10 seconds
+      - extendedWaitUntil:
+          visible: '(Position, )?0:(29|30|31) of .*|0:(29|30|31)'
+          timeout: 10000
+- runFlow: steps/back.yaml
+- extendedWaitUntil:
+    visible: Resume from 0:(29|3[0-2])
+    timeout: 30000
+- assertVisible: Play from the beginning
+# Resume plays on from the spot, not from the start: paused again, the time is at or past it. The
+# pause takes five to fifteen seconds, so a film that started over would be paused well short of
+# half a minute.
+- runFlow:
+    file: steps/playAndPause.touch.yaml
+    env:
+      PLAY: Resume from .*
+- assertVisible: '(Position, )?0:(29|[3-5]\d) of .*|0:(29|[3-5]\d)'
+# The film is a minute long, so it may count as watched by the second pause. The leaving clears
+# the spot either way.
+- runFlow: steps/leaveUnstarted.touch.yaml
+- assertNotVisible: Resume from .*

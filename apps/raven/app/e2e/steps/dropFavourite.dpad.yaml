@@ -1,0 +1,33 @@
+appId: tv.maester.raven
+name: On Favourites, with the film listed, open it, press its heart off, and see Favourites empty again
+# Favourites gives its opening focus to its first card. The film's page opens on Play, its heart
+# on the same row, and the heart reads Favourite on and off, so what says it worked is the page
+# it came from: Back lands on Favourites, which the mark has read again, with nothing left.
+---
+- repeat:
+    while:
+      notVisible:
+        text: Kestrel Point.*
+        focused: true
+    times: 3
+    commands:
+      - pressKey: Remote Dpad Down
+- assertVisible:
+    text: Kestrel Point.*
+    focused: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Play|Resume from .*
+      focused: true
+    timeout: 30000
+- runFlow:
+    file: toggleMark.dpad.yaml
+    env:
+      MARK: Favourite
+      MARKED: Favourite
+      ROW: first
+- pressKey: Back
+- extendedWaitUntil:
+    visible: Nothing is a favourite yet\..*
+    timeout: 30000

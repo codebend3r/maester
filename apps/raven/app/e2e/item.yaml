@@ -4,24 +4,9 @@ tags:
   - touch
 ---
 - runFlow: signIn.yaml
-# A movie's card opens its page, with Play from the top, as it was never started.
-# A press that lands as Home is still settling from the scroll opens nothing, and Home laying
-# out again (its hero turning, a shelf read late) can carry the card off the spot the scroll left
-# it on, so the retry scrolls to the card again before it presses once more.
-- retry:
-    maxRetries: 1
-    commands:
-      - runFlow:
-          file: steps/shelfCard.touch.yaml
-          env:
-            TITLE: Kestrel Point
-            SHELF: Films
-      - tapOn:
-          text: Kestrel Point
-          below: Films
-      - extendedWaitUntil:
-          visible: Mark watched
-          timeout: 30000
+# A movie's card opens its page. A film a flow before this one left part way or watched starts
+# from Play again, as one never started.
+- runFlow: steps/openFilmUnstarted.touch.yaml
 - assertVisible: Play
 # Watched shows as soon as it is pressed, and pressing it again takes the mark off, so the
 # fixture is left as it was found.

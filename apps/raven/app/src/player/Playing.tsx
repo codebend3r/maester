@@ -80,6 +80,7 @@ import {
   usePlaybackSession,
 } from '@/player/usePlaybackSession'
 import { imageOf } from '@/queries/cards'
+import { present } from '@/queries/lines'
 import { usePlayerHeading } from '@/queries/usePlayerHeading'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { queueNeighbourOf, useVideoQueue } from '@/stores/videoQueue'
@@ -96,18 +97,18 @@ type VideoLabelOfProps = { word: string; media: MediaItem }
 const videoLabelOf = ({ word, media }: VideoLabelOfProps): string => `${word} ${media.title}`
 
 // "Next episode, S01E03 Half Loop": what the Next button is called aloud.
-const nextLabelOf = (next: MediaItem): string =>
-  [PLAYER_COPY.next, next.item === null ? null : episodeCode(next.item), next.title]
-    .filter((part): part is string => part !== null)
-    .join(' ')
+const nextLabelOf = ({ item, title }: MediaItem): string => {
+  const named = item === null ? [title] : [episodeCode(item), item.title]
+  return present([PLAYER_COPY.next, ...named]).join(' ')
+}
 
 // "Lucky · S01 · E02 · Make 'em Dance": what plays next, as the up next card shows it.
 const upNextWordsOf = (next: MediaItem): string => {
   const { item } = next
   if (item === null || item.type !== ITEM_TYPES.episode) return mediaLabel(next)
-  return [item.show?.title ?? null, episodeTag(item), item.title]
-    .filter((part): part is string => part !== null && part !== '')
-    .join(PLAYER_COPY.separator)
+  return present([item.show?.title ?? null, episodeTag(item), item.title]).join(
+    PLAYER_COPY.separator,
+  )
 }
 
 type Neighbours = {

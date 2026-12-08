@@ -12,12 +12,18 @@ import {
   ITEM_TYPES,
   type Library,
   LIBRARY_KINDS,
+  type LibraryCounts,
+  type ListingPageParams,
   MARKER_KINDS,
   MARKER_SOURCES,
+  MEDIA_SORTS,
   type MediaItem,
   type MediaMarkers,
+  type MediaSort,
+  type PosterEntry,
   type Saga,
   type SeasonSummary,
+  type ShowEntry,
 } from '@raven/core'
 import { details, library, summary } from '@/main/test/serverFakes'
 
@@ -51,6 +57,9 @@ export const FIXTURE_ITEMS = {
   secondMovie: 21,
   saga: '100',
 } as const
+
+// The names of the fixture's film and show libraries, as Home's shelves and the tabs show them.
+export const FIXTURE_LIBRARIES = { movies: 'Fixture Movies', shows: 'Fixture Shows' } as const
 
 // What each title is called, as the web shows it.
 export const FIXTURE_TITLES = {
@@ -132,13 +141,16 @@ const seasonSummary = summary({
   season: 1,
 })
 
-const seasonCard: SeasonSummary = {
+type SeasonCardProps = { episodes: readonly MediaItem[] }
+
+// The season's card on the show's page, counting the episodes the viewer has watched.
+const seasonCard = ({ episodes }: SeasonCardProps): SeasonSummary => ({
   ...seasonSummary,
   type: ITEM_TYPES.season,
-  episodeCount: 2,
-  watchedCount: 0,
+  episodeCount: episodes.length,
+  watchedCount: episodes.filter(({ watched }) => watched).length,
   runtime: null,
-}
+})
 
 type EpisodeCardProps = {
   item: ItemSummary
@@ -152,7 +164,7 @@ const episodeCard = ({ item, primary }: EpisodeCardProps): EpisodeSummary => ({
   released: null,
   runtime: null,
   stillVersion: null,
-  watched: false,
+  watched: primary.watched,
   primary,
 })
 
@@ -168,7 +180,8 @@ type LibraryOfProps = {
   kind: Library['settings']['kind']
 }
 
-const libraryOf = ({ id, name, kind }: LibraryOfProps): Library => {
+// A library as the server lists it, named and of a kind.
+export const libraryOf = ({ id, name, kind }: LibraryOfProps): Library => {
   const base = library({ id, watchedPercent: 90 })
   return { ...base, name, settings: { ...base.settings, kind } }
 }
@@ -184,6 +197,9 @@ export type FixtureCatalog = {
   libraries: readonly Library[]
   sagas: readonly Saga[]
   home: Home
+  // The movies library's videos and the shows library's shows, in the order each was added.
+  movies: readonly MediaItem[]
+  shows: readonly ShowEntry[]
 }
 
 type MediaOfProps = {
@@ -197,13 +213,34 @@ const mediaOf = ({ media, mediaId }: MediaOfProps) => {
   return found
 }
 
-type CatalogOfProps = { media: ReadonlyMap<number, MediaItem> }
+type PosterEntriesOfProps = {
+  media: ReadonlyMap<number, MediaItem>
+  mediaIds: readonly number[]
+}
+
+/**
+ * Videos as Continue watching and Favourites list them, each under the poster its card shows: a
+ * movie's own, an episode's season's.
+ */
+export const posterEntriesOf = ({ media, mediaIds }: PosterEntriesOfProps): PosterEntry[] =>
+  mediaIds.flatMap((mediaId) => {
+    const found = media.get(mediaId)
+    if (found === undefined) return []
+    const isEpisode = (found.item?.type ?? null) === ITEM_TYPES.episode
+    return [{ media: found, poster: isEpisode ? seasonSummary : found.item }]
+  })
+
+type CatalogOfProps = {
+  media: ReadonlyMap<number, MediaItem>
+  // The titles with a saved spot, the most recently watched first; none on a server that keeps no viewing.
+  inProgress?: readonly number[]
+}
 
 /**
  * What the server's library routes answer, built on the titles as `GET /api/media/:id` answers
  * them, and checked against core's guards so a page never reads a shape the server never sends.
  */
-export const catalogOf = ({ media }: CatalogOfProps): FixtureCatalog => {
+export const catalogOf = ({ media, inProgress = [] }: CatalogOfProps): FixtureCatalog => {
   const first = mediaOf({ media, mediaId: FIXTURE_MEDIA.first })
   const second = mediaOf({ media, mediaId: FIXTURE_MEDIA.second })
   const firstEpisode = mediaOf({ media, mediaId: FIXTURE_MEDIA.firstEpisode })
@@ -222,7 +259,7 @@ export const catalogOf = ({ media }: CatalogOfProps): FixtureCatalog => {
         title: FIXTURE_TITLES.show,
         year: null,
         tmdbId: String(FIXTURE_ITEMS.show),
-        children: [seasonCard],
+        children: [seasonCard({ episodes: [firstEpisode, secondEpisode] })],
       }),
     ],
     [
@@ -237,8 +274,16 @@ export const catalogOf = ({ media }: CatalogOfProps): FixtureCatalog => {
     ],
   ])
   const libraries = [
-    libraryOf({ id: FIXTURE_ITEMS.library, name: 'Fixture Movies', kind: LIBRARY_KINDS.movies }),
-    libraryOf({ id: FIXTURE_ITEMS.showLibrary, name: 'Fixture Shows', kind: LIBRARY_KINDS.shows }),
+    libraryOf({
+      id: FIXTURE_ITEMS.library,
+      name: FIXTURE_LIBRARIES.movies,
+      kind: LIBRARY_KINDS.movies,
+    }),
+    libraryOf({
+      id: FIXTURE_ITEMS.showLibrary,
+      name: FIXTURE_LIBRARIES.shows,
+      kind: LIBRARY_KINDS.shows,
+    }),
   ]
   const sagas: Saga[] = [
     {
@@ -248,27 +293,26 @@ export const catalogOf = ({ media }: CatalogOfProps): FixtureCatalog => {
       media: [first, second],
     },
   ]
+  const movies = [first, second]
+  const episodes = [firstEpisode, secondEpisode]
+  const shows: ShowEntry[] = [
+    {
+      show: summary({ ...FIXTURE_SHOW, type: ITEM_TYPES.show, year: null }),
+      episodes: episodes.length,
+      seasons: 1,
+      totalEpisodes: episodes.length,
+      watchedEpisodes: episodes.filter(({ watched }) => watched).length,
+      endedYear: null,
+      addedAt: ADDED_AT,
+      bitrate: null,
+      next: episodes.find(({ watched }) => !watched) ?? null,
+    },
+  ]
   const home: Home = {
-    inProgress: [],
+    inProgress: posterEntriesOf({ media, mediaIds: inProgress }),
     shelves: [
-      { libraryId: FIXTURE_ITEMS.library, type: HOME_SHELF_TYPES.media, media: [first, second] },
-      {
-        libraryId: FIXTURE_ITEMS.showLibrary,
-        type: HOME_SHELF_TYPES.shows,
-        shows: [
-          {
-            show: summary({ ...FIXTURE_SHOW, type: ITEM_TYPES.show, year: null }),
-            episodes: 2,
-            seasons: 1,
-            totalEpisodes: 2,
-            watchedEpisodes: 0,
-            endedYear: null,
-            addedAt: ADDED_AT,
-            bitrate: null,
-            next: firstEpisode,
-          },
-        ],
-      },
+      { libraryId: FIXTURE_ITEMS.library, type: HOME_SHELF_TYPES.media, media: movies },
+      { libraryId: FIXTURE_ITEMS.showLibrary, type: HOME_SHELF_TYPES.shows, shows },
     ],
   }
   if (![...items.values()].every(isItemDetails) || !isLibraryList(libraries)) {
@@ -277,8 +321,59 @@ export const catalogOf = ({ media }: CatalogOfProps): FixtureCatalog => {
   if (!isSagaList(sagas) || !isHome(home)) {
     throw new Error('The fixture saga or home is not what the server answers')
   }
-  return { items, libraries, sagas, home }
+  return { items, libraries, sagas, home, movies, shows }
 }
+
+// The videos each item stands for: a movie's or an episode's own file, a show's or a season's episodes.
+export const mediaOfItem = (itemId: number): number[] => {
+  if (itemId === FIXTURE_ITEMS.show || itemId === FIXTURE_ITEMS.season) {
+    return [FIXTURE_MEDIA.firstEpisode, FIXTURE_MEDIA.secondEpisode]
+  }
+  return [...FIXTURE_TITLE_ITEMS].flatMap(([mediaId, item]) =>
+    item.id === itemId ? [mediaId] : [],
+  )
+}
+
+type ListedProps<T> = Pick<ListingPageParams, 'search' | 'sort'> & {
+  entries: readonly T[]
+  titleOf: (entry: T) => string
+}
+
+// The two sorts by title, A to Z and Z to A; every other sort leaves the entries as the library added them.
+const TITLE_DIRECTIONS: ReadonlyMap<MediaSort, number> = new Map([
+  [MEDIA_SORTS.title, 1],
+  [MEDIA_SORTS.titleDesc, -1],
+])
+
+/**
+ * A library's listing as `?q=&sort=` asks for it: the entries whose title holds the search, by
+ * title either way for the two title sorts. The fixture's titles share every other fact (their
+ * year, their date added), so any other sort leaves them in the order they were added.
+ */
+export const listed = <T>({ entries, titleOf, search, sort }: ListedProps<T>): T[] => {
+  const wanted = search.trim().toLowerCase()
+  const found = entries.filter((entry) => titleOf(entry).toLowerCase().includes(wanted))
+  const direction = TITLE_DIRECTIONS.get(sort) ?? null
+  if (direction === null) return found
+  return found.toSorted((one, other) => direction * titleOf(one).localeCompare(titleOf(other)))
+}
+
+type PageOfProps<T> = Pick<ListingPageParams, 'offset' | 'limit'> & { entries: readonly T[] }
+
+// The entries of one page of a listing.
+export const pageOf = <T>({ entries, offset, limit }: PageOfProps<T>): T[] =>
+  entries.slice(offset, offset + limit)
+
+type CountsOfProps = { media: readonly MediaItem[]; sagas: number }
+
+// What `GET /api/libraries/:id/counts` answers for the videos a library holds.
+export const countsOf = ({ media, sagas }: CountsOfProps): LibraryCounts => ({
+  inProgress: media.filter(({ position }) => position > 0).length,
+  favourites: media.filter(({ favourite }) => favourite).length,
+  sagas,
+  duplicates: 0,
+  finished: media.filter(({ watched }) => watched).length,
+})
 
 // The second episode's intro, in seconds, as a chapter of its file would name it.
 export const FIXTURE_INTRO = { start: 5, end: 20 } as const

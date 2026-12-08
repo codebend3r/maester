@@ -1,0 +1,61 @@
+appId: tv.maester.raven
+name: Requests lists the titles on their way, and a title's page says whether it can be requested
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+- runFlow:
+    file: steps/openMorePage.touch.yaml
+    env:
+      PAGE: Requests
+# The page opens on Discover: the fixture's two films under their heading, each a poster.
+- extendedWaitUntil:
+    visible: New and upcoming movies
+    timeout: 30000
+- extendedWaitUntil:
+    visible: Harbour Lights.*
+    timeout: 30000
+- assertVisible: Quiet Meridian.*
+# Its other pages are a button apiece in the toolbar, each named for where it goes. The flow
+# requests nothing, since a request cannot be taken back and every lane shares the fixture, so
+# it says nothing of what Pending holds: only that the page changes and comes back.
+- tapOn: Show Pending
+- extendedWaitUntil:
+    visible: Show Discover
+    timeout: 10000
+- tapOn: Show Discover
+- extendedWaitUntil:
+    visible: Harbour Lights.*
+    timeout: 30000
+# The fixture's Radarr already holds Harbour Lights, so its page offers no request: the button
+# is greyed out and says Requested.
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: Harbour Lights.*
+      - extendedWaitUntil:
+          visible: Requested
+          timeout: 30000
+- assertNotVisible: Request download
+- runFlow: steps/back.yaml
+# Quiet Meridian is free to request, unless a suite before this one asked for it.
+- extendedWaitUntil:
+    visible: Quiet Meridian.*
+    timeout: 30000
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: Quiet Meridian.*
+      - extendedWaitUntil:
+          visible: Request download|Requested
+          timeout: 30000
+- runFlow: steps/back.yaml
+# The shows have a heading of their own under the films', further down a phone.
+# The iPhone's tab bar covers the foot of the page, and iOS still reports what scrolls under it as
+# on screen, so a scroll brings its target to the middle, clear of the bar.
+- scrollUntilVisible:
+    element: The Long Thaw.*
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- assertVisible: New and upcoming TV shows

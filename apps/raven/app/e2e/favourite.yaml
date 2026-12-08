@@ -1,0 +1,40 @@
+appId: tv.maester.raven
+name: A film marked with its heart waits on Favourites, and leaves it once the heart is pressed again
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+- runFlow:
+    file: steps/openPage.touch.yaml
+    env:
+      PAGE: Favourites
+- extendedWaitUntil:
+    visible: Nothing is a favourite yet\. Mark a title, an album or an artist with its heart and it waits here\.|Kestrel Point.*
+    timeout: 30000
+# A flow stopped before its clean-up leaves the film a favourite. The heart reads Favourite on
+# or off, so its state is told by the page: listed, the film is opened and its heart pressed off.
+- runFlow:
+    when:
+      visible: Kestrel Point.*
+    file: steps/dropFavourite.touch.yaml
+- extendedWaitUntil:
+    visible: Nothing is a favourite yet\. Mark a title, an album or an artist with its heart and it waits here\.
+    timeout: 30000
+# The film's heart, on its page, marks it.
+- tapOn: Home
+- runFlow: steps/openFilm.touch.yaml
+- tapOn: Favourite
+- runFlow:
+    file: steps/openPage.touch.yaml
+    env:
+      PAGE: Favourites
+- extendedWaitUntil:
+    visible: Kestrel Point.*
+    timeout: 30000
+- assertVisible: 1 favourite
+# Pressed again, the heart takes the mark off, and Favourites is as the fixture had it.
+- runFlow: steps/dropFavourite.touch.yaml
+- extendedWaitUntil:
+    visible: Nothing is a favourite yet\. Mark a title, an album or an artist with its heart and it waits here\.
+    timeout: 30000
+- assertNotVisible: Kestrel Point.*

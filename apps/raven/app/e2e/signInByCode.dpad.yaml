@@ -1,0 +1,77 @@
+appId: tv.maester.raven
+name: A TV shows a code to scan, and signs in once a phone approves it
+tags:
+  - dpad
+# The fixture is accountless, and so is this build, until a flow asks the fixture's stand-in
+# Supabase project to offer its account (`@raven/server`'s `e2e/fixtureAccounts.ts`); the build
+# then still opens on Home, and sign-in is opened by its link. Maestro's own `http` asks the
+# stand-in from this computer, where the fixture listens.
+env:
+  FIXTURE: ${FIXTURE || 'http://127.0.0.1:8490'}
+# However the flow ends, the fixture is accountless again for the flows after it, each of which
+# opens the app with its state cleared, and so signed out.
+onFlowComplete:
+  - evalScript: "${http.post(FIXTURE + '/e2e/accounts/reset', { body: '' })}"
+---
+- evalScript: "${http.post(FIXTURE + '/e2e/accounts/offer', { body: '' })}"
+- runFlow: signIn.yaml
+- openLink: raven://sign-in
+# The sign-in screen offers the code beside the form: as a QR code, as the address to type, and
+# in letters, two groups of four consonants.
+- extendedWaitUntil:
+    visible: Scan to sign in
+    timeout: 30000
+- assertVisible: Sign in to continue
+- assertVisible: QR code that opens the approve page on your phone
+- assertVisible: Or open .*/link and enter
+- assertVisible: '[B-DF-HJ-NP-TV-XZ]{4}-[B-DF-HJ-NP-TV-XZ]{4}'
+# Nobody has approved it, so the TV waits on the sign-in screen. It asks every five seconds
+# whether its code was approved, so Home is given six to show, past the first ask, before it is
+# found missing.
+- extendedWaitUntil:
+    visible: Home
+    timeout: 6000
+    optional: true
+- assertNotVisible: Home
+# A phone approves the very code the screen shows, as the fixture's account.
+- copyTextFrom: '[B-DF-HJ-NP-TV-XZ]{4}-[B-DF-HJ-NP-TV-XZ]{4}'
+- evalScript: "${output.approval = json(http.post(FIXTURE + '/e2e/accounts/approve?code=' + maestro.copiedText, { body: '' }).body)}"
+- assertTrue: ${output.approval.isApproved}
+# The TV's next ask is handed the account's session, and it lands on Home with nothing typed.
+- extendedWaitUntil:
+    visible:
+      text: Play .*
+      focused: true
+    timeout: 30000
+- assertVisible: Home
+# Settings' Account names who the TV signed in as.
+- openLink: raven://settings
+- extendedWaitUntil:
+    visible:
+      text: Playback
+      focused: true
+    timeout: 30000
+- repeat:
+    while:
+      notVisible:
+        text: Account
+        focused: true
+    times: 6
+    commands:
+      - pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible: friend@maester.test
+    timeout: 30000
+# Sign out leaves the TV as the flow found it, with no account.
+- repeat:
+    while:
+      notVisible:
+        text: Sign out
+        focused: true
+    times: 8
+    commands:
+      - pressKey: Remote Dpad Down
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    notVisible: friend@maester.test
+    timeout: 30000

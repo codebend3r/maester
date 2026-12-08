@@ -1,0 +1,96 @@
+appId: tv.maester.raven
+name: A film left part way waits under Continue watching on Home and on its own page, until its spot is cleared
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+- runFlow: steps/openFilmUnstarted.touch.yaml
+- runFlow: steps/playPartWay.touch.yaml
+- extendedWaitUntil:
+    visible: Resume from .*
+    timeout: 30000
+# Opened again, Home is at its top with what the server kept, and Continue watching stands
+# between the hero and the first library's shelf. A phone's tab bar has a tab named Continue
+# watching too, and the hero may be on the film's own slide, so the card is told by where it is:
+# under the shelf's title and over the Films title, which the scroll brings to the middle with
+# the shelf above it on screen.
+# An iPhone reads a card out with its marks ("Kestrel Point, Watched"), so its name is matched
+# from its start.
+# A scroll that centres Films carries the shelf above it off a phone's screen, so Home is scrolled
+# only until the card itself stands between the two titles.
+- runFlow: steps/relaunch.touch.yaml
+- scrollUntilVisible:
+    element:
+      text: Kestrel Point.*
+      below: Continue watching
+      above: Films
+    direction: DOWN
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: Kestrel Point.*
+      below: Continue watching
+      above: Films
+    timeout: 30000
+# The Continue watching page lists it too. Home writes Continue watching over its shelf, so the
+# page is opened from Libraries, which writes it nowhere but a phone's tab.
+- runFlow:
+    file: steps/openPage.touch.yaml
+    env:
+      PAGE: Libraries
+- extendedWaitUntil:
+    visible: '\d+ libraries · .*'
+    timeout: 30000
+- runFlow:
+    file: steps/openPage.touch.yaml
+    env:
+      PAGE: Continue watching
+- extendedWaitUntil:
+    visible: Kestrel Point.*
+    timeout: 30000
+- assertNotVisible: Nothing in progress\. Start a video and it waits here\.
+# Its card opens the film's page, which offers to resume. There a mark and its undoing clear the
+# spot, as the fixture had it, and the film leaves the page it was listed on.
+- tapOn: Kestrel Point.*
+- extendedWaitUntil:
+    visible: Resume from .*
+    timeout: 30000
+- runFlow:
+    file: steps/clearSpot.touch.yaml
+    env:
+      MARK: Mark watched
+      MARKED: Watched
+- assertVisible: Play
+- runFlow: steps/back.yaml
+- extendedWaitUntil:
+    notVisible: Kestrel Point.*
+    timeout: 30000
+# Home lets go of it as well. It is scrolled only until the Films title shows, which leaves on
+# screen the place above it where the Continue watching shelf was, and no card of the film's may
+# stand there. An Android phone writes the film's name on the hero's own slide, so there the card
+# is told by the shelf's title over it; an iPhone reads the hero out as "Details for", never by
+# the film's bare name, so nothing named for the film may stand above Films at all.
+- tapOn: Home
+- scrollUntilVisible:
+    element: Films
+    direction: DOWN
+    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          notVisible:
+            text: Kestrel Point.*
+            below: Continue watching
+            above: Films
+          timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          notVisible:
+            text: Kestrel Point.*
+            above: Films
+          timeout: 30000

@@ -1,0 +1,11 @@
+appId: tv.maester.raven
+name: Close the app and open it again, keeping what it stored
+---
+# Nothing is cleared, so the app opens on the fixture again with its preferences as they were
+# left. Home is ready once its shelves are drawn, as signIn.yaml waits for it.
+- launchApp:
+    clearState: false
+- runFlow: systemDialogs.yaml
+- extendedWaitUntil:
+    visible: 'Films|FEATURED IN .*|Featured in .*|Details for .*'
+    timeout: 60000

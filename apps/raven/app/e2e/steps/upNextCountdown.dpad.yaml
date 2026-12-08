@@ -1,0 +1,63 @@
+appId: tv.maester.raven
+name: In Settings, with the remote on a tab, set how long before the end the up next card shows to SECONDS
+# The tabs are a band the remote chooses from as it moves: Left walks back to Playback, the
+# first, whose Up next section holds the countdown, the last of its settings. It opens a list of
+# seconds by fives, 5 to 60, with the remote on the one set now. SECONDS is at or under that one
+# (15 on a clean install), so Up reaches it. The choice is this device's alone, kept across a
+# relaunch and gone with the next flow's clean install.
+---
+- repeat:
+    while:
+      notVisible:
+        text: Playback
+        focused: true
+    times: 8
+    commands:
+      - pressKey: Remote Dpad Left
+- assertVisible:
+    text: Playback
+    focused: true
+- repeat:
+    while:
+      notVisible:
+        text: 'Count down to what is up next for: .*'
+        focused: true
+    times: 10
+    commands:
+      - pressKey: Remote Dpad Down
+- assertVisible:
+    text: 'Count down to what is up next for: .*'
+    focused: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: \d+ seconds
+      focused: true
+    timeout: 10000
+- repeat:
+    while:
+      notVisible:
+        text: ${SECONDS} seconds
+        focused: true
+    times: 12
+    commands:
+      - pressKey: Remote Dpad Up
+- assertVisible:
+    text: ${SECONDS} seconds
+    focused: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: 'Count down to what is up next for: ${SECONDS} seconds'
+    timeout: 10000
+# Up the page again, onto the tabs, where the next step starts from.
+- repeat:
+    while:
+      notVisible:
+        text: Playback
+        focused: true
+    times: 10
+    commands:
+      - pressKey: Remote Dpad Up
+- assertVisible:
+    text: Playback
+    focused: true

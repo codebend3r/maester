@@ -1,20 +1,12 @@
 import { expect, type Page, test } from '@playwright/test'
 import { PLAYBACK_MODES, PLAYER_COMMANDS, describeMode } from '@raven/core'
-import { makeClips, makeTrackClip } from '@/e2e/clips'
-import { FIXTURE_INTRO, FIXTURE_MOVIE_NAMES, FIXTURE_TITLES } from '@/e2e/fixtureLibrary'
-import { type FixtureServer, startWebFixture } from '@/e2e/fixtureServer'
 import {
-  closeApp,
-  freshUserData,
-  goHome,
-  shelfOnHome,
-  heading,
-  type Launched,
-  launchApp,
-  removeDir,
-  serverEnv,
-  signIn,
-} from '@/e2e/harness'
+  FIXTURE_LIBRARIES,
+  FIXTURE_INTRO,
+  FIXTURE_MOVIE_NAMES,
+  FIXTURE_TITLES,
+} from '@/e2e/fixtureLibrary'
+import { goHome, shelfOnHome, heading } from '@/e2e/harness'
 import { expectTaken, sentOf, tapPlayerPort } from '@/e2e/playerPort'
 import {
   PLAYER_COPY,
@@ -27,9 +19,11 @@ import {
   expectButton,
   expectClockAdvancing,
   expectNative,
+  leavePlayer,
   openMenu,
   wake,
 } from '@/e2e/playerView'
+import { webSession } from '@/e2e/webSession'
 
 const EPISODES = {
   1: {
@@ -90,7 +84,7 @@ type PlayEpisodeProps = PageProps & { number: EpisodeNumber }
 // Plays an episode of the fixture's show from its season's page, so it plays in that season.
 const playEpisode = async ({ page, number }: PlayEpisodeProps) => {
   await goHome({ page })
-  const shows = await shelfOnHome({ page, library: 'Fixture Shows' })
+  const shows = await shelfOnHome({ page, library: FIXTURE_LIBRARIES.shows })
   await shows.getByRole('link', { name: FIXTURE_TITLES.show, exact: true }).click()
   await page.getByRole('link', { name: new RegExp(`^${FIXTURE_TITLES.season}`, 'u') }).click()
   await page.getByRole('link', { name: `Play ${EPISODES[number].title}`, exact: true }).click()
@@ -105,48 +99,17 @@ const expectEpisode = async ({ page, number }: PlayEpisodeProps) => {
   await expectClockAdvancing(page)
 }
 
-// Back to the page the player was opened from, with mpv stopped.
-const leavePlayer = async ({ page }: PageProps) => {
-  await (await control({ page, name: PLAYER_COPY.back })).click()
-  await expect(page.locator('html')).not.toHaveAttribute(SURFACE.attribute, SURFACE.native)
-}
-
 // The web's own player controls, pressed in Raven's window, with mpv playing the server's titles.
 test.describe.serial("the player's buttons in Raven", () => {
-  let userData = ''
-  let folders: string[] = []
-  let started: FixtureServer | null = null
-  let launched: Launched | null = null
-
-  const running = (): Launched => {
-    if (launched === null) throw new Error('Raven is not running.')
-    return launched
-  }
+  const session = webSession()
+  const { running } = session
 
   test.beforeAll(async () => {
-    userData = await freshUserData()
-    const [clips, track] = await Promise.all([makeClips(), makeTrackClip()])
-    folders = [clips.folder, track.folder]
-    started = await startWebFixture({
-      clips: { first: clips.first, second: clips.second, tracks: track.path },
-    })
-    launched = await launchApp({ userData, env: serverEnv({ origin: started.origin }) })
-    const { page } = launched
-    await signIn({ page })
-    await tapPlayerPort({ page })
-    await expect(heading({ page, name: 'Home' })).toBeVisible()
+    await session.start()
+    await tapPlayerPort({ page: running().page })
   })
 
-  test.afterAll(async () => {
-    const quit = launched === null ? Promise.resolve() : closeApp({ app: launched.app })
-    await quit.finally(async () => {
-      await Promise.all([
-        started === null ? undefined : started.close(),
-        removeDir(userData),
-        ...folders.map((folder) => removeDir(folder)),
-      ])
-    })
-  })
+  test.afterAll(session.stop)
 
   test.afterEach(async () => {
     const { page } = running()

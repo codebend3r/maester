@@ -1,13 +1,12 @@
 import { E2E_CONFIG } from '@e2e/e2eConfig'
 import { vdaFolder } from '@e2e/vegaCli'
+import { sleep } from '@e2e/wait'
 
 const APPIUM = 'node_modules/.bin/appium'
 
 const READY_TRIES = 60
 
 const READY_EVERY_MS = 500
-
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 const isAnswering = async (): Promise<boolean> =>
   fetch(`http://127.0.0.1:${E2E_CONFIG.appiumPort}/status`)

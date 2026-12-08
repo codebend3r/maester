@@ -11,15 +11,9 @@ import {
 import { makeClips, makeTrackClip } from '@/e2e/clips'
 import { ACCOUNT_TICKET_PREFIX, FIXTURE_ACCOUNT } from '@/e2e/fixtureAuth'
 import { FIXTURE_MEDIA, FIXTURE_MOVIE_NAMES, FIXTURE_TITLES } from '@/e2e/fixtureLibrary'
-import {
-  containerOf,
-  type FixtureRequest,
-  type FixtureServer,
-  isTicketOnly,
-  MEDIA_PATHS,
-  routesOf,
-  startWebFixture,
-} from '@/e2e/fixtureServer'
+import { containerOf } from '@/e2e/fixtureFiles'
+import { type FixtureRequest, isTicketOnly, routesOf } from '@/e2e/fixtureRequests'
+import { type FixtureServer, MEDIA_PATHS, startWebFixture } from '@/e2e/fixtureServer'
 import {
   expectOffline,
   freshUserData,

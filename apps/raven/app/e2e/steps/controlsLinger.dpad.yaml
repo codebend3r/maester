@@ -1,0 +1,53 @@
+appId: tv.maester.raven
+name: In Settings, with the remote on a tab, set how long the player's controls linger to SECONDS
+# The tabs are a band the remote chooses from as it moves: Left walks back to Playback, the
+# first, and Right on to Advanced, whose one setting opens a list of seconds, 3 to 10, with the
+# remote on the one set now. SECONDS is at or above that one (5 on a clean install), so Down
+# reaches it. The choice is this device's alone, kept across a relaunch and gone with the next
+# flow's clean install.
+---
+- repeat:
+    while:
+      notVisible:
+        text: Playback
+        focused: true
+    times: 8
+    commands:
+      - pressKey: Remote Dpad Left
+- runFlow:
+    file: settingsTab.dpad.yaml
+    env:
+      TAB: Advanced
+      TIMES: 8
+- repeat:
+    while:
+      notVisible:
+        text: "Hide the player's controls after: .*"
+        focused: true
+    times: 3
+    commands:
+      - pressKey: Remote Dpad Down
+- assertVisible:
+    text: "Hide the player's controls after: .*"
+    focused: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: \d+ seconds
+      focused: true
+    timeout: 10000
+- repeat:
+    while:
+      notVisible:
+        text: ${SECONDS} seconds
+        focused: true
+    times: 8
+    commands:
+      - pressKey: Remote Dpad Down
+- assertVisible:
+    text: ${SECONDS} seconds
+    focused: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: "Hide the player's controls after: ${SECONDS} seconds"
+    timeout: 10000

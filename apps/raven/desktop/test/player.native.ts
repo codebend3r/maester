@@ -47,16 +47,9 @@ import {
   GRANT_PARAM,
   GRANTS,
 } from '@/e2e/fixtureAuth'
-import {
-  FIXTURE_ADMIN_KINDS,
-  FIXTURE_LOCK_PATHS,
-  type FixtureAdmin,
-  type FixtureMode,
-  type FixtureRequest,
-  type FixtureServer,
-  isTicketOnly,
-  startFixtureServer,
-} from '@/e2e/fixtureServer'
+import { FIXTURE_ADMIN_KINDS, FIXTURE_LOCK_PATHS, type FixtureAdmin } from '@/e2e/fixtureLock'
+import { type FixtureRequest, isTicketOnly } from '@/e2e/fixtureRequests'
+import { type FixtureMode, type FixtureServer, startFixtureServer } from '@/e2e/fixtureServer'
 import { FIXTURE_MEDIA } from '@/e2e/fixtureLibrary'
 import { createPageAccount, type PageAccount } from '@/main/accounts/pageAccount'
 import { accountIdOfToken } from '@/main/accounts/tokenAccount'

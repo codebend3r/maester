@@ -4,6 +4,12 @@ name: On an item's page, move the remote to the mark named MARK, press it, and w
 # A show's and an episode's marks stand in a second row under Play or Resume, so ROW is second
 # and the remote goes Down first. The mark says what pressing it does (Mark watched, Mark as
 # binging) and then that it is (Watched, Binging), so MARKED is what the press leaves it saying.
+# An item's actions are one run that wraps: an episode offering Resume, Play from the beginning
+# and Next pushes its marks to a second row, and one with fewer actions keeps them in the first.
+# Where that is not known ROW is any: the remote goes Right along the row Play or Resume opens on,
+# and only when the mark is not there back Left to the row's start, since Down goes to what
+# stands under the remote and the second row may be shorter than the first, then Down to the row
+# below and Right along it.
 ---
 - runFlow:
     when:
@@ -18,6 +24,30 @@ name: On an item's page, move the remote to the mark named MARK, press it, and w
     times: 4
     commands:
       - pressKey: Remote Dpad Right
+- runFlow:
+    when:
+      true: ${ROW == 'any'}
+      notVisible:
+        text: ${MARK}
+        focused: true
+    commands:
+      - repeat:
+          while:
+            notVisible:
+              text: Play|Resume from .*
+              focused: true
+          times: 5
+          commands:
+            - pressKey: Remote Dpad Left
+      - pressKey: Remote Dpad Down
+      - repeat:
+          while:
+            notVisible:
+              text: ${MARK}
+              focused: true
+          times: 4
+          commands:
+            - pressKey: Remote Dpad Right
 - assertVisible:
     text: ${MARK}
     focused: true

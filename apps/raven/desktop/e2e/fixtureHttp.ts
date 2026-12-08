@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import type { ServerResponse } from 'node:http'
-import { isRecord, isString } from '@raven/core'
+import { isRecord, isString, pathFor } from '@raven/core'
 import { HEADERS } from '@shared/http'
 
 // Only parses a request's own path and query; nothing is ever fetched from it.
@@ -13,9 +13,13 @@ export const partsOf = (url: string): { pathname: string; query: URLSearchParams
   return { pathname: parsed.pathname, query: parsed.searchParams }
 }
 
+// A route's path with its `:id` filled in, as a request to the server carries it.
+export const byId = (path: string) => (id: number) => pathFor({ path, params: { id } })
+
 export const tokenOf = () => `${Date.now()}.${randomBytes(18).toString('base64url')}`
 
-const parseJson = (text: string | null): unknown => {
+// A request's body read as JSON; null for none or for one that is not JSON.
+export const parseJson = (text: string | null): unknown => {
   if (text === null) return null
   try {
     const value: unknown = JSON.parse(text)

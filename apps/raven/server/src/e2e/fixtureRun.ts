@@ -11,6 +11,7 @@ import type { RequestsConfig } from '@/requests/requestsConfig'
 import { MetadataService } from '@/metadata/metadataService'
 import type { MetadataFetch } from '@/metadata/tmdbClient'
 import { ScannerService } from '@/scanner/scannerService'
+import { SettingsRepository } from '@/settings/settingsRepository'
 import { ThumbnailService } from '@/thumbnails/thumbnailService'
 import { NOT_WATCHING, adminCookie, testConfig } from '@/test/app'
 import { apiFor } from '@/test/server'
@@ -20,8 +21,8 @@ const STOP_SIGNALS = ['SIGINT', 'SIGTERM'] as const
 // The folders a fixture's `prepare` writes into, inside the run's own temporary folder.
 export type FixtureFolders = { root: string; media: string }
 
-// The server a fixture's `extend` adds to, and the origin it will listen on.
-type FixtureExtendProps = { instance: FastifyInstance; origin: string }
+// The server a fixture's `extend` adds to, the origin it will listen on, and its own id once it has started.
+type FixtureExtendProps = { instance: FastifyInstance; origin: string; serverId: () => string }
 
 type RunFixtureProps = {
   // Names the fixture in its ready line and its temporary folder: `fixture`, `Lighthouse fixture`.
@@ -99,7 +100,11 @@ export const runFixture = async ({
       metadataFetch: metadataFetchFor(folders),
     })
     hasShutdownHook = true
-    extend({ instance: app.getHttpAdapter().getInstance(), origin })
+    extend({
+      instance: app.getHttpAdapter().getInstance(),
+      origin,
+      serverId: () => app.get(SettingsRepository).serverId(),
+    })
     await app.init()
 
     const api = apiFor({ app, cookie: await adminCookie(app) })

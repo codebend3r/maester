@@ -5,7 +5,8 @@ import { playLinkFor } from '@raven/core'
 import { type Clips, makeClips, makeTrackClip } from '@/e2e/clips'
 import { FIXTURE_ACCOUNT } from '@/e2e/fixtureAuth'
 import { FIXTURE_MEDIA, FIXTURE_MOVIE_NAMES } from '@/e2e/fixtureLibrary'
-import { containerOf, type FixtureServer, startWebFixture } from '@/e2e/fixtureServer'
+import { containerOf } from '@/e2e/fixtureFiles'
+import { type FixtureServer, startWebFixture } from '@/e2e/fixtureServer'
 import {
   expectOffline,
   freshUserData,

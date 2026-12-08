@@ -1,0 +1,40 @@
+appId: tv.maester.raven
+name: In the player Forward 10 seconds, Back 10 seconds and Back to the start each move the spot
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+- runFlow: steps/openFilmUnstarted.touch.yaml
+- runFlow:
+    file: steps/playAndPause.touch.yaml
+    env:
+      PLAY: Play
+# Where the video is shows twice: as the time drawn left of the line ("0:10"), and as the line's
+# own value, which Android reads with its name ("Position, 0:10 of 1:00") and iOS apart from it
+# ("0:10 of 1:00"). Either says the spot. A seek on a paused stream can land a second to either
+# side of the spot asked for, so ten seconds in is read as 0:09 to 0:11.
+# A film has no video before it, so the button left of the skips goes back to its start.
+- tapOn: Back to the start
+- extendedWaitUntil:
+    visible: '(Position, )?0:00 of .*|0:00'
+    timeout: 10000
+# Skips that follow one another the same way within a second climb to 20 and 30 seconds, so the
+# flow never presses the same skip twice running: each press here is ten seconds.
+- tapOn: Forward 10 seconds
+- extendedWaitUntil:
+    visible: '(Position, )?0:(09|10|11) of .*|0:(09|10|11)'
+    timeout: 10000
+- tapOn: Back 10 seconds
+- extendedWaitUntil:
+    visible: '(Position, )?0:0[01] of .*|0:0[01]'
+    timeout: 10000
+- tapOn: Forward 10 seconds
+- extendedWaitUntil:
+    visible: '(Position, )?0:(09|1[0-2]) of .*|0:(09|1[0-2])'
+    timeout: 10000
+- tapOn: Back to the start
+- extendedWaitUntil:
+    visible: '(Position, )?0:00 of .*|0:00'
+    timeout: 10000
+# The pause and the skips saved a spot, which the leaving clears.
+- runFlow: steps/leaveUnstarted.touch.yaml

@@ -1,0 +1,34 @@
+appId: tv.maester.raven
+name: Pause the playing video with the remote's play and pause key, and land on its line
+# Pausing brings the controls back with the remote on the line, but they fade again once their
+# linger runs out, paused or playing, and on a slow emulator that can be before they are read.
+# So the first reading only looks for them, which leaves the caller most of the linger. When it
+# misses them, only the catcher is drawn, and select on it brings the controls back and does
+# nothing else: it neither seeks nor plays. Nothing but a key brings them back, so the catcher
+# seen is the catcher pressed. Looking for the catcher while the controls are up would itself
+# outlast them, so it is looked for only after a reading has failed. Play in Pause's place says
+# the video is paused.
+---
+- pressKey: Remote Media Play Pause
+- evalScript: ${output.pauseReadings = 0}
+- retry:
+    maxRetries: 4
+    commands:
+      - evalScript: ${output.pauseReadings = output.pauseReadings + 1}
+      - runFlow:
+          when:
+            true: ${output.pauseReadings > 1}
+          commands:
+            - runFlow:
+                when:
+                  visible: Show the controls
+                commands:
+                  - pressKey: Remote Dpad Center
+      - extendedWaitUntil:
+          visible:
+            text: Position, .*
+            focused: true
+          timeout: 4000
+      - extendedWaitUntil:
+          visible: Play
+          timeout: 4000

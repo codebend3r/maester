@@ -1,0 +1,21 @@
+appId: tv.maester.raven
+name: On a title's page, mark it watched and take the mark off again, then leave by Back
+# A mark clears the title's saved spot, if there is one, and taking the mark off again leaves it
+# as the fixture had it, never started, so Play stands where Resume did. ROW is the row the marks
+# stand in, as toggleMark takes it; the undoing walks no row, since the remote is on the mark by
+# then. Where Back lands is the caller's to wait for.
+---
+- runFlow:
+    file: toggleMark.dpad.yaml
+    env:
+      MARK: Mark watched
+      MARKED: Watched
+      ROW: ${ROW}
+- runFlow:
+    file: toggleMark.dpad.yaml
+    env:
+      MARK: Watched
+      MARKED: Mark watched
+      ROW: first
+- assertVisible: Play
+- pressKey: Back

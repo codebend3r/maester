@@ -1,13 +1,34 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { SORT_FIELD_LABELS } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { LIBRARY_TOOLBAR_COPY } from '@/components/LibraryToolbar/copy'
 import { COMMON_COPY } from '@/lib/copy'
 import { LIBRARY_COPY } from '@/pages/LibraryPage/copy'
 import { LIBRARY_SECTIONS, SECTIONS } from '@/pages/LibraryPage/librarySections'
-import { openLibraryFromHome } from '@/e2e/shell'
+import { playFilmPartWay, test } from '@/e2e/playerView'
+import { libraryOnLibraries, openLibraries, openLibraryFromHome } from '@/e2e/shell'
 
-const { movie, show } = FIXTURE_SERVER
+const { album, movie, show } = FIXTURE_SERVER
+const { sectionLabels } = LIBRARY_COPY
+
+type TabProps = { page: Page; name: string }
+
+// One of the open library's tabs, by its name.
+const tab = ({ page, name }: TabProps) =>
+  page
+    .getByRole('navigation', { name: LIBRARY_COPY.sections })
+    .getByRole('link', { name, exact: true })
+
+// Opens the films' In progress tab, and answers what it lists.
+const openInProgress = async ({ page }: Pick<TabProps, 'page'>) => {
+  await openLibraryFromHome({ page, name: movie.library })
+  await tab({ page, name: sectionLabels.inProgress }).click()
+  await expect(tab({ page, name: sectionLabels.inProgress })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  return page.getByRole('region', { name: sectionLabels.inProgress })
+}
 
 test.describe('A library', () => {
   test("opens from its shelf on Home and sorts by the library's own fields", async ({ page }) => {
@@ -59,5 +80,30 @@ test.describe('A library', () => {
     await expect(
       page.getByRole('region', { name: LIBRARY_COPY.libraryTools }).getByRole('link').first(),
     ).toBeVisible()
+  })
+
+  test('opens a music library on its albums', async ({ page }) => {
+    await openLibraries({ page })
+    await libraryOnLibraries({ page, name: album.library }).click()
+    await expect(page.getByRole('heading', { level: 1, name: album.library })).toBeVisible()
+    await expect(tab({ page, name: sectionLabels.albums })).toHaveAttribute('aria-current', 'page')
+    // A music library lists albums, so it has no All tab to open on.
+    await expect(tab({ page, name: sectionLabels.all })).toHaveCount(0)
+    const albums = page.getByRole('region', { name: sectionLabels.albums })
+    await expect(
+      albums.getByRole('link', { name: new RegExp(`^${album.title}`, 'u') }),
+    ).toBeVisible()
+  })
+
+  test('lists a film left part way under In progress, and nothing before', async ({ page }) => {
+    test.setTimeout(90_000)
+    const before = await openInProgress({ page })
+    await expect(before.getByText(LIBRARY_COPY.inProgressEmpty(movie.library))).toBeVisible()
+
+    await playFilmPartWay({ page })
+
+    const after = await openInProgress({ page })
+    await expect(after.getByRole('link', { name: movie.title, exact: true })).toBeVisible()
+    await expect(after.getByText(LIBRARY_COPY.inProgressEmpty(movie.library))).toHaveCount(0)
   })
 })

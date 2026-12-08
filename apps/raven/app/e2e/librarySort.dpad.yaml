@@ -1,0 +1,86 @@
+appId: tv.maester.raven
+name: On a TV a library's Sort lists the sorts its type has, and picking one and turning its order both change the sort
+tags:
+  - dpad
+---
+- runFlow: signIn.yaml
+- runFlow: steps/healHome.dpad.yaml
+# A movie library opens on its grid, sorted by release date, newest first, the remote on its
+# first card.
+- runFlow:
+    file: steps/openLibrary.dpad.yaml
+    env:
+      LIBRARY: Films
+- extendedWaitUntil:
+    visible: Kestrel Point
+    timeout: 30000
+- assertVisible: 'Sort: Release date'
+- assertVisible: 'Order: Newest first'
+# The toolbar is the row above the library's name: Up from the cards reaches it, past the jump
+# strip, or the Home plate at its left, and Right along it reaches Sort.
+- repeat:
+    while:
+      notVisible:
+        text: 'Home|Show .*|Shuffle Films|Sort: .*|Order: .*|View: .*|Size: .*'
+        focused: true
+    times: 4
+    commands:
+      - pressKey: Remote Dpad Up
+- repeat:
+    while:
+      notVisible:
+        text: 'Sort: Release date'
+        focused: true
+    times: 10
+    commands:
+      - pressKey: Remote Dpad Right
+- assertVisible:
+    text: 'Sort: Release date'
+    focused: true
+# Sort opens its list over the screen with the remote on the sort chosen now. A movie library
+# sorts by a file's size too; Title is the list's first.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: Release date
+      focused: true
+    timeout: 10000
+- assertVisible: File size
+- repeat:
+    while:
+      notVisible:
+        text: Title
+        focused: true
+    times: 10
+    commands:
+      - pressKey: Remote Dpad Up
+- assertVisible:
+    text: Title
+    focused: true
+- pressKey: Remote Dpad Center
+# The list closes, the library is sorted by title, and the order beside Sort reads as a title's.
+- extendedWaitUntil:
+    visible: 'Sort: Title'
+    timeout: 30000
+- assertVisible: 'Order: A to Z'
+- assertVisible: Kestrel Point
+# The order, the next control along, turns the same sort the other way.
+- repeat:
+    while:
+      notVisible:
+        text: 'Order: A to Z'
+        focused: true
+    times: 3
+    commands:
+      - pressKey: Remote Dpad Right
+- assertVisible:
+    text: 'Order: A to Z'
+    focused: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: 'Order: Z to A'
+    timeout: 30000
+- assertVisible: 'Sort: Title'
+- assertVisible: Kestrel Point
+# The sort is this device's alone, so the server's library is as it was and the next flow's
+# clean install forgets it.

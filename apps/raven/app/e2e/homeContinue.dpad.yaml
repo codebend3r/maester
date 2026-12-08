@@ -12,16 +12,7 @@ tags:
       text: Play Kestrel Point
       focused: true
     timeout: 30000
-- pressKey: Remote Dpad Center
-- extendedWaitUntil:
-    visible: Show the controls
-    timeout: 60000
-- pressKey: Remote Media Play Pause
-- extendedWaitUntil:
-    visible:
-      text: Position, .*
-      focused: true
-    timeout: 10000
+- runFlow: steps/playAndPause.dpad.yaml
 - pressKey: Remote Dpad Right
 - runFlow: steps/leavePlayer.dpad.yaml
 - extendedWaitUntil:

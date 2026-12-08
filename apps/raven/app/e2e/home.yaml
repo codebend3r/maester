@@ -1,28 +1,19 @@
 appId: tv.maester.raven
-name: Home shows the fixture's movie and series
+name: On a TV Home shows the fixture's movie and series
+tags:
+  - dpad
 ---
 - runFlow: signIn.yaml
 # On a TV the series' shelf sits below the screen, under the hero, the films and the music (and
 # Continue watching, when anything is), since Home shows every library while none is pinned, so
 # the remote moves down to it: from the hero's Play through each shelf's See all and card to the
-# series' card.
-- runFlow:
-    when:
-      platform: Android
+# series' card. Phones and tablets have a Home flow of their own, home.touch.yaml, since a thumb
+# scrolls where the remote steps.
+- repeat:
+    while:
+      notVisible: Lantern Bay
+    times: 8
     commands:
-      - repeat:
-          while:
-            notVisible: Lantern Bay
-          times: 8
-          commands:
-            - pressKey: Remote Dpad Down
-# On an iPhone the hero fills most of the screen, so Home scrolls down to the series' card.
-- runFlow:
-    when:
-      platform: iOS
-    file: steps/shelfCard.touch.yaml
-    env:
-      TITLE: Lantern Bay
-      SHELF: Series
+      - pressKey: Remote Dpad Down
 - assertVisible: Series
 - assertVisible: Lantern Bay

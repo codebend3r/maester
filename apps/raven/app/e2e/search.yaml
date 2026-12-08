@@ -38,9 +38,18 @@ tags:
     centerElement: true
     timeout: 30000
 - tapOn: See all in Films
+# A phone keeps the library's box behind a button in its header; an iPad shows it outright.
+- extendedWaitUntil:
+    visible: Show search|Search Films
+    timeout: 30000
+- runFlow:
+    when:
+      visible: Show search
+    commands:
+      - tapOn: Show search
 - extendedWaitUntil:
     visible: Search Films
-    timeout: 30000
+    timeout: 10000
 - tapOn: Search Films
 - inputText: nowhere
 - tapOn: Search

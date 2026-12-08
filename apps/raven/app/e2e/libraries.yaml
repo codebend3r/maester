@@ -1,0 +1,52 @@
+appId: tv.maester.raven
+name: Libraries lists every library, and each opens from its card
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+- runFlow:
+    file: steps/openPage.touch.yaml
+    env:
+      PAGE: Libraries
+# The page's summary counts the libraries and their videos: "3 libraries · 4 videos". Its cards
+# stack every library in the server's order, pinned or not.
+- extendedWaitUntil:
+    visible: 3 libraries · .*
+    timeout: 30000
+- assertVisible: Films
+- assertVisible: Music
+- assertVisible: Series
+# A card's name opens its library: a movie library on its grid, under its toolbar. A press that
+# lands while the page is still drawing opens nothing, so one that opened nothing is made again.
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: Films
+      - extendedWaitUntil:
+          visible: Kestrel Point.*
+          timeout: 30000
+- assertVisible: 'Sort: .*'
+- runFlow: steps/back.yaml
+- extendedWaitUntil:
+    visible: 3 libraries · .*
+    timeout: 30000
+# A show library opens on its shows.
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: Series
+      - extendedWaitUntil:
+          visible: Lantern Bay.*
+          timeout: 30000
+- runFlow: steps/back.yaml
+- extendedWaitUntil:
+    visible: 3 libraries · .*
+    timeout: 30000
+# A music library opens on its albums.
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: Music
+      - extendedWaitUntil:
+          visible: Morning Chorus.*
+          timeout: 30000

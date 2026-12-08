@@ -1,0 +1,61 @@
+appId: tv.maester.raven
+name: In Settings, bring the tab named TAB onto the screen and press it
+# The tabs are one row that scrolls sideways where a phone is too narrow for them all, a quarter
+# of the way down the screen, under the page's name. The row is drawn along until the tab wanted
+# is on screen. On an iPad they all fit and nothing is swiped.
+---
+# An iPhone counts a tab beyond the screen's right edge as visible, where a press on it lands
+# nowhere, and one beyond the left edge as gone. So there the row is first drawn to its end, where
+# This app, Advanced and Requests stand and a swipe past the end moves nothing, and for Account,
+# the tab before them, drawn part of the way back.
+# signIn.yaml says whether this is an iPhone; an iPad's tabs all fit, and nothing is swiped there.
+- runFlow:
+    when:
+      true: ${output.isPhone === true}
+    commands:
+      - swipe:
+          start: 90%, 25%
+          end: 30%, 25%
+      - swipe:
+          start: 90%, 25%
+          end: 30%, 25%
+      - runFlow:
+          when:
+            true: ${TAB == 'Account'}
+          commands:
+            - swipe:
+                start: 30%, 25%
+                end: 75%, 25%
+# Android draws the row along by a swipe begun on its Servers tab, found wherever the row
+# stands: the emulator's top inset moves the row by some 70 pixels from one machine to another,
+# under or over any fixed point. Servers starts mid-screen and each swipe moves the row about a
+# third of the screen, so it stays clear of the edges, where a swipe is the system's Back (one
+# begun on Account, cut off at the right edge, went back to Home). Two swipes reach Advanced, the
+# last tab a flow asks for. An iPhone keeps the fixed swipe, since a swipe begun on one of its
+# tabs moves nothing.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: ${TAB}
+          times: 4
+          commands:
+            - swipe:
+                start: 90%, 25%
+                end: 30%, 25%
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - repeat:
+          while:
+            notVisible: ${TAB}
+          times: 4
+          commands:
+            - swipe:
+                from:
+                  text: Servers
+                direction: LEFT
+- tapOn: ${TAB}

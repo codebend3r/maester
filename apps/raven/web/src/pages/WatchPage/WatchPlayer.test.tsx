@@ -18,7 +18,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { WatchProbe } from '@/test/watchProbe'
-import { WatchPlayer as Player } from '@/pages/WatchPage/WatchPage'
+import { WatchPlayer as Player, WatchPage } from '@/pages/WatchPage/WatchPage'
 import { api } from '@/lib/api'
 import { ravenPlayer } from '@/lib/ravenPlayer'
 import { fakeAccount } from '@/test/authClient'
@@ -71,6 +71,20 @@ const stubPlayerReads = (tracks: MediaTracks = TRACKS) =>
     spyOn(api, 'getTracks').mockImplementation(async () => tracks),
     spyOn(api, 'getMarkers').mockImplementation(async () => NO_MARKERS),
   )
+
+type PlayingAtProps = { video: HTMLVideoElement; seconds: number }
+
+// A title this browser plays, playing at `seconds` into the file.
+const playingAt = ({ video, seconds }: PlayingAtProps) => {
+  Object.defineProperties(video, {
+    readyState: { value: HTMLMediaElement.HAVE_METADATA, configurable: true },
+    currentTime: { value: seconds, writable: true, configurable: true },
+  })
+  act(() => {
+    video.dispatchEvent(new Event('playing'))
+    video.dispatchEvent(new Event('timeupdate'))
+  })
+}
 
 afterEach(() => {
   cleanup()
@@ -335,6 +349,78 @@ describe('Player progress', () => {
     saving.answer()
 
     await waitFor(() => expect(client.getQueryState(queryKeys.home)?.isInvalidated).toBe(true))
+  })
+})
+
+describe('WatchPage opened again', () => {
+  // The app's own cache: a video read a moment ago is not read again.
+  const sitting = () => {
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })
+    client.setQueryData(queryKeys.mediaItem(7), mediaItem({ container: 'mp4' }))
+    return client
+  }
+
+  // The page's own cache, and what the link that opened the page carries.
+  type OpenWatchPageProps = { client: QueryClient; state?: unknown }
+
+  const openWatchPage = ({ client, state }: OpenWatchPageProps) =>
+    renderWithProviders({
+      ui: (
+        <Routes>
+          <Route path="watch/:id" element={<WatchPage />} />
+        </Routes>
+      ),
+      route: '/watch/7',
+      state,
+      client,
+    })
+
+  it('starts a title left part way from that spot, though the page read the video before it played', async () => {
+    stubPlayerReads()
+    spies.push(
+      spyOn(api, 'recordPlay').mockImplementation(async () => undefined),
+      spyOn(api, 'saveProgress').mockImplementation(async () => undefined),
+    )
+    const client = sitting()
+    const first = openWatchPage({ client })
+    const video = first.container.querySelector('video')
+    if (!video) throw new Error('no video')
+    playingAt({ video, seconds: 42.7 })
+    first.unmount()
+
+    openWatchPage({ client })
+
+    expect(await screen.findByText('Resumed at 0:42')).toBeInTheDocument()
+  })
+
+  it("takes the server's word for the spot once the save is in, as for a title left in its credits", async () => {
+    stubPlayerReads()
+    const watched = mediaItem({ container: 'mp4', watched: true })
+    spies.push(
+      spyOn(api, 'recordPlay').mockImplementation(async () => undefined),
+      spyOn(api, 'saveProgress').mockImplementation(async () => undefined),
+      spyOn(api, 'getMedia').mockImplementation(async () => watched),
+    )
+    const client = sitting()
+    const { container, unmount } = openWatchPage({ client })
+    const video = container.querySelector('video')
+    if (!video) throw new Error('no video')
+    playingAt({ video, seconds: 42.7 })
+    unmount()
+
+    await waitFor(() => expect(client.getQueryData(queryKeys.mediaItem(7))).toEqual(watched))
+  })
+
+  it('leaves the saved spot alone when the video never started', async () => {
+    stubPlayerReads()
+    const client = sitting()
+    client.setQueryData(queryKeys.mediaItem(7), mediaItem({ container: 'mp4', position: 600 }))
+    const { unmount } = openWatchPage({ client, state: { isFromStart: true } })
+    unmount()
+
+    expect(client.getQueryData(queryKeys.mediaItem(7))).toEqual(
+      mediaItem({ container: 'mp4', position: 600 }),
+    )
   })
 })
 
@@ -675,20 +761,6 @@ describe('WatchPlayer Open in Raven', () => {
     const open = spyOn(ravenPlayer, 'open').mockImplementation(() => {})
     spies.push(open)
     return open
-  }
-
-  type PlayingAtProps = { video: HTMLVideoElement; seconds: number }
-
-  // A title this browser plays, playing at `seconds` into the file.
-  const playingAt = ({ video, seconds }: PlayingAtProps) => {
-    Object.defineProperties(video, {
-      readyState: { value: HTMLMediaElement.HAVE_METADATA, configurable: true },
-      currentTime: { value: seconds, writable: true, configurable: true },
-    })
-    act(() => {
-      video.dispatchEvent(new Event('playing'))
-      video.dispatchEvent(new Event('timeupdate'))
-    })
   }
 
   const unplayableButtons = () =>

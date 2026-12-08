@@ -20,7 +20,7 @@ import {
   PLAYER_SOURCE_KINDS,
   libraryPath,
 } from '@raven/core'
-import { type ComponentType, useState } from 'react'
+import { type ComponentType, useRef, useState } from 'react'
 import { RavenLoader } from '@/components/RavenLoader/RavenLoader'
 import {
   BUTTON_TONES,
@@ -46,7 +46,7 @@ import { OfflineWatch } from '@/browserDownloads/OfflineWatch'
 import { DesktopWatch } from '@/desktop/DesktopWatch/DesktopWatch'
 import { PlayerMessage } from '@/desktop/player/PlayerMessage'
 import { api } from '@/lib/api'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
 import { authConfigQuery, markersQuery, mediaQuery, nextInSessionQuery } from '@/lib/queries'
 import { ravenPlayer } from '@/lib/ravenPlayer'
@@ -231,6 +231,36 @@ const watchViewOf = ({
   return { key: WATCH_VIEW_KEYS.browser, props: { message: messageOf(page) } }
 }
 
+type KeepSpotProps = {
+  queryClient: QueryClient
+  mediaId: number
+  // The last spot the player saved; null when it saved none.
+  position: number | null
+}
+
+/**
+ * The page's own copy of the video takes the spot the player left at, as the player goes. A
+ * title opened again in the same sitting is drawn from that copy, read before it played, and
+ * every player reads where to start once, as it opens: without this it would start over while
+ * the server holds the spot.
+ */
+const keepSpot = ({ queryClient, mediaId, position }: KeepSpotProps): void => {
+  if (position === null) return
+  queryClient.setQueryData(mediaQuery(mediaId).queryKey, (kept) =>
+    kept === undefined ? kept : { ...kept, position },
+  )
+}
+
+type ReadSpotAgainProps = Omit<KeepSpotProps, 'position'>
+
+/**
+ * The spot kept above is this page's guess. The server may drop it (a title played into its
+ * credits is watched, and a few seconds in is no spot at all), so its answer replaces the guess
+ * once the save is in, though no page is showing the video by then.
+ */
+const readSpotAgain = ({ queryClient, mediaId }: ReadSpotAgainProps): Promise<void> =>
+  queryClient.invalidateQueries({ queryKey: mediaQuery(mediaId).queryKey, refetchType: 'all' })
+
 type WatchPlayerProps = {
   media: MediaItem
   session: ViewingSession
@@ -260,6 +290,7 @@ export const WatchPlayer = ({
   const [saver] = useState(() =>
     createProgressSaver({ send: (report) => api.saveProgress({ id: media.id, ...report }) }),
   )
+  const savedSpot = useRef<number | null>(null)
   const opensInRavenPlayer = usePlayerPrefs((prefs) => prefs.opensInRavenPlayer)
   const isQueue = session.kind === SESSION_KINDS.queue
   const queued = isQueue ? upNext : []
@@ -327,12 +358,21 @@ export const WatchPlayer = ({
       started: () => {
         api.recordPlay(media.id).catch(() => undefined)
       },
-      save: saver.save,
+      save: (report) => {
+        savedSpot.current = report.position
+        saver.save(report)
+      },
       // The lists read again only once the last position is in, or they would show the old spot.
       left: () => {
+        keepSpot({ queryClient, mediaId: media.id, position: savedSpot.current })
         saver
           .settled()
-          .then(() => afterWatching({ queryClient, libraryId: media.libraryId }))
+          .then(() =>
+            Promise.all([
+              afterWatching({ queryClient, libraryId: media.libraryId }),
+              readSpotAgain({ queryClient, mediaId: media.id }),
+            ]),
+          )
           .catch(() => undefined)
       },
       duration: null,
