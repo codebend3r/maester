@@ -32,6 +32,21 @@
   --color-art-pine: #2e4a44;
   --color-art-sand: #e8dcc4;
 
+  /**
+   * A music file's chips' colours, Raven's own and the same in every theme: one for each of the
+   * five commonest formats and bit depths. `@raven/wren`'s `AUDIO_CHIP_HUES` holds the same values.
+   */
+  --color-audio-flac: #6fd3d6;
+  --color-audio-alac: #9fb4f7;
+  --color-audio-wav: #e6a2e0;
+  --color-audio-mp3: #f2c79a;
+  --color-audio-aac: #c9d48a;
+  --color-audio-1-bit: #b8a2f0;
+  --color-audio-8-bit: #c4b5a8;
+  --color-audio-16-bit: #8fdca6;
+  --color-audio-24-bit: #f0cf5e;
+  --color-audio-32-bit: #f59a8f;
+
   // Young Serif for identity, Instrument Sans for everything else.
   --font-display: 'Young Serif', georgia, serif;
   --font-body: 'Instrument Sans Variable', system-ui, sans-serif;
@@ -217,6 +232,8 @@
   --size-empty-icon: 2.125rem;
   --size-check: 1rem;
   --size-hairline: 1px;
+  // The dot of its colour that leads a format's chip.
+  --size-chip-dot: 6px;
   --size-focus-ring: 2px;
   --size-progress-line: 2px;
   --size-small-button: 2.25rem;
@@ -418,6 +435,8 @@
   --color-shadow: rgb(0 0 0 / 45%);
   --color-brand-ink: var(--color-bark);
 
+  --chip-ink-share: 100%;
+
   color-scheme: dark;
 }
 
@@ -441,6 +460,8 @@
   --color-scrim: rgb(19 20 22 / 36%);
   --color-shadow: rgb(40 30 20 / 14%);
   --color-brand-ink: var(--color-ink);
+
+  --chip-ink-share: 40%;
 
   color-scheme: light;
 }
@@ -466,6 +487,8 @@
   --color-shadow: rgb(60 8 12 / 40%);
   --color-brand-ink: var(--color-bark);
 
+  --chip-ink-share: 0%;
+
   color-scheme: dark;
 }
 
@@ -489,6 +512,8 @@
   --color-scrim: rgb(42 15 18 / 36%);
   --color-shadow: rgb(74 16 22 / 14%);
   --color-brand-ink: var(--color-ink);
+
+  --chip-ink-share: 40%;
 
   color-scheme: light;
 }
@@ -514,6 +539,8 @@
   --color-shadow: rgb(16 52 40 / 14%);
   --color-brand-ink: var(--color-ink);
 
+  --chip-ink-share: 30%;
+
   color-scheme: light;
 }
 
@@ -537,6 +564,8 @@
   --color-scrim: rgb(15 16 22 / 66%);
   --color-shadow: rgb(0 0 0 / 45%);
   --color-brand-ink: var(--color-bark);
+
+  --chip-ink-share: 60%;
 
   color-scheme: dark;
 }
@@ -562,6 +591,8 @@
   --color-shadow: rgb(0 0 0 / 45%);
   --color-brand-ink: var(--color-bark);
 
+  --chip-ink-share: 100%;
+
   color-scheme: dark;
 }
 
@@ -586,6 +617,8 @@
   --color-shadow: rgb(64 48 0 / 16%);
   --color-brand-ink: var(--color-ink);
 
+  --chip-ink-share: 30%;
+
   color-scheme: light;
 }
 
@@ -609,6 +642,8 @@
   --color-scrim: rgb(8 5 3 / 66%);
   --color-shadow: rgb(0 0 0 / 45%);
   --color-brand-ink: var(--color-bark);
+
+  --chip-ink-share: 100%;
 
   color-scheme: dark;
 }

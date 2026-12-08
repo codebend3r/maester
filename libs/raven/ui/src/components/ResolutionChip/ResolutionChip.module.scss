@@ -32,7 +32,17 @@
 .hevc,
 .hdr,
 .dolbyVisionOnly,
-.dolbyVisionDualLayer {
+.dolbyVisionDualLayer,
+.flac,
+.alac,
+.wav,
+.mp3,
+.aac,
+.bits1,
+.bits8,
+.bits16,
+.bits24,
+.bits32 {
   box-shadow: var(--shadow-outline);
   color: var(--color-resolution-ink);
 }
@@ -76,6 +86,47 @@
 
 .dolbyVisionDualLayer {
   background: var(--color-range-dv7);
+}
+
+// A music file's format and bit depth, each in a colour of its own.
+.flac {
+  background: var(--color-audio-flac);
+}
+
+.alac {
+  background: var(--color-audio-alac);
+}
+
+.wav {
+  background: var(--color-audio-wav);
+}
+
+.mp3 {
+  background: var(--color-audio-mp3);
+}
+
+.aac {
+  background: var(--color-audio-aac);
+}
+
+.bits1 {
+  background: var(--color-audio-1-bit);
+}
+
+.bits8 {
+  background: var(--color-audio-8-bit);
+}
+
+.bits16 {
+  background: var(--color-audio-16-bit);
+}
+
+.bits24 {
+  background: var(--color-audio-24-bit);
+}
+
+.bits32 {
+  background: var(--color-audio-32-bit);
 }
 
 // A fact led by its resolution: the chip, then the rest of it on its line.

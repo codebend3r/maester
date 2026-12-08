@@ -101,12 +101,38 @@ export const parseThemes = (scss: string): Record<string, Record<string, string>
 
 const HEX = /^#([0-9a-f]{6})$/i
 
+const PERCENT = 100
+
+// A `#rrggbb` colour's red, green and blue, 0 to 255.
+const channelsOf = (hex: string): number[] =>
+  [0, 2, 4].map((offset) => Number.parseInt(hex.slice(1 + offset, 3 + offset), 16))
+
 // WCAG relative luminance of a `#rrggbb` colour.
 const luminance = (hex: string): number => {
-  const [red = 0, green = 0, blue = 0] = [0, 2, 4]
-    .map((offset) => Number.parseInt(hex.slice(1 + offset, 3 + offset), 16) / 255)
+  const [red = 0, green = 0, blue = 0] = channelsOf(hex)
+    .map((channel) => channel / 255)
     .map((channel) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+type MixColoursProps = {
+  colour: string
+  other: string
+  // How much of `colour` the mix holds, 0 to 100.
+  share: number
+}
+
+/**
+ * `colour` mixed into `other` by `share` percent, as CSS's `color-mix(in srgb, ...)` and a
+ * translucent colour laid over another mix them. Null unless both are `#rrggbb` colours.
+ */
+export const mixColours = ({ colour, other, share }: MixColoursProps): string | null => {
+  if (!HEX.test(colour) || !HEX.test(other)) return null
+  const theirs = channelsOf(other)
+  return `#${channelsOf(colour)
+    .map((channel, place) => (channel * share + (theirs[place] ?? 0) * (PERCENT - share)) / PERCENT)
+    .map((channel) => Math.round(channel).toString(16).padStart(2, '0'))
+    .join('')}`
 }
 
 type ContrastRatioProps = {

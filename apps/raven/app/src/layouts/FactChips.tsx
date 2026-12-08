@@ -1,4 +1,7 @@
 import {
+  AUDIO_CHIP_TONES,
+  type AudioChip,
+  type AudioChipTone,
   FACT_PART_KINDS,
   type FactPart,
   type FactPartKind,
@@ -15,7 +18,7 @@ import { StyleSheet, View } from 'react-native'
 import { FACT_CHIP_COPY } from '@/layouts/copy'
 import { Text } from '@/layouts/Text'
 import { LINE_RATIO } from '@/layouts/textHeights'
-import { CHIP_COLOURS, type Palette, SIZES, type Sizes } from '@/theme/appTheme'
+import { AUDIO_CHIP_COLOURS, CHIP_COLOURS, type Palette, SIZES, type Sizes } from '@/theme/appTheme'
 import { TV_SIZES } from '@/theme/tvSizes'
 import { themedStyles } from '@/theme/useTheme'
 
@@ -87,21 +90,35 @@ const useTouchChipStyles = themedStyles((colours) => chipStylesOf({ colours, siz
 
 const useFocusChipStyles = themedStyles((colours) => chipStylesOf({ colours, sizes: TV_SIZES }))
 
+type FilledChipProps = {
+  text: string
+  fill: string | null
+  styles: ChipStyles
+  // What a screen reader says for the chip alone; null where its line is read as one.
+  label: string | null
+}
+
+const FilledChip = ({ text, fill, styles, label }: FilledChipProps) => (
+  <View
+    accessibilityLabel={label ?? undefined}
+    accessible={label !== null}
+    style={[styles.chip, fill !== null && { backgroundColor: fill, borderColor: fill }]}
+  >
+    <Text style={[styles.text, fill !== null && styles.ink]}>{text}</Text>
+  </View>
+)
+
 type ChipProps = { part: FactPart; styles: ChipStyles }
 
 // One chip: a tier, HEVC or a range filled in its own colour with the dark ink, the rest on the raised ground.
-const Chip = ({ part, styles }: ChipProps) => {
-  const fill = FILLS[part.kind](part.text)
-  return (
-    <View
-      accessibilityLabel={LABELS[part.kind](part.text)}
-      accessible
-      style={[styles.chip, fill !== null && { backgroundColor: fill, borderColor: fill }]}
-    >
-      <Text style={[styles.text, fill !== null && styles.ink]}>{part.text}</Text>
-    </View>
-  )
-}
+const Chip = ({ part, styles }: ChipProps) => (
+  <FilledChip
+    text={part.text}
+    fill={FILLS[part.kind](part.text)}
+    styles={styles}
+    label={LABELS[part.kind](part.text)}
+  />
+)
 
 type FactChipRowProps = { parts: readonly FactPart[]; styles: ChipStyles; children?: ReactNode }
 
@@ -136,4 +153,51 @@ export const FocusFactChips = ({ parts, children }: FactChipsProps) => (
   <FactChipRow parts={parts} styles={useFocusChipStyles()}>
     {children}
   </FactChipRow>
+)
+
+// Each music chip's fill, as the web's `AudioChip` wears it; a plain one keeps the raised ground.
+const AUDIO_FILLS = {
+  ...AUDIO_CHIP_COLOURS,
+  [AUDIO_CHIP_TONES.plain]: null,
+} as const satisfies Record<AudioChipTone, string | null>
+
+type AudioChipRowProps = { chips: readonly AudioChip[]; styles: ChipStyles; children?: ReactNode }
+
+const AudioChipRow = ({ chips, styles, children }: AudioChipRowProps) => (
+  <View style={styles.row}>
+    {chips.map((chip) => (
+      <FilledChip
+        key={chip.kind}
+        text={chip.text}
+        fill={AUDIO_FILLS[chip.tone]}
+        styles={styles}
+        label={null}
+      />
+    ))}
+    {children}
+  </View>
+)
+
+type AudioChipsProps = {
+  // The format and bit depth, as `@raven/core`'s `qualityChipsOf` reads them.
+  chips: readonly AudioChip[]
+  // What follows the chips on their line: the rest of the quality in words.
+  children?: ReactNode
+}
+
+/**
+ * A music file's format and bit depth as chips the picture's shape, each of the commonest five
+ * in its own colour and the rest on the raised ground, then the line's words.
+ */
+export const TouchAudioChips = ({ chips, children }: AudioChipsProps) => (
+  <AudioChipRow chips={chips} styles={useTouchChipStyles()}>
+    {children}
+  </AudioChipRow>
+)
+
+// The same chips on a TV, sized to be read from the sofa.
+export const FocusAudioChips = ({ chips, children }: AudioChipsProps) => (
+  <AudioChipRow chips={chips} styles={useFocusChipStyles()}>
+    {children}
+  </AudioChipRow>
 )

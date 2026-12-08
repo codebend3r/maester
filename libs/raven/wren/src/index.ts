@@ -143,6 +143,12 @@ export {
 } from '@/nowPlaying/nowPlayingModel'
 export { type QualityView, qualityViewOf } from '@/nowPlaying/quality'
 export {
+  AUDIO_CHIP_HUES,
+  type AudioChipLook,
+  CHIP_INK_SHARES,
+  audioChipLookOf,
+} from '@/nowPlaying/qualityChips'
+export {
   PAGE_PLAYS,
   type PagePlay,
   SCRUB_STEP_SECONDS,

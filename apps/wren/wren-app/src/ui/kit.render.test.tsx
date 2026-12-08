@@ -3,6 +3,7 @@ import { AUDIO_BITRATES, TRACK_STREAM_KINDS, audioQualityOf } from '@raven/core'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { KIT_COPY, NOW_PLAYING_COPY, SONG_LEADS, WREN_ICONS } from '@raven/wren'
+import { StyleSheet } from 'react-native'
 
 import { AlertDialog } from '@/ui/AlertDialog'
 import { ArtistRow } from '@/ui/ArtistRow'
@@ -87,6 +88,10 @@ describe("Wren's kit", () => {
     await render(<QualityChips quality={quality} />)
     expect(screen.getByText('FLAC')).toBeTruthy()
     expect(screen.getByText('16-bit')).toBeTruthy()
+    // Each chip's label wears its own colour, whatever the theme mixes it with.
+    const inkOf = (text: string): unknown =>
+      StyleSheet.flatten(screen.getByText(text).props.style).color
+    expect(inkOf('FLAC')).not.toBe(inkOf('16-bit'))
     expect(screen.getByText('44.1 kHz · 900 kbps')).toBeTruthy()
     expect(
       screen.getByLabelText(

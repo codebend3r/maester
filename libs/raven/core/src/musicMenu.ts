@@ -1,4 +1,4 @@
-import { type AudioQuality, fileQualityOf, qualityChipsOf, qualityRestOf } from '@/audioQuality'
+import { type AudioQuality, fileQualityOf, qualityChipWordsOf, qualityRestOf } from '@/audioQuality'
 import {
   ALBUM_TYPES,
   ALBUM_TYPE_LABELS,
@@ -86,7 +86,7 @@ export const RAVEN_FACT_WORDING = {
   albumLength: (seconds: number) => (seconds > 0 ? formatDuration(seconds) : null),
   // "FLAC · 24-bit · 96 kHz · 2304 kbps".
   quality: (quality: AudioQuality) =>
-    MUSIC_ROWS_COPY.facts([...qualityChipsOf(quality), ...qualityRestOf(quality)]),
+    MUSIC_ROWS_COPY.facts([...qualityChipWordsOf(quality), ...qualityRestOf(quality)]),
 } as const satisfies MusicFactWording
 
 // What each fact is called beside its value in Raven's menus.

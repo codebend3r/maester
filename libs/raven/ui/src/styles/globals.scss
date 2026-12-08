@@ -122,6 +122,22 @@
   --color-range-dv5: #f7a35c;
   // Dolby Vision profile 7, a 4K Blu-ray's dual layer: chartreuse, 13:1, a hue no other chip wears.
   --color-range-dv7: #d4e86a;
+  /**
+   * A music file's chips, as the picture's are drawn: one colour for each of the five commonest
+   * formats and bit depths, every one its own and kept in every theme, on the same ink at 7:1 or
+   * better. The bit depths climb like the tiers, a quiet stone at 8-bit to violet for DSD's 1-bit;
+   * any other format or depth stays on glass, as SD does.
+   */
+  --color-audio-flac: #6fd3d6;
+  --color-audio-alac: #9fb4f7;
+  --color-audio-wav: #e6a2e0;
+  --color-audio-mp3: #f2c79a;
+  --color-audio-aac: #c9d48a;
+  --color-audio-8-bit: #c4b5a8;
+  --color-audio-16-bit: #8fdca6;
+  --color-audio-24-bit: #f0cf5e;
+  --color-audio-32-bit: #f59a8f;
+  --color-audio-1-bit: #b8a2f0;
   // The suspension banner is red in every theme, so it never reads as a theme's accent: 6.5:1.
   --color-suspension: #a8262f;
   --color-on-suspension: #ffffff;

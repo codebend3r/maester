@@ -130,6 +130,8 @@ export const SIZE = {
   stroke: 1.75,
   activeStroke: 2,
   hairline: 1,
+  // The dot of its colour that leads a format's chip.
+  chipDot: 6,
   focusRing: 2,
   progressLine: 2,
   smallButton: 36,
