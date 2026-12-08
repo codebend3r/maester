@@ -1,0 +1,56 @@
+/**
+ * The lower half of whatever cover lays it in its picture's grid area. The cover clips it to its
+ * corners, and a press goes through it to the cover. It is raised a layer since a picture on its
+ * way is positioned, which would otherwise paint over it.
+ */
+.band {
+  z-index: 1;
+  align-self: end;
+  inline-size: 100%;
+  block-size: 50%;
+  pointer-events: none;
+}
+
+// What stands behind the shapes: a fade up from the foot, a flat veil, or a solid plate.
+.fade {
+  background: linear-gradient(to top, var(--color-visualizer-fade), transparent);
+}
+
+.veil {
+  background: var(--color-visualizer-veil);
+}
+
+.plate {
+  background: var(--color-visualizer-plate);
+}
+
+// The app's own playing colour, as the small equalizer's bars wear.
+.accent {
+  fill: var(--color-leaf-bright);
+}
+
+.light {
+  fill: var(--color-visualizer-light);
+}
+
+.lampLow {
+  fill: var(--color-visualizer-lamp-low);
+}
+
+.lampMid {
+  fill: var(--color-visualizer-lamp-mid);
+}
+
+.lampHigh {
+  fill: var(--color-visualizer-lamp-high);
+}
+
+.skylineFoot {
+  stop-color: var(--color-visualizer-skyline-foot);
+  stop-opacity: var(--opacity-visualizer-skyline-foot);
+}
+
+.skylineTop {
+  stop-color: var(--color-visualizer-skyline-top);
+  stop-opacity: var(--opacity-visualizer-skyline-top);
+}

@@ -1,7 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { AUDIO_BITRATES, DATE_FORMATS, DATE_FORMAT_LABELS } from '@raven/core'
+import {
+  AUDIO_BITRATES,
+  DATE_FORMATS,
+  DATE_FORMAT_LABELS,
+  DEFAULT_VISUALIZER,
+  VISUALIZERS,
+  VISUALIZER_COPY,
+  VISUALIZER_ORDER,
+  type Visualizer,
+} from '@raven/core'
 import type * as Native from '@raven/native'
 import { RAVEN_SERVER, RENAME_OUTCOMES } from '@raven/native/headless'
+import { usePlayerPrefs } from '@raven/ui/headless'
 import {
   COLOR_SCHEMES,
   type ColorScheme,
@@ -91,6 +101,7 @@ describe('Settings', () => {
     queryClient.clear()
     useWrenAccount.setState({ session: LISTENER })
     useWrenPrefs.setState(DEFAULT_WREN_PREFS)
+    usePlayerPrefs.getState().setVisualizer(DEFAULT_VISUALIZER)
     removeAll.mockResolvedValue(undefined)
     mockApi.listLibraries.mockResolvedValue([MUSIC])
     useDownloads.setState({ entries: {}, playlists: {}, removeAll })
@@ -280,6 +291,27 @@ describe('Settings', () => {
       lightTheme: WREN_THEMES.banana,
       darkTheme: WREN_THEMES.ember,
     })
+  })
+
+  it('picks the equalizer Now Playing draws, one of five', async () => {
+    await openSettings()
+    expect(screen.getByText(VISUALIZER_COPY.hint)).toBeTruthy()
+    const optionOf = (visualizer: Visualizer) =>
+      screen.getByRole('radio', { name: VISUALIZER_COPY.labels[visualizer] })
+    expect(
+      VISUALIZER_ORDER.filter(
+        (visualizer) => optionOf(visualizer).props.accessibilityState.checked,
+      ),
+    ).toEqual([DEFAULT_VISUALIZER])
+
+    await fireEvent.press(optionOf(VISUALIZERS.led))
+    expect(usePlayerPrefs.getState().visualizer).toBe(VISUALIZERS.led)
+    expect(optionOf(VISUALIZERS.led).props.accessibilityState).toEqual(
+      expect.objectContaining({ checked: true }),
+    )
+    expect(optionOf(DEFAULT_VISUALIZER).props.accessibilityState).toEqual(
+      expect.objectContaining({ checked: false }),
+    )
   })
 
   it('sets the download quality, the cellular quality and the storage limit', async () => {

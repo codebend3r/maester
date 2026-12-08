@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { LIBRARY_KINDS, REPEAT_MODES, LYRICS_KINDS, LYRICS_SOURCES } from '@raven/core'
+import {
+  DEFAULT_VISUALIZER,
+  LIBRARY_KINDS,
+  REPEAT_MODES,
+  LYRICS_KINDS,
+  LYRICS_SOURCES,
+  VISUALIZERS,
+} from '@raven/core'
+import { VISUALIZER_MARK } from '@raven/ui'
 import { AUDIO_STATES, MUSIC_QUALITIES, useAudioQueue, usePlayerPrefs } from '@raven/ui/headless'
 import { api } from '@/lib/api'
 import { NowPlayingBar } from '@/components/NowPlayingBar/NowPlayingBar'
@@ -23,6 +31,7 @@ describe('NowPlayingPage', () => {
     cleanup()
     store().clear()
     usePlayerPrefs.getState().setMusicQuality(MUSIC_QUALITIES.original)
+    usePlayerPrefs.getState().setVisualizer(DEFAULT_VISUALIZER)
   })
 
   it('says when nothing plays', () => {
@@ -50,6 +59,21 @@ describe('NowPlayingPage', () => {
     expect(store().queue.isShuffled).toBe(true)
     const queue = screen.getByRole('list', { name: 'Queue' })
     expect(queue).toHaveTextContent('Subterranean Homesick Alien')
+  })
+
+  it('draws the chosen equalizer over the cover, playing or paused', () => {
+    store().playTracks({ tracks: TRACKS })
+    act(() => store().engine.state(AUDIO_STATES.paused))
+    const { container } = renderWithProviders({ ui: <NowPlayingPage />, route: '/now-playing' })
+    const drawn = () =>
+      Array.from(container.querySelectorAll(`[${VISUALIZER_MARK}]`)).map((band) =>
+        band.getAttribute(VISUALIZER_MARK),
+      )
+    expect(drawn()).toEqual([DEFAULT_VISUALIZER])
+    act(() => usePlayerPrefs.getState().setVisualizer(VISUALIZERS.skyline))
+    expect(drawn()).toEqual([VISUALIZERS.skyline])
+    act(() => store().engine.state(AUDIO_STATES.playing))
+    expect(drawn()).toEqual([VISUALIZERS.skyline])
   })
 
   it('says the format and quality the track plays in, under its artists and album', async () => {

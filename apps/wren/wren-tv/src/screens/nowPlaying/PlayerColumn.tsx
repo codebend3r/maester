@@ -1,10 +1,13 @@
 import { WREN_ICONS } from '@raven/wren'
-import type { ArtistCredit } from '@raven/core'
+import { type ArtistCredit, visualizerBandHeightOf } from '@raven/core'
+import { CoverVisualizer } from '@raven/native'
 import {
   AUDIOBOOK_SPEEDS,
   KeyedView,
   type ViewOf,
   type ViewsOf,
+  isPlayingOf,
+  useAudioQueue,
   usePlayerPrefs,
 } from '@raven/ui/headless'
 import { WREN_PAGES, pageHref } from '@raven/wren-native/headless'
@@ -24,8 +27,8 @@ import type { Cover } from '@raven/wren-native'
 import { Scrubber } from '@/player/Scrubber'
 import { Transport } from '@/player/Transport'
 import type { Playing } from '@/screens/nowPlaying/usePlaying'
-import { SIZE, SPACE, TYPE } from '@/theme/tvTokens'
-import { themedStyles } from '@/theme/wrenTheme'
+import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/tvTokens'
+import { themedStyles, useWrenTheme } from '@/theme/wrenTheme'
 import { AlbumArt } from '@/ui/AlbumArt'
 import { ChoiceRow } from '@/ui/ChoiceRow'
 import { FavouriteButton } from '@/ui/FavouriteButton'
@@ -37,6 +40,9 @@ const useStyles = themedStyles(({ colors }) => ({
   column: { gap: SPACE.s4, width: SIZE.playerColumn },
   // The room the column leaves once its words and controls are drawn, which the cover fills.
   artRoom: { flex: 1, minHeight: 0 },
+  // The cover's own corners, which clip the equalizer drawn over its lower half.
+  art: { borderRadius: RADIUS.item, overflow: 'hidden' },
+  equalizer: { bottom: 0, left: 0, position: 'absolute', right: 0 },
   source: { gap: SPACE.s1 / 2 },
   overline: { ...TYPE.overline, color: colors.text3 },
   sourceName: { ...TYPE.meta, color: colors.text2 },
@@ -140,6 +146,36 @@ function Speeds() {
   )
 }
 
+type EqualizedArtProps = { cover: Cover | null; size: number }
+
+/**
+ * The cover with the equalizer over its lower half, in the visualizer Settings picks, moving
+ * while the queue's track plays and holding while it waits.
+ */
+function EqualizedArt({ cover, size }: EqualizedArtProps) {
+  const styles = useStyles()
+  const { colors } = useWrenTheme()
+  const visualizer = usePlayerPrefs((prefs) => prefs.visualizer)
+  const isPlaying = useAudioQueue(isPlayingOf)
+  return (
+    <View style={[styles.art, { height: size, width: size }]}>
+      <AlbumArt cover={cover} size={size} />
+      <View style={styles.equalizer}>
+        <CoverVisualizer
+          accent={colors.accent}
+          height={visualizerBandHeightOf(size)}
+          isPlaying={isPlaying}
+          visualizer={visualizer}
+          width={size}
+        />
+      </View>
+    </View>
+  )
+}
+
+// The id a test finds the cover's room by, to say how large the TV left it.
+export const COVER_ROOM_TEST_ID = 'now-playing-cover-room'
+
 type FittedArtProps = { cover: Cover | null }
 
 /**
@@ -153,8 +189,8 @@ function FittedArt({ cover }: FittedArtProps) {
   const measure = ({ nativeEvent }: LayoutChangeEvent) =>
     setRoom(Math.min(nativeEvent.layout.width, nativeEvent.layout.height, SIZE.playerArt))
   return (
-    <View onLayout={measure} style={styles.artRoom}>
-      {room > 0 && <AlbumArt cover={cover} size={room} />}
+    <View onLayout={measure} style={styles.artRoom} testID={COVER_ROOM_TEST_ID}>
+      {room > 0 && <EqualizedArt cover={cover} size={room} />}
     </View>
   )
 }
@@ -162,8 +198,8 @@ function FittedArt({ cover }: FittedArtProps) {
 type PlayerColumnProps = { playing: Playing; actions: SongActions }
 
 /**
- * The player, as the tablet's first column draws it: where the queue plays from, the cover large,
- * the song with its heart, Add to playlist and More beside its name, what it plays as, the
+ * The player, as the tablet's first column draws it: where the queue plays from, the cover large
+ * under its equalizer, the song with its heart, Add to playlist and More beside its name, what it plays as, the
  * scrubber over its times, then Previous, Play or Pause and Next with the queue's Shuffle and
  * Repeat, and an audiobook's speed. The cover gives way so every control is on the TV, and the
  * remote starts on Play or Pause.

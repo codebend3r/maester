@@ -70,6 +70,8 @@ const PlayerChrome = ({
     canFade: isPlaying,
     isHeld: !!introOffer?.isPrompting,
   })
+  // How tall the controls along the foot stand, measured, so the subtitles clear whatever they hold.
+  const [footHeight, setFootHeight] = useState(0)
   const { width, height } = useWindowDimensions()
   const layout = chromeLayoutOf({ width, height })
   const { skipped, skipBy } = useSkipMark({ transport })
@@ -93,6 +95,14 @@ const PlayerChrome = ({
     paddingBottom: insets.bottom + SIZES.space2,
     paddingLeft: Math.max(insets.left, SIZES.space4),
     paddingRight: Math.max(insets.right, SIZES.space4),
+  }
+  /**
+   * The subtitles stand over the controls while they show, the time and the line to drag along
+   * included, and come down to the foot of the screen once they have gone.
+   */
+  const captionSides = {
+    ...sides,
+    paddingBottom: sides.paddingBottom + (isVisible ? footHeight + SIZES.space2 : 0),
   }
   return (
     <View style={styles.root}>
@@ -170,7 +180,11 @@ const PlayerChrome = ({
               </View>
             )}
           </View>
-          <View pointerEvents="box-none" style={styles.foot}>
+          <View
+            onLayout={({ nativeEvent }) => setFootHeight(nativeEvent.layout.height)}
+            pointerEvents="box-none"
+            style={styles.foot}
+          >
             {gestures.transport !== null && (
               <TransportControls
                 audio={audio}
@@ -198,7 +212,7 @@ const PlayerChrome = ({
       )}
       {gestures.held !== null && <HoldMark side={gestures.held} sides={sides} />}
       {caption !== null && (
-        <View pointerEvents="none" style={[styles.captionSlot, sides]}>
+        <View pointerEvents="none" style={[styles.captionSlot, captionSides]}>
           <CaptionText caption={caption} look={captionStyle} />
         </View>
       )}

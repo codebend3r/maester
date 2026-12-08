@@ -1,4 +1,63 @@
+// The cover and its equalizer share one area, the equalizer over the art.
 .cover {
   display: grid;
+  grid-template-areas: 'cover';
   justify-self: center;
+
+  > * {
+    grid-area: cover;
+  }
+}
+
+// The cover's lower half, rounded as the art's foot is, and never in the way of a press or a hold.
+.equalizer {
+  align-self: end;
+  inline-size: 100%;
+  block-size: 50%;
+  overflow: hidden;
+  border-end-start-radius: var(--radius-art);
+  border-end-end-radius: var(--radius-art);
+  pointer-events: none;
+}
+
+.fade {
+  background: linear-gradient(to top, var(--color-visualizer-fade), transparent);
+}
+
+.veil {
+  background: var(--color-visualizer-veil);
+}
+
+.plate {
+  background: var(--color-visualizer-plate);
+}
+
+.accent {
+  fill: var(--color-accent);
+}
+
+.light {
+  fill: var(--color-visualizer-light);
+}
+
+.lampLow {
+  fill: var(--color-visualizer-lamp-low);
+}
+
+.lampMid {
+  fill: var(--color-visualizer-lamp-mid);
+}
+
+.lampHigh {
+  fill: var(--color-visualizer-lamp-high);
+}
+
+.skylineFoot {
+  stop-color: var(--color-visualizer-skyline-foot);
+  stop-opacity: var(--opacity-visualizer-skyline-foot);
+}
+
+.skylineTop {
+  stop-color: var(--color-visualizer-skyline-top);
+  stop-opacity: var(--opacity-visualizer-skyline-top);
 }

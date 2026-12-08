@@ -50,8 +50,6 @@ export type AppPrefsValues = ThemeChoice & {
   awayMaxHeight: MaxHeight
   // How large a TV's library grids draw their cards.
   gridSize: GridSize
-  // Whether Now Playing on a TV draws the equalizer over the cover; a select on the cover toggles it.
-  isEqualizerShown: boolean
   // How Downloads lays out the finished downloads.
   downloadsGrouping: DownloadsGrouping
 }
@@ -72,7 +70,6 @@ export const DEFAULT_APP_PREFS: AppPrefsValues = {
   isTranscodeAllowed: true,
   awayMaxHeight: MAX_HEIGHTS.fullHd,
   gridSize: GRID_SIZES.medium,
-  isEqualizerShown: true,
   downloadsGrouping: DOWNLOAD_GROUPINGS.all,
 }
 
@@ -91,9 +88,6 @@ const prefsOf = (saved: unknown): AppPrefsValues => {
       ? kept.awayMaxHeight
       : DEFAULT_APP_PREFS.awayMaxHeight,
     gridSize: isGridSize(kept.gridSize) ? kept.gridSize : DEFAULT_APP_PREFS.gridSize,
-    isEqualizerShown: isBoolean(kept.isEqualizerShown)
-      ? kept.isEqualizerShown
-      : DEFAULT_APP_PREFS.isEqualizerShown,
     downloadsGrouping: isDownloadsGrouping(kept.downloadsGrouping)
       ? kept.downloadsGrouping
       : DEFAULT_APP_PREFS.downloadsGrouping,
@@ -124,7 +118,6 @@ export const useAppPrefs = create<AppPrefs>()(
         isTranscodeAllowed,
         awayMaxHeight,
         gridSize,
-        isEqualizerShown,
         downloadsGrouping,
       }) => ({
         themeMode,
@@ -135,7 +128,6 @@ export const useAppPrefs = create<AppPrefs>()(
         isTranscodeAllowed,
         awayMaxHeight,
         gridSize,
-        isEqualizerShown,
         downloadsGrouping,
       }),
       merge: (saved, current) => ({ ...current, ...prefsOf(saved) }),

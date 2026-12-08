@@ -18,6 +18,7 @@ export { useServerUnlock } from '@/servers/serverUnlock'
 export { Icon } from '@/icons/Icon'
 export { LAUNCH_INTRO_TEST_ID, LaunchIntro, type LaunchProps } from '@/launch/LaunchIntro'
 export { DEVICE_AUDIO_PLATFORM, useNativeAudioHost } from '@/music/useNativeAudioHost'
+export { CoverVisualizer, visualizerTestIdOf } from '@/music/CoverVisualizer'
 export { useNativeSpectrum } from '@/music/useNativeSpectrum'
 export {
   VideoAudioHost,

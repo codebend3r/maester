@@ -80,6 +80,23 @@
   --color-picture-glass: rgb(10 14 13 / 72%);
   // A requested title's check over its poster: green in every theme, under --color-on-picture at 4.5:1.
   --color-picture-requested: #237a46;
+  /**
+   * The equalizer over Now Playing's cover: its light bars and caps, the three lamps of the LED
+   * columns, the skyline's body at its top and its foot, and the shade and the plate behind the
+   * shapes. On a picture, so the same in every theme.
+   */
+  --color-visualizer-light: #e6e1d6;
+  --color-visualizer-lamp-low: #8fcf9f;
+  --color-visualizer-lamp-mid: #e3b45f;
+  --color-visualizer-lamp-high: #d8414a;
+  --color-visualizer-skyline-top: #d8414a;
+  --color-visualizer-skyline-foot: #a8262f;
+  --color-visualizer-shade: #0a0e0d;
+  --color-visualizer-plate: #0f1816;
+  --color-visualizer-fade: color-mix(in srgb, var(--color-visualizer-shade) 65%, transparent);
+  --color-visualizer-veil: color-mix(in srgb, var(--color-visualizer-shade) 55%, transparent);
+  --opacity-visualizer-skyline-top: 0.85;
+  --opacity-visualizer-skyline-foot: 0.35;
   --filter-glass: blur(12px);
   // The ground washed over a backdrop behind page content.
   --color-night-wash: color-mix(in srgb, var(--color-night) 55%, transparent);

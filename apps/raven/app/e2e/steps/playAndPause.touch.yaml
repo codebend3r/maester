@@ -3,6 +3,15 @@ name: Press ${PLAY}, wait for the video it opens to play, then pause it with the
 # PLAY is what opens the player: a page's Play or Resume, a download's row, or the player's own
 # Next.
 ---
+# An iPad's player lies sideways too, and iPadOS draws an app that asks for the side an upright
+# iPad is not on in a window of that shape, where Maestro finds nothing. So an iPad is turned
+# before the player opens, and the player fills its screen; signIn.yaml says which this is.
+- runFlow:
+    when:
+      true: ${output.isPhone === false}
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+      - evalScript: ${output.isTurned = true}
 # A playing video never settles, so the press caps Maestro's wait for it.
 - tapOn:
     text: ${PLAY}
@@ -18,9 +27,9 @@ name: Press ${PLAY}, wait for the video it opens to play, then pause it with the
     notVisible: Opening the video
     timeout: 60000
 # An iPhone's player locks itself to landscape while the simulator stays upright, and Maestro aims
-# its presses by the simulator's orientation, so there the simulator is turned with the player;
-# steps/back.yaml stands it upright again once Back has left the player, and signIn.yaml before
-# every flow, for a flow that failed in the player.
+# its presses by the simulator's orientation, so there the simulator is turned with the player,
+# as an iPad was before it opened; steps/back.yaml stands either upright again once Back has left
+# the player, and signIn.yaml before every flow, for a flow that failed in the player.
 # The controls fade five seconds after a touch, and a playing video never settles, so a press on a
 # button found by its name takes some seven seconds on the simulator and lands on the hidden
 # controls' catcher, bringing them back instead of pausing; four tries of that outlast a one
@@ -29,8 +38,8 @@ name: Press ${PLAY}, wait for the video it opens to play, then pause it with the
 # back, the second on Pause. A press takes the simulator one to three seconds by itself, so only
 # half a second is left between the two, or the second would find the controls faded again.
 # Every button is in one row at the foot of the screen, Pause third from the left; the row
-# stands in its own place on an iPhone on its side and on an iPad upright. signIn.yaml says which of the
-# two this is. Play showing says the press landed. Paused, the controls stay up and the screen
+# stands in its own place on an iPhone and on an iPad, each on its side. signIn.yaml says which
+# of the two this is. Play showing says the press landed. Paused, the controls stay up and the screen
 # settles, so the presses that follow need no cap.
 - runFlow:
     when:
@@ -42,7 +51,7 @@ name: Press ${PLAY}, wait for the video it opens to play, then pause it with the
           commands:
             - setOrientation: LANDSCAPE_LEFT
             - evalScript: ${output.isTurned = true}
-      - evalScript: "${output.pauseSpot = output.isPhone ? '25%, 85%' : '22%, 87%'}"
+      - evalScript: "${output.pauseSpot = output.isPhone ? '25%, 85%' : '15%, 93%'}"
       - retry:
           maxRetries: 4
           commands:

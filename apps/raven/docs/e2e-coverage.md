@@ -37,7 +37,7 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 | Stay signed in across a relaunch | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | Open straight onto the server with no account | ✅ | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | A TV shows its sign-in code and QR code, and signs in once the code is approved (note 1) | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ | ⚠️ 18 |
-| An iPad's sign-in shows a code to scan under the form | ➖ | ➖ | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |
+| An iPad's sign-in shows a code to scan beside the form | ➖ | ➖ | ➖ | ➖ | ✅ | ➖ | ➖ | ➖ | ➖ |
 | Approve a TV's sign-in from its code, typed or carried in the QR code's link (note 1) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
 | The camera reads a TV's QR code, and the TV is approved with nothing typed | ❌ | ⚠️ 13 | ⚠️ 13 | ⚠️ 12 | ⚠️ 12 | ✅ | ➖ | ➖ | ➖ |
 | Sign up, reset a password, and wait on the pending page | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |

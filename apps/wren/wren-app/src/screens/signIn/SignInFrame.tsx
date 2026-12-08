@@ -1,9 +1,11 @@
+import type { ScanPanelProps } from '@raven/native/headless'
 import type { ComponentType, ReactNode } from 'react'
 import { KeyboardAvoidingView, ScrollView, Text, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { SIGN_IN_COPY, BRAND } from '@raven/wren'
 import { WrenLockup, WrenMark } from '@/components/WrenLockup'
+import { ScanPanel } from '@/screens/signIn/ScanPanel'
 import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
 import { SIGN_IN_SIZES, SPACE, TYPE, FORM_FACTORS, type FormFactor } from '@/theme/wrenTokens'
 import { StatusChip } from '@/ui/StatusChip'
@@ -11,7 +13,12 @@ import { StatusChip } from '@/ui/StatusChip'
 // The server sign-in names: its configured name, and whether the last try could not reach it.
 type SignInServer = { name: string; isDown: boolean }
 
-type SignInFrameProps = { server: SignInServer; children: ReactNode }
+type SignInFrameProps = {
+  server: SignInServer
+  // The code a tablet shows a phone to sign in with nothing typed; null where none was started.
+  scan: ScanPanelProps | null
+  children: ReactNode
+}
 
 const usePhoneStyles = themedStyles(({ colors }: WrenTheme) => ({
   ground: { flex: 1, backgroundColor: colors.bg },
@@ -88,10 +95,11 @@ const useTabletStyles = themedStyles(({ colors }: WrenTheme) => ({
 }))
 
 /**
- * T01: the brand's Night half, with the lockup, the large mark and the tagline, beside the
- * themed form, which grows no wider than 400.
+ * T01: the themed form on the left, which grows no wider than 400, beside the brand's Night
+ * half on the right, with the lockup, the tagline and between them the code a phone scans to
+ * sign this tablet in. Where the server offers no code the large mark stands there instead.
  */
-function TabletFrame({ server, children }: SignInFrameProps) {
+function TabletFrame({ server, scan, children }: SignInFrameProps) {
   const styles = useTabletStyles()
   const safe = useSafeAreaInsets()
   const { width } = useWindowDimensions()
@@ -100,22 +108,15 @@ function TabletFrame({ server, children }: SignInFrameProps) {
   const brandEdges = {
     paddingTop: safe.top + SIGN_IN_SIZES.inset,
     paddingBottom: safe.bottom + SIGN_IN_SIZES.inset,
-    paddingLeft: safe.left + SIGN_IN_SIZES.inset,
+    paddingRight: safe.right + SIGN_IN_SIZES.inset,
   }
   const sideEdges = {
     paddingTop: safe.top + SPACE.s10,
     paddingBottom: safe.bottom + SPACE.s10,
-    paddingRight: safe.right + SPACE.s10,
+    paddingLeft: safe.left + SPACE.s10,
   }
   return (
     <View style={styles.split}>
-      <View style={[styles.brand, brandEdges]}>
-        <WrenLockup ink={BRAND.bark} size={SIGN_IN_SIZES.lockup} />
-        <View style={styles.hero}>
-          <WrenMark ink={BRAND.bark} size={heroSize} />
-        </View>
-        <Text style={styles.tagline}>{SIGN_IN_COPY.tagline}</Text>
-      </View>
       <KeyboardAvoidingView behavior="padding" style={styles.side}>
         <ScrollView
           contentContainerStyle={[styles.sideContent, sideEdges]}
@@ -135,6 +136,21 @@ function TabletFrame({ server, children }: SignInFrameProps) {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <View style={[styles.brand, brandEdges]}>
+        <WrenLockup ink={BRAND.bark} size={SIGN_IN_SIZES.lockup} />
+        <View style={styles.hero}>
+          {scan === null ? (
+            <WrenMark ink={BRAND.bark} size={heroSize} />
+          ) : (
+            <ScanPanel
+              link={scan.link}
+              onRenew={scan.onRenew}
+              size={Math.min(SIGN_IN_SIZES.qr, heroSize)}
+            />
+          )}
+        </View>
+        <Text style={styles.tagline}>{SIGN_IN_COPY.tagline}</Text>
+      </View>
     </View>
   )
 }

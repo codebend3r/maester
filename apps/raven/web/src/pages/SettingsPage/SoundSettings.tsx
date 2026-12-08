@@ -1,4 +1,12 @@
-import { CROSSFADE_SECONDS, EQ_BANDS, EQ_GAIN_DB, EQ_PRESETS, LEVELLING_MODES } from '@raven/core'
+import {
+  CROSSFADE_SECONDS,
+  EQ_BANDS,
+  EQ_GAIN_DB,
+  EQ_PRESETS,
+  LEVELLING_MODES,
+  VISUALIZER_COPY,
+  VISUALIZER_ORDER,
+} from '@raven/core'
 import { MUSIC_QUALITIES, usePlayerPrefs } from '@raven/ui/headless'
 import { type ComponentType, useId } from 'react'
 import { type AudioConnection, useAudioConnection } from '@/desktop/audioConnection'
@@ -137,12 +145,31 @@ const Equalizer = () => {
   )
 }
 
+// How the equalizer over Now Playing's cover is drawn: one of five, always shown.
+const CoverEqualizer = () => {
+  const visualizer = usePlayerPrefs((prefs) => prefs.visualizer)
+  const setVisualizer = usePlayerPrefs((prefs) => prefs.setVisualizer)
+  return (
+    <Setting
+      icon="gauge"
+      label={VISUALIZER_COPY.setting}
+      values={VISUALIZER_ORDER}
+      choices={SOUND_CHOICES_COPY.visualizers}
+      value={visualizer}
+      onChange={setVisualizer}
+    >
+      <p className={styles.hint}>{VISUALIZER_COPY.hint}</p>
+    </Setting>
+  )
+}
+
 type SoundSettingsProps = { isDesktop: boolean }
 
 /**
  * How music sounds here, kept by this browser or Raven for itself: whether
  * it plays from the file or a transcode, how its loudness is levelled, how
- * long one track fades into the next, and the equalizer.
+ * long one track fades into the next, the equalizer, and how the equalizer
+ * over Now Playing's cover is drawn.
  */
 export const SoundSettings = ({ isDesktop }: SoundSettingsProps) => {
   const musicQuality = usePlayerPrefs((prefs) => prefs.musicQuality)
@@ -174,6 +201,7 @@ export const SoundSettings = ({ isDesktop }: SoundSettingsProps) => {
       />
       <Crossfade />
       <Equalizer />
+      <CoverEqualizer />
     </section>
   )
 }

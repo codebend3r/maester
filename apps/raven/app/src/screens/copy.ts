@@ -188,6 +188,8 @@ export const SETTINGS_COPY = {
   },
   ...playbackPrefsCopy({ press: 'press' }),
   upNext: 'Up next',
+  // The section that picks how Now Playing's cover draws its equalizer.
+  nowPlaying: 'Now Playing',
   advanced: {
     heading: 'Advanced',
     help: 'For this device only.',

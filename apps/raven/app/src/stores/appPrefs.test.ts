@@ -39,7 +39,6 @@ const prefsOf = () => {
     isTranscodeAllowed,
     awayMaxHeight,
     gridSize,
-    isEqualizerShown,
     downloadsGrouping,
   } = useAppPrefs.getState()
   return {
@@ -51,7 +50,6 @@ const prefsOf = () => {
     isTranscodeAllowed,
     awayMaxHeight,
     gridSize,
-    isEqualizerShown,
     downloadsGrouping,
   }
 }
@@ -66,7 +64,6 @@ describe('useAppPrefs', () => {
       isTranscodeAllowed: true,
       awayMaxHeight: MAX_HEIGHTS.fullHd,
       gridSize: GRID_SIZES.medium,
-      isEqualizerShown: true,
       downloadsGrouping: DOWNLOAD_GROUPINGS.all,
     })
   })
@@ -79,7 +76,7 @@ describe('useAppPrefs', () => {
     change({ themeMode: THEME_MODES.system, lightTheme: BANANA, darkTheme: BANANA })
     change({ isTranscodeAllowed: false, awayMaxHeight: MAX_HEIGHTS.hd })
     change({ shouldPreferDirectPlay: false })
-    change({ gridSize: GRID_SIZES.large, isEqualizerShown: false })
+    change({ gridSize: GRID_SIZES.large })
     change({ downloadsGrouping: DOWNLOAD_GROUPINGS.byLibrary })
 
     // What the next launch reads is what this one wrote, before anything there changes it.
@@ -95,7 +92,6 @@ describe('useAppPrefs', () => {
       isTranscodeAllowed: false,
       awayMaxHeight: MAX_HEIGHTS.hd,
       gridSize: GRID_SIZES.large,
-      isEqualizerShown: false,
       downloadsGrouping: DOWNLOAD_GROUPINGS.byLibrary,
     })
   })
@@ -111,7 +107,6 @@ describe('useAppPrefs', () => {
         isTranscodeAllowed: false,
         awayMaxHeight: 480,
         gridSize: 'huge',
-        isEqualizerShown: 'yes',
         downloadsGrouping: 'byShelf',
       },
       version: 0,

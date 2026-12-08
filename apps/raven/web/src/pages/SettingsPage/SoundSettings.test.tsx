@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'bun:test'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { EQ_PRESET_NAMES, EQ_PRESETS, LEVELLING_MODES } from '@raven/core'
+import {
+  DEFAULT_VISUALIZER,
+  EQ_PRESET_NAMES,
+  EQ_PRESETS,
+  LEVELLING_MODES,
+  VISUALIZERS,
+  VISUALIZER_COPY,
+  VISUALIZER_ORDER,
+} from '@raven/core'
 import { MUSIC_QUALITIES, usePlayerPrefs } from '@raven/ui/headless'
 import type { AudioConnection, NativeAudio } from '@/desktop/audioConnection'
 import { CONNECTION_STATUSES } from '@/desktop/portConnection'
@@ -82,6 +90,27 @@ describe('music on SettingsPage', () => {
     expect(prefs().equalizer).toEqual({ preset: EQ_PRESET_NAMES.flat, gains: EQ_PRESETS.flat })
     await userEvent.click(screen.getByRole('radio', { name: /^Custom/ }))
     expect(prefs().equalizer).toEqual({ preset: null, gains: EQ_PRESETS.flat })
+  })
+
+  it("picks how the equalizer over Now Playing's cover is drawn, rounded bars at first", async () => {
+    renderWithProviders({ ui: <SettingsPage />, route: '/?tab=audio' })
+    const hint = within(music()).getByText(VISUALIZER_COPY.hint)
+    const group = hint.closest('fieldset')
+    if (group === null) throw new Error('The hint stands outside its setting')
+    expect(group).toHaveAccessibleName(VISUALIZER_COPY.setting)
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map(
+          (radio) => radio.parentElement?.firstElementChild?.nextElementSibling?.textContent ?? '',
+        ),
+    ).toEqual(VISUALIZER_ORDER.map((visualizer) => VISUALIZER_COPY.labels[visualizer]))
+    expect(prefs().visualizer).toBe(DEFAULT_VISUALIZER)
+    expect(within(group).getByRole('radio', { name: /^Rounded bars/ })).toBeChecked()
+    await userEvent.click(within(group).getByRole('radio', { name: /^Skyline/ }))
+    expect(prefs().visualizer).toBe(VISUALIZERS.skyline)
+    expect(within(group).getByRole('radio', { name: /^Skyline/ })).toBeChecked()
+    act(() => prefs().setVisualizer(DEFAULT_VISUALIZER))
   })
 
   it("says Raven's own player does not crossfade yet while its music engine plays", () => {

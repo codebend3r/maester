@@ -15,8 +15,8 @@ name: Press Back, and press it again if a system banner took the press
           visible: Back
           timeout: 10000
       - tapOn: Back
-# A flow that turned the iPhone simulator on its side with the player (playAndPause.touch.yaml)
-# has left the player by this Back, so the simulator stands upright again with the page.
+# A flow that turned the simulator on its side with the player (playAndPause.touch.yaml) has
+# left the player by this Back, so the simulator stands upright again with the page.
 - runFlow:
     when:
       true: ${output.isTurned === true}

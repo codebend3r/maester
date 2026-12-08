@@ -22,6 +22,20 @@
   --color-picture-ink: #efebe3;
   --color-picture-veil: rgb(4 8 7 / 66%);
 
+  /**
+   * Now Playing's equalizer over the cover, fixed in every theme since it sits on a picture:
+   * @raven/core's VISUALIZER_INKS, and its shades at VISUALIZER_OPACITIES' strengths.
+   */
+  --color-visualizer-light: #e6e1d6;
+  --color-visualizer-lamp-low: #8fcf9f;
+  --color-visualizer-lamp-mid: #e3b45f;
+  --color-visualizer-lamp-high: #d8414a;
+  --color-visualizer-skyline-top: #d8414a;
+  --color-visualizer-skyline-foot: #a8262f;
+  --color-visualizer-fade: rgb(10 14 13 / 65%);
+  --color-visualizer-veil: rgb(10 14 13 / 55%);
+  --color-visualizer-plate: #0f1816;
+
   // The handoff's art colours, fixed in every theme: Search's Browse tiles wear them in pairs.
   --color-art-ink: #1e1f22;
   --color-art-ochre: #d9a43f;
@@ -383,6 +397,9 @@
   --opacity-sung: 0.55;
   // The faintest a list's stand-ins breathe to while it is read.
   --opacity-breathe: 0.5;
+  // The equalizer's skyline at its top and at its foot.
+  --opacity-visualizer-skyline-top: 0.85;
+  --opacity-visualizer-skyline-foot: 0.35;
 
   // A sheet's or Now Playing's rise.
   --duration-sheet: 320ms;

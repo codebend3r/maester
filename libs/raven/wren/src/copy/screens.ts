@@ -28,6 +28,10 @@ export const SIGN_IN_COPY = {
   continue: 'Continue',
   // What the phone approving the TV's code to scan is told is asking.
   tvName: 'Wren on your TV',
+  // The same for a tablet showing its own code.
+  tabletName: 'Wren on your tablet',
+  // What a tablet's code to scan asks of the listener; a TV's words are the shared scan copy's.
+  tabletScanNote: "Point your phone's camera at the code, then approve this tablet. No typing.",
 } as const
 
 type DeviceAskProps = { device: string; email: string }

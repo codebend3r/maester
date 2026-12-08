@@ -6,6 +6,7 @@ import {
   StyleSheet,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native'
 import { autofillFor, keyboardFor } from '@raven/native/headless'
 
@@ -27,15 +28,26 @@ import { useTheme } from '@/theme/useTheme'
 // How wide the mark stands over a form.
 const LOGO_WIDTH = SIZES.space6
 
-// One column: the form, then its `aside` under it, as an iPad's code to scan.
+/**
+ * One column for the form. An iPad's code to scan, its `aside`, stands to the form's right
+ * while the screen lies sideways, as sign-in holds an iPad, and under the form in a window
+ * taller than it is wide.
+ */
 const Form = ({ title, children, aside }: FormProps) => {
   const formStyles = useTouchFormStyles()
+  const { width, height } = useWindowDimensions()
+  const isBeside = !!aside && width > height
   return (
     <KeyboardAvoidingView behavior="padding" style={formStyles.ground}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <FormMasthead formStyles={formStyles} logoWidth={LOGO_WIDTH} title={title} />
-        {children}
-        {!!aside && <View style={styles.aside}>{aside}</View>}
+      <ScrollView
+        contentContainerStyle={[styles.columns, isBeside && styles.besideColumns]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={[styles.content, isBeside && styles.besideContent]}>
+          <FormMasthead formStyles={formStyles} logoWidth={LOGO_WIDTH} title={title} />
+          {children}
+        </View>
+        {!!aside && <View style={[styles.aside, isBeside && styles.besideAside]}>{aside}</View>}
       </ScrollView>
     </KeyboardAvoidingView>
   )
@@ -121,7 +133,7 @@ export const touchForm: FormKit = {
 }
 
 const styles = StyleSheet.create({
-  content: {
+  columns: {
     flexGrow: 1,
     justifyContent: 'center',
     gap: SIZES.space3,
@@ -130,6 +142,16 @@ const styles = StyleSheet.create({
     maxWidth: SIZES.measure,
     alignSelf: 'center',
   },
+  // The form on the left and the code on the right, centred together across the screen.
+  besideColumns: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.space8,
+    maxWidth: SIZES.measure * 2,
+  },
+  content: { gap: SIZES.space3 },
+  besideContent: { flex: 1 },
   field: { gap: SIZES.space1 },
   aside: { alignItems: 'center', paddingTop: SIZES.space3 },
+  besideAside: { flexShrink: 0, paddingTop: 0 },
 })

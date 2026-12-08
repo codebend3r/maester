@@ -60,6 +60,19 @@ const NOW_PLAYING_OPTIONS = {
   still: { presentation: 'fullScreenModal', animation: 'none' },
 } as const
 
+// What sign-in's screen asks of the navigator.
+type SignInOptions = { orientation?: 'landscape' }
+
+/**
+ * Sign-in lies sideways on a tablet, its form beside the code a phone scans; a phone keeps to
+ * however it is held. iPadOS keeps the lock because the app asks for the whole screen
+ * (`requireFullScreen` in `app.config.ts`).
+ */
+const SIGN_IN_OPTIONS = {
+  [FORM_FACTORS.phone]: {},
+  [FORM_FACTORS.tablet]: { orientation: 'landscape' },
+} as const satisfies Record<FormFactor, SignInOptions>
+
 const useTokenRenewal = tokenRenewalFor({ session: useWrenAccount })
 
 const loadStores = async (): Promise<void> => {
@@ -94,6 +107,7 @@ export function WrenRoot() {
   const isLoaded = useStoresLoaded({ load: loadStores })
   const session = useWren()
   const isSignedIn = useWrenAccount((state) => state.session !== null)
+  const formFactor = useFormFactor()
   const nowPlayingOptions = useReducedMotion()
     ? NOW_PLAYING_OPTIONS.still
     : NOW_PLAYING_OPTIONS.moving
@@ -133,7 +147,7 @@ export function WrenRoot() {
                 <Stack.Screen name={WREN_SCREENS.nowPlaying} options={nowPlayingOptions} />
                 <Stack.Screen name={LINK_ROUTE.screen} />
               </Stack.Protected>
-              <Stack.Screen name={WREN_SCREENS.signIn} />
+              <Stack.Screen name={WREN_SCREENS.signIn} options={SIGN_IN_OPTIONS[formFactor]} />
             </Stack>
           </WrenShell>
           {/* Over every screen and the chrome, while the signed-in account is suspended. */}

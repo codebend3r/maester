@@ -215,6 +215,9 @@ export const DESIGN_COPY = {
     equalizer: 'Equalizer',
     equalizerNote:
       'Small in a track row, medium beside a song title, large where there is room. Each bar follows a band of what plays, low to high, and holds still while nothing does.',
+    coverVisualizer: 'CoverVisualizer',
+    coverVisualizerNote:
+      "The equalizer over the lower half of Now Playing's cover, in each of the five styles Settings offers, on the shade it stands on.",
     playbackNote: 'PlaybackNote',
     playbackNoteNote: 'Only for a video this browser cannot play.',
     mediaCard: 'MediaCard',

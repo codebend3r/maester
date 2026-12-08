@@ -70,6 +70,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       buildNumber: String(buildNumber),
       ...(appleTeamId === '' ? {} : { appleTeamId }),
       supportsTablet: true,
+      // iPadOS keeps a screen's orientation lock only for an app that takes the whole screen: sign-in lies sideways on an iPad.
+      requireFullScreen: true,
       infoPlist: {
         NSLocalNetworkUsageDescription: LOCAL_NETWORK_USE,
         // Wren's only encryption is the system's HTTPS, which is exempt, so TestFlight never asks.

@@ -168,7 +168,7 @@ describe('SignIn', () => {
       globalThis.fetch = offline
     })
 
-    it('shows an iPad the code to scan under the form, naming the iPad', async () => {
+    it('shows an iPad the code to scan beside the form, naming the iPad', async () => {
       mockNavKind.mockReturnValue(NAV_KINDS.drawer)
       await render(<SignIn />)
       expect(await screen.findByText(DEVICE_SCAN_COPY.title)).toBeTruthy()

@@ -1,6 +1,14 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { DATE_FORMATS, DATE_FORMAT_LABELS } from '@raven/core'
+import {
+  DATE_FORMATS,
+  DATE_FORMAT_LABELS,
+  DEFAULT_VISUALIZER,
+  VISUALIZERS,
+  VISUALIZER_COPY,
+  VISUALIZER_ORDER,
+} from '@raven/core'
 import { RAVEN_SERVER } from '@raven/native/headless'
+import { usePlayerPrefs } from '@raven/ui/headless'
 import {
   COLOR_SCHEMES,
   type ColorScheme,
@@ -56,6 +64,7 @@ describe('Settings', () => {
     queryClient.clear()
     useWrenAccount.setState({ session: LISTENER })
     useWrenPrefs.setState(DEFAULT_SHARED_PREFS)
+    usePlayerPrefs.getState().setVisualizer(DEFAULT_VISUALIZER)
     mockApi.listLibraries.mockResolvedValue([MUSIC])
   })
 
@@ -213,6 +222,31 @@ describe('Settings', () => {
       lightTheme: WREN_THEMES.banana,
       darkTheme: WREN_THEMES.ember,
     })
+  })
+
+  it("picks Now Playing's equalizer from a sheet of the five, the one in use picked", async () => {
+    await openSettings()
+    expect(screen.getByText(VISUALIZER_COPY.hint)).toBeTruthy()
+    await fireEvent.press(
+      screen.getByRole('button', { name: new RegExp(`^${VISUALIZER_COPY.setting},`) }),
+    )
+    await screen.findByRole('radio', { name: VISUALIZER_COPY.labels[VISUALIZERS.peakHold] })
+    expect(
+      VISUALIZER_ORDER.filter((visualizer) => isPicked(VISUALIZER_COPY.labels[visualizer])),
+    ).toEqual([DEFAULT_VISUALIZER])
+
+    await fireEvent.press(
+      screen.getByRole('radio', { name: VISUALIZER_COPY.labels[VISUALIZERS.peakHold] }),
+    )
+    expect(usePlayerPrefs.getState().visualizer).toBe(VISUALIZERS.peakHold)
+    expect(
+      screen.getByRole('button', {
+        name: KIT_COPY.labelled({
+          label: VISUALIZER_COPY.setting,
+          value: VISUALIZER_COPY.labels[VISUALIZERS.peakHold],
+        }),
+      }),
+    ).toBeTruthy()
   })
 
   it("shows the fonts' licences", async () => {

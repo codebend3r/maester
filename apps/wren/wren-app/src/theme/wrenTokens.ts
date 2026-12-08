@@ -268,6 +268,10 @@ export const SIGN_IN_SIZES = {
   formWidth: 400,
   // How wide the tablet's tagline runs.
   taglineWidth: 420,
+  // The side of the code a tablet shows a phone, at most.
+  qr: 280,
+  // How far apart the code's letters stand.
+  codeTracking: 4,
   // The tablet's Night panel's inset, and how far below the status bar the phone's mark sits.
   inset: 56,
 } as const

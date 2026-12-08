@@ -1,8 +1,16 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { APP_CLIENT_CALLS, HTTP_METHODS, TRACK_STREAM_KINDS } from '@raven/core'
+import {
+  APP_CLIENT_CALLS,
+  HTTP_METHODS,
+  TRACK_STREAM_KINDS,
+  VISUALIZERS,
+  VISUALIZER_ORDER,
+  type Visualizer,
+} from '@raven/core'
 import type * as Native from '@raven/native'
+import { visualizerTestIdOf } from '@raven/native'
 import { type HeardRequest, pathWithId } from '@raven/native/testing'
-import { playingTrackOf, useAudioQueue } from '@raven/ui/headless'
+import { playingTrackOf, useAudioQueue, usePlayerPrefs } from '@raven/ui/headless'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 
 import { NowPlaying } from '@/screens/NowPlaying'
@@ -141,6 +149,30 @@ describe('Now Playing on a TV', () => {
     expect(screen.queryByRole('button', { name: 'Next chapter' })).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: 'Opening, 0:00' }))
     expect(useAudioQueue.getState().position).toBe(0)
+    await untilIdle(client)
+  })
+
+  it('always draws the equalizer over the cover, and a select on the cover draws the next of the five', async () => {
+    usePlayerPrefs.getState().setVisualizer(VISUALIZERS.rounded)
+    useAudioQueue.getState().playTracks({ tracks: [AIRBAG] })
+    const client = createScreenClient()
+    await renderScreen({ ui: <NowPlaying />, client })
+    await untilSettled(client)
+    const [, ...rest] = VISUALIZER_ORDER
+    // The drawing is hidden from a screen reader, which the cover under it speaks for.
+    const drawingOf = (visualizer: Visualizer) =>
+      screen.queryByTestId(visualizerTestIdOf(visualizer), { includeHiddenElements: true })
+    expect(drawingOf(VISUALIZERS.rounded)).not.toBeNull()
+    const drawn = await rest.reduce<Promise<string[]>>(async (earlier, visualizer) => {
+      const seen = await earlier
+      await fireEvent.press(screen.getByRole('button', { name: /equalizer/ }))
+      return drawingOf(visualizer) === null ? seen : [...seen, visualizer]
+    }, Promise.resolve([]))
+    expect(drawn).toEqual(rest)
+    // The fifth comes round to the first, and there is no press that hides it.
+    await fireEvent.press(screen.getByRole('button', { name: /equalizer/ }))
+    expect(usePlayerPrefs.getState().visualizer).toBe(VISUALIZERS.rounded)
+    expect(drawingOf(VISUALIZERS.rounded)).not.toBeNull()
     await untilIdle(client)
   })
 

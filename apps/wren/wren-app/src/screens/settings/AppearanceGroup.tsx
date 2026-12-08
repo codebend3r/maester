@@ -9,6 +9,7 @@ import {
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 
+import { EqualizerPicker } from '@/screens/settings/EqualizerPicker'
 import { ThemePicker } from '@/screens/settings/ThemePicker'
 import { ThemeSlots } from '@/screens/settings/ThemeSlots'
 import { useThemeChoice, useWrenPrefs } from '@/stores/wrenPrefs'
@@ -31,7 +32,8 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 /**
  * The theme Wren wears: one for each of the device's schemes, switched as the device goes light
  * or dark, or one whatever the device says. The picker sets the slot picked above it in the
- * first mode, which starts on the slot showing, and the one theme in the second.
+ * first mode, which starts on the slot showing, and the one theme in the second. Under the
+ * themes, the equalizer Now Playing draws over its cover.
  */
 export function AppearanceGroup() {
   const styles = useStyles()
@@ -59,6 +61,7 @@ export function AppearanceGroup() {
           selected={themeFor({ choice, tone: slot })}
         />
       </View>
+      <EqualizerPicker />
     </GroupedList>
   )
 }
