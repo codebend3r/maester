@@ -2,7 +2,7 @@ You are working in the maester repo, on the branch that is currently checked out
 
 Implement the Wren redesign from the handoff package at `<PATH_TO>/wren-redesign-handoff`. Read `README.md` first, then `specs/screens.md` and `specs/components.md`. Look at the PNGs in `reference/` for every screen you touch; the HTML files in `reference/html/` hold the exact markup, sizes and colours if a PNG is ambiguous.
 
-1. Add the package to the repo at `apps/wren/design/redesign/` (or the Wren app's existing docs/design folder if it has one). Commit it on its own: `docs(wren): add redesign handoff`.
+1. Add the package to the repo at `apps/wren/wren-app/design/redesign/`. Commit it on its own: `docs(wren): add redesign handoff`.
 2. Explore the Wren app. Report which targets it ships to (Expo/React Native phone and tablet, web, Tauri), how it handles theming, navigation and fonts today, and list every existing screen mapped to the screen IDs in `specs/screens.md`. Stop and show me this report before changing UI code.
 3. Theme foundation:
    - Add `tokens/theme.ts` (or translate `tokens.json` into whatever the app uses) as the single source for colour, type, radius, spacing and sizes. No hard-coded hex values in components.

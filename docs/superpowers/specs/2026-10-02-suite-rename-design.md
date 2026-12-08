@@ -1,7 +1,7 @@
 # The suite rename: raven and luwin
 
-Date: 2026-10-02. Status: names decided in conversation; the rest is open to
-review in the PRs.
+Date: 2026-10-02. Status: built. Names decided in conversation; the rest decided in
+the PRs.
 
 ## Goal
 

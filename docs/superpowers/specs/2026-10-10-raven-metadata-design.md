@@ -1,7 +1,7 @@
 # raven's metadata: posters, cast, ratings and reviews for movies and TV
 
-Date: 2026-10-10. Status: decided autonomously from the request and a study
-of how Plex does it; open to review in the PR. Builds on the player work in
+Date: 2026-10-10. Status: built. Decided autonomously from the request and a study
+of how Plex does it. Builds on the player work in
 #96, which records each library's type (`kind`) and says later work would
 use it. This is that work.
 

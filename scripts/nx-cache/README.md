@@ -13,15 +13,15 @@ runners at `https://nx.maester.tv:8445`.
 
 ## How CI uses it
 
-Every workflow's `env` carries `NX_CACHE_URL` (the repository variable) and `NX_CACHE_TOKEN` (the
-repository secret). Nx reads neither: the `nx-remote-cache` action, the step right after each
+Every workflow that runs Nx carries `NX_CACHE_URL` (the repository variable) and
+`NX_CACHE_TOKEN` (the repository secret) in its `env`. Nx reads neither: the `nx-remote-cache` action, the step right after each
 checkout in a job that runs Nx, asks the cache for an entry with a five second limit, and only
 when it answers does it set `NX_SELF_HOSTED_REMOTE_CACHE_SERVER` and
 `NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN` for the rest of the job. That matters because Nx
 fails a run outright when its remote cache is unreachable; with the check, a down NAS, router or
 ISP makes CI slower, not red. The job's log then carries a warning naming the answer it got.
 
-Local runs never use it: a Mac caches in `.nx/cache`, as before.
+Local runs never use it: a Mac caches in `.nx/cache`.
 
 ## The job passes
 
@@ -35,7 +35,7 @@ key finds the entry (`.github/actions/job-passes`) and does none of the job's wo
 
 - `e2e-tests.yml`, in its 🔎 Select job: an end to end job that already passed skips every
   step and ends green in seconds.
-- `pull-request-checks.yml`, in its 🔑 keys job: a native job that already built downloads the
+- `pull-request-checks.yml`, in its 🔑 Find the builds already made job (`keys`): a native job that already built downloads the
   earlier run's artifacts and uploads them under the new commit's name, so main's flows find
   them as they find any build, and builds nothing. A run started again finds its own entry,
   which the downloads skip, and builds in full: starting every job again drops the artifacts

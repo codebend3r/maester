@@ -14,6 +14,7 @@
     "deploy:android-tv": "./scripts/deploy_android_tv.sh",
     "deploy:tvos": "./scripts/deploy_tvos.sh",
     "testflight:tvos": "APP_DIR=$PWD APP_NAME=Wren ../../raven/app/scripts/testflight.sh tvos",
+    "play:android-tv": "APP_DIR=$PWD BUNDLE_PREFIX=wren ../../raven/app/scripts/play_bundle.sh android-tv",
     "dev:android-tv": "APP_VARIANT=development expo run:android",
     "dev:tvos": "APP_VARIANT=development NODE_PATH=$PWD/node_modules DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} expo run:ios --device wren-tv",
     "e2e:android-tv": "bun run --sequential e2e:reverse e2e:android-tv:flows",
@@ -140,6 +141,7 @@
       "dev:android-tv",
       "deploy:tvos",
       "testflight:tvos",
+      "play:android-tv",
       "deploy:android-tv"
     ],
     "namedInputs": {
@@ -283,6 +285,12 @@
         "cache": false
       },
       "testflight:tvos": {
+        "dependsOn": [
+          "^build"
+        ],
+        "cache": false
+      },
+      "play:android-tv": {
         "dependsOn": [
           "^build"
         ],

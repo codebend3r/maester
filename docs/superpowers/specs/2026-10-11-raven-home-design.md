@@ -1,5 +1,7 @@
 # raven: a home page, poster favourites, cards that show their sort, and a settings reset
 
+Date: 2026-10-11. Status: built.
+
 ## What was asked
 
 - A new side menu entry, **Home**, with a house icon, that becomes the default page.

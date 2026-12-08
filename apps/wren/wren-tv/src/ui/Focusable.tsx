@@ -106,6 +106,10 @@ export function Focusable({
     opening.onReached()
     onFocus?.()
   }
+  const left = () => {
+    opening.onLeft()
+    onBlur?.()
+  }
   return (
     <Pressable
       ref={control}
@@ -115,7 +119,7 @@ export function Focusable({
       accessibilityState={stateOf({ role, isSelected, isDisabled })}
       disabled={isDisabled}
       hasTVPreferredFocus={hasPreferredFocus}
-      onBlur={onBlur}
+      onBlur={left}
       onFocus={reached}
       onLayout={opening.onDrawn}
       onLongPress={onLongPress}

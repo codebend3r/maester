@@ -47,13 +47,13 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 
 The shell's own `JAVA_HOME` is Homebrew's newest Java, which Gradle refuses, so the Android builds (`apps/raven/app/scripts/assemble_android.sh`) run Gradle on Android Studio's JDK whatever the shell names. `xcode-select` may point at the Command Line Tools, where `devicectl` and Forge's `actool` do not exist (`tool 'actool' requires Xcode`); `DEVELOPER_DIR` settles it for the shell without changing the system setting.
 
-Stop at the first failure and report it, unless the user said to keep going; then note it and run the next device. A device that is off or out of reach is not a failure of the others: say which one and go on.
+Never stop until every app is built and on every device. A failed step is fixed and run again, then the steps after it run; the skill ends only when every deploy has printed its closing line and the Mac package is built. Never end the turn with a deploy left, and never stop to report a failure or offer a rerun. A device that is off or out of reach is not a failure of the others: say which one and go on.
 
 ## What each deploy does and needs
 
 - **Wren on the Google TV Streamer** and **Apple TV**: the `deploy-wren-tv` skill, the same scripts run for Wren on TV's folder and id; they print `Wren is on the Android TV` and `Wren is on the Apple TV`.
 - **Google TV Streamer** and **Apple TV**: the `deploy-tv-apps` skill holds the details (discovery, the adb relay, pairing, a sleeping Apple TV). They print `raven is on the Android TV` and `raven is on the Apple TV`.
-- **raven on the iPads and the iPhone** (`apps/raven/app/scripts/deploy_ios.sh`): reads the team off the keychain, regenerates `ios/` with it, builds one signed Release for `generic/platform=iOS` into `build/ios-device`, then installs and launches it on every paired physical iPhone and iPad `xcrun devicectl list devices` shows. A device out of reach for two minutes (`IOS_WAIT_SECONDS`) is skipped and named at the end; a locked one takes the install and opens once unlocked. `IOS_DEVICES="Morty Jr,Naruto Smith"` limits it. It ends with which devices have raven open, which have it installed and which were skipped.
+- **raven on the iPads and the iPhone** (`apps/raven/app/scripts/deploy_ios.sh`): reads the team off the keychain, regenerates `ios/` with it, builds one signed Release for `generic/platform=iOS` into `build/ios-device`, then installs and launches it on every paired physical iPhone and iPad `xcrun devicectl list devices` shows. A device out of reach for two minutes (`IOS_WAIT_SECONDS`) is skipped and named at the end; a locked one is either refused the install (skipped, named locked) or takes it unopened; unlock it and run the deploy again. `IOS_DEVICES="Morty Jr,Naruto Smith"` limits it. It ends with which devices have raven open, which have it installed and which were skipped.
 - **Wren on the iPads and the iPhone** (`apps/wren/wren-app/scripts/deploy_ios.sh`): the same script, run for Wren's folder, Xcode project and bundle (`tv.maester.wren`), so it takes the same variables and ends with the same three lists, naming Wren. It launches last, so Wren is the app left in front on each device.
 
 Every device app builds the development variant (`APP_VARIANT=development`, plain http to a LAN server allowed); `APP_VARIANT=production bun run deploy:devices` builds the strict release. Never set `EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN` for a device: that is the fixture build, which looks for a server on the device itself.
@@ -97,7 +97,7 @@ Never put a key, a password or a `.p8` in the repo, a log line or a commit.
 `desktop:make` runs `stage:mpv`, which copies libmpv and the addon from `libs/raven/mpv/resources/darwin-arm64`. Get them first:
 
 1. If `libs/raven/mpv/resources/darwin-arm64/raven_mpv.node` exists, use it.
-2. Otherwise `bun run ci:desktop:e2e` downloads CI's native handoff from a recent `e2e-tests.yml` run whose addon sources match this checkout and unpacks it in place (it needs `gh auth login`), then runs the desktop e2e.
+2. Otherwise `bun run ci:desktop:e2e` downloads CI's native handoff from a recent `e2e-tests.yml` or `pull-request-checks.yml` run whose addon sources match this checkout and unpacks it in place (it needs `gh auth login`), then runs the desktop e2e.
 3. If no run has a matching handoff, build them from source as the `raven-desktop-native` action does: `brew install cmake ninja meson pkgconf`, `xcodebuild -downloadComponent MetalToolchain` when `xcrun metal --version` fails, then `bunx nx run @raven/mpv:fetch:libmpv` and `bunx nx run @raven/mpv:build:native`. The `get-started` skill covers this toolchain.
 
 Then `bun run mpv:native` audits them and runs the headless libmpv tests, as CI does.

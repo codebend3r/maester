@@ -1,5 +1,7 @@
 # raven desktop: a player-first Electron app on shared React UI and embedded mpv
 
+Date: 2026-10-12. Status: built.
+
 > **Decision, 2026-10-28: raven player runs on Windows x64.** This supersedes D6 and phase 3's Windows half for the player; Linux is still unspecified. The Windows spike passed on `windows-2025` and the port is merged as a stack of PRs (#306 to #314, with the CI and release PR on top).
 >
 > - **A child HWND surface.** mpv draws into a child window of the `BrowserWindow`'s HWND (`surface_win.cpp`), under a transparent frameless window whose page is transparent only while mpv plays. The spike showed that Chromium's DirectComposition output composites above a child HWND, so raven's React controls draw over the video and the page keeps the mouse. This is W1; W3 was not needed.

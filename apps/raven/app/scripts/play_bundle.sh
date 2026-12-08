@@ -5,6 +5,10 @@
 #   bun run app:play:android-tv
 #   bun run app:play:android
 #
+# Wren's bundles (`play:android` in apps/wren/wren-app, `play:android-tv` in apps/wren/wren-tv)
+# run this script too, naming their own folder and the bundle's file name through APP_DIR and
+# BUNDLE_PREFIX, and sign with the same upload key.
+#
 # The key is `play_upload_key.sh`'s, its password read from the Keychain (or
 # RAVEN_UPLOAD_PASSWORD). It reaches Gradle as ORG_GRADLE_PROJECT_ properties, which
 # `plugins/withUploadSigning.ts` signs the release with; nothing secret is on a command line.
@@ -16,7 +20,7 @@
 # where Actions' own GITHUB_RUN_NUMBER counts runs and would fall below every earlier upload.
 set -euo pipefail
 source "$(dirname "$0")/play_key.sh"
-cd "$(dirname "$0")/.."
+cd "${APP_DIR:-$(dirname "$0")/..}"
 
 PLATFORM="${1:?say which platform: android-tv or android}"
 case "$PLATFORM" in
@@ -41,7 +45,7 @@ export GITHUB_RUN_NUMBER
 
 VERSION="$(bun -e 'console.log(require("./package.json").version)')"
 OUT="build/play-$PLATFORM"
-BUNDLE="$OUT/raven-app-$VERSION-$GITHUB_RUN_NUMBER-$PLATFORM.aab"
+BUNDLE="$OUT/${BUNDLE_PREFIX:-raven-app}-$VERSION-$GITHUB_RUN_NUMBER-$PLATFORM.aab"
 
 say "Regenerating the $PLATFORM project (production variant, versionCode $GITHUB_RUN_NUMBER)"
 bun run "prebuild:$PLATFORM"

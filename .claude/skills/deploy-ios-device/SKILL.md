@@ -7,6 +7,8 @@ description: Use when building and installing raven on a physical iPad or iPhone
 
 Build `@raven/app` for a physical Apple device through Xcode. Default to a Release build that runs without Metro or the cable. This is raven, not Wren (`@wren/app`).
 
+`bun run app:deploy:ios` (`apps/raven/app/scripts/deploy_ios.sh`, the `build-all-apps` skill) does the whole job unattended for every paired iPhone and iPad: the team off the keychain, the prebuild, a signed Release with `-allowProvisioningUpdates`, the install and the launch. The steps below are the manual Xcode path.
+
 Read the root `CLAUDE.md`, `apps/raven/CLAUDE.md`, `apps/raven/app/CLAUDE.md`, and the app's current `package.json` before running commands. Use the repository's `get-started` skill for missing tools.
 
 If the user asks how, give these steps. If asked to perform the deployment, run the terminal steps and let the user complete Apple Account sign-in, device trust, Developer Mode and signing choices. Never request passwords or claim installation succeeded without verifying it.

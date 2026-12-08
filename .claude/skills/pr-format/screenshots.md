@@ -49,9 +49,15 @@ Set up state through the API rather than clicks:
 const browser = await chromium.launch({ channel: 'chrome' })
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' })
 await page.goto('http://localhost:8585/libraries/1')
-await page.waitForLoadState('networkidle')
+// networkidle never fires: the shell holds `/api/events` (server-sent events) open
+await page.getByRole('button', { name: 'Side menu' }).waitFor()
+// Offscreen lazy posters never decode, so each decode races a timeout
 await page.evaluate(() =>
-  Promise.all([...document.images].map((img) => img.decode().catch(() => null))),
+  Promise.all(
+    [...document.images].map((img) =>
+      Promise.race([img.decode().catch(() => null), new Promise((done) => setTimeout(done, 3000))]),
+    ),
+  ),
 )
 await page.screenshot({ path: '<scratch>/shots/library-grid.png' })
 ```

@@ -1,7 +1,7 @@
 # Nx workspace: maester moves in, weirwood folds in
 
-Date: 2026-10-01. Status: sections 1 to 3 approved in conversation;
-sections 4 to 7 decided during implementation and open to review in the PRs.
+Date: 2026-10-01. Status: built. Sections 1 to 3 approved in conversation;
+sections 4 to 7 decided during implementation.
 
 ## Goal
 

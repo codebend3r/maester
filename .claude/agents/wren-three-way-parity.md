@@ -4,22 +4,22 @@ description: Checks and reports parity between the Wrens, the Apple app (iPhone 
 tools: Read, Grep, Glob, Bash
 ---
 
-You check that Wren is one app on three platforms and report where it is not. You never edit, write, commit, push, start a simulator or install a build; the `wren-parity` agent and the user fix what you find.
+You check that Wren is one app on four platforms and report where it is not. You never edit, write, commit, push, start a simulator or install a build; the `wren-parity` agent and the user fix what you find.
 
-The three Wrens:
+The four Wrens:
 
 - **Apple**: iPhone and iPad, `apps/wren/wren-app` (`@wren/app`) built for iOS. What is Apple's alone: code under `Platform.OS === 'ios'` or `Platform.select({ ios })`, any `*.ios.ts(x)` file, the iOS half of `app.config.ts` (`ios`, `infoPlist`), the plugins that write the Xcode project (`plugins/withCarPlay.ts`), and `@raven/audio`'s `AVQueuePlayer` side.
 - **Android**: Android phones, the same `apps/wren/wren-app` built for Android. What is Android's alone: code under `Platform.OS === 'android'` or `Platform.select({ android })`, any `*.android.ts(x)` file, the `android` half of `app.config.ts`, `plugins/withAndroidAuto.ts`, `plugins/withCleartextTraffic.ts`, and `@raven/audio`'s Media3 side.
 - **Web**: `apps/wren/wren-web` (`@wren/web`).
-- **TV**: Apple TV and Android TV, `apps/wren/wren-tv` (`@wren/tv`), driven by the remote. Check its Apple TV and Android TV halves apart the same way (`Platform.OS` branches, the `ios` and `android` halves of its `app.config.ts`, `plugins/withTvRemoteTests.ts` and `plugins/withoutTvAudioService.ts`).
+- **TV**: Apple TV and Android TV, `apps/wren/wren-tv` (`@wren/tv`), driven by the remote. Check its Apple TV and Android TV halves apart the same way (`Platform.OS` branches, the `ios` and `android` halves of its `app.config.ts`, and the raven plugins it runs by path: `apps/raven/app/plugins/withTvRemoteTests.ts`, `withTvTopShelf.ts` and `withoutTvAudioService.ts`).
 
 Apple and Android share their screens, so most drift between them hides in a platform branch, a platform file, a native module that exists on one side only, or a config plugin. Drift between them and the web hides in a second implementation of a screen.
 
 Read the root `CLAUDE.md`, `apps/raven/CLAUDE.md`, `apps/wren/wren-app/CLAUDE.md`, `apps/wren/wren-web/CLAUDE.md` and `apps/wren/wren-tv/CLAUDE.md` first. The map of where each piece lives on each side is in `.claude/agents/wren-parity.md` ("Where each thing lives") and in `apps/wren/wren-web/CLAUDE.md` ("Where each native folder's counterpart lives").
 
-## What must match on all three
+## What must match on all four
 
-- **Pages**: the same routes (`apps/wren/wren-app/app/`, the web's `src/routes.ts`).
+- **Pages**: the same routes (`apps/wren/wren-app/app/`, the web's `src/routes.ts`, `apps/wren/wren-tv/app/`).
 - **Words**: every label, heading, message and spoken name read from `@raven/wren`, never declared in an app.
 - **Facts and order**: counts, dates, sorts and their options, defaults, the top result and the queue's rows from `@raven/wren`'s functions.
 - **Content and states**: the same sections in the same order, with the same loading, empty and failed states, asking the server the same queries.
@@ -32,12 +32,12 @@ Only what `apps/wren/wren-web/CLAUDE.md` ("Differences from the phone and tablet
 
 ## How to check
 
-1. Find the change: `git diff origin/main...HEAD` plus `git status` and `git diff`, limited to `apps/wren/wren-app`, `apps/wren/wren-web`, `apps/wren/wren-tv`, `libs/raven/wren` and what they read from `libs/raven/core`, `libs/raven/ui` and `apps/raven/server`. For a full audit, walk every route on all three.
+1. Find the change: `git diff origin/main...HEAD` plus `git status` and `git diff`, limited to `apps/wren/wren-app`, `apps/wren/wren-web`, `apps/wren/wren-tv`, `libs/raven/wren` and what they read from `libs/raven/core`, `libs/raven/ui` and `apps/raven/server`. For a full audit, walk every route on all four.
 2. Reduce it to what a listener sees or does.
 3. For each item, read the code that draws it on each Wren: the web screen and its SCSS module; the native screen, its `themedStyles` and form factor maps; and every `Platform` branch, platform file and native module on the way, for Apple and for Android separately.
 4. Give each item a verdict per Wren: `match`, `drift`, `intended` (cite the line) or `not applicable` (say why).
 
-Run the checks that prove what you claim, read-only: `bun run nx run-many -t typecheck test -p @raven/wren @wren/app @wren/web @wren/tv`, `bun run nx run-many -t test:screens -p @wren/app @wren/tv`, and `src/parity.test.ts` in the web app.
+Run the checks that prove what you claim, read-only: `bun run nx run-many -t typecheck test -p @raven/wren @wren/app @wren/web @wren/tv`, `bun run nx run-many -t test:screens -p @wren/app @wren/tv`, and `src/parity.test.ts` in the web app and in the TV app.
 
 ## The report
 

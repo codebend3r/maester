@@ -1,9 +1,8 @@
 # @raven/mpv
 
-macOS arm64 embedded libmpv foundation for raven desktop. This is a main-process
+Raven desktop's embedded libmpv, for macOS arm64 and Windows x64. This is a main-process
 library, not an IPC surface or a separate player process. The desktop service must
 resolve grants/trusted servers and allowlist player commands before calling it.
-No web app code changes or native renderer integration are part of P3.
 
 ## Windows libmpv
 
@@ -15,7 +14,7 @@ it with bsdtar (`tar` on macOS and on Windows), places the DLL and `include/mpv`
 `resources/win32-x64` with `provenance/build.json`, and runs `audit:native:windows`:
 the DLL's digest matches the lock, its PE header says x64, it imports only Windows'
 own DLLs and the Vulkan loader (every other dependency is linked in), and it exports
-what the addon calls. The PR checks' `🪟 Windows libmpv` job does this on
+what the addon calls. The PR checks' `🎬 Build Raven Windows native` job does this on
 `windows-2025`. The archive carries no license notices; the build's own sources and
 licenses are in that repository at the pinned release.
 
@@ -29,8 +28,9 @@ for the running process.
 
 ## API and lifecycle
 
-`openMpv({ surface, onEvent })` loads only `resources/darwin-arm64/raven_mpv.node`,
-checks client API 2.3+ and mpv 0.40+, and returns a player. A missing library, an old
+`openMpv({ surface, onEvent })` loads the running process's build,
+`resources/<target>/raven_mpv.node` (`localAddonPath`), checks client API 2.3+
+and mpv 0.40+, and returns a player. A missing library, an old
 engine, or an invalid surface rejects, allowing the host to offer its fallback.
 There is no system/Homebrew libmpv lookup. Keep the resource directory layout when
 packaging, outside the asar. `addonPath` is for an explicit packaged resource path.
@@ -95,7 +95,7 @@ patches, the build scripts in `src/build/`, node-addon-api's version and the Xco
 addon's sources and build, the audit, the tests and the package version stay out of the key: the
 audit only accepts or rejects what the build made, and `build:native` reruns it. CI's Nx remote
 cache on Balerion (`scripts/nx-cache/README.md`) serves the build to every later run with the
-same inputs. Without it nothing carries it from one run to the next: Nx 23 keeps its local
+same inputs. Without it nothing carries it from one run to the next: Nx 24 keeps its local
 cache under `~/.nx/<workspace id>/cache` and finds an entry only through a database named for
 the machine, so each fresh runner builds libmpv from source.
 Homebrew may provide build tools, never the shipped runtime dependencies.
@@ -138,7 +138,7 @@ shipped that gap as unresolved symbols and crashed the window surface in
 loads (only the addon may look up N-API and libuv from its host), and libmpv must define
 glslang.
 
-The addon uses node-addon-api 8.5.0 and N-API 8 with Node 24.19.0 headers checked
+The addon uses node-addon-api 8.9.2 and N-API 8 with Node 24.19.0 headers checked
 against Node's official SHASUMS256.txt, independent of Electron's ABI. The headers and
 corresponding Node license are checksum-locked in the build script; cmake-js uses that
 project-local header directory rather than a host download cache. Build provenance records

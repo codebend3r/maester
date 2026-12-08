@@ -24,7 +24,7 @@ A device type must be one the runtime lists, so check before creating (iOS 27.0 
 
 ## 2. Dev loop (hot reload)
 
-From the repo root. The app asks for a server address at sign-in, so the dev scripts start no server of their own: type Vhagar's, `http://192.168.50.6:8484` (plain http to the LAN works in the development variant). If the app shows Home with "fetch failed", it is holding a server that no longer answers (the e2e fixture's `127.0.0.1:8490`, say): clear it with `xcrun simctl keychain booted reset`, then relaunch the app and the sign-in screen asks again.
+From the repo root. The app's home is raven's public origin, `https://raven-player.synology.me:8443` (core's `DEFAULT_SERVER_ORIGIN`, `RAVEN_SERVER` in `@raven/native`), fixed in the build, so the dev scripts start no server of their own: sign in with the raven account. Another of the account's servers, Vhagar on the LAN at `http://192.168.50.6:8484` say, is added in Settings, Servers (plain http works in the development variant). If the app shows Home with "fetch failed", the server in use no longer answers: switch back home, or clear the stored servers and sign-in with `xcrun simctl keychain booted reset` and relaunch the app.
 
 | Device   | Command                | What it runs                                                     |
 | -------- | ---------------------- | ---------------------------------------------------------------- |
@@ -32,20 +32,20 @@ From the repo root. The app asks for a server address at sign-in, so the dev scr
 | iPad     | `bun run app:dev:ipad` | the same on `raven-pad`                                          |
 | Apple TV | `bun run app:dev:tvos` | `prebuild:tvos`, then `EXPO_TV=1 expo run:ios --device raven-tv` |
 
-Against a local backend instead, run `bun run app:server` (`@raven/server`'s `dev`, on `:8484`) in a second terminal and sign in at `http://localhost:8484`.
+Against a local backend instead, run `bun run app:server` (`@raven/server`'s `dev`, on `:8484`) in a second terminal and add `http://localhost:8484` in Settings, Servers, or build with `EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=http://localhost:8484`, which makes it home and skips sign-in (for a local server with accounts off).
 
 What happens: the app's `predev:*` script regenerates `ios/` with `APP_VARIANT=development` (plain http to the loopback, needed for Debug builds against Metro), then `expo run:ios` builds the Debug configuration, installs and launches it, and keeps Metro on `:8081`. Edits to `src/` and `app/` reload live. A change to `@raven/core` or `@raven/ui` needs their `dist` rebuilt (`bunx nx run @raven/core:build`), since Metro reads the built package.
 
 - `ios/` is shared by iOS and tvOS, and `prebuild --clean` rewrites it, so switching devices re-runs the prebuild (a few minutes for `pod install`). Never edit `ios/`; change the Expo config or a plugin.
 - A local server needs `apps/raven/.env` and a library: pull Vhagar's `raven.db`, or use the fixture server (`bunx nx run @raven/server:serve:fixture`, `http://127.0.0.1:8490`).
-- If Vhagar refuses connections, check its container with the `synology-nas-ssh` skill: after an auto-update the `raven` container can sit in `Created` when Docker cannot make the `/volume1/Vhagar/Caraxes` bind mount; `docker start raven` brings it up.
+- If Vhagar refuses connections, check its container with the `synology-nas-ssh` skill: raven runs there as `raven-blue` and `raven-green` behind `raven-proxy`, and the live slot (`live.conf`) can sit in `Created` when Docker cannot make a `/volume1/Vhagar/<nas>` bind mount; `docker start raven-<slot>` brings it up, and `update.sh`'s next run starts it too.
 - A debugger and native logs: after `bun run app:prebuild:ios`, open `apps/raven/app/ios/Raven.xcworkspace` (the workspace, not the project) in Xcode, pick the `Raven` scheme and a simulator, run it, and keep Metro going with `bun run app:start`. Xcode does not start Metro; a red "no bundle URL" screen means Metro is not running.
 
 ## 3. Release build (no hot reload)
 
 ```bash
 APP_VARIANT=development bun run app:build:ios     # or app:build:tvos
-xcrun simctl boot raven-phone && open -a Simulator
+xcrun simctl boot raven-phone && open /Applications/Xcode.app/Contents/Applications/DeviceHub.app   # open -a Simulator before Xcode 27
 xcrun simctl install booted apps/raven/app/build/ios/Build/Products/Release-iphonesimulator/Raven.app
 xcrun simctl launch booted tv.maester.raven
 ```
@@ -63,7 +63,7 @@ xcrun simctl install booted apps/raven/app/build/ios/Build/Products/Release-ipho
 JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home MAESTRO_DRIVER_STARTUP_TIMEOUT=300000 bun run app:e2e
 ```
 
-`JAVA_HOME` is only needed inline in a shell that has not read `~/.zshrc`. Maestro cannot drive tvOS, so only the iPhone flows run locally. Add `--skip-nx-cache` to force a real run, since a pass is cached.
+`JAVA_HOME` is only needed inline in a shell that has not read `~/.zshrc`. `bun run app:e2e:ipad` runs the flows on an iPad. Maestro cannot drive tvOS, so the Apple TV runs XCUITest instead (`bun run app:e2e:tvos`, the `run-tvos-e2e` skill). Add `--skip-nx-cache` to force a real run, since a pass is cached.
 
 ## Other checks
 

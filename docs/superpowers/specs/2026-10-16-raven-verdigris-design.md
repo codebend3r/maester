@@ -1,5 +1,7 @@
 # raven Verdigris
 
+Date: 2026-10-16. Status: built.
+
 A visual redesign of the raven web client, from a design handoff named Verdigris: the same dark teal ground, Young Serif headings and Instrument Sans text, made editorial (large serif titles, hairline-ruled sections, a fanned poster hero on home), with redrawn icons, seven user themes, a phone tab bar, and three pages raven did not have: a theme picker, a Sign in page and a landing page. The handoff's mockups are HTML prototypes with placeholder data; the app keeps its own data, components and copy, and takes the look.
 
 Decided with the user:

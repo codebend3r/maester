@@ -233,6 +233,11 @@ GROUPS: tuple[Group, ...] = (
                 "Xcode",
             ),
             Command(
+                "wren:play:android",
+                "A signed App Bundle of Wren for Android phones for Google Play, under the upload key.",
+                "Android SDK",
+            ),
+            Command(
                 "wren:build:android",
                 "Wren's Release APK for Android phones.",
                 "Android SDK",
@@ -370,6 +375,11 @@ GROUPS: tuple[Group, ...] = (
                 "Xcode",
             ),
             Command(
+                "wren:tv:play:android-tv",
+                "A signed App Bundle of Wren for Android TV for Google Play, under the upload key.",
+                "Android SDK",
+            ),
+            Command(
                 "wren:tv:deploy:tvs",
                 "Puts the checked-out Wren on TV on the Android TV, then on the Apple TV.",
                 "Xcode",
@@ -472,7 +482,7 @@ GROUPS: tuple[Group, ...] = (
     ),
     Group(
         "Pull request checks, locally",
-        "Each runs one CI job from pull-request-checks.yml on this machine.",
+        "Each runs one CI job from pull-request-checks.yml or e2e-tests.yml on this machine.",
         "red",
         (
             Command(

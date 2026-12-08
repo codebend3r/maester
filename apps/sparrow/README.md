@@ -54,11 +54,9 @@ Everything sparrow can change goes through a small set of scoped tools with perm
 
 ## Roadmap and tracker
 
-Work is tracked in [GitHub Issues](https://github.com/codebend3r/maester/issues): one issue per epic (label `epic`) with stories attached as sub-issues, milestones M1 to M5 for phases, and the [maester roadmap board](https://github.com/users/codebend3r/projects/1) for status.
+Work is tracked in [GitHub Issues](https://github.com/codebend3r/maester/issues): one issue per epic (label `epic`) with stories attached as sub-issues, and milestones M1 to M5 for phases. Each feature has its own GitHub Project with its pull requests as items: `scripts/sync_features.py`, run by the `feature-projects.yml` workflow on every pull request, puts each one on its feature's project, and `scripts/features.py` says which feature that is.
 
-The catalog of epics and stories lives in [`scripts/catalog.py`](../../scripts/catalog.py) at the repo root. [`docs/roadmap.md`](../../docs/roadmap.md) and the issues are both rendered from it by `scripts/sync_tracker.py`, so edit the catalog and re-run the sync rather than editing either by hand.
-
-The board follows the issues. `uv run python scripts/sync_board.py`, run from the repo root, lists where it has drifted (status, fields, missing items, finished epics, roadmap checkboxes), and `--apply` fixes it.
+The catalog of epics and stories lives in [`scripts/catalog.py`](../../scripts/catalog.py) at the repo root. The issues are rendered from it by `scripts/sync_tracker.py`, so edit the catalog and re-run the sync rather than editing them by hand.
 
 | Milestone | Goal                                                                                 |
 | --------- | ------------------------------------------------------------------------------------ |
@@ -78,7 +76,7 @@ The board follows the issues. `uv run python scripts/sync_board.py`, run from th
 | Web       | FastAPI: sparrow's `/api` (chat streamed as server-sent events), the Seerr webhook, `/health`     |
 | Sign-in   | raven's Supabase accounts: the page's bearer token, checked with raven's `GET /api/me`          |
 | Storage   | SQLite on a `/data` volume: users, conversations, audit log, reports, pending actions           |
-| Services  | raven, Seerr, Sonarr, Radarr, SABnzbd over their REST APIs                                      |
+| Services  | raven, Seerr, Sonarr, Radarr, Lidarr, SABnzbd over their REST APIs                              |
 | Hosting   | Docker Compose on a Synology NAS                                                                |
 
 ## Structure
@@ -96,7 +94,7 @@ apps/sparrow/
 │   │   ├── tools/          the scoped tools the model can call, grouped by area
 │   │   ├── playback/       playback reports: plays in raven, file health, the replace flow
 │   │   ├── perf/           lag: raven streams, host load, the speed test, which file a connection carries
-│   │   ├── chat/           the chat service, identity and tiers, the admin's tier command
+│   │   ├── chat/           the chat service, identity and tiers, the admin's tier override
 │   │   ├── web/            FastAPI app: the API, the token check against raven, webhooks, /health
 │   │   ├── jobs/           scheduled work: the digest, the sweeper, space samples, the NAS report
 │   │   ├── store/          SQLite schema, migrations, audit log
@@ -115,7 +113,7 @@ apps/sparrow/
 └── VERSION
 ```
 
-Repo tooling (tracker catalog and sync, board setup and sync, NAS deploy, version bump) lives in [`scripts/`](../../scripts) at the repo root.
+Repo tooling (tracker catalog and sync, feature projects, NAS deploy, version bump) lives in [`scripts/`](../../scripts) at the repo root.
 
 ## Getting started
 
@@ -131,11 +129,11 @@ bun run dev:sparrow                             # the API and jobs on :8020, the
 
 `.env` lives beside `docker-compose.yml`, in `apps/sparrow/`, where compose reads it too. Keep none at the repo root: Nx loads a root `.env` into every task it runs.
 
-Checks run through Nx from the repo root: `bunx nx run @sparrow/api:test`, `bunx nx run @sparrow/api:lint:py`, `bunx nx run @sparrow/api:format:check`, or `bun run verify` for every project. Evals: `bunx nx run @sparrow/api:eval` (fake model), or from `apps/sparrow/`, `uv run --project api sparrow-eval` for the real model against fake services.
+Checks run through Nx from the repo root: `bunx nx run @sparrow/api:test`, `bunx nx run @sparrow/api:lint:py`, `bunx nx run @sparrow/api:format:check`, or `bun run verify` for every project. Evals: `bunx nx run @sparrow/api:eval` runs every case against fake services with the real model (`SPARROW_MODEL`, through the Anthropic API, so it needs `ANTHROPIC_API_KEY`), or from `apps/sparrow/`, `uv run --project api sparrow-eval --model fake` runs them with a scripted model.
 
 **Sign-in.** sparrow runs no sign-in of its own. Its page signs in to raven's Supabase project with the person's raven email and password, reading where from sparrow's `GET /api/auth/config` (raven's own answer, relayed), and sends the access token as `Authorization: Bearer`. sparrow asks raven's `GET /api/me` at `RAVEN_URL` whose it is, caching each answer for 30 seconds by the token's hash and never storing the token; the token rides along only so the person's tools read raven as them. A request without one raven accepts gets a 401 and the page signs in again. What someone may do is sparrow's call: an account raven's owner hasn't approved (pending or removed) is turned away with a 403 telling them to ask raven's owner; raven's owner is the admin; any other approved member is a friend; and the admin can set any user's tier with `POST /api/admin/users/{user_id}/tier`. A friend is matched to a Seerr user by email, so requests go to Seerr as them.
 
-**Chat.** The chat page is `web/` (`@sparrow/web`), at http://localhost:5190 in development, where Vite proxies `/api` to sparrow on port 8020. Its routes are `POST /api/chat` (one turn, streamed as server-sent events), `/api/chat/pick`, `/api/chat/decide`, `/api/chat/forget` and `GET /api/chat/usage`, all for a friend or above. The page is sparrow's design (the icon rail, the sidebar with the sandbox's controls, the conversation, and the model and token budget under the composer) in raven's Verdigris colours. The image doesn't serve the page yet, and there is no inbox, so everything sparrow would tell someone (ready messages, the digest, the NAS report) still goes to its log (`docs/deferred.md`, L-4 to L-8).
+**Chat.** The chat page is `web/` (`@sparrow/web`), at http://localhost:5190 in development, where Vite proxies `/api` to sparrow on port 8020. Its routes are `POST /api/chat` (one turn, streamed as server-sent events), `/api/chat/pick`, `/api/chat/decide`, `/api/chat/forget` and `GET /api/chat/usage`, all for a friend or above. The page is sparrow's design (the icon rail, the sidebar with the sandbox's controls, the conversation, and the model and token budget under the composer) in raven's Verdigris colours. The image doesn't serve the page yet, and there is no inbox, so everything sparrow would tell someone (ready messages, the digest, the NAS report) still goes to its log (`docs/deferred.md`, L-5 and L-6).
 
 **Sandbox.** To try questions and read the answers without the NAS or a sign-in, run `bun run sandbox:sparrow` and open http://localhost:5190. It serves the same chat API over an eval case's fake services (`api/evals/cases/`, or a blank world), except raven: it searches the real library at `RAVEN_URL` (from the environment or `apps/sparrow/.env`; http://localhost:5175 when unset), so "is Dune on the server?" gets a real answer, with each title shown under the reply with a link to every copy in raven. On a Mac the sandbox reaches raven through `curl` (`sparrow/clients/curl.py`), since macOS's Local Network privacy can keep the project's Python off the LAN. It keeps everything in memory, asks no sign-in, listens on 127.0.0.1 only, and restarts itself whenever sparrow's code changes (starting the conversation fresh). The page then shows the sandbox bar (pick the case, the tier, start over), the case's own messages with what each one expects, and under every reply the tool calls it made, their arguments and answers, the notices it sent, and whether it met the case. The conversation survives a page reload (it is kept in the browser, tied to the sandbox's current world, so a sandbox restart or another case starts it fresh); a turn that breaks shows the exception behind its error reference. The model is sparrow's default, Claude Sonnet 5.5 (`--model` names another), reached through headless Claude Code on your own sign-in (`claude -p`), never an API key: only the deployed server uses `ANTHROPIC_API_KEY`. The sandbox needs `claude` on your `PATH`, signed in. For working on the page itself, `uv run --project api sparrow-sandbox --model fake` from `apps/sparrow/` answers every turn with a scripted line, and `--case <file stem>` opens a case first.
 
@@ -151,7 +149,6 @@ Checks run through Nx from the repo root: `bunx nx run @sparrow/api:test`, `bunx
 
 ## Docs
 
-- [`docs/roadmap.md`](../../docs/roadmap.md): milestones, epics, stories, with issue links (at the repo root)
 - [`docs/architecture.md`](docs/architecture.md): components, instance registry, permission tiers, guardrails
 - [`docs/nas-deployment.md`](docs/nas-deployment.md): first boot, updates, media mounts and data for the container on the NAS
 - [`docs/deferred.md`](docs/deferred.md): work left out of each epic's PR, why, and where it lands

@@ -1,5 +1,7 @@
 # raven match confidence
 
+Date: 2026-10-13. Status: built.
+
 Fix match lists TMDB's results for a folder or file, and the viewer picks one. Today every result looks alike, so choosing between "Monster" (2004) and "Monster" (2016), or spotting that "Monster High" cannot be a folder of 35 episodes of season 1, takes reading every overview. This adds a match confidence from 0 to 100 to every result, shows it as a stamp on the poster with the tier named under the year, orders the results best first, and names the best match when one clearly is.
 
 ## What the viewer sees

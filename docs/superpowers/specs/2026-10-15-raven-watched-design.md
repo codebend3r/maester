@@ -1,5 +1,7 @@
 # raven watched
 
+Date: 2026-10-15. Status: built.
+
 raven works out whether a video is watched from its plays: a play past the library's **Watched at** percentage counts, and nothing else does. There is no way to say "I saw this elsewhere" or "I never finished that", nothing shows on a card whether it is watched, and a whole show or saga can only be marked by playing every file. This lets a viewer mark any video, or anything holding videos (a season, a show, a saga, a selection), watched or unwatched, shows the watched state on every card and page, and adds a select mode for marking many at once. It also makes **Watched at** the one threshold: the point where a play counts as watched is the point where its resume spot clears.
 
 Decided with the user:

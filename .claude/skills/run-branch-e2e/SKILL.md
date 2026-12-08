@@ -1,14 +1,14 @@
 ---
 name: run-branch-e2e
 description: >-
-  Use when the 🎬 E2E Tests workflow (`.github/workflows/e2e-tests.yml`) should run on GitHub for a branch before it merges, instead of only after a push to main: "run the e2e workflow on this branch", "run the e2e tests from this branch", "test this PR end to end on CI", "make sure every e2e passes before I merge", "dispatch e2e-tests.yml for <branch>". Targets any branch with an open pull request. Covers the temporary manual trigger the branch needs and its removal afterwards, waiting for the pull request checks to build the apps, starting the run, reporting each job as it lands, the known flakes and the jobs that never got a runner, and the loop that is the point of it: fix each real failure locally, push, wait for the builds and run again, unattended for hours, until one run has every job green.
+  Use when the 🎬 E2E Tests workflow (`.github/workflows/e2e-tests.yml`) should run on GitHub for a branch before it merges, instead of only after a push to main: "run the e2e workflow on this branch", "run the e2e tests from this branch", "test this PR end to end on CI", "make sure every e2e passes before I merge", "dispatch e2e-tests.yml for <branch>". Targets any branch with an open pull request. Covers the manual trigger (on main already; a temporary one only for a branch whose base lacks it) and its removal afterwards, waiting for the pull request checks to build the apps, starting the run, reporting each job as it lands, the known flakes and the jobs that never got a runner, and the loop that is the point of it: fix each real failure locally, push, wait for the builds and run again, unattended for hours, until one run has every job green.
 ---
 
 # Run the E2E workflow on a branch
 
-`e2e-tests.yml` runs on a push to main and nowhere else. Its device, desktop and Wren suites build nothing: they download the apps a pull request's checks run (`pull-request-checks.yml`) built for its head commit. To test a branch end to end before it merges, the branch gets a **temporary** manual trigger, its own pull request checks build the apps, and a manual run reads those builds. Once every job passes, the trigger comes out again, so main keeps running the workflow only on merges.
+`e2e-tests.yml` runs on a push to main and by hand (`workflow_dispatch`, which main carries, with `scripts/find_pr_builds.sh` reading an open pull request's builds on a manual run). Its device, desktop and Wren suites build nothing: they download the apps a pull request's checks run (`pull-request-checks.yml`) built for its head commit. To test a branch end to end before it merges, its own pull request checks build the apps and a manual run reads those builds. A branch based on a main from before the trigger gets it as a **temporary** commit (section 2), which comes out again once every job passes.
 
-Invoking this skill is permission to add and later drop the temporary commit, to force-push the branch, to start the workflow by hand, to rerun its jobs, and to fix what fails and push the fix, as many times as it takes. It is never permission to touch main.
+Invoking this skill is permission to add and later drop a temporary commit, to force-push the branch, to start the workflow by hand, to rerun its jobs, and to fix what fails and push the fix, as many times as it takes. It is never permission to touch main.
 
 ## The loop
 
@@ -16,7 +16,7 @@ This skill is a loop, and it ends only when one run has every job green. The use
 
 1. Wait for the pull request checks of the head commit (section 3).
 2. Start the run and watch it to its end (sections 4 and 5).
-3. Every job passed: take the trigger out (section 7), report, done.
+3. Every job passed: take a temporary trigger out (section 7; nothing to do when main carries it), report, done.
 4. Anything else: read each job that did not pass (section 6). Rerun what never ran or flaked; fix what is real, locally, prove the fix with the suite's local twin, push, and go back to 1.
 
 Keep going without asking. A red job, a cancelled job, a flake, a fix that did not work and a tenth round are all the loop's own business, never a reason to stop or to ask the user what to do. Never end a turn with the run unfinished and nothing armed to wake you: a `Monitor` on the run, a background `watch-ci.sh`, or a `ScheduleWakeup` when the only thing to do is wait (runners that are not coming, a GitHub outage).
@@ -155,12 +155,12 @@ git rebase --onto "<temporary commit>^" "<temporary commit>"
 git push --force-with-lease origin "HEAD:refs/heads/$branch"
 ```
 
-When the trigger was put in the branch's own commit instead (no separate temporary commit), undo the three edits of section 2 by hand and amend. Either way, check `grep workflow_dispatch .github/workflows/e2e-tests.yml` prints nothing, update the pull request body if it mentions the manual run (the `pr-format` skill), and watch the new head's pull request checks to green.
+When the trigger was put in the branch's own commit instead (no separate temporary commit), undo the three edits of section 2 by hand and amend. Either way, check `git diff origin/main -- .github/workflows/e2e-tests.yml scripts/find_pr_builds.sh scripts/tests/test_native_ci.py` shows none of the trigger's edits, update the pull request body if it mentions the manual run (the `pr-format` skill), and watch the new head's pull request checks to green.
 
 ## Never
 
 - Dispatch before the pull request checks of that exact commit pass.
-- Leave the manual trigger on the branch after the run passes, or merge it into main.
+- Leave a temporary manual trigger on the branch after the run passes.
 - Put a fix into the temporary commit, or skip a hook to push.
 - Rerun a real failure until it passes: one rerun for a flake, and a repeat is real.
 - Stop, or ask what to do, because a run failed or a job was cancelled: read it, rerun or fix it, and go round again.
@@ -169,4 +169,4 @@ When the trigger was put in the branch's own commit instead (no separate tempora
 
 ## Report
 
-From the ledger: each round's run URL and head commit, each job's result as it came, the flakes and the never-ran jobs rerun, each real failure with its cause and fix, the final run that passed, and the commit the branch ended on with the trigger gone.
+From the ledger: each round's run URL and head commit, each job's result as it came, the flakes and the never-ran jobs rerun, each real failure with its cause and fix, the final run that passed, and the commit the branch ended on with any temporary trigger gone.

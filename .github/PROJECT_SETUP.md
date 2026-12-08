@@ -1,5 +1,7 @@
 # Project board setup
 
+Work is tracked on one GitHub Project per feature, which `scripts/sync_features.py` makes and fills (the `🗂️ Feature projects` workflow runs it on every pull request), and the "maester roadmap" board is closed. The rest of this page is how that board is rebuilt if it is wanted again.
+
 The "maester roadmap" board is a GitHub Projects (v2) user project linked to this repo. `scripts/sync_board.py` creates it, links it and adds its fields when it is missing (needs `gh auth refresh -s project`). The Epic, Phase, Size and Priority options come from `scripts/catalog.py`. Fields:
 
 | Field    | Type          | Options                 |

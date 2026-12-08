@@ -1,7 +1,7 @@
 ---
 name: run-android-tv-app
 description: >-
-  Use when running raven's device app (`@raven/app`) on Android TV, a real Google TV Streamer or other Android TV over adb, or the `raven_tv` emulator: "run the app on my Google TV", "install raven on the Streamer", "sideload the APK", "run the Android TV e2e", "adb device offline", "failed to connect to 127.0.0.1", "debug the TV over Ethernet", "Wireless debugging will not turn on", Maestro saying "0 devices connected" or "Device emulator-5554 was requested, but it is not connected", or the e2e flows stuck on "Sign in to raven" instead of the PIN screen.
+  Use when running raven's device app (`@raven/app`) on Android TV, a real Google TV Streamer or other Android TV over adb, or the `raven_tv` emulator: "run the app on my Google TV", "install raven on the Streamer", "sideload the APK", "run the Android TV e2e", "adb device offline", "failed to connect to 127.0.0.1", "debug the TV over Ethernet", "Wireless debugging will not turn on", Maestro saying "0 devices connected" or "Device emulator-5554 was requested, but it is not connected", or the e2e flows stuck on "Sign in to raven" instead of Home.
 ---
 
 # Run the Android TV app
@@ -49,7 +49,7 @@ On Ethernet, Wireless debugging refuses to turn on. USB debugging opens plain ad
 
    The TV's other open ports (`6466`, `6467`, `8008`, `8009`, `8443`, `9000`, `10001` and a few high ones) are cast, remote and TLS services, not adb, and leave adb `offline`; don't relay to them. Both switches turn off when the TV restarts.
 
-2. First make sure nothing already holds the relay port: `lsof -nP -iTCP:15556 -sTCP:LISTEN`. An old relay loop from an earlier session (an orphaned `zsh ./relay2.sh`, parent pid 1) keeps respawning `nc -l 127.0.0.1 15556` to a dead port, and adb then sits `offline` against the wrong port. Stop its parent shell, not just the `nc`. Then start the relay as its own background job (`run_in_background`), not inside a script that also installs: the relay dies when its parent job ends. Leave it running while you work on the TV. Apple's `/usr/bin/python3` reaches the LAN like `nc` does, and unlike an `nc` fifo loop it serves adb's reconnects. Don't start it with a `pkill -f` whose pattern appears in the same command line, or the job kills itself. On Ethernet the arguments are `192.168.50.62 5555`.
+2. First make sure nothing already holds the relay port: `lsof -nP -iTCP:15556 -sTCP:LISTEN`. An old relay loop from an earlier session (an orphaned `zsh ./relay2.sh`, parent pid 1) keeps respawning `nc -l 127.0.0.1 15556` to a dead port, and adb then sits `offline` against the wrong port. Stop its parent shell, not just the `nc`. Then start the relay as its own background job (`run_in_background`), not inside a script that also installs: the relay dies when its parent job ends. Leave it running while you work on the TV. Apple's `/usr/bin/python3` reaches the LAN like `nc` does, and unlike an `nc` fifo loop it serves adb's reconnects. Don't start it with a `pkill -f` whose pattern appears in the same command line, or the job kills itself. On Ethernet the arguments are `192.168.50.62 5555`. The repo's `scripts/adb_relay.py` is the same relay (`/usr/bin/python3 -I scripts/adb_relay.py <TV address> <port> 15556`), and `bun run app:deploy:android-tv` (the `deploy-tv-apps` skill) does the discovery, the relay, the install and the launch itself.
 
 ```bash
 /usr/bin/python3 -I -c '
@@ -96,7 +96,7 @@ When you stop for the day, `$ADB disconnect 127.0.0.1:15556` and stop the relay:
 
 1. Boot `raven_tv` in a process of its own: `"$ANDROID_HOME/emulator/emulator" -avd raven_tv -no-window -noaudio -no-boot-anim -camera-back none`. Run it as its own background job; started inside a shell that is later stopped, the emulator shuts down with it. Wait for `$ADB -s emulator-5554 shell getprop sys.boot_completed` to print `1`.
 2. Start the fixture server and wait for `raven fixture server ready`: `bunx nx run @raven/server:serve:fixture`. `EADDRINUSE 127.0.0.1:8490` means another one is running; walk its parents (`ps -o ppid= -p <pid>`) and stop it only when its root is orphaned (parent pid 1).
-3. `$ADB -s emulator-5554 install -r <the e2e APK>`, then `bun run app:e2e:android-tv` (set `MAESTRO_DRIVER_STARTUP_TIMEOUT=300000` on a cold emulator). It runs `adb reverse tcp:8490` first, so with several devices attached export `ANDROID_SERIAL=emulator-5554`.
+3. `$ADB -s emulator-5554 install -r <the e2e APK>`, then `bun run app:e2e:android-tv` (set `MAESTRO_DRIVER_STARTUP_TIMEOUT=300000` on a cold emulator). It runs `adb reverse tcp:8490` first and stops unless `ANDROID_HOME` and `ANDROID_SERIAL` are exported, so export `ANDROID_SERIAL=emulator-5554`; `bun run ci:raven:android-tv:e2e` finds the emulator itself (the `run-android-tv-e2e` skill).
 
 ## Common mistakes
 
