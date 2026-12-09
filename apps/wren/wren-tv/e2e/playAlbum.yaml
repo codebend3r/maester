@@ -1,5 +1,5 @@
 appId: tv.maester.wren
-name: The remote plays the fixture's album from Home and steps through it with the media keys
+name: The remote plays the fixture's album from Home, steps through it with the media keys, and stops it from the sidebar
 ---
 - runFlow: steps/signIn.yaml
 # Down from Shuffle all, past the order's choices, to the album's tile.
@@ -32,3 +32,28 @@ name: The remote plays the fixture's album from Home and steps through it with t
     timeout: 30000
 # And its play and pause key pauses it, so the twenty second track cannot run out meanwhile.
 - pressKey: Remote Media Play Pause
+# Left from the page reaches the sidebar, and Down past its places and the song playing is Stop,
+# which stops the music and takes the song from the sidebar's foot.
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        text: Home
+        focused: true
+    commands:
+      - pressKey: Remote Dpad Left
+- repeat:
+    times: 6
+    while:
+      notVisible:
+        text: Stop the music and close the player
+        focused: true
+    commands:
+      - pressKey: Remote Dpad Down
+- assertVisible:
+    text: Stop the music and close the player
+    focused: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    notVisible: 'Now Playing: .*'
+    timeout: 10000

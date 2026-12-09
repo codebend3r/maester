@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { TRACK_STREAM_KINDS } from '@raven/core'
-import { useAudioQueue } from '@raven/ui/headless'
+import { AUDIO_STATES, useAudioQueue } from '@raven/ui/headless'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 
 import { NowPlayingBar } from '@/music/NowPlayingBar'
@@ -63,10 +63,10 @@ describe('NowPlayingBar on a TV', () => {
   it('stays out of reach until the screen in front has had its opening focus', async () => {
     useAudioQueue.getState().playTracks({ tracks: [AIRBAG] })
     await renderBar()
-    expect(reach()).toEqual([false, false, false])
+    expect(reach()).toEqual([false, false, false, false])
 
     await act(() => settleScreen({ screen: mockFront }))
-    expect(reach()).toEqual([true, true, true])
+    expect(reach()).toEqual([true, true, true, true])
   })
 
   it('opens Now Playing, and takes the focus back when it is drawn again', async () => {
@@ -80,6 +80,17 @@ describe('NowPlayingBar on a TV', () => {
     await unmount()
     await renderBar()
     expect(askedFor()).toEqual(['Open Now Playing'])
+  })
+
+  it('stops the music and goes when its X is pressed', async () => {
+    useAudioQueue.getState().playTracks({ tracks: [AIRBAG] })
+    await renderBar()
+    await act(() => settleScreen({ screen: mockFront }))
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Stop the music and close the player' }),
+    )
+    expect(useAudioQueue.getState().state).toBe(AUDIO_STATES.empty)
+    expect(screen.queryByText('Airbag')).toBeNull()
   })
 
   it.each([APP_SCREENS.nowPlaying, APP_SCREENS.play])('stays off %s', async (screenName) => {
@@ -100,6 +111,6 @@ describe('NowPlayingBar on a TV', () => {
     )
     expect(screen.getByText('FLAC')).toBeTruthy()
     expect(screen.getByText('44.1 kHz \u00B7 900 kbps')).toBeTruthy()
-    expect(reach()).toEqual([false, false, false])
+    expect(reach()).toEqual([false, false, false, false])
   })
 })

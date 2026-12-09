@@ -16,12 +16,14 @@ const useStyles = themedStyles(({ colors }) => ({
     borderRadius: RADIUS.card,
     gap: SPACE.s3,
     maxHeight: '86%',
-    padding: SPACE.s6,
+    paddingVertical: SPACE.s6,
     width: SIZE.sheetWidth,
   },
   title: { ...TYPE.section, color: colors.text },
   line: { ...TYPE.meta, color: colors.text2 },
-  body: { gap: SPACE.s2 },
+  // The scroller reaches the sheet's sides and pads its own content, so a lifted choice keeps its ring.
+  head: { gap: SPACE.s1, paddingHorizontal: SPACE.s6 },
+  body: { gap: SPACE.s2, paddingHorizontal: SPACE.s6, paddingVertical: SPACE.s1 },
 }))
 
 type SheetProps = {
@@ -45,10 +47,12 @@ export function Sheet({ title, line = null, isOpen, onClose, children }: SheetPr
     <Modal animationType="fade" onRequestClose={onClose} transparent visible={isOpen}>
       <View style={styles.scrim}>
         <View accessibilityViewIsModal style={styles.sheet}>
-          <Text accessibilityRole="header" style={styles.title}>
-            {title}
-          </Text>
-          {line !== null && <Text style={styles.line}>{line}</Text>}
+          <View style={styles.head}>
+            <Text accessibilityRole="header" style={styles.title}>
+              {title}
+            </Text>
+            {line !== null && <Text style={styles.line}>{line}</Text>}
+          </View>
           <ScrollView contentContainerStyle={styles.body}>{children}</ScrollView>
         </View>
       </View>

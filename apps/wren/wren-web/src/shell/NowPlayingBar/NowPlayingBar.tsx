@@ -19,6 +19,7 @@ function TrackBar({ track }: TrackBarProps) {
   const position = useAudioQueue((store) => store.position)
   const toggle = useAudioQueue((store) => store.toggle)
   const next = useAudioQueue((store) => store.next)
+  const clear = useAudioQueue((store) => store.clear)
   return (
     <div className={styles.place}>
       <MiniPlayer
@@ -27,6 +28,7 @@ function TrackBar({ track }: TrackBarProps) {
         error={error}
         isPlaying={isPlaying}
         onArtHold={() => setIsMenuOpen(true)}
+        onClose={clear}
         onNext={next}
         onOpen={() => navigate(WREN_ROUTES.nowPlaying)}
         onToggle={toggle}
@@ -40,9 +42,9 @@ function TrackBar({ track }: TrackBarProps) {
 
 /**
  * The narrow layout's mini player while a track is queued: its cover, title and artists, play or
- * pause and next; pressed, it opens Now Playing, and its cover held, the song's cover menu. The
- * shell sets it above the tab bar on a tab and at the foot of every other page, and leaves it
- * out on sign-in and Now Playing.
+ * pause, next and an X that stops the music and empties the queue; pressed, it opens Now
+ * Playing, and its cover held, the song's cover menu. The shell sets it above the tab bar on a
+ * tab and at the foot of every other page, and leaves it out on sign-in and Now Playing.
  */
 export function NowPlayingBar() {
   const track = useAudioQueue(playingTrackOf)

@@ -100,6 +100,10 @@ export const PLAYER_COPY = {
   speed: 'Speed',
   // Where the scrubber stands, read out: "1:02 of 4:44".
   scrubText: ({ at, length }: ScrubTextProps) => `${at} of ${length}`,
+  // The mini player's and the player bar's X, which stops the music and empties the queue.
+  close: 'Stop the music and close the player',
+  // The same on a TV, where the sidebar's row has room for a word.
+  stop: 'Stop',
   // What the mini player is called aloud: what it opens, and the track it shows.
   open: ({ title, artists }: TitledProps) => `Now Playing: ${title}, ${artists}`,
 } as const

@@ -85,6 +85,7 @@ function ContinueCard({ track, covers }: ContinueCardProps) {
   return (
     <Focusable
       focusedStyle={styles.lit}
+      hasLift={false}
       label={HOME_COPY.continueLabel({ album: track.album.title, line })}
       onPress={() => router.push(WREN_ROUTES.nowPlaying)}
       style={[styles.card, styles.continueCard]}
@@ -118,6 +119,7 @@ function Shortcut({ title, value, onPress, isDisabled, hasPreferredFocus }: Shor
   return (
     <Focusable
       focusedStyle={styles.lit}
+      hasLift={false}
       hasPreferredFocus={hasPreferredFocus}
       isDisabled={isDisabled}
       label={value === undefined ? title : KIT_COPY.labelled({ label: title, value })}

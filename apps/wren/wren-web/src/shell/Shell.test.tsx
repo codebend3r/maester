@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { artistNames } from '@raven/core'
-import { useAudioQueue } from '@raven/ui/headless'
+import { AUDIO_STATES, useAudioQueue } from '@raven/ui/headless'
 import {
   HOME_COPY,
   LIBRARY_LABELS,
@@ -209,6 +209,23 @@ describe("the shell at 48rem and wider, the apps' tablet layout", () => {
     expect(tabBar()).toBeInTheDocument()
     expect(openPlayer()).toBeInTheDocument()
   })
+})
+
+describe('the X on the player', () => {
+  it.each([FORM_FACTORS.phone, FORM_FACTORS.tablet])(
+    "stops the music, empties the queue and takes the %s layout's player away",
+    async (formFactor) => {
+      const user = userEvent.setup()
+      await renderShell({ route: WREN_ROUTES.home, formFactor, isPlaying: true })
+
+      await user.click(screen.getByRole('button', { name: PLAYER_COPY.close }))
+
+      expect(useAudioQueue.getState().state).toBe(AUDIO_STATES.empty)
+      expect(useAudioQueue.getState().queue.order).toEqual([])
+      expect(openPlayer()).toBeNull()
+      expect(screen.queryByRole('button', { name: PLAYER_COPY.close })).toBeNull()
+    },
+  )
 })
 
 describe('the Space key', () => {

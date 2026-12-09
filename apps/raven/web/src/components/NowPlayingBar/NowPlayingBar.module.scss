@@ -1,7 +1,8 @@
 /*
  * Along the foot of the page, glass over it, clear of a phone's tab bar, in
  * three parts: the track, the transport in the middle, then the queue, the
- * lyrics and the volume. A hairline of progress runs along the top.
+ * lyrics, the volume and the X that stops the music. A hairline of progress
+ * runs along the top.
  */
 .bar {
   display: grid;
@@ -95,7 +96,7 @@
   align-items: center;
 }
 
-// Up next, Lyrics and the volume, against the bar's far edge.
+// Up next, Lyrics, the volume and the X, against the bar's far edge.
 .more {
   grid-area: more;
   display: grid;
@@ -116,17 +117,17 @@
   }
 }
 
-// A narrow window keeps the track and the transport.
+// A narrow window keeps the track, the transport and the X.
 @media (max-width: 48rem) {
   .bar {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'progress progress'
-      'track controls';
+      'progress progress progress'
+      'track controls more';
   }
 
   .liked,
-  .more {
+  .more > :not(.close) {
     display: none;
   }
 }

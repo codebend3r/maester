@@ -98,5 +98,11 @@ test.describe.serial('Wren for Mac', () => {
         }),
       ),
     ).toBeVisible()
+
+    // Back on the album, the bar's X stops the music and takes the bar away.
+    await page.getByRole('button', { name: NOW_PLAYING_COPY.close }).click()
+    await expect(nowPlaying).toBeVisible()
+    await bar.getByRole('button', { name: PLAYER_COPY.close }).click()
+    await expect(nowPlaying).toBeHidden()
   })
 })

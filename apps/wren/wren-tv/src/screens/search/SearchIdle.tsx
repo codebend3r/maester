@@ -13,6 +13,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { useOpenRecent, useRecentSearches } from '@raven/wren-native'
 import { libraryHref } from '@raven/wren-native/headless'
 
+import { SEARCH_BODY_CONTENT } from '@/screens/search/parts'
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/tvTokens'
 import { themedStyles } from '@/theme/wrenTheme'
 import { FOCUS_ROLES, Focusable } from '@/ui/Focusable'
@@ -24,7 +25,6 @@ import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(() => ({
   scroller: { flex: 1 },
-  idle: { gap: SPACE.s8, paddingBottom: SPACE.gutter },
   tiles: { flexDirection: 'row', gap: SPACE.s4 },
   tile: {
     borderRadius: RADIUS.card,
@@ -152,7 +152,7 @@ function RecentList({ onSearch }: SearchIdleProps) {
 export function SearchIdle({ onSearch }: SearchIdleProps) {
   const styles = useStyles()
   return (
-    <ScrollView contentContainerStyle={styles.idle} style={styles.scroller}>
+    <ScrollView contentContainerStyle={SEARCH_BODY_CONTENT} style={styles.scroller}>
       <Browse />
       <RecentList onSearch={onSearch} />
     </ScrollView>

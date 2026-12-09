@@ -251,7 +251,7 @@ export type NowPlayingStripProps = {
   quality: PlayingQuality | null
   onToggle: () => void
   onNext: () => void
-  // Stops the music and empties the queue, which takes the strip away; the touch strip's X.
+  // Stops the music and empties the queue, which takes the strip away: the strip's X.
   onClose: () => void
 }
 

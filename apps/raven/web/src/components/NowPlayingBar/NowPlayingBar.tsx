@@ -1,5 +1,5 @@
 import { artistNames, formatDuration, type Track } from '@raven/core'
-import { BUTTON_TONES, ButtonLink, classNames } from '@raven/ui'
+import { BUTTON_TONES, Button, ButtonLink, classNames } from '@raven/ui'
 import { AUDIO_STATES, hasPlayingTrackOf, playingTrackOf, useAudioQueue } from '@raven/ui/headless'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -26,6 +26,7 @@ const PlayingStrip = ({ track }: PlayingStripProps) => {
   const error = useAudioQueue((store) => store.error)
   const links = useMusicLinks()
   const seekTo = useAudioQueue((store) => store.seekTo)
+  const clear = useAudioQueue((store) => store.clear)
   const quality = useAudioQuality({ track })
   const { coverProps, coverClass, menu } = useTrackMenu({ track })
   const [hoverFraction, setHoverFraction] = useState<number | null>(null)
@@ -78,6 +79,14 @@ const PlayingStrip = ({ track }: PlayingStripProps) => {
           aria-label={PANE_COPY.lyrics}
         />
         <VolumeControl className={styles.volume} />
+        <Button
+          tone={BUTTON_TONES.ghost}
+          icon="close"
+          className={styles.close}
+          aria-label={NOW_PLAYING_BAR_COPY.close}
+          title={NOW_PLAYING_BAR_COPY.close}
+          onClick={clear}
+        />
       </div>
       <div className={styles.progress}>
         <span
@@ -123,10 +132,10 @@ const PlayingStrip = ({ track }: PlayingStripProps) => {
  * The strip under the page while music plays, in three parts: the cover, the title and artists
  * (a link to Now Playing) and the track's heart; previous, play or pause and next; then, on a
  * wide window, the format and quality it plays in, Up next and Lyrics, which open Now Playing on
- * that tab, and the volume. A thin line over it shows how far through the track it is. A narrow
- * window keeps the first two parts. It never stops the
- * music: Clear, over the queue, does. Gone when nothing is queued, and on Now Playing itself,
- * which has the controls large.
+ * that tab, the volume, and an X that stops the music and empties the queue, which takes the bar
+ * away. A thin line over it shows how far through the track it is. A narrow window keeps the
+ * first two parts and the X. Gone when nothing is queued, and on Now Playing itself, which has
+ * the controls large.
  */
 export const NowPlayingBar = () => {
   const track = useAudioQueue(playingTrackOf)

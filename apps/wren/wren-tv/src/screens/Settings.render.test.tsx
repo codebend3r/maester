@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { DATE_FORMATS, DATE_FORMAT_LABELS } from '@raven/core'
-import { RAVEN_SERVER, RENAME_OUTCOMES } from '@raven/native/headless'
+import { RAVEN_SERVER } from '@raven/native/headless'
 import {
   COLOR_SCHEMES,
   type ColorScheme,
@@ -13,7 +13,7 @@ import {
   DEFAULT_SHARED_PREFS,
 } from '@raven/wren'
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library'
-import { accountServers, useActiveServer, useToast, useWrenAccount } from '@raven/wren-native'
+import { accountServers, useToast, useWrenAccount } from '@raven/wren-native'
 import { WREN_ROUTES } from '@raven/wren-native/headless'
 
 import { wrenVersion } from '@/about/version'
@@ -67,7 +67,7 @@ describe('Settings', () => {
         KIT_COPY.labelled({ label: SETTINGS_COPY.serverAddress, value: RAVEN_SERVER.origin }),
       ),
     ).toBeTruthy()
-    expect(screen.getByText(SETTINGS_COPY.serverNote)).toBeTruthy()
+    expect(screen.getByText(SETTINGS_COPY.serverNoteTv)).toBeTruthy()
     expect(
       await screen.findByLabelText(serverStatus(STATUS_COPY.connected(RAVEN_SERVER.name))),
     ).toBeTruthy()
@@ -105,21 +105,10 @@ describe('Settings', () => {
     ).toBeTruthy()
   })
 
-  it('names the server on the account', async () => {
-    const rename = jest.spyOn(accountServers, 'rename').mockImplementation(async ({ name }) => {
-      await useActiveServer.getState().follow({ servers: [], homeServerId: null, homeName: name })
-      return RENAME_OUTCOMES.renamed
-    })
+  it("reads the server's name and offers no field to change it", async () => {
     await openSettings()
-    const field = screen.getByLabelText(SETTINGS_COPY.serverName)
-    await fireEvent.changeText(field, '  Living   room ')
-    await fireEvent(field, 'submitEditing')
-    expect(rename).toHaveBeenCalledWith({ id: RAVEN_SERVER.id, name: 'Living room' })
-    expect(
-      await screen.findByLabelText(serverStatus(STATUS_COPY.connected('Living room'))),
-    ).toBeTruthy()
-    rename.mockRestore()
-    await useActiveServer.getState().follow({ servers: [], homeServerId: null, homeName: null })
+    expect(screen.queryByLabelText(SETTINGS_COPY.serverName)).toBeNull()
+    expect(screen.getByText(SETTINGS_COPY.serverNoteTv)).toBeTruthy()
   })
 
   describe('Dates', () => {

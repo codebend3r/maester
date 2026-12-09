@@ -14,7 +14,7 @@ import { useCovers, toastFailure, type WrenSession } from '@raven/wren-native'
 import { ArtistLinks } from '@/screens/detail/ArtistLinks'
 import { DetailHead } from '@/screens/detail/DetailHead'
 import { DetailRoute } from '@/screens/detail/DetailRoute'
-import { DetailSplit } from '@/screens/detail/DetailSplit'
+import { DETAIL_LIST_CONTENT, DetailSplit } from '@/screens/detail/DetailSplit'
 import { QueueButton } from '@/screens/detail/QueueButton'
 import { useTracklistRows } from '@/screens/detail/useTracklistRows'
 import { SPACE, TYPE } from '@/theme/tvTokens'
@@ -88,6 +88,7 @@ function AlbumPage({ session, details }: AlbumPageProps) {
       }
       list={
         <SectionList
+          contentContainerStyle={DETAIL_LIST_CONTENT}
           keyExtractor={(row) => row.key}
           renderItem={renderRow}
           renderSectionHeader={renderDisc}

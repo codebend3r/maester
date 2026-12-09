@@ -34,6 +34,12 @@ const STRIP_COVER = tvSize(88)
 // The strip's place, as the screen in front remembers what opened Now Playing.
 const STRIP_PLACE = 'now-playing-strip'
 
+// Hands the remote back to where it was before the strip took it, when a control noted itself.
+const focusBack = (): void => {
+  const back = useLastFocus.getState().view
+  if (back !== null) requestTVFocus(back)
+}
+
 type StripRemoteProps = { isOn: () => boolean }
 
 /**
@@ -47,9 +53,7 @@ const useBackDown = ({ isOn }: StripRemoteProps) => {
     latest.current = isOn
   })
   const [listener] = useState(() => (event: TVRemoteEvent) => {
-    if (!latest.current() || pressedKeyOf(event) !== REMOTE_KEYS.down) return
-    const back = useLastFocus.getState().view
-    if (back !== null) requestTVFocus(back)
+    if (latest.current() && pressedKeyOf(event) === REMOTE_KEYS.down) focusBack()
   })
   useTVEventHandler(listener)
 }
@@ -106,7 +110,7 @@ type StripButtonProps = {
   onBlur: () => void
 }
 
-// Play or Pause, or Next, on a quiet plate beside the strip's words.
+// Play or Pause, Next, or the X that stops the music, on a quiet plate beside the strip's words.
 const StripButton = ({ label, icon, canFocus, onPress, onFocus, onBlur }: StripButtonProps) => {
   const music = useMusicStyles()
   const plateStyles = useToneStyles()
@@ -135,9 +139,10 @@ const StripButton = ({ label, icon, canFocus, onPress, onFocus, onBlur }: StripB
 /**
  * The strip across the top of a TV while a track plays, outside every screen, so it stays put
  * however far down a page the remote goes: the cover, the title and artists, pressed to open Now
- * Playing, with the format and quality of what plays, beside Play or Pause and Next. Up from a
- * screen's top row reaches it, and so does Left from a screen's leftmost control. Back from Now
- * Playing lands on it again, as a card's screen lands on the card.
+ * Playing, with the format and quality of what plays, beside Play or Pause, Next and an X that
+ * stops the music and closes the strip, sending the remote back to where it was before the strip
+ * took it. Up from a screen's top row reaches it, and so does Left from a screen's leftmost
+ * control. Back from Now Playing lands on it again, as a card's screen lands on the card.
  */
 export const NowPlayingStrip = ({
   title,
@@ -148,6 +153,7 @@ export const NowPlayingStrip = ({
   onOpen,
   onToggle,
   onNext,
+  onClose,
 }: NowPlayingStripProps) => {
   const view = useRef<ComponentRef<typeof Pressable>>(null)
   // Whether the remote is on one of the strip's controls.
@@ -232,6 +238,17 @@ export const NowPlayingStrip = ({
           icon={APP_ICONS.skipNext}
           label={MUSIC_COPY.next}
           onPress={onNext}
+        />
+        <StripButton
+          {...heard}
+          canFocus={canFocus}
+          icon={APP_ICONS.close}
+          label={MUSIC_COPY.closePlayer}
+          onPress={() => {
+            // The strip goes with the music, so the remote is handed back before it does.
+            focusBack()
+            onClose()
+          }}
         />
       </View>
     </>

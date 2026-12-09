@@ -11,6 +11,8 @@ final class RemoteFlowTests: RemoteTestCase {
     /// The first episode's row in its season, which goes on to say how long it runs.
     static let episodeRow = "E1 · Low Tide"
     static let album = "Morning Chorus"
+    /// The album's first track, as its row says it: its number, then its name.
+    static let firstTrack = "1. First Light"
     /// The libraries, in the server's order, which is the order Libraries stacks them in.
     static let films = "Films"
     static let music = "Music"
@@ -19,6 +21,9 @@ final class RemoteFlowTests: RemoteTestCase {
 
   private enum Copy {
     static let play = "Play"
+    /// The music strip's main plate, and the X at its end.
+    static let openNowPlaying = "Open Now Playing"
+    static let closePlayer = "Stop the music and close the player"
     /// The hero's Play says the title it plays: "Play Kestrel Point".
     static let heroPlay = "Play "
     /// A show's and a season's Play says the episode it plays next: "Play S01E01".
@@ -179,6 +184,51 @@ final class RemoteFlowTests: RemoteTestCase {
       waitForFocus(timeout: 30) { $0 == Fixture.show },
       "Menu goes back to Home, on the show's card"
     )
+  }
+
+  /// A track pressed on its album's page plays the album from it: the strip comes up across the
+  /// top and takes the remote. Right along it, past Play or Pause and Next, is its X, which stops
+  /// the music and takes the strip away.
+  func testPlaysATrackAndTheStripsXStopsTheMusic() throws {
+    launchHome()
+    moveToMenuRow(Copy.libraries)
+    press(.select)
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 3) { $0 == Fixture.music },
+      "Down goes to the music library"
+    )
+    press(.select)
+    XCTAssertTrue(shows(Fixture.album), "The music library opens on its albums")
+    XCTAssertTrue(
+      waitForFocus(pressing: .right, tries: 6) { $0.hasPrefix(Fixture.album) },
+      "Right reaches the album's card"
+    )
+    press(.select)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0 == Copy.play },
+      "The album's page opens on Play"
+    )
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 3) { $0.hasPrefix(Fixture.firstTrack) },
+      "Down goes to the album's first track"
+    )
+
+    press(.select)
+    XCTAssertTrue(
+      waitForFocus(timeout: 30) { $0 == Copy.openNowPlaying },
+      "The strip comes up with the remote on it"
+    )
+    attachScreenshot(named: "strip")
+    XCTAssertTrue(
+      waitForFocus(pressing: .right, tries: 4) { $0 == Copy.closePlayer },
+      "Right along the strip reaches its X"
+    )
+    press(.select)
+    XCTAssertTrue(
+      element(matching: "label == %@", Copy.openNowPlaying).waitForNonExistence(timeout: 10),
+      "The X stops the music and takes the strip away"
+    )
+    attachScreenshot(named: "stopped")
   }
 
   /// Libraries, in the side menu, lists every library on the server, and each opens on its

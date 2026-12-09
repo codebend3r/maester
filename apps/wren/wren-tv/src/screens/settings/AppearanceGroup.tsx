@@ -15,9 +15,9 @@ import {
 import { useState } from 'react'
 import { Text } from 'react-native'
 
-import { SettingsGroup } from '@/screens/settings/parts'
+import { SettingsGroup, SettingsInset } from '@/screens/settings/parts'
 import { useThemeChoice, useWrenPrefs } from '@/stores/wrenPrefs'
-import { SPACE, TYPE } from '@/theme/tvTokens'
+import { TYPE } from '@/theme/tvTokens'
 import { themedStyles, useSystemScheme } from '@/theme/wrenTheme'
 import { CHOICE_LOOKS, ChoiceButton } from '@/ui/ChoiceButton'
 import { ChoiceRow } from '@/ui/ChoiceRow'
@@ -29,7 +29,7 @@ const SLOTS = [COLOR_SCHEMES.light, COLOR_SCHEMES.dark] as const
 const THEME_NAMES = Object.values(WREN_THEMES)
 
 const useStyles = themedStyles(({ colors }) => ({
-  note: { ...TYPE.meta, color: colors.text2, paddingHorizontal: SPACE.s1 },
+  note: { ...TYPE.meta, color: colors.text2 },
 }))
 
 /**
@@ -48,28 +48,30 @@ export function AppearanceGroup() {
   const worn = themeFor({ choice, tone: slot })
   return (
     <SettingsGroup heading={SETTINGS_COPY.appearance}>
-      <ChoiceRow
-        choices={MODES.map((mode) => ({ key: mode, label: SETTINGS_COPY.themeModes[mode] }))}
-        label={SETTINGS_COPY.themeMode}
-        onSelect={(themeMode) => change({ themeMode })}
-        selected={choice.themeMode}
-      />
-      <Text style={styles.note}>{SETTINGS_COPY.themeModeNotes[choice.themeMode]}</Text>
-      {isFollowing && (
+      <SettingsInset>
         <ChoiceRow
-          choices={SLOTS.map((scheme) => ({
-            key: scheme,
-            label: themeSlotLabelOf({ choice, slot: scheme }),
-            text: factsLineOf([
-              SETTINGS_COPY.themeSlotNames[scheme],
-              scheme === system ? SETTINGS_COPY.showingNow : null,
-            ]),
-          }))}
-          label={SETTINGS_COPY.themeSlots}
-          onSelect={setSlot}
-          selected={slot}
+          choices={MODES.map((mode) => ({ key: mode, label: SETTINGS_COPY.themeModes[mode] }))}
+          label={SETTINGS_COPY.themeMode}
+          onSelect={(themeMode) => change({ themeMode })}
+          selected={choice.themeMode}
         />
-      )}
+        <Text style={styles.note}>{SETTINGS_COPY.themeModeNotes[choice.themeMode]}</Text>
+        {isFollowing && (
+          <ChoiceRow
+            choices={SLOTS.map((scheme) => ({
+              key: scheme,
+              label: themeSlotLabelOf({ choice, slot: scheme }),
+              text: factsLineOf([
+                SETTINGS_COPY.themeSlotNames[scheme],
+                scheme === system ? SETTINGS_COPY.showingNow : null,
+              ]),
+            }))}
+            label={SETTINGS_COPY.themeSlots}
+            onSelect={setSlot}
+            selected={slot}
+          />
+        )}
+      </SettingsInset>
       <ChoiceButton
         chosen={worn}
         icon={WREN_ICONS.grid}

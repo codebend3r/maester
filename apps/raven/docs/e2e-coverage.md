@@ -2,7 +2,7 @@
 
 Which features each raven app's end to end suite exercises, so the gaps show at a glance. A row is a feature some suite tests, or one the apps have that no suite tests yet; a column is an app. It covers raven's video apps only: Wren, raven's music app, has a table of its own, [Wren's end to end coverage](../../wren/docs/e2e-coverage.md), and sparrow has none. It lists what the suites run, not what unit tests cover.
 
-Read on 2026-12-07 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
+Read on 2026-12-08 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
 
 | Mark | Meaning |
 | :-: | --- |
@@ -92,6 +92,7 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 | Play a track from its album | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ⚠️ 18 |
 | Pause or stop the music | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ⚠️ 18 |
 | The mini-player or strip opens Now Playing | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ⚠️ 18 |
+| The mini-player's or strip's X stops the music and takes it away | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ⚠️ 18 |
 | Next track, and the queue rolling on to it | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | Make a playlist and add a track to it | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | The equalizer marks the playing track's playlist row and the mini-player | ✅ | ❌ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
@@ -150,6 +151,6 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 - **Previous, skip intro, autoplay at the end, quality and a remembered track pick are web and desktop only.** Every device app has all five.
 - **A phone's downloads are thin.** One film downloads, plays with the server up and is deleted. A season, an album, a pause, a relaunch and playing with no network are untested on the iPhone, the iPad and the Android phone.
 - **A locked library's PIN is tested nowhere,** since every fixture is accountless or has no PIN.
-- **Music stops at one track.** Every app with music but the Apple TV plays one track and pauses it. No suite presses Next, lets the queue roll on, makes a playlist or downloads an album; Wren's suites do, in [its own table](../../wren/docs/e2e-coverage.md).
+- **Music stops at one track.** Every app with music but the Apple TV plays one track and pauses it. No suite presses Next, lets the queue roll on, makes a playlist or downloads an album; Wren's suites do, in [its own table](../../wren/docs/e2e-coverage.md). The mini-player's X, which stops the music, is pressed on the web, the phones, the iPad and Android TV, and never inside Raven on the desktop's window or on the Apple TV, which draw the same X.
 - **Raven on the desktop skips a few pages the web tests.** Libraries, a library's In progress, a library's own search box, Coming soon, the hero and Binge are never driven inside its window.
 - **Binge is Android TV only,** though every app but Raven on Vega OS has it.

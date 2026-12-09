@@ -50,6 +50,7 @@ function PlayingBar({ session, track }: PlayingBarProps) {
   const { bottom } = useSafeAreaInsets()
   const { cover, artists, length, error } = useNowPlaying({ session, track })
   const quality = usePlayedQuality({ track })
+  const clear = useAudioQueue((store) => store.clear)
   const openNowPlaying = () => router.push(WREN_ROUTES.nowPlaying)
   return (
     <View style={[styles.bar, { paddingBottom: bottom }]}>
@@ -87,6 +88,7 @@ function PlayingBar({ session, track }: PlayingBarProps) {
         <IconButton icon={WREN_ICONS.lyrics} label={PLAYER_COPY.lyrics} onPress={openNowPlaying} />
         <IconButton icon={WREN_ICONS.upNext} label={PLAYER_COPY.upNext} onPress={openNowPlaying} />
         <IconButton icon={WREN_ICONS.output} label={PLAYER_COPY.output} onPress={openNowPlaying} />
+        <IconButton icon={WREN_ICONS.close} label={PLAYER_COPY.close} onPress={clear} />
       </View>
       {isMenuOpen && <TrackCoverMenu onClose={() => setIsMenuOpen(false)} track={track} />}
     </View>
@@ -95,8 +97,9 @@ function PlayingBar({ session, track }: PlayingBarProps) {
 
 /**
  * The tablet's player bar along the foot of every page while a track is queued: what plays and
- * its format as chips, Previous, Play or Pause and Next over the scrubber in the middle, and
- * Lyrics, Up next and Output, which open Now Playing.
+ * its format as chips, Previous, Play or Pause and Next over the scrubber in the middle, then
+ * Lyrics, Up next and Output, which open Now Playing, and an X that stops the music and empties
+ * the queue, which takes the bar away.
  */
 export function TabletPlayerBar() {
   const session = useWren()

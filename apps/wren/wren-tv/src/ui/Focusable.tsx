@@ -48,7 +48,8 @@ const stateOf = ({ role, isSelected, isDisabled }: StateOfProps): AccessibilityS
 
 const useStyles = themedStyles(({ colors }) => ({
   control: { borderColor: 'transparent', borderWidth: SIZE.focusRing },
-  focused: { borderColor: colors.text, transform: [{ scale: SIZE.focusScale }] },
+  ringed: { borderColor: colors.text },
+  lifted: { transform: [{ scale: SIZE.focusScale }] },
   disabled: { opacity: OPACITIES.disabled },
 }))
 
@@ -73,6 +74,8 @@ export type FocusableProps = {
   focusedStyle?: StyleProp<ViewStyle>
   // Whether it wears the kit's ring and lift; a control that draws its own focus says no.
   hasRing?: boolean
+  // Whether the ring lifts it too; a card as wide as its row says no, since a lift would cover its neighbours.
+  hasLift?: boolean
   children: ReactNode | ((state: FocusState) => ReactNode)
   testID?: string
 }
@@ -96,6 +99,7 @@ export function Focusable({
   style,
   focusedStyle,
   hasRing = true,
+  hasLift = true,
   children,
   testID,
 }: FocusableProps) {
@@ -127,7 +131,8 @@ export function Focusable({
       style={({ focused }) => [
         hasRing && styles.control,
         style,
-        focused && hasRing && styles.focused,
+        focused && hasRing && styles.ringed,
+        focused && hasRing && hasLift && styles.lifted,
         focused && focusedStyle,
         isDisabled && styles.disabled,
       ]}

@@ -23,6 +23,7 @@ import { TrackMenu } from '@/components/TracksMenu'
 import { LyricsView } from '@/screens/nowPlaying/LyricsView'
 import { PlayerColumn } from '@/screens/nowPlaying/PlayerColumn'
 import { UpNext } from '@/screens/nowPlaying/UpNext'
+import { PANE_INSET } from '@/screens/nowPlaying/pane'
 import { type Playing, usePlaying } from '@/screens/nowPlaying/usePlaying'
 import { RADIUS, SPACE, TYPE } from '@/theme/tvTokens'
 import { themedStyles } from '@/theme/wrenTheme'
@@ -42,8 +43,9 @@ const useStyles = themedStyles(({ colors }) => ({
     borderRadius: RADIUS.card,
     flex: 1,
     gap: SPACE.s4,
-    padding: SPACE.s6,
+    paddingVertical: SPACE.s6,
   },
+  tabs: { paddingHorizontal: PANE_INSET },
   idle: { alignItems: 'center', backgroundColor: colors.bg, flex: 1, justifyContent: 'center' },
   idleText: { ...TYPE.body, color: colors.text2 },
 }))
@@ -79,13 +81,15 @@ function PlayerLayout({ playing, actions }: PlayerLayoutProps) {
     <View style={styles.screen}>
       <PlayerColumn actions={actions} playing={playing} />
       <TVFocusGuideView autoFocus style={styles.side}>
-        <ChoiceRow
-          choices={SIDE_PANE_CHOICES}
-          label={NOW_PLAYING_COPY.sidePanes}
-          onSelect={setPane}
-          role={FOCUS_ROLES.tab}
-          selected={pane}
-        />
+        <View style={styles.tabs}>
+          <ChoiceRow
+            choices={SIDE_PANE_CHOICES}
+            label={NOW_PLAYING_COPY.sidePanes}
+            onSelect={setPane}
+            role={FOCUS_ROLES.tab}
+            selected={pane}
+          />
+        </View>
         <PaneView playing={playing} />
       </TVFocusGuideView>
     </View>

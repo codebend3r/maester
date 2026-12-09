@@ -20,6 +20,8 @@ final class WrenRemoteFlowTests: XCTestCase {
     static let recentlyAdded = "Recently added"
     /// The sidebar's playing row, read as the phone's mini player: "Now Playing: First Light, ...".
     static let nowPlaying = "Now Playing: \(Fixture.firstTrack), \(Fixture.artist)"
+    /// The sidebar's Stop, under the playing row, named as the phone's mini player's X is.
+    static let stop = "Stop the music and close the player"
   }
 
   private let app = XCUIApplication(bundleIdentifier: "tv.maester.wren")
@@ -31,7 +33,8 @@ final class WrenRemoteFlowTests: XCTestCase {
 
   /// Home opens with the remote on Shuffle all; Down reaches the album under Recently added,
   /// select opens its page on Play, and Play starts it: Menu back on Home, the sidebar's row
-  /// names the first track. Then the sidebar's Library opens Albums, which holds the album.
+  /// names the first track. Then the sidebar's Library opens Albums, which holds the album, and
+  /// the sidebar's Stop stops the music and takes the playing row away.
   func testPlaysTheAlbumFromHomeAndFindsItInLibrary() throws {
     app.launch()
 
@@ -80,6 +83,24 @@ final class WrenRemoteFlowTests: XCTestCase {
       "Albums holds the fixture's album"
     )
     attachScreenshot(named: "albums")
+
+    // Menu goes back to Library, and Left to the sidebar, which tvOS opens on its first place.
+    press(.menu)
+    XCTAssertTrue(
+      waitForFocus(pressing: .left, tries: 4) { $0 == Copy.home || $0 == Copy.library },
+      "Left reaches the sidebar"
+    )
+    // Down past the places and the song playing is Stop, which takes the song away.
+    XCTAssertTrue(
+      waitForFocus(pressing: .down, tries: 6) { $0 == Copy.stop },
+      "Down along the sidebar reaches Stop"
+    )
+    press(.select)
+    XCTAssertTrue(
+      app.buttons[Copy.nowPlaying].waitForNonExistence(timeout: 10),
+      "Stop takes the playing song from the sidebar"
+    )
+    attachScreenshot(named: "stopped")
   }
 
   // MARK: - The remote and the focus
@@ -116,11 +137,13 @@ final class WrenRemoteFlowTests: XCTestCase {
     tries: Int,
     _ check: @escaping (String) -> Bool
   ) -> Bool {
-    (0...tries).contains { attempt in
+    let reached = (0...tries).contains { attempt in
       if let label = focusedLabel(), check(label) { return true }
       if attempt < tries { press(button) }
       return false
     }
+    if !reached { print("Focus was on \(focusedLabel() ?? "nothing")") }
+    return reached
   }
 
   private func attachScreenshot(named name: String) {

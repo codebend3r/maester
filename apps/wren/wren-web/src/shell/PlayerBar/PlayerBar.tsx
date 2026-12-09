@@ -23,6 +23,7 @@ function PlayingBar({ track }: PlayingBarProps) {
   const { cover, artists, length, error } = useNowPlaying({ track })
   const quality = useQuality({ track })
   const isPlaying = useAudioQueue(isPlayingOf)
+  const clear = useAudioQueue((store) => store.clear)
   const openNowPlaying = () => navigate(WREN_ROUTES.nowPlaying)
   return (
     <section className={styles.bar}>
@@ -49,6 +50,7 @@ function PlayingBar({ track }: PlayingBarProps) {
         <span className={styles.volume}>
           <Volume />
         </span>
+        <IconButton icon={WREN_ICONS.close} label={PLAYER_COPY.close} onPress={clear} />
       </div>
       {isMenuOpen && <TrackCoverMenu onClose={() => setIsMenuOpen(false)} track={track} />}
     </section>
@@ -58,7 +60,8 @@ function PlayingBar({ track }: PlayingBarProps) {
 /**
  * The wide layout's player bar along the foot of every page while a track is queued: what
  * plays and its format as chips, Previous, Play or Pause and Next over the scrubber in the
- * middle, then Lyrics and Up next, which open Now Playing, and the volume behind its speaker.
+ * middle, then Lyrics and Up next, which open Now Playing, the volume behind its speaker, and
+ * an X that stops the music and empties the queue, which takes the bar away.
  */
 export function PlayerBar() {
   const track = useAudioQueue(playingTrackOf)

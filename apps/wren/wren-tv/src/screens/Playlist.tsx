@@ -11,7 +11,7 @@ import { TrackRow } from '@/components/TrackRow'
 import { useCovers, type WrenSession } from '@raven/wren-native'
 import { DetailHead } from '@/screens/detail/DetailHead'
 import { DetailRoute } from '@/screens/detail/DetailRoute'
-import { DetailSplit } from '@/screens/detail/DetailSplit'
+import { DETAIL_LIST_CONTENT, DetailSplit } from '@/screens/detail/DetailSplit'
 import { QueueButton } from '@/screens/detail/QueueButton'
 import { useTracklistRows } from '@/screens/detail/useTracklistRows'
 import { EmptyState } from '@/ui/EmptyState'
@@ -62,6 +62,7 @@ function PlaylistPage({ session, details }: PlaylistPageProps) {
         <ListFrame>
           {(fill) => (
             <FlatList
+              contentContainerStyle={DETAIL_LIST_CONTENT}
               ListEmptyComponent={
                 <EmptyState
                   body={PLAYLIST_COPY.empty(playlist.name)}

@@ -10,6 +10,7 @@ import { FlatList, Text, View } from 'react-native'
 import { useCovers, type WrenSession } from '@raven/wren-native'
 
 import { RepeatToggle, ShuffleToggle } from '@/player/Transport'
+import { PANE_INSET } from '@/screens/nowPlaying/pane'
 import { QueueRow } from '@/screens/nowPlaying/QueueRow'
 import { SPACE, TYPE } from '@/theme/tvTokens'
 import { themedStyles } from '@/theme/wrenTheme'
@@ -18,13 +19,18 @@ import { ListFrame } from '@/ui/ListFrame'
 
 const useStyles = themedStyles(({ colors }) => ({
   upNext: { flex: 1, gap: SPACE.s3 },
-  head: { alignItems: 'center', flexDirection: 'row', gap: SPACE.s3 },
+  head: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: SPACE.s3,
+    paddingHorizontal: PANE_INSET,
+  },
   headText: { flex: 1, gap: SPACE.s1 / 2 },
   title: { ...TYPE.section, color: colors.text },
   line: { ...TYPE.meta, color: colors.text3 },
   // What changes the queue: Shuffle, Repeat and Clear.
   modes: { alignItems: 'center', flexDirection: 'row', gap: SPACE.s2 },
-  rows: { gap: SPACE.s1 },
+  rows: { gap: SPACE.s1, paddingHorizontal: PANE_INSET },
   empty: { ...TYPE.body, color: colors.text2, paddingVertical: SPACE.s4 },
 }))
 

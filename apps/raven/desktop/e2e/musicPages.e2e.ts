@@ -71,5 +71,9 @@ test.describe.serial("a server's music in Raven", () => {
         exact: true,
       }),
     ).toBeVisible()
+
+    // The bar's X stops the music and empties the queue, which takes the bar away.
+    await bar.getByRole('button', { name: WEB_COPY.closePlayer }).click()
+    await expect(bar).toBeHidden()
   })
 })
