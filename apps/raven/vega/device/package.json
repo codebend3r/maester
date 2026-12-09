@@ -1,6 +1,6 @@
 {
   "name": "@raven/vega-device",
-  "version": "0.10.8",
+  "version": "0.10.9",
   "private": true,
   "dependencies": {
     "@amazon-devices/react-native-kepler": "4.0.2",
