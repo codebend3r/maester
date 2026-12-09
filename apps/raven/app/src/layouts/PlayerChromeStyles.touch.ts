@@ -226,8 +226,6 @@ export const useTouchChromeStyles = pictureStyles((colours) =>
       ...StyleSheet.absoluteFill,
       alignItems: 'center',
       justifyContent: 'flex-end',
-      // Clear of the time and the scrubber along the bottom.
-      marginBottom: SIZES.controlLarge + SIZES.space4,
     },
     noticeSlot: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
     notice: {

@@ -175,12 +175,11 @@ export const MUSIC_COPY = {
   crossfade: 'Crossfade',
   // A crossfade length as the picker names it: "Off", "12 seconds".
   crossfadeFor: (seconds: number) => (seconds === 0 ? 'Off' : `${seconds} seconds`),
-  // The cover with the equalizer over it: what a select does.
-  coverEqualizerOn: 'Album cover, with the equalizer. Select to hide the equalizer',
-  coverEqualizerOff: 'Album cover. Select to show the equalizer',
+  // The cover with the equalizer over it, named by its style: a select draws the next one.
+  coverEqualizer: (style: string) =>
+    `Album cover, with the equalizer as ${style}. Select for the next style`,
   // The equalizer in a cover's place, for a track with no artwork.
-  equalizerOn: 'The equalizer. Select to hide it',
-  equalizerOff: 'No album cover. Select to show the equalizer',
+  equalizerAlone: (style: string) => `The equalizer, as ${style}. Select for the next style`,
   instrumental: '♪',
   chapters: 'Chapters',
   noChapters: 'This book names no chapters.',

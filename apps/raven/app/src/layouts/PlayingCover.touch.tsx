@@ -1,19 +1,16 @@
 import { touchSideOf } from '@raven/core'
+import { CoverVisualizer } from '@raven/native'
 import { Pressable, StyleSheet, View } from 'react-native'
 
-import { Equalizer } from '@/layouts/Equalizer'
 import { type Hold, holdPropsOf } from '@/layouts/holdProps'
 import { Cover } from '@/layouts/MusicParts.touch'
-import { coverLabelOf, equalizerBandOf, useEqualizerShown } from '@/layouts/playingCoverKit'
+import { coverLabelOf, equalizerBandOf, useCoverVisualizer } from '@/layouts/playingCoverKit'
 import { SkipMark } from '@/layouts/PlayerMark.touch'
 import { type SkipTarget, useSkipMark } from '@/layouts/useSkipLadder'
 import { useTapLadder } from '@/layouts/useTapLadder'
 import type { Picture } from '@/queries/cards'
 import { SIZES } from '@/theme/appTheme'
-import { themedStyles } from '@/theme/useTheme'
-
-// How much of a cover the equalizer's skyline takes along its foot: half its height.
-const BAND_SHARE = 0.5
+import { themedStyles, useTheme } from '@/theme/useTheme'
 
 type PlayingCoverProps = SkipTarget & {
   cover: Picture | null
@@ -28,13 +25,13 @@ type PlayingCoverProps = SkipTarget & {
 const NO_SIDES = {} as const
 
 /**
- * Now Playing's cover under the thumb, as the TV draws it: the equalizer over it, a band along
- * the cover's foot, or, for a track with no artwork, the whole square the cover would fill. A
- * press hides the equalizer or shows it again, which this device keeps. Its taps are the video
- * player's (`useTapLadder`): a double tap on its right half skips forward and on its left half
- * back, 10 seconds and then 20 and 30 as the taps go on, the pair leaving the equalizer as it
- * was, and how far it went shows in the middle of the cover. A long press opens the playing
- * track's menu.
+ * Now Playing's cover under the thumb, as the TV draws it: the equalizer always over it,
+ * following the sound, across the cover's lower half, or, for a track with no artwork, the whole
+ * square the cover would fill. A press draws the next of the five equalizers, which the player's
+ * preferences keep and Settings picks too. Its taps are the video player's (`useTapLadder`): a
+ * double tap on its right half skips forward and on its left half back, 10 seconds and then 20
+ * and 30 as the taps go on, the pair leaving the equalizer as it was, and how far it went shows
+ * in the middle of the cover. A long press opens the playing track's menu.
  */
 export const PlayingCover = ({
   cover,
@@ -45,16 +42,16 @@ export const PlayingCover = ({
   onSeek,
   hold,
 }: PlayingCoverProps) => {
-  const { isShown, toggle } = useEqualizerShown()
+  const { visualizer, next } = useCoverVisualizer()
+  const played = useTheme((theme) => theme.palette.played)
   const styles = useStyles()
   const hasCover = cover !== null
   const { skipped, skipBy } = useSkipMark({ transport: { position, onSeek } })
-  const taps = useTapLadder({ onSkip: skipBy, onTap: toggle })
+  const taps = useTapLadder({ onSkip: skipBy, onTap: next })
   return (
     <Pressable
-      accessibilityLabel={coverLabelOf({ hasCover, isShown })}
+      accessibilityLabel={coverLabelOf({ hasCover, visualizer })}
       accessibilityRole="button"
-      accessibilityState={{ selected: isShown }}
       {...holdPropsOf(hold)}
       onPress={({ nativeEvent }) =>
         taps.tap(touchSideOf({ x: nativeEvent.locationX, width: size }))
@@ -62,15 +59,15 @@ export const PlayingCover = ({
       style={styles.plate}
     >
       <Cover cover={cover} size={size} title={title} />
-      {isShown && (
-        <View pointerEvents="none" style={styles.band}>
-          <Equalizer
-            height={equalizerBandOf({ size, hasCover, bandShare: BAND_SHARE })}
-            isPlaying={isPlaying}
-            width={size}
-          />
-        </View>
-      )}
+      <View pointerEvents="none" style={styles.band}>
+        <CoverVisualizer
+          accent={played}
+          height={equalizerBandOf({ size, hasCover })}
+          isPlaying={isPlaying}
+          visualizer={visualizer}
+          width={size}
+        />
+      </View>
       {skipped !== null && <SkipMark key={skipped.count} sides={NO_SIDES} step={skipped.step} />}
     </Pressable>
   )

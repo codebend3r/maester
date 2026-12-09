@@ -1,5 +1,5 @@
 appId: tv.maester.raven
-name: An iPad's sign-in shows a code to scan under the form
+name: An iPad's sign-in shows a code to scan beside the form
 tags:
   - ipad
 env:
@@ -8,8 +8,13 @@ env:
 # accounts off and offers no code, so the flow switches its scanned sign-in on just before, and
 # off again however the flow ends (`apps/raven/server/src/e2e/fixtureDeviceSignIn.ts`): every
 # other flow keeps a server with accounts off.
+# iPadOS 26 leaves an app in a small window, where the side menu stays shut and a press lands
+# beside what it aims at, when the iPad is stood upright with the sideways screen still open, and
+# the window stays for every flow after. So the app is opened again, on Home, before the turn.
 onFlowComplete:
   - evalScript: '${http.delete(SIGN_IN_SWITCH)}'
+  - launchApp
+  - setOrientation: PORTRAIT
 ---
 - launchApp:
     clearState: true
@@ -19,6 +24,10 @@ onFlowComplete:
     visible: 'Films|FEATURED IN .*|Featured in .*'
     timeout: 60000
 - evalScript: "${http.post(SIGN_IN_SWITCH, { body: '' })}"
+# Sign-in lies sideways on an iPad, and iPadOS draws an app that asks for the side an upright
+# iPad is not on in a window of that shape, where Maestro finds nothing. So the iPad is turned
+# before sign-in opens, and stood upright again however the flow ends.
+- setOrientation: LANDSCAPE_LEFT
 # iOS asks before an app's own link opens it. A tap on Open made before iOS has asked misses,
 # and the link is left on Home, so a link that opened nothing is opened once more.
 - retry:
@@ -28,6 +37,14 @@ onFlowComplete:
       - tapOn:
           text: Open
           optional: true
+      # With the iPad on its side the press on Open lands beside it, so there the question is
+      # answered by where Open stands, in the middle of the screen and right of its centre.
+      - runFlow:
+          when:
+            visible: Open in .Raven.\?
+          commands:
+            - tapOn:
+                point: 56%, 51%
       - extendedWaitUntil:
           visible: Scan to sign in
           timeout: 30000

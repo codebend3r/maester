@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { THEMES, THEME_TONES, parseTokens } from '@raven/core'
-import { EQUALIZER_MARK, EQUALIZER_SIZES } from '@raven/ui'
+import { THEMES, THEME_TONES, VISUALIZER_COPY, VISUALIZER_ORDER, parseTokens } from '@raven/core'
+import { EQUALIZER_MARK, EQUALIZER_SIZES, VISUALIZER_MARK } from '@raven/ui'
 import { useTheme } from '@/stores/theme'
 import { Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { renderWithProviders } from '@/test/render'
@@ -238,6 +238,19 @@ describe('DesignPage', () => {
         bars.getAttribute(EQUALIZER_MARK),
       ),
     ).toEqual(Object.values(EQUALIZER_SIZES))
+  })
+
+  it("shows the cover's equalizer in each of its five styles, under its name", () => {
+    renderWithProviders({ ui: <DesignPage /> })
+    const components = screen.getByRole('region', { name: 'Components' })
+    expect(
+      Array.from(components.querySelectorAll(`[${VISUALIZER_MARK}]`)).map((band) =>
+        band.getAttribute(VISUALIZER_MARK),
+      ),
+    ).toEqual([...VISUALIZER_ORDER])
+    VISUALIZER_ORDER.forEach((visualizer) =>
+      expect(within(components).getByText(VISUALIZER_COPY.labels[visualizer])).toBeTruthy(),
+    )
   })
 
   it('copies an icon’s name, and says so', async () => {

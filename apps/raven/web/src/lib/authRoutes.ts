@@ -1,4 +1,5 @@
 import { AUTH_ROUTES } from '@raven/core'
+import { ownPathOf } from '@raven/ui'
 
 export const AUTH_QUERY = {
   returnTo: 'return_to',
@@ -8,15 +9,6 @@ export const AUTH_QUERY = {
 } as const
 
 export const HOME_PATH = '/'
-const DELETE_CHARACTER = 0x7f
-const FIRST_PRINTABLE = 0x20
-
-const hasControlCharacter = (value: string): boolean =>
-  Array.from(value).some((character) => {
-    const code = character.charCodeAt(0)
-    return code < FIRST_PRINTABLE || code === DELETE_CHARACTER
-  })
-
 const isAuthPath = (pathname: string): boolean => {
   const normalised = pathname.toLowerCase().replace(/\/+$/, '')
   return Object.values(AUTH_ROUTES).some((route) => route === normalised)
@@ -27,13 +19,8 @@ const isAuthPath = (pathname: string): boolean => {
  * could leave the origin, or lands on an auth page, is refused.
  */
 export const safeReturnPath = (value: string | null): string => {
-  if (!value?.startsWith('/') || value.startsWith('//')) return HOME_PATH
-  if (value.includes('\\') || hasControlCharacter(value)) return HOME_PATH
-  const { origin } = window.location
-  // A single-slash path on the page's own origin always parses, so this never throws.
-  const url = new URL(value, origin)
-  if (url.origin !== origin) return HOME_PATH
-  return isAuthPath(url.pathname) ? HOME_PATH : value
+  const own = ownPathOf(value)
+  return own === null || isAuthPath(own.pathname) ? HOME_PATH : own.path
 }
 
 type SignInPathProps = { returnTo: string }

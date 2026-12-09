@@ -1,8 +1,15 @@
 import { beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
-import { AUDIO_BITRATES, REPEAT_MODES, artistNames } from '@raven/core'
+import {
+  AUDIO_BITRATES,
+  DEFAULT_VISUALIZER,
+  REPEAT_MODES,
+  VISUALIZERS,
+  artistNames,
+} from '@raven/core'
+import { VISUALIZER_MARK } from '@raven/ui'
 import { useAudioQueue, usePlayerPrefs } from '@raven/ui/headless'
 import { KIT_COPY, NOW_PLAYING_COPY, PLAYER_COPY, STATUS_COPY, TRACK_MENU_COPY } from '@raven/wren'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { api } from '@/lib/api'
@@ -112,6 +119,22 @@ describe('Now Playing', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('AAC')).toBeInTheDocument()
   })
+
+  it.each([FORM_FACTORS.phone, FORM_FACTORS.tablet])(
+    'draws the equalizer picked in Settings over the cover, and the next one picked, on the %s layout',
+    async (formFactor) => {
+      openNowPlaying({ formFactor })
+      await screen.findByRole('heading', { name: 'Airbag' })
+      const drawn = () =>
+        Array.from(document.querySelectorAll(`[${VISUALIZER_MARK}]`), (equalizer) =>
+          equalizer.getAttribute(VISUALIZER_MARK),
+        )
+      expect(drawn()).toEqual([DEFAULT_VISUALIZER])
+      act(() => usePlayerPrefs.getState().setVisualizer(VISUALIZERS.skyline))
+      expect(drawn()).toEqual([VISUALIZERS.skyline])
+      act(() => usePlayerPrefs.getState().setVisualizer(DEFAULT_VISUALIZER))
+    },
+  )
 
   it('keeps Previous, Play or Pause and Next alone under the scrubber', async () => {
     openNowPlaying()

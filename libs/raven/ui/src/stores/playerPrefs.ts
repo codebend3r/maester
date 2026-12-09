@@ -4,6 +4,7 @@ import {
   type CrossfadeSeconds,
   DEFAULT_CAPTION_STYLE,
   DEFAULT_LEVELLING_MODE,
+  DEFAULT_VISUALIZER,
   type Equalizer,
   FLAT_EQUALIZER,
   LEVELLING_MODES,
@@ -11,6 +12,8 @@ import {
   isCaptionStyle,
   isCrossfadeSeconds,
   isEqualizer,
+  isVisualizer,
+  type Visualizer,
   isRecord,
   oneOf,
 } from '@raven/core'
@@ -91,6 +94,8 @@ type PlayerPrefs = {
   // How many seconds one track fades into the next; 0 for none.
   crossfade: CrossfadeSeconds
   equalizer: Equalizer
+  // Which equalizer Now Playing draws over the cover.
+  visualizer: Visualizer
   setVolume: ({ volume, muted }: SetVolumeProps) => void
   setCaptionStyle: (captionStyle: CaptionStyle) => void
   setSubtitles: (subtitles: SetSubtitlesProps) => void
@@ -106,17 +111,18 @@ type PlayerPrefs = {
   setLevelling: (levelling: LevellingMode) => void
   setCrossfade: (crossfade: CrossfadeSeconds) => void
   setEqualizer: (equalizer: Equalizer) => void
+  setVisualizer: (visualizer: Visualizer) => void
 }
 
 type GuardedPrefs = Pick<
   PlayerPrefs,
-  'musicQuality' | 'levelling' | 'crossfade' | 'equalizer' | 'captionStyle'
+  'musicQuality' | 'levelling' | 'crossfade' | 'equalizer' | 'captionStyle' | 'visualizer'
 >
 
 type StoredGuardedOfProps = { stored: Record<string, unknown>; current: GuardedPrefs }
 
 /**
- * The prefs a stored copy holds that feed the audio graph or the player's stylesheet, each kept
+ * The prefs a stored copy holds that feed the audio graph, the player's stylesheet or a drawing, each kept
  * only when it is one this build knows.
  */
 const storedGuardedOf = ({ stored, current }: StoredGuardedOfProps): GuardedPrefs => ({
@@ -125,6 +131,7 @@ const storedGuardedOf = ({ stored, current }: StoredGuardedOfProps): GuardedPref
   levelling: isLevellingMode(stored.levelling) ? stored.levelling : current.levelling,
   crossfade: isCrossfadeSeconds(stored.crossfade) ? stored.crossfade : current.crossfade,
   equalizer: isEqualizer(stored.equalizer) ? stored.equalizer : current.equalizer,
+  visualizer: isVisualizer(stored.visualizer) ? stored.visualizer : current.visualizer,
 })
 
 /**
@@ -152,6 +159,7 @@ export const usePlayerPrefs = create<PlayerPrefs>()(
         levelling: DEFAULT_LEVELLING_MODE,
         crossfade: 0,
         equalizer: FLAT_EQUALIZER,
+        visualizer: DEFAULT_VISUALIZER,
         setVolume: ({ volume, muted }) => set({ volume, muted }),
         setCaptionStyle: (captionStyle) => set({ captionStyle }),
         setSubtitles: (subtitles) => set({ subtitles }),
@@ -171,6 +179,7 @@ export const usePlayerPrefs = create<PlayerPrefs>()(
         setLevelling: (levelling) => set({ levelling }),
         setCrossfade: (crossfade) => set({ crossfade }),
         setEqualizer: (equalizer) => set({ equalizer }),
+        setVisualizer: (visualizer) => set({ visualizer }),
       }),
       {
         name: PLAYER_PREFS_KEY,
@@ -193,6 +202,7 @@ export const usePlayerPrefs = create<PlayerPrefs>()(
           levelling,
           crossfade,
           equalizer,
+          visualizer,
         }) => ({
           volume,
           muted,
@@ -210,6 +220,7 @@ export const usePlayerPrefs = create<PlayerPrefs>()(
           levelling,
           crossfade,
           equalizer,
+          visualizer,
         }),
         // A stored sound pref or caption style this build does not know is dropped.
         merge: (stored, current) =>

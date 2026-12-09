@@ -1,5 +1,5 @@
 import { DATE_FORMATS, type DateFormat, MEMBER_STATUSES } from '@raven/core'
-import { EQ_PRESET_NAMES, LEVELLING_MODES } from '@raven/core'
+import { EQ_PRESET_NAMES, LEVELLING_MODES, VISUALIZERS, VISUALIZER_COPY } from '@raven/core'
 import {
   MUSIC_QUALITIES,
   REQUESTS_COPY,
@@ -214,7 +214,7 @@ export const SETTINGS_COPY = {
 // The equalizer's cards: each preset, and Custom, which the equalizer is once a band is moved by hand.
 export const EQ_CHOICE_NAMES = { ...EQ_PRESET_NAMES, custom: 'custom' } as const
 
-// The words of Sound's choices: the music quality, levelling and the equalizer's presets.
+// The words of Sound's choices: the music quality, levelling, the equalizer's presets and the cover's equalizers.
 export const SOUND_CHOICES_COPY = {
   qualities: {
     [MUSIC_QUALITIES.original]: {
@@ -259,6 +259,28 @@ export const SOUND_CHOICES_COPY = {
       hint: 'Lifts the lows and the highs, for listening quietly.',
     },
     [EQ_CHOICE_NAMES.custom]: { label: 'Custom', hint: 'The bands as set by hand below.' },
+  },
+  visualizers: {
+    [VISUALIZERS.rounded]: {
+      label: VISUALIZER_COPY.labels[VISUALIZERS.rounded],
+      hint: '16 rounded bars.',
+    },
+    [VISUALIZERS.mirrored]: {
+      label: VISUALIZER_COPY.labels[VISUALIZERS.mirrored],
+      hint: '28 thin bars, mirrored about a centre line.',
+    },
+    [VISUALIZERS.led]: {
+      label: VISUALIZER_COPY.labels[VISUALIZERS.led],
+      hint: '12 columns of lit blocks, green to amber to red.',
+    },
+    [VISUALIZERS.peakHold]: {
+      label: VISUALIZER_COPY.labels[VISUALIZERS.peakHold],
+      hint: '14 bars, each under a cap that marks its last high point.',
+    },
+    [VISUALIZERS.skyline]: {
+      label: VISUALIZER_COPY.labels[VISUALIZERS.skyline],
+      hint: '45 columns with no gaps, as one silhouette.',
+    },
   },
 } as const
 

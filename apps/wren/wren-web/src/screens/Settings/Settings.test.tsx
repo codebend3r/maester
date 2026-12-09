@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
-import { type Account, DATE_FORMATS, DATE_FORMAT_LABELS, MEMBER_STATUSES } from '@raven/core'
+import {
+  type Account,
+  DATE_FORMATS,
+  DATE_FORMAT_LABELS,
+  DEFAULT_VISUALIZER,
+  MEMBER_STATUSES,
+  VISUALIZERS,
+  VISUALIZER_COPY,
+  VISUALIZER_ORDER,
+} from '@raven/core'
 import {
   COLOR_SCHEMES,
   KIT_COPY,
@@ -8,9 +17,9 @@ import {
   THEME_MODES,
   WREN_THEMES,
 } from '@raven/wren'
-import { queryKeys } from '@raven/ui/headless'
+import { queryKeys, usePlayerPrefs } from '@raven/ui/headless'
 import { QueryClient } from '@tanstack/react-query'
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { wrenVersion } from '@/lib/version'
 import { accountDataFor } from '@/lib/accountData'
@@ -218,6 +227,27 @@ describe('Settings', () => {
     await userEvent.click(within(libraries).getByRole('radio', { name: vinyl.name }))
     expect(useWrenPrefs.getState().libraryId).toBe(vinyl.id)
     expect(within(libraries).getByRole('radio', { name: vinyl.name })).toBeChecked()
+  })
+
+  it("picks how Now Playing's equalizer is drawn, from the five in their order", async () => {
+    renderOpen()
+    expect(screen.getByRole('heading', { name: VISUALIZER_COPY.setting })).toBeInTheDocument()
+    expect(screen.getByText(VISUALIZER_COPY.hint)).toBeInTheDocument()
+    const equalizers = screen.getByRole('radiogroup', { name: VISUALIZER_COPY.setting })
+    expect(
+      within(equalizers)
+        .getAllByRole('radio')
+        .map((radio) => radio.getAttribute('aria-label')),
+    ).toEqual(VISUALIZER_ORDER.map((visualizer) => VISUALIZER_COPY.labels[visualizer]))
+    expect(
+      within(equalizers).getByRole('radio', { name: VISUALIZER_COPY.labels[DEFAULT_VISUALIZER] }),
+    ).toBeChecked()
+
+    const led = { name: VISUALIZER_COPY.labels[VISUALIZERS.led] }
+    await userEvent.click(within(equalizers).getByRole('radio', led))
+    expect(usePlayerPrefs.getState().visualizer).toBe(VISUALIZERS.led)
+    expect(within(equalizers).getByRole('radio', led)).toBeChecked()
+    act(() => usePlayerPrefs.getState().setVisualizer(DEFAULT_VISUALIZER))
   })
 
   it("names the server on the account, and wears the account's name wherever it says what it is connected to", async () => {

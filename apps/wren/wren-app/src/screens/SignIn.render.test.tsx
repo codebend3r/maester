@@ -1,8 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import type { Home } from '@raven/core'
 import type * as Native from '@raven/native'
-import { AUTH_OUTCOMES, type AuthOutcome, RAVEN_SERVER } from '@raven/native/headless'
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import {
+  AUTH_OUTCOMES,
+  type AuthOutcome,
+  DEVICE_SCAN_COPY,
+  RAVEN_SERVER,
+} from '@raven/native/headless'
+import { fakeDeviceSignInServer } from '@raven/native/testing'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 import { Dimensions } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -184,5 +190,53 @@ describe('SignIn', () => {
     expect(screen.queryByText(SIGN_IN_COPY.welcome)).toBeNull()
     await signInAsListener()
     expect(mockReplace).toHaveBeenCalledWith(WREN_ROUTES.home)
+  })
+
+  describe('with a server that offers a code', () => {
+    const offline = globalThis.fetch
+    const server = fakeDeviceSignInServer()
+
+    beforeEach(() => {
+      server.reset()
+      globalThis.fetch = server.fetch
+    })
+
+    afterEach(() => {
+      globalThis.fetch = offline
+    })
+
+    it("shows a tablet the code to scan on the brand's half, beside the form, naming the tablet", async () => {
+      await holdAs(TABLET_WINDOW)
+      await renderSignIn()
+      expect(await screen.findByText(DEVICE_SCAN_COPY.title)).toBeTruthy()
+      expect(screen.getByText(SIGN_IN_COPY.tabletScanNote)).toBeTruthy()
+      expect(screen.getByLabelText(DEVICE_SCAN_COPY.qrLabel)).toBeTruthy()
+      expect(screen.getByText(DEVICE_SCAN_COPY.orOpen(server.address))).toBeTruthy()
+      expect(screen.getByLabelText(`Code ${server.spokenCode}`)).toBeTruthy()
+      // The form stays beside it, for whoever would rather type.
+      expect(screen.getByLabelText(SIGN_IN_COPY.email)).toBeTruthy()
+      expect(screen.getByText(SIGN_IN_COPY.tagline)).toBeTruthy()
+    })
+
+    it('opens the tabs with the session a phone approved the code for, with nothing typed', async () => {
+      await holdAs(TABLET_WINDOW)
+      await renderSignIn()
+      await screen.findByText(DEVICE_SCAN_COPY.title)
+      server.approve({
+        accessToken: 'access',
+        refreshToken: 'refresh',
+        expiresIn: 3600,
+        userId: 'u2',
+        email: 'phone@example.com',
+      })
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(WREN_ROUTES.home))
+      expect(useWrenAccount.getState().session?.email).toBe('phone@example.com')
+      expect(mockSignIn).not.toHaveBeenCalled()
+    })
+
+    it('shows a phone no code: it signs in with its own keyboard', async () => {
+      await renderSignIn()
+      expect(screen.queryByText(DEVICE_SCAN_COPY.title)).toBeNull()
+    })
   })
 })

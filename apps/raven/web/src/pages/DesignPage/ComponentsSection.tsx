@@ -1,7 +1,14 @@
-import { DEFAULT_LIBRARY_SETTINGS, type LibrarySettings, ITEM_TYPES } from '@raven/core'
+import {
+  DEFAULT_LIBRARY_SETTINGS,
+  type LibrarySettings,
+  ITEM_TYPES,
+  VISUALIZER_COPY,
+  VISUALIZER_ORDER,
+} from '@raven/core'
 import { useRef, useState } from 'react'
 import { BUTTON_TONES, Button, ButtonLink, Controls, EQUALIZER_SIZES } from '@raven/ui'
 import { CastRow } from '@/components/CastRow/CastRow'
+import { CoverVisualizer } from '@/components/CoverVisualizer/CoverVisualizer'
 import { Equalizer } from '@/components/Equalizer/Equalizer'
 import { ItemHeader, PICTURE_SHAPES } from '@/components/ItemHeader/ItemHeader'
 import { LibraryToolbar } from '@/components/LibraryToolbar/LibraryToolbar'
@@ -173,6 +180,19 @@ export const ComponentsSection = () => (
           <Equalizer key={size} isPlaying size={size} />
         ))}
       </div>
+    </Specimen>
+
+    <Specimen name={COPY.coverVisualizer} note={COPY.coverVisualizerNote}>
+      <ul className={styles.cards}>
+        {VISUALIZER_ORDER.map((visualizer) => (
+          <li key={visualizer} className={styles.card}>
+            <span className={styles.eyebrowLabel}>{VISUALIZER_COPY.labels[visualizer]}</span>
+            <div className={styles.coverSample}>
+              <CoverVisualizer visualizer={visualizer} isPlaying />
+            </div>
+          </li>
+        ))}
+      </ul>
     </Specimen>
 
     <Specimen name={COPY.playbackNote} note={COPY.playbackNoteNote}>

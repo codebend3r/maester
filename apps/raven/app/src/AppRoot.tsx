@@ -107,6 +107,9 @@ const ServerEvents = ({ session }: ServerEventsProps) => {
 
 type DeviceNavProps = { session: AppQueries }
 
+// What sign-in's screen asks of the navigator.
+type SignInScreenOptions = { orientation?: 'landscape' }
+
 // A TV moves by its remote's focus through each screen's own menus: nothing above the routes.
 const FocusNav = () => null
 
@@ -123,6 +126,17 @@ const DEVICE_NAVS = {
  */
 // Films are watched as they were made, sideways, on every phone and tablet; a TV is always so.
 const PLAY_SCREEN_OPTIONS = { gestureEnabled: false, orientation: 'landscape' } as const
+
+/**
+ * Sign-in lies sideways on an iPad, its form beside the code a phone scans; a phone keeps to
+ * however it is held. iPadOS keeps the lock because the app asks for the whole screen
+ * (`requireFullScreen` in `app.config.ts`).
+ */
+const SIGN_IN_SCREEN_OPTIONS = {
+  [NAV_KINDS.tabs]: {},
+  [NAV_KINDS.drawer]: { orientation: 'landscape' },
+  [NAV_KINDS.focus]: {},
+} as const satisfies Record<NavKind, SignInScreenOptions>
 
 // The routes, once the stores are read: every route but sign-in needs a server.
 const AppRoutes = () => {
@@ -200,6 +214,10 @@ const AppRoutes = () => {
               <Stack.Screen name={APP_SCREENS.downloads} />
               <Stack.Screen name={APP_SCREENS.link} />
             </Stack.Protected>
+            <Stack.Screen
+              name={APP_SCREENS.signIn}
+              options={SIGN_IN_SCREEN_OPTIONS[deviceNavKind()]}
+            />
           </Stack>
         </SafeAreaInsetsContext.Provider>
         {/* Under the thumb the strip sits under the screens while a track plays, over the tab bar, which keeps the inset. */}

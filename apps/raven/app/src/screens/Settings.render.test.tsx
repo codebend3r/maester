@@ -9,6 +9,9 @@ import {
   THEMES,
   THEME_MODES,
   type TitleRequests,
+  VISUALIZERS,
+  VISUALIZER_COPY,
+  VISUALIZER_ORDER,
   themeOf,
 } from '@raven/core'
 import { usePlayerPrefs } from '@raven/ui/headless'
@@ -184,6 +187,20 @@ describe('Settings on a phone or tablet', () => {
       autoSkipIntro: false,
       autoplayCountdownSeconds: 30,
     })
+  })
+
+  it("picks which equalizer Now Playing draws over its cover, in the player's preferences", async () => {
+    const asked = answerSheet(VISUALIZER_COPY.labels.skyline)
+    await renderScreen({ ui: <Settings /> })
+    await fireEvent.press(
+      screen.getByRole('button', {
+        name: `${VISUALIZER_COPY.setting}: ${VISUALIZER_COPY.labels.rounded}`,
+      }),
+    )
+    expect(asked.at(-1)?.options.slice(0, 5) ?? []).toEqual(
+      VISUALIZER_ORDER.map((visualizer) => VISUALIZER_COPY.labels[visualizer]),
+    )
+    expect(usePlayerPrefs.getState().visualizer).toBe(VISUALIZERS.skyline)
   })
 
   it("sets how long the player's controls linger under Advanced", async () => {

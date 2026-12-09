@@ -1,34 +1,42 @@
+import {
+  VISUALIZER_COPY,
+  type Visualizer,
+  nextVisualizerOf,
+  visualizerBandHeightOf,
+} from '@raven/core'
+import { usePlayerPrefs } from '@raven/ui/headless'
+
 import { MUSIC_COPY } from '@/layouts/copy'
-import { useAppPrefs } from '@/stores/appPrefs'
 
 // How much of the square a track with no artwork would have had its cover in the equalizer fills.
 const SQUARE_SHARE = 0.84
 
-type CoverLabelOfProps = { hasCover: boolean; isShown: boolean }
+type CoverLabelOfProps = { hasCover: boolean; visualizer: Visualizer }
 
-// What Now Playing's cover says aloud: whether it has artwork, and what a press does to the equalizer.
-export const coverLabelOf = ({ hasCover, isShown }: CoverLabelOfProps): string => {
-  if (hasCover) return isShown ? MUSIC_COPY.coverEqualizerOn : MUSIC_COPY.coverEqualizerOff
-  return isShown ? MUSIC_COPY.equalizerOn : MUSIC_COPY.equalizerOff
+// What Now Playing's cover says aloud: whether it has artwork, the equalizer's style, and what a press does.
+export const coverLabelOf = ({ hasCover, visualizer }: CoverLabelOfProps): string => {
+  const style = VISUALIZER_COPY.labels[visualizer]
+  return hasCover ? MUSIC_COPY.coverEqualizer(style) : MUSIC_COPY.equalizerAlone(style)
 }
 
 type EqualizerBandOfProps = {
   // How wide the cover stands.
   size: number
   hasCover: boolean
-  // How much of a cover the skyline takes along its foot, each platform's own.
-  bandShare: number
 }
 
-// How tall the equalizer stands over a cover: a band along its foot, or most of a coverless square.
-export const equalizerBandOf = ({ size, hasCover, bandShare }: EqualizerBandOfProps): number =>
-  Math.round(size * (hasCover ? bandShare : SQUARE_SHARE))
+// How tall the equalizer stands over a cover: its lower half, or most of a coverless square.
+export const equalizerBandOf = ({ size, hasCover }: EqualizerBandOfProps): number =>
+  hasCover ? visualizerBandHeightOf(size) : Math.round(size * SQUARE_SHARE)
 
-type EqualizerShown = { isShown: boolean; toggle: () => void }
+type CoverVisualizerChoice = { visualizer: Visualizer; next: () => void }
 
-// Whether the equalizer shows over Now Playing's cover on this device, and the press that flips it.
-export const useEqualizerShown = (): EqualizerShown => {
-  const isShown = useAppPrefs((prefs) => prefs.isEqualizerShown)
-  const change = useAppPrefs((prefs) => prefs.change)
-  return { isShown, toggle: () => change({ isEqualizerShown: !isShown }) }
+/**
+ * The equalizer Now Playing's cover draws, which the player's preferences keep and Settings
+ * also picks, and the press that moves on to the next of the five.
+ */
+export const useCoverVisualizer = (): CoverVisualizerChoice => {
+  const visualizer = usePlayerPrefs((prefs) => prefs.visualizer)
+  const setVisualizer = usePlayerPrefs((prefs) => prefs.setVisualizer)
+  return { visualizer, next: () => setVisualizer(nextVisualizerOf(visualizer)) }
 }

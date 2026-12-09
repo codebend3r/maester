@@ -10,6 +10,9 @@ import {
   REQUESTS_STATES,
   type RequestsState,
   THEME_MODES,
+  VISUALIZER_COPY,
+  VISUALIZER_ORDER,
+  isVisualizer,
   THEME_TONES,
   type ThemeMode,
   type ThemeTone,
@@ -65,6 +68,11 @@ const AWAY_OPTIONS = Object.values(MAX_HEIGHTS).map((height) => ({
   label: AWAY_LABELS[height],
 }))
 
+const VISUALIZER_OPTIONS = VISUALIZER_ORDER.map((visualizer) => ({
+  key: visualizer,
+  label: VISUALIZER_COPY.labels[visualizer],
+}))
+
 const SIZE_OPTIONS = Object.values(CAPTION_SIZES).map((size) => ({
   key: size,
   label: CAPTION_SIZE_NAMES[size],
@@ -106,7 +114,8 @@ const secondsChooserOf =
 /**
  * Playback: what this device keeps for itself, how it plays a file and caps it away from home,
  * then the web's Playback tab, autoplay and its countdown and skipping intros, which the player
- * preferences keep here as the browser keeps them there.
+ * preferences keep here as the browser keeps them there, and which of the five equalizers Now
+ * Playing draws over its cover.
  */
 export const PlaybackPanel = () => {
   const shouldPreferDirectPlay = useAppPrefs((state) => state.shouldPreferDirectPlay)
@@ -119,6 +128,8 @@ export const PlaybackPanel = () => {
   const setCountdownSeconds = usePlayerPrefs((prefs) => prefs.setAutoplayCountdownSeconds)
   const autoSkipIntro = usePlayerPrefs((prefs) => prefs.autoSkipIntro)
   const setAutoSkipIntro = usePlayerPrefs((prefs) => prefs.setAutoSkipIntro)
+  const visualizer = usePlayerPrefs((prefs) => prefs.visualizer)
+  const setVisualizer = usePlayerPrefs((prefs) => prefs.setVisualizer)
   return (
     <>
       <SettingsSection note={SETTINGS_COPY.awayNote} title={SETTINGS_COPY.playback}>
@@ -169,6 +180,16 @@ export const PlaybackPanel = () => {
             current: countdownSeconds,
           })}
           value={keyOf(countdownSeconds)}
+        />
+      </SettingsSection>
+      <SettingsSection note={VISUALIZER_COPY.hint} title={SETTINGS_COPY.nowPlaying}>
+        <SettingsChoice
+          label={VISUALIZER_COPY.setting}
+          onChoose={(key) => {
+            if (isVisualizer(key)) setVisualizer(key)
+          }}
+          options={VISUALIZER_OPTIONS}
+          value={visualizer}
         />
       </SettingsSection>
     </>

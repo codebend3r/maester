@@ -32,6 +32,12 @@ export {
   SOUND_BAR_LEVEL,
   useSoundBars,
 } from '@/lib/useSoundBars'
+export {
+  SoundVisualizer,
+  VISUALIZER_MARK,
+  type VisualizerClasses,
+} from '@/components/SoundVisualizer/SoundVisualizer'
+export { ownPathOf } from '@/lib/ownPath'
 export { LESS_MOTION, asksForLessMotion, useAsksForLessMotion } from '@/lib/lessMotion'
 export { QR_SCANNER_STATES, type QrScannerState, canScanQr, useQrScanner } from '@/lib/useQrScanner'
 export { watchPageHide } from '@/components/Player/watchPageHide'

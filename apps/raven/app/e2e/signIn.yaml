@@ -3,8 +3,8 @@ name: Open the fixture server on a clean install
 # The build names the fixture through EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN, so this accountless test
 # goes straight to Home on it: the app never asks for a PIN.
 ---
-# A flow that failed in the player leaves the iPhone simulator on its side, where the player
-# turned it (steps/playAndPause.touch.yaml), so every flow starts by standing it upright.
+# A flow that failed in the player leaves the simulator on its side, where the player turned it
+# (steps/playAndPause.touch.yaml), so every flow starts by standing it upright.
 - runFlow:
     when:
       platform: iOS

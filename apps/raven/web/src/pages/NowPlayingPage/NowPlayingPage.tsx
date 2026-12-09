@@ -27,6 +27,7 @@ import { AddToPlaylistDialog } from '@/components/AddToPlaylistDialog/AddToPlayl
 import { Equalizer } from '@/components/Equalizer/Equalizer'
 import { AlbumCover } from '@/components/AlbumCover/AlbumCover'
 import { BackButton } from '@/components/BackButton/BackButton'
+import { CoverVisualizer } from '@/components/CoverVisualizer/CoverVisualizer'
 import { useTrackMenu } from '@/components/MusicMenu/useMusicMenu'
 import { Tabs } from '@/components/Tabs/Tabs'
 import { TrackHeart } from '@/components/TrackHeart/TrackHeart'
@@ -233,11 +234,12 @@ const PANE_VIEWS = {
 type PlayingProps = { track: Track }
 
 /**
- * The page while `track` plays. The player: the cover, the track with its heart and Add to
- * playlist beside its name, the format and quality it plays in, the scrubber with the time
- * left, previous, play or pause and next alone in their row, then the volume. Beside it on a wide window, under it on a narrow one, a
- * pane of two tabs: Up next (the queue, under its shuffle, repeat and Clear) and the lyrics, or
- * an audiobook's chapters. The address names the tab, so the mini-player opens either.
+ * The page while `track` plays. The player: the cover with the chosen equalizer over its lower
+ * half, the track with its heart and Add to playlist beside its name, the format and quality it
+ * plays in, the scrubber with the time left, previous, play or pause and next alone in their row,
+ * then the volume. Beside it on a wide window, under it on a narrow one, a pane of two tabs: Up
+ * next (the queue, under its shuffle, repeat and Clear) and the lyrics, or an audiobook's
+ * chapters. The address names the tab, so the mini-player opens either.
  */
 const Playing = ({ track }: PlayingProps) => {
   const titleId = useId()
@@ -251,10 +253,12 @@ const Playing = ({ track }: PlayingProps) => {
   const duration = useAudioQueue((store) => store.duration)
   const error = useAudioQueue((store) => store.error)
   const seekTo = useAudioQueue((store) => store.seekTo)
+  const visualizer = usePlayerPrefs((prefs) => prefs.visualizer)
   const quality = useAudioQuality({ track })
   const { coverProps, coverClass, menu } = useTrackMenu({ track })
 
   const length = duration ?? track.duration ?? 0
+  const isPlaying = state === AUDIO_STATES.playing
   const pane = paneOf(searchParams.get(PANE_PARAM))
   const PaneView = PANE_VIEWS[pane]
   const extras = extrasViewOf({ track, isAudiobook, chapters })
@@ -277,12 +281,13 @@ const Playing = ({ track }: PlayingProps) => {
             }}
             sizes={POSTER_SIZES.nowPlaying}
           />
+          <CoverVisualizer visualizer={visualizer} isPlaying={isPlaying} />
         </div>
         {menu}
         <div className={styles.words}>
           <div className={styles.heading}>
             <h2 className={styles.trackTitle}>{track.title}</h2>
-            <Equalizer isPlaying={state === AUDIO_STATES.playing} />
+            <Equalizer isPlaying={isPlaying} />
           </div>
           <p className={styles.artists}>
             {track.artists.map((artist, index) => (

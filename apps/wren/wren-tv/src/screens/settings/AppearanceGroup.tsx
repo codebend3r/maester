@@ -1,3 +1,5 @@
+import { VISUALIZER_COPY, VISUALIZER_ORDER } from '@raven/core'
+import { usePlayerPrefs } from '@raven/ui/headless'
 import { WREN_ICONS } from '@raven/wren'
 import {
   type ColorScheme,
@@ -33,9 +35,36 @@ const useStyles = themedStyles(({ colors }) => ({
 }))
 
 /**
+ * Now Playing's equalizer, the one drawn over the cover: a row that opens the five to pick from,
+ * as the theme's does, so the remote reaches each, over what the choice changes.
+ */
+function EqualizerChoice() {
+  const styles = useStyles()
+  const visualizer = usePlayerPrefs((prefs) => prefs.visualizer)
+  const setVisualizer = usePlayerPrefs((prefs) => prefs.setVisualizer)
+  return (
+    <>
+      <ChoiceButton
+        chosen={visualizer}
+        icon={WREN_ICONS.quality}
+        look={CHOICE_LOOKS.row}
+        onChoose={setVisualizer}
+        options={VISUALIZER_ORDER.map((value) => ({
+          value,
+          label: VISUALIZER_COPY.labels[value],
+        }))}
+        title={VISUALIZER_COPY.setting}
+      />
+      <Text style={styles.note}>{VISUALIZER_COPY.hint}</Text>
+    </>
+  )
+}
+
+/**
  * The theme Wren wears: one for each of the TV's schemes, switched as the TV goes light or dark,
  * or one whatever the TV says. In the first mode a slot is picked, which starts on the slot
  * showing; the theme row under it opens every theme to pick from, as radio choices in a sheet.
+ * Under the theme, the equalizer Now Playing draws over its cover.
  */
 export function AppearanceGroup() {
   const styles = useStyles()
@@ -84,6 +113,7 @@ export function AppearanceGroup() {
         }))}
         title={pickerLabel}
       />
+      <EqualizerChoice />
     </SettingsGroup>
   )
 }

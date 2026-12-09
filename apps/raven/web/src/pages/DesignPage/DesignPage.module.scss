@@ -462,6 +462,20 @@
   max-width: 23.75rem;
 }
 
+// A made-up cover, with the equalizer over its lower half in the one area, as on Now Playing.
+.coverSample {
+  display: grid;
+  grid-template-areas: 'art';
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--color-moss-hi), var(--color-deep));
+
+  > * {
+    grid-area: art;
+  }
+}
+
 // Black, with a made-up picture inset as a letterboxed film would be, and the bar over its foot.
 .stage {
   display: grid;

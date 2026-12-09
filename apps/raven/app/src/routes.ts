@@ -56,6 +56,7 @@ export const PLAY_FROM = { start: 'start' } as const
 // Each route's name as its navigator knows it: its file under `app/`, without the extension.
 export const APP_SCREENS = {
   home: 'index',
+  signIn: 'sign-in',
   item: 'item/[id]',
   library: 'library/[id]',
   play: 'play/[mediaId]',

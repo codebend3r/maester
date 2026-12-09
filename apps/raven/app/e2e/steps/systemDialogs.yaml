@@ -4,7 +4,14 @@ name: Clear what the system lays over the app as it launches
 # "System UI isn't responding" dialog over every screen; waiting it out is what a person would do.
 # Google TV's launcher can also open a dialog of its own (Buy and rent movies on your TV) over an
 # app it has just launched, so the flow dismisses it and brings the app back to the front.
+# iOS asks before a link opens the app, and a flow that failed with the question still up leaves it
+# over every flow after it, through each relaunch, so it is answered no here.
 ---
+- runFlow:
+    when:
+      visible: Open in .Raven.\?
+    commands:
+      - tapOn: Cancel
 - runFlow:
     when:
       visible: '.* isn.t responding'

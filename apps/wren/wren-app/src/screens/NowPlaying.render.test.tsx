@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { REPEAT_MODES, TRACK_STREAM_KINDS, artistNames } from '@raven/core'
+import {
+  DEFAULT_VISUALIZER,
+  REPEAT_MODES,
+  TRACK_STREAM_KINDS,
+  VISUALIZERS,
+  VISUALIZER_ORDER,
+  artistNames,
+} from '@raven/core'
 import type * as Native from '@raven/native'
+import { visualizerTestIdOf } from '@raven/native'
 import { RAVEN_SERVER } from '@raven/native/headless'
 import { useAudioQueue, usePlayerPrefs } from '@raven/ui/headless'
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
@@ -63,6 +71,9 @@ const rowNamed = (title: string) =>
     name: NOW_PLAYING_COPY.entry({ title, line: artistNames(AIRBAG) }),
   })
 
+// The equalizer is kept from the screen reader, so a query has to ask for what it hides.
+const HIDDEN = { includeHiddenElements: true } as const
+
 const actionOf = (name: string) => ({ nativeEvent: { actionName: name } })
 
 describe('Now Playing', () => {
@@ -72,6 +83,7 @@ describe('Now Playing', () => {
     useWrenAccount.setState({ session: LISTENER })
     useAudioQueue.getState().clear()
     usePlayerPrefs.getState().setAudiobookSpeed(1)
+    usePlayerPrefs.getState().setVisualizer(DEFAULT_VISUALIZER)
     usePlayedStreams.setState({ streams: {} })
     useAudioQueue.getState().playTracks({ tracks: [AIRBAG, PARANOID, EXIT_MUSIC] })
     // Clearing the queue keeps its repeat mode, as it does for a listener.
@@ -97,6 +109,17 @@ describe('Now Playing', () => {
     expect(screen.getByRole('button', { name: output, selected: true })).toBeTruthy()
     expect(screen.getByRole('adjustable', { name: PLAYER_COPY.position })).toBeTruthy()
     expect(screen.queryByRole('radio', { name: NOW_PLAYING_COPY.speedOf(1.5) })).toBeNull()
+  })
+
+  it('draws the equalizer Settings picks over the cover, and no other', async () => {
+    await openNowPlaying()
+    expect(await screen.findByTestId(visualizerTestIdOf(DEFAULT_VISUALIZER), HIDDEN)).toBeTruthy()
+
+    await act(async () => usePlayerPrefs.getState().setVisualizer(VISUALIZERS.skyline))
+    const drawn = VISUALIZER_ORDER.filter(
+      (visualizer) => screen.queryByTestId(visualizerTestIdOf(visualizer), HIDDEN) !== null,
+    )
+    expect(drawn).toEqual([VISUALIZERS.skyline])
   })
 
   it("draws the file's format and bit depth as chips once the host has a source for it", async () => {

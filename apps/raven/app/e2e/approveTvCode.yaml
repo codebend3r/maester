@@ -14,12 +14,25 @@ env:
   EMAIL: friend@maester.test
   PASSWORD: fixture-password
 # However the flow ends, the fixture is accountless again for the flows after it, each of which
-# opens the app with its state and keychain cleared, and so signed out.
+# opens the app with its state and keychain cleared, and so signed out. The app is opened again,
+# on Home, before an iPad is stood upright: with the sideways screen still open, iPadOS 26 leaves
+# the app in a small window for every flow after (the same as in `signInScan.yaml`).
 onFlowComplete:
   - evalScript: "${http.post(FIXTURE + '/e2e/accounts/reset', { body: '' })}"
+  - launchApp
+  - setOrientation: PORTRAIT
 ---
 - evalScript: "${http.post(FIXTURE + '/e2e/accounts/offer', { body: '' })}"
 - runFlow: signIn.yaml
+# Sign-in lies sideways on an iPad, and iPadOS draws an app that asks for the side an upright
+# iPad is not on in a window of that shape, where Maestro finds nothing. So an iPad is turned
+# before sign-in opens. It stays turned to the flow's end: stood upright with the app open,
+# iPadOS 26 leaves the app in a small window, where a press lands beside what it aims at.
+- runFlow:
+    when:
+      true: ${output.isPhone === false}
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
 # iOS asks before an app's own link opens it; Android opens it at once. A tap on Open made
 # before iOS has asked misses, and the link is left on Home, so a link that opened nothing is
 # opened once more.
@@ -30,6 +43,14 @@ onFlowComplete:
       - tapOn:
           text: Open
           optional: true
+      # With the iPad on its side the press on Open lands beside it, so there the question is
+      # answered by where Open stands, in the middle of the screen and right of its centre.
+      - runFlow:
+          when:
+            visible: Open in .Raven.\?
+          commands:
+            - tapOn:
+                point: 56%, 51%
       - extendedWaitUntil:
           visible: Sign in to continue
           timeout: 30000
@@ -51,6 +72,14 @@ onFlowComplete:
       - eraseText
       - inputText: ${EMAIL}
       - assertVisible: friend@maester\.test
+      # With the iPad on its side and the keyboard's bar up, a press on a field lands above it.
+      # A press on the form's heading takes the bar down first, and Password is then where it is
+      # read to be.
+      - runFlow:
+          when:
+            true: ${output.isPhone === false}
+          commands:
+            - tapOn: Sign in to continue
       - tapOn:
           text: Password
           below: Password

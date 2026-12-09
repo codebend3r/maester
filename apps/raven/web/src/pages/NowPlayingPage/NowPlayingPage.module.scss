@@ -63,15 +63,26 @@
   gap: var(--space-3);
 }
 
-// The cover keeps its own size in the middle; every row under it runs the stage's full width.
+/**
+ * The cover keeps its own size in the middle; every row under it runs the stage's full width.
+ * The picture and the equalizer over its lower half share its one area, clipped to its corners.
+ */
 .cover {
   grid-area: cover;
+  display: grid;
+  grid-template-areas: 'art';
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   justify-self: center;
   inline-size: min(100%, var(--cover-size-large));
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-hero);
+
+  > * {
+    grid-area: art;
+  }
 }
 
 .words {

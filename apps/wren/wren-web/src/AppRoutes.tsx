@@ -1,7 +1,8 @@
 import { lazyPage } from '@raven/ui/headless'
 import { type ComponentType, Suspense } from 'react'
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { ACCESS_KINDS, type AccessKind, useAccess } from '@/lib/access'
+import { returnPathOf, signInPathFrom } from '@/lib/returnPath'
 import { WREN_ROUTES, WREN_WEB_ONLY_ROUTES } from '@/routes'
 import { SignIn } from '@/screens/SignIn/SignIn'
 import { Loading } from '@/shell/Loading/Loading'
@@ -45,8 +46,14 @@ function Page() {
   )
 }
 
+// Sign-in, keeping the page asked for, so a TV's code in `/link`'s address outlasts signing in.
 function ToSignIn() {
-  return <Navigate replace to={WREN_ROUTES.signIn} />
+  return <Navigate replace to={signInPathFrom(useLocation())} />
+}
+
+// The page sign-in was reached from, for a listener already let in; Home where there was none.
+function ToAsked() {
+  return <Navigate replace to={returnPathOf(useLocation().search)} />
 }
 
 function ToHome() {
@@ -66,10 +73,10 @@ function Guarded() {
   return <View />
 }
 
-// What `/sign-in` shows: its form to a listener signed out, Home to one already let in.
+// What `/sign-in` shows: its form to a listener signed out, the page asked for to one already let in.
 const SIGN_IN_VIEWS = {
   [ACCESS_KINDS.loading]: Loading,
-  [ACCESS_KINDS.open]: ToHome,
+  [ACCESS_KINDS.open]: ToAsked,
   [ACCESS_KINDS.signedOut]: SignIn,
 } as const satisfies Record<AccessKind, ComponentType>
 
