@@ -31,6 +31,16 @@ test.describe('Playback', () => {
     await expect(nowPlayingButton({ page, title: firstTrack })).toBeVisible()
   })
 
+  test("the bar's X stops the music and takes the bar away", async ({ page }) => {
+    await playAlbum({ page })
+    await expect(nowPlayingButton({ page, title: firstTrack })).toBeVisible()
+
+    await playerBar({ page }).getByRole('button', { name: PLAYER_COPY.close }).click()
+
+    await expect(nowPlayingButton({ page, title: firstTrack })).toBeHidden()
+    await expect(page.getByRole('button', { name: PLAYER_COPY.close })).toBeHidden()
+  })
+
   test('plays from the track pressed, and the rest of the album follows it', async ({ page }) => {
     await openAlbum({ page })
     await page

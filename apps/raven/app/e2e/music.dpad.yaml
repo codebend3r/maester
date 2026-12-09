@@ -1,5 +1,5 @@
 appId: tv.maester.raven
-name: On a TV a track played from its album brings up the strip with the remote on it, where it pauses, and the strip opens Now Playing
+name: On a TV a track played from its album brings up the strip with the remote on it, where it pauses, the strip opens Now Playing, and its X stops the music
 tags:
   - dpad
 ---
@@ -88,5 +88,20 @@ tags:
       text: Open Now Playing
       focused: true
     timeout: 30000
-# A TV's strip has no way to stop the music, so it is left paused; the next flow's clean
-# install starts with nothing queued.
+# Right along the strip, past Play and Next, is its X, which stops the music and takes the strip
+# away.
+- repeat:
+    while:
+      notVisible:
+        text: Stop the music and close the player
+        focused: true
+    times: 4
+    commands:
+      - pressKey: Remote Dpad Right
+- assertVisible:
+    text: Stop the music and close the player
+    focused: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    notVisible: Open Now Playing
+    timeout: 10000

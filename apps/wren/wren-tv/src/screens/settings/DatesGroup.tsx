@@ -1,7 +1,7 @@
 import { DATE_FORMAT_CHOICES, SETTINGS_COPY } from '@raven/wren'
 import { useDateFormatSetting } from '@raven/wren-native'
 
-import { SettingsGroup } from '@/screens/settings/parts'
+import { SettingsGroup, SettingsInset } from '@/screens/settings/parts'
 import { ChoiceRow } from '@/ui/ChoiceRow'
 
 /**
@@ -14,12 +14,14 @@ export function DatesGroup() {
   return (
     canChange && (
       <SettingsGroup heading={SETTINGS_COPY.dates} note={SETTINGS_COPY.datesNote}>
-        <ChoiceRow
-          choices={DATE_FORMAT_CHOICES}
-          label={SETTINGS_COPY.dateFormat}
-          onSelect={change}
-          selected={format}
-        />
+        <SettingsInset>
+          <ChoiceRow
+            choices={DATE_FORMAT_CHOICES}
+            label={SETTINGS_COPY.dateFormat}
+            onSelect={change}
+            selected={format}
+          />
+        </SettingsInset>
       </SettingsGroup>
     )
   )

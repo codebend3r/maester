@@ -3,7 +3,7 @@ import type { Palette } from '@raven/wren'
 import { PLAYER_COPY } from '@raven/wren'
 import { playingTrackOf, useAudioQueue } from '@raven/ui/headless'
 import { router, usePathname } from 'expo-router'
-import { useState } from 'react'
+import { type ComponentProps, useState } from 'react'
 import { Text, TVFocusGuideView, View } from 'react-native'
 
 import { useNowPlaying, type WrenSession, useWren } from '@raven/wren-native'
@@ -36,6 +36,7 @@ const useStyles = themedStyles(({ colors }) => ({
   closed: { width: SIZE.sidebarClosed },
   brand: { alignItems: 'center', height: SIZE.logo, justifyContent: 'center' },
   places: { flex: 1, gap: SPACE.s1 },
+  playing: { gap: SPACE.s1 },
   row: {
     alignItems: 'center',
     borderRadius: RADIUS.item,
@@ -64,10 +65,30 @@ const inkOf = ({ colors, isFocused, isHere }: InkOfProps): string => {
 // What a row of the sidebar is told of it: whether it is open, and the way to say the remote came or went.
 type SidebarRowProps = { isOpen: boolean; onFocus: () => void; onBlur: () => void }
 
-type PlaceRowProps = SidebarRowProps & { place: Place; isHere: boolean }
+type IconRowProps = SidebarRowProps & {
+  icon: WrenIconName
+  // What the row is called aloud.
+  label: string
+  // The word beside the drawing while the sidebar is open.
+  text: string
+  // Whether this is the place showing, which marks it; a row that is no place says nothing of it.
+  isHere?: boolean
+  role?: ComponentProps<typeof Focusable>['role']
+  onPress: () => void
+}
 
-// One place: its drawing, and its name while the sidebar is open; the one showing is marked.
-function PlaceRow({ place, isHere, isOpen, onFocus, onBlur }: PlaceRowProps) {
+// A drawing and, while the sidebar is open, a word: a place, or Stop under the song playing.
+function IconRow({
+  icon,
+  label,
+  text,
+  isHere,
+  role,
+  isOpen,
+  onFocus,
+  onBlur,
+  onPress,
+}: IconRowProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()
   return (
@@ -75,19 +96,19 @@ function PlaceRow({ place, isHere, isOpen, onFocus, onBlur }: PlaceRowProps) {
       focusedStyle={styles.lit}
       hasRing={false}
       isSelected={isHere}
-      label={place.title}
+      label={label}
       onBlur={onBlur}
       onFocus={onFocus}
-      onPress={() => router.navigate(place.route)}
-      role={FOCUS_ROLES.tab}
+      onPress={onPress}
+      role={role}
       style={styles.row}
     >
       {({ isFocused }) => (
         <>
-          <WrenIcon color={inkOf({ colors, isFocused, isHere })} name={PLACE_ICONS[place.route]} />
+          <WrenIcon color={inkOf({ colors, isFocused, isHere: !!isHere })} name={icon} />
           {isOpen && (
-            <Text style={[styles.placeText, isHere && styles.here, isFocused && styles.litText]}>
-              {place.title}
+            <Text style={[styles.placeText, !!isHere && styles.here, isFocused && styles.litText]}>
+              {text}
             </Text>
           )}
         </>
@@ -137,13 +158,15 @@ function PlayingRow({ session, track, isOpen, onFocus, onBlur }: PlayingRowProps
 
 /**
  * The TV's sidebar, the phone's tab bar and mini player at the left edge: the lockup, the four
- * places, and the song playing. It folds to its drawings while the remote is on the page and
- * opens as the remote comes back to it; it gives the remote to the place showing as it does.
+ * places, the song playing and, under it, Stop. It folds to its drawings while the remote is on
+ * the page and opens as the remote comes back to it; it gives the remote to the place showing as
+ * it does.
  */
 export function Sidebar() {
   const styles = useStyles()
   const session = useWren()
   const track = useAudioQueue(playingTrackOf)
+  const clear = useAudioQueue((store) => store.clear)
   const here = placeOf({ pathname: usePathname() })
   const [isOpen, setIsOpen] = useState(false)
   const row = { isOpen, onFocus: () => setIsOpen(true), onBlur: () => setIsOpen(false) }
@@ -152,11 +175,30 @@ export function Sidebar() {
       <View style={styles.brand}>{isOpen && <WrenLockup />}</View>
       <View style={styles.places}>
         {PLACES.map((place) => (
-          <PlaceRow {...row} isHere={here === place} key={place.route} place={place} />
+          <IconRow
+            {...row}
+            icon={PLACE_ICONS[place.route]}
+            isHere={here === place}
+            key={place.route}
+            label={place.title}
+            onPress={() => router.navigate(place.route)}
+            role={FOCUS_ROLES.tab}
+            text={place.title}
+          />
         ))}
       </View>
       {session !== null && track !== null && (
-        <PlayingRow {...row} session={session} track={track} />
+        <View style={styles.playing}>
+          <PlayingRow {...row} session={session} track={track} />
+          {/* The phone's mini player's X: it takes the song and itself away. */}
+          <IconRow
+            {...row}
+            icon={WREN_ICONS.close}
+            label={PLAYER_COPY.close}
+            onPress={clear}
+            text={PLAYER_COPY.stop}
+          />
+        </View>
       )}
     </TVFocusGuideView>
   )

@@ -76,6 +76,7 @@ export const WEB_COPY = {
   playTrack: (title: string) => `Play ${title}`,
   pauseTrack: (title: string) => `Pause ${title}`,
   miniPlayer: 'Mini-player',
+  closePlayer: 'Stop the music and close the player',
   pause: 'Pause',
   trackPosition: 'Track position',
 } as const

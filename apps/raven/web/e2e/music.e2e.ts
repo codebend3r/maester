@@ -36,4 +36,20 @@ test.describe('Music', () => {
     await page.getByRole('button', { name: NOW_PLAYING_COPY.clear }).click()
     await expect(page.getByText(NOW_PLAYING_COPY.empty)).toBeVisible()
   })
+
+  test("the mini-player's X stops the music and takes the mini-player away", async ({ page }) => {
+    await page.goto('/')
+    await openFromBrowse({ page, name: APP_SHELL_COPY.music })
+    await page.getByRole('link', { name: album.title, exact: true }).click()
+    const tracks = page.getByRole('list', { name: ALBUM_COPY.tracks })
+    await tracks.getByRole('button', { name: TRACK_LIST_COPY.play(firstTrack) }).click()
+    const bar = page.getByRole('region', { name: NOW_PLAYING_BAR_COPY.miniPlayer })
+    await expect.poll(() => audioTime({ page })).toBeGreaterThan(1)
+
+    await bar.getByRole('button', { name: NOW_PLAYING_BAR_COPY.close }).click()
+    await expect(bar).toBeHidden()
+    await expect(
+      tracks.getByRole('button', { name: TRACK_LIST_COPY.play(firstTrack) }),
+    ).toBeVisible()
+  })
 })

@@ -4,14 +4,15 @@ import { router } from 'expo-router'
 import { Text, View } from 'react-native'
 
 import { WREN_PAGES, pageHref } from '@raven/wren-native/headless'
-import { RADIUS, SPACE, TYPE } from '@/theme/tvTokens'
+import { SPACE, TYPE } from '@/theme/tvTokens'
 import { themedStyles } from '@/theme/wrenTheme'
 import { FOCUS_ROLES, Focusable } from '@/ui/Focusable'
 
 const useStyles = themedStyles(({ colors }) => ({
   links: { columnGap: SPACE.s2, flexDirection: 'row', flexWrap: 'wrap' },
-  link: { borderRadius: RADIUS.thumb, paddingHorizontal: SPACE.s1 },
   name: { ...TYPE.row, color: colors.accentText },
+  // Lit by the remote: the text's own colour, underlined, so the name stays in line with the title.
+  lit: { color: colors.text, textDecorationLine: 'underline' },
 }))
 
 type ArtistLinksProps = { artists: readonly ArtistCredit[] }
@@ -26,10 +27,12 @@ export function ArtistLinks({ artists }: ArtistLinksProps) {
           key={artist.id}
           label={ALBUM_COPY.openArtist(artist.name)}
           onPress={() => router.push(pageHref({ page: WREN_PAGES.artist, id: artist.id }))}
+          hasRing={false}
           role={FOCUS_ROLES.link}
-          style={styles.link}
         >
-          <Text style={styles.name}>{artist.name}</Text>
+          {({ isFocused }) => (
+            <Text style={[styles.name, isFocused && styles.lit]}>{artist.name}</Text>
+          )}
         </Focusable>
       ))}
     </View>

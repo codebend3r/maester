@@ -13,7 +13,7 @@ import { FocusButton } from '@/ui/FocusButton'
 import { PageHeader } from '@/ui/Headers'
 
 const useStyles = themedStyles(({ colors }) => ({
-  head: { gap: SPACE.s3, width: SIZE.headArt },
+  head: { gap: SPACE.s2, width: SIZE.headArt },
   meta: { ...TYPE.meta, color: colors.text2 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.s2 },
 }))

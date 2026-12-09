@@ -31,7 +31,7 @@ afterEach(() => {
 })
 
 describe('mini-player', () => {
-  it('opens Now Playing on the queue or the lyrics, and never stops the music itself', () => {
+  it('opens Now Playing on the queue or the lyrics', () => {
     useAudioQueue.getState().playTracks({ tracks: [track(), track({ id: 102 })] })
     renderWithProviders({ ui: <NowPlayingBar /> })
     const bar = within(screen.getByRole('region', { name: NOW_PLAYING_BAR_COPY.miniPlayer }))
@@ -43,7 +43,15 @@ describe('mini-player', () => {
       'href',
       '/now-playing?show=extras',
     )
-    expect(bar.queryByRole('button', { name: /close|stop/iu })).toBeNull()
+  })
+
+  it('stops the music, empties the queue and goes when its X is pressed', () => {
+    useAudioQueue.getState().playTracks({ tracks: [track(), track({ id: 102 })] })
+    renderWithProviders({ ui: <NowPlayingBar /> })
+    fireEvent.click(screen.getByRole('button', { name: NOW_PLAYING_BAR_COPY.close }))
+    expect(useAudioQueue.getState().state).toBe(AUDIO_STATES.empty)
+    expect(useAudioQueue.getState().queue.order).toEqual([])
+    expect(screen.queryByRole('region', { name: NOW_PLAYING_BAR_COPY.miniPlayer })).toBeNull()
   })
 
   it('sets the volume every player shares, and mutes it', () => {

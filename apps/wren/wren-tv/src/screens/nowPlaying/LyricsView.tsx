@@ -12,20 +12,21 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { ScrollView, type ScrollViewInstance, Text, View } from 'react-native'
 
+import { PANE_INSET } from '@/screens/nowPlaying/pane'
 import { OPACITIES, SPACE, TYPE } from '@/theme/tvTokens'
 import { themedStyles } from '@/theme/wrenTheme'
 import { Focusable } from '@/ui/Focusable'
 
 const useStyles = themedStyles(({ colors }) => ({
   scroller: { flex: 1 },
-  lines: { gap: SPACE.s3, paddingBottom: SPACE.s8 },
-  line: { alignSelf: 'flex-start', paddingHorizontal: SPACE.s1 },
+  lines: { gap: SPACE.s3, paddingBottom: SPACE.s8, paddingHorizontal: PANE_INSET },
+  line: { alignSelf: 'flex-start' },
   [LYRIC_TONES.sung]: { ...TYPE.lyric, color: colors.text3, opacity: OPACITIES.sung },
   [LYRIC_TONES.current]: { ...TYPE.lyric, color: colors.text },
   [LYRIC_TONES.upcoming]: { ...TYPE.lyric, color: colors.text2 },
   lit: { color: colors.accentText },
   plain: { ...TYPE.lyric, color: colors.text2 },
-  empty: { alignItems: 'center', flex: 1, justifyContent: 'center' },
+  empty: { alignItems: 'center', flex: 1, justifyContent: 'center', paddingHorizontal: PANE_INSET },
   emptyText: { ...TYPE.body, color: colors.text2, textAlign: 'center' },
 }))
 

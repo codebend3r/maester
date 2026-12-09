@@ -5,8 +5,19 @@ import { type Covers, type ResultActions, type SearchResults } from '@raven/wren
 import { AlbumTileOf } from '@/components/AlbumTileOf'
 import { ArtistTileOf } from '@/components/ArtistTileOf'
 import { SongTrackRow } from '@/components/SongTrackRow'
-import { SIZE } from '@/theme/tvTokens'
+import { SIZE, SPACE } from '@/theme/tvTokens'
 import { TileGrid } from '@/ui/TileGrid'
+
+/**
+ * The room a body of Search keeps inside its scroller, which reaches the TV's sides and its foot:
+ * the gutter, less at the top, where the header's gap already stands.
+ */
+export const SEARCH_BODY_CONTENT = {
+  gap: SPACE.s6,
+  paddingBottom: SPACE.gutter,
+  paddingHorizontal: SPACE.gutter,
+  paddingTop: SPACE.s2,
+} as const
 
 // What every view of a search's results is handed.
 export type ResultsProps = {

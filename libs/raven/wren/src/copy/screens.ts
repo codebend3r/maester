@@ -81,6 +81,9 @@ export const SETTINGS_COPY = {
   serverAddress: 'Address',
   serverNote:
     "Name the server anything you like; the name is your account's, so raven and Wren show it on every device you sign in on. The address Wren plays from, with its port, can't be changed here.",
+  // The same on a TV, which only reads the name.
+  serverNoteTv:
+    "The server's name is your account's; change it in Wren on a phone or on the web. The address Wren plays from, with its port, can't be changed here.",
   // The group that picks how dates are written, kept on the account.
   dates: 'Dates',
   // What the two ways to write a date are chosen under, each called by its own example.

@@ -3,8 +3,8 @@
 .card {
   position: relative;
   display: grid;
-  grid-template-areas: 'open toggle next';
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'open toggle next close';
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   block-size: var(--size-mini-player);
   padding-inline: var(--size-float-inset) var(--space-1);

@@ -81,6 +81,24 @@ describe('the now-playing bar', () => {
     expect(screen.queryByRole('button', { name: BAR })).toBeNull()
   })
 
+  it('stops the music, empties the queue and goes when its X is pressed', async () => {
+    await renderRouter(WREN_TREE, { initialUrl: '/' })
+    await act(async () => useAudioQueue.getState().playTracks({ tracks: [AIRBAG, PARANOID] }))
+    await fireEvent.press(await screen.findByRole('button', { name: PLAYER_COPY.close }))
+    expect(useAudioQueue.getState().state).toBe(AUDIO_STATES.empty)
+    expect(useAudioQueue.getState().queue.order).toEqual([])
+    expect(screen.queryByRole('button', { name: BAR })).toBeNull()
+  })
+
+  it("stops the music from the tablet's bar, which goes with it", async () => {
+    await holdAs(TABLET_WINDOW)
+    await renderRouter(WREN_TREE, { initialUrl: '/' })
+    await act(async () => useAudioQueue.getState().playTracks({ tracks: [AIRBAG, PARANOID] }))
+    await fireEvent.press(await screen.findByRole('button', { name: PLAYER_COPY.close }))
+    expect(useAudioQueue.getState().state).toBe(AUDIO_STATES.empty)
+    expect(screen.queryByRole('button', { name: PLAYER_COPY.next })).toBeNull()
+  })
+
   it("draws the tablet's bar from Now Playing's transport and scrubber", async () => {
     await holdAs(TABLET_WINDOW)
     await renderRouter(WREN_TREE, { initialUrl: '/' })

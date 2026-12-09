@@ -27,7 +27,7 @@ import {
 } from '@raven/wren-native'
 import { DetailHead } from '@/screens/detail/DetailHead'
 import { DetailRoute } from '@/screens/detail/DetailRoute'
-import { DetailSplit } from '@/screens/detail/DetailSplit'
+import { DETAIL_LIST_CONTENT, DetailSplit } from '@/screens/detail/DetailSplit'
 import { SortButton } from '@/screens/library/SortButton'
 import { TileSection } from '@/screens/library/TileSection'
 import { FavouriteButton } from '@/ui/FavouriteButton'
@@ -35,7 +35,7 @@ import { SPACE } from '@/theme/tvTokens'
 import { themedStyles } from '@/theme/wrenTheme'
 
 const useStyles = themedStyles(() => ({
-  albums: { gap: SPACE.s6 },
+  albums: { ...DETAIL_LIST_CONTENT, gap: SPACE.s6 },
   tools: { alignItems: 'flex-start' },
 }))
 

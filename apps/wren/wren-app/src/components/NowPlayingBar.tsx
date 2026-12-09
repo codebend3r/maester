@@ -56,6 +56,7 @@ function TrackBar({ session, place, track }: TrackBarProps) {
   const position = useAudioQueue((store) => store.position)
   const toggle = useAudioQueue((store) => store.toggle)
   const next = useAudioQueue((store) => store.next)
+  const clear = useAudioQueue((store) => store.clear)
   return (
     <View style={[styles.place, place === BAR_PLACES.page && { paddingBottom: bottom + SPACE.s2 }]}>
       <MiniPlayer
@@ -64,6 +65,7 @@ function TrackBar({ session, place, track }: TrackBarProps) {
         error={error}
         isPlaying={isPlaying}
         onArtHold={() => setIsMenuOpen(true)}
+        onClose={clear}
         onNext={next}
         onOpen={() => router.push(WREN_ROUTES.nowPlaying)}
         onToggle={toggle}
@@ -79,9 +81,9 @@ type NowPlayingBarProps = { place: BarPlace }
 
 /**
  * The phone's mini player while a track is queued: its cover, title and artists, play or
- * pause and next; tapped or swiped up, it opens Now Playing, and its cover held, the song's
- * cover menu. One sits above the tab bar and one at the foot of the stack's pages, and only the
- * one for the screen showing draws.
+ * pause, next and an X that stops the music and empties the queue; tapped or swiped up, it opens
+ * Now Playing, and its cover held, the song's cover menu. One sits above the tab bar and one at
+ * the foot of the stack's pages, and only the one for the screen showing draws.
  */
 export function NowPlayingBar({ place }: NowPlayingBarProps) {
   const session = useWren()

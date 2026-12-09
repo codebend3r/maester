@@ -12,6 +12,8 @@ import { useEffect, useState } from 'react'
 import { useAccountSession } from '@/account/session'
 import { Field, SettingsButton, SettingsFact, SettingsLine, SettingsSection } from '@/layouts'
 import { useGoHome } from '@/layouts/useGoHome'
+import { DEVICE_INPUT } from '@/platform/devicePlatform'
+import { INPUT_KINDS } from '@/platform/platform'
 import { SERVERS_COPY } from '@/screens/copy'
 import { accountServers, useActiveServer } from '@/stores/activeServer'
 
@@ -66,8 +68,8 @@ type ServerRowProps = {
 
 /**
  * One server: its name and address, what it is (home, in use), Use for another one, Rename for
- * any (home's name is the account's too, once its id is known), and Remove for one the account
- * added. Using another opens its Home, since the screens
+ * any but on a TV (home's name is the account's too, once its id is known), and Remove for one
+ * the account added. Using another opens its Home, since the screens
  * below were the last server's; removing the one in use goes home first.
  */
 const ServerRow = ({ server, canChange }: ServerRowProps) => {
@@ -80,8 +82,12 @@ const ServerRow = ({ server, canChange }: ServerRowProps) => {
   const homeServerId = useActiveServer((state) => state.homeServerId)
   const isHome = server.id === homeId
   const canRemove = canChange && !isHome
-  // Home's name is kept by its own id, which a server too old to say it has none of.
-  const canRename = canChange && (!isHome || homeServerId !== null)
+  /**
+   * Home's name is kept by its own id, which a server too old to say it has none of. A TV only
+   * reads the names: they are changed under the thumb or on the web.
+   */
+  const canRename =
+    canChange && DEVICE_INPUT !== INPUT_KINDS.focus && (!isHome || homeServerId !== null)
   const remove = useMutation({
     mutationFn: () => accountServers.remove(server.id),
     onSuccess: () => afterPins(queryClient),
@@ -162,8 +168,8 @@ const AddServer = () => {
 
 /**
  * Where the media comes from: home (the server this app was built for) first, then the account's
- * others, the one in use marked, each to switch to; every one can be renamed, the account's own
- * removed, and a new one added by its address. The list and the names are the account's, so a
+ * others, the one in use marked, each to switch to; every one can be renamed but on a TV, the
+ * account's own removed, and a new one added by its address. The list and the names are the account's, so a
  * change here shows on every device it signs in on, and they are read again as the section opens.
  */
 export const ServerSettings = () => {

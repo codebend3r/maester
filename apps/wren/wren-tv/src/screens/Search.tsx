@@ -28,8 +28,9 @@ import { PageHeader } from '@/ui/Headers'
 import { TextField } from '@/ui/TextField'
 
 const useStyles = themedStyles(({ colors }) => ({
-  page: { backgroundColor: colors.bg, flex: 1, gap: SPACE.s4, padding: SPACE.gutter },
-  header: { gap: SPACE.s4 },
+  // The bodies scroll to the TV's edges and keep the gutter as their own padding (`DetailSplit`).
+  page: { backgroundColor: colors.bg, flex: 1, gap: SPACE.s2 },
+  header: { gap: SPACE.s4, paddingHorizontal: SPACE.gutter, paddingTop: SPACE.gutter },
 }))
 
 // What Search shows: the Browse tiles and recent searches, or what a search found.

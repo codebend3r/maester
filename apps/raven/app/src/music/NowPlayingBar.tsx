@@ -43,9 +43,9 @@ const useCountMusicStarts = (): void => {
 
 /**
  * The strip while a track plays, each platform's own, under the screens by the thumb and across
- * the top of a TV: its cover, title and artists, play or pause and next, and under the thumb an
- * X that stops the music; pressed, it opens Now Playing. Where there is room, a tablet and a TV,
- * it also says the format and quality of what plays.
+ * the top of a TV: its cover, title and artists, play or pause, next and an X that stops the
+ * music; pressed, it opens Now Playing. Where there is room, a tablet and a TV, it also says the
+ * format and quality of what plays.
  */
 export const NowPlayingBar = ({ session: { server, api } }: NowPlayingBarProps) => {
   const router = useRouter()

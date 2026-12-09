@@ -71,4 +71,13 @@ test.describe('On a phone', () => {
     await expect(page.getByRole('heading', { level: 1, name: album.title })).toBeVisible()
     await expect(nowPlayingButton({ page, title: firstTrack })).toBeVisible()
   })
+
+  test("the mini player's X stops the music and takes the mini player away", async ({ page }) => {
+    await playAlbum({ page })
+    await expect(nowPlayingButton({ page, title: firstTrack })).toBeVisible()
+
+    await playerBar({ page }).getByRole('button', { name: PLAYER_COPY.close }).click()
+
+    await expect(nowPlayingButton({ page, title: firstTrack })).toBeHidden()
+  })
 })

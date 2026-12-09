@@ -17,13 +17,16 @@ type MiniPlayerProps = {
   onOpen: () => void
   onToggle: () => void
   onNext: () => void
+  // Stops the music and empties the queue, which takes the card away.
+  onClose: () => void
   // What holding the cover does: the song's cover menu.
   onArtHold?: () => void
 }
 
 /**
  * The narrow layout's floating card while a track is queued: its cover, title and artists, pause
- * or play and next, and a thin red line for how far it has played. A press opens Now Playing.
+ * or play, next and an X that stops the music and closes the card, and a thin red line for how
+ * far it has played. A press opens Now Playing.
  */
 export function MiniPlayer({
   title,
@@ -35,6 +38,7 @@ export function MiniPlayer({
   onOpen,
   onToggle,
   onNext,
+  onClose,
   onArtHold,
 }: MiniPlayerProps) {
   const played: TokenStyle = { '--played': `${Math.round(progress * 100)}%` }
@@ -65,6 +69,7 @@ export function MiniPlayer({
         label={PLAYER_COPY.next}
         onPress={onNext}
       />
+      <IconButton icon={WREN_ICONS.close} label={PLAYER_COPY.close} onPress={onClose} />
       <span className={styles.track}>
         <span className={styles.progress} style={played} />
       </span>

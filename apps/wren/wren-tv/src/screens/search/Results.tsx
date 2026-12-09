@@ -15,7 +15,13 @@ import {
 import type { ComponentType, ReactNode } from 'react'
 import { FlatList, ScrollView, View } from 'react-native'
 
-import { AlbumGrid, ArtistGrid, FoundSong, type ResultsProps } from '@/screens/search/parts'
+import {
+  AlbumGrid,
+  ArtistGrid,
+  FoundSong,
+  type ResultsProps,
+  SEARCH_BODY_CONTENT,
+} from '@/screens/search/parts'
 import { TopResultCard } from '@/screens/search/TopResult'
 import { SPACE } from '@/theme/tvTokens'
 import { themedStyles } from '@/theme/wrenTheme'
@@ -27,7 +33,6 @@ import { usePageStyles } from '@/ui/pageStyles'
 
 const useStyles = themedStyles(() => ({
   scroller: { flex: 1 },
-  content: { gap: SPACE.s6, paddingBottom: SPACE.gutter },
   rows: { gap: SPACE.s1 },
 }))
 
@@ -68,7 +73,7 @@ function AllResults({ results, query, onFilter, covers, actions }: ResultsProps)
   const { albums, artists, songs } = results
   const top = topResultOf({ query, albums, artists, songs })
   return (
-    <ScrollView contentContainerStyle={styles.content} style={styles.scroller}>
+    <ScrollView contentContainerStyle={SEARCH_BODY_CONTENT} style={styles.scroller}>
       {top !== null && (
         <TopResultCard actions={actions} covers={covers} result={top} songs={songs} />
       )}
@@ -117,7 +122,7 @@ function SongResults(props: ResultsProps) {
       {(fill) => (
         <FlatList
           ListEmptyComponent={<NoMatches {...props} />}
-          contentContainerStyle={[styles.rows, styles.content]}
+          contentContainerStyle={[SEARCH_BODY_CONTENT, styles.rows]}
           data={results.songs}
           keyExtractor={(track, index) => `${track.id}:${index}`}
           onEndReached={results.nextSongs}
@@ -147,7 +152,7 @@ type FilteredGridProps = ResultsProps & {
 function FilteredGrid({ count, children, ...props }: FilteredGridProps) {
   const styles = useStyles()
   return (
-    <ScrollView contentContainerStyle={styles.content} style={styles.scroller}>
+    <ScrollView contentContainerStyle={SEARCH_BODY_CONTENT} style={styles.scroller}>
       {count === 0 && <NoMatches {...props} />}
       {children}
     </ScrollView>

@@ -8,7 +8,7 @@ import { PageHeader } from '@/ui/Headers'
 import { TextField } from '@/ui/TextField'
 
 const useStyles = themedStyles(() => ({
-  header: { gap: SPACE.s4, paddingBottom: SPACE.s4 },
+  header: { gap: SPACE.s4 },
   tools: { alignItems: 'flex-end', flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.s3 },
 }))
 

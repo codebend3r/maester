@@ -6,7 +6,8 @@ import { themedStyles, useWrenTheme } from '@/theme/wrenTheme'
 import { useFocusOnceDrawn } from '@/ui/useFocusOnceDrawn'
 
 const useStyles = themedStyles(({ colors }) => ({
-  field: { gap: SPACE.s1, width: SIZE.fieldWidth },
+  // As wide as its container up to the field's own width, so a narrow card holds it whole.
+  field: { gap: SPACE.s1, maxWidth: SIZE.fieldWidth, width: '100%' },
   label: { ...TYPE.meta, color: colors.text2 },
   input: {
     ...TYPE.body,

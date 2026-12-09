@@ -14,7 +14,9 @@ const useStyles = themedStyles(({ colors }) => ({
     gap: SPACE.s1,
     padding: SPACE.s3,
   },
-  note: { ...TYPE.meta, color: colors.text2, paddingHorizontal: SPACE.s1 },
+  // In line with the words of the card's rows, which sit a row's padding inside the card's.
+  note: { ...TYPE.meta, color: colors.text2, paddingHorizontal: SPACE.s6 },
+  inset: { gap: SPACE.s2, paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s1 },
   fact: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -43,6 +45,17 @@ export function SettingsGroup({ heading, note, children }: SettingsGroupProps) {
       {note !== undefined && <Text style={styles.note}>{note}</Text>}
     </View>
   )
+}
+
+type SettingsInsetProps = { children: ReactNode }
+
+/**
+ * What a card holds that is no row (a row of choices and its note), a row's padding inside the
+ * card so it starts where the rows' words do.
+ */
+export function SettingsInset({ children }: SettingsInsetProps) {
+  const styles = useStyles()
+  return <View style={styles.inset}>{children}</View>
 }
 
 type FactRowProps = { label: string; value: string }

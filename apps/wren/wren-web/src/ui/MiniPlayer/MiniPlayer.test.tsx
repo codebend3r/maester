@@ -7,7 +7,7 @@ import { MiniPlayer } from '@/ui/MiniPlayer/MiniPlayer'
 type RenderMiniProps = { isPlaying?: boolean; error?: string | null }
 
 const renderMini = ({ isPlaying = true, error = null }: RenderMiniProps = {}) => {
-  const presses = { onOpen: mock(), onToggle: mock(), onNext: mock() }
+  const presses = { onOpen: mock(), onToggle: mock(), onNext: mock(), onClose: mock() }
   render(
     <MiniPlayer
       artists="Radiohead"
@@ -47,6 +47,15 @@ describe('MiniPlayer', () => {
     expect(playing.onNext).toHaveBeenCalledTimes(1)
     expect(playing.onOpen).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: PLAYER_COPY.play })).toBeNull()
+  })
+
+  it('offers an X that closes it, without opening', async () => {
+    const { onClose, onOpen } = renderMini()
+
+    await userEvent.click(screen.getByRole('button', { name: PLAYER_COPY.close }))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onOpen).not.toHaveBeenCalled()
   })
 
   it('offers Play while it is paused', () => {
