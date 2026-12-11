@@ -96,6 +96,7 @@ export const ROUTES = {
   cachedImage: { method: GET, path: '/api/images/:use/:file', account: approved },
   item: { method: GET, path: '/api/items/:id', account: approved },
   itemFavourite: { method: PUT, path: '/api/items/:id/favourite', account: approved },
+  itemRating: { method: PUT, path: '/api/items/:id/rating', account: approved },
   itemImages: { method: GET, path: '/api/items/:id/images', account: owner },
   itemImage: { method: GET, path: '/api/items/:id/images/:kind', account: approved },
   chooseItemImage: { method: PUT, path: '/api/items/:id/images/:kind', account: owner },

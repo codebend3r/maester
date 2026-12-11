@@ -10,6 +10,7 @@ import {
   object,
   oneOf,
   optional,
+  wholeNumberIn,
   union,
   literal,
 } from '@/schema'
@@ -47,6 +48,12 @@ export const ITEM_TYPES = {
 export const isItemType = oneOf(Object.values(ITEM_TYPES))
 
 export type ItemType = Infer<typeof isItemType>
+
+// The ends of the mark an account gives a title, as Metacritic's scale runs.
+export const USER_RATING_RANGE = { min: 0, max: 100 } as const
+
+// An account's own mark for a title, a whole number from 0 to 100.
+export const isUserRating = wholeNumberIn(USER_RATING_RANGE)
 
 // What Fix match and matching look files up as on TMDB, and what Edit images chooses pictures for.
 export const isMatchItemType = oneOf([ITEM_TYPES.movie, ITEM_TYPES.show])
@@ -306,6 +313,8 @@ export const isItemDetails = object({
    * holds.
    */
   favourite: nullable(isBoolean),
+  // The mark the account gave it, from 0 to 100; null with none, and left out by an older server.
+  userRating: optional(nullable(isUserRating)),
   /**
    * Why the AI lookup matched it, when it did, being sure; null when a
    * search, an id or Fix match did, and for a season or episode.

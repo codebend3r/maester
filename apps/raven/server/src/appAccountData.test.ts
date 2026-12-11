@@ -78,6 +78,9 @@ const listenBrainz = fakeListenBrainz({ users: { [MEMBER_LB_TOKEN]: 'member-lb' 
 // The member's playlist `recordMemberViewing` keeps, found again by its name.
 const MEMBER_MIX = 'Member mix'
 
+// The mark the member gives the show, out of 100.
+const MEMBER_RATING = 80
+
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), 'raven-account-data-'))
   fixture = await authFixture()
@@ -197,6 +200,7 @@ const viewingOf = async ({ api }: ViewingOfProps) => {
       shelf.type === HOME_SHELF_TYPES.media ? shelf.media.map(cardOf) : [],
     ),
     isShowFavourite: details.favourite,
+    showRating: details.userRating,
     seasonWatchedCounts: details.children.map((child) =>
       child.type === ITEM_TYPES.season ? child.watchedCount : null,
     ),
@@ -216,8 +220,8 @@ type RecordMemberViewingProps = { api: Client }
 
 /**
  * The member's viewing, safe to record again: the movie half watched and a favourite, the extra
- * files with a spot and a favourite, the show a favourite, its first episode marked, the album
- * and its artist favourites, and a playlist of the album's tracks, second first.
+ * files with a spot and a favourite, the show a favourite and rated, its first episode marked,
+ * the album and its artist favourites, and a playlist of the album's tracks, second first.
  */
 const recordMemberViewing = async ({ api }: RecordMemberViewingProps) => {
   const { video } = enforced.ids
@@ -237,6 +241,7 @@ const recordMemberViewing = async ({ api }: RecordMemberViewingProps) => {
   await api.recordPlay(video)
   await api.setFavourite({ id: video, favourite: true })
   await api.setItemFavourite({ id: tv.show, favourite: true })
+  await api.setItemRating({ id: tv.show, rating: MEMBER_RATING })
   await api.setWatched({ watched: true, targets: [{ kind: WATCH_TARGET_KINDS.media, id: first }] })
 }
 
@@ -293,6 +298,7 @@ describe('each account sees only its own viewing', () => {
       },
       searched: [{ id: video, ...spot }],
       isShowFavourite: true,
+      showRating: MEMBER_RATING,
       seasonWatchedCounts: [1],
       episodesWatched: [true, false],
       next: second,
@@ -339,6 +345,7 @@ describe('each account sees only its own viewing', () => {
       },
       searched: [{ id: video, ...NOBODYS }],
       isShowFavourite: false,
+      showRating: null,
       seasonWatchedCounts: [0],
       episodesWatched: [false, false],
       next: first,
@@ -521,6 +528,7 @@ describe('each account sees only its own viewing', () => {
       { route: ROUTES.plays, params: { id: video } },
       { route: ROUTES.mediaFavourite, params: { id: video }, payload: { favourite: true } },
       { route: ROUTES.itemFavourite, params: { id: tv.show }, payload: { favourite: true } },
+      { route: ROUTES.itemRating, params: { id: tv.show }, payload: { rating: 80 } },
       { route: ROUTES.albumFavourite, params: { id: music.album }, payload: { favourite: true } },
       {
         route: ROUTES.artistFavourite,

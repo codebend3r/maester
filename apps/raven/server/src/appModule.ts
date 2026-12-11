@@ -66,6 +66,7 @@ import { SagaBackdrops } from '@/media/sagaBackdrops'
 import { DolbyVisionTitles } from '@/media/dolbyVisionTitles'
 import { MovieSplits } from '@/media/movieSplits'
 import { TitleFavourites } from '@/media/titleFavourites'
+import { UserRatings } from '@/media/userRatings'
 import { ViewingAccounts } from '@/media/viewingAccounts'
 import { ViewingAdoption } from '@/media/viewingAdoption'
 import { ViewingRepository } from '@/media/viewingRepository'
@@ -329,6 +330,7 @@ export class AppModule {
         ViewingAccounts,
         ViewingRepository,
         TitleFavourites,
+        UserRatings,
         BingeShows,
         ArrClient,
         DownloadRequests,

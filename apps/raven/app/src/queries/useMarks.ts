@@ -7,10 +7,12 @@ import {
 } from '@raven/core'
 import {
   useServerItemFavourite,
+  useServerItemRating,
   useServerMediaMutations,
   useServerWatchedToggle,
 } from '@raven/ui/headless'
 
+import type { ItemRating } from '@/layouts/itemKit'
 import { itemWatchedStateOf } from '@/queries/itemWatched'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { type BingeToggle, useBingeToggle } from '@/queries/useBinge'
@@ -68,4 +70,12 @@ export const useVideoMarks = ({ session, media }: UseVideoMarksProps): VideoMark
     },
     favourite: { isOn: media.favourite, onToggle: favourite.mutate },
   }
+}
+
+type UseItemRatingProps = { session: AppQueries; details: ItemDetails }
+
+// The account's own mark for a title, from 0 to 100, and the pick that gives, changes or takes it back.
+export const useItemRating = ({ session, details }: UseItemRatingProps): ItemRating => {
+  const rating = useServerItemRating({ api: session.api, item: details })
+  return { value: details.userRating ?? null, onChoose: rating.mutate }
 }

@@ -19,6 +19,7 @@ import {
   ITEM_QUERY_PARAMS,
   ITEM_TYPES,
   isFavouriteChange,
+  isUserRatingChange,
   isItemImageKind,
   isLibraryImageChoice,
   isItemMetadataChange,
@@ -42,6 +43,7 @@ import { LockService } from '@/lock/lockService'
 import { favouriteAnswered } from '@/media/favouriteOutcomes'
 import { MediaRepository } from '@/media/mediaRepository'
 import { TitleFavourites } from '@/media/titleFavourites'
+import { UserRatings } from '@/media/userRatings'
 import { ViewingAccounts } from '@/media/viewingAccounts'
 import { IMAGE_WIDTHS, ImageCache } from '@/metadata/imageCache'
 import { ItemImagesRepository, STORED_IMAGE_SOURCES } from '@/metadata/itemImagesRepository'
@@ -82,6 +84,7 @@ export class ItemsController {
     @Inject(LockService) private readonly lock: LockService,
     @Inject(LibrariesRepository) private readonly libraries: LibrariesRepository,
     @Inject(TitleFavourites) private readonly titleFavourites: TitleFavourites,
+    @Inject(UserRatings) private readonly userRatings: UserRatings,
     @Inject(ViewingAccounts) private readonly accounts: ViewingAccounts,
     @Inject(ItemPictureFiles) private readonly pictureFiles: ItemPictureFiles,
   ) {}
@@ -119,6 +122,7 @@ export class ItemsController {
         sees: (libraryId) => viewer.seesLibrary(libraryId),
       }),
       favourite: this.titleFavourites.favouriteOf({ itemId: id, account }),
+      userRating: this.userRatings.ratingOf({ itemId: id, account }),
       versions: this.media
         .forItem({ itemId: id, account })
         .filter((item) => viewer.seesLibrary(item.libraryId)),
@@ -171,6 +175,25 @@ export class ItemsController {
     favouriteAnswered({
       outcome: this.titleFavourites.set({ itemId: id, favourite: body.favourite, account }),
       missing: `No show or season ${id}`,
+    })
+    return this.details({ id, request })
+  }
+
+  // Gives a title the account's own mark from 0 to 100, or takes it back.
+  @ForViewers()
+  @Put(':id/rating')
+  setRating(
+    @Param(ROUTE_PARAMS.id, ParseIntPipe) id: number,
+    @Body() body: unknown,
+    @Req() request: FastifyRequest,
+    @ViewingAccount() account: AccountKey,
+  ): ItemDetails {
+    if (!isUserRatingChange(body)) {
+      throw new BadRequestException('rating must be a whole number from 0 to 100, or null')
+    }
+    favouriteAnswered({
+      outcome: this.userRatings.set({ itemId: id, rating: body.rating, account }),
+      missing: `No item ${id}`,
     })
     return this.details({ id, request })
   }

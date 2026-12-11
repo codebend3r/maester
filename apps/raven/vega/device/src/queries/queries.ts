@@ -1,5 +1,12 @@
 import { type TitleRequestAsk, isApprovedOwner } from '@raven/core'
-import { keepPreviousData, queryOptions, skipToken, useQuery } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { QUERY_KEYS } from '@/queries/queryKeys'
 import { api } from '@/server/server'
@@ -17,6 +24,15 @@ export const useLibraries = () =>
 
 export const useItem = (id: number) =>
   useQuery({ queryKey: QUERY_KEYS.item(id), queryFn: () => api.getItem(id) })
+
+// Giving a title the viewer's own mark from 0 to 100, or taking it back with null: its page shows the answer.
+export const useSetItemRating = (id: number) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (rating: number | null) => api.setItemRating({ id, rating }),
+    onSuccess: (details) => queryClient.setQueryData(QUERY_KEYS.item(id), details),
+  })
+}
 
 export const usePlaybackSettings = () =>
   useQuery({ queryKey: QUERY_KEYS.playbackSettings, queryFn: () => api.getPlaybackSettings() })

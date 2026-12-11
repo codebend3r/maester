@@ -32,6 +32,7 @@ const ReadyPerson = ({ session, person, pictures, onOpen, onBack }: ReadyPersonP
   const [today] = useState(() => localDayOf(new Date()))
   return (
     <ItemLayout
+      rating={null}
       actions={[]}
       isPlayPending={false}
       links={[]}

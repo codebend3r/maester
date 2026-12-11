@@ -5,6 +5,8 @@ import {
   ITEM_TYPES,
   type ItemType,
   primaryVersion,
+  steppedUserRating,
+  USER_RATING_STEP,
 } from '@raven/core'
 import { type ComponentType, createElement } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -14,7 +16,7 @@ import { QueryBody } from '@/components/QueryBody'
 import { VEGA_COPY } from '@/copy'
 import { useNavigation } from '@/navigation/navigation'
 import { type Screen, SCREEN_KINDS } from '@/navigation/screens'
-import { useItem } from '@/queries/queries'
+import { useItem, useSetItemRating } from '@/queries/queries'
 import { COLOURS, FONT_SIZES, SPACE } from '@/theme/tokens'
 
 type DetailsProps = { item: ItemDetails }
@@ -31,6 +33,38 @@ const PlayActions = ({ item }: DetailsProps) => {
         hasTVPreferredFocus
       />
     )
+  )
+}
+
+/**
+ * The viewer's own mark for the title, from 0 to 100: what it stands at, Lower and Higher a
+ * step at a time, and Remove once there is one.
+ */
+const RatingActions = ({ item }: DetailsProps) => {
+  const save = useSetItemRating(item.id)
+  const rating = item.userRating ?? null
+  const step = (by: number) => save.mutate(steppedUserRating({ rating, by }))
+  return (
+    <View style={styles.rating}>
+      <Text style={styles.facts}>
+        {rating === null ? VEGA_COPY.notRated : VEGA_COPY.yourRating(rating)}
+      </Text>
+      <View style={styles.ratingButtons}>
+        <ActionButton
+          label={VEGA_COPY.rateLower}
+          accessibilityLabel={VEGA_COPY.rateLowerSaid}
+          onPress={() => step(-USER_RATING_STEP)}
+        />
+        <ActionButton
+          label={VEGA_COPY.rateHigher}
+          accessibilityLabel={VEGA_COPY.rateHigherSaid}
+          onPress={() => step(USER_RATING_STEP)}
+        />
+        {rating !== null && (
+          <ActionButton label={VEGA_COPY.removeRating} onPress={() => save.mutate(null)} />
+        )}
+      </View>
+    </View>
   )
 }
 
@@ -111,6 +145,7 @@ const ItemPage = ({ item }: DetailsProps) => {
       {item.year !== null && <Text style={styles.facts}>{item.year}</Text>}
       {item.summary !== null && <Text style={styles.summary}>{item.summary}</Text>}
       <Actions item={item} />
+      <RatingActions item={item} />
     </ScrollView>
   )
 }
@@ -131,4 +166,6 @@ const styles = StyleSheet.create({
   facts: { color: COLOURS.barkFaint, fontSize: FONT_SIZES.body },
   summary: { color: COLOURS.bark, fontSize: FONT_SIZES.body, maxWidth: 1100 },
   children: { gap: SPACE.small, alignItems: 'flex-start' },
+  rating: { gap: SPACE.small, alignItems: 'flex-start' },
+  ratingButtons: { flexDirection: 'row', gap: SPACE.medium, alignItems: 'center' },
 })

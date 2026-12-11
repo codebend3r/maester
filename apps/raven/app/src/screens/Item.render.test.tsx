@@ -10,7 +10,7 @@ import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import type { AppServer } from '@raven/native/headless'
 import { fireEvent, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { ActionSheetIOS, StyleSheet } from 'react-native'
 import { type HeardRequest, pathWithId } from '@raven/native/testing'
 
 import { ITEM_TEST_IDS } from '@/layouts/itemKit'
@@ -79,7 +79,7 @@ jest.mock('@raven/native', () => ({
   },
 }))
 
-const { setWatched, setItemFavourite, setBinge } = APP_CLIENT_CALLS
+const { setWatched, setItemFavourite, setItemRating, setBinge } = APP_CLIENT_CALLS
 
 // The client this test's screen reads through.
 const shown = { client: createScreenClient() }
@@ -232,6 +232,24 @@ describe('Item on a phone or tablet', () => {
       },
     ])
     release()
+  })
+
+  it('rates a show from 0 to 100 through the picker, and says the mark once the server answers', async () => {
+    jest
+      .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
+      .mockImplementation((options, done) => done(options.options.indexOf('85 out of 100')))
+    await renderItem({ [APP_ROUTE_PARAMS.id]: String(SEVERANCE.id) })
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Your rating: No rating' }))
+
+    expect(await screen.findByRole('button', { name: 'Your rating: 85 out of 100' })).toBeTruthy()
+    expect(writes()).toEqual([
+      {
+        method: HTTP_METHODS.put,
+        path: pathWithId({ path: setItemRating.path, id: SEVERANCE.id }),
+        body: { rating: 85 },
+      },
+    ])
   })
 
   it('marks a show as binging and takes it off again, as the server answers', async () => {

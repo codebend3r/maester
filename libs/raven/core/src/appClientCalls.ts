@@ -133,6 +133,7 @@ export const APP_CLIENT_CALLS = {
   setWatched: ROUTES.setWatched,
   setFavourite: ROUTES.setFavourite,
   setItemFavourite: ROUTES.setItemFavourite,
+  setItemRating: ROUTES.setItemRating,
   setAlbumFavourite: ROUTES.setAlbumFavourite,
   setArtistFavourite: ROUTES.setArtistFavourite,
   setBinge: ROUTES.setBinge,
