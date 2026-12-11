@@ -49,8 +49,37 @@
   color: var(--color-bark);
 }
 
+// The field, and what a search finds hanging from it.
+.finder {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .field {
   width: 100%;
+}
+
+// Under the field and over the lineup, in the canopy's glass as a menu is, so a search never moves the page.
+.results {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  left: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  // On a short screen the finds scroll on their own, under the field.
+  max-height: 70dvh;
+  padding: var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-xl);
+  background: var(--color-canopy-glass);
+  box-shadow: var(--shadow-popover);
+  backdrop-filter: var(--filter-glass);
 }
 
 .lineup {
@@ -139,6 +168,13 @@
 
 .detail {
   font-size: var(--font-size-sm);
+}
+
+// A movie's quality under its words, each chip its own width.
+.chips {
+  display: grid;
+  justify-content: start;
+  padding-top: var(--space-0);
 }
 
 .rowAction {

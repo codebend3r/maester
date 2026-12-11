@@ -21,8 +21,16 @@ const curationOf = ({
   limit,
 })
 
+// The switch's own title, picked by no file, so the hero shows its best.
+const TOGGLED = 7
+
+// The picks the switch sends: the lineup's titles with the files they show, and its own by title alone.
 const picksOf = (itemIds: readonly number[]) =>
-  itemIds.map((id) => ({ kind: HERO_PICK_KINDS.item, id }))
+  itemIds.map((id) =>
+    id === TOGGLED
+      ? { kind: HERO_PICK_KINDS.item, id }
+      : { kind: HERO_PICK_KINDS.item, id, mediaId: id + 1000 },
+  )
 
 describe('HeroToggle', () => {
   const spies = { read: spyOn(api, 'getHeroCuration'), set: spyOn(api, 'setHeroCuration') }
@@ -31,7 +39,7 @@ describe('HeroToggle', () => {
 
   const open = (curation: HeroCuration) => {
     spies.read.mockImplementation(async () => curation)
-    renderWithProviders({ ui: <HeroToggle itemId={7} />, client })
+    renderWithProviders({ ui: <HeroToggle itemId={TOGGLED} />, client })
   }
 
   /**
@@ -49,7 +57,7 @@ describe('HeroToggle', () => {
 
   it('shows nothing until the curation is read', () => {
     spies.read.mockImplementation(() => held<HeroCuration>().promise)
-    renderWithProviders({ ui: <HeroToggle itemId={7} /> })
+    renderWithProviders({ ui: <HeroToggle itemId={TOGGLED} /> })
     expect(screen.queryByRole('button')).toBeNull()
   })
 

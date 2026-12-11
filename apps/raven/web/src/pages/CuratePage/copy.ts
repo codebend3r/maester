@@ -2,6 +2,8 @@ import { HERO_TYPES } from '@raven/core'
 
 type StatusProps = { count: number; limit: number }
 
+type ShowcaseTitleProps = { title: string; quality: string | null }
+
 export const CURATE_COPY = {
   title: 'Curate',
   intro: "Choose what Home's hero shows, and in what order.",
@@ -13,7 +15,8 @@ export const CURATE_COPY = {
   noMatches: (query: string) => `Nothing the hero can show matches "${query}".`,
   results: (query: string) => `Titles matching ${query}`,
   showcase: 'Showcase',
-  showcaseTitle: (title: string) => `Showcase ${title}`,
+  showcaseTitle: ({ title, quality }: ShowcaseTitleProps) =>
+    quality === null ? `Showcase ${title}` : `Showcase ${title} in ${quality}`,
   inHero: 'In the hero',
   full: 'Hero is full',
   lineupHeading: 'Lineup',

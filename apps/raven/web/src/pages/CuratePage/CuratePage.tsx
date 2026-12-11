@@ -6,7 +6,7 @@ import {
   type Library,
   heroPicksOf,
 } from '@raven/core'
-import { BUTTON_TONES, Button, classNames, useToasts } from '@raven/ui'
+import { BUTTON_TONES, Button, FactParts, classNames, useToasts } from '@raven/ui'
 import {
   type HeroLineupChange,
   afterHeroCurated,
@@ -23,10 +23,12 @@ import { SearchField } from '@/components/SearchField/SearchField'
 import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
 import { api } from '@/lib/api'
 import { heroCandidatesQuery, heroCurationQuery, librariesQuery } from '@/lib/queries'
+import { useSearchPopover } from '@/lib/useSearchPopover'
 import { CURATE_COPY } from '@/pages/CuratePage/copy'
 import {
   type LineupRow,
   addEntry,
+  holdsTitle,
   isInLineup,
   moveEntry,
   removeEntry,
@@ -60,6 +62,11 @@ const RowWords = ({ row }: RowWordsProps) => (
   <span className={styles.words}>
     <span className={styles.rowTitle}>{row.title}</span>
     <span className={styles.detail}>{row.detail}</span>
+    {row.chips.length > 0 && (
+      <span className={styles.chips}>
+        <FactParts parts={row.chips} />
+      </span>
+    )}
   </span>
 )
 
@@ -84,10 +91,15 @@ type CandidateProps = {
   onShowcase: (entry: HeroEntry) => void
 }
 
-// A title a search found, with Showcase, or why it can not be: it is in already, or the hero is full.
+/**
+ * A title a search found, in one of its qualities, with Showcase, or why it
+ * can not be: it is in already, or the hero is full. A movie in the hero in
+ * another quality is never held back, since Showcase swaps it for this one.
+ */
 const Candidate = ({ entry, row, curation, onShowcase }: CandidateProps) => {
   const isIn = isInLineup({ entries: curation.entries, entry })
-  const isFull = !isIn && curation.entries.length >= curation.limit
+  const isFull =
+    !holdsTitle({ entries: curation.entries, entry }) && curation.entries.length >= curation.limit
   const label = isIn ? CURATE_COPY.inHero : CURATE_COPY.showcase
   return (
     <li className={styles.candidate}>
@@ -99,7 +111,7 @@ const Candidate = ({ entry, row, curation, onShowcase }: CandidateProps) => {
         className={styles.rowAction}
         disabled={isIn || isFull}
         title={isFull ? CURATE_COPY.full : undefined}
-        aria-label={isIn ? undefined : CURATE_COPY.showcaseTitle(row.title)}
+        aria-label={isIn ? undefined : CURATE_COPY.showcaseTitle(row)}
         onClick={() => onShowcase(entry)}
       >
         {isFull ? CURATE_COPY.full : label}
@@ -114,56 +126,69 @@ type CandidateSearchProps = {
   onShowcase: (entry: HeroEntry) => void
 }
 
-// The search for titles to add: movies, shows and albums the hero can lay out, by title.
+/**
+ * The search for titles to add: movies, shows and albums the hero can lay
+ * out, by title, a movie or a show once for each quality it is held in. What it finds
+ * lies over the page under the field (`useSearchPopover`), so the lineup
+ * never moves.
+ */
 const CandidateSearch = ({ libraries, curation, onShowcase }: CandidateSearchProps) => {
   const headingId = useId()
   const search = useSearch()
+  const { box, isOpen, onFocus, onBlur, onKeyDown } = useSearchPopover({ search })
   const found = useQuery(heroCandidatesQuery(search.query))
   const entries = found.data ?? []
-  const isAnswered = search.query !== '' && found.isSuccess && !found.isPlaceholderData
+  const isAnswered = found.isSuccess && !found.isPlaceholderData
   return (
     <section className={styles.search} aria-labelledby={headingId}>
       <h2 id={headingId} className={styles.subheading}>
         {CURATE_COPY.searchHeading}
       </h2>
-      <SearchField
-        search={search}
-        className={styles.field}
-        aria-label={CURATE_COPY.searchLabel}
-        placeholder={CURATE_COPY.searchPlaceholder}
-      />
-      {search.query !== '' && found.isPending && (
-        <p className={styles.note}>{CURATE_COPY.searching}</p>
-      )}
-      {found.isError && (
-        <p className={styles.note} role="alert">
-          {CURATE_COPY.searchFailed}
-          {found.error.message}
-        </p>
-      )}
-      {isAnswered && entries.length === 0 && (
-        <p className={styles.note}>{CURATE_COPY.noMatches(search.query)}</p>
-      )}
-      {search.query !== '' && entries.length > 0 && (
-        <ul
-          className={styles.rows}
-          aria-label={CURATE_COPY.results(search.query)}
-          aria-busy={found.isFetching}
-        >
-          {entries.map((entry) => {
-            const row = rowOf({ entry, libraries })
-            return (
-              <Candidate
-                key={row.key}
-                entry={entry}
-                row={row}
-                curation={curation}
-                onShowcase={onShowcase}
-              />
-            )
-          })}
-        </ul>
-      )}
+      <search ref={box} className={styles.finder} onFocus={onFocus} onBlur={onBlur}>
+        <SearchField
+          search={search}
+          className={styles.field}
+          aria-label={CURATE_COPY.searchLabel}
+          placeholder={CURATE_COPY.searchPlaceholder}
+          onKeyDown={onKeyDown}
+        />
+        {isOpen && (
+          <div className={styles.results}>
+            {found.isFetching && entries.length === 0 && (
+              <p className={styles.note}>{CURATE_COPY.searching}</p>
+            )}
+            {found.isError && (
+              <p className={styles.note} role="alert">
+                {CURATE_COPY.searchFailed}
+                {found.error.message}
+              </p>
+            )}
+            {isAnswered && entries.length === 0 && (
+              <p className={styles.note}>{CURATE_COPY.noMatches(search.query)}</p>
+            )}
+            {entries.length > 0 && (
+              <ul
+                className={styles.rows}
+                aria-label={CURATE_COPY.results(search.query)}
+                aria-busy={found.isFetching}
+              >
+                {entries.map((entry) => {
+                  const row = rowOf({ entry, libraries })
+                  return (
+                    <Candidate
+                      key={row.key}
+                      entry={entry}
+                      row={row}
+                      curation={curation}
+                      onShowcase={onShowcase}
+                    />
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+        )}
+      </search>
     </section>
   )
 }

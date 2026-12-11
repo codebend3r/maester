@@ -1,4 +1,5 @@
 import {
+  type FactPart,
   HERO_TYPES,
   type Hero,
   type HeroEntry,
@@ -7,8 +8,11 @@ import {
   type Library,
   artistNames,
   heroPickOf,
-  heroPicksOf,
+  heroQualityFile,
+  isSameVersion,
   isSamePick,
+  pictureParts,
+  resolutionLabel,
 } from '@raven/core'
 import { api } from '@/lib/api'
 import { CURATE_COPY } from '@/pages/CuratePage/copy'
@@ -24,6 +28,10 @@ export type LineupRow = {
   // Its poster or cover, or null when it has none to show.
   picture: string | null
   shape: FeaturedShape
+  // `heroQualityFile`'s resolution, range and codec as chips; none for an album or a file not yet probed.
+  chips: FactPart[]
+  // The resolution of that file, which tells a title's rows apart; null without one.
+  quality: string | null
 }
 
 type PartsOf = { title: string; note: string | null; picture: string | null }
@@ -64,28 +72,53 @@ const partsOf = (entry: HeroEntry): PartsOf => {
 
 type RowOfProps = { entry: HeroEntry; libraries: readonly Library[] }
 
-// An entry as a row: its title, what it is, its year or artists and its library, and its picture.
+// An entry's key among the rows of a list: its title's, with a movie's file or a show's library, since a search lists each quality.
+const keyOf = (entry: HeroEntry): string => {
+  const pick = heroPickOf(entry)
+  return pick === null
+    ? `${entry.type}:${entry.libraryId}`
+    : [pick.kind, pick.id, pick.mediaId ?? '', pick.libraryId ?? ''].join(':')
+}
+
+// An entry as a row: its title, what it is, its year or artists and its library, its picture and its quality.
 export const rowOf = ({ entry, libraries }: RowOfProps): LineupRow => {
   const { title, note, picture } = partsOf(entry)
+  const file = heroQualityFile(entry)
   const library = libraries.find(({ id }) => id === entry.libraryId)?.name ?? null
-  const pick = heroPickOf(entry)
   return {
-    key: pick === null ? `${entry.type}:${entry.libraryId}` : `${pick.kind}:${pick.id}`,
+    key: keyOf(entry),
     title,
     detail: [CURATE_COPY.kinds[entry.type], note, library]
       .filter((part): part is string => part !== null && part !== '')
       .join(COMMON_COPY.separator),
     picture,
     shape: HERO_SHAPES[entry.type],
+    chips: file ? pictureParts(file) : [],
+    quality: file ? resolutionLabel(file) : null,
   }
 }
 
 type IsInLineupProps = { entries: Hero; entry: HeroEntry }
 
-// Whether `entry` already stands in `entries`, however it was found.
+// Where `entry`'s title stands in `entries`, in whatever quality; -1 when it is not in them.
+const placeOf = ({ entries, entry }: IsInLineupProps): number => {
+  const pick = heroPickOf(entry)
+  if (pick === null) return -1
+  return entries.findIndex((each) => {
+    const held = heroPickOf(each)
+    return held !== null && isSamePick({ a: held, b: pick })
+  })
+}
+
+// Whether `entry`'s title already stands in `entries`, in whatever quality.
+export const holdsTitle = (props: IsInLineupProps): boolean => placeOf(props) !== -1
+
+// Whether `entry` already stands in `entries` as it is: its title, and a movie in this quality.
 export const isInLineup = ({ entries, entry }: IsInLineupProps): boolean => {
   const pick = heroPickOf(entry)
-  return pick !== null && heroPicksOf(entries).some((each) => isSamePick({ a: each, b: pick }))
+  const held = entries[placeOf({ entries, entry })]
+  const heldPick = held ? heroPickOf(held) : null
+  return pick !== null && heldPick !== null && isSameVersion({ a: heldPick, b: pick })
 }
 
 type MoveProps = { entries: Hero; from: number; to: number }
@@ -103,6 +136,11 @@ export const removeEntry = ({ entries, index }: RemoveProps): Hero => entries.to
 
 type AddProps = { entries: Hero; entry: HeroEntry }
 
-// The lineup with `entry` last, unless it is in it already.
-export const addEntry = ({ entries, entry }: AddProps): Hero =>
-  isInLineup({ entries, entry }) ? entries : [...entries, entry]
+/**
+ * The lineup with `entry` last, unless it is in it already. A movie in it
+ * in another quality keeps its place and shows this one instead.
+ */
+export const addEntry = ({ entries, entry }: AddProps): Hero => {
+  const place = placeOf({ entries, entry })
+  return place === -1 ? [...entries, entry] : entries.with(place, entry)
+}

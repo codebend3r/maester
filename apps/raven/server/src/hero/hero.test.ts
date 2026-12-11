@@ -7,9 +7,12 @@ import {
   HOME_SHELF_TYPES,
   type Hero,
   type HeroPick,
+  RESOLUTIONS,
+  type Resolution,
   isHero,
   isHeroCuration,
   isLibrary,
+  resolutionLabel,
 } from '@raven/core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '@/app'
@@ -39,6 +42,17 @@ const shape = <T>({ response, guard }: ShapeProps<T>): T => {
 const titlesOf = (hero: Hero): string[] =>
   hero.map(
     (entry) => (entry.type === HOME_SHELF_TYPES.media ? entry.media.item?.title : null) ?? '',
+  )
+
+// A movie's file in a hero, and the resolution it is in.
+type ShownFile = { id: number; quality: Resolution | null }
+
+// The file each movie in a hero shows, by its resolution.
+const filesOf = (hero: Hero): ShownFile[] =>
+  hero.flatMap((entry) =>
+    entry.type === HOME_SHELF_TYPES.media
+      ? [{ id: entry.media.id, quality: resolutionLabel(entry.media) }]
+      : [],
   )
 
 describe('home hero', () => {
@@ -115,6 +129,12 @@ describe('home hero', () => {
       encodeClip({
         path: join(media, 'Pulp Fiction (1994)', 'Pulp Fiction (1994).mp4'),
         seconds: 1,
+      }),
+      // Pulp Fiction a second time, in 1080p beside the small one.
+      encodeClip({
+        path: join(media, 'Pulp Fiction (1994)', 'Pulp Fiction (1994) - 1080p.mp4'),
+        seconds: 1,
+        size: '1920x1080',
       }),
       encodeClip({
         path: join(media, 'Dont Make Me (2022)', "Don't Make Me Go (2022).mp4"),
@@ -249,6 +269,31 @@ describe('home hero', () => {
     expect(titlesOf(await candidates('matrix'))).toEqual(['The Matrix'])
     expect(await candidates('vault')).toEqual([])
     expect(await candidates('')).toEqual([])
+  })
+
+  it('finds a movie once for each quality it is held in, and shows the one the admin picked', async () => {
+    const pulp = await idOf('Pulp Fiction')
+    const found = filesOf(await candidates('pulp'))
+    expect(found.map(({ quality }) => quality)).toEqual([RESOLUTIONS.p1080, RESOLUTIONS.sd])
+    const [best, small] = found
+    if (!best || !small) throw new Error('Pulp Fiction is not held twice')
+    const send = injectAs({ app: app(), cookie: state.admin })
+    const pick = (mediaId: number | null) =>
+      send({
+        method: 'PUT',
+        url: '/api/hero/curation',
+        payload: { picks: [{ kind: HERO_PICK_KINDS.item, id: pulp, mediaId }] },
+      })
+
+    await pick(small.id)
+    expect(filesOf(await hero())).toEqual([small])
+
+    // A pick of no file, or of a file that is not the movie's, shows its best.
+    await pick(null)
+    expect(filesOf(await hero())).toEqual([best])
+    await pick(987654)
+    expect(filesOf(await hero())).toEqual([best])
+    await curate({ itemIds: [] })
   })
 
   it('finds a title by its name and its year, the year anywhere in the search', async () => {
