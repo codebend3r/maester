@@ -1,5 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BINGE_LIMIT, type BingeState } from '@raven/core'
+import { BINGE_LIMIT, BINGE_LISTS, type BingeList, type BingeState } from '@raven/core'
 import { queryKeys } from '@raven/ui/headless'
 
 import { useAccountSession } from '@/account/session'
@@ -16,21 +16,24 @@ const bingeStateQuery = ({ account, getBinge }: BingeStateQueryProps) =>
 
 const useAccountKey = () => useAccountSession((state) => state.session?.userId ?? SIGNED_OUT)
 
+const NO_BINGE: BingeState = { ids: [], historyIds: [], hasSeenTip: true }
+
 /**
- * The signed-in account's binge shows, most recently added first, from the server, so the web
- * and every device show the same list.
+ * One of the signed-in account's binge lists from the server, so the web and every device show
+ * the same: the shows it is binging, most recently added first, or the ones it binged to the
+ * end, most recently finished first.
  */
-export const useBingeIds = (): readonly number[] => {
+export const useBingeIds = (list: BingeList): readonly number[] => {
   const session = useAppQueries()
   const account = useAccountKey()
   const { data } = useQuery({
     ...bingeStateQuery({
       account,
-      getBinge: () => session?.api.getBinge() ?? Promise.resolve({ ids: [], hasSeenTip: true }),
+      getBinge: () => session?.api.getBinge() ?? Promise.resolve(NO_BINGE),
     }),
     enabled: session !== null,
   })
-  return data?.ids ?? EMPTY_IDS
+  return data?.[list] ?? EMPTY_IDS
 }
 
 export type BingeToggle = {
@@ -45,7 +48,7 @@ export const useBingeToggle = (id: number): BingeToggle => {
   const session = useAppQueries()
   const account = useAccountKey()
   const client = useQueryClient()
-  const ids = useBingeIds()
+  const ids = useBingeIds(BINGE_LISTS.current)
   const { queryKey } = bingeStateQuery({ account, getBinge: () => Promise.reject(new Error()) })
   const mutation = useMutation({
     mutationFn: (binge: boolean) => {

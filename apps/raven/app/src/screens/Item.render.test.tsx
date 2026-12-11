@@ -253,11 +253,11 @@ describe('Item on a phone or tablet', () => {
   })
 
   it('says why a show cannot join a full binge list, and asks nothing when pressed', async () => {
-    mockServer.binge = [1, 2, 3]
+    mockServer.binge = [1, 2, 3, 5]
     await renderItem({ [APP_ROUTE_PARAMS.id]: String(SEVERANCE.id) })
 
     const binge = await screen.findByRole('checkbox', {
-      name: 'Mark as binging. You can binge up to three shows. Remove a show to make room for another.',
+      name: 'Mark as binging. You can binge up to four shows. Remove a show to make room for another.',
       disabled: true,
     })
     await fireEvent.press(binge)

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError, ITEM_TYPES, type ItemDetails, type SeasonSummary } from '@raven/core'
 import { createQueryClient } from '@raven/ui/headless'
@@ -52,6 +52,32 @@ describe('BingePage', () => {
   it('renders nothing on home when no shows are selected', () => {
     renderWithProviders({ ui: <HomeBinge /> })
     expect(screen.queryByRole('region')).toBeNull()
+  })
+
+  it('lists a show binged to its end under the history, and leaves it off home', async () => {
+    binge.restore()
+    binge = fakeBinge({ ids: [1], historyIds: [2] })
+    item.mockImplementation(async (id) =>
+      itemDetails({ id, type: ITEM_TYPES.show, title: `Series ${id}` }),
+    )
+    renderWithProviders({ ui: <BingePage /> })
+    const history = await screen.findByRole('region', { name: BINGE_COPY.history })
+    expect(await within(history).findByRole('link', { name: 'Series 2' })).toBeInTheDocument()
+    const current = screen.getByRole('region', { name: BINGE_COPY.current })
+    expect(await within(current).findByRole('link', { name: 'Series 1' })).toBeInTheDocument()
+    expect(within(current).queryByRole('link', { name: 'Series 2' })).toBeNull()
+    cleanup()
+    renderWithProviders({ ui: <HomeBinge /> })
+    await screen.findByText('Series 1')
+    expect(screen.queryByText('Series 2')).toBeNull()
+  })
+
+  it('shows no history until a show is binged to its end', async () => {
+    mark(1)
+    item.mockImplementation(async (id) => itemDetails({ id, type: ITEM_TYPES.show }))
+    renderWithProviders({ ui: <BingePage /> })
+    expect(await screen.findByRole('region', { name: BINGE_COPY.current })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: BINGE_COPY.history })).toBeNull()
   })
 
   it('lists only shows the server still allows, newest selection first', async () => {

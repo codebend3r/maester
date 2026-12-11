@@ -417,6 +417,16 @@ export class MediaRepository {
     return next == null ? null : this.get({ id: next, account })
   }
 
+  // The shows among `showIds` with an episode in `libraryIds` that `account` has not watched.
+  unfinishedShows({
+    showIds,
+    libraryIds,
+    account,
+  }: MediaRepositoryNextUnwatchedProps): Set<number> {
+    if (showIds.length === 0) return new Set()
+    return new Set(this.nextUnwatched({ showIds, libraryIds, account }).keys())
+  }
+
   /**
    * The episodes among `ids` that `account` watched, each once for every
    * library where one of its files is: a page counts only the libraries it

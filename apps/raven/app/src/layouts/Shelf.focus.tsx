@@ -9,6 +9,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ReactNode,
 } from 'react'
 import {
   type LayoutChangeEvent,
@@ -30,6 +31,7 @@ import { focusCaptionHeightOf, focusCardWidthOf, FocusCard } from '@/layouts/Foc
 import { pictureHeightOf } from '@/layouts/Card'
 import { useOpeningFocus, useScreenFocusScope } from '@/layouts/focus'
 import {
+  type BingeRowsProps,
   type BingeShelfProps,
   NOTHING_HERE,
   SEE_ALL,
@@ -172,6 +174,21 @@ const Shelves = ({
   )
 }
 
+type ShelfHeadingProps = { title: string; children?: ReactNode }
+
+// A shelf's title as its heading, and whatever stands beside it on its row.
+const ShelfHeading = ({ title, children }: ShelfHeadingProps) => {
+  const styles = useStyles()
+  return (
+    <View style={styles.titleRow}>
+      <Text variant={TEXT_VARIANTS.display} accessibilityRole="header" style={styles.shelfTitle}>
+        {title}
+      </Text>
+      {children}
+    </View>
+  )
+}
+
 type ShelfTitleProps = Pick<
   ShelfProps,
   'shelf' | 'onOpenLibrary' | 'onOpenContinue' | 'onTurnOrder'
@@ -188,10 +205,7 @@ const ShelfTitle = ({ shelf, onOpenLibrary, onOpenContinue, onTurnOrder }: Shelf
   const { settle } = useOpeningFocus()
   const styles = useStyles()
   return (
-    <View style={styles.titleRow}>
-      <Text variant={TEXT_VARIANTS.display} accessibilityRole="header" style={styles.shelfTitle}>
-        {shelf.title}
-      </Text>
+    <ShelfHeading title={shelf.title}>
       {toggle !== null && (
         <PlateButton
           icon={toggle.icon}
@@ -216,7 +230,7 @@ const ShelfTitle = ({ shelf, onOpenLibrary, onOpenContinue, onTurnOrder }: Shelf
           )}
         </Pressable>
       )}
-    </View>
+    </ShelfHeading>
   )
 }
 
@@ -464,12 +478,13 @@ const ShelfPage = ({ title, note, children }: ShelfPageProps) => {
  * The Binge page's list on a TV: a row a show down the screen, one band the remote comes into
  * on the first row.
  */
-const BingeRows = ({ cards, onOpen, isFirst }: BingeShelfProps) => {
+const BingeRows = ({ cards, onOpen, isFirst, heading, band }: BingeRowsProps) => {
   const { isOpening } = useOpeningFocus()
   const styles = useStyles()
   return (
     cards.length > 0 && (
-      <ShelfSlot shelf={HOME_BANDS.binge}>
+      <ShelfSlot shelf={band}>
+        <ShelfHeading title={heading} />
         <FocusBand>
           <View style={styles.bingeRows}>
             {cards.map((card, index) => (
@@ -478,8 +493,8 @@ const BingeRows = ({ cards, onOpen, isFirst }: BingeShelfProps) => {
                 card={card}
                 isPreferred={isOpening && isFirst && index === 0}
                 onPress={() => onOpen(card.target)}
-                place={`${HOME_BANDS.binge}/${card.key}`}
-                shelf={HOME_BANDS.binge}
+                place={`${band}/${card.key}`}
+                shelf={band}
               />
             ))}
           </View>

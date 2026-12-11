@@ -5,6 +5,9 @@ import { type ShelfBand, type ShelfViewport, farHeightOf } from '@/layouts/shelf
 // The keys of Home's bands that are no library shelf, and so carry no shelf key of their own.
 export const HOME_BANDS = { hero: 'hero', binge: 'binge' } as const
 
+// The keys of the Binge page's two lists.
+export const BINGE_BANDS = { current: HOME_BANDS.binge, history: 'binge-history' } as const
+
 type ShelfBandsState = {
   screens: Readonly<Record<string, Readonly<Record<string, ShelfBand>>>>
   // How far each screen's shelves are scrolled and how tall their view is, once measured.

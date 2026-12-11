@@ -1,14 +1,16 @@
 export const BINGE_COPY = {
   title: 'Binge',
+  current: 'Currently Binging',
+  history: 'Binged History',
   binging: 'Binging',
   add: 'Mark as binging',
   remove: 'Stop binging',
-  limit: 'You can binge up to three shows. Remove a show to make room for another.',
-  tip: 'Mark this show as binging to put it first on your home page. Keep up to three shows within easy reach.',
+  limit: 'You can binge up to four shows. Remove a show to make room for another.',
+  tip: 'Mark this show as binging to put it first on your home page. Keep up to four shows within easy reach.',
   dismiss: 'Got it',
   emptyTitle: 'Your next episode, always within reach',
   emptyBody:
-    'Binge keeps the shows you are watching most at the front of your home page. Choose up to three TV shows and spend less time browsing, more time enjoying the story.',
+    'Binge keeps the shows you are watching most at the front of your home page. Choose up to four TV shows and spend less time browsing, more time enjoying the story.',
   emptyHelp:
     'Open a TV show and select Mark as binging to get started. You can change your selection at any time.',
   browse: 'Explore your libraries',

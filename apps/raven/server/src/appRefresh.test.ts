@@ -203,6 +203,7 @@ describe('upgrading cached anime release dates', () => {
     db.exec('DROP TABLE hero_curation')
     db.exec('CREATE TABLE hero_picks (item_id INTEGER PRIMARY KEY, picked_at TEXT NOT NULL)')
     db.exec('DROP TABLE upcoming_scores')
+    db.exec('ALTER TABLE binge_shows DROP COLUMN finished_at')
     db.pragma('user_version = 50')
     tmdb.state.down = true
     await server.restart()

@@ -290,10 +290,15 @@ const ANSWERS: Record<string, unknown> = {
     SEVERANCE_PAGE,
   [`${NAS.origin}${pathWithId({ path: APP_CLIENT_CALLS.nextEpisode.path, id: SEVERANCE_PAGE.id })}`]:
     null,
-  [`${NAS.origin}${APP_CLIENT_CALLS.getBinge.path}`]: { ids: [], hasSeenTip: true },
+  [`${NAS.origin}${APP_CLIENT_CALLS.getBinge.path}`]: {
+    ids: [],
+    historyIds: [],
+    hasSeenTip: true,
+  },
   // A write to the binge list, which the server answers with the list as it then stands.
   [`${NAS.origin}${pathWithId({ path: APP_CLIENT_CALLS.setBinge.path, id: SEVERANCE_PAGE.id })}`]: {
     ids: [SEVERANCE_PAGE.id],
+    historyIds: [],
     hasSeenTip: true,
   },
   [`${OTHER.origin}${APP_CLIENT_CALLS.listLibraries.path}`]: [OTHER_SHOWS],

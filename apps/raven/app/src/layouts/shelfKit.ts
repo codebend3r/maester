@@ -70,6 +70,9 @@ export type BingeShelfProps = {
   isFirst: boolean
 }
 
+// One of the Binge page's lists: its rows under its heading, as a band of its own on a TV.
+export type BingeRowsProps = BingeShelfProps & { heading: string; band: string }
+
 // A page of shelves other than Home: its name, the way back, and a word in Young Serif where there is nothing to shelve.
 export type ShelfPageProps = {
   title: string
@@ -85,7 +88,7 @@ export type ShelfKit = {
   Shelf: (props: ShelfProps) => ReactNode
   BingeShelf: (props: BingeShelfProps) => ReactNode
   // The Binge page's list, the web's: a row a show, with how much of it is watched.
-  BingeRows: (props: BingeShelfProps) => ReactNode
+  BingeRows: (props: BingeRowsProps) => ReactNode
   ShelfPage: (props: ShelfPageProps) => ReactNode
 }
 

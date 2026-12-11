@@ -1,9 +1,10 @@
 import { useQueries } from '@tanstack/react-query'
-import { useId } from 'react'
-import { ITEM_TYPES, type ItemDetails } from '@raven/core'
+import { type ReactNode, useId } from 'react'
+import { BINGE_LISTS, type BingeList, ITEM_TYPES, type ItemDetails } from '@raven/core'
 import { Button, ButtonLink, Icon } from '@raven/ui'
 import { BackButton, HOME } from '@/components/BackButton/BackButton'
 import { PageTitle } from '@/components/PageTitle/PageTitle'
+import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
 import { BingeCard, BingeCardSkeleton } from '@/components/BingeCard/BingeCard'
 import { Loading } from '@/components/Skeleton/Skeleton'
 import { BINGE_COPY } from '@/lib/binge'
@@ -29,9 +30,9 @@ const BingeSkeleton = ({ count }: BingeSkeletonProps) => (
   </Loading>
 )
 
-// The binge list read: its shows, whether any is still on its way, and those that could not be read.
-const useBingeShows = () => {
-  const { ids, isPending: isListPending } = useBingeProfile()
+// One of the binge lists read: its shows, whether any is still on its way, and those that could not be read.
+const useBingeShows = (list: BingeList) => {
+  const { [list]: ids, isPending: isListPending } = useBingeProfile()
   const queries = useQueries({ queries: ids.map((id) => bingeQuery(id)) })
   const shows = queries.flatMap((query) =>
     query.isSuccess && query.data !== null && query.data.type === ITEM_TYPES.show
@@ -81,7 +82,7 @@ const BingeGrid = ({ shows, skeletons }: BingeGridProps) => (
  * empty. It shows no heading, so the cards start as high as they can; its name is for screen readers.
  */
 export const HomeBinge = () => {
-  const { ids, isPending, shows } = useBingeShows()
+  const { ids, isPending, shows } = useBingeShows(BINGE_LISTS.current)
   return (
     (shows.length > 0 || isPending) && (
       <section className={styles.section} aria-label={BINGE_COPY.title}>
@@ -127,41 +128,61 @@ const pageSkeletonCountOf = ({ isListPending, isPending, count }: PageSkeletonCo
   return isPending ? count : 0
 }
 
-// The Binge page's list: the way to find shows while it is empty, each show that failed, then a row for each show.
-const BingeList = () => {
-  const { ids, isListPending, isPending, shows, failures } = useBingeShows()
+// The way to find shows, which stands in the current list while it is empty.
+const BingeEmpty = () => (
+  <section className={styles.empty}>
+    <Icon name="playback" size={40} />
+    <h3>{BINGE_COPY.emptyTitle}</h3>
+    <p>{BINGE_COPY.emptyBody}</p>
+    <p>{BINGE_COPY.emptyHelp}</p>
+    <ButtonLink to={APP_PATHS.libraries} icon="libraries">
+      {BINGE_COPY.browse}
+    </ButtonLink>
+  </section>
+)
+
+type BingeListSectionProps = {
+  list: BingeList
+  heading: string
+  // What stands in the section while its list is empty; null draws no section then.
+  empty: ReactNode | null
+}
+
+/**
+ * One of the Binge page's lists under its heading: the way to find shows while it is empty,
+ * each show that failed, then a row for each show. The history draws nothing while it is empty.
+ */
+const BingeListSection = ({ list, heading, empty }: BingeListSectionProps) => {
+  const { ids, isListPending, isPending, shows, failures } = useBingeShows(list)
   const setBinge = useSetBinge()
+  const headingId = useId()
+  const isEmpty = !isListPending && ids.length === 0
   return (
-    <section className={styles.section}>
-      {!isListPending && ids.length === 0 && (
-        <section className={styles.empty}>
-          <Icon name="playback" size={40} />
-          <h2>{BINGE_COPY.emptyTitle}</h2>
-          <p>{BINGE_COPY.emptyBody}</p>
-          <p>{BINGE_COPY.emptyHelp}</p>
-          <ButtonLink to={APP_PATHS.libraries} icon="libraries">
-            {BINGE_COPY.browse}
-          </ButtonLink>
-        </section>
-      )}
-      {failures.map(({ id, query }) => (
-        <section key={id} className={styles.failure}>
-          <p role="alert">{BINGE_COPY.unavailable}</p>
-          <Button
-            onClick={() => {
-              query.refetch().catch(() => undefined)
-            }}
-          >
-            {BINGE_COPY.retry}
-          </Button>
-          <Button onClick={() => setBinge.mutate({ id, binge: false })}>{BINGE_COPY.remove}</Button>
-        </section>
-      ))}
-      <BingeRows
-        shows={shows}
-        skeletons={pageSkeletonCountOf({ isListPending, isPending, count: ids.length })}
-      />
-    </section>
+    (empty !== null || ids.length > 0) && (
+      <section className={styles.section} aria-labelledby={headingId}>
+        <SectionHeading id={headingId}>{heading}</SectionHeading>
+        {isEmpty && empty}
+        {failures.map(({ id, query }) => (
+          <section key={id} className={styles.failure}>
+            <p role="alert">{BINGE_COPY.unavailable}</p>
+            <Button
+              onClick={() => {
+                query.refetch().catch(() => undefined)
+              }}
+            >
+              {BINGE_COPY.retry}
+            </Button>
+            <Button onClick={() => setBinge.mutate({ id, binge: false })}>
+              {BINGE_COPY.remove}
+            </Button>
+          </section>
+        ))}
+        <BingeRows
+          shows={shows}
+          skeletons={pageSkeletonCountOf({ isListPending, isPending, count: ids.length })}
+        />
+      </section>
+    )
   )
 }
 
@@ -173,7 +194,12 @@ export const BingePage = () => {
       <PageTitle id={titleId} icon="popcorn">
         {BINGE_COPY.title}
       </PageTitle>
-      <BingeList />
+      <BingeListSection
+        list={BINGE_LISTS.current}
+        heading={BINGE_COPY.current}
+        empty={<BingeEmpty />}
+      />
+      <BingeListSection list={BINGE_LISTS.history} heading={BINGE_COPY.history} empty={null} />
     </section>
   )
 }
