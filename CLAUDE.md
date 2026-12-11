@@ -143,6 +143,7 @@ Shared tool config lives at the root, so every project lints and compiles by the
 | Project              | Path                     | What                                                                                                           |
 | -------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------- |
 | `@sparrow/api`       | `apps/sparrow/api`       | Python 3.12 package run through uv: agent, tools, chat, FastAPI, SQLite                                        |
+| `@arr/nightly`       | `apps/arr/nightly`       | The nightly job that keeps Sonarr, Radarr and Lidarr tidy: repaired paths, untracked downloads, filed requests |
 | `@raven/supabase`    | `apps/raven/supabase`    | Supabase Auth configuration, membership approval, migrations, local seed and database tests                    |
 | `@raven/server`      | `apps/raven/server`      | NestJS 12 on Fastify, SQLite (better-sqlite3), ffprobe/ffmpeg, vitest                                          |
 | `@raven/web`         | `apps/raven/web`         | React 19, Vite 8, TanStack Query, zustand, SCSS modules, bun test + happy-dom                                  |
