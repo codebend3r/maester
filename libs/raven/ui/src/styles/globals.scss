@@ -159,7 +159,7 @@
   --color-suspension: #a8262f;
   --color-on-suspension: #ffffff;
   // Brand marks keep their own colours in every theme.
-  --color-brand-rotten-tomatoes: #d8414a;
+  --color-brand-letterboxd: #00c030;
   --color-brand-imdb: #e3b45f;
   --color-brand-imdb-ink: #1a1408;
   --color-brand-metacritic: #5a9e5f;
@@ -167,6 +167,8 @@
   --color-brand-tmdb: #2b7466;
   // TMDB's teal lightened to read as a thin bar on the ground.
   --color-brand-tmdb-line: #4fb3a0;
+  // A window's close button, as a desktop draws it.
+  --color-window-close: #d8414a;
   /*
    * Darkness rising from the bottom of the picture, or falling from its top,
    * so the controls and the title read over anything.

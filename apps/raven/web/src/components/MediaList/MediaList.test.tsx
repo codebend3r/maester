@@ -71,7 +71,7 @@ describe('MediaList', () => {
         .map((header) => header.textContent),
     ).toEqual([
       'Title',
-      'RT',
+      'LB',
       'IMDb',
       'Metacritic',
       'TMDB',

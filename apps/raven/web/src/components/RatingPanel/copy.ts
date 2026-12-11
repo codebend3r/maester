@@ -1,6 +1,7 @@
 import { RATING_SOURCES } from '@raven/core'
 
 import { COMMON_COPY } from '@/lib/copy'
+import { RATING_SOURCE_LABELS } from '@/lib/ratingSources'
 
 type ScoreSaidProps = { site: string; score: string; spoken: string }
 type ItemLabelProps = ScoreSaidProps & { meaning: string }
@@ -9,11 +10,11 @@ const scoreSaid = ({ site, score, spoken }: ScoreSaidProps) => `${site}: ${score
 
 export const RATING_PANEL_COPY = {
   sources: {
-    [RATING_SOURCES.rottenTomatoes]: {
-      label: 'Tomatometer',
-      meaning: 'Critics who reviewed it positively',
-      shown: '%',
-      spoken: '%',
+    [RATING_SOURCES.letterboxd]: {
+      label: RATING_SOURCE_LABELS[RATING_SOURCES.letterboxd],
+      meaning: 'Average member rating',
+      shown: '/5',
+      spoken: ' out of 5',
     },
     [RATING_SOURCES.imdb]: {
       label: COMMON_COPY.imdb,

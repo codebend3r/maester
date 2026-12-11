@@ -151,7 +151,7 @@ export type MediaGroupBy = Infer<typeof isMediaGroupBy>
 export const RATING_SOURCES = {
   tmdb: 'tmdb',
   imdb: 'imdb',
-  rottenTomatoes: 'rottenTomatoes',
+  letterboxd: 'letterboxd',
   metacritic: 'metacritic',
 } as const
 

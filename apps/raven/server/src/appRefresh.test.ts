@@ -27,9 +27,9 @@ const MOVIES: FakeMovie[] = [
 ]
 
 const MDBLIST = {
-  'movie:949': { rottenTomatoes: 87 },
-  'movie:1538': { rottenTomatoes: 86 },
-  'movie:8195': { rottenTomatoes: 68 },
+  'movie:949': { letterboxd: 87 },
+  'movie:1538': { letterboxd: 86 },
+  'movie:8195': { letterboxd: 68 },
 }
 
 type RefreshServerProps = {
@@ -129,7 +129,7 @@ const refreshServer = ({ prefix, files, fetch, config = {} }: RefreshServerProps
         .db.prepare<[], { requests: number }>('SELECT COUNT(*) AS requests FROM score_requests')
         .get()?.requests ?? 0,
     /**
-     * Makes every movie unrated again: no IMDb, Rotten Tomatoes or Metacritic score, and no
+     * Makes every movie unrated again: no IMDb, Letterboxd or Metacritic score, and no
      * score source having been asked, as a title just added is before its ratings come.
      */
     forgetRatings: (): void => {
@@ -275,13 +275,13 @@ describe('a library Update ratings and Quick scan', () => {
 
   it('fetches the ratings of the titles that have none, and leaves the others alone', async () => {
     expect((await library()).ratingsRefresh).toEqual({ state: 'idle', finishedAt: null })
-    expect(server.scoresOf('949')).toEqual({ rottenTomatoes: 8.7, tmdb: 8.2 })
+    expect(server.scoresOf('949')).toEqual({ letterboxd: 8.7, tmdb: 8.2 })
     // Rated titles are left as they are: a changed answer is not asked for.
-    tmdb.state.mdblist = { ...tmdb.state.mdblist, 'movie:949': { rottenTomatoes: 90 } }
+    tmdb.state.mdblist = { ...tmdb.state.mdblist, 'movie:949': { letterboxd: 90 } }
     const nothing = await updateRatings()
     expect(nothing.ratingsRefresh).toEqual({ state: 'idle', finishedAt: expect.any(String) })
     expect(server.requests()).toBe(0)
-    expect(server.scoresOf('949')).toEqual({ rottenTomatoes: 8.7, tmdb: 8.2 })
+    expect(server.scoresOf('949')).toEqual({ letterboxd: 8.7, tmdb: 8.2 })
 
     server.forgetRatings()
     expect(server.scoresOf('949')).toEqual({ tmdb: 8.2 })
@@ -300,7 +300,7 @@ describe('a library Update ratings and Quick scan', () => {
       state: 'idle',
       finishedAt: expect.any(String),
     })
-    expect(server.scoresOf('949')).toEqual({ rottenTomatoes: 9, tmdb: 8.2 })
+    expect(server.scoresOf('949')).toEqual({ letterboxd: 9, tmdb: 8.2 })
   })
 
   it('takes in a new file with a quick scan, and fetches the ratings that go with it', async () => {
@@ -321,7 +321,7 @@ describe('a library Update ratings and Quick scan', () => {
       'Heat',
       'Ronin',
     ])
-    expect(server.scoresOf('8195')).toEqual({ rottenTomatoes: 6.8, tmdb: 8.2 })
+    expect(server.scoresOf('8195')).toEqual({ letterboxd: 6.8, tmdb: 8.2 })
   })
 
   it('keeps its count when pressed again while it runs', async () => {

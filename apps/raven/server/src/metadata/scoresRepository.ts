@@ -56,14 +56,14 @@ const scoresDueWhere = (provider: ScoreProvider): string =>
 
 /**
  * The order each provider's due scores are fetched in. MDBList's: first the
- * titles it has never answered that lack a Rotten Tomatoes or Metacritic
+ * titles it has never answered that lack a Letterboxd or Metacritic
  * score, then the rest it has never answered, then the oldest. OMDb's: those
  * neither provider has answered for the longest first.
  */
 const SCORES_ORDER = {
   mdblist: `CASE WHEN mdblist_fetched_at IS NOT NULL THEN 2
                  WHEN EXISTS (SELECT 1 FROM ratings r
-                               WHERE r.item_id = items.id AND r.source = 'rottenTomatoes')
+                               WHERE r.item_id = items.id AND r.source = 'letterboxd')
                   AND EXISTS (SELECT 1 FROM ratings r
                                WHERE r.item_id = items.id AND r.source = 'metacritic') THEN 1
                  ELSE 0 END,
@@ -72,11 +72,11 @@ const SCORES_ORDER = {
   omdb: "MAX(COALESCE(omdb_fetched_at, ''), COALESCE(mdblist_fetched_at, '')), id",
 } as const satisfies Record<ScoreProvider, string>
 
-// Rotten Tomatoes and Metacritic are critics; TMDB and IMDb are audiences.
+// Metacritic is critics; TMDB, IMDb and Letterboxd are audiences.
 const RATING_KIND_OF: Record<RatingSource, Rating['kind']> = {
   tmdb: RATING_KINDS.audience,
   imdb: RATING_KINDS.audience,
-  rottenTomatoes: RATING_KINDS.critic,
+  letterboxd: RATING_KINDS.audience,
   metacritic: RATING_KINDS.critic,
 }
 
@@ -152,8 +152,8 @@ export class ScoresRepository {
       .prepare<[string], { item_id: number; source: string; value: number; votes: number | null }>(
         `SELECT item_id, source, value, votes FROM ratings
           WHERE item_id IN (SELECT value FROM json_each(?))
-          ORDER BY item_id, CASE source WHEN 'rottenTomatoes' THEN 0 WHEN 'imdb' THEN 1
-                                        WHEN 'metacritic' THEN 2 ELSE 3 END`,
+          ORDER BY item_id, CASE source WHEN 'metacritic' THEN 0 WHEN 'letterboxd' THEN 1
+                                        WHEN 'imdb' THEN 2 ELSE 3 END`,
       )
       .all(JSON.stringify(ids))
       .reduce((byItem, row) => {

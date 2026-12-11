@@ -64,7 +64,7 @@ export const AUDIO_CHIP_COLOURS = {
 
 // Each rating source's bar, the same in every theme.
 export const RATING_COLOURS = {
-  [RATING_SOURCES.rottenTomatoes]: fixed(RATING_TOKENS.rottenTomatoes),
+  [RATING_SOURCES.letterboxd]: fixed(RATING_TOKENS.letterboxd),
   [RATING_SOURCES.imdb]: fixed(RATING_TOKENS.imdb),
   [RATING_SOURCES.metacritic]: fixed(RATING_TOKENS.metacritic),
   [RATING_SOURCES.tmdb]: fixed(RATING_TOKENS.tmdb),

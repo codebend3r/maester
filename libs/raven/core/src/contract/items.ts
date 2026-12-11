@@ -53,7 +53,7 @@ export const isMatchItemType = oneOf([ITEM_TYPES.movie, ITEM_TYPES.show])
 
 export type MatchItemType = Infer<typeof isMatchItemType>
 
-// Rotten Tomatoes and Metacritic are critics; TMDB and IMDb are audiences.
+// Metacritic is critics; TMDB, IMDb and Letterboxd are audiences.
 export const RATING_KINDS = { critic: 'critic', audience: 'audience' } as const
 
 export const isRating = object({

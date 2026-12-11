@@ -74,7 +74,7 @@ describe('movie metadata', () => {
       { id: 881, title: 'A Few Good Men', released: '1992-12-11' },
       { id: 861072, title: "Don't Make Me Go", released: '2022-06-13' },
     ],
-    omdb: { tt0133093: { imdb: '8.7/10', rottenTomatoes: '83%', metacritic: '73/100' } },
+    omdb: { tt0133093: { imdb: '8.7/10', metacritic: '73/100' } },
   })
   const state: {
     root: string
@@ -410,9 +410,8 @@ describe('movie metadata', () => {
   it("carries OMDb's scores for a movie with an IMDb id, and only TMDB's for the rest", async () => {
     const matrix = (await list()).find((item) => item.item?.title === 'The Matrix')
     expect(matrix?.item?.ratings.map((rating) => [rating.source, rating.value])).toEqual([
-      ['rottenTomatoes', 8.3],
-      ['imdb', 8.7],
       ['metacritic', 7.3],
+      ['imdb', 8.7],
       ['tmdb', 8.2],
     ])
     const heat = (await list()).find((item) => item.item?.title === 'Heat')
@@ -427,7 +426,7 @@ describe('movie metadata', () => {
         url: `/api/libraries/${state.library}`,
         payload: { name: 'Films', paths: [state.media], settings: { ratingsSource } },
       })
-    expect((await put('rottenTomatoes')).statusCode).toBe(200)
+    expect((await put('imdb')).statusCode).toBe(200)
     const high = await list('?sort=rating-high')
     expect(high[0]?.item?.title).toBe('The Matrix')
     expect(high.at(-1)?.match).toBe('unmatched')

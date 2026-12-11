@@ -48,11 +48,11 @@ export const LIBRARY_DIALOG_COPY = {
     'Shows and movies inside letter folders (A, B, #) and group folders such as Requests are read as titles of their own. Turn this off when those folder names are the titles.',
   ratingsShown: 'Ratings shown',
   ratingsHint:
-    "The score on cards, and the one the rating sorts use. Where that source has none, TMDB's stands in. IMDb, Rotten Tomatoes and Metacritic need",
+    "The score on cards, and the one the rating sorts use. Where that source has none, TMDB's stands in. IMDb, Letterboxd and Metacritic need",
   mdblistKey: 'MDBLIST_API_KEY',
   or: 'or',
   omdbKey: 'OMDB_API_KEY',
-  ratingsHintEnd: '; shows get Rotten Tomatoes and Metacritic only from MDBList.',
+  ratingsHintEnd: '; Letterboxd, and a show’s Metacritic, come only from MDBList.',
   deleteLibrary: 'Delete library',
   saveChanges: 'Save changes',
 } as const

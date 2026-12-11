@@ -59,12 +59,12 @@ describe('LibraryDialog', () => {
       within(select)
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['TMDB', 'IMDb', 'Rotten Tomatoes', 'Metacritic'])
+    ).toEqual(['TMDB', 'IMDb', 'Letterboxd', 'Metacritic'])
     await userEvent.click(screen.getByRole('radio', { name: 'Other' }))
     expect(screen.queryByRole('combobox', { name: 'Ratings shown' })).toBeNull()
   })
 
-  it('names the keys the other ratings need, and that shows get two of them only from MDBList', () => {
+  it('names the keys the other ratings need, and what only MDBList gives', () => {
     renderWithProviders({
       ui: (
         <LibraryDialog
@@ -73,9 +73,9 @@ describe('LibraryDialog', () => {
         />
       ),
     })
-    const hint = screen.getByText(/IMDb, Rotten Tomatoes and Metacritic need/)
+    const hint = screen.getByText(/IMDb, Letterboxd and Metacritic need/)
     expect(hint.textContent).toContain(
-      'IMDb, Rotten Tomatoes and Metacritic need MDBLIST_API_KEY or OMDB_API_KEY; shows get Rotten Tomatoes and Metacritic only from MDBList.',
+      'IMDb, Letterboxd and Metacritic need MDBLIST_API_KEY or OMDB_API_KEY; Letterboxd, and a show’s Metacritic, come only from MDBList.',
     )
     expect(Array.from(hint.querySelectorAll('code')).map((code) => code.textContent)).toEqual([
       'MDBLIST_API_KEY',

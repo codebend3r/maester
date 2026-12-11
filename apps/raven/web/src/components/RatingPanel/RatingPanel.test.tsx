@@ -7,7 +7,7 @@ describe('RatingPanel', () => {
     render(
       <RatingPanel
         ratings={[
-          { source: 'rottenTomatoes', kind: 'critic', value: 9.2, votes: null },
+          { source: 'letterboxd', kind: 'audience', value: 9.2, votes: null },
           { source: 'imdb', kind: 'audience', value: 8.5, votes: null },
           { source: 'metacritic', kind: 'critic', value: 7.9, votes: null },
           { source: 'tmdb', kind: 'audience', value: 8.2, votes: 1840 },
@@ -15,9 +15,9 @@ describe('RatingPanel', () => {
       />,
     )
     expect(screen.getAllByRole('listitem').map((item) => item.getAttribute('aria-label'))).toEqual([
-      'Rotten Tomatoes: 92%. Critics who reviewed it positively.',
-      'IMDb: 8.5 out of 10. Average user rating.',
       'Metacritic: 79 out of 100. Weighted critic score.',
+      'Letterboxd: 4.6 out of 5. Average member rating.',
+      'IMDb: 8.5 out of 10. Average user rating.',
       'TMDB: 8.2 out of 10. Average user rating.',
     ])
   })
@@ -40,16 +40,14 @@ describe('RatingPanel', () => {
   it('names the source and its meaning in a visual tooltip, and the label under the score', () => {
     render(
       <RatingPanel
-        ratings={[{ source: 'rottenTomatoes', kind: 'critic', value: 9.2, votes: null }]}
+        ratings={[{ source: 'letterboxd', kind: 'audience', value: 9.2, votes: null }]}
       />,
     )
     const item = screen.getByRole('listitem')
-    const meaning = within(item).getByText('Critics who reviewed it positively')
-    expect(meaning.parentElement).toHaveTextContent(
-      'Rotten TomatoesCritics who reviewed it positively',
-    )
+    const meaning = within(item).getByText('Average member rating')
+    expect(meaning.parentElement).toHaveTextContent('LetterboxdAverage member rating')
     expect(meaning.parentElement).toHaveAttribute('aria-hidden', 'true')
-    expect(item).toHaveTextContent('Tomatometer')
+    expect(item).toHaveTextContent('/5')
   })
 
   it('can be reached from the keyboard', () => {
@@ -69,14 +67,14 @@ describe('RatingChip', () => {
   const ALL = [
     { source: 'metacritic', kind: 'critic', value: 5.8, votes: null },
     { source: 'tmdb', kind: 'audience', value: 7.3, votes: 100 },
-    { source: 'rottenTomatoes', kind: 'critic', value: 9.2, votes: null },
+    { source: 'letterboxd', kind: 'audience', value: 9.2, votes: null },
     { source: 'imdb', kind: 'audience', value: 7.2, votes: null },
   ] as const
 
   it('is one chip that reads every score to a screen reader, in the panel order', () => {
     render(<RatingChip ratings={ALL} />)
     expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
-      'Ratings: Rotten Tomatoes 92%, IMDb 7.2 out of 10, Metacritic 58 out of 100, TMDB 7.3 out of 10',
+      'Ratings: Metacritic 58 out of 100, Letterboxd 4.6 out of 5, IMDb 7.2 out of 10, TMDB 7.3 out of 10',
     )
   })
 
@@ -102,17 +100,16 @@ describe('RatingChip', () => {
 })
 
 describe('RatingBadge', () => {
-  const rating = { source: 'rottenTomatoes', kind: 'critic', value: 9.2, votes: null } as const
+  const rating = { source: 'letterboxd', kind: 'audience', value: 9.2, votes: null } as const
 
   it('names the source and its scale by default', () => {
     const { container } = render(<RatingBadge rating={rating} />)
-    expect(container.textContent).toContain('Tomatometer')
+    expect(container.textContent).toContain('Letterboxd')
   })
 
   it('keeps only the score when bare, still naming the source for a screen reader', () => {
     const { container } = render(<RatingBadge rating={rating} isBare />)
-    expect(container.textContent).toBe('Rotten Tomatoes: 92%92')
-    expect(container.textContent).not.toMatch(/tomatometer/i)
+    expect(container.textContent).toBe('Letterboxd: 4.6 out of 54.6')
   })
 
   it('shows a Metascore and its scale without the word, still naming it for a screen reader', () => {

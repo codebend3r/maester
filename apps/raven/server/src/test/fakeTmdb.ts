@@ -413,7 +413,7 @@ const searchWords = (title: string): string =>
     .trim()
 
 // OMDb's answer for an IMDb id, as its `Ratings` strings.
-type FakeOmdb = Record<string, { imdb?: string; rottenTomatoes?: string; metacritic?: string }>
+type FakeOmdb = Record<string, { imdb?: string; metacritic?: string }>
 
 /**
  * MDBList's answer for a title, keyed `movie:<tmdb id>` or `show:<tmdb id>`:
@@ -421,7 +421,7 @@ type FakeOmdb = Record<string, { imdb?: string; rottenTomatoes?: string; metacri
  */
 type FakeMdblist = Record<
   string,
-  { imdb?: number; rottenTomatoes?: number; metacritic?: number; imdbVotes?: number }
+  { imdb?: number; letterboxd?: number; metacritic?: number; imdbVotes?: number }
 >
 
 type FakeTmdbProps = {
@@ -518,9 +518,6 @@ export const fakeTmdb = ({
           Response: 'True',
           Ratings: [
             ...(scores.imdb ? [{ Source: 'Internet Movie Database', Value: scores.imdb }] : []),
-            ...(scores.rottenTomatoes
-              ? [{ Source: 'Rotten Tomatoes', Value: scores.rottenTomatoes }]
-              : []),
             ...(scores.metacritic ? [{ Source: 'Metacritic', Value: scores.metacritic }] : []),
           ],
         },
@@ -556,13 +553,13 @@ export const fakeTmdb = ({
                     votes: scores.imdbVotes ?? null,
                   },
                 ]),
-            ...(scores.rottenTomatoes == null
+            ...(scores.letterboxd == null
               ? []
               : [
                   {
-                    source: 'tomatoes',
-                    value: scores.rottenTomatoes,
-                    score: scores.rottenTomatoes,
+                    source: 'letterboxd',
+                    value: scores.letterboxd / 20,
+                    score: scores.letterboxd,
                     votes: null,
                   },
                 ]),

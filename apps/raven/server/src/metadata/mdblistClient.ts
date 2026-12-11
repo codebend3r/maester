@@ -67,7 +67,7 @@ const isUnknownTitle = (status: number): boolean => status === 404
 // MDBList's names for each source we keep. Its `score` is 0 to 100 whatever the source counts in.
 const SOURCES = new Map<string, ExternalScore['source']>([
   ['imdb', RATING_SOURCES.imdb],
-  ['tomatoes', RATING_SOURCES.rottenTomatoes],
+  ['letterboxd', RATING_SOURCES.letterboxd],
   ['metacritic', RATING_SOURCES.metacritic],
 ])
 
@@ -115,7 +115,7 @@ type MdblistClientNoteReportedProps = { headers: Headers; atCall: number }
 type ReportedLeft = { day: string; left: number; atCall: number }
 
 /**
- * MDBList, for IMDb, Rotten Tomatoes and Metacritic scores by TMDB id, which
+ * MDBList, for IMDb, Letterboxd and Metacritic scores by TMDB id, which
  * it has for shows where OMDb has none. A free key allows a thousand calls a
  * day, so the client counts its own and stops at the configured limit until
  * midnight UTC, or sooner when MDBList's own count of calls left says so: a

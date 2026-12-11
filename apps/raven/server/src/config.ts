@@ -149,7 +149,7 @@ export type ServerConfig = ListenConfig & {
   metadataLanguage: string
   // Whose content rating and release date to show: `US`, `GB`.
   metadataCountry: string
-  // OMDb's key, for IMDb, Rotten Tomatoes and Metacritic scores; null leaves them out.
+  // OMDb's key, for IMDb and Metacritic scores; null leaves them out.
   omdbApiKey: string | null
   // OMDb calls a day; a free key allows 1,000.
   omdbDailyLimit: number
@@ -157,7 +157,7 @@ export type ServerConfig = ListenConfig & {
   theAudioDbApiKey: string
   // fanart.tv's personal key, for artist backgrounds; null leaves fanart.tv out. Never logged or sent to a client.
   fanartTvApiKey: string | null
-  // MDBList's key, for Rotten Tomatoes and Metacritic scores of shows too; null leaves it out. Never logged or sent to a client.
+  // MDBList's key, for Letterboxd scores, and Metacritic scores of shows too; null leaves it out. Never logged or sent to a client.
   mdblistApiKey: string | null
   // MDBList calls a day; a free key allows 1,000.
   mdblistDailyLimit: number

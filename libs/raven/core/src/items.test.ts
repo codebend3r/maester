@@ -67,12 +67,12 @@ describe('itemLabel', () => {
 describe('pickScore and formatScore', () => {
   const ratings = [
     { source: 'tmdb' as const, kind: 'audience' as const, value: 8.2, votes: 10 },
-    { source: 'rottenTomatoes' as const, kind: 'critic' as const, value: 4.1, votes: null },
+    { source: 'letterboxd' as const, kind: 'critic' as const, value: 4.1, votes: null },
     { source: 'metacritic' as const, kind: 'critic' as const, value: 7.4, votes: null },
   ]
 
   it("picks the library's source, and falls back to TMDB's", () => {
-    expect(pickScore({ ratings, source: 'rottenTomatoes' })?.value).toBe(4.1)
+    expect(pickScore({ ratings, source: 'letterboxd' })?.value).toBe(4.1)
     expect(pickScore({ ratings, source: 'imdb' })?.source).toBe('tmdb')
     expect(pickScore({ ratings: [], source: 'tmdb' })).toBeNull()
   })
@@ -91,8 +91,8 @@ describe('pickScore and formatScore', () => {
 describe('inSourceOrder, scoreFigure and scoreBarPercent', () => {
   const tmdb = { source: 'tmdb' as const, kind: 'audience' as const, value: 7, votes: 900 }
   const rotten = {
-    source: 'rottenTomatoes' as const,
-    kind: 'critic' as const,
+    source: 'letterboxd' as const,
+    kind: 'audience' as const,
     value: 7.2,
     votes: null,
   }
@@ -104,7 +104,7 @@ describe('inSourceOrder, scoreFigure and scoreBarPercent', () => {
   })
 
   it('shows each score on its own scale', () => {
-    expect(scoreFigure(rotten)).toBe('72')
+    expect(scoreFigure(rotten)).toBe('3.6')
     expect(scoreFigure(imdb)).toBe('6.4')
     expect(scoreFigure({ source: 'metacritic', kind: 'critic', value: 6, votes: null })).toBe('60')
     expect(scoreFigure(tmdb)).toBe('7.0')

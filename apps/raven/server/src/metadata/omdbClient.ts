@@ -27,10 +27,9 @@ const OMDB_RESPONSES = { false: 'False' } as const
 
 const TIMEOUT_MS = 10_000
 
-// OMDb's names for each source, and how its string reads: "7.5/10", "85%", "74/100".
+// OMDb's names for each source we keep, and how its string reads: "7.5/10", "74/100".
 const SOURCES: Record<string, { source: ExternalScore['source']; scale: number }> = {
   'Internet Movie Database': { source: RATING_SOURCES.imdb, scale: 1 },
-  'Rotten Tomatoes': { source: RATING_SOURCES.rottenTomatoes, scale: 10 },
   Metacritic: { source: RATING_SOURCES.metacritic, scale: 10 },
 }
 
@@ -49,7 +48,7 @@ export const parseOmdbRatings = (body: unknown): ExternalScore[] => {
 }
 
 /**
- * OMDb, for IMDb, Rotten Tomatoes and Metacritic scores by IMDb id. A free
+ * OMDb, for IMDb and Metacritic scores by IMDb id. A free
  * key allows a thousand calls a day, so the client counts its own and stops
  * at the configured limit until midnight UTC; a big library fills over a
  * few days. A refused key stops calls until a restart.

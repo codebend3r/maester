@@ -157,7 +157,7 @@ describe('jumpScale', () => {
           id: id + 100,
           ratings: [
             { source: 'imdb', kind: 'audience', value, votes: null },
-            { source: 'rottenTomatoes', kind: 'critic', value, votes: null },
+            { source: 'letterboxd', kind: 'critic', value, votes: null },
           ],
         }),
       })
@@ -165,10 +165,10 @@ describe('jumpScale', () => {
     const imdb = jumpScale({ sort: 'rating-high', files, source: 'imdb' })
     expect(strip(imdb)).toEqual(['8', '(7)', '6'])
     expect(imdb?.unit).toBeNull()
-    const tomatoes = jumpScale({ sort: 'rating-high', files, source: 'rottenTomatoes' })
-    expect(tomatoes?.unit).toBe('%')
-    expect(strip(tomatoes)).toEqual(['80', '(70)', '60'])
-    expect(tomatoes?.marks[0]?.name).toBe('80% to 89%')
+    const letterboxd = jumpScale({ sort: 'rating-high', files, source: 'letterboxd' })
+    expect(letterboxd?.unit).toBeNull()
+    expect(strip(letterboxd)).toEqual(['4.0', '(3.5)', '3.0'])
+    expect(letterboxd?.marks[0]?.name).toBe('4.0 to 4.4')
     expect(imdb?.marks[0]?.name).toBe('8 to 8.9')
   })
 

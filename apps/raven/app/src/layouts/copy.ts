@@ -62,12 +62,12 @@ type RatingSaidProps = { site: string; score: string; spoken: string; meaning: s
 export const RATING_PANEL_COPY = {
   ratings: 'Ratings',
   sources: {
-    [RATING_SOURCES.rottenTomatoes]: {
-      site: 'Rotten Tomatoes',
-      label: 'Tomatometer',
-      meaning: 'Critics who reviewed it positively',
-      shown: '%',
-      spoken: '%',
+    [RATING_SOURCES.letterboxd]: {
+      site: 'Letterboxd',
+      label: 'Letterboxd',
+      meaning: 'Average member rating',
+      shown: '/5',
+      spoken: ' out of 5',
     },
     [RATING_SOURCES.imdb]: {
       site: 'IMDb',
@@ -91,7 +91,7 @@ export const RATING_PANEL_COPY = {
       spoken: ' out of 10',
     },
   },
-  // One score as it is read out: "Rotten Tomatoes: 72%. Critics who reviewed it positively."
+  // One score as it is read out: "Metacritic: 72 out of 100. Weighted critic score."
   itemLabel: ({ site, score, spoken, meaning }: RatingSaidProps) =>
     `${site}: ${score}${spoken}. ${meaning}.`,
 } as const

@@ -25,7 +25,7 @@ type ScoresAskProps = {
 }
 
 /**
- * IMDb, Rotten Tomatoes and Metacritic scores for a movie or show, while a
+ * IMDb, Letterboxd and Metacritic scores for a movie or show, while a
  * key and today's calls allow. MDBList is asked first when it can be, and
  * OMDb only for a title MDBList does not know; without MDBList, or once its
  * calls for the day are spent, OMDb is asked. Each provider's answer is kept
@@ -71,9 +71,9 @@ export class Scores {
 
   /**
    * The source whose answer settles a Refresh's request for a title: MDBList
-   * while it has a usable key, its calls spent or not, as OMDb has no Rotten
-   * Tomatoes or Metacritic score for a show; else OMDb while it has one;
-   * else none, and TMDB's own score settles it.
+   * while it has a usable key, its calls spent or not, as OMDb has no
+   * Metacritic score for a show; else OMDb while it has one; else none, and
+   * TMDB's own score settles it.
    */
   settler(): ScoreSource | null {
     if (this.mdblist.hasUsableKey()) return this.mdblist
