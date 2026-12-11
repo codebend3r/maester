@@ -9,12 +9,14 @@ import {
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import type { AppServer } from '@raven/native/headless'
+import { fakePasswordResetServer } from '@raven/native/testing'
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { ActionSheetIOS, Alert, type AlertButton, StyleSheet } from 'react-native'
 
 import { useAccountSession } from '@/account/session'
 import { Settings } from '@/screens/Settings'
 import { useActiveServer } from '@/stores/activeServer'
+import { ADMIN_COPY } from '@/screens/adminCopy'
 import { DEFAULT_APP_PREFS, useAppPrefs } from '@/stores/appPrefs'
 import {
   type AdminServerState,
@@ -183,6 +185,44 @@ describe("the owner's settings on a phone or tablet", () => {
         },
       ]),
     )
+  })
+
+  describe('Send password reset', () => {
+    const offline = globalThis.fetch
+    const resets = fakePasswordResetServer()
+
+    beforeEach(() => {
+      resets.reset()
+      globalThis.fetch = resets.fetch
+    })
+
+    afterEach(() => {
+      globalThis.fetch = offline
+    })
+
+    const sendReset = async () =>
+      fireEvent.press(
+        await screen.findByRole('button', {
+          name: `Send a password reset email to ${WAITING.email}`,
+        }),
+      )
+
+    it('emails the account a link to choose a new password, and changes no access', async () => {
+      await renderScreen({ ui: <Settings />, client })
+      await openUsers()
+      await sendReset()
+      expect(await screen.findByText(ADMIN_COPY.resetSent(WAITING.email))).toBeTruthy()
+      expect(resets.asked()).toEqual([WAITING.email])
+      expect(writes()).toEqual([])
+    })
+
+    it('says when the account was sent one a moment ago', async () => {
+      resets.answerWith(429)
+      await renderScreen({ ui: <Settings />, client })
+      await openUsers()
+      await sendReset()
+      expect(await screen.findByText(ADMIN_COPY.resetRateLimited(WAITING.email))).toBeTruthy()
+    })
   })
 
   it('shows a member no Admin tab and asks the server for none of it', async () => {

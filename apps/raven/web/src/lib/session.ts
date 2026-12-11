@@ -1,4 +1,10 @@
-import { REFRESH_OUTCOMES, type RefreshOutcome } from '@raven/core'
+import {
+  REFRESH_OUTCOMES,
+  RESET_NOTICES,
+  type RefreshOutcome,
+  type ResetOutcome,
+  resetOutcomeOf,
+} from '@raven/core'
 import type { QueryClient } from '@tanstack/react-query'
 import type { AuthClient } from '@/lib/authClient'
 import { clearAccountState } from '@/lib/clearAccountState'
@@ -31,6 +37,26 @@ type ResendConfirmationProps = { email: string }
 // Sends the email that confirms a new account's address again.
 export const resendConfirmation = ({ email }: ResendConfirmationProps) =>
   callAuth((client) => client.resend({ type: RESEND_TYPES.signup, email }))
+
+type SendPasswordResetProps = { email: string; redirectTo: string }
+
+/**
+ * Emails `email` the link to choose a new password for the owner, who already knows the account
+ * is there: unlike Forgot password's page, being out of reach is said as it is. It never rejects.
+ */
+export const sendPasswordReset = async ({
+  email,
+  redirectTo,
+}: SendPasswordResetProps): Promise<ResetOutcome> => {
+  const client = useAuthSession.getState().client
+  if (client === null) return RESET_NOTICES.unreachable
+  try {
+    const { error } = await client.resetPasswordForEmail(email, { redirectTo })
+    return error === null ? RESET_NOTICES.sent : resetOutcomeOf({ status: error.status ?? null })
+  } catch {
+    return RESET_NOTICES.unreachable
+  }
+}
 
 /**
  * Supabase answered and refused the refresh token, as opposed to failing to answer. Its error

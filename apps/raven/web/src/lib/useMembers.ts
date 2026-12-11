@@ -1,6 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { membersQuery } from '@/lib/queries'
+import { sendPasswordReset } from '@/lib/session'
+import { useConfirmUrl } from '@/lib/useConfirmUrl'
 import {
   memberStatusEdits,
   mutationKeys,
@@ -9,6 +11,20 @@ import {
 } from '@raven/ui/headless'
 
 type UseMembersProps = { userId: string }
+
+/**
+ * The owner's Send password reset: one account's email at a time, with what the last one came to
+ * and for whom.
+ */
+export const usePasswordReset = () => {
+  const redirectTo = useConfirmUrl()
+  const reset = useMutation({ mutationFn: sendPasswordReset })
+  return {
+    send: (email: string) => reset.mutate({ email, redirectTo }),
+    isSending: reset.isPending,
+    last: reset.data === undefined ? null : { email: reset.variables.email, outcome: reset.data },
+  }
+}
 
 /**
  * The accounts on this raven for the owner `userId`, and the change of one

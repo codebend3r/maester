@@ -29,19 +29,27 @@ const refused = (error: AuthError): SignInResult => ({
 
 const HOME_MARK = 'Home is showing'
 
+type ResetResult = Awaited<ReturnType<AuthClient['resetPasswordForEmail']>>
+
 type RenderSignInProps = {
   // What Supabase answers a sign-in with.
   signInWithPassword?: AuthClient['signInWithPassword']
+  // What Supabase answers a request for the reset email with.
+  resetPasswordForEmail?: AuthClient['resetPasswordForEmail']
   formFactor?: FormFactor
 }
 
 // Sign-in on a server with accounts on and nobody signed in, beside a Home to land on.
 const renderSignIn = ({
   signInWithPassword = async () => signedInResult(),
+  resetPasswordForEmail = async (): Promise<ResetResult> => ({ data: {}, error: null }),
   formFactor = FORM_FACTORS.phone,
 }: RenderSignInProps = {}) => {
   const calls = mock(signInWithPassword)
-  const { client: auth } = fakeAuthClient({ calls: { signInWithPassword: calls } })
+  const resets = mock(resetPasswordForEmail)
+  const { client: auth } = fakeAuthClient({
+    calls: { signInWithPassword: calls, resetPasswordForEmail: resets },
+  })
   // The sign-in reads the server's config from the page's own cache, as the api does.
   signedOut({ client: queryClient, auth })
   renderWithProviders({
@@ -56,12 +64,13 @@ const renderSignIn = ({
     authConfig: null,
     client: new QueryClient(),
   })
-  return { calls }
+  return { calls, resets }
 }
 
 const email = () => screen.getByLabelText(SIGN_IN_COPY.email)
 const password = () => screen.getByLabelText(SIGN_IN_COPY.password)
 const submit = () => screen.getByRole('button', { name: SIGN_IN_COPY.signIn })
+const forgot = () => screen.getByRole('button', { name: SIGN_IN_COPY.forgot })
 
 const fillIn = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(email(), 'listener@example.com')
@@ -213,5 +222,78 @@ describe('SignIn', () => {
     await user.click(submit())
 
     expect(await screen.findByText(HOME_MARK)).toBeInTheDocument()
+  })
+
+  describe('Forgot password?', () => {
+    it("emails the typed address a link that opens Raven's web app, and says so", async () => {
+      const user = userEvent.setup()
+      const { calls, resets } = renderSignIn()
+
+      await user.type(email(), '  listener@example.com ')
+      await user.click(forgot())
+
+      expect(await screen.findByRole('status')).toHaveTextContent(SIGN_IN_COPY.resetSent)
+      expect(resets).toHaveBeenCalledWith('listener@example.com', {
+        redirectTo: `${readyConfig.webUrl}/auth/confirm`,
+      })
+      expect(calls).not.toHaveBeenCalled()
+    })
+
+    it('marks the email field and sends nothing when no address was typed', async () => {
+      const user = userEvent.setup()
+      const { resets } = renderSignIn()
+
+      await user.click(forgot())
+
+      expect(screen.getByText(SIGN_IN_COPY.enterEmail)).toBeInTheDocument()
+      expect(screen.queryByText(SIGN_IN_COPY.enterPassword)).toBeNull()
+      expect(resets).not.toHaveBeenCalled()
+    })
+
+    it('says when it was asked too soon', async () => {
+      const user = userEvent.setup()
+      renderSignIn({
+        resetPasswordForEmail: async () => ({
+          data: null,
+          error: new AuthApiError('Too many', 429, 'over_email_send_rate_limit'),
+        }),
+      })
+
+      await user.type(email(), 'listener@example.com')
+      await user.click(forgot())
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(SIGN_IN_COPY.resetRateLimited)
+    })
+
+    it("says Raven can't be reached when nothing answers", async () => {
+      const user = userEvent.setup()
+      renderSignIn({
+        resetPasswordForEmail: async () => ({
+          data: null,
+          error: new AuthRetryableFetchError('Failed to fetch', 0),
+        }),
+      })
+
+      await user.type(email(), 'listener@example.com')
+      await user.click(forgot())
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(SIGN_IN_COPY.unreachable)
+    })
+
+    it('says one thing at a time: a sign-in error takes the place of the reset notice', async () => {
+      const user = userEvent.setup()
+      renderSignIn({
+        signInWithPassword: async () =>
+          refused(new AuthApiError('Invalid login credentials', 400, 'invalid_credentials')),
+      })
+
+      await fillIn(user)
+      await user.click(forgot())
+      await screen.findByRole('status')
+      await user.click(submit())
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(SIGN_IN_COPY.wrongAccount)
+      expect(screen.queryByRole('status')).toBeNull()
+    })
   })
 })

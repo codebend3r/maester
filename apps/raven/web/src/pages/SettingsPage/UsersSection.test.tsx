@@ -1,11 +1,14 @@
-import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import { AuthApiError } from '@supabase/supabase-js'
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type Account, ApiError, AUTH_REFUSALS, MEMBER_STATUSES } from '@raven/core'
 import { api } from '@/lib/api'
+import { type AuthClient } from '@/lib/authClient'
 import { queryKeys } from '@raven/ui/headless'
 import { UsersSection } from '@/pages/SettingsPage/UsersSection'
-import { fakeAccount } from '@/test/authClient'
+import { useAuthSession } from '@/stores/authSession'
+import { fakeAccount, fakeAuthClient } from '@/test/authClient'
 import { held } from '@/test/held'
 import { renderWithProviders } from '@/test/render'
 
@@ -35,6 +38,8 @@ const HELD_ROBIN = fakeAccount({
   status: MEMBER_STATUSES.suspended,
 })
 const EVERYONE = [OWNER, WAITING_PAT, WAITING_SAM, MEMBER_LEE, GONE_KAI, HELD_ROBIN]
+
+type ResetResult = Awaited<ReturnType<AuthClient['resetPasswordForEmail']>>
 
 type RefusedProps = { reason: (typeof AUTH_REFUSALS)[keyof typeof AUTH_REFUSALS] }
 
@@ -69,7 +74,12 @@ describe('UsersSection', () => {
     return view
   }
 
+  const resetPasswordForEmail = mock<AuthClient['resetPasswordForEmail']>()
+
   beforeEach(() => {
+    resetPasswordForEmail.mockReset()
+    resetPasswordForEmail.mockResolvedValue({ data: {}, error: null })
+    useAuthSession.setState({ client: fakeAuthClient({ calls: { resetPasswordForEmail } }).client })
     server.members = EVERYONE
     listMembers.mockImplementation(async () => server.members)
     setMemberStatus.mockImplementation(async ({ id, change }) => {
@@ -86,6 +96,7 @@ describe('UsersSection', () => {
     // A change ends with a refetch of the list; let it land inside act() instead of after the test.
     await waitFor(() => expect((client?.isFetching() ?? 0) + (client?.isMutating() ?? 0)).toBe(0))
     cleanup()
+    useAuthSession.setState({ client: null })
     listMembers.mockReset()
     setMemberStatus.mockReset()
   })
@@ -284,6 +295,88 @@ describe('UsersSection', () => {
       expect(
         screen.getByRole('button', { name: 'Remove access for sam@example.com' }),
       ).toBeVisible()
+    })
+  })
+
+  describe('Send password reset', () => {
+    const resetButton = (email: string) =>
+      screen.getByRole('button', { name: `Send a password reset email to ${email}` })
+
+    it('is offered to every account that can still sign in, and not to a removed one', async () => {
+      const user = userEvent.setup()
+      renderUsers()
+
+      await screen.findByRole('tablist')
+      expect(resetButton('pat@example.com')).toBeEnabled()
+      await user.click(tab(/^Approved/))
+      expect(resetButton('lee@example.com')).toBeEnabled()
+      await user.click(tab(/^Suspended/))
+      expect(resetButton('robin@example.com')).toBeEnabled()
+      await user.click(tab(/^Removed/))
+      expect(screen.queryByRole('button', { name: /^Send a password reset/ })).toBeNull()
+    })
+
+    it('emails the account the reset link, says so, and changes no access', async () => {
+      const user = userEvent.setup()
+      renderUsers()
+
+      await screen.findByRole('tablist')
+      await user.click(resetButton('pat@example.com'))
+
+      expect(
+        await screen.findByText(
+          'A link to choose a new password is on its way to pat@example.com.',
+        ),
+      ).toBeVisible()
+      expect(resetPasswordForEmail).toHaveBeenCalledWith('pat@example.com', {
+        redirectTo: `${window.location.origin}/auth/confirm`,
+      })
+      expect(setMemberStatus).not.toHaveBeenCalled()
+      expect(emailsShown()).toEqual(['pat@example.com', 'sam@example.com'])
+    })
+
+    it('sends one at a time: every row waits while one is on its way', async () => {
+      const user = userEvent.setup()
+      const sending = held<ResetResult>()
+      resetPasswordForEmail.mockImplementation(() => sending.promise)
+      renderUsers()
+
+      await screen.findByRole('tablist')
+      await user.click(resetButton('pat@example.com'))
+
+      expect(resetButton('pat@example.com')).toBeDisabled()
+      expect(resetButton('sam@example.com')).toBeDisabled()
+      await act(async () => sending.answer({ data: {}, error: null }))
+      await waitFor(() => expect(resetButton('sam@example.com')).toBeEnabled())
+    })
+
+    it('says when the account was sent an email a moment ago', async () => {
+      const user = userEvent.setup()
+      resetPasswordForEmail.mockResolvedValue({
+        data: null,
+        error: new AuthApiError('Too many', 429, 'over_email_send_rate_limit'),
+      })
+      renderUsers()
+
+      await screen.findByRole('tablist')
+      await user.click(resetButton('pat@example.com'))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'pat@example.com was sent an email a moment ago. Wait a minute before sending another.',
+      )
+    })
+
+    it('says when the email could not be sent, since the owner knows the account is there', async () => {
+      const user = userEvent.setup()
+      resetPasswordForEmail.mockRejectedValue(new TypeError('Failed to fetch'))
+      renderUsers()
+
+      await screen.findByRole('tablist')
+      await user.click(resetButton('pat@example.com'))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Could not send pat@example.com a password reset. Check your connection and try again.',
+      )
     })
   })
 

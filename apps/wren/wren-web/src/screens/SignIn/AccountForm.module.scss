@@ -14,3 +14,9 @@
   color: var(--color-text);
   font: var(--type-body);
 }
+
+// Forgot password? sits centred under Sign in, as wide as its words.
+.forgot {
+  display: grid;
+  justify-content: center;
+}

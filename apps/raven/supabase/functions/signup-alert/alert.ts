@@ -79,7 +79,7 @@ export const RAVEN_FEATURES = [
   },
   {
     title: 'Binge',
-    text: 'Choose up to four shows you are watching most and they stay at the front of your home page.',
+    text: 'Mark up to four shows you are watching most and they stay at the front of your home page. A show you finish moves to your Binge history.',
   },
   {
     title: 'Requests',
@@ -91,11 +91,19 @@ export const RAVEN_FEATURES = [
   },
   {
     title: 'Pinned libraries',
-    text: 'The libraries the owner pins get their own link in the side menu and a row on Home, on every device you sign in on.',
+    text: 'A pinned library gets its own link in the side menu and a row on Home, on every device you sign in on. You start with the libraries the owner pinned, and can pin your own from the Libraries page.',
+  },
+  {
+    title: 'Downloads',
+    text: 'Keep movies and episodes to watch with no connection, in Raven for Mac and Windows, on iPhone, iPad and Android phones, and in a browser that can store them. The apps keep albums and playlists too.',
   },
   {
     title: 'Everywhere you watch',
-    text: 'Raven plays in the browser, in Raven for Mac, on iPhone and iPad, and on Apple TV and Android TV. Wren plays the music.',
+    text: 'Raven plays in the browser, in Raven for Mac and Windows, on iPhone, iPad and Android phones, and on Apple TV and Android TV. Wren plays the music. Get the apps at maester.tv.',
+  },
+  {
+    title: 'Sign in on a TV',
+    text: 'A TV shows a code when you open Raven or Wren on it. Scan it with your phone and approve, and the TV signs in with nothing typed.',
   },
 ] as const satisfies MailWords['features']
 
@@ -161,7 +169,7 @@ const welcome = ({ event, links, contact }: ApprovedWordingProps): Wording => ({
     ],
     features: RAVEN_FEATURES,
     action: { label: 'Open Raven', url: links.signIn },
-    closing: `Sign in with the email and password you signed up with. Questions? Write to ${contact}.`,
+    closing: `Sign in with the email and password you signed up with. If you forget the password, choose Forgot password? where you sign in and we will email you a link to set a new one. Questions? Write to ${contact}.`,
   },
 })
 

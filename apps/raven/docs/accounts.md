@@ -59,4 +59,8 @@ The web app asks `GET /api/auth/config` once and acts on the answer. With `off`,
 
 The session lives in the `maester-auth` cookie and is sent as a Bearer token on every `/api` call; a refused call refreshes the session and repeats once. Signing out, or a different account signing in, empties the cached queries, the PIN prompt and the selection.
 
-**Settings, Account** shows the signed-in email and access, with **Sign out**. **Settings, Users** is the owner's: Pending, Approved and Removed tabs, with **Approve** and **Remove access** (which asks first) on each row. The owner's own row has no buttons.
+**Settings, Account** shows the signed-in email and access, with **Sign out**. **Settings, Users** is the owner's: Pending, Approved, Removed and Suspended tabs, with **Approve**, **Send password reset** and **Remove access** (which asks first) on each row. **Send password reset** emails the account the link **Forgot password?** sends, for every account that can still sign in (not a removed one); the owner never sees or sets a password, and the section says whether the email went out. The owner's own row has no buttons.
+
+## Forgotten passwords
+
+Every sign-in screen has **Forgot password?**: the web's opens `/forgot-password`, and the device app (phone, tablet and TV), Wren on phones, tablets and TVs and Wren on the web send the email for the address typed in the form, saying the same for every address. Each asks Supabase Auth's recover route with the publishable key and no session (core's `RECOVER_PATH`, read by `resetOutcomeOf`; `@raven/native`'s `requestPasswordReset` and `usePasswordReset`, which `signInFlowFor` hands the screens as `requestReset` and `resetNotice`). The emailed link always opens Raven's web app at `/auth/confirm`, then `/reset-password`, so no other app has a page to set a password. Supabase sends an address one email a minute (`max_frequency`), which each screen says as asked too soon.

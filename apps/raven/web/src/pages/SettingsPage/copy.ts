@@ -1,4 +1,4 @@
-import { DATE_FORMATS, type DateFormat, MEMBER_STATUSES } from '@raven/core'
+import { DATE_FORMATS, type DateFormat, MEMBER_STATUSES, RESET_NOTICES } from '@raven/core'
 import { EQ_PRESET_NAMES, LEVELLING_MODES, VISUALIZERS, VISUALIZER_COPY } from '@raven/core'
 import {
   MUSIC_QUALITIES,
@@ -300,4 +300,16 @@ export const USERS_ACTION_COPY = {
   removeFor: (email: string) => `Remove access for ${email}`,
   restore: 'Restore access',
   restoreFor: (email: string) => `Restore access for ${email}`,
+  reset: 'Send password reset',
+  resetFor: (email: string) => `Send a password reset email to ${email}`,
+} as const
+
+// What Accounts says once a password reset was asked for an account, by what it came to.
+export const USERS_RESET_COPY = {
+  [RESET_NOTICES.sent]: (email: string) =>
+    `A link to choose a new password is on its way to ${email}.`,
+  [RESET_NOTICES.rateLimited]: (email: string) =>
+    `${email} was sent an email a moment ago. Wait a minute before sending another.`,
+  [RESET_NOTICES.unreachable]: (email: string) =>
+    `Could not send ${email} a password reset. Check your connection and try again.`,
 } as const

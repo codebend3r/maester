@@ -4,11 +4,15 @@ import {
   AUTH_HEADERS,
   AUTH_PATHS,
   type Infer,
+  RECOVER_PATH,
+  RESET_NOTICES,
+  type ResetOutcome,
   isAuthConfig,
   isNumber,
   isString,
   object,
   optional,
+  resetOutcomeOf,
 } from '@raven/core'
 import { CONTENT_TYPES, HEADERS } from '@shared/http'
 
@@ -171,3 +175,35 @@ export const refreshSession = ({ origin, session }: RefreshSessionProps): Promis
     body: { refresh_token: session.refreshToken },
     email: session.email,
   })
+
+type RequestPasswordResetProps = {
+  origin: string
+  email: string
+}
+
+/**
+ * Asks Supabase Auth to email `email` a link to choose a new password, which opens Raven's web
+ * app. No session is needed, so sign-in asks before anyone is signed in and the owner asks for a
+ * member. It never rejects: nothing answering is `unreachable`.
+ */
+export const requestPasswordReset = async ({
+  origin,
+  email,
+}: RequestPasswordResetProps): Promise<ResetOutcome> => {
+  try {
+    const config = await readSupabaseConfig({ origin })
+    if (config === null) return RESET_NOTICES.unreachable
+    const response = await fetch(`${config.supabaseUrl}${RECOVER_PATH}`, {
+      method: HTTP_METHODS.post,
+      headers: {
+        [HEADERS.accept]: CONTENT_TYPES.json,
+        [HEADERS.contentType]: CONTENT_TYPES.json,
+        [AUTH_HEADERS.apiKey]: config.publishableKey,
+      },
+      body: JSON.stringify({ email }),
+    })
+    return resetOutcomeOf({ status: response.status })
+  } catch {
+    return RESET_NOTICES.unreachable
+  }
+}

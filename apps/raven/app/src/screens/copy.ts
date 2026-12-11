@@ -313,6 +313,14 @@ export const SIGN_IN_COPY = {
   notAdded: "This server couldn't be added. Try its address again.",
   full: 'This device already keeps as many servers as it can.',
   signIn: 'Sign in',
+  forgot: 'Forgot password?',
+  // What "Forgot password?" says once pressed; the link in the email opens Raven in a browser.
+  reset: {
+    sent: 'If that address has an account, a link to choose a new password is on its way. Open it on a phone or a computer.',
+    rateLimited: 'Wait a moment before asking again.',
+    unreachable: "Couldn't reach Raven. Check your connection and try again.",
+    needsEmail: 'Enter your email first, then ask again.',
+  },
   // The spec's words for a server without `RAVEN_MEDIA_SECRET`, which the app then plays from with its cookie.
   ticketsOff:
     "This server can't hand out media tickets. Set RAVEN_MEDIA_SECRET on it to play in the app",

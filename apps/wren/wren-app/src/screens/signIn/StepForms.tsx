@@ -2,12 +2,13 @@ import { SIGN_IN_STEPS, type SignInStep, keyboardFor } from '@raven/native/headl
 import { type ComponentType, useState } from 'react'
 import { Text, View } from 'react-native'
 
-import { SIGN_IN_COPY, signInErrorsOf, WREN_ICONS } from '@raven/wren'
+import { SIGN_IN_COPY, resetNoticeOf, signInErrorsOf, WREN_ICONS } from '@raven/wren'
 import type { SignInFlow } from '@raven/wren-native'
 import { type WrenTheme, themedStyles, useWrenTheme } from '@/theme/wrenTheme'
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { BUTTON_SIZES, Button } from '@/ui/Button'
 import { TextField } from '@/ui/TextField'
+import { TextLink } from '@/ui/TextLink'
 import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
@@ -22,26 +23,34 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
     paddingVertical: SPACE.s3,
   },
   bannerText: { ...TYPE.body, color: colors.text, flex: 1 },
+  forgot: { alignItems: 'center' },
   notice: { ...TYPE.body, color: colors.text2 },
 }))
 
 // What each step's form is handed: the flow that runs it, and where a finished one goes.
 type StepFormProps = { flow: SignInFlow; onDone: () => void }
 
-type AlertBannerProps = { text: string }
+// How a banner reads: something gone wrong, or word that the reset email is on its way.
+const BANNER_KINDS = {
+  alert: { icon: WREN_ICONS.alert, role: 'alert' },
+  word: { icon: WREN_ICONS.mail, role: 'text' },
+} as const
 
-// Why the last submit failed, over the button, read out as it changes.
-function AlertBanner({ text }: AlertBannerProps) {
+type BannerProps = { text: string; isAlert: boolean }
+
+// Why the last submit failed, or what Forgot password? came to, over the button, read out as it changes.
+function Banner({ text, isAlert }: BannerProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()
+  const { icon, role } = isAlert ? BANNER_KINDS.alert : BANNER_KINDS.word
   return (
     <View
       accessibilityLiveRegion="polite"
-      accessibilityRole="alert"
+      accessibilityRole={role}
       accessible
       style={styles.banner}
     >
-      <WrenIcon color={colors.accentText} name={WREN_ICONS.alert} size={SIZE.smallIcon} />
+      <WrenIcon color={colors.accentText} name={icon} size={SIZE.smallIcon} />
       <Text style={styles.bannerText}>{text}</Text>
     </View>
   )
@@ -58,12 +67,16 @@ const PASSWORD_KEYBOARD = keyboardFor({ isSecret: true, isEmail: false, isNumber
 
 type AccountFormProps = StepFormProps
 
-// The raven account's email and password, what went wrong with them, and Sign in.
+/**
+ * The Raven account's email and password, what went wrong with them, and Sign in. Forgot
+ * password? emails the typed address a link to choose a new one on the web.
+ */
 function AccountForm({ flow }: AccountFormProps) {
   const styles = useStyles()
   const { email, setEmail, password, setPassword, isBusy, error, submitAccount } = flow
   const [isPasswordShown, setIsPasswordShown] = useState(false)
   const errors = signInErrorsOf({ error, email, password })
+  const reset = resetNoticeOf({ notice: flow.resetNotice, email })
   const toggle = isPasswordShown ? PASSWORD_TOGGLES.hide : PASSWORD_TOGGLES.show
   const submit = () => submitAccount()
   // The field's submit can come before the typed password reaches the state.
@@ -71,14 +84,13 @@ function AccountForm({ flow }: AccountFormProps) {
     setPassword(typed)
     submitAccount({ password: typed })
   }
-  // TODO(redesign): "Forgot password?" goes under Sign in once raven has a way to reset one.
   return (
     <View style={styles.form}>
       <TextField
         autoCapitalize="none"
         autoComplete="email"
         autoCorrect={false}
-        error={errors.email}
+        error={errors.email ?? reset.email}
         icon={WREN_ICONS.mail}
         keyboardType={EMAIL_KEYBOARD}
         label={SIGN_IN_COPY.email}
@@ -106,13 +118,17 @@ function AccountForm({ flow }: AccountFormProps) {
         textContentType="password"
         value={password}
       />
-      {errors.banner !== null && <AlertBanner text={errors.banner} />}
+      {errors.banner !== null && <Banner isAlert text={errors.banner} />}
+      {reset.banner !== null && <Banner {...reset.banner} />}
       <Button
         isLoading={isBusy}
         label={SIGN_IN_COPY.signIn}
         onPress={submit}
         size={BUTTON_SIZES.large}
       />
+      <View style={styles.forgot}>
+        <TextLink label={SIGN_IN_COPY.forgot} onPress={flow.requestReset} />
+      </View>
     </View>
   )
 }

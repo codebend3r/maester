@@ -25,6 +25,11 @@ export const SIGN_IN_COPY = {
   full: 'This device already keeps as many servers as it can.',
   family: 'Part of Maester',
   signIn: 'Sign in',
+  forgot: 'Forgot password?',
+  // What "Forgot password?" says once pressed; the link in the email opens Raven in a browser.
+  resetSent:
+    'If that address has an account, a link to choose a new password is on its way. Open it on a phone or a computer.',
+  resetRateLimited: 'Wait a moment before asking again.',
   continue: 'Continue',
   // What the phone approving the TV's code to scan is told is asking.
   tvName: 'Wren on your TV',
