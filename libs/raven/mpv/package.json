@@ -148,10 +148,25 @@
         ]
       },
       "audit:native": {
-        "cache": false,
+        "cache": true,
         "dependsOn": [
           "^build",
           "build:native"
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          {
+            "dependentTasksOutputFiles": "**/*",
+            "transitive": true
+          },
+          "xcode",
+          {
+            "runtime": "uname -m"
+          }
+        ],
+        "outputs": [
+          "{projectRoot}/resources/darwin-arm64/provenance/artifacts.json"
         ]
       },
       "fetch:libmpv:windows": {

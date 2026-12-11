@@ -6,7 +6,8 @@ name: 🧪 Pull request checks
 # own, and every other job on that OS restores that install (the bun-install action; a Windows
 # job restores Bun's downloads and installs from them, since its links do not cache). Once the
 # standard checks pass, every native build starts at once, each a job of this workflow, and
-# ✅ Checks waits for them. Beside them the production images are built and health checked. The
+# ✅ Checks waits for them. Beside them the production images are built and health checked, each
+# only when what it is built from changed since it last passed. The
 # two browser suites run here, as standard checks, so a pull request that breaks one cannot merge.
 # A native job that already did its work on exactly what the commit holds does not do it again:
 # it publishes the earlier run's artifacts under this commit's name (the 🔑 keys job).
@@ -40,8 +41,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The one install for Linux's jobs. A bun.lock that an earlier run installed restores its cache
-  # and installs nothing.
+  # The one install for Linux's jobs. A bun.lock that an earlier run installed only looks its
+  # cache up, restoring and installing nothing.
   install:
     name: 📦 Install Linux
     runs-on: ubuntu-24.04
@@ -59,8 +60,11 @@ jobs:
         with:
           bun-version-file: package.json
 
+      # Fills the cache the OS's other jobs restore; a lockfile already installed is only looked up.
       - name: 📦 Install
         uses: ./.github/actions/bun-install
+        with:
+          prime: 'true'
 
       # A failure anywhere ends the whole run, so no other job keeps burning minutes.
       # A fork's read-only token can't cancel, which is why this never fails the job. Every
@@ -236,15 +240,9 @@ jobs:
           enable-cache: true
           cache-dependency-glob: '**/uv.lock'
 
-      # The pinned build keeps raven's encoded test cues stable across runner images;
-      # scripts/install_ffmpeg.sh holds the pin, shared with the local image (ci.Dockerfile).
       - name: 🎞️ Install test system tools
         if: matrix.check.ffmpeg == true
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tzdata
-          sudo bash scripts/install_ffmpeg.sh
+        uses: ./.github/actions/install-ffmpeg
 
       - name: 📦 Install
         uses: ./.github/actions/bun-install
@@ -671,3 +669,7 @@ jobs:
       actions: write
       contents: read
     uses: ./.github/workflows/smoke-test.yml
+    with:
+      remember-passes: true
+    # The Nx remote cache's token, under which an image that already passed is remembered.
+    secrets: inherit

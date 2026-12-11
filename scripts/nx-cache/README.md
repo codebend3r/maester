@@ -25,7 +25,7 @@ Local runs never use it: a Mac caches in `.nx/cache`.
 
 ## The job passes
 
-Two workflows keep one more kind of entry here, which Nx never reads: `job-pass-<job>-<hash>`,
+Three workflows keep one more kind of entry here, which Nx never reads: `job-pass-<job>-<hash>`,
 written by a job as its last step once every step before it passed
 (`.github/actions/remember-pass`). The hash is made by `tooling/ci/jobKeys.ts`, from the Nx hash
 of every task the job runs (`tooling/ci/jobSuites.json` lists them per job) and from the CI
@@ -40,6 +40,13 @@ key finds the entry (`.github/actions/job-passes`) and does none of the job's wo
   them as they find any build, and builds nothing. A run started again finds its own entry,
   which the downloads skip, and builds in full: starting every job again drops the artifacts
   its attempt before uploaded, so there is no earlier build to publish.
+
+- `smoke-test.yml`, on a pull request: each production image keeps an entry of its own,
+  `smoke-pass-<product>-<hash>`, whose hash the job makes itself from git's ids for the
+  Dockerfile, the files its `Dockerfile.dockerignore` allows into the context, the version file
+  its check reads and the workflow, since the image is built by Docker, not Nx. An image that
+  already passed on the same files is neither built nor started. main's run releases the image,
+  so it builds every time and remembers nothing.
 
 An entry is pruned two weeks after it was written like any other, so a job does its work in
 full at least that often, and an artifact outlives its entry.

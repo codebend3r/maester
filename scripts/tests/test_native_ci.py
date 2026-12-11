@@ -244,7 +244,28 @@ def test_each_runner_os_installs_once_and_every_job_restores_that_install():
     assert downloads["if"] == "runner.os == 'Windows'"
     assert "runner.os" in downloads["with"]["key"]
     assert "node_modules" not in downloads["with"]["path"]
-    assert install["if"] == "runner.os == 'Windows' || steps.restore.outputs.cache-hit != 'true'"
+    # Off Windows a restored node_modules installs nothing; on Windows an install job whose
+    # lockfile Bun's downloads already hold installs nothing either.
+    assert install["if"] == (
+        "!(steps.restore.outputs.cache-hit == 'true' ||"
+        " (inputs.prime == 'true' && steps.downloads.outputs.cache-hit == 'true'))"
+    )
+    # An install job only fills the cache: a lockfile already installed is looked up, never
+    # restored, so it downloads nothing.
+    assert (
+        restore["with"]["lookup-only"] == downloads["with"]["lookup-only"] == "${{ inputs.prime }}"
+    )
+    assert all(
+        action_step(jobs[job_name], "bun-install")["with"] == {"prime": "true"}
+        for job_name in INSTALL_JOBS
+    )
+    assert all(
+        "prime" not in step.get("with", {})
+        for job_name, job in jobs.items()
+        if job_name not in INSTALL_JOBS
+        for step in job.get("steps", [])
+        if step.get("uses") == INSTALL_ACTION
+    )
     # Each job waits for the install of the OS it runs on, itself or through the standard checks.
     assert jobs["standard-checks"]["needs"] == "install"
     assert jobs["supabase"]["needs"] == "install"
@@ -1097,3 +1118,87 @@ def test_a_native_job_that_already_built_publishes_the_earlier_build_again():
         assert last["uses"] == REMEMBER_ACTION, action
         assert last["if"] == f"{guard} && fromJSON(inputs.pass).key", action
         assert last["with"]["key"] == "${{ fromJSON(inputs.pass).key }}", action
+
+
+# The Nx targets CI runs that never cache, each for a side effect a restore would skip or a
+# result that has to name the commit it ran on.
+UNCACHED_CI_TARGETS = {
+    # Uploads to Google Play.
+    "@raven/app:play:android",
+    "@raven/app:play:android-tv",
+    "@wren/app:play:android",
+    "@wren/tv:play:android-tv",
+    # Packaging: the installer is hundreds of MB, and storing and uploading it outlasted the
+    # Windows app job's 30 minutes; nothing would read it, since each build bundles new native
+    # pieces. A release's files are copied beside the native source bundle no task outputs.
+    "@raven/desktop:make",
+    "@raven/desktop:audit:bundle",
+    "@raven/desktop:smoke:packaged",
+    "@raven/desktop:release:assets",
+    "@wren/desktop:make",
+    # The source receipt names the commit built, which no file input carries.
+    "@raven/mpv:build:native",
+    # A server the suites run against, and production's daily health check.
+    "@raven/server:serve:fixture",
+    "@raven/supabase:check:production",
+    # The hosted database: its keys, link, deploy, and the local stack's stop.
+    "@raven/supabase:db:keys",
+    "@raven/supabase:db:link",
+    "@raven/supabase:db:stop",
+    "@raven/supabase:deploy",
+    "@raven/supabase:deploy:db",
+}
+
+
+def ci_nx_targets() -> set[str]:
+    """Every `<project>:<target>` a workflow or an action runs, through a root script too."""
+    text = "\n".join(
+        path.read_text() for path in [*WORKFLOWS.glob("*.yml"), *ACTIONS.glob("*/action.yml")]
+    )
+    scripts = json.loads((ROOT / "package.json").read_text())["scripts"]
+    run_scripts = [scripts.get(name, "") for name in re.findall(r"bun run ([\w:-]+)", text)]
+    named = re.findall(r"(@[\w-]+/[\w-]+:[\w:-]+)", "\n".join([text, *run_scripts]))
+    many = [
+        f"{project}:{target}"
+        for script in run_scripts
+        for project, targets in re.findall(r"nx run-many -p (@[\w-]+/[\w-]+) -t ([\w: -]+)", script)
+        for target in targets.split()
+    ]
+    return {*named, *many}
+
+
+def test_every_nx_target_ci_runs_caches_but_the_ones_with_side_effects():
+    defaults = json.loads((ROOT / "nx.json").read_text())["targetDefaults"]
+    packages = {
+        package["name"]: package
+        for package in (
+            json.loads(path.read_text())
+            for path in [*ROOT.glob("apps/*/*/package.json"), *ROOT.glob("libs/*/*/package.json")]
+        )
+    }
+    tasks = {
+        (project, target)
+        for project, target in (task.split(":", 1) for task in ci_nx_targets())
+        if target in packages.get(project, {}).get("scripts", {})
+    }
+    uncached = {
+        f"{project}:{target}"
+        for project, target in tasks
+        if packages[project]["nx"]
+        .get("targets", {})
+        .get(target, {})
+        .get("cache", defaults.get(target, {}).get("cache", False))
+        is not True
+    }
+    assert uncached == UNCACHED_CI_TARGETS
+
+
+def test_a_release_audits_its_native_pieces_past_the_remote_cache():
+    # A pull request's run writes the remote cache, so a release never restores an audit.
+    runs = [
+        step["run"]
+        for job in load_workflow("desktop-release.yml")["jobs"].values()
+        for step in job["steps"]
+        if "-t audit:native " in step.get("run", "")
+    ]
+    assert runs == ["bunx nx run-many -p @raven/mpv -t audit:native test:native --skipRemoteCache"]

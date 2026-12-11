@@ -60,9 +60,10 @@ jobs:
       - name: 🔩 Build the native pieces
         uses: ./.github/actions/raven-desktop-native
 
-      # Both only read the built resources, so Nx runs them at once.
+      # Both only read the built resources, so Nx runs them at once. A release reads no audit
+      # from the remote cache, which a pull request's run can write, hence --skipRemoteCache.
       - name: 🔎 Audit native resources and run the real headless libmpv tests
-        run: bunx nx run-many -p @raven/mpv -t audit:native test:native
+        run: bunx nx run-many -p @raven/mpv -t audit:native test:native --skipRemoteCache
 
       # Sets RAVEN_SIGN_IDENTITY and RAVEN_NOTARIZE_PROFILE when the Developer ID secrets
       # exist: make then signs and notarizes, and audit:bundle asks Gatekeeper for its
