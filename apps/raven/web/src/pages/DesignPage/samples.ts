@@ -256,17 +256,17 @@ export const SAMPLE_SHOWS: ShowEntry[] = [
   },
 ]
 
-// Every source at once: a fresh tomato, IMDb, a green Metacritic square and TMDB.
+// Every source at once: Letterboxd, IMDb, a green Metacritic square and TMDB.
 export const SAMPLE_RATINGS: Rating[] = [
-  { source: RATING_SOURCES.rottenTomatoes, kind: RATING_KINDS.critic, value: 9.1, votes: null },
+  { source: RATING_SOURCES.letterboxd, kind: RATING_KINDS.audience, value: 9.1, votes: null },
   { source: RATING_SOURCES.imdb, kind: RATING_KINDS.audience, value: 8.1, votes: null },
   { source: RATING_SOURCES.metacritic, kind: RATING_KINDS.critic, value: 7.4, votes: null },
   { source: RATING_SOURCES.tmdb, kind: RATING_KINDS.audience, value: 7.8, votes: 1840 },
 ]
 
-// The other faces of the marks: a splat, and Metacritic's yellow.
+// The same marks at low scores: a short Letterboxd bar, and Metacritic's yellow.
 export const SAMPLE_RATINGS_LOW: Rating[] = [
-  { source: RATING_SOURCES.rottenTomatoes, kind: RATING_KINDS.critic, value: 3.8, votes: null },
+  { source: RATING_SOURCES.letterboxd, kind: RATING_KINDS.audience, value: 3.8, votes: null },
   { source: RATING_SOURCES.metacritic, kind: RATING_KINDS.critic, value: 5.2, votes: null },
 ]
 

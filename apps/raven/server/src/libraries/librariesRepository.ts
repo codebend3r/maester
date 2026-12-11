@@ -65,7 +65,7 @@ const isSettingName = keyOf(isLibrarySettings.shape)
 /**
  * Asks for scores for each movie and show a library holds, reached up from
  * its files through their episodes and seasons, but those raven made up,
- * that have no IMDb, Rotten Tomatoes or Metacritic score and that neither
+ * that have no IMDb, Letterboxd or Metacritic score and that neither
  * score source has answered for (TMDB's own vote is there from the match, so
  * it says nothing). `@since` leaves out titles fetched from TMDB before
  * then, so a quick scan asks only for the ones it added; an empty one asks

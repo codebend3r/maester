@@ -356,7 +356,7 @@ describe('the metadata guards', () => {
     expect(
       isItemDetails({
         ...itemDetails(),
-        ratings: [{ source: 'letterboxd', kind: 'audience', value: 4, votes: 1 }],
+        ratings: [{ source: 'rottenTomatoes', kind: 'critic', value: 4, votes: 1 }],
       }),
     ).toBe(false)
     expect(

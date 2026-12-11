@@ -33,8 +33,8 @@ const fakeSource = ({ provider, answer, enabled = true, remaining = 10 }: FakeSo
   return { source, lookUp, state }
 }
 
-const rottenTomatoes = (value: number): ExternalScore => ({
-  source: 'rottenTomatoes',
+const letterboxd = (value: number): ExternalScore => ({
+  source: 'letterboxd',
   value,
   votes: null,
 })
@@ -74,8 +74,8 @@ describe('asking for scores', () => {
   afterAll(database.close)
 
   it('takes what MDBList answers, and does not ask OMDb', async () => {
-    const mdblist = fakeSource({ provider: 'mdblist', answer: [rottenTomatoes(9.1)] })
-    const omdb = fakeSource({ provider: 'omdb', answer: [rottenTomatoes(5)] })
+    const mdblist = fakeSource({ provider: 'mdblist', answer: [letterboxd(9.1)] })
+    const omdb = fakeSource({ provider: 'omdb', answer: [letterboxd(5)] })
     const title = movie('1')
     const asking = scores({ omdb: omdb.source, mdblist: mdblist.source })
 
@@ -83,21 +83,19 @@ describe('asking for scores', () => {
     await expect(asking.fetch(title)).resolves.toBe(true)
     expect(mdblist.lookUp).toHaveBeenCalledWith({ type: 'movie', tmdbId: '1', imdbId: 'tt1' })
     expect(omdb.lookUp).not.toHaveBeenCalled()
-    expect(rows(title.itemId)).toEqual([
-      { source: 'rottenTomatoes', value: 9.1, provider: 'mdblist' },
-    ])
+    expect(rows(title.itemId)).toEqual([{ source: 'letterboxd', value: 9.1, provider: 'mdblist' }])
   })
 
   it('asks OMDb for a title MDBList does not know', async () => {
     const mdblist = fakeSource({ provider: 'mdblist', answer: 'unknown' })
-    const omdb = fakeSource({ provider: 'omdb', answer: [rottenTomatoes(5)] })
+    const omdb = fakeSource({ provider: 'omdb', answer: [letterboxd(5)] })
     const title = movie('2')
 
     await expect(scores({ omdb: omdb.source, mdblist: mdblist.source }).fetch(title)).resolves.toBe(
       true,
     )
     expect(omdb.lookUp).toHaveBeenCalledOnce()
-    expect(rows(title.itemId)).toEqual([{ source: 'rottenTomatoes', value: 5, provider: 'omdb' }])
+    expect(rows(title.itemId)).toEqual([{ source: 'letterboxd', value: 5, provider: 'omdb' }])
     expect(stamps(title.itemId)).toEqual({ omdb: expect.any(String), mdblist: expect.any(String) })
   })
 
@@ -115,17 +113,17 @@ describe('asking for scores', () => {
   it('asks OMDb first when MDBList is off or refused', async () => {
     const mdblist = fakeSource({
       provider: 'mdblist',
-      answer: [rottenTomatoes(9.1)],
+      answer: [letterboxd(9.1)],
       enabled: false,
     })
-    const omdb = fakeSource({ provider: 'omdb', answer: [rottenTomatoes(5)] })
+    const omdb = fakeSource({ provider: 'omdb', answer: [letterboxd(5)] })
     const title = movie('4')
     const asking = scores({ omdb: omdb.source, mdblist: mdblist.source })
 
     expect(asking.primary()).toBe(omdb.source)
     await expect(asking.fetch(title)).resolves.toBe(true)
     expect(mdblist.lookUp).not.toHaveBeenCalled()
-    expect(rows(title.itemId)).toEqual([{ source: 'rottenTomatoes', value: 5, provider: 'omdb' }])
+    expect(rows(title.itemId)).toEqual([{ source: 'letterboxd', value: 5, provider: 'omdb' }])
   })
 
   it('asks no one when both are spent', async () => {
@@ -144,7 +142,7 @@ describe('asking for scores', () => {
       provider: 'mdblist',
       answer: new Error('MDBList could not be reached.'),
     })
-    const omdb = fakeSource({ provider: 'omdb', answer: [rottenTomatoes(5)] })
+    const omdb = fakeSource({ provider: 'omdb', answer: [letterboxd(5)] })
     const title = movie('6')
 
     await expect(scores({ omdb: omdb.source, mdblist: mdblist.source }).fetch(title)).resolves.toBe(
@@ -155,14 +153,14 @@ describe('asking for scores', () => {
   })
 
   it('asks OMDb alone for a title MDBList does not know, and answers false when it fails', async () => {
-    const mdblist = fakeSource({ provider: 'mdblist', answer: [rottenTomatoes(9.1)] })
-    const omdb = fakeSource({ provider: 'omdb', answer: [rottenTomatoes(5)] })
+    const mdblist = fakeSource({ provider: 'mdblist', answer: [letterboxd(9.1)] })
+    const omdb = fakeSource({ provider: 'omdb', answer: [letterboxd(5)] })
     const title = movie('7')
     const asking = scores({ omdb: omdb.source, mdblist: mdblist.source })
 
     await expect(asking.fetchFallback(title)).resolves.toBe(true)
     expect(mdblist.lookUp).not.toHaveBeenCalled()
-    expect(rows(title.itemId)).toEqual([{ source: 'rottenTomatoes', value: 5, provider: 'omdb' }])
+    expect(rows(title.itemId)).toEqual([{ source: 'letterboxd', value: 5, provider: 'omdb' }])
     expect(stamps(title.itemId)).toEqual({ omdb: expect.any(String), mdblist: null })
 
     omdb.state.answer = new Error('OMDb could not be reached.')

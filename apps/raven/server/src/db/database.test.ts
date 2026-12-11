@@ -453,7 +453,7 @@ describe('migrations', () => {
       `INSERT INTO items (id, type, tmdb_id, title, sort_title, fetched_at, omdb_fetched_at)
        VALUES (1, 'movie', '603', 'The Matrix', 'matrix', '2026-01-01', '2026-01-02');
        INSERT INTO ratings (item_id, source, value, votes) VALUES
-         (1, 'tmdb', 8.2, 100), (1, 'imdb', 8.7, NULL), (1, 'rottenTomatoes', 8.3, NULL);`,
+         (1, 'tmdb', 8.2, 100), (1, 'imdb', 8.7, NULL), (1, 'letterboxd', 8.3, NULL);`,
     )
     before.close()
 
@@ -462,7 +462,7 @@ describe('migrations', () => {
       database.db.prepare('SELECT source, provider FROM ratings ORDER BY source').all(),
     ).toEqual([
       { source: 'imdb', provider: 'omdb' },
-      { source: 'rottenTomatoes', provider: 'omdb' },
+      { source: 'letterboxd', provider: 'omdb' },
       { source: 'tmdb', provider: 'tmdb' },
     ])
     expect(

@@ -169,7 +169,7 @@ describe('SagaPage', () => {
               title: 'Minions',
               year: 2015,
               ratings: [
-                { source: 'rottenTomatoes', kind: 'critic', value: 5.5, votes: null },
+                { source: 'letterboxd', kind: 'critic', value: 5.5, votes: null },
                 { source: 'imdb', kind: 'audience', value: 6.4, votes: 250_000 },
                 { source: 'metacritic', kind: 'critic', value: 5.6, votes: null },
                 { source: 'tmdb', kind: 'audience', value: 6.4, votes: 9_000 },
@@ -194,12 +194,11 @@ describe('SagaPage', () => {
         .getAllByRole('listitem')
         .map((item) => item.getAttribute('aria-label')),
     ).toEqual([
-      'Rotten Tomatoes: 55%. Critics who reviewed it positively.',
-      'IMDb: 6.4 out of 10. Average user rating.',
       'Metacritic: 56 out of 100. Weighted critic score.',
+      'Letterboxd: 2.8 out of 5. Average member rating.',
+      'IMDb: 6.4 out of 10. Average user rating.',
       'TMDB: 6.4 out of 10. Average user rating.',
     ])
-    expect(within(ratings).getByText('Tomatometer')).toBeInTheDocument()
     expect(within(ratings).getByText('Metascore')).toBeInTheDocument()
   })
 

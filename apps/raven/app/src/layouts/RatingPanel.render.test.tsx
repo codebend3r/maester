@@ -12,7 +12,7 @@ import { SIZES } from '@/theme/appTheme'
 
 const RATINGS = [
   { source: RATING_SOURCES.tmdb, kind: RATING_KINDS.audience, value: 7, votes: 900 },
-  { source: RATING_SOURCES.rottenTomatoes, kind: RATING_KINDS.critic, value: 7.2, votes: null },
+  { source: RATING_SOURCES.letterboxd, kind: RATING_KINDS.audience, value: 7.2, votes: null },
   { source: RATING_SOURCES.metacritic, kind: RATING_KINDS.critic, value: 6, votes: null },
   { source: RATING_SOURCES.imdb, kind: RATING_KINDS.audience, value: 6.4, votes: 1200 },
 ] as const
@@ -22,15 +22,15 @@ describe('RatingPanel', () => {
     await render(<RatingPanel ratings={RATINGS} size={RATING_PANEL_SIZES.full} sizes={SIZES} />)
     expect(
       screen
-        .getAllByLabelText(/^(Rotten Tomatoes|IMDb|Metacritic|TMDB):/)
+        .getAllByLabelText(/^(Letterboxd|IMDb|Metacritic|TMDB):/)
         .map((cell) => cell.props.accessibilityLabel),
     ).toEqual([
-      'Rotten Tomatoes: 72%. Critics who reviewed it positively.',
-      'IMDb: 6.4 out of 10. Average user rating.',
       'Metacritic: 60 out of 100. Weighted critic score.',
+      'Letterboxd: 3.6 out of 5. Average member rating.',
+      'IMDb: 6.4 out of 10. Average user rating.',
       'TMDB: 7.0 out of 10. Average user rating.',
     ])
-    expect(screen.getByText('Tomatometer')).toBeTruthy()
+    expect(screen.getByText('Metascore')).toBeTruthy()
   })
 
   it('draws nothing for a title with no score', async () => {
@@ -40,7 +40,7 @@ describe('RatingPanel', () => {
 
   it('reads the same scores out at a row size', async () => {
     await render(<RowRatings card={{ ratings: RATINGS }} sizes={SIZES} />)
-    expect(screen.getAllByLabelText(/^(Rotten Tomatoes|IMDb|Metacritic|TMDB):/)).toHaveLength(4)
+    expect(screen.getAllByLabelText(/^(Letterboxd|IMDb|Metacritic|TMDB):/)).toHaveLength(4)
   })
 
   it('draws no row panel for a movie with no score', async () => {

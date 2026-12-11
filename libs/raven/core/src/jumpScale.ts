@@ -14,7 +14,7 @@ import {
   type SortDirection,
 } from '@/contract'
 import { albumEntryKey, mediaEntryKey, showEntryKey } from '@/entryKeys'
-import { pickScore } from '@/items'
+import { SCORE_WRITING, pickScore } from '@/items'
 import { LETTERS, type Letter, SPECIAL_LETTERS, letterOf, mediaLetter, showLetter } from '@/letters'
 import { RESOLUTIONS, type Resolution, resolutionLabel } from '@/media'
 import { releaseYearOf } from '@/musicDates'
@@ -260,8 +260,7 @@ const dates = (at: (entry: Entry) => string | null): Ruler => ({
 
 // Scores in whole points out of 10, a perfect 10 its own, written as the library's source writes them.
 const scores = (source: RatingSource): Ruler => {
-  const isOutOfTen = source === RATING_SOURCES.imdb
-  const unit = isOutOfTen || source === RATING_SOURCES.metacritic ? null : '%'
+  const { unit, span } = SCORE_WRITING[source]
   const percent = unit ?? ''
   return {
     unit,
@@ -269,9 +268,7 @@ const scores = (source: RatingSource): Ruler => {
     cut: () => ({
       of: (score) => Math.min(Math.floor(score), 10),
       face: (point) => {
-        const [from, to] = isOutOfTen
-          ? [`${point}`, `${point}.9`]
-          : [`${point * 10}`, `${point * 10 + 9}`]
+        const [from, to] = span(point)
         return { label: from, name: `${from}${percent} to ${to}${percent}` }
       },
     }),

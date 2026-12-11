@@ -452,13 +452,13 @@ describe("each provider's scores", () => {
   beforeAll(() => database.open())
   afterAll(database.close)
 
-  it("keeps MDBList's Rotten Tomatoes score when OMDb sends none", () => {
+  it("keeps MDBList's Letterboxd score when OMDb sends none", () => {
     const id = title({ tmdbId: '900' })
     const stored = scores()
     stored.saveScores({
       itemId: id,
       provider: 'mdblist',
-      scores: [score({ source: 'rottenTomatoes', value: 9.1 })],
+      scores: [score({ source: 'letterboxd', value: 9.1 })],
     })
     stored.saveScores({
       itemId: id,
@@ -467,7 +467,7 @@ describe("each provider's scores", () => {
     })
     expect(rows(id)).toEqual([
       { source: 'imdb', value: 8, votes: null, provider: 'omdb' },
-      { source: 'rottenTomatoes', value: 9.1, votes: null, provider: 'mdblist' },
+      { source: 'letterboxd', value: 9.1, votes: null, provider: 'mdblist' },
     ])
   })
 
@@ -494,7 +494,7 @@ describe("each provider's scores", () => {
       itemId: id,
       provider: 'mdblist',
       scores: [
-        score({ source: 'rottenTomatoes', value: 9.1 }),
+        score({ source: 'letterboxd', value: 9.1 }),
         score({ source: 'metacritic', value: 8 }),
       ],
     })
@@ -502,29 +502,29 @@ describe("each provider's scores", () => {
     stored.saveScores({
       itemId: id,
       provider: 'omdb',
-      scores: [score({ source: 'rottenTomatoes', value: 5 })],
+      scores: [score({ source: 'letterboxd', value: 5 })],
     })
     expect(rows(id)).toEqual([
+      { source: 'letterboxd', value: 5, votes: null, provider: 'omdb' },
       { source: 'metacritic', value: 8, votes: null, provider: 'mdblist' },
-      { source: 'rottenTomatoes', value: 5, votes: null, provider: 'omdb' },
     ])
   })
 
-  it("writes MDBList's Rotten Tomatoes score over OMDb's", () => {
+  it("writes MDBList's Letterboxd score over OMDb's", () => {
     const id = title({ tmdbId: '902' })
     const stored = scores()
     stored.saveScores({
       itemId: id,
       provider: 'omdb',
-      scores: [score({ source: 'rottenTomatoes', value: 5 })],
+      scores: [score({ source: 'letterboxd', value: 5 })],
     })
     stored.saveScores({
       itemId: id,
       provider: 'mdblist',
-      scores: [score({ source: 'rottenTomatoes', value: 9.1 })],
+      scores: [score({ source: 'letterboxd', value: 9.1 })],
     })
     expect(rows(id)).toEqual([
-      { source: 'rottenTomatoes', value: 9.1, votes: null, provider: 'mdblist' },
+      { source: 'letterboxd', value: 9.1, votes: null, provider: 'mdblist' },
     ])
   })
 
@@ -549,18 +549,18 @@ describe("each provider's scores", () => {
       itemId: id,
       provider: 'mdblist',
       scores: [
-        score({ source: 'rottenTomatoes', value: 9.1 }),
+        score({ source: 'letterboxd', value: 9.1 }),
         score({ source: 'metacritic', value: 7.3 }),
       ],
     })
     stored.saveScores({
       itemId: id,
       provider: 'mdblist',
-      scores: [score({ source: 'rottenTomatoes', value: 9 })],
+      scores: [score({ source: 'letterboxd', value: 9 })],
     })
     expect(rows(id)).toEqual([
       { source: 'imdb', value: 7.9, votes: null, provider: 'omdb' },
-      { source: 'rottenTomatoes', value: 9, votes: null, provider: 'mdblist' },
+      { source: 'letterboxd', value: 9, votes: null, provider: 'mdblist' },
       { source: 'tmdb', value: 7.1, votes: 50, provider: 'tmdb' },
     ])
   })
@@ -572,7 +572,7 @@ describe("each provider's scores", () => {
       scores().saveScores({
         itemId: id,
         provider: 'mdblist',
-        scores: [score({ source: 'rottenTomatoes', value: 9.1 })],
+        scores: [score({ source: 'letterboxd', value: 9.1 })],
       }),
     ).not.toThrow()
     expect(rows(id)).toEqual([])
@@ -586,7 +586,7 @@ describe("each provider's scores", () => {
       itemId: complete,
       provider: 'omdb',
       scores: [
-        score({ source: 'rottenTomatoes', value: 9 }),
+        score({ source: 'letterboxd', value: 9 }),
         score({ source: 'metacritic', value: 8 }),
       ],
     })

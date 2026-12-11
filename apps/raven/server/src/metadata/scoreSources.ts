@@ -22,7 +22,7 @@ export const SCORE_ANSWERS = { unknown: 'unknown' } as const
 export type ScoreAnswer = ExternalScore[] | typeof SCORE_ANSWERS.unknown
 
 /**
- * A place to ask for a title's IMDb, Rotten Tomatoes and Metacritic scores.
+ * A place to ask for a title's IMDb, Letterboxd and Metacritic scores.
  * A failure throws; `SCORE_ANSWERS.unknown` is an answer, for a title the
  * source has nothing on.
  */

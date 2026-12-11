@@ -22,10 +22,10 @@ import { COMMON_COPY } from '@/lib/copy'
  * whose it is.
  */
 const SOURCES = {
-  [RATING_SOURCES.rottenTomatoes]: {
-    site: RATING_SOURCE_LABELS.rottenTomatoes,
-    ...RATING_PANEL_COPY.sources[RATING_SOURCES.rottenTomatoes],
-    className: styles.rottenTomatoes,
+  [RATING_SOURCES.letterboxd]: {
+    site: RATING_SOURCE_LABELS.letterboxd,
+    ...RATING_PANEL_COPY.sources[RATING_SOURCES.letterboxd],
+    className: styles.letterboxd,
     isNamedOnCards: true,
   },
   [RATING_SOURCES.imdb]: {

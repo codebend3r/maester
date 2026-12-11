@@ -5,7 +5,7 @@ import { COMMON_COPY } from '@/lib/copy'
 
 // A table's score columns, in the order it shows them, each headed by its source's short name.
 export const RATING_COLUMNS = [
-  { source: RATING_SOURCES.rottenTomatoes, label: COMMON_COPY.rottenTomatoes },
+  { source: RATING_SOURCES.letterboxd, label: COMMON_COPY.letterboxd },
   { source: RATING_SOURCES.imdb, label: COMMON_COPY.imdb },
   { source: RATING_SOURCES.metacritic, label: COMMON_COPY.metacritic },
   { source: RATING_SOURCES.tmdb, label: COMMON_COPY.tmdb },
@@ -30,7 +30,7 @@ export const ratingSortColumns = <T,>({
     first: TABLE_SORT_DIRECTIONS.desc,
   })
   return {
-    [RATING_SOURCES.rottenTomatoes]: scoreColumn(RATING_SOURCES.rottenTomatoes),
+    [RATING_SOURCES.letterboxd]: scoreColumn(RATING_SOURCES.letterboxd),
     [RATING_SOURCES.imdb]: scoreColumn(RATING_SOURCES.imdb),
     [RATING_SOURCES.metacritic]: scoreColumn(RATING_SOURCES.metacritic),
     [RATING_SOURCES.tmdb]: scoreColumn(RATING_SOURCES.tmdb),

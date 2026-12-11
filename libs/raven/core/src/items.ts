@@ -144,18 +144,11 @@ export const pickScore = ({ ratings, source }: PickScoreProps): Rating | null =>
   ratings.find((rating) => rating.source === RATING_SOURCES.tmdb) ??
   null
 
-// How a score reads for its source: "82%", "7.5" out of 10, or "74" out of 100.
-export const formatScore = (rating: Rating): string => {
-  if (rating.source === RATING_SOURCES.imdb) return rating.value.toFixed(1)
-  if (rating.source === RATING_SOURCES.metacritic) return String(Math.round(rating.value * 10))
-  return `${Math.round(rating.value * 10)}%`
-}
-
 // Every rating source, in the order a ratings panel lists them.
 const RATING_SOURCE_ORDER = [
-  RATING_SOURCES.rottenTomatoes,
-  RATING_SOURCES.imdb,
   RATING_SOURCES.metacritic,
+  RATING_SOURCES.letterboxd,
+  RATING_SOURCES.imdb,
   RATING_SOURCES.tmdb,
 ] as const satisfies readonly RatingSource[]
 
@@ -165,16 +158,61 @@ export const inSourceOrder = (ratings: readonly Rating[]): Rating[] =>
 
 const percentFigure = (rating: Rating): string => String(Math.round(rating.value * 10))
 const outOfTenFigure = (rating: Rating): string => rating.value.toFixed(1)
+// A score out of 10 as Letterboxd writes it, out of 5 stars: "4.1".
+const outOfFiveFigure = (rating: Rating): string => (rating.value / 2).toFixed(1)
 
-const SCORE_FIGURES = {
-  [RATING_SOURCES.rottenTomatoes]: percentFigure,
-  [RATING_SOURCES.imdb]: outOfTenFigure,
-  [RATING_SOURCES.metacritic]: percentFigure,
-  [RATING_SOURCES.tmdb]: outOfTenFigure,
-} as const satisfies Record<RatingSource, (rating: Rating) => string>
+// A whole point out of 10 as a source writes its ends: "7" to "7.9", "3.5" to "3.9" stars, "70" to "79".
+type ScoreSpan = readonly [from: string, to: string]
 
-// A score's number as a ratings panel shows it, before its scale: "72" for "72%" or "72/100", "6.4" for "6.4/10".
-export const scoreFigure = (rating: Rating): string => SCORE_FIGURES[rating.source](rating)
+const outOfHundredSpan = (point: number): ScoreSpan => [`${point * 10}`, `${point * 10 + 9}`]
+
+/**
+ * How a source writes a score: its `figure` in a ratings panel, before its
+ * scale; its `card` figure and the `unit` after it on a card and along the
+ * jump strip; and the `span` of a whole point out of 10 on that strip.
+ */
+type ScoreWriting = {
+  figure: (rating: Rating) => string
+  card: (rating: Rating) => string
+  unit: string | null
+  span: (point: number) => ScoreSpan
+}
+
+export const SCORE_WRITING = {
+  [RATING_SOURCES.metacritic]: {
+    figure: percentFigure,
+    card: percentFigure,
+    unit: null,
+    span: outOfHundredSpan,
+  },
+  [RATING_SOURCES.letterboxd]: {
+    figure: outOfFiveFigure,
+    card: outOfFiveFigure,
+    unit: null,
+    span: (point) => [(point / 2).toFixed(1), (point / 2 + 0.4).toFixed(1)],
+  },
+  [RATING_SOURCES.imdb]: {
+    figure: outOfTenFigure,
+    card: outOfTenFigure,
+    unit: null,
+    span: (point) => [`${point}`, `${point}.9`],
+  },
+  [RATING_SOURCES.tmdb]: {
+    figure: outOfTenFigure,
+    card: percentFigure,
+    unit: '%',
+    span: outOfHundredSpan,
+  },
+} as const satisfies Record<RatingSource, ScoreWriting>
+
+// A score's number as a ratings panel shows it, before its scale: "72" for "72/100", "6.4" for "6.4/10", "4.1" for "4.1/5".
+export const scoreFigure = (rating: Rating): string => SCORE_WRITING[rating.source].figure(rating)
+
+// How a score reads on a card: its card figure, and its source's unit after it, "82%" for TMDB's.
+export const formatScore = (rating: Rating): string => {
+  const { card, unit } = SCORE_WRITING[rating.source]
+  return `${card(rating)}${unit ?? ''}`
+}
 
 // How far along its bar a score reaches, from 0 to 100.
 export const scoreBarPercent = (rating: Rating): number =>

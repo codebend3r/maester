@@ -81,7 +81,7 @@ export const BUSBOYS = detailsFor({
     summary: 'Two busboys at a downtown steakhouse plan one last perfect shift.',
     contentRating: 'R',
     ratings: [
-      { source: RATING_SOURCES.rottenTomatoes, kind: RATING_KINDS.critic, value: 7.2, votes: null },
+      { source: RATING_SOURCES.letterboxd, kind: RATING_KINDS.audience, value: 7.2, votes: null },
       { source: RATING_SOURCES.imdb, kind: RATING_KINDS.audience, value: 6.4, votes: 1200 },
     ],
     genres: ['Comedy', 'Drama'],

@@ -24,7 +24,6 @@ describe('parseOmdbRatings', () => {
       }),
     ).toEqual([
       { source: 'imdb', value: 7.5, votes: null },
-      { source: 'rottenTomatoes', value: 8.5, votes: null },
       { source: 'metacritic', value: 7.4, votes: null },
     ])
     expect(parseOmdbRatings({})).toEqual([])

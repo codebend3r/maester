@@ -86,7 +86,7 @@ export const SUSPENSION_TOKENS = {
 
 // Each rating source's colour, from globals.scss and the same in every theme, as the web's ratings panel wears them.
 export const RATING_TOKENS = {
-  rottenTomatoes: '--color-brand-rotten-tomatoes',
+  letterboxd: '--color-brand-letterboxd',
   imdb: '--color-brand-imdb',
   metacritic: '--color-brand-metacritic',
   tmdb: '--color-brand-tmdb-line',

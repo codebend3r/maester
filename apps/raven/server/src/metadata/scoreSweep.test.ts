@@ -109,8 +109,8 @@ const fakeSource = ({ provider, answer, limit = 100, hasKey = true }: FakeSource
   return { source, lookUp, state, spend, refuse, hold }
 }
 
-const rottenTomatoes = (value: number): ExternalScore => ({
-  source: 'rottenTomatoes',
+const letterboxd = (value: number): ExternalScore => ({
+  source: 'letterboxd',
   value,
   votes: null,
 })
@@ -262,9 +262,9 @@ describe('the score sweep', () => {
     const titles = movies(['1', '2', '3', '4'])
     const mdblist = fakeSource({
       provider: 'mdblist',
-      answer: ({ tmdbId }) => (tmdbId === '4' ? 'unknown' : [rottenTomatoes(9.1)]),
+      answer: ({ tmdbId }) => (tmdbId === '4' ? 'unknown' : [letterboxd(9.1)]),
     })
-    const omdb = fakeSource({ provider: 'omdb', answer: () => [rottenTomatoes(5)] })
+    const omdb = fakeSource({ provider: 'omdb', answer: () => [letterboxd(5)] })
     const { sweep } = sweepWith({ omdb: omdb.source, mdblist: mdblist.source })
 
     sweep.kick()
@@ -274,10 +274,10 @@ describe('the score sweep', () => {
     expect(mdblist.state.mostInFlight).toBe(2)
     expect(omdb.lookUp).toHaveBeenCalledOnce()
     expect(titles.map((itemId) => rows(itemId))).toEqual([
-      [{ source: 'rottenTomatoes', value: 9.1, provider: 'mdblist' }],
-      [{ source: 'rottenTomatoes', value: 9.1, provider: 'mdblist' }],
-      [{ source: 'rottenTomatoes', value: 9.1, provider: 'mdblist' }],
-      [{ source: 'rottenTomatoes', value: 5, provider: 'omdb' }],
+      [{ source: 'letterboxd', value: 9.1, provider: 'mdblist' }],
+      [{ source: 'letterboxd', value: 9.1, provider: 'mdblist' }],
+      [{ source: 'letterboxd', value: 9.1, provider: 'mdblist' }],
+      [{ source: 'letterboxd', value: 5, provider: 'omdb' }],
     ])
     expect(sweep.pause()).toBeNull()
   })
@@ -287,8 +287,7 @@ describe('the score sweep', () => {
     const mdblist = fakeSource({ provider: 'mdblist', answer: () => 'unknown' })
     const omdb = fakeSource({
       provider: 'omdb',
-      answer: (_, call) =>
-        call === 1 ? new Error('OMDb could not be reached.') : [rottenTomatoes(5)],
+      answer: (_, call) => (call === 1 ? new Error('OMDb could not be reached.') : [letterboxd(5)]),
     })
     const { sweep } = sweepWith({ omdb: omdb.source, mdblist: mdblist.source })
 
@@ -297,7 +296,7 @@ describe('the score sweep', () => {
 
     expect(mdblist.lookUp).toHaveBeenCalledOnce()
     expect(omdb.lookUp).toHaveBeenCalledTimes(2)
-    expect(rows(unknown)).toEqual([{ source: 'rottenTomatoes', value: 5, provider: 'omdb' }])
+    expect(rows(unknown)).toEqual([{ source: 'letterboxd', value: 5, provider: 'omdb' }])
     expect(sweep.pause()).toBeNull()
   })
 
@@ -306,7 +305,7 @@ describe('the score sweep', () => {
     const titles = movies(['1', '2', '3'])
     const mdblist = fakeSource({
       provider: 'mdblist',
-      answer: () => [rottenTomatoes(9.1)],
+      answer: () => [letterboxd(9.1)],
       limit: 2,
     })
     const { sweep } = sweepWith({ omdb: OMDB_OFF().source, mdblist: mdblist.source })
@@ -333,10 +332,10 @@ describe('the score sweep', () => {
     const titles = movies(['1', '2', '3'])
     const mdblist = fakeSource({
       provider: 'mdblist',
-      answer: () => [rottenTomatoes(9.1)],
+      answer: () => [letterboxd(9.1)],
       limit: 1,
     })
-    const omdb = fakeSource({ provider: 'omdb', answer: () => [rottenTomatoes(5)], limit: 1 })
+    const omdb = fakeSource({ provider: 'omdb', answer: () => [letterboxd(5)], limit: 1 })
     const { sweep } = sweepWith({ omdb: omdb.source, mdblist: mdblist.source })
 
     sweep.kick()
@@ -372,10 +371,10 @@ describe('the score sweep', () => {
     const show = title({ type: 'show', tmdbId: '2', imdbId: null })
     const mdblist = fakeSource({
       provider: 'mdblist',
-      answer: () => [rottenTomatoes(9.1)],
+      answer: () => [letterboxd(9.1)],
       limit: 1,
     })
-    const omdb = fakeSource({ provider: 'omdb', answer: () => [rottenTomatoes(5)] })
+    const omdb = fakeSource({ provider: 'omdb', answer: () => [letterboxd(5)] })
     const { sweep } = sweepWith({ omdb: omdb.source, mdblist: mdblist.source })
 
     sweep.kick()
@@ -400,7 +399,7 @@ describe('the score sweep', () => {
     fakeClock()
     const titles = movies(['1', '2'])
     const mdblist = fakeSource({ provider: 'mdblist', answer: () => 'unknown' })
-    const omdb = fakeSource({ provider: 'omdb', answer: () => [rottenTomatoes(5)], limit: 1 })
+    const omdb = fakeSource({ provider: 'omdb', answer: () => [letterboxd(5)], limit: 1 })
     const { sweep } = sweepWith({ omdb: omdb.source, mdblist: mdblist.source })
 
     sweep.kick()
@@ -431,7 +430,7 @@ describe('the score sweep', () => {
     const mdblist = fakeSource({
       provider: 'mdblist',
       answer: ({ tmdbId }) =>
-        tmdbId === '1' ? new Error('MDBList answered 500.') : [rottenTomatoes(9.1)],
+        tmdbId === '1' ? new Error('MDBList answered 500.') : [letterboxd(9.1)],
     })
     const { sweep } = sweepWith({ omdb: OMDB_OFF().source, mdblist: mdblist.source })
 
@@ -457,7 +456,7 @@ describe('the score sweep', () => {
     const mdblist = fakeSource({
       provider: 'mdblist',
       answer: ({ tmdbId }) =>
-        tmdbId === '1' ? [rottenTomatoes(9.1)] : new Error('MDBList answered 500.'),
+        tmdbId === '1' ? [letterboxd(9.1)] : new Error('MDBList answered 500.'),
     })
     const { sweep } = sweepWith({ omdb: OMDB_OFF().source, mdblist: mdblist.source })
 
@@ -484,7 +483,7 @@ describe('the score sweep', () => {
     const mdblist = fakeSource({
       provider: 'mdblist',
       answer: ({ tmdbId }) =>
-        failing.has(tmdbId) ? new Error('MDBList answered 500.') : [rottenTomatoes(9.1)],
+        failing.has(tmdbId) ? new Error('MDBList answered 500.') : [letterboxd(9.1)],
     })
     const { sweep } = sweepWith({ omdb: OMDB_OFF().source, mdblist: mdblist.source })
     const askedSince = (calls: number) => askedFor(mdblist.lookUp).slice(calls).toSorted()
@@ -537,7 +536,7 @@ describe('the score sweep', () => {
     await sweep.whenIdle()
     expect(askedFor(mdblist.lookUp).slice(4)).toEqual(['5', '6', '7', '8'])
 
-    mdblist.state.answer = () => [rottenTomatoes(9.1)]
+    mdblist.state.answer = () => [letterboxd(9.1)]
     await vi.advanceTimersByTimeAsync(RETRY_MS)
     await sweep.whenIdle()
     expect(askedFor(mdblist.lookUp).slice(8)).toEqual(['9', '10'])
@@ -576,23 +575,23 @@ describe('the score sweep', () => {
     const mdblist = fakeSource({
       provider: 'mdblist',
       answer: ({ tmdbId }) =>
-        tmdbId === '1' ? new Error('MDBList answered 500.') : [rottenTomatoes(9.1)],
+        tmdbId === '1' ? new Error('MDBList answered 500.') : [letterboxd(9.1)],
     })
-    const omdb = fakeSource({ provider: 'omdb', answer: () => [rottenTomatoes(5)] })
+    const omdb = fakeSource({ provider: 'omdb', answer: () => [letterboxd(5)] })
     const { sweep } = sweepWith({ omdb: omdb.source, mdblist: mdblist.source })
 
     sweep.kick()
     await sweep.whenIdle()
 
     expect(askedFor(omdb.lookUp)).toEqual(['1'])
-    expect(rows(failed)).toEqual([{ source: 'rottenTomatoes', value: 5, provider: 'omdb' }])
-    expect(rows(answered)).toEqual([{ source: 'rottenTomatoes', value: 9.1, provider: 'mdblist' }])
+    expect(rows(failed)).toEqual([{ source: 'letterboxd', value: 5, provider: 'omdb' }])
+    expect(rows(answered)).toEqual([{ source: 'letterboxd', value: 9.1, provider: 'mdblist' }])
     expect(sweep.pause()).toBeNull()
   })
 
   it('skips a title scored since its round began', async () => {
     const [first = -1, second = -1, third = -1] = movies(['1', '2', '3'])
-    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [rottenTomatoes(9.1)] })
+    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [letterboxd(9.1)] })
     const { sweep, repository } = sweepWith({ omdb: OMDB_OFF().source, mdblist: mdblist.source })
     const letGo = mdblist.hold()
 
@@ -602,7 +601,7 @@ describe('the score sweep', () => {
     repository.saveScores({
       itemId: third,
       provider: 'mdblist',
-      scores: [rottenTomatoes(7)],
+      scores: [letterboxd(7)],
     })
     letGo()
     await sweep.whenIdle()
@@ -617,7 +616,7 @@ describe('the score sweep', () => {
       provider: 'mdblist',
       answer: () => new Error('MDBList refused the key (401).'),
     })
-    const omdb = fakeSource({ provider: 'omdb', answer: () => [rottenTomatoes(5)] })
+    const omdb = fakeSource({ provider: 'omdb', answer: () => [letterboxd(5)] })
     const { sweep } = sweepWith({ omdb: omdb.source, mdblist: mdblist.source })
     const letGo = mdblist.hold()
 
@@ -638,7 +637,7 @@ describe('the score sweep', () => {
 
   it('starts no call and reads nothing more once the app shuts down mid-drain', async () => {
     movies(['1', '2', '3', '4'])
-    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [rottenTomatoes(9.1)] })
+    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [letterboxd(9.1)] })
     const { sweep, repository } = sweepWith({ omdb: OMDB_OFF().source, mdblist: mdblist.source })
     const letGo = mdblist.hold()
 
@@ -656,7 +655,7 @@ describe('the score sweep', () => {
 
   it('does nothing for a kick after shutdown', async () => {
     movies(['1'])
-    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [rottenTomatoes(9.1)] })
+    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [letterboxd(9.1)] })
     const { sweep } = sweepWith({ omdb: OMDB_OFF().source, mdblist: mdblist.source })
 
     sweep.onModuleDestroy()
@@ -668,7 +667,7 @@ describe('the score sweep', () => {
 
   it('follows a drain kicked while it runs with exactly one more', async () => {
     const [only = -1] = movies(['1'])
-    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [rottenTomatoes(9.1)] })
+    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [letterboxd(9.1)] })
     const { sweep, repository } = sweepWith({ omdb: OMDB_OFF().source, mdblist: mdblist.source })
     const lists = vi.spyOn(repository, 'scoresDue')
     const letGo = mdblist.hold()
@@ -690,7 +689,7 @@ describe('the score sweep', () => {
   it('pauses as unavailable when the drain itself throws, and drains on the next kick', async () => {
     fakeClock()
     const titles = movies(['1', '2'])
-    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [rottenTomatoes(9.1)] })
+    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [letterboxd(9.1)] })
     const { sweep, repository } = sweepWith({ omdb: OMDB_OFF().source, mdblist: mdblist.source })
     vi.spyOn(repository, 'scoresDue').mockImplementationOnce(() => {
       throw new Error('database is locked')
@@ -720,7 +719,7 @@ describe('the score sweep', () => {
     const libraryId = refresh([requested])
     const mdblist = fakeSource({
       provider: 'mdblist',
-      answer: () => [rottenTomatoes(9.1)],
+      answer: () => [letterboxd(9.1)],
       limit: 1,
     })
     const { sweep, tmdbScore } = sweepWith({ omdb: OMDB_OFF().source, mdblist: mdblist.source })
@@ -732,7 +731,7 @@ describe('the score sweep', () => {
     expect(askedFor(mdblist.lookUp)).toEqual(['2'])
     expect(tmdbScore.mock.calls.map(([asked]) => asked.tmdbId)).toEqual(['2'])
     expect([fresh, requested, never].map(tmdbScoreOf)).toEqual([null, 7.5, null])
-    expect(rows(requested)).toEqual([{ source: 'rottenTomatoes', value: 9.1, provider: 'mdblist' }])
+    expect(rows(requested)).toEqual([{ source: 'letterboxd', value: 9.1, provider: 'mdblist' }])
     expect(scores().requestsLeft(libraryId)).toBe(0)
     expect(isFinished(libraryId)).toBe(true)
   })
@@ -743,7 +742,7 @@ describe('the score sweep', () => {
     const libraryId = refresh(shows)
     const mdblist = fakeSource({
       provider: 'mdblist',
-      answer: () => [rottenTomatoes(9.1)],
+      answer: () => [letterboxd(9.1)],
       limit: 2,
     })
     const omdb = fakeSource({ provider: 'omdb', answer: () => [imdb(8)] })
@@ -772,7 +771,7 @@ describe('the score sweep', () => {
   it("settles a request with OMDb's answer when MDBList has no key", async () => {
     const [only = -1] = movies(['1'])
     const libraryId = refresh([only])
-    const omdb = fakeSource({ provider: 'omdb', answer: () => [rottenTomatoes(5)] })
+    const omdb = fakeSource({ provider: 'omdb', answer: () => [letterboxd(5)] })
     const { sweep } = sweepWith({ omdb: omdb.source, mdblist: MDBLIST_OFF().source })
 
     sweep.kick()
@@ -808,7 +807,7 @@ describe('the score sweep', () => {
     const mdblist = fakeSource({
       provider: 'mdblist',
       answer: ({ tmdbId }) =>
-        tmdbId === '1' ? new Error('MDBList answered 500.') : [rottenTomatoes(9.1)],
+        tmdbId === '1' ? new Error('MDBList answered 500.') : [letterboxd(9.1)],
     })
     const { sweep } = sweepWith({ omdb: OMDB_OFF().source, mdblist: mdblist.source })
 
@@ -822,7 +821,7 @@ describe('the score sweep', () => {
       resumesAt: new Date(Date.now() + RETRY_MS).toISOString(),
     })
 
-    mdblist.state.answer = () => [rottenTomatoes(9.1)]
+    mdblist.state.answer = () => [letterboxd(9.1)]
     await vi.advanceTimersByTimeAsync(RETRY_MS - 1000)
     expect(mdblist.lookUp).toHaveBeenCalledTimes(3)
 
@@ -839,7 +838,7 @@ describe('the score sweep', () => {
   it('gives up a requested title MDBList always fails on only after a day, keeping its scores, and finishes', async () => {
     fakeClock()
     const [failing = -1, other = -1] = movies(['1', '2'])
-    scores().saveScores({ itemId: failing, provider: 'mdblist', scores: [rottenTomatoes(7)] })
+    scores().saveScores({ itemId: failing, provider: 'mdblist', scores: [letterboxd(7)] })
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
     stampMdblist({ itemId: failing, at: yesterday })
     stampMdblist({ itemId: other, at: yesterday })
@@ -847,7 +846,7 @@ describe('the score sweep', () => {
     const mdblist = fakeSource({
       provider: 'mdblist',
       answer: ({ tmdbId }) =>
-        tmdbId === '1' ? new Error('MDBList answered 500.') : [rottenTomatoes(9.1)],
+        tmdbId === '1' ? new Error('MDBList answered 500.') : [letterboxd(9.1)],
     })
     const { sweep } = sweepWith({ omdb: OMDB_OFF().source, mdblist: mdblist.source })
     const tries = () => askedFor(mdblist.lookUp).filter((tmdbId) => tmdbId === '1').length
@@ -865,7 +864,7 @@ describe('the score sweep', () => {
     await sweep.whenIdle()
     expect(scores().requestsLeft(libraryId)).toBe(0)
     expect(isFinished(libraryId)).toBe(true)
-    expect(rows(failing)).toEqual([{ source: 'rottenTomatoes', value: 7, provider: 'mdblist' }])
+    expect(rows(failing)).toEqual([{ source: 'letterboxd', value: 7, provider: 'mdblist' }])
 
     const given = tries()
     await vi.advanceTimersByTimeAsync(4 * RETRY_MS)
@@ -886,7 +885,7 @@ describe('the score sweep', () => {
     expect(mdblist.lookUp.mock.calls.length).toBeGreaterThan(2 * REQUEST_TRIES)
     expect(scores().requestsLeft(libraryId)).toBe(2)
 
-    mdblist.state.answer = () => [rottenTomatoes(9.1)]
+    mdblist.state.answer = () => [letterboxd(9.1)]
     await vi.advanceTimersByTimeAsync(2 * RETRY_MS)
     await sweep.whenIdle()
     expect(scores().requestsLeft(libraryId)).toBe(0)
@@ -931,7 +930,7 @@ describe('the score sweep', () => {
   it("says a Refresh waits for midnight UTC while MDBList's day is spent, though OMDb is down", async () => {
     fakeClock()
     refresh(movies(['1']))
-    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [rottenTomatoes(9.1)] })
+    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [letterboxd(9.1)] })
     mdblist.spend()
     const omdb = fakeSource({ provider: 'omdb', answer: () => new Error('OMDb answered 500.') })
     const { sweep } = sweepWith({ omdb: omdb.source, mdblist: mdblist.source })
@@ -947,7 +946,7 @@ describe('the score sweep', () => {
   it('fetches no TMDB score while TMDB is off or refused, and logs nothing for it', async () => {
     const [only = -1] = movies(['1'])
     const libraryId = refresh([only])
-    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [rottenTomatoes(9.1)] })
+    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [letterboxd(9.1)] })
     const score = vi.fn<TmdbClient['score']>(async () => {
       throw new TmdbError({ kind: 'unauthorized', message: 'TMDB is not configured.' })
     })
@@ -988,7 +987,7 @@ describe('the score sweep', () => {
         mdblist.spend()
         gate.isHeld = false
         gate.open()
-        return [rottenTomatoes(9.1)]
+        return [letterboxd(9.1)]
       },
     })
     const omdb = fakeSource({
@@ -1038,7 +1037,7 @@ describe('the score sweep', () => {
     const [shared = -1] = movies(['1'])
     const first = refresh([shared])
     const second = refresh([shared])
-    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [rottenTomatoes(9.1)] })
+    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [letterboxd(9.1)] })
     const { sweep } = sweepWith({ omdb: OMDB_OFF().source, mdblist: mdblist.source })
 
     sweep.kick()
@@ -1054,10 +1053,10 @@ describe('the score sweep', () => {
     const libraryId = refresh(titles)
     const mdblist = fakeSource({
       provider: 'mdblist',
-      answer: () => [rottenTomatoes(9.1)],
+      answer: () => [letterboxd(9.1)],
       limit: 1,
     })
-    const omdb = fakeSource({ provider: 'omdb', answer: () => [rottenTomatoes(5)] })
+    const omdb = fakeSource({ provider: 'omdb', answer: () => [letterboxd(5)] })
     const { sweep } = sweepWith({ omdb: omdb.source, mdblist: mdblist.source })
 
     sweep.kick()
@@ -1076,7 +1075,7 @@ describe('the score sweep', () => {
 
   it('ends a drain whose round asks nothing while its source is still the one to ask', async () => {
     movies(['1', '2'])
-    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [rottenTomatoes(9.1)] })
+    const mdblist = fakeSource({ provider: 'mdblist', answer: () => [letterboxd(9.1)] })
     const { sweep, repository } = sweepWith({ omdb: OMDB_OFF().source, mdblist: mdblist.source })
     vi.spyOn(repository, 'isScoreDue').mockReturnValue(false)
     const lists = vi.spyOn(repository, 'scoresDue')
@@ -1097,7 +1096,7 @@ describe('the score sweep beside matching', () => {
       { id: 949, title: 'Heat', released: '1995-12-15' },
       { id: 1538, title: 'Collateral', released: '2004-08-05' },
     ],
-    mdblist: { 'movie:949': { rottenTomatoes: 87 }, 'movie:1538': { rottenTomatoes: 86 } },
+    mdblist: { 'movie:949': { letterboxd: 87 }, 'movie:1538': { letterboxd: 86 } },
   })
   const holding: { heat: ReturnType<typeof holdOpen> | null } = { heat: null }
   // MDBList's answer for Heat waits while it is held, so a sweep asking for it stays busy.
@@ -1209,7 +1208,7 @@ describe('the score sweep after a matching pass', () => {
       { id: 949, title: 'Heat', released: '1995-12-15' },
       { id: 1538, title: 'Collateral', released: '2004-08-05' },
     ],
-    mdblist: { 'movie:949': { rottenTomatoes: 87 }, 'movie:1538': { rottenTomatoes: 86 } },
+    mdblist: { 'movie:949': { letterboxd: 87 }, 'movie:1538': { letterboxd: 86 } },
   })
   const state: { root: string; app: NestFastifyApplication | null } = { root: '', app: null }
   const app = (): NestFastifyApplication => {

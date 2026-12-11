@@ -15,7 +15,7 @@ const config = ({ key = 'mdblist-key', limit = 1000 }: ConfigProps = {}) => ({
 const show = { type: 'show', tmdbId: '100', imdbId: null } as const
 
 describe('parseMdblistRatings', () => {
-  it('brings IMDb, Rotten Tomatoes and Metacritic to a mark out of 10 and keeps votes', () => {
+  it('brings IMDb, Letterboxd and Metacritic to a mark out of 10 and keeps votes', () => {
     expect(
       parseMdblistRatings({
         ratings: [
@@ -27,8 +27,8 @@ describe('parseMdblistRatings', () => {
       }),
     ).toEqual([
       { source: 'imdb', value: 8.3, votes: 12_345 },
-      { source: 'rottenTomatoes', value: 9.1, votes: null },
       { source: 'metacritic', value: 7.4, votes: null },
+      { source: 'letterboxd', value: 8.2, votes: 9 },
     ])
   })
 
@@ -96,12 +96,12 @@ describe('MdblistClient', () => {
   it('answers with scores for a show by its TMDB id', async () => {
     const tmdb = fakeTmdb({
       movies: [],
-      mdblist: { 'show:100': { imdb: 83, rottenTomatoes: 91, metacritic: 74, imdbVotes: 500 } },
+      mdblist: { 'show:100': { imdb: 83, letterboxd: 91, metacritic: 74, imdbVotes: 500 } },
     })
     const client = new MdblistClient(config(), tmdb.fetch)
     await expect(client.lookUp(show)).resolves.toEqual([
       { source: 'imdb', value: 8.3, votes: 500 },
-      { source: 'rottenTomatoes', value: 9.1, votes: null },
+      { source: 'letterboxd', value: 9.1, votes: null },
       { source: 'metacritic', value: 7.4, votes: null },
     ])
     expect(tmdb.state.calls).toEqual(['https://api.mdblist.com/tmdb/show/100/?apikey=mdblist-key'])

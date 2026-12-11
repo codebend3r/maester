@@ -200,7 +200,7 @@ describe('SiteSearch', () => {
 
     it("ends a title's row with its file's chips and two scores, its library's source first", async () => {
       const ratings: Rating[] = [
-        { source: 'rottenTomatoes', kind: 'critic', value: 5.9, votes: null },
+        { source: 'letterboxd', kind: 'critic', value: 5.9, votes: null },
         { source: 'imdb', kind: 'audience', value: 7.7, votes: 900 },
         { source: 'metacritic', kind: 'critic', value: 4.8, votes: null },
         { source: 'tmdb', kind: 'audience', value: 6.9, votes: 1200 },
@@ -227,7 +227,7 @@ describe('SiteSearch', () => {
       expect(within(row).getByText('4K')).toBeInTheDocument()
       expect(within(row).getByText('HDR')).toBeInTheDocument()
       expect(within(row).getByText(/^Metacritic: 48/)).toBeInTheDocument()
-      expect(within(row).getByText(/^Rotten Tomatoes: 59/)).toBeInTheDocument()
+      expect(within(row).getByText(/^Letterboxd: 3\.0/)).toBeInTheDocument()
       expect(within(row).queryByText(/^IMDb: /)).toBeNull()
       expect(within(row).queryByText(/^TMDB: /)).toBeNull()
     })

@@ -666,7 +666,7 @@ describe('TV show scores from MDBList', () => {
         seasons: { 1: [{ number: 1, title: 'Good News About Hell', aired: '2022-02-18' }] },
       },
     ],
-    mdblist: { 'show:95396': { imdb: 87, rottenTomatoes: 96, metacritic: 84, imdbVotes: 300_000 } },
+    mdblist: { 'show:95396': { imdb: 87, letterboxd: 96, metacritic: 84, imdbVotes: 300_000 } },
     omdb: { tt95396: { imdb: '8.7/10' } },
   })
   const state: { root: string; app: NestFastifyApplication | null; library: number } = {
@@ -718,7 +718,7 @@ describe('TV show scores from MDBList', () => {
     await rm(state.root, { recursive: true, force: true, maxRetries: 5 })
   })
 
-  it('gives a show Rotten Tomatoes and Metacritic scores, and asks OMDb nothing', async () => {
+  it('gives a show Letterboxd and Metacritic scores, and asks OMDb nothing', async () => {
     const listing = shape({
       response: await app().inject({
         method: 'GET',
@@ -729,9 +729,9 @@ describe('TV show scores from MDBList', () => {
     expect(
       listing.shows[0]?.show.ratings.map((rating) => [rating.source, rating.value, rating.votes]),
     ).toEqual([
-      ['rottenTomatoes', 9.6, null],
-      ['imdb', 8.7, 300_000],
       ['metacritic', 8.4, null],
+      ['letterboxd', 9.6, null],
+      ['imdb', 8.7, 300_000],
       ['tmdb', 8.5, 500],
     ])
     expect(tmdb.state.mdblistCalls).toBe(1)
