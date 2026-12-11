@@ -1,6 +1,6 @@
 {
   "name": "@wren/desktop",
-  "version": "0.10.9",
+  "version": "0.10.10",
   "private": true,
   "description": "Wren for Mac: raven's music app on the desktop",
   "type": "module",
