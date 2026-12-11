@@ -80,13 +80,53 @@
   left: 0;
   z-index: 3;
   display: grid;
-  gap: var(--space-hair);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  // On a short screen the list scrolls on its own, under the field.
+  max-height: 70dvh;
   padding: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   background: var(--color-canopy-glass);
   box-shadow: var(--shadow-popover);
   backdrop-filter: var(--filter-glass);
+}
+
+// A section's rows under its heading; each section after the first is ruled off from the one above.
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-hair);
+
+  & + & {
+    padding-top: var(--space-1);
+    border-top: 1px solid var(--color-line);
+  }
+}
+
+// An eyebrow over its section, as the side menu's.
+.heading {
+  padding: var(--space-1) var(--space-1) var(--space-0);
+  color: var(--color-lichen);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: var(--line-tight);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+// What ends the row of a title no library holds: it can be requested where the row opens.
+.request {
+  grid-area: aside;
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--space-0);
+  color: var(--color-birch);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
 }
 
 .option {

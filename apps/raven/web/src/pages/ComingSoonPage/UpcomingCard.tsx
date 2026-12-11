@@ -1,7 +1,5 @@
 import {
   REQUESTS_COPY,
-  REQUESTS_SHELF_KINDS,
-  type UpcomingShelf,
   type UpcomingTitle,
   requestOf,
   shownStatusOf,
@@ -18,8 +16,8 @@ import styles from '@/pages/ComingSoonPage/UpcomingCard.module.scss'
 
 type UpcomingCardProps = {
   title: UpcomingTitle
-  // The shelf it sits on, which says whether the card names its kind.
-  shelf: UpcomingShelf
+  // Whether the card says if it is a movie or a show, as it does among both.
+  isKindShown: boolean
 }
 
 /**
@@ -30,8 +28,8 @@ type UpcomingCardProps = {
  * already, wears a green check in the poster's corner. It opens the title's
  * own page, where it can be requested.
  */
-export const UpcomingCard = ({ title, shelf }: UpcomingCardProps) => {
-  const facts = upcomingFactsOf({ title, isKindShown: REQUESTS_SHELF_KINDS[shelf] })
+export const UpcomingCard = ({ title, isKindShown }: UpcomingCardProps) => {
+  const facts = upcomingFactsOf({ title, isKindShown })
   const { data: list } = useQuery(requestsQuery)
   const request = requestOf({ list, ask: title })
   // A card reads its holding once; the title's own page keeps it fresh.

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { HomeSearch, Rating } from '@raven/core'
+import type { HomeSearch, Rating, UpcomingTitle } from '@raven/core'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { SEARCH_ASK, SiteSearch } from '@/components/SiteSearch/SiteSearch'
 import { api } from '@/lib/api'
@@ -30,6 +30,14 @@ const FOUND: HomeSearch = [
     ],
   },
 ]
+
+const GLADIATOR: UpcomingTitle = {
+  type: 'movie',
+  tmdbId: '558449',
+  title: 'Gladiator III',
+  released: '2027-11-19',
+  poster: '/g3.jpg',
+}
 
 const open = (route: string) =>
   renderWithProviders({
@@ -258,9 +266,70 @@ describe('SiteSearch', () => {
       await userEvent.type(searchbox(), 'zzz')
       const list = await screen.findByRole('listbox', { name: 'Suggestions' })
       await waitFor(() =>
-        expect(within(list).getByText('Nothing matches so far')).toBeInTheDocument(),
+        expect(within(list).getByText('Nothing in your libraries matches')).toBeInTheDocument(),
       )
       expect(within(list).getAllByRole('option')).toHaveLength(1)
+    })
+
+    it('lists what the libraries hold under Available, then what none holds under Not available', async () => {
+      serve()
+      spies.upcoming.mockImplementation(async () => ({ titles: [GLADIATOR] }))
+      open('/movies/1')
+      await userEvent.type(searchbox(), 'bus')
+      const list = await screen.findByRole('listbox', { name: 'Suggestions' })
+      const available = await within(list).findByRole('group', { name: 'Available' })
+      const unavailable = within(list).getByRole('group', { name: 'Not available' })
+      expect(
+        [...list.querySelectorAll('[role="group"]')].map((group) =>
+          group.getAttribute('aria-labelledby'),
+        ),
+      ).toEqual([available, unavailable].map((group) => group.getAttribute('aria-labelledby')))
+      expect(await within(available).findByRole('option', { name: /Busboys/ })).toBeInTheDocument()
+      expect(within(available).getByRole('option', { name: /See all results/ })).toBeInTheDocument()
+      const requestable = await within(unavailable).findByRole('option', { name: /Gladiator III/ })
+      expect(requestable).toHaveTextContent('Request')
+      expect(spies.upcoming).toHaveBeenLastCalledWith('bus')
+      await userEvent.click(requestable)
+      await waitFor(() => expect(address()).toHaveTextContent('/coming-soon/movie/558449'))
+    })
+
+    it('shows each section as its own search answers, the slow one never holding the other up', async () => {
+      const slow = Promise.withResolvers<HomeSearch>()
+      spies.search.mockImplementation(() => slow.promise)
+      spies.libraries.mockImplementation(async () => LIBRARIES)
+      spies.upcoming.mockImplementation(async () => ({ titles: [GLADIATOR] }))
+      open('/movies/1')
+      await userEvent.type(searchbox(), 'bus')
+      const list = await screen.findByRole('listbox', { name: 'Suggestions' })
+      expect(await within(list).findByRole('option', { name: /Gladiator III/ })).toBeInTheDocument()
+      const available = within(list).getByRole('group', { name: 'Available' })
+      expect(within(available).getByText('Searching every library')).toBeInTheDocument()
+      // The pick stays on its title as the rows above it arrive.
+      await userEvent.keyboard('{ArrowUp}')
+      expect(screen.getByRole('option', { name: /Gladiator III/ })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+      await act(async () => slow.resolve(FOUND))
+      expect(await within(available).findByRole('option', { name: /Busboys/ })).toBeInTheDocument()
+      expect(screen.getByRole('option', { name: /Gladiator III/ })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+    })
+
+    it('leaves Not available out when that search fails', async () => {
+      serve()
+      spies.upcoming.mockImplementation(async () => {
+        throw new Error('TMDB did not answer')
+      })
+      open('/movies/1')
+      await userEvent.type(searchbox(), 'bus')
+      const list = await screen.findByRole('listbox', { name: 'Suggestions' })
+      expect(await within(list).findByRole('option', { name: /Busboys/ })).toBeInTheDocument()
+      await waitFor(() =>
+        expect(within(list).queryByRole('group', { name: 'Not available' })).toBeNull(),
+      )
     })
   })
 })

@@ -66,14 +66,14 @@ type DealtProps = {
   libraryId: number
   search: string
   level: ShowLevel
-  // What the page lists now: a TV library's seasons, and the files no show was found for, come from it.
+  // What the page lists now: a TV library's seasons come from it.
   listed: Listing
 }
 
 /**
  * What Shuffle deals from, read as it is pressed: the listing in a fresh
- * random order, as many as one read holds, a TV library's shows with the
- * files no show was found for; seasons, which are read whole, as listed.
+ * random order, as many as one read holds; seasons, which are read whole,
+ * as listed.
  */
 const dealtListing = async ({ libraryId, search, level, listed }: DealtProps): Promise<Listing> => {
   if (level === SHOW_LEVELS.seasons) return listed
@@ -87,7 +87,7 @@ const dealtListing = async ({ libraryId, search, level, listed }: DealtProps): P
   }
   if (level === SHOW_LEVELS.shows) {
     const page = await api.listShowPage(deal)
-    return { ...NOTHING_LISTED, shows: page.shows, files: listed.files }
+    return { ...NOTHING_LISTED, shows: page.shows }
   }
   const page = await api.listMediaPage(deal)
   return { ...NOTHING_LISTED, files: page.items }
@@ -96,6 +96,22 @@ const dealtListing = async ({ libraryId, search, level, listed }: DealtProps): P
 // Whether a listing holds nothing at all.
 const isEmptyListing = ({ shows, seasons, files }: Listing): boolean =>
   shows.length === 0 && seasons.length === 0 && files.length === 0
+
+type EmptyMessageProps = {
+  name: string
+  listed: Listing
+  // The files the Not matched tab lists instead.
+  leftover: number
+  query: string
+  isLibraryScanning: boolean
+}
+
+// What stands in for a listing with nothing in it: where a TV library's files are while no show is found for any.
+const emptyMessage = ({ name, listed, leftover, query, isLibraryScanning }: EmptyMessageProps) => {
+  const isEmpty = isEmptyListing(listed)
+  if (isEmpty && leftover > 0 && query === '') return LIBRARY_COPY.noShowsMatched(name)
+  return emptyListingMessage({ isEmpty, query, isScanning: isLibraryScanning })
+}
 
 /**
  * Every video or show in the library, searched, sorted and laid out as it
@@ -116,7 +132,7 @@ export const AllSection = ({ library }: SectionProps) => {
    * The strip down the side (`scale`) follows the order: letters for titles,
    * steps of the value sorted by for the rest, none for a random order.
    */
-  const { listing, scale, pageError, readAll } = useLibraryListing({
+  const { listing, leftover, scale, pageError, readAll } = useLibraryListing({
     libraryId: library.id,
     settings,
     level,
@@ -128,10 +144,12 @@ export const AllSection = ({ library }: SectionProps) => {
   const queue = playQueue({ settings, listing: listed })
   // A TV library lists its shows unless another level is picked; any other lists its files.
   const shownLevel = listsShows(library.settings.kind) ? level : SHOW_LEVELS.episodes
-  const empty = emptyListingMessage({
-    isEmpty: isEmptyListing(listed),
+  const empty = emptyMessage({
+    name: library.name,
+    listed,
+    leftover,
     query: view.query,
-    isScanning: isLibraryScanning,
+    isLibraryScanning,
   })
   const isEmpty = !listing.isError && !listing.isPending && empty !== null
 

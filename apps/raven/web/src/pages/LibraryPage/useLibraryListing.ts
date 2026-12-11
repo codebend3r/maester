@@ -70,6 +70,8 @@ const readKindOf = ({ settings, level }: ReadKindOfProps): ListingReadKind => {
 // What the page reads of a listing, however it is read.
 export type ListingRead = {
   listing: QueryRead<Listing>
+  // How many files the listing leaves to the Not matched tab: those of a TV library no show was found for.
+  leftover: number
   // The strip down the side, each mark keyed to the card or stand-in it jumps to.
   scale: JumpScale | null
   // Why a page of the listing could not be read, while the rest of it stands.
@@ -102,7 +104,7 @@ type PollDelayProps = { canMatch: boolean; files: readonly MediaItem[] }
 const pollDelay = ({ canMatch, files }: PollDelayProps): number | false =>
   files.some((media) => isFilling({ canMatch, media })) ? POLL_MS : false
 
-// What a listing's read hands back beside the read itself: its files read so far, which the matching pass watches.
+// What a listing's read hands back beside the read itself: the files read so far, listed or not, which the matching pass watches.
 type ListingReadOfFiles = ListingRead & { files: readonly MediaItem[] }
 
 // Each card's `data-entry` in the order the listing lays them out: its shows, then its files.
@@ -202,6 +204,7 @@ const useFilePages = ({
   const listed = index.data && { ...NOTHING_LISTED, files: paged.slots }
   return {
     listing: keptRead({ data: listed, error: index.error }),
+    leftover: 0,
     scale: listed ? scaleOf({ jumps: index.data?.jumps ?? null, listing: listed }) : null,
     pageError: paged.pageError,
     readAll: async () => ({ ...NOTHING_LISTED, files: await paged.readAll() }),
@@ -209,7 +212,11 @@ const useFilePages = ({
   }
 }
 
-// A TV library's shows read a page at a time, with the files no show was found for whole from the index.
+/**
+ * A TV library's shows read a page at a time. The files no show was found
+ * for come whole with the index: the Not matched tab lists them, so here
+ * they are only counted, and watched while TMDB answers.
+ */
 const useShowPages = ({
   listing,
   isEnabled,
@@ -231,12 +238,13 @@ const useShowPages = ({
     watch,
   })
   const unmatched = index.data?.unmatched ?? []
-  const listed = index.data && { ...NOTHING_LISTED, shows: paged.slots, files: unmatched }
+  const listed = index.data && { ...NOTHING_LISTED, shows: paged.slots }
   return {
     listing: keptRead({ data: listed, error: index.error }),
+    leftover: unmatched.length,
     scale: listed ? scaleOf({ jumps: index.data?.jumps ?? null, listing: listed }) : null,
     pageError: paged.pageError,
-    readAll: async () => ({ ...NOTHING_LISTED, shows: await paged.readAll(), files: unmatched }),
+    readAll: async () => ({ ...NOTHING_LISTED, shows: await paged.readAll() }),
     files: unmatched,
   }
 }
@@ -279,6 +287,7 @@ const useWholeListing = ({
   const error = (isSeasons ? shows.error : null) ?? files.error
   return {
     listing: keptRead({ data: read, error }),
+    leftover: 0,
     scale: read
       ? jumpScale({
           sort: settings.sort,
@@ -303,9 +312,8 @@ type UseLibraryListingProps = {
 }
 
 /**
- * What a library lists, one shape whatever its type: a TV library's shows
- * and the files no show was found for, its seasons or its episodes, or every
- * file of any other. Shows and files are read a page at a time, only as
+ * What a library lists, one shape whatever its type: a TV library's shows,
+ * its seasons or its episodes, or every file of any other. Shows and files are read a page at a time, only as
  * their places near the screen, after the index that says how many there
  * are and where the strip's marks fall; a place not read yet is a waiting
  * slot. While thumbnails are made or files matched each read page keeps

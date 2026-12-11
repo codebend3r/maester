@@ -53,6 +53,7 @@ import {
 import { featuredOf } from '@/pages/HomePage/featured'
 import styles from '@/pages/HomePage/HomePage.module.scss'
 import frames from '@/pages/HomePage/HomeFrames.module.scss'
+import { NotAvailableResults } from '@/pages/HomePage/NotAvailableResults'
 import { PageTitle } from '@/components/PageTitle/PageTitle'
 import { COMMON_COPY } from '@/lib/copy'
 import { HomeBinge } from '@/pages/BingePage/BingePage'
@@ -402,6 +403,7 @@ const SearchResults = ({ query, libraries }: SearchResultsProps) => {
       {shelves.map(({ shelf, library }) => (
         <LibraryShelf key={library.id} shelf={shelf} library={library} query={query} />
       ))}
+      <NotAvailableResults query={query} />
     </section>
   )
 }

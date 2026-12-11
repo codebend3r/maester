@@ -19,9 +19,9 @@ export const LIBRARY_COPY = {
   browse: 'Browse',
   libraryTools: 'Library',
   manage: 'Manage',
-  matched: 'Matched',
-  show: 'show',
   shows: 'shows',
+  noShowsMatched: (name: string) =>
+    `No show is found for the videos in ${name} yet. They wait under Not matched.`,
   gathering: (what: string) => `Gathering the ${what}`,
   saveFailed: (message: string) => `Could not save how this library is shown: ${message}`,
   changingView: 'Changing the view',

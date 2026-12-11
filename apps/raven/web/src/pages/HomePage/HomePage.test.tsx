@@ -654,6 +654,36 @@ describe('HomePage', () => {
       )
     })
 
+    it('lists what no library holds under the results, each opening where it is requested', async () => {
+      const upcoming = spyOn(api, 'searchUpcoming').mockImplementation(async () => ({
+        titles: [
+          {
+            type: 'movie',
+            tmdbId: '558449',
+            title: 'Gladiator III',
+            released: '2027-11-19',
+            poster: '/g3.jpg',
+          },
+        ],
+      }))
+      try {
+        serve({ route: '/?q=bus' })
+        await screen.findByRole('heading', { name: 'Not available' })
+        expect(screen.getAllByRole('heading', { level: 2 }).map(spokenText)).toEqual([
+          'Films',
+          'Series',
+          'Not available',
+        ])
+        expect(screen.getByRole('link', { name: 'Gladiator III' })).toHaveAttribute(
+          'href',
+          '/coming-soon/movie/558449',
+        )
+        expect(upcoming).toHaveBeenCalledWith('bus')
+      } finally {
+        upcoming.mockRestore()
+      }
+    })
+
     it('opens a library on the search, so it lists every match there', async () => {
       serve({ route: '/?q=bus' })
       await screen.findByRole('heading', { name: 'Films' })

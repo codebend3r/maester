@@ -1,3 +1,5 @@
+import { SITE_SEARCH_COPY } from '@/components/SiteSearch/copy'
+
 type PlaceProps = { at: number; count: number }
 
 type AnnouncementProps = { title: string; at: number; count: number }
@@ -5,8 +7,11 @@ type AnnouncementProps = { title: string; at: number; count: number }
 export const HOME_COPY = {
   emptyShelf: 'Nothing here yet.',
   searchResultsFor: (query: string) => `Search results for ${query}`,
-  searching: 'Searching every library',
+  searching: SITE_SEARCH_COPY.searching,
   noMatches: (query: string) => `Nothing in any library matches "${query}".`,
+  // Under a search's results: the movies and shows no library holds.
+  notAvailable: SITE_SEARCH_COPY.notAvailable,
+  notAvailableHint: 'No library holds these yet. Open one to request it.',
   gatheringHero: 'Gathering the newest titles',
   gatheringLibraries: 'Gathering your libraries',
   bare: 'Nothing to show yet. Pin a library in its settings and its newest videos show here, and whatever you start watching waits at the top.',

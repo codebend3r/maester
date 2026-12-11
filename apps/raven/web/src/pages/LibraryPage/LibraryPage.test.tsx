@@ -894,26 +894,31 @@ describe('LibraryPage for TV shows', () => {
     expect(container.querySelectorAll('li.wide')).toHaveLength(6)
   })
 
-  it('lists shows as posters, with the files no show was found for after', async () => {
+  it('lists its shows open, and leaves the files no show was found for to Not matched', async () => {
     serve()
     expect(await screen.findByRole('link', { name: 'Severance' })).toHaveAttribute(
       'href',
       '/shows/4',
     )
-    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(headings).toEqual(['Matched, 1 show', 'Not matched, 1 show'])
-    expect(screen.getByText('Matched').closest('details')).not.toHaveAttribute('open')
+    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0)
+    expect(document.querySelector('details')).toBeNull()
+    expect(screen.queryByText('Matched')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Unknown Show/ })).toBeNull()
     expect(screen.getByText('TV shows · 12 videos · 1 not matched')).toBeInTheDocument()
-    await userEvent.click(screen.getByText('Not matched', { selector: 'h2' }))
-    expect(screen.getByRole('button', { name: 'Fix match for Unknown Show' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /^Unknown Show/ }))
-    expect(screen.getByRole('link', { name: 'Unknown Show - S01E01' })).toHaveAttribute(
-      'href',
-      '/watch/30',
-    )
     expect(spies.list).not.toHaveBeenCalled()
     expect(spies.shows).not.toHaveBeenCalled()
     expect(listings.mediaIndex).not.toHaveBeenCalled()
+  })
+
+  it('says where the videos are while no show is found for any of them', async () => {
+    answerTv()
+    answerListings({ spies: listings, shows: [], unmatched: [unknownEpisode('unmatched')] })
+    renderLibraryPage()
+    expect(
+      await screen.findByText(
+        'No show is found for the videos in TV yet. They wait under Not matched.',
+      ),
+    ).toBeInTheDocument()
   })
 
   it('lists an Anime shows library as its shows, the same way', async () => {
@@ -963,7 +968,6 @@ describe('LibraryPage for TV shows', () => {
 
   it('lays the shows out as a list when asked, each row playable', async () => {
     serve({ view: 'list' })
-    await userEvent.click(await screen.findByText('Matched'))
     const table = await screen.findByRole('table', { name: 'Shows' })
     expect(within(table).getByRole('link', { name: 'Severance' })).toHaveAttribute(
       'href',
@@ -977,7 +981,6 @@ describe('LibraryPage for TV shows', () => {
 
   it('lays the shows out as bare covers when asked', async () => {
     serve({ view: 'covers' })
-    await userEvent.click(await screen.findByText('Matched'))
     const cover = await screen.findByRole('link', { name: 'Severance' })
     expect(cover).toHaveAttribute('href', '/shows/4')
     expect(screen.queryByText('9 episodes')).toBeNull()
@@ -985,7 +988,6 @@ describe('LibraryPage for TV shows', () => {
 
   it('lays the shows out as tiles when asked', async () => {
     serve({ view: 'tiles' })
-    await userEvent.click(await screen.findByText('Matched'))
     const tiles = await screen.findByRole('list', { name: 'Shows' })
     expect(within(tiles).getByRole('link', { name: 'Severance' })).toHaveAttribute(
       'href',
