@@ -117,6 +117,7 @@ const UpcomingTitle = ({ session, ask, details, pictures, onBack }: UpcomingTitl
   })
   return (
     <ItemLayout
+      rating={null}
       actions={REQUEST_ACTIONS[control.state]({
         isAsking: request.isPending,
         onRequest: () => request.mutate(),

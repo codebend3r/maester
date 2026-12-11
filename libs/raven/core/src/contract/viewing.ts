@@ -1,4 +1,4 @@
-import { isItemSummary, isMediaItem } from '@/contract/items'
+import { isItemSummary, isMediaItem, isUserRating } from '@/contract/items'
 import {
   type Infer,
   isBoolean,
@@ -69,6 +69,13 @@ export const isFavouriteChange = object({
 })
 
 export type FavouriteChange = Infer<typeof isFavouriteChange>
+
+// `PUT /api/items/:id/rating`: the account's mark for the title, or null to take it back.
+export const isUserRatingChange = object({
+  rating: nullable(isUserRating),
+})
+
+export type UserRatingChange = Infer<typeof isUserRatingChange>
 
 export const WATCH_TARGET_KINDS = { media: 'media', item: 'item' } as const
 

@@ -46,8 +46,13 @@ export type ItemAction =
     })
   | (ActionFace & { kind: typeof ITEM_ACTIONS.link })
 
+// The account's own mark for the title, from 0 to 100, and the pick that gives, changes or takes it back.
+export type ItemRating = { value: number | null; onChoose: (rating: number | null) => void }
+
 export type ItemLayoutProps = {
   page: ItemPage
+  // The account's mark for a title it can rate; null on a page with none, as a person's.
+  rating: ItemRating | null
   // Play, when the page knows what it starts, an episode's Next, then the marks.
   actions: ItemAction[]
   // The way up from an episode to its show and its season, on a row of their own.

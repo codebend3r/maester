@@ -29,6 +29,7 @@ import {
 } from '@raven/core'
 import { type ComponentType, type ReactNode, useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { UserRatingButton } from '@/components/UserRating/UserRatingButton'
 import { AdminOnly } from '@/components/AdminOnly/AdminOnly'
 import { BUTTON_TONES, ButtonLink } from '@raven/ui'
 import type { BackFallback } from '@/components/BackButton/BackButton'
@@ -365,6 +366,7 @@ export const PlayableItemView = ({
           isDolbyVisionOnly={primary.isDolbyVisionOnly}
         />
         <FavouriteButton isFavourite={primary.favourite} onToggle={favourite.mutate} />
+        <UserRatingButton item={details} />
         <WatchedToggle
           state={primary.watched ? WATCHED_STATES.watched : WATCHED_STATES.unwatched}
           onToggle={() => watched.mutate(!primary.watched)}

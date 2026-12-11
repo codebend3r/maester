@@ -52,6 +52,7 @@ import { HeroToggle } from '@/components/HeroToggle/HeroToggle'
 import { api } from '@/lib/api'
 import { displaySettingsQuery, librariesQuery, nextEpisodeQuery } from '@/lib/queries'
 import { useRouteItem } from '@/lib/routeQuery'
+import { UserRatingButton } from '@/components/UserRating/UserRatingButton'
 import { useItemFavourite } from '@/lib/useItemFavourite'
 import { useWatchedToggle } from '@/lib/useWatchedChange'
 import { SHOW_COPY } from '@/pages/ShowPage/copy'
@@ -153,6 +154,7 @@ const ShowView = ({ details }: ShowViewProps) => {
           )}
           {firstSeason && marks.total > 0 && <PlayAllButton seasonId={firstSeason.id} />}
           <BingeButton item={details} />
+          <UserRatingButton item={details} />
           {details.favourite != null && (
             <FavouriteButton isFavourite={details.favourite} onToggle={favourite.mutate} />
           )}

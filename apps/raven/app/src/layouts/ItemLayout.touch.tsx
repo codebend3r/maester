@@ -7,7 +7,9 @@ import { BUTTON_TONES } from '@raven/native/headless'
 
 import { HomeScrollView } from '@/layouts/ScrollHome.touch'
 import { TouchFactChips } from '@/layouts/FactChips'
+import { touchPicker } from '@/layouts/Picker.touch'
 import { RATING_PANEL_SIZES, RatingPanel } from '@/layouts/RatingPanel'
+import { ratingPickerOf } from '@/layouts/ratingPicker'
 import { Text } from '@/layouts/Text'
 import { CARD_SHAPES } from '@/queries/cards'
 import {
@@ -40,6 +42,7 @@ import {
   heroFactsOf,
   heroPictureOf,
   playLabelOf,
+  type ItemRating,
 } from '@/layouts/itemKit'
 import { isTablet } from '@/layouts/screenSizes'
 import { LINE_RATIO } from '@/layouts/textHeights'
@@ -156,9 +159,17 @@ const Synopsis = ({ hero, isBeside = false }: SynopsisProps) => {
   )
 }
 
-type HeroProps = { hero: ItemHero; actions: ItemAction[]; links: ItemAction[]; onOpen: Opens }
+type HeroProps = {
+  hero: ItemHero
+  actions: ItemAction[]
+  links: ItemAction[]
+  rating: ItemRating | null
+  onOpen: Opens
+}
 
-const Hero = ({ hero, actions, links, onOpen }: HeroProps) => {
+const { Picker } = touchPicker
+
+const Hero = ({ hero, actions, links, rating, onOpen }: HeroProps) => {
   const styles = useStyles()
   const { width, height } = useWindowDimensions()
   const isWide = isTablet({ width, height })
@@ -190,6 +201,7 @@ const Hero = ({ hero, actions, links, onOpen }: HeroProps) => {
           {actions.map((action) => (
             <ActionButton key={action.key} action={action} />
           ))}
+          {rating !== null && <Picker {...ratingPickerOf(rating)} />}
         </View>
         {links.length > 0 && (
           <View style={styles.links}>
@@ -423,7 +435,7 @@ const Backdrop = ({ backdrop }: BackdropProps) => {
  * seasons or a person's runs of titles, and the cast, each of whom opens their page. It scrolls as one page, clear of the side insets held sideways. The
  * marks are drawn at once and Play once it is known, as on the web.
  */
-const ItemLayout = ({ page, actions, links, onOpen, onBack }: ItemLayoutProps) => {
+const ItemLayout = ({ page, actions, links, rating, onOpen, onBack }: ItemLayoutProps) => {
   const styles = useStyles()
   const insets = useSafeAreaInsets()
   const gutters = useGutters()
@@ -437,7 +449,7 @@ const ItemLayout = ({ page, actions, links, onOpen, onBack }: ItemLayoutProps) =
       >
         <View style={[styles.head, padded]}>
           <Top onBack={onBack} />
-          <Hero actions={actions} hero={page.hero} links={links} onOpen={onOpen} />
+          <Hero actions={actions} hero={page.hero} links={links} onOpen={onOpen} rating={rating} />
         </View>
         {page.file.length > 0 && (
           <View style={padded}>

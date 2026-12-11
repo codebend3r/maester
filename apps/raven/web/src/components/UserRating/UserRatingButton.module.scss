@@ -1,0 +1,68 @@
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'label label'
+    'figure figure'
+    'range box'
+    'hint hint'
+    'failed failed'
+    'actions actions';
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.label {
+  grid-area: label;
+  color: var(--color-birch);
+  font-size: var(--font-size-sm);
+}
+
+.figure {
+  grid-area: figure;
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: baseline;
+  gap: var(--space-0);
+  font-family: var(--font-display);
+  font-size: var(--font-size-2xl);
+  line-height: var(--line-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.scale {
+  color: var(--color-lichen);
+  font-family: var(--font-body);
+  font-size: var(--font-size-md);
+}
+
+.range {
+  grid-area: range;
+  inline-size: 100%;
+}
+
+.box {
+  grid-area: box;
+  inline-size: 5rem;
+}
+
+.hint {
+  grid-area: hint;
+  color: var(--color-lichen);
+  font-size: var(--font-size-sm);
+}
+
+.failed {
+  grid-area: failed;
+  color: var(--color-amber);
+  font-size: var(--font-size-sm);
+}
+
+.actions {
+  grid-area: actions;
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: end;
+  gap: var(--space-2);
+}

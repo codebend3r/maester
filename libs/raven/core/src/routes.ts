@@ -240,6 +240,7 @@ export const ROUTES = {
   getItem: { method: get, path: '/api/items/:id', reply: isItemDetails },
   refreshItem: { method: post, path: '/api/items/:id/refresh', reply: isItemDetails },
   setItemFavourite: { method: put, path: '/api/items/:id/favourite', reply: isItemDetails },
+  setItemRating: { method: put, path: '/api/items/:id/rating', reply: isItemDetails },
   nextEpisode: { method: get, path: '/api/items/:id/next', reply: nullable(isMediaItem) },
   shuffleEpisodes: { method: get, path: '/api/items/:id/shuffle', reply: isMediaList },
   setItemMatch: { method: put, path: '/api/items/:id/match', reply: isItemDetails },

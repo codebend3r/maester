@@ -27,6 +27,7 @@ const NOT_IN_THE_COPY: ReadonlySet<string> = new Set([
   'playlist_tracks',
   'album_favourites',
   'binge_shows',
+  'user_ratings',
   'binge_tips',
   'artist_favourites',
   'track_lyrics',

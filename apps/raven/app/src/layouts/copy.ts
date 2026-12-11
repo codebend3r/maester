@@ -230,3 +230,10 @@ export const SETTINGS_TABS_COPY = {
   name: ({ label, count }: SettingsTabNameProps) =>
     count === undefined ? label : `${label}, ${count}`,
 } as const
+
+// The words of a title's own rating, the account's mark from 0 to 100.
+export const ITEM_RATING_COPY = {
+  label: 'Your rating',
+  none: 'No rating',
+  mark: (rating: number) => `${rating} out of 100`,
+} as const

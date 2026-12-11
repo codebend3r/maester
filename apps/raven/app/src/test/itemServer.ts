@@ -16,6 +16,7 @@ import {
   createApiClient,
   isRecord,
   type Saga,
+  isUserRatingChange,
 } from '@raven/core'
 import { allowlistedFetch } from '@raven/native/headless'
 import {
@@ -220,6 +221,7 @@ const {
   setWatched,
   setFavourite,
   setItemFavourite,
+  setItemRating,
   getBinge,
   setBinge,
 } = APP_CLIENT_CALLS
@@ -264,6 +266,10 @@ const WRITES: Record<string, (body: unknown) => Answer> = {
   [pathWithId({ path: setItemFavourite.path, id: SEVERANCE.id })]: (body) => ({
     status: STATUSES.ok,
     body: { ...SEVERANCE, favourite: isMarked(body) },
+  }),
+  [pathWithId({ path: setItemRating.path, id: SEVERANCE.id })]: (body) => ({
+    status: STATUSES.ok,
+    body: { ...SEVERANCE, userRating: isUserRatingChange(body) ? body.rating : null },
   }),
 }
 

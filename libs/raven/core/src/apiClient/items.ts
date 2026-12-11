@@ -3,6 +3,7 @@ import { ROUTES } from '@/routes'
 import {
   type ChoosableImageKind,
   type FavouriteChange,
+  type UserRatingChange,
   ITEM_QUERY_PARAMS,
   type ImageChoice,
   type ItemDetails,
@@ -14,6 +15,8 @@ import {
   type PersonDetails,
   type ShowMatchChoice,
 } from '@/contract'
+
+type SetItemRatingProps = { id: number } & UserRatingChange
 
 type SetItemFavouriteProps = {
   id: number
@@ -55,6 +58,14 @@ export const itemCalls = ({ ask }: Transport) => ({
       route: ROUTES.setItemFavourite,
       params: { id },
       body: { favourite } satisfies FavouriteChange,
+    }),
+
+  // Gives a title the account's mark from 0 to 100, or takes it back with null, and answers with its page.
+  setItemRating: ({ id, rating }: SetItemRatingProps): Promise<ItemDetails> =>
+    ask({
+      route: ROUTES.setItemRating,
+      params: { id },
+      body: { rating } satisfies UserRatingChange,
     }),
 
   // The first episode of a show not yet watched, in whichever library holds it, or null when every one is.

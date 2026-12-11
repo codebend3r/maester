@@ -27,9 +27,12 @@ import {
   heroFactsOf,
   heroPictureOf,
   playLabelOf,
+  type ItemRating,
 } from '@/layouts/itemKit'
 import { LINE_RATIO } from '@/layouts/textHeights'
+import { focusPicker } from '@/layouts/Picker.focus'
 import { RATING_PANEL_SIZES, RatingPanel } from '@/layouts/RatingPanel'
+import { ratingPickerOf } from '@/layouts/ratingPicker'
 import { OPACITIES } from '@/theme/appTheme'
 import { TV_GUTTER, TV_SIZES, tvSize } from '@/theme/tvSizes'
 import { translucent } from '@/theme/translucent'
@@ -181,10 +184,13 @@ const FACT_VALUE_VIEWS = {
   [FACT_COUNTS.several]: FactChips,
 } as const satisfies Record<FactCount, ComponentType<FactValuesProps>>
 
+const { Picker } = focusPicker
+
 type HeroProps = {
   hero: ItemHero
   // The actions, or null while what Play starts is still being read.
   actions: ItemAction[] | null
+  rating: ItemRating | null
   links: ItemAction[]
   file: ItemPage['file']
   onOpen: ItemLayoutProps['onOpen']
@@ -195,7 +201,7 @@ type HeroProps = {
  * summary, then the actions in a row, the first taking the remote's focus while the page opens,
  * and the links up on a row of their own below, so neither row runs off the screen.
  */
-const Hero = ({ hero, actions, links, file, onOpen }: HeroProps) => {
+const Hero = ({ hero, actions, links, rating, file, onOpen }: HeroProps) => {
   const styles = useStyles()
   const facts = heroFactsOf(hero)
   return (
@@ -231,6 +237,11 @@ const Hero = ({ hero, actions, links, file, onOpen }: HeroProps) => {
         )}
         {actions !== null && <ActionRow actions={actions} isFirstRow />}
         {actions !== null && links.length > 0 && <ActionRow actions={links} isFirstRow={false} />}
+        {actions !== null && rating !== null && (
+          <View style={styles.actions}>
+            <Picker {...ratingPickerOf(rating)} />
+          </View>
+        )}
         {hero.notes.map((note) => (
           <Text key={note} style={styles.note}>
             {note}
@@ -386,7 +397,7 @@ const Person = ({ person, onOpen }: PersonProps) => {
  * along for the episodes, a show's seasons or a person's runs of titles, the versions and the cast, each
  * of whom opens their page.
  */
-const ItemLayout = ({ page, actions, links, isPlayPending, onOpen }: ItemLayoutProps) => {
+const ItemLayout = ({ page, actions, links, rating, isPlayPending, onOpen }: ItemLayoutProps) => {
   const styles = useStyles()
   // The page's hold on its screen's focus; each part below reads the opening focus itself.
   useScreenFocusScope()
@@ -408,6 +419,7 @@ const ItemLayout = ({ page, actions, links, isPlayPending, onOpen }: ItemLayoutP
               hero={page.hero}
               links={links}
               onOpen={onOpen}
+              rating={rating}
             />
           </View>
         </FocusBand>

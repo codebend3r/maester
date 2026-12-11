@@ -25,7 +25,7 @@ import { useDownloadButton } from '@/downloads/useDownloadButton'
 import { DEVICE_PLATFORM } from '@/platform/devicePlatform'
 import { playablePage, seasonPage, showPage } from '@/queries/itemPage'
 import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
-import { useItemMarks, useVideoMarks } from '@/queries/useMarks'
+import { useItemMarks, useItemRating, useVideoMarks } from '@/queries/useMarks'
 import { usePictures } from '@/queries/usePictures'
 import { useDownloadLibrary } from '@/queries/useDownloadLibrary'
 import { useVideoLinks } from '@/queries/useVideoLinks'
@@ -76,6 +76,7 @@ const PlayableItem = ({
   const { queries } = session
   const isEpisode = kind === ITEM_TYPES.episode
   const marks = useVideoMarks({ session, media: primary })
+  const rating = useItemRating({ session, details })
   const libraries = useQuery(queries.librariesQuery)
   const tracks = useQuery(queries.tracksQuery(primary.id))
   // The ways up read an episode's show, which the page sits under too, and a movie's sagas.
@@ -125,6 +126,7 @@ const PlayableItem = ({
   return (
     <ItemLayout
       actions={actions}
+      rating={rating}
       links={links.map((link) => linkActionOf({ link, context }))}
       isPlayPending={false}
       onBack={context.onBack}
@@ -173,6 +175,7 @@ type ShowItemProps = {
 const ShowItem = ({ details, library: libraryId, session, context }: ShowItemProps) => {
   const next = useQuery(session.queries.nextEpisodeQuery(details.id))
   const marks = useItemMarks({ session, details })
+  const rating = useItemRating({ session, details })
   const seasons = seasonsOf(details)
   // Read for the first episode a fully watched show starts again from.
   const first = useQuery(session.queries.itemQuery(firstSeasonIn(seasons)?.id ?? null))
@@ -204,6 +207,7 @@ const ShowItem = ({ details, library: libraryId, session, context }: ShowItemPro
   return (
     <ItemLayout
       actions={actions}
+      rating={rating}
       links={[]}
       isPlayPending={next.isPending}
       onBack={context.onBack}
@@ -230,6 +234,7 @@ const SeasonItem = ({ details, library: libraryId, session, context }: SeasonIte
   // A season sits under its show's backdrop, and carries its show's content rating.
   const show = useQuery(session.queries.itemQuery(details.show?.id ?? null))
   const marks = useItemMarks({ session, details })
+  const rating = useItemRating({ session, details })
   const episodes = episodesOf(details)
   const next = nextEpisodeIn(episodes)
   const nextFile = next?.primary ?? null
@@ -263,6 +268,7 @@ const SeasonItem = ({ details, library: libraryId, session, context }: SeasonIte
   return (
     <ItemLayout
       actions={actions}
+      rating={rating}
       links={[]}
       isPlayPending={false}
       onBack={context.onBack}

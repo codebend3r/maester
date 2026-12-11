@@ -57,6 +57,7 @@ import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
 import { api } from '@/lib/api'
 import { itemQuery } from '@/lib/queries'
 import { useRouteId } from '@/lib/routeQuery'
+import { UserRatingButton } from '@/components/UserRating/UserRatingButton'
 import { useItemFavourite } from '@/lib/useItemFavourite'
 import { useSelectable } from '@/lib/useSelectable'
 import { useWatchedToggle } from '@/lib/useWatchedChange'
@@ -239,6 +240,7 @@ const SeasonView = ({ show, season }: SeasonViewProps) => {
               {SEASON_COPY.shuffleShow}
             </ShuffleButton>
           )}
+          <UserRatingButton item={season} />
           <DownloadButton target={{ kind: DOWNLOAD_TARGET_KINDS.item, itemId: season.id }} />
           <WatchedToggle {...toggle} phoneWords={WATCHED_TOGGLE_COPY.season} />
           <SelectButton />
