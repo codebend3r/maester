@@ -8,7 +8,11 @@ import {
   RAVEN_SERVER,
 } from '@raven/native/headless'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { fakeDeviceSignInServer, mediaItemFor } from '@raven/native/testing'
+import {
+  fakeDeviceSignInServer,
+  fakePasswordResetServer,
+  mediaItemFor,
+} from '@raven/native/testing'
 
 import { useAccountSession } from '@/account/session'
 import { TOUCH_SCAN_COPY } from '@/layouts/copy'
@@ -153,6 +157,57 @@ describe('SignIn', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
     expect(mockDismissTo).toHaveBeenCalledWith(APP_ROUTES.home)
+  })
+
+  describe('Forgot password?', () => {
+    const offline = globalThis.fetch
+    const server = fakePasswordResetServer()
+
+    beforeEach(() => {
+      server.reset()
+      globalThis.fetch = server.fetch
+    })
+
+    afterEach(() => {
+      globalThis.fetch = offline
+    })
+
+    const forgot = () => fireEvent.press(screen.getByRole('button', { name: 'Forgot password?' }))
+
+    it('emails the typed address a link to choose a new password, and says so', async () => {
+      await render(<SignIn />)
+      await fireEvent.changeText(screen.getByLabelText('Email'), ' viewer@example.com ')
+      await forgot()
+      expect(await screen.findByText(SIGN_IN_COPY.reset.sent)).toBeTruthy()
+      expect(server.asked()).toEqual(['viewer@example.com'])
+      expect(mockSignIn).not.toHaveBeenCalled()
+    })
+
+    it('asks for the email first and sends nothing without one', async () => {
+      await render(<SignIn />)
+      await forgot()
+      expect(await screen.findByText(SIGN_IN_COPY.reset.needsEmail)).toBeTruthy()
+      expect(server.asked()).toEqual([])
+    })
+
+    it('says when it was asked too soon', async () => {
+      server.answerWith(429)
+      await render(<SignIn />)
+      await fireEvent.changeText(screen.getByLabelText('Email'), SESSION.email)
+      await forgot()
+      expect(await screen.findByText(SIGN_IN_COPY.reset.rateLimited)).toBeTruthy()
+    })
+
+    it('says one thing at a time: a sign-in error takes the place of the reset notice', async () => {
+      mockSignIn.mockResolvedValue({ kind: AUTH_OUTCOMES.unreachable })
+      await render(<SignIn />)
+      await fireEvent.changeText(screen.getByLabelText('Email'), SESSION.email)
+      await forgot()
+      await screen.findByText(SIGN_IN_COPY.reset.sent)
+      await signInAsViewer()
+      expect(await screen.findByText(/Couldn't reach raven/)).toBeTruthy()
+      expect(screen.queryByText(SIGN_IN_COPY.reset.sent)).toBeNull()
+    })
   })
 
   describe('with a server that offers a code', () => {

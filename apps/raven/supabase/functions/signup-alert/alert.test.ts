@@ -91,7 +91,7 @@ Deno.test('welcomes an approved member with how Raven works and the way to sign 
     {
       to: 'friend@maester.test',
       subject: 'Welcome to Raven',
-      text: `Thanks for signing up, friend@maester.test. Your account is approved, so everything in the libraries is yours to watch and listen to. Here is how Raven works.\n\n${guide}\n\nSign in with the email and password you signed up with. Questions? Write to admin@maester.test.\n\nOpen Raven: https://raven.test/\n`,
+      text: `Thanks for signing up, friend@maester.test. Your account is approved, so everything in the libraries is yours to watch and listen to. Here is how Raven works.\n\n${guide}\n\nSign in with the email and password you signed up with. If you forget the password, choose Forgot password? where you sign in and we will email you a link to set a new one. Questions? Write to admin@maester.test.\n\nOpen Raven: https://raven.test/\n`,
     },
   ])
   const html = sent[0]?.html ?? ''

@@ -12,4 +12,5 @@ export {
 } from '@/test/fixtureFetch'
 export { fakeDeviceSignInServer } from '@/test/deviceSignInServer'
 export { mediaItemFor, summaryFor } from '@/test/mediaItem'
+export { fakePasswordResetServer } from '@/test/passwordResetServer'
 export { healthOf } from '@/test/serverHealth'

@@ -1,4 +1,5 @@
 import { AUTH_ERROR_CODES, type ApiClient, SIGN_IN_ERRORS } from '@raven/core'
+import { usePasswordReset } from '@raven/ui/headless'
 import { useState } from 'react'
 
 import type { AccountSessionStore } from '@/account/accountSession'
@@ -8,7 +9,7 @@ import {
   type SignInStep,
   finishSignIn,
 } from '@/account/signInSteps'
-import { AUTH_OUTCOMES, accountSessionOf } from '@/account/supabaseAuth'
+import { AUTH_OUTCOMES, accountSessionOf, requestPasswordReset } from '@/account/supabaseAuth'
 import { useDeviceLink } from '@/account/useDeviceLink'
 import { useSubmit } from '@/account/useSubmit'
 import type { ActiveServerStore } from '@/servers/activeServerStore'
@@ -39,7 +40,9 @@ type SubmitAccountProps = { password?: string }
  * The hook that runs sign-in's steps, as both apps do: the account's email and password, or on
  * a TV a code scanned and approved on a phone (`useDeviceLink`), and nothing more; no client ever
  * asks for a PIN. Each screen keeps its fields, its layout and its copy, and says the flow's
- * `error`, a `SignInError`, in its own words (`signInErrorTextOf`).
+ * `error`, a `SignInError`, in its own words (`signInErrorTextOf`). "Forgot password?" emails the
+ * typed address a link to choose a new one on the web (`requestReset`, said as `resetNotice`);
+ * the error and that notice are never both set, so a screen says whichever came last.
  * Made per app at module scope, since a store handed to a hook at render reads to the hooks
  * rule as a hook used as a value.
  */
@@ -54,6 +57,10 @@ export const signInFlowFor = ({
     const [email, setEmail] = useState(initial.email)
     const [password, setPassword] = useState(initial.password)
     const { isBusy, error, setError, run } = useSubmit()
+    const reset = usePasswordReset({
+      send: ({ email: address }) =>
+        requestPasswordReset({ origin: ravenServer.origin, email: address }),
+    })
 
     const finish = async (server: AppServer) => {
       const outcome = await finishSignIn({ servers, server, api: apiOf(server) })
@@ -80,6 +87,7 @@ export const signInFlowFor = ({
     // `password` is the one just typed, when the field's submit comes before its state.
     const submitAccount = ({ password: typed = password }: SubmitAccountProps = {}) => {
       const trimmed = email.trim()
+      reset.clear()
       if (trimmed === '' || typed === '') {
         setError({ kind: SIGN_IN_ERRORS.missing })
         return
@@ -114,6 +122,11 @@ export const signInFlowFor = ({
       },
     })
 
+    const requestReset = () => {
+      setError(null)
+      reset.request({ email })
+    }
+
     return {
       // A TV's code to scan, or null where there is none to show.
       link,
@@ -127,6 +140,10 @@ export const signInFlowFor = ({
       isBusy,
       error,
       submitAccount,
+      // What the last "Forgot password?" came to, or null when none was asked since the last submit.
+      resetNotice: reset.notice,
+      isResetting: reset.isBusy,
+      requestReset,
     }
   }
   return useSignInFlow

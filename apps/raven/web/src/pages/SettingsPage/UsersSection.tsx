@@ -5,23 +5,54 @@ import {
   ApiError,
   AUTH_REFUSALS,
   MEMBER_STATUSES,
+  RESET_NOTICES,
+  type ResetOutcome,
   signedUpLabel,
 } from '@raven/core'
 import { BUTTON_TONES, Button, type ButtonTone, classNames } from '@raven/ui'
 import { Bone, Loading } from '@/components/Skeleton/Skeleton'
 import { Tabs } from '@/components/Tabs/Tabs'
-import { useMembers } from '@/lib/useMembers'
+import { useMembers, usePasswordReset } from '@/lib/useMembers'
 import { useReturnFocus } from '@/lib/useReturnFocus'
 import { type MemberStatus, STATUS_NAMES } from '@/pages/SettingsPage/memberStatus'
 import { RemoveAccessDialog } from '@/pages/SettingsPage/RemoveAccessDialog'
 import { Titled } from '@/pages/SettingsPage/Titled'
-import { SETTINGS_COPY, USERS_ACTION_COPY, USERS_NOBODY_COPY } from '@/pages/SettingsPage/copy'
+import {
+  SETTINGS_COPY,
+  USERS_ACTION_COPY,
+  USERS_NOBODY_COPY,
+  USERS_RESET_COPY,
+} from '@/pages/SettingsPage/copy'
 import styles from '@/pages/SettingsPage/SettingsPage.module.scss'
 import usersStyles from '@/pages/SettingsPage/UsersSection.module.scss'
 
 const TABS: readonly MemberStatus[] = Object.values(MEMBER_STATUSES)
 
 const NOBODY = USERS_NOBODY_COPY satisfies Record<MemberStatus, string>
+
+type ResetLineProps = { text: string }
+
+const ResetSentLine = ({ text }: ResetLineProps) => <output className={styles.hint}>{text}</output>
+
+const ResetFailedLine = ({ text }: ResetLineProps) => (
+  <p className={styles.error} role="alert">
+    {text}
+  </p>
+)
+
+// How Accounts says what a password reset came to: word that it went, or an alert that it did not.
+const RESET_LINES = {
+  [RESET_NOTICES.sent]: ResetSentLine,
+  [RESET_NOTICES.rateLimited]: ResetFailedLine,
+  [RESET_NOTICES.unreachable]: ResetFailedLine,
+} as const satisfies Record<ResetOutcome, ComponentType<ResetLineProps>>
+
+type ResetLineOfProps = { email: string; outcome: ResetOutcome }
+
+const ResetLine = ({ email, outcome }: ResetLineOfProps) => {
+  const Line: ComponentType<ResetLineProps> = RESET_LINES[outcome]
+  return <Line text={USERS_RESET_COPY[outcome](email)} />
+}
 
 // The changes a row makes at once, by the status each leaves the account in.
 const CHANGE_KEYS = { approve: 'approve', restore: 'restore' } as const
@@ -53,20 +84,32 @@ const CHANGES = {
 
 /**
  * What each status's row offers: whether it names its status beside the buttons, the changes it
- * makes at once, and whether Remove access asks what to do.
+ * makes at once, whether it can be sent a password reset (every account that can still sign in;
+ * a removed one cannot use this Raven), and whether Remove access asks what to do.
  */
 const ROW_ACTIONS = {
-  [MEMBER_STATUSES.pending]: { isTagged: false, changes: [CHANGE_KEYS.approve], canRemove: true },
-  [MEMBER_STATUSES.approved]: { isTagged: false, changes: [], canRemove: true },
-  [MEMBER_STATUSES.revoked]: { isTagged: false, changes: [CHANGE_KEYS.approve], canRemove: false },
+  [MEMBER_STATUSES.pending]: {
+    isTagged: false,
+    changes: [CHANGE_KEYS.approve],
+    canReset: true,
+    canRemove: true,
+  },
+  [MEMBER_STATUSES.approved]: { isTagged: false, changes: [], canReset: true, canRemove: true },
+  [MEMBER_STATUSES.revoked]: {
+    isTagged: false,
+    changes: [CHANGE_KEYS.approve],
+    canReset: false,
+    canRemove: false,
+  },
   [MEMBER_STATUSES.suspended]: {
     isTagged: true,
     changes: [CHANGE_KEYS.restore],
+    canReset: true,
     canRemove: true,
   },
 } as const satisfies Record<
   MemberStatus,
-  { isTagged: boolean; changes: readonly ChangeKey[]; canRemove: boolean }
+  { isTagged: boolean; changes: readonly ChangeKey[]; canReset: boolean; canRemove: boolean }
 >
 
 type MemberActionsProps = {
@@ -74,14 +117,24 @@ type MemberActionsProps = {
   removeButton: RefObject<HTMLButtonElement | null>
   onChange: (status: MemberStatusChange['status']) => void
   onAsk: () => void
+  // Emails the account a link to choose a new password; one is sent at a time.
+  onReset: () => void
+  isResetting: boolean
 }
 
 const OwnerActions = () => <span className={usersStyles.aside}>{SETTINGS_COPY.users.owner}</span>
 
 type StatusActionsProps = MemberActionsProps
 
-const StatusActions = ({ member, removeButton, onChange, onAsk }: StatusActionsProps) => {
-  const { isTagged, changes, canRemove } = ROW_ACTIONS[member.status]
+const StatusActions = ({
+  member,
+  removeButton,
+  onChange,
+  onAsk,
+  onReset,
+  isResetting,
+}: StatusActionsProps) => {
+  const { isTagged, changes, canReset, canRemove } = ROW_ACTIONS[member.status]
   return (
     <>
       {isTagged && <span className={usersStyles.tag}>{STATUS_NAMES[member.status]}</span>}
@@ -95,6 +148,16 @@ const StatusActions = ({ member, removeButton, onChange, onAsk }: StatusActionsP
           {CHANGES[key].label}
         </Button>
       ))}
+      {canReset && (
+        <Button
+          tone={BUTTON_TONES.quiet}
+          aria-label={USERS_ACTION_COPY.resetFor(member.email)}
+          disabled={isResetting}
+          onClick={onReset}
+        >
+          {USERS_ACTION_COPY.reset}
+        </Button>
+      )}
       {canRemove && (
         <Button
           ref={removeButton}
@@ -117,19 +180,15 @@ const MEMBER_ACTIONS = {
   [ROW_STATES.actions]: StatusActions,
 } as const satisfies Record<RowState, ComponentType<MemberActionsProps>>
 
-type MemberRowProps = {
-  member: Account
-  isAsking: boolean
-  onChange: (status: MemberStatusChange['status']) => void
-  onAsk: () => void
-}
+type MemberRowProps = Omit<MemberActionsProps, 'removeButton'> & { isAsking: boolean }
 
 /**
  * One account, when it signed up and what can be done to it. Remove access
  * asks first, in a dialog; once it closes, focus goes back to Remove access.
- * The owner's row has no actions: the owner cannot lose access from here.
+ * The owner's row has no actions: the owner cannot lose access from here, and
+ * resets their own password from the sign-in page.
  */
-const MemberRow = ({ member, isAsking, onChange, onAsk }: MemberRowProps) => {
+const MemberRow = ({ member, isAsking, ...actions }: MemberRowProps) => {
   const removeButton = useRef<HTMLButtonElement>(null)
   useReturnFocus({ isOpen: isAsking, target: removeButton })
   const Actions = MEMBER_ACTIONS[member.isOwner ? ROW_STATES.owner : ROW_STATES.actions]
@@ -144,7 +203,7 @@ const MemberRow = ({ member, isAsking, onChange, onAsk }: MemberRowProps) => {
         </time>
       )}
       <div className={usersStyles.actions}>
-        <Actions member={member} removeButton={removeButton} onChange={onChange} onAsk={onAsk} />
+        <Actions member={member} removeButton={removeButton} {...actions} />
       </div>
     </li>
   )
@@ -154,13 +213,15 @@ type UsersSectionProps = { userId: string }
 
 /**
  * Who may use this raven, for its owner `userId`: the accounts in a tab for
- * each access status, each row with what can be done to it. The server's say-so wins
- * over the account's own flag: a refusal as not the owner takes the section
- * away.
+ * each access status, each row with what can be done to it. Send password reset
+ * emails an account the link Forgot password sends, and the section says what
+ * it came to. The server's say-so wins over the account's own flag: a refusal
+ * as not the owner takes the section away.
  */
 export const UsersSection = ({ userId }: UsersSectionProps) => {
   const headingId = useId()
   const { members, setStatus } = useMembers({ userId })
+  const reset = usePasswordReset()
   const [tab, setTab] = useState<MemberStatus>(MEMBER_STATUSES.pending)
   const [asking, setAsking] = useState<string | null>(null)
 
@@ -218,6 +279,8 @@ export const UsersSection = ({ userId }: UsersSectionProps) => {
             chosen={tab}
             onChoose={setTab}
           >
+            {/* Under the tabs, so they stay where they were pressed when it shows. */}
+            {reset.last !== null && <ResetLine {...reset.last} />}
             {shown.length === 0 && <p className={styles.hint}>{NOBODY[tab]}</p>}
             {shown.length > 0 && (
               <ul className={usersStyles.members}>
@@ -228,6 +291,8 @@ export const UsersSection = ({ userId }: UsersSectionProps) => {
                     isAsking={asking === member.id}
                     onChange={(status) => change({ member, status })}
                     onAsk={() => setAsking(member.id)}
+                    onReset={() => reset.send(member.email)}
+                    isResetting={reset.isSending}
                   />
                 ))}
               </ul>

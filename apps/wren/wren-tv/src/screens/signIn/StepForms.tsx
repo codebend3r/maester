@@ -1,5 +1,5 @@
 import { SIGN_IN_STEPS, type SignInStep, autofillFor, keyboardFor } from '@raven/native/headless'
-import { SIGN_IN_COPY, signInErrorsOf, WREN_ICONS } from '@raven/wren'
+import { SIGN_IN_COPY, resetNoticeOf, signInErrorsOf, WREN_ICONS } from '@raven/wren'
 import type { ComponentType } from 'react'
 import { Text, View } from 'react-native'
 import type { SignInFlow } from '@raven/wren-native'
@@ -27,20 +27,27 @@ const useStyles = themedStyles(({ colors }) => ({
 // What each step's form is handed: the flow that runs it, and where a finished one goes.
 type StepFormProps = { flow: SignInFlow; onDone: () => void }
 
-type AlertBannerProps = { text: string }
+// How a banner reads: something gone wrong, or word that the reset email is on its way.
+const BANNER_KINDS = {
+  alert: { icon: WREN_ICONS.alert, role: 'alert' },
+  word: { icon: WREN_ICONS.mail, role: 'text' },
+} as const
 
-// Why the last submit failed, over the button, read out as it changes.
-function AlertBanner({ text }: AlertBannerProps) {
+type BannerProps = { text: string; isAlert: boolean }
+
+// Why the last submit failed, or what Forgot password? came to, over the button, read out as it changes.
+function Banner({ text, isAlert }: BannerProps) {
   const styles = useStyles()
   const { colors } = useWrenTheme()
+  const { icon, role } = isAlert ? BANNER_KINDS.alert : BANNER_KINDS.word
   return (
     <View
       accessibilityLiveRegion="polite"
-      accessibilityRole="alert"
+      accessibilityRole={role}
       accessible
       style={styles.banner}
     >
-      <WrenIcon color={colors.accentText} name={WREN_ICONS.alert} size={SIZE.iconSmall} />
+      <WrenIcon color={colors.accentText} name={icon} size={SIZE.iconSmall} />
       <Text style={styles.bannerText}>{text}</Text>
     </View>
   )
@@ -54,11 +61,13 @@ const PASSWORD_AUTOFILL = autofillFor({ isSecret: true, isEmail: false })
 /**
  * The raven account's email and password on the TV's keyboard, what went wrong with them, and
  * Sign in. A TV's keyboard has no Show password: the system hides what is typed as it is typed.
+ * Forgot password? emails the typed address a link to choose a new one on a phone or a computer.
  */
 function AccountForm({ flow }: StepFormProps) {
   const styles = useStyles()
   const { email, setEmail, password, setPassword, isBusy, error, submitAccount } = flow
   const errors = signInErrorsOf({ error, email, password })
+  const reset = resetNoticeOf({ notice: flow.resetNotice, email })
   const submit = () => submitAccount()
   // The email's Next with no password yet only closes the keyboard: there is nothing to refuse.
   const submitIfWhole = () => {
@@ -73,7 +82,7 @@ function AccountForm({ flow }: StepFormProps) {
     <View style={styles.form}>
       <TextField
         {...EMAIL_AUTOFILL}
-        error={errors.email}
+        error={errors.email ?? reset.email}
         hasPreferredFocus
         keyboardType={EMAIL_KEYBOARD}
         label={SIGN_IN_COPY.email}
@@ -95,13 +104,20 @@ function AccountForm({ flow }: StepFormProps) {
         secureTextEntry
         value={password}
       />
-      {errors.banner !== null && <AlertBanner text={errors.banner} />}
+      {errors.banner !== null && <Banner isAlert text={errors.banner} />}
+      {reset.banner !== null && <Banner {...reset.banner} />}
       <FocusButton
         isDisabled={isBusy}
         label={SIGN_IN_COPY.signIn}
         onPress={submit}
         text={SIGN_IN_COPY.signIn}
         tone={BUTTON_TONES.primary}
+      />
+      <FocusButton
+        isDisabled={flow.isResetting}
+        label={SIGN_IN_COPY.forgot}
+        onPress={flow.requestReset}
+        text={SIGN_IN_COPY.forgot}
       />
     </View>
   )

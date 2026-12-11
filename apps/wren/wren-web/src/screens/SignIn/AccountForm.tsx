@@ -1,19 +1,27 @@
-import { SIGN_IN_COPY, signInErrorsOf, WREN_ICONS } from '@raven/wren'
+import { SIGN_IN_COPY, resetNoticeOf, signInErrorsOf, WREN_ICONS } from '@raven/wren'
 import { type FormEvent, useState } from 'react'
 import type { SignInFlow } from '@/screens/SignIn/useSignInFlow'
 import { COLORS, SIZES } from '@/theme/tokens'
 import { BUTTON_SIZES, Button } from '@/ui/Button/Button'
 import { TextField } from '@/ui/TextField/TextField'
+import { TextLink } from '@/ui/TextLink/TextLink'
 import { WrenIcon } from '@/ui/WrenIcon/WrenIcon'
 import styles from '@/screens/SignIn/AccountForm.module.scss'
 
-type AlertBannerProps = { text: string }
+// How a banner reads: something gone wrong, or word that the reset email is on its way.
+const BANNER_KINDS = {
+  alert: { icon: WREN_ICONS.alert, role: 'alert' },
+  word: { icon: WREN_ICONS.mail, role: 'status' },
+} as const
 
-// Why the last submit failed, over the button, read out as it changes.
-function AlertBanner({ text }: AlertBannerProps) {
+type BannerProps = { text: string; isAlert: boolean }
+
+// Why the last submit failed, or what Forgot password? came to, over the button, read out as it changes.
+function Banner({ text, isAlert }: BannerProps) {
+  const { icon, role } = isAlert ? BANNER_KINDS.alert : BANNER_KINDS.word
   return (
-    <p className={styles.banner} role="alert">
-      <WrenIcon color={COLORS.accentText} name={WREN_ICONS.alert} size={SIZES.smallIcon} />
+    <p className={styles.banner} role={role}>
+      <WrenIcon color={COLORS.accentText} name={icon} size={SIZES.smallIcon} />
       <span>{text}</span>
     </p>
   )
@@ -27,17 +35,20 @@ const PASSWORD_TOGGLES = {
 
 type AccountFormProps = { flow: SignInFlow }
 
-// The raven account's email and password, what went wrong with them, and Sign in.
+/**
+ * The Raven account's email and password, what went wrong with them, and Sign in. Forgot
+ * password? emails the typed address a link to choose a new one on Raven's web app.
+ */
 export function AccountForm({ flow }: AccountFormProps) {
   const { email, setEmail, password, setPassword, isBusy, error, submitAccount } = flow
   const [isPasswordShown, setIsPasswordShown] = useState(false)
   const errors = signInErrorsOf({ error, email, password })
+  const reset = resetNoticeOf({ notice: flow.resetNotice, email })
   const { type, ...toggle } = isPasswordShown ? PASSWORD_TOGGLES.hide : PASSWORD_TOGGLES.show
   const submit = (event: FormEvent) => {
     event.preventDefault()
     submitAccount()
   }
-  // TODO(redesign): "Forgot password?" goes under Sign in once raven has a way to reset one from Wren.
   return (
     <form className={styles.form} noValidate onSubmit={submit}>
       <TextField
@@ -45,7 +56,7 @@ export function AccountForm({ flow }: AccountFormProps) {
         autoComplete="email"
         autoCorrect="off"
         enterKeyHint="go"
-        error={errors.email}
+        error={errors.email ?? reset.email}
         icon={WREN_ICONS.mail}
         inputMode="email"
         label={SIGN_IN_COPY.email}
@@ -70,8 +81,12 @@ export function AccountForm({ flow }: AccountFormProps) {
         type={type}
         value={password}
       />
-      {errors.banner !== null && <AlertBanner text={errors.banner} />}
+      {errors.banner !== null && <Banner isAlert text={errors.banner} />}
+      {reset.banner !== null && <Banner {...reset.banner} />}
       <Button isLoading={isBusy} isSubmit label={SIGN_IN_COPY.signIn} size={BUTTON_SIZES.large} />
+      <div className={styles.forgot}>
+        <TextLink label={SIGN_IN_COPY.forgot} onPress={flow.requestReset} />
+      </div>
     </form>
   )
 }

@@ -5,7 +5,7 @@ import {
   DEVICE_SCAN_COPY,
   RAVEN_SERVER,
 } from '@raven/native/headless'
-import { fakeDeviceSignInServer } from '@raven/native/testing'
+import { fakeDeviceSignInServer, fakePasswordResetServer } from '@raven/native/testing'
 import { SIGN_IN_COPY, STATUS_COPY } from '@raven/wren'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useWrenAccount, useActiveServer } from '@raven/wren-native'
@@ -109,6 +109,50 @@ describe('SignIn', () => {
     })
     expect(mockSignIn).not.toHaveBeenCalled()
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  describe('Forgot password?', () => {
+    const offline = globalThis.fetch
+    const server = fakePasswordResetServer()
+
+    beforeEach(() => {
+      server.reset()
+      globalThis.fetch = server.fetch
+    })
+
+    afterEach(() => {
+      globalThis.fetch = offline
+    })
+
+    const forgot = () => fireEvent.press(screen.getByRole('button', { name: SIGN_IN_COPY.forgot }))
+
+    it('emails the typed address a link to choose a new password, and says so', async () => {
+      await render(<SignIn />)
+      await fireEvent.changeText(
+        screen.getByLabelText(SIGN_IN_COPY.email),
+        ' listener@example.com ',
+      )
+      await forgot()
+      expect(await screen.findByText(SIGN_IN_COPY.resetSent)).toBeTruthy()
+      expect(server.asked()).toEqual(['listener@example.com'])
+      expect(mockSignIn).not.toHaveBeenCalled()
+    })
+
+    it('marks the email field and sends nothing when no address was typed', async () => {
+      await render(<SignIn />)
+      await forgot()
+      expect(await screen.findByText(SIGN_IN_COPY.enterEmail)).toBeTruthy()
+      expect(screen.queryByText(SIGN_IN_COPY.enterPassword)).toBeNull()
+      expect(server.asked()).toEqual([])
+    })
+
+    it('says when it was asked too soon', async () => {
+      server.answerWith(429)
+      await render(<SignIn />)
+      await fireEvent.changeText(screen.getByLabelText(SIGN_IN_COPY.email), 'listener@example.com')
+      await forgot()
+      expect(await screen.findByText(SIGN_IN_COPY.resetRateLimited)).toBeTruthy()
+    })
   })
 
   describe('with a server that offers a code', () => {

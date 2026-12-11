@@ -1,5 +1,14 @@
 import type { AuthError } from '@supabase/supabase-js'
-import { AUTH_CONFIG_STATES, AUTH_ERROR_CODES, SIGN_IN_ERRORS, type SignInError } from '@raven/core'
+import {
+  AUTH_CONFIG_STATES,
+  AUTH_ERROR_CODES,
+  AUTH_ROUTES,
+  RESET_NOTICES,
+  type ResetOutcome,
+  SIGN_IN_ERRORS,
+  type SignInError,
+  resetOutcomeOf,
+} from '@raven/core'
 import { queries } from '@/lib/queries'
 import { queryClient } from '@/lib/queryClient'
 import { useAuthSession } from '@/stores/authSession'
@@ -22,14 +31,15 @@ const failureOf = async (error: AuthError): Promise<SignInError> => {
 }
 
 /**
- * The auth client, asked for through the server's config: read again when the last read failed,
- * so a sign-in pressed once raven is back in reach goes through. Null when raven or its accounts
- * cannot be reached.
+ * The auth client and Raven's web address, asked for through the server's config: read again
+ * when the last read failed, so a sign-in pressed once Raven is back in reach goes through. Null
+ * when Raven or its accounts cannot be reached.
  */
-const authClient = async () => {
+const authAccess = async () => {
   const config = await queryClient.fetchQuery(queries.authConfigQuery).catch(() => null)
   if (config === null || config.state !== AUTH_CONFIG_STATES.ready) return null
-  return useAuthSession.getState().start({ config })
+  const client = await useAuthSession.getState().start({ config })
+  return client === null ? null : { client, webUrl: config.webUrl }
 }
 
 type SignInProps = { email: string; password: string }
@@ -37,13 +47,35 @@ type SignInProps = { email: string; password: string }
 // Signs the raven account in with its email and password; null once in, else why it failed.
 export const signIn = async ({ email, password }: SignInProps): Promise<SignInError | null> => {
   try {
-    const client = await authClient()
-    if (client === null) return UNREACHABLE
-    const { data, error } = await client.signInWithPassword({ email, password })
+    const access = await authAccess()
+    if (access === null) return UNREACHABLE
+    const { data, error } = await access.client.signInWithPassword({ email, password })
     if (error !== null) return await failureOf(error)
     useAuthSession.getState().take(data.session)
     return null
   } catch {
     return UNREACHABLE
+  }
+}
+
+type RequestPasswordResetProps = { email: string }
+
+/**
+ * Asks Supabase Auth to email `email` a link to choose a new password. The link opens Raven's
+ * web app, which has the page that sets it; Wren has none. It never rejects: nothing answering is
+ * `unreachable`.
+ */
+export const requestPasswordReset = async ({
+  email,
+}: RequestPasswordResetProps): Promise<ResetOutcome> => {
+  try {
+    const access = await authAccess()
+    if (access === null) return RESET_NOTICES.unreachable
+    const { error } = await access.client.resetPasswordForEmail(email, {
+      redirectTo: `${access.webUrl}${AUTH_ROUTES.confirm}`,
+    })
+    return error === null ? RESET_NOTICES.sent : resetOutcomeOf({ status: error.status ?? null })
+  } catch {
+    return RESET_NOTICES.unreachable
   }
 }

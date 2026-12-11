@@ -214,6 +214,7 @@ export {
   SONGS_IN_ALL,
   type SearchFilter,
 } from '@/search/searchFilters'
+export { resetNoticeOf } from '@/signIn/resetNotice'
 export { signInErrorsOf } from '@/signIn/signInErrors'
 export { TOAST_MS } from '@/toast'
 export {

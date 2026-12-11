@@ -4,7 +4,12 @@
  */
 export { accountIdOf, forgetOnAccountChange } from '@/account/accountChange'
 export { SIGN_IN_STEPS, type SignInStep } from '@/account/signInSteps'
-export { AUTH_OUTCOMES, type AccountSession, type AuthOutcome } from '@/account/supabaseAuth'
+export {
+  AUTH_OUTCOMES,
+  type AccountSession,
+  type AuthOutcome,
+  requestPasswordReset,
+} from '@/account/supabaseAuth'
 export {
   DEVICE_LINK_STATES,
   DEVICE_SCAN_COPY,
@@ -15,6 +20,10 @@ export { CAMERA_SCAN_STATES, type CameraScanState, cameraScanStateOf } from '@/a
 export { DEVICE_APPROVAL_VIEWS, type DeviceApprovalView } from '@/account/deviceApproval'
 export { signInFlowFor } from '@/account/signInFlow'
 export {
+  RESET_NOTICES,
+  type ResetNotice,
+  type ResetNoticeCopy,
+  type ResetOutcome,
   SIGN_IN_ERRORS,
   type SignInError,
   type SignInErrorCopy,

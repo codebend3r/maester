@@ -74,6 +74,14 @@ export const ADMIN_COPY = {
   restoreFor: (email: string) => `Restore access for ${email}`,
   remove: 'Remove access',
   removeFor: (email: string) => `Remove access for ${email}`,
+  reset: 'Send password reset',
+  resetFor: (email: string) => `Send a password reset email to ${email}`,
+  resetSent: (email: string) =>
+    `A link to choose a new password is on its way to ${email}. It opens Raven in a browser.`,
+  resetRateLimited: (email: string) =>
+    `${email} was sent an email a moment ago. Wait a minute before sending another.`,
+  resetUnreachable: (email: string) =>
+    `Could not send ${email} a password reset. Check your connection and try again.`,
   tabLabel: ({ status, count }: TabLabelProps) => `${status} (${count})`,
 } as const
 
