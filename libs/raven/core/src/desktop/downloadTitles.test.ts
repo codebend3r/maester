@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test'
-import { DEFAULT_SAGA_BACKDROP, ITEM_TYPES, RATING_KINDS, RATING_SOURCES } from '@/contract'
+import {
+  DEFAULT_SAGA_BACKDROP,
+  ITEM_TYPES,
+  RATING_KINDS,
+  RATING_SOURCES,
+  THUMBNAIL_STATES,
+} from '@/contract'
 import {
   artworkOfMedia,
   coverOf,
@@ -13,6 +19,7 @@ import {
   oncePerFile,
   posterOf,
   seasonIdsOf,
+  thumbnailOf,
   titleItemIdOf,
 } from '@/desktop/downloadTitles'
 import { DOWNLOAD_ARTWORK_KINDS, DOWNLOAD_KINDS } from '@/desktop/downloads'
@@ -74,15 +81,46 @@ describe('coverOf', () => {
   })
 })
 
+describe('thumbnailOf', () => {
+  it('is the frame thumbnail once the server has it ready, and none before', () => {
+    expect(thumbnailOf(mediaItem({ id: 8, thumbnailVersion: 4 }))).toEqual({
+      kind: DOWNLOAD_ARTWORK_KINDS.thumbnail,
+      mediaId: 8,
+      version: 4,
+    })
+    expect(thumbnailOf(mediaItem({ thumbnail: THUMBNAIL_STATES.pending }))).toEqual({
+      kind: DOWNLOAD_ARTWORK_KINDS.none,
+    })
+    expect(thumbnailOf(mediaItem({ thumbnail: THUMBNAIL_STATES.failed }))).toEqual({
+      kind: DOWNLOAD_ARTWORK_KINDS.none,
+    })
+  })
+})
+
 describe('artworkOfMedia', () => {
-  it('is the matched item poster, and none for a file with no item', () => {
+  it('is the matched item poster', () => {
     const item = itemSummary({ id: 3, posterVersion: 'v1' })
     expect(artworkOfMedia(mediaItem({ item }))).toEqual({
       kind: DOWNLOAD_ARTWORK_KINDS.poster,
       itemId: 3,
       version: 'v1',
     })
-    expect(artworkOfMedia(mediaItem({ item: null }))).toEqual({ kind: DOWNLOAD_ARTWORK_KINDS.none })
+  })
+
+  it('is the frame thumbnail for a file with no item, or an item with no poster', () => {
+    const thumbnail = { kind: DOWNLOAD_ARTWORK_KINDS.thumbnail, mediaId: 9, version: 2 }
+    expect(artworkOfMedia(mediaItem({ id: 9, thumbnailVersion: 2, item: null }))).toEqual(thumbnail)
+    expect(
+      artworkOfMedia(
+        mediaItem({ id: 9, thumbnailVersion: 2, item: itemSummary({ posterVersion: null }) }),
+      ),
+    ).toEqual(thumbnail)
+  })
+
+  it('is none for a file with no item and no thumbnail ready', () => {
+    expect(artworkOfMedia(mediaItem({ item: null, thumbnail: THUMBNAIL_STATES.pending }))).toEqual({
+      kind: DOWNLOAD_ARTWORK_KINDS.none,
+    })
   })
 })
 

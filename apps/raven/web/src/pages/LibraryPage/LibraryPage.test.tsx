@@ -720,11 +720,12 @@ describe('LibraryPage', () => {
     spies.lockState.mockImplementation(async () => ({ available: true, unlocked: false }))
     serve({ settings: { locked: true } })
     const locked = await screen.findByRole('region', { name: 'Locked' })
-    expect(locked).toHaveTextContent('Movies is locked.')
+    expect(locked).toHaveTextContent('This library is locked')
+    expect(screen.queryByText('Movies')).toBeNull()
     expect(screen.queryByRole('search')).toBeNull()
     expect(state.listed).toEqual([])
     expect(listings.mediaIndex).not.toHaveBeenCalled()
-    expect(within(locked).getByRole('button', { name: 'Unlock' })).toBeEnabled()
+    expect(within(locked).getByRole('button', { name: 'Unlock with PIN' })).toBeEnabled()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -743,8 +744,8 @@ describe('LibraryPage', () => {
       return { available: true, unlocked: true }
     })
     serve({ settings: { locked: true } })
-    await userEvent.click(await screen.findByRole('button', { name: 'Unlock' }))
-    const pad = within(screen.getByRole('dialog', { name: 'Unlock libraries' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Unlock with PIN' }))
+    const pad = within(screen.getByRole('dialog', { name: 'Unlock library' }))
     expect(pad.getByRole('button', { name: 'Unlock' })).toBeDisabled()
     await userEvent.click(pad.getByRole('button', { name: '1' }))
     await userEvent.click(pad.getByRole('button', { name: '2' }))
@@ -762,8 +763,8 @@ describe('LibraryPage', () => {
     spies.lockState.mockImplementation(async () => ({ available: true, unlocked: false }))
     spies.unlock.mockImplementation(async () => ({ available: true, unlocked: true }))
     serve({ settings: { locked: true } })
-    await userEvent.click(await screen.findByRole('button', { name: 'Unlock' }))
-    const pad = within(screen.getByRole('dialog', { name: 'Unlock libraries' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Unlock with PIN' }))
+    const pad = within(screen.getByRole('dialog', { name: 'Unlock library' }))
     await userEvent.click(pad.getByRole('button', { name: '4' }))
     await userEvent.keyboard('321{Backspace}5{Enter}')
     expect(spies.unlock).toHaveBeenCalledWith('4325')
@@ -775,8 +776,8 @@ describe('LibraryPage', () => {
       throw new Error('Wrong PIN.')
     })
     serve({ settings: { locked: true } })
-    await userEvent.click(await screen.findByRole('button', { name: 'Unlock' }))
-    const pad = within(screen.getByRole('dialog', { name: 'Unlock libraries' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Unlock with PIN' }))
+    const pad = within(screen.getByRole('dialog', { name: 'Unlock library' }))
     await userEvent.click(pad.getByRole('button', { name: '7' }))
     await userEvent.click(pad.getByRole('button', { name: 'Unlock' }))
     expect(await pad.findByRole('alert')).toHaveTextContent('Wrong PIN.')
@@ -787,7 +788,7 @@ describe('LibraryPage', () => {
   it('closes the pad on Cancel, leaving the library shut', async () => {
     spies.lockState.mockImplementation(async () => ({ available: true, unlocked: false }))
     serve({ settings: { locked: true } })
-    await userEvent.click(await screen.findByRole('button', { name: 'Unlock' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Unlock with PIN' }))
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(spies.unlock).not.toHaveBeenCalled()
@@ -804,15 +805,59 @@ describe('LibraryPage', () => {
     await screen.findByRole('link', { name: /Wide/ })
     await userEvent.click(screen.getByRole('button', { name: 'Lock' }))
     const locked = await screen.findByRole('region', { name: 'Locked' })
-    expect(within(locked).getByRole('button', { name: 'Unlock' })).toBeInTheDocument()
+    expect(within(locked).getByRole('button', { name: 'Unlock with PIN' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('holds Edit back while the library is locked, as its folders are, with no dialog', async () => {
+  it('shows nothing of a locked library but the lock: no name, counts, tabs or tools', async () => {
     spies.lockState.mockImplementation(async () => ({ available: true, unlocked: false }))
     serve({ settings: { locked: true } })
     await screen.findByRole('region', { name: 'Locked' })
-    expect(screen.getByRole('button', { name: 'Edit Movies' })).toBeDisabled()
+    expect(screen.queryByRole('heading', { name: /Movies/ })).toBeNull()
+    expect(screen.queryByText(/videos/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Edit/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Quick scan/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Update ratings/ })).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('says how many tries are left after a wrong PIN', async () => {
+    const lock = { triesLeft: 5 }
+    spies.lockState.mockImplementation(async () => ({
+      available: true,
+      unlocked: false,
+      triesAllowed: 5,
+      triesLeft: lock.triesLeft,
+      pausedUntil: null,
+    }))
+    spies.unlock.mockImplementation(async () => {
+      lock.triesLeft -= 1
+      throw new Error('That PIN is not right.')
+    })
+    serve({ settings: { locked: true } })
+    await userEvent.click(await screen.findByRole('button', { name: 'Unlock with PIN' }))
+    const pad = within(screen.getByRole('dialog', { name: 'Unlock library' }))
+    await userEvent.click(pad.getByRole('button', { name: '7' }))
+    await userEvent.click(pad.getByRole('button', { name: 'Unlock' }))
+    expect(await pad.findByText('Wrong PIN. 4 tries left.')).toBeInTheDocument()
+    expect(pad.getByText('1 of 5 tries used')).toBeInTheDocument()
+  })
+
+  it('gives the pad way to the pause once every try is used', async () => {
+    const until = Date.now() + 4 * 60 * 60_000
+    spies.lockState.mockImplementation(async () => ({
+      available: true,
+      unlocked: false,
+      triesAllowed: 5,
+      triesLeft: 0,
+      pausedUntil: until,
+    }))
+    serve({ settings: { locked: true } })
+    await userEvent.click(await screen.findByRole('button', { name: 'Unlock with PIN' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Too many wrong PINs' }))
+    expect(dialog.getByText(/Unlocking is paused for 4 hours/)).toBeInTheDocument()
+    expect(dialog.queryByRole('button', { name: '1' })).toBeNull()
+    await userEvent.click(dialog.getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

@@ -168,10 +168,10 @@ describe('the library PIN bound to the account', () => {
       unlocked: false,
     })
     const owner = await asOwner()
-    expect(await stateFor({ headers: owner })).toEqual({ available: true, unlocked: false })
+    expect(await stateFor({ headers: owner })).toMatchObject({ available: true, unlocked: false })
     const cookie = await ownerUnlockCookie()
     const unlocked = { ...owner, [AUTH_HEADERS.cookie]: cookie }
-    expect(await stateFor({ headers: unlocked })).toEqual({ available: true, unlocked: true })
+    expect(await stateFor({ headers: unlocked })).toMatchObject({ available: true, unlocked: true })
     const asMemberWithCookie = { ...(await asMember()), [AUTH_HEADERS.cookie]: cookie }
     expect(await stateFor({ headers: asMemberWithCookie })).toEqual({
       available: false,

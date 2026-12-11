@@ -31,6 +31,8 @@ type BytesProps = {
 
 type PictureProps = { itemId: number; kind: ItemImageKind; version: string }
 
+type ThumbnailProps = { mediaId: number; version: number }
+
 type CuesProps = { mediaId: number; trackId: string; window: number; signal: AbortSignal }
 
 // Everything the downloads ask the server, so a test hands the engine one that answers from a table.
@@ -39,6 +41,11 @@ export type DownloadServer = {
   bytes: (input: BytesProps) => Promise<BytesAnswer>
   // A title's picture at its capability address; null when the server has none to give.
   picture: (input: PictureProps) => Promise<Blob | null>
+  /**
+   * A video's frame thumbnail, which is no capability address: the page's own session opens it,
+   * and its PIN unlock for a locked library. Null when the server gives none.
+   */
+  thumbnail: (input: ThumbnailProps) => Promise<Blob | null>
   cues: (input: CuesProps) => Promise<SubtitleCue[]>
 }
 
@@ -121,6 +128,10 @@ export const mediaServerFor = ({ api, fetch, origin, clock }: MediaServerProps):
       const url = api.itemImageUrl({ id: itemId, kind, version })
       if (url === null) return null
       const response = await fetch(url)
+      return response.ok ? response.blob() : null
+    },
+    thumbnail: async ({ mediaId, version }) => {
+      const response = await fetch(api.thumbnailAt({ id: mediaId, version }))
       return response.ok ? response.blob() : null
     },
     cues: async ({ mediaId, trackId, window, signal }) =>

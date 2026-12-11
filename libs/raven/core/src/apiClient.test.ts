@@ -284,6 +284,13 @@ describe('createApiClient', () => {
     expect(client.thumbnailUrl(mediaItem({ thumbnail: 'pending' }))).toBeNull()
   })
 
+  it('addresses a thumbnail by its id and version alone', () => {
+    const { client } = clientReturning(respond({}))
+    expect(client.thumbnailAt({ id: 6, version: 3 })).toBe(
+      'http://nas:8484/api/media/6/thumbnail?v=3',
+    )
+  })
+
   it('points a player at the original file', () => {
     const { client } = clientReturning(respond({}))
     expect(client.fileUrl({ id: 5 })).toBe('http://nas:8484/api/media/5/file')

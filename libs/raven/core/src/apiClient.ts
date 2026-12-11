@@ -21,6 +21,7 @@ import { settingsCalls } from '@/apiClient/settings'
 import { type BaseUrl, createTransport, type FetchLike } from '@/apiClient/transport'
 import { isServerEvent, type ServerEvent } from '@/contract'
 
+export { thumbnailPath } from '@/apiClient/pictures'
 export {
   ApiError,
   type BaseUrl,

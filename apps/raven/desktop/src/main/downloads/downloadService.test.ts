@@ -237,6 +237,7 @@ const setup = ({
   // Server calls wait on this before they are answered, so a test can leave the server silent.
   const silence: { until: Promise<void> } = { until: Promise.resolve() }
   const calls: typeof answering = {
+    credentials: answering.credentials,
     call: async (input) => {
       await silence.until
       const token = signedIn.accountId === null ? null : tokenFor({ accountId: signedIn.accountId })

@@ -5,6 +5,7 @@ import {
   DESKTOP_REQUESTS,
   DOWNLOAD_KINDS,
   DOWNLOAD_STATUS_KINDS,
+  MEDIA_SORTS,
   pictureUrlFor,
   QUEUE_SOURCE_KINDS,
 } from '@raven/core'
@@ -15,6 +16,7 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { DownloadsPage } from '@/desktop/DownloadsPage/DownloadsPage'
 import { Where, where } from '@/test/authPage'
+import { fakeAccount } from '@/test/authClient'
 import {
   asDesktop,
   DL_1,
@@ -29,6 +31,7 @@ import {
 } from '@/test/desktop'
 import { api } from '@/lib/api'
 import { DOWNLOADS_SHOWS, useDownloadsShow } from '@/stores/downloadsShow'
+import { useDownloadsSort } from '@/stores/downloadsSort'
 import { useDownloadSpeeds } from '@/stores/downloadSpeeds'
 import { track } from '@/test/music'
 import { renderWithProviders } from '@/test/render'
@@ -52,6 +55,7 @@ const DUNE = viewOf({
 beforeEach(() => {
   useDownloadSpeeds.setState({ samples: {} })
   useDownloadsShow.setState({ show: DOWNLOADS_SHOWS.everything })
+  useDownloadsSort.setState({ manage: MEDIA_SORTS.title, watch: MEDIA_SORTS.title })
 })
 
 const OK_COMPUTER = {
@@ -79,9 +83,16 @@ const albumRows = ALBUM_TRACKS.map((each, order) =>
   }),
 )
 
-const renderPage = (client: FakeClient) => {
+type RenderPageAsProps = {
+  client: FakeClient
+  // The account signed in on a server with accounts on; none renders with accounts off.
+  account: Parameters<typeof renderWithProviders>[0]['account']
+}
+
+const renderPageAs = ({ client, account }: RenderPageAsProps) => {
   asDesktop(client)
   renderWithProviders({
+    account,
     route: DESKTOP_PATHS.downloads,
     ui: (
       <>
@@ -94,6 +105,8 @@ const renderPage = (client: FakeClient) => {
     ),
   })
 }
+
+const renderPage = (client: FakeClient) => renderPageAs({ client, account: null })
 
 const rowOf = (label: string) => {
   const name = screen.getByText(label)
@@ -741,5 +754,114 @@ describe('DownloadsPage saved pictures', () => {
     const heading = await screen.findByRole('heading', { name: 'Severance' })
     expect(heading).toHaveTextContent('Severance')
     expect(screen.queryByRole('img', { name: 'Severance' })).toBeNull()
+  })
+})
+
+describe('DownloadsPage manage sort', () => {
+  const ARRIVAL = viewOf({
+    downloadId: '0e000000-0000-4000-8000-000000000001',
+    label: 'Arrival (2016)',
+    group: { kind: DOWNLOAD_KINDS.movie, key: 'movie:1', title: 'Arrival (2016)', order: 0 },
+    status: { kind: DOWNLOAD_STATUS_KINDS.ready },
+    size: 9 * GB,
+  })
+  // Severance's two episodes take 4 GB together, between Dune's 2 GB and Arrival's 9 GB.
+  const SEVERANCE = [viewOf(), { ...EPISODE_2, size: 2 * GB }]
+
+  const rowsInOrder = () =>
+    [...document.querySelectorAll('li li')].map((row) => row.querySelector('span[id]')?.textContent)
+
+  it('sorts titles A to Z first, Z to A, then largest and smallest first, keeping episodes in order', async () => {
+    renderPage(downloadsMain({ downloads: [DUNE, ...SEVERANCE, ARRIVAL] }))
+    await screen.findByText('Arrival (2016)')
+    const sort = screen.getByRole('combobox', { name: 'Sort' })
+    expect(
+      within(sort)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Title', 'File size'])
+    expect(rowsInOrder()).toEqual([
+      'Arrival (2016)',
+      'Dune (2021)',
+      'S01E01 Good News',
+      'S01E02 Half Loop',
+    ])
+    await userEvent.click(screen.getByRole('button', { name: /Order:/ }))
+    expect(screen.getByRole('button', { name: /Order:/ })).toHaveTextContent('Z to A')
+    expect(rowsInOrder()).toEqual([
+      'S01E01 Good News',
+      'S01E02 Half Loop',
+      'Dune (2021)',
+      'Arrival (2016)',
+    ])
+    await userEvent.selectOptions(sort, 'size')
+    expect(screen.getByRole('button', { name: /Order:/ })).toHaveTextContent('Largest first')
+    expect(rowsInOrder()).toEqual([
+      'Arrival (2016)',
+      'S01E01 Good News',
+      'S01E02 Half Loop',
+      'Dune (2021)',
+    ])
+    await userEvent.click(screen.getByRole('button', { name: /Order:/ }))
+    expect(screen.getByRole('button', { name: /Order:/ })).toHaveTextContent('Smallest first')
+    expect(rowsInOrder()).toEqual([
+      'Dune (2021)',
+      'S01E01 Good News',
+      'S01E02 Half Loop',
+      'Arrival (2016)',
+    ])
+  })
+
+  it('keeps each tab its own sort across a switch', async () => {
+    renderPage(downloadsMain({ downloads: [DUNE, ARRIVAL] }))
+    await screen.findByText('Arrival (2016)')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Sort' }), 'size')
+    await userEvent.click(screen.getByRole('tab', { name: /Watch/ }))
+    expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveValue('title')
+    await userEvent.click(screen.getByRole('tab', { name: /Manage/ }))
+    expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveValue('size')
+    expect(rowsInOrder()).toEqual(['Arrival (2016)', 'Dune (2021)'])
+  })
+})
+
+describe('DownloadsPage watch delete', () => {
+  it("gives the owner each tile's Delete, asked first, as the list's is", async () => {
+    const client = downloadsMain({ downloads: [DUNE] })
+    renderPage(client)
+    await userEvent.click(await screen.findByRole('tab', { name: /Watch/ }))
+    const grid = screen.getByRole('list', { name: 'Downloads to watch' })
+    const remove = within(grid).getByRole('button', { name: 'Delete Dune (2021)' })
+    expect(remove.closest('button[aria-label="Play Dune (2021)"]')).toBeNull()
+    await userEvent.click(remove)
+    expect(screen.getByText('Delete Dune (2021)? 2.0 GB will be freed.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: 'Delete Dune (2021)' })).toHaveFocus()
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Dune (2021)' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(sentOfType({ client, type: DESKTOP_REQUESTS.deleteDownload })).toEqual([
+      { type: DESKTOP_REQUESTS.deleteDownload, downloadId: DUNE.downloadId },
+    ])
+    expect(await screen.findByText(/Nothing downloaded yet/)).toBeInTheDocument()
+  })
+
+  it('gives the owner signed in to an account the same Delete', async () => {
+    renderPageAs({
+      client: downloadsMain({ downloads: [DUNE] }),
+      account: fakeAccount({ isOwner: true }),
+    })
+    await userEvent.click(await screen.findByRole('tab', { name: /Watch/ }))
+    expect(screen.getByRole('button', { name: 'Delete Dune (2021)' })).toBeInTheDocument()
+  })
+
+  it('gives a member no Delete on a tile, only on its row', async () => {
+    renderPageAs({
+      client: downloadsMain({ downloads: [DUNE] }),
+      account: fakeAccount({ isOwner: false }),
+    })
+    expect(await screen.findByRole('button', { name: 'Delete Dune (2021)' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: /Watch/ }))
+    expect(screen.getByRole('button', { name: 'Play Dune (2021)' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete Dune (2021)' })).toBeNull()
   })
 })

@@ -51,6 +51,10 @@ export type Unlocking =
   | { ok: true; cookie: string }
   | { ok: false; status: 401 | 429 | 503; message: string }
 
+// How long unlocking pauses once the wrong PINs allowed are used up.
+const PIN_PAUSE_MS = 4 * 60 * 60_000
+const TOO_MANY_PINS = 'Too many wrong PINs. Unlocking is paused.'
+
 // What the unlock cookie names for a caller no account is behind: the browser of a server without accounts.
 const NO_ACCOUNT = ''
 const COOKIE_PARTS = 3
@@ -102,7 +106,7 @@ type LockServiceRelockProps = { request: Request }
 @Injectable()
 export class LockService {
   private readonly key = randomBytes(32)
-  private readonly tries = new WrongTries()
+  private readonly tries: WrongTries
   private readonly relocked = new Subject<string>()
 
   /**
@@ -121,7 +125,9 @@ export class LockService {
     @Inject(Management) private readonly management: Pick<Management, 'canManage' | 'isLegacy'>,
     @Inject(AuthSessions) private readonly sessions: Pick<AuthSessions, 'callerOf'>,
     @Inject(MusicRepository) private readonly music: Pick<MusicRepository, 'libraryOfAlbum'>,
-  ) {}
+  ) {
+    this.tries = new WrongTries({ tries: config.libraryPinTries, waitMs: PIN_PAUSE_MS })
+  }
 
   get available(): boolean {
     return this.config.libraryPin != null
@@ -129,7 +135,13 @@ export class LockService {
 
   state({ request }: LockServiceStateProps): LockState {
     if (!this.isOwnerOrLegacy({ request })) return { available: false, unlocked: false }
-    return { available: this.available, unlocked: this.isUnlocked({ request }) }
+    return {
+      available: this.available,
+      unlocked: this.isUnlocked({ request }),
+      triesAllowed: this.config.libraryPinTries,
+      triesLeft: this.tries.left,
+      pausedUntil: this.tries.pausedUntil,
+    }
   }
 
   // Throws 403 `not_owner` for an account that is not the owner, before the PIN is even looked at.
@@ -140,10 +152,10 @@ export class LockService {
       return { ok: false, status: 503, message: "Set LIBRARY_PIN in raven's .env to unlock." }
     }
     if (this.tries.isWaiting) {
-      return { ok: false, status: 429, message: 'Too many wrong PINs. Try again in a minute.' }
+      return { ok: false, status: 429, message: TOO_MANY_PINS }
     }
     if (!sameSecret({ given: pin, expected })) {
-      this.tries.fail()
+      if (this.tries.fail()) return { ok: false, status: 429, message: TOO_MANY_PINS }
       return { ok: false, status: 401, message: 'That PIN is not right.' }
     }
     this.tries.succeed()

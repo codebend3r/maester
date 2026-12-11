@@ -54,7 +54,8 @@ export const ok = (body: unknown): Reply => ({ status: 200, body })
  */
 export const fakeCalls = (replies: Record<string, Reply>) => {
   const log: string[] = []
-  const calls: Pick<ServerCalls, 'call'> = {
+  const calls: Pick<ServerCalls, 'call' | 'credentials'> = {
+    credentials: async () => ({}),
     call: async ({ call }) => {
       const key = keyOf(call)
       log.push(key)

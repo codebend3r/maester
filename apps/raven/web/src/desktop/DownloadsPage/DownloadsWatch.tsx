@@ -2,24 +2,21 @@ import {
   DOWNLOAD_STATUS_KINDS,
   type DownloadStatus,
   type DownloadView,
-  type MediaSort,
-  MEDIA_SORTS,
-  reversedDirection,
-  reversedSort,
-  SORT_DIRECTION_LABELS,
-  SORT_FIELD_LABELS,
-  FILE_SORT_FIELDS,
-  isSortFieldName,
-  sortParts,
-  startingSort,
   formatBytes,
   DOWNLOAD_ARTWORK_KINDS,
 } from '@raven/core'
 import { BUTTON_TONES, Button } from '@raven/ui'
-import { type ComponentType, useId, useState } from 'react'
+import { type ComponentType, type RefObject, useRef } from 'react'
 import { DownloadActivity } from '@/desktop/DownloadsPage/DownloadActivity'
 import { DownloadArtwork } from '@/desktop/DownloadsPage/DownloadArtwork'
 import { DOWNLOAD_ROW_COPY, WATCH_COPY } from '@/desktop/DownloadsPage/copy'
+import {
+  type DeleteDownload,
+  DeleteQuestion,
+  DELETE_MODES,
+  type DeleteMode,
+  useDeleteDownload,
+} from '@/desktop/DownloadsPage/DeleteDownload'
 import { LibrarySection } from '@/desktop/DownloadsPage/DownloadsShow'
 import type { DownloadsSection } from '@/desktop/DownloadsPage/libraries'
 import styles from '@/desktop/DownloadsPage/DownloadsWatch.module.scss'
@@ -28,8 +25,9 @@ import { usePlayDownload } from '@/desktop/DownloadsPage/usePlayDownload'
 import { WaitingText } from '@/desktop/DownloadsPage/WaitingText'
 import { handled } from '@/lib/handled'
 import { useDownloadSpeed } from '@/desktop/useDownloadSpeed'
+import { useCanManage } from '@/lib/management'
 import { POSTER_SIZES } from '@/lib/posters'
-import { COMMON_COPY } from '@/lib/copy'
+import { useDownloadsSort } from '@/stores/downloadsSort'
 
 type TileProps = { view: DownloadView }
 
@@ -148,96 +146,101 @@ const TILES = {
   [DOWNLOAD_STATUS_KINDS.failed]: PendingTile,
 } as const satisfies Record<DownloadStatus['kind'], ComponentType<TileProps>>
 
-type SortBarProps = {
-  sort: MediaSort
-  onSort: (sort: MediaSort) => void
-  onShuffle: () => void
+type CellViewProps = {
+  view: DownloadView
+  deletion: DeleteDownload
+  deleteButton: RefObject<HTMLButtonElement | null>
+  cancelButton: RefObject<HTMLButtonElement | null>
+  // Whether the viewer is the owner, the one who may delete from the grid.
+  canDelete: boolean
 }
 
-type DirectionProps = Pick<SortBarProps, 'sort' | 'onSort'>
-
-// The button beside the sort that turns the order around; Random has no way to turn.
-const Direction = ({ sort, onSort }: DirectionProps) => {
-  const { field, direction } = sortParts(sort)
+// The tile, with the owner's Delete over its poster's corner: a button beside the tile's, never in it.
+const TileCell = ({ view, deletion, deleteButton, canDelete }: CellViewProps) => {
+  const Tile = TILES[view.status.kind]
   return (
-    direction !== null && (
-      <Button
-        tone={BUTTON_TONES.ghost}
-        icon={direction}
-        title={WATCH_COPY.sortInstead(SORT_DIRECTION_LABELS[field][reversedDirection(direction)])}
-        onClick={() => onSort(reversedSort(sort))}
-      >
-        <span className="visually-hidden">{WATCH_COPY.order}</span>
-        {SORT_DIRECTION_LABELS[field][direction]}
-      </Button>
-    )
+    <>
+      <Tile view={view} />
+      {canDelete && (
+        <Button
+          ref={deleteButton}
+          className={styles.delete}
+          tone={BUTTON_TONES.pill}
+          icon="trash"
+          aria-label={DOWNLOAD_ROW_COPY.deleteLabel(view.label)}
+          onClick={deletion.ask}
+        />
+      )}
+    </>
   )
 }
 
-// Every field a library of files sorts on, since a download, a file, keeps the facts each needs.
-const SORT_FIELDS = FILE_SORT_FIELDS
+// The question before the tile's download is deleted, in the tile's place.
+const AskingCell = ({ view, deletion, cancelButton }: CellViewProps) => (
+  <DeleteQuestion
+    view={view}
+    deletion={deletion}
+    cancelButton={cancelButton}
+    className={styles.asking}
+  />
+)
 
-const SortBar = ({ sort, onSort, onShuffle }: SortBarProps) => {
-  const id = useId()
-  const { field } = sortParts(sort)
+const CELL_VIEWS = {
+  [DELETE_MODES.view]: TileCell,
+  [DELETE_MODES.asking]: AskingCell,
+} as const satisfies Record<DeleteMode, ComponentType<CellViewProps>>
+
+type CellProps = Pick<CellViewProps, 'view' | 'canDelete'> & { onDeleted: () => void }
+
+const Cell = ({ view, canDelete, onDeleted }: CellProps) => {
+  const cell = useRef<HTMLLIElement>(null)
+  const deleteButton = useRef<HTMLButtonElement>(null)
+  const cancelButton = useRef<HTMLButtonElement>(null)
+  const deletion = useDeleteDownload({
+    downloadId: view.downloadId,
+    refs: { holder: cell, deleteButton, cancelButton },
+    onDeleted,
+  })
+  const CellView = CELL_VIEWS[deletion.mode]
   return (
-    <div className={styles.sortBar}>
-      <label htmlFor={id} className={styles.sortLabel}>
-        {COMMON_COPY.sort}
-      </label>
-      <select
-        id={id}
-        className={styles.select}
-        value={field}
-        onChange={(event) =>
-          isSortFieldName(event.target.value) && onSort(startingSort(event.target.value))
-        }
-      >
-        {SORT_FIELDS.map((name) => (
-          <option key={name} value={name}>
-            {SORT_FIELD_LABELS[name]}
-          </option>
-        ))}
-      </select>
-      <Direction sort={sort} onSort={onSort} />
-      {sort === MEDIA_SORTS.random && (
-        <Button tone={BUTTON_TONES.ghost} icon="shuffle" onClick={onShuffle}>
-          {WATCH_COPY.shuffle}
-        </Button>
-      )}
-    </div>
+    <li ref={cell} className={styles.cell}>
+      <CellView
+        view={view}
+        deletion={deletion}
+        deleteButton={deleteButton}
+        cancelButton={cancelButton}
+        canDelete={canDelete}
+      />
+    </li>
   )
 }
 
 type DownloadsWatchProps = {
   // The videos to show, in one run or a section a library; each is sorted on its own.
   sections: DownloadsSection[]
+  // A tile is gone with its buttons, so the page takes the focus.
+  onDeleted: () => void
 }
 
 /**
  * Every download as a poster in a grid, to play or to see how far it is, in any order a library
  * has: one grid, or one a library under its name, all in the one order.
  */
-export const DownloadsWatch = ({ sections }: DownloadsWatchProps) => {
-  const [sort, setSort] = useState<MediaSort>(MEDIA_SORTS.title)
-  const [seed, setSeed] = useState(() => Math.random())
+export const DownloadsWatch = ({ sections, onDeleted }: DownloadsWatchProps) => {
+  const sort = useDownloadsSort((state) => state.watch)
+  const seed = useDownloadsSort((state) => state.seed)
+  const canDelete = useCanManage()
   return (
     <div className={styles.watch}>
-      <SortBar sort={sort} onSort={setSort} onShuffle={() => setSeed(Math.random())} />
       {sections.map(({ key, name, downloads }) => (
         <LibrarySection key={key} name={name}>
           <ul
             className={styles.grid}
             aria-label={name === null ? WATCH_COPY.gridLabel : WATCH_COPY.gridLabelOf(name)}
           >
-            {sortDownloads({ downloads, sort, seed }).map((view) => {
-              const Tile = TILES[view.status.kind]
-              return (
-                <li key={view.downloadId} className={styles.cell}>
-                  <Tile view={view} />
-                </li>
-              )
-            })}
+            {sortDownloads({ downloads, sort, seed }).map((view) => (
+              <Cell key={view.downloadId} view={view} canDelete={canDelete} onDeleted={onDeleted} />
+            ))}
           </ul>
         </LibrarySection>
       ))}

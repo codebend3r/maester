@@ -1,12 +1,28 @@
-import { type Infer, isBoolean, isNumber, isString, object, union, literal } from '@/schema'
+import {
+  type Infer,
+  isBoolean,
+  isNumber,
+  isString,
+  literal,
+  nullable,
+  object,
+  optional,
+  union,
+} from '@/schema'
 
 /**
  * Whether locked libraries can be opened here: `available` once the server
- * has a PIN, `unlocked` once this browser has entered it.
+ * has a PIN, `unlocked` once this browser has entered it. For the owner the
+ * server also says how many wrong PINs in a row it allows, how many are left
+ * before unlocking pauses, and until when it is paused (milliseconds since the
+ * epoch, null when it is not); an older server leaves all three out.
  */
 export const isLockState = object({
   available: isBoolean,
   unlocked: isBoolean,
+  triesAllowed: optional(isNumber),
+  triesLeft: optional(isNumber),
+  pausedUntil: optional(nullable(isNumber)),
 })
 
 export type LockState = Infer<typeof isLockState>

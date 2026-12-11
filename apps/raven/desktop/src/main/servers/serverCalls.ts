@@ -74,6 +74,12 @@ export type ServerCalls = {
    * another account, or no token, sends nothing.
    */
   call: (input: CallProps) => Promise<ServerCallResult>
+  /**
+   * The headers a call carries: the page's Bearer and its library PIN unlock, each when held, for
+   * a fetch of the server in use that is not a call, such as a video's thumbnail, which no
+   * capability address opens.
+   */
+  credentials: () => Promise<Record<string, string>>
   hasPendingWrites: () => boolean
   settleWrites: () => Promise<void>
 }
@@ -109,11 +115,17 @@ type HeadersForProps = {
   unlock: string | null
 }
 
+type CredentialsForProps = Pick<HeadersForProps, 'token' | 'unlock'>
+
+const credentialsFor = ({ token, unlock }: CredentialsForProps): Record<string, string> => ({
+  ...(token === null ? {} : { [AUTH_HEADERS.authorization]: `${AUTH_SCHEME} ${token}` }),
+  ...(unlock === null ? {} : { [AUTH_HEADERS.cookie]: unlock }),
+})
+
 const headersFor = ({ body, token, unlock }: HeadersForProps): Record<string, string> => ({
   [HEADERS.accept]: CONTENT_TYPES.json,
   ...(body === null ? {} : { [HEADERS.contentType]: CONTENT_TYPES.json }),
-  ...(token === null ? {} : { [AUTH_HEADERS.authorization]: `${AUTH_SCHEME} ${token}` }),
-  ...(unlock === null ? {} : { [AUTH_HEADERS.cookie]: unlock }),
+  ...credentialsFor({ token, unlock }),
 })
 
 // How many characters of a call's reply main reads.
@@ -265,8 +277,12 @@ export const createServerCalls = ({
     return isWrite(allowed) ? tracked({ task }) : task
   }
 
+  const credentials: ServerCalls['credentials'] = async () =>
+    credentialsFor({ token: authorize(), unlock: await unlockOf() })
+
   return {
     call,
+    credentials,
     hasPendingWrites: () => writes.size > 0,
     settleWrites: async () => {
       await Promise.all(writes)

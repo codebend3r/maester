@@ -176,7 +176,7 @@ describe('a library locked behind the PIN', () => {
       ['Open', false],
       ['Tutorials', true],
     ])
-    expect(await api().getLock()).toEqual({ available: true, unlocked: false })
+    expect(await api().getLock()).toMatchObject({ available: true, unlocked: false })
   })
 
   it("keeps a locked library's folders and picture to itself until it is unlocked", async () => {
@@ -308,7 +308,7 @@ describe('a library locked behind the PIN', () => {
     expect(response.statusCode).toBe(200)
     expect(response.headers[HEADERS.setCookie]).toContain('HttpOnly')
     await expect(api(cookie).listMedia({ libraryId: state.private })).resolves.toHaveLength(1)
-    expect(await api(cookie).getLock()).toEqual({ available: true, unlocked: true })
+    expect(await api(cookie).getLock()).toMatchObject({ available: true, unlocked: true })
 
     // With the PIN entered a locked library's video is a favourite like any other.
     const marked = await api(cookie).setFavourite({ id: state.privateVideo, favourite: true })
@@ -534,7 +534,7 @@ describe('a library locked behind the PIN', () => {
     expect(response.json()).toMatchObject({ message: 'pin must be text' })
   })
 
-  it('waits a minute after five wrong PINs in a row', async () => {
+  it('pauses unlocking for hours once the fifth wrong PIN in a row is entered', async () => {
     const statuses = await Array.from({ length: 6 }).reduce<Promise<unknown[]>>(
       async (done) => [
         ...(await done),
@@ -544,8 +544,11 @@ describe('a library locked behind the PIN', () => {
       ],
       Promise.resolve([]),
     )
-    expect(statuses).toEqual([401, 401, 401, 401, 401, 429])
+    expect(statuses).toEqual([401, 401, 401, 401, 429, 429])
     await expect(api().unlock('3001')).rejects.toMatchObject({ status: 429 })
+    const lock = await api().getLock()
+    expect(lock).toMatchObject({ triesAllowed: 5, triesLeft: 0 })
+    expect(lock.pausedUntil).toBeGreaterThan(Date.now() + 3 * 60 * 60_000)
   })
 })
 
@@ -743,8 +746,11 @@ describe('the admin lock', () => {
     expect(await names()).toEqual(['Open'])
     expect(await names(state.pin)).toEqual(['Open'])
     expect(await names(state.admin)).toEqual(['Open', 'Tutorials'])
-    expect(await api(state.pin).getLock()).toEqual({ available: true, unlocked: false })
-    expect(await api(state.admin, state.pin).getLock()).toEqual({ available: true, unlocked: true })
+    expect(await api(state.pin).getLock()).toMatchObject({ available: true, unlocked: false })
+    expect(await api(state.admin, state.pin).getLock()).toMatchObject({
+      available: true,
+      unlocked: true,
+    })
 
     const hidden = [
       api(state.pin).getLibrary(state.private),

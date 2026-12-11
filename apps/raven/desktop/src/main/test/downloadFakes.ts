@@ -238,6 +238,9 @@ export const inTurn = <T>(answers: readonly T[]): (() => T) => {
 
 const isSidecar = (url: string): boolean => url.includes('/subtitles/')
 
+// A video's frame thumbnail, which the pictures fetch beside the file.
+const isThumbnail = (url: string): boolean => url.includes('/thumbnail?')
+
 // The title a fetch asked for, read off its URL's `/api/media/<id>/`.
 export const mediaOfRequest = ({ url }: Pick<FetchRequest, 'url'>): number | null => {
   const digits = /\/api\/media\/(\d+)\//u.exec(url)?.[1] ?? null
@@ -245,7 +248,8 @@ export const mediaOfRequest = ({ url }: Pick<FetchRequest, 'url'>): number | nul
 }
 
 /**
- * Fetches recorded as they went out. A file waits by default; a subtitle answers `WEBVTT`. `answers` is read at each call, so a test can change it.
+ * Fetches recorded as they went out. A file waits by default; a subtitle answers `WEBVTT`; a
+ * thumbnail is not found. `answers` is read at each call, so a test can change it.
  */
 export const fakeNetwork = () => {
   const requests: FetchRequest[] = []
@@ -256,10 +260,12 @@ export const fakeNetwork = () => {
     file: () => ({ status: 200, body: held() }),
     sidecar: () => ({ status: 200, body: whole([new TextEncoder().encode('WEBVTT')]) }),
   }
+  const answerOf = (request: FetchRequest): Answer =>
+    isThumbnail(request.url) ? { status: 404, body: null } : answers.file(request)
   const fetch: StreamFetch = async ({ url, headers, signal }) => {
     const request = { url, headers, signal }
     requests.push(request)
-    const answer = isSidecar(url) ? answers.sidecar(request) : answers.file(request)
+    const answer = isSidecar(url) ? answers.sidecar(request) : answerOf(request)
     const named = new Map(Object.entries(answer.headers ?? {}))
     return {
       status: answer.status,
@@ -267,7 +273,8 @@ export const fakeNetwork = () => {
       body: answer.body,
     }
   }
-  const fileRequests = (): FetchRequest[] => requests.filter(({ url }) => !isSidecar(url))
+  const fileRequests = (): FetchRequest[] =>
+    requests.filter(({ url }) => !isSidecar(url) && !isThumbnail(url))
   const sidecarRequests = (): FetchRequest[] => requests.filter(({ url }) => isSidecar(url))
   return { fetch, requests, answers, fileRequests, sidecarRequests }
 }

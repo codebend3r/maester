@@ -73,9 +73,13 @@ export const RAVEN_ENV = {
   lastFmApiKey: 'LASTFM_API_KEY',
   lastFmApiSecret: 'LASTFM_API_SECRET',
   libraryPin: 'LIBRARY_PIN',
+  libraryPinTries: 'LIBRARY_PIN_TRIES',
   adminPassword: 'ADMIN_PASSWORD',
   adminEmail: 'RAVEN_ADMIN_EMAIL',
 } as const
+
+// Wrong PINs in a row before unlocking pauses, when `LIBRARY_PIN_TRIES` names none.
+const DEFAULT_PIN_TRIES = 5
 
 // TheAudioDB's public key, which anyone may use without signing up, at 30 calls a minute.
 const THEAUDIODB_FREE_KEY = '123'
@@ -182,6 +186,8 @@ export type ServerConfig = ListenConfig & {
   lastFm: LastFmKeys | null
   // The PIN that opens locked libraries; null leaves them shut and none can be locked. Never logged or sent to a client.
   libraryPin: string | null
+  // Wrong PINs in a row before unlocking pauses for `PIN_PAUSE_MS`; at least one.
+  libraryPinTries: number
   // The password that turns the admin lock off; null, or too weak, keeps it on. Never logged or sent to a client.
   adminPassword: string | null
   // The address a suspended account is told to write to, sent to every client in `/api/auth/config`.
@@ -280,6 +286,7 @@ export const readServerConfig = (env: NodeJS.ProcessEnv = process.env): ServerCo
   shouldScanLoudness: flag({ value: env[RAVEN_ENV.loudnessScan], fallback: true }),
   lastFm: lastFmKeysFrom(env),
   libraryPin: text({ value: env[RAVEN_ENV.libraryPin], fallback: null }),
+  libraryPinTries: Math.max(1, wholeNumber(env[RAVEN_ENV.libraryPinTries]) ?? DEFAULT_PIN_TRIES),
   adminPassword: text({ value: env[RAVEN_ENV.adminPassword], fallback: null }),
   adminEmail: adminEmailFrom(env[RAVEN_ENV.adminEmail]),
   deploySlot: readDeploySlot(env[DEPLOY_ENV.slot]),

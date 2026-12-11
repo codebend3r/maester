@@ -13,6 +13,7 @@ import {
   ITEM_TYPES,
   type MediaItem,
   SUBTITLE_SOURCES,
+  THUMBNAIL_STATES,
 } from '@raven/core'
 import { describe, expect, it } from 'bun:test'
 import { waitFor } from '@testing-library/react'
@@ -740,6 +741,43 @@ describe('browser downloads: pictures and subtitles', () => {
     engine.reconnected()
     await waitFor(() => expect(engine.list()[0]?.pictures.art ?? null).not.toBeNull())
     expect(engine.list()[0]?.pictures.logo ?? null).not.toBeNull()
+  })
+
+  it("saves a home video's frame thumbnail under its file, and removes it with the download", async () => {
+    const THUMBNAIL = new Blob(['frame'], { type: 'image/jpeg' })
+    const fake = server({ thumbnails: { 8: THUMBNAIL } })
+    const { engine, disk } = await fakeEngine({ server: fake })
+    await queueVideo({ engine, mediaId: 8 })
+    await untilAllReady(engine)
+    const [view] = engine.list()
+    expect(view?.artwork ?? null).toEqual({
+      kind: DOWNLOAD_ARTWORK_KINDS.thumbnail,
+      mediaId: 8,
+      version: 1,
+    })
+    expect(fake.server.thumbnail).toHaveBeenCalledWith({ mediaId: 8, version: 1 })
+    expect(disk.names().filter((name) => name.includes('/pictures/media-8/'))).toHaveLength(1)
+    expect(engine.pictureUrl(view?.pictures.art ?? '')).toStartWith('blob:fake/')
+    await engine.remove(view?.downloadId ?? '')
+    expect(disk.names().some((name) => name.includes('/pictures/'))).toBe(false)
+  })
+
+  it('gives a home video kept with no picture its thumbnail on a later visit', async () => {
+    const disk = fakeDisk()
+    const pending = { ...SECOND, thumbnail: THUMBNAIL_STATES.pending }
+    const first = await fakeEngine({ server: server({ media: [MOVIE, pending] }), disk })
+    await queueVideo({ engine: first.engine, mediaId: 8 })
+    await untilAllReady(first.engine)
+    expect(first.engine.list()[0]?.artwork ?? null).toEqual({ kind: DOWNLOAD_ARTWORK_KINDS.none })
+    await waitFor(async () =>
+      expect(readIndex((await disk.textOf(INDEX_PATH)) ?? '')[0]?.status.kind ?? null).toBe(
+        DOWNLOAD_STATUS_KINDS.ready,
+      ),
+    )
+    const THUMBNAIL = new Blob(['frame'], { type: 'image/jpeg' })
+    const second = await fakeEngine({ server: server({ thumbnails: { 8: THUMBNAIL } }), disk })
+    await waitFor(() => expect(second.engine.list()[0]?.pictures.art ?? null).not.toBeNull())
+    expect(second.engine.list()[0]?.artwork.kind ?? null).toBe(DOWNLOAD_ARTWORK_KINDS.thumbnail)
   })
 
   it('keeps no picture of a kind the browser cannot name a file for', async () => {

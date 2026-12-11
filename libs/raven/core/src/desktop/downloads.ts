@@ -129,12 +129,19 @@ export const isDownloadStatus = tagged({
 
 export type DownloadStatus = Infer<typeof isDownloadStatus>
 
-export const DOWNLOAD_ARTWORK_KINDS = { poster: 'poster', cover: 'cover', none: 'none' } as const
+export const DOWNLOAD_ARTWORK_KINDS = {
+  poster: 'poster',
+  cover: 'cover',
+  thumbnail: 'thumbnail',
+  none: 'none',
+} as const
 
 /**
- * The picture a download shows, as the ids and version the server's capability address names:
- * a title's poster, an album's cover for audio, or nothing. No origin or path, so the page builds
- * the address itself and a title the server has no picture for shows its initial.
+ * The picture a download shows, as the ids and version the server's address names: a title's
+ * poster, an album's cover for audio, a video's frame thumbnail when it has no poster (a home
+ * video in an Other library), or nothing. No origin or path, so the page builds the address
+ * itself and a title the server has no picture for shows its initial. The poster and cover are
+ * capability addresses; the thumbnail is not, so it is fetched with the account's credentials.
  */
 export const isDownloadArtwork = tagged({
   tag: 'kind',
@@ -146,6 +153,10 @@ export const isDownloadArtwork = tagged({
     [DOWNLOAD_ARTWORK_KINDS.cover]: {
       albumId: isNumber,
       version: isString,
+    },
+    [DOWNLOAD_ARTWORK_KINDS.thumbnail]: {
+      mediaId: isNumber,
+      version: isNumber,
     },
     [DOWNLOAD_ARTWORK_KINDS.none]: {},
   },

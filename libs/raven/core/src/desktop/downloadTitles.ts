@@ -6,6 +6,7 @@ import {
   type MediaItem,
   RATING_SOURCES,
   type Saga,
+  THUMBNAIL_STATES,
 } from '@/contract'
 import {
   DOWNLOAD_ARTWORK_KINDS,
@@ -87,9 +88,27 @@ export const coverOf = ({ cover }: CoverOfProps): DownloadArtwork =>
     ? { kind: DOWNLOAD_ARTWORK_KINDS.none }
     : { kind: DOWNLOAD_ARTWORK_KINDS.cover, albumId: cover.albumId, version: cover.coverVersion }
 
-// A file's own picture: its movie's or episode's poster.
-export const artworkOfMedia = ({ item }: MediaItem): DownloadArtwork =>
-  item === null ? { kind: DOWNLOAD_ARTWORK_KINDS.none } : posterOf(item)
+type ThumbnailOfProps = Pick<MediaItem, 'id' | 'thumbnail' | 'thumbnailVersion'>
+
+// A video's frame thumbnail, as the library shows it, or nothing while the server has none ready.
+export const thumbnailOf = ({
+  id,
+  thumbnail,
+  thumbnailVersion,
+}: ThumbnailOfProps): DownloadArtwork =>
+  thumbnail === THUMBNAIL_STATES.ready
+    ? { kind: DOWNLOAD_ARTWORK_KINDS.thumbnail, mediaId: id, version: thumbnailVersion }
+    : { kind: DOWNLOAD_ARTWORK_KINDS.none }
+
+/**
+ * A file's own picture: its movie's or episode's poster, else its frame thumbnail, so a home video
+ * with no matched item keeps the picture the library showed it with.
+ */
+export const artworkOfMedia = (media: MediaItem): DownloadArtwork => {
+  if (media.item === null) return thumbnailOf(media)
+  const poster = posterOf(media.item)
+  return poster.kind === DOWNLOAD_ARTWORK_KINDS.none ? thumbnailOf(media) : poster
+}
 
 // What a download keeps of its file so a grid can sort it by any field a library can.
 export const factsOf = (media: MediaItem): DownloadFacts => ({

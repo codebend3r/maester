@@ -149,6 +149,16 @@ export const pictureFolderOf = ({ accountId, itemId }: PictureFolderOfProps): Di
   `item-${itemId}`,
 ]
 
+type ThumbnailFolderOfProps = { accountId: string; mediaId: number }
+
+// A video's frame thumbnail, kept for a download with no poster, such as a home video.
+export const thumbnailFolderOf = ({ accountId, mediaId }: ThumbnailFolderOfProps): DiskPath => [
+  DOWNLOADS_DIR,
+  accountId,
+  PICTURES_DIR,
+  `media-${mediaId}`,
+]
+
 // A download cut off by a closed tab was on its way: it reads back as waiting its turn.
 const settled = (entry: BrowserEntry): BrowserEntry =>
   entry.status.kind === DOWNLOAD_STATUS_KINDS.downloading

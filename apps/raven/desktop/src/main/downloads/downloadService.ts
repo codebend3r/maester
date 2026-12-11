@@ -67,7 +67,7 @@ export type DownloadServiceDeps = {
    * its titles and filled with pictures; every server's play from Downloads, with or without it.
    */
   server: ServerInUse
-  calls: Pick<ServerCalls, 'call'>
+  calls: Pick<ServerCalls, 'call' | 'credentials'>
   userData: string
   space: SpaceFs
   timers: Timers

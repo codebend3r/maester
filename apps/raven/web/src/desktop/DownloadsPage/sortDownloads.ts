@@ -7,7 +7,7 @@ import {
   sortTitle,
 } from '@raven/core'
 
-type SortValue = string | number | null
+export type SortValue = string | number | null
 
 type ValueOfProps = { view: DownloadView; seed: number }
 
@@ -45,7 +45,7 @@ const FIELD_VALUES = {
 type CompareProps = { left: SortValue; right: SortValue }
 
 // Ascending order of two values; none sorts after any.
-const compareValues = ({ left, right }: CompareProps): number => {
+export const compareValues = ({ left, right }: CompareProps): number => {
   if (left === null || right === null) return Number(left === null) - Number(right === null)
   if (typeof left === 'string' && typeof right === 'string') return left.localeCompare(right)
   if (typeof left === 'number' && typeof right === 'number') return left - right
