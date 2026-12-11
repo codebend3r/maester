@@ -3,6 +3,16 @@ name: 🩺 Smoke test
 # Builds each product's production image and checks that it starts and serves
 # its health route. Called by pull-request-checks.yml on every PR and by
 # main-smoke-test.yml after each merge into main; it has no trigger of its own.
+#
+# A pull request's image that already passed on exactly the files it is built from is not built
+# again: its key is a hash of git's ids for the Dockerfile, the files its Dockerfile.dockerignore
+# allows into the context, the version file the check reads, this workflow and the smoke-image
+# action that does the work, and a pass is
+# remembered under it in the Nx remote cache (scripts/nx-cache/README.md), as the native jobs'
+# passes are. A floating base image (node:24-slim, python:3.12-slim) is not in the key, so a
+# change in one reaches a pull request only once its files change or its entry is pruned after
+# two weeks. Only a caller that sets `remember-passes` skips; it passes `secrets: inherit` for
+# the cache's token, without which every image is built.
 on:
   workflow_call:
     inputs:
@@ -17,6 +27,12 @@ on:
       version:
         type: string
         default: ''
+      # A pull request's run: an image that already passed on the same files is not built
+      # again, and one that passes is remembered. main's run releases its images, so it builds
+      # every one every time.
+      remember-passes:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -58,81 +74,50 @@ jobs:
       VERSION_FILE: ${{ matrix.version-file }}
       VERSION_ARG: ${{ matrix.version-arg }}
       RELEASE_VERSION: ${{ inputs.version }}
+      NX_CACHE_URL: ${{ vars.NX_CACHE_URL }}
+      NX_CACHE_TOKEN: ${{ secrets.NX_CACHE_TOKEN }}
     steps:
       - name: 📥 Checkout
         uses: actions/checkout@v7
 
-      # Built from the repo root, as compose does; the Dockerfile's own
-      # ignore file keeps the context to what it copies.
-      # The source label links a published package to this repo.
-      - name: 🐳 Build image
+      # Git's ids for the files, so the key needs no install and reads nothing but the index.
+      - name: ⚡ Find whether this image already passed
+        id: pass
+        if: inputs.remember-passes
         run: |
-          release=()
-          if [ -n "$RELEASE_VERSION" ]; then
-            release+=(--label "org.opencontainers.image.version=$RELEASE_VERSION")
-            if [ -n "$VERSION_ARG" ]; then release+=(--build-arg "$VERSION_ARG=$RELEASE_VERSION"); fi
+          if [ -z "${NX_CACHE_URL:-}" ] || [ -z "${NX_CACHE_TOKEN:-}" ]; then
+            echo "No Nx remote cache here; the image is built."
+            exit 0
           fi
-          docker build -f "apps/$PRODUCT/Dockerfile" -t "$IMAGE" \
-            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --label "org.opencontainers.image.revision=$GITHUB_SHA" "${release[@]}" .
+          dockerfile="apps/$PRODUCT/Dockerfile"
+          mapfile -t context < <(sed -n 's/^!//p' "$dockerfile.dockerignore")
+          files=(.github/workflows/smoke-test.yml .github/actions/smoke-image "$dockerfile" "$dockerfile.dockerignore" "${context[@]}")
+          if [ -n "$VERSION_FILE" ]; then files+=("$VERSION_FILE"); fi
+          digest=$(git ls-files -s -- "${files[@]}" | sha256sum | cut -d ' ' -f 1)
+          key="smoke-pass-$PRODUCT-$digest"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          entry=$(curl --silent --fail --max-time 5 \
+            --header "Authorization: Bearer $NX_CACHE_TOKEN" "$NX_CACHE_URL/v1/cache/$key") || entry=''
+          read -r run sha <<< "$entry" || true
+          if [[ "$run" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Already passed::Run $run built and health checked this image from the same files; nothing is built again."
+          fi
 
-      - name: 🏷️ Entrypoint reports the release version
-        if: matrix.product == 'sparrow'
-        run: |
-          expected="sparrow $(cat "$VERSION_FILE")"
-          actual="$(docker run --rm "$IMAGE" sparrow --version)"
-          echo "expected: $expected"
-          echo "actual:   $actual"
-          test "$actual" = "$expected"
-
-      # Vite inlines the version into the bundle, so it is there as text.
-      - name: 🏷️ Web app carries the release version
-        if: matrix.version-arg && inputs.version
-        run: docker run --rm "$IMAGE" grep -rqF "$RELEASE_VERSION" /app/web/assets
-
-      # The matrix's own command, split into words on purpose.
-      - name: ▶️ Start server
-        run: |
-          docker run -d --name "$PRODUCT" -p "$PORT:$PORT" \
-            "$IMAGE" ${{ matrix.command }}
-
-      - name: 🩺 Wait for the health route
-        run: |
-          version=""
-          if [ -n "$VERSION_FILE" ]; then version="$(cat "$VERSION_FILE")"; fi
-          for _ in $(seq 1 30); do
-            if body="$(curl -fsS "http://127.0.0.1:$PORT$HEALTH")"; then
-              echo "$body"
-              echo "$body" | jq -e --arg version "$version" "$EXPECT"
-              if [ -n "$PAGE" ]; then curl -fsS -o /dev/null "http://127.0.0.1:$PORT$PAGE"; fi
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "::error::$HEALTH did not respond within 30s"
-          exit 1
-
-      - name: 💾 Save image
-        if: matrix.product == 'raven' && inputs.save-raven-image
-        run: docker save "$IMAGE" | gzip -1 > raven-image.tar.gz
-
-      - name: 📤 Upload image
-        if: matrix.product == 'raven' && inputs.save-raven-image
-        uses: actions/upload-artifact@v7
+      - name: 🩺 Build and health check the image
+        if: steps.pass.outputs.passed != 'true'
+        uses: ./.github/actions/smoke-image
         with:
-          name: raven-image
-          path: raven-image.tar.gz
-          retention-days: 1
-          # Already gzipped.
-          compression-level: 0
+          command: ${{ matrix.command }}
+          save-image: ${{ matrix.product == 'raven' && inputs.save-raven-image }}
 
-      - name: 📜 Container logs
-        if: always()
-        run: docker logs "$PRODUCT" || true
-
-      - name: 🧹 Stop container
-        if: always()
-        run: docker rm -f "$PRODUCT" || true
+      # The last step but the cancel, so only an image whose every step passed is remembered.
+      - name: ⚡ Remember the pass
+        if: steps.pass.outputs.key && steps.pass.outputs.passed != 'true'
+        uses: ./.github/actions/remember-pass
+        with:
+          key: ${{ steps.pass.outputs.key }}
+          sha: ${{ github.sha }}
 
       # On a pull request a failure ends the whole run, so no other job keeps burning
       # minutes. Needs the actions: write the caller grants. A fork's read-only token can't cancel, which is why this never fails the job.

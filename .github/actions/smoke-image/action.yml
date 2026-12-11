@@ -1,0 +1,102 @@
+name: 🩺 Smoke image
+description: >-
+  Builds a product's production image, checks that it starts and serves its health route, and
+  saves it as an artifact when asked. The caller checks out the commit and sets the product's
+  `PRODUCT`, `IMAGE`, `PORT`, `HEALTH`, `EXPECT`, `PAGE`, `VERSION_FILE`, `VERSION_ARG` and
+  `RELEASE_VERSION` in its env.
+
+# smoke-test.yml's work, one step there, so a pull request's image that already passed skips it
+# whole. Its files are part of that pass's key.
+inputs:
+  command:
+    description: The command the container starts with, split into words; empty for the image's own CMD.
+    required: false
+    default: ''
+  save-image:
+    description: "'true' to upload the health checked image as the `raven-image` artifact."
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    # Built from the repo root, as compose does; the Dockerfile's own
+    # ignore file keeps the context to what it copies.
+    # The source label links a published package to this repo.
+    - name: 🐳 Build image
+      shell: bash
+      run: |
+        release=()
+        if [ -n "$RELEASE_VERSION" ]; then
+          release+=(--label "org.opencontainers.image.version=$RELEASE_VERSION")
+          if [ -n "$VERSION_ARG" ]; then release+=(--build-arg "$VERSION_ARG=$RELEASE_VERSION"); fi
+        fi
+        docker build -f "apps/$PRODUCT/Dockerfile" -t "$IMAGE" \
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+          --label "org.opencontainers.image.revision=$GITHUB_SHA" "${release[@]}" .
+
+    - name: 🏷️ Entrypoint reports the release version
+      if: env.PRODUCT == 'sparrow'
+      shell: bash
+      run: |
+        expected="sparrow $(cat "$VERSION_FILE")"
+        actual="$(docker run --rm "$IMAGE" sparrow --version)"
+        echo "expected: $expected"
+        echo "actual:   $actual"
+        test "$actual" = "$expected"
+
+    # Vite inlines the version into the bundle, so it is there as text.
+    - name: 🏷️ Web app carries the release version
+      if: env.VERSION_ARG != '' && env.RELEASE_VERSION != ''
+      shell: bash
+      run: docker run --rm "$IMAGE" grep -rqF "$RELEASE_VERSION" /app/web/assets
+
+    # The command, split into words on purpose.
+    - name: ▶️ Start server
+      shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+      run: |
+        docker run -d --name "$PRODUCT" -p "$PORT:$PORT" "$IMAGE" $COMMAND
+
+    - name: 🩺 Wait for the health route
+      shell: bash
+      run: |
+        version=""
+        if [ -n "$VERSION_FILE" ]; then version="$(cat "$VERSION_FILE")"; fi
+        for _ in $(seq 1 30); do
+          if body="$(curl -fsS "http://127.0.0.1:$PORT$HEALTH")"; then
+            echo "$body"
+            echo "$body" | jq -e --arg version "$version" "$EXPECT"
+            if [ -n "$PAGE" ]; then curl -fsS -o /dev/null "http://127.0.0.1:$PORT$PAGE"; fi
+            exit 0
+          fi
+          sleep 1
+        done
+        echo "::error::$HEALTH did not respond within 30s"
+        exit 1
+
+    - name: 💾 Save image
+      if: inputs.save-image == 'true'
+      shell: bash
+      run: docker save "$IMAGE" | gzip -1 > raven-image.tar.gz
+
+    - name: 📤 Upload image
+      if: inputs.save-image == 'true'
+      uses: actions/upload-artifact@v7
+      with:
+        name: raven-image
+        path: raven-image.tar.gz
+        retention-days: 1
+        # Already gzipped.
+        compression-level: 0
+
+    - name: 📜 Container logs
+      if: always()
+      shell: bash
+      run: docker logs "$PRODUCT" || true
+
+    - name: 🧹 Stop container
+      if: always()
+      shell: bash
+      run: docker rm -f "$PRODUCT" || true

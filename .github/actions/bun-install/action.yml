@@ -2,8 +2,9 @@ name: 📦 Install
 description: >-
   Restores every workspace's node_modules for this runner's OS from the cache keyed by the
   lockfile, and runs `bun install` only when no entry matches, saving what it installed for the
-  next job. On Windows it restores Bun's downloads instead and always installs. The caller sets
-  up Bun first.
+  next job. On Windows it restores Bun's downloads instead and always installs. With `prime`, an
+  install job's mode, it only fills the cache: it looks the key up without restoring anything and
+  installs only when no entry matches, on every OS. The caller sets up Bun first.
 
 # node_modules holds each OS's own binaries (oxlint, esbuild, rollup, better-sqlite3, Nx), so the
 # key names the OS and the architecture, and a Linux install never lands on macOS or Windows.
@@ -15,6 +16,16 @@ description: >-
 # cache's tar restores as links Node cannot follow (`EPERM: operation not permitted, stat` on
 # the first `require`). So a Windows job keeps Bun's downloaded packages, which hold no links,
 # and installs from them every time.
+#
+# An install job (pull-request-checks.yml's three) exists only to fill the cache before the jobs
+# that restore it start, so it primes: a lockfile an earlier run installed costs it a lookup,
+# not a download, and on Windows not a two minute install either.
+inputs:
+  prime:
+    description: "'true' in an install job: look the cache up, restore nothing, install on a miss."
+    required: false
+    default: 'false'
+
 runs:
   using: composite
   steps:
@@ -23,6 +34,7 @@ runs:
       if: runner.os != 'Windows'
       uses: actions/cache@v6
       with:
+        lookup-only: ${{ inputs.prime }}
         key: bun-node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'patches/**') }}
         path: |
           node_modules
@@ -32,14 +44,20 @@ runs:
           scripts/node_modules
 
     - name: 📦 Restore Bun's downloads
+      id: downloads
       if: runner.os == 'Windows'
       uses: actions/cache@v6
       with:
+        lookup-only: ${{ inputs.prime }}
         key: bun-downloads-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'patches/**') }}
         path: ~/.bun/install/cache
 
+    # Nothing to install once node_modules came back, or once an install job finds Bun's
+    # downloads already cached; a step that never ran reports no hit, so neither test names the OS.
     # Fails instead of rewriting bun.lock when package.json and the lockfile disagree.
     - name: 📦 Install
-      if: runner.os == 'Windows' || steps.restore.outputs.cache-hit != 'true'
+      if: >-
+        !(steps.restore.outputs.cache-hit == 'true' ||
+        (inputs.prime == 'true' && steps.downloads.outputs.cache-hit == 'true'))
       shell: bash
       run: bun install --frozen-lockfile

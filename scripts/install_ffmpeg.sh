@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Installs CI's pinned ffmpeg and ffprobe into /usr/local/bin on Linux, x86_64 or arm64, checked
-# by digest. The one pin for the ✅ Checks job (pull-request-checks.yml) and its local image
-# (ci.Dockerfile, run by ci_docker.sh), so both encode raven's test clips and cues alike; Ubuntu's
-# own 6.1 drifts enough to fail the picture subtitle burn test. Run it as root.
+# by digest. The one pin for CI (the install-ffmpeg action, which caches what this installs) and
+# its local image (ci.Dockerfile, run by ci_docker.sh), so both encode Raven's test clips and cues
+# alike; Ubuntu's own 6.1 drifts enough to fail the picture subtitle burn test. Run it as root.
 #
 # A month-end build, kept for two years; BtbN's daily builds expire after 14 builds.
 set -euo pipefail
