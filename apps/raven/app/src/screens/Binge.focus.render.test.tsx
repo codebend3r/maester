@@ -16,7 +16,14 @@ import { renderScreen } from '@/test/renderScreen'
 const mockPush = jest.fn()
 const mockApi = jest.fn((server: AppServer) => {
   const api = homeApi(server)
-  return { ...api, getBinge: async () => ({ ids: [SEVERANCE_PAGE.id], hasSeenTip: true }) }
+  return {
+    ...api,
+    getBinge: async () => ({
+      ids: [SEVERANCE_PAGE.id],
+      historyIds: [],
+      hasSeenTip: true,
+    }),
+  }
 })
 
 // The layouts pick their variant once, as they load, so the TV is set before anything does.

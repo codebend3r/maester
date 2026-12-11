@@ -355,7 +355,7 @@ export const itemApi = ({
         binge.write(bingeAfter({ method, path, body: sent, ids: binge.read() }) ?? binge.read())
         return responseOf(
           isBingeCall({ method, path })
-            ? { status: STATUSES.ok, body: { ids: binge.read(), hasSeenTip: true } }
+            ? { status: STATUSES.ok, body: { ids: binge.read(), historyIds: [], hasSeenTip: true } }
             : answerFor({ method, path, body: sent }),
         )
       },

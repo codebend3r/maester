@@ -51,8 +51,8 @@ export const ITEM_COPY = {
   binge: 'Binge',
   markBinging: 'Mark as binging',
   binging: 'Binging',
-  // What a show's Binge says while three other shows fill the list.
-  bingeLimit: 'You can binge up to three shows. Remove a show to make room for another.',
+  // What a show's Binge says while four other shows fill the list.
+  bingeLimit: 'You can binge up to four shows. Remove a show to make room for another.',
 } as const
 
 type FinishedEmptyProps = { name: string; percent: number }
@@ -128,6 +128,8 @@ export const CONTINUE_WATCHING_COPY = {
 
 export const BINGE_PAGE_COPY = {
   title: BINGE_COPY.title,
+  current: 'Currently Binging',
+  history: 'Binged History',
   none: 'You have no shows set to binge. Mark a show as binging on its page and it waits here.',
 } as const
 

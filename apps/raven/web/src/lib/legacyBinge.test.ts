@@ -31,7 +31,7 @@ describe('moving binge shows kept in this browser to the server', () => {
       { account: 'other', ids: [9], hasSeenTip: false },
     ])
     await moveLegacyBinge({ account: 'viewer' })
-    expect(binge.state()).toEqual({ ids: [3, 2, 1], hasSeenTip: true })
+    expect(binge.state()).toEqual({ ids: [3, 2, 1], historyIds: [], hasSeenTip: true })
     expect(JSON.parse(window.localStorage.getItem(STORE_KEYS.binge) ?? 'null')).toEqual({
       state: { profiles: [{ account: 'other', ids: [9], hasSeenTip: false }] },
       version: 0,
@@ -41,7 +41,7 @@ describe('moving binge shows kept in this browser to the server', () => {
   it('carries a dismissed tip with no shows, and clears the key once nothing is left', async () => {
     save([{ account: 'viewer', ids: [], hasSeenTip: true }])
     await moveLegacyBinge({ account: 'viewer' })
-    expect(binge.state()).toEqual({ ids: [], hasSeenTip: true })
+    expect(binge.state()).toEqual({ ids: [], historyIds: [], hasSeenTip: true })
     expect(window.localStorage.getItem(STORE_KEYS.binge)).toBeNull()
   })
 

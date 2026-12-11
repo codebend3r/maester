@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import { Children, type ComponentType, useState } from 'react'
+import { Children, type ComponentType, type ReactNode, useState } from 'react'
 import {
   FlatList,
   type LayoutChangeEvent,
@@ -19,6 +19,7 @@ import { TouchCard, touchCaptionHeightOf } from '@/layouts/TouchCard'
 import { BREAKPOINTS } from '@/layouts/screenSizes'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import {
+  type BingeRowsProps,
   type BingeShelfProps,
   NOTHING_HERE,
   SEE_ALL,
@@ -115,6 +116,26 @@ const Shelves = ({ title, notice, children }: ShelvesProps) => {
   )
 }
 
+type ShelfHeadingProps = { title: string; children?: ReactNode }
+
+// A shelf's title as its heading, and whatever stands beside it on its row.
+const ShelfHeading = ({ title, children }: ShelfHeadingProps) => {
+  const styles = useStyles()
+  return (
+    <View style={styles.titleRow}>
+      <Text
+        variant={TEXT_VARIANTS.display}
+        accessibilityRole="header"
+        numberOfLines={1}
+        style={styles.shelfTitle}
+      >
+        {title}
+      </Text>
+      {children}
+    </View>
+  )
+}
+
 type ShelfTitleProps = Pick<
   ShelfProps,
   'shelf' | 'onOpenLibrary' | 'onOpenContinue' | 'onTurnOrder'
@@ -130,15 +151,7 @@ const ShelfTitle = ({ shelf, onOpenLibrary, onOpenContinue, onTurnOrder }: Shelf
   const toggle = shelfOrderToggleOf({ shelf, onTurnOrder })
   const styles = useStyles()
   return (
-    <View style={styles.titleRow}>
-      <Text
-        variant={TEXT_VARIANTS.display}
-        accessibilityRole="header"
-        numberOfLines={1}
-        style={styles.shelfTitle}
-      >
-        {shelf.title}
-      </Text>
+    <ShelfHeading title={shelf.title}>
       {toggle !== null && (
         <Chip icon={toggle.icon} label={toggle.label} onPress={toggle.onTurn} text={toggle.text} />
       )}
@@ -153,7 +166,7 @@ const ShelfTitle = ({ shelf, onOpenLibrary, onOpenContinue, onTurnOrder }: Shelf
           <Text style={styles.seeAll}>{SEE_ALL}</Text>
         </Pressable>
       )}
-    </View>
+    </ShelfHeading>
   )
 }
 
@@ -294,16 +307,7 @@ const BingeShelf = ({ cards, onOpen }: BingeShelfProps) => {
   return (
     cards.length > 0 && (
       <View style={styles.shelf}>
-        <View style={styles.titleRow}>
-          <Text
-            variant={TEXT_VARIANTS.display}
-            accessibilityRole="header"
-            numberOfLines={1}
-            style={styles.shelfTitle}
-          >
-            {BINGE_COPY.title}
-          </Text>
-        </View>
+        <ShelfHeading title={BINGE_COPY.title} />
         <View onLayout={onLayout} style={styles.grid}>
           {width > 0 &&
             rows.flatMap((row) => {
@@ -348,14 +352,17 @@ const ShelfPage = ({ title, onBack, note, children }: ShelfPageProps) => {
 }
 
 // The Binge page's list under the thumb: a row a show, stacked down the page.
-const BingeRows = ({ cards, onOpen }: BingeShelfProps) => {
+const BingeRows = ({ cards, onOpen, heading }: BingeRowsProps) => {
   const styles = useStyles()
   return (
     cards.length > 0 && (
-      <View accessibilityRole="list" style={styles.rows}>
-        {cards.map((card) => (
-          <BingeRowView key={card.key} card={card} onOpen={onOpen} />
-        ))}
+      <View style={styles.shelf}>
+        <ShelfHeading title={heading} />
+        <View accessibilityRole="list" style={styles.rows}>
+          {cards.map((card) => (
+            <BingeRowView key={card.key} card={card} onOpen={onOpen} />
+          ))}
+        </View>
       </View>
     )
   )

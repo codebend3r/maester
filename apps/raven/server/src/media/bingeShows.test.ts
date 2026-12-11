@@ -4,6 +4,7 @@ import { LibrariesRepository } from '@/libraries/librariesRepository'
 import { BINGE_OUTCOMES } from '@/media/bingeOutcomes'
 import { BingeShows } from '@/media/bingeShows'
 import { MediaIndex } from '@/media/mediaIndex'
+import { PLAY_KINDS } from '@/media/watchedRepository'
 import { localEpisode, localSeason } from '@/metadata/localItems'
 import type { FetchedItem } from '@/metadata/tmdbShapes'
 import { testDatabase } from '@/test/database'
@@ -22,10 +23,17 @@ const showNamed = ({ tmdbId, title }: ShowNamedProps): FetchedItem => ({
 describe('binge shows', () => {
   const database = testDatabase('raven-binge-shows-')
   const openIds: number[] = []
-  const state = { open: openIds, hidden: 0, episode: 0, later: 0, laterLibrary: 0 }
+  const state = {
+    open: openIds,
+    hidden: 0,
+    episode: 0,
+    later: 0,
+    laterLibrary: 0,
+    files: new Map<number, number>(),
+  }
   const binge = () => {
-    const { metadata } = repositories(database.get())
-    return new BingeShows(database.get(), metadata, new LibrariesRepository(database.get()))
+    const { metadata, media } = repositories(database.get())
+    return new BingeShows(database.get(), metadata, new LibrariesRepository(database.get()), media)
   }
 
   beforeAll(async () => {
@@ -67,9 +75,10 @@ describe('binge shows', () => {
       })
       const episode = season.episodes.get(1) ?? -1
       metadata.link({ mediaIds: [mediaId], itemIds: [episode] })
+      state.files.set(showId, mediaId)
       return { showId, episode }
     }
-    const titles = ['Andor', 'Severance', 'Shogun', 'Fallout']
+    const titles = ['Andor', 'Severance', 'Shogun', 'Fallout', 'Silo']
     state.open = titles.map(
       (title, position) => shelve({ libraryId: open, tmdbId: `${800 + position}`, title }).showId,
     )
@@ -96,14 +105,36 @@ describe('binge shows', () => {
 
   it('refuses a show past the limit, but not one already on the list', () => {
     const account = TEST_ACCOUNTS.a
-    const [a, b, c, d] = state.open
-    expect(BINGE_LIMIT).toBe(3)
+    const [a, b, c, d, e] = state.open
+    expect(BINGE_LIMIT).toBe(4)
     expect(binge().set({ itemId: c ?? -1, binge: true, account })).toBe(BINGE_OUTCOMES.done)
-    expect(binge().set({ itemId: d ?? -1, binge: true, account })).toBe(BINGE_OUTCOMES.full)
-    expect(binge().set({ itemId: a ?? -1, binge: true, account })).toBe(BINGE_OUTCOMES.done)
-    expect(binge().state({ account }).ids).toHaveLength(3)
-    expect(binge().set({ itemId: b ?? -1, binge: false, account })).toBe(BINGE_OUTCOMES.done)
     expect(binge().set({ itemId: d ?? -1, binge: true, account })).toBe(BINGE_OUTCOMES.done)
+    expect(binge().set({ itemId: e ?? -1, binge: true, account })).toBe(BINGE_OUTCOMES.full)
+    expect(binge().set({ itemId: a ?? -1, binge: true, account })).toBe(BINGE_OUTCOMES.done)
+    expect(binge().state({ account }).ids).toHaveLength(4)
+    expect(binge().set({ itemId: b ?? -1, binge: false, account })).toBe(BINGE_OUTCOMES.done)
+    expect(binge().set({ itemId: e ?? -1, binge: true, account })).toBe(BINGE_OUTCOMES.done)
+  })
+
+  it('moves a show watched to its last episode to the history, where it frees its place', () => {
+    const account = '30000000-0000-4000-8000-000000000006'
+    const [a, b, c, d, e] = state.open
+    const added = [a, b, c, d].map((itemId) =>
+      binge().set({ itemId: itemId ?? -1, binge: true, account }),
+    )
+    expect(added).toEqual(Array.from({ length: 4 }, () => BINGE_OUTCOMES.done))
+    database
+      .get()
+      .db.prepare(
+        `INSERT INTO plays (account_id, media_id, played_at, furthest, kind)
+           VALUES (?, ?, '2026-01-01T00:00:00.000Z', 0, ?)`,
+      )
+      .run(account, state.files.get(a ?? -1) ?? -1, PLAY_KINDS.marked)
+    expect(binge().state({ account })).toMatchObject({ ids: [d, c, b], historyIds: [a] })
+    expect(binge().state({ account: TEST_ACCOUNTS.a }).historyIds).toEqual([])
+    expect(binge().set({ itemId: e ?? -1, binge: true, account })).toBe(BINGE_OUTCOMES.done)
+    expect(binge().set({ itemId: a ?? -1, binge: false, account })).toBe(BINGE_OUTCOMES.done)
+    expect(binge().state({ account }).historyIds).toEqual([])
   })
 
   it('takes only a show a library that is not locked holds', () => {

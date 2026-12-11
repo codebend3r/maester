@@ -27,8 +27,8 @@ export const CARD_MENU_COPY = {
   removeFavourite: 'Remove from favourites',
   addBinge: 'Add to binge',
   removeBinge: 'Remove from binge',
-  // Under a faint Add to binge while three other shows fill the list.
-  bingeFull: 'Three shows are already binging. Remove one to make room.',
+  // Under a faint Add to binge while four other shows fill the list.
+  bingeFull: 'Four shows are already binging. Remove one to make room.',
   cancelDownload: 'Cancel download',
   retryDownload: 'Retry download',
   removeDownload: 'Remove download',
@@ -97,7 +97,7 @@ export const favouriteOptionOf = ({ isOn, onToggle }: FavouriteOptionOfProps): C
 })
 
 /**
- * Add to binge, or Remove from binge while the show is on the list; while three other shows
+ * Add to binge, or Remove from binge while the show is on the list; while four other shows
  * fill the list it says why instead, and its press does nothing, as the show page's Binge does.
  */
 export const bingeOptionOf = ({ isBinging, isFull, toggle }: BingeToggle): CardMenuOption => ({

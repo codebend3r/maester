@@ -9,13 +9,15 @@ const EMPTY_IDS: readonly number[] = []
 
 /**
  * The signed-in account's binge shows, from the server so every device sees
- * the same list. Until it answers the tip counts as seen, so it never flashes.
+ * the same list, and the ones it binged to the end. Until it answers the tip
+ * counts as seen, so it never flashes.
  */
 export const useBingeProfile = () => {
   const account = useAuthSession((state) => state.session?.userId ?? LOCAL_VIEWER)
   const { data, isPending } = useQuery(bingeStateQuery({ account }))
   return {
     ids: data?.ids ?? EMPTY_IDS,
+    historyIds: data?.historyIds ?? EMPTY_IDS,
     hasSeenTip: data?.hasSeenTip ?? true,
     isPending,
     account,

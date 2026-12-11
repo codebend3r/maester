@@ -79,7 +79,7 @@ export const RAVEN_FEATURES = [
   },
   {
     title: 'Binge',
-    text: 'Choose up to three shows you are watching most and they stay at the front of your home page.',
+    text: 'Choose up to four shows you are watching most and they stay at the front of your home page.',
   },
   {
     title: 'Requests',

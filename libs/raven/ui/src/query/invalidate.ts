@@ -76,7 +76,8 @@ export const afterFavourites = (queryClient: QueryClient): Promise<unknown> =>
 /**
  * Videos were marked watched or unwatched, in any library: the counts and
  * cards of everything every library shows, the item pages, home and its
- * up next, the favourites, and the videos themselves.
+ * up next, the favourites, the videos themselves, and the binge list, which
+ * a show leaves for the history with its last episode.
  */
 export const afterWatched = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
@@ -87,6 +88,7 @@ export const afterWatched = (queryClient: QueryClient): Promise<unknown> =>
       { queryKey: queryKeys.home },
       { queryKey: queryKeys.favourites },
       { queryKey: queryKeys.allMedia },
+      { queryKey: queryKeys.bingeState },
     ],
   })
 
@@ -217,7 +219,8 @@ type AfterWatchingProps = {
 /**
  * The player closed: resume lines and watched marks on the library's
  * listings, In progress and the history, all under the library, home's show
- * where it stopped, and the item pages and favourites, which show the same.
+ * where it stopped, the item pages and favourites, which show the same, and
+ * the binge list, which a show leaves for the history with its last episode.
  */
 export const afterWatching = ({ queryClient, libraryId }: AfterWatchingProps): Promise<unknown> =>
   refetch({
@@ -227,6 +230,7 @@ export const afterWatching = ({ queryClient, libraryId }: AfterWatchingProps): P
       { queryKey: queryKeys.home },
       { queryKey: queryKeys.items },
       { queryKey: queryKeys.favourites },
+      { queryKey: queryKeys.bingeState },
     ],
   })
 

@@ -67,8 +67,8 @@ describe('BingeButton', () => {
     )
   })
 
-  it('explains the three-show limit on hover only, without disabling removal', async () => {
-    binge = fakeBinge({ ids: [3, 2, 1], hasSeenTip: true })
+  it('explains the four-show limit on hover only, without disabling removal', async () => {
+    binge = fakeBinge({ ids: [5, 3, 2, 1], hasSeenTip: true })
     renderWithProviders({ ui: <BingeButton item={show} /> })
     const button = await screen.findByRole('button', { name: BINGE_COPY.add })
     expect(button).toHaveAttribute('aria-disabled', 'true')
@@ -76,7 +76,7 @@ describe('BingeButton', () => {
     expect(screen.queryByText(BINGE_COPY.limit)).toBeNull()
     await userEvent.click(button)
     expect(binge.set).not.toHaveBeenCalled()
-    expect(binge.state().ids).toEqual([3, 2, 1])
+    expect(binge.state().ids).toEqual([5, 3, 2, 1])
   })
 
   it('reads the signed-in account’s list, and another’s when the account changes', async () => {
@@ -84,7 +84,11 @@ describe('BingeButton', () => {
     renderWithProviders({ ui: <BingeButton item={show} /> })
     expect(await screen.findByRole('button', { name: BINGE_COPY.binging })).toBeInTheDocument()
     window.localStorage.setItem(STORE_KEYS.bingeTip, 'true')
-    binge.get.mockImplementation(async () => ({ ids: [], hasSeenTip: false }))
+    binge.get.mockImplementation(async () => ({
+      ids: [],
+      historyIds: [],
+      hasSeenTip: false,
+    }))
     act(() => useAuthSession.setState({ session: { userId: 'other', accessToken: 't' } }))
     expect(await screen.findByRole('button', { name: BINGE_COPY.add })).toHaveAttribute(
       'aria-pressed',

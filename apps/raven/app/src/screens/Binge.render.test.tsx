@@ -12,12 +12,12 @@ import { NAS, SEVERANCE_PAGE, homeApi } from '@/test/homeServer'
 import { renderScreen } from '@/test/renderScreen'
 
 // The shows the server says are binged.
-const mockBinge: { ids: number[] } = { ids: [] }
+const mockBinge: { ids: number[]; historyIds: number[] } = { ids: [], historyIds: [] }
 const mockPush = jest.fn()
 const mockBack = jest.fn()
 const mockApi = jest.fn((server: AppServer) => {
   const api = homeApi(server)
-  return { ...api, getBinge: async () => ({ ids: mockBinge.ids, hasSeenTip: true }) }
+  return { ...api, getBinge: async () => ({ ...mockBinge, hasSeenTip: true }) }
 })
 
 jest.mock('expo-router', () => ({
@@ -39,6 +39,7 @@ describe('Binge on a phone or tablet', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockBinge.ids = []
+    mockBinge.historyIds = []
     useActiveServer.setState({ servers: [NAS], activeId: NAS.id })
   })
 
@@ -55,6 +56,15 @@ describe('Binge on a phone or tablet', () => {
     expect(screen.queryByText(BINGE_PAGE_COPY.none)).toBeNull()
     expect(screen.getByText('0 of 9 episodes · 0%')).toBeTruthy()
     expect(screen.getByLabelText('0 of 9 episodes watched')).toBeTruthy()
+  })
+
+  it('lists a show binged to its end under the history, apart from the ones being binged', async () => {
+    mockBinge.historyIds = [SEVERANCE_PAGE.id]
+    await renderScreen({ ui: <Binge /> })
+    expect(await screen.findByText(SEVERANCE_PAGE.title)).toBeTruthy()
+    expect(screen.getByRole('header', { name: BINGE_PAGE_COPY.history })).toBeTruthy()
+    expect(screen.queryByRole('header', { name: BINGE_PAGE_COPY.current })).toBeNull()
+    expect(screen.getByText(BINGE_PAGE_COPY.none)).toBeTruthy()
   })
 
   it("opens the show's page from a row's title", async () => {

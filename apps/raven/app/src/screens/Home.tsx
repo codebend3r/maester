@@ -2,6 +2,7 @@ import { keepPreviousData, useQueries, useQuery, type UseQueryResult } from '@ta
 import { useRouter } from 'expo-router'
 import { useMemo } from 'react'
 import {
+  BINGE_LISTS,
   type DateFormat,
   type HomeRow,
   type Library,
@@ -233,7 +234,7 @@ const ServerHome = ({ session }: ServerHomeProps) => {
   const libraries = useQuery(queries.librariesQuery)
   const pictures = usePictures({ server, api })
   const format = useDateFormat()
-  const binge = useBingeCards({ queries, pictures })
+  const binge = useBingeCards({ queries, pictures, list: BINGE_LISTS.current })
   const entries = inProgress.data ?? NO_ENTRIES
   // Only the cards Continue watching draws wear their show's art, so only theirs is read.
   const arts = useShowArts({ queries, ids: showArtIdsOf(continueShownOf(entries)), pictures })
