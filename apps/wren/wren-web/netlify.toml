@@ -1,5 +1,5 @@
 # Wren's web app on Netlify, with its API on Vhagar at raven's public origin
-# (apps/raven/README.md, "Remote access"), as raven's own web app is served.
+# (apps/raven/docs/remote-access.md), as Raven's own web app is served.
 # The site's package directory is apps/wren/wren-web and its base directory
 # the repo root, where bun.lock is: Netlify installs and builds there, so the
 # paths below are from the root. raven's public origin is core's

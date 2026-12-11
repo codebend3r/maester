@@ -1,7 +1,7 @@
 import { oneOf } from '@raven/core'
 
 /**
- * The two instances a release on Vhagar runs side by side (README, "Releases
+ * The two instances a release on Vhagar runs side by side (`docs/vhagar.md`, "Releases
  * without downtime"): the new one starts in the slot the running one is not
  * in, and the running one drains.
  */

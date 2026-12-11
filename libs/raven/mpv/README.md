@@ -73,7 +73,7 @@ to P5, not the headless tests.
 After installing the native toolchain, run from the repository root:
 
 ```sh
-bun run mpv:native
+bun mpv:native
 ```
 
 The root command defaults `DEVELOPER_DIR` to `/Applications/Xcode.app/Contents/Developer`,
@@ -158,7 +158,7 @@ Generated files are ignored, never checked in:
 
 The moltenvk patch is copied unchanged from MPVKit 1.0.0, commit
 `288527dffbc6d3e63cce147fc7b520c64a791603`, and compared byte-for-byte during the
-build. Its mpv code retains LGPL notices. `0002-moltenvk-resize.patch` is raven's
+build. Its mpv code retains LGPL notices. `0002-moltenvk-resize.patch` is Raven's
 change on top of that patch and retains the file's license. Main mpv is built GPL;
 FFmpeg is LGPL in this graph. Bundling them does not remove the GPL source and
 notice obligations of a distributed application. Notices for all pinned sources

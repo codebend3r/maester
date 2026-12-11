@@ -34,10 +34,10 @@ Rows 1, 2, 3 and 6 were measured with each job building the app and running its 
 | 22 | 🧪 Test Raven Mac player | PR checks | 1m 17s | 0m 30s | 2m 06s | 67 | Yes | The tests' pass |
 | 23 | 🗄️ Supabase | PR checks | 1m 11s | 0m 23s | 2m 01s | 76 | Yes | The Edge Function checks, and the database tests and lint with the stack they start |
 | 24 | 📸 Screen tests | 🎬 E2E Tests | 1m 06s | 0m 20s | 2m 13s | 73 | Yes | Each project's pass |
-| 25 | 🩺 raven build and health check | PR checks, main smoke test | 1m 00s | 0m 45s | 1m 35s | 101 | No | Nothing: a Docker image build and a health check, which run no Nx task |
-| 26 | 📦 Publish raven | Main smoke test | 1m 00s | 0m 44s | 1m 37s | 25 | No | Nothing: an image publish, which runs no Nx task |
+| 25 | 🩺 Raven build and health check | PR checks, main smoke test | 1m 00s | 0m 45s | 1m 35s | 101 | No | Nothing: a Docker image build and a health check, which run no Nx task |
+| 26 | 📦 Publish Raven | Main smoke test | 1m 00s | 0m 44s | 1m 37s | 25 | No | Nothing: an image publish, which runs no Nx task |
 
-Every other job averages under a minute. Of those, the lint, format, type-check, spellcheck, dead code, dead CSS, repository rule and build jobs are Nx cached; the sparrow smoke test and the version and release jobs run no Nx task.
+Every other job averages under a minute. Of those, the lint, format, type-check, spellcheck, dead code, dead CSS, repository rule and build jobs are Nx cached; the Sparrow smoke test and the version and release jobs run no Nx task.
 
 ## Where the end to end tests run
 
@@ -53,7 +53,7 @@ The step times are from the same 150 runs, which ran the device app's and Wren's
 | Device app on iPhone     | 🎬 E2E Raven iPhone, after 🎬 Build Raven iPhone | Maestro on an iPhone simulator   | `@raven/app:e2e`            | 11m 41s  | 45%              |
 | Raven on the desktop     | 🎬 E2E Raven Mac desktop (its own job)          | Playwright driving Electron           | `@raven/desktop:e2e`        | 2m 21s   | 78%              |
 | Device app on Apple TV   | 🎬 E2E Raven Apple TV, after 🎬 Build Raven Apple TV | XCUITest on an Apple TV simulator  | `@raven/app:e2e:tvos`       | 1m 58s   | 16%              |
-| raven on the web         | 🌐 E2E Raven web (its own job)              | Playwright in Google Chrome           | `@raven/web:e2e:browser`    | 0m 47s   | 53%              |
+| Raven on the web         | 🌐 E2E Raven web (its own job)              | Playwright in Google Chrome           | `@raven/web:e2e:browser`    | 0m 47s   | 53%              |
 | Wren on iPhone           | 🎵 E2E Wren iPhone, after 🎵 Build Wren iPhone | Maestro on an iPhone simulator        | `@wren/app:e2e`          | 4m 45s   | 15%              |
 | Wren on the web          | 🎵 E2E Wren web (its own job)               | Playwright in Google Chrome           | `@wren/web:e2e:browser` | Not yet measured | Not yet measured |
 

@@ -2,12 +2,12 @@
 # /volume1/docker/raven/docker-compose.yml beside vhagar-update.sh (as
 # update.sh) and vhagar-proxy.conf (as proxy.conf). The main smoke test
 # publishes the image on every merge that changes it, and update.sh pulls it:
-# see "Running on Vhagar" in README.md.
+# see docs/vhagar.md.
 #
 # raven runs as two instances, blue and green, behind a small nginx that owns
 # port 8484. A release starts the new image in the slot that is not live,
 # points nginx at it, and lets the other drain: what it is playing plays on
-# from it until it is idle (README, "Releases without downtime").
+# from it until it is idle (docs/vhagar.md, "Releases without downtime").
 
 # Everything blue and green share; each adds only its slot and its address.
 x-raven: &raven
@@ -26,7 +26,7 @@ x-raven: &raven
     - .env
   volumes:
     - /volume1/docker/raven/data:/config
-    # One file per secret, named after its variable (README, "Secrets"),
+    # One file per secret, named after its variable (docs/vhagar.md, "Secrets"),
     # so no key or password shows in the container's settings.
     - /volume1/docker/raven/secrets:/run/secrets:ro
     # Every NAS's share under /media/<nas>, read-write so deleting in the
@@ -53,7 +53,7 @@ services:
     restart: unless-stopped
     # Only DSM's reverse proxy faces the internet: the router forwards the
     # public port to its Remote Access rule, which proxies here. Never forward
-    # 8484 itself (README, "Remote access").
+    # 8484 itself (docs/remote-access.md).
     ports:
       - '8484:8484'
     volumes:
