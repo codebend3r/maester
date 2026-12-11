@@ -28,7 +28,7 @@ export class HeroController {
 
   /**
    * Puts the given picks in place of the lineup, in their order; none goes
-   * back to the newest releases. A pick the hero can not lay out (gone, with
+   * back to the newest releases. A movie's pick may name the file to showcase, a show's the library. A pick the hero can not lay out (gone, with
    * no pictures, in a library left out of the hero or locked) is dropped, a
    * repeated one kept once, and more than the hero holds is refused.
    */
@@ -42,7 +42,7 @@ export class HeroController {
     const { picks } = parseBody({
       guard: isHeroCurationChange,
       body,
-      message: 'picks must be a list of { kind: "item" | "album", id }.',
+      message: 'picks must be a list of { kind: "item" | "album", id, mediaId?, libraryId? }.',
     })
     const viewer = this.lock.viewer({ request })
     const kept = this.selection.picksToKeep({ picks, viewer, account })

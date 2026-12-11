@@ -7,8 +7,9 @@ import {
   type HeroCuration,
   type HeroCurationChange,
   type HeroEntry,
+  type HeroPick,
   heroPickOf,
-  isSamePick,
+  isSameVersion,
 } from '@raven/core'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -48,7 +49,20 @@ const STEPS = heroMovie({ itemId: 1, title: 'Steps' })
 const HEAT = heroMovie({ itemId: 2, title: 'Heat' })
 const MATRIX = heroMovie({ itemId: 3, title: 'The Matrix' })
 
-const KNOWN = [STEPS, HEAT, MATRIX, brat]
+// The Matrix's other file: the same movie in another quality.
+const MATRIX_4K: HeroEntry =
+  MATRIX.type === HERO_TYPES.media
+    ? { ...MATRIX, media: { ...MATRIX.media, id: 4003, width: 3840, height: 2160 } }
+    : MATRIX
+
+const KNOWN = [STEPS, HEAT, MATRIX, MATRIX_4K, brat]
+
+// A movie's pick as Curate sends it: the title, and the file the row shows.
+const filePick = (itemId: number): HeroPick => ({
+  kind: HERO_PICK_KINDS.item,
+  id: itemId,
+  mediaId: itemId + 1000,
+})
 
 const lineup = () => screen.getByRole('list', { name: 'Lineup' })
 
@@ -74,7 +88,7 @@ describe('CuratePage', () => {
       const entries = picks.flatMap((pick) =>
         KNOWN.filter((entry) => {
           const known = heroPickOf(entry)
-          return known !== null && isSamePick({ a: known, b: pick })
+          return known !== null && isSameVersion({ a: known, b: pick })
         }),
       )
       kept.curation =
@@ -126,10 +140,7 @@ describe('CuratePage', () => {
     open({ curation: curationOf({ entries: [STEPS, HEAT, brat], isCurated: false }) })
     await userEvent.click(await screen.findByRole('button', { name: 'Remove Heat from the hero' }))
     expect(spies.set).toHaveBeenCalledWith({
-      picks: [
-        { kind: HERO_PICK_KINDS.item, id: 1 },
-        { kind: HERO_PICK_KINDS.album, id: 31 },
-      ],
+      picks: [filePick(1), { kind: HERO_PICK_KINDS.album, id: 31 }],
     })
     expect(titlesInLineup()).toEqual(['Steps', 'Brat'])
     expect(await screen.findByText('Curated, 2 of 10')).toBeInTheDocument()
@@ -140,7 +151,7 @@ describe('CuratePage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Move Steps down' }))
     expect(titlesInLineup()).toEqual(['Heat', 'Steps', 'The Matrix'])
     expect(spies.set).toHaveBeenLastCalledWith({
-      picks: [2, 1, 3].map((id) => ({ kind: HERO_PICK_KINDS.item, id })),
+      picks: [2, 1, 3].map(filePick),
     })
     expect(screen.getByRole('button', { name: 'Move Heat up' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Move The Matrix down' })).toBeDisabled()
@@ -156,11 +167,46 @@ describe('CuratePage', () => {
     const results = await screen.findByRole('list', { name: 'Titles matching matrix' })
     expect(spies.search).toHaveBeenCalledWith('matrix')
     expect(within(results).getByRole('button', { name: 'In the hero' })).toBeDisabled()
-    await userEvent.click(within(results).getByRole('button', { name: 'Showcase The Matrix' }))
-    expect(spies.set).toHaveBeenCalledWith({
-      picks: [1, 3].map((id) => ({ kind: HERO_PICK_KINDS.item, id })),
-    })
+    await userEvent.click(
+      within(results).getByRole('button', { name: 'Showcase The Matrix in 1080p' }),
+    )
+    expect(spies.set).toHaveBeenCalledWith({ picks: [1, 3].map(filePick) })
     expect(titlesInLineup()).toEqual(['Steps', 'The Matrix'])
+  })
+
+  it('lists a movie once for each quality, and swaps the one in the hero for the one picked', async () => {
+    spies.search.mockImplementation(async () => [MATRIX_4K, MATRIX])
+    open({ curation: curationOf({ entries: [MATRIX, STEPS], limit: 2 }) })
+    await userEvent.type(
+      await screen.findByPlaceholderText('Search for media to showcase'),
+      'matrix{Enter}',
+    )
+    const results = await screen.findByRole('list', { name: 'Titles matching matrix' })
+    expect(within(results).getByLabelText('Video resolution: 4K')).toBeInTheDocument()
+    expect(within(results).getByRole('button', { name: 'In the hero' })).toBeDisabled()
+    // The hero is full, yet the other quality takes the place the movie already holds.
+    await userEvent.click(
+      within(results).getByRole('button', { name: 'Showcase The Matrix in 4K' }),
+    )
+    expect(spies.set).toHaveBeenCalledWith({
+      picks: [{ kind: HERO_PICK_KINDS.item, id: 3, mediaId: 4003 }, filePick(1)],
+    })
+    expect(titlesInLineup()).toEqual(['The Matrix', 'Steps'])
+  })
+
+  it('lays the finds over the page, and puts them away on Escape or a press elsewhere', async () => {
+    spies.search.mockImplementation(async () => [MATRIX])
+    open({ curation: curationOf({ entries: [STEPS] }) })
+    const field = await screen.findByPlaceholderText('Search for media to showcase')
+    await userEvent.type(field, 'matrix{Enter}')
+    expect(await screen.findByRole('list', { name: 'Titles matching matrix' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('list', { name: 'Titles matching matrix' })).toBeNull()
+    expect(field).toHaveValue('matrix')
+    await userEvent.type(field, 'x{Enter}')
+    expect(await screen.findByRole('list', { name: 'Titles matching matrixx' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('heading', { name: 'Lineup' }))
+    expect(screen.queryByRole('list', { name: 'Titles matching matrixx' })).toBeNull()
   })
 
   it('holds back a find while the hero is full', async () => {
@@ -170,7 +216,9 @@ describe('CuratePage', () => {
       await screen.findByPlaceholderText('Search for media to showcase'),
       'matrix{Enter}',
     )
-    expect(await screen.findByRole('button', { name: 'Showcase The Matrix' })).toBeDisabled()
+    expect(
+      await screen.findByRole('button', { name: 'Showcase The Matrix in 1080p' }),
+    ).toBeDisabled()
   })
 
   it('says when a search finds nothing the hero can show', async () => {

@@ -1,4 +1,10 @@
-import { isItemSummary, isMediaItem, isMediaList, isShowEntry } from '@/contract/items'
+import {
+  type MediaItem,
+  isItemSummary,
+  isMediaItem,
+  isMediaList,
+  isShowEntry,
+} from '@/contract/items'
 import { isAlbumList, isAlbumSummary } from '@/contract/music'
 import {
   type Infer,
@@ -9,6 +15,7 @@ import {
   nullable,
   object,
   oneOf,
+  optional,
   union,
   literal,
 } from '@/schema'
@@ -166,8 +173,19 @@ export const HERO_PICK_KINDS = { item: 'item', album: 'album' } as const
 
 export const isHeroPickKind = oneOf(Object.values(HERO_PICK_KINDS))
 
-// One title the admin curated for the hero.
-export const isHeroPick = object({ kind: isHeroPickKind, id: isNumber })
+/**
+ * One title the admin curated for the hero, and the quality of it the admin
+ * chose to showcase where it is held in more than one: `mediaId` is a movie's
+ * file, and `libraryId` the library whose copy of a show the hero shows.
+ * Without either, or once what it names is gone, the hero shows the movie's
+ * best file, or the show from the first library holding it.
+ */
+export const isHeroPick = object({
+  kind: isHeroPickKind,
+  id: isNumber,
+  mediaId: optional(nullable(isNumber)),
+  libraryId: optional(nullable(isNumber)),
+})
 
 export type HeroPick = Infer<typeof isHeroPick>
 
@@ -176,15 +194,43 @@ type SamePickProps = { a: HeroPick; b: HeroPick }
 // Whether two picks name the same title.
 export const isSamePick = ({ a, b }: SamePickProps): boolean => a.kind === b.kind && a.id === b.id
 
-// The pick an entry stands for; null for a file matched to no item, which the hero never holds.
+// Whether two picks name the same version of the same title: the same file of a movie, the same library's show.
+export const isSameVersion = ({ a, b }: SamePickProps): boolean =>
+  isSamePick({ a, b }) &&
+  (a.mediaId ?? null) === (b.mediaId ?? null) &&
+  (a.libraryId ?? null) === (b.libraryId ?? null)
+
+// The pick an entry stands for, a movie's with the file it shows and a show's with its library; null for a file matched to no item, which the hero never holds.
 export const heroPickOf = (entry: HeroEntry): HeroPick | null => {
   switch (entry.type) {
     case HERO_TYPES.shows:
-      return { kind: HERO_PICK_KINDS.item, id: entry.entry.show.id }
+      return { kind: HERO_PICK_KINDS.item, id: entry.entry.show.id, libraryId: entry.libraryId }
     case HERO_TYPES.media:
-      return entry.media.item ? { kind: HERO_PICK_KINDS.item, id: entry.media.item.id } : null
+      return entry.media.item
+        ? { kind: HERO_PICK_KINDS.item, id: entry.media.item.id, mediaId: entry.media.id }
+        : null
     case HERO_TYPES.albums:
       return { kind: HERO_PICK_KINDS.album, id: entry.album.id }
+    default: {
+      const unknown: never = entry
+      return unknown
+    }
+  }
+}
+
+/**
+ * The file that says what quality an entry is in: a movie's own, or the
+ * episode a show plays next in its library; null for an album or a show
+ * with nothing left to watch.
+ */
+export const heroQualityFile = (entry: HeroEntry): MediaItem | null => {
+  switch (entry.type) {
+    case HERO_TYPES.shows:
+      return entry.entry.next
+    case HERO_TYPES.media:
+      return entry.media
+    case HERO_TYPES.albums:
+      return null
     default: {
       const unknown: never = entry
       return unknown

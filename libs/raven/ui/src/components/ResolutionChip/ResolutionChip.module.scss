@@ -129,10 +129,14 @@
   background: var(--color-audio-32-bit);
 }
 
-// A fact led by its resolution: the chip, then the rest of it on its line.
+/**
+ * A fact led by its resolution: the chip, then the rest of it on its line.
+ * The gap clears each filled chip's outline, which reaches past its box, so
+ * two of them never touch.
+ */
 .fact {
   display: inline-grid;
   grid-auto-flow: column;
-  gap: var(--space-0);
+  gap: var(--space-1);
   align-items: center;
 }
