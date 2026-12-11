@@ -1,6 +1,6 @@
-# raven for iPhone, iPad, Apple TV, Android TV and Android phones
+# Raven for iPhone, iPad, Apple TV, Android TV and Android phones
 
-raven's device app: an [Expo](https://expo.dev) app on [`react-native-tvos`](https://github.com/react-native-tvos/react-native-tvos), the React Native fork that builds for Apple TV and Android TV as well as phones and tablets. It is `@raven/app` in the workspace; the [root README](../../../README.md) covers the workspace and the [design](../../../docs/superpowers/specs/2026-10-17-raven-device-apps-design.md) covers the app.
+Raven's device app: an [Expo](https://expo.dev) app on [`react-native-tvos`](https://github.com/react-native-tvos/react-native-tvos), the React Native fork that builds for Apple TV and Android TV as well as phones and tablets. It is `@raven/app` in the workspace; the [root README](../../../README.md) covers the workspace and the [design](../../../docs/superpowers/specs/2026-10-17-raven-device-apps-design.md) covers the app.
 
 ## What you need
 
@@ -49,11 +49,11 @@ xcrun simctl launch booted tv.maester.raven
 
 - **Release builds.** `build:ios`, `build:tvos` and `build:android-tv` carry their own bundle, so they run with no Metro. `APP_VARIANT=development` before one lets it reach the fixture server or a LAN server over plain http; without it the build is the one a device gets.
 - **Tests.** `test` and `test:screens` run in `verify` and need no simulator. A PR's checks run `test`; `test:screens` runs on each push to main (`e2e-tests.yml`).
-- **End to end.** `bunx nx run @raven/server:serve:fixture` starts a real server on `http://127.0.0.1:8490`. Against it, on a development-variant build, `bun run app:e2e` runs the iPhone's Maestro flows, `bun run app:e2e:tvos` the Apple TV's XCUITest and `bun run app:e2e:android-tv` the Android TV's Maestro flows, as [End to end](docs/end-to-end.md) says.
+- **End to end.** `bunx nx run @raven/server:serve:fixture` starts a real server on `http://127.0.0.1:8490`. Against it, on a development-variant build, `bun app:e2e` runs the iPhone's Maestro flows, `bun app:e2e:tvos` the Apple TV's XCUITest and `bun app:e2e:android-tv` the Android TV's Maestro flows, as [End to end](docs/end-to-end.md) says.
 
 ## More
 
-- [Using the app](docs/using.md): how it reaches raven, how a title plays on each device, and its Settings.
+- [Using the app](docs/using.md): how it reaches Raven, how a title plays on each device, and its Settings.
 - [End to end](docs/end-to-end.md): the Maestro flows and the Apple TV's XCUITest, and how to run them.
 - [On real devices](docs/device-checklist.md): the device checklist and the known gaps.
-- To install a build on your own iPhone, iPad, Apple TV or Android TV, follow the [raven README](../README.md#raven-app-iphone-ipad-apple-tv-android-tv).
+- To install a build on your own iPhone, iPad, Apple TV or Android TV, follow the [Raven README](../README.md#raven-app-iphone-ipad-apple-tv-android-tv).

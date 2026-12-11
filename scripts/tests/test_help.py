@@ -22,7 +22,7 @@ def test_every_command_has_a_summary_and_every_group_a_known_colour():
 def test_plain_output_has_no_colour_and_names_every_command():
     plain = render(colour=False, width=100)
     assert ANSI.search(plain) is None
-    assert all(f"bun run {name}" in plain for name in described())
+    assert all(f"bun {name}" in plain for name in described())
     assert all(group.title in plain for group in GROUPS)
 
 

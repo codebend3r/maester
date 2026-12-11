@@ -1,6 +1,6 @@
-# raven's end to end coverage, app by app
+# Raven's end to end coverage, app by app
 
-Which features each raven app's end to end suite exercises, so the gaps show at a glance. A row is a feature some suite tests, or one the apps have that no suite tests yet; a column is an app. It covers raven's video apps only: Wren, raven's music app, has a table of its own, [Wren's end to end coverage](../../wren/docs/e2e-coverage.md), and sparrow has none. It lists what the suites run, not what unit tests cover.
+Which features each Raven app's end to end suite exercises, so the gaps show at a glance. A row is a feature some suite tests, or one the apps have that no suite tests yet; a column is an app. It covers Raven's video apps only: Wren, Raven's music app, has a table of its own, [Wren's end to end coverage](../../wren/docs/e2e-coverage.md), and Sparrow has none. It lists what the suites run, not what unit tests cover.
 
 Read on 2026-12-08 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
 

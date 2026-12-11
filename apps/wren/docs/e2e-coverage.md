@@ -1,6 +1,6 @@
 # Wren's end to end coverage, app by app
 
-Which features each Wren app's end to end suite exercises, so the gaps show at a glance. A row is a feature of Wren's; a column is one of the apps Wren ships as. raven's video apps have a table of their own, [raven's end to end coverage](../../raven/docs/e2e-coverage.md). It lists what the suites run, not what unit tests cover.
+Which features each Wren app's end to end suite exercises, so the gaps show at a glance. A row is a feature of Wren's; a column is one of the apps Wren ships as. Raven's video apps have a table of their own, [Raven's end to end coverage](../../raven/docs/e2e-coverage.md). It lists what the suites run, not what unit tests cover.
 
 Read on 2026-12-08 from the suites themselves. A new end to end test, or a new Wren app, changes this table: update it in the same change.
 
@@ -139,7 +139,7 @@ Every suite opens on `@raven/server`'s `serve:fixture`, whose open music library
 16. Both TV suites wait for the focus on Shuffle all as Home opens; neither presses it.
 17. On the iPad the flow goes Back from the album to Albums, then opens Downloads from the sidebar: a tablet has no Library page to go back to.
 18. The bar is pressed and Now Playing opens, and nothing puts it away: the phone and tablet flows go on to hold its cover, and Wren for Mac reads the track's name and where it plays.
-19. The name is the account's, and the fixture has no accounts: the web suite types a name and checks it is refused, with the status still saying raven. A name that is kept is never tested.
+19. The name is the account's, and the fixture has no accounts: the web suite types a name and checks it is refused, with the status still saying Raven. A name that is kept is never tested.
 20. The iPad flows open Albums and Downloads from the sidebar; none opens Home, Search, Settings or another category from it.
 21. Wren for Mac checks only that the page lives on behind the hidden window. No track is playing then, so nothing checks the music goes on.
 

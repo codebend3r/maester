@@ -66,7 +66,7 @@ trap 'log "✗ update failed on line $LINENO"' ERR
 # means none are set.
 [ -f .env ] || touch .env
 
-# The secret files (README, "Secrets"), readable by raven's user alone. Run
+# The secret files (docs/vhagar.md, "Secrets"), readable by Raven's user alone. Run
 # every time, so a folder Docker made as root for the bind mount is handed back.
 install -d -m 700 -o "${OWNER%:*}" -g "${OWNER#*:}" secrets
 install -d -m 755 -o "${OWNER%:*}" -g "${OWNER#*:}" "$DRAIN_DIR"

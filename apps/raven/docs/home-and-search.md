@@ -1,0 +1,11 @@
+# Home and search
+
+Part of [Raven's README](../README.md).
+
+Home opens on a hero that takes turns with up to `HERO_COUNT` titles (10 by default). Until the admin curates it, it shows each library's most recently released movie, show or album, a library at a time, leaving out a library whose **Include in hero display** is off. Once the admin curates it, it shows exactly that lineup, in its order, and nothing else. The admin curates on **Curate** (`/curate`, in the Manage group): a search for movies, TV shows and albums to showcase, the lineup to reorder or take titles out of, **Back to newest releases**, and a preview of the hero itself. A movie's or show's page also has **Add to hero** (and **In hero** takes it out). Only a title with a poster and a backdrop, or an album with a cover, in a library included in the hero and not locked, can go in, and only while the hero has room. Anyone else who opens Curate, or any other page only the admin may see, is told they are not authorized to see it. Below it Home lists what is being watched, then a row of each library's newest releases, including audio: only the libraries the account pinned on this server while it pinned any here (see [Several servers](servers.md)). The search beside its title looks through every library by title (the same match a library's own search makes), and shows what it finds in place of those rows: a row for each library holding a match, its first 16 by title, whose heading opens that library on the same search to list them all. A locked library always stays out, even once the PIN has opened it. The search rides in the address (`/?q=heat`), so Back from a result lands on it again, and Home in the side menu clears it.
+
+Every search box, on Home, a library's page and in Fix match, searches once typing pauses for a fifth of a second rather than on each keystroke; Enter, or Fix match's **Search**, searches at once.
+
+## Binge
+
+A show marked Binge sits on Home until it is finished, up to four at a time. Once every episode of it is watched it leaves Home and moves to the Binge page's history: the page lists **Currently Binging** and, under it, **Binged History**. Marking a finished show Binge again brings it back.

@@ -2,7 +2,7 @@
 
 # Commands
 
-Every script in the root `package.json`, grouped. Run any of them from the repo root with `bun run <command>`; `bun run help` prints the same list in the terminal, and [Pull request checks, locally](ci-commands.md) explains the `ci:*` commands. The Needs column names what a command needs beyond Bun, uv and ffmpeg.
+Every script in the root `package.json`, grouped. Run any of them from the repo root with `bun <command>` (`build`, `help` and `test` need `bun run`, since Bun has commands of its own by those names); `bun run help` prints the same list in the terminal, and [Pull request checks, locally](ci-commands.md) explains the `ci:*` commands. The Needs column names what a command needs beyond Bun, uv and ffmpeg.
 
 ## Everyday checks
 
@@ -27,7 +27,7 @@ Style and static checks across Python, TypeScript and SCSS.
 | Command        | What it does                                                          | Needs |
 | -------------- | --------------------------------------------------------------------- | ----- |
 | `lint`         | Lints Python (ruff), TypeScript (oxlint) and SCSS (gale).             |       |
-| `lint:py`      | Lints the Python with sparrow's pinned ruff.                          |       |
+| `lint:py`      | Lints the Python with Sparrow's pinned ruff.                          |       |
 | `lint:ts`      | Lints the TypeScript with oxlint.                                     |       |
 | `lint:css`     | Lints the SCSS with gale.                                             |       |
 | `lint:fix`     | Fixes what the three linters can fix on their own.                    |       |
@@ -54,27 +54,27 @@ Run a product locally; each reads the .env beside its compose file.
 
 | Command                | What it does                                                                                                                     | Needs  |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `dev:raven`            | raven's server, shared UI and web app, with hot reload.                                                                          |        |
-| `dev:raven:prod`       | raven's web app and UI against the live server on Vhagar, with no local server.                                                  |        |
-| `dev:raven:vhagar`     | raven's web app and UI against Vhagar over the home network, playing straight from it. The fastest way to load and play at home. | Vhagar |
-| `dev:raven:db`         | Replaces the local raven database with a copy of Vhagar's, paths rewritten to this Mac's mounts. Stop the dev server first.      | Vhagar |
-| `dev:raven:splash`     | raven's splash page (maester.tv) with hot reload.                                                                                |        |
-| `web:build`            | Builds raven's web app, as Netlify and the desktop app ship it.                                                                  |        |
-| `build:raven:splash`   | Builds raven's splash page.                                                                                                      |        |
+| `dev:raven`            | Raven's server, shared UI and web app, with hot reload.                                                                          |        |
+| `dev:raven:prod`       | Raven's web app and UI against the live server on Vhagar, with no local server.                                                  |        |
+| `dev:raven:vhagar`     | Raven's web app and UI against Vhagar over the home network, playing straight from it. The fastest way to load and play at home. | Vhagar |
+| `dev:raven:db`         | Replaces the local Raven database with a copy of Vhagar's, paths rewritten to this Mac's mounts. Stop the dev server first.      | Vhagar |
+| `dev:raven:splash`     | Raven's splash page (maester.tv) with hot reload.                                                                                |        |
+| `web:build`            | Builds Raven's web app, as Netlify and the desktop app ship it.                                                                  |        |
+| `build:raven:splash`   | Builds Raven's splash page.                                                                                                      |        |
 | `preview:raven:splash` | Serves the built splash page, as Netlify would.                                                                                  |        |
-| `dev:wren:web`         | raven's server and Wren on the web, with hot reload.                                                                             |        |
+| `dev:wren:web`         | Raven's server and Wren on the web, with hot reload.                                                                             |        |
 | `build:wren:web`       | Builds Wren on the web, as Netlify does.                                                                                         |        |
-| `dev:sparrow`          | sparrow's API and chat page.                                                                                                     |        |
-| `sandbox:sparrow`      | sparrow's sandbox for testing its answers.                                                                                       |        |
+| `dev:sparrow`          | Sparrow's API and chat page.                                                                                                     |        |
+| `sandbox:sparrow`      | Sparrow's sandbox for testing its answers.                                                                                       |        |
 
-## raven device app
+## Raven device app
 
 Expo on react-native-tvos: iPhone, iPad, Apple TV and Android TV.
 
 | Command                   | What it does                                                                          | Needs       |
 | ------------------------- | ------------------------------------------------------------------------------------- | ----------- |
 | `app:start`               | Starts Metro for a dev client.                                                        | watchman    |
-| `app:server`              | raven's dev server, for the app to talk to.                                           |             |
+| `app:server`              | Raven's dev server, for the app to talk to.                                           |             |
 | `app:dev:ios`             | A Debug build on the iPhone simulator, against Metro.                                 | Xcode       |
 | `app:dev:ipad`            | A Debug build on the iPad simulator, against Metro.                                   | Xcode       |
 | `app:dev:tvos`            | A Debug build on the Apple TV simulator, against Metro.                               | Xcode       |
@@ -94,7 +94,7 @@ Expo on react-native-tvos: iPhone, iPad, Apple TV and Android TV.
 | `wren:e2e`                | Wren's Maestro flows on the iPhone simulator, against the fixture server.             | Maestro     |
 | `wren:e2e:ipad`           | The same flows on an iPad simulator, a target of their own.                           | Maestro     |
 | `wren:e2e:android`        | Wren's Maestro flows on the Android phone emulator ANDROID_SERIAL names.              | emulator    |
-| `deploy:devices`          | Puts raven and Wren on both TVs and on every paired iPhone and iPad.                  | Xcode       |
+| `deploy:devices`          | Puts Raven and Wren on both TVs and on every paired iPhone and iPad.                  | Xcode       |
 | `app:deploy:tvos`         | Builds the signed Release and puts it on the paired Apple TV.                         | Xcode       |
 | `app:testflight:ios`      | Archives the iPhone and iPad app and uploads it to TestFlight.                        | Xcode       |
 | `app:testflight:tvos`     | Archives the Apple TV app and uploads it to TestFlight.                               | Xcode       |
@@ -112,7 +112,7 @@ Expo on react-native-tvos: iPhone, iPad, Apple TV and Android TV.
 
 ## Wren on TV
 
-Expo on react-native-tvos: Wren, raven's music app, on Apple TV and Android TV.
+Expo on react-native-tvos: Wren, Raven's music app, on Apple TV and Android TV.
 
 | Command                     | What it does                                                                      | Needs       |
 | --------------------------- | --------------------------------------------------------------------------------- | ----------- |
@@ -220,7 +220,7 @@ Each runs one CI job from pull-request-checks.yml or e2e-tests.yml on this machi
 | `wren:web:e2e`                        | The 🎵 E2E Wren web job: Playwright drives Wren on the web against a fixture server.                                                | Chrome + ffmpeg             |
 | `splash:e2e`                          | The 🏠 E2E maester.tv job: Playwright drives the built site, with no server.                                                        | Chrome                      |
 | `lighthouse`                          | Lighthouse on both web apps, one after the other, against their floors.                                                             | Chrome + ffmpeg             |
-| `raven:web:lighthouse`                | The 🔦 Lighthouse Raven web job: raven's web app against its floors, Nx cached.                                                     | Chrome + ffmpeg             |
+| `raven:web:lighthouse`                | The 🔦 Lighthouse Raven web job: Raven's web app against its floors, Nx cached.                                                     | Chrome + ffmpeg             |
 | `wren:web:lighthouse`                 | The 🔦 Lighthouse Wren web job: Wren on the web against its floors, Nx cached.                                                      | Chrome + ffmpeg             |
 | `axe`                                 | axe-core over both web apps' pages, locally: fails on any WCAG 2.2 A or AA violation.                                               | Chrome + ffmpeg             |
 | `axe:ci`                              | The ♿ axe-core job: the same scan with GitHub annotations and an HTML report.                                                      | Chrome + ffmpeg             |

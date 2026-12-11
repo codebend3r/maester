@@ -92,7 +92,7 @@ GROUPS: tuple[Group, ...] = (
         "cyan",
         (
             Command("lint", "Lints Python (ruff), TypeScript (oxlint) and SCSS (gale)."),
-            Command("lint:py", "Lints the Python with sparrow's pinned ruff."),
+            Command("lint:py", "Lints the Python with Sparrow's pinned ruff."),
             Command("lint:ts", "Lints the TypeScript with oxlint."),
             Command("lint:css", "Lints the SCSS with gale."),
             Command("lint:fix", "Fixes what the three linters can fix on their own."),
@@ -130,46 +130,46 @@ GROUPS: tuple[Group, ...] = (
         "Run a product locally; each reads the .env beside its compose file.",
         "magenta",
         (
-            Command("dev:raven", "raven's server, shared UI and web app, with hot reload."),
+            Command("dev:raven", "Raven's server, shared UI and web app, with hot reload."),
             Command(
                 "dev:raven:prod",
-                "raven's web app and UI against the live server on Vhagar, with no local server.",
+                "Raven's web app and UI against the live server on Vhagar, with no local server.",
             ),
             Command(
                 "dev:raven:vhagar",
-                "raven's web app and UI against Vhagar over the home network, playing straight "
+                "Raven's web app and UI against Vhagar over the home network, playing straight "
                 "from it. The fastest way to load and play at home.",
                 "Vhagar",
             ),
             Command(
                 "dev:raven:db",
-                "Replaces the local raven database with a copy of Vhagar's, paths rewritten to "
+                "Replaces the local Raven database with a copy of Vhagar's, paths rewritten to "
                 "this Mac's mounts. Stop the dev server first.",
                 "Vhagar",
             ),
-            Command("dev:raven:splash", "raven's splash page (maester.tv) with hot reload."),
+            Command("dev:raven:splash", "Raven's splash page (maester.tv) with hot reload."),
             Command(
                 "web:build",
-                "Builds raven's web app, as Netlify and the desktop app ship it.",
+                "Builds Raven's web app, as Netlify and the desktop app ship it.",
             ),
-            Command("build:raven:splash", "Builds raven's splash page."),
+            Command("build:raven:splash", "Builds Raven's splash page."),
             Command(
                 "preview:raven:splash",
                 "Serves the built splash page, as Netlify would.",
             ),
-            Command("dev:wren:web", "raven's server and Wren on the web, with hot reload."),
+            Command("dev:wren:web", "Raven's server and Wren on the web, with hot reload."),
             Command("build:wren:web", "Builds Wren on the web, as Netlify does."),
-            Command("dev:sparrow", "sparrow's API and chat page."),
-            Command("sandbox:sparrow", "sparrow's sandbox for testing its answers."),
+            Command("dev:sparrow", "Sparrow's API and chat page."),
+            Command("sandbox:sparrow", "Sparrow's sandbox for testing its answers."),
         ),
     ),
     Group(
-        "raven device app",
+        "Raven device app",
         "Expo on react-native-tvos: iPhone, iPad, Apple TV and Android TV.",
         "blue",
         (
             Command("app:start", "Starts Metro for a dev client.", "watchman"),
-            Command("app:server", "raven's dev server, for the app to talk to."),
+            Command("app:server", "Raven's dev server, for the app to talk to."),
             Command(
                 "app:dev:ios",
                 "A Debug build on the iPhone simulator, against Metro.",
@@ -259,7 +259,7 @@ GROUPS: tuple[Group, ...] = (
             ),
             Command(
                 "deploy:devices",
-                "Puts raven and Wren on both TVs and on every paired iPhone and iPad.",
+                "Puts Raven and Wren on both TVs and on every paired iPhone and iPad.",
                 "Xcode",
             ),
             Command(
@@ -336,7 +336,7 @@ GROUPS: tuple[Group, ...] = (
     ),
     Group(
         "Wren on TV",
-        "Expo on react-native-tvos: Wren, raven's music app, on Apple TV and Android TV.",
+        "Expo on react-native-tvos: Wren, Raven's music app, on Apple TV and Android TV.",
         "blue",
         (
             Command(
@@ -752,7 +752,7 @@ GROUPS: tuple[Group, ...] = (
             ),
             Command(
                 "raven:web:lighthouse",
-                "The 🔦 Lighthouse Raven web job: raven's web app against its floors, Nx cached.",
+                "The 🔦 Lighthouse Raven web job: Raven's web app against its floors, Nx cached.",
                 "Chrome + ffmpeg",
             ),
             Command(
@@ -816,11 +816,12 @@ NBSP = chr(0xA0)  # a no-break space, written out so it cannot pass for a space
 def render(*, colour: bool, width: int) -> str:
     style = Style(colour)
     name_width = max(len(name) for name in described())
-    # The summary column starts after "  bun run <name>  ".
-    indent = 2 + len("bun run ") + name_width + 2
+    # The summary column starts after "  bun <name>  ".
+    indent = 2 + len("bun ") + name_width + 2
     summary_width = max(width - indent, 30)
     intro = (
-        "Run any of them from the repo root with bun run <command>. "
+        "Run any of them from the repo root with bun <command>. "
+        "build, help and test need bun run, since Bun has commands of its own by those names. "
         "A tag in brackets names what a command needs beyond the core tools."
     )
     lines = [
@@ -840,7 +841,7 @@ def render(*, colour: bool, width: int) -> str:
                 line.replace(tag, style(tag, TAG)).replace(NBSP, " ") if tag else line
                 for line in textwrap.wrap(text, summary_width)
             ]
-            name = style("bun run ", DIM) + style(command.name.ljust(name_width), BOLD, tint)
+            name = style("bun ", DIM) + style(command.name.ljust(name_width), BOLD, tint)
             lines.append(f"  {name}  {first}")
             lines.extend(" " * indent + line for line in rest)
         lines.append("")
@@ -875,7 +876,8 @@ def render_markdown() -> str:
         "# Commands",
         "",
         "Every script in the root `package.json`, grouped. Run any of them from the repo root with "
-        "`bun run <command>`; `bun run help` prints the same list in the terminal, and "
+        "`bun <command>` (`build`, `help` and `test` need `bun run`, since Bun has commands of its own by "
+        "those names); `bun run help` prints the same list in the terminal, and "
         "[Pull request checks, locally](ci-commands.md) explains the `ci:*` commands. The Needs "
         "column names what a command needs beyond Bun, uv and ffmpeg.",
     ]
