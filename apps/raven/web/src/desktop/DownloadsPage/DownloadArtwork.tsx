@@ -2,6 +2,7 @@ import { DOWNLOAD_ARTWORK_KINDS, type DownloadArtwork as Artwork } from '@raven/
 import type { ComponentProps } from 'react'
 import { coverSources } from '@/components/AlbumCover/AlbumCover'
 import { Picture } from '@/components/PosterImage/PosterImage'
+import { api } from '@/lib/api'
 import { type PosterSizes, posterSources } from '@/lib/posters'
 import { useDownloadsHost } from '@/stores/downloadsHost'
 
@@ -28,10 +29,17 @@ const coverOf: ServerSources = ({ artwork, initial, sizes }) =>
       })
     : []
 
+// A video's frame thumbnail, landscape, which the poster's frame crops to its middle.
+const thumbnailOf: ServerSources = ({ artwork }) =>
+  artwork.kind === DOWNLOAD_ARTWORK_KINDS.thumbnail
+    ? [{ src: api.thumbnailAt({ id: artwork.mediaId, version: artwork.version }) }]
+    : []
+
 // The server's address of each kind of picture, which stands in until one is saved on disk.
 const SERVER_SOURCES = {
   [DOWNLOAD_ARTWORK_KINDS.poster]: posterOf,
   [DOWNLOAD_ARTWORK_KINDS.cover]: coverOf,
+  [DOWNLOAD_ARTWORK_KINDS.thumbnail]: thumbnailOf,
   [DOWNLOAD_ARTWORK_KINDS.none]: () => [],
 } as const satisfies Record<Artwork['kind'], ServerSources>
 
@@ -45,8 +53,8 @@ type DownloadArtworkProps = {
 }
 
 /**
- * A download's picture: the poster or album cover saved with it, else the server's, else the
- * first letter. The frame is the container's to give, as a poster's is everywhere else.
+ * A download's picture: the poster, album cover or frame thumbnail saved with it, else the
+ * server's, else the first letter. The frame is the container's to give, as a poster's is everywhere else.
  */
 export const DownloadArtwork = ({ artwork, saved, initial, sizes }: DownloadArtworkProps) => {
   const host = useDownloadsHost()

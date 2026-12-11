@@ -6,23 +6,21 @@ import {
   type DownloadView,
   formatBytes,
   isMusicGroup,
-  KEYS,
 } from '@raven/core'
 import { BUTTON_TONES, Button, type IconName } from '@raven/ui'
-import {
-  type ComponentType,
-  type KeyboardEvent,
-  type RefObject,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react'
+import { type ComponentType, type RefObject, useEffect, useId, useRef, useState } from 'react'
 import { handled } from '@/lib/handled'
 import { useChangeDownloads } from '@/desktop/downloadsApi'
 import { DOWNLOAD_ROW_COPY } from '@/desktop/DownloadsPage/copy'
 import { DownloadActivity } from '@/desktop/DownloadsPage/DownloadActivity'
 import { DownloadArtwork } from '@/desktop/DownloadsPage/DownloadArtwork'
+import {
+  type DeleteDownload,
+  DeleteQuestion,
+  DELETE_MODES,
+  type DeleteMode,
+  useDeleteDownload,
+} from '@/desktop/DownloadsPage/DeleteDownload'
 import { usePlayDownload } from '@/desktop/DownloadsPage/usePlayDownload'
 import { WaitingText } from '@/desktop/DownloadsPage/WaitingText'
 import { useDownloadSpeed } from '@/desktop/useDownloadSpeed'
@@ -31,11 +29,6 @@ import { watchedLabel } from '@/desktop/watched'
 import styles from '@/desktop/DownloadsPage/DownloadsPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { useDownloadsHost } from '@/stores/downloadsHost'
-
-// What a row shows: the download, or the question before it is deleted.
-const ROW_MODES = { view: 'view', delete: 'delete' } as const
-
-type RowMode = (typeof ROW_MODES)[keyof typeof ROW_MODES]
 
 // The one action a row's status allows beside Delete.
 const ROW_ACTIONS = { play: 'play', pause: 'pause', resume: 'resume', retry: 'retry' } as const
@@ -67,24 +60,6 @@ const ACTION_REQUESTS = {
   [ROW_ACTIONS.resume]: DESKTOP_REQUESTS.resumeDownload,
   [ROW_ACTIONS.retry]: DESKTOP_REQUESTS.retryDownload,
 } as const satisfies Record<Exclude<RowAction, typeof ROW_ACTIONS.play>, string>
-
-// What deleting the row frees: the whole file once ready, else what its status says is on disk.
-const bytesOnDisk = ({ status, size }: DownloadView): number => {
-  switch (status.kind) {
-    case DOWNLOAD_STATUS_KINDS.ready:
-      return size
-    case DOWNLOAD_STATUS_KINDS.queued:
-      return 0
-    case DOWNLOAD_STATUS_KINDS.downloading:
-    case DOWNLOAD_STATUS_KINDS.paused:
-    case DOWNLOAD_STATUS_KINDS.failed:
-      return status.bytes
-    default: {
-      const unreachable: never = status
-      return unreachable
-    }
-  }
-}
 
 const MINUTE_MS = 60_000
 
@@ -204,59 +179,31 @@ const StatusLine = ({ view, textId }: StatusLineProps) => {
   return <Line view={view} textId={textId} />
 }
 
-type ButtonRef = RefObject<HTMLButtonElement | null>
-
 type RowViewProps = {
   view: DownloadView
-  ids: { label: string; status: string; question: string }
+  ids: { label: string; status: string }
   action: RowAction
   // Whether the row shows its action: a ready track of a server Raven no longer holds has none.
   hasAction: boolean
   // Whether the host deletes a download once watched, so the row offers the switch.
   canAutoDelete: boolean
-  isDeleting: boolean
-  deleteButton: ButtonRef
-  cancelButton: ButtonRef
+  deletion: DeleteDownload
+  deleteButton: RefObject<HTMLButtonElement | null>
+  cancelButton: RefObject<HTMLButtonElement | null>
   onAct: () => void
-  onRemove: () => void
-  onAsk: () => void
-  onBack: () => void
-  onBackKey: (event: KeyboardEvent) => void
   onAutoDelete: (shouldAutoDelete: boolean) => void
 }
 
 type AskingRowProps = RowViewProps
 
 // The question before the download is deleted.
-const AskingRow = ({
-  view,
-  ids,
-  isDeleting,
-  cancelButton,
-  onRemove,
-  onBack,
-  onBackKey,
-}: AskingRowProps) => (
-  <div className={styles.asking}>
-    <p id={ids.question} className={styles.question}>
-      {DOWNLOAD_ROW_COPY.deleteQuestion({ label: view.label, bytes: bytesOnDisk(view) })}
-    </p>
-    <div className={styles.confirm}>
-      {/* aria-disabled, not disabled: disabling the focused button would drop focus to the page. */}
-      <Button
-        tone={BUTTON_TONES.danger}
-        aria-describedby={ids.question}
-        aria-disabled={isDeleting}
-        onClick={onRemove}
-        onKeyDown={onBackKey}
-      >
-        {COMMON_COPY.delete}
-      </Button>
-      <Button ref={cancelButton} onClick={onBack} onKeyDown={onBackKey}>
-        {COMMON_COPY.cancel}
-      </Button>
-    </div>
-  </div>
+const AskingRow = ({ view, deletion, cancelButton }: AskingRowProps) => (
+  <DeleteQuestion
+    view={view}
+    deletion={deletion}
+    cancelButton={cancelButton}
+    className={styles.asking}
+  />
 )
 
 type ViewingRowProps = RowViewProps
@@ -268,9 +215,9 @@ const ViewingRow = ({
   action,
   hasAction,
   canAutoDelete,
+  deletion,
   deleteButton,
   onAct,
-  onAsk,
   onAutoDelete,
 }: ViewingRowProps) => {
   const { label } = view
@@ -331,7 +278,7 @@ const ViewingRow = ({
           tone={BUTTON_TONES.ghost}
           icon="trash"
           aria-label={DOWNLOAD_ROW_COPY.deleteLabel(label)}
-          onClick={onAsk}
+          onClick={deletion.ask}
         />
       </div>
     </div>
@@ -339,9 +286,9 @@ const ViewingRow = ({
 }
 
 const ROW_VIEWS = {
-  [ROW_MODES.view]: ViewingRow,
-  [ROW_MODES.delete]: AskingRow,
-} as const satisfies Record<RowMode, ComponentType<RowViewProps>>
+  [DELETE_MODES.view]: ViewingRow,
+  [DELETE_MODES.asking]: AskingRow,
+} as const satisfies Record<DeleteMode, ComponentType<RowViewProps>>
 
 type DownloadRowProps = {
   view: DownloadView
@@ -356,30 +303,19 @@ export const DownloadRow = ({ view, play, onDeleted }: DownloadRowProps) => {
   const host = useDownloadsHost()
   const change = useChangeDownloads()
   const playDownload = usePlayDownload()
-  const [mode, setMode] = useState<RowMode>(ROW_MODES.view)
-  const [isDeleting, setIsDeleting] = useState(false)
-  const isDeletingNow = useRef(false)
+  const ids = { label: useId(), status: useId() }
+  const { downloadId } = view
   const row = useRef<HTMLLIElement>(null)
   const deleteButton = useRef<HTMLButtonElement>(null)
   const cancelButton = useRef<HTMLButtonElement>(null)
-  const previousMode = useRef<RowMode>(mode)
-  const ids = { label: useId(), status: useId(), question: useId() }
-  const { downloadId } = view
+  const deletion = useDeleteDownload({
+    downloadId,
+    refs: { holder: row, deleteButton, cancelButton },
+    onDeleted,
+  })
   const action = actionOf(view.status)
   const hasAction = action !== ROW_ACTIONS.play || play.kind !== ROW_PLAYS.none
-  const RowView = ROW_VIEWS[mode]
-
-  // Focus follows the swap: into the question, then back to Delete, unless the person moved on.
-  useEffect(() => {
-    const previous = previousMode.current
-    previousMode.current = mode
-    if (mode === ROW_MODES.delete) return cancelButton.current?.focus()
-    if (previous === ROW_MODES.view) return
-    const active = document.activeElement
-    const isFocusLost = active === null || active === document.body
-    if (!isFocusLost && !(row.current?.contains(active) ?? false)) return
-    deleteButton.current?.focus()
-  }, [mode])
+  const RowView = ROW_VIEWS[deletion.mode]
 
   // A track plays in the music engine, which finds its file, so it needs no grant and no server.
   const playRow = async (): Promise<unknown> => {
@@ -400,23 +336,6 @@ export const DownloadRow = ({ view, play, onDeleted }: DownloadRowProps) => {
   const act = async (): Promise<unknown> =>
     action === ROW_ACTIONS.play ? playRow() : change({ type: ACTION_REQUESTS[action], downloadId })
 
-  const remove = async () => {
-    if (isDeletingNow.current) return
-    isDeletingNow.current = true
-    setIsDeleting(true)
-    const isDeleted = await change({ type: DESKTOP_REQUESTS.deleteDownload, downloadId })
-    isDeletingNow.current = false
-    setIsDeleting(false)
-    setMode(ROW_MODES.view)
-    if (isDeleted) onDeleted()
-  }
-
-  const backOnEscape = (event: KeyboardEvent) => {
-    if (event.key !== KEYS.escape) return
-    event.preventDefault()
-    setMode(ROW_MODES.view)
-  }
-
   return (
     <li ref={row} className={styles.card}>
       <RowView
@@ -425,14 +344,10 @@ export const DownloadRow = ({ view, play, onDeleted }: DownloadRowProps) => {
         action={action}
         hasAction={hasAction}
         canAutoDelete={host.canAutoDelete}
-        isDeleting={isDeleting}
+        deletion={deletion}
         deleteButton={deleteButton}
         cancelButton={cancelButton}
         onAct={() => handled(act())}
-        onRemove={() => handled(remove())}
-        onAsk={() => setMode(ROW_MODES.delete)}
-        onBack={() => setMode(ROW_MODES.view)}
-        onBackKey={backOnEscape}
         onAutoDelete={(shouldAutoDelete) =>
           handled(
             change({

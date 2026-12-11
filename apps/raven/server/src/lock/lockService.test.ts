@@ -18,13 +18,17 @@ const OWNER: Account = {
 }
 const MEMBER: Account = { ...OWNER, id: AUTH_TEST_IDS.friend, isOwner: false }
 
-type LockForProps = { caller: Caller; lockedIds?: () => Set<number> }
+type LockForProps = { caller: Caller; lockedIds?: () => Set<number>; tries?: number }
 
 // A lock with one locked library holding one video, read by a caller bound as `caller`.
-const lockFor = ({ caller, lockedIds = () => new Set([LOCKED_LIBRARY]) }: LockForProps) => {
+const lockFor = ({
+  caller,
+  lockedIds = () => new Set([LOCKED_LIBRARY]),
+  tries = 5,
+}: LockForProps) => {
   const sessions = { callerOf: () => caller }
   return new LockService(
-    { ...readServerConfig({}), libraryPin: '6006' },
+    { ...readServerConfig({}), libraryPin: '6006', libraryPinTries: tries },
     { lockedIds },
     { libraryOf: (id) => (id === VIDEO ? LOCKED_LIBRARY : null) },
     { librariesHolding: () => [LOCKED_LIBRARY] },
@@ -99,5 +103,27 @@ describe('the PIN locking again', () => {
     expect(needsUnlock()).toBe(false)
     state.locked = new Set([LOCKED_LIBRARY])
     expect([needsUnlock(), unfiled()]).toEqual([true, false])
+  })
+})
+
+describe('wrong PINs', () => {
+  const owner = ticketCaller({ account: OWNER })
+
+  it('counts down the tries LIBRARY_PIN_TRIES allows, then pauses for hours', () => {
+    const lock = lockFor({ caller: owner, tries: 2 })
+    expect(lock.state({ request: REQUEST })).toMatchObject({ triesAllowed: 2, triesLeft: 2 })
+    expect(lock.unlock({ pin: '0000', request: REQUEST })).toMatchObject({ ok: false, status: 401 })
+    expect(lock.state({ request: REQUEST })).toMatchObject({ triesLeft: 1, pausedUntil: null })
+    expect(lock.unlock({ pin: '0000', request: REQUEST })).toMatchObject({ ok: false, status: 429 })
+    expect(lock.unlock({ pin: '6006', request: REQUEST })).toMatchObject({ ok: false, status: 429 })
+    const paused = lock.state({ request: REQUEST })
+    expect(paused.triesLeft).toBe(0)
+    expect(paused.pausedUntil).toBeGreaterThan(Date.now() + 3 * 60 * 60_000)
+  })
+
+  it('reads the tries from LIBRARY_PIN_TRIES, never fewer than one', () => {
+    expect(readServerConfig({}).libraryPinTries).toBe(5)
+    expect(readServerConfig({ LIBRARY_PIN_TRIES: '3' }).libraryPinTries).toBe(3)
+    expect(readServerConfig({ LIBRARY_PIN_TRIES: '0' }).libraryPinTries).toBe(1)
   })
 })

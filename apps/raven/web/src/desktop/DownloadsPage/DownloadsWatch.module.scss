@@ -3,41 +3,62 @@
   gap: var(--space-4);
 }
 
-// The sort, as a muted label before its choice, with the way it runs beside it.
-.sortBar {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-columns: auto minmax(0, 14rem);
-  justify-content: start;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.sortLabel {
-  color: var(--color-lichen);
-}
-
-.select {
-  min-width: 0;
-}
-
-@media (max-width: 40rem) {
-  .sortBar {
-    grid-auto-flow: row;
-    grid-template-columns: minmax(0, 1fr);
-    justify-content: stretch;
-  }
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 100%), 1fr));
   gap: var(--space-4) var(--space-3);
 }
 
+/*
+ * A tile with the owner's Delete over its poster's top corner, a space in from each edge. The
+ * named lines make the two areas, which overlap as no template of areas can.
+ */
 .cell {
   display: grid;
+  grid-template-columns: [tile-start] minmax(0, 1fr) [delete-start] auto [delete-end] var(
+      --space-1
+    ) [tile-end];
+  grid-template-rows: [tile-start] var(--space-1) [delete-start] auto [delete-end] minmax(
+      0,
+      1fr
+    ) [tile-end];
   min-width: 0;
+}
+
+// Shown while the tile is pointed at or holds the focus, and always where nothing can point.
+.delete {
+  grid-area: delete;
+  opacity: 0;
+
+  .cell:hover &,
+  .cell:focus-within &,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 0.15s var(--ease-out);
+  }
+}
+
+// The question in the tile's place, over its answers.
+.asking {
+  grid-area: tile;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'question'
+    'confirm';
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-line-faint);
+  border-radius: var(--radius-lg);
+  background: var(--color-canopy);
 }
 
 /*
@@ -47,6 +68,7 @@
 .tile {
   --poster-letter: var(--font-size-xl);
 
+  grid-area: tile;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:

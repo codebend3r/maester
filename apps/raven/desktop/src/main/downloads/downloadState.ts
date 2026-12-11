@@ -4,6 +4,7 @@ import {
   type Infer,
   isBoolean,
   isContainerName,
+  type DownloadArtwork,
   isDownloadArtwork,
   isDownloadFacts,
   isDownloadGroup,
@@ -131,8 +132,11 @@ export const isPictureExtension = oneOf(Object.values(PICTURE_EXTENSIONS))
 
 export type PictureExtension = Infer<typeof isPictureExtension>
 
-// What a picture folder is named after: the item whose art it holds, or the album whose cover.
-export const PICTURE_OWNERS = { item: 'item', album: 'album' } as const
+/**
+ * What a picture folder is named after: the item whose art it holds, the album whose cover, or
+ * the file whose frame thumbnail, for a video with no poster.
+ */
+export const PICTURE_OWNERS = { item: 'item', album: 'album', media: 'media' } as const
 
 export type PictureOwner = (typeof PICTURE_OWNERS)[keyof typeof PICTURE_OWNERS]
 
@@ -141,7 +145,7 @@ const PICTURE_FOLDER = new RegExp(
   'u',
 )
 
-// A picture folder's name, `item-<id>` or `album-<id>`, which is all a path is ever built from.
+// A picture folder's name, `item-<id>`, `album-<id>` or `media-<id>`, which is all a path is ever built from.
 export const isPictureFolder = (value: unknown): value is string =>
   isString(value) && PICTURE_FOLDER.test(value)
 
@@ -706,6 +710,23 @@ export const setLibrary = ({
   titleItemId,
 }: SetLibraryProps): DownloadsState =>
   changeEntry({ state, downloadId, change: (entry) => ({ ...entry, library, titleItemId }) })
+
+type SetArtworkProps = WithState<{ downloadId: string; artwork: DownloadArtwork }>
+
+/**
+ * A new picture for an entry that had none, such as a home video's frame thumbnail: its pictures
+ * are asked for again under it.
+ */
+export const setArtwork = ({ state, downloadId, artwork }: SetArtworkProps): DownloadsState =>
+  changeEntry({
+    state,
+    downloadId,
+    change: (entry) => ({
+      ...entry,
+      artwork,
+      pictures: { art: null, logo: null, isComplete: false },
+    }),
+  })
 
 type SetPicturesProps = WithState<{
   downloadIds: readonly string[]

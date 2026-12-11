@@ -271,11 +271,15 @@ type FakeServerProps = {
   copies?: Record<number, DeviceDownload[]>
   cues?: SubtitleCue[]
   pictures?: Record<string, Blob | null>
+  // Each video's frame thumbnail, by its media id; one not listed fails to fetch.
+  thumbnails?: Record<number, Blob | null>
 }
 
 type CopyAsk = { mediaId: number }
 
 type PictureAsk = { itemId: number; kind: string }
+
+type ThumbnailAsk = { mediaId: number; version: number }
 
 const NO_TRACKS: MediaTracks = { audio: [], subtitles: [], defaultAudio: null, frameRate: null }
 
@@ -290,6 +294,7 @@ export const fakeServer = ({
   copies = {},
   cues = [],
   pictures = {},
+  thumbnails = {},
 }: FakeServerProps = {}) => {
   const answers: Array<BytesAnswer | Error> = []
   const calls: BytesCall[] = []
@@ -340,6 +345,11 @@ export const fakeServer = ({
       const picture = pictures[`${itemId}:${kind}`]
       if (picture === undefined) throw new TypeError('The picture could not be fetched.')
       return picture
+    }),
+    thumbnail: mock(async ({ mediaId }: ThumbnailAsk) => {
+      const thumbnail = thumbnails[mediaId]
+      if (thumbnail === undefined) throw new TypeError('The thumbnail could not be fetched.')
+      return thumbnail
     }),
     cues: async ({ trackId, window }) => {
       asked.cues.push(`${trackId}:${window}`)

@@ -702,6 +702,15 @@ describe('createServerCalls with the page signed in', () => {
     expect(sent).toHaveLength(1)
   })
 
+  it('hands out the Bearer and the unlock for a fetch that is not a call', async () => {
+    const unlocked = setup({ authorize: () => TOKEN, unlockOf: async () => 'raven_unlock=yes' })
+    expect(await unlocked.calls.credentials()).toEqual({
+      [AUTH_HEADERS.authorization]: `${AUTH_SCHEME} ${TOKEN}`,
+      [AUTH_HEADERS.cookie]: 'raven_unlock=yes',
+    })
+    expect(await setup().calls.credentials()).toEqual({})
+  })
+
   it('never puts a token in a warning', async () => {
     const { warnings, calls } = setup({
       authorize: () => TOKEN,

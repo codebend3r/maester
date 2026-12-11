@@ -1,19 +1,23 @@
 import { useState } from 'react'
-import { BUTTON_TONES, Button, Icon } from '@raven/ui'
+import { BUTTON_TONES, Button, Icon, classNames } from '@raven/ui'
 import { LOCKED_LIBRARY_COPY } from '@/components/LockedLibrary/copy'
 import styles from '@/components/LockedLibrary/LockedLibrary.module.scss'
 import { PinPadDialog } from '@/components/PinPadDialog/PinPadDialog'
 import { useIsAway } from '@/lib/servers'
 
-type LockedLibraryProps = { name: string; available: boolean }
+type LockedLibraryProps = {
+  available: boolean
+  // Places it in its page's grid.
+  className?: string
+}
 
 /**
- * Stands where a locked library's videos would be. The owner, on a raven with
- * a PIN set, gets an Unlock button, and only pressing it asks for the PIN;
- * anyone else is only told it is locked. Locking again shows it afresh, closed. On another
- * server than the home one the PIN cannot hold, so the owner is told where to unlock instead.
+ * Stands where a locked library would be, and says nothing of it: not its name, its counts or
+ * its tools, only that it is locked. The owner, on a raven with a PIN set, gets Unlock with PIN,
+ * and only pressing it asks for the PIN; anyone else is only told it is locked. On another server
+ * than the home one the PIN cannot hold, so the owner is told where to unlock instead.
  */
-export const LockedLibrary = ({ name, available }: LockedLibraryProps) => {
+export const LockedLibrary = ({ available, className }: LockedLibraryProps) => {
   const [isAsking, setAsking] = useState(false)
   /**
    * The unlock is a cookie of the server's own origin, which a page talking to another server
@@ -21,11 +25,14 @@ export const LockedLibrary = ({ name, available }: LockedLibraryProps) => {
    */
   const isAway = useIsAway()
   return (
-    <section className={styles.locked} aria-label={LOCKED_LIBRARY_COPY.locked}>
+    <section
+      className={classNames([styles.locked, className])}
+      aria-label={LOCKED_LIBRARY_COPY.locked}
+    >
       <span className={styles.icon}>
-        <Icon name="lock" size={28} />
+        <Icon name="lock" size={40} />
       </span>
-      <p className={styles.message}>{LOCKED_LIBRARY_COPY.isLocked(name)}</p>
+      <h1 className={styles.message}>{LOCKED_LIBRARY_COPY.isLocked}</h1>
       {available && !isAway && (
         <Button tone={BUTTON_TONES.primary} icon="unlock" onClick={() => setAsking(true)}>
           {LOCKED_LIBRARY_COPY.unlock}

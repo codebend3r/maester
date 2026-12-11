@@ -4,7 +4,7 @@ Part of [Raven's README](../README.md).
 
 Raven reaches the internet the way Plex does: the router forwards one public port to the NAS, DSM's reverse proxy terminates TLS for a hostname that follows the WAN address, and Raven checks from outside whether it answers. The design is `docs/superpowers/specs/2026-11-04-raven-remote-access-design.md`.
 
-On a server without accounts, anyone with the address can browse and play every library that is not locked. With [accounts](accounts.md) `ready`, nobody can without an approved account, which is the safer way to go public. Without them, set `ADMIN_PASSWORD` first: the [admin lock](admin-lock.md) is what keeps them from changing anything, and without the password it also stays on for you. Make `LIBRARY_PIN` long, too: five wrong tries a minute still lets a stranger make 7,200 a day, enough to run through a four-digit PIN in under two days.
+On a server without accounts, anyone with the address can browse and play every library that is not locked. With [accounts](accounts.md) `ready`, nobody can without an approved account, which is the safer way to go public. Without them, set `ADMIN_PASSWORD` first: the [admin lock](admin-lock.md) is what keeps them from changing anything, and without the password it also stays on for you. Make `LIBRARY_PIN` long, too: `LIBRARY_PIN_TRIES` wrong tries (five unless set) pause unlocking for 4 hours, which still lets a stranger make 30 a day.
 
 1. **DDNS.** In DSM, Control Panel, External Access, DDNS, add a Synology hostname (`<name>.synology.me`). DSM keeps it on the WAN address as that changes.
 2. **Certificate.** Control Panel, Security, Certificate, Add, Let's Encrypt, for that hostname. DSM renews it; for a `synology.me` name no port 80 is needed.

@@ -1,0 +1,13 @@
+// The question a container lays out beside or over its answers.
+.question {
+  grid-area: question;
+  overflow-wrap: anywhere;
+}
+
+.confirm {
+  grid-area: confirm;
+  display: grid;
+  grid-auto-flow: column;
+  gap: var(--space-1);
+  justify-content: start;
+}

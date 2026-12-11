@@ -1,4 +1,6 @@
 import {
+  artworkOfMedia,
+  DOWNLOAD_ARTWORK_KINDS,
   fillPath,
   type Guard,
   isAlbumDetails,
@@ -11,8 +13,11 @@ import {
   type ItemImageKind,
   type Library,
   libraryOf,
+  type MediaItem,
   PICTURE_PARAMS,
   PICTURE_PATHS,
+  THUMBNAIL_STATES,
+  thumbnailPath,
   titleItemIdOf,
 } from '@raven/core'
 import type { ServerInUse } from '@/main/servers/activeServer'
@@ -26,6 +31,7 @@ import {
   type PictureExtension,
   type PictureOwner,
   type SavedPicture,
+  setArtwork,
   setLibrary,
   setPictures,
 } from '@/main/downloads/downloadState'
@@ -74,8 +80,11 @@ export type PictureFs = {
 export type DownloadPicturesDeps = {
   // Its `update` is the service's `change`, so the page hears of each picture and library.
   store: DownloadsStore
-  calls: Pick<ServerCalls, 'call'>
-  // A bare fetch with no cookie: a picture's address names its version, which is its only key.
+  calls: Pick<ServerCalls, 'call' | 'credentials'>
+  /**
+   * A bare fetch with no cookie: a poster's or cover's address names its version, which is its
+   * only key, and a thumbnail, which is no capability, carries the calls' `credentials`.
+   */
   fetch: StreamFetch
   // The server in use: the downloads filed under its id are the ones it is asked about.
   server: ServerInUse
@@ -112,12 +121,21 @@ type PictureKey = { owner: PictureOwner; id: number }
 const folderOf = ({ owner, id }: PictureKey): string => `${owner}-${id}`
 
 /**
- * Whose pictures an entry shows: its album's for a track, its title's for a video. Null when it
- * has none to show, undefined while a video's title is not known yet.
+ * Whose pictures an entry shows: its album's for a track, its own file's frame thumbnail for a
+ * video that wears one, else its title's. Null when it has none to show, undefined while a
+ * video's title is not known yet.
  */
-const keyOf = ({ group, titleItemId }: DownloadEntry): PictureKey | null | undefined => {
+const keyOf = ({
+  group,
+  titleItemId,
+  artwork,
+  mediaId,
+}: DownloadEntry): PictureKey | null | undefined => {
   if (isMusicGroup(group)) {
     return group.cover === null ? null : { owner: PICTURE_OWNERS.album, id: group.cover.albumId }
+  }
+  if (artwork?.kind === DOWNLOAD_ARTWORK_KINDS.thumbnail) {
+    return { owner: PICTURE_OWNERS.media, id: mediaId }
   }
   if (titleItemId === undefined || titleItemId === null) return titleItemId
   return { owner: PICTURE_OWNERS.item, id: titleItemId }
@@ -177,6 +195,24 @@ const albumCoverPath = ({ albumId, coverVersion }: AlbumCoverPathProps): string 
         path: PICTURE_PATHS.album,
         params: { [PICTURE_PARAMS.id]: albumId, [PICTURE_PARAMS.version]: coverVersion },
       })
+
+// The address of a video's frame thumbnail, null while the server has none ready.
+const thumbnailPathOf = ({ id, thumbnail, thumbnailVersion }: MediaItem): string | null =>
+  thumbnail === THUMBNAIL_STATES.ready ? thumbnailPath({ id, version: thumbnailVersion }) : null
+
+/**
+ * Whether an entry could wear a frame thumbnail it was not given, kept before thumbnails were: a
+ * video that shows no picture, with no title or a title with no poster. The server is asked once
+ * a launch whether its file has one.
+ */
+const mayGainThumbnail = ({ group, artwork, titleItemId }: DownloadEntry): boolean =>
+  !isMusicGroup(group) && titleItemId !== undefined && artwork?.kind === DOWNLOAD_ARTWORK_KINDS.none
+
+// What `thumbnailsAsked` holds a file by: the same media id on two servers is two files.
+const thumbnailAskOf = ({
+  serverId,
+  mediaId,
+}: Pick<DownloadEntry, 'serverId' | 'mediaId'>): string => `${serverId}/${mediaId}`
 
 type BytesUpToProps = {
   body: ReadableStream<Uint8Array> | null
@@ -239,6 +275,8 @@ const NOT_SAVED = { picture: null, isSettled: false } as const satisfies Saved
 export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPictures => {
   const { store, fs, userData, warn } = deps
   const stop = new AbortController()
+  // The files asked this launch whether they have a frame thumbnail, as `<serverId>/<mediaId>`.
+  const thumbnailsAsked = new Set<string>()
   // Fills and sweeps run one at a time, so a sweep never meets a picture written but not yet named.
   const turns: { last: Promise<void>; waitingFill: Promise<void> | null } = {
     last: Promise.resolve(),
@@ -298,7 +336,33 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
     return true
   }
 
+  // Gives a video with no picture its file's frame thumbnail; false when the server is out of reach.
+  const gainThumbnail = async (entry: DownloadEntry): Promise<boolean> => {
+    const { downloadId, mediaId } = entry
+    const media = await ask({ call: { name: CALL_NAMES.getMedia, mediaId }, guard: isMediaItem })
+    if (media.kind === ANSWER_KINDS.unreachable) return false
+    if (media.kind === ANSWER_KINDS.refused) return true
+    thumbnailsAsked.add(thumbnailAskOf(entry))
+    // The server has no such file: nothing will come of asking again.
+    if (media.kind !== ANSWER_KINDS.value) return true
+    const artwork = artworkOfMedia(media.value)
+    if (artwork.kind === DOWNLOAD_ARTWORK_KINDS.thumbnail) {
+      store.update((state) => setArtwork({ state, downloadId, artwork }))
+    }
+    return true
+  }
+
   const pathsOf = async ({ key }: Want): Promise<Answer<PicturePaths>> => {
+    if (key.owner === PICTURE_OWNERS.media) {
+      const media = await ask({
+        call: { name: CALL_NAMES.getMedia, mediaId: key.id },
+        guard: isMediaItem,
+      })
+      if (media.kind !== ANSWER_KINDS.value) return media
+      // A thumbnail still being made is asked for again next pass, as a refusal is.
+      if (media.value.thumbnail === THUMBNAIL_STATES.pending) return { kind: ANSWER_KINDS.refused }
+      return { kind: ANSWER_KINDS.value, value: { art: thumbnailPathOf(media.value), logo: null } }
+    }
     if (key.owner === PICTURE_OWNERS.album) {
       const details = await ask({
         call: { name: CALL_NAMES.getAlbum, albumId: key.id },
@@ -337,11 +401,9 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
     const timer = deps.timers.set({ run: () => late.abort(), ms: DOWNLOAD_STALL_MS })
     const signal = AbortSignal.any([stop.signal, late.signal])
     try {
-      const response = await deps.fetch({
-        url: `${server.origin}${path}`,
-        headers: {},
-        signal,
-      })
+      // A thumbnail is the account's to see, behind the PIN for a locked library, so it carries both.
+      const headers = want.key.owner === PICTURE_OWNERS.media ? await deps.calls.credentials() : {}
+      const response = await deps.fetch({ url: `${server.origin}${path}`, headers, signal })
       const extension = extensionOf(response.headers.get(HEADERS.contentType))
       if (response.status !== HTTP_STATUSES.ok || extension === null) {
         if (response.body !== null) await response.body.cancel().catch(() => undefined)
@@ -430,6 +492,13 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
         deps.server.isInUse(entry.serverId) && fileLibrary({ entry, libraries }),
     })
     if (!isReached) return
+    const isThumbnailReached = await eachInTurn({
+      items: askable().filter(
+        (entry) => mayGainThumbnail(entry) && !thumbnailsAsked.has(thumbnailAskOf(entry)),
+      ),
+      step: async (entry) => deps.server.isInUse(entry.serverId) && gainThumbnail(entry),
+    })
+    if (!isThumbnailReached) return
     // A title with no item, or a playlist with no cover, has no picture to wait for.
     const bare = store
       .read()

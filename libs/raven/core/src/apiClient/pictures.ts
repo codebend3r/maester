@@ -30,6 +30,12 @@ type ItemPicturePathProps = {
   version: string
 }
 
+type ThumbnailPathProps = { id: number; version: number }
+
+// The server's path of a video's thumbnail at `version`, which it changes with, so it can be cached for good.
+export const thumbnailPath = ({ id, version }: ThumbnailPathProps): string =>
+  `${pathFor({ path: ROUTES.thumbnail.path, params: { id } })}?${toQueryString({ [PICTURE_VERSION_PARAM]: String(version) })}`
+
 /**
  * The capability address of an item's picture of `kind` at `version`,
  * which it changes with, so it can be cached for good, by anyone.
@@ -142,13 +148,8 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
       .map((width) => `${pictureAt(width === own ? { path } : { path, width })} ${width}w`)
       .join(', ')
 
-  type ThumbnailAtProps = { id: number; version: number }
-
-  // A video's thumbnail at `version`, which it changes with, so it can be cached for good.
-  const thumbnailAt = ({ id, version }: ThumbnailAtProps): string =>
-    url(
-      `${pathFor({ path: ROUTES.thumbnail.path, params: { id } })}?${toQueryString({ [PICTURE_VERSION_PARAM]: String(version) })}`,
-    )
+  // A video's thumbnail at its server's address.
+  const thumbnailAt = (thumbnail: ThumbnailPathProps): string => url(thumbnailPath(thumbnail))
 
   const itemImageAt = (picture: ItemPicturePathProps): string =>
     pictureAt({ path: itemPicturePath(picture) })
@@ -161,6 +162,9 @@ export const pictureCalls = ({ transport: { url, isOwnSite }, pictureCdn }: Pict
       media.thumbnail === THUMBNAIL_STATES.ready
         ? thumbnailAt({ id: media.id, version: media.thumbnailVersion })
         : null,
+
+    // A video's thumbnail by its id and version alone, as a download keeps it with no `MediaItem`.
+    thumbnailAt,
 
     // An item's poster, backdrop or still; null when it has none. Versioned, so cached for good.
     itemImageUrl: ({ id, kind, version }: ItemImageUrlProps): string | null =>

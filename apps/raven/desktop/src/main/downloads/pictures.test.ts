@@ -1,4 +1,12 @@
-import { DOWNLOAD_KINDS, DOWNLOAD_STATUS_KINDS, ITEM_TYPES, type Library } from '@raven/core'
+import {
+  AUTH_HEADERS,
+  DOWNLOAD_ARTWORK_KINDS,
+  DOWNLOAD_KINDS,
+  DOWNLOAD_STATUS_KINDS,
+  ITEM_TYPES,
+  type Library,
+  THUMBNAIL_STATES,
+} from '@raven/core'
 import { describe, expect, it } from 'bun:test'
 import {
   EMPTY_DOWNLOADS,
@@ -36,6 +44,14 @@ const SHOW_ID = 4
 const POSTER_PATH = `/api/pictures/items/${SHOW_ID}/poster/p1`
 const LOGO_PATH = `/api/pictures/items/${SHOW_ID}/logo/l1`
 const COVER_PATH = '/api/pictures/albums/7/c1'
+
+// What the page's Bearer and unlock come to, which only a thumbnail's fetch carries.
+const CREDENTIALS = {
+  [AUTH_HEADERS.authorization]: 'Bearer page-token',
+  [AUTH_HEADERS.cookie]: 'raven_unlock=yes',
+}
+
+const thumbnailPathOf = (mediaId: number): string => `/api/media/${mediaId}/thumbnail?v=1`
 
 const idOf = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const pictureIdOf = (n: number): string => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -145,18 +161,22 @@ const setup = ({
   const store = memoryStore({ ...EMPTY_DOWNLOADS, entries })
   const table: Record<string, Reply> = { ...replies }
   const pictures: Record<string, Picture> = { ...served }
-  const { calls, log } = fakeCalls(table)
+  const { calls: answering, log } = fakeCalls(table)
+  const calls: typeof answering = { ...answering, credentials: async () => CREDENTIALS }
   const drive = fakeDisk(disk)
   const { timers, pending } = fakeTimers()
   const fetched: string[] = []
+  // The headers each picture's fetch carried, by its address.
+  const sentHeaders = new Map<string, Record<string, string>>()
   const warnings: string[] = []
   const account = { isSignedIn }
   const ids = { next: 1 }
   const keeper = createDownloadPictures({
     store,
     calls,
-    fetch: async ({ url }) => {
+    fetch: async ({ url, headers }) => {
       fetched.push(url)
+      sentHeaders.set(url.replace(SERVER.origin, ''), headers)
       const picture = pictures[url.replace(SERVER.origin, '')] ?? { status: 404 }
       const named = new Map<string, string>(
         picture.type === undefined ? [] : [[HEADERS.contentType, picture.type]],
@@ -197,6 +217,7 @@ const setup = ({
     drive,
     pending,
     fetched,
+    sentHeaders,
     warnings,
     account,
     keeper,
@@ -446,6 +467,111 @@ describe('entries from before', () => {
     world.table[mediaCall(11)] = ok(mediaItemFor({ id: 11, libraryId: 1 }))
     await world.keeper.fill()
     expect(world.entryOf(11)?.library ?? null).toEqual(MOVIES)
+  })
+})
+
+describe('frame thumbnails', () => {
+  const HOME_VIDEO = 41
+  const homeVideoFor = (overrides: Partial<DownloadEntry> = {}): DownloadEntry =>
+    episodeFor({
+      n: HOME_VIDEO,
+      overrides: {
+        group: { kind: DOWNLOAD_KINDS.movie, key: 'movie:41', title: 'Birthday', order: 0 },
+        titleItemId: null,
+        ...overrides,
+      },
+    })
+  const THUMBNAIL = { kind: DOWNLOAD_ARTWORK_KINDS.thumbnail, mediaId: HOME_VIDEO, version: 1 }
+  const SAVED: EntryPictures = {
+    art: { id: pictureIdOf(1), folder: 'media-41', extension: PICTURE_EXTENSIONS.jpg },
+    logo: null,
+    isComplete: true,
+  }
+
+  it("saves a home video's thumbnail with the page's Bearer and unlock, under its file", async () => {
+    const world = setup({
+      entries: [homeVideoFor({ artwork: THUMBNAIL })],
+      replies: { [mediaCall(HOME_VIDEO)]: ok(mediaItemFor({ id: HOME_VIDEO, item: null })) },
+      served: { [thumbnailPathOf(HOME_VIDEO)]: JPEG },
+    })
+    await world.keeper.fill()
+    expect(world.fetched).toEqual([`${SERVER.origin}${thumbnailPathOf(HOME_VIDEO)}`])
+    expect(world.sentHeaders.get(thumbnailPathOf(HOME_VIDEO))).toEqual(CREDENTIALS)
+    expect(world.entryOf(HOME_VIDEO)?.pictures ?? null).toEqual(SAVED)
+    expect(world.drive.files.get(`${PICTURES}/media-41/${pictureIdOf(1)}.jpg`)).toEqual([
+      JPEG.bytes,
+    ])
+  })
+
+  it('sends no credentials with a capability picture', async () => {
+    const world = setup({
+      entries: [episodeFor({ n: 11 })],
+      replies: { [showCall]: ok(SHOW) },
+      served: { [POSTER_PATH]: JPEG, [LOGO_PATH]: PNG },
+    })
+    await world.keeper.fill()
+    expect(world.sentHeaders.get(POSTER_PATH)).toEqual({})
+  })
+
+  it('gives a home video kept with no picture its thumbnail, asking once a launch', async () => {
+    const world = setup({
+      entries: [homeVideoFor({ artwork: { kind: DOWNLOAD_ARTWORK_KINDS.none } })],
+      replies: { [mediaCall(HOME_VIDEO)]: ok(mediaItemFor({ id: HOME_VIDEO, item: null })) },
+      served: { [thumbnailPathOf(HOME_VIDEO)]: JPEG },
+    })
+    await world.keeper.fill()
+    expect(world.entryOf(HOME_VIDEO)?.artwork ?? null).toEqual(THUMBNAIL)
+    expect(world.entryOf(HOME_VIDEO)?.pictures ?? null).toEqual(SAVED)
+    await world.keeper.fill()
+    expect(world.log).toEqual([mediaCall(HOME_VIDEO), mediaCall(HOME_VIDEO)])
+  })
+
+  it('leaves a home video whose file has no thumbnail as it was, asking no more this launch', async () => {
+    const world = setup({
+      entries: [homeVideoFor({ artwork: { kind: DOWNLOAD_ARTWORK_KINDS.none } })],
+      replies: {
+        [mediaCall(HOME_VIDEO)]: ok(
+          mediaItemFor({ id: HOME_VIDEO, item: null, thumbnail: THUMBNAIL_STATES.failed }),
+        ),
+      },
+    })
+    await world.keeper.fill()
+    await world.keeper.fill()
+    expect(world.entryOf(HOME_VIDEO)?.artwork ?? null).toEqual({
+      kind: DOWNLOAD_ARTWORK_KINDS.none,
+    })
+    expect(world.entryOf(HOME_VIDEO)?.pictures ?? null).toEqual({
+      art: null,
+      logo: null,
+      isComplete: true,
+    })
+    expect(world.log).toEqual([mediaCall(HOME_VIDEO)])
+    expect(world.fetched).toEqual([])
+  })
+
+  it('asks again for a thumbnail still being made, or one the server refuses', async () => {
+    const world = setup({
+      entries: [homeVideoFor({ artwork: THUMBNAIL })],
+      replies: {
+        [mediaCall(HOME_VIDEO)]: ok(
+          mediaItemFor({ id: HOME_VIDEO, item: null, thumbnail: THUMBNAIL_STATES.pending }),
+        ),
+      },
+      served: { [thumbnailPathOf(HOME_VIDEO)]: { status: 423 } },
+    })
+    await world.keeper.fill()
+    expect(world.entryOf(HOME_VIDEO)?.pictures ?? null).toBeNull()
+    world.table[mediaCall(HOME_VIDEO)] = ok(mediaItemFor({ id: HOME_VIDEO, item: null }))
+    await world.keeper.fill()
+    expect(world.entryOf(HOME_VIDEO)?.pictures ?? null).toEqual({
+      art: null,
+      logo: null,
+      isComplete: false,
+    })
+    expect(world.warnings).toEqual(['Raven kept no picture for media-41: the server answered 423'])
+    world.pictures[thumbnailPathOf(HOME_VIDEO)] = JPEG
+    await world.keeper.fill()
+    expect(world.entryOf(HOME_VIDEO)?.pictures ?? null).toEqual(SAVED)
   })
 })
 

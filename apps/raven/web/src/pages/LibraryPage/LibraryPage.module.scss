@@ -11,6 +11,21 @@
   gap: var(--space-4);
 }
 
+// A locked library: the way back over the lock, which sits in the middle of the room left.
+.lockedPage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'ways'
+    'lock';
+  min-height: 70vh;
+}
+
+.lock {
+  grid-area: lock;
+}
+
 /*
  * Room down the right edge for All's jump strip, as wide as a decade's step,
  * where the page's own padding is narrower than the strip. The whole page

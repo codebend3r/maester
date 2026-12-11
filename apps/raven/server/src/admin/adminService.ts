@@ -49,6 +49,10 @@ type AdminServiceRenewedProps = { cookie: string | undefined }
 
 type AdminServiceKeepUnlockedProps = { cookie: string | undefined }
 
+// Wrong passwords in a row before trying waits, and how long it waits.
+const ADMIN_TRIES = 5
+const ADMIN_WAIT_MS = 60_000
+
 /**
  * The admin lock: on for every browser until the admin password is entered
  * there. While it holds, locked libraries are left out altogether, and the
@@ -65,7 +69,7 @@ type AdminServiceKeepUnlockedProps = { cookie: string | undefined }
 export class AdminService implements OnModuleInit {
   private readonly logger = new Logger(AdminService.name)
   private readonly key: Buffer
-  private readonly tries = new WrongTries()
+  private readonly tries = new WrongTries({ tries: ADMIN_TRIES, waitMs: ADMIN_WAIT_MS })
 
   constructor(
     @Inject(SERVER_CONFIG) private readonly config: ServerConfig,

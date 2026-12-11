@@ -41,7 +41,7 @@ const UNLOCK_COOKIE = SERVER_COOKIES.unlock
 const ADMIN_COOKIE = SERVER_COOKIES.admin
 const COOKIE_ATTRIBUTES = 'Path=/api; HttpOnly; SameSite=Strict'
 const ADMIN_MAX_AGE_S = 34_560_000
-// As the server's `WrongTries`: five wrong in a row make every try wait a minute, the right one too.
+// The admin password's `WrongTries` on the server: five wrong in a row make every try wait a minute, the right one too.
 const WRONG_TRIES = 5
 const WRONG_WAIT_MS = 60_000
 const NO_PASSWORD = "Set ADMIN_PASSWORD in raven's .env to turn the admin lock off."

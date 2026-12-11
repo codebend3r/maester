@@ -5,7 +5,6 @@ import {
   DOWNLOAD_STATUS_KINDS,
   type DownloadArtwork as Artwork,
   type DownloadCover,
-  type DownloadGroup,
   type DownloadKind,
   type DownloadView,
   isMusicGroup,
@@ -21,7 +20,9 @@ import { DownloadActivity } from '@/desktop/DownloadsPage/DownloadActivity'
 import { DownloadArtwork } from '@/desktop/DownloadsPage/DownloadArtwork'
 import { DownloadRow, ROW_PLAYS, type RowPlay } from '@/desktop/DownloadsPage/DownloadRow'
 import { LibrarySection, ShowBar } from '@/desktop/DownloadsPage/DownloadsShow'
+import { ManageSort, WatchSort } from '@/desktop/DownloadsPage/DownloadsSort'
 import { DownloadsWatch } from '@/desktop/DownloadsPage/DownloadsWatch'
+import { type Grouped, groupsOf, sortGroups } from '@/desktop/DownloadsPage/groups'
 import { type DownloadsSection, sectionsOf } from '@/desktop/DownloadsPage/libraries'
 import { type MusicQueue, musicQueueOf } from '@/desktop/DownloadsPage/musicQueue'
 import { useVisibleDownloads } from '@/desktop/DownloadsPage/useVisibleDownloads'
@@ -34,6 +35,7 @@ import { COMMON_COPY } from '@/lib/copy'
 import { POSTER_SIZES } from '@/lib/posters'
 import { useDownloadsHost } from '@/stores/downloadsHost'
 import { useDownloadsShow } from '@/stores/downloadsShow'
+import { useDownloadsSort } from '@/stores/downloadsSort'
 
 // The header's buttons for every download at once.
 const BULKS = { pauseAll: 'pauseAll', resumeAll: 'resumeAll' } as const
@@ -60,18 +62,6 @@ const bulksOf = (downloads: DownloadView[]): Bulk[] => [
     ? [BULKS.resumeAll]
     : []),
 ]
-
-type Grouped = { group: DownloadGroup; views: DownloadView[] }
-
-// The downloads by title, in the order main lists them, each title's files in play order.
-const groupsOf = (downloads: DownloadView[]): Grouped[] =>
-  [...new Set(downloads.map((view) => view.group.key))].flatMap((key) => {
-    const views = downloads
-      .filter((view) => view.group.key === key)
-      .toSorted((left, right) => left.group.order - right.group.order)
-    const first = views[0]
-    return first === undefined ? [] : [{ group: first.group, views }]
-  })
 
 type GroupHeadProps = {
   grouped: Grouped
@@ -234,19 +224,23 @@ type ListedProps = {
   onDeleted: () => void
 }
 
-const Listed = ({ sections, onDeleted }: ListedProps) => (
-  <div className={styles.sections}>
-    {sections.map(({ key, name, downloads }) => (
-      <LibrarySection key={key} name={name}>
-        <ul className={styles.groups}>
-          {groupsOf(downloads).map((grouped) => (
-            <Group key={grouped.group.key} grouped={grouped} onDeleted={onDeleted} />
-          ))}
-        </ul>
-      </LibrarySection>
-    ))}
-  </div>
-)
+// Each section's titles in Manage's sort, a title's files kept together in play order.
+const Listed = ({ sections, onDeleted }: ListedProps) => {
+  const sort = useDownloadsSort((state) => state.manage)
+  return (
+    <div className={styles.sections}>
+      {sections.map(({ key, name, downloads }) => (
+        <LibrarySection key={key} name={name}>
+          <ul className={styles.groups}>
+            {sortGroups({ groups: groupsOf(downloads), sort }).map((grouped) => (
+              <Group key={grouped.group.key} grouped={grouped} onDeleted={onDeleted} />
+            ))}
+          </ul>
+        </LibrarySection>
+      ))}
+    </div>
+  )
+}
 
 type WatchListedProps = ListedProps
 
@@ -254,11 +248,12 @@ type WatchListedProps = ListedProps
 const videosOf = (downloads: DownloadView[]): DownloadView[] =>
   downloads.filter((view) => !isMusicGroup(view.group))
 
-const WatchListed = ({ sections }: WatchListedProps) => (
+const WatchListed = ({ sections, onDeleted }: WatchListedProps) => (
   <DownloadsWatch
     sections={sections
       .map((section) => ({ ...section, downloads: videosOf(section.downloads) }))
       .filter(({ downloads }) => downloads.length > 0)}
+    onDeleted={onDeleted}
   />
 )
 
@@ -271,6 +266,12 @@ const TAB_VIEWS = {
   [PAGE_TABS.manage]: Listed,
   [PAGE_TABS.watch]: WatchListed,
 } as const satisfies Record<PageTab, ComponentType<ListedProps>>
+
+// Each tab's sort, beside the Show choice: Manage's by title or size, Watch's by any field.
+const TAB_SORTS = {
+  [PAGE_TABS.manage]: ManageSort,
+  [PAGE_TABS.watch]: WatchSort,
+} as const satisfies Record<PageTab, ComponentType>
 
 const TAB_LABELS = {
   [PAGE_TABS.manage]: DOWNLOADS_PAGE_COPY.manage,
@@ -335,6 +336,7 @@ export const DownloadsPage = () => {
   const bulks = bulksOf(list ?? [])
   const [tab, setTab] = useState<PageTab>(PAGE_TABS.manage)
   const ListView = TAB_VIEWS[tab]
+  const TabSort = TAB_SORTS[tab]
   const read = keptRead<DownloadView[]>({ data: list ?? undefined, error: listError })
 
   return (
@@ -388,7 +390,12 @@ export const DownloadsPage = () => {
         onChoose={setTab}
       >
         <div className={styles.panel}>
-          {(list ?? []).length > 0 && <ShowBar />}
+          {(list ?? []).length > 0 && (
+            <div className={styles.toolbar}>
+              <ShowBar />
+              <TabSort />
+            </div>
+          )}
           <QueryView
             query={read}
             pending={null}

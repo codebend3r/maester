@@ -1,32 +1,33 @@
+// The lock, one line and Unlock, centred in whatever room the page gives it.
 .locked {
+  place-self: center;
   display: grid;
   justify-items: center;
-  gap: var(--space-2);
+  gap: var(--space-4);
+  max-width: 30rem;
   padding: var(--space-8) var(--space-3);
-  border: 1px dashed var(--color-line-strong);
-  border-radius: var(--radius-xl);
   text-align: center;
 }
 
-// The lock in a round well, as a library's icon sits in its card's.
+// The lock in a round well.
 .icon {
   display: grid;
   place-items: center;
-  width: var(--control-size-large);
-  height: var(--control-size-large);
+  width: var(--space-9);
+  height: var(--space-9);
   border-radius: var(--radius-pill);
-  background: var(--color-moss);
-  color: var(--color-birch);
+  background: var(--color-canopy-hi);
+  color: var(--color-bark);
 }
 
 .message {
   font-family: var(--font-display);
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-2xl);
+  font-weight: 400;
   line-height: var(--line-tight);
 }
 
 .hint {
-  max-width: 32rem;
   color: var(--color-lichen);
   font-size: var(--font-size-sm);
 }

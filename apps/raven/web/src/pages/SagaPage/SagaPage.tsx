@@ -238,7 +238,7 @@ const sagaLockViewOf = ({
     case LIBRARY_LOCK_STATES.shut:
       return {
         key: LIBRARY_LOCK_STATES.shut,
-        props: { name: library.name, available: lock.canUnlock },
+        props: { available: lock.canUnlock },
       }
     case LIBRARY_LOCK_STATES.open:
       return { key: LIBRARY_LOCK_STATES.open, props: { library, sagaId } }

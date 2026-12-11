@@ -3,13 +3,20 @@ import { type Library, routeState } from '@raven/core'
 import { useId } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import { BUTTON_TONES, Button, classNames } from '@raven/ui'
-import { KeyedView, LIBRARY_LOCK_STATES, type ViewOf, type ViewsOf } from '@raven/ui/headless'
+import {
+  KeyedView,
+  LIBRARY_LOCK_STATES,
+  type LibraryLock,
+  type ViewOf,
+  type ViewsOf,
+} from '@raven/ui/headless'
 import {
   LIBRARY_ACTION_LAYOUTS,
   LibraryActionErrors,
   LibraryActions,
   useLibraryActions,
 } from '@/components/LibraryActions/LibraryActions'
+import { BackButton } from '@/components/BackButton/BackButton'
 import { LibrarySlot } from '@/components/LibrarySlot/LibrarySlot'
 import { LockedLibrary } from '@/components/LockedLibrary/LockedLibrary'
 import { MediaGridSkeleton } from '@/components/MediaGrid/MediaGrid'
@@ -19,6 +26,8 @@ import { api } from '@/lib/api'
 import { libraryPollDelay } from '@/lib/libraryPolling'
 import { useLibraryLock } from '@/lib/libraryLock'
 import { librariesQuery, libraryQuery } from '@/lib/queries'
+import { APP_PATHS } from '@/lib/appPaths'
+import { COMMON_COPY } from '@/lib/copy'
 import { useRouteId } from '@/lib/routeQuery'
 import { LIBRARY_COPY } from '@/pages/LibraryPage/copy'
 import { LibraryHeader } from '@/pages/LibraryPage/LibraryHeader'
@@ -37,13 +46,18 @@ import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage'
 import { LIBRARY_SLOTS } from '@/stores/librarySlots'
 import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
 
-const LIBRARY_VIEW_KEYS = { missing: 'missing', elsewhere: 'elsewhere', open: 'open' } as const
+const LIBRARY_VIEW_KEYS = {
+  checking: 'checking',
+  locked: 'locked',
+  missing: 'missing',
+  elsewhere: 'elsewhere',
+  open: 'open',
+} as const
 
 type OpenLibraryProps = {
   library: Library
   section: LibrarySection
   titleId: string
-  lock: ReturnType<typeof useLibraryLock>
   actions: ReturnType<typeof useLibraryActions>
 }
 
@@ -54,7 +68,7 @@ type OpenLibraryProps = {
  * the open tab's tools and its cards. The tab draws its Play and Shuffle and
  * its tools into the page's places for them.
  */
-const OpenLibrary = ({ library, section, titleId, lock, actions }: OpenLibraryProps) => {
+const OpenLibrary = ({ library, section, titleId, actions }: OpenLibraryProps) => {
   const queryClient = useQueryClient()
   const relock = useMutation({
     mutationFn: api.lock,
@@ -62,18 +76,13 @@ const OpenLibrary = ({ library, section, titleId, lock, actions }: OpenLibraryPr
   })
   const manage = useManagePanel()
   const { isOpen: isManaging, panel, panelId } = manage
-  const isShut = lock.state !== LIBRARY_LOCK_STATES.open
   return (
     <section className={styles.page} aria-labelledby={titleId}>
       <LibraryHeader titleId={titleId} library={library} manage={manage} />
 
-      {lock.state === LIBRARY_LOCK_STATES.shut && (
-        <LockedLibrary name={library.name} available={lock.canUnlock} />
-      )}
-
       <div className={styles.body}>
         <div className={styles.rail}>
-          {!isShut && <LibraryTabs library={library} current={section} />}
+          <LibraryTabs library={library} current={section} />
           <section
             ref={panel}
             id={panelId}
@@ -85,12 +94,11 @@ const OpenLibrary = ({ library, section, titleId, lock, actions }: OpenLibraryPr
             </p>
             <LibraryActions
               library={library}
-              isShut={isShut}
+              isShut={false}
               actions={actions}
               layout={LIBRARY_ACTION_LAYOUTS.list}
               trail={
-                library.settings.locked &&
-                !isShut && (
+                library.settings.locked && (
                   <Button
                     tone={BUTTON_TONES.ghost}
                     icon="lock"
@@ -106,24 +114,20 @@ const OpenLibrary = ({ library, section, titleId, lock, actions }: OpenLibraryPr
           </section>
         </div>
 
-        {!isShut && (
-          <>
-            <LibrarySlot name={LIBRARY_SLOTS.tools} className={styles.tools} />
+        <LibrarySlot name={LIBRARY_SLOTS.tools} className={styles.tools} />
 
-            <div className={styles.main}>
-              <LibraryActionErrors actions={actions} className={styles.message} />
+        <div className={styles.main}>
+          <LibraryActionErrors actions={actions} className={styles.message} />
 
-              {/* Keyed by its library and tab, so moving to another starts its body, and its drawn cards, afresh. */}
-              <section
-                key={`${library.id}:${section}`}
-                className={styles.section}
-                aria-label={SECTIONS[section].label}
-              >
-                <SectionView library={library} section={section} />
-              </section>
-            </div>
-          </>
-        )}
+          {/* Keyed by its library and tab, so moving to another starts its body, and its drawn cards, afresh. */}
+          <section
+            key={`${library.id}:${section}`}
+            className={styles.section}
+            aria-label={SECTIONS[section].label}
+          >
+            <SectionView library={library} section={section} />
+          </section>
+        </div>
       </div>
     </section>
   )
@@ -135,25 +139,64 @@ type ToSectionProps = { to: string }
 const ToSection = ({ to }: ToSectionProps) => <Navigate to={to} replace />
 
 type LibraryViewsProps = {
+  [LIBRARY_VIEW_KEYS.checking]: Record<never, never>
+  [LIBRARY_VIEW_KEYS.locked]: LockedLibraryPageProps
   [LIBRARY_VIEW_KEYS.missing]: Record<never, never>
   [LIBRARY_VIEW_KEYS.elsewhere]: ToSectionProps
   [LIBRARY_VIEW_KEYS.open]: OpenLibraryProps
 }
 
+// The page before anything of its library is known: the way back, its title and counts, its tabs, and a grid of cards.
+const LibrarySkeleton = () => (
+  <>
+    <Bone shape="button" />
+    <Bone shape="hero" width="half" />
+    <Bone shape="text" width="short" />
+    <Bone shape="text" width="most" />
+    <MediaGridSkeleton />
+  </>
+)
+
+type LockedLibraryPageProps = { available: boolean }
+
+// A locked library: the way back and the lock, and nothing of the library itself.
+const LockedLibraryPage = ({ available }: LockedLibraryPageProps) => (
+  <section className={styles.lockedPage}>
+    <BackButton
+      fallback={{ to: APP_PATHS.libraries, label: COMMON_COPY.libraries }}
+      className={styles.ways}
+    />
+    <LockedLibrary available={available} className={styles.lock} />
+  </section>
+)
+
 const LIBRARY_VIEWS = {
+  [LIBRARY_VIEW_KEYS.checking]: LibrarySkeleton,
+  [LIBRARY_VIEW_KEYS.locked]: LockedLibraryPage,
   [LIBRARY_VIEW_KEYS.missing]: NotFoundPage,
   [LIBRARY_VIEW_KEYS.elsewhere]: ToSection,
   [LIBRARY_VIEW_KEYS.open]: OpenLibrary,
 } as const satisfies ViewsOf<LibraryViewsProps>
 
-type LibraryViewOfProps = Omit<OpenLibraryProps, 'section'> & { section: LibrarySection | null }
+type LibraryViewOfProps = Omit<OpenLibraryProps, 'section'> & {
+  section: LibrarySection | null
+  lock: LibraryLock
+}
 
-// Which view the library shows: no such tab, a tab its type has not, or the tab.
+// Which view the library shows: its lock, no such tab, a tab its type has not, or the tab.
 const libraryViewOf = ({
   library,
   section,
+  lock,
   ...rest
 }: LibraryViewOfProps): ViewOf<LibraryViewsProps> => {
+  // Nothing of a locked library shows until it is open: not its name, its counts or its tools.
+  if (lock.state === LIBRARY_LOCK_STATES.checking) {
+    return { key: LIBRARY_VIEW_KEYS.checking, props: {} }
+  }
+  if (lock.state === LIBRARY_LOCK_STATES.shut) {
+    return { key: LIBRARY_VIEW_KEYS.locked, props: { available: lock.canUnlock } }
+  }
   if (section == null) return { key: LIBRARY_VIEW_KEYS.missing, props: {} }
   const { kind } = library.settings
   if (!hasSection({ kind, section }))
@@ -180,17 +223,6 @@ const LibraryView = ({ library, param }: LibraryViewProps) => {
     />
   )
 }
-
-// The page before anything of its library is known: the way back, its title and counts, its tabs, and a grid of cards.
-const LibrarySkeleton = () => (
-  <>
-    <Bone shape="button" />
-    <Bone shape="hero" width="half" />
-    <Bone shape="text" width="short" />
-    <Bone shape="text" width="most" />
-    <MediaGridSkeleton />
-  </>
-)
 
 /**
  * `/libraries/:id`: a library's videos or shows, searched, sorted and laid
