@@ -12,6 +12,7 @@
     "e2e",
     "netlify",
     "lighthouse",
+    "prerender",
     "vite.config.ts",
     "playwright.config.ts",
     "../../../tooling/web"

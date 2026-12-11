@@ -36,7 +36,7 @@
   // The display face has one weight, and a faked bold smears its serifs.
   font-synthesis-weight: none;
   font-weight: 400;
-  line-height: 1.3;
+  line-height: var(--line-caption);
   text-align: center;
   text-shadow: var(--shadow-text);
   white-space: pre-line;

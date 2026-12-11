@@ -2,6 +2,7 @@ import { AudioHost } from '@raven/ui'
 import type { ComponentType } from 'react'
 import { Outlet } from 'react-router-dom'
 import { NowPlayingBar, useIsBarShown } from '@/components/NowPlayingBar/NowPlayingBar'
+import { Welcome } from '@/components/WelcomeDialog/WelcomeDialog'
 import { DesktopAudioHost } from '@/desktop/audio/DesktopAudioHost'
 import { api } from '@/lib/api'
 import { useIsDesktop } from '@/stores/desktop'
@@ -43,6 +44,7 @@ export const PlayerLayer = () => {
         <Audio api={api} />
         <NowPlayingBar />
       </div>
+      <Welcome />
     </div>
   )
 }

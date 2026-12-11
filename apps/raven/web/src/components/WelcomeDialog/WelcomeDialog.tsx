@@ -1,0 +1,250 @@
+import {
+  CAPTION_COLOURS,
+  CAPTION_COLOUR_VALUES,
+  CAPTION_SIZES,
+  CAPTION_SIZE_SCALES,
+  type CaptionStyle,
+} from '@raven/core'
+import { BUTTON_TONES, Button } from '@raven/ui'
+import { CAPTION_COLOUR_NAMES, CAPTION_SIZE_NAMES, usePlayerPrefs } from '@raven/ui/headless'
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { WELCOME_COPY } from '@/components/WelcomeDialog/copy'
+import styles from '@/components/WelcomeDialog/WelcomeDialog.module.scss'
+import { languageOptionsWith } from '@/lib/languages'
+import { useModal } from '@/lib/useModal'
+import { useWelcome } from '@/stores/welcome'
+
+// The value of a language picker's first option, which names no language.
+const NO_LANGUAGE = ''
+
+// The two cards subtitles are turned off or on by, each saying what it means.
+const SUBTITLE_CARDS = [
+  { on: false, label: WELCOME_COPY.subtitlesOff, hint: WELCOME_COPY.subtitlesOffHint },
+  { on: true, label: WELCOME_COPY.subtitlesOn, hint: WELCOME_COPY.subtitlesOnHint },
+] as const
+
+type LanguageFieldProps = {
+  label: string
+  // What the first option says, for no language of the viewer's own.
+  none: string
+  value: string | null
+  onChange: (language: string | null) => void
+  hint?: string
+}
+
+// A language picked from a list, its first option naming none.
+const LanguageField = ({ label, none, value, onChange, hint }: LanguageFieldProps) => {
+  const id = useId()
+  const hintId = useId()
+  return (
+    <div className={styles.field}>
+      <label htmlFor={id} className={styles.label}>
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value ?? NO_LANGUAGE}
+        aria-describedby={hint === undefined ? undefined : hintId}
+        onChange={(event) =>
+          onChange(event.target.value === NO_LANGUAGE ? null : event.target.value)
+        }
+      >
+        <option value={NO_LANGUAGE}>{none}</option>
+        {languageOptionsWith(value).map(({ tag, name }) => (
+          <option key={tag} value={tag}>
+            {name}
+          </option>
+        ))}
+      </select>
+      {hint !== undefined && (
+        <p id={hintId} className={styles.hint}>
+          {hint}
+        </p>
+      )}
+    </div>
+  )
+}
+
+type PickProps<V extends string> = {
+  legend: string
+  values: readonly V[]
+  value: V
+  onChange: (value: V) => void
+  // What each option shows: its name, or a swatch beside it.
+  children: (value: V) => ReactNode
+}
+
+// One of a few, as a row of pills that wraps; the chosen one is filled.
+const Pick = <V extends string>({ legend, values, value, onChange, children }: PickProps<V>) => {
+  const name = useId()
+  return (
+    <fieldset className={styles.pick}>
+      <legend className={styles.label}>{legend}</legend>
+      <div className={styles.pills}>
+        {values.map((choice) => (
+          <label key={choice} className={styles.pill}>
+            <input
+              type="radio"
+              className="visually-hidden"
+              name={name}
+              checked={choice === value}
+              onChange={() => onChange(choice)}
+            />
+            {children(choice)}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+type CaptionPreviewProps = { look: CaptionStyle }
+
+// A little screen with one subtitle on it, drawn in the size and colour picked, as the player draws them.
+const CaptionPreview = ({ look }: CaptionPreviewProps) => {
+  const screen = useRef<HTMLElement>(null)
+  useEffect(() => {
+    screen.current?.style.setProperty('--caption-scale', String(CAPTION_SIZE_SCALES[look.size]))
+    screen.current?.style.setProperty('--caption-colour', CAPTION_COLOUR_VALUES[look.colour])
+  }, [look])
+  return (
+    <figure ref={screen} className={styles.preview} aria-label={WELCOME_COPY.preview}>
+      <p className={styles.cue}>{WELCOME_COPY.previewLine}</p>
+    </figure>
+  )
+}
+
+type WelcomeDialogProps = { onClose: () => void }
+
+/**
+ * What a device asks once, after its viewer first signs in: the language to listen in, which
+ * every video plays when it has it and its own when it does not, and whether subtitles show,
+ * with a preview of them in the size and colour picked. Save keeps the choices in the player's
+ * prefs, where Settings and the player's menu change them later; Not now keeps what was there.
+ */
+const WelcomeDialog = ({ onClose }: WelcomeDialogProps) => {
+  const headingId = useId()
+  const introId = useId()
+  const subtitlesName = useId()
+  const { dialog, close, keepKeys } = useModal()
+  // Read once as the dialog opens: it edits a copy, and writes it back only on Save.
+  const [audioLanguage, setAudioLanguage] = useState(() => usePlayerPrefs.getState().audioLanguage)
+  const [subtitles, setSubtitles] = useState(() => usePlayerPrefs.getState().subtitles)
+  const [look, setLook] = useState(() => usePlayerPrefs.getState().captionStyle)
+  const save = () => {
+    const prefs = usePlayerPrefs.getState()
+    prefs.setAudioLanguage(audioLanguage)
+    prefs.setSubtitles(subtitles)
+    prefs.setCaptionStyle(look)
+    close()
+  }
+  return (
+    <dialog
+      ref={dialog}
+      className={styles.welcome}
+      aria-labelledby={headingId}
+      aria-describedby={introId}
+      onClose={onClose}
+      onKeyDown={keepKeys}
+    >
+      <header className={styles.header}>
+        <p className={styles.eyebrow}>{WELCOME_COPY.eyebrow}</p>
+        <h2 id={headingId} className={styles.title}>
+          {WELCOME_COPY.title}
+        </h2>
+        <p id={introId} className={styles.intro}>
+          {WELCOME_COPY.intro}
+        </p>
+      </header>
+      <form
+        className={styles.body}
+        onSubmit={(event) => {
+          event.preventDefault()
+          save()
+        }}
+      >
+        <LanguageField
+          label={WELCOME_COPY.audio}
+          none={WELCOME_COPY.audioDefault}
+          hint={WELCOME_COPY.audioHint}
+          value={audioLanguage}
+          onChange={setAudioLanguage}
+        />
+        <fieldset className={styles.pick}>
+          <legend className={styles.label}>{WELCOME_COPY.subtitles}</legend>
+          <div className={styles.cards}>
+            {SUBTITLE_CARDS.map(({ on, label, hint }) => (
+              <label key={label} className={styles.card}>
+                <input
+                  type="radio"
+                  name={subtitlesName}
+                  checked={subtitles.on === on}
+                  onChange={() => setSubtitles({ ...subtitles, on })}
+                />
+                <span className={styles.cardLabel}>{label}</span>
+                <span className={styles.cardHint}>{hint}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {subtitles.on && (
+          <section className={styles.captions} aria-label={WELCOME_COPY.subtitles}>
+            <CaptionPreview look={look} />
+            <div className={styles.captionChoices}>
+              <LanguageField
+                label={WELCOME_COPY.subtitleLanguage}
+                none={WELCOME_COPY.subtitleLanguageAny}
+                value={subtitles.language}
+                onChange={(language) => setSubtitles({ ...subtitles, language })}
+              />
+              <Pick
+                legend={WELCOME_COPY.size}
+                values={Object.values(CAPTION_SIZES)}
+                value={look.size}
+                onChange={(size) => setLook({ ...look, size })}
+              >
+                {(size) => <span className={styles.pillLabel}>{CAPTION_SIZE_NAMES[size]}</span>}
+              </Pick>
+              <Pick
+                legend={WELCOME_COPY.colour}
+                values={Object.values(CAPTION_COLOURS)}
+                value={look.colour}
+                onChange={(colour) => setLook({ ...look, colour })}
+              >
+                {(colour) => (
+                  <span className={styles.pillLabel}>
+                    <span
+                      className={styles.swatch}
+                      style={{ background: CAPTION_COLOUR_VALUES[colour] }}
+                      aria-hidden="true"
+                    />
+                    {CAPTION_COLOUR_NAMES[colour]}
+                  </span>
+                )}
+              </Pick>
+            </div>
+          </section>
+        )}
+        <footer className={styles.footer}>
+          <p className={styles.note}>{WELCOME_COPY.note}</p>
+          <Button type="button" tone={BUTTON_TONES.ghost} onClick={close}>
+            {WELCOME_COPY.later}
+          </Button>
+          <Button type="submit" tone={BUTTON_TONES.primary}>
+            {WELCOME_COPY.save}
+          </Button>
+        </footer>
+      </form>
+    </dialog>
+  )
+}
+
+/**
+ * The welcome, shown once on a device: to a signed-in viewer who has not seen it. Every way out
+ * of it, saved or not, counts as seen. A browser a script drives has no viewer to ask.
+ */
+export const Welcome = () => {
+  const hasSeenWelcome = useWelcome((state) => state.hasSeenWelcome)
+  const markSeen = useWelcome((state) => state.markSeen)
+  return !hasSeenWelcome && !navigator.webdriver && <WelcomeDialog onClose={markSeen} />
+}

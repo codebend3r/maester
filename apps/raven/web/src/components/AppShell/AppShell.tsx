@@ -21,6 +21,7 @@ import { ThemePicker } from '@/components/ThemePicker/ThemePicker'
 import { type PinnedLibrary, followPin, usePinnedLibraries } from '@/lib/pins'
 import { librariesQuery } from '@/lib/queries'
 import { keepsSeveralServers, useServers } from '@/lib/servers'
+import { usePageTitle } from '@/components/AppShell/usePageTitle'
 import { useScrollReset } from '@/lib/useScrollReset'
 import { ravenVersion } from '@/lib/version'
 import { useInProgressCount } from '@/desktop/DownloadsPage/useVisibleDownloads'
@@ -302,6 +303,7 @@ const PINNED_MARKS = {
  * its server, the frame keeps only those two and what needs no server.
  */
 export const AppShell = () => {
+  usePageTitle()
   const navId = useId()
   const { pathname, key } = useLocation()
   const { collapsed, tipSeen, toggle, dismissTip } = useSideMenu()

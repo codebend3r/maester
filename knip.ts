@@ -76,7 +76,7 @@ export default {
        * Netlify runs each function by its folder's file of the same name, and Lighthouse CI the
        * server lighthouserc.json names; no import names either.
        */
-      entry: ['netlify/functions/*/*.ts', 'lighthouse/serve.ts'],
+      entry: ['netlify/functions/*/*.ts', 'lighthouse/serve.ts', 'prerender/pagePreviews.ts'],
       // Its `dead-code` runs the root's knip on this workspace alone.
       ignoreBinaries: ['knip'],
     },

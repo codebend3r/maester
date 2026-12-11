@@ -9,7 +9,9 @@
   "scripts": {
     "axe": "playwright test --config playwright.axe.config.ts",
     "axe:ci": "playwright test --config playwright.axe.config.ts --reporter=github,html",
-    "build": "vite build",
+    "build": "bun run --sequential build:app build:pages",
+    "build:app": "vite build",
+    "build:pages": "bun prerender/pagePreviews.ts",
     "dead-code": "knip --no-progress --directory ../../.. --workspace apps/raven/web",
     "dead-css": "bun ../../../tooling/web/check-dead-css.ts .",
     "dev": "vite",
