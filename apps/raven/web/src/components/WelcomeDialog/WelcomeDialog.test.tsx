@@ -1,0 +1,88 @@
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { CAPTION_COLOURS, CAPTION_SIZES, DEFAULT_CAPTION_STYLE } from '@raven/core'
+import { usePlayerPrefs } from '@raven/ui/headless'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { WELCOME_COPY } from '@/components/WelcomeDialog/copy'
+import { Welcome } from '@/components/WelcomeDialog/WelcomeDialog'
+import { useWelcome } from '@/stores/welcome'
+
+type DrivenProps = { isDriven: boolean }
+
+// Says whether a script drives the browser, as happy-dom says it does; the welcome is not shown to one.
+const driven = ({ isDriven }: DrivenProps) =>
+  Object.defineProperty(navigator, 'webdriver', { value: isDriven, configurable: true })
+
+describe('Welcome', () => {
+  beforeEach(() => {
+    driven({ isDriven: false })
+    useWelcome.setState({ hasSeenWelcome: false })
+    usePlayerPrefs.setState({
+      audioLanguage: null,
+      subtitles: { on: false, language: null },
+      captionStyle: DEFAULT_CAPTION_STYLE,
+    })
+  })
+  afterEach(() => {
+    cleanup()
+    driven({ isDriven: true })
+  })
+
+  it('is not shown in a browser a script drives', () => {
+    driven({ isDriven: true })
+    render(<Welcome />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('asks once: saving keeps the audio language and counts as seen', async () => {
+    render(<Welcome />)
+    expect(screen.getByRole('dialog', { name: WELCOME_COPY.title })).toBeTruthy()
+    fireEvent.change(screen.getByRole('combobox', { name: WELCOME_COPY.audio }), {
+      target: { value: 'ja' },
+    })
+    await userEvent.click(screen.getByRole('button', { name: WELCOME_COPY.save }))
+
+    expect(useWelcome.getState().hasSeenWelcome).toBe(true)
+    expect(usePlayerPrefs.getState()).toMatchObject({
+      audioLanguage: 'ja',
+      subtitles: { on: false, language: null },
+    })
+    expect(screen.queryByRole('dialog', { hidden: true })).toBeNull()
+  })
+
+  it('previews subtitles only once they are on, in the size and colour picked', async () => {
+    render(<Welcome />)
+    expect(screen.queryByRole('figure', { name: WELCOME_COPY.preview })).toBeNull()
+
+    await userEvent.click(screen.getByRole('radio', { name: /^On/ }))
+    const preview = screen.getByRole('figure', { name: WELCOME_COPY.preview })
+    expect(preview.textContent).toBe(WELCOME_COPY.previewLine)
+    await userEvent.click(screen.getByRole('radio', { name: 'Largest' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Yellow' }))
+    expect(preview.style.getPropertyValue('--caption-scale')).toBe('1.6')
+    expect(preview.style.getPropertyValue('--caption-colour')).toBe('#ffe14d')
+    fireEvent.change(screen.getByRole('combobox', { name: WELCOME_COPY.subtitleLanguage }), {
+      target: { value: 'en' },
+    })
+    await userEvent.click(screen.getByRole('button', { name: WELCOME_COPY.save }))
+
+    expect(usePlayerPrefs.getState()).toMatchObject({
+      subtitles: { on: true, language: 'en' },
+      captionStyle: { size: CAPTION_SIZES.largest, colour: CAPTION_COLOURS.yellow },
+    })
+  })
+
+  it('keeps what was there on Not now, and is not shown to a viewer who has seen it', async () => {
+    const { unmount } = render(<Welcome />)
+    fireEvent.change(screen.getByRole('combobox', { name: WELCOME_COPY.audio }), {
+      target: { value: 'fr' },
+    })
+    await userEvent.click(screen.getByRole('button', { name: WELCOME_COPY.later }))
+    expect(useWelcome.getState().hasSeenWelcome).toBe(true)
+    expect(usePlayerPrefs.getState()).toMatchObject({ audioLanguage: null })
+    unmount()
+
+    render(<Welcome />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})

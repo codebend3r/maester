@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Raven Media Player",
+  "name": "Raven: your movies, shows and music",
   "short_name": "Raven",
-  "description": "raven is a private media server for movies, shows and music. Sign in to watch and listen to your own library.",
+  "description": "Raven is a private media server for movies, shows and music. Sign in to watch and listen to your own library.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/",

@@ -31,6 +31,8 @@ export const serveWebApp = async ({
     await app.register(fastifyStatic, {
       root: webDir,
       prefix: '/',
+      // A section's own page, written by the web app's build as `<its path>.html`, answers at its address.
+      extensions: ['html'],
       // Vite fingerprints everything under /assets, so it never goes stale.
       setHeaders: (reply, path) => {
         reply.header(

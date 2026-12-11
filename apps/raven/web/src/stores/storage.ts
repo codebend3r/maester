@@ -16,6 +16,7 @@ export const STORE_KEYS = {
   serverReach: 'raven-server-reach',
   shelfOrders: 'raven-shelf-orders',
   sideMenu: 'raven-side-menu',
+  welcome: 'raven-welcome',
 } as const
 
 type StoreKey = (typeof STORE_KEYS)[keyof typeof STORE_KEYS]

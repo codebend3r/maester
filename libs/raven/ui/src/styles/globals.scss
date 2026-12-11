@@ -81,6 +81,15 @@
   // A requested title's check over its poster: green in every theme, under --color-on-picture at 4.5:1.
   --color-picture-requested: #237a46;
   /**
+   * The little screen a subtitle is previewed on: a dusk sky, its sun, the horizon's glow and
+   * the dark ground. A picture, so the same in every theme.
+   */
+  --color-preview-sky: #27405a;
+  --color-preview-sun: #f6d9a0;
+  --color-preview-horizon: #d98a5b;
+  --color-preview-ground: #121a18;
+
+  /**
    * The equalizer over Now Playing's cover: its light bars and caps, the three lamps of the LED
    * columns, the skyline's body at its top and its foot, and the shade and the plate behind the
    * shapes. On a picture, so the same in every theme.
@@ -265,6 +274,8 @@
   --line-display: 0.95;
   --line-heading: 1.05;
   --line-tight: 1.1;
+  // A subtitle's lines, in the player and wherever one is previewed.
+  --line-caption: 1.3;
   --line-body: 1.5;
   // A lead paragraph under a large title.
   --line-relaxed: 1.6;
