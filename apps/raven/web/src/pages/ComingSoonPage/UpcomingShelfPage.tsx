@@ -1,4 +1,10 @@
-import { REQUESTS_COPY, type UpcomingShelf, requestKeyOf, uniqueUpcomingTitles } from '@raven/core'
+import {
+  REQUESTS_COPY,
+  type UpcomingShelf,
+  requestKeyOf,
+  uniqueUpcomingTitles,
+  REQUESTS_SHELF_KINDS,
+} from '@raven/core'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useEffect, useId } from 'react'
 import { BackButton } from '@/components/BackButton/BackButton'
@@ -68,7 +74,11 @@ const ShelfTitles = ({ shelf, isHidingRequested }: ShelfTitlesProps) => {
       {shown.length > 0 && (
         <ul className={styles.grid}>
           {shown.map((title) => (
-            <UpcomingCard key={requestKeyOf(title)} title={title} shelf={shelf} />
+            <UpcomingCard
+              key={requestKeyOf(title)}
+              title={title}
+              isKindShown={REQUESTS_SHELF_KINDS[shelf]}
+            />
           ))}
         </ul>
       )}

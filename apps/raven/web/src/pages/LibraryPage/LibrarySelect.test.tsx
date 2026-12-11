@@ -169,7 +169,7 @@ describe('LibraryPage select mode', () => {
     expect(count()).toHaveTextContent('3 selected')
   })
 
-  it('sends a show and a file together as one request, each as its own kind of target', async () => {
+  it('selects the shows of a TV library alone, never the files no show was found for', async () => {
     spies.get.mockImplementation(async () =>
       library({
         id: 2,
@@ -192,19 +192,14 @@ describe('LibraryPage select mode', () => {
     })
     renderLibraryPage()
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Select Severance' }))
-    await userEvent.click(screen.getByText('Not matched', { selector: 'h2' }))
-    await userEvent.click(screen.getByRole('button', { name: /^Unknown Show/ }))
-    await userEvent.click(screen.getByRole('checkbox', { name: /^Select Unknown Show/ }))
-    expect(count()).toHaveTextContent('2 selected')
+    await userEvent.click(screen.getByRole('button', { name: 'Select all' }))
+    expect(count()).toHaveTextContent('1 selected')
     await userEvent.click(screen.getByRole('button', { name: 'Mark watched' }))
-    await waitFor(() => expect(count()).toHaveTextContent('Marked 2 watched'))
+    await waitFor(() => expect(count()).toHaveTextContent('Marked 1 watched'))
     expect(spies.set).toHaveBeenCalledTimes(1)
     expect(spies.set).toHaveBeenCalledWith({
       watched: true,
-      targets: [
-        { kind: 'item', id: 4, libraryId: 2 },
-        { kind: 'media', id: 30 },
-      ],
+      targets: [{ kind: 'item', id: 4, libraryId: 2 }],
     })
   })
 

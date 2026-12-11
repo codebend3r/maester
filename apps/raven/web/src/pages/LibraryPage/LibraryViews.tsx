@@ -7,10 +7,7 @@ import {
   type ShowEntry,
   listsShows,
   matchTypeFor,
-  plural,
-  unmatchedShowsOf,
 } from '@raven/core'
-import { Bucket } from '@/components/Bucket/Bucket'
 import { CoverGridSkeleton, MediaCovers, ShowCovers } from '@/components/CoverGrid/CoverGrid'
 import { MediaGrid, MediaGridSkeleton } from '@/components/MediaGrid/MediaGrid'
 import { MediaGroups } from '@/components/MediaGroups/MediaGroups'
@@ -19,14 +16,11 @@ import { MediaTiles, MediaTilesSkeleton } from '@/components/MediaTiles/MediaTil
 import { ShowGrid, ShowGridSkeleton } from '@/components/ShowCard/ShowCard'
 import { ShowList, ShowTiles } from '@/components/ShowCard/ShowViews'
 import { Loading } from '@/components/Skeleton/Skeleton'
-import { UnmatchedShows } from '@/components/UnmatchedShows/UnmatchedShows'
 import type { ComponentType } from 'react'
 import { SeasonGrid } from '@/components/SeasonGrid/SeasonGrid'
 import { SHOW_LEVELS, type ShowLevel } from '@/lib/showLevels'
 import type { Listing } from '@/pages/LibraryPage/libraryShape'
 import { LIBRARY_COPY } from '@/pages/LibraryPage/copy'
-import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
-import { COMMON_COPY } from '@/lib/copy'
 import { cardPictureOf, type CardPicture } from '@/lib/cardPictures'
 import { type Slotted, readEntries } from '@/lib/listingSlots'
 
@@ -41,7 +35,7 @@ const ShowGridView = ({ settings, shows }: ShowGridViewProps) => (
   <ShowGrid shows={shows} sort={settings.sort} />
 )
 
-// A TV library's shows for each view setting; the grouped view is the grid, as the page itself splits matched from not.
+// A TV library's shows for each view setting; the grouped view is the grid, as shows are never grouped.
 const SHOWS_VIEWS = {
   [LIBRARY_VIEWS.list]: ({ shows, onSortAll }: ShowsViewProps) => (
     <ShowList shows={shows} onSortAll={onSortAll} />
@@ -134,42 +128,10 @@ type LibraryListingProps = Listing &
 const LISTING_LAYOUTS = {
   files: 'files',
   shows: 'shows',
-  buckets: 'buckets',
   seasons: 'seasons',
 } as const
 
 type ListingLayout = (typeof LISTING_LAYOUTS)[keyof typeof LISTING_LAYOUTS]
-
-type ListingBucketsProps = LibraryListingProps
-
-// Matched shows, then the files no show was found for, each in a bucket.
-const ListingBuckets = ({ settings, shows, files, onSortAll }: ListingBucketsProps) => (
-  <div className={styles.buckets}>
-    {shows.length > 0 && (
-      <Bucket
-        label={LIBRARY_COPY.matched}
-        count={plural({ n: shows.length, one: LIBRARY_COPY.show, many: LIBRARY_COPY.shows })}
-      >
-        <ShowsView settings={settings} shows={shows} onSortAll={onSortAll} />
-      </Bucket>
-    )}
-    <Bucket
-      label={COMMON_COPY.notMatched}
-      count={plural({
-        n: unmatchedShowsOf(readEntries(files)).length,
-        one: LIBRARY_COPY.show,
-        many: LIBRARY_COPY.shows,
-      })}
-    >
-      <UnmatchedShows
-        files={readEntries(files)}
-        renderFiles={(group) => (
-          <MediaView settings={settings} items={group} onSortAll={onSortAll} />
-        )}
-      />
-    </Bucket>
-  </div>
-)
 
 const LISTING_VIEWS = {
   [LISTING_LAYOUTS.files]: ({ settings, files, onSortAll }: LibraryListingProps) => (
@@ -178,35 +140,26 @@ const LISTING_VIEWS = {
   [LISTING_LAYOUTS.shows]: ({ settings, shows, onSortAll }: LibraryListingProps) => (
     <ShowsView settings={settings} shows={shows} onSortAll={onSortAll} />
   ),
-  [LISTING_LAYOUTS.buckets]: ListingBuckets,
   [LISTING_LAYOUTS.seasons]: ({ seasons }: LibraryListingProps) => <SeasonGrid seasons={seasons} />,
 } as const satisfies Record<ListingLayout, ComponentType<LibraryListingProps>>
 
-type ListingLayoutOfProps = {
-  settings: LibrarySettings
-  level: ShowLevel
-  files: readonly Slotted<MediaItem>[]
-}
-
-// A TV library's shows when every file is matched, else them and the files no show was found for.
-const showsLayoutOf = (files: readonly Slotted<MediaItem>[]): ListingLayout =>
-  files.length === 0 ? LISTING_LAYOUTS.shows : LISTING_LAYOUTS.buckets
+type ListingLayoutOfProps = Pick<LibraryListingProps, 'settings' | 'level'>
 
 // How each of a TV library's levels lays its listing out.
 const LEVEL_LAYOUTS = {
-  [SHOW_LEVELS.shows]: showsLayoutOf,
-  [SHOW_LEVELS.seasons]: () => LISTING_LAYOUTS.seasons,
-  [SHOW_LEVELS.episodes]: () => LISTING_LAYOUTS.files,
-} as const satisfies Record<ShowLevel, (files: readonly Slotted<MediaItem>[]) => ListingLayout>
+  [SHOW_LEVELS.shows]: LISTING_LAYOUTS.shows,
+  [SHOW_LEVELS.seasons]: LISTING_LAYOUTS.seasons,
+  [SHOW_LEVELS.episodes]: LISTING_LAYOUTS.files,
+} as const satisfies Record<ShowLevel, ListingLayout>
 
 // Files alone outside a TV library; a TV library's as its level lays it out.
-const listingLayoutOf = ({ settings, level, files }: ListingLayoutOfProps): ListingLayout =>
-  listsShows(settings.kind) ? LEVEL_LAYOUTS[level](files) : LISTING_LAYOUTS.files
+const listingLayoutOf = ({ settings, level }: ListingLayoutOfProps): ListingLayout =>
+  listsShows(settings.kind) ? LEVEL_LAYOUTS[level] : LISTING_LAYOUTS.files
 
 /**
- * A library's listing laid out: its files, or a TV library's shows, with the
- * files no show was found for in a bucket of their own after them, its
- * seasons, or its episodes.
+ * A library's listing laid out: its files, or a TV library's shows, its
+ * seasons, or its episodes. The files no show was found for are the Not
+ * matched tab's alone.
  */
 export const LibraryListing = (props: LibraryListingProps) => {
   const View = LISTING_VIEWS[listingLayoutOf(props)]

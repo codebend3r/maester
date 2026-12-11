@@ -162,12 +162,6 @@
   min-width: 0;
 }
 
-.buckets {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
-}
-
 /*
  * The tabs down the rail, one to a line: its icon, its name and, at the
  * right, the count of what it holds. The open one is filled in moss.

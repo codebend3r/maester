@@ -183,10 +183,9 @@ type ShowSectionsProps = Cards & Listing
 const PANEL_VIEWS: ReadonlySet<LibraryView> = new Set([LIBRARY_VIEWS.grid, LIBRARY_VIEWS.grouped])
 
 /**
- * A TV library: its shows, then each show folder whose files no show was found for, as the
- * web's Not matched bucket lists them. With nothing unmatched the shows are one open run;
- * otherwise they are a bucket of their own, Matched, as on the web. In the grid view the shows
- * are panels, as the web's wide show cards.
+ * A TV library: its shows, one open run, then each show folder whose files no show was found
+ * for, a bucket each, as the web's Not matched tab lists them. In the grid view the shows are
+ * panels, as the web's wide show cards.
  */
 const showSections = ({
   shows,
@@ -196,13 +195,12 @@ const showSections = ({
   ...pictures
 }: ShowSectionsProps): GridSection<GridCell>[] => {
   const order = { sort: settings.sort, now }
-  const isBucketed = files.length > 0
   const hasPanels = PANEL_VIEWS.has(settings.view)
   const showCardOf = hasPanels ? showPanelCard : showCard
   const showRun: GridSection<GridCell> = {
     key: SECTION_KEYS.shows,
-    title: isBucketed ? LIBRARY_GRID_COPY.matched : null,
-    count: isBucketed ? plural({ n: shows.length, ...LIBRARY_GRID_COPY.shows }) : null,
+    title: null,
+    count: null,
     shape: CARD_SHAPES.poster,
     hasPanels,
     cards: slotCells({

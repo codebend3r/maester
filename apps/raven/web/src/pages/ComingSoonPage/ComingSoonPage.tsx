@@ -11,6 +11,7 @@ import {
   type UpcomingTitle,
   requestsOn,
   shelfTitlesOf,
+  REQUESTS_SHELF_KINDS,
 } from '@raven/core'
 import { useQuery } from '@tanstack/react-query'
 import { type ComponentType, useId } from 'react'
@@ -83,7 +84,11 @@ const Shelf = ({ name, titles }: ShelfProps) => {
       {!!titles?.length && (
         <ul className={shelfClass}>
           {titles.map((title) => (
-            <UpcomingCard key={`${title.type}-${title.tmdbId}`} title={title} shelf={name} />
+            <UpcomingCard
+              key={`${title.type}-${title.tmdbId}`}
+              title={title}
+              isKindShown={REQUESTS_SHELF_KINDS[name]}
+            />
           ))}
         </ul>
       )}

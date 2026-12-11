@@ -219,6 +219,18 @@ describe('librarySectionsOf', () => {
     expect(sections[0]!.shape).toBe(CARD_SHAPES.wide)
   })
 
+  it("keeps a show library's shows one open run beside files no show was found for", () => {
+    const sections = librarySectionsOf({
+      settings: SERIES.settings,
+      listing: { shows: [ASHFALL_SHOW], files: [EPISODE] },
+      ...pictures,
+    })
+    expect(sections.map(({ key, title, count }) => [key, title, count])).toEqual([
+      ['shows', null, null],
+      ['folder:Harbour Lights', 'Harbour Lights', 'Not matched, 1 episode'],
+    ])
+  })
+
   it('keeps a place for every entry of a paged listing, an empty card where its page is not read', () => {
     const [all] = librarySectionsOf({
       settings: FILMS.settings,
