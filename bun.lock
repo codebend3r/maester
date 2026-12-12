@@ -17,7 +17,7 @@
     },
     "apps/arr/nightly": {
       "name": "@arr/nightly",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@shared/http": "workspace:*",
       },
@@ -32,7 +32,7 @@
     },
     "apps/raven/app": {
       "name": "@raven/app",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@babel/runtime": "7.29.7",
         "@expo/metro-runtime": "58.0.17",
@@ -80,7 +80,7 @@
     },
     "apps/raven/desktop": {
       "name": "@raven/desktop",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@raven/core": "workspace:*",
         "@raven/mpv": "workspace:*",
@@ -108,7 +108,7 @@
     },
     "apps/raven/server": {
       "name": "@raven/server",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@anthropic-ai/sdk": "1.6.0",
         "@nestjs/common": "12.4.0",
@@ -137,7 +137,7 @@
     },
     "apps/raven/splash": {
       "name": "@raven/splash",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@fontsource-variable/instrument-sans": "5.3.0",
         "@fontsource/young-serif": "5.3.0",
@@ -157,7 +157,7 @@
     },
     "apps/raven/supabase": {
       "name": "@raven/supabase",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "devDependencies": {
         "oxfmt": "0.77.0",
         "oxlint": "1.92.0",
@@ -166,7 +166,7 @@
     },
     "apps/raven/vega": {
       "name": "@raven/vega",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@raven/core": "workspace:*",
         "@raven/native": "workspace:*",
@@ -181,7 +181,7 @@
     },
     "apps/raven/web": {
       "name": "@raven/web",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@fontsource-variable/instrument-sans": "5.3.0",
         "@fontsource/young-serif": "5.3.0",
@@ -218,11 +218,11 @@
     },
     "apps/sparrow/api": {
       "name": "@sparrow/api",
-      "version": "0.10.10",
+      "version": "0.10.11",
     },
     "apps/sparrow/web": {
       "name": "@sparrow/web",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@fontsource-variable/instrument-sans": "5.3.0",
         "@fontsource/jetbrains-mono": "5.3.0",
@@ -254,7 +254,7 @@
     },
     "apps/wren/wren-app": {
       "name": "@wren/app",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@babel/runtime": "7.29.7",
         "@expo/metro-runtime": "58.0.17",
@@ -302,7 +302,7 @@
     },
     "apps/wren/wren-desktop": {
       "name": "@wren/desktop",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@raven/core": "workspace:*",
         "@raven/wren": "workspace:*",
@@ -328,7 +328,7 @@
     },
     "apps/wren/wren-tv": {
       "name": "@wren/tv",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@babel/runtime": "7.29.7",
         "@expo/metro-runtime": "58.0.17",
@@ -375,7 +375,7 @@
     },
     "apps/wren/wren-web": {
       "name": "@wren/web",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@fontsource-variable/instrument-sans": "5.3.0",
         "@fontsource/young-serif": "5.3.0",
@@ -413,7 +413,7 @@
     },
     "libs/raven/audio": {
       "name": "@raven/audio",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@raven/core": "workspace:*",
         "expo-modules-core": "58.0.30",
@@ -431,7 +431,7 @@
     },
     "libs/raven/core": {
       "name": "@raven/core",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@shared/http": "workspace:*",
       },
@@ -446,7 +446,7 @@
     },
     "libs/raven/keys": {
       "name": "@raven/keys",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@raven/core": "workspace:*",
         "expo-modules-core": "58.0.30",
@@ -464,7 +464,7 @@
     },
     "libs/raven/mpv": {
       "name": "@raven/mpv",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@raven/core": "workspace:*",
         "node-addon-api": "8.9.2",
@@ -483,7 +483,7 @@
     },
     "libs/raven/native": {
       "name": "@raven/native",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@formatjs/intl-displaynames": "8.0.1",
         "@formatjs/intl-getcanonicallocales": "3.3.0",
@@ -522,7 +522,7 @@
     },
     "libs/raven/top-shelf": {
       "name": "@raven/top-shelf",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "expo-modules-core": "58.0.30",
       },
@@ -543,7 +543,7 @@
     },
     "libs/raven/ui": {
       "name": "@raven/ui",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@raven/core": "workspace:*",
         "@shared/http": "workspace:*",
@@ -578,7 +578,7 @@
     },
     "libs/raven/wren": {
       "name": "@raven/wren",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@raven/core": "workspace:*",
       },
@@ -593,7 +593,7 @@
     },
     "libs/raven/wren-native": {
       "name": "@raven/wren-native",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@raven/core": "workspace:*",
         "@raven/native": "workspace:*",
@@ -624,7 +624,7 @@
     },
     "libs/shared/desktop": {
       "name": "@shared/desktop",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@electron-forge/maker-base": "8.0.1",
         "@electron-forge/shared-types": "8.0.1",
@@ -642,7 +642,7 @@
     },
     "libs/shared/http": {
       "name": "@shared/http",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "devDependencies": {
         "@typescript/native-preview": "7.0.0-dev.20260707.2",
         "bun-types": "1.4.4",
@@ -654,7 +654,7 @@
     },
     "libs/shared/server": {
       "name": "@shared/server",
-      "version": "0.10.10",
+      "version": "0.10.11",
       "dependencies": {
         "@fastify/compress": "9.3.0",
         "@fastify/static": "10.1.10",

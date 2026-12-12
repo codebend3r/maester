@@ -413,7 +413,7 @@ wheels = [
 
 [[package]]
 name = "sparrow"
-version = "0.10.10"
+version = "0.10.11"
 source = { editable = "." }
 dependencies = [
     { name = "anthropic" },
