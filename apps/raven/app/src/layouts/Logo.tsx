@@ -1,14 +1,9 @@
-import { THEME_TONES, type ThemeTone } from '@raven/core'
+import { THEME_TONES } from '@raven/core'
 import Svg, { Circle, Path } from 'react-native-svg'
 
-import type { AppTheme } from '@/theme/appTheme'
+import { LOGO_LOOKS, type LogoLook, logoColoursOf } from '@/layouts/logoColours'
 import { RAVEN_MARK } from '@/theme/brand/ravenMark'
 import { useTheme } from '@/theme/useTheme'
-
-// How the mark may be drawn: the brand's own ink with its red eye, the theme's leaf, or one colour.
-const LOGO_LOOKS = { inked: 'inked', leaf: 'leaf', mono: 'mono' } as const
-
-export type LogoLook = (typeof LOGO_LOOKS)[keyof typeof LOGO_LOOKS]
 
 const LOOKS = Object.values(LOGO_LOOKS)
 
@@ -20,33 +15,6 @@ const pickLook = (): LogoLook => LOOKS[Math.floor(Math.random() * LOOKS.length)]
 
 // The look this launch wears.
 export const LAUNCH_LOOK = pickLook()
-
-// The mark's body on each ground, as the web's two files draw it.
-const INK_BY_TONE = {
-  [THEME_TONES.dark]: RAVEN_MARK.colours.onDark,
-  [THEME_TONES.light]: RAVEN_MARK.colours.onLight,
-} as const satisfies Record<ThemeTone, string>
-
-type LogoColoursOfProps = { look: LogoLook; theme: AppTheme }
-
-// What the mark's body and eye are painted with, in `look`, for `theme`.
-export const logoColoursOf = ({
-  look,
-  theme,
-}: LogoColoursOfProps): { body: string; eye: string } => {
-  switch (look) {
-    case LOGO_LOOKS.inked:
-      return { body: INK_BY_TONE[theme.tone], eye: RAVEN_MARK.colours.eye }
-    case LOGO_LOOKS.leaf:
-      return { body: theme.palette.accent, eye: RAVEN_MARK.colours.eye }
-    case LOGO_LOOKS.mono:
-      return { body: theme.palette.text, eye: theme.palette.text }
-    default: {
-      const unknown: never = look
-      return unknown
-    }
-  }
-}
 
 // The marks are 646 by 705 units.
 const MARK_HEIGHT_PER_WIDTH = RAVEN_MARK.height / RAVEN_MARK.width
@@ -66,7 +34,7 @@ type LogoProps = {
 
 /**
  * raven's mark, `width` points wide, drawn as vector art for the theme worn now: its ink for the
- * ground's tone with its red eye, the theme's leaf with the eye, or the text colour alone.
+ * ground's tone, the theme's leaf or its text colour, with an eye that stands out from the body.
  */
 export const Logo = ({ width, look = LAUNCH_LOOK, isOverPicture = false }: LogoProps) => {
   const worn = useTheme((each) => each)

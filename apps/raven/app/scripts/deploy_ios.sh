@@ -18,6 +18,7 @@
 # folder, Xcode project and bundle through APP_DIR, APP_NAME, APP_LABEL and IOS_BUNDLE_ID.
 set -euo pipefail
 source "$(dirname "$0")/apple_team.sh"
+source "$(dirname "$0")/retired_apps.sh"
 cd "${APP_DIR:-$(dirname "$0")/..}"
 
 export APP_VARIANT="${APP_VARIANT:-development}"
@@ -110,6 +111,7 @@ while IFS=$'\t' read -r udid name; do
     esac
     continue
   fi
+  remove_retired_apple "$BUNDLE_ID" "$udid" "$name"
 
   say "Launching on $name"
   # A locked device takes the install but refuses a foreground launch until it is unlocked.

@@ -16,6 +16,7 @@
 # to Xcode once). A Personal Team's profile lasts seven days; run this again to renew it.
 set -euo pipefail
 source "$(dirname "$0")/apple_team.sh"
+source "$(dirname "$0")/retired_apps.sh"
 cd "${APP_DIR:-$(dirname "$0")/..}"
 
 export APP_VARIANT="${APP_VARIANT:-development}"
@@ -64,6 +65,7 @@ done
 
 say "Installing"
 xcrun devicectl device install app --device "$UDID" "$APP" --quiet
+remove_retired_apple "$BUNDLE_ID" "$UDID" "the Apple TV"
 
 say "Launching"
 # A sleeping Apple TV takes the install but refuses a foreground launch, and nothing here wakes it.

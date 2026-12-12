@@ -226,6 +226,48 @@ const EMBER = {
   shadow: 'rgba(0,0,0,0.45)',
 } as const satisfies Palette
 
+// Lavender paper with a deep violet accent, Raven's Lilac too.
+const LILAC = {
+  bg: '#efeaf8',
+  surface: '#f7f4fc',
+  surface2: '#e2daf1',
+  raised: '#ffffff',
+  field: '#ffffff',
+  line: 'rgba(40,20,80,0.09)',
+  line2: 'rgba(40,20,80,0.16)',
+  text: '#1d1530',
+  text2: '#463c5e',
+  text3: '#5f5677',
+  accent: '#6a3fb5',
+  accentInk: '#ffffff',
+  accentText: '#5a2fa3',
+  accentSoft: 'rgba(106,63,181,0.1)',
+  ok: '#266a4b',
+  scrim: 'rgba(29,21,48,0.36)',
+  shadow: 'rgba(40,20,80,0.14)',
+} as const satisfies Palette
+
+// Pale sky blue paper with a deep blue accent, Raven's Sky too.
+const SKY = {
+  bg: '#e6f0fa',
+  surface: '#f3f8fd',
+  surface2: '#d4e3f3',
+  raised: '#ffffff',
+  field: '#ffffff',
+  line: 'rgba(12,40,80,0.09)',
+  line2: 'rgba(12,40,80,0.16)',
+  text: '#0c1d33',
+  text2: '#34465e',
+  text3: '#4d5f77',
+  accent: '#1f5fae',
+  accentInk: '#ffffff',
+  accentText: '#1a5299',
+  accentSoft: 'rgba(31,95,174,0.1)',
+  ok: '#266a4b',
+  scrim: 'rgba(12,29,51,0.36)',
+  shadow: 'rgba(12,40,80,0.14)',
+} as const satisfies Palette
+
 /**
  * Each theme's palette, by its name in `WREN_THEMES`. The phone and TV apps paint with these;
  * the web's `globals.scss` holds the same values.
@@ -240,4 +282,6 @@ export const WREN_PALETTES = {
   [WREN_THEMES.midnight]: MIDNIGHT,
   [WREN_THEMES.banana]: BANANA,
   [WREN_THEMES.ember]: EMBER,
+  [WREN_THEMES.lilac]: LILAC,
+  [WREN_THEMES.sky]: SKY,
 } as const satisfies Record<WrenThemeName, Palette>

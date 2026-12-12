@@ -73,7 +73,7 @@ describe('appThemeOf', () => {
       expect(appThemeOf(id).tone).toBe(tone)
     })
     expect(THEMES.filter(({ tone }) => tone === THEME_TONES.light).map(({ name }) => name)).toEqual(
-      ['Patina', 'Mint', 'Banana'],
+      ['Patina', 'Mint', 'Banana', 'Lilac', 'Sky'],
     )
   })
 

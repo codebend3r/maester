@@ -665,6 +665,58 @@
   color-scheme: dark;
 }
 
+// Lilac: lavender paper with a deep violet accent.
+[data-theme='lilac'] {
+  --color-bg: #efeaf8;
+  --color-surface: #f7f4fc;
+  --color-surface-2: #e2daf1;
+  --color-raised: #ffffff;
+  --color-field: #ffffff;
+  --color-line: rgb(40 20 80 / 9%);
+  --color-line-2: rgb(40 20 80 / 16%);
+  --color-text: #1d1530;
+  --color-text-2: #463c5e;
+  --color-text-3: #5f5677;
+  --color-accent: #6a3fb5;
+  --color-accent-ink: #ffffff;
+  --color-accent-text: #5a2fa3;
+  --color-accent-soft: rgb(106 63 181 / 10%);
+  --color-ok: #266a4b;
+  --color-scrim: rgb(29 21 48 / 36%);
+  --color-shadow: rgb(40 20 80 / 14%);
+  --color-brand-ink: var(--color-ink);
+
+  --chip-ink-share: 30%;
+
+  color-scheme: light;
+}
+
+// Sky: pale sky blue paper with a deep blue accent.
+[data-theme='sky'] {
+  --color-bg: #e6f0fa;
+  --color-surface: #f3f8fd;
+  --color-surface-2: #d4e3f3;
+  --color-raised: #ffffff;
+  --color-field: #ffffff;
+  --color-line: rgb(12 40 80 / 9%);
+  --color-line-2: rgb(12 40 80 / 16%);
+  --color-text: #0c1d33;
+  --color-text-2: #34465e;
+  --color-text-3: #4d5f77;
+  --color-accent: #1f5fae;
+  --color-accent-ink: #ffffff;
+  --color-accent-text: #1a5299;
+  --color-accent-soft: rgb(31 95 174 / 10%);
+  --color-ok: #266a4b;
+  --color-scrim: rgb(12 29 51 / 36%);
+  --color-shadow: rgb(12 40 80 / 14%);
+  --color-brand-ink: var(--color-ink);
+
+  --chip-ink-share: 30%;
+
+  color-scheme: light;
+}
+
 * {
   box-sizing: border-box;
 }

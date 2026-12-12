@@ -27,7 +27,8 @@ install_apk() {
 launch_in_front() {
   local front
   "$ADB" shell am start -W -n "$APP_ID/.MainActivity" > /dev/null
-  front="$("$ADB" shell dumpsys activity activities | grep -m1 topResumedActivity || true)"
+  # Sony's Android 12 prints only mResumedActivity, no topResumedActivity
+  front="$("$ADB" shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' || true)"
   case "$front" in
     *"$APP_ID"*) say "$APP_LABEL is on $1" ;;
     *) echo "$APP_LABEL was installed but is not in front: $front" >&2; exit 1 ;;
