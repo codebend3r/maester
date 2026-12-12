@@ -90,6 +90,8 @@ export const isAuthConfig = union(
     supabaseUrl: isString,
     publishableKey: isString,
     webUrl: isString,
+    // Wren's web app, where a Wren's code to scan is approved; left out where the server names none.
+    wrenWebUrl: optional(isString),
     cookieName: oneOf([AUTH_COOKIE]),
   }),
 )

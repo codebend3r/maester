@@ -172,7 +172,7 @@ describe('SignIn', () => {
       await render(<SignIn />)
       expect(await screen.findByText(DEVICE_SCAN_COPY.title)).toBeTruthy()
       expect(screen.getByLabelText(DEVICE_SCAN_COPY.qrLabel)).toBeTruthy()
-      expect(screen.getByText(DEVICE_SCAN_COPY.orOpen(server.address))).toBeTruthy()
+      expect(screen.getByText(DEVICE_SCAN_COPY.orOpen(server.wrenAddress))).toBeTruthy()
       expect(screen.getByLabelText(`Code ${server.spokenCode}`)).toBeTruthy()
     })
 

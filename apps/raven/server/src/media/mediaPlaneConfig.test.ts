@@ -79,21 +79,21 @@ describe('parseMediaOrigins', () => {
 describe('parseWebOrigins and isAllowedWebOrigin', () => {
   it('keeps exact https origins and http://localhost, and drops the rest', () => {
     const parsed = parseWebOrigins(
-      'https://raven-player.netlify.app,http://localhost:5173,http://evil.example,https://x.example/path',
+      'https://raven.maester.tv,http://localhost:5173,http://evil.example,https://x.example/path',
     )
-    expect(parsed.origins).toEqual(['https://raven-player.netlify.app', 'http://localhost:5173'])
+    expect(parsed.origins).toEqual(['https://raven.maester.tv', 'http://localhost:5173'])
     expect(parsed.problems).toHaveLength(2)
     expect(parsed.problems[0]).toContain('http://evil.example')
     expect(parsed.problems[1]).toContain('https://x.example/path')
   })
 
   it('matches an exact origin and nothing near it', () => {
-    const allowed = parseWebOrigins('https://raven-player.netlify.app').origins
-    expect(isAllowedWebOrigin({ origin: 'https://raven-player.netlify.app', allowed })).toBe(true)
-    expect(isAllowedWebOrigin({ origin: 'http://raven-player.netlify.app', allowed })).toBe(false)
-    expect(
-      isAllowedWebOrigin({ origin: 'https://raven-player.netlify.app.evil.example', allowed }),
-    ).toBe(false)
+    const allowed = parseWebOrigins('https://raven.maester.tv').origins
+    expect(isAllowedWebOrigin({ origin: 'https://raven.maester.tv', allowed })).toBe(true)
+    expect(isAllowedWebOrigin({ origin: 'http://raven.maester.tv', allowed })).toBe(false)
+    expect(isAllowedWebOrigin({ origin: 'https://raven.maester.tv.evil.example', allowed })).toBe(
+      false,
+    )
   })
 
   it('drops a default port and ignores case', () => {
@@ -101,66 +101,54 @@ describe('parseWebOrigins and isAllowedWebOrigin', () => {
       'https://x.example',
       'http://localhost',
     ])
-    const allowed = parseWebOrigins('https://raven-player.netlify.app').origins
-    expect(isAllowedWebOrigin({ origin: 'HTTPS://Raven-Player.Netlify.App', allowed })).toBe(true)
+    const allowed = parseWebOrigins('https://raven.maester.tv').origins
+    expect(isAllowedWebOrigin({ origin: 'HTTPS://Raven.Maester.TV', allowed })).toBe(true)
   })
 
   it('matches a * as one or more characters of the first label, never a dot', () => {
-    const allowed = parseWebOrigins('https://*--raven-player.netlify.app').origins
+    const allowed = parseWebOrigins('https://*--raven.maester.tv').origins
     expect(allowed).toHaveLength(1)
     expect(
       isAllowedWebOrigin({
-        origin: 'https://deploy-preview-12--raven-player.netlify.app',
+        origin: 'https://preview-12--raven.maester.tv',
         allowed,
       }),
     ).toBe(true)
-    expect(isAllowedWebOrigin({ origin: 'https://a.b--raven-player.netlify.app', allowed })).toBe(
-      false,
-    )
-    expect(isAllowedWebOrigin({ origin: 'https://raven-player.netlify.app', allowed })).toBe(false)
-    expect(isAllowedWebOrigin({ origin: 'https://--raven-player.netlify.app', allowed })).toBe(
-      false,
-    )
+    expect(isAllowedWebOrigin({ origin: 'https://a.b--raven.maester.tv', allowed })).toBe(false)
+    expect(isAllowedWebOrigin({ origin: 'https://raven.maester.tv', allowed })).toBe(false)
+    expect(isAllowedWebOrigin({ origin: 'https://--raven.maester.tv', allowed })).toBe(false)
   })
 
   it('matches a * anywhere in the first label', () => {
-    const allowed = parseWebOrigins('https://deploy-preview-*--raven-player.netlify.app').origins
+    const allowed = parseWebOrigins('https://preview-*.maester.tv').origins
     expect(allowed).toHaveLength(1)
     expect(
       isAllowedWebOrigin({
-        origin: 'https://deploy-preview-12--raven-player.netlify.app',
+        origin: 'https://preview-12.maester.tv',
         allowed,
       }),
     ).toBe(true)
-    expect(
-      isAllowedWebOrigin({ origin: 'https://deploy-preview---raven-player.netlify.app', allowed }),
-    ).toBe(false)
-    expect(isAllowedWebOrigin({ origin: 'https://a.b--raven-player.netlify.app', allowed })).toBe(
-      false,
-    )
-    const atEnd = parseWebOrigins('https://raven-*.netlify.app').origins
-    expect(isAllowedWebOrigin({ origin: 'https://raven-12.netlify.app', allowed: atEnd })).toBe(
-      true,
-    )
-    expect(isAllowedWebOrigin({ origin: 'https://raven-.netlify.app', allowed: atEnd })).toBe(false)
+    expect(isAllowedWebOrigin({ origin: 'https://preview-.maester.tv', allowed })).toBe(false)
+    expect(isAllowedWebOrigin({ origin: 'https://a.b--raven.maester.tv', allowed })).toBe(false)
+    const atEnd = parseWebOrigins('https://raven-*.maester.tv').origins
+    expect(isAllowedWebOrigin({ origin: 'https://raven-12.maester.tv', allowed: atEnd })).toBe(true)
+    expect(isAllowedWebOrigin({ origin: 'https://raven-.maester.tv', allowed: atEnd })).toBe(false)
   })
 
   it('refuses a * in a later label, a second *, or a * outside the host, naming each', () => {
     const parsed = parseWebOrigins(
-      'https://raven-*.netlify.app,https://a.*.netlify.app,https://*.netlify.app,https://*-*.netlify.app,https://x.example:*,ht*ps://x.example',
+      'https://raven-*.maester.tv,https://a.*.maester.tv,https://*.maester.tv,https://*-*.maester.tv,https://x.example:*,ht*ps://x.example',
     )
-    expect(parsed.origins).toEqual(['https://raven-*.netlify.app', 'https://*.netlify.app'])
+    expect(parsed.origins).toEqual(['https://raven-*.maester.tv', 'https://*.maester.tv'])
     expect(parsed.problems).toHaveLength(4)
-    expect(parsed.problems[0]).toContain('https://a.*.netlify.app')
-    expect(parsed.problems[1]).toContain('https://*-*.netlify.app')
+    expect(parsed.problems[0]).toContain('https://a.*.maester.tv')
+    expect(parsed.problems[1]).toContain('https://*-*.maester.tv')
     expect(parsed.problems[2]).toContain('https://x.example:*')
     expect(parsed.problems[3]).toContain('ht*ps://x.example')
   })
 
   it('never matches a missing origin or "null"', () => {
-    const allowed = parseWebOrigins(
-      'https://*.netlify.app,https://raven-player.netlify.app',
-    ).origins
+    const allowed = parseWebOrigins('https://*.maester.tv,https://raven.maester.tv').origins
     expect(isAllowedWebOrigin({ origin: undefined, allowed })).toBe(false)
     expect(isAllowedWebOrigin({ origin: '', allowed })).toBe(false)
     expect(isAllowedWebOrigin({ origin: 'null', allowed })).toBe(false)
@@ -225,12 +213,12 @@ describe('readMediaPlaneConfig', () => {
   it('adds a problem but keeps the origins, for accounts to offer, when origins are set without a usable secret', () => {
     const config = readMediaPlaneConfig({
       RAVEN_MEDIA_ORIGINS: 'lan:https://a.example,vpn:https://b.example',
-      RAVEN_WEB_ORIGINS: 'https://raven-player.netlify.app',
+      RAVEN_WEB_ORIGINS: 'https://raven.maester.tv',
       RAVEN_MEDIA_SECRET: 'short',
     })
     expect(config.origins).toEqual([{ kind: MEDIA_ORIGIN_KINDS.lan, url: 'https://a.example' }])
     expect(config.secret).toBeNull()
-    expect(config.webOrigins).toEqual(['https://raven-player.netlify.app'])
+    expect(config.webOrigins).toEqual(['https://raven.maester.tv'])
     expect(config.problems).toHaveLength(1)
     expect(config.problems[0]).toContain('vpn:https://b.example')
     expect(config.secretProblems).toHaveLength(1)
@@ -248,11 +236,11 @@ describe('readMediaPlaneConfig', () => {
   it('keeps origins and secret together when both are usable', () => {
     const config = readMediaPlaneConfig({
       RAVEN_MEDIA_ORIGINS: 'lan:https://a.example',
-      RAVEN_WEB_ORIGINS: 'https://*.netlify.app',
+      RAVEN_WEB_ORIGINS: 'https://*.maester.tv',
       RAVEN_MEDIA_SECRET: secret,
     })
     expect(config.origins).toEqual([{ kind: 'lan', url: 'https://a.example' }])
-    expect(config.webOrigins).toEqual(['https://*.netlify.app'])
+    expect(config.webOrigins).toEqual(['https://*.maester.tv'])
     expect(config.secret?.length).toBe(32)
     expect(config.problems).toEqual([])
     expect(config.secretProblems).toEqual([])
@@ -266,15 +254,12 @@ describe('readMediaPlaneConfig', () => {
 
   it('warns that media streams through the web origins when they are set without media origins', () => {
     const config = readMediaPlaneConfig({
-      RAVEN_WEB_ORIGINS: 'https://raven-player.netlify.app, https://*--raven-player.netlify.app',
+      RAVEN_WEB_ORIGINS: 'https://raven.maester.tv, https://*--raven.maester.tv',
     })
     expect(config.problems).toEqual([
-      proxiedMediaProblem([
-        'https://raven-player.netlify.app',
-        'https://*--raven-player.netlify.app',
-      ]),
+      proxiedMediaProblem(['https://raven.maester.tv', 'https://*--raven.maester.tv']),
     ])
-    expect(config.problems[0]).toContain('https://raven-player.netlify.app')
+    expect(config.problems[0]).toContain('https://raven.maester.tv')
     expect(config.problems[0]).toContain(MEDIA_PLANE_ENV.origins)
     expect(config.secretProblems).toEqual([])
   })
@@ -282,7 +267,7 @@ describe('readMediaPlaneConfig', () => {
   it('says nothing about proxied media once a media origin is set, or when no web origin is', () => {
     expect(
       readMediaPlaneConfig({
-        RAVEN_WEB_ORIGINS: 'https://raven-player.netlify.app',
+        RAVEN_WEB_ORIGINS: 'https://raven.maester.tv',
         RAVEN_MEDIA_ORIGINS: 'public:https://raven.example.com:8443',
       }).problems,
     ).toEqual([])

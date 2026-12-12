@@ -78,7 +78,16 @@ export type AuthOutcome =
   | { kind: typeof AUTH_OUTCOMES.refused; message: string; code: string | null }
   | { kind: typeof AUTH_OUTCOMES.unreachable }
 
-export type SupabaseConfig = { supabaseUrl: string; publishableKey: string; webUrl: string }
+// Whose web app a TV's code opens, so the phone that scans it sees the app being signed in to.
+export const LINK_SITES = { raven: 'raven', wren: 'wren' } as const
+export type LinkSite = (typeof LINK_SITES)[keyof typeof LINK_SITES]
+
+export type SupabaseConfig = {
+  supabaseUrl: string
+  publishableKey: string
+  // Each app's web address; Wren's is Raven's where the server names none.
+  webUrls: Record<LinkSite, string>
+}
 
 type ReadSupabaseConfigProps = {
   origin: string
@@ -96,7 +105,10 @@ export const readSupabaseConfig = async ({
   return {
     supabaseUrl: body.supabaseUrl,
     publishableKey: body.publishableKey,
-    webUrl: body.webUrl,
+    webUrls: {
+      [LINK_SITES.raven]: body.webUrl,
+      [LINK_SITES.wren]: body.wrenWebUrl ?? body.webUrl,
+    },
   }
 }
 

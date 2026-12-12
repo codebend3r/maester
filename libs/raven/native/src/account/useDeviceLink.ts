@@ -7,6 +7,7 @@ import {
   openDeviceSignIn,
   watchDeviceSignIn,
 } from '@/account/deviceLink'
+import type { LinkSite } from '@/account/supabaseAuth'
 import { openFetch } from '@/servers/serverFetch'
 
 type WaitProps = { ms: number; signal: AbortSignal }
@@ -23,6 +24,8 @@ type UseDeviceLinkProps = {
   origin: string
   // What the TV calls itself to whoever approves its code; undefined asks for no code.
   deviceName: string | undefined
+  // Whose web app the code opens on the phone that scans it.
+  site: LinkSite
   // Whether the screen is asking for the account, the only step a code is offered on.
   isAsking: boolean
   onApproved: (session: DeviceSession) => void
@@ -33,7 +36,13 @@ type UseDeviceLinkProps = {
  * show as `link` (null where there is none), and hands `onApproved` the session of whoever
  * approved it. `renewLink` asks for a new code once the last ran out.
  */
-export const useDeviceLink = ({ origin, deviceName, isAsking, onApproved }: UseDeviceLinkProps) => {
+export const useDeviceLink = ({
+  origin,
+  deviceName,
+  site,
+  isAsking,
+  onApproved,
+}: UseDeviceLinkProps) => {
   const [link, setLink] = useState<DeviceLink | null>(null)
   // A watch ends with its last code; the viewer's ask for a new one starts another.
   const [isWatching, setWatching] = useState(true)
@@ -48,7 +57,7 @@ export const useDeviceLink = ({ origin, deviceName, isAsking, onApproved }: UseD
     const stop = new AbortController()
     const { signal } = stop
     const watched = watchDeviceSignIn({
-      open: () => openDeviceSignIn({ origin, deviceName, fetch: openFetch }),
+      open: () => openDeviceSignIn({ origin, deviceName, site, fetch: openFetch }),
       wait: (ms) => waitUnless({ ms, signal }),
       now: Date.now,
       isStopped: () => signal.aborted,
@@ -67,7 +76,7 @@ export const useDeviceLink = ({ origin, deviceName, isAsking, onApproved }: UseD
     }
     void watched.then(end, fail)
     return () => stop.abort()
-  }, [origin, deviceName, isAsking, isWatching])
+  }, [origin, deviceName, site, isAsking, isWatching])
 
   return { link, renewLink: () => setWatching(true) }
 }

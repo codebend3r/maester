@@ -9,11 +9,11 @@ raven reaches the internet through a third-party relay today. The relay was meas
 | Piece | Value on Vhagar (Synology DS, Celeron J4125, LAN `192.168.50.6`) |
 | --- | --- |
 | raven | Docker, `8484:8484`, bridge network |
-| `RAVEN_WEB_URL`, `RAVEN_WEB_ORIGINS` | `https://raven-player.netlify.app` |
+| `RAVEN_WEB_URL`, `RAVEN_WEB_ORIGINS` | `https://raven.maester.tv` |
 | `RAVEN_MEDIA_ORIGINS` | `lan:` a QuickConnect "direct" name for the LAN address (DSM's nginx, Synology's `*.<id>.direct.quickconnect.to` certificate), `public:` the relay's address |
 | Netlify `RAVEN_API_ORIGIN` | the relay's address, written into `_redirects` at build time |
 | Desktop `DEFAULT_SERVER_ORIGIN` | the relay's address, compiled in |
-| Device app and Wren | `https://raven-player.netlify.app`, so their API calls ride Netlify and then the relay |
+| Device app and Wren | `https://raven.maester.tv`, so their API calls ride Netlify and then the relay |
 | Root `dev:raven:prod` | the relay's address |
 
 The media origin kinds are `lan`, `public` and a third that only ever meant the relay's private network.
@@ -34,7 +34,7 @@ The media origin kinds are `lan`, `public` and a third that only ever meant the 
 
 ## 1. The public hostname and its certificate
 
-A browser on `https://raven-player.netlify.app` can only fetch media from an https origin with a publicly trusted certificate (mixed content), and Netlify's `_redirects` target for `/api` is fixed when the site builds. So the public address must be a hostname that stays the same when the WAN IP changes, with a certificate that renews itself.
+A browser on `https://raven.maester.tv` can only fetch media from an https origin with a publicly trusted certificate (mixed content), and Netlify's `_redirects` target for `/api` is fixed when the site builds. So the public address must be a hostname that stays the same when the WAN IP changes, with a certificate that renews itself.
 
 | Option | Stable name | Trusted certificate | Renews itself | Verdict |
 | --- | --- | --- | --- | --- |
@@ -77,7 +77,7 @@ The owner saves remote access in the Admin page. It is server state, kept in SQL
 While `isEnabled` holds and a hostname and a public port are set, the public origin is `https://<hostname>` with `:<publicPort>` unless it is 443. raven then:
 
 - **Lists it as a `public` media origin** in `GET /api/media-origins`, after the env's `RAVEN_MEDIA_ORIGINS` (still read, now `lan` and `public` only). The web probe, the desktop's downloads and playback pick, and the device app's `mediaAccessFor` already probe every listed origin and pick by speed, preferring `lan`, so at home the LAN origin keeps winning and away the public one does. Nothing in the clients changes for this.
-- **Is the API origin.** The public origin is core's `DEFAULT_SERVER_ORIGIN`, which the Netlify build and its pictures function read, and `netlify.toml` proxies `/api` to the same origin, signed (section 8); `netlifyToml.test.ts` fails when the two differ, so no environment variable names it. The web app, which calls `https://raven-player.netlify.app`, then reaches raven through Netlify's proxy and the public origin. The desktop, the device app and Wren talk to the public origin directly: their default server (`DEFAULT_SERVER_ORIGIN`) is `https://raven-player.synology.me:8443`, the hostname the owner chose, which a desktop build's `RAVEN_DESKTOP_SERVER_ORIGIN` still overrides. The Netlify site stays an alias the desktop's `raven://` links may name, since the web pages there name their own origin.
+- **Is the API origin.** The public origin is core's `DEFAULT_SERVER_ORIGIN`, which the Netlify build and its pictures function read, and `netlify.toml` proxies `/api` to the same origin, signed (section 8); `netlifyToml.test.ts` fails when the two differ, so no environment variable names it. The web app, which calls `https://raven.maester.tv`, then reaches raven through Netlify's proxy and the public origin. The desktop, the device app and Wren talk to the public origin directly: their default server (`DEFAULT_SERVER_ORIGIN`) is `https://raven-player.synology.me:8443`, the hostname the owner chose, which a desktop build's `RAVEN_DESKTOP_SERVER_ORIGIN` still overrides. The Netlify site stays an alias the desktop's `raven://` links may name, since the web pages there name their own origin.
 
 The third kind goes from `MEDIA_ORIGIN_KINDS`, leaving `lan` and `public`. An env entry that still names it is dropped at boot with a problem in the log, as any unknown kind is.
 
@@ -190,7 +190,7 @@ Nothing here is done by the code, a deploy or a PR.
 5. **Port forward** on the router: TCP, external port the public port (`8443`), internal address the NAS's LAN address, internal port the private port (`8443`). Forward nothing else to the NAS.
 6. **Firewall.** If DSM's firewall is on, allow the private port.
 7. **raven.** Admin, Remote Access: tick Enable, hostname `<name>.synology.me`, public port `8443`, private port blank (or the private port if it differs), your upload speed, a remote limit; Apply.
-8. **Environment.** On Vhagar's `.env`: `RAVEN_MEDIA_ORIGINS=lan:https://<lan name>` (keep the QuickConnect LAN name, or any https name for the LAN address), `RAVEN_WEB_URL` and `RAVEN_WEB_ORIGINS` stay `https://raven-player.netlify.app`. In Netlify: `RAVEN_PROXY_SECRET` (32 random characters or more, `openssl rand -base64 33`), scoped to Runtime, which signs the `/api` proxy and lets the reachability function check raven's signature, then redeploy; put the same `RAVEN_PROXY_SECRET` in Vhagar's `.env`. The API origin is no variable: a hostname other than `raven-player.synology.me:8443` means changing `DEFAULT_SERVER_ORIGIN` and `netlify.toml`'s `/api` rule together.
+8. **Environment.** On Vhagar's `.env`: `RAVEN_MEDIA_ORIGINS=lan:https://<lan name>` (keep the QuickConnect LAN name, or any https name for the LAN address), `RAVEN_WEB_URL` and `RAVEN_WEB_ORIGINS` stay `https://raven.maester.tv`. In Netlify: `RAVEN_PROXY_SECRET` (32 random characters or more, `openssl rand -base64 33`), scoped to Runtime, which signs the `/api` proxy and lets the reachability function check raven's signature, then redeploy; put the same `RAVEN_PROXY_SECRET` in Vhagar's `.env`. The API origin is no variable: a hostname other than `raven-player.synology.me:8443` means changing `DEFAULT_SERVER_ORIGIN` and `netlify.toml`'s `/api` rule together.
 9. **Supabase.** Redirect allowlist and site URL: the Netlify site (and the public origin, if the web app is ever opened there directly); remove the relay's address.
 10. **CGNAT check.** If the status stays "timeout" and the router's own WAN address is in `100.64.0.0/10`, or differs from the public address the status shows, the ISP puts the home network behind CGNAT and no port forward can work; ask the ISP for a public IPv4 address.
 

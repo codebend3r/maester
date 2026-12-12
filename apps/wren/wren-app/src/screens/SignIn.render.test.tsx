@@ -255,7 +255,7 @@ describe('SignIn', () => {
       expect(await screen.findByText(DEVICE_SCAN_COPY.title)).toBeTruthy()
       expect(screen.getByText(SIGN_IN_COPY.tabletScanNote)).toBeTruthy()
       expect(screen.getByLabelText(DEVICE_SCAN_COPY.qrLabel)).toBeTruthy()
-      expect(screen.getByText(DEVICE_SCAN_COPY.orOpen(server.address))).toBeTruthy()
+      expect(screen.getByText(DEVICE_SCAN_COPY.orOpen(server.wrenAddress))).toBeTruthy()
       expect(screen.getByLabelText(`Code ${server.spokenCode}`)).toBeTruthy()
       // The form stays beside it, for whoever would rather type.
       expect(screen.getByLabelText(SIGN_IN_COPY.email)).toBeTruthy()

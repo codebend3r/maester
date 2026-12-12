@@ -1,6 +1,7 @@
 import { apiFor } from '@raven/native'
 import {
   type DeviceLink,
+  LINK_SITES,
   RAVEN_SERVER,
   RESET_NOTICES,
   type ResetNotice,
@@ -229,6 +230,7 @@ const useSignInFlow = signInFlowFor({
   servers: useActiveServer,
   apiOf: (server) => apiFor({ server, session: useAccountSession }),
   server: RAVEN_SERVER,
+  site: LINK_SITES.raven,
 })
 
 /**

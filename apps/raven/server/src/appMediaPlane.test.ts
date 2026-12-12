@@ -35,7 +35,7 @@ const HOME_REMOTE = { limit: null, isOutside: false } as const
 
 const SIX_HOURS = 21_600_000
 
-const NETLIFY = 'https://raven-player.netlify.app'
+const WEB_APP = 'https://raven.maester.tv'
 
 // Long enough to pass @fastify/compress's threshold, so a browser gets it packed.
 const SIDECAR = Array.from({ length: 80 }, (_, index) => {
@@ -54,11 +54,7 @@ type MediaPlaneProps = { secret: Buffer | null }
 
 const mediaPlane = ({ secret }: MediaPlaneProps): ServerConfig['mediaPlane'] => ({
   origins: ORIGINS,
-  webOrigins: [
-    'https://raven-player.netlify.app',
-    'https://deploy-preview-*--raven-player.netlify.app',
-    'http://localhost:5173',
-  ],
+  webOrigins: ['https://raven.maester.tv', 'https://preview-*.maester.tv', 'http://localhost:5173'],
   secret,
   problems: [],
   secretProblems: [],
@@ -255,7 +251,7 @@ describe('the media plane routes', () => {
       headers?: Record<string, string>
     }
 
-    const asBrowser = ({ url, origin = NETLIFY, headers = {} }: AsBrowserProps) =>
+    const asBrowser = ({ url, origin = WEB_APP, headers = {} }: AsBrowserProps) =>
       on().app.inject({ method: 'GET', url, headers: { origin, ...headers } })
 
     beforeAll(async () => {
@@ -291,10 +287,10 @@ describe('the media plane routes', () => {
       })
 
     it('answers the preflight for an allowed origin, with the private network allowance when asked', async () => {
-      const response = await preflight({ origin: NETLIFY, privateNetwork: true })
+      const response = await preflight({ origin: WEB_APP, privateNetwork: true })
       expect(response.statusCode).toBe(204)
       expect(response.headers).toMatchObject({
-        [CORS_HEADERS.allowOrigin]: NETLIFY,
+        [CORS_HEADERS.allowOrigin]: WEB_APP,
         vary: 'Origin',
         [CORS_HEADERS.allowMethods]: 'GET, HEAD, OPTIONS',
         [CORS_HEADERS.allowHeaders]: HEADERS.range,
@@ -303,16 +299,13 @@ describe('the media plane routes', () => {
       })
       expect(response.headers[CORS_HEADERS.allowCredentials]).toBeUndefined()
       expect(response.body).toBe('')
-      const plain = await preflight({ origin: NETLIFY })
+      const plain = await preflight({ origin: WEB_APP })
       expect(plain.statusCode).toBe(204)
       expect(plain.headers[CORS_HEADERS.allowPrivateNetwork]).toBeUndefined()
     })
 
     it('answers the preflight for a deploy preview and for localhost', async () => {
-      const origins = [
-        'https://deploy-preview-42--raven-player.netlify.app',
-        'http://localhost:5173',
-      ]
+      const origins = ['https://preview-42.maester.tv', 'http://localhost:5173']
       const responses = await Promise.all(origins.map((origin) => preflight({ origin })))
       expect(responses.map(({ statusCode }) => statusCode)).toEqual([204, 204])
       expect(responses.map(({ headers }) => headers[CORS_HEADERS.allowOrigin])).toEqual(origins)
@@ -323,7 +316,7 @@ describe('the media plane routes', () => {
         on().app.inject({
           method: 'OPTIONS',
           url,
-          headers: { origin: NETLIFY, [CORS_HEADERS.requestMethod]: HTTP_METHODS.get },
+          headers: { origin: WEB_APP, [CORS_HEADERS.requestMethod]: HTTP_METHODS.get },
         })
       const video = on().video
       const session = 'A'.repeat(22)
@@ -403,7 +396,7 @@ describe('the media plane routes', () => {
       const ping = await asBrowser({ url: '/api/media-origins/ping?bytes=10' })
       expect(ping.statusCode).toBe(200)
       ;[stream, file, subtitles, ping].forEach((response) => {
-        expect(response.headers[CORS_HEADERS.allowOrigin]).toBe(NETLIFY)
+        expect(response.headers[CORS_HEADERS.allowOrigin]).toBe(WEB_APP)
         expect(response.headers.vary).toContain('Origin')
         expect(response.headers[CORS_HEADERS.exposeHeaders]).toBe(EXPOSED)
         expect(response.headers[CORS_HEADERS.allowCredentials]).toBeUndefined()
@@ -430,10 +423,10 @@ describe('the media plane routes', () => {
       const response = await on().app.inject({
         method: 'HEAD',
         url: `/api/media/${locked()}/file?t=${ticket}`,
-        headers: { origin: NETLIFY },
+        headers: { origin: WEB_APP },
       })
       expect(response.statusCode).toBe(200)
-      expect(response.headers[CORS_HEADERS.allowOrigin]).toBe(NETLIFY)
+      expect(response.headers[CORS_HEADERS.allowOrigin]).toBe(WEB_APP)
       expect(response.headers[CORS_HEADERS.exposeHeaders]).toBe(EXPOSED)
     })
 
@@ -497,7 +490,7 @@ describe('the media plane routes', () => {
       )
       expect(refused.map(({ statusCode }) => statusCode)).toEqual([423, 423, 423, 423])
       refused.forEach((response) => {
-        expect(response.headers[CORS_HEADERS.allowOrigin]).toBe(NETLIFY)
+        expect(response.headers[CORS_HEADERS.allowOrigin]).toBe(WEB_APP)
         expect(response.headers[CORS_HEADERS.exposeHeaders]).toBe(EXPOSED)
       })
       const underAdminLock = await asBrowser({

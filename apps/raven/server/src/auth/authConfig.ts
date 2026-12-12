@@ -4,6 +4,7 @@ export const AUTH_ENV = {
   url: 'SUPABASE_URL',
   key: 'SUPABASE_PUBLISHABLE_KEY',
   webUrl: 'RAVEN_WEB_URL',
+  wrenWebUrl: 'WREN_WEB_URL',
   accounts: 'RAVEN_ACCOUNTS',
 } as const
 
@@ -42,11 +43,14 @@ export const readAuthConfig = (env: NodeJS.ProcessEnv): AuthConfig => {
   if (supabaseUrl === null || webUrl === null || !/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) {
     return { state: AUTH_CONFIG_STATES.unavailable }
   }
+  // Wren's own web app, where a Wren TV's code is approved; left out, Wren's code opens Raven's.
+  const wrenWebUrl = originOf(env[AUTH_ENV.wrenWebUrl]?.trim() ?? '')
   return {
     state: AUTH_CONFIG_STATES.ready,
     supabaseUrl,
     publishableKey: key,
     webUrl,
+    ...(wrenWebUrl !== null && { wrenWebUrl }),
     cookieName: AUTH_COOKIE,
   }
 }

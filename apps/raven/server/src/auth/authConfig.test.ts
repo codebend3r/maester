@@ -23,6 +23,18 @@ describe('raven auth configuration', () => {
     })
   })
 
+  it("names Wren's web app beside Raven's when one is set, and leaves out one that is no origin", () => {
+    expect(readAuthConfig({ ...env, [AUTH_ENV.wrenWebUrl]: 'https://wren.example.test/' })).toEqual(
+      {
+        ...readAuthConfig(env),
+        wrenWebUrl: 'https://wren.example.test',
+      },
+    )
+    expect(
+      readAuthConfig({ ...env, [AUTH_ENV.wrenWebUrl]: 'https://wren.example.test/path' }),
+    ).toEqual(readAuthConfig(env))
+  })
+
   it.each([
     { [AUTH_ENV.url]: env[AUTH_ENV.url] },
     { ...env, [AUTH_ENV.url]: 'http://project.supabase.co' },

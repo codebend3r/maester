@@ -52,12 +52,8 @@ export const DESKTOP_PATHS = {
 export const DEFAULT_SERVER_ORIGIN = 'https://raven-player.synology.me:8443'
 
 /**
- * The origins whose `raven://` links name the default server besides its own, built in: the web
- * app's Netlify site, which proxies `/api` to the same server, at its own domain and at the
- * Netlify address that still serves it. Its watch pages build the links naming the one they are
- * open on (`window.location.origin`).
+ * The origin whose `raven://` links name the default server besides its own, built in: the web
+ * app at raven.maester.tv, which proxies `/api` to the same server. Its watch pages build the
+ * links naming the origin they are open on (`window.location.origin`).
  */
-export const DEFAULT_LINK_ORIGINS = [
-  'https://raven.maester.tv',
-  'https://raven-player.netlify.app',
-] as const
+export const DEFAULT_LINK_ORIGINS = ['https://raven.maester.tv'] as const

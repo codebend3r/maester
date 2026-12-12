@@ -135,7 +135,7 @@ A TV signs in by a code scanned with a phone, so nobody types a password with a 
 
 It needs no secret of its own: Supabase gives every Edge Function `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. `verify_jwt` is off for it in `config.toml`, since the TV is signed out; the device code is what it checks. Until the migration and the function are deployed (`deploy`), a TV's `start_device_sign_in` answers 404 and its sign-in screen simply shows no code.
 
-After deploying, check it end to end: open a TV build's sign-in screen, scan the code, approve it on `RAVEN_WEB_URL` plus `/link`, and see the TV open Home within five seconds. `RAVEN_WEB_URL` on the Raven server is what the QR code points at, so it must be the address phones can open.
+After deploying, check it end to end: open a TV build's sign-in screen, scan the code, approve it on `RAVEN_WEB_URL` plus `/link`, and see the TV open Home within five seconds. `RAVEN_WEB_URL` on the Raven server is what Raven's QR code points at, and `WREN_WEB_URL` what Wren's does, so each must be an address phones can open.
 
 ## CI and rollout
 

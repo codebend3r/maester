@@ -28,7 +28,7 @@
 2. **Thumbnails stay on the control plane.** The spec puts `/thumbnail` and `thumbnailUrl` on the media plane, but a grid shows thousands of thumbnails and each would need a ticket. They keep today's relative URL and cookie; the player's poster is one of them. Only the stream, the file and the subtitles move.
 3. **The client passes a `MediaAccess` per call rather than a `mediaBaseUrl` at construction.** The web app's `api` is a module singleton and the picked origin changes while the app runs, so `fileUrl`, `streamUrl` and `getSubtitles` take `access?: MediaAccess | null` (`{ origin: MediaOrigin; ticket: string }`), and build `${origin.url}${path}` with `t=<ticket>` when given, else today's relative URL. `createApiClient`'s signature is unchanged, so the desktop is untouched.
 4. **The media plane is on only with origins and a usable secret.** `GET /api/media-origins` answers `{ origins: [] }` unless `RAVEN_MEDIA_ORIGINS` has at least one valid entry and `RAVEN_MEDIA_SECRET` decodes from base64 to 32 bytes or more; a start with origins but no usable secret logs one warning naming the env var. `GET /api/media/:id/ticket` answers 503 while the secret is unusable. A client that sees no origins never asks for a ticket, so the Vhagar-served web app and the desktop behave exactly as today.
-5. **A web origin entry may hold one `*`, in the first hostname label only**, anywhere in that label, matching one or more characters other than `.`: `https://deploy-preview-*--raven-player.netlify.app` admits `https://deploy-preview-12--raven-player.netlify.app` and not `https://a.b--raven-player.netlify.app`; `https://a.*.netlify.app` is dropped. Matching compares scheme, host and port (default ports stripped, as browsers omit them in `Origin`); `Origin: null` never matches.
+5. **A web origin entry may hold one `*`, in the first hostname label only**, anywhere in that label, matching one or more characters other than `.`: `https://preview-*.maester.tv` admits `https://preview-12.maester.tv` and not `https://a.b--raven.maester.tv`; `https://a.*.maester.tv` is dropped. Matching compares scheme, host and port (default ports stripped, as browsers omit them in `Origin`); `Origin: null` never matches.
 6. **The ticket refresh is timed from receipt, not from `expiresAt`.** Both sides import `MEDIA_TICKET_SECONDS` from `@raven/core`; the client refetches `MEDIA_TICKET_SECONDS - MEDIA_TICKET_REFRESH_SECONDS` seconds after the ticket arrived, so a client clock that is minutes off the server's changes nothing. `expiresAt` stays in the response for display and for the Phase 2 "expired" path.
 7. **A pick younger than 10 minutes in `sessionStorage` is used without probing.** The spec probes "on app start"; a reload within the session should not cost 256 KB per origin again. Older than that, or on `online`, on `visibilitychange` to visible after 10 minutes hidden, or when a stream cannot connect, every origin is probed again.
 8. **The step shows in the player's own notice slot, not the web app's `PlaybackNote`.** `PlaybackNote` is the grid badge ("Won't play in this browser") and is not in the player. `PlayerChrome` gets a `notice` prop rendered where "Resumed at" sits, cleared after 6 seconds, which the ladder's step fills with the spec's sentence.
@@ -103,14 +103,14 @@ describe('parseMediaOrigins', () => {
   })
 })
 describe('parseWebOrigins and isAllowedWebOrigin', () => {
-  it('keeps exact https origins and http://localhost, and drops the rest', ...)  // 'https://raven-player.netlify.app,http://localhost:5173,http://evil.example,https://x.example/path'
+  it('keeps exact https origins and http://localhost, and drops the rest', ...)  // 'https://raven.maester.tv,http://localhost:5173,http://evil.example,https://x.example/path'
   it('matches a * as exactly one first label', () => {
-    const allowed = parseWebOrigins('https://*--raven-player.netlify.app').origins
-    expect(isAllowedWebOrigin({ origin: 'https://deploy-preview-12--raven-player.netlify.app', allowed })).toBe(true)
-    expect(isAllowedWebOrigin({ origin: 'https://a.b--raven-player.netlify.app', allowed })).toBe(false)
-    expect(isAllowedWebOrigin({ origin: 'https://raven-player.netlify.app', allowed })).toBe(false)
+    const allowed = parseWebOrigins('https://*--raven.maester.tv').origins
+    expect(isAllowedWebOrigin({ origin: 'https://preview-12.maester.tv', allowed })).toBe(true)
+    expect(isAllowedWebOrigin({ origin: 'https://a.b--raven.maester.tv', allowed })).toBe(false)
+    expect(isAllowedWebOrigin({ origin: 'https://raven.maester.tv', allowed })).toBe(false)
   })
-  it('refuses a * outside the first label, or more than one', ...)  // 'https://a.*.netlify.app' and 'https://*-*.netlify.app' are dropped with a problem; 'https://*.netlify.app' and 'https://deploy-preview-*--raven-player.netlify.app' are kept
+  it('refuses a * outside the first label, or more than one', ...)  // 'https://a.*.maester.tv' and 'https://*-*.maester.tv' are dropped with a problem; 'https://*.maester.tv' and 'https://preview-*.maester.tv' are kept
   it('never matches a missing origin or "null"', ...)
   it('compares the port', ...)  // 'http://localhost:5173' does not admit 'http://localhost:4173'
 })
@@ -226,7 +226,7 @@ git commit -m "MAE: mark raven's media plane routes and open them with a ticket"
 - `PlaybackController.ticket`: `@Get(':id/ticket')` answers `MediaTicket` with `cache-control: no-store`; throws `ServiceUnavailableException('Set RAVEN_MEDIA_SECRET to hand out media tickets.')` when off; checks `fileOf(id)` first so an unknown id is 404.
 - `ApiClient` gains `getMediaOrigins(): Promise<MediaOrigins>` (`/api/media-origins`, guard `isMediaOrigins`), `getMediaTicket(id: number): Promise<MediaTicket>` (`/api/media/${id}/ticket`, guard `isMediaTicket`), `pingUrl({ origin, bytes = MEDIA_PROBE_BYTES }: { origin: MediaOrigin; bytes?: number }): string` (`${origin.url}/api/media-origins/ping?bytes=<n>`).
 
-- [ ] **Step 1: Write the failing e2e tests** in `appMediaPlane.test.ts`, set up as `appLock.test.ts` is (temp dirs, `testConfig`, one library with one encoded clip from `@/test/clips`, the admin cookie), but with `config.mediaPlane` set by hand to two origins, `webOrigins: ['https://raven-player.netlify.app', 'https://*--raven-player.netlify.app', 'http://localhost:5173']` and a 32-byte secret:
+- [ ] **Step 1: Write the failing e2e tests** in `appMediaPlane.test.ts`, set up as `appLock.test.ts` is (temp dirs, `testConfig`, one library with one encoded clip from `@/test/clips`, the admin cookie), but with `config.mediaPlane` set by hand to two origins, `webOrigins: ['https://raven.maester.tv', 'https://*--raven.maester.tv', 'http://localhost:5173']` and a 32-byte secret:
 
 ```ts
 it('lists the media origins best first, uncached', ...)        // GET /api/media-origins -> 200, body equals the two, cache-control no-store

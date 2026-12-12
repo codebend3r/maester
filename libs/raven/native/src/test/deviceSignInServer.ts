@@ -10,6 +10,7 @@ import {
 } from '@raven/core'
 
 const WEB_HOST = 'raven.test'
+const WREN_WEB_HOST = 'wren.test'
 
 const PENDING: DeviceClaim = { status: DEVICE_CLAIM_STATUSES.pending }
 
@@ -20,6 +21,7 @@ const ANSWERS: Record<string, unknown> = {
     supabaseUrl: 'https://project.test',
     publishableKey: 'sb_publishable_test',
     webUrl: `https://${WEB_HOST}`,
+    wrenWebUrl: `https://${WREN_WEB_HOST}`,
     cookieName: AUTH_COOKIE,
   },
   [`${ACCOUNT_RPC_PATH}${DEVICE_SIGN_IN_RPCS.start}`]: [
@@ -37,8 +39,10 @@ type FetchInput = Parameters<typeof fetch>[0]
 export const fakeDeviceSignInServer = () => {
   const held: { claim: DeviceClaim } = { claim: PENDING }
   return {
-    // The approve page as the TV shows it.
+    // The approve page as Raven's TV shows it.
     address: `${WEB_HOST}/link`,
+    // The approve page as Wren's TV and tablet show it, on Wren's own web app.
+    wrenAddress: `${WREN_WEB_HOST}/link`,
     // The code as the TV says it aloud.
     spokenCode: 'B C D F G H J K',
     fetch: async (input: FetchInput): Promise<Response> => {
