@@ -10,7 +10,7 @@ import {
   spokenDeviceCode,
 } from '@raven/core'
 
-import { readSupabaseConfig } from '@/account/supabaseAuth'
+import { type LinkSite, readSupabaseConfig } from '@/account/supabaseAuth'
 
 // What a TV's sign-in screen shows of signing in by code: a code to scan, or one that ran out.
 export const DEVICE_LINK_STATES = { ready: 'ready', expired: 'expired' } as const
@@ -128,6 +128,8 @@ type OpenDeviceSignInProps = {
   origin: string
   // What the approver is shown, as "Raven on Apple TV".
   deviceName: string
+  // Whose web app the code opens.
+  site: LinkSite
   fetch: FetchLike
 }
 
@@ -138,6 +140,7 @@ type OpenDeviceSignInProps = {
 export const openDeviceSignIn = async ({
   origin,
   deviceName,
+  site,
   fetch,
 }: OpenDeviceSignInProps): Promise<OpenedDeviceSignIn | null> => {
   const config = await readSupabaseConfig({ origin }).catch(() => null)
@@ -147,7 +150,7 @@ export const openDeviceSignIn = async ({
   if (started === null) return null
   return {
     ...started,
-    webUrl: config.webUrl,
+    webUrl: config.webUrls[site],
     claim: () => client.claim({ deviceCode: started.deviceCode }),
   }
 }

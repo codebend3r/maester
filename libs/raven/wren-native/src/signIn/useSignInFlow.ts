@@ -1,5 +1,5 @@
 import { apiFor } from '@raven/native'
-import { RAVEN_SERVER, signInFlowFor } from '@raven/native/headless'
+import { LINK_SITES, RAVEN_SERVER, signInFlowFor } from '@raven/native/headless'
 
 import { useWrenAccount } from '@/session'
 import { useActiveServer } from '@/stores/activeServer'
@@ -10,6 +10,7 @@ export const useSignInFlow = signInFlowFor({
   servers: useActiveServer,
   apiOf: (server) => apiFor({ server, session: useWrenAccount }),
   server: RAVEN_SERVER,
+  site: LINK_SITES.wren,
 })
 
 // What the flow hands a step's form: the fields, their setters, the error and the submit.

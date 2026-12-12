@@ -13,7 +13,7 @@ import { AUTH_TEST_CONFIG, authFixture, bearerHeaders } from '@/test/auth'
 import { NOT_WATCHING, testConfig } from '@/test/app'
 import { ROUTES } from '@/test/enforced'
 
-const NETLIFY = 'https://raven-player.netlify.app'
+const WEB_APP = 'https://raven.maester.tv'
 const FOREIGN = 'https://evil.example'
 
 type AppProps = { dataDir: string; mediaDir: string }
@@ -25,7 +25,7 @@ const configFor = ({ dataDir, mediaDir }: AppProps): ServerConfig => {
     auth: AUTH_TEST_CONFIG,
     mediaPlane: {
       ...base.mediaPlane,
-      webOrigins: [NETLIFY, 'https://deploy-preview-*--raven-player.netlify.app'],
+      webOrigins: [WEB_APP, 'https://preview-*.maester.tv'],
     },
   }
 }
@@ -75,7 +75,7 @@ describe('the JSON API across origins', () => {
 
   type PreflightProps = { url: string; origin?: string; privateNetwork?: boolean }
 
-  const preflight = ({ url, origin = NETLIFY, privateNetwork = false }: PreflightProps) =>
+  const preflight = ({ url, origin = WEB_APP, privateNetwork = false }: PreflightProps) =>
     app().inject({
       method: HTTP_METHODS.options,
       url,
@@ -90,7 +90,7 @@ describe('the JSON API across origins', () => {
     const response = await preflight({ url: ROUTES.libraries.path, privateNetwork: true })
     expect(response.statusCode).toBe(HTTP_STATUSES.noContent)
     expect(response.headers).toMatchObject({
-      [CORS_HEADERS.allowOrigin]: NETLIFY,
+      [CORS_HEADERS.allowOrigin]: WEB_APP,
       [HEADERS.vary]: VARIES.origin,
       [CORS_HEADERS.allowMethods]: [
         HTTP_METHODS.get,
@@ -106,11 +106,9 @@ describe('the JSON API across origins', () => {
     expect(response.headers[CORS_HEADERS.allowCredentials]).toBeUndefined()
     const preview = await preflight({
       url: ROUTES.libraries.path,
-      origin: 'https://deploy-preview-7--raven-player.netlify.app',
+      origin: 'https://preview-7.maester.tv',
     })
-    expect(preview.headers[CORS_HEADERS.allowOrigin]).toBe(
-      'https://deploy-preview-7--raven-player.netlify.app',
-    )
+    expect(preview.headers[CORS_HEADERS.allowOrigin]).toBe('https://preview-7.maester.tv')
     expect(preview.headers[CORS_HEADERS.allowPrivateNetwork]).toBeUndefined()
   })
 
@@ -135,10 +133,10 @@ describe('the JSON API across origins', () => {
     const token = await fixture().mint()
     const allowed = await app().inject({
       url: ROUTES.libraries.path,
-      headers: { [CORS_HEADERS.origin]: NETLIFY, ...bearerHeaders({ token }) },
+      headers: { [CORS_HEADERS.origin]: WEB_APP, ...bearerHeaders({ token }) },
     })
     expect(allowed.statusCode).toBe(HTTP_STATUSES.ok)
-    expect(allowed.headers[CORS_HEADERS.allowOrigin]).toBe(NETLIFY)
+    expect(allowed.headers[CORS_HEADERS.allowOrigin]).toBe(WEB_APP)
     expect(allowed.headers[CORS_HEADERS.allowCredentials]).toBeUndefined()
     const vary = String(allowed.headers[HEADERS.vary])
       .split(',')
@@ -148,10 +146,10 @@ describe('the JSON API across origins', () => {
     expect(vary.filter((name) => name === CORS_HEADERS.origin)).toHaveLength(1)
     const refused = await app().inject({
       url: ROUTES.libraries.path,
-      headers: { [CORS_HEADERS.origin]: NETLIFY },
+      headers: { [CORS_HEADERS.origin]: WEB_APP },
     })
     expect(refused.statusCode).toBe(HTTP_STATUSES.unauthorized)
-    expect(refused.headers[CORS_HEADERS.allowOrigin]).toBe(NETLIFY)
+    expect(refused.headers[CORS_HEADERS.allowOrigin]).toBe(WEB_APP)
   })
 
   it('opens the event stream across origins with a Bearer, CORS headers on its head', async () => {
@@ -159,12 +157,12 @@ describe('the JSON API across origins', () => {
     const aborter = new AbortController()
     try {
       const response = await fetch(`${state.base}${ROUTES.events.path}`, {
-        headers: { [CORS_HEADERS.origin]: NETLIFY, ...bearerHeaders({ token }) },
+        headers: { [CORS_HEADERS.origin]: WEB_APP, ...bearerHeaders({ token }) },
         signal: aborter.signal,
       })
       expect(response.status).toBe(HTTP_STATUSES.ok)
       expect(response.headers.get(HEADERS.contentType)).toContain(CONTENT_TYPES.eventStream)
-      expect(response.headers.get(CORS_HEADERS.allowOrigin)).toBe(NETLIFY)
+      expect(response.headers.get(CORS_HEADERS.allowOrigin)).toBe(WEB_APP)
       expect(response.headers.get(HEADERS.vary)).toContain(VARIES.origin)
       expect(response.headers.get(CORS_HEADERS.allowCredentials)).toBeNull()
       const reader = response.body?.getReader()

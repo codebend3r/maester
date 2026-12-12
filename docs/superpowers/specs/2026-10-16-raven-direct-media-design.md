@@ -8,7 +8,7 @@ On Netlify, raven lags on large files while Plex on the same NAS plays them smoo
 
 ## What was measured
 
-On `raven-player.netlify.app`, 2026-10-16, playing American Fiction (2160p HEVC 10-bit HDR, EAC3 5.1, about 25 Mbps) in remux mode:
+On `raven.maester.tv`, 2026-10-16, playing American Fiction (2160p HEVC 10-bit HDR, EAC3 5.1, about 25 Mbps) in remux mode:
 
 | Observation | Value |
 | --- | --- |
@@ -52,7 +52,7 @@ Every origin must be HTTPS: the Netlify page is HTTPS, so an `http://192.168.x.x
 # Origins the browser may fetch media from, best first. Each kind:url.
 RAVEN_MEDIA_ORIGINS=lan:https://raven.home.example.com,public:https://raven.example.com
 # Origins allowed to call the media routes cross-origin (the Netlify site, previews).
-RAVEN_WEB_ORIGINS=https://raven-player.netlify.app
+RAVEN_WEB_ORIGINS=https://raven.maester.tv
 # Signs media tickets. 32+ random bytes, base64. Rotating it ends every ticket.
 RAVEN_MEDIA_SECRET=
 ```
@@ -178,7 +178,7 @@ Answered before implementation; the plan in `docs/superpowers/plans/2026-10-17-r
 
 - **Netlify stays** as the web app's host, so Phase 1 builds the full cross-origin path: tickets, CORS and the local network preflight.
 - **Scope:** Phases 1 and 2 and Diagnostics now, as a stack of PRs on `main`; `redesign` is rebased onto the stack once the last PR is open. Phase 3 stays deferred.
-- **Web origins:** `https://raven-player.netlify.app`, the deploy previews `https://deploy-preview-*--raven-player.netlify.app` (so `RAVEN_WEB_ORIGINS` takes a `*` for one hostname label) and `http://localhost:5173` for the Vite dev server. A custom domain on Netlify is not set up yet and is added to the list when it is.
+- **Web origins:** `https://raven.maester.tv`, the deploy previews `https://preview-*.maester.tv` (so `RAVEN_WEB_ORIGINS` takes a `*` for one hostname label) and `http://localhost:5173` for the Vite dev server. A custom domain on Netlify is not set up yet and is added to the list when it is.
 - **Clients:** Chrome and Safari on a Mac or PC, and Safari on an iPhone or iPad (`ManagedMediaSource`). Chrome has replaced Private Network Access preflights with a Local Network Access permission prompt, which needs nothing from the server beyond CORS; the `Access-Control-Allow-Private-Network` answer stays for older builds. Safari has neither.
 - The remaining questions below only set env values and the Vhagar setup, not the code; they stay open until deployment.
 
@@ -191,6 +191,6 @@ Answers from CJ that decide the choices above:
 3. **Home internet**: ISP, plan upload speed, and whether you're behind CGNAT. This sets the remote ceiling and whether a port forward is possible.
 4. **Vhagar's network**: its LAN IP, whether DSM's reverse proxy or another service already uses 443, and what does local DNS on your network (router model, Pi-hole, DSM DNS Server).
 5. **Why Netlify** for the web app: always up when Vhagar is down, a shareable URL, or something else? If it is only for the URL, serving the app from Vhagar at its own domain name removes the cross-origin work entirely.
-6. **Which web origins** besides `raven-player.netlify.app` should be allowed: deploy previews, a custom domain on Netlify?
+6. **Which web origins** besides `raven.maester.tv` should be allowed: deploy previews, a custom domain on Netlify?
 7. **Target clients**: Chrome, Safari, iOS, a TV browser? iOS uses `ManagedMediaSource` and Safari has no Private Network Access, which changes testing.
 8. **Remote 4K**: should remote viewers ever get the original 4K, or always a 1080p transcode? This decides whether the `public` origin's upload can carry the original.

@@ -9,7 +9,12 @@ import {
   type SignInStep,
   finishSignIn,
 } from '@/account/signInSteps'
-import { AUTH_OUTCOMES, accountSessionOf, requestPasswordReset } from '@/account/supabaseAuth'
+import {
+  AUTH_OUTCOMES,
+  type LinkSite,
+  accountSessionOf,
+  requestPasswordReset,
+} from '@/account/supabaseAuth'
 import { useDeviceLink } from '@/account/useDeviceLink'
 import { useSubmit } from '@/account/useSubmit'
 import type { ActiveServerStore } from '@/servers/activeServerStore'
@@ -21,6 +26,8 @@ type SignInFlowForProps = {
   apiOf: (server: AppServer) => ApiClient
   // The one server the account signs in to, `RAVEN_SERVER`.
   server: AppServer
+  // Whose web app a TV's code opens, so the phone that scans it sees the app being signed in to.
+  site: LinkSite
 }
 
 type UseSignInFlowProps = {
@@ -51,6 +58,7 @@ export const signInFlowFor = ({
   servers,
   apiOf,
   server: ravenServer,
+  site,
 }: SignInFlowForProps) => {
   const useSignInFlow = ({ initial, onDone, deviceName }: UseSignInFlowProps) => {
     const [step, setStep] = useState<SignInStep>({ kind: SIGN_IN_STEPS.account })
@@ -114,6 +122,7 @@ export const signInFlowFor = ({
     const { link, renewLink } = useDeviceLink({
       origin: ravenServer.origin,
       deviceName,
+      site,
       isAsking: step.kind === SIGN_IN_STEPS.account,
       // A code was approved: the session is this device's now, and sign-in ends as a typed one does.
       onApproved: (session) => {
