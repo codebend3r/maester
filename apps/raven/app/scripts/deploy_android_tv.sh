@@ -22,6 +22,7 @@ SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$SCRIPTS/../../../.." && pwd)"
 cd "${APP_DIR:-$SCRIPTS/..}"
 source "$SCRIPTS/android_apk.sh"
+source "$SCRIPTS/retired_apps.sh"
 
 RELAY_PORT="${ADB_RELAY_PORT:-15556}"
 SERIAL="127.0.0.1:$RELAY_PORT"
@@ -128,6 +129,7 @@ done
 # From here adb acts on the relayed TV alone, as the shared steps expect.
 export ANDROID_SERIAL="$SERIAL"
 install_apk
+remove_retired_android "$APP_ID" "the Android TV"
 
 say "Launching"
 # A TV asleep or in its screensaver keeps a launched app behind the dream; waking it first.

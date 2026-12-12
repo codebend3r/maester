@@ -28,6 +28,8 @@ export const THEMES = [
     note: 'Banana yellow, stem brown play',
     tone: THEME_TONES.light,
   },
+  { id: 'lilac', name: 'Lilac', note: 'Lavender paper, violet play', tone: THEME_TONES.light },
+  { id: 'sky', name: 'Sky', note: 'Pale sky blue, deep blue play', tone: THEME_TONES.light },
   {
     id: 'contrast',
     name: 'High contrast',

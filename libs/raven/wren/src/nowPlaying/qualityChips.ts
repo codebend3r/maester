@@ -43,6 +43,8 @@ export const CHIP_INK_SHARES = {
   [WREN_THEMES.midnight]: 100,
   [WREN_THEMES.banana]: 30,
   [WREN_THEMES.ember]: 100,
+  [WREN_THEMES.lilac]: 30,
+  [WREN_THEMES.sky]: 30,
 } as const satisfies Record<WrenThemeName, number>
 
 // The chip's wash under its label and its edge, each as a share of its colour over the ground.

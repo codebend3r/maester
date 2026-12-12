@@ -18,6 +18,8 @@ export const WREN_THEMES = {
   midnight: 'midnight',
   banana: 'banana',
   ember: 'ember',
+  lilac: 'lilac',
+  sky: 'sky',
 } as const
 
 export type WrenThemeName = (typeof WREN_THEMES)[keyof typeof WREN_THEMES]
@@ -42,6 +44,8 @@ export const THEME_SCHEMES = {
   [WREN_THEMES.midnight]: COLOR_SCHEMES.dark,
   [WREN_THEMES.banana]: COLOR_SCHEMES.light,
   [WREN_THEMES.ember]: COLOR_SCHEMES.dark,
+  [WREN_THEMES.lilac]: COLOR_SCHEMES.light,
+  [WREN_THEMES.sky]: COLOR_SCHEMES.light,
 } as const satisfies Record<WrenThemeName, ColorScheme>
 
 export { THEME_MODES, type ThemeMode, themeChoiceIn } from '@raven/core'

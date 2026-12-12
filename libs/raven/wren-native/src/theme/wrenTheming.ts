@@ -36,6 +36,8 @@ const THEMES = {
   [WREN_THEMES.midnight]: themeOf(WREN_THEMES.midnight),
   [WREN_THEMES.banana]: themeOf(WREN_THEMES.banana),
   [WREN_THEMES.ember]: themeOf(WREN_THEMES.ember),
+  [WREN_THEMES.lilac]: themeOf(WREN_THEMES.lilac),
+  [WREN_THEMES.sky]: themeOf(WREN_THEMES.sky),
 } as const satisfies Record<WrenThemeName, WrenTheme>
 
 type NamedStyles = Record<string, ViewStyle | TextStyle | ImageStyle>

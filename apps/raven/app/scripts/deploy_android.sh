@@ -11,6 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/android_apk.sh
+source scripts/retired_apps.sh
 
 FIXTURE_PORT=8490
 
@@ -23,6 +24,7 @@ say "Relaying the fixture server's port, for an end to end build"
 "$ADB" reverse "tcp:$FIXTURE_PORT" "tcp:$FIXTURE_PORT"
 
 install_apk
+remove_retired_android "$APP_ID" "the Android phone"
 
 say "Launching"
 launch_in_front "the Android phone"

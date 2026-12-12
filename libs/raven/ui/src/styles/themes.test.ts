@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DEFAULT_THEME, THEMES, parseThemes, parseTokens } from '@raven/core'
+import { DEFAULT_THEME, THEMES, type ThemeId, parseThemes, parseTokens } from '@raven/core'
 
 const globals = readFileSync(join(import.meta.dir, 'globals.scss'), 'utf8')
 const themes = readFileSync(join(import.meta.dir, 'themes.scss'), 'utf8')
@@ -10,8 +10,8 @@ const wrenGlobals = readFileSync(
   'utf8',
 )
 
-// Each of Raven's colours in Banana, by the Wren colour it wears.
-const BANANA_FROM_WREN = {
+// Each of Raven's colours in a theme Wren shares, by the Wren colour it wears.
+const FROM_WREN = {
   '--color-night': '--color-bg',
   '--color-canopy': '--color-surface',
   '--color-canopy-hi': '--color-raised',
@@ -29,6 +29,9 @@ const BANANA_FROM_WREN = {
   '--color-leaf-bright': '--color-accent-text',
   '--color-fern': '--color-ok',
 } as const
+
+// The themes Raven and Wren both wear, in the same colours.
+const SHARED_WITH_WREN = ['banana', 'lilac', 'sky'] as const satisfies readonly ThemeId[]
 
 // The declarations in a theme's block of themes.scss, by name.
 const themeBlock = (id: string): Map<string, string> => {
@@ -76,12 +79,15 @@ describe('THEMES', () => {
     })
   })
 
-  it("wears Wren's Banana: each mapped colour is the value Wren on the web gives it", () => {
-    const raven = Object.fromEntries(themeBlock('banana'))
-    const wren = parseThemes(wrenGlobals).banana ?? {}
-    expect(Object.keys(wren).length).toBeGreaterThan(0)
-    Object.entries(BANANA_FROM_WREN).forEach(([ravenName, wrenName]) => {
-      expect({ [ravenName]: raven[ravenName] }).toEqual({ [ravenName]: wren[wrenName] })
-    })
-  })
+  it.each(SHARED_WITH_WREN)(
+    "wears Wren's %s: each mapped colour is the value Wren on the web gives it",
+    (id) => {
+      const raven = Object.fromEntries(themeBlock(id))
+      const wren = parseThemes(wrenGlobals)[id] ?? {}
+      expect(Object.keys(wren).length).toBeGreaterThan(0)
+      Object.entries(FROM_WREN).forEach(([ravenName, wrenName]) => {
+        expect({ [ravenName]: raven[ravenName] }).toEqual({ [ravenName]: wren[wrenName] })
+      })
+    },
+  )
 })

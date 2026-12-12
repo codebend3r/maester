@@ -141,6 +141,8 @@ export const SETTINGS_COPY = {
     [WREN_THEMES.midnight]: 'Midnight',
     [WREN_THEMES.banana]: 'Banana',
     [WREN_THEMES.ember]: 'Ember',
+    [WREN_THEMES.lilac]: 'Lilac',
+    [WREN_THEMES.sky]: 'Sky',
   },
   // Whether a theme is a light or a dark one, under its name.
   schemeNames: {

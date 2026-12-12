@@ -174,6 +174,56 @@
   color-scheme: light;
 }
 
+/*
+ * Lilac and Sky are Wren's Lilac and Sky in Raven's tokens, mapped as Banana
+ * is: the same colours, from WREN_PALETTES in @raven/wren.
+ */
+[data-theme='lilac'] {
+  --color-night: #efeaf8;
+  --color-canopy: #f7f4fc;
+  --color-canopy-hi: #ffffff;
+  --color-deep: #ffffff;
+  --color-moss: #e2daf1;
+  --color-moss-hi: #ffffff;
+  --color-bark: #1d1530;
+  --color-lichen: #5f5677;
+  --color-birch: #463c5e;
+  --color-leaf: #6a3fb5;
+  --color-leaf-hi: #6a3fb5;
+  --color-on-leaf: #ffffff;
+  --color-leaf-bright: #5a2fa3;
+  --color-fern: #266a4b;
+  --color-amber: #6a3fb5;
+  --color-moss-line: #5f5677;
+  --glow: 0.3;
+  --shadow-ground-text: none;
+
+  color-scheme: light;
+}
+
+[data-theme='sky'] {
+  --color-night: #e6f0fa;
+  --color-canopy: #f3f8fd;
+  --color-canopy-hi: #ffffff;
+  --color-deep: #ffffff;
+  --color-moss: #d4e3f3;
+  --color-moss-hi: #ffffff;
+  --color-bark: #0c1d33;
+  --color-lichen: #4d5f77;
+  --color-birch: #34465e;
+  --color-leaf: #1f5fae;
+  --color-leaf-hi: #1f5fae;
+  --color-on-leaf: #ffffff;
+  --color-leaf-bright: #1a5299;
+  --color-fern: #266a4b;
+  --color-amber: #1f5fae;
+  --color-moss-line: #4d5f77;
+  --glow: 0.3;
+  --shadow-ground-text: none;
+
+  color-scheme: light;
+}
+
 [data-theme='contrast'] {
   --color-night: #000000;
   --color-canopy: #0f0f0f;
