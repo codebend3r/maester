@@ -1,4 +1,11 @@
-import { type Rating, type SlideshowMotion, type watchLink, ITEM_IMAGE_KINDS } from '@raven/core'
+import {
+  type HeaderCredit,
+  type Rating,
+  type SlideshowMotion,
+  type watchLink,
+  ITEM_IMAGE_KINDS,
+  personPath,
+} from '@raven/core'
 import { type ComponentType, Fragment, type ReactNode, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon, FactText, classNames } from '@raven/ui'
@@ -306,6 +313,8 @@ export const Dotted = ({ parts }: DottedProps) =>
 
 const NO_EYEBROW: readonly ReactNode[] = []
 
+const NO_CREDITS: readonly HeaderCredit[] = []
+
 // How a header sits under the way back: as it falls, or pulled up close to it.
 export const ITEM_HEADER_VARIANTS = { standard: 'standard', pulledUp: 'pulledUp' } as const
 
@@ -323,6 +332,8 @@ type ItemHeaderProps = {
   eyebrow?: readonly ReactNode[]
   // "Directed by ...", "Created by ...".
   byline: string | null
+  // A movie's director and writer, each a row of names that open the person's page.
+  credits?: readonly HeaderCredit[]
   contentRating: string | null
   facts: readonly string[]
   ratings: readonly Rating[]
@@ -367,6 +378,7 @@ export const ItemHeader = ({
   title,
   eyebrow = NO_EYEBROW,
   byline,
+  credits = NO_CREDITS,
   contentRating,
   facts,
   ratings,
@@ -411,6 +423,22 @@ export const ItemHeader = ({
               <TitleArt key={logo ?? 'none'} title={title} logo={logo} />
             </h1>
             {byline && <p className={styles.byline}>{byline}</p>}
+            {credits.length > 0 && (
+              <dl className={styles.credits}>
+                {credits.map(({ job, people }) => (
+                  <Fragment key={job}>
+                    <dt className={styles.creditJob}>{ITEM_HEADER_COPY.credits[job]}</dt>
+                    <dd className={styles.creditPeople}>
+                      {people.map(({ personId, name }) => (
+                        <Link key={personId} to={personPath(personId)} className={styles.credit}>
+                          {name}
+                        </Link>
+                      ))}
+                    </dd>
+                  </Fragment>
+                ))}
+              </dl>
+            )}
             {(contentRating != null || facts.length > 0) && (
               // Words that wrap as text does, so long genres take a second line on a phone.
               <p className={styles.facts}>

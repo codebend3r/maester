@@ -305,13 +305,7 @@
   --control-size-large: 3.5rem;
   // A readable measure for prose: empty states, errors, the dialog.
   --measure: 38rem;
-  // A small dialog's width: a pad of keys, not prose.
-  --measure-narrow: 24rem;
-  // A short question's dialog: a download to confirm, a link to open.
-  --measure-question: 28rem;
-  // A form's dialog, wider than prose: a library's settings, a search to pick a match from.
-  --measure-form: 40rem;
-  // The widest dialog: a match's search with its candidates' posters beside them.
+  // A form's measure, wider than prose: a settings section, a page of fields.
   --measure-form-wide: 44rem;
   // An album's cover on its own page.
   --cover-size: 15rem;

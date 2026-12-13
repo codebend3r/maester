@@ -144,8 +144,8 @@ export const pickScore = ({ ratings, source }: PickScoreProps): Rating | null =>
   ratings.find((rating) => rating.source === RATING_SOURCES.tmdb) ??
   null
 
-// Every rating source, in the order a ratings panel lists them.
-const RATING_SOURCE_ORDER = [
+// Every rating source, in the order a ratings panel and a rating sort's picker list them.
+export const RATING_SOURCE_ORDER = [
   RATING_SOURCES.metacritic,
   RATING_SOURCES.letterboxd,
   RATING_SOURCES.imdb,

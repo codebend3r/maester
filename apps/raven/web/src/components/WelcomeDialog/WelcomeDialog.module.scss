@@ -1,39 +1,7 @@
-/*
- * The welcome: a heading over the choices, which scroll on their own, so the
- * dialog never outgrows a small window. It lets go of the measure
- * elements.scss caps a dialog at.
- */
-.welcome {
-  width: min(44rem, calc(100vw - 2 * var(--space-3)));
-  max-width: none;
-  max-height: calc(100dvh - 2 * var(--space-3));
-  padding: 0;
-  overflow: hidden;
-
-  &[open] {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas:
-      'header'
-      'body';
-  }
-}
-
+// The eyebrow over what the welcome asks, at the head of the modal's body.
 .header {
-  grid-area: header;
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-5) var(--space-5) var(--space-4);
-  border-bottom: 1px solid var(--color-line);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-leaf) 22%, transparent),
-    transparent 60%
-  );
-
-  @media (max-width: 30rem) {
-    padding: var(--space-4) var(--space-4) var(--space-3);
-  }
 }
 
 .eyebrow {
@@ -44,30 +12,16 @@
   text-transform: uppercase;
 }
 
-.title {
-  font-size: var(--font-size-2xl);
-  line-height: var(--line-tight);
-  text-wrap: balance;
-}
-
 .intro {
   color: var(--color-birch);
   text-wrap: pretty;
 }
 
 .body {
-  grid-area: body;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-5);
-  padding: var(--space-4) var(--space-5) var(--space-5);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-
-  @media (max-width: 30rem) {
-    padding: var(--space-3) var(--space-4) var(--space-4);
-  }
 }
 
 .field,

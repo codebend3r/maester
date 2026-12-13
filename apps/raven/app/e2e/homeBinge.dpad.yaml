@@ -47,6 +47,7 @@ tags:
 # The Binge card plays the show's next episode straight away. Paused and skipped ten seconds on,
 # the episode has a spot to save, and Back from the player lands on the card again.
 - runFlow: steps/playAndPause.dpad.yaml
+- runFlow: steps/toLine.dpad.yaml
 - pressKey: Remote Dpad Right
 - runFlow: steps/leavePlayer.dpad.yaml
 - extendedWaitUntil:

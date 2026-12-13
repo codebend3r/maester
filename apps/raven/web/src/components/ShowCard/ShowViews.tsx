@@ -24,6 +24,7 @@ import { POSTER_SIZES } from '@/lib/posters'
 import { useTableSort } from '@/lib/useTableSort'
 import { useSelectable } from '@/lib/useSelectable'
 import { SHOW_CARD_COPY } from '@/components/ShowCard/copy'
+import { SCORE_RING_SIZES, ScoreRing } from '@/components/ScoreRing/ScoreRing'
 import styles from '@/components/ShowCard/ShowViews.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { RATING_COLUMNS, RatingCells, ratingSortColumns } from '@/lib/ratingColumns'
@@ -70,6 +71,7 @@ const SmallPoster = ({ entry, inRow = false }: SmallPosterProps) => (
     aria-hidden="true"
   >
     <ItemPoster item={entry.show} sizes={inRow ? POSTER_SIZES.list : POSTER_SIZES.showTile} />
+    <ScoreRing ratings={entry.show.ratings} size={SCORE_RING_SIZES.small} />
   </CardLink>
 )
 

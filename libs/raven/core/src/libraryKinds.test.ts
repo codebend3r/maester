@@ -25,11 +25,12 @@ import {
 } from '@/libraryKinds'
 
 describe('defaultLibrarySettings', () => {
-  it('lays a new Movies library out in a grid, grouping by match when grouped', () => {
+  it('lays a new Movies library out in a grid, best rated first, grouping by resolution when grouped', () => {
     expect(defaultLibrarySettings('movies')).toMatchObject({
       kind: 'movies',
       view: 'grid',
-      groupBy: 'match',
+      sort: 'rating-high',
+      groupBy: 'resolution',
     })
     expect(defaultLibrarySettings('shows')).toMatchObject({
       kind: 'shows',
@@ -38,7 +39,7 @@ describe('defaultLibrarySettings', () => {
     })
     expect(defaultLibrarySettings('animeMovies')).toMatchObject({
       view: 'grid',
-      groupBy: 'match',
+      groupBy: 'resolution',
     })
     expect(defaultLibrarySettings('other')).toEqual(DEFAULT_LIBRARY_SETTINGS)
   })
@@ -61,9 +62,9 @@ describe('defaultLibrarySettings', () => {
     expect(DEFAULT_LIBRARY_SETTINGS.watchedPercent).toBe(95)
   })
 
-  it('turns a sort by first aired, which only a TV library has, back to newest releases elsewhere', () => {
+  it('turns a sort by first aired, which only a TV library has, back to the best rated elsewhere', () => {
     const movies: LibrarySettings = { ...defaultLibrarySettings('movies'), sort: 'first-aired-new' }
-    expect(coherentSettings(movies).sort).toBe('year-new')
+    expect(coherentSettings(movies).sort).toBe('rating-high')
     const shows: LibrarySettings = { ...defaultLibrarySettings('shows'), sort: 'first-aired-new' }
     expect(coherentSettings(shows).sort).toBe('first-aired-new')
   })
@@ -77,14 +78,19 @@ describe('defaultLibrarySettings', () => {
 })
 
 describe('openingSettings', () => {
-  it('opens every library on newest releases, ignoring an older saved sort', () => {
+  it("opens every library on its type's own sort, ignoring an older saved one", () => {
     isLibraryKind.values.forEach((kind) => {
-      expect(defaultLibrarySettings(kind).sort).toBe('year-new')
-      expect(sortsFor(kind)).toContain('year-new')
-      expect(openingSettings({ ...defaultLibrarySettings(kind), sort: 'added' }).sort).toBe(
-        'year-new',
-      )
+      const { sort } = defaultLibrarySettings(kind)
+      expect(sortsFor(kind)).toContain(sort)
+      expect(openingSettings({ ...defaultLibrarySettings(kind), sort: 'added' }).sort).toBe(sort)
     })
+  })
+
+  it('opens a matched library best rated first, and the rest on newest releases', () => {
+    expect(defaultLibrarySettings('movies').sort).toBe('rating-high')
+    expect(defaultLibrarySettings('shows').sort).toBe('rating-high')
+    expect(defaultLibrarySettings('other').sort).toBe('year-new')
+    expect(defaultLibrarySettings('music').sort).toBe('year-new')
   })
 
   it("opens a library on its type's own view, whatever it was left on", () => {
@@ -111,7 +117,7 @@ describe('withLibraryKind', () => {
     expect(withLibraryKind({ settings: movies, kind: 'shows' })).toMatchObject({
       kind: 'shows',
       view: 'grid',
-      groupBy: 'match',
+      groupBy: 'resolution',
     })
     const list: LibrarySettings = { ...DEFAULT_LIBRARY_SETTINGS, view: 'list' }
     expect(withLibraryKind({ settings: list, kind: 'movies' })).toMatchObject({
@@ -121,11 +127,11 @@ describe('withLibraryKind', () => {
     })
   })
 
-  it('keeps release sorting and falls back to newest releases for unsupported sorts', () => {
+  it('keeps release sorting and falls back to the best rated for unsupported sorts', () => {
     const movies: LibrarySettings = { ...defaultLibrarySettings('movies'), sort: 'year-new' }
     expect(withLibraryKind({ settings: movies, kind: 'other' }).sort).toBe('year-new')
     const clips: LibrarySettings = { ...DEFAULT_LIBRARY_SETTINGS, sort: 'largest' }
-    expect(withLibraryKind({ settings: clips, kind: 'shows' }).sort).toBe('year-new')
+    expect(withLibraryKind({ settings: clips, kind: 'shows' }).sort).toBe('rating-high')
   })
 
   it('keeps the lock, whatever the type', () => {
@@ -230,11 +236,11 @@ describe('the rules for each type of library', () => {
     expect(sortsFor('other')).toContain('largest')
   })
 
-  it('has no grouped view for a TV library, and no match grouping for an Other one', () => {
+  it('has no grouped view for a TV library, and no match grouping for any type', () => {
     expect(viewsFor('shows')).toEqual(['grid', 'covers', 'list', 'tiles'])
     expect(viewsFor('other')).toContain('grouped')
     expect(groupingsFor('other')).toEqual(['resolution', 'codec', 'month'])
-    expect(groupingsFor('movies')).toContain('match')
+    expect(groupingsFor('movies')).toEqual(['resolution', 'codec', 'month'])
   })
 })
 

@@ -9,7 +9,7 @@ import { api } from '@/lib/api'
 import { COMMON_COPY } from '@/lib/copy'
 import { lockQuery } from '@/lib/queries'
 import { useModal } from '@/lib/useModal'
-import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
+import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
 
 // The pad's three rows of digits; zero sits under them, between Backspace and Unlock.
 const PAD_ROW_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
@@ -54,7 +54,6 @@ const PAD_VIEW_KEYS = { pad: 'pad', paused: 'paused' } as const
 type PadViewKey = (typeof PAD_VIEW_KEYS)[keyof typeof PAD_VIEW_KEYS]
 
 type PadViewProps = {
-  titleId: string
   describedId: string
   pin: string
   lock: LockState | undefined
@@ -70,7 +69,6 @@ type PadViewProps = {
 
 // The pad: the PIN as dots, the digits, and how many wrong tries are left once one is used.
 const PadView = ({
-  titleId,
   pin,
   lock,
   error,
@@ -87,9 +85,6 @@ const PadView = ({
   const wrongText = left !== null && left > 0 ? PIN_PAD_COPY.wrong(left) : (error?.message ?? '')
   return (
     <div className={styles.body}>
-      <h2 id={titleId} className={styles.title}>
-        {PIN_PAD_COPY.title}
-      </h2>
       <p className={styles.hint}>{PIN_PAD_COPY.hint}</p>
       <p className={classNames([styles.entered, isWrong && styles.wrong])} aria-live="polite">
         <span aria-hidden="true" className={isEmpty ? styles.empty : styles.dots}>
@@ -135,7 +130,7 @@ const PadView = ({
 }
 
 // Every wrong try used: the pad gives way to when unlocking may be tried again.
-const PausedView = ({ titleId, describedId, lock, onClose, now }: PadViewProps) => {
+const PausedView = ({ describedId, lock, now }: PadViewProps) => {
   const until = lock?.pausedUntil ?? now
   const allowed = lock?.triesAllowed ?? null
   const hours = Math.max(1, Math.ceil((until - now) / HOUR_MS))
@@ -144,17 +139,11 @@ const PausedView = ({ titleId, describedId, lock, onClose, now }: PadViewProps) 
       <span className={styles.pausedIcon} aria-hidden="true">
         <Icon name="lock" size={36} />
       </span>
-      <h2 id={titleId} className={styles.title}>
-        {PIN_PAD_COPY.pausedTitle}
-      </h2>
       <p id={describedId} className={styles.hint}>
         {PIN_PAD_COPY.pausedFor({ hours, until })}
       </p>
       {allowed !== null && <Tries allowed={allowed} used={allowed} />}
       <p className={styles.note}>{PIN_PAD_COPY.pausedEverywhere}</p>
-      <Button className={styles.close} onClick={onClose}>
-        {PIN_PAD_COPY.close}
-      </Button>
     </div>
   )
 }
@@ -181,8 +170,7 @@ type PinPadDialogProps = { onClose: () => void }
  * them, and once they are used up the pad gives way to when it can be tried again.
  */
 export const PinPadDialog = ({ onClose }: PinPadDialogProps) => {
-  const { dialog, keepKeys, close } = useModal()
-  const titleId = useId()
+  const modal = useModal()
   const describedId = useId()
   const queryClient = useQueryClient()
   const lock = useQuery(lockQuery).data
@@ -191,7 +179,7 @@ export const PinPadDialog = ({ onClose }: PinPadDialogProps) => {
   const unlock = useMutation({
     mutationFn: (entered: string) => api.unlock(entered),
     onSuccess: (opened) => {
-      close()
+      modal.close()
       queryClient.setQueryData(queryKeys.lock, opened)
       return queryClient.invalidateQueries()
     },
@@ -220,7 +208,7 @@ export const PinPadDialog = ({ onClose }: PinPadDialogProps) => {
   }
 
   const pressKey = (event: KeyboardEvent) => {
-    keepKeys(event)
+    modal.keepKeys(event)
     if (isPaused || event.metaKey || event.ctrlKey || event.altKey) return
     const { key } = event
     const action = isPadDigit(key) ? () => press(key) : keyActions[key]
@@ -231,16 +219,15 @@ export const PinPadDialog = ({ onClose }: PinPadDialogProps) => {
 
   const View = PAD_VIEWS[viewKey]
   return (
-    <DialogFrame
-      dialog={dialog}
-      width={DIALOG_WIDTHS.narrow}
-      labelledBy={titleId}
+    <ModalFrame
+      modal={modal}
+      width={MODAL_WIDTHS.compact}
+      title={isPaused ? PIN_PAD_COPY.pausedTitle : PIN_PAD_COPY.title}
       describedBy={isPaused ? describedId : undefined}
       onClose={onClose}
       onKeyDown={pressKey}
     >
       <View
-        titleId={titleId}
         describedId={describedId}
         pin={pin}
         lock={lock}
@@ -249,9 +236,9 @@ export const PinPadDialog = ({ onClose }: PinPadDialogProps) => {
         onPress={press}
         onTakeBack={takeBack}
         onSubmit={submit}
-        onClose={close}
+        onClose={modal.close}
         now={now}
       />
-    </DialogFrame>
+    </ModalFrame>
   )
 }

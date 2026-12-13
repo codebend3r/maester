@@ -55,6 +55,8 @@ export type KindRules = {
   views: readonly LibraryView[]
   // What its grouped view can bucket by.
   groupings: readonly MediaGroupBy[]
+  // The order it opens in, and what a sort it cannot use falls back to.
+  sort: MediaSort
   // The layout a new library starts with, and what one it cannot show falls back to.
   view: LibraryView
   // The grouping a new library starts with, and what one it cannot use falls back to.
@@ -81,7 +83,14 @@ const SHOW_FIELDS: readonly SortFieldName[] = [SORT_FIELD_NAMES.firstAired]
 // Every field a library of files can sort on, a download's among them.
 export const FILE_SORT_FIELDS = without({ all: isSortFieldName.values, left: SHOW_FIELDS })
 
-// A library of movies opens on its posters.
+/**
+ * What a video library's grouped view buckets by. Whether a file is matched
+ * is not among them: the Not matched tab lists those, and a library with
+ * every file matched would be one group.
+ */
+const VIDEO_GROUPINGS = without({ all: isMediaGroupBy.values, left: [MEDIA_GROUPINGS.match] })
+
+// A library of movies opens on its posters, the best rated first.
 const MOVIE_RULES = {
   media: MEDIA_TYPES.video,
   saveProgress: true,
@@ -90,9 +99,10 @@ const MOVIE_RULES = {
   prefer: TIER_SET_NAMES.any,
   fields: FILE_SORT_FIELDS,
   views: isLibraryView.values,
-  groupings: isMediaGroupBy.values,
+  groupings: VIDEO_GROUPINGS,
+  sort: MEDIA_SORTS.ratingHigh,
   view: LIBRARY_VIEWS.grid,
-  groupBy: MEDIA_GROUPINGS.match,
+  groupBy: MEDIA_GROUPINGS.resolution,
 } as const satisfies KindRules
 
 /**
@@ -108,12 +118,13 @@ const SHOW_RULES = {
   prefer: TIER_SET_NAMES.any,
   fields: without({ all: isSortFieldName.values, left: FILE_FIELDS }),
   views: without({ all: isLibraryView.values, left: [LIBRARY_VIEWS.grouped] }),
-  groupings: isMediaGroupBy.values,
+  groupings: VIDEO_GROUPINGS,
+  sort: MEDIA_SORTS.ratingHigh,
   view: LIBRARY_VIEWS.grid,
   groupBy: MEDIA_GROUPINGS.resolution,
 } as const satisfies KindRules
 
-// A library that is never matched has no scores or match to sort or group by.
+// A library that is never matched has no scores to sort by.
 const UNMATCHED_RULES = {
   media: MEDIA_TYPES.video,
   saveProgress: true,
@@ -122,7 +133,8 @@ const UNMATCHED_RULES = {
   prefer: TIER_SET_NAMES.any,
   fields: without({ all: FILE_SORT_FIELDS, left: MATCHED_FIELDS }),
   views: isLibraryView.values,
-  groupings: without({ all: isMediaGroupBy.values, left: [MEDIA_GROUPINGS.match] }),
+  groupings: VIDEO_GROUPINGS,
+  sort: MEDIA_SORTS.yearNew,
   view: LIBRARY_VIEWS.grid,
   groupBy: MEDIA_GROUPINGS.resolution,
 } as const satisfies KindRules
@@ -140,6 +152,7 @@ const AUDIO_RULES = {
   }),
   views: isLibraryView.values,
   groupings: [MEDIA_GROUPINGS.codec, MEDIA_GROUPINGS.month],
+  sort: MEDIA_SORTS.yearNew,
   view: LIBRARY_VIEWS.grid,
   groupBy: MEDIA_GROUPINGS.month,
 } as const satisfies KindRules
@@ -276,18 +289,20 @@ export const coherentSettings = (settings: LibrarySettings): LibrarySettings => 
   return {
     ...settings,
     inHero: settings.inHero && !settings.locked,
-    sort: rules.fields.includes(sortParts(settings.sort).field)
-      ? settings.sort
-      : DEFAULT_LIBRARY_SETTINGS.sort,
+    sort: rules.fields.includes(sortParts(settings.sort).field) ? settings.sort : rules.sort,
     view: rules.views.includes(settings.view) ? settings.view : rules.view,
     groupBy: rules.groupings.includes(settings.groupBy) ? settings.groupBy : rules.groupBy,
   }
 }
 
-// A library opens in its grid with newest releases first, regardless of saved choices.
+/**
+ * A library opens in its grid in its type's own order, regardless of saved
+ * choices: a matched library's best rated first, by its ratings source
+ * (Metacritic unless changed), any other's newest releases first.
+ */
 export const openingSettings = (settings: LibrarySettings): LibrarySettings => ({
   ...settings,
-  sort: DEFAULT_LIBRARY_SETTINGS.sort,
+  sort: KIND_RULES[settings.kind].sort,
   view: KIND_RULES[settings.kind].view,
 })
 
@@ -305,6 +320,7 @@ export const defaultLibrarySettings = (kind: LibraryKind): LibrarySettings => ({
   ...DEFAULT_LIBRARY_SETTINGS,
   kind,
   saveProgress: KIND_RULES[kind].saveProgress,
+  sort: KIND_RULES[kind].sort,
   view: KIND_RULES[kind].view,
   groupBy: KIND_RULES[kind].groupBy,
 })

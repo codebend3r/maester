@@ -89,6 +89,7 @@ export {
   afterLibraryOrder,
   afterLibrarySaved,
   afterLibraryView,
+  afterRatingsSource,
   afterMatch,
   afterMatchingPass,
   afterMusicFavourites,

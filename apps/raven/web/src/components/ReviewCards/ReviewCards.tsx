@@ -6,8 +6,7 @@ import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
 import { api } from '@/lib/api'
 import { useModal } from '@/lib/useModal'
 import styles from '@/components/ReviewCards/ReviewCards.module.scss'
-import { COMMON_COPY } from '@/lib/copy'
-import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
+import { ModalFrame } from '@/components/Modal/Modal'
 
 // How many reviews a page shows.
 const SHOWN = 10
@@ -76,22 +75,12 @@ type ReviewDialogProps = { review: Review; onClose: () => void }
 
 // The whole review, as paragraphs, with a link to it on TMDB. Never rendered as HTML.
 const ReviewDialog = ({ review, onClose }: ReviewDialogProps) => {
-  const { dialog, keepKeys } = useModal()
-  const id = useId()
+  const modal = useModal()
   return (
-    <DialogFrame
-      dialog={dialog}
-      onKeyDown={keepKeys}
-      width={DIALOG_WIDTHS.prose}
-      labelledBy={id}
-      onClose={onClose}
-    >
+    <ModalFrame modal={modal} title={review.author} onClose={onClose}>
       <div className={styles.dialogBody}>
         <header className={styles.head}>
           <Avatar review={review} />
-          <h2 id={id} className={styles.dialogTitle}>
-            {review.author}
-          </h2>
           <span className={styles.when}>{timeAgo({ at: review.writtenAt })}</span>
           {review.rating != null && <Score rating={review.rating} />}
         </header>
@@ -100,10 +89,9 @@ const ReviewDialog = ({ review, onClose }: ReviewDialogProps) => {
           <a href={review.url} target="_blank" rel="noreferrer" className={styles.link}>
             {REVIEW_CARDS_COPY.readOnTmdb}
           </a>
-          <Button onClick={onClose}>{COMMON_COPY.close}</Button>
         </footer>
       </div>
-    </DialogFrame>
+    </ModalFrame>
   )
 }
 

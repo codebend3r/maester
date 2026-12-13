@@ -20,6 +20,7 @@ import {
   afterMatch,
   afterMatchingPass,
   afterPins,
+  afterRatingsSource,
   afterReconnect,
   afterRematch,
   afterRescan,
@@ -145,6 +146,11 @@ const CHANGES: ReadonlyArray<{
     name: 'afterLibraryView',
     change: (queryClient) => afterLibraryView({ queryClient, libraryId: 2 }),
     stale: [HELD.libraries, HELD.library],
+  },
+  {
+    name: 'afterRatingsSource',
+    change: (queryClient) => afterRatingsSource({ queryClient, libraryId: 2 }),
+    stale: [HELD.libraries, HELD.library, HELD.listing, HELD.shows],
   },
   {
     name: 'afterSagaBackdrop',

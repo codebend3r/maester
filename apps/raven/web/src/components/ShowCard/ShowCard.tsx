@@ -32,6 +32,7 @@ import {
   slotEntryKey,
   slotProps,
 } from '@/lib/listingSlots'
+import { ScoreRing } from '@/components/ScoreRing/ScoreRing'
 import styles from '@/components/ShowCard/ShowCard.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { useDrawnFirst } from '@/lib/useDrawnFirst'
@@ -121,6 +122,7 @@ export const ShowCard = ({
         >
           <span className={styles.frame}>
             <ItemPoster item={show} sizes={sizes} />
+            <ScoreRing ratings={show.ratings} />
             <span className={styles.marks}>
               <WatchedCount decorative watched={entry.watchedEpisodes} total={entry.episodes} />
             </span>
@@ -194,6 +196,7 @@ const WideShowCard = ({ entry, sort, note = null }: WideShowCardProps) => {
       >
         <span className={styles.wideFrame}>
           <ItemPoster item={show} sizes={POSTER_SIZES.showCard} />
+          <ScoreRing ratings={show.ratings} />
           {!isWatched && (
             <span className={styles.wideMarks}>
               <WatchedCount decorative watched={entry.watchedEpisodes} total={entry.episodes} />

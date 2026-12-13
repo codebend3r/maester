@@ -188,6 +188,8 @@ export const DOLBY_VISION_NOTICE_COPY = {
 export const SHORTCUTS_DIALOG_COPY = {
   heading: 'Keyboard shortcuts',
   close: 'Close shortcuts',
+  fullScreen: 'Show shortcuts full screen',
+  leaveFullScreen: 'Leave full screen shortcuts',
 } as const
 
 export const UP_NEXT_CARD_COPY = {

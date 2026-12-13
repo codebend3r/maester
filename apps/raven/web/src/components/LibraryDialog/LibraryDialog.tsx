@@ -33,7 +33,7 @@ import { LIBRARY_DIALOG_COPY } from '@/components/LibraryDialog/copy'
 import styles from '@/components/LibraryDialog/LibraryDialog.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { APP_PATHS } from '@/lib/appPaths'
-import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
+import { ModalFrame } from '@/components/Modal/Modal'
 
 type PathLayoutLabelProps = {
   layout: PathLayout | null
@@ -157,7 +157,7 @@ type LibraryDialogProps = { library?: Library; onClose: () => void }
  * Escape; closing hands focus back to whatever opened it.
  */
 export const LibraryDialog = ({ library, onClose }: LibraryDialogProps) => {
-  const { dialog, keepKeys } = useModal()
+  const modal = useModal()
   const ids = {
     name: useId(),
     errors: useId(),
@@ -241,18 +241,12 @@ export const LibraryDialog = ({ library, onClose }: LibraryDialogProps) => {
   }
 
   return (
-    <DialogFrame
-      dialog={dialog}
-      onKeyDown={keepKeys}
-      width={DIALOG_WIDTHS.form}
-      labelledBy={`${ids.name}-title`}
+    <ModalFrame
+      modal={modal}
+      title={library ? LIBRARY_DIALOG_COPY.editTitle : LIBRARY_DIALOG_COPY.addTitle}
       onClose={onClose}
     >
       <form className={styles.form} onSubmit={submit} noValidate>
-        <h2 id={`${ids.name}-title`} className={styles.title}>
-          {library ? LIBRARY_DIALOG_COPY.editTitle : LIBRARY_DIALOG_COPY.addTitle}
-        </h2>
-
         <div className={styles.body}>
           <div className={styles.field}>
             <label htmlFor={ids.name}>{COMMON_COPY.name}</label>
@@ -491,12 +485,12 @@ export const LibraryDialog = ({ library, onClose }: LibraryDialogProps) => {
               {confirmingDelete ? COMMON_COPY.deleteForGood : LIBRARY_DIALOG_COPY.deleteLibrary}
             </Button>
           )}
-          <Button onClick={() => dialog.current?.close()}>{COMMON_COPY.cancel}</Button>
+          <Button onClick={modal.close}>{COMMON_COPY.cancel}</Button>
           <Button type="submit" tone={BUTTON_TONES.primary} disabled={save.isPending}>
             {library ? LIBRARY_DIALOG_COPY.saveChanges : COMMON_COPY.addLibrary}
           </Button>
         </div>
       </form>
-    </DialogFrame>
+    </ModalFrame>
   )
 }

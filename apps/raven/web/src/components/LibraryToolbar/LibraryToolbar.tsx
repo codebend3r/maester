@@ -2,12 +2,15 @@ import {
   GROUPING_LABELS,
   LIBRARY_VIEWS,
   LIBRARY_VIEW_LABELS,
+  RATING_SOURCE_ORDER,
+  SORT_FIELD_NAMES,
   type LibrarySettings,
   type LibraryViewChange,
   SORT_DIRECTION_LABELS,
   SORT_FIELD_LABELS,
   groupingsFor,
   isMediaGroupBy,
+  isRatingSource,
   isSortFieldName,
   reversedDirection,
   reversedSort,
@@ -34,6 +37,7 @@ import type { Search } from '@raven/ui/headless'
 import { LIBRARY_TOOLBAR_COPY } from '@/components/LibraryToolbar/copy'
 import styles from '@/components/LibraryToolbar/LibraryToolbar.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
+import { RATING_SOURCE_LABELS } from '@/lib/ratingSources'
 import { SHOW_LEVELS, isShowLevel } from '@/lib/showLevels'
 
 type DirectionButtonProps = {
@@ -86,7 +90,7 @@ type ToolbarPickerProps<T extends string> = {
   onPick: (value: T) => void
 }
 
-// One of the toolbar's labelled choices: the sort, the view, the grouping or the level.
+// One of the toolbar's labelled choices: the sort, a rating sort's source, the grouping or the level.
 const ToolbarPicker = <T extends string>({
   className,
   label,
@@ -132,7 +136,8 @@ type LibraryToolbarProps = {
 
 /**
  * One row in the page's place for its tab's tools: search, what the library
- * is sorted on and beside it which way, where that means something, what a
+ * is sorted on, whose scores a rating sort goes by, and beside it which way,
+ * where that means something, what a
  * TV library lists and the grouping in the grouped view; at the far end
  * Select and the views as one segmented control. Play and Shuffle go to the
  * page's place for them, beside the library's name. Where the row runs out
@@ -179,6 +184,17 @@ export const LibraryToolbar = ({
               isOption={isSortFieldName}
               onPick={(field) => onChange({ sort: startingSort(field) })}
             />
+            {sorted.field === SORT_FIELD_NAMES.rating && (
+              <ToolbarPicker
+                className={styles.source}
+                label={LIBRARY_TOOLBAR_COPY.ratedBy}
+                value={settings.ratingsSource}
+                options={RATING_SOURCE_ORDER}
+                labels={RATING_SOURCE_LABELS}
+                isOption={isRatingSource}
+                onPick={(ratingsSource) => onChange({ ratingsSource })}
+              />
+            )}
             <DirectionButton sort={settings.sort} onChange={onChange} />
             {level && (
               <ToolbarPicker

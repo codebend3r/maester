@@ -44,7 +44,7 @@ const SPEAKER = 'M4 9.5h3.5l4.5-4v13l-4.5-4H4z'
  * Wren's line icons, from the redesign handoff's reference pages, which every Wren draws: a 24
  * unit box, lines 1.75 wide with round ends and joins. Play, pause, next, previous, more and the
  * filled heart are solid shapes. Each app draws only those its screens name; the downloads' are
- * the phone's, the volume's the web's.
+ * the phone's, the volume's and a dialog's two sizes the web's.
  */
 export const WREN_ICONS = {
   home: lines(
@@ -64,6 +64,9 @@ export const WREN_ICONS = {
   chevronDown: lines('m5 9 7 7 7-7'),
   chevronUp: lines('m5 15 7-7 7 7'),
   close: lines('M6.5 6.5l11 11M17.5 6.5l-11 11'),
+  // A dialog to the whole window and back: its four corners pushed out, then drawn in.
+  expand: lines('M4.5 9.5v-5h5M14.5 4.5h5v5M19.5 14.5v5h-5M9.5 19.5h-5v-5'),
+  collapse: lines('M9.5 4.5v5h-5M19.5 9.5h-5v-5M14.5 19.5v-5h5M4.5 14.5h5v5'),
   more: solid(
     circle({ cx: 5.5, cy: 12, r: 1.7 }),
     circle({ cx: 12, cy: 12, r: 1.7 }),

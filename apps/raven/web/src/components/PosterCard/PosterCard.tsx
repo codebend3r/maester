@@ -25,6 +25,7 @@ import { WatchedMark, WatchedWords } from '@/components/WatchedMark/WatchedMark'
 import type { PosterSizes } from '@/lib/posters'
 import { useSelectable } from '@/lib/useSelectable'
 import { POSTER_CARD_COPY } from '@/components/PosterCard/copy'
+import { ScoreRing } from '@/components/ScoreRing/ScoreRing'
 import styles from '@/components/PosterCard/PosterCard.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 
@@ -53,6 +54,7 @@ export const PosterFrame = ({
   <span className={styles.frame}>
     <PosterImage media={media} poster={poster} sizes={sizes} />
     <ResumeBar media={media} className={styles.resume} />
+    <ScoreRing ratings={media.item?.ratings ?? []} />
     <span className={styles.marks}>
       {withFavourite && <FavouriteMark media={media} tone="overlay" decorative />}
       <WatchedMark decorative watched={withWatched && media.watched} />

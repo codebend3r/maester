@@ -5,7 +5,7 @@ tags:
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/healHome.dpad.yaml
-# A movie library opens on its grid, sorted by release date, newest first, the remote on its
+# A movie library opens on its grid, sorted by rating, the highest first, the remote on its
 # first card.
 - runFlow:
     file: steps/openLibrary.dpad.yaml
@@ -14,8 +14,8 @@ tags:
 - extendedWaitUntil:
     visible: Kestrel Point
     timeout: 30000
-- assertVisible: 'Sort: Release date'
-- assertVisible: 'Order: Newest first'
+- assertVisible: 'Sort: Rating'
+- assertVisible: 'Order: Highest first'
 # The toolbar is the row above the library's name: Up from the cards reaches it, past the jump
 # strip, or the Home plate at its left, and Right along it reaches Sort.
 - repeat:
@@ -29,20 +29,20 @@ tags:
 - repeat:
     while:
       notVisible:
-        text: 'Sort: Release date'
+        text: 'Sort: Rating'
         focused: true
     times: 10
     commands:
       - pressKey: Remote Dpad Right
 - assertVisible:
-    text: 'Sort: Release date'
+    text: 'Sort: Rating'
     focused: true
 # Sort opens its list over the screen with the remote on the sort chosen now. A movie library
 # sorts by a file's size too; Title is the list's first.
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:
     visible:
-      text: Release date
+      text: Rating
       focused: true
     timeout: 10000
 - assertVisible: File size

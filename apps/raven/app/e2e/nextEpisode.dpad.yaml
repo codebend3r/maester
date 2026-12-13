@@ -35,26 +35,8 @@ tags:
     visible: Show the controls|Position, 0:0[1-9] of .*
     timeout: 60000
 - runFlow: steps/pause.dpad.yaml
-# Down from the line lands on the first button under it, and Right along them, past skip back,
-# Play and skip forward, is Next, said with the episode it plays.
-- pressKey: Remote Dpad Down
-- extendedWaitUntil:
-    visible:
-      text: Back to the start
-      focused: true
-    timeout: 10000
-- pressKey: Remote Dpad Right
-- extendedWaitUntil:
-    visible:
-      text: Back 10 seconds
-      focused: true
-    timeout: 10000
-- pressKey: Remote Dpad Right
-- extendedWaitUntil:
-    visible:
-      text: Play
-      focused: true
-    timeout: 10000
+# Paused, the remote is on Play, and Right along its row, past skip forward, is Next, said with
+# the episode it plays.
 - pressKey: Remote Dpad Right
 - extendedWaitUntil:
     visible:

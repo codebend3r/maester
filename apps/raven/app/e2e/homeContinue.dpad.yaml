@@ -13,6 +13,7 @@ tags:
       focused: true
     timeout: 30000
 - runFlow: steps/playAndPause.dpad.yaml
+- runFlow: steps/toLine.dpad.yaml
 - pressKey: Remote Dpad Right
 - runFlow: steps/leavePlayer.dpad.yaml
 - extendedWaitUntil:

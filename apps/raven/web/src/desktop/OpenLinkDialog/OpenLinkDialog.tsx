@@ -9,7 +9,7 @@ import { useModal } from '@/lib/useModal'
 import { useDesktop } from '@/stores/desktop'
 import styles from '@/desktop/DesktopDialog.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
-import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
+import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
 
 const OUTCOME_KINDS = { open: 'open', stay: 'stay' } as const
 
@@ -42,12 +42,12 @@ type OpenLinkDialogProps = { onClose: () => void }
 export const OpenLinkDialog = ({ onClose }: OpenLinkDialogProps) => {
   const { client } = useDesktop()
   const openReply = useOpenReply()
-  const { dialog, keepKeys, close } = useModal()
+  const modal = useModal()
   const field = useRef<HTMLInputElement>(null)
   // A reply that lands after the dialog closed is dropped, so it opens nothing.
   const isClosed = useRef(false)
   const isAsking = useRef(false)
-  const ids = { title: useId(), hint: useId(), refusal: useId() }
+  const ids = { hint: useId(), refusal: useId() }
   const [link, setLink] = useState('')
   const [refusal, setRefusal] = useState('')
   const [isPending, setIsPending] = useState(false)
@@ -83,7 +83,7 @@ export const OpenLinkDialog = ({ onClose }: OpenLinkDialogProps) => {
     switch (outcome.kind) {
       case OUTCOME_KINDS.open:
         openReply(outcome.reply)
-        return close()
+        return modal.close()
       case OUTCOME_KINDS.stay:
         setRefusal(outcome.message)
         // Back to the link, so the person can correct it.
@@ -96,18 +96,14 @@ export const OpenLinkDialog = ({ onClose }: OpenLinkDialogProps) => {
   }
 
   return (
-    <DialogFrame
-      dialog={dialog}
-      onKeyDown={keepKeys}
-      width={DIALOG_WIDTHS.question}
-      labelledBy={ids.title}
+    <ModalFrame
+      modal={modal}
+      width={MODAL_WIDTHS.compact}
+      title={OPEN_LINK_COPY.title}
       describedBy={ids.hint}
       onClose={closed}
     >
       <form className={styles.form} onSubmit={(event) => handled(submit(event))}>
-        <h2 id={ids.title} className={styles.title}>
-          {OPEN_LINK_COPY.title}
-        </h2>
         <p id={ids.hint} className={styles.hint}>
           {OPEN_LINK_COPY.hint}
         </p>
@@ -132,13 +128,13 @@ export const OpenLinkDialog = ({ onClose }: OpenLinkDialogProps) => {
           </p>
         )}
         <div className={styles.actions}>
-          <Button onClick={close}>{COMMON_COPY.cancel}</Button>
+          <Button onClick={modal.close}>{COMMON_COPY.cancel}</Button>
           {/* aria-disabled, not disabled: disabling the focused button would drop focus to the page. */}
           <Button type="submit" tone={BUTTON_TONES.primary} aria-disabled={isPending}>
             {OPEN_LINK_COPY.open}
           </Button>
         </div>
       </form>
-    </DialogFrame>
+    </ModalFrame>
   )
 }

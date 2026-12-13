@@ -4,7 +4,7 @@ import { type FormEvent, useId, useState } from 'react'
 import { useModal } from '@/lib/useModal'
 import styles from '@/components/PlaylistNameDialog/PlaylistNameDialog.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
-import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
+import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
 
 type PlaylistNameDialogProps = {
   // The dialog's heading: "New playlist", "Rename playlist".
@@ -30,8 +30,7 @@ export const PlaylistNameDialog = ({
   onSubmit,
   onClose,
 }: PlaylistNameDialogProps) => {
-  const { dialog, keepKeys, close } = useModal()
-  const titleId = useId()
+  const modal = useModal()
   const fieldId = useId()
   const [name, setName] = useState(initialName)
   const isValid = isPlaylistName(name)
@@ -40,17 +39,8 @@ export const PlaylistNameDialog = ({
     if (isValid) onSubmit(name.trim())
   }
   return (
-    <DialogFrame
-      dialog={dialog}
-      onKeyDown={keepKeys}
-      width={DIALOG_WIDTHS.prose}
-      labelledBy={titleId}
-      onClose={onClose}
-    >
+    <ModalFrame modal={modal} width={MODAL_WIDTHS.compact} title={title} onClose={onClose}>
       <form className={styles.body} onSubmit={submit}>
-        <h2 id={titleId} className={styles.title}>
-          {title}
-        </h2>
         <div className={styles.field}>
           <label htmlFor={fieldId}>{COMMON_COPY.name}</label>
           <input
@@ -67,12 +57,12 @@ export const PlaylistNameDialog = ({
           </p>
         )}
         <div className={styles.actions}>
-          <Button onClick={close}>{COMMON_COPY.cancel}</Button>
+          <Button onClick={modal.close}>{COMMON_COPY.cancel}</Button>
           <Button tone={BUTTON_TONES.primary} type="submit" disabled={!isValid || isPending}>
             {submitLabel}
           </Button>
         </div>
       </form>
-    </DialogFrame>
+    </ModalFrame>
   )
 }

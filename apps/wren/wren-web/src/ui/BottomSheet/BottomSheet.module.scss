@@ -71,6 +71,24 @@
   max-inline-size: var(--size-sheet-dialog-wide);
 }
 
+/*
+ * The whole window, edge to edge, with no frame, for the centred dialog alone: under 48rem the
+ * sheet stays the sheet at the foot, whatever its size button last said.
+ */
+.full {
+  place-self: stretch;
+  inline-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  border-radius: 0;
+
+  @media (max-width: 48rem) {
+    place-self: end stretch;
+    max-block-size: calc(100% - var(--space-10));
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  }
+}
+
 // The narrow sheet's grabber; the wide dialog has none.
 .grabber {
   display: none;
@@ -95,6 +113,23 @@
   align-items: center;
   padding: 0 var(--space-3) var(--space-3);
   border-block-end: var(--size-hairline) solid var(--color-line);
+}
+
+// Full screen beside Close, at the header's end.
+.controls {
+  display: grid;
+  grid-auto-flow: column;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+// The sheet at the foot has one size, so its size button goes.
+.size {
+  display: grid;
+
+  @media (max-width: 48rem) {
+    display: none;
+  }
 }
 
 // With a cover before the words, which still take the room left.

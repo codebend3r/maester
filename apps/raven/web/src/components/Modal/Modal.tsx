@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useId, useState } from 'react'
 import { BUTTON_TONES, Button, type IconName } from '@raven/ui'
 import { MODAL_COPY } from '@/components/Modal/copy'
 import styles from '@/components/Modal/Modal.module.scss'
@@ -11,12 +11,16 @@ const MODAL_SIZES = { framed: 'framed', full: 'full' } as const
 
 type ModalSize = (typeof MODAL_SIZES)[keyof typeof MODAL_SIZES]
 
-// How wide a framed modal is: its own width, or a tenth more for an editor that lays out pictures.
-export const MODAL_WIDTHS = { regular: 'regular', wide: 'wide' } as const
+/**
+ * How wide a framed modal is, each a share of the window so none stands narrow on a wide screen:
+ * compact for a question or a pad of keys, regular for a form, wide for an editor of pictures.
+ */
+export const MODAL_WIDTHS = { compact: 'compact', regular: 'regular', wide: 'wide' } as const
 
 type ModalWidth = (typeof MODAL_WIDTHS)[keyof typeof MODAL_WIDTHS]
 
 const WIDTH_CLASSES = {
+  [MODAL_WIDTHS.compact]: styles.compact,
   [MODAL_WIDTHS.regular]: '',
   [MODAL_WIDTHS.wide]: styles.wide,
 } as const satisfies Record<ModalWidth, string>
@@ -58,25 +62,44 @@ type ModalProps = {
   width?: ModalWidth
 }
 
+type ModalFrameProps = ModalProps & {
+  // The dialog `useModal` opens as it mounts, held by the caller so its own buttons can close it.
+  modal: ReturnType<typeof useModal>
+  describedBy?: string
+  // What a key pressed inside does: `useModal`'s `keepKeys`, unless the dialog answers keys itself.
+  onKeyDown?: (event: KeyboardEvent) => void
+  // What the dialog adds to the frame's look, as a menu docked at the foot does.
+  className?: string
+}
+
 /**
- * A modal dialog at a size of its own, with the X on the left of its header
- * and Full screen on the right, which fills the window and back. It opens as
- * it mounts and makes the page behind it inert, so only one is ever open:
- * the page's other buttons cannot be pressed until it closes.
+ * Every modal dialog's frame: the native `<dialog>` at a width that follows the window's, with
+ * the X on the left of its header and Full screen on the right, which fills the window and back,
+ * over a body that scrolls on its own. A dialog whose own buttons close it calls `useModal` and
+ * hands it over as `modal`; one that only hears `onClose` renders `Modal`.
  */
-export const Modal = ({ title, onClose, children, width = MODAL_WIDTHS.regular }: ModalProps) => {
+export const ModalFrame = ({
+  modal: { dialog, close, keepKeys },
+  title,
+  onClose,
+  children,
+  width = MODAL_WIDTHS.regular,
+  describedBy,
+  onKeyDown = keepKeys,
+  className,
+}: ModalFrameProps) => {
   const headingId = useId()
-  const { dialog, close, keepKeys } = useModal()
   const [size, setSize] = useState<ModalSize>(MODAL_SIZES.framed)
   const look = SIZE_LOOKS[size]
 
   return (
     <dialog
       ref={dialog}
-      className={classNames([look.className, WIDTH_CLASSES[width]])}
+      className={classNames([look.className, WIDTH_CLASSES[width], className])}
       aria-labelledby={headingId}
+      aria-describedby={describedBy}
       onClose={onClose}
-      onKeyDown={keepKeys}
+      onKeyDown={onKeyDown}
     >
       <header className={styles.header}>
         <Button
@@ -101,4 +124,13 @@ export const Modal = ({ title, onClose, children, width = MODAL_WIDTHS.regular }
       <div className={styles.body}>{children}</div>
     </dialog>
   )
+}
+
+/**
+ * A modal dialog that opens as it mounts and makes the page behind it inert, so only one is
+ * ever open: the page's other buttons cannot be pressed until it closes.
+ */
+export const Modal = (props: ModalProps) => {
+  const modal = useModal()
+  return <ModalFrame {...props} modal={modal} />
 }

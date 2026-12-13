@@ -21,5 +21,4 @@ export const PIN_PAD_COPY = {
   pausedFor: ({ hours, until }: PausedForProps) =>
     `Unlocking is paused for ${plural({ n: hours, one: 'hour', many: 'hours' })}. Try again after ${CLOCK.format(until)}.`,
   pausedEverywhere: 'The pause holds in every browser and app signed in to this account.',
-  close: 'Close',
 } as const

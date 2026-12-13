@@ -186,7 +186,7 @@ export const NIGHT_SAGA: Saga = {
   media: [{ ...ASHFALL_GATE, watched: true }, NIGHT_TRAIN],
 }
 
-// Films by title, date added or release date, and searched; Series by title or release date.
+// Films by title, date added or rating, and searched; Series by title or rating.
 const ANSWERS: Record<string, unknown> = {
   [listLibraries.path]: [FILMS, SERIES],
   [libraryPath({ call: getLibrary, library: FILMS })]: FILMS,
@@ -215,7 +215,7 @@ const ANSWERS: Record<string, unknown> = {
     sort: MEDIA_SORTS.title,
     search: FILM_SEARCHES.nothing,
   })]: [],
-  [libraryPath({ call: listMedia, library: FILMS, sort: MEDIA_SORTS.yearNew })]: [
+  [libraryPath({ call: listMedia, library: FILMS, sort: MEDIA_SORTS.ratingHigh })]: [
     BUSBOYS,
     NIGHT_TRAIN,
     ASHFALL_GATE,
@@ -223,17 +223,17 @@ const ANSWERS: Record<string, unknown> = {
   [libraryPath({
     call: listMedia,
     library: FILMS,
-    sort: MEDIA_SORTS.yearNew,
+    sort: MEDIA_SORTS.ratingHigh,
     search: FILM_SEARCHES.busboys,
   })]: [BUSBOYS],
   [libraryPath({
     call: listMedia,
     library: FILMS,
-    sort: MEDIA_SORTS.yearNew,
+    sort: MEDIA_SORTS.ratingHigh,
     search: FILM_SEARCHES.nothing,
   })]: [],
   [libraryPath({ call: listShows, library: SERIES, sort: MEDIA_SORTS.title })]: SHOWS,
-  [libraryPath({ call: listShows, library: SERIES, sort: MEDIA_SORTS.yearNew })]: SHOWS,
+  [libraryPath({ call: listShows, library: SERIES, sort: MEDIA_SORTS.ratingHigh })]: SHOWS,
   [libraryPath({ call: listInProgress, library: FILMS })]: [],
   [libraryPath({ call: listInProgress, library: SERIES })]: [],
   [libraryPath({ call: listInProgress, library: ARCHIVE })]: [],
@@ -322,10 +322,10 @@ export const BUSBOYS_FINISHED: HistoryEntry = {
   poster: null,
 }
 
-// Films as it would be once a viewer on the web groups it by match.
+// Films as it would be once a viewer on the web groups it by resolution.
 export const GROUPED_FILMS: Library = {
   ...FILMS,
-  settings: { ...FILMS.settings, view: LIBRARY_VIEWS.grouped, groupBy: MEDIA_GROUPINGS.match },
+  settings: { ...FILMS.settings, view: LIBRARY_VIEWS.grouped, groupBy: MEDIA_GROUPINGS.resolution },
 }
 
 type LibraryApiProps = {

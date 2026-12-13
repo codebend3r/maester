@@ -425,12 +425,12 @@ describe('the media server', () => {
 
       it('changes what type of library it is after it was made, keeping a view and grouping the type can show', async () => {
         expect(
-          (await putLibrary({ kind: 'movies', view: 'grouped', groupBy: 'match' })).settings,
-        ).toMatchObject({ kind: 'movies', view: 'grouped', groupBy: 'match' })
+          (await putLibrary({ kind: 'movies', view: 'grouped', groupBy: 'resolution' })).settings,
+        ).toMatchObject({ kind: 'movies', view: 'grouped', groupBy: 'resolution' })
         expect((await putLibrary({ kind: 'shows' })).settings).toMatchObject({
           kind: 'shows',
           view: 'grid',
-          groupBy: 'match',
+          groupBy: 'resolution',
         })
         expect((await api().getLibrary(library.id)).settings.kind).toBe('shows')
         expect((await putLibrary({ kind: 'other' })).settings).toMatchObject({
@@ -443,10 +443,13 @@ describe('the media server', () => {
       it('never keeps a sort, view or grouping its type cannot show, whatever was sent', async () => {
         expect(
           (await putLibrary({ kind: 'shows', sort: 'largest', view: 'grouped' })).settings,
-        ).toMatchObject({ kind: 'shows', sort: 'year-new', view: 'grid' })
-        expect(
-          (await putLibrary({ groupBy: 'match', sort: 'rating-high' })).settings,
-        ).toMatchObject({ kind: 'shows', groupBy: 'match', sort: 'rating-high' })
+        ).toMatchObject({ kind: 'shows', sort: 'rating-high', view: 'grid' })
+        // Matched or not is no grouping any type offers, so it gives way to the type's own.
+        expect((await putLibrary({ groupBy: 'match', sort: 'year-new' })).settings).toMatchObject({
+          kind: 'shows',
+          groupBy: 'resolution',
+          sort: 'year-new',
+        })
         expect((await putLibrary({ kind: 'other' })).settings).toMatchObject({
           kind: 'other',
           sort: 'year-new',

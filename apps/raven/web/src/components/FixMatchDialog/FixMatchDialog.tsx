@@ -19,7 +19,7 @@ import { useModal } from '@/lib/useModal'
 import { FIX_MATCH_DIALOG_COPY } from '@/components/FixMatchDialog/copy'
 import styles from '@/components/FixMatchDialog/FixMatchDialog.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
-import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
+import { ModalFrame } from '@/components/Modal/Modal'
 
 const NOT_A = FIX_MATCH_DIALOG_COPY.notA satisfies Record<MatchItemType, string>
 
@@ -143,8 +143,8 @@ export const FixMatchDialog = <T,>({
   onClose,
   onMatched,
 }: FixMatchDialogProps<T>) => {
-  const { dialog, keepKeys } = useModal()
-  const ids = { title: useId(), note: useId(), query: useId(), year: useId(), results: useId() }
+  const modal = useModal()
+  const ids = { note: useId(), query: useId(), year: useId(), results: useId() }
   const queryClient = useQueryClient()
   // The year is half the search, so it settles as the title does.
   const typed = {
@@ -179,22 +179,19 @@ export const FixMatchDialog = <T,>({
   }
 
   return (
-    <DialogFrame
-      dialog={dialog}
-      onKeyDown={keepKeys}
-      width={DIALOG_WIDTHS.wideForm}
-      labelledBy={ids.title}
+    <ModalFrame
+      modal={modal}
+      title={COMMON_COPY.fixMatch}
       describedBy={aiMatch ? ids.note : undefined}
       onClose={onClose}
     >
       <div className={styles.body}>
-        <header className={styles.header}>
-          <h2 id={ids.title} className={styles.title}>
-            {COMMON_COPY.fixMatch}
-          </h2>
-          {fileName && <p className={styles.file}>{fileName}</p>}
-          {aiMatch && <AiMatchNote aiMatch={aiMatch} id={ids.note} />}
-        </header>
+        {(!!fileName || !!aiMatch) && (
+          <header className={styles.header}>
+            {fileName && <p className={styles.file}>{fileName}</p>}
+            {aiMatch && <AiMatchNote aiMatch={aiMatch} id={ids.note} />}
+          </header>
+        )}
 
         <search>
           <form className={styles.form} onSubmit={search}>
@@ -272,6 +269,6 @@ export const FixMatchDialog = <T,>({
           {COMMON_COPY.cancel}
         </Button>
       </footer>
-    </DialogFrame>
+    </ModalFrame>
   )
 }

@@ -9,7 +9,8 @@ import {
   type MediaTracks,
   TITLE_DISPLAYS,
   WATCHED_STATES,
-  directedBy,
+  headerCredits,
+  type HeaderCredit,
   episodeBackPath,
   episodeNumberTag,
   seasonPath,
@@ -96,7 +97,8 @@ type PlayableConfig = {
   library: (back: BackFallback) => BackFallback | undefined
   // The small line over the title: an episode's show and number.
   eyebrow: (details: ItemDetails) => ReactNode[]
-  byline: (details: ItemDetails) => string | null
+  // Who made it, under the title: a movie's director and writer.
+  credits: (details: ItemDetails) => HeaderCredit[]
   facts: (facts: Facts) => string[]
   tagline: (details: ItemDetails) => string | null
   contentRating: (details: ItemDetails) => string | null
@@ -189,7 +191,7 @@ const PLAYABLE = {
     }),
     library: (back) => back,
     eyebrow: () => [],
-    byline: directedBy,
+    credits: headerCredits,
     facts: movieFacts,
     tagline: (details) => details.tagline,
     contentRating: (details) => details.contentRating,
@@ -221,7 +223,7 @@ const PLAYABLE = {
     }),
     library: () => undefined,
     eyebrow: (details) => episodeEyebrow(details),
-    byline: () => null,
+    credits: () => [],
     facts: episodeFacts,
     tagline: () => null,
     contentRating: () => null,
@@ -321,7 +323,8 @@ export const PlayableItemView = ({
         titleId={titleId}
         eyebrow={config.eyebrow(details)}
         title={details.title}
-        byline={config.byline(details)}
+        byline={null}
+        credits={config.credits(details)}
         contentRating={config.contentRating(details)}
         facts={config.facts({ details, primary })}
         ratings={details.ratings}

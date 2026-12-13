@@ -1,0 +1,11 @@
+appId: tv.maester.raven
+name: Move the remote from Play or Pause up to the player's line
+# The controls open with the remote on Play or Pause, in the middle of the row under the line; Up
+# from it reaches the line, where left and right skip.
+---
+- pressKey: Remote Dpad Up
+- extendedWaitUntil:
+    visible:
+      text: Position, .*
+      focused: true
+    timeout: 10000

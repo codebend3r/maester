@@ -179,7 +179,6 @@ export const DESIGN_COPY = {
     openDialog: 'Open a dialog',
     dialogTitle: 'A dialog',
     dialogText: 'It sits on the canopy colour over a scrim.',
-    close: COMMON_COPY.close,
   },
   icons: {
     navigation: 'Navigation and app',

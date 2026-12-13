@@ -1,7 +1,6 @@
-import { useId, useState } from 'react'
-import { BUTTON_TONES, Button } from '@raven/ui'
-import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
-import { useModal } from '@/lib/useModal'
+import { useState } from 'react'
+import { Button } from '@raven/ui'
+import { MODAL_WIDTHS, Modal } from '@/components/Modal/Modal'
 import { SECTION_IDS } from '@/pages/DesignPage/contents'
 import { DESIGN_COPY } from '@/pages/DesignPage/copy'
 import { DesignSection, Specimen } from '@/pages/DesignPage/DesignSection'
@@ -12,31 +11,11 @@ const COPY = DESIGN_COPY.content
 type SampleDialogProps = { onClose: () => void }
 
 // The dialog specimen: the frame every modal dialog in raven opens in.
-const SampleDialog = ({ onClose }: SampleDialogProps) => {
-  const { dialog, keepKeys, close } = useModal()
-  const titleId = useId()
-  return (
-    <DialogFrame
-      dialog={dialog}
-      width={DIALOG_WIDTHS.question}
-      labelledBy={titleId}
-      onClose={onClose}
-      onKeyDown={keepKeys}
-    >
-      <div className={styles.dialogBody}>
-        <h2 id={titleId} className={styles.dialogTitle}>
-          {COPY.dialogTitle}
-        </h2>
-        <p className={styles.dialogText}>{COPY.dialogText}</p>
-        <div className={styles.dialogActions}>
-          <Button tone={BUTTON_TONES.primary} onClick={close}>
-            {COPY.close}
-          </Button>
-        </div>
-      </div>
-    </DialogFrame>
-  )
-}
+const SampleDialog = ({ onClose }: SampleDialogProps) => (
+  <Modal width={MODAL_WIDTHS.compact} title={COPY.dialogTitle} onClose={onClose}>
+    <p className={styles.dialogText}>{COPY.dialogText}</p>
+  </Modal>
+)
 
 export const ContentSection = () => {
   const [isOpen, setOpen] = useState(false)

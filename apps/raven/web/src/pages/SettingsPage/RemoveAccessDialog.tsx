@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { type Account, type MemberStatusChange, MEMBER_STATUSES } from '@raven/core'
 import { BUTTON_TONES, Button, type ButtonTone } from '@raven/ui'
-import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
+import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
 import { COMMON_COPY } from '@/lib/copy'
 import { useModal } from '@/lib/useModal'
 import type { MemberStatus } from '@/pages/SettingsPage/memberStatus'
@@ -55,26 +55,21 @@ type RemoveAccessDialogProps = {
  * cancels.
  */
 export const RemoveAccessDialog = ({ member, onChoose, onClose }: RemoveAccessDialogProps) => {
-  const { dialog, keepKeys } = useModal()
-  const titleId = useId()
+  const modal = useModal()
   const hintId = useId()
   const cancelButton = useRef<HTMLButtonElement>(null)
   // After `useModal` opens it, so the safe choice holds focus whichever button the browser picks.
   useEffect(() => cancelButton.current?.focus(), [])
 
   return (
-    <DialogFrame
-      dialog={dialog}
-      onKeyDown={keepKeys}
-      width={DIALOG_WIDTHS.prose}
-      labelledBy={titleId}
+    <ModalFrame
+      modal={modal}
+      width={MODAL_WIDTHS.compact}
+      title={REMOVE_ACCESS_COPY.title(member.email)}
       describedBy={hintId}
       onClose={onClose}
     >
       <div className={styles.body}>
-        <h2 id={titleId} className={styles.title}>
-          {REMOVE_ACCESS_COPY.title(member.email)}
-        </h2>
         <p id={hintId} className={styles.hint}>
           {REMOVE_ACCESS_COPY.hint}
         </p>
@@ -98,6 +93,6 @@ export const RemoveAccessDialog = ({ member, onChoose, onClose }: RemoveAccessDi
           ))}
         </div>
       </div>
-    </DialogFrame>
+    </ModalFrame>
   )
 }

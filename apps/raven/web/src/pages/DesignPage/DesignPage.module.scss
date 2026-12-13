@@ -388,26 +388,8 @@
   font-size: var(--font-size-xl);
 }
 
-.dialogBody {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-}
-
-.dialogTitle {
-  font-size: var(--font-size-xl);
-}
-
 .dialogText {
   color: var(--color-birch);
-}
-
-.dialogActions {
-  display: grid;
-  grid-auto-flow: column;
-  justify-content: end;
-  gap: var(--space-1);
-  padding-top: var(--space-1);
 }
 
 // Components.

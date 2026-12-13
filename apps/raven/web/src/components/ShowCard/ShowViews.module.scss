@@ -155,6 +155,8 @@
 .frame {
   --poster-letter: var(--font-size-lg);
 
+  // The score ring sits over the picture.
+  position: relative;
   display: grid;
   grid-template-areas: 'frame';
   aspect-ratio: 2 / 3;

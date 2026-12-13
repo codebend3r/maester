@@ -6,13 +6,12 @@ import {
   musicLinkKeyOf,
   musicLinkLabelOf,
 } from '@raven/core'
-import { BUTTON_TONES, Button, Icon, type IconName } from '@raven/ui'
-import { useEffect, useId } from 'react'
+import { Icon, type IconName } from '@raven/ui'
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { DIALOG_WIDTHS, DialogFrame } from '@/components/DialogFrame/DialogFrame'
+import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
 import { MUSIC_MENU_COPY } from '@/components/MusicMenu/copy'
 import styles from '@/components/MusicMenu/MusicMenu.module.scss'
-import { COMMON_COPY } from '@/lib/copy'
 import { useModal } from '@/lib/useModal'
 import { useMusicLinks } from '@/lib/useMusicLinks'
 
@@ -48,8 +47,8 @@ type MusicMenuProps = {
  * screen it sits at the foot, under the thumb.
  */
 export const MusicMenu = ({ title, facts, links, favourite, onClose }: MusicMenuProps) => {
-  const titleId = useId()
-  const { dialog, close, keepKeys } = useModal()
+  const modal = useModal()
+  const { dialog, close } = modal
   const paths = useMusicLinks()
 
   // A fresh press on the backdrop closes it; the finger lifting off the cover sends no press.
@@ -64,27 +63,14 @@ export const MusicMenu = ({ title, facts, links, favourite, onClose }: MusicMenu
   }, [dialog])
 
   return (
-    <DialogFrame
-      dialog={dialog}
-      width={DIALOG_WIDTHS.narrow}
+    <ModalFrame
+      modal={modal}
+      width={MODAL_WIDTHS.compact}
       className={styles.sheet}
-      labelledBy={titleId}
+      title={title}
       onClose={onClose}
-      onKeyDown={keepKeys}
     >
       <div className={styles.body}>
-        <header className={styles.header}>
-          <h2 id={titleId} className={styles.title}>
-            {title}
-          </h2>
-          <Button
-            tone={BUTTON_TONES.ghost}
-            icon="close"
-            className={styles.close}
-            aria-label={COMMON_COPY.close}
-            onClick={close}
-          />
-        </header>
         {facts.length > 0 && (
           <dl className={styles.facts} aria-label={MUSIC_MENU_COPY.about(title)}>
             {facts.map((fact) => (
@@ -127,6 +113,6 @@ export const MusicMenu = ({ title, facts, links, favourite, onClose }: MusicMenu
           </ul>
         </nav>
       </div>
-    </DialogFrame>
+    </ModalFrame>
   )
 }

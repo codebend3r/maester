@@ -128,9 +128,13 @@ export const useDpadChromeStyles = pictureStyles((colours) =>
       borderWidth: TV_SIZES.tvFocusRing,
       borderColor: colours.played,
     },
-    // The transport at the left, the track pickers at the right.
-    buttons: { flexDirection: 'row', justifyContent: 'space-between', gap: TV_SIZES.space3 },
-    buttonGroup: { flexDirection: 'row', gap: TV_SIZES.space3 },
+    // A row of the controls, centred under the line.
+    buttons: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: TV_SIZES.space3,
+    },
     captionSlot: {
       ...StyleSheet.absoluteFill,
       alignItems: 'center',

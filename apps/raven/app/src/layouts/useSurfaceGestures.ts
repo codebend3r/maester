@@ -39,14 +39,14 @@ type UseSurfaceGesturesProps = {
   width: number
   // A double tap's skip, and each tap that goes on from it.
   onSkip: (direction: TouchSide) => void
-  // A tap's own answer, showing or hiding the controls.
+  // A tap's own answer, playing or pausing the video.
   onTap: () => void
 }
 
 /**
  * A finger on the picture under the thumb: its taps are `useTapLadder`'s, a double tap on the
  * right half skipping forward and on the left half back, a lone tap `onTap`, the pair leaving the
- * controls as it found them. `held` is the side a finger rests on, null
+ * video playing or paused as it found it. `held` is the side a finger rests on, null
  * while none does: the chrome plays the right at twice the speed, and holds the left paused
  * while this seeks it back at twice the speed every tick, since neither platform's player runs
  * in reverse. `transport` is the one to draw, its position the hold's while one runs back.

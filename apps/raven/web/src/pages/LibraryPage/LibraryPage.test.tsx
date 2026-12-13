@@ -337,24 +337,22 @@ describe('LibraryPage', () => {
     expect(screen.getByRole('link', { name: 'Wide' })).toBeInTheDocument()
   })
 
-  it('buckets a Movies library by matched and not matched, its grouping to start', async () => {
+  it('never buckets a Movies library by matched and not matched, even when that was saved', async () => {
     serve({
       settings: { groupBy: 'match', kind: 'movies' },
       route: '/libraries/2?view=grouped',
       items: [
         mediaItem({ id: 1, title: 'Found', match: 'matched' }),
         mediaItem({ id: 2, title: 'Lost', match: 'unmatched' }),
-        mediaItem({ id: 3, title: 'Also found', match: 'manual' }),
       ],
     })
     await screen.findByRole('link', { name: 'Found' })
-    expect(
-      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(['Matched, 2 videos', 'Not matched, 1 video'])
+    expect(screen.getByLabelText('Group by')).toHaveValue('resolution')
     const groupings = within(screen.getByLabelText('Group by'))
       .getAllByRole('option')
       .map((option) => option.textContent)
-    expect(groupings[0]).toBe('Matched or not')
+    expect(groupings).not.toContain('Matched or not')
+    expect(screen.queryByRole('heading', { level: 2, name: /Matched/ })).toBeNull()
   })
 
   it('does not offer match buckets to a library of no particular type', async () => {
@@ -657,10 +655,13 @@ describe('LibraryPage', () => {
     serve({ settings: { kind: 'movies' } })
     await user.click(await screen.findByRole('button', { name: 'Sort and order' }))
     const menu = screen.getByRole('menu', { name: 'Sort and order' })
-    expect(within(menu).getByRole('menuitemradio', { name: 'Release date' })).toBeChecked()
-    expect(within(menu).getByRole('menuitemradio', { name: 'Newest first' })).toBeChecked()
-    await user.click(within(menu).getByRole('menuitemradio', { name: 'Oldest first' }))
+    expect(within(menu).getByRole('menuitemradio', { name: 'Rating' })).toBeChecked()
+    expect(within(menu).getByRole('menuitemradio', { name: 'Highest first' })).toBeChecked()
+    expect(within(menu).getByRole('menuitemradio', { name: 'TMDB' })).toBeChecked()
+    await user.click(within(menu).getByRole('menuitemradio', { name: 'Release date' }))
     await waitFor(() => expect(screen.getByLabelText('Sort')).toHaveValue('release'))
+    await user.click(screen.getByRole('button', { name: 'Sort and order' }))
+    await user.click(screen.getByRole('menuitemradio', { name: 'Oldest first' }))
     await user.click(screen.getByRole('button', { name: 'Sort and order' }))
     expect(screen.getByRole('menuitemradio', { name: 'Oldest first' })).toBeChecked()
     await user.click(screen.getByRole('menuitemradio', { name: 'File size' }))

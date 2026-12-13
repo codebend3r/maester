@@ -101,16 +101,6 @@
 .dialogBody {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-4);
-}
-
-.dialogTitle {
-  grid-area: author;
-  align-self: end;
-  font-family: var(--font-display);
-  font-size: var(--font-size-lg);
-  font-weight: 400;
-  overflow-wrap: anywhere;
 }
 
 .whole {

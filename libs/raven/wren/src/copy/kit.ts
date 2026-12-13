@@ -14,6 +14,9 @@ type PartOfProps = { done: number; total: number }
 export const KIT_COPY = {
   loading: 'Loading',
   close: 'Close',
+  // A dialog on the web, to the whole window and back.
+  fullScreen: 'Full screen',
+  leaveFullScreen: 'Leave full screen',
   cancel: 'Cancel',
   clearSearch: 'Clear search',
   seeAll: 'See all',

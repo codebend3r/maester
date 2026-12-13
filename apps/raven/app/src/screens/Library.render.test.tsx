@@ -277,21 +277,21 @@ describe('Library on a phone or tablet', () => {
     jest.useRealTimers()
   })
 
-  it('opens without a device preference on newest releases first', async () => {
+  it('opens without a device preference on the best rated first', async () => {
     standUpright()
     useLibraryViews.setState({ choices: {} })
     await renderLibrary({ id: FILMS.id })
     await screen.findByRole('button', { name: 'Night Train' })
     expect(cardTitles(FILM_TITLES)).toEqual(['Busboys', 'Night Train', 'Ashfall Gate'])
     expect(mockServer.requests).toContain(
-      libraryPath({ call: getMediaIndex, library: FILMS, sort: MEDIA_SORTS.yearNew }),
+      libraryPath({ call: getMediaIndex, library: FILMS, sort: MEDIA_SORTS.ratingHigh }),
     )
     expect(mockServer.requests).toContain(
-      pagePath({ call: listMediaPage, library: FILMS, sort: MEDIA_SORTS.yearNew, offset: 0 }),
+      pagePath({ call: listMediaPage, library: FILMS, sort: MEDIA_SORTS.ratingHigh, offset: 0 }),
     )
     expect(mockServer.requests.some((path) => path.includes('/media?'))).toBe(false)
-    expect(screen.getByRole('button', { name: 'Sort: Release date' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Order: Newest first' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sort: Rating' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Order: Highest first' })).toBeTruthy()
   })
 
   it("honours this device's chosen title sort", async () => {
@@ -401,7 +401,7 @@ describe('Library on a phone or tablet', () => {
         title: 'View',
         options: ['✓ Grid', 'List', 'Tiles', 'Grouped', 'Cancel'],
       })
-      const grouped = await screen.findByRole('button', { name: 'View: Grouped, Matched or not' })
+      const grouped = await screen.findByRole('button', { name: 'View: Grouped, Resolution' })
       expect(screen.queryByRole('button', { name: /^Group by: / })).toBeNull()
 
       await fireEvent.press(grouped)
@@ -410,8 +410,7 @@ describe('Library on a phone or tablet', () => {
         'List',
         'Tiles',
         '✓ Grouped',
-        '✓ Group by Matched or not',
-        'Group by Resolution',
+        '✓ Group by Resolution',
         'Group by Video codec',
         'Group by Month added',
         'Cancel',
@@ -670,7 +669,7 @@ describe('Library on a phone or tablet', () => {
     expect(sheet!.options).not.toContain(SORT_FIELD_LABELS.resolution)
   })
 
-  it("lists a show library by newest release when this device's choice is one its type cannot use", async () => {
+  it("lists a show library by its best rated when this device's choice is one its type cannot use", async () => {
     standUpright()
     useLibraryViews.setState({
       choices: { [`${NAS.id}/${SERIES.id}`]: { sort: MEDIA_SORTS.largest } },
@@ -679,10 +678,10 @@ describe('Library on a phone or tablet', () => {
     await screen.findByRole('button', { name: 'Saltmarsh' })
 
     expect(mockServer.requests).toContain(
-      libraryPath({ call: getShowIndex, library: SERIES, sort: MEDIA_SORTS.yearNew }),
+      libraryPath({ call: getShowIndex, library: SERIES, sort: MEDIA_SORTS.ratingHigh }),
     )
     expect(mockServer.requests.some((path) => path.includes(MEDIA_SORTS.largest))).toBe(false)
-    expect(screen.getByRole('button', { name: 'Sort: Release date' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sort: Rating' })).toBeTruthy()
   })
 
   it("files a show library's shows under their letters, past a leading The, as the web does", async () => {
@@ -706,11 +705,11 @@ describe('Library on a phone or tablet', () => {
     })
     await renderLibrary({ id: FILMS.id })
 
-    const matched = await screen.findByRole('button', { name: 'Matched, 3 videos' })
-    expect(screen.getByRole('button', { name: 'Group by: Matched or not' })).toBeTruthy()
+    const bucket = await screen.findByRole('button', { name: '1080p, 3 videos' })
+    expect(screen.getByRole('button', { name: 'Group by: Resolution' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Busboys' })).toBeNull()
 
-    await fireEvent.press(matched)
+    await fireEvent.press(bucket)
     expect(cardTitles(FILM_TITLES)).toEqual(['Busboys', 'Night Train', 'Ashfall Gate'])
   })
 
@@ -723,18 +722,12 @@ describe('Library on a phone or tablet', () => {
       choices: { [`${NAS.id}/${FILMS.id}`]: { view: LIBRARY_VIEWS.grouped } },
     })
     await renderLibrary({ id: FILMS.id })
-    await screen.findByRole('button', { name: 'Matched, 3 videos' })
+    await screen.findByRole('button', { name: '1080p, 3 videos' })
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Group by: Matched or not' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Group by: Resolution' }))
     await fireEvent.press(screen.getByRole('button', { name: 'View: Grouped' }))
     expect(asked.map(({ title }) => title)).toEqual(['Group by', 'View'])
-    expect(asked[0]!.options).toEqual([
-      'Matched or not',
-      'Resolution',
-      'Video codec',
-      'Month added',
-      'Cancel',
-    ])
+    expect(asked[0]!.options).toEqual(['Resolution', 'Video codec', 'Month added', 'Cancel'])
     expect(asked[1]!.options).toEqual(['Grid', 'List', 'Tiles', 'Grouped', 'Cancel'])
   })
 
@@ -771,7 +764,7 @@ describe('Library on a phone or tablet', () => {
     })
     const headingHeight = async () =>
       StyleSheet.flatten(
-        (await screen.findByRole('button', { name: 'Matched, 3 videos' })).props.style,
+        (await screen.findByRole('button', { name: '1080p, 3 videos' })).props.style,
       )?.height ?? null
     await renderLibrary({ id: FILMS.id })
     expect(await headingHeight()).toBe(SIZES.fieldHeight + SIZES.space2)
@@ -919,7 +912,7 @@ describe('Library on a phone or tablet', () => {
       choices: { [`${NAS.id}/${FILMS.id}`]: { view: LIBRARY_VIEWS.grouped } },
     })
     await renderLibrary({ id: FILMS.id })
-    await screen.findByRole('button', { name: 'Matched, 3 videos' })
+    await screen.findByRole('button', { name: '1080p, 3 videos' })
     expect(mockServer.requests.some(readsWhole)).toBe(true)
   })
 

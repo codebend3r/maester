@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { createApiClient } from '@/apiClient'
-import { ITEM_TYPES, THUMBNAIL_STATES } from '@/contract'
+import { CREDIT_JOBS, type Credit, ITEM_TYPES, THUMBNAIL_STATES } from '@/contract'
 import {
   FACT_PART_KINDS,
   allFileFacts,
@@ -12,6 +12,7 @@ import {
   episodesWatched,
   factParts,
   formatAirDate,
+  headerCredits,
   movieFacts,
   nextEpisodeIn,
   pictureParts,
@@ -34,6 +35,38 @@ describe('runtimeFact', () => {
     expect(runtimeFact({ file: mediaItem({ duration: 3600 }), runtime: 97 })).toBe('1h 0m')
     expect(runtimeFact({ file: mediaItem({ duration: null }), runtime: 97 })).toBe('1h 37m')
     expect(runtimeFact({ file: undefined, runtime: null })).toBeNull()
+  })
+})
+
+describe('headerCredits', () => {
+  type Named = Pick<Credit, 'personId' | 'name' | 'job'>
+
+  const credit = (named: Named): Credit => ({ ...named, role: null, photoVersion: null })
+
+  it('lists the directors then the writers, each person once, and leaves the cast out', () => {
+    const details = itemDetails({
+      credits: [
+        credit({ personId: 3, name: 'Keanu Reeves', job: CREDIT_JOBS.cast }),
+        credit({ personId: 1, name: 'Lana Wachowski', job: CREDIT_JOBS.writer }),
+        credit({ personId: 1, name: 'Lana Wachowski', job: CREDIT_JOBS.writer }),
+        credit({ personId: 1, name: 'Lana Wachowski', job: CREDIT_JOBS.director }),
+        credit({ personId: 2, name: 'Lilly Wachowski', job: CREDIT_JOBS.director }),
+      ],
+    })
+    expect(headerCredits(details)).toEqual([
+      {
+        job: CREDIT_JOBS.director,
+        people: [
+          { personId: 1, name: 'Lana Wachowski' },
+          { personId: 2, name: 'Lilly Wachowski' },
+        ],
+      },
+      { job: CREDIT_JOBS.writer, people: [{ personId: 1, name: 'Lana Wachowski' }] },
+    ])
+  })
+
+  it('leaves out a job no one is named for', () => {
+    expect(headerCredits(itemDetails({ credits: [] }))).toEqual([])
   })
 })
 

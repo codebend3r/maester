@@ -41,8 +41,16 @@ export const LIBRARY_COPY = {
   allMatched: (name: string) => `Every file in ${name} is matched.`,
   duplicatesEmpty: (name: string) => `No movie in ${name} has more than one file.`,
   dolbyVisionEmpty: (name: string) => `Nothing in ${name} is in Dolby Vision.`,
-  dolbyVisionNote:
-    'DV5 shows true colours only on a device with Dolby Vision, such as an Apple TV 4K or a Dolby Vision TV; a browser plays it purple and green. DV7, a 4K Blu-ray’s, plays as its HDR10 picture, without its Dolby Vision layer.',
+  // What Dolby Vision is, then what this screen makes of it: a browser's limits and the way round them, or the desktop app's word that it has none.
+  dolbyVisionNote: {
+    what: 'Dolby Vision is a premium HDR format that tunes brightness and colour scene by scene.',
+    browser: [
+      'A browser cannot show all of it. DV5 titles play purple and green here; they need a Dolby Vision device, such as an Apple TV 4K or a Dolby Vision TV.',
+      'DV7 titles, from 4K Blu-rays, play in HDR10 without their Dolby Vision layer.',
+      'For a better experience, try the Raven desktop app, which plays every format of Dolby Vision.',
+    ],
+    desktop: ['The desktop app plays every format of it, DV5 and DV7 alike.'],
+  },
   dolbyVisionEpisodes: ({ count, total }: DolbyVisionEpisodesProps) =>
     `${count} of ${plural({ n: total, one: 'episode', many: 'episodes' })} in Dolby Vision`,
   finishedEmpty: ({ name, percent }: FinishedEmptyProps) =>

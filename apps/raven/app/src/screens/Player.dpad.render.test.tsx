@@ -258,11 +258,18 @@ describe('Player on Android TV', () => {
     expect(scrubber()).toBeTruthy()
   })
 
-  it("gives the scrubber the remote's focus as the controls first appear, once", async () => {
+  it("gives Pause, centred under the line, the remote's focus as the controls first appear, once", async () => {
     await playing({ id: BUSBOYS_UNSUBTITLED.id })
-    expect(scrubber().props.hasTVPreferredFocus).toBe(true)
-    await fireEvent(scrubber(), NATIVE_EVENTS.focus)
-    expect(scrubber().props.hasTVPreferredFocus).toBe(false)
+    const pause = () => screen.getByRole('button', { name: PLAYER_COPY.pause })
+    expect(pause().props.hasTVPreferredFocus).toBe(true)
+    expect(scrubber().props.hasTVPreferredFocus).toBeUndefined()
+    await fireEvent(pause(), NATIVE_EVENTS.focus)
+    expect(pause().props.hasTVPreferredFocus).toBe(false)
+  })
+
+  it('names a picker on its plate', async () => {
+    await playing({ id: BUSBOYS_UNSUBTITLED.id })
+    expect(screen.getByText(PLAYER_COPY.quality)).toBeTruthy()
   })
 
   it('seeks ten seconds either way as the d-pad presses left and right on the scrubber, and further when pressed quickly', async () => {
@@ -477,7 +484,7 @@ describe('Player on Android TV', () => {
     expect(scrubber().props.accessibilityValue.now).toBe(BUSBOYS_UNSUBTITLED.position)
   })
 
-  it('gives the scrubber the focus back when a press catches the controls fading out', async () => {
+  it('gives Pause the focus back when a press catches the controls fading out', async () => {
     useReduceMotion.setState({ isReduced: false })
     usePlayerPrefs.setState({ controlsLingerSeconds: BRIEF_LINGER_SECONDS })
     const props = await playing({ id: BUSBOYS_UNSUBTITLED.id })
@@ -487,7 +494,7 @@ describe('Player on Android TV', () => {
     )
     const asked = askedFor().length
     await pressRemote({ key: REMOTE_KEYS.down })
-    expect(askedFor().slice(asked)).toContain(PLAYER_COPY.seek)
+    expect(askedFor().slice(asked)).toContain(PLAYER_COPY.pause)
   })
 
   it('saves the spot and goes back when Back is pressed', async () => {

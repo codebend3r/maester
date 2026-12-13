@@ -99,7 +99,8 @@ export const SIZE = {
   qr: tvSize(280),
   // How far apart a sign-in code's letters stand, so each reads alone across the room.
   codeTracking: tvSize(6),
-  sheetWidth: tvSize(760),
+  // Half the screen's width, so a sheet never stands as a narrow column on the TV.
+  sheetWidth: tvSize(960),
   scrubber: tvSize(10),
   scrubberThumb: tvSize(28),
   equalizer: tvSize(28),

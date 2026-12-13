@@ -1,12 +1,11 @@
 import type { PlaylistSummary } from '@raven/core'
 import { BUTTON_TONES, Button, useToasts } from '@raven/ui'
-import { useId } from 'react'
 import { useModal } from '@/lib/useModal'
 import { usePlaylistMutations } from '@/lib/usePlaylistMutations'
 import { DELETE_PLAYLIST_COPY } from '@/pages/PlaylistPage/copy'
 import styles from '@/pages/PlaylistPage/DeletePlaylistDialog.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
-import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
+import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
 
 type DeletePlaylistDialogProps = {
   playlist: PlaylistSummary
@@ -24,25 +23,20 @@ export const DeletePlaylistDialog = ({
   onClose,
   onDeleted,
 }: DeletePlaylistDialogProps) => {
-  const { dialog, keepKeys, close } = useModal()
+  const modal = useModal()
   const { remove } = usePlaylistMutations()
   const show = useToasts((state) => state.show)
-  const titleId = useId()
   return (
-    <DialogFrame
-      dialog={dialog}
-      onKeyDown={keepKeys}
-      width={DIALOG_WIDTHS.prose}
-      labelledBy={titleId}
+    <ModalFrame
+      modal={modal}
+      width={MODAL_WIDTHS.compact}
+      title={DELETE_PLAYLIST_COPY.title(playlist.name)}
       onClose={onClose}
     >
       <div className={styles.body}>
-        <h2 id={titleId} className={styles.title}>
-          {DELETE_PLAYLIST_COPY.title(playlist.name)}
-        </h2>
         <p className={styles.hint}>{DELETE_PLAYLIST_COPY.hint}</p>
         <div className={styles.actions}>
-          <Button onClick={close}>{COMMON_COPY.cancel}</Button>
+          <Button onClick={modal.close}>{COMMON_COPY.cancel}</Button>
           <Button
             tone={BUTTON_TONES.danger}
             icon="trash"
@@ -61,6 +55,6 @@ export const DeletePlaylistDialog = ({
           </Button>
         </div>
       </div>
-    </DialogFrame>
+    </ModalFrame>
   )
 }

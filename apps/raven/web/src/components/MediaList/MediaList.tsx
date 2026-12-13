@@ -17,6 +17,7 @@ import { CardLink } from '@/components/CardLink/CardLink'
 import { FavouriteMark } from '@/components/FavouriteMark/FavouriteMark'
 import { useCardMenu } from '@/components/MediaMenu/useCardMenu'
 import { PosterImage } from '@/components/PosterImage/PosterImage'
+import { SCORE_RING_SIZES, ScoreRing } from '@/components/ScoreRing/ScoreRing'
 import { PictureChips } from '@raven/ui'
 import { PartlyWatched, ResumeBar } from '@/components/ResumeBar/ResumeBar'
 import { SelectCheckbox } from '@/components/SelectCheckbox/SelectCheckbox'
@@ -54,7 +55,10 @@ type RowPictureProps = { media: MediaItem }
 type PosterPictureProps = RowPictureProps
 
 const PosterPicture = ({ media }: PosterPictureProps) => (
-  <PosterImage media={media} sizes={POSTER_SIZES.list} />
+  <>
+    <PosterImage media={media} sizes={POSTER_SIZES.list} />
+    <ScoreRing ratings={media.item?.ratings ?? []} size={SCORE_RING_SIZES.small} />
+  </>
 )
 
 type FramePictureProps = RowPictureProps
