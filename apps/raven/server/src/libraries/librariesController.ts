@@ -164,7 +164,7 @@ export class LibrariesController {
   }
 
   /**
-   * How a library is sorted, viewed and grouped, and its pin, which anyone
+   * How a library is sorted, viewed and grouped, whose scores its rating sorts use, and its pin, which anyone
    * watching may change. None of them is read by a scan, a match or the
    * watcher, so nothing runs again.
    */
@@ -178,7 +178,7 @@ export class LibrariesController {
     const settings = parseBody({
       guard: isLibraryViewChange,
       body,
-      message: 'Send only sort, view or groupBy, each a value it takes.',
+      message: 'Send only sort, view, groupBy or ratingsSource, each a value it takes.',
     })
     return this.saveSettings({ library, settings, request })
   }

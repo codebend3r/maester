@@ -15,17 +15,11 @@ tags:
       text: Play
       focused: true
     timeout: 30000
-# Played, then paused, the controls come back with the remote on the line, some seconds in.
+# Played, then paused, the controls come back with the remote on Play, some seconds in.
 - runFlow: steps/playAndPause.dpad.yaml
-# Down from the line lands on the first button under it, back to the start, and Right is skip
-# back, which takes ten seconds off the spot the line reads out, or stops at the start.
-- pressKey: Remote Dpad Down
-- extendedWaitUntil:
-    visible:
-      text: Back to the start
-      focused: true
-    timeout: 10000
-- pressKey: Remote Dpad Right
+# Play stands in the middle of its row, and Left of it is skip back, which takes ten seconds off
+# the spot the line reads out, or stops at the start.
+- pressKey: Remote Dpad Left
 - extendedWaitUntil:
     visible:
       text: Back 10 seconds
@@ -49,8 +43,9 @@ tags:
 - extendedWaitUntil:
     visible: Position, 0:00 of .*
     timeout: 10000
-# Right along the buttons, past skip back, Play and skip forward, are the pickers: Audio, then
-# Subtitles, each said with its choice. The film has an English subtitle track, off at first.
+# Right along the row are skip back, Play and skip forward, and Down from it the pickers in a row
+# of their own: Audio, then Subtitles, each said with its choice. The film has an English
+# subtitle track, off at first.
 - pressKey: Remote Dpad Right
 - extendedWaitUntil:
     visible:
@@ -69,7 +64,7 @@ tags:
       text: Forward 10 seconds
       focused: true
     timeout: 10000
-- pressKey: Remote Dpad Right
+- pressKey: Remote Dpad Down
 - extendedWaitUntil:
     visible:
       text: 'Audio: English.*'

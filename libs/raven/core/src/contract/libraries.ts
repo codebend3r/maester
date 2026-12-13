@@ -232,6 +232,8 @@ export const isLibraryViewChange = exactPartial({
   sort: isLibrarySettings.shape.sort,
   view: isLibrarySettings.shape.view,
   groupBy: isLibrarySettings.shape.groupBy,
+  // Whose score the rating sorts use, picked beside the sort.
+  ratingsSource: isLibrarySettings.shape.ratingsSource,
 })
 
 export type LibraryViewChange = Infer<typeof isLibraryViewChange>

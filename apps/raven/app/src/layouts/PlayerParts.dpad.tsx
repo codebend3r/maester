@@ -1,4 +1,4 @@
-import { type ComponentRef, type RefObject, useState } from 'react'
+import type { ComponentRef, RefObject } from 'react'
 import { Animated, Pressable, TVFocusGuideView, View } from 'react-native'
 
 import { Icon } from '@raven/native'
@@ -45,13 +45,11 @@ type ScrubberProps = {
 
 /**
  * Where the video is, as a line the remote stands on: while it has the focus, left and right
- * skip ten seconds (the chrome hears them) and a press plays or pauses. It asks for the focus as
- * it appears and lets go once it has had it; on the player's first appearance the screen is
- * still sliding in, when only the preferred focus, set with the view, takes. TalkBack reads it as
+ * skip ten seconds (the chrome hears them) and a press plays or pauses. Up from Play reaches it;
+ * the opening focus is Play's. TalkBack reads it as
  * the time of the length and skips by its own gesture.
  */
 export const Scrubber = ({ view, transport, chapters, onScrubbing }: ScrubberProps) => {
-  const [isOpening, setOpening] = useState(true)
   const { position, onSeek, onTogglePlay } = transport
   const styles = useDpadChromeStyles()
   const duration = transport.duration ?? 0
@@ -67,12 +65,8 @@ export const Scrubber = ({ view, transport, chapters, onScrubbing }: ScrubberPro
       <Pressable
         ref={view}
         {...scrubberAccessibilityOf({ position, shown: position, duration, onSeek })}
-        hasTVPreferredFocus={isOpening}
         onBlur={() => onScrubbing(false)}
-        onFocus={() => {
-          setOpening(false)
-          onScrubbing(true)
-        }}
+        onFocus={() => onScrubbing(true)}
         onPress={onTogglePlay}
         style={styles.scrubber}
       >
@@ -106,7 +100,7 @@ type TrackButtonProps = {
   onPicking: (isPicking: boolean) => void
 }
 
-// A track picker as an icon on the player's glass, said with its choice, opening its list over the video.
+// A track picker as an icon and its name on the player's glass, said with its choice, opening its list over the video.
 export const TrackButton = ({ icon, label, picker, onPicking }: TrackButtonProps) => {
   const {
     open,
@@ -120,7 +114,7 @@ export const TrackButton = ({ icon, label, picker, onPicking }: TrackButtonProps
   })
   return (
     <>
-      <PlateButton icon={icon} isOverPicture label={said} onPress={open} />
+      <PlateButton icon={icon} isOverPicture label={said} onPress={open} text={label} />
       <PickerList {...list} />
     </>
   )

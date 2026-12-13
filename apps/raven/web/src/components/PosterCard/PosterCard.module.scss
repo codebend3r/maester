@@ -46,6 +46,8 @@
 
 // The picture, the resume line over its foot and the marks over its corner share one cell.
 .frame {
+  // The score ring sits over the picture.
+  position: relative;
   display: grid;
   grid-template-areas: 'frame';
   /*

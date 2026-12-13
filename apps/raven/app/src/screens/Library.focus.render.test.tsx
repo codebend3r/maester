@@ -190,12 +190,12 @@ describe('Library on a TV', () => {
     expect(screen.queryByRole('progressbar', { name: 'Gathering the videos' })).toBeNull()
   })
 
-  it('focuses the newest release when this device has no sort preference', async () => {
+  it('focuses the best rated when this device has no sort preference', async () => {
     useLibraryViews.setState({ choices: {} })
     await renderLibrary({ id: FILMS.id })
     await screen.findByRole('button', { name: 'Night Train' })
     expect(preferred(FILM_TITLES)).toEqual(['Busboys'])
-    expect(screen.getByRole('button', { name: 'Sort: Release date' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sort: Rating' })).toBeTruthy()
   })
 
   it('puts focus on the first card as it opens, and on no other', async () => {
@@ -289,7 +289,7 @@ describe('Library on a TV', () => {
       },
     })
     await renderLibrary({ id: FILMS.id })
-    const bucket = await screen.findByRole('button', { name: 'Matched, 3 videos' })
+    const bucket = await screen.findByRole('button', { name: '1080p, 3 videos' })
     const row = within(screen.getByLabelText('Jump to a letter'))
 
     await fireEvent.press(row.getByRole('button', { name: 'B' }))

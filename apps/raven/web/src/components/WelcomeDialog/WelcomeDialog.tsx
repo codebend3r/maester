@@ -11,6 +11,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { WELCOME_COPY } from '@/components/WelcomeDialog/copy'
 import styles from '@/components/WelcomeDialog/WelcomeDialog.module.scss'
 import { languageOptionsWith } from '@/lib/languages'
+import { ModalFrame } from '@/components/Modal/Modal'
 import { useModal } from '@/lib/useModal'
 import { useWelcome } from '@/stores/welcome'
 
@@ -123,10 +124,9 @@ type WelcomeDialogProps = { onClose: () => void }
  * prefs, where Settings and the player's menu change them later; Not now keeps what was there.
  */
 const WelcomeDialog = ({ onClose }: WelcomeDialogProps) => {
-  const headingId = useId()
   const introId = useId()
   const subtitlesName = useId()
-  const { dialog, close, keepKeys } = useModal()
+  const modal = useModal()
   // Read once as the dialog opens: it edits a copy, and writes it back only on Save.
   const [audioLanguage, setAudioLanguage] = useState(() => usePlayerPrefs.getState().audioLanguage)
   const [subtitles, setSubtitles] = useState(() => usePlayerPrefs.getState().subtitles)
@@ -136,22 +136,12 @@ const WelcomeDialog = ({ onClose }: WelcomeDialogProps) => {
     prefs.setAudioLanguage(audioLanguage)
     prefs.setSubtitles(subtitles)
     prefs.setCaptionStyle(look)
-    close()
+    modal.close()
   }
   return (
-    <dialog
-      ref={dialog}
-      className={styles.welcome}
-      aria-labelledby={headingId}
-      aria-describedby={introId}
-      onClose={onClose}
-      onKeyDown={keepKeys}
-    >
+    <ModalFrame modal={modal} title={WELCOME_COPY.title} describedBy={introId} onClose={onClose}>
       <header className={styles.header}>
         <p className={styles.eyebrow}>{WELCOME_COPY.eyebrow}</p>
-        <h2 id={headingId} className={styles.title}>
-          {WELCOME_COPY.title}
-        </h2>
         <p id={introId} className={styles.intro}>
           {WELCOME_COPY.intro}
         </p>
@@ -227,7 +217,7 @@ const WelcomeDialog = ({ onClose }: WelcomeDialogProps) => {
         )}
         <footer className={styles.footer}>
           <p className={styles.note}>{WELCOME_COPY.note}</p>
-          <Button type="button" tone={BUTTON_TONES.ghost} onClick={close}>
+          <Button type="button" tone={BUTTON_TONES.ghost} onClick={modal.close}>
             {WELCOME_COPY.later}
           </Button>
           <Button type="submit" tone={BUTTON_TONES.primary}>
@@ -235,7 +225,7 @@ const WelcomeDialog = ({ onClose }: WelcomeDialogProps) => {
           </Button>
         </footer>
       </form>
-    </dialog>
+    </ModalFrame>
   )
 }
 

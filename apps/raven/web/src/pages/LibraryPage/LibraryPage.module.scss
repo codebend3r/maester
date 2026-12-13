@@ -510,6 +510,37 @@
   color: var(--color-lichen);
 }
 
+// The Dolby Vision tab's note: an info mark, then what the format is and how it plays here.
+.dolbyVisionNote {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'mark words';
+  gap: var(--space-2);
+  max-width: var(--measure);
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-canopy);
+  color: var(--color-birch);
+}
+
+.dolbyVisionMark {
+  grid-area: mark;
+  display: grid;
+  color: var(--color-leaf-bright);
+}
+
+.dolbyVisionWords {
+  grid-area: words;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.dolbyVisionWhat {
+  color: var(--color-bark);
+  font-weight: 600;
+}
+
 // Favourite shows and seasons, in the poster grid's columns so the videos below line up.
 .titles {
   display: grid;

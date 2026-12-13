@@ -309,9 +309,9 @@
   --size-equalizer-radius-large: 3px;
   // The spinner a waiting button shows in its label's place.
   --size-spinner: 1.25rem;
-  // How wide the centred dialog a sheet becomes at 48rem and wider grows.
-  --size-sheet-dialog: 26.25rem;
-  --size-sheet-dialog-wide: 60rem;
+  // How wide the centred dialog a sheet becomes at 48rem and wider grows: a share of the window, never a narrow column on a wide one.
+  --size-sheet-dialog: max(32rem, 40vw);
+  --size-sheet-dialog-wide: max(60rem, 70vw);
   --size-background-option: 9rem;
 
   // Settings' theme picker: a theme's tile, its small picture of the theme, and the picture's parts (`THEME_SIZES`).

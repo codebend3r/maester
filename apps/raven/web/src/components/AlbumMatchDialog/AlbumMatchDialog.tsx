@@ -11,7 +11,7 @@ import { useModal } from '@/lib/useModal'
 import { ALBUM_MATCH_DIALOG_COPY } from '@/components/AlbumMatchDialog/copy'
 import styles from '@/components/AlbumMatchDialog/AlbumMatchDialog.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
-import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
+import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
 
 type CandidateProps = {
   candidate: AlbumMatchCandidate
@@ -64,8 +64,7 @@ type AlbumMatchDialogProps = {
  * points the album at a release, and "Not on MusicBrainz" at none.
  */
 export const AlbumMatchDialog = ({ album, onClose, onMatched }: AlbumMatchDialogProps) => {
-  const { dialog, keepKeys, close } = useModal()
-  const titleId = useId()
+  const modal = useModal()
   const search = useSearch({ initial: '' })
   const candidates = useQuery(albumMatchSearchQuery({ albumId: album.id, query: search.query }))
   const choose = useMutation({
@@ -77,24 +76,18 @@ export const AlbumMatchDialog = ({ album, onClose, onMatched }: AlbumMatchDialog
     return candidate === (found[0] ?? null) && hasBestMatch({ candidates: found })
   }
   return (
-    <DialogFrame
-      dialog={dialog}
-      onKeyDown={keepKeys}
-      width={DIALOG_WIDTHS.form}
-      labelledBy={titleId}
+    <ModalFrame
+      modal={modal}
+      width={MODAL_WIDTHS.regular}
+      title={COMMON_COPY.fixMatch}
       onClose={onClose}
     >
       <div className={styles.body}>
-        <header className={styles.header}>
-          <h2 id={titleId} className={styles.title}>
-            {COMMON_COPY.fixMatch}
-          </h2>
-          <p className={styles.album}>
-            {album.title}
-            {COMMON_COPY.separator}
-            {artistNames(album)}
-          </p>
-        </header>
+        <p className={styles.album}>
+          {album.title}
+          {COMMON_COPY.separator}
+          {artistNames(album)}
+        </p>
         <SearchField
           search={search}
           aria-label={ALBUM_MATCH_DIALOG_COPY.searchLabel}
@@ -131,11 +124,11 @@ export const AlbumMatchDialog = ({ album, onClose, onMatched }: AlbumMatchDialog
           <Button disabled={choose.isPending} onClick={() => choose.mutate(null)}>
             {ALBUM_MATCH_DIALOG_COPY.notOnMusicBrainz}
           </Button>
-          <Button tone={BUTTON_TONES.quiet} onClick={close}>
+          <Button tone={BUTTON_TONES.quiet} onClick={modal.close}>
             {COMMON_COPY.cancel}
           </Button>
         </footer>
       </div>
-    </DialogFrame>
+    </ModalFrame>
   )
 }

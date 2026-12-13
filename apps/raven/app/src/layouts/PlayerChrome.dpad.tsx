@@ -43,7 +43,7 @@ import {
   type VideoSurface,
 } from '@/layouts/playerKit'
 import { REMOTE_HOLDERS, isSeekingWith, remoteAnswerOf, remoteHolderOf } from '@/layouts/remoteKeys'
-import { PlateButton } from '@/layouts/tvControls'
+import { type PlateView, PlateButton } from '@/layouts/tvControls'
 import { requestTVFocus } from '@/layouts/tvFocus'
 import { useControlsLinger } from '@/layouts/useControlsLinger'
 import { TV_CAPTION_BASE, TV_CAPTION_WIDTH } from '@/player/captionLook'
@@ -93,7 +93,7 @@ type ControlsProps = Pick<
   | 'chapters'
   | 'onBack'
 > & {
-  // Whether the remote is the controls': each time it comes to them the line asks for the focus.
+  // Whether the remote is the controls': each time it comes to them Play or Pause asks for the focus.
   hasRemote: boolean
   // Skip intro, after its card has prompted, while the video is still inside the intro; null otherwise.
   intro: IntroOffer | null
@@ -124,12 +124,13 @@ const liftedSubtitleStyleOf = ({
 
 /**
  * The controls over the video, dark in every theme as the web's: Back at the top left, then the
- * title; the time and the line along the bottom, over back to the start, skip back, play and
- * pause, skip forward and the next episode or film at the left, and the audio, subtitle and
- * quality pickers at the right, on the player's glass, with the lists they open. The line takes
- * the remote's focus as they appear, so a press of left or right goes on skipping; the buttons
- * are a band, so Down from the line lands on the first of them rather than on the one under the
- * thumb, and Back is a band of its own, so Up from anywhere below reaches it.
+ * title; along the bottom the time and the line, under it the transport centred in a row of its
+ * own (back to the start, skip back, Play or Pause half again as large in the middle, skip
+ * forward, the next episode or film), and under that the audio, subtitle and quality pickers,
+ * centred and named, with the lists they open. Play or Pause takes the remote's focus as they
+ * appear, and until it has had it; Up from it reaches the line, where left and right skip, and
+ * Down the pickers. Each row is a band, and Back is a band of its own, so Up from anywhere below
+ * reaches it.
  */
 const Controls = ({
   heading,
@@ -150,16 +151,19 @@ const Controls = ({
   hasRemote,
 }: ControlsProps) => {
   const scrubber: Focusable = useRef(null)
+  const play: PlateView = useRef(null)
+  // On the player's first appearance the screen is still sliding in, when only the preferred focus takes.
+  const [isOpening, setOpening] = useState(true)
   const styles = useDpadChromeStyles()
   // The chapters open as the remote reaches their strip below the buttons, and fold as it goes back up.
   const [isChaptersOpen, setChaptersOpen] = useState(false)
   /**
    * Brought back while they fade out, the controls are still drawn, and the hidden state's
-   * catcher, which had the focus, goes: the line asks again. While the up next card is offered
-   * its Play now has the remote, and the line takes it back as the card goes.
+   * catcher, which had the focus, goes: Play asks again. While the up next card is offered
+   * its Play now has the remote, and Play takes it back as the card goes.
    */
   useEffect(() => {
-    if (hasRemote) requestTVFocus(scrubber.current)
+    if (hasRemote) requestTVFocus(play.current)
   }, [hasRemote])
   return (
     <View style={styles.frame}>
@@ -197,80 +201,84 @@ const Controls = ({
         )}
         <FocusBand>
           <View onFocus={() => setChaptersOpen(false)} style={styles.buttons}>
-            <View style={styles.buttonGroup}>
-              {transport !== null && (
-                <>
-                  <PlateButton
-                    icon={APP_ICONS.skipPrevious}
-                    isOverPicture
-                    label={previous?.label ?? PLAYER_COPY.restart}
-                    onPress={previous?.onPlay ?? (() => transport.onSeek(0))}
-                  />
-                  <PlateButton
-                    icon={SKIP_ICONS[SKIP_DIRECTIONS.back]}
-                    isOverPicture
-                    label={PLAYER_COPY.back(SKIP_SECONDS)}
-                    onPress={() => onSkip(-1)}
-                    text={String(SKIP_SECONDS)}
-                  />
-                  <PlateButton
-                    icon={transport.isPaused ? APP_ICONS.play : APP_ICONS.pause}
-                    isOverPicture
-                    label={transport.isPaused ? PLAYER_COPY.play : PLAYER_COPY.pause}
-                    onPress={transport.onTogglePlay}
-                  />
-                  <PlateButton
-                    icon={SKIP_ICONS[SKIP_DIRECTIONS.forward]}
-                    isOverPicture
-                    label={PLAYER_COPY.forward(SKIP_SECONDS)}
-                    onPress={() => onSkip(1)}
-                    text={String(SKIP_SECONDS)}
-                  />
-                </>
-              )}
-              {next !== null && (
+            {transport !== null && (
+              <>
                 <PlateButton
-                  icon={APP_ICONS.skipNext}
+                  icon={APP_ICONS.skipPrevious}
                   isOverPicture
-                  label={next.label}
-                  onPress={next.onPlay}
+                  label={previous?.label ?? PLAYER_COPY.restart}
+                  onPress={previous?.onPlay ?? (() => transport.onSeek(0))}
                 />
-              )}
-              {intro !== null && (
                 <PlateButton
+                  icon={SKIP_ICONS[SKIP_DIRECTIONS.back]}
                   isOverPicture
-                  label={intro.label}
-                  onPress={intro.onPress}
-                  text={intro.label}
+                  label={PLAYER_COPY.back(SKIP_SECONDS)}
+                  onPress={() => onSkip(-1)}
+                  text={String(SKIP_SECONDS)}
                 />
-              )}
-            </View>
-            <View style={styles.buttonGroup}>
-              {audio !== null && (
-                <TrackButton
-                  icon={APP_ICONS.volume}
-                  label={PLAYER_COPY.audio}
-                  onPicking={onPicking}
-                  picker={audio}
+                <PlateButton
+                  icon={transport.isPaused ? APP_ICONS.play : APP_ICONS.pause}
+                  isLarge
+                  isOverPicture
+                  isPreferred={isOpening}
+                  label={transport.isPaused ? PLAYER_COPY.play : PLAYER_COPY.pause}
+                  onFocused={() => setOpening(false)}
+                  onPress={transport.onTogglePlay}
+                  view={play}
                 />
-              )}
-              {subtitles !== null && (
-                <TrackButton
-                  icon={APP_ICONS.captions}
-                  label={PLAYER_COPY.subtitles}
-                  onPicking={onPicking}
-                  picker={subtitles}
+                <PlateButton
+                  icon={SKIP_ICONS[SKIP_DIRECTIONS.forward]}
+                  isOverPicture
+                  label={PLAYER_COPY.forward(SKIP_SECONDS)}
+                  onPress={() => onSkip(1)}
+                  text={String(SKIP_SECONDS)}
                 />
-              )}
-              {quality !== null && (
-                <TrackButton
-                  icon={APP_ICONS.settings}
-                  label={PLAYER_COPY.quality}
-                  onPicking={onPicking}
-                  picker={quality}
-                />
-              )}
-            </View>
+              </>
+            )}
+            {next !== null && (
+              <PlateButton
+                icon={APP_ICONS.skipNext}
+                isOverPicture
+                label={next.label}
+                onPress={next.onPlay}
+              />
+            )}
+            {intro !== null && (
+              <PlateButton
+                isOverPicture
+                label={intro.label}
+                onPress={intro.onPress}
+                text={intro.label}
+              />
+            )}
+          </View>
+        </FocusBand>
+        <FocusBand>
+          <View onFocus={() => setChaptersOpen(false)} style={styles.buttons}>
+            {audio !== null && (
+              <TrackButton
+                icon={APP_ICONS.volume}
+                label={PLAYER_COPY.audio}
+                onPicking={onPicking}
+                picker={audio}
+              />
+            )}
+            {subtitles !== null && (
+              <TrackButton
+                icon={APP_ICONS.captions}
+                label={PLAYER_COPY.subtitles}
+                onPicking={onPicking}
+                picker={subtitles}
+              />
+            )}
+            {quality !== null && (
+              <TrackButton
+                icon={APP_ICONS.settings}
+                label={PLAYER_COPY.quality}
+                onPicking={onPicking}
+                picker={quality}
+              />
+            )}
           </View>
         </FocusBand>
         {transport !== null && (

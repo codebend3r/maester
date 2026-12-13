@@ -15,6 +15,7 @@ import { Bone } from '@/components/Skeleton/Skeleton'
 import { POSTER_SIZES } from '@/lib/posters'
 import { pageItemOf } from '@/lib/prefetchItem'
 import { useSelectable } from '@/lib/useSelectable'
+import { ScoreRing } from '@/components/ScoreRing/ScoreRing'
 import styles from '@/components/CoverGrid/CoverGrid.module.scss'
 import { CARD_PICTURES, type CardPicture } from '@/lib/cardPictures'
 import { classNames } from '@raven/ui'
@@ -110,6 +111,7 @@ export const MediaCovers = ({ items, picture }: MediaCoversProps) => {
             link={{ ...cardLink({ media, hasPages: true }), prefetchItem: pageItemOf(media) }}
           >
             <PosterImage media={media} sizes={POSTER_SIZES.cover} />
+            <ScoreRing ratings={media.item?.ratings ?? []} />
           </Cover>
         ),
       )}
@@ -135,6 +137,7 @@ export const ShowCovers = ({ shows }: ShowCoversProps) => {
             link={{ to: showPath(entry.show.id), prefetchItem: entry.show.id }}
           >
             <ItemPoster item={entry.show} sizes={POSTER_SIZES.cover} />
+            <ScoreRing ratings={entry.show.ratings} />
           </Cover>
         ),
       )}

@@ -20,7 +20,7 @@ import { useDownloadsHost } from '@/stores/downloadsHost'
 import { declineAsk } from '@/stores/downloadAsk'
 import styles from '@/desktop/DesktopDialog.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
-import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
+import { MODAL_WIDTHS, Modal, ModalFrame } from '@/components/Modal/Modal'
 
 type ReadyStatus = Extract<DownloadAsk['status'], { kind: typeof DOWNLOAD_ASK_KINDS.ready }>
 
@@ -98,9 +98,9 @@ const ReadyDialog = ({ ask, status, onClose }: ReadyDialogProps) => {
   const host = useDownloadsHost()
   const computer = useComputerName()
   const showNotice = useToasts((toasts) => toasts.show)
-  const { dialog, keepKeys, close } = useModal()
+  const modal = useModal()
   const isConfirmed = useRef(false)
-  const ids = { title: useId(), question: useId() }
+  const questionId = useId()
   const [shouldAutoDelete, setShouldAutoDelete] = useState(ask.shouldAutoDelete)
   const isEmpty = status.files === 0
   const canDownload = status.canFit && !isEmpty
@@ -115,7 +115,7 @@ const ReadyDialog = ({ ask, status, onClose }: ReadyDialogProps) => {
     event.preventDefault()
     if (!canDownload || isConfirmed.current) return
     isConfirmed.current = true
-    close()
+    modal.close()
     const reply = await askMain({
       client: host,
       request: { type: DESKTOP_REQUESTS.confirmDownload, askId: ask.askId, shouldAutoDelete },
@@ -126,21 +126,17 @@ const ReadyDialog = ({ ask, status, onClose }: ReadyDialogProps) => {
   const Question = QUESTIONS[isEmpty ? CONTENTS.empty : CONTENTS.files]
 
   return (
-    <DialogFrame
-      dialog={dialog}
-      onKeyDown={keepKeys}
-      width={DIALOG_WIDTHS.question}
-      labelledBy={ids.title}
-      describedBy={ids.question}
+    <ModalFrame
+      modal={modal}
+      width={MODAL_WIDTHS.compact}
+      title={DOWNLOAD_DIALOG_COPY.title[host.kind]}
+      describedBy={questionId}
       onClose={closed}
     >
       <form className={styles.form} onSubmit={(event) => handled(confirm(event))}>
-        <h2 id={ids.title} className={styles.title}>
-          {DOWNLOAD_DIALOG_COPY.title[host.kind]}
-        </h2>
         <Question
           status={status}
-          questionId={ids.question}
+          questionId={questionId}
           computer={computer}
           hostKind={host.kind}
         />
@@ -155,7 +151,7 @@ const ReadyDialog = ({ ask, status, onClose }: ReadyDialogProps) => {
           </label>
         )}
         <div className={styles.actions}>
-          <Button onClick={close}>{COMMON_COPY.cancel}</Button>
+          <Button onClick={modal.close}>{COMMON_COPY.cancel}</Button>
           {canDownload && (
             <Button type="submit" tone={BUTTON_TONES.primary} icon="download">
               {COMMON_COPY.download}
@@ -163,7 +159,7 @@ const ReadyDialog = ({ ask, status, onClose }: ReadyDialogProps) => {
           )}
         </div>
       </form>
-    </DialogFrame>
+    </ModalFrame>
   )
 }
 
@@ -172,8 +168,6 @@ type LockedDialogProps = { ask: DownloadAsk; onClose: () => void }
 // The title sits in a locked library, which no client opens: it says so and is declined.
 const LockedDialog = ({ ask, onClose }: LockedDialogProps) => {
   const host = useDownloadsHost()
-  const { dialog, keepKeys, close } = useModal()
-  const titleId = useId()
 
   const closed = () => {
     declineAsk(ask)
@@ -181,25 +175,13 @@ const LockedDialog = ({ ask, onClose }: LockedDialogProps) => {
   }
 
   return (
-    <DialogFrame
-      dialog={dialog}
-      onKeyDown={keepKeys}
-      width={DIALOG_WIDTHS.question}
-      labelledBy={titleId}
+    <Modal
+      width={MODAL_WIDTHS.compact}
+      title={DOWNLOAD_DIALOG_COPY.title[host.kind]}
       onClose={closed}
     >
-      <div className={styles.form}>
-        <h2 id={titleId} className={styles.title}>
-          {DOWNLOAD_DIALOG_COPY.title[host.kind]}
-        </h2>
-        <p>{DOWNLOAD_DIALOG_COPY.locked}</p>
-        <div className={styles.actions}>
-          <Button tone={BUTTON_TONES.primary} onClick={close}>
-            {COMMON_COPY.close}
-          </Button>
-        </div>
-      </div>
-    </DialogFrame>
+      <p>{DOWNLOAD_DIALOG_COPY.locked}</p>
+    </Modal>
   )
 }
 
@@ -210,8 +192,7 @@ const AccountDialog = ({ ask, onClose }: AccountDialogProps) => {
   const host = useDownloadsHost()
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
-  const { dialog, keepKeys, close } = useModal()
-  const titleId = useId()
+  const modal = useModal()
 
   const closed = () => {
     declineAsk(ask)
@@ -219,31 +200,27 @@ const AccountDialog = ({ ask, onClose }: AccountDialogProps) => {
   }
 
   const signIn = () => {
-    close()
+    modal.close()
     handled(Promise.resolve(navigate(signInPath({ returnTo: `${pathname}${search}` }))))
   }
 
   return (
-    <DialogFrame
-      dialog={dialog}
-      onKeyDown={keepKeys}
-      width={DIALOG_WIDTHS.question}
-      labelledBy={titleId}
+    <ModalFrame
+      modal={modal}
+      width={MODAL_WIDTHS.compact}
+      title={DOWNLOAD_DIALOG_COPY.title[host.kind]}
       onClose={closed}
     >
       <div className={styles.form}>
-        <h2 id={titleId} className={styles.title}>
-          {DOWNLOAD_DIALOG_COPY.title[host.kind]}
-        </h2>
         <p>{DOWNLOAD_DIALOG_COPY.signInFirst}</p>
         <div className={styles.actions}>
-          <Button onClick={close}>{COMMON_COPY.cancel}</Button>
+          <Button onClick={modal.close}>{COMMON_COPY.cancel}</Button>
           <Button tone={BUTTON_TONES.primary} onClick={signIn}>
             {COMMON_COPY.signIn}
           </Button>
         </div>
       </div>
-    </DialogFrame>
+    </ModalFrame>
   )
 }
 

@@ -14,6 +14,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { api } from '@/lib/api'
 import {
   afterLibraryView,
+  afterRatingsSource,
   librarySettingsEdits,
   mutationKeys,
   useOptimisticMutation,
@@ -72,18 +73,35 @@ const keptOf = ({ sort, view }: LibraryViewChange): LibraryChoice => ({
   ...(view === undefined ? {} : { view }),
 })
 
+type UseViewSaveProps = {
+  libraryId: number
+  // What is read again once the save settles.
+  after: typeof afterLibraryView
+}
+
+// A change to a library's view saved behind the page, shown at once and put back if it fails.
+const useViewSave = ({ libraryId, after }: UseViewSaveProps) => {
+  const queryClient = useQueryClient()
+  return useOptimisticMutation({
+    mutationKey: mutationKeys.libraryView(libraryId),
+    mutationFn: api.setLibraryView,
+    edits: ({ id, change }) => librarySettingsEdits({ libraryId: id, change }),
+    settle: () => after({ queryClient, libraryId }),
+  })
+}
+
 type UseLibraryViewProps = { library: Library }
 
 /**
  * How a library is being looked at: its opening settings under whatever the
  * address says, and the search. A change of sort, view or grouping rides in
- * the address and saves behind; a failed save puts the library back as it was
+ * the address and saves behind, and a rating sort's source saves alone; a
+ * failed save puts the library back as it was
  * and says so. Laying a big listing out takes a while, so `shown` takes the
  * change at once, for the controls that name it, and `settings` follows once
  * the address has it, for the listing.
  */
 export const useLibraryView = ({ library }: UseLibraryViewProps) => {
-  const queryClient = useQueryClient()
   const search = useAddressSearch()
   const [seed] = useState(dealSeed)
   const kept = useLibraryViews(({ choices }) => libraryChoiceOf({ choices, libraryId: library.id }))
@@ -114,12 +132,9 @@ export const useLibraryView = ({ library }: UseLibraryViewProps) => {
     [library.settings, filled, asked],
   )
 
-  const save = useOptimisticMutation({
-    mutationKey: mutationKeys.libraryView(library.id),
-    mutationFn: api.setLibraryView,
-    edits: ({ id, change }) => librarySettingsEdits({ libraryId: id, change }),
-    settle: () => afterLibraryView({ queryClient, libraryId: library.id }),
-  })
+  const save = useViewSave({ libraryId: library.id, after: afterLibraryView })
+  // The server orders a rating sort by the source, so its listings are read again once it has it.
+  const saveSource = useViewSave({ libraryId: library.id, after: afterRatingsSource })
 
   return {
     settings,
@@ -135,8 +150,10 @@ export const useLibraryView = ({ library }: UseLibraryViewProps) => {
       remember({ libraryId: library.id, choice: keptOf(change) })
       // The view is this browser's alone; the sort and grouping are saved to the library too.
       const saved = withoutView(change)
-      if (Object.keys(saved).length > 0) save.mutate({ id: library.id, change: saved })
+      if (Object.keys(saved).length === 0) return
+      const { mutate } = saved.ratingsSource === undefined ? save : saveSource
+      mutate({ id: library.id, change: saved })
     },
-    saveError: save.failure,
+    saveError: save.failure ?? saveSource.failure,
   }
 }

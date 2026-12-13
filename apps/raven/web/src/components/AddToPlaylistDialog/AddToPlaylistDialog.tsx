@@ -10,7 +10,7 @@ import { ADD_TO_PLAYLIST_COPY } from '@/components/AddToPlaylistDialog/copy'
 import styles from '@/components/AddToPlaylistDialog/AddToPlaylistDialog.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { QueryView, keptRead, isNone } from '@raven/ui/headless'
-import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
+import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
 
 type WhatOfProps = { tracks: readonly Track[] }
 
@@ -59,8 +59,7 @@ type AddToPlaylistDialogProps = {
  * one named here. It closes once they are in, with a note saying where.
  */
 export const AddToPlaylistDialog = ({ tracks, onClose }: AddToPlaylistDialogProps) => {
-  const { dialog, keepKeys, close } = useModal()
-  const titleId = useId()
+  const modal = useModal()
   const fieldId = useId()
   const playlists = useQuery(ownPlaylistsQuery)
   const { create, append } = usePlaylistMutations()
@@ -76,7 +75,7 @@ export const AddToPlaylistDialog = ({ tracks, onClose }: AddToPlaylistDialogProp
    */
   const addTo = (playlist: PlaylistSummary) => {
     show(ADD_TO_PLAYLIST_COPY.added({ what, name: playlist.name }))
-    close()
+    modal.close()
     append.attempt({
       variables: { id: playlist.id, tracks },
       onRefused: (error) =>
@@ -91,17 +90,13 @@ export const AddToPlaylistDialog = ({ tracks, onClose }: AddToPlaylistDialogProp
   }
 
   return (
-    <DialogFrame
-      dialog={dialog}
-      onKeyDown={keepKeys}
-      width={DIALOG_WIDTHS.prose}
-      labelledBy={titleId}
+    <ModalFrame
+      modal={modal}
+      width={MODAL_WIDTHS.regular}
+      title={COMMON_COPY.addToPlaylist}
       onClose={onClose}
     >
       <div className={styles.body}>
-        <h2 id={titleId} className={styles.title}>
-          {COMMON_COPY.addToPlaylist}
-        </h2>
         <p className={styles.what}>{what}</p>
         <QueryView
           query={keptRead(playlists)}
@@ -142,9 +137,9 @@ export const AddToPlaylistDialog = ({ tracks, onClose }: AddToPlaylistDialogProp
           </p>
         )}
         <div className={styles.actions}>
-          <Button onClick={close}>{COMMON_COPY.cancel}</Button>
+          <Button onClick={modal.close}>{COMMON_COPY.cancel}</Button>
         </div>
       </div>
-    </DialogFrame>
+    </ModalFrame>
   )
 }

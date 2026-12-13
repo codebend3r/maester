@@ -23,6 +23,7 @@ import type { Listing } from '@/pages/LibraryPage/libraryShape'
 import { LIBRARY_COPY } from '@/pages/LibraryPage/copy'
 import { cardPictureOf, type CardPicture } from '@/lib/cardPictures'
 import { type Slotted, readEntries } from '@/lib/listingSlots'
+import { useWornScores } from '@/stores/scoreRings'
 
 // What sorting a list by one of its columns reads first: the rest of the listing, so every row sorts.
 type SortAll = { onSortAll: () => void }
@@ -158,10 +159,11 @@ const listingLayoutOf = ({ settings, level }: ListingLayoutOfProps): ListingLayo
 
 /**
  * A library's listing laid out: its files, or a TV library's shows, its
- * seasons, or its episodes. The files no show was found for are the Not
- * matched tab's alone.
+ * seasons, or its episodes. Sorted by rating, its posters wear their scores.
+ * The files no show was found for are the Not matched tab's alone.
  */
 export const LibraryListing = (props: LibraryListingProps) => {
+  useWornScores(props.settings)
   const View = LISTING_VIEWS[listingLayoutOf(props)]
   return <View {...props} />
 }

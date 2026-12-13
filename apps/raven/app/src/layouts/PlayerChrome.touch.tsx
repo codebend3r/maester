@@ -66,7 +66,7 @@ const PlayerChrome = ({
   const isPlaying = transport !== null && !transport.isPaused
   const introOffer = useIntroOffer({ intro, transport })
   // The intro's first seconds and Undo hold the controls up, so Skip intro is seen, as on the web.
-  const { isVisible, opacity, stir, show, toggle } = useControlsLinger({
+  const { isVisible, opacity, stir, show } = useControlsLinger({
     canFade: isPlaying,
     isHeld: !!introOffer?.isPrompting,
   })
@@ -84,9 +84,10 @@ const PlayerChrome = ({
       skipBy(direction)
       setTapped((was) => ({ side: direction, count: (was?.count ?? 0) + 1 }))
     },
-    // Paused, opening or ended the controls stay up, so a tap has nothing to show or hide.
+    // A tap anywhere on the picture plays or pauses, as the bar's button does, and brings the controls up.
     onTap: () => {
-      if (isPlaying) toggle()
+      transport?.onTogglePlay()
+      show()
     },
   })
   usePlayerKeys({ transport, subtitles, onBack, onSkip: skipBy, onPress: show })
@@ -125,7 +126,7 @@ const PlayerChrome = ({
       <PictureCaptions cues={pictures} />
       <Pressable
         {...gestures.surfaceProps}
-        accessibilityLabel={isVisible ? PLAYER_COPY.hideControls : PLAYER_COPY.showControls}
+        accessibilityLabel={isPlaying ? PLAYER_COPY.pausePicture : PLAYER_COPY.playPicture}
         accessibilityRole="button"
         style={StyleSheet.absoluteFill}
       />

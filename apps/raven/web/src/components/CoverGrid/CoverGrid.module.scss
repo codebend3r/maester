@@ -65,6 +65,8 @@
 .picture {
   --poster-letter: var(--font-size-title);
 
+  // The score ring sits over the picture.
+  position: relative;
   display: grid;
   grid-template-areas: 'picture';
   grid-template-columns: minmax(0, 1fr);

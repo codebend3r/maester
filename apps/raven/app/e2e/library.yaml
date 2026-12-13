@@ -14,15 +14,15 @@ tags:
     centerElement: true
     timeout: 30000
 - tapOn: See all in Films
-# A phone folds the sort and its order into one button, said with both ("Sort: Release date,
-# Newest first"), and its sheet lists the sorts over the orders; an iPad keeps Order a button of
+# A phone folds the sort and its order into one button, said with both ("Sort: Rating,
+# Highest first"), and its sheet lists the sorts over the orders; an iPad keeps Order a button of
 # its own.
 - extendedWaitUntil:
-    visible: 'Sort: Release date(, Newest first)?'
+    visible: 'Sort: Rating(, Highest first)?'
     timeout: 30000
-# A movie library opens on its grid, as on the web.
+# A movie library opens on its grid, best rated first, as on the web.
 - assertVisible: 'View: Grid'
-- assertVisible: 'Order: Newest first|Sort: .*, Newest first'
+- assertVisible: 'Order: Highest first|Sort: .*, Highest first'
 - assertVisible: Kestrel Point(, .*)?
 # The sort opens the system's action sheet with the sorts a movie library has. A press that lands
 # while the page is still drawing its toolbar opens nothing, so a press that opened nothing is
@@ -30,7 +30,7 @@ tags:
 - retry:
     maxRetries: 1
     commands:
-      - tapOn: 'Sort: Release date(, Newest first)?'
+      - tapOn: 'Sort: Rating(, Highest first)?'
       - extendedWaitUntil:
           visible: File size
           timeout: 10000
@@ -55,7 +55,7 @@ tags:
 - retry:
     maxRetries: 1
     commands:
-      - tapOn: 'Sort: Release date(, Newest first)?'
+      - tapOn: 'Sort: Rating(, Highest first)?'
       - extendedWaitUntil:
           visible: Date changed
           timeout: 10000
@@ -73,4 +73,4 @@ tags:
       - tapOn:
           point: 50%,90%
 - assertNotVisible: Date changed
-- assertVisible: 'Sort: Release date(, Newest first)?'
+- assertVisible: 'Sort: Rating(, Highest first)?'

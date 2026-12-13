@@ -117,7 +117,8 @@ describe('MoviePage', () => {
   it('shows the header: title, director, content rating, facts and the TMDB score', async () => {
     open({ details: itemDetails() })
     expect(await screen.findByRole('heading', { level: 1, name: 'Busboys' })).toBeInTheDocument()
-    expect(screen.getByText('Directed by Mark Kimball')).toBeInTheDocument()
+    expect(screen.getByText('Director')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Mark Kimball' })).toBeInTheDocument()
     expect(screen.getByText('R')).toBeInTheDocument()
     expect(screen.getByText('1h 37m')).toBeInTheDocument()
     expect(screen.getByText('Crime')).toBeInTheDocument()

@@ -28,6 +28,39 @@ describe('ItemHeader', () => {
     expect(heading.querySelector('img')).toHaveAttribute('src', '/api/pictures/items/835/logo/l1')
   })
 
+  it('credits the director and the writer as rows of links to each person', () => {
+    render(
+      <MemoryRouter>
+        <ItemHeader
+          titleId="title"
+          title="The Matrix"
+          byline={null}
+          credits={[
+            { job: 'director', people: [{ personId: 1, name: 'Lana Wachowski' }] },
+            { job: 'writer', people: [{ personId: 2, name: 'Lilly Wachowski' }] },
+          ]}
+          contentRating={null}
+          facts={[]}
+          ratings={[]}
+          backdrop={null}
+          back={{ to: '/libraries/4', label: '4k Movies' }}
+        />
+      </MemoryRouter>,
+    )
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual([
+      'Director',
+      'Writer',
+    ])
+    expect(screen.getByRole('link', { name: 'Lana Wachowski' })).toHaveAttribute(
+      'href',
+      '/people/1',
+    )
+    expect(screen.getByRole('link', { name: 'Lilly Wachowski' })).toHaveAttribute(
+      'href',
+      '/people/2',
+    )
+  })
+
   it('pulls movie and show content closer to the way back when requested', () => {
     render(header(null, true))
     expect(screen.getByRole('banner')).toHaveClass(styles.pullUp)

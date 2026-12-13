@@ -86,6 +86,8 @@
 .poster,
 .frame {
   grid-area: picture;
+  // The score ring sits over the picture.
+  position: relative;
   display: grid;
   // One cell the shape sets, which a tall picture cannot stretch.
   grid-template-columns: minmax(0, 1fr);

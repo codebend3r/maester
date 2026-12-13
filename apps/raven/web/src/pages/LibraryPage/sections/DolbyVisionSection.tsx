@@ -1,16 +1,41 @@
 import type { DolbyVisionListing } from '@raven/core'
+import { Icon } from '@raven/ui'
 import { useQuery } from '@tanstack/react-query'
 import { MediaGridSkeleton } from '@/components/MediaGrid/MediaGrid'
 import { ShowGrid } from '@/components/ShowCard/ShowCard'
 import { dolbyVisionQuery } from '@/lib/queries'
 import { LIBRARY_COPY } from '@/pages/LibraryPage/copy'
+import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
 import {
   EntryGrid,
-  SectionMessage,
   SectionQuery,
   type SectionProps,
   libraryCardPicture,
 } from '@/pages/LibraryPage/sections/sectionParts'
+import { useIsDesktop } from '@/stores/desktop'
+
+/**
+ * What Dolby Vision is and how it plays on this screen, behind an info mark:
+ * a browser's limits and the desktop app as the way round them, or, in the
+ * desktop app, that it plays every format.
+ */
+const DolbyVisionNote = () => {
+  const isDesktop = useIsDesktop()
+  const { what, browser, desktop } = LIBRARY_COPY.dolbyVisionNote
+  return (
+    <aside className={styles.dolbyVisionNote}>
+      <span className={styles.dolbyVisionMark}>
+        <Icon name="info" />
+      </span>
+      <div className={styles.dolbyVisionWords}>
+        <p className={styles.dolbyVisionWhat}>{what}</p>
+        {(isDesktop ? desktop : browser).map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
+    </aside>
+  )
+}
 
 type DolbyVisionListingViewProps = SectionProps & { listing: DolbyVisionListing }
 
@@ -19,7 +44,7 @@ const DolbyVisionListingView = ({ library, listing }: DolbyVisionListingViewProp
   const counts = new Map(listing.shows.map(({ entry, episodes }) => [entry.show.id, episodes]))
   return (
     <>
-      <SectionMessage message={LIBRARY_COPY.dolbyVisionNote} />
+      <DolbyVisionNote />
       {listing.shows.length > 0 && (
         <ShowGrid
           shows={listing.shows.map(({ entry }) => entry)}

@@ -1,8 +1,8 @@
 appId: tv.maester.raven
-name: Press select on what plays, wait for the video to play, then pause it with the remote on its line
+name: Press select on what plays, wait for the video to play, then pause it with the remote on Play
 # The controls fade once the video has played untouched for a few seconds, which says frames are
 # flowing. The remote's play and pause key then pauses wherever the focus is, and the controls
-# come back with the remote on the line.
+# come back with the remote on Play.
 ---
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:

@@ -199,7 +199,7 @@ describe('LibraryDialog', () => {
     })
   })
 
-  it('starts a Movies library in a grid, grouping by matched and not when grouped', async () => {
+  it('starts a Movies library in a grid, grouping by resolution when grouped', async () => {
     renderWithProviders({ ui: <LibraryDialog onClose={() => undefined} /> })
     await userEvent.type(screen.getByLabelText('Name'), 'Films')
     await userEvent.type(screen.getByLabelText('Folder path'), '/media/Films')
@@ -207,7 +207,7 @@ describe('LibraryDialog', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Movies' }))
     await userEvent.click(screen.getByRole('button', { name: 'Add library' }))
     expect(created.at(-1)).toMatchObject({
-      settings: { kind: 'movies', view: 'grid', groupBy: 'match' },
+      settings: { kind: 'movies', view: 'grid', groupBy: 'resolution' },
     })
   })
 

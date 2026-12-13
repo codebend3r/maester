@@ -7,12 +7,23 @@
   color: var(--color-on-picture);
   grid-template-rows: auto minmax(0, 1fr);
   gap: var(--space-3);
-  width: min(var(--measure), 100%);
+  // A share of the window, so the list is never a narrow column on a wide screen.
+  width: min(max(var(--measure), 50vw), calc(100vw - 2 * var(--space-3)));
+  max-width: none;
   max-height: calc(100dvh - 2 * var(--space-3));
   border-radius: var(--radius-xl);
   background: var(--color-picture-glass);
   box-shadow: var(--shadow-popover);
   backdrop-filter: var(--filter-glass);
+}
+
+// The whole window, edge to edge, with no frame.
+.dialog.full {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
 }
 
 .dialog:not([open]) {
@@ -25,8 +36,9 @@
 
 .header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
+  gap: var(--space-1);
 }
 
 .heading {
@@ -36,7 +48,7 @@
   line-height: var(--line-tight);
 }
 
-.close {
+.control {
   display: grid;
   place-items: center;
   width: var(--control-size);

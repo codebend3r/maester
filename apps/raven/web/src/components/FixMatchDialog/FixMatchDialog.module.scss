@@ -2,20 +2,11 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
-  padding: var(--space-5) var(--space-5) var(--space-4);
-
-  @media (max-width: 30rem) {
-    padding: var(--space-4) var(--space-4) var(--space-3);
-  }
 }
 
 .header {
   display: grid;
   gap: var(--space-1);
-}
-
-.title {
-  font-size: var(--font-size-xl);
 }
 
 .file {
@@ -213,13 +204,11 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas: 'none . cancel';
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--color-line);
   background: var(--color-canopy);
-
-  @media (max-width: 30rem) {
-    padding: var(--space-3) var(--space-4);
-  }
+  // The canopy carries on over the modal body's padding, where the form would show under it.
+  box-shadow: 0 var(--modal-foot) 0 var(--color-canopy);
 }
 
 .none {

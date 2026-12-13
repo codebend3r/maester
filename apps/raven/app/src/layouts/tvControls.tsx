@@ -1,4 +1,4 @@
-import { type ComponentRef, useRef, useState } from 'react'
+import { type ComponentRef, type RefObject, useRef, useState } from 'react'
 import {
   type AccessibilityRole,
   Pressable,
@@ -125,6 +125,9 @@ export const TvTextField = ({
   )
 }
 
+// How much larger a large plate stands than the rest.
+const LARGE_PLATE = 1.5
+
 /**
  * A TV control's plate: the quiet fill, at least as wide as it is tall, whose edge turns to
  * the text colour while it has the focus. Over the video the fill is translucent glass, so the
@@ -145,6 +148,11 @@ export const usePlateStyles = themedStyles((colours) =>
       borderColor: 'transparent',
       backgroundColor: colours.quiet,
     },
+    large: {
+      minWidth: TV_SIZES.controlLarge * LARGE_PLATE,
+      minHeight: TV_SIZES.controlLarge * LARGE_PLATE,
+      borderRadius: TV_SIZES.controlLarge * LARGE_PLATE,
+    },
     focused: { borderColor: colours.text },
     // A mark that is on, as the heart of a favourite: the primary fill.
     on: { backgroundColor: colours.accent },
@@ -158,8 +166,15 @@ export const usePlateStyles = themedStyles((colours) =>
  */
 type PlateFace = { text: string } | { icon: IconName } | { text: string; icon: IconName }
 
+// A plate's own view, for a screen that moves the remote's focus to it on purpose.
+export type PlateView = RefObject<ComponentRef<typeof Pressable> | null>
+
 type PlateButtonProps = PlateFace & {
   label: string
+  // The caller's hold on the plate's view, to ask the focus for it later.
+  view?: PlateView
+  // Half again the size, for the one control a row is built round.
+  isLarge?: boolean
   accessibilityRole?: AccessibilityRole
   isPreferred?: boolean
   // Asks the remote's focus once it is drawn, for a button that appears on a screen already open.
@@ -184,6 +199,8 @@ export const PlateButton = ({
   shouldFocusOnMount = false,
   isOverPicture = false,
   isOn = false,
+  isLarge = false,
+  view: held,
   onFocused = NOTHING_ON_FOCUS,
   onPress,
   ...face
@@ -193,7 +210,8 @@ export const PlateButton = ({
     const palette = isOverPicture ? theme.overPicture : theme.palette
     return isOn ? palette.onAccent : palette.text
   })
-  const view = useRef<ComponentRef<typeof Pressable>>(null)
+  const own = useRef<ComponentRef<typeof Pressable>>(null)
+  const view = held ?? own
   const note = useLastFocus((state) => state.note)
   useFocusOnMount({ view, isAsked: shouldFocusOnMount })
   return (
@@ -210,6 +228,7 @@ export const PlateButton = ({
       onPress={onPress}
       style={({ focused }) => [
         plateStyles.plate,
+        isLarge && plateStyles.large,
         isOn && plateStyles.on,
         focused && plateStyles.focused,
       ]}
@@ -221,7 +240,9 @@ export const PlateButton = ({
               colour={colour}
               isFocused={focused}
               name={face.icon}
-              size={'text' in face ? TV_SIZES.textLg : TV_SIZES.textXl}
+              size={
+                ('text' in face ? TV_SIZES.textLg : TV_SIZES.textXl) * (isLarge ? LARGE_PLATE : 1)
+              }
             />
           )}
           {'text' in face && <Text style={plateStyles.label}>{face.text}</Text>}

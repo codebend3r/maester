@@ -356,6 +356,41 @@
   font-size: var(--font-size-md);
 }
 
+/*
+ * Who made it, as ruled rows of a job and its people: the job a small
+ * tracked label, each name a link to the person's page.
+ */
+.credits {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  justify-self: start;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  padding-block: var(--space-2);
+  border-block: 1px solid var(--color-line);
+  font-size: var(--font-size-sm);
+}
+
+.creditJob {
+  color: var(--color-lichen);
+  font-size: var(--font-size-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.creditPeople {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: var(--space-3);
+}
+
+.credit {
+  color: var(--color-bark);
+  font-weight: 600;
+}
+
 .facts {
   color: var(--color-lichen);
   font-size: var(--font-size-sm);

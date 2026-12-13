@@ -190,6 +190,24 @@ export const afterLibraryView = ({
     ],
   })
 
+/**
+ * Whose scores a library's rating sorts use was saved: the library, the side
+ * menu's list, and its listings, which the server puts in that source's order.
+ */
+export const afterRatingsSource = ({
+  queryClient,
+  libraryId,
+}: AfterLibraryViewProps): Promise<unknown> =>
+  refetch({
+    queryClient,
+    filters: [
+      { queryKey: queryKeys.library(libraryId), exact: true },
+      { queryKey: queryKeys.libraries, exact: true },
+      { queryKey: queryKeys.showLists(libraryId) },
+      { queryKey: queryKeys.mediaLists(libraryId) },
+    ],
+  })
+
 type AfterSagaBackdropProps = {
   queryClient: QueryClient
   libraryId: number

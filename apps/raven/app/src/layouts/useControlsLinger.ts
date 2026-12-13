@@ -45,8 +45,8 @@ type UseControlsLingerProps = {
 /**
  * What raven's player controls share on every platform that draws its own: they fade once the
  * video has gone untouched for the viewer's linger (the player preferences'
- * `controlsLingerSeconds`) while they `canFade`, and come back on `show`, or on `toggle`, which
- * also hides them; `hide` clears them at once. `stir` starts the linger again without changing
+ * `controlsLingerSeconds`) while they `canFade`, and come back on `show`;
+ * `hide` clears them at once. `stir` starts the linger again without changing
  * them, for a touch on a control. They fade over
  * `FADE_MS`, or go at once when the system asks for less motion, and `isDrawn` says whether
  * there is still something to draw while a fade runs out.
@@ -72,10 +72,6 @@ export const useControlsLinger = ({ canFade, isHeld = false }: UseControlsLinger
     setShown(true)
   }
   const hide = () => setShown(false)
-  const toggle = () => {
-    stir()
-    setShown(!isVisible)
-  }
 
-  return { isVisible, isDrawn, opacity, stir, show, hide, toggle }
+  return { isVisible, isDrawn, opacity, stir, show, hide }
 }

@@ -1,0 +1,51 @@
+// Over the poster's foot corner: `--ring` is its width and `--band` how thick the arc is.
+.ring {
+  --ring: 2.5rem;
+  --band: 3px;
+
+  position: absolute;
+  inset: auto auto var(--space-2) var(--space-2);
+  z-index: 1;
+  display: grid;
+  grid-template-areas: 'ring';
+  place-items: center;
+  width: var(--ring);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-picture-glass);
+  color: var(--color-on-picture);
+  pointer-events: none;
+}
+
+.small {
+  --ring: 1.375rem;
+  --band: 2px;
+
+  inset: auto auto var(--space-px) var(--space-px);
+}
+
+// The arc alone: the disc cut down to a band, so the glass shows inside it.
+.arc {
+  grid-area: ring;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - var(--band)),
+    #000000 calc(100% - var(--band))
+  );
+}
+
+.figure {
+  grid-area: ring;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+
+  .small & {
+    font-size: var(--font-size-2xs);
+    font-stretch: 80%;
+  }
+}

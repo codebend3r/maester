@@ -160,7 +160,9 @@ export const PLAYER_COPY = {
   subtitles: 'Subtitles',
   quality: 'Quality',
   showControls: 'Show the controls',
-  hideControls: 'Hide the controls',
+  // The picture itself, which a tap plays or pauses.
+  pausePicture: 'Pause the video',
+  playPicture: 'Play the video',
   skipIntro: 'Skip intro',
   undoSkip: 'Undo skip',
   upNext: 'Up next',

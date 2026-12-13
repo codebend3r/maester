@@ -237,12 +237,17 @@ describe('movie metadata', () => {
     expect(items.find((item) => item.title === 'Unknown Thing')?.item).toBeNull()
   })
 
-  it('starts a Movies library in a grid, grouping by matched and not when grouped', async () => {
+  it('starts a Movies library in a grid, best rated first, grouping by resolution when grouped', async () => {
     const library = shape({
       response: await app().inject({ method: 'GET', url: `/api/libraries/${state.library}` }),
       guard: isLibrary,
     })
-    expect(library.settings).toMatchObject({ kind: 'movies', view: 'grid', groupBy: 'match' })
+    expect(library.settings).toMatchObject({
+      kind: 'movies',
+      view: 'grid',
+      sort: 'rating-high',
+      groupBy: 'resolution',
+    })
   })
 
   it('gathers the movies of one TMDB collection into a saga, oldest first, and no lone one', async () => {

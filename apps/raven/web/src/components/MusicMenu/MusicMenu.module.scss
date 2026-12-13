@@ -1,11 +1,4 @@
-// A popover on the canopy, centred over the page, in DialogFrame's narrow width and the dialog's hairline.
-.sheet {
-  border-radius: var(--radius-lg);
-  background: var(--color-canopy);
-  box-shadow: var(--shadow-popover);
-}
-
-// Under the thumb on a narrow screen: docked at the foot rather than in the middle.
+// The modal's frame, docked at the foot on a narrow screen, under the thumb, rather than in the middle.
 @media (max-width: 48rem) {
   .sheet {
     inset-block: auto var(--space-3);
@@ -26,32 +19,9 @@
   }
 }
 
-// Fills the dialog, so a press inside never lands on the dialog itself, which is the backdrop's.
 .body {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-3);
-}
-
-.header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'title close';
-  align-items: start;
-  gap: var(--space-2);
-}
-
-.title {
-  grid-area: title;
-  align-self: center;
-  font-family: var(--font-display);
-  font-size: var(--font-size-lg);
-  line-height: var(--line-tight);
-  overflow-wrap: anywhere;
-}
-
-.close {
-  grid-area: close;
 }
 
 .facts {

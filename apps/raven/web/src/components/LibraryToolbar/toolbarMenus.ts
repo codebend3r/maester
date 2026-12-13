@@ -2,6 +2,8 @@ import {
   GROUPING_LABELS,
   LIBRARY_VIEWS,
   LIBRARY_VIEW_LABELS,
+  RATING_SOURCE_ORDER,
+  SORT_FIELD_NAMES,
   type LibrarySettings,
   type LibraryView,
   type LibraryViewChange,
@@ -19,6 +21,7 @@ import type { IconName } from '@raven/ui'
 import { LIBRARY_TOOLBAR_COPY } from '@/components/LibraryToolbar/copy'
 import type { ToolbarMenuGroup } from '@/components/ToolbarMenu/ToolbarMenu'
 import { COMMON_COPY } from '@/lib/copy'
+import { RATING_SOURCE_LABELS } from '@/lib/ratingSources'
 import { SHOW_LEVELS, type ShowLevel } from '@/lib/showLevels'
 
 export const VIEW_ICONS = {
@@ -57,7 +60,23 @@ const orderGroups = ({ settings, onChange }: MenuProps): ToolbarMenuGroup[] => {
   ]
 }
 
-// A phone's Sort menu: what the library is sorted on and, where that means something, which way.
+// Whose scores a rating sort goes by; any other sort has no source to pick.
+const sourceGroups = ({ settings, onChange }: MenuProps): ToolbarMenuGroup[] =>
+  sortParts(settings.sort).field === SORT_FIELD_NAMES.rating
+    ? [
+        {
+          label: LIBRARY_TOOLBAR_COPY.ratedBy,
+          choices: RATING_SOURCE_ORDER.map((ratingsSource) => ({
+            key: ratingsSource,
+            label: RATING_SOURCE_LABELS[ratingsSource],
+            isChosen: ratingsSource === settings.ratingsSource,
+            onPick: () => onChange({ ratingsSource }),
+          })),
+        },
+      ]
+    : []
+
+// A phone's Sort menu: what the library is sorted on, a rating sort's source and, where that means something, which way.
 export const sortGroups = ({ settings, onChange }: MenuProps): ToolbarMenuGroup[] => [
   {
     label: COMMON_COPY.sort,
@@ -68,6 +87,7 @@ export const sortGroups = ({ settings, onChange }: MenuProps): ToolbarMenuGroup[
       onPick: () => onChange({ sort: startingSort(field) }),
     })),
   },
+  ...sourceGroups({ settings, onChange }),
   ...orderGroups({ settings, onChange }),
 ]
 

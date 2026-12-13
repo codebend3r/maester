@@ -122,7 +122,7 @@ const renderPlayer = async (params: Record<string, string>) => {
 // The picture under the controls, which takes the taps and the holds.
 const surface = () =>
   screen.getByRole('button', {
-    name: new RegExp(`^(${PLAYER_COPY.hideControls}|${PLAYER_COPY.showControls})$`),
+    name: new RegExp(`^(${PLAYER_COPY.pausePicture}|${PLAYER_COPY.playPicture})$`),
   })
 
 // A touch on each half of the jest window, which is 750 points wide.
@@ -368,7 +368,7 @@ describe('Player on a phone or tablet', () => {
     await moveVideoTo({ props, seconds: 100 })
     await fireEvent.press(screen.getByRole('button', { name: 'Forward 10 seconds' }))
     expect(drawnVideo.seek).toHaveBeenLastCalledWith(110)
-    // A lone tap on the right only hides the controls; the second of the pair skips.
+    // A lone tap on the right only pauses; the second of the pair plays on and skips.
     const before = drawnVideo.seek.mock.calls.length
     await fireEvent.press(surface(), RIGHT)
     expect(drawnVideo.seek).toHaveBeenCalledTimes(before)
@@ -506,15 +506,16 @@ describe('Player on a phone or tablet', () => {
     expect(screen.queryByText(PLAYER_COPY.subtitles)).toBeNull()
   })
 
-  it('hides what is playing in the top left corner with the controls', async () => {
+  it('pauses and plays on a tap anywhere on the picture, with the controls up', async () => {
     await renderPlayer({ [APP_ROUTE_PARAMS.mediaId]: String(BUSBOYS_MP4.id) })
     const props = await loadedVideo()
     await start(props)
+    expect(videoProps().paused).toBe(false)
+    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.pausePicture }))
+    expect(videoProps().paused).toBe(true)
     expect(screen.getByText(mediaLabel(BUSBOYS_MP4))).toBeTruthy()
-    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.hideControls }))
-    expect(screen.getByRole('button', { name: PLAYER_COPY.showControls })).toBeTruthy()
-    expect(screen.queryByText(mediaLabel(BUSBOYS_MP4))).toBeNull()
-    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.showControls }))
+    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.playPicture }))
+    expect(videoProps().paused).toBe(false)
     expect(screen.getByText(mediaLabel(BUSBOYS_MP4))).toBeTruthy()
   })
 

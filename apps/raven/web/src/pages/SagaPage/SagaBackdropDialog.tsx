@@ -15,7 +15,7 @@ import { afterSagaBackdrop } from '@raven/ui/headless'
 import { SAGA_COPY } from '@/pages/SagaPage/copy'
 import styles from '@/pages/SagaPage/SagaBackdropDialog.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
-import { DialogFrame, DIALOG_WIDTHS } from '@/components/DialogFrame/DialogFrame'
+import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
 
 // A way for the slideshow to go, or `off` for the cover held still.
 const CHOICES = { ...SLIDESHOW_MOTIONS, off: 'off' } as const
@@ -25,10 +25,10 @@ type Choice = (typeof CHOICES)[keyof typeof CHOICES]
 const LABELS = SAGA_COPY.motions satisfies Record<Choice, { label: string; hint: string }>
 
 /**
- * A movie's tile: one across a phone, else two across a dialog no wider
- * than `--measure`, 38rem, less its padding, so 18rem at most.
+ * A movie's tile: one across a phone, else as many as fit the modal at 16rem
+ * or more each, so under twice that wide.
  */
-export const SAGA_PICTURE_SIZES = 'auto, (max-width: 30rem) 100vw, 18rem'
+export const SAGA_PICTURE_SIZES = 'auto, (max-width: 30rem) 100vw, 24rem'
 
 type SagaBackdropDialogProps = {
   libraryId: number
@@ -42,8 +42,8 @@ type SagaBackdropDialogProps = {
  * is. A native modal <dialog> traps focus and closes on Escape.
  */
 export const SagaBackdropDialog = ({ libraryId, saga, onClose }: SagaBackdropDialogProps) => {
-  const { dialog, keepKeys } = useModal()
-  const ids = { title: useId(), choice: useId(), cover: useId() }
+  const modal = useModal()
+  const ids = { choice: useId(), cover: useId() }
   const queryClient = useQueryClient()
   const [choice, setChoice] = useState<Choice>(
     saga.backdrop.type === SAGA_BACKDROP_TYPES.slideshow ? saga.backdrop.motion : CHOICES.off,
@@ -67,7 +67,7 @@ export const SagaBackdropDialog = ({ libraryId, saga, onClose }: SagaBackdropDia
       afterSagaBackdrop({ queryClient, libraryId, sagaId: saga.tmdbId, backdrop }).catch(
         () => undefined,
       )
-      dialog.current?.close()
+      modal.close()
     },
   })
 
@@ -78,19 +78,13 @@ export const SagaBackdropDialog = ({ libraryId, saga, onClose }: SagaBackdropDia
   }
 
   return (
-    <DialogFrame
-      dialog={dialog}
-      onKeyDown={keepKeys}
-      width={DIALOG_WIDTHS.prose}
-      labelledBy={ids.title}
+    <ModalFrame
+      modal={modal}
+      width={MODAL_WIDTHS.regular}
+      title={SAGA_COPY.editBackdrop}
       onClose={onClose}
-      className={styles.dialog}
     >
       <form className={styles.form} onSubmit={submit}>
-        <h2 id={ids.title} className={styles.title}>
-          {SAGA_COPY.editBackdrop}
-        </h2>
-
         <fieldset className={styles.field}>
           <legend>{SAGA_COPY.slideshow}</legend>
           <p className={styles.hint}>{SAGA_COPY.slideshowHint}</p>
@@ -151,12 +145,12 @@ export const SagaBackdropDialog = ({ libraryId, saga, onClose }: SagaBackdropDia
         )}
 
         <div className={styles.actions}>
-          <Button onClick={() => dialog.current?.close()}>{COMMON_COPY.cancel}</Button>
+          <Button onClick={modal.close}>{COMMON_COPY.cancel}</Button>
           <Button type="submit" tone={BUTTON_TONES.primary} disabled={save.isPending || !chosen()}>
             {SAGA_COPY.save}
           </Button>
         </div>
       </form>
-    </DialogFrame>
+    </ModalFrame>
   )
 }

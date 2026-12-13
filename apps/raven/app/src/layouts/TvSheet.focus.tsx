@@ -3,8 +3,11 @@ import { Modal, StyleSheet, View } from 'react-native'
 
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { LINE_RATIO } from '@/layouts/textHeights'
-import { TV_SIZES } from '@/theme/tvSizes'
+import { TV_SIZES, tvSize } from '@/theme/tvSizes'
 import { themedStyles } from '@/theme/useTheme'
+
+// Half the screen's width on every TV, since a panel as wide as its words read as a sliver.
+const SHEET_WIDTH = tvSize(960)
 
 type TvSheetProps = {
   title: string
@@ -16,7 +19,7 @@ type TvSheetProps = {
 
 /**
  * A sheet a TV opens over the screen in place of an action sheet, which tvOS has none of: a
- * panel on a scrim with a title, holding the rows the remote moves through. Over the video it is
+ * panel half the screen wide on a scrim with a title, holding the rows the remote moves through. Over the video it is
  * the player's dark glass in every theme. Menu or Back closes it.
  */
 export const TvSheet = ({ title, isOverPicture = false, onClose, children }: TvSheetProps) => {
@@ -48,8 +51,7 @@ export const useSheetStyles = themedStyles((colours) =>
     // The web's `--color-scrim` is a translucent black React Native's tokens cannot carry.
     shade: { ...StyleSheet.absoluteFill, backgroundColor: colours.deep, opacity: 0.85 },
     panel: {
-      minWidth: TV_SIZES.measure / 2,
-      maxWidth: TV_SIZES.measure,
+      width: SHEET_WIDTH,
       maxHeight: '80%',
       gap: TV_SIZES.space3,
       padding: TV_SIZES.space5,
