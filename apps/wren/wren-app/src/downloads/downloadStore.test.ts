@@ -77,12 +77,12 @@ const trackFor = ({ id, number, duration }: TrackForProps): Track => ({
 const FIRST = trackFor({ id: 31, number: 1, duration: 20 })
 const SECOND = trackFor({ id: 32, number: 2, duration: 20 })
 
-// A track twenty hours long, which at 256 kbps takes 2.3 GB.
-const LONG = trackFor({ id: 40, number: 3, duration: 72_000 })
+// A FLAC 20,000 seconds long, which at its 900 kbps takes 2.25 GB.
+const LONG = trackFor({ id: 40, number: 3, duration: 20_000 })
 
-// Two tracks ten hours long, 1.15 GB each at 256 kbps: each fits a 2 GB limit, both do not.
-const HALF_A = trackFor({ id: 41, number: 4, duration: 36_000 })
-const HALF_B = trackFor({ id: 42, number: 5, duration: 36_000 })
+// Two FLACs 10,000 seconds long, 1.125 GB each at 900 kbps: each fits a 2 GB limit, both do not.
+const HALF_A = trackFor({ id: 41, number: 4, duration: 10_000 })
+const HALF_B = trackFor({ id: 42, number: 5, duration: 10_000 })
 
 const memoryStorage = (): StateStorage => {
   const items = new Map<string, string>()
@@ -163,7 +163,7 @@ const setUp = async ({
     },
   }
   onDisk.forEach((file) => files.add(file))
-  const asked: number[] = []
+  const asked: (number | null)[] = []
   const coversAsked: number[] = []
   await configureDownloads({
     storage,
@@ -172,7 +172,7 @@ const setUp = async ({
       serverId === SERVER_ID
         ? {
             trackSource: async ({ mediaId, kbps }) => {
-              asked.push(kbps ?? 0)
+              asked.push(kbps)
               await hold
               return {
                 ok: true,
@@ -270,7 +270,7 @@ describe('useDownloads', () => {
     await older
     await untilIdle()
     expect(useDownloads.getState().entries[keyOf(FIRST.id)]).toEqual(newer)
-    expect(files.has(`${trackFolder(31)}/media.m4a`)).toBe(true)
+    expect(files.has(`${trackFolder(31)}/media.flac`)).toBe(true)
   })
 
   it("lets a stale fetch's failure land nowhere, keeping the newer download's file", async () => {
@@ -297,21 +297,21 @@ describe('useDownloads', () => {
     await older
     await untilIdle()
     expect(useDownloads.getState().entries[keyOf(FIRST.id)]).toEqual(newer)
-    expect(files.has(`${trackFolder(31)}/media.m4a`)).toBe(true)
+    expect(files.has(`${trackFolder(31)}/media.flac`)).toBe(true)
     expect(files.has(ALBUM_COVER)).toBe(true)
   })
 
-  it("downloads an album's tracks as 256 kbps transcodes, under the server's folder, with one cover for the album", async () => {
+  it("downloads an album's tracks as their own files, never converted, under the server's folder, with one cover for the album", async () => {
     const { files, asked } = await setUp()
     const refusal = await useDownloads
       .getState()
       .downloadTracks({ serverId: SERVER_ID, tracks: [FIRST, SECOND], collection: albumOf })
     expect(refusal).toBeNull()
     await untilSettled()
-    expect(asked).toEqual([AUDIO_BITRATES.standard, AUDIO_BITRATES.standard])
+    expect(asked).toEqual([null, null])
     expect([...files].toSorted()).toEqual([
-      `${trackFolder(31)}/media.m4a`,
-      `${trackFolder(32)}/media.m4a`,
+      `${trackFolder(31)}/media.flac`,
+      `${trackFolder(32)}/media.flac`,
       ALBUM_COVER,
     ])
     const entry = useDownloads.getState().entries[keyOf(FIRST.id)]
@@ -472,7 +472,7 @@ describe('useDownloads', () => {
     await untilSettled()
     await useDownloads.getState().remove({ serverId: SERVER_ID, collection: playlistOf })
     expect(useDownloads.getState().entries[keyOf(FIRST.id)]?.album).toEqual(ALBUM)
-    expect(files.has(`${trackFolder(31)}/media.m4a`)).toBe(true)
+    expect(files.has(`${trackFolder(31)}/media.flac`)).toBe(true)
   })
 
   it("keeps a playlist's track when an album that shares it is removed", async () => {
@@ -487,7 +487,7 @@ describe('useDownloads', () => {
     expect(Object.keys(entries)).toEqual([keyOf(FIRST.id)])
     expect(entries[keyOf(FIRST.id)]?.album).toBeNull()
     expect(playlists[keyOf(PLAYLIST.id)]?.mediaIds).toEqual([FIRST.id])
-    expect(files.has(`${trackFolder(31)}/media.m4a`)).toBe(true)
+    expect(files.has(`${trackFolder(31)}/media.flac`)).toBe(true)
     expect([...files].filter((file) => file.startsWith(trackFolder(32)))).toEqual([])
   })
 
@@ -502,6 +502,7 @@ describe('useDownloads', () => {
     expect([...files].filter((file) => file.startsWith(trackFolder(32)))).toEqual([])
   })
 
+  // A download an earlier version made: the server's 256 kbps transcode.
   const savedEntry = {
     mediaId: FIRST.id,
     serverId: SERVER_ID,
@@ -535,10 +536,27 @@ describe('useDownloads', () => {
 
   it('fails a finished download whose file has gone, and sweeps the folders no download holds', async () => {
     const storage = await savedOf({ entries: { [keyOf(31)]: savedEntry } })
-    const stray = `${trackFolder(99)}/media.m4a`
+    const stray = `${trackFolder(99)}/media.flac`
     const { files } = await setUp({ storage, onDisk: [stray] })
     expect(useDownloads.getState().entries[keyOf(31)]?.status).toBe(DOWNLOAD_STATUSES.failed)
     expect(files.has(stray)).toBe(false)
+  })
+
+  it("replaces an earlier version's transcode with the track's own file when it is asked for again", async () => {
+    const storage = await savedOf({ entries: { [keyOf(31)]: savedEntry } })
+    const { files, asked } = await setUp({ storage, onDisk: [savedEntry.path] })
+    expect(useDownloads.getState().entries[keyOf(31)]?.status).toBe(DOWNLOAD_STATUSES.done)
+    await useDownloads
+      .getState()
+      .downloadTracks({ serverId: SERVER_ID, tracks: [FIRST], collection: albumOf })
+    await untilSettled()
+    const entry = useDownloads.getState().entries[keyOf(31)]
+    expect(asked).toEqual([null])
+    expect(entry?.kbps).toBeNull()
+    expect(entry?.path).toBe(`${trackFolder(31)}/media.flac`)
+    expect([...files].filter((file) => file.startsWith(trackFolder(31)))).toEqual([
+      `${trackFolder(31)}/media.flac`,
+    ])
   })
 
   it('keeps a finished download whose file is there', async () => {

@@ -13,7 +13,6 @@ import { CollectionHeader } from '@/screens/library/CollectionHeader'
 import { type DownloadedRow, allTracksOf, downloadRowsOf } from '@/screens/library/downloadRows'
 import { WREN_ROUTES } from '@raven/wren-native/headless'
 import { usePageInsets } from '@/shell/useShell'
-import { useWrenPrefs } from '@/stores/wrenPrefs'
 import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { AlbumArt } from '@/ui/AlbumArt'
@@ -55,7 +54,6 @@ const useStyles = themedStyles(({ colors }: WrenTheme) => ({
 function StorageCard() {
   const styles = useStyles()
   const router = useRouter()
-  const kbps = useWrenPrefs((state) => state.downloadKbps)
   const { value, fraction } = useStorageMeter()
   return (
     <Card style={styles.card}>
@@ -65,7 +63,7 @@ function StorageCard() {
       </View>
       {fraction !== null && <MeterBar fraction={fraction} />}
       <View style={styles.cardRow}>
-        <Text style={styles.cardValue}>{LIBRARY_PAGE_COPY.quality(kbps)}</Text>
+        <Text style={styles.cardValue}>{LIBRARY_PAGE_COPY.quality}</Text>
         <TextLink
           label={LIBRARY_PAGE_COPY.manage}
           onPress={() => router.navigate(WREN_ROUTES.settings)}

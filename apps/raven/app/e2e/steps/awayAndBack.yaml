@@ -1,0 +1,14 @@
+appId: tv.maester.raven
+name: Put the app away mid-download, leave it there a while, and bring it back as it was left
+---
+# Home puts the app away as a swipe up does, so iOS suspends it; the download carries on in the
+# system's background session meanwhile. Nothing on the home screen says Downloaded, so the
+# optional wait below holds the app away for its whole timeout, then moves on.
+- pressKey: Home
+- extendedWaitUntil:
+    visible: Downloaded.*
+    timeout: 20000
+    optional: true
+# Brought back, not relaunched: the app picks up where it was, the download with it.
+- launchApp:
+    stopApp: false

@@ -1,7 +1,7 @@
-import { DISK_TRANSFERS, deviceDiskFor } from '@raven/native'
+import { DEVICE_TRANSFER, deviceDiskFor } from '@raven/native'
 
 /**
- * The downloads' disk: `@raven/native`'s, each track's transcode prepared by a body-free HEAD
- * before the file comes in, since iOS's file downloader times out after 60 s.
+ * The downloads' disk: `@raven/native`'s, each track's own file through a download task that
+ * moves to iOS's background session while the app is away or the screen is off.
  */
-export const deviceDisk = deviceDiskFor({ transfer: DISK_TRANSFERS.prepared })
+export const deviceDisk = deviceDiskFor({ transfer: DEVICE_TRANSFER })

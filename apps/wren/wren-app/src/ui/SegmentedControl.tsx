@@ -43,7 +43,7 @@ type SegmentedControlProps<K extends string | number> = {
 }
 
 /**
- * A row of equal-width choices on a track, one of them picked: Download quality's 128, 256 and
+ * A row of equal-width choices on a track, one of them picked: Streaming on cellular's 128, 256 and
  * 320. It never scrolls sideways, so its labels are kept short enough to fit.
  */
 export function SegmentedControl<K extends string | number>({

@@ -65,25 +65,15 @@ function UsageMeter() {
   )
 }
 
-// The quality downloads and the cellular stream take, and how much downloads may use and do.
+// The quality the cellular stream takes, and how much downloads may use and do.
 export function DownloadsGroup() {
   const [isPickingLimit, setIsPickingLimit] = useState(false)
-  const downloadKbps = useWrenPrefs((state) => state.downloadKbps)
   const cellularKbps = useWrenPrefs((state) => state.cellularKbps)
   const storageLimitGb = useWrenPrefs((state) => state.storageLimitGb)
   const change = useWrenPrefs((state) => state.change)
   return (
     <>
       <GroupedList heading={SETTINGS_COPY.downloads}>
-        <ChoiceRow
-          accessibilityLabel={SETTINGS_COPY.inKbps(SETTINGS_COPY.downloadQuality)}
-          choices={BITRATE_CHOICES}
-          icon={WREN_ICONS.download}
-          label={SETTINGS_COPY.downloadQuality}
-          onSelect={(kbps) => change({ downloadKbps: kbps })}
-          selected={downloadKbps}
-          unit={SETTINGS_COPY.kbps}
-        />
         <ChoiceRow
           accessibilityLabel={SETTINGS_COPY.inKbps(SETTINGS_COPY.cellularQuality)}
           choices={CELLULAR_CHOICES}

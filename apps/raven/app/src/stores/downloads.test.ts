@@ -309,6 +309,54 @@ describe('the downloads store', () => {
     expect(statusOf(MKV.id)).toEqual({ state: DOWNLOAD_STATES.done, bytes: 100 })
   })
 
+  it('keeps waiting on the copy through asks that go unanswered, as when the app comes back from the background', async () => {
+    const { server } = serverWith({
+      answers: [{ state: DEVICE_DOWNLOAD_STATES.preparing, progress: 0.5 }],
+    })
+    const misses = { left: 3 }
+    const flaky: DownloadServer = {
+      ...server,
+      prepare: async (mediaId) => {
+        if (misses.left === 0) return server.prepare(mediaId)
+        misses.left -= 1
+        throw new Error('The network connection was lost.')
+      },
+    }
+    await setUp({ server: flaky })
+    await useDownloads.getState().download({
+      serverId: DOWNLOADS_SERVER_ID,
+      library: null,
+      group: SEASON_GROUP,
+      artUri: null,
+      logoUri: null,
+      items: [videoOf({ media: MKV, way: DOWNLOAD_WAYS.copy })],
+    })
+    expect(statusOf(MKV.id)).toEqual({ state: DOWNLOAD_STATES.done, bytes: 100 })
+  })
+
+  it('fails a copy as unreachable only once the server has stayed silent for a while', async () => {
+    const { server } = serverWith()
+    const silent: DownloadServer = {
+      ...server,
+      prepare: async () => {
+        throw new Error('The network connection was lost.')
+      },
+    }
+    await setUp({ server: silent })
+    await useDownloads.getState().download({
+      serverId: DOWNLOADS_SERVER_ID,
+      library: null,
+      group: SEASON_GROUP,
+      artUri: null,
+      logoUri: null,
+      items: [videoOf({ media: MKV, way: DOWNLOAD_WAYS.copy })],
+    })
+    expect(statusOf(MKV.id)).toEqual({
+      state: DOWNLOAD_STATES.failed,
+      message: DOWNLOAD_COPY.unreachable,
+    })
+  })
+
   it('fails a download whose server this device no longer holds', async () => {
     await setUp({ server: null })
     await useDownloads.getState().download({

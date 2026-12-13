@@ -92,7 +92,7 @@ describe('playingQualityOf', () => {
     expect(quality.label).toBe('Playing in FLAC, 16-bit, 44.1 kHz, 900 kbps.')
   })
 
-  it("names the transcode a lossless file plays through, and a download's own", () => {
+  it('names the transcode a lossless file plays through, and a download of the file in its own quality', () => {
     const transcode = playingQualityOf(
       audioQualityOf({
         track: AIRBAG,
@@ -107,8 +107,9 @@ describe('playingQualityOf', () => {
         stream: { kind: TRACK_STREAM_KINDS.download, kbps: null },
       }),
     )
-    expect(download.facts).toBe('Downloaded')
-    expect(download.label).toBe('Playing in AAC, Downloaded.')
+    expect(download.chips.map(({ text }) => text)).toEqual(['FLAC', '16-bit'])
+    expect(download.facts).toBe('44.1 kHz \u00B7 900 kbps \u00B7 Downloaded')
+    expect(download.label).toBe('Playing in FLAC, 16-bit, 44.1 kHz, 900 kbps, Downloaded.')
   })
 })
 

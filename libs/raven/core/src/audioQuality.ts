@@ -88,23 +88,32 @@ export const fileQualityOf = (track: Track): AudioQuality => ({
 
 type AudioQualityOfProps = { track: Track; stream: TrackStream }
 
+type AacQualityOfProps = { kbps: number; isDownloaded: boolean }
+
+// The server's AAC transcode at its bitrate, streamed or saved.
+const aacQualityOf = ({ kbps, isDownloaded }: AacQualityOfProps): AudioQuality => ({
+  format: AUDIO_FORMATS.aac,
+  bitDepth: null,
+  sampleRate: null,
+  bitrate: kbpsOf(kbps),
+  isDownloaded,
+})
+
 /**
  * The quality of what is playing, which is not always the track's own file: the file's codec,
- * resolution and bitrate, the transcode's AAC at its bitrate, or the download's.
+ * resolution and bitrate, the transcode's AAC at its bitrate, or the download's: the file's own
+ * where it is the file, the AAC's where an earlier version saved a transcode.
  */
 export const audioQualityOf = ({ track, stream }: AudioQualityOfProps): AudioQuality => {
   switch (stream.kind) {
     case TRACK_STREAM_KINDS.file:
       return fileQualityOf(track)
-    case TRACK_STREAM_KINDS.transcode:
     case TRACK_STREAM_KINDS.download:
-      return {
-        format: AUDIO_FORMATS.aac,
-        bitDepth: null,
-        sampleRate: null,
-        bitrate: kbpsOf(stream.kbps),
-        isDownloaded: stream.kind === TRACK_STREAM_KINDS.download,
-      }
+      return stream.kbps === null
+        ? { ...fileQualityOf(track), isDownloaded: true }
+        : aacQualityOf({ kbps: stream.kbps, isDownloaded: true })
+    case TRACK_STREAM_KINDS.transcode:
+      return aacQualityOf({ kbps: stream.kbps, isDownloaded: false })
     default: {
       const unreachable: never = stream
       return unreachable

@@ -1,4 +1,4 @@
-import { AUDIO_BITRATES, type AudioBitrate, isAudioBitrate, isRecord, nullable } from '@raven/core'
+import { type AudioBitrate, isAudioBitrate, isRecord, nullable } from '@raven/core'
 import { loadPersisted } from '@raven/native/headless'
 import { UNCONFIGURED_STORAGE } from '@raven/ui/headless'
 import {
@@ -27,8 +27,6 @@ const isCellularKbps = nullable(isAudioBitrate)
 
 // What this device keeps of the listener's choices: every Wren's, and the rest below.
 type WrenPrefsValues = WrenSharedPrefs & {
-  // The bitrate a download is transcoded to.
-  downloadKbps: AudioBitrate
   // The bitrate a track streams at on a mobile network; null streams the file itself.
   cellularKbps: AudioBitrate | null
   // How much the downloads may take, in gigabytes; null for no limit.
@@ -41,12 +39,11 @@ type WrenPrefs = WrenPrefsValues & {
 }
 
 /**
- * A fresh install: downloads at 256 kbps, the file itself on cellular as on Wi-Fi (only the
+ * A fresh install: the file itself on cellular as on Wi-Fi (only the
  * listener's own choice streams a transcode; nothing asks whether the device is at home), no
  * storage limit, Paper and Night by the device's scheme, and Albums' covers at their medium size.
  */
 export const DEFAULT_WREN_PREFS: WrenPrefsValues = {
-  downloadKbps: AUDIO_BITRATES.standard,
   cellularKbps: null,
   storageLimitGb: null,
   ...DEFAULT_SHARED_PREFS,
@@ -56,9 +53,6 @@ export const DEFAULT_WREN_PREFS: WrenPrefsValues = {
 const prefsOf = (saved: unknown): WrenPrefsValues => {
   const kept = isRecord(saved) ? saved : {}
   return {
-    downloadKbps: isAudioBitrate(kept.downloadKbps)
-      ? kept.downloadKbps
-      : DEFAULT_WREN_PREFS.downloadKbps,
     cellularKbps: isCellularKbps(kept.cellularKbps)
       ? kept.cellularKbps
       : DEFAULT_WREN_PREFS.cellularKbps,

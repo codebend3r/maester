@@ -1,0 +1,40 @@
+appId: tv.maester.raven
+name: A film keeps downloading while the app is away, and is whole once it comes back
+tags:
+  - touch
+---
+- runFlow: signIn.yaml
+- runFlow: steps/openFilm.touch.yaml
+- scrollUntilVisible:
+    element: Download
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- tapOn: Download
+# Put away at once, while the server still makes the film's MP4 copy (an iPhone and an iPad) or
+# its bytes come in (an Android phone). Before, the download failed, started over or sat at 0%.
+- runFlow: steps/awayAndBack.yaml
+- extendedWaitUntil:
+    visible: Downloaded.*
+    timeout: 180000
+- assertNotVisible: Retry.*
+- runFlow:
+    file: steps/openMorePage.touch.yaml
+    env:
+      PAGE: Downloads
+- extendedWaitUntil:
+    visible: On this device
+    timeout: 30000
+- assertVisible: Play Kestrel Point
+# Closed and opened again, the download is still on the device, read back from the store.
+- runFlow: steps/relaunch.touch.yaml
+- runFlow:
+    file: steps/openMorePage.touch.yaml
+    env:
+      PAGE: Downloads
+- extendedWaitUntil:
+    visible: On this device
+    timeout: 30000
+- assertVisible: Play Kestrel Point
+# Deleted, the device holds nothing, as it was found.
+- runFlow: steps/deleteFilmDownload.touch.yaml
