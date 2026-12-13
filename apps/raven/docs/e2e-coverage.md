@@ -2,7 +2,7 @@
 
 Which features each Raven app's end to end suite exercises, so the gaps show at a glance. A row is a feature some suite tests, or one the apps have that no suite tests yet; a column is an app. It covers Raven's video apps only: Wren, Raven's music app, has a table of its own, [Wren's end to end coverage](../../wren/docs/e2e-coverage.md), and Sparrow has none. It lists what the suites run, not what unit tests cover.
 
-Read on 2026-12-08 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
+Read on 2026-12-12 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
 
 | Mark | Meaning |
 | :-: | --- |
@@ -106,7 +106,8 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 | Download an album or a playlist | ➖ | ❌ | ❌ | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ |
 | Pause and resume a download | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ |
 | Delete a download | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
-| A download survives a reload or relaunch | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ |
+| A download survives a reload or relaunch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
+| A download carries on while a phone or tablet puts the app away, and is whole once it is brought back | ➖ | ➖ | ➖ | ⚠️ 25 | ⚠️ 25 | ⚠️ 25 | ➖ | ➖ | ➖ |
 | Play a download with no server or network | ✅ | ✅ | ✅ | ⚠️ 22 | ⚠️ 22 | ⚠️ 22 | ➖ | ➖ | ➖ |
 | A position saved offline reaches the server later | ➖ | ✅ | ✅ | ❌ | ❌ | ❌ | ➖ | ➖ | ➖ |
 | A watched download deletes itself | ➖ | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
@@ -140,6 +141,7 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 22. `downloadPlay.yaml` plays the downloaded film from its file on the device with the server still in reach. No flow cuts the network or stops the server first.
 23. Apple TV checks that a library shows its Sort and that Settings opens each of its tabs. It never changes the sort, and changes no setting to see it kept.
 24. The specs added on 2026-12-06 (`account`, `library`, `musicPages`, `settings`, `viewing`, and the changes to `controls` and `web`) have run on macOS only. The Windows lane picks them all, but its job runs on main, so their marks in the Windows column stand on the macOS run until that job has passed with them.
+25. `downloadAway.yaml` presses Download, puts the app away with the Home key at once, holds it there twenty seconds and brings it back without a relaunch, then waits for Downloaded and finds no Retry. Nothing reads the download's progress before Home or after it, so the flow proves the film is whole after a trip away, not that it moved on while the app was away: the fixture's film is small, and on the Android phone, which fetches the original with no copy to wait on, it may be whole before Home is pressed.
 
 ## The widest gaps
 
@@ -149,7 +151,7 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 - **Apple TV's player is untested in CI past starting a film.** Pause, the skips and resuming need a real Apple TV; subtitles, audio, next and search have no test at all, though Android TV, which shares the chrome, has them.
 - **Resuming is only offered, not done, on the web and Android TV.** Both check the Resume button and its spot. Only Raven on the desktop and the touch flows press it and read where the video starts.
 - **Previous, skip intro, autoplay at the end, quality and a remembered track pick are web and desktop only.** Every device app has all five.
-- **A phone's downloads are thin.** One film downloads, plays with the server up and is deleted. A season, an album, a pause, a relaunch and playing with no network are untested on the iPhone, the iPad and the Android phone.
+- **A phone's downloads are thin.** One film downloads, plays with the server up, comes back whole from a trip away from the app, is still there after a relaunch, and is deleted. A season, an album, a pause, a position saved offline and playing with no network are untested on the iPhone, the iPad and the Android phone, and the trip away never shows the download moving while the app is put away.
 - **A locked library's PIN is tested nowhere,** since every fixture is accountless or has no PIN.
 - **Music stops at one track.** Every app with music but the Apple TV plays one track and pauses it. No suite presses Next, lets the queue roll on, makes a playlist or downloads an album; Wren's suites do, in [its own table](../../wren/docs/e2e-coverage.md). The mini-player's X, which stops the music, is pressed on the web, the phones, the iPad and Android TV, and never inside Raven on the desktop's window or on the Apple TV, which draw the same X.
 - **Raven on the desktop skips a few pages the web tests.** Libraries, a library's In progress, a library's own search box, Coming soon, the hero and Binge are never driven inside its window.

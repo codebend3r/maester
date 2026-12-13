@@ -71,7 +71,7 @@ describe("Wren's kit", () => {
           { key: 128, label: '128' },
           { key: 256, label: '256' },
         ]}
-        label="Download quality"
+        label="Streaming on cellular"
         onSelect={onSelect}
         selected={256}
       />,

@@ -314,11 +314,11 @@ describe('Settings', () => {
     )
   })
 
-  it('sets the download quality, the cellular quality and the storage limit', async () => {
+  it('offers no download quality, since every download is the file itself, and sets the cellular quality and the storage limit', async () => {
     await openSettings()
-    const [downloadHigh] = screen.getAllByRole('radio', { name: String(AUDIO_BITRATES.high) })
-    await fireEvent.press(downloadHigh)
-    expect(useWrenPrefs.getState().downloadKbps).toBe(AUDIO_BITRATES.high)
+    expect(screen.queryByText(/Download quality/)).toBeNull()
+    await fireEvent.press(screen.getByRole('radio', { name: String(AUDIO_BITRATES.high) }))
+    expect(useWrenPrefs.getState().cellularKbps).toBe(AUDIO_BITRATES.high)
     await fireEvent.press(screen.getByRole('radio', { name: SETTINGS_COPY.original }))
     expect(useWrenPrefs.getState().cellularKbps).toBeNull()
 

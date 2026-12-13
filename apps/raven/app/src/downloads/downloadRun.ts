@@ -80,11 +80,27 @@ const sourceOf = ({ entry, context: { server } }: RunProps): Promise<SourceOutco
   })
 }
 
+/**
+ * How many asks in a row may go unanswered before a copy fails as unreachable: about a minute,
+ * since the first asks after the app comes back from the background or the screen wakes often
+ * find the connection the system cut, while the server kept converting.
+ */
+const PREPARE_MISSES = 30
+
+type PrepareProps = RunProps & {
+  // How many asks in a row have gone unanswered so far.
+  misses: number
+}
+
 // Waits for the server's copy, saying how far along it is; null once it is ready.
-const prepare = async ({ entry, context }: RunProps): Promise<SettledStatus | null> => {
+const prepare = async ({ entry, context, misses }: PrepareProps): Promise<SettledStatus | null> => {
   const answer = await context.server.prepare(entry.mediaId).catch(() => null)
-  if (answer === null) return failedWith(DOWNLOAD_COPY.unreachable)
   if (context.current() === null) return failedWith(DOWNLOAD_COPY.failed)
+  if (answer === null) {
+    if (misses + 1 >= PREPARE_MISSES) return failedWith(DOWNLOAD_COPY.unreachable)
+    await context.device.wait(PREPARE_POLL_MS)
+    return prepare({ entry, context, misses: misses + 1 })
+  }
   switch (answer.state) {
     case DEVICE_DOWNLOAD_STATES.ready:
       return null
@@ -93,7 +109,7 @@ const prepare = async ({ entry, context }: RunProps): Promise<SettledStatus | nu
     case DEVICE_DOWNLOAD_STATES.preparing:
       context.update({ status: { state: DOWNLOAD_STATES.preparing, progress: answer.progress } })
       await context.device.wait(PREPARE_POLL_MS)
-      return prepare({ entry, context })
+      return prepare({ entry, context, misses: 0 })
     default: {
       const unknown: never = answer
       return unknown
@@ -156,7 +172,8 @@ const keepTracks = async ({ entry, context }: RunProps): Promise<void> => {
 export const fetchOne = async ({ entry, context }: RunProps): Promise<SettledStatus> => {
   const { device, progress, signal } = context
   await keepPictures({ entry, context })
-  const preparing = entry.way === DOWNLOAD_WAYS.copy ? await prepare({ entry, context }) : null
+  const preparing =
+    entry.way === DOWNLOAD_WAYS.copy ? await prepare({ entry, context, misses: 0 }) : null
   if (preparing !== null) return preparing
   const outcome = await sourceOf({ entry, context })
   if (!outcome.ok) return failedWith(outcome.message)

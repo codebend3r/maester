@@ -1,0 +1,14 @@
+appId: tv.maester.wren
+name: An album keeps downloading while Wren is away, and is whole once it comes back
+---
+- runFlow: steps/signIn.yaml
+- runFlow: steps/openAlbum.yaml
+- tapOn: Download
+# Put away at once, while its tracks are still on their way: they carry on in the system's
+# background session, and none fails or starts over.
+- runFlow: steps/awayAndBack.yaml
+- extendedWaitUntil:
+    notVisible: Downloading.*
+    timeout: 120000
+- assertNotVisible: Retry download
+- assertVisible: Downloaded

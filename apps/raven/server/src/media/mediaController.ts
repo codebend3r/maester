@@ -70,7 +70,7 @@ import { type MediaFile, MediaIndex } from '@/media/mediaIndex'
 import { MediaPlane } from '@/media/mediaPlaneMark'
 import { MediaRepository } from '@/media/mediaRepository'
 import { MEDIA_ROUTES, routeOf } from '@/media/mediaRoutes'
-import { RANGE_OUTCOMES, RANGE_UNITS, parseRange } from '@/media/range'
+import { RANGE_OUTCOMES, RANGE_UNITS, parseRange, rangeAsked, validatorsOf } from '@/media/range'
 import { ServerEvents } from '@/events/serverEvents'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { ViewingRepository } from '@/media/viewingRepository'
@@ -510,7 +510,16 @@ export class MediaController {
     }
     const passEnded = this.passes.hold({ request, ticket, mediaId: id })
     const size = info.size
-    const range = parseRange({ header: request.headers.range, size })
+    const validators = validatorsOf({ size, mtimeMs: info.mtimeMs })
+    const ifRange = request.headers[HEADERS.ifRange]
+    const range = parseRange({
+      header: rangeAsked({
+        range: request.headers.range,
+        ifRange: typeof ifRange === 'string' ? ifRange : undefined,
+        validators,
+      }),
+      size,
+    })
 
     trackStream({
       sessions: this.streams,
@@ -530,6 +539,8 @@ export class MediaController {
       .header(HEADERS.acceptRanges, RANGE_UNITS.bytes)
       .header(HEADERS.contentType, contentType)
       .header(HEADERS.cacheControl, RAVEN_CACHE_POLICIES.privateRevalidate)
+      .header(HEADERS.etag, validators.etag)
+      .header(HEADERS.lastModified, validators.lastModified)
 
     if (range === RANGE_OUTCOMES.unsatisfiable) {
       await reply

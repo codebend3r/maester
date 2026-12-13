@@ -36,9 +36,8 @@ const prefsOf = () => {
 describe('useWrenPrefs', () => {
   beforeEach(() => useWrenPrefs.setState(DEFAULT_WREN_PREFS))
 
-  it("starts downloads at 256 kbps and cellular on the file itself, with no storage limit, Paper and Night by the device's scheme, covers at medium", () => {
+  it("starts cellular on the file itself, with no storage limit, Paper and Night by the device's scheme, covers at medium", () => {
     expect(prefsOf()).toEqual({
-      downloadKbps: AUDIO_BITRATES.standard,
       cellularKbps: null,
       storageLimitGb: null,
       ...DEFAULT_THEME_CHOICE,
@@ -51,7 +50,7 @@ describe('useWrenPrefs', () => {
   it('keeps every change across a relaunch', async () => {
     const { storage, items } = memoryStorage()
     await configureWrenPrefs({ storage })
-    useWrenPrefs.getState().change({ downloadKbps: AUDIO_BITRATES.high, cellularKbps: null })
+    useWrenPrefs.getState().change({ cellularKbps: AUDIO_BITRATES.high })
     useWrenPrefs.getState().change({ storageLimitGb: 5, lightTheme: WREN_THEMES.banana })
     useWrenPrefs.getState().change({ homeSort: RECENT_SORTS.release })
     useWrenPrefs.getState().change({ coverSize: COVER_SIZES.extraSmall })
@@ -60,8 +59,7 @@ describe('useWrenPrefs', () => {
     useWrenPrefs.setState(DEFAULT_WREN_PREFS)
     await configureWrenPrefs({ storage: relaunch.storage })
     expect(prefsOf()).toEqual({
-      downloadKbps: AUDIO_BITRATES.high,
-      cellularKbps: null,
+      cellularKbps: AUDIO_BITRATES.high,
       storageLimitGb: 5,
       ...DEFAULT_THEME_CHOICE,
       lightTheme: WREN_THEMES.banana,
@@ -86,6 +84,13 @@ describe('useWrenPrefs', () => {
     expect(prefsOf()).toEqual({ ...DEFAULT_WREN_PREFS, storageLimitGb: 10 })
   })
 
+  it('lets go of the download quality an earlier version kept: every download is the file itself', async () => {
+    const saved = { state: { downloadKbps: AUDIO_BITRATES.standard, storageLimitGb: 5 } }
+    const { storage } = memoryStorage({ entries: [[WREN_PREFS_KEY, JSON.stringify(saved)]] })
+    await configureWrenPrefs({ storage })
+    expect(prefsOf()).not.toHaveProperty('downloadKbps')
+  })
+
   it("moves an older install's cellular transcode to the file itself, keeping its other choices", async () => {
     const saved = {
       state: {
@@ -99,7 +104,6 @@ describe('useWrenPrefs', () => {
     const { storage } = memoryStorage({ entries: [[WREN_PREFS_KEY, JSON.stringify(saved)]] })
     await configureWrenPrefs({ storage })
     expect(prefsOf()).toEqual({
-      downloadKbps: AUDIO_BITRATES.high,
       cellularKbps: null,
       storageLimitGb: 5,
       ...DEFAULT_THEME_CHOICE,

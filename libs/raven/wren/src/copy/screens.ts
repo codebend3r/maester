@@ -170,11 +170,10 @@ export const SETTINGS_COPY = {
   fontLicense:
     'This Font Software is licensed under the SIL Open Font License, Version 1.1, available with a FAQ at https://openfontlicense.org.',
   downloads: 'Downloads',
-  downloadQuality: 'Download quality',
   cellularQuality: 'Streaming on cellular',
   // The unit the bitrates are in, said once beside each choice's heading.
   kbps: 'kbps',
-  // A choice's heading said with its unit: "Download quality, in kbps".
+  // A choice's heading said with its unit: "Streaming on cellular, in kbps".
   inKbps: (label: string) => `${label}, in kbps`,
   storageLimit: 'Storage limit',
   original: 'Original',
@@ -282,8 +281,8 @@ export const LIBRARY_PAGE_COPY = {
   noDownloads: 'Nothing downloaded yet',
   noDownloadsHint: 'Download an album or playlist from its page.',
   onThisDevice: 'On this device',
-  // The download quality: "256 kbps downloads".
-  quality: (kbps: number) => `${kbps} kbps downloads`,
+  // What every download is: the track's own file, never converted.
+  quality: 'Original files, never converted',
   manage: 'Manage',
   manageLabel: 'Manage downloads in Settings',
 } as const

@@ -4,10 +4,10 @@ name: An album downloads from its page and is listed under Library's Downloads
 - runFlow: steps/signIn.yaml
 - runFlow: steps/openAlbum.yaml
 - tapOn: Download
-# The server transcodes each track on first ask, two at a time, while the button says
-# "Downloading n of m"; a server that kept its transcodes may finish before the flow looks. A
-# downloaded track's row says Downloaded too, so the album is whole only once the button no
-# longer says Downloading, and none of it failed.
+# Each track comes down as its own file, two at a time, while the button says "Downloading n of
+# m"; a small album may finish before the flow looks. A downloaded track's row says Downloaded
+# too, so the album is whole only once the button no longer says Downloading, and none of it
+# failed.
 - extendedWaitUntil:
     notVisible: Downloading.*
     timeout: 120000
@@ -26,4 +26,24 @@ name: An album downloads from its page and is listed under Library's Downloads
     visible: On this device
     timeout: 30000
 - assertVisible: Morning Chorus
+# Every download is the track's own file, never converted, so there is no quality to pick.
+- assertVisible: Original files, never converted
+- assertNotVisible: .*kbps downloads
+# A relaunch keeps what was downloaded: the store reads its entries back and finds each file.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: Recently added
+    timeout: 60000
+- runFlow:
+    when:
+      visible: Library.*
+    commands:
+      - tapOn: Library.*
+- tapOn: Downloads.*
+- extendedWaitUntil:
+    visible: On this device
+    timeout: 30000
+- assertVisible: Morning Chorus
+- assertNotVisible: Retry download
 # Each flow signs in with `clearState`, which empties the downloads with the rest.

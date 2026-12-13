@@ -42,7 +42,7 @@ import { useWrenPrefs } from '@/stores/wrenPrefs'
 // The key the downloads are stored under in AsyncStorage.
 export const DOWNLOADS_KEY = 'wren.downloads'
 
-// How many tracks download at once: the server transcodes two at a time, and a request queued behind them past iOS's 60 s would time out.
+// How many tracks download at once, each its own file.
 const DOWNLOADS_AT_ONCE = 2
 
 // Where a server's tracks download from; null for a server this device no longer holds.
@@ -96,8 +96,8 @@ const UNCONFIGURED_DEVICE: DownloadDevice = {
 }
 
 /**
- * Wren's downloads: each track the server's AAC transcode at "Download quality", under
- * `downloads/<serverId>/<mediaId>/media.m4a` with its album's cover beside it, with its `Track`
+ * Wren's downloads: each track its own file, never converted, under
+ * `downloads/<serverId>/<mediaId>/media.<container>` with its album's cover beside it, with its `Track`
  * and its album's summary so the Downloads list plays with no server. Two download at once. A
  * download that would take the downloads, those on their way included, past "Storage limit" is
  * refused. The downloads belong to the account that signed in on this device (`ownerId`):
@@ -137,12 +137,24 @@ export const useDownloads = create<Downloads>()(
       // What a fetch learns of its track: whether it is whole, and its bytes and cover.
       type Fetched = Pick<DownloadEntry, 'bytes' | 'coverPath' | 'status'>
 
+      // The entry as the store holds it, while it is still the queuing a fetch was started for.
+      const currentOf = (entry: DownloadEntry): DownloadEntry | undefined => {
+        const now = get().entries[keyOfEntry(entry)]
+        return now?.queueStamp === entry.queueStamp ? now : undefined
+      }
+
       const fetchOne = async (entry: DownloadEntry): Promise<Fetched> => {
         const { disk, sourcesOf } = get().device
         try {
           const sources = sourcesOf(entry.serverId)
           if (sources === null) throw new Error(DOWNLOAD_COPY.unreachable)
-          const outcome = await sources.trackSource({ mediaId: entry.mediaId, kbps: entry.kbps })
+          // The track's own file, never a transcode: a download keeps every bit of the original.
+          const outcome = await sources.trackSource({ mediaId: entry.mediaId, kbps: null })
+          /**
+           * A transcode an earlier version saved in the folder goes before its file replaces it,
+           * unless the track was let go of or queued again meanwhile, and the folder is no longer this fetch's.
+           */
+          if (currentOf(entry) !== undefined) await disk.remove(folderOfPath(entry.path))
           if (!outcome.ok) throw new Error(outcome.message)
           const bytes = await disk.fetch({
             source: outcome.source,
@@ -171,7 +183,7 @@ export const useDownloads = create<Downloads>()(
         put({ entry: { ...next, status: DOWNLOAD_STATUSES.downloading } })
         const fetched = await fetchOne(next)
         const now = get().entries[keyOfEntry(next)]
-        const isCurrent = now !== undefined && now.queueStamp === next.queueStamp
+        const current = currentOf(next)
         /**
          * Removed while it downloaded, what it wrote goes too, its album's cover with it unless
          * another track still holds that, and a failure leaves no file.
@@ -187,10 +199,10 @@ export const useDownloads = create<Downloads>()(
             }),
           )
         }
-        if (isCurrent && fetched.status === DOWNLOAD_STATUSES.failed) {
+        if (current !== undefined && fetched.status === DOWNLOAD_STATUSES.failed) {
           await removeFolders([folderOfPath(next.path)])
         }
-        if (isCurrent) put({ entry: { ...now, ...fetched } })
+        if (current !== undefined) put({ entry: { ...current, ...fetched } })
         return runQueue()
       }
 
@@ -236,12 +248,12 @@ export const useDownloads = create<Downloads>()(
         running: 0,
         queuedCount: 0,
         downloadTracks: async ({ serverId, tracks, collection }) => {
-          const { downloadKbps, storageLimitGb } = useWrenPrefs.getState()
+          const { storageLimitGb } = useWrenPrefs.getState()
           const { entries, playlists, queuedCount } = get()
           const keptOf = (track: Track): DownloadEntry | undefined =>
             entries[downloadKeyOf({ serverId, id: track.id })]
           const wanted = tracks.filter((track) => isFetchWanted(keptOf(track)))
-          const needed = estimateOf({ tracks: wanted, kbps: downloadKbps })
+          const needed = estimateOf(wanted)
           if (
             storageLimitGb !== null &&
             committedBytesOf(entries) + needed > storageLimitGb * BYTES_PER_GB
@@ -271,7 +283,6 @@ export const useDownloads = create<Downloads>()(
               track,
               kept: keptOf(track),
               album,
-              kbps: downloadKbps,
               queueStamp,
             }),
           )

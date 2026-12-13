@@ -1,6 +1,5 @@
 import {
   type AlbumSummary,
-  type AudioBitrate,
   type Infer,
   type PlaylistSummary,
   type Track,
@@ -19,8 +18,25 @@ import {
 } from '@raven/core'
 import { DOWNLOADS_FOLDER, folderOf, folderOfPath, inFolder } from '@raven/native/headless'
 
-// The one file a downloaded track is: the server's AAC transcode, in an `.m4a`.
-const MEDIA_FILE = 'media.m4a'
+// What a downloaded track's file is called, before its own extension: `media.flac`.
+const MEDIA_NAME = 'media'
+
+// An extension safe in a path; any other container saves as `media.bin`.
+const SAFE_EXTENSION = /^[a-z0-9]{1,8}$/
+
+const FALLBACK_EXTENSION = 'bin'
+
+/**
+ * What a storage estimate takes a track whose bitrate the server has not read to run at: a CD's
+ * PCM, so a lossless file is never undercounted.
+ */
+const FALLBACK_KBPS = 1411
+
+const BITS_PER_KBPS = 1000
+
+// A track's own file, by its container: `media.flac`, `media.mp3`.
+const mediaFileOf = (track: Track): string =>
+  `${MEDIA_NAME}.${SAFE_EXTENSION.test(track.container) ? track.container : FALLBACK_EXTENSION}`
 
 // Its album's cover, for the Downloads list, the lock screen and the car offline.
 const COVER_FILE = 'cover.jpg'
@@ -48,7 +64,11 @@ export const BYTES_PER_GB = 1_000_000_000
 const isDownloadEntry = object({
   mediaId: isNumber,
   serverId: isString,
-  kbps: isAudioBitrate,
+  /**
+   * The bitrate of the transcode a download was made from, which earlier versions fetched; null
+   * for the track's own file, which every download is now.
+   */
+  kbps: nullable(isAudioBitrate),
   bytes: isNumber,
   // Under the app's documents, since the documents folder's own address moves on an update.
   path: isString,
@@ -150,22 +170,30 @@ export const usedBytesOf = (entries: DownloadsValues['entries']): number =>
     .filter(isDone)
     .reduce((sum, entry) => sum + entry.bytes, 0)
 
-type EstimateOfProps = { tracks: readonly Track[]; kbps: AudioBitrate }
+// The kbps a track's own file runs at, or a CD's where the server has not read it.
+const fileKbpsOf = (track: Track): number =>
+  track.bitrate === null ? FALLBACK_KBPS : track.bitrate / BITS_PER_KBPS
 
-// What the tracks will take once transcoded, from their length.
-export const estimateOf = ({ tracks, kbps }: EstimateOfProps): number =>
-  tracks.reduce((sum, track) => sum + (track.duration ?? 0) * kbps * BYTES_PER_KBPS_SECOND, 0)
+// What the tracks' own files will take, from their length and bitrate.
+export const estimateOf = (tracks: readonly Track[]): number =>
+  tracks.reduce(
+    (sum, track) => sum + (track.duration ?? 0) * fileKbpsOf(track) * BYTES_PER_KBPS_SECOND,
+    0,
+  )
 
 // What the downloads take once those on their way are done: the finished bytes, and an estimate of the rest.
 export const committedBytesOf = (entries: DownloadsValues['entries']): number =>
   usedBytesOf(entries) +
   Object.values(entries)
     .filter(isUnderway)
-    .reduce((sum, entry) => sum + estimateOf({ tracks: [entry.track], kbps: entry.kbps }), 0)
+    .reduce((sum, entry) => sum + estimateOf([entry.track]), 0)
 
-// Whether a track asked for is fetched: it was never downloaded, or its download failed.
+/**
+ * Whether a track asked for is fetched: it was never downloaded, its download failed, or it is
+ * a transcode an earlier version made, which its own file replaces.
+ */
 export const isFetchWanted = (kept: DownloadEntry | undefined): boolean =>
-  kept === undefined || kept.status === DOWNLOAD_STATUSES.failed
+  kept === undefined || kept.status === DOWNLOAD_STATUSES.failed || kept.kbps !== null
 
 type QueuedEntryOfProps = {
   serverId: string
@@ -174,7 +202,6 @@ type QueuedEntryOfProps = {
   kept: DownloadEntry | undefined
   // The album it is asked for from; null from a playlist.
   album: AlbumSummary | null
-  kbps: AudioBitrate
   queueStamp: number
 }
 
@@ -187,16 +214,15 @@ export const queuedEntryOf = ({
   track,
   kept,
   album,
-  kbps,
   queueStamp,
 }: QueuedEntryOfProps): DownloadEntry => {
   if (kept !== undefined && !isFetchWanted(kept)) return { ...kept, album: kept.album ?? album }
   return {
     mediaId: track.id,
     serverId,
-    kbps,
+    kbps: null,
     bytes: 0,
-    path: inFolder({ folder: folderOf({ serverId, mediaId: track.id }), file: MEDIA_FILE }),
+    path: inFolder({ folder: folderOf({ serverId, mediaId: track.id }), file: mediaFileOf(track) }),
     coverPath: null,
     track,
     album: kept?.album ?? album,

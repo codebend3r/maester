@@ -34,7 +34,7 @@ Content in the mockups (album titles, counts, timings) is sample data from the c
 | P17-NowPlaying | Now playing | See components.md. Output pill shows server and device |
 | P18-Lyrics | Now playing · lyrics | Compact header, synced lines, compact transport |
 | P19-Queue | Now playing · up next | Compact header, source line, shuffle/repeat, reorderable rows, compact transport |
-| P20-Settings | Settings | Account card (avatar initial, name, email, Sign out). Server group (name, URL, "Connected" status, chevron to edit). Downloads card: Download quality segmented (128 / 256 / 320 kbps), Streaming on cellular segmented (Original / 128 / 256 / 320), Storage limit row (Off, 2, 5, 10, 20 GB in a picker), usage meter. Remove all downloads (danger row). About: Version, Licenses |
+| P20-Settings | Settings | Account card (avatar initial, name, email, Sign out). Server group (name, URL, "Connected" status, chevron to edit). Downloads card: Streaming on cellular segmented (Original / 128 / 256 / 320), Storage limit row (Off, 2, 5, 10, 20 GB in a picker), usage meter. Remove all downloads (danger row). About: Version, Licenses |
 | P21-RemoveDownloads | Remove all downloads | Alert dialog over Settings. Title "Remove all downloads?", body "<size> of music will be deleted from this device. You can still stream it whenever raven is reachable.", Cancel + Remove |
 
 ## Tablet

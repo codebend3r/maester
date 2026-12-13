@@ -86,6 +86,17 @@ describe('audioQualityOf', () => {
       isDownloaded: true,
     })
   })
+
+  it("says a download of the file itself in the file's own quality, never as a transcode", () => {
+    const stream = { kind: TRACK_STREAM_KINDS.download, kbps: null } as const
+    expect(audioQualityOf({ track: AIRBAG, stream })).toEqual({
+      format: 'FLAC',
+      bitDepth: '16-bit',
+      sampleRate: '44.1 kHz',
+      bitrate: '912 kbps',
+      isDownloaded: true,
+    })
+  })
 })
 
 describe('audioQualityOf, naming the format', () => {

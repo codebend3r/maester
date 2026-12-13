@@ -8,7 +8,8 @@ export {
   createAccountSession,
 } from '@/account/accountSession'
 export { QrCode } from '@/account/QrCode'
-export { DISK_TRANSFERS, deviceDiskFor } from '@/downloads/deviceDisk'
+export { deviceDiskFor } from '@/downloads/deviceDisk'
+export { DEVICE_TRANSFER } from '@/downloads/deviceTransfer'
 export { secretStore } from '@/servers/deviceSecretStore'
 export { isOnCellular, watchNetwork } from '@/servers/networkChanges'
 export { type ApiForProps, apiFor, cookieJar, openEventsFor } from '@/servers/serverClient'
