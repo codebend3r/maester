@@ -708,6 +708,29 @@ export const fakeTmdb = ({
       return json({ body: { id, imdb_id: imdbId } })
     }
 
+    const seasonImages = /^\/tv\/(\d+)\/season\/(\d+)\/images$/.exec(path)
+    if (seasonImages) {
+      const id = Number(seasonImages[1])
+      const number = Number(seasonImages[2])
+      if (!state.shows.some((entry) => entry.id === id)) {
+        return json({ body: { status_code: 34 }, status: 404 })
+      }
+      return json({
+        body: {
+          id,
+          posters: [
+            {
+              file_path: `/season${id}x${number}.jpg`,
+              width: 2000,
+              height: 3000,
+              iso_639_1: 'en',
+              vote_average: 5,
+            },
+          ],
+        },
+      })
+    }
+
     const images = /^\/(movie|tv)\/(\d+)\/images$/.exec(path)
     if (images) {
       const id = Number(images[2])

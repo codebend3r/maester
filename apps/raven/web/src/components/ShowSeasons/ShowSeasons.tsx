@@ -1,16 +1,20 @@
 import {
+  ITEM_TYPES,
   type ItemDetails,
   type SeasonSummary,
   formatRuntime,
+  seasonPosterIn,
   itemPath,
   seasonEntryKey,
   showPath,
 } from '@raven/core'
 import type { ComponentType, ReactNode } from 'react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BUTTON_TONES, Button, type IconName } from '@raven/ui'
 import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
+import { ImageEditorDialog } from '@/components/ImageEditor/ImageEditorDialog'
+import { PictureEditButton } from '@/components/PictureEditButton/PictureEditButton'
 import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
 import { SelectCheckbox } from '@/components/SelectCheckbox/SelectCheckbox'
 import { SHOW_SEASONS_COPY } from '@/components/ShowSeasons/copy'
@@ -18,6 +22,7 @@ import styles from '@/components/ShowSeasons/ShowSeasons.module.scss'
 import { WatchedCount } from '@/components/WatchedCount/WatchedCount'
 import { COMMON_COPY } from '@/lib/copy'
 import { POSTER_SIZES, posterSources } from '@/lib/posters'
+import { useCanManage } from '@/lib/management'
 import { useSelectable } from '@/lib/useSelectable'
 import { SEASON_VIEWS, type SeasonView, useSeasonView } from '@/stores/seasonView'
 import { ViewportImage } from '@/components/ViewportImage/ViewportImage'
@@ -55,13 +60,18 @@ const seasonPosterOf = ({ season }: SeasonPosterOfProps): ViewOf<SeasonPosterPro
 const seasonRuntime = (season: SeasonSummary): string | null =>
   formatRuntime((season.runtime ?? 0) * 60)
 
-type SeasonProps = { season: SeasonSummary; show: ItemDetails }
+type SeasonLinkOfProps = { season: SeasonSummary; show: ItemDetails }
 
-const seasonLinkOf = ({ season, show }: SeasonProps): string =>
+const seasonLinkOf = ({ season, show }: SeasonLinkOfProps): string =>
   itemPath(season) ?? showPath(show.id)
 
+type SeasonProps = SeasonLinkOfProps & {
+  // Opens Edit images for the season, from an edit mark over its poster; left out where the viewer cannot manage.
+  onEdit?: () => void
+}
+
 // One season in the grid: its poster, name, episodes on disk and whole runtime.
-const SeasonCard = ({ season, show }: SeasonProps) => {
+const SeasonCard = ({ season, show, onEdit }: SeasonProps) => {
   const select = useSelectable({ key: seasonEntryKey(season), title: season.title })
   const facts = [COMMON_COPY.episodes(season.episodeCount), seasonRuntime(season)].filter(
     (fact) => fact != null,
@@ -87,6 +97,11 @@ const SeasonCard = ({ season, show }: SeasonProps) => {
           <span className={styles.facts}>{facts.join(SHOW_SEASONS_COPY.factSeparator)}</span>
         </span>
       </Link>
+      {onEdit && !select.selecting && (
+        <span className={styles.editLayer}>
+          <PictureEditButton title={season.title} onEdit={onEdit} className={styles.edit} />
+        </span>
+      )}
     </li>
   )
 }
@@ -125,13 +140,20 @@ type SeasonsViewProps = {
   seasons: readonly SeasonSummary[]
   show: ItemDetails
   labelledBy: string
+  // Opens Edit images for a season; null where the viewer cannot manage.
+  onEdit: ((season: SeasonSummary) => void) | null
 }
 
 // The seasons as posters, as many to a line as fit, wrapping onto the next.
-const SeasonsGrid = ({ seasons, show, labelledBy }: SeasonsViewProps) => (
+const SeasonsGrid = ({ seasons, show, labelledBy, onEdit }: SeasonsViewProps) => (
   <ul className={styles.grid} aria-labelledby={labelledBy}>
     {seasons.map((season) => (
-      <SeasonCard key={season.id} season={season} show={show} />
+      <SeasonCard
+        key={season.id}
+        season={season}
+        show={show}
+        onEdit={onEdit ? () => onEdit(season) : undefined}
+      />
     ))}
   </ul>
 )
@@ -196,23 +218,46 @@ const SeasonViewToggle = () => {
   )
 }
 
-type ShowSeasonsProps = { seasons: readonly SeasonSummary[]; show: ItemDetails }
+type ShowSeasonsProps = {
+  seasons: readonly SeasonSummary[]
+  show: ItemDetails
+  // The library the show's page shows it as, whose season posters it shows; null for none.
+  libraryId: number | null
+}
 
 /**
  * A show's seasons under their heading, as a wrapping grid of posters or as
  * a table, whichever the viewer last picked; each says how many of its
- * episodes are on disk and how long they run together.
+ * episodes are on disk and how long they run together. Each poster is the
+ * library's, and while the viewer may manage, an edit mark over it on hover
+ * opens Edit images for that season.
  */
-export const ShowSeasons = ({ seasons, show }: ShowSeasonsProps) => {
+export const ShowSeasons = ({ seasons, show, libraryId }: ShowSeasonsProps) => {
   const headingId = useId()
   const view = useSeasonView((state) => state.view)
+  const canManage = useCanManage()
+  const [editing, setEditing] = useState<SeasonSummary | null>(null)
   const View = SEASON_VIEW_COMPONENTS[view]
+  const shown = seasons.map((season) => seasonPosterIn({ season, libraryId }))
   return (
     <section className={styles.seasons} aria-labelledby={headingId}>
       <SectionHeading id={headingId} aside={<SeasonViewToggle />}>
         {SHOW_SEASONS_COPY.heading}
       </SectionHeading>
-      <View seasons={seasons} show={show} labelledBy={headingId} />
+      <View
+        seasons={shown}
+        show={show}
+        labelledBy={headingId}
+        onEdit={canManage ? setEditing : null}
+      />
+      {canManage && editing && (
+        <ImageEditorDialog
+          itemId={editing.id}
+          itemKind={ITEM_TYPES.season}
+          libraryId={libraryId}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </section>
   )
 }

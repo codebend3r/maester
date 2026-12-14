@@ -55,10 +55,15 @@ export const USER_RATING_RANGE = { min: 0, max: 100 } as const
 // An account's own mark for a title, a whole number from 0 to 100.
 export const isUserRating = wholeNumberIn(USER_RATING_RANGE)
 
-// What Fix match and matching look files up as on TMDB, and what Edit images chooses pictures for.
+// What Fix match and matching look files up as on TMDB.
 export const isMatchItemType = oneOf([ITEM_TYPES.movie, ITEM_TYPES.show])
 
 export type MatchItemType = Infer<typeof isMatchItemType>
+
+// What Edit images chooses pictures for: a movie or show, or a season's poster alone.
+export const isPictureItemType = oneOf([ITEM_TYPES.movie, ITEM_TYPES.show, ITEM_TYPES.season])
+
+export type PictureItemType = Infer<typeof isPictureItemType>
 
 // Metacritic is critics; TMDB, IMDb and Letterboxd are audiences.
 export const RATING_KINDS = { critic: 'critic', audience: 'audience' } as const
@@ -233,6 +238,11 @@ export const isReview = object({
 
 export type Review = Infer<typeof isReview>
 
+// The poster one library shows for a season, which Edit images can choose for that library alone.
+export const isLibraryPoster = object({ libraryId: isNumber, posterVersion: nullable(isString) })
+
+export type LibraryPoster = Infer<typeof isLibraryPoster>
+
 // A season on its show's page: its card, and how many of its episodes are on disk.
 export const isSeasonSummary = object({
   ...isItemSummary.shape,
@@ -246,6 +256,8 @@ export const isSeasonSummary = object({
    * runtime, and missing from an older server.
    */
   runtime: optional(nullable(isNumber)),
+  // Its poster in each library the caller sees that holds it; missing from an older server.
+  libraryPosters: optional(listOf(isLibraryPoster)),
 })
 
 export type SeasonSummary = Infer<typeof isSeasonSummary>

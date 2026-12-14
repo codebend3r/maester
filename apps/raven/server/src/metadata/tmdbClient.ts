@@ -544,6 +544,18 @@ export class TmdbClient {
     )
   }
 
+  // Every poster TMDB holds for a season, in the language details come in and without text.
+  async seasonImages({ showTmdbId, number }: TmdbClientSeasonProps): Promise<TmdbImages> {
+    return toTmdbImages(
+      await this.get({
+        path: `${itemPath({ type: ITEM_TYPES.show, tmdbId: showTmdbId })}/season/${number}/images`,
+        params: {
+          include_image_language: this.imageLanguages,
+        },
+      }),
+    )
+  }
+
   /**
    * Only a movie's saga and logo, for a movie stored before raven kept them:
    * the movie with its pictures, in one call, and no credits, dates or

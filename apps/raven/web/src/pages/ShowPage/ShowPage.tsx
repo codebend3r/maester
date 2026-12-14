@@ -53,6 +53,8 @@ import { api } from '@/lib/api'
 import { displaySettingsQuery, librariesQuery, nextEpisodeQuery } from '@/lib/queries'
 import { useRouteItem } from '@/lib/routeQuery'
 import { UserRatingButton } from '@/components/UserRating/UserRatingButton'
+import { USER_RATING_COPY } from '@/components/UserRating/copy'
+import { BINGE_COPY } from '@/lib/binge'
 import { useItemFavourite } from '@/lib/useItemFavourite'
 import { useWatchedToggle } from '@/lib/useWatchedChange'
 import { SHOW_COPY } from '@/pages/ShowPage/copy'
@@ -61,6 +63,7 @@ import { COMMON_COPY } from '@/lib/copy'
 import { BingeButton } from '@/components/BingeButton/BingeButton'
 import { ShowSeasons } from '@/components/ShowSeasons/ShowSeasons'
 import { APP_PATHS } from '@/lib/appPaths'
+import { useCanManage } from '@/lib/management'
 
 type ShowViewProps = { details: ItemDetails }
 
@@ -70,9 +73,15 @@ const ShowView = ({ details }: ShowViewProps) => {
   const [fixing, setFixing] = useState(false)
   const next = useQuery(nextEpisodeQuery(details.id))
   const favourite = useItemFavourite({ item: details })
+  const canManage = useCanManage()
   // A logo until Settings says to spell titles out, as a fresh install does.
   const showsLogo = (useQuery(displaySettingsQuery).data?.titles ?? null) !== TITLE_DISPLAYS.text
-  const libraryId = next.data?.libraryId ?? details.versions[0]?.libraryId ?? null
+  // The next episode's library, else the first that holds the show, as a show watched to its end has no next episode.
+  const libraryId =
+    next.data?.libraryId ??
+    details.versions[0]?.libraryId ??
+    details.libraryPictures?.[0]?.libraryId ??
+    null
   const known = useQuery(librariesQuery).data ?? []
   const editors = useItemEditors({
     images: { details, libraries: known, libraryId, itemKind: ITEM_TYPES.show },
@@ -131,8 +140,26 @@ const ShowView = ({ details }: ShowViewProps) => {
               kind: ITEM_IMAGE_KINDS.poster,
               version: pictures.posterVersion,
             }),
+            onEdit: canManage ? editors.openImages : undefined,
           }}
           backdrop={itemBackdrop({ id: details.id, version: pictures.backdropVersion })}
+          status={[
+            {
+              caption: USER_RATING_COPY.caption,
+              control: <UserRatingButton item={details} isCompact />,
+            },
+            {
+              caption: COMMON_COPY.watched,
+              control: <WatchedToggle {...toggle} phoneWords={WATCHED_TOGGLE_COPY.show} />,
+            },
+            { caption: BINGE_COPY.binging, control: <BingeButton item={details} isCompact /> },
+            {
+              caption: COMMON_COPY.favourite,
+              control: details.favourite != null && (
+                <FavouriteButton isFavourite={details.favourite} onToggle={favourite.mutate} />
+              ),
+            },
+          ]}
           manage={
             <AdminOnly>
               {editors.buttons}
@@ -153,18 +180,12 @@ const ShowView = ({ details }: ShowViewProps) => {
             </ButtonLink>
           )}
           {firstSeason && marks.total > 0 && <PlayAllButton seasonId={firstSeason.id} />}
-          <BingeButton item={details} />
-          <UserRatingButton item={details} />
-          {details.favourite != null && (
-            <FavouriteButton isFavourite={details.favourite} onToggle={favourite.mutate} />
-          )}
           {marks.total > 0 && (
             <ShuffleButton itemId={details.id} isWholeShow>
               {COMMON_COPY.shuffle}
             </ShuffleButton>
           )}
           <DownloadButton target={{ kind: DOWNLOAD_TARGET_KINDS.item, itemId: details.id }} />
-          <WatchedToggle {...toggle} phoneWords={WATCHED_TOGGLE_COPY.show} />
           <SelectButton />
         </ItemHeader>
 
@@ -174,7 +195,9 @@ const ShowView = ({ details }: ShowViewProps) => {
 
         <Summary tagline={details.tagline} summary={details.summary} />
 
-        {seasons.length > 0 && <ShowSeasons seasons={seasons} show={details} />}
+        {seasons.length > 0 && (
+          <ShowSeasons seasons={seasons} show={details} libraryId={libraryId} />
+        )}
 
         <CastRow credits={details.credits} />
         <ReviewCards reviews={details.reviews} />

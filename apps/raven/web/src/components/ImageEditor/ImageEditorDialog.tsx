@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import type { MatchItemType } from '@raven/core'
+import type { PictureItemType } from '@raven/core'
 import { ImageEditor } from '@/components/ImageEditor/ImageEditor'
+import { RavenLoader } from '@/components/RavenLoader/RavenLoader'
 import { MODAL_WIDTHS, Modal } from '@/components/Modal/Modal'
 import { itemQuery, librariesQuery } from '@/lib/queries'
 import { IMAGE_EDITOR_COPY } from '@/components/ImageEditor/copy'
@@ -9,15 +10,16 @@ import { COMMON_COPY } from '@/lib/copy'
 
 type ImageEditorDialogProps = {
   itemId: number
-  itemKind: MatchItemType
-  // The library of the card whose menu opened it, whose pictures it starts on.
-  libraryId: number
+  itemKind: PictureItemType
+  // The library of the card or page that opened it, whose pictures it starts on; null for none.
+  libraryId: number | null
   onClose: () => void
 }
 
 /**
- * Edit images away from the item's page, from a card's menu: the same editor
- * in the same modal, for a movie, or for an episode's show.
+ * Edit images away from the item's page, from a card's menu or a season's
+ * poster: the same editor in the same modal, for a movie, a season, or an
+ * episode's show, with the raven drawn while the item loads.
  */
 export const ImageEditorDialog = ({
   itemId,
@@ -38,10 +40,15 @@ export const ImageEditorDialog = ({
           itemKind={itemKind}
         />
       )}
-      {!details.data && (
-        <p className={styles.hint} role={details.isError ? 'alert' : undefined}>
-          {details.isError ? details.error.message : IMAGE_EDITOR_COPY.gathering}
+      {details.isError && (
+        <p className={styles.hint} role="alert">
+          {details.error.message}
         </p>
+      )}
+      {details.isPending && (
+        <div className={styles.loading}>
+          <RavenLoader label={IMAGE_EDITOR_COPY.gathering} />
+        </div>
       )}
     </Modal>
   )

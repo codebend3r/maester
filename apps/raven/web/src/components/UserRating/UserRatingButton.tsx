@@ -89,25 +89,32 @@ const RatingDialog = ({ item, onClose }: RatingDialogProps) => {
   )
 }
 
-type UserRatingButtonProps = { item: RatedItem }
+type UserRatingButtonProps = {
+  item: RatedItem
+  // The mark alone, "90", or Rate, as a header's panel shows it under its caption; its name still says it all.
+  isCompact?: boolean
+}
 
 /**
  * The account's own mark for a title, from 0 to 100 as Metacritic's runs: a
  * button that says the mark, or Rate with none, and opens the dialog it is
  * given, changed or taken back in.
  */
-export const UserRatingButton = ({ item }: UserRatingButtonProps) => {
+export const UserRatingButton = ({ item, isCompact = false }: UserRatingButtonProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const rating = item.userRating ?? null
+  const name = rating === null ? USER_RATING_COPY.rate : USER_RATING_COPY.rated(rating)
+  const compactWords = rating === null ? USER_RATING_COPY.rate : String(rating)
   return (
     <>
       <Button
-        icon="gauge"
+        icon={isCompact ? undefined : 'gauge'}
         aria-haspopup="dialog"
         aria-pressed={rating !== null}
+        aria-label={isCompact ? name : undefined}
         onClick={() => setIsOpen(true)}
       >
-        {rating === null ? USER_RATING_COPY.rate : USER_RATING_COPY.rated(rating)}
+        {isCompact ? compactWords : name}
       </Button>
       {isOpen && <RatingDialog item={item} onClose={() => setIsOpen(false)} />}
     </>

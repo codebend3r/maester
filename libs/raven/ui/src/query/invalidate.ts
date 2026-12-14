@@ -261,7 +261,7 @@ type AfterItemEditedProps = {
   part: (typeof EDITED_PARTS)[keyof typeof EDITED_PARTS]
 }
 
-// An item's pictures or metadata were edited: its page takes the answer, its editor and the listings read again.
+// An item's pictures or metadata were edited: its page takes the answer, its editor, its show's page and the listings read again.
 export const afterItemEdited = ({
   queryClient,
   updated,
@@ -279,6 +279,8 @@ export const afterItemEdited = ({
       },
       { queryKey: queryKeys.libraries },
       { queryKey: queryKeys.home },
+      // A season's poster shows on its card on the show's page too.
+      ...(updated.show == null ? [] : [{ queryKey: queryKeys.item(updated.show.id) }]),
     ],
   })
 }

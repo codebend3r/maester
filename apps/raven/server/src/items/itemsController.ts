@@ -16,9 +16,11 @@ import {
 } from '@nestjs/common'
 import {
   IMAGE_SOURCES,
+  CHOOSABLE_KINDS_OF,
   ITEM_QUERY_PARAMS,
   ITEM_TYPES,
   isFavouriteChange,
+  isPictureItemType,
   isUserRatingChange,
   isItemImageKind,
   isLibraryImageChoice,
@@ -50,11 +52,11 @@ import { ItemImagesRepository, STORED_IMAGE_SOURCES } from '@/metadata/itemImage
 import { ItemOverrides } from '@/metadata/itemOverrides'
 import { ItemRefresher } from '@/metadata/itemRefresher'
 import { isLocal } from '@/metadata/localItems'
-import { MetadataRepository } from '@/metadata/metadataRepository'
+import { MetadataRepository, type StoredItem } from '@/metadata/metadataRepository'
 import { MetadataService } from '@/metadata/metadataService'
 import { TmdbClient } from '@/metadata/tmdbClient'
 import { requireTmdb, tmdbUnavailable } from '@/metadata/tmdbGate'
-import { TMDB_IMAGE_PATH } from '@/metadata/tmdbShapes'
+import { TMDB_IMAGE_PATH, type TmdbImages } from '@/metadata/tmdbShapes'
 import { ROUTE_PARAMS } from '@/requestParts'
 import { WatchNext } from '@/media/watchNext'
 import { QUERY_PARAMS, queryText } from '@/queryValues'
@@ -313,15 +315,30 @@ export class ItemsController {
     const item = this.metadata.get(id)
     if (!item) throw new NotFoundException(`No item ${id}`)
     const libraryId = this.requireHolder({ id, libraryId: library })
+    const fetched = await this.tmdbImagesOf(item)
+    return imageOptionsOf({ itemId: id, libraryId, stored: this.stored, fetched })
+  }
+
+  // What TMDB offers Edit images for a movie or show, or a season's posters; none for a made-up title.
+  private async tmdbImagesOf(item: StoredItem): Promise<TmdbImages> {
+    if (item.type === ITEM_TYPES.season) return this.seasonImagesOf(item)
     const { type } = item
     if (!isMatchItemType(type)) {
-      throw new BadRequestException('Only a movie or show has pictures to choose from.')
+      throw new BadRequestException('Only a movie, show or season has pictures to choose from.')
     }
-    const fetched =
-      this.tmdb.enabled && !isLocal(item.tmdbId)
-        ? await this.tmdb.images({ type, tmdbId: item.tmdbId }).catch(tmdbUnavailable)
-        : NO_TMDB_IMAGES
-    return imageOptionsOf({ itemId: id, libraryId, stored: this.stored, fetched })
+    if (!this.tmdb.enabled || isLocal(item.tmdbId)) return NO_TMDB_IMAGES
+    return this.tmdb.images({ type, tmdbId: item.tmdbId }).catch(tmdbUnavailable)
+  }
+
+  // A season's posters, which TMDB lists under its show by the season's number.
+  private async seasonImagesOf(season: StoredItem): Promise<TmdbImages> {
+    const show = season.parentId == null ? null : this.metadata.get(season.parentId)
+    if (!this.tmdb.enabled || !show || isLocal(show.tmdbId) || season.number == null) {
+      return NO_TMDB_IMAGES
+    }
+    return this.tmdb
+      .seasonImages({ showTmdbId: show.tmdbId, number: season.number })
+      .catch(tmdbUnavailable)
   }
 
   /**
@@ -338,7 +355,14 @@ export class ItemsController {
     @Req() request: FastifyRequest,
   ): Promise<ItemDetails> {
     if (!isChoosableImageKind(kind)) throw new NotFoundException(`No ${kind} pictures to choose`)
-    this.requireItem(id)
+    const item = this.metadata.get(id)
+    if (!item) throw new NotFoundException(`No item ${id}`)
+    if (
+      isPictureItemType(item.type) &&
+      !CHOOSABLE_KINDS_OF[item.type].some((choosable) => choosable === kind)
+    ) {
+      throw new BadRequestException(`A ${item.type} has no ${kind} to choose.`)
+    }
     if (!isLibraryImageChoice(body)) {
       throw new BadRequestException(
         'Send { libraryId, choice: { source: "tmdb", ref } } or { libraryId, choice: { source: "local" } }',

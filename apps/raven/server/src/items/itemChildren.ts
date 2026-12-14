@@ -36,7 +36,12 @@ export const itemChildren = ({
 }: ItemChildrenProps): ItemChild[] => {
   const children = metadata.childrenOnDisk(parentId).filter((child) => viewer.seesItem(child.id))
   const episodeIds = ofType({ children, type: ITEM_TYPES.episode })
-  const onDisk = metadata.episodesOnDisk(ofType({ children, type: ITEM_TYPES.season }))
+  const seasonIds = ofType({ children, type: ITEM_TYPES.season })
+  const onDisk = metadata.episodesOnDisk(seasonIds)
+  const posters = metadata.libraryPosters({
+    ids: seasonIds,
+    sees: (libraryId) => viewer.seesLibrary(libraryId),
+  })
   const rows = metadata.episodeRows(episodeIds)
   const runtimes = metadata.episodeRuntimes([...onDisk.values()].flat())
   const files = media.forItems({ itemIds: episodeIds, account })
@@ -57,6 +62,7 @@ export const itemChildren = ({
             episodeCount: shown.length,
             watchedCount: shown.filter((id) => watched.has(id)).length,
             runtime: timed.length > 0 ? timed.reduce((sum, minutes) => sum + minutes, 0) : null,
+            libraryPosters: posters.get(child.id) ?? [],
           },
         ]
       }

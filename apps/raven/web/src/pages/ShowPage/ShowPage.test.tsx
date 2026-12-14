@@ -58,11 +58,14 @@ describe('ShowPage', () => {
 
   it('offers binge mode on the web and in the desktop app', async () => {
     open()
-    expect(await screen.findByRole('button', { name: BINGE_COPY.add })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: BINGE_COPY.binging })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
     cleanup()
     asDesktop(downloadsMain())
     open()
-    expect(await screen.findByRole('button', { name: BINGE_COPY.add })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: BINGE_COPY.binging })).toBeInTheDocument()
   })
 
   it('shows the creator, years, network, genres and a Play for the next episode', async () => {
@@ -143,12 +146,80 @@ describe('ShowPage', () => {
     expect(screen.getByText('Show')).toBeInTheDocument()
   })
 
+  it('links the library that holds a show watched to its end, which has no next episode', async () => {
+    spies.item.mockImplementation(async () => ({
+      ...SEVERANCE,
+      versions: [],
+      libraryPictures: [
+        { libraryId: 9, posterVersion: null, backdropVersion: null, logoVersion: null },
+      ],
+    }))
+    spies.next.mockImplementation(async () => null)
+    renderWithProviders({
+      ui: (
+        <Routes>
+          <Route path="shows/:id" element={<ShowPage />} />
+        </Routes>
+      ),
+      route: '/shows/4',
+      libraries: [library({ id: 9, name: 'TV Shows' })],
+    })
+    const links = await screen.findAllByRole('link', { name: 'TV Shows' })
+    links.forEach((link) => expect(link).toHaveAttribute('href', '/libraries/9'))
+  })
+
   it('leaves Edit images, Edit metadata and Fix match out while the admin lock is on', async () => {
     open({ adminLock: { state: 'on', available: true } })
     expect(await screen.findByRole('link', { name: 'Play S01E02' })).toBeInTheDocument()
     expect(
       screen.queryAllByRole('button', { name: /^(Edit images|Edit metadata|Fix match)$/ }),
     ).toEqual([])
+    expect(screen.queryAllByRole('button', { name: /^Edit images for / })).toEqual([])
+  })
+
+  it('opens Edit images for a season from the edit mark on its poster, with its posters alone', async () => {
+    const images = spyOn(api, 'getItemImages').mockImplementation(async () => ({
+      poster: [],
+      backdrop: [],
+      logo: [],
+    }))
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit images for Season 1' }))
+    expect(await screen.findByRole('heading', { name: 'Edit images' })).toBeInTheDocument()
+    await waitFor(() => expect(images).toHaveBeenCalled())
+    expect(await screen.findByRole('tab', { name: /Poster/ })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /Backdrop/ })).toBeNull()
+    images.mockRestore()
+  })
+
+  it('opens Edit images for the show from the edit mark on its poster', async () => {
+    const images = spyOn(api, 'getItemImages').mockImplementation(async () => ({
+      poster: [],
+      backdrop: [],
+      logo: [],
+    }))
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit images for Severance' }))
+    expect(await screen.findByRole('tab', { name: /Backdrop/ })).toBeInTheDocument()
+    images.mockRestore()
+  })
+
+  it("shows each season's poster as the show's library chose it", async () => {
+    open({
+      details: {
+        ...SEVERANCE,
+        children: [
+          {
+            ...SEASON_ONE_SUMMARY,
+            libraryPosters: [{ libraryId: EPISODE_TWO.libraryId, posterVersion: 'chosen5' }],
+          },
+        ],
+      },
+    })
+    const season = await screen.findByRole('link', { name: /Season 1/ })
+    await waitFor(() =>
+      expect(season.querySelector('img')?.getAttribute('src') ?? '').toContain('chosen5'),
+    )
   })
 
   it('opens Edit images for the show', async () => {

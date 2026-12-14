@@ -1,5 +1,6 @@
 export const USER_RATING_COPY = {
   rate: 'Rate',
+  caption: 'Your rating',
   rated: (rating: number) => `Your rating ${rating}`,
   title: (name: string) => `Rate ${name}`,
   score: 'Your rating, from 0 to 100',

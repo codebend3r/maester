@@ -10,6 +10,7 @@ import {
   type ItemDetails,
   type ItemSummary,
   type LibraryPictures,
+  type LibraryPoster,
   type ItemType,
   type MatchItemType,
   type Review,
@@ -124,6 +125,12 @@ type MetadataRepositoryPicturesProps = {
   id: number
   type: ItemType
   libraryId: number | null
+}
+
+type MetadataRepositoryLibraryPostersProps = {
+  ids: readonly number[]
+  // Whether the caller sees a library.
+  sees: (libraryId: number) => boolean
 }
 
 type MetadataRepositoryLibraryPicturesProps = { id: number; libraryIds: readonly number[] }
@@ -687,6 +694,33 @@ export class MetadataRepository {
         null,
       ...this.pictures({ id, type, libraryId }),
     }))
+  }
+
+  /**
+   * The poster each of `ids` shows in each library holding it that `sees`
+   * lets through, as Edit images chose it there: one query a library.
+   */
+  libraryPosters({
+    ids,
+    sees,
+  }: MetadataRepositoryLibraryPostersProps): Map<number, LibraryPoster[]> {
+    const holding = this.librariesHoldingEach(ids)
+    const libraryIds = [...new Set([...holding.values()].flat())].filter(sees)
+    const versions = new Map(
+      libraryIds.map((libraryId) => [
+        libraryId,
+        this.images.versions({ ids, kind: ITEM_IMAGE_KINDS.poster, libraryId }),
+      ]),
+    )
+    return new Map(
+      ids.map((id) => [
+        id,
+        (holding.get(id) ?? []).filter(sees).map((libraryId) => ({
+          libraryId,
+          posterVersion: versions.get(libraryId)?.get(id) ?? null,
+        })),
+      ]),
+    )
   }
 
   // An item's reviews by TMDB members, newest first, at most ten.

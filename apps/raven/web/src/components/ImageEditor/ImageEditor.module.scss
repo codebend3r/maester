@@ -254,3 +254,10 @@
     }
   }
 }
+
+// The raven, drawn in the middle of the modal while its pictures load.
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 16rem;
+}
