@@ -117,3 +117,10 @@
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-line);
 }
+
+// The raven, drawn in the middle of the modal while the title's words load.
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+}

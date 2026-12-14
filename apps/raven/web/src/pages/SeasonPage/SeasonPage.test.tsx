@@ -41,7 +41,7 @@ describe('SeasonPage', () => {
     open()
     expect(await screen.findByRole('heading', { level: 1, name: 'Season 1' })).toBeInTheDocument()
     expect(screen.getByText('2 episodes')).toBeInTheDocument()
-    const list = await screen.findByRole('list')
+    const list = within(await screen.findByRole('region', { name: 'Episodes' })).getByRole('list')
     const rows = within(list).getAllByRole('listitem')
     expect(rows).toHaveLength(2)
     expect(
@@ -54,6 +54,23 @@ describe('SeasonPage', () => {
       '/watch/13',
     )
     expect(within(rows[1] ?? list).getByText('Partly watched')).toBeInTheDocument()
+  })
+
+  it('opens Edit images for the season, with its posters alone, from its button and from its poster', async () => {
+    const images = spyOn(api, 'getItemImages').mockImplementation(async () => ({
+      poster: [],
+      backdrop: [],
+      logo: [],
+    }))
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit images' }))
+    expect(await screen.findByRole('tab', { name: /Poster/ })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /Backdrop/ })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Edit images for Season 1' }))
+    expect(await screen.findByRole('heading', { name: 'Edit images' })).toBeInTheDocument()
+    expect(images).toHaveBeenCalled()
+    images.mockRestore()
   })
 
   it('plays a random episode of the season, or of the whole show, on Shuffle', async () => {
@@ -70,7 +87,7 @@ describe('SeasonPage', () => {
 
   it('shows every row from the season alone, asking for no episode', async () => {
     open()
-    const list = await screen.findByRole('list')
+    const list = within(await screen.findByRole('region', { name: 'Episodes' })).getByRole('list')
     const [first] = within(list).getAllByRole('listitem')
     expect(
       within(first ?? list).getByText('Good News About Hell is an episode.'),
@@ -180,7 +197,7 @@ describe('SeasonPage', () => {
 
   it('draws the check on a watched episode’s still', async () => {
     openWith(withWatched([true, false]))
-    const list = await screen.findByRole('list')
+    const list = within(await screen.findByRole('region', { name: 'Episodes' })).getByRole('list')
     const [first, second] = within(list).getAllByRole('listitem')
     expect(first?.querySelector('a[aria-hidden] svg')).not.toBeNull()
     expect(second?.querySelector('a[aria-hidden] svg')).toBeNull()

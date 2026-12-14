@@ -16,6 +16,7 @@ import { itemMetadataQuery } from '@/lib/queries'
 import { METADATA_EDITOR_COPY } from '@/components/MetadataEditor/copy'
 import styles from '@/components/MetadataEditor/MetadataEditor.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
+import { RavenLoader } from '@/components/RavenLoader/RavenLoader'
 
 // The fields the form writes over, by their key in `ItemMetadata`.
 const FIELD_KEYS = { title: 'title', year: 'year' } as const satisfies {
@@ -272,7 +273,9 @@ export const MetadataEditor = ({
         </form>
       )}
       {state.isPending && !state.isError && (
-        <p className={styles.hint}>{METADATA_EDITOR_COPY.reading}</p>
+        <div className={styles.loading}>
+          <RavenLoader label={METADATA_EDITOR_COPY.reading} />
+        </div>
       )}
     </>
   )

@@ -11,6 +11,7 @@ import { Link } from 'react-router-dom'
 import { Icon, FactText, classNames } from '@raven/ui'
 import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 import { type BackFallback, BackButton } from '@/components/BackButton/BackButton'
+import { PictureEditButton } from '@/components/PictureEditButton/PictureEditButton'
 import { LogoImage } from '@/components/LogoImage/LogoImage'
 import { RatingPanel } from '@/components/RatingPanel/RatingPanel'
 import { Bone } from '@/components/Skeleton/Skeleton'
@@ -30,6 +31,8 @@ type HeaderPicture = {
   // null for none yet: the title's first letter stands in.
   url: string | null
   play?: ReturnType<typeof watchLink> & { label: string }
+  // Opens Edit images from an edit mark over the picture, shown on hover; left out where the viewer cannot manage.
+  onEdit?: () => void
 }
 
 export const HEADER_BACKDROP_TYPES = { picture: 'picture', slideshow: 'slideshow' } as const
@@ -214,11 +217,22 @@ const Picture = ({ picture, title }: PictureProps) => {
   const className = PICTURES[picture.shape]
   const Fill = FILL_VIEWS[picture.url ? PICTURE_FILLS.image : PICTURE_FILLS.letter]
   const content = <Fill url={picture.url} title={title} />
-  const { play } = picture
-  return (
+  const { play, onEdit } = picture
+  const frame = (
     <>
       {!play && <div className={className}>{content}</div>}
       {play && <PlayablePicture play={play} className={className} content={content} />}
+    </>
+  )
+  return (
+    <>
+      {!onEdit && frame}
+      {onEdit && (
+        <div className={styles.editablePicture}>
+          {frame}
+          <PictureEditButton title={title} onEdit={onEdit} className={styles.editPicture} />
+        </div>
+      )}
     </>
   )
 }
@@ -325,6 +339,36 @@ const VARIANTS = {
   [ITEM_HEADER_VARIANTS.pulledUp]: styles.pullUp,
 } as const satisfies Record<ItemHeaderVariant, string | undefined>
 
+// One of the viewer's own marks beside the scores: the control that sets it, and a caption under it; a `false` control leaves the mark out.
+type HeaderStatus = { caption: string; control: ReactNode }
+
+const NO_STATUS: readonly HeaderStatus[] = []
+
+type StatusPanelProps = { status: readonly HeaderStatus[] }
+
+/**
+ * The viewer's own marks on the title, as a panel beside the scores: each
+ * control with its caption under it, which the control's own name already
+ * says to a screen reader.
+ */
+const StatusPanel = ({ status }: StatusPanelProps) => {
+  const shown = status.filter(({ control }) => control !== false)
+  return (
+    shown.length > 0 && (
+      <ul className={styles.status} aria-label={ITEM_HEADER_COPY.yours}>
+        {shown.map(({ caption, control }) => (
+          <li key={caption} className={styles.statusCell}>
+            {control}
+            <span className={styles.statusCaption} aria-hidden="true">
+              {caption}
+            </span>
+          </li>
+        ))}
+      </ul>
+    )
+  )
+}
+
 type ItemHeaderProps = {
   titleId: string
   title: string
@@ -356,7 +400,9 @@ type ItemHeaderProps = {
    * `data-wide`, and the row makes room for it.
    */
   children?: ReactNode
-  // The actions that change the item: the editors, Fix match, In hero.
+  // The viewer's own marks, beside the scores: their rating, Watched, Binge, favourite.
+  status?: readonly HeaderStatus[]
+  // The actions that change the item: the editors, Fix match, In hero, as quiet links under the rest.
   manage?: ReactNode
 }
 
@@ -390,10 +436,16 @@ export const ItemHeader = ({
   progress,
   variant = ITEM_HEADER_VARIANTS.standard,
   children,
+  status = NO_STATUS,
   manage,
 }: ItemHeaderProps) => (
   <header
-    className={classNames([styles.hero, !!backdrop && styles.withBackdrop, VARIANTS[variant]])}
+    className={classNames([
+      styles.hero,
+      !!backdrop && styles.withBackdrop,
+      !!library && styles.ledByLibrary,
+      VARIANTS[variant],
+    ])}
   >
     {backdrop && <Backdrop backdrop={backdrop} />}
     <div className={styles.top}>
@@ -462,12 +514,22 @@ export const ItemHeader = ({
             )}
           </div>
           <div className={styles.more}>
-            <RatingPanel ratings={ratings} />
+            <div className={styles.panels}>
+              <RatingPanel ratings={ratings} />
+              <StatusPanel status={status} />
+            </div>
             {progress && <Progress progress={progress} />}
             {(!!children || !!manage) && (
               <div className={styles.actions}>
                 {!!children && <div className={styles.group}>{children}</div>}
-                {!!manage && <div className={`${styles.group} ${styles.manage}`}>{manage}</div>}
+                {!!manage && (
+                  <div
+                    className={`${styles.group} ${styles.manage}`}
+                    data-label={ITEM_HEADER_COPY.admin}
+                  >
+                    {manage}
+                  </div>
+                )}
               </div>
             )}
           </div>

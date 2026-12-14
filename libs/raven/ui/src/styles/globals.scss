@@ -297,6 +297,8 @@
 
   // How tall a control stands, a button or a field: room for a finger.
   --control-size: 2.5rem;
+  // A quiet action's, as the admin's are under an item's header.
+  --control-size-compact: 2.25rem;
   // A field, and a round button in a page's header.
   --field-size: 2.75rem;
   // A page's own actions under its title: Play, Resume, the heart.

@@ -26,12 +26,18 @@ import {
   WATCHED_STATES,
   episodePath,
   showPath,
+  ITEM_TYPES,
+  picturesIn,
 } from '@raven/core'
-import { type ReactNode, useId } from 'react'
+import { type ReactNode, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BUTTON_TONES, ButtonLink, Icon, FactText } from '@raven/ui'
+import { BUTTON_TONES, Button, ButtonLink, Icon, FactText } from '@raven/ui'
 import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 import { PLAY_ALL_COPY } from '@/components/PlayAllButton/copy'
+import { AdminOnly } from '@/components/AdminOnly/AdminOnly'
+import { ImageEditorDialog } from '@/components/ImageEditor/ImageEditorDialog'
+import { COMMON_COPY } from '@/lib/copy'
+import { useCanManage } from '@/lib/management'
 import { DownloadButton } from '@/components/DownloadButton/DownloadButton'
 import { FavouriteButton } from '@/components/FavouriteButton/FavouriteButton'
 import {
@@ -58,6 +64,7 @@ import { api } from '@/lib/api'
 import { itemQuery } from '@/lib/queries'
 import { useRouteId } from '@/lib/routeQuery'
 import { UserRatingButton } from '@/components/UserRating/UserRatingButton'
+import { USER_RATING_COPY } from '@/components/UserRating/copy'
 import { useItemFavourite } from '@/lib/useItemFavourite'
 import { useSelectable } from '@/lib/useSelectable'
 import { useWatchedToggle } from '@/lib/useWatchedChange'
@@ -178,6 +185,13 @@ const SeasonView = ({ show, season }: SeasonViewProps) => {
   const nextFile = next?.primary ?? null
   const firstFile = firstEpisodeIn(episodes)?.primary ?? null
   const nextCode = next ? episodeCode(next) : null
+  const canManage = useCanManage()
+  const [isEditingImages, setEditingImages] = useState(false)
+  // The library the season's files play from, whose poster choice the page shows and Edit images starts on.
+  const libraryId =
+    nextFile?.libraryId ?? firstFile?.libraryId ?? season.libraryPictures?.[0]?.libraryId ?? null
+  const pictures = picturesIn({ details: season, libraryId })
+  const editImages = () => setEditingImages(true)
   const hasFiles = episodes.some((episode) => episode.primary != null)
   const toggle = useWatchedToggle({
     state: watchedStateOf({ watched: watchedCount, total: count }),
@@ -210,10 +224,39 @@ const SeasonView = ({ show, season }: SeasonViewProps) => {
             url: api.itemImageUrl({
               id: season.id,
               kind: ITEM_IMAGE_KINDS.poster,
-              version: season.posterVersion,
+              version: pictures.posterVersion,
             }),
+            onEdit: canManage ? editImages : undefined,
           }}
           backdrop={itemBackdrop({ id: show.id, version: show.backdropVersion })}
+          status={[
+            {
+              caption: USER_RATING_COPY.caption,
+              control: <UserRatingButton item={season} isCompact />,
+            },
+            {
+              caption: COMMON_COPY.watched,
+              control: <WatchedToggle {...toggle} phoneWords={WATCHED_TOGGLE_COPY.season} />,
+            },
+            {
+              caption: COMMON_COPY.favourite,
+              control: season.favourite != null && (
+                <FavouriteButton isFavourite={season.favourite} onToggle={favourite.mutate} />
+              ),
+            },
+          ]}
+          manage={
+            <AdminOnly>
+              <Button
+                icon="edit"
+                aria-haspopup="dialog"
+                title={COMMON_COPY.editImages}
+                onClick={editImages}
+              >
+                {COMMON_COPY.editImages}
+              </Button>
+            </AdminOnly>
+          }
         >
           {nextFile && (
             <ButtonLink
@@ -229,9 +272,6 @@ const SeasonView = ({ show, season }: SeasonViewProps) => {
               {PLAY_ALL_COPY.playAll}
             </ButtonLink>
           )}
-          {season.favourite != null && (
-            <FavouriteButton isFavourite={season.favourite} onToggle={favourite.mutate} />
-          )}
           {hasFiles && (
             <ShuffleButton itemId={season.id}>{SEASON_COPY.shuffleSeason}</ShuffleButton>
           )}
@@ -240,9 +280,7 @@ const SeasonView = ({ show, season }: SeasonViewProps) => {
               {SEASON_COPY.shuffleShow}
             </ShuffleButton>
           )}
-          <UserRatingButton item={season} />
           <DownloadButton target={{ kind: DOWNLOAD_TARGET_KINDS.item, itemId: season.id }} />
-          <WatchedToggle {...toggle} phoneWords={WATCHED_TOGGLE_COPY.season} />
           <SelectButton />
         </ItemHeader>
 
@@ -262,6 +300,17 @@ const SeasonView = ({ show, season }: SeasonViewProps) => {
         <TmdbCredit />
 
         <SelectionBar />
+
+        <AdminOnly>
+          {isEditingImages && (
+            <ImageEditorDialog
+              itemId={season.id}
+              itemKind={ITEM_TYPES.season}
+              libraryId={libraryId}
+              onClose={() => setEditingImages(false)}
+            />
+          )}
+        </AdminOnly>
       </article>
     </SelectionScope>
   )

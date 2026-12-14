@@ -9,13 +9,15 @@ import {
   type ItemDetails,
   LANGUAGE_FALLBACKS,
   type Library,
-  type MatchItemType,
+  type PictureItemType,
+  CHOOSABLE_KINDS_OF,
   languageName,
   versionFacts,
 } from '@raven/core'
 import { type ComponentType, type PointerEvent, type ReactNode, useId, useState } from 'react'
 import { Icon, WordFact } from '@raven/ui'
 import { LogoImage } from '@/components/LogoImage/LogoImage'
+import { RavenLoader } from '@/components/RavenLoader/RavenLoader'
 import { Tabs } from '@/components/Tabs/Tabs'
 import { api } from '@/lib/api'
 import { EDITED_PARTS, afterItemEdited } from '@raven/ui/headless'
@@ -45,13 +47,6 @@ const choiceOf = (option: ImageOption): ImageChoice =>
   option.source === IMAGE_SOURCES.local
     ? { source: IMAGE_SOURCES.local }
     : { source: IMAGE_SOURCES.tmdb, ref: option.ref }
-
-// A movie and a show alike choose a poster, a backdrop and a logo.
-const CHOOSABLE_KINDS = [
-  ITEM_IMAGE_KINDS.poster,
-  ITEM_IMAGE_KINDS.backdrop,
-  ITEM_IMAGE_KINDS.logo,
-] as const satisfies readonly ChoosableImageKind[]
 
 const GRIDS: Record<ChoosableImageKind, string | undefined> = {
   [ITEM_IMAGE_KINDS.poster]: styles.posters,
@@ -222,13 +217,13 @@ type ImageEditorProps = {
   libraries: readonly Library[]
   // The library the editor was opened from, whose pictures it starts on; null for none.
   libraryId: number | null
-  // A show's pictures are its own; there are no linked files to list.
-  itemKind?: MatchItemType
+  // A show's or season's pictures are its own; there are no linked files to list.
+  itemKind?: PictureItemType
 }
 
 type LibraryImagesProps = {
   details: ItemDetails
-  itemKind: MatchItemType
+  itemKind: PictureItemType
   // The library whose cards' pictures are being chosen.
   libraryId: number
   // Every library holding the title that the viewer sees, to pick among.
@@ -330,13 +325,15 @@ const LibraryImages = ({
         </p>
       )}
       {options.isPending && !options.isError && (
-        <p className={styles.hint}>{IMAGE_EDITOR_COPY.asking}</p>
+        <div className={styles.loading}>
+          <RavenLoader label={IMAGE_EDITOR_COPY.asking} />
+        </div>
       )}
       {options.data && (
         <section className={styles.group}>
           <Tabs
             label={IMAGE_EDITOR_COPY.pictures}
-            tabs={CHOOSABLE_KINDS.map((kind) => ({
+            tabs={CHOOSABLE_KINDS_OF[itemKind].map((kind) => ({
               value: kind,
               label: KIND_LABELS[kind],
               count: options.data[kind].length,

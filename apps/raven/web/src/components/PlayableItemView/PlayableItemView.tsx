@@ -31,6 +31,7 @@ import {
 import { type ComponentType, type ReactNode, useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { UserRatingButton } from '@/components/UserRating/UserRatingButton'
+import { USER_RATING_COPY } from '@/components/UserRating/copy'
 import { AdminOnly } from '@/components/AdminOnly/AdminOnly'
 import { BUTTON_TONES, ButtonLink } from '@raven/ui'
 import type { BackFallback } from '@/components/BackButton/BackButton'
@@ -339,6 +340,27 @@ export const PlayableItemView = ({
             : null
         }
         {...config.pictures({ details, still, episodeBackdrop, play: playPicture })}
+        status={[
+          {
+            caption: USER_RATING_COPY.caption,
+            control: <UserRatingButton item={details} isCompact />,
+          },
+          {
+            caption: COMMON_COPY.watched,
+            control: (
+              <WatchedToggle
+                state={primary.watched ? WATCHED_STATES.watched : WATCHED_STATES.unwatched}
+                onToggle={() => watched.mutate(!primary.watched)}
+              />
+            ),
+          },
+          {
+            caption: COMMON_COPY.favourite,
+            control: (
+              <FavouriteButton isFavourite={primary.favourite} onToggle={favourite.mutate} />
+            ),
+          },
+        ]}
         manage={
           <AdminOnly>
             {config.editable && editors.buttons}
@@ -367,12 +389,6 @@ export const PlayableItemView = ({
         <DownloadButton
           target={{ kind: DOWNLOAD_TARGET_KINDS.media, mediaId: primary.id }}
           isDolbyVisionOnly={primary.isDolbyVisionOnly}
-        />
-        <FavouriteButton isFavourite={primary.favourite} onToggle={favourite.mutate} />
-        <UserRatingButton item={details} />
-        <WatchedToggle
-          state={primary.watched ? WATCHED_STATES.watched : WATCHED_STATES.unwatched}
-          onToggle={() => watched.mutate(!primary.watched)}
         />
         <AdminOnly>
           {/* Without its download, favourite and watched, which the page has beside it, all the menu holds needs the admin lock off. */}

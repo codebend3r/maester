@@ -34,6 +34,19 @@
 }
 
 /*
+ * The library's link above the title is the way up, so a page that has one
+ * shows no Back over the backdrop: Back stepped through history, wherever the
+ * page was opened from. A phone, which hides that link, keeps its Back.
+ */
+.ledByLibrary {
+  grid-template-areas: 'content';
+
+  .top {
+    display: none;
+  }
+}
+
+/*
  * Behind the shell's bar and the page's top padding, to the edges of the
  * page the shell pads: decorative, under everything else on the page.
  */
@@ -215,6 +228,41 @@
   color: var(--color-lichen);
   font-family: var(--font-display);
   font-size: var(--font-size-title);
+}
+
+/*
+ * A picture an admin can change: the frame with an edit mark in its top
+ * corner, in the frame's place in the content's grid.
+ */
+.editablePicture {
+  grid-area: picture;
+  display: grid;
+  grid-template-areas: 'stack';
+  align-self: start;
+
+  > * {
+    grid-area: stack;
+  }
+}
+
+// Shown while the pointer is over the picture or the mark has focus; always on a screen with no hover.
+.editPicture {
+  z-index: 1;
+  place-self: start end;
+  translate: calc(-1 * var(--space-2)) var(--space-2);
+
+  @media (hover: hover) {
+    opacity: 0;
+
+    .editablePicture:hover &,
+    &:focus-visible {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 150ms ease;
+  }
 }
 
 // The play button's place: the picture's bottom corner, inset.
@@ -455,19 +503,90 @@
   white-space: nowrap;
 }
 
-// Play and its neighbours, then the editors on a row of their own. Every button in it stands tall.
+// The scores, then the viewer's own marks beside them, each a glass panel.
+.panels {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+// Glass, as the scores' panel is, so the marks read over the backdrop.
+.status {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(5.5rem, max-content);
+  justify-self: start;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-night-wash);
+  backdrop-filter: blur(12px);
+}
+
+/*
+ * A mark's control, flat on the panel with no outline of its own, over its
+ * caption. A toggle that is on keeps its coloured, filled icon.
+ */
+.statusCell {
+  display: grid;
+  align-content: space-between;
+  justify-items: start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2);
+
+  & + & {
+    border-inline-start: 1px solid var(--color-line);
+  }
+
+  button,
+  button[aria-pressed='true']:not(:disabled) {
+    min-height: var(--control-size);
+    padding: 0 var(--space-1);
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    font-family: var(--font-display);
+    font-size: var(--font-size-lg);
+    font-weight: 400;
+  }
+
+  button:hover {
+    background: var(--color-hover);
+  }
+
+  // As tall as the rating's figure beside them.
+  button > svg {
+    width: var(--space-4);
+    height: var(--space-4);
+  }
+}
+
+.statusCaption {
+  padding-inline: var(--space-1);
+  color: var(--color-birch);
+  font-size: var(--font-size-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+// Play and its neighbours, then the admin's actions as quiet links on a row of their own.
 .actions {
-  --control-size: var(--control-size-tall);
   --menu-trigger-size: var(--control-size);
   --menu-trigger-fill: var(--color-moss);
   --menu-trigger-hover: var(--color-moss-hi);
 
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   padding-top: var(--space-1);
 }
 
+// Every button of the page's own actions stands tall.
 .group {
+  --control-size: var(--control-size-tall);
+
   display: grid;
   grid-auto-flow: column;
   justify-content: start;
@@ -475,9 +594,49 @@
   gap: var(--space-2);
 }
 
+/*
+ * The admin's actions: small, with no fill until hovered, after a rule and
+ * the row's name, so they stay out of the way of the viewer's.
+ */
+.group.manage {
+  --control-size: var(--control-size-compact);
+
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-line-faint);
+
+  &::before {
+    content: attr(data-label);
+    padding-inline-end: var(--space-2);
+    color: var(--color-lichen);
+    font-size: var(--font-size-2xs);
+    font-weight: 700;
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+
+  button {
+    background: transparent;
+    color: var(--color-birch);
+    font-size: var(--font-size-xs);
+  }
+
+  button:hover {
+    background: var(--color-hover);
+    color: var(--color-bark);
+  }
+}
+
 // The editors are the admin's; with the admin lock on, the row is empty.
 .manage:empty {
   display: none;
+}
+
+// Too narrow for the two panels side by side: the marks go under the scores.
+@container (max-width: 48rem) {
+  .panels {
+    grid-auto-flow: row;
+  }
 }
 
 @media (max-width: 64rem) {
@@ -523,6 +682,11 @@
     width: var(--poster-width);
   }
 
+  // As wide as the frame, so the edit mark sits on its corner, not the row's.
+  .editablePicture {
+    justify-self: start;
+  }
+
   .still {
     width: 100%;
   }
@@ -552,6 +716,10 @@
 
   .manage > :first-child {
     grid-column: auto;
+  }
+
+  .manage::before {
+    grid-column: 1 / -1;
   }
 }
 
@@ -656,10 +824,24 @@
     .picture {
       width: auto;
     }
+
+    .editablePicture {
+      justify-self: stretch;
+    }
   }
 
   .content.withStill {
     grid-template-columns: var(--still-width) minmax(0, 1fr);
+  }
+
+  .ledByLibrary {
+    grid-template-areas:
+      'top'
+      'content';
+
+    .top {
+      display: grid;
+    }
   }
 
   .library {
@@ -708,6 +890,10 @@
     > [data-wide] {
       grid-column: 1 / -1;
     }
+  }
+
+  .manage::before {
+    grid-column: 1 / -1;
   }
 
   /*

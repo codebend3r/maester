@@ -389,6 +389,42 @@ describe('TV show metadata', () => {
     expect((await item(id)).logoVersion).toBe(version)
   })
 
+  it("chooses a season's poster for one library, and shows it on the show's season card there", async () => {
+    const show = await item((await showNamed('Severance')).show.id)
+    const season = show.children[0]
+    const options = shape({
+      response: await asAdmin({
+        method: 'GET',
+        url: `/api/items/${season?.id}/images?library=${state.library}`,
+      }),
+      guard: isItemImageOptions,
+    })
+    expect(options.poster.map((option) => option.ref)).toContain('/season95396x1.jpg')
+    expect(options.backdrop).toEqual([])
+
+    const backdrop = await asAdmin({
+      method: 'PUT',
+      url: `/api/items/${season?.id}/images/backdrop`,
+      payload: { libraryId: state.library, choice: { source: 'tmdb', ref: '/backdrop95396.jpg' } },
+    })
+    expect(backdrop.statusCode).toBe(400)
+
+    const before = show.children.find((child) => child.id === season?.id)
+    const chosen = await asAdmin({
+      method: 'PUT',
+      url: `/api/items/${season?.id}/images/poster`,
+      payload: { libraryId: state.library, choice: { source: 'tmdb', ref: '/season95396x1.jpg' } },
+    })
+    expect(chosen.statusCode).toBe(200)
+    const after = (await item(show.id)).children.find((child) => child.id === season?.id)
+    const posterIn = (child: typeof after) =>
+      child?.type === ITEM_TYPES.season
+        ? child.libraryPosters?.find((entry) => entry.libraryId === state.library)?.posterVersion
+        : undefined
+    expect(posterIn(after)).toEqual(expect.any(String))
+    expect(posterIn(after)).not.toBe(posterIn(before))
+  })
+
   it('marks a show and a season as favourites, but not an episode', async () => {
     const show = await item((await showNamed('Severance')).show.id)
     const season = show.children[0]

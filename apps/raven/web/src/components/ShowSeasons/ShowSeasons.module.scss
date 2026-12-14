@@ -120,6 +120,38 @@
   font-size: var(--font-size-sm);
 }
 
+/*
+ * Exactly over the poster, which is the card's width at 2:3, so the edit
+ * mark sits in its middle; clicks pass through to the card but on the mark.
+ */
+.editLayer {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 3;
+  pointer-events: none;
+}
+
+// Shown while the pointer is over the card or the mark has focus; always on a screen with no hover.
+.edit {
+  pointer-events: auto;
+
+  @media (hover: hover) {
+    opacity: 0;
+
+    .card:hover &,
+    &:focus-visible {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 150ms ease;
+  }
+}
+
 // How much of the season is watched, in the poster's top corner.
 .watched {
   position: relative;

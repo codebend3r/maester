@@ -230,11 +230,17 @@ const WelcomeDialog = ({ onClose }: WelcomeDialogProps) => {
 }
 
 /**
- * The welcome, shown once on a device: to a signed-in viewer who has not seen it. Every way out
- * of it, saved or not, counts as seen. A browser a script drives has no viewer to ask.
+ * The welcome, shown once ever on a device: to a signed-in viewer who has never been shown it. It
+ * counts as seen the moment it opens, not as it closes, so a reload, a closed tab, a page left or
+ * a new release with the dialog still up never shows it again. Only clearing the site's storage
+ * does. A browser a script drives has no viewer to ask.
  */
 export const Welcome = () => {
-  const hasSeenWelcome = useWelcome((state) => state.hasSeenWelcome)
-  const markSeen = useWelcome((state) => state.markSeen)
-  return !hasSeenWelcome && !navigator.webdriver && <WelcomeDialog onClose={markSeen} />
+  const [isOpen, setIsOpen] = useState(
+    () => !useWelcome.getState().hasSeenWelcome && !navigator.webdriver,
+  )
+  useEffect(() => {
+    if (isOpen) useWelcome.getState().markSeen()
+  }, [isOpen])
+  return isOpen && <WelcomeDialog onClose={() => setIsOpen(false)} />
 }

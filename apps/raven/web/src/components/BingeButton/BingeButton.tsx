@@ -6,9 +6,13 @@ import { useBingeProfile, useDismissBingeTip, useSetBinge } from '@/lib/useBinge
 import styles from '@/components/BingeButton/BingeButton.module.scss'
 import { STORE_KEYS } from '@/stores/storage'
 
-type BingeButtonProps = { item: Pick<ItemSummary, 'id' | 'type'> }
+type BingeButtonProps = {
+  item: Pick<ItemSummary, 'id' | 'type'>
+  // Its popcorn alone, as a header's panel shows it under its caption, named Binging and pressed while it is.
+  isCompact?: boolean
+}
 
-export const BingeButton = ({ item }: BingeButtonProps) => {
+export const BingeButton = ({ item, isCompact = false }: BingeButtonProps) => {
   const tipId = useId()
   const { ids, hasSeenTip } = useBingeProfile()
   const setBinge = useSetBinge()
@@ -18,10 +22,11 @@ export const BingeButton = ({ item }: BingeButtonProps) => {
   const hasSeenTipInCache = window.localStorage.getItem(STORE_KEYS.bingeTip) === 'true'
   const shouldShowTip = !hasSeenTip && !hasSeenTipInCache && !isBinging
   return (
-    <span className={styles.control} data-wide>
+    <span className={styles.control} data-wide={isCompact ? undefined : true}>
       <Button
         icon="popcorn"
         aria-pressed={isBinging}
+        aria-label={isCompact ? BINGE_COPY.binging : undefined}
         aria-disabled={isFull}
         aria-describedby={shouldShowTip ? tipId : undefined}
         title={isFull ? BINGE_COPY.limit : undefined}
@@ -33,7 +38,7 @@ export const BingeButton = ({ item }: BingeButtonProps) => {
           }
         }}
       >
-        {isBinging ? BINGE_COPY.binging : BINGE_COPY.add}
+        {!isCompact && (isBinging ? BINGE_COPY.binging : BINGE_COPY.add)}
       </Button>
       {shouldShowTip && !isFull && (
         <span className={styles.tip} role="note">

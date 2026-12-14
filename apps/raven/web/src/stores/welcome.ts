@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { keptInStorage, STORE_KEYS } from '@/stores/storage'
 
 type WelcomeState = {
-  // Whether this device has asked, after the first sign-in, how its viewer likes to watch; it asks once.
+  // Whether this device has ever shown the welcome; set as it opens, and never unset but by clearing the site's storage.
   hasSeenWelcome: boolean
   markSeen: () => void
 }

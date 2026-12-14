@@ -41,6 +41,8 @@ type ItemEditors = {
   buttons: ReactNode
   // The open editor in its modal, or nothing while neither is open.
   modal: ReactNode
+  // Opens Edit images, as the edit mark over the page's picture does.
+  openImages: () => void
 }
 
 /**
@@ -72,5 +74,6 @@ export const useItemEditors = (props: UseItemEditorsProps): ItemEditors => {
       </>
     ),
     modal: EditorModal && <EditorModal {...props} onClose={() => setEditor(null)} />,
+    openImages: () => setEditor(ITEM_EDITORS.images),
   }
 }

@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { WELCOME_COPY } from '@/components/WelcomeDialog/copy'
 import { Welcome } from '@/components/WelcomeDialog/WelcomeDialog'
+import { STORE_KEYS } from '@/stores/storage'
 import { useWelcome } from '@/stores/welcome'
 
 type DrivenProps = { isDriven: boolean }
@@ -84,5 +85,22 @@ describe('Welcome', () => {
 
     render(<Welcome />)
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('counts as seen the moment it opens, so leaving with it still up never shows it again', async () => {
+    const { unmount } = render(<Welcome />)
+    expect(screen.getByRole('dialog', { name: WELCOME_COPY.title })).toBeTruthy()
+    expect(useWelcome.getState().hasSeenWelcome).toBe(true)
+    unmount()
+
+    render(<Welcome />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('writes seen to localStorage while still open, where a reload or a new release reads it', () => {
+    window.localStorage.removeItem(STORE_KEYS.welcome)
+    render(<Welcome />)
+    expect(screen.getByRole('dialog', { name: WELCOME_COPY.title })).toBeTruthy()
+    expect(window.localStorage.getItem(STORE_KEYS.welcome)).toContain('"hasSeenWelcome":true')
   })
 })

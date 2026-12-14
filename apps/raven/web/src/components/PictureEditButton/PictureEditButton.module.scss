@@ -1,0 +1,24 @@
+// Round, on dark glass, in the picture's own light whatever the theme, as the play mark is.
+.button {
+  display: grid;
+  place-items: center;
+  width: var(--control-size-tall);
+  height: var(--control-size-tall);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-picture-scrim);
+  backdrop-filter: blur(8px);
+  color: var(--color-on-picture);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-leaf);
+    color: var(--color-on-leaf);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
