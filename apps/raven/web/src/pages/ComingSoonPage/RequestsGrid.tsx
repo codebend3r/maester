@@ -27,6 +27,7 @@ import { REQUESTS_WEB_COPY } from '@/pages/ComingSoonPage/copy'
 import { requestPathOf } from '@/pages/ComingSoonPage/requestPath'
 import styles from '@/pages/ComingSoonPage/RequestsGrid.module.scss'
 import cardStyles from '@/pages/ComingSoonPage/UpcomingCard.module.scss'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type RequestCardProps = { request: TitleRequest }
 
@@ -46,10 +47,10 @@ const Reading = () => (
 )
 
 const Failed = ({ query }: RequestsViewProps) => (
-  <p className={styles.message} role="alert">
+  <Alert tone={ALERT_TONES.muted}>
     {REQUESTS_COPY.requests.failed}
     {query.error?.message ?? ''}
-  </p>
+  </Alert>
 )
 
 const Nothing = ({ page }: RequestsViewProps) => (

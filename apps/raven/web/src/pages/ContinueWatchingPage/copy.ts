@@ -1,6 +1,6 @@
+import { CONTINUE_WATCHING_SHARED_COPY } from '@raven/ui/headless'
+
 export const CONTINUE_WATCHING_COPY = {
-  title: 'Continue watching',
+  ...CONTINUE_WATCHING_SHARED_COPY,
   intro: 'Every video you have started and not finished, the most recently watched first.',
-  loading: 'Gathering what you were watching',
-  empty: 'Nothing in progress. Start a video and it waits here.',
 } as const

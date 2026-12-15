@@ -1,45 +1,41 @@
-import type { QueryKey } from '@tanstack/react-query'
 import {
-  type Account,
-  type AlbumDetails,
-  type AlbumSummary,
-  type Artist,
-  type ArtistDetails,
   type Duplicate,
   type Duplicates,
   HOME_ROW_TYPES,
   HOME_SHELF_TYPES,
   type Hero,
-  type HeroCuration,
   ITEM_TYPES,
-  type HistoryEntry,
-  type Home,
-  type HomeSearch,
-  type HomeRow,
   type HomeShelf,
   type ItemChild,
   type ItemDetails,
-  type ItemSummary,
   type Library,
   type LibrarySettings,
   type MediaItem,
-  type MediaPage,
   type MemberStatusChange,
-  type PlaylistDetails,
   type PlaylistSummary,
   type PosterEntry,
   type Saga,
   type ShowListing,
-  type ShowListingIndex,
   type Track,
   firstEpisodeIn,
   isBarelyStarted,
+  isHistoryEntry,
+  isHomeRow,
+  isHomeSearch,
+  isItemSummary,
+  isMediaItem,
+  isMediaPage,
+  isShowListing,
+  isShowListingIndex,
+  listOf,
   firstSeasonIn,
   episodesOf,
   seasonsOf,
 } from '@raven/core'
-import { type Edit, editAll, editKey } from '@/query/optimistic'
-import { queryKeys, wholeListings } from '@/query/queryClient'
+import type { DataTag, QueryKey } from '@tanstack/react-query'
+import { type Edit, edit, editAll } from '@/query/optimistic'
+import { KEY_PREFIXES, wholeListings } from '@/query/keys'
+import type { RavenQueries } from '@/query/ravenQueries'
 
 /**
  * What each change looks like in the cache before the server answers, named
@@ -47,6 +43,14 @@ import { queryKeys, wholeListings } from '@/query/queryClient'
  * update hands back the very same data where it changes nothing, so a query
  * that does not hold what changed is left alone.
  */
+
+// The lists a prefix edit may find, each checked before it is changed.
+const isItemSummaries = listOf(isItemSummary)
+const isMediaItems = listOf(isMediaItem)
+const isHistoryEntries = listOf(isHistoryEntry)
+
+// What every edit names its queries by: the query layer of the server they belong to.
+type WithQueries<P> = P & { queries: RavenQueries }
 
 type MapWhereProps<T> = {
   items: T[]
@@ -96,14 +100,19 @@ type ItemFavouriteEditsProps = {
  * the favourites, which an unmarked one leaves. A marked one joins them once
  * read again, since the page's details are not a card's summary.
  */
-export const itemFavouriteEdits = ({ item, favourite }: ItemFavouriteEditsProps): Edit[] => [
-  editKey<ItemDetails>({
-    queryKey: queryKeys.item(item.id),
+export const itemFavouriteEdits = ({
+  queries,
+  item,
+  favourite,
+}: WithQueries<ItemFavouriteEditsProps>): Edit[] => [
+  edit({
+    queryKey: queries.itemQuery(item.id).queryKey,
     update: (details) => (details.favourite === favourite ? details : { ...details, favourite }),
   }),
   // Every list of favourite titles, the one across libraries and each library's own.
-  editAll<ItemSummary[]>({
-    filters: { queryKey: queryKeys.favouriteTitles },
+  editAll({
+    is: isItemSummaries,
+    filters: { queryKey: KEY_PREFIXES.favouriteTitles },
     update: (titles) => (favourite ? titles : withoutId({ items: titles, id: item.id })),
   }),
 ]
@@ -137,12 +146,13 @@ const markEntriesWith =
  * matched, In progress, the favourites, home and its searches, and its item's versions.
  */
 const videoPlaces = ({
+  queries,
   media,
   matches,
   change,
   inProgress,
   favourites,
-}: VideoPlacesProps): Edit[] => {
+}: WithQueries<VideoPlacesProps>): Edit[] => {
   const { libraryId } = media
   const all = (items: MediaItem[]): MediaItem[] => mapWhere({ items, matches, change })
   const shelves = (held: HomeShelf[]): HomeShelf[] =>
@@ -157,31 +167,38 @@ const videoPlaces = ({
     return unmatched === listing.unmatched ? listing : { ...listing, unmatched }
   }
   return [
-    editAll<MediaItem[]>({ filters: wholeListings(queryKeys.mediaLists(libraryId)), update: all }),
-    editAll<MediaPage>({
-      filters: { queryKey: queryKeys.mediaPages(libraryId) },
+    editAll({
+      is: isMediaItems,
+      filters: wholeListings(KEY_PREFIXES.mediaLists(libraryId)),
+      update: all,
+    }),
+    editAll({
+      is: isMediaPage,
+      filters: { queryKey: KEY_PREFIXES.mediaPages(libraryId) },
       update: (page) => {
         const items = all(page.items)
         return items === page.items ? page : { ...page, items }
       },
     }),
-    editAll<ShowListing>({
-      filters: wholeListings(queryKeys.showLists(libraryId)),
+    editAll({
+      is: isShowListing,
+      filters: wholeListings(KEY_PREFIXES.showLists(libraryId)),
       update: withUnmatched,
     }),
-    editAll<ShowListingIndex>({
-      filters: { queryKey: queryKeys.showIndexes(libraryId) },
+    editAll({
+      is: isShowListingIndex,
+      filters: { queryKey: KEY_PREFIXES.showIndexes(libraryId) },
       update: withUnmatched,
     }),
-    editKey<MediaItem[]>({ queryKey: queryKeys.unmatched(libraryId), update: all }),
-    editKey<PosterEntry[]>({ queryKey: queryKeys.inProgress(libraryId), update: inProgress }),
-    editKey<PosterEntry[]>({ queryKey: queryKeys.favourites, update: favourites }),
-    editKey<PosterEntry[]>({
-      queryKey: queryKeys.libraryFavourites(libraryId),
+    edit({ queryKey: queries.unmatchedQuery(libraryId).queryKey, update: all }),
+    edit({ queryKey: queries.inProgressQuery(libraryId).queryKey, update: inProgress }),
+    edit({ queryKey: queries.favouritesQuery.queryKey, update: favourites }),
+    edit({
+      queryKey: queries.libraryFavouritesQuery(libraryId).queryKey,
       update: favourites,
     }),
-    editKey<Home>({
-      queryKey: queryKeys.home,
+    edit({
+      queryKey: queries.homeQuery.queryKey,
       update: (home) => {
         const progressing = inProgress(home.inProgress)
         const shelved = shelves(home.shelves)
@@ -190,16 +207,21 @@ const videoPlaces = ({
           : { ...home, inProgress: progressing, shelves: shelved }
       },
     }),
-    editKey<PosterEntry[]>({ queryKey: queryKeys.homeInProgress, update: inProgress }),
-    editAll<HomeRow>({
-      filters: { queryKey: queryKeys.homeRows },
+    edit({ queryKey: queries.homeInProgressQuery.queryKey, update: inProgress }),
+    editAll({
+      is: isHomeRow,
+      filters: { queryKey: KEY_PREFIXES.homeRows },
       update: (row) => (row.type === HOME_ROW_TYPES.media ? (shelves([row])[0] ?? row) : row),
     }),
-    editAll<HomeSearch>({ filters: { queryKey: queryKeys.homeSearches }, update: shelves }),
+    editAll({
+      is: isHomeSearch,
+      filters: { queryKey: KEY_PREFIXES.homeSearches },
+      update: shelves,
+    }),
     ...(media.item
       ? [
-          editKey<ItemDetails>({
-            queryKey: queryKeys.item(media.item.id),
+          edit({
+            queryKey: queries.itemQuery(media.item.id).queryKey,
             update: (details) => {
               const versions = all(details.versions)
               if (versions === details.versions) return details
@@ -222,13 +244,18 @@ type FavouriteEditsProps = {
  * favourites among them, which an unmarked one leaves. Its history, sagas
  * and duplicates follow once read again.
  */
-export const favouriteEdits = ({ media, favourite }: FavouriteEditsProps): Edit[] => {
+export const favouriteEdits = ({
+  queries,
+  media,
+  favourite,
+}: WithQueries<FavouriteEditsProps>): Edit[] => {
   const matches = (item: MediaItem): boolean => item.id === media.id
   const mark = (item: MediaItem): MediaItem => ({ ...item, favourite })
   const markEntries = markEntriesWith({ matches, change: mark })
   return [
-    editKey<MediaItem>({ queryKey: queryKeys.mediaItem(media.id), update: mark }),
+    edit({ queryKey: queries.mediaQuery(media.id).queryKey, update: mark }),
     ...videoPlaces({
+      queries,
       media,
       matches,
       change: mark,
@@ -253,7 +280,11 @@ type WatchedEditsProps = {
  * goes to 0 and the card leaves In progress. A card is the files of one
  * movie that share it, else a file by itself.
  */
-export const watchedEdits = ({ media, watched }: WatchedEditsProps): Edit[] => {
+export const watchedEdits = ({
+  queries,
+  media,
+  watched,
+}: WithQueries<WatchedEditsProps>): Edit[] => {
   const { libraryId } = media
   const isOnCard = (item: MediaItem): boolean =>
     item.libraryId === libraryId &&
@@ -293,30 +324,34 @@ export const watchedEdits = ({ media, watched }: WatchedEditsProps): Edit[] => {
       change: markDuplicate,
     })
   return [
-    editAll<MediaItem>({
+    editAll({
+      is: isMediaItem,
       // A video's own record, not its tracks or subtitles, which share the prefix.
       filters: {
-        queryKey: queryKeys.allMedia,
+        queryKey: KEY_PREFIXES.allMedia,
         predicate: (query) => query.queryKey.length === 2,
       },
       update: (item) => (needsMark(item) ? mark(item) : item),
     }),
     ...videoPlaces({
+      queries,
       media,
       matches: needsMark,
       change: mark,
       inProgress: dropEntries,
       favourites: markEntries,
     }),
-    editKey<Saga[]>({ queryKey: queryKeys.sagas(libraryId), update: markSagas }),
-    editKey<Duplicates>({ queryKey: queryKeys.duplicates(libraryId), update: markDuplicates }),
+    edit({ queryKey: queries.sagasQuery(libraryId).queryKey, update: markSagas }),
+    edit({ queryKey: queries.duplicatesQuery(libraryId).queryKey, update: markDuplicates }),
     // The library's history, and the one across every library.
-    editAll<HistoryEntry[]>({
-      filters: { queryKey: queryKeys.historyLists(libraryId) },
+    editAll({
+      is: isHistoryEntries,
+      filters: { queryKey: KEY_PREFIXES.historyLists(libraryId) },
       update: markEntries,
     }),
-    editAll<HistoryEntry[]>({
-      filters: { queryKey: queryKeys.historyLists(null) },
+    editAll({
+      is: isHistoryEntries,
+      filters: { queryKey: KEY_PREFIXES.historyLists(null) },
       update: markEntries,
     }),
   ]
@@ -333,7 +368,7 @@ type SpotEditsProps = { media: MediaItem; position: number }
  * closes. The server keeps no spot for the first few seconds, and may count a video near its
  * end as watched by the library's own rule, so those are left for the read after the save.
  */
-export const spotEdits = ({ media, position }: SpotEditsProps): Edit[] => {
+export const spotEdits = ({ queries, media, position }: WithQueries<SpotEditsProps>): Edit[] => {
   const isNearEnd = media.duration != null && position >= media.duration * NEAR_END
   if (isNearEnd || isBarelyStarted({ position, duration: media.duration })) return []
   const lead = (entries: PosterEntry[]): PosterEntry[] => {
@@ -347,10 +382,10 @@ export const spotEdits = ({ media, position }: SpotEditsProps): Edit[] => {
     return [entry, ...entries.filter((other) => other !== held)]
   }
   return [
-    editKey<PosterEntry[]>({ queryKey: queryKeys.inProgress(media.libraryId), update: lead }),
-    editKey<PosterEntry[]>({ queryKey: queryKeys.homeInProgress, update: lead }),
-    editKey<Home>({
-      queryKey: queryKeys.home,
+    edit({ queryKey: queries.inProgressQuery(media.libraryId).queryKey, update: lead }),
+    edit({ queryKey: queries.homeInProgressQuery.queryKey, update: lead }),
+    edit({
+      queryKey: queries.homeQuery.queryKey,
       update: (home) => {
         const inProgress = lead(home.inProgress)
         return inProgress === home.inProgress ? home : { ...home, inProgress }
@@ -437,9 +472,9 @@ const markSeasons = ({ details, watched, seasonId }: MarkSeasonsProps): ItemDeta
 type NextEditProps = { showId: number; first: ItemChild | undefined; watched: boolean }
 
 // The episode a show plays next: none once all is watched, the first again once none is.
-const nextEdit = ({ showId, first, watched }: NextEditProps): Edit =>
-  editKey<MediaItem | null>({
-    queryKey: queryKeys.nextEpisode(showId),
+const nextEdit = ({ queries, showId, first, watched }: WithQueries<NextEditProps>): Edit =>
+  edit({
+    queryKey: queries.nextEpisodeQuery(showId).queryKey,
     update: (next) => {
       if (watched) return null
       if (first?.type !== ITEM_TYPES.episode) return next
@@ -454,24 +489,28 @@ const nextEdit = ({ showId, first, watched }: NextEditProps): Edit =>
  * first again once none is. A title whose page is not cached is left to be
  * read again.
  */
-export const itemWatchedEdits = ({ itemId, watched }: ItemWatchedEditsProps): Edit[] => [
+export const itemWatchedEdits = ({
+  queries,
+  itemId,
+  watched,
+}: WithQueries<ItemWatchedEditsProps>): Edit[] => [
   {
     plan: (queryClient) => {
-      const details = queryClient.getQueryData<ItemDetails>(queryKeys.item(itemId))
+      const details = queryClient.getQueryData(queries.itemQuery(itemId).queryKey)
       if (details === undefined) return []
       const edits: Edit[] = (() => {
         if (details.type === ITEM_TYPES.season) {
           const showId = details.show?.id ?? null
           return [
-            editKey<ItemDetails>({
-              queryKey: queryKeys.item(itemId),
+            edit({
+              queryKey: queries.itemQuery(itemId).queryKey,
               update: (held) => markEpisodes({ details: held, watched }),
             }),
             ...(showId === null
               ? []
               : [
-                  editKey<ItemDetails>({
-                    queryKey: queryKeys.item(showId),
+                  edit({
+                    queryKey: queries.itemQuery(showId).queryKey,
                     update: (held) => markSeasons({ details: held, watched, seasonId: itemId }),
                   }),
                 ]),
@@ -483,19 +522,20 @@ export const itemWatchedEdits = ({ itemId, watched }: ItemWatchedEditsProps): Ed
           const firstDetails =
             firstSeason === undefined
               ? undefined
-              : queryClient.getQueryData<ItemDetails>(queryKeys.item(firstSeason.id))
+              : queryClient.getQueryData(queries.itemQuery(firstSeason.id).queryKey)
           return [
-            editKey<ItemDetails>({
-              queryKey: queryKeys.item(itemId),
+            edit({
+              queryKey: queries.itemQuery(itemId).queryKey,
               update: (held) => markSeasons({ details: held, watched }),
             }),
             ...seasons.map((season) =>
-              editKey<ItemDetails>({
-                queryKey: queryKeys.item(season.id),
+              edit({
+                queryKey: queries.itemQuery(season.id).queryKey,
                 update: (held) => markEpisodes({ details: held, watched }),
               }),
             ),
             nextEdit({
+              queries,
               showId: itemId,
               first:
                 firstDetails === undefined ? undefined : firstEpisodeIn(episodesOf(firstDetails)),
@@ -523,9 +563,12 @@ const rankOf = ({ ids, library }: RankOfProps): number => {
  * The libraries were put in the order of `ids`: the list the side menu and
  * the Libraries page read. A library `ids` leaves out follows the rest.
  */
-export const libraryOrderEdits = ({ ids }: LibraryOrderEditsProps): Edit[] => [
-  editKey<Library[]>({
-    queryKey: queryKeys.libraries,
+export const libraryOrderEdits = ({
+  queries,
+  ids,
+}: WithQueries<LibraryOrderEditsProps>): Edit[] => [
+  edit({
+    queryKey: queries.librariesQuery.queryKey,
     update: (libraries) => {
       const ordered = libraries.toSorted(
         (a, b) => rankOf({ ids, library: a }) - rankOf({ ids, library: b }),
@@ -541,15 +584,19 @@ type LibrarySettingsEditsProps = {
 }
 
 // A library's settings changed: on its own page, and in the libraries list the side menu reads.
-export const librarySettingsEdits = ({ libraryId, change }: LibrarySettingsEditsProps): Edit[] => {
+export const librarySettingsEdits = ({
+  queries,
+  libraryId,
+  change,
+}: WithQueries<LibrarySettingsEditsProps>): Edit[] => {
   const settle = (library: Library): Library => ({
     ...library,
     settings: { ...library.settings, ...change },
   })
   return [
-    editKey<Library>({ queryKey: queryKeys.library(libraryId), update: settle }),
-    editKey<Library[]>({
-      queryKey: queryKeys.libraries,
+    edit({ queryKey: queries.libraryQuery(libraryId).queryKey, update: settle }),
+    edit({
+      queryKey: queries.librariesQuery.queryKey,
       update: (libraries) =>
         mapWhere({
           items: libraries,
@@ -560,11 +607,11 @@ export const librarySettingsEdits = ({ libraryId, change }: LibrarySettingsEdits
   ]
 }
 
-type MarkedEditsProps = {
+type MarkedEditsProps<Details, Listed> = {
   // The album's or artist's page.
-  detailsKey: QueryKey
+  detailsKey: DataTag<QueryKey, Details, Error>
   // The favourite albums or artists.
-  listKey: QueryKey
+  listKey: DataTag<QueryKey, Listed[], Error>
   id: number
   favourite: boolean
 }
@@ -579,36 +626,44 @@ const markedEdits = <Details extends { isFavourite: boolean }, Listed extends { 
   listKey,
   id,
   favourite,
-}: MarkedEditsProps): Edit[] => [
-  editKey<Details>({
+}: MarkedEditsProps<Details, Listed>): Edit[] => [
+  edit({
     queryKey: detailsKey,
     update: (details) =>
       details.isFavourite === favourite ? details : { ...details, isFavourite: favourite },
   }),
-  editKey<Listed[]>({
+  edit({
     queryKey: listKey,
     update: (listed) => (favourite ? listed : withoutId({ items: listed, id })),
   }),
 ]
 
-type AlbumFavouriteEditsProps = { albumId: number; favourite: boolean }
+type AlbumFavouriteEditsProps = WithQueries<{ albumId: number; favourite: boolean }>
 
 // An album marked or unmarked as a favourite: its page, and the favourite albums.
-export const albumFavouriteEdits = ({ albumId, favourite }: AlbumFavouriteEditsProps): Edit[] =>
-  markedEdits<AlbumDetails, AlbumSummary>({
-    detailsKey: queryKeys.album(albumId),
-    listKey: queryKeys.favouriteAlbums,
+export const albumFavouriteEdits = ({
+  queries,
+  albumId,
+  favourite,
+}: AlbumFavouriteEditsProps): Edit[] =>
+  markedEdits({
+    detailsKey: queries.albumQuery(albumId).queryKey,
+    listKey: queries.favouriteAlbumsQuery.queryKey,
     id: albumId,
     favourite,
   })
 
-type ArtistFavouriteEditsProps = { artistId: number; favourite: boolean }
+type ArtistFavouriteEditsProps = WithQueries<{ artistId: number; favourite: boolean }>
 
 // An artist marked or unmarked as a favourite: their page, and the favourite artists.
-export const artistFavouriteEdits = ({ artistId, favourite }: ArtistFavouriteEditsProps): Edit[] =>
-  markedEdits<ArtistDetails, Artist>({
-    detailsKey: queryKeys.artist(artistId),
-    listKey: queryKeys.favouriteArtists,
+export const artistFavouriteEdits = ({
+  queries,
+  artistId,
+  favourite,
+}: ArtistFavouriteEditsProps): Edit[] =>
+  markedEdits({
+    detailsKey: queries.artistQuery(artistId).queryKey,
+    listKey: queries.favouriteArtistsQuery.queryKey,
     id: artistId,
     favourite,
   })
@@ -619,9 +674,9 @@ type PlaylistLineEditProps = {
 }
 
 // The playlist `id`'s line in the list of the account's playlists, with `change` made to it.
-const playlistLineEdit = ({ id, change }: PlaylistLineEditProps): Edit =>
-  editKey<PlaylistSummary[]>({
-    queryKey: queryKeys.playlistList,
+const playlistLineEdit = ({ queries, id, change }: WithQueries<PlaylistLineEditProps>): Edit =>
+  edit({
+    queryKey: queries.playlistsQuery.queryKey,
     update: (playlists) =>
       mapWhere({ items: playlists, matches: (playlist) => playlist.id === id, change }),
   })
@@ -633,18 +688,22 @@ const durationOf = (tracks: readonly Track[]): number =>
 type PlaylistRenameEditsProps = { id: number; name: string }
 
 // A playlist renamed: its page, and the list of the account's playlists.
-export const playlistRenameEdits = ({ id, name }: PlaylistRenameEditsProps): Edit[] => {
+export const playlistRenameEdits = ({
+  queries,
+  id,
+  name,
+}: WithQueries<PlaylistRenameEditsProps>): Edit[] => {
   const rename = (playlist: PlaylistSummary): PlaylistSummary =>
     playlist.name === name ? playlist : { ...playlist, name }
   return [
-    editKey<PlaylistDetails>({
-      queryKey: queryKeys.playlist(id),
+    edit({
+      queryKey: queries.playlistQuery(id).queryKey,
       update: (details) => {
         const playlist = rename(details.playlist)
         return playlist === details.playlist ? details : { ...details, playlist }
       },
     }),
-    playlistLineEdit({ id, change: rename }),
+    playlistLineEdit({ queries, id, change: rename }),
   ]
 }
 
@@ -654,7 +713,11 @@ type PlaylistTracksEditsProps = { id: number; tracks: readonly Track[] }
  * A playlist's tracks put in a new order, or with one taken out: its page,
  * with its count and length, and its line in the list of playlists.
  */
-export const playlistTracksEdits = ({ id, tracks }: PlaylistTracksEditsProps): Edit[] => {
+export const playlistTracksEdits = ({
+  queries,
+  id,
+  tracks,
+}: WithQueries<PlaylistTracksEditsProps>): Edit[] => {
   const trackCount = tracks.length
   const duration = durationOf(tracks)
   const recount = (playlist: PlaylistSummary): PlaylistSummary =>
@@ -662,14 +725,14 @@ export const playlistTracksEdits = ({ id, tracks }: PlaylistTracksEditsProps): E
       ? playlist
       : { ...playlist, trackCount, duration }
   return [
-    editKey<PlaylistDetails>({
-      queryKey: queryKeys.playlist(id),
+    edit({
+      queryKey: queries.playlistQuery(id).queryKey,
       update: (details) => ({
         playlist: recount(details.playlist),
         tracks: [...tracks],
       }),
     }),
-    playlistLineEdit({ id, change: recount }),
+    playlistLineEdit({ queries, id, change: recount }),
   ]
 }
 
@@ -679,7 +742,11 @@ type PlaylistAppendEditsProps = { id: number; tracks: readonly Track[] }
  * Tracks added to the end of a playlist: its page, with its count and length,
  * and its line in the list of playlists.
  */
-export const playlistAppendEdits = ({ id, tracks }: PlaylistAppendEditsProps): Edit[] => {
+export const playlistAppendEdits = ({
+  queries,
+  id,
+  tracks,
+}: WithQueries<PlaylistAppendEditsProps>): Edit[] => {
   if (tracks.length === 0) return []
   const added = durationOf(tracks)
   const grow = (playlist: PlaylistSummary): PlaylistSummary => ({
@@ -688,23 +755,26 @@ export const playlistAppendEdits = ({ id, tracks }: PlaylistAppendEditsProps): E
     duration: playlist.duration + added,
   })
   return [
-    editKey<PlaylistDetails>({
-      queryKey: queryKeys.playlist(id),
+    edit({
+      queryKey: queries.playlistQuery(id).queryKey,
       update: (details) => ({
         playlist: grow(details.playlist),
         tracks: [...details.tracks, ...tracks],
       }),
     }),
-    playlistLineEdit({ id, change: grow }),
+    playlistLineEdit({ queries, id, change: grow }),
   ]
 }
 
 type PlaylistDeleteEditsProps = { id: number }
 
 // A playlist deleted: the list of playlists, which it leaves. Its page goes once the server agrees.
-export const playlistDeleteEdits = ({ id }: PlaylistDeleteEditsProps): Edit[] => [
-  editKey<PlaylistSummary[]>({
-    queryKey: queryKeys.playlistList,
+export const playlistDeleteEdits = ({
+  queries,
+  id,
+}: WithQueries<PlaylistDeleteEditsProps>): Edit[] => [
+  edit({
+    queryKey: queries.playlistsQuery.queryKey,
     update: (playlists) => withoutId({ items: playlists, id }),
   }),
 ]
@@ -713,9 +783,9 @@ export const playlistDeleteEdits = ({ id }: PlaylistDeleteEditsProps): Edit[] =>
 export type HeroLineupChange = { entries: Hero }
 
 // The admin's lineup changed: shown at once, curated while it holds any title. The hero follows once read again.
-export const heroCurationEdits = ({ entries }: HeroLineupChange): Edit[] => [
-  editKey<HeroCuration>({
-    queryKey: queryKeys.heroCuration,
+export const heroCurationEdits = ({ queries, entries }: WithQueries<HeroLineupChange>): Edit[] => [
+  edit({
+    queryKey: queries.heroCurationQuery.queryKey,
     update: (curation) => ({ ...curation, isCurated: entries.length > 0, entries }),
   }),
 ]
@@ -723,9 +793,14 @@ export const heroCurationEdits = ({ entries }: HeroLineupChange): Edit[] => [
 type MemberStatusEditsProps = { userId: string; id: string; change: MemberStatusChange }
 
 // An account approved, revoked or suspended by the owner `userId`: its row moves to its new tab.
-export const memberStatusEdits = ({ userId, id, change }: MemberStatusEditsProps): Edit[] => [
-  editKey<Account[]>({
-    queryKey: queryKeys.members(userId),
+export const memberStatusEdits = ({
+  queries,
+  userId,
+  id,
+  change,
+}: WithQueries<MemberStatusEditsProps>): Edit[] => [
+  edit({
+    queryKey: queries.membersQuery(userId).queryKey,
     update: (members) =>
       mapWhere({
         items: members,

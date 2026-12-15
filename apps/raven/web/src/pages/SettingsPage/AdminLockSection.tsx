@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ADMIN_LOCK_STATES, type AdminLock, plural } from '@raven/core'
 import { type ComponentType, type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { BUTTON_TONES, Button } from '@raven/ui'
-import { queryKeys, KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
+import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 import { Loading } from '@/components/Skeleton/Skeleton'
 import { api } from '@/lib/api'
 import { adminLockQuery } from '@/lib/queries'
@@ -11,6 +11,7 @@ import { Titled } from '@/pages/SettingsPage/Titled'
 import { SETTINGS_COPY } from '@/pages/SettingsPage/copy'
 import styles from '@/pages/SettingsPage/SettingsPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type CountdownProps = { deadline: number }
 
@@ -115,7 +116,7 @@ export const AdminLockSection = () => {
   const [isAsking, setAsking] = useState(false)
   const [password, setPassword] = useState('')
   const passwordInput = useRef<HTMLInputElement>(null)
-  const settle = (next: AdminLock) => queryClient.setQueryData(queryKeys.adminLock, next)
+  const settle = (next: AdminLock) => queryClient.setQueryData(adminLockQuery.queryKey, next)
   const unlock = useMutation({
     mutationFn: (entered: string) => api.unlockAdmin(entered),
     onSuccess: (next) => {
@@ -129,7 +130,7 @@ export const AdminLockSection = () => {
     mutationFn: () => api.keepAdminUnlocked(),
     onSuccess: settle,
     // Too late, it holds already: read again, it asks for the password.
-    onError: () => queryClient.invalidateQueries({ queryKey: queryKeys.adminLock }),
+    onError: () => queryClient.invalidateQueries({ queryKey: adminLockQuery.queryKey }),
   })
   const busy = unlock.isPending || turnOn.isPending || keepOff.isPending
   const failure = turnOn.error ?? keepOff.error
@@ -171,16 +172,8 @@ export const AdminLockSection = () => {
         </h2>
         <p className={styles.help}>{SETTINGS_COPY.adminLock.help}</p>
       </header>
-      {lock.isError && (
-        <p className={styles.error} role="alert">
-          {lock.error.message}
-        </p>
-      )}
-      {failure && (
-        <p className={styles.error} role="alert">
-          {failure.message}
-        </p>
-      )}
+      {lock.isError && <Alert tone={ALERT_TONES.error}>{lock.error.message}</Alert>}
+      {failure && <Alert tone={ALERT_TONES.error}>{failure.message}</Alert>}
       {lock.isPending && (
         <Loading label={SETTINGS_COPY.adminLock.reading}>
           <SettingsSkeleton count={1} />
@@ -218,11 +211,7 @@ export const AdminLockSection = () => {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
-          {unlock.isError && (
-            <p role="alert" className={styles.error}>
-              {unlock.error.message}
-            </p>
-          )}
+          {unlock.isError && <Alert tone={ALERT_TONES.error}>{unlock.error.message}</Alert>}
           <div className={styles.actions}>
             <Button onClick={() => setAsking(false)}>{COMMON_COPY.cancel}</Button>
             <Button

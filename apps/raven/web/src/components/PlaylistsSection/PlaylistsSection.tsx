@@ -11,6 +11,7 @@ import { playlistsQuery } from '@/lib/queries'
 import { useMusicLinks } from '@/lib/useMusicLinks'
 import { usePlaylistMutations } from '@/lib/usePlaylistMutations'
 import styles from '@/components/PlaylistsSection/PlaylistsSection.module.scss'
+import { Alert } from '@/components/Alert/Alert'
 
 type PlaylistLinksProps = { playlists: readonly PlaylistSummary[]; label: string }
 
@@ -55,11 +56,7 @@ export const PlaylistsSection = () => {
           {PLAYLISTS_COPY.newPlaylist}
         </Button>
       </div>
-      {playlists.error && (
-        <p className={styles.message} role="alert">
-          {playlists.error.message}
-        </p>
-      )}
+      {playlists.error && <Alert className={styles.message}>{playlists.error.message}</Alert>}
       {playlists.data && own.length === 0 && (
         <p className={styles.message}>{PLAYLISTS_COPY.noPlaylists}</p>
       )}

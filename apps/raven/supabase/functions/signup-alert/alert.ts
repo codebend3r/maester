@@ -1,9 +1,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
+import { HTTP_METHODS, HTTP_STATUSES } from '@/http'
 import { MAIL_LOGO_PATH, type MailWords, mailHtml } from '@/template'
 
 export const SIGNUP_ALERT_HEADER = 'x-signup-alert-secret'
-
-export const HTTP_METHODS = { get: 'GET', post: 'POST' } as const
 
 export const ENROLMENT_STATUSES = { approved: 'approved', pending: 'pending' } as const
 type EnrolmentStatus = (typeof ENROLMENT_STATUSES)[keyof typeof ENROLMENT_STATUSES]
@@ -259,11 +258,13 @@ export const handleMemberMail = async ({
   links,
   send,
 }: HandleMemberMailProps) => {
-  if (request.method !== HTTP_METHODS.post) return new Response(null, { status: 405 })
+  if (request.method !== HTTP_METHODS.post)
+    return new Response(null, { status: HTTP_STATUSES.methodNotAllowed })
   const given = request.headers.get(SIGNUP_ALERT_HEADER) ?? ''
-  if (!isSameSecret({ given, expected: secret })) return new Response(null, { status: 401 })
+  if (!isSameSecret({ given, expected: secret }))
+    return new Response(null, { status: HTTP_STATUSES.unauthorized })
   const body = await readBody({ request })
-  if (!isMemberEvent(body)) return new Response(null, { status: 400 })
+  if (!isMemberEvent(body)) return new Response(null, { status: HTTP_STATUSES.badRequest })
   await Promise.all(composeMails({ event: body, links, contact, owner }).map(send))
-  return new Response(null, { status: 204 })
+  return new Response(null, { status: HTTP_STATUSES.noContent })
 }

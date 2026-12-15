@@ -2,7 +2,7 @@ import { useId, useLayoutEffect } from 'react'
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 import { useAudioQueue } from '@/stores/audioQueue'
-import type { PlayerServices } from '@/components/Player/PlayerServices'
+import type { PlayerServices } from '@/playback/PlayerServices'
 
 type PlayerServicesState = {
   // The host that set `services`, so a player never starts on the previous host's.

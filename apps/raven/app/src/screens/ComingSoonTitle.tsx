@@ -3,7 +3,6 @@ import {
   REQUEST_STATES,
   type RequestState,
   type TitleRequestAsk,
-  type TitleRequests,
   type UpcomingDetails,
   accountNamesOf,
   isTitleRequestAsk,
@@ -12,7 +11,7 @@ import {
   routeState,
   withMadeRequest,
 } from '@raven/core'
-import { KeyedView, type ViewOf, type ViewsOf, queryKeys } from '@raven/ui/headless'
+import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 
@@ -100,10 +99,10 @@ const UpcomingTitle = ({ session, ask, details, pictures, onBack }: UpcomingTitl
     mutationFn: () => api.requestDownload(ask),
     // The request goes into the list at once, so the page says where it stands before it is read again.
     onSuccess: (made) =>
-      queryClient.setQueryData<TitleRequests>(queryKeys.requests, (cached) =>
+      queryClient.setQueryData(queries.requestsQuery.queryKey, (cached) =>
         withMadeRequest({ list: cached, made }),
       ),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.requests }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queries.requestsQuery.queryKey }),
   })
   const control = requestControlOf({
     ask,

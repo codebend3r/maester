@@ -9,10 +9,11 @@ import {
   DESKTOP_REQUESTS,
   UPCOMING_SHELVES,
 } from '@raven/core'
-import { queryKeys } from '@raven/ui/headless'
+import { KEY_PREFIXES } from '@raven/ui/headless'
 import { AppRoutes } from '@/AppRoutes'
 import { api, homeApi } from '@/lib/api'
-import { AUTH_SESSION_STATUSES, useAuthSession } from '@/stores/authSession'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
+import { useAuthSession } from '@/stores/authSession'
 import { fakeAuthClient, readyConfig } from '@/test/authClient'
 import { asDesktop, downloadsMain, sentOfType } from '@/test/desktop'
 import { albumDetails, musicLibrary } from '@/test/music'
@@ -84,7 +85,7 @@ describe('AppRoutes inside Raven', () => {
         'aria-current',
         'page',
       )
-      act(() => client.setQueryData(queryKeys.authConfig, { state: AUTH_CONFIG_STATES.off }))
+      act(() => client.setQueryData(KEY_PREFIXES.authConfig, { state: AUTH_CONFIG_STATES.off }))
       expect(
         await screen.findByRole('heading', { level: 1, name: 'OK Computer' }),
       ).toBeInTheDocument()

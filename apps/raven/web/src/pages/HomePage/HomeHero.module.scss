@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 /*
  * The words and their controls at the left, centred on the fan of posters
  * at the right; under 64rem the fan goes above them. Its own stacking, so
@@ -134,12 +136,9 @@
  * under them hold still as the arrivals change.
  */
 .line {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
+  @include mixins.clamp-lines(3);
   max-width: 30rem;
   min-height: calc(3em * var(--line-body));
-  overflow: hidden;
   color: var(--color-birch);
   font-size: var(--font-size-lg);
   line-height: var(--line-body);

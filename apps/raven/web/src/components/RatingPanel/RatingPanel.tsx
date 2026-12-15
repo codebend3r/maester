@@ -8,7 +8,6 @@ import {
   scoreBarPercent,
   scoreFigure,
 } from '@raven/core'
-import { RATING_SOURCE_LABELS } from '@/lib/ratingSources'
 import { RATING_PANEL_COPY } from '@/components/RatingPanel/copy'
 import styles from '@/components/RatingPanel/RatingPanel.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
@@ -23,25 +22,21 @@ import { COMMON_COPY } from '@/lib/copy'
  */
 const SOURCES = {
   [RATING_SOURCES.letterboxd]: {
-    site: RATING_SOURCE_LABELS.letterboxd,
     ...RATING_PANEL_COPY.sources[RATING_SOURCES.letterboxd],
     className: styles.letterboxd,
     isNamedOnCards: true,
   },
   [RATING_SOURCES.imdb]: {
-    site: RATING_SOURCE_LABELS.imdb,
     ...RATING_PANEL_COPY.sources[RATING_SOURCES.imdb],
     className: styles.imdb,
     isNamedOnCards: true,
   },
   [RATING_SOURCES.metacritic]: {
-    site: RATING_SOURCE_LABELS.metacritic,
     ...RATING_PANEL_COPY.sources[RATING_SOURCES.metacritic],
     className: styles.metacritic,
     isNamedOnCards: false,
   },
   [RATING_SOURCES.tmdb]: {
-    site: RATING_SOURCE_LABELS.tmdb,
     ...RATING_PANEL_COPY.sources[RATING_SOURCES.tmdb],
     className: styles.tmdb,
     isNamedOnCards: true,

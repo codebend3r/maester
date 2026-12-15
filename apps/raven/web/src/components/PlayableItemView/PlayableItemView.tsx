@@ -49,7 +49,7 @@ import {
   PICTURE_SHAPES,
   ITEM_HEADER_VARIANTS,
 } from '@/components/ItemHeader/ItemHeader'
-import { MediaMenu } from '@/components/MediaMenu/MediaMenu'
+import { MENU_PLACEMENTS, MENU_SCOPES, MediaMenu } from '@/components/MediaMenu/MediaMenu'
 import { useItemEditors } from '@/components/ItemEditors/ItemEditors'
 import { PlaybackNote } from '@/components/PlaybackNote/PlaybackNote'
 import { EpisodeNeighbours } from '@/components/PlayableItemView/EpisodeNeighbours'
@@ -396,12 +396,10 @@ export const PlayableItemView = ({
             media={primary}
             open={menuOpen}
             onOpenChange={setMenuOpen}
-            inline
+            placement={MENU_PLACEMENTS.inline}
+            scope={MENU_SCOPES.manage}
             matchType={config.matchType}
             aiMatch={details.aiMatch}
-            withFavourite={false}
-            withWatched={false}
-            withDownload={false}
             onMatched={(updated) => {
               const page = updated.item ? itemPath(updated.item) : null
               navigate(

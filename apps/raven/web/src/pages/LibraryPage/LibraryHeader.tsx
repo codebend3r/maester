@@ -1,6 +1,5 @@
 import { KINDS, LIBRARY_KINDS, type Library } from '@raven/core'
 import { Button } from '@raven/ui'
-import { LibrarySlot } from '@/components/LibrarySlot/LibrarySlot'
 import { BackButton } from '@/components/BackButton/BackButton'
 import { LibraryIcon } from '@/components/LibraryIcon/LibraryIcon'
 import { RatingsStatus } from '@/components/RatingsStatus/RatingsStatus'
@@ -10,7 +9,7 @@ import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { APP_PATHS } from '@/lib/appPaths'
 import type { useManagePanel } from '@/pages/LibraryPage/useManagePanel'
-import { LIBRARY_SLOTS } from '@/stores/librarySlots'
+import type { Ref } from 'react'
 
 const count = new Intl.NumberFormat()
 
@@ -18,6 +17,8 @@ type LibraryHeaderProps = {
   titleId: string
   library: Library
   manage: ReturnType<typeof useManagePanel>
+  // The page's place for the open tab's Play and Shuffle.
+  playPlace: Ref<HTMLDivElement>
 }
 
 /**
@@ -30,6 +31,7 @@ export const LibraryHeader = ({
   titleId,
   library,
   manage: { isOpen, toggle, trigger, panelId },
+  playPlace,
 }: LibraryHeaderProps) => {
   const { settings } = library
   const unmatched = library.unmatchedCount
@@ -68,7 +70,7 @@ export const LibraryHeader = ({
           <RatingsStatus refresh={library.ratingsRefresh} />
         </div>
       </div>
-      <LibrarySlot name={LIBRARY_SLOTS.play} className={styles.play} />
+      <div ref={playPlace} className={styles.play} />
     </header>
   )
 }

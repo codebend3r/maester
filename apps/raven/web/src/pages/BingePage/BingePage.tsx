@@ -1,5 +1,5 @@
 import { useQueries } from '@tanstack/react-query'
-import { type ReactNode, useId } from 'react'
+import { type ComponentType, type ReactNode, useId } from 'react'
 import { BINGE_LISTS, type BingeList, ITEM_TYPES, type ItemDetails } from '@raven/core'
 import { Button, ButtonLink, Icon } from '@raven/ui'
 import { BackButton, HOME } from '@/components/BackButton/BackButton'
@@ -13,22 +13,10 @@ import { useBingeProfile, useSetBinge } from '@/lib/useBinge'
 import styles from '@/pages/BingePage/BingePage.module.scss'
 import { BingeRow, BingeRowSkeleton } from '@/pages/BingePage/BingeRow'
 import { APP_PATHS } from '@/lib/appPaths'
+import { Alert } from '@/components/Alert/Alert'
 
 // How many rows stand in on the Binge page before the list says how many it holds.
 const UNKNOWN_SKELETON_COUNT = 2
-
-type BingeSkeletonProps = { count: number }
-
-// Home's cards on their way, laid out as the grid lays the real ones.
-const BingeSkeleton = ({ count }: BingeSkeletonProps) => (
-  <Loading label={BINGE_COPY.loading}>
-    <ul className={styles.grid}>
-      {Array.from({ length: count }, (_, index) => (
-        <BingeCardSkeleton key={index} />
-      ))}
-    </ul>
-  </Loading>
-)
 
 // One of the binge lists read: its shows, whether any is still on its way, and those that could not be read.
 const useBingeShows = (list: BingeList) => {
@@ -56,25 +44,59 @@ const useBingeShows = (list: BingeList) => {
   }
 }
 
-type BingeGridProps = {
+// How the Binge shows are laid out: Home's grid of cards, or the page's list of rows.
+const BINGE_LAYOUT_KEYS = { grid: 'grid', list: 'list' } as const
+
+type BingeLayoutKey = (typeof BINGE_LAYOUT_KEYS)[keyof typeof BINGE_LAYOUT_KEYS]
+
+type BingeShowProps = { details: ItemDetails }
+
+type BingeLayout = {
+  className: string | undefined
+  Show: ComponentType<BingeShowProps>
+  Skeleton: ComponentType
+}
+
+const BINGE_LAYOUTS = {
+  [BINGE_LAYOUT_KEYS.grid]: {
+    className: styles.grid,
+    Show: BingeCard,
+    Skeleton: BingeCardSkeleton,
+  },
+  [BINGE_LAYOUT_KEYS.list]: { className: styles.list, Show: BingeRow, Skeleton: BingeRowSkeleton },
+} as const satisfies Record<BingeLayoutKey, BingeLayout>
+
+type BingeShowsProps = {
+  layout: BingeLayoutKey
   shows: readonly ItemDetails[]
-  // How many cards stand in while no show has arrived; none draws nothing then.
+  // How many stand in while no show has arrived; none draws nothing then.
   skeletons: number
 }
 
-// The shows as cards, the first across the grid; until one arrives, cards of their shape.
-const BingeGrid = ({ shows, skeletons }: BingeGridProps) => (
-  <>
-    {shows.length === 0 && skeletons > 0 && <BingeSkeleton count={skeletons} />}
-    {shows.length > 0 && (
-      <ul className={styles.grid}>
-        {shows.map((item) => (
-          <BingeCard key={item.id} details={item} />
-        ))}
-      </ul>
-    )}
-  </>
-)
+// The shows in their layout; until one arrives, stand-ins of their shape.
+const BingeShows = ({ layout, shows, skeletons }: BingeShowsProps) => {
+  const { className, Show, Skeleton } = BINGE_LAYOUTS[layout]
+  return (
+    <>
+      {shows.length === 0 && skeletons > 0 && (
+        <Loading label={BINGE_COPY.loading}>
+          <ul className={className}>
+            {Array.from({ length: skeletons }, (_, index) => (
+              <Skeleton key={index} />
+            ))}
+          </ul>
+        </Loading>
+      )}
+      {shows.length > 0 && (
+        <ul className={className}>
+          {shows.map((item) => (
+            <Show key={item.id} details={item} />
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
 
 /**
  * Home's Binge section, first on the page and right under its title: drawn once the list says
@@ -86,39 +108,15 @@ export const HomeBinge = () => {
   return (
     (shows.length > 0 || isPending) && (
       <section className={styles.section} aria-label={BINGE_COPY.title}>
-        <BingeGrid shows={shows} skeletons={isPending ? ids.length : 0} />
+        <BingeShows
+          layout={BINGE_LAYOUT_KEYS.grid}
+          shows={shows}
+          skeletons={isPending ? ids.length : 0}
+        />
       </section>
     )
   )
 }
-
-type BingeRowsProps = {
-  shows: readonly ItemDetails[]
-  // How many rows stand in while no show has arrived; none draws nothing then.
-  skeletons: number
-}
-
-// The Binge page's shows as a list, a row each; until one arrives, rows of their shape.
-const BingeRows = ({ shows, skeletons }: BingeRowsProps) => (
-  <>
-    {shows.length === 0 && skeletons > 0 && (
-      <Loading label={BINGE_COPY.loading}>
-        <ul className={styles.list}>
-          {Array.from({ length: skeletons }, (_, index) => (
-            <BingeRowSkeleton key={index} />
-          ))}
-        </ul>
-      </Loading>
-    )}
-    {shows.length > 0 && (
-      <ul className={styles.list}>
-        {shows.map((item) => (
-          <BingeRow key={item.id} details={item} />
-        ))}
-      </ul>
-    )}
-  </>
-)
 
 type PageSkeletonCountProps = { isListPending: boolean; isPending: boolean; count: number }
 
@@ -164,7 +162,7 @@ const BingeListSection = ({ list, heading, empty }: BingeListSectionProps) => {
         {isEmpty && empty}
         {failures.map(({ id, query }) => (
           <section key={id} className={styles.failure}>
-            <p role="alert">{BINGE_COPY.unavailable}</p>
+            <Alert>{BINGE_COPY.unavailable}</Alert>
             <Button
               onClick={() => {
                 query.refetch().catch(() => undefined)
@@ -177,7 +175,8 @@ const BingeListSection = ({ list, heading, empty }: BingeListSectionProps) => {
             </Button>
           </section>
         ))}
-        <BingeRows
+        <BingeShows
+          layout={BINGE_LAYOUT_KEYS.list}
           shows={shows}
           skeletons={pageSkeletonCountOf({ isListPending, isPending, count: ids.length })}
         />

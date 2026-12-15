@@ -56,7 +56,7 @@ export const playedLinks = ({ entry, music }: PlayedLinksProps): PlayedLinks => 
   const { played } = entry
   switch (played.kind) {
     case PLAYED_KINDS.video: {
-      const itemId = played.itemId ?? null
+      const itemId = played.itemId
       const page = itemPageOf({ entry, page: itemId === null ? null : moviePath(itemId) })
       return {
         title: { key: PART_KEYS.title, text: played.title, to: page },
@@ -67,10 +67,10 @@ export const playedLinks = ({ entry, music }: PlayedLinksProps): PlayedLinks => 
       }
     }
     case PLAYED_KINDS.episode: {
-      const itemId = played.itemId ?? null
+      const itemId = played.itemId
       const page = itemPageOf({ entry, page: itemId === null ? null : episodePath(itemId) })
       const code = episodeCode(played)
-      const show = played.showId === undefined ? null : showPath(played.showId)
+      const show = played.showId === null ? null : showPath(played.showId)
       return {
         title: { key: PART_KEYS.title, text: played.title, to: page },
         from: [
@@ -81,7 +81,7 @@ export const playedLinks = ({ entry, music }: PlayedLinksProps): PlayedLinks => 
     }
     case PLAYED_KINDS.track: {
       const album = music.album(played.albumId)
-      const artists = (played.artists ?? []).map((artist): PlayedPart => ({
+      const artists = played.artists.map((artist): PlayedPart => ({
         key: `${PART_KEYS.artist}:${artist.id}`,
         text: artist.name,
         to: music.artist(artist.id),

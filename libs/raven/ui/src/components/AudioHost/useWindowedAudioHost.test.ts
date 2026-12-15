@@ -19,8 +19,8 @@ import {
   runRemoteCommand,
   useWindowedAudioHost,
 } from '@/components/AudioHost/useWindowedAudioHost'
-import type { WatchHide } from '@/components/Player/useProgressReport'
-import { queryKeys } from '@/query/queryClient'
+import type { WatchHide } from '@/playback/useProgressReport'
+import { KEY_PREFIXES } from '@/query/keys'
 import { AUDIO_STATES, useAudioQueue } from '@/stores/audioQueue'
 import { library, mediaItem } from '@/test/fixtures'
 import { renderQueryHook } from '@/test/renderQueryHook'
@@ -56,7 +56,7 @@ const api = silentApi()
 // A cache that already holds the tracks' library, of `kind`.
 const clientWith = (kind: LibraryKind): QueryClient => {
   const client = new QueryClient()
-  client.setQueryData(queryKeys.libraries, [
+  client.setQueryData(KEY_PREFIXES.libraries, [
     library({ id: 1, settings: { ...library().settings, kind } }),
   ])
   return client

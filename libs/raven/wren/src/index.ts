@@ -1,5 +1,5 @@
 /**
- * Wren's words, its colours and the facts it works out from raven's answers, with no React,
+ * Wren's words, its colours and the facts it works out from Raven's answers, with no React,
  * React Native, Expo or DOM in them, so the phone, TV and web apps say, paint and compute the
  * same from one source.
  */
@@ -97,11 +97,14 @@ export {
   withSongNote,
 } from '@/library/songProgress'
 export {
+  DEVICE_CATEGORIES,
   LIBRARY_ICONS,
   LIBRARY_LABELS,
   LIBRARY_ORDER,
   LIBRARY_SEGMENTS,
+  type LibraryCategory,
   type LibrarySegment,
+  SHARED_CATEGORIES,
   SHARED_ORDER,
   type SharedSegment,
 } from '@/library/segments'
@@ -214,9 +217,11 @@ export {
   SONGS_IN_ALL,
   type SearchFilter,
 } from '@/search/searchFilters'
+export { WREN_PAGE_SEGMENTS, WREN_PATHS, WREN_ROUTE_PARAMS } from '@/routes'
 export { resetNoticeOf } from '@/signIn/resetNotice'
 export { signInErrorsOf } from '@/signIn/signInErrors'
 export { TOAST_MS } from '@/toast'
+export { FAILURE_COPY, failureCopyOf } from '@/failure'
 export {
   MENU_VIEWS,
   type MenuLike,
@@ -229,6 +234,7 @@ export {
 export { SONG_LEADS, type ShownLead, type SongLead, type SongLeadOf, songLeadOf } from '@/songLead'
 export { TOP_RESULT_KINDS, type TopResult, topResultOf } from '@/search/topResult'
 export { ART, BRAND, ON_PICTURE, type Palette, SUSPENSION, WREN_PALETTES } from '@/palettes'
+export { WREN_RADIUS, WREN_SPACE, WREN_TYPE_SCALE } from '@/scales'
 export {
   COVER_SIZE_OPTIONS,
   DATE_FORMAT_CHOICES,

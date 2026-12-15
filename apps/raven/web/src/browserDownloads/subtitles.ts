@@ -7,6 +7,7 @@ import {
   type SubtitleCue,
   type SubtitleTrack,
   subtitleWindowOf,
+  decoded,
 } from '@raven/core'
 import type { DownloadDisk } from '@/browserDownloads/disk'
 import { type BrowserEntry, type SavedSubtitle, subtitlePathOf } from '@/browserDownloads/entries'
@@ -60,7 +61,7 @@ export const createDownloadSubtitles = ({
 }: DownloadSubtitlesDeps): DownloadSubtitles => {
   // One track's cues, whole: a sidecar in one answer, an embedded track a window at a time.
   const cuesOf = async ({ entry, track, signal }: KeepTrackProps): Promise<SubtitleCue[]> => {
-    const media = isMediaItem(entry.media) ? entry.media : null
+    const media = decoded({ guard: isMediaItem, value: entry.media })
     const last =
       track.source === SUBTITLE_SOURCES.external ? 0 : subtitleWindowOf(media?.duration ?? 0)
     const windows = Array.from({ length: last + 1 }, (_, window) => window)

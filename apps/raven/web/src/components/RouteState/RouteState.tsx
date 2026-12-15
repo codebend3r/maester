@@ -1,5 +1,5 @@
-import { ROUTE_STATES, type RoutePending, type RouteQuery } from '@raven/core'
-import type { ComponentType, ReactNode } from 'react'
+import { ROUTE_STATES, type RouteQuery } from '@raven/core'
+import type { ReactNode } from 'react'
 import { Icon } from '@raven/ui'
 import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 import { BackButton } from '@/components/BackButton/BackButton'
@@ -7,62 +7,45 @@ import { ROUTE_STATE_COPY } from '@/components/RouteState/copy'
 import { Loading } from '@/components/Skeleton/Skeleton'
 import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage'
 import styles from '@/components/RouteState/RouteState.module.scss'
+import { Alert } from '@/components/Alert/Alert'
 
-type RouteStateProps = {
-  state: RoutePending
-  noun: string
-  shape: ReactNode
-}
+type RouteFailedProps = { message: string }
 
-type RouteFailedProps = RouteStateProps
-
-const RouteFailed = ({ state }: RouteFailedProps) => (
+const RouteFailed = ({ message }: RouteFailedProps) => (
   <div className={styles.failed}>
     <BackButton fallback={null} />
-    <p className={styles.message} role="alert">
+    <Alert className={styles.message}>
       <Icon name="alert" />
-      <span className={styles.reason}>
-        {state.state === ROUTE_STATES.error ? state.message : ''}
-      </span>
-    </p>
+      <span className={styles.reason}>{message}</span>
+    </Alert>
   </div>
 )
 
-type RouteLoadingProps = RouteStateProps
+type RouteLoadingProps = { noun: string; shape: ReactNode }
 
 const RouteLoading = ({ noun, shape }: RouteLoadingProps) => (
   <Loading label={ROUTE_STATE_COPY.opening(noun)}>{shape}</Loading>
 )
-
-const ROUTE_VIEWS = {
-  [ROUTE_STATES.missing]: NotFoundPage,
-  [ROUTE_STATES.error]: RouteFailed,
-  [ROUTE_STATES.loading]: RouteLoading,
-} as const satisfies Record<RoutePending['state'], ComponentType<RouteStateProps>>
-
-// What a page shows while what its address names is missing, failing or on its way.
-const RouteState = (props: RouteStateProps) => {
-  const View: ComponentType<RouteStateProps> = ROUTE_VIEWS[props.state.state]
-  return <View {...props} />
-}
-
-const ROUTE_VIEW_KEYS = { pending: 'pending', ready: 'ready' } as const
 
 type RouteReadyProps = { render: () => ReactNode }
 
 const RouteReady = ({ render }: RouteReadyProps) => render()
 
 type RouteViewsProps = {
-  [ROUTE_VIEW_KEYS.pending]: RouteStateProps
-  [ROUTE_VIEW_KEYS.ready]: RouteReadyProps
+  [ROUTE_STATES.missing]: Record<never, never>
+  [ROUTE_STATES.error]: RouteFailedProps
+  [ROUTE_STATES.loading]: RouteLoadingProps
+  [ROUTE_STATES.ready]: RouteReadyProps
 }
 
-const ROUTE_VIEW_VIEWS = {
-  [ROUTE_VIEW_KEYS.pending]: RouteState,
-  [ROUTE_VIEW_KEYS.ready]: RouteReady,
+const ROUTE_VIEWS = {
+  [ROUTE_STATES.missing]: NotFoundPage,
+  [ROUTE_STATES.error]: RouteFailed,
+  [ROUTE_STATES.loading]: RouteLoading,
+  [ROUTE_STATES.ready]: RouteReady,
 } as const satisfies ViewsOf<RouteViewsProps>
 
-type RouteViewProps<T> = Omit<RouteStateProps, 'state'> & {
+type RouteViewProps<T> = RouteLoadingProps & {
   page: RouteQuery<T>
   // The page once what its address names is read.
   children: (data: T) => ReactNode
@@ -74,10 +57,22 @@ const routeViewOf = <T,>({
   shape,
   children,
 }: RouteViewProps<T>): ViewOf<RouteViewsProps> => {
-  if (page.state !== ROUTE_STATES.ready)
-    return { key: ROUTE_VIEW_KEYS.pending, props: { state: page, noun, shape } }
-  const { data } = page
-  return { key: ROUTE_VIEW_KEYS.ready, props: { render: () => children(data) } }
+  switch (page.state) {
+    case ROUTE_STATES.missing:
+      return { key: ROUTE_STATES.missing, props: {} }
+    case ROUTE_STATES.error:
+      return { key: ROUTE_STATES.error, props: { message: page.message } }
+    case ROUTE_STATES.loading:
+      return { key: ROUTE_STATES.loading, props: { noun, shape } }
+    case ROUTE_STATES.ready: {
+      const { data } = page
+      return { key: ROUTE_STATES.ready, props: { render: () => children(data) } }
+    }
+    default: {
+      const unreachable: never = page
+      return unreachable
+    }
+  }
 }
 
 /**
@@ -87,5 +82,5 @@ const routeViewOf = <T,>({
  * it, under the way back.
  */
 export const RouteView = <T,>(props: RouteViewProps<T>) => (
-  <KeyedView<RouteViewsProps> views={ROUTE_VIEW_VIEWS} view={routeViewOf(props)} />
+  <KeyedView<RouteViewsProps> views={ROUTE_VIEWS} view={routeViewOf(props)} />
 )

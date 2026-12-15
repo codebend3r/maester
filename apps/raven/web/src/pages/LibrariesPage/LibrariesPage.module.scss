@@ -237,11 +237,7 @@
 
 // Match again refused, under how the scan stands.
 .error {
-  padding: var(--space-2) var(--space-3);
-  border-left: 2px solid var(--color-leaf-bright);
   border-radius: var(--radius-sm);
-  background: var(--color-night);
-  font-size: var(--font-size-sm);
 }
 
 .actions {

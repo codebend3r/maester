@@ -3,11 +3,11 @@ import {
   DOWNLOAD_ARTWORK_KINDS,
   ITEM_IMAGE_KINDS,
   type ItemImageKind,
+  pictureExtensionOf,
 } from '@raven/core'
 import type { DiskPath, DownloadDisk } from '@/browserDownloads/disk'
 import {
   type BrowserEntry,
-  pictureExtensionOf,
   pictureFolderOf,
   type SavedPicture,
   thumbnailFolderOf,

@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -153,10 +155,7 @@
 }
 
 .overview {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  @include mixins.clamp-lines(3);
   max-width: 40rem;
   color: var(--color-birch);
   font-size: var(--font-size-sm);

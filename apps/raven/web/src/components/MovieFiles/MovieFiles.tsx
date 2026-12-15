@@ -6,6 +6,7 @@ import { MOVIE_FILES_COPY } from '@/components/MovieFiles/copy'
 import styles from '@/components/MovieFiles/MovieFiles.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { useSplits } from '@/lib/useSplits'
+import { Alert } from '@/components/Alert/Alert'
 
 type OtherCardsProps = {
   files: readonly MediaItem[]
@@ -107,11 +108,7 @@ export const MovieFiles = ({ files, everyCard, itemId }: MovieFilesProps) => {
         </section>
       )}
 
-      {failure && (
-        <p className={styles.error} role="alert">
-          {failure.message}
-        </p>
-      )}
+      {failure && <Alert className={styles.error}>{failure.message}</Alert>}
       {split.isSuccess && <output className={styles.note}>{MOVIE_FILES_COPY.splitDone}</output>}
       {join.isSuccess && <output className={styles.note}>{MOVIE_FILES_COPY.joinDone}</output>}
     </section>

@@ -6,6 +6,7 @@ import { useModal } from '@/lib/useModal'
 import styles from '@/components/ConfirmDelete/ConfirmDelete.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type ConfirmDeleteProps = {
   media: MediaItem
@@ -32,11 +33,7 @@ export const ConfirmDelete = ({ media, onClose, onDeleted }: ConfirmDeleteProps)
       <div className={styles.body}>
         <p className={styles.fileName}>{media.fileName}</p>
         <p className={styles.hint}>{CONFIRM_DELETE_COPY.hint}</p>
-        {remove.isError && (
-          <p role="alert" className={styles.error}>
-            {remove.error.message}
-          </p>
-        )}
+        {remove.isError && <Alert tone={ALERT_TONES.callout}>{remove.error.message}</Alert>}
         <div className={styles.actions}>
           <Button onClick={onClose}>{COMMON_COPY.cancel}</Button>
           <Button

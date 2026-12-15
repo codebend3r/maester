@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 // A button as its icon alone: the word shrinks to nothing, still in the name a screen reader hears.
 @mixin icon-alone {
   gap: 0;
@@ -231,9 +233,7 @@
 
 // A long name is cut short, so its count stays on the line.
 .tabLabel {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include mixins.one-line;
 }
 
 .tabCount {

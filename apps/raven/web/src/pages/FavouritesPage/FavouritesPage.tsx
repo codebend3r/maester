@@ -30,6 +30,7 @@ import { PageTitle } from '@/components/PageTitle/PageTitle'
 import { COMMON_COPY } from '@/lib/copy'
 import { PAGE_PARAMS } from '@/lib/appPaths'
 import { CARD_PICTURES } from '@/lib/cardPictures'
+import { Alert } from '@/components/Alert/Alert'
 
 // What a favourite can be, in the order the filter offers them.
 const KINDS = {
@@ -167,11 +168,7 @@ export const FavouritesPage = () => {
         </fieldset>
       )}
 
-      {error && (
-        <p className={styles.message} role="alert">
-          {error.message}
-        </p>
-      )}
+      {error && <Alert className={styles.message}>{error.message}</Alert>}
       {isPending && !error && (
         <Loading label={FAVOURITES_COPY.loading}>
           <ul className={styles.grid}>

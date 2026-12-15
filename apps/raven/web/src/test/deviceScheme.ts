@@ -1,6 +1,6 @@
 import { spyOn } from 'bun:test'
 import { THEME_TONES, type ThemeTone } from '@raven/core'
-import { LIGHT_SCHEME } from '@/lib/systemTone'
+import { LIGHT_SCHEME } from '@raven/ui'
 
 // The way back from the fake now in place, if there is one.
 let restore: (() => void) | null = null

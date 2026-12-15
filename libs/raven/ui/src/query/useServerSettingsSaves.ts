@@ -7,7 +7,7 @@ import {
 } from '@raven/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { edit, useOptimisticMutation } from '@/query/optimistic'
-import { mutationKeys, queryKeys } from '@/query/queryClient'
+import { mutationKeys } from '@/query/queryClient'
 import type { RavenQueries } from '@/query/ravenQueries'
 
 type IsAtDefaultsProps<T extends Record<string, unknown>> = { current: T; defaults: T }
@@ -45,7 +45,10 @@ export const useServerSettingsSaves = ({ api, queries, onReset }: UseServerSetti
       }),
     ],
     settle: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.playbackSettings, exact: true }),
+      queryClient.invalidateQueries({
+        queryKey: queries.playbackSettingsQuery.queryKey,
+        exact: true,
+      }),
   })
   const saveDisplay = useOptimisticMutation({
     mutationKey: mutationKeys.displaySettings,
@@ -57,7 +60,10 @@ export const useServerSettingsSaves = ({ api, queries, onReset }: UseServerSetti
       }),
     ],
     settle: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.displaySettings, exact: true }),
+      queryClient.invalidateQueries({
+        queryKey: queries.displaySettingsQuery.queryKey,
+        exact: true,
+      }),
   })
   const reset = useMutation({
     mutationFn: () =>
@@ -66,15 +72,15 @@ export const useServerSettingsSaves = ({ api, queries, onReset }: UseServerSetti
         api.setDisplaySettings(DEFAULT_DISPLAY_SETTINGS),
       ]),
     onSuccess: ([played, shown]) => {
-      queryClient.setQueryData(queryKeys.playbackSettings, played)
-      queryClient.setQueryData(queryKeys.displaySettings, shown)
+      queryClient.setQueryData(queries.playbackSettingsQuery.queryKey, played)
+      queryClient.setQueryData(queries.displaySettingsQuery.queryKey, shown)
       onReset()
     },
     // A reset may land on one and fail on the other, so both are read again either way.
     onSettled: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.playbackSettings }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.displaySettings }),
+        queryClient.invalidateQueries({ queryKey: queries.playbackSettingsQuery.queryKey }),
+        queryClient.invalidateQueries({ queryKey: queries.displaySettingsQuery.queryKey }),
       ]),
   })
   const settings = playback.data?.settings

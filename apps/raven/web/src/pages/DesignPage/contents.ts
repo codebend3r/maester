@@ -21,9 +21,8 @@ export const SECTIONS = [
 
 export type SectionId = (typeof SECTIONS)[number]['id']
 
-// A section's place on the page, two digits: 01 for the first.
-export const sectionNumber = (id: SectionId): string =>
-  String(SECTIONS.findIndex((section) => section.id === id) + 1).padStart(2, '0')
+// The sections' ids in order, which each section's number counts by.
+export const SECTION_ORDER: readonly SectionId[] = SECTIONS.map((section) => section.id)
 
 // A section's title, as the contents bar and its heading both show it.
 export const sectionTitle = (id: SectionId): string =>

@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KEYS, type LockState } from '@raven/core'
 import { type ComponentType, type KeyboardEvent, useId, useState } from 'react'
 import { Button, Icon, classNames } from '@raven/ui'
-import { queryKeys } from '@raven/ui/headless'
 import { PIN_PAD_COPY } from '@/components/PinPadDialog/copy'
 import styles from '@/components/PinPadDialog/PinPadDialog.module.scss'
 import { api } from '@/lib/api'
@@ -10,6 +9,7 @@ import { COMMON_COPY } from '@/lib/copy'
 import { lockQuery } from '@/lib/queries'
 import { useModal } from '@/lib/useModal'
 import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
+import { Alert } from '@/components/Alert/Alert'
 
 // The pad's three rows of digits; zero sits under them, between Backspace and Unlock.
 const PAD_ROW_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
@@ -93,10 +93,10 @@ const PadView = ({
         <span className="visually-hidden">{PIN_PAD_COPY.entered(pin.length)}</span>
       </p>
       {isWrong && (
-        <p role="alert" className={styles.error}>
+        <Alert className={styles.error}>
           {wrongText}
           {allowed !== null && left !== null && <Tries allowed={allowed} used={allowed - left} />}
-        </p>
+        </Alert>
       )}
       <fieldset className={styles.pad} aria-label={PIN_PAD_COPY.pad}>
         {PAD_ROW_DIGITS.map((digit) => (
@@ -180,12 +180,12 @@ export const PinPadDialog = ({ onClose }: PinPadDialogProps) => {
     mutationFn: (entered: string) => api.unlock(entered),
     onSuccess: (opened) => {
       modal.close()
-      queryClient.setQueryData(queryKeys.lock, opened)
+      queryClient.setQueryData(lockQuery.queryKey, opened)
       return queryClient.invalidateQueries()
     },
     onError: () => {
       setPin('')
-      return queryClient.invalidateQueries({ queryKey: queryKeys.lock })
+      return queryClient.invalidateQueries({ queryKey: lockQuery.queryKey })
     },
   })
   const viewKey = padViewOf({ lock, now })

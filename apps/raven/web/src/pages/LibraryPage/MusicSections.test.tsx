@@ -19,6 +19,7 @@ import { library } from '@/test/fixtures'
 import { album, artist, track } from '@/test/music'
 import { renderWithProviders } from '@/test/render'
 import { useLibraryViews } from '@/stores/libraryViews'
+import { inPlaceFrame } from '@/test/libraryPage'
 
 const MUSIC = library({
   id: 3,
@@ -47,7 +48,7 @@ describe('AlbumsSection', () => {
 
   it('jumps by title letter when listed by title', async () => {
     renderWithProviders({
-      ui: <AlbumsSection library={MUSIC} />,
+      ui: <AlbumsSection library={MUSIC} frame={inPlaceFrame} />,
       route: `/libraries/3?${MUSIC_LIST_PARAMS.sort}=${MUSIC_SORTS.title}`,
     })
     await screen.findByRole('link', { name: 'OK Computer' })
@@ -57,7 +58,7 @@ describe('AlbumsSection', () => {
 
   it('has no jump strip when listed at random', async () => {
     renderWithProviders({
-      ui: <AlbumsSection library={MUSIC} />,
+      ui: <AlbumsSection library={MUSIC} frame={inPlaceFrame} />,
       route: `/libraries/3?${MUSIC_LIST_PARAMS.sort}=${MUSIC_SORTS.random}`,
     })
     await screen.findByRole('link', { name: 'OK Computer' })
@@ -65,7 +66,10 @@ describe('AlbumsSection', () => {
   })
 
   it('opens albums as covers with newest releases first', async () => {
-    renderWithProviders({ ui: <AlbumsSection library={MUSIC} />, route: '/libraries/3' })
+    renderWithProviders({
+      ui: <AlbumsSection library={MUSIC} frame={inPlaceFrame} />,
+      route: '/libraries/3',
+    })
     expect(await screen.findByRole('link', { name: 'OK Computer' })).toHaveAttribute(
       'href',
       '/albums/7',
@@ -86,7 +90,10 @@ describe('AlbumsSection', () => {
   })
 
   it('sorts as asked, and plays the library’s tracks in that order', async () => {
-    renderWithProviders({ ui: <AlbumsSection library={MUSIC} />, route: '/libraries/3' })
+    renderWithProviders({
+      ui: <AlbumsSection library={MUSIC} frame={inPlaceFrame} />,
+      route: '/libraries/3',
+    })
     await screen.findByRole('link', { name: 'OK Computer' })
     fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), { target: { value: 'year' } })
     await waitFor(() =>
@@ -121,7 +128,10 @@ describe('AlbumsSection', () => {
         3: { albums: { sort: MUSIC_SORTS.year, order: SORT_DIRECTIONS.descending, seed: 0 } },
       },
     })
-    renderWithProviders({ ui: <AlbumsSection library={MUSIC} />, route: '/libraries/3' })
+    renderWithProviders({
+      ui: <AlbumsSection library={MUSIC} frame={inPlaceFrame} />,
+      route: '/libraries/3',
+    })
     await screen.findByRole('link', { name: 'OK Computer' })
     expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveValue(MUSIC_SORTS.year)
     expect(api.listAlbums).not.toHaveBeenCalledWith(
@@ -143,7 +153,7 @@ describe('AlbumsSection', () => {
   it('restores precise release-date sorting from the address and reverses it', async () => {
     spyOn(api, 'listAlbums').mockResolvedValue([album({ releaseDate: '1997-05-21' })])
     renderWithProviders({
-      ui: <AlbumsSection library={MUSIC} />,
+      ui: <AlbumsSection library={MUSIC} frame={inPlaceFrame} />,
       route: '/libraries/3?sort=release&order=descending',
     })
     expect(await screen.findByText('May 21, 1997')).toBeTruthy()
@@ -174,7 +184,10 @@ describe('AlbumsSection', () => {
       tracks: songs.slice(offset, offset + limit),
       total: songs.length,
     }))
-    renderWithProviders({ ui: <AlbumsSection library={MUSIC} />, route: '/libraries/3' })
+    renderWithProviders({
+      ui: <AlbumsSection library={MUSIC} frame={inPlaceFrame} />,
+      route: '/libraries/3',
+    })
     await screen.findByRole('link', { name: 'OK Computer' })
     fireEvent.click(screen.getByRole('button', { name: 'Play' }))
     await waitFor(() => expect(useAudioQueue.getState().queue.items).toHaveLength(501))
@@ -183,7 +196,10 @@ describe('AlbumsSection', () => {
 
   it('says when the library has no albums, and when nothing matches a search', async () => {
     spyOn(api, 'listAlbums').mockResolvedValue([])
-    renderWithProviders({ ui: <AlbumsSection library={MUSIC} />, route: '/libraries/3' })
+    renderWithProviders({
+      ui: <AlbumsSection library={MUSIC} frame={inPlaceFrame} />,
+      route: '/libraries/3',
+    })
     expect(await screen.findByText(/No albums in Music yet/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled()
   })
@@ -201,7 +217,7 @@ describe('UnmatchedAlbumsSection', () => {
       album({ id: 10, title: 'The Bends', sortTitle: 'Bends', match: 'matched' }),
     ])
     renderWithProviders({
-      ui: <UnmatchedAlbumsSection library={MUSIC} />,
+      ui: <UnmatchedAlbumsSection library={MUSIC} frame={inPlaceFrame} />,
       route: '/libraries/3/unmatched-albums',
     })
     expect(await screen.findByRole('link', { name: 'Zooropa' })).toHaveAttribute(
@@ -221,7 +237,7 @@ describe('UnmatchedAlbumsSection', () => {
     ])
     const smartMatch = spyOn(api, 'smartMatchAlbums').mockResolvedValue({ albums: 1 })
     renderWithProviders({
-      ui: <UnmatchedAlbumsSection library={MUSIC} />,
+      ui: <UnmatchedAlbumsSection library={MUSIC} frame={inPlaceFrame} />,
       route: '/libraries/3/unmatched-albums',
     })
     fireEvent.click(await screen.findByRole('button', { name: 'AI smart match' }))
@@ -266,7 +282,7 @@ describe('UnmatchedAlbumsSection on hover', () => {
       fix: 'Set the year to 2000.',
     })
     renderWithProviders({
-      ui: <UnmatchedAlbumsSection library={MUSIC} />,
+      ui: <UnmatchedAlbumsSection library={MUSIC} frame={inPlaceFrame} />,
       route: '/libraries/3/unmatched-albums',
     })
     const title = await screen.findByRole('link', { name: 'B.C.' })
@@ -332,7 +348,7 @@ describe('UnmatchedAlbumsSection on hover with no word from smart match', () => 
         : { closest: null, facts: [], reason: null, fix: null },
     )
     renderWithProviders({
-      ui: <UnmatchedAlbumsSection library={MUSIC} />,
+      ui: <UnmatchedAlbumsSection library={MUSIC} frame={inPlaceFrame} />,
       route: '/libraries/3/unmatched-albums',
     })
     const bc = await screen.findByRole('link', { name: 'B.C.' })
@@ -361,7 +377,10 @@ describe('ArtistsSection', () => {
   })
 
   it('lists the artists with their counts, each linking to their page', async () => {
-    renderWithProviders({ ui: <ArtistsSection library={MUSIC} />, route: '/libraries/3/artists' })
+    renderWithProviders({
+      ui: <ArtistsSection library={MUSIC} frame={inPlaceFrame} />,
+      route: '/libraries/3/artists',
+    })
     expect(await screen.findByRole('link', { name: 'Radiohead' })).toHaveAttribute(
       'href',
       '/artists/1',
@@ -380,13 +399,19 @@ describe('artist request states', () => {
 
   it('shows a loading state rather than a blank page', () => {
     spyOn(api, 'listArtists').mockImplementation(() => new Promise(() => undefined))
-    renderWithProviders({ ui: <ArtistsSection library={MUSIC} />, route: '/libraries/3/artists' })
+    renderWithProviders({
+      ui: <ArtistsSection library={MUSIC} frame={inPlaceFrame} />,
+      route: '/libraries/3/artists',
+    })
     expect(screen.getByText('Loading artists')).toBeInTheDocument()
   })
 
   it('shows a failed artist request', async () => {
     spyOn(api, 'listArtists').mockRejectedValue(new Error('Artists unavailable'))
-    renderWithProviders({ ui: <ArtistsSection library={MUSIC} />, route: '/libraries/3/artists' })
+    renderWithProviders({
+      ui: <ArtistsSection library={MUSIC} frame={inPlaceFrame} />,
+      route: '/libraries/3/artists',
+    })
     expect(await screen.findByRole('alert')).toHaveTextContent('Artists unavailable')
   })
 })

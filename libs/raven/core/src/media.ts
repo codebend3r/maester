@@ -60,6 +60,18 @@ export const isVideoFile = (fileName: string): boolean =>
 // Whether a container, as `containerOf` names it, is an audio file's.
 export const isAudioContainer = (container: string): boolean => AUDIO_EXTENSIONS.includes(container)
 
+// The extensions that name another container's format, by the container they are played back as.
+const CONTAINER_ALIASES = new Map(
+  Object.entries({
+    m4v: 'mp4',
+    mpeg: 'mpg',
+    mts: 'm2ts',
+    m4b: 'm4a',
+    oga: 'ogg',
+    aif: 'aiff',
+  }),
+)
+
 /**
  * The container a file is played back as. Taken from the extension rather
  * than ffprobe's `format_name`, which reports 'matroska,webm' for both .mkv
@@ -68,15 +80,7 @@ export const isAudioContainer = (container: string): boolean => AUDIO_EXTENSIONS
  */
 export const containerOf = (fileName: string): string => {
   const extension = extensionOf(fileName)
-  const aliases: Record<string, string> = {
-    m4v: 'mp4',
-    mpeg: 'mpg',
-    mts: 'm2ts',
-    m4b: 'm4a',
-    oga: 'ogg',
-    aif: 'aiff',
-  }
-  return aliases[extension] ?? extension
+  return CONTAINER_ALIASES.get(extension) ?? extension
 }
 
 /**

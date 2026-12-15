@@ -1,12 +1,13 @@
 import { AUTH_CONFIG_STATES, type AuthConfig } from '@raven/core'
-import { queryKeys } from '@raven/ui/headless'
+import { KEY_PREFIXES } from '@raven/ui/headless'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { AuthClient } from '@/lib/authClient'
 import { WREN_ROUTES } from '@/routes'
-import { AUTH_SESSION_STATUSES, type SessionSummary, useAuthSession } from '@/stores/authSession'
+import { AUTH_SESSION_STATUSES, type SessionSummary } from '@raven/ui/auth'
+import { useAuthSession } from '@/stores/authSession'
 import { SIGNED_IN, fakeAuthClient, readyConfig } from '@/test/authClient'
 import { atFormFactor } from '@/test/viewport'
 import { FORM_FACTORS, type FormFactor } from '@/theme/formFactor'
@@ -40,7 +41,7 @@ const withSession = ({
   auth = fakeAuthClient().client,
   session,
 }: WithSessionProps): void => {
-  client.setQueryData(queryKeys.authConfig, readyConfig)
+  client.setQueryData(KEY_PREFIXES.authConfig, readyConfig)
   useAuthSession.setState({
     client: auth,
     clientLoad: Promise.resolve(auth),
@@ -87,7 +88,7 @@ export const renderWithProviders = ({
   client = testQueryClient(),
 }: RenderWithProvidersProps) => {
   atFormFactor(formFactor)
-  if (authConfig !== null) client.setQueryData(queryKeys.authConfig, authConfig)
+  if (authConfig !== null) client.setQueryData(KEY_PREFIXES.authConfig, authConfig)
   const rendered = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[...behind, route]} initialIndex={behind.length}>

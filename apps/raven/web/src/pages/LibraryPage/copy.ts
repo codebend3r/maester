@@ -1,6 +1,7 @@
 import { plural } from '@raven/core'
 
 import { COMMON_COPY } from '@/lib/copy'
+import { APP_HOSTS } from '@/stores/appHost'
 
 type FinishedEmptyProps = { name: string; percent: number }
 
@@ -44,12 +45,12 @@ export const LIBRARY_COPY = {
   // What Dolby Vision is, then what this screen makes of it: a browser's limits and the way round them, or the desktop app's word that it has none.
   dolbyVisionNote: {
     what: 'Dolby Vision is a premium HDR format that tunes brightness and colour scene by scene.',
-    browser: [
+    [APP_HOSTS.browser]: [
       'A browser cannot show all of it. DV5 titles play purple and green here; they need a Dolby Vision device, such as an Apple TV 4K or a Dolby Vision TV.',
       'DV7 titles, from 4K Blu-rays, play in HDR10 without their Dolby Vision layer.',
       'For a better experience, try the Raven desktop app, which plays every format of Dolby Vision.',
     ],
-    desktop: ['The desktop app plays every format of it, DV5 and DV7 alike.'],
+    [APP_HOSTS.desktop]: ['The desktop app plays every format of it, DV5 and DV7 alike.'],
   },
   dolbyVisionEpisodes: ({ count, total }: DolbyVisionEpisodesProps) =>
     `${count} of ${plural({ n: total, one: 'episode', many: 'episodes' })} in Dolby Vision`,

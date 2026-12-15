@@ -3,11 +3,11 @@ import { type ComponentType, useSyncExternalStore } from 'react'
 import { Navigate, Outlet, parsePath, useLocation } from 'react-router-dom'
 import { BUTTON_TONES, Button } from '@raven/ui'
 import { AUTH_ROUTES } from '@raven/core'
-import { downloadsPageFor, isFilePlaying, isOfflinePage, offlineReturnOf } from '@/desktop/paths'
+import { downloadsPageFor, isFilePlaying, isOfflinePage, offlineReturnOf } from '@/downloads/paths'
 import { ACCESS_KINDS, type AccessState, useAccessState } from '@/lib/accessState'
 import { signInPath } from '@/lib/authRoutes'
 import { switchTo, useHomeServer, useIsAway } from '@/lib/servers'
-import { queryKeys } from '@raven/ui/headless'
+import { KEY_PREFIXES } from '@raven/ui/headless'
 import { AUTH_GATE_COPY } from '@/components/AuthGate/copy'
 import { RavenLoader } from '@/components/RavenLoader/RavenLoader'
 import { useDownloadsHostOrNone } from '@/stores/downloadsHost'
@@ -24,7 +24,7 @@ type RetryProps = { title: string; message: string }
  */
 const Retry = ({ title, message }: RetryProps) => {
   const queryClient = useQueryClient()
-  const isRetrying = useIsFetching({ queryKey: queryKeys.auth }) > 0
+  const isRetrying = useIsFetching({ queryKey: KEY_PREFIXES.auth }) > 0
   const isAway = useIsAway()
   const home = useHomeServer()
   return (
@@ -36,7 +36,7 @@ const Retry = ({ title, message }: RetryProps) => {
           <Button
             tone={BUTTON_TONES.primary}
             disabled={isRetrying}
-            onClick={() => queryClient.refetchQueries({ queryKey: queryKeys.auth })}
+            onClick={() => queryClient.refetchQueries({ queryKey: KEY_PREFIXES.auth })}
           >
             {AUTH_GATE_COPY.tryAgain}
           </Button>
@@ -173,7 +173,7 @@ const GATE_SCREENS = {
 
 /**
  * The route element in front of every page that needs a signed-in, approved
- * account. With accounts off it lets everything through as raven always
+ * account. With accounts off it lets everything through as Raven always
  * has. Accounts that cannot be reached, like a failure to reach the server,
  * show a screen to try again from, and never sign anyone out. Where the page
  * keeps downloads, inside Raven or in a browser that can, a server out of

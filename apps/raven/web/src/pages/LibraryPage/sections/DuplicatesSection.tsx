@@ -11,16 +11,18 @@ import { CARD_PICTURES } from '@/lib/cardPictures'
  * The movies holding more than one file on their card, each to split
  * apart, and the movies already split, each to put back together.
  */
-export const DuplicatesSection = ({ library }: SectionProps) => {
+export const DuplicatesSection = ({ library, frame }: SectionProps) => {
   const query = useQuery(duplicatesQuery(library.id))
-  return (
-    <SectionQuery
-      query={query}
-      shape={<MediaGridSkeleton picture={CARD_PICTURES.poster} />}
-      isEmpty={isNone}
-      empty={LIBRARY_COPY.duplicatesEmpty(library.name)}
-    >
-      {(listing) => <Duplicates library={library} listing={listing} />}
-    </SectionQuery>
-  )
+  return frame({
+    children: (
+      <SectionQuery
+        query={query}
+        shape={<MediaGridSkeleton picture={CARD_PICTURES.poster} />}
+        isEmpty={isNone}
+        empty={LIBRARY_COPY.duplicatesEmpty(library.name)}
+      >
+        {(listing) => <Duplicates library={library} listing={listing} />}
+      </SectionQuery>
+    ),
+  })
 }

@@ -26,6 +26,7 @@ import { DUPLICATES_COPY } from '@/components/Duplicates/copy'
 import styles from '@/components/Duplicates/Duplicates.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { useSplits } from '@/lib/useSplits'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type PosterProps = { entry: PosterEntry }
 
@@ -249,11 +250,7 @@ export const Duplicates = ({ library, listing }: DuplicatesProps) => {
 
   return (
     <div className={styles.duplicates}>
-      {failure && (
-        <p className={styles.error} role="alert">
-          {failure.message}
-        </p>
-      )}
+      {failure && <Alert tone={ALERT_TONES.error}>{failure.message}</Alert>}
       <ul className={styles.list} aria-label={DUPLICATES_COPY.movies}>
         {listing.map((movie) => {
           const [own] = movie.cards

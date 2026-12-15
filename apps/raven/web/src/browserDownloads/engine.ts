@@ -1,8 +1,8 @@
 import {
+  PAUSE_REASONS,
   type CanPlay,
   DOWNLOAD_STATUS_KINDS,
   type DownloadAsk,
-  type DownloadStatus,
   type DownloadTarget,
   type DownloadView,
   isMediaItem,
@@ -10,6 +10,9 @@ import {
   type SpaceView,
   type SubtitleCue,
   type SubtitleTrack,
+  bytesOf,
+  isUnderWay,
+  decoded,
 } from '@raven/core'
 import { type Answer, createDownloadAsks } from '@/browserDownloads/asks'
 import type { DownloadClock } from '@/browserDownloads/clock'
@@ -17,9 +20,8 @@ import { BROWSER_DOWNLOAD_COPY } from '@/browserDownloads/copy'
 import type { DownloadDisk } from '@/browserDownloads/disk'
 import {
   type BrowserEntry,
-  bytesOf,
+  type BrowserStatus,
   folderOf,
-  isUnderWay,
   mediaPathOf,
   viewOf,
 } from '@/browserDownloads/entries'
@@ -121,7 +123,7 @@ type Run = Omit<Running, 'downloadId'> & {
 
 type RunEntryProps = { run: Run; signal: AbortSignal }
 
-type SetStatusProps = { downloadId: string; status: DownloadStatus }
+type SetStatusProps = { downloadId: string; status: BrowserStatus }
 
 type SettleProps = { run: Run; outcome: Outcome }
 
@@ -223,12 +225,12 @@ export const createBrowserDownloads = ({
       case OUTCOMES.failed:
         return setStatus({
           downloadId,
-          status: { kind: DOWNLOAD_STATUS_KINDS.failed, bytes, message: outcome.message },
+          status: { ...outcome.failure, kind: DOWNLOAD_STATUS_KINDS.failed, bytes },
         })
       case OUTCOMES.paused:
         return setStatus({
           downloadId,
-          status: { kind: DOWNLOAD_STATUS_KINDS.paused, bytes, message: outcome.message },
+          status: { kind: DOWNLOAD_STATUS_KINDS.paused, bytes, reason: outcome.reason },
         })
       case OUTCOMES.stalled:
         stalled.add(downloadId)
@@ -237,7 +239,7 @@ export const createBrowserDownloads = ({
           status: {
             kind: DOWNLOAD_STATUS_KINDS.paused,
             bytes,
-            message: BROWSER_DOWNLOAD_COPY.outage,
+            reason: PAUSE_REASONS.unreachable,
           },
         })
       default: {
@@ -359,12 +361,12 @@ export const createBrowserDownloads = ({
 
   const pause = (downloadId: string): void => {
     const entry = shown().find((each) => each.downloadId === downloadId) ?? null
-    if (entry === null || !isUnderWay(entry.status)) return
+    if (entry === null || !isUnderWay(entry)) return
     const bytes = bytesOf(entry)
     stop(downloadId).catch(() => undefined)
     setStatus({
       downloadId,
-      status: { kind: DOWNLOAD_STATUS_KINDS.paused, bytes, message: null },
+      status: { kind: DOWNLOAD_STATUS_KINDS.paused, bytes, reason: PAUSE_REASONS.viewer },
     })
   }
 
@@ -483,7 +485,7 @@ export const createBrowserDownloads = ({
     pauseAll: () => {
       store
         .own()
-        .filter(({ status }) => isUnderWay(status))
+        .filter(isUnderWay)
         .forEach(({ downloadId }) => pause(downloadId))
     },
     resumeAll: () => {
@@ -528,7 +530,7 @@ export const createBrowserDownloads = ({
           label: entry.label,
           title: entry.group.title,
           logo: logoUrl === null ? null : { url: logoUrl, name: entry.group.title },
-          media: isMediaItem(entry.media) ? entry.media : null,
+          media: decoded({ guard: isMediaItem, value: entry.media }),
           resumeAt: entry.position,
           subtitles: entry.subtitles.map(({ track }) => track),
         },

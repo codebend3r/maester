@@ -6,6 +6,7 @@ import { Section } from '@/pages/SettingsPage/Section'
 import { Titled } from '@/pages/SettingsPage/Titled'
 import { SETTINGS_COPY } from '@/pages/SettingsPage/copy'
 import styles from '@/pages/SettingsPage/SettingsPage.module.scss'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 // Every value a setting takes, with its words; a value added in `@raven/core` cannot go unlabelled.
 export type Choices<V extends string | number> = Record<V, { label: string; hint: string }>
@@ -95,16 +96,12 @@ export const SettingsSection = <T,>({
 }: SettingsSectionProps<T>) => {
   return (
     <Section icon={icon} title={title} help={hint}>
-      {query.isError && (
-        <p className={styles.error} role="alert">
-          {query.error.message}
-        </p>
-      )}
+      {query.isError && <Alert tone={ALERT_TONES.error}>{query.error.message}</Alert>}
       {saveError && (
-        <p className={styles.error} role="alert">
+        <Alert tone={ALERT_TONES.error}>
           {SETTINGS_COPY.section.saveFailed}
           {saveError.message}
-        </p>
+        </Alert>
       )}
       {/* The section names these already, so the fieldset is no group of its own to a screen reader. */}
       {query.data !== undefined && (

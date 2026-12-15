@@ -12,6 +12,7 @@ import { useReturnFocus } from '@/lib/useReturnFocus'
 import { useWatchedChange } from '@/lib/useWatchedChange'
 import type { SelectionScopeValue } from '@/stores/selectionScope'
 import styles from '@/components/SelectionBar/SelectionBar.module.scss'
+import { Alert } from '@/components/Alert/Alert'
 
 const OUTCOME_TYPES = { marked: 'marked', failed: 'failed', unread: 'unread' } as const
 
@@ -90,9 +91,7 @@ const SelectingBar = ({ scope }: SelectingBarProps) => {
           )}
         </output>
         {outcome != null && outcome.type !== OUTCOME_TYPES.marked && (
-          <p className={styles.failure} role="alert">
-            {FAILURES[outcome.type]}
-          </p>
+          <Alert className={styles.failure}>{FAILURES[outcome.type]}</Alert>
         )}
       </div>
       <div className={styles.actions}>

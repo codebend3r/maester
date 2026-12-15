@@ -14,6 +14,7 @@ import { useRouteId } from '@/lib/routeQuery'
 import { HISTORY_COPY } from '@/pages/HistoryPage/copy'
 import styles from '@/pages/HistoryPage/HistoryPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
+import { Alert } from '@/components/Alert/Alert'
 
 // How many entries a page of history adds.
 const PAGE = 100
@@ -109,11 +110,7 @@ const HistoryView = ({ library }: HistoryViewProps) => {
         ))}
       </fieldset>
 
-      {history.isError && (
-        <p className={styles.message} role="alert">
-          {history.error.message}
-        </p>
-      )}
+      {history.isError && <Alert className={styles.message}>{history.error.message}</Alert>}
       {history.isPending && (
         <Loading label={HISTORY_COPY.loading}>
           <MediaTilesSkeleton />

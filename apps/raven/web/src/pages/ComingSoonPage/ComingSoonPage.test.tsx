@@ -34,7 +34,11 @@ const title = ({ type, id, name }: TitleProps): UpcomingTitle => ({
   poster: `/poster${id}.jpg`,
 })
 
-const open = (upcoming: Upcoming) => {
+type OpenShelves = Omit<Upcoming, 'anime'> & Partial<Pick<Upcoming, 'anime'>>
+
+// Coming soon with `shelves`, and no anime unless a test gives some.
+const open = (shelves: OpenShelves) => {
+  const upcoming: Upcoming = { anime: [], ...shelves }
   getUpcoming.mockImplementation(async () => upcoming)
   renderWithProviders({ ui: <ComingSoonPage tab={REQUESTS_PAGES.discover} /> })
 }
@@ -79,7 +83,7 @@ describe('ComingSoonPage', () => {
   })
 
   it("links each shelf's heading to the shelf's own page", async () => {
-    open({ movies: [], shows: [], documentaries: [] })
+    open({ movies: [], shows: [], documentaries: [], anime: [] })
     const headingLink = (name: string) =>
       within(screen.getByRole('heading', { name, level: 2 })).getByRole('link', { name })
     await screen.findByRole('region', { name: 'New and upcoming movies' })
@@ -153,10 +157,11 @@ describe('ComingSoonPage', () => {
           status: REQUEST_STATUSES.willDownload,
           requestedAt: '2026-11-12T10:00:00.000Z',
           isMine: false,
+          isHeld: false,
           libraryItemId: null,
         },
       ],
-      budget: { limit: 10, left: 10, nextAt: null },
+      budget: { limit: 10, left: 10, nextAt: null, isUnlimited: false },
       kinds: { movie: true, show: true },
     }))
     open({
@@ -204,6 +209,7 @@ describe('ComingSoonPage', () => {
           status: REQUEST_STATUSES.searching,
           requestedAt: '2026-11-15T14:08:00.000Z',
           isMine: true,
+          isHeld: false,
           libraryItemId: null,
         },
         {
@@ -213,6 +219,7 @@ describe('ComingSoonPage', () => {
           status: REQUEST_STATUSES.searching,
           requestedAt: '2026-11-15T14:07:00.000Z',
           isMine: false,
+          isHeld: false,
           libraryItemId: null,
         },
         {
@@ -226,7 +233,7 @@ describe('ComingSoonPage', () => {
           libraryItemId: null,
         },
       ],
-      budget: { limit: 10, left: 6, nextAt: null },
+      budget: { limit: 10, left: 6, nextAt: null, isUnlimited: false },
       kinds: { movie: true, show: true },
     }))
     getUpcomingDetails.mockImplementation(async ({ type, tmdbId }) => ({
@@ -240,6 +247,8 @@ describe('ComingSoonPage', () => {
       tagline: null,
       genres: [],
       runtime: null,
+      credits: [],
+      metacritic: null,
     }))
     renderWithProviders({ ui: <ComingSoonPage tab={REQUESTS_PAGES.pending} /> })
     expect(await screen.findByRole('tab', { name: /Pending/ })).toHaveAttribute(
@@ -274,6 +283,7 @@ describe('ComingSoonPage', () => {
           status: REQUEST_STATUSES.searching,
           requestedAt: '2026-11-15T14:08:00.000Z',
           isMine: true,
+          isHeld: false,
           libraryItemId: null,
         },
         {
@@ -283,6 +293,7 @@ describe('ComingSoonPage', () => {
           status: REQUEST_STATUSES.downloaded,
           requestedAt: '2026-11-14T14:08:00.000Z',
           isMine: true,
+          isHeld: false,
           libraryItemId: 42,
         },
         {
@@ -292,6 +303,7 @@ describe('ComingSoonPage', () => {
           status: REQUEST_STATUSES.downloaded,
           requestedAt: '2026-11-13T14:07:00.000Z',
           isMine: false,
+          isHeld: false,
           libraryItemId: 43,
         },
         {
@@ -305,7 +317,7 @@ describe('ComingSoonPage', () => {
           libraryItemId: null,
         },
       ],
-      budget: { limit: 10, left: 6, nextAt: null },
+      budget: { limit: 10, left: 6, nextAt: null, isUnlimited: false },
       kinds: { movie: true, show: true },
     }))
     getUpcomingDetails.mockImplementation(async ({ type, tmdbId }) => ({
@@ -319,6 +331,8 @@ describe('ComingSoonPage', () => {
       tagline: null,
       genres: [],
       runtime: null,
+      credits: [],
+      metacritic: null,
     }))
     renderWithProviders({ ui: <ComingSoonPage tab={REQUESTS_PAGES.added} /> })
     expect(await screen.findByRole('tab', { name: /Requests Added/ })).toHaveAttribute(
@@ -348,7 +362,7 @@ describe('ComingSoonPage', () => {
     const everyone = () => {
       listRequests.mockImplementation(async () => ({
         requests: [],
-        budget: { limit: 10, left: 10, nextAt: null },
+        budget: { limit: 10, left: 10, nextAt: null, isUnlimited: false },
         kinds: { movie: true, show: true },
       }))
       getUpcomingDetails.mockImplementation(async ({ type, tmdbId }) => ({
@@ -362,6 +376,8 @@ describe('ComingSoonPage', () => {
         tagline: null,
         genres: [],
         runtime: null,
+        credits: [],
+        metacritic: null,
       }))
       listEveryonesRequests.mockImplementation(async () => [
         {

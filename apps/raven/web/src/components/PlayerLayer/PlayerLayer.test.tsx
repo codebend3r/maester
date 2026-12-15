@@ -6,6 +6,7 @@ import { AppRoutes } from '@/AppRoutes'
 import { PlayerLayer } from '@/components/PlayerLayer/PlayerLayer'
 import { api } from '@/lib/api'
 import { useDesktopBridge } from '@/stores/desktop'
+import { APP_HOST_OF, APP_HOSTS, useAppHostStore } from '@/stores/appHost'
 import { asDesktop } from '@/test/desktop'
 import { albumDetails, mixSummary, musicLibrary } from '@/test/music'
 import { renderWithProviders } from '@/test/render'
@@ -27,6 +28,7 @@ describe('PlayerLayer', () => {
     mock.restore()
     useAudioQueue.getState().clear()
     useDesktopBridge.setState({ desktop: null })
+    useAppHostStore.setState({ host: APP_HOST_OF[APP_HOSTS.browser] })
   })
 
   it("draws the strip Raven's window is dragged by once, over either shell, and none in a browser", () => {
@@ -47,6 +49,7 @@ describe('PlayerLayer', () => {
     expect(document.querySelectorAll('[aria-hidden="true"].titlebar')).toHaveLength(1)
     cleanup()
     useDesktopBridge.setState({ desktop: null })
+    useAppHostStore.setState({ host: APP_HOST_OF[APP_HOSTS.browser] })
     renderLayer()
     expect(document.querySelector('.titlebar')).toBeNull()
   })

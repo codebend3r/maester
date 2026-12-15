@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 // The menu rises from the trigger, over the links above it.
 .switcher {
   position: relative;
@@ -56,12 +58,10 @@
 }
 
 .name {
-  overflow: hidden;
+  @include mixins.one-line;
   color: var(--color-bark);
   font-size: var(--font-size-sm);
   font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .menu {

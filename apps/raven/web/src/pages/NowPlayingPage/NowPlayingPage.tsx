@@ -17,6 +17,7 @@ import {
   useAudiobookChapters,
   usePlayerPrefs,
   KeyedView,
+  REPEAT_COPY,
   type ViewOf,
   type ViewsOf,
 } from '@raven/ui/headless'
@@ -41,9 +42,10 @@ import { useMusicLinks } from '@/lib/useMusicLinks'
 import { POSTER_SIZES } from '@/lib/posters'
 import { ChaptersPanel } from '@/pages/NowPlayingPage/ChaptersPanel'
 import { LyricsPanel } from '@/pages/NowPlayingPage/LyricsPanel'
-import { NOW_PLAYING_COPY, REPEAT_COPY } from '@/pages/NowPlayingPage/copy'
+import { NOW_PLAYING_COPY } from '@/pages/NowPlayingPage/copy'
 import styles from '@/pages/NowPlayingPage/NowPlayingPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type QueueControlsProps = TrailProps
 
@@ -300,11 +302,7 @@ const Playing = ({ track }: PlayingProps) => {
           <p className={styles.album}>
             <Link to={links.album(track.albumId)}>{track.album.title}</Link>
           </p>
-          {error !== null && (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
+          {error !== null && <Alert tone={ALERT_TONES.error}>{error}</Alert>}
         </div>
         <div className={styles.actions}>
           <TrackHeart track={track} />

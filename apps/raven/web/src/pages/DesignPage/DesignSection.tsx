@@ -1,5 +1,6 @@
+import { sectionNumber } from '@raven/ui/headless'
 import type { ReactNode } from 'react'
-import { type SectionId, sectionNumber, sectionTitle } from '@/pages/DesignPage/contents'
+import { SECTION_ORDER, type SectionId, sectionTitle } from '@/pages/DesignPage/contents'
 import styles from '@/pages/DesignPage/DesignPage.module.scss'
 
 type DesignSectionProps = {
@@ -17,7 +18,7 @@ export const DesignSection = ({ id, intro, children }: DesignSectionProps) => (
     <header className={styles.sectionHeader}>
       <h2 id={`${id}-title`} className={styles.sectionTitle}>
         <span className={styles.sectionNumber} aria-hidden="true">
-          {sectionNumber(id)}
+          {sectionNumber({ order: SECTION_ORDER, id })}
         </span>
         <span>{sectionTitle(id)}</span>
       </h2>

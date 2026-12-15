@@ -2,15 +2,13 @@ import {
   type MediaItem,
   SESSION_KINDS,
   type ViewingSession,
-  carriesItsOrder,
   episodesOf,
-  queueStopsOf,
   seasonsOf,
   sessionOf,
-  sessionOrderOf,
   watchLink,
 } from '@raven/core'
-import { useWatchReplace } from '@raven/ui'
+import { carriesItsOrder, queueStopsOf, sessionOrderOf } from '@/pages/WatchPage/sessionQueue'
+import { useWatchReplace } from '@/player/useWatchReplace'
 import type { PlayerTitle } from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'

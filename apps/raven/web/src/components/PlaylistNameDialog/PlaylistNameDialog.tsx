@@ -5,6 +5,7 @@ import { useModal } from '@/lib/useModal'
 import styles from '@/components/PlaylistNameDialog/PlaylistNameDialog.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type PlaylistNameDialogProps = {
   // The dialog's heading: "New playlist", "Rename playlist".
@@ -51,11 +52,7 @@ export const PlaylistNameDialog = ({
             onChange={(event) => setName(event.target.value)}
           />
         </div>
-        {error !== null && (
-          <p role="alert" className={styles.error}>
-            {error.message}
-          </p>
-        )}
+        {error !== null && <Alert tone={ALERT_TONES.callout}>{error.message}</Alert>}
         <div className={styles.actions}>
           <Button onClick={modal.close}>{COMMON_COPY.cancel}</Button>
           <Button tone={BUTTON_TONES.primary} type="submit" disabled={!isValid || isPending}>

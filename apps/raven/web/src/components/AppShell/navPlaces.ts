@@ -1,4 +1,4 @@
-import { DESKTOP_PATHS, REQUESTS_COPY } from '@raven/core'
+import { REQUESTS_COPY } from '@raven/core'
 import { APP_SHELL_COPY } from '@/components/AppShell/copy'
 import { libraryPages } from '@/components/AppShell/currentPage'
 import { APP_PATHS } from '@/lib/appPaths'
@@ -11,6 +11,7 @@ import { NOTIFICATIONS_COPY } from '@/pages/NotificationsPage/copy'
 import { PLAY_HISTORY_COPY } from '@/pages/PlayHistoryPage/copy'
 import { ADMIN_COPY } from '@/pages/SettingsPage/adminCopy'
 import type { TabTarget } from '@/components/TabStrip/TabStrip'
+import { DOWNLOADS_PATHS } from '@/downloads/paths'
 
 type PlaceAtProps = Omit<TabTarget, 'patterns'>
 
@@ -23,7 +24,7 @@ const placeAt = ({ to, icon, label }: PlaceAtProps): TabTarget => ({
 })
 
 /**
- * Every place raven's frame links to, written once for the side menu, the
+ * Every place Raven's frame links to, written once for the side menu, the
  * tab bar and its More sheet, each of which picks and orders its own.
  */
 export const NAV_PLACES = {
@@ -69,7 +70,7 @@ export const NAV_PLACES = {
     label: NOTIFICATIONS_COPY.title,
   }),
   downloads: placeAt({
-    to: DESKTOP_PATHS.downloads,
+    to: DOWNLOADS_PATHS.page,
     icon: 'download',
     label: COMMON_COPY.downloads,
   }),

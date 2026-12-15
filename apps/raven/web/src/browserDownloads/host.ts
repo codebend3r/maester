@@ -2,7 +2,8 @@ import { DESKTOP_REPLIES, DESKTOP_REQUESTS, type DesktopReply } from '@raven/cor
 import { BROWSER_DOWNLOAD_COPY } from '@/browserDownloads/copy'
 import type { BrowserDownloads } from '@/browserDownloads/engine'
 import { BROWSER_OFFLINE_PAGES, browserPlayPathOf } from '@/browserDownloads/paths'
-import { DOWNLOADS_HOSTS, type DownloadsHost, type DownloadsRequest } from '@/downloads/host'
+import { type DownloadsHost, type DownloadsRequest } from '@/downloads/host'
+import { APP_HOSTS } from '@/stores/appHost'
 
 const refused = (message: string): DesktopReply => ({ type: DESKTOP_REPLIES.refused, message })
 
@@ -76,7 +77,7 @@ export const browserDownloadsHost = (engine: BrowserDownloads): DownloadsHost =>
   }
 
   return {
-    kind: DOWNLOADS_HOSTS.browser,
+    kind: APP_HOSTS.browser,
     canKeepMusic: false,
     canShowFolder: false,
     canAutoDelete: false,

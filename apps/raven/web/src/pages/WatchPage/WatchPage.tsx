@@ -7,7 +7,6 @@ import {
   SESSION_KINDS,
   SHOW_SESSION,
   type ViewingSession,
-  carriesItsOrder,
   episodePlace,
   mediaLabel,
   playLinkFor,
@@ -20,17 +19,18 @@ import {
   PLAYER_SOURCE_KINDS,
   libraryPath,
 } from '@raven/core'
+import { carriesItsOrder } from '@/pages/WatchPage/sessionQueue'
 import { type ComponentType, useRef, useState } from 'react'
 import { RavenLoader } from '@/components/RavenLoader/RavenLoader'
 import {
   BUTTON_TONES,
   ButtonLink,
   type MediaPlane,
-  Player,
   createProgressSaver,
-  useLeaveFullscreen,
   useMediaPlane,
 } from '@raven/ui'
+import { Player } from '@/player/Player'
+import { useLeaveFullscreen } from '@/player/useStageChrome'
 import {
   afterWatching,
   type PlayerServices,
@@ -46,23 +46,30 @@ import {
 } from '@raven/ui/headless'
 import { OfflineWatch } from '@/browserDownloads/OfflineWatch'
 import { DesktopWatch } from '@/desktop/DesktopWatch/DesktopWatch'
-import { PlayerMessage } from '@/desktop/player/PlayerMessage'
+import { PlayerMessage } from '@/player/PlayerMessage'
 import { api } from '@/lib/api'
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
-import { authConfigQuery, markersQuery, mediaQuery, nextInSessionQuery } from '@/lib/queries'
+import {
+  authConfigQuery,
+  markersQuery,
+  mediaQuery,
+  nextInSessionQuery,
+  ravenQueries,
+} from '@/lib/queries'
 import { ravenPlayer } from '@/lib/ravenPlayer'
 import { useRouteId } from '@/lib/routeQuery'
 import { useTicketFollowsSession } from '@/lib/useTicketFollowsSession'
 import { useTitleLogo } from '@/lib/useTitleLogo'
 import { ravenVersion } from '@/lib/version'
 import { useBrowserDownloads } from '@/stores/browserDownloads'
-import { useIsDesktop } from '@/stores/desktop'
+import { type AppHost, type AppHostKind, APP_HOSTS, useAppHost } from '@/stores/appHost'
 import { useServerReach } from '@/stores/serverReach'
 import { WATCH_PAGE_COPY } from '@/pages/WatchPage/copy'
 import { useWatchQueue } from '@/pages/WatchPage/useWatchQueue'
 import styles from '@/pages/WatchPage/WatchPage.module.scss'
 import { APP_PATHS } from '@/lib/appPaths'
+import { Alert } from '@/components/Alert/Alert'
 
 const WaitingLine = () => <RavenLoader shouldShowLabel={false} />
 
@@ -70,7 +77,7 @@ type RefusedLineProps = { message: string }
 
 const RefusedLine = ({ message }: RefusedLineProps) => (
   <>
-    <p role="alert">{message}</p>
+    <Alert>{message}</Alert>
     <ButtonLink
       to={APP_PATHS.libraries}
       tone={BUTTON_TONES.pill}
@@ -137,7 +144,7 @@ const messageOf = (page: RoutePending): string | null => {
 export const WatchPage = () => {
   const id = useRouteId()
   const { state, search } = useLocation()
-  const isDesktop = useIsDesktop()
+  const host = useAppHost()
   const isOffline = useServerReach((reach) => reach.isOffline)
   const hasBrowserDownloads = useBrowserDownloads((downloads) => downloads.engine !== null)
   const handed = readWatchState({ state, id })
@@ -151,7 +158,7 @@ export const WatchPage = () => {
       views={WATCH_VIEWS}
       view={watchViewOf({
         page,
-        isDesktop,
+        host,
         search,
         handed,
         offlineId: isOffline && hasBrowserDownloads ? { mediaId: id } : null,
@@ -190,9 +197,21 @@ const WATCH_VIEWS = {
   [WATCH_VIEW_KEYS.browser]: WatchMessage,
 } as const satisfies ViewsOf<WatchViewProps>
 
+type WaitingViewOf = (message: ReturnType<typeof messageOf>) => ViewOf<WatchViewProps>
+
+// The player's place while the video is not in, Raven's or the browser's.
+const WAITING_VIEWS = {
+  // Outside the side menu, Raven's window has no other way back while this waits.
+  [APP_HOSTS.desktop]: (message) => ({
+    key: WATCH_VIEW_KEYS.desktop,
+    props: { message, fallback: APP_PATHS.libraries },
+  }),
+  [APP_HOSTS.browser]: (message) => ({ key: WATCH_VIEW_KEYS.browser, props: { message } }),
+} as const satisfies Record<AppHostKind, WaitingViewOf>
+
 type WatchViewOfProps = {
   page: RouteQuery<MediaItem>
-  isDesktop: boolean
+  host: AppHost
   search: string
   handed: ReturnType<typeof readWatchState>
   // The title to play from its download: set while a browser that keeps downloads cannot reach the server.
@@ -202,7 +221,7 @@ type WatchViewOfProps = {
 // The video's player once it is in, else the player's place saying why not, Raven's or the browser's.
 const watchViewOf = ({
   page,
-  isDesktop,
+  host,
   search,
   handed,
   offlineId,
@@ -212,7 +231,7 @@ const watchViewOf = ({
     return {
       key: WATCH_VIEW_KEYS.playing,
       props: {
-        playKey: isDesktop ? `${page.data.id}${search}` : page.data.id,
+        playKey: host.shouldReplayPlayLinks ? `${page.data.id}${search}` : page.data.id,
         player: {
           media: page.data,
           session: handed?.session ?? sessionOf(page.data),
@@ -224,13 +243,7 @@ const watchViewOf = ({
         },
       },
     }
-  // Outside the side menu, Raven's window has no other way back while this waits.
-  if (isDesktop)
-    return {
-      key: WATCH_VIEW_KEYS.desktop,
-      props: { message: messageOf(page), fallback: APP_PATHS.libraries },
-    }
-  return { key: WATCH_VIEW_KEYS.browser, props: { message: messageOf(page) } }
+  return WAITING_VIEWS[host.kind](messageOf(page))
 }
 
 type KeepSpotProps = {
@@ -324,7 +337,7 @@ export const WatchPlayer = ({
       () => setCopied(WATCH_PAGE_COPY.copyThisLink(link)),
     )
   }
-  const isDesktop = useIsDesktop()
+  const host = useAppHost()
   const logo = useTitleLogo({ media })
   const services: PlayerServices = {
     ...NO_HOST_EXTRAS,
@@ -363,7 +376,10 @@ export const WatchPlayer = ({
       save: (report) => {
         savedSpot.current = report.position
         // Continue watching holds the title at once, before the save lands and the lists are read again.
-        writeEdits({ queryClient, edits: spotEdits({ media, position: report.position }) })
+        writeEdits({
+          queryClient,
+          edits: spotEdits({ queries: ravenQueries, media, position: report.position }),
+        })
         saver.save(report)
       },
       // The lists read again only once the last position is in, or they would show the old spot.
@@ -390,7 +406,7 @@ export const WatchPlayer = ({
     },
     // Inside Raven the title already plays there.
     ...(opensInRavenPlayer &&
-      !isDesktop && {
+      host.canHandOffToRaven && {
         handoff: {
           label: WATCH_PAGE_COPY.openInRaven,
           run: (at) =>
@@ -405,8 +421,7 @@ export const WatchPlayer = ({
         },
       }),
   }
-  const host = isDesktop ? HOST_KEYS.desktop : HOST_KEYS.browser
-  const Host = HOSTS[host]
+  const Host = HOSTS[host.kind]
   return <Host services={services} media={media} upNext={queued} mediaPlane={mediaPlane} />
 }
 
@@ -433,12 +448,8 @@ const BrowserWatch = ({ services, media, mediaPlane }: BrowserWatchProps) => {
   )
 }
 
-const HOST_KEYS = { desktop: 'desktop', browser: 'browser' } as const
-
-type HostKey = (typeof HOST_KEYS)[keyof typeof HOST_KEYS]
-
 // Raven plays through its own player; the browser hosts its video element.
 const HOSTS = {
-  [HOST_KEYS.desktop]: DesktopWatch,
-  [HOST_KEYS.browser]: BrowserWatch,
-} as const satisfies Record<HostKey, ComponentType<HostProps>>
+  [APP_HOSTS.desktop]: DesktopWatch,
+  [APP_HOSTS.browser]: BrowserWatch,
+} as const satisfies Record<AppHostKind, ComponentType<HostProps>>

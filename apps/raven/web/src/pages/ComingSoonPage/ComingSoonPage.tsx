@@ -16,8 +16,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { type ComponentType, useId } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BackButton, HOME } from '@/components/BackButton/BackButton'
-import { PageTitle } from '@/components/PageTitle/PageTitle'
+import { HOME } from '@/components/BackButton/BackButton'
 import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
 import { Loading, SkeletonCards } from '@/components/Skeleton/Skeleton'
 import { Tabs } from '@/components/Tabs/Tabs'
@@ -32,6 +31,8 @@ import { CARD_PICTURES } from '@/lib/cardPictures'
 import { handled } from '@/lib/handled'
 import { EveryonesRequests } from '@/pages/ComingSoonPage/EveryonesRequests'
 import { AddedRequests, PendingRequests } from '@/pages/ComingSoonPage/RequestsGrid'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
+import { MENU_PAGE_SPACINGS, MenuPage } from '@/components/MenuPage/MenuPage'
 
 // How many rows of posters a shelf holds, however many fit across.
 const SHELF_ROWS = { one: 'one', two: 'two' } as const
@@ -112,11 +113,7 @@ const UpcomingShelves = () => {
   const upcoming = useQuery(upcomingQuery)
   return (
     <div className={styles.panel}>
-      {upcoming.isError && (
-        <p className={styles.message} role="alert">
-          {upcoming.error.message}
-        </p>
-      )}
+      {upcoming.isError && <Alert tone={ALERT_TONES.muted}>{upcoming.error.message}</Alert>}
       {!upcoming.isError &&
         REQUESTS_SHELF_ORDER.map((shelf) => (
           <Shelf key={shelf} name={shelf} titles={shelfOf({ upcoming: upcoming.data, shelf })} />
@@ -134,7 +131,7 @@ const EVERYONE_VIEWS = {
   [MANAGE_STATES.refused]: NotAuthorized,
 } as const satisfies Record<ManageState, ComponentType>
 
-// The All requests tab to whoever manages raven; anyone else who opens its address is told whose it is, and the server is asked nothing.
+// The All requests tab to whoever manages Raven; anyone else who opens its address is told whose it is, and the server is asked nothing.
 const EveryonesPanel = () => {
   const View = EVERYONE_VIEWS[useCanManage() ? MANAGE_STATES.managing : MANAGE_STATES.refused]
   return <View />
@@ -163,16 +160,15 @@ type ComingSoonPageProps = { tab: RequestsPage }
  * out lately or on their way; Pending is the caller's requests, and the titles the downloaders hold
  * already, that are still on their way, with how many requests are left
  * today; Added is those a library holds now or that have downloaded.
- * Whoever manages raven has a fourth, All requests: every account's
+ * Whoever manages Raven has a fourth, All requests: every account's
  * requests and whose each was.
  */
 export const ComingSoonPage = ({ tab }: ComingSoonPageProps) => {
-  const titleId = useId()
   const navigate = useNavigate()
   const { data: requests } = useQuery(requestsQuery)
   const countOf = (page: RequestsListPage) =>
     requests === undefined ? {} : { count: requestsOn({ page, list: requests }).length }
-  // Only whoever manages raven sees the tab of every account's requests, or is asked for them.
+  // Only whoever manages Raven sees the tab of every account's requests, or is asked for them.
   const canManage = useCanManage()
   const { data: everyones } = useQuery({ ...everyonesRequestsQuery, enabled: canManage })
   const everyoneTab = {
@@ -182,14 +178,13 @@ export const ComingSoonPage = ({ tab }: ComingSoonPageProps) => {
   }
   const Panel = TAB_PANELS[tab]
   return (
-    <section className={styles.page} aria-labelledby={titleId}>
-      <header className={styles.header}>
-        <BackButton fallback={HOME} className={styles.back} />
-        <PageTitle id={titleId} icon="calendar">
-          {REQUESTS_COPY.title}
-        </PageTitle>
-        <p className={styles.intro}>{REQUESTS_COPY.intro}</p>
-      </header>
+    <MenuPage
+      icon="calendar"
+      title={REQUESTS_COPY.title}
+      back={HOME}
+      aside={<p className={styles.intro}>{REQUESTS_COPY.intro}</p>}
+      spacing={MENU_PAGE_SPACINGS.close}
+    >
       <Tabs
         label={REQUESTS_COPY.title}
         tabs={[
@@ -212,6 +207,6 @@ export const ComingSoonPage = ({ tab }: ComingSoonPageProps) => {
         <Panel />
       </Tabs>
       <TmdbCredit />
-    </section>
+    </MenuPage>
   )
 }

@@ -147,13 +147,12 @@ describe('versionFacts', () => {
 })
 
 describe('rangeLabel', () => {
-  it('names profile 5 DV5 over HDR, any other HDR HDR, SDR nothing, and an older server by HDR alone', () => {
+  it('names profile 5 DV5 over HDR, any other HDR HDR, and SDR nothing', () => {
     expect([
       rangeLabel({ hdr: true, isDolbyVisionOnly: true, dolbyVisionProfile: null }),
       rangeLabel({ hdr: true, isDolbyVisionOnly: false, dolbyVisionProfile: null }),
       rangeLabel({ hdr: false, isDolbyVisionOnly: false, dolbyVisionProfile: null }),
-      rangeLabel({ hdr: true, isDolbyVisionOnly: undefined, dolbyVisionProfile: undefined }),
-    ]).toEqual(['DV5', 'HDR', null, 'HDR'])
+    ]).toEqual(['DV5', 'HDR', null])
   })
 
   it('writes DV5 into the version and video facts, and reads it back as a range', () => {

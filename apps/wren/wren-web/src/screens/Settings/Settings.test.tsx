@@ -17,7 +17,7 @@ import {
   THEME_MODES,
   WREN_THEMES,
 } from '@raven/wren'
-import { queryKeys, usePlayerPrefs } from '@raven/ui/headless'
+import { KEY_PREFIXES, serverNamesQuery, usePlayerPrefs } from '@raven/ui/headless'
 import { QueryClient } from '@tanstack/react-query'
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -80,8 +80,8 @@ const HOME_SERVER_ID = '3f2b1c0d-9e8f-4a7b-8c6d-5e4f3a2b1c0d'
 const renderNamed = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   signedIn({ client, auth: fakeAuthClient().client })
-  client.setQueryData(queryKeys.authConfig, { ...readyConfig, serverId: HOME_SERVER_ID })
-  client.setQueryData(queryKeys.serverNames(SIGNED_IN.userId), [
+  client.setQueryData(KEY_PREFIXES.authConfig, { ...readyConfig, serverId: HOME_SERVER_ID })
+  client.setQueryData(serverNamesQuery({ client: null, userId: SIGNED_IN.userId }).queryKey, [
     { serverId: HOME_SERVER_ID, name: 'Vhagar' },
   ])
   renderWithProviders({ ui: <Settings />, route: WREN_ROUTES.settings, authConfig: null, client })
@@ -265,7 +265,9 @@ describe('Settings', () => {
     await userEvent.type(field, '  Living   room {Enter}')
     expect(named).toHaveBeenCalledWith({ serverId: HOME_SERVER_ID, name: 'Living room' })
     expect(await screen.findByText(STATUS_COPY.connected('Living room'))).toBeInTheDocument()
-    expect(client.getQueryData(queryKeys.serverNames(SIGNED_IN.userId))).toEqual(names)
+    expect(
+      client.getQueryData(serverNamesQuery({ client: null, userId: SIGNED_IN.userId }).queryKey),
+    ).toEqual(names)
     listed.mockRestore()
     named.mockRestore()
   })

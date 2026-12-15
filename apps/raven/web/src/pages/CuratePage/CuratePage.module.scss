@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -159,11 +161,9 @@
 }
 
 .rowTitle {
-  overflow: hidden;
+  @include mixins.one-line;
   font-weight: 600;
   color: var(--color-bark);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .detail {

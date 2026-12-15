@@ -153,6 +153,7 @@ export const showEntry = (overrides: Partial<ShowEntry> = {}): ShowEntry => ({
   endedYear: null,
   addedAt: '2026-09-27T00:00:00.000Z',
   bitrate: 6_000_000,
+  latestAired: null,
   next: mediaItem({
     id: 12,
     title: 'Severance - S01E02 - Half Loop',
@@ -186,6 +187,7 @@ export const itemDetails = (overrides: Partial<ItemDetails> = {}): ItemDetails =
   backdropVersion: 'tlm8UkiQsit',
   logoVersion: null,
   favourite: null,
+  userRating: null,
   aiMatch: null,
   reviews: [],
   credits: [

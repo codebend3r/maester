@@ -2,16 +2,17 @@ import { type ReactNode, useId, useState } from 'react'
 import { BUTTON_TONES, Button, Icon } from '@raven/ui'
 import { AUTH_SCREEN_COPY } from '@/components/AuthScreen/copy'
 import styles from '@/components/AuthScreen/AuthScreen.module.scss'
+import { Alert } from '@/components/Alert/Alert'
 
 type FieldAlertProps = { id: string; children: string }
 
 const FieldAlert = ({ id, children }: FieldAlertProps) => (
-  <p id={id} role="alert" className={styles.alert}>
+  <Alert className={styles.alert} id={id}>
     <span className={styles.alertIcon}>
       <Icon name="alert" size={18} />
     </span>
     <span className={styles.alertText}>{children}</span>
-  </p>
+  </Alert>
 )
 
 type EmailFieldProps = {

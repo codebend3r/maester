@@ -1,0 +1,28 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.header {
+  display: grid;
+}
+
+// An intro beside the title sits close to it.
+.close {
+  gap: var(--space-2);
+}
+
+// A heading group over the page stands further from the way back.
+.apart {
+  gap: var(--space-4);
+}
+
+.back {
+  justify-self: start;
+}
+
+.heading {
+  display: grid;
+  gap: var(--space-1);
+}

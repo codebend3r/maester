@@ -9,7 +9,8 @@ import {
 } from '@raven/core'
 import { describe, expect, it } from 'bun:test'
 import { createMenuHub } from '@/desktop/menuHub'
-import { type DownloadsPage, playPathOf } from '@/desktop/paths'
+import { playPathOf } from '@/desktop/paths'
+import { type DownloadsPage } from '@/downloads/paths'
 import { MUSIC_PATHS } from '@/lib/musicPaths'
 import {
   ENGINE_NOTES,

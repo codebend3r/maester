@@ -10,7 +10,7 @@ import {
 } from '@raven/core'
 import { BUTTON_TONES, Button } from '@raven/ui'
 import { type ComponentType, useId, useState } from 'react'
-import { BackButton, HOME } from '@/components/BackButton/BackButton'
+import { HOME } from '@/components/BackButton/BackButton'
 import { ForManagers } from '@/components/NotAuthorized/NotAuthorized'
 import { Bone, Loading } from '@/components/Skeleton/Skeleton'
 import { copyText } from '@/lib/clipboard'
@@ -32,8 +32,9 @@ import {
 } from '@/pages/BugReportsPage/reportTabs'
 import { Tabs } from '@/components/Tabs/Tabs'
 import styles from '@/pages/BugReportsPage/BugReportsPage.module.scss'
-import { PageTitle } from '@/components/PageTitle/PageTitle'
 import { COMMON_COPY } from '@/lib/copy'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
+import { MENU_PAGE_SPACINGS, MenuPage } from '@/components/MenuPage/MenuPage'
 
 const STATUS_LABELS = BUG_REPORT_STATUS_COPY satisfies Record<BugReportStatus, string>
 
@@ -145,10 +146,10 @@ const CurrentActions = ({ report }: ReportActionsProps) => {
         {BUG_REPORTS_COPY.archive}
       </Button>
       {archive.isError && (
-        <p className={styles.actionError} role="alert">
+        <Alert className={styles.actionError}>
           {BUG_REPORTS_COPY.changeFailed}
           {archive.error.message}
-        </p>
+        </Alert>
       )}
     </>
   )
@@ -182,10 +183,10 @@ const ArchivedActions = ({ report }: ReportActionsProps) => {
         {isConfirming ? BUG_REPORTS_COPY.deleteForGood : BUG_REPORTS_COPY.delete}
       </Button>
       {failed !== null && (
-        <p className={styles.actionError} role="alert">
+        <Alert className={styles.actionError}>
           {BUG_REPORTS_COPY.changeFailed}
           {failed.message}
-        </p>
+        </Alert>
       )}
     </>
   )
@@ -273,10 +274,10 @@ const ReportRow = ({ report }: ReportRowProps) => {
         </p>
       </div>
       {status.isError && (
-        <p className={styles.error} role="alert">
+        <Alert tone={ALERT_TONES.callout} className={styles.error}>
           {BUG_REPORTS_COPY.statusFailed}
           {status.error.message}
-        </p>
+        </Alert>
       )}
       <details className={styles.details}>
         <summary>{BUG_REPORTS_COPY.debugInfo}</summary>
@@ -337,10 +338,10 @@ const ArchiveFixed = ({ fixed }: ArchiveFixedProps) => {
         {BUG_REPORTS_COPY.archiveAllFixed(fixed)}
       </Button>
       {archiveFixed.isError && (
-        <p className={styles.actionError} role="alert">
+        <Alert className={styles.actionError}>
           {BUG_REPORTS_COPY.archiveFixedFailed}
           {archiveFixed.error.message}
-        </p>
+        </Alert>
       )}
     </div>
   )
@@ -385,23 +386,22 @@ const ReportsList = () => {
   const byTab = reports.data && reportsByTab(reports.data)
   const current = byTab?.[REPORT_TABS.current] ?? []
   return (
-    <section className={styles.page}>
-      <header className={styles.header}>
-        <BackButton fallback={HOME} className={styles.back} />
-        <hgroup className={styles.heading}>
-          <PageTitle icon="alert">{BUG_REPORTS_COPY.title}</PageTitle>
-          {current.length > 0 && <p className={styles.summary}>{summaryOf(current)}</p>}
-        </hgroup>
-      </header>
+    <MenuPage
+      icon="alert"
+      title={BUG_REPORTS_COPY.title}
+      back={HOME}
+      heading={current.length > 0 && <p className={styles.summary}>{summaryOf(current)}</p>}
+      spacing={MENU_PAGE_SPACINGS.apart}
+    >
       {reports.isError && (
-        <p role="alert">
+        <Alert>
           {BUG_REPORTS_COPY.serverDidNotAnswer}
           {reports.error.message}
-        </p>
+        </Alert>
       )}
       {reports.isPending && <RowsSkeleton />}
       {!!byTab && <ReportsTabs byTab={byTab} />}
-    </section>
+    </MenuPage>
   )
 }
 

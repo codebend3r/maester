@@ -10,21 +10,18 @@ import {
   signedUpLabel,
 } from '@raven/core'
 import { BUTTON_TONES, Button, type ButtonTone, classNames } from '@raven/ui'
+import { MEMBER_STATUS_NAMES, USERS_ACTION_COPY, USERS_NOBODY_COPY } from '@raven/ui/headless'
 import { Bone, Loading } from '@/components/Skeleton/Skeleton'
 import { Tabs } from '@/components/Tabs/Tabs'
 import { useMembers, usePasswordReset } from '@/lib/useMembers'
 import { useReturnFocus } from '@/lib/useReturnFocus'
-import { type MemberStatus, STATUS_NAMES } from '@/pages/SettingsPage/memberStatus'
+import type { MemberStatus } from '@/pages/SettingsPage/memberStatus'
 import { RemoveAccessDialog } from '@/pages/SettingsPage/RemoveAccessDialog'
 import { Titled } from '@/pages/SettingsPage/Titled'
-import {
-  SETTINGS_COPY,
-  USERS_ACTION_COPY,
-  USERS_NOBODY_COPY,
-  USERS_RESET_COPY,
-} from '@/pages/SettingsPage/copy'
+import { SETTINGS_COPY, USERS_RESET_COPY } from '@/pages/SettingsPage/copy'
 import styles from '@/pages/SettingsPage/SettingsPage.module.scss'
 import usersStyles from '@/pages/SettingsPage/UsersSection.module.scss'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 const TABS: readonly MemberStatus[] = Object.values(MEMBER_STATUSES)
 
@@ -34,11 +31,7 @@ type ResetLineProps = { text: string }
 
 const ResetSentLine = ({ text }: ResetLineProps) => <output className={styles.hint}>{text}</output>
 
-const ResetFailedLine = ({ text }: ResetLineProps) => (
-  <p className={styles.error} role="alert">
-    {text}
-  </p>
-)
+const ResetFailedLine = ({ text }: ResetLineProps) => <Alert tone={ALERT_TONES.error}>{text}</Alert>
 
 // How Accounts says what a password reset came to: word that it went, or an alert that it did not.
 const RESET_LINES = {
@@ -137,7 +130,7 @@ const StatusActions = ({
   const { isTagged, changes, canReset, canRemove } = ROW_ACTIONS[member.status]
   return (
     <>
-      {isTagged && <span className={usersStyles.tag}>{STATUS_NAMES[member.status]}</span>}
+      {isTagged && <span className={usersStyles.tag}>{MEMBER_STATUS_NAMES[member.status]}</span>}
       {changes.map((key) => (
         <Button
           key={key}
@@ -212,7 +205,7 @@ const MemberRow = ({ member, isAsking, ...actions }: MemberRowProps) => {
 type UsersSectionProps = { userId: string }
 
 /**
- * Who may use this raven, for its owner `userId`: the accounts in a tab for
+ * Who may use this Raven, for its owner `userId`: the accounts in a tab for
  * each access status, each row with what can be done to it. Send password reset
  * emails an account the link Forgot password sends, and the section says what
  * it came to. The server's say-so wins over the account's own flag: a refusal
@@ -251,16 +244,12 @@ export const UsersSection = ({ userId }: UsersSectionProps) => {
           </h2>
           <p className={styles.help}>{SETTINGS_COPY.users.help}</p>
         </header>
-        {members.isError && (
-          <p className={styles.error} role="alert">
-            {members.error.message}
-          </p>
-        )}
+        {members.isError && <Alert tone={ALERT_TONES.error}>{members.error.message}</Alert>}
         {setStatus.failure && (
-          <p className={styles.error} role="alert">
+          <Alert tone={ALERT_TONES.error}>
             {SETTINGS_COPY.users.changeFailed}
             {setStatus.failure.message}
-          </p>
+          </Alert>
         )}
         {members.isPending && (
           <Loading label={SETTINGS_COPY.users.reading}>
@@ -273,7 +262,7 @@ export const UsersSection = ({ userId }: UsersSectionProps) => {
             label={SETTINGS_COPY.users.tabs}
             tabs={TABS.map((status) => ({
               value: status,
-              label: STATUS_NAMES[status],
+              label: MEMBER_STATUS_NAMES[status],
               count: withStatus(status).length,
             }))}
             chosen={tab}

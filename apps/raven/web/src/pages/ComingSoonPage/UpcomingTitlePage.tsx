@@ -25,6 +25,7 @@ import { APP_PATHS } from '@/lib/appPaths'
 import { REQUESTS_WEB_COPY } from '@/pages/ComingSoonPage/copy'
 import { RequestControl } from '@/pages/ComingSoonPage/RequestControl'
 import styles from '@/pages/ComingSoonPage/UpcomingTitlePage.module.scss'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 const BACK_TO_REQUESTS = { to: APP_PATHS.comingSoon, label: REQUESTS_COPY.title } as const
 
@@ -48,7 +49,7 @@ type TitleDetailsProps = {
 // The title's picture, poster, name, facts (its Metascore among them), directors, request, summary and cast.
 const TitleDetails = ({ ask, details }: TitleDetailsProps) => {
   const headingId = useId()
-  const credits = details.credits ?? []
+  const credits = details.credits
   const directors = directorsOf(credits)
   const facts = titleFactsOf(details)
   return (
@@ -114,11 +115,7 @@ const UpcomingTitle = ({ ask }: UpcomingTitleProps) => {
           <span className={styles.standIn} />
         </Loading>
       }
-      renderFailed={(error) => (
-        <p className={styles.message} role="alert">
-          {error.message}
-        </p>
-      )}
+      renderFailed={(error) => <Alert tone={ALERT_TONES.muted}>{error.message}</Alert>}
     >
       {(data) => <TitleDetails ask={ask} details={data} />}
     </QueryView>

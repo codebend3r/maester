@@ -21,7 +21,6 @@ import {
   MUSIC_SORTS,
   SHELF_ORDERS,
 } from '@raven/core'
-import { queryKeys } from '@/query/queryClient'
 import { HISTORY_SHOWS, type RavenQueries, ravenQueriesFor } from '@/query/ravenQueries'
 import { waitFor } from '@testing-library/react'
 import { itemDetails, track } from '@/test/fixtures'
@@ -34,6 +33,9 @@ const requested = async (run: (api: ApiClient) => Promise<unknown>): Promise<str
   await run(api).catch(() => null)
   return calls.map(({ url }) => url)
 }
+
+// A query's key as any key, to hold it against the key it should be.
+const plainKey = (key: QueryKey): QueryKey => key
 
 // A query of `ravenQueriesFor`, picked out by what it is called with.
 type QueryPick<TData, TKey extends QueryKey> = (
@@ -111,362 +113,362 @@ const MATCH = {
 const QUERIES = [
   asking({
     name: 'librariesQuery',
-    key: queryKeys.libraries,
+    key: ['libraries'],
     pick: (queries) => queries.librariesQuery,
     call: (api) => api.listLibraries(),
   }),
   asking({
     name: 'libraryQuery',
-    key: queryKeys.library(2),
+    key: ['libraries', 2],
     pick: (queries) => queries.libraryQuery(2),
     call: (api) => api.getLibrary(2),
   }),
   asking({
     name: 'mediaListQuery',
-    key: queryKeys.media(LISTING),
+    key: ['libraries', 2, 'media', { search: 'bus', sort: 'title', seed: 4 }],
     pick: (queries) => queries.mediaListQuery(LISTING),
     call: (api) => api.listMedia(LISTING),
   }),
   asking({
     name: 'showListQuery',
-    key: queryKeys.shows(LISTING),
+    key: ['libraries', 2, 'shows', { search: 'bus', sort: 'title', seed: 4 }],
     pick: (queries) => queries.showListQuery(LISTING),
     call: (api) => api.listShows(LISTING),
   }),
   asking({
     name: 'mediaPageQuery',
-    key: queryKeys.mediaPage(LISTING_AT),
+    key: ['libraries', 2, 'media', 'page', { search: 'bus', sort: 'title', seed: 4, offset: 120 }],
     pick: (queries) => queries.mediaPageQuery(LISTING_AT),
     call: (api) => api.listMediaPage({ ...LISTING_AT, limit: LISTING_PAGE.size }),
   }),
   asking({
     name: 'showPageQuery',
-    key: queryKeys.showPage(LISTING_AT),
+    key: ['libraries', 2, 'shows', 'page', { search: 'bus', sort: 'title', seed: 4, offset: 120 }],
     pick: (queries) => queries.showPageQuery(LISTING_AT),
     call: (api) => api.listShowPage({ ...LISTING_AT, limit: LISTING_PAGE.size }),
   }),
   asking({
     name: 'mediaIndexQuery',
-    key: queryKeys.mediaIndex(LISTING_INDEX),
+    key: ['libraries', 2, 'media', 'index', { search: 'bus', sort: 'title' }],
     pick: (queries) => queries.mediaIndexQuery(LISTING_INDEX),
     call: (api) => api.getMediaIndex(LISTING_INDEX),
   }),
   asking({
     name: 'showIndexQuery',
-    key: queryKeys.showIndex(LISTING_INDEX),
+    key: ['libraries', 2, 'shows', 'index', { search: 'bus', sort: 'title' }],
     pick: (queries) => queries.showIndexQuery(LISTING_INDEX),
     call: (api) => api.getShowIndex(LISTING_INDEX),
   }),
   asking({
     name: 'historyQuery for what was watched',
-    key: queryKeys.history({ libraryId: 2, show: HISTORY_SHOWS.watched, limit: 50 }),
+    key: ['libraries', 2, 'history', { show: 'watched', limit: 50 }],
     pick: (queries) =>
       queries.historyQuery({ libraryId: 2, show: HISTORY_SHOWS.watched, limit: 50 }),
     call: (api) => api.listHistory({ libraryId: 2, limit: 50, watchedOnly: true }),
   }),
   asking({
     name: 'historyQuery for everything that played',
-    key: queryKeys.history({ libraryId: 2, show: HISTORY_SHOWS.all, limit: 50 }),
+    key: ['libraries', 2, 'history', { show: 'all', limit: 50 }],
     pick: (queries) => queries.historyQuery({ libraryId: 2, show: HISTORY_SHOWS.all, limit: 50 }),
     call: (api) => api.listHistory({ libraryId: 2, limit: 50, watchedOnly: false }),
   }),
   asking({
     name: 'inProgressQuery',
-    key: queryKeys.inProgress(2),
+    key: ['libraries', 2, 'in-progress'],
     pick: (queries) => queries.inProgressQuery(2),
     call: (api) => api.listInProgress(2),
   }),
   asking({
     name: 'libraryFavouritesQuery',
-    key: queryKeys.libraryFavourites(2),
+    key: ['libraries', 2, 'favourites'],
     pick: (queries) => queries.libraryFavouritesQuery(2),
     call: (api) => api.listLibraryFavourites(2),
   }),
   asking({
     name: 'libraryCountsQuery',
-    key: queryKeys.libraryCounts(2),
+    key: ['libraries', 2, 'counts'],
     pick: (queries) => queries.libraryCountsQuery(2),
     call: (api) => api.getLibraryCounts(2),
   }),
   asking({
     name: 'libraryFavouriteTitlesQuery',
-    key: queryKeys.libraryFavouriteTitles(2),
+    key: ['favourites', 'titles', 2],
     pick: (queries) => queries.libraryFavouriteTitlesQuery(2),
     call: (api) => api.listLibraryFavouriteTitles(2),
   }),
   asking({
     name: 'heroQuery',
-    key: queryKeys.hero,
+    key: ['home', 'hero'],
     pick: (queries) => queries.heroQuery,
     call: (api) => api.getHero(),
   }),
   asking({
     name: 'upcomingQuery',
-    key: queryKeys.upcoming,
+    key: ['upcoming'],
     pick: (queries) => queries.upcomingQuery,
     call: (api) => api.getUpcoming(),
   }),
   asking({
     name: 'upcomingSearchQuery',
-    key: queryKeys.upcomingSearch('dune'),
+    key: ['upcoming', 'search', 'dune'],
     pick: (queries) => queries.upcomingSearchQuery('dune'),
     call: (api) => api.searchUpcoming('dune'),
   }),
   asking({
     name: 'requestsQuery',
-    key: queryKeys.requests,
+    key: ['requests'],
     pick: (queries) => queries.requestsQuery,
     call: (api) => api.listRequests(),
   }),
   asking({
     name: 'everyonesRequestsQuery',
-    key: queryKeys.everyonesRequests,
+    key: ['requests', 'everyone'],
     pick: (queries) => queries.everyonesRequestsQuery,
     call: (api) => api.listEveryonesRequests(),
   }),
   asking({
     name: 'albumQuery',
-    key: queryKeys.album(4),
+    key: ['music', 'albums', 4],
     pick: (queries) => queries.albumQuery(4),
     call: (api) => api.getAlbum(4),
   }),
   asking({
     name: 'artistQuery',
-    key: queryKeys.artist(5),
+    key: ['music', 'artists', 5],
     pick: (queries) => queries.artistQuery(5),
     call: (api) => api.getArtist(5),
   }),
   asking({
     name: 'notificationsQuery',
-    key: queryKeys.notifications,
+    key: ['notifications'],
     pick: (queries) => queries.notificationsQuery,
     call: (api) => api.listNotifications(),
   }),
   asking({
     name: 'sagasQuery',
-    key: queryKeys.sagas(2),
+    key: ['libraries', 2, 'sagas'],
     pick: (queries) => queries.sagasQuery(2),
     call: (api) => api.listSagas(2),
   }),
   asking({
     name: 'unmatchedQuery',
-    key: queryKeys.unmatched(2),
+    key: ['libraries', 2, 'unmatched'],
     pick: (queries) => queries.unmatchedQuery(2),
     call: (api) => api.listUnmatched(2),
   }),
   asking({
     name: 'duplicatesQuery',
-    key: queryKeys.duplicates(2),
+    key: ['libraries', 2, 'duplicates'],
     pick: (queries) => queries.duplicatesQuery(2),
     call: (api) => api.listDuplicates(2),
   }),
   asking({
     name: 'dolbyVisionQuery',
-    key: queryKeys.dolbyVision(2),
+    key: ['libraries', 2, 'dolby-vision'],
     pick: (queries) => queries.dolbyVisionQuery(2),
     call: (api) => api.listDolbyVision(2),
   }),
   asking({
     name: 'favouritesQuery',
-    key: queryKeys.favourites,
+    key: ['favourites'],
     pick: (queries) => queries.favouritesQuery,
     call: (api) => api.listFavourites(),
   }),
   asking({
     name: 'favouriteTitlesQuery',
-    key: queryKeys.favouriteTitles,
+    key: ['favourites', 'titles'],
     pick: (queries) => queries.favouriteTitlesQuery,
     call: (api) => api.listFavouriteTitles(),
   }),
   asking({
     name: 'favouriteAlbumsQuery',
-    key: queryKeys.favouriteAlbums,
+    key: ['favourites', 'albums'],
     pick: (queries) => queries.favouriteAlbumsQuery,
     call: (api) => api.listFavouriteAlbums(),
   }),
   asking({
     name: 'favouriteArtistsQuery',
-    key: queryKeys.favouriteArtists,
+    key: ['favourites', 'artists'],
     pick: (queries) => queries.favouriteArtistsQuery,
     call: (api) => api.listFavouriteArtists(),
   }),
   asking({
     name: 'playlistsQuery',
-    key: queryKeys.playlistList,
+    key: ['playlists', 'list'],
     pick: (queries) => queries.playlistsQuery,
     call: (api) => api.listPlaylists(),
   }),
   asking({
     name: 'playlistQuery',
-    key: queryKeys.playlist(5),
+    key: ['playlists', 5],
     pick: (queries) => queries.playlistQuery(5),
     call: (api) => api.getPlaylist(5),
   }),
   asking({
     name: 'scrobblingQuery',
-    key: queryKeys.scrobbling,
+    key: ['scrobbling'],
     pick: (queries) => queries.scrobblingQuery,
     call: (api) => api.getScrobbling(),
   }),
   asking({
     name: 'mixesQuery',
-    key: queryKeys.mixes,
+    key: ['music', 'mixes'],
     pick: (queries) => queries.mixesQuery,
     call: (api) => api.listMixes(),
   }),
   asking({
     name: 'mixQuery',
-    key: queryKeys.mix(MIX_KINDS.rediscover),
+    key: ['music', 'mixes', 'rediscover'],
     pick: (queries) => queries.mixQuery(MIX_KINDS.rediscover),
-    call: (api) => api.getMix({ id: MIX_KINDS.rediscover }),
+    call: (api) => api.getMix(MIX_KINDS.rediscover),
   }),
   asking({
     name: 'recentMusicQuery',
-    key: queryKeys.recentMusic,
+    key: ['music', 'recent'],
     pick: (queries) => queries.recentMusicQuery,
     call: (api) => api.getRecentAlbums(),
   }),
   asking({
     name: 'lyricsQuery',
-    key: queryKeys.lyrics(101),
+    key: ['music', 'tracks', 101, 'lyrics'],
     pick: (queries) => queries.lyricsQuery(101),
     call: (api) => api.getLyrics(101),
   }),
   asking({
     name: 'homeInProgressQuery',
-    key: queryKeys.homeInProgress,
+    key: ['home', 'in-progress'],
     pick: (queries) => queries.homeInProgressQuery,
     call: (api) => api.getHomeInProgress(),
   }),
   asking({
     name: 'homeRowQuery',
-    key: queryKeys.homeRow({ libraryId: 4, order: SHELF_ORDERS.released }),
+    key: ['home', 'rows', 4, 'released'],
     pick: (queries) => queries.homeRowQuery({ libraryId: 4, order: SHELF_ORDERS.released }),
     call: (api) => api.getHomeRow({ libraryId: 4, order: SHELF_ORDERS.released }),
   }),
   asking({
     name: 'homeSearchQuery',
-    key: queryKeys.homeSearch('bus'),
+    key: ['home', 'search', 'bus'],
     pick: (queries) => queries.homeSearchQuery('bus'),
     call: (api) => api.searchHome('bus'),
   }),
   asking({
     name: 'mediaQuery',
-    key: queryKeys.mediaItem(7),
+    key: ['media', 7],
     pick: (queries) => queries.mediaQuery(7),
     call: (api) => api.getMedia(7),
   }),
   asking({
     name: 'tracksQuery',
-    key: queryKeys.mediaTracks(7),
+    key: ['media', 7, 'tracks'],
     pick: (queries) => queries.tracksQuery(7),
     call: (api) => api.getTracks(7),
   }),
   asking({
     name: 'mediaLocationQuery',
-    key: queryKeys.mediaLocation(7),
+    key: ['media', 7, 'location'],
     pick: (queries) => queries.mediaLocationQuery(7),
     call: (api) => api.getMediaLocation(7),
   }),
   asking({
     name: 'itemImagesQuery',
-    key: queryKeys.itemImagesIn({ id: 40, libraryId: 3 }),
+    key: ['items', 40, 'images', 3],
     pick: (queries) => queries.itemImagesQuery({ id: 40, libraryId: 3 }),
     call: (api) => api.getItemImages({ id: 40, libraryId: 3 }),
   }),
   asking({
     name: 'itemMetadataQuery',
-    key: queryKeys.itemMetadata(40),
+    key: ['items', 40, 'metadata'],
     pick: (queries) => queries.itemMetadataQuery(40),
     call: (api) => api.getItemMetadata(40),
   }),
   asking({
     name: 'nextEpisodeQuery',
-    key: queryKeys.nextEpisode(4),
+    key: ['items', 4, 'next'],
     pick: (queries) => queries.nextEpisodeQuery(4),
     call: (api) => api.nextEpisode(4),
   }),
   asking({
     name: 'personQuery',
-    key: queryKeys.person(3),
+    key: ['people', 3],
     pick: (queries) => queries.personQuery(3),
     call: (api) => api.getPerson(3),
   }),
   asking({
     name: 'matchSearchQuery',
-    key: queryKeys.matchSearch(MATCH),
+    key: ['match', 'movie', 'Busboys', 2026, 2, 'media', 7],
     pick: (queries) => queries.matchSearchQuery(MATCH),
     call: (api) => api.searchMatches(MATCH),
   }),
   asking({
     name: 'browseQuery at the top',
-    key: queryKeys.browse(null),
+    key: ['browse', null],
     pick: (queries) => queries.browseQuery(null),
     call: (api) => api.browse(),
   }),
   asking({
     name: 'browseQuery in a folder',
-    key: queryKeys.browse('/media'),
+    key: ['browse', '/media'],
     pick: (queries) => queries.browseQuery('/media'),
     call: (api) => api.browse('/media'),
   }),
   asking({
     name: 'lockQuery',
-    key: queryKeys.lock,
+    key: ['lock'],
     pick: (queries) => queries.lockQuery,
     call: (api) => api.getLock(),
   }),
   asking({
     name: 'adminLockQuery',
-    key: queryKeys.adminLock,
+    key: ['admin'],
     pick: (queries) => queries.adminLockQuery,
     call: (api) => api.getAdminLock(),
   }),
   asking({
     name: 'liveStreamsQuery',
-    key: queryKeys.liveStreams,
+    key: ['streams'],
     pick: (queries) => queries.liveStreamsQuery,
     call: (api) => api.listLiveStreams(),
   }),
   asking({
     name: 'bugReportsQuery',
-    key: queryKeys.bugReports,
+    key: ['reports'],
     pick: (queries) => queries.bugReportsQuery,
     call: (api) => api.listBugReports(),
   }),
   asking({
     name: 'metadataHealthQuery',
-    key: queryKeys.metadataHealth,
+    key: ['health', 'metadata'],
     pick: (queries) => queries.metadataHealthQuery,
     call: (api) => api.getMetadataHealth(),
   }),
   asking({
     name: 'playbackSettingsQuery',
-    key: queryKeys.playbackSettings,
+    key: ['settings', 'playback'],
     pick: (queries) => queries.playbackSettingsQuery,
     call: (api) => api.getPlaybackSettings(),
   }),
   asking({
     name: 'displaySettingsQuery',
-    key: queryKeys.displaySettings,
+    key: ['settings', 'display'],
     pick: (queries) => queries.displaySettingsQuery,
     call: (api) => api.getDisplaySettings(),
   }),
   asking({
     name: 'authConfigQuery',
-    key: queryKeys.authConfig,
+    key: ['auth', 'config'],
     pick: (queries) => queries.authConfigQuery,
     call: (api) => api.getAuthConfig(),
   }),
   asking({
     name: 'accountQuery',
-    key: queryKeys.account('user-1'),
+    key: ['auth', 'account', 'user-1'],
     pick: (queries) => queries.accountQuery('user-1'),
     call: (api) => api.getMe(),
   }),
   asking({
     name: 'membersQuery',
-    key: queryKeys.members('user-1'),
+    key: ['auth', 'members', 'user-1'],
     pick: (queries) => queries.membersQuery('user-1'),
     call: (api) => api.listMembers(),
   }),
@@ -476,63 +478,63 @@ const QUERIES = [
 const WAITING = [
   waiting({
     name: 'libraryQuery',
-    key: queryKeys.library(null),
+    key: ['libraries', null],
     pick: (queries) => queries.libraryQuery(null),
   }),
   waiting({
     name: 'historyQuery',
-    key: queryKeys.history({ libraryId: null, show: HISTORY_SHOWS.all, limit: 50 }),
+    key: ['libraries', null, 'history', { show: 'all', limit: 50 }],
     pick: (queries) =>
       queries.historyQuery({ libraryId: null, show: HISTORY_SHOWS.all, limit: 50 }),
   }),
   waiting({
     name: 'sagasQuery',
-    key: queryKeys.sagas(null),
+    key: ['libraries', null, 'sagas'],
     pick: (queries) => queries.sagasQuery(null),
   }),
   waiting({
     name: 'homeSearchQuery',
-    key: queryKeys.homeSearch(''),
+    key: ['home', 'search', ''],
     pick: (queries) => queries.homeSearchQuery(''),
   }),
   waiting({
     name: 'mediaQuery',
-    key: queryKeys.mediaItem(null),
+    key: ['media', null],
     pick: (queries) => queries.mediaQuery(null),
   }),
   waiting({
     name: 'itemQuery',
-    key: queryKeys.item(null),
+    key: ['items', null],
     pick: (queries) => queries.itemQuery(null),
   }),
   waiting({
     name: 'personQuery',
-    key: queryKeys.person(null),
+    key: ['people', null],
     pick: (queries) => queries.personQuery(null),
   }),
   waiting({
     name: 'matchSearchQuery',
-    key: queryKeys.matchSearch({ ...MATCH, query: '' }),
+    key: ['match', 'movie', '', 2026, 2, 'media', 7],
     pick: (queries) => queries.matchSearchQuery({ ...MATCH, query: '' }),
   }),
   waiting({
     name: 'playlistQuery',
-    key: queryKeys.playlist(null),
+    key: ['playlists', null],
     pick: (queries) => queries.playlistQuery(null),
   }),
   waiting({
     name: 'mixQuery',
-    key: queryKeys.mix(null),
+    key: ['music', 'mixes', null],
     pick: (queries) => queries.mixQuery(null),
   }),
   waiting({
     name: 'lyricsQuery',
-    key: queryKeys.lyrics(null),
+    key: ['music', 'tracks', null, 'lyrics'],
     pick: (queries) => queries.lyricsQuery(null),
   }),
   waiting({
     name: 'accountQuery',
-    key: queryKeys.account(null),
+    key: ['auth', 'account', null],
     pick: (queries) => queries.accountQuery(null),
   }),
 ]
@@ -543,7 +545,7 @@ describe('ravenQueriesFor', () => {
     const { api, calls } = recordingApi({ body: item })
     const query = ravenQueriesFor(api).itemQuery(5)
     const cache = new QueryClient()
-    expect(queryKeys.item(5)).toEqual(query.queryKey)
+    expect(plainKey(query.queryKey)).toEqual(['items', 5])
     expect(await cache.fetchQuery(query)).toEqual(item)
     expect(calls.map(({ url }) => url)).toEqual(['/api/items/5'])
     cache.clear()
@@ -562,7 +564,7 @@ describe('ravenQueriesFor', () => {
     const chapters = [{ start: 0, end: 60, title: 'Opening' }]
     const { api, calls } = recordingApi({ body: { intro: null, credits: null, chapters } })
     const query = ravenQueriesFor(api).chaptersQuery(7)
-    expect(queryKeys.markers(7)).toEqual(query.queryKey)
+    expect(plainKey(query.queryKey)).toEqual(['media', 7, 'markers'])
     const cache = new QueryClient()
     const { result } = renderQueryHook({ client: cache, hook: () => useQuery(query) })
     await waitFor(() => expect(result.current.data).toEqual(chapters))
@@ -576,7 +578,13 @@ describe('ravenQueriesFor', () => {
     const { api, calls } = recordingApi({ body: albums })
     const recent = { libraryId: 2, limit: 2, sort: MUSIC_SORTS.added }
     const query = ravenQueriesFor(api).recentAlbumsQuery(recent)
-    expect(queryKeys.recentAlbums(recent)).toEqual(query.queryKey)
+    expect(plainKey(query.queryKey)).toEqual([
+      'libraries',
+      2,
+      'albums',
+      'recent',
+      { limit: 2, sort: 'added' },
+    ])
     const cache = new QueryClient()
     const { result } = renderQueryHook({ client: cache, hook: () => useQuery(query) })
     await waitFor(() => expect((result.current.data ?? []).map(({ id }) => id)).toEqual([1, 2]))
@@ -588,9 +596,13 @@ describe('ravenQueriesFor', () => {
     const { api, calls } = recordingApi({ body: [ALBUM] })
     const latest = { libraryId: 2, limit: 2, sort: MUSIC_SORTS.release }
     const query = ravenQueriesFor(api).recentAlbumsQuery(latest)
-    expect(query.queryKey).not.toEqual(
-      queryKeys.recentAlbums({ ...latest, sort: MUSIC_SORTS.added }),
-    )
+    expect(plainKey(query.queryKey)).not.toEqual([
+      'libraries',
+      2,
+      'albums',
+      'recent',
+      { limit: 2, sort: 'added' },
+    ])
     const cache = new QueryClient()
     const { result } = renderQueryHook({ client: cache, hook: () => useQuery(query) })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
@@ -614,7 +626,7 @@ describe('ravenQueriesFor', () => {
       ],
     })
     const query = ravenQueriesFor(api).ownPlaylistsQuery
-    expect(queryKeys.playlistList).toEqual(query.queryKey)
+    expect(plainKey(query.queryKey)).toEqual(['playlists', 'list'])
     const cache = new QueryClient()
     const { result } = renderQueryHook({ client: cache, hook: () => useQuery(query) })
     await waitFor(() => expect((result.current.data ?? []).map(({ id }) => id)).toEqual([1]))
@@ -624,8 +636,13 @@ describe('ravenQueriesFor', () => {
   it("counts a library's songs from a page of one, under the music's key", async () => {
     const { api, calls } = recordingApi({ body: { tracks: [track()], total: 42 } })
     const query = ravenQueriesFor(api).songCountQuery({ libraryId: 2, search: 'dawn' })
-    expect(queryKeys.songCount({ libraryId: 2, search: 'dawn' })).toEqual(query.queryKey)
-    expect(query.queryKey.slice(0, 1)).toEqual(queryKeys.music)
+    expect(plainKey(query.queryKey)).toEqual([
+      'music',
+      'songs',
+      'count',
+      { libraryId: 2, search: 'dawn' },
+    ])
+    expect(query.queryKey.slice(0, 1)).toEqual(['music'])
     const cache = new QueryClient()
     const { result } = renderQueryHook({ client: cache, hook: () => useQuery(query) })
     await waitFor(() => expect(result.current.data).toBe(42))

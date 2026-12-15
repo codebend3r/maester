@@ -2,7 +2,7 @@ import { createApiClient } from '@raven/core'
 import { describe, expect, it } from 'bun:test'
 import { LOCAL_ACCOUNT } from '@/browserDownloads/entries'
 import { startBrowserDownloads } from '@/browserDownloads/start'
-import { DOWNLOADS_HOSTS } from '@/downloads/host'
+import { APP_HOSTS } from '@/stores/appHost'
 import { useBrowserDownloads } from '@/stores/browserDownloads'
 import { useDownloadsHostStore } from '@/stores/downloadsHost'
 import { fakeStorage, storageOf } from '@/test/opfs'
@@ -23,7 +23,7 @@ describe('startBrowserDownloads', () => {
     startBrowserDownloads({ target: targetOf(), api, isDesktop: false })
     const { engine } = useBrowserDownloads.getState()
     expect(engine).not.toBeNull()
-    expect(useDownloadsHostStore.getState().host?.kind ?? null).toBe(DOWNLOADS_HOSTS.browser)
+    expect(useDownloadsHostStore.getState().host?.kind ?? null).toBe(APP_HOSTS.browser)
     engine?.setAccount(LOCAL_ACCOUNT)
     await new Promise((resolve) => setTimeout(resolve, 5))
     expect(engine?.isSettled() ?? null).toBe(true)

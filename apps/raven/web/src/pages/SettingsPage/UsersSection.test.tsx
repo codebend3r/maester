@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { type Account, ApiError, AUTH_REFUSALS, MEMBER_STATUSES } from '@raven/core'
 import { api } from '@/lib/api'
 import { type AuthClient } from '@/lib/authClient'
-import { queryKeys } from '@raven/ui/headless'
+import { ravenQueries } from '@/lib/queries'
 import { UsersSection } from '@/pages/SettingsPage/UsersSection'
 import { useAuthSession } from '@/stores/authSession'
 import { fakeAccount, fakeAuthClient } from '@/test/authClient'
@@ -128,7 +128,7 @@ describe('UsersSection', () => {
       const { client } = renderUsers()
 
       await screen.findByRole('tablist')
-      const cached: unknown = client.getQueryData(queryKeys.members(OWNER.id))
+      const cached: unknown = client.getQueryData(ravenQueries.membersQuery(OWNER.id).queryKey)
       expect(cached).toEqual(EVERYONE)
     })
   })

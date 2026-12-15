@@ -1,8 +1,9 @@
 import { describe, expect, it, jest } from 'bun:test'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { playerQueryKeys } from '@raven/ui/headless'
+import { playerQueriesFor } from '@raven/ui/headless'
 import type { ReactNode } from 'react'
+import { api } from '@/lib/api'
 import { useTicketFollowsSession } from '@/lib/useTicketFollowsSession'
 import { useAuthSession } from '@/stores/authSession'
 import { SIGNED_IN } from '@/test/authClient'
@@ -24,7 +25,7 @@ const setUp = ({ isEnabled = true }: SetUpProps = {}) => {
   renderHook(
     () => {
       useQuery({
-        queryKey: playerQueryKeys.mediaTicket(MEDIA_ID),
+        queryKey: playerQueriesFor(api).mediaTicket(MEDIA_ID).queryKey,
         queryFn: mint,
         staleTime: Infinity,
         enabled: isEnabled,

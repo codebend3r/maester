@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { ApiClient, ItemDetails } from '@raven/core'
-import { queryKeys } from '@/query/queryClient'
+import { KEY_PREFIXES } from '@/query/keys'
 
 type UseServerItemRatingProps = { api: ApiClient; item: Pick<ItemDetails, 'id'> }
 
@@ -10,7 +10,7 @@ export const useServerItemRating = ({ api, item }: UseServerItemRatingProps) => 
   return useMutation({
     mutationFn: (rating: number | null) => api.setItemRating({ id: item.id, rating }),
     onSuccess: (details: ItemDetails) =>
-      queryClient.setQueryData(queryKeys.item(details.id), details),
+      queryClient.setQueryData(KEY_PREFIXES.item(details.id), details),
   })
 }
 

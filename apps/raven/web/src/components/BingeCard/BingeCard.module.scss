@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 /*
  * The card's size and places, which its skeleton shares: the logo in the top
  * left corner, its words above the foot and the progress across the foot.
@@ -167,14 +169,10 @@
 
 // A snippet: the first lines, cut off with an ellipsis.
 .synopsis {
-  display: -webkit-box;
-  overflow: hidden;
+  @include mixins.clamp-lines(3);
   color: var(--color-on-picture-soft);
   font-size: var(--font-size-md);
   line-height: var(--line-body);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
 }
 
 .progress {

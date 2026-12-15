@@ -1,7 +1,8 @@
 import { DESKTOP_REPLIES, DESKTOP_REQUESTS } from '@raven/core'
 import { useEffect } from 'react'
 import type { DesktopClient } from '@/desktop/client'
-import { AUTH_SESSION_STATUSES, type AuthSessionState, useAuthSession } from '@/stores/authSession'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
+import { type AuthSessionState, useAuthSession } from '@/stores/authSession'
 
 type SessionView = Pick<AuthSessionState, 'status' | 'session'>
 

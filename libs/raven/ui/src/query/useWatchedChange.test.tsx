@@ -1,18 +1,20 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, type QueryKey } from '@tanstack/react-query'
 import { act, waitFor } from '@testing-library/react'
 import { WATCHED_STATES, WATCH_TARGET_KINDS, type WatchedState } from '@raven/core'
-import { queryKeys } from '@/query/queryClient'
+import { KEY_PREFIXES } from '@/query/keys'
 import { watchedChangeFor } from '@/query/useWatchedChange'
+import { ravenQueriesFor } from '@/query/ravenQueries'
 import { recordingApi } from '@/test/recordingApi'
 import { renderQueryHook } from '@/test/renderQueryHook'
 
 const { api } = recordingApi({ body: null })
+const queries = ravenQueriesFor(api)
 const { useWatchedChange, useWatchedToggle } = watchedChangeFor({ api })
 
 const setUp = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(queryKeys.item(40), {})
+  client.setQueryData(KEY_PREFIXES.item(40), {})
   const { result } = renderQueryHook({ client, hook: () => useWatchedChange() })
   return { result, client }
 }
@@ -35,32 +37,35 @@ describe('useWatchedChange', () => {
     const { result, client } = setUp()
     act(() => result.current.mutate(change({ id: 40, watched: true })))
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(1))
-    expect(client.getQueryState(queryKeys.item(40))!.isInvalidated).toBe(false)
+    expect(client.getQueryState(KEY_PREFIXES.item(40))!.isInvalidated).toBe(false)
     answer.resolve()
-    await waitFor(() => expect(client.getQueryState(queryKeys.item(40))!.isInvalidated).toBe(true))
+    await waitFor(() =>
+      expect(client.getQueryState(KEY_PREFIXES.item(40))!.isInvalidated).toBe(true),
+    )
   })
 
   it('shows a whole show watched at once, before the server answers', async () => {
     spy.mockImplementation(() => new Promise<void>(() => undefined))
     const { result, client } = setUp()
     const episode = { type: 'episode', id: 51, watched: false, primary: null }
-    client.setQueryData(queryKeys.item(40), {
+    client.setQueryData(KEY_PREFIXES.item(40), {
       type: 'show',
       id: 40,
       children: [{ type: 'season', id: 41, season: 1, episodeCount: 2, watchedCount: 0 }],
     })
-    client.setQueryData(queryKeys.item(41), { type: 'season', id: 41, children: [episode] })
-    client.setQueryData(queryKeys.nextEpisode(40), { id: 99 })
+    client.setQueryData(KEY_PREFIXES.item(41), { type: 'season', id: 41, children: [episode] })
+    const nextKey: QueryKey = queries.nextEpisodeQuery(40).queryKey
+    client.setQueryData(nextKey, { id: 99 })
     act(() => result.current.mutate(change({ id: 40, watched: true })))
     await waitFor(() =>
-      expect(client.getQueryData(queryKeys.item(40))).toMatchObject({
+      expect(client.getQueryData(KEY_PREFIXES.item(40))).toMatchObject({
         children: [{ id: 41, watchedCount: 2 }],
       }),
     )
-    expect(client.getQueryData(queryKeys.item(41))).toMatchObject({
+    expect(client.getQueryData(KEY_PREFIXES.item(41))).toMatchObject({
       children: [{ id: 51, watched: true }],
     })
-    expect(client.getQueryData(queryKeys.nextEpisode(40))).toBeNull()
+    expect(client.getQueryData(queries.nextEpisodeQuery(40).queryKey)).toBeNull()
   })
 
   it('keeps marks in the order they were made', async () => {

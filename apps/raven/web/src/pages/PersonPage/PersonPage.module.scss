@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -115,10 +117,7 @@
 }
 
 .clamped {
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  @include mixins.clamp-lines(4);
 }
 
 // A word, lit only under the pointer.

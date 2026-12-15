@@ -46,11 +46,13 @@ const DUNE: UpcomingDetails = {
   tagline: 'Long live the fighters.',
   genres: ['Science Fiction'],
   runtime: 160,
+  credits: [],
+  metacritic: null,
 }
 
 const NO_REQUESTS: TitleRequests = {
   requests: [],
-  budget: { limit: 10, left: 10, nextAt: null },
+  budget: { limit: 10, left: 10, nextAt: null, isUnlimited: false },
   kinds: { movie: true, show: true },
 }
 
@@ -66,6 +68,7 @@ const withRequest = ({ status, isMine }: WithRequestProps): TitleRequests => ({
       status,
       requestedAt: '2026-11-12T10:00:00.000Z',
       isMine,
+      isHeld: false,
       libraryItemId: null,
     },
   ],
@@ -203,6 +206,7 @@ describe('UpcomingTitlePage', () => {
       status: REQUEST_STATUSES.searching,
       requestedAt: '2026-11-12T10:00:00.000Z',
       isMine: true,
+      isHeld: false,
       libraryItemId: null,
     }))
     listRequests.mockImplementation(async () =>
@@ -235,6 +239,7 @@ describe('UpcomingTitlePage', () => {
       isAwaitingRelease: true,
       requestedAt: '2026-11-12T10:00:00.000Z',
       isMine: true,
+      isHeld: false,
       libraryItemId: null,
     }
     listRequests.mockImplementation(async () => ({ ...NO_REQUESTS, requests: [made] }))
@@ -287,7 +292,7 @@ describe('UpcomingTitlePage', () => {
     open({
       requests: {
         ...NO_REQUESTS,
-        budget: { limit: 10, left: 0, nextAt: '2026-11-13T10:00:00.000Z' },
+        budget: { limit: 10, left: 0, nextAt: '2026-11-13T10:00:00.000Z', isUnlimited: false },
       },
     })
     await waitFor(() =>

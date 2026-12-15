@@ -3,11 +3,12 @@ import type { AiSuggestion } from '@raven/core'
 import { type ComponentType, type Ref, useId } from 'react'
 import { AdminOnly } from '@/components/AdminOnly/AdminOnly'
 import { AI_SUGGESTION_CARD_COPY } from '@/components/AiSuggestionCard/copy'
-import { BUTTON_TONES, Button, Icon } from '@raven/ui'
+import { BUTTON_TONES, Button } from '@raven/ui'
 import { api } from '@/lib/api'
 import { afterMatch } from '@raven/ui/headless'
 import styles from '@/components/AiSuggestionCard/AiSuggestionCard.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 // A suggestion's title as a person reads it, with its year when TMDB gives one.
 const suggestedName = (suggestion: AiSuggestion): string =>
@@ -78,12 +79,7 @@ export const AiSuggestionCard = ({
           {AI_SUGGESTION_CARD_COPY.suggested(name)}
         </p>
         <p className={styles.reason}>{suggestion.reason}</p>
-        {accepting.isError && (
-          <p role="alert" className={styles.error}>
-            <Icon name="alert" size={16} />
-            {accepting.error.message}
-          </p>
-        )}
+        {accepting.isError && <Alert tone={ALERT_TONES.icon}>{accepting.error.message}</Alert>}
       </div>
       <AdminOnly>
         <footer className={styles.actions}>

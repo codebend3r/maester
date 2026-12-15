@@ -3,6 +3,7 @@ import { isTmdbId } from '@/contract/metadata'
 import { isMetascore, isUpcomingKind } from '@/contract/upcoming'
 import {
   type Infer,
+  defaulted,
   isBoolean,
   isNumber,
   isString,
@@ -66,17 +67,17 @@ export const isTitleRequest = object({
   isMine: isBoolean,
   /**
    * True for a title still to come that its arr holds though nobody asked
-   * raven for it: it downloads as a request does, so every account sees it
+   * Raven for it: it downloads as a request does, so every account sees it
    * among their own, and `requestedAt` is when the arr took it on. An older
    * server leaves it out.
    */
-  isHeld: optional(isBoolean),
+  isHeld: defaulted({ guard: isBoolean, fallback: false }),
   /**
    * The library's item for the title once a scan has added it, or null while
    * no library holds it. An older server leaves it out, which reads as not
    * added, so its whole list stays readable as pending.
    */
-  libraryItemId: optional(nullable(isNumber)),
+  libraryItemId: defaulted({ guard: nullable(isNumber), fallback: null }),
   /**
    * True while nothing is found because the title is not out yet: the
    * server searches again once it is. A flag beside `notDownloadable`
@@ -109,8 +110,8 @@ export const isRequestBudget = object({
   left: isNumber,
   // When the oldest request in the window drops out, as an ISO time; null while some are left.
   nextAt: nullable(isString),
-  // True for whoever manages raven, whose requests no budget holds; an older server leaves it out.
-  isUnlimited: optional(isBoolean),
+  // True for whoever manages Raven, whose requests no budget holds; an older server leaves it out.
+  isUnlimited: defaulted({ guard: isBoolean, fallback: false }),
 })
 
 export type RequestBudget = Infer<typeof isRequestBudget>
@@ -162,10 +163,10 @@ export const isUpcomingDetails = object({
   runtime: nullable(isNumber),
   // Whether it is a movie, a show, a documentary or anime; an older server leaves it out.
   kind: optional(isUpcomingKind),
-  // Its cast and crew in page order, each person one raven knows; an older server leaves it out.
-  credits: optional(listOf(isCredit)),
+  // Its cast and crew in page order, each person one Raven knows; an older server leaves it out.
+  credits: defaulted({ guard: listOf(isCredit), fallback: [] }),
   // Its Metascore once it is out and OMDb has one, else null; an older server leaves it out.
-  metacritic: optional(nullable(isMetascore)),
+  metacritic: defaulted({ guard: nullable(isMetascore), fallback: null }),
 })
 
 export type UpcomingDetails = Infer<typeof isUpcomingDetails>

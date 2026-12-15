@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path'
 
 const DIST = resolve(import.meta.dir, '../dist')
 const ENTRY = resolve(DIST, 'headless.js')
+const QUERIES_ENTRY = resolve(DIST, 'queries.js')
 const FORBIDDEN_PACKAGES = ['react-dom', 'react-router', 'react-router-dom']
 const DOM_GLOBALS = [
   'window',
@@ -86,6 +87,21 @@ describe('the headless entry', () => {
 
   test('reads no DOM global anywhere in its code, not only as it loads', () => {
     expect([...walk({ file: ENTRY }).values()].flatMap(domReadsOf)).toEqual([])
+  })
+
+  test('the queries entry reaches no DOM package, store or stylesheet', async () => {
+    const entry = await import('@raven/ui/queries')
+    expect(entry.ravenQueriesFor).toBeFunction()
+    expect(entry.createQueryClient().getQueryCache().getAll()).toEqual([])
+    const graph = walk({ file: QUERIES_ENTRY })
+    const imports = [...graph.values()].flatMap(specifiersOf)
+    expect(
+      imports.filter((specifier) =>
+        [...FORBIDDEN_PACKAGES, 'zustand'].some((name) => isOfPackage({ specifier, name })),
+      ),
+    ).toEqual([])
+    expect(imports.some((specifier) => specifier.endsWith('.css'))).toBeFalse()
+    expect([...graph.values()].flatMap(domReadsOf)).toEqual([])
   })
 
   test('the scan sees what it is meant to catch', () => {

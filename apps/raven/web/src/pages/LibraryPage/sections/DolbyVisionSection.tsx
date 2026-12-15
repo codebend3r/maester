@@ -5,14 +5,16 @@ import { MediaGridSkeleton } from '@/components/MediaGrid/MediaGrid'
 import { ShowGrid } from '@/components/ShowCard/ShowCard'
 import { dolbyVisionQuery } from '@/lib/queries'
 import { LIBRARY_COPY } from '@/pages/LibraryPage/copy'
+import { SelectTools } from '@/pages/LibraryPage/SelectableCards'
 import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
 import {
   EntryGrid,
   SectionQuery,
+  type LibraryProps,
   type SectionProps,
   libraryCardPicture,
 } from '@/pages/LibraryPage/sections/sectionParts'
-import { useIsDesktop } from '@/stores/desktop'
+import { useAppHost } from '@/stores/appHost'
 
 /**
  * What Dolby Vision is and how it plays on this screen, behind an info mark:
@@ -20,16 +22,16 @@ import { useIsDesktop } from '@/stores/desktop'
  * desktop app, that it plays every format.
  */
 const DolbyVisionNote = () => {
-  const isDesktop = useIsDesktop()
-  const { what, browser, desktop } = LIBRARY_COPY.dolbyVisionNote
+  const { kind } = useAppHost()
+  const note = LIBRARY_COPY.dolbyVisionNote
   return (
     <aside className={styles.dolbyVisionNote}>
       <span className={styles.dolbyVisionMark}>
         <Icon name="info" />
       </span>
       <div className={styles.dolbyVisionWords}>
-        <p className={styles.dolbyVisionWhat}>{what}</p>
-        {(isDesktop ? desktop : browser).map((line) => (
+        <p className={styles.dolbyVisionWhat}>{note.what}</p>
+        {note[kind].map((line) => (
           <p key={line}>{line}</p>
         ))}
       </div>
@@ -37,7 +39,7 @@ const DolbyVisionNote = () => {
   )
 }
 
-type DolbyVisionListingViewProps = SectionProps & { listing: DolbyVisionListing }
+type DolbyVisionListingViewProps = LibraryProps & { listing: DolbyVisionListing }
 
 // Why the tab is there, then its shows, each with how many episodes are Dolby Vision, then its other files.
 const DolbyVisionListingView = ({ library, listing }: DolbyVisionListingViewProps) => {
@@ -71,16 +73,19 @@ const isEmptyListing = (listing: DolbyVisionListing): boolean =>
  * of their episodes are, and its other such files, each wearing its DV5 or
  * DV7 chip.
  */
-export const DolbyVisionSection = ({ library }: SectionProps) => {
+export const DolbyVisionSection = ({ library, frame }: SectionProps) => {
   const query = useQuery(dolbyVisionQuery(library.id))
-  return (
-    <SectionQuery
-      query={query}
-      shape={<MediaGridSkeleton picture={libraryCardPicture(library)} />}
-      isEmpty={isEmptyListing}
-      empty={LIBRARY_COPY.dolbyVisionEmpty(library.name)}
-    >
-      {(listing) => <DolbyVisionListingView library={library} listing={listing} />}
-    </SectionQuery>
-  )
+  return frame({
+    tools: <SelectTools />,
+    children: (
+      <SectionQuery
+        query={query}
+        shape={<MediaGridSkeleton picture={libraryCardPicture(library)} />}
+        isEmpty={isEmptyListing}
+        empty={LIBRARY_COPY.dolbyVisionEmpty(library.name)}
+      >
+        {(listing) => <DolbyVisionListingView library={library} listing={listing} />}
+      </SectionQuery>
+    ),
+  })
 }

@@ -1,13 +1,13 @@
 import { deepEqual, equal, ok } from 'node:assert/strict'
 import {
   ENROLMENT_STATUSES,
-  HTTP_METHODS,
   MEMBER_EVENTS,
   type MemberMail,
   RAVEN_FEATURES,
   SIGNUP_ALERT_HEADER,
   handleMemberMail,
 } from '@/alert'
+import { HTTP_METHODS, HTTP_STATUSES } from '@/http'
 import { escapeHtml, mailHtml } from '@/template'
 
 const SECRET = 'test-secret'
@@ -55,7 +55,7 @@ const wordsOf = ({ to, subject, text }: MemberMail) => ({ to, subject, text })
 
 Deno.test('emails the owner that an approved sign-up can be revoked', async () => {
   const { status, sent } = await run(mailRequest({}))
-  equal(status, 204)
+  equal(status, HTTP_STATUSES.noContent)
   deepEqual(sent.map(wordsOf), [
     {
       to: OWNER,
@@ -67,7 +67,7 @@ Deno.test('emails the owner that an approved sign-up can be revoked', async () =
 
 Deno.test('emails the owner that a pending sign-up wants to become a member, and thanks the member', async () => {
   const { status, sent } = await run(mailRequest({ body: signedUp(ENROLMENT_STATUSES.pending) }))
-  equal(status, 204)
+  equal(status, HTTP_STATUSES.noContent)
   deepEqual(sent.map(wordsOf), [
     {
       to: OWNER,
@@ -85,7 +85,7 @@ Deno.test('emails the owner that a pending sign-up wants to become a member, and
 Deno.test('welcomes an approved member with how Raven works and the way to sign in', async () => {
   const body = JSON.stringify({ event: MEMBER_EVENTS.approved, email: 'friend@maester.test' })
   const { status, sent } = await run(mailRequest({ body }))
-  equal(status, 204)
+  equal(status, HTTP_STATUSES.noContent)
   const guide = RAVEN_FEATURES.map(({ title, text }) => `${title}: ${text}`).join('\n\n')
   deepEqual(sent.map(wordsOf), [
     {
@@ -131,13 +131,19 @@ Deno.test('escapes every character that could become markup', () => {
 })
 
 Deno.test('refuses a request without the shared secret', async () => {
-  deepEqual(await run(mailRequest({ secret: null })), { status: 401, sent: [] })
-  deepEqual(await run(mailRequest({ secret: 'wrong' })), { status: 401, sent: [] })
+  deepEqual(await run(mailRequest({ secret: null })), {
+    status: HTTP_STATUSES.unauthorized,
+    sent: [],
+  })
+  deepEqual(await run(mailRequest({ secret: 'wrong' })), {
+    status: HTTP_STATUSES.unauthorized,
+    sent: [],
+  })
 })
 
 Deno.test('refuses anything but a POST', async () => {
   deepEqual(await run(mailRequest({ method: HTTP_METHODS.get, body: null })), {
-    status: 405,
+    status: HTTP_STATUSES.methodNotAllowed,
     sent: [],
   })
 })
@@ -163,6 +169,6 @@ Deno.test('refuses a body that is no member event', async () => {
   const results = await Promise.all(bodies.map((body) => run(mailRequest({ body }))))
   deepEqual(
     results,
-    bodies.map(() => ({ status: 400, sent: [] })),
+    bodies.map(() => ({ status: HTTP_STATUSES.badRequest, sent: [] })),
   )
 })

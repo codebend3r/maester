@@ -1,8 +1,10 @@
 import { plural } from '@raven/core'
+import { LIBRARIES_SHARED_COPY } from '@raven/ui/headless'
 
 const count = new Intl.NumberFormat()
 
 export const LIBRARIES_COPY = {
+  ...LIBRARIES_SHARED_COPY,
   libraries: (n: number) => plural({ n, one: 'library', many: 'libraries' }),
   pinnedTitle:
     'Pinned: this library has its own link in the side menu and a row on Home for everyone who signs in, on every device. Press to unpin it.',
@@ -10,8 +12,6 @@ export const LIBRARIES_COPY = {
     'Pin this library: give it its own link in the side menu and a row on Home for everyone who signs in, on every device.',
   pinsFull: (cap: number) =>
     `You have pinned ${cap} libraries, the most an account keeps. Unpin one first.`,
-  pinned: 'Pinned',
-  pin: 'Pin',
   pinName: (name: string) => `Pin ${name}`,
   heroLockedTitle: 'A locked library never shows in the hero',
   heroTitle: "Let Home's hero show this library's movies and shows",

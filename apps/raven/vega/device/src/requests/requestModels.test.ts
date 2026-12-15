@@ -38,7 +38,7 @@ const SILO = {
   poster: '/silo.jpg',
 } as const
 
-const UPCOMING: Upcoming = { movies: [DUNE], shows: [], documentaries: [SILO] }
+const UPCOMING: Upcoming = { movies: [DUNE], shows: [], documentaries: [SILO], anime: [] }
 
 const REQUESTED_AT = '2026-11-20T15:00:00.000Z'
 
@@ -49,12 +49,14 @@ const requestOf = (request: Partial<TitleRequest>): TitleRequest => ({
   status: REQUEST_STATUSES.searching,
   requestedAt: REQUESTED_AT,
   isMine: true,
+  isHeld: false,
+  libraryItemId: null,
   ...request,
 })
 
 const listOf = (list: Partial<TitleRequests>): TitleRequests => ({
   requests: [],
-  budget: { limit: 5, left: 3, nextAt: null },
+  budget: { limit: 5, left: 3, nextAt: null, isUnlimited: false },
   kinds: { movie: true, show: true },
   ...list,
 })
@@ -66,6 +68,8 @@ const DETAILS: UpcomingDetails = {
   tagline: null,
   genres: [],
   runtime: null,
+  credits: [],
+  metacritic: null,
 }
 
 describe('upcomingShelvesOf', () => {

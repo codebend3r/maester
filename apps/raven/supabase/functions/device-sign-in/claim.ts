@@ -1,22 +1,8 @@
-export const HTTP_METHODS = { get: 'GET', post: 'POST' } as const
-
-const HTTP_STATUSES = { ok: 200, badRequest: 400, methodNotAllowed: 405, badGateway: 502 } as const
+import { CACHE_POLICIES, CONTENT_TYPES, HEADERS, HTTP_METHODS, HTTP_STATUSES } from '@/http'
 
 // How a TV's ask ends: nobody has approved yet, the account's session, or a code to start over from.
 export const CLAIM_STATUSES = { pending: 'pending', approved: 'approved', gone: 'gone' } as const
 type ClaimStatus = (typeof CLAIM_STATUSES)[keyof typeof CLAIM_STATUSES]
-
-export const HEADERS = {
-  apiKey: 'apikey',
-  authorization: 'authorization',
-  contentType: 'content-type',
-  cacheControl: 'cache-control',
-} as const
-
-const JSON_TYPE = 'application/json'
-
-// A session is never kept by anything between the function and the TV.
-export const NO_STORE = 'no-store'
 
 // The project's own routes the function calls with its service key.
 export const PROJECT_PATHS = {
@@ -105,7 +91,7 @@ const askProject = async ({ project, fetch, path, body }: AskProjectProps): Prom
       headers: {
         [HEADERS.apiKey]: project.serviceKey,
         [HEADERS.authorization]: `Bearer ${project.serviceKey}`,
-        [HEADERS.contentType]: JSON_TYPE,
+        [HEADERS.contentType]: CONTENT_TYPES.json,
       },
       body: JSON.stringify(body),
     })
@@ -131,7 +117,11 @@ type AnswerProps = { status: number; body: ClaimAnswer }
 const answer = ({ status, body }: AnswerProps) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { [HEADERS.contentType]: JSON_TYPE, [HEADERS.cacheControl]: NO_STORE },
+    headers: {
+      [HEADERS.contentType]: CONTENT_TYPES.json,
+      // A session is never kept by anything between the function and the TV.
+      [HEADERS.cacheControl]: CACHE_POLICIES.noStore,
+    },
   })
 
 type SessionForProps = { project: Project; fetch: FetchLike; email: string }

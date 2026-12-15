@@ -1,14 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import { membersQuery } from '@/lib/queries'
+import { membersQuery, ravenQueries } from '@/lib/queries'
 import { sendPasswordReset } from '@/lib/session'
 import { useConfirmUrl } from '@/lib/useConfirmUrl'
-import {
-  memberStatusEdits,
-  mutationKeys,
-  queryKeys,
-  useOptimisticMutation,
-} from '@raven/ui/headless'
+import { memberStatusEdits, mutationKeys, useOptimisticMutation } from '@raven/ui/headless'
 
 type UseMembersProps = { userId: string }
 
@@ -27,7 +22,7 @@ export const usePasswordReset = () => {
 }
 
 /**
- * The accounts on this raven for the owner `userId`, and the change of one
+ * The accounts on this Raven for the owner `userId`, and the change of one
  * account's access. A change moves its row to its new tab at once, goes
  * back if the server refuses it, and the list is read again once the last
  * change settles.
@@ -39,8 +34,9 @@ export const useMembers = ({ userId }: UseMembersProps) => {
     mutationKey: mutationKeys.members,
     mutationFn: (request: Parameters<typeof api.setMemberStatus>[0]) =>
       api.setMemberStatus(request),
-    edits: ({ id, change }) => memberStatusEdits({ userId, id, change }),
-    settle: () => queryClient.invalidateQueries({ queryKey: queryKeys.members(userId) }),
+    edits: ({ id, change }) => memberStatusEdits({ queries: ravenQueries, userId, id, change }),
+    settle: () =>
+      queryClient.invalidateQueries({ queryKey: ravenQueries.membersQuery(userId).queryKey }),
   })
   return { members, setStatus }
 }

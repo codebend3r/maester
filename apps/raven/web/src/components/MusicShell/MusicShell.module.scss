@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 // The side menu beside the page; on a phone the page alone, over a tab bar.
 .shell {
   --side-top: max(var(--space-5), calc(var(--titlebar-inset) + var(--space-3)));
@@ -120,9 +122,7 @@
 }
 
 .label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include mixins.one-line;
 }
 
 // The browsing places and the theme and account buttons over the page, then the page.

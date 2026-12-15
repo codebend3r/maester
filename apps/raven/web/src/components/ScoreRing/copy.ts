@@ -1,4 +1,4 @@
-import { RATING_SOURCE_LABELS } from '@/lib/ratingSources'
+import { RATING_SOURCE_LABELS } from '@raven/ui/headless'
 
 type ScoreLabelProps = { source: keyof typeof RATING_SOURCE_LABELS; score: string }
 

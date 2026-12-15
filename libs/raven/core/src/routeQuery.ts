@@ -1,4 +1,4 @@
-import { ApiError, isLockedError } from '@/apiClient'
+import { isLockedError, isNotFoundError } from '@/apiClient'
 import { isString } from '@/schema'
 
 export const ROUTE_STATES = {
@@ -35,7 +35,7 @@ type RouteStateProps<T> = {
  */
 export const routeState = <T>({ id, query }: RouteStateProps<T>): RouteQuery<T> => {
   if (id == null) return { state: ROUTE_STATES.missing }
-  if (query.error instanceof ApiError && query.error.status === 404) {
+  if (isNotFoundError(query.error)) {
     return { state: ROUTE_STATES.missing }
   }
   if (query.error && (query.data === undefined || isLockedError(query.error))) {

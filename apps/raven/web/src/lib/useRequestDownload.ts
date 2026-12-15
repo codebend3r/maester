@@ -1,5 +1,5 @@
 import { type TitleRequestAsk, type TitleRequests, withMadeRequest } from '@raven/core'
-import { queryKeys } from '@raven/ui/headless'
+import { KEY_PREFIXES } from '@raven/ui/headless'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 
@@ -16,10 +16,10 @@ export const useRequestDownload = (ask: TitleRequestAsk): RequestDownload => {
   const mutation = useMutation({
     mutationFn: () => api.requestDownload(ask),
     onSuccess: (made) =>
-      queryClient.setQueryData<TitleRequests>(queryKeys.requests, (list) =>
+      queryClient.setQueryData<TitleRequests>(KEY_PREFIXES.requests, (list) =>
         withMadeRequest({ list, made }),
       ),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.requests }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: KEY_PREFIXES.requests }),
   })
   const request = () => {
     if (mutation.isPending) return

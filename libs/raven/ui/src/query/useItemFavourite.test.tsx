@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
 import { act, waitFor } from '@testing-library/react'
 import { ITEM_TYPES, type ItemDetails } from '@raven/core'
-import { queryKeys } from '@/query/queryClient'
+import { KEY_PREFIXES } from '@/query/keys'
 import { itemFavouriteFor } from '@/query/useItemFavourite'
 import { itemDetails } from '@/test/fixtures'
 import { recordingApi } from '@/test/recordingApi'
@@ -22,13 +22,13 @@ describe('useItemFavourite', () => {
     const answer = Promise.withResolvers<ItemDetails>()
     spy.mockImplementation(() => answer.promise)
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    client.setQueryData(queryKeys.item(SHOW.id), SHOW)
+    client.setQueryData(KEY_PREFIXES.item(SHOW.id), SHOW)
     const { result } = renderQueryHook({ client, hook: () => useItemFavourite({ item: SHOW }) })
 
     act(() => result.current.mutate(true))
 
     await waitFor(() =>
-      expect(client.getQueryData<ItemDetails>(queryKeys.item(SHOW.id))!.favourite).toBe(true),
+      expect(client.getQueryData<ItemDetails>(KEY_PREFIXES.item(SHOW.id))!.favourite).toBe(true),
     )
     expect(spy).toHaveBeenCalledWith({ id: SHOW.id, favourite: true })
     answer.resolve({ ...SHOW, favourite: true })

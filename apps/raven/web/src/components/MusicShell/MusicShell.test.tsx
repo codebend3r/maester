@@ -5,6 +5,7 @@ import { MusicShell } from '@/components/MusicShell/MusicShell'
 import { api } from '@/lib/api'
 import { MUSIC_PATHS } from '@/lib/musicPaths'
 import { useDesktopBridge } from '@/stores/desktop'
+import { APP_HOST_OF, APP_HOSTS, useAppHostStore } from '@/stores/appHost'
 import { useServerReach } from '@/stores/serverReach'
 import { asDesktop, downloadsMain } from '@/test/desktop'
 import { musicLibrary } from '@/test/music'
@@ -40,6 +41,7 @@ describe('MusicShell', () => {
     cleanup()
     mock.restore()
     useDesktopBridge.setState({ desktop: null })
+    useAppHostStore.setState({ host: APP_HOST_OF[APP_HOSTS.browser] })
     useServerReach.setState({ isOffline: false })
   })
 

@@ -8,15 +8,16 @@ import {
   type MediaItem,
 } from '@raven/core'
 import { type ComponentType, type FormEvent, useId, useState } from 'react'
-import { BUTTON_TONES, Button, Icon } from '@raven/ui'
+import { BUTTON_TONES, Button } from '@raven/ui'
 import { MovieFiles } from '@/components/MovieFiles/MovieFiles'
 import { api } from '@/lib/api'
 import { EDITED_PARTS, afterItemEdited } from '@raven/ui/headless'
-import { itemMetadataQuery } from '@/lib/queries'
+import { itemMetadataQuery, ravenQueries } from '@/lib/queries'
 import { METADATA_EDITOR_COPY } from '@/components/MetadataEditor/copy'
 import styles from '@/components/MetadataEditor/MetadataEditor.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { RavenLoader } from '@/components/RavenLoader/RavenLoader'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 // The fields the form writes over, by their key in `ItemMetadata`.
 const FIELD_KEYS = { title: 'title', year: 'year' } as const satisfies {
@@ -172,7 +173,12 @@ export const MetadataEditor = ({
     mutationFn: (change: ItemMetadataChange) => api.setItemMetadata({ id: details.id, change }),
     // The page takes the answer at once; the listings are read again without holding the editor open.
     onSuccess: (updated) => {
-      afterItemEdited({ queryClient, updated, part: EDITED_PARTS.metadata }).catch(() => undefined)
+      afterItemEdited({
+        queryClient,
+        queries: ravenQueries,
+        updated,
+        part: EDITED_PARTS.metadata,
+      }).catch(() => undefined)
       onDone()
     },
   })
@@ -207,17 +213,11 @@ export const MetadataEditor = ({
         <MovieFiles files={[first, ...rest]} everyCard={everyCard} itemId={details.id} />
       )}
       <p className={styles.hint}>{METADATA_EDITOR_COPY.hint}</p>
-      {state.isError && (
-        <p className={styles.error} role="alert">
-          <Icon name="alert" size={16} />
-          {state.error.message}
-        </p>
-      )}
+      {state.isError && <Alert tone={ALERT_TONES.icon}>{state.error.message}</Alert>}
       {save.isError && (
-        <p className={styles.error} role="alert">
-          <Icon name="alert" size={16} />
+        <Alert tone={ALERT_TONES.icon}>
           <span>{METADATA_EDITOR_COPY.couldNotSave(save.error.message)}</span>
-        </p>
+        </Alert>
       )}
       {draft && original && (
         <form id={formId} className={styles.form} onSubmit={submit}>

@@ -5,6 +5,7 @@ import { ApiError, SCROBBLE_RETURNS, SCROBBLE_SERVICES, type ScrobbleStatus } fr
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { api } from '@/lib/api'
 import { useDesktopBridge } from '@/stores/desktop'
+import { APP_HOST_OF, APP_HOSTS, useAppHostStore } from '@/stores/appHost'
 import { asDesktop } from '@/test/desktop'
 import { ScrobblingSection } from '@/pages/SettingsPage/ScrobblingSection'
 import { readyConfig } from '@/test/authClient'
@@ -54,6 +55,7 @@ describe('ScrobblingSection', () => {
     cleanup()
     mock.restore()
     useDesktopBridge.setState({ desktop: null })
+    useAppHostStore.setState({ host: APP_HOST_OF[APP_HOSTS.browser] })
   })
 
   it("says Last.fm isn't set up when the server has no Last.fm keys", async () => {
@@ -70,7 +72,7 @@ describe('ScrobblingSection', () => {
     expect(await screen.findByText('Linked as rob')).toBeInTheDocument()
     expect(screen.queryByLabelText('User token')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Unlink ListenBrainz' }))
-    expect(unlink).toHaveBeenCalledWith({ service: SCROBBLE_SERVICES.listenBrainz })
+    expect(unlink).toHaveBeenCalledWith(SCROBBLE_SERVICES.listenBrainz)
     expect(await screen.findByLabelText('User token')).toBeInTheDocument()
   })
 

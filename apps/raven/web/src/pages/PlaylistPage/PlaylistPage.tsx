@@ -25,6 +25,7 @@ import { PLAYLIST_PAGE_COPY } from '@/pages/PlaylistPage/copy'
 import { DeletePlaylistDialog } from '@/pages/PlaylistPage/DeletePlaylistDialog'
 import styles from '@/pages/PlaylistPage/PlaylistPage.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 // What the page has open over it: nothing, the rename, or the delete.
 const OPEN_DIALOGS = { none: 'none', rename: 'rename', remove: 'remove' } as const
@@ -274,11 +275,7 @@ const PlaylistView = ({ details }: PlaylistViewProps) => {
           )}
           <Actions details={details} mutations={mutations} />
         </div>
-        {failure !== null && (
-          <p className={styles.error} role="alert">
-            {failure}
-          </p>
-        )}
+        {failure !== null && <Alert tone={ALERT_TONES.error}>{failure}</Alert>}
       </header>
 
       <Tracks

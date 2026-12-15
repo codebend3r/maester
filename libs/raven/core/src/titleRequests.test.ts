@@ -6,6 +6,7 @@ import {
   type TitleRequests,
   isTitleRequests,
 } from '@/contract/requests'
+import { decoded } from '@/schema'
 import {
   REQUEST_STATES,
   addedRequestsOf,
@@ -48,7 +49,7 @@ const LIST: TitleRequests = {
     request({ tmdbId: '3', isMine: false, libraryItemId: null }),
     request({ tmdbId: '4', isMine: false, libraryItemId: 43 }),
   ],
-  budget: { limit: 10, left: 8, nextAt: null },
+  budget: { limit: 10, left: 8, nextAt: null, isUnlimited: false },
   kinds: { movie: true, show: true },
 }
 
@@ -102,13 +103,14 @@ describe('title requests', () => {
   })
 
   it('reads an older server’s list, which names no library item or held title, as all pending', () => {
-    const older = {
+    const sent = {
       ...LIST,
       requests: LIST.requests.map(
         ({ libraryItemId: _libraryItemId, isHeld: _isHeld, ...kept }) => kept,
       ),
     }
-    expect(isTitleRequests(older)).toBe(true)
+    expect(isTitleRequests(sent)).toBe(false)
+    const older = decoded({ guard: isTitleRequests, value: sent }) ?? undefined
     expect(idsOf(pendingRequestsOf(older))).toEqual(['1', '2'])
     expect(addedRequestsOf(older)).toEqual([])
   })

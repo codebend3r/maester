@@ -26,8 +26,7 @@ type PicturesInProps = {
  * A library the item has no pictures listed for, or none, leaves its own.
  */
 export const picturesIn = ({ details, libraryId }: PicturesInProps): ItemDetails => {
-  const pictures =
-    (details.libraryPictures ?? []).find((entry) => entry.libraryId === libraryId) ?? null
+  const pictures = details.libraryPictures.find((entry) => entry.libraryId === libraryId) ?? null
   if (!pictures) return details
   return {
     ...details,

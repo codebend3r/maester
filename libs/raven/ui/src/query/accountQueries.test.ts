@@ -1,15 +1,17 @@
 import { describe, expect, it, mock } from 'bun:test'
-import { QueryClient, skipToken } from '@tanstack/react-query'
+import { QueryClient, type QueryKey, skipToken } from '@tanstack/react-query'
 import { type AccountPreferences, DATE_FORMATS, DEFAULT_ACCOUNT_PREFERENCES } from '@raven/core'
 import {
+  type DeviceApprover,
   accountPreferencesQuery,
   accountServersQuery,
+  deviceRequestQuery,
   libraryPinsQuery,
   profileQuery,
   serverNamesQuery,
 } from '@/query/accountQueries'
 import { afterPins, afterServersChanged } from '@/query/invalidate'
-import { queryKeys } from '@/query/queryClient'
+import { KEY_PREFIXES, KEY_ROOTS } from '@/query/keys'
 
 const SERVER_ID = '30000000-0000-4000-8000-000000000001'
 
@@ -40,7 +42,7 @@ describe('the account queries', () => {
   it("read the owner's pins, which every account sees, under the viewer's own key", async () => {
     const queryClient = new QueryClient()
     const pins = libraryPinsQuery({ client, userId: 'member-1' })
-    expect([...pins.queryKey]).toEqual(queryKeys.libraryPins('member-1'))
+    expect([...pins.queryKey]).toEqual([...KEY_PREFIXES.accountPins, 'member-1'])
     expect(await queryClient.fetchQuery(pins)).toEqual([OWNER_PIN])
   })
 
@@ -55,7 +57,8 @@ describe('the account queries', () => {
   it("read the account's profile under its own key", async () => {
     const queryClient = new QueryClient()
     const profile = profileQuery({ client, userId: 'account-1' })
-    expect([...profile.queryKey]).toEqual(queryKeys.profile('account-1'))
+    const key: QueryKey = profile.queryKey
+    expect(key).toEqual([...KEY_PREFIXES.accountData, KEY_ROOTS.profile, 'account-1'])
     expect(await queryClient.fetchQuery(profile)).toEqual({ username: 'ada_99', avatar: null })
   })
 
@@ -72,14 +75,54 @@ describe('the account queries', () => {
   it('read the names again when the servers change, and leave the preferences be', async () => {
     const queryClient = new QueryClient()
     const keys = [
-      queryKeys.serverNames('account-1'),
-      queryKeys.accountServers('account-1'),
-      queryKeys.accountPreferences('account-1'),
+      serverNamesQuery({ client: null, userId: 'account-1' }).queryKey,
+      accountServersQuery({ client: null, userId: 'account-1' }).queryKey,
+      accountPreferencesQuery({ client: null, userId: 'account-1' }).queryKey,
     ]
     keys.forEach((key) => queryClient.setQueryData(key, []))
     const isStale = (index: number) =>
       queryClient.getQueryState(keys[index] ?? [])?.isInvalidated ?? false
     await afterServersChanged({ queryClient, userId: 'account-1' })
     expect([isStale(0), isStale(1), isStale(2)]).toEqual([true, true, false])
+  })
+})
+
+const CODE = 'BCDFGHJK'
+
+// An account that knows one waiting TV, and the codes it was asked about.
+const approverOf = () => {
+  const asked: string[] = []
+  const approver: DeviceApprover = {
+    deviceSignInRequest: async ({ code }) => {
+      asked.push(code)
+      return code === CODE ? 'Living room TV' : null
+    },
+    approveDeviceSignIn: async ({ code }) => code === CODE,
+  }
+  return { approver, asked }
+}
+
+describe('deviceRequestQuery', () => {
+  it('asks the account which device waits on the code, keyed by who asks', async () => {
+    const { approver, asked } = approverOf()
+    const query = deviceRequestQuery({ approver, userId: 'user', code: CODE })
+    expect(query.queryKey.slice(1)).toEqual(['user', CODE])
+    expect(await new QueryClient().fetchQuery(query)).toBe('Living room TV')
+    expect(asked).toEqual([CODE])
+  })
+
+  it('keeps no answer and asks no second time by itself', () => {
+    const { approver } = approverOf()
+    expect(deviceRequestQuery({ approver, userId: 'user', code: CODE })).toMatchObject({
+      gcTime: 0,
+      staleTime: 0,
+      retry: false,
+    })
+  })
+
+  it('asks nothing before someone is signed in, or without a whole code', () => {
+    const { approver } = approverOf()
+    expect(deviceRequestQuery({ approver, userId: null, code: CODE }).queryFn).toBe(skipToken)
+    expect(deviceRequestQuery({ approver, userId: 'user', code: null }).queryFn).toBe(skipToken)
   })
 })

@@ -6,9 +6,7 @@ import {
   REQUESTS_SHELF_KINDS,
 } from '@raven/core'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useEffect, useId } from 'react'
-import { BackButton } from '@/components/BackButton/BackButton'
-import { PageTitle } from '@/components/PageTitle/PageTitle'
+import { useEffect } from 'react'
 import { Loading, SkeletonCards } from '@/components/Skeleton/Skeleton'
 import { TmdbCredit } from '@/components/TmdbCredit/TmdbCredit'
 import { requestsQuery, upcomingShelfQuery } from '@/lib/queries'
@@ -19,6 +17,8 @@ import { UpcomingCard } from '@/pages/ComingSoonPage/UpcomingCard'
 import { useHideRequested } from '@/pages/ComingSoonPage/useHideRequested'
 import { APP_PATHS } from '@/lib/appPaths'
 import { CARD_PICTURES } from '@/lib/cardPictures'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
+import { MENU_PAGE_SPACINGS, MenuPage } from '@/components/MenuPage/MenuPage'
 
 // How far below the screen the end of the list is when the next page is asked for.
 const READ_AHEAD = '800px'
@@ -55,11 +55,7 @@ const ShelfTitles = ({ shelf, isHidingRequested }: ShelfTitlesProps) => {
   const isAllRequested = read.length > 0 && shown.length === 0 && !hasNextPage
   return (
     <>
-      {titles.isError && (
-        <p className={styles.message} role="alert">
-          {titles.error.message}
-        </p>
-      )}
+      {titles.isError && <Alert tone={ALERT_TONES.muted}>{titles.error.message}</Alert>}
       {titles.isPending && (
         <Loading label={REQUESTS_COPY.loading}>
           <ul className={styles.grid}>
@@ -104,27 +100,29 @@ type UpcomingShelfPageProps = { shelf: UpcomingShelf }
  * left across the shelf pages, and the address says so while it is on.
  */
 export const UpcomingShelfPage = ({ shelf }: UpcomingShelfPageProps) => {
-  const titleId = useId()
   const [isHidingRequested, setHidingRequested] = useHideRequested()
   return (
-    <section className={styles.page} aria-labelledby={titleId}>
-      <header className={styles.header}>
-        <BackButton fallback={BACK_TO_REQUESTS} className={styles.back} />
-        <PageTitle id={titleId} icon="calendar">
-          {REQUESTS_COPY.shelves[shelf]}
-        </PageTitle>
-        <p className={styles.intro}>{REQUESTS_WEB_COPY.shelfIntros[shelf]}</p>
-        <label className={styles.filter}>
-          <input
-            type="checkbox"
-            checked={isHidingRequested}
-            onChange={(event) => setHidingRequested(event.target.checked)}
-          />
-          {REQUESTS_WEB_COPY.hideRequested}
-        </label>
-      </header>
+    <MenuPage
+      icon="calendar"
+      title={REQUESTS_COPY.shelves[shelf]}
+      back={BACK_TO_REQUESTS}
+      aside={
+        <>
+          <p className={styles.intro}>{REQUESTS_WEB_COPY.shelfIntros[shelf]}</p>
+          <label className={styles.filter}>
+            <input
+              type="checkbox"
+              checked={isHidingRequested}
+              onChange={(event) => setHidingRequested(event.target.checked)}
+            />
+            {REQUESTS_WEB_COPY.hideRequested}
+          </label>
+        </>
+      }
+      spacing={MENU_PAGE_SPACINGS.close}
+    >
       <ShelfTitles key={shelf} shelf={shelf} isHidingRequested={isHidingRequested} />
       <TmdbCredit />
-    </section>
+    </MenuPage>
   )
 }

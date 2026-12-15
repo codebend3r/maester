@@ -9,7 +9,7 @@ import {
   DEVICE_DOWNLOAD_STATES,
   DOWNLOAD_STATUS_KINDS,
 } from '@raven/core'
-import { queryKeys } from '@raven/ui/headless'
+import { KEY_PREFIXES } from '@raven/ui/headless'
 import { onlineManager } from '@tanstack/react-query'
 import { afterEach, describe, expect, it } from 'bun:test'
 import { act, screen, waitFor } from '@testing-library/react'
@@ -17,10 +17,11 @@ import userEvent from '@testing-library/user-event'
 import { BrowserDownloadsHost } from '@/browserDownloads/BrowserDownloadsHost'
 import type { BrowserDownloads } from '@/browserDownloads/engine'
 import { LOCAL_ACCOUNT } from '@/browserDownloads/entries'
-import { type DownloadsData } from '@/desktop/downloadsApi'
-import { DESKTOP_QUERY_KEYS } from '@/desktop/queryKeys'
+import { type DownloadsData } from '@/downloads/downloadsApi'
+import { DOWNLOADS_QUERY_KEYS } from '@/downloads/queryKeys'
 import { signOut } from '@/lib/session'
-import { AUTH_SESSION_STATUSES, useAuthSession } from '@/stores/authSession'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
+import { useAuthSession } from '@/stores/authSession'
 import { useBrowserDownloads } from '@/stores/browserDownloads'
 import { useDownloadAsk } from '@/stores/downloadAsk'
 import { useDownloadPreparing } from '@/stores/downloadPreparing'
@@ -95,8 +96,7 @@ describe('BrowserDownloadsHost', () => {
     // What the engine tells lands in the cache the Downloads page reads.
     await waitFor(() =>
       expect(
-        client.getQueryData<DownloadsData>(DESKTOP_QUERY_KEYS.downloads)?.downloads[0]?.status ??
-          null,
+        client.getQueryData<DownloadsData>(DOWNLOADS_QUERY_KEYS.list)?.downloads[0]?.status ?? null,
       ).toEqual({ kind: DOWNLOAD_STATUS_KINDS.ready }),
     )
     engine.setAccount(LOCAL_ACCOUNT)
@@ -156,7 +156,7 @@ describe('BrowserDownloadsHost', () => {
     act(() => onlineManager.setOnline(false))
     await act(async () => {
       await signOut({ queryClient: client })
-      client.setQueryData(queryKeys.authConfig, readyConfig)
+      client.setQueryData(KEY_PREFIXES.authConfig, readyConfig)
     })
     await signIn(null)
     expect(useBrowserDownloads.getState().lastAccountId).toBeNull()

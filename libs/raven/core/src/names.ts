@@ -31,3 +31,15 @@ export const cleanName = (name: string): string | null => {
   if (HIDDEN.test(cleaned)) return null
   return cleaned
 }
+
+/**
+ * How a rename of a server ended: done, refused because the name would not do, or with no
+ * account to keep it (accounts off, no one signed in, or a server the account cannot name).
+ */
+export const RENAME_OUTCOMES = {
+  renamed: 'renamed',
+  badName: 'badName',
+  noAccount: 'noAccount',
+} as const
+
+export type RenameOutcome = (typeof RENAME_OUTCOMES)[keyof typeof RENAME_OUTCOMES]

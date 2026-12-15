@@ -15,7 +15,6 @@ import {
 import {
   memberStatusEdits,
   mutationKeys,
-  queryKeys,
   useOptimisticMutation,
 } from '@raven/ui/headless'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -181,8 +180,9 @@ export const AdminUsers = ({ session: { api, queries }, ownerId }: AdminUsersPro
     mutationKey: mutationKeys.members,
     mutationFn: (request: Parameters<typeof api.setMemberStatus>[0]) =>
       api.setMemberStatus(request),
-    edits: ({ id, change }) => memberStatusEdits({ userId: ownerId, id, change }),
-    settle: () => queryClient.invalidateQueries({ queryKey: queryKeys.members(ownerId) }),
+    edits: ({ id, change }) => memberStatusEdits({ queries, userId: ownerId, id, change }),
+    settle: () =>
+      queryClient.invalidateQueries({ queryKey: queries.membersQuery(ownerId).queryKey }),
   })
   const [tab, setTab] = useState<MemberStatus>(MEMBER_STATUSES.pending)
   // One password reset at a time; while it is on its way, what the last one came to is gone.

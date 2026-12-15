@@ -4,7 +4,8 @@ import {
   type AudioPlayerEvent,
   audioPlayer,
 } from '@raven/audio'
-import { type ApiClient, type Track, resampleSpectrum } from '@raven/core'
+import { type ApiClient, type Track } from '@raven/core'
+import { resampleSpectrum } from '@/music/soundSpectrum'
 import {
   AUDIO_STATES,
   type DeviceSpotOf,

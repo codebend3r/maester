@@ -19,6 +19,7 @@ import {
   type MusicSort,
   type PlayHistoryPage,
   type PlayHistoryShow,
+  type ShelfOrder,
   type TrackPage,
   type UpcomingPage,
   type TitleRequestAsk,
@@ -26,7 +27,8 @@ import {
   type ViewingSession,
   asksServerForNext,
 } from '@raven/core'
-import { type HomeRowKey, LISTING_GC_MS, queryKeys } from '@/query/queryClient'
+import { LISTING_GC_MS } from '@/query/queryClient'
+import { KEY_PREFIXES, KEY_ROOTS as R } from '@/query/keys'
 import { playerQueriesFor } from '@/lib/playerQueries'
 
 // How long Coming soon is taken as read: the server keeps TMDB's answer for hours.
@@ -50,6 +52,17 @@ type ListingPage = Listing & { offset: number }
 
 // What a listing's index is read by: a deal changes neither its count nor its strip.
 type ListingIndexOf = Omit<Listing, 'seed'>
+
+// One library's row on home, in one order.
+type HomeRowKey = { libraryId: number; order: ShelfOrder }
+
+// What sets a page of a listing apart from the listing's other pages, in its key.
+const listingPageOf = ({ search, sort, seed, offset }: ListingPage) => ({
+  search,
+  sort,
+  seed,
+  offset,
+})
 
 // Where the next page of songs starts: which of the libraries, and how far into it.
 type SongsPage = { at: number; offset: number }
@@ -159,32 +172,41 @@ export const ravenQueriesFor = (api: ApiClient) => {
    */
   const markersQuery = (id: number | null) =>
     queryOptions({
-      queryKey: queryKeys.markers(id),
+      queryKey: [...KEY_PREFIXES.media(id), R.markers],
       queryFn: id == null ? skipToken : () => api.getMarkers(id),
       staleTime: Infinity,
     })
 
   // The account's playlists and every account's shared ones, most recently changed first.
   const playlistsQuery = queryOptions({
-    queryKey: queryKeys.playlistList,
+    queryKey: [...KEY_PREFIXES.playlists, R.list],
     queryFn: () => api.listPlaylists(),
   })
 
   return {
+    // What is in progress and each library's newest arrivals, in one answer.
+    homeQuery: queryOptions({
+      queryKey: KEY_PREFIXES.home,
+      queryFn: () => api.getHome(),
+    }),
+
     librariesQuery: queryOptions({
-      queryKey: queryKeys.libraries,
+      queryKey: KEY_PREFIXES.libraries,
       queryFn: () => api.listLibraries(),
     }),
 
     libraryQuery: (id: number | null) =>
       queryOptions({
-        queryKey: queryKeys.library(id),
+        queryKey: KEY_PREFIXES.library(id),
         queryFn: id == null ? skipToken : () => api.getLibrary(id),
       }),
 
     mediaListQuery: (listing: Listing) =>
       queryOptions({
-        queryKey: queryKeys.media(listing),
+        queryKey: [
+          ...KEY_PREFIXES.mediaLists(listing.libraryId),
+          { search: listing.search, sort: listing.sort, seed: listing.seed },
+        ],
         queryFn: () => api.listMedia(listing),
         gcTime: LISTING_GC_MS,
         placeholderData: keepPreviousData,
@@ -192,7 +214,10 @@ export const ravenQueriesFor = (api: ApiClient) => {
 
     showListQuery: (listing: Listing) =>
       queryOptions({
-        queryKey: queryKeys.shows(listing),
+        queryKey: [
+          ...KEY_PREFIXES.showLists(listing.libraryId),
+          { search: listing.search, sort: listing.sort, seed: listing.seed },
+        ],
         queryFn: () => api.listShows(listing),
         gcTime: LISTING_GC_MS,
         placeholderData: keepPreviousData,
@@ -201,7 +226,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // A page of a library's videos, `LISTING_PAGE.size` of them from `offset`.
     mediaPageQuery: (page: ListingPage) =>
       queryOptions({
-        queryKey: queryKeys.mediaPage(page),
+        queryKey: [...KEY_PREFIXES.mediaPages(page.libraryId), listingPageOf(page)],
         queryFn: () => api.listMediaPage({ ...page, limit: LISTING_PAGE.size }),
         gcTime: LISTING_GC_MS,
       }),
@@ -209,7 +234,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // A page of a TV library's shows, as `mediaPageQuery` is of videos.
     showPageQuery: (page: ListingPage) =>
       queryOptions({
-        queryKey: queryKeys.showPage(page),
+        queryKey: [...KEY_PREFIXES.showPages(page.libraryId), listingPageOf(page)],
         queryFn: () => api.listShowPage({ ...page, limit: LISTING_PAGE.size }),
         gcTime: LISTING_GC_MS,
       }),
@@ -217,7 +242,11 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // How many videos a listing holds and its jump strip, each mark with where its first card is.
     mediaIndexQuery: (index: ListingIndexOf) =>
       queryOptions({
-        queryKey: queryKeys.mediaIndex(index),
+        queryKey: [
+          ...KEY_PREFIXES.mediaLists(index.libraryId),
+          R.index,
+          { search: index.search, sort: index.sort },
+        ],
         queryFn: () => api.getMediaIndex(index),
         gcTime: LISTING_GC_MS,
         placeholderData: keepPreviousData,
@@ -226,7 +255,10 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // A TV library's index, with the files no show was found for.
     showIndexQuery: (index: ListingIndexOf) =>
       queryOptions({
-        queryKey: queryKeys.showIndex(index),
+        queryKey: [
+          ...KEY_PREFIXES.showIndexes(index.libraryId),
+          { search: index.search, sort: index.sort },
+        ],
         queryFn: () => api.getShowIndex(index),
         gcTime: LISTING_GC_MS,
         placeholderData: keepPreviousData,
@@ -234,7 +266,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
 
     historyQuery: ({ libraryId, show, limit }: RavenQueriesForHistoryQueryProps) =>
       queryOptions({
-        queryKey: queryKeys.history({ libraryId, show, limit }),
+        queryKey: [...KEY_PREFIXES.historyLists(libraryId), { show, limit }],
         queryFn:
           libraryId == null
             ? skipToken
@@ -246,72 +278,72 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // How much each tab holds; under the library's key, so whatever reads the libraries again reads it again too.
     libraryCountsQuery: (libraryId: number) =>
       queryOptions({
-        queryKey: queryKeys.libraryCounts(libraryId),
+        queryKey: [...KEY_PREFIXES.library(libraryId), R.counts],
         queryFn: () => api.getLibraryCounts(libraryId),
       }),
 
     inProgressQuery: (libraryId: number) =>
       queryOptions({
-        queryKey: queryKeys.inProgress(libraryId),
+        queryKey: [...KEY_PREFIXES.library(libraryId), R.inProgress],
         queryFn: () => api.listInProgress(libraryId),
       }),
 
     libraryFavouritesQuery: (libraryId: number) =>
       queryOptions({
-        queryKey: queryKeys.libraryFavourites(libraryId),
+        queryKey: [...KEY_PREFIXES.library(libraryId), R.favourites],
         queryFn: () => api.listLibraryFavourites(libraryId),
       }),
 
     libraryFavouriteTitlesQuery: (libraryId: number) =>
       queryOptions({
-        queryKey: queryKeys.libraryFavouriteTitles(libraryId),
+        queryKey: [...KEY_PREFIXES.favouriteTitles, libraryId],
         queryFn: () => api.listLibraryFavouriteTitles(libraryId),
       }),
 
     sagasQuery: (libraryId: number | null) =>
       queryOptions({
-        queryKey: queryKeys.sagas(libraryId),
+        queryKey: KEY_PREFIXES.sagas(libraryId),
         queryFn: libraryId == null ? skipToken : () => api.listSagas(libraryId),
       }),
 
     unmatchedQuery: (libraryId: number) =>
       queryOptions({
-        queryKey: queryKeys.unmatched(libraryId),
+        queryKey: KEY_PREFIXES.unmatched(libraryId),
         queryFn: () => api.listUnmatched(libraryId),
       }),
 
     duplicatesQuery: (libraryId: number) =>
       queryOptions({
-        queryKey: queryKeys.duplicates(libraryId),
+        queryKey: [...KEY_PREFIXES.library(libraryId), R.duplicates],
         queryFn: () => api.listDuplicates(libraryId),
       }),
 
     dolbyVisionQuery: (libraryId: number) =>
       queryOptions({
-        queryKey: queryKeys.dolbyVision(libraryId),
+        queryKey: [...KEY_PREFIXES.library(libraryId), R.dolbyVision],
         queryFn: () => api.listDolbyVision(libraryId),
       }),
 
     favouritesQuery: queryOptions({
-      queryKey: queryKeys.favourites,
+      queryKey: KEY_PREFIXES.favourites,
       queryFn: () => api.listFavourites(),
     }),
 
     favouriteTitlesQuery: queryOptions({
-      queryKey: queryKeys.favouriteTitles,
+      queryKey: KEY_PREFIXES.favouriteTitles,
       queryFn: () => api.listFavouriteTitles(),
     }),
 
     // The titles home's hero takes turns with, read apart from the shelves.
     heroQuery: queryOptions({
-      queryKey: queryKeys.hero,
+      queryKey: KEY_PREFIXES.hero,
       queryFn: () => api.getHero(),
       gcTime: LISTING_GC_MS,
     }),
 
     // What is in progress on home, read on its own so the shelves below wait until they are in view.
     homeInProgressQuery: queryOptions({
-      queryKey: queryKeys.homeInProgress,
+      queryKey: [...KEY_PREFIXES.home, R.inProgress],
       queryFn: () => api.getHomeInProgress(),
       gcTime: LISTING_GC_MS,
     }),
@@ -319,28 +351,28 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // One library's row on home in `order`, read once the row nears the screen.
     homeRowQuery: ({ libraryId, order }: HomeRowKey) =>
       queryOptions({
-        queryKey: queryKeys.homeRow({ libraryId, order }),
+        queryKey: [...KEY_PREFIXES.homeRows, libraryId, order],
         queryFn: () => api.getHomeRow({ libraryId, order }),
         gcTime: LISTING_GC_MS,
       }),
 
     // The hero's lineup as the admin edits it, and how many titles it holds at most.
     heroCurationQuery: queryOptions({
-      queryKey: queryKeys.heroCuration,
+      queryKey: KEY_PREFIXES.heroCuration,
       queryFn: () => api.getHeroCuration(),
     }),
 
     // The movies, shows and albums a search on Curate finds to add to the hero; nothing for a blank one.
     heroCandidatesQuery: (query: string) =>
       queryOptions({
-        queryKey: queryKeys.heroCandidates(query),
+        queryKey: [R.hero, R.candidates, query],
         queryFn: query === '' ? skipToken : () => api.searchHeroCandidates(query),
         placeholderData: keepPreviousData,
       }),
 
     // What is coming soon, which the server reads from TMDB a few times a day at most.
     upcomingQuery: queryOptions({
-      queryKey: queryKeys.upcoming,
+      queryKey: KEY_PREFIXES.upcoming,
       queryFn: () => api.getUpcoming(),
       staleTime: UPCOMING_STALE_MS,
     }),
@@ -348,21 +380,21 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // One upcoming movie or show as TMDB describes it; kept as long as the shelves.
     upcomingDetailsQuery: (title: TitleRequestAsk) =>
       queryOptions({
-        queryKey: queryKeys.upcomingTitle(title),
+        queryKey: [...KEY_PREFIXES.upcoming, title.type, title.tmdbId],
         queryFn: () => api.getUpcomingDetails(title),
         staleTime: UPCOMING_STALE_MS,
       }),
 
     // Every request and where it stands, asked again while a page shows it.
     requestsQuery: queryOptions({
-      queryKey: queryKeys.requests,
+      queryKey: KEY_PREFIXES.requests,
       queryFn: () => api.listRequests(),
       refetchInterval: REQUESTS_REFETCH_MS,
     }),
 
     // Every account's requests and whose each was, for the owner, asked again while a page shows them.
     everyonesRequestsQuery: queryOptions({
-      queryKey: queryKeys.everyonesRequests,
+      queryKey: [...KEY_PREFIXES.requests, R.everyone],
       queryFn: () => api.listEveryonesRequests(),
       refetchInterval: REQUESTS_REFETCH_MS,
     }),
@@ -370,7 +402,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // Whether one title's Sonarr or Radarr holds it already, and where it stands there.
     requestHoldingQuery: (title: TitleRequestAsk) =>
       queryOptions({
-        queryKey: queryKeys.requestHolding(title),
+        queryKey: [...KEY_PREFIXES.requests, title.type, title.tmdbId],
         queryFn: () => api.getRequestHolding(title),
         refetchInterval: REQUESTS_REFETCH_MS,
       }),
@@ -378,7 +410,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // One Coming soon shelf, a page at a time, the most popular first; kept as long as the shelves.
     upcomingShelfQuery: (shelf: UpcomingShelf) =>
       infiniteQueryOptions({
-        queryKey: queryKeys.upcomingShelf(shelf),
+        queryKey: [...KEY_PREFIXES.upcoming, shelf],
         queryFn: ({ pageParam }) => api.getUpcomingShelf({ shelf, after: pageParam }),
         initialPageParam: FIRST_UPCOMING_PAGE,
         getNextPageParam: nextUpcomingPage,
@@ -388,7 +420,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // Upcoming movies and shows a search finds that no library holds; a blank one asks for nothing.
     upcomingSearchQuery: (query: string) =>
       queryOptions({
-        queryKey: queryKeys.upcomingSearch(query),
+        queryKey: [...KEY_PREFIXES.upcoming, R.search, query],
         queryFn: query === '' ? skipToken : () => api.searchUpcoming(query),
         placeholderData: keepPreviousData,
         staleTime: UPCOMING_STALE_MS,
@@ -397,21 +429,21 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // What a search from home finds in every library; a blank one asks for nothing.
     homeSearchQuery: (query: string) =>
       queryOptions({
-        queryKey: queryKeys.homeSearch(query),
+        queryKey: [...KEY_PREFIXES.homeSearches, query],
         queryFn: query === '' ? skipToken : () => api.searchHome(query),
         placeholderData: keepPreviousData,
       }),
 
     mediaQuery: (id: number | null) =>
       queryOptions({
-        queryKey: queryKeys.mediaItem(id),
+        queryKey: KEY_PREFIXES.media(id),
         queryFn: id == null ? skipToken : () => api.getMedia(id),
       }),
 
     // What plays after a video in its session; a session whose next is not the server's asks nothing.
     nextInSessionQuery: ({ id, session }: RavenQueriesForNextInSessionQueryProps) =>
       queryOptions({
-        queryKey: queryKeys.nextInSession({ id, session }),
+        queryKey: [...KEY_PREFIXES.media(id), R.next, session],
         queryFn: asksServerForNext(session) ? () => api.nextInSession({ id, session }) : skipToken,
       }),
 
@@ -426,32 +458,32 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // Where a file lives is read fresh each time its menu shows it.
     mediaLocationQuery: (id: number) =>
       queryOptions({
-        queryKey: queryKeys.mediaLocation(id),
+        queryKey: [...KEY_PREFIXES.media(id), R.location],
         queryFn: () => api.getMediaLocation(id),
         staleTime: 0,
       }),
 
     itemQuery: (id: number | null) =>
       queryOptions({
-        queryKey: queryKeys.item(id),
+        queryKey: KEY_PREFIXES.item(id),
         queryFn: id == null ? skipToken : () => api.getItem(id),
       }),
 
     itemImagesQuery: ({ id, libraryId }: RavenQueriesForItemImagesQueryProps) =>
       queryOptions({
-        queryKey: queryKeys.itemImagesIn({ id, libraryId }),
+        queryKey: [...KEY_PREFIXES.itemImages(id), libraryId],
         queryFn: () => api.getItemImages({ id, libraryId }),
       }),
 
     itemMetadataQuery: (id: number) =>
       queryOptions({
-        queryKey: queryKeys.itemMetadata(id),
+        queryKey: KEY_PREFIXES.itemMetadata(id),
         queryFn: () => api.getItemMetadata(id),
       }),
 
     nextEpisodeQuery: (showId: number) =>
       queryOptions({
-        queryKey: queryKeys.nextEpisode(showId),
+        queryKey: [...KEY_PREFIXES.item(showId), R.next],
         queryFn: () => api.nextEpisode(showId),
       }),
 
@@ -464,7 +496,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
      */
     personQuery: (id: number | null) =>
       queryOptions({
-        queryKey: queryKeys.person(id),
+        queryKey: [R.people, id],
         queryFn: id == null ? skipToken : () => api.getPerson(id),
         refetchInterval: (query) =>
           (query.state.data?.filmography.state ?? null) === FILMOGRAPHY_STATES.pending
@@ -472,17 +504,17 @@ export const ravenQueriesFor = (api: ApiClient) => {
             : false,
       }),
 
-    albumsQuery: (options: RavenQueriesForAlbumsQueryProps) =>
+    albumsQuery: ({ libraryId, ...listing }: RavenQueriesForAlbumsQueryProps) =>
       queryOptions({
-        queryKey: queryKeys.albums(options),
-        queryFn: () => api.listAlbums(options),
+        queryKey: [...KEY_PREFIXES.library(libraryId), R.albums, listing],
+        queryFn: () => api.listAlbums({ libraryId, ...listing }),
         placeholderData: keepPreviousData,
         gcTime: LISTING_GC_MS,
       }),
 
     artistsQuery: ({ libraryId, search }: RavenQueriesForArtistsQueryProps) =>
       queryOptions({
-        queryKey: queryKeys.artists({ libraryId, search }),
+        queryKey: [...KEY_PREFIXES.library(libraryId), R.artists, { search }],
         queryFn: () => api.listArtists({ libraryId, search }),
         placeholderData: keepPreviousData,
         gcTime: LISTING_GC_MS,
@@ -491,7 +523,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // A music library's newest albums, newest first.
     recentAlbumsQuery: ({ libraryId, limit, sort }: RavenQueriesForRecentAlbumsQueryProps) =>
       queryOptions({
-        queryKey: queryKeys.recentAlbums({ libraryId, limit, sort }),
+        queryKey: [...KEY_PREFIXES.library(libraryId), R.albums, R.recent, { limit, sort }],
         queryFn: () => api.listAlbums({ libraryId, sort, limit }),
         // A server from before albums honoured `limit` lists every album, so the newest are kept here too.
         select: (albums) => albums.slice(0, limit),
@@ -503,7 +535,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
      */
     songsQuery: ({ libraryIds, search, sort, seed }: RavenQueriesForSongsQueryProps) =>
       infiniteQueryOptions({
-        queryKey: queryKeys.songs({ libraryIds, search, sort, seed }),
+        queryKey: [...KEY_PREFIXES.music, R.songs, { libraryIds, search, sort, seed }],
         queryFn:
           libraryIds.length === 0
             ? skipToken
@@ -520,7 +552,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // How many tracks a music library holds that `search` finds: the listing's total, from a page of one.
     songCountQuery: ({ libraryId, search }: RavenQueriesForSongCountQueryProps) =>
       queryOptions({
-        queryKey: queryKeys.songCount({ libraryId, search }),
+        queryKey: [...KEY_PREFIXES.music, R.songs, R.count, { libraryId, search }],
         queryFn: () => api.listTracks({ libraryId, search, limit: 1 }),
         select: (page) => page.total,
         gcTime: LISTING_GC_MS,
@@ -529,7 +561,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // The account's own play history, a page at a time, newest first; read afresh whenever it shows.
     playHistoryQuery: (show: PlayHistoryShow) =>
       infiniteQueryOptions({
-        queryKey: queryKeys.playHistory(show),
+        queryKey: [R.playHistory, R.own, show],
         queryFn: ({ pageParam }) => api.listPlayHistory({ before: pageParam, show }),
         initialPageParam: FIRST_HISTORY_PAGE,
         getNextPageParam: nextHistoryPage,
@@ -539,7 +571,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // Everyone's play history, or one account's, for the owner; read afresh whenever it shows.
     everyonesHistoryQuery: ({ accountId, show }: RavenQueriesForEveryonesHistoryQueryProps) =>
       infiniteQueryOptions({
-        queryKey: queryKeys.everyonesHistory({ accountId, show }),
+        queryKey: [R.playHistory, R.everyone, accountId, show],
         queryFn: ({ pageParam }) =>
           api.listEveryonesHistory({ accountId, before: pageParam, show }),
         initialPageParam: FIRST_HISTORY_PAGE,
@@ -549,38 +581,38 @@ export const ravenQueriesFor = (api: ApiClient) => {
 
     // The account's mixes for today; each holds the same tracks all day.
     mixesQuery: queryOptions({
-      queryKey: queryKeys.mixes,
+      queryKey: [...KEY_PREFIXES.music, R.mixes],
       queryFn: () => api.listMixes(),
     }),
 
     mixQuery: (id: MixKind | null) =>
       queryOptions({
-        queryKey: queryKeys.mix(id),
-        queryFn: id == null ? skipToken : () => api.getMix({ id }),
+        queryKey: [...KEY_PREFIXES.music, R.mixes, id],
+        queryFn: id == null ? skipToken : () => api.getMix(id),
       }),
 
     // The albums the account played last, and the albums added last.
     recentMusicQuery: queryOptions({
-      queryKey: queryKeys.recentMusic,
+      queryKey: [...KEY_PREFIXES.music, R.recent],
       queryFn: () => api.getRecentAlbums(),
     }),
 
     albumQuery: (id: number | null) =>
       queryOptions({
-        queryKey: queryKeys.album(id),
+        queryKey: [...KEY_PREFIXES.music, R.albums, id],
         queryFn: id == null ? skipToken : () => api.getAlbum(id),
       }),
 
     artistQuery: (id: number | null) =>
       queryOptions({
-        queryKey: queryKeys.artist(id),
+        queryKey: [...KEY_PREFIXES.music, R.artists, id],
         queryFn: id == null ? skipToken : () => api.getArtist(id),
       }),
 
     // Who the artist is: a short bio, their birth name and day, and their awards.
     artistAboutQuery: (id: number) =>
       queryOptions({
-        queryKey: queryKeys.artistAbout(id),
+        queryKey: [...KEY_PREFIXES.music, R.artists, id, R.about],
         queryFn: () => api.getArtistAbout(id),
         staleTime: ARTIST_ABOUT_STALE_MS,
       }),
@@ -588,19 +620,19 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // The pictures an owner may set behind an artist's name, and the one worn.
     artistBackgroundsQuery: (id: number) =>
       queryOptions({
-        queryKey: queryKeys.artistBackgrounds(id),
+        queryKey: [...KEY_PREFIXES.music, R.artists, id, R.backgrounds],
         queryFn: () => api.listArtistBackgrounds(id),
       }),
 
     // The account's favourite albums, across every library it may see.
     favouriteAlbumsQuery: queryOptions({
-      queryKey: queryKeys.favouriteAlbums,
+      queryKey: [...KEY_PREFIXES.favourites, R.albums],
       queryFn: () => api.listFavouriteAlbums(),
     }),
 
     // The account's favourite artists.
     favouriteArtistsQuery: queryOptions({
-      queryKey: queryKeys.favouriteArtists,
+      queryKey: [...KEY_PREFIXES.favourites, R.artists],
       queryFn: () => api.listFavouriteArtists(),
     }),
 
@@ -617,20 +649,20 @@ export const ravenQueriesFor = (api: ApiClient) => {
 
     playlistQuery: (id: number | null) =>
       queryOptions({
-        queryKey: queryKeys.playlist(id),
+        queryKey: [...KEY_PREFIXES.playlists, id],
         queryFn: id == null ? skipToken : () => api.getPlaylist(id),
       }),
 
     // Each scrobbling service, whether this server offers it, and the account's name there once linked.
     scrobblingQuery: queryOptions({
-      queryKey: queryKeys.scrobbling,
+      queryKey: [R.scrobbling],
       queryFn: () => api.getScrobbling(),
     }),
 
     // A track's lyrics change only when its file or LRCLIB does, so they are read once a session.
     lyricsQuery: (id: number | null) =>
       queryOptions({
-        queryKey: queryKeys.lyrics(id),
+        queryKey: [...KEY_PREFIXES.music, R.tracks, id, R.lyrics],
         queryFn: id == null ? skipToken : () => api.getLyrics(id),
         staleTime: Infinity,
       }),
@@ -649,7 +681,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
       isWanted,
     }: RavenQueriesForAlbumMatchDiagnosisQueryProps) =>
       queryOptions({
-        queryKey: queryKeys.albumMatchDiagnosis(albumId),
+        queryKey: [...KEY_PREFIXES.music, R.albums, albumId, R.diagnosis],
         queryFn: isWanted ? () => api.getAlbumMatchDiagnosis(albumId) : skipToken,
         staleTime: Infinity,
         retry: false,
@@ -658,7 +690,7 @@ export const ravenQueriesFor = (api: ApiClient) => {
     // MusicBrainz's releases for an album's Fix match; `query` '' searches by the album's own name.
     albumMatchSearchQuery: ({ albumId, query }: RavenQueriesForAlbumMatchSearchQueryProps) =>
       queryOptions({
-        queryKey: queryKeys.albumMatchSearch({ albumId, query }),
+        queryKey: [...KEY_PREFIXES.music, R.albums, albumId, R.match, query],
         queryFn: () => api.searchAlbumMatches({ albumId, query: query === '' ? undefined : query }),
         staleTime: Infinity,
         retry: false,
@@ -673,7 +705,15 @@ export const ravenQueriesFor = (api: ApiClient) => {
       subject,
     }: RavenQueriesForMatchSearchQueryProps) =>
       queryOptions({
-        queryKey: queryKeys.matchSearch({ type, query, year, libraryId, subject }),
+        queryKey: [
+          R.match,
+          type,
+          query,
+          year,
+          libraryId,
+          subject?.kind ?? null,
+          subject?.id ?? null,
+        ],
         queryFn:
           query === ''
             ? skipToken
@@ -683,15 +723,15 @@ export const ravenQueriesFor = (api: ApiClient) => {
 
     browseQuery: (path: string | null) =>
       queryOptions({
-        queryKey: queryKeys.browse(path),
+        queryKey: [R.browse, path],
         queryFn: () => api.browse(path ?? undefined),
       }),
 
-    lockQuery: queryOptions({ queryKey: queryKeys.lock, queryFn: () => api.getLock() }),
+    lockQuery: queryOptions({ queryKey: [R.lock], queryFn: () => api.getLock() }),
 
     // Read again once a lock on its way holds, so every page can follow it.
     adminLockQuery: queryOptions({
-      queryKey: queryKeys.adminLock,
+      queryKey: [R.admin],
       queryFn: () => api.getAdminLock(),
       staleTime: 60_000,
       refetchInterval: (query) => {
@@ -703,25 +743,25 @@ export const ravenQueriesFor = (api: ApiClient) => {
 
     // Who is streaming right now. Admin only, so a page asks only while the admin lock is off.
     liveStreamsQuery: queryOptions({
-      queryKey: queryKeys.liveStreams,
+      queryKey: [R.streams],
       queryFn: () => api.listLiveStreams(),
       refetchInterval: LIVE_STREAMS_POLL_MS,
     }),
 
     // Every bug report, newest first. Admin only, so a page asks only while the viewer may manage.
     bugReportsQuery: queryOptions({
-      queryKey: queryKeys.bugReports,
+      queryKey: [R.reports],
       queryFn: () => api.listBugReports(),
     }),
 
     // The account's notifications, newest first: its own and no one else's.
     notificationsQuery: queryOptions({
-      queryKey: queryKeys.notifications,
+      queryKey: KEY_PREFIXES.notifications,
       queryFn: () => api.listNotifications(),
     }),
 
     metadataHealthQuery: queryOptions({
-      queryKey: queryKeys.metadataHealth,
+      queryKey: [R.health, R.metadata],
       queryFn: () => api.getMetadataHealth(),
       staleTime: 60_000,
     }),
@@ -729,14 +769,14 @@ export const ravenQueriesFor = (api: ApiClient) => {
     playbackSettingsQuery: playerQueries.playbackSettings,
 
     displaySettingsQuery: queryOptions({
-      queryKey: queryKeys.displaySettings,
+      queryKey: [R.settings, R.display],
       queryFn: () => api.getDisplaySettings(),
       staleTime: 60_000,
     }),
 
     // Whether accounts are on: the server's setting, which only a restart changes, so one read serves the visit.
     authConfigQuery: queryOptions({
-      queryKey: queryKeys.authConfig,
+      queryKey: KEY_PREFIXES.authConfig,
       queryFn: () => api.getAuthConfig(),
       staleTime: Infinity,
     }),
@@ -747,20 +787,27 @@ export const ravenQueriesFor = (api: ApiClient) => {
      */
     accountQuery: (userId: string | null) =>
       queryOptions({
-        queryKey: queryKeys.account(userId),
+        queryKey: [...KEY_PREFIXES.auth, R.account, userId],
         queryFn: userId === null ? skipToken : () => api.getMe(),
         retry: false,
       }),
 
+    // Who is signed in, for a host that keeps no account id to key `accountQuery` by; never retried.
+    meQuery: queryOptions({
+      queryKey: [...KEY_PREFIXES.auth, R.me],
+      queryFn: () => api.getMe(),
+      retry: false,
+    }),
+
     /**
-     * Every account on this raven, as the owner `userId` sees it; a null
+     * Every account on this Raven, as the owner `userId` sees it; a null
      * `userId` (anyone but the owner) asks for nothing. Keyed by the owner
      * asking, so another account never reads this list, and never retried:
      * a refusal is the answer.
      */
     membersQuery: (userId: string | null) =>
       queryOptions({
-        queryKey: queryKeys.members(userId),
+        queryKey: [...KEY_PREFIXES.auth, R.members, userId],
         queryFn: userId === null ? skipToken : () => api.listMembers(),
         retry: false,
       }),

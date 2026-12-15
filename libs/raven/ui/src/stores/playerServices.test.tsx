@@ -1,9 +1,9 @@
 import { describe, expect, it, spyOn } from 'bun:test'
 import { render, screen } from '@testing-library/react'
 import { useEffect, useState } from 'react'
-import type { PlayerServices } from '@/components/Player/PlayerServices'
+import type { PlayerServices } from '@/playback/PlayerServices'
 import { useHostPlayer, useHostServices, usePlayerServices } from '@/stores/playerServices'
-import { NO_TITLE_EXTRAS, NO_HOST_EXTRAS } from '@/components/Player/PlayerServices'
+import { NO_TITLE_EXTRAS, NO_HOST_EXTRAS } from '@/playback/PlayerServices'
 
 const servicesFor = (label: string): PlayerServices => ({
   title: { ...NO_TITLE_EXTRAS, label, duration: null, resumeAt: 0, backTo: '/', next: null },

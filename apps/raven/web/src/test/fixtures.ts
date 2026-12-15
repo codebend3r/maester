@@ -19,6 +19,16 @@ import {
   type UnmatchedFile,
   formatAirDate,
 } from '@raven/core'
+import type { MediaPlane } from '@raven/ui'
+
+// A media plane that names no origin, so the video plays through the web host's own address.
+export const mediaPlane = (overrides: Partial<MediaPlane> = {}): MediaPlane => ({
+  access: null,
+  isAwaitingTicket: false,
+  refreshTicket: async () => true,
+  reportUnreachable: () => {},
+  ...overrides,
+})
 
 export const library = (overrides: Partial<Library> = {}): Library => ({
   id: 2,
@@ -177,6 +187,7 @@ const ownItemDetails = (overrides: Partial<ItemDetails>): Omit<ItemDetails, 'lib
   backdropVersion: 'b1',
   logoVersion: null,
   favourite: null,
+  userRating: null,
   aiMatch: null,
   reviews: [],
   credits: [
@@ -216,6 +227,7 @@ export const showEntry = (overrides: Partial<ShowEntry> = {}): ShowEntry => ({
   totalEpisodes: 9,
   watchedEpisodes: 0,
   endedYear: null,
+  latestAired: null,
   addedAt: '2026-09-27T00:00:00.000Z',
   bitrate: 6_000_000,
   next: mediaItem({

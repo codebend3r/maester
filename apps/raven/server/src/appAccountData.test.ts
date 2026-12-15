@@ -388,7 +388,7 @@ describe('each account sees only its own viewing', () => {
     const mix = (await member.listPlaylists()).find(({ name }) => name === MEMBER_MIX)?.id ?? 0
     const order = [music.tracks[1], music.tracks[0]]
     const original = await member.getPlaylist(mix)
-    const own = await member.copyPlaylist({ id: mix })
+    const own = await member.copyPlaylist(mix)
     expect(own.playlist).toMatchObject({ name: MEMBER_MIX, isOwn: true, isShared: false })
     expect(own.playlist.id).not.toBe(mix)
     expect(own.tracks.map(({ id }) => id)).toEqual(order)
@@ -422,7 +422,7 @@ describe('each account sees only its own viewing', () => {
     expect(refused).toEqual(refused.map(() => expect.objectContaining({ status: 404 })))
     expect(await member.getPlaylist(mix)).toEqual(before)
 
-    const copy = await guest.copyPlaylist({ id: mix })
+    const copy = await guest.copyPlaylist(mix)
     expect(copy.playlist).toMatchObject({
       name: MEMBER_MIX,
       trackCount: 2,
@@ -438,7 +438,7 @@ describe('each account sees only its own viewing', () => {
     await member.setPlaylistSharing({ id: mix, isShared: false })
     expect((await guest.listPlaylists()).map(({ id }) => id)).toEqual([copy.playlist.id])
     await expect(guest.getPlaylist(mix)).rejects.toMatchObject({ status: 404 })
-    await expect(guest.copyPlaylist({ id: mix })).rejects.toMatchObject({ status: 404 })
+    await expect(guest.copyPlaylist(mix)).rejects.toMatchObject({ status: 404 })
     await guest.deletePlaylist(copy.playlist.id)
   })
 
@@ -452,7 +452,7 @@ describe('each account sees only its own viewing', () => {
       { service: SCROBBLE_SERVICES.listenBrainz, username: null },
       { service: SCROBBLE_SERVICES.lastFm, username: null },
     ])
-    await guest.unlinkScrobbling({ service: SCROBBLE_SERVICES.listenBrainz })
+    await guest.unlinkScrobbling(SCROBBLE_SERVICES.listenBrainz)
     expect(await usernames(member)).toContainEqual({
       service: SCROBBLE_SERVICES.listenBrainz,
       username: 'member-lb',

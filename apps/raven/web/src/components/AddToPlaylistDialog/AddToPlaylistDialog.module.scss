@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 .body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -55,9 +57,7 @@
 
 .name {
   grid-area: name;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include mixins.one-line;
 }
 
 .facts {
@@ -102,13 +102,6 @@
 
 .make {
   grid-area: make;
-}
-
-.error {
-  padding: var(--space-2) var(--space-3);
-  border-left: 2px solid var(--color-leaf-bright);
-  background: var(--color-night);
-  font-size: var(--font-size-sm);
 }
 
 .actions {

@@ -9,7 +9,6 @@ import {
   type PlaybackSettingsState,
   TITLE_DISPLAYS,
 } from '@raven/core'
-import { queryKeys } from '@/query/queryClient'
 import { ravenQueriesFor } from '@/query/ravenQueries'
 import { useServerSettingsSaves } from '@/query/useServerSettingsSaves'
 import { recordingApi } from '@/test/recordingApi'
@@ -83,14 +82,16 @@ describe('useServerSettingsSaves', () => {
     act(() => result.current.save.mutate({ maxHeight: 720 }))
     await waitFor(() =>
       expect(
-        client.getQueryData<PlaybackSettingsState>(queryKeys.playbackSettings)?.settings.maxHeight,
+        client.getQueryData<PlaybackSettingsState>(queries.playbackSettingsQuery.queryKey)?.settings
+          .maxHeight,
       ).toBe(720),
     )
     expect(result.current.isBusy).toBe(true)
     answer.reject(new Error('refused'))
     await waitFor(() => expect(result.current.save.failure?.message).toBe('refused'))
     expect(
-      client.getQueryData<PlaybackSettingsState>(queryKeys.playbackSettings)?.settings.maxHeight,
+      client.getQueryData<PlaybackSettingsState>(queries.playbackSettingsQuery.queryKey)?.settings
+        .maxHeight,
     ).toBe(DEFAULT_PLAYBACK_SETTINGS.maxHeight)
   })
 
@@ -100,7 +101,9 @@ describe('useServerSettingsSaves', () => {
     await waitFor(() => expect(result.current.display.data).toBeDefined())
     act(() => result.current.saveDisplay.mutate(TEXT_TITLES))
     await waitFor(() =>
-      expect(client.getQueryData<DisplaySettings>(queryKeys.displaySettings)).toEqual(TEXT_TITLES),
+      expect(client.getQueryData<DisplaySettings>(queries.displaySettingsQuery.queryKey)).toEqual(
+        TEXT_TITLES,
+      ),
     )
     expect(spies.saveDisplay).toHaveBeenCalledWith(TEXT_TITLES)
   })

@@ -2,15 +2,15 @@ import { isArtistCredit } from '@/contract/music'
 import { isSeconds } from '@/contract/viewing'
 import {
   type Infer,
+  defaulted,
   isNumber,
   isString,
   listOf,
+  literal,
   nullable,
   object,
   oneOf,
-  optional,
   union,
-  literal,
 } from '@/schema'
 
 /**
@@ -56,7 +56,7 @@ const isPlayedVideo = object({
   title: isString,
   year: nullable(isNumber),
   // The movie it was matched to, for its page; null for a file with none, absent from an older server.
-  itemId: optional(nullable(isNumber)),
+  itemId: defaulted({ guard: nullable(isNumber), fallback: null }),
 })
 
 const isPlayedEpisode = object({
@@ -65,9 +65,9 @@ const isPlayedEpisode = object({
   season: nullable(isNumber),
   episode: nullable(isNumber),
   title: isString,
-  // The episode's and its show's items, for their pages; absent from an older server.
-  itemId: optional(isNumber),
-  showId: optional(isNumber),
+  // The episode's and its show's items, for their pages; null from an older server, which sends neither.
+  itemId: defaulted({ guard: nullable(isNumber), fallback: null }),
+  showId: defaulted({ guard: nullable(isNumber), fallback: null }),
 })
 
 const isPlayedTrack = object({
@@ -76,7 +76,7 @@ const isPlayedTrack = object({
   // Every artist credited on the track, in order; null when its tags name none.
   artist: nullable(isString),
   // The same artists one by one, for their pages; absent from an older server.
-  artists: optional(listOf(isArtistCredit)),
+  artists: defaulted({ guard: listOf(isArtistCredit), fallback: [] }),
   album: isString,
   albumId: isNumber,
   disc: isNumber,

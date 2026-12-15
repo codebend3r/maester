@@ -1,5 +1,6 @@
 import {
   type Infer,
+  defaulted,
   isBoolean,
   isNumber,
   isString,
@@ -91,7 +92,7 @@ export const isDolbyVisionConfig = object({
 
 export type DolbyVisionConfig = Infer<typeof isDolbyVisionConfig>
 
-// The Dolby Vision profiles raven names apart: profile 7, a 4K Blu-ray's, is a second layer over HDR10.
+// The Dolby Vision profiles Raven names apart: profile 7, a 4K Blu-ray's, is a second layer over HDR10.
 export const DOLBY_VISION_PROFILES = { dualLayer: 7 } as const
 
 // What ffprobe says of the picture beyond what the index keeps.
@@ -108,13 +109,13 @@ export const isVideoStream = object({
    * Dolby Vision's processing its colours come out purple and green. Absent
    * from an older server.
    */
-  isDolbyVisionOnly: optional(isBoolean),
+  isDolbyVisionOnly: defaulted({ guard: isBoolean, fallback: false }),
   /**
    * The Dolby Vision configuration record, which a copy of the picture is
    * tagged with so AVPlayer renders it itself; null for a picture without one.
    * Absent from an older server.
    */
-  dolbyVision: optional(nullable(isDolbyVisionConfig)),
+  dolbyVision: defaulted({ guard: nullable(isDolbyVisionConfig), fallback: null }),
 })
 
 export type VideoStream = Infer<typeof isVideoStream>

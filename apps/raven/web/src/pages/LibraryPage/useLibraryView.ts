@@ -12,6 +12,7 @@ import {
 } from '@raven/core'
 import { useCallback, useMemo, useState } from 'react'
 import { api } from '@/lib/api'
+import { ravenQueries } from '@/lib/queries'
 import {
   afterLibraryView,
   afterRatingsSource,
@@ -85,7 +86,8 @@ const useViewSave = ({ libraryId, after }: UseViewSaveProps) => {
   return useOptimisticMutation({
     mutationKey: mutationKeys.libraryView(libraryId),
     mutationFn: api.setLibraryView,
-    edits: ({ id, change }) => librarySettingsEdits({ libraryId: id, change }),
+    edits: ({ id, change }) =>
+      librarySettingsEdits({ queries: ravenQueries, libraryId: id, change }),
     settle: () => after({ queryClient, libraryId }),
   })
 }

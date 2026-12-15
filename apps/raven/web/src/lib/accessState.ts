@@ -8,7 +8,8 @@ import {
   MEMBER_STATUSES,
 } from '@raven/core'
 import { accountQuery, authConfigQuery } from '@/lib/queries'
-import { type AuthSessionState, AUTH_SESSION_STATUSES, useAuthSession } from '@/stores/authSession'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
+import { type AuthSessionState, useAuthSession } from '@/stores/authSession'
 
 export const ACCESS_KINDS = {
   disabled: 'disabled',
@@ -87,7 +88,7 @@ type AccessStateOfProps = {
 }
 
 /**
- * Whether the viewer may see raven, from what the server says about accounts,
+ * Whether the viewer may see Raven, from what the server says about accounts,
  * who is signed in and what `/api/me` answered. A failure to reach the server
  * is `failed`, never `signedOut`, so an outage does not sign anyone out; an
  * account already read stays through a failed read of it, but not through a

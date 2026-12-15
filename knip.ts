@@ -108,13 +108,14 @@ export default {
         '@/alert': ['functions/signup-alert/alert.ts'],
         '@/claim': ['functions/device-sign-in/claim.ts'],
         '@/env': ['functions/signup-alert/env.ts'],
+        '@/http': ['functions/_shared/http.ts'],
         '@/template': ['functions/signup-alert/template.ts'],
       },
       ignoreDependencies: ['nodemailer'],
     },
     'libs/raven/core': {
-      // The package's two entries: the library, and the fixture server's facts its e2e suites share.
-      entry: ['src/index.ts', 'src/fixtureServer.ts'],
+      // The package's three entries: the library, and the fixture server's and fixture auth's facts its e2e suites share.
+      entry: ['src/index.ts', 'src/fixtureServer.ts', 'src/fixtureAuth.ts'],
     },
     'libs/raven/wren-native': {
       // The phone's and the TV's React Native entry, the routes bun's tests load, and their screen tests' fixtures.

@@ -378,6 +378,19 @@ describe('LibraryPage tabs', () => {
     expect(await screen.findByRole('link', { name: /Wide/ })).toBeInTheDocument()
   })
 
+  it('keeps the focus on the tab pressed, the page around the tabs staying put', async () => {
+    open()
+    await screen.findByRole('link', { name: /Wide/ })
+    const header = screen.getByRole('heading', { name: 'Films' })
+    await userEvent.click(screen.getByRole('link', { name: 'In progress' }))
+    expect(await screen.findByText(/Nothing in progress in Films/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'In progress' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Films' })).toBe(header)
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}{Enter}')
+    expect(await screen.findByRole('link', { name: /Wide/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'All' })).toHaveFocus()
+  })
+
   it('swaps tabs in place, so Back leaves the library rather than stepping through them', async () => {
     open({ behind: ['/movies/1'] })
     await screen.findByRole('link', { name: /Wide/ })

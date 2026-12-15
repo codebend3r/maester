@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 /*
  * The chips as wide as they are, then the words in what is left: a narrow
  * container cuts the words short and never the chips.
@@ -21,10 +23,8 @@
 
 .rest {
   grid-area: rest;
-  overflow: hidden;
+  @include mixins.one-line;
   color: var(--color-lichen);
   font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

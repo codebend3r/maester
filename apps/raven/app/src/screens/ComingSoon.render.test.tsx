@@ -29,7 +29,7 @@ const DUNE = {
   poster: '/dune.jpg',
 } as const
 
-const UPCOMING: Upcoming = { movies: [DUNE], shows: [], documentaries: [] }
+const UPCOMING: Upcoming = { movies: [DUNE], shows: [], documentaries: [], anime: [] }
 
 // A title out years ago that no library holds, as the search of every movie and show finds it.
 const ARRIVAL = {
@@ -50,11 +50,13 @@ const DETAILS: UpcomingDetails = {
   tagline: null,
   genres: ['Science Fiction'],
   runtime: 165,
+  credits: [],
+  metacritic: null,
 }
 
 const NO_REQUESTS: TitleRequests = {
   requests: [],
-  budget: { limit: 5, left: 3, nextAt: null },
+  budget: { limit: 5, left: 3, nextAt: null, isUnlimited: false },
   kinds: { movie: true, show: true },
 }
 
@@ -68,6 +70,8 @@ const REQUESTED: TitleRequests = {
       status: REQUEST_STATUSES.searching,
       requestedAt: '2026-11-20T15:00:00.000Z',
       isMine: true,
+      isHeld: false,
+      libraryItemId: null,
     },
   ],
 }

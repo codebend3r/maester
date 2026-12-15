@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { audioPlayer } from '@raven/audio'
-import { AUDIO_BITRATES } from '@raven/core'
-import type * as Native from '@raven/native'
+import { AUDIO_BITRATES, createApiClient } from '@raven/core'
+import type * as NativeTest from '@/test/nativeWithFakeDisk'
 import type { DownloadDisk } from '@raven/native/headless'
-import { queryKeys, useAudioQueue } from '@raven/ui/headless'
+import { ravenQueriesFor, useAudioQueue } from '@raven/ui/headless'
 import { router } from 'expo-router'
 import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library'
 
@@ -17,13 +17,21 @@ import { AIRBAG, LISTENER, MIXTAPE, PARANOID, musicApi } from '@raven/wren-nativ
 import { WREN_TREE } from '@/test/wrenTree'
 
 const mockApi = musicApi()
+// Where the account's playlists are kept, as every Wren screen reads them.
+const PLAYLISTS_KEY = ravenQueriesFor(
+  createApiClient({
+    fetch: async () => {
+      throw new Error('The key alone is read')
+    },
+  }),
+).playlistsQuery.queryKey
 
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: async () => true,
   hideAsync: async () => {},
 }))
 jest.mock('@raven/native', () => ({
-  ...jest.requireActual<typeof Native>('@raven/native'),
+  ...jest.requireActual<typeof NativeTest>('@/test/nativeWithFakeDisk').nativeWithFakeDisk(),
   // jest has no NetInfo native module to ask; the device is on Wi-Fi.
   isOnCellular: async () => false,
   apiFor: () => mockApi,
@@ -48,19 +56,19 @@ describe('WrenRoot', () => {
   it("forgets what one account read once another signs in, so it never shows the last one's playlists", async () => {
     await renderRouter(WREN_TREE, { initialUrl: WREN_ROUTES.settings })
     await screen.findByText(LISTENER.email)
-    queryClient.setQueryData(queryKeys.playlistList, [MIXTAPE])
+    queryClient.setQueryData(PLAYLISTS_KEY, [MIXTAPE])
 
     await act(async () =>
       useWrenAccount.setState({ session: { ...LISTENER, accessToken: 'renewed' } }),
     )
-    expect(queryClient.getQueryData(queryKeys.playlistList)).toEqual([MIXTAPE])
+    expect(queryClient.getQueryData(PLAYLISTS_KEY)).toEqual([MIXTAPE])
 
     await act(async () => useWrenAccount.setState({ session: { ...LISTENER, userId: 'u2' } }))
-    expect(queryClient.getQueryData(queryKeys.playlistList)).toBeUndefined()
+    expect(queryClient.getQueryData(PLAYLISTS_KEY)).toBeUndefined()
 
-    queryClient.setQueryData(queryKeys.playlistList, [MIXTAPE])
+    queryClient.setQueryData(PLAYLISTS_KEY, [MIXTAPE])
     await act(async () => useWrenAccount.setState({ session: null }))
-    expect(queryClient.getQueryData(queryKeys.playlistList)).toBeUndefined()
+    expect(queryClient.getQueryData(PLAYLISTS_KEY)).toBeUndefined()
     expect(mockApi.listPlaylists).not.toHaveBeenCalled()
   })
 

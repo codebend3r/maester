@@ -7,6 +7,7 @@ import { browseQuery } from '@/lib/queries'
 import styles from '@/components/FolderBrowser/FolderBrowser.module.scss'
 import { RavenLoader } from '@/components/RavenLoader/RavenLoader'
 import { QueryView } from '@raven/ui/headless'
+import { Alert } from '@/components/Alert/Alert'
 
 type ListingFoldersProps = {
   directories: DirectoryListing['directories']
@@ -62,11 +63,7 @@ export const FolderBrowser = ({ onChoose, exclude }: FolderBrowserProps) => {
       <QueryView
         query={listing}
         pending={<ListingFolders directories={[]} onOpen={setPath} />}
-        renderFailed={(error) => (
-          <p className={styles.message} role="alert">
-            {error.message}
-          </p>
-        )}
+        renderFailed={(error) => <Alert className={styles.message}>{error.message}</Alert>}
         empty={{
           isEmpty: hasNoFolders,
           shown: <p className={styles.message}>{FOLDER_BROWSER_COPY.noFolders}</p>,

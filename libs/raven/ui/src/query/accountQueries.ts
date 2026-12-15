@@ -3,10 +3,11 @@ import {
   ACCOUNT_DATA_REFRESH_MS,
   type AccountDataClient,
   type ApiClient,
+  type BingeState,
   DEFAULT_ACCOUNT_PREFERENCES,
   type ServerId,
 } from '@raven/core'
-import { queryKeys } from '@/query/queryClient'
+import { KEY_PREFIXES, KEY_ROOTS } from '@/query/keys'
 
 type AccountDataQueryProps<TRead extends keyof AccountDataClient> = {
   // What reads the account database, or null while nothing does (accounts off, or not read yet).
@@ -18,7 +19,7 @@ type AccountDataQueryProps<TRead extends keyof AccountDataClient> = {
 // The account's extra servers, from its own database, read again every `ACCOUNT_DATA_REFRESH_MS` so another device's change shows; it waits while there is no client or no one signed in.
 export const accountServersQuery = ({ client, userId }: AccountDataQueryProps<'listServers'>) =>
   queryOptions({
-    queryKey: queryKeys.accountServers(userId),
+    queryKey: [...KEY_PREFIXES.accountData, KEY_ROOTS.servers, userId],
     queryFn: client === null || userId === null ? skipToken : () => client.listServers(),
     refetchInterval: ACCOUNT_DATA_REFRESH_MS,
   })
@@ -26,7 +27,7 @@ export const accountServersQuery = ({ client, userId }: AccountDataQueryProps<'l
 // The names the account gave servers it keeps no row for (its home one), read again as the servers are.
 export const serverNamesQuery = ({ client, userId }: AccountDataQueryProps<'listServerNames'>) =>
   queryOptions({
-    queryKey: queryKeys.serverNames(userId),
+    queryKey: [...KEY_PREFIXES.accountData, KEY_ROOTS.serverNames, userId],
     queryFn: client === null || userId === null ? skipToken : () => client.listServerNames(),
     refetchInterval: ACCOUNT_DATA_REFRESH_MS,
   })
@@ -37,7 +38,7 @@ export const accountPreferencesQuery = ({
   userId,
 }: AccountDataQueryProps<'readPreferences'>) =>
   queryOptions({
-    queryKey: queryKeys.accountPreferences(userId),
+    queryKey: [...KEY_PREFIXES.accountData, KEY_ROOTS.preferences, userId],
     queryFn: client === null || userId === null ? skipToken : () => client.readPreferences(),
     placeholderData: DEFAULT_ACCOUNT_PREFERENCES,
   })
@@ -50,7 +51,7 @@ type ProfileQueryProps<T> = Omit<AccountDataQueryProps<'readProfile'>, 'client'>
 // The account's username and picture; it waits while there is no client or no one signed in.
 export const profileQuery = <T>({ client, userId }: ProfileQueryProps<T>) =>
   queryOptions({
-    queryKey: queryKeys.profile(userId),
+    queryKey: [...KEY_PREFIXES.accountData, KEY_ROOTS.profile, userId],
     queryFn: client === null || userId === null ? skipToken : () => client.readProfile(),
   })
 
@@ -61,7 +62,7 @@ export const profileQuery = <T>({ client, userId }: ProfileQueryProps<T>) =>
  */
 export const libraryPinsQuery = ({ client, userId }: AccountDataQueryProps<'listPins'>) =>
   queryOptions({
-    queryKey: queryKeys.libraryPins(userId),
+    queryKey: [...KEY_PREFIXES.accountPins, userId],
     queryFn: client === null || userId === null ? skipToken : () => client.listPins(),
     refetchInterval: ACCOUNT_DATA_REFRESH_MS,
   })
@@ -69,7 +70,7 @@ export const libraryPinsQuery = ({ client, userId }: AccountDataQueryProps<'list
 // Whether the account keeps pins of its own (false while it follows the owner's, and for the owner), read as the pins are.
 export const pinsCustomQuery = ({ client, userId }: AccountDataQueryProps<'pinsAreCustom'>) =>
   queryOptions({
-    queryKey: queryKeys.pinsCustom(userId),
+    queryKey: [...KEY_PREFIXES.accountPins, KEY_ROOTS.custom, userId],
     queryFn: client === null || userId === null ? skipToken : () => client.pinsAreCustom(),
     refetchInterval: ACCOUNT_DATA_REFRESH_MS,
   })
@@ -89,8 +90,46 @@ type ServerLibrariesQueryProps = {
  */
 export const serverLibrariesQuery = ({ serverId, api }: ServerLibrariesQueryProps) =>
   queryOptions({
-    queryKey: queryKeys.serverLibraries(serverId),
+    queryKey: [...KEY_PREFIXES.accountData, KEY_ROOTS.serverLibraries, serverId],
     queryFn: () => api.listLibraries(),
     staleTime: SERVER_LIBRARIES_FRESH_MS,
+    retry: false,
+  })
+
+type BingeStateQueryProps = {
+  // Who is signed in, or the host's word for no one: the next account never sees the last one's lists.
+  account: string
+  readBinge: () => Promise<BingeState>
+}
+
+// The account's binge shows, keyed by the account so another one never reads them.
+export const bingeStateQuery = ({ account, readBinge }: BingeStateQueryProps) =>
+  queryOptions({ queryKey: [...KEY_PREFIXES.bingeState, account], queryFn: readBinge })
+
+// The account's two calls about a TV's code.
+export type DeviceApprover = Pick<AccountDataClient, 'deviceSignInRequest' | 'approveDeviceSignIn'>
+
+type DeviceRequestQueryProps = {
+  // What asks the account database, or null while nothing does.
+  approver: DeviceApprover | null
+  // Who is signed in, which keys the answer; null while the session is still on its way.
+  userId: string | null
+  code: string | null
+}
+
+/**
+ * Which device waits on `code`, asked only once someone is signed in and the code is whole, and
+ * never kept or asked again by itself: a code is spent in minutes, and a refusal is the screen's
+ * to retry.
+ */
+export const deviceRequestQuery = ({ approver, userId, code }: DeviceRequestQueryProps) =>
+  queryOptions({
+    queryKey: [KEY_ROOTS.deviceSignIn, userId, code],
+    queryFn:
+      approver === null || userId === null || code === null
+        ? skipToken
+        : () => approver.deviceSignInRequest({ code }),
+    gcTime: 0,
+    staleTime: 0,
     retry: false,
   })

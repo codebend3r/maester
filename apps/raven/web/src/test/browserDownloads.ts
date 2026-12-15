@@ -275,7 +275,7 @@ type FakeServerProps = {
   thumbnails?: Record<number, Blob | null>
 }
 
-type CopyAsk = { mediaId: number }
+type CopyAsk = { id: number }
 
 type PictureAsk = { itemId: number; kind: string }
 
@@ -319,7 +319,7 @@ export const fakeServer = ({
         return found
       }),
       getTracks: mock(async (id: number) => tracks[id] ?? NO_TRACKS),
-      getDeviceDownload: mock(async ({ mediaId }: CopyAsk) => {
+      getDeviceDownload: mock(async ({ id: mediaId }: CopyAsk) => {
         const list = copies[mediaId] ?? []
         const index = asked.copies[mediaId] ?? 0
         asked.copies[mediaId] = index + 1

@@ -1,4 +1,5 @@
-import { type QueueStop, episodePlace, mediaLabel } from '@raven/core'
+import { type QueueStop } from '@/pages/WatchPage/sessionQueue'
+import { episodePlace, mediaLabel } from '@raven/core'
 import type { QueueEntry } from '@raven/ui/headless'
 
 type QueueEntryOfProps = { stop: QueueStop; at: number }

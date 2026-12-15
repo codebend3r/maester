@@ -1,10 +1,10 @@
-export { VIDEO_EVENTS, initialVideoState, videoReducer } from '@/components/Player/videoState'
-export type { Ranges, VideoEvent, VideoState } from '@/components/Player/videoState'
-export { fromPlayerEvent, rangesFrom } from '@/components/Player/fromPlayerEvent'
-export { SAVE_EVERY_S } from '@/components/Player/watchProgress'
-export { useProgressReport } from '@/components/Player/useProgressReport'
-export type { WatchHide } from '@/components/Player/useProgressReport'
-export { ENGINE_KINDS, sendQuietly, sourceKey } from '@/components/Player/engine'
+export { VIDEO_EVENTS, initialVideoState, videoReducer } from '@/playback/videoState'
+export type { Ranges, VideoEvent, VideoState } from '@/playback/videoState'
+export { fromPlayerEvent, rangesFrom } from '@/playback/fromPlayerEvent'
+export { SAVE_EVERY_S } from '@/playback/watchProgress'
+export { useProgressReport } from '@/playback/useProgressReport'
+export type { WatchHide } from '@/playback/useProgressReport'
+export { ENGINE_KINDS, sendQuietly, sourceKey } from '@/playback/engine'
 export type {
   Engine,
   EngineActions,
@@ -14,8 +14,8 @@ export type {
   HtmlSource,
   NativePlayer,
   PlaybackFile,
-} from '@/components/Player/engine'
-export { NO_HOST_EXTRAS, NO_TITLE_EXTRAS } from '@/components/Player/PlayerServices'
+} from '@/playback/engine'
+export { NO_HOST_EXTRAS, NO_TITLE_EXTRAS } from '@/playback/PlayerServices'
 export type {
   EngineError,
   ErrorReporter,
@@ -32,12 +32,13 @@ export type {
   HostChrome,
   PlayerEscape,
   UpNext,
-} from '@/components/Player/PlayerServices'
+} from '@/playback/PlayerServices'
 export {
   AUDIOBOOK_SPEEDS,
   AUTOPLAY_COUNTDOWN_SECONDS,
   CONTROLS_LINGER_SECONDS,
   MUSIC_QUALITIES,
+  PLAYER_PREFS_KEY,
   usePlayerPrefs,
 } from '@/stores/playerPrefs'
 export type { AudiobookSpeed, MusicQuality } from '@/stores/playerPrefs'
@@ -53,30 +54,37 @@ export {
   profileQuery,
   serverLibrariesQuery,
   serverNamesQuery,
+  bingeStateQuery,
+  type DeviceApprover,
+  deviceRequestQuery,
 } from '@/query/accountQueries'
+export {
+  type DeviceApprovalRequest,
+  useDeviceApprovalRequest,
+} from '@/query/useDeviceApprovalRequest'
 export { useDateFormat, useDateFormatSetting } from '@/query/useDateFormat'
 export { useHostPlayer, useHostServices, usePlayerServices } from '@/stores/playerServices'
 export { playerQueriesFor } from '@/lib/playerQueries'
-export { useTrackCues } from '@/lib/useTrackCues'
+export { SUBTITLE_STATUSES, type SubtitleStatus, useTrackCues } from '@/lib/useTrackCues'
 export { usePictureCues } from '@/lib/usePictureCues'
 export { useClock } from '@/lib/useClock'
 export { useLongPress } from '@/lib/useLongPress'
 export { usePasswordReset } from '@/lib/usePasswordReset'
 export type { LongPressHandlers } from '@/lib/useLongPress'
 export { lazyPage } from '@/lib/lazyPage'
-export { useSkipIntro } from '@/components/Player/useSkipIntro'
+export { useSkipIntro } from '@/playback/useSkipIntro'
 export {
   CAPTION_COLOUR_NAMES,
   CAPTION_SIZE_NAMES,
   VIDEO_QUALITY_NAMES,
   PLAYBACK_MODE_NAMES,
-} from '@/components/Player/copy'
-export { playerQueryKeys } from '@/lib/playerQueryKeys'
+} from '@/playback/copy'
 export { useSearch } from '@/lib/useSearch'
 export { LIBRARY_LOCK_STATES, lockState } from '@/lib/libraryLock'
 export type { LibraryLock } from '@/lib/libraryLock'
 export type { Search } from '@/lib/useSearch'
-export { LISTING_GC_MS, createQueryClient, mutationKeys, queryKeys } from '@/query/queryClient'
+export { LISTING_GC_MS, createQueryClient, mutationKeys } from '@/query/queryClient'
+export { KEY_PREFIXES } from '@/query/keys'
 export {
   EDITED_PARTS,
   afterAiLookups,
@@ -184,14 +192,6 @@ export {
   useAudiobookSpot,
 } from '@/components/AudioHost/useAudiobookSpot'
 export { AUDIO_HOST_COPY } from '@/components/AudioHost/copy'
-// The player's words, for the hosts' end to end suites, which find its controls by them.
-export {
-  CONTROLS_COPY,
-  SETTINGS_MENU_COPY,
-  SHORTCUTS_TIP_COPY,
-  STAGE_COPY,
-} from '@/components/Player/copy'
-export { MENU_TITLES } from '@/components/Player/menus'
 export {
   PIN_LIST_COPY,
   REQUESTS_COPY,
@@ -201,6 +201,36 @@ export {
   playbackPrefsCopy,
   themePickerLabelOf,
 } from '@/settings/copy'
+export {
+  ADMIN_CHOICE_LABELS,
+  ADMIN_SHARED_COPY,
+  ENCODER_NAMES,
+  LIBRARY_ACTIONS_SHARED_COPY,
+  MEMBER_STATUS_NAMES,
+  REACHABILITY_PROBLEM_COPY,
+  REMOTE_ACCESS_SHARED_COPY,
+  REMOTE_ACCESS_STATUS_COPY,
+  SERVER_SETTINGS_COPY,
+  USERS_ACTION_COPY,
+  USERS_NOBODY_COPY,
+  RESET_NOTICE_COPY,
+} from '@/settings/adminCopy'
+export { PROFILE_SHARED_COPY } from '@/settings/profileCopy'
+export {
+  BINGE_SHARED_COPY,
+  CONTINUE_WATCHING_SHARED_COPY,
+  FAVOURITES_SHARED_COPY,
+  LIBRARIES_SHARED_COPY,
+  LOCKED_LIBRARY_SHARED_COPY,
+  PIN_PAD_SHARED_COPY,
+  RATING_PANEL_SHARED_COPY,
+  RATING_SOURCE_LABELS,
+  SAGA_SHARED_COPY,
+  SERVER_SWITCHER_SHARED_COPY,
+} from '@/copy/libraryCopy'
+export { NOW_PLAYING_SHARED_COPY, REPEAT_COPY } from '@/copy/musicCopy'
+export { groupTokens, sectionNumber } from '@/lib/designPage'
+export type { GroupedTokensOf, TokenGroupOf } from '@/lib/designPage'
 export type { TabEntry } from '@/settings/tabEntry'
 export {
   UnplayableTrackError,

@@ -22,6 +22,7 @@ import type { AudioConnection, AudioConnections } from '@/desktop/audioConnectio
 import type { PlayerConnection, PlayerConnections } from '@/desktop/playerConnection'
 import type { Connection, Connections } from '@/desktop/portConnection'
 import { desktopDownloadsHost } from '@/downloads/desktopHost'
+import { APP_HOST_OF, APP_HOSTS, useAppHostStore } from '@/stores/appHost'
 import { useDesktopBridge } from '@/stores/desktop'
 import { useDownloadsHostStore } from '@/stores/downloadsHost'
 
@@ -149,6 +150,7 @@ export const asPlayingDesktop = ({
 }: AsPlayingDesktopProps) => {
   const menu = createMenuHub()
   useDesktopBridge.setState({ desktop: { client, menu, player, audio } })
+  useAppHostStore.setState({ host: APP_HOST_OF[APP_HOSTS.desktop] })
   useDownloadsHostStore.setState({ host: desktopDownloadsHost(client) })
   return { client, menu, player, audio }
 }

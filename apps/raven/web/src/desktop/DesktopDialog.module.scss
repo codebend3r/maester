@@ -24,18 +24,6 @@
   font-weight: 600;
 }
 
-.error {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-1);
-  align-items: center;
-  font-size: var(--font-size-sm);
-
-  svg {
-    color: var(--color-leaf-bright);
-  }
-}
-
 // Under a hairline, the dialog's action at the end.
 .actions {
   display: grid;

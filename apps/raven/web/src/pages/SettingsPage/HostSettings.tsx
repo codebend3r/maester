@@ -1,11 +1,11 @@
 import type { ComponentType } from 'react'
 import { DesktopSettings } from '@/desktop/settings/DesktopSettings'
-import { DownloadsSection } from '@/desktop/settings/DownloadsSection'
-import { DOWNLOADS_HOSTS } from '@/downloads/host'
+import { DownloadsSection } from '@/downloads/DownloadsSection'
+import { APP_HOSTS } from '@/stores/appHost'
 import { useDownloadsHostOrNone } from '@/stores/downloadsHost'
 
 // Who keeps the page's downloads, or nobody: a browser that cannot.
-const SETTINGS_HOSTS = { ...DOWNLOADS_HOSTS, none: 'none' } as const
+const SETTINGS_HOSTS = { ...APP_HOSTS, none: 'none' } as const
 
 type SettingsHost = (typeof SETTINGS_HOSTS)[keyof typeof SETTINGS_HOSTS]
 

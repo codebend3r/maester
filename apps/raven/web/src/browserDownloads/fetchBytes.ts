@@ -120,7 +120,7 @@ const attempt = async ({
   const refusal = refusalOf(answer.status)
   if (refusal !== null) {
     await answer.body?.cancel().catch(() => undefined)
-    return { kind: OUTCOMES.failed, message: refusal }
+    return { kind: OUTCOMES.failed, failure: refusal }
   }
   if (answer.body === null) return STALLED
   // A server that ignores the range sends the whole file, which starts the one on disk over.

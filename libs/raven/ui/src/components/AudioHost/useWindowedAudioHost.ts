@@ -7,7 +7,7 @@ import {
   startOf,
   useAudiobookSpot,
 } from '@/components/AudioHost/useAudiobookSpot'
-import type { WatchHide } from '@/components/Player/useProgressReport'
+import type { WatchHide } from '@/playback/useProgressReport'
 import { nextTrackOf, playingTrackOf, useAudioQueue } from '@/stores/audioQueue'
 import { usePlayerPrefs } from '@/stores/playerPrefs'
 

@@ -24,6 +24,7 @@ const SHOW: ItemDetails = {
   genres: [],
   logoVersion: 'l2',
   favourite: null,
+  userRating: null,
   aiMatch: null,
   credits: [],
   reviews: [],

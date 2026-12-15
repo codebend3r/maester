@@ -22,7 +22,7 @@ import { PageTitle } from '@/components/PageTitle/PageTitle'
 import { SearchField } from '@/components/SearchField/SearchField'
 import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
 import { api } from '@/lib/api'
-import { heroCandidatesQuery, heroCurationQuery, librariesQuery } from '@/lib/queries'
+import { heroCandidatesQuery, heroCurationQuery, librariesQuery, ravenQueries } from '@/lib/queries'
 import { useSearchPopover } from '@/lib/useSearchPopover'
 import { CURATE_COPY } from '@/pages/CuratePage/copy'
 import {
@@ -37,6 +37,7 @@ import {
 import styles from '@/pages/CuratePage/CuratePage.module.scss'
 import { FEATURED_SHAPES, type FeaturedShape, featuredOf } from '@/pages/HomePage/featured'
 import { HomeHero } from '@/pages/HomePage/HomeHero'
+import { Alert } from '@/components/Alert/Alert'
 
 // The class each picture's shape adds to a row's thumbnail.
 const THUMB_SHAPES = {
@@ -77,7 +78,7 @@ const useLineupChange = (): ((entries: Hero) => void) => {
   const update = useOptimisticMutation<HeroLineupChange>({
     mutationKey: mutationKeys.heroCuration,
     mutationFn: ({ entries }) => api.setHeroCuration({ picks: heroPicksOf(entries) }),
-    edits: heroCurationEdits,
+    edits: ({ entries }) => heroCurationEdits({ queries: ravenQueries, entries }),
     settle: () => afterHeroCurated(queryClient),
   })
   return (entries) =>
@@ -158,10 +159,10 @@ const CandidateSearch = ({ libraries, curation, onShowcase }: CandidateSearchPro
               <p className={styles.note}>{CURATE_COPY.searching}</p>
             )}
             {found.isError && (
-              <p className={styles.note} role="alert">
+              <Alert className={styles.note}>
                 {CURATE_COPY.searchFailed}
                 {found.error.message}
-              </p>
+              </Alert>
             )}
             {isAnswered && entries.length === 0 && (
               <p className={styles.note}>{CURATE_COPY.noMatches(search.query)}</p>
@@ -347,10 +348,10 @@ const Curation = () => {
         </p>
       )}
       {curation.isError && (
-        <p className={styles.note} role="alert">
+        <Alert className={styles.note}>
           {CURATE_COPY.readFailed}
           {curation.error.message}
-        </p>
+        </Alert>
       )}
       {curation.isSuccess && (
         <CurationBody libraries={libraries.data ?? []} curation={curation.data} />

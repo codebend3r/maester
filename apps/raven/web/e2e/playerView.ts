@@ -1,13 +1,8 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test'
 import { ROUTES, WATCH_TARGET_KINDS, type WatchedChange } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
-import {
-  CONTROLS_COPY,
-  MENU_TITLES,
-  SETTINGS_MENU_COPY,
-  SHORTCUTS_TIP_COPY,
-  STAGE_COPY,
-} from '@raven/ui/headless'
+import { CONTROLS_COPY, SETTINGS_MENU_COPY, SHORTCUTS_TIP_COPY, STAGE_COPY } from '@/player/copy'
+import { MENU_TITLES } from '@/player/menus'
 import { SEASON_GRID_COPY } from '@/components/SeasonGrid/copy'
 import { COMMON_COPY } from '@/lib/copy'
 import { SEASON_COPY } from '@/pages/SeasonPage/copy'

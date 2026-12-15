@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
 import { act, waitFor } from '@testing-library/react'
 import { AUDIO_BITRATES, LIBRARY_KINDS } from '@raven/core'
-import { queryKeys } from '@/query/queryClient'
+import { KEY_PREFIXES } from '@/query/keys'
 import { useAudiobookChapters, useTrackBitrate } from '@/query/useAudiobook'
 import { usePlayerPrefs } from '@/stores/playerPrefs'
 import { library, track } from '@/test/fixtures'
@@ -25,7 +25,7 @@ const holdingLibraries = () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
-  client.setQueryData(queryKeys.libraries, [BOOKS, MUSIC])
+  client.setQueryData(KEY_PREFIXES.libraries, [BOOKS, MUSIC])
   return client
 }
 
@@ -89,7 +89,7 @@ describe('useTrackBitrate', () => {
     expect(result.current).toBeNull()
     await waitFor(() => expect(libraries).toHaveBeenCalled())
     await waitFor(() =>
-      expect(client.getQueryState(queryKeys.libraries)?.error).toBeInstanceOf(Error),
+      expect(client.getQueryState(KEY_PREFIXES.libraries)?.error).toBeInstanceOf(Error),
     )
     expect(result.current).toBeNull()
     libraries.mockRestore()

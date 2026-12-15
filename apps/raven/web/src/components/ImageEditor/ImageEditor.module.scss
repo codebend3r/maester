@@ -37,18 +37,6 @@
   font-size: var(--font-size-sm);
 }
 
-.error {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-1);
-  align-items: center;
-  font-size: var(--font-size-sm);
-
-  svg {
-    color: var(--color-leaf-bright);
-  }
-}
-
 .versions {
   display: grid;
 }
@@ -255,7 +243,7 @@
   }
 }
 
-// The raven, drawn in the middle of the modal while its pictures load.
+// The Raven, drawn in the middle of the modal while its pictures load.
 .loading {
   display: grid;
   place-items: center;

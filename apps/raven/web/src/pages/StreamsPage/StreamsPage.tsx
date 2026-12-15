@@ -30,17 +30,17 @@ import {
 } from '@raven/core'
 import { BUTTON_TONES, Button, FactParts } from '@raven/ui'
 import { type ReactNode, useId, useState } from 'react'
-import { BackButton, HOME } from '@/components/BackButton/BackButton'
+import { HOME } from '@/components/BackButton/BackButton'
 import { ForManagers } from '@/components/NotAuthorized/NotAuthorized'
 import { ResumeBar } from '@/components/ResumeBar/ResumeBar'
 import { Bone, Loading } from '@/components/Skeleton/Skeleton'
 import { STREAMS_COPY, STREAMS_MODE_COPY } from '@/pages/StreamsPage/copy'
 import { api } from '@/lib/api'
 import { liveStreamsQuery, mediaStreamsQuery, tracksQuery } from '@/lib/queries'
-import { queryKeys } from '@raven/ui/headless'
 import styles from '@/pages/StreamsPage/StreamsPage.module.scss'
-import { PageTitle } from '@/components/PageTitle/PageTitle'
 import { COMMON_COPY } from '@/lib/copy'
+import { Alert } from '@/components/Alert/Alert'
+import { MENU_PAGE_SPACINGS, MenuPage } from '@/components/MenuPage/MenuPage'
 
 const MODE_LABELS = STREAMS_MODE_COPY satisfies Record<PlaybackMode, string>
 
@@ -238,7 +238,7 @@ const useStop = ({ stream }: UseStopProps) => {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => api.stopStream(stream.id),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.liveStreams }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: liveStreamsQuery.queryKey }),
   })
 }
 
@@ -283,9 +283,7 @@ type StopErrorProps = { error: Error | null }
 
 const StopError = ({ error }: StopErrorProps) =>
   error != null && (
-    <p className={styles.error} role="alert">
-      {STREAMS_COPY.couldNotStop(error.message)}
-    </p>
+    <Alert className={styles.error}>{STREAMS_COPY.couldNotStop(error.message)}</Alert>
   )
 
 type StreamRowProps = { stream: LiveStream }
@@ -508,15 +506,16 @@ const RowsSkeleton = () => (
 const StreamsList = () => {
   const streams = useQuery(liveStreamsQuery)
   return (
-    <section className={styles.page}>
-      <header className={styles.header}>
-        <BackButton fallback={HOME} className={styles.back} />
-        <PageTitle icon="playback">{STREAMS_COPY.title}</PageTitle>
-      </header>
-      {streams.isError && <p role="alert">{STREAMS_COPY.noAnswer(streams.error.message)}</p>}
+    <MenuPage
+      icon="playback"
+      title={STREAMS_COPY.title}
+      back={HOME}
+      spacing={MENU_PAGE_SPACINGS.apart}
+    >
+      {streams.isError && <Alert>{STREAMS_COPY.noAnswer(streams.error.message)}</Alert>}
       {streams.isPending && <RowsSkeleton />}
       {streams.data && <Sections streams={streams.data} />}
-    </section>
+    </MenuPage>
   )
 }
 

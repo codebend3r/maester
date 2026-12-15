@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { NOTIFICATION_TONES, type Notification, type NotificationTone } from '@raven/core'
 import { Icon, NOTIFICATION_ICONS } from '@raven/ui'
-import { BackButton, HOME } from '@/components/BackButton/BackButton'
-import { PageTitle } from '@/components/PageTitle/PageTitle'
+import { HOME } from '@/components/BackButton/BackButton'
 import { Bone, Loading } from '@/components/Skeleton/Skeleton'
 import { notificationsQuery } from '@/lib/queries'
 import { NOTIFICATIONS_COPY } from '@/pages/NotificationsPage/copy'
 import styles from '@/pages/NotificationsPage/NotificationsPage.module.scss'
+import { Alert } from '@/components/Alert/Alert'
+import { MENU_PAGE_SPACINGS, MenuPage } from '@/components/MenuPage/MenuPage'
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
 
@@ -53,23 +54,23 @@ const RowsSkeleton = () => (
 export const NotificationsPage = () => {
   const notifications = useQuery(notificationsQuery)
   return (
-    <section className={styles.page}>
-      <header className={styles.header}>
-        <BackButton fallback={HOME} className={styles.back} />
-        <hgroup className={styles.heading}>
-          <PageTitle icon="bell">{NOTIFICATIONS_COPY.title}</PageTitle>
-          {notifications.data && notifications.data.length > 0 && (
-            <p className={styles.summary}>
-              {NOTIFICATIONS_COPY.summary(notifications.data.length)}
-            </p>
-          )}
-        </hgroup>
-      </header>
+    <MenuPage
+      icon="bell"
+      title={NOTIFICATIONS_COPY.title}
+      back={HOME}
+      heading={
+        notifications.data &&
+        notifications.data.length > 0 && (
+          <p className={styles.summary}>{NOTIFICATIONS_COPY.summary(notifications.data.length)}</p>
+        )
+      }
+      spacing={MENU_PAGE_SPACINGS.apart}
+    >
       {notifications.isError && (
-        <p role="alert">
+        <Alert>
           {NOTIFICATIONS_COPY.serverDidNotAnswer}
           {notifications.error.message}
-        </p>
+        </Alert>
       )}
       {notifications.isPending && <RowsSkeleton />}
       {notifications.data && notifications.data.length === 0 && (
@@ -82,6 +83,6 @@ export const NotificationsPage = () => {
           ))}
         </ol>
       )}
-    </section>
+    </MenuPage>
   )
 }

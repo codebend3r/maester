@@ -153,7 +153,7 @@ describe('device downloads', () => {
 
   // Asks until the copy is no longer being made, as the device polls.
   const prepared = async ({ id, variant }: CopyOf): Promise<DeviceDownload> => {
-    const answer = await api().getDeviceDownload({ mediaId: id, variant })
+    const answer = await api().getDeviceDownload({ id, variant })
     if (answer.state !== DEVICE_DOWNLOAD_STATES.preparing) return answer
     expect(answer.progress).toBeGreaterThanOrEqual(0)
     expect(answer.progress).toBeLessThan(1)
@@ -240,7 +240,7 @@ describe('device downloads', () => {
   })
 
   it('makes an MP4 of an MKV, converting FLAC to E-AC-3 and SRT to mov_text, and keeps the tags', async () => {
-    const first = await api().getDeviceDownload({ mediaId: state.flac })
+    const first = await api().getDeviceDownload({ id: state.flac })
     expect(first).toEqual({ state: DEVICE_DOWNLOAD_STATES.preparing, progress: expect.any(Number) })
     const ready = await prepared({ id: state.flac })
     expect(ready).toEqual({ state: DEVICE_DOWNLOAD_STATES.ready, bytes: expect.any(Number) })
@@ -305,8 +305,8 @@ describe('device downloads', () => {
     const remux = vi.spyOn(app().get(FfmpegService), 'convert')
     try {
       await Promise.all([
-        api().getDeviceDownload({ mediaId: state.spare }),
-        api().getDeviceDownload({ mediaId: state.spare }),
+        api().getDeviceDownload({ id: state.spare }),
+        api().getDeviceDownload({ id: state.spare }),
       ])
       expect((await prepared({ id: state.spare })).state).toBe(DEVICE_DOWNLOAD_STATES.ready)
       expect(remux).toHaveBeenCalledTimes(1)
@@ -417,7 +417,7 @@ describe('device downloads', () => {
   })
 
   it('answers 409 for a track', async () => {
-    await expect(api().getDeviceDownload({ mediaId: state.track })).rejects.toMatchObject({
+    await expect(api().getDeviceDownload({ id: state.track })).rejects.toMatchObject({
       status: 409,
     })
   })

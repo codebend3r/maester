@@ -7,7 +7,7 @@ import {
   MEMBER_STATUSES,
 } from '@raven/core'
 import { ACCESS_KINDS, accessStateOf } from '@/lib/accessState'
-import { AUTH_SESSION_STATUSES } from '@/stores/authSession'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
 import { fakeAccount, readyConfig } from '@/test/authClient'
 
 const known = { data: readyConfig, error: null }

@@ -15,16 +15,17 @@ import {
   versionFacts,
 } from '@raven/core'
 import { type ComponentType, type PointerEvent, type ReactNode, useId, useState } from 'react'
-import { Icon, WordFact } from '@raven/ui'
+import { WordFact } from '@raven/ui'
 import { LogoImage } from '@/components/LogoImage/LogoImage'
 import { RavenLoader } from '@/components/RavenLoader/RavenLoader'
 import { Tabs } from '@/components/Tabs/Tabs'
 import { api } from '@/lib/api'
 import { EDITED_PARTS, afterItemEdited } from '@raven/ui/headless'
-import { itemImagesQuery } from '@/lib/queries'
+import { itemImagesQuery, ravenQueries } from '@/lib/queries'
 import { IMAGE_EDITOR_COPY } from '@/components/ImageEditor/copy'
 import styles from '@/components/ImageEditor/ImageEditor.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 const KIND_LABELS: Record<ChoosableImageKind, string> = IMAGE_EDITOR_COPY.kinds
 
@@ -250,7 +251,8 @@ const LibraryImages = ({
   const choose = useMutation({
     mutationFn: ({ kind, option }: ChooseMutationFnProps) =>
       api.chooseItemImage({ id: details.id, kind, libraryId, choice: choiceOf(option) }),
-    onSuccess: (updated) => afterItemEdited({ queryClient, updated, part: EDITED_PARTS.images }),
+    onSuccess: (updated) =>
+      afterItemEdited({ queryClient, queries: ravenQueries, updated, part: EDITED_PARTS.images }),
   })
   const shownVersions = details.versions.filter((version) => version.libraryId === libraryId)
 
@@ -312,17 +314,11 @@ const LibraryImages = ({
         </section>
       )}
 
-      {options.isError && (
-        <p className={styles.error} role="alert">
-          <Icon name="alert" size={16} />
-          {options.error.message}
-        </p>
-      )}
+      {options.isError && <Alert tone={ALERT_TONES.icon}>{options.error.message}</Alert>}
       {choose.isError && (
-        <p className={styles.error} role="alert">
-          <Icon name="alert" size={16} />
+        <Alert tone={ALERT_TONES.icon}>
           <span>{IMAGE_EDITOR_COPY.couldNotChange(choose.error.message)}</span>
-        </p>
+        </Alert>
       )}
       {options.isPending && !options.isError && (
         <div className={styles.loading}>
@@ -369,7 +365,7 @@ export const ImageEditor = ({
   libraryId,
   itemKind = ITEM_TYPES.movie,
 }: ImageEditorProps) => {
-  const holders = (details.libraryPictures ?? []).map((pictures) => pictures.libraryId)
+  const holders = details.libraryPictures.map((pictures) => pictures.libraryId)
   const [picked, setPicked] = useState<number | null>(null)
   const opened = libraryId != null && holders.includes(libraryId) ? libraryId : null
   const shownIn = picked ?? opened ?? holders[0] ?? null

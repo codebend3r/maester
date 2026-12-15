@@ -25,6 +25,7 @@ import { DownloadItem } from '@/components/MediaMenu/DownloadItem'
 import { MenuItem } from '@/components/MediaMenu/MenuItem'
 import styles from '@/components/MediaMenu/MediaMenu.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
+import { Alert } from '@/components/Alert/Alert'
 
 /**
  * The class for a card, row or tile holding a menu: there the menu's button
@@ -32,6 +33,28 @@ import { COMMON_COPY } from '@/lib/copy'
  * movie's page, it is always there.
  */
 export const MENU_HOST = styles.host
+
+/**
+ * Where the menu's button sits: over a card's thumbnail, in a row of its own (list, tiles), or
+ * in a row whose list opens to the left of its button, over whatever is beside it.
+ */
+export const MENU_PLACEMENTS = { card: 'card', inline: 'inline', beside: 'beside' } as const
+
+export type MenuPlacement = (typeof MENU_PLACEMENTS)[keyof typeof MENU_PLACEMENTS]
+
+const PLACEMENT_CLASSES = {
+  [MENU_PLACEMENTS.card]: undefined,
+  [MENU_PLACEMENTS.inline]: styles.inline,
+  [MENU_PLACEMENTS.beside]: styles.beside,
+} as const satisfies Record<MenuPlacement, string | undefined>
+
+/**
+ * What the menu holds: everything, or only what needs the admin lock off, where the page has its
+ * own Download, favourite and Watched buttons beside it.
+ */
+export const MENU_SCOPES = { full: 'full', manage: 'manage' } as const
+
+type MenuScope = (typeof MENU_SCOPES)[keyof typeof MENU_SCOPES]
 
 /**
  * Whose pictures Edit images changes: a movie's own, or an episode's show's;
@@ -106,20 +129,12 @@ type MenuProps = {
   media: MediaItem
   open: boolean
   onOpenChange: (open: boolean) => void
-  // In a row of its own (list, tiles) instead of over a card's thumbnail.
-  inline?: boolean
-  // Opens the list to the left of its button, over whatever is beside it, instead of under it.
-  beside?: boolean
+  placement?: MenuPlacement
   // What the library matches its files to; null leaves Fix match and Refresh details out.
   matchType?: MatchItemType | null
   // Why the AI lookup matched the file's movie, shown in Fix match; null or left out when it did not.
   aiMatch?: AiMatch | null
-  // Off where the page has its own favourite button.
-  withFavourite?: boolean
-  // Off where the page has its own Watched button.
-  withWatched?: boolean
-  // Off where the page has its own Download button.
-  withDownload?: boolean
+  scope?: MenuScope
   onMatched?: (updated: MediaItem) => void
   onDeleted?: () => void
 }
@@ -142,9 +157,7 @@ const MenuBody = ({
   onOpenChange,
   matchType = null,
   aiMatch = null,
-  withFavourite = true,
-  withWatched = true,
-  withDownload = true,
+  scope = MENU_SCOPES.full,
   onMatched,
   onDeleted,
   id,
@@ -163,6 +176,7 @@ const MenuBody = ({
     itemQuery(fixing && matchType === ITEM_TYPES.movie ? (item?.id ?? null) : null),
   )
   const artwork = artworkOf(item)
+  const isFull = scope === MENU_SCOPES.full
 
   const { list, close, onKeyDown } = useMenuList({
     isOpen: open,
@@ -182,8 +196,8 @@ const MenuBody = ({
           className={styles.list}
           onKeyDown={onKeyDown}
         >
-          {withDownload && <DownloadItem media={media} onChosen={() => close({ refocus: true })} />}
-          {withFavourite && (
+          {isFull && <DownloadItem media={media} onChosen={() => close({ refocus: true })} />}
+          {isFull && (
             <MenuItem
               icon="heart"
               label={media.favourite ? MEDIA_MENU_COPY.removeFavourite : COMMON_COPY.favourite}
@@ -193,7 +207,7 @@ const MenuBody = ({
               }}
             />
           )}
-          {withWatched && (
+          {isFull && (
             <MenuItem
               icon="check"
               label={media.watched ? MEDIA_MENU_COPY.markUnwatched : MEDIA_MENU_COPY.markWatched}
@@ -248,9 +262,9 @@ const MenuBody = ({
       )}
 
       {refresh.isError && (
-        <p role="alert" className={styles.failure}>
+        <Alert className={styles.failure}>
           {MEDIA_MENU_COPY.couldNotRefresh(refresh.error.message)}
-        </p>
+        </Alert>
       )}
 
       {confirming && (
@@ -310,7 +324,7 @@ type MediaMenuProps = MenuProps
  * only that button.
  */
 export const MediaMenu = (props: MediaMenuProps) => {
-  const { media, open, onOpenChange, inline = false, beside = false } = props
+  const { media, open, onOpenChange, placement = MENU_PLACEMENTS.card } = props
   const id = useId()
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -319,10 +333,7 @@ export const MediaMenu = (props: MediaMenuProps) => {
   const label = MEDIA_MENU_COPY.options(mediaLabel(media))
 
   return (
-    <div
-      ref={root}
-      className={classNames([styles.root, inline && styles.inline, beside && styles.beside])}
-    >
+    <div ref={root} className={classNames([styles.root, PLACEMENT_CLASSES[placement]])}>
       <button
         ref={trigger}
         type="button"

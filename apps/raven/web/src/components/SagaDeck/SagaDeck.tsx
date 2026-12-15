@@ -1,4 +1,4 @@
-import { type Saga, sagaEntryKey, sagaFacts, sagaPath } from '@raven/core'
+import { ITEM_TYPES, type Saga, sagaEntryKey, sagaFacts, sagaPath } from '@raven/core'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PosterImage } from '@/components/PosterImage/PosterImage'
@@ -63,7 +63,7 @@ const SagaDeck = ({ saga, to }: SagaDeckProps) => {
           <WatchedCount
             watched={saga.media.filter((media) => media.watched).length}
             total={saga.media.length}
-            unit="movie"
+            unit={ITEM_TYPES.movie}
           />
         </span>
       </Link>

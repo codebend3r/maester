@@ -17,6 +17,7 @@ const REQUESTS: TitleRequests = {
       status: REQUEST_STATUSES.downloading,
       requestedAt: '2026-11-12T10:00:00.000Z',
       isMine: true,
+      isHeld: false,
       libraryItemId: null,
     },
     {
@@ -26,6 +27,7 @@ const REQUESTS: TitleRequests = {
       status: REQUEST_STATUSES.notDownloadable,
       requestedAt: '2026-11-11T10:00:00.000Z',
       isMine: true,
+      isHeld: false,
       libraryItemId: null,
     },
     {
@@ -35,10 +37,11 @@ const REQUESTS: TitleRequests = {
       status: REQUEST_STATUSES.willDownload,
       requestedAt: '2026-11-10T10:00:00.000Z',
       isMine: false,
+      isHeld: false,
       libraryItemId: null,
     },
   ],
-  budget: { limit: 10, left: 8, nextAt: null },
+  budget: { limit: 10, left: 8, nextAt: null, isUnlimited: false },
   kinds: { movie: true, show: true },
 }
 

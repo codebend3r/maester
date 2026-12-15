@@ -35,7 +35,7 @@ describe('MixPage', () => {
     )
     renderPage()
     expect(await screen.findByRole('heading', { level: 1, name: 'Rediscover' })).toBeInTheDocument()
-    expect(getMix).toHaveBeenCalledWith({ id: MIX_KINDS.rediscover })
+    expect(getMix).toHaveBeenCalledWith(MIX_KINDS.rediscover)
     expect(screen.getByText('2 tracks · 7 min')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', MUSIC_PATHS.root)
     fireEvent.click(screen.getByRole('button', { name: 'Play' }))

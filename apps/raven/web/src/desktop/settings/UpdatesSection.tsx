@@ -15,8 +15,8 @@ import { UPDATES_SECTION_COPY } from '@/desktop/settings/copy'
 import { Section } from '@/pages/SettingsPage/Section'
 import { useDesktop } from '@/stores/desktop'
 import styles from '@/desktop/settings/DesktopSettings.module.scss'
-import settings from '@/pages/SettingsPage/SettingsPage.module.scss'
 import { ToggleChoice } from '@/pages/SettingsPage/ToggleChoice'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type CheckedLineProps = Pick<UpdateStatus, 'current' | 'checkedAt'>
 
@@ -131,11 +131,7 @@ export const UpdatesSection = () => {
 
   return (
     <Section icon="rescan" title={UPDATES_SECTION_COPY.title} help={UPDATES_SECTION_COPY.help}>
-      {read.isError && (
-        <p className={settings.error} role="alert">
-          {read.error.message}
-        </p>
-      )}
+      {read.isError && <Alert tone={ALERT_TONES.error}>{read.error.message}</Alert>}
       {status !== null && (
         <ToggleChoice
           label={UPDATES_SECTION_COPY.checkDaily}
@@ -167,11 +163,7 @@ export const UpdatesSection = () => {
           )}
         </div>
       )}
-      {refusal !== '' && (
-        <p className={settings.error} role="alert">
-          {refusal}
-        </p>
-      )}
+      {refusal !== '' && <Alert tone={ALERT_TONES.error}>{refusal}</Alert>}
     </Section>
   )
 }

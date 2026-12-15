@@ -7,6 +7,7 @@ import { POSTER_SIZES } from '@/lib/posters'
 import { SectionView } from '@/pages/LibraryPage/SectionViews'
 import { itemSummary, library, matchedMovie } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
+import { inPlaceFrame } from '@/test/libraryPage'
 
 const alexander = itemSummary({ id: 40, title: 'Alexander', year: 2004 })
 const theatrical = matchedMovie({
@@ -119,7 +120,13 @@ describe('the Duplicates tab', () => {
   const show = async (listing: DuplicatesListing = LISTING) => {
     spies.list.mockImplementation(async () => listing)
     renderWithProviders({
-      ui: <SectionView library={library({ id: 2, name: 'Films' })} section="duplicates" />,
+      ui: (
+        <SectionView
+          library={library({ id: 2, name: 'Films' })}
+          section="duplicates"
+          frame={inPlaceFrame}
+        />
+      ),
     })
     await waitFor(() => expect(spies.list).toHaveBeenCalledWith(2))
     await waitFor(() => expect(screen.queryByText('Loading')).toBeNull())
@@ -310,7 +317,13 @@ describe('the Duplicates tab', () => {
   it('leaves splitting, putting back together and deleting out while the admin lock is on', async () => {
     spies.list.mockImplementation(async () => AFTER_SPLIT)
     renderWithProviders({
-      ui: <SectionView library={library({ id: 2, name: 'Films' })} section="duplicates" />,
+      ui: (
+        <SectionView
+          library={library({ id: 2, name: 'Films' })}
+          section="duplicates"
+          frame={inPlaceFrame}
+        />
+      ),
       adminLock: { state: 'on', available: true },
     })
     expect(await screen.findByRole('article', { name: 'Alexander' })).toBeInTheDocument()

@@ -38,16 +38,24 @@ export const HEADERS = {
 } as const
 
 export const CONTENT_TYPES = {
+  avif: 'image/avif',
   eventStream: 'text/event-stream',
   // A form body, as `application/x-www-form-urlencoded` APIs take it.
   form: 'application/x-www-form-urlencoded',
   html: 'text/html; charset=utf-8',
+  jpeg: 'image/jpeg',
   json: 'application/json',
   // An HLS playlist.
   m3u8: 'application/vnd.apple.mpegurl',
   octetStream: 'application/octet-stream',
+  png: 'image/png',
   vtt: 'text/vtt; charset=utf-8',
+  webp: 'image/webp',
 } as const
+
+// A content type's essence, the type and subtype alone in lower case: `Image/JPEG; q=1` is `image/jpeg`.
+export const mimeEssence = (contentType: string): string =>
+  contentType.split(';')[0]?.trim().toLowerCase() ?? ''
 
 // `Cache-Control` values: `immutable` for fingerprinted files, `noCache` for what changes under the same name.
 export const CACHE_POLICIES = {

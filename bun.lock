@@ -188,7 +188,6 @@
         "@raven/core": "workspace:*",
         "@raven/ui": "workspace:*",
         "@shared/http": "workspace:*",
-        "@supabase/ssr": "0.12.7",
         "@supabase/supabase-js": "2.119.0",
         "@tanstack/react-query": "5.107.1",
         "react": "19.3.0",
@@ -382,8 +381,7 @@
         "@raven/core": "workspace:*",
         "@raven/ui": "workspace:*",
         "@raven/wren": "workspace:*",
-        "@shared/http": "workspace:*",
-        "@supabase/ssr": "0.12.7",
+        "@raven/wren-data": "workspace:*",
         "@supabase/supabase-js": "2.119.0",
         "@tanstack/react-query": "5.107.1",
         "react": "19.3.0",
@@ -547,6 +545,8 @@
       "dependencies": {
         "@raven/core": "workspace:*",
         "@shared/http": "workspace:*",
+        "@supabase/ssr": "0.12.7",
+        "@supabase/supabase-js": "2.119.0",
         "jsqr": "1.4.0",
       },
       "devDependencies": {
@@ -554,7 +554,6 @@
         "@happy-dom/global-registrator": "21.0.4",
         "@testing-library/jest-dom": "7.0.1",
         "@testing-library/react": "16.3.3",
-        "@testing-library/user-event": "14.6.8",
         "@tooling/web": "workspace:*",
         "@types/bun": "1.4.4",
         "@types/react": "19.3.0",
@@ -581,6 +580,7 @@
       "version": "0.10.12",
       "dependencies": {
         "@raven/core": "workspace:*",
+        "@shared/http": "workspace:*",
       },
       "devDependencies": {
         "@typescript/native-preview": "7.0.0-dev.20260707.2",
@@ -589,6 +589,32 @@
         "oxlint": "1.92.0",
         "tsc-alias": "1.9.10",
         "typescript": "6.0.3",
+      },
+    },
+    "libs/raven/wren-data": {
+      "name": "@raven/wren-data",
+      "version": "0.10.12",
+      "dependencies": {
+        "@raven/core": "workspace:*",
+        "@raven/ui": "workspace:*",
+        "@raven/wren": "workspace:*",
+      },
+      "devDependencies": {
+        "@tanstack/react-query": "5.107.1",
+        "@types/bun": "1.4.4",
+        "@types/react": "19.3.0",
+        "@typescript/native-preview": "7.0.0-dev.20260707.2",
+        "oxfmt": "0.77.0",
+        "oxlint": "1.92.0",
+        "react": "19.3.0",
+        "tsc-alias": "1.9.10",
+        "typescript": "6.0.3",
+        "zustand": "5.1.0",
+      },
+      "peerDependencies": {
+        "@tanstack/react-query": "5.107.1",
+        "react": "19.3.0",
+        "zustand": "5.1.0",
       },
     },
     "libs/raven/wren-native": {
@@ -1546,6 +1572,8 @@
     "@raven/web": ["@raven/web@workspace:apps/raven/web"],
 
     "@raven/wren": ["@raven/wren@workspace:libs/raven/wren"],
+
+    "@raven/wren-data": ["@raven/wren-data@workspace:libs/raven/wren-data"],
 
     "@raven/wren-native": ["@raven/wren-native@workspace:libs/raven/wren-native"],
 

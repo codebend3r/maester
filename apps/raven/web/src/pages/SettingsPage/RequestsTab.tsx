@@ -21,6 +21,7 @@ import { SETTINGS_COPY } from '@/pages/SettingsPage/copy'
 import { Titled } from '@/pages/SettingsPage/Titled'
 import styles from '@/pages/SettingsPage/RequestsTab.module.scss'
 import settingsStyles from '@/pages/SettingsPage/SettingsPage.module.scss'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 const requestedOn = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -48,10 +49,10 @@ const Reading = () => (
 )
 
 const Failed = ({ query }: RequestsViewProps) => (
-  <p className={settingsStyles.error} role="alert">
+  <Alert tone={ALERT_TONES.error}>
     {SETTINGS_COPY.requests.failed}
     {query.error?.message ?? ''}
-  </p>
+  </Alert>
 )
 
 const Nothing = () => <p className={settingsStyles.hint}>{SETTINGS_COPY.requests.none}</p>

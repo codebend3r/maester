@@ -25,7 +25,7 @@ const getRequestHolding = spyOn(api, 'getRequestHolding')
 
 const NO_REQUESTS: TitleRequests = {
   requests: [],
-  budget: { limit: 10, left: 10, nextAt: null },
+  budget: { limit: 10, left: 10, nextAt: null, isUnlimited: false },
   kinds: { movie: true, show: true },
 }
 
@@ -154,6 +154,7 @@ describe('UpcomingShelfPage', () => {
           status: REQUEST_STATUSES.searching,
           requestedAt: '2026-11-15T14:08:00.000Z',
           isMine: false,
+          isHeld: false,
           libraryItemId: null,
         },
         {
@@ -167,7 +168,7 @@ describe('UpcomingShelfPage', () => {
           libraryItemId: null,
         },
       ],
-      budget: { limit: 10, left: 10, nextAt: null },
+      budget: { limit: 10, left: 10, nextAt: null, isUnlimited: false },
       kinds: { movie: true, show: true },
     }))
     getRequestHolding.mockImplementation(async () => ({ status: null }))

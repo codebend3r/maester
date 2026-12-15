@@ -23,8 +23,7 @@ describe('picturesIn', () => {
   it('keeps its own pictures for no library, or one with none listed', () => {
     expect(picturesIn({ details, libraryId: null })).toBe(details)
     expect(picturesIn({ details, libraryId: 5 })).toBe(details)
-    expect(
-      picturesIn({ details: itemDetails({ libraryPictures: undefined }), libraryId: 2 }),
-    ).toEqual(itemDetails({ libraryPictures: undefined }))
+    const listsNone = itemDetails({ libraryPictures: [] })
+    expect(picturesIn({ details: listsNone, libraryId: 2 })).toBe(listsNone)
   })
 })

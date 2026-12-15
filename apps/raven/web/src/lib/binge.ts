@@ -1,7 +1,7 @@
+import { BINGE_SHARED_COPY } from '@raven/ui/headless'
+
 export const BINGE_COPY = {
-  title: 'Binge',
-  current: 'Currently Binging',
-  history: 'Binged History',
+  ...BINGE_SHARED_COPY,
   binging: 'Binging',
   add: 'Mark as binging',
   remove: 'Stop binging',

@@ -9,17 +9,17 @@ import {
   oneOf,
 } from '@raven/core'
 import { Button } from '@raven/ui'
-import { queryKeys } from '@raven/ui/headless'
 import { type ComponentType, type FormEvent, useEffect, useId, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Bone, Loading } from '@/components/Skeleton/Skeleton'
 import { api } from '@/lib/api'
 import { scrobblingQuery } from '@/lib/queries'
-import { useIsDesktop } from '@/stores/desktop'
+import { useAppHost } from '@/stores/appHost'
 import { Titled } from '@/pages/SettingsPage/Titled'
 import { SETTINGS_COPY } from '@/pages/SettingsPage/copy'
 import styles from '@/pages/SettingsPage/SettingsPage.module.scss'
 import scrobblingStyles from '@/pages/SettingsPage/ScrobblingSection.module.scss'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 const COPY = SETTINGS_COPY.scrobbling
 
@@ -45,7 +45,8 @@ const OUTCOME_WORDS = {
 // Keeps the services as the server now says they stand, from a link or an unlink.
 const useKeepStatuses = () => {
   const queryClient = useQueryClient()
-  return (statuses: ScrobbleStatus[]) => queryClient.setQueryData(queryKeys.scrobbling, statuses)
+  return (statuses: ScrobbleStatus[]) =>
+    queryClient.setQueryData(scrobblingQuery.queryKey, statuses)
 }
 
 // ListenBrainz's user token, sent once and never shown: the field empties as it is sent.
@@ -86,10 +87,10 @@ const ListenBrainzLink = () => {
         {link.isPending ? COPY.linking : COPY.link}
       </Button>
       {link.isError && (
-        <p className={`${styles.error} ${scrobblingStyles.tokenError}`} role="alert">
+        <Alert tone={ALERT_TONES.error} className={scrobblingStyles.tokenError}>
           {COPY.linkFailed}
           {link.error.message}
-        </p>
+        </Alert>
       )}
     </form>
   )
@@ -103,7 +104,7 @@ const ListenBrainzLink = () => {
  * as the window comes back into focus.
  */
 const LastFmLink = () => {
-  const isDesktop = useIsDesktop()
+  const { shouldOpenLinksElsewhere } = useAppHost()
   const start = useMutation({
     mutationFn: () => api.startLastFm({ returnTo: SCROBBLE_RETURNS.web }),
     onSuccess: ({ url }) => window.location.assign(url),
@@ -113,14 +114,14 @@ const LastFmLink = () => {
       <Button disabled={start.isPending} onClick={() => start.mutate()}>
         {start.isPending ? COPY.connecting : COPY.connect}
       </Button>
-      {isDesktop && start.isSuccess && (
+      {shouldOpenLinksElsewhere && start.isSuccess && (
         <output className={styles.status}>{COPY.finishInBrowser}</output>
       )}
       {start.isError && (
-        <p className={styles.error} role="alert">
+        <Alert tone={ALERT_TONES.error}>
           {COPY.connectFailed}
           {start.error.message}
-        </p>
+        </Alert>
       )}
     </div>
   )
@@ -159,7 +160,7 @@ type LinkedProps = StandingViewProps<typeof SERVICE_STATES.linked>
 const Linked = ({ standing: { service, username } }: LinkedProps) => {
   const keep = useKeepStatuses()
   const unlink = useMutation({
-    mutationFn: () => api.unlinkScrobbling({ service }),
+    mutationFn: () => api.unlinkScrobbling(service),
     onSuccess: keep,
   })
   return (
@@ -173,10 +174,10 @@ const Linked = ({ standing: { service, username } }: LinkedProps) => {
         {COPY.unlink}
       </Button>
       {unlink.isError && (
-        <p className={styles.error} role="alert">
+        <Alert tone={ALERT_TONES.error}>
           {COPY.unlinkFailed}
           {unlink.error.message}
-        </p>
+        </Alert>
       )}
     </div>
   )
@@ -269,11 +270,7 @@ export const ScrobblingSection = () => {
         <p className={styles.help}>{COPY.help}</p>
       </header>
       {outcome !== null && <output className={styles.status}>{OUTCOME_WORDS[outcome]}</output>}
-      {scrobbling.isError && (
-        <p className={styles.error} role="alert">
-          {scrobbling.error.message}
-        </p>
-      )}
+      {scrobbling.isError && <Alert tone={ALERT_TONES.error}>{scrobbling.error.message}</Alert>}
       {scrobbling.isPending && (
         <Loading label={COPY.reading}>
           <Bone shape="heading" />

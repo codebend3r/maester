@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { playerQueryKeys } from '@raven/ui/headless'
+import { playerQueriesFor } from '@raven/ui/headless'
 import { useEffect } from 'react'
+import { api } from '@/lib/api'
 import { onAccessTokenChange } from '@/stores/authSession'
 
 type UseTicketFollowsSessionProps = { mediaId: number }
@@ -20,7 +21,7 @@ export const useTicketFollowsSession = ({ mediaId }: UseTicketFollowsSessionProp
       onAccessTokenChange((token) => {
         if (token === null) return
         queryClient
-          .refetchQueries({ queryKey: playerQueryKeys.mediaTicket(mediaId) })
+          .refetchQueries({ queryKey: playerQueriesFor(api).mediaTicket(mediaId).queryKey })
           .catch(() => undefined)
       }),
     [queryClient, mediaId],

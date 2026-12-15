@@ -3,11 +3,10 @@ import { useQuery } from '@tanstack/react-query'
 import { type ComponentType, type ReactNode, useId } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { BUTTON_TONES, Button, Icon, type IconName, classNames, useKeyShortcut } from '@raven/ui'
-import { AccountMenu } from '@/components/AccountMenu/AccountMenu'
 import { ShellOutlet } from '@/components/ShellOutlet/ShellOutlet'
 import { APP_SHELL_COPY } from '@/components/AppShell/copy'
 import { isAnyOf, pinnedPages, useIsCurrent } from '@/components/AppShell/currentPage'
-import { BrowseBar } from '@/components/AppShell/BrowseBar'
+import { ShellBar } from '@/components/ShellBar/ShellBar'
 import { FollowServer } from '@/components/AppShell/FollowServer'
 import { NavTip } from '@/components/AppShell/NavTip'
 import { TabBar } from '@/components/AppShell/TabBar'
@@ -17,14 +16,13 @@ import { ServerSwitcher } from '@/components/ServerSwitcher/ServerSwitcher'
 import { Logo } from '@/components/Logo/Logo'
 import { AdminOnly } from '@/components/AdminOnly/AdminOnly'
 import { SiteSearch } from '@/components/SiteSearch/SiteSearch'
-import { ThemePicker } from '@/components/ThemePicker/ThemePicker'
 import { type PinnedLibrary, followPin, usePinnedLibraries } from '@/lib/pins'
 import { librariesQuery } from '@/lib/queries'
 import { keepsSeveralServers, useServers } from '@/lib/servers'
 import { usePageTitle } from '@/components/AppShell/usePageTitle'
 import { useScrollReset } from '@/lib/useScrollReset'
 import { ravenVersion } from '@/lib/version'
-import { useInProgressCount } from '@/desktop/DownloadsPage/useVisibleDownloads'
+import { useInProgressCount } from '@/downloads/DownloadsPage/useVisibleDownloads'
 import { BROWSER_PLAY_PATH } from '@/browserDownloads/paths'
 import { useDownloadsHostOrNone } from '@/stores/downloadsHost'
 import { useServerReach } from '@/stores/serverReach'
@@ -159,6 +157,40 @@ const ACCOUNT_PLACES = [
   NAV_PLACES.notifications,
 ] as const satisfies readonly TabTarget[]
 
+// The side menu's places that need the server, in their groups.
+type AppPlaces = {
+  // Over the pinned libraries.
+  top: readonly TabTarget[]
+  // Libraries, at the head of the Manage group.
+  libraries: readonly TabTarget[]
+  // What only whoever may manage sees.
+  manage: readonly TabTarget[]
+  // The account's own pages.
+  account: readonly TabTarget[]
+}
+
+// Out of the server's reach none of them opens, so none is offered.
+const OFFLINE_PLACES = {
+  top: [],
+  libraries: [],
+  manage: [],
+  account: [],
+} as const satisfies AppPlaces
+
+type AppPlacesForProps = { isOffline: boolean; isPinnedOpen: boolean }
+
+// The places open now: none while the server is out of reach.
+const appPlacesFor = ({ isOffline, isPinnedOpen }: AppPlacesForProps): AppPlaces => {
+  if (isOffline) return OFFLINE_PLACES
+  const libraries = isPinnedOpen ? PINNED_LIBRARIES : NAV_PLACES.libraries
+  return {
+    top: [NAV_PLACES.home],
+    libraries: [libraries],
+    manage: MANAGE_PLACES,
+    account: ACCOUNT_PLACES,
+  }
+}
+
 // What every frame keeps, the server in reach or not.
 const APP_PLACES = [
   NAV_PLACES.settings,
@@ -283,7 +315,7 @@ const PINNED_MARKS = {
  * it. At its foot, while there are several servers, the server in use, which
  * switches between them; then Libraries and Settings, under
  * a rule and a Manage button that folds them away, open menu or icons alone,
- * then Shortcuts, which never folds, over raven's version and the toggle. The menu collapses to its icons with B or
+ * then Shortcuts, which never folds, over Raven's version and the toggle. The menu collapses to its icons with B or
  * the toggle and stays that way across visits; on a medium screen it is
  * down to its icons whatever the toggle says, so there the toggle and B
  * step aside. A phone has no side menu but a tab bar along the foot of the
@@ -297,7 +329,7 @@ const PINNED_MARKS = {
  * keeps the search, and elsewhere the corner sits level with the page's way
  * back. While the frame is open, what the pages show
  * follows the server's changes, and the admin lock coming on or going off.
- * The player leaves the frame behind for the whole screen. Inside raven
+ * The player leaves the frame behind for the whole screen. Inside Raven
  * player the menu adds Downloads over Settings, and the
  * window is dragged by a strip along its top; while the app cannot reach
  * its server, the frame keeps only those two and what needs no server.
@@ -318,6 +350,7 @@ export const AppShell = () => {
   const hasMusic = !isOffline && musicLibrariesOf(libraries.data ?? []).length > 0
   const PinnedMark = PINNED_MARKS[isIconsOnly ? MENU_WIDTHS.icons : MENU_WIDTHS.open]
   const isPinnedOpen = pinned.some((entry) => isAnyOf({ patterns: pinnedPages(entry), pathname }))
+  const places = appPlacesFor({ isOffline, isPinnedOpen })
 
   useKeyShortcut({ key: SIDE_MENU_KEY, onPress: isMediumScreen ? ignore : toggle })
   useScrollReset()
@@ -330,7 +363,7 @@ export const AppShell = () => {
           <Logo isMarkOnly={isIconsOnly} />
         </Link>
         <div className={styles.links}>
-          {!isOffline && <NavItems places={[NAV_PLACES.home]} isIconsOnly={isIconsOnly} />}
+          <NavItems places={places.top} isIconsOnly={isIconsOnly} />
           {pinned.length > 0 && (
             <>
               <PinnedMark />
@@ -347,18 +380,11 @@ export const AppShell = () => {
         <div className={styles.dock}>
           <ManageGroup isIconsOnly={isIconsOnly}>
             {hasServers && <ServerSwitcher servers={servers} isIconsOnly={isIconsOnly} />}
-            {!isOffline && (
-              <>
-                <NavItems
-                  places={[isPinnedOpen ? PINNED_LIBRARIES : NAV_PLACES.libraries]}
-                  isIconsOnly={isIconsOnly}
-                />
-                <AdminOnly>
-                  <NavItems places={MANAGE_PLACES} isIconsOnly={isIconsOnly} />
-                </AdminOnly>
-                <NavItems places={ACCOUNT_PLACES} isIconsOnly={isIconsOnly} />
-              </>
-            )}
+            <NavItems places={places.libraries} isIconsOnly={isIconsOnly} />
+            <AdminOnly>
+              <NavItems places={places.manage} isIconsOnly={isIconsOnly} />
+            </AdminOnly>
+            <NavItems places={places.account} isIconsOnly={isIconsOnly} />
             {hasDownloads && <DownloadsNavItem isIconsOnly={isIconsOnly} />}
             <NavItems places={APP_PLACES} isIconsOnly={isIconsOnly} />
             <AdminOnly>
@@ -393,14 +419,12 @@ export const AppShell = () => {
       <main
         className={classNames([styles.main, pathname !== APP_PATHS.home && styles.awayFromHome])}
       >
-        <div className={styles.bar}>
-          {!isOffline && <BrowseBar hasMusic={hasMusic} />}
-          {!isOffline && <SiteSearch className={styles.search} />}
-          <div className={styles.corner}>
-            <ThemePicker />
-            {!isOffline && <AccountMenu />}
-          </div>
-        </div>
+        <ShellBar
+          className={styles.bar}
+          cornerClassName={styles.corner}
+          hasMusic={hasMusic}
+          search={<SiteSearch className={styles.search} />}
+        />
         <div className={styles.page}>
           <ShellOutlet pageKey={key} />
         </div>

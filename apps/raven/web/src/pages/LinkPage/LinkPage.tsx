@@ -1,11 +1,10 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useDeviceApprovalRequest } from '@raven/ui/headless'
 import { type ComponentType, type FormEvent, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   DEVICE_APPROVAL_STATES,
   DEVICE_LINK_PARAM,
   cleanDeviceCode,
-  deviceApprovalStateOf,
   scannedDeviceCode,
   shownDeviceCode,
 } from '@raven/core'
@@ -33,9 +32,6 @@ import { useAccountKeeping } from '@/lib/accountData'
 import { HOME_PATH } from '@/lib/authRoutes'
 import { LINK_COPY } from '@/pages/LinkPage/copy'
 import styles from '@/pages/LinkPage/LinkPage.module.scss'
-
-// The query that asks which device a code belongs to; never kept, since a code is spent in minutes.
-const LINK_QUERY_KEY = 'device-sign-in'
 
 // What the page shows: where the approval stands, or the camera while it looks for the code.
 const LINK_VIEW_KEYS = { ...DEVICE_APPROVAL_STATES, scan: 'scan' } as const
@@ -206,30 +202,15 @@ export const LinkPage = () => {
   const email = useAccount().data?.email ?? ''
   const [isScanning, setIsScanning] = useState(false)
 
-  const request = useQuery({
-    queryKey: [LINK_QUERY_KEY, keeping?.userId ?? null, code],
-    queryFn: () => keeping?.client.deviceSignInRequest({ code: code ?? '' }) ?? null,
-    enabled: keeping !== null && code !== null,
-    gcTime: 0,
-    staleTime: 0,
-    retry: false,
-  })
-  const approve = useMutation({
-    mutationFn: async (approved: string) =>
-      (await keeping?.client.approveDeviceSignIn({ code: approved })) ?? false,
-  })
-
   // The screen admits only a signed-in account, whose session reaches the store a moment later.
-  const approval = deviceApprovalStateOf({
-    canAsk: keeping !== null,
+  const request = useDeviceApprovalRequest({
+    approver: keeping?.client ?? null,
+    userId: keeping?.userId ?? null,
     code,
-    deviceName: request.data,
-    isApproved: approve.data,
-    isFailed: request.isError || approve.isError,
   })
-  const View = LINK_VIEWS[isScanning ? LINK_VIEW_KEYS.scan : approval]
+  const View = LINK_VIEWS[isScanning ? LINK_VIEW_KEYS.scan : request.state]
   const askAbout = (typed: string) => {
-    approve.reset()
+    request.reset()
     setParams({ [DEVICE_LINK_PARAM]: typed }, { replace: true })
   }
 
@@ -237,9 +218,9 @@ export const LinkPage = () => {
     <AuthScreen audience={AUDIENCES.anyone}>
       <View
         shown={code === null ? '' : shownDeviceCode(code)}
-        deviceName={request.data ?? ''}
+        deviceName={request.deviceName}
         email={email}
-        isBusy={approve.isPending}
+        isBusy={request.isBusy}
         onEnter={askAbout}
         onScan={() => setIsScanning(true)}
         onScanned={(text) => {
@@ -249,14 +230,9 @@ export const LinkPage = () => {
           askAbout(shownDeviceCode(scanned))
         }}
         onType={() => setIsScanning(false)}
-        onApprove={() => {
-          if (code !== null) approve.mutate(code)
-        }}
+        onApprove={request.approve}
         onCancel={() => navigate(HOME_PATH, { replace: true })}
-        onRetry={() => {
-          approve.reset()
-          void request.refetch()
-        }}
+        onRetry={request.retry}
       />
     </AuthScreen>
   )

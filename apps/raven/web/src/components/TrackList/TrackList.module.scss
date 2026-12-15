@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 .list {
   display: grid;
   list-style: none;
@@ -65,17 +67,13 @@
 }
 
 .name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include mixins.one-line;
 }
 
 .artists {
-  overflow: hidden;
+  @include mixins.one-line;
   color: var(--color-lichen);
   font-size: var(--font-size-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 
   a {
     color: inherit;

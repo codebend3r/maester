@@ -295,7 +295,7 @@ describe('scrobbling on a server with accounts', () => {
       { service: SCROBBLE_SERVICES.listenBrainz, isAvailable: true, username: null },
       { service: SCROBBLE_SERVICES.lastFm, isAvailable: true, username: null },
     ])
-    await guest.unlinkScrobbling({ service: SCROBBLE_SERVICES.lastFm })
+    await guest.unlinkScrobbling(SCROBBLE_SERVICES.lastFm)
     expect((await member.getScrobbling()).map(({ username }) => username)).toEqual([
       'member-lb',
       'member-fm',
@@ -319,9 +319,7 @@ describe('scrobbling on a server with accounts', () => {
       null,
       'member-fm',
     ])
-    await expect(
-      member.unlinkScrobbling({ service: SCROBBLE_SERVICES.lastFm }),
-    ).resolves.toContainEqual({
+    await expect(member.unlinkScrobbling(SCROBBLE_SERVICES.lastFm)).resolves.toContainEqual({
       service: SCROBBLE_SERVICES.lastFm,
       isAvailable: true,
       username: null,

@@ -25,21 +25,24 @@ import { keepAuthConfigSaved, restoreAuthConfig } from '@/lib/savedAuthConfig'
 import { PrefetchPlaybackSettings } from '@/lib/prefetchPlaybackSettings'
 import { StartAuthSession } from '@/lib/startAuthSession'
 import { followTheme } from '@/stores/theme'
+import { APP_HOSTS, appHostOf, useAppHostStore } from '@/stores/appHost'
 
 followTheme()
 followActiveServer({ queryClient, apiOrigin: API_ORIGIN, onSwitch: clearServerState })
 restoreAuthConfig({ storage: window.localStorage, queryClient })
 keepAuthConfigSaved({ storage: window.localStorage, queryClient })
+const appHost = appHostOf({ isDesktop: isRavenDesktopBridge(window.ravenDesktop) })
+useAppHostStore.setState({ host: appHost })
 startDesktop({ bridge: window.ravenDesktop, root: document.documentElement, target: window })
 startBrowserDownloads({
   target: window,
   api,
-  isDesktop: isRavenDesktopBridge(window.ravenDesktop),
+  isDesktop: appHost.kind === APP_HOSTS.desktop,
 })
 startServiceWorker({
   target: window,
   isProduction: import.meta.env.PROD,
-  isDesktop: isRavenDesktopBridge(window.ravenDesktop),
+  isDesktop: appHost.kind === APP_HOSTS.desktop,
 })
 await Promise.all([
   configureStorage({ storage: window.localStorage }),

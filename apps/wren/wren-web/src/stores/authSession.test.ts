@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test'
-import { queryKeys, useAudioQueue } from '@raven/ui/headless'
+import { KEY_PREFIXES, useAudioQueue } from '@raven/ui/headless'
 import { waitFor } from '@testing-library/react'
 import { queryClient } from '@/lib/queryClient'
-import { AUTH_SESSION_STATUSES, useAuthSession } from '@/stores/authSession'
-import { useSongProgress } from '@/stores/songProgress'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
+import { useAuthSession } from '@/stores/authSession'
 import { forgetSongs } from '@/test/songProgress'
 import {
   SESSION_COOKIES,
@@ -12,6 +12,7 @@ import {
   readyConfig as config,
 } from '@/test/authClient'
 import { AIRBAG } from '@/test/music'
+import { useSongProgress } from '@raven/wren-data'
 
 const AUTH_CHANGES = {
   signedIn: 'SIGNED_IN',
@@ -94,7 +95,7 @@ describe('useAuthSession', () => {
 
   it('keeps the answers and the queue through a renewed token', async () => {
     const fake = await signedInAs()
-    queryClient.setQueryData(queryKeys.libraries, [])
+    queryClient.setQueryData(KEY_PREFIXES.libraries, [])
     useAudioQueue.getState().playTracks({ tracks: [AIRBAG], startAt: 0, source: null })
 
     fake.emit({
@@ -103,7 +104,7 @@ describe('useAuthSession', () => {
     })
 
     expect(useAuthSession.getState().session?.accessToken ?? null).toBe('t2')
-    expect(queryClient.getQueryData(queryKeys.libraries)).toEqual([])
+    expect(queryClient.getQueryData(KEY_PREFIXES.libraries)).toEqual([])
     expect(useAudioQueue.getState().queue.order).toHaveLength(1)
   })
 
@@ -118,13 +119,13 @@ describe('useAuthSession', () => {
     "empties the last account's answers and stops its music when $name",
     async ({ event, next }) => {
       const fake = await signedInAs()
-      queryClient.setQueryData(queryKeys.libraries, [])
+      queryClient.setQueryData(KEY_PREFIXES.libraries, [])
       useAudioQueue.getState().playTracks({ tracks: [AIRBAG], startAt: 0, source: null })
 
       fake.emit({ event, session: next })
 
       expect(useAuthSession.getState().session?.userId ?? null).toBe(next?.user.id ?? null)
-      await waitFor(() => expect(queryClient.getQueryData(queryKeys.libraries)).toBeUndefined())
+      await waitFor(() => expect(queryClient.getQueryData(KEY_PREFIXES.libraries)).toBeUndefined())
       expect(useAudioQueue.getState().queue.order).toHaveLength(0)
     },
   )

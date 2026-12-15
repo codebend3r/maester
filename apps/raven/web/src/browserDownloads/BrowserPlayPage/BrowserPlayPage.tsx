@@ -1,12 +1,12 @@
 import {
-  DESKTOP_PATHS,
   DOWNLOAD_STATUS_KINDS,
   type DownloadView,
-  isOpaqueId,
   PLAYER_SOURCE_KINDS,
   resumeAtFor,
 } from '@raven/core'
-import { createProgressSaver, Player, useLeaveFullscreen } from '@raven/ui'
+import { createProgressSaver } from '@raven/ui'
+import { Player } from '@/player/Player'
+import { useLeaveFullscreen } from '@/player/useStageChrome'
 import {
   ENGINE_KINDS,
   type FileSubtitles,
@@ -14,17 +14,22 @@ import {
   useHostPlayer,
   NO_HOST_EXTRAS,
   NO_TITLE_EXTRAS,
+  KeyedView,
+  type ViewOf,
+  type ViewsOf,
 } from '@raven/ui/headless'
-import { type ComponentType, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { BROWSER_PLAY_COPY } from '@/browserDownloads/BrowserPlayPage/copy'
 import { BROWSER_DOWNLOAD_COPY } from '@/browserDownloads/copy'
 import type { BrowserDownloads, PlayableDownload } from '@/browserDownloads/engine'
-import { useVisibleDownloads } from '@/desktop/DownloadsPage/useVisibleDownloads'
-import { PlayerMessage } from '@/desktop/player/PlayerMessage'
+import { useVisibleDownloads } from '@/downloads/DownloadsPage/useVisibleDownloads'
+import { PlayerMessage } from '@/player/PlayerMessage'
+import { DownloadPlayRoute } from '@/downloads/DownloadPlayRoute'
 import { api } from '@/lib/api'
 import { useBrowserDownloads } from '@/stores/browserDownloads'
 import { useServerReach } from '@/stores/serverReach'
+import { DOWNLOADS_PATHS } from '@/downloads/paths'
 
 // Whether the server answers now, read as each report is made, not when the player opened.
 const isReached = (): boolean => !useServerReach.getState().isOffline
@@ -58,7 +63,7 @@ const servicesFor = ({ engine, download }: ServicesForProps): PlayerServices => 
         media === null
           ? download.resumeAt
           : resumeAtFor({ at: 0, media: { ...media, position: download.resumeAt } }),
-      backTo: DESKTOP_PATHS.downloads,
+      backTo: DOWNLOADS_PATHS.page,
       next: null,
     },
     progress: {
@@ -157,25 +162,29 @@ const messageOf = ({ view, isListed, refusal }: MessageOfProps): string | null =
 
 const PAGE_KINDS = { playing: 'playing', message: 'message' } as const
 
-type PageKind = (typeof PAGE_KINDS)[keyof typeof PAGE_KINDS]
-
-type PageViewProps = { engine: BrowserDownloads; opened: Opened | null; message: string | null }
-
-type OpenedPlayingProps = PageViewProps
-
-const OpenedPlaying = ({ engine, opened }: OpenedPlayingProps) =>
-  opened !== null && <Playing engine={engine} download={opened.download} url={opened.url} />
-
-type DownloadMessageProps = PageViewProps
+type DownloadMessageProps = { message: string | null }
 
 const DownloadMessage = ({ message }: DownloadMessageProps) => (
-  <PlayerMessage message={message} fallback={DESKTOP_PATHS.downloads} />
+  <PlayerMessage message={message} fallback={DOWNLOADS_PATHS.page} />
 )
 
+type PageViewProps = {
+  [PAGE_KINDS.playing]: PlayingProps
+  [PAGE_KINDS.message]: DownloadMessageProps
+}
+
 const PAGE_VIEWS = {
-  [PAGE_KINDS.playing]: OpenedPlaying,
+  [PAGE_KINDS.playing]: Playing,
   [PAGE_KINDS.message]: DownloadMessage,
-} as const satisfies Record<PageKind, ComponentType<PageViewProps>>
+} as const satisfies ViewsOf<PageViewProps>
+
+type PageViewOfProps = MessageOfProps & { engine: BrowserDownloads; opened: Opened | null }
+
+// The download playing once its file is open, else why it does not play.
+const pageViewOf = ({ engine, opened, ...why }: PageViewOfProps): ViewOf<PageViewProps> =>
+  opened === null
+    ? { key: PAGE_KINDS.message, props: { message: messageOf(why) } }
+    : { key: PAGE_KINDS.playing, props: { engine, download: opened.download, url: opened.url } }
 
 type BrowserPlayPageProps = { engine: BrowserDownloads; downloadId: string }
 
@@ -191,42 +200,29 @@ const BrowserPlayPage = ({ engine, downloadId }: BrowserPlayPageProps) => {
   const view = (visible ?? []).find((each) => each.downloadId === downloadId) ?? null
   const isReady = (view?.status.kind ?? null) === DOWNLOAD_STATUS_KINDS.ready
   const { opened, refusal } = useOpened({ engine, downloadId, isReady })
-  const View = PAGE_VIEWS[opened === null ? PAGE_KINDS.message : PAGE_KINDS.playing]
   const isListed = visible !== null && engine.isSettled()
-  return <View engine={engine} opened={opened} message={messageOf({ view, isListed, refusal })} />
+  return (
+    <KeyedView<PageViewProps>
+      views={PAGE_VIEWS}
+      view={pageViewOf({ engine, opened, view, isListed, refusal })}
+    />
+  )
 }
 
-const ROUTE_KINDS = { known: 'known', invalid: 'invalid' } as const
-
-type RouteKind = (typeof ROUTE_KINDS)[keyof typeof ROUTE_KINDS]
-
-type RouteViewProps = { engine: BrowserDownloads | null; downloadId: string | undefined }
-
-type KnownDownloadProps = RouteViewProps
-
-const KnownDownload = ({ engine, downloadId }: KnownDownloadProps) =>
-  engine !== null &&
-  isOpaqueId(downloadId) && (
-    <BrowserPlayPage key={downloadId} engine={engine} downloadId={downloadId} />
-  )
-
-const InvalidDownload = () => (
-  <PlayerMessage message={BROWSER_PLAY_COPY.notOpenable} fallback={DESKTOP_PATHS.downloads} />
-)
-
-const ROUTE_VIEWS = {
-  [ROUTE_KINDS.known]: KnownDownload,
-  [ROUTE_KINDS.invalid]: InvalidDownload,
-} as const satisfies Record<RouteKind, ComponentType<RouteViewProps>>
-
 /**
- * A download in the browser's own player, by its id. Keyed by download, so another one remounts
- * the player and its unmount saves the old position first.
+ * A download in the browser's own player, by its id. With no downloads in this browser, no id
+ * is one it holds.
  */
 export const BrowserPlayRoute = () => {
   const { downloadId } = useParams()
   const engine = useBrowserDownloads((state) => state.engine)
-  const isKnown = engine !== null && isOpaqueId(downloadId)
-  const View = ROUTE_VIEWS[isKnown ? ROUTE_KINDS.known : ROUTE_KINDS.invalid]
-  return <View engine={engine} downloadId={downloadId} />
+  return (
+    <DownloadPlayRoute
+      id={engine === null ? undefined : downloadId}
+      refusal={BROWSER_PLAY_COPY.notOpenable}
+      fallback={DOWNLOADS_PATHS.page}
+    >
+      {(id) => engine !== null && <BrowserPlayPage engine={engine} downloadId={id} />}
+    </DownloadPlayRoute>
+  )
 }

@@ -1,9 +1,9 @@
 import { describe, expect, it, jest } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
-import { queryKeys } from '@raven/ui/headless'
+import { KEY_PREFIXES } from '@raven/ui/headless'
 import { stopKeepingSaved } from '@/lib/keepSaved'
 import type { ListingStore } from '@/lib/listingStore'
-import { librariesQuery } from '@/lib/queries'
+import { librariesQuery, ravenQueries } from '@/lib/queries'
 import { keepListingsSaved, restoreListings, saveListings } from '@/lib/savedListings'
 import { library, mediaItem } from '@/test/fixtures'
 import { mediaIndexOf, mediaPageOf, showIndexOf, showPageOf } from '@/test/listings'
@@ -22,9 +22,9 @@ const listing = (id: number) => ({ libraryId: id, search: '', sort: 'title', see
 
 const items = [mediaItem({ id: 70, libraryId: 1 })]
 
-const indexKey = (id: number) => queryKeys.mediaIndex(listing(id))
+const indexKey = (id: number) => ravenQueries.mediaIndexQuery(listing(id)).queryKey
 
-const pageKey = (id: number) => queryKeys.mediaPage({ ...listing(id), offset: 0 })
+const pageKey = (id: number) => ravenQueries.mediaPageQuery({ ...listing(id), offset: 0 }).queryKey
 
 type ListedProps = { client: QueryClient; id: number; updatedAt?: number }
 
@@ -60,17 +60,19 @@ describe('saved listings', () => {
     const first = new QueryClient()
     const index = showIndexOf({ shows: [] })
     const page = showPageOf({ shows: [] })
-    first.setQueryData(queryKeys.showIndex(listing(1)), index)
-    first.setQueryData(queryKeys.showPage({ ...listing(1), offset: 0 }), page)
+    first.setQueryData(ravenQueries.showIndexQuery(listing(1)).queryKey, index)
+    first.setQueryData(ravenQueries.showPageQuery({ ...listing(1), offset: 0 }).queryKey, page)
     const libraries = [library({ id: 1, settings: { ...library().settings, kind: 'shows' } })]
     await saveListings({ store, scope: 'a', queryClient: first, libraries })
 
     const second = new QueryClient()
     await restoreListings({ store, scope: 'a', queryClient: second, libraries })
-    expect<unknown>(second.getQueryData(queryKeys.showIndex(listing(1)))).toEqual(index)
-    expect<unknown>(second.getQueryData(queryKeys.showPage({ ...listing(1), offset: 0 }))).toEqual(
-      page,
+    expect<unknown>(second.getQueryData(ravenQueries.showIndexQuery(listing(1)).queryKey)).toEqual(
+      index,
     )
+    expect<unknown>(
+      second.getQueryData(ravenQueries.showPageQuery({ ...listing(1), offset: 0 }).queryKey),
+    ).toEqual(page)
 
     // A library whose type has changed since is not given another type's listing.
     const movies = [library({ id: 1 })]
@@ -184,7 +186,7 @@ describe('keepListingsSaved', () => {
       const store = memoryStore()
       const client = new QueryClient()
       const stop = keepListingsSaved({ store, scope: 'a', queryClient: client })
-      client.setQueryData(queryKeys.favourites, [])
+      client.setQueryData(KEY_PREFIXES.favourites, [])
       jest.advanceTimersByTime(10_000)
       expect(store.records.size).toBe(0)
       list({ client, id: 1 })

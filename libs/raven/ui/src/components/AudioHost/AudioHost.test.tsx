@@ -21,7 +21,7 @@ import { useMediaOrigin } from '@/stores/mediaOrigin'
 import { MUSIC_QUALITIES, usePlayerPrefs } from '@/stores/playerPrefs'
 import { useSoundMeter } from '@/stores/soundMeter'
 import { fakeContexts, installAudioContext, removeAudioContext } from '@/test/fakeAudioContext'
-import { queryKeys } from '@/query/queryClient'
+import { KEY_PREFIXES } from '@/query/keys'
 import { library, mediaItem } from '@/test/fixtures'
 
 const NO_GAIN: Track['gain'] = { track: null, album: null, trackPeak: null, albumPeak: null }
@@ -65,7 +65,7 @@ const apiWith = (plays: number[]): ApiClient => {
 // A cache that already holds the tracks' library, of `kind`, so a track need not wait to learn it.
 const clientWith = (kind: LibraryKind): QueryClient => {
   const client = new QueryClient()
-  client.setQueryData(queryKeys.libraries, [
+  client.setQueryData(KEY_PREFIXES.libraries, [
     library({ id: 1, settings: { ...library().settings, kind } }),
   ])
   return client
@@ -212,7 +212,7 @@ describe('AudioHost', () => {
   it("plays an audiobook at the prefs' speed and music at its own", async () => {
     usePlayerPrefs.getState().setAudiobookSpeed(1.5)
     const client = new QueryClient()
-    client.setQueryData(queryKeys.libraries, [
+    client.setQueryData(KEY_PREFIXES.libraries, [
       library({ id: 1, settings: { ...library().settings, kind: LIBRARY_KINDS.audiobooks } }),
     ])
     renderHost({ api: apiWith([]), client })
@@ -220,7 +220,7 @@ describe('AudioHost', () => {
     await waitFor(() => expect(audioElements()[0]?.playbackRate ?? null).toBe(1.5))
     expect(audioElements()[0]?.defaultPlaybackRate ?? null).toBe(1.5)
     act(() =>
-      client.setQueryData(queryKeys.libraries, [
+      client.setQueryData(KEY_PREFIXES.libraries, [
         library({ id: 1, settings: { ...library().settings, kind: LIBRARY_KINDS.music } }),
       ]),
     )
@@ -520,7 +520,7 @@ describe('AudioHost sound', () => {
     installAudioContext()
     usePlayerPrefs.getState().setCrossfade(6)
     const client = new QueryClient()
-    client.setQueryData(queryKeys.libraries, [
+    client.setQueryData(KEY_PREFIXES.libraries, [
       library({ id: 1, settings: { ...library().settings, kind: LIBRARY_KINDS.music } }),
       library({ id: 2, settings: { ...library().settings, kind: LIBRARY_KINDS.audiobooks } }),
     ])
@@ -540,7 +540,7 @@ describe('AudioHost sound', () => {
     const [current] = bothElements()
     expect(current.getAttribute('src')).toBeNull()
     act(() =>
-      client.setQueryData(queryKeys.libraries, [
+      client.setQueryData(KEY_PREFIXES.libraries, [
         library({ id: 1, settings: { ...library().settings, kind: LIBRARY_KINDS.music } }),
       ]),
     )

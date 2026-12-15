@@ -60,18 +60,6 @@
   overflow-wrap: anywhere;
 }
 
-.error {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-1);
-  align-items: center;
-  font-size: var(--font-size-sm);
-
-  svg {
-    color: var(--color-leaf-bright);
-  }
-}
-
 .actions {
   grid-area: actions;
   display: grid;

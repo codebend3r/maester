@@ -22,15 +22,15 @@ import {
   remoteStreamsAt,
 } from '@raven/core'
 import { BUTTON_TONES, Button, Icon, type IconName } from '@raven/ui'
-import { useServerRemoteAccess } from '@raven/ui/headless'
+import {
+  REACHABILITY_PROBLEM_COPY,
+  REMOTE_ACCESS_STATUS_COPY,
+  useServerRemoteAccess,
+} from '@raven/ui/headless'
 import { type FormEvent, type InputHTMLAttributes, type ReactNode, useId, useState } from 'react'
 import { api } from '@/lib/api'
 import { SettingsSection, SettingsSkeleton } from '@/pages/SettingsPage/Setting'
-import {
-  REACHABILITY_PROBLEM_COPY,
-  REMOTE_ACCESS_COPY,
-  REMOTE_ACCESS_STATUS_COPY,
-} from '@/pages/SettingsPage/remoteAccessCopy'
+import { REMOTE_ACCESS_COPY } from '@/pages/SettingsPage/remoteAccessCopy'
 import pageStyles from '@/pages/SettingsPage/SettingsPage.module.scss'
 import styles from '@/pages/SettingsPage/RemoteAccessSection.module.scss'
 import { ToggleChoice } from '@/pages/SettingsPage/ToggleChoice'
@@ -81,7 +81,7 @@ const UPLOAD_INPUT = {
 
 type StatusProps = { status: RemoteAccessStatus }
 
-// The status line, as Plex's: whether raven is reachable from outside, and what to do when not.
+// The status line, as Plex's: whether Raven is reachable from outside, and what to do when not.
 const RemoteAccessStatusLine = ({ status }: StatusProps) => {
   const icon = STATUS_ICONS[status.state]
   return (
@@ -270,7 +270,7 @@ const RemoteAccessForm = ({ settings, onApply }: FormProps) => {
 }
 
 /**
- * Admin's Remote Access, modelled on Plex's: whether raven is reachable from
+ * Admin's Remote Access, modelled on Plex's: whether Raven is reachable from
  * outside the home network, the private and public address and port, the
  * public port to forward, the upload speed and the limit on remote streams.
  */

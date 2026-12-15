@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'bun:test'
 import { AUTH_EVENTS } from '@/lib/authClient'
-import { queryKeys } from '@raven/ui/headless'
+import { KEY_PREFIXES } from '@raven/ui/headless'
 import { createSelectionStore } from '@/stores/selection'
 import { queryClient } from '@/lib/queryClient'
-import { AUTH_SESSION_STATUSES, useAuthSession } from '@/stores/authSession'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
+import { useAuthSession } from '@/stores/authSession'
 import { useSelectionScopes } from '@/stores/selectionScope'
 import { fakeAuthClient, fakeSession, readyConfig as config, SESSION_PAGE } from '@/test/authClient'
 
@@ -133,7 +134,7 @@ describe('useAuthSession account changes', () => {
       .getState()
       .start({ config, createClient: async () => fake.client, page: SESSION_PAGE })
     await settled()
-    queryClient.setQueryData(queryKeys.libraries, ['private to the first account'])
+    queryClient.setQueryData(KEY_PREFIXES.libraries, ['private to the first account'])
     const store = createSelectionStore()
     store.getState().start('card-1')
     useSelectionScopes.setState({
@@ -147,7 +148,7 @@ describe('useAuthSession account changes', () => {
 
     fake.emit({ event: 'SIGNED_IN', session: fakeSession({ userId: 'u2' }) })
 
-    expect(queryClient.getQueryData(queryKeys.libraries)).toBeUndefined()
+    expect(queryClient.getQueryData(KEY_PREFIXES.libraries)).toBeUndefined()
     expect(store.getState().selecting).toBe(false)
     expect(useAuthSession.getState().session?.userId).toBe('u2')
   })
@@ -157,7 +158,7 @@ describe('useAuthSession account changes', () => {
 
     fake.emit({ event: 'SIGNED_OUT', session: null })
 
-    expect(queryClient.getQueryData(queryKeys.libraries)).toBeUndefined()
+    expect(queryClient.getQueryData(KEY_PREFIXES.libraries)).toBeUndefined()
   })
 
   it('keeps everything through a token refresh of the same account', async () => {
@@ -168,7 +169,7 @@ describe('useAuthSession account changes', () => {
       session: fakeSession({ userId: 'u1', accessToken: 'newer' }),
     })
 
-    expect(queryClient.getQueryData<string[]>(queryKeys.libraries)).toEqual([
+    expect(queryClient.getQueryData<string[]>(KEY_PREFIXES.libraries)).toEqual([
       'private to the first account',
     ])
     expect(store.getState().selecting).toBe(true)
@@ -180,15 +181,15 @@ describe('useAuthSession account changes', () => {
       .getState()
       .start({ config, createClient: async () => fake.client, page: SESSION_PAGE })
     await settled()
-    queryClient.setQueryData(queryKeys.libraries, ['read while signed out'])
-    queryClient.setQueryData(queryKeys.authConfig, config)
+    queryClient.setQueryData(KEY_PREFIXES.libraries, ['read while signed out'])
+    queryClient.setQueryData(KEY_PREFIXES.authConfig, config)
 
     fake.emit({ event: 'SIGNED_IN', session: fakeSession({ userId: 'u1' }) })
 
     const stale = (key: readonly unknown[]) => queryClient.getQueryState(key)?.isInvalidated
-    expect(stale(queryKeys.libraries)).toBe(true)
-    expect(stale(queryKeys.authConfig)).toBe(false)
-    const cached: unknown = queryClient.getQueryData(queryKeys.authConfig)
+    expect(stale(KEY_PREFIXES.libraries)).toBe(true)
+    expect(stale(KEY_PREFIXES.authConfig)).toBe(false)
+    const cached: unknown = queryClient.getQueryData(KEY_PREFIXES.authConfig)
     expect(cached).toEqual(config)
   })
 })

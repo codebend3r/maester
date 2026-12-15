@@ -2,7 +2,8 @@ import type { AuthChangeEvent } from '@supabase/supabase-js'
 import { act, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, spyOn } from 'bun:test'
 import { AUTH_HEADERS, AUTH_SCHEME } from '@raven/core'
-import { AUTH_SESSION_STATUSES, useAuthSession } from '@/stores/authSession'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
+import { useAuthSession } from '@/stores/authSession'
 import { fakeAuthClient, fakeSession, readyConfig, SESSION_PAGE } from '@/test/authClient'
 
 const AUTH_CHANGES = { signedIn: 'SIGNED_IN' } as const satisfies Record<string, AuthChangeEvent>

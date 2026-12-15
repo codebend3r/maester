@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from 'bun:test'
-import { SERVICE_WORKER } from '@raven/core'
+import { SERVICE_WORKER } from '@/serviceWorker/paths'
 import { startServiceWorker } from '@/lib/serviceWorker'
 
 const containerWith = () => {

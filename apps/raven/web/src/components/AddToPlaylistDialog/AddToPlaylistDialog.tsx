@@ -11,6 +11,7 @@ import styles from '@/components/AddToPlaylistDialog/AddToPlaylistDialog.module.
 import { COMMON_COPY } from '@/lib/copy'
 import { QueryView, keptRead, isNone } from '@raven/ui/headless'
 import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type WhatOfProps = { tracks: readonly Track[] }
 
@@ -131,11 +132,7 @@ export const AddToPlaylistDialog = ({ tracks, onClose }: AddToPlaylistDialogProp
             {ADD_TO_PLAYLIST_COPY.makeAndAdd}
           </Button>
         </form>
-        {failure !== null && (
-          <p role="alert" className={styles.error}>
-            {failure.message}
-          </p>
-        )}
+        {failure !== null && <Alert tone={ALERT_TONES.callout}>{failure.message}</Alert>}
         <div className={styles.actions}>
           <Button onClick={modal.close}>{COMMON_COPY.cancel}</Button>
         </div>

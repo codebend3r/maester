@@ -1,6 +1,6 @@
 import { SORT_DIRECTIONS, type SortDirection, isSortDirection } from '@/contract/sorting'
 import { fromQueryString, toQueryString } from '@/query'
-import { type Infer, isString, oneOf } from '@/schema'
+import { type Infer, isBoolean, isNumber, isString, object, oneOf, optional } from '@/schema'
 
 // The orders a music listing comes in: albums and tracks alike, artists by name.
 export const MUSIC_SORTS = {
@@ -67,18 +67,20 @@ export const MUSIC_SEEDS = 1_000_000
 export const randomMusicSeed = (): number => Math.floor(Math.random() * MUSIC_SEEDS)
 
 // What a client asks a music listing for; anything left out takes its default.
-export type MusicListOptions = {
-  search?: string
-  sort?: MusicSort
-  order?: SortDirection
+export const isMusicListOptions = object({
+  search: optional(isString),
+  sort: optional(isMusicSort),
+  order: optional(isSortDirection),
   // Stable across pages and between the album grid and Play.
-  seed?: number
-  byAlbum?: boolean
+  seed: optional(isNumber),
+  byAlbum: optional(isBoolean),
   // How many entries a page holds, up to `MUSIC_PAGE.most`; only the track listing pages.
-  limit?: number
+  limit: optional(isNumber),
   // How many entries to skip, for the next page.
-  offset?: number
-}
+  offset: optional(isNumber),
+})
+
+export type MusicListOptions = Infer<typeof isMusicListOptions>
 
 // A music listing's options as the server reads them, every one filled in.
 export type MusicListParams = Required<

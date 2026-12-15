@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 .rows {
   display: grid;
 }
@@ -64,9 +66,7 @@
 .family,
 .size {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include mixins.one-line;
 }
 
 .family {

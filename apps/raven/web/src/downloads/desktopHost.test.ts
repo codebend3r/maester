@@ -2,7 +2,7 @@ import { DESKTOP_REPLIES, DESKTOP_REQUESTS, pictureUrlFor } from '@raven/core'
 import { describe, expect, it } from 'bun:test'
 import { DESKTOP_OFFLINE_PAGES } from '@/desktop/paths'
 import { desktopDownloadsHost } from '@/downloads/desktopHost'
-import { DOWNLOADS_HOSTS } from '@/downloads/host'
+import { APP_HOSTS } from '@/stores/appHost'
 import { DL_1, downloadsMain, viewOf } from '@/test/desktop'
 
 describe('desktopDownloadsHost', () => {
@@ -18,7 +18,7 @@ describe('desktopDownloadsHost', () => {
 
   it('does everything Raven does, and reads a saved picture by its scheme', () => {
     const host = desktopDownloadsHost(downloadsMain())
-    expect(host.kind).toBe(DOWNLOADS_HOSTS.desktop)
+    expect(host.kind).toBe(APP_HOSTS.desktop)
     expect(host).toMatchObject({
       canKeepMusic: true,
       canShowFolder: true,

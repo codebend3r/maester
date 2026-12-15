@@ -6,7 +6,8 @@ import {
   VISUALIZER_ORDER,
 } from '@raven/core'
 import { useRef, useState } from 'react'
-import { BUTTON_TONES, Button, ButtonLink, Controls, EQUALIZER_SIZES } from '@raven/ui'
+import { BUTTON_TONES, Button, ButtonLink, EQUALIZER_SIZES } from '@raven/ui'
+import { Controls } from '@/player/Controls'
 import { CastRow } from '@/components/CastRow/CastRow'
 import { CoverVisualizer } from '@/components/CoverVisualizer/CoverVisualizer'
 import { Equalizer } from '@/components/Equalizer/Equalizer'
@@ -18,6 +19,7 @@ import { MediaGroups } from '@/components/MediaGroups/MediaGroups'
 import { MediaList } from '@/components/MediaList/MediaList'
 import { MediaTiles, MediaTilesSkeleton } from '@/components/MediaTiles/MediaTiles'
 import { PlaybackNote } from '@/components/PlaybackNote/PlaybackNote'
+import { PlayButtons } from '@/components/PlayButtons/PlayButtons'
 import { RatingBadge, RatingChip, RatingPanel } from '@/components/RatingPanel/RatingPanel'
 import { ReviewCards } from '@/components/ReviewCards/ReviewCards'
 import { ScanStatus } from '@/components/ScanStatus/ScanStatus'
@@ -62,15 +64,15 @@ const ToolbarDemo = () => {
     view: 'grouped',
   })
   return (
-    <LibraryToolbar
-      name={COPY.toolbarName}
-      search={search}
-      settings={settings}
-      onChange={(change) => setSettings((current) => ({ ...current, ...change }))}
-      playable
-      onPlay={noop}
-      onShuffle={noop}
-    />
+    <>
+      <PlayButtons playable onPlay={noop} onShuffle={noop} />
+      <LibraryToolbar
+        name={COPY.toolbarName}
+        search={search}
+        settings={settings}
+        onChange={(change) => setSettings((current) => ({ ...current, ...change }))}
+      />
+    </>
   )
 }
 
@@ -83,16 +85,16 @@ const ControlsDemo = () => {
       <span className={styles.picture} aria-hidden="true" />
       <div className={styles.controlsLayer}>
         <Controls
-          shown
-          paused={paused}
+          isShown
+          isPaused={paused}
           time={2400}
           duration={6120}
           buffered={[[0, 2700]]}
           chapters={[0, 1260, 2880, 4380]}
           volume={0.7}
-          muted={false}
-          fullscreen={false}
-          subtitlesOn
+          isMuted={false}
+          isFullscreen={false}
+          hasSubtitlesOn
           menuValues={{
             subtitles: COPY.menuSubtitles,
             audio: COPY.menuAudio,

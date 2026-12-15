@@ -1,12 +1,8 @@
 import { AUTH_CONFIG_STATES, type AuthConfig } from '@raven/core'
 import { useQuery } from '@tanstack/react-query'
+import { AUTH_SESSION_STATUSES, type AuthSessionStatus, type SessionSummary } from '@raven/ui/auth'
 import { queries } from '@/lib/queries'
-import {
-  AUTH_SESSION_STATUSES,
-  type AuthSessionStatus,
-  type SessionSummary,
-  useAuthSession,
-} from '@/stores/authSession'
+import { useAuthSession } from '@/stores/authSession'
 
 /**
  * Where the listener stands: still being read, let in (signed in, or on a server with accounts
@@ -35,7 +31,7 @@ const sessionAccessOf = ({ status, session }: SessionAccessOfProps): AccessKind 
 /**
  * Whether the listener may see their music, from what the server says about accounts and who is
  * signed in. A server out of reach, or one whose accounts cannot be read, sends the listener to
- * sign-in, which says raven cannot be reached when they try.
+ * sign-in, which says Raven cannot be reached when they try.
  */
 export const accessOf = ({ config, status, session }: AccessOfProps): AccessKind => {
   if (config.data === undefined) {

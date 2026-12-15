@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 import {
   type Infer,
+  decode,
+  decoded,
+  defaulted,
   exactPartial,
   isNumber,
   isString,
@@ -167,5 +170,46 @@ describe('tagged', () => {
     expect(isShape({ radius: 2 })).toBeFalse()
     expect(isShape({ kind: 'toString' })).toBeFalse() // a key every object inherits
     expect(isShape(SHAPES.circle)).toBeFalse()
+  })
+})
+
+describe('defaulted and decode', () => {
+  const isAlbum = object({ title: isString, plays: defaulted({ guard: isNumber, fallback: 0 }) })
+  const isShelf = object({ albums: listOf(isAlbum), top: nullable(isAlbum) })
+
+  it('wants the field there, and fills in what an older server left out at any depth', () => {
+    expect(isAlbum({ title: 'Blue' })).toBe(false)
+    expect(decode({ guard: isAlbum, value: { title: 'Blue' } })).toEqual({
+      title: 'Blue',
+      plays: 0,
+    })
+    expect(
+      decoded({ guard: isShelf, value: { albums: [{ title: 'Blue' }], top: { title: 'Red' } } }),
+    ).toEqual({ albums: [{ title: 'Blue', plays: 0 }], top: { title: 'Red', plays: 0 } })
+  })
+
+  it('hands back the very same value where nothing is missing, or nothing could be', () => {
+    const whole = { title: 'Blue', plays: 3 }
+    expect(decode({ guard: isAlbum, value: whole })).toBe(whole)
+    const plain = { name: 'x' }
+    expect(decode({ guard: object({ name: isString }), value: plain })).toBe(plain)
+  })
+
+  it('answers null for what still fails once filled in', () => {
+    expect(decoded({ guard: isAlbum, value: { plays: 2 } })).toBeNull()
+  })
+
+  it('fills in the variant a union or a tag names', () => {
+    const isEither = union(isAlbum, object({ name: isString }))
+    expect(decode({ guard: isEither, value: { title: 'Blue' } })).toEqual({
+      title: 'Blue',
+      plays: 0,
+    })
+    const isTagged = tagged({ tag: 'kind', variants: { album: isAlbum.shape, other: {} } })
+    expect(decode({ guard: isTagged, value: { kind: 'album', title: 'Blue' } })).toEqual({
+      kind: 'album',
+      title: 'Blue',
+      plays: 0,
+    })
   })
 })

@@ -2,30 +2,31 @@ import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
 import { act, waitFor } from '@testing-library/react'
 import type { PlaylistDetails, PlaylistSummary } from '@raven/core'
-import { queryKeys } from '@/query/queryClient'
 import { playlistMutationsFor } from '@/query/usePlaylistMutations'
 import { playlistDetails, track } from '@/test/fixtures'
+import { ravenQueriesFor } from '@/query/ravenQueries'
 import { recordingApi } from '@/test/recordingApi'
 import { renderQueryHook } from '@/test/renderQueryHook'
 
 const PAGE = playlistDetails()
 
 const { api } = recordingApi({ body: null })
+const queries = ravenQueriesFor(api)
 const { usePlaylistMutations } = playlistMutationsFor({ api })
 
 // A cache holding the playlist's page and the list of playlists, as the playlist page leaves it.
 const holdingPlaylist = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(queryKeys.playlist(PAGE.playlist.id), PAGE)
-  client.setQueryData(queryKeys.playlistList, [PAGE.playlist])
+  client.setQueryData(queries.playlistQuery(PAGE.playlist.id).queryKey, PAGE)
+  client.setQueryData(queries.playlistsQuery.queryKey, [PAGE.playlist])
   return client
 }
 
 const pageIn = (client: QueryClient) =>
-  client.getQueryData<PlaylistDetails>(queryKeys.playlist(PAGE.playlist.id))
+  client.getQueryData<PlaylistDetails>(queries.playlistQuery(PAGE.playlist.id).queryKey)
 
 const listIn = (client: QueryClient) =>
-  client.getQueryData<PlaylistSummary[]>(queryKeys.playlistList)
+  client.getQueryData<PlaylistSummary[]>(queries.playlistsQuery.queryKey)
 
 describe('usePlaylistMutations', () => {
   const create = spyOn(api, 'createPlaylist')
@@ -85,7 +86,7 @@ describe('usePlaylistMutations', () => {
     await waitFor(() => expect(result.current.create.isSuccess).toBe(true))
 
     expect(create).toHaveBeenCalledWith({ name: 'New' })
-    expect(client.getQueryData<PlaylistDetails>(queryKeys.playlist(9))).toEqual(made)
+    expect(client.getQueryData<PlaylistDetails>(queries.playlistQuery(9).queryKey)).toEqual(made)
   })
 
   it('adds tracks at the end of the page and the count in the list before the server answers', async () => {
@@ -177,7 +178,7 @@ describe('usePlaylistMutations', () => {
     await act(() => result.current.copy.mutateAsync(PAGE.playlist.id))
     await waitFor(() => expect(result.current.copy.isSuccess).toBe(true))
 
-    expect(copy).toHaveBeenCalledWith({ id: PAGE.playlist.id })
-    expect(client.getQueryData<PlaylistDetails>(queryKeys.playlist(12))).toEqual(copied)
+    expect(copy).toHaveBeenCalledWith(PAGE.playlist.id)
+    expect(client.getQueryData<PlaylistDetails>(queries.playlistQuery(12).queryKey)).toEqual(copied)
   })
 })

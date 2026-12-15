@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { ApiError } from '@raven/core'
-import { createQueryClient, queryKeys } from '@raven/ui/headless'
+import { createQueryClient, KEY_PREFIXES } from '@raven/ui/headless'
 import { api } from '@/lib/api'
 import { bingeQuery } from '@/lib/bingeQuery'
 import { itemQuery } from '@/lib/queries'
@@ -16,7 +16,7 @@ describe('passive binge queries', () => {
   it('silently omits a locked card, and no read of a locked item opens a prompt', async () => {
     item.mockRejectedValue(new ApiError({ status: 423, message: 'Locked' }))
     expect(await client.fetchQuery({ ...bingeQuery(4), retry: false })).toBeNull()
-    expect(client.getQueryData(queryKeys.item(4))).toBeUndefined()
+    expect(client.getQueryData(KEY_PREFIXES.item(4))).toBeUndefined()
     await expect(client.fetchQuery({ ...itemQuery(4), retry: false })).rejects.toThrow('Locked')
   })
 })

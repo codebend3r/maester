@@ -1,9 +1,8 @@
 import type { ProgressReport } from '@raven/core'
+import { sleep } from '@shared/http'
 
 // How long to wait before each retry of a save that did not land: about half a minute in all.
 export const SAVE_RETRY_MS = [1_000, 2_000, 4_000, 8_000, 16_000] as const
-
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 export type ProgressSaver = {
   // Asks for `report` to reach the server; a newer report replaces one not yet sent.

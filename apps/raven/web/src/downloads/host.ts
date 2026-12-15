@@ -1,9 +1,5 @@
+import type { AppHostKind } from '@/stores/appHost'
 import type { DESKTOP_REQUESTS, DesktopReply, DesktopRequest } from '@raven/core'
-
-// Who keeps the downloads: Raven's main process, or the browser itself.
-export const DOWNLOADS_HOSTS = { desktop: 'desktop', browser: 'browser' } as const
-
-export type DownloadsHostKind = (typeof DOWNLOADS_HOSTS)[keyof typeof DOWNLOADS_HOSTS]
 
 // What the Downloads page and Settings ask a host to change.
 export type DownloadsChange = Extract<
@@ -44,7 +40,8 @@ export type DownloadsRequest =
  * protocol, so the Downloads page, the dialog, the button and Settings are written once.
  */
 export type DownloadsHost = {
-  kind: DownloadsHostKind
+  // Who keeps the downloads: Raven's main process, or the browser itself.
+  kind: AppHostKind
   // Albums and playlists download too, and the music mode has a Downloads page.
   canKeepMusic: boolean
   // The downloads sit in a folder the system's file manager can show.

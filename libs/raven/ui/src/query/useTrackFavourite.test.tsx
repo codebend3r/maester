@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import type { MediaItem } from '@raven/core'
 import { QueryClient } from '@tanstack/react-query'
 import { act, waitFor } from '@testing-library/react'
-import { queryKeys } from '@/query/queryClient'
 import { ravenQueriesFor } from '@/query/ravenQueries'
 import { useTrackFavourite } from '@/query/useTrackFavourite'
 import { mediaItem, track } from '@/test/fixtures'
@@ -17,7 +16,7 @@ const queries = ravenQueriesFor(api)
 const clientWith = (favourites: readonly MediaItem[]) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(
-    queryKeys.libraryFavourites(SONG.libraryId),
+    queries.libraryFavouritesQuery(SONG.libraryId).queryKey,
     favourites.map((media) => ({ media, poster: null })),
   )
   return client

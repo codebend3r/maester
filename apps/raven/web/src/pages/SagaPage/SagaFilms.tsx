@@ -1,4 +1,5 @@
 import {
+  ITEM_TYPES,
   type MediaItem,
   SESSION_KINDS,
   type ViewingSession,
@@ -14,6 +15,7 @@ import type { ReactNode } from 'react'
 import { CardLink } from '@/components/CardLink/CardLink'
 import { FavouriteMark } from '@/components/FavouriteMark/FavouriteMark'
 import { Dotted } from '@/components/ItemHeader/ItemHeader'
+import { MENU_PLACEMENTS } from '@/components/MediaMenu/MediaMenu'
 import { useCardMenu } from '@/components/MediaMenu/useCardMenu'
 import { PlaybackNote } from '@/components/PlaybackNote/PlaybackNote'
 import { PosterFrame } from '@/components/PosterCard/PosterCard'
@@ -73,7 +75,11 @@ type SagaFilmProps = {
  * anywhere on the row selects it.
  */
 const SagaFilm = ({ media, session, place, standing }: SagaFilmProps) => {
-  const menu = useCardMenu({ media, matchType: 'movie', inline: true })
+  const menu = useCardMenu({
+    media,
+    matchType: ITEM_TYPES.movie,
+    placement: MENU_PLACEMENTS.inline,
+  })
   const { title } = cardTitle(media)
   const select = useSelectable({ key: mediaEntryKey(media), title })
   const link = cardLink({ media, hasPages: true })

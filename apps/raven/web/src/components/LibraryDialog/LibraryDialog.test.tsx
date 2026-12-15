@@ -2,10 +2,20 @@ import { afterAll, describe, expect, it, spyOn } from 'bun:test'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type MetadataHealth, isLibraryIconName } from '@raven/core'
-import { LibraryDialog } from '@/components/LibraryDialog/LibraryDialog'
+import {
+  LIBRARY_DIALOG_MODES,
+  LibraryDialog,
+  type LibraryDialogMode,
+} from '@/components/LibraryDialog/LibraryDialog'
 import { api } from '@/lib/api'
 import { library, metadataHealth } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
+
+// The dialog's mode for editing a library made from the fixture with these changes.
+const editing = (overrides: Parameters<typeof library>[0] = {}): LibraryDialogMode => ({
+  kind: LIBRARY_DIALOG_MODES.edit,
+  library: library(overrides),
+})
 
 const created: unknown[] = []
 // Whether the server has a PIN, as the next dialog will find.
@@ -48,7 +58,7 @@ describe('LibraryDialog', () => {
     renderWithProviders({
       ui: (
         <LibraryDialog
-          library={library({ settings: { ...library().settings, kind: 'movies' } })}
+          mode={editing({ settings: { ...library().settings, kind: 'movies' } })}
           onClose={() => undefined}
         />
       ),
@@ -68,7 +78,7 @@ describe('LibraryDialog', () => {
     renderWithProviders({
       ui: (
         <LibraryDialog
-          library={library({ settings: { ...library().settings, kind: 'shows' } })}
+          mode={editing({ settings: { ...library().settings, kind: 'shows' } })}
           onClose={() => undefined}
         />
       ),
@@ -84,7 +94,9 @@ describe('LibraryDialog', () => {
   })
 
   it('says how to turn on posters and details while TMDB is off', async () => {
-    renderWithProviders({ ui: <LibraryDialog onClose={() => undefined} /> })
+    renderWithProviders({
+      ui: <LibraryDialog mode={{ kind: LIBRARY_DIALOG_MODES.add }} onClose={() => undefined} />,
+    })
     const type = screen.getByRole('group', { name: 'Type' })
     expect(await screen.findByText('TMDB_API_TOKEN')).toBeInTheDocument()
     expect(type).toHaveAccessibleDescription(
@@ -95,7 +107,9 @@ describe('LibraryDialog', () => {
   it("says how to turn the AI lookup on while its key is unset, after TMDB's hint", async () => {
     served.health = { ...NO_TMDB, ai: 'off', aiRemaining: 0 }
     try {
-      renderWithProviders({ ui: <LibraryDialog onClose={() => undefined} /> })
+      renderWithProviders({
+        ui: <LibraryDialog mode={{ kind: LIBRARY_DIALOG_MODES.add }} onClose={() => undefined} />,
+      })
       const type = screen.getByRole('group', { name: 'Type' })
       expect(await screen.findByText('ANTHROPIC_API_KEY')).toBeInTheDocument()
       expect(type).toHaveAccessibleDescription(
@@ -109,7 +123,9 @@ describe('LibraryDialog', () => {
   it('names only the AI key once TMDB is set', async () => {
     served.health = { ...NO_TMDB, tmdb: 'ok', ai: 'off', aiRemaining: 0 }
     try {
-      renderWithProviders({ ui: <LibraryDialog onClose={() => undefined} /> })
+      renderWithProviders({
+        ui: <LibraryDialog mode={{ kind: LIBRARY_DIALOG_MODES.add }} onClose={() => undefined} />,
+      })
       const type = screen.getByRole('group', { name: 'Type' })
       expect(await screen.findByText('ANTHROPIC_API_KEY')).toBeInTheDocument()
       expect(type).toHaveAccessibleDescription(
@@ -121,7 +137,9 @@ describe('LibraryDialog', () => {
   })
 
   it('shows every problem before sending anything', async () => {
-    renderWithProviders({ ui: <LibraryDialog onClose={() => undefined} /> })
+    renderWithProviders({
+      ui: <LibraryDialog mode={{ kind: LIBRARY_DIALOG_MODES.add }} onClose={() => undefined} />,
+    })
     await userEvent.click(screen.getByRole('button', { name: 'Add library' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Give the library a name.')
     expect(screen.getByRole('alert')).toHaveTextContent('Add at least one folder.')
@@ -129,7 +147,9 @@ describe('LibraryDialog', () => {
   })
 
   it('adds a folder picked in the browser and creates the library', async () => {
-    renderWithProviders({ ui: <LibraryDialog onClose={() => undefined} /> })
+    renderWithProviders({
+      ui: <LibraryDialog mode={{ kind: LIBRARY_DIALOG_MODES.add }} onClose={() => undefined} />,
+    })
     await userEvent.type(screen.getByLabelText('Name'), 'Movies')
     await userEvent.click(await screen.findByRole('button', { name: 'Movies' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Use this folder' }))
@@ -158,7 +178,9 @@ describe('LibraryDialog', () => {
   })
 
   it('sends the settings as they are ticked', async () => {
-    renderWithProviders({ ui: <LibraryDialog onClose={() => undefined} /> })
+    renderWithProviders({
+      ui: <LibraryDialog mode={{ kind: LIBRARY_DIALOG_MODES.add }} onClose={() => undefined} />,
+    })
     await userEvent.type(screen.getByLabelText('Name'), 'Clips')
     await userEvent.type(screen.getByLabelText('Folder path'), '/media/Clips')
     await userEvent.click(screen.getByRole('button', { name: 'Add' }))
@@ -187,7 +209,9 @@ describe('LibraryDialog', () => {
   })
 
   it('makes a library of the type chosen', async () => {
-    renderWithProviders({ ui: <LibraryDialog onClose={() => undefined} /> })
+    renderWithProviders({
+      ui: <LibraryDialog mode={{ kind: LIBRARY_DIALOG_MODES.add }} onClose={() => undefined} />,
+    })
     expect(screen.getByRole('radio', { name: 'Other' })).toBeChecked()
     await userEvent.type(screen.getByLabelText('Name'), 'Shows')
     await userEvent.type(screen.getByLabelText('Folder path'), '/media/Shows')
@@ -200,7 +224,9 @@ describe('LibraryDialog', () => {
   })
 
   it('starts a Movies library in a grid, grouping by resolution when grouped', async () => {
-    renderWithProviders({ ui: <LibraryDialog onClose={() => undefined} /> })
+    renderWithProviders({
+      ui: <LibraryDialog mode={{ kind: LIBRARY_DIALOG_MODES.add }} onClose={() => undefined} />,
+    })
     await userEvent.type(screen.getByLabelText('Name'), 'Films')
     await userEvent.type(screen.getByLabelText('Folder path'), '/media/Films')
     await userEvent.click(screen.getByRole('button', { name: 'Add' }))
@@ -215,7 +241,7 @@ describe('LibraryDialog', () => {
     renderWithProviders({
       ui: (
         <LibraryDialog
-          library={library({
+          mode={editing({
             settings: { ...library().settings, kind: 'movies', view: 'grouped', groupBy: 'match' },
           })}
           onClose={() => undefined}
@@ -230,7 +256,9 @@ describe('LibraryDialog', () => {
   })
 
   it('offers every type, each matched like its counterpart', async () => {
-    renderWithProviders({ ui: <LibraryDialog onClose={() => undefined} /> })
+    renderWithProviders({
+      ui: <LibraryDialog mode={{ kind: LIBRARY_DIALOG_MODES.add }} onClose={() => undefined} />,
+    })
     expect(
       within(screen.getByRole('group', { name: 'Type' }))
         .getAllByRole('radio')
@@ -269,7 +297,7 @@ describe('LibraryDialog', () => {
     renderWithProviders({
       ui: (
         <LibraryDialog
-          library={library({ settings: { ...library().settings, kind: 'movies' } })}
+          mode={editing({ settings: { ...library().settings, kind: 'movies' } })}
           onClose={() => undefined}
         />
       ),
@@ -286,7 +314,7 @@ describe('LibraryDialog', () => {
     renderWithProviders({
       ui: (
         <LibraryDialog
-          library={library({ settings: { ...library().settings, kind: 'movies' } })}
+          mode={editing({ settings: { ...library().settings, kind: 'movies' } })}
           onClose={() => undefined}
         />
       ),
@@ -295,7 +323,9 @@ describe('LibraryDialog', () => {
   })
 
   it("offers every icon, the type's own checked until another is picked", async () => {
-    renderWithProviders({ ui: <LibraryDialog onClose={() => undefined} /> })
+    renderWithProviders({
+      ui: <LibraryDialog mode={{ kind: LIBRARY_DIALOG_MODES.add }} onClose={() => undefined} />,
+    })
     const icons = within(screen.getByRole('group', { name: 'Icon' })).getAllByRole('radio')
     expect(icons.map((radio) => radio.getAttribute('value'))).toEqual([...isLibraryIconName.values])
     expect(icons).toHaveLength(24)
@@ -317,7 +347,7 @@ describe('LibraryDialog', () => {
     renderWithProviders({
       ui: (
         <LibraryDialog
-          library={library({
+          mode={editing({
             settings: { ...library().settings, kind: 'sports', icon: 'octagon' },
           })}
           onClose={() => undefined}
@@ -336,7 +366,7 @@ describe('LibraryDialog', () => {
     renderWithProviders({
       ui: (
         <LibraryDialog
-          library={library({ settings: { ...library().settings, kind: 'sports' } })}
+          mode={editing({ settings: { ...library().settings, kind: 'sports' } })}
           onClose={() => undefined}
         />
       ),
@@ -349,7 +379,9 @@ describe('LibraryDialog', () => {
   })
 
   it('sets how far into a video counts as watched', async () => {
-    renderWithProviders({ ui: <LibraryDialog onClose={() => undefined} /> })
+    renderWithProviders({
+      ui: <LibraryDialog mode={{ kind: LIBRARY_DIALOG_MODES.add }} onClose={() => undefined} />,
+    })
     await userEvent.type(screen.getByLabelText('Name'), 'Clips')
     await userEvent.type(screen.getByLabelText('Folder path'), '/media/Clips')
     await userEvent.click(screen.getByRole('button', { name: 'Add' }))
@@ -367,7 +399,7 @@ describe('LibraryDialog', () => {
   })
 
   it('will not count less than 1% or more than 100% as watched', async () => {
-    renderWithProviders({ ui: <LibraryDialog library={library()} onClose={() => undefined} /> })
+    renderWithProviders({ ui: <LibraryDialog mode={editing()} onClose={() => undefined} /> })
     const watched = screen.getByRole('spinbutton', { name: 'Watched at' })
     await userEvent.clear(watched)
     await userEvent.type(watched, '150')
@@ -381,7 +413,7 @@ describe('LibraryDialog', () => {
     renderWithProviders({
       ui: (
         <LibraryDialog
-          library={library({
+          mode={editing({
             settings: { ...library().settings, saveProgress: false, autoRefresh: false },
           })}
           onClose={() => undefined}
@@ -398,7 +430,7 @@ describe('LibraryDialog', () => {
     renderWithProviders({
       ui: (
         <LibraryDialog
-          library={library({ settings: { ...library().settings, watchedPercent: 60 } })}
+          mode={editing({ settings: { ...library().settings, watchedPercent: 60 } })}
           onClose={() => undefined}
         />
       ),
@@ -408,7 +440,9 @@ describe('LibraryDialog', () => {
 
   it('cannot lock a library until the server has a PIN', async () => {
     lockAvailable.now = false
-    renderWithProviders({ ui: <LibraryDialog onClose={() => undefined} /> })
+    renderWithProviders({
+      ui: <LibraryDialog mode={{ kind: LIBRARY_DIALOG_MODES.add }} onClose={() => undefined} />,
+    })
     expect(await screen.findByText(/to lock a library/, { selector: 'p' })).toHaveTextContent(
       "Set LIBRARY_PIN in raven's .env to lock a library.",
     )
@@ -420,7 +454,7 @@ describe('LibraryDialog', () => {
     renderWithProviders({
       ui: (
         <LibraryDialog
-          library={library({ settings: { ...library().settings, kind: 'animeShows' } })}
+          mode={editing({ settings: { ...library().settings, kind: 'animeShows' } })}
           onClose={() => undefined}
         />
       ),
@@ -436,7 +470,7 @@ describe('LibraryDialog', () => {
     renderWithProviders({
       ui: (
         <LibraryDialog
-          library={library({
+          mode={editing({
             paths: ['/media/Anime', '/media/Classics'],
             layouts: [
               { path: '/media/Anime', layout: 'lettered', groups: 23 },
@@ -453,7 +487,9 @@ describe('LibraryDialog', () => {
   })
 
   it('offers no folder layout for a library that is never matched', () => {
-    renderWithProviders({ ui: <LibraryDialog onClose={() => undefined} /> })
+    renderWithProviders({
+      ui: <LibraryDialog mode={{ kind: LIBRARY_DIALOG_MODES.add }} onClose={() => undefined} />,
+    })
     expect(screen.queryByRole('checkbox', { name: 'Read letter and group folders' })).toBeNull()
   })
 })

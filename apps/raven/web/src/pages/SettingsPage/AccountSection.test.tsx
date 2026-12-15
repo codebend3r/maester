@@ -3,9 +3,10 @@ import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type Account, DEVICE_LINK_PATH } from '@raven/core'
 import type { AuthClient } from '@/lib/authClient'
-import { queryKeys } from '@raven/ui/headless'
+import { ravenQueries } from '@/lib/queries'
 import { AccountSection } from '@/pages/SettingsPage/AccountSection'
-import { AUTH_SESSION_STATUSES, useAuthSession } from '@/stores/authSession'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
+import { useAuthSession } from '@/stores/authSession'
 import { ACCOUNT_ID, SIGNED_IN, fakeAccount, fakeAuthClient } from '@/test/authClient'
 import { held } from '@/test/held'
 import { renderWithProviders } from '@/test/render'
@@ -25,7 +26,7 @@ describe('AccountSection', () => {
       session: SIGNED_IN,
     })
     const rendered = renderWithProviders({ ui: <AccountSection account={account} /> })
-    rendered.client.setQueryData(queryKeys.account(ACCOUNT_ID), account)
+    rendered.client.setQueryData(ravenQueries.accountQuery(ACCOUNT_ID).queryKey, account)
     return rendered
   }
 
@@ -65,12 +66,14 @@ describe('AccountSection', () => {
     })
     const { client } = renderAccount({ signOut })
     await screen.findByRole('button', { name: 'Sign out' })
-    expect(client.getQueryData(queryKeys.account(ACCOUNT_ID))).toBeDefined()
+    expect(client.getQueryData(ravenQueries.accountQuery(ACCOUNT_ID).queryKey)).toBeDefined()
 
     await user.click(screen.getByRole('button', { name: 'Sign out' }))
 
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect(client.getQueryData(queryKeys.account(ACCOUNT_ID))).toBeUndefined())
+    await waitFor(() =>
+      expect(client.getQueryData(ravenQueries.accountQuery(ACCOUNT_ID).queryKey)).toBeUndefined(),
+    )
   })
 
   it('is busy while the session ends', async () => {
@@ -83,7 +86,9 @@ describe('AccountSection', () => {
     expect(screen.getByRole('button', { name: 'Signing out' })).toBeDisabled()
 
     await act(async () => ending.answer({ error: null }))
-    await waitFor(() => expect(client.getQueryData(queryKeys.account(ACCOUNT_ID))).toBeUndefined())
+    await waitFor(() =>
+      expect(client.getQueryData(ravenQueries.accountQuery(ACCOUNT_ID).queryKey)).toBeUndefined(),
+    )
   })
 
   it('says why signing out failed, and offers it again', async () => {

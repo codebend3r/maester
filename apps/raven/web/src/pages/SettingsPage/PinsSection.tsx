@@ -8,6 +8,7 @@ import { PINS_COPY } from '@/pages/SettingsPage/pinsCopy'
 import { Section } from '@/pages/SettingsPage/Section'
 import settings from '@/pages/SettingsPage/SettingsPage.module.scss'
 import styles from '@/pages/SettingsPage/PinsSection.module.scss'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type PinRowProps = {
   pinned: PinnedLibrary
@@ -89,9 +90,7 @@ const PinListEditor = ({ keeping, isOwner }: PinListEditorProps) => {
         </Button>
       )}
       {list.failure !== null && (
-        <p className={settings.error} role="alert">
-          {PINS_COPY.failed(list.failure.message)}
-        </p>
+        <Alert tone={ALERT_TONES.error}>{PINS_COPY.failed(list.failure.message)}</Alert>
       )}
     </>
   )

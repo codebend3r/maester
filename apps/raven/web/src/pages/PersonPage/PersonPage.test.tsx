@@ -340,6 +340,7 @@ describe('PersonPage', () => {
         status: REQUEST_STATUSES.downloading,
         requestedAt: '2026-11-12T10:00:00.000Z',
         isMine: true,
+        isHeld: false,
         libraryItemId: null,
       }
       listRequests.mockImplementation(async () => ({ ...list, requests: [made] }))
@@ -353,7 +354,7 @@ describe('PersonPage', () => {
     it('says a row could not be requested, and offers the button again', async () => {
       listRequests.mockImplementation(async () => ({
         requests: [],
-        budget: { limit: 10, left: 10, nextAt: null },
+        budget: { limit: 10, left: 10, nextAt: null, isUnlimited: false },
         kinds: { movie: true, show: true },
       }))
       requestDownload.mockImplementation(async () => {
@@ -376,7 +377,7 @@ describe('PersonPage', () => {
     it('offers no button where requests of its kind are off or none are left today', async () => {
       listRequests.mockImplementation(async () => ({
         requests: [],
-        budget: { limit: 10, left: 0, nextAt: '2026-11-13T10:00:00.000Z' },
+        budget: { limit: 10, left: 0, nextAt: '2026-11-13T10:00:00.000Z', isUnlimited: false },
         kinds: { movie: true, show: true },
       }))
       spy.mockImplementation(async () => person({ filmography: ready(ENTRIES) }))

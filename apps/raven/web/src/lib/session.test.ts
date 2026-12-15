@@ -1,16 +1,12 @@
-import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import { describe, expect, it, mock } from 'bun:test'
 import { AuthApiError } from '@supabase/supabase-js'
 import { QueryClient } from '@tanstack/react-query'
-import { AUTH_COOKIE } from '@raven/core'
-import { type AuthClient, createAuthClient } from '@/lib/authClient'
+import type { AuthClient } from '@/lib/authClient'
 import { callAuth, resendConfirmation, signOut } from '@/lib/session'
 import { useAuthSession } from '@/stores/authSession'
 import { useSelectionScopes } from '@/stores/selectionScope'
 import { createSelectionStore } from '@/stores/selection'
-import { fakeAuthClient, readyConfig } from '@/test/authClient'
-import { answer, clearCookies, heldCookies, sessionOf } from '@/test/authCookies'
-
-const credentials = { email: 'a@example.com', password: 'password' }
+import { fakeAuthClient } from '@/test/authClient'
 
 const accountState = () => {
   const queryClient = new QueryClient()
@@ -22,11 +18,6 @@ const accountState = () => {
   })
   return { queryClient, store }
 }
-
-afterEach(() => {
-  clearCookies()
-  spyOn(globalThis, 'fetch').mockRestore()
-})
 
 describe('callAuth', () => {
   it('refuses before the session has built its client', async () => {
@@ -98,21 +89,5 @@ describe('signOut', () => {
 
     expect(scopes).toEqual(['global', 'local'])
     expect(queryClient.getQueryData(['libraries'])).toBeUndefined()
-  })
-
-  it('removes every chunk of a session that spans three cookies', async () => {
-    answer({ body: sessionOf({ padding: 5000 }), status: 200 })
-    const client = await createAuthClient({ config: readyConfig })
-    await client.signInWithPassword(credentials)
-    expect(heldCookies().map((cookie) => cookie.name)).toEqual([
-      `${AUTH_COOKIE}.0`,
-      `${AUTH_COOKIE}.1`,
-      `${AUTH_COOKIE}.2`,
-    ])
-    useAuthSession.setState({ client })
-
-    await signOut({ queryClient: new QueryClient() })
-
-    expect(heldCookies()).toEqual([])
   })
 })

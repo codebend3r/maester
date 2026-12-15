@@ -1,3 +1,4 @@
+import { CONTENT_TYPES } from '@shared/http'
 import { type Infer, isString, matching, nullable, object } from '@/schema'
 
 /**
@@ -21,9 +22,9 @@ export type UsernameProblem = (typeof USERNAME_PROBLEMS)[keyof typeof USERNAME_P
 
 // The kinds of picture a profile keeps, as their data URLs name them.
 export const AVATAR_TYPES = {
-  webp: 'image/webp',
-  jpeg: 'image/jpeg',
-  png: 'image/png',
+  webp: CONTENT_TYPES.webp,
+  jpeg: CONTENT_TYPES.jpeg,
+  png: CONTENT_TYPES.png,
 } as const
 
 export type AvatarType = (typeof AVATAR_TYPES)[keyof typeof AVATAR_TYPES]
