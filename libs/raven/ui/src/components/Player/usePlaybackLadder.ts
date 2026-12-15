@@ -9,6 +9,7 @@ import {
   PLAYBACK_MODES,
   offeredQualities,
   planPlayback,
+  preferredQualityOf,
 } from '@raven/core'
 import { useMemo, useState } from 'react'
 import { browserCanPlay, browserCanStream } from '@/lib/canPlay'
@@ -23,6 +24,7 @@ import {
 } from '@/components/Player/playChoices'
 import type { Rendition } from '@/components/Player/rendition'
 import type { Delivery } from '@/lib/streamSource'
+import { usePlayerPrefs } from '@/stores/playerPrefs'
 
 // The ways to play, best first, for one audio track; a step down belongs to one ladder.
 type Ladder = { modes: readonly PlaybackMode[]; audio: number | null }
@@ -104,7 +106,10 @@ type UsePlaybackLadderProps = {
  * starts again at the top, unless the connection already proved too slow
  * for anything but a transcode: that holds for the rest of the playback.
  * The viewer can pick any way the plan offers; it starts there, and a
- * failure steps down from it. Away from home the server holds a transcode
+ * failure steps down from it. A file larger than the quality this device
+ * prefers starts converted down to it, as though the viewer had picked that
+ * size; a pick by hand outranks it, and so does its failure, which goes
+ * back to the plan's best way. Away from home the server holds a transcode
  * to the remote limit itself.
  */
 export const usePlaybackLadder = ({
@@ -132,7 +137,8 @@ export const usePlaybackLadder = ({
   const [fallback, setFallback] = useState<{ ladder: Ladder; step: number } | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [steppedDown, setSteppedDown] = useState<StepDown | null>(null)
-  const [picked, setPicked] = useState<PlayPick | null>(null)
+  const [byHand, setByHand] = useState<PlayPick | null>(null)
+  const videoQuality = usePlayerPrefs((prefs) => prefs.videoQuality)
   const [attempts, setAttempts] = useState<PlaybackAttempt[]>([])
 
   /**
@@ -141,8 +147,18 @@ export const usePlaybackLadder = ({
    */
   if (!plan) return { status: PLAYBACK_STATUSES.waiting }
 
-  const canBurn = plan.modes.includes(PLAYBACK_MODES.transcode)
-  const isBurning = burn !== null && canBurn
+  const canConvert = plan.modes.includes(PLAYBACK_MODES.transcode)
+  const qualities = canConvert
+    ? offeredQualities({
+        media,
+        maxHeight: policy?.maxHeight ?? DEFAULT_PLAYBACK_SETTINGS.maxHeight,
+      })
+    : []
+  const preferred = preferredQualityOf({ media, offered: qualities, preferred: videoQuality })
+  const preference: PlayPick | null =
+    preferred == null ? null : { kind: PICK_KINDS.size, quality: preferred }
+  const picked = byHand ?? preference
+  const isBurning = burn !== null && canConvert
   const ladder: Ladder = {
     modes: waysOf({ modes: plan.modes, isForced: forced, isBurning }),
     audio,
@@ -188,27 +204,26 @@ export const usePlaybackLadder = ({
     rendition,
     fail: (failed) => {
       setAttempts((tried) => [...tried, { mode, ...failed }])
-      if (step + 1 < ladder.modes.length) setFallback({ ladder, step: step + 1 })
+      const [best] = ladder.modes
+      // The preferred size was never asked for by hand, so its failure plays the plan's best way instead.
+      const isPreferenceFailing = byHand == null && preference != null && best !== mode
+      if (isPreferenceFailing && best != null) setByHand({ kind: PICK_KINDS.mode, mode: best })
+      else if (step + 1 < ladder.modes.length) setFallback({ ladder, step: step + 1 })
       else setFailure(failed.message)
     },
     slow: lighter > step ? (delivery) => setSteppedDown({ from: mode, delivery }) : null,
     steppedDown: isConverting ? steppedDown : null,
     choices: {
-      pictures: canBurn ? PICTURE_SUBTITLES.burned : PICTURE_SUBTITLES.hidden,
+      pictures: canConvert ? PICTURE_SUBTITLES.burned : PICTURE_SUBTITLES.hidden,
       groups: choiceGroups({
         modes: ladder.modes,
         rendition,
-        qualities: ladder.modes.includes(PLAYBACK_MODES.transcode)
-          ? offeredQualities({
-              media,
-              maxHeight: policy?.maxHeight ?? DEFAULT_PLAYBACK_SETTINGS.maxHeight,
-            })
-          : [],
+        qualities,
         original: originalDetails(media),
       }),
       // A pick starts over from there: what failed or was too slow before no longer holds.
       select: (next) => {
-        setPicked(next)
+        setByHand(next)
         setFallback(null)
         setSteppedDown(null)
       },

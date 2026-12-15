@@ -99,8 +99,8 @@ describe('useWatchProgress state transitions', () => {
     expect(services.progress.started).not.toHaveBeenCalled()
     rerender({ state: { ...initial, paused: false } })
     expect(services.progress.started).toHaveBeenCalledTimes(1)
-    position.current = 29
-    rerender({ state: { ...initial, paused: false, time: 29 } })
+    position.current = 21
+    rerender({ state: { ...initial, paused: false, time: 21 } })
     expect(services.progress.save).not.toHaveBeenCalled()
     position.current = 31
     rerender({ state: { ...initial, paused: false, time: 31 } })

@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { CAPTION_COLOURS, CAPTION_SIZES, DEFAULT_CAPTION_STYLE } from '@raven/core'
-import { usePlayerPrefs } from '@raven/ui/headless'
+import {
+  CAPTION_COLOURS,
+  CAPTION_SIZES,
+  DEFAULT_CAPTION_STYLE,
+  DEFAULT_VIDEO_QUALITY,
+  VIDEO_QUALITIES,
+} from '@raven/core'
+import { VIDEO_QUALITY_NAMES, usePlayerPrefs } from '@raven/ui/headless'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { WELCOME_COPY } from '@/components/WelcomeDialog/copy'
@@ -20,6 +26,7 @@ describe('Welcome', () => {
     useWelcome.setState({ hasSeenWelcome: false })
     usePlayerPrefs.setState({
       audioLanguage: null,
+      videoQuality: DEFAULT_VIDEO_QUALITY,
       subtitles: { on: false, language: null },
       captionStyle: DEFAULT_CAPTION_STYLE,
     })
@@ -51,6 +58,24 @@ describe('Welcome', () => {
     expect(screen.queryByRole('dialog', { hidden: true })).toBeNull()
   })
 
+  it('offers every video quality, the highest at first, and saves the one picked', async () => {
+    render(<Welcome />)
+    const group = screen.getByRole('group', { name: WELCOME_COPY.quality })
+    expect(group).toHaveAccessibleDescription(WELCOME_COPY.qualityHint)
+    expect(screen.getAllByRole('radio').map((radio) => radio.parentElement?.textContent)).toEqual(
+      expect.arrayContaining(['Highest available', '4K', '2K', '1080p', '720p', '480p']),
+    )
+    expect(
+      screen.getByRole('radio', { name: VIDEO_QUALITY_NAMES[VIDEO_QUALITIES.highest] }),
+    ).toBeChecked()
+    await userEvent.click(
+      screen.getByRole('radio', { name: VIDEO_QUALITY_NAMES[VIDEO_QUALITIES.p1080] }),
+    )
+    await userEvent.click(screen.getByRole('button', { name: WELCOME_COPY.save }))
+
+    expect(usePlayerPrefs.getState().videoQuality).toBe(VIDEO_QUALITIES.p1080)
+  })
+
   it('previews subtitles only once they are on, in the size and colour picked', async () => {
     render(<Welcome />)
     expect(screen.queryByRole('figure', { name: WELCOME_COPY.preview })).toBeNull()
@@ -80,7 +105,10 @@ describe('Welcome', () => {
     })
     await userEvent.click(screen.getByRole('button', { name: WELCOME_COPY.later }))
     expect(useWelcome.getState().hasSeenWelcome).toBe(true)
-    expect(usePlayerPrefs.getState()).toMatchObject({ audioLanguage: null })
+    expect(usePlayerPrefs.getState()).toMatchObject({
+      audioLanguage: null,
+      videoQuality: DEFAULT_VIDEO_QUALITY,
+    })
     unmount()
 
     render(<Welcome />)

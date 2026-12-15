@@ -8,6 +8,7 @@ import {
   SERVER_STREAM_EVENTS,
   SERVER_STREAM_STATES,
   type ServerEventSource,
+  VIEWING_FOLLOW_MS,
   serverEventsFor,
 } from '@/query/useServerEvents'
 import { recordingApi } from '@/test/recordingApi'
@@ -154,6 +155,27 @@ describe('useServerEvents', () => {
         queryKeys.mediaItem(7),
       ]),
     )
+  })
+
+  it('follows the first viewing change at once and gathers the ones close behind it', async () => {
+    const { opened, stale, client } = setUp()
+    const viewing = {
+      type: SERVER_STREAM_EVENTS.message,
+      data: JSON.stringify({ type: SERVER_EVENT_TYPES.viewing }),
+    }
+    jest.useFakeTimers()
+    try {
+      opened[0]!.emit(viewing)
+      expect(stale()).toHaveLength(HELD.length)
+      HELD.forEach((key) => client.setQueryData(key, []))
+      opened[0]!.emit(viewing)
+      opened[0]!.emit(viewing)
+      expect(stale()).toEqual([])
+      act(() => jest.advanceTimersByTime(VIEWING_FOLLOW_MS))
+      expect(stale()).toHaveLength(HELD.length)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it("reads the binge list and Home again on another device's binge change", async () => {

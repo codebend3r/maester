@@ -5,6 +5,8 @@ import {
   type CaptionSize,
   PLAYBACK_MODES,
   type PlaybackMode,
+  VIDEO_QUALITIES,
+  type VideoQuality,
 } from '@raven/core'
 
 type MenuPillLabelProps = { title: string; value: string }
@@ -73,6 +75,16 @@ export const CAPTION_SIZE_NAMES = {
   [CAPTION_SIZES.large]: 'Large',
   [CAPTION_SIZES.largest]: 'Largest',
 } as const satisfies Record<CaptionSize, string>
+
+// Each preferred video quality by its name, wherever the welcome or a settings page offers it.
+export const VIDEO_QUALITY_NAMES = {
+  [VIDEO_QUALITIES.highest]: 'Highest available',
+  [VIDEO_QUALITIES.p2160]: '4K',
+  [VIDEO_QUALITIES.p1440]: '2K',
+  [VIDEO_QUALITIES.p1080]: '1080p',
+  [VIDEO_QUALITIES.p720]: '720p',
+  [VIDEO_QUALITIES.p480]: '480p',
+} as const satisfies Record<VideoQuality, string>
 
 // Each subtitle size as the player menu's narrow row shows it; the radio still reads its full name.
 export const CAPTION_SIZE_SHORT_NAMES = {

@@ -18,6 +18,7 @@ import { PinsSection } from '@/pages/SettingsPage/PinsSection'
 import { ServerSection } from '@/pages/SettingsPage/ServerSection'
 import { SoundSettings } from '@/pages/SettingsPage/SoundSettings'
 import { Titled } from '@/pages/SettingsPage/Titled'
+import { VideoQualitySetting } from '@/pages/SettingsPage/VideoQualitySetting'
 import { SETTINGS_COPY } from '@/pages/SettingsPage/copy'
 import { HostSettings } from '@/pages/SettingsPage/HostSettings'
 import { useIsDesktop } from '@/stores/desktop'
@@ -31,10 +32,9 @@ import { ToggleChoice } from '@/pages/SettingsPage/ToggleChoice'
 type BrowserPlaybackProps = { isDesktop: boolean }
 
 /**
- * Playback that this browser, or Raven, keeps for itself: autoplay and how
- * long its countdown runs, skipping intros, and in a browser Open videos in
- * Raven. Open videos in Raven is
- * off by default: a page cannot tell whether Raven is installed, and a
+ * Playback that this browser, or Raven, keeps for itself: the video quality it
+ * prefers, autoplay and how long its countdown runs, skipping intros, and in a
+ * browser Open videos in Raven. Open videos in Raven is off by default: a page cannot tell whether Raven is installed, and a
  * `raven://` link nothing handles does nothing in Chrome and shows an error
  * in Safari.
  */
@@ -57,6 +57,7 @@ const BrowserPlayback = ({ isDesktop }: BrowserPlaybackProps) => {
           {isDesktop ? SETTINGS_COPY.thisApp : SETTINGS_COPY.thisBrowser}
         </Titled>
       </h3>
+      <VideoQualitySetting />
       <ToggleChoice
         label={SETTINGS_COPY.autoplay}
         hint={SETTINGS_COPY.autoplayHint}

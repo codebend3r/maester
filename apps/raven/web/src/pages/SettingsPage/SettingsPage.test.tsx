@@ -9,6 +9,7 @@ import {
   DEFAULT_REMOTE_ACCESS_SETTINGS,
   MEMBER_STATUSES,
   REMOTE_ACCESS_STATES,
+  VIDEO_QUALITIES,
   type Account,
   type PlaybackSettingsState,
 } from '@raven/core'
@@ -378,6 +379,14 @@ describe('Autoplay on SettingsPage', () => {
     expect(autoplay).toBeChecked()
     await userEvent.click(autoplay)
     expect(usePlayerPrefs.getState().autoplay).toBe(false)
+  })
+
+  it('sets the video quality this browser prefers, the highest at first', async () => {
+    renderWithProviders({ ui: <SettingsPage />, playback: null })
+    const quality = screen.getByRole('group', { name: 'Video quality' })
+    expect(within(quality).getByRole('radio', { name: /^Highest available/ })).toBeChecked()
+    await userEvent.click(within(quality).getByRole('radio', { name: /^720p/ }))
+    expect(usePlayerPrefs.getState().videoQuality).toBe(VIDEO_QUALITIES.p720)
   })
 
   it('sets how long the countdown runs, from 5 to 60 seconds, 15 at first', () => {

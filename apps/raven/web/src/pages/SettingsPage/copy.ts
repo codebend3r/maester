@@ -1,11 +1,23 @@
-import { DATE_FORMATS, type DateFormat, MEMBER_STATUSES, RESET_NOTICES } from '@raven/core'
+import {
+  DATE_FORMATS,
+  type DateFormat,
+  MEMBER_STATUSES,
+  RESET_NOTICES,
+  VIDEO_QUALITIES,
+  type VideoQuality,
+} from '@raven/core'
 import { EQ_PRESET_NAMES, LEVELLING_MODES, VISUALIZERS, VISUALIZER_COPY } from '@raven/core'
 import {
   MUSIC_QUALITIES,
   REQUESTS_COPY,
+  VIDEO_QUALITY_NAMES,
   type RangeHintProps,
   playbackPrefsCopy,
 } from '@raven/ui/headless'
+
+// What a quality under the highest means for a file larger than it.
+const heldTo = (name: string) =>
+  `Up to ${name}. A larger video is converted down when the server can.`
 
 export const SETTINGS_COPY = {
   resetToDefaults: 'Reset to defaults',
@@ -16,6 +28,15 @@ export const SETTINGS_COPY = {
   thisApp: 'This app',
   thisBrowser: 'This browser',
   ...playbackPrefsCopy({ press: 'click' }),
+  videoQuality: 'Video quality',
+  videoQualityHints: {
+    [VIDEO_QUALITIES.highest]: 'Every video plays at the best quality it has.',
+    [VIDEO_QUALITIES.p2160]: heldTo(VIDEO_QUALITY_NAMES[VIDEO_QUALITIES.p2160]),
+    [VIDEO_QUALITIES.p1440]: heldTo(VIDEO_QUALITY_NAMES[VIDEO_QUALITIES.p1440]),
+    [VIDEO_QUALITIES.p1080]: heldTo(VIDEO_QUALITY_NAMES[VIDEO_QUALITIES.p1080]),
+    [VIDEO_QUALITIES.p720]: heldTo(VIDEO_QUALITY_NAMES[VIDEO_QUALITIES.p720]),
+    [VIDEO_QUALITIES.p480]: heldTo(VIDEO_QUALITY_NAMES[VIDEO_QUALITIES.p480]),
+  } as const satisfies Record<VideoQuality, string>,
   openInRaven: 'Open videos in Raven',
   openInRavenHint:
     "Offers Raven for videos this browser cannot play, in the player's settings, and Download to Raven on a title's page. Turn it on only where Raven is installed.",

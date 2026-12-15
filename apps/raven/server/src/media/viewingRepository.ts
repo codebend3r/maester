@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { type HistoryEntry, MARKER_KINDS } from '@raven/core'
+import { type HistoryEntry, MARKER_KINDS, isBarelyStarted } from '@raven/core'
 import { DatabaseService } from '@/db/database'
 import { keepVideoSitting } from '@/history/playHistorySql'
 import { FAVOURITE_OUTCOMES, type FavouriteOutcome } from '@/media/favouriteOutcomes'
@@ -219,8 +219,7 @@ export class ViewingRepository {
       if (target.save_progress !== 1) return true
       const finished =
         isAtCredits || (duration != null && position >= (duration * target.watched_percent) / 100)
-      const barelyStarted = position < Math.min(5, (duration ?? 100) * 0.05)
-      if (finished || barelyStarted) {
+      if (finished || isBarelyStarted({ position, duration })) {
         this.db
           .prepare('DELETE FROM playback_progress WHERE account_id = @account AND media_id = ?')
           .run({ account }, id)

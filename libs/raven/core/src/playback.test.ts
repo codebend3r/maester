@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'bun:test'
 import {
   type PlaybackPolicy,
+  VIDEO_QUALITIES,
   checkDirectPlay,
   containerMimeType,
   dolbyVisionCodecString,
   offeredQualities,
   planPlayback,
+  preferredQualityOf,
   streamMimeType,
   videoCodecString,
 } from '@/playback'
@@ -291,6 +293,51 @@ describe('an audio file', () => {
 
   it('is offered no sizes to convert down to', () => {
     expect(offeredQualities({ media: flac, maxHeight: 2160 })).toEqual([])
+  })
+})
+
+describe('preferredQualityOf', () => {
+  const uhd = mediaItem({ width: 3840, height: 2160, bitrate: 60_000_000 })
+  const offered = offeredQualities({ media: uhd, maxHeight: 2160 })
+
+  it('leaves a file that fits the preferred quality as it is', () => {
+    expect(
+      preferredQualityOf({ media: uhd, offered, preferred: VIDEO_QUALITIES.highest }),
+    ).toBeNull()
+    expect(preferredQualityOf({ media: uhd, offered, preferred: VIDEO_QUALITIES.p2160 })).toBeNull()
+    const tall = mediaItem({ width: 1920, height: 1088, bitrate: 9_000_000 })
+    expect(
+      preferredQualityOf({ media: tall, offered, preferred: VIDEO_QUALITIES.p1080 }),
+    ).toBeNull()
+  })
+
+  it('converts a larger file down to the largest size that fits', () => {
+    expect(preferredQualityOf({ media: uhd, offered, preferred: VIDEO_QUALITIES.p1440 })).toBe(
+      'high1080',
+    )
+    expect(preferredQualityOf({ media: uhd, offered, preferred: VIDEO_QUALITIES.p720 })).toBe(
+      'high720',
+    )
+    expect(preferredQualityOf({ media: uhd, offered, preferred: VIDEO_QUALITIES.p480 })).toBe(
+      'sd480',
+    )
+  })
+
+  it('reads a scope encode by its width', () => {
+    const scope = mediaItem({ width: 3840, height: 1608, bitrate: 60_000_000 })
+    expect(preferredQualityOf({ media: scope, offered, preferred: VIDEO_QUALITIES.p1440 })).toBe(
+      'high1080',
+    )
+  })
+
+  it('converts nothing when the file is not probed or no size is offered', () => {
+    const unprobed = mediaItem({ width: null, height: null })
+    expect(
+      preferredQualityOf({ media: unprobed, offered, preferred: VIDEO_QUALITIES.p480 }),
+    ).toBeNull()
+    expect(
+      preferredQualityOf({ media: uhd, offered: [], preferred: VIDEO_QUALITIES.p480 }),
+    ).toBeNull()
   })
 })
 

@@ -93,6 +93,13 @@ const applyEdits = async ({ queryClient, edits }: ApplyEditsProps): Promise<Snap
   return snapshot
 }
 
+/**
+ * Makes `edits` at once, for a change that is this device's own to say, as the spot its player
+ * is at: no fetch is called off and nothing is kept to put back, since no answer refuses it.
+ */
+export const writeEdits = ({ queryClient, edits }: ApplyEditsProps): void =>
+  edits.flatMap((change) => change.plan(queryClient)).forEach(({ write }) => write())
+
 type AttemptProps<TVariables> = {
   variables: TVariables
   onRefused: (error: Error) => void

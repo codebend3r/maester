@@ -25,6 +25,7 @@ import {
   favouriteEdits,
   itemFavouriteEdits,
   librarySettingsEdits,
+  spotEdits,
   watchedEdits,
   withoutEntry,
 } from '@/query/edits'
@@ -331,6 +332,31 @@ describe('favouriteEdits', () => {
     apply({ client, edits: favouriteEdits({ media: favourite, favourite: false }) })
     expect(client.getQueryData<PosterEntry[]>(queryKeys.favourites)).toEqual(others)
     expect(client.getQueryData<PosterEntry[]>(queryKeys.libraryFavourites(2))).toBe(others)
+  })
+})
+
+describe('spotEdits', () => {
+  const playing = matchedMovie({ id: 12, duration: 6000, position: 0 })
+
+  it("leads In progress, the library's and home's, with the video at its spot", () => {
+    const client = new QueryClient()
+    client.setQueryData(queryKeys.home, home({ inProgress: [entry(anotherMovie)] }))
+    client.setQueryData(queryKeys.homeInProgress, [entry(anotherMovie), entry(playing)])
+    client.setQueryData(queryKeys.inProgress(2), [])
+    apply({ client, edits: spotEdits({ media: playing, position: 300 }) })
+
+    const spot = entry({ ...playing, position: 300 })
+    expect(client.getQueryData<Home>(queryKeys.home)?.inProgress).toEqual([
+      spot,
+      entry(anotherMovie),
+    ])
+    expect(client.getQueryData(queryKeys.homeInProgress)).toEqual([spot, entry(anotherMovie)])
+    expect(client.getQueryData(queryKeys.inProgress(2))).toEqual([spot])
+  })
+
+  it('leaves the first few seconds and the end for the server to say', () => {
+    expect(spotEdits({ media: playing, position: 3 })).toEqual([])
+    expect(spotEdits({ media: playing, position: 5800 })).toEqual([])
   })
 })
 

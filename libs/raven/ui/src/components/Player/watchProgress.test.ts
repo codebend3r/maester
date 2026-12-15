@@ -38,18 +38,19 @@ describe('progressStepOf', () => {
 
     const step = ({ state, previous, position }: StepProps) =>
       progressStepOf({ state, previous, hasStarted: true, lastSaved: 20, position, duration: 120 })
+    const due = 20 + SAVE_EVERY_S
     expect(
-      step({ state: { ...PLAYING, time: 29 }, previous: PLAYING, position: 29 }).saveAt,
+      step({ state: { ...PLAYING, time: due - 1 }, previous: PLAYING, position: due - 1 }).saveAt,
     ).toBeNull()
-    expect(step({ state: { ...PLAYING, time: 30 }, previous: PLAYING, position: 30 }).saveAt).toBe(
-      30,
-    )
+    expect(
+      step({ state: { ...PLAYING, time: due }, previous: PLAYING, position: due }).saveAt,
+    ).toBe(due)
     expect(step({ state: { ...STILL, time: 25 }, previous: PLAYING, position: 25 }).saveAt).toBe(25)
     expect(
       step({ state: { ...PLAYING, time: 120, ended: true }, previous: PLAYING, position: 118 })
         .saveAt,
     ).toBe(120)
-    expect(step({ state: { ...STILL, time: 25 }, previous: STILL, position: 25 }).saveAt).toBeNull()
+    expect(step({ state: { ...STILL, time: 21 }, previous: STILL, position: 21 }).saveAt).toBeNull()
   })
 
   it('saves nothing before playback has started, which would wipe the resume spot', () => {

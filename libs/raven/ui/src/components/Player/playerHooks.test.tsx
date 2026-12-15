@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'bun:test'
+import { afterEach, describe, expect, it } from 'bun:test'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { PICTURE_SUBTITLES, PLAYBACK_MODES } from '@raven/core'
+import {
+  DEFAULT_VIDEO_QUALITY,
+  PICTURE_SUBTITLES,
+  PLAYBACK_MODES,
+  VIDEO_QUALITIES,
+} from '@raven/core'
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import {
@@ -15,6 +20,7 @@ import { playerQueryKeys as queryKeys } from '@/lib/playerQueryKeys'
 import { setBrowserSupport, setStreamSupport } from '@/test/canPlay'
 import { mediaItem } from '@/test/fixtures'
 import { DEFAULT_PLAYBACK_STATE } from '@/test/render'
+import { usePlayerPrefs } from '@/stores/playerPrefs'
 
 describe('videoReducer', () => {
   it('starts paused at the resume point, and follows the element', () => {
@@ -54,6 +60,9 @@ const withSettings = ({ children }: WithSettingsProps) => {
 }
 
 describe('usePlaybackLadder', () => {
+  // In act: a ladder still mounted reads the quality.
+  afterEach(() => act(() => usePlayerPrefs.setState({ videoQuality: DEFAULT_VIDEO_QUALITY })))
+
   it('steps down the ladder on each failure, then gives up', () => {
     setBrowserSupport((mime) => !mime.includes('mlpa'))
     setStreamSupport(() => true)
@@ -198,6 +207,65 @@ describe('usePlaybackLadder', () => {
     if (back.status !== PLAYBACK_STATUSES.playing) throw new Error('Not playing')
     expect(back.rendition.mode).toBe(PLAYBACK_MODES.remux)
     expect(back.rendition.quality).toBeNull()
+  })
+
+  it('starts a file larger than the preferred quality converted down to it', () => {
+    setBrowserSupport(() => true)
+    setStreamSupport(() => true)
+    usePlayerPrefs.setState({ videoQuality: VIDEO_QUALITIES.p720 })
+    const { result } = renderHook(
+      () =>
+        usePlaybackLadder({
+          api,
+          media: mediaItem({ width: 1920, height: 1080, bitrate: 24_000_000 }),
+          audio: null,
+          isDefaultAudio: true,
+          burn: null,
+        }),
+      { wrapper: withSettings },
+    )
+    const preferred = result.current
+    if (preferred.status !== PLAYBACK_STATUSES.playing) throw new Error('Not playing')
+    expect(preferred.rendition).toMatchObject({
+      mode: PLAYBACK_MODES.transcode,
+      quality: 'high720',
+    })
+
+    // The conversion failing plays the file as the plan would have.
+    act(() => preferred.fail(failure('broke')))
+    const original = result.current
+    if (original.status !== PLAYBACK_STATUSES.playing) throw new Error('Not playing')
+    expect(original.rendition).toMatchObject({ mode: PLAYBACK_MODES.direct, quality: null })
+  })
+
+  it('plays a file that fits the preferred quality as it is, and a pick outranks it', () => {
+    setBrowserSupport(() => true)
+    setStreamSupport(() => true)
+    usePlayerPrefs.setState({ videoQuality: VIDEO_QUALITIES.p1080 })
+    const { result, rerender } = renderHook(
+      () =>
+        usePlaybackLadder({
+          api,
+          media: mediaItem({ width: 1920, height: 1080, bitrate: 24_000_000 }),
+          audio: null,
+          isDefaultAudio: true,
+          burn: null,
+        }),
+      { wrapper: withSettings },
+    )
+    const fits = result.current
+    if (fits.status !== PLAYBACK_STATUSES.playing) throw new Error('Not playing')
+    expect(fits.rendition).toMatchObject({ mode: PLAYBACK_MODES.direct, quality: null })
+
+    act(() => usePlayerPrefs.setState({ videoQuality: VIDEO_QUALITIES.p480 }))
+    rerender()
+    const small = result.current
+    if (small.status !== PLAYBACK_STATUSES.playing) throw new Error('Not playing')
+    expect(small.rendition.quality).toBe('sd480')
+    act(() => small.choices.select({ kind: PICK_KINDS.mode, mode: PLAYBACK_MODES.direct }))
+    const picked = result.current
+    if (picked.status !== PLAYBACK_STATUSES.playing) throw new Error('Not playing')
+    expect(picked.rendition).toMatchObject({ mode: PLAYBACK_MODES.direct, quality: null })
   })
 
   it('plays a picture subtitle only as a transcode, which burns it in', () => {
