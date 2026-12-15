@@ -23,7 +23,7 @@ import type { Picture } from '@/queries/cards'
 import { clearOnServerSwitch } from '@/queries/serverCache'
 import { TOUCH_NAV_COPY } from '@/layouts/touchMenuKit'
 import type * as DevicePlatform from '@/platform/devicePlatform'
-import { NAV_KINDS, type NavKind } from '@/platform/platform'
+import { DEVICE_KINDS, type DeviceKind } from '@/platform/platform'
 import { APP_ROUTES, APP_ROUTE_PARAMS, searchHrefOf } from '@/routes'
 import { Home } from '@/screens/Home'
 import { useActiveServer } from '@/stores/activeServer'
@@ -64,7 +64,7 @@ const LIGHT_THEME = THEMES.find((theme) => theme.tone !== themeOf(DEFAULT_APP_PR
 const PHONE_WIDTH = 390
 const mockWindowWidth = jest.fn(() => PHONE_WIDTH)
 
-const mockNavKind = jest.fn<() => NavKind>(() => NAV_KINDS.tabs)
+const mockDeviceKind = jest.fn<() => DeviceKind>(() => DEVICE_KINDS.iphone)
 
 let mockAccount: AccountData = accountDataOf()
 // Every address the account's fetch was asked for, so a test can wait for the pins to be read.
@@ -77,7 +77,7 @@ const mockAccountFetch: FetchLike = (url, init) => {
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('@/platform/devicePlatform', () => ({
   ...jest.requireActual<typeof DevicePlatform>('@/platform/devicePlatform'),
-  deviceNavKind: () => mockNavKind(),
+  deviceKind: () => mockDeviceKind(),
 }))
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -107,7 +107,7 @@ describe('Home on a phone or tablet', () => {
     useDeviceTone.setState({ tone: THEME_TONES.dark })
     mockCookies.mockReturnValue({})
     mockWindowWidth.mockReturnValue(PHONE_WIDTH)
-    mockNavKind.mockReturnValue(NAV_KINDS.tabs)
+    mockDeviceKind.mockReturnValue(DEVICE_KINDS.iphone)
     useActiveServer.setState({ servers: [NAS], activeId: NAS.id })
     mockAccount = accountDataOf()
     useAccountSession.setState({ session: null })
@@ -308,7 +308,7 @@ describe('Home on a phone or tablet', () => {
   })
 
   it('opens the side menu from the menu button on an iPad, with no Home button on Home itself', async () => {
-    mockNavKind.mockReturnValue(NAV_KINDS.drawer)
+    mockDeviceKind.mockReturnValue(DEVICE_KINDS.ipad)
     await renderHome()
     await screen.findByRole('header', { name: 'Films' })
     expect(screen.queryByRole('button', { name: TOUCH_NAV_COPY.home })).toBeNull()

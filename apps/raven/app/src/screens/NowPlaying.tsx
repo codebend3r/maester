@@ -26,7 +26,8 @@ import { useGoBack } from '@/layouts/useGoBack'
 import { trackCoverOf } from '@/music/musicCards'
 import { usePlayingQuality } from '@/music/usePlayingQuality'
 import { usePlaylistAdd } from '@/music/usePlaylistAdd'
-import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
+import type { AppQueries } from '@/queries/useAppQueries'
+import { ServerScreen } from '@/screens/ServerScreen'
 import { usePictures } from '@/queries/usePictures'
 
 type TrackHeartProps = {
@@ -150,6 +151,5 @@ const NowPlayingPage = ({ session }: NowPlayingPageProps) => {
  * audiobook's chapters.
  */
 export const NowPlaying = () => {
-  const session = useAppQueries()
-  return session !== null && <NowPlayingPage key={session.server.id} session={session} />
+  return <ServerScreen>{({ session }) => <NowPlayingPage session={session} />}</ServerScreen>
 }

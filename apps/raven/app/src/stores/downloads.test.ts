@@ -35,7 +35,7 @@ import {
 } from '@/test/downloadFixtures'
 import { AIRBAG, PARANOID } from '@/test/musicServer'
 import { useDownloadProgress } from '@/stores/downloadProgress'
-import { DOWNLOADS_KEY, configureDownloads, useDownloads } from '@/stores/downloads'
+import { DOWNLOADS_KEY, configureDownloads, downloadQueue, useDownloads } from '@/stores/downloads'
 
 const ORIGIN = 'http://nas:8484'
 
@@ -225,10 +225,7 @@ describe('the downloads store', () => {
     useDownloads.setState({
       ownerId: null,
       entries: {},
-      isRunning: false,
-      stamps: 0,
       isPreparingAhead: false,
-      controllers: new Map(),
     })
     useDownloadProgress.setState({ readings: {}, samples: {} })
   })
@@ -390,7 +387,7 @@ describe('the downloads store', () => {
     expect(statusOf(MOVIE.id)?.state).toBe(DOWNLOAD_STATES.downloading)
     expect(statusOf(SECOND.id)?.state).toBe(DOWNLOAD_STATES.queued)
     expect(statusOf(THIRD.id)?.state).toBe(DOWNLOAD_STATES.queued)
-    expect(useDownloads.getState().isRunning).toBe(true)
+    expect(downloadQueue.state.getState().running).toBe(1)
     expect(useDownloadProgress.getState().readings[downloadKeyFor(MOVIE.id)]).toEqual({
       bytes: 50,
       total: 100,
@@ -406,12 +403,41 @@ describe('the downloads store', () => {
       DOWNLOAD_STATES.done,
       DOWNLOAD_STATES.done,
     ])
-    expect(useDownloads.getState().isRunning).toBe(false)
+    await useDownloads.getState().resume()
+    expect(downloadQueue.state.getState().running).toBe(0)
     expect(memory.fetched().filter((uri) => uri.includes('/file?'))).toEqual(
       [MOVIE, SECOND, THIRD].map((media) =>
         uriFor({ media, mode: PLAYBACK_MODES.direct, audio: null, burn: null }),
       ),
     )
+  })
+
+  it('resolves a download asked for while another runs only once its own fetches are done', async () => {
+    const memory = await setUp()
+    const [first, second] = [MOVIE, SECOND].map((media) =>
+      memory.gate(uriFor({ media, mode: PLAYBACK_MODES.direct, audio: null, burn: null })),
+    )
+    const askFor = (media: typeof MOVIE) =>
+      useDownloads.getState().download({
+        serverId: DOWNLOADS_SERVER_ID,
+        library: null,
+        group: MOVIE_GROUP,
+        artUri: null,
+        logoUri: null,
+        items: [videoOf({ media })],
+      })
+    const running = askFor(MOVIE)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const later = askFor(SECOND)
+    const PENDING = { isPending: true } as const
+    const tick = new Promise((resolve) => setTimeout(resolve, 5)).then(() => PENDING)
+    expect(await Promise.race([later, tick])).toBe(PENDING)
+    first?.open()
+    await running
+    expect(await Promise.race([later, tick])).toBe(PENDING)
+    second?.open()
+    await later
+    expect(statusOf(SECOND.id)).toEqual({ state: DOWNLOAD_STATES.done, bytes: 100 })
   })
 
   it('moves a queued download before another or to the end, never the one downloading, and fetches in the new order', async () => {
@@ -639,7 +665,7 @@ describe('the downloads store', () => {
       },
       version: 0,
     })
-    useDownloads.setState({ entries: {}, isRunning: false })
+    useDownloads.setState({ entries: {} })
     const stray = `${folderOf({ serverId: DOWNLOADS_SERVER_ID, mediaId: 99 })}/media.mp4.part`
     const relaunched = await setUp({ saved: stopped, initial: [stray] })
     expect(statusOf(MOVIE.id)).toEqual({
@@ -679,7 +705,7 @@ describe('the downloads store', () => {
       },
       version: 0,
     })
-    useDownloads.setState({ entries: {}, isRunning: false })
+    useDownloads.setState({ entries: {} })
     const relaunched = await setUp({ saved: stopped })
     await useDownloads.getState().resume()
     const entry = useDownloads.getState().entries[downloadKeyFor(MOVIE.id)]
@@ -704,7 +730,7 @@ describe('the downloads store', () => {
     const entries = isRecord(saved) && isRecord(saved.state) ? saved.state.entries : null
     // What an older version wrote: the entries and no owner.
     const unowned = JSON.stringify({ state: { entries }, version: 0 })
-    useDownloads.setState({ ownerId: 'stale', entries: {}, isRunning: false })
+    useDownloads.setState({ ownerId: 'stale', entries: {} })
     const relaunched = await setUp({ saved: unowned, initial: [...first.files().keys()] })
     expect(useDownloads.getState().ownerId).toBeNull()
     expect(statusOf(MOVIE.id)).toEqual({ state: DOWNLOAD_STATES.done, bytes: 100 })

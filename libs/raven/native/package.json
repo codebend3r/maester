@@ -88,6 +88,13 @@
       "format:check",
       "test"
     ],
+    "namedInputs": {
+      "production": [
+        "default",
+        "!{projectRoot}/**/*.test.{ts,tsx}",
+        "!{projectRoot}/bunfig.toml"
+      ]
+    },
     "targets": {
       "test": {
         "cache": true,

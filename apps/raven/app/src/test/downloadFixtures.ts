@@ -1,3 +1,4 @@
+import { downloadKeyOf, keyOfEntry } from '@raven/native/headless'
 import { mediaItemFor } from '@raven/native/testing'
 
 import {
@@ -9,8 +10,6 @@ import {
   type DownloadLibrary,
   type DownloadStatus,
   GROUP_KINDS,
-  downloadKeyOf,
-  keyOfEntry,
 } from '@/downloads/downloadEntries'
 import { AIRBAG, OK_COMPUTER } from '@/test/musicServer'
 
@@ -118,4 +117,4 @@ export const recordOf = (entries: readonly DownloadEntry[]) =>
   Object.fromEntries(entries.map((entry) => [keyOfEntry(entry), entry]))
 
 export const downloadKeyFor = (mediaId: number) =>
-  downloadKeyOf({ serverId: DOWNLOADS_SERVER_ID, mediaId })
+  downloadKeyOf({ serverId: DOWNLOADS_SERVER_ID, id: mediaId })

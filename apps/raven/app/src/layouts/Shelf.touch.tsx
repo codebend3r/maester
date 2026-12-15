@@ -1,13 +1,6 @@
 import { useRouter } from 'expo-router'
-import { Children, type ComponentType, type ReactNode, useState } from 'react'
-import {
-  FlatList,
-  type LayoutChangeEvent,
-  Pressable,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-} from 'react-native'
+import { Children, type ComponentType, type ReactNode } from 'react'
+import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
 
 import { BingeCardView } from '@/layouts/BingeCard.touch'
 import { Chip } from '@/layouts/Chip.touch'
@@ -16,7 +9,9 @@ import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { CARD_SHAPES, type ShelfCard } from '@/queries/cards'
 import { pictureHeightOf } from '@/layouts/Card'
 import { TouchCard, touchCaptionHeightOf } from '@/layouts/TouchCard'
-import { BREAKPOINTS } from '@/layouts/screenSizes'
+import { isTabletClass } from '@/layouts/screenSizes'
+import { useScreenClass } from '@/layouts/useScreenClass'
+import { columnWidthOf, useMeasuredWidth } from '@/layouts/gridScaffold'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import {
   type BingeRowsProps,
@@ -51,32 +46,22 @@ const CARD_WIDTHS = {
   tablet: { [CARD_SHAPES.poster]: 168, [CARD_SHAPES.wide]: 400, [CARD_SHAPES.square]: 168 },
 } as const
 
-const useCardWidths = () => {
-  const { width } = useWindowDimensions()
-  return width >= BREAKPOINTS.tablet ? CARD_WIDTHS.tablet : CARD_WIDTHS.phone
-}
+// Whether the window is a tablet's, with room for two columns of wide cards.
+const useIsWide = (): boolean => isTabletClass(useScreenClass())
 
-// Whether the window is wide enough for two columns of wide cards, as on a tablet.
-const useIsWide = (): boolean => useWindowDimensions().width >= BREAKPOINTS.tablet
+const useCardWidths = () => (useIsWide() ? CARD_WIDTHS.tablet : CARD_WIDTHS.phone)
 
 // A grid's columns: two where there is room, one stacked column on a phone.
 const columnsOf = (isWide: boolean): number => (isWide ? 2 : 1)
 
-/**
- * The width a section has for its cards: the window's less the page's side margins until it
- * is laid out, then what it measures, which also takes the side insets held sideways out.
- */
-const useMeasuredWidth = () => {
-  const { width: windowWidth } = useWindowDimensions()
-  const [measured, setMeasured] = useState<number | null>(null)
-  const onLayout = (event: LayoutChangeEvent) => setMeasured(event.nativeEvent.layout.width)
-  return { width: measured ?? windowWidth - SIZES.space3 * 2, onLayout }
-}
+// The width a section has for its cards: the window's less the page's side margins until it is laid out.
+const useSectionWidth = () =>
+  useMeasuredWidth({ fallback: useWindowDimensions().width - SIZES.space3 * 2 })
 
-type ColumnWidthOfProps = { width: number; columns: number }
+type ColumnWidthProps = { width: number; columns: number }
 
-const columnWidthOf = ({ width, columns }: ColumnWidthOfProps): number =>
-  (width - SIZES.space3 * (columns - 1)) / columns
+const columnWidth = ({ width, columns }: ColumnWidthProps): number =>
+  columnWidthOf({ width, columns, gap: SIZES.space3, shouldRound: false })
 
 /**
  * A binge card's height for its width: taller than a resume card's 16:9 everywhere, so the
@@ -246,13 +231,13 @@ const WaitingRow = ({ shelf }: CardsRowProps) => {
  */
 const CardsGrid = ({ shelf, onOpen }: CardsRowProps) => {
   const styles = useStyles()
-  const { width, onLayout } = useMeasuredWidth()
-  const columnWidth = columnWidthOf({ width, columns: columnsOf(useIsWide()) })
+  const { width, onLayout } = useSectionWidth()
+  const cardWidth = columnWidth({ width, columns: columnsOf(useIsWide()) })
   return (
     <View onLayout={onLayout} style={styles.grid}>
       {width > 0 &&
         shelf.cards.map((card) => (
-          <TouchCard key={card.key} card={card} onPress={() => onOpen(card)} width={columnWidth} />
+          <TouchCard key={card.key} card={card} onPress={() => onOpen(card)} width={cardWidth} />
         ))}
     </View>
   )
@@ -302,7 +287,7 @@ const Shelf = (props: ShelfProps) => {
 const BingeShelf = ({ cards, onOpen }: BingeShelfProps) => {
   const styles = useStyles()
   const isWide = useIsWide()
-  const { width, onLayout } = useMeasuredWidth()
+  const { width, onLayout } = useSectionWidth()
   const rows = isWide ? bingeRowsOf(cards) : cards.map((card) => [card])
   return (
     cards.length > 0 && (
@@ -311,7 +296,7 @@ const BingeShelf = ({ cards, onOpen }: BingeShelfProps) => {
         <View onLayout={onLayout} style={styles.grid}>
           {width > 0 &&
             rows.flatMap((row) => {
-              const cardWidth = columnWidthOf({ width, columns: row.length })
+              const cardWidth = columnWidth({ width, columns: row.length })
               const ratio = bingeRatioOf({ isWide, columns: row.length })
               return row.map((card) => (
                 <BingeCardView

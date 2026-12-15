@@ -42,7 +42,7 @@ const PlayActions = ({ item }: DetailsProps) => {
  */
 const RatingActions = ({ item }: DetailsProps) => {
   const save = useSetItemRating(item.id)
-  const rating = item.userRating ?? null
+  const rating = item.userRating
   const step = (by: number) => save.mutate(steppedUserRating({ rating, by }))
   return (
     <View style={styles.rating}>

@@ -1,39 +1,35 @@
 import type { Track } from '@raven/core'
 import {
-  type DiskSource,
-  type DownloadDisk,
+  type DownloadQueueState,
   IGNORED,
-  type MediaSources,
-  UNCONFIGURED_DISK,
-  folderOfPath,
   keepForOwner,
   keepReconciled,
   loadPersisted,
   reconcileDownloads,
+  downloadKeyOf,
+  keyOfEntry,
 } from '@raven/native/headless'
 import { UNCONFIGURED_STORAGE } from '@raven/ui/headless'
-import { DOWNLOAD_COPY } from '@raven/wren'
-import { create } from 'zustand'
+import { create, useStore } from 'zustand'
 import { type StateStorage, createJSONStorage, persist } from 'zustand/middleware'
 
+import { type DownloadDevice, createDownloadEngine } from '@/downloads/downloadEngine'
 import {
   BYTES_PER_GB,
+  DOWNLOAD_OUTCOMES,
   DOWNLOAD_SOURCES,
   DOWNLOAD_STATUSES,
   type DownloadCollection,
   type DownloadEntry,
+  type DownloadOutcome,
   type DownloadsValues,
   committedBytesOf,
-  coverPathOf,
-  downloadKeyOf,
   downloadsOf,
   estimateOf,
   foldersLeftOf,
   foldersOfEntry,
-  heldFoldersOf,
   isDone,
   isFetchWanted,
-  keyOfEntry,
   queuedEntryOf,
   unheldOf,
 } from '@/downloads/downloadEntries'
@@ -42,22 +38,7 @@ import { useWrenPrefs } from '@/stores/wrenPrefs'
 // The key the downloads are stored under in AsyncStorage.
 export const DOWNLOADS_KEY = 'wren.downloads'
 
-// How many tracks download at once, each its own file.
-const DOWNLOADS_AT_ONCE = 2
-
-// Where a server's tracks download from; null for a server this device no longer holds.
-type SourcesOf = (serverId: string) => Pick<MediaSources, 'trackSource'> | null
-
-type CoverOfProps = { serverId: string; track: Track }
-
-// Where a track's album cover is fetched from, with its headers; null when it has none.
-type CoverOf = (props: CoverOfProps) => Promise<DiskSource | null>
-
-type DownloadDevice = {
-  disk: DownloadDisk
-  sourcesOf: SourcesOf
-  coverOf: CoverOf
-}
+const QUEUED: DownloadOutcome = { kind: DOWNLOAD_OUTCOMES.queued }
 
 type DownloadTracksProps = {
   serverId: string
@@ -70,13 +51,8 @@ type RemoveProps = { serverId: string; collection: DownloadCollection }
 type KeepForProps = { accountId: string | null }
 
 type Downloads = DownloadsValues & {
-  device: DownloadDevice
-  // How many tracks are being fetched now.
-  running: number
-  // How many tracks this run has queued, which stamps each with its own `queueStamp`.
-  queuedCount: number
-  // Queues the tracks not yet downloaded and fetches them; resolves the refusal's words, or null.
-  downloadTracks: (props: DownloadTracksProps) => Promise<string | null>
+  // Queues the tracks not yet downloaded and fetches them behind the answer: queued, or refused.
+  downloadTracks: (props: DownloadTracksProps) => Promise<DownloadOutcome>
   // Lets go of an album or a playlist: its tracks go, files too, unless another download holds them.
   remove: (props: RemoveProps) => Promise<void>
   // Removes every download, keeping their owner.
@@ -88,17 +64,17 @@ type Downloads = DownloadsValues & {
   keepFor: (props: KeepForProps) => Promise<boolean>
 }
 
-// Holds the place of the device until `configureDownloads`: every fetch fails, and nothing is on disk.
-const UNCONFIGURED_DEVICE: DownloadDevice = {
-  disk: UNCONFIGURED_DISK,
-  sourcesOf: () => null,
-  coverOf: async () => null,
+// Deletes `folders` from the disk the queue was handed, each whether or not another fails.
+const removeFolders = async (folders: readonly string[]): Promise<void> => {
+  const { disk } = downloadQueue.deviceOf()
+  await Promise.allSettled(folders.map((folder) => disk.remove(folder)))
 }
 
 /**
  * Wren's downloads: each track its own file, never converted, under
  * `downloads/<serverId>/<mediaId>/media.<container>` with its album's cover beside it, with its `Track`
- * and its album's summary so the Downloads list plays with no server. Two download at once. A
+ * and its album's summary so the Downloads list plays with no server. Two download at once
+ * (`downloadEngine.ts`). A
  * download that would take the downloads, those on their way included, past "Storage limit" is
  * refused. The downloads belong to the account that signed in on this device (`ownerId`):
  * another account signing in removes them (`keepFor`). An album or a playlist holds its tracks,
@@ -107,105 +83,6 @@ const UNCONFIGURED_DEVICE: DownloadDevice = {
 export const useDownloads = create<Downloads>()(
   persist(
     (set, get) => {
-      type PutProps = { entry: DownloadEntry }
-
-      const put = ({ entry }: PutProps) =>
-        set((state) => ({ entries: { ...state.entries, [keyOfEntry(entry)]: entry } }))
-
-      // The covers being fetched now, by path, so two tracks of one album fetch it once.
-      const coversUnderway = new Map<string, Promise<string | null>>()
-
-      // The album cover's path once on disk, or null; a cover that fails costs the track nothing.
-      const fetchCover = async (entry: DownloadEntry): Promise<string | null> => {
-        const { disk, coverOf } = get().device
-        const path = coverPathOf(entry)
-        if (disk.exists(path)) return path
-        const underway = coversUnderway.get(path)
-        if (underway !== undefined) return underway
-        const fetching = coverOf({ serverId: entry.serverId, track: entry.track })
-          .then((source) =>
-            source === null
-              ? null
-              : disk.fetch({ source, path, signal: null, onProgress: null }).then(() => path),
-          )
-          .catch(() => null)
-          .finally(() => coversUnderway.delete(path))
-        coversUnderway.set(path, fetching)
-        return fetching
-      }
-
-      // What a fetch learns of its track: whether it is whole, and its bytes and cover.
-      type Fetched = Pick<DownloadEntry, 'bytes' | 'coverPath' | 'status'>
-
-      // The entry as the store holds it, while it is still the queuing a fetch was started for.
-      const currentOf = (entry: DownloadEntry): DownloadEntry | undefined => {
-        const now = get().entries[keyOfEntry(entry)]
-        return now?.queueStamp === entry.queueStamp ? now : undefined
-      }
-
-      const fetchOne = async (entry: DownloadEntry): Promise<Fetched> => {
-        const { disk, sourcesOf } = get().device
-        try {
-          const sources = sourcesOf(entry.serverId)
-          if (sources === null) throw new Error(DOWNLOAD_COPY.unreachable)
-          // The track's own file, never a transcode: a download keeps every bit of the original.
-          const outcome = await sources.trackSource({ mediaId: entry.mediaId, kbps: null })
-          /**
-           * A transcode an earlier version saved in the folder goes before its file replaces it,
-           * unless the track was let go of or queued again meanwhile, and the folder is no longer this fetch's.
-           */
-          if (currentOf(entry) !== undefined) await disk.remove(folderOfPath(entry.path))
-          if (!outcome.ok) throw new Error(outcome.message)
-          const bytes = await disk.fetch({
-            source: outcome.source,
-            path: entry.path,
-            signal: null,
-            onProgress: null,
-          })
-          const coverPath = await fetchCover(entry)
-          return { bytes, coverPath, status: DOWNLOAD_STATUSES.done }
-        } catch {
-          return { bytes: 0, coverPath: null, status: DOWNLOAD_STATUSES.failed }
-        }
-      }
-
-      const removeFolders = async (folders: readonly string[]): Promise<void> => {
-        const { disk } = get().device
-        await Promise.allSettled(folders.map((folder) => disk.remove(folder)))
-      }
-
-      // Fetches the queued tracks one after another, until none is left.
-      const runQueue = async (): Promise<void> => {
-        const next = Object.values(get().entries).find(
-          ({ status }) => status === DOWNLOAD_STATUSES.queued,
-        )
-        if (next === undefined) return
-        put({ entry: { ...next, status: DOWNLOAD_STATUSES.downloading } })
-        const fetched = await fetchOne(next)
-        const now = get().entries[keyOfEntry(next)]
-        const current = currentOf(next)
-        /**
-         * Removed while it downloaded, what it wrote goes too, its album's cover with it unless
-         * another track still holds that, and a failure leaves no file.
-         * Removed and queued again, the folder is the newer fetch's, and this one, done or
-         * failed, lands nowhere.
-         */
-        if (now === undefined) {
-          await removeFolders(
-            foldersLeftOf({
-              released: [next],
-              remaining: Object.values(get().entries),
-              foldersOf: heldFoldersOf,
-            }),
-          )
-        }
-        if (current !== undefined && fetched.status === DOWNLOAD_STATUSES.failed) {
-          await removeFolders([folderOfPath(next.path)])
-        }
-        if (current !== undefined) put({ entry: { ...current, ...fetched } })
-        return runQueue()
-      }
-
       type DropUnheldProps = { keys: readonly string[] }
 
       /**
@@ -231,25 +108,13 @@ export const useDownloads = create<Downloads>()(
         await removeFolders(folders)
       }
 
-      const worker = async (): Promise<void> => {
-        set((state) => ({ running: state.running + 1 }))
-        try {
-          await runQueue()
-        } finally {
-          set((state) => ({ running: state.running - 1 }))
-        }
-      }
-
       return {
         ownerId: null,
         entries: {},
         playlists: {},
-        device: UNCONFIGURED_DEVICE,
-        running: 0,
-        queuedCount: 0,
         downloadTracks: async ({ serverId, tracks, collection }) => {
           const { storageLimitGb } = useWrenPrefs.getState()
-          const { entries, playlists, queuedCount } = get()
+          const { entries, playlists } = get()
           const keptOf = (track: Track): DownloadEntry | undefined =>
             entries[downloadKeyOf({ serverId, id: track.id })]
           const wanted = tracks.filter((track) => isFetchWanted(keptOf(track)))
@@ -258,10 +123,10 @@ export const useDownloads = create<Downloads>()(
             storageLimitGb !== null &&
             committedBytesOf(entries) + needed > storageLimitGb * BYTES_PER_GB
           ) {
-            return DOWNLOAD_COPY.full(storageLimitGb)
+            return { kind: DOWNLOAD_OUTCOMES.full, limitGb: storageLimitGb }
           }
           const album = collection.kind === DOWNLOAD_SOURCES.album ? collection.album : null
-          const queueStamp = queuedCount + 1
+          const queueStamp = downloadQueue.nextStamp()
           const saved =
             collection.kind === DOWNLOAD_SOURCES.playlist
               ? {
@@ -287,7 +152,6 @@ export const useDownloads = create<Downloads>()(
             }),
           )
           set((state) => ({
-            queuedCount: queueStamp,
             entries: {
               ...state.entries,
               ...Object.fromEntries(queued.map((entry) => [keyOfEntry(entry), entry])),
@@ -299,9 +163,8 @@ export const useDownloads = create<Downloads>()(
           }))
           await dropUnheld({ keys: left })
           // The tracks come in behind the answer: the press is answered as soon as they are queued.
-          const idle = Math.max(0, DOWNLOADS_AT_ONCE - get().running)
-          Promise.all(Array.from({ length: idle }, worker)).catch(IGNORED)
-          return null
+          downloadQueue.start().catch(IGNORED)
+          return QUEUED
         },
         remove: async ({ serverId, collection }) => {
           const { entries, playlists } = get()
@@ -341,7 +204,7 @@ export const useDownloads = create<Downloads>()(
         },
         removeAll: async () => {
           set({ entries: {}, playlists: {} })
-          await get().device.disk.removeAll()
+          await downloadQueue.deviceOf().disk.removeAll()
         },
         keepFor: ({ accountId }) =>
           keepForOwner({
@@ -364,16 +227,31 @@ export const useDownloads = create<Downloads>()(
   ),
 )
 
+// The engine under the downloads: the workers, the device and each queuing's stamp.
+export const downloadQueue = createDownloadEngine({
+  entries: () => useDownloads.getState().entries,
+  put: (entry) =>
+    useDownloads.setState((state) => ({
+      entries: { ...state.entries, [keyOfEntry(entry)]: entry },
+    })),
+})
+
+type QueueSelector<T> = (state: DownloadQueueState<DownloadDevice>) => T
+
+// Reads the download engine's state: how many fetches run, and the device they fetch with.
+export const useDownloadQueue = <T>(selector: QueueSelector<T>): T =>
+  useStore(downloadQueue.state, selector)
+
 /**
  * Brings what was read back and what is on disk into line: a finished download whose file has
  * gone (the system cleared space, or the app was restored) is failed, to be fetched again, and
  * every folder no finished download holds, a stopped one's `.part` among them, is deleted.
  */
 const reconcileDisk = async (): Promise<void> => {
-  const { entries: read, device } = useDownloads.getState()
+  const read = useDownloads.getState().entries
   const checked = await reconcileDownloads({
     entries: read,
-    disk: device.disk,
+    disk: downloadQueue.deviceOf().disk,
     isDone,
     pathOf: (entry) => entry.path,
     foldersOf: foldersOfEntry,
@@ -393,7 +271,7 @@ export const configureDownloads = async ({
   sourcesOf,
   coverOf,
 }: ConfigureDownloadsProps) => {
-  useDownloads.setState({ device: { disk, sourcesOf, coverOf } })
+  downloadQueue.configure({ disk, sourcesOf, coverOf })
   await loadPersisted({ store: useDownloads, storage })
   await reconcileDisk()
 }

@@ -1,6 +1,6 @@
 import { Icon } from '@raven/native'
 import { holdActionPropsOf } from '@raven/native/headless'
-import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { Image, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useTrackCoverMenu } from '@/cardMenu/useTrackCoverMenu'
@@ -8,7 +8,8 @@ import { MUSIC_COPY } from '@/layouts/copy'
 import { type NowPlayingStripProps, toggleLabelOf } from '@/layouts/musicKit'
 import { useMusicStyles } from '@/layouts/MusicParts.touch'
 import { TouchQualityLine } from '@/layouts/QualityLine'
-import { isTablet } from '@/layouts/screenSizes'
+import { isTabletClass } from '@/layouts/screenSizes'
+import { useScreenClass } from '@/layouts/useScreenClass'
 import { Text } from '@/layouts/Text'
 import { SIZES } from '@/theme/appTheme'
 import { APP_ICONS } from '@/theme/icons'
@@ -90,7 +91,7 @@ export const NowPlayingStrip = ({
   onClose,
 }: NowPlayingStripProps) => {
   const insets = useSafeAreaInsets()
-  const hasRoom = isTablet(useWindowDimensions())
+  const hasRoom = isTabletClass(useScreenClass())
   const muted = useTheme((theme) => theme.palette.muted)
   const music = useMusicStyles()
   const styles = useStyles()

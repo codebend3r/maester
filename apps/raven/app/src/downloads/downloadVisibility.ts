@@ -1,3 +1,4 @@
+import { downloadKeyOf } from '@raven/native/headless'
 import type { Track } from '@raven/core'
 import type { TrackPlan } from '@raven/native/headless'
 
@@ -5,7 +6,6 @@ import {
   DOWNLOAD_KINDS,
   type DownloadEntry,
   type VideoEntry,
-  downloadKeyOf,
   isDone,
   libraryOfEntry,
 } from '@/downloads/downloadEntries'
@@ -48,7 +48,7 @@ const downloadedOf = ({
   mediaId,
   isUnlocked,
 }: DownloadedOfProps): DownloadEntry | null => {
-  const entry = entries[downloadKeyOf({ serverId, mediaId })]
+  const entry = entries[downloadKeyOf({ serverId, id: mediaId })]
   if (entry === undefined || !isDone(entry)) return null
   return isVisible({ entry, isUnlocked }) ? entry : null
 }

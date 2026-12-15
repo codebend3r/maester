@@ -1,7 +1,17 @@
-import { type MediaItem, type PlaybackPlan, resumeAtFor } from '@raven/core'
+import {
+  type HandedSource,
+  type MediaItem,
+  type PlaybackPlan,
+  SESSION_EVENTS,
+  SESSION_PHASES,
+  initialSession,
+  modeOf,
+  resumeAtFor,
+  sessionReducer,
+} from '@raven/core'
 import { KeplerVideoSurfaceView, VideoPlayer } from '@amazon-devices/react-native-w3cmedia'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef } from 'react'
 import { StyleSheet, useTVEventHandler, View } from 'react-native'
 
 import { QueryBody } from '@/components/QueryBody'
@@ -41,19 +51,24 @@ const VIDEO_EVENTS = {
 const PlayerSurface = ({ media, plan }: SurfaceProps) => {
   const player = useRef<VideoPlayer | null>(null)
   const surface = useRef<string | null>(null)
-  // The way being tried, as a step down the plan's ladder; past its foot nothing is left.
-  const [rung, setRung] = useState(0)
-  const hasNoWay = rung >= plan.modes.length
+  // The way being tried, as a step down the plan's ladder, core's as every Raven walks it.
+  const [session, dispatch] = useReducer(
+    sessionReducer<HandedSource>,
+    { modes: plan.modes, at: 0, audio: null, problems: [] },
+    initialSession<HandedSource>,
+  )
+  const hasNoWay = session.phase === SESSION_PHASES.failed
+  const attempt = hasNoWay ? null : session.attempt
+  const mode = modeOf(session)
   const isPlayCounted = useRef(false)
   const queryClient = useQueryClient()
 
   useEffect(() => {
-    const mode = plan.modes[rung]
-    if (mode === undefined) return undefined
+    if (mode === null || attempt === null) return undefined
     const video = new VideoPlayer()
     const start = resumeAtFor({ at: 0, media })
-    // An error event and a failed start may both come; either moves one step from this rung.
-    const stepDown = () => setRung(rung + 1)
+    // An error event and a failed start may both come; the ladder takes one step for this attempt.
+    const stepDown = () => dispatch({ type: SESSION_EVENTS.failed, attempt, at: 0 })
     video.addEventListener(VIDEO_EVENTS.loadedMetadata, () => {
       if (start > 0) video.currentTime = start
     })
@@ -63,6 +78,7 @@ const PlayerSurface = ({ media, plan }: SurfaceProps) => {
       hasPlayed ? saveProgress({ media, position: video.currentTime }) : Promise.resolve()
     video.addEventListener(VIDEO_EVENTS.playing, () => {
       hasPlayed = true
+      dispatch({ type: SESSION_EVENTS.loaded, attempt })
       if (isPlayCounted.current) return
       isPlayCounted.current = true
       void api.recordPlay(media.id).catch(() => undefined)
@@ -74,6 +90,7 @@ const PlayerSurface = ({ media, plan }: SurfaceProps) => {
       .then(() => {
         if (surface.current !== null) video.setSurfaceHandle(surface.current)
         video.src = sourceFor({ api, media, mode })
+        dispatch({ type: SESSION_EVENTS.sourced, attempt, outcome: { ok: true } })
         return video.play()
       })
       .catch(stepDown)
@@ -87,7 +104,7 @@ const PlayerSurface = ({ media, plan }: SurfaceProps) => {
         .then(() => video.deinitialize())
         .catch(() => undefined)
     }
-  }, [media, plan.modes, queryClient, rung])
+  }, [media, queryClient, mode, attempt])
 
   useTVEventHandler(({ eventType, eventKeyAction }) => {
     const video = player.current

@@ -13,7 +13,7 @@ import { TouchTabs } from '@/layouts/TouchTabs'
 import { TOUCH_NAV_COPY } from '@/layouts/touchMenuKit'
 import { TOUCH_TABS_COPY } from '@/layouts/touchTabsKit'
 import type * as DevicePlatform from '@/platform/devicePlatform'
-import { NAV_KINDS, type NavKind } from '@/platform/platform'
+import { DEVICE_KINDS, type DeviceKind } from '@/platform/platform'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { APP_ROUTES, ROUTE_TARGETS, hrefOf, searchHrefOf } from '@/routes'
 import { useActiveServer } from '@/stores/activeServer'
@@ -34,7 +34,7 @@ const mockPush = jest.fn()
 const mockReplace = jest.fn()
 const mockDismissTo = jest.fn()
 const mockPathname = jest.fn<() => string>(() => APP_ROUTES.home)
-const mockNavKind = jest.fn<() => NavKind>(() => NAV_KINDS.tabs)
+const mockDeviceKind = jest.fn<() => DeviceKind>(() => DEVICE_KINDS.iphone)
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, dismissTo: mockDismissTo }),
@@ -63,7 +63,7 @@ jest.mock('@raven/native', () => ({
 }))
 jest.mock('@/platform/devicePlatform', () => ({
   ...jest.requireActual<typeof DevicePlatform>('@/platform/devicePlatform'),
-  deviceNavKind: () => mockNavKind(),
+  deviceKind: () => mockDeviceKind(),
 }))
 
 const api = homeApi()
@@ -85,7 +85,7 @@ describe('the tab bar of an iPhone', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockPathname.mockReturnValue(APP_ROUTES.home)
-    mockNavKind.mockReturnValue(NAV_KINDS.tabs)
+    mockDeviceKind.mockReturnValue(DEVICE_KINDS.iphone)
     useReduceMotion.setState({ isReduced: true })
     useAppPrefs.setState(DEFAULT_APP_PREFS)
   })
@@ -145,7 +145,7 @@ describe('the More sheet', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockPathname.mockReturnValue(APP_ROUTES.home)
-    mockNavKind.mockReturnValue(NAV_KINDS.tabs)
+    mockDeviceKind.mockReturnValue(DEVICE_KINDS.iphone)
     useReduceMotion.setState({ isReduced: true })
     useAppPrefs.setState(DEFAULT_APP_PREFS)
     useActiveServer.setState({ servers: [NAS], activeId: NAS.id, homeServerId: null })
@@ -281,14 +281,14 @@ describe('the touch header', () => {
   })
 
   it('has no menu button on an iPhone, which moves by its tab bar', async () => {
-    mockNavKind.mockReturnValue(NAV_KINDS.tabs)
+    mockDeviceKind.mockReturnValue(DEVICE_KINDS.iphone)
     await renderScreen({ ui: <TouchNav /> })
     expect(screen.queryByRole('button', { name: TOUCH_NAV_COPY.menu })).toBeNull()
     expect(screen.getByRole('button', { name: TOUCH_NAV_COPY.home })).toBeTruthy()
   })
 
   it('keeps the menu button on an iPad, whose side menu stays', async () => {
-    mockNavKind.mockReturnValue(NAV_KINDS.drawer)
+    mockDeviceKind.mockReturnValue(DEVICE_KINDS.ipad)
     await renderScreen({ ui: <TouchNav /> })
     expect(screen.getByRole('button', { name: TOUCH_NAV_COPY.menu })).toBeTruthy()
   })

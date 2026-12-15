@@ -7,7 +7,8 @@ import { HomeScrollView } from '@/layouts/ScrollHome.touch'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { openPickerSheet } from '@/layouts/Picker.touch'
 import { TouchNav } from '@/layouts/TouchNav'
-import { isTabletLayout } from '@/layouts/tabletKit'
+import { isTabletClass } from '@/layouts/screenSizes'
+import { useScreenClass } from '@/layouts/useScreenClass'
 import { chosenLabelOf, pickerLabelOf } from '@/layouts/gridKit'
 import type {
   SettingsButtonProps,
@@ -34,12 +35,13 @@ const { SettingsSection, SettingsLine, SettingsProfile } = settingsPartsFor({
 const SettingsPage = ({ title, onBack, children }: SettingsPageProps) => {
   const insets = useSafeAreaInsets()
   const styles = useStyles()
+  const isTablet = isTabletClass(useScreenClass())
   return (
     <HomeScrollView
       contentContainerStyle={[
         styles.page,
-        // An iPad's Settings runs the screen's width; a phone's keeps the reading measure.
-        !isTabletLayout() && styles.measured,
+        // A tablet's Settings runs the screen's width; a phone's keeps the reading measure.
+        !isTablet && styles.measured,
         {
           paddingTop: insets.top + SIZES.space2,
           paddingBottom: insets.bottom + SIZES.space5,

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, jest } from '@jest/globals'
 import { File } from 'expo-file-system'
 
-import type * as Downloader from '@/downloads/downloader'
+import type * as RavenNative from '@raven/native'
 
 type TaskOptions = { headers: Record<string, string>; sessionType: string }
 
@@ -30,7 +30,7 @@ jest.mock('expo-file-system', () => ({
   },
 }))
 
-const { deviceDisk } = jest.requireActual<typeof Downloader>('@/downloads/downloader')
+const { deviceDisk } = jest.requireActual<typeof RavenNative>('@raven/native')
 const SOURCE = {
   uri: 'http://127.0.0.1:8490/api/media/4/file?t=ticket',
   headers: { Cookie: 'raven_unlock=fixture' },

@@ -12,6 +12,7 @@ import {
   pictureParts,
   progressOf,
 } from '@raven/core'
+import { BINGE_SHARED_COPY } from '@raven/ui/headless'
 
 import {
   CARD_SHAPES,
@@ -27,7 +28,7 @@ import { ROUTE_TARGETS, type RouteTarget } from '@/routes'
 type StartProps = { season: number; episode: number }
 
 export const BINGE_COPY = {
-  title: 'Binge',
+  title: BINGE_SHARED_COPY.title,
   goTo: 'Go to',
   starring: 'Starring',
   separator: ' · ',

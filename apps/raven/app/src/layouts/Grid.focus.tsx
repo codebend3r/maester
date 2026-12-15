@@ -8,13 +8,17 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native'
-import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 
 import { Icon } from '@raven/native'
 import { useTvCard } from '@/cardMenu/useTvCard'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { type CardShape, type ShelfCard, cardLabelOf } from '@/queries/cards'
-import { type GridCell, isReadCell, isWaitingCell } from '@/queries/libraryGrid'
+import { isReadCell } from '@/queries/libraryGrid'
+import {
+  type GridCellProps as ScaffoldCellProps,
+  type GridRowPartProps as ScaffoldRowProps,
+  gridScaffoldFor,
+} from '@/layouts/gridScaffold'
 import { CardPicture, pictureHeightOf } from '@/layouts/Card'
 import { FocusCard, focusCaptionHeightOf, TV_WATCHED_BADGE } from '@/layouts/FocusCard'
 import { useCardsReached, useRowSpan } from '@/layouts/cardsReached'
@@ -35,7 +39,6 @@ import {
   type CardLayout,
   type GridKit,
   type GridProps,
-  cardLayoutOf,
   headingLabelOf,
   isRowView,
 } from '@/layouts/gridKit'
@@ -44,7 +47,6 @@ import {
   GRID_ROWS,
   type GridRow,
   type GridRowKind,
-  type GridRowOf,
   gridColumnsOf,
 } from '@/layouts/gridRows'
 import { type JumpFocus, useJumpFocus } from '@/layouts/useJumpFocus'
@@ -194,7 +196,7 @@ type GridRowContext = {
   onOpen: GridProps['onOpen']
 }
 
-type GridCellProps = { card: ShelfCard; width: number; grid: GridRowContext }
+type GridCellProps = ScaffoldCellProps<GridRowContext>
 
 type RowCellProps = GridCellProps
 
@@ -268,43 +270,7 @@ const GRID_CELLS = {
   [CARD_LAYOUTS.panels]: PanelCell,
 } as const satisfies Record<CardLayout, ComponentType<GridCellProps>>
 
-type ReadSlotProps = GridCellProps & { layout: CardLayout }
-
-// A card that is read, drawn as its run lays cards out.
-const ReadSlot = ({ layout, ...cell }: ReadSlotProps) => {
-  const Cell = GRID_CELLS[layout]
-  return <Cell {...cell} />
-}
-
-type WaitingSlotProps = { width: number }
-
-/**
- * A place whose page is not read yet: an empty card its width in a row its height, which the
- * remote cannot land on, so a jump's focus waits for the card that takes its place.
- */
-const WaitingSlot = ({ width }: WaitingSlotProps) => <View style={{ width }} />
-
-// What a place in a row draws: its card once read, the empty card until then.
-const SLOT_KINDS = { read: 'read', waiting: 'waiting' } as const
-
-type SlotViewsProps = {
-  [SLOT_KINDS.read]: ReadSlotProps
-  [SLOT_KINDS.waiting]: WaitingSlotProps
-}
-
-const SLOT_VIEWS = {
-  [SLOT_KINDS.read]: ReadSlot,
-  [SLOT_KINDS.waiting]: WaitingSlot,
-} as const satisfies ViewsOf<SlotViewsProps>
-
-type SlotViewOfProps = { cell: GridCell; width: number; grid: GridRowContext; layout: CardLayout }
-
-const slotViewOf = ({ cell, width, grid, layout }: SlotViewOfProps): ViewOf<SlotViewsProps> =>
-  isWaitingCell(cell)
-    ? { key: SLOT_KINDS.waiting, props: { width } }
-    : { key: SLOT_KINDS.read, props: { card: cell, width, grid, layout } }
-
-type GridRowPartProps<K extends GridRowKind> = { row: GridRowOf<K>; grid: GridRowContext }
+type GridRowPartProps<K extends GridRowKind> = ScaffoldRowProps<K, GridRowContext>
 
 type BucketRowProps = GridRowPartProps<typeof GRID_ROWS.header>
 
@@ -332,49 +298,17 @@ const BucketRow = ({ row, grid }: BucketRowProps) => {
   )
 }
 
-type CardsRowProps = GridRowPartProps<typeof GRID_ROWS.cards>
-
-// A run of cards across the grid.
-const CardsRow = ({ row, grid }: CardsRowProps) => {
+// A run of cards stands in a row of its own; a run of rows or panels keeps less room for the focus.
+const useCardsStyle = (layout: CardLayout) => {
   const styles = useStyles()
-  const layout = cardLayoutOf({ view: grid.view, hasPanels: row.hasPanels })
-  return (
-    <View
-      style={[
-        styles.cards,
-        layout !== CARD_LAYOUTS.cards && styles.rowCards,
-        { height: grid.heightOf(row) },
-      ]}
-    >
-      {row.cards.map((cell) => (
-        <KeyedView<SlotViewsProps>
-          key={cell.key}
-          view={slotViewOf({ cell, width: grid.widthOf(row), grid, layout })}
-          views={SLOT_VIEWS}
-        />
-      ))}
-    </View>
-  )
+  return [styles.cards, layout !== CARD_LAYOUTS.cards && styles.rowCards]
 }
 
-// Each row kind's view props, or only `Keys`' for a builder generic over the kind.
-type GridRowViewsProps<Keys extends GridRowKind = GridRowKind> = {
-  [K in Keys]: GridRowPartProps<K>
-}
-
-const GRID_ROW_VIEWS = {
-  [GRID_ROWS.header]: BucketRow,
-  [GRID_ROWS.cards]: CardsRow,
-} as const satisfies ViewsOf<GridRowViewsProps>
-
-type GridRowViewOfProps<K extends GridRowKind> = GridRowPartProps<K> & { kind: K }
-
-// A row of the grid as its kind's view, so each view is handed its own kind of row.
-const gridRowViewOf = <K extends GridRowKind>({
-  kind,
-  row,
-  grid,
-}: GridRowViewOfProps<K>): ViewOf<GridRowViewsProps<K>, K> => ({ key: kind, props: { row, grid } })
+const GridRowView = gridScaffoldFor<GridRowContext>({
+  cells: GRID_CELLS,
+  BucketRow,
+  useCardsStyle,
+})
 
 /**
  * A library on a TV: along the top Home and then the page's buttons, under them its name and what
@@ -506,12 +440,7 @@ const Grid = ({
     onOpen,
   }
 
-  const renderRow = ({ item: row }: RenderRowProps) => (
-    <KeyedView<GridRowViewsProps>
-      view={gridRowViewOf({ grid, kind: row.kind, row })}
-      views={GRID_ROW_VIEWS}
-    />
-  )
+  const renderRow = ({ item: row }: RenderRowProps) => <GridRowView grid={grid} row={row} />
 
   return (
     <View style={styles.ground}>

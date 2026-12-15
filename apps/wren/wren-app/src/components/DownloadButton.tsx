@@ -4,7 +4,7 @@ import { type ReactNode, useState } from 'react'
 
 import { DOWNLOAD_BUTTON_COPY, WREN_ICONS } from '@raven/wren'
 import { DetailAction } from '@/components/DetailAction'
-import { type DownloadCollection } from '@/downloads/downloadEntries'
+import { type DownloadCollection, refusalOf } from '@/downloads/downloadEntries'
 import { useDownloads } from '@/downloads/downloadStore'
 import { DOWNLOAD_PROGRESS, downloadProgressOf } from '@/downloads/downloadViews'
 import { type Cover, useToast } from '@raven/wren-native'
@@ -54,7 +54,8 @@ export function DownloadButton({
   const mediaIds = tracks.map(({ id }) => id)
   const progress = downloadProgressOf({ entries, playlists, serverId, mediaIds, collection })
   const download = () => {
-    downloadTracks({ serverId, tracks, collection }).then((refusal) => {
+    downloadTracks({ serverId, tracks, collection }).then((outcome) => {
+      const refusal = refusalOf(outcome)
       if (refusal !== null) useToast.getState().show(refusal)
     }, IGNORED)
   }

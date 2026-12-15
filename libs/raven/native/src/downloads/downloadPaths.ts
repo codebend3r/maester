@@ -21,3 +21,17 @@ export const inFolder = ({ folder, file }: InFolderProps): string =>
 // The folder a file's path is in.
 export const folderOfPath = (path: string): string =>
   path.split(PATH_SEPARATOR).slice(0, -1).join(PATH_SEPARATOR)
+
+const KEY_SEPARATOR = ':'
+
+type DownloadKeyOfProps = { serverId: string; id: number }
+
+// A download's key, `<serverId>:<id>`, so one server's id never stands for another's.
+export const downloadKeyOf = ({ serverId, id }: DownloadKeyOfProps): string =>
+  [serverId, id].join(KEY_SEPARATOR)
+
+// What a download entry carries to be keyed: its server and its media id.
+type KeyedEntry = { serverId: string; mediaId: number }
+
+export const keyOfEntry = (entry: KeyedEntry): string =>
+  downloadKeyOf({ serverId: entry.serverId, id: entry.mediaId })

@@ -1,4 +1,5 @@
 import {
+  type HeldTitles,
   REQUESTS_COPY,
   REQUESTS_PAGES,
   type RequestsListPage,
@@ -38,7 +39,6 @@ import {
   useUpcomingSearch,
 } from '@/queries/queries'
 import {
-  type HeldTitles,
   type RequestCard,
   type RequestShelf,
   everyoneRowsOf,

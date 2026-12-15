@@ -14,7 +14,7 @@ const ALIAS = '@/'
 const WORKSPACE_LIBRARIES = {
   '@raven/core': join(WORKSPACE, 'libs', 'raven', 'core'),
   '@raven/native': join(WORKSPACE, 'libs', 'raven', 'native'),
-  // Only its `search` entry, `useSearch`, which holds every search box in raven.
+  // Only its `search` entry (`useSearch`) and its `queries` entry (the shared query layer).
   '@raven/ui': join(WORKSPACE, 'libs', 'raven', 'ui'),
   // The app imports nothing from it, but core's built files do.
   '@shared/http': join(WORKSPACE, 'libs', 'shared', 'http'),

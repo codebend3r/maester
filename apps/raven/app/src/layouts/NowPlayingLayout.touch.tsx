@@ -29,7 +29,7 @@ import {
 import { PlayingCover } from '@/layouts/PlayingCover.touch'
 import { openAddToPlaylistSheet } from '@/layouts/playlistSheets'
 import { TouchQualityLine } from '@/layouts/QualityLine'
-import { isTablet } from '@/layouts/screenSizes'
+import { isTabletClass, screenClassOf } from '@/layouts/screenSizes'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { TouchNav } from '@/layouts/TouchNav'
 import { SIZES } from '@/theme/appTheme'
@@ -371,7 +371,7 @@ const LAYOUT_VIEWS = {
  */
 export const NowPlayingLayout = (props: NowPlayingLayoutProps) => {
   const { width, height } = useWindowDimensions()
-  const layout = layoutOf(isTablet({ width, height }))
+  const layout = layoutOf(isTabletClass(screenClassOf({ width, height })))
   const Layout = LAYOUT_VIEWS[layout]
   return <Layout {...props} size={coverSizeOf({ layout, width })} />
 }

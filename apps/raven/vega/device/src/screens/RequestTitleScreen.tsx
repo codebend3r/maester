@@ -5,7 +5,6 @@ import {
   REQUESTS_COPY,
   type RequestState,
   type TitleRequestAsk,
-  type TitleRequests,
   type UpcomingDetails,
   accountNamesOf,
   requestControlOf,
@@ -22,6 +21,7 @@ import { QueryBody } from '@/components/QueryBody'
 import { type Screen, SCREEN_KINDS } from '@/navigation/screens'
 import {
   REQUESTS_REFETCH_MS,
+  queries,
   requestHoldingQuery,
   upcomingDetailsQuery,
   useEveryonesRequests,
@@ -30,7 +30,6 @@ import {
   useMembers,
   useRequests,
 } from '@/queries/queries'
-import { QUERY_KEYS } from '@/queries/queryKeys'
 import { api } from '@/server/server'
 import { COLOURS, FONT_SIZES, POSTER, RADII, SPACE } from '@/theme/tokens'
 
@@ -97,10 +96,10 @@ const RequestPanel = ({ ask, everyone, names }: RequestPanelProps) => {
     mutationFn: () => api.requestDownload(ask),
     // The request goes into the list at once, so the page says where it stands before it is read again.
     onSuccess: (made) =>
-      queryClient.setQueryData<TitleRequests>(QUERY_KEYS.requests, (cached) =>
+      queryClient.setQueryData(queries.requestsQuery.queryKey, (cached) =>
         withMadeRequest({ list: cached, made }),
       ),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.requests }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queries.requestsQuery.queryKey }),
   })
   const control = requestControlOf({
     ask,

@@ -20,8 +20,8 @@ export type Answer = { status: number; body: unknown }
 // The answer to a path the test server does not know.
 export const NOT_FOUND: Answer = { status: STATUSES.notFound, body: { message: 'Not found' } }
 
-// The `:id` placeholder in the allowlist's paths.
-const ID_PARAM = ':id'
+// A path's first placeholder, whatever the route names it: `:id`, `:libraryId`, `:albumId`.
+const ID_PARAM = /:[A-Za-z]+/
 
 type PathWithIdProps = { path: string; id: number }
 

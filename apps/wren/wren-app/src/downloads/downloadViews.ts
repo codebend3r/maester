@@ -1,5 +1,10 @@
 import type { Track } from '@raven/core'
-import { BROWSE_KINDS, type BrowseTarget, type DownloadedLibrary } from '@raven/native/headless'
+import {
+  BROWSE_KINDS,
+  type BrowseTarget,
+  type DownloadedLibrary,
+  downloadKeyOf,
+} from '@raven/native/headless'
 
 import {
   DOWNLOAD_SOURCES,
@@ -7,7 +12,6 @@ import {
   type DownloadCollection,
   type DownloadEntry,
   type DownloadsValues,
-  downloadKeyOf,
   isDone,
   isUnderway,
 } from '@/downloads/downloadEntries'

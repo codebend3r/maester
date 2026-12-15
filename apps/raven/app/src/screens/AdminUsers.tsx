@@ -13,6 +13,9 @@ import {
   requestPasswordReset,
 } from '@raven/native/headless'
 import {
+  MEMBER_STATUS_NAMES,
+  RESET_NOTICE_COPY,
+  USERS_NOBODY_COPY,
   memberStatusEdits,
   mutationKeys,
   useOptimisticMutation,
@@ -23,7 +26,7 @@ import { Alert } from 'react-native'
 
 import { SettingsButton, SettingsChoice, SettingsLine, SettingsSection } from '@/layouts'
 import type { AppQueries } from '@/queries/useAppQueries'
-import { ADMIN_COPY, MEMBER_STATUS_LABELS, NOBODY_LABELS } from '@/screens/adminCopy'
+import { ADMIN_COPY } from '@/screens/adminCopy'
 
 type MemberStatus = Account['status']
 type StatusChange = MemberStatusChange['status']
@@ -48,9 +51,8 @@ type MemberActionsProps = {
 
 // What sending a member a password reset came to, in the owner's words.
 const RESET_COPY = {
+  ...RESET_NOTICE_COPY,
   [RESET_NOTICES.sent]: ADMIN_COPY.resetSent,
-  [RESET_NOTICES.rateLimited]: ADMIN_COPY.resetRateLimited,
-  [RESET_NOTICES.unreachable]: ADMIN_COPY.resetUnreachable,
 } as const satisfies Record<ResetOutcome, (email: string) => string>
 
 type SendResetProps = { email: string }
@@ -141,7 +143,7 @@ const StatusActions = (props: MemberActionsProps) => {
   const { isTagged, actions } = ROW_ACTIONS[member.status]
   return (
     <>
-      {isTagged && <SettingsLine text={MEMBER_STATUS_LABELS[member.status]} />}
+      {isTagged && <SettingsLine text={MEMBER_STATUS_NAMES[member.status]} />}
       {actions.map((action) => (
         <SettingsButton
           key={action}
@@ -196,7 +198,7 @@ export const AdminUsers = ({ session: { api, queries }, ownerId }: AdminUsersPro
   const options = STATUSES.map((status) => ({
     key: status,
     label: ADMIN_COPY.tabLabel({
-      status: MEMBER_STATUS_LABELS[status],
+      status: MEMBER_STATUS_NAMES[status],
       count: withStatus(status).length,
     }),
   }))
@@ -229,7 +231,7 @@ export const AdminUsers = ({ session: { api, queries }, ownerId }: AdminUsersPro
           />
         )}
         {members.data !== undefined && shown.length === 0 && (
-          <SettingsLine text={NOBODY_LABELS[tab]} />
+          <SettingsLine text={USERS_NOBODY_COPY[tab]} />
         )}
         {shown.map((member) => {
           const Actions = MEMBER_ACTIONS[member.isOwner ? ROW_STATES.owner : ROW_STATES.actions]

@@ -31,8 +31,8 @@ import { TouchMenu } from '@/layouts/TouchMenu'
 import { TouchTabs, useIsTabBarShown } from '@/layouts/TouchTabs'
 import { MusicHost } from '@/music/MusicHost'
 import { NowPlayingBar, useIsBarShown } from '@/music/NowPlayingBar'
-import { deviceNavKind } from '@/platform/devicePlatform'
-import { NAV_KINDS, type NavKind } from '@/platform/platform'
+import { deviceKind } from '@/platform/devicePlatform'
+import { DEVICE_KIND_TRAITS, NAV_KINDS, type NavKind } from '@/platform/platform'
 import { APP_ROUTES, APP_SCREENS } from '@/routes'
 import { accountServers, useActiveServer } from '@/stores/activeServer'
 import { configureAppPrefs } from '@/stores/appPrefs'
@@ -149,7 +149,7 @@ const AppRoutes = () => {
   const isBarShown = useIsBarShown() && stripEdge === STRIP_EDGES.bottom
   const hasNav = session !== null && (isSignedIn || IS_SIGN_IN_BYPASSED)
   const isTabBarShown = useIsTabBarShown() && hasNav
-  const DeviceNav = DEVICE_NAVS[deviceNavKind()]
+  const DeviceNav = DEVICE_NAVS[DEVICE_KIND_TRAITS[deviceKind()].nav]
   const footless = useMemo(() => ({ ...insets, bottom: 0 }), [insets])
   const screenInsets = isBarShown || isTabBarShown ? footless : insets
   const stripInsets = isTabBarShown ? footless : insets
@@ -216,7 +216,7 @@ const AppRoutes = () => {
             </Stack.Protected>
             <Stack.Screen
               name={APP_SCREENS.signIn}
-              options={SIGN_IN_SCREEN_OPTIONS[deviceNavKind()]}
+              options={SIGN_IN_SCREEN_OPTIONS[DEVICE_KIND_TRAITS[deviceKind()].nav]}
             />
           </Stack>
         </SafeAreaInsetsContext.Provider>
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({ frame: { flex: 1 } })
  * prefs are read the splash stays up and the app paints nothing, so the first frame of a theme
  * is the one picked, never the default's on its way to it; the splash goes once that frame is
  * drawn, and after that a theme picked in Settings repaints everything at once. A TV opens on
- * raven's mark instead, which takes over from the splash at once and fades and takes itself off
+ * Raven's mark instead, which takes over from the splash at once and fades and takes itself off
  * once the routes are drawn under it (`DEVICE_LAUNCHES`).
  */
 export const AppRoot = () => {
@@ -261,7 +261,7 @@ export const AppRoot = () => {
     [isLoaded],
   )
 
-  const Launch = DEVICE_LAUNCHES[deviceNavKind()]
+  const Launch = DEVICE_LAUNCHES[DEVICE_KIND_TRAITS[deviceKind()].nav]
 
   return (
     <>

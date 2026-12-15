@@ -10,7 +10,8 @@ import type { ShelfCard } from '@/queries/cards'
 import { favouriteSectionsOf } from '@/queries/favouriteCards'
 import { showArtIdsOf } from '@/queries/showArt'
 import { useShowArts } from '@/queries/useShowArts'
-import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
+import type { AppQueries } from '@/queries/useAppQueries'
+import { ServerScreen } from '@/screens/ServerScreen'
 import { usePictures } from '@/queries/usePictures'
 import { hrefOf } from '@/routes'
 import { FAVOURITES_COPY } from '@/screens/copy'
@@ -53,8 +54,8 @@ const ServerFavourites = ({ session }: ServerFavouritesProps) => {
     if (count > 0) return null
     if (failure !== null) return wordsNotice(failure.message)
     return reads.every((read) => read.isSuccess)
-      ? wordsNotice(FAVOURITES_COPY.none)
-      : loadingNotice(FAVOURITES_COPY.gathering)
+      ? wordsNotice(FAVOURITES_COPY.empty)
+      : loadingNotice(FAVOURITES_COPY.loading)
   })()
 
   return (
@@ -80,6 +81,5 @@ const ServerFavourites = ({ session }: ServerFavouritesProps) => {
  * card opens its page. Each server gets a page of its own.
  */
 export const Favourites = () => {
-  const session = useAppQueries()
-  return session !== null && <ServerFavourites key={session.server.id} session={session} />
+  return <ServerScreen>{({ session }) => <ServerFavourites session={session} />}</ServerScreen>
 }

@@ -1,14 +1,9 @@
+import { keyOfEntry } from '@raven/native/headless'
 import type { DownloadReading } from '@raven/native/headless'
 import type { IconName } from '@raven/ui/iconDrawings'
 
 import { DOWNLOAD_COPY } from '@/downloads/copy'
-import {
-  type DownloadEntry,
-  isDone,
-  isFailed,
-  isUnderway,
-  keyOfEntry,
-} from '@/downloads/downloadEntries'
+import { type DownloadEntry, isDone, isFailed, isUnderway } from '@/downloads/downloadEntries'
 import { underwayTextOf } from '@/downloads/downloadStatusText'
 import { APP_ICONS } from '@/theme/icons'
 

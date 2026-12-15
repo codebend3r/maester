@@ -6,11 +6,12 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { openPickerSheet } from '@/layouts/Picker.touch'
 import { SearchFade } from '@/layouts/SearchFade'
 import { TouchBack } from '@/layouts/TouchBack'
-import { isTabletLayout } from '@/layouts/tabletKit'
+import { isTabletClass } from '@/layouts/screenSizes'
+import { useScreenClass } from '@/layouts/useScreenClass'
 import { TOUCH_NAV_COPY } from '@/layouts/touchMenuKit'
 import { useGoHome } from '@/layouts/useGoHome'
-import { deviceNavKind } from '@/platform/devicePlatform'
-import { NAV_KINDS } from '@/platform/platform'
+import { deviceKind } from '@/platform/devicePlatform'
+import { DEVICE_KIND_TRAITS } from '@/platform/platform'
 import { useAppPrefs, useThemeChoice } from '@/stores/appPrefs'
 import { useDeviceTone } from '@/stores/deviceTone'
 import { useTouchMenu } from '@/stores/touchMenu'
@@ -133,7 +134,8 @@ export const TouchNav = ({
   tools,
 }: TouchNavProps) => {
   const styles = useStyles()
-  const isInRow = !!search && isTabletLayout()
+  const isTablet = isTabletClass(useScreenClass())
+  const isInRow = !!search && isTablet
   return (
     <View style={styles.nav}>
       {search !== undefined && <SearchFade />}
@@ -141,7 +143,7 @@ export const TouchNav = ({
         <View style={styles.side}>
           {onBack !== undefined && <TouchBack isRaised={isRaised} onPress={onBack} />}
           {!isHome && <HomeButton isRaised={isRaised} />}
-          {deviceNavKind() === NAV_KINDS.drawer && <MenuButton isRaised={isRaised} />}
+          {DEVICE_KIND_TRAITS[deviceKind()].hasSideMenu && <MenuButton isRaised={isRaised} />}
         </View>
         {isInRow && <View style={styles.inRow}>{search}</View>}
         <View style={styles.side}>

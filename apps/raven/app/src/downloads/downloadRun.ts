@@ -9,6 +9,7 @@ import {
   type MediaSources,
   type SourceOutcome,
   inFolder,
+  keyOfEntry,
 } from '@raven/native/headless'
 
 import { DOWNLOAD_COPY } from '@/downloads/copy'
@@ -24,7 +25,6 @@ import {
   type SettledStatus,
   failedWith,
   folderOfEntry,
-  keyOfEntry,
 } from '@/downloads/downloadEntries'
 import type { DownloadProgressActions } from '@/stores/downloadProgress'
 

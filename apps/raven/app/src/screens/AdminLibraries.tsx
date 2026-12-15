@@ -8,7 +8,7 @@ import { ADMIN_COPY, LIBRARY_ACTIONS_COPY } from '@/screens/adminCopy'
 const WORK_LABELS = {
   [LIBRARY_WORK_KINDS.quickScan]: LIBRARY_ACTIONS_COPY.quickScan,
   [LIBRARY_WORK_KINDS.fullScan]: LIBRARY_ACTIONS_COPY.fullScan,
-  [LIBRARY_WORK_KINDS.ratings]: ADMIN_COPY.ratingsWork,
+  [LIBRARY_WORK_KINDS.ratings]: ADMIN_COPY.ratings,
 } as const satisfies Record<LibraryWorkKind, string>
 
 type AdminLibrariesProps = { session: AppQueries }
@@ -38,7 +38,7 @@ export const AdminLibraries = ({ session: { api, queries } }: AdminLibrariesProp
         <SettingsButton
           isDisabled={cancel.isPending || running.length === 0}
           onPress={() => cancel.mutate()}
-          text={ADMIN_COPY.stopScans}
+          text={ADMIN_COPY.stop}
         />
       )}
       {error !== null && <SettingsLine isAlert text={error.message} />}

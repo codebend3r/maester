@@ -19,7 +19,8 @@ import { playlistTargetOf } from '@/downloads/downloadTargets'
 import { useDownloadButton } from '@/downloads/useDownloadButton'
 import { PlaylistLayout } from '@/layouts'
 import { useGoBack } from '@/layouts/useGoBack'
-import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
+import type { AppQueries } from '@/queries/useAppQueries'
+import { ServerScreen } from '@/screens/ServerScreen'
 import { useDownloadLibrary } from '@/queries/useDownloadLibrary'
 import { APP_ROUTE_PARAMS } from '@/routes'
 import { PLAYLIST_COPY } from '@/screens/copy'
@@ -107,8 +108,9 @@ const ServerPlaylist = ({ session, id }: ServerPlaylistProps) => {
  * thumb renamed, deleted and its tracks moved up or taken out.
  */
 export const Playlist = () => {
-  const session = useAppQueries()
   const params = useLocalSearchParams()
   const id = routeIdOf(params[APP_ROUTE_PARAMS.id])
-  return session !== null && <ServerPlaylist key={session.server.id} id={id} session={session} />
+  return (
+    <ServerScreen>{({ session }) => <ServerPlaylist id={id} session={session} />}</ServerScreen>
+  )
 }

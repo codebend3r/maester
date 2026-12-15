@@ -1,3 +1,4 @@
+import { downloadKeyOf } from '@raven/native/headless'
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
 import {
   AUDIO_PLAYER_EVENTS,
@@ -18,7 +19,7 @@ import {
 import type { BrowseApi } from '@raven/native/headless'
 import { useAudioQueue } from '@raven/ui/headless'
 
-import { DOWNLOAD_STATUSES, downloadKeyOf } from '@/downloads/downloadEntries'
+import { DOWNLOAD_STATUSES } from '@/downloads/downloadEntries'
 import { useDownloads } from '@/downloads/downloadStore'
 import { carBrowseFor } from '@/music/carBrowse'
 

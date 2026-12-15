@@ -32,17 +32,56 @@ export const NAV_KINDS = { focus: 'focus', tabs: 'tabs', drawer: 'drawer' } as c
 
 export type NavKind = (typeof NAV_KINDS)[keyof typeof NAV_KINDS]
 
-type NavKindOfProps = { isTV: boolean; isPad: boolean }
-
 /**
- * The way a device moves between pages, by the system's idiom rather than the window's size:
- * an iPad mini's shorter side is under the web's tablet breakpoint, and an iPad app in a narrow
- * Split View is still on an iPad, and both keep the side menu.
+ * The devices the builds run on. An iPad shares the iPhone's build and is told apart by the
+ * system's idiom, never the window's size: an iPad app in a narrow Split View or Slide Over is
+ * still on an iPad.
  */
-export const navKindOf = ({ isTV, isPad }: NavKindOfProps): NavKind => {
-  if (isTV) return NAV_KINDS.focus
-  return isPad ? NAV_KINDS.drawer : NAV_KINDS.tabs
+export const DEVICE_KINDS = {
+  iphone: 'iphone',
+  ipad: 'ipad',
+  androidPhone: 'androidPhone',
+  tvos: 'tvos',
+  androidTv: 'androidTv',
+} as const
+
+export type DeviceKind = (typeof DEVICE_KINDS)[keyof typeof DEVICE_KINDS]
+
+type DeviceKindOfProps = { platform: AppPlatform; isPad: boolean }
+
+// Each build's device; an iPhone's build runs on an iPad too.
+const BUILD_DEVICES = {
+  [APP_PLATFORMS.ios]: DEVICE_KINDS.iphone,
+  [APP_PLATFORMS.tvos]: DEVICE_KINDS.tvos,
+  [APP_PLATFORMS.androidTv]: DEVICE_KINDS.androidTv,
+  [APP_PLATFORMS.androidPhone]: DEVICE_KINDS.androidPhone,
+} as const satisfies Record<AppPlatform, DeviceKind>
+
+// The device from its build and the system's idiom, passed in so the answer is testable.
+export const deviceKindOf = ({ platform, isPad }: DeviceKindOfProps): DeviceKind =>
+  platform === APP_PLATFORMS.ios && isPad ? DEVICE_KINDS.ipad : BUILD_DEVICES[platform]
+
+// What sets one device apart from the others that share its build.
+type DeviceKindTraits = {
+  // How it moves between pages.
+  nav: NavKind
+  // Whether its pages offer the side menu: its header's menu button and the scroll-home plate.
+  hasSideMenu: boolean
+  // Whether it changes a server's name; a TV only reads them.
+  canRenameServers: boolean
 }
+
+export const DEVICE_KIND_TRAITS = {
+  [DEVICE_KINDS.iphone]: { nav: NAV_KINDS.tabs, hasSideMenu: false, canRenameServers: true },
+  [DEVICE_KINDS.ipad]: { nav: NAV_KINDS.drawer, hasSideMenu: true, canRenameServers: true },
+  [DEVICE_KINDS.androidPhone]: {
+    nav: NAV_KINDS.tabs,
+    hasSideMenu: false,
+    canRenameServers: true,
+  },
+  [DEVICE_KINDS.tvos]: { nav: NAV_KINDS.focus, hasSideMenu: false, canRenameServers: false },
+  [DEVICE_KINDS.androidTv]: { nav: NAV_KINDS.focus, hasSideMenu: false, canRenameServers: false },
+} as const satisfies Record<DeviceKind, DeviceKindTraits>
 
 // How a device is driven: the remote's focus on a TV, a finger everywhere else.
 export const INPUT_KINDS = { focus: 'focus', touch: 'touch' } as const
@@ -52,7 +91,7 @@ export type InputKind = (typeof INPUT_KINDS)[keyof typeof INPUT_KINDS]
 /**
  * Whose system a build runs on, which says what it hands raven: Android names a font by its file
  * and Apple by its family, and only Apple has the system's action sheet and prompt
- * (`ActionSheetIOS`, `Alert.prompt`), which raven draws for itself on Android.
+ * (`ActionSheetIOS`, `Alert.prompt`), which Raven draws for itself on Android.
  */
 export const ECOSYSTEMS = { android: 'android', apple: 'apple' } as const
 

@@ -8,13 +8,12 @@ import {
   type PlaylistSummary,
   type Track,
 } from '@raven/core'
-import { BROWSE_KINDS } from '@raven/native/headless'
+import { BROWSE_KINDS, downloadKeyOf } from '@raven/native/headless'
 
 import {
   DOWNLOAD_SOURCES,
   DOWNLOAD_STATUSES,
   type DownloadEntry,
-  downloadKeyOf,
 } from '@/downloads/downloadEntries'
 import {
   DOWNLOAD_PROGRESS,

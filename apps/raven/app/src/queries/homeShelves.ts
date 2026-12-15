@@ -14,6 +14,7 @@ import {
   tileWords,
   withLibraries,
 } from '@raven/core'
+import { CONTINUE_WATCHING_SHARED_COPY } from '@raven/ui/headless'
 
 import {
   CARD_SHAPES,
@@ -57,7 +58,7 @@ export type ShelfView = {
   waitingFor: CardShape | null
 }
 
-export const CONTINUE_WATCHING = 'Continue watching'
+export const CONTINUE_WATCHING = CONTINUE_WATCHING_SHARED_COPY.title
 
 // How many of the videos in progress Home shows: three rows of two, the app's own count, where the web shows nine.
 export const HOME_CONTINUE_COUNT = 6

@@ -3,6 +3,7 @@ import {
   HTTP_METHODS,
   APP_CLIENT_CALLS,
   MEMBER_STATUSES,
+  RESET_NOTICES,
   TRANSCODINGS,
   signedUpLabel,
 } from '@raven/core'
@@ -10,6 +11,7 @@ import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import type { AppServer } from '@raven/native/headless'
 import { fakePasswordResetServer } from '@raven/native/testing'
+import { RESET_NOTICE_COPY } from '@raven/ui/headless'
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { ActionSheetIOS, Alert, type AlertButton, StyleSheet } from 'react-native'
 
@@ -221,7 +223,9 @@ describe("the owner's settings on a phone or tablet", () => {
       await renderScreen({ ui: <Settings />, client })
       await openUsers()
       await sendReset()
-      expect(await screen.findByText(ADMIN_COPY.resetRateLimited(WAITING.email))).toBeTruthy()
+      expect(
+        await screen.findByText(RESET_NOTICE_COPY[RESET_NOTICES.rateLimited](WAITING.email)),
+      ).toBeTruthy()
     })
   })
 

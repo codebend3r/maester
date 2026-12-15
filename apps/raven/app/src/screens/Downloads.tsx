@@ -12,11 +12,12 @@ import { DownloadsLayout } from '@/layouts'
 import type { ShownGroup, ShownLibrarySection, ShownPictures } from '@/layouts/downloadsKit'
 import { useGoBack } from '@/layouts/useGoBack'
 import type { Picture } from '@/queries/cards'
-import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
+import type { AppQueries } from '@/queries/useAppQueries'
+import { ServerScreen } from '@/screens/ServerScreen'
 import { ROUTE_TARGETS, hrefOf } from '@/routes'
 import { useAppPrefs } from '@/stores/appPrefs'
 import { useDownloadProgress } from '@/stores/downloadProgress'
-import { useDownloads } from '@/stores/downloads'
+import { useDownloadQueue, useDownloads } from '@/stores/downloads'
 
 // How often the page reads the clock and the free space again while something downloads.
 const TICK_MS = 1000
@@ -65,11 +66,11 @@ const ServerDownloads = ({ session }: ServerDownloadsProps) => {
   const router = useRouter()
   const goBack = useGoBack()
   const entries = useDownloads((state) => state.entries)
-  const disk = useDownloads((state) => state.device.disk)
+  const disk = useDownloadQueue((state) => state.device.disk)
   const readings = useDownloadProgress((state) => state.readings)
   const samples = useDownloadProgress((state) => state.samples)
   const playTracks = useAudioQueue((store) => store.playTracks)
-  const isRunning = useDownloads((state) => state.isRunning)
+  const isRunning = useDownloadQueue((state) => state.running > 0)
   const grouping = useAppPrefs((prefs) => prefs.downloadsGrouping)
   const changePrefs = useAppPrefs((prefs) => prefs.change)
   const isUnlocked = useServerUnlock({ serverId })
@@ -170,6 +171,5 @@ const ServerDownloads = ({ session }: ServerDownloadsProps) => {
  * server. Each server keeps its own.
  */
 export const Downloads = () => {
-  const session = useAppQueries()
-  return session !== null && <ServerDownloads key={session.server.id} session={session} />
+  return <ServerScreen>{({ session }) => <ServerDownloads session={session} />}</ServerScreen>
 }

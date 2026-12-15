@@ -1,14 +1,17 @@
-import { USERNAME_RULES, type UsernameProblem } from '@raven/core'
+import type { UsernameProblem } from '@raven/core'
 import {
+  BINGE_SHARED_COPY,
+  FAVOURITES_SHARED_COPY,
+  LIBRARIES_SHARED_COPY,
   PIN_LIST_COPY,
+  PROFILE_SHARED_COPY,
   REQUESTS_COPY,
   type RangeHintProps,
+  SAGA_SHARED_COPY,
   playbackPrefsCopy,
 } from '@raven/ui/headless'
 
 import { LIBRARIES_ENTRY } from '@/layouts/copy'
-import { BINGE_COPY } from '@/queries/bingeCards'
-import { CONTINUE_WATCHING } from '@/queries/homeShelves'
 
 export const HOME_COPY = {
   title: 'Home',
@@ -114,22 +117,13 @@ export const SEARCH_COPY = {
 } as const
 
 export const FAVOURITES_COPY = {
+  ...FAVOURITES_SHARED_COPY,
   title: 'Favourites',
-  gathering: 'Gathering your favourites',
-  none: 'Nothing is a favourite yet. Mark a title, an album or an artist with its heart and it waits here.',
   count: { one: 'favourite', many: 'favourites' },
 } as const
 
-export const CONTINUE_WATCHING_COPY = {
-  title: CONTINUE_WATCHING,
-  gathering: 'Gathering what you were watching',
-  none: 'Nothing in progress. Start a video and it waits here.',
-} as const
-
 export const BINGE_PAGE_COPY = {
-  title: BINGE_COPY.title,
-  current: 'Currently Binging',
-  history: 'Binged History',
+  ...BINGE_SHARED_COPY,
   none: 'You have no shows set to binge. Mark a show as binging on its page and it waits here.',
 } as const
 
@@ -140,8 +134,7 @@ export const LIBRARIES_COPY = {
   showMore: (library: string) => `Show more of ${library}`,
   showLess: (library: string) => `Show less of ${library}`,
   // The Pin toggle, the web's: its words for the eye, and one name aloud whatever its state.
-  pin: 'Pin',
-  pinned: 'Pinned',
+  ...LIBRARIES_SHARED_COPY,
   pinName: (library: string) => `Pin ${library}`,
 } as const
 
@@ -204,7 +197,7 @@ export const SETTINGS_COPY = {
 
 type DeviceAskProps = { device: string; email: string }
 
-// Approving the code a TV shows, in the words of raven web's `/link`, which does the same.
+// Approving the code a TV shows, in the words of Raven web's `/link`, which does the same.
 export const LINK_COPY = {
   title: 'Sign in on your TV',
   enterLead: 'Type the code your TV is showing.',
@@ -240,21 +233,16 @@ export const LINK_COPY = {
 
 // Settings' Profile, at the top of Account: the account's username and picture, which follow it to every app.
 export const PROFILE_COPY = {
-  heading: 'Profile',
+  ...PROFILE_SHARED_COPY,
   help: 'Your username and picture follow your account to every app. Choose a picture in Raven on the web.',
   tvHelp:
     'Your username and picture follow your account to every app. Change them in Raven on a phone or the web.',
-  username: 'Username',
   noUsername: 'None yet',
   pictureOf: (name: string) => `Profile picture of ${name}`,
   save: 'Save username',
-  saving: 'Saving',
   saved: 'Username saved.',
-  taken: 'That username is taken. Try another.',
-  failed: (message: string) => `Could not save your profile: ${message}`,
   problems: {
-    tooShort: `A username needs at least ${USERNAME_RULES.minLength} characters.`,
-    tooLong: `A username has at most ${USERNAME_RULES.maxLength} characters.`,
+    ...PROFILE_SHARED_COPY.problems,
     characters: 'A username uses only letters, digits, dots, dashes and underscores.',
   } as const satisfies Record<UsernameProblem, string>,
 } as const
@@ -342,9 +330,9 @@ export const ALBUM_COPY = {
 } as const
 
 export const SAGA_COPY = {
+  ...SAGA_SHARED_COPY,
   opening: 'Opening the saga',
   missing: 'This saga is not on the server.',
-  playAll: 'Play all',
 } as const
 
 export const ARTIST_COPY = {

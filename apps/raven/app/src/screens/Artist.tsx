@@ -23,7 +23,8 @@ import { AlbumsSort } from '@/music/AlbumsSort'
 import { artistSectionsOf } from '@/music/musicCards'
 import { useDateFormat } from '@/queries/accountPreferences'
 import type { ShelfCard } from '@/queries/cards'
-import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
+import type { AppQueries } from '@/queries/useAppQueries'
+import { ServerScreen } from '@/screens/ServerScreen'
 import { usePictures } from '@/queries/usePictures'
 import { APP_ROUTE_PARAMS, hrefOf } from '@/routes'
 import { ARTIST_COPY } from '@/screens/copy'
@@ -114,8 +115,7 @@ const ServerArtist = ({ session, id }: ServerArtistProps) => {
 
 // `/artist/[id]`: the artist's albums, and the albums of others they appear on.
 export const Artist = () => {
-  const session = useAppQueries()
   const params = useLocalSearchParams()
   const id = routeIdOf(params[APP_ROUTE_PARAMS.id])
-  return session !== null && <ServerArtist key={session.server.id} id={id} session={session} />
+  return <ServerScreen>{({ session }) => <ServerArtist id={id} session={session} />}</ServerScreen>
 }

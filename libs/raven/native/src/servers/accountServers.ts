@@ -11,6 +11,8 @@ import {
   type LibraryPin,
   type Profile,
   type ProfileChanges,
+  RENAME_OUTCOMES,
+  type RenameOutcome,
   SERVER_CHECK_PROBLEMS,
   type ServerName,
   createAccountDataClient,
@@ -67,18 +69,6 @@ type WriteNameProps = RenameProps & { client: AccountDataClient }
 
 // The code a TV shows, as the account's two calls about it take it.
 type DeviceCodeProps = Parameters<AccountDataClient['approveDeviceSignIn']>[0]
-
-/**
- * How a rename ended: done, refused because `renamedServers` would not take the name, or with no
- * account to keep it (accounts off, no one signed in, or a server the account cannot name).
- */
-export const RENAME_OUTCOMES = {
-  renamed: 'renamed',
-  badName: 'badName',
-  noAccount: 'noAccount',
-} as const
-
-export type RenameOutcome = (typeof RENAME_OUTCOMES)[keyof typeof RENAME_OUTCOMES]
 
 // Home's auth config as last read, and the database's client while accounts are on.
 type HomeConfig = { config: AuthConfig; client: AccountDataClient | null }

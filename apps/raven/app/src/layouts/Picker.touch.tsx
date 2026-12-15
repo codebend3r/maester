@@ -12,7 +12,8 @@ import {
 } from '@/layouts/gridKit'
 import { PICKER_LIST_COPY } from '@/layouts/copy'
 import { LIBRARY_LAYOUTS, type LibraryLayout } from '@/layouts/libraryLayout'
-import { isTabletLayout } from '@/layouts/tabletKit'
+import { isTabletClass } from '@/layouts/screenSizes'
+import { useScreenClass } from '@/layouts/useScreenClass'
 import { useLibraryLayout } from '@/layouts/useLibraryLayout'
 import { SIZES } from '@/theme/appTheme'
 import { type SheetAnchor, showChoice } from '@/layouts/touchSheets'
@@ -30,7 +31,7 @@ type OpenPickerSheetProps<K extends string> = Pick<
 
 /**
  * Opens this device's sheet for a picker (the system's on an iPhone or iPad, as a popover
- * pointing at `anchor`'s view on an iPad; raven's own on Android), light or dark as the theme's
+ * pointing at `anchor`'s view on an iPad; Raven's own on Android), light or dark as the theme's
  * ground is, and dark over the video.
  */
 export const openPickerSheet = <K extends string>({
@@ -63,7 +64,8 @@ export const openPickerSheet = <K extends string>({
  */
 const SheetPicker = <K extends string>(props: PickerProps<K>) => {
   const chip = useRef<ComponentRef<typeof View>>(null)
-  const isIconOnly = !!props.isIconOnly && !isTabletLayout()
+  const hasRoom = isTabletClass(useScreenClass())
+  const isIconOnly = !!props.isIconOnly && !hasRoom
   return (
     <Chip
       ref={chip}
@@ -168,16 +170,19 @@ const ToolButton = ({
   onPress,
   isOn,
   isOverPicture,
-}: ToolButtonProps) => (
-  <Chip
-    icon={icon}
-    isOn={isOn}
-    isOverPicture={isOverPicture}
-    label={accessibilityLabel}
-    onPress={onPress}
-    text={isTabletLayout() ? label : null}
-  />
-)
+}: ToolButtonProps) => {
+  const hasRoom = isTabletClass(useScreenClass())
+  return (
+    <Chip
+      icon={icon}
+      isOn={isOn}
+      isOverPicture={isOverPicture}
+      label={accessibilityLabel}
+      onPress={onPress}
+      text={hasRoom ? label : null}
+    />
+  )
+}
 
 // The toolbar on a phone or tablet: chips that open this device's sheet.
 export const touchPicker: PickerKit = { Picker, ToolButton, ToolFold }

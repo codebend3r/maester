@@ -8,17 +8,21 @@ import {
   type PlaylistSummary,
   type Track,
 } from '@raven/core'
-import { DOWNLOADS_FOLDER, type DownloadDisk } from '@raven/native/headless'
-import { DOWNLOAD_COPY } from '@raven/wren'
+import { DOWNLOADS_FOLDER, type DownloadDisk, downloadKeyOf } from '@raven/native/headless'
 import type { StateStorage } from 'zustand/middleware'
 
 import {
-  downloadKeyOf,
+  DOWNLOAD_OUTCOMES,
   DOWNLOAD_SOURCES,
   DOWNLOAD_STATUSES,
   isUnderway,
 } from '@/downloads/downloadEntries'
-import { DOWNLOADS_KEY, configureDownloads, useDownloads } from '@/downloads/downloadStore'
+import {
+  DOWNLOADS_KEY,
+  configureDownloads,
+  downloadQueue,
+  useDownloads,
+} from '@/downloads/downloadStore'
 import { DEFAULT_WREN_PREFS, useWrenPrefs } from '@/stores/wrenPrefs'
 
 const SERVER_ID = 'raven'
@@ -201,7 +205,7 @@ const untilSettled = () =>
   until(() => !Object.values(useDownloads.getState().entries).some(isUnderway))
 
 // Waits for every fetch to end, a stale one's included.
-const untilIdle = () => until(() => useDownloads.getState().running === 0)
+const untilIdle = () => until(() => downloadQueue.state.getState().running === 0)
 
 const albumOf = { kind: DOWNLOAD_SOURCES.album, album: ALBUM } as const
 
@@ -215,7 +219,7 @@ const ALBUM_COVER = `${DOWNLOADS_FOLDER}/${SERVER_ID}/cover-${ALBUM.id}/cover.jp
 describe('useDownloads', () => {
   beforeEach(() => {
     useWrenPrefs.setState(DEFAULT_WREN_PREFS)
-    useDownloads.setState({ ownerId: null, entries: {}, playlists: {}, running: 0 })
+    useDownloads.setState({ ownerId: null, entries: {}, playlists: {} })
   })
 
   it('belongs to the account that signed in first, and goes only when another account signs in', async () => {
@@ -306,7 +310,7 @@ describe('useDownloads', () => {
     const refusal = await useDownloads
       .getState()
       .downloadTracks({ serverId: SERVER_ID, tracks: [FIRST, SECOND], collection: albumOf })
-    expect(refusal).toBeNull()
+    expect(refusal).toEqual({ kind: DOWNLOAD_OUTCOMES.queued })
     await untilSettled()
     expect(asked).toEqual([null, null])
     expect([...files].toSorted()).toEqual([
@@ -358,7 +362,7 @@ describe('useDownloads', () => {
     const refusal = await useDownloads
       .getState()
       .downloadTracks({ serverId: SERVER_ID, tracks: [FIRST], collection: albumOf })
-    expect(refusal).toBeNull()
+    expect(refusal).toEqual({ kind: DOWNLOAD_OUTCOMES.queued })
     expect(useDownloads.getState().entries[keyOf(FIRST.id)]?.status).toBe(
       DOWNLOAD_STATUSES.downloading,
     )
@@ -373,7 +377,7 @@ describe('useDownloads', () => {
     const refusal = await useDownloads
       .getState()
       .downloadTracks({ serverId: SERVER_ID, tracks: [FIRST, LONG], collection: albumOf })
-    expect(refusal).toBe(DOWNLOAD_COPY.full(2))
+    expect(refusal).toEqual({ kind: DOWNLOAD_OUTCOMES.full, limitGb: 2 })
     expect(useDownloads.getState().entries).toEqual({})
     expect(files.size).toBe(0)
   })
@@ -389,9 +393,9 @@ describe('useDownloads', () => {
       tracks: [HALF_B],
       collection: albumOf,
     })
-    expect(second).toBe(DOWNLOAD_COPY.full(2))
+    expect(second).toEqual({ kind: DOWNLOAD_OUTCOMES.full, limitGb: 2 })
     gate.resolve()
-    expect(await first).toBeNull()
+    expect(await first).toEqual({ kind: DOWNLOAD_OUTCOMES.queued })
     expect(useDownloads.getState().entries[keyOf(HALF_B.id)]).toBeUndefined()
   })
 

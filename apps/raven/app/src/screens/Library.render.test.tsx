@@ -21,7 +21,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import { ActionSheetIOS, FlatList, StyleSheet } from 'react-native'
 
 import type * as DevicePlatform from '@/platform/devicePlatform'
-import { NAV_KINDS, type NavKind } from '@/platform/platform'
+import { DEVICE_KINDS, type DeviceKind } from '@/platform/platform'
 import { APP_ROUTE_PARAMS, APP_ROUTES } from '@/routes'
 import { Library } from '@/screens/Library'
 import { LIBRARY_COPY } from '@/screens/copy'
@@ -99,7 +99,7 @@ const mockApi = jest.fn((_server: AppServer) =>
   }),
 )
 
-const mockNavKind = jest.fn<() => NavKind>(() => NAV_KINDS.tabs)
+const mockDeviceKind = jest.fn<() => DeviceKind>(() => DEVICE_KINDS.iphone)
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }),
@@ -107,7 +107,7 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('@/platform/devicePlatform', () => ({
   ...jest.requireActual<typeof DevicePlatform>('@/platform/devicePlatform'),
-  deviceNavKind: () => mockNavKind(),
+  deviceKind: () => mockDeviceKind(),
 }))
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -263,7 +263,7 @@ describe('Library on a phone or tablet', () => {
     mockServer.reads = async () => undefined
     mockFontScale.mockReturnValue(1)
     mockWidth.mockReturnValue(WIDTHS.phone)
-    mockNavKind.mockReturnValue(NAV_KINDS.tabs)
+    mockDeviceKind.mockReturnValue(DEVICE_KINDS.iphone)
     useActiveServer.setState({ servers: [NAS], activeId: NAS.id })
     useLibraryViews.setState({
       choices: {
@@ -516,7 +516,7 @@ describe('Library on a phone or tablet', () => {
   describe('on an iPad held sideways', () => {
     const holdSideways = () => {
       mockWidth.mockReturnValue(WIDTHS.sideways)
-      mockNavKind.mockReturnValue(NAV_KINDS.drawer)
+      mockDeviceKind.mockReturnValue(DEVICE_KINDS.ipad)
     }
 
     it('draws the sections as a rail down the left, a row each with its count', async () => {
@@ -603,11 +603,11 @@ describe('Library on a phone or tablet', () => {
     })
   })
 
-  it("says each title's facts after its line in an iPad's list, and not in a phone's", async () => {
+  it("says each title's facts after its line in a tablet's list, and not in a phone's", async () => {
     useLibraryViews.setState({
       choices: { [`${NAS.id}/${FILMS.id}`]: { sort: MEDIA_SORTS.title, view: LIBRARY_VIEWS.list } },
     })
-    mockNavKind.mockReturnValue(NAV_KINDS.drawer)
+    standUpright()
     await renderLibrary({ id: FILMS.id })
     const busboys = await screen.findByRole('button', { name: 'Busboys' })
     expect(within(busboys).getByText('2026 · 1080p · HEVC')).toBeTruthy()

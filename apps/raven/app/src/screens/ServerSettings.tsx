@@ -12,8 +12,8 @@ import { useEffect, useState } from 'react'
 import { useAccountSession } from '@/account/session'
 import { Field, SettingsButton, SettingsFact, SettingsLine, SettingsSection } from '@/layouts'
 import { useGoHome } from '@/layouts/useGoHome'
-import { DEVICE_INPUT } from '@/platform/devicePlatform'
-import { INPUT_KINDS } from '@/platform/platform'
+import { deviceKind } from '@/platform/devicePlatform'
+import { DEVICE_KIND_TRAITS } from '@/platform/platform'
 import { SERVERS_COPY } from '@/screens/copy'
 import { accountServers, useActiveServer } from '@/stores/activeServer'
 
@@ -87,7 +87,9 @@ const ServerRow = ({ server, canChange }: ServerRowProps) => {
    * reads the names: they are changed under the thumb or on the web.
    */
   const canRename =
-    canChange && DEVICE_INPUT !== INPUT_KINDS.focus && (!isHome || homeServerId !== null)
+    canChange &&
+    DEVICE_KIND_TRAITS[deviceKind()].canRenameServers &&
+    (!isHome || homeServerId !== null)
   const remove = useMutation({
     mutationFn: () => accountServers.remove(server.id),
     onSuccess: () => afterPins(queryClient),

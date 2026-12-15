@@ -1,3 +1,4 @@
+import { downloadKeyOf } from '@raven/native/headless'
 import { describe, expect, it } from 'bun:test'
 import { QUEUE_SOURCE_KINDS } from '@raven/core'
 
@@ -8,7 +9,6 @@ import {
   type DownloadGroup,
   type DownloadLibrary,
   GROUP_KINDS,
-  downloadKeyOf,
 } from '@/downloads/downloadEntries'
 import { FINISHED_KINDS, UNDERWAY_PHASES, downloadsPageOf } from '@/downloads/downloadsPage'
 import {
@@ -200,7 +200,7 @@ describe('downloadsPageOf', () => {
   it('leaves out another server, and says nothing of the space where the device cannot', () => {
     const elsewhere = { ...videoEntryOf({ id: 1, status: DONE_STATUS }), serverId: 'other' }
     const page = downloadsPageOf({
-      entries: { [downloadKeyOf({ serverId: 'other', mediaId: 1 })]: elsewhere },
+      entries: { [downloadKeyOf({ serverId: 'other', id: 1 })]: elsewhere },
       serverId: DOWNLOADS_SERVER_ID,
       isUnlocked: false,
       readings: {},

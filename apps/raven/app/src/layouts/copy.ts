@@ -1,4 +1,10 @@
-import { RATING_SOURCES, REPEAT_MODES, type RepeatMode } from '@raven/core'
+import {
+  LOCKED_LIBRARY_SHARED_COPY,
+  NOW_PLAYING_SHARED_COPY,
+  PIN_PAD_SHARED_COPY,
+  REPEAT_COPY,
+  SERVER_SWITCHER_SHARED_COPY,
+} from '@raven/ui/headless'
 
 import type { PersonCard } from '@/queries/itemPage'
 
@@ -38,8 +44,7 @@ export const LIBRARIES_ENTRY = { label: 'Libraries' } as const
 
 // The menus' server switcher, in the web's words: shown while the account keeps several servers.
 export const SERVER_SWITCHER_COPY = {
-  servers: 'Servers',
-  server: 'Server',
+  ...SERVER_SWITCHER_SHARED_COPY,
   // A server's row aloud, the one in use saying so.
   row: (name: string) => `Use ${name}`,
   inUse: (name: string) => `${name}, in use`,
@@ -55,46 +60,6 @@ export const TOUCH_SCAN_COPY = {
 
 // A TV picker's option chosen now, marked with a tick.
 export const PICKER_LIST_COPY = { chosen: (label: string) => `✓ ${label}` } as const
-
-type RatingSaidProps = { site: string; score: string; spoken: string; meaning: string }
-
-// The ratings panel's words, the web's: each source's full name, the label under its score, what the number means and its scale.
-export const RATING_PANEL_COPY = {
-  ratings: 'Ratings',
-  sources: {
-    [RATING_SOURCES.letterboxd]: {
-      site: 'Letterboxd',
-      label: 'Letterboxd',
-      meaning: 'Average member rating',
-      shown: '/5',
-      spoken: ' out of 5',
-    },
-    [RATING_SOURCES.imdb]: {
-      site: 'IMDb',
-      label: 'IMDb',
-      meaning: 'Average user rating',
-      shown: '/10',
-      spoken: ' out of 10',
-    },
-    [RATING_SOURCES.metacritic]: {
-      site: 'Metacritic',
-      label: 'Metascore',
-      meaning: 'Weighted critic score',
-      shown: '/100',
-      spoken: ' out of 100',
-    },
-    [RATING_SOURCES.tmdb]: {
-      site: 'TMDB',
-      label: 'TMDB',
-      meaning: 'Average user rating',
-      shown: '/10',
-      spoken: ' out of 10',
-    },
-  },
-  // One score as it is read out: "Metacritic: 72 out of 100. Weighted critic score."
-  itemLabel: ({ site, score, spoken, meaning }: RatingSaidProps) =>
-    `${site}: ${score}${spoken}. ${meaning}.`,
-} as const
 
 type PersonLabelProps = Pick<PersonCard, 'name' | 'role'>
 
@@ -119,19 +84,14 @@ type ChapterLabelProps = { title: string; at: string }
 
 // The words both platforms' music pages say.
 export const MUSIC_COPY = {
+  ...NOW_PLAYING_SHARED_COPY,
   // What a long press on a cover does, as the screen reader offers it.
   coverHoldAction: 'More about it',
   coverHoldHint: 'Shows more about it, and goes to its album or artist',
   play: 'Play',
   pause: 'Pause',
   shuffle: 'Shuffle',
-  shuffleOn: 'Shuffle on',
-  shuffleOff: 'Shuffle off',
-  repeat: {
-    [REPEAT_MODES.off]: 'Repeat off',
-    [REPEAT_MODES.all]: 'Repeat all',
-    [REPEAT_MODES.one]: 'Repeat one',
-  } as const satisfies Record<RepeatMode, string>,
+  repeat: REPEAT_COPY,
   playNext: 'Play next',
   addToQueue: 'Add to queue',
   previous: 'Previous',
@@ -139,11 +99,8 @@ export const MUSIC_COPY = {
   nowPlaying: 'Now Playing',
   nothingPlaying: 'Nothing is playing.',
   upNext: 'Up next',
-  // The two tabs of Now Playing's pane, as they are read out together.
-  panes: 'Up next and lyrics',
   // The format and quality line, read as one sentence: "Playing in FLAC, 16-bit, 44.1 kHz."
   qualityLabel: (facts: readonly string[]) => `Playing in ${facts.join(', ')}.`,
-  clear: 'Clear',
   remove: 'Remove',
   removeTrack: (title: string) => `Remove ${title}`,
   openNowPlaying: 'Open Now Playing',
@@ -168,7 +125,6 @@ export const MUSIC_COPY = {
   emptyPlaylist: (name: string) =>
     `Nothing in ${name} yet. Add tracks from an album, or from Now Playing.`,
   lyrics: 'Lyrics',
-  noLyrics: 'No lyrics for this track.',
   // The lyrics column on a TV: select makes it large, select again small.
   lyricsEnlarge: 'Lyrics. Select to make them larger',
   lyricsShrink: 'Lyrics. Select to make them smaller',
@@ -180,13 +136,7 @@ export const MUSIC_COPY = {
     `Album cover, with the equalizer as ${style}. Select for the next style`,
   // The equalizer in a cover's place, for a track with no artwork.
   equalizerAlone: (style: string) => `The equalizer, as ${style}. Select for the next style`,
-  instrumental: '♪',
   chapters: 'Chapters',
-  noChapters: 'This book names no chapters.',
-  chapter: (n: number) => `Chapter ${n}`,
-  previousChapter: 'Previous chapter',
-  nextChapter: 'Next chapter',
-  speed: 'Speed',
   // A speed as the picker names it: "1.25×".
   speedLabel: (speed: number) => `${speed}×`,
   tracks: { one: 'track', many: 'tracks' },
@@ -202,7 +152,7 @@ export const MUSIC_COPY = {
 
 // What stands where a locked library's videos would be, as the web's `LockedLibrary` says it.
 export const LOCKED_LIBRARY_COPY = {
-  locked: 'Locked',
+  ...LOCKED_LIBRARY_SHARED_COPY,
   isLocked: (name: string) => `${name} is locked.`,
   unlock: 'Unlock',
   // A locked library's row in a side menu, as it is read out.
@@ -211,14 +161,9 @@ export const LOCKED_LIBRARY_COPY = {
 
 // The PIN pad, in the web's `PinPadDialog`'s words.
 export const PIN_PAD_COPY = {
+  ...PIN_PAD_SHARED_COPY,
   title: 'Unlock libraries',
   hint: 'Enter the PIN to open the locked libraries on this device.',
-  pad: 'PIN pad',
-  empty: 'Enter the PIN',
-  dot: '●',
-  entered: (count: number) => (count === 1 ? '1 digit entered' : `${count} digits entered`),
-  backspace: 'Delete the last digit',
-  unlock: 'Unlock',
   cancel: 'Cancel',
 } as const
 

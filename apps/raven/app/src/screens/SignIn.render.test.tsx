@@ -17,7 +17,7 @@ import {
 import { useAccountSession } from '@/account/session'
 import { TOUCH_SCAN_COPY } from '@/layouts/copy'
 import type * as DevicePlatform from '@/platform/devicePlatform'
-import { NAV_KINDS, type NavKind } from '@/platform/platform'
+import { DEVICE_KINDS, type DeviceKind } from '@/platform/platform'
 import { APP_ROUTES } from '@/routes'
 import { SIGN_IN_COPY } from '@/screens/copy'
 import { SignIn } from '@/screens/SignIn'
@@ -34,7 +34,7 @@ const SESSION = {
 
 const mockDismissTo = jest.fn<(href: string) => void>()
 // An iPhone unless a test stands in an iPad.
-const mockNavKind = jest.fn<() => NavKind>(() => NAV_KINDS.tabs)
+const mockDeviceKind = jest.fn<() => DeviceKind>(() => DEVICE_KINDS.iphone)
 type MockSignInCallbackProps = { email: string; password: string }
 
 const mockSignIn = jest.fn<(input: MockSignInCallbackProps) => Promise<AuthOutcome>>()
@@ -47,7 +47,7 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('@/platform/devicePlatform', () => ({
   ...jest.requireActual<typeof DevicePlatform>('@/platform/devicePlatform'),
-  deviceNavKind: () => mockNavKind(),
+  deviceKind: () => mockDeviceKind(),
 }))
 jest.mock('@raven/native', () => ({
   ...jest.requireActual<typeof Native>('@raven/native'),
@@ -73,7 +73,7 @@ const signInAsViewer = () => signInWith({ email: SESSION.email, password: 'hunte
 describe('SignIn', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    mockNavKind.mockReturnValue(NAV_KINDS.tabs)
+    mockDeviceKind.mockReturnValue(DEVICE_KINDS.iphone)
     useActiveServer.setState({ servers: [], activeId: RAVEN_SERVER.id })
     useAccountSession.setState({ signIn: mockSignIn })
     mockSignIn.mockResolvedValue({ kind: AUTH_OUTCOMES.ok, session: SESSION })
@@ -224,7 +224,7 @@ describe('SignIn', () => {
     })
 
     it('shows an iPad the code to scan beside the form, naming the iPad', async () => {
-      mockNavKind.mockReturnValue(NAV_KINDS.drawer)
+      mockDeviceKind.mockReturnValue(DEVICE_KINDS.ipad)
       await render(<SignIn />)
       expect(await screen.findByText(DEVICE_SCAN_COPY.title)).toBeTruthy()
       expect(screen.getByText(TOUCH_SCAN_COPY.note)).toBeTruthy()
@@ -235,7 +235,7 @@ describe('SignIn', () => {
     })
 
     it('signs an iPad in with the session a phone approved the code for, with nothing typed', async () => {
-      mockNavKind.mockReturnValue(NAV_KINDS.drawer)
+      mockDeviceKind.mockReturnValue(DEVICE_KINDS.ipad)
       await render(<SignIn />)
       await screen.findByText(DEVICE_SCAN_COPY.title)
       server.approve({

@@ -5,8 +5,8 @@
 # writes some 20,000 lines for this build, so the whole of it goes to a log and only those
 # lines reach the terminal.
 #
-#   bun run app:build:tvos         through Nx, with its dependencies
-#   bun run ci:raven:tvos:build      the command the Apple TV check runs, without them
+#   bunx nx run @raven/app:build:tvos         through Nx, with its dependencies
+#   bun ci:raven:tvos build          the command the Apple TV check runs, without them
 #
 # Wren on TV's build (apps/wren/wren-tv/scripts/build_tvos.sh) runs this script too, naming its own
 # folder and Xcode project through APP_DIR and APP_NAME.

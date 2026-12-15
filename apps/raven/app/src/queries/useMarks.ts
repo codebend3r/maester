@@ -77,5 +77,5 @@ type UseItemRatingProps = { session: AppQueries; details: ItemDetails }
 // The account's own mark for a title, from 0 to 100, and the pick that gives, changes or takes it back.
 export const useItemRating = ({ session, details }: UseItemRatingProps): ItemRating => {
   const rating = useServerItemRating({ api: session.api, item: details })
-  return { value: details.userRating ?? null, onChoose: rating.mutate }
+  return { value: details.userRating, onChoose: rating.mutate }
 }

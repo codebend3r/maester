@@ -2,8 +2,8 @@
 # Builds the production raven for Google Play as an App Bundle signed with the upload key, for
 # Android TV or for Android phones, ready to upload in Play Console.
 #
-#   bun run app:play:android-tv
-#   bun run app:play:android
+#   bunx nx run @raven/app:play:android-tv
+#   bunx nx run @raven/app:play:android
 #
 # Wren's bundles (`play:android` in apps/wren/wren-app, `play:android-tv` in apps/wren/wren-tv)
 # run this script too, naming their own folder and the bundle's file name through APP_DIR and
@@ -31,7 +31,7 @@ case "$PLATFORM" in
     ;;
 esac
 
-[ -f "$STORE_FILE" ] || { echo "No upload key at $STORE_FILE: run bun run app:play:upload-key first." >&2; exit 1; }
+[ -f "$STORE_FILE" ] || { echo "No upload key at $STORE_FILE: run bunx nx run @raven/app:play:upload-key first." >&2; exit 1; }
 RAVEN_UPLOAD_PASSWORD="${RAVEN_UPLOAD_PASSWORD:-$(security find-generic-password -s "$KEYCHAIN_SERVICE" -w)}"
 export RAVEN_UPLOAD_PASSWORD
 FINGERPRINT="$(key_fingerprint)"

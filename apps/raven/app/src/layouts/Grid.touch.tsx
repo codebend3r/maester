@@ -2,13 +2,12 @@ import { JUMP_SCALE_LABELS, type JumpScale } from '@raven/core'
 import { type ComponentType, useState } from 'react'
 import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
 
 import { Icon } from '@raven/native'
 import { useTouchCard } from '@/cardMenu/useTouchCard'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { CARD_SHAPES, type CardShape, type ShelfCard, cardLabelOf } from '@/queries/cards'
-import { type GridCell, isReadCell, isWaitingCell } from '@/queries/libraryGrid'
+import { isReadCell } from '@/queries/libraryGrid'
 import { CardPicture, pictureHeightOf } from '@/layouts/Card'
 import { RowRatings, rowRatingsHeightOf } from '@/layouts/RatingPanel'
 import { SCROLL_EVERY_MS, ScrollHomeButton, useScrollHome } from '@/layouts/ScrollHome.touch'
@@ -21,7 +20,12 @@ import { useCardsReached, useRowSpan } from '@/layouts/cardsReached'
 import { PanelFace, type PanelScale, panelHeightOf } from '@/layouts/PanelCard'
 import { fitJumpMarks } from '@/layouts/jumpMarks'
 import { type RowLook, rowLineOf, rowLookOf } from '@/layouts/rowLooks'
-import { BREAKPOINTS } from '@/layouts/screenSizes'
+import { SCREEN_CLASSES, type ScreenClass, screenClassOf } from '@/layouts/screenSizes'
+import {
+  type GridCellProps as ScaffoldCellProps,
+  type GridRowPartProps as ScaffoldRowProps,
+  gridScaffoldFor,
+} from '@/layouts/gridScaffold'
 import { LINE_RATIO, linesHeightOf } from '@/layouts/textHeights'
 import {
   CARD_LAYOUTS,
@@ -29,7 +33,6 @@ import {
   type CardLayout,
   type GridKit,
   type GridProps,
-  cardLayoutOf,
   headingLabelOf,
 } from '@/layouts/gridKit'
 import {
@@ -37,7 +40,6 @@ import {
   GRID_ROWS,
   type GridRow,
   type GridRowKind,
-  type GridRowOf,
   gridColumnsOf,
 } from '@/layouts/gridRows'
 import { useGrid } from '@/layouts/useGrid'
@@ -49,13 +51,19 @@ const GUTTER = SIZES.space3
 const GAP = SIZES.space3
 const ROW_GAP = SIZES.space4
 
-type LeastWidthOfProps = { shape: CardShape; screen: number }
+type LeastWidthOfProps = { shape: CardShape; screen: ScreenClass }
+
+// The narrowest poster a row holds on each class of screen, as the web's grid has it.
+const LEAST_POSTER_WIDTHS = {
+  [SCREEN_CLASSES.phone]: 128,
+  [SCREEN_CLASSES.tablet]: 150,
+  [SCREEN_CLASSES.wide]: 168,
+} as const satisfies Record<ScreenClass, number>
 
 // The narrowest card a row holds, as the web's grid has it: posters narrower on a narrower screen.
 const leastWidthOf = ({ shape, screen }: LeastWidthOfProps): number => {
   if (shape === CARD_SHAPES.wide) return 240
-  if (screen <= BREAKPOINTS.tablet) return 128
-  return screen <= BREAKPOINTS.wide ? 150 : 168
+  return LEAST_POSTER_WIDTHS[screen]
 }
 
 // A panel is at least the web's wide show card's 17.5rem, so an iPad holds three or four and a phone one.
@@ -72,7 +80,7 @@ const PANEL_SCALE = {
   line: SIZES.textXs,
 } as const satisfies PanelScale
 
-type LeastOfProps = { run: CardRun; look: RowLook | null; screen: number }
+type LeastOfProps = { run: CardRun; look: RowLook | null; screen: ScreenClass }
 
 // The narrowest a run's card stands: a panel's, a row's, or its shape's.
 const leastOf = ({ run, look, screen }: LeastOfProps): number => {
@@ -185,7 +193,7 @@ type GridRowContext = {
   onOpen: GridProps['onOpen']
 }
 
-type GridCellProps = { card: ShelfCard; width: number; grid: GridRowContext }
+type GridCellProps = ScaffoldCellProps<GridRowContext>
 
 type RowCellProps = GridCellProps
 
@@ -229,40 +237,7 @@ const GRID_CELLS = {
   [CARD_LAYOUTS.panels]: PanelCell,
 } as const satisfies Record<CardLayout, ComponentType<GridCellProps>>
 
-type ReadSlotProps = GridCellProps & { layout: CardLayout }
-
-// A card that is read, drawn as its run lays cards out.
-const ReadSlot = ({ layout, ...cell }: ReadSlotProps) => {
-  const Cell = GRID_CELLS[layout]
-  return <Cell {...cell} />
-}
-
-type WaitingSlotProps = { width: number }
-
-// A place whose page is not read yet: an empty card its width in a row its height, so nothing moves as it fills.
-const WaitingSlot = ({ width }: WaitingSlotProps) => <View style={{ width }} />
-
-// What a place in a row draws: its card once read, the empty card until then.
-const SLOT_KINDS = { read: 'read', waiting: 'waiting' } as const
-
-type SlotViewsProps = {
-  [SLOT_KINDS.read]: ReadSlotProps
-  [SLOT_KINDS.waiting]: WaitingSlotProps
-}
-
-const SLOT_VIEWS = {
-  [SLOT_KINDS.read]: ReadSlot,
-  [SLOT_KINDS.waiting]: WaitingSlot,
-} as const satisfies ViewsOf<SlotViewsProps>
-
-type SlotViewOfProps = { cell: GridCell; width: number; grid: GridRowContext; layout: CardLayout }
-
-const slotViewOf = ({ cell, width, grid, layout }: SlotViewOfProps): ViewOf<SlotViewsProps> =>
-  isWaitingCell(cell)
-    ? { key: SLOT_KINDS.waiting, props: { width } }
-    : { key: SLOT_KINDS.read, props: { card: cell, width, grid, layout } }
-
-type GridRowPartProps<K extends GridRowKind> = { row: GridRowOf<K>; grid: GridRowContext }
+type GridRowPartProps<K extends GridRowKind> = ScaffoldRowProps<K, GridRowContext>
 
 type BucketRowProps = GridRowPartProps<typeof GRID_ROWS.header>
 
@@ -290,44 +265,14 @@ const BucketRow = ({ row, grid }: BucketRowProps) => {
   )
 }
 
-type CardsRowProps = GridRowPartProps<typeof GRID_ROWS.cards>
+// A run of cards stands in a row of its own, the cards side by side.
+const useCardsStyle = () => useStyles().cards
 
-// A run of cards across the grid.
-const CardsRow = ({ row, grid }: CardsRowProps) => {
-  const styles = useStyles()
-  const layout = cardLayoutOf({ view: grid.view, hasPanels: row.hasPanels })
-  const width = grid.widthOf(row)
-  return (
-    <View style={[styles.cards, { height: grid.heightOf(row) }]}>
-      {row.cards.map((cell) => (
-        <KeyedView<SlotViewsProps>
-          key={cell.key}
-          view={slotViewOf({ cell, width, grid, layout })}
-          views={SLOT_VIEWS}
-        />
-      ))}
-    </View>
-  )
-}
-
-// Each row kind's view props, or only `Keys`' for a builder generic over the kind.
-type GridRowViewsProps<Keys extends GridRowKind = GridRowKind> = {
-  [K in Keys]: GridRowPartProps<K>
-}
-
-const GRID_ROW_VIEWS = {
-  [GRID_ROWS.header]: BucketRow,
-  [GRID_ROWS.cards]: CardsRow,
-} as const satisfies ViewsOf<GridRowViewsProps>
-
-type GridRowViewOfProps<K extends GridRowKind> = GridRowPartProps<K> & { kind: K }
-
-// A row of the grid as its kind's view, so each view is handed its own kind of row.
-const gridRowViewOf = <K extends GridRowKind>({
-  kind,
-  row,
-  grid,
-}: GridRowViewOfProps<K>): ViewOf<GridRowViewsProps<K>, K> => ({ key: kind, props: { row, grid } })
+const GridRowView = gridScaffoldFor<GridRowContext>({
+  cells: GRID_CELLS,
+  BucketRow,
+  useCardsStyle,
+})
 
 // No pages and no actions, one stable list each so a grid handed none keeps the same across renders.
 const NO_PAGES: NonNullable<GridProps['pages']> = []
@@ -386,13 +331,14 @@ const Grid = ({
    */
   const left = GUTTER + insets.left
   const right = GUTTER + (jump === null ? 0 : STRIP_WIDTH) + insets.right
-  const rowLook = rowLookOf(view)
+  const screenClass = screenClassOf(screen)
+  const rowLook = rowLookOf({ view, screenClass })
   // What the list keeps for itself, across: the window but its gutters and, on a wide one, the rail.
   const room = screen.width - left - right - (hasRail ? RAIL_WIDTH + RAIL_GAP : 0)
   const { columnsOf, widthOf } = gridColumnsOf({
     room,
     gap: GAP,
-    leastOf: (run) => leastOf({ run, look: rowLook, screen: screen.width }),
+    leastOf: (run) => leastOf({ run, look: rowLook, screen: screenClass }),
   })
   const heightOf = (row: GridRow): number => {
     if (row.kind === GRID_ROWS.header) return headerHeightOf(screen.fontScale)
@@ -437,12 +383,7 @@ const Grid = ({
 
   const grid: GridRowContext = { view, rowLook, heightOf, widthOf, toggle, onOpen }
 
-  const renderRow = ({ item: row }: RenderRowProps) => (
-    <KeyedView<GridRowViewsProps>
-      view={gridRowViewOf({ grid, kind: row.kind, row })}
-      views={GRID_ROW_VIEWS}
-    />
-  )
+  const renderRow = ({ item: row }: RenderRowProps) => <GridRowView grid={grid} row={row} />
 
   const home = useScrollHome()
   const isReduced = useReduceMotion((motion) => motion.isReduced)

@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { AT_HOME, PLAYBACK_MODES, type PlaybackMode } from '@raven/core'
-import type { MediaSources, SourceRequest } from '@raven/native/headless'
-import { act, renderHook } from '@testing-library/react-native'
-
 import {
-  LOAD_TIMEOUT_MS,
+  AT_HOME,
+  PLAYBACK_MODES,
+  type PlaybackMode,
   SESSION_EVENTS,
-  STALL_REOPEN_MS,
   SESSION_PHASES,
   type SessionState,
   modeOf,
   sourcedOf,
-  usePlaybackSession,
-} from '@/player/usePlaybackSession'
+} from '@raven/core'
+import type { MediaSources, SourceRequest } from '@raven/native/headless'
+import { act, renderHook } from '@testing-library/react-native'
+
+import { LOAD_TIMEOUT_MS, STALL_REOPEN_MS, usePlaybackSession } from '@/player/usePlaybackSession'
 
 const { direct, remux, transcode } = PLAYBACK_MODES
 

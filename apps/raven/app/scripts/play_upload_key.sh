@@ -3,7 +3,7 @@
 # in the login Keychain, never in a file. Google Play App Signing holds the key the apps are
 # finally signed with; this one only proves an upload is ours, and Play can reset it if lost.
 #
-#   bun run app:play:upload-key
+#   bunx nx run @raven/app:play:upload-key
 #
 # The store is RAVEN_UPLOAD_STORE_FILE, ~/.config/maester/raven-play-upload.p12 unless set, and
 # the Keychain item is the generic password `raven-play-upload`, which `play_bundle.sh` reads.

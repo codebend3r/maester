@@ -8,7 +8,6 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
-  useState,
   type ReactNode,
 } from 'react'
 import {
@@ -27,6 +26,7 @@ import type { ShelfCard } from '@/queries/cards'
 import type { ShelfView } from '@/queries/homeShelves'
 
 import { FocusBand } from '@/layouts/FocusBand'
+import { columnWidthOf, useMeasuredWidth } from '@/layouts/gridScaffold'
 import { focusCaptionHeightOf, focusCardWidthOf, FocusCard } from '@/layouts/FocusCard'
 import { pictureHeightOf } from '@/layouts/Card'
 import { useOpeningFocus, useScreenFocusScope } from '@/layouts/focus'
@@ -312,23 +312,17 @@ const GRID_COLUMNS = 2
  */
 const TV_FRAMES = { tile: 1 / 3, binge: 9 / 32 } as const
 
-/**
- * The width a section has for its cards: the window's less the side menu and the gutters
- * until it is laid out, then what it measures.
- */
-const useMeasuredWidth = () => {
-  const windowWidth = tvSize(TV_DESIGN_WIDTH)
+// The width a section has for its cards: the window's less the side menu and the gutters until it is laid out.
+const useSectionWidth = () => {
   const menuRoom = useSideMenuRoom()
-  const [measured, setMeasured] = useState<number | null>(null)
-  const onLayout = (event: LayoutChangeEvent) => setMeasured(event.nativeEvent.layout.width)
-  return { width: measured ?? windowWidth - menuRoom - TV_GUTTER * 2, onLayout }
+  return useMeasuredWidth({ fallback: tvSize(TV_DESIGN_WIDTH) - menuRoom - TV_GUTTER * 2 })
 }
 
-type ColumnWidthOfProps = { width: number; columns: number }
+type ColumnWidthProps = { width: number; columns: number }
 
-// A column's width, rounded down: tvOS rounds to whole pixels, and two halves a fraction too wide wrapped to one column.
-const columnWidthOf = ({ width, columns }: ColumnWidthOfProps): number =>
-  Math.floor((width - TV_SIZES.space5 * (columns - 1)) / columns)
+// A column's width, rounded down as tvOS lays it out.
+const columnWidth = ({ width, columns }: ColumnWidthProps): number =>
+  columnWidthOf({ width, columns, gap: TV_SIZES.space5, shouldRound: true })
 
 /**
  * Continue watching's wide cards in two columns that do not scroll sideways, one band the
@@ -336,9 +330,9 @@ const columnWidthOf = ({ width, columns }: ColumnWidthOfProps): number =>
  */
 const CardsGrid = ({ shelf, onOpen, isFirst = false }: CardsRowProps) => {
   const { isOpening } = useOpeningFocus()
-  const { width, onLayout } = useMeasuredWidth()
+  const { width, onLayout } = useSectionWidth()
   const styles = useStyles()
-  const cardWidth = columnWidthOf({ width, columns: GRID_COLUMNS })
+  const cardWidth = columnWidth({ width, columns: GRID_COLUMNS })
   return (
     <FocusBand>
       <View onLayout={onLayout} style={styles.grid}>
@@ -415,7 +409,7 @@ const Shelf = memo(ShelfBody, isSameDrawing<ShelfProps>)
  */
 const BingeShelfBody = ({ cards, onOpen, isFirst }: BingeShelfProps) => {
   const { isOpening } = useOpeningFocus()
-  const { width, onLayout } = useMeasuredWidth()
+  const { width, onLayout } = useSectionWidth()
   const styles = useStyles()
   return (
     cards.length > 0 && (
@@ -435,7 +429,7 @@ const BingeShelfBody = ({ cards, onOpen, isFirst }: BingeShelfProps) => {
                     onPress={() => onOpen(card.target)}
                     place={`${HOME_BANDS.binge}/${card.key}`}
                     shelf={HOME_BANDS.binge}
-                    width={columnWidthOf({ width, columns: row.length })}
+                    width={columnWidth({ width, columns: row.length })}
                   />
                 )),
               )}

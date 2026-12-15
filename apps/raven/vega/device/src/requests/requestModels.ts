@@ -1,9 +1,9 @@
 import {
   type AccountNames,
+  type HeldTitles,
   type MemberRequest,
-  REQUESTS_COPY,
-  REQUESTS_SHELF_KINDS,
-  REQUESTS_SHELF_ORDER,
+  REQUESTS_SEARCH_PLACE,
+  type RequestTitleCard,
   type TitleRequest,
   type TitleRequestAsk,
   type TitleRequests,
@@ -15,15 +15,11 @@ import {
   isLibraryRequest,
   requestCardLineOf,
   requestKeyOf,
-  requestOf,
-  shelfTitlesOf,
-  upcomingCardLineOf,
+  searchRunOf,
+  upcomingShelvesOf as upcomingRunsOf,
 } from '@raven/core'
 
 import { type Screen, SCREEN_KINDS } from '@/navigation/screens'
-
-// The keys of the titles a downloader holds already, though nobody asked through Raven.
-export type HeldTitles = ReadonlySet<string>
 
 // One poster on Requests: its title, its poster path on TMDB, its line, whether it wears the green check, and the screen it opens.
 export type RequestCard = {
@@ -50,88 +46,35 @@ const opensOf = (request: TitleRequest): Screen =>
 // A run of posters under its heading; the heading is null for a page that is one run.
 export type RequestShelf = { key: string; title: string | null; cards: RequestCard[] }
 
-type TitleCardProps = {
-  title: UpcomingTitle
-  // Where the card sits, which keeps its key apart from the same title's elsewhere: a shelf, or the search.
-  place: string
-  isKindShown: boolean
-  list: TitleRequests | undefined
-  held: HeldTitles
-}
+// A title's card as core words it, opening the title's own page.
+const titleCardOf = ({ key, title, line, isRequested }: RequestTitleCard): RequestCard => ({
+  key,
+  title: title.title,
+  poster: title.poster,
+  line,
+  isRequested,
+  opens: titleScreenOf(title),
+})
 
-/**
- * A title out lately or still to come, or one a search found, as every Raven's card: where its
- * request stands, its Metascore once it is out and has one or else the day it comes out, and its
- * kind where movies and shows sit together. A title requested through Raven, or that its Sonarr
- * or Radarr holds already, wears the green check.
- */
-const titleCard = ({ title, place, isKindShown, list, held }: TitleCardProps): RequestCard => {
-  const request = requestOf({ list, ask: title })
-  return {
-    key: `${place}:${requestKeyOf(title)}`,
-    title: title.title,
-    poster: title.poster,
-    line: upcomingCardLineOf({ title, isKindShown, request }),
-    isRequested: request !== null || held.has(requestKeyOf(title)),
-    opens: titleScreenOf(title),
-  }
-}
+type RequestRunProps = { list: TitleRequests | undefined; held: HeldTitles }
 
-type UpcomingShelvesOfProps = {
-  upcoming: Upcoming
-  list: TitleRequests | undefined
-  held: HeldTitles
-}
+type UpcomingShelvesOfProps = RequestRunProps & { upcoming: Upcoming }
 
 // Discover: movies, TV shows, documentaries and anime, each a shelf, a shelf with nothing announced left out.
-export const upcomingShelvesOf = ({
-  upcoming,
-  list,
-  held,
-}: UpcomingShelvesOfProps): RequestShelf[] =>
-  REQUESTS_SHELF_ORDER.flatMap((shelf) => {
-    const titles = shelfTitlesOf({ upcoming, shelf })
-    return titles.length === 0
-      ? []
-      : [
-          {
-            key: shelf,
-            title: REQUESTS_COPY.shelves[shelf],
-            cards: titles.map((title) =>
-              titleCard({
-                title,
-                place: shelf,
-                isKindShown: REQUESTS_SHELF_KINDS[shelf],
-                list,
-                held,
-              }),
-            ),
-          },
-        ]
-  })
+export const upcomingShelvesOf = (props: UpcomingShelvesOfProps): RequestShelf[] =>
+  upcomingRunsOf(props).map(({ shelf, heading, cards }) => ({
+    key: shelf,
+    title: heading,
+    cards: cards.map(titleCardOf),
+  }))
 
-// The search's place, which keeps its cards' keys apart from the shelves'.
-const SEARCH_PLACE = 'search'
-
-type SearchShelvesOfProps = {
-  found: readonly UpcomingTitle[]
-  list: TitleRequests | undefined
-  held: HeldTitles
-}
+type SearchShelvesOfProps = RequestRunProps & { found: readonly UpcomingTitle[] }
 
 // What a search of every movie and show found: one run of posters naming their kinds; none with none.
-export const searchShelvesOf = ({ found, list, held }: SearchShelvesOfProps): RequestShelf[] =>
-  found.length === 0
+export const searchShelvesOf = (props: SearchShelvesOfProps): RequestShelf[] =>
+  props.found.length === 0
     ? []
-    : [
-        {
-          key: SEARCH_PLACE,
-          title: null,
-          cards: found.map((title) =>
-            titleCard({ title, place: SEARCH_PLACE, isKindShown: true, list, held }),
-          ),
-        },
-      ]
+    : [{ key: REQUESTS_SEARCH_PLACE, title: null, cards: searchRunOf(props).map(titleCardOf) }]
 
 type RequestCardOfProps = {
   request: TitleRequest

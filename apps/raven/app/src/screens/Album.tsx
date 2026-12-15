@@ -19,7 +19,8 @@ import { AlbumLayout } from '@/layouts'
 import { useGoBack } from '@/layouts/useGoBack'
 import { usePlaylistAdd } from '@/music/usePlaylistAdd'
 import { pictureAt } from '@/queries/cards'
-import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
+import type { AppQueries } from '@/queries/useAppQueries'
+import { ServerScreen } from '@/screens/ServerScreen'
 import { useDownloadLibrary } from '@/queries/useDownloadLibrary'
 import { usePictures } from '@/queries/usePictures'
 import { APP_ROUTE_PARAMS, ROUTE_TARGETS, hrefOf } from '@/routes'
@@ -112,8 +113,7 @@ const ServerAlbum = ({ session, id }: ServerAlbumProps) => {
 
 // `/album/[id]`: the cover, the artists and the facts, Play and Shuffle, and the tracks by disc.
 export const Album = () => {
-  const session = useAppQueries()
   const params = useLocalSearchParams()
   const id = routeIdOf(params[APP_ROUTE_PARAMS.id])
-  return session !== null && <ServerAlbum key={session.server.id} id={id} session={session} />
+  return <ServerScreen>{({ session }) => <ServerAlbum id={id} session={session} />}</ServerScreen>
 }
