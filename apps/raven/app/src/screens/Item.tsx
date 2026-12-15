@@ -35,18 +35,16 @@ import { useGoBack } from '@/layouts/useGoBack'
 import { APP_ROUTE_PARAMS, ROUTE_TARGETS, type RouteTarget, hrefOf } from '@/routes'
 import {
   downloadOf,
-  favouriteOf,
   fromStartOf,
   ItemContext,
   linkActionOf,
-  marksOf,
   nextOf,
   playAllOf,
   playNextActionsOf,
   playOf,
   shuffleOf,
-  watchedOf,
 } from '@/screens/itemActions'
+import { groupMarksOf, videoMarksOf } from '@/screens/itemMarks'
 import { ITEM_COPY } from '@/screens/copy'
 import { type RouteViewProps, routeViewOf, routeViewsOf } from '@/screens/routeView'
 
@@ -61,9 +59,9 @@ type PlayableItemProps = {
 
 /**
  * A movie or an episode once the library's files it shows are known: Play, or Resume where it
- * stopped, an episode's Next once the server names one, then Favourite where its library allows
- * one, then Watched, each mark shown before the server answers, and last the links: an episode's
- * up to its show and season, a movie's to its saga.
+ * stopped, an episode's Next once the server names one, its marks in the status panel (the
+ * rating, Watched and Favourite, each shown before the server answers), and last the links: an
+ * episode's up to its show and season, a movie's to its saga.
  */
 const PlayableItem = ({
   kind,
@@ -119,14 +117,13 @@ const PlayableItem = ({
     playOf({ media: primary, label: resume ?? ITEM_COPY.play, text: resume, context }),
     ...fromStartOf({ media: primary, context }),
     ...(nextFile === null ? [] : [nextOf({ media: nextFile, context })]),
-    favouriteOf(marks.favourite),
-    watchedOf({ ...marks.watched, words: ITEM_COPY.videoWatched }),
     ...downloadOf(download),
   ]
   return (
     <ItemLayout
       actions={actions}
       rating={rating}
+      marks={videoMarksOf({ marks, media: primary })}
       links={links.map((link) => linkActionOf({ link, context }))}
       isPlayPending={false}
       onBack={context.onBack}
@@ -170,7 +167,8 @@ type ShowItemProps = {
 
 /**
  * A show: Play for the episode the server says comes next, once it says, Play all from its first
- * episode, Shuffle, Favourite and Mark show watched over every episode, Binge, then its seasons.
+ * episode and Shuffle, its marks in the status panel (the rating, Watched over every episode,
+ * Binging and Favourite), then its seasons.
  */
 const ShowItem = ({ details, library: libraryId, session, context }: ShowItemProps) => {
   const next = useQuery(session.queries.nextEpisodeQuery(details.id))
@@ -201,13 +199,13 @@ const ShowItem = ({ details, library: libraryId, session, context }: ShowItemPro
     }),
     ...playAllOf({ first: firstFile, context }),
     ...shuffleOf({ onShuffle }),
-    ...marksOf({ marks, words: ITEM_COPY.showWatched }),
     ...downloadOf(download),
   ]
   return (
     <ItemLayout
       actions={actions}
       rating={rating}
+      marks={groupMarksOf({ marks, words: ITEM_COPY.showWatched })}
       links={[]}
       isPlayPending={next.isPending}
       onBack={context.onBack}
@@ -227,8 +225,8 @@ type SeasonItemProps = {
 
 /**
  * A season: Play for its first episode not yet watched, Play all from its first episode on through
- * the show, Shuffle over the whole show, Favourite and Mark season watched over every episode in
- * it, then its episodes.
+ * the show, Shuffle over the whole show, its marks in the status panel (the rating, Watched over
+ * every episode in it and Favourite), then its episodes.
  */
 const SeasonItem = ({ details, library: libraryId, session, context }: SeasonItemProps) => {
   // A season sits under its show's backdrop, and carries its show's content rating.
@@ -262,13 +260,13 @@ const SeasonItem = ({ details, library: libraryId, session, context }: SeasonIte
     }),
     ...playAllOf({ first: firstFile, context }),
     ...shuffleOf({ onShuffle }),
-    ...marksOf({ marks, words: ITEM_COPY.seasonWatched }),
     ...downloadOf(download),
   ]
   return (
     <ItemLayout
       actions={actions}
       rating={rating}
+      marks={groupMarksOf({ marks, words: ITEM_COPY.seasonWatched })}
       links={[]}
       isPlayPending={false}
       onBack={context.onBack}

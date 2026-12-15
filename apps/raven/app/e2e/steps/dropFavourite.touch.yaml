@@ -5,7 +5,9 @@ name: On Favourites, with the film listed, open it, press its heart off, and go 
 ---
 - tapOn: Kestrel Point.*
 - extendedWaitUntil:
-    visible: Mark watched|Watched
+    visible:
+      id: item-mark-watched
     timeout: 30000
-- tapOn: Favourite
+- tapOn:
+    id: item-mark-favourite
 - runFlow: back.yaml

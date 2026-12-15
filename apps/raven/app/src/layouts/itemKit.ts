@@ -1,3 +1,4 @@
+import type { MarkTone } from '@raven/ui/headless'
 import type { IconName } from '@raven/ui/iconDrawings'
 import type { ReactNode } from 'react'
 import type { AccessibilityRole, AccessibilityState } from 'react-native'
@@ -6,6 +7,10 @@ import { BUTTON_TONES, type ButtonTone } from '@raven/native/headless'
 import type { ShelfCard } from '@/queries/cards'
 import { ART_PLACES, type EpisodeRow, type ItemHero, type ItemPage } from '@/queries/itemPage'
 import type { RouteTarget } from '@/routes'
+
+// The most cells a phone's panel, the scores' or the marks', keeps on one line, and how many each line holds past that.
+export const PANEL_ROW_MOST = 3
+const PANEL_ROW_SPLIT = 2
 
 // How far a mark is on, as React Native says it to a screen reader: on, off, or `mixed`.
 export type CheckState = NonNullable<AccessibilityState['checked']>
@@ -49,11 +54,37 @@ export type ItemAction =
 // The account's own mark for the title, from 0 to 100, and the pick that gives, changes or takes it back.
 export type ItemRating = { value: number | null; onChoose: (rating: number | null) => void }
 
+// The viewer's own marks a status panel's cell toggles, in the order the panel shows them.
+export const ITEM_MARKS = { watched: 'watched', binge: 'binge', favourite: 'favourite' } as const
+
+export type ItemMarkKind = (typeof ITEM_MARKS)[keyof typeof ITEM_MARKS]
+
+// One of the viewer's own marks as a status panel's cell: its icon and word over its caption, pressed to toggle it.
+export type ItemMark = {
+  kind: ItemMarkKind
+  // The words under the value, set in capitals: "Watched".
+  caption: string
+  // What the cell is called aloud, which says what pressing it does.
+  label: string
+  icon: IconName
+  // The word beside the icon: "All", "No", "On", "45%"; null for the icon alone, as a favourite's heart.
+  word: string | null
+  tone: MarkTone
+  // How far through a video in progress is, from 0 to 1, drawn as a small ring in the icon's place; null otherwise.
+  progress: number | null
+  isOn: CheckState
+  // Whether the mark cannot be turned on now, as Binge once the list is full; its label says why.
+  isDisabled: boolean
+  onPress: () => void
+}
+
 export type ItemLayoutProps = {
   page: ItemPage
   // The account's mark for a title it can rate; null on a page with none, as a person's.
   rating: ItemRating | null
-  // Play, when the page knows what it starts, an episode's Next, then the marks.
+  // The viewer's other marks, each a cell of the status panel after the rating's; none on a page with none.
+  marks: ItemMark[]
+  // Play, when the page knows what it starts, an episode's Next, then the other ways to play and Download.
   actions: ItemAction[]
   // The way up from an episode to its show and its season, on a row of their own.
   links: ItemAction[]
@@ -171,17 +202,46 @@ export type TitleLook = (typeof TITLE_LOOKS)[keyof typeof TITLE_LOOKS]
 export const titleLookOf = (logo: ItemHero['logo']): TitleLook =>
   logo !== null && logo.place === ART_PLACES.title ? TITLE_LOOKS.art : TITLE_LOOKS.words
 
-// The heading's picture as a card draws it: its poster or still, with no progress along it.
+// The heading's picture as a card draws it: its poster or still, with where a video stopped along its foot and its check once watched.
 export const heroPictureOf = (
   hero: ItemHero,
 ): Pick<ShelfCard, 'title' | 'shape' | 'picture' | 'progress' | 'check'> => ({
   title: hero.title,
   shape: hero.poster.shape,
   picture: hero.poster.picture,
-  progress: 0,
-  // The page's own Watched mark says it; the poster stays plain.
-  check: null,
+  progress: hero.spot?.fraction ?? 0,
+  check: hero.check,
 })
 
-// Hooks for the render tests to find a part of the page by.
-export const ITEM_TEST_IDS = { backdrop: 'item-backdrop' } as const
+// Hooks for the render tests and the end to end flows to find a part of the page by.
+export const ITEM_TEST_IDS = {
+  backdrop: 'item-backdrop',
+  rating: 'item-mark-rating',
+  pictureProgress: 'item-picture-progress',
+  pictureCheck: 'item-picture-watched',
+  timeLeft: 'item-time-left',
+} as const
+
+// Each mark's cell, for the same.
+export const MARK_TEST_IDS = {
+  [ITEM_MARKS.watched]: 'item-mark-watched',
+  [ITEM_MARKS.binge]: 'item-mark-binge',
+  [ITEM_MARKS.favourite]: 'item-mark-favourite',
+} as const satisfies Record<ItemMarkKind, string>
+
+type PanelRowsOfProps<Cell> = { cells: readonly Cell[]; isStacked: boolean }
+
+/**
+ * A panel's cells as the lines it draws them on: one line, or, stacked on a phone, four cells
+ * as two lines of two, so no cell is narrower than its words.
+ */
+export const panelRowsOf = <Cell>({ cells, isStacked }: PanelRowsOfProps<Cell>): Cell[][] =>
+  isStacked && cells.length > PANEL_ROW_MOST
+    ? [cells.slice(0, PANEL_ROW_SPLIT), cells.slice(PANEL_ROW_SPLIT)]
+    : [[...cells]]
+
+// The names the item page's own picture gives its progress line and its check.
+export const HERO_PICTURE_IDS = {
+  progress: ITEM_TEST_IDS.pictureProgress,
+  check: ITEM_TEST_IDS.pictureCheck,
+} as const

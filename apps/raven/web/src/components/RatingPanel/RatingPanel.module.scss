@@ -1,3 +1,36 @@
+/*
+ * The scores two to a row, ruled between, where one row cannot hold them all.
+ * The label and the item's own label replace the tooltip, which would be clipped.
+ */
+@mixin pairs {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  .item,
+  .item:first-child,
+  .item:last-child,
+  .item:only-child {
+    border-radius: 0;
+  }
+
+  .item:nth-child(odd) {
+    border-inline-start: 0;
+  }
+
+  .item:nth-child(n + 3) {
+    border-block-start: 1px solid var(--color-line);
+  }
+
+  // A lone score on the last row runs the panel's width.
+  .item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .tooltip {
+    display: none;
+  }
+}
+
 // Glass keeps the scores readable over an item's backdrop.
 .panel {
   display: grid;
@@ -10,10 +43,9 @@
   background: var(--color-night-wash);
   backdrop-filter: blur(12px);
 
-  // The label and the item's own label replace the clipped tooltip here.
   @container (max-width: 30rem) {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    @include pairs;
+
     width: 100%;
     overflow: hidden;
   }
@@ -54,24 +86,6 @@
 
   &:only-child {
     border-radius: calc(var(--radius-lg) - 1px);
-  }
-
-  @container (max-width: 30rem) {
-    border-radius: 0;
-
-    &:first-child,
-    &:last-child,
-    &:only-child {
-      border-radius: 0;
-    }
-
-    &:nth-child(odd) {
-      border-inline-start: 0;
-    }
-
-    &:nth-child(n + 3) {
-      border-block-start: 1px solid var(--color-line);
-    }
   }
 }
 
@@ -307,10 +321,6 @@
   .item:focus-visible & {
     visibility: visible;
   }
-
-  @container (max-width: 30rem) {
-    display: none;
-  }
 }
 
 .site {
@@ -424,5 +434,21 @@
 @media (max-width: 40rem) {
   .panel {
     justify-self: stretch;
+  }
+
+  // One to three scores share the row evenly; four are two rows of two, as their names do not fit one row.
+  .panel:not(.mini) {
+    grid-auto-columns: minmax(0, 1fr);
+
+    &:has(> :nth-child(4)) {
+      @include pairs;
+    }
+  }
+}
+
+// A phone held upright holds two names a row, so three scores pair up too.
+@media (max-width: 30rem) {
+  .panel:not(.mini):has(> :nth-child(3)) {
+    @include pairs;
   }
 }

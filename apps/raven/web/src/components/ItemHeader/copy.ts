@@ -3,7 +3,6 @@ import { CREDIT_JOBS, type HeaderCreditJob } from '@raven/core'
 export const ITEM_HEADER_COPY = {
   dot: '·',
   rated: 'Rated ',
-  yours: 'Yours',
   admin: 'Admin',
   credits: {
     [CREDIT_JOBS.director]: 'Director',

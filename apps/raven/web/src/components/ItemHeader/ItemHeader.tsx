@@ -15,8 +15,10 @@ import { PictureEditButton } from '@/components/PictureEditButton/PictureEditBut
 import { LogoImage } from '@/components/LogoImage/LogoImage'
 import { RatingPanel } from '@/components/RatingPanel/RatingPanel'
 import { Bone } from '@/components/Skeleton/Skeleton'
+import { type StatusMark, StatusPanel } from '@/components/StatusPanel/StatusPanel'
 import { type Slide, Slideshow } from '@/components/Slideshow/Slideshow'
 import { api } from '@/lib/api'
+import { percentOf } from '@/lib/percent'
 import { ITEM_HEADER_COPY } from '@/components/ItemHeader/copy'
 import styles from '@/components/ItemHeader/ItemHeader.module.scss'
 
@@ -33,6 +35,10 @@ type HeaderPicture = {
   play?: ReturnType<typeof watchLink> & { label: string }
   // Opens Edit images from an edit mark over the picture, shown on hover; left out where the viewer cannot manage.
   onEdit?: () => void
+  // How far through its video the viewer is, 0 to 1, as a line along the picture's foot; left out for none.
+  progress?: number
+  // A check in the picture's top corner, once its video is watched.
+  isWatched?: boolean
 }
 
 export const HEADER_BACKDROP_TYPES = { picture: 'picture', slideshow: 'slideshow' } as const
@@ -47,7 +53,7 @@ export type HeaderBackdrop =
     }
 
 // How far through the item the viewer is, 0 to 1, and the words for it: "2 of 3 watched", "23m left".
-export type HeaderProgress = { fraction: number; label: string }
+type HeaderProgress = { fraction: number; label: string }
 
 // A page's one picture behind its header, or none while it has none.
 export const pictureBackdrop = (url: string | null): HeaderBackdrop | null =>
@@ -211,13 +217,32 @@ const FILL_VIEWS = {
   [PICTURE_FILLS.letter]: LetterFill,
 } as const satisfies Record<PictureFill, ComponentType<FillProps>>
 
+// A fraction, 0 to 1, as a CSS width.
+const widthOf = (fraction: number): string => `${percentOf(fraction)}%`
+
 type PictureProps = { picture: HeaderPicture; title: string }
 
 const Picture = ({ picture, title }: PictureProps) => {
   const className = PICTURES[picture.shape]
   const Fill = FILL_VIEWS[picture.url ? PICTURE_FILLS.image : PICTURE_FILLS.letter]
-  const content = <Fill url={picture.url} title={title} />
-  const { play, onEdit } = picture
+  const { play, onEdit, progress = 0, isWatched = false } = picture
+  const content = (
+    <>
+      <Fill url={picture.url} title={title} />
+      {progress > 0 && (
+        <span className={styles.pictureTrack} aria-hidden="true">
+          <span className={styles.fill} style={{ width: widthOf(progress) }} />
+        </span>
+      )}
+      {isWatched && (
+        <span className={styles.watchedCorner} aria-hidden="true">
+          <span className={styles.watchedMark}>
+            <Icon name="check" size={14} />
+          </span>
+        </span>
+      )}
+    </>
+  )
   const frame = (
     <>
       {!play && <div className={className}>{content}</div>}
@@ -292,10 +317,7 @@ type ProgressProps = { progress: HeaderProgress }
 const Progress = ({ progress }: ProgressProps) => (
   <p className={styles.progress}>
     <span className={styles.track} aria-hidden="true">
-      <span
-        className={styles.fill}
-        style={{ width: `${Math.round(Math.min(1, Math.max(0, progress.fraction)) * 100)}%` }}
-      />
+      <span className={styles.fill} style={{ width: widthOf(progress.fraction) }} />
     </span>
     <span className={styles.progressLabel}>{progress.label}</span>
   </p>
@@ -339,35 +361,7 @@ const VARIANTS = {
   [ITEM_HEADER_VARIANTS.pulledUp]: styles.pullUp,
 } as const satisfies Record<ItemHeaderVariant, string | undefined>
 
-// One of the viewer's own marks beside the scores: the control that sets it, and a caption under it; a `false` control leaves the mark out.
-type HeaderStatus = { caption: string; control: ReactNode }
-
-const NO_STATUS: readonly HeaderStatus[] = []
-
-type StatusPanelProps = { status: readonly HeaderStatus[] }
-
-/**
- * The viewer's own marks on the title, as a panel beside the scores: each
- * control with its caption under it, which the control's own name already
- * says to a screen reader.
- */
-const StatusPanel = ({ status }: StatusPanelProps) => {
-  const shown = status.filter(({ control }) => control !== false)
-  return (
-    shown.length > 0 && (
-      <ul className={styles.status} aria-label={ITEM_HEADER_COPY.yours}>
-        {shown.map(({ caption, control }) => (
-          <li key={caption} className={styles.statusCell}>
-            {control}
-            <span className={styles.statusCaption} aria-hidden="true">
-              {caption}
-            </span>
-          </li>
-        ))}
-      </ul>
-    )
-  )
-}
+const NO_STATUS: readonly StatusMark[] = []
 
 type ItemHeaderProps = {
   titleId: string
@@ -401,7 +395,7 @@ type ItemHeaderProps = {
    */
   children?: ReactNode
   // The viewer's own marks, beside the scores: their rating, Watched, Binge, favourite.
-  status?: readonly HeaderStatus[]
+  status?: readonly StatusMark[]
   // The actions that change the item: the editors, Fix match, In hero, as quiet links under the rest.
   manage?: ReactNode
 }
@@ -415,9 +409,10 @@ type ItemHeaderProps = {
  * it, the content rating and facts, the scores, how far through it the
  * viewer is, and the page's actions: `children` first (Play, favourite,
  * Watched), then `manage` (the editors and the menu) on a row of their own.
- * On a narrow screen the picture sits above the rest; on a phone, as in the
- * phone app, a small picture sits beside the title, who made it and the facts,
- * with the scores and the actions across the page under them.
+ * On a narrow screen and on a phone, as in the phone app, a smaller picture
+ * sits beside the title, who made it and the facts, with the scores, the
+ * marks and the actions across the page under them. A picture whose video is
+ * under way wears a line of how far along its foot, and a watched one a check.
  */
 export const ItemHeader = ({
   titleId,
@@ -516,7 +511,7 @@ export const ItemHeader = ({
           <div className={styles.more}>
             <div className={styles.panels}>
               <RatingPanel ratings={ratings} />
-              <StatusPanel status={status} />
+              <StatusPanel status={status} className={styles.marks} />
             </div>
             {progress && <Progress progress={progress} />}
             {(!!children || !!manage) && (

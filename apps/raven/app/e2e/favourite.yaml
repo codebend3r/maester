@@ -23,7 +23,8 @@ tags:
 # The film's heart, on its page, marks it.
 - tapOn: Home
 - runFlow: steps/openFilm.touch.yaml
-- tapOn: Favourite
+- tapOn:
+    id: item-mark-favourite
 - runFlow:
     file: steps/openPage.touch.yaml
     env:

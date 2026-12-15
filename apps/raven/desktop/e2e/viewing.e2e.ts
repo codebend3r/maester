@@ -81,9 +81,11 @@ test.describe.serial('what is watched, in Raven', () => {
     await openFromShelf({ page, library: FIXTURE_LIBRARIES.movies, title: FIXTURE_TITLES.first })
     const watched = toggle({ page, name: WEB_COPY.watched })
     await expect(watched).toHaveAttribute('aria-pressed', 'false')
+    await expect(watched).toHaveText(WEB_COPY.watchedValues.no)
 
     await watched.click()
     await expect(watched).toHaveAttribute('aria-pressed', 'true')
+    await expect(watched).toHaveText(WEB_COPY.watchedValues.yes)
     await expect.poll(watchedChanges).toEqual([true])
 
     await watched.click()
@@ -150,6 +152,8 @@ test.describe.serial('what is watched, in Raven', () => {
     await expect.poll(savedSpot).toBeGreaterThan(STOPPED_PAST_SECONDS)
     await expect(page.getByRole('link', { name: WEB_COPY.resumeFrom })).toBeVisible()
     await expect(page.getByRole('link', { name: WEB_COPY.fromStart, exact: true })).toBeVisible()
+    await expect(toggle({ page, name: WEB_COPY.watched })).toHaveText(WEB_COPY.watchedSoFar)
+    await expect(page.getByText(WEB_COPY.timeLeft)).toBeVisible()
 
     await goHome({ page })
     const waiting = page.getByRole('region', { name: WEB_COPY.continueWatching })

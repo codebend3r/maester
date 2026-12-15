@@ -8,3 +8,17 @@
     border-color: var(--color-lichen);
   }
 }
+
+// How far through a video under way, as a ring: the disc cut down to a band.
+.pie {
+  --band: 3px;
+
+  width: 1.125rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - var(--band)),
+    #000000 calc(100% - var(--band))
+  );
+}

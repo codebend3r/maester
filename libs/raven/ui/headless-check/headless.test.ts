@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path'
 const DIST = resolve(import.meta.dir, '../dist')
 const ENTRY = resolve(DIST, 'headless.js')
 const QUERIES_ENTRY = resolve(DIST, 'queries.js')
+const ITEM_STATUS_ENTRY = resolve(DIST, 'itemStatus.js')
 const FORBIDDEN_PACKAGES = ['react-dom', 'react-router', 'react-router-dom']
 const DOM_GLOBALS = [
   'window',
@@ -101,6 +102,17 @@ describe('the headless entry', () => {
       ),
     ).toEqual([])
     expect(imports.some((specifier) => specifier.endsWith('.css'))).toBeFalse()
+    expect([...graph.values()].flatMap(domReadsOf)).toEqual([])
+  })
+
+  test('the item status entry reaches no package but core', async () => {
+    const entry = await import('@raven/ui/itemStatus')
+    expect(entry.WATCHED_VALUES.group.watched).toBe('All')
+    const graph = walk({ file: ITEM_STATUS_ENTRY })
+    const packages = [...graph.values()]
+      .flatMap(specifiersOf)
+      .filter((specifier) => !specifier.startsWith('.'))
+    expect(packages.filter((specifier) => specifier !== '@raven/core')).toEqual([])
     expect([...graph.values()].flatMap(domReadsOf)).toEqual([])
   })
 

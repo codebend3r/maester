@@ -50,3 +50,20 @@
     outline: var(--focus-ring);
   }
 }
+
+// How much of a video under way is left, beside its actions.
+.left {
+  align-self: center;
+  color: var(--color-birch);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+// On a phone the actions wrap into cells, so the line takes a row of its own under them.
+@media (max-width: 40rem) {
+  .left {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}

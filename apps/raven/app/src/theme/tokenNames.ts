@@ -8,6 +8,7 @@ export const PALETTE_TOKENS = {
   line: '--color-moss-line',
   text: '--color-bark',
   muted: '--color-lichen',
+  soft: '--color-birch',
   accent: '--color-leaf',
   onAccent: '--color-on-leaf',
   quiet: '--color-moss',

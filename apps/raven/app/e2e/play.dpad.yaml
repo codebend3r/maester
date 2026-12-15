@@ -19,7 +19,7 @@ tags:
       text: Play
       focused: true
     timeout: 30000
-- assertVisible: Mark watched
+- assertVisible: 'Mark watched(, .*)?'
 # The film is an MKV, which plays through the server's HLS remux under raven's own controls,
 # and paused, the controls come back with the remote on Play; Up from it is the line.
 - runFlow: steps/playAndPause.dpad.yaml
@@ -57,10 +57,7 @@ tags:
     timeout: 10000
 # Clearing the spot leaves the fixture as it was found, with the remote still on the film's
 # card on its own shelf.
-- runFlow:
-    file: steps/clearSpot.dpad.yaml
-    env:
-      ROW: first
+- runFlow: steps/clearSpot.dpad.yaml
 - extendedWaitUntil:
     notVisible:
       id: in-progress

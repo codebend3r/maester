@@ -1,59 +1,43 @@
 appId: tv.maester.raven
 name: On an item's page, move the remote to the mark named MARK, press it, and wait for it to read MARKED
-# A film's marks stand on the row its Play or Resume opens on, so the remote goes Right along it.
-# A show's and an episode's marks stand in a second row under Play or Resume, so ROW is second
-# and the remote goes Down first. The mark says what pressing it does (Mark watched, Mark as
-# binging) and then that it is (Watched, Binging), so MARKED is what the press leaves it saying.
-# An item's actions are one run that wraps: an episode offering Resume, Play from the beginning
-# and Next pushes its marks to a second row, and one with fewer actions keeps them in the first.
-# Where that is not known ROW is any: the remote goes Right along the row Play or Resume opens on,
-# and only when the mark is not there back Left to the row's start, since Down goes to what
-# stands under the remote and the second row may be shorter than the first, then Down to the row
-# below and Right along it.
+# An item's marks (Your rating, Watched, a show's Binging, Favourite) are the cells of its status
+# panel, which stands over the row its Play or Resume opens on, so the remote goes Up from there
+# and lands on the panel's first cell, or on the cell it last left. The mark may stand either
+# side of that, so the remote goes Right along the panel and, when the mark is not there, back
+# Left along it. The mark says what pressing it does (Mark watched, Mark as binging) and then
+# that it is (Watched, Binging), so MARKED is what the press leaves it saying. With the remote
+# already on the mark, as for an undoing, nothing moves. A cell's value follows its label in the
+# same description ("Mark watched, No", "Binging, On"), so each match allows for it.
 ---
 - runFlow:
     when:
-      true: ${ROW == 'second'}
+      notVisible:
+        text: '${MARK}(, .*)?'
+        focused: true
     commands:
-      - pressKey: Remote Dpad Down
+      - pressKey: Remote Dpad Up
 - repeat:
     while:
       notVisible:
-        text: ${MARK}
+        text: '${MARK}(, .*)?'
         focused: true
-    times: 4
+    times: 3
     commands:
       - pressKey: Remote Dpad Right
-- runFlow:
-    when:
-      true: ${ROW == 'any'}
+- repeat:
+    while:
       notVisible:
-        text: ${MARK}
+        text: '${MARK}(, .*)?'
         focused: true
+    times: 3
     commands:
-      - repeat:
-          while:
-            notVisible:
-              text: Play|Resume from .*
-              focused: true
-          times: 5
-          commands:
-            - pressKey: Remote Dpad Left
-      - pressKey: Remote Dpad Down
-      - repeat:
-          while:
-            notVisible:
-              text: ${MARK}
-              focused: true
-          times: 4
-          commands:
-            - pressKey: Remote Dpad Right
+      - pressKey: Remote Dpad Left
 - assertVisible:
-    text: ${MARK}
+    text: '${MARK}(, .*)?'
     focused: true
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:
     visible:
-      text: ${MARKED}
+      text: '${MARKED}(, .*)?'
       focused: true
     timeout: 10000

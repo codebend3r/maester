@@ -8,16 +8,73 @@ tags:
 # from Play again, as one never started.
 - runFlow: steps/openFilmUnstarted.touch.yaml
 - assertVisible: Play
-# Watched shows as soon as it is pressed, and pressing it again takes the mark off, so the
-# fixture is left as it was found.
-- tapOn: Mark watched
+# The film's marks are the cells of its status panel, each found by its id: a cell's caption
+# reads Watched or Your rating whatever its mark says, and on Android a cell's value follows its
+# label in the same description ("Mark watched, No"), on Apple in its value ("checkbox,
+# unchecked, No"), so each check allows for either.
+# Your rating opens this device's picker; a mark picked shows in the cell, and No rating takes it
+# back, so the fixture is left as it was found.
+- assertVisible:
+    id: item-mark-rating
+    text: 'Your rating: No rating'
+- tapOn:
+    id: item-mark-rating
 - extendedWaitUntil:
-    visible: Watched
+    visible: 80 out of 100
     timeout: 10000
-- tapOn: Watched
+- tapOn: 80 out of 100
 - extendedWaitUntil:
-    visible: Mark watched
+    visible:
+      id: item-mark-rating
+      text: 'Your rating: 80 out of 100'
     timeout: 10000
+- tapOn:
+    id: item-mark-rating
+- extendedWaitUntil:
+    visible: No rating
+    timeout: 10000
+- tapOn: No rating
+- extendedWaitUntil:
+    visible:
+      id: item-mark-rating
+      text: 'Your rating: No rating'
+    timeout: 10000
+# Never started, the Watched cell says No and the picture wears neither a progress line nor a
+# check. Watched shows as soon as it is pressed, the cell saying Yes and the picture wearing its
+# check, and pressing it again takes both off, so the fixture is left as it was found.
+- assertVisible:
+    id: item-mark-watched
+    text: '(.*, )?No'
+- assertNotVisible:
+    id: item-picture-watched
+- assertNotVisible:
+    id: item-picture-progress
+- assertNotVisible:
+    id: item-time-left
+- tapOn:
+    id: item-mark-watched
+- extendedWaitUntil:
+    visible:
+      id: item-mark-watched
+      text: 'Watched(, .*)?'
+    timeout: 10000
+- assertVisible:
+    id: item-mark-watched
+    text: '(.*, )?Yes'
+- assertVisible:
+    id: item-picture-watched
+- tapOn:
+    id: item-mark-watched
+- extendedWaitUntil:
+    visible:
+      id: item-mark-watched
+      text: 'Mark watched(, .*)?'
+    timeout: 10000
+- assertVisible:
+    id: item-mark-watched
+    text: '(.*, )?No'
+- assertNotVisible:
+    id: item-picture-watched
 - runFlow: steps/back.yaml
 # A show lists its seasons, and a season its episodes, each opening its page.
 # A press that lands as Home is still settling from the scroll opens nothing, and Home laying
@@ -37,6 +94,31 @@ tags:
       - extendedWaitUntil:
           visible: Seasons
           timeout: 30000
+# A show's status panel has Binging, which says On once the show is on the binge list and Off
+# once it is taken off again, as the fixture had it.
+- assertVisible:
+    id: item-mark-binge
+    text: 'Mark as binging(, .*)?'
+- assertVisible:
+    id: item-mark-binge
+    text: '(.*, )?Off'
+- tapOn:
+    id: item-mark-binge
+- extendedWaitUntil:
+    visible:
+      id: item-mark-binge
+      text: 'Binging(, .*)?'
+    timeout: 10000
+- assertVisible:
+    id: item-mark-binge
+    text: '(.*, )?On'
+- tapOn:
+    id: item-mark-binge
+- extendedWaitUntil:
+    visible:
+      id: item-mark-binge
+      text: 'Mark as binging(, .*)?'
+    timeout: 10000
 # The actions, Download among them, push the seasons and episodes below the tab bar on a phone.
 - scrollUntilVisible:
     element: Season 1
@@ -61,4 +143,6 @@ tags:
     visible: Back to Lantern Bay
     timeout: 30000
 - assertVisible: Low Tide
-- assertVisible: Mark watched
+- assertVisible:
+    id: item-mark-watched
+    text: 'Mark watched(, .*)?'

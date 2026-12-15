@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { PLAYABLE_ITEM_VIEW_COPY } from '@/components/PlayableItemView/copy'
+import { WATCHED_VALUES } from '@raven/ui/headless'
 import { COMMON_COPY } from '@/lib/copy'
 import { HOME_COPY } from '@/pages/HomePage/copy'
 import { playFilmPartWay } from '@/e2e/playerView'
@@ -20,6 +21,12 @@ test.describe('The player', () => {
       name: new RegExp(`^${PLAYABLE_ITEM_VIEW_COPY.resumeFrom('')}`, 'u'),
     })
     await expect(resume).toBeVisible()
+    // Under way: Watched says how far, and how much is left stands beside the actions.
+    const watched = page.getByRole('button', { name: COMMON_COPY.watched, exact: true })
+    await expect(watched).toHaveAttribute('aria-pressed', 'mixed')
+    await expect(watched).toHaveText(/^\d+%$/u)
+    const left = page.getByText(new RegExp(`${PLAYABLE_ITEM_VIEW_COPY.timeLeft('')}$`, 'u'))
+    await expect(left).toBeVisible()
 
     await page.goto('/')
     const continueWatching = page.getByRole('region', { name: HOME_COPY.continueWatching })
@@ -28,5 +35,7 @@ test.describe('The player', () => {
     await page.goBack()
     await markWatchedAndBack({ page })
     await expect(page.getByRole('link', { name: COMMON_COPY.play, exact: true })).toBeVisible()
+    await expect(left).toBeHidden()
+    await expect(watched).toHaveText(WATCHED_VALUES.single.unwatched)
   })
 })

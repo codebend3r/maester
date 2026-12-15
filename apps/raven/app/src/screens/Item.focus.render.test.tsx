@@ -12,6 +12,7 @@ import { Item } from '@/screens/Item'
 import { useActiveServer } from '@/stores/activeServer'
 import { useReduceMotion } from '@/stores/reduceMotion'
 import { CHIP_COLOURS } from '@/theme/appTheme'
+import { ITEM_MARKS, ITEM_TEST_IDS, MARK_TEST_IDS } from '@/layouts/itemKit'
 import { NAS } from '@/test/homeServer'
 import {
   BUSBOYS,
@@ -128,7 +129,15 @@ describe('Item on a TV', () => {
     await renderItem(BUSBOYS.id)
     await screen.findByRole('button', { name: 'Resume from 50:00' })
     expect(preferred()).toEqual(['Resume from 50:00'])
-    expect(screen.getByText('50 min left')).toBeTruthy()
+    expect(screen.getByTestId(ITEM_TEST_IDS.timeLeft).props.children).toBe('50m left')
+  })
+
+  it('says how far through a film in progress is in its Watched mark, with a way to start over', async () => {
+    await renderItem(BUSBOYS.id)
+    await screen.findByRole('button', { name: 'Resume from 50:00' })
+    expect(screen.getByRole('button', { name: 'Play from the beginning' })).toBeTruthy()
+    const watched = screen.getByTestId(MARK_TEST_IDS[ITEM_MARKS.watched])
+    expect(within(watched).getByText('50%', { includeHiddenElements: true })).toBeTruthy()
   })
 
   it('asks for the focus once: not again once the viewer has moved it, nor as Play changes', async () => {
@@ -196,15 +205,17 @@ describe('Item on a TV', () => {
     expect(preferred()).toEqual(['Play S01E01'])
   })
 
-  it('marks a show as binging from its actions row, the mark filled once it is on', async () => {
+  it('marks a show as binging from the status panel, saying On once it is', async () => {
     await renderItem(SEVERANCE.id)
     await screen.findByRole('button', { name: 'Play S01E01' })
     const binge = screen.getByRole('checkbox', { name: 'Mark as binging', checked: false })
+    expect(within(binge).getByText('Off', { includeHiddenElements: true })).toBeTruthy()
 
     await fireEvent(binge, NATIVE_EVENTS.focus)
     await fireEvent.press(binge)
 
-    expect(await screen.findByRole('checkbox', { name: 'Binging', checked: true })).toBeTruthy()
+    const binging = await screen.findByRole('checkbox', { name: 'Binging', checked: true })
+    expect(within(binging).getByText('On', { includeHiddenElements: true })).toBeTruthy()
   })
 
   it("puts a season's episodes on a row, each opening its page", async () => {
@@ -214,19 +225,44 @@ describe('Item on a TV', () => {
     expect(preferred()).toEqual(['Play S01E01'])
   })
 
-  it('offers to mark the whole season watched, in words beside the icon', async () => {
+  it('offers to mark the whole season watched from the status panel, saying how much is', async () => {
     // The mark is held unanswered, so the page shows it as made rather than read again.
     const write = heldAnswer()
     mockServer.writes = () => write.answer
     mockServer.release = write.release
     await renderItem(SEVERANCE_ONE.id)
     const watched = await screen.findByRole('checkbox', { name: 'Mark season watched' })
-    expect(within(watched).getByText('Mark season watched')).toBeTruthy()
+    expect(within(watched).getByText('None', { includeHiddenElements: true })).toBeTruthy()
+    expect(within(watched).getByText('Watched', { includeHiddenElements: true })).toBeTruthy()
 
     await fireEvent.press(watched)
+    const marked = await screen.findByRole('checkbox', { name: 'Season watched', checked: true })
+    expect(within(marked).getByText('All', { includeHiddenElements: true })).toBeTruthy()
+  })
+
+  it('keeps the marks in a band of their own over Play, so Up from Play lands on one', async () => {
+    await renderItem(SEVERANCE.id)
+    const play = await screen.findByRole('button', { name: 'Play S01E01' })
+    const rating = screen.getByTestId(ITEM_TEST_IDS.rating)
+    const marks = guideAround(rating)
+    expect(marks).not.toBeNull()
+    expect(marks).not.toBe(guideAround(play))
     expect(
-      await screen.findByRole('checkbox', { name: 'Season watched', checked: true }),
+      within(marks ?? rating).getByRole('checkbox', { name: 'Mark show watched' }),
     ).toBeTruthy()
+    expect(within(marks ?? rating).queryByRole('button', { name: 'Play S01E01' })).toBeNull()
+    expect(preferred()).toEqual(['Play S01E01'])
+  })
+
+  it('opens the rating sheet from Your rating, and saves the mark it is left on', async () => {
+    await renderItem(SEVERANCE.id)
+    await fireEvent.press(await screen.findByRole('button', { name: 'Your rating: No rating' }))
+    expect(screen.getByText('/100')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Remove rating' })).toBeNull()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Save rating' }))
+    expect(await screen.findByRole('button', { name: 'Your rating: 50 out of 100' })).toBeTruthy()
+    expect(screen.queryByText('/100')).toBeNull()
   })
 
   it("brings the remote down from a show's actions to its seasons, and up again", async () => {

@@ -1,7 +1,7 @@
 import { type ComponentType, createElement, useEffect } from 'react'
 import { BackHandler } from 'react-native'
 
-import { topOf, useNavigation } from '@/navigation/navigation'
+import { BACK_EVENT, topOf, useNavigation } from '@/navigation/navigation'
 import { type Screen, type ScreenKind, SCREEN_KINDS } from '@/navigation/screens'
 import { HomeScreen } from '@/screens/HomeScreen'
 import { ItemScreen } from '@/screens/ItemScreen'
@@ -28,9 +28,6 @@ const ScreenViewOf = <K extends ScreenKind>({ kind, screen }: ScreenViewOfProps<
   const views: ScreenViews = SCREEN_VIEWS
   return createElement(views[kind], { screen })
 }
-
-// The event Vega sends when the remote's Back is pressed.
-const BACK_EVENT = 'hardwareBackPress'
 
 /**
  * The screen on top of the stack. Back closes it and shows the one below; on Home the press goes

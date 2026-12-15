@@ -24,12 +24,12 @@ import {
   movieFacts,
   picturesIn,
   plural,
+  formatRuntime,
   progressOf,
   seasonEntryKey,
   seasonFacts,
   seasonsOf,
   showFacts,
-  timeLeftOf,
   versionFacts,
   watchedCountLabel,
   wordPart,
@@ -37,6 +37,7 @@ import {
 } from '@raven/core'
 
 import {
+  type CardCheck,
   CARD_SHAPES,
   CARD_SUBJECTS,
   isAllWatched,
@@ -84,7 +85,12 @@ export type ItemHero = {
   // Every score it has, one per source, as the web's ratings panel shows them; none for a season.
   ratings: readonly Rating[]
   facts: string[]
+  // How much of a season is watched, as a line with its words; null on any other page.
   progress: Progress | null
+  // Where a movie or an episode stopped: its share along the picture's foot, and what is left beside the actions.
+  spot: Progress | null
+  // The check on the picture's corner once a movie or an episode is watched.
+  check: CardCheck | null
   // A movie's, show's or season's poster, or an episode's still.
   poster: { shape: CardShape; picture: Picture | null }
   backdrop: Picture | null
@@ -224,10 +230,11 @@ const fileFactRow = ({ label, values }: FileFact): FileFactRow => {
 // A line of facts, or null when it has none to say.
 const lineOrNull = (line: string): string | null => (line === '' ? null : line)
 
-// How much of a video started is left, with its line; nothing for one not started.
-const timeLeft = (media: MediaItem): Progress | null => {
-  const label = timeLeftOf(media)
-  return label === null ? null : { fraction: progressOf(media), label }
+// Where a video in progress stopped, with what is left of it as the web says it, "34m left"; nothing for one not started, or watched.
+const spotOf = (media: MediaItem): Progress | null => {
+  const fraction = media.watched ? 0 : progressOf(media)
+  const left = formatRuntime((media.duration ?? 0) - media.position)
+  return fraction > 0 && left !== null ? { fraction, label: ITEM_PAGE_COPY.timeLeft(left) } : null
 }
 
 type PageOfProps = DetailsProps & Partial<Omit<ItemPage, 'hero' | 'cast'>> & { hero: ItemHero }
@@ -257,7 +264,9 @@ const movieHero = ({ details, shown, primary, ...pictures }: MovieHeroProps): It
   ratings: details.ratings,
   facts: movieFacts({ details: shown, primary }),
   logo: logoOf({ details, place: ART_PLACES.title, ...pictures }),
-  progress: timeLeft(primary),
+  progress: null,
+  spot: spotOf(primary),
+  check: watchedCheckOf(primary.watched),
   poster: posterOf({ details, ...pictures }),
   backdrop: backdropOf({ details, ...pictures }),
   tagline: details.tagline,
@@ -310,7 +319,9 @@ const episodeHero = ({
     rating: null,
     ratings: details.ratings,
     facts: episodeFacts({ details: shown, primary }),
-    progress: timeLeft(primary),
+    progress: null,
+    spot: spotOf(primary),
+    check: watchedCheckOf(primary.watched),
     poster: { shape: CARD_SHAPES.wide, picture: still },
     backdrop: isShowPending ? null : (backdropOf({ details: show, ...pictures }) ?? still),
     tagline: null,
@@ -428,6 +439,8 @@ export const showPage = ({ details, ...pictures }: ShowPageProps): ItemPage => {
       ratings: details.ratings,
       facts: showFacts(details),
       progress: null,
+      spot: null,
+      check: null,
       poster: posterOf({ details, ...pictures }),
       backdrop: backdropOf({ details, ...pictures }),
       tagline: details.tagline,
@@ -467,6 +480,8 @@ export const seasonPage = ({ season, show, ...pictures }: SeasonPageProps): Item
         total === 0
           ? null
           : { fraction: watched / total, label: watchedCountLabel({ watched, total }) },
+      spot: null,
+      check: null,
       poster: posterOf({ details: season, ...pictures }),
       backdrop: backdropOf({ details: show, ...pictures }),
       tagline: null,

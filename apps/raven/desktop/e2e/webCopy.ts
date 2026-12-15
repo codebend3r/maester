@@ -33,6 +33,10 @@ export const WEB_COPY = {
   // A title's page once it has a saved spot, and Home's row of them.
   resumeFrom: /^Resume from \d+:\d{2}$/u,
   fromStart: 'Play from the beginning',
+  // The Watched cell beside a title's scores: a film's two words, how far through one under way, and how much is left beside its actions.
+  watchedValues: { no: 'No', yes: 'Yes' },
+  watchedSoFar: /^\d+%$/u,
+  timeLeft: /\d+[smh]( \d+m)? left$/u,
   continueWatching: 'Continue watching',
   playTitle: (title: string) => `Play ${title}`,
   // Search, on Home.

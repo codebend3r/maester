@@ -198,6 +198,8 @@ export const personPageOf = ({ person, list, today, ...pictures }: PersonPageOfP
       ratings: [],
       facts: life === null ? [] : [life],
       progress: null,
+      spot: null,
+      check: null,
       poster: {
         shape: CARD_SHAPES.poster,
         picture: pictureAt({

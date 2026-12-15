@@ -94,6 +94,8 @@ describe('Now Playing under the thumb', () => {
     const cover = screen.getByRole('button', { name: /equalizer/ })
     const right = { nativeEvent: { locationX: 10_000 } }
     const left = { nativeEvent: { locationX: 0 } }
+    // Every press at one instant, so a slow machine never lets the gap between two outlast the double tap's window.
+    jest.spyOn(Date, 'now').mockReturnValue(Date.now())
     await fireEvent.press(cover, right)
     expect(useAudioQueue.getState().seek).toBeNull()
     await fireEvent.press(cover, right)

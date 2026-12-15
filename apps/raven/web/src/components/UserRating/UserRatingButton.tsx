@@ -86,9 +86,32 @@ const RatingDialog = ({ item, onClose }: RatingDialogProps) => {
   )
 }
 
+type RatingMarkProps = { rating: number | null }
+
+/**
+ * The mark as a header's panel shows it: a ring filled as far round as the
+ * mark goes, its number inside, or Rate while the title has none.
+ */
+const RatingMark = ({ rating }: RatingMarkProps) => (
+  <>
+    {rating === null && USER_RATING_COPY.rate}
+    {rating !== null && (
+      <span className={styles.ring}>
+        <span
+          className={styles.arc}
+          style={{
+            background: `conic-gradient(var(--color-leaf-bright) ${rating}%, var(--color-track) 0)`,
+          }}
+        />
+        <span className={styles.ringFigure}>{rating}</span>
+      </span>
+    )}
+  </>
+)
+
 type UserRatingButtonProps = {
   item: RatedItem
-  // The mark alone, "90", or Rate, as a header's panel shows it under its caption; its name still says it all.
+  // The mark alone, in its ring, or Rate, as a header's panel shows it over its caption; its name still says it all.
   isCompact?: boolean
 }
 
@@ -101,7 +124,6 @@ export const UserRatingButton = ({ item, isCompact = false }: UserRatingButtonPr
   const [isOpen, setIsOpen] = useState(false)
   const rating = item.userRating
   const name = rating === null ? USER_RATING_COPY.rate : USER_RATING_COPY.rated(rating)
-  const compactWords = rating === null ? USER_RATING_COPY.rate : String(rating)
   return (
     <>
       <Button
@@ -111,7 +133,7 @@ export const UserRatingButton = ({ item, isCompact = false }: UserRatingButtonPr
         aria-label={isCompact ? name : undefined}
         onClick={() => setIsOpen(true)}
       >
-        {isCompact ? compactWords : name}
+        {isCompact ? <RatingMark rating={rating} /> : name}
       </Button>
       {isOpen && <RatingDialog item={item} onClose={() => setIsOpen(false)} />}
     </>

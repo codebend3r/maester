@@ -6,23 +6,38 @@ name: On a title's page, clear its saved spot and its mark with ${MARK} and its 
 # MARKED what it says after: Mark watched and Watched for a film or an episode, Mark show watched
 # and Show watched for a show. A title a flow before this one left watched has its mark taken off
 # first, so the two presses always start from the same place.
+# The mark is the Watched cell of the page's status panel, found by its id, never by its words
+# alone: the cell's caption reads Watched whatever the mark says. On Android the cell's value
+# follows its label in the same description ("Mark watched, No"), so each wait allows for it.
 ---
 - extendedWaitUntil:
-    visible: ${MARK}|${MARKED}
+    visible:
+      id: item-mark-watched
     timeout: 30000
 - runFlow:
     when:
-      visible: ${MARKED}
+      visible:
+        id: item-mark-watched
+        text: '${MARKED}(, .*)?'
     commands:
-      - tapOn: ${MARKED}
+      - tapOn:
+          id: item-mark-watched
       - extendedWaitUntil:
-          visible: ${MARK}
+          visible:
+            id: item-mark-watched
+            text: '${MARK}(, .*)?'
           timeout: 10000
-- tapOn: ${MARK}
+- tapOn:
+    id: item-mark-watched
 - extendedWaitUntil:
-    visible: ${MARKED}
+    visible:
+      id: item-mark-watched
+      text: '${MARKED}(, .*)?'
     timeout: 10000
-- tapOn: ${MARKED}
+- tapOn:
+    id: item-mark-watched
 - extendedWaitUntil:
-    visible: ${MARK}
+    visible:
+      id: item-mark-watched
+      text: '${MARK}(, .*)?'
     timeout: 10000

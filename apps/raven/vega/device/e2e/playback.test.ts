@@ -1,8 +1,21 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
-import { episodeNumberTag, type ItemDetails, type MediaItem } from '@raven/core'
+import {
+  episodeNumberTag,
+  type ItemDetails,
+  type MediaItem,
+  primaryVersion,
+  progressOf,
+  steppedUserRating,
+  WATCH_TARGET_KINDS,
+} from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
+import { RATING_PANEL_SHARED_COPY, WATCHED_VALUES } from '@raven/ui/itemStatus'
 
 import { VEGA_COPY } from '@/copy'
+import { NUDGES, sheetStartOf } from '@/item/ratingSheet'
+import { scoreCellsOf } from '@/item/scoreCells'
+import { STATUS_CELL_KINDS, type StatusCellKind, statusCellsOf } from '@/item/statusCells'
+import { progressIn, timeLeftIn } from '@/item/underWay'
 import { PROGRESS_EVERY_MS } from '@/player/remote'
 import { startAppium } from '@e2e/appium'
 import { clearSpot, episodeMedia, fixture, movieMedia, savedSpot } from '@e2e/fixture'
@@ -41,9 +54,41 @@ const NEXT_SAVE_MS = PROGRESS_EVERY_MS + 5_000
 // How long the episode plays again from Continue watching before it is paused.
 const RESUME_PLAY_MS = 6_000
 
+// How many presses of Left or Right at most cross the status panel's cells.
+const MARK_PRESSES = 3
+
 type CardOnProps = { shelf: string; title: string }
 
 type SpotUntilProps = { isDone: (spot: number) => boolean }
+
+type MarkSaidProps = { kind: StatusCellKind; item: ItemDetails }
+
+type AcrossToProps = { label: string; key: (typeof REMOTE_KEYS)[keyof typeof REMOTE_KEYS] }
+
+// The time left beside Resume and the progress line's description, as a page under way showed them.
+type UnderWayWords = { timeLeft: string; line: string }
+
+type FlipProps = { kind: StatusCellKind; isDone: (item: ItemDetails) => boolean }
+
+// What a status cell says for the title as the server has it, which Vega lists as its description.
+const markSaid = ({ kind, item }: MarkSaidProps): string => {
+  const cell = statusCellsOf({ item, binge: undefined }).find((each) => each.kind === kind)
+  if (cell === undefined) throw new Error(`The title has no ${kind} cell`)
+  return cell.said
+}
+
+// The file a title's page plays, whose marks its Watched and Favourite cells show.
+const fileOf = (item: ItemDetails): MediaItem => {
+  const media = primaryVersion(item.versions)
+  if (media === undefined) throw new Error(`${item.title} has no file`)
+  return media
+}
+
+// The progress line's description on a title's picture; null for a title not under way.
+const progressLineOf = (item: ItemDetails): string | null => {
+  const progress = progressIn(fileOf(item))
+  return progress === null ? null : VEGA_COPY.marks.underWaySaid(Math.round(progress * 100))
+}
 
 describe('Raven on Vega OS against the fixture', () => {
   let stopAppium = () => {}
@@ -151,6 +196,47 @@ describe('Raven on Vega OS against the fixture', () => {
     return !shown.some(Boolean)
   }
 
+  const isLabelled = async (label: string): Promise<boolean> =>
+    (await session.$(byLabel(label))).isExisting()
+
+  const isFocusOn = async (label: string): Promise<boolean> =>
+    (await session.$(byFocusedLabel(label))).isExisting()
+
+  // The film's page as the server has it now.
+  const filmNow = (): Promise<ItemDetails> => fixture.getItem(film.id)
+
+  // Presses `key` until the remote is on the control labelled `label`, or the panel's end is passed.
+  const acrossTo = async ({ label, key }: AcrossToProps): Promise<void> => {
+    const presses = Array.from({ length: MARK_PRESSES }, (_, index) => index)
+    await presses.reduce<Promise<void>>(async (before) => {
+      await before
+      if (await isFocusOn(label)) return
+      await pressKey({ key })
+    }, Promise.resolve())
+  }
+
+  /**
+   * Moves the remote along the status panel to the cell that says `label`: left to the panel's
+   * first cell unless the cell is met on the way, then right to it.
+   */
+  const toMark = async (label: string) => {
+    await acrossTo({ label, key: REMOTE_KEYS.left })
+    await acrossTo({ label, key: REMOTE_KEYS.right })
+    return waitForFocusOn(label)
+  }
+
+  /**
+   * Presses Select on the cell under the remote, waits for the server to hold the change, and
+   * answers what the cell then says once the page shows it, the remote still on the cell.
+   */
+  const flip = async ({ kind, isDone }: FlipProps): Promise<string> => {
+    await pressKey({ key: REMOTE_KEYS.select })
+    const item = await until({ read: filmNow, isDone, timeoutMs: SCREEN_MS })
+    const said = markSaid({ kind, item })
+    await waitForFocusOn(said)
+    return said
+  }
+
   const episodeSpot = (): Promise<number> => savedSpot({ id: episode.id })
 
   // The episode's saved spot once `isDone` takes it, or the last one read when the next save is overdue.
@@ -180,6 +266,108 @@ describe('Raven on Vega OS against the fixture', () => {
     expect(await isShowing(String(film.year))).toBe(true)
     expect(await (await waitForFocusOn(VEGA_COPY.play)).isExisting()).toBe(true)
     expect(await (await session.$(byLabel(VEGA_COPY.resume))).isExisting()).toBe(false)
+
+    // The two panels: every score the film has, and each of the viewer's marks, by what it says.
+    const scores = scoreCellsOf(film)
+    const marks = statusCellsOf({ item: film, binge: undefined })
+    expect(await isLabelled(RATING_PANEL_SHARED_COPY.ratings)).toBe(scores.length > 0)
+    expect(await Promise.all(scores.map(({ said }) => isLabelled(said)))).toEqual(
+      scores.map(() => true),
+    )
+    expect(await isLabelled(VEGA_COPY.marks.yours)).toBe(true)
+    expect(await Promise.all(marks.map(({ said }) => isLabelled(said)))).toEqual(
+      marks.map(() => true),
+    )
+
+    // The marks are one press up from Play. Select on Watched says Yes, and No again.
+    const file = fileOf(film)
+    const watched = markSaid({ kind: STATUS_CELL_KINDS.watched, item: film })
+    await pressKey({ key: REMOTE_KEYS.up })
+    try {
+      await toMark(watched)
+      const marked = await flip({
+        kind: STATUS_CELL_KINDS.watched,
+        isDone: (item) => fileOf(item).watched !== file.watched,
+      })
+      expect(marked).not.toBe(watched)
+      expect(marked).toContain(WATCHED_VALUES.single.watched)
+      const unmarked = await flip({
+        kind: STATUS_CELL_KINDS.watched,
+        isDone: (item) => fileOf(item).watched === file.watched,
+      })
+      expect(unmarked).toBe(watched)
+    } finally {
+      await fixture.setWatched({
+        watched: file.watched,
+        targets: [{ kind: WATCH_TARGET_KINDS.media, id: file.id }],
+      })
+    }
+
+    // Select on Favourite turns it on, and off again.
+    const favourite = markSaid({ kind: STATUS_CELL_KINDS.favourite, item: film })
+    try {
+      await toMark(favourite)
+      const liked = await flip({
+        kind: STATUS_CELL_KINDS.favourite,
+        isDone: (item) => fileOf(item).favourite !== file.favourite,
+      })
+      expect(liked).not.toBe(favourite)
+      expect(liked).toContain(VEGA_COPY.marks.selectToUnfavourite)
+      const unliked = await flip({
+        kind: STATUS_CELL_KINDS.favourite,
+        isDone: (item) => fileOf(item).favourite === file.favourite,
+      })
+      expect(unliked).toBe(favourite)
+    } finally {
+      await fixture.setFavourite({ id: file.id, favourite: file.favourite })
+    }
+
+    // The rating sheet: Back closes it with nothing changed, Right and Select save one more, Remove takes it back.
+    const rating = film.userRating
+    const rate = markSaid({ kind: STATUS_CELL_KINDS.rating, item: film })
+    const start = sheetStartOf(rating)
+    const raised = steppedUserRating({ rating: start, by: NUDGES.higher })
+    const { ratingSheet: sheet } = VEGA_COPY
+    try {
+      await toMark(rate)
+      await pressKey({ key: REMOTE_KEYS.select })
+      await waitForFocusOn(sheet.stepperSaid(start))
+      await pressKey({ key: REMOTE_KEYS.back })
+      expect(await (await waitForFocusOn(rate)).isExisting()).toBe(true)
+      expect(await isShowing(film.summary ?? '')).toBe(true)
+      expect((await filmNow()).userRating).toBe(rating)
+
+      await pressKey({ key: REMOTE_KEYS.select })
+      await waitForFocusOn(sheet.stepperSaid(start))
+      await pressKey({ key: REMOTE_KEYS.right })
+      await waitForFocusOn(sheet.stepperSaid(raised))
+      const rated = await flip({
+        kind: STATUS_CELL_KINDS.rating,
+        isDone: (item) => item.userRating === raised,
+      })
+      expect(rated).toBe(
+        markSaid({ kind: STATUS_CELL_KINDS.rating, item: { ...film, userRating: raised } }),
+      )
+
+      await pressKey({ key: REMOTE_KEYS.select })
+      await waitForFocusOn(sheet.stepperSaid(raised))
+      await pressKey({ key: REMOTE_KEYS.down })
+      await waitForFocusOn(sheet.save)
+      await pressKey({ key: REMOTE_KEYS.right })
+      await waitForFocusOn(sheet.remove)
+      const removed = await flip({
+        kind: STATUS_CELL_KINDS.rating,
+        isDone: (item) => item.userRating === null,
+      })
+      expect(removed).toBe(
+        markSaid({ kind: STATUS_CELL_KINDS.rating, item: { ...film, userRating: null } }),
+      )
+    } finally {
+      await fixture.setItemRating({ id: film.id, rating })
+    }
+
+    await pressKey({ key: REMOTE_KEYS.down })
+    expect(await (await waitForFocusOn(VEGA_COPY.play)).isExisting()).toBe(true)
   })
 
   it("goes Back from the film's page to Home, with the remote on the film's card", async () => {
@@ -192,10 +380,25 @@ describe('Raven on Vega OS against the fixture', () => {
   it('offers Resume and lists the film under Continue watching while it has a saved spot', async () => {
     // The virtual device cannot play the film's AC-3, so the server is told where it stopped.
     await fixture.saveProgress({ id: movie.id, position: FILM_SPOT_S, audio: null })
+    // What the page said of the film while it was under way, to look for once its spot is cleared.
+    let wasUnderWay: UnderWayWords | null = null
     try {
       await pressKey({ key: REMOTE_KEYS.select })
       expect(await (await waitForFocusOn(VEGA_COPY.resume)).isExisting()).toBe(true)
       expect(await (await session.$(byLabel(VEGA_COPY.play))).isExisting()).toBe(false)
+      // Under way: Watched says how far, the time left stands beside Resume, and the poster wears its line.
+      const stopped = await filmNow()
+      const file = fileOf(stopped)
+      const underWay = markSaid({ kind: STATUS_CELL_KINDS.watched, item: stopped })
+      const timeLeft = timeLeftIn(file)
+      const line = progressLineOf(stopped)
+      if (timeLeft === null || line === null)
+        throw new Error('The server has the film not under way')
+      wasUnderWay = { timeLeft, line }
+      expect(underWay).toContain(VEGA_COPY.marks.percent(Math.round(progressOf(file) * 100)))
+      expect(await isLabelled(underWay)).toBe(true)
+      expect(await isShowing(timeLeft)).toBe(true)
+      expect(await isLabelled(line)).toBe(true)
       await pressKey({ key: REMOTE_KEYS.back })
       expect(await isFirstInProgress(FIXTURE_SERVER.movie.title)).toBe(true)
     } finally {
@@ -205,6 +408,11 @@ describe('Raven on Vega OS against the fixture', () => {
     await pressKey({ key: REMOTE_KEYS.down })
     await pressKey({ key: REMOTE_KEYS.select })
     expect(await (await waitForFocusOn(VEGA_COPY.play)).isExisting()).toBe(true)
+    // The spot cleared, all three are gone: Watched says what it did before, with no time left and no line.
+    expect(await isLabelled(markSaid({ kind: STATUS_CELL_KINDS.watched, item: film }))).toBe(true)
+    if (wasUnderWay === null) throw new Error("The film's page was not read while under way")
+    expect(await isShowing(wasUnderWay.timeLeft)).toBe(false)
+    expect(await isLabelled(wasUnderWay.line)).toBe(false)
     await pressKey({ key: REMOTE_KEYS.back })
     await waitUntilGone(VEGA_COPY.continueWatching)
     expect(await (await waitForFocusOn(FIXTURE_SERVER.movie.title)).isExisting()).toBe(true)

@@ -51,9 +51,14 @@ export const ITEM_COPY = {
   // A season's Watched, over every episode in it.
   seasonWatched: { mark: 'Mark season watched', marked: 'Season watched' },
   favourite: 'Favourite',
-  binge: 'Binge',
   markBinging: 'Mark as binging',
   binging: 'Binging',
+  // The captions under the status panel's marks, and the words beside their icons.
+  watched: 'Watched',
+  // How far through a video in progress is, in the Watched mark's place.
+  watchedShare: (percent: number) => `${percent}%`,
+  on: 'On',
+  off: 'Off',
   // What a show's Binge says while four other shows fill the list.
   bingeLimit: 'You can binge up to four shows. Remove a show to make room for another.',
 } as const

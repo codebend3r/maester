@@ -58,7 +58,7 @@ import { ShuffleButton } from '@/components/ShuffleButton/ShuffleButton'
 import { Summary } from '@/components/Summary/Summary'
 import { TmdbCredit } from '@/components/TmdbCredit/TmdbCredit'
 import { WatchedMark } from '@/components/WatchedMark/WatchedMark'
-import { WATCHED_TOGGLE_COPY } from '@/components/WatchedToggle/copy'
+import { WATCHED_VALUES } from '@raven/ui/headless'
 import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
 import { api } from '@/lib/api'
 import { itemQuery } from '@/lib/queries'
@@ -236,7 +236,7 @@ const SeasonView = ({ show, season }: SeasonViewProps) => {
             },
             {
               caption: COMMON_COPY.watched,
-              control: <WatchedToggle {...toggle} phoneWords={WATCHED_TOGGLE_COPY.season} />,
+              control: <WatchedToggle {...toggle} values={WATCHED_VALUES.group} />,
             },
             {
               caption: COMMON_COPY.favourite,

@@ -1,5 +1,5 @@
-import { type TitleRequestAsk, isApprovedOwner } from '@raven/core'
-import { ravenQueriesFor } from '@raven/ui/queries'
+import { type TitleRequestAsk, type WatchTarget, isApprovedOwner } from '@raven/core'
+import { bingeStateQuery, ravenQueriesFor } from '@raven/ui/queries'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/server/server'
@@ -25,6 +25,60 @@ export const useSetItemRating = (id: number) => {
   return useMutation({
     mutationFn: (rating: number | null) => api.setItemRating({ id, rating }),
     onSuccess: (details) => queryClient.setQueryData(queries.itemQuery(id).queryKey, details),
+  })
+}
+
+type SetWatchedProps = { watched: boolean; target: WatchTarget }
+
+/**
+ * Marking a title watched or unwatched: every file under a show or a season, or the one file a
+ * film's or an episode's page plays. The server answers nothing, so every answer is read again,
+ * as it is when the player closes.
+ */
+export const useSetWatched = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ watched, target }: SetWatchedProps) =>
+      api.setWatched({ watched, targets: [target] }),
+    onSuccess: () => queryClient.invalidateQueries(),
+  })
+}
+
+// Making a show or a season a favourite, or taking that back: its page shows the answer.
+export const useSetItemFavourite = (id: number) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (favourite: boolean) => api.setItemFavourite({ id, favourite }),
+    onSuccess: (details) => queryClient.setQueryData(queries.itemQuery(id).queryKey, details),
+  })
+}
+
+// Making a film's or an episode's file a favourite, or taking that back; its title's page is read again.
+export const useSetMediaFavourite = (id: number) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (favourite: boolean) => api.setFavourite({ id, favourite }),
+    onSuccess: () => queryClient.invalidateQueries(),
+  })
+}
+
+// Who the binge list belongs to: the signed-in account, or this word before `GET /api/me` answers.
+const NO_ACCOUNT = 'signed-out'
+
+// The account's binge query, keyed by the account as on the other Ravens.
+const useBingeQuery = () =>
+  bingeStateQuery({ account: useMe().data?.id ?? NO_ACCOUNT, readBinge: () => api.getBinge() })
+
+// The shows the account is binging, which a show's page reads for its Binging mark.
+export const useBinge = () => useQuery(useBingeQuery())
+
+// Starting or stopping a show's binge: the server answers the account's list, which the page then shows.
+export const useSetBinge = (id: number) => {
+  const queryClient = useQueryClient()
+  const { queryKey } = useBingeQuery()
+  return useMutation({
+    mutationFn: (binge: boolean) => api.setBinge({ id, binge }),
+    onSuccess: (state) => queryClient.setQueryData(queryKey, state),
   })
 }
 

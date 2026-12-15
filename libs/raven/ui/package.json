@@ -23,6 +23,10 @@
       "types": "./dist/queries.d.ts",
       "default": "./dist/queries.js"
     },
+    "./itemStatus": {
+      "types": "./dist/itemStatus.d.ts",
+      "default": "./dist/itemStatus.js"
+    },
     "./canPlay": {
       "types": "./dist/lib/canPlay.d.ts",
       "default": "./dist/canPlay.js"

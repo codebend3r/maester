@@ -128,6 +128,17 @@ const CARD_FACES = {
   [PICTURE_STATES.missing]: CardInitial,
 } as const satisfies Record<PictureState, ComponentType<CardFaceProps>>
 
+// The corner a picture's check stands in: its foot's on a card, its top's on an item page's own picture, clear of the progress line.
+export const CHECK_PLACES = { foot: 'foot', top: 'top' } as const
+
+type CheckPlace = (typeof CHECK_PLACES)[keyof typeof CHECK_PLACES]
+
+// The edge a check keeps its inset from, beside the right one.
+const CHECK_EDGES = {
+  [CHECK_PLACES.foot]: 'bottom',
+  [CHECK_PLACES.top]: 'top',
+} as const satisfies Record<CheckPlace, 'bottom' | 'top'>
+
 type CardPictureProps = {
   card: Pick<ShelfCard, 'title' | 'shape' | 'picture' | 'progress' | 'logo' | 'check'>
   width: number
@@ -137,13 +148,17 @@ type CardPictureProps = {
   radius?: number
   // How the watched check is sized: touch's sizes unless a TV passes its own, as it does for the radius.
   badge?: WatchedBadge
+  checkPlace?: CheckPlace
+  // Names for the progress line and the check, for a picture the end to end flows read both off.
+  testIDs?: { progress: string; check: string }
   // Hears the title art fail to load, so the card can put its title's words back.
   onLogoError?: () => void
 }
 
 /**
  * A card's picture: its poster, backdrop or frame grab, else its title's first letter, with
- * where playback stopped along its foot and the card's check in its bottom right corner: the
+ * where playback stopped along its foot and the card's check in its bottom right corner (its
+ * top right on an item page's own picture, `checkPlace`): the
  * theme's primary tone once all of it is watched, green on a requested Requests title. `ring`
  * draws the focus ring just outside it, as the web's `:focus-visible`
  * outline does, in the theme's focus colour. `radius` rounds its corners: the web's
@@ -156,6 +171,8 @@ export const CardPicture = ({
   ring = 0,
   radius = SIZES.radius,
   badge = TOUCH_WATCHED_BADGE,
+  checkPlace = CHECK_PLACES.foot,
+  testIDs,
   onLogoError,
 }: CardPictureProps) => {
   // What failed is the picture with those headers: with new cookies it is asked for again.
@@ -201,7 +218,7 @@ export const CardPicture = ({
           </View>
         )}
         {card.progress > 0 && (
-          <View style={styles.track}>
+          <View style={styles.track} testID={testIDs?.progress}>
             <View style={[styles.fill, { width: `${card.progress * 100}%` }]} />
           </View>
         )}
@@ -216,9 +233,10 @@ export const CardPicture = ({
                 height: badgeSize,
                 borderRadius: badgeSize / 2,
                 right: badge.inset,
-                bottom: badge.inset,
+                [CHECK_EDGES[checkPlace]]: badge.inset,
               },
             ]}
+            testID={testIDs?.check}
           >
             <Icon colour={check.ink} name={APP_ICONS.check} size={badgeSize * WATCHED_BADGE.icon} />
           </View>

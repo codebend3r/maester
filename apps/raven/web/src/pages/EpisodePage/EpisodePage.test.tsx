@@ -78,9 +78,12 @@ describe('EpisodePage', () => {
     )
   })
 
-  it('says how much is left of an episode started, and draws the line of it', async () => {
+  it('says how much is left of an episode started, and how far through it Watched is', async () => {
     open()
     expect(await screen.findByText('45m left')).toBeInTheDocument()
+    const watched = screen.getByRole('button', { name: 'Watched' })
+    expect(watched).toHaveTextContent(/^\d+%$/)
+    expect(watched).toHaveAttribute('aria-pressed', 'mixed')
   })
 
   it('leads to the episodes either side in its season, in the same library', async () => {
@@ -158,8 +161,9 @@ describe('EpisodePage', () => {
       calls.push(input)
     })
     open()
+    // Under way, so partly watched: pressing it marks it watched.
     const toggle = await screen.findByRole('button', { name: 'Watched' })
-    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(toggle).toHaveAttribute('aria-pressed', 'mixed')
     await userEvent.click(toggle)
     set.mockRestore()
     expect(calls).toEqual([{ watched: true, targets: [{ kind: 'media', id: EPISODE_TWO.id }] }])

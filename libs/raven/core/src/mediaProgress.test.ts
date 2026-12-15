@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { progressOf, resumeAtFor, timeLeftOf } from '@/mediaProgress'
+import { progressOf, resumeAtFor, timeLeftOf, underWayPercentOf } from '@/mediaProgress'
 import { mediaItem } from '@/test/fixtures'
 
 describe('progressOf', () => {
@@ -8,6 +8,18 @@ describe('progressOf', () => {
     expect(progressOf(mediaItem({ position: 0, duration: 120 }))).toBe(0)
     expect(progressOf(mediaItem({ position: 30, duration: null }))).toBe(0)
     expect(progressOf(mediaItem({ position: 300, duration: 120 }))).toBe(1)
+  })
+})
+
+describe('underWayPercentOf', () => {
+  it('is the whole percentage played of a video under way', () => {
+    expect(underWayPercentOf(mediaItem({ position: 54, duration: 120 }))).toBe(45)
+  })
+
+  it('is nothing once watched, before it starts, or while it rounds to nothing', () => {
+    expect(underWayPercentOf(mediaItem({ position: 54, duration: 120, watched: true }))).toBe(0)
+    expect(underWayPercentOf(mediaItem({ position: 0, duration: 120 }))).toBe(0)
+    expect(underWayPercentOf(mediaItem({ position: 1, duration: 1000 }))).toBe(0)
   })
 })
 
