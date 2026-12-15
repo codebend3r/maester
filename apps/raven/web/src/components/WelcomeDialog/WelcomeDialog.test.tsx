@@ -12,7 +12,7 @@ import userEvent from '@testing-library/user-event'
 import { WELCOME_COPY } from '@/components/WelcomeDialog/copy'
 import { Welcome } from '@/components/WelcomeDialog/WelcomeDialog'
 import { STORE_KEYS } from '@/stores/storage'
-import { useWelcome } from '@/stores/welcome'
+import { WELCOME_EDITION, useWelcome } from '@/stores/welcome'
 
 type DrivenProps = { isDriven: boolean }
 
@@ -23,7 +23,7 @@ const driven = ({ isDriven }: DrivenProps) =>
 describe('Welcome', () => {
   beforeEach(() => {
     driven({ isDriven: false })
-    useWelcome.setState({ hasSeenWelcome: false })
+    useWelcome.setState({ seenEdition: 0 })
     usePlayerPrefs.setState({
       audioLanguage: null,
       videoQuality: DEFAULT_VIDEO_QUALITY,
@@ -50,7 +50,7 @@ describe('Welcome', () => {
     })
     await userEvent.click(screen.getByRole('button', { name: WELCOME_COPY.save }))
 
-    expect(useWelcome.getState().hasSeenWelcome).toBe(true)
+    expect(useWelcome.getState().seenEdition).toBe(WELCOME_EDITION)
     expect(usePlayerPrefs.getState()).toMatchObject({
       audioLanguage: 'ja',
       subtitles: { on: false, language: null },
@@ -104,7 +104,7 @@ describe('Welcome', () => {
       target: { value: 'fr' },
     })
     await userEvent.click(screen.getByRole('button', { name: WELCOME_COPY.later }))
-    expect(useWelcome.getState().hasSeenWelcome).toBe(true)
+    expect(useWelcome.getState().seenEdition).toBe(WELCOME_EDITION)
     expect(usePlayerPrefs.getState()).toMatchObject({
       audioLanguage: null,
       videoQuality: DEFAULT_VIDEO_QUALITY,
@@ -118,7 +118,7 @@ describe('Welcome', () => {
   it('counts as seen the moment it opens, so leaving with it still up never shows it again', async () => {
     const { unmount } = render(<Welcome />)
     expect(screen.getByRole('dialog', { name: WELCOME_COPY.title })).toBeTruthy()
-    expect(useWelcome.getState().hasSeenWelcome).toBe(true)
+    expect(useWelcome.getState().seenEdition).toBe(WELCOME_EDITION)
     unmount()
 
     render(<Welcome />)
@@ -129,6 +129,36 @@ describe('Welcome', () => {
     window.localStorage.removeItem(STORE_KEYS.welcome)
     render(<Welcome />)
     expect(screen.getByRole('dialog', { name: WELCOME_COPY.title })).toBeTruthy()
-    expect(window.localStorage.getItem(STORE_KEYS.welcome)).toContain('"hasSeenWelcome":true')
+    expect(window.localStorage.getItem(STORE_KEYS.welcome)).toContain(
+      `"seenEdition":${WELCOME_EDITION}`,
+    )
+  })
+
+  it('asks once more on a device that saw an earlier welcome, with its answers filled in', async () => {
+    window.localStorage.setItem(
+      STORE_KEYS.welcome,
+      JSON.stringify({ state: { hasSeenWelcome: true }, version: 0 }),
+    )
+    await useWelcome.persist.rehydrate()
+    usePlayerPrefs.setState({ audioLanguage: 'ja' })
+
+    const { unmount } = render(<Welcome />)
+    expect(screen.getByRole('dialog', { name: WELCOME_COPY.title })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: WELCOME_COPY.audio })).toHaveProperty('value', 'ja')
+    unmount()
+
+    await useWelcome.persist.rehydrate()
+    render(<Welcome />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('is not shown again to a device that saw this edition', async () => {
+    window.localStorage.setItem(
+      STORE_KEYS.welcome,
+      JSON.stringify({ state: { seenEdition: WELCOME_EDITION }, version: 0 }),
+    )
+    await useWelcome.persist.rehydrate()
+    render(<Welcome />)
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

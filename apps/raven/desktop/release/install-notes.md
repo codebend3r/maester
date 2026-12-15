@@ -10,7 +10,7 @@ brew trust maester-tv/tap
 brew install --cask raven
 ```
 
-`brew upgrade --cask raven` moves to the next release.
+`brew upgrade --cask raven` moves to the next release. Wren for Mac installs the same way, as `brew install --cask wren`.
 
 ### macOS
 

@@ -3,10 +3,12 @@ import { SPLASH_COPY } from '@/copy'
 import { GITHUB_RELEASES, LATEST } from '@/e2e/releasesFixture'
 import {
   ATTRIBUTES,
+  BREW_COMMANDS,
   LINKS,
   NAVS,
   PAGE_COPY,
   SITE_PAGES,
+  expectBrewCopy,
   expectPage,
   navLink,
   open,
@@ -85,6 +87,11 @@ test.describe("Wren's page", () => {
       ATTRIBUTES.href,
       TV_APK.url,
     )
+  })
+
+  test('gives the Homebrew commands, and copies them at a click', async ({ page }) => {
+    await open({ page, sitePage: SITE_PAGES.wren })
+    await expectBrewCopy({ page, command: BREW_COMMANDS.wren })
   })
 
   test('says how to install on iPhone, iPad and Apple TV through TestFlight', async ({ page }) => {

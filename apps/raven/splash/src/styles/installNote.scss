@@ -38,4 +38,70 @@
     font-weight: 600;
     overflow-wrap: anywhere;
   }
+
+  code {
+    color: var(--color-bark);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
+  }
+}
+
+// Install cards side by side where there is room, as on Raven's page.
+.install-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21.25rem), 1fr));
+  align-items: start;
+  gap: var(--space-8);
+}
+
+// Commands to paste into a terminal, with the button that copies them all.
+.command {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'lines copy';
+  align-items: start;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-deep);
+
+  // On a phone the commands take the full width, the button under them.
+  @media (max-width: 30rem) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'lines'
+      'copy';
+    justify-items: start;
+  }
+}
+
+.command-lines {
+  grid-area: lines;
+  margin: 0;
+  overflow-x: auto;
+  line-height: var(--line-relaxed);
+  user-select: all;
+}
+
+.command-copy {
+  grid-area: copy;
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-action);
+  background: var(--color-moss);
+  color: var(--color-bark);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-moss-hi);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
 }
