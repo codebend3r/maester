@@ -32,7 +32,8 @@ import {
 import { TIME_MS } from '@/main/player/timeReader'
 import { SIDECAR_BUDGET_MS } from '@/main/player/sidecars'
 import type { Timers } from '@shared/desktop'
-import { createFakeMpv, fakeTimers } from '@/main/test/playerFakes'
+import { createFakeMpv } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 
 const mpvTrack = (fields: Pick<MpvTrack, 'id' | 'type'> & Partial<MpvTrack>): MpvTrack => ({
   selected: undefined,
@@ -272,6 +273,7 @@ const setup = ({ timers, sidecarsOf = () => [], refusedAccount = () => null }: S
     canChooseAo: false,
     platform: DESKTOP_PLATFORMS.mac,
     timers: timers ?? clock.timers,
+    serverStallMs: SERVER_STALL_MS,
     onActivity: (next) => {
       activity.push(next)
     },
@@ -341,6 +343,7 @@ describe('hardening', () => {
       canChooseAo: false,
       platform: DESKTOP_PLATFORMS.mac,
       timers: fakeTimers().timers,
+      serverStallMs: SERVER_STALL_MS,
       onActivity: () => {},
       onFirstFrame: () => {},
       warn: () => {},
@@ -364,6 +367,7 @@ describe('hardening', () => {
       canChooseAo: false,
       platform: DESKTOP_PLATFORMS.mac,
       timers: fakeTimers().timers,
+      serverStallMs: SERVER_STALL_MS,
       onActivity: () => {},
       onFirstFrame: () => {},
       warn: (message) => {
@@ -1377,6 +1381,7 @@ describe('createPlayerService', () => {
         canChooseAo: false,
         platform: DESKTOP_PLATFORMS.mac,
         timers: fakeTimers().timers,
+        serverStallMs: SERVER_STALL_MS,
         onActivity: () => {
           throw new Error('activity')
         },

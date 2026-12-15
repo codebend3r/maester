@@ -1,6 +1,7 @@
 import type { IncomingMessage } from 'node:http'
 import { MEDIA_TICKET_PARAM, SERVER_COOKIES } from '@raven/core'
-import { ACCOUNT_TICKET_PREFIX, AUTH_V1_PREFIX, bearerOf } from '@/e2e/fixtureAuth'
+import { FIXTURE_AUTH_PATHS } from '@raven/core/fixtureAuth'
+import { ACCOUNT_TICKET_PREFIX, bearerOf } from '@/e2e/fixtureAuth'
 import { parseJson, partsOf, URL_BASE } from '@/e2e/fixtureHttp'
 
 export type FixtureRequest = {
@@ -116,6 +117,6 @@ export const logOf = ({ request, body }: LogOfProps): FixtureRequest => {
       (name) => name !== UNLOCK_COOKIE && name !== ADMIN_COOKIE,
     ),
     range: request.headers.range ?? null,
-    body: partsOf(request.url ?? '').pathname.startsWith(AUTH_V1_PREFIX) ? null : body,
+    body: partsOf(request.url ?? '').pathname.startsWith(FIXTURE_AUTH_PATHS.prefix) ? null : body,
   }
 }

@@ -1,12 +1,12 @@
 import { type AudioBitrate, PLAYER_SOURCE_KINDS } from '@raven/core'
-import type { DownloadService } from '@/main/downloads/downloadService'
+import type { PagePlayback } from '@/main/downloads/downloadService'
 import type { ResolvedSource } from '@/main/player/loadTarget'
 import type { ServerSources } from '@/main/servers/serverSources'
 
 type CreateMusicResolveProps = {
   // The music relay's sources, which mint the track's first ticket.
   sources: Pick<ServerSources, 'resolveTrack'>
-  downloads: Pick<DownloadService, 'trackPathOf'>
+  downloads: Pick<PagePlayback, 'trackPathOf'>
 }
 
 export type MusicResolveProps = {

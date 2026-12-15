@@ -3,12 +3,13 @@ import { describe, expect, it } from 'bun:test'
 import {
   EMPTY_DOWNLOADS,
   NO_PENDING,
+  UNASKED_PICTURES,
+  UNFILED,
   type DownloadEntry,
-  type DownloadsState,
 } from '@/main/downloads/downloadState'
-import type { DownloadsStore } from '@/main/downloads/downloadStore'
 import { removeFolder, sweepDownloads } from '@/main/downloads/sweep'
 import { fakeDisk, fsError } from '@/main/test/downloadFakes'
+import { memoryStore } from '@/main/test/memoryStore'
 
 const SERVER_ID = '6f1c1c0e-3b0a-4f4e-8a55-0d2f3c5b7e11'
 const OTHER_SERVER_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
@@ -36,22 +37,12 @@ const entryFor = (n: number, overrides: Partial<DownloadEntry> = {}): DownloadEn
   watchedAt: null,
   serverPosition: 0,
   pending: NO_PENDING,
+  filing: UNFILED,
+  pictures: UNASKED_PICTURES,
   createdAt: 1,
   track: undefined,
   ...overrides,
 })
-
-const memoryStore = (initial: DownloadsState): DownloadsStore => {
-  const state = { value: initial }
-  return {
-    read: () => state.value,
-    update: (change) => {
-      state.value = change(state.value)
-    },
-    flush: async () => undefined,
-    isDirty: () => false,
-  }
-}
 
 type SetupProps = {
   entries?: DownloadEntry[]

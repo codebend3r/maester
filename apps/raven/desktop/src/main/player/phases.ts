@@ -1,6 +1,10 @@
-// Where a title is in its life: `dead` once mpv stopped for good.
+/**
+ * Where a title is in its life: `stalled` once a server title ran its stall budget out, which
+ * is idle but for the load it ended; `dead` once mpv stopped for good.
+ */
 export const PLAYER_PHASES = {
   idle: 'idle',
+  stalled: 'stalled',
   loading: 'loading',
   loaded: 'loaded',
   dead: 'dead',

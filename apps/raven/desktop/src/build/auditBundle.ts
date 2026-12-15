@@ -22,7 +22,7 @@ import {
   windowsBundleProblems,
 } from '@/build/bundleAudit'
 import { versionOf } from '@shared/desktop/build'
-import { signingFrom } from '@/build/forgeOptions'
+import { signingFrom } from '@shared/desktop/build'
 import { listSignables, SIGNABLE_KINDS } from '@/build/machO'
 
 const execFileAsync = promisify(execFile)

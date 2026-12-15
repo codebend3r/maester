@@ -6,7 +6,8 @@ import {
   SERVER_METHODS,
   shownDeviceCode,
 } from '@raven/core'
-import { AUTH_V1, DEVICE_RPC_PATHS, FIXTURE_ACCOUNT } from '@/e2e/fixtureAuth'
+import { FIXTURE_AUTH_PATHS } from '@raven/core/fixtureAuth'
+import { DEVICE_RPC_PATHS, FIXTURE_ACCOUNT } from '@/e2e/fixtureAuth'
 import { requestsTo } from '@/e2e/fixtureRequests'
 import { heading, signIn } from '@/e2e/harness'
 import { WEB_COPY } from '@/e2e/webCopy'
@@ -114,7 +115,8 @@ test.describe.serial('the account in Raven', () => {
     const fixture = session.server()
     const signOuts = () =>
       fixture.requests.filter(
-        ({ method, path }) => method === SERVER_METHODS.post && path.startsWith(AUTH_V1.logout),
+        ({ method, path }) =>
+          method === SERVER_METHODS.post && path.startsWith(FIXTURE_AUTH_PATHS.logout),
       ).length
     expect(signOuts()).toBe(0)
 

@@ -1,11 +1,7 @@
 import { DOWNLOAD_STATUS_KINDS } from '@raven/core'
 import { describe, expect, it } from 'bun:test'
-import {
-  EMPTY_DOWNLOADS,
-  adoptServers,
-  type DownloadsState,
-  type Pending,
-} from '@/main/downloads/downloadState'
+import { adoptServers } from '@/main/downloads/adopt'
+import { EMPTY_DOWNLOADS, type DownloadsState, type Pending } from '@/main/downloads/downloadState'
 import { entry, id, SERVER_A, SERVER_B, stateOf } from '@/main/test/downloadEntries'
 
 describe('adoptServers', () => {

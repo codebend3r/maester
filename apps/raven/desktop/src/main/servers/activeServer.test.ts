@@ -11,7 +11,7 @@ import {
   DIRECTORY_MESSAGES,
   type ServerDirectory,
 } from '@/main/servers/serverDirectory'
-import { fakeTimers } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 
 const HOME: ServerEntry = {
   id: '00000000-0000-4000-8000-0000000000a1',

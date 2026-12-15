@@ -1,5 +1,5 @@
 import { appendFile, mkdir, rename, rm, stat } from 'node:fs/promises'
-import { errorText } from '@/main/log/errorText'
+import { errorText } from '@shared/desktop'
 import { createLog, type Log, logFsFrom, SILENT_LOG } from '@/main/log/log'
 import type { Timers } from '@shared/desktop'
 

@@ -16,14 +16,14 @@ import {
   noteWatched,
   oweOtherAccounts,
   sameGroup,
+  savedPicturesOf,
   sortDownloads,
   type DownloadEntry,
-  type DownloadsState,
 } from '@/main/downloads/downloadState'
 import type { DownloadsStore } from '@/main/downloads/downloadStore'
 import { downloadsDirFor, sidecarPathFor, mediaPathFor } from '@/main/downloads/space'
 import type { GrantedFile, Grants } from '@/main/grants'
-import { errorText } from '@/main/log/errorText'
+import { errorText } from '@shared/desktop'
 import type { LocalSidecar } from '@/main/player/loadTarget'
 import { refused } from '@/main/replies'
 import {
@@ -54,7 +54,6 @@ export type DownloadPlaybackDeps = {
   stat: (path: string) => Promise<{ size: number; mtimeMs: number }>
   now: () => number
   warn: (message: string) => void
-  change: (apply: (state: DownloadsState) => DownloadsState) => void
   // Tells the page the list changed when only a share watched did.
   announce: () => void
   // A position was recorded as pending for this download, so the server is owed it.
@@ -73,11 +72,18 @@ type OpenTitleProps = { mediaId: number }
 
 type NextOfProps = { fileId: string }
 
-type FromLabelOfProps = { path: string }
-
 type LabelOfProps = { path: string }
 
-type ServerPositionOfProps = { fileId: string }
+type LocalFileOfProps = { file: Readonly<GrantedFile> }
+
+/**
+ * What the player is told of a granted download besides its grant: its title, where it came
+ * from, its media, its title art, and where the server had it when it was confirmed.
+ */
+type LocalFileFacts = Pick<LocalFile, 'label' | 'folder' | 'mediaId' | 'logo'> & {
+  // 0 once a position was noted here, after which the local resume spot decides.
+  serverPosition: number
+}
 
 type NoteOpenedProps = { fileId: string }
 
@@ -109,22 +115,13 @@ export type DownloadPlayback = {
   nextOf: (input: NextOfProps) => Promise<Readonly<GrantedFile> | null>
   // The subtitle files kept beside a granted download's video; none for any other file.
   sidecarsOf: (fileId: string) => readonly LocalSidecar[]
-  /**
-   * "Downloaded from <server>" for a path in the downloads folder, or "Downloaded" once raven
-   * player no longer plays from the server; else null.
-   */
-  fromLabelOf: (input: FromLabelOfProps) => string | null
   // The title of the download whose video is at `path`, else null.
   labelOf: (input: LabelOfProps) => string | null
-  // The server's media id of the download whose video is at `path`, else null.
-  mediaIdOf: (input: LabelOfProps) => number | null
-  // The saved title art of the download whose video is at `path`, and the name it spells; else null.
-  logoOf: (input: LabelOfProps) => LocalFile['logo']
   /**
-   * Where the server had a granted download when it was confirmed, for a file with no local
-   * resume spot; 0 once a position was noted here, and for any other file.
+   * A granted file's download, in one read of the list: null for any other file, and for a
+   * download's file outside the downloads folder.
    */
-  serverPositionOf: (input: ServerPositionOfProps) => number
+  localFileOf: (input: LocalFileOfProps) => LocalFileFacts | null
   /**
    * The page opened a granted file: the page is on it, and the next position noted for a
    * download's video is a play.
@@ -185,6 +182,14 @@ const forgetVideos = (state: PlayerState, { paths }: ForgetVideosProps): PlayerS
 // Reaching the end drops the resume spot, so a download marked watched is read whole.
 const isMarked = (entry: DownloadEntry | null): boolean =>
   entry !== null && entry.watchedAt !== null
+
+// The title art the player's header draws for a download: a saga's film by its own name.
+const logoOf = ({ pictures, group, label }: DownloadEntry): LocalFile['logo'] => {
+  const { logo } = savedPicturesOf(pictures)
+  if (logo === null) return null
+  const name = group.kind === DOWNLOAD_KINDS.saga ? label : group.title
+  return { pictureId: logo.id, name }
+}
 
 // The play side of Raven's downloads: a download played as a local file, and what it leaves.
 export const createDownloadPlayback = (deps: DownloadPlaybackDeps): DownloadPlayback => {
@@ -352,12 +357,27 @@ export const createDownloadPlayback = (deps: DownloadPlaybackDeps): DownloadPlay
     }))
   }
 
-  const fromLabelOf: DownloadPlayback['fromLabelOf'] = ({ path }) => {
+  // "Downloaded from <server>" for a path in the downloads folder, or "Downloaded" once Raven no longer plays from its server; else null.
+  const fromLabelOf = (path: string): string | null => {
     const [serverId = ''] = relative(downloadsDirFor({ userData: deps.userData }), path).split(sep)
     if (!isOpaqueId(serverId)) return null
     return deps.server.isInUse(serverId)
       ? DOWNLOAD_MESSAGES.downloadedFrom
       : DOWNLOAD_MESSAGES.downloadedElsewhere
+  }
+
+  // A saga's films each wear their own art, under the saga's name.
+  const localFileOf: DownloadPlayback['localFileOf'] = ({ file }) => {
+    const entry = entryAt(file.path)
+    const folder = fromLabelOf(file.path)
+    if (entry === null || folder === null) return null
+    return {
+      label: entry.label,
+      folder,
+      mediaId: entry.mediaId,
+      logo: logoOf(entry),
+      serverPosition: entry.serverPosition,
+    }
   }
 
   const playingIds = (): (string | null)[] => [playing.page.downloadId, playing.engine.downloadId]
@@ -397,7 +417,7 @@ export const createDownloadPlayback = (deps: DownloadPlaybackDeps): DownloadPlay
     const signedIn = deps.accountIdOf()
     const accountId = sitting === null ? sittingAccountOf() : sitting.accountId
     files.set(fileId, { downloadId, sitting: { isFresh: false, accountId } })
-    deps.change((state) => {
+    store.update((state) => {
       const local = forgetServerPosition({ state, downloadId })
       // Signed out, the play is this Mac's alone: there is no account to send it under.
       const pending =
@@ -480,18 +500,8 @@ export const createDownloadPlayback = (deps: DownloadPlaybackDeps): DownloadPlay
     trackPathOf,
     nextOf,
     sidecarsOf,
-    fromLabelOf,
     labelOf: ({ path }) => entryAt(path)?.label ?? null,
-    mediaIdOf: ({ path }) => entryAt(path)?.mediaId ?? null,
-    logoOf: ({ path }) => {
-      const entry = entryAt(path)
-      const logo = entry?.pictures?.logo ?? null
-      if (entry === null || logo === null) return null
-      // A saga's films each wear their own art, under the saga's name.
-      const name = entry.group.kind === DOWNLOAD_KINDS.saga ? entry.label : entry.group.title
-      return { pictureId: logo.id, name }
-    },
-    serverPositionOf: ({ fileId }) => entryOfFile(fileId)?.serverPosition ?? 0,
+    localFileOf,
     noteOpened,
     notePosition,
     notePlaying: ({ fileId }) => play({ side: PLAY_SIDES.engine, fileId }),

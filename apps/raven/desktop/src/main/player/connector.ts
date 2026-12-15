@@ -9,7 +9,7 @@ import {
   type PortService,
 } from '@/main/player/playerPort'
 import type { Timers } from '@shared/desktop'
-import { messageOf } from '@/shared/messageOf'
+import { messageOf } from '@shared/http'
 
 /**
  * How long a page waits on the engine before it is told to use the html engine. The

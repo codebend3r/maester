@@ -3,6 +3,8 @@ import {
   DOWNLOAD_STATUS_KINDS,
   MEDIA_PROBE_BYTES,
   type MediaTracks,
+  FAIL_REASONS,
+  PAUSE_REASONS,
 } from '@raven/core'
 import { describe, expect, it } from 'bun:test'
 import { CALL_NAMES } from '@/main/servers/allowlist'
@@ -15,12 +17,10 @@ import {
   EMPTY_DOWNLOADS,
   entryById,
   NO_PENDING,
+  UNASKED_PICTURES,
+  UNFILED,
   type DownloadEntry,
-  type DownloadsState,
-  FAIL_REASONS,
-  PAUSE_REASONS,
 } from '@/main/downloads/downloadState'
-import type { DownloadsStore } from '@/main/downloads/downloadStore'
 import { DOWNLOAD_STALL_MS } from '@/main/downloads/fetchFile'
 import {
   createMediaAccess,
@@ -52,9 +52,10 @@ import {
   whole,
   type Answer,
 } from '@/main/test/downloadFakes'
-import { fakeTimers } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 import { fakeCalls, keyOf, ok, type Reply } from '@/main/test/serverFakes'
 import { HTTP_STATUSES } from '@shared/http'
+import { memoryStore } from '@/main/test/memoryStore'
 
 const SERVER_ID = '6f1c1c0e-3b0a-4f4e-8a55-0d2f3c5b7e11'
 const GONE_SERVER_ID = '3b241101-e2bb-4255-8caf-4136c566a962'
@@ -97,22 +98,12 @@ const entryFor = (n: number, overrides: Partial<DownloadEntry> = {}): DownloadEn
   watchedAt: null,
   serverPosition: 0,
   pending: NO_PENDING,
+  filing: UNFILED,
+  pictures: UNASKED_PICTURES,
   createdAt: NOW,
   track: undefined,
   ...overrides,
 })
-
-const memoryStore = (initial: DownloadsState): DownloadsStore => {
-  const state = { value: initial }
-  return {
-    read: () => state.value,
-    update: (change) => {
-      state.value = change(state.value)
-    },
-    flush: async () => undefined,
-    isDirty: () => false,
-  }
-}
 
 const FAR_TICKET = accountTicket('one')
 
@@ -156,7 +147,9 @@ const setup = ({
   const dropped: (readonly DownloadEntry[])[] = []
   const warnings: string[] = []
   const wakes = { settled: 0 }
+  const ending = new AbortController()
   const queue = createDownloadQueue({
+    lifetime: ending.signal,
     store,
     server: { isInUse: (serverId) => serverId === serverIdOf() },
     access: media.access,
@@ -188,6 +181,8 @@ const setup = ({
   }
   return {
     queue,
+    // As the service's end does: every fetch stops.
+    dispose: () => ending.abort(),
     store,
     drive,
     network,
@@ -1538,7 +1533,7 @@ describe('the outage retry', () => {
     const again = setup({ entries: [entryFor(1)], access: async () => unreachable })
     again.queue.kick()
     await until(() => (again.statusOf(1)?.kind ?? null) === DOWNLOAD_STATUS_KINDS.failed)
-    again.queue.dispose()
+    again.dispose()
     expect(retries(again.pending)).toEqual([])
   })
 
@@ -1627,7 +1622,7 @@ describe('dispose', () => {
     const world = setup({ entries: [entryFor(1), entryFor(2), entryFor(3)] })
     world.queue.kick()
     await until(() => world.network.fileRequests().length === 2)
-    world.queue.dispose()
+    world.dispose()
     expect(world.network.fileRequests().every(({ signal }) => signal.aborted)).toBe(true)
     await ticks(10)
     world.queue.kick()
@@ -1646,7 +1641,7 @@ describe('dispose', () => {
     world.network.answers.file = serving({ size: 8, sent: 7, isEnding: false })
     world.queue.kick()
     await until(() => world.drive.sizeOf(partOf(1)) === 7)
-    world.queue.dispose()
+    world.dispose()
     expect(world.statusOf(1)).toEqual({ kind: DOWNLOAD_STATUS_KINDS.downloading, bytes: 7 })
   })
 })

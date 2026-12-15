@@ -10,19 +10,20 @@ import {
   factsOf,
   isContainerName,
   isMediaId,
+  bytesOf,
+  isUnderWay,
 } from '@raven/core'
 import { SERVER_NAME } from '@/main/desktopConfig'
 import { DOWNLOAD_MESSAGES } from '@/main/downloads/downloadMessages'
 import {
-  bytesOf,
   entryByMedia,
   isFileSize,
-  isUnderWay,
+  FILING_KINDS,
   NO_PENDING,
+  UNASKED_PICTURES,
   queue,
   setAutoDeleteDefault,
   type DownloadEntry,
-  type DownloadsState,
 } from '@/main/downloads/downloadState'
 import type { DownloadsStore } from '@/main/downloads/downloadStore'
 import { DONE, refused } from '@/main/replies'
@@ -51,8 +52,6 @@ type DownloadAsksDeps = {
   newId: () => string
   send: (event: DesktopEvent) => void
   warn: (message: string) => void
-  // Applies a change to the downloads, so the page hears it.
-  change: (apply: (state: DownloadsState) => DownloadsState) => void
   // The downloads as the page reads them, which a confirmation answers.
   list: () => DesktopReply
   // Whether the page is signed in to the server, so main has an account to ask with.
@@ -122,15 +121,15 @@ const entryOf = ({
   pending: NO_PENDING,
   createdAt,
   artwork: file.artwork,
-  library: file.library,
-  titleItemId: file.titleItemId,
+  filing: { kind: FILING_KINDS.filed, library: file.library, titleItemId: file.titleItemId },
+  pictures: UNASKED_PICTURES,
   facts: factsOf(file.media),
   track: file.track,
 })
 
 // The asks a download link raises: expanded, held for the page's answer, then queued or dropped.
 export const createDownloadAsks = (deps: DownloadAsksDeps): DownloadAsks => {
-  const { store, server, now, change } = deps
+  const { store, server, now } = deps
   const asks = new Map<string, HeldAsk>()
 
   const dropExpired = (): void => {
@@ -281,7 +280,7 @@ export const createDownloadAsks = (deps: DownloadAsksDeps): DownloadAsks => {
       entryOf({ file, downloadId: deps.newId(), serverId: filedUnder, autoDelete, createdAt }),
     )
     // The dialog's checkbox starts from the last choice made, so the choice becomes the default.
-    change((state) => setAutoDeleteDefault({ state: queue({ state, entries }), autoDelete }))
+    store.update((state) => setAutoDeleteDefault({ state: queue({ state, entries }), autoDelete }))
     const [first] = fresh
     if (first !== undefined) {
       deps.send({

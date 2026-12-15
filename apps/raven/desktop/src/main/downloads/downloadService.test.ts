@@ -12,6 +12,9 @@ import {
   type MediaItem,
   type Saga,
   DOWNLOAD_KINDS,
+  PICTURE_EXTENSIONS,
+  FAIL_REASONS,
+  PAUSE_REASONS,
 } from '@raven/core'
 import { describe, expect, it } from 'bun:test'
 import { type ConfigStore, type DesktopConfig, SERVER_NAME } from '@/main/desktopConfig'
@@ -26,14 +29,16 @@ import {
 } from '@/main/downloads/downloadService'
 import {
   EMPTY_DOWNLOADS,
-  FAIL_REASONS,
   NO_PENDING,
-  PAUSE_REASONS,
-  PICTURE_EXTENSIONS,
+  UNASKED_PICTURES,
+  type Filing,
+  UNFILED,
+  FILING_KINDS,
   type DownloadEntry,
   type SavedPicture,
   type DownloadsState,
   type EntryStatus,
+  PICTURES_KINDS,
 } from '@/main/downloads/downloadState'
 import { RESUME_SETTLE_MS } from '@/main/downloads/queueSchedule'
 import { DOWNLOADS_DEBOUNCE_MS } from '@/main/downloads/downloadStore'
@@ -57,7 +62,7 @@ import {
   ticks,
   until,
 } from '@/main/test/downloadFakes'
-import { fakeTimers } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 import {
   albumDetails,
   details,
@@ -122,6 +127,7 @@ const memoryConfig = (): ConfigStore => {
     },
     flush: async () => undefined,
     isDirty: () => false,
+    subscribe: () => () => undefined,
   }
 }
 
@@ -167,6 +173,15 @@ const SEASON = details({
   ],
 })
 
+type FiledAsProps = { titleItemId: number | null }
+
+// Filed under the one library, with its art from `titleItemId`.
+const filedAs = ({ titleItemId }: FiledAsProps): Filing => ({
+  kind: FILING_KINDS.filed,
+  library: { id: 1, name: 'Library', isPrivate: false },
+  titleItemId,
+})
+
 const entryFor = (overrides: Partial<DownloadEntry>): DownloadEntry => ({
   downloadId: '0f8fad5b-d9cb-469f-a165-70867728950e',
   serverId: SERVER_ID,
@@ -186,9 +201,8 @@ const entryFor = (overrides: Partial<DownloadEntry>): DownloadEntry => ({
   createdAt: NOW - 1000,
   track: undefined,
   // Filed and settled, so a pass over the pictures has nothing to ask the server for.
-  library: { id: 1, name: 'Library', isPrivate: false },
-  titleItemId: null,
-  pictures: { art: null, logo: null, isComplete: true },
+  filing: filedAs({ titleItemId: null }),
+  pictures: { kind: PICTURES_KINDS.asked, art: null, logo: null, isComplete: true },
   ...overrides,
 })
 
@@ -359,6 +373,17 @@ const setup = ({
 }
 
 type World = ReturnType<typeof setup>
+
+// An id no grant names.
+const UNGRANTED_ID = '00000000-0000-4000-8000-0000000000ff'
+
+type LogoAtProps = { world: World; path: string }
+
+// The title art the player's header draws for the video at `path`, as a grant of it carries it.
+const logoAt = ({ world, path }: LogoAtProps) =>
+  world.service.playback.localFileOf({
+    file: { fileId: UNGRANTED_ID, path, name: '', size: 0, mtimeMs: 0 },
+  })?.logo ?? null
 
 type AskForProps = { world: World; target: DownloadTarget }
 
@@ -764,8 +789,12 @@ describe('confirm', () => {
         pending: NO_PENDING,
         createdAt: NOW + 5000,
         artwork: { kind: 'none' },
-        library: { id: 1, name: 'Library', isPrivate: false },
-        titleItemId: null,
+        filing: {
+          kind: FILING_KINDS.filed,
+          library: { id: 1, name: 'Library', isPrivate: false },
+          titleItemId: null,
+        },
+        pictures: UNASKED_PICTURES,
         facts: {
           year: null,
           score: null,
@@ -1214,8 +1243,16 @@ describe('the queue', () => {
     const filed = { id: 2, name: 'Home videos', isPrivate: true }
     const world = setup({
       initial: holding(
-        entryFor({ library: filed, pictures: { art, logo, isComplete: true } }),
-        entryFor({ downloadId: OTHER_ID, mediaId: 12, library: undefined, pictures: undefined }),
+        entryFor({
+          filing: { kind: FILING_KINDS.filed, library: filed, titleItemId: null },
+          pictures: { kind: PICTURES_KINDS.asked, art, logo, isComplete: true },
+        }),
+        entryFor({
+          downloadId: OTHER_ID,
+          mediaId: 12,
+          filing: UNFILED,
+          pictures: UNASKED_PICTURES,
+        }),
       ),
     })
     const [first, second] = world.service.views()
@@ -1226,11 +1263,11 @@ describe('the queue', () => {
       contentType: 'image/png',
     })
     expect(world.service.pictureOf(OTHER_ID)).toBeNull()
-    expect(world.service.logoOf({ path: `${DOWNLOADS}/${SERVER_ID}/11/video.mkv` })).toEqual({
+    expect(logoAt({ world, path: `${DOWNLOADS}/${SERVER_ID}/11/video.mkv` })).toEqual({
       pictureId: logo.id,
       name: 'Severance',
     })
-    expect(world.service.logoOf({ path: `${DOWNLOADS}/${SERVER_ID}/12/video.mkv` })).toBeNull()
+    expect(logoAt({ world, path: `${DOWNLOADS}/${SERVER_ID}/12/video.mkv` })).toBeNull()
   })
 
   it("removes a title's pictures with its last download, and not before", async () => {
@@ -1239,12 +1276,17 @@ describe('the queue', () => {
       folder: 'item-4',
       extension: PICTURE_EXTENSIONS.jpg,
     }
-    const pictures = { art, logo: null, isComplete: true }
+    const pictures = { kind: PICTURES_KINDS.asked, art, logo: null, isComplete: true }
     const folder = `${DOWNLOADS}/${SERVER_ID}/pictures/item-4`
     const world = setup({
       initial: holding(
-        entryFor({ titleItemId: 4, pictures }),
-        entryFor({ downloadId: OTHER_ID, mediaId: 12, titleItemId: 4, pictures }),
+        entryFor({ filing: filedAs({ titleItemId: 4 }), pictures }),
+        entryFor({
+          downloadId: OTHER_ID,
+          mediaId: 12,
+          filing: filedAs({ titleItemId: 4 }),
+          pictures,
+        }),
       ),
       disk: { [`${folder}/${art.id}.jpg`]: 3 },
     })
@@ -1486,19 +1528,21 @@ describe('playing a download', () => {
       ),
       videos: { [VIDEO]: FILE },
     })
-    const { fileId, queue } = targetOf(await world.service.open({ downloadId: ID }))
+    const { fileId, queue } = targetOf(await world.service.playback.open({ downloadId: ID }))
     expect(world.grants.fileOf(fileId)?.path).toBe(VIDEO)
     expect(queue).toEqual([])
-    expect(world.service.sidecarsOf(fileId)).toHaveLength(1)
-    expect(world.service.fromLabelOf({ path: VIDEO })).toBe('Downloaded from raven')
-    expect(world.service.labelOf({ path: VIDEO })).toBe('S01E01 Good News')
-    expect(world.service.mediaIdOf({ path: VIDEO })).toBe(11)
-    world.service.noteOpened({ fileId })
-    world.service.notePlaying({ fileId })
+    expect(world.service.playback.sidecarsOf(fileId)).toHaveLength(1)
+    const granted = world.grants.fileOf(fileId)
+    const local = granted === null ? null : world.service.playback.localFileOf({ file: granted })
+    expect(local?.folder ?? null).toBe('Downloaded from raven')
+    expect(world.service.playback.labelOf({ path: VIDEO })).toBe('S01E01 Good News')
+    expect(local?.mediaId ?? null).toBe(11)
+    world.service.playback.noteOpened({ fileId })
+    world.service.playback.notePlaying({ fileId })
     world.state.update((state) =>
       savePosition({ state, file: factsOf(VIDEO), position: 750, duration: 3000, at: NOW }),
     )
-    world.service.notePosition({ fileId, position: 750, duration: 3000 })
+    world.service.playback.notePosition({ fileId, position: 750, duration: 3000 })
     expect(entryOf(world)?.pending ?? null).toEqual({
       play: true,
       position: 750,
@@ -1513,11 +1557,11 @@ describe('playing a download', () => {
 
   it('reads a download watched to its end as watched whole, though the end dropped its resume spot', async () => {
     const world = setup({ initial: holding(entryFor({})), videos: { [VIDEO]: FILE } })
-    const { fileId } = targetOf(await world.service.open({ downloadId: ID }))
+    const { fileId } = targetOf(await world.service.playback.open({ downloadId: ID }))
     world.state.update((state) =>
       savePosition({ state, file: factsOf(VIDEO), position: 2995, duration: 3000, at: NOW }),
     )
-    world.service.notePosition({ fileId, position: 2995, duration: 3000 })
+    world.service.playback.notePosition({ fileId, position: 2995, duration: 3000 })
     expect(world.state.read().resume).toEqual([])
     expect(entryOf(world)?.watchedAt).toBe(NOW)
     expect(world.service.views()[0]?.watched).toBe(1)
@@ -1627,8 +1671,8 @@ describe('reaching the server', () => {
     await ticks(10)
     const granted = await world.grants.grant(VIDEO)
     if (granted === null) throw new Error('expected a grant')
-    world.service.noteOpened({ fileId: granted.fileId })
-    world.service.notePosition({ fileId: granted.fileId, position: 750, duration: 3000 })
+    world.service.playback.noteOpened({ fileId: granted.fileId })
+    world.service.playback.notePosition({ fileId: granted.fileId, position: 750, duration: 3000 })
     await ticks(5)
     expect(world.log).toEqual([])
     fireAfter(world, SYNC_DEBOUNCE_MS)
@@ -1651,8 +1695,8 @@ describe('reaching the server', () => {
     await ticks(10)
     const granted = await world.grants.grant(VIDEO)
     if (granted === null) throw new Error('expected a grant')
-    world.service.noteOpened({ fileId: granted.fileId })
-    world.service.notePosition({ fileId: granted.fileId, position: 750, duration: 3000 })
+    world.service.playback.noteOpened({ fileId: granted.fileId })
+    world.service.playback.notePosition({ fileId: granted.fileId, position: 750, duration: 3000 })
     expect(entries(world)[0]?.pending ?? null).toEqual({ ...PLAYED, accountId: ACCOUNT_A })
     world.table[playOf(11)] = NO_CONTENT
     world.table[progress(11, 750)] = NO_CONTENT
@@ -1705,8 +1749,8 @@ describe('reaching the server', () => {
 
     const granted = await world.grants.grant(VIDEO)
     if (granted === null) throw new Error('expected a grant')
-    world.service.noteOpened({ fileId: granted.fileId })
-    world.service.notePosition({ fileId: granted.fileId, position: 750, duration: 3000 })
+    world.service.playback.noteOpened({ fileId: granted.fileId })
+    world.service.playback.notePosition({ fileId: granted.fileId, position: 750, duration: 3000 })
     expect(world.store.read().owed).toEqual([
       { serverId: SERVER_ID, mediaId: 11, pending: { ...PLAYED, accountId: ACCOUNT_A } },
     ])
@@ -1741,16 +1785,16 @@ describe('reaching the server', () => {
     await ticks(10)
     const granted = await world.grants.grant(VIDEO)
     if (granted === null) throw new Error('expected a grant')
-    world.service.noteOpened({ fileId: granted.fileId })
-    world.service.notePosition({ fileId: granted.fileId, position: 750, duration: 3000 })
+    world.service.playback.noteOpened({ fileId: granted.fileId })
+    world.service.playback.notePosition({ fileId: granted.fileId, position: 750, duration: 3000 })
     world.table[playOf(11)] = NO_CONTENT
     world.table[progress(11, 1000)] = NO_CONTENT
     const offline = world.heard.length
 
     world.signedIn.accountId = ACCOUNT_B
     world.service.accountSwitched()
-    world.service.notePosition({ fileId: granted.fileId, position: 900, duration: 3000 })
-    world.service.notePosition({ fileId: granted.fileId, position: 1000, duration: 3000 })
+    world.service.playback.notePosition({ fileId: granted.fileId, position: 900, duration: 3000 })
+    world.service.playback.notePosition({ fileId: granted.fileId, position: 1000, duration: 3000 })
     expect(entries(world)[0]?.pending ?? null).toEqual(NO_PENDING)
     expect(world.store.read().owed).toEqual([
       {
@@ -1976,9 +2020,9 @@ describe('deleting once watched', () => {
   }
   // Opens the download as the Downloads page's Play does, and the play page describes it.
   const play = async (world: World): Promise<string> => {
-    const reply = await world.service.open({ downloadId: ID })
+    const reply = await world.service.playback.open({ downloadId: ID })
     if (reply.type !== 'play') throw new Error(`expected play, got ${reply.type}`)
-    world.service.noteOpened({ fileId: reply.target.fileId })
+    world.service.playback.noteOpened({ fileId: reply.target.fileId })
     return reply.target.fileId
   }
   type ReachProps = { fileId: string; position: number }
@@ -1994,7 +2038,7 @@ describe('deleting once watched', () => {
         at: world.clock.now,
       }),
     )
-    world.service.notePosition({ fileId, position, duration: 3000 })
+    world.service.playback.notePosition({ fileId, position, duration: 3000 })
   }
 
   it('deletes a download ten minutes after it counts as watched, once its page has left it', async () => {
@@ -2003,7 +2047,7 @@ describe('deleting once watched', () => {
     const fileId = await play(world)
     reach(world, { fileId, position: 2800 })
     expect(world.service.views()[0]?.deletesAt).toBe(NOW + AUTO_DELETE_DELAY_MS)
-    world.service.playbackLeft({ fileId })
+    world.service.playback.playbackLeft({ fileId })
     after(world, AUTO_DELETE_DELAY_MS)
     await until(() => entries(world).length === 0)
     // What was watched reaches the server before the file goes.
@@ -2075,10 +2119,10 @@ describe('deleting once watched', () => {
     after(world, 7 * MINUTE)
     await ticks(10)
     expect(entries(world)).toHaveLength(1)
-    world.service.playbackLeft({ fileId: '00000000-0000-4000-8000-0000000000ff' })
+    world.service.playback.playbackLeft({ fileId: '00000000-0000-4000-8000-0000000000ff' })
     await ticks(10)
     expect(entries(world)).toHaveLength(1)
-    world.service.playbackLeft({ fileId })
+    world.service.playback.playbackLeft({ fileId })
     await until(() => entries(world).length === 0)
     expect(world.sent).toContainEqual(DELETED)
   })
@@ -2087,13 +2131,13 @@ describe('deleting once watched', () => {
     const world = settingUp({ watchedAt: NOW - 3 * MINUTE })
     await until(() => world.service.views()[0]?.deletesAt !== null)
     const fileId = await play(world)
-    world.service.notePlaying({ fileId })
+    world.service.playback.notePlaying({ fileId })
     after(world, 7 * MINUTE)
     await ticks(10)
-    world.service.notePlaying({ fileId: null })
+    world.service.playback.notePlaying({ fileId: null })
     await ticks(10)
     expect(entries(world)).toHaveLength(1)
-    world.service.playbackLeft({ fileId })
+    world.service.playback.playbackLeft({ fileId })
     await until(() => entries(world).length === 0)
     expect(world.sent).toContainEqual(DELETED)
   })
@@ -2102,12 +2146,12 @@ describe('deleting once watched', () => {
     const world = settingUp({ watchedAt: NOW - 3 * MINUTE })
     await until(() => world.service.views()[0]?.deletesAt !== null)
     const fileId = await play(world)
-    world.service.notePlaying({ fileId })
-    world.service.playbackLeft({ fileId })
+    world.service.playback.notePlaying({ fileId })
+    world.service.playback.playbackLeft({ fileId })
     after(world, 7 * MINUTE)
     await ticks(10)
     expect(entries(world)).toHaveLength(1)
-    world.service.notePlaying({ fileId: null })
+    world.service.playback.notePlaying({ fileId: null })
     await until(() => entries(world).length === 0)
   })
 
@@ -2117,15 +2161,15 @@ describe('deleting once watched', () => {
     const fileId = await play(world)
     reach(world, { fileId, position: 2850 })
     reach(world, { fileId, position: 1500 })
-    world.service.playbackLeft({ fileId })
+    world.service.playback.playbackLeft({ fileId })
     after(world, AUTO_DELETE_DELAY_MS)
     await ticks(10)
     expect(entries(world)).toHaveLength(1)
-    world.service.noteOpened({ fileId })
+    world.service.playback.noteOpened({ fileId })
     reach(world, { fileId, position: 3000 })
     await ticks(10)
     expect(entries(world)).toHaveLength(1)
-    world.service.playbackLeft({ fileId })
+    world.service.playback.playbackLeft({ fileId })
     await until(() => entries(world).length === 0)
   })
 
@@ -2196,7 +2240,7 @@ describe('deleting once watched', () => {
       await ticks(10)
       expect(entries(world)).toHaveLength(1)
       expect(world.sent).not.toContainEqual(DELETED)
-      world.service.playbackLeft({ fileId })
+      world.service.playback.playbackLeft({ fileId })
       await until(() => entries(world).length === 0)
       expect(world.sent).toContainEqual(DELETED)
     })

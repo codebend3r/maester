@@ -2,13 +2,15 @@ import { createDownloadPlayback } from '@/main/downloads/playback'
 import {
   EMPTY_DOWNLOADS,
   NO_PENDING,
+  UNASKED_PICTURES,
+  UNFILED,
   type DownloadEntry,
   type DownloadsState,
 } from '@/main/downloads/downloadState'
 import { createGrants } from '@/main/grants'
 import { EMPTY_STATE, type PlayerState } from '@/main/playerState'
 import { serverInUse } from '@/main/servers/activeServer'
-import type { JsonStore } from '@/main/stateStore'
+import { memoryStore } from '@/main/test/memoryStore'
 
 export const SERVER_ID = '6f1c1c0e-3b0a-4f4e-8a55-0d2f3c5b7e11'
 export const OTHER_SERVER_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
@@ -41,23 +43,12 @@ export const entryFor = (overrides: Partial<DownloadEntry>): DownloadEntry => ({
   watchedAt: null,
   serverPosition: 0,
   pending: NO_PENDING,
+  filing: UNFILED,
+  pictures: UNASKED_PICTURES,
   createdAt: NOW - 1000,
   track: undefined,
   ...overrides,
 })
-
-// A store held in memory that never writes a file.
-const memoryStore = <T>(initial: T): JsonStore<T> => {
-  const held = { value: initial }
-  return {
-    read: () => held.value,
-    update: (apply) => {
-      held.value = apply(held.value)
-    },
-    flush: async () => undefined,
-    isDirty: () => false,
-  }
-}
 
 const missing = (): Error => Object.assign(new Error('ENOENT'), { code: 'ENOENT' })
 
@@ -133,7 +124,6 @@ export const setup = ({
     now: () => clock.now,
     warn: (message) => warnings.push(message),
     server: serverInUse(() => ({ id: serverIdOf(), origin: 'https://raven.example' })),
-    change: (apply) => store.update(apply),
     announce: () => {
       told.lists += 1
     },

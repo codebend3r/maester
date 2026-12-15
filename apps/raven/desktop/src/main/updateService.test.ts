@@ -3,7 +3,7 @@ import { NATIVE_TARGETS } from '@raven/mpv'
 import type { DesktopConfig, UpdateSettings } from '@/main/desktopConfig'
 import { SERVER, configFor } from '@/main/test/configFakes'
 import { createJsonStore, type StateFs } from '@/main/stateStore'
-import { fakeTimers } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 import {
   createMenuCheck,
   createUpdateService,

@@ -1,4 +1,4 @@
-import { errorText } from '@/main/log/errorText'
+import { errorText } from '@shared/desktop'
 
 export const HELP_MESSAGES = {
   copied: 'Copied the diagnostics.',

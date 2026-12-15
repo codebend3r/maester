@@ -1,7 +1,8 @@
 import { MPV_TIME_THROTTLE_MS } from '@raven/mpv'
 import { createThrottle } from '@/main/player/throttle'
+import type { GuardTaker } from '@/main/player/serviceKit'
 import type { Timers } from '@shared/desktop'
-import { messageOf } from '@/shared/messageOf'
+import { messageOf } from '@shared/http'
 
 // The quiet page hears `time` at most this often, whichever path sends it: the addon's own pace.
 export const TIME_MS = MPV_TIME_THROTTLE_MS
@@ -12,8 +13,8 @@ type CreateTimeReaderProps = {
   show: (time: number) => void
   // Reads mpv's time-pos, null when it has none.
   read: () => Promise<number | null>
-  // The service's epoch, so a read that answers after another step goes no further.
-  epoch: () => number
+  // The service's guard, so a read that answers after another step goes no further.
+  guard: GuardTaker
   // Whether a file is loaded, the only time a read asked for meanwhile is worth reading.
   isLoaded: () => boolean
   // A read that is still the newest: the service notes it, then shows it.
@@ -41,7 +42,7 @@ export const createTimeReader = ({
   timers,
   show,
   read,
-  epoch,
+  guard,
   isLoaded,
   onRead,
   warn,
@@ -65,11 +66,11 @@ export const createTimeReader = ({
       return
     }
     isReading = true
-    const token = epoch()
+    const isCurrent = guard()
     const seeksBefore = seeks
     const readOnce = async () => {
       const time = await read()
-      if (token !== epoch() || time === null) return
+      if (!isCurrent() || time === null) return
       // A seek sent during the read makes it stale; that seek's playback-restart reads again.
       if (seeks !== seeksBefore) return
       if (shownTime !== null && time < shownTime) return

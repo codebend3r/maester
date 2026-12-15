@@ -1,16 +1,19 @@
-import { DOWNLOAD_STATUS_KINDS } from '@raven/core'
-import { unlessStopped } from '@/main/bounded'
+import {
+  DOWNLOAD_STATUS_KINDS,
+  bytesOf,
+  FAIL_REASONS,
+  isUnderWay,
+  PAUSE_REASONS,
+} from '@raven/core'
+import { unlessStopped, whenEnded } from '@/main/bounded'
 import { SERVER_NAME } from '@/main/desktopConfig'
 import {
   advance,
-  bytesOf,
   entryById,
-  FAIL_REASONS,
   finish,
+  isAfterOutage,
   isRelocked,
-  isUnderWay,
   isWaitingOnOutage,
-  PAUSE_REASONS,
   pause,
   pauseEverything,
   remove,
@@ -33,7 +36,8 @@ import { createQueueFailures } from '@/main/downloads/queueFailures'
 import {
   createQueueRuns,
   EVERY_RUN,
-  type RunDisk,
+  hasAccess,
+  RUN_STEPS,
   type RunPick,
   runOf,
 } from '@/main/downloads/queueRuns'
@@ -50,7 +54,7 @@ import {
 } from '@/main/downloads/space'
 import { createSidecarDownload } from '@/main/downloads/sidecarDownload'
 import { removeFolder, sweepDownloads } from '@/main/downloads/sweep'
-import { errorText } from '@/main/log/errorText'
+import { errorText } from '@shared/desktop'
 import { loggable, type ServerCalls } from '@/main/servers/serverCalls'
 import type { Timers } from '@shared/desktop'
 
@@ -92,6 +96,8 @@ export type DownloadQueueDeps = {
   onRemoved: (entries: readonly DownloadEntry[]) => void
   // A wake from sleep has settled: the network has had its moment.
   onAwake: () => void
+  // Aborted as the service goes: every fetch stops, the entries stay as they are, and nothing starts.
+  lifetime: AbortSignal
 }
 
 type ById = { downloadId: string }
@@ -126,18 +132,10 @@ export type DownloadQueue = {
    * queued, and go on once it is in use again; the new one's start.
    */
   serverSwitched: () => Promise<void>
-  // Aborts every fetch; the entries stay as they are for the next launch.
-  dispose: () => void
 }
 
-// What one file's run needs at every step.
-type Job = {
-  entry: DownloadEntry
-  signal: AbortSignal
-  disk: RunDisk
-  // Marks the run as one that read its account ticket.
-  onAccess: () => void
-}
+// What one file's run needs at every step; what it has done is the run's own, moved on by `runs.advance`.
+type Job = { entry: DownloadEntry; signal: AbortSignal }
 
 type Failure = Extract<FetchOutcome, { ok: false }>
 
@@ -164,18 +162,17 @@ type FetchedOnce = { outcome: FetchOutcome; from: number }
  */
 export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
   const { store, fs, userData, timers } = deps
+  const { lifetime } = deps
   const runs = createQueueRuns(store)
-  let isDisposed = false
   // The launch sweep while it runs: a kick meanwhile waits, so the sweep never takes a new file's folder.
   let sweeping: Promise<void> | null = null
   // How many times the sign-in has ended, so a ticket read across an end is not used.
   let accessEnds = 0
-  // The files the outage retry requeued, until they fail, finish or the viewer acts on them.
-  const retried = new Set<string>()
 
   const schedule = createQueueSchedule({
     store,
     timers,
+    lifetime,
     onRetry: () => retryOutages(),
     onAwake: () => {
       // A wake may come on another network, so the origin is picked again.
@@ -188,9 +185,7 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
   const failures = createQueueFailures({
     store,
     runs,
-    retried,
     forgetOrigin: () => deps.access.forget(),
-    onOutage: () => schedule.syncOutageRetry(),
     onFailed: deps.onFailed,
     warn: deps.warn,
   })
@@ -220,22 +215,23 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
       failures.failSignedOut([entry.downloadId])
       return null
     }
-    job.onAccess()
+    runs.advance({ downloadId: entry.downloadId, step: { step: RUN_STEPS.accessed } })
     return outcome.access
   }
 
   type FetchOnceProps = { job: Job; access: Access }
 
   const fetchOnce = async ({ job, access }: FetchOnceProps): Promise<FetchedOnce> => {
-    const { entry, disk, signal } = job
+    const { entry, signal } = job
+    const { downloadId } = entry
     // What the part held when the fetch last asked: its `Range`, so a cut can tell it made progress.
-    const asked = { bytes: disk.bytes }
+    const asked = { bytes: runs.bytesOf(downloadId) }
     /**
      * `bytes` is advisory, for the views, so it may be stored mid-stream: every resume reads
      * `part.size()` for its `Range` and corrects it.
      */
     const onDisk = (bytes: number): void =>
-      store.update((state) => advance({ state, downloadId: entry.downloadId, bytes }))
+      store.update((state) => advance({ state, downloadId, bytes }))
     const part = await fs.openPart(partPathFor(partsOf(entry)))
     const outcome = await fetchToFile({
       fetch: deps.fetch,
@@ -248,18 +244,18 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
         ...part,
         size: async () => {
           const bytes = await part.size()
-          disk.bytes = bytes
+          runs.advance({ downloadId, step: { step: RUN_STEPS.measured, bytes } })
           asked.bytes = bytes
           onDisk(bytes)
           return bytes
         },
         append: async (chunk) => {
           await part.append(chunk)
-          disk.bytes += chunk.length
+          runs.advance({ downloadId, step: { step: RUN_STEPS.wrote, bytes: chunk.length } })
         },
         truncate: async () => {
           await part.truncate()
-          disk.bytes = 0
+          runs.advance({ downloadId, step: { step: RUN_STEPS.truncated } })
         },
       },
       expectedSize: entry.size,
@@ -306,19 +302,16 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
   })
 
   const announceReady = (downloadId: string): void => {
-    retried.delete(downloadId)
     const ready = entryById({ state: store.read(), downloadId })
     if (ready !== null) deps.onFinished(ready)
   }
-
-  type ClaimRoomProps = Pick<Job, 'entry' | 'signal' | 'disk'>
 
   /**
    * Claims the room a file still lacks, true once claimed. A resumed or retried file needs only
    * what its part lacks, whatever its status says. Checked and claimed in one turn, so two runs
    * never both count on the same room.
    */
-  const claimRoom = async ({ entry, signal, disk }: ClaimRoomProps): Promise<boolean> => {
+  const claimRoom = async ({ entry, signal }: Job): Promise<boolean> => {
     const [{ free }, onDisk] = await Promise.all([
       readSpace({ fs: deps.space, dir: downloadsDirFor({ userData }) }),
       fs.size(partPathFor(partsOf(entry))),
@@ -328,8 +321,10 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
       failures.failForSpace(entry)
       return false
     }
-    disk.bytes = onDisk
-    disk.hasRoom = true
+    runs.advance({
+      downloadId: entry.downloadId,
+      step: { step: RUN_STEPS.claimed, bytes: onDisk },
+    })
     return true
   }
 
@@ -379,19 +374,16 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
   const begin = (entry: DownloadEntry): void => {
     const { downloadId } = entry
     const settled = Promise.withResolvers<void>()
-    const disk: RunDisk = { size: entry.size, bytes: bytesOf(entry), hasRoom: false }
-    const run = runs.track({ downloadId, disk, done: settled.promise })
-    const job: Job = {
-      entry,
-      signal: run.stop.signal,
-      disk,
-      onAccess: () => {
-        run.hasAccess = true
-      },
-    }
-    work(job)
+    const signal = runs.track({
+      downloadId,
+      size: entry.size,
+      bytes: bytesOf(entry),
+      isRetryAfterOutage: isAfterOutage(entry),
+      done: settled.promise,
+    })
+    work({ entry, signal })
       .catch((error: unknown) => {
-        if (run.stop.signal.aborted) return
+        if (signal.aborted) return
         failures.failEntry({
           entry,
           failure: { reason: FAIL_REASONS.other, message: errorText(error) },
@@ -407,7 +399,7 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
   }
 
   const kick = (): void => {
-    if (isDisposed || schedule.isAsleep()) return
+    if (lifetime.aborted || schedule.isAsleep()) return
     if (sweeping !== null) {
       sweeping.then(kick).catch(warnStopped)
       return
@@ -434,16 +426,15 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
     kick()
   }
 
-  type ResumeEachProps = { downloadIds: readonly string[]; isRetry: boolean }
+  type ResumeEachProps = { downloadIds: readonly string[]; isRetryAfterOutage: boolean }
 
-  const resumeEach = ({ downloadIds, isRetry }: ResumeEachProps): void => {
-    downloadIds.forEach((downloadId) =>
-      isRetry ? retried.add(downloadId) : retried.delete(downloadId),
-    )
+  const resumeEach = ({ downloadIds, isRetryAfterOutage }: ResumeEachProps): void => {
     store.update((state) =>
-      downloadIds.reduce((next, downloadId) => resume({ state: next, downloadId }), state),
+      downloadIds.reduce(
+        (next, downloadId) => resume({ state: next, downloadId, isRetryAfterOutage }),
+        state,
+      ),
     )
-    schedule.syncOutageRetry()
     kick()
   }
 
@@ -456,8 +447,8 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
       .map(({ downloadId }) => downloadId)
 
   const retryOutages: DownloadQueue['retryOutages'] = () => {
-    if (isDisposed) return
-    resumeEach({ downloadIds: idsOf(isWaitingOnOutage), isRetry: true })
+    if (lifetime.aborted) return
+    resumeEach({ downloadIds: idsOf(isWaitingOnOutage), isRetryAfterOutage: true })
   }
 
   // One unlock lifts the lock for every file, so one Resume takes them all.
@@ -465,7 +456,7 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
     const entry = entryById({ state: store.read(), downloadId })
     if (entry === null) return
     const downloadIds = isRelocked(entry) ? idsOf(isRelocked) : [downloadId]
-    resumeEach({ downloadIds, isRetry: false })
+    resumeEach({ downloadIds, isRetryAfterOutage: false })
   }
 
   type RemovingProps = { path: string; what: string }
@@ -478,7 +469,6 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
     if (entry === null) return
     store.update((state) => remove({ state, downloadId }))
     deps.onRemoved([entry])
-    schedule.syncOutageRetry()
     await runs.stop(runOf(downloadId))
     await removing({
       path: entryDirFor(partsOf(entry)),
@@ -491,17 +481,16 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
     const dropped = store.read().entries
     store.update(removeAll)
     if (dropped.length > 0) deps.onRemoved(dropped)
-    schedule.syncOutageRetry()
     await runs.stop(EVERY_RUN)
     await removing({ path: downloadsDirFor({ userData }), what: 'its downloads' })
   }
 
   const accessEnded: DownloadQueue['accessEnded'] = () => {
-    if (isDisposed) return
+    if (lifetime.aborted) return
     accessEnds += 1
-    const ended = runs.idsOf(({ downloadId, run }) => {
-      const entry = entryById({ state: store.read(), downloadId })
-      return run.hasAccess && entry !== null && isUnderWay(entry)
+    const ended = runs.idsOf((picked) => {
+      const entry = entryById({ state: store.read(), downloadId: picked.downloadId })
+      return hasAccess(picked) && entry !== null && isUnderWay(entry)
     })
     if (ended.length === 0) return
     failures.failSignedOut(ended)
@@ -509,7 +498,7 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
   }
 
   const serverSwitched: DownloadQueue['serverSwitched'] = async () => {
-    if (isDisposed) return
+    if (lifetime.aborted) return
     const elsewhere: RunPick = ({ downloadId }) => {
       const entry = entryById({ state: store.read(), downloadId })
       return entry === null || !deps.server.isInUse(entry.serverId)
@@ -520,32 +509,40 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
     kick()
   }
 
+  // The entries stay as they are for the next launch, each with the bytes its run had written.
+  whenEnded({
+    lifetime,
+    run: () => {
+      runs.saveBytes(EVERY_RUN)
+      runs.abortAll()
+    },
+  })
+
   return {
     kick,
     serverSwitched,
     pause: pauseOne,
     resume: resumeOne,
-    retry: ({ downloadId }) => resumeEach({ downloadIds: [downloadId], isRetry: false }),
+    retry: ({ downloadId }) => resumeEach({ downloadIds: [downloadId], isRetryAfterOutage: false }),
     retryOutages,
     onSuspend: () => {
-      if (isDisposed) return
+      if (lifetime.aborted) return
       schedule.suspend()
       runs.saveBytes(EVERY_RUN)
       runs.stop(EVERY_RUN).catch(() => undefined)
     },
     onResume: () => {
-      if (!isDisposed) schedule.wake()
+      if (!lifetime.aborted) schedule.wake()
     },
     pauseAll: async () => {
       runs.saveBytes(EVERY_RUN)
       store.update(pauseEverything)
-      schedule.syncOutageRetry()
       await runs.stop(EVERY_RUN)
     },
     resumeAll: () =>
       resumeEach({
         downloadIds: idsOf((entry) => entry.status.kind === DOWNLOAD_STATUS_KINDS.paused),
-        isRetry: false,
+        isRetryAfterOutage: false,
       }),
     remove: removeOne,
     removeAll: removeEverything,
@@ -558,12 +555,6 @@ export const createDownloadQueue = (deps: DownloadQueueDeps): DownloadQueue => {
       )
       sweeping = swept
       return swept
-    },
-    dispose: () => {
-      runs.saveBytes(EVERY_RUN)
-      isDisposed = true
-      schedule.dispose()
-      runs.abortAll()
     },
   }
 }

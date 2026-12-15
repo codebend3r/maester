@@ -2,13 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { DEFAULT_LINK_ORIGINS, DEFAULT_SERVER_ORIGIN, isServerOrigin } from '@raven/core'
 import { DESKTOP_ENV } from '@/shared/platform'
 import { namesServer } from '@/main/desktopConfig'
-import {
-  AUTH_ORIGIN_HOOK,
-  authOriginFrom,
-  fixedServerFrom,
-  linkOriginsFrom,
-  serverOriginFrom,
-} from '@/main/origins'
+import { AUTH_ORIGIN_HOOK, authOriginFrom, fixedServerFrom, linkOriginsFrom } from '@/main/origins'
 
 describe('authOriginFrom', () => {
   const HOOK = 'http://127.0.0.1:9000'
@@ -71,62 +65,6 @@ describe('isServerOrigin', () => {
     42,
   ])('refuses %p', (origin) => {
     expect(isServerOrigin(origin)).toBe(false)
-  })
-})
-
-describe('serverOriginFrom', () => {
-  const BUILT = 'https://raven.example.synology.me:8443'
-  const HOOK = 'http://127.0.0.1:9000'
-
-  type PickProps = {
-    isPackaged: boolean
-    built: string | undefined
-    env: Record<string, string | undefined>
-  }
-
-  const pick = (input: PickProps) => {
-    const warnings: string[] = []
-    const origin = serverOriginFrom({ ...input, warn: (message) => warnings.push(message) })
-    return { origin, warnings }
-  }
-
-  it('uses the built origin when packaged, whatever the environment says', () => {
-    expect(
-      pick({ isPackaged: true, built: BUILT, env: { [DESKTOP_ENV.serverOrigin]: HOOK } }),
-    ).toEqual({ origin: BUILT, warnings: [] })
-  })
-
-  it('falls back to the default server when the build named none', () => {
-    expect(pick({ isPackaged: true, built: '', env: {} })).toEqual({
-      origin: DEFAULT_SERVER_ORIGIN,
-      warnings: [],
-    })
-    expect(pick({ isPackaged: true, built: undefined, env: {} }).origin).toBe(DEFAULT_SERVER_ORIGIN)
-  })
-
-  it('warns and falls back when the build named something that is not an origin', () => {
-    const { origin, warnings } = pick({ isPackaged: true, built: 'raven.example/api', env: {} })
-    expect(origin).toBe(DEFAULT_SERVER_ORIGIN)
-    expect(warnings).toHaveLength(1)
-  })
-
-  it('lets an unpackaged run point at another server', () => {
-    expect(
-      pick({ isPackaged: false, built: BUILT, env: { [DESKTOP_ENV.serverOrigin]: HOOK } }),
-    ).toEqual({ origin: HOOK, warnings: [] })
-  })
-
-  it('ignores an empty or malformed test hook', () => {
-    expect(
-      pick({ isPackaged: false, built: BUILT, env: { [DESKTOP_ENV.serverOrigin]: '' } }).origin,
-    ).toBe(BUILT)
-    const malformed = pick({
-      isPackaged: false,
-      built: BUILT,
-      env: { [DESKTOP_ENV.serverOrigin]: 'http://127.0.0.1:9000/api' },
-    })
-    expect(malformed.origin).toBe(BUILT)
-    expect(malformed.warnings).toHaveLength(1)
   })
 })
 

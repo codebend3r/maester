@@ -1,18 +1,21 @@
-import { AUTH_REFUSALS, DOWNLOAD_STATUS_KINDS } from '@raven/core'
+import {
+  AUTH_REFUSALS,
+  DOWNLOAD_STATUS_KINDS,
+  FAIL_REASONS,
+  isUnderWay,
+  PAUSE_REASONS,
+  type PauseReason,
+} from '@raven/core'
 import { SERVER_NAME } from '@/main/desktopConfig'
 import { DOWNLOAD_MESSAGES } from '@/main/downloads/downloadMessages'
 import {
   entryById,
   fail,
-  FAIL_REASONS,
   type DownloadEntry,
   type Failure,
-  isUnderWay,
-  PAUSE_REASONS,
   pause,
   pauseUnderWay,
   sameGroup,
-  type PauseReason,
 } from '@/main/downloads/downloadState'
 import type { DownloadsStore } from '@/main/downloads/downloadStore'
 import { FETCH_REASONS, type FetchOutcome } from '@/main/downloads/fetchFile'
@@ -34,12 +37,8 @@ const accountFailure = (refusal: AccountRefusal): Failure => ({
 type CreateQueueFailuresProps = {
   store: DownloadsStore
   runs: QueueRuns
-  // The files the outage retry requeued, until they fail, finish or the viewer acts on them.
-  retried: Set<string>
   // Lets go of the media origin picked, so the next file probes again.
   forgetOrigin: () => void
-  // A file now waits on an outage, so the outage retry is armed.
-  onOutage: () => void
   onFailed: (entry: DownloadEntry) => void
   warn: (message: string) => void
 }
@@ -72,19 +71,16 @@ type SettleFetchProps = { entry: DownloadEntry; outcome: FetchFailure }
 export const createQueueFailures = ({
   store,
   runs,
-  retried,
   forgetOrigin,
-  onOutage,
   onFailed,
   warn,
 }: CreateQueueFailuresProps): QueueFailures => {
   // Tells the page of a file that failed, unless it failed again of an outage it was told of.
   const told = (downloadId: string): void => {
     const entry = entryById({ state: store.read(), downloadId })
-    const isRetried = retried.delete(downloadId)
     if (entry === null || entry.status.kind !== DOWNLOAD_STATUS_KINDS.failed) return
     // The outage was told when it began, and the row still says so.
-    if (isRetried && entry.status.reason === FAIL_REASONS.unreachable) return
+    if (runs.isAfterOutage(downloadId) && entry.status.reason === FAIL_REASONS.unreachable) return
     onFailed(entry)
   }
 
@@ -144,7 +140,6 @@ export const createQueueFailures = ({
   const failUnreachable = (entry: DownloadEntry): void => {
     failEntry({ entry, failure: { reason: FAIL_REASONS.unreachable } })
     pauseOthers({ entry, reason: PAUSE_REASONS.unreachable })
-    onOutage()
     warn(`Raven could not reach ${SERVER_NAME} for ${loggable(entry.label)}`)
   }
 
@@ -175,7 +170,6 @@ export const createQueueFailures = ({
    */
   const failAccount = ({ entry, refusal }: FailAccountProps): void => {
     const group = groupMatesOf(entry).map(({ downloadId }) => downloadId)
-    group.forEach((downloadId) => retried.delete(downloadId))
     failRuns({ downloadIds: [entry.downloadId, ...group], refusal })
     told(entry.downloadId)
     warn(`${SERVER_NAME} refused the account for ${loggable(entry.label)}`)

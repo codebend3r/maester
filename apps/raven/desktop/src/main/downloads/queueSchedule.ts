@@ -1,3 +1,4 @@
+import { whenEnded } from '@/main/bounded'
 import { isWaitingOnOutage } from '@/main/downloads/downloadState'
 import type { DownloadsStore } from '@/main/downloads/downloadStore'
 import type { Timers } from '@shared/desktop'
@@ -9,8 +10,11 @@ export const OUTAGE_RETRY_MS = 300_000
 export const RESUME_SETTLE_MS = 5000
 
 type CreateQueueScheduleProps = {
+  // Read on every change: the outage retry is armed while any file waits on an outage.
   store: DownloadsStore
   timers: Timers
+  // Aborted as the queue goes: both timers stop, and the store is no longer heard.
+  lifetime: AbortSignal
   // The outage retry came due: every file waiting on an outage is requeued.
   onRetry: () => void
   // A wake from sleep has settled: the network has had its moment.
@@ -18,24 +22,21 @@ type CreateQueueScheduleProps = {
 }
 
 export type QueueSchedule = {
-  // Arms the outage retry while any file waits on an outage, and drops it once none does.
-  syncOutageRetry: () => void
   // Asleep from a suspend until the settle after the wake; nothing starts meanwhile.
   isAsleep: () => boolean
   suspend: () => void
   // Starts the settle; `onAwake` runs once it has passed.
   wake: () => void
-  dispose: () => void
 }
 
 // The queue's two timers: the outage retry, and the settle after a wake from sleep.
 export const createQueueSchedule = ({
   store,
   timers,
+  lifetime,
   onRetry,
   onAwake,
 }: CreateQueueScheduleProps): QueueSchedule => {
-  let isDisposed = false
   let retry: unknown = undefined
   let settle: unknown = undefined
   let isAsleep = false
@@ -50,21 +51,33 @@ export const createQueueSchedule = ({
     settle = undefined
   }
 
-  return {
-    syncOutageRetry: () => {
-      if (isDisposed || !store.read().entries.some(isWaitingOnOutage)) {
-        clearRetry()
-        return
-      }
-      if (retry !== undefined) return
-      retry = timers.set({
-        run: () => {
-          retry = undefined
-          onRetry()
-        },
-        ms: OUTAGE_RETRY_MS,
-      })
+  // Arms the outage retry while any file waits on an outage, and drops it once none does.
+  const syncOutageRetry = (): void => {
+    if (lifetime.aborted || !store.read().entries.some(isWaitingOnOutage)) {
+      clearRetry()
+      return
+    }
+    if (retry !== undefined) return
+    retry = timers.set({
+      run: () => {
+        retry = undefined
+        onRetry()
+      },
+      ms: OUTAGE_RETRY_MS,
+    })
+  }
+
+  const unsubscribe = store.subscribe(syncOutageRetry)
+  whenEnded({
+    lifetime,
+    run: () => {
+      unsubscribe()
+      clearRetry()
+      clearSettle()
     },
+  })
+
+  return {
     isAsleep: () => isAsleep,
     suspend: () => {
       isAsleep = true
@@ -80,11 +93,6 @@ export const createQueueSchedule = ({
         },
         ms: RESUME_SETTLE_MS,
       })
-    },
-    dispose: () => {
-      isDisposed = true
-      clearRetry()
-      clearSettle()
     },
   }
 }

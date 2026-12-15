@@ -1,71 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import { contentTypeFor, createFileHandler, parseRange } from '@/main/fileProtocol'
+import { contentTypeFor, createFileHandler } from '@/main/fileProtocol'
 import type { GrantedFile } from '@/main/grants'
-
-describe('parseRange', () => {
-  type ParseProps = { header: string | null; size?: number }
-
-  const parse = ({ header, size = 1000 }: ParseProps) => parseRange({ header, size })
-
-  it('treats no header as all', () => {
-    expect(parse({ header: null })).toEqual({ kind: 'all' })
-  })
-
-  it('reads an open end', () => {
-    expect(parse({ header: 'bytes=0-' })).toEqual({ kind: 'range', start: 0, end: 999 })
-    expect(parse({ header: 'bytes=500-' })).toEqual({ kind: 'range', start: 500, end: 999 })
-  })
-
-  it('reads a closed range and clamps its end', () => {
-    expect(parse({ header: 'bytes=100-199' })).toEqual({ kind: 'range', start: 100, end: 199 })
-    expect(parse({ header: 'bytes=900-5000' })).toEqual({ kind: 'range', start: 900, end: 999 })
-    expect(parse({ header: 'bytes=0-0' })).toEqual({ kind: 'range', start: 0, end: 0 })
-    expect(parse({ header: 'bytes=999-999' })).toEqual({ kind: 'range', start: 999, end: 999 })
-  })
-
-  it('reads a suffix range', () => {
-    expect(parse({ header: 'bytes=-500' })).toEqual({ kind: 'range', start: 500, end: 999 })
-    expect(parse({ header: 'bytes=-1' })).toEqual({ kind: 'range', start: 999, end: 999 })
-    expect(parse({ header: 'bytes=-1000' })).toEqual({ kind: 'range', start: 0, end: 999 })
-    expect(parse({ header: 'bytes=-5000' })).toEqual({ kind: 'range', start: 0, end: 999 })
-  })
-
-  it('is unsatisfiable when the start is past the end', () => {
-    expect(parse({ header: 'bytes=1000-' })).toEqual({ kind: 'unsatisfiable' })
-    expect(parse({ header: 'bytes=1000-1500' })).toEqual({ kind: 'unsatisfiable' })
-    expect(parse({ header: 'bytes=99999999999999999999-' })).toEqual({ kind: 'unsatisfiable' })
-    expect(parse({ header: 'bytes=-0' })).toEqual({ kind: 'unsatisfiable' })
-    expect(parse({ header: 'bytes=0-', size: 0 })).toEqual({ kind: 'unsatisfiable' })
-  })
-
-  it('falls back to all for multiple ranges', () => {
-    expect(parse({ header: 'bytes=0-1,5-6' })).toEqual({ kind: 'all' })
-    expect(parse({ header: 'bytes=0-1, 5-6' })).toEqual({ kind: 'all' })
-    expect(parse({ header: 'bytes=0-,-5' })).toEqual({ kind: 'all' })
-  })
-
-  it.each([
-    'items=0-1',
-    'bytes=abc',
-    'bytes=',
-    'bytes=-',
-    'bytes=1-2-3',
-    'bytes=a-b',
-    'bytes=-a',
-    'bytes=1.5-2',
-    'bytes=+1-2',
-    'bytes=0x10-0x20',
-    'bytes=200-100',
-    'bytes 0-1',
-    'bytes0-1',
-    '0-1',
-    '',
-    'bytes=0-1;x',
-    'BYTES=0-1',
-  ])('falls back to all for %p', (header) => {
-    expect(parse({ header: header })).toEqual({ kind: 'all' })
-  })
-})
 
 describe('contentTypeFor', () => {
   it.each([
@@ -73,13 +8,14 @@ describe('contentTypeFor', () => {
     ['Film.m4v', 'video/mp4'],
     ['Film.webm', 'video/webm'],
     ['Film.MKV', 'video/x-matroska'],
-    ['Film.mov', 'video/quicktime'],
+    ['Film.mov', 'video/mp4'],
     ['Film.ogv', 'video/ogg'],
     ['Film.ts', 'video/mp2t'],
     ['Film.m2ts', 'video/mp2t'],
     ['Film.mts', 'video/mp2t'],
     ['Film.avi', 'video/x-msvideo'],
-    ['Film.wmv', 'application/octet-stream'],
+    ['Film.wmv', 'video/x-ms-wmv'],
+    ['Film.srt', 'application/octet-stream'],
     ['Film', 'application/octet-stream'],
     ['a.constructor', 'application/octet-stream'],
     ['a.__proto__', 'application/octet-stream'],
@@ -205,15 +141,15 @@ describe('file handler ranges', () => {
     expect(rangeCalls).toEqual([])
   })
 
-  it('serves a multi-range or malformed header as the whole file', async () => {
+  it('honours the first range of a multi-range header and serves a malformed one whole', async () => {
     const { handler, rangeCalls } = setup()
     const multi = await handler(get({ range: 'bytes=0-1,5-6' }))
-    expect(multi.status).toBe(200)
-    expect(multi.headers.get('Content-Length')).toBe('1000')
+    expect(multi.status).toBe(206)
+    expect(multi.headers.get('Content-Length')).toBe('2')
     const bad = await handler(get({ range: 'bytes=abc' }))
     expect(bad.status).toBe(200)
     expect(rangeCalls).toEqual([
-      { path: '/movies/Film.mkv', start: 0, end: 999 },
+      { path: '/movies/Film.mkv', start: 0, end: 1 },
       { path: '/movies/Film.mkv', start: 0, end: 999 },
     ])
   })

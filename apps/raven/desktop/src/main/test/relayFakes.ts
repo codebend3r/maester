@@ -3,7 +3,7 @@ import type { ServerEntry } from '@/main/desktopConfig'
 import { TICKET_OUTCOMES, type TicketOutcome } from '@/main/servers/accountTickets'
 import { createMediaRelay, listenOnLoopback, RELAYED_MEDIA_KINDS } from '@/main/servers/mediaRelay'
 import type { UpstreamFetch } from '@/main/servers/relayUpstream'
-import { fakeTimers } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 import { fixedPicks } from '@/main/test/serverFakes'
 import { HEADERS } from '@shared/http'
 

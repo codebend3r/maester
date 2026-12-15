@@ -142,8 +142,8 @@ export default {
       entry: ['src/index.ts', 'src/testing.ts'],
     },
     'libs/shared/desktop': {
-      // The package's two entries: the main process's web host, and the Forge configs' dmg maker.
-      entry: ['src/index.ts', 'src/build.ts'],
+      // The package's three entries: the main process's pieces, the Forge configs' and the tests' fake timers.
+      entry: ['src/index.ts', 'src/build.ts', 'src/testing.ts'],
     },
     'libs/raven/mpv': {
       /**

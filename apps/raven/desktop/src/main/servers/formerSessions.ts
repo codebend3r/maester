@@ -3,7 +3,7 @@ import { isOpaqueId } from '@raven/core'
 import { BOUNDED_OUTCOMES, within } from '@/main/bounded'
 import { loggable } from '@/main/servers/serverCalls'
 import { isMissingFile, type Timers } from '@shared/desktop'
-import { messageOf } from '@/shared/messageOf'
+import { messageOf } from '@shared/http'
 
 // The folder under userData where Electron keeps each `persist:` partition.
 export const PARTITIONS_DIR = 'Partitions'

@@ -7,7 +7,7 @@ import {
 import type { Mpv, NativeTarget } from '@raven/mpv'
 import { type BrowserWindow, powerSaveBlocker } from 'electron'
 import type { ConfigStore } from '@/main/desktopConfig'
-import type { DownloadService } from '@/main/downloads/downloadService'
+import type { PagePlayback } from '@/main/downloads/downloadService'
 import { type AudioService, createAudioService } from '@/main/player/audioService'
 import { audioSurfaceFor, ENGINE_MODES, ENGINE_WORDS, openEngine } from '@/main/player/engine'
 import { createMusicResolve } from '@/main/player/musicSource'
@@ -16,7 +16,7 @@ import { createSleepGuard } from '@/main/player/sleepGuard'
 import { attachWindowEngine, engineMode, openAppMpv } from '@/main/player/windowEngine'
 import type { MediaRelay } from '@/main/servers/mediaRelay'
 import type { ServerSources } from '@/main/servers/serverSources'
-import type { Timers } from '@shared/desktop'
+import { ELECTRON_EVENTS, type Timers } from '@shared/desktop'
 import { IPC_CHANNELS } from '@/shared/hostNames'
 
 type MusicEngine = { mpv: Mpv; service: AudioService }
@@ -29,7 +29,7 @@ type AttachMusicPlayerProps = {
   sources: Pick<ServerSources, 'resolveTrack' | 'explain'>
   relay: Pick<MediaRelay, 'close'>
   // A track's ready download plays from its file, with no server.
-  downloads: Pick<DownloadService, 'trackPathOf'>
+  downloads: Pick<PagePlayback, 'trackPathOf'>
   timers: Timers
   platform: DesktopPlatform
   nativeTarget: NativeTarget | null
@@ -109,7 +109,7 @@ export const attachMusicPlayer = ({
     timers,
     warn,
   })
-  window.on('closed', () => sleepGuard.set(false))
+  window.on(ELECTRON_EVENTS.closed, () => sleepGuard.set(false))
 
   return {
     engine: attached.engine,

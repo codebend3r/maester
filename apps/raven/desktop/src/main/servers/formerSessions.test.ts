@@ -5,7 +5,7 @@ import {
   formerPartitions,
 } from '@/main/servers/formerSessions'
 import { ERROR_CODES } from '@shared/desktop'
-import { fakeTimers } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 
 const ID_A = '0f4e2a4c-1b8c-4f9e-9e21-6f1f0f1d2c3a'
 const ID_B = '11111111-2222-4333-8444-555555555555'

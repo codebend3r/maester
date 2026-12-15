@@ -22,6 +22,8 @@ import {
   type DownloadsState,
   isDownloadsState,
   NO_PENDING,
+  UNASKED_PICTURES,
+  UNFILED,
 } from '@/main/downloads/downloadState'
 import { entryDirFor, mediaPathFor } from '@/main/downloads/space'
 
@@ -93,6 +95,9 @@ const entryOf = async ({ clip, serverId, at }: EntryOfProps): Promise<DownloadEn
     watchedAt: clip.watchedAt ?? null,
     serverPosition: 0,
     pending: NO_PENDING,
+    // Filed and pictured at launch, as an entry from before its library was kept.
+    filing: UNFILED,
+    pictures: UNASKED_PICTURES,
     createdAt: at - SEEDED_AGO_MS,
     ...(clip.track === undefined ? {} : { track: clip.track }),
   }

@@ -7,6 +7,7 @@ import {
   DOWNLOAD_STATUS_KINDS,
   type DownloadStatus,
   type DownloadView,
+  bytesOf,
 } from '@raven/core'
 import { type ConfigStore, SERVER_NAME, setLastAccount } from '@/main/desktopConfig'
 import { createDownloadAsks, type DownloadAsks } from '@/main/downloads/asks'
@@ -23,15 +24,16 @@ import {
   type QueueFs,
 } from '@/main/downloads/downloadQueue'
 import {
-  bytesOf,
   entryById,
   isRelocked,
+  libraryOfEntry,
   oweOtherAccounts,
   setAutoDelete,
   setAutoDeleteDefault,
+  savedPicturesOf,
   sortDownloads,
+  type EntryPictures,
   type EntryStatus,
-  type DownloadsState,
 } from '@/main/downloads/downloadState'
 import type { DownloadsStore } from '@/main/downloads/downloadStore'
 import type { MediaAccess } from '@/main/downloads/mediaAccess'
@@ -47,7 +49,8 @@ import {
 } from '@/main/downloads/playback'
 import { downloadsDirFor, readSpace, type SpaceFs } from '@/main/downloads/space'
 import { createSync, settleWithin } from '@/main/downloads/sync'
-import { errorText } from '@/main/log/errorText'
+import { whenEnded } from '@/main/bounded'
+import { errorText } from '@shared/desktop'
 import { DONE, refused } from '@/main/replies'
 import type { ServerInUse } from '@/main/servers/activeServer'
 import { loggable, type ServerCalls } from '@/main/servers/serverCalls'
@@ -93,65 +96,65 @@ type ById = { downloadId: string }
 
 type SetDefaultsProps = { autoDelete: boolean }
 
-export type DownloadService = Pick<DownloadAsks, 'ask' | 'retryAsk' | 'confirm' | 'decline'> &
-  Pick<
-    DownloadPlayback,
-    | 'open'
-    | 'openTitle'
-    | 'trackPathOf'
-    | 'nextOf'
-    | 'sidecarsOf'
-    | 'fromLabelOf'
-    | 'labelOf'
-    | 'mediaIdOf'
-    | 'logoOf'
-    | 'serverPositionOf'
-    | 'noteOpened'
-    | 'notePosition'
-    | 'notePlaying'
-    | 'playbackLeft'
-  > & {
-    list: () => DesktopReply
-    // A saved picture's file, for the `raven-picture:` scheme.
-    pictureOf: DownloadPictures['fileOf']
-    readSpace: () => Promise<DesktopReply>
-    setDefaults: (input: SetDefaultsProps) => DesktopReply
-    views: () => DownloadView[]
-    pause: (input: ById) => Promise<DesktopReply>
-    resume: (input: ById) => DesktopReply
-    retry: (input: ById) => DesktopReply
-    remove: (input: ById) => Promise<DesktopReply>
-    setAutoDelete: (input: ById & { autoDelete: boolean }) => DesktopReply
-    pauseAll: () => Promise<DesktopReply>
-    resumeAll: () => DesktopReply
-    removeAll: () => Promise<DesktopReply>
-    /**
-     * The page said ready: a new page, on no file, since a reload mid-play left no unmount to
-     * say the page left its file. The first one starts the clocks of what deletes once watched,
-     * so what they tell at launch reaches a page that listens.
-     */
-    pageReady: () => void
-    showFolder: () => Promise<DesktopReply>
-    // Main's `powerMonitor` `suspend`: every fetch stops and its file waits for the wake.
-    onSuspend: () => void
-    // Main's `powerMonitor` `resume`: files start again once the network has had a moment.
-    onResume: () => void
-    // The page's sign-in ended in main: the downloads fetched with an account ticket fail.
-    accessEnded: () => void
-    /**
-     * The page switched servers: the last one's asks go, its files stop where they are, and what
-     * the new one is owed, and its pictures, are sent and asked for.
-     */
-    serverSwitched: () => void
-    /**
-     * The account signed in changed: what the downloads hold for any other account
-     * waits in `owed` for that account, and what the one signed in now is owed goes out. An
-     * account signed in is kept in the config as the last one, which a play while none is waits for.
-     */
-    accountSwitched: () => void
-    // Stops the events and every fetch; after it the page hears nothing more.
-    dispose: () => void
-  }
+// What the page and the players ask of a download played as a local file.
+export type PagePlayback = Pick<
+  DownloadPlayback,
+  | 'open'
+  | 'openTitle'
+  | 'trackPathOf'
+  | 'nextOf'
+  | 'sidecarsOf'
+  | 'labelOf'
+  | 'localFileOf'
+  | 'noteOpened'
+  | 'notePosition'
+  | 'notePlaying'
+  | 'playbackLeft'
+>
+
+export type DownloadService = Pick<DownloadAsks, 'ask' | 'retryAsk' | 'confirm' | 'decline'> & {
+  playback: PagePlayback
+  list: () => DesktopReply
+  // A saved picture's file, for the `raven-picture:` scheme.
+  pictureOf: DownloadPictures['fileOf']
+  readSpace: () => Promise<DesktopReply>
+  setDefaults: (input: SetDefaultsProps) => DesktopReply
+  views: () => DownloadView[]
+  pause: (input: ById) => Promise<DesktopReply>
+  resume: (input: ById) => DesktopReply
+  retry: (input: ById) => DesktopReply
+  remove: (input: ById) => Promise<DesktopReply>
+  setAutoDelete: (input: ById & { autoDelete: boolean }) => DesktopReply
+  pauseAll: () => Promise<DesktopReply>
+  resumeAll: () => DesktopReply
+  removeAll: () => Promise<DesktopReply>
+  /**
+   * The page said ready: a new page, on no file, since a reload mid-play left no unmount to
+   * say the page left its file. The first one starts the clocks of what deletes once watched,
+   * so what they tell at launch reaches a page that listens.
+   */
+  pageReady: () => void
+  showFolder: () => Promise<DesktopReply>
+  // Main's `powerMonitor` `suspend`: every fetch stops and its file waits for the wake.
+  onSuspend: () => void
+  // Main's `powerMonitor` `resume`: files start again once the network has had a moment.
+  onResume: () => void
+  // The page's sign-in ended in main: the downloads fetched with an account ticket fail.
+  accessEnded: () => void
+  /**
+   * The page switched servers: the last one's asks go, its files stop where they are, and what
+   * the new one is owed, and its pictures, are sent and asked for.
+   */
+  serverSwitched: () => void
+  /**
+   * The account signed in changed: what the downloads hold for any other account
+   * waits in `owed` for that account, and what the one signed in now is owed goes out. An
+   * account signed in is kept in the config as the last one, which a play while none is waits for.
+   */
+  accountSwitched: () => void
+  // Stops the events and every fetch; after it the page hears nothing more.
+  dispose: () => void
+}
 
 // The list as both the `downloads` reply and the `downloads` event carry it.
 type DownloadsList = Extract<DesktopEvent, { type: typeof DESKTOP_EVENTS.downloads }>
@@ -159,7 +162,9 @@ type DownloadsList = Extract<DesktopEvent, { type: typeof DESKTOP_EVENTS.downloa
 // A stored status as the page reads it: its reason in words.
 const viewStatusOf = (status: EntryStatus): DownloadStatus => {
   switch (status.kind) {
+    // The outage retry's mark is main's own.
     case DOWNLOAD_STATUS_KINDS.queued:
+      return { kind: DOWNLOAD_STATUS_KINDS.queued }
     case DOWNLOAD_STATUS_KINDS.downloading:
     case DOWNLOAD_STATUS_KINDS.ready:
       return status
@@ -182,6 +187,12 @@ const viewStatusOf = (status: EntryStatus): DownloadStatus => {
   }
 }
 
+// The ids of the pictures an entry shows, for the page to load from the pictures scheme.
+const pictureIdsOf = (pictures: EntryPictures): DownloadView['pictures'] => {
+  const { art, logo } = savedPicturesOf(pictures)
+  return { art: art?.id ?? null, logo: logo?.id ?? null }
+}
+
 // A pass over the pictures, or a sweep of them, left to run: each logs its own failure and never rejects.
 const keepPictures = (work: Promise<void>): void => {
   work.catch(() => undefined)
@@ -193,7 +204,19 @@ const UNKNOWN_DOWNLOAD = refused(DOWNLOAD_MESSAGES.unknown)
 export const createDownloadService = (deps: DownloadServiceDeps): DownloadService => {
   const { store, config } = deps
   const announcing: { timer: unknown } = { timer: undefined }
-  let isDisposed = false
+  // Aborted by `dispose`: every part of the service stops with it.
+  const ending = new AbortController()
+  const lifetime = ending.signal
+  // First, so the page hears nothing of what the parts do as they stop.
+  whenEnded({
+    lifetime,
+    run: () => {
+      stopAnnouncing()
+      if (announcing.timer !== undefined) deps.timers.clear(announcing.timer)
+      announcing.timer = undefined
+      asks.clear()
+    },
+  })
   const firstPage: { ready: () => void } = { ready: () => undefined }
   const isPageReady = new Promise<void>((resolve) => {
     firstPage.ready = resolve
@@ -220,6 +243,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
       announce()
     },
     warn: deps.warn,
+    lifetime,
   })
 
   const { server } = deps
@@ -238,11 +262,8 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
       deletesAt: deleteClock.deletesAt({ downloadId: entry.downloadId }),
       isLocked: isRelocked(entry),
       artwork: entry.artwork ?? { kind: DOWNLOAD_ARTWORK_KINDS.none },
-      pictures: {
-        art: entry.pictures?.art?.id ?? null,
-        logo: entry.pictures?.logo?.id ?? null,
-      },
-      library: entry.library ?? null,
+      pictures: pictureIdsOf(entry.pictures),
+      library: libraryOfEntry(entry),
       facts: entry.facts ?? factsBefore(entry),
       createdAt: entry.createdAt,
       /**
@@ -260,7 +281,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
 
   // The list is read when the timer fires, so every change folded into it is in it.
   const announce = (): void => {
-    if (isDisposed || announcing.timer !== undefined) return
+    if (lifetime.aborted || announcing.timer !== undefined) return
     announcing.timer = deps.timers.set({
       run: () => {
         announcing.timer = undefined
@@ -270,15 +291,11 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     })
   }
 
-  // Every change to the state goes through here, so the page hears each one.
-  const change = (apply: (state: DownloadsState) => DownloadsState): void => {
-    const before = store.read()
-    store.update(apply)
-    if (store.read() !== before) announce()
-  }
+  // Every change to the state, whoever made it, reaches the page.
+  const stopAnnouncing = store.subscribe(() => announce())
 
   const notice = (message: string): void => {
-    if (!isDisposed) deps.send({ type: DESKTOP_EVENTS.notice, message })
+    if (!lifetime.aborted) deps.send({ type: DESKTOP_EVENTS.notice, message })
   }
 
   const sync = createSync({
@@ -289,13 +306,11 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     retryMs: deps.syncRetryMs,
     server,
     accountIdOf: deps.accountIdOf,
+    lifetime,
   })
 
-  // Through `change`, so the page hears of each picture, library and step of the queue.
-  const announcedStore: DownloadsStore = { ...store, update: change }
-
   const pictures = createDownloadPictures({
-    store: announcedStore,
+    store,
     calls: deps.calls,
     fetch: deps.fetch,
     server,
@@ -305,6 +320,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     timers: deps.timers,
     newId: deps.newId,
     warn: deps.warn,
+    lifetime,
   })
 
   const runSync = (work: Promise<void>): void => {
@@ -325,7 +341,6 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     now: deps.now,
     warn: deps.warn,
     server,
-    change,
     announce,
     /**
      * Every position noted may set when the title counts as watched, or clear the spot a held
@@ -341,7 +356,8 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
   })
 
   const queue = createDownloadQueue({
-    store: announcedStore,
+    store,
+    lifetime,
     server,
     access: deps.access,
     fetch: deps.fetch,
@@ -385,7 +401,6 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     newId: deps.newId,
     send: deps.send,
     warn: deps.warn,
-    change,
     list,
     isSignedIn: () => deps.accountIdOf() !== null,
   })
@@ -464,7 +479,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
   const setAutoDeleteOf: DownloadService['setAutoDelete'] = ({ downloadId, autoDelete }) => {
     if (!isKnown(downloadId)) return UNKNOWN_DOWNLOAD
     const at = deps.now()
-    change((state) => setAutoDelete({ state, downloadId, autoDelete, at }))
+    store.update((state) => setAutoDelete({ state, downloadId, autoDelete, at }))
     if (autoDelete) deleteClock.schedule({ downloadId })
     else deleteClock.cancel({ downloadId })
     return list()
@@ -496,7 +511,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
   }
 
   const setDefaults: DownloadService['setDefaults'] = ({ autoDelete }) => {
-    change((state) => setAutoDeleteDefault({ state, autoDelete }))
+    store.update((state) => setAutoDeleteDefault({ state, autoDelete }))
     return list()
   }
 
@@ -515,7 +530,7 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
   const accountSwitched: DownloadService['accountSwitched'] = () => {
     const accountId = deps.accountIdOf()
     keepLastAccount(accountId)
-    change((state) => oweOtherAccounts({ state, serverId: server.current().id, accountId }))
+    store.update((state) => oweOtherAccounts({ state, serverId: server.current().id, accountId }))
     catchUp()
   }
 
@@ -529,24 +544,13 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
     announce()
   }
 
-  const dispose = (): void => {
-    isDisposed = true
-    if (announcing.timer !== undefined) deps.timers.clear(announcing.timer)
-    announcing.timer = undefined
-    asks.clear()
-    sync.dispose()
-    pictures.dispose()
-    deleteClock.dispose()
-    queue.dispose()
-  }
-
   /**
    * `send` drops an event while there is no window, so a deletion due at once waits for the
    * first page to say ready before it tells of itself. A page that never does starts none.
    */
   const startClocks = async (): Promise<void> => {
     await isPageReady
-    if (isDisposed) return
+    if (lifetime.aborted) return
     deleteClock.rebuild()
     // The page may have listed the downloads before their clocks ran.
     if (views().some(({ deletesAt }) => deletesAt !== null)) announce()
@@ -596,25 +600,12 @@ export const createDownloadService = (deps: DownloadServiceDeps): DownloadServic
       firstPage.ready()
     },
     showFolder,
-    open: playback.open,
-    openTitle: playback.openTitle,
-    trackPathOf: playback.trackPathOf,
-    nextOf: playback.nextOf,
-    sidecarsOf: playback.sidecarsOf,
-    fromLabelOf: playback.fromLabelOf,
-    labelOf: playback.labelOf,
-    mediaIdOf: playback.mediaIdOf,
-    logoOf: playback.logoOf,
-    serverPositionOf: playback.serverPositionOf,
-    noteOpened: playback.noteOpened,
-    notePosition: playback.notePosition,
-    notePlaying: playback.notePlaying,
-    playbackLeft: playback.playbackLeft,
+    playback,
     onSuspend: queue.onSuspend,
     onResume: queue.onResume,
     accessEnded: queue.accessEnded,
     serverSwitched,
     accountSwitched,
-    dispose,
+    dispose: () => ending.abort(),
   }
 }

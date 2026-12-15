@@ -6,22 +6,26 @@ import {
   ITEM_TYPES,
   type Library,
   THUMBNAIL_STATES,
+  PICTURE_EXTENSIONS,
 } from '@raven/core'
 import { describe, expect, it } from 'bun:test'
 import {
   EMPTY_DOWNLOADS,
   NO_PENDING,
-  PICTURE_EXTENSIONS,
+  type Filing,
+  FILING_KINDS,
+  libraryOfEntry,
+  UNASKED_PICTURES,
+  UNFILED,
   type DownloadEntry,
-  type DownloadsState,
   type EntryPictures,
   type SavedPicture,
+  PICTURES_KINDS,
 } from '@/main/downloads/downloadState'
-import type { DownloadsStore } from '@/main/downloads/downloadStore'
 import { createDownloadPictures, PICTURE_MAX_BYTES } from '@/main/downloads/pictures'
 import { CALL_NAMES } from '@/main/servers/allowlist'
 import { fakeDisk, whole } from '@/main/test/downloadFakes'
-import { fakeTimers } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 import {
   albumDetails,
   details,
@@ -35,6 +39,7 @@ import {
 import { mediaItemFor } from '@/shared/test/mediaItem'
 import { HEADERS } from '@shared/http'
 import { serverInUse } from '@/main/servers/activeServer'
+import { memoryStore } from '@/main/test/memoryStore'
 
 const SERVER_ID = '6f1c1c0e-3b0a-4f4e-8a55-0d2f3c5b7e11'
 const SERVER = { id: SERVER_ID, origin: 'https://raven.example', name: 'Vhagar' }
@@ -75,8 +80,21 @@ const entryFromBefore = (n: number): DownloadEntry => ({
   watchedAt: null,
   serverPosition: 0,
   pending: NO_PENDING,
+  filing: UNFILED,
+  pictures: UNASKED_PICTURES,
   createdAt: 1,
   track: undefined,
+})
+
+type FiledAsProps = Pick<
+  Extract<Filing, { kind: typeof FILING_KINDS.filed }>,
+  'library' | 'titleItemId'
+>
+
+const filedAs = ({ library: filedIn, titleItemId }: FiledAsProps): Filing => ({
+  kind: FILING_KINDS.filed,
+  library: filedIn,
+  titleItemId,
 })
 
 type EpisodeForProps = { n: number; overrides?: Partial<DownloadEntry> }
@@ -84,8 +102,7 @@ type EpisodeForProps = { n: number; overrides?: Partial<DownloadEntry> }
 // The episode filed under its library and its show, as a confirmation files it.
 const episodeFor = ({ n, overrides = {} }: EpisodeForProps): DownloadEntry => ({
   ...entryFromBefore(n),
-  library: MOVIES,
-  titleItemId: SHOW_ID,
+  filing: filedAs({ library: MOVIES, titleItemId: SHOW_ID }),
   ...overrides,
 })
 
@@ -102,8 +119,7 @@ const trackFor = (n: number): DownloadEntry =>
         cover: { albumId: 7, coverVersion: 'stale' },
         sourceId: 7,
       },
-      library: { id: 3, name: 'Music', isPrivate: false },
-      titleItemId: null,
+      filing: filedAs({ library: { id: 3, name: 'Music', isPrivate: false }, titleItemId: null }),
     },
   })
 
@@ -129,18 +145,6 @@ type Picture = { status: number; type?: string; bytes?: Uint8Array }
 
 const JPEG = { status: 200, type: 'image/jpeg', bytes: new Uint8Array([1, 2, 3]) }
 const PNG = { status: 200, type: 'image/png; charset=binary', bytes: new Uint8Array([4, 5]) }
-
-const memoryStore = (initial: DownloadsState): DownloadsStore => {
-  const state = { value: initial }
-  return {
-    read: () => state.value,
-    update: (change) => {
-      state.value = change(state.value)
-    },
-    flush: async () => undefined,
-    isDirty: () => false,
-  }
-}
 
 type SetupProps = {
   entries?: DownloadEntry[]
@@ -171,8 +175,10 @@ const setup = ({
   const warnings: string[] = []
   const account = { isSignedIn }
   const ids = { next: 1 }
+  const ending = new AbortController()
   const keeper = createDownloadPictures({
     store,
+    lifetime: ending.signal,
     calls,
     fetch: async ({ url, headers }) => {
       fetched.push(url)
@@ -209,6 +215,14 @@ const setup = ({
   })
   const entryOf = (n: number): DownloadEntry | undefined =>
     store.read().entries.find(({ downloadId }) => downloadId === idOf(n))
+  const filingOf = (n: number): Filing => entryOf(n)?.filing ?? UNFILED
+  // The library an entry is filed under; null until it is.
+  const libraryOf = (n: number) => libraryOfEntry({ filing: filingOf(n) })
+  // The item whose art an entry wears; null for none, and until it is filed.
+  const titleItemIdOf = (n: number): number | null => {
+    const filing = filingOf(n)
+    return filing.kind === FILING_KINDS.filed ? filing.titleItemId : null
+  }
   return {
     store,
     table,
@@ -221,7 +235,11 @@ const setup = ({
     warnings,
     account,
     keeper,
+    // As the service's end does: nothing more is fetched.
+    dispose: () => ending.abort(),
     entryOf,
+    libraryOf,
+    titleItemIdOf,
   }
 }
 
@@ -249,7 +267,12 @@ describe('saving pictures', () => {
       `${SERVER.origin}${POSTER_PATH}`,
       `${SERVER.origin}${LOGO_PATH}`,
     ])
-    const saved: EntryPictures = { art: POSTER, logo: LOGO, isComplete: true }
+    const saved: EntryPictures = {
+      kind: PICTURES_KINDS.asked,
+      art: POSTER,
+      logo: LOGO,
+      isComplete: true,
+    }
     expect([11, 12, 13].map((n) => world.entryOf(n)?.pictures ?? null)).toEqual([
       saved,
       saved,
@@ -290,6 +313,7 @@ describe('saving pictures', () => {
     await world.keeper.fill()
     expect(world.fetched).toEqual([`${SERVER.origin}${COVER_PATH}`])
     const saved: EntryPictures = {
+      kind: PICTURES_KINDS.asked,
       art: { id: pictureIdOf(1), folder: 'album-7', extension: PICTURE_EXTENSIONS.jpg },
       logo: null,
       isComplete: true,
@@ -300,11 +324,22 @@ describe('saving pictures', () => {
 
   it('settles a title with no poster or title art, and a file with no title, without a fetch', async () => {
     const world = setup({
-      entries: [episodeFor({ n: 11 }), episodeFor({ n: 41, overrides: { titleItemId: null } })],
+      entries: [
+        episodeFor({ n: 11 }),
+        episodeFor({
+          n: 41,
+          overrides: { filing: filedAs({ library: MOVIES, titleItemId: null }) },
+        }),
+      ],
       replies: { [showCall]: ok({ ...SHOW, posterVersion: null, logoVersion: null }) },
     })
     await world.keeper.fill()
-    const none: EntryPictures = { art: null, logo: null, isComplete: true }
+    const none: EntryPictures = {
+      kind: PICTURES_KINDS.asked,
+      art: null,
+      logo: null,
+      isComplete: true,
+    }
     expect(world.entryOf(11)?.pictures ?? null).toEqual(none)
     expect(world.entryOf(41)?.pictures ?? null).toEqual(none)
     expect(world.fetched).toEqual([])
@@ -320,6 +355,7 @@ describe('saving pictures', () => {
     })
     await world.keeper.fill()
     expect(world.entryOf(11)?.pictures ?? null).toEqual({
+      kind: PICTURES_KINDS.asked,
       art: POSTER,
       logo: null,
       isComplete: false,
@@ -328,6 +364,7 @@ describe('saving pictures', () => {
     world.pictures[LOGO_PATH] = PNG
     await world.keeper.fill()
     expect(world.entryOf(11)?.pictures ?? null).toEqual({
+      kind: PICTURES_KINDS.asked,
       art: POSTER,
       logo: LOGO,
       isComplete: true,
@@ -350,6 +387,7 @@ describe('saving pictures', () => {
     })
     await world.keeper.fill()
     expect(world.entryOf(11)?.pictures ?? null).toEqual({
+      kind: PICTURES_KINDS.asked,
       art: null,
       logo: null,
       isComplete: false,
@@ -361,6 +399,7 @@ describe('saving pictures', () => {
     }
     await world.keeper.fill()
     expect(world.entryOf(11)?.pictures ?? null).toEqual({
+      kind: PICTURES_KINDS.asked,
       art: null,
       logo: null,
       isComplete: false,
@@ -369,7 +408,12 @@ describe('saving pictures', () => {
   })
 
   it('gives a download that joins a settled title its pictures with nothing asked', async () => {
-    const pictures: EntryPictures = { art: POSTER, logo: LOGO, isComplete: true }
+    const pictures: EntryPictures = {
+      kind: PICTURES_KINDS.asked,
+      art: POSTER,
+      logo: LOGO,
+      isComplete: true,
+    }
     const world = setup({
       entries: [episodeFor({ n: 11, overrides: { pictures } }), episodeFor({ n: 12 })],
     })
@@ -382,13 +426,18 @@ describe('saving pictures', () => {
   it('settles a title the server no longer has, and leaves one it refuses for the next pass', async () => {
     const world = setup({ entries: [episodeFor({ n: 11 })] })
     await world.keeper.fill()
-    expect(world.entryOf(11)?.pictures ?? null).toEqual({ art: null, logo: null, isComplete: true })
+    expect(world.entryOf(11)?.pictures ?? null).toEqual({
+      kind: PICTURES_KINDS.asked,
+      art: null,
+      logo: null,
+      isComplete: true,
+    })
     const locked = setup({
       entries: [episodeFor({ n: 11 })],
       replies: { [showCall]: { status: 423, body: '' } },
     })
     await locked.keeper.fill()
-    expect(locked.entryOf(11)?.pictures ?? null).toBeNull()
+    expect(locked.entryOf(11)?.pictures ?? null).toEqual(UNASKED_PICTURES)
   })
 
   it('asks nothing while the page is signed out, and ends a pass the server does not answer', async () => {
@@ -402,7 +451,7 @@ describe('saving pictures', () => {
     world.account.isSignedIn = true
     await world.keeper.fill()
     expect(world.log).toEqual([mediaCall(11)])
-    expect(world.entryOf(11)?.library ?? null).toBeNull()
+    expect(world.libraryOf(11)).toBeNull()
   })
 
   it('fetches nothing more once disposed', async () => {
@@ -411,7 +460,7 @@ describe('saving pictures', () => {
       replies: { [showCall]: ok(SHOW) },
       served: { [POSTER_PATH]: JPEG, [LOGO_PATH]: PNG },
     })
-    world.keeper.dispose()
+    world.dispose()
     await world.keeper.fill()
     expect(world.log).toEqual([])
     expect(world.fetched).toEqual([])
@@ -439,10 +488,11 @@ describe('entries from before', () => {
     // The library is read once however many files it holds.
     expect(world.log).toEqual([mediaCall(11), libraryCall(2), mediaCall(12), showCall])
     const filed = { id: 2, name: 'Home videos', isPrivate: true }
-    expect(world.entryOf(11)?.library ?? null).toEqual(filed)
-    expect(world.entryOf(12)?.library ?? null).toEqual(filed)
-    expect(world.entryOf(11)?.titleItemId ?? null).toBe(SHOW_ID)
+    expect(world.libraryOf(11)).toEqual(filed)
+    expect(world.libraryOf(12)).toEqual(filed)
+    expect(world.titleItemIdOf(11)).toBe(SHOW_ID)
     expect(world.entryOf(12)?.pictures ?? null).toEqual({
+      kind: PICTURES_KINDS.asked,
       art: POSTER,
       logo: LOGO,
       isComplete: true,
@@ -459,14 +509,19 @@ describe('entries from before', () => {
       },
     })
     await world.keeper.fill()
-    expect(world.entryOf(11)?.library ?? null).toBeNull()
-    expect(world.entryOf(11)?.pictures ?? null).toBeNull()
-    expect(world.entryOf(12)?.library ?? null).toEqual(MOVIES)
+    expect(world.libraryOf(11)).toBeNull()
+    expect(world.entryOf(11)?.pictures ?? null).toEqual(UNASKED_PICTURES)
+    expect(world.libraryOf(12)).toEqual(MOVIES)
     // A file with no title has no picture to wait for.
-    expect(world.entryOf(12)?.pictures ?? null).toEqual({ art: null, logo: null, isComplete: true })
+    expect(world.entryOf(12)?.pictures ?? null).toEqual({
+      kind: PICTURES_KINDS.asked,
+      art: null,
+      logo: null,
+      isComplete: true,
+    })
     world.table[mediaCall(11)] = ok(mediaItemFor({ id: 11, libraryId: 1 }))
     await world.keeper.fill()
-    expect(world.entryOf(11)?.library ?? null).toEqual(MOVIES)
+    expect(world.libraryOf(11)).toEqual(MOVIES)
   })
 })
 
@@ -477,12 +532,13 @@ describe('frame thumbnails', () => {
       n: HOME_VIDEO,
       overrides: {
         group: { kind: DOWNLOAD_KINDS.movie, key: 'movie:41', title: 'Birthday', order: 0 },
-        titleItemId: null,
+        filing: filedAs({ library: MOVIES, titleItemId: null }),
         ...overrides,
       },
     })
   const THUMBNAIL = { kind: DOWNLOAD_ARTWORK_KINDS.thumbnail, mediaId: HOME_VIDEO, version: 1 }
   const SAVED: EntryPictures = {
+    kind: PICTURES_KINDS.asked,
     art: { id: pictureIdOf(1), folder: 'media-41', extension: PICTURE_EXTENSIONS.jpg },
     logo: null,
     isComplete: true,
@@ -541,6 +597,7 @@ describe('frame thumbnails', () => {
       kind: DOWNLOAD_ARTWORK_KINDS.none,
     })
     expect(world.entryOf(HOME_VIDEO)?.pictures ?? null).toEqual({
+      kind: PICTURES_KINDS.asked,
       art: null,
       logo: null,
       isComplete: true,
@@ -560,10 +617,11 @@ describe('frame thumbnails', () => {
       served: { [thumbnailPathOf(HOME_VIDEO)]: { status: 423 } },
     })
     await world.keeper.fill()
-    expect(world.entryOf(HOME_VIDEO)?.pictures ?? null).toBeNull()
+    expect(world.entryOf(HOME_VIDEO)?.pictures ?? null).toEqual(UNASKED_PICTURES)
     world.table[mediaCall(HOME_VIDEO)] = ok(mediaItemFor({ id: HOME_VIDEO, item: null }))
     await world.keeper.fill()
     expect(world.entryOf(HOME_VIDEO)?.pictures ?? null).toEqual({
+      kind: PICTURES_KINDS.asked,
       art: null,
       logo: null,
       isComplete: false,
@@ -576,7 +634,12 @@ describe('frame thumbnails', () => {
 })
 
 describe('sweeping pictures', () => {
-  const pictures: EntryPictures = { art: POSTER, logo: LOGO, isComplete: true }
+  const pictures: EntryPictures = {
+    kind: PICTURES_KINDS.asked,
+    art: POSTER,
+    logo: LOGO,
+    isComplete: true,
+  }
   const disk = {
     [`${PICTURES}/item-4/${POSTER.id}.jpg`]: 3,
     [`${PICTURES}/item-4/${LOGO.id}.png`]: 2,

@@ -1,22 +1,30 @@
 import { describe, expect, it } from 'bun:test'
-import { AUTH_REFUSALS, DOWNLOAD_STATUS_KINDS } from '@raven/core'
 import {
-  DOWNLOADS_FILE,
-  EMPTY_DOWNLOADS,
+  AUTH_REFUSALS,
+  DOWNLOAD_STATUS_KINDS,
+  PICTURE_EXTENSIONS,
   FAIL_REASONS,
   PAUSE_REASONS,
-  advance,
   bytesOf,
+} from '@raven/core'
+import {
+  DOWNLOADS_FILE,
+  DOWNLOADS_VERSION,
+  EMPTY_DOWNLOADS,
+  advance,
   clearPending,
   entryById,
   entryByMedia,
   fail,
   finish,
   forgetServerPosition,
+  FILING_KINDS,
+  isAfterOutage,
   isDownloadEntry,
   isPictureFolder,
-  PICTURE_EXTENSIONS,
-  setLibrary,
+  libraryOfEntry,
+  UNASKED_PICTURES,
+  setFiling,
   setPictures,
   isDownloadsState,
   isWaitingOnOutage,
@@ -37,6 +45,9 @@ import {
   start,
   type DownloadEntry,
   type DownloadsState,
+  isPicturesComplete,
+  PICTURES_KINDS,
+  savedPicturesOf,
 } from '@/main/downloads/downloadState'
 import { entry, id, SERVER_A, SERVER_B, stateOf } from '@/main/test/downloadEntries'
 
@@ -71,7 +82,7 @@ describe('the guards', () => {
 
   it('refuses a status kind it does not know', () => {
     expect(isDownloadEntry({ ...entry(), status: { kind: 'stalled', bytes: 1 } })).toBe(false)
-    expect(isDownloadsState({ ...EMPTY_DOWNLOADS, version: 4 })).toBe(false)
+    expect(isDownloadsState({ ...EMPTY_DOWNLOADS, version: DOWNLOADS_VERSION + 1 })).toBe(false)
   })
 
   it('keeps why a download stopped as a reason, never as the words the page shows', () => {
@@ -157,30 +168,49 @@ describe('the library and pictures an entry keeps', () => {
   const art = { id: id(7), folder: 'item-12', extension: PICTURE_EXTENSIONS.jpg } as const
   const logo = { id: id(8), folder: 'item-12', extension: PICTURE_EXTENSIONS.png } as const
 
-  it('accepts an entry with or without them, as a file from before has none', () => {
+  it('accepts an entry filed or not, and one whose pictures are saved or not yet asked for', () => {
     expect(isDownloadEntry(entry())).toBe(true)
     expect(
       isDownloadEntry({
         ...entry(),
-        library,
-        titleItemId: 12,
-        pictures: { art, logo, isComplete: true },
+        filing: { kind: FILING_KINDS.filed, library, titleItemId: 12 },
+        pictures: { kind: PICTURES_KINDS.asked, art, logo, isComplete: true },
       }),
     ).toBe(true)
     expect(
       isDownloadEntry({
         ...entry(),
-        titleItemId: null,
-        pictures: { art: null, logo: null, isComplete: false },
+        filing: { kind: FILING_KINDS.filed, library, titleItemId: null },
+        pictures: { kind: PICTURES_KINDS.asked, art: null, logo: null, isComplete: false },
       }),
     ).toBe(true)
+    const without = (field: string) =>
+      Object.fromEntries(Object.entries(entry()).filter(([key]) => key !== field))
+    expect(isDownloadEntry(without('filing'))).toBe(false)
+    expect(isDownloadEntry(without('pictures'))).toBe(false)
+    // Pictures as version 3 kept them, untagged, are read at the store's boundary, never here.
+    expect(isDownloadEntry({ ...entry(), pictures: { art, logo, isComplete: true } })).toBe(false)
+  })
+
+  it('reads the saved pictures and whether they are settled, none before they were asked for', () => {
+    expect(savedPicturesOf(UNASKED_PICTURES)).toEqual({ art: null, logo: null })
+    expect(isPicturesComplete(UNASKED_PICTURES)).toBe(false)
+    const asked = { kind: PICTURES_KINDS.asked, art, logo: null, isComplete: true } as const
+    expect(savedPicturesOf(asked)).toMatchObject({ art, logo: null })
+    expect(isPicturesComplete(asked)).toBe(true)
+    expect(isPicturesComplete({ ...asked, isComplete: false })).toBe(false)
   })
 
   it('refuses a picture whose folder, id or extension could name another path', () => {
     const withArt = (changed: object) =>
       isDownloadEntry({
         ...entry(),
-        pictures: { art: { ...art, ...changed }, logo: null, isComplete: true },
+        pictures: {
+          kind: PICTURES_KINDS.asked,
+          art: { ...art, ...changed },
+          logo: null,
+          isComplete: true,
+        },
       })
     expect(withArt({})).toBe(true)
     expect(withArt({ folder: '../11' })).toBe(false)
@@ -189,8 +219,11 @@ describe('the library and pictures an entry keeps', () => {
     expect(withArt({ id: 'poster' })).toBe(false)
     expect(withArt({ extension: 'svg' })).toBe(false)
     expect(isDownloadEntry({ ...entry(), pictures: { art, logo: null } })).toBe(false)
-    expect(isDownloadEntry({ ...entry(), library: { id: 3, name: 'Movies' } })).toBe(false)
-    expect(isDownloadEntry({ ...entry(), titleItemId: 0 })).toBe(false)
+    const filedAs = (changed: object) =>
+      isDownloadEntry({ ...entry(), filing: { kind: FILING_KINDS.filed, library, ...changed } })
+    expect(filedAs({ titleItemId: 12 })).toBe(true)
+    expect(filedAs({ library: { id: 3, name: 'Movies' }, titleItemId: 12 })).toBe(false)
+    expect(filedAs({ titleItemId: 0 })).toBe(false)
     expect(isPictureFolder('item-12')).toBe(true)
     expect(isPictureFolder('album-7')).toBe(true)
     expect(isPictureFolder(12)).toBe(false)
@@ -198,9 +231,12 @@ describe('the library and pictures an entry keeps', () => {
 
   it('files an entry under its library and its title, and no entry for an unknown id', () => {
     const state = stateOf(entry())
-    const filed = setLibrary({ state, downloadId: ID, library, titleItemId: 12 })
-    expect(entryById({ state: filed, downloadId: ID })).toMatchObject({ library, titleItemId: 12 })
-    expect(setLibrary({ state, downloadId: id(9), library, titleItemId: 12 })).toBe(state)
+    const filing = { kind: FILING_KINDS.filed, library, titleItemId: 12 } as const
+    const filed = setFiling({ state, downloadId: ID, filing })
+    expect(entryById({ state: filed, downloadId: ID })).toMatchObject({ filing })
+    expect(libraryOfEntry(entry({ filing }))).toEqual(library)
+    expect(libraryOfEntry(entry())).toBeNull()
+    expect(setFiling({ state, downloadId: id(9), filing })).toBe(state)
   })
 
   it("sets a title's pictures on each of its entries and leaves the rest", () => {
@@ -209,9 +245,13 @@ describe('the library and pictures an entry keeps', () => {
       entry({ downloadId: id(2), mediaId: 2 }),
       entry({ downloadId: id(3), mediaId: 3 }),
     )
-    const pictures = { art, logo, isComplete: true }
+    const pictures = { kind: PICTURES_KINDS.asked, art, logo, isComplete: true }
     const kept = setPictures({ state, downloadIds: [ID, id(2)], pictures })
-    expect(kept.entries.map((each) => each.pictures)).toEqual([pictures, pictures, undefined])
+    expect(kept.entries.map((each) => each.pictures)).toEqual([
+      pictures,
+      pictures,
+      UNASKED_PICTURES,
+    ])
     expect(setPictures({ state, downloadIds: [], pictures })).toBe(state)
   })
 })
@@ -449,7 +489,8 @@ describe('resume', () => {
     ],
   ])('makes %s queued', (_name, status) => {
     expect(
-      resume({ state: stateOf(entry({ status })), downloadId: ID }).entries[0]?.status,
+      resume({ state: stateOf(entry({ status })), downloadId: ID, isRetryAfterOutage: false })
+        .entries[0]?.status,
     ).toEqual({
       kind: DOWNLOAD_STATUS_KINDS.queued,
     })
@@ -457,7 +498,29 @@ describe('resume', () => {
 
   it('refuses a downloading entry with the same state', () => {
     const state = stateOf(entry({ status: { kind: DOWNLOAD_STATUS_KINDS.downloading, bytes: 3 } }))
-    expect(resume({ state, downloadId: ID })).toBe(state)
+    expect(resume({ state, downloadId: ID, isRetryAfterOutage: false })).toBe(state)
+  })
+
+  it("marks what the outage retry requeues, until the viewer's own resume or its start", () => {
+    const failed = entry({
+      status: { kind: DOWNLOAD_STATUS_KINDS.failed, bytes: 3, reason: FAIL_REASONS.unreachable },
+    })
+    const retried = resume({ state: stateOf(failed), downloadId: ID, isRetryAfterOutage: true })
+    const [requeued] = retried.entries
+    expect(requeued?.status).toEqual({
+      kind: DOWNLOAD_STATUS_KINDS.queued,
+      isRetryAfterOutage: true,
+    })
+    expect(requeued !== undefined && isAfterOutage(requeued)).toBe(true)
+    expect(resume({ state: retried, downloadId: ID, isRetryAfterOutage: true })).toBe(retried)
+    const viewers = resume({ state: retried, downloadId: ID, isRetryAfterOutage: false })
+    expect(viewers.entries[0]?.status).toEqual({ kind: DOWNLOAD_STATUS_KINDS.queued })
+    const started = start({ state: retried, downloadId: ID })
+    expect(started.entries[0]?.status).toEqual({
+      kind: DOWNLOAD_STATUS_KINDS.downloading,
+      bytes: 0,
+    })
+    expect(isAfterOutage(entry())).toBe(false)
   })
 })
 
@@ -770,7 +833,7 @@ describe('an unknown download id', () => {
     ['start', () => start({ state, downloadId: unknown })],
     ['advance', () => advance({ state, downloadId: unknown, bytes: 1 })],
     ['pause', () => pause({ state, downloadId: unknown, reason: PAUSE_REASONS.viewer })],
-    ['resume', () => resume({ state, downloadId: unknown })],
+    ['resume', () => resume({ state, downloadId: unknown, isRetryAfterOutage: false })],
     ['fail', () => fail({ state, downloadId: unknown, failure: { reason: FAIL_REASONS.changed } })],
     ['finish', () => finish({ state, downloadId: unknown })],
     ['remove', () => remove({ state, downloadId: unknown })],

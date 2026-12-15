@@ -3,14 +3,15 @@ import { AUTO_DELETE_DELAY_MS, createAutoDelete } from '@/main/downloads/autoDel
 import {
   EMPTY_DOWNLOADS,
   NO_PENDING,
+  UNASKED_PICTURES,
+  UNFILED,
   remove,
   setAutoDelete,
   type DownloadEntry,
-  type DownloadsState,
 } from '@/main/downloads/downloadState'
-import type { JsonStore } from '@/main/stateStore'
 import { ticks } from '@/main/test/downloadFakes'
-import { fakeTimers } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
+import { memoryStore } from '@/main/test/memoryStore'
 
 const SERVER_ID = '6f1c1c0e-3b0a-4f4e-8a55-0d2f3c5b7e11'
 const ID = '0f8fad5b-d9cb-469f-a165-70867728950e'
@@ -37,22 +38,12 @@ const entryFor = (overrides: Partial<DownloadEntry> = {}): DownloadEntry => ({
   watchedAt: NOW,
   serverPosition: 0,
   pending: NO_PENDING,
+  filing: UNFILED,
+  pictures: UNASKED_PICTURES,
   createdAt: NOW - 1000,
   track: undefined,
   ...overrides,
 })
-
-const memoryStore = (initial: DownloadsState): JsonStore<DownloadsState> => {
-  const held = { value: initial }
-  return {
-    read: () => held.value,
-    update: (apply) => {
-      held.value = apply(held.value)
-    },
-    flush: async () => undefined,
-    isDirty: () => false,
-  }
-}
 
 type SetupProps = { entries?: DownloadEntry[] }
 
@@ -67,8 +58,10 @@ const setup = ({ entries = [entryFor()] }: SetupProps = {}) => {
   const warnings: string[] = []
   // What each removal waits on before it removes.
   const removal: { hold: Promise<void> } = { hold: Promise.resolve() }
+  const ending = new AbortController()
   const autoDelete = createAutoDelete({
     store,
+    lifetime: ending.signal,
     timers,
     now: () => clock.now,
     isPlaying: (downloadId) => playing.has(downloadId),
@@ -101,6 +94,8 @@ const setup = ({ entries = [entryFor()] }: SetupProps = {}) => {
   }
   const delays = () => [...pending.values()].map(({ ms }) => ms)
   return {
+    // As the service's end does: every clock stops.
+    dispose: () => ending.abort(),
     autoDelete,
     store,
     pending,
@@ -403,7 +398,7 @@ describe('dispose', () => {
     })
     world.autoDelete.rebuild()
     expect(world.pending.size).toBe(2)
-    world.autoDelete.dispose()
+    world.dispose()
     expect(world.pending.size).toBe(0)
     world.autoDelete.schedule({ downloadId: ID })
     world.autoDelete.rebuild()

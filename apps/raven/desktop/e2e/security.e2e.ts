@@ -18,6 +18,7 @@ import {
   requestFromPage,
   stubBrowser,
 } from '@/e2e/harness'
+import { ELECTRON_EVENTS } from '@shared/desktop'
 
 /**
  * Written out rather than imported, so the test checks the header against the spec, not
@@ -256,16 +257,19 @@ test.describe('the security baseline', () => {
      * The app's own will-navigate listener was added when the window was made, so this one
      * runs after it and sees whether it prevented the navigation.
      */
-    await app.evaluate(({ BrowserWindow }, key) => {
-      const [window] = BrowserWindow.getAllWindows()
-      if (window === undefined) throw new Error('Raven has no window.')
-      const decided = new Promise((resolve) => {
-        window.webContents.once('will-navigate', (event) => {
-          resolve({ url: event.url, isPrevented: event.defaultPrevented })
+    await app.evaluate(
+      ({ BrowserWindow }, { key, willNavigate }) => {
+        const [window] = BrowserWindow.getAllWindows()
+        if (window === undefined) throw new Error('Raven has no window.')
+        const decided = new Promise((resolve) => {
+          window.webContents.once(willNavigate, (event) => {
+            resolve({ url: event.url, isPrevented: event.defaultPrevented })
+          })
         })
-      })
-      Reflect.set(globalThis, key, decided)
-    }, NAVIGATION_KEY)
+        Reflect.set(globalThis, key, decided)
+      },
+      { key: NAVIGATION_KEY, willNavigate: ELECTRON_EVENTS.willNavigate },
+    )
     await page.evaluate((url) => {
       document.body.dataset.e2eMarker = 'kept'
       location.href = url

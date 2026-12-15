@@ -14,7 +14,7 @@ INSTALLED="/Applications/Wren.app"
 say() { printf '\n==> %s\n' "$*"; }
 
 if [ ! -d "$PACKAGED" ]; then
-  echo "No packaged Wren at $PACKAGED: run bun run wren:desktop:make first." >&2
+  echo "No packaged Wren at $PACKAGED: run bunx nx run @wren/desktop:make first." >&2
   exit 1
 fi
 

@@ -20,6 +20,8 @@ import {
   PAGE_ORIGIN,
   SERVER_METHODS,
 } from '@raven/core'
+import { FIXTURE_AUTH_PATHS, createFixtureSessions } from '@raven/core/fixtureAuth'
+import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import {
   allowCrossOrigin,
   fieldOf,
@@ -27,15 +29,7 @@ import {
   PREFLIGHT_METHOD,
   sendEmpty,
   sendJson,
-  sendMissing,
-  tokenOf,
 } from '@/e2e/fixtureHttp'
-
-// The `error_code` Supabase Auth answers a refused sign in or refresh with.
-const AUTH_ERROR_CODES = {
-  invalidCredentials: 'invalid_credentials',
-  refreshTokenNotFound: 'refresh_token_not_found',
-} as const
 
 export const FIXTURE_ACCOUNT_KINDS = { off: 'off', legacy: 'legacy', ready: 'ready' } as const
 
@@ -57,22 +51,10 @@ export type FixtureAccounts =
       jwtSeconds: number
     }
 
-// The one account a `ready` fixture signs in.
-export const FIXTURE_ACCOUNT = {
-  id: '30000000-0000-4000-8000-000000000001',
-  email: 'friend@maester.test',
-  password: 'correct horse battery staple',
-} as const
-
-export const FIXTURE_PUBLISHABLE_KEY = 'sb_publishable_fixture'
+// The one account a `ready` fixture signs in, the same the server's fixture signs in.
+export const FIXTURE_ACCOUNT = FIXTURE_SERVER.accounts.user
 
 export const ACCOUNT_TICKET_PREFIX = 'account.'
-// Every route under this prefix is the stub Auth's, whose bodies hold passwords and refresh tokens.
-export const AUTH_V1_PREFIX = '/auth/v1/'
-export const AUTH_V1 = {
-  token: `${AUTH_V1_PREFIX}token`,
-  logout: `${AUTH_V1_PREFIX}logout`,
-} as const
 /**
  * The two database functions a signed-in page calls to sign a TV in: which device shows a code,
  * and the approval. They sit in the Supabase project, which the fixture's own origin stands in for.
@@ -82,24 +64,9 @@ export const DEVICE_RPC_PATHS = {
   approve: `${ACCOUNT_RPC_PATH}${DEVICE_SIGN_IN_RPCS.approve}`,
 } as const
 const DEVICE_RPC_ROUTES: readonly string[] = Object.values(DEVICE_RPC_PATHS)
-export const GRANT_PARAM = 'grant_type'
-export const GRANTS = { password: 'password', refresh: 'refresh_token' } as const
-const AUTH_FIELDS = {
-  email: 'email',
-  password: 'password',
-  refreshToken: 'refresh_token',
-} as const
-const JWT_TYPE = 'JWT'
 // As the server's `AccountTickets` caps them.
 const MAX_TICKETS = 2048
 export const MAX_ACCOUNT_TICKETS = 32
-const MS_PER_SECOND = 1000
-// What Supabase Auth names in a session and its JWT.
-const SESSION_NAMES = {
-  audience: 'authenticated',
-  tokenType: 'bearer',
-  algorithm: 'ES256',
-} as const
 
 // A TV waiting to be signed in: the code on its screen and the name it gave itself.
 export type WaitingDevice = { code: string; deviceName: string }
@@ -165,8 +132,6 @@ const ticketRouteOf = (pathname: string): number | null => {
   return /^\d+$/u.test(id) ? Number(id) : null
 }
 
-const base64urlJson = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url')
-
 type SendRefusalProps = { response: ServerResponse; refusal: Refusal }
 
 const sendRefusal = ({ response, refusal }: SendRefusalProps) =>
@@ -208,24 +173,19 @@ export const createFixtureAuth = ({
   hasTitle,
   isHeldBack,
 }: CreateFixtureAuthProps) => {
-  let issuedTokens: readonly string[] = []
+  let issuedTickets: readonly string[] = []
   let status: Account['status'] =
     accounts.kind === FIXTURE_ACCOUNT_KINDS.ready ? accounts.status : MEMBER_STATUSES.approved
-  // Refresh token to the access token of its session; a rotation or a sign-out removes it.
-  let refreshes: ReadonlyMap<string, string> = new Map()
-  // Access token to the epoch milliseconds its JWT ends.
-  let accessEnds: ReadonlyMap<string, number> = new Map()
+  const sessions = createFixtureSessions({
+    user: FIXTURE_ACCOUNT,
+    now,
+    seconds: () => (accounts.kind === FIXTURE_ACCOUNT_KINDS.ready ? accounts.jwtSeconds : 0),
+    randomBytes,
+  })
   let accountTickets: ReadonlyMap<string, AccountTicket> = new Map()
   // Code to the name of the device showing it, until it is approved; a code is good for one approval.
   let waitingDevices: ReadonlyMap<string, string> = new Map()
   let approvedCodes: readonly string[] = []
-
-  // Whether a Bearer token is one this server signed in and that has not ended.
-  const isLive = (token: string | null): token is string => {
-    if (token === null) return false
-    const end = accessEnds.get(token)
-    return end !== undefined && now() < end
-  }
 
   type RedeemProps = { ticket: string; mediaId: number }
 
@@ -234,90 +194,6 @@ export const createFixtureAuth = ({
     const held = accountTickets.get(ticket)
     if (held === undefined || held.mediaId !== mediaId || now() >= held.expiresAt) return SIGNED_OUT
     return refusalOfStatus(status)
-  }
-
-  const startSession = (): unknown => {
-    if (accounts.kind !== FIXTURE_ACCOUNT_KINDS.ready) return null
-    const endMs = now() + accounts.jwtSeconds * MS_PER_SECOND
-    const access = [
-      base64urlJson({ alg: SESSION_NAMES.algorithm, typ: JWT_TYPE }),
-      base64urlJson({
-        sub: FIXTURE_ACCOUNT.id,
-        aud: SESSION_NAMES.audience,
-        exp: Math.floor(endMs / MS_PER_SECOND),
-        jti: tokenOf(),
-      }),
-      randomBytes(16).toString('base64url'),
-    ].join('.')
-    const refresh = randomBytes(12).toString('base64url')
-    accessEnds = new Map([...accessEnds, [access, endMs]])
-    refreshes = new Map([...refreshes, [refresh, access]])
-    issuedTokens = [...issuedTokens, access, refresh]
-    return {
-      access_token: access,
-      token_type: SESSION_NAMES.tokenType,
-      expires_in: accounts.jwtSeconds,
-      expires_at: Math.floor(endMs / MS_PER_SECOND),
-      refresh_token: refresh,
-      user: {
-        id: FIXTURE_ACCOUNT.id,
-        aud: SESSION_NAMES.audience,
-        email: FIXTURE_ACCOUNT.email,
-        app_metadata: {},
-        user_metadata: {},
-        created_at: '2026-10-18T00:00:00Z',
-      },
-    }
-  }
-
-  type AnswerTokenProps = {
-    response: ServerResponse
-    query: URLSearchParams
-    body: string | null
-  }
-
-  const answerToken = ({ response, query, body }: AnswerTokenProps) => {
-    const grant = query.get(GRANT_PARAM)
-    if (grant === GRANTS.password) {
-      const isRight =
-        fieldOf({ body, name: AUTH_FIELDS.email }) === FIXTURE_ACCOUNT.email &&
-        fieldOf({ body, name: AUTH_FIELDS.password }) === FIXTURE_ACCOUNT.password
-      if (!isRight) {
-        return sendJson({
-          response,
-          status: 400,
-          body: {
-            error_code: AUTH_ERROR_CODES.invalidCredentials,
-            msg: 'Invalid login credentials',
-          },
-        })
-      }
-      return sendJson({ response, status: 200, body: startSession() })
-    }
-    if (grant === GRANTS.refresh) {
-      const token = fieldOf({ body, name: AUTH_FIELDS.refreshToken }) ?? ''
-      if (!refreshes.has(token)) {
-        return sendJson({
-          response,
-          status: 400,
-          body: { error_code: AUTH_ERROR_CODES.refreshTokenNotFound, msg: 'Invalid Refresh Token' },
-        })
-      }
-      refreshes = new Map([...refreshes].filter(([spent]) => spent !== token))
-      return sendJson({ response, status: 200, body: startSession() })
-    }
-    return sendMissing(response)
-  }
-
-  type AnswerLogoutProps = {
-    request: IncomingMessage
-    response: ServerResponse
-  }
-
-  const answerLogout = ({ request, response }: AnswerLogoutProps) => {
-    const token = bearerOf(request)
-    refreshes = new Map([...refreshes].filter(([, access]) => access !== token))
-    sendEmpty({ response, status: 204 })
   }
 
   type AnswerTicketMintProps = {
@@ -331,14 +207,14 @@ export const createFixtureAuth = ({
     if (accounts.kind !== FIXTURE_ACCOUNT_KINDS.ready) {
       return sendRefusal({ response, refusal: refusalFor(AUTH_REFUSALS.unavailable) })
     }
-    if (!isLive(token)) return sendRefusal({ response, refusal: SIGNED_OUT })
+    if (!sessions.isLive(token)) return sendRefusal({ response, refusal: SIGNED_OUT })
     const refusal = refusalOfStatus(status)
     if (refusal !== null) return sendRefusal({ response, refusal })
     if (!hasTitle(mediaId)) {
       return sendJson({ response, status: 404, body: { message: `No media ${mediaId}` } })
     }
     if (isHeldBack({ request, response, missing: `No media ${mediaId}` })) return
-    const expiresAt = Math.min(now() + accounts.ticketMs, accessEnds.get(token) ?? 0)
+    const expiresAt = Math.min(now() + accounts.ticketMs, sessions.endOf(token) ?? 0)
     if (expiresAt <= now()) return sendRefusal({ response, refusal: SIGNED_OUT })
     accountTickets = new Map([...accountTickets].filter(([, held]) => held.expiresAt > now()))
     // The fixture has the one account, so its live tickets are all of them.
@@ -346,9 +222,9 @@ export const createFixtureAuth = ({
     if (live >= MAX_TICKETS || live >= MAX_ACCOUNT_TICKETS) {
       return sendRefusal({ response, refusal: refusalFor(AUTH_REFUSALS.unavailable) })
     }
-    const ticket = `${ACCOUNT_TICKET_PREFIX}${randomBytes(24).toString('base64url')}`
+    const ticket = `${ACCOUNT_TICKET_PREFIX}${sessions.randomToken(24)}`
     accountTickets = new Map([...accountTickets, [ticket, { mediaId, expiresAt }]])
-    issuedTokens = [...issuedTokens, ticket]
+    issuedTickets = [...issuedTickets, ticket]
     sendJson({ response, status: 200, body: { ticket, expiresAt } })
   }
 
@@ -364,7 +240,7 @@ export const createFixtureAuth = ({
    * device showing a code, null for a code no device waits on, and whether an approval took.
    */
   const answerDevice = ({ request, response, pathname, body }: AnswerDeviceProps) => {
-    if (!isLive(bearerOf(request))) return sendRefusal({ response, refusal: SIGNED_OUT })
+    if (!sessions.isLive(bearerOf(request))) return sendRefusal({ response, refusal: SIGNED_OUT })
     const code = cleanDeviceCode(fieldOf({ body, name: DEVICE_SIGN_IN_ARGS.code }) ?? '')
     const deviceName = code === null ? null : (waitingDevices.get(code) ?? null)
     if (pathname === DEVICE_RPC_PATHS.request) {
@@ -385,7 +261,7 @@ export const createFixtureAuth = ({
         return {
           state: AUTH_CONFIG_STATES.ready,
           supabaseUrl: origin(),
-          publishableKey: FIXTURE_PUBLISHABLE_KEY,
+          publishableKey: FIXTURE_SERVER.accounts.publishableKey,
           webUrl: origin(),
           cookieName: AUTH_COOKIE,
         }
@@ -425,8 +301,9 @@ export const createFixtureAuth = ({
       return true
     }
     // Raven's page signs in here from its own origin, as it does at Supabase.
-    if (pathname.startsWith(AUTH_V1_PREFIX)) allowCrossOrigin({ response, origin: PAGE_ORIGIN })
-    if (method === PREFLIGHT_METHOD && pathname.startsWith(AUTH_V1_PREFIX)) {
+    if (pathname.startsWith(FIXTURE_AUTH_PATHS.prefix))
+      allowCrossOrigin({ response, origin: PAGE_ORIGIN })
+    if (method === PREFLIGHT_METHOD && pathname.startsWith(FIXTURE_AUTH_PATHS.prefix)) {
       sendEmpty({ response, status: 204 })
       return true
     }
@@ -440,17 +317,16 @@ export const createFixtureAuth = ({
       answerDevice({ request, response, pathname, body })
       return true
     }
-    if (method === SERVER_METHODS.post && pathname === AUTH_V1.token) {
-      answerToken({ response, query, body })
+    if (method === SERVER_METHODS.post && pathname === FIXTURE_AUTH_PATHS.token) {
+      sendJson({ response, ...sessions.answerToken({ query, body }) })
       return true
     }
-    if (method === SERVER_METHODS.post && pathname === AUTH_V1.logout) {
-      answerLogout({ request, response })
+    if (method === SERVER_METHODS.post && pathname === FIXTURE_AUTH_PATHS.logout) {
+      sendEmpty({ response, status: sessions.signOut(bearerOf(request)).status })
       return true
     }
     if (method === SERVER_METHODS.get && pathname === AUTH_PATHS.me) {
-      const token = bearerOf(request)
-      if (!isLive(token)) {
+      if (!sessions.isLive(bearerOf(request))) {
         sendRefusal({ response, refusal: SIGNED_OUT })
         return true
       }
@@ -489,7 +365,7 @@ export const createFixtureAuth = ({
   return {
     answerAccounts,
     checkTicket,
-    issuedTokens: () => issuedTokens,
+    issuedTokens: () => [...sessions.minted(), ...issuedTickets],
     showDeviceCode: ({ code, deviceName }: WaitingDevice) => {
       waitingDevices = new Map([...waitingDevices, [code, deviceName]])
     },

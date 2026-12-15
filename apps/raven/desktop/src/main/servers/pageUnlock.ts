@@ -1,6 +1,6 @@
 import { PAGE_ORIGIN, SERVER_COOKIES, UNLOCK_COOKIE_PATH } from '@raven/core'
 import { loggable } from '@/main/servers/serverCalls'
-import { messageOf } from '@/shared/messageOf'
+import { messageOf } from '@shared/http'
 
 type GetProps = { url: string; name: string }
 

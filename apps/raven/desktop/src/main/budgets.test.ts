@@ -10,7 +10,7 @@ import {
   syncRetryFrom,
 } from '@/main/budgets'
 import { SYNC_RETRY_MS } from '@/main/downloads/sync'
-import { fakeTimers } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 
 const WINDOW_MS = 60_000
 const SAMPLE_MS = 10_000
@@ -33,7 +33,9 @@ const setup = () => {
     metrics: [metric({ kb: 204_800, cpu: 0.4 }), metric({ kb: 102_400, cpu: 1.25 })],
   }
   const timers = fakeTimers()
+  const ending = new AbortController()
   const budgets = createBudgets({
+    lifetime: ending.signal,
     metrics: () => {
       reads.count += 1
       return current.metrics
@@ -44,7 +46,9 @@ const setup = () => {
     sampleMs: SAMPLE_MS,
   })
   const delays = () => [...timers.pending.values()].map(({ ms }) => ms)
-  return { budgets, lines, reads, current, timers, delays }
+  // As a quit or the window's close does.
+  const dispose = () => ending.abort()
+  return { budgets, dispose, lines, reads, current, timers, delays }
 }
 
 describe('sumMetrics', () => {
@@ -81,10 +85,10 @@ describe('createBudgets', () => {
   })
 
   test('leaving Home before the window writes no idle mark', () => {
-    const { budgets, lines, timers } = setup()
+    const { budgets, dispose, lines, timers } = setup()
     budgets.report(PLAYING)
     budgets.report(HOME)
-    budgets.dispose()
+    dispose()
     timers.fire()
     expect(lines).toEqual([])
   })
@@ -138,8 +142,8 @@ describe('createBudgets', () => {
   })
 
   test('nothing is written or read once disposed', () => {
-    const { budgets, lines, reads, timers } = setup()
-    budgets.dispose()
+    const { budgets, dispose, lines, reads, timers } = setup()
+    dispose()
     budgets.report(PAUSED)
     budgets.report(PLAYING)
     timers.fire()

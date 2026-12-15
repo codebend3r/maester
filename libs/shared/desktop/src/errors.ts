@@ -1,3 +1,5 @@
+import { messageOf } from '@shared/http'
+
 // The codes a Node system error carries that a desktop app's main process tells apart.
 export const ERROR_CODES = {
   addressInUse: 'EADDRINUSE',
@@ -11,9 +13,19 @@ export const ERROR_CODES = {
 export const errorCodeOf = (error: unknown): string | null =>
   error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : null
 
-// What a thrown error says, for the log and the dialogs.
+// Node's file system errors, whose message and stack name the path they were given.
+export type FsError = Error & { code: string; syscall: string }
+
+export const isFsError = (error: unknown): error is FsError =>
+  error instanceof Error &&
+  'code' in error &&
+  typeof error.code === 'string' &&
+  'syscall' in error &&
+  typeof error.syscall === 'string'
+
+// What a thrown error says, for the log and the dialogs: a file system error only as its call and code, never its path.
 export const errorText = (error: unknown): string =>
-  error instanceof Error ? error.message || error.name : String(error)
+  isFsError(error) ? `${error.syscall} ${error.code}` : messageOf(error)
 
 // Whether a listen failed because another app holds the port.
 export const isPortTaken = (error: unknown): boolean =>

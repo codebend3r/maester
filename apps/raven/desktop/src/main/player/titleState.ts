@@ -7,13 +7,12 @@ export type Wanted = { audio: number | null; subtitle: string | null }
 
 // One load, from the moment its source resolved until it ends or a newer one replaces it.
 export type Title = {
-  // The load's ticket, which a stall marks so the load still waiting on mpv answers a lost connection.
-  ticket: number
   /**
-   * Counted up by each load and never by a file-loaded: a replaced file's file-loaded can land
-   * while a load waits on mpv, and must not make that load think it was overtaken.
+   * The service's generation when the load was asked for. A replaced file's file-loaded can land
+   * while a load waits on mpv, and must not make that load think it was overtaken, so a
+   * file-loaded keeps it; a stall names it so the load still waiting on mpv answers a lost connection.
    */
-  generation: number
+  id: number
   target: LoadTarget
   // Where the file was asked to start.
   loadStart: number
@@ -37,19 +36,27 @@ export type FileState = {
 }
 
 // Where the player is, with what that phase alone holds.
-export type PlayerState =
+export type PlayerPhase =
   | { phase: typeof PLAYER_PHASES.idle }
+  // The id of the load whose stall budget ran out.
+  | { phase: typeof PLAYER_PHASES.stalled; load: number }
   | { phase: typeof PLAYER_PHASES.dead }
   | { phase: typeof PLAYER_PHASES.loading; title: Title }
   | { phase: typeof PLAYER_PHASES.loaded; title: Title; file: FileState }
+
+/**
+ * A phase with the generation it was entered at, so an async step started in one notices it was
+ * overtaken and goes no further.
+ */
+export type PlayerState = PlayerPhase & { generation: number }
 
 export type LoadedState = Extract<PlayerState, { phase: typeof PLAYER_PHASES.loaded }>
 
 export type ShowingState = Extract<PlayerState, { title: Title }>
 
-export const IDLE: PlayerState = { phase: PLAYER_PHASES.idle }
+export const IDLE = { phase: PLAYER_PHASES.idle } as const satisfies PlayerPhase
 
-export const DEAD: PlayerState = { phase: PLAYER_PHASES.dead }
+export const DEAD = { phase: PLAYER_PHASES.dead } as const satisfies PlayerPhase
 
 // A newly opened file: the addon's time-pos throttle can drop every update before an early eof, so it starts where it was asked to.
 export const freshFile = (title: Title): FileState => ({

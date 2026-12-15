@@ -1,3 +1,4 @@
+import { whenEnded } from '@/main/bounded'
 import { SYNC_RETRY_MS } from '@/main/downloads/sync'
 import type { PlayerActivity } from '@/main/player/playerService'
 import type { Timers } from '@shared/desktop'
@@ -42,6 +43,11 @@ export const stateOf = (activity: PlayerActivity): BudgetState => {
 }
 
 type CreateBudgetsProps = {
+  /**
+   * Once it ends no timer runs and reports are ignored, since the player can still report while
+   * its window closes.
+   */
+  lifetime: AbortSignal
   metrics: () => readonly MetricLike[]
   timers: Timers
   mark: (line: string) => void
@@ -49,21 +55,22 @@ type CreateBudgetsProps = {
   sampleMs: number
 }
 
+export type Budgets = { report: (activity: PlayerActivity) => void }
+
 /**
  * Marks memory on a page with no video and while playing, and CPU while paused, restarting its
- * timer only when the state changes. Reports after `dispose` are ignored: the player can still
- * report while its window closes.
+ * timer only when the state changes.
  */
 export const createBudgets = ({
+  lifetime,
   metrics,
   timers,
   mark,
   windowMs,
   sampleMs,
-}: CreateBudgetsProps): { report: (activity: PlayerActivity) => void; dispose: () => void } => {
+}: CreateBudgetsProps): Budgets => {
   let state: BudgetState = BUDGET_STATES.home
   let timer: unknown = null
-  let isDisposed = false
 
   const sample = () => {
     timer = timers.set({
@@ -114,19 +121,16 @@ export const createBudgets = ({
   }
 
   start(state)
+  whenEnded({ lifetime, run: stop })
 
   return {
     report: (activity) => {
-      if (isDisposed) return
+      if (lifetime.aborted) return
       const next = stateOf(activity)
       if (next === state) return
       stop()
       state = next
       start(next)
-    },
-    dispose: () => {
-      isDisposed = true
-      stop()
     },
   }
 }

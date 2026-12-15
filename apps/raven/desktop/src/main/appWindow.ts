@@ -18,24 +18,33 @@ import type { DownloadPictures } from '@/main/downloads/pictures'
 import { createFileHandler } from '@/main/fileProtocol'
 import { createPictureHandler } from '@/main/pictureProtocol'
 import type { Grants } from '@/main/grants'
-import { errorText } from '@/main/log/errorText'
+import { errorText } from '@shared/desktop'
 import { describedFileId, openLine } from '@/main/log/opens'
 import { setWindowBounds } from '@/main/playerState'
 import { createRequestHandler } from '@/main/requestHandler'
-import { isPermissionAllowed, isTrustedSender, navigationFor, windowOpenFor } from '@/main/security'
+import { PAGE_GUARDS } from '@/main/security'
 import type { StateStore } from '@/main/stateStore'
-import { LOOPBACK_ADDRESSES, type Timers, listenWebHost, webRootFor } from '@shared/desktop'
+import {
+  ELECTRON_EVENTS,
+  LOOPBACK_ADDRESSES,
+  type Timers,
+  listenWebHost,
+  placeWindow,
+  secureContents as secureEveryContents,
+  webRootFor,
+} from '@shared/desktop'
 import { WEB_DIST } from '@/build/forgeOptions'
 import { quietly } from '@/main/log/quietly'
 import { WEB_HOST_READY, createRavenHostHandler, webHostFailureText } from '@/main/webHost'
 import { authOriginFrom } from '@/main/origins'
-import { placeWindow } from '@/main/windowBounds'
 import { chromeOptionsFor } from '@/main/windowChrome'
 import { IPC_CHANNELS } from '@/shared/hostNames'
 
 export const PRODUCT_NAME = 'Raven'
-// raven's night, so the window never flashes white before the page paints.
+// Raven's night, so the window never flashes white before the page paints.
 export const NIGHT = '#15201e'
+// The window's size the first time Raven opens.
+const FIRST_SIZE = { width: 1280, height: 800 } as const
 
 type ShowWindowButtonsProps = {
   window: BrowserWindow
@@ -136,42 +145,15 @@ type SecureContentsProps = { warn: AppLog['warn'] }
 
 // Every web contents: only its few permissions, no webview, and a navigation stays on the page or goes to the browser.
 export const secureContents = ({ warn }: SecureContentsProps): void => {
-  const openInBrowser = (url: string): void => {
-    shell.openExternal(url).catch((error: unknown) => {
-      warn(`Raven could not open a link in the browser. ${errorText(error)}`)
-    })
-  }
-
-  session.defaultSession.setPermissionRequestHandler((_contents, permission, callback, details) => {
-    const mediaTypes = 'mediaTypes' in details ? (details.mediaTypes ?? []) : []
-    callback(isPermissionAllowed({ permission, mediaTypes }))
-  })
-  session.defaultSession.setPermissionCheckHandler((_contents, permission, _origin, details) =>
-    isPermissionAllowed({
-      permission,
-      mediaTypes: details.mediaType === undefined ? [] : [details.mediaType],
-    }),
-  )
-
-  type KeepOnPageProps = { url: string; preventDefault: () => void }
-
-  // A navigation, or a redirect on the way to one, stays on the page or goes to the browser.
-  const keepOnPage = (event: KeepOnPageProps): void => {
-    const decision = navigationFor(event.url)
-    if (decision.isAllowed) return
-    event.preventDefault()
-    if (decision.shouldOpenExternally) openInBrowser(event.url)
-  }
-
-  app.on('web-contents-created', (_event, contents) => {
-    contents.on('will-navigate', keepOnPage)
-    contents.on('will-redirect', keepOnPage)
-    contents.on('will-attach-webview', (event) => event.preventDefault())
-    contents.setWindowOpenHandler(({ url }) => {
-      const decision = windowOpenFor(url)
-      if (decision.shouldOpenExternally) openInBrowser(url)
-      return { action: decision.action }
-    })
+  secureEveryContents({
+    app,
+    session: session.defaultSession,
+    guards: PAGE_GUARDS,
+    openExternally: (url) => {
+      shell.openExternal(url).catch((error: unknown) => {
+        warn(`Raven could not open a link in the browser. ${errorText(error)}`)
+      })
+    },
   })
 }
 
@@ -184,7 +166,7 @@ type AnswerRequestsProps = {
 // The page's requests over IPC, answered by the desktop service once the sender is trusted.
 export const answerRequests = ({ service, grants, appLog: { log, warn } }: AnswerRequestsProps) => {
   const answer = createRequestHandler({
-    isTrustedSender,
+    isTrustedSender: PAGE_GUARDS.isTrustedSender,
     // The page describes a file as it opens it, so this is where a local open is logged.
     handle: (request) => {
       const fileId = describedFileId(request)
@@ -218,6 +200,7 @@ export const openWindow = ({
     saved: store.read().window,
     displays: screen.getAllDisplays(),
     primary: screen.getPrimaryDisplay(),
+    size: FIRST_SIZE,
   })
   const window = new BrowserWindow({
     ...bounds,
@@ -237,7 +220,7 @@ export const openWindow = ({
     },
   })
 
-  window.once('ready-to-show', () => {
+  window.once(ELECTRON_EVENTS.readyToShow, () => {
     window.show()
     mark(`raven-launch-ms ${Math.round(performance.now() - launchedAt)}\n`)
   })
@@ -249,12 +232,12 @@ export const openWindow = ({
     const displayId = screen.getDisplayMatching(current).id
     store.update((state) => setWindowBounds({ state, bounds: { ...current, displayId } }))
   }
-  window.on('moved', remember)
+  window.on(ELECTRON_EVENTS.moved, remember)
   /**
    * Not 'resized': on Windows that fires only after a native resize, never after the
    * setBounds a page-drawn resize handle drives. The store debounces the writes.
    */
-  window.on('resize', remember)
+  window.on(ELECTRON_EVENTS.resize, remember)
 
   window
     .loadURL(`${PAGE_ORIGIN}/`)

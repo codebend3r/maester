@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { LOOP_LAG_MS, createMarks } from '@/main/player/marks'
-import { fakeService, fakeTimers } from '@/main/test/playerFakes'
+import { fakeService } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 
 const LOAD = {
   type: 'load',

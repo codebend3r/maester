@@ -12,6 +12,7 @@ import { createServer as createNetServer } from 'node:net'
 import { text } from 'node:stream/consumers'
 import { HTTP_METHODS, WEB_HOST, AUTH_PATHS, ROUTES, WEB_HOST_ERRORS } from '@raven/core'
 import { type InlineHashes, type Timers, ERROR_CODES, contentSecurityPolicy } from '@shared/desktop'
+import { fakeTimers } from '@shared/desktop/testing'
 import { createRavenHostHandler, policySourcesFor, webHostFailureText } from '@/main/webHost'
 import { HEADERS } from '@shared/http'
 
@@ -96,7 +97,7 @@ type Heard = { method: string; url: string; headers: IncomingHttpHeaders; body: 
 
 type AnswerProps = { heard: Heard; response: ServerResponse }
 
-// A stand-in for raven's server: keeps each request it hears and answers with `answer`.
+// A stand-in for Raven's server: keeps each request it hears and answers with `answer`.
 const upstream = async (
   answer: (input: AnswerProps) => void = ({ response }) => {
     response.writeHead(200, { [HEADERS.contentType]: 'application/json' })
@@ -125,7 +126,8 @@ const upstream = async (
   return { heard, origin: `http://127.0.0.1:${port}` }
 }
 
-const NO_TIMERS: Timers = { set: () => 0, clear: () => {} }
+// Timers no test fires, so a request never times out.
+const NO_TIMERS = fakeTimers().timers
 
 type HostProps = {
   serverOrigin?: string

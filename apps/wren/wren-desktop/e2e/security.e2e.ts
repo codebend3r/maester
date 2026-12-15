@@ -1,10 +1,9 @@
 import { request } from 'node:http'
 import { expect, test } from '@playwright/test'
 import { WREN_HOST, WREN_HOST_PORT, WREN_PAGE_ORIGIN } from '@raven/wren'
-import { LOOPBACK_ADDRESSES } from '@shared/desktop'
+import { ELECTRON_EVENTS, LOOPBACK_ADDRESSES } from '@shared/desktop'
 import { HEADERS, HTTP_STATUSES } from '@shared/http'
 import { SOCKET_EVENTS, appForSuite, browserOpens, homeTile, stubBrowser } from '@/e2e/harness'
-import { EVENTS } from '@/main/events'
 
 /**
  * Written out rather than imported, so the test checks the header against what the app promises,
@@ -131,7 +130,7 @@ test.describe('the security the main process promises', () => {
         })
         Reflect.set(globalThis, key, decided)
       },
-      { key: NAVIGATION_KEY, willNavigate: EVENTS.willNavigate },
+      { key: NAVIGATION_KEY, willNavigate: ELECTRON_EVENTS.willNavigate },
     )
     await page.evaluate(
       ({ url, marker }) => {

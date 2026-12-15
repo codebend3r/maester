@@ -45,7 +45,9 @@ import { createQuietMpv } from '@/main/player/quietMpv'
 import {
   applyOutputOptions,
   createCommandHandler,
+  createGuard,
   createListeners,
+  type Guard,
   reporting,
 } from '@/main/player/serviceKit'
 import { createSidecarAdder } from '@/main/player/sidecars'
@@ -59,13 +61,14 @@ import {
   IDLE,
   isLoaded,
   isShowing,
+  type PlayerPhase,
   type PlayerState,
   type Title,
   titleOf,
 } from '@/main/player/titleState'
 import { sidFor, tracksFromMpv } from '@/main/player/tracksFromMpv'
 import type { Timers } from '@shared/desktop'
-import { messageOf } from '@/shared/messageOf'
+import { messageOf } from '@shared/http'
 
 export type PlayerActivity = { isPlaying: boolean; isShowing: boolean }
 
@@ -113,8 +116,8 @@ type CreatePlayerServiceProps = {
   // Which of mpv's audio outputs `canChooseAo` picks from.
   platform: DesktopPlatform
   timers: Timers
-  // `SERVER_STALL_MS` unless a test needs it short.
-  serverStallMs?: number
+  // How long a server title may wait on its server: `SERVER_STALL_MS`, or shorter in a test.
+  serverStallMs: number
   onActivity: (activity: PlayerActivity) => void
   onFirstFrame: () => void
   warn: (message: string) => void
@@ -133,30 +136,31 @@ export const createPlayerService = ({
   canChooseAo,
   platform,
   timers,
-  serverStallMs = SERVER_STALL_MS,
+  serverStallMs,
   onActivity: reportActivity,
   onFirstFrame: reportFirstFrame,
   warn: reportWarning,
 }: CreatePlayerServiceProps): PlayerService => {
-  let state: PlayerState = IDLE
   /**
-   * Bumped by every change of phase (a load, a file-loaded, a stop, an ending, an engine stop),
-   * so an async step started for one of them notices it was overtaken and goes no further.
+   * Counted up by every change of phase and every load or stop asked for, so each holds a number
+   * no other has: the state carries the one its phase was entered at, a title the one its load
+   * was asked at.
    */
-  let epoch = 0
-  // Counted up by each load: the newest title's generation.
-  let generations = 0
+  let generation = 0
+  const nextGeneration = () => {
+    generation += 1
+    return generation
+  }
+  let state: PlayerState = { ...IDLE, generation }
+  // The newest load or stop asked for, so a load still resolving its source notices a newer one.
+  let requested = 0
   /**
-   * The newest generation whose loadfile mpv accepted, marked in stream order by the wrapper's
+   * The newest title whose loadfile mpv accepted, marked in stream order by the wrapper's
    * `onReply`. Events are ordered with replies, so a file-loaded, end-file or redirect that comes
    * before it belongs to the file this load replaces, and one after a refused loadfile belongs to
    * no load at all.
    */
-  let answeredGeneration = -1
-  // Bumped by every load and stop, so a load still resolving its source notices it was overtaken.
-  let loadTicket = 0
-  // Loads the stall budget ended while they waited on mpv: they answer a lost connection.
-  let stalledTickets: ReadonlySet<number> = new Set()
+  let answered = 0
   let isVolumeFixed = false
   // What the newest load opened, kept past its end so its late warnings are redacted too.
   let lastTarget: LoadTarget | null = null
@@ -173,7 +177,8 @@ export const createPlayerService = ({
   const isDead = () => state.phase === PLAYER_PHASES.dead
   // What a command overtaken during an await answers: the engine stopping is a failure.
   const overtaken = () => (isDead() ? ENGINE_GONE : OK)
-  const isCurrent = (token: number) => token === epoch
+  // Every change of phase moves the state's generation, so a step started for one goes no further.
+  const guard = createGuard({ generation: () => state.generation })
 
   const fileOf = (): FileState | null => (isLoaded(state) ? state.file : null)
 
@@ -218,8 +223,7 @@ export const createPlayerService = ({
   const onServerStalled = () => {
     const title = titleOf(state)
     if (title === null) return
-    stalledTickets = new Set([...stalledTickets, title.ticket])
-    enter(IDLE)
+    enter({ phase: PLAYER_PHASES.stalled, load: title.id })
     warn(`a server title waited ${serverStallMs} ms on its server, so it stops`)
     emit({ type: PLAYER_EVENTS.error, ...(accountRefusalOf(title.target) ?? LOST) })
     onActivity(SHOWING_STILL)
@@ -229,7 +233,7 @@ export const createPlayerService = ({
   const stall = createStallBudget({
     timers,
     ms: serverStallMs,
-    epoch: () => epoch,
+    guard,
     isOwed,
     onStalled: onServerStalled,
   })
@@ -238,13 +242,13 @@ export const createPlayerService = ({
     timers,
     show: (time) => emit({ type: PLAYER_EVENTS.time, time }),
     read: () => readOr({ name: MPV_PROPERTIES.timePos, fallback: null }),
-    epoch: () => epoch,
+    guard,
     isLoaded: () => isLoaded(state),
     onRead: (time) => noteTime(time),
     warn,
   })
 
-  const { finish } = createEndingReports({ emit, warn, explain, epoch: () => epoch })
+  const { finish } = createEndingReports({ emit, warn, explain, guard })
 
   const buffered = createBufferedRanges({
     timers,
@@ -252,9 +256,8 @@ export const createPlayerService = ({
   })
 
   // Every change of phase: what the last one timed or held is dropped with it.
-  const enter = (next: PlayerState) => {
-    state = next
-    epoch += 1
+  const enter = (next: PlayerPhase) => {
+    state = { ...next, generation: nextGeneration() }
     clock.clear()
     stall.clear()
     buffered.clear()
@@ -296,19 +299,18 @@ export const createPlayerService = ({
    */
   const sendSeek = async (target: number) => {
     const previous = fileOf()?.lastTime ?? null
-    const token = epoch
+    const isCurrent = guard()
     updateFile({ lastTime: target })
     clock.seeking()
     try {
       await mpv.command({ args: [MPV_COMMANDS.seek, String(target), MPV_SEEK_MODES.absolute] })
     } catch (error) {
-      if (isCurrent(token) && (fileOf()?.lastTime ?? null) === target)
-        updateFile({ lastTime: previous })
+      if (isCurrent() && (fileOf()?.lastTime ?? null) === target) updateFile({ lastTime: previous })
       throw error
     }
   }
 
-  const sidecarAdder = createSidecarAdder({ mpv, timers, warn, isCurrent })
+  const sidecarAdder = createSidecarAdder({ mpv, timers, warn })
 
   const { aidOf, sidOf, audio, subtitle, selectLateSubtitle } = createTrackPicks({
     mpv,
@@ -320,41 +322,41 @@ export const createPlayerService = ({
       const title = titleOf(state)
       if (title !== null) updateTitle({ wanted: { ...title.wanted, ...wanted } })
     },
-    epoch: () => epoch,
+    guard,
     overtaken,
   })
 
   // The newly loaded file's tracks, the page's picks applied, and everything the page shows.
-  const snapshot = async (token: number) => {
+  const snapshot = async (isCurrent: Guard) => {
     const target = titleOf(state)?.target ?? null
     const toAdd = target === null ? [] : sidecarsOfTarget(target)
     // With nothing to add there is nothing to wait for, so no budget timer is armed.
     const sidecars =
       target === null || toAdd.length === 0
         ? { isCurrent: true, pending: null }
-        : await sidecarAdder.addWithinBudget({ sidecars: toAdd, kind: target.kind, token })
+        : await sidecarAdder.addWithinBudget({ sidecars: toAdd, kind: target.kind, isCurrent })
     if (!sidecars.isCurrent) return
     const [trackList, frameRate, duration] = await Promise.all([
       readOr({ name: MPV_PROPERTIES.trackList, fallback: [] }),
       readOr({ name: MPV_PROPERTIES.containerFps, fallback: null }),
       readOr({ name: MPV_PROPERTIES.duration, fallback: null }),
     ])
-    if (!isCurrent(token)) return
+    if (!isCurrent()) return
     updateFile({ trackList, frameRate, duration })
     await setQuietly({
       name: MPV_PROPERTIES.aid,
       value: aidOf(titleOf(state)?.wanted.audio ?? null),
     })
-    if (!isCurrent(token)) return
+    if (!isCurrent()) return
     await setQuietly({
       name: MPV_PROPERTIES.sid,
       value: sidOf(titleOf(state)?.wanted.subtitle ?? null),
     })
-    if (!isCurrent(token)) return
+    if (!isCurrent()) return
     const missing = titleOf(state)?.wanted.subtitle ?? null
     const isMissing = missing !== null && sidFor({ list: trackList, id: missing }) === null
     if (sidecars.pending !== null && isMissing) {
-      selectLateSubtitle({ pending: sidecars.pending, token, id: missing }).catch(
+      selectLateSubtitle({ pending: sidecars.pending, isCurrent, id: missing }).catch(
         (error: unknown) => {
           warn(`player could not select a late subtitle: ${messageOf(error)}`)
         },
@@ -373,7 +375,7 @@ export const createPlayerService = ({
       readOr({ name: MPV_PROPERTIES.speed, fallback: 1 }),
     ])
     const file = fileOf()
-    if (!isCurrent(token) || file === null) return
+    if (!isCurrent() || file === null) return
     emit({ type: PLAYER_EVENTS.paused, paused })
     emit({ type: PLAYER_EVENTS.duration, duration: file.duration })
     emit({ type: PLAYER_EVENTS.rate, rate })
@@ -391,10 +393,10 @@ export const createPlayerService = ({
    * reported, so it takes over with a fresh snapshot.
    */
   const onFileLoaded = () => {
-    if (!isShowing(state) || answeredGeneration !== state.title.generation) return
+    if (!isShowing(state) || answered !== state.title.id) return
     const { title } = state
     enter({ phase: PLAYER_PHASES.loaded, title, file: freshFile(title) })
-    snapshot(epoch).catch((error: unknown) => {
+    snapshot(guard()).catch((error: unknown) => {
       warn(`player snapshot failed: ${messageOf(error)}`)
     })
   }
@@ -420,7 +422,7 @@ export const createPlayerService = ({
   type OnEndFileProps = { reason: MpvEndReason; error: number }
 
   const onEndFile = ({ reason, error }: OnEndFileProps) => {
-    if (!isShowing(state) || answeredGeneration !== state.title.generation) return
+    if (!isShowing(state) || answered !== state.title.id) return
     if (reason === MPV_END_FILE_REASONS.redirect) {
       onRedirect()
       return
@@ -556,8 +558,8 @@ export const createPlayerService = ({
   }
 
   const load = async (command: CommandOf<typeof PLAYER_COMMANDS.load>) => {
-    loadTicket += 1
-    const ticket = loadTicket
+    const id = nextGeneration()
+    requested = id
     /**
      * What a load overtaken while it waits answers: its stall budget running out is a refusal
      * the page can show, since nothing will play; an engine stop is a failure, and a newer load
@@ -565,7 +567,9 @@ export const createPlayerService = ({
      */
     const bail = () => {
       if (isDead()) return ENGINE_GONE
-      if (stalledTickets.has(ticket)) return refuse(PLAYER_MESSAGES.lost)
+      if (state.phase === PLAYER_PHASES.stalled && state.load === id) {
+        return refuse(PLAYER_MESSAGES.lost)
+      }
       return OK
     }
     const resolved = await resolveSource(command.source)
@@ -573,12 +577,10 @@ export const createPlayerService = ({
      * A newer load or a stop while the source resolved: this load touches nothing, as one
      * overtaken while it waits on mpv sends no loadfile.
      */
-    if (ticket !== loadTicket || isDead()) return bail()
+    if (id !== requested || isDead()) return bail()
     if (!resolved.ok) return refuse(resolved.message)
-    generations += 1
     const title: Title = {
-      ticket,
-      generation: generations,
+      id,
       target: resolved.target,
       loadStart: Math.max(0, command.start),
       wanted: { audio: command.audio, subtitle: command.subtitle },
@@ -594,7 +596,7 @@ export const createPlayerService = ({
      * page shows. A newer load or a stop is not a failure of this load, so it answers ok; an
      * engine that stopped meanwhile is, so the page can fall back.
      */
-    const isMine = () => (titleOf(state)?.generation ?? null) === title.generation
+    const isMine = () => (titleOf(state)?.id ?? null) === title.id
     try {
       const isHardened = await hardening
       if (!isMine()) return bail()
@@ -614,7 +616,7 @@ export const createPlayerService = ({
           loadfileOptionsFor({ target: title.target, start: title.loadStart }),
         ],
         onReply: ({ isOk }) => {
-          if (isOk) answeredGeneration = Math.max(answeredGeneration, title.generation)
+          if (isOk) answered = Math.max(answered, title.id)
         },
       })
       return bail()
@@ -639,8 +641,8 @@ export const createPlayerService = ({
   }
 
   const stop = async () => {
-    loadTicket += 1
     enter(IDLE)
+    requested = state.generation
     onActivity(NOTHING_SHOWN)
     await mpv.command({ args: [MPV_COMMANDS.stop] })
     return OK
@@ -681,7 +683,6 @@ export const createPlayerService = ({
     // Latches as dead: the mpv behind it is destroyed, so no later load may arm a timer.
     dispose: () => {
       if (isDead()) return
-      loadTicket += 1
       enter(DEAD)
     },
     applyOutput: async ({ output, devices }) => {

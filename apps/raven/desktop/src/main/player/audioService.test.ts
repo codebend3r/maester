@@ -25,7 +25,8 @@ import { HARDENED_OPTIONS } from '@/main/player/engine'
 import type { FailureExplainer, ResolvedSource, ServerTarget } from '@/main/player/loadTarget'
 import { PLAYER_MESSAGES } from '@/main/player/playerMessages'
 import { METER_FILTERS } from '@/main/player/soundMeter'
-import { createFakeMpv, fakeTimers } from '@/main/test/playerFakes'
+import { createFakeMpv } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 
 const BASE = 'http://127.0.0.1:41234'
 

@@ -1,4 +1,4 @@
-import { BOUNDED_OUTCOMES, within } from '@/main/bounded'
+import { BOUNDED_OUTCOMES, whenEnded, within } from '@/main/bounded'
 import {
   clearOwed,
   clearPending,
@@ -10,7 +10,7 @@ import {
   type Pending,
 } from '@/main/downloads/downloadState'
 import type { DownloadsStore } from '@/main/downloads/downloadStore'
-import { errorText } from '@/main/log/errorText'
+import { errorText } from '@shared/desktop'
 import type { ServerInUse } from '@/main/servers/activeServer'
 import { CALL_NAMES, type AllowedCall } from '@/main/servers/allowlist'
 import { loggable, type ServerCalls } from '@/main/servers/serverCalls'
@@ -36,6 +36,13 @@ export type SyncDeps = {
   retryMs: number
   // The account the page is signed in with, or null.
   accountIdOf: () => string | null
+  /**
+   * Aborted as the service goes: every timer clears, and a send already out finishes and is not
+   * followed up. Quitting waits on it through the server calls' `settleWrites`, which settles
+   * before the stores flush, and a clear that comes a tick late leaves the store dirty for the
+   * quit gate's second flush. Whatever is not cleared is sent at the next launch.
+   */
+  lifetime: AbortSignal
 }
 
 type TouchProps = { downloadId: string }
@@ -49,13 +56,6 @@ export type Sync = {
   runAll: () => Promise<void>
   // Sends what these downloads have pending now; settles once the answers are in.
   runFor: (input: RunForProps) => Promise<void>
-  /**
-   * Clears every timer; a send already out finishes and is not followed up. Quitting waits on
-   * it through the server calls' `settleWrites`, which settles before the stores flush, and a
-   * clear that comes a tick late leaves the store dirty for the quit gate's second flush.
-   * Whatever is not cleared is sent at the next launch.
-   */
-  dispose: () => void
 }
 
 // The statuses that say the server will never take this, or not yet, and are worth a line in the log.
@@ -149,6 +149,7 @@ export const createSync = ({
   warn,
   retryMs,
   accountIdOf,
+  lifetime,
 }: SyncDeps): Sync => {
   const debouncing = new Map<string, unknown>()
   // Each send while it is out, by `keyOf`; it settles false when its server could not be reached.
@@ -163,7 +164,6 @@ export const createSync = ({
    */
   let isUnreachable = false
   let retry: unknown = undefined
-  let isDisposed = false
 
   const dueOf = (owing: Owing): Due | null => dueIn(store.read(), owing)
 
@@ -338,7 +338,7 @@ export const createSync = ({
   }
 
   const armRetry = (): void => {
-    if (isDisposed || retry !== undefined || !isAnythingPending()) return
+    if (lifetime.aborted || retry !== undefined || !isAnythingPending()) return
     retry = timers.set({
       run: () => {
         retry = undefined
@@ -349,7 +349,7 @@ export const createSync = ({
   }
 
   const debounce = (downloadId: string): void => {
-    if (isDisposed || debouncing.has(downloadId)) return
+    if (lifetime.aborted || debouncing.has(downloadId)) return
     // A server that could not be reached hears this download at the retry, not every save.
     if (isUnreachable) return
     /**
@@ -402,7 +402,7 @@ export const createSync = ({
   }
 
   const touch: Sync['touch'] = ({ downloadId }) => {
-    if (isDisposed) return
+    if (lifetime.aborted) return
     if (inFlight.has(downloadId)) touchedDuring.add(downloadId)
     else debounce(downloadId)
     armRetry()
@@ -410,20 +410,20 @@ export const createSync = ({
 
   /**
    * Runs the owings one after another, oldest first; one the server could not reach ends the
-   * round, and so does `dispose`, which lets the send already out finish but starts no other.
+   * round, and so does the end of `lifetime`, which lets the send already out finish but starts no other.
    */
   const runInTurn = (dues: readonly Due[]): Promise<boolean> =>
     dues
       .toSorted((a, b) => a.pending.at - b.pending.at)
       .reduce<Promise<boolean>>(
         (previous, { owing }) =>
-          previous.then((isReached) => (isReached && !isDisposed ? run(owing) : false)),
+          previous.then((isReached) => (isReached && !lifetime.aborted ? run(owing) : false)),
         Promise.resolve(true),
       )
 
   // Runs these owings in turn; one already out is awaited however it stands now.
   const runEach = async (owings: readonly Owing[]): Promise<void> => {
-    if (isDisposed) return
+    if (lifetime.aborted) return
     pruneLogged()
     const dues = owings.flatMap((owing) => {
       const due = dueOf(owing)
@@ -449,15 +449,17 @@ export const createSync = ({
     ])
   }
 
-  const dispose: Sync['dispose'] = () => {
-    isDisposed = true
-    debouncing.forEach((handle) => timers.clear(handle))
-    debouncing.clear()
-    timers.clear(retry)
-    retry = undefined
-  }
+  whenEnded({
+    lifetime,
+    run: () => {
+      debouncing.forEach((handle) => timers.clear(handle))
+      debouncing.clear()
+      timers.clear(retry)
+      retry = undefined
+    },
+  })
 
-  return { touch, runAll, runFor, dispose }
+  return { touch, runAll, runFor }
 }
 
 type SettleWithinProps = {

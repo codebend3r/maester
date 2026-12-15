@@ -90,6 +90,25 @@ const granted = async (world: World, path: string): Promise<string> => {
   return file.fileId
 }
 
+type AtPathProps = { world: World; path: string }
+
+// What `localFileOf` tells of the video at `path`, as a grant of it would carry it.
+const localAt = ({ world, path }: AtPathProps) =>
+  world.playback.localFileOf({ file: { fileId: UNKNOWN_ID, path, name: '', size: 0, mtimeMs: 0 } })
+
+const fromLabelAt = (input: AtPathProps): string | null => localAt(input)?.folder ?? null
+
+const mediaIdAt = (input: AtPathProps): number | null => localAt(input)?.mediaId ?? null
+
+type ServerPositionOfProps = { world: World; fileId: string }
+
+// Where the server had a granted file's download; 0 for any other file.
+const serverPositionOf = ({ world, fileId }: ServerPositionOfProps): number => {
+  const file = world.grants.fileOf(fileId)
+  if (file === null) return 0
+  return world.playback.localFileOf({ file })?.serverPosition ?? 0
+}
+
 const entryOf = (world: World, downloadId = ID) =>
   world.store.read().entries.find((entry) => entry.downloadId === downloadId) ?? null
 
@@ -295,15 +314,15 @@ describe('what names a download', () => {
 
   it('says a download came from its server, and nothing for another file', () => {
     const world = setup({ entries: [entryFor({})] })
-    expect(world.playback.fromLabelOf({ path: VIDEO })).toBe('Downloaded from raven')
-    expect(world.playback.fromLabelOf({ path: MOVIE_PATH })).toBeNull()
-    expect(world.playback.fromLabelOf({ path: `${DOWNLOADS}/../Movies/x.mkv` })).toBeNull()
-    expect(world.playback.fromLabelOf({ path: `${DOWNLOADS}/x.mkv` })).toBeNull()
+    expect(fromLabelAt({ world, path: VIDEO })).toBe('Downloaded from raven')
+    expect(fromLabelAt({ world, path: MOVIE_PATH })).toBeNull()
+    expect(fromLabelAt({ world, path: `${DOWNLOADS}/../Movies/x.mkv` })).toBeNull()
+    expect(fromLabelAt({ world, path: `${DOWNLOADS}/x.mkv` })).toBeNull()
   })
 
   it('says only "Downloaded" for a download of a server Raven no longer keeps, never its folder', () => {
     const world = setup({ entries: [entryFor({ serverId: OTHER_SERVER_ID })] })
-    expect(world.playback.fromLabelOf({ path: videoOf(11, OTHER_SERVER_ID) })).toBe('Downloaded')
+    expect(fromLabelAt({ world, path: videoOf(11, OTHER_SERVER_ID) })).toBe('Downloaded')
   })
 
   it("names a download's video by its title, and nothing for another file", () => {
@@ -314,9 +333,9 @@ describe('what names a download', () => {
 
   it("names a download's video by its server media, and nothing for another file", () => {
     const world = setup({ entries: [entryFor({})] })
-    expect(world.playback.mediaIdOf({ path: VIDEO })).toBe(11)
-    expect(world.playback.mediaIdOf({ path: videoOf(12) })).toBeNull()
-    expect(world.playback.mediaIdOf({ path: MOVIE_PATH })).toBeNull()
+    expect(mediaIdAt({ world, path: VIDEO })).toBe(11)
+    expect(mediaIdAt({ world, path: videoOf(12) })).toBeNull()
+    expect(mediaIdAt({ world, path: MOVIE_PATH })).toBeNull()
   })
 })
 
@@ -760,9 +779,9 @@ describe('where a download starts', () => {
       entries: [entryFor({ serverPosition: 4200 })],
       videos: { [VIDEO]: FILE, [MOVIE_PATH]: FILE },
     })
-    expect(world.playback.serverPositionOf({ fileId: await opened(world) })).toBe(4200)
-    expect(world.playback.serverPositionOf({ fileId: await granted(world, MOVIE_PATH) })).toBe(0)
-    expect(world.playback.serverPositionOf({ fileId: UNKNOWN_ID })).toBe(0)
+    expect(serverPositionOf({ world, fileId: await opened(world) })).toBe(4200)
+    expect(serverPositionOf({ world, fileId: await granted(world, MOVIE_PATH) })).toBe(0)
+    expect(serverPositionOf({ world, fileId: UNKNOWN_ID })).toBe(0)
   })
 
   it('forgets it once a position is noted, so only the local spot decides from then on', async () => {
@@ -772,13 +791,13 @@ describe('where a download starts', () => {
     })
     const fileId = await opened(world)
     world.playback.notePosition({ fileId, position: 100, duration: 3000 })
-    expect(world.playback.serverPositionOf({ fileId })).toBe(0)
+    expect(serverPositionOf({ world, fileId })).toBe(0)
     expect(entryOf(world)?.serverPosition ?? null).toBe(0)
   })
 
   it('answers 0 for a download the server had no spot for', async () => {
     const world = setup({ entries: [entryFor({})], videos: { [VIDEO]: FILE } })
-    expect(world.playback.serverPositionOf({ fileId: await opened(world) })).toBe(0)
+    expect(serverPositionOf({ world, fileId: await opened(world) })).toBe(0)
   })
 })
 

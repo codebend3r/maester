@@ -10,7 +10,8 @@ import {
   loadState,
   type StateFs,
 } from '@/main/stateStore'
-import { ERROR_CODES, type Timers } from '@shared/desktop'
+import { ERROR_CODES } from '@shared/desktop'
+import { fakeTimers } from '@shared/desktop/testing'
 
 const EMPTY_CONFIG = configFor(SERVER)
 const FILE = '/data/player-state.json'
@@ -78,30 +79,6 @@ const createFakeFs = (initial: Record<string, string> = {}) => {
   return { fs, files, calls, state, holdNextWrite }
 }
 
-const createFakeTimers = () => {
-  const pending = new Map<number, () => void>()
-  const delays: number[] = []
-  const counter = { next: 1 }
-  const timers: Timers = {
-    set: ({ run, ms }) => {
-      const handle = counter.next
-      counter.next += 1
-      pending.set(handle, run)
-      delays.push(ms)
-      return handle
-    },
-    clear: (handle) => {
-      if (typeof handle === 'number') pending.delete(handle)
-    },
-  }
-  const fire = () => {
-    const runs = [...pending.values()]
-    pending.clear()
-    runs.forEach((run) => run())
-  }
-  return { timers, fire, pending, delays }
-}
-
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
 const writes = (calls: Call[]) => calls.filter((call) => call.op === FS_OPS.writeFile)
@@ -111,7 +88,7 @@ const named = (path: string): PlayerState =>
 
 const setup = (initial: Record<string, string> = {}) => {
   const fake = createFakeFs(initial)
-  const clock = createFakeTimers()
+  const clock = fakeTimers()
   const errors: unknown[] = []
   const store = createStateStore({
     fs: fake.fs,
@@ -200,7 +177,7 @@ describe('createStateStore', () => {
       fs: fake.fs,
       file: FILE,
       initial: named('/upgraded'),
-      timers: createFakeTimers().timers,
+      timers: fakeTimers().timers,
       debounceMs: 2000,
       onError: () => undefined,
       isInitialUnsaved: true,
@@ -287,7 +264,7 @@ describe('createStateStore', () => {
 
   it('a throwing onError does not stop later writes', async () => {
     const fake = createFakeFs()
-    const clock = createFakeTimers()
+    const clock = fakeTimers()
     const reported: unknown[] = []
     const store = createStateStore({
       fs: fake.fs,
@@ -442,7 +419,7 @@ describe('createJsonStore', () => {
   it('writes a value that is not player state through its .tmp file, then renames it into place', async () => {
     const CONFIG = '/data/desktop-config.json'
     const fake = createFakeFs()
-    const clock = createFakeTimers()
+    const clock = fakeTimers()
     const store = createJsonStore({
       fs: fake.fs,
       file: CONFIG,
@@ -464,5 +441,27 @@ describe('createJsonStore', () => {
     expect(JSON.parse(fake.files.get(CONFIG) ?? 'null')).toEqual(next)
     expect(fake.files.has(`${CONFIG}.tmp`)).toBe(false)
     expect(store.isDirty()).toBe(false)
+  })
+
+  it('tells each subscriber of a change, and no one of an update that kept the value', () => {
+    const clock = fakeTimers()
+    const store = createJsonStore({
+      fs: createFakeFs().fs,
+      file: '/data/desktop-config.json',
+      initial: EMPTY_CONFIG,
+      timers: clock.timers,
+      debounceMs: 0,
+      onError: () => {},
+    })
+    const heard: (typeof EMPTY_CONFIG)[] = []
+    const stop = store.subscribe((value) => heard.push(value))
+    store.update((value) => value)
+    expect(heard).toEqual([])
+    const next = { ...EMPTY_CONFIG, output: { ...EMPTY_CONFIG.output, spatial: true } }
+    store.update(() => next)
+    expect(heard).toEqual([next])
+    stop()
+    store.update(() => EMPTY_CONFIG)
+    expect(heard).toEqual([next])
   })
 })

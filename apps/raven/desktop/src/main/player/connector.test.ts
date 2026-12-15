@@ -3,7 +3,8 @@ import { describe, expect, mock, test } from 'bun:test'
 import { createConnector, OPEN_MS } from '@/main/player/connector'
 import { ENGINE_WORDS, type OpenedEngine } from '@/main/player/engine'
 import type { PlayerService } from '@/main/player/playerService'
-import { fakePort, fakeService, fakeTimers } from '@/main/test/playerFakes'
+import { fakePort, fakeService } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 
 type Engine = { service: PlayerService }
 // Stands in for Electron's `MessagePortMain`: the connector passes it on without knowing its type.

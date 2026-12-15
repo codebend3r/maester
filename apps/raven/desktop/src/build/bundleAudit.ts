@@ -3,6 +3,7 @@ import { basename, dirname, isAbsolute, join, sep } from 'node:path'
 import { ADDON_DLLS, importProblems, PE_MACHINES, readPe } from '@raven/mpv'
 import { FONTS, WEB_DIST } from '@/build/forgeOptions'
 import { MPV_MACH_O, MPV_PE, STAGE_TARGETS, WINDOWS_MPV_FILES } from '@/build/stageMpv'
+import { messageOf } from '@shared/http'
 
 export const PACKAGED_APP = join('out', 'Raven-darwin-arm64', 'Raven.app')
 export const MPV_IN_APP = join('Contents', 'Resources', 'mpv', STAGE_TARGETS.darwinArm64)
@@ -204,7 +205,7 @@ const failureText = (error: unknown): string => {
   ) {
     return error.stderr.trim()
   }
-  return error instanceof Error ? error.message : String(error)
+  return messageOf(error)
 }
 
 type ToolAnswer = { ok: true; output: string } | { ok: false; problem: string }
