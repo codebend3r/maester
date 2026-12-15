@@ -2,7 +2,7 @@ import { formatBytes } from '@raven/core'
 
 import { STORAGE_COPY } from '@raven/wren'
 import { BYTES_PER_GB, usedBytesOf } from '@/downloads/downloadEntries'
-import { useDownloads } from '@/downloads/downloadStore'
+import { useDownloadQueue, useDownloads } from '@/downloads/downloadStore'
 import { useWrenPrefs } from '@/stores/wrenPrefs'
 
 // What the usage meter shows: its words, and how full its bar is, or no bar.
@@ -47,7 +47,7 @@ export const storageMeterOf = ({
  */
 export const useStorageMeter = (): StorageMeter => {
   const usedBytes = useDownloads((state) => usedBytesOf(state.entries))
-  const disk = useDownloads((state) => state.device.disk)
+  const disk = useDownloadQueue((state) => state.device.disk)
   const freeBytes = disk.freeBytes()
   const limitGb = useWrenPrefs((state) => state.storageLimitGb)
   return storageMeterOf({ usedBytes, limitGb, freeBytes })

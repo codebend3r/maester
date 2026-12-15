@@ -2,8 +2,8 @@
 # Archives the production raven for the iPhone and iPad, or for the Apple TV, and uploads it to
 # App Store Connect, where it lands in TestFlight once Apple has processed it (5 to 30 minutes).
 #
-#   bun run app:testflight:ios
-#   bun run app:testflight:tvos
+#   bunx nx run @raven/app:testflight:ios
+#   bunx nx run @raven/app:testflight:tvos
 #
 # Signing is Xcode's automatic, cloud-managed signing for the paid team: the archive is signed
 # for development and the export signs it again with an Apple Distribution certificate and an

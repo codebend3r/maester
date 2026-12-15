@@ -3,7 +3,8 @@ import { useRouter } from 'expo-router'
 
 import { BingeRows, ShelfPage } from '@/layouts'
 import { useGoBack } from '@/layouts/useGoBack'
-import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
+import type { AppQueries } from '@/queries/useAppQueries'
+import { ServerScreen } from '@/screens/ServerScreen'
 import { useBingeIds } from '@/queries/useBinge'
 import { useBingeCards } from '@/queries/useBingeCards'
 import { usePictures } from '@/queries/usePictures'
@@ -58,6 +59,5 @@ const ServerBinge = ({ session }: ServerBingeProps) => {
  * set. Each server gets a page of its own.
  */
 export const Binge = () => {
-  const session = useAppQueries()
-  return session !== null && <ServerBinge key={session.server.id} session={session} />
+  return <ServerScreen>{({ session }) => <ServerBinge session={session} />}</ServerScreen>
 }

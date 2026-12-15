@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import type { AppServer } from '@raven/native/headless'
+import { CONTINUE_WATCHING_SHARED_COPY } from '@raven/ui/headless'
 import { fireEvent, screen } from '@testing-library/react-native'
 
 import { APP_ROUTES } from '@/routes'
-import { CONTINUE_WATCHING_COPY } from '@/screens/copy'
 import { ContinueWatching } from '@/screens/ContinueWatching'
 import { useActiveServer } from '@/stores/activeServer'
 import { heldAnswer } from '@/test/heldAnswer'
@@ -64,7 +64,7 @@ describe('Continue watching on a phone or tablet', () => {
     const { answer, release } = heldAnswer()
     mockHome.answer = answer
     await renderScreen({ ui: <ContinueWatching /> })
-    expect(await screen.findByLabelText(CONTINUE_WATCHING_COPY.gathering)).toBeTruthy()
+    expect(await screen.findByLabelText(CONTINUE_WATCHING_SHARED_COPY.loading)).toBeTruthy()
     release()
     expect(await screen.findByRole('button', { name: 'Busboys' })).toBeTruthy()
   })
@@ -78,7 +78,7 @@ describe('Continue watching on a phone or tablet', () => {
   it('says so when nothing is in progress', async () => {
     useActiveServer.setState({ servers: [OTHER], activeId: OTHER.id })
     await renderScreen({ ui: <ContinueWatching /> })
-    expect(await screen.findByText(CONTINUE_WATCHING_COPY.none)).toBeTruthy()
+    expect(await screen.findByText(CONTINUE_WATCHING_SHARED_COPY.empty)).toBeTruthy()
   })
 
   it('says what the server said when it cannot read what is in progress', async () => {

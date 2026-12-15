@@ -2,10 +2,10 @@ import { Platform } from 'react-native'
 
 import {
   type AppPlatform,
-  type NavKind,
+  type DeviceKind,
   PLATFORM_TRAITS,
   SYSTEMS,
-  navKindOf,
+  deviceKindOf,
   platformOf,
 } from '@/platform/platform'
 
@@ -19,8 +19,11 @@ export const DEVICE_TRAITS = PLATFORM_TRAITS[DEVICE_PLATFORM]
 export const DEVICE_INPUT = DEVICE_TRAITS.input
 
 /**
- * How this device moves between pages, read from the system's idiom, which only iOS reports.
- * A function rather than a constant, so a render test can stand in an iPhone or an iPad.
+ * Which device this is, its build told apart by the system's idiom, which only iOS reports. A
+ * function rather than a constant, so a render test can stand in an iPhone or an iPad.
  */
-export const deviceNavKind = (): NavKind =>
-  navKindOf({ isTV: Platform.isTV, isPad: Platform.OS === SYSTEMS.ios && Platform.isPad })
+export const deviceKind = (): DeviceKind =>
+  deviceKindOf({
+    platform: DEVICE_PLATFORM,
+    isPad: Platform.OS === SYSTEMS.ios && Platform.isPad,
+  })

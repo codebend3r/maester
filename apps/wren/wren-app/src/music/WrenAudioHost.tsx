@@ -1,8 +1,7 @@
 import { audioPlayer } from '@raven/audio'
-import { isOnCellular, useNativeAudioHost } from '@raven/native'
+import { deviceDisk, isOnCellular, useNativeAudioHost } from '@raven/native'
 import { useMemo } from 'react'
 
-import { deviceDisk } from '@/downloads/downloader'
 import { carBrowseFor } from '@/music/carBrowse'
 import { coverHeadersOf } from '@/music/coverHeaders'
 import {

@@ -1,3 +1,4 @@
+import { keyOfEntry } from '@raven/native/headless'
 import {
   type LibraryIconName,
   QUEUE_SOURCE_KINDS,
@@ -28,7 +29,6 @@ import {
   isFailed,
   isQueued,
   isUnderway,
-  keyOfEntry,
   libraryOfEntry,
   usedBytesOf,
 } from '@/downloads/downloadEntries'

@@ -44,7 +44,8 @@ import {
   playLabelOf,
   type ItemRating,
 } from '@/layouts/itemKit'
-import { isTablet } from '@/layouts/screenSizes'
+import { isTabletClass } from '@/layouts/screenSizes'
+import { useScreenClass } from '@/layouts/useScreenClass'
 import { LINE_RATIO } from '@/layouts/textHeights'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { translucent } from '@/theme/translucent'
@@ -171,8 +172,8 @@ const { Picker } = touchPicker
 
 const Hero = ({ hero, actions, links, rating, onOpen }: HeroProps) => {
   const styles = useStyles()
-  const { width, height } = useWindowDimensions()
-  const isWide = isTablet({ width, height })
+  const { width } = useWindowDimensions()
+  const isWide = isTabletClass(useScreenClass())
   const widths = isWide ? HERO_WIDTHS.tablet : HERO_WIDTHS.phone
   const facts = heroFactsOf(hero)
   return (
@@ -338,7 +339,7 @@ type ShelvesProps = { shelves: ItemShelf[]; onOpen: Opens }
 
 // Runs of posters under their own headings, each card opening its page: a show's seasons, a filmography.
 const Shelves = ({ shelves, onOpen }: ShelvesProps) => {
-  const screen = useWindowDimensions()
+  const isWide = isTabletClass(useScreenClass())
   return shelves.map((shelf) => (
     <Rail key={shelf.key} title={shelf.title}>
       {shelf.cards.map((card) => (
@@ -346,7 +347,7 @@ const Shelves = ({ shelves, onOpen }: ShelvesProps) => {
           key={card.key}
           card={card}
           onPress={() => onOpen(card.target)}
-          width={isTablet(screen) ? SEASON_WIDTHS.tablet : SEASON_WIDTHS.phone}
+          width={isWide ? SEASON_WIDTHS.tablet : SEASON_WIDTHS.phone}
         />
       ))}
     </Rail>

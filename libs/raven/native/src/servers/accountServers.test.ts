@@ -15,18 +15,14 @@ import {
   type FetchInit,
   type FetchLike,
   POSTGREST,
+  RENAME_OUTCOMES,
   type ServerName,
   ROUTES,
   SERVERS_CAP,
 } from '@raven/core'
 import { HEADERS, HTTP_METHODS, HTTP_STATUSES } from '@shared/http'
 
-import {
-  ADD_PROBLEMS,
-  RENAME_OUTCOMES,
-  SYNC_OUTCOMES,
-  accountServersFor,
-} from '@/servers/accountServers'
+import { ADD_PROBLEMS, SYNC_OUTCOMES, accountServersFor } from '@/servers/accountServers'
 import { activePinServerIdOf, createActiveServerStore } from '@/servers/activeServerStore'
 import { checkNewServer } from '@/servers/newServerCheck'
 import { type AppServer, pinServerIdOf } from '@/servers/serverList'

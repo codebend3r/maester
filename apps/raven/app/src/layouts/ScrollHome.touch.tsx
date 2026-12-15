@@ -14,8 +14,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { isScrolledAway } from '@/layouts/scrollHome'
 import { slide } from '@/layouts/slide'
 import { TOUCH_NAV_COPY } from '@/layouts/touchMenuKit'
-import { deviceNavKind } from '@/platform/devicePlatform'
-import { NAV_KINDS } from '@/platform/platform'
+import { deviceKind } from '@/platform/devicePlatform'
+import { DEVICE_KIND_TRAITS } from '@/platform/platform'
 import { useReduceMotion } from '@/stores/reduceMotion'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
 import { APP_ICONS } from '@/theme/icons'
@@ -73,7 +73,7 @@ export const ScrollHomeButton = ({ isAway, onPress }: ScrollHomeButtonProps) => 
   const rise = progress.interpolate({ inputRange: [0, 1], outputRange: [RISE, 0] })
   // An iPad's pages have the button; an iPhone's tab bar already holds the foot of the screen.
   return (
-    deviceNavKind() === NAV_KINDS.drawer && (
+    DEVICE_KIND_TRAITS[deviceKind()].hasSideMenu && (
       <Animated.View
         accessibilityElementsHidden={!isAway}
         pointerEvents={isAway ? 'box-none' : 'none'}

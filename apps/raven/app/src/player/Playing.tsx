@@ -3,21 +3,22 @@ import {
   DEFAULT_PLAYBACK_SETTINGS,
   ITEM_IMAGE_KINDS,
   ITEM_TYPES,
-  PICTURE_SUBTITLES,
-  PLAYBACK_MODES,
   type MediaItem,
-  type SubtitleTrack,
   type ViewingSession,
   activeCues,
   asksServerForNext,
   episodeCode,
-  isPictureSubtitle,
   mediaLabel,
   resumeAtFor,
   SESSION_KINDS,
   episodeTag,
   preferredAudio,
-  preferredSubtitle,
+  SESSION_EVENTS,
+  SESSION_PHASES,
+  isOpeningOf,
+  modeOf,
+  noticeOf,
+  sourcedOf,
 } from '@raven/core'
 import { watchAppHide } from '@raven/native'
 import {
@@ -32,53 +33,28 @@ import {
 } from '@raven/ui/headless'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useKeepAwake } from 'expo-keep-awake'
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react'
 import { SelectedTrackType, type VideoRef } from 'react-native-video'
 
 import { PlayerChrome, canDrawPictureSubtitles, shouldDrawCaptions } from '@/layouts'
 import { PLAYER_COPY, type VideoSurface } from '@/layouts/playerKit'
-import { DEVICE_PLATFORM, DEVICE_TRAITS } from '@/platform/devicePlatform'
-import { captionsFor, sidecarIdsOf, sidecarTracksOf } from '@/player/captions'
+import { DEVICE_TRAITS } from '@/platform/devicePlatform'
+import { captionsFor, sidecarIdsOf } from '@/player/captions'
 import { playerSubtitleStyleOf } from '@/player/captionLook'
-import { PLAYER_BUFFER } from '@/player/playerBuffer'
 import { isServerDrop } from '@/player/playerErrors'
 import type { PlayWay } from '@/player/playWay'
 import { progressSinkFor } from '@/player/progressSink'
 import { NOT_LOADED, START_EVENTS, isHeldOf, isStartedOf, startReducer } from '@/player/startUp'
-import {
-  PICTURE_HEARINGS,
-  type PictureHearing,
-  type PictureWatch,
-  watchPicture,
-} from '@/player/missingPicture'
+import { PICTURE_HEARINGS } from '@/player/missingPicture'
 import { useSeekGrace } from '@/player/useSeekGrace'
 import { viewingOf } from '@/player/viewing'
-import {
-  AUDIO_HEARINGS,
-  type AudioHearing,
-  type HeardAudio,
-  hearAudio,
-  isAudioDropped,
-} from '@/player/droppedAudio'
-import {
-  type PictureWays,
-  SUBTITLE_CHOICES,
-  audioOptionsOf,
-  audioPlaceFor,
-  picturesFor,
-  subtitleOptionsOf,
-} from '@/player/playerTracks'
-import { pickedQualityOf, qualityKeyOf, qualityOptionsOf } from '@/player/qualityOptions'
-import {
-  SESSION_EVENTS,
-  SESSION_PHASES,
-  hasWayBelow,
-  isOpeningOf,
-  modeOf,
-  noticeOf,
-  sourcedOf,
-  usePlaybackSession,
-} from '@/player/usePlaybackSession'
+import { AUDIO_HEARINGS } from '@/player/droppedAudio'
+import { SUBTITLE_CHOICES, audioOptionsOf, audioPlaceFor } from '@/player/playerTracks'
+import { qualityKeyOf } from '@/player/qualityOptions'
+import { usePlaybackSession } from '@/player/usePlaybackSession'
+import { usePlayerPicks } from '@/player/usePlayerPicks'
+import { usePlayingSource } from '@/player/usePlayingSource'
+import { useStepDownWatch } from '@/player/useStepDownWatch'
 import { imageOf } from '@/queries/cards'
 import { present } from '@/queries/lines'
 import { usePlayerHeading } from '@/queries/usePlayerHeading'
@@ -152,16 +128,6 @@ const StayAwake = () => {
   return null
 }
 
-type BurnForProps = { track: SubtitleTrack | null; ways: PictureWays }
-
-// The track to burn in for `track` to show under `ways`, or null when it shows without a burn.
-const burnFor = ({ track, ways }: BurnForProps): string | null =>
-  track !== null &&
-  isPictureSubtitle(track) &&
-  picturesFor({ track, ...ways }) === PICTURE_SUBTITLES.burned
-    ? track.id
-    : null
-
 export type PlayingProps = {
   media: MediaItem
   // How the video plays: its plan, its sources, its tracks, and whether a quality can be picked.
@@ -225,14 +191,8 @@ export const Playing = ({
     onPlayNext(to, viewing)
   }
   const playNext = () => leaveFor(nextMedia)
-  const subtitlePrefs = usePlayerPrefs((prefs) => prefs.subtitles)
-  const setAudioLanguage = usePlayerPrefs((prefs) => prefs.setAudioLanguage)
-  const setSubtitles = usePlayerPrefs((prefs) => prefs.setSubtitles)
   const [resumeAt] = useState(() => (isFromStart ? 0 : resumeAtFor({ at, media })))
   const heading = usePlayerHeading({ media, session })
-  const [subtitle, setSubtitle] = useState(() =>
-    preferredSubtitle({ tracks, isOn: subtitlePrefs.on, language: subtitlePrefs.language }),
-  )
   // The same query the policy is read from, already answered: its height caps the sizes offered.
   const settings = useQuery(session.queries.playbackSettingsQuery)
   // The chapters come when they come; playback never waits on them, as on the web.
@@ -280,11 +240,19 @@ export const Playing = ({
     watchHide: watchAppHide,
   })
   const sourced = sourcedOf(state)
+  const {
+    subtitle,
+    burning,
+    pickAudio,
+    pickSubtitle,
+    pickQuality,
+    qualityOptions,
+    subtitleOptions,
+  } = usePlayerPicks({ media, tracks, mode, ladder, dispatch, position, maxHeight })
   const audioPlace =
     tracks === null || mode === null
       ? null
       : audioPlaceFor({ mode, tracks, audio: ladder?.audio ?? null })
-  const burning = ladder?.burn ?? null
   const captions = captionsFor({
     mode,
     tracks,
@@ -317,65 +285,16 @@ export const Playing = ({
   const startAt = ladder?.at ?? resumeAt
   const attempt = ladder?.attempt ?? null
   const isStarted = !IS_SEEKING_TO_RESUME || isStartedOf({ state: startState, attempt })
-  // Read by the player's events, which may come to a handler from an earlier render.
-  const hasStarted = useRef(isStarted)
-  useEffect(() => {
-    hasStarted.current = isStarted
-  }, [isStarted])
   useSeekGrace({
     state: startState,
     onLanded: (landed) => dispatchStart({ type: START_EVENTS.landed, attempt: landed }),
   })
 
-  // The session hands out a new source for each attempt, which the player loads from its spot.
-  const source = useMemo(
-    () =>
-      sourced === null
-        ? null
-        : {
-            uri: sourced.source.uri,
-            headers: sourced.source.headers,
-            bufferConfig: PLAYER_BUFFER,
-            // Only a file played as it is comes with sidecars: a stream has its renditions.
-            ...(sourced.sidecars.length > 0
-              ? { textTracks: sidecarTracksOf({ sidecars: sourced.sidecars, tracks }) }
-              : {}),
-            ...(IS_SEEKING_TO_RESUME ? {} : { startPosition: startAt * 1000 }),
-          },
-    [sourced, tracks, startAt],
-  )
+  const source = usePlayingSource({ sourced, tracks, startAt })
 
-  /**
-   * ExoPlayer may play the original without the audio asked for, saying nothing: once the pick
-   * has settled, a play with a way left below steps down when it did.
-   */
-  const heardAudio = useRef<HeardAudio | null>(null)
-  const hear = (hearing: AudioHearing) => {
-    const canJudge = state.phase === SESSION_PHASES.playing && hasWayBelow(state)
-    const { heard, toJudge } = hearAudio({ heard: heardAudio.current, hearing, canJudge })
-    heardAudio.current = heard
-    if (toJudge === null) return
-    if (isAudioDropped({ platform: DEVICE_PLATFORM, mode, place: audioPlace, reported: toJudge })) {
-      dispatch({ type: SESSION_EVENTS.failed, attempt: hearing.attempt, at: position.current })
-    }
-  }
-
-  /**
-   * AVPlayer may play a file's sound without its picture, saying nothing (HEVC under `hev1`): a
-   * direct play with a way left below steps down once its clock has run with nothing drawn.
-   */
-  const watchedPicture = useRef<PictureWatch | null>(null)
-  const seePicture = (hearing: PictureHearing) => {
-    const { watch, isMissing } = watchPicture({
-      watch: watchedPicture.current,
-      hearing,
-      platform: DEVICE_PLATFORM,
-      mode,
-    })
-    watchedPicture.current = watch
-    if (!isMissing || state.phase !== SESSION_PHASES.playing || !hasWayBelow(state)) return
-    dispatch({ type: SESSION_EVENTS.failed, attempt: hearing.attempt, at: position.current })
-  }
+  const { hear, seePicture } = useStepDownWatch({ state, dispatch, mode, audioPlace, position })
+  // Read by the player's events, which may come to a handler from an earlier render.
+  const hasStarted = useEffectEvent(() => isStarted)
 
   // A seek before the video has loaded is lost by the player, so it is not taken at all.
   const seek = (to: number) => {
@@ -397,52 +316,6 @@ export const Playing = ({
     setPaused((paused) => !paused)
   }
 
-  const pickAudio = (key: string) => {
-    const track = tracks?.audio.find((each) => String(each.index) === key) ?? null
-    if (track === null) return
-    setAudioLanguage(track.language)
-    dispatch({ type: SESSION_EVENTS.audioPicked, audio: track.index, at: position.current })
-  }
-
-  /**
-   * The player draws a picture track itself only from the file it plays, and raven lays over
-   * the video only the tracks the server reads into pictures; any other the server burns into
-   * a transcode.
-   */
-  const pictureWays: PictureWays = {
-    canDraw: canDrawPictureSubtitles && mode === PLAYBACK_MODES.direct,
-    canOverlay: shouldDrawCaptions,
-    canBurn: ladder?.modes.includes(PLAYBACK_MODES.transcode) ?? false,
-  }
-  const pickSubtitle = (key: string) => {
-    const id = key === SUBTITLE_CHOICES.off ? null : key
-    const track = tracks?.subtitles.find((each) => each.id === id) ?? null
-    setSubtitles({ on: id !== null, language: track?.language ?? subtitlePrefs.language })
-    setSubtitle(id)
-    const burn = burnFor({ track, ways: pictureWays })
-    if (burn !== burning) {
-      dispatch({ type: SESSION_EVENTS.burnPicked, burn, at: position.current })
-    }
-  }
-
-  /**
-   * Direct play plays the file itself, whatever the plan started with. A size moves the play to
-   * the transcode, where only a burn shows a picture track ExoPlayer drew from the file.
-   */
-  const pickQuality = (key: string) => {
-    const quality = pickedQualityOf(key)
-    if (quality === null) {
-      dispatch({ type: SESSION_EVENTS.directPicked, at: position.current })
-      return
-    }
-    const track = tracks?.subtitles.find((each) => each.id === subtitle) ?? null
-    const burn = burning ?? burnFor({ track, ways: { ...pictureWays, canDraw: false } })
-    dispatch({ type: SESSION_EVENTS.qualityPicked, quality, burn, at: position.current })
-  }
-  const qualityOptions =
-    ladder === null ? [] : qualityOptionsOf({ media, modes: ladder.modes, maxHeight })
-
-  const subtitleOptions = tracks === null ? [] : subtitleOptionsOf({ tracks, ways: pictureWays })
   const audioValue = audioPlaying === null ? '' : String(audioPlaying)
   const audioTrack: VideoSurface['selectedAudioTrack'] =
     audioPlace === null ? undefined : { type: SelectedTrackType.INDEX, value: audioPlace }
@@ -490,7 +363,7 @@ export const Playing = ({
           },
           onProgress: ({ currentTime }) => {
             // Before the resume seek lands the player says 0:00, which is not where the viewer is.
-            if (!hasStarted.current) return
+            if (!hasStarted()) return
             position.current = currentTime
             dispatchVideo({ type: VIDEO_EVENTS.moved, time: currentTime, buffered: [] })
             hear({ type: AUDIO_HEARINGS.moved, attempt, clock: currentTime })

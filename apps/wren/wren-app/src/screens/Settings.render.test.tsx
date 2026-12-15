@@ -9,8 +9,8 @@ import {
   VISUALIZER_ORDER,
   type Visualizer,
 } from '@raven/core'
-import type * as Native from '@raven/native'
-import { RAVEN_SERVER, RENAME_OUTCOMES } from '@raven/native/headless'
+import type * as NativeTest from '@/test/nativeWithFakeDisk'
+import { RAVEN_SERVER, RENAME_OUTCOMES, downloadKeyOf } from '@raven/native/headless'
 import { usePlayerPrefs } from '@raven/ui/headless'
 import {
   COLOR_SCHEMES,
@@ -27,7 +27,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { Dimensions } from 'react-native'
 
 import { wrenVersion } from '@/about/version'
-import { DOWNLOAD_STATUSES, type DownloadEntry, downloadKeyOf } from '@/downloads/downloadEntries'
+import { DOWNLOAD_STATUSES, type DownloadEntry } from '@/downloads/downloadEntries'
 import { useDownloads } from '@/downloads/downloadStore'
 import { queryClient } from '@/queryClient'
 import { accountServers, useActiveServer, useToast, useWrenAccount } from '@raven/wren-native'
@@ -52,7 +52,7 @@ jest.mock('expo-splash-screen', () => ({
   hideAsync: async () => {},
 }))
 jest.mock('@raven/native', () => ({
-  ...jest.requireActual<typeof Native>('@raven/native'),
+  ...jest.requireActual<typeof NativeTest>('@/test/nativeWithFakeDisk').nativeWithFakeDisk(),
   apiFor: () => mockApi,
   cookieJar: { read: async () => ({}), forget: async () => {} },
   secretStore: {

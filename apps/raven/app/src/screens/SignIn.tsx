@@ -19,11 +19,10 @@ import type { Dispatch, SetStateAction } from 'react'
 
 import { Text } from '@/layouts/Text'
 import { BUTTON_TONES, Field, Form, FormButton, ScanPanel, useFormStyles } from '@/layouts'
-import { isTabletLayout } from '@/layouts/tabletKit'
 import { useAccountSession } from '@/account/session'
 import { TEST_ACCOUNT } from '@/account/testAccount'
-import { DEVICE_PLATFORM } from '@/platform/devicePlatform'
-import { APP_PLATFORMS, type AppPlatform } from '@/platform/platform'
+import { DEVICE_PLATFORM, deviceKind } from '@/platform/devicePlatform'
+import { APP_PLATFORMS, type AppPlatform, DEVICE_KINDS, type DeviceKind } from '@/platform/platform'
 import { APP_ROUTES } from '@/routes'
 import { SIGN_IN_COPY } from '@/screens/copy'
 import { useActiveServer } from '@/stores/activeServer'
@@ -46,20 +45,19 @@ const RESET_NOTICE_COPY = {
 } as const satisfies ResetNoticeCopy
 
 /**
- * What each TV calls itself to the phone approving its code. A phone has none: it signs in with
- * its own keyboard, so it starts no code and shows none. An iPad shares the iPhone's platform and
- * names itself apart (`deviceNameOf`).
+ * What each TV and an iPad call themselves to the phone approving their code. A phone has none:
+ * it signs in with its own keyboard, so it starts no code and shows none.
  */
 const DEVICE_NAMES = {
-  [APP_PLATFORMS.tvos]: SIGN_IN_COPY.deviceNames.tvos,
-  [APP_PLATFORMS.androidTv]: SIGN_IN_COPY.deviceNames.androidTv,
-  [APP_PLATFORMS.ios]: undefined,
-  [APP_PLATFORMS.androidPhone]: undefined,
-} as const satisfies Record<AppPlatform, string | undefined>
+  [DEVICE_KINDS.tvos]: SIGN_IN_COPY.deviceNames.tvos,
+  [DEVICE_KINDS.androidTv]: SIGN_IN_COPY.deviceNames.androidTv,
+  [DEVICE_KINDS.ipad]: SIGN_IN_COPY.deviceNames.ipad,
+  [DEVICE_KINDS.iphone]: undefined,
+  [DEVICE_KINDS.androidPhone]: undefined,
+} as const satisfies Record<DeviceKind, string | undefined>
 
 // What this device calls itself to the phone approving its code, or nothing for one that shows none.
-const deviceNameOf = (): string | undefined =>
-  isTabletLayout() ? SIGN_IN_COPY.deviceNames.ipad : DEVICE_NAMES[DEVICE_PLATFORM]
+const deviceNameOf = (): string | undefined => DEVICE_NAMES[deviceKind()]
 
 // How to fill a field without the remote's keyboard, where the remote has no button for it on screen.
 const ENTRY_HINTS = {

@@ -7,8 +7,6 @@ import {
   LIBRARY_VIEWS,
   LISTING_PAGE,
   MEDIA_SORTS,
-  ROUTE_STATES,
-  type RouteQuery,
   emptyListingMessage,
   isScanning,
   isString,
@@ -41,11 +39,14 @@ import type { ShelfCard } from '@/queries/cards'
 import { showArtIdsOf } from '@/queries/showArt'
 import { useShowArts } from '@/queries/useShowArts'
 import { continueSectionsOf, librarySectionsOf } from '@/queries/libraryGrid'
-import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
+import type { AppQueries } from '@/queries/useAppQueries'
+import { ServerScreen } from '@/screens/ServerScreen'
 import { usePictures } from '@/queries/usePictures'
 import { Grid, Loading, SearchField } from '@/layouts'
 import { APP_ROUTE_PARAMS, hrefOf } from '@/routes'
 import { LIBRARY_COPY } from '@/screens/copy'
+import { ROUTE_VIEW_KEYS, type RouteViewProps, queryViewOf } from '@/screens/routeView'
+import type { ItemNoticeProps } from '@/layouts/itemKit'
 import { LibrarySort, LibraryViews, useShuffleAction } from '@/screens/LibraryToolbar'
 import { LockedLibrary, type LockedLibraryProps } from '@/screens/LockedLibrary'
 import { type PageFrame, type PageTab, pageChromeOf } from '@/screens/PageTools'
@@ -368,27 +369,22 @@ const LibraryPages = (props: LibraryPagesProps) => {
   return <KeyedView<LibraryPagesViewProps> view={view} views={LIBRARY_PAGES_VIEWS} />
 }
 
-type LibraryNoticeProps = { notice: string }
-
 // The grid's frame with only a line in it: when the library is not there or could not be read.
-const LibraryNotice = ({ notice }: LibraryNoticeProps) => {
-  const goBack = useGoBack()
-  return (
-    <Grid
-      icon={null}
-      jump={null}
-      line={null}
-      notice={wordsNotice(notice)}
-      onBack={goBack}
-      onOpen={() => undefined}
-      search={null}
-      sections={[]}
-      title={LIBRARY_COPY.library}
-      toolbar={null}
-      view={LIBRARY_VIEWS.grid}
-    />
-  )
-}
+const LibraryNotice = ({ notice, onBack }: ItemNoticeProps) => (
+  <Grid
+    icon={null}
+    jump={null}
+    line={null}
+    notice={wordsNotice(notice)}
+    onBack={onBack}
+    onOpen={() => undefined}
+    search={null}
+    sections={[]}
+    title={LIBRARY_COPY.library}
+    toolbar={null}
+    view={LIBRARY_VIEWS.grid}
+  />
+)
 
 type ServerLibraryProps = {
   session: AppQueries
@@ -408,38 +404,34 @@ type ReadyMusicProps = LibraryPagesProps
 // A music library once it is known, drawn afresh for each library.
 const ReadyMusic = (props: ReadyMusicProps) => <MusicPages key={props.library.id} {...props} />
 
-const LIBRARY_VIEW_KEYS = {
-  notice: 'notice',
+// What a known library shows: the mark while its lock is asked, the lock, or its pages.
+const KNOWN_VIEW_KEYS = {
   loading: 'loading',
   locked: 'locked',
   ready: 'ready',
   music: 'music',
 } as const
 
-type LibraryViewProps = {
-  [LIBRARY_VIEW_KEYS.notice]: LibraryNoticeProps
-  [LIBRARY_VIEW_KEYS.loading]: LoadingProps
-  [LIBRARY_VIEW_KEYS.locked]: LockedLibraryProps
-  [LIBRARY_VIEW_KEYS.ready]: ReadyLibraryProps
-  [LIBRARY_VIEW_KEYS.music]: ReadyMusicProps
+type KnownViewProps = {
+  [KNOWN_VIEW_KEYS.loading]: LoadingProps
+  [KNOWN_VIEW_KEYS.locked]: LockedLibraryProps
+  [KNOWN_VIEW_KEYS.ready]: ReadyLibraryProps
+  [KNOWN_VIEW_KEYS.music]: ReadyMusicProps
 }
 
-const LIBRARY_PAGE_VIEWS = {
-  [LIBRARY_VIEW_KEYS.notice]: LibraryNotice,
-  [LIBRARY_VIEW_KEYS.loading]: Loading,
-  [LIBRARY_VIEW_KEYS.locked]: LockedLibrary,
-  [LIBRARY_VIEW_KEYS.ready]: ReadyLibrary,
-  [LIBRARY_VIEW_KEYS.music]: ReadyMusic,
-} as const satisfies ViewsOf<LibraryViewProps>
+const KNOWN_VIEWS = {
+  [KNOWN_VIEW_KEYS.loading]: Loading,
+  [KNOWN_VIEW_KEYS.locked]: LockedLibrary,
+  [KNOWN_VIEW_KEYS.ready]: ReadyLibrary,
+  [KNOWN_VIEW_KEYS.music]: ReadyMusic,
+} as const satisfies ViewsOf<KnownViewProps>
 
-type LibraryViewOfProps = Omit<ServerLibraryProps, 'id'> & {
-  page: RouteQuery<LibraryRecord>
+type KnownLibraryProps = Omit<ServerLibraryProps, 'id'> & {
+  library: LibraryRecord
   // Where the library stands with the PIN, once it is known.
   lock: LibraryLock
   onBack: () => void
 }
-
-type KnownLibraryViewOfProps = Omit<LibraryViewOfProps, 'page'> & { library: LibraryRecord }
 
 /**
  * A known library's view: the lock in place of its pages while it is shut here, the mark while
@@ -451,20 +443,20 @@ const knownLibraryViewOf = ({
   session,
   asked,
   onBack,
-}: KnownLibraryViewOfProps): ViewOf<LibraryViewProps> => {
+}: KnownLibraryProps): ViewOf<KnownViewProps> => {
   switch (lock.state) {
     case LIBRARY_LOCK_STATES.shut:
       return {
-        key: LIBRARY_VIEW_KEYS.locked,
+        key: KNOWN_VIEW_KEYS.locked,
         props: { session, library, canUnlock: lock.canUnlock },
       }
     case LIBRARY_LOCK_STATES.checking:
-      return { key: LIBRARY_VIEW_KEYS.loading, props: { label: LIBRARY_COPY.opening, onBack } }
+      return { key: KNOWN_VIEW_KEYS.loading, props: { label: LIBRARY_COPY.opening, onBack } }
     case LIBRARY_LOCK_STATES.open: {
       const props = { asked, library, session }
       return isMusicLibrary(library)
-        ? { key: LIBRARY_VIEW_KEYS.music, props }
-        : { key: LIBRARY_VIEW_KEYS.ready, props }
+        ? { key: KNOWN_VIEW_KEYS.music, props }
+        : { key: KNOWN_VIEW_KEYS.ready, props }
     }
     default: {
       const unknown: never = lock
@@ -473,33 +465,15 @@ const knownLibraryViewOf = ({
   }
 }
 
-const noticeView = (notice: string): ViewOf<LibraryViewProps> => ({
-  key: LIBRARY_VIEW_KEYS.notice,
-  props: { notice },
-})
+const KnownLibrary = (props: KnownLibraryProps) => (
+  <KeyedView<KnownViewProps> view={knownLibraryViewOf(props)} views={KNOWN_VIEWS} />
+)
 
-const libraryViewOf = ({
-  page,
-  lock,
-  session,
-  asked,
-  onBack,
-}: LibraryViewOfProps): ViewOf<LibraryViewProps> => {
-  switch (page.state) {
-    case ROUTE_STATES.missing:
-      return noticeView(LIBRARY_COPY.missing)
-    case ROUTE_STATES.error:
-      return noticeView(page.message)
-    case ROUTE_STATES.loading:
-      return { key: LIBRARY_VIEW_KEYS.loading, props: { label: LIBRARY_COPY.opening, onBack } }
-    case ROUTE_STATES.ready:
-      return knownLibraryViewOf({ library: page.data, lock, session, asked, onBack })
-    default: {
-      const unknown: never = page
-      return unknown
-    }
-  }
-}
+const LIBRARY_PAGE_VIEWS = {
+  [ROUTE_VIEW_KEYS.notice]: LibraryNotice,
+  [ROUTE_VIEW_KEYS.loading]: Loading,
+  [ROUTE_VIEW_KEYS.ready]: KnownLibrary,
+} as const satisfies ViewsOf<RouteViewProps<KnownLibraryProps>>
 
 const ServerLibrary = ({ session, id, asked }: ServerLibraryProps) => {
   const goBack = useGoBack()
@@ -516,14 +490,19 @@ const ServerLibrary = ({ session, id, asked }: ServerLibraryProps) => {
   // The lock is asked for only when the library is locked, as the web's `useLibraryLock` does.
   const isLocked = library.data?.settings.locked ?? false
   const lock = useQuery({ ...queries.lockQuery, enabled: isLocked })
-  const view = libraryViewOf({
+  const view = queryViewOf({
     page: routeState({ id, query: library }),
-    lock: lockState({ isLocked, lock: lock.data }),
-    session,
-    asked,
+    copy: LIBRARY_COPY,
     onBack: goBack,
+    ready: (known) => ({
+      library: known,
+      lock: lockState({ isLocked, lock: lock.data }),
+      session,
+      asked,
+      onBack: goBack,
+    }),
   })
-  return <KeyedView<LibraryViewProps> view={view} views={LIBRARY_PAGE_VIEWS} />
+  return <KeyedView<RouteViewProps<KnownLibraryProps>> view={view} views={LIBRARY_PAGE_VIEWS} />
 }
 
 /**
@@ -535,15 +514,10 @@ export const Library = () => {
   const params = useLocalSearchParams()
   const id = routeIdOf(params[APP_ROUTE_PARAMS.id])
   const query = params[APP_ROUTE_PARAMS.query]
-  const session = useAppQueries()
+  const asked = isString(query) ? query : ''
   return (
-    session !== null && (
-      <ServerLibrary
-        key={session.server.id}
-        asked={isString(query) ? query : ''}
-        id={id}
-        session={session}
-      />
-    )
+    <ServerScreen>
+      {({ session }) => <ServerLibrary asked={asked} id={id} session={session} />}
+    </ServerScreen>
   )
 }

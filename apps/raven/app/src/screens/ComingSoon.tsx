@@ -1,5 +1,6 @@
 import {
   type AccountNames,
+  type HeldTitles,
   LIBRARY_VIEWS,
   type LibraryView,
   type MemberRequest,
@@ -36,14 +37,14 @@ import { useGoBack } from '@/layouts/useGoBack'
 import type { Pictures, ShelfCard } from '@/queries/cards'
 import type { GridSection } from '@/queries/libraryGrid'
 import {
-  type HeldTitles,
   type RequestDetails,
   everyoneSectionsOf,
   requestSectionsOf,
   searchSectionsOf,
   upcomingSectionsOf,
 } from '@/queries/upcomingCards'
-import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
+import type { AppQueries } from '@/queries/useAppQueries'
+import { ServerScreen } from '@/screens/ServerScreen'
 import { usePictures } from '@/queries/usePictures'
 import { hrefOf } from '@/routes'
 import { APP_ICONS } from '@/theme/icons'
@@ -311,6 +312,5 @@ const ServerComingSoon = ({ session }: ServerComingSoonProps) => {
  * for the page while it holds a query. Each server gets a page of its own.
  */
 export const ComingSoon = () => {
-  const session = useAppQueries()
-  return session !== null && <ServerComingSoon key={session.server.id} session={session} />
+  return <ServerScreen>{({ session }) => <ServerComingSoon session={session} />}</ServerScreen>
 }

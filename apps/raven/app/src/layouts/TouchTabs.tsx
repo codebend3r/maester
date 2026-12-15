@@ -10,8 +10,8 @@ import { TouchMoreSheet } from '@/layouts/TouchMoreSheet'
 import { isPlayerPath } from '@/layouts/touchMenuKit'
 import { TOUCH_TABS, TOUCH_TABS_COPY, type TouchTab, activeTabOf } from '@/layouts/touchTabsKit'
 import { useMenuGo } from '@/layouts/useMenuGo'
-import { deviceNavKind } from '@/platform/devicePlatform'
-import { NAV_KINDS } from '@/platform/platform'
+import { deviceKind } from '@/platform/devicePlatform'
+import { DEVICE_KIND_TRAITS, NAV_KINDS } from '@/platform/platform'
 import type { AppQueries } from '@/queries/useAppQueries'
 import { APP_ROUTES, type Href } from '@/routes'
 import { OPACITIES, SIZES } from '@/theme/appTheme'
@@ -21,7 +21,7 @@ import { APP_ICONS } from '@/theme/icons'
 // Whether the tab bar shows: on an iPhone, anywhere but the video player.
 export const useIsTabBarShown = (): boolean => {
   const pathname = usePathname()
-  return deviceNavKind() === NAV_KINDS.tabs && !isPlayerPath({ pathname })
+  return DEVICE_KIND_TRAITS[deviceKind()].nav === NAV_KINDS.tabs && !isPlayerPath({ pathname })
 }
 
 type TabButtonProps = {

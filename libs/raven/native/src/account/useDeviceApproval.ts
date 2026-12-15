@@ -1,5 +1,5 @@
-import { deviceApprovalStateOf, shownDeviceCode } from '@raven/core'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { shownDeviceCode } from '@raven/core'
+import { type DeviceApprover, useDeviceApprovalRequest } from '@raven/ui/headless'
 import { useReducer } from 'react'
 
 import {
@@ -8,14 +8,9 @@ import {
   type CodeEntry,
   DEVICE_APPROVAL_VIEWS,
   type DeviceApprovalView,
-  type DeviceApprover,
   NO_CODE,
   codeEntryAfter,
-  deviceRequestQueryOf,
 } from '@/account/deviceApproval'
-
-// A retry's failure is the query's own state, which the screen draws.
-const IGNORED = () => undefined
 
 type UseDeviceApprovalProps = {
   approver: DeviceApprover
@@ -58,36 +53,21 @@ const reduceEntry = (entry: CodeEntry, action: CodeAction): CodeEntry =>
  */
 export const useDeviceApproval = ({ approver, userId }: UseDeviceApprovalProps): DeviceApproval => {
   const [entry, act] = useReducer(reduceEntry, NO_CODE)
-  const request = useQuery(deviceRequestQueryOf({ approver, userId, code: entry.code }))
-  const approval = useMutation({
-    mutationFn: (code: string) => approver.approveDeviceSignIn({ code }),
-  })
-  const state = deviceApprovalStateOf({
-    canAsk: userId !== null,
-    code: entry.code,
-    deviceName: request.data,
-    isApproved: approval.data,
-    isFailed: request.isError || approval.isError,
-  })
+  const request = useDeviceApprovalRequest({ approver, userId, code: entry.code })
   const ask = (action: CodeAction) => {
-    approval.reset()
+    request.reset()
     act(action)
   }
   return {
-    view: entry.isScanning ? DEVICE_APPROVAL_VIEWS.scan : state,
+    view: entry.isScanning ? DEVICE_APPROVAL_VIEWS.scan : request.state,
     shown: entry.code === null ? '' : shownDeviceCode(entry.code),
-    deviceName: request.data ?? '',
-    isBusy: approval.isPending,
+    deviceName: request.deviceName,
+    isBusy: request.isBusy,
     enter: (typed) => ask({ kind: CODE_ACTIONS.typed, text: typed }),
     scanned: (text) => ask({ kind: CODE_ACTIONS.scanned, text }),
     scan: () => act({ kind: CODE_ACTIONS.scan }),
     type: () => act({ kind: CODE_ACTIONS.type }),
-    approve: () => {
-      if (entry.code !== null) approval.mutate(entry.code)
-    },
-    retry: () => {
-      approval.reset()
-      request.refetch().catch(IGNORED)
-    },
+    approve: request.approve,
+    retry: request.retry,
   }
 }

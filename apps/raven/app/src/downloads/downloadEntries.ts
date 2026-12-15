@@ -17,8 +17,9 @@ import {
   oneOf,
   optional,
   union,
+  decoded,
 } from '@raven/core'
-import { folderOf, inFolder } from '@raven/native/headless'
+import { folderOf, inFolder, keyOfEntry } from '@raven/native/headless'
 
 import { trackWayOf } from '@/downloads/downloadWays'
 
@@ -199,15 +200,6 @@ export const isQueued = (entry: DownloadEntry): boolean =>
 export const libraryOfEntry = (entry: DownloadEntry): DownloadLibrary | null =>
   entry.group.library ?? null
 
-type DownloadKeyOfProps = { serverId: string; mediaId: number }
-
-// A download's key: its server and its media id, so one server's id never stands for another's.
-export const downloadKeyOf = ({ serverId, mediaId }: DownloadKeyOfProps): string =>
-  [serverId, mediaId].join(KEY_SEPARATOR)
-
-export const keyOfEntry = (entry: DownloadEntry): string =>
-  downloadKeyOf({ serverId: entry.serverId, mediaId: entry.mediaId })
-
 type GroupKeyOfProps = { serverId: string; group: DownloadGroup }
 
 // A group's key: its server, its kind, its id and, for a season, its number.
@@ -292,10 +284,13 @@ export const entriesOf = (saved: unknown): Record<string, DownloadEntry> => {
   const kept = isRecord(saved) ? saved : {}
   const entries = isRecord(kept.entries) ? Object.values(kept.entries) : []
   return Object.fromEntries(
-    placed(entries.filter(isDownloadEntry)).map((entry) => [
-      keyOfEntry(entry),
-      isUnderway(entry) ? { ...entry, status: QUEUED } : entry,
-    ]),
+    placed(
+      entries.flatMap((stored) => {
+        // An entry saved from an older server's answer has its gaps filled as the answer's are.
+        const entry = decoded({ guard: isDownloadEntry, value: stored })
+        return entry === null ? [] : [entry]
+      }),
+    ).map((entry) => [keyOfEntry(entry), isUnderway(entry) ? { ...entry, status: QUEUED } : entry]),
   )
 }
 

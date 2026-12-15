@@ -4,10 +4,11 @@ import {
   CREDIT_JOBS,
   type Credit,
   type MemberRequest,
+  type HeldTitles,
   REQUESTS_COPY,
   REQUESTS_PAGES,
-  REQUESTS_SHELF_KINDS,
-  REQUESTS_SHELF_ORDER,
+  REQUESTS_SEARCH_PLACE,
+  type RequestTitleCard,
   type RequestsListPage,
   type TitleRequest,
   type TitleRequestAsk,
@@ -22,10 +23,9 @@ import {
   kindOf,
   requestCardLineOf,
   requestKeyOf,
-  requestOf,
   requestsOn,
-  shelfTitlesOf,
-  upcomingCardLineOf,
+  searchRunOf,
+  upcomingShelvesOf,
 } from '@raven/core'
 
 import { CARD_CHECKS, CARD_SHAPES, type Pictures, type ShelfCard, pictureAt } from '@/queries/cards'
@@ -64,50 +64,30 @@ type OneRunProps = { key: string; cards: ShelfCard[] }
 const oneRun = ({ key, cards }: OneRunProps): GridSection[] =>
   cards.length === 0 ? [] : [{ key, title: null, count: null, shape: CARD_SHAPES.poster, cards }]
 
-// The keys of the titles a downloader holds already, though nobody asked through raven.
-export type HeldTitles = ReadonlySet<string>
-
-type UpcomingCardProps = Pictures & {
-  title: UpcomingTitle
-  // Where the card sits, which keeps its key apart from the same title's elsewhere: a shelf, or the search.
-  place: string
-  // Whether the card names its kind: only where movies and shows sit together.
-  isKindShown: boolean
-  list: TitleRequests | undefined
-  held: HeldTitles
-}
+type UpcomingCardProps = Pictures & { card: RequestTitleCard }
 
 /**
  * A title out lately or still to come as a library's poster card, the web's: its poster and name
- * over core's line for it. A title requested through raven, or that its Sonarr or Radarr holds
- * already, wears the requested check. It opens the title's own page, where it can be requested.
+ * over core's line for it, with the requested check where core gives it one. It opens the title's
+ * own page, where it can be requested.
  */
 const upcomingCard = ({
-  title,
-  place,
-  isKindShown,
-  list,
-  held,
+  card: { key, title, line, isRequested },
   api,
   headersFor,
-}: UpcomingCardProps): ShelfCard => {
-  const request = requestOf({ list, ask: title })
-  const isRequested = request !== null || held.has(requestKeyOf(title))
-  return posterCard({
-    key: `upcoming:${place}:${requestKeyOf(title)}`,
+}: UpcomingCardProps): ShelfCard =>
+  posterCard({
+    key: `upcoming:${key}`,
     title: title.title,
-    line: upcomingCardLineOf({ title, isKindShown, request }),
+    line,
     picture: posterOf({ poster: title.poster, api, headersFor }),
     target: upcomingTarget(title),
     check: isRequested ? CARD_CHECKS.requested : null,
   })
-}
 
-type UpcomingSectionsOfProps = Pictures & {
-  upcoming: Upcoming
-  list: TitleRequests | undefined
-  held: HeldTitles
-}
+type RequestRunProps = Pictures & { list: TitleRequests | undefined; held: HeldTitles }
+
+type UpcomingSectionsOfProps = RequestRunProps & { upcoming: Upcoming }
 
 /**
  * The Discover page: the popular movies, TV shows, documentaries and anime out lately or on their
@@ -115,71 +95,33 @@ type UpcomingSectionsOfProps = Pictures & {
  * out.
  */
 export const upcomingSectionsOf = ({
-  upcoming,
-  list,
-  held,
   api,
   headersFor,
+  ...run
 }: UpcomingSectionsOfProps): GridSection[] =>
-  REQUESTS_SHELF_ORDER.flatMap((shelf) => {
-    const titles = shelfTitlesOf({ upcoming, shelf })
-    return titles.length === 0
-      ? []
-      : [
-          {
-            key: shelf,
-            title: REQUESTS_COPY.shelves[shelf],
-            count: null,
-            shape: CARD_SHAPES.poster,
-            isOpenFirst: true,
-            cards: titles.map((title) =>
-              upcomingCard({
-                title,
-                place: shelf,
-                isKindShown: REQUESTS_SHELF_KINDS[shelf],
-                list,
-                held,
-                api,
-                headersFor,
-              }),
-            ),
-          },
-        ]
-  })
+  upcomingShelvesOf(run).map(({ shelf, heading, cards }) => ({
+    key: shelf,
+    title: heading,
+    count: null,
+    shape: CARD_SHAPES.poster,
+    isOpenFirst: true,
+    cards: cards.map((card) => upcomingCard({ card, api, headersFor })),
+  }))
 
-// The search's place, which keeps its cards' keys apart from the shelves'.
-const SEARCH_PLACE = 'search'
-
-type SearchSectionsOfProps = Pictures & {
-  found: readonly UpcomingTitle[]
-  list: TitleRequests | undefined
-  held: HeldTitles
-}
+type SearchSectionsOfProps = RequestRunProps & { found: readonly UpcomingTitle[] }
 
 /**
  * What a search of every movie and show finds: one run of posters, out already or still to come,
  * each naming its kind, as the shelves' cards are; none with none.
  */
 export const searchSectionsOf = ({
-  found,
-  list,
-  held,
   api,
   headersFor,
+  ...run
 }: SearchSectionsOfProps): GridSection[] =>
   oneRun({
-    key: SEARCH_PLACE,
-    cards: found.map((title) =>
-      upcomingCard({
-        title,
-        place: SEARCH_PLACE,
-        isKindShown: true,
-        list,
-        held,
-        api,
-        headersFor,
-      }),
-    ),
+    key: REQUESTS_SEARCH_PLACE,
+    cards: searchRunOf(run).map((card) => upcomingCard({ card, api, headersFor })),
   })
 
 // Each requested title's TMDB details, by its request's key, once read: its poster and the day it comes out.
@@ -281,9 +223,9 @@ export const upcomingPageOf = ({
   api,
   headersFor,
 }: UpcomingPageOfProps): ItemPage => {
-  const credits = details.credits ?? []
+  const credits = details.credits
   const directors = directorsOf(credits)
-  const score = details.metacritic ?? null
+  const score = details.metacritic
   return {
     ...BLANK_ITEM_PAGE,
     hero: {

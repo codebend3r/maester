@@ -47,11 +47,18 @@ export {
 } from '@/downloads/downloadDisk'
 export { keepForOwner } from '@/downloads/downloadOwner'
 export {
+  type DownloadQueueState,
+  type QueueFetchProps,
+  createDownloadQueue,
+} from '@/downloads/downloadQueue'
+export {
   DOWNLOADS_FOLDER,
   PART_SUFFIX,
+  downloadKeyOf,
   folderOf,
   folderOfPath,
   inFolder,
+  keyOfEntry,
 } from '@/downloads/downloadPaths'
 export { BUTTON_TONES, type ButtonTone, autofillFor, keyboardFor } from '@/form/formFields'
 export { holdActionPropsOf } from '@/lib/holdActions'
@@ -85,12 +92,8 @@ export {
   pressedKeyOf,
 } from '@/remote/remoteKeys'
 export { requestTVFocus } from '@/remote/tvFocus'
-export {
-  type AddProblem,
-  RENAME_OUTCOMES,
-  type RenameOutcome,
-  accountServersFor,
-} from '@/servers/accountServers'
+export { type AddProblem, accountServersFor } from '@/servers/accountServers'
+export { RENAME_OUTCOMES, type RenameOutcome } from '@raven/core'
 export {
   activePinServerIdOf,
   createActiveServerStore,

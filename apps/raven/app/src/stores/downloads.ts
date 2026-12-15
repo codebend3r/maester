@@ -1,13 +1,19 @@
 import { savedOwnerOf } from '@raven/core'
+import { sleep } from '@shared/http'
 import {
+  type DownloadQueueState,
   IGNORED,
+  type QueueFetchProps,
   UNCONFIGURED_DISK,
+  createDownloadQueue,
   keepForOwner,
   keepReconciled,
   loadPersisted,
+  downloadKeyOf,
+  keyOfEntry,
 } from '@raven/native/headless'
 import { UNCONFIGURED_STORAGE } from '@raven/ui/headless'
-import { create } from 'zustand'
+import { create, useStore } from 'zustand'
 import { type StateStorage, createJSONStorage, persist } from 'zustand/middleware'
 
 import { DOWNLOAD_COPY } from '@/downloads/copy'
@@ -22,7 +28,6 @@ import {
   type DownloadStatus,
   type EntryUpdate,
   QUEUED,
-  downloadKeyOf,
   entriesOf,
   entryOf,
   failedWith,
@@ -30,7 +35,7 @@ import {
   groupKeyOfEntry,
   isFailed,
   isQueued,
-  keyOfEntry,
+  isUnderway,
   libraryOfEntry,
   mediaIdOfRequest,
   nextPlaceOf,
@@ -79,15 +84,8 @@ type DownloadsState = {
   ownerId: string | null
   // Each download by `downloadKeyOf`.
   entries: Record<string, DownloadEntry>
-  device: DownloadDevice
-  // Whether the queue is being fetched now, one file at a time, so the queue's order is the order they land in.
-  isRunning: boolean
-  // How many times anything was queued, which stamps each queuing with its own `stamp`.
-  stamps: number
   // Whether the queued copies behind the one downloading are being asked for.
   isPreparingAhead: boolean
-  // Aborts each running fetch, by its download's key.
-  controllers: ReadonlyMap<string, AbortController>
   /**
    * Queues what is not on the device or on its way already, and fetches it; resolves once the
    * fetches it started are done. One already downloaded stays in the group it came with.
@@ -122,7 +120,7 @@ const UNCONFIGURED_DEVICE: DownloadDevice = {
   disk: UNCONFIGURED_DISK,
   serverOf: () => null,
   now: Date.now,
-  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  wait: sleep,
 }
 
 const DOWNLOADING: DownloadStatus = { state: DOWNLOAD_STATES.downloading }
@@ -131,114 +129,130 @@ const FIRST_PREPARING: DownloadStatus = { state: DOWNLOAD_STATES.preparing, prog
 
 const UNREACHABLE = failedWith(DOWNLOAD_COPY.unreachable)
 
+// The entry as it is now, if it is still the queuing `entry` was read from.
+const currentOf = (entry: DownloadEntry): DownloadEntry | null => {
+  const now = useDownloads.getState().entries[keyOfEntry(entry)]
+  return now !== undefined && now.stamp === entry.stamp ? now : null
+}
+
+// Writes `change` onto the entry, unless it was let go of or queued again meanwhile.
+const updateEntry = ({ entry, change }: EntryUpdate): void => {
+  const now = currentOf(entry)
+  if (now === null) return
+  useDownloads.setState((state) => ({
+    entries: { ...state.entries, [keyOfEntry(now)]: { ...now, ...change } },
+  }))
+}
+
+// The queue in its order: what is waiting, first place first.
+const queued = (): DownloadEntry[] =>
+  Object.values(useDownloads.getState().entries)
+    .filter(isQueued)
+    .toSorted((a, b) => a.place - b.place)
+
+// Takes the first queued download, marking it under way.
+const claimNext = (): DownloadEntry | null => {
+  const [next] = queued()
+  if (next === undefined) return null
+  updateEntry({
+    entry: next,
+    change: { status: next.way === DOWNLOAD_WAYS.copy ? FIRST_PREPARING : DOWNLOADING },
+  })
+  return next
+}
+
+type FetchQueuedProps = QueueFetchProps<DownloadEntry, DownloadDevice>
+
+// Fetches one claimed download and writes how it ended, clearing what a failure or a let go left.
+const fetchQueued = async ({ entry: next, device, signal }: FetchQueuedProps): Promise<void> => {
+  const server = device.serverOf(next.serverId)
+  const outcome =
+    server === null
+      ? UNREACHABLE
+      : await fetchOne({
+          entry: next,
+          context: {
+            device,
+            server,
+            current: () => currentOf(next),
+            update: (change) => updateEntry({ entry: next, change }),
+            progress: useDownloadProgress.getState(),
+            signal,
+          },
+        })
+  const now = currentOf(next)
+  /**
+   * Let go of while it downloaded, what it wrote goes too, and a failure leaves nothing.
+   * Let go of and queued again, the folder is the newer fetch's, and this one lands nowhere.
+   */
+  const isGone = useDownloads.getState().entries[keyOfEntry(next)] === undefined
+  if (isGone || (now !== null && outcome.state === DOWNLOAD_STATES.failed)) {
+    await device.disk.remove(folderOfEntry(next)).catch(IGNORED)
+  }
+  if (now === null) return
+  // A failure's folder went with its pictures.
+  const pictures = outcome.state === DOWNLOAD_STATES.done ? {} : { artPath: null, logoPath: null }
+  updateEntry({ entry: now, change: { ...pictures, status: outcome } })
+}
+
+/**
+ * The engine under the downloads: one file at a time, in the queue's order, so the queue's
+ * order is the order they land in.
+ */
+export const downloadQueue = createDownloadQueue<DownloadEntry, DownloadDevice>({
+  device: UNCONFIGURED_DEVICE,
+  workers: 1,
+  keyOf: keyOfEntry,
+  claimNext,
+  fetchOne: fetchQueued,
+})
+
+type QueueSelector<T> = (state: DownloadQueueState<DownloadDevice>) => T
+
+// Reads the download engine's state: whether it runs, and the device it fetches with.
+export const useDownloadQueue = <T>(selector: QueueSelector<T>): T =>
+  useStore(downloadQueue.state, selector)
+
+// Resolves once none of `entries` is still waiting, being made or coming in, as queued then.
+const untilSettled = (entries: readonly DownloadEntry[]): Promise<void> => {
+  const isWaiting = () =>
+    entries.some((entry) => {
+      const now = currentOf(entry)
+      return now !== null && isUnderway(now)
+    })
+  return new Promise((resolve) => {
+    if (!isWaiting()) {
+      resolve()
+      return
+    }
+    const unsubscribe = useDownloads.subscribe(() => {
+      if (isWaiting()) return
+      unsubscribe()
+      resolve()
+    })
+  })
+}
+
 /**
  * The device app's downloads: movies, episodes and other videos (their original file where the
  * player takes it as it is, else the server's MP4 copy, which it makes first and the download
  * waits for) and tracks (their file, or AAC where AVPlayer cannot decode it), under
  * `downloads/<serverId>/<mediaId>/` with the group's picture beside each, so Downloads plays and
- * shows them with no server. One comes in at a time (`downloadRun.ts`), in the queue's order,
- * while the server makes the next copies ahead (`prepareAhead.ts`). Persisted to AsyncStorage
- * and guarded when read; the bytes and speeds of those on their way live in
+ * shows them with no server. One comes in at a time (`downloadQueue`, `downloadRun.ts`), in the
+ * queue's order, while the server makes the next copies ahead (`prepareAhead.ts`). Persisted to
+ * AsyncStorage and guarded when read; the bytes and speeds of those on their way live in
  * `useDownloadProgress`, never written.
  */
 export const useDownloads = create<DownloadsState>()(
   persist(
     (set, get) => {
-      // The entry as it is now, if it is still the queuing `entry` was read from.
-      const currentOf = (entry: DownloadEntry): DownloadEntry | null => {
-        const now = get().entries[keyOfEntry(entry)]
-        return now !== undefined && now.stamp === entry.stamp ? now : null
-      }
-
-      // Writes `change` onto the entry, unless it was let go of or queued again meanwhile.
-      const updateEntry = ({ entry, change }: EntryUpdate): void => {
-        const now = currentOf(entry)
-        if (now === null) return
-        set((state) => ({
-          entries: { ...state.entries, [keyOfEntry(now)]: { ...now, ...change } },
-        }))
-      }
-
-      // The queue in its order: what is waiting, first place first.
-      const queued = (): DownloadEntry[] =>
-        Object.values(get().entries)
-          .filter(isQueued)
-          .toSorted((a, b) => a.place - b.place)
-
-      type ControllerProps = { key: string; controller: AbortController | null }
-
-      // Holds the fetch's controller under its key, or lets go of it.
-      const setController = ({ key, controller }: ControllerProps): void => {
-        set((state) => {
-          const kept = [...state.controllers].filter(([each]) => each !== key)
-          const held: readonly (readonly [string, AbortController])[] =
-            controller === null ? kept : [...kept, [key, controller]]
-          return { controllers: new Map(held) }
-        })
-      }
-
-      // Fetches the queued downloads one after another, first place first, until none is left.
-      const runQueue = async (): Promise<void> => {
-        const [next] = queued()
-        if (next === undefined) return
-        const key = keyOfEntry(next)
-        const { device } = get()
-        const server = device.serverOf(next.serverId)
-        const controller = new AbortController()
-        setController({ key, controller })
-        updateEntry({
-          entry: next,
-          change: { status: next.way === DOWNLOAD_WAYS.copy ? FIRST_PREPARING : DOWNLOADING },
-        })
-        const outcome =
-          server === null
-            ? UNREACHABLE
-            : await fetchOne({
-                entry: next,
-                context: {
-                  device,
-                  server,
-                  current: () => currentOf(next),
-                  update: (change) => updateEntry({ entry: next, change }),
-                  progress: useDownloadProgress.getState(),
-                  signal: controller.signal,
-                },
-              })
-        setController({ key, controller: null })
-        const now = currentOf(next)
-        /**
-         * Let go of while it downloaded, what it wrote goes too, and a failure leaves nothing.
-         * Let go of and queued again, the folder is the newer fetch's, and this one lands nowhere.
-         */
-        const isGone = get().entries[key] === undefined
-        if (isGone || (now !== null && outcome.state === DOWNLOAD_STATES.failed)) {
-          await device.disk.remove(folderOfEntry(next)).catch(IGNORED)
-        }
-        if (now !== null) {
-          // A failure's folder went with its pictures.
-          const pictures =
-            outcome.state === DOWNLOAD_STATES.done ? {} : { artPath: null, logoPath: null }
-          updateEntry({ entry: now, change: { ...pictures, status: outcome } })
-        }
-        return runQueue()
-      }
-
-      const worker = async (): Promise<void> => {
-        set({ isRunning: true })
-        try {
-          await runQueue()
-        } finally {
-          set({ isRunning: false })
-        }
-      }
-
       // Starts asking ahead unless it already runs; it ends on its own with the queue.
       const startPreparingAhead = (): void => {
         if (get().isPreparingAhead) return
         set({ isPreparingAhead: true })
         const stop = () => set({ isPreparingAhead: false })
         prepareAhead({
-          device: get().device,
+          device: downloadQueue.deviceOf(),
           queued,
           current: currentOf,
           update: updateEntry,
@@ -248,15 +262,14 @@ export const useDownloads = create<DownloadsState>()(
       const resume = async (): Promise<void> => {
         // Preparing ahead runs beside the fetch and is never waited on.
         startPreparingAhead()
-        if (get().isRunning) return
-        await worker()
+        await downloadQueue.start()
       }
 
       type DropProps = { keys: readonly string[] }
 
       // Deletes the downloads `keys` names, stopping any on its way, and their folders.
       const drop = async ({ keys }: DropProps): Promise<void> => {
-        const { entries, device, controllers } = get()
+        const { entries } = get()
         const gone = keys.flatMap((key) => {
           const entry = entries[key]
           return entry === undefined ? [] : [entry]
@@ -266,25 +279,22 @@ export const useDownloads = create<DownloadsState>()(
             Object.entries(state.entries).filter(([key]) => !keys.includes(key)),
           ),
         }))
-        keys.forEach((key) => controllers.get(key)?.abort())
-        await Promise.allSettled(gone.map((entry) => device.disk.remove(folderOfEntry(entry))))
+        downloadQueue.abort(keys)
+        const { disk } = downloadQueue.deviceOf()
+        await Promise.allSettled(gone.map((entry) => disk.remove(folderOfEntry(entry))))
       }
 
       return {
         ownerId: null,
         entries: {},
-        device: UNCONFIGURED_DEVICE,
-        isRunning: false,
-        stamps: 0,
         isPreparingAhead: false,
-        controllers: new Map(),
         download: async ({ serverId, group, library, artUri, logoUri, items }) => {
-          const stamp = get().stamps + 1
-          const addedAt = get().device.now()
+          const stamp = downloadQueue.nextStamp()
+          const addedAt = downloadQueue.deviceOf().now()
           const first = nextPlaceOf(Object.values(get().entries))
           const filed: DownloadGroup = { ...group, library }
           const isWanted = (item: DownloadRequest): boolean => {
-            const kept = get().entries[downloadKeyOf({ serverId, mediaId: mediaIdOfRequest(item) })]
+            const kept = get().entries[downloadKeyOf({ serverId, id: mediaIdOfRequest(item) })]
             return kept === undefined || isFailed(kept)
           }
           const fresh = items.filter(isWanted).map((item, index) =>
@@ -300,23 +310,25 @@ export const useDownloads = create<DownloadsState>()(
             }),
           )
           set((state) => ({
-            stamps: stamp,
             entries: {
               ...state.entries,
               ...Object.fromEntries(fresh.map((entry) => [keyOfEntry(entry), entry])),
             },
           }))
-          await resume()
+          /**
+           * The queue may be running others' already, so this waits on its own downloads alone,
+           * or on the queue's failure.
+           */
+          await Promise.race([untilSettled(fresh), resume()])
         },
         resume,
         cancel: ({ key }) => drop({ keys: [key] }),
         retry: async ({ key }) => {
           const entry = get().entries[key]
           if (entry === undefined || !isFailed(entry)) return
-          const stamp = get().stamps + 1
+          const stamp = downloadQueue.nextStamp()
           const place = nextPlaceOf(Object.values(get().entries))
           set((state) => ({
-            stamps: stamp,
             entries: { ...state.entries, [key]: { ...entry, status: QUEUED, stamp, place } },
           }))
           await resume()
@@ -366,9 +378,9 @@ export const useDownloads = create<DownloadsState>()(
               .map(keyOfEntry),
           }),
         removeAll: async () => {
-          get().controllers.forEach((controller) => controller.abort())
+          downloadQueue.abortAll()
           set({ entries: {} })
-          await get().device.disk.removeAll()
+          await downloadQueue.deviceOf().disk.removeAll()
         },
         keepFor: ({ accountId }) =>
           keepForOwner({
@@ -400,7 +412,7 @@ type ConfigureDownloadsProps = { storage: StateStorage } & DownloadDevice
  * the disk; `resume` then starts again what a relaunch stopped.
  */
 export const configureDownloads = async ({ storage, ...device }: ConfigureDownloadsProps) => {
-  useDownloads.setState({ device })
+  downloadQueue.configure(device)
   await loadPersisted({ store: useDownloads, storage })
   const read = useDownloads.getState().entries
   const checked = await reconcileDisk({ entries: read, disk: device.disk })

@@ -7,20 +7,19 @@ import {
   remoteAccessHopsOf,
   remoteLimitLabelOf,
 } from '@raven/core'
-import { useServerRemoteAccess } from '@raven/ui/headless'
+import {
+  REACHABILITY_PROBLEM_COPY,
+  REMOTE_ACCESS_STATUS_COPY,
+  useServerRemoteAccess,
+} from '@raven/ui/headless'
 
 import { SettingsFact, SettingsLine, SettingsSection } from '@/layouts'
 import type { AppQueries } from '@/queries/useAppQueries'
-import {
-  ADMIN_COPY,
-  REACHABILITY_PROBLEM_COPY,
-  REMOTE_ACCESS_COPY,
-  REMOTE_ACCESS_STATUS_COPY,
-} from '@/screens/adminCopy'
+import { ADMIN_COPY, REMOTE_ACCESS_COPY } from '@/screens/adminCopy'
 
 type StatusLinesProps = { status: RemoteAccessStatus }
 
-// Whether raven is reachable from outside, and why not when it is not.
+// Whether Raven is reachable from outside, and why not when it is not.
 const StatusLines = ({ status }: StatusLinesProps) => (
   <>
     <SettingsLine text={REMOTE_ACCESS_STATUS_COPY[status.state]} />
@@ -60,7 +59,7 @@ const Facts = ({ state }: FactsProps) => {
 type AdminRemoteAccessProps = { session: AppQueries }
 
 /**
- * Admin's Remote Access, to read only: whether raven is reachable from outside the home
+ * Admin's Remote Access, to read only: whether Raven is reachable from outside the home
  * network, its private and public address and the remote limit. Turning it on or off and
  * changing it are the web's and the desktop's alone, so nothing here writes.
  */

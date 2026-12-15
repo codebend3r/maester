@@ -1,5 +1,10 @@
 import { LIBRARY_VIEWS, plural } from '@raven/core'
-import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
+import {
+  CONTINUE_WATCHING_SHARED_COPY,
+  KeyedView,
+  type ViewOf,
+  type ViewsOf,
+} from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -11,11 +16,12 @@ import { useGoBack } from '@/layouts/useGoBack'
 import type { ShelfCard } from '@/queries/cards'
 import { continueSectionsOf } from '@/queries/libraryGrid'
 import { showArtIdsOf } from '@/queries/showArt'
-import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
+import type { AppQueries } from '@/queries/useAppQueries'
+import { ServerScreen } from '@/screens/ServerScreen'
 import { usePictures } from '@/queries/usePictures'
 import { useShowArts } from '@/queries/useShowArts'
 import { hrefOf } from '@/routes'
-import { CONTINUE_WATCHING_COPY, LIBRARY_COPY } from '@/screens/copy'
+import { LIBRARY_COPY } from '@/screens/copy'
 
 // What the page draws: the mark while what is in progress is read, then the cards.
 const CONTINUE_VIEW_KEYS = { loading: 'loading', grid: 'grid' } as const
@@ -45,7 +51,7 @@ const ServerContinueWatching = ({ session }: ServerContinueWatchingProps) => {
   const sections = pictures === null ? [] : continueSectionsOf({ entries, arts, ...pictures })
   const notice = ((): PageNotice | null => {
     if (inProgress.error !== null) return wordsNotice(inProgress.error.message)
-    return entries.length === 0 ? wordsNotice(CONTINUE_WATCHING_COPY.none) : null
+    return entries.length === 0 ? wordsNotice(CONTINUE_WATCHING_SHARED_COPY.empty) : null
   })()
 
   const line =
@@ -54,7 +60,7 @@ const ServerContinueWatching = ({ session }: ServerContinueWatchingProps) => {
   const view: ViewOf<ContinueViewProps> = inProgress.isPending
     ? {
         key: CONTINUE_VIEW_KEYS.loading,
-        props: { label: CONTINUE_WATCHING_COPY.gathering, onBack: back },
+        props: { label: CONTINUE_WATCHING_SHARED_COPY.loading, onBack: back },
       }
     : {
         key: CONTINUE_VIEW_KEYS.grid,
@@ -68,7 +74,7 @@ const ServerContinueWatching = ({ session }: ServerContinueWatchingProps) => {
           onOpen: ({ target }: ShelfCard) => router.push(hrefOf(target)),
           search: null,
           sections,
-          title: CONTINUE_WATCHING_COPY.title,
+          title: CONTINUE_WATCHING_SHARED_COPY.title,
           toolbar: null,
           view: LIBRARY_VIEWS.grid,
         },
@@ -82,6 +88,7 @@ const ServerContinueWatching = ({ session }: ServerContinueWatchingProps) => {
  * shelf draws. A card opens its page. Each server gets a page of its own.
  */
 export const ContinueWatching = () => {
-  const session = useAppQueries()
-  return session !== null && <ServerContinueWatching key={session.server.id} session={session} />
+  return (
+    <ServerScreen>{({ session }) => <ServerContinueWatching session={session} />}</ServerScreen>
+  )
 }

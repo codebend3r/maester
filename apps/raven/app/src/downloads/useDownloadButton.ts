@@ -1,4 +1,4 @@
-import { IGNORED } from '@raven/native/headless'
+import { IGNORED, keyOfEntry } from '@raven/native/headless'
 
 import { confirmDelete } from '@/downloads/confirmDelete'
 import {
@@ -12,7 +12,6 @@ import {
   type DownloadLibrary,
   isFailed,
   isUnderway,
-  keyOfEntry,
 } from '@/downloads/downloadEntries'
 import type { DownloadTarget } from '@/downloads/downloadTargets'
 import { useDownloadProgress } from '@/stores/downloadProgress'

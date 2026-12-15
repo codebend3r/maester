@@ -8,7 +8,7 @@ import { DEVICE_INPUT } from '@/platform/devicePlatform'
 import { INPUT_KINDS, type InputKind } from '@/platform/platform'
 import { mediaSourcesFor } from '@/player/mediaSources'
 import type { AppQueries } from '@/queries/useAppQueries'
-import { useDownloads } from '@/stores/downloads'
+import { downloadQueue, useDownloads } from '@/stores/downloads'
 import { keepPlayedStream } from '@raven/native/headless'
 
 // What a music host reads of the active server.
@@ -28,8 +28,9 @@ const NativeAudioHost = ({ session: { server, api } }: NativeAudioHostProps) => 
       trackPlanFor({
         serverId: server.id,
         read: () => {
-          const { entries, device } = useDownloads.getState()
-          return { entries, isUnlocked: unlockNow(server.id), uriOf: device.disk.uriOf }
+          const { entries } = useDownloads.getState()
+          const { disk } = downloadQueue.deviceOf()
+          return { entries, isUnlocked: unlockNow(server.id), uriOf: disk.uriOf }
         },
         onStream: keepPlayedStream,
       }),

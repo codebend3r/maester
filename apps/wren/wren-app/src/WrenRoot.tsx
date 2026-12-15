@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { followAccountServers } from '@raven/native'
+import { deviceDisk, followAccountServers } from '@raven/native'
 import {
   IGNORED,
   IS_SIGN_IN_BYPASSED,
@@ -19,7 +19,6 @@ import { useReducedMotion } from 'react-native-reanimated'
 import { BAR_PLACES, NowPlayingBar } from '@/components/NowPlayingBar'
 import { downloadSources } from '@/downloads/downloadDevice'
 import { configureDownloads } from '@/downloads/downloadStore'
-import { deviceDisk } from '@/downloads/downloader'
 import { WrenAudioHost } from '@/music/WrenAudioHost'
 import { forgetWrenAccount, keepDownloadsFor, queryClient } from '@/queryClient'
 import {

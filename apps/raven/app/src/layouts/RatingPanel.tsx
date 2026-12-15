@@ -1,8 +1,8 @@
 import { type Rating, inSourceOrder, scoreBarPercent, scoreFigure } from '@raven/core'
+import { RATING_PANEL_SHARED_COPY } from '@raven/ui/headless'
 import { useMemo } from 'react'
 import { StyleSheet, View, useWindowDimensions } from 'react-native'
 
-import { RATING_PANEL_COPY } from '@/layouts/copy'
 import type { ShelfCard } from '@/queries/cards'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { LINE_RATIO, linesHeightOf } from '@/layouts/textHeights'
@@ -200,12 +200,12 @@ type RatingCellProps = {
 }
 
 const RatingCell = ({ rating, dividers, styles }: RatingCellProps) => {
-  const words = RATING_PANEL_COPY.sources[rating.source]
+  const words = RATING_PANEL_SHARED_COPY.sources[rating.source]
   const score = scoreFigure(rating)
   return (
     <View
       accessible
-      accessibilityLabel={RATING_PANEL_COPY.itemLabel({ ...words, score })}
+      accessibilityLabel={RATING_PANEL_SHARED_COPY.itemLabel({ ...words, score })}
       style={[
         styles.item,
         dividers.isLeft && styles.dividedLeft,
@@ -255,7 +255,7 @@ export const RatingPanel = ({ ratings, sizes, size }: RatingPanelProps) => {
   const scored = inSourceOrder(ratings)
   return (
     scored.length > 0 && (
-      <View accessibilityLabel={RATING_PANEL_COPY.ratings} style={styles.panel}>
+      <View accessibilityLabel={RATING_PANEL_SHARED_COPY.ratings} style={styles.panel}>
         {scored.map((rating, index) => (
           <RatingCell
             key={rating.source}

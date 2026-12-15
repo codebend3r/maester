@@ -16,7 +16,15 @@ import {
   oneOf,
   savedOwnerOf,
 } from '@raven/core'
-import { DOWNLOADS_FOLDER, folderOf, folderOfPath, inFolder } from '@raven/native/headless'
+import { DOWNLOAD_COPY } from '@raven/wren'
+import {
+  DOWNLOADS_FOLDER,
+  downloadKeyOf,
+  folderOf,
+  folderOfPath,
+  inFolder,
+  keyOfEntry,
+} from '@raven/native/headless'
 
 // What a downloaded track's file is called, before its own extension: `media.flac`.
 const MEDIA_NAME = 'media'
@@ -44,8 +52,6 @@ const COVER_FILE = 'cover.jpg'
 // What an album's cover folder is called under its server's, before the album's id: one cover for all its tracks.
 const COVER_FOLDER_PREFIX = 'cover-'
 
-const KEY_SEPARATOR = ':'
-
 export const DOWNLOAD_STATUSES = {
   queued: 'queued',
   downloading: 'downloading',
@@ -55,6 +61,27 @@ export const DOWNLOAD_STATUSES = {
 
 // What a download was asked for from: an album's page, or a playlist's.
 export const DOWNLOAD_SOURCES = { album: 'album', playlist: 'playlist' } as const
+
+// How a press of Download ended: its tracks queued, or refused for passing the storage limit.
+export const DOWNLOAD_OUTCOMES = { queued: 'queued', full: 'full' } as const
+
+export type DownloadOutcome =
+  | { kind: typeof DOWNLOAD_OUTCOMES.queued }
+  | { kind: typeof DOWNLOAD_OUTCOMES.full; limitGb: number }
+
+// The words a refused download is told in; null for one that was queued.
+export const refusalOf = (outcome: DownloadOutcome): string | null => {
+  switch (outcome.kind) {
+    case DOWNLOAD_OUTCOMES.queued:
+      return null
+    case DOWNLOAD_OUTCOMES.full:
+      return DOWNLOAD_COPY.full(outcome.limitGb)
+    default: {
+      const unknown: never = outcome
+      return unknown
+    }
+  }
+}
 
 const BYTES_PER_KBPS_SECOND = 125
 
@@ -105,15 +132,6 @@ export type DownloadsValues = {
   // Each playlist by `downloadKeyOf` of its server and its id.
   playlists: Record<string, DownloadedPlaylist>
 }
-
-type DownloadKeyOfProps = { serverId: string; id: number }
-
-// A download's key: its server and its id, `<serverId>:<id>`.
-export const downloadKeyOf = ({ serverId, id }: DownloadKeyOfProps): string =>
-  [serverId, id].join(KEY_SEPARATOR)
-
-export const keyOfEntry = (entry: DownloadEntry): string =>
-  downloadKeyOf({ serverId: entry.serverId, id: entry.mediaId })
 
 // An album's cover folder, `downloads/<serverId>/cover-<albumId>`, which every track of it shares.
 const coverFolderOf = (entry: DownloadEntry): string =>

@@ -22,7 +22,8 @@ import { ITEM_ACTIONS, type ItemAction, type ItemNoticeProps } from '@/layouts/i
 import { useGoBack } from '@/layouts/useGoBack'
 import type { Pictures } from '@/queries/cards'
 import { upcomingPageOf } from '@/queries/upcomingCards'
-import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
+import type { AppQueries } from '@/queries/useAppQueries'
+import { ServerScreen } from '@/screens/ServerScreen'
 import { usePictures } from '@/queries/usePictures'
 import { APP_ROUTE_PARAMS, type RouteTarget, hrefOf } from '@/routes'
 import { type RouteViewProps, routeViewOf, routeViewsOf } from '@/screens/routeView'
@@ -195,6 +196,5 @@ const TitleRoute = ({ session }: TitleRouteProps) => {
  * address that names no title says so.
  */
 export const ComingSoonTitle = () => {
-  const session = useAppQueries()
-  return session !== null && <TitleRoute session={session} />
+  return <ServerScreen>{({ session }) => <TitleRoute session={session} />}</ServerScreen>
 }

@@ -12,7 +12,8 @@ import { useGoBack } from '@/layouts/useGoBack'
 import { usePinToggle } from '@/queries/accountPins'
 import { type Picture, pictureAt } from '@/queries/cards'
 import { librariesSummaryOf, libraryLineOf } from '@/queries/libraryList'
-import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
+import type { AppQueries } from '@/queries/useAppQueries'
+import { ServerScreen } from '@/screens/ServerScreen'
 import { usePictures } from '@/queries/usePictures'
 import { ROUTE_TARGETS, hrefOf } from '@/routes'
 import { LIBRARIES_COPY } from '@/screens/copy'
@@ -165,6 +166,5 @@ const ServerLibraries = ({ session }: ServerLibrariesProps) => {
  * of its own, which lists that server's libraries only.
  */
 export const Libraries = () => {
-  const session = useAppQueries()
-  return session !== null && <ServerLibraries key={session.server.id} session={session} />
+  return <ServerScreen>{({ session }) => <ServerLibraries session={session} />}</ServerScreen>
 }

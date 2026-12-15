@@ -1,12 +1,13 @@
 import { Icon } from '@raven/native'
 import type { ComponentType } from 'react'
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Chip } from '@/layouts/Chip.touch'
 import { LibraryBackdrop, LibraryCardLines } from '@/layouts/libraryCardParts'
 import type { LibrariesKit, LibrariesPageProps, LibraryCardProps } from '@/layouts/librariesKit'
-import { isTablet } from '@/layouts/screenSizes'
+import { isTabletClass } from '@/layouts/screenSizes'
+import { useScreenClass } from '@/layouts/useScreenClass'
 import { HomeScrollView } from '@/layouts/ScrollHome.touch'
 import { Text, TEXT_VARIANTS } from '@/layouts/Text'
 import { TouchNav } from '@/layouts/TouchNav'
@@ -179,7 +180,7 @@ const LibraryCard = ({
 }: LibraryCardProps) => {
   const styles = useStyles()
   const { raised } = useTheme((theme) => theme.palette)
-  const isWide = isTablet(useWindowDimensions())
+  const isWide = isTabletClass(useScreenClass())
   const Head = CARD_HEAD_VIEWS[isWide ? CARD_HEADS.row : CARD_HEADS.stacked]
   return (
     <View style={styles.card}>

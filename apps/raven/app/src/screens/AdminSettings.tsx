@@ -6,7 +6,7 @@ import {
   type PlaybackSettingsState,
   isMaxHeight,
 } from '@raven/core'
-import { useServerSettingsSaves } from '@raven/ui/headless'
+import { ADMIN_CHOICE_LABELS, ENCODER_NAMES, useServerSettingsSaves } from '@raven/ui/headless'
 import { type ComponentType, useState } from 'react'
 
 import {
@@ -19,41 +19,35 @@ import {
 import type { AppQueries } from '@/queries/useAppQueries'
 import { AdminLibraries } from '@/screens/AdminLibraries'
 import { AdminRemoteAccess } from '@/screens/AdminRemoteAccess'
-import {
-  ADMIN_COPY,
-  DIRECT_PLAY_LABELS,
-  ENCODER_NAMES,
-  HW_ACCEL_LABELS,
-  MAX_HEIGHT_LABELS,
-  QUALITY_LABELS,
-  TITLE_LABELS,
-  TRANSCODING_LABELS,
-} from '@/screens/adminCopy'
+import { ADMIN_COPY } from '@/screens/adminCopy'
 
 // A height as the picker keys it, which takes only strings.
 const heightKeyOf = (height: MaxHeight) => `${height}` as const
 
 const DIRECT_PLAY_OPTIONS = PLAYBACK_CHOICES.directPlay.map((key) => ({
   key,
-  label: DIRECT_PLAY_LABELS[key],
+  label: ADMIN_CHOICE_LABELS.directPlay[key],
 }))
 const TRANSCODING_OPTIONS = PLAYBACK_CHOICES.transcoding.map((key) => ({
   key,
-  label: TRANSCODING_LABELS[key],
+  label: ADMIN_CHOICE_LABELS.transcoding[key],
 }))
 const MAX_HEIGHT_OPTIONS = PLAYBACK_CHOICES.maxHeight.map((height) => ({
   key: heightKeyOf(height),
-  label: MAX_HEIGHT_LABELS[height],
+  label: ADMIN_CHOICE_LABELS.maxHeight[height],
 }))
 const QUALITY_OPTIONS = PLAYBACK_CHOICES.quality.map((key) => ({
   key,
-  label: QUALITY_LABELS[key],
+  label: ADMIN_CHOICE_LABELS.quality[key],
 }))
 const HW_ACCEL_OPTIONS = PLAYBACK_CHOICES.hwAccel.map((key) => ({
   key,
-  label: HW_ACCEL_LABELS[key],
+  label: ADMIN_CHOICE_LABELS.hwAccel[key],
 }))
-const TITLE_OPTIONS = DISPLAY_CHOICES.titles.map((key) => ({ key, label: TITLE_LABELS[key] }))
+const TITLE_OPTIONS = DISPLAY_CHOICES.titles.map((key) => ({
+  key,
+  label: ADMIN_CHOICE_LABELS.titles[key],
+}))
 
 type ResetControlProps = {
   isBusy: boolean

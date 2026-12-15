@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { AUDIO_BITRATES, QUEUE_SOURCE_KINDS, formatBytes } from '@raven/core'
-import type * as Native from '@raven/native'
-import { RAVEN_SERVER } from '@raven/native/headless'
+import type * as NativeTest from '@/test/nativeWithFakeDisk'
+import { RAVEN_SERVER, downloadKeyOf } from '@raven/native/headless'
 import { useAudioQueue } from '@raven/ui/headless'
 import {
   countsLineOf,
@@ -17,10 +17,10 @@ import {
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library'
 
 import {
+  DOWNLOAD_OUTCOMES,
   DOWNLOAD_SOURCES,
   DOWNLOAD_STATUSES,
   type DownloadEntry,
-  downloadKeyOf,
 } from '@/downloads/downloadEntries'
 import { useDownloads } from '@/downloads/downloadStore'
 import { queryClient } from '@/queryClient'
@@ -50,7 +50,7 @@ jest.mock('expo-splash-screen', () => ({
   hideAsync: async () => {},
 }))
 jest.mock('@raven/native', () => ({
-  ...jest.requireActual<typeof Native>('@raven/native'),
+  ...jest.requireActual<typeof NativeTest>('@/test/nativeWithFakeDisk').nativeWithFakeDisk(),
   apiFor: () => mockApi,
   cookieJar: { read: async () => ({}), forget: async () => {} },
   secretStore: {
@@ -95,7 +95,7 @@ describe('Downloads', () => {
     useWrenAccount.setState({ session: LISTENER })
     useWrenPrefs.setState(DEFAULT_WREN_PREFS)
     useAudioQueue.setState({ playTracks })
-    downloadTracks.mockResolvedValue(null)
+    downloadTracks.mockResolvedValue({ kind: DOWNLOAD_OUTCOMES.queued })
     remove.mockResolvedValue(undefined)
     removeAll.mockResolvedValue(undefined)
     useDownloads.setState({ entries: {}, playlists: {}, downloadTracks, remove, removeAll })
@@ -112,7 +112,7 @@ describe('Downloads', () => {
       collection: { kind: DOWNLOAD_SOURCES.album, album: OK_COMPUTER },
     })
 
-    downloadTracks.mockResolvedValue(DOWNLOAD_COPY.full(2))
+    downloadTracks.mockResolvedValue({ kind: DOWNLOAD_OUTCOMES.full, limitGb: 2 })
     await fireEvent.press(screen.getByRole('button', { name: 'Download' }))
     expect(await screen.findByText(DOWNLOAD_COPY.full(2))).toBeTruthy()
   })

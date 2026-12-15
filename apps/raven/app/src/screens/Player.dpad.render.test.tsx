@@ -14,6 +14,7 @@ import {
   THEMES,
   type PlaybackSettings,
   formatDuration,
+  SESSION_COPY,
 } from '@raven/core'
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
@@ -27,15 +28,13 @@ import { type HeardRequest, pathWithId } from '@raven/native/testing'
 
 import { BACK_ACTIONS } from '@/layouts/PlayerChrome.dpad'
 import { PLAYER_COPY, SKIP_SECONDS } from '@/layouts/playerKit'
-import { APP_ROUTES, PLAY_FROM } from '@/routes'
+import { APP_ROUTES, PLAY_FROM, APP_ROUTE_PARAMS } from '@/routes'
 import type * as PlatformModule from '@/platform/platform'
-import { APP_ROUTE_PARAMS } from '@/routes'
 import { Player } from '@/screens/Player'
 import { useActiveServer } from '@/stores/activeServer'
 import { DEFAULT_APP_PREFS, useAppPrefs } from '@/stores/appPrefs'
 import { useReduceMotion } from '@/stores/reduceMotion'
 import { AUDIO_SETTLE_SECONDS } from '@/player/droppedAudio'
-import { SESSION_COPY } from '@/player/usePlaybackSession'
 import { NAS } from '@/test/homeServer'
 import {
   BUSBOYS_DUAL,
@@ -77,7 +76,7 @@ const mockServer: { heard: HeardRequest[]; directPlay: PlaybackSettings['directP
 
 /**
  * The layouts pick their variant once, as they load, so the TV is set before anything does,
- * and the platform is Android TV's, whose chrome is raven's own under the d-pad.
+ * and the platform is Android TV's, whose chrome is Raven's own under the d-pad.
  */
 jest.mock('react-native/Libraries/Utilities/Platform', () => {
   const platform = jest.requireActual<{ default: object }>(
@@ -87,13 +86,13 @@ jest.mock('react-native/Libraries/Utilities/Platform', () => {
   return platform
 })
 jest.mock('@/platform/devicePlatform', () => {
-  const { APP_PLATFORMS, NAV_KINDS, PLATFORM_TRAITS } =
+  const { APP_PLATFORMS, DEVICE_KINDS, PLATFORM_TRAITS } =
     jest.requireActual<typeof PlatformModule>('@/platform/platform')
   return {
     DEVICE_PLATFORM: APP_PLATFORMS.androidTv,
     DEVICE_TRAITS: PLATFORM_TRAITS[APP_PLATFORMS.androidTv],
     DEVICE_INPUT: PLATFORM_TRAITS[APP_PLATFORMS.androidTv].input,
-    deviceNavKind: () => NAV_KINDS.focus,
+    deviceKind: () => DEVICE_KINDS.androidTv,
   }
 })
 jest.mock('react-native/Libraries/Components/TV/TVEventHandler', () =>
@@ -367,7 +366,7 @@ describe('Player on Android TV', () => {
       fontFamily: DISPLAY_FONT,
     })
     expect(screen.getByRole('button', { name: 'Subtitles: English' })).toBeTruthy()
-    // The cues are the player's own, on its own clock: raven draws none over it.
+    // The cues are the player's own, on its own clock: Raven draws none over it.
     await moveVideoTo({ props, seconds: 15 })
     expect(screen.queryByText(CUE_TEXT)).toBeNull()
   })

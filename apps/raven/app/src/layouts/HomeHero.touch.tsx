@@ -19,7 +19,7 @@ import {
   loopPagesOf,
   slideOfPage,
 } from '@/layouts/heroKit'
-import { isTablet } from '@/layouts/screenSizes'
+import { isTabletClass, screenClassOf } from '@/layouts/screenSizes'
 import { useReduceMotion } from '@/stores/reduceMotion'
 import { SIZES } from '@/theme/appTheme'
 import { pictureStyles } from '@/theme/useTheme'
@@ -43,7 +43,7 @@ type SlideSize = { height: number; isTablet: boolean }
 
 // How tall a slide stands: 16:9 on a tablet, a share of the window's height on a phone.
 const slideSizeOf = ({ width, window }: SlideSizeOfProps): SlideSize => {
-  if (isTablet(window)) return { height: width * WIDE_RATIO, isTablet: true }
+  if (isTabletClass(screenClassOf(window))) return { height: width * WIDE_RATIO, isTablet: true }
   return { height: Math.max(window.height * PHONE_HEIGHT_SHARE, PHONE_MIN_HEIGHT), isTablet: false }
 }
 

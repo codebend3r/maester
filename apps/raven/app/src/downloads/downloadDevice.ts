@@ -1,9 +1,9 @@
-import { accessTokenNow, apiFor, cookieJar } from '@raven/native'
+import { accessTokenNow, apiFor, cookieJar, deviceDisk } from '@raven/native'
+import { sleep } from '@shared/http'
 import { cookieHeadersFor } from '@raven/native/headless'
 
 import { useAccountSession } from '@/account/session'
 import { GROUP_KINDS, type DownloadGroup } from '@/downloads/downloadEntries'
-import { deviceDisk } from '@/downloads/downloadDisk'
 import { logoOf } from '@/downloads/downloadRequests'
 import type { DownloadDevice, DownloadServer } from '@/downloads/downloadRun'
 import { mediaSourcesFor } from '@/player/mediaSources'
@@ -47,5 +47,5 @@ export const DOWNLOAD_DEVICE: DownloadDevice = {
   disk: deviceDisk,
   serverOf,
   now: Date.now,
-  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  wait: sleep,
 }

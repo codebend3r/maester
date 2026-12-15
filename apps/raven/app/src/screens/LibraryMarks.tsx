@@ -137,11 +137,8 @@ export const FavouritesGrid = <P extends string>({
   )
 }
 
-// A finished video as the cards read one: an older server sends no poster with it.
-const posterEntryOf = ({ media, poster }: HistoryEntry): PosterEntry => ({
-  media,
-  poster: poster ?? null,
-})
+// A finished video as the cards read one: the video and the poster it stands under.
+const posterEntryOf = ({ media, poster }: HistoryEntry): PosterEntry => ({ media, poster })
 
 /**
  * A library's Finished page, the web's tab: the videos watched to the end, or marked

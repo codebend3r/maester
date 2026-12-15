@@ -30,7 +30,8 @@ import { usePinnedHere } from '@/queries/accountPins'
 import { useDateFormat } from '@/queries/accountPreferences'
 import { openPinned, usePinnedLibraries } from '@/queries/pinnedLibraries'
 import { useShowArts } from '@/queries/useShowArts'
-import { type AppQueries, useAppQueries } from '@/queries/useAppQueries'
+import type { AppQueries } from '@/queries/useAppQueries'
+import { ServerScreen } from '@/screens/ServerScreen'
 import { usePictures } from '@/queries/usePictures'
 import { useBingeCards } from '@/queries/useBingeCards'
 import { BingeShelf, HomeHero, Loading, Shelf, Shelves } from '@/layouts'
@@ -305,6 +306,5 @@ const ServerHome = ({ session }: ServerHomeProps) => {
  * nothing one showed, its scroll or its focus, carries over to the next.
  */
 export const Home = () => {
-  const session = useAppQueries()
-  return session !== null && <ServerHome key={session.server.id} session={session} />
+  return <ServerScreen>{({ session }) => <ServerHome session={session} />}</ServerScreen>
 }

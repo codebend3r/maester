@@ -1,3 +1,4 @@
+import { downloadKeyOf } from '@raven/native/headless'
 import { describe, expect, it } from 'bun:test'
 import {
   ALBUM_TYPES,
@@ -10,7 +11,7 @@ import {
 } from '@raven/core'
 
 import { COUNTS_COPY, KIT_COPY } from '@raven/wren'
-import { DOWNLOAD_STATUSES, type DownloadEntry, downloadKeyOf } from '@/downloads/downloadEntries'
+import { DOWNLOAD_STATUSES, type DownloadEntry } from '@/downloads/downloadEntries'
 import { allTracksOf, downloadRowsOf, downloadsSummaryOf } from '@/screens/library/downloadRows'
 
 const SERVER_ID = 'raven'

@@ -1,3 +1,4 @@
+import { downloadKeyOf } from '@raven/native/headless'
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { audioPlayer } from '@raven/audio'
 import { AUDIO_BITRATES, createApiClient } from '@raven/core'
@@ -8,8 +9,8 @@ import { router } from 'expo-router'
 import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library'
 
 import { LIBRARY_PAGE_COPY } from '@raven/wren'
-import { DOWNLOAD_STATUSES, downloadKeyOf } from '@/downloads/downloadEntries'
-import { useDownloads } from '@/downloads/downloadStore'
+import { DOWNLOAD_STATUSES } from '@/downloads/downloadEntries'
+import { downloadQueue, useDownloads } from '@/downloads/downloadStore'
 import { queryClient } from '@/queryClient'
 import { useWrenAccount } from '@raven/wren-native'
 import { WREN_ROUTES } from '@raven/wren-native/headless'
@@ -136,8 +137,8 @@ describe('WrenRoot', () => {
       status: DOWNLOAD_STATUSES.done,
       queueStamp: 1,
     }
+    downloadQueue.configure({ ...downloadQueue.deviceOf(), disk })
     useDownloads.setState({
-      device: { ...useDownloads.getState().device, disk },
       ownerId: LISTENER.userId,
       entries: { [downloadKeyOf({ serverId: 'raven', id: AIRBAG.id })]: entry },
     })

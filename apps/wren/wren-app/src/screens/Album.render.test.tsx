@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import {
+  ApiError,
   AUDIO_BITRATES,
   type PlaylistDetails,
   type PlaylistInput,
   QUEUE_SOURCE_KINDS,
 } from '@raven/core'
-import type * as Native from '@raven/native'
-import { RAVEN_SERVER } from '@raven/native/headless'
+import type * as NativeTest from '@/test/nativeWithFakeDisk'
+import { RAVEN_SERVER, downloadKeyOf } from '@raven/native/headless'
 import { useAudioQueue } from '@raven/ui/headless'
 import { fireEvent, renderRouter, screen, within } from 'expo-router/testing-library'
 import { Dimensions } from 'react-native'
+import { HTTP_STATUSES } from '@shared/http'
 
 import {
   ALBUM_COPY,
@@ -24,7 +26,6 @@ import {
   DOWNLOAD_SOURCES,
   DOWNLOAD_STATUSES,
   type DownloadEntry,
-  downloadKeyOf,
 } from '@/downloads/downloadEntries'
 import { useDownloads } from '@/downloads/downloadStore'
 import { queryClient } from '@/queryClient'
@@ -64,7 +65,7 @@ jest.mock('expo-splash-screen', () => ({
   hideAsync: async () => {},
 }))
 jest.mock('@raven/native', () => ({
-  ...jest.requireActual<typeof Native>('@raven/native'),
+  ...jest.requireActual<typeof NativeTest>('@/test/nativeWithFakeDisk').nativeWithFakeDisk(),
   apiFor: () => mockApi,
   cookieJar: { read: async () => ({}), forget: async () => {} },
   secretStore: {
@@ -211,7 +212,9 @@ describe('Album', () => {
   })
 
   it('shows why adding a track to a playlist was refused', async () => {
-    mockApi.appendPlaylistTracks.mockRejectedValueOnce(new Error('Playlist is full.'))
+    mockApi.appendPlaylistTracks.mockRejectedValueOnce(
+      new ApiError({ status: HTTP_STATUSES.conflict, message: 'Playlist is full.' }),
+    )
     await renderRouter(WREN_TREE, { initialUrl: ALBUM_URL })
     await openAddToPlaylist()
     const sheet = await screen.findByLabelText(TRACK_MENU_COPY.pickPlaylist(AIRBAG.title))

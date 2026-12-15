@@ -41,7 +41,7 @@ import { downloadedVideoOf } from '@/downloads/downloadVisibility'
 import { APP_ROUTE_PARAMS, PLAY_FROM, ROUTE_TARGETS, hrefOf, secondsOf } from '@/routes'
 import { PLAYER_SCREEN_COPY } from '@/screens/copy'
 import { useAppPrefs } from '@/stores/appPrefs'
-import { useDownloads } from '@/stores/downloads'
+import { useDownloadQueue, useDownloads } from '@/stores/downloads'
 
 // The cache key where a video plays from sits under, with the server and the video.
 const PLAY_NETWORK_KEY = 'playNetwork'
@@ -317,7 +317,7 @@ const ServerPlayer = ({ session, chosen, mediaId, at, isFromStart }: ServerPlaye
           isUnlocked,
         }),
   )
-  const disk = useDownloads((state) => state.device.disk)
+  const disk = useDownloadQueue((state) => state.device.disk)
   const kept = useMemo(
     (): KeptVideo | null =>
       download === null
@@ -351,7 +351,7 @@ const ServerPlayer = ({ session, chosen, mediaId, at, isFromStart }: ServerPlaye
 }
 
 /**
- * `/play/[mediaId]`: a video under raven's controls, from the spot `?at=` names (Resume's) or
+ * `/play/[mediaId]`: a video under Raven's controls, from the spot `?at=` names (Resume's) or
  * where the server last saved, down the ladder of ways the server offers.
  */
 export const Player = () => {

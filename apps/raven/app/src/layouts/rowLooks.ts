@@ -1,7 +1,7 @@
 import { LIBRARY_VIEWS, type LibraryView } from '@raven/core'
 
 import { type RowView, isRowView } from '@/layouts/gridKit'
-import { isTabletLayout } from '@/layouts/tabletKit'
+import { type ScreenClass, isTabletClass } from '@/layouts/screenSizes'
 import { CARD_SHAPES, type CardShape, type ShelfCard } from '@/queries/cards'
 import { LIBRARY_GRID_COPY } from '@/queries/copy'
 import { SIZES } from '@/theme/appTheme'
@@ -78,10 +78,12 @@ const TABLET_ROW_LOOKS = {
   },
 } as const satisfies Record<RowView, RowLook>
 
-// The look of a view's cards on this device, where the view draws rows; null for one that draws cards.
-export const rowLookOf = (view: LibraryView): RowLook | null => {
+type RowLookOfProps = { view: LibraryView; screenClass: ScreenClass }
+
+// The look of a view's cards on this screen, where the view draws rows; null for one that draws cards.
+export const rowLookOf = ({ view, screenClass }: RowLookOfProps): RowLook | null => {
   if (!isRowView(view)) return null
-  return (isTabletLayout() ? TABLET_ROW_LOOKS : PHONE_ROW_LOOKS)[view]
+  return (isTabletClass(screenClass) ? TABLET_ROW_LOOKS : PHONE_ROW_LOOKS)[view]
 }
 
 type RowLineOfProps = { card: ShelfCard; look: RowLook }
