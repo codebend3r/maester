@@ -61,7 +61,7 @@ describe('TV documentaries in movie libraries', () => {
       tmdbApiToken: 'test-token',
     }
     const start = async () => {
-      const app = await createApp({ config, quiet: true, metadataFetch: tmdb.fetch })
+      const app = await createApp({ config, quiet: true, outboundFetch: tmdb.fetch })
       await app.init()
       await app.getHttpAdapter().getInstance().ready()
       const admin = injectAs({ app, cookie: await adminCookie(app) })

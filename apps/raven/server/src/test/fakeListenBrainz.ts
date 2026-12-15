@@ -1,6 +1,6 @@
 import { AUTH_HEADERS } from '@raven/core'
 import { CONTENT_TYPES, HEADERS } from '@shared/server'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { LB_FIELDS, LB_PARAMS, LISTENBRAINZ_API } from '@/music/listenBrainzClient'
 import { LISTENBRAINZ_ROUTES } from '@/scrobbling/listenBrainzScrobbler'
 
@@ -50,7 +50,7 @@ export const fakeListenBrainz = ({
   }
   const requests: { url: string; userAgent: string | null }[] = []
   const submissions: FakeSubmission[] = []
-  const core: MetadataFetch = async ({ url, init }) => {
+  const core: OutboundFetch = async ({ url, init }) => {
     const token = (init.headers[AUTH_HEADERS.authorization] ?? '').replace(/^Token /u, '')
     const path = new URL(url).pathname
     if (path === LISTENBRAINZ_ROUTES.validate) {
@@ -73,7 +73,7 @@ export const fakeListenBrainz = ({
     }
     return json({ body: { error: 'Not found' }, status: 404 })
   }
-  const fetch: MetadataFetch = async ({ url, init }) => {
+  const fetch: OutboundFetch = async ({ url, init }) => {
     requests.push({ url, userAgent: init.headers[HEADERS.userAgent] ?? null })
     if (state.isDown) throw new TypeError('fetch failed')
     if (url.startsWith(LISTENBRAINZ_API)) return core({ url, init })

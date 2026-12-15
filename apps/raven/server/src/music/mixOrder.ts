@@ -1,4 +1,4 @@
-import type { Track } from '@raven/core'
+import { fnv1a, type Track } from '@raven/core'
 import { shuffle } from '@/media/shuffle'
 import { utcDayOf } from '@/clock'
 
@@ -9,11 +9,7 @@ type DayShuffleProps<T> = { items: readonly T[]; now: number; key: string }
  * seed), so the same day deals the same order and the next day another.
  */
 export const dayShuffle = <T>({ items, now, key }: DayShuffleProps<T>): T[] => {
-  // FNV-1a over the day and the key: a cheap, stable number to seed the shuffle with.
-  const seed = [...`${utcDayOf(now)}:${key}`].reduce(
-    (hash, char) => Math.imul(hash ^ (char.codePointAt(0) ?? 0), 16_777_619) >>> 0,
-    2_166_136_261,
-  )
+  const seed = fnv1a(`${utcDayOf(now)}:${key}`)
   return shuffle({ items, seed })
 }
 

@@ -3,7 +3,7 @@ import { lstat, readdir, stat } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
 import { extensionOf } from '@raven/core'
 import { errorCode } from '@/errorMessage'
-import { type Gate, createGate, mapWithConcurrency } from '@/scanner/concurrency'
+import { type Gate, createGate, mapWithConcurrency } from '@/work/concurrency'
 
 /**
  * Folders that are never media: NAS housekeeping (Synology's @eaDir holds

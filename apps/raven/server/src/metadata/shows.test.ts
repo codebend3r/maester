@@ -216,7 +216,7 @@ describe('TV show metadata', () => {
         tmdbApiToken: 'test-token',
       },
       quiet: true,
-      metadataFetch: tmdb.fetch,
+      outboundFetch: tmdb.fetch,
     })
     await state.app.init()
     await state.app.getHttpAdapter().getInstance().ready()
@@ -730,7 +730,7 @@ describe('TV show scores from MDBList', () => {
         mdblistApiKey: 'mdblist-key',
       },
       quiet: true,
-      metadataFetch: tmdb.fetch,
+      outboundFetch: tmdb.fetch,
     })
     await state.app.init()
     await state.app.getHttpAdapter().getInstance().ready()

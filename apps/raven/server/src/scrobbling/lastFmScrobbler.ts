@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { isNumber, isRecord, isString } from '@raven/core'
 import { CONTENT_TYPES, HEADERS, HTTP_METHODS } from '@shared/server'
 import { SERVER_CONFIG, type LastFmKeys, type ServerConfig } from '@/config'
-import { METADATA_FETCH, type MetadataFetch } from '@/metadata/tmdbClient'
+import { OUTBOUND_FETCH, type OutboundFetch } from '@/outboundFetch'
 import { RAVEN_USER_AGENT } from '@/music/userAgent'
 import {
   type LinkedAccount,
@@ -17,16 +17,16 @@ import {
 // Last.fm's API, which takes every call as a form POST here, so no token or key rides in a URL.
 export const LASTFM_API = 'https://ws.audioscrobbler.com/2.0/'
 
-// The page an account allows raven on, which comes back to `cb` with `?token=`.
+// The page an account allows Raven on, which comes back to `cb` with `?token=`.
 export const LASTFM_AUTH_PAGE = 'https://www.last.fm/api/auth/'
 
-// The methods raven calls.
+// The methods Raven calls.
 export const LASTFM_METHODS = {
   getSession: 'auth.getSession',
   scrobble: 'track.scrobble',
 } as const
 
-// The parameters raven sends: its key, the call's signature and method, and the sign-in page's callback.
+// The parameters Raven sends: its key, the call's signature and method, and the sign-in page's callback.
 export const LASTFM_PARAMS = {
   apiKey: 'api_key',
   apiSig: 'api_sig',
@@ -41,9 +41,9 @@ const UNSIGNED = { format: 'format', callback: 'callback' } as const
 const TIMEOUT_MS = 10_000
 
 /**
- * Last.fm's error codes raven tells apart: a sign-in token it does not
+ * Last.fm's error codes Raven tells apart: a sign-in token it does not
  * know, has not allowed or has let expire; a session key gone; and the
- * service offline, failing for now or asking raven to slow down.
+ * service offline, failing for now or asking Raven to slow down.
  */
 export const LASTFM_ERRORS = {
   invalidToken: 4,
@@ -102,17 +102,17 @@ type LastFmScrobblerSendProps = { secret: string; listen: Listen }
 type LastFmScrobblerCallProps = { keys: LastFmKeys; params: Record<string, string> }
 
 /**
- * Last.fm, on raven's own API account: on only while `LASTFM_API_KEY` and
- * `LASTFM_API_SECRET` are both set. An account allows raven on Last.fm's
+ * Last.fm, on Raven's own API account: on only while `LASTFM_API_KEY` and
+ * `LASTFM_API_SECRET` are both set. An account allows Raven on Last.fm's
  * page, which hands the callback a one-use token; `validate` trades it with
- * `auth.getSession` for the session key raven keeps, and each listen goes
+ * `auth.getSession` for the session key Raven keeps, and each listen goes
  * out with `track.scrobble`, every call signed per Last.fm's API.
  */
 @Injectable()
 export class LastFmScrobbler implements Scrobbler {
   constructor(
     @Inject(SERVER_CONFIG) private readonly config: ServerConfig,
-    @Inject(METADATA_FETCH) private readonly fetch: MetadataFetch,
+    @Inject(OUTBOUND_FETCH) private readonly fetch: OutboundFetch,
   ) {}
 
   isAvailable(): boolean {
@@ -125,7 +125,7 @@ export class LastFmScrobbler implements Scrobbler {
     return keys
   }
 
-  // Last.fm's page that asks the account to allow raven, then goes to `callback`.
+  // Last.fm's page that asks the account to allow Raven, then goes to `callback`.
   authPage({ callback }: LastFmScrobblerAuthPageProps): string {
     const query = new URLSearchParams({
       [LASTFM_PARAMS.apiKey]: this.keys().apiKey,

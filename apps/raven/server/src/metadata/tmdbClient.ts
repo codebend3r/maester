@@ -9,9 +9,10 @@ import {
   TMDB_GENRES,
   TMDB_MATCH_PREFIXES,
 } from '@raven/core'
-import { CONTENT_TYPES, HEADERS } from '@shared/server'
+import { CONTENT_TYPES, HEADERS, sleep } from '@shared/server'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { ERROR_NAMES } from '@/errorMessage'
+import { jsonOf } from '@/externalJson'
 import {
   type DiscoveredPage,
   type DiscoveredTitle,
@@ -39,27 +40,8 @@ import {
   type FetchedSeason,
   type FoundIds,
 } from '@/metadata/tmdbShapes'
-import { type RateLimit, createRateLimit, sleep } from '@/scanner/concurrency'
-
-type MetadataFetchProps = {
-  url: string
-  init: {
-    headers: Record<string, string>
-    signal: AbortSignal
-    // GET when left out; the scrobblers POST.
-    method?: string
-    body?: string
-  }
-}
-
-/**
- * The slice of `fetch` metadata uses, injected so tests answer for TMDB and
- * OMDb and never touch the network.
- */
-export type MetadataFetch = (request: MetadataFetchProps) => Promise<Response>
-
-// The DI token the fetch is provided under.
-export const METADATA_FETCH = Symbol('METADATA_FETCH')
+import { OUTBOUND_FETCH, type OutboundFetch } from '@/outboundFetch'
+import { type RateLimit, createRateLimit } from '@/work/concurrency'
 
 const API = 'https://api.themoviedb.org/3'
 
@@ -273,7 +255,7 @@ export class TmdbClient {
 
   constructor(
     @Inject(SERVER_CONFIG) private readonly config: ServerConfig,
-    @Inject(METADATA_FETCH) private readonly fetch: MetadataFetch,
+    @Inject(OUTBOUND_FETCH) private readonly fetch: OutboundFetch,
   ) {}
 
   // Whether there is a token, and TMDB has not refused it.
@@ -363,7 +345,7 @@ export class TmdbClient {
         this.status.error = `TMDB answered ${response.status}.`
         throw new TmdbError({ kind: TMDB_ERROR_KINDS.unavailable, message: this.status.error })
       }
-      const body: unknown = await response.json().catch(() => null)
+      const body = await jsonOf(response)
       this.markOk()
       return body
     }
@@ -557,7 +539,7 @@ export class TmdbClient {
   }
 
   /**
-   * Only a movie's saga and logo, for a movie stored before raven kept them:
+   * Only a movie's saga and logo, for a movie stored before Raven kept them:
    * the movie with its pictures, in one call, and no credits, dates or
    * reviews.
    */
@@ -579,7 +561,7 @@ export class TmdbClient {
   }
 
   /**
-   * Only a show's logo, for a show stored before raven kept them: its
+   * Only a show's logo, for a show stored before Raven kept them: its
    * pictures, in one call, and no credits, seasons or reviews.
    */
   async showLogo(tmdbId: string): Promise<string | null> {

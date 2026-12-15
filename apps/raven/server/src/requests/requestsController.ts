@@ -16,10 +16,11 @@ import {
   type TitleHolding,
   type TitleRequest,
   type TitleRequests,
-  isTitleRequestAsk,
   REQUEST_HOLDING_PATH,
   REQUEST_PATHS,
   UPCOMING_TITLE_PARAMS,
+  type TitleRequestAsk,
+  ROUTES,
 } from '@raven/core'
 import { CACHE_POLICIES, HEADERS } from '@shared/server'
 import type { FastifyRequest } from 'fastify'
@@ -28,10 +29,10 @@ import { Management } from '@/auth/management'
 import { Public } from '@/lock/lockGuard'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { ViewingAccount } from '@/media/viewingAccountParam'
-import { parseBody } from '@/parseBody'
 import { ARR_ERROR_KINDS, ArrError } from '@/requests/arrClient'
 import { DownloadRequests, RequestRefusal } from '@/requests/downloadRequests'
 import { titleAskOf } from '@/upcoming/titleAsk'
+import { routeBody } from '@/routeBody'
 
 // An arr's failure or a refused request as the route answers it; anything else is thrown on.
 const answerOf = (error: unknown): never => {
@@ -84,20 +85,21 @@ export class RequestsController {
     return this.requests.holding(titleAskOf({ type, tmdbId })).catch(answerOf)
   }
 
-  // Asks for `{ type, tmdbId }` to be downloaded; 409 once someone has or its arr holds it already, or while the caller's budget is spent, which whoever manages raven has none of.
+  // Asks for `{ type, tmdbId }` to be downloaded; 409 once someone has or its arr holds it already, or while the caller's budget is spent, which whoever manages Raven has none of.
   @ForViewers()
   @Post(REQUEST_PATHS.requests)
   async create(
     @ViewingAccount() account: AccountKey,
     @Req() request: FastifyRequest,
-    @Body() body: unknown,
+    @Body(
+      routeBody({
+        route: ROUTES.requestDownload,
+        message: 'Send { type, tmdbId }: a movie or show and its TMDB id.',
+      }),
+    )
+    ask: TitleRequestAsk,
   ): Promise<TitleRequest> {
-    const ask = parseBody({
-      guard: isTitleRequestAsk,
-      body,
-      message: 'Send { type, tmdbId }: a movie or show and its TMDB id.',
-    })
-    // Whoever manages raven asks as often as they like; the budget is the members'.
+    // Whoever manages Raven asks as often as they like; the budget is the members'.
     return this.requests
       .request({ account, ask, isUnlimited: this.management.canManage({ request }) })
       .catch(answerOf)

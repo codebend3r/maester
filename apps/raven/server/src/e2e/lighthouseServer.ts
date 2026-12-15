@@ -2,20 +2,19 @@ import { copyFile, mkdir, readFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { LIBRARY_KINDS, type ApiClient } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
-import { HEADERS } from '@shared/server'
+import { HEADERS, CONTENT_TYPES } from '@shared/server'
 import { type FixtureFolders, runFixture } from '@/e2e/fixtureRun'
-import { RAVEN_CONTENT_TYPES } from '@/http'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { encodeClip, encodeImage, encodePicture, encodeTrack } from '@/test/clips'
 import { type FakeMovie, type FakeShow, fakeTmdb } from '@/test/fakeTmdb'
 
 /**
  * The libraries the web apps' Lighthouse runs score Home against (`@tooling/web/lighthouse`): for
- * raven's, a film library and a series library, each with more titles than Home's shelf of eight
+ * Raven's, a film library and a series library, each with more titles than Home's shelf of eight
  * shows, and a few titles partway watched, so Home opens on its hero, Continue watching and a full
  * shelf for each, as it does on Vhagar; for Wren's, a music library of more albums than its Home
  * shows, each with a cover as heavy as a real one. The music library is not in the hero, so
- * raven's hero is as it was without it. Every picture is a JPEG as heavy as TMDB's own at that size
+ * Raven's hero is as it was without it. Every picture is a JPEG as heavy as TMDB's own at that size
  * (`encodePicture`), since the hero's backdrop and the posters are most of what Home loads. The
  * videos are copies of one short clip: Home reads their listing, never their bytes.
  */
@@ -105,28 +104,28 @@ const PALETTES = [
 type EncodeProps = { path: string; colours: (typeof PALETTES)[number] }
 
 /**
- * Each picture raven asks TMDB for, at the size it asks for (`IMAGE_WIDTHS`), so each arrives as
+ * Each picture Raven asks TMDB for, at the size it asks for (`IMAGE_WIDTHS`), so each arrives as
  * heavy as TMDB's. Logos are flat, as TMDB's transparent PNG files nearly are.
  */
 const PICTURES = {
   poster: {
     file: 'poster.jpg',
-    type: RAVEN_CONTENT_TYPES.jpeg,
+    type: CONTENT_TYPES.jpeg,
     encode: ({ path, colours }: EncodeProps) => encodePicture({ path, size: '500x750', colours }),
   },
   backdrop: {
     file: 'backdrop.jpg',
-    type: RAVEN_CONTENT_TYPES.jpeg,
+    type: CONTENT_TYPES.jpeg,
     encode: ({ path, colours }: EncodeProps) => encodePicture({ path, size: '1280x720', colours }),
   },
   cover: {
     file: 'cover.jpg',
-    type: RAVEN_CONTENT_TYPES.jpeg,
+    type: CONTENT_TYPES.jpeg,
     encode: ({ path, colours }: EncodeProps) => encodePicture({ path, size: '600x600', colours }),
   },
   logo: {
     file: 'logo.png',
-    type: RAVEN_CONTENT_TYPES.png,
+    type: CONTENT_TYPES.png,
     encode: ({ path }: EncodeProps) => encodeImage({ path, size: '500x200' }),
   },
 } as const
@@ -185,7 +184,7 @@ const encodePictures = async (root: string): Promise<void> => {
 
 // The fake TMDB, but with pictures of a real weight in place of its few placeholder bytes.
 const metadataFetchOver =
-  (root: string): MetadataFetch =>
+  (root: string): OutboundFetch =>
   async (request) => {
     const { hostname, pathname } = new URL(request.url)
     if (hostname !== TMDB_IMAGE_HOST) return tmdb.fetch(request)

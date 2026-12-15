@@ -2,11 +2,11 @@ import { Inject, Injectable, Logger } from '@nestjs/common'
 import { type AlbumMatchDiagnosis, isAlbumMatchDiagnosis } from '@raven/core'
 import { DatabaseService } from '@/db/database'
 import { parseJsonAs } from '@/db/json'
-import { errorMessage } from '@/errorMessage'
 import { AlbumClaude } from '@/music/albumClaude'
 import { AlbumMatching } from '@/music/albumMatching'
 import type { AlbumToMatch } from '@/music/musicMatchStore'
 import { factChecksOf, toCandidate } from '@/music/releaseScoring'
+import { messageOf } from '@shared/server'
 
 type KeptRow = { tags: string; diagnosis: string }
 
@@ -75,7 +75,7 @@ export class AlbumDiagnoses {
       .explain({ album, closest, facts })
       .catch((error: unknown) => {
         // The facts still say what differs, so a failed explanation is left out rather than failing them.
-        this.logger.warn(`Could not explain album ${album.id}: ${errorMessage(error)}`)
+        this.logger.warn(`Could not explain album ${album.id}: ${messageOf(error)}`)
         return null
       })
     return { closest, facts, reason: explained?.reason ?? null, fix: explained?.fix ?? null }

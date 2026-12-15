@@ -32,7 +32,7 @@ import type { LastFmKeys } from '@/config'
 import { MetadataRepository } from '@/metadata/metadataRepository'
 import { RATE_TIERS, type RateTier } from '@/rateLimits/rateTiers'
 import { MetadataService } from '@/metadata/metadataService'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { LISTENBRAINZ_API } from '@/music/listenBrainzClient'
 import { ScannerService } from '@/scanner/scannerService'
 import { LASTFM_API } from '@/scrobbling/lastFmScrobbler'
@@ -448,16 +448,16 @@ type CreateEnforcedAppProps = {
   // How long The Matrix runs, for a test that saves a spot further in than a second.
   movieSeconds?: number
   // Answers for ListenBrainz and Last.fm, and the Last.fm keys the server holds, for the scrobbling tests.
-  scrobbling?: { fetch: MetadataFetch; lastFm: LastFmKeys | null }
+  scrobbling?: { fetch: OutboundFetch; lastFm: LastFmKeys | null }
   // How long a membership answer is reused; 5 s when left out.
   membershipTtlMs?: number
 }
 
-type ScrobblingOrTmdbProps = { scrobbling: MetadataFetch; tmdb: MetadataFetch }
+type ScrobblingOrTmdbProps = { scrobbling: OutboundFetch; tmdb: OutboundFetch }
 
 // The fake TMDB, with the scrobbling services' calls sent to their own fakes.
 const scrobblingOrTmdb =
-  ({ scrobbling, tmdb }: ScrobblingOrTmdbProps): MetadataFetch =>
+  ({ scrobbling, tmdb }: ScrobblingOrTmdbProps): OutboundFetch =>
   (request) =>
     request.url.startsWith(LISTENBRAINZ_API) || request.url === LASTFM_API
       ? scrobbling(request)
@@ -498,7 +498,7 @@ export const createEnforcedApp = async ({
     },
     authKeys: fixture.keys,
     authFetch: fixture.fetcher,
-    metadataFetch: scrobbling
+    outboundFetch: scrobbling
       ? scrobblingOrTmdb({ scrobbling: scrobbling.fetch, tmdb: fakeTmdb(ENFORCED_TITLES).fetch })
       : fakeTmdb(ENFORCED_TITLES).fetch,
     quiet: true,

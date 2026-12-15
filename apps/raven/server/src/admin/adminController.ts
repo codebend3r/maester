@@ -13,12 +13,7 @@ import {
   Put,
   Res,
 } from '@nestjs/common'
-import {
-  type AdminLock,
-  isAdminUnlockRequest,
-  isScanControlState,
-  type ScanControlState,
-} from '@raven/core'
+import { type AdminLock, isAdminUnlockRequest, type ScanControlState, ROUTES } from '@raven/core'
 import { ScanControl } from '@/scanner/scanControl'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
 import { RatingsRefresh } from '@/libraries/ratingsRefresh'
@@ -28,6 +23,7 @@ import { type AdminChange, AdminService } from '@/admin/adminService'
 import { Management } from '@/auth/management'
 import { parseBody } from '@/parseBody'
 import { StrictlyLimited } from '@/rateLimits/rateTiers'
+import { routeBody } from '@/routeBody'
 
 type AppliedProps = { change: AdminChange; reply: FastifyReply }
 
@@ -57,12 +53,11 @@ export class AdminController {
 
   @AdminOnly()
   @Put('scans')
-  setScans(@Body() body: unknown): ScanControlState {
-    const { isStopped } = parseBody({
-      guard: isScanControlState,
-      body,
-      message: 'isStopped must be boolean',
-    })
+  setScans(
+    @Body(routeBody({ route: ROUTES.setScanControl, message: 'isStopped must be boolean' }))
+    body: ScanControlState,
+  ): ScanControlState {
+    const { isStopped } = body
     this.scans.setStopped(isStopped)
     if (isStopped) {
       this.libraries.list().forEach(({ id }) => {
@@ -73,7 +68,7 @@ export class AdminController {
     return this.scanState()
   }
 
-  // Once accounts are ready the owner manages raven, and the password and its cookie are inert.
+  // Once accounts are ready the owner manages Raven, and the password and its cookie are inert.
   private requireLegacy(): void {
     if (!this.management.isLegacy()) throw new NotFoundException(SIGNS_IN_WITH_ACCOUNTS)
   }

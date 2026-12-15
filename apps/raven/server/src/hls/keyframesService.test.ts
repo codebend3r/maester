@@ -10,6 +10,7 @@ import { LibrariesRepository } from '@/libraries/librariesRepository'
 import { MediaIndex } from '@/media/mediaIndex'
 import { encodeRichClip } from '@/test/clips'
 import { testDatabase } from '@/test/database'
+import { replaceFile } from '@/test/replacedFile'
 
 // ffprobe as the service runs it, counting the keyframe probes that started.
 class CountingFfmpeg extends FfmpegService {
@@ -123,7 +124,7 @@ describe('KeyframesService', () => {
     const { ffmpeg, keyframes } = serviceWith('ffprobe')
 
     await keyframes.of({ id, path })
-    index().markChanged({ id, size: 2, mtimeMs: 2 })
+    replaceFile({ index: index(), id, size: 2, mtimeMs: 2 })
     await keyframes.of({ id, path })
     expect(ffmpeg.probes).toBe(2)
   })
@@ -154,7 +155,7 @@ describe('KeyframesService', () => {
     const { ffmpeg, keyframes } = gated()
 
     const stale = keyframes.of({ id, path: '/m/replaced.mkv' })
-    index().markChanged({ id, size: 2, mtimeMs: 2 })
+    replaceFile({ index: index(), id, size: 2, mtimeMs: 2 })
     ffmpeg.release()
     await stale
 
@@ -169,7 +170,7 @@ describe('KeyframesService', () => {
     const { ffmpeg, keyframes } = gated()
 
     const stale = keyframes.of({ id, path: '/m/swapped.mkv' })
-    index().markChanged({ id, size: 2, mtimeMs: 2 })
+    replaceFile({ index: index(), id, size: 2, mtimeMs: 2 })
     const fresh = keyframes.of({ id, path: '/m/swapped.mkv' })
     ffmpeg.release()
     await Promise.all([stale, fresh])

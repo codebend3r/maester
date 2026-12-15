@@ -16,7 +16,7 @@ import {
 import { CACHE_POLICIES, HEADERS } from '@shared/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '@/app'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { LISTENBRAINZ_API } from '@/music/listenBrainzClient'
 import { LASTFM_PARAMS } from '@/scrobbling/lastFmScrobbler'
 import { ScrobbleQueue } from '@/scrobbling/scrobbleQueue'
@@ -73,7 +73,7 @@ const listenBrainz = fakeListenBrainz({
 
 const lastFm = fakeLastFm({ tokens: { [FM_TOKENS.member]: 'member-fm' } })
 
-const scrobbleFetch: MetadataFetch = (request) =>
+const scrobbleFetch: OutboundFetch = (request) =>
   request.url.startsWith(LISTENBRAINZ_API) ? listenBrainz.fetch(request) : lastFm.fetch(request)
 
 let root: string
@@ -109,7 +109,7 @@ describe('scrobbling on a server without accounts', () => {
       config: testConfig({ dataDir: join(root, 'off'), mediaDir: root }),
       quiet: true,
       watch: NOT_WATCHING,
-      metadataFetch: scrobbleFetch,
+      outboundFetch: scrobbleFetch,
     })
     await state.app.init()
     Logger.overrideLogger(SPY_LOGGER)

@@ -1,10 +1,6 @@
 import { CONTENT_TYPES, HEADERS } from '@shared/server'
-import { RAVEN_CONTENT_TYPES } from '@/http'
-import {
-  type MetadataFetch,
-  TMDB_EXTERNAL_SOURCES,
-  TMDB_SEARCH_ROUTES,
-} from '@/metadata/tmdbClient'
+import { TMDB_EXTERNAL_SOURCES, TMDB_SEARCH_ROUTES } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { TMDB_SEGMENTS } from '@/metadata/tmdbShapes'
 
 // The hosts the fake answers for besides TMDB's API.
@@ -47,7 +43,7 @@ export type FakeMovie = {
 }
 
 /**
- * A movie's logos as TMDB lists them: an SVG first, which raven passes over,
+ * A movie's logos as TMDB lists them: an SVG first, which Raven passes over,
  * then PNG files in French, in English and with no language.
  */
 const logosOf = (id: number) => [
@@ -161,7 +157,7 @@ export type FakePerson = {
   credits: FakePersonCredit[]
 }
 
-// Keanu Reeves, who is in the fake movies' cast: a title raven has, one it lacks, shows and crew work.
+// Keanu Reeves, who is in the fake movies' cast: a title Raven has, one it lacks, shows and crew work.
 export const keanuReeves: FakePerson = {
   id: 6384,
   name: 'Keanu Reeves',
@@ -500,7 +496,7 @@ export const fakeTmdb = ({
     }
   }
 
-  const fetch: MetadataFetch = async ({ url }) => {
+  const fetch: OutboundFetch = async ({ url }) => {
     state.calls.push(url)
     if (state.down) throw new TypeError('fetch failed')
     const parsed = new URL(url)
@@ -579,7 +575,7 @@ export const fakeTmdb = ({
     }
     if (parsed.host === HOSTS.images) {
       return new Response(FAKE_JPEG, {
-        headers: { [HEADERS.contentType]: RAVEN_CONTENT_TYPES.jpeg },
+        headers: { [HEADERS.contentType]: CONTENT_TYPES.jpeg },
       })
     }
     const path = parsed.pathname.replace(/^\/3/, '')

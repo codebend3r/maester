@@ -10,12 +10,12 @@ import {
   Req,
   Res,
 } from '@nestjs/common'
-import { type LockState, isUnlockRequest } from '@raven/core'
+import { type LockState, type UnlockRequest, ROUTES } from '@raven/core'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { ForViewers } from '@/admin/adminGuard'
 import { LockService } from '@/lock/lockService'
-import { parseBody } from '@/parseBody'
 import { StrictlyLimited } from '@/rateLimits/rateTiers'
+import { routeBody } from '@/routeBody'
 
 @Controller('api/lock')
 export class LockController {
@@ -32,11 +32,11 @@ export class LockController {
   @Post('unlock')
   @HttpCode(HTTP_STATUSES.ok)
   unlock(
-    @Body() body: unknown,
+    @Body(routeBody({ route: ROUTES.unlock, message: 'pin must be text' })) body: UnlockRequest,
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): LockState {
-    const { pin } = parseBody({ guard: isUnlockRequest, body, message: 'pin must be text' })
+    const { pin } = body
     const unlocking = this.lock.unlock({ pin, request })
     if (!unlocking.ok) throw new HttpException(unlocking.message, unlocking.status)
     reply.header(HEADERS.setCookie, unlocking.cookie)

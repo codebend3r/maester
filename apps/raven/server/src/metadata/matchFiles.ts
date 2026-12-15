@@ -12,6 +12,7 @@ import { BEST_FIRST, escapeLike } from '@/media/mediaSql'
 import { namedAs } from '@/media/namedAs'
 import { MetadataRepository } from '@/metadata/metadataRepository'
 import type { LayoutRow, RelayoutPlan } from '@/scanner/layout'
+import { enumColumn } from '@/db/enumColumn'
 
 export const FIX_MATCH_KINDS = { none: 'none', notAMatch: 'not-a-match', tmdb: 'tmdb' } as const
 
@@ -58,7 +59,7 @@ const toMatchFile = (row: FileRow): MatchFile => ({
   folder: row.folder,
   title: row.title,
   year: row.year,
-  match: isMatchState(row.match) ? row.match : MATCH_STATES.pending,
+  match: enumColumn({ value: row.match, guard: isMatchState, unknownAs: MATCH_STATES.pending }),
 })
 
 type MatchFilesFilesProps = {

@@ -5,14 +5,15 @@ import {
   MEDIA_SORTS,
   type MediaItem,
   type MediaSort,
-  THUMBNAIL_STATES,
   isMatchState,
   isThumbnailState,
   readCut,
+  THUMBNAIL_STATES,
   readRelease,
 } from '@raven/core'
 import { cutOfSplit } from '@/media/cardSplits'
 import { BEST_FIRST, FIRST_ITEM, cardWatched, fileWatched, score } from '@/media/mediaSql'
+import { enumColumn } from '@/db/enumColumn'
 
 // A media row as the listings read it; the path is selected with the rest but never leaves `MediaRepository`.
 export type MediaRow = {
@@ -135,14 +136,18 @@ export const toItem = (row: MediaRow): MediaItem => ({
   audioCodec: row.audio_codec,
   audioChannels: row.audio_channels,
   bitrate: row.bitrate,
-  thumbnail: isThumbnailState(row.thumbnail) ? row.thumbnail : THUMBNAIL_STATES.pending,
+  thumbnail: enumColumn({
+    value: row.thumbnail,
+    guard: isThumbnailState,
+    unknownAs: THUMBNAIL_STATES.pending,
+  }),
   thumbnailVersion: row.mtime_ms,
   position: row.position ?? 0,
   favourite: row.favourited_at != null,
   watched: row.watched === 1,
   addedAt: row.added_at,
   changedAt: row.changed_at,
-  match: isMatchState(row.match) ? row.match : MATCH_STATES.pending,
+  match: enumColumn({ value: row.match, guard: isMatchState, unknownAs: MATCH_STATES.pending }),
   year: row.year,
   edition: row.edition,
   item: null,

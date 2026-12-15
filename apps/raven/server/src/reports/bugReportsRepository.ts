@@ -10,6 +10,7 @@ import {
 import { DatabaseService } from '@/db/database'
 import { parseJsonAs } from '@/db/json'
 import type { AccountKey } from '@/media/viewingAccountKeys'
+import { enumColumn } from '@/db/enumColumn'
 
 type Row = {
   id: number
@@ -42,7 +43,11 @@ export type BugReportDeletion = (typeof BUG_REPORT_DELETIONS)[keyof typeof BUG_R
 const toReport = (row: Row): BugReport => ({
   id: row.id,
   // A status this server no longer knows reads as new, so the admin looks at it again.
-  status: isBugReportStatus(row.status) ? row.status : BUG_REPORT_STATUSES.new,
+  status: enumColumn({
+    value: row.status,
+    guard: isBugReportStatus,
+    unknownAs: BUG_REPORT_STATUSES.new,
+  }),
   createdAt: row.created_at,
   reporter: { accountId: row.account_id, email: row.reporter_email },
   title: row.title,

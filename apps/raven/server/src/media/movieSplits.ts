@@ -96,7 +96,7 @@ export class MovieSplits {
   // The library's movie files, a list per movie, only the movies holding more than one.
   private duplicated(libraryId: number): FileRow[][] {
     return [
-      ...groupBy({ items: this.files(libraryId), key: (row) => String(row.item_id) }).values(),
+      ...groupBy({ items: this.files(libraryId), key: (row) => row.item_id }).values(),
     ].filter((files) => files.length > 1)
   }
 

@@ -1,4 +1,4 @@
-import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
+import { Inject, Injectable } from '@nestjs/common'
 import {
   ALBUM_TYPES,
   ARTIST_ALBUM_SORT,
@@ -21,7 +21,17 @@ import { parseJsonAs } from '@/db/json'
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 import { PictureVersions } from '@/metadata/pictureVersions'
 import type { AudioFormat, AudioTags } from '@/music/audioReader'
-import { type Filing, albumTypeOf, albumFolderOf, discOfPath, filingOf } from '@/music/filing'
+import {
+  type AlbumIdentity,
+  type CoverColumns,
+  type Filing,
+  albumKeyOf,
+  albumTypeOf,
+  assertNoManualConflict,
+  discOf,
+  filingOf,
+  takesCover,
+} from '@/music/filing'
 import { REPLAYGAIN_SOURCES } from '@/music/loudness'
 import { CREDITS, creditArtists, creditsOf } from '@/music/musicCredits'
 import { type AlbumCover, COVER_SOURCES, type CoverOfProps, coverOf } from '@/music/musicCoverStore'
@@ -40,6 +50,7 @@ import {
 } from '@/music/musicSql'
 import { reconcileAlbums } from '@/music/reconcileAlbums'
 import { type SearchWordParams, wordsSearchOf } from '@/search/searchWords'
+import { enumColumn } from '@/db/enumColumn'
 
 type AlbumRow = {
   id: number
@@ -197,13 +208,14 @@ type TrackPage = {
  * stays `MediaIndex`'s.
  */
 @Injectable()
-export class MusicRepository implements OnModuleInit {
+export class MusicRepository {
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(PictureVersions) private readonly pictureVersions: PictureVersions,
   ) {}
 
-  onModuleInit(): void {
+  // Files every album as the filing rules say, repairing what older rules left: a step of the work on boot.
+  repairAlbums(): void {
     reconcileAlbums({ db: this.db })
   }
 
@@ -219,7 +231,7 @@ export class MusicRepository implements OnModuleInit {
       sortTitle: row.sort_title,
       year: row.year,
       releaseDate: row.release_date,
-      type: isAlbumType(row.type) ? row.type : ALBUM_TYPES.album,
+      type: enumColumn({ value: row.type, guard: isAlbumType, unknownAs: ALBUM_TYPES.album }),
       artists: creditsOf(row.artists),
       isCompilation: row.is_compilation === 1,
       trackCount: row.track_count,
@@ -233,7 +245,7 @@ export class MusicRepository implements OnModuleInit {
           stamp: row.cover_stamp,
         }),
       }),
-      match: isMatchState(row.match) ? row.match : MATCH_STATES.pending,
+      match: enumColumn({ value: row.match, guard: isMatchState, unknownAs: MATCH_STATES.pending }),
       addedAt: row.added_at,
       ...(row.modified_ms !== null && { modifiedAt: new Date(row.modified_ms).toISOString() }),
       ...(row.play_count !== undefined && {
@@ -367,6 +379,17 @@ export class MusicRepository implements OnModuleInit {
 
   // A later file fills in what the album did not know, its ids and its cover above all, and never overwrites what it did.
   private fillAlbum({ id, tags, cover }: MusicRepositoryFillAlbumProps): void {
+    const current = this.db
+      .prepare<[number], CoverColumns>(
+        'SELECT cover_source AS source, cover_ref AS ref FROM albums WHERE id = ?',
+      )
+      .get(id)
+    const isTaken =
+      current !== undefined &&
+      takesCover({
+        current,
+        found: cover === null ? null : { source: cover.source, ref: cover.ref },
+      })
     this.db
       .prepare(
         `UPDATE albums
@@ -383,13 +406,9 @@ export class MusicRepository implements OnModuleInit {
                                           ELSE COALESCE(release_group_mbid, @releaseGroupMbid) END,
                 label = COALESCE(label, @label),
                 genres = CASE WHEN genres = '[]' THEN @genres ELSE genres END,
-                cover_stamp = CASE WHEN cover_source IS NULL OR (cover_source = @coverSource AND cover_ref = @coverRef)
-                                    OR (cover_source = 'embedded' AND @coverSource = 'file')
-                                   THEN @coverStamp ELSE cover_stamp END,
-                cover_ref = CASE WHEN cover_source IS NULL OR (cover_source = 'embedded' AND @coverSource = 'file')
-                                 THEN @coverRef ELSE cover_ref END,
-                cover_source = CASE WHEN cover_source = 'embedded' AND @coverSource = 'file'
-                                    THEN @coverSource ELSE COALESCE(cover_source, @coverSource) END,
+                cover_stamp = CASE WHEN @takesCover THEN @coverStamp ELSE cover_stamp END,
+                cover_ref = CASE WHEN @takesCover THEN @coverRef ELSE cover_ref END,
+                cover_source = CASE WHEN @takesCover THEN @coverSource ELSE cover_source END,
                 replaygain_gain = CASE WHEN replaygain_source IS NOT @tags AND @gain IS NOT NULL
                                        THEN @gain ELSE replaygain_gain END,
                 replaygain_peak = CASE WHEN replaygain_source IS NOT @tags AND @gain IS NOT NULL
@@ -410,6 +429,7 @@ export class MusicRepository implements OnModuleInit {
         coverSource: cover?.source ?? null,
         coverRef: cover?.ref ?? null,
         coverStamp: cover?.stamp ?? '',
+        takesCover: isTaken ? 1 : 0,
         gain: tags.replayGain.albumGain,
         peak: tags.replayGain.albumPeak,
         tags: REPLAYGAIN_SOURCES.tags,
@@ -478,19 +498,17 @@ export class MusicRepository implements OnModuleInit {
         previous.album_key !== filing.albumKey
       ) {
         const manual = this.db
-          .prepare<[number], { id: number; path: string; mbid: string | null }>(
-            `SELECT a.id, m.path, a.mbid FROM albums a JOIN tracks t ON t.album_id = a.id
-           JOIN media m ON m.id = t.media_id WHERE a.library_id = ? AND a.match = '${MATCH_STATES.manual}'`,
+          .prepare<[number, string], AlbumIdentity & { path: string }>(
+            `SELECT a.id, a.match, m.path, a.mbid FROM albums a JOIN tracks t ON t.album_id = a.id
+           JOIN media m ON m.id = t.media_id WHERE a.library_id = ? AND a.match = ?`,
           )
-          .all(libraryId)
-        const conflict = manual.find(
-          (album) =>
-            albumFolderOf(album.path) === albumFolderOf(path) && album.mbid !== previous.mbid,
-        )
-        if (conflict)
-          throw new Error(
-            `Resolve conflicting manual matches for albums ${previous.id} and ${conflict.id} before merging`,
-          )
+          .all(libraryId, MATCH_STATES.manual)
+        assertNoManualConflict({
+          albums: [
+            previous,
+            ...manual.filter((album) => albumKeyOf(album.path) === filing.albumKey),
+          ],
+        })
       }
       const existing =
         this.db
@@ -500,17 +518,11 @@ export class MusicRepository implements OnModuleInit {
           .get(libraryId, filing.albumKey) ??
         this.albumOfRelease({ libraryId, mbid: tags.releaseMbid })
       const albumId = existing?.id ?? this.insertAlbum({ libraryId, filing, tags, cover, at })
-      const conflicting = this.db
-        .prepare<[number, number], { id: number }>(
-          `SELECT old.id FROM tracks t JOIN albums old ON old.id = t.album_id JOIN albums target ON target.id = ?
-          WHERE t.media_id = ? AND old.id <> target.id AND old.match = '${MATCH_STATES.manual}'
-            AND target.match = '${MATCH_STATES.manual}' AND old.mbid IS NOT target.mbid`,
-        )
-        .get(albumId, mediaId)
-      if (conflicting)
-        throw new Error(
-          `Resolve conflicting manual matches for albums ${conflicting.id} and ${albumId} before merging`,
-        )
+      const target = this.db
+        .prepare<[number], AlbumIdentity>('SELECT id, match, mbid FROM albums WHERE id = ?')
+        .get(albumId)
+      if (previous !== undefined && target !== undefined && previous.id !== target.id)
+        assertNoManualConflict({ albums: [previous, target] })
       if (existing) {
         this.fillAlbum({ id: albumId, tags, cover })
       }
@@ -526,7 +538,7 @@ export class MusicRepository implements OnModuleInit {
         .run({
           mediaId,
           albumId,
-          disc: tags.disc ?? discOfPath(path),
+          disc: discOf({ disc: tags.disc, path }),
           number: tags.trackNumber,
           title: filing.trackTitle,
           mbid: tags.recordingMbid,

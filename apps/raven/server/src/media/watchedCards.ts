@@ -1,9 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { WATCH_TARGET_KINDS, type WatchTarget } from '@raven/core'
+import { ITEM_TYPES, WATCH_TARGET_KINDS, type WatchTarget } from '@raven/core'
 import { DatabaseService } from '@/db/database'
 import type { Viewer } from '@/lock/lockService'
 import { BEST_FIRST } from '@/media/mediaSql'
 import { MetadataRepository } from '@/metadata/metadataRepository'
+import { groupBy } from '@/groupBy'
 
 // A file of a card, with the length that a mark records as how far it got.
 type WatchFile = { id: number; duration: number | null }
@@ -123,12 +124,19 @@ export class WatchedCards {
     if (libraryId != null && !viewer.seesLibrary(libraryId)) return []
     const rows = this.db
       .prepare<
-        { itemIds: string; libraryId: number | null; anySplit: number; split: string | null },
+        {
+          itemIds: string
+          libraryId: number | null
+          anySplit: number
+          split: string | null
+          movie: string
+          episode: string
+        },
         CardRow
       >(
         `SELECT x.item_id, m.library_id, m.split, m.id, m.duration
            FROM media_items x
-           JOIN items i ON i.id = x.item_id AND i.type IN ('movie', 'episode')
+           JOIN items i ON i.id = x.item_id AND i.type IN (@movie, @episode)
            JOIN media m ON m.id = x.media_id
           WHERE x.item_id IN (SELECT value FROM json_each(@itemIds))
             AND (@libraryId IS NULL OR m.library_id = @libraryId)
@@ -137,17 +145,18 @@ export class WatchedCards {
       )
       .all({
         itemIds: JSON.stringify(itemIds),
+        movie: ITEM_TYPES.movie,
+        episode: ITEM_TYPES.episode,
         libraryId,
         anySplit: split == null ? 1 : 0,
         split: split?.only ?? null,
       })
-    const cards = rows
-      .filter((row) => viewer.seesLibrary(row.library_id))
-      .reduce((byCard, row) => {
-        const key = `${row.item_id}|${row.library_id}|${row.split ?? ''}`
-        const file = { id: row.id, duration: row.duration }
-        return byCard.set(key, [...(byCard.get(key) ?? []), file])
-      }, new Map<string, WatchFile[]>())
-    return [...cards.values()].map((files) => ({ files }))
+    const cards = groupBy({
+      items: rows.filter((row) => viewer.seesLibrary(row.library_id)),
+      key: (row) => `${row.item_id}|${row.library_id}|${row.split ?? ''}`,
+    })
+    return [...cards.values()].map((cardRows) => ({
+      files: cardRows.map((row) => ({ id: row.id, duration: row.duration })),
+    }))
   }
 }

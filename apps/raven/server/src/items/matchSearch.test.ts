@@ -210,7 +210,7 @@ describe('Fix match confidence', () => {
         adminPassword: ADMIN_PASSWORD,
       },
       quiet: true,
-      metadataFetch: tmdb.fetch,
+      outboundFetch: tmdb.fetch,
     })
     await state.app.init()
     await state.app.getHttpAdapter().getInstance().ready()

@@ -18,7 +18,6 @@ import {
 import { CLOCK, type Clock, utcDayOf } from '@/clock'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { DatabaseService } from '@/db/database'
-import { errorMessage } from '@/errorMessage'
 import type { AccountKey, ByAccount } from '@/media/viewingAccountKeys'
 import {
   ARR_ERROR_KINDS,
@@ -30,6 +29,7 @@ import {
 import { FreshReads } from '@/freshReads'
 import { letterFolderOf } from '@/requests/letterFolders'
 import { statusOf } from '@/requests/requestStatus'
+import { messageOf } from '@shared/server'
 
 // How far back an account's requests count against its budget.
 export const BUDGET_WINDOW_MS = 24 * 60 * 60 * 1000
@@ -171,7 +171,7 @@ type Everything = { rows: KeptRequest[]; held: TitleRequest[] }
 /**
  * Coming soon's requests. One request covers everyone, so a title is asked
  * for once; each account may ask for `dailyLimit` in any 24 hours, but
- * whoever manages raven as often as they like. A request
+ * whoever manages Raven as often as they like. A request
  * goes to Sonarr for a show and Radarr for a movie, filed under the
  * library's letter folder, and where it stands is read back from that arr.
  */
@@ -220,7 +220,7 @@ export class DownloadRequests {
 
   private budgetOf({ account, isUnlimited, now }: BudgetOfProps): RequestBudget {
     const limit = this.config.requests.dailyLimit
-    // Whoever manages raven is never out of requests, so theirs are not counted.
+    // Whoever manages Raven is never out of requests, so theirs are not counted.
     if (isUnlimited) return { limit, left: limit, nextAt: null, isUnlimited: true }
     const since = new Date(now - BUDGET_WINDOW_MS).toISOString()
     const times = this.db
@@ -291,9 +291,7 @@ export class DownloadRequests {
             .read({ key: `${type}|${from}`, read: () => this.arrs.holdings({ type, from }) })
             .then((holdings) => holdings.map((holding) => this.heldViewOf({ type, holding })))
             .catch((error: unknown) => {
-              this.log.warn(
-                `Left out the titles the ${type} downloader holds: ${errorMessage(error)}`,
-              )
+              this.log.warn(`Left out the titles the ${type} downloader holds: ${messageOf(error)}`)
               return []
             }),
         ),
@@ -329,7 +327,7 @@ export class DownloadRequests {
         this.readStatus({ row, arrId })
           .then((status) => this.keepStatus({ row, status }))
           .catch((error: unknown) => {
-            this.log.warn(`Kept the last status of a request: ${errorMessage(error)}`)
+            this.log.warn(`Kept the last status of a request: ${messageOf(error)}`)
           }),
     })
   }
@@ -415,7 +413,7 @@ export class DownloadRequests {
     await this.readStatus({ row, arrId })
       .then((status) => this.keepStatus({ row, status }))
       .catch((error: unknown) => {
-        this.log.warn(`Left a new request searching: ${errorMessage(error)}`)
+        this.log.warn(`Left a new request searching: ${messageOf(error)}`)
       })
   }
 
@@ -435,7 +433,7 @@ export class DownloadRequests {
           row.arr_id === null
             ? undefined
             : this.recheck({ row, arrId: row.arr_id }).catch((error: unknown) => {
-                this.log.warn(`Could not check on a request: ${errorMessage(error)}`)
+                this.log.warn(`Could not check on a request: ${messageOf(error)}`)
               }),
         ),
       Promise.resolve(),
@@ -462,7 +460,7 @@ export class DownloadRequests {
   /**
    * Adds the title under its letter folder, through a profile that allows `REQUEST_RESOLUTION`
    * and nothing else; answers the arr's id. The arr checks the letter folder is one of its root
-   * folders and refuses the add, naming it, when it is not: raven never reads Radarr's root folder
+   * folders and refuses the add, naming it, when it is not: Raven never reads Radarr's root folder
    * list, which takes about 50 s to answer on Vermithor's 60 lettered folders.
    */
   private async addTo({ type, found }: AddToProps): Promise<number> {

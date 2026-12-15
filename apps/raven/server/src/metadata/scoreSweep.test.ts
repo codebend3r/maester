@@ -21,7 +21,8 @@ import {
   RETRY_MS,
   ScoreSweep,
 } from '@/metadata/scoreSweep'
-import { type MetadataFetch, type TmdbClient, TmdbError } from '@/metadata/tmdbClient'
+import { type TmdbClient, TmdbError } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { BLANK_ITEM } from '@/metadata/tmdbShapes'
 import { ScanControl } from '@/scanner/scanControl'
 import { ScannerService } from '@/scanner/scannerService'
@@ -1100,7 +1101,7 @@ describe('the score sweep beside matching', () => {
   })
   const holding: { heat: ReturnType<typeof holdOpen> | null } = { heat: null }
   // MDBList's answer for Heat waits while it is held, so a sweep asking for it stays busy.
-  const metadataFetch: MetadataFetch = async ({ url, init }) => {
+  const outboundFetch: OutboundFetch = async ({ url, init }) => {
     const held = holding.heat
     if (held && new URL(url).pathname === '/tmdb/movie/949/') {
       held.gate.reach()
@@ -1143,7 +1144,7 @@ describe('the score sweep beside matching', () => {
         mdblistApiKey: 'mdblist-key',
       },
       quiet: true,
-      metadataFetch,
+      outboundFetch,
       watch: NOT_WATCHING,
     })
     await state.app.init()
@@ -1231,7 +1232,7 @@ describe('the score sweep after a matching pass', () => {
         mdblistDailyLimit: 1,
       },
       quiet: true,
-      metadataFetch: tmdb.fetch,
+      outboundFetch: tmdb.fetch,
       watch: NOT_WATCHING,
     })
     await state.app.init()

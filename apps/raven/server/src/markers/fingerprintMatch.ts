@@ -1,4 +1,5 @@
 import { type Run, runsAcross } from '@/markers/runs'
+import { groupBy } from '@/groupBy'
 
 /**
  * Raw Chromaprint, as ffmpeg's `chromaprint` muxer writes it with
@@ -55,12 +56,14 @@ type CandidateShiftsProps = { own: Fingerprint; theirs: Fingerprint }
 
 // The shifts (their index minus ours) at which the most points match exactly, each with its neighbours.
 const candidateShifts = ({ own, theirs }: CandidateShiftsProps): number[] => {
-  const where = theirs.points.reduce(
-    (map, value, index) => map.set(value, [...(map.get(value) ?? []), index]),
-    new Map<number, number[]>(),
-  )
+  const where = groupBy({
+    items: theirs.points.map((value, at) => ({ value, at })),
+    key: (point) => point.value,
+  })
   const counts = own.points.reduce((map, value, index) => {
-    ;(where.get(value) ?? []).forEach((at) => map.set(at - index, (map.get(at - index) ?? 0) + 1))
+    ;(where.get(value) ?? []).forEach(({ at }) =>
+      map.set(at - index, (map.get(at - index) ?? 0) + 1),
+    )
     return map
   }, new Map<number, number>())
   const common = Array.from(counts.entries())

@@ -13,18 +13,20 @@ import {
   type LibraryPoster,
   type ItemType,
   type MatchItemType,
-  type Review,
   sortTitle,
 } from '@raven/core'
 import type Sqlite from 'better-sqlite3'
 import { DatabaseService } from '@/db/database'
 import { parseJsonAs } from '@/db/json'
+import { groupBy } from '@/groupBy'
 import { under } from '@/media/mediaSql'
-import { ItemImagesRepository, lineOf } from '@/metadata/itemImagesRepository'
+import { ItemImagesRepository, lineOf, STORED_IMAGE_SOURCES } from '@/metadata/itemImagesRepository'
 import { PictureVersions } from '@/metadata/pictureVersions'
+import { ReviewsRepository } from '@/metadata/reviewsRepository'
 import { LOCAL } from '@/metadata/localItems'
 import { ScoresRepository } from '@/metadata/scoresRepository'
-import type { FetchedCredit, FetchedItem, FetchedSaga, MovieExtras } from '@/metadata/tmdbShapes'
+import { PeopleRepository } from '@/people/peopleRepository'
+import type { FetchedItem, FetchedSaga, MovieExtras } from '@/metadata/tmdbShapes'
 
 type ItemRow = {
   id: number
@@ -74,11 +76,6 @@ export type StoredItem = {
   // A season's or episode's number; null for a movie or show.
   number: number | null
 }
-
-const DAY_MS = 24 * 60 * 60 * 1000
-
-// A person whose filmography was fetched this recently keeps their id with no credits left.
-const FILMOGRAPHY_KEPT_DAYS = 180
 
 const genresOf = (json: string): string[] => parseJsonAs({ json, guard: isStringArray }) ?? []
 
@@ -138,9 +135,6 @@ type MetadataRepositoryLibraryPicturesProps = { id: number; libraryIds: readonly
 // A stored item's id, and when TMDB was last read for it.
 type StoredFetch = { id: number; fetchedAt: string }
 
-// A credit as TMDB gave it, with the id raven keeps its person under and its place in the list.
-export type SavedCredit = { credit: FetchedCredit; personId: number; position: number }
-
 // What an episode's row says of it beyond its title.
 type EpisodeFacts = {
   summary: string | null
@@ -176,6 +170,8 @@ export class MetadataRepository {
     @Inject(ItemImagesRepository) private readonly images: ItemImagesRepository,
     @Inject(PictureVersions) private readonly pictureVersions: PictureVersions,
     @Inject(ScoresRepository) private readonly scores: ScoresRepository,
+    @Inject(ReviewsRepository) private readonly reviewsStore: ReviewsRepository,
+    @Inject(PeopleRepository) private readonly people: PeopleRepository,
   ) {}
 
   private get db(): Sqlite.Database {
@@ -204,7 +200,7 @@ export class MetadataRepository {
 
   /**
    * A season's episodes, or a show's seasons, by number. Of two with one
-   * number, the later wins: TMDB's, once it lists one raven made up before.
+   * number, the later wins: TMDB's, once it lists one Raven made up before.
    */
   childNumbers(parentId: number): Map<number, number> {
     return new Map(
@@ -235,7 +231,7 @@ export class MetadataRepository {
   // Each season's episodes with a file, by season, in one read: what a season card counts.
   episodesOnDisk(seasonIds: readonly number[]): Map<number, number[]> {
     if (seasonIds.length === 0) return new Map()
-    return this.db
+    const rows = this.db
       .prepare<[string], { season_id: number; episode_id: number }>(
         `SELECT DISTINCT e.parent_id AS season_id, e.id AS episode_id
            FROM items e JOIN media_items mi ON mi.item_id = e.id
@@ -243,11 +239,13 @@ export class MetadataRepository {
           ORDER BY e.number IS NULL, e.number, e.id`,
       )
       .all(JSON.stringify(seasonIds))
-      .reduce(
-        (bySeason, row) =>
-          bySeason.set(row.season_id, [...(bySeason.get(row.season_id) ?? []), row.episode_id]),
-        new Map<number, number[]>(),
-      )
+    const bySeason = groupBy({ items: rows, key: (row) => row.season_id })
+    return new Map(
+      [...bySeason].map(([seasonId, episodes]) => [
+        seasonId,
+        episodes.map((row) => row.episode_id),
+      ]),
+    )
   }
 
   // Each episode's runtime in minutes, from TMDB, for those that have one, in one read.
@@ -397,46 +395,24 @@ export class MetadataRepository {
       if (!row) throw new Error(`Could not store ${item.type} ${item.tmdbId}`)
       const id = row.id
 
-      this.db.prepare(`DELETE FROM item_images WHERE item_id = ? AND source = 'tmdb'`).run(id)
-      const image = this.db.prepare(
-        `INSERT INTO item_images (item_id, kind, source, ref) VALUES (?, ?, 'tmdb', ?)`,
-      )
-      Object.entries(item.images).forEach(([kind, ref]) => {
-        if (ref != null) image.run(id, kind, ref)
+      this.images.replaceSource({
+        itemId: id,
+        source: STORED_IMAGE_SOURCES.tmdb,
+        images: item.images,
       })
-
       this.scores.saveTmdbRating({ itemId: id, rating: item.rating })
-
-      this.db.prepare('DELETE FROM reviews WHERE item_id = ?').run(id)
-      const review = this.db.prepare(
-        `INSERT INTO reviews (item_id, tmdb_id, author, avatar, rating, content, url, written_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT (tmdb_id) DO UPDATE SET
-           item_id = excluded.item_id, author = excluded.author, avatar = excluded.avatar,
-           rating = excluded.rating, content = excluded.content, url = excluded.url,
-           written_at = excluded.written_at`,
-      )
-      item.reviews.forEach((entry) =>
-        review.run(
-          id,
-          entry.tmdbId,
-          entry.author,
-          entry.avatar,
-          entry.rating,
-          entry.content,
-          entry.url,
-          entry.writtenAt,
-        ),
-      )
+      this.reviewsStore.replace({ itemId: id, reviews: item.reviews })
 
       this.db.prepare('DELETE FROM credits WHERE item_id = ?').run(id)
       const credit = this.db.prepare(
         `INSERT INTO credits (item_id, person_id, job, role, position) VALUES (?, ?, ?, ?, ?)
          ON CONFLICT (item_id, person_id, job) DO NOTHING`,
       )
-      this.savePeople(item.credits).forEach(({ credit: entry, personId, position }) =>
-        credit.run(id, personId, entry.job, entry.role, position),
-      )
+      this.people
+        .savePeople(item.credits)
+        .forEach(({ credit: entry, personId, position }) =>
+          credit.run(id, personId, entry.job, entry.role, position),
+        )
       return id
     })()
   }
@@ -444,7 +420,7 @@ export class MetadataRepository {
   /**
    * Stores season `number` of a show and its episodes as TMDB lists them, in
    * one transaction, and answers with the season and every episode under it
-   * by number, those raven made up before included.
+   * by number, those Raven made up before included.
    */
   saveSeason({ showId, number, season, episodes }: MetadataRepositorySaveSeasonProps): SavedSeason {
     return this.db.transaction(() => {
@@ -452,24 +428,6 @@ export class MetadataRepository {
       episodes.forEach((episode) => this.save({ item: episode, parentId: id }))
       return { id, number, episodes: this.childNumbers(id) }
     })()
-  }
-
-  /**
-   * Keeps each credited person in `people` under their TMDB id, with the name and photo TMDB
-   * gives now, in one transaction, and answers each credit with the id raven knows them by.
-   */
-  savePeople(credits: readonly FetchedCredit[]): SavedCredit[] {
-    const person = this.db.prepare<[string, string, string | null], { id: number }>(
-      `INSERT INTO people (tmdb_id, name, photo) VALUES (?, ?, ?)
-       ON CONFLICT (tmdb_id) DO UPDATE SET name = excluded.name, photo = excluded.photo
-       RETURNING id`,
-    )
-    return this.db.transaction(() =>
-      credits.flatMap((credit, position) => {
-        const stored = person.get(credit.tmdbId, credit.name, credit.photo)
-        return stored ? [{ credit, personId: stored.id, position }] : []
-      }),
-    )()
   }
 
   // Sort titles again with the current rule, for items stored under an older one.
@@ -496,17 +454,21 @@ export class MetadataRepository {
     const unique = [...new Set(ids)]
     const ratings = this.scores.ratingsFor(unique)
     const rows = this.db
-      .prepare<[string], SummaryRow>(
+      .prepare<{ ids: string; season: string; episode: string }, SummaryRow>(
         `SELECT i.id, i.type, i.title, i.year, i.released, i.number,
                 p.number AS parent_number,
-                CASE i.type WHEN 'season' THEN p.id WHEN 'episode' THEN g.id END AS show_id,
-                CASE i.type WHEN 'season' THEN p.title WHEN 'episode' THEN g.title END AS show_title
+                CASE i.type WHEN @season THEN p.id WHEN @episode THEN g.id END AS show_id,
+                CASE i.type WHEN @season THEN p.title WHEN @episode THEN g.title END AS show_title
            FROM shown_items i
            LEFT JOIN shown_items p ON p.id = i.parent_id
            LEFT JOIN shown_items g ON g.id = p.parent_id
-          WHERE i.id IN (SELECT value FROM json_each(?))`,
+          WHERE i.id IN (SELECT value FROM json_each(@ids))`,
       )
-      .all(JSON.stringify(unique))
+      .all({
+        ids: JSON.stringify(unique),
+        season: ITEM_TYPES.season,
+        episode: ITEM_TYPES.episode,
+      })
     const posters = this.images.versions({ ids: unique, kind: ITEM_IMAGE_KINDS.poster, libraryId })
     const backdrops = this.images.versions({
       ids: unique,
@@ -577,8 +539,8 @@ export class MetadataRepository {
   }
 
   /**
-   * Movies stored before raven kept sagas or logos, and shows stored before
-   * it kept logos, which have yet to learn them. Items raven made up are
+   * Movies stored before Raven kept sagas or logos, and shows stored before
+   * it kept logos, which have yet to learn them. Items Raven made up are
    * never fetched, so none of them is listed.
    */
   extrasUnchecked(): ExtrasDue[] {
@@ -660,7 +622,7 @@ export class MetadataRepository {
       genres: genresOf(row.genres),
       ...this.pictures({ id, type: summary.type, libraryId: null }),
       credits: this.credits(id),
-      reviews: this.reviews(id),
+      reviews: this.reviewsStore.reviews(id),
     }
   }
 
@@ -721,45 +683,6 @@ export class MetadataRepository {
           posterVersion: versions.get(libraryId)?.get(id) ?? null,
         })),
       ]),
-    )
-  }
-
-  // An item's reviews by TMDB members, newest first, at most ten.
-  reviews(itemId: number): Review[] {
-    return this.db
-      .prepare<
-        [number],
-        {
-          id: number
-          author: string
-          avatar: string | null
-          rating: number | null
-          content: string
-          url: string
-          written_at: string
-        }
-      >(
-        `SELECT id, author, avatar, rating, content, url, written_at FROM reviews
-          WHERE item_id = ? ORDER BY written_at DESC, id DESC LIMIT 10`,
-      )
-      .all(itemId)
-      .map((row) => ({
-        id: row.id,
-        author: row.author,
-        avatarVersion: this.pictureVersions.avatar({ id: row.id, avatar: row.avatar }),
-        rating: row.rating,
-        content: row.content,
-        url: row.url,
-        writtenAt: row.written_at,
-      }))
-  }
-
-  // A reviewer's avatar path on TMDB, or null.
-  reviewAvatar(reviewId: number): string | null {
-    return (
-      this.db
-        .prepare<[number], { avatar: string | null }>('SELECT avatar FROM reviews WHERE id = ?')
-        .get(reviewId)?.avatar ?? null
     )
   }
 
@@ -857,7 +780,7 @@ export class MetadataRepository {
    */
   librariesHoldingEach(itemIds: readonly number[]): Map<number, number[]> {
     if (itemIds.length === 0) return new Map()
-    return this.db
+    const rows = this.db
       .prepare<[string], { root: number; library_id: number }>(
         `WITH RECURSIVE ${under('SELECT value, value FROM json_each(?)')}
          SELECT DISTINCT u.root, m.library_id FROM under u
@@ -865,10 +788,10 @@ export class MetadataRepository {
            CROSS JOIN media m ON m.id = mi.media_id`,
       )
       .all(JSON.stringify([...new Set(itemIds)]))
-      .reduce(
-        (byItem, row) => byItem.set(row.root, [...(byItem.get(row.root) ?? []), row.library_id]),
-        new Map<number, number[]>(),
-      )
+    const byItem = groupBy({ items: rows, key: (row) => row.root })
+    return new Map(
+      [...byItem].map(([itemId, holding]) => [itemId, holding.map((row) => row.library_id)]),
+    )
   }
 
   /**
@@ -879,31 +802,29 @@ export class MetadataRepository {
    */
   clearUp(): ClearedUp {
     this.db.transaction(() => {
-      this.db.exec(`
-        DELETE FROM items WHERE type IN ('movie', 'episode')
-          AND id NOT IN (SELECT item_id FROM media_items);
-        DELETE FROM items WHERE type = '${ITEM_TYPES.season}'
-          AND id NOT IN (SELECT parent_id FROM items WHERE parent_id IS NOT NULL)
-          AND id NOT IN (SELECT item_id FROM media_items);
-        DELETE FROM items WHERE type = '${ITEM_TYPES.show}'
-          AND id NOT IN (SELECT parent_id FROM items WHERE parent_id IS NOT NULL)
-          AND id NOT IN (SELECT item_id FROM media_items);
-      `)
       this.db
-        .prepare<[string]>(
-          `DELETE FROM people WHERE id NOT IN (SELECT person_id FROM credits)
-             AND (filmography_fetched_at IS NULL OR filmography_fetched_at < ?)`,
+        .prepare(
+          `DELETE FROM items WHERE type IN (?, ?)
+            AND id NOT IN (SELECT item_id FROM media_items)`,
         )
-        .run(new Date(Date.now() - FILMOGRAPHY_KEPT_DAYS * DAY_MS).toISOString())
+        .run(ITEM_TYPES.movie, ITEM_TYPES.episode)
+      const withNothingUnder = this.db.prepare(
+        `DELETE FROM items WHERE type = ?
+          AND id NOT IN (SELECT parent_id FROM items WHERE parent_id IS NOT NULL)
+          AND id NOT IN (SELECT item_id FROM media_items)`,
+      )
+      withNothingUnder.run(ITEM_TYPES.season)
+      withNothingUnder.run(ITEM_TYPES.show)
+      this.people.sweep()
     })()
     const tmdbPaths = new Set(
       this.db
-        .prepare<[], { ref: string }>(
-          `SELECT ref FROM item_images WHERE source IN ('tmdb', 'chosen')
+        .prepare<[string, string], { ref: string }>(
+          `SELECT ref FROM item_images WHERE source IN (?, ?)
            UNION SELECT ref FROM library_item_images
            UNION SELECT photo AS ref FROM people WHERE photo IS NOT NULL`,
         )
-        .all()
+        .all(STORED_IMAGE_SOURCES.tmdb, STORED_IMAGE_SOURCES.chosen)
         .map((row) => row.ref),
     )
     const itemIds = new Set(

@@ -21,13 +21,13 @@ import {
 } from '@raven/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createApp } from '@/app'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { ROUTE_PARAMS } from '@/requestParts'
 import { testConfig } from '@/test/app'
 import { fakeTmdb } from '@/test/fakeTmdb'
 
 // TMDB's discover, answering each call with one dated title named after the route asked.
-const discover: MetadataFetch = async ({ url }) => {
+const discover: OutboundFetch = async ({ url }) => {
   const { pathname, searchParams } = new URL(url)
   const isFirstPage = searchParams.get('page') === '1'
   return new Response(
@@ -49,7 +49,7 @@ const discover: MetadataFetch = async ({ url }) => {
 }
 
 // TMDB describing one movie still to come, with its cast and director, and Zendaya, the one person a page is opened for.
-const described: MetadataFetch = async ({ url }) => {
+const described: OutboundFetch = async ({ url }) => {
   const { pathname } = new URL(url)
   if (pathname.startsWith('/3/person/')) {
     return new Response(JSON.stringify({ id: Number(pathname.split('/')[3]), name: 'Zendaya' }))
@@ -70,7 +70,7 @@ const described: MetadataFetch = async ({ url }) => {
   )
 }
 
-const down: MetadataFetch = async () => new Response('', { status: 500 })
+const down: OutboundFetch = async () => new Response('', { status: 500 })
 
 // A movie out long ago and one still to come, as TMDB's discover lists them.
 const OUT_AND_SOON = [
@@ -100,7 +100,7 @@ const scoring = fakeTmdb({
 })
 
 // TMDB's discover answering every movie list with both movies, and every other call as the fake does.
-const scored: MetadataFetch = async (call) => {
+const scored: OutboundFetch = async (call) => {
   const { pathname, searchParams } = new URL(call.url)
   if (!pathname.startsWith('/3/discover/')) return scoring.fetch(call)
   const isFirstMovies = pathname === '/3/discover/movie' && searchParams.get('page') === '1'
@@ -111,7 +111,7 @@ const scored: MetadataFetch = async (call) => {
 const shelfUrl = (shelf: UpcomingShelf | string): string =>
   fillPath({ path: UPCOMING_SHELF_PATH, params: { [UPCOMING_PARAMS.shelf]: shelf } })
 
-type StartProps = { token: string | null; fetch: MetadataFetch; omdbApiKey?: string }
+type StartProps = { token: string | null; fetch: OutboundFetch; omdbApiKey?: string }
 
 describe('GET /api/upcoming', () => {
   const state: { root: string; app: NestFastifyApplication | null } = { root: '', app: null }
@@ -129,7 +129,7 @@ describe('GET /api/upcoming', () => {
         ...(omdbApiKey === undefined ? {} : { omdbApiKey }),
       },
       quiet: true,
-      metadataFetch: fetch,
+      outboundFetch: fetch,
     })
     state.app = app
     await app.init()

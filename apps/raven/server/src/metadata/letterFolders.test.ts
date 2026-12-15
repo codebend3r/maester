@@ -215,7 +215,7 @@ describe('letter and group folders', () => {
         tmdbApiToken: 'test-token',
       },
       quiet: true,
-      metadataFetch: tmdb.fetch,
+      outboundFetch: tmdb.fetch,
     })
     await state.app.init()
     await state.app.getHttpAdapter().getInstance().ready()
@@ -329,7 +329,7 @@ describe('letter and group folders', () => {
       .db.prepare('UPDATE media SET folder = ? WHERE library_id = ? AND file_name = ?')
       .run('A/Andor/Season 1', state.shows, 'Andor - S01E01 - Kassa.mp4')
     expect((await kassa())?.folder).toBe('A/Andor/Season 1')
-    app().get(MetadataService).onApplicationBootstrap()
+    app().get(StartupWork).add(app().get(MetadataService).bootSteps())
     await settle()
     expect((await kassa())?.folder).toBe('Andor/Season 1')
     expect(await showTitles()).toEqual(['Ahsoka', 'Andor', 'Archer', 'Cupertino', 'K'])

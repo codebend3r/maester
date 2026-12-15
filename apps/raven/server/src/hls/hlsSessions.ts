@@ -20,7 +20,6 @@ import { type AccountPass, type PassAccess, type PassGrant, openPass } from '@/a
 import { AUTH_ENCODINGS } from '@/auth/accessToken'
 import { CLOCK, type Clock } from '@/clock'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
-import { errorMessage } from '@/errorMessage'
 import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import type { HlsDialect } from '@/ffmpeg/ffmpegVersion'
 import { type HlsSource, hlsArgs } from '@/ffmpeg/hlsArgs'
@@ -28,6 +27,7 @@ import { mintCapability } from '@/hls/hlsCapability'
 import { markedBySlot } from '@/deploy/deploySlot'
 import { splitSegmentFile } from '@/hls/segmentFiles'
 import { RunReplaced, SegmentRun } from '@/hls/segmentRun'
+import { messageOf } from '@shared/server'
 
 // How many times a request cuts its segment again when the listed file cannot be read.
 const MAX_READ_MISSES = 2
@@ -656,7 +656,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
         await rm(entry.folder, { recursive: true, force: true })
       },
     }).catch((error: unknown) =>
-      this.logger.warn(`Could not rest a stream session: ${errorMessage(error)}`),
+      this.logger.warn(`Could not rest a stream session: ${messageOf(error)}`),
     )
   }
 
@@ -670,7 +670,7 @@ export class HlsSessions implements OnModuleInit, OnModuleDestroy {
     const cleanup: Promise<void> = this.stopRun({ entry, reason: sessionEnded() })
       .then(() => rm(entry.folder, { recursive: true, force: true }))
       .catch((error: unknown) =>
-        this.logger.warn(`Could not delete a stream's segments: ${errorMessage(error)}`),
+        this.logger.warn(`Could not delete a stream's segments: ${messageOf(error)}`),
       )
       .finally(() => this.cleanups.delete(cleanup))
     this.cleanups.add(cleanup)

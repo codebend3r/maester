@@ -6,11 +6,11 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
-import { errorMessage } from '@/errorMessage'
 import { type LibraryRecord, LibrariesRepository, samePaths } from '@/libraries/librariesRepository'
 import type { IsNetworkShare, WatchFolder, Watching } from '@/scanner/folderWatch'
 import { ScannerService } from '@/scanner/scannerService'
 import { isSkippedPlace } from '@/scanner/walk'
+import { messageOf } from '@shared/server'
 
 // How the watcher watches and waits; a test makes the waits short.
 export type WatchOptions = {
@@ -135,7 +135,7 @@ export class LibraryWatcher implements OnApplicationBootstrap, OnModuleDestroy {
     this.watches.set(library.id, watch)
     // Until it is known, the library is checked on the timer as well.
     this.hear(watch).catch((error: unknown) =>
-      this.logger.warn(`Could not tell where "${library.name}" is: ${errorMessage(error)}`),
+      this.logger.warn(`Could not tell where "${library.name}" is: ${messageOf(error)}`),
     )
     library.paths.forEach((root) => {
       const watcher = this.options.watchFolder({
@@ -194,7 +194,7 @@ export class LibraryWatcher implements OnApplicationBootstrap, OnModuleDestroy {
   private fallBack({ library, error }: LibraryWatcherFallBackProps): void {
     if (this.watches.get(library.id)?.mode !== WATCH_MODES.watching) return
     this.logger.warn(
-      `Could not watch the folders of "${library.name}" (${errorMessage(error)}); its quick scan will find the changes`,
+      `Could not watch the folders of "${library.name}" (${messageOf(error)}); its quick scan will find the changes`,
     )
     this.stop(library.id)
     this.watches.set(library.id, { mode: WATCH_MODES.unwatched, paths: library.paths })

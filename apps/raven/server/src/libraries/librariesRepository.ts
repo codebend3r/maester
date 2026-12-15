@@ -9,8 +9,10 @@ import {
   defaultLibrarySettings,
   isLibrarySettings,
   isPathLayout,
+  ITEM_TYPES,
   keyOf,
   MATCH_STATES,
+  RATING_SOURCES,
 } from '@raven/core'
 import { DatabaseService } from '@/db/database'
 import { LOCAL } from '@/metadata/localItems'
@@ -64,7 +66,7 @@ const isSettingName = keyOf(isLibrarySettings.shape)
 
 /**
  * Asks for scores for each movie and show a library holds, reached up from
- * its files through their episodes and seasons, but those raven made up,
+ * its files through their episodes and seasons, but those Raven made up,
  * that have no IMDb, Letterboxd or Metacritic score and that neither
  * score source has answered for (TMDB's own vote is there from the match, so
  * it says nothing). `@since` leaves out titles fetched from TMDB before
@@ -78,10 +80,10 @@ const REQUEST_SCORES = `WITH RECURSIVE up(id) AS (
      WHERE i.parent_id IS NOT NULL)
   INSERT OR IGNORE INTO score_requests (library_id, item_id)
   SELECT @id, i.id FROM up JOIN items i ON i.id = up.id
-   WHERE i.type IN ('movie', 'show') AND i.tmdb_id NOT GLOB @local
+   WHERE i.type IN (@movie, @show) AND i.tmdb_id NOT GLOB @local
      AND i.fetched_at >= @since
      AND i.mdblist_fetched_at IS NULL AND i.omdb_fetched_at IS NULL
-     AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.item_id = i.id AND r.source <> 'tmdb')`
+     AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.item_id = i.id AND r.source <> @tmdb)`
 
 // A 4K frame, as `resolutionLabel` in `@raven/core` reads one: scope encodes shave height, so width counts too.
 const IS_4K = '(m.width >= 3200 OR m.height >= 1800)'
@@ -304,7 +306,14 @@ export class LibrariesRepository {
   }: LibrariesRepositoryStartRatingsRefreshProps): number {
     return this.db.transaction(() => {
       const asked = shouldAsk
-        ? this.db.prepare(REQUEST_SCORES).run({ id, local: `${LOCAL}*`, since }).changes
+        ? this.db.prepare(REQUEST_SCORES).run({
+            id,
+            local: `${LOCAL}*`,
+            since,
+            movie: ITEM_TYPES.movie,
+            show: ITEM_TYPES.show,
+            tmdb: RATING_SOURCES.tmdb,
+          }).changes
         : 0
       const { startedAt, total } = this.ratingsRefresh(id)
       this.db
@@ -352,28 +361,30 @@ export class LibrariesRepository {
 
   // Each path a library keeps holds on to what a scan found it to be; a new one starts unread.
   private replacePaths({ id, paths }: LibrariesRepositoryReplacePathsProps): void {
-    const found = new Map(
-      this.db
-        .prepare<[number], Pick<PathRow, 'path' | 'layout' | 'group_folders'>>(
-          'SELECT path, layout, group_folders FROM library_paths WHERE library_id = ?',
-        )
-        .all(id)
-        .map((row) => [row.path, row]),
-    )
-    this.db.prepare('DELETE FROM library_paths WHERE library_id = ?').run(id)
-    const insert = this.db.prepare(
-      `INSERT INTO library_paths (library_id, path, position, layout, group_folders)
-       VALUES (?, ?, ?, ?, ?)`,
-    )
-    paths.forEach((path, position) =>
-      insert.run(
-        id,
-        path,
-        position,
-        found.get(path)?.layout ?? null,
-        found.get(path)?.group_folders ?? 0,
-      ),
-    )
+    this.db.transaction(() => {
+      const found = new Map(
+        this.db
+          .prepare<[number], Pick<PathRow, 'path' | 'layout' | 'group_folders'>>(
+            'SELECT path, layout, group_folders FROM library_paths WHERE library_id = ?',
+          )
+          .all(id)
+          .map((row) => [row.path, row]),
+      )
+      this.db.prepare('DELETE FROM library_paths WHERE library_id = ?').run(id)
+      const insert = this.db.prepare(
+        `INSERT INTO library_paths (library_id, path, position, layout, group_folders)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      paths.forEach((path, position) =>
+        insert.run(
+          id,
+          path,
+          position,
+          found.get(path)?.layout ?? null,
+          found.get(path)?.group_folders ?? 0,
+        ),
+      )
+    })()
   }
 
   // A new library starts with its type's defaults, under whatever settings were sent.

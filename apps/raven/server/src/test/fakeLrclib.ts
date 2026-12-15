@@ -1,5 +1,5 @@
 import { CONTENT_TYPES, HEADERS } from '@shared/server'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 
 // The host LRCLIB answers on.
 export const LRCLIB_HOST = 'lrclib.net'
@@ -17,7 +17,7 @@ type FakeLrclibProps = { records: readonly FakeLyrics[] }
 export const fakeLrclib = ({ records }: FakeLrclibProps) => {
   const state = { isDown: false }
   const requests: { query: Record<string, string>; userAgent: string | null }[] = []
-  const fetch: MetadataFetch = async ({ url, init }) => {
+  const fetch: OutboundFetch = async ({ url, init }) => {
     const parsed = new URL(url)
     requests.push({
       query: Object.fromEntries(parsed.searchParams),

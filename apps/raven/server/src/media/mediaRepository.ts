@@ -41,6 +41,7 @@ import { ItemImagesRepository } from '@/metadata/itemImagesRepository'
 import { MetadataRepository } from '@/metadata/metadataRepository'
 import { MusicRepository } from '@/music/musicRepository'
 import { type SearchWordParams, wordsSearchOf } from '@/search/searchWords'
+import { groupBy } from '@/groupBy'
 
 // A card's library and the item on it, if any.
 type CardItem = { libraryId: number; itemId: number | null }
@@ -482,11 +483,12 @@ export class MediaRepository {
       )
       .all({ account }, JSON.stringify(itemIds))
     const items = this.items(rows)
-    return rows.reduce((byItem, row, index) => {
+    const linked = rows.flatMap((row, index) => {
       const item = items[index]
-      if (!item) return byItem
-      return byItem.set(row.linked_item, [...(byItem.get(row.linked_item) ?? []), item])
-    }, new Map<number, MediaItem[]>())
+      return item ? [{ itemId: row.linked_item, item }] : []
+    })
+    const byItem = groupBy({ items: linked, key: (link) => link.itemId })
+    return new Map([...byItem].map(([itemId, links]) => [itemId, links.map((link) => link.item)]))
   }
 
   /**

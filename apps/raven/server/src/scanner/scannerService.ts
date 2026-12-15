@@ -1,5 +1,5 @@
 import { ScanControl } from '@/scanner/scanControl'
-import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common'
+import { Inject, Injectable, Logger } from '@nestjs/common'
 import {
   KIND_RULES,
   MEDIA_TYPES,
@@ -11,7 +11,6 @@ import {
 } from '@raven/core'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { DatabaseService } from '@/db/database'
-import { errorMessage } from '@/errorMessage'
 import { ServerEvents } from '@/events/serverEvents'
 import { FfmpegService, FfmpegTimeoutError } from '@/ffmpeg/ffmpegService'
 import { type LibraryRecord, LibrariesRepository } from '@/libraries/librariesRepository'
@@ -20,12 +19,12 @@ import { MediaIndex, type ProbeTarget } from '@/media/mediaIndex'
 import { MetadataService } from '@/metadata/metadataService'
 import { MusicIndexer } from '@/music/musicIndexer'
 import { MusicRepository } from '@/music/musicRepository'
-import { mapWithConcurrency } from '@/scanner/concurrency'
+import { mapWithConcurrency } from '@/work/concurrency'
 import { layoutsOf, withTitleRoots } from '@/scanner/layout'
 import { type Reconciled, changesAnything, reconcile } from '@/scanner/reconcile'
 import { type KnownStats, type WalkResult, isUnder, outermost, walkVideos } from '@/scanner/walk'
-import { StartupWork } from '@/startupWork'
 import { ThumbnailService } from '@/thumbnails/thumbnailService'
+import { messageOf } from '@shared/server'
 
 const IDLE: ScanStatus = {
   state: SCAN_STATES.idle,
@@ -175,28 +174,62 @@ type ScannerServiceRunProps = {
   signal: AbortSignal
 }
 
-type ScannerServiceScanLibraryProps = {
-  library: LibraryRecord
-  signal: AbortSignal
-}
-
 type ScannerServiceFinishFullScanProps = {
   library: LibraryRecord
   error: string | null
 }
 
-type ScannerServiceQuickScanLibraryProps = {
+type ScopeKind = Scope['kind']
+
+type ScopeOfKind = { [K in ScopeKind]: Extract<Scope, { kind: K }> }
+
+type ScanReportProps<K extends ScopeKind> = {
   library: LibraryRecord
-  places: readonly string[]
-  reason: QuickScanReason
+  scope: ScopeOfKind[K]
   signal: AbortSignal
 }
 
-type ScannerServiceRefreshPlacesProps = {
-  library: LibraryRecord
-  places: readonly string[]
-  signal: AbortSignal
+type ScannerServiceReportForProps<K extends ScopeKind> = ScanReportProps<K> & { kind: K }
+
+// What a scan found once it reindexed, and whether any of it is new.
+type ScanFound = {
+  walk: WalkResult
+  changes: Reconciled
+  toProbe: readonly ProbeTarget[]
+  isNew: boolean
 }
+
+/**
+ * How a kind of scan tells the status and the log what it does, and where
+ * it stops: a full scan reports everything, a quick scan its progress (a
+ * check only once it finds something new), and a refresh only the log.
+ */
+type ScanReport = {
+  // Whether a file whose probe timed out last time is probed again; a check leaves it to a scan someone starts.
+  shouldRetryUnprobed: boolean
+  // Whether the probe and the matching run even when nothing is new.
+  shouldAlwaysProbe: boolean
+  // Before the walk.
+  begin: () => void
+  onFound?: (count: number) => void
+  // Told what the walk found; false stops the scan there.
+  found: (found: ScanFound) => boolean
+  onProbed: () => void
+  // The scan ran to its end uncancelled.
+  finish: (found: ScanFound) => Promise<void> | void
+  // A cancel, or a full scan taking over, stopped it.
+  cancelled: () => void
+  failed: (error: unknown) => void
+  // Last, however the scan ended.
+  settle: () => void
+}
+
+type ScanReports = { [K in ScopeKind]: (props: ScanReportProps<K>) => ScanReport }
+
+// A library's scan state: its live status, if read, and the scan running now, if any.
+type LibraryScan = { status: ScanStatus | null; slot: Slot | null }
+
+type ScannerServiceSetScanProps = { libraryId: number; patch: Partial<LibraryScan> }
 
 type ScannerServiceReindexProps = {
   library: LibraryRecord
@@ -248,10 +281,16 @@ type Reindexed = {
  * scan that keeps out of sight until it finds something.
  */
 @Injectable()
-export class ScannerService implements OnApplicationBootstrap {
+export class ScannerService {
   private readonly logger = new Logger(ScannerService.name)
-  private readonly statuses = new Map<number, ScanStatus>()
-  private readonly slots = new Map<number, Slot>()
+  private readonly libraryScans = new Map<number, LibraryScan>()
+
+  // How each kind of scan reports, by the kind of scope it covers.
+  private readonly scanReports: ScanReports = {
+    [SCOPE_KINDS.library]: (props) => this.fullScanReport(props),
+    [SCOPE_KINDS.quick]: (props) => this.quickScanReport(props),
+    [SCOPE_KINDS.places]: (props) => this.refreshReport(props),
+  }
 
   constructor(
     @Inject(SERVER_CONFIG) private readonly config: ServerConfig,
@@ -264,26 +303,36 @@ export class ScannerService implements OnApplicationBootstrap {
     @Inject(MetadataService) private readonly metadata: MetadataService,
     @Inject(MusicIndexer) private readonly music: MusicIndexer,
     @Inject(DatabaseService) private readonly database: DatabaseService,
-    @Inject(StartupWork) private readonly startup: StartupWork,
     @Inject(ScanControl) private readonly scans: ScanControl,
     @Inject(MusicRepository) private readonly albums: MusicRepository,
   ) {}
 
-  // The scans on boot are steps of the work on boot, a library each, so the server listens first.
-  onApplicationBootstrap(): void {
-    if (this.config.scanOnStart) {
-      this.startup.add(this.libraries.list().map((library) => () => this.quickScan(library.id)))
-    }
+  // The scans on boot, a library each, as steps of the work on boot (`BootSteps`), so the server listens first.
+  bootSteps(): ReadonlyArray<() => void> {
+    if (!this.config.scanOnStart) return []
+    return this.libraries.list().map((library) => () => this.quickScan(library.id))
   }
 
   // The library's live status; before anything has run this process, what its record remembers.
   status(libraryId: number): ScanStatus {
-    const live = this.statuses.get(libraryId)
+    const live = this.libraryScans.get(libraryId)?.status ?? null
     if (live) return live
     const { fullScannedAt, quickScannedAt } = this.libraries.scanTimes(libraryId)
     const remembered: ScanStatus = { ...IDLE, finishedAt: fullScannedAt, quickScannedAt }
-    this.statuses.set(libraryId, remembered)
+    this.setScan({ libraryId, patch: { status: remembered } })
     return remembered
+  }
+
+  // The scan running now in the library, or null when none is.
+  private slotOf(libraryId: number): Slot | null {
+    return this.libraryScans.get(libraryId)?.slot ?? null
+  }
+
+  // Changes what is kept of a library's scan; one with neither a status nor a slot is forgotten.
+  private setScan({ libraryId, patch }: ScannerServiceSetScanProps): void {
+    const scan = { status: null, slot: null, ...this.libraryScans.get(libraryId), ...patch }
+    if (scan.status === null && scan.slot === null) this.libraryScans.delete(libraryId)
+    else this.libraryScans.set(libraryId, scan)
   }
 
   // Starts a full scan, taking over from any other kind under way (see `request`), and returns the status.
@@ -322,18 +371,18 @@ export class ScannerService implements OnApplicationBootstrap {
 
   // Resolves once the library has no scan running or waiting.
   async whenIdle(libraryId: number): Promise<void> {
-    const slot = this.slots.get(libraryId)
+    const slot = this.slotOf(libraryId)
     if (!slot) return
     await slot.running
     return this.whenIdle(libraryId)
   }
 
   forget(libraryId: number): void {
-    this.statuses.delete(libraryId)
+    this.setScan({ libraryId, patch: { status: null } })
   }
 
   private update({ libraryId, patch }: ScannerServiceUpdateProps): void {
-    this.statuses.set(libraryId, { ...this.status(libraryId), ...patch })
+    this.setScan({ libraryId, patch: { status: { ...this.status(libraryId), ...patch } } })
   }
 
   /**
@@ -346,7 +395,7 @@ export class ScannerService implements OnApplicationBootstrap {
    */
   private request({ libraryId, scope }: ScannerServiceRequestProps): void {
     if (this.scans.isStopped) return
-    const slot = this.slots.get(libraryId)
+    const slot = this.slotOf(libraryId)
     if (!slot) return this.start({ libraryId, scope })
     slot.next = mergeScopes({ waiting: slot.next, scope })
     if (scope.kind === SCOPE_KINDS.library && slot.scope.kind !== SCOPE_KINDS.library) {
@@ -378,9 +427,9 @@ export class ScannerService implements OnApplicationBootstrap {
       scope,
       signal: AbortSignal.any([abort.signal, this.scans.signal]),
     })
-      .catch((error: unknown) => this.logger.error(`Scan failed: ${errorMessage(error)}`))
+      .catch((error: unknown) => this.logger.error(`Scan failed: ${messageOf(error)}`))
       .then(() => this.startNext(libraryId))
-    this.slots.set(libraryId, { running, scope, next: null, abort })
+    this.setScan({ libraryId, patch: { slot: { running, scope, next: null, abort } } })
   }
 
   /**
@@ -392,92 +441,110 @@ export class ScannerService implements OnApplicationBootstrap {
    * remembers; the scan it took over from no longer reports.
    */
   cancel(libraryId: number): ScanStatus {
-    const slot = this.slots.get(libraryId)
+    const slot = this.slotOf(libraryId)
     if (slot) {
       slot.next = null
       slot.abort.abort()
-      if (isPreempted(slot.abort.signal)) this.statuses.delete(libraryId)
+      if (isPreempted(slot.abort.signal)) this.setScan({ libraryId, patch: { status: null } })
     }
     return this.status(libraryId)
   }
 
   // The scan that waited, if any, now takes its turn.
   private startNext(libraryId: number): void {
-    const next = this.slots.get(libraryId)?.next
+    const next = this.slotOf(libraryId)?.next ?? null
     if (next && !this.scans.isStopped) this.start({ libraryId, scope: next })
-    else this.slots.delete(libraryId)
+    else this.setScan({ libraryId, patch: { slot: null } })
   }
 
   private async run({ libraryId, scope, signal }: ScannerServiceRunProps): Promise<void> {
     const library = this.libraries.get(libraryId)
     if (!library) return
-    switch (scope.kind) {
-      case SCOPE_KINDS.library:
-        return this.scanLibrary({ library, signal })
-      case SCOPE_KINDS.quick:
-        return this.quickScanLibrary({
-          library,
-          places: scope.places,
-          reason: scope.reason,
-          signal,
-        })
-      case SCOPE_KINDS.places:
-        return this.refreshPlaces({ library, places: scope.places, signal })
-      default: {
-        const unknown: never = scope
-        return unknown
+    const report = this.reportFor({ kind: scope.kind, library, scope, signal })
+    report.begin()
+    try {
+      const reindexed = await this.reindex({ library, scope, signal, onFound: report.onFound })
+      const { walk, changes, media } = reindexed
+      const retried = new Set(changes.unprobed.map(({ id }) => id))
+      const toProbe = report.shouldRetryUnprobed
+        ? reindexed.toProbe
+        : reindexed.toProbe.filter(({ id }) => !retried.has(id))
+      const found = {
+        walk,
+        changes,
+        toProbe,
+        isNew: changesAnything(changes) || toProbe.length > 0,
       }
+      if (!report.found(found)) return
+      if (found.isNew || report.shouldAlwaysProbe) {
+        await this.probeAndMatch({
+          libraryId: library.id,
+          media,
+          toProbe,
+          signal,
+          onProbed: report.onProbed,
+        })
+      }
+      if (signal.aborted) return report.cancelled()
+      await report.finish(found)
+    } catch (error) {
+      if (signal.aborted) return report.cancelled()
+      report.failed(error)
+    } finally {
+      report.settle()
     }
   }
 
-  // A full scan: everything under the library's paths, its progress and outcome in the status.
-  private async scanLibrary({ library, signal }: ScannerServiceScanLibraryProps): Promise<void> {
-    this.music.resetFolderCovers()
-    this.beginFullScan(library.id)
-    try {
-      const { walk, changes, toProbe, media } = await this.reindex({
-        library,
-        scope: { kind: SCOPE_KINDS.library },
-        signal,
-        onFound: (count) =>
-          this.update({
-            libraryId: library.id,
-            patch: { found: this.status(library.id).found + count },
-          }),
-      })
-      this.update({
-        libraryId: library.id,
-        patch: {
-          state: SCAN_STATES.indexing,
-          found: walk.files.length,
-          processed: walk.files.length - toProbe.length,
-        },
-      })
-      await this.probeAndMatch({
-        libraryId: library.id,
-        media,
-        toProbe,
-        signal,
-        onProbed: () =>
-          this.update({
-            libraryId: library.id,
-            patch: { processed: this.status(library.id).processed + 1 },
-          }),
-      })
-      if (signal.aborted) return this.cancelFullScan(library)
-      // Thumbnails that timed out on an earlier pass get another go.
-      this.thumbnails.retryPending()
+  // The report for a scan of `scope`, from `scanReports`.
+  private reportFor<K extends ScopeKind>({
+    kind,
+    ...props
+  }: ScannerServiceReportForProps<K>): ScanReport {
+    const reportOf: ScanReports[K] = this.scanReports[kind]
+    return reportOf(props)
+  }
 
-      const unreadable = walk.unreadable.map((place) => `Could not read ${place}.`)
-      this.finishFullScan({
-        library,
-        error: unreadable.length > 0 ? unreadable.join(' ') : null,
-      })
-      this.logger.log(`Scanned "${library.name}": ${summary({ walk, changes, toProbe })}`)
-    } catch (error) {
-      if (signal.aborted) return this.cancelFullScan(library)
-      this.finishFullScan({ library, error: errorMessage(error) })
-      this.logger.error(`Scan of "${library.name}" failed: ${errorMessage(error)}`)
+  // A full scan: everything under the library's paths, its progress and outcome in the status.
+  private fullScanReport({ library }: ScanReportProps<typeof SCOPE_KINDS.library>): ScanReport {
+    const libraryId = library.id
+    return {
+      shouldRetryUnprobed: true,
+      shouldAlwaysProbe: true,
+      begin: () => {
+        this.music.resetFolderCovers()
+        this.beginFullScan(libraryId)
+      },
+      onFound: (count) =>
+        this.update({ libraryId, patch: { found: this.status(libraryId).found + count } }),
+      found: ({ walk, toProbe }) => {
+        this.update({
+          libraryId,
+          patch: {
+            state: SCAN_STATES.indexing,
+            found: walk.files.length,
+            processed: walk.files.length - toProbe.length,
+          },
+        })
+        return true
+      },
+      onProbed: () =>
+        this.update({ libraryId, patch: { processed: this.status(libraryId).processed + 1 } }),
+      finish: ({ walk, changes, toProbe }) => {
+        // Thumbnails that timed out on an earlier pass get another go.
+        this.thumbnails.retryPending()
+        const unreadable = walk.unreadable.map((place) => `Could not read ${place}.`)
+        this.finishFullScan({
+          library,
+          error: unreadable.length > 0 ? unreadable.join(' ') : null,
+        })
+        this.logger.log(`Scanned "${library.name}": ${summary({ walk, changes, toProbe })}`)
+      },
+      cancelled: () => this.cancelFullScan(library),
+      failed: (error) => {
+        this.finishFullScan({ library, error: messageOf(error) })
+        this.logger.error(`Scan of "${library.name}" failed: ${messageOf(error)}`)
+      },
+      settle: () => undefined,
     }
   }
 
@@ -510,16 +577,17 @@ export class ScannerService implements OnApplicationBootstrap {
    * progress and outcome; only its quick scan time moves on. A quiet one
    * takes the status, and the time, only once it finds something new.
    */
-  private async quickScanLibrary({
+  private quickScanReport({
     library,
-    places,
-    reason,
+    scope,
     signal,
-  }: ScannerServiceQuickScanLibraryProps): Promise<void> {
+  }: ScanReportProps<typeof SCOPE_KINDS.quick>): ScanReport {
+    const libraryId = library.id
+    const { reason } = scope
     const isQuiet = reason === QUICK_SCAN_REASONS.check
     // Once a full scan has taken over, the status is its own.
     const report = (patch: ScanPatch) => {
-      if (!isPreempted(signal)) this.update({ libraryId: library.id, patch })
+      if (!isPreempted(signal)) this.update({ libraryId, patch })
     }
     const begin = () =>
       report({
@@ -530,65 +598,52 @@ export class ScannerService implements OnApplicationBootstrap {
         startedAt: new Date().toISOString(),
         error: null,
       })
-    if (!isQuiet) begin()
-    try {
-      const reindexed = await this.reindex({
-        library,
-        scope: { kind: SCOPE_KINDS.quick, places, reason },
-        signal,
-        onFound: (count) => {
-          if (isQuiet) return
-          report({ found: this.status(library.id).found + count })
-        },
-      })
-      const { walk, changes, media } = reindexed
-      // A check leaves a probe that timed out to a scan someone starts.
-      const retried = new Set(changes.unprobed.map(({ id }) => id))
-      const toProbe = isQuiet
-        ? reindexed.toProbe.filter(({ id }) => !retried.has(id))
-        : reindexed.toProbe
-      const isNew = changesAnything(changes) || toProbe.length > 0
-      if (isQuiet) {
-        if (!isNew) return
-        begin()
-      }
-      report({
-        state: SCAN_STATES.indexing,
-        found: walk.files.length,
-        processed: walk.files.length - toProbe.length,
-      })
-      if (isNew) {
-        await this.probeAndMatch({
-          libraryId: library.id,
-          media,
-          toProbe,
-          signal,
-          onProbed: () => report({ processed: this.status(library.id).processed + 1 }),
+    return {
+      shouldRetryUnprobed: !isQuiet,
+      shouldAlwaysProbe: false,
+      begin: () => {
+        if (!isQuiet) begin()
+      },
+      onFound: (count) => {
+        if (isQuiet) return
+        report({ found: this.status(libraryId).found + count })
+      },
+      found: ({ walk, toProbe, isNew }) => {
+        if (isQuiet) {
+          if (!isNew) return false
+          begin()
+        }
+        report({
+          state: SCAN_STATES.indexing,
+          found: walk.files.length,
+          processed: walk.files.length - toProbe.length,
         })
-      }
+        return true
+      },
+      onProbed: () => report({ processed: this.status(libraryId).processed + 1 }),
+      finish: async ({ walk, changes, toProbe, isNew }) => {
+        // A path it could not read (a share that is down) leaves the scan unfinished, so the time stands.
+        if (walk.unreadable.length > 0) {
+          this.logger.warn(
+            `Quick scan of "${library.name}" could not read ${walk.unreadable.join(', ')}`,
+          )
+          return
+        }
+        if (isNew && reason === QUICK_SCAN_REASONS.asked) {
+          report({ state: SCAN_STATES.matching })
+          await untilAborted({ signal, until: this.metadata.whenIdle() })
+          if (signal.aborted) return
+        }
+        const at = new Date().toISOString()
+        this.libraries.markQuickScan({ id: libraryId, at })
+        this.update({ libraryId, patch: { quickScannedAt: at } })
+        this.logger.log(`Quick scan of "${library.name}": ${summary({ walk, changes, toProbe })}`)
+      },
       // A cancelled scan did not finish, so its time stands.
-      if (signal.aborted) return
-      // A path it could not read (a share that is down) leaves the scan unfinished, so the time stands.
-      if (walk.unreadable.length > 0) {
-        this.logger.warn(
-          `Quick scan of "${library.name}" could not read ${walk.unreadable.join(', ')}`,
-        )
-        return
-      }
-      if (isNew && reason === QUICK_SCAN_REASONS.asked) {
-        report({ state: SCAN_STATES.matching })
-        await untilAborted({ signal, until: this.metadata.whenIdle() })
-        if (signal.aborted) return
-      }
-      const at = new Date().toISOString()
-      this.libraries.markQuickScan({ id: library.id, at })
-      this.update({ libraryId: library.id, patch: { quickScannedAt: at } })
-      this.logger.log(`Quick scan of "${library.name}": ${summary({ walk, changes, toProbe })}`)
-    } catch (error) {
-      if (signal.aborted) return
-      this.logger.warn(`Quick scan of "${library.name}" failed: ${errorMessage(error)}`)
-    } finally {
-      report({ state: SCAN_STATES.idle })
+      cancelled: () => undefined,
+      failed: (error) =>
+        this.logger.warn(`Quick scan of "${library.name}" failed: ${messageOf(error)}`),
+      settle: () => report({ state: SCAN_STATES.idle }),
     }
   }
 
@@ -597,30 +652,19 @@ export class ScannerService implements OnApplicationBootstrap {
    * full scan. Most refreshes are a subtitle or a poster written beside a
    * video, and change nothing.
    */
-  private async refreshPlaces({
-    library,
-    places,
-    signal,
-  }: ScannerServiceRefreshPlacesProps): Promise<void> {
-    try {
-      const { walk, changes, toProbe, media } = await this.reindex({
-        library,
-        scope: { kind: SCOPE_KINDS.places, places },
-        signal,
-      })
-      if (!changesAnything(changes) && toProbe.length === 0) return
-      await this.probeAndMatch({
-        libraryId: library.id,
-        media,
-        toProbe,
-        signal,
-        onProbed: () => undefined,
-      })
-      if (signal.aborted) return
-      this.logger.log(`Refreshed "${library.name}": ${summary({ walk, changes, toProbe })}`)
-    } catch (error) {
-      if (signal.aborted) return
-      this.logger.warn(`Refresh of "${library.name}" failed: ${errorMessage(error)}`)
+  private refreshReport({ library }: ScanReportProps<typeof SCOPE_KINDS.places>): ScanReport {
+    return {
+      shouldRetryUnprobed: true,
+      shouldAlwaysProbe: false,
+      begin: () => undefined,
+      found: ({ isNew }) => isNew,
+      onProbed: () => undefined,
+      finish: ({ walk, changes, toProbe }) =>
+        this.logger.log(`Refreshed "${library.name}": ${summary({ walk, changes, toProbe })}`),
+      cancelled: () => undefined,
+      failed: (error) =>
+        this.logger.warn(`Refresh of "${library.name}" failed: ${messageOf(error)}`),
+      settle: () => undefined,
     }
   }
 
@@ -764,9 +808,9 @@ export class ScannerService implements OnApplicationBootstrap {
           await this.probeOne({ libraryId, media, id, path })
         } catch (error) {
           if (!(error instanceof FfmpegTimeoutError)) {
-            this.index.saveProbeError({ id, error: errorMessage(error) })
+            this.index.saveProbeError({ id, error: messageOf(error) })
           }
-          this.logger.warn(`Could not probe ${path}: ${errorMessage(error)}`)
+          this.logger.warn(`Could not probe ${path}: ${messageOf(error)}`)
         }
         onProbed()
       },

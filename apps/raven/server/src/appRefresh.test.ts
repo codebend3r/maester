@@ -9,7 +9,7 @@ import type { ServerConfig } from '@/config'
 import { DatabaseService } from '@/db/database'
 import { MetadataService } from '@/metadata/metadataService'
 import { ScoreSweep } from '@/metadata/scoreSweep'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { ScannerService } from '@/scanner/scannerService'
 import { StartupWork } from '@/startupWork'
 import { adminCookie, holdOpen, NOT_WATCHING, testConfig } from '@/test/app'
@@ -35,7 +35,7 @@ const MDBLIST = {
 type RefreshServerProps = {
   prefix: string
   files: string[]
-  fetch: MetadataFetch
+  fetch: OutboundFetch
   config?: Partial<ServerConfig>
 }
 
@@ -67,7 +67,7 @@ const refreshServer = ({ prefix, files, fetch, config = {} }: RefreshServerProps
         ...config,
       },
       quiet: true,
-      metadataFetch: fetch,
+      outboundFetch: fetch,
       watch: NOT_WATCHING,
     })
     await state.app.init()
@@ -233,7 +233,7 @@ describe('a library Update ratings and Quick scan', () => {
     isMdblistDown: false,
   }
   // MDBList's answers wait while they are held, so a Refresh stays under way, and fail while it is down.
-  const fetch: MetadataFetch = async ({ url, init }) => {
+  const fetch: OutboundFetch = async ({ url, init }) => {
     const isMdblist = new URL(url).host === 'api.mdblist.com'
     if (isMdblist && holding.isMdblistDown) throw new TypeError('fetch failed')
     const held = holding.mdblist

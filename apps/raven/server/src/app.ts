@@ -8,7 +8,7 @@ import type { AuthFetch } from '@/auth/tokenVerifier'
 import { type Clock, SYSTEM_CLOCK } from '@/clock'
 import type { ServerConfig } from '@/config'
 import type { AiFetch } from '@/metadata/aiClient'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import type { ReachabilityFetch } from '@/remoteAccess/reachability'
 import { registerApiCorsHook } from '@/apiCors'
 import type { AllowedOriginCheck } from '@/cors'
@@ -23,7 +23,7 @@ type CreateAppProps = {
   config: ServerConfig
   quiet?: boolean
   // Stands in for TMDB in tests; left out, metadata calls go to the network.
-  metadataFetch?: MetadataFetch
+  outboundFetch?: OutboundFetch
   // Stands in for Claude in tests; left out, AI lookups go to the network.
   aiFetch?: AiFetch
   // Shorter waits for the folder watcher in tests.
@@ -49,7 +49,7 @@ type CreateAppProps = {
 export const createApp = async ({
   config,
   quiet = false,
-  metadataFetch,
+  outboundFetch,
   aiFetch,
   watch,
   authFetch,
@@ -63,7 +63,7 @@ export const createApp = async ({
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.register({
       config,
-      metadataFetch,
+      outboundFetch,
       aiFetch,
       watch,
       authFetch,

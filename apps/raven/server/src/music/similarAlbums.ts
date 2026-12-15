@@ -1,6 +1,8 @@
 import { MATCH_STATES, foldTitle, isStringArray } from '@raven/core'
 import type Sqlite from 'better-sqlite3'
 import { parseJsonAs } from '@/db/json'
+import { groupBy } from '@/groupBy'
+import { COVER_SOURCES } from '@/music/musicCoverStore'
 
 type MergeSimilarAlbumsProps = { db: Sqlite.Database; libraryId: number }
 
@@ -66,11 +68,7 @@ const clustersOf = ({ candidates }: ClusterProps): Candidate[][] => {
       if (a.group === b.group && isSameRelease({ a, b })) parent.set(rootOf(b.id), rootOf(a.id))
     }),
   )
-  const clusters = candidates.reduce((found, candidate) => {
-    const root = rootOf(candidate.id)
-    found.set(root, [...(found.get(root) ?? []), candidate])
-    return found
-  }, new Map<number, Candidate[]>())
+  const clusters = groupBy({ items: candidates, key: (candidate) => rootOf(candidate.id) })
   return [...clusters.values()].filter((cluster) => cluster.length > 1)
 }
 
@@ -140,8 +138,8 @@ export const foldInto = ({ db, keeper, other }: FoldIntoProps): void => {
     `UPDATE albums SET (cover_source, cover_ref, cover_stamp) =
        (SELECT cover_source, cover_ref, cover_stamp FROM albums WHERE id = @other)
      WHERE id = @keeper AND cover_source IS NULL AND EXISTS (
-       SELECT 1 FROM albums peer WHERE peer.id = @other AND peer.cover_source IN ('file', 'embedded'))`,
-  ).run({ keeper, other })
+       SELECT 1 FROM albums peer WHERE peer.id = @other AND peer.cover_source IN (@file, @embedded))`,
+  ).run({ keeper, other, file: COVER_SOURCES.file, embedded: COVER_SOURCES.embedded })
   db.prepare(
     `INSERT INTO album_favourites (account_id, album_id, added_at)
      SELECT account_id, @keeper, added_at FROM album_favourites WHERE album_id = @other

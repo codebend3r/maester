@@ -25,6 +25,8 @@ import {
   isBugReportStatusChange,
   isPlaybackDiagnostics,
   withoutTickets,
+  type BugReportStatusChange,
+  ROUTES,
 } from '@raven/core'
 import { CACHE_POLICIES, HEADERS, HTTP_STATUSES } from '@shared/server'
 import type { FastifyRequest } from 'fastify'
@@ -35,6 +37,7 @@ import { parseBody } from '@/parseBody'
 import { BUG_REPORT_DELETIONS, BugReportsRepository } from '@/reports/bugReportsRepository'
 import { ViewingAccount } from '@/media/viewingAccountParam'
 import type { AccountKey } from '@/media/viewingAccountKeys'
+import { routeBody } from '@/routeBody'
 
 // How many reports one account may send in `REPORT_WINDOW_MS`, so a stuck player cannot fill the disk.
 export const MAX_REPORTS_PER_WINDOW = 20
@@ -98,13 +101,15 @@ export class BugReportsController {
   @Put(BUG_REPORT_PATHS.status)
   setStatus(
     @Param(BUG_REPORT_PARAMS.id, ParseIntPipe) id: number,
-    @Body() body: unknown,
+    @Body(
+      routeBody({
+        route: ROUTES.archiveBugReportsByStatus,
+        message: 'Expected a status a report can have.',
+      }),
+    )
+    body: BugReportStatusChange,
   ): BugReport {
-    const { status } = parseBody({
-      guard: isBugReportStatusChange,
-      body,
-      message: 'Expected a status a report can have.',
-    })
+    const { status } = body
     const report = this.reports.setStatus({ id, status, at: new Date() })
     if (report === null) throw new NotFoundException('No report')
     return report

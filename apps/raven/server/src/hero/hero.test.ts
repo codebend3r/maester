@@ -153,7 +153,7 @@ describe('home hero', () => {
         libraryPin: '3001',
       },
       quiet: true,
-      metadataFetch: tmdb.fetch,
+      outboundFetch: tmdb.fetch,
     })
     await state.app.init()
     await state.app.getHttpAdapter().getInstance().ready()

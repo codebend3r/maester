@@ -1,10 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { isRecord } from '@raven/core'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
-import { errorMessage } from '@/errorMessage'
-import { METADATA_FETCH, type MetadataFetch } from '@/metadata/tmdbClient'
-import { listAt, serviceJson, textAt } from '@/music/serviceJson'
-import { type RateLimit, createRateLimit } from '@/scanner/concurrency'
+import { OUTBOUND_FETCH, type OutboundFetch } from '@/outboundFetch'
+import { serviceJson } from '@/music/serviceJson'
+import { listAt, sentTextOf } from '@/externalJson'
+import { type RateLimit, createRateLimit } from '@/work/concurrency'
+import { messageOf } from '@shared/server'
 
 const AUDIO_DB_API = 'https://www.theaudiodb.com/api/v1/json'
 const FANART_TV_API = 'https://webservice.fanart.tv/v3/music'
@@ -36,7 +37,7 @@ const audioDbPicturesOf = (body: unknown): string[] => {
   if (!isRecord(body)) return []
   const [artist] = listAt({ record: body, key: AUDIO_DB_ARTISTS })
   if (!isRecord(artist)) return []
-  return AUDIO_DB_FIELDS.flatMap((field) => textAt(artist[field]) ?? [])
+  return AUDIO_DB_FIELDS.flatMap((field) => sentTextOf(artist[field]) ?? [])
 }
 
 // The picture addresses in fanart.tv's artist lookup, in background order: each list's `url`s.
@@ -45,7 +46,7 @@ const fanartTvPicturesOf = (body: unknown): string[] =>
     ? FANART_TV_FIELDS.flatMap((field) =>
         listAt({ record: body, key: field })
           .filter(isRecord)
-          .flatMap((picture) => textAt(picture[FANART_TV_URL]) ?? []),
+          .flatMap((picture) => sentTextOf(picture[FANART_TV_URL]) ?? []),
       )
     : []
 
@@ -65,14 +66,14 @@ export class ArtistArtClient {
 
   constructor(
     @Inject(SERVER_CONFIG) private readonly config: ServerConfig,
-    @Inject(METADATA_FETCH) private readonly fetch: MetadataFetch,
+    @Inject(OUTBOUND_FETCH) private readonly fetch: OutboundFetch,
   ) {}
 
   private async jsonOf({ url, limit, what }: JsonOfProps): Promise<unknown> {
     try {
       return await limit.run(() => serviceJson({ fetch: this.fetch, url }))
     } catch (error) {
-      this.logger.warn(`Could not ask ${what}: ${errorMessage(error)}`)
+      this.logger.warn(`Could not ask ${what}: ${messageOf(error)}`)
       return null
     }
   }

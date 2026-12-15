@@ -1,8 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { type ArtistAbout as About, isRecord, isString } from '@raven/core'
-import { errorMessage } from '@/errorMessage'
 import { Remembered } from '@/music/remembered'
-import { textAt } from '@/music/serviceJson'
+import { textOf } from '@/externalJson'
 import {
   WIKIDATA_PROPERTIES,
   articleOf,
@@ -11,6 +10,7 @@ import {
   entityIdsOf,
 } from '@/music/wikidata'
 import { WikimediaClient } from '@/music/wikimediaClient'
+import { messageOf } from '@shared/server'
 
 // How many awards an about lists, and how many Wikidata names in one call (its limit).
 const AWARDS_MAX = 8
@@ -34,7 +34,7 @@ type ClaimsProps = { claims: Record<string, unknown> }
 // The name the artist was born with; the first Wikidata records.
 export const birthNameOf = ({ claims }: ClaimsProps): string | null => {
   const [name] = claimDataOf({ claims, property: WIKIDATA_PROPERTIES.birthName }).flatMap(
-    (value) => textAt(isRecord(value) ? value.text : null)?.trim() ?? [],
+    (value) => textOf(isRecord(value) ? value.text : null) ?? [],
   )
   return name ?? null
 }
@@ -69,7 +69,7 @@ export class ArtistAbout {
   private async read(mbid: string | null): Promise<About> {
     if (mbid === null) return UNKNOWN
     const entity = await this.wikimedia.entity(mbid).catch((error: unknown) => {
-      this.logger.warn(`Could not find artist ${mbid} on Wikidata: ${errorMessage(error)}`)
+      this.logger.warn(`Could not find artist ${mbid} on Wikidata: ${messageOf(error)}`)
       return null
     })
     if (entity === null) return UNKNOWN

@@ -20,11 +20,11 @@ import {
   isSagaList,
   sagaCover,
 } from '@raven/core'
-import { HEADERS } from '@shared/server'
+import { HEADERS, CONTENT_TYPES } from '@shared/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '@/app'
 import { DatabaseService } from '@/db/database'
-import { RAVEN_CACHE_POLICIES, RAVEN_CONTENT_TYPES } from '@/http'
+import { RAVEN_CACHE_POLICIES } from '@/http'
 import { ItemRefresher } from '@/metadata/itemRefresher'
 import { MatchFiles } from '@/metadata/matchFiles'
 import { MetadataService } from '@/metadata/metadataService'
@@ -186,7 +186,7 @@ describe('movie metadata', () => {
         omdbApiKey: 'omdb-key',
       },
       quiet: true,
-      metadataFetch: tmdb.fetch,
+      outboundFetch: tmdb.fetch,
     })
     await state.app.init()
     await state.app.getHttpAdapter().getInstance().ready()
@@ -319,7 +319,7 @@ describe('movie metadata', () => {
       url: `/api/items/${heat.item?.id}/images/logo?v=${version}`,
     })
     expect(logo.statusCode).toBe(200)
-    expect(logo.headers[HEADERS.contentType]).toBe(RAVEN_CONTENT_TYPES.png)
+    expect(logo.headers[HEADERS.contentType]).toBe(CONTENT_TYPES.png)
 
     const db = app().get(DatabaseService).db
     db.prepare("DELETE FROM item_images WHERE kind = 'logo'").run()
@@ -472,7 +472,7 @@ describe('movie metadata', () => {
       return app().inject({ method: 'GET', url: `/api/people/${personId}` })
     }
 
-    // TMDB is away the first time anyone asks for him, so the page has only raven's credits.
+    // TMDB is away the first time anyone asks for him, so the page has only Raven's credits.
     tmdb.state.down = true
     const fishburne = shape({
       response: await personAt('Laurence Fishburne'),
@@ -530,7 +530,7 @@ describe('movie metadata', () => {
     if (filmography.state !== 'ready') throw new Error(`Filmography ${filmography.state}`)
     const entry = (title: string) => filmography.entries.find((found) => found.title === title)
     expect(entry('The Matrix')?.item).toMatchObject({ id: matrix?.item?.id, title: 'The Matrix' })
-    // raven's own credit as Neo is TMDB's too, so it adds nothing.
+    // Raven's own credit as Neo is TMDB's too, so it adds nothing.
     expect(entry('The Matrix')?.credits).toEqual([
       { department: 'acting', role: 'Neo', episodes: null, isSelf: false },
     ])
@@ -542,7 +542,7 @@ describe('movie metadata', () => {
       { department: 'producing', role: 'Executive Producer', episodes: null, isSelf: false },
     ])
     expect(entry('A Film With Thanks')).toBeUndefined()
-    // TMDB's filmography leaves Heat out, so raven's own credit on it stands in, in its year.
+    // TMDB's filmography leaves Heat out, so Raven's own credit on it stands in, in its year.
     expect(entry('Heat')).toMatchObject({
       tmdbId: '949',
       released: '1995-12-15',
@@ -601,7 +601,7 @@ describe('movie metadata', () => {
       url: `/api/items/${matrix?.item?.id}/images/poster?v=${matrix?.item?.posterVersion}`,
     })
     expect(poster.statusCode).toBe(200)
-    expect(poster.headers[HEADERS.contentType]).toBe(RAVEN_CONTENT_TYPES.jpeg)
+    expect(poster.headers[HEADERS.contentType]).toBe(CONTENT_TYPES.jpeg)
     expect(poster.headers[HEADERS.cacheControl]).toBe(RAVEN_CACHE_POLICIES.privateImmutable)
     expect([...poster.rawPayload.subarray(0, 2)]).toEqual([0xff, 0xd8])
     expect(poster.rawPayload.equals(FAKE_JPEG)).toBe(false)

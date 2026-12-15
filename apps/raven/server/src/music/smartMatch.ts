@@ -1,12 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { NOTIFICATION_TONES, type NotificationInput } from '@raven/core'
-import { errorMessage } from '@/errorMessage'
 import { ServerEvents } from '@/events/serverEvents'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { ALBUM_OUTCOMES, type AlbumOutcome, AlbumMatching } from '@/music/albumMatching'
 import { MusicMatchStore } from '@/music/musicMatchStore'
 import { SMART_MATCH_COPY } from '@/music/smartMatchCopy'
 import { Notices } from '@/notifications/notices'
+import { messageOf } from '@shared/server'
 
 // The notification each album's outcome makes.
 const noticeOf = (outcome: AlbumOutcome): NotificationInput => {
@@ -73,9 +73,9 @@ export class SmartMatch {
         tone: NOTIFICATION_TONES.info,
       })
     } catch (error) {
-      this.logger.warn(`Smart match of library ${libraryId} failed: ${errorMessage(error)}`)
+      this.logger.warn(`Smart match of library ${libraryId} failed: ${messageOf(error)}`)
       notify({
-        message: SMART_MATCH_COPY.failed(errorMessage(error)),
+        message: SMART_MATCH_COPY.failed(messageOf(error)),
         tone: NOTIFICATION_TONES.failure,
       })
     } finally {

@@ -15,8 +15,9 @@ import { sendImage } from '@/items/sendImage'
 import { Public } from '@/lock/lockGuard'
 import { LockService } from '@/lock/lockService'
 import { IMAGE_WIDTHS, ImageCache } from '@/metadata/imageCache'
+import { MetadataRepository } from '@/metadata/metadataRepository'
 import { Filmographies } from '@/people/filmographies'
-import { PeopleRepository } from '@/people/peopleRepository'
+import { type LocalCredit, PeopleRepository, type StoredPerson } from '@/people/peopleRepository'
 import { ROUTE_PARAMS } from '@/requestParts'
 import { QUERY_PARAMS, queryText } from '@/queryValues'
 
@@ -25,6 +26,9 @@ const SEARCH_CANDIDATES = 40
 
 // How many people a name search answers with.
 const SEARCH_RESULTS = 10
+
+// A person with each credit's movie or show as a card shows it; a credit whose item has gone is left out.
+type PersonOnDisk = Omit<StoredPerson, 'credits'> & { credits: LocalCredit[] }
 
 // People are in no library; a person's credits hide the movies and shows this caller may not see.
 @Controller('api/people')
@@ -35,11 +39,39 @@ export class PeopleController {
     @Inject(LockService) private readonly lock: LockService,
     @Inject(PeopleRepository) private readonly people: PeopleRepository,
     @Inject(Filmographies) private readonly filmographies: Filmographies,
+    @Inject(MetadataRepository) private readonly metadata: MetadataRepository,
   ) {}
+
+  // A person's page: the movies and shows on disk they are credited on, newest first.
+  private personOnDisk(id: number): PersonOnDisk | null {
+    const person = this.people.person(id)
+    if (!person) return null
+    const summaries = this.metadata.summaries({
+      ids: person.credits.map((credit) => credit.item_id),
+      libraryId: null,
+    })
+    return {
+      ...person,
+      credits: person.credits.flatMap((credit) => {
+        const item = summaries.get(credit.item_id)
+        return item
+          ? [
+              {
+                item,
+                job: credit.job,
+                role: credit.role,
+                tmdbId: credit.tmdb_id,
+                released: credit.released,
+              },
+            ]
+          : []
+      }),
+    }
+  }
 
   /**
    * The people whose name holds `?q=`, each with how many movies and shows
-   * in raven they are credited on that this caller sees: one named exactly
+   * in Raven they are credited on that this caller sees: one named exactly
    * that first, then the most credited. People on no such title stay out,
    * and a blank search finds no one.
    */
@@ -67,14 +99,14 @@ export class PeopleController {
 
   /**
    * A person, what TMDB says of them and everything it credits them on, and
-   * the movies and shows in raven they are credited on, but for locked ones.
+   * the movies and shows in Raven they are credited on, but for locked ones.
    */
   @Get(':id')
   async get(
     @Param(ROUTE_PARAMS.id, ParseIntPipe) id: number,
     @Req() request: FastifyRequest,
   ): Promise<PersonDetails> {
-    const person = this.people.person(id)
+    const person = this.personOnDisk(id)
     if (!person) throw new NotFoundException(`No person ${id}`)
     const viewer = this.lock.viewer({ request })
     const credits = person.credits.filter((credit) => viewer.seesItem(credit.item.id))

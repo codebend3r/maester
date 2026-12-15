@@ -14,7 +14,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '@/app'
 import { DatabaseService } from '@/db/database'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { MetadataService } from '@/metadata/metadataService'
 import { ScannerService } from '@/scanner/scannerService'
 import { NOT_WATCHING, ROUTE_METHODS, adminCookie, testConfig } from '@/test/app'
@@ -115,7 +115,7 @@ describe('playlists, favourites, lyrics and chapters', () => {
         { start: 2, end: 6, title: 'The Rest' },
       ],
     })
-    const fetch: MetadataFetch = (request) => {
+    const fetch: OutboundFetch = (request) => {
       const { host, pathname } = new URL(request.url)
       if (host === LRCLIB_HOST) return lrclib.fetch(request)
       if (host === 'musicbrainz.org' && pathname.startsWith('/ws/2/artist/')) {
@@ -127,7 +127,7 @@ describe('playlists, favourites, lyrics and chapters', () => {
     }
     state.app = await createApp({
       config: testConfig({ dataDir: join(state.root, 'data'), mediaDir: state.root }),
-      metadataFetch: fetch,
+      outboundFetch: fetch,
       quiet: true,
       watch: NOT_WATCHING,
     })

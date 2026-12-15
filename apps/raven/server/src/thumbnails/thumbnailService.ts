@@ -4,13 +4,13 @@ import { join } from 'node:path'
 import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common'
 import { THUMBNAIL_STATES } from '@raven/core'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
-import { errorMessage } from '@/errorMessage'
 import { temporary } from '@/fileNames'
 import { thumbnailArgs, thumbnailSeek } from '@/ffmpeg/args'
 import { FfmpegService, FfmpegTimeoutError } from '@/ffmpeg/ffmpegService'
 import { MediaIndex } from '@/media/mediaIndex'
-import { createTaskQueue } from '@/scanner/concurrency'
+import { createTaskQueue } from '@/work/concurrency'
 import { ScanControl } from '@/scanner/scanControl'
+import { messageOf } from '@shared/server'
 
 const exists = async (path: string): Promise<boolean> =>
   stat(path).then(
@@ -125,7 +125,7 @@ export class ThumbnailService implements OnApplicationBootstrap {
     } catch (error) {
       // A slow share is not a broken file: leave it pending for the next scan.
       const retryLater = error instanceof FfmpegTimeoutError || signal.aborted
-      this.logger.warn(`No thumbnail for ${file.fileName}: ${errorMessage(error)}`)
+      this.logger.warn(`No thumbnail for ${file.fileName}: ${messageOf(error)}`)
       this.index.setThumbnail({
         id,
         state: retryLater ? THUMBNAIL_STATES.pending : THUMBNAIL_STATES.failed,

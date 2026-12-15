@@ -1,6 +1,5 @@
 import { CONTENT_TYPES, HEADERS } from '@shared/server'
-import { RAVEN_CONTENT_TYPES } from '@/http'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { FAKE_JPEG } from '@/test/fakeTmdb'
 
 // The hosts the fake answers for.
@@ -86,7 +85,7 @@ type FakeMusicBrainzProps = {
  */
 export const fakeMusicBrainz = ({ releases, cover = FAKE_JPEG }: FakeMusicBrainzProps) => {
   const requests: { url: string; userAgent: string | null }[] = []
-  const fetch: MetadataFetch = async ({ url, init }) => {
+  const fetch: OutboundFetch = async ({ url, init }) => {
     const parsed = new URL(url)
     requests.push({ url, userAgent: init.headers[HEADERS.userAgent] ?? null })
     if (parsed.host === HOSTS.coverArt) {
@@ -94,7 +93,7 @@ export const fakeMusicBrainz = ({ releases, cover = FAKE_JPEG }: FakeMusicBrainz
       const release = releases.find((each) => each.mbid === mbid)
       return release?.hasCover
         ? new Response(new Uint8Array(cover), {
-            headers: { [HEADERS.contentType]: RAVEN_CONTENT_TYPES.jpeg },
+            headers: { [HEADERS.contentType]: CONTENT_TYPES.jpeg },
           })
         : json({ body: { error: 'No cover art found.' }, status: 404 })
     }

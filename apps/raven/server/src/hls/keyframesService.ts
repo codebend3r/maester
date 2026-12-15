@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
-import { errorMessage } from '@/errorMessage'
 import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { MediaIndex, type ProbeTarget } from '@/media/mediaIndex'
+import { messageOf } from '@shared/server'
 
 /**
  * A file's video keyframes in seconds, which the HLS remux plan cuts its
@@ -43,9 +43,7 @@ export class KeyframesService {
   // Starts the probe in the background, unless it is stored or running, for a play that may come soon.
   warm(target: ProbeTarget): void {
     this.of(target).catch((error: unknown) =>
-      this.logger.warn(
-        `Could not read the keyframes of media ${target.id}: ${errorMessage(error)}`,
-      ),
+      this.logger.warn(`Could not read the keyframes of media ${target.id}: ${messageOf(error)}`),
     )
   }
 

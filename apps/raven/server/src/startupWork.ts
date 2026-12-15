@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common'
-import { errorMessage } from '@/errorMessage'
+import { messageOf } from '@shared/server'
 
 // The DI token for whether the boot's own work waits for `main.ts` to say the server listens.
 export const STARTUP_HELD = Symbol('STARTUP_HELD')
@@ -69,7 +69,7 @@ export class StartupWork implements OnModuleDestroy {
     try {
       step()
     } catch (error) {
-      this.logger.error(`A step of the work on boot failed: ${errorMessage(error)}`)
+      this.logger.error(`A step of the work on boot failed: ${messageOf(error)}`)
     }
   }
 }

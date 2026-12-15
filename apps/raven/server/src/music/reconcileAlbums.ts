@@ -1,101 +1,57 @@
 import { Logger } from '@nestjs/common'
 import { MATCH_STATES } from '@raven/core'
 import type Sqlite from 'better-sqlite3'
-import { albumFolderOf, discOfPath } from '@/music/filing'
+import {
+  type AlbumIdentity,
+  type FiledTrack,
+  albumGroupsOf,
+  albumKeyOf,
+  discOf,
+  manualConflictOf,
+  takesCover,
+} from '@/music/filing'
+import { COVER_SOURCES } from '@/music/musicCoverStore'
 
 type ReconcileAlbumsProps = { db: Sqlite.Database }
-type FiledTrack = {
-  media_id: number
-  album_id: number
-  library_id: number
-  path: string
-  disc: number
-  title: string
-}
-type Album = { id: number; album_key: string; match: string; mbid: string | null; added_at: string }
+type Album = AlbumIdentity & { album_key: string; added_at: string }
+type AlbumCoverRow = { cover_source: string | null; cover_ref: string | null; cover_stamp: string }
 
 const COPIED_COLUMNS = `title, sort_title, year, original_year, mbid, release_group_mbid, type,
   label, genres, is_compilation, credited_by_tags, cover_source, cover_ref, replaygain_gain,
   replaygain_peak, added_at, match, match_confidence, matched_at, release_date, metadata_path, cover_stamp`
 
-type MergeByReleaseProps = { db: Sqlite.Database; groups: Map<string, FiledTrack[]> }
-type ReleaseAlbum = { id: number; mbid: string | null; match: string }
+type TakePeerCoverProps = { db: Sqlite.Database; from: number; target: number }
 
 /**
- * Folders that belong to one album stay one: they hold the same MusicBrainz
- * release (disc folders not named as discs, artist spellings that differ), or
- * their files are already filed under one album, as a merge of copies of a
- * release leaves them. A manual match is the owner's own choice of release for
- * a folder, so it never joins another.
+ * `target` takes `from`'s cover where the filing rules let a found cover
+ * replace its own; an embedded one only when the file that embeds it is
+ * filed under `target`.
  */
-const mergeByRelease = ({ db, groups }: MergeByReleaseProps): FiledTrack[][] => {
-  const releases = new Map(
-    db
-      .prepare<[], ReleaseAlbum>('SELECT id, mbid, match FROM albums')
-      .all()
-      .map((album) => [album.id, album]),
+const takePeerCover = ({ db, from, target }: TakePeerCoverProps): void => {
+  const coverOfAlbum = db.prepare<[number], AlbumCoverRow>(
+    'SELECT cover_source, cover_ref, cover_stamp FROM albums WHERE id = ?',
   )
-  const parent = new Map([...groups.keys()].map((key) => [key, key]))
-  const rootOf = (key: string): string => {
-    const up = parent.get(key) ?? key
-    return up === key ? key : rootOf(up)
-  }
-  const join = (a: string, b: string): void => {
-    parent.set(rootOf(b), rootOf(a))
-  }
-  const owners = new Map<string, string>()
-  groups.forEach((files, key) => {
-    const albums = [...new Set(files.map((file) => file.album_id))].flatMap(
-      (id) => releases.get(id) ?? [],
-    )
-    if (albums.some((album) => album.match === MATCH_STATES.manual)) return
-    const mbids = [...new Set(albums.map((album) => album.mbid))]
-    const [mbid] = mbids
-    const shared = [
-      ...(mbids.length === 1 && mbid != null
-        ? [JSON.stringify([files[0]?.library_id, 'mbid', mbid])]
-        : []),
-      ...albums.map((album) => JSON.stringify(['album', album.id])),
-    ]
-    shared.forEach((owner) => {
-      const known = owners.get(owner)
-      if (known === undefined) owners.set(owner, key)
-      else join(known, key)
-    })
-  })
-  const merged = [...groups.entries()].reduce((found, [key, files]) => {
-    const root = rootOf(key)
-    found.set(root, [...(found.get(root) ?? []), ...files])
-    return found
-  }, new Map<string, FiledTrack[]>())
-  return [...merged.values()].map(numberedByDisc)
-}
-
-/**
- * The files of an album in path order, a folder holding other tracks than the
- * ones before it a disc of its own. A folder that holds the same tracks as an
- * earlier one is a second copy, which keeps its disc and is shown once.
- */
-const numberedByDisc = (files: FiledTrack[]): FiledTrack[] => {
-  const sorted = files.toSorted((a, b) => a.path.localeCompare(b.path))
-  const folders = [...new Set(sorted.map((file) => albumFolderOf(file.path)))]
-  const titlesOf = (folder: string): string[] =>
-    sorted
-      .filter((file) => albumFolderOf(file.path) === folder)
-      .map((file) => file.title.toLowerCase())
-  const discs = folders.reduce((numbers, folder, at) => {
-    const titles = titlesOf(folder)
-    const isCopy = folders
-      .slice(0, at)
-      .some((earlier) => titles.every((title) => titlesOf(earlier).includes(title)))
-    const next = isCopy ? 0 : Math.max(0, ...numbers.values()) + 1
-    return new Map([...numbers, [folder, next]])
-  }, new Map<string, number>())
-  return sorted.map((file) => {
-    const own = Math.max(file.disc, discOfPath(file.path))
-    const place = discs.get(albumFolderOf(file.path)) ?? 0
-    return { ...file, disc: folders.length > 1 && own === 1 && place > 0 ? place : own }
-  })
+  const current = coverOfAlbum.get(target)
+  const peer = coverOfAlbum.get(from)
+  if (!current || !peer) return
+  const isEmbeddedHere =
+    peer.cover_source === COVER_SOURCES.embedded &&
+    db
+      .prepare<[number, string | null], { found: number }>(
+        'SELECT 1 AS found FROM tracks WHERE album_id = ? AND media_id = CAST(? AS INTEGER)',
+      )
+      .get(target, peer.cover_ref) !== undefined
+  const isUsable = peer.cover_source === COVER_SOURCES.file || isEmbeddedHere
+  if (!isUsable) return
+  const found = { source: peer.cover_source, ref: peer.cover_ref }
+  if (!takesCover({ current: { source: current.cover_source, ref: current.cover_ref }, found }))
+    return
+  db.prepare('UPDATE albums SET cover_source = ?, cover_ref = ?, cover_stamp = ? WHERE id = ?').run(
+    peer.cover_source,
+    peer.cover_ref,
+    peer.cover_stamp,
+    target,
+  )
 }
 
 // Repairs identities without recreating media, playlists, credits or per-account viewing data.
@@ -108,27 +64,22 @@ export const reconcileAlbums = ({ db }: ReconcileAlbumsProps): void => {
          FROM tracks t JOIN media m ON m.id = t.media_id ORDER BY m.path, m.id`,
       )
       .all()
-    const folderGroups = tracks.reduce((found, track) => {
-      const key = JSON.stringify([track.library_id, albumFolderOf(track.path)])
-      found.set(key, [...(found.get(key) ?? []), track])
-      return found
-    }, new Map<string, FiledTrack[]>())
-    const groups = mergeByRelease({ db, groups: folderGroups })
+    const identities = db.prepare<[], AlbumIdentity>('SELECT id, mbid, match FROM albums').all()
+    const groups = albumGroupsOf({ tracks, albums: identities })
     const used = new Set<number>()
     groups.forEach((files) => {
       const first = files[0]
       if (!first) return
-      const key = `folder:${albumFolderOf(first.path)}`
+      const key = albumKeyOf(first.path)
       const ids = [...new Set(files.map((file) => file.album_id))]
       const albums = db
-        .prepare<[string], Album>(
+        .prepare<[string, string], Album>(
           `SELECT id, album_key, match, mbid, added_at FROM albums
           WHERE id IN (SELECT value FROM json_each(?))
-          ORDER BY CASE WHEN match = '${MATCH_STATES.manual}' THEN 0 ELSE 1 END, added_at, id`,
+          ORDER BY CASE WHEN match = ? THEN 0 ELSE 1 END, added_at, id`,
         )
-        .all(JSON.stringify(ids))
-      const manual = albums.filter((album) => album.match === MATCH_STATES.manual)
-      if (new Set(manual.map((album) => album.mbid)).size > 1) {
+        .all(JSON.stringify(ids), MATCH_STATES.manual)
+      if (manualConflictOf(albums)) {
         logger.warn(
           `Album folder repair needs conflicting manual matches resolved for albums ${ids.join(', ')}`,
         )
@@ -179,7 +130,7 @@ export const reconcileAlbums = ({ db }: ReconcileAlbumsProps): void => {
       files.forEach((file) =>
         db
           .prepare('UPDATE tracks SET album_id = ?, disc = ? WHERE media_id = ?')
-          .run(target, Math.max(file.disc, discOfPath(file.path)), file.media_id),
+          .run(target, discOf(file), file.media_id),
       )
       ids
         .filter((id) => id !== target)
@@ -191,14 +142,7 @@ export const reconcileAlbums = ({ db }: ReconcileAlbumsProps): void => {
           label = COALESCE(label, (SELECT label FROM albums WHERE id = @from)) WHERE id = @target`).run(
             { from: id, target },
           )
-          db.prepare(`UPDATE albums SET (cover_source, cover_ref, cover_stamp) =
-          (SELECT cover_source, cover_ref, cover_stamp FROM albums WHERE id = @from)
-          WHERE id = @target AND cover_source IS NULL AND EXISTS (
-            SELECT 1 FROM albums peer WHERE peer.id = @from AND
-              (peer.cover_source = 'file' OR (peer.cover_source = 'embedded' AND EXISTS (
-                SELECT 1 FROM tracks WHERE album_id = @target AND media_id = CAST(peer.cover_ref AS INTEGER)))))`).run(
-            { from: id, target },
-          )
+          takePeerCover({ db, from: id, target })
         })
       const earliest = albums.map((album) => album.added_at).toSorted()[0]
       if (earliest) db.prepare('UPDATE albums SET added_at = ? WHERE id = ?').run(earliest, target)
@@ -220,9 +164,11 @@ export const reconcileAlbums = ({ db }: ReconcileAlbumsProps): void => {
         )
       })
     })
-    db.exec(`DELETE FROM albums WHERE id NOT IN (SELECT album_id FROM tracks);
-      UPDATE albums SET cover_source = NULL, cover_ref = NULL, cover_stamp = ''
-       WHERE cover_source = 'embedded' AND NOT EXISTS (
-         SELECT 1 FROM tracks WHERE album_id = albums.id AND media_id = CAST(albums.cover_ref AS INTEGER));`)
+    db.exec('DELETE FROM albums WHERE id NOT IN (SELECT album_id FROM tracks)')
+    db.prepare(
+      `UPDATE albums SET cover_source = NULL, cover_ref = NULL, cover_stamp = ''
+       WHERE cover_source = ? AND NOT EXISTS (
+         SELECT 1 FROM tracks WHERE album_id = albums.id AND media_id = CAST(albums.cover_ref AS INTEGER))`,
+    ).run(COVER_SOURCES.embedded)
   })()
 }

@@ -3,12 +3,12 @@ import {
   METADATA_SERVICE_STATES,
   type MetadataServiceState,
   RATING_SOURCES,
-  isRecord,
   isString,
 } from '@raven/core'
 import { CONTENT_TYPES, HEADERS } from '@shared/server'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { ERROR_NAMES } from '@/errorMessage'
+import { jsonOf, recordOf, recordsOf, stringOf } from '@/externalJson'
 import {
   type ExternalScore,
   SCORE_ANSWERS,
@@ -17,7 +17,7 @@ import {
   type ScoreSource,
   type ScoreTitle,
 } from '@/metadata/scoreSources'
-import { METADATA_FETCH, type MetadataFetch } from '@/metadata/tmdbClient'
+import { OUTBOUND_FETCH, type OutboundFetch } from '@/outboundFetch'
 import { DailyBudget } from '@/metadata/dailyBudget'
 
 const API = 'https://www.omdbapi.com/'
@@ -35,9 +35,8 @@ const SOURCES: Record<string, { source: ExternalScore['source']; scale: number }
 
 // The scores in an OMDb answer, each brought to a mark out of 10.
 export const parseOmdbRatings = (body: unknown): ExternalScore[] => {
-  const ratings = isRecord(body) && Array.isArray(body.Ratings) ? body.Ratings : []
-  return ratings.flatMap((entry): ExternalScore[] => {
-    if (!isRecord(entry) || !isString(entry.Source) || !isString(entry.Value)) return []
+  return recordsOf(recordOf(body).Ratings).flatMap((entry): ExternalScore[] => {
+    if (!isString(entry.Source) || !isString(entry.Value)) return []
     const known = SOURCES[entry.Source]
     const number = Number.parseFloat(entry.Value)
     if (!known || !Number.isFinite(number)) return []
@@ -64,7 +63,7 @@ export class OmdbClient implements ScoreSource {
 
   constructor(
     @Inject(SERVER_CONFIG) private readonly config: ServerConfig,
-    @Inject(METADATA_FETCH) private readonly fetch: MetadataFetch,
+    @Inject(OUTBOUND_FETCH) private readonly fetch: OutboundFetch,
   ) {
     this.budget = new DailyBudget({ limit: config.omdbDailyLimit })
   }
@@ -116,10 +115,8 @@ export class OmdbClient implements ScoreSource {
     })
     if (response.status === 401) {
       // A spent day answers 401 too; only the reason tells it from a wrong key.
-      const body: unknown = await response.json().catch(() => null)
-      if (isRecord(body) && isString(body.Error) && /limit/i.test(body.Error)) {
-        this.spend(body.Error)
-      }
+      const reason = stringOf(recordOf(await jsonOf(response)).Error)
+      if (reason !== null && /limit/i.test(reason)) this.spend(reason)
       this.status.refused = true
       this.status.error = 'OMDb refused the key (401). Check OMDB_API_KEY and restart.'
       throw new Error(this.status.error)
@@ -128,9 +125,9 @@ export class OmdbClient implements ScoreSource {
       this.status.error = `OMDb answered ${response.status}.`
       throw new Error(this.status.error)
     }
-    const body: unknown = await response.json().catch(() => null)
-    if (isRecord(body) && body.Response === OMDB_RESPONSES.false) {
-      const reason = isString(body.Error) ? body.Error : 'OMDb said no.'
+    const body = recordOf(await jsonOf(response))
+    if (body.Response === OMDB_RESPONSES.false) {
+      const reason = stringOf(body.Error) ?? 'OMDb said no.'
       // Should a wrong key or a limit hit answer 200, the reason still tells.
       if (/api key/i.test(reason)) {
         this.status.refused = true

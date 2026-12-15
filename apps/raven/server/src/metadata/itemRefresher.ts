@@ -13,13 +13,12 @@ import { isLocal } from '@/metadata/localItems'
 import { MatchFiles } from '@/metadata/matchFiles'
 import { notFound } from '@/metadata/matchPass'
 import { MetadataRepository, type StoredItem } from '@/metadata/metadataRepository'
-import { MetadataService } from '@/metadata/metadataService'
+import { METADATA_QUEUE_KEYS, MetadataService } from '@/metadata/metadataService'
 import { PASS_CONCURRENCY, PassGuard } from '@/metadata/passGuard'
 import { Scores } from '@/metadata/scores'
 import { ScoreSweep } from '@/metadata/scoreSweep'
 import { TmdbClient } from '@/metadata/tmdbClient'
-import { mapWithConcurrency } from '@/scanner/concurrency'
-import { StartupWork } from '@/startupWork'
+import { mapWithConcurrency, queueKeyOf } from '@/work/concurrency'
 import { ScanControl } from '@/scanner/scanControl'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -27,7 +26,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 /**
  * Fetches items from TMDB again: one at a time when asked, and every day the
  * ones that have gone stale. An item TMDB no longer has is forgotten, and
- * its files go back to be matched again. Movies stored before raven kept
+ * its files go back to be matched again. Movies stored before Raven kept
  * sagas and logos learn theirs in the same sweep.
  */
 @Injectable()
@@ -43,21 +42,28 @@ export class ItemRefresher implements OnApplicationBootstrap, OnModuleDestroy {
     @Inject(Scores) private readonly scores: Scores,
     @Inject(ScoreSweep) private readonly scoreSweep: ScoreSweep,
     @Inject(ItemPictures) private readonly pictures: ItemPictures,
-    @Inject(StartupWork) private readonly startup: StartupWork,
     @Inject(ScanControl) private readonly scans: ScanControl,
   ) {}
 
   /**
-   * The sweep runs on the metadata queue at start, behind the first passes,
-   * which are steps of the work on boot before it, and daily after.
+   * The sweep runs on the metadata queue at start, a step of the work on boot
+   * behind the first passes (`BootSteps`), and daily after.
    */
+  bootSteps(): ReadonlyArray<() => void> {
+    return this.tmdb.enabled ? [this.scheduleSweep] : []
+  }
+
   onApplicationBootstrap(): void {
     if (!this.tmdb.enabled) return
-    const sweep = () => this.service.schedule({ key: 'sweep', task: () => this.sweep() })
-    this.startup.add([sweep])
-    this.timer = setInterval(sweep, DAY_MS)
+    this.timer = setInterval(this.scheduleSweep, DAY_MS)
     this.timer.unref()
   }
+
+  private readonly scheduleSweep = (): void =>
+    this.service.schedule({
+      key: queueKeyOf({ kind: METADATA_QUEUE_KEYS.sweep, parts: [] }),
+      task: () => this.sweep(),
+    })
 
   onModuleDestroy(): void {
     if (this.timer) clearInterval(this.timer)
@@ -188,7 +194,7 @@ export class ItemRefresher implements OnApplicationBootstrap, OnModuleDestroy {
 
   /**
    * Asks TMDB for the saga and logo of each movie, and the logo of each
-   * show, stored before raven kept them: only its pictures and saga, one
+   * show, stored before Raven kept them: only its pictures and saga, one
    * call each, so no credits or scores are fetched again. One TMDB no longer
    * has is noted as in no saga and with no logo; the sweep that refreshes it
    * forgets it.

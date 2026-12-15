@@ -2,7 +2,8 @@ import { ITEM_TYPES } from '@raven/core'
 import { describe, expect, it } from 'vitest'
 import { readServerConfig } from '@/config'
 import { HEADERS } from '@shared/server'
-import { UPCOMING_LISTS, type MetadataFetch, TmdbClient, TmdbError } from '@/metadata/tmdbClient'
+import { UPCOMING_LISTS, TmdbClient, TmdbError } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { mergeCredits, pickLogo, toMovie, toPerson, toSeason, toShow } from '@/metadata/tmdbShapes'
 import { fakeTmdb, keanuReeves, movieBody, personBody, seasonBody, showBody } from '@/test/fakeTmdb'
 
@@ -12,7 +13,7 @@ const config = (token: string | null = 'secret-token') => ({
 })
 
 const respond =
-  (answers: Array<() => Response | Promise<Response>>): MetadataFetch =>
+  (answers: Array<() => Response | Promise<Response>>): OutboundFetch =>
   async () => {
     const next = answers.shift()
     if (!next) throw new Error('no more answers')

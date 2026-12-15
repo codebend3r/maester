@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { AUTH_HEADERS, isBoolean, isRecord, isString } from '@raven/core'
 import { CONTENT_TYPES, HEADERS, HTTP_METHODS, HTTP_STATUSES } from '@shared/server'
-import { METADATA_FETCH, type MetadataFetch } from '@/metadata/tmdbClient'
+import { OUTBOUND_FETCH, type OutboundFetch } from '@/outboundFetch'
 import { LISTENBRAINZ_API, LISTENBRAINZ_TIMEOUT_MS } from '@/music/listenBrainzClient'
 import { RAVEN_USER_AGENT } from '@/music/userAgent'
 import {
@@ -69,7 +69,7 @@ const submissionOf = (listen: Listen) => ({
 @Injectable()
 export class ListenBrainzScrobbler implements Scrobbler {
   constructor(
-    @Inject(METADATA_FETCH) private readonly fetch: MetadataFetch,
+    @Inject(OUTBOUND_FETCH) private readonly fetch: OutboundFetch,
     @Inject(LISTENBRAINZ_TIMEOUT_MS) private readonly timeoutMs: number,
   ) {}
 

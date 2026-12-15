@@ -2,7 +2,7 @@ import { type FSWatcher, type WatchEventType, type WatchListener, statSync, watc
 import { statfs } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ERROR_CODES, errorCode } from '@/errorMessage'
-import { mapWithConcurrency } from '@/scanner/concurrency'
+import { mapWithConcurrency } from '@/work/concurrency'
 import { foldersUnder, isUnder } from '@/scanner/walk'
 
 // The `fs.watch` event a folder watch follows up.

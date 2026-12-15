@@ -28,6 +28,7 @@ import {
 import { namedAs } from '@/media/namedAs'
 import type { IndexedFile, Reconciled } from '@/scanner/reconcile'
 import type { FoundFile } from '@/scanner/walk'
+import { enumColumn } from '@/db/enumColumn'
 
 // A file waiting on ffprobe.
 export type ProbeTarget = { id: number; path: string }
@@ -163,7 +164,11 @@ export class MediaIndex {
       videoCodec: row.video_codec,
       videoBitDepth: row.video_bit_depth,
       hdr: row.hdr === 1,
-      thumbnail: isThumbnailState(row.thumbnail) ? row.thumbnail : 'pending',
+      thumbnail: enumColumn({
+        value: row.thumbnail,
+        guard: isThumbnailState,
+        unknownAs: THUMBNAIL_STATES.pending,
+      }),
     }
   }
 
@@ -241,7 +246,7 @@ export class MediaIndex {
    * its fingerprint included, and detection runs again. An admin's own
    * markers stay.
    */
-  markChanged({ id, size, mtimeMs, at = new Date() }: MediaIndexMarkChangedProps): void {
+  private markChanged({ id, size, mtimeMs, at = new Date() }: MediaIndexMarkChangedProps): void {
     this.db
       .prepare(
         `UPDATE media SET size = ?, mtime_ms = ?, probed = 0, probe_error = NULL, thumbnail = '${THUMBNAIL_STATES.pending}',
@@ -369,8 +374,12 @@ export class MediaIndex {
 
   // The file's chapters, and the intro and credits their titles name.
   saveChapters({ id, chapters }: MediaIndexSaveChaptersProps): void {
-    this.db.prepare('UPDATE media SET chapters = ? WHERE id = ?').run(JSON.stringify(chapters), id)
-    offerMarkers({ db: this.db, mediaId: id, markers: chapterMarkers(chapters) })
+    this.db.transaction(() => {
+      this.db
+        .prepare('UPDATE media SET chapters = ? WHERE id = ?')
+        .run(JSON.stringify(chapters), id)
+      offerMarkers({ db: this.db, mediaId: id, markers: chapterMarkers(chapters) })
+    })()
   }
 
   // The intro and credits stored for the file, each null when it has none.

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { LIBRARY_KINDS, VIDEO_EXTENSIONS, extensionsFor } from '@raven/core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { type Gate, createGate } from '@/scanner/concurrency'
+import { type Gate, createGate } from '@/work/concurrency'
 import { outermost, walkVideos } from '@/scanner/walk'
 
 describe('walkVideos', () => {

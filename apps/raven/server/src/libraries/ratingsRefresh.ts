@@ -4,7 +4,7 @@ import { LibrariesRepository } from '@/libraries/librariesRepository'
 import { ScoreSweep } from '@/metadata/scoreSweep'
 import { ScoresRepository } from '@/metadata/scoresRepository'
 import { ScannerService } from '@/scanner/scannerService'
-import { errorMessage } from '@/errorMessage'
+import { messageOf } from '@shared/server'
 
 type RatingsRefreshStartProps = { libraryId: number; since?: string }
 
@@ -67,7 +67,7 @@ export class RatingsRefresh {
     this.quickScans.set(libraryId, job)
     this.scanner.quickScanNow(libraryId)
     this.afterQuickScan({ libraryId, since, job }).catch((error: unknown) =>
-      this.logger.warn(errorMessage(error)),
+      this.logger.warn(messageOf(error)),
     )
   }
 

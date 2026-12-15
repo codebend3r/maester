@@ -28,11 +28,11 @@ import { PRIVACIES } from '@/lock/lockService'
 import { MarkerDetection } from '@/markers/markerDetection'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { ViewingAccount } from '@/media/viewingAccountParam'
-import { MetadataService } from '@/metadata/metadataService'
+import { METADATA_QUEUE_KEYS, MetadataService } from '@/metadata/metadataService'
 import { MusicMatchStore } from '@/music/musicMatchStore'
 import { SmartMatch } from '@/music/smartMatch'
 import { ROUTE_PARAMS } from '@/requestParts'
-import { QUEUE_KEYS, queueKeyOf } from '@/scanner/concurrency'
+import { queueKeyOf } from '@/work/concurrency'
 import { ScannerService } from '@/scanner/scannerService'
 import { LIBRARY_ROUTES } from '@/libraries/libraryRoutes'
 import { HTTP_STATUSES } from '@shared/server'
@@ -175,7 +175,7 @@ export class LibraryJobsController {
     const { id } = library
     const albums = this.matches.unmatchedCount(id)
     this.metadata.schedule({
-      key: queueKeyOf({ kind: QUEUE_KEYS.smartMatch, parts: [id] }),
+      key: queueKeyOf({ kind: METADATA_QUEUE_KEYS.smartMatch, parts: [id] }),
       task: () => this.smartMatch.run({ libraryId: id, account }),
     })
     return { albums }

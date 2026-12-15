@@ -6,15 +6,15 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common'
 import { RATINGS_REFRESH_STATES, type RatingsRefresh } from '@raven/core'
-import { errorMessage } from '@/errorMessage'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
 import { notFound } from '@/metadata/matchPass'
 import { SCORE_PROVIDERS, type ScoreSource } from '@/metadata/scoreSources'
 import { Scores } from '@/metadata/scores'
 import { type DueScores, ScoresRepository, scoresDueBefore } from '@/metadata/scoresRepository'
 import { TmdbClient } from '@/metadata/tmdbClient'
-import { createTaskQueue, mapWithConcurrency } from '@/scanner/concurrency'
+import { createTaskQueue, mapWithConcurrency } from '@/work/concurrency'
 import { ScanControl } from '@/scanner/scanControl'
+import { messageOf } from '@shared/server'
 
 // How long the sweep waits to try again after a drain that asked and got no answer at all.
 export const RETRY_MS = 15 * 60 * 1000
@@ -232,7 +232,7 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
    * usable key, or TMDB can be asked for its own score.
    */
   canSettle(): boolean {
-    return this.scores.settler() != null || this.tmdb.enabled
+    return this.scores.chain.settler() != null || this.tmdb.enabled
   }
 
   /**
@@ -250,7 +250,7 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
   private async drain(signal: AbortSignal): Promise<void> {
     this.state.pause = null
     const stop = await this.drainOnce(signal).catch((error: unknown) => {
-      this.logger.error(`Topping up scores failed: ${errorMessage(error)}`)
+      this.logger.error(`Topping up scores failed: ${messageOf(error)}`)
       return STOPS.unavailable
     })
     if (this.state.wake) clearTimeout(this.state.wake)
@@ -306,7 +306,7 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
     if (isSilent && answeredBy.size === 0) return STOPS.unavailable
     if (this.stored.hasRequests() && !this.isSettlerSpent()) return STOPS.requests
     if (!this.isWaitingForMidnight()) return STOPS.done
-    return this.scores.primary() == null ? STOPS.budget : STOPS.someSpent
+    return this.scores.chain.primary() == null ? STOPS.budget : STOPS.someSpent
   }
 
   /**
@@ -363,7 +363,7 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
    * its request goes, and it keeps the scores it had.
    */
   private countRequestFailures({ round, failedIds }: ScoreSweepCountRequestFailuresProps): void {
-    if (round.asked !== (this.scores.settler()?.provider ?? ASKED.tmdb)) return
+    if (round.asked !== (this.scores.chain.settler()?.provider ?? ASKED.tmdb)) return
     const now = Date.now()
     const failed = new Set(failedIds)
     const counts = round.due
@@ -402,7 +402,7 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
         'No source can answer a Refresh now, so it stops waiting; its titles keep the scores they had.',
       )
     }
-    const settler = this.scores.settler()
+    const settler = this.scores.chain.settler()
     if (settler != null) this.stored.settleRequests(settler.provider)
     this.state.requestFailures = new Map(
       [...this.state.requestFailures].filter(([itemId]) => this.stored.isRequested(itemId)),
@@ -418,24 +418,24 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
    */
   private nextRound(): Round | null {
     const before = scoresDueBefore()
-    const primary = this.scores.primary()
+    const primary = this.scores.chain.primary()
     if (primary == null) {
-      return this.scores.settler() == null && this.tmdb.enabled ? this.tmdbRound() : null
+      return this.scores.chain.settler() == null && this.tmdb.enabled ? this.tmdbRound() : null
     }
     const first = this.sourceRound({
       source: primary,
       before,
-      isCurrent: () => this.scores.primary() === primary,
+      isCurrent: () => this.scores.chain.primary() === primary,
       fetch: (title) => this.scores.fetch(title),
     })
     if (first.due.length > 0) return first
-    const fallback = this.scores.fallback()
+    const fallback = this.scores.chain.fallback()
     if (fallback == null) return null
     const second = this.sourceRound({
       source: fallback,
       before,
-      isCurrent: () => this.scores.fallback() === fallback,
-      fetch: (title) => this.scores.fetchFallback(title),
+      isCurrent: () => this.scores.chain.fallback() === fallback,
+      fetch: (title) => this.scores.fetchFrom({ ...title, source: fallback }),
     })
     return second.due.length > 0 ? second : null
   }
@@ -466,7 +466,7 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
       asked: ASKED.tmdb,
       due,
       isDue: ({ itemId }) => this.stored.isRequested(itemId),
-      isCurrent: () => this.scores.settler() == null,
+      isCurrent: () => this.scores.chain.settler() == null,
       isSpent: () => false,
       fetch: async (title) => {
         if (!(await this.fetchTmdbScore(title))) return false
@@ -504,7 +504,7 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
       return true
     } catch (error) {
       if (notFound(error)) return true
-      this.logger.warn(`No TMDB score for ${type} ${tmdbId}: ${errorMessage(error)}`)
+      this.logger.warn(`No TMDB score for ${type} ${tmdbId}: ${messageOf(error)}`)
       return false
     }
   }
@@ -554,14 +554,14 @@ export class ScoreSweep implements OnApplicationBootstrap, OnModuleDestroy {
 
   // Whether the source that settles a Refresh's requests has a usable key and has spent today's calls.
   private isSettlerSpent(): boolean {
-    const settler = this.scores.settler()
+    const settler = this.scores.chain.settler()
     return settler != null && settler.remaining() === 0
   }
 
   // Whether a source with a key has spent today's calls while titles still wait on it.
   private isWaitingForMidnight(): boolean {
     const before = scoresDueBefore()
-    return this.scores
+    return this.scores.chain
       .spent()
       .some(
         (source) =>

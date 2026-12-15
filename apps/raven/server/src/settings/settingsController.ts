@@ -2,13 +2,18 @@ import { Body, Controller, Get, Inject, Put } from '@nestjs/common'
 import {
   type DisplaySettings,
   type PlaybackSettingsState,
-  isDisplaySettingsChange,
+  type Infer,
   isPlaybackSettingsChange,
+  type DisplaySettingsChange,
+  ROUTES,
 } from '@raven/core'
 import { AdminOnly } from '@/admin/adminGuard'
 import { FfmpegService } from '@/ffmpeg/ffmpegService'
-import { parseBody } from '@/parseBody'
 import { SettingsRepository } from '@/settings/settingsRepository'
+import { routeBody } from '@/routeBody'
+
+// A change to the playback settings: any of them, each one valid.
+type PlaybackSettingsChange = Infer<typeof isPlaybackSettingsChange>
 
 // Settings that hold for every viewer: how video is played, and how pages look.
 @Controller('api/settings')
@@ -37,12 +42,15 @@ export class SettingsController {
   // Changes the fields sent; a new choice of hardware takes effect on the next transcode.
   @AdminOnly()
   @Put('playback')
-  async setPlayback(@Body() body: unknown): Promise<PlaybackSettingsState> {
-    const change = parseBody({
-      guard: isPlaybackSettingsChange,
-      body,
-      message: 'Each setting must be one of the values it takes.',
-    })
+  async setPlayback(
+    @Body(
+      routeBody({
+        route: ROUTES.setPlaybackSettings,
+        message: 'Each setting must be one of the values it takes.',
+      }),
+    )
+    change: PlaybackSettingsChange,
+  ): Promise<PlaybackSettingsState> {
     const before = this.settings.playback()
     const after = this.settings.setPlayback(change)
     if (after.hwAccel !== before.hwAccel) this.ffmpeg.resetEncoder()
@@ -57,12 +65,15 @@ export class SettingsController {
   // Changes the fields sent.
   @AdminOnly()
   @Put('display')
-  setDisplay(@Body() body: unknown): DisplaySettings {
-    const change = parseBody({
-      guard: isDisplaySettingsChange,
-      body,
-      message: 'Each setting must be one of the values it takes.',
-    })
+  setDisplay(
+    @Body(
+      routeBody({
+        route: ROUTES.setDisplaySettings,
+        message: 'Each setting must be one of the values it takes.',
+      }),
+    )
+    change: DisplaySettingsChange,
+  ): DisplaySettings {
     return this.settings.setDisplay(change)
   }
 }

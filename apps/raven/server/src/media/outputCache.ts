@@ -2,10 +2,10 @@ import { mkdirSync } from 'node:fs'
 import { mkdir, readdir, rename, rm, stat, utimes } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { Logger } from '@nestjs/common'
-import { errorMessage } from '@/errorMessage'
 import { temporary } from '@/fileNames'
 import type { MediaIndex } from '@/media/mediaIndex'
 import { removeFiles } from '@/fileSweep'
+import { messageOf } from '@shared/server'
 
 const SWEEP_MS = 6 * 60 * 60 * 1000
 
@@ -126,9 +126,7 @@ export const createOutputCache = ({
   }
 
   const swept = (): Promise<void> =>
-    sweep().catch((error: unknown) =>
-      logger.warn(`Could not sweep ${what}: ${errorMessage(error)}`),
-    )
+    sweep().catch((error: unknown) => logger.warn(`Could not sweep ${what}: ${messageOf(error)}`))
 
   const release = (path: string): void => {
     const count = (held.get(path) ?? 0) - 1

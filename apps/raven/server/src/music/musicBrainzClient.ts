@@ -9,10 +9,11 @@ import {
   releaseDateOf,
   releaseYearOf,
 } from '@raven/core'
-import { METADATA_FETCH, type MetadataFetch } from '@/metadata/tmdbClient'
-import { listAt, recordAt, serviceRequest } from '@/music/serviceJson'
-import { type RateLimit, createRateLimit, sleep } from '@/scanner/concurrency'
-import { errorMessage } from '@/errorMessage'
+import { OUTBOUND_FETCH, type OutboundFetch } from '@/outboundFetch'
+import { serviceRequest } from '@/music/serviceJson'
+import { listAt, numberOf, recordAt, recordOf, recordsOf, stringOf } from '@/externalJson'
+import { type RateLimit, createRateLimit } from '@/work/concurrency'
+import { messageOf, sleep } from '@shared/server'
 
 const API = 'https://musicbrainz.org/ws/2'
 
@@ -95,7 +96,7 @@ const MB_RELATION_TYPES = { wikidata: 'wikidata' } as const
 
 // The year a MusicBrainz date opens with: `1997-05-21`, `1997`, or nothing.
 const yearOf = (date: unknown): number | null => {
-  const match = /^(\d{4})/.exec(isString(date) ? date : '')
+  const match = /^(\d{4})/.exec(stringOf(date) ?? '')
   return match?.[1] === undefined ? null : releaseYearOf(Number(match[1]))
 }
 
@@ -116,15 +117,12 @@ const typeOf = (group: Record<string, unknown>): AlbumType => {
 type CreditNames = { names: string; list: Release['artists']; known: Release['artistNames'] }
 
 const artistsOf = (release: Record<string, unknown>): CreditNames => {
-  const parts = listAt({ record: release, key: MB_FIELDS.artistCredit }).filter(isRecord)
+  const parts = recordsOf(release[MB_FIELDS.artistCredit])
   const list = parts.flatMap((part) => {
     const artist = recordAt({ record: part, key: MB_FIELDS.artist })
-    const credited = part[MB_FIELDS.name]
-    const own = artist[MB_FIELDS.name]
-    const ownName = isString(own) ? own : null
-    const name = isString(credited) ? credited : ownName
-    const mbid = artist[MB_FIELDS.id]
-    return name === null || !isString(mbid) ? [] : [{ name, mbid }]
+    const name = stringOf(part[MB_FIELDS.name]) ?? stringOf(artist[MB_FIELDS.name])
+    const mbid = stringOf(artist[MB_FIELDS.id])
+    return name === null || mbid === null ? [] : [{ name, mbid }]
   })
   const known = parts
     .flatMap((part) => [
@@ -135,8 +133,8 @@ const artistsOf = (release: Record<string, unknown>): CreditNames => {
     .filter((name, at, all) => all.indexOf(name) === at)
   const names = parts
     .map((part) => {
-      const name = isString(part[MB_FIELDS.name]) ? part[MB_FIELDS.name] : ''
-      const join = isString(part[MB_FIELDS.joinPhrase]) ? part[MB_FIELDS.joinPhrase] : ''
+      const name = stringOf(part[MB_FIELDS.name]) ?? ''
+      const join = stringOf(part[MB_FIELDS.joinPhrase]) ?? ''
       return `${name}${join}`
     })
     .join('')
@@ -148,8 +146,8 @@ const trackCountOf = (release: Record<string, unknown>): number | null => {
   const outright = release[MB_FIELDS.trackCount]
   if (isNumber(outright)) return outright
   const counts = listAt({ record: release, key: MB_FIELDS.media }).flatMap((medium) => {
-    const count = isRecord(medium) ? medium[MB_FIELDS.trackCount] : null
-    return isNumber(count) ? [count] : []
+    const count = numberOf(recordOf(medium)[MB_FIELDS.trackCount])
+    return count === null ? [] : [count]
   })
   return counts.length === 0 ? null : counts.reduce((sum, count) => sum + count, 0)
 }
@@ -163,14 +161,11 @@ export const toRelease = (value: unknown): Release | null => {
   const group = recordAt({ record: value, key: MB_FIELDS.releaseGroup })
   const { names, list, known } = artistsOf(value)
   const [label] = listAt({ record: value, key: MB_FIELDS.labelInfo }).flatMap((info) => {
-    const name = isRecord(info)
-      ? recordAt({ record: info, key: MB_FIELDS.label })[MB_FIELDS.name]
-      : null
-    return isString(name) ? [name] : []
+    const name = stringOf(
+      recordAt({ record: recordOf(info), key: MB_FIELDS.label })[MB_FIELDS.name],
+    )
+    return name === null ? [] : [name]
   })
-  const country = value[MB_FIELDS.country]
-  const groupId = group[MB_FIELDS.id]
-  const score = value[MB_FIELDS.score]
   return {
     mbid,
     title,
@@ -181,21 +176,20 @@ export const toRelease = (value: unknown): Release | null => {
     releaseDate: releaseDateOf(value[MB_FIELDS.date]),
     trackCount: trackCountOf(value),
     type: typeOf(group),
-    country: isString(country) ? country : null,
-    releaseGroupMbid: isString(groupId) ? groupId : null,
+    country: stringOf(value[MB_FIELDS.country]),
+    releaseGroupMbid: stringOf(group[MB_FIELDS.id]),
     label: label ?? null,
     isOfficial: value[MB_FIELDS.status] === MB_STATUSES.official,
-    score: isNumber(score) ? score : 100,
+    score: numberOf(value[MB_FIELDS.score]) ?? 100,
   }
 }
 
 const wikidataIdOf = (value: unknown): string | null => {
   if (!isRecord(value)) return null
-  const relations = listAt({ record: value, key: 'relations' }).filter(isRecord)
-  const resource = relations.flatMap((relation) => {
+  const resource = recordsOf(value.relations).flatMap((relation) => {
     if (relation.type !== MB_RELATION_TYPES.wikidata) return []
-    const url = recordAt({ record: relation, key: 'url' }).resource
-    return isString(url) ? [url] : []
+    const url = stringOf(recordAt({ record: relation, key: 'url' }).resource)
+    return url === null ? [] : [url]
   })[0]
   const match = resource === undefined ? null : /\/wiki\/(Q\d+)$/.exec(resource)
   return match?.[1] ?? null
@@ -244,7 +238,7 @@ type MusicBrainzClientSearchReleasesProps = {
 @Injectable()
 export class MusicBrainzClient {
   private readonly limit: RateLimit = createRateLimit({ perSecond: 1, inFlight: 1 })
-  constructor(@Inject(METADATA_FETCH) private readonly fetch: MetadataFetch) {}
+  constructor(@Inject(OUTBOUND_FETCH) private readonly fetch: OutboundFetch) {}
 
   private async get({ path, params }: MusicBrainzClientGetProps): Promise<unknown> {
     const query = new URLSearchParams({ ...params, fmt: 'json' })
@@ -255,7 +249,7 @@ export class MusicBrainzClient {
         .catch((error: unknown) => {
           throw new MusicBrainzError({
             kind: MUSICBRAINZ_ERROR_KINDS.unavailable,
-            message: `MusicBrainz did not answer: ${errorMessage(error)}`,
+            message: `MusicBrainz did not answer: ${messageOf(error)}`,
           })
         })
       if (response.status === 404) {
@@ -308,7 +302,7 @@ export class MusicBrainzClient {
       path: '/release/',
       params: { query: terms.join(' AND '), limit: String(SEARCH_LIMIT) },
     })
-    const releases = isRecord(body) ? listAt({ record: body, key: MB_FIELDS.releases }) : []
+    const releases = listAt({ record: recordOf(body), key: MB_FIELDS.releases })
     return releases.flatMap((release) => {
       const read = toRelease(release)
       return read === null ? [] : [read]

@@ -7,7 +7,6 @@ import {
 } from '@nestjs/common'
 import { MARKER_KINDS, MARKER_SOURCES } from '@raven/core'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
-import { errorMessage } from '@/errorMessage'
 import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { YIELD_MS } from '@/ffmpeg/playbackYield'
 import { detectFilmCredits } from '@/markers/creditsDetector'
@@ -15,9 +14,13 @@ import type { KeptFingerprint } from '@/markers/fingerprintMatch'
 import { type EpisodeFile, type FilmFile, MarkerJobs } from '@/markers/markerJobs'
 import { REGIONS, type Region } from '@/markers/seasonListen'
 import { type FoundMarkers, detectSeasonMarkers } from '@/markers/seasonMarkers'
-import { createTaskQueue, QUEUE_KEYS, queueKeyOf } from '@/scanner/concurrency'
+import { createTaskQueue, queueKeyOf } from '@/work/concurrency'
 import { ScanControl } from '@/scanner/scanControl'
 import { SettingsRepository } from '@/settings/settingsRepository'
+import { messageOf } from '@shared/server'
+
+// What a task on the detection queue is for, the first part of its key.
+const MARKER_QUEUE_KEYS = { season: 'season', media: 'media' } as const
 
 type Grouped = { primaries: EpisodeFile[]; extras: { at: number; file: EpisodeFile }[] }
 
@@ -98,7 +101,7 @@ export class MarkerDetection implements OnApplicationBootstrap, OnModuleDestroy 
     if (this.scans.isStopped || !this.config.markerDetection || (!isManual && !this.isOn())) return
     this.jobs.seasonsDue(libraryId).forEach((seasonId) =>
       this.queue.push({
-        key: queueKeyOf({ kind: QUEUE_KEYS.season, parts: [libraryId, seasonId] }),
+        key: queueKeyOf({ kind: MARKER_QUEUE_KEYS.season, parts: [libraryId, seasonId] }),
         task: (signal) =>
           this.runJob({
             label: `season ${seasonId}`,
@@ -111,7 +114,7 @@ export class MarkerDetection implements OnApplicationBootstrap, OnModuleDestroy 
     )
     this.jobs.filmsDue(libraryId).forEach((film) =>
       this.queue.push({
-        key: queueKeyOf({ kind: QUEUE_KEYS.media, parts: [film.id] }),
+        key: queueKeyOf({ kind: MARKER_QUEUE_KEYS.media, parts: [film.id] }),
         task: (signal) =>
           this.runJob({
             label: film.path,
@@ -169,7 +172,7 @@ export class MarkerDetection implements OnApplicationBootstrap, OnModuleDestroy 
       if (!signal.aborted) this.jobs.finish({ ids, markers, failed })
     } catch (error) {
       if (signal.aborted) return
-      this.logger.warn(`Marker detection failed for ${label}: ${errorMessage(error)}`)
+      this.logger.warn(`Marker detection failed for ${label}: ${messageOf(error)}`)
       this.jobs.finish({ ids, markers: new Map(), failed: new Set(ids) })
     }
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RAVEN_ENV, readServerConfig } from '@/config'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { ArtistArtClient } from '@/music/artistArtClient'
 
 const MBID = '9fff2f8a-21e6-47de-a2b8-7f449929d43f'
@@ -30,14 +30,14 @@ const fakeArt = ({ audioDb, fanartTv }: FakeArtProps) => {
   const urls: string[] = []
   const answer = (body: unknown): Promise<Response> =>
     body instanceof Error ? Promise.reject(body) : Promise.resolve(Response.json(body))
-  const fetch: MetadataFetch = ({ url }) => {
+  const fetch: OutboundFetch = ({ url }) => {
     urls.push(url)
     return answer(new URL(url).host === 'webservice.fanart.tv' ? fanartTv : audioDb)
   }
   return { fetch, urls }
 }
 
-type ClientWithProps = { env: NodeJS.ProcessEnv; fetch: MetadataFetch }
+type ClientWithProps = { env: NodeJS.ProcessEnv; fetch: OutboundFetch }
 
 const clientWith = ({ env, fetch }: ClientWithProps) =>
   new ArtistArtClient(readServerConfig(env), fetch)
