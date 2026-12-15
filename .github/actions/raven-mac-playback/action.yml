@@ -1,14 +1,14 @@
 name: ▶️ raven Mac playback check
 description: >-
   Runs one of the desktop's playback checks on a macOS arm64 runner against the native handoff
-  of whichever run holds it: `bun run desktop:<target>`. The caller checks out the commit first.
+  of whichever run holds it: `bunx nx run @raven/desktop:<target>`. The caller checks out the commit first.
 
 # Shared by 🧪 Test Raven Mac player (pull-request-checks.yml) and by main's
 # Playwright suite (e2e-tests.yml). It selects the native build's Xcode, which the cached
 # results are keyed on; the job's nx-remote-cache step sets Nx's cache.
 inputs:
   target:
-    description: The desktop check to run, the root script's name after `desktop:`.
+    description: The desktop check to run, an Nx target of `@raven/desktop`.
     required: true
   build-run-id:
     description: The run that holds the native handoff.
@@ -24,15 +24,24 @@ inputs:
     default: 'false'
   pass:
     description: >-
-      JSON, this job's entry in the keys job's `passes`: its `key`, and whether the check
-      already `passed` on exactly these inputs, which skips every step here. Main's suite
-      passes none: its workflow skips the job's steps itself.
+      JSON, this job's entry in the keys job's `passes`, or in main's selection's: its `key`,
+      and whether the check already `passed` on exactly these inputs, which skips every step
+      here.
     required: false
     default: 'null'
 
 runs:
   using: composite
   steps:
+    # Main's suite only: the plan asks to test a group the merged pull request left no build
+    # of, and main builds nothing, so say so rather than fail on a missing artifact.
+    - name: 🚫 No pull request build
+      if: fromJSON(inputs.pass).passed != true && env.BUILD_MISSING == 'true'
+      shell: bash
+      run: |
+        echo "::error::No build of this group from the merged pull request (none, or expired). Open a pull request so its checks build it."
+        exit 1
+
     - name: 🛠️ Xcode
       if: fromJSON(inputs.pass).passed != true
       uses: ./.github/actions/raven-xcode
@@ -74,7 +83,7 @@ runs:
       shell: bash
       env:
         RAVEN_E2E_FFMPEG: ${{ github.workspace }}/libs/raven/mpv/native-build/prefix/bin/ffmpeg
-      run: bun run desktop:${{ inputs.target }}
+      run: bunx nx run @raven/desktop:${{ inputs.target }}
 
     # The last step, so only a check whose every step passed is remembered.
     - name: ⚡ Remember the pass

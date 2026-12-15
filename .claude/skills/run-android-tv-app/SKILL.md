@@ -18,11 +18,11 @@ ADB="$ANDROID_HOME/platform-tools/adb"
 
 ## 1. Pick the build
 
-| For                                       | Build from the repo root                                                                                     |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| A real TV, signing in at the public raven | `bun run app:build:android-tv`                                                                               |
-| A real TV on a LAN server over plain http | `APP_VARIANT=development bun run app:build:android-tv`                                                       |
-| The e2e flows (fixture server)            | `APP_VARIANT=development EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=http://127.0.0.1:8490 bun run app:build:android-tv` |
+| For                                       | Build from the repo root                                                                                                |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| A real TV, signing in at the public raven | `bunx nx run @raven/app:build:android-tv`                                                                               |
+| A real TV on a LAN server over plain http | `APP_VARIANT=development bunx nx run @raven/app:build:android-tv`                                                       |
+| The e2e flows (fixture server)            | `APP_VARIANT=development EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=http://127.0.0.1:8490 bunx nx run @raven/app:build:android-tv` |
 
 For a sign-in that opens filled in, the user puts `EXPO_PUBLIC_RAVEN_TEST_EMAIL` and `EXPO_PUBLIC_RAVEN_TEST_PASSWORD` in the app's gitignored `apps/raven/app/.env.test-account` themselves; never ask for or type their password. Build it with `bun run build:android-tv:test-account` from `apps/raven/app`: only that script reads the file (Nx and Expo never load it), and it is no Nx target, so the APK, which then holds the password, is never cached locally or in the Nx remote cache. Never share that APK.
 
@@ -96,7 +96,7 @@ When you stop for the day, `$ADB disconnect 127.0.0.1:15556` and stop the relay:
 
 1. Boot `raven_tv` in a process of its own: `"$ANDROID_HOME/emulator/emulator" -avd raven_tv -no-window -noaudio -no-boot-anim -camera-back none`. Run it as its own background job; started inside a shell that is later stopped, the emulator shuts down with it. Wait for `$ADB -s emulator-5554 shell getprop sys.boot_completed` to print `1`.
 2. Start the fixture server and wait for `raven fixture server ready`: `bunx nx run @raven/server:serve:fixture`. `EADDRINUSE 127.0.0.1:8490` means another one is running; walk its parents (`ps -o ppid= -p <pid>`) and stop it only when its root is orphaned (parent pid 1).
-3. `$ADB -s emulator-5554 install -r <the e2e APK>`, then `bun run app:e2e:android-tv` (set `MAESTRO_DRIVER_STARTUP_TIMEOUT=300000` on a cold emulator). It runs `adb reverse tcp:8490` first and stops unless `ANDROID_HOME` and `ANDROID_SERIAL` are exported, so export `ANDROID_SERIAL=emulator-5554`; `bun run ci:raven:android-tv:e2e` finds the emulator itself (the `run-android-tv-e2e` skill).
+3. `$ADB -s emulator-5554 install -r <the e2e APK>`, then `bunx nx run @raven/app:e2e:android-tv` (set `MAESTRO_DRIVER_STARTUP_TIMEOUT=300000` on a cold emulator). It runs `adb reverse tcp:8490` first and stops unless `ANDROID_HOME` and `ANDROID_SERIAL` are exported, so export `ANDROID_SERIAL=emulator-5554`; `bun run ci:raven:android-tv e2e` finds the emulator itself (the `run-android-tv-e2e` skill).
 
 ## Common mistakes
 

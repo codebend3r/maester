@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
-# What the device app's iPhone and iPad jobs share on top of local_ci_app.sh, sourced by
-# ci_raven_ios.sh and ci_raven_ipad.sh once each has named its own:
+# The iPhone and iPad jobs of Raven and Wren on top of local_ci_app.sh, sourced by ci_device.sh
+# once tooling/ci/devices.json has named the device's own:
 #
-#   JOB          the root script of the whole job, whose own steps are `$JOB:<step>`
-#   DEVICE       how the step names call it: "iPhone", "iPad"
-#   SIMULATOR    the simulator the job makes, boots and drives, and no other
-#   FAMILY       the simulator's product family, and CI_TYPE the device type CI boots
-#   E2E_TARGET   the Nx target that runs the flows
-#
-# One build runs on both, so the tools, the build and the pods check are `ci:raven:ios:<step>`
-# for either job; the simulator, the install and the flows are the job's own.
+#   JOB            the device's root script, which runs each step (`$JOB <step>`)
+#   DEVICE         how the step names call it: "iPhone", "iPad"
+#   SIMULATOR      the simulator the job makes, boots and drives, and no other
+#   FAMILY         the simulator's product family, and CI_TYPE the device type CI boots
+#   APP_DIR, APP   the app's folder and the build the install puts on the simulator
+#   BUILD_TARGET   the Nx target that builds it; an iPhone and its iPad run the same build
+#   E2E_TARGET     the Nx target that runs the flows
 # shellcheck source=scripts/local_ci_app.sh
 source "$(dirname "${BASH_SOURCE[0]}")/local_ci_app.sh"
 
@@ -20,8 +19,6 @@ FAILURE_HINT="Maestro's screenshots and logs: ~/.maestro/tests; $FAILURE_HINT"
 if [ -z "${JAVA_HOME:-}" ] && [ -d /opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home ]; then
   export JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home
 fi
-
-APP=apps/raven/app/build/ios/Build/Products/Release-iphonesimulator/Raven.app
 
 # Sets DEVICE_TYPE (find_device_type) and SIM_DEVICE to the simulator of that type.
 find_device() {
@@ -43,13 +40,13 @@ step_simulator() {
 
 step_build() {
   step 'Build for the iPhone and iPad simulator'
-  CURL_HOME="$WORK" bunx nx run @raven/app:build:ios --excludeTaskDependencies
+  CURL_HOME="$WORK" bunx nx run "$BUILD_TARGET" --excludeTaskDependencies
 }
 
 # `expo prebuild` exits 0 when `pod install` fails.
 step_pods() {
   step 'Check the iPhone and iPad pods'
-  cmp apps/raven/app/ios/Podfile.lock apps/raven/app/ios/Pods/Manifest.lock
+  cmp "$APP_DIR/ios/Podfile.lock" "$APP_DIR/ios/Pods/Manifest.lock"
 }
 
 step_install() {
@@ -67,13 +64,14 @@ step_e2e() {
   bunx nx run "$E2E_TARGET" "$@" -- --device "$SIM_DEVICE"
 }
 
-# The whole job, each step through its own root script.
+# The whole job, each step through the root script. Run again, it reuses the simulator and a
+# fixture server already listening.
 run_job() {
-  start_job ci:raven:ios:tools
-  bun run "$JOB:simulator"
-  bun run ci:raven:ios:build
-  bun run ci:raven:ios:pods
-  bun run "$JOB:install"
-  bun run ci:app:fixture:wait
-  bun run "$JOB:e2e" "$@"
+  start_job
+  job_step simulator
+  job_step build
+  job_step pods
+  job_step install
+  bun run ci:app fixture_wait
+  job_step e2e "$@"
 }

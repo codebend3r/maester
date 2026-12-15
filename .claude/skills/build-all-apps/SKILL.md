@@ -23,19 +23,19 @@ Run the steps **one after another, never at once**: every device deploy regenera
 
 ## The steps
 
-| #   | What                                    | Command                                                             | Cold time                         |
-| --- | --------------------------------------- | ------------------------------------------------------------------- | --------------------------------- |
-| 0   | Install                                 | `bun install --frozen-lockfile`                                     | 1 min                             |
-| 1   | Every project's build (web too)         | `bun run build`                                                     | 2 min                             |
-| 2   | **raven on the Google TV Streamer**     | `bun run app:deploy:android-tv`                                     | 20 min cold, 2 min warm           |
-| 3   | **raven on the Apple TV**               | `bun run app:deploy:tvos`                                           | 15 min cold                       |
-| 4   | **raven on both iPads and the iPhone**  | `bun run app:deploy:ios`                                            | 15 min cold                       |
-| 5   | **Wren on both iPads and the iPhone**   | `bun run wren:deploy:ios`                                           | 15 min cold                       |
-| 5a  | **Wren on the Google TV Streamer**      | `bun run wren:tv:deploy:android-tv`                                 | 20 min cold, 2 min warm           |
-| 5b  | **Wren on the Apple TV**                | `bun run wren:tv:deploy:tvos`                                       | 15 min cold                       |
-| 6   | Mac: native pieces, build only          | see [Desktop for Mac](#desktop-for-mac)                             | 40 min, or seconds with a handoff |
-| 7   | Mac: signed, notarized, audited package | see [Signing](#signing): `desktop:make` then `desktop:audit:bundle` | 5 min, plus Apple's notary        |
-| 8   | Windows                                 | CI only, see [Desktop for Windows](#desktop-for-windows)            | Windows only                      |
+| #   | What                                    | Command                                                                           | Cold time                         |
+| --- | --------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------- |
+| 0   | Install                                 | `bun install --frozen-lockfile`                                                   | 1 min                             |
+| 1   | Every project's build (web too)         | `bun run build`                                                                   | 2 min                             |
+| 2   | **raven on the Google TV Streamer**     | `bun run app:deploy:android-tv`                                                   | 20 min cold, 2 min warm           |
+| 3   | **raven on the Apple TV**               | `bun run app:deploy:tvos`                                                         | 15 min cold                       |
+| 4   | **raven on both iPads and the iPhone**  | `bun run app:deploy:ios`                                                          | 15 min cold                       |
+| 5   | **Wren on both iPads and the iPhone**   | `bun run wren:deploy:ios`                                                         | 15 min cold                       |
+| 5a  | **Wren on the Google TV Streamer**      | `bun run wren:tv:deploy:android-tv`                                               | 20 min cold, 2 min warm           |
+| 5b  | **Wren on the Apple TV**                | `bun run wren:tv:deploy:tvos`                                                     | 15 min cold                       |
+| 6   | Mac: native pieces, build only          | see [Desktop for Mac](#desktop-for-mac)                                           | 40 min, or seconds with a handoff |
+| 7   | Mac: signed, notarized, audited package | see [Signing](#signing): `@raven/desktop:make` then `@raven/desktop:audit:bundle` | 5 min, plus Apple's notary        |
+| 8   | Windows                                 | CI only, see [Desktop for Windows](#desktop-for-windows)                          | Windows only                      |
 
 Steps 2 to 5b are one command, `bun run deploy:devices` (`bun run --sequential app:deploy:android-tv app:deploy:tvos app:deploy:ios wren:deploy:ios wren:tv:deploy:android-tv wren:tv:deploy:tvos`). `bun run --sequential` stops at the first failure, so when one deploy fails, fix it and run the ones after it on their own. The devices come first: the Mac package waits until every device has its builds, and it is only ever built.
 
@@ -68,8 +68,8 @@ Every build this skill makes is signed by the team **VF8PR3CHKX** (Chester Rivas
 ```bash
 export RAVEN_SIGN_IDENTITY="Developer ID Application: Chester Rivas (VF8PR3CHKX)"
 export RAVEN_NOTARIZE_PROFILE=raven
-bun run desktop:make
-bun run desktop:audit:bundle
+bunx nx run @raven/desktop:make
+bunx nx run @raven/desktop:audit:bundle
 ```
 
 `forgeOptions.ts`'s `signingFrom` reads both: the identity signs the app with the hardened runtime through `osxSign`, and the profile has Forge send it to Apple's notary and staple the ticket. Notarizing waits on Apple, a few minutes as a rule. With `RAVEN_SIGN_IDENTITY` set, `audit:bundle` also asks Gatekeeper (`spctl`), so a pass is a build Gatekeeper accepts. To check by hand:
@@ -81,7 +81,7 @@ xcrun stapler validate "$A"                          # The validate action worke
 spctl -a -vvv -t exec "$A"                           # accepted, source=Notarized Developer ID
 ```
 
-The dmg (`out/make/dmg/darwin/arm64/raven-player-<version>-arm64.dmg`) is not signed itself (`spctl` on it says `no usable signature`); the app inside carries its stapled ticket, which is what Gatekeeper checks once it is copied out. Without the two variables `desktop:make` signs ad hoc, which runs on this Mac (a local build has no quarantine) and nowhere else; `Unnotarized Developer ID` from `spctl` means the identity was set and the profile was not.
+The dmg (`out/make/dmg/darwin/arm64/raven-player-<version>-arm64.dmg`) is not signed itself (`spctl` on it says `no usable signature`); the app inside carries its stapled ticket, which is what Gatekeeper checks once it is copied out. Without the two variables `@raven/desktop:make` signs ad hoc, which runs on this Mac (a local build has no quarantine) and nowhere else; `Unnotarized Developer ID` from `spctl` means the identity was set and the profile was not.
 
 What the Mac holds for it, and how to set it up again on another Mac:
 
@@ -95,7 +95,7 @@ Never put a key, a password or a `.p8` in the repo, a log line or a commit.
 
 ## Desktop for Mac
 
-`desktop:make` runs `stage:mpv`, which copies libmpv and the addon from `libs/raven/mpv/resources/darwin-arm64`. Get them first:
+`@raven/desktop:make` runs `stage:mpv`, which copies libmpv and the addon from `libs/raven/mpv/resources/darwin-arm64`. Get them first:
 
 1. If `libs/raven/mpv/resources/darwin-arm64/raven_mpv.node` exists, use it.
 2. Otherwise `bun run ci:desktop:e2e` downloads CI's native handoff from a recent `e2e-tests.yml` or `pull-request-checks.yml` run whose addon sources match this checkout and unpacks it in place (it needs `gh auth login`), then runs the desktop e2e.
@@ -105,7 +105,7 @@ Then `bun run mpv:native` audits them and runs the headless libmpv tests, as CI 
 
 ## Desktop for Windows
 
-A Mac cannot build it: the addon, libmpv and Forge's installer are all Windows x64. On a Windows x64 machine, from the repo root: `bun install --frozen-lockfile`, `bun run mpv:native:windows`, `bun run desktop:make`, `bun run desktop:audit:bundle`, `bun run desktop:smoke:packaged`; the installer lands in `apps/raven/desktop/out/make`. From the Mac the only way is a pull request's checks (`🎬 Build Raven Windows native`, `🎬 Build Raven Windows app`). Never report Windows as built after a Mac run.
+A Mac cannot build it: the addon, libmpv and Forge's installer are all Windows x64. On a Windows x64 machine, from the repo root: `bun install --frozen-lockfile`, `bunx nx run-many -p @raven/mpv -t audit:native:windows test:native:windows`, `bunx nx run @raven/desktop:make`, `bunx nx run @raven/desktop:audit:bundle`, `bunx nx run @raven/desktop:smoke:packaged`; the installer lands in `apps/raven/desktop/out/make`. From the Mac the only way is a pull request's checks (`🎬 Build Raven Windows native`, `🎬 Build Raven Windows app`). Never report Windows as built after a Mac run.
 
 ## Afterwards
 

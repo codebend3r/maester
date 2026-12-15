@@ -115,8 +115,9 @@ jobs:
   # twice over when Maestro's driver is retried.
   #
   # Every flow in `apps/raven/app/e2e` but the remote's (`dpad`), each opening on the accountless
-  # fixture's Home. A device's `APP_SETUP`, `APP_PROJECT`, `APP_ARTIFACT` and `APP_BUNDLE` are
-  # its build job's in pull-request-checks.yml, which `test_native_ci.py` checks.
+  # fixture's Home. Every device's `APP_*` variables come from its row of tooling/ci/devices.json,
+  # which `test_native_ci.py` holds this workflow and pull-request-checks.yml to, and its
+  # `APP_SETUP`, `APP_PROJECT`, `APP_ARTIFACT` and `APP_BUNDLE` are its build job's.
   e2e-iphone:
     name: 🎬 E2E Raven iPhone
     needs: select
@@ -136,206 +137,28 @@ jobs:
       APP_SDK: iphonesimulator
       APP_RUNTIME: iOS
       APP_DEVICE_TYPE: com.apple.CoreSimulator.SimDeviceType.iPhone-16
-      APP_DRIVER: maestro
-      APP_FLOWS: bun run app:e2e
+      APP_FLOWS: bunx nx run @raven/app:e2e
       APP_LOGS: raven-app-e2e-logs
     steps: &e2e-steps
-      # Whether this job already passed on exactly what the commit holds, read from the
-      # selection's `passes` under the job's own id, for every step below: a job that did
-      # runs none of them and ends green. A job the selection made no key for has neither.
-      - &already-passed
-        name: ⚡ Already passed?
-        shell: bash
-        env:
-          PASS_KEY: ${{ fromJSON(needs.select.outputs.passes || '{}')[github.job].key }}
-          PASSED: ${{ fromJSON(needs.select.outputs.passes || '{}')[github.job].passed }}
-        run: |
-          {
-            echo "E2E_PASS_KEY=$PASS_KEY"
-            echo "E2E_PASSED=$PASSED"
-          } >> "$GITHUB_ENV"
-          if [ "$PASSED" = true ]; then
-            echo "::notice title=Already passed::Passed before on these inputs ($PASS_KEY); nothing runs again."
-          fi
-
-      # The plan asks to build a group the merged pull request left no build of, and main
-      # builds nothing, so say so rather than fail on a missing artifact.
-      - &no-build
-        name: 🚫 No pull request build
-        if: env.E2E_PASSED != 'true' && env.BUILD_MISSING == 'true'
-        run: |
-          echo "::error::No build of this group from the merged pull request (none, or expired). Open a pull request so its checks build it."
-          exit 1
-
-      # The commit under test, whose flows run on the build.
+      # The commit under test, whose flows run on the build. Checked out even when the job has
+      # already passed, as a build job is, so the action can read the pass it is handed.
       - name: 📥 Checkout exact commit
-        if: env.E2E_PASSED != 'true'
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
 
       - name: 🗄️ Nx remote cache
-        if: env.E2E_PASSED != 'true'
         uses: ./.github/actions/nx-remote-cache
 
-      # The build job's setup without the compile's caches and the NDK: Bun, Node, JDK 17 on
-      # Android (Maestro runs on it), ffmpeg, the build environment (an Nx input of the
-      # flows), the install and the libraries the fixture server runs on.
-      - name: 🧰 Set up the app tools
-        if: env.E2E_PASSED != 'true'
-        uses: ./.github/actions/raven-app-setup
+      # Everything else, the remembered pass included, is the action's, on the platform the job
+      # names: a job that already passed on exactly what the commit holds runs none of it.
+      - name: 🎬 Flows on the build
+        uses: ./.github/actions/raven-app-e2e
         with:
           platform: ${{ env.APP_SETUP }}
-          project: ${{ env.APP_PROJECT }}
           node-version: ${{ env.APP_NODE_VERSION }}
-          compiles: false
-
-      # A real, accountless raven server with open film, series and music libraries, started
-      # in the background while the tools and the build download. It prints its ready line
-      # once its libraries are scanned.
-      - name: 🗄️ Start the fixture server
-        if: env.E2E_PASSED != 'true'
-        run: bunx nx run @raven/server:serve:fixture --excludeTaskDependencies > "$RUNNER_TEMP/fixture.log" 2>&1 &
-
-      # Maestro's own release, the zip its Homebrew formula installs, pinned by version and
-      # checksum. It runs on the runner's Java.
-      - name: 🎭 Install Maestro
-        if: env.E2E_PASSED != 'true' && env.APP_DRIVER == 'maestro'
-        uses: ./.github/actions/raven-maestro
-
-      # The zipped simulator app, or the APK back where the build job built it. The token
-      # lets it read another run's artifact, the pull request's.
-      - name: 📥 The build
-        if: env.E2E_PASSED != 'true'
-        uses: actions/download-artifact@v8
-        with:
-          name: ${{ env.APP_ARTIFACT }}-${{ env.BUILD_SHA }}
-          run-id: ${{ env.BUILD_RUN_ID }}
-          github-token: ${{ github.token }}
-          path: ${{ env.APP_BUNDLE != '' && runner.temp || format('{0}/android/app/build/outputs/apk/release', env.APP_PROJECT) }}
-
-      # Back where the build job built it, with the execute bits the zip kept.
-      - name: 📦 Unpack the simulator app
-        if: env.E2E_PASSED != 'true' && env.APP_BUNDLE != ''
-        working-directory: ${{ env.APP_PROJECT }}
-        run: |
-          products="$(dirname "${{ env.APP_BUNDLE }}")"
-          mkdir -p "$products"
-          ditto -x -k "$RUNNER_TEMP/simulator-app.zip" "$products"
-
-      - name: 📥 Remote test project
-        if: env.E2E_PASSED != 'true' && env.APP_DRIVER == 'xcuitest'
-        uses: actions/download-artifact@v8
-        with:
-          name: ${{ env.APP_ARTIFACT }}-test-project-${{ env.BUILD_SHA }}
-          run-id: ${{ env.BUILD_RUN_ID }}
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}
-
-      # Back where the build job built it, which is where `e2e:tvos` reads it.
-      - name: 📦 Unpack the remote test project
-        if: env.E2E_PASSED != 'true' && env.APP_DRIVER == 'xcuitest'
-        working-directory: ${{ env.APP_PROJECT }}
-        run: tar -xzf "$RUNNER_TEMP/remote-test-project.tgz"
-
-      # The job's Android emulator, the TV or a phone: its settings and KVM, and the AVD with
-      # its booted snapshot, restored from what app-caches.yml saved on main (a PR's own 2.7 GB
-      # copy would be its alone), or made and booted once on a miss.
-      - name: 📺 Android AVD
-        if: env.E2E_PASSED != 'true' && env.APP_BUNDLE == ''
-        id: avd
-        uses: ./.github/actions/raven-android-avd
-        with:
-          target: ${{ env.APP_AVD_TARGET }}
-          profile: ${{ env.APP_AVD_PROFILE }}
-          camera: ${{ env.APP_AVD_CAMERA }}
-
-      # A fresh simulator on the runtime of the selected Xcode's SDK, booted, with the build
-      # on it. A runner with no such runtime fails here rather than testing on another. A new
-      # iPhone simulator shows the keyboard's slide to type tutorial the second time the
-      # keyboard comes up, and it held the app's main thread for 30 s under the search flow,
-      # so the simulator is told it has shown it.
-      - name: 📱 Boot the simulator
-        if: env.E2E_PASSED != 'true' && env.APP_BUNDLE != ''
-        uses: ./.github/actions/raven-simulator
-        with:
-          sdk: ${{ env.APP_SDK }}
-          runtime: ${{ env.APP_RUNTIME }}
-          name: ${{ env.APP_SIMULATOR }}
-          device-type: ${{ env.APP_DEVICE_TYPE }}
-          app: ${{ env.APP_PROJECT }}/${{ env.APP_BUNDLE }}
-          skip-keyboard-intro: ${{ env.APP_RUNTIME == 'iOS' }}
-
-      - name: 🗄️ Wait for the fixture server
-        if: env.E2E_PASSED != 'true'
-        uses: ./.github/actions/raven-fixture-ready
-
-      # A fresh runner can start Maestro's XCTest driver slower than it waits by default, so
-      # it waits five minutes (in milliseconds). A busy macOS runner can still miss even that,
-      # before any flow runs, so a driver that never came up is retried once as a dead
-      # screenshot service is.
-      - name: 🎬 Flows on the simulator
-        if: env.E2E_PASSED != 'true' && env.APP_BUNDLE != '' && env.APP_DRIVER == 'maestro'
-        env:
-          MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
-        run: |
-          set -o pipefail
-          first="$RUNNER_TEMP/e2e-first.log"
-          if ${{ env.APP_FLOWS }} 2>&1 | tee "$first"; then
-            exit 0
-          fi
-          # Maestro's XCTest server dies on a screenshot timeout (upstream #3538).
-          if grep -R -F -q 'Failed to get screenshot: Timed out while requesting screenshot.' "$HOME/.maestro/tests"; then
-            echo '::warning::Maestro screenshot service timed out; rebooting the simulator and retrying once'
-          elif grep -F -q 'iOS driver not ready in time' "$first"; then
-            echo "::warning::Maestro's iOS driver did not start in time; rebooting the simulator and retrying once"
-          else
-            exit 1
-          fi
-          xcrun simctl shutdown "$APP_SIMULATOR"
-          xcrun simctl boot "$APP_SIMULATOR"
-          xcrun simctl bootstatus "$APP_SIMULATOR" -b
-          ${{ env.APP_FLOWS }}
-
-      # The screen the flow ends on goes up as an artifact.
-      - name: 🎬 Flow with the Siri Remote
-        if: env.E2E_PASSED != 'true' && env.APP_DRIVER == 'xcuitest'
-        env:
-          TVOS_SIMULATOR: ${{ env.APP_SIMULATOR }}
-        run: |
-          ${{ env.APP_FLOWS }}
-          xcrun simctl io "$TVOS_SIMULATOR" screenshot "$RUNNER_TEMP/$TVOS_SIMULATOR.png"
-          xcrun simctl shutdown "$TVOS_SIMULATOR"
-
-      # Boots the AVD from its snapshot, installs the APK and runs the flows. The runner runs
-      # each line of the script as its own command. Maestro's driver can start slower on a
-      # fresh emulator than it waits by default, so it waits five minutes (in milliseconds).
-      - name: 🎬 Flows on the emulator
-        if: env.E2E_PASSED != 'true' && env.APP_BUNDLE == ''
-        # reactivecircus/android-emulator-runner v2.38.0
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
-        env:
-          MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
-        with:
-          api-level: ${{ steps.avd.outputs.api-level }}
-          target: ${{ steps.avd.outputs.target }}
-          arch: ${{ steps.avd.outputs.arch }}
-          profile: ${{ steps.avd.outputs.profile }}
-          emulator-build: ${{ steps.avd.outputs.emulator-build }}
-          cores: ${{ steps.avd.outputs.cores }}
-          ram-size: ${{ steps.avd.outputs.ram-size }}
-          force-avd-creation: false
-          emulator-options: -no-snapshot-save ${{ steps.avd.outputs.emulator-options }}
-          disable-animations: true
-          disable-spellchecker: true
-          script: |
-            adb install ${{ env.APP_PROJECT }}/android/app/build/outputs/apk/release/app-release.apk
-            ${{ env.APP_FLOWS }}
-
-      # What the app and the system logged on the simulator, only when a step failed.
-      - name: 🪵 Simulator log
-        if: failure() && env.APP_BUNDLE != ''
-        run: xcrun simctl spawn "$APP_SIMULATOR" log show --last 30m --style compact --predicate "process == \"$(basename "$APP_BUNDLE" .app)\"" > "$RUNNER_TEMP/simulator.log" || true
+          sha: ${{ github.sha }}
+          pass: ${{ toJSON(fromJSON(needs.select.outputs.passes || '{}')[github.job]) }}
 
       # Maestro's screenshots and logs or the XCUITest's, the simulator's log and the fixture
       # server's, only when a step failed or the job ran out of time, which GitHub counts as
@@ -351,25 +174,6 @@ jobs:
             ${{ runner.temp }}/fixture.log
             ${{ runner.temp }}/simulator.log
           if-no-files-found: ignore
-
-      # The screen the Siri Remote's flow ended on.
-      - name: 📤 End to end screen
-        if: env.E2E_PASSED != 'true' && env.APP_DRIVER == 'xcuitest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ env.APP_LOGS }}-screen-${{ github.sha }}
-          path: ${{ runner.temp }}/${{ env.APP_SIMULATOR }}.png
-          if-no-files-found: error
-
-      # The last step, so it runs only when every step before it passed: the next run that
-      # makes the same key skips this job's steps. A job with no key remembers nothing.
-      - &remember-pass
-        name: ⚡ Remember the pass
-        if: env.E2E_PASSED != 'true' && env.E2E_PASS_KEY != ''
-        uses: ./.github/actions/remember-pass
-        with:
-          key: ${{ env.E2E_PASS_KEY }}
-          sha: ${{ github.sha }}
 
   # The iPhone's flows on an iPad simulator, on the iPhone's own build (one build runs on both):
   # an iPad moves by the side menu where an iPhone has a tab bar, so the same flows cover the
@@ -392,8 +196,7 @@ jobs:
       APP_SDK: iphonesimulator
       APP_RUNTIME: iOS
       APP_DEVICE_TYPE: com.apple.CoreSimulator.SimDeviceType.iPad-A16
-      APP_DRIVER: maestro
-      APP_FLOWS: bun run app:e2e:ipad
+      APP_FLOWS: bunx nx run @raven/app:e2e:ipad
       APP_LOGS: raven-app-ipad-e2e-logs
     steps: *e2e-steps
 
@@ -417,8 +220,7 @@ jobs:
       APP_SDK: appletvsimulator
       APP_RUNTIME: tvOS
       APP_DEVICE_TYPE: com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K
-      APP_DRIVER: xcuitest
-      APP_FLOWS: bun run app:e2e:tvos
+      APP_FLOWS: bunx nx run @raven/app:e2e:tvos
       APP_LOGS: raven-app-tvos-e2e-logs
     steps: *e2e-steps
 
@@ -441,8 +243,7 @@ jobs:
       APP_PROJECT: apps/raven/app
       APP_ARTIFACT: raven-app-android-tv
       APP_BUNDLE: ''
-      APP_DRIVER: maestro
-      APP_FLOWS: bun run app:e2e:android-tv
+      APP_FLOWS: bunx nx run @raven/app:e2e:android-tv
       APP_LOGS: raven-app-android-tv-e2e-logs
       APP_AVD_TARGET: android-tv
       APP_AVD_PROFILE: tv_1080p
@@ -466,8 +267,7 @@ jobs:
       APP_PROJECT: apps/raven/app
       APP_ARTIFACT: raven-app-android
       APP_BUNDLE: ''
-      APP_DRIVER: maestro
-      APP_FLOWS: bun run app:e2e:android
+      APP_FLOWS: bunx nx run @raven/app:e2e:android
       APP_LOGS: raven-app-android-e2e-logs
       APP_AVD_TARGET: google_apis
       APP_AVD_PROFILE: pixel_7
@@ -495,8 +295,7 @@ jobs:
       APP_SDK: iphonesimulator
       APP_RUNTIME: iOS
       APP_DEVICE_TYPE: com.apple.CoreSimulator.SimDeviceType.iPhone-16
-      APP_DRIVER: maestro
-      APP_FLOWS: bun run wren:e2e
+      APP_FLOWS: bunx nx run @wren/app:e2e
       APP_LOGS: raven-music-e2e-logs
     steps: *e2e-steps
 
@@ -520,8 +319,7 @@ jobs:
       APP_SDK: iphonesimulator
       APP_RUNTIME: iOS
       APP_DEVICE_TYPE: com.apple.CoreSimulator.SimDeviceType.iPad-A16
-      APP_DRIVER: maestro
-      APP_FLOWS: bun run wren:e2e:ipad
+      APP_FLOWS: bunx nx run @wren/app:e2e:ipad
       APP_LOGS: raven-music-ipad-e2e-logs
     steps: *e2e-steps
 
@@ -541,8 +339,7 @@ jobs:
       APP_PROJECT: apps/wren/wren-app
       APP_ARTIFACT: raven-music-android
       APP_BUNDLE: ''
-      APP_DRIVER: maestro
-      APP_FLOWS: bun run wren:e2e:android
+      APP_FLOWS: bunx nx run @wren/app:e2e:android
       APP_LOGS: raven-music-android-e2e-logs
       APP_AVD_TARGET: google_apis
       APP_AVD_PROFILE: pixel_7
@@ -570,8 +367,7 @@ jobs:
       APP_SDK: appletvsimulator
       APP_RUNTIME: tvOS
       APP_DEVICE_TYPE: com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K
-      APP_DRIVER: xcuitest
-      APP_FLOWS: bun run wren:tv:e2e:tvos
+      APP_FLOWS: bunx nx run @wren/tv:e2e:tvos
       APP_LOGS: wren-tv-tvos-e2e-logs
     steps: *e2e-steps
 
@@ -590,8 +386,7 @@ jobs:
       APP_PROJECT: apps/wren/wren-tv
       APP_ARTIFACT: wren-tv-android-tv
       APP_BUNDLE: ''
-      APP_DRIVER: maestro
-      APP_FLOWS: bun run wren:tv:e2e:android-tv
+      APP_FLOWS: bunx nx run @wren/tv:e2e:android-tv
       APP_LOGS: wren-tv-android-tv-e2e-logs
       APP_AVD_TARGET: android-tv
       APP_AVD_PROFILE: tv_1080p
@@ -611,28 +406,24 @@ jobs:
     env:
       BUILD_MISSING: ${{ needs.select.outputs.desktop_build }}
     steps:
-      - *already-passed
-
-      - *no-build
-
+      # Checked out even when the job has already passed, so the action can read the pass it
+      # is handed and skip every step on it, the remembered pass included.
       - name: 📥 Checkout exact commit
-        if: env.E2E_PASSED != 'true'
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
 
       - name: 🗄️ Nx remote cache
-        if: env.E2E_PASSED != 'true'
         uses: ./.github/actions/nx-remote-cache
 
       - name: 🎬 E2E Raven Mac desktop
-        if: env.E2E_PASSED != 'true'
         uses: ./.github/actions/raven-mac-playback
         with:
           target: e2e
           builds-native: 'true'
           build-run-id: ${{ needs.select.outputs.desktop_run }}
           build-sha: ${{ needs.select.outputs.desktop_sha }}
+          pass: ${{ toJSON(fromJSON(needs.select.outputs.passes || '{}')[github.job]) }}
 
       # Playwright keeps a failed test's trace, which shows each step's page.
       - name: 📤 End to end traces
@@ -642,8 +433,6 @@ jobs:
           name: raven-desktop-e2e-traces-${{ github.sha }}
           path: apps/raven/desktop/test-results
           if-no-files-found: ignore
-
-      - *remember-pass
 
   # raven's web app in Google Chrome, which the runner image has, against the server's
   # fixture, which encodes its clips with ffmpeg. A pull request runs both browser suites as
@@ -664,46 +453,26 @@ jobs:
       WEB_DIR: apps/raven/web
       WEB_TRACES: e2e-traces
     steps: &web-e2e-steps
-      - *already-passed
-
-      - name: 📥 Checkout
-        if: env.E2E_PASSED != 'true'
+      # Checked out even when the job has already passed, so the action can read the pass it
+      # is handed and skip every step on it.
+      - &checkout
+        name: 📥 Checkout
         uses: actions/checkout@v7
 
-      - name: 🗄️ Nx remote cache
-        if: env.E2E_PASSED != 'true'
+      - &nx-cache
+        name: 🗄️ Nx remote cache
         uses: ./.github/actions/nx-remote-cache
-
-      # Bun's version comes from `packageManager` in package.json.
-      - name: 🍞 Set up Bun
-        if: env.E2E_PASSED != 'true'
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      - name: 🎞️ Install test system tools
-        if: env.E2E_PASSED != 'true'
-        uses: ./.github/actions/install-ffmpeg
-
-      - name: 📦 Install
-        if: env.E2E_PASSED != 'true'
-        run: bun install --frozen-lockfile
 
       # `static` keeps every test's output; Nx's CI default collapses passing tasks.
       - name: 🌐 End to end in Chrome
-        if: env.E2E_PASSED != 'true'
-        run: bunx nx run-many --outputStyle=static -t e2e:browser -p "$WEB_PROJECT"
-
-      # Playwright keeps a failed test's trace, which shows each step's page.
-      - name: 📤 Upload the traces
-        if: failure()
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/e2e-suite
         with:
-          name: ${{ env.WEB_TRACES }}-${{ github.sha }}
-          path: ${{ env.WEB_DIR }}/test-results
-          if-no-files-found: ignore
-
-      - *remember-pass
+          command: bunx nx run-many --outputStyle=static -t e2e:browser -p "$WEB_PROJECT"
+          ffmpeg: 'true'
+          traces-name: ${{ env.WEB_TRACES }}
+          traces-path: ${{ env.WEB_DIR }}/test-results
+          sha: ${{ github.sha }}
+          pass: &suite-pass ${{ toJSON(fromJSON(needs.select.outputs.passes || '{}')[github.job]) }}
 
   # Wren on the web in Google Chrome, against a fixture server of its own, on its own port: the
   # album played from its page, the bar, Now Playing, Search, Library, favourites, playlists,
@@ -734,65 +503,28 @@ jobs:
     timeout-minutes: 30
     env:
       BUILD_MISSING: ${{ needs.select.outputs.desktop_build }}
-    defaults:
-      run:
-        shell: bash
     steps:
-      - *already-passed
-
-      - *no-build
-
       - name: 📥 Checkout exact commit
-        if: env.E2E_PASSED != 'true'
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
 
-      - name: 🗄️ Nx remote cache
-        if: env.E2E_PASSED != 'true'
-        uses: ./.github/actions/nx-remote-cache
+      - *nx-cache
 
-      # Bun's version comes from `packageManager` in package.json.
-      - name: 🍞 Set up Bun
-        if: env.E2E_PASSED != 'true'
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      - name: 📦 Install
-        if: env.E2E_PASSED != 'true'
-        uses: ./.github/actions/bun-install
-
-      # The DLL and the addon, back where the native job built them, which is where the
-      # unpackaged app loads them from. The token lets it read another run's artifact.
-      - name: 📥 Windows native resources
-        if: env.E2E_PASSED != 'true'
-        uses: actions/download-artifact@v8
-        with:
-          name: raven-native-win32-x64-${{ needs.select.outputs.desktop_sha }}
-          run-id: ${{ needs.select.outputs.desktop_run }}
-          github-token: ${{ github.token }}
-          path: libs/raven/mpv/resources/win32-x64
-
-      - name: 🎞️ Install ffmpeg
-        if: env.E2E_PASSED != 'true'
-        run: choco install ffmpeg --version=7.1.1 --no-progress -y
-
-      # Cached on the desktop and native sources and the pinned libmpv.
+      # The DLL and the addon the native job built, and ffmpeg. Cached on the desktop and
+      # native sources and the pinned libmpv.
       - name: 🎬 E2E Raven Windows desktop
-        if: env.E2E_PASSED != 'true'
-        run: bun run desktop:e2e:windows --outputStyle=static
-
-      # Playwright keeps a failed test's trace, which shows each step's page.
-      - name: 📤 End to end traces
-        if: failure()
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/e2e-suite
         with:
-          name: raven-windows-e2e-traces-${{ github.sha }}
-          path: apps/raven/desktop/test-results
-          if-no-files-found: ignore
-
-      - *remember-pass
+          command: bun run desktop:e2e:windows --outputStyle=static
+          ffmpeg: 'true'
+          native-artifact: raven-native-win32-x64-${{ needs.select.outputs.desktop_sha }}
+          native-run: ${{ needs.select.outputs.desktop_run }}
+          native-path: libs/raven/mpv/resources/win32-x64
+          traces-name: raven-windows-e2e-traces
+          traces-path: apps/raven/desktop/test-results
+          sha: ${{ github.sha }}
+          pass: *suite-pass
 
   # Wren for Mac's Playwright suite: `electron .` on the web app's build, against the server's
   # fixture on a port of its own, which encodes its clips with ffmpeg. It waits for the selection
@@ -805,50 +537,20 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 30
     steps:
-      - *already-passed
+      - *checkout
 
-      - name: 📥 Checkout
-        if: env.E2E_PASSED != 'true'
-        uses: actions/checkout@v7
-
-      - name: 🗄️ Nx remote cache
-        if: env.E2E_PASSED != 'true'
-        uses: ./.github/actions/nx-remote-cache
-
-      # Bun's version comes from `packageManager` in package.json.
-      - name: 🍞 Set up Bun
-        if: env.E2E_PASSED != 'true'
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      - name: 🎞️ Install ffmpeg
-        if: env.E2E_PASSED != 'true'
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: '1'
-          HOMEBREW_NO_INSTALL_CLEANUP: '1'
-          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
-        run: brew install ffmpeg
-
-      - name: 📦 Install
-        if: env.E2E_PASSED != 'true'
-        run: bun install --frozen-lockfile
+      - *nx-cache
 
       # `static` keeps every test's output; Nx's CI default collapses passing tasks.
       - name: 🎵 E2E Wren Mac desktop
-        if: env.E2E_PASSED != 'true'
-        run: bun run wren:desktop:e2e --outputStyle=static
-
-      # Playwright keeps a failed test's trace, which shows each step's page.
-      - name: 📤 End to end traces
-        if: failure()
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/e2e-suite
         with:
-          name: wren-desktop-e2e-traces-${{ github.sha }}
-          path: apps/wren/wren-desktop/test-results
-          if-no-files-found: ignore
-
-      - *remember-pass
+          command: bun run wren:desktop:e2e --outputStyle=static
+          ffmpeg: 'true'
+          traces-name: wren-desktop-e2e-traces
+          traces-path: apps/wren/wren-desktop/test-results
+          sha: ${{ github.sha }}
+          pass: *suite-pass
 
   # maester.tv, the static site, in Google Chrome: its built pages served as Netlify serves them,
   # with every request off the site answered by the suite, so it needs no server. Run on every
@@ -876,37 +578,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - *already-passed
+      - *checkout
 
-      - name: 📥 Checkout
-        if: env.E2E_PASSED != 'true'
-        uses: actions/checkout@v7
-
-      - name: 🗄️ Nx remote cache
-        if: env.E2E_PASSED != 'true'
-        uses: ./.github/actions/nx-remote-cache
-
-      # Bun's version comes from `packageManager` in package.json.
-      - name: 🍞 Set up Bun
-        if: env.E2E_PASSED != 'true'
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      # jest-expo loads babel.config.ts through Node's type stripping.
-      - name: 🟩 Set up Node
-        if: env.E2E_PASSED != 'true'
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.APP_NODE_VERSION }}
-
-      - name: 📦 Install
-        if: env.E2E_PASSED != 'true'
-        run: bun install --frozen-lockfile
+      - *nx-cache
 
       # `static` keeps every test's output; Nx's CI default collapses passing tasks.
       - name: 📸 Screen tests
-        if: env.E2E_PASSED != 'true'
-        run: bunx nx run-many --outputStyle=static -t test:screens
-
-      - *remember-pass
+        uses: ./.github/actions/e2e-suite
+        with:
+          command: bunx nx run-many --outputStyle=static -t test:screens
+          node-version: ${{ env.APP_NODE_VERSION }}
+          sha: ${{ github.sha }}
+          pass: *suite-pass

@@ -31,7 +31,7 @@ Read the root `CLAUDE.md`, `apps/raven/CLAUDE.md`, `apps/raven/app/CLAUDE.md`, `
 
 ## How the desktop drifts
 
-The desktop cannot drift from the web in source, since it is the web's build. What can drift is the desktop-only code: `useIsDesktop`, `useDesktopBridge`, `:root[data-desktop]`, the downloads host's flags and everything under `apps/raven/web/src/desktop/`. A branch there that changes a shared page's look or behaviour needs a stated reason.
+The desktop cannot drift from the web in source, since it is the web's build. What can drift is the desktop-only code: `useAppHost`, `useDesktopBridge`, `:root[data-desktop]`, the downloads host's flags and everything under `apps/raven/web/src/desktop/`. A branch there that changes a shared page's look or behaviour needs a stated reason.
 
 Releases are not yours. Never compare an installed or released build with the tree, never list what a release is missing, and never propose a version bump, a tag or a release as a fix: the owner ships versions by hand. When the source matches, the verdict is `match`, whatever build happens to be installed.
 

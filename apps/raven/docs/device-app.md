@@ -2,7 +2,7 @@
 
 Part of [Raven's README](../README.md).
 
-Raven app is Raven on iPhone, iPad, Apple TV, Android TV and Android phones: browse the libraries, search, resume, play, and mark watched and favourite. Managing a library stays in the web app. It is `@raven/app`, an Expo app on `react-native-tvos`; its [README](../app/README.md) covers how it plays, its Settings, the dev loop and the device checklist. Store builds go to TestFlight (`bun app:testflight:ios`, `bun app:testflight:tvos`) and, as App Bundles signed with the upload key, to Google Play (`bun app:play:android-tv`, `bun app:play:android`). Without them, an Apple device installs it from Xcode with a free Personal Team, and an Android TV sideloads the APK, as below.
+Raven app is Raven on iPhone, iPad, Apple TV, Android TV and Android phones: browse the libraries, search, resume, play, and mark watched and favourite. Managing a library stays in the web app. It is `@raven/app`, an Expo app on `react-native-tvos`; its [README](../app/README.md) covers how it plays, its Settings, the dev loop and the device checklist. Store builds go to TestFlight (`bunx nx run @raven/app:testflight:ios`, `bunx nx run @raven/app:testflight:tvos`) and, as App Bundles signed with the upload key, to Google Play (`bunx nx run @raven/app:play:android-tv`, `bunx nx run @raven/app:play:android`). Without them, an Apple device installs it from Xcode with a free Personal Team, and an Android TV sideloads the APK, as below.
 
 ## What you need
 
@@ -62,7 +62,7 @@ With it running, build the development variant (plain http to the loopback needs
 ```bash
 APP_VARIANT=development EXPO_PUBLIC_RAVEN_BYPASS_ORIGIN=http://127.0.0.1:8490 bunx nx run @raven/app:build:ios
 xcrun simctl install booted apps/raven/app/build/ios/Build/Products/Release-iphonesimulator/raven.app
-bun app:e2e
+bunx nx run @raven/app:e2e
 ```
 
-Maestro's driver installs only on iPhone and iPad simulators, so those flows run on an iPhone and again on an iPad, while an XCUITest presses the Siri Remote's buttons on Apple TV (the [app's end to end notes](../app/docs/end-to-end.md) have its steps). On Android TV Maestro drives the emulator with the remote's keys (`bun app:e2e:android-tv`, with steps there). In the PR checks, four jobs build on their own runners and upload what they built: `🎬 Build Raven Apple TV`, `🎬 Build Raven iPhone`, `🎬 Build Raven Android TV` and `🎬 Build Raven Android phone`. No flow runs on a PR. Once the PR merges, the push to main downloads those builds and runs `🎬 E2E Raven Apple TV`, `🎬 E2E Raven iPhone`, `🎬 E2E Raven iPad` (on the iPhone's build), `🎬 E2E Raven Android TV` and `🎬 E2E Raven Android phone`, each against a fixture server of its own. [CI jobs](../../../docs/ci-jobs.md#where-the-end-to-end-tests-run) has the detail.
+Maestro's driver installs only on iPhone and iPad simulators, so those flows run on an iPhone and again on an iPad, while an XCUITest presses the Siri Remote's buttons on Apple TV (the [app's end to end notes](../app/docs/end-to-end.md) have its steps). On Android TV Maestro drives the emulator with the remote's keys (`bunx nx run @raven/app:e2e:android-tv`, with steps there). In the PR checks, four jobs build on their own runners and upload what they built: `🎬 Build Raven Apple TV`, `🎬 Build Raven iPhone`, `🎬 Build Raven Android TV` and `🎬 Build Raven Android phone`. No flow runs on a PR. Once the PR merges, the push to main downloads those builds and runs `🎬 E2E Raven Apple TV`, `🎬 E2E Raven iPhone`, `🎬 E2E Raven iPad` (on the iPhone's build), `🎬 E2E Raven Android TV` and `🎬 E2E Raven Android phone`, each against a fixture server of its own. [CI jobs](../../../docs/ci-jobs.md#where-the-end-to-end-tests-run) has the detail.

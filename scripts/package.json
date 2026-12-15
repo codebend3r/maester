@@ -1,7 +1,7 @@
 {
   "name": "scripts",
   "private": true,
-  "description": "Repo tooling: the tracker catalog and its issue and board sync, NAS deploy, version bump. Linted and tested with sparrow's pinned ruff, pytest and config",
+  "description": "Repo tooling: feature projects, CI drivers, NAS deploy, version bump. Linted and tested with sparrow's pinned ruff, pytest and config",
   "scripts": {
     "format": "uv run --project ../apps/sparrow/api ruff format --config ../apps/sparrow/api/pyproject.toml .",
     "format:check": "uv run --project ../apps/sparrow/api ruff format --config ../apps/sparrow/api/pyproject.toml --check .",

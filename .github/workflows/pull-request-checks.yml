@@ -396,7 +396,7 @@ jobs:
     env:
       APP_SETUP: tvos
       APP_PROJECT: apps/raven/app
-      APP_BUILD: bun run ci:raven:tvos:build
+      APP_BUILD: bunx nx run @raven/app:build:tvos --excludeTaskDependencies
       APP_ARTIFACT: raven-app-tvos-simulator
       APP_BUNDLE: build/tvos/Build/Products/Release-appletvsimulator/Raven.app
       APP_RUNTIME: tvOS
@@ -479,7 +479,7 @@ jobs:
     env:
       APP_SETUP: tvos
       APP_PROJECT: apps/wren/wren-tv
-      APP_BUILD: bun run ci:wren:tv:tvos:build
+      APP_BUILD: bunx nx run @wren/tv:build:tvos --excludeTaskDependencies
       APP_ARTIFACT: wren-tv-tvos-simulator
       APP_BUNDLE: build/tvos/Build/Products/Release-appletvsimulator/Wren.app
       APP_RUNTIME: tvOS
@@ -497,7 +497,7 @@ jobs:
     env:
       APP_SETUP: android-tv
       APP_PROJECT: apps/wren/wren-tv
-      APP_BUILD: bun run wren:tv:build:android-tv --excludeTaskDependencies
+      APP_BUILD: bunx nx run @wren/tv:build:android-tv --excludeTaskDependencies
       APP_ARTIFACT: wren-tv-android-tv
       APP_BUNDLE: ''
     steps: *build-steps

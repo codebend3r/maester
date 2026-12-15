@@ -80,7 +80,7 @@ Then show the screens: Xcode 27 and later have no Simulator.app, so `open /Appli
 
 ## Done
 
-Report to the user, per device, whether raven launched, and say there is no sign-in (the build names the server and no client asks for a PIN). Home shows Kestrel Point, the film, and Lantern Bay, the series. The automated runs are `bun run app:e2e` (iPhone, Maestro) and `bun run app:e2e:tvos` (Apple TV), with the server up.
+Report to the user, per device, whether raven launched, and say there is no sign-in (the build names the server and no client asks for a PIN). Home shows Kestrel Point, the film, and Lantern Bay, the series. The automated runs are `bunx nx run @raven/app:e2e` (iPhone, Maestro) and `bunx nx run @raven/app:e2e:tvos` (Apple TV), with the server up.
 
 ## When it fails
 

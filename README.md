@@ -16,7 +16,7 @@ maester is a self-hosted media suite: a library and player, and an AI assistant 
 | `@raven/web`      | `apps/raven/web`      | Raven's library and player: React 19 on Vite                             |
 | `@raven/core`     | `libs/raven/core`     | Raven's platform-agnostic core: API types, client, direct-play check     |
 | `@shared/server`  | `libs/shared/server`  | Node server scaffolding: web app serving, SQLite migrations, env         |
-| `scripts`         | `scripts`             | Repo tooling: tracker and board sync, NAS deploy, version bump           |
+| `scripts`         | `scripts`             | Repo tooling: feature projects, CI drivers, NAS deploy, version bump     |
 
 These are the core projects; [`CLAUDE.md`](CLAUDE.md#structure) lists every one, the device, desktop and Wren apps included.
 
@@ -78,7 +78,7 @@ Keep `.env` files in their product's folder. Nx loads a `.env` at the repo root 
 
 ## Tracker
 
-Work is tracked in [GitHub Issues](https://github.com/codebend3r/maester/issues), rendered from [`scripts/catalog.py`](scripts/catalog.py), and on one GitHub Project per feature: the `🗂️ Feature projects` workflow (`.github/workflows/feature-projects.yml`) runs [`scripts/sync_features.py`](scripts/sync_features.py) on every pull request, putting it on its feature's project, which [`scripts/features.py`](scripts/features.py) names. The `board-sync` skill covers both.
+Work is tracked in [GitHub Issues](https://github.com/codebend3r/maester/issues) and on one GitHub Project per feature: the `🗂️ Feature projects` workflow (`.github/workflows/feature-projects.yml`) runs [`scripts/sync_features.py`](scripts/sync_features.py) on every pull request, putting it on its feature's project, which [`scripts/features.py`](scripts/features.py) names. The `board-sync` skill covers it.
 
 ## Releases
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What the device app's ci_app_*.sh scripts share on top of local_ci.sh: the build
+# What the device jobs' drivers (ci_device.sh, ci_app.sh) share on top of local_ci.sh: the build
 # environment, the fixture server (stopped on exit if this script started it), the
 # libraries' build, Maestro and the Apple simulators. Helpers that find something set a
 # variable rather than print it: bash 3.2 runs `$(...)` without `set -e`, so a failure
@@ -56,7 +56,7 @@ install_maestro() {
 
 # The fixture server and an app build would each run the libraries' build (it starts
 # with `rm -rf dist`) at once, so they are built once here and both skip their own.
-# RAVEN_E2E_PREPARED=1 is `bun run e2e --parallel`'s: it installed and built the libraries once
+# RAVEN_E2E_PREPARED=1 is `bun e2e --parallel`'s: it installed and built the libraries once
 # before its lanes started, so a lane never rebuilds a dist another lane is reading.
 is_prepared() { [ "${RAVEN_E2E_PREPARED:-}" = 1 ]; }
 
@@ -66,10 +66,10 @@ build_libraries() {
     return
   fi
   step 'Build the libraries'
-  bunx nx run-many -t build -p @raven/core @raven/ui @raven/audio @raven/keys @raven/native @raven/wren @raven/wren-native @shared/server
+  bunx nx run-many -t build -p @raven/core @raven/ui @raven/audio @raven/keys @raven/native @raven/wren @raven/wren-data @raven/wren-native @shared/server
 }
 
-# run_fixture: the fixture server in the foreground (`bun run ci:app:fixture`), unless
+# run_fixture: the fixture server in the foreground (`bun ci:app fixture`), unless
 # something already listens on its port.
 run_fixture() {
   step 'Start the fixture server'
@@ -86,7 +86,7 @@ start_fixture() {
     echo "Something already listens on $FIXTURE_PORT; using it as the fixture server."
     return
   fi
-  bun run ci:app:fixture > "$FIXTURE_LOG" 2>&1 &
+  bun run ci:app fixture > "$FIXTURE_LOG" 2>&1 &
   fixture_pid=$!
   echo "The fixture server runs in the background, logging to $FIXTURE_LOG"
 }
@@ -108,7 +108,7 @@ await_fixture() {
     fi
     sleep 2
   done
-  echo "No fixture server on $FIXTURE_PORT: start it with bun run ci:app:fixture." >&2
+  echo "No fixture server on $FIXTURE_PORT: start it with bun ci:app fixture." >&2
   [ ! -s "$FIXTURE_LOG" ] || cat "$FIXTURE_LOG" >&2
   exit 1
 }
@@ -146,12 +146,15 @@ prepare_app() {
   start_fixture
 }
 
-# start_job <tools script>: how a job split into root scripts opens, each step through its
-# own: the tools, the install, the libraries and the fixture server in the background.
+# job_step <step> [arguments]: one step of the device's job, through its root script ($JOB).
+job_step() { bun run "$JOB" "$@"; }
+
+# start_job: how a job opens, each step through its root script: the tools, the install, the
+# libraries and the fixture server in the background.
 start_job() {
-  bun run "$1"
-  bun run ci:app:install
-  bun run ci:app:libraries
+  job_step tools
+  bun run ci:app install
+  bun run ci:app libraries
   start_fixture
 }
 
@@ -170,7 +173,7 @@ run_steps() {
     return
   fi
   FAILURE_HINT=''
-  echo "Usage: $(basename "$0") [$(declare -F | awk '$3 ~ /^step_/ { sub(/^step_/, "", $3); print $3 }' | paste -sd '|' -)] [nx arguments]" >&2
+  echo "Usage: ${USAGE:-$(basename "$0")} [$(declare -F | awk '$3 ~ /^step_/ { sub(/^step_/, "", $3); print $3 }' | paste -sd '|' -)] [nx arguments]" >&2
   exit 2
 }
 

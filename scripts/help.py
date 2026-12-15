@@ -20,6 +20,8 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
+from ci_devices import devices
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -38,6 +40,15 @@ class Group:
     colour: str
     commands: tuple[Command, ...]
 
+
+# What a device's job needs beyond the core tools, by its platform.
+DEVICE_NEEDS = {"ios": "macOS + Xcode", "tvos": "macOS + Xcode", "android-tv": "Android SDK"}
+# Each device's job, from the one table of devices (scripts/ci_devices.py): its root script takes
+# a step's name to run that step alone.
+DEVICE_COMMANDS = tuple(
+    Command(device["script"], device["summary"], DEVICE_NEEDS[device["platform"]])
+    for device in devices().values()
+)
 
 # ANSI SGR codes: a group's colour paints its heading and its commands' names.
 COLOURS = {
@@ -59,26 +70,16 @@ GROUPS: tuple[Group, ...] = (
         (
             Command(
                 "verify",
-                "Every check at once: spelling, one command per script, dead "
-                "code and CSS, lint, format, typecheck, unit and screen tests, every build, "
-                "Lighthouse and axe-core.",
+                "Every check at once: spelling, one command per script, dead code and CSS, lint, format, typecheck, unit and screen tests, every build, Lighthouse and axe-core.",
             ),
-            Command(
-                "verify:uncached",
-                "verify, ignoring Nx's cache, after a toolchain change.",
-            ),
+            Command("verify:uncached", "verify, ignoring Nx's cache, after a toolchain change."),
             Command(
                 "verify:push",
                 "What the pre-push hook runs: verify without dead code, dead CSS, Lighthouse and axe-core, in one Nx run.",
             ),
             Command(
                 "affected",
-                "The repo-wide checks, then lint, format, typecheck, tests and builds only for "
-                "the projects your branch changed.",
-            ),
-            Command(
-                "affected:tasks",
-                "The per-project half of affected, without the repo-wide checks.",
+                "One Nx run: the repo-wide checks, which every change affects, and lint, format, typecheck, tests and builds only for the projects your branch changed.",
             ),
             Command("build", "Builds every project."),
             Command("test", "Every project's unit tests."),
@@ -92,9 +93,6 @@ GROUPS: tuple[Group, ...] = (
         "cyan",
         (
             Command("lint", "Lints Python (ruff), TypeScript (oxlint) and SCSS (gale)."),
-            Command("lint:py", "Lints the Python with Sparrow's pinned ruff."),
-            Command("lint:ts", "Lints the TypeScript with oxlint."),
-            Command("lint:css", "Lints the SCSS with gale."),
             Command("lint:fix", "Fixes what the three linters can fix on their own."),
             Command("format", "Formats every project (oxfmt, ruff format)."),
             Command("format:check", "Fails on any file the formatters would change."),
@@ -118,8 +116,7 @@ GROUPS: tuple[Group, ...] = (
             Command("dead-css", "Finds SCSS module classes no component reads."),
             Command(
                 "claude-audit",
-                "Has Claude Code read your unpushed commits against the CLAUDE.md files for the "
-                "rules no linter checks.",
+                "Has Claude Code read your unpushed commits against the CLAUDE.md files for the rules no linter checks.",
                 "Claude Code",
             ),
             Command("graph", "Opens Nx's interactive project graph in the browser."),
@@ -137,28 +134,16 @@ GROUPS: tuple[Group, ...] = (
             ),
             Command(
                 "dev:raven:vhagar",
-                "Raven's web app and UI against Vhagar over the home network, playing straight "
-                "from it. The fastest way to load and play at home.",
+                "Raven's web app and UI against Vhagar over the home network, playing straight from it. The fastest way to load and play at home.",
                 "Vhagar",
             ),
             Command(
                 "dev:raven:db",
-                "Replaces the local Raven database with a copy of Vhagar's, paths rewritten to "
-                "this Mac's mounts. Stop the dev server first.",
+                "Replaces the local Raven database with a copy of Vhagar's, paths rewritten to this Mac's mounts. Stop the dev server first.",
                 "Vhagar",
             ),
             Command("dev:raven:splash", "Raven's splash page (maester.tv) with hot reload."),
-            Command(
-                "web:build",
-                "Builds Raven's web app, as Netlify and the desktop app ship it.",
-            ),
-            Command("build:raven:splash", "Builds Raven's splash page."),
-            Command(
-                "preview:raven:splash",
-                "Serves the built splash page, as Netlify would.",
-            ),
             Command("dev:wren:web", "Raven's server and Wren on the web, with hot reload."),
-            Command("build:wren:web", "Builds Wren on the web, as Netlify does."),
             Command("dev:sparrow", "Sparrow's API and chat page."),
             Command("sandbox:sparrow", "Sparrow's sandbox for testing its answers."),
         ),
@@ -175,47 +160,11 @@ GROUPS: tuple[Group, ...] = (
                 "A Debug build on the iPhone simulator, against Metro.",
                 "Xcode",
             ),
-            Command(
-                "app:dev:ipad",
-                "A Debug build on the iPad simulator, against Metro.",
-                "Xcode",
-            ),
+            Command("app:dev:ipad", "A Debug build on the iPad simulator, against Metro.", "Xcode"),
             Command(
                 "app:dev:tvos",
                 "A Debug build on the Apple TV simulator, against Metro.",
                 "Xcode",
-            ),
-            Command(
-                "app:prebuild:ios",
-                "Generates the iPhone and iPad native project and its pods.",
-                "Xcode",
-            ),
-            Command(
-                "app:prebuild:tvos",
-                "Generates the Apple TV native project and its pods.",
-                "Xcode",
-            ),
-            Command(
-                "app:prebuild:android-tv",
-                "Generates the Android TV native project.",
-                "Android SDK",
-            ),
-            Command(
-                "app:prebuild:android",
-                "Generates the Android phone native project.",
-                "Android SDK",
-            ),
-            Command("app:build:ios", "A Release build for the iPhone simulator.", "Xcode"),
-            Command("app:build:tvos", "A Release build for the Apple TV simulator.", "Xcode"),
-            Command(
-                "app:build:android-tv",
-                "A Release APK for Android TV, to install on the emulator or a TV.",
-                "Android SDK",
-            ),
-            Command(
-                "app:build:android",
-                "A Release APK for Android phones, to install on the emulator or a phone.",
-                "Android SDK",
             ),
             Command(
                 "app:deploy:ios",
@@ -228,36 +177,6 @@ GROUPS: tuple[Group, ...] = (
                 "Xcode",
             ),
             Command(
-                "wren:testflight:ios",
-                "Archives Wren for the iPhone and iPad and uploads it to TestFlight.",
-                "Xcode",
-            ),
-            Command(
-                "wren:play:android",
-                "A signed App Bundle of Wren for Android phones for Google Play, under the upload key.",
-                "Android SDK",
-            ),
-            Command(
-                "wren:build:android",
-                "Wren's Release APK for Android phones.",
-                "Android SDK",
-            ),
-            Command(
-                "wren:e2e",
-                "Wren's Maestro flows on the iPhone simulator, against the fixture server.",
-                "Maestro",
-            ),
-            Command(
-                "wren:e2e:ipad",
-                "The same flows on an iPad simulator, a target of their own.",
-                "Maestro",
-            ),
-            Command(
-                "wren:e2e:android",
-                "Wren's Maestro flows on the Android phone emulator ANDROID_SERIAL names.",
-                "emulator",
-            ),
-            Command(
                 "deploy:devices",
                 "Puts Raven and Wren on both TVs and on every paired iPhone and iPad.",
                 "Xcode",
@@ -266,31 +185,6 @@ GROUPS: tuple[Group, ...] = (
                 "app:deploy:tvos",
                 "Builds the signed Release and puts it on the paired Apple TV.",
                 "Xcode",
-            ),
-            Command(
-                "app:testflight:ios",
-                "Archives the iPhone and iPad app and uploads it to TestFlight.",
-                "Xcode",
-            ),
-            Command(
-                "app:testflight:tvos",
-                "Archives the Apple TV app and uploads it to TestFlight.",
-                "Xcode",
-            ),
-            Command(
-                "app:play:android",
-                "A signed App Bundle of the phone app for Google Play, under the upload key.",
-                "Android SDK",
-            ),
-            Command(
-                "app:play:android-tv",
-                "A signed App Bundle of the Android TV app for Google Play, under the upload key.",
-                "Android SDK",
-            ),
-            Command(
-                "app:play:upload-key",
-                "Makes Google Play's upload key once and keeps its password in the Keychain.",
-                "Android SDK",
             ),
             Command(
                 "app:deploy:android-tv",
@@ -306,31 +200,6 @@ GROUPS: tuple[Group, ...] = (
                 "app:deploy:tvs",
                 "Puts the checked-out app on the Android TV, then on the Apple TV.",
                 "Xcode",
-            ),
-            Command(
-                "app:e2e",
-                "The Maestro flows on the iPhone simulator, against the fixture server.",
-                "Maestro",
-            ),
-            Command(
-                "app:e2e:ipad",
-                "The touch Maestro flows on an iPad simulator, a target of their own.",
-                "Maestro",
-            ),
-            Command(
-                "app:e2e:tvos",
-                "The Siri Remote XCUITest on the Apple TV simulator.",
-                "Xcode",
-            ),
-            Command(
-                "app:e2e:android-tv",
-                "The Maestro flows on the Android TV emulator, driven by the remote.",
-                "emulator",
-            ),
-            Command(
-                "app:e2e:android",
-                "The touch Maestro flows on the Android phone emulator ANDROID_SERIAL names.",
-                "emulator",
             ),
         ),
     ),
@@ -350,16 +219,6 @@ GROUPS: tuple[Group, ...] = (
                 "Android SDK",
             ),
             Command(
-                "wren:tv:build:tvos",
-                "The Release build for the Apple TV simulator, with a brief log.",
-                "Xcode",
-            ),
-            Command(
-                "wren:tv:build:android-tv",
-                "The Release APK for Android TV.",
-                "Android SDK",
-            ),
-            Command(
                 "wren:tv:deploy:tvos",
                 "Builds the signed Release and puts it on the paired Apple TV.",
                 "Xcode",
@@ -370,29 +229,9 @@ GROUPS: tuple[Group, ...] = (
                 "Android SDK",
             ),
             Command(
-                "wren:tv:testflight:tvos",
-                "Archives Wren for the Apple TV and uploads it to TestFlight.",
-                "Xcode",
-            ),
-            Command(
-                "wren:tv:play:android-tv",
-                "A signed App Bundle of Wren for Android TV for Google Play, under the upload key.",
-                "Android SDK",
-            ),
-            Command(
                 "wren:tv:deploy:tvs",
                 "Puts the checked-out Wren on TV on the Android TV, then on the Apple TV.",
                 "Xcode",
-            ),
-            Command(
-                "wren:tv:e2e:tvos",
-                "The Siri Remote XCUITest on the Apple TV simulator.",
-                "Xcode",
-            ),
-            Command(
-                "wren:tv:e2e:android-tv",
-                "The remote's Maestro flows on the Android TV emulator.",
-                "emulator",
             ),
         ),
     ),
@@ -407,18 +246,13 @@ GROUPS: tuple[Group, ...] = (
                 "macOS",
             ),
             Command(
-                "wren:desktop:build",
-                "Builds Wren for Mac's main process and the web app.",
-            ),
-            Command("wren:desktop:make", "Packages Wren for Mac: the dmg and zip.", "macOS"),
-            Command(
                 "wren:desktop:e2e",
                 "The 🎵 E2E Wren Mac desktop job: Playwright drives Wren for Mac against a fixture server.",
                 "macOS + ffmpeg",
             ),
             Command(
                 "wren:desktop:deploy",
-                "Replaces /Applications/Wren.app with what wren:desktop:make packaged, and opens it.",
+                "Replaces /Applications/Wren.app with what @wren/desktop:make packaged, and opens it.",
                 "macOS",
             ),
         ),
@@ -428,55 +262,21 @@ GROUPS: tuple[Group, ...] = (
         "The Electron app on macOS and Windows, with libmpv.",
         "bright_magenta",
         (
-            Command(
-                "desktop:dev",
-                "Raven in Electron with the web app's dev build.",
-                "macOS",
-            ),
-            Command("desktop:build", "Builds Raven's main process, preload and web app."),
-            Command("desktop:test:native", "The libmpv player's native tests.", "macOS"),
-            Command(
-                "desktop:e2e",
-                "Playwright drives the real pages against a fixture server.",
-                "macOS",
-            ),
+            Command("desktop:dev", "Raven in Electron with the web app's dev build.", "macOS"),
             Command(
                 "desktop:e2e:windows",
                 "The same suite on Windows, with the specs only Windows has.",
                 "Windows + ffmpeg",
             ),
             Command(
-                "desktop:make",
-                "Packages Raven: the dmg and zip, or Squirrel's installer on Windows.",
-            ),
-            Command(
-                "desktop:audit:bundle",
-                "Checks the packaged engine's binaries and their imports.",
-            ),
-            Command(
-                "desktop:smoke:packaged",
-                "Launches the packaged app and checks it starts and quits. Uses your own "
-                "~/Library/Application Support/raven.",
-                "macOS",
-            ),
-            Command(
                 "desktop:deploy",
-                "Replaces /Applications/Raven.app with what desktop:make packaged, and opens it.",
+                "Replaces /Applications/Raven.app with what @raven/desktop:make packaged, and opens it.",
                 "macOS",
-            ),
-            Command(
-                "desktop:release:assets",
-                "Names and gathers the release's files for upload.",
             ),
             Command(
                 "mpv:native",
                 "Builds the pinned libmpv and the addon, then runs its audit and native tests.",
                 "macOS + Xcode",
-            ),
-            Command(
-                "mpv:native:windows",
-                "The Windows addon's audit and native tests against the pinned libmpv DLL.",
-                "Windows",
             ),
         ),
     ),
@@ -485,249 +285,12 @@ GROUPS: tuple[Group, ...] = (
         "Each runs one CI job from pull-request-checks.yml or e2e-tests.yml on this machine.",
         "red",
         (
+            Command("ci:docker", "The ✅ Checks job inside an Ubuntu 24.04 container.", "Docker"),
+            *DEVICE_COMMANDS,
             Command(
-                "ci:docker",
-                "The ✅ Checks job inside an Ubuntu 24.04 container.",
-                "Docker",
-            ),
-            Command(
-                "ci:raven:ios",
-                "The 🎬 Build Raven iPhone job and its end to end job: every ci:raven:ios step below, in order.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:raven:ios:tools",
-                "Its tools: Homebrew's, Maestro and the iOS simulator runtime.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:raven:ios:simulator",
-                "Boots the raven-phone iPhone simulator, making it when there is none.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:raven:ios:build",
-                "The fixture's Release build for the iPhone simulator.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:raven:ios:pods",
-                "Checks the build's pod install finished.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:raven:ios:install",
-                "Installs the build on the iPhone simulator.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:raven:ios:e2e",
-                "The touch Maestro flows on the iPhone simulator.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:raven:tvos",
-                "The 🎬 Build Raven Apple TV job and its end to end job.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:raven:tvos:build",
-                "The Apple TV job's Release build for the simulator, with a brief log.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:raven:android-tv",
-                "The 🎬 Build Raven Android TV job and its end to end job: every ci:raven:android-tv step below, in order.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:raven:android-tv:tools",
-                "Its tools: Android Studio, the SDK, the TV system image and Maestro.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:raven:android-tv:emulator",
-                "Starts the raven_tv emulator, making it when there is none.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:raven:android-tv:build",
-                "The fixture's Release APK for the emulator.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:raven:android-tv:emulator:wait",
-                "Waits for the emulator to boot and turns its animations off.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:raven:android-tv:install",
-                "Installs the APK on the emulator.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:raven:android-tv:e2e",
-                "The remote's Maestro flows on the emulator.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:raven:android",
-                "The 🎬 Build Raven Android phone job and its end to end job: every ci:raven:android step below, in order.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:raven:android:tools",
-                "Its tools: Android Studio, the SDK, the phone system image and Maestro.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:raven:android:emulator",
-                "Starts the raven_phone emulator, making it when there is none.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:raven:android:build",
-                "The fixture's Release APK for the phone emulator.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:raven:android:emulator:wait",
-                "Waits for the phone emulator to boot and turns its animations off.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:raven:android:install",
-                "Installs the APK on the phone emulator.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:raven:android:e2e",
-                "The touch Maestro flows on the phone emulator.",
-                "Android SDK",
-            ),
-            Command("ci:app:install", "The device app jobs' bun install."),
-            Command(
-                "ci:app:libraries",
-                "Builds the libraries the fixture server and the device app read.",
-            ),
-            Command(
-                "ci:app:fixture",
-                "The device app jobs' fixture server on :8490, in the foreground.",
-                "ffmpeg",
-            ),
-            Command(
-                "ci:app:fixture:wait",
-                "Waits up to three minutes for the fixture server to answer.",
-            ),
-            Command(
-                "ci:raven:ipad",
-                "The 🎬 E2E Raven iPad job: the iPhone job's build on an iPad simulator, every step in order.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:raven:ipad:simulator",
-                "Boots the iPad simulator, making it when there is none.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:raven:ipad:install",
-                "Installs the build on the iPad simulator.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:raven:ipad:e2e",
-                "The touch Maestro flows on the iPad simulator.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:wren:ios",
-                "The 🎵 Build Wren iPhone job and its end to end job.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:wren:ipad",
-                "The 🎵 E2E Wren iPad job: the iPhone job's build and flows on an iPad simulator.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:wren:android",
-                "The 🎵 Build Wren Android job and its end to end job: every ci:wren:android step below, in order.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:wren:android:tools",
-                "Its tools: Android Studio, the SDK, the phone system image and Maestro.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:wren:android:emulator",
-                "Starts the wren_phone emulator, making it when there is none.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:wren:android:build",
-                "The fixture's Wren Release APK for the phone emulator.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:wren:android:emulator:wait",
-                "Waits for the phone emulator to boot and turns its animations off.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:wren:android:install",
-                "Installs Wren's APK on the phone emulator.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:wren:android:e2e",
-                "Wren's Maestro flows on the phone emulator.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:wren:tv:tvos",
-                "The 🎵 Build Wren Apple TV job and its end to end job.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:wren:tv:tvos:build",
-                "The Wren Apple TV job's Release build for the simulator.",
-                "macOS + Xcode",
-            ),
-            Command(
-                "ci:wren:tv:android-tv",
-                "The 🎵 Build Wren Android TV job and its end to end job: every step below, in order.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:wren:tv:android-tv:tools",
-                "Its tools: Android Studio, the SDK, the TV system image and Maestro.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:wren:tv:android-tv:emulator",
-                "Starts the raven_tv emulator, making it when there is none.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:wren:tv:android-tv:build",
-                "The fixture's Wren on TV Release APK for the emulator.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:wren:tv:android-tv:emulator:wait",
-                "Waits for the emulator to boot and turns its animations off.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:wren:tv:android-tv:install",
-                "Installs Wren on TV's APK on the emulator.",
-                "Android SDK",
-            ),
-            Command(
-                "ci:wren:tv:android-tv:e2e",
-                "Wren on TV's Maestro flows on the emulator.",
-                "Android SDK",
+                "ci:app",
+                "The steps every device job shares, by name: install, libraries, fixture "
+                "(the fixture server, in the foreground) and fixture_wait.",
             ),
             Command("ci:desktop:e2e", "The 🎬 E2E Raven Mac desktop job.", "macOS"),
             Command(
@@ -763,11 +326,6 @@ GROUPS: tuple[Group, ...] = (
             Command(
                 "axe",
                 "axe-core over both web apps' pages, locally: fails on any WCAG 2.2 A or AA violation.",
-                "Chrome + ffmpeg",
-            ),
-            Command(
-                "axe:ci",
-                "The ♿ axe-core job: the same scan with GitHub annotations and an HTML report.",
                 "Chrome + ffmpeg",
             ),
             Command(

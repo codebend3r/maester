@@ -4,7 +4,7 @@
 # there, so the paths below are from the root.
 
 [build]
-command = "bun run build:raven:splash"
+command = "bunx nx run @raven/splash:build"
 publish = "apps/raven/splash/dist"
 # Production builds on every push to main; previews only when something the
 # site bundles changed (netlify-ignore.sh).
