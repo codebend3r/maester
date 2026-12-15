@@ -15,9 +15,9 @@ import { useNavigate } from 'react-router-dom'
 import { AddToPlaylist } from '@/components/AddToPlaylist/AddToPlaylist'
 import { useCovers } from '@/music/useCovers'
 import { albumPath, artistPath } from '@/routes'
-import { toastFailure } from '@/stores/toast'
 import { BottomSheet } from '@/ui/BottomSheet/BottomSheet'
 import { SheetActions } from '@/ui/SheetActions/SheetActions'
+import { toastFailure } from '@raven/wren-data'
 
 type SheetHead = ComponentProps<typeof BottomSheet>['head']
 

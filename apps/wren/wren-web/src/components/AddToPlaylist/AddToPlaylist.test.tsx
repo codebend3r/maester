@@ -1,12 +1,13 @@
 import { describe, expect, it, mock } from 'bun:test'
-import type { Track } from '@raven/core'
-import { NEW_PLAYLIST_COPY, TRACK_MENU_COPY } from '@raven/wren'
+import { ApiError, type Track } from '@raven/core'
+import { HTTP_STATUSES } from '@shared/http'
+import { NEW_PLAYLIST_COPY, TRACK_MENU_COPY, FAILURE_COPY } from '@raven/wren'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AddToPlaylist } from '@/components/AddToPlaylist/AddToPlaylist'
-import { useToast } from '@/stores/toast'
 import { AIRBAG, MIXTAPE, ROAD_TRIP, mockMusicAndWritesEach } from '@/test/music'
 import { renderWithProviders } from '@/test/render'
+import { useToast } from '@raven/wren-data'
 
 const mixtapeRow = TRACK_MENU_COPY.playlistRow({ name: MIXTAPE.name, count: '2 songs' })
 
@@ -40,7 +41,9 @@ describe('AddToPlaylist', () => {
   })
 
   it('says why the server refused', async () => {
-    mocked().writes.appendPlaylistTracks.mockRejectedValueOnce(new Error('Playlist is full.'))
+    mocked().writes.appendPlaylistTracks.mockRejectedValueOnce(
+      new ApiError({ status: HTTP_STATUSES.conflict, message: 'Playlist is full.' }),
+    )
     renderPicker()
     await userEvent.click(within(await playlists()).getByRole('button', { name: mixtapeRow }))
 
@@ -89,6 +92,6 @@ describe('AddToPlaylist', () => {
     renderPicker()
 
     expect(screen.getByText(TRACK_MENU_COPY.loading)).toBeInTheDocument()
-    expect(await screen.findByText('raven is out of reach.')).toBeInTheDocument()
+    expect(await screen.findByText(FAILURE_COPY.failed)).toBeInTheDocument()
   })
 })

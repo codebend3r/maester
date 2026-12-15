@@ -1,3 +1,4 @@
+import { useSystemTone } from '@raven/ui'
 import {
   COLOR_SCHEMES,
   type ColorScheme,
@@ -6,7 +7,6 @@ import {
   themeFor,
   themeSlotLabelOf,
 } from '@raven/wren'
-import { useSystemScheme } from '@/theme/systemScheme'
 import { type Choice, RadioChoices } from '@/ui/RadioChoices/RadioChoices'
 import styles from '@/screens/Settings/ThemeSlots.module.scss'
 
@@ -27,7 +27,7 @@ type ThemeSlotsProps = {
  * it is the one showing. Picking a slot hands it to the theme picker.
  */
 export function ThemeSlots({ choice, slot, onSelect }: ThemeSlotsProps) {
-  const system = useSystemScheme()
+  const system = useSystemTone()
   const choices = SLOTS.map((key) => ({ key, label: themeSlotLabelOf({ choice, slot: key }) }))
   const slotOf = ({ key }: Choice<ColorScheme>) => {
     const theme = themeFor({ choice, tone: key })

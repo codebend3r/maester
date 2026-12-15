@@ -4,9 +4,8 @@ import { Text, View } from 'react-native'
 import { KIT_COPY, WREN_ICONS, type WrenIconName } from '@raven/wren'
 
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/tvTokens'
-import { themedStyles, useWrenTheme } from '@/theme/wrenTheme'
+import { themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { Focusable, type FocusableProps } from '@/ui/Focusable'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(({ colors }) => ({
   row: {

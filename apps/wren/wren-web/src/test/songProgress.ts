@@ -1,7 +1,7 @@
 import type { Track } from '@raven/core'
 import { act } from '@testing-library/react'
 import { serverAddress } from '@/lib/serverAddress'
-import { useSongProgress } from '@/stores/songProgress'
+import { useSongProgress } from '@raven/wren-data'
 
 // How far in a song left partway was left, in seconds.
 const PARTWAY_S = 120

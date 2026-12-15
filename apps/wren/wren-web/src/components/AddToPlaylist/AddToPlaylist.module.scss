@@ -1,5 +1,8 @@
 @use '../../styles/mixins';
 
+// How tall Add to playlist's list grows before it scrolls: six rows.
+$playlist-list: 22.5rem;
+
 .body {
   display: grid;
   gap: var(--space-4);
@@ -34,7 +37,7 @@
 
 .list {
   display: grid;
-  max-block-size: var(--size-playlist-list);
+  max-block-size: $playlist-list;
   overflow-y: auto;
 }
 

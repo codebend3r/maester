@@ -1,0 +1,155 @@
+import {
+  ART,
+  AUDIO_CHIP_HUES,
+  BRAND,
+  CHIP_INK_SHARES,
+  COLOR_SCHEMES,
+  type ColorScheme,
+  ON_PICTURE,
+  SUSPENSION,
+  THEME_SCHEMES,
+  WREN_PALETTES,
+  WREN_RADIUS,
+  WREN_SPACE,
+  WREN_THEMES,
+  WREN_TYPE_SCALE,
+} from '@raven/wren'
+
+// Where the generated tokens live, beside `globals.scss`, which `@use`s them.
+export const TOKENS_FILE = new URL('./_tokens.scss', import.meta.url)
+
+// How many points make a rem: the web's sizes are the apps' points over the root's 16px.
+const POINTS_PER_REM = 16
+
+// What the theme's brand ink is by its scheme: the logo's bark on dark, its ink on light.
+const BRAND_INK_TOKENS = {
+  [COLOR_SCHEMES.dark]: 'var(--color-bark)',
+  [COLOR_SCHEMES.light]: 'var(--color-ink)',
+} as const satisfies Record<ColorScheme, string>
+
+const RGBA = /^rgba\((\d+),(\d+),(\d+),([\d.]+)\)$/
+
+// `surface2` is `surface-2`, `accentInk` `accent-ink`.
+const kebabOf = (key: string): string =>
+  key.replace(/([a-z])(\d)/g, '$1-$2').replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+
+// A palette's `rgba(4,8,7,0.66)` as the stylesheet writes it, `rgb(4 8 7 / 66%)`; a hex as it is.
+const colourOf = (value: string): string => {
+  const [, red, green, blue, alpha] = RGBA.exec(value) ?? []
+  if (alpha === undefined) return value
+  return `rgb(${red} ${green} ${blue} / ${Number((Number(alpha) * 100).toFixed(2))}%)`
+}
+
+const remOf = (points: number): string => `${points / POINTS_PER_REM}rem`
+
+type Declaration = readonly [name: string, value: string]
+
+const declarationsOf = (declarations: readonly Declaration[]): string =>
+  declarations.map(([name, value]) => `  ${name}: ${value};`).join('\n')
+
+type TokenGroup = { comment: string; declarations: readonly Declaration[] }
+
+const groupOf = ({ comment, declarations }: TokenGroup): string =>
+  `  // ${comment}\n${declarationsOf(declarations)}`
+
+// `bits16` is `16-bit`.
+const audioNameOf = (tone: string): string => tone.replace(/^bits(\d+)$/, '$1-bit')
+
+const ROOT_GROUPS: readonly TokenGroup[] = [
+  {
+    comment:
+      "The logo's own colours, fixed in every theme. The eye red is the logo's alone, never UI.",
+    declarations: Object.entries(BRAND).map(([key, value]) => [`--color-${kebabOf(key)}`, value]),
+  },
+  {
+    comment: "The suspension banner's fill and words, red in every theme.",
+    declarations: [
+      ['--color-suspension', SUSPENSION.fill],
+      ['--color-on-suspension', SUSPENSION.ink],
+    ],
+  },
+  {
+    comment: "What sits on a picture, the same in every theme: Night's text on its scrim.",
+    declarations: [
+      ['--color-picture-ink', colourOf(ON_PICTURE.ink)],
+      ['--color-picture-veil', colourOf(ON_PICTURE.veil)],
+    ],
+  },
+  {
+    comment:
+      "The handoff's art colours, fixed in every theme: Search's Browse tiles wear them in pairs.",
+    declarations: Object.entries(ART).map(([key, value]) => [`--color-art-${key}`, value]),
+  },
+  {
+    comment: "A music file's chips' colours, the same in every theme.",
+    declarations: Object.entries(AUDIO_CHIP_HUES).map(([tone, hue]) => [
+      `--color-audio-${audioNameOf(tone)}`,
+      hue,
+    ]),
+  },
+  {
+    comment: "The type scale's sizes and line heights, one pair per entry of the apps' `TYPE`.",
+    declarations: Object.entries(WREN_TYPE_SCALE).flatMap(([key, { fontSize, lineHeight }]) => [
+      [`--font-size-${kebabOf(key)}`, remOf(fontSize)],
+      [`--line-${kebabOf(key)}`, remOf(lineHeight)],
+    ]),
+  },
+  {
+    comment: 'The radii, in px.',
+    declarations: Object.entries(WREN_RADIUS).map(([key, value]) => [
+      `--radius-${key}`,
+      `${value}px`,
+    ]),
+  },
+  {
+    comment: 'The spacing.',
+    declarations: Object.entries(WREN_SPACE).map(([key, value]) => [
+      `--space-${key.replace('s', '')}`,
+      remOf(value),
+    ]),
+  },
+]
+
+type ThemeBlockProps = { theme: (typeof WREN_THEMES)[keyof typeof WREN_THEMES] }
+
+// A theme's block: its palette, its brand ink, its chips' share of their colour and its scheme.
+const themeBlockOf = ({ theme }: ThemeBlockProps): string => {
+  const scheme = THEME_SCHEMES[theme]
+  const selector =
+    theme === WREN_THEMES.night ? `:root,\n[data-theme='${theme}']` : `[data-theme='${theme}']`
+  const palette = Object.entries(WREN_PALETTES[theme]).map(([key, value]): Declaration => [
+    `--color-${kebabOf(key)}`,
+    colourOf(value),
+  ])
+  return [
+    `${selector} {`,
+    declarationsOf([...palette, ['--color-brand-ink', BRAND_INK_TOKENS[scheme]]]),
+    '',
+    declarationsOf([['--chip-ink-share', `${CHIP_INK_SHARES[theme]}%`]]),
+    '',
+    `  color-scheme: ${scheme};`,
+    '}',
+  ].join('\n')
+}
+
+/**
+ * The stylesheet `bun tokens` writes to `_tokens.scss`: the colours, spacing, radii and type
+ * sizes every Wren shares, from `@raven/wren`, and a block per theme that gives the palette's
+ * names their values (Night's on `:root` too, so a page that names no theme is Night).
+ */
+export const tokensScss = (): string =>
+  [
+    '/*',
+    " * Generated by `bun tokens` (scripts/writeTokens.ts) from @raven/wren's palettes and scales:",
+    ' * change those and run it again, never this file. tokensScss.test.ts fails when it drifts.',
+    ' */',
+    '',
+    ':root {',
+    ROOT_GROUPS.map(groupOf).join('\n\n'),
+    '}',
+    '',
+    Object.values(WREN_THEMES)
+      .map((theme) => themeBlockOf({ theme }))
+      .join('\n\n'),
+    '',
+  ].join('\n')

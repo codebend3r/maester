@@ -42,7 +42,7 @@ const GLOBALS = `
 }
 `
 
-mock.module('@/screens/Design/stylesheet', () => ({ stylesheet: GLOBALS }))
+mock.module('@/screens/Design/stylesheet', () => ({ stylesheets: [GLOBALS] }))
 
 const { Design } = await import('@/screens/Design/Design')
 

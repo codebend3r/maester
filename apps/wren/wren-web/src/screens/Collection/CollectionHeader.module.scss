@@ -1,3 +1,6 @@
+// The most of a window a collection's search field takes, the web's alone: a window can be narrow.
+$search-measure-max: 40vw;
+
 .header {
   display: grid;
   gap: var(--space-4);
@@ -29,5 +32,5 @@
 // The wide layout's field keeps to a short measure beside the title.
 .tabletSearch {
   inline-size: var(--size-empty-measure);
-  max-inline-size: var(--size-search-measure-max);
+  max-inline-size: $search-measure-max;
 }

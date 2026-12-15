@@ -12,13 +12,12 @@ import {
 } from '@raven/wren'
 
 import { type Cover } from '@raven/wren-native'
-import { type WrenTheme, themedStyles, useWrenTheme } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { EqualizerIndicator } from '@/ui/EqualizerIndicator'
 import { HeldArt } from '@/ui/HeldArt'
 import { IconButton } from '@/ui/IconButton'
 import { pressedStyleOf } from '@/ui/press'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   row: {

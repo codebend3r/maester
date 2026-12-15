@@ -20,7 +20,7 @@ import { BAR_PLACES, NowPlayingBar } from '@/components/NowPlayingBar'
 import { downloadSources } from '@/downloads/downloadDevice'
 import { configureDownloads } from '@/downloads/downloadStore'
 import { WrenAudioHost } from '@/music/WrenAudioHost'
-import { forgetWrenAccount, keepDownloadsFor, queryClient } from '@/queryClient'
+import { forgetAccount, keepDownloadsFor, queryClient } from '@/queryClient'
 import {
   useWrenAccount,
   accountServers,
@@ -29,8 +29,8 @@ import {
   configureSongProgress,
   useWren,
 } from '@raven/wren-native'
-import { WREN_ROUTES, WREN_SCREENS, configureLibraryChoice } from '@raven/wren-native/headless'
-import { configureWrenPrefs, useWrenPrefs } from '@/stores/wrenPrefs'
+import { WREN_ROUTES, WREN_SCREENS } from '@raven/wren-native/headless'
+import { configureWrenPrefs } from '@/stores/wrenPrefs'
 import { CHROMES } from '@/shell/chrome'
 import { SuspensionBanner } from '@/shell/SuspensionBanner'
 import { TabletPlayerBar } from '@/shell/TabletPlayerBar'
@@ -75,8 +75,6 @@ const SIGN_IN_OPTIONS = {
 const useTokenRenewal = tokenRenewalFor({ session: useWrenAccount })
 
 const loadStores = async (): Promise<void> => {
-  // The shared listings read the music library picked in this app's own prefs.
-  configureLibraryChoice({ prefs: useWrenPrefs })
   /**
    * A store whose keychain or AsyncStorage cannot be read starts empty rather than holding
    * Wren on the splash.
@@ -95,7 +93,7 @@ const loadStores = async (): Promise<void> => {
 
 /**
  * Reads what Wren keeps on the device before any route renders, then the routes. The tabs need
- * a signed-in account on raven, so without one they send the listener to sign in. The account's
+ * a signed-in account on Raven, so without one they send the listener to sign in. The account's
  * access token is renewed a minute before it ends, so a call never meets an expired one, and
  * the cache is emptied when the account changes. Music plays from here, above every route, and
  * the now-playing bar sits at the foot of the pages the stack opens.
@@ -112,7 +110,7 @@ export function WrenRoot() {
     : NOW_PLAYING_OPTIONS.moving
 
   useTokenRenewal()
-  useEffect(forgetWrenAccount, [])
+  useEffect(forgetAccount, [])
   useEffect(() => {
     if (isLoaded) hideAsync().catch(IGNORED)
   }, [isLoaded])

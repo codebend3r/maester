@@ -11,13 +11,12 @@ import { SCRUBBERS, Scrubber } from '@/player/Scrubber'
 import { Transport } from '@/player/Transport'
 import { useNowPlaying, type WrenSession, useWren } from '@raven/wren-native'
 import { WREN_ROUTES } from '@raven/wren-native/headless'
-import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, QualityChips } from '@/theme/wrenTheme'
 import { RADIUS, SHELL_SIZES, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { IconButton } from '@/ui/IconButton'
 import { TrackCoverMenu } from '@/ui/CoverMenu'
 import { HeldArt, coverHoldPropsOf } from '@/ui/HeldArt'
 import { pressedStyleOf } from '@/ui/press'
-import { QualityChips } from '@/ui/QualityChips'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   bar: {

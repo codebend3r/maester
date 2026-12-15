@@ -2,13 +2,12 @@ import { Pressable, type StyleProp, Text, type TextStyle, View } from 'react-nat
 
 import { NOW_PLAYING_COPY, type SongActions, WREN_ICONS } from '@raven/wren'
 import type { Playing } from '@/screens/nowPlaying/usePlaying'
-import { type WrenTheme, themedStyles } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, QualityChips } from '@/theme/wrenTheme'
 import { PLAYER_SIZES, RADIUS, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { AlbumArt } from '@/ui/AlbumArt'
 import { IconButton } from '@/ui/IconButton'
 import { LikeButton } from '@/ui/LikeButton'
 import { pressedStyleOf } from '@/ui/press'
-import { QualityChips } from '@/ui/QualityChips'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   // The song's lines, then its heart and Add to playlist beside its name.

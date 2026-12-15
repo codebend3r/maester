@@ -2,11 +2,16 @@ import { WREN_ICONS, type WrenIconName } from '@raven/wren'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
-import { type WrenTheme, themedStyles, useFormFactor, useWrenTheme } from '@/theme/wrenTheme'
+import {
+  type WrenTheme,
+  themedStyles,
+  useFormFactor,
+  useWrenTheme,
+  WrenIcon,
+} from '@/theme/wrenTheme'
 import { FORM_FACTORS, RADIUS, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { BottomSheet } from '@/ui/BottomSheet'
 import { pressedStyleOf } from '@/ui/press'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   button: {

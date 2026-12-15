@@ -157,6 +157,7 @@ Shared tool config lives at the root, so every project lints and compiles by the
 | `@raven/top-shelf`   | `libs/raven/top-shelf`   | The Apple TV's Top Shelf for raven and Wren: an Expo module, the TV Services extension's Swift, the contract   |
 | `@raven/wren`        | `libs/raven/wren`        | Wren's words, palettes and pure models, shared by its phone, TV and web apps: copy, counts, sorts, queue facts |
 | `@raven/wren-native` | `libs/raven/wren-native` | What Wren's phone and TV apps share on React Native: session, server, routes, stores, music hooks              |
+| `@raven/wren-data`   | `libs/raven/wren-data`   | Wren's data layer for every Wren, no React Native, Expo or DOM: listings, stores, prefs, music hooks           |
 | `@raven/desktop`     | `apps/raven/desktop`     | Raven: Electron 45 and Forge, serving `@raven/web`, libmpv through `@raven/mpv`, Playwright e2e                |
 | `@raven/app`         | `apps/raven/app`         | raven on phones, tablets, Apple TV and Android TV: Expo 58 on react-native-tvos, expo-router, jest-expo        |
 | `@raven/vega`        | `apps/raven/vega`        | Raven on Fire TV's Vega OS: React Native 0.83 for Vega, installed on its own in `device/`, w3cmedia player     |

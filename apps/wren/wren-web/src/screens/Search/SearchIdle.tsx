@@ -16,13 +16,13 @@ import {
   artistPath,
   collectionPath,
 } from '@/routes'
-import { useRecentSearches } from '@/stores/recentSearches'
 import { COLORS, type Color, SIZES, type TokenStyle } from '@/theme/tokens'
 import { IconButton } from '@/ui/IconButton/IconButton'
 import { Pressable } from '@/ui/Pressable/Pressable'
 import { SectionHeader } from '@/ui/SectionHeader/SectionHeader'
 import { WrenIcon } from '@/ui/WrenIcon/WrenIcon'
 import styles from '@/screens/Search/SearchIdle.module.scss'
+import { useRecentSearches } from '@raven/wren-data'
 
 // A Browse tile: the list it opens, and the art colours it wears.
 type BrowseTile = {

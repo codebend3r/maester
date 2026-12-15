@@ -15,10 +15,9 @@ import { PlayerHeader } from '@/screens/nowPlaying/PlayerHeader'
 import { PlayerStack } from '@/screens/nowPlaying/PlayerStack'
 import { UP_NEXT_PLACES, UpNext } from '@/screens/nowPlaying/UpNext'
 import type { Playing } from '@/screens/nowPlaying/usePlaying'
-import { type WrenTheme, themedStyles, useWrenTheme } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { PLAYER_SIZES, RADIUS, SHELL_SIZES, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { SegmentedControl } from '@/ui/SegmentedControl'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 // The player column's share of the screen's width; the pane of Up next and Lyrics takes the rest.
 const PLAYER_COLUMN_SHARE = 0.4

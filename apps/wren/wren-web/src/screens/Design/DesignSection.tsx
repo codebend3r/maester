@@ -1,6 +1,7 @@
 import type { DesignToken } from '@raven/core'
+import { sectionNumber } from '@raven/ui/headless'
 import type { ReactNode } from 'react'
-import { type SectionId, sectionNumber, sectionTitle } from '@/screens/Design/sections'
+import { SECTIONS, type SectionId, sectionTitle } from '@/screens/Design/sections'
 import styles from '@/screens/Design/Design.module.scss'
 
 type DesignSectionProps = {
@@ -16,7 +17,7 @@ export function DesignSection({ id, intro, children }: DesignSectionProps) {
       <header className={styles.sectionHeader}>
         <h2 className={styles.sectionTitle} id={`${id}-title`}>
           <span aria-hidden="true" className={styles.sectionNumber}>
-            {sectionNumber({ id })}
+            {sectionNumber({ order: SECTIONS, id })}
           </span>
           <span>{sectionTitle({ id })}</span>
         </h2>

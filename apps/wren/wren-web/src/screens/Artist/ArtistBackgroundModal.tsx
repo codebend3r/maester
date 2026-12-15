@@ -7,11 +7,11 @@ import { LoadingMark } from '@/components/LoadingMark/LoadingMark'
 import { Notice } from '@/components/Notice/Notice'
 import { api } from '@/lib/api'
 import { queries } from '@/lib/queries'
-import { toastFailure } from '@/stores/toast'
 import { SIZES } from '@/theme/tokens'
 import { BottomSheet } from '@/ui/BottomSheet/BottomSheet'
 import { WrenIcon } from '@/ui/WrenIcon/WrenIcon'
 import styles from '@/screens/Artist/ArtistBackgroundModal.module.scss'
+import { toastFailure } from '@raven/wren-data'
 
 // Where the options are, by the status of the query that finds them: still found, not found, or found.
 const PICKER_STATES = {
@@ -144,9 +144,9 @@ type ArtistBackgroundModalProps = {
 }
 
 /**
- * The owner's way to change an artist's background: every picture raven has for them in a grid,
+ * The owner's way to change an artist's background: every picture Raven has for them in a grid,
  * the one in use marked. A press on one sets it and closes the modal; Default photo goes back to
- * the photo raven found. Each picture lifts a little under the pointer or the keyboard's focus.
+ * the photo Raven found. Each picture lifts a little under the pointer or the keyboard's focus.
  */
 export function ArtistBackgroundModal({
   artistId,

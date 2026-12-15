@@ -4,6 +4,11 @@ import { LISTED_PAGE, RECENT_SORTS, type SongProgress, queryListStateOf } from '
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import { serverAddress } from '@/lib/serverAddress'
+import { forgetSongs } from '@/test/songProgress'
+import { useWrenPrefs } from '@/stores/wrenPrefs'
+import { FILMS, MIXTAPE, MUSIC, OK_COMPUTER, RADIOHEAD, mockMusicApiEach } from '@/test/music'
+import { testQueryClient } from '@/test/render'
 import {
   useAllAlbums,
   useAllArtists,
@@ -11,14 +16,10 @@ import {
   usePlaylists,
   useRecentAlbums,
   useSongCount,
-} from '@/music/listings'
-import { serverAddress } from '@/lib/serverAddress'
-import { useMusicLibraries } from '@/music/musicLibraries'
-import { useSongProgress } from '@/stores/songProgress'
-import { forgetSongs } from '@/test/songProgress'
-import { useWrenPrefs } from '@/stores/wrenPrefs'
-import { FILMS, MIXTAPE, MUSIC, OK_COMPUTER, RADIOHEAD, mockMusicApiEach } from '@/test/music'
-import { testQueryClient } from '@/test/render'
+  useMusicLibraries,
+  useSongProgress,
+} from '@raven/wren-data'
+import { wrenClient } from '@/lib/wrenClient'
 
 type WrapperProps = { children: ReactNode }
 
@@ -38,7 +39,7 @@ describe('the lists over the music library worn', () => {
   const music = mockMusicApiEach()
 
   it('reads only the libraries raven lists by album', async () => {
-    const { result } = renderHook(() => useMusicLibraries(), { wrapper: withQueries() })
+    const { result } = renderHook(() => useMusicLibraries(wrenClient), { wrapper: withQueries() })
 
     await waitFor(() => expect(result.current.isRead).toBe(true))
 
@@ -53,7 +54,9 @@ describe('the lists over the music library worn', () => {
     music().listAlbums.mockImplementation(async ({ libraryId }) =>
       libraryId === VINYL.id ? [KID_A] : [OK_COMPUTER],
     )
-    const { result } = renderHook(() => useAllAlbums({ search: '' }), { wrapper: withQueries() })
+    const { result } = renderHook(() => useAllAlbums({ session: wrenClient, search: '' }), {
+      wrapper: withQueries(),
+    })
 
     await waitFor(() => expect(result.current.listing.isRead).toBe(true))
     expect(result.current.albums.map((album) => album.title)).toEqual(['OK Computer'])
@@ -69,7 +72,7 @@ describe('the lists over the music library worn', () => {
   it('offers every music library to pick from, and wears the first when the pick is gone', async () => {
     music().listLibraries.mockResolvedValue([MUSIC, VINYL])
     useWrenPrefs.getState().change({ libraryId: 404 })
-    const { result } = renderHook(() => useMusicLibraries(), { wrapper: withQueries() })
+    const { result } = renderHook(() => useMusicLibraries(wrenClient), { wrapper: withQueries() })
 
     await waitFor(() => expect(result.current.isRead).toBe(true))
 
@@ -78,9 +81,12 @@ describe('the lists over the music library worn', () => {
   })
 
   it('asks for nothing while a search has nothing typed', async () => {
-    const { result } = renderHook(() => useAllAlbums({ search: '', isEnabled: false }), {
-      wrapper: withQueries(),
-    })
+    const { result } = renderHook(
+      () => useAllAlbums({ session: wrenClient, search: '', isEnabled: false }),
+      {
+        wrapper: withQueries(),
+      },
+    )
 
     await waitFor(() => expect(music().listLibraries).toHaveBeenCalled())
 
@@ -90,7 +96,9 @@ describe('the lists over the music library worn', () => {
 
   it('says raven holds no music when it has no music library', async () => {
     music().listLibraries.mockResolvedValue([FILMS])
-    const { result } = renderHook(() => useAllArtists({ search: '' }), { wrapper: withQueries() })
+    const { result } = renderHook(() => useAllArtists({ session: wrenClient, search: '' }), {
+      wrapper: withQueries(),
+    })
 
     await waitFor(() => expect(result.current.listing.isRead).toBe(true))
 
@@ -99,9 +107,12 @@ describe('the lists over the music library worn', () => {
   })
 
   it("lists the library's artists, and says why when raven cannot be read", async () => {
-    const { result, unmount } = renderHook(() => useAllArtists({ search: 'radio' }), {
-      wrapper: withQueries(),
-    })
+    const { result, unmount } = renderHook(
+      () => useAllArtists({ session: wrenClient, search: 'radio' }),
+      {
+        wrapper: withQueries(),
+      },
+    )
     await waitFor(() => expect(result.current.artists).toEqual([RADIOHEAD]))
     expect(music().listArtists).toHaveBeenCalledWith(
       expect.objectContaining({ libraryId: MUSIC.id, search: 'radio' }),
@@ -110,15 +121,20 @@ describe('the lists over the music library worn', () => {
 
     const failure = new TypeError('Failed to fetch')
     music().listLibraries.mockRejectedValue(failure)
-    const failed = renderHook(() => useAllArtists({ search: '' }), { wrapper: withQueries() })
+    const failed = renderHook(() => useAllArtists({ session: wrenClient, search: '' }), {
+      wrapper: withQueries(),
+    })
 
     await waitFor(() => expect(failed.result.current.listing.failure).toBe(failure))
   })
 
   it('asks the library for its newest albums, as many as the place shows', async () => {
-    const { result } = renderHook(() => useRecentAlbums({ sort: RECENT_SORTS.added, limit: 12 }), {
-      wrapper: withQueries(),
-    })
+    const { result } = renderHook(
+      () => useRecentAlbums({ session: wrenClient, sort: RECENT_SORTS.added, limit: 12 }),
+      {
+        wrapper: withQueries(),
+      },
+    )
 
     await waitFor(() => expect(result.current.listing.isRead).toBe(true))
 
@@ -127,14 +143,16 @@ describe('the lists over the music library worn', () => {
 
   it("counts the worn library's songs alone, and guesses no count before it has answered", async () => {
     music().listLibraries.mockResolvedValue([MUSIC, VINYL])
-    const { result } = renderHook(() => useSongCount({ search: '' }), { wrapper: withQueries() })
+    const { result } = renderHook(() => useSongCount({ session: wrenClient, search: '' }), {
+      wrapper: withQueries(),
+    })
     expect(result.current).toBeNull()
 
     await waitFor(() => expect(result.current).toBe(3))
   })
 
   it("reads the account's playlists, a list no music library holds", async () => {
-    const { result } = renderHook(() => usePlaylists(), { wrapper: withQueries() })
+    const { result } = renderHook(() => usePlaylists(wrenClient), { wrapper: withQueries() })
 
     await waitFor(() => expect(result.current.data).toEqual([MIXTAPE]))
 
@@ -162,7 +180,7 @@ describe('a list of songs read a page at a time', () => {
 
   it("reads only the first page's albums until the list nears its end, and every one to play", async () => {
     act(() => useSongProgress.setState({ songs }))
-    const { result } = renderHook(() => useInProgressTracks(), { wrapper: withQueries() })
+    const { result } = renderHook(() => useInProgressTracks(wrenClient), { wrapper: withQueries() })
 
     await waitFor(() => expect(result.current.listing.isRead).toBe(true))
     expect(music().getAlbum).toHaveBeenCalledTimes(LISTED_PAGE)

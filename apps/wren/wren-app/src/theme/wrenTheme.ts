@@ -1,8 +1,18 @@
-import { createWrenTheming } from '@raven/wren-native'
+import { type WrenKitTokens, createWrenTheming } from '@raven/wren-native'
 import { type ViewStyle, useWindowDimensions } from 'react-native'
 
 import { useWrenPrefs } from '@/stores/wrenPrefs'
-import { BREAKPOINTS, FORM_FACTORS, type FormFactor, type Shadow } from '@/theme/wrenTokens'
+import {
+  BREAKPOINTS,
+  FONTS,
+  FORM_FACTORS,
+  type FormFactor,
+  RADIUS,
+  SIZE,
+  SPACE,
+  type Shadow,
+  TYPE,
+} from '@/theme/wrenTokens'
 
 export type { WrenTheme } from '@raven/wren-native'
 
@@ -17,13 +27,26 @@ export const shadowOf = ({ shadow, color }: ShadowOfProps): ViewStyle => ({
   elevation: shadow.elevation,
 })
 
+// The shared kit's sizes on a phone and a tablet.
+const KIT_TOKENS = {
+  icon: { size: SIZE.icon, stroke: SIZE.stroke },
+  chips: {
+    tightGap: SPACE.s1,
+    looseGap: SPACE.s2,
+    radius: RADIUS.xs,
+    edge: SIZE.hairline,
+    dot: { size: SIZE.chipDot, radius: RADIUS.pill },
+    label: { ...TYPE.small, fontFamily: FONTS.bodySemiBold },
+    facts: TYPE.meta,
+  },
+} as const satisfies WrenKitTokens
+
 /**
- * The device's scheme, the theme showing and `themedStyles`, every Wren's on React Native, over
- * the theme choice this app's own prefs keep.
+ * The device's scheme, the theme showing, `themedStyles` and the kit every Wren on React Native
+ * draws alike (`WrenIcon`, `QualityChips`), over the theme choice this app's own prefs keep.
  */
-export const { useSystemScheme, useWrenTheme, themedStyles } = createWrenTheming({
-  useThemeChoice: useWrenPrefs,
-})
+export const { useSystemScheme, useWrenTheme, themedStyles, WrenIcon, QualityChips } =
+  createWrenTheming({ useThemeChoice: useWrenPrefs, tokens: KIT_TOKENS })
 
 // Whether the screen is a tablet's: its shortest side at least the tablet breakpoint.
 const useIsTablet = (): boolean => {

@@ -15,7 +15,7 @@ import { useEffect } from 'react'
 import { StatusBar, View } from 'react-native'
 
 import { TvMusicHost } from '@/music/TvMusicHost'
-import { forgetWrenAccount, queryClient } from '@/queryClient'
+import { forgetAccount, queryClient } from '@/queryClient'
 import { useMediaKeys } from '@/remote/useMediaKeys'
 import { SuspensionBanner } from '@/shell/SuspensionBanner'
 import { WrenLaunch } from '@/shell/WrenLaunch'
@@ -27,8 +27,8 @@ import {
   configureSongProgress,
   useWren,
 } from '@raven/wren-native'
-import { WREN_ROUTES, WREN_SCREENS, configureLibraryChoice } from '@raven/wren-native/headless'
-import { configureWrenPrefs, useWrenPrefs } from '@/stores/wrenPrefs'
+import { WREN_ROUTES, WREN_SCREENS } from '@raven/wren-native/headless'
+import { configureWrenPrefs } from '@/stores/wrenPrefs'
 import { themedStyles, useWrenTheme } from '@/theme/wrenTheme'
 import { ToastHost } from '@/ui/Toast'
 import { ReleasesShelf } from '@/topShelf/ReleasesShelf'
@@ -50,8 +50,6 @@ const BAR_STYLES = {
 const useTokenRenewal = tokenRenewalFor({ session: useWrenAccount })
 
 const loadStores = async (): Promise<void> => {
-  // The shared listings read the music library picked in this app's own prefs.
-  configureLibraryChoice({ prefs: useWrenPrefs })
   // A store whose keychain or AsyncStorage cannot be read starts empty rather than holding the splash.
   await Promise.allSettled([
     useActiveServer.persist.rehydrate(),
@@ -68,7 +66,7 @@ const useStyles = themedStyles(({ colors }) => ({
 
 /**
  * Reads what Wren keeps on the TV before any route renders, then the routes, while Wren's lockup
- * plays over them as it opens (`WrenLaunch`). The tabs need a signed-in account on raven, so
+ * plays over them as it opens (`WrenLaunch`). The tabs need a signed-in account on Raven, so
  * without one they send the listener to sign in. The account's token is renewed a minute before it ends and the cache emptied when the account changes, as
  * on the phone. Music plays from here, above every route, and the remote's media keys work
  * wherever its focus is.
@@ -83,7 +81,7 @@ export function WrenTvRoot() {
 
   useTokenRenewal()
   useMediaKeys()
-  useEffect(forgetWrenAccount, [])
+  useEffect(forgetAccount, [])
   useEffect(
     () =>
       isLoaded

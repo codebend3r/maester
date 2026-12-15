@@ -1,17 +1,16 @@
-import {
-  ROUTE_STATES,
-  type RoutePending,
-  type RouteQuery,
-  routeIdOf,
-  routeState,
-} from '@raven/core'
+import { routeIdOf } from '@raven/core'
 import { KeyedView, type ViewOf, type ViewsOf } from '@raven/ui/headless'
-import { detailNoticeOf } from '@raven/wren'
-import { type QueryKey, type UseQueryOptions, useQuery } from '@tanstack/react-query'
+import { WREN_ROUTE_PARAMS } from '@raven/wren'
+import {
+  DETAIL_PAGE_KINDS,
+  type DetailCopy,
+  type DetailPage,
+  useDetailPage,
+} from '@raven/wren-data'
+import type { QueryKey, UseQueryOptions } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import type { ComponentType, ReactNode } from 'react'
 
-import { WREN_ROUTE_PARAMS } from '@/routes'
 import { type WrenSession, useWren } from '@/useWren'
 
 // What a stand-in for a page says: that it is opening, missing from the server, or not read.
@@ -34,25 +33,11 @@ function DetailReady({ render }: DetailReadyProps) {
   return render()
 }
 
-const DETAIL_VIEW_KEYS = { loading: 'loading', notice: 'notice', ready: 'ready' } as const
-
-type DetailViewKey = (typeof DETAIL_VIEW_KEYS)[keyof typeof DETAIL_VIEW_KEYS]
-
 type DetailViewsProps = {
-  [DETAIL_VIEW_KEYS.loading]: DetailStandInProps
-  [DETAIL_VIEW_KEYS.notice]: DetailStandInProps
-  [DETAIL_VIEW_KEYS.ready]: DetailReadyProps
+  [DETAIL_PAGE_KINDS.loading]: DetailStandInProps
+  [DETAIL_PAGE_KINDS.notice]: DetailStandInProps
+  [DETAIL_PAGE_KINDS.ready]: DetailReadyProps
 }
-
-// Which stand-in a page shows by where it stands: the loading mark while it is read, else its words.
-const PENDING_VIEWS = {
-  [ROUTE_STATES.loading]: DETAIL_VIEW_KEYS.loading,
-  [ROUTE_STATES.missing]: DETAIL_VIEW_KEYS.notice,
-  [ROUTE_STATES.error]: DETAIL_VIEW_KEYS.notice,
-} as const satisfies Record<RoutePending['state'], DetailViewKey>
-
-// What a page says while it has nothing of its own to show.
-type DetailCopy = Parameters<typeof detailNoticeOf>[0]['copy']
 
 // What a detail page is handed: the session it reads through, and the thing it shows.
 type DetailPageProps<T> = { session: WrenSession; details: T }
@@ -67,26 +52,22 @@ type DetailRouteProps<T, Key extends QueryKey> = {
   ) => (id: number | null) => UseQueryOptions<T, Error, T, Key>
 }
 
-type DetailViewOfProps<T, Key extends QueryKey> = Pick<
-  DetailRouteProps<T, Key>,
-  'Page' | 'copy'
-> & {
-  page: RouteQuery<T>
+type DetailViewOfProps<T> = {
+  page: DetailPage<T>
+  Page: ComponentType<DetailPageProps<T>>
   session: WrenSession
 }
 
-const detailViewOf = <T, Key extends QueryKey>({
+const detailViewOf = <T,>({
   page,
-  copy,
   Page,
   session,
-}: DetailViewOfProps<T, Key>): ViewOf<DetailViewsProps> => {
-  if (page.state !== ROUTE_STATES.ready)
-    return { key: PENDING_VIEWS[page.state], props: { text: detailNoticeOf({ page, copy }) } }
-  const { data } = page
+}: DetailViewOfProps<T>): ViewOf<DetailViewsProps> => {
+  if (page.kind !== DETAIL_PAGE_KINDS.ready) return { key: page.kind, props: { text: page.text } }
+  const { details } = page
   return {
-    key: DETAIL_VIEW_KEYS.ready,
-    props: { render: () => <Page details={data} session={session} /> },
+    key: DETAIL_PAGE_KINDS.ready,
+    props: { render: () => <Page details={details} session={session} /> },
   }
 }
 
@@ -103,18 +84,14 @@ function SessionDetail<T, Key extends QueryKey>({
   session,
 }: SessionDetailProps<T, Key>) {
   const id = routeIdOf(useLocalSearchParams()[WREN_ROUTE_PARAMS.id])
-  const query = useQuery(queryOf(session.queries)(id))
-  const page = routeState({ id, query })
+  const page = useDetailPage({ id, query: queryOf(session.queries)(id), copy })
   const keyedViews = {
-    [DETAIL_VIEW_KEYS.loading]: views.loading,
-    [DETAIL_VIEW_KEYS.notice]: views.notice,
-    [DETAIL_VIEW_KEYS.ready]: DetailReady,
+    [DETAIL_PAGE_KINDS.loading]: views.loading,
+    [DETAIL_PAGE_KINDS.notice]: views.notice,
+    [DETAIL_PAGE_KINDS.ready]: DetailReady,
   } as const satisfies ViewsOf<DetailViewsProps>
   return (
-    <KeyedView<DetailViewsProps>
-      view={detailViewOf({ page, copy, Page, session })}
-      views={keyedViews}
-    />
+    <KeyedView<DetailViewsProps> view={detailViewOf({ page, Page, session })} views={keyedViews} />
   )
 }
 

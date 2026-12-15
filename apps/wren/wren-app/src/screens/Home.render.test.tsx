@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { DEFAULT_DATE_FORMAT, MUSIC_PAGE, MUSIC_SORTS, albumCardDate, plural } from '@raven/core'
-import type * as Native from '@raven/native'
+import type * as NativeTest from '@/test/nativeWithFakeDisk'
 import { useAudioQueue } from '@raven/ui/headless'
 import {
   COUNTS_COPY,
@@ -37,7 +37,7 @@ jest.mock('expo-splash-screen', () => ({
   hideAsync: async () => {},
 }))
 jest.mock('@raven/native', () => ({
-  ...jest.requireActual<typeof Native>('@raven/native'),
+  ...jest.requireActual<typeof NativeTest>('@/test/nativeWithFakeDisk').nativeWithFakeDisk(),
   apiFor: () => mockApi,
   // jest has no NetInfo native module to ask; the device is on Wi-Fi.
   isOnCellular: async () => false,

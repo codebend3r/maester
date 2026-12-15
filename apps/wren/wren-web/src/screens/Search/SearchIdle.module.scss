@@ -1,5 +1,8 @@
 @use '../../styles/mixins';
 
+// Search: its Browse tiles, the top result's art and the artists' circles (`SEARCH_SIZES`).
+$browse-tile: 5.25rem;
+
 .idle {
   display: grid;
   gap: var(--space-8);
@@ -32,7 +35,7 @@
   display: grid;
   align-content: space-between;
   min-inline-size: 0;
-  block-size: var(--size-browse-tile);
+  block-size: $browse-tile;
   padding: var(--space-3);
   border-radius: var(--radius-lg);
   background: var(--tile-ground);

@@ -7,7 +7,6 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { COLLECTION_KINDS, WREN_ROUTES, albumPath, artistPath, collectionPath } from '@/routes'
 import { Search } from '@/screens/Search/Search'
-import { useRecentSearches } from '@/stores/recentSearches'
 import { reachEnds, watchIntersections } from '@/test/intersection'
 import {
   AIRBAG,
@@ -20,6 +19,7 @@ import {
 } from '@/test/music'
 import { renderWithProviders } from '@/test/render'
 import { FORM_FACTORS, type FormFactor } from '@/theme/formFactor'
+import { useRecentSearches } from '@raven/wren-data'
 
 const ARTIST_PAGE = 'the artist page'
 

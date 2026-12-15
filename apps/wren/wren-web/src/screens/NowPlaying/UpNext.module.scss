@@ -1,5 +1,8 @@
 @use '../../styles/mixins';
 
+$up-next-head-top: 0.375rem;
+$up-next-head-bottom: 0.625rem;
+
 .upNext {
   display: grid;
   grid-template-areas:
@@ -12,8 +15,8 @@
 // Under the narrow player: the head and the empty line keep the player's gutters.
 .sheet {
   --up-next-inset: var(--size-player-gutter);
-  --up-next-head-top: var(--size-up-next-head-top);
-  --up-next-head-bottom: var(--size-up-next-head-bottom);
+  --up-next-head-top: #{$up-next-head-top};
+  --up-next-head-bottom: #{$up-next-head-bottom};
 }
 
 // Beside the wide player, in a pane that pads itself.

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'bun:test'
-import { ALBUMS_ORDER_PARAM, LIBRARY_SEGMENTS, RECENT_KINDS, RECENT_SORTS } from '@raven/wren'
-
 import {
-  WREN_PAGES,
+  ALBUMS_ORDER_PARAM,
+  LIBRARY_SEGMENTS,
+  RECENT_KINDS,
+  RECENT_SORTS,
   WREN_ROUTE_PARAMS,
-  albumsInOrderHref,
-  libraryHref,
-  recentPageHref,
-} from '@/routes'
+} from '@raven/wren'
+
+import { WREN_PAGES, albumsInOrderHref, libraryHref, recentPageHref } from '@/routes'
 
 describe('recentPageHref', () => {
   it("opens a recent artist's page", () => {

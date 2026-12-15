@@ -4,9 +4,9 @@ import { TrackRow } from '@/components/TrackRow/TrackRow'
 import { useCovers } from '@/music/useCovers'
 import { artistPath } from '@/routes'
 import type { ResultsProps } from '@/screens/Search/ResultParts'
-import type { ResultActions } from '@/screens/Search/useResultActions'
 import { ArtistRow } from '@/ui/ArtistRow/ArtistRow'
 import styles from '@/screens/Search/SearchResults.module.scss'
+import { type ResultActions } from '@raven/wren-data'
 
 type FoundSongProps = {
   track: Track

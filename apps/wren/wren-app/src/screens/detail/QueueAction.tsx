@@ -1,8 +1,7 @@
 import { PLAYER_COPY, WREN_ICONS } from '@raven/wren'
 
 import { DetailAction } from '@/components/DetailAction'
-import { useWrenTheme } from '@/theme/wrenTheme'
-import { WrenIcon } from '@/ui/WrenIcon'
+import { useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 
 type QueueActionProps = { onPress: () => void }
 

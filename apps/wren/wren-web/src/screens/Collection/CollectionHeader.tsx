@@ -1,4 +1,5 @@
 import { LIBRARY_PAGE_COPY } from '@raven/wren'
+import type { CollectionSearch } from '@raven/wren-data'
 import type { ComponentType, ReactNode, Ref } from 'react'
 import { WREN_ROUTES } from '@/routes'
 import { useGoBack } from '@/shell/useGoBack'
@@ -6,13 +7,6 @@ import { FORM_FACTORS, type FormFactor, useFormFactor } from '@/theme/formFactor
 import { PageHeader } from '@/ui/PageHeader/PageHeader'
 import { SearchField } from '@/ui/SearchField/SearchField'
 import styles from '@/screens/Collection/CollectionHeader.module.scss'
-
-// A list's search box: what is typed and what it asks for.
-export type CollectionSearch = {
-  value: string
-  onChangeText: (text: string) => void
-  placeholder: string
-}
 
 type CollectionHeaderProps = {
   title: string

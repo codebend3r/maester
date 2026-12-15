@@ -5,10 +5,9 @@ import { Text, View } from 'react-native'
 import type { SignInFlow } from '@raven/wren-native'
 
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/tvTokens'
-import { themedStyles, useWrenTheme } from '@/theme/wrenTheme'
+import { themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { BUTTON_TONES, FocusButton } from '@/ui/FocusButton'
 import { TextField } from '@/ui/TextField'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(({ colors }) => ({
   form: { gap: SPACE.s4, width: SIZE.fieldWidth },
@@ -59,7 +58,7 @@ const EMAIL_AUTOFILL = autofillFor({ isSecret: false, isEmail: true })
 const PASSWORD_AUTOFILL = autofillFor({ isSecret: true, isEmail: false })
 
 /**
- * The raven account's email and password on the TV's keyboard, what went wrong with them, and
+ * The Raven account's email and password on the TV's keyboard, what went wrong with them, and
  * Sign in. A TV's keyboard has no Show password: the system hides what is typed as it is typed.
  * Forgot password? emails the typed address a link to choose a new one on a phone or a computer.
  */

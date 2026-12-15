@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'bun:test'
 import { QUEUE_SOURCE_KINDS, artistNames } from '@raven/core'
-import { DETAIL_COPY, KIT_COPY, PLAYER_COPY, PLAYLIST_COPY, TRACK_MENU_COPY } from '@raven/wren'
+import {
+  DETAIL_COPY,
+  KIT_COPY,
+  PLAYER_COPY,
+  PLAYLIST_COPY,
+  TRACK_MENU_COPY,
+  WREN_ROUTE_PARAMS,
+} from '@raven/wren'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { generatePath } from 'react-router-dom'
 import { AppRoutes } from '@/AppRoutes'
-import { WREN_ROUTES, WREN_ROUTE_PARAMS, playlistPath } from '@/routes'
+import { WREN_ROUTES, playlistPath } from '@/routes'
 import { AIRBAG, LUCKY, MIXTAPE, MIXTAPE_PAGE, mockMusicApiEach, mockQueueEach } from '@/test/music'
 import { renderWithProviders } from '@/test/render'
 import { FORM_FACTORS, type FormFactor } from '@/theme/formFactor'

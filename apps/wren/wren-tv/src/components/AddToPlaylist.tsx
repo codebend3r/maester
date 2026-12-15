@@ -1,5 +1,11 @@
 import type { PlaylistSummary, Track } from '@raven/core'
-import { countsLineOf, NEW_PLAYLIST_COPY, TRACK_MENU_COPY, WREN_ICONS } from '@raven/wren'
+import {
+  countsLineOf,
+  NEW_PLAYLIST_COPY,
+  TRACK_MENU_COPY,
+  WREN_ICONS,
+  failureCopyOf,
+} from '@raven/wren'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
@@ -54,7 +60,9 @@ export function AddToPlaylist({ session, tracksOf, name, onDone }: AddToPlaylist
       )}
       {isNaming && <NewPlaylistForm onCreated={add} session={session} />}
       {playlists.isPending && <Loading label={TRACK_MENU_COPY.loading} />}
-      {playlists.error !== null && <Text style={styles.notice}>{playlists.error.message}</Text>}
+      {playlists.error !== null && (
+        <Text style={styles.notice}>{failureCopyOf(playlists.error)}</Text>
+      )}
       {isEmpty && (
         <EmptyState
           body={TRACK_MENU_COPY.noPlaylistsHint(name)}

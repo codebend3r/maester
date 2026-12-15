@@ -1,4 +1,5 @@
 import { type DesignToken, TOKEN_GROUPS, type TokenGroup } from '@raven/core'
+import { type GroupedTokensOf, type TokenGroupOf, groupTokens } from '@raven/ui/headless'
 import { DESIGN_COPY } from '@raven/wren'
 
 const NAMES = DESIGN_COPY.tokens.groups
@@ -41,15 +42,7 @@ const TOKEN_PREFIXES = {
 
 type TokenPrefix = (typeof TOKEN_PREFIXES)[keyof typeof TOKEN_PREFIXES]
 
-type TokenRow = DesignToken & { sample: Sample }
-
 type Has = (token: DesignToken) => boolean
-
-type Group = {
-  name: string
-  has: Has
-  sample: Sample
-}
 
 const named =
   (...prefixes: readonly TokenPrefix[]): Has =>
@@ -62,39 +55,28 @@ const inGroup =
     token.group === group
 
 // A token joins the first group that has it, so the last takes what no other named.
-const GROUPS: readonly Group[] = [
-  { name: NAMES.spacing, has: inGroup(TOKEN_GROUPS.space), sample: SAMPLES.bar },
-  { name: NAMES.radius, has: inGroup(TOKEN_GROUPS.radius), sample: SAMPLES.radius },
-  { name: NAMES.weights, has: named(TOKEN_PREFIXES.weight), sample: SAMPLES.weight },
-  { name: NAMES.typefaces, has: inGroup(TOKEN_GROUPS.font), sample: SAMPLES.family },
-  { name: NAMES.typeScale, has: inGroup(TOKEN_GROUPS.fontSize), sample: SAMPLES.size },
-  { name: NAMES.lineHeight, has: inGroup(TOKEN_GROUPS.line), sample: SAMPLES.line },
-  { name: NAMES.tracking, has: named(TOKEN_PREFIXES.tracking), sample: SAMPLES.tracking },
-  { name: NAMES.sizes, has: named(TOKEN_PREFIXES.size), sample: SAMPLES.bar },
-  { name: NAMES.shadows, has: named(TOKEN_PREFIXES.shadow), sample: SAMPLES.shadow },
+const GROUPS: ReadonlyArray<TokenGroupOf<Sample>> = [
+  { name: NAMES.spacing, has: inGroup(TOKEN_GROUPS.space), sample: () => SAMPLES.bar },
+  { name: NAMES.radius, has: inGroup(TOKEN_GROUPS.radius), sample: () => SAMPLES.radius },
+  { name: NAMES.weights, has: named(TOKEN_PREFIXES.weight), sample: () => SAMPLES.weight },
+  { name: NAMES.typefaces, has: inGroup(TOKEN_GROUPS.font), sample: () => SAMPLES.family },
+  { name: NAMES.typeScale, has: inGroup(TOKEN_GROUPS.fontSize), sample: () => SAMPLES.size },
+  { name: NAMES.lineHeight, has: inGroup(TOKEN_GROUPS.line), sample: () => SAMPLES.line },
+  { name: NAMES.tracking, has: named(TOKEN_PREFIXES.tracking), sample: () => SAMPLES.tracking },
+  { name: NAMES.sizes, has: named(TOKEN_PREFIXES.size), sample: () => SAMPLES.bar },
+  { name: NAMES.shadows, has: named(TOKEN_PREFIXES.shadow), sample: () => SAMPLES.shadow },
   {
     name: NAMES.motion,
     has: named(TOKEN_PREFIXES.ease, TOKEN_PREFIXES.duration, TOKEN_PREFIXES.opacity),
-    sample: SAMPLES.none,
+    sample: () => SAMPLES.none,
   },
-  { name: NAMES.layout, has: () => true, sample: SAMPLES.none },
+  { name: NAMES.layout, has: () => true, sample: () => SAMPLES.none },
 ]
 
 // The tokens the Text section draws as whole styles, and the colours the Colour section does.
 const isDrawnElsewhere = (token: DesignToken): boolean =>
   token.group === TOKEN_GROUPS.colour || token.name.startsWith(TOKEN_PREFIXES.type)
 
-const groupOf = (token: DesignToken): Group | undefined => GROUPS.find(({ has }) => has(token))
-
-type GroupedRows = Array<{ name: string; rows: TokenRow[] }>
-
 // Every token but the colours and type styles, in the groups the page shows, each with its sample.
-export const groupTokens = (tokens: readonly DesignToken[]): GroupedRows => {
-  const shown = tokens.filter((token) => !isDrawnElsewhere(token))
-  return GROUPS.map((group) => ({
-    name: group.name,
-    rows: shown
-      .filter((token) => groupOf(token) === group)
-      .map((token) => ({ ...token, sample: group.sample })),
-  })).filter(({ rows }) => rows.length > 0)
-}
+export const designTokenGroups = (tokens: readonly DesignToken[]): GroupedTokensOf<Sample> =>
+  groupTokens({ tokens: tokens.filter((token) => !isDrawnElsewhere(token)), groups: GROUPS })

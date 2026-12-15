@@ -2,13 +2,13 @@ import {
   DEVICE_APPROVAL_STATES,
   DEVICE_LINK_PARAM,
   cleanDeviceCode,
-  deviceApprovalStateOf,
   scannedDeviceCode,
   shownDeviceCode,
 } from '@raven/core'
 import { QR_SCANNER_STATES, type QrScannerState, canScanQr, useQrScanner } from '@raven/ui'
 import { LINK_COPY } from '@raven/wren'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import { useDeviceApprovalRequest } from '@raven/ui/headless'
 import { type ComponentType, type FormEvent, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAccountData } from '@/lib/accountData'
@@ -20,9 +20,6 @@ import { Card } from '@/ui/Card/Card'
 import { PageHeader } from '@/ui/PageHeader/PageHeader'
 import { TextField } from '@/ui/TextField/TextField'
 import styles from '@/screens/DeviceLink/DeviceLink.module.scss'
-
-// The query that asks which device a code belongs to; never kept, since a code is spent in minutes.
-const DEVICE_QUERY_KEY = 'device-sign-in'
 
 // What the screen shows: where the approval stands, or the camera while it looks for the code.
 const VIEW_KEYS = { ...DEVICE_APPROVAL_STATES, scan: 'scan' } as const
@@ -214,7 +211,7 @@ const VIEWS = {
  * code comes from the TV's QR code read by this device's camera, typed in, or the address's own
  * `?code=`; the page always names the device, the account and the code before it approves,
  * since a scanned code proves nothing about who made it. The account database does the work
- * (`@raven/core`'s `deviceSignInRequest` and `approveDeviceSignIn`), as raven's own `/link` does.
+ * (`@raven/core`'s `deviceSignInRequest` and `approveDeviceSignIn`), as Raven's own `/link` does.
  */
 export function DeviceLink() {
   const navigate = useNavigate()
@@ -224,29 +221,10 @@ export function DeviceLink() {
   const email = useQuery(queries.accountQuery(userId)).data?.email ?? ''
   const [isScanning, setIsScanning] = useState(false)
 
-  const request = useQuery({
-    queryKey: [DEVICE_QUERY_KEY, userId, code],
-    queryFn: () => client?.deviceSignInRequest({ code: code ?? '' }) ?? null,
-    enabled: client !== null && userId !== null && code !== null,
-    gcTime: 0,
-    staleTime: 0,
-    retry: false,
-  })
-  const approve = useMutation({
-    mutationFn: async (approved: string) =>
-      (await client?.approveDeviceSignIn({ code: approved })) ?? false,
-  })
-
-  const approval = deviceApprovalStateOf({
-    canAsk: client !== null && userId !== null,
-    code,
-    deviceName: request.data,
-    isApproved: approve.data,
-    isFailed: request.isError || approve.isError,
-  })
-  const View = VIEWS[isScanning ? VIEW_KEYS.scan : approval]
+  const request = useDeviceApprovalRequest({ approver: client, userId, code })
+  const View = VIEWS[isScanning ? VIEW_KEYS.scan : request.state]
   const askAbout = (typed: string) => {
-    approve.reset()
+    request.reset()
     setParams({ [DEVICE_LINK_PARAM]: typed }, { replace: true })
   }
 
@@ -254,18 +232,13 @@ export function DeviceLink() {
     <Page>
       <PageHeader title={LINK_COPY.title} />
       <View
-        deviceName={request.data ?? ''}
+        deviceName={request.deviceName}
         email={email}
-        isBusy={approve.isPending}
-        onApprove={() => {
-          if (code !== null) approve.mutate(code)
-        }}
+        isBusy={request.isBusy}
+        onApprove={request.approve}
         onEnter={askAbout}
         onLeave={() => navigate(WREN_ROUTES.home, { replace: true })}
-        onRetry={() => {
-          approve.reset()
-          void request.refetch()
-        }}
+        onRetry={request.retry}
         onScan={() => setIsScanning(true)}
         onScanned={(text) => {
           const scanned = scannedDeviceCode(text)

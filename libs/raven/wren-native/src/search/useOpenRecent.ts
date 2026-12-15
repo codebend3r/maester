@@ -2,7 +2,7 @@ import { type RecentSearch, isRecentPage } from '@raven/wren'
 import { useRouter } from 'expo-router'
 
 import { recentPageHref } from '@/routes'
-import { useRecentSearches } from '@/stores/recentSearches'
+import { useRecentSearches } from '@raven/wren-data'
 
 type UseOpenRecentProps = {
   // Searches the words again, for a recent search of words.

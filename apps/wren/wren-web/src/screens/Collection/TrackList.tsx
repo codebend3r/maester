@@ -4,8 +4,8 @@ import { SONG_LEADS } from '@raven/wren'
 import { PlayButtons } from '@/components/PlayButtons/PlayButtons'
 import { TrackRow } from '@/components/TrackRow/TrackRow'
 import { useCovers } from '@/music/useCovers'
-import { type TracksOf, useListPlays } from '@/music/useListPlays'
 import styles from '@/screens/Collection/TrackList.module.scss'
+import { type TracksOf, useListPlays } from '@raven/wren-data'
 
 type TrackActionsProps = { tracksOf: TracksOf }
 

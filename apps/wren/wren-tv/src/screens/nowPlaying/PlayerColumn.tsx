@@ -28,13 +28,12 @@ import { Scrubber } from '@/player/Scrubber'
 import { Transport } from '@/player/Transport'
 import type { Playing } from '@/screens/nowPlaying/usePlaying'
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/tvTokens'
-import { themedStyles, useWrenTheme } from '@/theme/wrenTheme'
+import { themedStyles, useWrenTheme, QualityChips } from '@/theme/wrenTheme'
 import { AlbumArt } from '@/ui/AlbumArt'
 import { ChoiceRow } from '@/ui/ChoiceRow'
 import { FavouriteButton } from '@/ui/FavouriteButton'
 import { FOCUS_ROLES, Focusable } from '@/ui/Focusable'
 import { FocusButton } from '@/ui/FocusButton'
-import { QualityChips } from '@/ui/QualityChips'
 
 const useStyles = themedStyles(({ colors }) => ({
   column: { gap: SPACE.s4, width: SIZE.playerColumn },

@@ -4,15 +4,24 @@ import '@testing-library/jest-dom'
 import { configureStorage, useAudioQueue, usePlayerPrefs } from '@raven/ui/headless'
 import { queryClient } from '@/lib/queryClient'
 import { useAuthSession } from '@/stores/authSession'
-import { useRecentSearches } from '@/stores/recentSearches'
-import { useToast } from '@/stores/toast'
-import { useWrenPrefs } from '@/stores/wrenPrefs'
+import { configureWrenPrefs, useWrenPrefs } from '@/stores/wrenPrefs'
 import { failOnActWarnings, listenForActWarnings, settleAsyncHelpers } from '@tooling/web/act'
 import { resetViewport } from '@/test/viewport'
+import {
+  configureRecentSearches,
+  configureSongProgress,
+  useRecentSearches,
+  useToast,
+} from '@raven/wren-data'
 
 settleAsyncHelpers()
 listenForActWarnings()
-await configureStorage({ storage: window.localStorage })
+await Promise.all([
+  configureStorage({ storage: window.localStorage }),
+  configureWrenPrefs({ storage: window.localStorage }),
+  configureRecentSearches({ storage: window.localStorage }),
+  configureSongProgress({ storage: window.localStorage }),
+])
 
 const initialAuthSession = useAuthSession.getInitialState()
 const initialAudioQueue = useAudioQueue.getInitialState()

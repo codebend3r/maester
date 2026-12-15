@@ -7,7 +7,7 @@ import {
   VISUALIZER_ORDER,
   artistNames,
 } from '@raven/core'
-import type * as Native from '@raven/native'
+import type * as NativeTest from '@/test/nativeWithFakeDisk'
 import { visualizerTestIdOf } from '@raven/native'
 import { RAVEN_SERVER } from '@raven/native/headless'
 import { useAudioQueue, usePlayerPrefs } from '@raven/ui/headless'
@@ -42,7 +42,7 @@ jest.mock('expo-splash-screen', () => ({
   hideAsync: async () => {},
 }))
 jest.mock('@raven/native', () => ({
-  ...jest.requireActual<typeof Native>('@raven/native'),
+  ...jest.requireActual<typeof NativeTest>('@/test/nativeWithFakeDisk').nativeWithFakeDisk(),
   // jest has no NetInfo native module to ask; the device is on Wi-Fi.
   isOnCellular: async () => false,
   apiFor: () => mockApi,

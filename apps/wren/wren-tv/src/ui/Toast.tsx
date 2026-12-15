@@ -3,8 +3,7 @@ import { Text, View } from 'react-native'
 
 import { useToast } from '@raven/wren-native'
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/tvTokens'
-import { themedStyles, useWrenTheme } from '@/theme/wrenTheme'
-import { WrenIcon } from '@/ui/WrenIcon'
+import { themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 
 const useStyles = themedStyles(({ colors }) => ({
   toast: {

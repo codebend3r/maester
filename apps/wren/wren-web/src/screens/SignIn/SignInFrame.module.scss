@@ -1,3 +1,5 @@
+$sign-in-tagline: 26.25rem;
+
 // The narrow layout: one column, the server and Maester pushed to its foot.
 .phone {
   display: grid;
@@ -94,7 +96,7 @@
 
 .tagline {
   grid-area: tagline;
-  max-inline-size: var(--size-sign-in-tagline);
+  max-inline-size: $sign-in-tagline;
   color: var(--color-bark);
   font: var(--type-lyric);
 }

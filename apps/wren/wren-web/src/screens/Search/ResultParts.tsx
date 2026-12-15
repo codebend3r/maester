@@ -10,8 +10,6 @@ import {
 import type { ComponentType, ReactNode } from 'react'
 import { useCovers } from '@/music/useCovers'
 import { albumPath, artistPath } from '@/routes'
-import type { ResultActions } from '@/screens/Search/useResultActions'
-import type { SearchResults as Results } from '@/screens/Search/useSearchResults'
 import { FORM_FACTORS } from '@/theme/formFactor'
 import { COLORS, SIZES } from '@/theme/tokens'
 import { AlbumArt } from '@/ui/AlbumArt/AlbumArt'
@@ -23,6 +21,7 @@ import { IconButton } from '@/ui/IconButton/IconButton'
 import { type Press, Pressable } from '@/ui/Pressable/Pressable'
 import { GRID_COLUMNS, type GridColumns } from '@/ui/TileGrid/TileGrid'
 import styles from '@/screens/Search/ResultParts.module.scss'
+import { type ResultActions, type SearchResults as Results } from '@raven/wren-data'
 
 // What every view of a search's results is handed.
 export type ResultsProps = {

@@ -1,5 +1,8 @@
 @use '../../styles/mixins';
 
+// A line of words in a list's stand-ins while it loads.
+$skeleton-line: 0.875rem;
+
 .skeleton,
 .bones {
   display: grid;
@@ -32,7 +35,7 @@
 
 .line,
 .shortLine {
-  block-size: var(--size-skeleton-line);
+  block-size: $skeleton-line;
   border-radius: var(--radius-xs);
 }
 

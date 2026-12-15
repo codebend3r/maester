@@ -27,7 +27,6 @@ import { TracksMenu } from '@/components/TrackMenu/TrackMenu'
 import { api } from '@/lib/api'
 import { useDateFormat } from '@/lib/dateFormat'
 import { queries } from '@/lib/queries'
-import { useAlbumTracks } from '@/music/useAlbumTracks'
 import { useCovers } from '@/music/useCovers'
 import { ArtistBackgroundModal } from '@/screens/Artist/ArtistBackgroundModal'
 import { ArtistHero, HeroActions } from '@/screens/Artist/ArtistHero'
@@ -35,9 +34,10 @@ import { SortButton } from '@/screens/Collection/SortButton'
 import { DetailRoute } from '@/screens/detail/DetailRoute'
 import { Page } from '@/shell/Page/Page'
 import { useAuthSession } from '@/stores/authSession'
-import { toastFailure } from '@/stores/toast'
 import { FORM_FACTORS, type FormFactor, useFormFactor } from '@/theme/formFactor'
 import styles from '@/screens/Artist/Artist.module.scss'
+import { useAlbumTracks, toastFailure } from '@raven/wren-data'
+import { wrenClient } from '@/lib/wrenClient'
 
 type ActionsSlotProps = { children: ReactNode }
 
@@ -67,7 +67,7 @@ const ARTIST_LAYOUTS = {
 type ArtistPageProps = { details: ArtistDetails }
 
 function ArtistPage({ details }: ArtistPageProps) {
-  const albumTracks = useAlbumTracks()
+  const albumTracks = useAlbumTracks(wrenClient)
   const { artistPhotoOf } = useCovers()
   const { isStretched, Below, InHero }: ArtistLayout = ARTIST_LAYOUTS[useFormFactor()]
   const playTracks = useAudioQueue((store) => store.playTracks)

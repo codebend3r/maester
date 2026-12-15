@@ -14,7 +14,13 @@ import { Pressable, Text, View } from 'react-native'
 
 import { useOpenRecent, useRecentSearches } from '@raven/wren-native'
 import { libraryHref } from '@raven/wren-native/headless'
-import { type WrenTheme, themedStyles, useFormFactor, useWrenTheme } from '@/theme/wrenTheme'
+import {
+  type WrenTheme,
+  themedStyles,
+  useFormFactor,
+  useWrenTheme,
+  WrenIcon,
+} from '@/theme/wrenTheme'
 import {
   RADIUS,
   SEARCH_SIZES,
@@ -28,7 +34,6 @@ import { IconButton } from '@/ui/IconButton'
 import { pressedStyleOf } from '@/ui/press'
 import { SectionHeader } from '@/ui/SectionHeader'
 import { tileWidthOf } from '@/ui/tileWidth'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 // Two Browse tiles to a row on a phone, all four in one on a tablet.
 const BROWSE_COLUMNS = {

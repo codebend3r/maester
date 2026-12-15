@@ -20,7 +20,13 @@ import { type QueryStatus, useQuery } from '@tanstack/react-query'
 
 import { ARTIST_COPY, WREN_ICONS } from '@raven/wren'
 import { useCovers, toastFailure, type WrenSession } from '@raven/wren-native'
-import { type WrenTheme, themedStyles, useFormFactor, useWrenTheme } from '@/theme/wrenTheme'
+import {
+  type WrenTheme,
+  themedStyles,
+  useFormFactor,
+  useWrenTheme,
+  WrenIcon,
+} from '@/theme/wrenTheme'
 import {
   FORM_FACTORS,
   MOTION,
@@ -34,7 +40,6 @@ import {
 import { LoadingMark } from '@/components/LoadingMark'
 import { BottomSheet } from '@/ui/BottomSheet'
 import { tileWidthOf } from '@/ui/tileWidth'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 // What a picture does under a finger or a pointer: it grows by this much.
 const LIFT_SCALE = 1.04

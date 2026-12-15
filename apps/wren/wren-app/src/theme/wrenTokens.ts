@@ -1,9 +1,12 @@
 /**
  * Wren's design tokens, from the redesign handoff's `design/redesign/tokens/tokens.json`: the two
  * faces, the type scale, radii, spacing and fixed sizes. The palettes are `@raven/wren`'s
- * (`WREN_PALETTES`), which every Wren shares. app.config.ts reads this file by relative path, so
- * it imports nothing.
+ * (`WREN_PALETTES`), which every Wren shares, and so are the spacing, the radii and the type
+ * scale's sizes (`WREN_SPACE`, `WREN_RADIUS`, `WREN_TYPE_SCALE`), which the web's tokens are made
+ * from. app.config.ts reads this file by relative path, so it imports no `@/` module.
  */
+
+import { WREN_RADIUS, WREN_SPACE, WREN_TYPE_SCALE } from '@raven/wren'
 
 /**
  * The faces, by PostScript name. The files in `assets/fonts` carry the same names, so the name is
@@ -22,75 +25,59 @@ export const FONT_FILES = Object.values(FONTS).map((face) => `./assets/fonts/${f
 
 // The type scale: Young Serif for identity, Instrument Sans for everything else.
 export const TYPE = {
-  largeTitle: { fontFamily: FONTS.display, fontSize: 34, lineHeight: 40 },
-  tabletTitle: { fontFamily: FONTS.display, fontSize: 38, lineHeight: 44 },
-  albumTitle: { fontFamily: FONTS.display, fontSize: 26, lineHeight: 32 },
-  artistName: { fontFamily: FONTS.display, fontSize: 44, lineHeight: 50 },
-  lyric: { fontFamily: FONTS.display, fontSize: 27, lineHeight: 35 },
+  largeTitle: { fontFamily: FONTS.display, ...WREN_TYPE_SCALE.largeTitle },
+  tabletTitle: { fontFamily: FONTS.display, ...WREN_TYPE_SCALE.tabletTitle },
+  albumTitle: { fontFamily: FONTS.display, ...WREN_TYPE_SCALE.albumTitle },
+  artistName: { fontFamily: FONTS.display, ...WREN_TYPE_SCALE.artistName },
+  lyric: { fontFamily: FONTS.display, ...WREN_TYPE_SCALE.lyric },
   // Now Playing's artist link, and the compact head's title.
-  playerArtist: { fontFamily: FONTS.body, fontSize: 17, lineHeight: 22 },
-  compactTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 17, lineHeight: 22 },
-  paneTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 18, lineHeight: 24 },
+  playerArtist: { fontFamily: FONTS.body, ...WREN_TYPE_SCALE.playerArtist },
+  compactTitle: { fontFamily: FONTS.bodySemiBold, ...WREN_TYPE_SCALE.compactTitle },
+  paneTitle: { fontFamily: FONTS.bodySemiBold, ...WREN_TYPE_SCALE.paneTitle },
   // Now Playing's bottom bar: the Output pill's words.
-  control: { fontFamily: FONTS.bodyMedium, fontSize: 13, lineHeight: 18 },
-  emptyTitle: { fontFamily: FONTS.display, fontSize: 24, lineHeight: 30 },
-  dialogTitle: { fontFamily: FONTS.display, fontSize: 23, lineHeight: 29 },
-  section: { fontFamily: FONTS.bodySemiBold, fontSize: 20, lineHeight: 26, letterSpacing: -0.3 },
-  rowTitle: { fontFamily: FONTS.bodyMedium, fontSize: 16, lineHeight: 21 },
+  control: { fontFamily: FONTS.bodyMedium, ...WREN_TYPE_SCALE.control },
+  emptyTitle: { fontFamily: FONTS.display, ...WREN_TYPE_SCALE.emptyTitle },
+  dialogTitle: { fontFamily: FONTS.display, ...WREN_TYPE_SCALE.dialogTitle },
+  section: { fontFamily: FONTS.bodySemiBold, ...WREN_TYPE_SCALE.section, letterSpacing: -0.3 },
+  rowTitle: { fontFamily: FONTS.bodyMedium, ...WREN_TYPE_SCALE.rowTitle },
   // Library's categories and an album's artist links.
-  rowLarge: { fontFamily: FONTS.bodyMedium, fontSize: 17, lineHeight: 21 },
+  rowLarge: { fontFamily: FONTS.bodyMedium, ...WREN_TYPE_SCALE.rowLarge },
   // A link in words beside a heading or in a card: See all, Clear, Manage.
-  link: { fontFamily: FONTS.bodyMedium, fontSize: 15, lineHeight: 21 },
+  link: { fontFamily: FONTS.bodyMedium, ...WREN_TYPE_SCALE.link },
   // Continue listening's album title on a phone.
-  cardTitle: { fontFamily: FONTS.display, fontSize: 20, lineHeight: 26 },
-  rowStrong: { fontFamily: FONTS.bodySemiBold, fontSize: 15, lineHeight: 20 },
-  button: { fontFamily: FONTS.bodySemiBold, fontSize: 15, lineHeight: 20 },
-  body: { fontFamily: FONTS.body, fontSize: 15, lineHeight: 22 },
-  input: { fontFamily: FONTS.body, fontSize: 16, lineHeight: 21 },
-  meta: { fontFamily: FONTS.body, fontSize: 13, lineHeight: 18 },
-  metaStrong: { fontFamily: FONTS.bodySemiBold, fontSize: 13, lineHeight: 18 },
-  tileTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 14, lineHeight: 19 },
+  cardTitle: { fontFamily: FONTS.display, ...WREN_TYPE_SCALE.cardTitle },
+  rowStrong: { fontFamily: FONTS.bodySemiBold, ...WREN_TYPE_SCALE.rowStrong },
+  button: { fontFamily: FONTS.bodySemiBold, ...WREN_TYPE_SCALE.button },
+  body: { fontFamily: FONTS.body, ...WREN_TYPE_SCALE.body },
+  input: { fontFamily: FONTS.body, ...WREN_TYPE_SCALE.input },
+  meta: { fontFamily: FONTS.body, ...WREN_TYPE_SCALE.meta },
+  metaStrong: { fontFamily: FONTS.bodySemiBold, ...WREN_TYPE_SCALE.meta },
+  tileTitle: { fontFamily: FONTS.bodySemiBold, ...WREN_TYPE_SCALE.tileTitle },
   // An album's or a playlist's name on its tile.
-  tileAlbum: { fontFamily: FONTS.display, fontSize: 17, lineHeight: 22 },
+  tileAlbum: { fontFamily: FONTS.display, ...WREN_TYPE_SCALE.tileAlbum },
   // The line under it, the artists: a step over meta, and bold.
-  tileArtist: { fontFamily: FONTS.bodySemiBold, fontSize: 14, lineHeight: 19 },
-  time: { fontFamily: FONTS.body, fontSize: 14, lineHeight: 18, fontVariant: ['tabular-nums'] },
-  small: { fontFamily: FONTS.body, fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
+  tileArtist: { fontFamily: FONTS.bodySemiBold, ...WREN_TYPE_SCALE.tileArtist },
+  time: { fontFamily: FONTS.body, ...WREN_TYPE_SCALE.time, fontVariant: ['tabular-nums'] },
+  small: { fontFamily: FONTS.body, ...WREN_TYPE_SCALE.small, fontVariant: ['tabular-nums'] },
   // The word under an album's or a playlist's action on a phone.
   actionLabel: {
     fontFamily: FONTS.bodyMedium,
-    fontSize: 12,
-    lineHeight: 16,
+    ...WREN_TYPE_SCALE.small,
     fontVariant: ['tabular-nums'],
   },
   overline: {
     fontFamily: FONTS.bodySemiBold,
-    fontSize: 12,
-    lineHeight: 16,
+    ...WREN_TYPE_SCALE.overline,
     letterSpacing: 0.72,
     textTransform: 'uppercase',
   },
-  tab: { fontFamily: FONTS.bodyMedium, fontSize: 11, lineHeight: 14 },
-  tabActive: { fontFamily: FONTS.bodySemiBold, fontSize: 11, lineHeight: 14 },
+  tab: { fontFamily: FONTS.bodyMedium, ...WREN_TYPE_SCALE.tab },
+  tabActive: { fontFamily: FONTS.bodySemiBold, ...WREN_TYPE_SCALE.tab },
 } as const
 
-export const RADIUS = {
-  xs: 6,
-  thumb: 8,
-  sm: 10,
-  item: 12,
-  md: 14,
-  lg: 16,
-  // Now Playing's large cover.
-  art: 18,
-  xl: 26,
-  sheet: 28,
-  // Home's Continue listening card.
-  feature: 20,
-  pill: 999,
-} as const
+export const RADIUS = WREN_RADIUS
 
-export const SPACE = { s1: 4, s2: 8, s3: 12, s4: 16, s5: 20, s6: 24, s8: 32, s10: 40 } as const
+export const SPACE = WREN_SPACE
 
 /**
  * The shadows, the web's `--shadow-*`: how far each falls, how soft it is, and Android's

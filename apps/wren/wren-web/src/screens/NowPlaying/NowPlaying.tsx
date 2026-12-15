@@ -3,7 +3,6 @@ import { playingTrackOf, useAudioQueue } from '@raven/ui/headless'
 import { MENU_VIEWS, type MenuView, NOW_PLAYING_COPY, type SongActions } from '@raven/wren'
 import { type ComponentType, useState } from 'react'
 import { TrackMenu } from '@/components/TrackMenu/TrackMenu'
-import { useTrackLike } from '@/lib/useTrackLike'
 import { WREN_ROUTES } from '@/routes'
 import { PhonePlayer } from '@/screens/NowPlaying/PhonePlayer'
 import { CloseButton } from '@/screens/NowPlaying/PlayerHeader'
@@ -14,6 +13,8 @@ import { type Playing, usePlaying } from '@/screens/NowPlaying/usePlaying'
 import { useGoBack } from '@/shell/useGoBack'
 import { FORM_FACTORS, type FormFactor } from '@/theme/formFactor'
 import styles from '@/screens/NowPlaying/NowPlaying.module.scss'
+import { useTrackLike } from '@raven/wren-data'
+import { wrenClient } from '@/lib/wrenClient'
 
 type LayoutProps = { playing: Playing; actions: SongActions }
 
@@ -40,7 +41,7 @@ type SheetViewProps<K extends SheetState> = { sheet: Sheet & { state: K } }
  */
 function PlayingSheet({ sheet: { track } }: SheetViewProps<typeof SHEET_STATES.playing>) {
   const playing = usePlaying({ track })
-  const like = useTrackLike({ track })
+  const like = useTrackLike({ session: wrenClient, track })
   const [menu, setMenu] = useState<MenuView | null>(null)
   const Layout = LAYOUT_VIEWS[usePlayerFormFactor()]
   // While the menu is open Escape is its own, and closes it alone.

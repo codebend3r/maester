@@ -8,13 +8,13 @@ import packageJson from '#package'
  * the app come in by their relative path and extension.
  */
 import { BRAND, WREN_PALETTES } from '@raven/wren'
+import { BUILD_EXTRA } from '@raven/wren-native/headless'
 import { FONT_FILES } from './src/theme/wrenTokens.ts'
-import { BUILD_EXTRA } from './src/about/buildExtra.ts'
 import { latestVersionTag } from '../../../tooling/web/versionTag.ts'
 import { withAndroidAuto } from './plugins/withAndroidAuto.ts'
 import { CARPLAY_FLAG, withCarPlay } from './plugins/withCarPlay.ts'
 import { withCleartextTraffic } from './plugins/withCleartextTraffic.ts'
-// raven's, by path: signs the Android release with the Play upload key when `play_bundle.sh` passes it.
+// Raven's, by path: signs the Android release with the Play upload key when `play_bundle.sh` passes it.
 import { withUploadSigning } from '../../raven/app/plugins/withUploadSigning.ts'
 
 const APP_ID = 'tv.maester.wren'

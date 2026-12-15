@@ -14,7 +14,6 @@ import {
 import { useState } from 'react'
 import { ListNotice } from '@/components/ListNotice/ListNotice'
 import { LIST_SHAPES } from '@/components/ListSkeleton/ListSkeleton'
-import { usePlaylists } from '@/music/listings'
 import { playlistPath } from '@/routes'
 import { CollectionHeader } from '@/screens/Collection/CollectionHeader'
 import { NewPlaylistSheet } from '@/screens/Collection/NewPlaylistSheet'
@@ -25,6 +24,8 @@ import { EmptyState } from '@/ui/EmptyState/EmptyState'
 import { IconButton } from '@/ui/IconButton/IconButton'
 import { TileGrid } from '@/ui/TileGrid/TileGrid'
 import styles from '@/screens/Collection/Collection.module.scss'
+import { usePlaylists } from '@raven/wren-data'
+import { wrenClient } from '@/lib/wrenClient'
 
 const NO_PLAYLISTS: readonly PlaylistSummary[] = []
 
@@ -84,7 +85,7 @@ function PlaylistTile({ playlist }: PlaylistTileProps) {
 
 // Playlists: the account's and the shared ones as tiles, and + to make a new one.
 export function PlaylistsCollection() {
-  const playlists = usePlaylists()
+  const playlists = usePlaylists(wrenClient)
   const [isMaking, setIsMaking] = useState(false)
   const onNew = () => setIsMaking(true)
   const empty = EMPTY_VIEW_OF[playlistsStateOf(playlists)]({

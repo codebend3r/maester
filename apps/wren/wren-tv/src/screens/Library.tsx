@@ -1,4 +1,4 @@
-import { LIBRARY_PAGE_COPY, RECENT_SORTS } from '@raven/wren'
+import { LIBRARY_PAGE_COPY, RECENT_SORTS, SHARED_CATEGORIES } from '@raven/wren'
 import { router } from 'expo-router'
 import { ScrollView, View } from 'react-native'
 
@@ -12,7 +12,6 @@ import {
 } from '@raven/wren-native'
 import { libraryHref } from '@raven/wren-native/headless'
 import { AlbumTileOf } from '@/components/AlbumTileOf'
-import { CATEGORIES } from '@/screens/library/categories'
 import { TAB_TILE_COLUMNS } from '@/shell/layout'
 import { SIZE, SPACE } from '@/theme/tvTokens'
 import { PageHeader, SectionHeader } from '@/ui/Headers'
@@ -61,7 +60,7 @@ function LibraryPage({ session }: LibraryPageProps) {
     <ScrollView contentContainerStyle={styles.content} style={page.ground}>
       <PageHeader title={LIBRARY_PAGE_COPY.title} />
       <View>
-        {CATEGORIES.map((category, at) => (
+        {SHARED_CATEGORIES.map((category, at) => (
           <ListRow
             hasPreferredFocus={at === 0}
             icon={category.icon}

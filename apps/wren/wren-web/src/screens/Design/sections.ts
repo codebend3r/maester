@@ -14,11 +14,7 @@ export type SectionId = (typeof SECTION_IDS)[keyof typeof SECTION_IDS]
 // The sections in the order the page draws them: the contents bar and each section's number read this.
 export const SECTIONS = Object.values(SECTION_IDS)
 
-type SectionIdProps = { id: SectionId }
-
-// A section's place on the page, two digits: 01 for the first.
-export const sectionNumber = ({ id }: SectionIdProps): string =>
-  String(SECTIONS.indexOf(id) + 1).padStart(2, '0')
+type SectionTitleProps = { id: SectionId }
 
 // A section's title, as the contents bar and its heading both show it.
-export const sectionTitle = ({ id }: SectionIdProps): string => DESIGN_COPY.sections[id]
+export const sectionTitle = ({ id }: SectionTitleProps): string => DESIGN_COPY.sections[id]

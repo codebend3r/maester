@@ -1,6 +1,7 @@
 import { jest } from '@jest/globals'
 import type * as Audio from '@raven/audio'
 import { configure } from '@testing-library/react-native'
+import type * as NativeTest from '@/test/nativeWithFakeDisk'
 import { Dimensions } from 'react-native'
 import { setUpTests } from 'react-native-reanimated'
 import 'react-native-gesture-handler/jestSetup'
@@ -65,15 +66,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }))
 
-// jest has no file system: every download a test holds is on disk, and no folder is stray.
-jest.mock('@/downloads/downloader', () => ({
-  deviceDisk: {
-    fetch: async () => 0,
-    uriOf: (path: string) => `file:///documents/${path}`,
-    exists: () => true,
-    folders: () => [],
-    remove: async () => undefined,
-    removeAll: async () => undefined,
-    freeBytes: () => null,
-  },
-}))
+// jest has no file system: the downloads' disk is a fake one (`nativeWithFakeDisk`).
+jest.mock('@raven/native', () =>
+  jest.requireActual<typeof NativeTest>('@/test/nativeWithFakeDisk').nativeWithFakeDisk(),
+)

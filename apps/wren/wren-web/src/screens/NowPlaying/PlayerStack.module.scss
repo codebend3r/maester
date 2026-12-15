@@ -1,3 +1,5 @@
+$player-art: 20.875rem;
+
 // The player's pane scrolls when a short window cannot hold it.
 .player {
   display: grid;
@@ -10,5 +12,5 @@
 
 // The cover: the column's width, the player's largest, or two fifths of the window's height.
 .cover {
-  inline-size: min(100%, var(--size-player-art), 40dvh);
+  inline-size: min(100%, $player-art, 40dvh);
 }

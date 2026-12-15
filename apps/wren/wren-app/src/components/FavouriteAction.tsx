@@ -2,8 +2,7 @@ import { WREN_ICONS } from '@raven/wren'
 import type { ComponentProps } from 'react'
 
 import { DetailAction } from '@/components/DetailAction'
-import { useWrenTheme } from '@/theme/wrenTheme'
-import { WrenIcon } from '@/ui/WrenIcon'
+import { useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 
 type FavouriteActionProps = Pick<ComponentProps<typeof DetailAction>, 'label' | 'shape'> & {
   isOn: boolean

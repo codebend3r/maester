@@ -3,8 +3,7 @@ import { Image, StyleSheet, View } from 'react-native'
 
 import { type Cover } from '@raven/wren-native'
 import { RADIUS } from '@/theme/tvTokens'
-import { themedStyles, useWrenTheme } from '@/theme/wrenTheme'
-import { WrenIcon } from '@/ui/WrenIcon'
+import { themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 
 // The fallback's note is drawn at this share of the square.
 const NOTE_SHARE = 0.4

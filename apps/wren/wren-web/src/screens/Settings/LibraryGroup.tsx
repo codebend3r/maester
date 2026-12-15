@@ -1,9 +1,10 @@
 import type { Library } from '@raven/core'
 import { SETTINGS_COPY } from '@raven/wren'
-import { useMusicLibraries } from '@/music/musicLibraries'
 import { CheckChoices } from '@/screens/Settings/CheckChoices'
 import { NotedGroup } from '@/screens/Settings/NotedGroup'
 import { useWrenPrefs } from '@/stores/wrenPrefs'
+import { useMusicLibraries } from '@raven/wren-data'
+import { wrenClient } from '@/lib/wrenClient'
 
 type LibraryChoicesProps = {
   libraries: readonly Library[]
@@ -30,7 +31,7 @@ function LibraryChoices({ libraries, worn }: LibraryChoicesProps) {
  * picked. It draws nothing until the server has named a music library.
  */
 export function LibraryGroup() {
-  const music = useMusicLibraries()
+  const music = useMusicLibraries(wrenClient)
   const [worn] = music.libraries
   return worn !== undefined && <LibraryChoices libraries={music.all} worn={worn} />
 }

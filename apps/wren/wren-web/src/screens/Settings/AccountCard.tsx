@@ -14,13 +14,13 @@ import { queries } from '@/lib/queries'
 import { queryClient } from '@/lib/queryClient'
 import { signOut } from '@/lib/session'
 import { useAuthSession } from '@/stores/authSession'
-import { toastFailure } from '@/stores/toast'
 import { BUTTON_VARIANTS, Button } from '@/ui/Button/Button'
 import { Card } from '@/ui/Card/Card'
 import { GroupedList } from '@/ui/GroupedList/GroupedList'
 import { NAVIGATION_ROW_VARIANTS, NavigationRow } from '@/ui/NavigationRow/NavigationRow'
 import { WREN_ROUTES } from '@/routes'
 import styles from '@/screens/Settings/AccountCard.module.scss'
+import { toastFailure } from '@raven/wren-data'
 
 // Ends the session; the routes then land on sign-in. A sign-out that fails says why.
 const leave = (): void => {
@@ -43,7 +43,7 @@ const DISCS = {
 
 /**
  * The account signed in: its picture, else its initial on a red disc, the name it goes by (the
- * username set in raven's Settings, else its email), and Sign out, which ends the session, after
+ * username set in Raven's Settings, else its email), and Sign out, which ends the session, after
  * which the routes land on sign-in. The email is the server's `/api/me` and the profile the
  * account's database, so the card shows Sign out at once and the rest as it is read. A server
  * with accounts off has nobody signed in, and no card. Under it, Sign in a TV opens `/link`,

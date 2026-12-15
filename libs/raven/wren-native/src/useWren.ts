@@ -1,25 +1,28 @@
-import type { ApiClient } from '@raven/core'
 import { apiFor } from '@raven/native'
 import { type AppServer, lastPerServer } from '@raven/native/headless'
-import { type RavenQueries, ravenQueriesFor } from '@raven/ui/headless'
+import { ravenQueriesFor } from '@raven/ui/headless'
+import type { WrenClient } from '@raven/wren-data'
 import { useMemo } from 'react'
 
 import { useWrenAccount } from '@/session'
 import { useActiveServer } from '@/stores/activeServer'
 
-// Everything the screens ask raven through: its client and its queries.
-export type WrenSession = { server: AppServer; api: ApiClient; queries: RavenQueries }
+/**
+ * Everything the screens ask Raven through: the active server, its client and its queries, and
+ * the server's id, which the device keeps its song progress under.
+ */
+export type WrenSession = WrenClient & { server: AppServer }
 
 const wrenSessionFor = lastPerServer({
   make: (server): WrenSession => {
     const api = apiFor({ server, session: useWrenAccount })
-    return { server, api, queries: ravenQueriesFor(api) }
+    return { server, api, queries: ravenQueriesFor(api), serverId: server.id }
   },
 })
 
 /**
  * The active server's client and queries, made once while it stays active; null until a
- * server is. Wren talks to raven alone, so there is one.
+ * server is. Wren talks to Raven alone, so there is one.
  */
 export const useWren = (): WrenSession | null => {
   const server = useActiveServer(

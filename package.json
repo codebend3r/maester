@@ -235,6 +235,7 @@
               "@raven/ui",
               "@raven/native",
               "@raven/wren",
+              "@raven/wren-native",
               "@shared/desktop"
             ],
             "target": "build"

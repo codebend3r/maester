@@ -10,9 +10,9 @@ import { ArtistRow } from '@/ui/ArtistRow'
 import { BottomSheet } from '@/ui/BottomSheet'
 import { AIRBAG } from '@raven/wren-native/testing'
 import { Button } from '@/ui/Button'
-import { QualityChips } from '@/ui/QualityChips'
 import { SegmentedControl } from '@/ui/SegmentedControl'
 import { SongRow } from '@/ui/SongRow'
+import { QualityChips } from '@/theme/wrenTheme'
 
 // A phone's window with no notch, for what reads the safe area outside the router.
 const SAFE_AREA = {

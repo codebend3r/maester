@@ -1,5 +1,7 @@
 @use '../../styles/mixins';
 
+$detail-hero: 22.5rem;
+
 // The fade to the ground covers this share of the hero, from its foot.
 $fade-share: 47%;
 
@@ -52,7 +54,7 @@ $initial-share: 0.42;
   container: hero / inline-size;
 
   @media (max-width: 48rem) {
-    --hero-height: var(--size-detail-hero);
+    --hero-height: #{$detail-hero};
   }
 }
 

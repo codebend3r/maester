@@ -8,6 +8,7 @@
   },
   "include": [
     "src",
+    "scripts",
     "e2e",
     "lighthouse",
     "vite.config.ts",

@@ -1,10 +1,9 @@
 import { Modal, Text, View } from 'react-native'
 
 import { KIT_COPY, type WrenIconName } from '@raven/wren'
-import { type WrenTheme, themedStyles, useWrenTheme } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { BUTTON_VARIANTS, Button } from '@/ui/Button'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   scrim: {
@@ -40,7 +39,7 @@ type AlertDialogProps = {
   isOpen: boolean
   icon: WrenIconName
   title: string
-  // What happens, and how to undo it: "You can still stream it whenever raven is reachable."
+  // What happens, and how to undo it: "You can still stream it whenever Raven is reachable."
   body: string
   // The destructive action's name: Remove.
   confirmLabel: string

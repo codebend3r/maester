@@ -1,5 +1,7 @@
 @use '../../styles/mixins';
 
+$background-option: 9rem;
+
 // The note sits over the grid, on the grid's own gutter.
 .note {
   padding: var(--space-3) var(--space-3) 0;
@@ -9,7 +11,7 @@
 // Every picture on a cell of its own, as many to a row as the sheet has room for.
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--size-background-option), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax($background-option, 1fr));
   gap: var(--space-3);
   padding: var(--space-3);
 }

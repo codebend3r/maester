@@ -2,6 +2,7 @@ import { WREN_ICONS } from '@raven/wren'
 import { formatBytes } from '@raven/core'
 import {
   countsLineOf,
+  DEVICE_CATEGORIES,
   factsLineOf,
   LIBRARY_PAGE_COPY,
   LIBRARY_SEGMENTS,
@@ -20,7 +21,6 @@ import {
 } from '@raven/wren-native'
 import { useDownloadsSummary } from '@/screens/library/downloadsSummary'
 import { WREN_ROUTES, libraryHref } from '@raven/wren-native/headless'
-import { CATEGORIES } from '@/screens/library/categories'
 import { LIST_SHAPES } from '@/components/ListSkeleton'
 import { ListNotice } from '@/screens/library/ListNotice'
 import { usePageInsets } from '@/shell/useShell'
@@ -122,7 +122,7 @@ function LibraryPage({ session }: LibraryPageProps) {
         title={LIBRARY_PAGE_COPY.title}
       />
       <View style={styles.rows}>
-        {CATEGORIES.map((category) => (
+        {DEVICE_CATEGORIES.map((category) => (
           <View key={category.kind} style={styles.row}>
             <NavigationRow
               icon={category.icon}

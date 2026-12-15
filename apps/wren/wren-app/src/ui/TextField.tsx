@@ -2,10 +2,9 @@ import { WREN_ICONS, type WrenIconName } from '@raven/wren'
 import { useState } from 'react'
 import { Text, TextInput, type TextInputProps, View } from 'react-native'
 
-import { type WrenTheme, themedStyles, useWrenTheme } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { IconButton } from '@/ui/IconButton'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   field: { gap: SPACE.s2 },

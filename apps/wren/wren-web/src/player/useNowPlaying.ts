@@ -1,31 +1,15 @@
-import { type Track, artistNames } from '@raven/core'
-import { useAudioQueue } from '@raven/ui/headless'
+import type { Track } from '@raven/core'
+import {
+  type NowPlayingTrack as SharedNowPlayingTrack,
+  useNowPlaying as useSharedNowPlaying,
+} from '@raven/wren-data'
 import { type Cover, useCovers } from '@/music/useCovers'
 
 // The playing track as every player draws it: the mini player, the player bar, Now Playing.
-export type NowPlayingTrack = {
-  track: Track
-  cover: Cover | null
-  // "Radiohead", or every artist it credits.
-  artists: string
-  // How long it is, in seconds: the engine's once it knows, the library's until then.
-  length: number
-  // What went wrong playing, or null.
-  error: string | null
-}
+export type NowPlayingTrack = SharedNowPlayingTrack<Cover>
 
 type UseNowPlayingProps = { track: Track }
 
 // The playing track's cover, artists, length and error, which every player shows.
-export const useNowPlaying = ({ track }: UseNowPlayingProps): NowPlayingTrack => {
-  const { trackCoverOf } = useCovers()
-  const duration = useAudioQueue((store) => store.duration)
-  const error = useAudioQueue((store) => store.error)
-  return {
-    track,
-    cover: trackCoverOf(track),
-    artists: artistNames(track),
-    length: duration ?? track.duration ?? 0,
-    error,
-  }
-}
+export const useNowPlaying = ({ track }: UseNowPlayingProps): NowPlayingTrack =>
+  useSharedNowPlaying({ track, trackCoverOf: useCovers().trackCoverOf })
