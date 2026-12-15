@@ -33,3 +33,12 @@ export const resumeAtFor = ({ at, media }: ResumeAtForProps): number => {
   if (media.duration !== null && from >= media.duration - RESUME_MARGIN_S) return 0
   return from
 }
+
+type IsBarelyStartedProps = { position: number; duration: number | null }
+
+/**
+ * Whether `position` is the first few seconds of a video (5s, or 5% of a short clip): a
+ * misclick rather than a place to come back to, so no spot is kept for it.
+ */
+export const isBarelyStarted = ({ position, duration }: IsBarelyStartedProps): boolean =>
+  position < Math.min(5, (duration ?? 100) * 0.05)

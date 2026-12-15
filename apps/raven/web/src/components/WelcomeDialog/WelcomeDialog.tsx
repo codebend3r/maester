@@ -4,9 +4,15 @@ import {
   CAPTION_SIZES,
   CAPTION_SIZE_SCALES,
   type CaptionStyle,
+  VIDEO_QUALITIES,
 } from '@raven/core'
-import { BUTTON_TONES, Button } from '@raven/ui'
-import { CAPTION_COLOUR_NAMES, CAPTION_SIZE_NAMES, usePlayerPrefs } from '@raven/ui/headless'
+import { BUTTON_TONES, Button, classNames } from '@raven/ui'
+import {
+  CAPTION_COLOUR_NAMES,
+  CAPTION_SIZE_NAMES,
+  VIDEO_QUALITY_NAMES,
+  usePlayerPrefs,
+} from '@raven/ui/headless'
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { WELCOME_COPY } from '@/components/WelcomeDialog/copy'
 import styles from '@/components/WelcomeDialog/WelcomeDialog.module.scss'
@@ -23,6 +29,15 @@ const SUBTITLE_CARDS = [
   { on: false, label: WELCOME_COPY.subtitlesOff, hint: WELCOME_COPY.subtitlesOffHint },
   { on: true, label: WELCOME_COPY.subtitlesOn, hint: WELCOME_COPY.subtitlesOnHint },
 ] as const
+
+type HintProps = { id: string; children: string }
+
+// What a field means, under it; the field names it as its description.
+const Hint = ({ id, children }: HintProps) => (
+  <p id={id} className={styles.hint}>
+    {children}
+  </p>
+)
 
 type LanguageFieldProps = {
   label: string
@@ -57,11 +72,7 @@ const LanguageField = ({ label, none, value, onChange, hint }: LanguageFieldProp
           </option>
         ))}
       </select>
-      {hint !== undefined && (
-        <p id={hintId} className={styles.hint}>
-          {hint}
-        </p>
-      )}
+      {hint !== undefined && <Hint id={hintId}>{hint}</Hint>}
     </div>
   )
 }
@@ -71,17 +82,30 @@ type PickProps<V extends string> = {
   values: readonly V[]
   value: V
   onChange: (value: V) => void
+  // What the pick means, under its pills.
+  hint?: string
+  // Whether the options' names need wider pills.
+  isWide?: boolean
   // What each option shows: its name, or a swatch beside it.
   children: (value: V) => ReactNode
 }
 
 // One of a few, as a row of pills that wraps; the chosen one is filled.
-const Pick = <V extends string>({ legend, values, value, onChange, children }: PickProps<V>) => {
+const Pick = <V extends string>({
+  legend,
+  values,
+  value,
+  onChange,
+  hint,
+  isWide = false,
+  children,
+}: PickProps<V>) => {
   const name = useId()
+  const hintId = useId()
   return (
-    <fieldset className={styles.pick}>
+    <fieldset className={styles.pick} aria-describedby={hint === undefined ? undefined : hintId}>
       <legend className={styles.label}>{legend}</legend>
-      <div className={styles.pills}>
+      <div className={classNames([styles.pills, isWide && styles.widePills])}>
         {values.map((choice) => (
           <label key={choice} className={styles.pill}>
             <input
@@ -95,6 +119,7 @@ const Pick = <V extends string>({ legend, values, value, onChange, children }: P
           </label>
         ))}
       </div>
+      {hint !== undefined && <Hint id={hintId}>{hint}</Hint>}
     </fieldset>
   )
 }
@@ -119,9 +144,10 @@ type WelcomeDialogProps = { onClose: () => void }
 
 /**
  * What a device asks once, after its viewer first signs in: the language to listen in, which
- * every video plays when it has it and its own when it does not, and whether subtitles show,
- * with a preview of them in the size and colour picked. Save keeps the choices in the player's
- * prefs, where Settings and the player's menu change them later; Not now keeps what was there.
+ * every video plays when it has it and its own when it does not, the most picture a video plays
+ * at, and whether subtitles show, with a preview of them in the size and colour picked. Save
+ * keeps the choices in the player's prefs, where Settings and the player's menu change them
+ * later; Not now keeps what was there.
  */
 const WelcomeDialog = ({ onClose }: WelcomeDialogProps) => {
   const introId = useId()
@@ -129,11 +155,13 @@ const WelcomeDialog = ({ onClose }: WelcomeDialogProps) => {
   const modal = useModal()
   // Read once as the dialog opens: it edits a copy, and writes it back only on Save.
   const [audioLanguage, setAudioLanguage] = useState(() => usePlayerPrefs.getState().audioLanguage)
+  const [videoQuality, setVideoQuality] = useState(() => usePlayerPrefs.getState().videoQuality)
   const [subtitles, setSubtitles] = useState(() => usePlayerPrefs.getState().subtitles)
   const [look, setLook] = useState(() => usePlayerPrefs.getState().captionStyle)
   const save = () => {
     const prefs = usePlayerPrefs.getState()
     prefs.setAudioLanguage(audioLanguage)
+    prefs.setVideoQuality(videoQuality)
     prefs.setSubtitles(subtitles)
     prefs.setCaptionStyle(look)
     modal.close()
@@ -160,6 +188,16 @@ const WelcomeDialog = ({ onClose }: WelcomeDialogProps) => {
           value={audioLanguage}
           onChange={setAudioLanguage}
         />
+        <Pick
+          legend={WELCOME_COPY.quality}
+          hint={WELCOME_COPY.qualityHint}
+          isWide
+          values={Object.values(VIDEO_QUALITIES)}
+          value={videoQuality}
+          onChange={setVideoQuality}
+        >
+          {(quality) => <span className={styles.pillLabel}>{VIDEO_QUALITY_NAMES[quality]}</span>}
+        </Pick>
         <fieldset className={styles.pick}>
           <legend className={styles.label}>{WELCOME_COPY.subtitles}</legend>
           <div className={styles.cards}>

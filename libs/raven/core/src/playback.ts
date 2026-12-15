@@ -15,6 +15,7 @@ import {
   isStreamQuality,
 } from '@/contract'
 import { isAudioContainer } from '@/media'
+import { oneOf } from '@/schema'
 
 /**
  * Asks the client whether it can decode a MIME type such as
@@ -364,6 +365,63 @@ export const offeredQualities = ({ media, maxHeight }: OfferedQualitiesProps): S
           )
         })
         .toSorted((a, b) => STREAM_QUALITIES[b].bitrate - STREAM_QUALITIES[a].bitrate)
+
+// The most picture a viewer wants a video played at on a device: the file as it is, or a frame it is held under.
+export const VIDEO_QUALITIES = {
+  highest: 'highest',
+  p2160: '2160p',
+  p1440: '1440p',
+  p1080: '1080p',
+  p720: '720p',
+  p480: '480p',
+} as const
+
+export const isVideoQuality = oneOf(Object.values(VIDEO_QUALITIES))
+
+export type VideoQuality = (typeof VIDEO_QUALITIES)[keyof typeof VIDEO_QUALITIES]
+
+export const DEFAULT_VIDEO_QUALITY = VIDEO_QUALITIES.highest
+
+// The tallest frame each quality lets through as it is.
+const VIDEO_QUALITY_HEIGHTS = {
+  [VIDEO_QUALITIES.highest]: Infinity,
+  [VIDEO_QUALITIES.p2160]: 2160,
+  [VIDEO_QUALITIES.p1440]: 1440,
+  [VIDEO_QUALITIES.p1080]: 1080,
+  [VIDEO_QUALITIES.p720]: 720,
+  [VIDEO_QUALITIES.p480]: 480,
+} as const satisfies Record<VideoQuality, number>
+
+// How far over a quality's height a frame may run and still count as that quality: 1920x1088 is a 1080p file.
+const FRAME_SLACK = 1.1
+
+// The widescreen frame a width belongs to, so a scope encode's shaved height does not undersell it.
+const WIDESCREEN = 9 / 16
+
+type PreferredQualityProps = {
+  media: MediaItem
+  // The sizes the file can be converted down to, largest first, as `offeredQualities` lists them.
+  offered: readonly StreamQuality[]
+  preferred: VideoQuality
+}
+
+/**
+ * The size a file starts converted to under the viewer's preferred quality:
+ * the largest one offered that fits it, when the file's frame is over it.
+ * Null when the file already fits, has not been probed, or nothing offered
+ * fits, and the file then plays as the plan has it.
+ */
+export const preferredQualityOf = ({
+  media,
+  offered,
+  preferred,
+}: PreferredQualityProps): StreamQuality | null => {
+  if (media.width == null || media.height == null) return null
+  const cap = VIDEO_QUALITY_HEIGHTS[preferred]
+  const frame = Math.max(media.height, Math.round(media.width * WIDESCREEN))
+  if (frame <= cap * FRAME_SLACK) return null
+  return offered.find((quality) => STREAM_QUALITIES[quality].height <= cap) ?? null
+}
 
 // What each mode means for the viewer, for the settings menu.
 export const describeMode = (mode: PlaybackMode): string => {

@@ -41,6 +41,8 @@ import {
   type ViewOf,
   type ViewsOf,
   NO_HOST_EXTRAS,
+  spotEdits,
+  writeEdits,
 } from '@raven/ui/headless'
 import { OfflineWatch } from '@/browserDownloads/OfflineWatch'
 import { DesktopWatch } from '@/desktop/DesktopWatch/DesktopWatch'
@@ -360,6 +362,8 @@ export const WatchPlayer = ({
       },
       save: (report) => {
         savedSpot.current = report.position
+        // Continue watching holds the title at once, before the save lands and the lists are read again.
+        writeEdits({ queryClient, edits: spotEdits({ media, position: report.position }) })
         saver.save(report)
       },
       // The lists read again only once the last position is in, or they would show the old spot.

@@ -1,7 +1,12 @@
 import type { VideoState } from '@/components/Player/videoState'
 
-// How far the clock moves from the last saved spot before the spot is saved again, in seconds.
-export const SAVE_EVERY_S = 10
+/**
+ * How far the clock moves from the last saved spot before the spot is saved again, in seconds.
+ * Short, so a video stopped by a crash or a dead battery resumes within a breath of where it
+ * was; a save is one small request, sent one at a time with only the newest waiting
+ * (`createProgressSaver`), and what listens for it reads again no faster than `VIEWING_FOLLOW_MS`.
+ */
+export const SAVE_EVERY_S = 2
 
 // What a change in the player's state means for the viewer's progress.
 type ProgressStep = {

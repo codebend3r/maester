@@ -68,6 +68,7 @@ export { useSkipIntro } from '@/components/Player/useSkipIntro'
 export {
   CAPTION_COLOUR_NAMES,
   CAPTION_SIZE_NAMES,
+  VIDEO_QUALITY_NAMES,
   PLAYBACK_MODE_NAMES,
 } from '@/components/Player/copy'
 export { playerQueryKeys } from '@/lib/playerQueryKeys'
@@ -105,7 +106,7 @@ export {
   afterWatched,
   afterWatching,
 } from '@/query/invalidate'
-export { edit, editAll, useOptimisticMutation } from '@/query/optimistic'
+export { edit, editAll, useOptimisticMutation, writeEdits } from '@/query/optimistic'
 export type { Edit } from '@/query/optimistic'
 export type { HeroLineupChange } from '@/query/edits'
 export { usePinToggle } from '@/query/usePinToggle'
@@ -123,6 +124,7 @@ export {
   memberStatusEdits,
   playlistRenameEdits,
   playlistTracksEdits,
+  spotEdits,
   watchedEdits,
   withoutEntry,
 } from '@/query/edits'

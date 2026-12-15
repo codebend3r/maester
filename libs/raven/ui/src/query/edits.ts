@@ -33,6 +33,7 @@ import {
   type ShowListingIndex,
   type Track,
   firstEpisodeIn,
+  isBarelyStarted,
   firstSeasonIn,
   episodesOf,
   seasonsOf,
@@ -317,6 +318,43 @@ export const watchedEdits = ({ media, watched }: WatchedEditsProps): Edit[] => {
     editAll<HistoryEntry[]>({
       filters: { queryKey: queryKeys.historyLists(null) },
       update: markEntries,
+    }),
+  ]
+}
+
+// How far through a video its spot is the server's alone to say: near the end it may count as watched.
+const NEAR_END = 0.9
+
+type SpotEditsProps = { media: MediaItem; position: number }
+
+/**
+ * A spot the player saved, shown before any list is read again: the video leads In progress,
+ * its library's and home's, at that spot, so Continue watching holds it the moment the player
+ * closes. The server keeps no spot for the first few seconds, and may count a video near its
+ * end as watched by the library's own rule, so those are left for the read after the save.
+ */
+export const spotEdits = ({ media, position }: SpotEditsProps): Edit[] => {
+  const isNearEnd = media.duration != null && position >= media.duration * NEAR_END
+  if (isNearEnd || isBarelyStarted({ position, duration: media.duration })) return []
+  const lead = (entries: PosterEntry[]): PosterEntry[] => {
+    const [first] = entries
+    const held = entries.find((entry) => entry.media.id === media.id)
+    if (held !== undefined && held === first && held.media.position === position) return entries
+    const entry: PosterEntry = {
+      media: { ...(held?.media ?? media), position },
+      poster: held?.poster ?? null,
+    }
+    return [entry, ...entries.filter((other) => other !== held)]
+  }
+  return [
+    editKey<PosterEntry[]>({ queryKey: queryKeys.inProgress(media.libraryId), update: lead }),
+    editKey<PosterEntry[]>({ queryKey: queryKeys.homeInProgress, update: lead }),
+    editKey<Home>({
+      queryKey: queryKeys.home,
+      update: (home) => {
+        const inProgress = lead(home.inProgress)
+        return inProgress === home.inProgress ? home : { ...home, inProgress }
+      },
     }),
   ]
 }

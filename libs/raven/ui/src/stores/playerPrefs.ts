@@ -4,6 +4,7 @@ import {
   type CrossfadeSeconds,
   DEFAULT_CAPTION_STYLE,
   DEFAULT_LEVELLING_MODE,
+  DEFAULT_VIDEO_QUALITY,
   DEFAULT_VISUALIZER,
   type Equalizer,
   FLAT_EQUALIZER,
@@ -12,7 +13,9 @@ import {
   isCaptionStyle,
   isCrossfadeSeconds,
   isEqualizer,
+  isVideoQuality,
   isVisualizer,
+  type VideoQuality,
   type Visualizer,
   isRecord,
   oneOf,
@@ -73,6 +76,8 @@ type PlayerPrefs = {
   subtitles: { on: boolean; language: string | null }
   // The audio language last picked by hand; null while the file's default has been fine.
   audioLanguage: string | null
+  // The most picture a video plays at; a larger file starts converted down to it.
+  videoQuality: VideoQuality
   // Whether this browser offers "Open in Raven"; off, since a page cannot tell the app is installed.
   opensInRavenPlayer: boolean
   // How many seconds the controls and cursor linger after the last mouse move, key press or click.
@@ -100,6 +105,7 @@ type PlayerPrefs = {
   setCaptionStyle: (captionStyle: CaptionStyle) => void
   setSubtitles: (subtitles: SetSubtitlesProps) => void
   setAudioLanguage: (audioLanguage: string | null) => void
+  setVideoQuality: (videoQuality: VideoQuality) => void
   setOpensInRavenPlayer: (isOn: boolean) => void
   setControlsLingerSeconds: (seconds: number) => void
   setAutoplay: (isOn: boolean) => void
@@ -116,13 +122,19 @@ type PlayerPrefs = {
 
 type GuardedPrefs = Pick<
   PlayerPrefs,
-  'musicQuality' | 'levelling' | 'crossfade' | 'equalizer' | 'captionStyle' | 'visualizer'
+  | 'musicQuality'
+  | 'levelling'
+  | 'crossfade'
+  | 'equalizer'
+  | 'captionStyle'
+  | 'visualizer'
+  | 'videoQuality'
 >
 
 type StoredGuardedOfProps = { stored: Record<string, unknown>; current: GuardedPrefs }
 
 /**
- * The prefs a stored copy holds that feed the audio graph, the player's stylesheet or a drawing, each kept
+ * The prefs a stored copy holds that feed the audio graph, the player's stylesheet, a drawing or the plan, each kept
  * only when it is one this build knows.
  */
 const storedGuardedOf = ({ stored, current }: StoredGuardedOfProps): GuardedPrefs => ({
@@ -132,10 +144,11 @@ const storedGuardedOf = ({ stored, current }: StoredGuardedOfProps): GuardedPref
   crossfade: isCrossfadeSeconds(stored.crossfade) ? stored.crossfade : current.crossfade,
   equalizer: isEqualizer(stored.equalizer) ? stored.equalizer : current.equalizer,
   visualizer: isVisualizer(stored.visualizer) ? stored.visualizer : current.visualizer,
+  videoQuality: isVideoQuality(stored.videoQuality) ? stored.videoQuality : current.videoQuality,
 })
 
 /**
- * Volume, subtitles and their look on this device, audio language, how long the controls linger,
+ * Volume, subtitles and their look on this device, audio language, video quality, how long the controls linger,
  * autoplay and its countdown, skipping intros, whether the keyboard tip
  * has shown, how fast audiobooks play and how music sounds carry over from one video to the next, and across visits.
  */
@@ -148,6 +161,7 @@ export const usePlayerPrefs = create<PlayerPrefs>()(
         captionStyle: DEFAULT_CAPTION_STYLE,
         subtitles: { on: false, language: null },
         audioLanguage: null,
+        videoQuality: DEFAULT_VIDEO_QUALITY,
         opensInRavenPlayer: false,
         controlsLingerSeconds: CONTROLS_LINGER_SECONDS.initial,
         autoplay: true,
@@ -164,6 +178,7 @@ export const usePlayerPrefs = create<PlayerPrefs>()(
         setCaptionStyle: (captionStyle) => set({ captionStyle }),
         setSubtitles: (subtitles) => set({ subtitles }),
         setAudioLanguage: (audioLanguage) => set({ audioLanguage }),
+        setVideoQuality: (videoQuality) => set({ videoQuality }),
         setOpensInRavenPlayer: (isOn) => set({ opensInRavenPlayer: isOn }),
         setControlsLingerSeconds: (seconds) =>
           set({ controlsLingerSeconds: within({ seconds, range: CONTROLS_LINGER_SECONDS }) }),
@@ -191,6 +206,7 @@ export const usePlayerPrefs = create<PlayerPrefs>()(
           captionStyle,
           subtitles,
           audioLanguage,
+          videoQuality,
           opensInRavenPlayer,
           controlsLingerSeconds,
           autoplay,
@@ -209,6 +225,7 @@ export const usePlayerPrefs = create<PlayerPrefs>()(
           captionStyle,
           subtitles,
           audioLanguage,
+          videoQuality,
           opensInRavenPlayer,
           controlsLingerSeconds,
           autoplay,
@@ -222,7 +239,7 @@ export const usePlayerPrefs = create<PlayerPrefs>()(
           equalizer,
           visualizer,
         }),
-        // A stored sound pref or caption style this build does not know is dropped.
+        // A stored sound pref, caption style or video quality this build does not know is dropped.
         merge: (stored, current) =>
           isRecord(stored)
             ? { ...current, ...stored, ...storedGuardedOf({ stored, current }) }

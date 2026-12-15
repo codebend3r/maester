@@ -225,11 +225,11 @@ describe('Player on a phone or tablet', () => {
     const props = await loadedVideo()
     await start(props)
     const from = BUSBOYS_MP4.position
-    await moveVideoTo({ props, seconds: from + 4 })
+    await moveVideoTo({ props, seconds: from + SAVE_EVERY_S / 2 })
     await moveVideoTo({ props, seconds: from + SAVE_EVERY_S })
-    await moveVideoTo({ props, seconds: from + SAVE_EVERY_S + 4 })
+    await moveVideoTo({ props, seconds: from + SAVE_EVERY_S * 1.5 })
     await moveVideoTo({ props, seconds: from + SAVE_EVERY_S * 2 })
-    await moveVideoTo({ props, seconds: from + SAVE_EVERY_S * 2 + 3 })
+    await moveVideoTo({ props, seconds: from + SAVE_EVERY_S * 2.5 })
     await fireEvent.press(screen.getByRole('button', { name: 'Pause' }))
     expect(videoProps().paused).toBe(true)
     await act(async () => {
@@ -238,7 +238,7 @@ describe('Player on a phone or tablet', () => {
     expect(savedSpots()).toEqual([
       { position: from + SAVE_EVERY_S, audio: AUDIO_PLAYED },
       { position: from + SAVE_EVERY_S * 2, audio: AUDIO_PLAYED },
-      { position: from + SAVE_EVERY_S * 2 + 3, audio: AUDIO_PLAYED },
+      { position: from + SAVE_EVERY_S * 2.5, audio: AUDIO_PLAYED },
     ])
   })
 

@@ -7,6 +7,7 @@ import {
   parseServerEvent,
 } from '@raven/core'
 import { useEffect } from 'react'
+import { gathered } from '@/lib/gathered'
 import {
   afterBingeEvent,
   afterLibraryEvent,
@@ -45,6 +46,14 @@ export type ServerEventSource = {
  * closed for good, so this opens another with whatever credentials are there then.
  */
 export const EVENTS_RETRY_MS = 5_000
+
+/**
+ * The least time between two reads a viewing change causes. A player saves its spot every
+ * couple of seconds, and each save is a viewing change to the account's other screens: the
+ * first is followed at once, so Continue watching shows the title as it starts, and the rest
+ * are gathered into one read once this has passed.
+ */
+export const VIEWING_FOLLOW_MS = 10_000
 
 // What a host does with a notification the server sent: shows it as a toast, already logged.
 type OnNotification = (notification: Notification) => void
@@ -155,6 +164,15 @@ export const serverEventsFor = ({
     const queryClient = useQueryClient()
     useEffect(() => {
       const connection: Connection = { source: null, retry: null, isDropped: false }
+      const followNow = (event: ServerEvent): void => {
+        // A read that fails shows on its own query.
+        follow({ queryClient, event, onNotification }).catch(() => undefined)
+      }
+      // The first viewing change at once, those after it as one read `VIEWING_FOLLOW_MS` on.
+      const viewing = gathered({
+        run: () => followNow({ type: SERVER_EVENT_TYPES.viewing }),
+        every: VIEWING_FOLLOW_MS,
+      })
       const close = (): void => {
         connection.source?.close()
         connection.source = null
@@ -167,9 +185,8 @@ export const serverEventsFor = ({
         source.addEventListener(SERVER_STREAM_EVENTS.message, ({ data }) => {
           const event = typeof data === 'string' ? parseServerEvent(data) : null
           if (event === null) return
-          if (event.type === SERVER_EVENT_TYPES.viewing && isWatching()) return
-          // A read that fails shows on its own query.
-          follow({ queryClient, event, onNotification }).catch(() => undefined)
+          if (event.type !== SERVER_EVENT_TYPES.viewing) return followNow(event)
+          if (!isWatching()) viewing.call()
         })
         source.addEventListener(SERVER_STREAM_EVENTS.error, () => {
           connection.isDropped = true
@@ -198,6 +215,7 @@ export const serverEventsFor = ({
         unsubscribe()
         unsubscribeServer()
         close()
+        viewing.stop()
       }
     }, [queryClient])
   }
