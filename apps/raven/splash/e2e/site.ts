@@ -71,6 +71,7 @@ export const PAGE_COPY = {
   wrenTvDownload: 'Get Wren for Android TV',
   wrenTvInstall: 'Install on Android TV',
   appleInstall: 'Install on iPhone, iPad and Apple TV',
+  brewInstall: 'Install on a Mac with Homebrew',
   ravenTestFlight: "Raven's TestFlight invitation",
   wrenTestFlight: "Wren's TestFlight invitation",
   wrenTestFlightToo: "Wren's",
@@ -167,4 +168,26 @@ export const expectFiles = async ({ links, files }: ExpectFilesProps): Promise<v
   await Promise.all(
     files.map((file, index) => expect(links.nth(index)).toHaveAttribute(ATTRIBUTES.href, file.url)),
   )
+}
+
+// The commands each page's Homebrew card holds, as its Copy button puts them on the clipboard.
+export const BREW_COMMANDS = {
+  raven: 'brew tap maester-tv/tap\nbrew trust maester-tv/tap\nbrew install --cask raven',
+  wren: 'brew tap maester-tv/tap\nbrew trust maester-tv/tap\nbrew install --cask wren',
+} as const
+
+const CLIPBOARD_PERMISSIONS = ['clipboard-read', 'clipboard-write']
+
+type ExpectBrewCopyProps = { page: Page; command: string }
+
+// The Homebrew card shows `command`, and its button copies all of it and says so.
+export const expectBrewCopy = async ({ page, command }: ExpectBrewCopyProps): Promise<void> => {
+  await page.context().grantPermissions(CLIPBOARD_PERMISSIONS)
+  const card = page.getByRole('article').filter({
+    has: page.getByRole('heading', { name: PAGE_COPY.brewInstall }),
+  })
+  await expect(card.locator('pre')).toHaveText(command)
+  await card.getByRole('button', { name: SPLASH_COPY.copy }).click()
+  await expect(card.getByRole('button', { name: SPLASH_COPY.copied })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(command)
 }

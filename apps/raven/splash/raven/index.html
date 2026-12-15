@@ -252,25 +252,45 @@
             </div>
           </div>
         </div>
-        <article class="install-note">
-          <h2>Install on iPhone, iPad and Apple TV</h2>
-          <ol>
-            <li>
-              Install <strong>TestFlight</strong>, Apple's app for test builds, from the App Store.
-            </li>
-            <li>
-              On the iPhone or iPad, open
-              <a href="https://testflight.apple.com/join/SxGPJFwe">Raven's TestFlight invitation</a>
-              and choose Accept, then Install.
-            </li>
-            <li>
-              On Apple TV, install TestFlight and sign in with the same Apple Account. Raven is
-              listed there once the invitation is accepted.
-            </li>
-            <li>Open Raven and sign in with an approved Raven account.</li>
-          </ol>
-          <p>TestFlight keeps Raven up to date by itself.</p>
-        </article>
+        <div class="install-notes">
+          <article class="install-note">
+            <h2>Install on a Mac with Homebrew</h2>
+            <div class="command">
+              <pre class="command-lines" id="brew-raven"><code>brew tap maester-tv/tap
+brew trust maester-tv/tap
+brew install --cask raven</code></pre>
+              <button type="button" class="command-copy" data-copy="brew-raven" aria-live="polite">
+                Copy
+              </button>
+            </div>
+            <p>
+              Paste it into Terminal. <code>brew upgrade --cask raven</code> moves Raven to the next
+              release.
+            </p>
+          </article>
+          <article class="install-note">
+            <h2>Install on iPhone, iPad and Apple TV</h2>
+            <ol>
+              <li>
+                Install <strong>TestFlight</strong>, Apple's app for test builds, from the App
+                Store.
+              </li>
+              <li>
+                On the iPhone or iPad, open
+                <a href="https://testflight.apple.com/join/SxGPJFwe"
+                  >Raven's TestFlight invitation</a
+                >
+                and choose Accept, then Install.
+              </li>
+              <li>
+                On Apple TV, install TestFlight and sign in with the same Apple Account. Raven is
+                listed there once the invitation is accepted.
+              </li>
+              <li>Open Raven and sign in with an approved Raven account.</li>
+            </ol>
+            <p>TestFlight keeps Raven up to date by itself.</p>
+          </article>
+        </div>
       </section>
     </main>
 

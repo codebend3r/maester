@@ -12,4 +12,7 @@ export const SPLASH_COPY = {
     'No builds to list yet, or GitHub did not answer. Try again in a minute, or open the releases on GitHub.',
   downloadFor: (platform: string) => `Download for ${platform}`,
   platformsJoiner: ' and ',
+  copy: 'Copy',
+  copied: 'Copied',
+  copyFailed: 'Select and copy',
 } as const

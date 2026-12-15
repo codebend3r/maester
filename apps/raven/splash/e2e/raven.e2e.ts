@@ -3,12 +3,14 @@ import { SPLASH_COPY } from '@/copy'
 import { LATEST, MAC_DISK_IMAGE, PARSED_RELEASES, WINDOWS_INSTALLER } from '@/e2e/releasesFixture'
 import {
   ATTRIBUTES,
+  BREW_COMMANDS,
   LINKS,
   NAVS,
   PAGE_COPY,
   SITE_PAGES,
   dropReleases,
   expectFiles,
+  expectBrewCopy,
   expectPage,
   navLink,
   open,
@@ -148,6 +150,11 @@ test.describe("Raven's page", () => {
       ATTRIBUTES.href,
       LINKS.latestRelease,
     )
+  })
+
+  test('gives the Homebrew commands, and copies them at a click', async ({ page }) => {
+    await open({ page, sitePage: SITE_PAGES.raven })
+    await expectBrewCopy({ page, command: BREW_COMMANDS.raven })
   })
 
   test('says how to install on iPhone, iPad and Apple TV through TestFlight', async ({ page }) => {

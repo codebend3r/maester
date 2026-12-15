@@ -19,7 +19,7 @@ import styles from '@/components/WelcomeDialog/WelcomeDialog.module.scss'
 import { languageOptionsWith } from '@/lib/languages'
 import { ModalFrame } from '@/components/Modal/Modal'
 import { useModal } from '@/lib/useModal'
-import { useWelcome } from '@/stores/welcome'
+import { isWelcomeOwed, useWelcome } from '@/stores/welcome'
 
 // The value of a language picker's first option, which names no language.
 const NO_LANGUAGE = ''
@@ -268,15 +268,14 @@ const WelcomeDialog = ({ onClose }: WelcomeDialogProps) => {
 }
 
 /**
- * The welcome, shown once ever on a device: to a signed-in viewer who has never been shown it. It
- * counts as seen the moment it opens, not as it closes, so a reload, a closed tab, a page left or
- * a new release with the dialog still up never shows it again. Only clearing the site's storage
- * does. A browser a script drives has no viewer to ask.
+ * The welcome, shown once per edition on a device: to a signed-in viewer who has not been shown
+ * the one this build asks, so a welcome that gains a question asks everyone once more. It counts
+ * as seen the moment it opens, not as it closes, so a reload, a closed tab or a page left with the
+ * dialog still up never shows it again. Only a new edition or clearing the site's storage does. A
+ * browser a script drives has no viewer to ask.
  */
 export const Welcome = () => {
-  const [isOpen, setIsOpen] = useState(
-    () => !useWelcome.getState().hasSeenWelcome && !navigator.webdriver,
-  )
+  const [isOpen, setIsOpen] = useState(() => isWelcomeOwed() && !navigator.webdriver)
   useEffect(() => {
     if (isOpen) useWelcome.getState().markSeen()
   }, [isOpen])
