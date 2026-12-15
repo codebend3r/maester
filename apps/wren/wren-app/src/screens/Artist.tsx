@@ -36,13 +36,18 @@ import { DetailRoute } from '@/screens/detail/DetailRoute'
 import { EditBackgroundSheet } from '@/screens/detail/EditBackgroundSheet'
 import { SortButton } from '@/screens/library/SortButton'
 import { usePageInsets } from '@/shell/useShell'
-import { type WrenTheme, themedStyles, useFormFactor, useWrenTheme } from '@/theme/wrenTheme'
+import {
+  type WrenTheme,
+  themedStyles,
+  useFormFactor,
+  useWrenTheme,
+  WrenIcon,
+} from '@/theme/wrenTheme'
 import { SPACE, FORM_FACTORS, type FormFactor } from '@/theme/wrenTokens'
 import { BUTTON_VARIANTS, Button } from '@/ui/Button'
 import { AlbumTileOf } from '@/ui/AlbumTile'
 import { SectionHeader } from '@/ui/SectionHeader'
 import { TileGrid } from '@/ui/TileGrid'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   ground: { backgroundColor: colors.bg, flex: 1 },

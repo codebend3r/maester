@@ -1,6 +1,6 @@
 import { type PlaylistDetails, isPlaylistName } from '@raven/core'
 import { useServerPlaylistMutations } from '@raven/ui/headless'
-import { NEW_PLAYLIST_COPY } from '@raven/wren'
+import { NEW_PLAYLIST_COPY, failureCopyOf } from '@raven/wren'
 import { useState } from 'react'
 import { View } from 'react-native'
 
@@ -36,7 +36,7 @@ export function NewPlaylistForm({ session, onCreated }: NewPlaylistFormProps) {
   return (
     <View style={styles.form}>
       <TextField
-        error={create.error?.message ?? null}
+        error={create.error === null ? null : failureCopyOf(create.error)}
         hasPreferredFocus
         label={NEW_PLAYLIST_COPY.name}
         onChangeText={setName}

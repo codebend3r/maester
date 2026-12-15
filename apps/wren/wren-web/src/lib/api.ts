@@ -1,12 +1,13 @@
 import { HTTP_METHODS, createApiClient, refreshingFetch } from '@raven/core'
+import { refreshSession } from '@raven/ui/auth'
 import { queryClient } from '@/lib/queryClient'
-import { refreshSession, signOut } from '@/lib/session'
+import { signOut } from '@/lib/session'
 import { useAuthSession } from '@/stores/authSession'
 
 const accessToken = (): string | null => useAuthSession.getState().session?.accessToken ?? null
 
 /**
- * raven, on the page's own origin in every setup: raven serves the app itself, Vite proxies /api
+ * Raven, on the page's own origin in every setup: Raven serves the app itself, Vite proxies /api
  * to it in development, and Netlify proxies it in production. Every call carries the session's
  * token and is repeated once after a refresh when the server says it has expired. A save, an
  * audiobook's spot among them, uses keepalive, so the last one still lands as the page closes.
@@ -20,7 +21,7 @@ export const api = createApiClient({
     fetch: (url, init) =>
       window.fetch(url, { ...init, keepalive: (init?.method ?? null) === HTTP_METHODS.put }),
     accessToken,
-    refresh: refreshSession,
+    refresh: () => refreshSession({ client: useAuthSession.getState().client }),
     signOut: () => signOut({ queryClient }),
   }),
 })

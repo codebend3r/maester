@@ -4,11 +4,9 @@ import { AIRBAG, LUCKY } from '@raven/wren/testing'
 import { create } from 'zustand'
 import type { StateStorage } from 'zustand/middleware'
 
-import {
-  configureSongProgress,
-  keepSongProgressForAccount,
-  useSongProgress,
-} from '@/stores/songProgress'
+import { configureSongProgress, useSongProgress } from '@raven/wren-data'
+
+import { keepSongProgressForAccount } from '@/stores/songProgress'
 
 const SERVER = 'home'
 

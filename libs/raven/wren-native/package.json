@@ -36,7 +36,9 @@
     "@raven/core": "workspace:*",
     "@raven/native": "workspace:*",
     "@raven/ui": "workspace:*",
-    "@raven/wren": "workspace:*"
+    "@raven/wren": "workspace:*",
+    "@raven/wren-data": "workspace:*",
+    "react-native-svg": "15.16.1"
   },
   "devDependencies": {
     "@jest/globals": "30.5.2",
@@ -44,6 +46,7 @@
     "@types/bun": "1.4.4",
     "@types/react": "19.3.0",
     "@typescript/native-preview": "7.0.0-dev.20260707.2",
+    "expo-constants": "58.0.15",
     "expo-router": "58.0.30",
     "oxfmt": "0.77.0",
     "oxlint": "1.92.0",
@@ -55,6 +58,7 @@
   },
   "peerDependencies": {
     "@tanstack/react-query": "5.107.1",
+    "expo-constants": "58.0.15",
     "expo-router": "58.0.30",
     "react": "19.3.0",
     "zustand": "5.1.0"
@@ -74,6 +78,13 @@
       "format:check",
       "test"
     ],
+    "namedInputs": {
+      "production": [
+        "default",
+        "!{projectRoot}/**/*.test.{ts,tsx}",
+        "!{projectRoot}/bunfig.toml"
+      ]
+    },
     "targets": {
       "test": {
         "cache": true,

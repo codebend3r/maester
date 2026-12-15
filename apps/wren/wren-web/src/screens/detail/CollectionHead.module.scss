@@ -1,3 +1,6 @@
+$detail-cover: 14.75rem;
+$detail-cover-wide: 18.75rem;
+
 .head {
   display: grid;
   gap: var(--space-2);
@@ -29,11 +32,11 @@
 
 .cover {
   display: grid;
-  inline-size: var(--size-detail-cover-wide);
+  inline-size: $detail-cover-wide;
   max-inline-size: 100%;
 
   @media (max-width: 48rem) {
-    inline-size: var(--size-detail-cover);
+    inline-size: $detail-cover;
   }
 }
 

@@ -1,15 +1,9 @@
-import { type AlbumSummary, type Artist, QUEUE_SOURCE_KINDS, type Track } from '@raven/core'
-import { useAudioQueue } from '@raven/ui/headless'
-import { RECENT_KINDS, recentOfAlbum, recentOfArtist } from '@raven/wren'
+import type { AlbumSummary, Artist } from '@raven/core'
+import { useResultActions as useSharedResultActions } from '@raven/wren-data'
 import { useRouter } from 'expo-router'
 
-import { useAlbumTracks } from '@/music/useAlbumTracks'
 import { WREN_PAGES, pageHref } from '@/routes'
-import { useRecentSearches } from '@/stores/recentSearches'
-import { toastFailure } from '@/stores/toast'
 import type { WrenSession } from '@/useWren'
-
-type PlaySongsProps = { tracks: readonly Track[]; startAt: number }
 
 type UseResultActionsProps = { session: WrenSession; query: string }
 
@@ -19,32 +13,17 @@ type UseResultActionsProps = { session: WrenSession; query: string }
  */
 export const useResultActions = ({ session, query }: UseResultActionsProps) => {
   const router = useRouter()
-  const albumTracks = useAlbumTracks(session)
-  const playTracks = useAudioQueue((store) => store.playTracks)
-  const remember = useRecentSearches((state) => state.remember)
-  const rememberAlbum = (album: AlbumSummary) => remember(recentOfAlbum(album))
+  const { rememberAlbum, rememberArtist, playSongs, playAlbum } = useSharedResultActions({
+    session,
+    query,
+  })
   const openAlbum = (album: AlbumSummary) => {
     rememberAlbum(album)
     router.push(pageHref({ page: WREN_PAGES.album, id: album.id }))
   }
   const openArtist = (artist: Artist) => {
-    remember(recentOfArtist(artist))
+    rememberArtist(artist)
     router.push(pageHref({ page: WREN_PAGES.artist, id: artist.id }))
-  }
-  const playSongs = ({ tracks, startAt }: PlaySongsProps) => {
-    remember({ kind: RECENT_KINDS.query, text: query })
-    playTracks({ tracks, startAt })
-  }
-  const playAlbum = (album: AlbumSummary) => {
-    rememberAlbum(album)
-    albumTracks([album.id])
-      .then((tracks) =>
-        playTracks({
-          tracks,
-          source: { kind: QUEUE_SOURCE_KINDS.album, id: album.id },
-        }),
-      )
-      .catch(toastFailure)
   }
   return { openAlbum, openArtist, playSongs, playAlbum }
 }

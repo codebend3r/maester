@@ -1,6 +1,6 @@
 import { type PlaylistDetails, isPlaylistName } from '@raven/core'
 import { useServerPlaylistMutations } from '@raven/ui/headless'
-import { NEW_PLAYLIST_COPY, WREN_ICONS } from '@raven/wren'
+import { NEW_PLAYLIST_COPY, WREN_ICONS, failureCopyOf } from '@raven/wren'
 import { type FormEvent, useState } from 'react'
 import { api } from '@/lib/api'
 import { Button } from '@/ui/Button/Button'
@@ -31,7 +31,7 @@ export function NewPlaylistForm({ onCreated }: NewPlaylistFormProps) {
       <TextField
         autoComplete="off"
         enterKeyHint="done"
-        error={create.error?.message ?? null}
+        error={create.error === null ? null : failureCopyOf(create.error)}
         icon={WREN_ICONS.playlist}
         label={NEW_PLAYLIST_COPY.name}
         onChangeText={setName}

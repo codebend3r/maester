@@ -5,7 +5,7 @@ import {
 } from '@raven/ui/headless'
 import { SETTINGS_COPY } from '@raven/wren'
 import { useAccountData } from '@/lib/accountData'
-import { useToast } from '@/stores/toast'
+import { useToast } from '@raven/wren-data'
 
 // How the account writes its dates: the default until it chooses, and while there is no account to ask.
 export const useDateFormat = (): DateFormat => useAccountDateFormat(useAccountData())

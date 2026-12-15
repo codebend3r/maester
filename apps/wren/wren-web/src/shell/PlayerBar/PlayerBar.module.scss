@@ -1,7 +1,12 @@
+// The player bar's middle: its transport over its scrubber.
+$bar-scrubber: 26.25rem;
+// The volume line at the player bar's end.
+$bar-volume: 7rem;
+
 .bar {
   display: grid;
   grid-template-areas: 'playing centre end';
-  grid-template-columns: minmax(0, 1fr) minmax(0, var(--size-bar-scrubber)) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, $bar-scrubber) minmax(0, 1fr);
   gap: var(--space-5);
   align-items: center;
   min-block-size: var(--size-player-bar);
@@ -35,7 +40,7 @@
 .volume {
   display: grid;
   // The line's own width, and its speaker's beside it.
-  inline-size: calc(var(--size-bar-volume) + var(--size-touch-target));
+  inline-size: calc($bar-volume + var(--size-touch-target));
 
   // The rail's width leaves the bar's end room for its buttons alone.
   @media (max-width: 64rem) {

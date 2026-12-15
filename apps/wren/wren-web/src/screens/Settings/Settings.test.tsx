@@ -27,13 +27,13 @@ import { api } from '@/lib/api'
 import type { AuthClient } from '@/lib/authClient'
 import { WREN_ROUTES } from '@/routes'
 import { Settings } from '@/screens/Settings/Settings'
-import { useToast } from '@/stores/toast'
 import { useWrenPrefs } from '@/stores/wrenPrefs'
 import { SIGNED_IN, fakeAuthClient, readyConfig } from '@/test/authClient'
 import { DESKTOP_SERVER, servedByDesktop } from '@/test/desktopHost'
 import { MUSIC, mockMusicApiEach } from '@/test/music'
 import { renderWithProviders, signedIn } from '@/test/render'
 import { FORM_FACTORS, type FormFactor } from '@/theme/formFactor'
+import { useToast } from '@raven/wren-data'
 
 const LISTENER: Account = {
   id: SIGNED_IN.userId,

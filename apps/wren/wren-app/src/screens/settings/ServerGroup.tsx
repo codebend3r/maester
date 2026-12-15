@@ -1,5 +1,5 @@
 import { SETTINGS_COPY, WREN_ICONS } from '@raven/wren'
-import { type WrenSession, useServerNameField } from '@raven/wren-native'
+import { type WrenSession, accountServers, useServerNameField } from '@raven/wren-native'
 import { Text, View } from 'react-native'
 
 import { NotedGroup } from '@/screens/settings/NotedGroup'
@@ -28,12 +28,15 @@ type ServerGroupProps = { session: WrenSession }
 /**
  * The server Wren plays from: its name, which the listener can change, whether it answers, and
  * its address with its port, which cannot be changed here. The name is the account's, saved as
- * the field is left or sent, so raven and every Wren signed in to it wear it; blank keeps it.
+ * the field is left or sent, so Raven and every Wren signed in to it wear it; blank keeps it.
  */
 export function ServerGroup({ session }: ServerGroupProps) {
   const styles = useStyles()
-  const { name } = session.server
-  const field = useServerNameField({ session })
+  const { id, name } = session.server
+  const field = useServerNameField({
+    current: name,
+    rename: (typed) => accountServers.rename({ id, name: typed }),
+  })
   return (
     <NotedGroup note={SETTINGS_COPY.serverNote}>
       <GroupedList heading={SETTINGS_COPY.server}>

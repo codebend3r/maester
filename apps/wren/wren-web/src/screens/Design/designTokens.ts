@@ -1,14 +1,17 @@
 import { type DesignToken, TOKEN_GROUPS, parseThemes, parseTokens } from '@raven/core'
 import { WREN_THEMES, type WrenThemeName } from '@raven/wren'
-import { stylesheet } from '@/screens/Design/stylesheet'
+import { stylesheets } from '@/screens/Design/stylesheet'
 
-// The tokens `globals.scss` declares, read from the file itself so /design never falls behind it.
-export const designTokens: DesignToken[] = parseTokens(stylesheet)
+// The tokens `_tokens.scss` and `globals.scss` declare, read from the files so /design never falls behind them.
+export const designTokens: DesignToken[] = stylesheets.flatMap(parseTokens)
 
 export type Palette = { id: WrenThemeName; tokens: DesignToken[] }
 
 // Each theme's block of the stylesheet, by the name its `data-theme` says.
-const themeBlocks = parseThemes(stylesheet)
+const themeBlocks = stylesheets.reduce<ReturnType<typeof parseThemes>>(
+  (blocks, stylesheet) => ({ ...blocks, ...parseThemes(stylesheet) }),
+  {},
+)
 
 /**
  * Each theme's palette, in the order Settings offers the themes: the colours its
@@ -33,11 +36,11 @@ export const FIXED_COLOURS: DesignToken[] = designTokens.filter(
 const TYPE_DECLARATION = /^\s*(--type-[\w-]+):\s*([^;]+);/gm
 
 // The type styles, `--type-*`, read whole from the stylesheet and set on one line.
-export const TYPE_STYLES: DesignToken[] = [...stylesheet.matchAll(TYPE_DECLARATION)].map(
-  ([, name = '', value = '']) => ({
+export const TYPE_STYLES: DesignToken[] = stylesheets
+  .flatMap((stylesheet) => [...stylesheet.matchAll(TYPE_DECLARATION)])
+  .map(([, name = '', value = '']) => ({
     name,
     value: value.replace(/\s+/g, ' ').trim(),
     group: TOKEN_GROUPS.other,
     note: null,
-  }),
-)
+  }))

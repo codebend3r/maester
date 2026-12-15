@@ -14,7 +14,7 @@ import { DetailSplit } from '@/screens/detail/DetailSplit'
 import { DetailTrackRow } from '@/screens/detail/DetailTrackRow'
 import { DetailTracks } from '@/screens/detail/DetailTracks'
 import { QueueAction } from '@/screens/detail/QueueAction'
-import { useTracklist } from '@/screens/detail/useTracklist'
+import { useTracklist } from '@raven/wren-data'
 import { EmptyState } from '@/ui/EmptyState/EmptyState'
 
 type PlaylistPageProps = { details: PlaylistDetails }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import { QUEUE_SOURCE_KINDS } from '@raven/core'
+import { ApiError, QUEUE_SOURCE_KINDS } from '@raven/core'
+import { HTTP_STATUSES } from '@shared/http'
 import {
   ALBUM_COPY,
   DETAIL_COPY,
@@ -7,12 +8,14 @@ import {
   NEW_PLAYLIST_COPY,
   PLAYER_COPY,
   TRACK_MENU_COPY,
+  WREN_ROUTE_PARAMS,
+  FAILURE_COPY,
 } from '@raven/wren'
 import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { generatePath } from 'react-router-dom'
 import { AppRoutes } from '@/AppRoutes'
-import { WREN_ROUTES, WREN_ROUTE_PARAMS, albumPath } from '@/routes'
+import { WREN_ROUTES, albumPath } from '@/routes'
 import {
   AIRBAG,
   COVER_VERSION,
@@ -163,7 +166,9 @@ describe('Album', () => {
   })
 
   it('shows why adding a track to a playlist was refused', async () => {
-    mocked().writes.appendPlaylistTracks.mockRejectedValueOnce(new Error('Playlist is full.'))
+    mocked().writes.appendPlaylistTracks.mockRejectedValueOnce(
+      new ApiError({ status: HTTP_STATUSES.conflict, message: 'Playlist is full.' }),
+    )
     await renderAlbum()
     const picker = await openAddToPlaylist()
     await userEvent.click(within(picker).getByRole('button', { name: mixtapeRow }))
@@ -209,7 +214,7 @@ describe('Album', () => {
     await renderAlbum()
     await userEvent.click(screen.getByRole('switch', { name: PLAYER_COPY.like }))
 
-    expect(await screen.findByText('raven is out of reach.')).toBeInTheDocument()
+    expect(await screen.findByText(FAILURE_COPY.failed)).toBeInTheDocument()
   })
 
   it('plays the whole album next, or adds it to a playlist, from its More sheet', async () => {

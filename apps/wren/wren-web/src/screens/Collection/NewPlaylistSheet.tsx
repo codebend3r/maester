@@ -1,10 +1,10 @@
 import { LIBRARY_PAGE_COPY, NEW_PLAYLIST_COPY } from '@raven/wren'
 import { useNavigate } from 'react-router-dom'
 import { playlistPath } from '@/routes'
-import { useToast } from '@/stores/toast'
 import { BottomSheet } from '@/ui/BottomSheet/BottomSheet'
 import { NewPlaylistForm } from '@/components/NewPlaylistForm/NewPlaylistForm'
 import styles from '@/screens/Collection/NewPlaylistSheet.module.scss'
+import { useToast } from '@raven/wren-data'
 
 type NewPlaylistSheetProps = {
   isOpen: boolean

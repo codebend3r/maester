@@ -6,11 +6,11 @@ import {
   withThemePicked,
   themePickerLabelOf,
 } from '@raven/wren'
+import { systemTone } from '@raven/ui'
 import { useState } from 'react'
 import { ThemePicker } from '@/screens/Settings/ThemePicker'
 import { ThemeSlots } from '@/screens/Settings/ThemeSlots'
 import { useThemeChoice, useWrenPrefs } from '@/stores/wrenPrefs'
-import { systemScheme } from '@/theme/systemScheme'
 import { GroupedList } from '@/ui/GroupedList/GroupedList'
 import { SegmentedControl } from '@/ui/SegmentedControl/SegmentedControl'
 import styles from '@/screens/Settings/AppearanceGroup.module.scss'
@@ -28,7 +28,7 @@ const MODE_CHOICES = [
 export function AppearanceGroup() {
   const choice = useThemeChoice()
   const change = useWrenPrefs((state) => state.change)
-  const [slot, setSlot] = useState<ColorScheme>(systemScheme)
+  const [slot, setSlot] = useState<ColorScheme>(systemTone)
   const isFollowing = choice.themeMode === THEME_MODES.system
   const pickerLabel = themePickerLabelOf({ choice, slot })
   return (

@@ -10,14 +10,13 @@ import { type ComponentType, useState } from 'react'
 import type { ResultsProps } from '@/screens/Search/ResultParts'
 import { SearchIdle } from '@/screens/Search/SearchIdle'
 import { SearchResults } from '@/screens/Search/SearchResults'
-import { useResultActions } from '@/screens/Search/useResultActions'
-import { useSearchResults } from '@/screens/Search/useSearchResults'
 import { Page } from '@/shell/Page/Page'
-import { useRecentSearches } from '@/stores/recentSearches'
 import { FilterChips } from '@/ui/FilterChips/FilterChips'
 import { PageHeader } from '@/ui/PageHeader/PageHeader'
 import { SearchField } from '@/ui/SearchField/SearchField'
 import styles from '@/screens/Search/Search.module.scss'
+import { useResultActions, useSearchResults, useRecentSearches } from '@raven/wren-data'
+import { wrenClient } from '@/lib/wrenClient'
 
 // What Search shows: the Browse tiles and recent searches, or what a search found.
 const SEARCH_MODES = { idle: 'idle', results: 'results' } as const
@@ -42,8 +41,8 @@ const SEARCH_BODIES = {
 export function Search() {
   const search = useSearch()
   const [filter, setFilter] = useState<SearchFilter>(SEARCH_FILTERS.all)
-  const results = useSearchResults({ query: search.query })
-  const actions = useResultActions({ query: search.query })
+  const results = useSearchResults({ session: wrenClient, query: search.query })
+  const actions = useResultActions({ session: wrenClient, query: search.query })
   const remember = useRecentSearches((state) => state.remember)
   const mode = search.query === '' ? SEARCH_MODES.idle : SEARCH_MODES.results
   const isIdle = mode === SEARCH_MODES.idle

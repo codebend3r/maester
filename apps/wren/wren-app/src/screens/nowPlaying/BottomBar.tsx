@@ -1,10 +1,9 @@
 import { barWordsOf, type Pane, PANES, WREN_ICONS, type WrenIconName } from '@raven/wren'
 import { Pressable, Text, View } from 'react-native'
 
-import { type WrenTheme, themedStyles, useWrenTheme } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { pressedStyleOf } from '@/ui/press'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   bar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },

@@ -19,9 +19,9 @@ import { DetailSplit } from '@/screens/detail/DetailSplit'
 import { DetailTrackRow } from '@/screens/detail/DetailTrackRow'
 import { DetailTracks } from '@/screens/detail/DetailTracks'
 import { QueueAction } from '@/screens/detail/QueueAction'
-import { useTracklist } from '@/screens/detail/useTracklist'
-import { toastFailure } from '@/stores/toast'
+import { useTracklist } from '@raven/wren-data'
 import styles from '@/screens/Album/Album.module.scss'
+import { toastFailure } from '@raven/wren-data'
 
 type AlbumPageProps = { details: AlbumDetails }
 

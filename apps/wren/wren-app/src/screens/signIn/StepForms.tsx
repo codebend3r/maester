@@ -4,12 +4,11 @@ import { Text, View } from 'react-native'
 
 import { SIGN_IN_COPY, resetNoticeOf, signInErrorsOf, WREN_ICONS } from '@raven/wren'
 import type { SignInFlow } from '@raven/wren-native'
-import { type WrenTheme, themedStyles, useWrenTheme } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { BUTTON_SIZES, Button } from '@/ui/Button'
 import { TextField } from '@/ui/TextField'
 import { TextLink } from '@/ui/TextLink'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   form: { gap: SPACE.s4 },

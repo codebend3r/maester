@@ -8,7 +8,13 @@ import { Nothing } from '@/components/Nothing'
 import { PlayButtons } from '@/components/PlayButtons'
 import { type Cover } from '@raven/wren-native'
 import { BackButton } from '@/screens/detail/BackButton'
-import { type WrenTheme, themedStyles, useFormFactor, useWrenTheme } from '@/theme/wrenTheme'
+import {
+  type WrenTheme,
+  themedStyles,
+  useFormFactor,
+  useWrenTheme,
+  WrenIcon,
+} from '@/theme/wrenTheme'
 import {
   DETAIL_SIZES,
   RADIUS,
@@ -20,7 +26,6 @@ import {
 import { AlbumArt } from '@/ui/AlbumArt'
 import { BackLink } from '@/ui/BackLink'
 import { IconButton } from '@/ui/IconButton'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 // The cover on a phone's page, and in a tablet's left column.
 const COVER_SIZES = {

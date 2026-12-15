@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { AUDIO_STATES, useAudioQueue } from '@raven/ui/headless'
-import type * as Native from '@raven/native'
+import type * as NativeTest from '@/test/nativeWithFakeDisk'
 import { LIBRARY_PAGE_COPY, LIBRARY_SEGMENTS, SETTINGS_COPY } from '@raven/wren'
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
 import { Dimensions } from 'react-native'
@@ -20,7 +20,7 @@ jest.mock('expo-splash-screen', () => ({
   hideAsync: async () => {},
 }))
 jest.mock('@raven/native', () => ({
-  ...jest.requireActual<typeof Native>('@raven/native'),
+  ...jest.requireActual<typeof NativeTest>('@/test/nativeWithFakeDisk').nativeWithFakeDisk(),
   isOnCellular: async () => false,
   apiFor: () => mockApi,
   watchNetwork: () => () => undefined,

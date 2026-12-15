@@ -9,14 +9,14 @@ import {
 import { useState } from 'react'
 import { ListNotice } from '@/components/ListNotice/ListNotice'
 import { LIST_SHAPES } from '@/components/ListSkeleton/ListSkeleton'
-import { useAllSongs, useSongCount } from '@/music/listings'
 import { CollectionHeader } from '@/screens/Collection/CollectionHeader'
 import { SortButton } from '@/screens/Collection/SortButton'
 import { TrackActions, TrackList } from '@/screens/Collection/TrackList'
-import { useCollectionSearch } from '@/screens/Collection/useCollectionSearch'
 import { ListEnd } from '@/ui/ListEnd/ListEnd'
 import { Page } from '@/shell/Page/Page'
 import collectionStyles from '@/screens/Collection/Collection.module.scss'
+import { useAllSongs, useSongCount, useCollectionSearch } from '@raven/wren-data'
+import { wrenClient } from '@/lib/wrenClient'
 
 /**
  * Songs: every music library's tracks a page at a time, in the order picked and found by what
@@ -28,8 +28,12 @@ export function SongsCollection() {
     none: LIBRARY_PAGE_COPY.noSongs,
   })
   const [order, setOrder] = useState<ListOrder>(FIRST_LIST_ORDER)
-  const n = useSongCount({ search: search.query })
-  const { tracks, listing, nextPage } = useAllSongs({ search: search.query, order })
+  const n = useSongCount({ session: wrenClient, search: search.query })
+  const { tracks, listing, nextPage } = useAllSongs({
+    session: wrenClient,
+    search: search.query,
+    order,
+  })
   const tracksOf = async () => tracks
   return (
     <Page className={collectionStyles.songs}>

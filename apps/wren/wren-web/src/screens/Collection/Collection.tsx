@@ -1,11 +1,7 @@
+import { WREN_ROUTE_PARAMS } from '@raven/wren'
 import type { ComponentType } from 'react'
 import { useParams } from 'react-router-dom'
-import {
-  COLLECTION_KINDS,
-  type CollectionKind,
-  WREN_ROUTE_PARAMS,
-  collectionKindOf,
-} from '@/routes'
+import { COLLECTION_KINDS, type CollectionKind, collectionKindOf } from '@/routes'
 import { AlbumsCollection } from '@/screens/Collection/AlbumsCollection'
 import { ArtistsCollection } from '@/screens/Collection/ArtistsCollection'
 import { PlaylistsCollection } from '@/screens/Collection/PlaylistsCollection'

@@ -7,7 +7,7 @@ import { SETTINGS_COPY } from '@raven/wren'
 
 import { useWrenAccount } from '@/session'
 import { accountServers } from '@/stores/activeServer'
-import { useToast } from '@/stores/toast'
+import { useToast } from '@raven/wren-data'
 
 // The account whose preferences these are: the device's account servers, and who is signed in.
 const useAccount = () => ({

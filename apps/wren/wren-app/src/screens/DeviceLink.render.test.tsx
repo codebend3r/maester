@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { DEVICE_LINK_PARAM, DEVICE_LINK_PATH } from '@raven/core'
-import type * as Native from '@raven/native'
+import type * as NativeTest from '@/test/nativeWithFakeDisk'
 import { LINK_COPY, SETTINGS_COPY } from '@raven/wren'
 import { accountServers, useWrenAccount } from '@raven/wren-native'
 import { WREN_ROUTES } from '@raven/wren-native/headless'
@@ -23,7 +23,7 @@ jest.mock('expo-splash-screen', () => ({
   hideAsync: async () => {},
 }))
 jest.mock('@raven/native', () => ({
-  ...jest.requireActual<typeof Native>('@raven/native'),
+  ...jest.requireActual<typeof NativeTest>('@/test/nativeWithFakeDisk').nativeWithFakeDisk(),
   apiFor: () => mockApi,
   cookieJar: { read: async () => ({}), forget: async () => {} },
   secretStore: {

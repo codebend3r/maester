@@ -1,10 +1,9 @@
 import { Pressable, Text } from 'react-native'
 
 import { KIT_COPY, WREN_ICONS } from '@raven/wren'
-import { type WrenTheme, themedStyles, useWrenTheme } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { SIZE, TYPE } from '@/theme/wrenTokens'
 import { pressedStyleOf } from '@/ui/press'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   back: {

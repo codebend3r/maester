@@ -1,9 +1,9 @@
 import { audioPlayer } from '@raven/audio'
-import { IGNORED, forgetOnAccountChange } from '@raven/native/headless'
+import { IGNORED } from '@raven/native/headless'
 import { createQueryClient } from '@raven/ui/headless'
 
 import { useDownloads } from '@/downloads/downloadStore'
-import { keepSongProgressForAccount, useWrenAccount } from '@raven/wren-native'
+import { forgetWrenAccount } from '@raven/wren-native'
 
 // Wren's one cache: it talks to one server.
 export const queryClient = createQueryClient()
@@ -21,25 +21,16 @@ export const keepDownloadsFor = async ({ accountId }: KeepDownloadsForProps): Pr
 }
 
 /**
- * Forgets the last account's answers and queue on every change of account, so its music stops
- * rather than counting its listens and saving its book's spot under the next one's token. The
+ * Forgets the last account's answers, queue and song progress on every change of account. The
  * downloads are their owner's: another account signing in removes them, files and all, since
  * they hold its playlists and the tracks its PIN unlocked; a sign-out, a refresh the server
  * refused and the same account signing back in keep them, out of reach behind sign-in
- * meanwhile. Each song's progress on the device is kept the same way: only another account
- * forgets it (`keepSongProgressForAccount`). Hands back the way to stop.
+ * meanwhile. Hands back the way to stop.
  */
-export const forgetWrenAccount = (): (() => void) => {
-  const stopForgetting = forgetOnAccountChange({
-    session: useWrenAccount,
+export const forgetAccount = (): (() => void) =>
+  forgetWrenAccount({
     cache: queryClient,
     alsoForget: ({ accountId }) => {
       keepDownloadsFor({ accountId }).catch(IGNORED)
     },
   })
-  const stopProgress = keepSongProgressForAccount({ session: useWrenAccount })
-  return () => {
-    stopForgetting()
-    stopProgress()
-  }
-}

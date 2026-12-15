@@ -1,12 +1,10 @@
 import { WREN_ICONS, type WrenIconName } from '@raven/wren'
 import {
   HOME_COPY,
-  LIBRARY_ICONS,
-  LIBRARY_LABELS,
   LIBRARY_PAGE_COPY,
   SEARCH_COPY,
   SETTINGS_COPY,
-  SHARED_ORDER,
+  SHARED_CATEGORIES,
 } from '@raven/wren'
 import { type CollectionKind, WREN_ROUTES, collectionPath } from '@/routes'
 
@@ -33,12 +31,10 @@ export const TABS = [
 type LibraryPlace = Place & { kind: CollectionKind }
 
 /**
- * Library's categories, in the order Library and the sidebar list them: raven's seven music
- * tabs in raven's order, then Songs; the apps' Downloads is left out, since a browser keeps none.
+ * Library's categories, in the order Library and the sidebar list them: Raven's seven music
+ * tabs in Raven's order, then Songs; the apps' Downloads is left out, since a browser keeps none.
  */
-export const LIBRARY_PLACES: readonly LibraryPlace[] = SHARED_ORDER.map((kind) => ({
-  kind,
-  label: LIBRARY_LABELS[kind],
-  icon: LIBRARY_ICONS[kind],
-  path: collectionPath(kind),
+export const LIBRARY_PLACES: readonly LibraryPlace[] = SHARED_CATEGORIES.map((category) => ({
+  ...category,
+  path: collectionPath(category.kind),
 }))

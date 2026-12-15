@@ -5,10 +5,10 @@ import { QueryClient } from '@tanstack/react-query'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { clearAccountState } from '@/lib/clearAccountState'
 import { serverAddress } from '@/lib/serverAddress'
-import { deviceSpotOf, useKeepSongProgress } from '@/music/songProgress'
-import { useSongProgress } from '@/stores/songProgress'
 import { forgetSongs } from '@/test/songProgress'
 import { AIRBAG, LUCKY } from '@/test/music'
+import { useSongProgress } from '@raven/wren-data'
+import { deviceSpotOf, useKeepSongProgress } from '@/music/songProgress'
 
 const queue = () => useAudioQueue.getState()
 

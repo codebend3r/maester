@@ -15,13 +15,12 @@ import { libraryHref } from '@raven/wren-native/headless'
 
 import { SEARCH_BODY_CONTENT } from '@/screens/search/parts'
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/tvTokens'
-import { themedStyles } from '@/theme/wrenTheme'
+import { themedStyles, WrenIcon } from '@/theme/wrenTheme'
 import { FOCUS_ROLES, Focusable } from '@/ui/Focusable'
 import { FocusButton } from '@/ui/FocusButton'
 import { SectionHeader } from '@/ui/Headers'
 import { ListRow } from '@/ui/ListRow'
 import { usePageStyles } from '@/ui/pageStyles'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(() => ({
   scroller: { flex: 1 },

@@ -8,7 +8,7 @@ import {
   WREN_THEMES,
 } from '@raven/wren'
 
-const GLOBALS = new URL('./globals.scss', import.meta.url)
+const GLOBALS = new URL('./_tokens.scss', import.meta.url)
 
 const stylesheet = await Bun.file(GLOBALS).text()
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { audioPlayer } from '@raven/audio'
 import { MEDIA_TICKET_PARAM } from '@raven/core'
-import type * as Native from '@raven/native'
+import type * as NativeTest from '@/test/nativeWithFakeDisk'
 import { AUDIO_STATES, useAudioQueue } from '@raven/ui/headless'
 import { LIBRARY_PAGE_COPY, PLAYER_COPY, scrubTextOf } from '@raven/wren'
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library'
@@ -20,7 +20,7 @@ jest.mock('expo-splash-screen', () => ({
   hideAsync: async () => {},
 }))
 jest.mock('@raven/native', () => ({
-  ...jest.requireActual<typeof Native>('@raven/native'),
+  ...jest.requireActual<typeof NativeTest>('@/test/nativeWithFakeDisk').nativeWithFakeDisk(),
   // jest has no NetInfo native module to ask; the device is on Wi-Fi.
   isOnCellular: async () => false,
   apiFor: () => mockApi,

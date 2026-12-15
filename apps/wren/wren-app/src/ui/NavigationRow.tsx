@@ -2,11 +2,10 @@ import type { ComponentType } from 'react'
 import { Pressable, Text } from 'react-native'
 
 import { KIT_COPY, WREN_ICONS, type WrenIconName } from '@raven/wren'
-import { type WrenTheme, themedStyles, useWrenTheme } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { IconTile } from '@/ui/IconTile'
 import { pressedStyleOf } from '@/ui/press'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 // Where a navigation row sits: Library's categories, or a Settings card.
 export const NAVIGATION_ROW_VARIANTS = { library: 'library', settings: 'settings' } as const

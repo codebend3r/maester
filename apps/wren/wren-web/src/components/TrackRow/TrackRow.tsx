@@ -3,11 +3,12 @@ import { classNames, isPlayingOf, useAudioQueue } from '@raven/ui/headless'
 import type { SongLeadOf } from '@raven/wren'
 import { type MouseEvent, useState } from 'react'
 import { TrackMenu } from '@/components/TrackMenu/TrackMenu'
-import { useTrackLike } from '@/lib/useTrackLike'
 import type { Cover } from '@/music/useCovers'
 import { TrackCoverMenu } from '@/ui/CoverMenu/CoverMenu'
 import { SongRow } from '@/ui/SongRow/SongRow'
 import styles from '@/components/TrackRow/TrackRow.module.scss'
+import { useTrackLike } from '@raven/wren-data'
+import { wrenClient } from '@/lib/wrenClient'
 
 type TrackRowProps = {
   track: Track
@@ -43,7 +44,7 @@ export function TrackRow({
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isCoverMenuOpen, setIsCoverMenuOpen] = useState(false)
   const isPlaying = useAudioQueue((store) => isCurrent && isPlayingOf(store))
-  const like = useTrackLike({ track })
+  const like = useTrackLike({ session: wrenClient, track })
   const openMenu = () => setIsMenuOpen(true)
   /**
    * The row's own menu stands in for the browser's, as the apps' long press opens it. A right

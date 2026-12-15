@@ -4,22 +4,20 @@ import {
   LIBRARY_SEGMENTS,
   type RecentSort,
   type SharedSegment,
+  WREN_PAGE_SEGMENTS,
+  WREN_PATHS,
+  WREN_ROUTE_PARAMS,
 } from '@raven/wren'
 import { generatePath } from 'react-router-dom'
 
 // Wren's pages, one per file under the phone and tablet apps' `app/`, by the same names.
 export const WREN_ROUTES = {
-  home: '/',
-  library: '/library',
-  search: '/search',
-  settings: '/settings',
-  signIn: '/sign-in',
-  nowPlaying: '/now-playing',
-  album: '/album/:id',
-  artist: '/artist/:id',
-  playlist: '/playlist/:id',
-  collection: '/collection/:kind',
-  // Where a TV's code is approved, the path raven's own web app approves it at.
+  ...WREN_PATHS,
+  album: `/${WREN_PAGE_SEGMENTS.album}/:${WREN_ROUTE_PARAMS.id}`,
+  artist: `/${WREN_PAGE_SEGMENTS.artist}/:${WREN_ROUTE_PARAMS.id}`,
+  playlist: `/${WREN_PAGE_SEGMENTS.playlist}/:${WREN_ROUTE_PARAMS.id}`,
+  collection: `/${WREN_PAGE_SEGMENTS.collection}/:${WREN_ROUTE_PARAMS.kind}`,
+  // Where a TV's code is approved, the path Raven's own web app approves it at.
   link: DEVICE_LINK_PATH,
 } as const
 
@@ -28,9 +26,6 @@ export const WREN_ROUTES = {
  * on one page. `parity.test.ts` checks the apps' pages against `WREN_ROUTES` alone.
  */
 export const WREN_WEB_ONLY_ROUTES = { design: '/design' } as const
-
-// The params a page reads from its path.
-export const WREN_ROUTE_PARAMS = { id: 'id', kind: 'kind' } as const
 
 // Where an album's page lives.
 export const albumPath = (id: number): string =>

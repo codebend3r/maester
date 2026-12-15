@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, jest } from 'bun:test'
-import { TOAST_MS } from '@raven/wren'
-import { toastFailure, useToast } from '@/stores/toast'
+import { ApiError } from '@raven/core'
+import { FAILURE_COPY, TOAST_MS } from '@raven/wren'
+import { HTTP_STATUSES } from '@shared/http'
+import { toastFailure, useToast } from '@raven/wren-data'
 
 describe('useToast', () => {
   afterEach(() => {
@@ -34,8 +36,13 @@ describe('useToast', () => {
     expect(useToast.getState().message).toBeNull()
   })
 
-  it("says a failure in the error's own words", () => {
-    toastFailure(new Error('The playlist is full'))
+  it("says a refusal in Raven's own words", () => {
+    toastFailure(new ApiError({ status: HTTP_STATUSES.conflict, message: 'The playlist is full' }))
     expect(useToast.getState().message).toBe('The playlist is full')
+  })
+
+  it("says any other failure in Wren's words, never the error's own", () => {
+    toastFailure(new Error('The playlist is full'))
+    expect(useToast.getState().message).toBe(FAILURE_COPY.failed)
   })
 })

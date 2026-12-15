@@ -1,8 +1,8 @@
 import { WREN_ICONS } from '@raven/wren'
 import { SIZES } from '@/theme/tokens'
-import { useToast } from '@/stores/toast'
 import { WrenIcon } from '@/ui/WrenIcon/WrenIcon'
 import styles from '@/ui/Toast/Toast.module.scss'
+import { useToast } from '@raven/wren-data'
 
 /**
  * The toast `useToast` raises, over every screen, said aloud as it shows. The shell sets it in

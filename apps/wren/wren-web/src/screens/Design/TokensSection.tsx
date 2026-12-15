@@ -3,7 +3,7 @@ import { DESIGN_COPY } from '@raven/wren'
 import { DesignSection, TokenLine } from '@/screens/Design/DesignSection'
 import { designTokens } from '@/screens/Design/designTokens'
 import { SECTION_IDS } from '@/screens/Design/sections'
-import { SAMPLES, type Sample, groupTokens } from '@/screens/Design/tokenGroups'
+import { SAMPLES, type Sample, designTokenGroups } from '@/screens/Design/tokenGroups'
 import styles from '@/screens/Design/Design.module.scss'
 
 const COPY = DESIGN_COPY.tokens
@@ -78,7 +78,7 @@ const SAMPLE_VIEWS = {
   [SAMPLES.none]: NoSample,
 } as const satisfies Record<Sample, ComponentType<SampleViewProps>>
 
-const GROUPS = groupTokens(designTokens)
+const GROUPS = designTokenGroups(designTokens)
 
 // Every token but the colours and type styles, at its true size beside its value.
 export function TokensSection() {

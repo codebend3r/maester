@@ -15,6 +15,7 @@ import {
   LIBRARY_PAGE_COPY,
   PLAYER_COPY,
   TRACK_MENU_COPY,
+  FAILURE_COPY,
 } from '@raven/wren'
 import { QueryClient } from '@tanstack/react-query'
 import { screen, waitFor, within } from '@testing-library/react'
@@ -131,7 +132,7 @@ describe('Artist', () => {
     await renderArtist()
     await userEvent.click(screen.getByRole('button', { name: PLAYER_COPY.play }))
 
-    expect(await screen.findByText('raven is out of reach.')).toBeInTheDocument()
+    expect(await screen.findByText(FAILURE_COPY.failed)).toBeInTheDocument()
     expect(playTracks).not.toHaveBeenCalled()
   })
 

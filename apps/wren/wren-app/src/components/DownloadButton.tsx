@@ -10,10 +10,9 @@ import { DOWNLOAD_PROGRESS, downloadProgressOf } from '@/downloads/downloadViews
 import { type Cover, useToast } from '@raven/wren-native'
 import { ProgressRing } from '@/ui/ProgressRing'
 import { SheetActions } from '@/ui/SheetActions'
-import { useWrenTheme } from '@/theme/wrenTheme'
+import { useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { SIZE } from '@/theme/wrenTokens'
 import { BottomSheet } from '@/ui/BottomSheet'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 // What the button shows and does in one state of its download.
 type DownloadAction = {

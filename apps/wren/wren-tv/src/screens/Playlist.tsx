@@ -13,7 +13,7 @@ import { DetailHead } from '@/screens/detail/DetailHead'
 import { DetailRoute } from '@/screens/detail/DetailRoute'
 import { DETAIL_LIST_CONTENT, DetailSplit } from '@/screens/detail/DetailSplit'
 import { QueueButton } from '@/screens/detail/QueueButton'
-import { useTracklistRows } from '@/screens/detail/useTracklistRows'
+import { useTracklistRows } from '@raven/wren-native'
 import { EmptyState } from '@/ui/EmptyState'
 import { ListFrame } from '@/ui/ListFrame'
 
@@ -26,7 +26,7 @@ function PlaylistPage({ session, details }: PlaylistPageProps) {
   const { playlist, tracks } = details
   const source = { kind: QUEUE_SOURCE_KINDS.playlist, id: playlist.id } as const
   const tracksOf = async () => tracks
-  const rowPropsOf = useTracklistRows({ tracks, source })
+  const { rowPropsOf } = useTracklistRows({ tracks, source })
   const [first] = tracks
   // A playlist has no cover of its own, so it wears its first track's album's.
   const cover = first === undefined ? null : trackCoverOf(first)

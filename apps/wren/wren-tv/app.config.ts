@@ -1,5 +1,6 @@
 import { BUILD_ENV, buildNumberOf, isDevelopmentVariant } from '@raven/native/headless'
 import { BRAND, WREN_PALETTES } from '@raven/wren'
+import { BUILD_EXTRA } from '@raven/wren-native/headless'
 import type { ConfigContext, ExpoConfig } from 'expo/config'
 
 import packageJson from '#package'
@@ -10,10 +11,9 @@ import packageJson from '#package'
  */
 import { FONT_FILES } from './src/theme/tvFonts.ts'
 import { WREN_TV_SCHEME } from './src/config/linkScheme.ts'
-import { BUILD_EXTRA } from './src/about/buildExtra.ts'
 import { latestVersionTag } from '../../../tooling/web/versionTag.ts'
 /**
- * raven's TV plugins and the phone's cleartext plugin, by path: the remote's test target named
+ * Raven's TV plugins and the phone's cleartext plugin, by path: the remote's test target named
  * for Wren, the Top Shelf extension, the Android TV manifest without the phone's music service,
  * and the release signed with the Play upload key when `play_bundle.sh` passes it.
  */
@@ -23,7 +23,7 @@ import { withTvTopShelf } from '../../raven/app/plugins/withTvTopShelf.ts'
 import { withoutTvAudioService } from '../../raven/app/plugins/withoutTvAudioService.ts'
 import { withUploadSigning } from '../../raven/app/plugins/withUploadSigning.ts'
 
-// The phone Wren's id too (`@wren/app`), so each store lists one Wren for phones and TVs, as raven is.
+// The phone Wren's id too (`@wren/app`), so each store lists one Wren for phones and TVs, as Raven is.
 export const WREN_TV_ID = 'tv.maester.wren'
 
 // Where `scripts/tv_images.sh` draws the launcher pictures.

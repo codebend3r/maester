@@ -21,13 +21,10 @@ import { Section } from '@/components/Section/Section'
 import { WrenLockup } from '@/components/WrenLockup/WrenLockup'
 import { api } from '@/lib/api'
 import { useDateFormat } from '@/lib/dateFormat'
-import { usePlaylists, useRecentAlbums, useSongCount } from '@/music/listings'
-import { useMusicLibraries } from '@/music/musicLibraries'
 import { COLLECTION_KINDS, albumsInOrderPath, collectionPath } from '@/routes'
 import { ContinueCard } from '@/screens/Home/ContinueCard'
 import { ShortcutCard } from '@/screens/Home/ShortcutCard'
 import { Page } from '@/shell/Page/Page'
-import { toastFailure } from '@/stores/toast'
 import { useWrenPrefs } from '@/stores/wrenPrefs'
 import { FORM_FACTORS, type FormFactor, useFormFactor } from '@/theme/formFactor'
 import { SIZES } from '@/theme/tokens'
@@ -36,6 +33,14 @@ import { SegmentedControl } from '@/ui/SegmentedControl/SegmentedControl'
 import { ServerStatusChip } from '@/ui/ServerStatusChip/ServerStatusChip'
 import { GRID_COLUMNS, type GridColumns } from '@/ui/TileGrid/TileGrid'
 import styles from '@/screens/Home/Home.module.scss'
+import {
+  usePlaylists,
+  useRecentAlbums,
+  useSongCount,
+  useMusicLibraries,
+  toastFailure,
+} from '@raven/wren-data'
+import { wrenClient } from '@/lib/wrenClient'
 
 // How many rows of albums Home's grid shows.
 const RECENT_ROWS = 6
@@ -70,7 +75,7 @@ function Offline({ message }: OfflineProps) {
 
 // The wide layout's second shortcut: the account's playlists.
 function PlaylistsShortcut() {
-  const playlists = usePlaylists()
+  const playlists = usePlaylists(wrenClient)
   return (
     <ShortcutCard
       href={collectionPath(COLLECTION_KINDS.playlists)}
@@ -88,8 +93,8 @@ type ShortcutsProps = { formFactor: FormFactor }
 
 // Shuffle all, and on the wide layout Playlists too.
 function Shortcuts({ formFactor }: ShortcutsProps) {
-  const music = useMusicLibraries()
-  const songs = useSongCount({ search: '' })
+  const music = useMusicLibraries(wrenClient)
+  const songs = useSongCount({ session: wrenClient, search: '' })
   const playTracks = useAudioQueue((store) => store.playTracks)
   // A random page of each library, dealt anew each press: every song at once would be too many to queue.
   const shuffleAll = async () => {
@@ -125,7 +130,7 @@ function RecentlyAdded() {
   const sort = useWrenPrefs((state) => state.homeSort)
   const change = useWrenPrefs((state) => state.change)
   const limit = RECENT_ROWS * RECENT_COLUMNS[useFormFactor()]
-  const { albums, listing } = useRecentAlbums({ sort, limit })
+  const { albums, listing } = useRecentAlbums({ session: wrenClient, sort, limit })
   const format = useDateFormat()
   return (
     <Section seeAll={{ href: albumsInOrderPath({ sort }) }} title={HOME_RECENT_TITLES[sort]}>
@@ -157,7 +162,7 @@ function RecentlyAdded() {
  */
 export function Home() {
   const formFactor = useFormFactor()
-  const music = useMusicLibraries()
+  const music = useMusicLibraries(wrenClient)
   const isBesideContinue = useAudioQueue(hasPlayingTrackOf)
   // Read once as Home opens, so a redraw never changes the greeting under the listener.
   const [greeting] = useState(() => greetingOf(new Date().getHours()))

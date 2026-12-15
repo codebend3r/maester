@@ -3,17 +3,18 @@ import { COUNTS_COPY, LIBRARY_PAGE_COPY } from '@raven/wren'
 import { AlbumGrid } from '@/components/AlbumGrid/AlbumGrid'
 import { ListNotice } from '@/components/ListNotice/ListNotice'
 import { LIST_SHAPES } from '@/components/ListSkeleton/ListSkeleton'
-import { useUnmatchedAlbums } from '@/music/listings'
 import { CollectionHeader } from '@/screens/Collection/CollectionHeader'
 import { Page } from '@/shell/Page/Page'
 import styles from '@/screens/Collection/Collection.module.scss'
+import { useUnmatchedAlbums } from '@raven/wren-data'
+import { wrenClient } from '@/lib/wrenClient'
 
 /**
  * Unmatched albums: every music library's albums no MusicBrainz release was found for, by
- * title, as raven's tab of the name lists them, in a grid of covers.
+ * title, as Raven's tab of the name lists them, in a grid of covers.
  */
 export function UnmatchedAlbumsCollection() {
-  const { albums, listing } = useUnmatchedAlbums()
+  const { albums, listing } = useUnmatchedAlbums(wrenClient)
   const isCounted = listing.isRead && albums.length > 0
   return (
     <Page className={styles.grid}>

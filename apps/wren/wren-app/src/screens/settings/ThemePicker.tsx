@@ -8,12 +8,11 @@ import {
 } from '@raven/wren'
 import { Pressable, Text, View } from 'react-native'
 
-import { type WrenTheme, themedStyles, useWrenTheme } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { FORM_FACTORS, RADIUS, SIZE, SPACE, THEME_SIZES, TYPE } from '@/theme/wrenTokens'
 import { pressedStyleOf } from '@/ui/press'
 import { UNSEEN } from '@/ui/Unseen'
 import { type GridColumns, TileGrid } from '@/ui/TileGrid'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 const THEME_NAMES = Object.values(WREN_THEMES)
 

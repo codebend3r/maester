@@ -1,10 +1,11 @@
+import { sectionNumber } from '@raven/ui/headless'
 import { Link } from 'react-router-dom'
 import { DESIGN_COPY } from '@raven/wren'
 import { WREN_ROUTES } from '@/routes'
 import { ColourSection } from '@/screens/Design/ColourSection'
 import { ComponentsSection } from '@/screens/Design/ComponentsSection'
 import { LogoSection } from '@/screens/Design/LogoSection'
-import { SECTIONS, type SectionId, sectionNumber, sectionTitle } from '@/screens/Design/sections'
+import { SECTIONS, type SectionId, sectionTitle } from '@/screens/Design/sections'
 import { TextSection } from '@/screens/Design/TextSection'
 import { TokensSection } from '@/screens/Design/TokensSection'
 import { useGoBack } from '@/shell/useGoBack'
@@ -22,7 +23,7 @@ const scrollToSection = ({ id }: ScrollToSectionProps) => {
 }
 
 /**
- * `/design`: Wren's design on one page, as raven's `/design` is raven's: the logo, the palette
+ * `/design`: Wren's design on one page, as Raven's `/design` is Raven's: the logo, the palette
  * of each theme, every token at its true size, the type styles and the kit's components, with a
  * numbered contents bar that stays at the top while it scrolls. It reads `globals.scss` itself.
  * The web alone has it, so it is no page of the apps' `app/` and is not in the sidebar.
@@ -48,7 +49,7 @@ export function Design() {
                 to={{ hash: id }}
               >
                 <span aria-hidden="true" className={styles.contentsNumber}>
-                  {sectionNumber({ id })}
+                  {sectionNumber({ order: SECTIONS, id })}
                 </span>
                 {sectionTitle({ id })}
               </Link>

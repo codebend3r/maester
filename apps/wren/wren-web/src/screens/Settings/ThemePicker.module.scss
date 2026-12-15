@@ -1,9 +1,16 @@
 @use '../../styles/mixins';
 
+$check: 1rem;
+// A theme's tile, its small picture of the theme, and the picture's pill (`THEME_SIZES`).
+$theme-tile: 8rem;
+$theme-preview: 4.5rem;
+$theme-pill-width: 2.75rem;
+$theme-pill-height: 0.875rem;
+
 // As many tiles a row as fit: three in Settings' wide column, two on a phone.
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--size-theme-tile), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax($theme-tile, 1fr));
   gap: var(--space-2);
 }
 
@@ -28,7 +35,7 @@
   display: grid;
   grid-template-areas: 'rail lines';
   grid-template-columns: 28% minmax(0, 1fr);
-  block-size: var(--size-theme-preview);
+  block-size: $theme-preview;
   overflow: hidden;
   border: var(--size-hairline) solid var(--color-line-2);
   border-radius: var(--radius-thumb);
@@ -67,8 +74,8 @@
 
 .pill {
   align-self: end;
-  inline-size: var(--size-theme-pill-width);
-  block-size: var(--size-theme-pill-height);
+  inline-size: $theme-pill-width;
+  block-size: $theme-pill-height;
   border-radius: var(--radius-pill);
   background: var(--color-accent);
 }
@@ -107,7 +114,7 @@
   color: var(--color-bg);
   opacity: 0;
 
-  --icon-size: var(--size-check);
+  --icon-size: #{$check};
 
   input:checked + .tile & {
     opacity: 1;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { parseTokens } from '@raven/core'
-import { SAMPLES, groupTokens } from '@/screens/Design/tokenGroups'
+import { SAMPLES, designTokenGroups } from '@/screens/Design/tokenGroups'
 
 const TOKENS = parseTokens(`
   :root {
@@ -20,8 +20,8 @@ const TOKENS = parseTokens(`
   }
 `)
 
-describe('groupTokens', () => {
-  const groups = groupTokens(TOKENS)
+describe('designTokenGroups', () => {
+  const groups = designTokenGroups(TOKENS)
   const rowsOf = (name: string) => groups.find((group) => group.name === name)?.rows ?? []
 
   it('puts each token in its group, drawn the way the group is', () => {

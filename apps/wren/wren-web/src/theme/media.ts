@@ -10,8 +10,6 @@ export const MEDIA_QUERIES = {
    * under it, as an upright tablet's is in the apps. The stylesheets' `64rem` too.
    */
   rail: '(max-width: 64rem)',
-  // The device's light scheme.
-  light: '(prefers-color-scheme: light)',
 } as const
 
 export type MediaQuery = (typeof MEDIA_QUERIES)[keyof typeof MEDIA_QUERIES]
@@ -24,7 +22,7 @@ type FollowMediaProps = {
 }
 
 // Tells `onChange` each time `query` starts or stops matching. Returns the way to stop.
-export const followMedia = ({ query, onChange }: FollowMediaProps): (() => void) => {
+const followMedia = ({ query, onChange }: FollowMediaProps): (() => void) => {
   const media = window.matchMedia(query)
   media.addEventListener(MEDIA_EVENTS.change, onChange)
   return () => media.removeEventListener(MEDIA_EVENTS.change, onChange)
@@ -33,8 +31,7 @@ export const followMedia = ({ query, onChange }: FollowMediaProps): (() => void)
 type MatchesMediaProps = { query: MediaQuery }
 
 // Whether `query` matches now.
-export const matchesMedia = ({ query }: MatchesMediaProps): boolean =>
-  window.matchMedia(query).matches
+const matchesMedia = ({ query }: MatchesMediaProps): boolean => window.matchMedia(query).matches
 
 // Whether `query` matches, followed as the window or the device changes.
 export const useMatchesMedia = ({ query }: MatchesMediaProps): boolean => {

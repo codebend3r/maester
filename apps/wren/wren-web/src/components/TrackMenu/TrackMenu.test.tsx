@@ -1,12 +1,11 @@
 import { describe, expect, it, mock } from 'bun:test'
 import type { Track } from '@raven/core'
-import { TRACK_MENU_COPY } from '@raven/wren'
+import { TRACK_MENU_COPY, FAILURE_COPY } from '@raven/wren'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { TracksMenu } from '@/components/TrackMenu/TrackMenu'
 import { WREN_ROUTES } from '@/routes'
-import { useToast } from '@/stores/toast'
 import {
   MIXTAPE,
   OK_COMPUTER,
@@ -16,6 +15,7 @@ import {
   mockQueueEach,
 } from '@/test/music'
 import { renderWithProviders } from '@/test/render'
+import { useToast } from '@raven/wren-data'
 
 const ARTIST_PAGE = 'the artist page'
 
@@ -82,7 +82,7 @@ describe('TracksMenu', () => {
     renderMenu({ tracksOf: () => Promise.reject(new Error('raven is out of reach.')) })
     await userEvent.click(screen.getByRole('button', { name: TRACK_MENU_COPY.playNext }))
 
-    await waitFor(() => expect(useToast.getState().message).toBe('raven is out of reach.'))
+    await waitFor(() => expect(useToast.getState().message).toBe(FAILURE_COPY.failed))
     expect(playNext).not.toHaveBeenCalled()
   })
 

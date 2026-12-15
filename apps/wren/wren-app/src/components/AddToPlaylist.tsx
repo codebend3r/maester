@@ -3,17 +3,22 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 
-import { countsLineOf, NEW_PLAYLIST_COPY, TRACK_MENU_COPY, WREN_ICONS } from '@raven/wren'
+import {
+  countsLineOf,
+  NEW_PLAYLIST_COPY,
+  TRACK_MENU_COPY,
+  WREN_ICONS,
+  failureCopyOf,
+} from '@raven/wren'
 import { LoadingMark } from '@/components/LoadingMark'
 import { Notice } from '@/components/Notice'
 import { type PickedPlaylist, useAddToPlaylist, type WrenSession } from '@raven/wren-native'
-import { type WrenTheme, themedStyles, useWrenTheme } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { DETAIL_SIZES, RADIUS, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { AlbumArt } from '@/ui/AlbumArt'
 import { EmptyState } from '@/ui/EmptyState'
 import { NewPlaylistForm } from '@/ui/NewPlaylistForm'
 import { pressedStyleOf } from '@/ui/press'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   body: { gap: SPACE.s4, paddingHorizontal: SPACE.s3, paddingTop: SPACE.s4 },
@@ -118,7 +123,7 @@ export function AddToPlaylist({ session, tracksOf, name, onDone }: AddToPlaylist
       )}
       {isNaming && <NewPlaylistForm onCreated={add} session={session} />}
       {playlists.isPending && <LoadingMark label={TRACK_MENU_COPY.loading} />}
-      {playlists.error !== null && <Notice text={playlists.error.message} />}
+      {playlists.error !== null && <Notice text={failureCopyOf(playlists.error)} />}
       {isEmpty && (
         <EmptyState
           body={TRACK_MENU_COPY.noPlaylistsHint(name)}

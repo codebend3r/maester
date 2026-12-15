@@ -4,7 +4,6 @@ import { AlbumGrid } from '@/components/AlbumGrid/AlbumGrid'
 import { ListNotice } from '@/components/ListNotice/ListNotice'
 import { LIST_SHAPES } from '@/components/ListSkeleton/ListSkeleton'
 import { Section } from '@/components/Section/Section'
-import { useLibraryValues, useRecentAlbums } from '@/music/listings'
 import { WREN_ROUTES } from '@/routes'
 import { Page } from '@/shell/Page/Page'
 import { LIBRARY_PLACES } from '@/shell/places'
@@ -14,6 +13,8 @@ import { IconButton } from '@/ui/IconButton/IconButton'
 import { NAVIGATION_ROW_VARIANTS, NavigationRow } from '@/ui/NavigationRow/NavigationRow'
 import { PageHeader } from '@/ui/PageHeader/PageHeader'
 import styles from '@/screens/Library/Library.module.scss'
+import { useLibraryValues, useRecentAlbums } from '@raven/wren-data'
+import { wrenClient } from '@/lib/wrenClient'
 
 // How many of the newest albums Library's grid shows: three rows on the narrow layout, two on the wide.
 const RECENT_SHOWN = {
@@ -24,6 +25,7 @@ const RECENT_SHOWN = {
 // The newest albums of every music library, as a grid.
 function RecentGrid() {
   const { albums, listing } = useRecentAlbums({
+    session: wrenClient,
     sort: RECENT_SORTS.added,
     limit: RECENT_SHOWN[useFormFactor()],
   })
@@ -53,7 +55,7 @@ export function Library() {
    * the playlists are the account's and the songs each library's total. A count still on its
    * way, one that failed and a zero are left out rather than guessed.
    */
-  const values = useLibraryValues()
+  const values = useLibraryValues(wrenClient)
   return (
     <Page>
       <PageHeader

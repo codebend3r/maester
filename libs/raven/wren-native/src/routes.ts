@@ -5,32 +5,25 @@ import {
   RECENT_KINDS,
   type RecentPage,
   type RecentSort,
+  WREN_PAGE_SEGMENTS,
+  WREN_PATHS,
+  WREN_ROUTE_PARAMS,
 } from '@raven/wren'
 
 // Wren's route paths, one per file under `app/`.
-export const WREN_ROUTES = {
-  home: '/',
-  library: '/library',
-  search: '/search',
-  settings: '/settings',
-  signIn: '/sign-in',
-  nowPlaying: '/now-playing',
-} as const
+export const WREN_ROUTES = WREN_PATHS
 
 // The pages a listing opens, each named by the id in its path.
 export const WREN_PAGES = {
-  album: '/album/[id]',
-  artist: '/artist/[id]',
-  playlist: '/playlist/[id]',
+  album: `/${WREN_PAGE_SEGMENTS.album}/[${WREN_ROUTE_PARAMS.id}]`,
+  artist: `/${WREN_PAGE_SEGMENTS.artist}/[${WREN_ROUTE_PARAMS.id}]`,
+  playlist: `/${WREN_PAGE_SEGMENTS.playlist}/[${WREN_ROUTE_PARAMS.id}]`,
 } as const
 
 // Library's categories, each a page the stack pushes, named by its kind in its path.
-const COLLECTION_PAGE = '/collection/[kind]'
+const COLLECTION_PAGE = `/${WREN_PAGE_SEGMENTS.collection}/[${WREN_ROUTE_PARAMS.kind}]` as const
 
 type WrenPage = (typeof WREN_PAGES)[keyof typeof WREN_PAGES]
-
-// The params a page reads from its path, or Library from its query.
-export const WREN_ROUTE_PARAMS = { id: 'id', segment: 'segment', kind: 'kind' } as const
 
 // Where one of Library's lists is: its category page, `/collection/albums`.
 export const libraryHref = (segment: LibrarySegment) => ({

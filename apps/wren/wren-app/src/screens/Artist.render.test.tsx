@@ -8,7 +8,7 @@ import {
   QUEUE_SOURCE_KINDS,
   albumCardDate,
 } from '@raven/core'
-import type * as Native from '@raven/native'
+import type * as NativeTest from '@/test/nativeWithFakeDisk'
 import { useAudioQueue } from '@raven/ui/headless'
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library'
 import { Dimensions } from 'react-native'
@@ -47,7 +47,7 @@ jest.mock('expo-splash-screen', () => ({
   hideAsync: async () => {},
 }))
 jest.mock('@raven/native', () => ({
-  ...jest.requireActual<typeof Native>('@raven/native'),
+  ...jest.requireActual<typeof NativeTest>('@/test/nativeWithFakeDisk').nativeWithFakeDisk(),
   apiFor: () => mockApi,
   cookieJar: { read: async () => ({}), forget: async () => {} },
   secretStore: {

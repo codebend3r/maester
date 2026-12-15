@@ -4,12 +4,13 @@ import { ArtistGrid } from '@/components/ArtistGrid/ArtistGrid'
 import { ListNotice } from '@/components/ListNotice/ListNotice'
 import { LIST_SHAPES } from '@/components/ListSkeleton/ListSkeleton'
 import { Section } from '@/components/Section/Section'
-import { useFavouriteAlbums, useFavouriteArtists, useFavouriteTracks } from '@/music/listings'
 import { CollectionHeader } from '@/screens/Collection/CollectionHeader'
 import { TrackActions, TrackList } from '@/screens/Collection/TrackList'
 import { ListEnd } from '@/ui/ListEnd/ListEnd'
 import { Page } from '@/shell/Page/Page'
 import styles from '@/screens/Collection/FavouritesCollection.module.scss'
+import { useFavouriteAlbums, useFavouriteArtists, useFavouriteTracks } from '@raven/wren-data'
+import { wrenClient } from '@/lib/wrenClient'
 
 /**
  * Favourites: the artists, the albums and the songs marked a favourite, each under its own
@@ -17,9 +18,15 @@ import styles from '@/screens/Collection/FavouritesCollection.module.scss'
  * A heading shows only while its list has something; the page says so once all are empty.
  */
 export function FavouritesCollection() {
-  const { artists, listing: artistListing } = useFavouriteArtists()
-  const { albums, listing: albumListing } = useFavouriteAlbums()
-  const { tracks, listing: trackListing, count, nextPage, tracksOf } = useFavouriteTracks()
+  const { artists, listing: artistListing } = useFavouriteArtists(wrenClient)
+  const { albums, listing: albumListing } = useFavouriteAlbums(wrenClient)
+  const {
+    tracks,
+    listing: trackListing,
+    count,
+    nextPage,
+    tracksOf,
+  } = useFavouriteTracks(wrenClient)
   const { listing, isEmpty, countLine } = favouritesOf({
     artists: { count: artists.length, listing: artistListing },
     albums: { count: albums.length, listing: albumListing },

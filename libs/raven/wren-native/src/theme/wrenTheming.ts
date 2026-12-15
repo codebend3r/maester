@@ -17,6 +17,10 @@ import {
   useColorScheme,
 } from 'react-native'
 
+import type { WrenKitTokens } from '@/theme/kitTokens'
+import { createQualityChips } from '@/ui/QualityChips'
+import { createWrenIcon } from '@/ui/WrenIcon'
+
 // What a screen paints with: the theme showing, its scheme and its palette.
 export type WrenTheme = { name: WrenThemeName; scheme: ColorScheme; colors: Palette }
 
@@ -44,13 +48,20 @@ type NamedStyles = Record<string, ViewStyle | TextStyle | ImageStyle>
 
 type StyleFactory<S extends NamedStyles> = (theme: WrenTheme) => S
 
+// A component's styles for every theme, as a hook handing back the sheet for the theme showing.
+export type ThemedStyles = <S extends NamedStyles>(factory: StyleFactory<S>) => () => Readonly<S>
+
 /**
  * Reads the app's theme choice through a selector, as a zustand store's hook does, so a
  * component redraws only when what it selects changes.
  */
 type ThemeChoiceReader = <Selected>(selector: (choice: ThemeChoice) => Selected) => Selected
 
-type CreateWrenThemingProps = { useThemeChoice: ThemeChoiceReader }
+type CreateWrenThemingProps = {
+  useThemeChoice: ThemeChoiceReader
+  // The app's sizes for the kit drawn here, the pieces every Wren draws alike.
+  tokens: WrenKitTokens
+}
 
 // The device's scheme now, followed as it changes: which of Settings' two slots is showing.
 const useSystemScheme = (): ColorScheme => systemSchemeOf(useColorScheme())
@@ -60,9 +71,10 @@ const useSystemScheme = (): ColorScheme => systemSchemeOf(useColorScheme())
  * the theme showing, and `themedStyles`, a component's styles for every theme, each made the
  * first time its theme shows and kept. The hook `themedStyles` returns hands back the sheet
  * for the theme showing, so a component re-renders with another when the theme changes and
- * nothing is rebuilt.
+ * nothing is rebuilt. With them come the kit every Wren draws alike, at the app's `tokens`:
+ * `WrenIcon` and `QualityChips`.
  */
-export const createWrenTheming = ({ useThemeChoice }: CreateWrenThemingProps) => {
+export const createWrenTheming = ({ useThemeChoice, tokens }: CreateWrenThemingProps) => {
   // The name of the theme Wren draws in now, following Settings' Appearance and the device.
   const useThemeName = (): WrenThemeName => {
     const scheme = useSystemScheme()
@@ -71,7 +83,7 @@ export const createWrenTheming = ({ useThemeChoice }: CreateWrenThemingProps) =>
 
   const useWrenTheme = (): WrenTheme => THEMES[useThemeName()]
 
-  const themedStyles = <S extends NamedStyles>(factory: StyleFactory<S>) => {
+  const themedStyles: ThemedStyles = <S extends NamedStyles>(factory: StyleFactory<S>) => {
     const sheets = new Map<WrenThemeName, Readonly<S>>()
     const sheetOf = (name: WrenThemeName): Readonly<S> => {
       const kept = sheets.get(name)
@@ -83,5 +95,8 @@ export const createWrenTheming = ({ useThemeChoice }: CreateWrenThemingProps) =>
     return (): Readonly<S> => sheetOf(useThemeName())
   }
 
-  return { useSystemScheme, useWrenTheme, themedStyles }
+  const WrenIcon = createWrenIcon(tokens.icon)
+  const QualityChips = createQualityChips({ themedStyles, useWrenTheme, tokens: tokens.chips })
+
+  return { useSystemScheme, useWrenTheme, themedStyles, WrenIcon, QualityChips }
 }

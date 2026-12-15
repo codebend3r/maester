@@ -1,5 +1,7 @@
 import {
+  DEVICE_CATEGORIES,
   HOME_COPY,
+  type LibraryCategory,
   LIBRARY_PAGE_COPY,
   SEARCH_COPY,
   SETTINGS_COPY,
@@ -15,13 +17,17 @@ import { wrenVersion } from '@/about/version'
 import { WrenLockup, WrenMark } from '@/components/WrenLockup'
 import { useWren } from '@raven/wren-native'
 import { WREN_ROUTES, collectionPathOf, libraryHref } from '@raven/wren-native/headless'
-import { CATEGORIES, type Category } from '@/screens/library/categories'
-import { type WrenTheme, themedStyles, useIsPortrait, useWrenTheme } from '@/theme/wrenTheme'
+import {
+  type WrenTheme,
+  themedStyles,
+  useIsPortrait,
+  useWrenTheme,
+  WrenIcon,
+} from '@/theme/wrenTheme'
 import { FONTS, RADIUS, SHELL_SIZES, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { pressedStyleOf } from '@/ui/press'
 import { ServerStatusChip } from '@/ui/ServerStatusChip'
 import { Unseen } from '@/ui/Unseen'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   sidebar: {
@@ -84,7 +90,7 @@ const tabPlace = ({ label, icon, path }: TabPlaceProps): SidebarPlace => ({
 })
 
 // One of Library's categories as a place the sidebar opens.
-const collectionPlace = ({ kind, label, icon }: Category): SidebarPlace => ({
+const collectionPlace = ({ kind, label, icon }: LibraryCategory): SidebarPlace => ({
   key: kind,
   label,
   icon,
@@ -99,7 +105,7 @@ const TOP_PLACES = [
 ] as const
 
 // Library's categories, under its overline, in Library's order.
-const LIBRARY_PLACES = CATEGORIES.map(collectionPlace)
+const LIBRARY_PLACES = DEVICE_CATEGORIES.map(collectionPlace)
 
 const SETTINGS_PLACE = tabPlace({
   label: SETTINGS_COPY.title,

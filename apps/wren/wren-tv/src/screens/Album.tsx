@@ -16,7 +16,7 @@ import { DetailHead } from '@/screens/detail/DetailHead'
 import { DetailRoute } from '@/screens/detail/DetailRoute'
 import { DETAIL_LIST_CONTENT, DetailSplit } from '@/screens/detail/DetailSplit'
 import { QueueButton } from '@/screens/detail/QueueButton'
-import { useTracklistRows } from '@/screens/detail/useTracklistRows'
+import { useTracklistRows } from '@raven/wren-native'
 import { SPACE, TYPE } from '@/theme/tvTokens'
 import { themedStyles } from '@/theme/wrenTheme'
 import { FavouriteButton } from '@/ui/FavouriteButton'
@@ -40,7 +40,7 @@ function AlbumPage({ session, details }: AlbumPageProps) {
   const favourite = useServerAlbumFavourite({ api: session.api, albumId: album.id })
   const source = { kind: QUEUE_SOURCE_KINDS.album, id: album.id } as const
   const tracksOf = async () => tracks
-  const rowPropsOf = useTracklistRows({ tracks, source })
+  const { rowPropsOf } = useTracklistRows({ tracks, source })
   const cover = coverOf({ albumId: album.id, coverVersion: album.coverVersion })
   const discs = albumDiscsOf({ tracks, discCount }).map(({ key, title, tracks: data }) => ({
     key,

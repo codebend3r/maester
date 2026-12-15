@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { RECENT_KINDS, RECENT_SEARCHES_KEY, type RecentSearch, recentKeyOf } from '@raven/wren'
-import { useRecentSearches } from '@/stores/recentSearches'
+import { useRecentSearches } from '@raven/wren-data'
 
 const LOVE: RecentSearch = { kind: RECENT_KINDS.query, text: 'love' }
 const SIA: RecentSearch = { kind: RECENT_KINDS.artist, id: 3, name: 'Sia' }

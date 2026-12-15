@@ -11,11 +11,10 @@ import Animated, {
 import { type Covers } from '@raven/wren-native'
 import { dropPlaceOf } from '@/screens/nowPlaying/dropPlace'
 import type { UpNextPlace } from '@/screens/nowPlaying/UpNext'
-import { type WrenTheme, themedStyles, useWrenTheme } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { MOTION, PLAYER_SIZES, RADIUS, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
 import { AlbumArt } from '@/ui/AlbumArt'
 import { pressedStyleOf } from '@/ui/press'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 /**
  * How long a finger rests on a row before it lifts to be dragged, in milliseconds, and how far

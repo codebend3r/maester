@@ -4,13 +4,13 @@ import { useRef } from 'react'
 import { ArtistGrid } from '@/components/ArtistGrid/ArtistGrid'
 import { ListNotice } from '@/components/ListNotice/ListNotice'
 import { LIST_SHAPES } from '@/components/ListSkeleton/ListSkeleton'
-import { useAllArtists } from '@/music/listings'
 import { CollectionHeader } from '@/screens/Collection/CollectionHeader'
-import { useCollectionSearch } from '@/screens/Collection/useCollectionSearch'
 import { useListStart } from '@/screens/Collection/useListStart'
 import { Page } from '@/shell/Page/Page'
 import collectionStyles from '@/screens/Collection/Collection.module.scss'
 import styles from '@/screens/Collection/ArtistsCollection.module.scss'
+import { useAllArtists, useCollectionSearch } from '@raven/wren-data'
+import { wrenClient } from '@/lib/wrenClient'
 
 type IndexRailProps = { onLetter: (letter: Letter) => void }
 
@@ -35,7 +35,7 @@ function IndexRail({ onLetter }: IndexRailProps) {
 }
 
 /**
- * Artists: every music library's, each once, by name, as a grid of cards like raven's Artists
+ * Artists: every music library's, each once, by name, as a grid of cards like Raven's Artists
  * tab, with an A to Z rail to jump the grid to the first card under a letter.
  */
 export function ArtistsCollection() {
@@ -44,7 +44,7 @@ export function ArtistsCollection() {
     none: LIBRARY_PAGE_COPY.noArtists,
   })
   const grid = useRef<HTMLUListElement>(null)
-  const { artists, listing } = useAllArtists({ search: '' })
+  const { artists, listing } = useAllArtists({ session: wrenClient, search: '' })
   const shown = matchingArtists({ artists, query: search.query })
   const count = listing.isRead ? plural({ n: shown.length, ...COUNTS_COPY.artists }) : null
   const { listing: listingStart, header } = useListStart({ isShown: shown.length > 0 })

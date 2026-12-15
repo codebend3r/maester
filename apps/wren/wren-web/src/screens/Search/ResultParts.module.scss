@@ -1,5 +1,7 @@
 @use '../../styles/mixins';
 
+$artist-circle-item: 5.5rem;
+
 // The card's main press takes the room Play leaves.
 .card {
   display: grid;
@@ -48,7 +50,7 @@
 
 .circles {
   display: grid;
-  grid-auto-columns: var(--size-artist-circle-item);
+  grid-auto-columns: $artist-circle-item;
   grid-auto-flow: column;
   gap: var(--space-3);
   justify-content: start;

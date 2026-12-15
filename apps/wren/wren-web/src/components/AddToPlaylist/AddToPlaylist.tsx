@@ -1,8 +1,13 @@
 import type { PlaylistSummary, Track } from '@raven/core'
-import { NEW_PLAYLIST_COPY, TRACK_MENU_COPY, countsLineOf, WREN_ICONS } from '@raven/wren'
+import {
+  NEW_PLAYLIST_COPY,
+  TRACK_MENU_COPY,
+  countsLineOf,
+  WREN_ICONS,
+  failureCopyOf,
+} from '@raven/wren'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { type PickedPlaylist, useAddToPlaylist } from '@/components/AddToPlaylist/useAddToPlaylist'
 import { LoadingMark } from '@/components/LoadingMark/LoadingMark'
 import { Notice } from '@/components/Notice/Notice'
 import { queries } from '@/lib/queries'
@@ -13,6 +18,8 @@ import { NewPlaylistForm } from '@/components/NewPlaylistForm/NewPlaylistForm'
 import { Pressable } from '@/ui/Pressable/Pressable'
 import { WrenIcon } from '@/ui/WrenIcon/WrenIcon'
 import styles from '@/components/AddToPlaylist/AddToPlaylist.module.scss'
+import { type PickedPlaylist, useAddToPlaylist } from '@raven/wren-data'
+import { wrenClient } from '@/lib/wrenClient'
 
 const NO_PLAYLISTS: readonly PlaylistSummary[] = []
 
@@ -59,7 +66,7 @@ export function AddToPlaylist({ tracksOf, name, onDone }: AddToPlaylistProps) {
   const playlists = useQuery(queries.ownPlaylistsQuery)
   const [isNaming, setIsNaming] = useState(false)
   const list = playlists.data ?? NO_PLAYLISTS
-  const add = useAddToPlaylist({ tracksOf, onDone })
+  const add = useAddToPlaylist({ session: wrenClient, tracksOf, onDone })
   const isEmpty = playlists.isSuccess && list.length === 0
   return (
     <div className={styles.body}>
@@ -75,7 +82,7 @@ export function AddToPlaylist({ tracksOf, name, onDone }: AddToPlaylistProps) {
       {playlists.isPending && (
         <LoadingMark label={TRACK_MENU_COPY.loading} size={SIZES.loadingMark} />
       )}
-      {playlists.error !== null && <Notice text={playlists.error.message} />}
+      {playlists.error !== null && <Notice text={failureCopyOf(playlists.error)} />}
       {isEmpty && (
         <EmptyState
           body={TRACK_MENU_COPY.noPlaylistsHint(name)}

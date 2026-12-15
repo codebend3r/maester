@@ -4,9 +4,8 @@ import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated'
 
 import { useToastOffset } from '@/shell/useShell'
 import { useToast } from '@raven/wren-native'
-import { type WrenTheme, themedStyles, useWrenTheme } from '@/theme/wrenTheme'
+import { type WrenTheme, themedStyles, useWrenTheme, WrenIcon } from '@/theme/wrenTheme'
 import { RADIUS, SIZE, SPACE, TYPE } from '@/theme/wrenTokens'
-import { WrenIcon } from '@/ui/WrenIcon'
 
 const useStyles = themedStyles(({ colors }: WrenTheme) => ({
   toast: {
