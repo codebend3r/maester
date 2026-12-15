@@ -34,10 +34,7 @@ name: Leave Home as the fixture had it, nothing in progress and no show on Binge
               text: Lantern Bay, .*
               focused: true
           commands:
-            - runFlow:
-                file: clearSpot.dpad.yaml
-                env:
-                  ROW: second
+            - runFlow: clearSpot.dpad.yaml
             - extendedWaitUntil:
                 visible: Show In progress
                 timeout: 30000
@@ -54,11 +51,10 @@ name: Leave Home as the fixture had it, nothing in progress and no show on Binge
           env:
             MARK: Binging
             MARKED: Mark as binging
-            ROW: second
       - runFlow: ../signIn.yaml
 # With no show binged, Home opens on the hero's Play, with whatever is under Continue watching in
 # view below it: Down lands on the shelf's first card, the film's or the episode's, whose marks
-# stand in the first or the second row of its page.
+# stand in its page's status panel.
 - extendedWaitUntil:
     visible:
       text: Play .*
@@ -92,17 +88,12 @@ name: Leave Home as the fixture had it, nothing in progress and no show on Binge
                     text: Kestrel Point
                     focused: true
                 file: clearSpot.dpad.yaml
-                env:
-                  ROW: first
             - runFlow:
                 when:
                   visible:
                     text: Lantern Bay, .*Low Tide
                     focused: true
                 file: clearSpot.dpad.yaml
-                env:
-                  ROW: second
-            # The second episode has no Next, so its marks may stand in either row of its page.
             - runFlow:
                 when:
                   visible:

@@ -1,0 +1,142 @@
+/*
+ * Glass, as the scores' panel is, so the marks read over the backdrop. Binge's
+ * tip rises from the panel, not its cell, so it never runs off a phone's edge.
+ */
+.panel {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  max-width: 100%;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-night-wash);
+  backdrop-filter: blur(12px);
+}
+
+/*
+ * A mark over its caption, both from the cell's left edge, the caption on
+ * the line the scores' names stand on. The control lies flat on the panel
+ * and fills the cell, so the whole cell takes the press, the hover and the
+ * focus ring; the caption lies over its foot.
+ */
+.cell {
+  --caption-line: calc(var(--font-size-xs) * var(--line-body));
+  --cell-radius: calc(var(--radius-lg) - 1px);
+
+  display: grid;
+  grid-template-areas: 'cell';
+
+  > * {
+    grid-area: cell;
+  }
+
+  & + & {
+    border-inline-start: 1px solid var(--color-line);
+  }
+
+  // Binge's own frame fills the cell and stands aside, so its tip is placed from the panel.
+  > span:not(.caption) {
+    position: static;
+    display: grid;
+  }
+
+  // Off or unset reads quiet; the selectors outrank the shared button's pressed look.
+  button,
+  button[aria-pressed]:not(:disabled) {
+    display: grid;
+    grid-template-rows: var(--space-5);
+    justify-content: center;
+    align-content: start;
+    gap: var(--space-0);
+    min-width: 0;
+    padding: var(--space-2);
+    padding-bottom: calc(var(--space-2) + var(--space-0) + var(--caption-line));
+    border-color: transparent;
+    border-radius: 0;
+    outline-offset: -2px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--color-lichen);
+    font-size: var(--font-size-md);
+    font-weight: 600;
+    transform: none;
+  }
+
+  button:hover {
+    background: var(--color-hover);
+  }
+
+  button[aria-pressed='mixed']:not(:disabled) {
+    color: var(--color-bark);
+  }
+
+  button[aria-pressed='true']:not(:disabled) {
+    color: var(--color-leaf-bright);
+  }
+
+  &:first-child button {
+    border-start-start-radius: var(--cell-radius);
+    border-end-start-radius: var(--cell-radius);
+  }
+
+  &:last-child button {
+    border-start-end-radius: var(--cell-radius);
+    border-end-end-radius: var(--cell-radius);
+  }
+}
+
+.caption {
+  align-self: end;
+  justify-self: center;
+  padding: 0 var(--space-2) var(--space-2);
+  color: var(--color-birch);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: var(--line-body);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+// A phone runs the panel across the page, its cells equal shares of the row.
+@media (max-width: 40rem) {
+  .panel {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  // Four marks, a show's, are two rows of two: four captions do not fit one row.
+  .panel:has(> :nth-child(4)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    .cell:nth-child(odd) {
+      border-inline-start: 0;
+    }
+
+    .cell:nth-child(n + 3) {
+      border-block-start: 1px solid var(--color-line);
+    }
+
+    .cell button {
+      border-radius: 0;
+    }
+
+    .cell:nth-child(1) button {
+      border-start-start-radius: var(--cell-radius);
+    }
+
+    .cell:nth-child(2) button {
+      border-start-end-radius: var(--cell-radius);
+    }
+
+    .cell:nth-child(3) button {
+      border-end-start-radius: var(--cell-radius);
+    }
+
+    .cell:nth-child(4) button {
+      border-end-end-radius: var(--cell-radius);
+    }
+  }
+}

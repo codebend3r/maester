@@ -40,4 +40,17 @@ describe('UserRatingButton', () => {
     await userEvent.click(screen.getByRole('button', { name: USER_RATING_COPY.remove }))
     expect(set).toHaveBeenCalledWith({ id: 7, rating: null })
   })
+
+  it("shows the mark alone in a header's panel, and Rate while there is none, named in full either way", () => {
+    const rated = itemDetails({ id: 7, title: 'Heat', userRating: 64 })
+    renderWithProviders({ ui: <UserRatingButton item={rated} isCompact /> })
+    expect(screen.getByRole('button', { name: USER_RATING_COPY.rated(64) })).toHaveTextContent(
+      /^64$/u,
+    )
+    cleanup()
+    renderWithProviders({ ui: <UserRatingButton item={itemDetails({ id: 8 })} isCompact /> })
+    expect(screen.getByRole('button', { name: USER_RATING_COPY.rate })).toHaveTextContent(
+      USER_RATING_COPY.rate,
+    )
+  })
 })

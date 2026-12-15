@@ -8,7 +8,7 @@ import { STORE_KEYS } from '@/stores/storage'
 
 type BingeButtonProps = {
   item: Pick<ItemSummary, 'id' | 'type'>
-  // Its popcorn alone, as a header's panel shows it under its caption, named Binging and pressed while it is.
+  // Its popcorn beside On or Off, as a header's panel shows it over its caption, named Binging and pressed while it is.
   isCompact?: boolean
 }
 
@@ -21,6 +21,8 @@ export const BingeButton = ({ item, isCompact = false }: BingeButtonProps) => {
   const isFull = !isBinging && ids.length >= BINGE_LIMIT
   const hasSeenTipInCache = window.localStorage.getItem(STORE_KEYS.bingeTip) === 'true'
   const shouldShowTip = !hasSeenTip && !hasSeenTipInCache && !isBinging
+  const words = isBinging ? BINGE_COPY.binging : BINGE_COPY.add
+  const compactWords = isBinging ? BINGE_COPY.on : BINGE_COPY.off
   return (
     <span className={styles.control} data-wide={isCompact ? undefined : true}>
       <Button
@@ -30,7 +32,8 @@ export const BingeButton = ({ item, isCompact = false }: BingeButtonProps) => {
         aria-disabled={isFull}
         aria-describedby={shouldShowTip ? tipId : undefined}
         title={isFull ? BINGE_COPY.limit : undefined}
-        className={shouldShowTip ? styles.highlight : undefined}
+        // The panel's cell is the button's whole face there, so the inviting ring stays off it.
+        className={shouldShowTip && !isCompact ? styles.highlight : undefined}
         onClick={() => {
           if (!isFull) {
             window.localStorage.setItem(STORE_KEYS.bingeTip, 'true')
@@ -38,7 +41,7 @@ export const BingeButton = ({ item, isCompact = false }: BingeButtonProps) => {
           }
         }}
       >
-        {!isCompact && (isBinging ? BINGE_COPY.binging : BINGE_COPY.add)}
+        {isCompact ? compactWords : words}
       </Button>
       {shouldShowTip && !isFull && (
         <span className={styles.tip} role="note">

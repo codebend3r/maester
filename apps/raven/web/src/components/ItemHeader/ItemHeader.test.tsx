@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'bun:test'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { ItemHeader, ITEM_HEADER_VARIANTS } from '@/components/ItemHeader/ItemHeader'
+import {
+  ItemHeader,
+  ITEM_HEADER_VARIANTS,
+  PICTURE_SHAPES,
+} from '@/components/ItemHeader/ItemHeader'
 import styles from '@/components/ItemHeader/ItemHeader.module.scss'
 
 const header = (logo: string | null, isPulledUp = false) => (
@@ -20,6 +24,9 @@ const header = (logo: string | null, isPulledUp = false) => (
     />
   </MemoryRouter>
 )
+
+// What a picture says of its video: how far through it is, and whether it is watched.
+type PictureState = { progress?: number; isWatched?: boolean }
 
 describe('ItemHeader', () => {
   it('shows the logo in place of the title, still named by the title', () => {
@@ -133,5 +140,31 @@ describe('ItemHeader', () => {
     const edit = screen.getByRole('button', { name: 'Edit backdrop' })
     expect(play.parentElement).not.toBe(edit.parentElement)
     expect(play.parentElement?.parentElement).toBe(edit.parentElement?.parentElement)
+  })
+
+  it("draws how far through its video along the picture's foot, and a check once it is watched", () => {
+    const pictured = (picture: PictureState) => (
+      <MemoryRouter>
+        <ItemHeader
+          titleId="title"
+          title="Low Tide"
+          byline={null}
+          contentRating={null}
+          facts={[]}
+          ratings={[]}
+          backdrop={null}
+          picture={{ shape: PICTURE_SHAPES.still, url: '/still.jpg', ...picture }}
+          back={{ to: '/shows/2', label: 'Lantern Bay' }}
+        />
+      </MemoryRouter>
+    )
+    const { container, rerender } = render(pictured({ progress: 0.454 }))
+    expect(container.querySelector(`.${styles.pictureTrack} .${styles.fill}`)).toHaveStyle({
+      width: '45%',
+    })
+    expect(container.querySelector(`.${styles.watchedMark}`)).toBeNull()
+    rerender(pictured({ isWatched: true }))
+    expect(container.querySelector(`.${styles.pictureTrack}`)).toBeNull()
+    expect(container.querySelector(`.${styles.watchedMark}`)).not.toBeNull()
   })
 })

@@ -24,10 +24,7 @@ tags:
 # which opens its title's page offering to resume. There a mark and its undoing clear the spot,
 # as the fixture had it, so the shelf goes and Home gives its opening focus to the hero again.
 - runFlow: steps/heroToFilm.dpad.yaml
-- runFlow:
-    file: steps/clearSpot.dpad.yaml
-    env:
-      ROW: first
+- runFlow: steps/clearSpot.dpad.yaml
 - extendedWaitUntil:
     notVisible:
       id: in-progress

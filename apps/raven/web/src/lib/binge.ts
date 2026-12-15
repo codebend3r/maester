@@ -3,6 +3,8 @@ import { BINGE_SHARED_COPY } from '@raven/ui/headless'
 export const BINGE_COPY = {
   ...BINGE_SHARED_COPY,
   binging: 'Binging',
+  on: 'On',
+  off: 'Off',
   add: 'Mark as binging',
   remove: 'Stop binging',
   limit: 'You can binge up to four shows. Remove a show to make room for another.',

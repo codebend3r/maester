@@ -3,7 +3,6 @@ export const COLOURS = {
   night: '#15201e',
   moss: '#2c3e3a',
   bark: '#e6e1d6',
-  barkFaint: 'rgba(241, 236, 226, 0.22)',
   leaf: '#a8262f',
   onLeaf: '#ffffff',
   black: '#000000',
@@ -11,6 +10,26 @@ export const COLOURS = {
   requested: '#237a46',
   onPicture: '#f1ece2',
   lichen: '#9db0a8',
+  // The quiet ink of a mark that is off: --color-lichen-faint.
+  lichenFaint: 'rgba(241, 236, 226, 0.45)',
+  // A thin mark that is on, its ring or its word: --color-leaf-bright.
+  leafBright: '#d8414a',
+  // The ground of a panel and of the rating sheet: --color-canopy.
+  canopy: '#1c2b28',
+  // A panel's frame and the hairlines between its cells: --color-line-strong.
+  line: 'rgba(230, 225, 214, 0.16)',
+  // What a bar or a ring is drawn on before it fills: --color-track.
+  track: 'rgba(230, 225, 214, 0.14)',
+  // What dims the page behind the rating sheet: --color-scrim.
+  scrim: 'rgba(0, 0, 0, 0.55)',
+} as const
+
+// Each review source's own colour along its score's bar: the --color-brand-* tokens.
+export const SCORE_COLOURS = {
+  metacritic: '#5a9e5f',
+  letterboxd: '#00c030',
+  imdb: '#e3b45f',
+  tmdb: '#4fb3a0',
 } as const
 
 // The spacing scale in points, sized for a television watched from the sofa.
@@ -25,13 +44,39 @@ export const FONT_SIZES = {
   small: 18,
   body: 22,
   title: 32,
+  // A score's figure in its panel.
+  figure: 40,
   hero: 48,
+  // The number the rating sheet is for.
+  display: 96,
 } as const
 
 export const RADII = {
   card: 8,
+  panel: 16,
   pill: 999,
 } as const
+
+// The two panels on a title's page: a cell's height, its narrowest width, and a score bar's and the frame's thickness.
+export const PANEL = { height: 132, cellWidth: 150, bar: 4, frame: 1 } as const
+
+// The rings a title's page draws: the viewer's rating in its cell, and a video's progress beside its percentage.
+export const RINGS = {
+  rating: { size: 60, thickness: 4 },
+  progress: { size: 26, thickness: 4 },
+} as const
+
+// The picture beside a title on its page: an episode's still, 16:9, or a film's poster, 2:3.
+export const PAGE_PICTURES = {
+  still: { width: 480, height: 270 },
+  poster: { width: 320, height: 480 },
+} as const
+
+// The progress line along the foot of a title's picture.
+export const PICTURE_BAR = 8
+
+// The rating sheet: its width, and the round minus and plus beside its number.
+export const SHEET = { width: 820, stepper: 88, bar: 8 } as const
 
 // The requested check in a poster's corner, sized to be read from the sofa.
 export const CHECK = { size: 40, inset: 12 } as const

@@ -42,7 +42,6 @@ import { FavouriteButton } from '@/components/FavouriteButton/FavouriteButton'
 import { HeroToggle } from '@/components/HeroToggle/HeroToggle'
 import {
   type HeaderBackdrop,
-  type HeaderProgress,
   ItemHeader,
   itemBackdrop,
   pictureBackdrop,
@@ -60,6 +59,7 @@ import { Summary } from '@/components/Summary/Summary'
 import { TmdbCredit } from '@/components/TmdbCredit/TmdbCredit'
 import { Versions } from '@/components/Versions/Versions'
 import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
+import { WATCHED_VALUES } from '@raven/ui/headless'
 import { api } from '@/lib/api'
 import { displaySettingsQuery, itemQuery, librariesQuery, tracksQuery } from '@/lib/queries'
 import { useMediaMutations } from '@/lib/useMediaMutations'
@@ -79,6 +79,9 @@ type HeaderPicturesProps = {
   // The show's backdrop under an episode, the still standing in for none.
   episodeBackdrop: HeaderBackdrop | null
   play: NonNullable<HeaderPictures['picture']>['play']
+  // How far through the video the viewer is, 0 to 1, and whether it is watched: both drawn on the picture.
+  progress: number
+  isWatched: boolean
 }
 
 type BackProps = Facts & { libraries: readonly Library[] }
@@ -103,8 +106,6 @@ type PlayableConfig = {
   facts: (facts: Facts) => string[]
   tagline: (details: ItemDetails) => string | null
   contentRating: (details: ItemDetails) => string | null
-  // How far through the video the viewer is, where the header says so.
-  progress: (media: MediaItem) => HeaderProgress | undefined
   // A movie has a poster and a backdrop; an episode its still under its show's backdrop.
   pictures: (props: HeaderPicturesProps) => HeaderPictures
   // Whether the page offers Edit images and Edit metadata, once the admin lock is off.
@@ -143,13 +144,13 @@ const episodeEyebrow = ({ show, season, episode }: ItemDetails): ReactNode[] =>
     episode != null && episodeNumberTag(episode),
   ].filter((part) => !!part)
 
-// How much of a video started is left, with its line; nothing for one not started.
-const timeLeft = (media: MediaItem): HeaderProgress | undefined => {
-  const fraction = progressOf(media)
+// How far through a video the viewer is, 0 to 1; nothing once it is watched.
+const underWayOf = (media: MediaItem): number => (media.watched ? 0 : progressOf(media))
+
+// How much of a video under way is left, "34m left"; null for one not started or watched.
+const timeLeftOf = (media: MediaItem): string | null => {
   const left = formatRuntime((media.duration ?? 0) - media.position)
-  return fraction > 0 && left
-    ? { fraction, label: PLAYABLE_ITEM_VIEW_COPY.timeLeft(left) }
-    : undefined
+  return underWayOf(media) > 0 && left ? PLAYABLE_ITEM_VIEW_COPY.timeLeft(left) : null
 }
 
 type AboutProps = {
@@ -196,9 +197,10 @@ const PLAYABLE = {
     facts: movieFacts,
     tagline: (details) => details.tagline,
     contentRating: (details) => details.contentRating,
-    progress: () => undefined,
-    pictures: ({ details, play }) => ({
+    pictures: ({ details, play, progress, isWatched }) => ({
       picture: {
+        progress,
+        isWatched,
         shape: PICTURE_SHAPES.poster,
         url: api.itemImageUrl({
           id: details.id,
@@ -228,9 +230,8 @@ const PLAYABLE = {
     facts: episodeFacts,
     tagline: () => null,
     contentRating: () => null,
-    progress: (media) => timeLeft(media),
-    pictures: ({ still, episodeBackdrop, play }) => ({
-      picture: { shape: PICTURE_SHAPES.still, url: still, play },
+    pictures: ({ still, episodeBackdrop, play, progress, isWatched }) => ({
+      picture: { shape: PICTURE_SHAPES.still, url: still, play, progress, isWatched },
       backdrop: episodeBackdrop,
       variant: ITEM_HEADER_VARIANTS.standard,
     }),
@@ -257,7 +258,7 @@ type PlayableItemViewProps = {
  * A movie's or an episode's page once the item, the library's files it
  * shows and the version Play starts are known: the header with Play (or
  * Resume, with Play from the beginning beside it), Download, favourite and
- * Watched, and with the admin lock off the editors and the
+ * Watched, how much of a video under way is left, and with the admin lock off the editors and the
  * file's menu (its picture plays too), whether this browser cannot play
  * that version, then the summary beside the file's facts, its versions, an
  * episode's neighbours, the people, a movie's reviews and TMDB's credit.
@@ -314,6 +315,8 @@ export const PlayableItemView = ({
   const episodeBackdrop =
     item.show && show.isPending ? null : (showBackdrop ?? pictureBackdrop(still))
   const hasSummary = !!tagline || !!details.summary
+  const underWay = underWayOf(primary)
+  const timeLeft = timeLeftOf(primary)
   const { About, Saga, Reviews } = config
 
   return (
@@ -329,7 +332,6 @@ export const PlayableItemView = ({
         contentRating={config.contentRating(details)}
         facts={config.facts({ details, primary })}
         ratings={details.ratings}
-        progress={config.progress(primary)}
         logo={
           showsLogo
             ? api.itemImageUrl({
@@ -339,7 +341,14 @@ export const PlayableItemView = ({
               })
             : null
         }
-        {...config.pictures({ details, still, episodeBackdrop, play: playPicture })}
+        {...config.pictures({
+          details,
+          still,
+          episodeBackdrop,
+          play: playPicture,
+          progress: underWay,
+          isWatched: primary.watched,
+        })}
         status={[
           {
             caption: USER_RATING_COPY.caption,
@@ -351,6 +360,8 @@ export const PlayableItemView = ({
               <WatchedToggle
                 state={primary.watched ? WATCHED_STATES.watched : WATCHED_STATES.unwatched}
                 onToggle={() => watched.mutate(!primary.watched)}
+                values={WATCHED_VALUES.single}
+                progress={underWay}
               />
             ),
           },
@@ -415,6 +426,7 @@ export const PlayableItemView = ({
             }}
           />
         </AdminOnly>
+        {timeLeft && <span className={styles.left}>{timeLeft}</span>}
       </ItemHeader>
 
       <PlaybackNote media={primary} />

@@ -43,7 +43,8 @@ tags:
     visible: Seasons
     timeout: 30000
 - scrollUntilVisible:
-    element: Mark show watched|Show watched
+    element:
+      id: item-mark-watched
     direction: UP
     centerElement: true
     timeout: 30000

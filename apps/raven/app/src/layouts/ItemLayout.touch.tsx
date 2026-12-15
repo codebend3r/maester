@@ -7,9 +7,8 @@ import { BUTTON_TONES } from '@raven/native/headless'
 
 import { HomeScrollView } from '@/layouts/ScrollHome.touch'
 import { TouchFactChips } from '@/layouts/FactChips'
-import { touchPicker } from '@/layouts/Picker.touch'
 import { RATING_PANEL_SIZES, RatingPanel } from '@/layouts/RatingPanel'
-import { ratingPickerOf } from '@/layouts/ratingPicker'
+import { TouchStatusPanel } from '@/layouts/StatusPanel.touch'
 import { Text } from '@/layouts/Text'
 import { CARD_SHAPES } from '@/queries/cards'
 import {
@@ -20,7 +19,7 @@ import {
   type PersonCard,
   type VersionRow,
 } from '@/queries/itemPage'
-import { CardPicture } from '@/layouts/Card'
+import { CHECK_PLACES, CardPicture } from '@/layouts/Card'
 import { ITEM_LAYOUT_COPY } from '@/layouts/copy'
 import { HeroHome } from '@/layouts/HeroHome'
 import { TouchNav } from '@/layouts/TouchNav'
@@ -30,6 +29,7 @@ import { useToneStyles } from '@/layouts/formStyles'
 import {
   ITEM_ACTIONS,
   ITEM_HEADINGS,
+  HERO_PICTURE_IDS,
   ITEM_TEST_IDS,
   WATCHED_MARK,
   type ItemAction,
@@ -42,6 +42,7 @@ import {
   heroFactsOf,
   heroPictureOf,
   playLabelOf,
+  type ItemMark,
   type ItemRating,
 } from '@/layouts/itemKit'
 import { isTabletClass } from '@/layouts/screenSizes'
@@ -165,21 +166,32 @@ type HeroProps = {
   actions: ItemAction[]
   links: ItemAction[]
   rating: ItemRating | null
+  marks: ItemMark[]
   onOpen: Opens
 }
 
-const { Picker } = touchPicker
-
-const Hero = ({ hero, actions, links, rating, onOpen }: HeroProps) => {
+/**
+ * The heading: the picture beside the names and facts, then the scores' panel and the viewer's
+ * own marks', the actions and the summary. On a phone each panel spans the width, the marks
+ * under the scores; on a tablet the marks stand beside the scores where both fit the line, else
+ * under them.
+ */
+const Hero = ({ hero, actions, links, rating, marks, onOpen }: HeroProps) => {
   const styles = useStyles()
   const { width } = useWindowDimensions()
   const isWide = isTabletClass(useScreenClass())
   const widths = isWide ? HERO_WIDTHS.tablet : HERO_WIDTHS.phone
   const facts = heroFactsOf(hero)
+  const hasPanels = hero.ratings.length > 0 || rating !== null || marks.length > 0
   return (
     <View style={styles.hero}>
       <View style={styles.headRow}>
-        <CardPicture card={heroPictureOf(hero)} width={widths[hero.poster.shape]} />
+        <CardPicture
+          card={heroPictureOf(hero)}
+          checkPlace={CHECK_PLACES.top}
+          testIDs={HERO_PICTURE_IDS}
+          width={widths[hero.poster.shape]}
+        />
         <View style={styles.words}>
           <HeroHome
             eyebrowStyle={styles.eyebrow}
@@ -196,13 +208,22 @@ const Hero = ({ hero, actions, links, rating, onOpen }: HeroProps) => {
           {isWide && <Synopsis hero={hero} isBeside />}
         </View>
       </View>
-      <RatingPanel ratings={hero.ratings} size={RATING_PANEL_SIZES.full} sizes={SIZES} />
+      {hasPanels && (
+        <View style={[styles.panels, isWide && styles.panelsBeside]}>
+          <RatingPanel ratings={hero.ratings} size={RATING_PANEL_SIZES.full} sizes={SIZES} />
+          <TouchStatusPanel isStacked={!isWide} marks={marks} rating={rating} />
+        </View>
+      )}
       <View style={styles.actionRow}>
         <View style={styles.actions}>
           {actions.map((action) => (
             <ActionButton key={action.key} action={action} />
           ))}
-          {rating !== null && <Picker {...ratingPickerOf(rating)} />}
+          {hero.spot !== null && (
+            <Text style={styles.timeLeft} testID={ITEM_TEST_IDS.timeLeft}>
+              {hero.spot.label}
+            </Text>
+          )}
         </View>
         {links.length > 0 && (
           <View style={styles.links}>
@@ -432,11 +453,11 @@ const Backdrop = ({ backdrop }: BackdropProps) => {
 /**
  * An item on a phone or tablet: the backdrop behind the whole page, fixed while it scrolls, and
  * over it the way back, then the poster at the top left beside the names and facts, the
- * actions, the summary and the file, then a movie's versions, a season's episodes, a show's
+ * scores and the viewer's own marks, the actions, the summary and the file, then a movie's versions, a season's episodes, a show's
  * seasons or a person's runs of titles, and the cast, each of whom opens their page. It scrolls as one page, clear of the side insets held sideways. The
  * marks are drawn at once and Play once it is known, as on the web.
  */
-const ItemLayout = ({ page, actions, links, rating, onOpen, onBack }: ItemLayoutProps) => {
+const ItemLayout = ({ page, actions, links, rating, marks, onOpen, onBack }: ItemLayoutProps) => {
   const styles = useStyles()
   const insets = useSafeAreaInsets()
   const gutters = useGutters()
@@ -450,7 +471,14 @@ const ItemLayout = ({ page, actions, links, rating, onOpen, onBack }: ItemLayout
       >
         <View style={[styles.head, padded]}>
           <Top onBack={onBack} />
-          <Hero actions={actions} hero={page.hero} links={links} onOpen={onOpen} rating={rating} />
+          <Hero
+            actions={actions}
+            hero={page.hero}
+            links={links}
+            marks={marks}
+            onOpen={onOpen}
+            rating={rating}
+          />
         </View>
         {page.file.length > 0 && (
           <View style={padded}>
@@ -524,7 +552,17 @@ const useStyles = themedStyles((colours) =>
     fill: { height: '100%', borderRadius: SIZES.space0, backgroundColor: colours.accent },
     // The actions at the left and the ways up at the right, which keep right on a row of their own.
     actionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SIZES.space1 },
-    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SIZES.space1 },
+    actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SIZES.space1 },
+    // What is left of a video in progress, beside its buttons.
+    timeLeft: {
+      color: colours.text,
+      fontSize: SIZES.textSm,
+      fontWeight: '600',
+      paddingHorizontal: SIZES.space1,
+    },
+    // The scores over the marks on a phone; side by side on a tablet, wrapping where they do not fit.
+    panels: { gap: SIZES.space2 },
+    panelsBeside: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' },
     links: {
       flexGrow: 1,
       flexDirection: 'row',

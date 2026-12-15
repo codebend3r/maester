@@ -40,6 +40,17 @@ tags:
     visible: Resume from 0:(29|3[0-2])
     timeout: 30000
 - assertVisible: Play from the beginning
+# Part way, the page says what is left beside its buttons, its picture wears the progress line,
+# and the Watched cell says how far through it is (after its label on Android, in its value on
+# Apple).
+- assertVisible:
+    id: item-time-left
+    text: '.* left'
+- assertVisible:
+    id: item-picture-progress
+- assertVisible:
+    id: item-mark-watched
+    text: '(.*, )?\d+%'
 # Resume plays on from the spot, not from the start: paused again, the time is at or past it. The
 # pause takes five to fifteen seconds, so a film that started over would be paused well short of
 # half a minute.
@@ -52,3 +63,7 @@ tags:
 # the spot either way.
 - runFlow: steps/leaveUnstarted.touch.yaml
 - assertNotVisible: Resume from .*
+- assertNotVisible:
+    id: item-time-left
+- assertNotVisible:
+    id: item-picture-progress

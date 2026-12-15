@@ -56,7 +56,83 @@ tags:
     env:
       MARK: Favourite
       MARKED: Favourite
-      ROW: first
+# Your rating is the panel's first cell, Left of Watched and Favourite. Select opens the rating
+# sheet with the remote on its figure, which starts a film with no rating at 50: Right twice
+# raises it by two, and Down reaches Save rating, which closes the sheet with the cell saying the
+# mark. The figure's value follows its label in the same description.
+- repeat:
+    while:
+      notVisible:
+        text: 'Your rating: .*'
+        focused: true
+    times: 3
+    commands:
+      - pressKey: Remote Dpad Left
+- assertVisible:
+    text: 'Your rating: No rating'
+    focused: true
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: Save rating
+    timeout: 10000
+- assertVisible: 'Your rating, 50 out of 100'
+- assertNotVisible: Remove rating
+- pressKey: Remote Dpad Right
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible: 'Your rating, 52 out of 100'
+    timeout: 10000
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible:
+      text: Save rating
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: 'Your rating: 52 out of 100'
+      focused: true
+    timeout: 10000
+- assertNotVisible: Save rating
+# Opened again, the sheet starts at the mark and offers Remove rating beside Save rating, which
+# takes the mark back, as the fixture had it.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: Remove rating
+    timeout: 10000
+- assertVisible: 'Your rating, 52 out of 100'
+- pressKey: Remote Dpad Down
+- repeat:
+    while:
+      notVisible:
+        text: Remove rating
+        focused: true
+    times: 2
+    commands:
+      - pressKey: Remote Dpad Right
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: 'Your rating: No rating'
+      focused: true
+    timeout: 10000
+# Back closes the sheet with nothing changed, whatever the figure was moved to.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: Save rating
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible: 'Your rating, 51 out of 100'
+    timeout: 10000
+- pressKey: Back
+- extendedWaitUntil:
+    notVisible: Save rating
+    timeout: 10000
+- assertVisible:
+    text: 'Your rating: No rating'
+    focused: true
 # Back through the library and Libraries to Home, and Favourites now lists the film.
 - pressKey: Back
 - extendedWaitUntil:

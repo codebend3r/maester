@@ -7,6 +7,13 @@ export const progressOf = (media: MediaItem): number =>
     : 0
 
 /**
+ * How far a video under way got, as the whole percentage its Watched mark reads: 0 once it is
+ * watched, before it starts, and while it rounds to nothing.
+ */
+export const underWayPercentOf = (media: MediaItem): number =>
+  media.watched ? 0 : Math.round(progressOf(media) * 100)
+
+/**
  * What is left of a video from where playback stopped, in whole minutes, as
  * "62 min left"; null for one not started. A last few seconds round up to a
  * minute rather than down to none.

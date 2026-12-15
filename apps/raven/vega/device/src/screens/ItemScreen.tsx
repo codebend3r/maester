@@ -1,19 +1,25 @@
 import {
   episodeNumberTag,
+  formatDuration,
   type ItemChild,
   type ItemDetails,
   ITEM_TYPES,
   type ItemType,
+  type MediaItem,
   primaryVersion,
-  steppedUserRating,
-  USER_RATING_STEP,
 } from '@raven/core'
-import { type ComponentType, createElement } from 'react'
+import { type ComponentType, createElement, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { ActionButton } from '@/components/ActionButton'
 import { QueryBody } from '@/components/QueryBody'
+import { RatingSheet } from '@/components/RatingSheet'
+import { ScoresPanel } from '@/components/ScoresPanel'
+import { StatusPanel } from '@/components/StatusPanel'
+import { EpisodeStill, FilmPoster } from '@/components/TitlePicture'
 import { VEGA_COPY } from '@/copy'
+import { isStatusUnder, scoreCellsOf } from '@/item/scoreCells'
+import { timeLeftIn } from '@/item/underWay'
 import { useNavigation } from '@/navigation/navigation'
 import { type Screen, SCREEN_KINDS } from '@/navigation/screens'
 import { useItem, useSetItemRating } from '@/queries/queries'
@@ -21,51 +27,33 @@ import { COLOURS, FONT_SIZES, SPACE } from '@/theme/tokens'
 
 type DetailsProps = { item: ItemDetails }
 
-// A movie's or an episode's Play, or Resume where it stopped, on the version Play starts.
-const PlayActions = ({ item }: DetailsProps) => {
+type PlayRowProps = { media: MediaItem }
+
+/**
+ * Play, or Resume with the spot the video stopped at and how long is left of it. Resume is said
+ * without its spot, which the time left beside it says.
+ */
+const PlayRow = ({ media }: PlayRowProps) => {
   const open = useNavigation((state) => state.open)
-  const media = primaryVersion(item.versions)
+  const isStarted = media.position > 0
+  const left = timeLeftIn(media)
   return (
-    media !== undefined && (
+    <View style={styles.play}>
       <ActionButton
-        label={media.position > 0 ? VEGA_COPY.resume : VEGA_COPY.play}
+        label={isStarted ? VEGA_COPY.resumeAt(formatDuration(media.position)) : VEGA_COPY.play}
+        accessibilityLabel={isStarted ? VEGA_COPY.resume : VEGA_COPY.play}
         onPress={() => open({ kind: SCREEN_KINDS.player, media })}
         hasTVPreferredFocus
       />
-    )
+      {left !== null && <Text style={styles.left}>{left}</Text>}
+    </View>
   )
 }
 
-/**
- * The viewer's own mark for the title, from 0 to 100: what it stands at, Lower and Higher a
- * step at a time, and Remove once there is one.
- */
-const RatingActions = ({ item }: DetailsProps) => {
-  const save = useSetItemRating(item.id)
-  const rating = item.userRating
-  const step = (by: number) => save.mutate(steppedUserRating({ rating, by }))
-  return (
-    <View style={styles.rating}>
-      <Text style={styles.facts}>
-        {rating === null ? VEGA_COPY.notRated : VEGA_COPY.yourRating(rating)}
-      </Text>
-      <View style={styles.ratingButtons}>
-        <ActionButton
-          label={VEGA_COPY.rateLower}
-          accessibilityLabel={VEGA_COPY.rateLowerSaid}
-          onPress={() => step(-USER_RATING_STEP)}
-        />
-        <ActionButton
-          label={VEGA_COPY.rateHigher}
-          accessibilityLabel={VEGA_COPY.rateHigherSaid}
-          onPress={() => step(USER_RATING_STEP)}
-        />
-        {rating !== null && (
-          <ActionButton label={VEGA_COPY.removeRating} onPress={() => save.mutate(null)} />
-        )}
-      </View>
-    </View>
-  )
+// A movie's or an episode's way in, on the version Play starts; nothing for one with no file.
+const PlayActions = ({ item }: DetailsProps) => {
+  const media = primaryVersion(item.versions)
+  return media !== undefined && <PlayRow media={media} />
 }
 
 type ChildrenByType = { [C in ItemChild as C['type']]: C }
@@ -136,17 +124,56 @@ const ACTIONS = {
   [ITEM_TYPES.season]: ChildActions,
 } as const satisfies Record<ItemType, ComponentType<DetailsProps>>
 
-// A title's facts over the way into it.
+// The picture beside a title: a film's poster or an episode's still, each with its file's marks; none for a show or a season.
+const PICTURES = {
+  [ITEM_TYPES.movie]: FilmPoster,
+  [ITEM_TYPES.episode]: EpisodeStill,
+  [ITEM_TYPES.show]: null,
+  [ITEM_TYPES.season]: null,
+} as const satisfies Record<ItemType, ComponentType<DetailsProps> | null>
+
+/**
+ * A title's page: its facts, its review scores beside the viewer's own marks (under them once
+ * four scores fill the row), its summary, and the way into it. It opens with the focus on the
+ * way in, the marks one press up; Your rating opens the rating sheet over the page.
+ */
 const ItemPage = ({ item }: DetailsProps) => {
   const Actions = ACTIONS[item.type]
+  const Picture = PICTURES[item.type]
+  const scores = scoreCellsOf(item)
+  const save = useSetItemRating(item.id)
+  const [isRating, setIsRating] = useState(false)
+  const ratingCell = useRef<View>(null)
+  const closeSheet = () => {
+    setIsRating(false)
+    ratingCell.current?.requestTVFocus()
+  }
   return (
-    <ScrollView contentContainerStyle={styles.page}>
-      <Text style={styles.title}>{item.title}</Text>
-      {item.year !== null && <Text style={styles.facts}>{item.year}</Text>}
-      {item.summary !== null && <Text style={styles.summary}>{item.summary}</Text>}
-      <Actions item={item} />
-      <RatingActions item={item} />
-    </ScrollView>
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.page}>
+        {Picture !== null && <Picture item={item} />}
+        <View style={styles.facts}>
+          <Text style={styles.title}>{item.title}</Text>
+          {item.year !== null && <Text style={styles.year}>{item.year}</Text>}
+          <View style={isStatusUnder(scores) ? styles.panelsStacked : styles.panels}>
+            <ScoresPanel scores={scores} />
+            <StatusPanel item={item} onRate={() => setIsRating(true)} ratingCell={ratingCell} />
+          </View>
+          {item.summary !== null && <Text style={styles.summary}>{item.summary}</Text>}
+          <Actions item={item} />
+        </View>
+      </ScrollView>
+      {isRating && (
+        <RatingSheet
+          rating={item.userRating}
+          onChoose={(rating) => {
+            save.mutate(rating)
+            closeSheet()
+          }}
+          onClose={closeSheet}
+        />
+      )}
+    </View>
   )
 }
 
@@ -161,11 +188,15 @@ export const ItemScreen = ({ screen }: ItemScreenProps) => {
 }
 
 const styles = StyleSheet.create({
-  page: { gap: SPACE.medium, padding: SPACE.edge, alignItems: 'flex-start' },
+  screen: { flex: 1 },
+  page: { flexDirection: 'row', gap: SPACE.edge, padding: SPACE.edge, alignItems: 'flex-start' },
+  facts: { flexShrink: 1, gap: SPACE.medium, alignItems: 'flex-start' },
   title: { color: COLOURS.bark, fontSize: FONT_SIZES.hero },
-  facts: { color: COLOURS.barkFaint, fontSize: FONT_SIZES.body },
+  year: { color: COLOURS.lichen, fontSize: FONT_SIZES.body },
+  panels: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.medium },
+  panelsStacked: { gap: SPACE.medium, alignItems: 'flex-start' },
   summary: { color: COLOURS.bark, fontSize: FONT_SIZES.body, maxWidth: 1100 },
+  play: { flexDirection: 'row', alignItems: 'center', gap: SPACE.large },
+  left: { color: COLOURS.bark, fontSize: FONT_SIZES.body, fontWeight: 'bold' },
   children: { gap: SPACE.small, alignItems: 'flex-start' },
-  rating: { gap: SPACE.small, alignItems: 'flex-start' },
-  ratingButtons: { flexDirection: 'row', gap: SPACE.medium, alignItems: 'center' },
 })

@@ -10,6 +10,8 @@ export const LIBRARY_GRID_COPY = {
 
 export const ITEM_PAGE_COPY = {
   show: 'Show',
+  // What is left of a video under way, after core's runtime: "34m left".
+  timeLeft: (left: string) => `${left} left`,
   seasons: 'Seasons',
   episodes: { one: 'episode', many: 'episodes' },
   episodeNumber: (episode: number) => `E${episode}`,

@@ -42,3 +42,10 @@ export const ratingPickerOf = ({ value, onChoose }: ItemRating): PickerProps<str
   value: ratingKeyOf(value),
   onChoose: (key) => onChoose(ratingOfKey(key)),
 })
+
+// How many ticks a held key moves the rating by one before it moves faster.
+const HOLD_SLOW_TICKS = 10
+
+// How far one tick of a held key moves a TV's rating: by one at first, then by the picker's step.
+export const ratingHoldStepOf = (ticks: number): number =>
+  ticks < HOLD_SLOW_TICKS ? 1 : USER_RATING_STEP

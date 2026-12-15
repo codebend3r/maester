@@ -46,7 +46,7 @@ import { SelectionScope, sourceOf } from '@/components/SelectionScope/SelectionS
 import { ShuffleButton } from '@/components/ShuffleButton/ShuffleButton'
 import { Summary } from '@/components/Summary/Summary'
 import { TmdbCredit } from '@/components/TmdbCredit/TmdbCredit'
-import { WATCHED_TOGGLE_COPY } from '@/components/WatchedToggle/copy'
+import { WATCHED_VALUES } from '@raven/ui/headless'
 import { WatchedToggle } from '@/components/WatchedToggle/WatchedToggle'
 import { HeroToggle } from '@/components/HeroToggle/HeroToggle'
 import { api } from '@/lib/api'
@@ -150,7 +150,7 @@ const ShowView = ({ details }: ShowViewProps) => {
             },
             {
               caption: COMMON_COPY.watched,
-              control: <WatchedToggle {...toggle} phoneWords={WATCHED_TOGGLE_COPY.show} />,
+              control: <WatchedToggle {...toggle} values={WATCHED_VALUES.group} />,
             },
             { caption: BINGE_COPY.binging, control: <BingeButton item={details} isCompact /> },
             {

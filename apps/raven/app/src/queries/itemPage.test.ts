@@ -63,7 +63,9 @@ describe('playablePage', () => {
       rating: 'R',
       ratings: BUSBOYS.ratings,
       facts: movieFacts({ details: BUSBOYS, primary: BUSBOYS_FILE }),
-      progress: { fraction: 0.5, label: '50 min left' },
+      progress: null,
+      spot: { fraction: 0.5, label: '50m left' },
+      check: null,
       poster: { shape: CARD_SHAPES.poster, picture: at('/api/pictures/items/40/poster/p40') },
       backdrop: at('/api/pictures/items/40/backdrop/b40'),
       tagline: 'Every table has a story.',
@@ -72,9 +74,21 @@ describe('playablePage', () => {
     })
   })
 
-  it('says nothing is left of a movie not started', () => {
+  it('says nothing is left of a movie not started, or watched', () => {
     const fresh = { ...BUSBOYS_FILE, position: 0 }
-    expect(movie({ versions: [fresh] }).hero.progress).toBeNull()
+    expect(movie({ versions: [fresh] }).hero.spot).toBeNull()
+    const watched = { ...BUSBOYS_FILE, watched: true }
+    expect(movie({ versions: [watched] }).hero.spot).toBeNull()
+  })
+
+  it('says what is left as the web does, in hours, minutes or seconds', () => {
+    const duration = 6000
+    const leftOf = (left: number) =>
+      movie({ versions: [{ ...BUSBOYS_FILE, duration, position: duration - left }] }).hero.spot
+        ?.label
+    expect(leftOf(34 * 60)).toBe('34m left')
+    expect(leftOf(72 * 60)).toBe('1h 12m left')
+    expect(leftOf(20)).toBe('20s left')
   })
 
   it('lists the cast once a person, with their photo or initials, each opening their page', () => {

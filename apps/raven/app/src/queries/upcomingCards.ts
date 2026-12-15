@@ -244,6 +244,8 @@ export const upcomingPageOf = ({
         ...details.genres,
       ]),
       progress: null,
+      spot: null,
+      check: null,
       poster: {
         shape: CARD_SHAPES.poster,
         picture: posterOf({ poster: details.poster, api, headersFor }),

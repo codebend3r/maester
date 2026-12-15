@@ -2,7 +2,7 @@
 
 Which features each Wren app's end to end suite exercises, so the gaps show at a glance. A row is a feature of Wren's; a column is one of the apps Wren ships as. Raven's video apps have a table of their own, [Raven's end to end coverage](../../raven/docs/e2e-coverage.md). It lists what the suites run, not what unit tests cover.
 
-Read on 2026-12-12 from the suites themselves. A new end to end test, or a new Wren app, changes this table: update it in the same change.
+Read on 2026-12-15 from the suites themselves. A new end to end test, or a new Wren app, changes this table: update it in the same change.
 
 | Mark | Meaning |
 | :-: | --- |

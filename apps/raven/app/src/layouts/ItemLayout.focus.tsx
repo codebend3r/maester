@@ -7,17 +7,19 @@ import { BUTTON_TONES } from '@raven/native/headless'
 import { Text } from '@/layouts/Text'
 import { CARD_SHAPES, type ShelfCard } from '@/queries/cards'
 import { type ItemHero, type ItemPage, type PersonCard, type VersionRow } from '@/queries/itemPage'
-import { CardPicture } from '@/layouts/Card'
+import { CHECK_PLACES, CardPicture } from '@/layouts/Card'
 import { ITEM_LAYOUT_COPY } from '@/layouts/copy'
 import { FocusBand } from '@/layouts/FocusBand'
 import { FocusFactChips } from '@/layouts/FactChips'
-import { focusCardWidthOf, FocusCard } from '@/layouts/FocusCard'
+import { focusCardWidthOf, FocusCard, TV_WATCHED_BADGE } from '@/layouts/FocusCard'
 import { HeroHome } from '@/layouts/HeroHome'
 import { HomePlate } from '@/layouts/HomePlate.focus'
 import { useOpenerFocus, useOpeningFocus, useScreenFocusScope } from '@/layouts/focus'
 import { useToneStyles } from '@/layouts/formStyles'
 import {
   ITEM_HEADINGS,
+  HERO_PICTURE_IDS,
+  ITEM_TEST_IDS,
   type ItemAction,
   type ItemKit,
   type ItemLayoutProps,
@@ -27,12 +29,12 @@ import {
   heroFactsOf,
   heroPictureOf,
   playLabelOf,
+  type ItemMark,
   type ItemRating,
 } from '@/layouts/itemKit'
 import { LINE_RATIO } from '@/layouts/textHeights'
-import { focusPicker } from '@/layouts/Picker.focus'
 import { RATING_PANEL_SIZES, RatingPanel } from '@/layouts/RatingPanel'
-import { ratingPickerOf } from '@/layouts/ratingPicker'
+import { FocusStatusPanel } from '@/layouts/StatusPanel.focus'
 import { OPACITIES } from '@/theme/appTheme'
 import { TV_GUTTER, TV_SIZES, tvSize } from '@/theme/tvSizes'
 import { translucent } from '@/theme/translucent'
@@ -129,16 +131,26 @@ const ActionButton = ({ action, isFirst }: ActionButtonProps) => {
   )
 }
 
-type ActionRowProps = { actions: ItemAction[]; isFirstRow: boolean }
+type ActionRowProps = {
+  actions: ItemAction[]
+  isFirstRow: boolean
+  // What is left of a video in progress, said beside the row's buttons; null for none.
+  timeLeft: string | null
+}
 
 // A row of actions; on the first row the first action takes the opening focus.
-const ActionRow = ({ actions, isFirstRow }: ActionRowProps) => {
+const ActionRow = ({ actions, isFirstRow, timeLeft }: ActionRowProps) => {
   const styles = useStyles()
   return (
     <View style={styles.actions}>
       {actions.map((action, index) => (
         <ActionButton key={action.key} action={action} isFirst={isFirstRow && index === 0} />
       ))}
+      {timeLeft !== null && (
+        <Text style={styles.timeLeft} testID={ITEM_TEST_IDS.timeLeft}>
+          {timeLeft}
+        </Text>
+      )}
     </View>
   )
 }
@@ -184,86 +196,120 @@ const FACT_VALUE_VIEWS = {
   [FACT_COUNTS.several]: FactChips,
 } as const satisfies Record<FactCount, ComponentType<FactValuesProps>>
 
-const { Picker } = focusPicker
+const NO_MARKS: ItemMark[] = []
+
+type PanelsProps = { hero: ItemHero; rating: ItemRating | null; marks: ItemMark[] }
+
+/**
+ * The scores' panel and, beside it, the viewer's own marks', which drops under the scores where
+ * the two do not fit the line, as with four scores.
+ */
+const Panels = ({ hero, rating, marks }: PanelsProps) => {
+  const styles = useStyles()
+  return (
+    <View style={styles.panels}>
+      <RatingPanel ratings={hero.ratings} size={RATING_PANEL_SIZES.full} sizes={TV_SIZES} />
+      <FocusStatusPanel marks={marks} rating={rating} />
+    </View>
+  )
+}
 
 type HeroProps = {
   hero: ItemHero
   // The actions, or null while what Play starts is still being read.
   actions: ItemAction[] | null
   rating: ItemRating | null
+  marks: ItemMark[]
   links: ItemAction[]
   file: ItemPage['file']
   onOpen: ItemLayoutProps['onOpen']
 }
 
 /**
- * The heading over the backdrop: the picture beside the show's title art, the names, facts and
- * summary, then the actions in a row, the first taking the remote's focus while the page opens,
- * and the links up on a row of their own below, so neither row runs off the screen.
+ * The heading over the backdrop: the picture beside the show's title art, the names and facts,
+ * the scores beside the viewer's own marks, the summary, then the actions in a row, the first
+ * taking the remote's focus while the page opens, and the links up on a row of their own below,
+ * so neither row runs off the screen. The words keep their measure; the panels run on past it,
+ * to the screen's gutter. The panels are a focus band of their own, as wide as the heading, so
+ * Up from Play lands on a mark wherever the marks stand over it; they are drawn with Play, so
+ * nothing is there to take the opening focus first.
  */
-const Hero = ({ hero, actions, links, rating, file, onOpen }: HeroProps) => {
+const Hero = ({ hero, actions, links, rating, marks, file, onOpen }: HeroProps) => {
   const styles = useStyles()
   const facts = heroFactsOf(hero)
+  // The marks wait for the actions, so Play is there to take the opening focus before any of them.
+  const hasMarks = actions !== null && (rating !== null || marks.length > 0)
   return (
     <View style={styles.hero}>
       <CardPicture
+        badge={TV_WATCHED_BADGE}
         card={heroPictureOf(hero)}
+        checkPlace={CHECK_PLACES.top}
+        testIDs={HERO_PICTURE_IDS}
         radius={TV_SIZES.radius}
         width={HERO_WIDTHS[hero.poster.shape]}
       />
       <View style={styles.words}>
-        <HeroHome
-          eyebrowStyle={styles.eyebrow}
-          hero={hero}
-          linkStyle={({ focused }) => [styles.homeLink, focused && styles.focused]}
-          logoHeight={LOGO_HEIGHT}
-          maxWidth={WORDS_WIDTH}
-          onOpen={onOpen}
-        />
-        <HeroTitle hero={hero} maxWidth={WORDS_WIDTH} />
-        {hero.byline !== null && <Text style={styles.byline}>{hero.byline}</Text>}
-        {facts !== '' && <Text style={styles.line}>{facts}</Text>}
-        {hero.progress !== null && <ProgressLine progress={hero.progress} />}
-        <RatingPanel ratings={hero.ratings} size={RATING_PANEL_SIZES.full} sizes={TV_SIZES} />
-        {(hero.tagline !== null || hero.summary !== null) && (
-          <View style={styles.synopsis}>
-            {hero.tagline !== null && <Text style={styles.tagline}>{hero.tagline}</Text>}
-            {hero.summary !== null && (
-              <Text numberOfLines={4} style={styles.summary}>
-                {hero.summary}
-              </Text>
-            )}
-          </View>
+        <View style={styles.measure}>
+          <HeroHome
+            eyebrowStyle={styles.eyebrow}
+            hero={hero}
+            linkStyle={({ focused }) => [styles.homeLink, focused && styles.focused]}
+            logoHeight={LOGO_HEIGHT}
+            maxWidth={WORDS_WIDTH}
+            onOpen={onOpen}
+          />
+          <HeroTitle hero={hero} maxWidth={WORDS_WIDTH} />
+          {hero.byline !== null && <Text style={styles.byline}>{hero.byline}</Text>}
+          {facts !== '' && <Text style={styles.line}>{facts}</Text>}
+          {hero.progress !== null && <ProgressLine progress={hero.progress} />}
+        </View>
+        {hasMarks && (
+          <FocusBand>
+            <Panels hero={hero} marks={marks} rating={rating} />
+          </FocusBand>
         )}
-        {actions !== null && <ActionRow actions={actions} isFirstRow />}
-        {actions !== null && links.length > 0 && <ActionRow actions={links} isFirstRow={false} />}
-        {actions !== null && rating !== null && (
-          <View style={styles.actions}>
-            <Picker {...ratingPickerOf(rating)} />
-          </View>
-        )}
-        {hero.notes.map((note) => (
-          <Text key={note} style={styles.note}>
-            {note}
-          </Text>
-        ))}
-        {file.length > 0 && (
-          <View style={styles.file}>
-            {file.map((fact) => {
-              const Values = FACT_VALUE_VIEWS[factCountOf(fact.values)]
-              return (
-                <View key={fact.label} style={styles.fileRow}>
-                  <Text style={styles.fileLabel}>{fact.label}</Text>
-                  <View style={styles.fileValues}>
-                    <FocusFactChips parts={fact.chips}>
-                      <Values values={fact.values} />
-                    </FocusFactChips>
+        {!hasMarks && <Panels hero={hero} marks={NO_MARKS} rating={null} />}
+        <View style={styles.measure}>
+          {(hero.tagline !== null || hero.summary !== null) && (
+            <View style={styles.synopsis}>
+              {hero.tagline !== null && <Text style={styles.tagline}>{hero.tagline}</Text>}
+              {hero.summary !== null && (
+                <Text numberOfLines={4} style={styles.summary}>
+                  {hero.summary}
+                </Text>
+              )}
+            </View>
+          )}
+          {actions !== null && (
+            <ActionRow actions={actions} isFirstRow timeLeft={hero.spot?.label ?? null} />
+          )}
+          {actions !== null && links.length > 0 && (
+            <ActionRow actions={links} isFirstRow={false} timeLeft={null} />
+          )}
+          {hero.notes.map((note) => (
+            <Text key={note} style={styles.note}>
+              {note}
+            </Text>
+          ))}
+          {file.length > 0 && (
+            <View style={styles.file}>
+              {file.map((fact) => {
+                const Values = FACT_VALUE_VIEWS[factCountOf(fact.values)]
+                return (
+                  <View key={fact.label} style={styles.fileRow}>
+                    <Text style={styles.fileLabel}>{fact.label}</Text>
+                    <View style={styles.fileValues}>
+                      <FocusFactChips parts={fact.chips}>
+                        <Values values={fact.values} />
+                      </FocusFactChips>
+                    </View>
                   </View>
-                </View>
-              )
-            })}
-          </View>
-        )}
+                )
+              })}
+            </View>
+          )}
+        </View>
       </View>
     </View>
   )
@@ -397,7 +443,15 @@ const Person = ({ person, onOpen }: PersonProps) => {
  * along for the episodes, a show's seasons or a person's runs of titles, the versions and the cast, each
  * of whom opens their page.
  */
-const ItemLayout = ({ page, actions, links, rating, isPlayPending, onOpen }: ItemLayoutProps) => {
+const ItemLayout = ({
+  page,
+  actions,
+  links,
+  rating,
+  marks,
+  isPlayPending,
+  onOpen,
+}: ItemLayoutProps) => {
   const styles = useStyles()
   // The page's hold on its screen's focus; each part below reads the opening focus itself.
   useScreenFocusScope()
@@ -418,6 +472,7 @@ const ItemLayout = ({ page, actions, links, rating, isPlayPending, onOpen }: Ite
               file={page.file}
               hero={page.hero}
               links={links}
+              marks={marks}
               onOpen={onOpen}
               rating={rating}
             />
@@ -483,7 +538,10 @@ const useStyles = themedStyles((colours) =>
     noticePage: { gap: TV_SIZES.space5, paddingTop: TV_SIZES.space6, paddingHorizontal: TV_GUTTER },
     notice: { flex: 1, justifyContent: 'center' },
     hero: { flexDirection: 'row', alignItems: 'flex-start', gap: TV_SIZES.space6 },
-    words: { flex: 1, maxWidth: WORDS_WIDTH, gap: TV_SIZES.space2 },
+    words: { flex: 1, gap: TV_SIZES.space2 },
+    // The words' own measure, which the panels between them run on past.
+    measure: { maxWidth: WORDS_WIDTH, gap: TV_SIZES.space2 },
+    panels: { flexDirection: 'row', flexWrap: 'wrap', gap: TV_SIZES.space3 },
     eyebrow: { color: colours.muted, fontSize: TV_SIZES.textLg, fontWeight: '600' },
     title: {
       color: colours.text,
@@ -545,6 +603,7 @@ const useStyles = themedStyles((colours) =>
     actions: {
       flexDirection: 'row',
       flexWrap: 'wrap',
+      alignItems: 'center',
       gap: TV_SIZES.space3,
       paddingVertical: TV_SIZES.space1,
     },
@@ -559,6 +618,7 @@ const useStyles = themedStyles((colours) =>
       borderWidth: TV_SIZES.tvFocusRing,
     },
     actionLabel: { fontSize: TV_SIZES.textLg, fontWeight: 'bold' },
+    timeLeft: { color: colours.text, fontSize: TV_SIZES.textLg, fontWeight: '600' },
     focused: { borderColor: colours.text },
     // The show's art or name over an episode's place, ringed as the actions are while the remote is on it.
     homeLink: {

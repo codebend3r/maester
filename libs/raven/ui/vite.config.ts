@@ -26,6 +26,7 @@ export default defineConfig({
         headless: fileURLToPath(new URL('./src/headless.ts', import.meta.url)),
         auth: fileURLToPath(new URL('./src/auth.ts', import.meta.url)),
         queries: fileURLToPath(new URL('./src/queries.ts', import.meta.url)),
+        itemStatus: fileURLToPath(new URL('./src/itemStatus.ts', import.meta.url)),
         canPlay: fileURLToPath(new URL('./src/lib/canPlay.ts', import.meta.url)),
         designTokens: fileURLToPath(new URL('./src/styles/designTokens.ts', import.meta.url)),
         iconDrawings: fileURLToPath(new URL('./src/components/Icon/drawings.ts', import.meta.url)),

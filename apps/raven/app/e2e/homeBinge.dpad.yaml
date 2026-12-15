@@ -5,7 +5,7 @@ tags:
 ---
 - runFlow: signIn.yaml
 - runFlow: steps/healHome.dpad.yaml
-# Binge, in the second row of the show's marks, puts the show on the binge list. Back through
+# Binging, in the show's status panel, puts the show on the binge list. Back through
 # the library and Libraries to Home, where the show now stands first as a Binge card, which the
 # remote reaches from the side menu's row along the first row of Home.
 - runFlow:
@@ -17,7 +17,10 @@ tags:
     env:
       MARK: Mark as binging
       MARKED: Binging
-      ROW: second
+# The cell says On after its label once the show is binged.
+- assertVisible:
+    text: Binging, On
+    focused: true
 - pressKey: Back
 - extendedWaitUntil:
     visible:
@@ -69,10 +72,7 @@ tags:
       focused: true
     timeout: 30000
 - assertVisible: Show All
-- runFlow:
-    file: steps/clearSpot.dpad.yaml
-    env:
-      ROW: second
+- runFlow: steps/clearSpot.dpad.yaml
 - extendedWaitUntil:
     visible: Show In progress
     timeout: 30000
@@ -93,7 +93,10 @@ tags:
     env:
       MARK: Binging
       MARKED: Mark as binging
-      ROW: second
+# And Off once it is taken off again.
+- assertVisible:
+    text: Mark as binging, Off
+    focused: true
 - runFlow: signIn.yaml
 - extendedWaitUntil:
     visible:

@@ -2,6 +2,9 @@ import { create } from 'zustand'
 
 import { HOME_SCREEN, type Screen } from '@/navigation/screens'
 
+// The event Vega sends when the remote's Back is pressed.
+export const BACK_EVENT = 'hardwareBackPress'
+
 type NavigationState = {
   // Home at the bottom, the screen on show at the top.
   stack: readonly Screen[]

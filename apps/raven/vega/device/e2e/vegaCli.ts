@@ -43,6 +43,7 @@ export const stopApp = async (): Promise<void> => {
 
 // The remote's buttons a flow presses, in the names `inputd-cli` takes.
 export const REMOTE_KEYS = {
+  up: 'KEY_UP',
   down: 'KEY_DOWN',
   left: 'KEY_LEFT',
   right: 'KEY_RIGHT',

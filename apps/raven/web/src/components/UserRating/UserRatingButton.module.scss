@@ -66,3 +66,37 @@
   justify-content: end;
   gap: var(--space-2);
 }
+
+// The mark in a header's panel: `--band` is how thick the arc round its number is.
+.ring {
+  --band: 3px;
+
+  display: grid;
+  grid-template-areas: 'ring';
+  place-items: center;
+  width: var(--space-5);
+  aspect-ratio: 1;
+}
+
+// The arc alone: the disc cut down to a band, so the panel shows inside it.
+.arc {
+  grid-area: ring;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - var(--band)),
+    #000000 calc(100% - var(--band))
+  );
+}
+
+.ringFigure {
+  grid-area: ring;
+  color: var(--color-bark);
+  font-family: var(--font-body);
+  font-size: var(--font-size-2xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}

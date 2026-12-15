@@ -181,4 +181,17 @@ export const ITEM_RATING_COPY = {
   label: 'Your rating',
   none: 'No rating',
   mark: (rating: number) => `${rating} out of 100`,
+  // What the empty ring says in a status panel, as the web's does.
+  rate: 'Rate',
+} as const
+
+// The viewer's own marks on a title, as a panel beside its scores.
+export const STATUS_PANEL_COPY = { yours: 'Yours' } as const
+
+// The sheet a TV rates a title in.
+export const RATING_SHEET_COPY = {
+  outOf: '/100',
+  save: 'Save rating',
+  remove: 'Remove rating',
+  hint: 'Left and right change it by one. Hold to move faster.',
 } as const

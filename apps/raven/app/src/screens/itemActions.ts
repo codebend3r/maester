@@ -9,38 +9,26 @@ import {
 import type { DownloadButton } from '@/downloads/downloadControl'
 import type { Pictures } from '@/queries/cards'
 import { type ItemLink, LINK_ICONS } from '@/queries/itemLinks'
-import type { BingeToggle } from '@/queries/useBinge'
-import type { ItemMarks } from '@/queries/useMarks'
 import { canDownload } from '@/layouts'
-import { type CheckState, ITEM_ACTIONS, type ItemAction } from '@/layouts/itemKit'
+import { ITEM_ACTIONS, type ItemAction } from '@/layouts/itemKit'
 import { ROUTE_TARGETS, type RouteTarget } from '@/routes'
 import { ITEM_COPY } from '@/screens/copy'
 import { APP_ICONS } from '@/theme/icons'
 
 /**
  * The actions an item's page offers, built from what the page knows: Play or Resume, from the
- * start, the next episode, the marks (favourite, watched, binge, download), Play all, Shuffle
- * and the item's links. Each is a plain `ItemAction` the layouts draw their own way.
+ * start, the next episode, Download, Play all, Shuffle and the item's links. Each is a plain
+ * `ItemAction` the layouts draw their own way; the viewer's marks are `itemMarks.ts`'s.
  */
 
 const ACTION_KEYS = {
   play: 'play',
   fromStart: 'fromStart',
   next: 'next',
-  favourite: 'favourite',
-  watched: 'watched',
   playAll: 'playAll',
   shuffle: 'shuffle',
-  binge: 'binge',
   download: 'download',
 } as const
-
-// A Watched toggle reads as ticked for all of it, half ticked for some, as the web's does.
-const WATCHED_CHECKS = {
-  [WATCHED_STATES.unwatched]: false,
-  [WATCHED_STATES.partly]: 'mixed',
-  [WATCHED_STATES.watched]: true,
-} as const satisfies Record<WatchedState, CheckState>
 
 // What a page's item is shown with: its pictures' headers, and where it leads.
 export type ItemContext = Pick<Pictures, 'headersFor'> & {
@@ -101,73 +89,6 @@ export const fromStartOf = ({ media, context }: FromStartOfProps): ItemAction[] 
       ]
     : []
 
-type FavouriteOfProps = {
-  isOn: boolean
-  onToggle: (isMarked: boolean) => void
-}
-
-export const favouriteOf = ({ isOn, onToggle }: FavouriteOfProps): ItemAction => ({
-  kind: ITEM_ACTIONS.toggle,
-  key: ACTION_KEYS.favourite,
-  icon: APP_ICONS.heart,
-  label: ITEM_COPY.favourite,
-  text: null,
-  isOn,
-  isDisabled: false,
-  onPress: () => onToggle(!isOn),
-})
-
-// What a Watched mark says: what pressing it marks, and that it all is once it is.
-type WatchedWords = { mark: string; marked: string }
-
-type WatchedOfProps = {
-  state: WatchedState
-  onToggle: () => void
-  // The words for what the mark covers: a video, a whole season, a whole show.
-  words: WatchedWords
-}
-
-// Watched says what pressing it does until everything is, then that it is, beside its icon as the web's.
-export const watchedOf = ({ state, onToggle, words }: WatchedOfProps): ItemAction => {
-  const label = state === WATCHED_STATES.watched ? words.marked : words.mark
-  return {
-    kind: ITEM_ACTIONS.toggle,
-    key: ACTION_KEYS.watched,
-    icon: APP_ICONS.check,
-    label,
-    text: label,
-    isOn: WATCHED_CHECKS[state],
-    isDisabled: false,
-    onPress: onToggle,
-  }
-}
-
-// Binge's label: what pressing it does, that it is on, or, while the list is full, why it cannot be.
-type BingeLabelOfProps = Omit<BingeToggle, 'toggle'>
-
-const bingeLabelOf = ({ isBinging, isFull }: BingeLabelOfProps): string => {
-  if (isBinging) return ITEM_COPY.binging
-  if (isFull) return `${ITEM_COPY.markBinging}. ${ITEM_COPY.bingeLimit}`
-  return ITEM_COPY.markBinging
-}
-
-/**
- * Binge, a show's only, said as "Binge" or "Binging" beside its icon: on the account's binge
- * list, which holds `BINGE_LIMIT` shows. While the list is full of others it is drawn faint and
- * its press does nothing, as the web's does.
- */
-const bingeOf = ({ isBinging, isFull, toggle }: BingeToggle): ItemAction => ({
-  kind: ITEM_ACTIONS.toggle,
-  key: ACTION_KEYS.binge,
-  icon: APP_ICONS.popcorn,
-  label: bingeLabelOf({ isBinging, isFull }),
-  // In words beside the icon, so the remote finds it among the marks.
-  text: isBinging ? ITEM_COPY.binging : ITEM_COPY.binge,
-  isOn: isBinging,
-  isDisabled: isFull,
-  onPress: toggle,
-})
-
 /**
  * Download, a mark of its own: on once all of it is on the device, how far it has come while it
  * downloads, and faint where this device can take none of it. Only where the layouts download.
@@ -217,22 +138,6 @@ export const linkActionOf = ({ link, context }: LinkActionOfProps): ItemAction =
   text: link.text,
   onPress: () => context.onOpen(link.target),
 })
-
-type MarksOfProps = {
-  marks: ItemMarks
-  // What the Watched mark says it covers: the whole show, or the whole season.
-  words: WatchedWords
-}
-
-/**
- * A show's or a season's marks as actions: Favourite where the server says it can be one, then
- * Watched over every episode under it, saying which, and for a show Binge.
- */
-export const marksOf = ({ marks, words }: MarksOfProps): ItemAction[] => [
-  ...(marks.favourite === null ? [] : [favouriteOf(marks.favourite)]),
-  watchedOf({ ...marks.watched, words }),
-  ...(marks.binge === null ? [] : [bingeOf(marks.binge)]),
-]
 
 type PlayNextActionsOfProps = {
   next: MediaItem | null

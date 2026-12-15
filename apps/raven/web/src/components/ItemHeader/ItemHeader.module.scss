@@ -230,6 +230,32 @@
   font-size: var(--font-size-title);
 }
 
+// How far through its video the viewer is, along the picture's foot.
+.pictureTrack {
+  align-self: end;
+  display: grid;
+  justify-items: start;
+  height: 5px;
+  background: var(--color-picture-scrim);
+}
+
+// A watched video's check, in the picture's top corner, in the picture's own light whatever the theme.
+.watchedCorner {
+  display: grid;
+  place-items: start end;
+  padding: var(--space-1);
+}
+
+.watchedMark {
+  display: grid;
+  place-items: center;
+  width: var(--space-4);
+  aspect-ratio: 1;
+  border-radius: var(--radius-pill);
+  background: var(--color-leaf);
+  color: var(--color-on-leaf);
+}
+
 /*
  * A picture an admin can change: the frame with an edit mark in its top
  * corner, in the frame's place in the content's grid.
@@ -512,64 +538,9 @@
   gap: var(--space-3);
 }
 
-// Glass, as the scores' panel is, so the marks read over the backdrop.
-.status {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(5.5rem, max-content);
+// The marks' panel keeps its own width beside the scores'.
+.marks {
   justify-self: start;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  background: var(--color-night-wash);
-  backdrop-filter: blur(12px);
-}
-
-/*
- * A mark's control, flat on the panel with no outline of its own, over its
- * caption. A toggle that is on keeps its coloured, filled icon.
- */
-.statusCell {
-  display: grid;
-  align-content: space-between;
-  justify-items: start;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-2);
-
-  & + & {
-    border-inline-start: 1px solid var(--color-line);
-  }
-
-  button,
-  button[aria-pressed='true']:not(:disabled) {
-    min-height: var(--control-size);
-    padding: 0 var(--space-1);
-    border-color: transparent;
-    background: transparent;
-    box-shadow: none;
-    font-family: var(--font-display);
-    font-size: var(--font-size-lg);
-    font-weight: 400;
-  }
-
-  button:hover {
-    background: var(--color-hover);
-  }
-
-  // As tall as the rating's figure beside them.
-  button > svg {
-    width: var(--space-4);
-    height: var(--space-4);
-  }
-}
-
-.statusCaption {
-  padding-inline: var(--space-1);
-  color: var(--color-birch);
-  font-size: var(--font-size-2xs);
-  font-weight: 700;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  white-space: nowrap;
 }
 
 // Play and its neighbours, then the admin's actions as quiet links on a row of their own.
@@ -601,13 +572,13 @@
 .group.manage {
   --control-size: var(--control-size-compact);
 
-  gap: var(--space-1);
+  gap: var(--space-0);
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-line-faint);
 
   &::before {
     content: attr(data-label);
-    padding-inline-end: var(--space-2);
+    padding-inline-end: var(--space-1);
     color: var(--color-lichen);
     font-size: var(--font-size-2xs);
     font-weight: 700;
@@ -616,9 +587,15 @@
   }
 
   button {
+    padding-inline: var(--space-2);
     background: transparent;
     color: var(--color-birch);
     font-size: var(--font-size-xs);
+  }
+
+  button > svg {
+    width: var(--space-3);
+    height: var(--space-3);
   }
 
   button:hover {
@@ -632,9 +609,24 @@
   display: none;
 }
 
-// Too narrow for the two panels side by side: the marks go under the scores.
-@container (max-width: 48rem) {
+/*
+ * The marks go under the scores once the two no longer fit side by side, which
+ * comes sooner with each score a title has, one to four.
+ */
+@container (max-width: 40rem) {
   .panels {
+    grid-auto-flow: row;
+  }
+}
+
+@container (max-width: 48rem) {
+  .panels:has(> :not(.marks) > :nth-child(2)) {
+    grid-auto-flow: row;
+  }
+}
+
+@container (max-width: 64rem) {
+  .panels:has(> :not(.marks) > :nth-child(4)) {
     grid-auto-flow: row;
   }
 }
@@ -653,42 +645,54 @@
     --backdrop-height: 32.5rem;
     --hero-drop: var(--space-9);
     --poster-width: 9.375rem;
+    --still-width: 15rem;
   }
 
-  .content,
-  .withPicture,
-  .withStill {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
+  /*
+   * A narrow screen keeps the picture at the left, beside what the item is,
+   * its title, who made it and the facts, and runs the scores, the marks and
+   * the actions across the page under them. The details and their body give
+   * way to the content's own grid, so what is left across the page, not the
+   * body, is what the panels' and the actions' queries measure.
+   */
+  .content.withPicture {
+    grid-template-columns: var(--poster-width) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'picture'
-      'details';
-    gap: var(--space-4);
-  }
+      'picture lead'
+      'picture words'
+      'picture .'
+      'more more';
+    align-items: start;
+    gap: 0 var(--space-4);
 
-  .withPicture {
-    .details {
-      grid-template-rows: none;
-      grid-template-areas: none;
-    }
-
-    .lead,
+    .details,
     .body {
-      grid-area: auto;
+      display: contents;
+    }
+
+    .lead {
+      grid-area: lead;
+      padding-bottom: var(--space-1);
+    }
+
+    .words {
+      grid-area: words;
+      display: grid;
+      gap: var(--space-1);
+    }
+
+    .more {
+      grid-area: more;
+      display: grid;
+      gap: var(--space-3);
+      padding-top: var(--space-4);
+      container-type: inline-size;
     }
   }
 
-  .picture {
-    width: var(--poster-width);
-  }
-
-  // As wide as the frame, so the edit mark sits on its corner, not the row's.
-  .editablePicture {
-    justify-self: start;
-  }
-
-  .still {
-    width: 100%;
+  .content.withStill {
+    grid-template-columns: var(--still-width) minmax(0, 1fr);
   }
 }
 
@@ -712,6 +716,10 @@
 @container (max-width: 27rem) {
   .group {
     @include cells;
+  }
+
+  .manage {
+    justify-items: start;
   }
 
   .manage > :first-child {
@@ -786,52 +794,23 @@
     row-gap: var(--space-3);
   }
 
+  // Closer together than a tablet's, and the screen's width, not what is left across the page, lays the panels and the actions out.
   .content.withPicture {
-    grid-template-columns: var(--poster-width) minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      'picture lead'
-      'picture words'
-      'picture .'
-      'more more';
-    align-items: start;
     gap: 0 var(--space-3);
 
-    .details,
-    .body {
-      display: contents;
-    }
-
     .lead {
-      grid-area: lead;
       gap: var(--space-0);
       padding-bottom: var(--space-0);
     }
 
     .words {
-      grid-area: words;
-      display: grid;
       gap: var(--space-0);
     }
 
     .more {
-      grid-area: more;
-      display: grid;
-      gap: var(--space-3);
       padding-top: var(--space-3);
+      container-type: normal;
     }
-
-    .picture {
-      width: auto;
-    }
-
-    .editablePicture {
-      justify-self: stretch;
-    }
-  }
-
-  .content.withStill {
-    grid-template-columns: var(--still-width) minmax(0, 1fr);
   }
 
   .ledByLibrary {
@@ -863,6 +842,16 @@
     font-size: var(--font-size-sm);
   }
 
+  // No container measures the panels here, so the screen's width stacks them, each across the page.
+  .panels {
+    grid-auto-flow: row;
+    justify-content: stretch;
+  }
+
+  .marks {
+    justify-self: stretch;
+  }
+
   .actions {
     padding-top: 0;
   }
@@ -883,12 +872,18 @@
       grid-column: auto;
     }
 
-    > :is([data-phone-words], :has(> [data-phone-words]:only-child)) {
-      grid-column: span 3;
-    }
-
     > [data-wide] {
       grid-column: 1 / -1;
+    }
+  }
+
+  // The admin's quiet links keep their own width and wrap, their name on a line above them.
+  .group.manage {
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    justify-items: start;
+
+    > * {
+      grid-column: auto;
     }
   }
 
@@ -896,23 +891,10 @@
     grid-column: 1 / -1;
   }
 
-  /*
-   * The words on each action on a phone: Play its icon alone until there is a
-   * spot to resume from, and a show's or season's Watched worded beside its
-   * check, which wider screens draw alone.
-   */
+  // Play is its icon alone on a phone until there is a spot to resume from.
   .group [data-phone-icon-only] {
     gap: 0;
     padding: 0;
     font-size: 0;
-  }
-
-  .group [data-phone-words] {
-    padding-inline: var(--space-3);
-    border-radius: var(--radius-md);
-
-    &::after {
-      content: attr(data-phone-words);
-    }
   }
 }

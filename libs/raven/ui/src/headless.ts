@@ -229,6 +229,8 @@ export {
   SERVER_SWITCHER_SHARED_COPY,
 } from '@/copy/libraryCopy'
 export { NOW_PLAYING_SHARED_COPY, REPEAT_COPY } from '@/copy/musicCopy'
+export { MARK_TONES, WATCHED_TONES, WATCHED_VALUES } from '@/copy/statusCopy'
+export type { MarkTone } from '@/copy/statusCopy'
 export { groupTokens, sectionNumber } from '@/lib/designPage'
 export type { GroupedTokensOf, TokenGroupOf } from '@/lib/designPage'
 export type { TabEntry } from '@/settings/tabEntry'

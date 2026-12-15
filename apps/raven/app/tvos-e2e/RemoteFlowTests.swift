@@ -19,6 +19,11 @@ final class RemoteFlowTests: RemoteTestCase {
     static let series = "Series"
   }
 
+  /// The test ids the item page gives what has no words of its own to be found by.
+  private enum Ids {
+    static let timeLeft = "item-time-left"
+  }
+
   private enum Copy {
     static let play = "Play"
     /// The music strip's main plate, and the X at its end.
@@ -32,6 +37,13 @@ final class RemoteFlowTests: RemoteTestCase {
     static let resume = "Resume from"
     static let markWatched = "Mark watched"
     static let watched = "Watched"
+    /// The status panel's first cell says the mark after this: "Your rating: No rating".
+    static let yourRating = "Your rating"
+    static let noRating = "Your rating: No rating"
+    static let outOf100 = " out of 100"
+    static let saveRating = "Save rating"
+    static let removeRating = "Remove rating"
+    static let favourite = "Favourite"
     static let seasons = "Seasons"
     static let episodes = "Episodes"
     /// An episode's ways up, to its season and its show.
@@ -292,8 +304,8 @@ final class RemoteFlowTests: RemoteTestCase {
     press(.select)
     XCTAssertTrue(waitForTitlePage(), "The film's page opens on Play")
 
-    // The marks stand on the row Play opens on. A run stopped part way can leave the mark on.
-    XCTAssertTrue(focusTheMark(), "Right along the actions reaches the Watched mark")
+    // The marks stand in the status panel over Play. A run stopped part way can leave the mark on.
+    XCTAssertTrue(focusTheMark(), "Up from Play reaches the Watched mark in the status panel")
     if focusedLabel() == Copy.watched {
       pressTheMark(untilItSays: Copy.markWatched)
     }
@@ -307,6 +319,9 @@ final class RemoteFlowTests: RemoteTestCase {
       app.buttons[Copy.play].waitForExistence(timeout: 15),
       "Unmarked, the film is never started, so its page offers Play"
     )
+
+    rateTheFilmAndTakeTheRatingBack()
+    pressTheHeartOnAndOff()
   }
 
   /// The hero's Play plays the title it names: Menu leaves the player for Home, where the title
@@ -441,16 +456,104 @@ final class RemoteFlowTests: RemoteTestCase {
   }
 
   /*
-   * Moves the focus to a title's Watched mark, whatever it reads now. An item's actions are one
-   * run that wraps: a film's mark stands on the row Play opens on, and an episode offering
-   * Resume, Play from the beginning and Next pushes its mark to the row below.
+   * Moves the focus to a title's Watched mark, whatever it reads now. An item's marks are the
+   * cells of its status panel, over the row Play or Resume opens on: Up lands on the panel's
+   * first cell, or the one the remote last left, and the mark stands a press or two along it.
    */
   private func focusTheMark() -> Bool {
     let isMark: (String) -> Bool = { $0 == Copy.markWatched || $0 == Copy.watched }
-    if waitForFocus(pressing: .right, tries: 4, isMark) { return true }
+    if waitForFocus(timeout: 1, isMark) { return true }
+    press(.up)
+    if waitForFocus(pressing: .right, tries: 3, isMark) { return true }
+    return waitForFocus(pressing: .left, tries: 3, isMark)
+  }
+
+  /*
+   * From the Watched mark: Left reaches Your rating, the panel's first cell, and Select opens the
+   * rating sheet with the remote on its figure, where Right twice raises it by two. Down reaches
+   * Save rating, which closes the sheet with the cell saying the mark; opened again, the sheet
+   * offers Remove rating beside it, which leaves the film with no rating, as the fixture had it.
+   */
+  private func rateTheFilmAndTakeTheRatingBack() {
+    XCTAssertTrue(
+      waitForFocus(pressing: .left, tries: 3) { $0.hasPrefix(Copy.yourRating) },
+      "Left along the status panel reaches Your rating"
+    )
+    // A run stopped part way can leave the film rated.
+    if focusedLabel() != Copy.noRating { removeTheRating() }
+
+    press(.select)
+    XCTAssertTrue(
+      app.buttons[Copy.saveRating].waitForExistence(timeout: 10), "Select opens the rating sheet")
+    XCTAssertFalse(
+      app.buttons[Copy.removeRating].exists, "A film with no rating has none to remove")
+    press(.right)
+    press(.right)
     press(.down)
-    if waitForFocus(pressing: .left, tries: 4, isMark) { return true }
-    return waitForFocus(pressing: .right, tries: 4, isMark)
+    XCTAssertTrue(
+      waitForFocus(timeout: 10) { $0 == Copy.saveRating }, "Down from the figure is Save rating")
+    press(.select)
+    XCTAssertTrue(
+      waitForFocus(timeout: 15) {
+        $0.hasPrefix(Copy.yourRating) && $0.hasSuffix(Copy.outOf100)
+      },
+      "Saved, the cell says the mark out of 100"
+    )
+    attachScreenshot(named: "rated")
+
+    removeTheRating()
+  }
+
+  /// From the focused Your rating cell of a rated title: opens the sheet and removes the rating.
+  private func removeTheRating() {
+    press(.select)
+    XCTAssertTrue(
+      app.buttons[Copy.removeRating].waitForExistence(timeout: 10),
+      "A rated film's sheet offers Remove rating"
+    )
+    press(.down)
+    XCTAssertTrue(
+      waitForFocus(pressing: .right, tries: 2) { $0 == Copy.removeRating },
+      "Remove rating stands beside Save rating"
+    )
+    press(.select)
+    XCTAssertTrue(
+      waitForFocus(timeout: 15) { $0 == Copy.noRating }, "Removed, the cell says No rating")
+  }
+
+  /// The focused element's value, which a mark's cell says its state in ("checkbox, unchecked").
+  private func focusedValue() -> String? {
+    let element = focusedElement()
+    return element.exists ? element.value as? String : nil
+  }
+
+  /// Waits until the focused element's value passes `check`.
+  private func waitForFocusedValue(timeout: TimeInterval, _ check: (String?) -> Bool) -> Bool {
+    let deadline = Date().addingTimeInterval(timeout)
+    while Date() < deadline {
+      if check(focusedValue()) { return true }
+      usleep(500_000)
+    }
+    print("The focused value was \(focusedValue() ?? "nothing")")
+    return false
+  }
+
+  /*
+   * From Your rating: Right reaches Favourite, the panel's last cell, whose value says whether it
+   * is on. Pressed, the value changes, and pressed again it is back as it was found.
+   */
+  private func pressTheHeartOnAndOff() {
+    XCTAssertTrue(
+      waitForFocus(pressing: .right, tries: 3) { $0 == Copy.favourite },
+      "Right along the status panel reaches Favourite"
+    )
+    let found = focusedValue()
+    press(.select)
+    XCTAssertTrue(
+      waitForFocusedValue(timeout: 15) { $0 != found }, "Pressed, the heart's value changes")
+    press(.select)
+    XCTAssertTrue(
+      waitForFocusedValue(timeout: 15) { $0 == found }, "Pressed again, it is as it was found")
   }
 
   /// Presses the focused mark and waits for it to say `label`, what the press made it.
@@ -467,10 +570,13 @@ final class RemoteFlowTests: RemoteTestCase {
   private func clearTheSpotOfTheFocusedCard() {
     press(.select)
     XCTAssertTrue(waitForFocus(timeout: 30) { $0.hasPrefix(Copy.resume) })
+    let timeLeft = app.descendants(matching: .any)[Ids.timeLeft]
+    XCTAssertTrue(timeLeft.waitForExistence(timeout: 10), "Part way, the page says what is left")
     XCTAssertTrue(focusTheMark(), "The page has a Watched mark")
     pressTheMark(untilItSays: Copy.watched)
     pressTheMark(untilItSays: Copy.markWatched)
     XCTAssertTrue(app.buttons[Copy.play].waitForExistence(timeout: 15))
+    XCTAssertFalse(timeLeft.exists, "Never started, nothing is left to say")
   }
 
   /// Whether a card's label is a title's under Continue watching: the film's own name, or a

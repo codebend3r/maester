@@ -1,7 +1,7 @@
 appId: tv.maester.raven
 name: From a focused card whose title has a saved spot, clear the spot with a mark and its undoing
-# The card's page opens offering to resume. ROW is the row the marks stand in, first for a film
-# and second for an episode, as toggleMark takes it. Back leaves the page; where it lands is the
+# The card's page opens offering to resume. Its marks stand in the status panel over that
+# row, where toggleMark finds them. Back leaves the page; where it lands is the
 # caller's to wait for.
 ---
 - pressKey: Remote Dpad Center
@@ -10,7 +10,13 @@ name: From a focused card whose title has a saved spot, clear the spot with a ma
       text: Resume from .*
       focused: true
     timeout: 30000
-- runFlow:
-    file: markAndUndo.dpad.yaml
-    env:
-      ROW: ${ROW}
+# Part way, the page says what is left beside its buttons and the Watched cell how far through it
+# is, after its label; both go with the spot.
+- assertVisible:
+    id: item-time-left
+    text: '.* left'
+- assertVisible: 'Mark watched, .*\d+%'
+- runFlow: markAndUndo.dpad.yaml
+- assertNotVisible:
+    id: item-time-left
+- assertNotVisible: 'Mark watched, .*\d+%'

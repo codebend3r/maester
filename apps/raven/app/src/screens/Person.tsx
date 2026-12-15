@@ -33,6 +33,7 @@ const ReadyPerson = ({ session, person, pictures, onOpen, onBack }: ReadyPersonP
   return (
     <ItemLayout
       rating={null}
+      marks={[]}
       actions={[]}
       isPlayPending={false}
       links={[]}

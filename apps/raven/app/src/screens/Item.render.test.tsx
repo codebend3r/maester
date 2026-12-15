@@ -9,7 +9,7 @@ import {
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import type { AppServer } from '@raven/native/headless'
-import { fireEvent, screen } from '@testing-library/react-native'
+import { fireEvent, screen, within } from '@testing-library/react-native'
 import { ActionSheetIOS, StyleSheet } from 'react-native'
 import { type HeardRequest, pathWithId } from '@raven/native/testing'
 
@@ -112,7 +112,20 @@ describe('Item on a phone or tablet', () => {
 
     expect(await screen.findByRole('header', { name: 'Busboys' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Resume from 50:00' })).toBeTruthy()
-    expect(screen.getByText('50 min left')).toBeTruthy()
+    expect(screen.getByTestId(ITEM_TEST_IDS.timeLeft).props.children).toBe('50m left')
+    const underWay = screen.getByRole('checkbox', { name: 'Mark watched', checked: 'mixed' })
+    expect(underWay.props.accessibilityValue).toEqual({ text: '50%' })
+    expect(
+      screen.getByTestId(ITEM_TEST_IDS.pictureProgress, { includeHiddenElements: true }),
+    ).toBeTruthy()
+    expect(
+      screen.queryByTestId(ITEM_TEST_IDS.pictureCheck, { includeHiddenElements: true }),
+    ).toBeNull()
+    expect(
+      within(screen.getByTestId(ITEM_TEST_IDS.rating)).getByText('Rate', {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy()
     expect(screen.getByText('Directed by Mark Kimball')).toBeTruthy()
     expect(
       screen.getByText('Two busboys at a downtown steakhouse plan one last perfect shift.'),
@@ -171,12 +184,20 @@ describe('Item on a phone or tablet', () => {
     await renderItem({ [APP_ROUTE_PARAMS.id]: String(BUSBOYS.id) })
 
     await fireEvent.press(
-      await screen.findByRole('checkbox', { name: 'Mark watched', checked: false }),
+      await screen.findByRole('checkbox', { name: 'Mark watched', checked: 'mixed' }),
     )
 
-    expect(await screen.findByRole('checkbox', { name: 'Watched', checked: true })).toBeTruthy()
+    const watched = await screen.findByRole('checkbox', { name: 'Watched', checked: true })
+    expect(within(watched).getByText('Yes', { includeHiddenElements: true })).toBeTruthy()
     // Marking clears the resume spot, so Play starts from the top again.
     expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
+    expect(
+      screen.getByTestId(ITEM_TEST_IDS.pictureCheck, { includeHiddenElements: true }),
+    ).toBeTruthy()
+    expect(
+      screen.queryByTestId(ITEM_TEST_IDS.pictureProgress, { includeHiddenElements: true }),
+    ).toBeNull()
+    expect(screen.queryByTestId(ITEM_TEST_IDS.timeLeft)).toBeNull()
     expect(writes()).toEqual([
       {
         method: HTTP_METHODS.put,

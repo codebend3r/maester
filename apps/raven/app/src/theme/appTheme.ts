@@ -98,6 +98,7 @@ const paletteOf = (id: ThemeId): Palette => {
     line: colour(PALETTE_TOKENS.line),
     text: colour(PALETTE_TOKENS.text),
     muted: colour(PALETTE_TOKENS.muted),
+    soft: colour(PALETTE_TOKENS.soft),
     accent: colour(PALETTE_TOKENS.accent),
     onAccent: colour(PALETTE_TOKENS.onAccent),
     quiet: colour(PALETTE_TOKENS.quiet),

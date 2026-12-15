@@ -2,7 +2,7 @@
 
 Which features each Raven app's end to end suite exercises, so the gaps show at a glance. A row is a feature some suite tests, or one the apps have that no suite tests yet; a column is an app. It covers Raven's video apps only: Wren, Raven's music app, has a table of its own, [Wren's end to end coverage](../../wren/docs/e2e-coverage.md), and Sparrow has none. It lists what the suites run, not what unit tests cover.
 
-Read on 2026-12-12 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
+Read on 2026-12-15 from the suites themselves. A new end to end test, or a new app, changes this table: update it in the same change.
 
 | Mark | Meaning |
 | :-: | --- |
@@ -15,7 +15,7 @@ Read on 2026-12-12 from the suites themselves. A new end to end test, or a new a
 
 | App | Suite | Driven by | Runs in CI, on main once a pull request merges |
 | --- | --- | --- | --- |
-| Web | `apps/raven/web/e2e`, every `*.e2e.ts` | Playwright in Google Chrome, against `@raven/server`'s fixture | 🌐 E2E Raven web |
+| Web | `apps/raven/web/e2e`, every `*.e2e.ts` | Playwright in Google Chrome, against `@raven/server`'s fixture | 🌐 E2E Raven web, which a pull request runs too |
 | Raven macOS | `apps/raven/desktop/e2e`, all but `windowsChrome.e2e.ts` | Playwright driving Electron, against a stand-in server | 🎬 E2E Raven Mac desktop |
 | Raven Windows | `apps/raven/desktop/e2e`, all but `hardened.e2e.ts` (note 24) | Playwright driving Electron, against a stand-in server | 🎬 E2E Raven Windows desktop |
 | iPhone | `apps/raven/app/e2e`, the flows not tagged `dpad` or `ipad` | Maestro on an iPhone simulator | 🎬 E2E Raven iPhone |
@@ -46,7 +46,7 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 | Hero steps to the next title and opens it | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | Hero's Play plays its title | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ⚠️ 18 |
 | A title played part way appears under Continue watching | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Binge list: add a show, play from its card, take it off | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ⚠️ 18 |
+| Binge list: add a show, play from its card, take it off | ⚠️ 32 | ❌ | ❌ | ⚠️ 32 | ⚠️ 32 | ⚠️ 32 | ✅ | ❌ | ⚠️ 26 |
 | The side menu, or a phone's More sheet, leads to the app pages | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 18 |
 | Back returns the focus to the card a page was opened from | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ | ✅ |
 | **Browsing** | | | | | | | | | |
@@ -57,12 +57,18 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 | Libraries page lists every library, and each opens | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 18 |
 | A film's page opens with Play | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Show to season to episode | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Mark watched and take the mark off | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 18 |
-| Favourite a title and remove it | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ⚠️ 18 |
+| Mark watched and take the mark off | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 27 |
+| Favourite a title and remove it | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 31 | ⚠️ 26 |
+| Rate a title from Your rating: give it a rating and take it back | ✅ | ❌ | ❌ | ⚠️ 27 | ⚠️ 27 | ⚠️ 27 | ⚠️ 27 | ⚠️ 27 | ⚠️ 27 |
+| The status panel's cells say where each mark stands: the rating's ring or Rate, Watched as None, Some, All, No or Yes, Binging as On or Off | ⚠️ 28 | ⚠️ 28 | ⚠️ 28 | ⚠️ 28 | ⚠️ 28 | ⚠️ 28 | ⚠️ 28 | ⚠️ 28 | ⚠️ 28 |
+| The scores panel shows each review score a title has, from one to four | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 29 |
+| A film or episode under way wears its bar on the picture, its percentage in the Watched cell and the time left beside its buttons | ⚠️ 30 | ⚠️ 30 | ⚠️ 30 | ⚠️ 27 | ⚠️ 27 | ⚠️ 27 | ⚠️ 30 | ⚠️ 30 | ⚠️ 27 |
+| A watched film or episode wears the check on its picture, and its Watched cell says Yes | ⚠️ 30 | ⚠️ 30 | ⚠️ 30 | ⚠️ 27 | ⚠️ 27 | ⚠️ 27 | ❌ | ❌ | ⚠️ 30 |
+| At a tablet's portrait width a title's picture sits beside its title | ✅ | ❌ | ❌ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
 | Search every library | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ⚠️ 18 |
 | Search that finds nothing says so | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ⚠️ 18 |
 | Search one library from its own box | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ |
-| Coming soon: held titles and requesting one | ✅ | ❌ | ❌ | ⚠️ 21 | ⚠️ 21 | ⚠️ 21 | ⚠️ 21 | ❌ | ⚠️ 18 |
+| Coming soon: held titles and requesting one | ✅ | ❌ | ❌ | ⚠️ 21 | ⚠️ 21 | ⚠️ 21 | ⚠️ 21 | ❌ | ❌ |
 | Settings tabs, and a preference kept across a reload or relaunch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ 23 | ⚠️ 18 |
 | A locked library asks for the PIN and opens for the owner | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ 18 |
 | An address that leads nowhere offers the way home | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ |
@@ -134,7 +140,7 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 12. A simulator has no camera, so on the iPhone and the iPad `scanTvCode.yaml` checks only that the camera's view opens once allowed and that the typed code is offered once refused. The Android phone emulator's camera faces a TV's QR code on its virtual scene's wall, so there `approveTvCode.yaml` reads the code, approves it and checks the TV's claim.
 13. The security spec checks the page is granted the camera and refused the microphone; nothing scans a code there. `account.e2e.ts` approves a typed code only.
 17. The Vega Virtual Device decodes no AC-3 and the fixture's film carries it, so Raven on Vega OS plays an episode, High Water. What it plays, where it pauses, how far a skip moves it and where it resumes are all read from the spot the server saved, never from the player's screen, which is only checked to hold no page's words and no failure. The cards on the way to the episode are pressed through Appium, not with the remote's Select.
-18. Raven on Vega OS has only Home, the title pages and a player that plays, pauses and skips ten seconds, with a placeholder where sign-in will be. The feature is missing as well as its test. With no sign-in, no test of a TV's QR code is possible there yet.
+18. Raven on Vega OS has only Home, the title pages, Requests and a player that plays, pauses and skips ten seconds, with a placeholder where sign-in will be. The feature is missing as well as its test. With no sign-in, no test of a TV's QR code is possible there yet.
 19. The test checks that the title's page, and Home, offer to resume from the spot; nothing presses Resume and reads where the video then starts.
 20. Android TV checks what the subtitle picker says, Off, then English, then Off again; it reads no line off the picture, which ExoPlayer draws there.
 21. The flow lists Coming soon and opens a title's page on its request button, greyed out for a title the downloader already holds. It never requests one: a request cannot be taken back and every lane shares the one fixture.
@@ -142,10 +148,20 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 23. Apple TV checks that a library shows its Sort and that Settings opens each of its tabs. It never changes the sort, and changes no setting to see it kept.
 24. The specs added on 2026-12-06 (`account`, `library`, `musicPages`, `settings`, `viewing`, and the changes to `controls` and `web`) have run on macOS only. The Windows lane picks them all, but its job runs on main, so their marks in the Windows column stand on the macOS run until that job has passed with them.
 25. `downloadAway.yaml` presses Download, puts the app away with the Home key at once, holds it there twenty seconds and brings it back without a relaunch, then waits for Downloaded and finds no Retry. Nothing reads the download's progress before Home or after it, so the flow proves the film is whole after a trip away, not that it moved on while the app was away: the fixture's film is small, and on the Android phone, which fetches the original with no copy to wait on, it may be whole before Home is pressed.
+26. Raven on Vega OS's title pages have the Favourite and Binging cells in their status panel, and nowhere to see what they did: it has no Favourites page, no Binge card on Home and no menu. Its test presses Favourite on the film's page, on and off, and reads the server and what the cell then says (written on 2026-12-15 and not yet run, note 27); nothing presses Binging, since the test opens no show's page.
+27. The test was written on 2026-12-15 and has not run anywhere yet: not on a simulator, an emulator, the Vega Virtual Device or in CI. Its mark stands on the code alone until its lane has passed with it. That covers the additions to the desktop's `viewing.e2e.ts`, the device app's `item.yaml`, `resume.yaml`, `favourite.dpad.yaml`, `homeBinge.dpad.yaml` and `steps/clearSpot.dpad.yaml`, the Apple TV's `RemoteFlowTests.swift` and Raven on Vega OS's `playback.test.ts`; the web's additions ran and passed locally. The flows that already found a mark by its words now find its cell by id (`item-mark-watched`, `item-mark-favourite`) and are unrun in that form too.
+28. No suite reads every word. The web reads No and Yes on a film, None on a show, Binging's Off and On and the ring's number, never Some or All. Raven on the desktop reads No and Yes alone. The touch flows read the rating's label, No and Yes on a film and Off and On on a show, never None, Some or All. Android TV reads the rating's label, Binging's On and Off and a film's percentage, never No, Yes, None, Some or All. The Apple TV reads the rating's label alone. Raven on Vega OS reads what the film's rating, Watched and Favourite cells say, and opens no show. All but the web's are unrun (note 27).
+29. Raven on Vega OS checks that the film's page shows each score the server gives the film, however many that is. No fixture gives a title two, three or four scores, so the panel's other shapes are never seen, and the test is unrun (note 27).
+30. The words are read and the picture is not. The web and Raven on the desktop read the percentage and the time left of a film under way and Yes on a watched one, never the bar or the check, which are hidden from a screen reader and have no handle. Android TV reads the time left and the percentage, the Apple TV the time left alone, and neither the bar. Raven on Vega OS reads Yes and never the check. All but the web's are unrun (note 27).
+31. The Apple TV presses the film's heart on and off and reads its value change each time; it never opens Favourites to find the film there. Unrun (note 27).
+32. The web and the touch flows turn Binging on and off on the show's page and read the cell say On and Off; none looks for the show's card on Home or plays from it. The touch flows' are unrun (note 27).
 
 ## The widest gaps
 
-- **Raven on Vega OS is three screens, and CI runs none of its tests.** It has no sign-in, so no account, no QR code, no library page, no search and no settings; its player has no subtitles, audio pick or next. What it has is tested on a Mac with the Vega SDK alone, and its playback only through the server's saved spot.
+- **Raven on Vega OS is four screens, and CI runs none of its tests.** It has no sign-in, so no account, no QR code, no library page, no search of its libraries and no settings; its player has no subtitles, audio pick or next. What it has is tested on a Mac with the Vega SDK alone, and its playback only through the server's saved spot. Requests has no test, and its title page's panels have one that is not yet run.
+- **The status panel's tests are mostly unrun.** Rating a title, the cells' words and the Favourite, Watched and Binging presses now have a test on every app but Raven on the desktop, which rates nothing and never opens a show's panel. Only the web's have run; the device app's, the Apple TV's, the desktop's and Raven on Vega OS's stand on the code until their lanes pass (note 27). Some and All are read nowhere, and no app changes a rating it has already given.
+- **A title's three states are read by their words, the picture mostly not.** Under way, every app reads the time left and all but the Apple TV the percentage; watched, the web, the desktop, the touch flows and Raven on Vega OS read Yes and neither TV does. The bar and the check on the picture are seen by the touch flows and, for the bar, Raven on Vega OS alone. An episode's page is checked in none of the three states.
+- **The scores panel is asserted on Raven on Vega OS alone,** against whatever the fixture's film has, and no fixture gives a title two, three or four scores.
 - **Signing a TV in by its QR code is tested on each side, never across.** Both TVs show a code and sign in once the stand-in approves it; the web, Raven on the desktop and the phones approve a code the stand-in made up. No run has a real TV's code approved by a real phone or page, and only the Android phone reads a QR code with a camera.
 - **No suite stays signed in but Raven on the desktop's.** The web, every phone and tablet and both TVs sign in, and none relaunches to see the account still there. Sign-up, password reset and the pending page are tested nowhere, and neither TV types an email and a password.
 - **Apple TV's player is untested in CI past starting a film.** Pause, the skips and resuming need a real Apple TV; subtitles, audio, next and search have no test at all, though Android TV, which shares the chrome, has them.
@@ -155,4 +171,4 @@ Every flow under `apps/raven/app/e2e` but `signIn.yaml` carries a tag, `touch`, 
 - **A locked library's PIN is tested nowhere,** since every fixture is accountless or has no PIN.
 - **Music stops at one track.** Every app with music but the Apple TV plays one track and pauses it. No suite presses Next, lets the queue roll on, makes a playlist or downloads an album; Wren's suites do, in [its own table](../../wren/docs/e2e-coverage.md). The mini-player's X, which stops the music, is pressed on the web, the phones, the iPad and Android TV, and never inside Raven on the desktop's window or on the Apple TV, which draw the same X.
 - **Raven on the desktop skips a few pages the web tests.** Libraries, a library's In progress, a library's own search box, Coming soon, the hero and Binge are never driven inside its window.
-- **Binge is Android TV only,** though every app but Raven on Vega OS has it.
+- **Binge's card on Home is Android TV only.** The web and the touch flows now turn Binging on and off on the show's page, and none finds the card or plays from it; Raven on the desktop, the Apple TV and Raven on Vega OS press nothing.

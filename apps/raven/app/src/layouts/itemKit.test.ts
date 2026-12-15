@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 
 import { CARD_SHAPES } from '@/queries/cards'
 import type { EpisodeRow } from '@/queries/itemPage'
-import { episodeLabelOf } from '@/layouts/itemKit'
+import { episodeLabelOf, panelRowsOf } from '@/layouts/itemKit'
 import { itemTarget } from '@/routes'
 
 const row = (overrides: Partial<EpisodeRow> = {}): EpisodeRow => ({
@@ -28,5 +28,19 @@ describe('episodeLabelOf', () => {
       'E2 · Half Loop, 18 Feb 2022 · 55m, Watched',
     )
     expect(episodeLabelOf(row({ line: null }))).toBe('E2 · Half Loop')
+  })
+})
+
+describe('panelRowsOf', () => {
+  it('keeps up to three cells on one line across a phone, and stands four two to a line', () => {
+    expect(panelRowsOf({ cells: [1, 2, 3], isStacked: true })).toEqual([[1, 2, 3]])
+    expect(panelRowsOf({ cells: [1, 2, 3, 4], isStacked: true })).toEqual([
+      [1, 2],
+      [3, 4],
+    ])
+  })
+
+  it('keeps every cell on one line where the panel is only as wide as its cells', () => {
+    expect(panelRowsOf({ cells: [1, 2, 3, 4], isStacked: false })).toEqual([[1, 2, 3, 4]])
   })
 })

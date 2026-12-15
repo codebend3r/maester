@@ -148,10 +148,7 @@ tags:
       text: Play|Resume from .*
       focused: true
     timeout: 30000
-- runFlow:
-    file: steps/markAndUndo.dpad.yaml
-    env:
-      ROW: first
+- runFlow: steps/markAndUndo.dpad.yaml
 - extendedWaitUntil:
     notVisible:
       id: in-progress
