@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { SERVICE_WORKER } from '@raven/core'
+// The config loads before Vite's alias exists, so it reads the worker's paths through package.json's imports.
+import { SERVICE_WORKER } from '#serviceWorkerPaths'
 import { type Plugin, defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { NETLIFY_DEFINES, VENDOR_GROUPS, apiProxy } from '@tooling/web/viteRaven'
@@ -10,14 +11,14 @@ const ENV = {
   homeContinueCount: 'RAVEN_HOME_CONTINUE_COUNT',
 } as const
 
-// raven's own folder, whose `.env` (beside the compose file) the dev server reads too.
+// Raven's own folder, whose `.env` (beside the compose file) the dev server reads too.
 const RAVEN_DIR = fileURLToPath(new URL('..', import.meta.url))
 
-// Vhagar, the raven this app's developers point it at most.
+// Vhagar, the Raven this app's developers point it at most.
 const DEV_API_ORIGIN_EXAMPLE = 'http://192.168.50.6:8484'
 
 /**
- * Restarts the dev server when raven's `.env` changes, so editing
+ * Restarts the dev server when Raven's `.env` changes, so editing
  * RAVEN_DEV_API_ORIGIN there switches the backend without a manual restart.
  */
 const restartOnRavenEnv = (): Plugin => ({
@@ -35,7 +36,7 @@ const restartOnRavenEnv = (): Plugin => ({
 // Where index.html's loader takes the mark's path, filled in from the brand file below.
 const MARK_PLACEHOLDER = '__RAVEN_MARK_PATH__'
 
-// raven's mark, the file the player's own preloader copies its path from too.
+// Raven's mark, the file the player's own preloader copies its path from too.
 const MARK_FILE = fileURLToPath(new URL('./public/brand/raven-mark-mono.svg', import.meta.url))
 
 const MARK_PATH_PATTERN = /\sd="([^"]+)"/
@@ -46,7 +47,7 @@ const ravenMarkPath = async (): Promise<string> => {
   return path
 }
 
-// Draws raven's mark in the loader index.html shows before the app runs.
+// Draws Raven's mark in the loader index.html shows before the app runs.
 const inlineRavenMark = (): Plugin => ({
   name: 'raven-inline-mark',
   transformIndexHtml: {
@@ -124,7 +125,7 @@ const preloadFonts = (): Plugin => ({
 })
 
 /**
- * RAVEN_HOME_CONTINUE_COUNT from the shell, else from raven's `.env`, as given: empty for
+ * RAVEN_HOME_CONTINUE_COUNT from the shell, else from Raven's `.env`, as given: empty for
  * none, which leaves the count to `homeContinueCountOf`'s default. A given one must be a
  * whole number of tiles, at least 1.
  */

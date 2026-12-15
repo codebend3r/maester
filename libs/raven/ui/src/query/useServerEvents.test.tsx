@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, jest } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
 import { act, waitFor } from '@testing-library/react'
 import { NOTIFICATION_TONES, type Notification, SERVER_EVENT_TYPES } from '@raven/core'
-import { queryKeys } from '@/query/queryClient'
+import { KEY_PREFIXES } from '@/query/keys'
 import {
   EVENTS_RETRY_MS,
   SERVER_STREAM_EVENTS,
@@ -49,13 +49,13 @@ const fakeSource = (url: string) => {
 
 // One query under each key, none of them stale.
 const HELD = [
-  queryKeys.libraries,
-  queryKeys.library(2),
-  queryKeys.library(3),
-  queryKeys.favourites,
-  queryKeys.item(40),
-  queryKeys.home,
-  queryKeys.mediaItem(7),
+  KEY_PREFIXES.libraries,
+  KEY_PREFIXES.library(2),
+  KEY_PREFIXES.library(3),
+  KEY_PREFIXES.favourites,
+  KEY_PREFIXES.item(40),
+  KEY_PREFIXES.home,
+  KEY_PREFIXES.media(7),
 ] as const
 
 // An access token a test changes by hand, as a sign in or a refresh would.
@@ -129,11 +129,11 @@ describe('useServerEvents', () => {
     })
     await waitFor(() =>
       expect(stale()).toEqual([
-        queryKeys.libraries,
-        queryKeys.library(2),
-        queryKeys.favourites,
-        queryKeys.item(40),
-        queryKeys.home,
+        KEY_PREFIXES.libraries,
+        KEY_PREFIXES.library(2),
+        KEY_PREFIXES.favourites,
+        KEY_PREFIXES.item(40),
+        KEY_PREFIXES.home,
       ]),
     )
   })
@@ -146,13 +146,13 @@ describe('useServerEvents', () => {
     })
     await waitFor(() =>
       expect(stale()).toEqual([
-        queryKeys.libraries,
-        queryKeys.library(2),
-        queryKeys.library(3),
-        queryKeys.favourites,
-        queryKeys.item(40),
-        queryKeys.home,
-        queryKeys.mediaItem(7),
+        KEY_PREFIXES.libraries,
+        KEY_PREFIXES.library(2),
+        KEY_PREFIXES.library(3),
+        KEY_PREFIXES.favourites,
+        KEY_PREFIXES.item(40),
+        KEY_PREFIXES.home,
+        KEY_PREFIXES.media(7),
       ]),
     )
   })
@@ -184,7 +184,7 @@ describe('useServerEvents', () => {
       type: SERVER_STREAM_EVENTS.message,
       data: JSON.stringify({ type: SERVER_EVENT_TYPES.binge }),
     })
-    await waitFor(() => expect(stale()).toEqual([queryKeys.home]))
+    await waitFor(() => expect(stale()).toEqual([KEY_PREFIXES.home]))
   })
 
   describe('while this device plays a video', () => {
@@ -209,7 +209,7 @@ describe('useServerEvents', () => {
         type: SERVER_STREAM_EVENTS.message,
         data: JSON.stringify({ type: SERVER_EVENT_TYPES.binge }),
       })
-      await waitFor(() => expect(stale()).toEqual([queryKeys.home]))
+      await waitFor(() => expect(stale()).toEqual([KEY_PREFIXES.home]))
     })
   })
 
@@ -262,12 +262,12 @@ describe('useServerEvents', () => {
     opened[0]!.emit({ type: SERVER_STREAM_EVENTS.open })
     await waitFor(() =>
       expect(stale()).toEqual([
-        queryKeys.libraries,
-        queryKeys.library(2),
-        queryKeys.library(3),
-        queryKeys.favourites,
-        queryKeys.item(40),
-        queryKeys.home,
+        KEY_PREFIXES.libraries,
+        KEY_PREFIXES.library(2),
+        KEY_PREFIXES.library(3),
+        KEY_PREFIXES.favourites,
+        KEY_PREFIXES.item(40),
+        KEY_PREFIXES.home,
       ]),
     )
   })

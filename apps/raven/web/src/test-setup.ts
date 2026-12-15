@@ -1,13 +1,19 @@
 import { afterEach } from 'bun:test'
 import { cleanup } from '@testing-library/react'
 import '@testing-library/jest-dom'
-import { configureStorage, useActiveServer, usePlayerPrefs } from '@raven/ui/headless'
-import { useToasts } from '@raven/ui'
+import {
+  configureStorage,
+  useActiveServer,
+  usePlayerPrefs,
+  usePlayerServices,
+} from '@raven/ui/headless'
+import { useMediaOrigin, useToasts } from '@raven/ui'
 import { queryClient } from '@/lib/queryClient'
 import { useAuthSession } from '@/stores/authSession'
 import { useBrowserDownloads } from '@/stores/browserDownloads'
 import { useCardLinks } from '@/stores/cardLinks'
 import { useDesktopBridge } from '@/stores/desktop'
+import { useAppHostStore } from '@/stores/appHost'
 import { useDownloadAsk } from '@/stores/downloadAsk'
 import { useDownloadNotes } from '@/stores/downloadNotes'
 import { useDownloadPreparing } from '@/stores/downloadPreparing'
@@ -33,11 +39,14 @@ const initialAuthSession = useAuthSession.getInitialState()
 const initialBrowserDownloads = useBrowserDownloads.getInitialState()
 const initialPrefs = usePlayerPrefs.getInitialState()
 const initialActiveServer = useActiveServer.getInitialState()
+const initialMediaOrigin = useMediaOrigin.getInitialState()
+const initialPlayerServices = usePlayerServices.getInitialState()
 const initialSideMenu = useSideMenu.getInitialState()
 const initialTheme = useTheme.getInitialState()
 const initialCardLinks = useCardLinks.getInitialState()
 const initialSelectionScopes = useSelectionScopes.getInitialState()
 const initialDesktopBridge = useDesktopBridge.getInitialState()
+const initialAppHost = useAppHostStore.getInitialState()
 const initialDownloadAsk = useDownloadAsk.getInitialState()
 const initialDownloadNotes = useDownloadNotes.getInitialState()
 const initialDownloadPreparing = useDownloadPreparing.getInitialState()
@@ -62,11 +71,14 @@ afterEach(() => {
   useBrowserDownloads.setState(initialBrowserDownloads, true)
   usePlayerPrefs.setState(initialPrefs, true)
   useActiveServer.setState(initialActiveServer, true)
+  useMediaOrigin.setState(initialMediaOrigin, true)
+  usePlayerServices.setState(initialPlayerServices, true)
   useSideMenu.setState(initialSideMenu, true)
   useTheme.setState(initialTheme, true)
   useCardLinks.setState(initialCardLinks, true)
   useSelectionScopes.setState(initialSelectionScopes, true)
   useDesktopBridge.setState(initialDesktopBridge, true)
+  useAppHostStore.setState(initialAppHost, true)
   useDownloadAsk.setState(initialDownloadAsk, true)
   useDownloadNotes.setState(initialDownloadNotes, true)
   useDownloadPreparing.setState(initialDownloadPreparing, true)

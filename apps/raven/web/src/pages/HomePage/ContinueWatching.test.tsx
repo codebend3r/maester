@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { mediaLabel } from '@raven/core'
 import { QueryClient } from '@tanstack/react-query'
-import { queryKeys } from '@raven/ui/headless'
+import { KEY_PREFIXES } from '@raven/ui/headless'
 import { api } from '@/lib/api'
 import { ContinueWatching, TILE_BACKDROP_SIZES, timeLeft } from '@/pages/HomePage/ContinueWatching'
 import { RELEASED_LABEL, itemDetails, itemSummary, matchedMovie, mediaItem } from '@/test/fixtures'
@@ -72,7 +72,7 @@ describe('ContinueWatching', () => {
   it("wears its show's backdrop, with the show's logo in the corner, once the show's page is read", async () => {
     const client = new QueryClient()
     client.setQueryData(
-      queryKeys.item(4),
+      KEY_PREFIXES.item(4),
       itemDetails({ id: 4, backdropVersion: 'b9', logoVersion: 'l9' }),
     )
     const episode = {
@@ -101,7 +101,7 @@ describe('ContinueWatching', () => {
     const srcSet = '/.netlify/images?w=480 480w, /.netlify/images 1280w'
     const widths = spyOn(api, 'backdropSrcSet').mockReturnValue(srcSet)
     const client = new QueryClient()
-    client.setQueryData(queryKeys.item(40), itemDetails({ id: 40, backdropVersion: 'b9' }))
+    client.setQueryData(KEY_PREFIXES.item(40), itemDetails({ id: 40, backdropVersion: 'b9' }))
     renderWithProviders({
       ui: <ContinueWatching entries={[{ media: MOVIE, poster: null }]} />,
       client,

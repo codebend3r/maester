@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 import { ApiError, MEDIA_SORTS } from '@raven/core'
-import { createQueryClient, queryKeys, wholeListings } from '@/query/queryClient'
+import { KEY_PREFIXES, wholeListings } from '@/query/keys'
+import { createQueryClient } from '@/query/queryClient'
+import { ravenQueriesFor } from '@/query/ravenQueries'
 import { playerQueriesFor } from '@/lib/playerQueries'
-import { playerQueryKeys } from '@/lib/playerQueryKeys'
 import { recordingApi } from '@/test/recordingApi'
 
 describe('the retry policy', () => {
@@ -21,12 +22,6 @@ describe('shared player query keys', () => {
     const { api } = recordingApi({ body: null })
     const queries = playerQueriesFor(api)
     const input = { id: 7, trackId: 'embedded-0', window: 0 }
-    expect(queryKeys.mediaTracks).toBe(playerQueryKeys.mediaTracks)
-    expect(queryKeys.subtitles).toBe(playerQueryKeys.subtitles)
-    expect(queryKeys.playbackSettings).toBe(playerQueryKeys.playbackSettings)
-    expect(queryKeys.mediaTracks(7)).toEqual(queries.tracks(7).queryKey)
-    expect(queryKeys.subtitles(input)).toEqual(queries.subtitles(input).queryKey)
-    expect(queryKeys.playbackSettings).toEqual(queries.playbackSettings.queryKey)
     client.setQueryData(queries.tracks(7).queryKey, {
       audio: [],
       subtitles: [],
@@ -34,7 +29,7 @@ describe('shared player query keys', () => {
       frameRate: null,
     })
     client.setQueryData(queries.subtitles(input).queryKey, [])
-    await client.invalidateQueries({ queryKey: queryKeys.mediaItem(7) })
+    await client.invalidateQueries({ queryKey: KEY_PREFIXES.media(7) })
     expect(client.getQueryState(queries.tracks(7).queryKey)?.isInvalidated).toBe(true)
     expect(client.getQueryState(queries.subtitles(input).queryKey)?.isInvalidated).toBe(true)
     client.clear()
@@ -45,21 +40,26 @@ describe("a library's listing keys", () => {
   it('files the pages and the index under the listing, so what reads it again reads them again, yet apart from the whole list', () => {
     const client = createQueryClient()
     const listing = { libraryId: 2, search: '', sort: MEDIA_SORTS.title, seed: 0 }
+    const queries = ravenQueriesFor(recordingApi({ body: null }).api)
     const keys = [
-      queryKeys.media(listing),
-      queryKeys.mediaPage({ ...listing, offset: 60 }),
-      queryKeys.mediaIndex(listing),
-      queryKeys.shows(listing),
-      queryKeys.showPage({ ...listing, offset: 0 }),
-      queryKeys.showIndex(listing),
+      queries.mediaListQuery(listing).queryKey,
+      queries.mediaPageQuery({ ...listing, offset: 60 }).queryKey,
+      queries.mediaIndexQuery(listing).queryKey,
+      queries.showListQuery(listing).queryKey,
+      queries.showPageQuery({ ...listing, offset: 0 }).queryKey,
+      queries.showIndexQuery(listing).queryKey,
     ]
     keys.forEach((queryKey) => client.setQueryData(queryKey, []))
     const found = (filters: Parameters<typeof client.getQueriesData>[0]) =>
       client.getQueriesData(filters).map(([queryKey]) => queryKey)
-    expect(found({ queryKey: queryKeys.mediaLists(2) })).toHaveLength(3)
-    expect(found({ queryKey: queryKeys.showLists(2) })).toHaveLength(3)
-    expect(found(wholeListings(queryKeys.mediaLists(2)))).toEqual([queryKeys.media(listing)])
-    expect(found(wholeListings(queryKeys.showLists(2)))).toEqual([queryKeys.shows(listing)])
-    expect(found({ queryKey: queryKeys.libraries })).toHaveLength(keys.length)
+    expect(found({ queryKey: KEY_PREFIXES.mediaLists(2) })).toHaveLength(3)
+    expect(found({ queryKey: KEY_PREFIXES.showLists(2) })).toHaveLength(3)
+    expect(found(wholeListings(KEY_PREFIXES.mediaLists(2)))).toEqual([
+      queries.mediaListQuery(listing).queryKey,
+    ])
+    expect(found(wholeListings(KEY_PREFIXES.showLists(2)))).toEqual([
+      queries.showListQuery(listing).queryKey,
+    ])
+    expect(found({ queryKey: KEY_PREFIXES.libraries })).toHaveLength(keys.length)
   })
 })

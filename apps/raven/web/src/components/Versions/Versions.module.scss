@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 .section {
   display: grid;
   gap: var(--space-1);
@@ -37,11 +39,9 @@
 
 .file {
   grid-area: file;
-  overflow: hidden;
+  @include mixins.one-line;
   color: var(--color-lichen);
   font-size: var(--font-size-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .play {

@@ -15,9 +15,11 @@ import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter, parsePath } from 'react-router-dom'
 import { CardLinks } from '@/components/CardLink/CardLink'
-import { queryKeys } from '@raven/ui/headless'
+import { KEY_PREFIXES } from '@raven/ui/headless'
+import { ravenQueries } from '@/lib/queries'
 import { PrefetchPlaybackSettings } from '@/lib/prefetchPlaybackSettings'
-import { AUTH_SESSION_STATUSES, useAuthSession } from '@/stores/authSession'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
+import { useAuthSession } from '@/stores/authSession'
 import { readyConfig } from '@/test/authClient'
 
 // The server's playback settings as a fresh install has them.
@@ -69,21 +71,21 @@ export const renderWithProviders = ({
   libraries = null,
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
 }: RenderWithProvidersProps) => {
-  if (playback) client.setQueryData(queryKeys.playbackSettings, playback)
-  if (display) client.setQueryData(queryKeys.displaySettings, display)
-  if (adminLock) client.setQueryData(queryKeys.adminLock, adminLock)
+  if (playback) client.setQueryData(ravenQueries.playbackSettingsQuery.queryKey, playback)
+  if (display) client.setQueryData(ravenQueries.displaySettingsQuery.queryKey, display)
+  if (adminLock) client.setQueryData(ravenQueries.adminLockQuery.queryKey, adminLock)
   if (account) {
     useAuthSession.setState({
       status: AUTH_SESSION_STATUSES.ready,
       session: { accessToken: 't', userId: account.id },
     })
-    client.setQueryDefaults(queryKeys.account(account.id), { staleTime: Infinity })
-    client.setQueryData(queryKeys.account(account.id), account)
-    client.setQueryData(queryKeys.authConfig, readyConfig)
+    client.setQueryDefaults(ravenQueries.accountQuery(account.id).queryKey, { staleTime: Infinity })
+    client.setQueryData(ravenQueries.accountQuery(account.id).queryKey, account)
+    client.setQueryData(KEY_PREFIXES.authConfig, readyConfig)
   } else if (authConfig) {
-    client.setQueryData(queryKeys.authConfig, authConfig)
+    client.setQueryData(KEY_PREFIXES.authConfig, authConfig)
   }
-  if (libraries) client.setQueryData(queryKeys.libraries, libraries)
+  if (libraries) client.setQueryData(KEY_PREFIXES.libraries, libraries)
   const rendered = render(
     <QueryClientProvider client={client}>
       <MemoryRouter

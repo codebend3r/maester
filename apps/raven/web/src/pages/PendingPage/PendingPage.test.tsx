@@ -15,7 +15,7 @@ import { AppRoutes } from '@/AppRoutes'
 import { api, homeApi } from '@/lib/api'
 import { type AuthClient } from '@/lib/authClient'
 import { HOME_PATH, signInPath } from '@/lib/authRoutes'
-import { queryKeys } from '@raven/ui/headless'
+import { ravenQueries } from '@/lib/queries'
 import { PendingPage } from '@/pages/PendingPage/PendingPage'
 import { useAuthSession } from '@/stores/authSession'
 import { ACCOUNT_ID, fakeAccount, readyConfig } from '@/test/authClient'
@@ -265,7 +265,7 @@ describe('PendingPage', () => {
       await waitFor(() => expect(where()).toBe(signInPath({ returnTo: HOME_PATH })))
       expect(signOut).toHaveBeenCalledTimes(1)
       expect(useAuthSession.getState().session).toBeNull()
-      expect(client.getQueryData(queryKeys.account(ACCOUNT_ID))).toBeUndefined()
+      expect(client.getQueryData(ravenQueries.accountQuery(ACCOUNT_ID).queryKey)).toBeUndefined()
     })
 
     it('is busy while the session ends', async () => {

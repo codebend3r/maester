@@ -8,17 +8,28 @@ import { type CardPicture, cardPictureOf } from '@/lib/cardPictures'
 import { COMMON_COPY } from '@/lib/copy'
 import { SelectableCards } from '@/pages/LibraryPage/SelectableCards'
 import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
+import { Alert } from '@/components/Alert/Alert'
 
-// The props every tab's content takes: the library it is a tab of.
-export type SectionProps = { library: Library }
+/**
+ * What a tab brings to the page around it: Play and Shuffle beside the
+ * library's name, its tools beside the tabs, and its body.
+ */
+export type SectionFrameParts = { play?: ReactNode; tools?: ReactNode; children: ReactNode }
+
+// The page around a tab, which the tab draws itself into.
+export type SectionFrame = (parts: SectionFrameParts) => ReactNode
+
+// The library a tab, or a part of one, is of.
+export type LibraryProps = { library: Library }
+
+// The props every tab takes: the library it is a tab of, and the page it draws itself into.
+export type SectionProps = LibraryProps & { frame: SectionFrame }
 
 type SectionFailedProps = { error: Error }
 
 // Why what a tab lists could not be read.
 export const SectionFailed = ({ error }: SectionFailedProps) => (
-  <p className={styles.message} role="alert">
-    {error.message}
-  </p>
+  <Alert className={styles.message}>{error.message}</Alert>
 )
 
 type SectionMessageProps = { message: string }
@@ -66,7 +77,7 @@ export const SectionQuery = <T,>({
   </QueryView>
 )
 
-type EntryGridProps = { library: Library; entries: readonly PosterEntry[] }
+type EntryGridProps = LibraryProps & { entries: readonly PosterEntry[] }
 
 /**
  * Videos as the library lays its cards out: posters where it is matched (an

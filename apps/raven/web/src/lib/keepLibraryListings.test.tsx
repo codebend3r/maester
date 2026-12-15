@@ -1,6 +1,6 @@
 import { describe, expect, it, spyOn } from 'bun:test'
 import { waitFor } from '@testing-library/react'
-import { queryKeys } from '@raven/ui/headless'
+import { ravenQueries } from '@/lib/queries'
 import { api } from '@/lib/api'
 import { KeepLibraryListings } from '@/lib/keepLibraryListings'
 import { listingStore } from '@/lib/listingStore'
@@ -42,7 +42,7 @@ describe('KeepLibraryListings', () => {
     await new Promise((resolve) => setTimeout(resolve, 200))
     expect(spies.index).not.toHaveBeenCalled()
     expect(spies.page).not.toHaveBeenCalled()
-    expect(client.getQueryData(queryKeys.mediaIndex(listing))).toBeUndefined()
+    expect(client.getQueryData(ravenQueries.mediaIndexQuery(listing).queryKey)).toBeUndefined()
     restoreAll(spies)
   })
 

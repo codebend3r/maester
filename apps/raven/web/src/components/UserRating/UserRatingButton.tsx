@@ -10,6 +10,7 @@ import { Modal } from '@/components/Modal/Modal'
 import { USER_RATING_COPY } from '@/components/UserRating/copy'
 import styles from '@/components/UserRating/UserRatingButton.module.scss'
 import { useItemRating } from '@/lib/useItemRating'
+import { Alert } from '@/components/Alert/Alert'
 
 type RatedItem = Pick<ItemDetails, 'id' | 'title' | 'userRating'>
 
@@ -18,7 +19,7 @@ type RatingDialogProps = { item: RatedItem; onClose: () => void }
 // The dialog a title is rated in: a slider and a number box for one mark from 0 to 100.
 const RatingDialog = ({ item, onClose }: RatingDialogProps) => {
   const scoreId = useId()
-  const current = item.userRating ?? null
+  const current = item.userRating
   const [rating, setRating] = useState(current ?? USER_RATING_START)
   const save = useItemRating({ item })
   const send = (next: number | null) => save.mutate(next, { onSuccess: onClose })
@@ -63,11 +64,7 @@ const RatingDialog = ({ item, onClose }: RatingDialogProps) => {
           onChange={(event) => take(event.target.value)}
         />
         <p className={styles.hint}>{USER_RATING_COPY.hint}</p>
-        {save.isError && (
-          <p className={styles.failed} role="alert">
-            {USER_RATING_COPY.failed}
-          </p>
-        )}
+        {save.isError && <Alert className={styles.failed}>{USER_RATING_COPY.failed}</Alert>}
         <span className={styles.actions}>
           {current !== null && (
             <Button
@@ -102,7 +99,7 @@ type UserRatingButtonProps = {
  */
 export const UserRatingButton = ({ item, isCompact = false }: UserRatingButtonProps) => {
   const [isOpen, setIsOpen] = useState(false)
-  const rating = item.userRating ?? null
+  const rating = item.userRating
   const name = rating === null ? USER_RATING_COPY.rate : USER_RATING_COPY.rated(rating)
   const compactWords = rating === null ? USER_RATING_COPY.rate : String(rating)
   return (

@@ -1,6 +1,7 @@
 import type { Duplicates, SplitHow } from '@raven/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { afterSplit, queryKeys } from '@raven/ui/headless'
+import { afterSplit } from '@raven/ui/headless'
+import { ravenQueries } from '@/lib/queries'
 import { api } from '@/lib/api'
 
 type UseSplitsProps = { libraryId: number }
@@ -15,7 +16,7 @@ type SplitProps = { mediaId: number; how: SplitHow }
 export const useSplits = ({ libraryId }: UseSplitsProps) => {
   const queryClient = useQueryClient()
   const onSuccess = (updated: Duplicates) => {
-    queryClient.setQueryData(queryKeys.duplicates(libraryId), updated)
+    queryClient.setQueryData(ravenQueries.duplicatesQuery(libraryId).queryKey, updated)
     return afterSplit({ queryClient, libraryId })
   }
   const split = useMutation({

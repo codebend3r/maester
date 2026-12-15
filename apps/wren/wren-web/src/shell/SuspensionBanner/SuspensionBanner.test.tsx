@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import { DEFAULT_ADMIN_EMAIL, MEMBER_STATUSES } from '@raven/core'
-import { queryKeys } from '@raven/ui/headless'
+import { KEY_PREFIXES } from '@raven/ui/headless'
 import { SUSPENSION_COPY } from '@raven/wren'
 import { api } from '@/lib/api'
 import { SuspensionBanner } from '@/shell/SuspensionBanner/SuspensionBanner'
@@ -33,7 +33,7 @@ describe('SuspensionBanner', () => {
   const renderBanner = ({ adminEmail }: RenderBannerProps = {}) => {
     const client = testQueryClient()
     signedIn({ client })
-    client.setQueryData(queryKeys.authConfig, { ...readyConfig, adminEmail })
+    client.setQueryData(KEY_PREFIXES.authConfig, { ...readyConfig, adminEmail })
     return renderWithProviders({ ui: <SuspensionBanner />, authConfig: null, client })
   }
 

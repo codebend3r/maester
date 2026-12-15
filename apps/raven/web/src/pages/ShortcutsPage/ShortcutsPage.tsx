@@ -1,13 +1,13 @@
 import { type ShortcutRow, shortcutRows } from '@raven/core'
 import { useId } from 'react'
-import { BackButton, HOME } from '@/components/BackButton/BackButton'
-import { PageTitle } from '@/components/PageTitle/PageTitle'
-import { useIsDesktop } from '@/stores/desktop'
+import { HOME } from '@/components/BackButton/BackButton'
+import { useAppHost } from '@/stores/appHost'
 import { SIDE_MENU_KEY } from '@/stores/sideMenu'
 import { SHORTCUTS_COPY } from '@/pages/ShortcutsPage/copy'
 import styles from '@/pages/ShortcutsPage/ShortcutsPage.module.scss'
+import { MENU_PAGE_SPACINGS, MenuPage } from '@/components/MenuPage/MenuPage'
 
-// The keys raven's frame answers on any browsing page.
+// The keys Raven's frame answers on any browsing page.
 const FRAME_ROWS: readonly ShortcutRow[] = [
   {
     keys: [SIDE_MENU_KEY.toUpperCase()],
@@ -49,24 +49,23 @@ const ShortcutList = ({ title, rows }: ShortcutListProps) => {
  * it. It needs no server, so it opens offline too.
  */
 export const ShortcutsPage = () => {
-  const titleId = useId()
-  const isDesktop = useIsDesktop()
+  const { canShowStats } = useAppHost()
   return (
-    <section className={styles.page} aria-labelledby={titleId}>
-      <header className={styles.header}>
-        <BackButton fallback={HOME} className={styles.back} />
-        <PageTitle id={titleId} icon="keyboard">
-          {SHORTCUTS_COPY.title}
-        </PageTitle>
-        <p className={styles.intro}>
-          {SHORTCUTS_COPY.intro} <kbd>{SHORTCUTS_COPY.introKey}</kbd> {SHORTCUTS_COPY.introEnd}
-        </p>
-      </header>
-      <ShortcutList
-        title={SHORTCUTS_COPY.whilePlaying}
-        rows={shortcutRows({ canShowStats: isDesktop })}
-      />
+    <MenuPage
+      icon="keyboard"
+      title={SHORTCUTS_COPY.title}
+      back={HOME}
+      aside={
+        <>
+          <p className={styles.intro}>
+            {SHORTCUTS_COPY.intro} <kbd>{SHORTCUTS_COPY.introKey}</kbd> {SHORTCUTS_COPY.introEnd}
+          </p>
+        </>
+      }
+      spacing={MENU_PAGE_SPACINGS.close}
+    >
+      <ShortcutList title={SHORTCUTS_COPY.whilePlaying} rows={shortcutRows({ canShowStats })} />
       <ShortcutList title={SHORTCUTS_COPY.aroundRaven} rows={FRAME_ROWS} />
-    </section>
+    </MenuPage>
   )
 }

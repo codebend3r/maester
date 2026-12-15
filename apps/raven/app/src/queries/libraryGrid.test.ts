@@ -47,6 +47,7 @@ const EPISODE = mediaItemFor({
 const ASHFALL_SHOW = {
   show: { ...BUSBOYS.item!, id: 60, title: 'Ashfall', type: ITEM_TYPES.show, year: 2020 },
   episodes: 8,
+  latestAired: null,
   seasons: 1,
   totalEpisodes: 8,
   watchedEpisodes: 0,
@@ -159,6 +160,7 @@ describe('librarySectionsOf', () => {
           {
             show: { ...BUSBOYS.item!, id: 60, title: 'Ashfall', type: ITEM_TYPES.show, year: 2020 },
             episodes: 8,
+            latestAired: null,
             seasons: 1,
             totalEpisodes: 8,
             watchedEpisodes: 0,

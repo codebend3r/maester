@@ -21,7 +21,7 @@ import type { IconName } from '@raven/ui'
 import { LIBRARY_TOOLBAR_COPY } from '@/components/LibraryToolbar/copy'
 import type { ToolbarMenuGroup } from '@/components/ToolbarMenu/ToolbarMenu'
 import { COMMON_COPY } from '@/lib/copy'
-import { RATING_SOURCE_LABELS } from '@/lib/ratingSources'
+import { RATING_SOURCE_LABELS } from '@raven/ui/headless'
 import { SHOW_LEVELS, type ShowLevel } from '@/lib/showLevels'
 
 export const VIEW_ICONS = {

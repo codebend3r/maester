@@ -17,6 +17,7 @@ import { useDeferredValue, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { JumpPicker } from '@/components/JumpPicker/JumpPicker'
 import { LibraryToolbar } from '@/components/LibraryToolbar/LibraryToolbar'
+import { PlayButtons } from '@/components/PlayButtons/PlayButtons'
 import { SelectionBar } from '@/components/SelectionBar/SelectionBar'
 import {
   type SelectionEntry,
@@ -40,6 +41,7 @@ import {
 import { useLibraryListing } from '@/pages/LibraryPage/useLibraryListing'
 import { dealSeed, useLibraryView } from '@/pages/LibraryPage/useLibraryView'
 import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
+import { Alert } from '@/components/Alert/Alert'
 
 type SameLayoutProps = { a: LibrarySettings; b: LibrarySettings }
 
@@ -119,7 +121,7 @@ const emptyMessage = ({ name, listed, leftover, query, isLibraryScanning }: Empt
  * the page's place for them, and a strip down the side that jumps through
  * the order. The strip scrolls within this tab's cards.
  */
-export const AllSection = ({ library }: SectionProps) => {
+export const AllSection = ({ library, frame }: SectionProps) => {
   const cards = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const view = useLibraryView({ library })
@@ -176,68 +178,75 @@ export const AllSection = ({ library }: SectionProps) => {
 
   const source = sourceOf(entriesOf({ libraryId: library.id, listing: listed }))
 
-  return (
-    <SelectionScope
-      resolve={source.resolve}
-      allKeys={async () =>
-        entriesOf({ libraryId: library.id, listing: await readAll() }).map(([key]) => key)
-      }
-    >
-      <div ref={cards} className={classNames([styles.section, !!scale && styles.withJump])}>
-        <LibraryToolbar
-          name={library.name}
-          search={view.search}
-          settings={view.shown}
-          onChange={view.change}
-          playable={queue.playable}
-          onPlay={() => watch(queue.first())}
-          onShuffle={() => handled(shuffle())}
-          level={listsShows(library.settings.kind) ? { level, onChange: setLevel } : undefined}
-        />
-
-        {view.saveError && (
-          <p className={styles.message} role="alert">
-            {LIBRARY_COPY.saveFailed(view.saveError.message)}
-          </p>
-        )}
-
-        {scale && !isEmpty && <JumpPicker scale={scale} scope={cards} />}
-
-        {pageError && <SectionFailed error={pageError} />}
-
-        <div className={styles.listing} aria-busy={isChanging}>
-          <div className={classNames([styles.listingBody, isChanging && styles.changing])}>
-            <QueryView
-              query={listing}
-              pending={<LibraryListingSkeleton settings={settings} />}
-              renderFailed={(error) => <SectionFailed error={error} />}
-              empty={{
-                isEmpty: () => empty !== null,
-                shown: empty !== null && <SectionMessage message={empty} />,
-              }}
-            >
-              {({ shows, seasons, files }) => (
-                <LibraryListing
-                  settings={settings}
-                  level={level}
-                  shows={shows}
-                  seasons={seasons}
-                  files={files}
-                  onSortAll={() => handled(readAll())}
-                />
-              )}
-            </QueryView>
-          </div>
-          {isChanging && (
-            <output className={styles.switching}>
-              <Spinner />
-              {LIBRARY_COPY.changingView}
-            </output>
+  return frame({
+    play: (
+      <PlayButtons
+        playable={queue.playable}
+        onPlay={() => watch(queue.first())}
+        onShuffle={() => handled(shuffle())}
+      />
+    ),
+    tools: (
+      <LibraryToolbar
+        name={library.name}
+        search={view.search}
+        settings={view.shown}
+        onChange={view.change}
+        level={listsShows(library.settings.kind) ? { level, onChange: setLevel } : undefined}
+      />
+    ),
+    children: (
+      <SelectionScope
+        resolve={source.resolve}
+        allKeys={async () =>
+          entriesOf({ libraryId: library.id, listing: await readAll() }).map(([key]) => key)
+        }
+      >
+        <div ref={cards} className={classNames([styles.section, !!scale && styles.withJump])}>
+          {view.saveError && (
+            <Alert className={styles.message}>
+              {LIBRARY_COPY.saveFailed(view.saveError.message)}
+            </Alert>
           )}
-        </div>
 
-        <SelectionBar />
-      </div>
-    </SelectionScope>
-  )
+          {scale && !isEmpty && <JumpPicker scale={scale} scope={cards} />}
+
+          {pageError && <SectionFailed error={pageError} />}
+
+          <div className={styles.listing} aria-busy={isChanging}>
+            <div className={classNames([styles.listingBody, isChanging && styles.changing])}>
+              <QueryView
+                query={listing}
+                pending={<LibraryListingSkeleton settings={settings} />}
+                renderFailed={(error) => <SectionFailed error={error} />}
+                empty={{
+                  isEmpty: () => empty !== null,
+                  shown: empty !== null && <SectionMessage message={empty} />,
+                }}
+              >
+                {({ shows, seasons, files }) => (
+                  <LibraryListing
+                    settings={settings}
+                    level={level}
+                    shows={shows}
+                    seasons={seasons}
+                    files={files}
+                    onSortAll={() => handled(readAll())}
+                  />
+                )}
+              </QueryView>
+            </div>
+            {isChanging && (
+              <output className={styles.switching}>
+                <Spinner />
+                {LIBRARY_COPY.changingView}
+              </output>
+            )}
+          </div>
+
+          <SelectionBar />
+        </div>
+      </SelectionScope>
+    ),
+  })
 }

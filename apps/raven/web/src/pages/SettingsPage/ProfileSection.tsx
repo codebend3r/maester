@@ -10,6 +10,7 @@ import { Section } from '@/pages/SettingsPage/Section'
 import { PROFILE_COPY } from '@/pages/SettingsPage/profileCopy'
 import settings from '@/pages/SettingsPage/SettingsPage.module.scss'
 import styles from '@/pages/SettingsPage/ProfileSection.module.scss'
+import { Alert } from '@/components/Alert/Alert'
 
 // What the file picker offers: any image the browser can read, which is then made small.
 const PICTURE_FILES = 'image/*'
@@ -100,11 +101,7 @@ const PictureEditor = ({ keeping, profile, email }: PictureEditorProps) => {
         <p id={hintId} className={styles.hint}>
           {PROFILE_COPY.pictureHint}
         </p>
-        {save.isError && (
-          <p className={PROBLEM} role="alert">
-            {failureOf(save.error)}
-          </p>
-        )}
+        {save.isError && <Alert className={PROBLEM}>{failureOf(save.error)}</Alert>}
       </div>
     </div>
   )
@@ -168,11 +165,7 @@ const UsernameEditor = ({ keeping, profile }: UsernameEditorProps) => {
           {PROFILE_COPY.problems[problem]}
         </p>
       )}
-      {save.isError && (
-        <p className={PROBLEM} role="alert">
-          {failureOf(save.error)}
-        </p>
-      )}
+      {save.isError && <Alert className={PROBLEM}>{failureOf(save.error)}</Alert>}
       {save.isSuccess && <output className={styles.message}>{PROFILE_COPY.saved}</output>}
     </form>
   )

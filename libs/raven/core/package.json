@@ -12,6 +12,10 @@
     "./fixtureServer": {
       "types": "./dist/fixtureServer.d.ts",
       "default": "./dist/fixtureServer.js"
+    },
+    "./fixtureAuth": {
+      "types": "./dist/fixtureAuth.d.ts",
+      "default": "./dist/fixtureAuth.js"
     }
   },
   "scripts": {

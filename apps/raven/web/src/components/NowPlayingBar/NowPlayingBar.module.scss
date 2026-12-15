@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 /*
  * Along the foot of the page, glass over it, clear of a phone's tab bar, in
  * three parts: the track, the transport in the middle, then the queue, the
@@ -59,18 +61,14 @@
 }
 
 .title {
-  overflow: hidden;
+  @include mixins.one-line;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .artists {
-  overflow: hidden;
+  @include mixins.one-line;
   color: var(--color-lichen);
   font-size: var(--font-size-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .time {

@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 /*
  * The icon lies over the field's start and lets clicks through to it. The
  * list of suggestions hangs under the field, so the box is where it sits.
@@ -168,21 +170,17 @@
 }
 
 .title {
-  overflow: hidden;
+  @include mixins.one-line;
   color: var(--color-bark);
   font-family: var(--font-display);
   font-size: var(--font-size-md);
   line-height: var(--line-tight);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .facts {
-  overflow: hidden;
+  @include mixins.one-line;
   color: var(--color-lichen);
   font-size: var(--font-size-xs);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 // A library title's quality chips, then its scores, at the row's end.

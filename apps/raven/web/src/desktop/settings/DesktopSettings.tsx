@@ -1,4 +1,4 @@
-import { DownloadsSection } from '@/desktop/settings/DownloadsSection'
+import { DownloadsSection } from '@/downloads/DownloadsSection'
 import { ThisComputerSection } from '@/desktop/settings/ThisComputerSection'
 import { UpdatesSection } from '@/desktop/settings/UpdatesSection'
 

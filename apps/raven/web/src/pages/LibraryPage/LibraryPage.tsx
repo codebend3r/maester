@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type Library, routeState } from '@raven/core'
-import { useId } from 'react'
+import { type ReactNode, useId, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Navigate, useParams } from 'react-router-dom'
 import { BUTTON_TONES, Button, classNames } from '@raven/ui'
 import {
@@ -17,7 +18,6 @@ import {
   useLibraryActions,
 } from '@/components/LibraryActions/LibraryActions'
 import { BackButton } from '@/components/BackButton/BackButton'
-import { LibrarySlot } from '@/components/LibrarySlot/LibrarySlot'
 import { LockedLibrary } from '@/components/LockedLibrary/LockedLibrary'
 import { MediaGridSkeleton } from '@/components/MediaGrid/MediaGrid'
 import { RouteView } from '@/components/RouteState/RouteState'
@@ -42,8 +42,8 @@ import {
   sectionPath,
 } from '@/pages/LibraryPage/librarySections'
 import { useManagePanel } from '@/pages/LibraryPage/useManagePanel'
+import type { SectionFrame, SectionFrameParts } from '@/pages/LibraryPage/sections/sectionParts'
 import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage'
-import { LIBRARY_SLOTS } from '@/stores/librarySlots'
 import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
 
 const LIBRARY_VIEW_KEYS = {
@@ -61,24 +61,48 @@ type OpenLibraryProps = {
   actions: ReturnType<typeof useLibraryActions>
 }
 
-/**
- * The library open at one of its tabs: its header, then a rail holding its
- * tabs and, under Library, what can be done to it (its history, Quick scan,
- * Full scan, Update ratings, Match again, Edit, and Lock once open), beside
- * the open tab's tools and its cards. The tab draws its Play and Shuffle and
- * its tools into the page's places for them.
- */
-const OpenLibrary = ({ library, section, titleId, actions }: OpenLibraryProps) => {
+// Locking the library again, which every read then follows.
+const useRelock = () => {
   const queryClient = useQueryClient()
-  const relock = useMutation({
+  return useMutation({
     mutationFn: api.lock,
     onSuccess: () => queryClient.invalidateQueries(),
   })
+}
+
+type InPlaceProps = { place: HTMLElement | null; part: ReactNode }
+
+type FramePlaces = Record<keyof Omit<SectionFrameParts, 'children'>, HTMLElement | null>
+
+// A part of a tab drawn into one of the page's places, once the page has put that place down.
+const inPlace = ({ place, part }: InPlaceProps) => place && createPortal(part, place)
+
+/**
+ * The library open at one of its tabs: its header, with the page's place for
+ * the tab's Play and Shuffle beside the name, then a rail holding its tabs and,
+ * under Library, what can be done to it (its history, Quick scan, Full scan,
+ * Update ratings, Match again, Edit, and Lock once open), beside the page's
+ * place for the tab's tools over its cards. The page stays put as the tabs
+ * change, so the tab pressed keeps the focus; only the tab draws afresh, its
+ * Play and Shuffle and its tools into the page's places for them.
+ */
+const OpenLibrary = ({ library, section, titleId, actions }: OpenLibraryProps) => {
+  const relock = useRelock()
   const manage = useManagePanel()
   const { isOpen: isManaging, panel, panelId } = manage
+  const [play, setPlay] = useState<HTMLElement | null>(null)
+  const [tools, setTools] = useState<HTMLElement | null>(null)
+  const places: FramePlaces = { play, tools }
+  const frame: SectionFrame = (parts) => (
+    <>
+      {inPlace({ place: places.play, part: parts.play })}
+      {inPlace({ place: places.tools, part: parts.tools })}
+      {parts.children}
+    </>
+  )
   return (
     <section className={styles.page} aria-labelledby={titleId}>
-      <LibraryHeader titleId={titleId} library={library} manage={manage} />
+      <LibraryHeader titleId={titleId} library={library} manage={manage} playPlace={setPlay} />
 
       <div className={styles.body}>
         <div className={styles.rail}>
@@ -114,18 +138,18 @@ const OpenLibrary = ({ library, section, titleId, actions }: OpenLibraryProps) =
           </section>
         </div>
 
-        <LibrarySlot name={LIBRARY_SLOTS.tools} className={styles.tools} />
+        <div ref={setTools} className={styles.tools} />
 
         <div className={styles.main}>
           <LibraryActionErrors actions={actions} className={styles.message} />
-
-          {/* Keyed by its library and tab, so moving to another starts its body, and its drawn cards, afresh. */}
-          <section
-            key={`${library.id}:${section}`}
-            className={styles.section}
-            aria-label={SECTIONS[section].label}
-          >
-            <SectionView library={library} section={section} />
+          <section className={styles.section} aria-label={SECTIONS[section].label}>
+            {/* Keyed by its library and tab, so moving to another starts its body, and its drawn cards, afresh. */}
+            <SectionView
+              key={`${library.id}:${section}`}
+              library={library}
+              section={section}
+              frame={frame}
+            />
           </section>
         </div>
       </div>

@@ -5,7 +5,7 @@ import {
   type LockState,
   libraryIconOf,
 } from '@raven/core'
-import { queryKeys } from '@raven/ui/headless'
+import { ravenQueriesFor } from '@raven/ui/headless'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -20,10 +20,12 @@ import { APP_ICONS } from '@/theme/icons'
  * What the PIN's unlock and Lock both do with the server's answer: keep it as the lock's, and
  * read every query again, now with or without the unlock cookie the answer set in the jar.
  */
-const useKeepLock = (): ((lock: LockState) => Promise<void>) => {
+type UseKeepLockProps = { api: ApiClient }
+
+const useKeepLock = ({ api }: UseKeepLockProps): ((lock: LockState) => Promise<void>) => {
   const queryClient = useQueryClient()
   return (lock) => {
-    queryClient.setQueryData(queryKeys.lock, lock)
+    queryClient.setQueryData(ravenQueriesFor(api).lockQuery.queryKey, lock)
     return queryClient.invalidateQueries()
   }
 }
@@ -36,7 +38,7 @@ type UsePinUnlockProps = { api: ApiClient; onUnlocked: () => void }
  * PIN opens, the lock's answer is kept (`useKeepLock`).
  */
 const usePinUnlock = ({ api, onUnlocked }: UsePinUnlockProps) => {
-  const keepLock = useKeepLock()
+  const keepLock = useKeepLock({ api })
   const [pin, setPin] = useState('')
   const unlock = useMutation({
     mutationFn: (entered: string) => api.unlock(entered),
@@ -69,7 +71,7 @@ const usePinUnlock = ({ api, onUnlocked }: UsePinUnlockProps) => {
 export type LockedLibraryProps = {
   session: AppQueries
   library: LibraryRecord
-  // Whether this account may enter the PIN: the owner, on a raven with a PIN set.
+  // Whether this account may enter the PIN: the owner, on a Raven with a PIN set.
   canUnlock: boolean
 }
 
@@ -123,7 +125,7 @@ type RelockButtonProps = { api: ApiClient; library: LibraryRecord }
  * asked for again the next time, here and for everything the account's tickets opened past it.
  */
 export const RelockButton = ({ api, library }: RelockButtonProps) => {
-  const keepLock = useKeepLock()
+  const keepLock = useKeepLock({ api })
   const relock = useMutation({ mutationFn: () => api.lock(), onSuccess: keepLock })
   return (
     <ToolButton

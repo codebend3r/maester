@@ -1,5 +1,5 @@
 import { DESKTOP_REPLIES, DESKTOP_REQUESTS, type OpenReply, type RepliesFor } from '@raven/core'
-import { BUTTON_TONES, Button, Icon } from '@raven/ui'
+import { BUTTON_TONES, Button } from '@raven/ui'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { askMain } from '@/desktop/client'
 import { handled } from '@/lib/handled'
@@ -10,6 +10,7 @@ import { useDesktop } from '@/stores/desktop'
 import styles from '@/desktop/DesktopDialog.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 const OUTCOME_KINDS = { open: 'open', stay: 'stay' } as const
 
@@ -122,10 +123,9 @@ export const OpenLinkDialog = ({ onClose }: OpenLinkDialogProps) => {
           />
         </label>
         {refusal !== '' && (
-          <p id={ids.refusal} role="alert" className={styles.error}>
-            <Icon name="alert" size={16} />
+          <Alert tone={ALERT_TONES.icon} id={ids.refusal}>
             {refusal}
-          </p>
+          </Alert>
         )}
         <div className={styles.actions}>
           <Button onClick={modal.close}>{COMMON_COPY.cancel}</Button>

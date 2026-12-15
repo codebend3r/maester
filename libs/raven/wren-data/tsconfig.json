@@ -1,0 +1,13 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  /*
+   * No DOM, no Node and no React Native types: Wren's phone, TV and web apps all read this
+   * library, so a slip towards one platform fails the typecheck. tsconfig.test.json checks the tests.
+   */
+  "compilerOptions": {
+    "paths": { "@/*": ["./src/*"] },
+    "types": []
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
+}

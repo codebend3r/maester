@@ -1,14 +1,13 @@
 import { DESKTOP_PATHS, PAGE_PATHS, watchPageOf } from '@raven/core'
 import { describe, expect, it } from 'bun:test'
+import { DESKTOP_OFFLINE_PAGES, playPathOf } from '@/desktop/paths'
 import {
   downloadsPageFor,
   isFilePlaying,
-  DESKTOP_OFFLINE_PAGES,
   isOfflinePage,
   isPlaying,
   playOriginFor,
-  playPathOf,
-} from '@/desktop/paths'
+} from '@/downloads/paths'
 import { BROWSER_OFFLINE_PAGES, browserPlayPathOf } from '@/browserDownloads/paths'
 import { MUSIC_PATHS } from '@/lib/musicPaths'
 import { FILE_ID } from '@/test/desktop'

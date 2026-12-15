@@ -7,9 +7,10 @@ import {
   type TitleRequest,
   type TitleRequests,
   UPCOMING_KINDS,
-  type Upcoming,
   type UpcomingDetails,
+  isUpcoming,
 } from '@/contract'
+import { decoded } from '@/schema'
 import { formatAirDate } from '@/itemFacts'
 import { REQUESTS_COPY, REQUESTS_PAGES } from '@/requestsCopy'
 import {
@@ -58,12 +59,14 @@ const requestOf = (request: Partial<TitleRequest>): TitleRequest => ({
   status: REQUEST_STATUSES.searching,
   requestedAt: REQUESTED_AT,
   isMine: true,
+  isHeld: false,
+  libraryItemId: null,
   ...request,
 })
 
 const listOf = (list: Partial<TitleRequests>): TitleRequests => ({
   requests: [],
-  budget: { limit: 5, left: 3, nextAt: null },
+  budget: { limit: 5, left: 3, nextAt: null, isUnlimited: false },
   kinds: { movie: true, show: true },
   ...list,
 })
@@ -76,6 +79,8 @@ const DETAILS: UpcomingDetails = {
   genres: ['Science Fiction'],
   runtime: 165,
   kind: UPCOMING_KINDS.movie,
+  credits: [],
+  metacritic: null,
 }
 
 describe('joinedOrNull', () => {
@@ -98,8 +103,11 @@ describe('pagesFor', () => {
 
 describe('upcomingTitlesOf', () => {
   it("reads every shelf top to bottom, an older server's missing anime as none", () => {
-    const upcoming: Upcoming = { movies: [DUNE], shows: [], documentaries: [SILO] }
-    expect(upcomingTitlesOf(upcoming)).toEqual([DUNE, SILO])
+    const upcoming = decoded({
+      guard: isUpcoming,
+      value: { movies: [DUNE], shows: [], documentaries: [SILO], anime: [] },
+    })
+    expect(upcomingTitlesOf(upcoming ?? undefined)).toEqual([DUNE, SILO])
     expect(upcomingTitlesOf(undefined)).toEqual([])
   })
 })
@@ -258,12 +266,14 @@ describe('requestControlOf', () => {
     ).toEqual({ state: REQUEST_STATES.off, notes: [REQUESTS_COPY.request.off.movie] })
     const spent = requestControlOf({
       ...base,
-      list: listOf({ budget: { limit: 5, left: 0, nextAt: null } }),
+      list: listOf({ budget: { limit: 5, left: 0, nextAt: null, isUnlimited: false } }),
     })
     expect(spent).toEqual({ state: REQUEST_STATES.spent, notes: [REQUESTS_COPY.request.spent(5)] })
     const coming = requestControlOf({
       ...base,
-      list: listOf({ budget: { limit: 5, left: 0, nextAt: '2026-11-21T15:00:00.000Z' } }),
+      list: listOf({
+        budget: { limit: 5, left: 0, nextAt: '2026-11-21T15:00:00.000Z', isUnlimited: false },
+      }),
     })
     expect(coming.notes).toEqual([
       REQUESTS_COPY.request.spent(5),

@@ -5,12 +5,13 @@ import { ADMIN_LOCK_STATES, AUTH_CONFIG_STATES, type AdminLock, type AuthConfig 
 import type { ReactNode } from 'react'
 import { isAdminLocked, useAdminLock, useFollowAdminLock } from '@/lib/adminLock'
 import { api } from '@/lib/api'
-import { queryKeys } from '@raven/ui/headless'
+import { KEY_PREFIXES } from '@raven/ui/headless'
+import { ravenQueries } from '@/lib/queries'
 import { readyConfig } from '@/test/authClient'
 
 describe('isAdminLocked', () => {
   it('holds while the lock is on, or not known yet', () => {
-    expect(isAdminLocked({ state: 'on', available: true })).toBe(true)
+    expect(isAdminLocked({ state: ADMIN_LOCK_STATES.on, available: true })).toBe(true)
     expect(isAdminLocked(undefined)).toBe(true)
   })
 
@@ -26,11 +27,12 @@ describe('useFollowAdminLock', () => {
     // The query tells its observers on the next tick, so each change waits one out.
     const set = (lock: AdminLock) =>
       act(async () => {
-        client.setQueryData(queryKeys.adminLock, lock)
+        client.setQueryData(ravenQueries.adminLockQuery.queryKey, lock)
         await new Promise((resolve) => setTimeout(resolve, 0))
       })
-    client.setQueryData(queryKeys.authConfig, { state: AUTH_CONFIG_STATES.off })
-    client.setQueryData(queryKeys.adminLock, { state: 'on', available: true })
+    client.setQueryData(KEY_PREFIXES.authConfig, { state: AUTH_CONFIG_STATES.off })
+    const on: AdminLock = { state: ADMIN_LOCK_STATES.on, available: true }
+    client.setQueryData(ravenQueries.adminLockQuery.queryKey, on)
     const invalidated = spyOn(client, 'invalidateQueries').mockImplementation(async () => undefined)
     type WrapperProps = { children: ReactNode }
 
@@ -44,7 +46,7 @@ describe('useFollowAdminLock', () => {
     expect(invalidated).toHaveBeenCalledTimes(1)
     await set({ state: 'turningOn', remainingMs: 15_000 })
     expect(invalidated).toHaveBeenCalledTimes(1)
-    await set({ state: 'on', available: true })
+    await set({ state: ADMIN_LOCK_STATES.on, available: true })
     expect(invalidated).toHaveBeenCalledTimes(2)
   })
 })
@@ -54,8 +56,8 @@ describe('useAdminLock', () => {
 
   const render = (config: AuthConfig) => {
     const client = new QueryClient()
-    client.setQueryData(queryKeys.authConfig, config)
-    client.setQueryData(queryKeys.adminLock, { state: ADMIN_LOCK_STATES.off })
+    client.setQueryData(KEY_PREFIXES.authConfig, config)
+    client.setQueryData(ravenQueries.adminLockQuery.queryKey, { state: ADMIN_LOCK_STATES.off })
     type WrapperProps = { children: ReactNode }
 
     const wrapper = ({ children }: WrapperProps) => (

@@ -1,18 +1,12 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BINGE_LIMIT, BINGE_LISTS, type BingeList, type BingeState } from '@raven/core'
-import { queryKeys } from '@raven/ui/headless'
+import { bingeStateQuery } from '@raven/ui/headless'
 
 import { useAccountSession } from '@/account/session'
 import { useAppQueries } from '@/queries/useAppQueries'
 
 const SIGNED_OUT = 'signed-out'
 const EMPTY_IDS: readonly number[] = []
-
-type BingeStateQueryProps = { account: string; getBinge: () => Promise<BingeState> }
-
-// The account's binge shows; the account is in the key so the next one never sees the last one's.
-const bingeStateQuery = ({ account, getBinge }: BingeStateQueryProps) =>
-  queryOptions({ queryKey: [...queryKeys.bingeState, account], queryFn: getBinge })
 
 const useAccountKey = () => useAccountSession((state) => state.session?.userId ?? SIGNED_OUT)
 
@@ -29,7 +23,7 @@ export const useBingeIds = (list: BingeList): readonly number[] => {
   const { data } = useQuery({
     ...bingeStateQuery({
       account,
-      getBinge: () => session?.api.getBinge() ?? Promise.resolve(NO_BINGE),
+      readBinge: () => session?.api.getBinge() ?? Promise.resolve(NO_BINGE),
     }),
     enabled: session !== null,
   })
@@ -49,7 +43,7 @@ export const useBingeToggle = (id: number): BingeToggle => {
   const account = useAccountKey()
   const client = useQueryClient()
   const ids = useBingeIds(BINGE_LISTS.current)
-  const { queryKey } = bingeStateQuery({ account, getBinge: () => Promise.reject(new Error()) })
+  const { queryKey } = bingeStateQuery({ account, readBinge: () => Promise.reject(new Error()) })
   const mutation = useMutation({
     mutationFn: (binge: boolean) => {
       if (session === null) return Promise.reject(new Error('No server is active'))

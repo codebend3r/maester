@@ -1,6 +1,6 @@
 import { type QueryStatus, queryOptions } from '@tanstack/react-query'
 import { type ApiClient, TICKET_RENEW_MS, type TicketedOrigin } from '@raven/core'
-import { playerQueryKeys as queryKeys } from '@/lib/playerQueryKeys'
+import { KEY_PREFIXES, KEY_ROOTS } from '@/query/keys'
 
 // How long a refused ticket waits before it is asked for again.
 const REFUSED_RETRY_MS = 60_000
@@ -26,7 +26,7 @@ type PlayerQueriesForSubtitlesProps = {
 export const playerQueriesFor = (api: ApiClient) => ({
   tracks: (id: number) =>
     queryOptions({
-      queryKey: queryKeys.mediaTracks(id),
+      queryKey: [...KEY_PREFIXES.media(id), KEY_ROOTS.tracks],
       queryFn: () => api.getTracks(id),
       staleTime: Infinity,
       retry: false,
@@ -34,7 +34,7 @@ export const playerQueriesFor = (api: ApiClient) => ({
   // Probed afresh by the server on each fetch, so fetched once per file.
   streams: (id: number) =>
     queryOptions({
-      queryKey: queryKeys.mediaStreams(id),
+      queryKey: [...KEY_PREFIXES.media(id), KEY_ROOTS.streams],
       queryFn: () => api.getStreams(id),
       staleTime: Infinity,
       retry: false,
@@ -46,7 +46,7 @@ export const playerQueriesFor = (api: ApiClient) => ({
    */
   mediaTicket: (id: number) =>
     queryOptions({
-      queryKey: queryKeys.mediaTicket(id),
+      queryKey: [...KEY_PREFIXES.media(id), KEY_ROOTS.ticket],
       queryFn: () => api.getMediaTicket(id),
       staleTime: Infinity,
       retry: false,
@@ -63,7 +63,7 @@ export const playerQueriesFor = (api: ApiClient) => ({
     }),
   subtitles: (input: PlayerQueriesForSubtitlesProps) =>
     queryOptions({
-      queryKey: queryKeys.subtitles(input),
+      queryKey: [...KEY_PREFIXES.media(input.id), KEY_ROOTS.subtitles, input.trackId, input.window],
       queryFn: async () => {
         const { readAccess, ...asked } = input
         return api.getSubtitles({ ...asked, access: (await readAccess?.()) ?? null })
@@ -75,7 +75,12 @@ export const playerQueriesFor = (api: ApiClient) => ({
   // A picture track's cues, kept a shorter while than text: each holds its pictures.
   pictureSubtitles: (input: PlayerQueriesForSubtitlesProps) =>
     queryOptions({
-      queryKey: queryKeys.pictureSubtitles(input),
+      queryKey: [
+        ...KEY_PREFIXES.media(input.id),
+        KEY_ROOTS.pictureSubtitles,
+        input.trackId,
+        input.window,
+      ],
       queryFn: async () => {
         const { readAccess, ...asked } = input
         return api.getPictureSubtitles({ ...asked, access: (await readAccess?.()) ?? null })
@@ -85,7 +90,7 @@ export const playerQueriesFor = (api: ApiClient) => ({
       retry: 1,
     }),
   playbackSettings: queryOptions({
-    queryKey: queryKeys.playbackSettings,
+    queryKey: [KEY_ROOTS.settings, KEY_ROOTS.playback],
     queryFn: () => api.getPlaybackSettings(),
     staleTime: 60_000,
   }),

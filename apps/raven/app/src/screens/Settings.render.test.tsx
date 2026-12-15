@@ -51,6 +51,8 @@ const REQUESTS: TitleRequests = {
       status: REQUEST_STATUSES.searching,
       requestedAt: '2026-11-20T15:00:00.000Z',
       isMine: true,
+      isHeld: false,
+      libraryItemId: null,
     },
     {
       type: ITEM_TYPES.show,
@@ -59,9 +61,11 @@ const REQUESTS: TitleRequests = {
       status: REQUEST_STATUSES.downloading,
       requestedAt: '2026-11-21T15:00:00.000Z',
       isMine: false,
+      isHeld: false,
+      libraryItemId: null,
     },
   ],
-  budget: { limit: 5, left: 3, nextAt: null },
+  budget: { limit: 5, left: 3, nextAt: null, isUnlimited: false },
   kinds: { movie: true, show: true },
 }
 const mockApi = jest.fn((server: AppServer) => {

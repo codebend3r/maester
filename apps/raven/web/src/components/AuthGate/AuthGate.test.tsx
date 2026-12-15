@@ -18,10 +18,11 @@ import {
 import { BROWSER_PLAY_PATH, browserPlayPathOf } from '@/browserDownloads/paths'
 import { AuthGate } from '@/components/AuthGate/AuthGate'
 import { api, homeApi } from '@/lib/api'
-import { queryKeys, useActiveServer } from '@raven/ui/headless'
+import { KEY_PREFIXES, useActiveServer } from '@raven/ui/headless'
 import { queryClient } from '@/lib/queryClient'
 import { signOut } from '@/lib/session'
-import { AUTH_SESSION_STATUSES, useAuthSession } from '@/stores/authSession'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
+import { useAuthSession } from '@/stores/authSession'
 import { useServerReach } from '@/stores/serverReach'
 import {
   SIGNED_IN,
@@ -301,7 +302,7 @@ describe('AuthGate', () => {
       const client = useQueryClient()
       return <button onClick={() => signOut({ queryClient: client })}>Leave</button>
     }
-    queryClient.setQueryData(queryKeys.authConfig, readyConfig)
+    queryClient.setQueryData(KEY_PREFIXES.authConfig, readyConfig)
     render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={['/libraries/3']}>

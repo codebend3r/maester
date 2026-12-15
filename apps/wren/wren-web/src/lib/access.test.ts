@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { AUTH_CONFIG_STATES } from '@raven/core'
 import { ACCESS_KINDS, accessOf } from '@/lib/access'
-import { AUTH_SESSION_STATUSES } from '@/stores/authSession'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
 import { SIGNED_IN, readyConfig } from '@/test/authClient'
 
 const READY = { data: readyConfig, error: null }

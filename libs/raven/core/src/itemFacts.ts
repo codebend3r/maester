@@ -223,7 +223,7 @@ export const dolbyVisionRange = ({
   isDolbyVisionOnly,
   dolbyVisionProfile,
 }: DolbyVisionRangeProps): string | null => {
-  if (!!isDolbyVisionOnly) return PICTURE_RANGES.dolbyVisionOnly
+  if (isDolbyVisionOnly) return PICTURE_RANGES.dolbyVisionOnly
   return dolbyVisionProfile === DOLBY_VISION_PROFILES.dualLayer
     ? PICTURE_RANGES.dolbyVisionDualLayer
     : null

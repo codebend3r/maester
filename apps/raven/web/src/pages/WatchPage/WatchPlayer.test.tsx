@@ -12,7 +12,7 @@ import {
   type SubtitleTrack,
 } from '@raven/core'
 import { Toaster, useMediaOrigin } from '@raven/ui'
-import { queryKeys, usePlayerPrefs } from '@raven/ui/headless'
+import { KEY_PREFIXES, usePlayerPrefs } from '@raven/ui/headless'
 import { QueryClient } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -323,7 +323,7 @@ describe('Player progress', () => {
     const saveSpy = spyOn(api, 'saveProgress').mockImplementation(() => saving.promise)
     spies.push(saveSpy)
     const client = new QueryClient()
-    client.setQueryData(queryKeys.home, [])
+    client.setQueryData(KEY_PREFIXES.home, [])
     const { container, unmount } = renderWithProviders({
       ui: (
         <Player
@@ -344,11 +344,11 @@ describe('Player progress', () => {
     unmount()
     expect(saveSpy).toHaveBeenCalledTimes(1)
     await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(client.getQueryState(queryKeys.home)?.isInvalidated).toBe(false)
+    expect(client.getQueryState(KEY_PREFIXES.home)?.isInvalidated).toBe(false)
 
     saving.answer()
 
-    await waitFor(() => expect(client.getQueryState(queryKeys.home)?.isInvalidated).toBe(true))
+    await waitFor(() => expect(client.getQueryState(KEY_PREFIXES.home)?.isInvalidated).toBe(true))
   })
 })
 
@@ -356,7 +356,7 @@ describe('WatchPage opened again', () => {
   // The app's own cache: a video read a moment ago is not read again.
   const sitting = () => {
     const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })
-    client.setQueryData(queryKeys.mediaItem(7), mediaItem({ container: 'mp4' }))
+    client.setQueryData(KEY_PREFIXES.media(7), mediaItem({ container: 'mp4' }))
     return client
   }
 
@@ -408,17 +408,17 @@ describe('WatchPage opened again', () => {
     playingAt({ video, seconds: 42.7 })
     unmount()
 
-    await waitFor(() => expect(client.getQueryData(queryKeys.mediaItem(7))).toEqual(watched))
+    await waitFor(() => expect(client.getQueryData(KEY_PREFIXES.media(7))).toEqual(watched))
   })
 
   it('leaves the saved spot alone when the video never started', async () => {
     stubPlayerReads()
     const client = sitting()
-    client.setQueryData(queryKeys.mediaItem(7), mediaItem({ container: 'mp4', position: 600 }))
+    client.setQueryData(KEY_PREFIXES.media(7), mediaItem({ container: 'mp4', position: 600 }))
     const { unmount } = openWatchPage({ client, state: { isFromStart: true } })
     unmount()
 
-    expect(client.getQueryData(queryKeys.mediaItem(7))).toEqual(
+    expect(client.getQueryData(KEY_PREFIXES.media(7))).toEqual(
       mediaItem({ container: 'mp4', position: 600 }),
     )
   })

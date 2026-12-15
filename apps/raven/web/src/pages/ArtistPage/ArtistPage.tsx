@@ -28,6 +28,7 @@ import { useArtistFavourite } from '@/lib/useMusicFavourite'
 import { ARTIST_COPY } from '@/pages/ArtistPage/copy'
 import styles from '@/pages/ArtistPage/ArtistPage.module.scss'
 import { COMMON_COPY, MUSIC_COPY } from '@/lib/copy'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type ArtistViewProps = { details: ArtistDetails }
 
@@ -111,11 +112,7 @@ const ArtistView = ({ details }: ArtistViewProps) => {
             {ARTIST_COPY.shuffleAll}
           </Button>
         </div>
-        {play.isError && (
-          <p className={styles.error} role="alert">
-            {play.error.message}
-          </p>
-        )}
+        {play.isError && <Alert tone={ALERT_TONES.error}>{play.error.message}</Alert>}
       </header>
       {all.length > 0 && (
         <div className={styles.sorting}>

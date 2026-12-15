@@ -1,0 +1,398 @@
+@use '../styles/mixins';
+
+// Where a finger's double tap skips and its hold plays at speed, so neither zooms nor opens a menu.
+@mixin touch-surface {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/*
+ * The player keeps one dark look over the picture in every theme: its text,
+ * glass and focus ring are the fixed on-picture colours, and only the
+ * timeline's played stretch follows the theme.
+ */
+.stage {
+  --focus-ring: var(--border-thick) solid var(--color-on-picture);
+
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-areas: 'stage';
+  background: var(--color-stage);
+  color: var(--color-on-picture);
+  color-scheme: dark;
+}
+
+.idle {
+  cursor: none;
+}
+
+.video {
+  grid-area: stage;
+  width: 100%;
+  height: 100dvh;
+  object-fit: contain;
+  background: var(--color-stage);
+  @include touch-surface;
+
+  // The page is all video; a focus ring around it would frame the film.
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+/*
+ * The large mark in the middle while paused. It lets clicks through to the
+ * picture, which plays, and waits a beat before showing, so the flash after
+ * a key press has gone and an autoplay that starts at once never shows it.
+ */
+.paused {
+  grid-area: stage;
+  place-self: center;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: calc(2 * var(--control-size-tall));
+  height: calc(2 * var(--control-size-tall));
+  border-radius: 50%;
+  background: var(--color-picture-scrim);
+  color: var(--color-on-picture);
+  backdrop-filter: var(--filter-glass);
+  pointer-events: none;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: arrive 300ms var(--ease-out) 400ms backwards;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/*
+ * The top bar: the way back, then the title on a row of its own, an
+ * episode's own title under it, and the line of what it is;
+ * at the far end the clock over how it plays and what plays next.
+ */
+.chrome {
+  grid-area: stage;
+  align-self: start;
+  /*
+   * A <video> gets its own compositing layer; without a stacking order the
+   * bar would paint underneath it.
+   */
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'back heading status'
+    '. resumed resumed';
+  gap: 0 var(--space-3);
+  align-items: start;
+  padding: calc(var(--space-4) + var(--titlebar-inset)) var(--space-4) var(--space-7);
+  background: var(--fade-from-top);
+  // Browsers ignore this; the desktop's window drags by the player header.
+  -webkit-app-region: drag;
+
+  button,
+  a {
+    -webkit-app-region: no-drag;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 250ms var(--ease-out);
+  }
+}
+
+.chromeHidden {
+  opacity: 0;
+  pointer-events: none;
+  // A hidden header must not swallow the pointer moves that wake it.
+  -webkit-app-region: no-drag;
+}
+
+// Where a desktop host's native video surface sits, under the controls.
+.nativeSurface {
+  grid-area: stage;
+  width: 100%;
+  height: 100dvh;
+
+  @include touch-surface;
+}
+
+// Round dark glass over the picture, in place of the button's own look.
+@mixin glass-button {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-on-picture) 12%, var(--color-picture-glass));
+  color: var(--color-on-picture);
+  backdrop-filter: var(--filter-glass);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-on-picture) 22%, var(--color-picture-glass));
+  }
+}
+
+.back {
+  @include glass-button;
+
+  grid-area: back;
+  align-self: start;
+  min-width: var(--control-size-tall);
+  min-height: var(--control-size-tall);
+}
+
+// The title over an episode's own title, over the line of what it is.
+.heading {
+  grid-area: heading;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+// The title's name or art, as a link to its page where the host gives one.
+.home {
+  display: grid;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+
+  &:hover {
+    text-decoration: underline;
+    text-decoration-thickness: from-font;
+    text-underline-offset: var(--space-1);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--space-0);
+  }
+}
+
+.episode {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 400;
+  line-height: var(--line-tight);
+  letter-spacing: var(--tracking-tight);
+  @include mixins.one-line;
+}
+
+/*
+ * What plays next, when the video came with more to play after it: a pill
+ * naming it after a softer "Up next", under the clock and the chips. On a
+ * phone "Up next" alone stays, so the playing video's title keeps the room.
+ */
+.next {
+  @include glass-button;
+
+  grid-template-columns: auto auto minmax(0, max-content);
+  max-width: 22rem;
+  border-radius: var(--radius-pill);
+}
+
+.nextLead {
+  color: var(--color-on-picture-soft);
+}
+
+.nextLabel {
+  @include mixins.one-line;
+  font-weight: 500;
+}
+
+.title {
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: 400;
+  line-height: var(--line-tight);
+  letter-spacing: var(--tracking-tight);
+  @include mixins.one-line;
+}
+
+// The title's art stands where its name would, as on a Continue watching tile, on a row of its own.
+.titleArt {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+}
+
+.logo {
+  max-width: min(24rem, 100%);
+  max-height: 4.5rem;
+  object-fit: contain;
+  object-position: left bottom;
+  filter: drop-shadow(0 1px 4px var(--color-shade));
+}
+
+.about {
+  max-width: 100%;
+  color: var(--color-on-picture-soft);
+  font-size: var(--font-size-sm);
+  @include mixins.one-line;
+}
+
+.resumed {
+  grid-area: resumed;
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: var(--space-2);
+  align-items: center;
+  padding-top: var(--space-2);
+  color: var(--color-on-picture);
+  font-size: var(--font-size-sm);
+}
+
+.startOver {
+  @include glass-button;
+
+  border-radius: var(--radius-pill);
+}
+
+@media (max-width: 30rem) {
+  .chrome {
+    gap: 0 var(--space-2);
+    padding: calc(var(--space-3) + var(--titlebar-inset)) var(--space-3) var(--space-6);
+  }
+
+  .back {
+    min-width: var(--field-size);
+    min-height: var(--field-size);
+  }
+
+  .nextLabel {
+    display: none;
+  }
+
+  .title {
+    font-size: var(--font-size-lg);
+  }
+
+  .logo {
+    max-width: min(12rem, 100%);
+    max-height: 3rem;
+  }
+
+  .episode {
+    font-size: var(--font-size-md);
+  }
+}
+
+// Dark in every theme, like the player it stands in for.
+.unplayable {
+  --focus-ring: var(--border-thick) solid var(--color-on-picture);
+
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-areas: 'panel';
+  place-items: center;
+  padding: var(--space-3);
+  background: var(--color-stage);
+  color: var(--color-on-picture);
+  color-scheme: dark;
+  overflow-y: auto;
+}
+
+.backdrop {
+  grid-area: panel;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(24px) brightness(0.35);
+  transform: scale(1.1);
+}
+
+.panel {
+  grid-area: panel;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  width: min(var(--measure), 100%);
+  padding: var(--space-5);
+  border: 1px solid var(--color-on-picture-hairline);
+  border-radius: var(--radius-xl);
+  background: var(--color-picture-glass);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: var(--filter-glass);
+}
+
+// A way back that reads as text, its arrow lined up with the panel's words.
+.panelBack {
+  justify-self: start;
+  border-color: transparent;
+  padding-left: 0;
+  background: transparent;
+  color: var(--color-on-picture);
+
+  &:hover:not(:disabled) {
+    background: transparent;
+    color: var(--color-on-picture-soft);
+  }
+}
+
+// The panel's other quiet button wears the player's dark glass.
+.escape {
+  @include glass-button;
+}
+
+// Under the ways forward, apart from them: it sends the error, and leaves.
+.report {
+  @include glass-button;
+
+  justify-self: start;
+}
+
+.panelTitle {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: 400;
+  line-height: var(--line-tight);
+  overflow-wrap: anywhere;
+}
+
+.problems {
+  display: grid;
+  gap: var(--space-0);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--color-leaf-bright);
+}
+
+.hint {
+  color: var(--color-on-picture-soft);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.panelActions {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: var(--space-1);
+}
+
+/*
+ * A row of three, a host's handoff before Try playing anyway and the escape,
+ * needs about 39rem of window; one or two keep their row down to 30rem.
+ */
+@media (max-width: 40rem) {
+  .panelActions:has(> :nth-child(3)) {
+    grid-auto-flow: row;
+    justify-content: stretch;
+  }
+}
+
+@media (max-width: 30rem) {
+  .panelActions {
+    grid-auto-flow: row;
+    justify-content: stretch;
+  }
+}

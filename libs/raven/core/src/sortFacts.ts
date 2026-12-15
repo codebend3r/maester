@@ -104,9 +104,9 @@ export const showSortFact = ({
     case SORT_FIELD_NAMES.bitrate:
       return formatBitrate(entry.bitrate)
     case SORT_FIELD_NAMES.release:
-      return formatAirDate(entry.latestAired ?? entry.show.released ?? null)
+      return formatAirDate(entry.latestAired ?? entry.show.released)
     case SORT_FIELD_NAMES.firstAired:
-      return formatAirDate(entry.show.released ?? null)
+      return formatAirDate(entry.show.released)
     case SORT_FIELD_NAMES.title:
     case SORT_FIELD_NAMES.changed:
     case SORT_FIELD_NAMES.size:

@@ -5,11 +5,13 @@ import {
   type DownloadAsk,
   type DownloadTarget,
   isContainerName,
+  bytesOf,
+  isUnderWay,
 } from '@raven/core'
 import type { DownloadClock } from '@/browserDownloads/clock'
 import { BROWSER_DOWNLOAD_COPY } from '@/browserDownloads/copy'
 import type { DownloadDisk } from '@/browserDownloads/disk'
-import { BROWSER_SERVER, type BrowserEntry, bytesOf, isUnderWay } from '@/browserDownloads/entries'
+import { BROWSER_SERVER, type BrowserEntry } from '@/browserDownloads/entries'
 import {
   EXPAND_REASONS,
   type ExpandedFile,
@@ -132,7 +134,7 @@ export const createDownloadAsks = ({
       const free = Math.max(quota - usage, 0)
       // The files already on their way take their room first; the dialog names only the new ones.
       const owed = shown()
-        .filter(({ status }) => isUnderWay(status))
+        .filter(isUnderWay)
         .reduce((sum, entry) => sum + Math.max(entry.size - bytesOf(entry), 0), 0)
       const ask = askOf({
         kind: DOWNLOAD_ASK_KINDS.ready,

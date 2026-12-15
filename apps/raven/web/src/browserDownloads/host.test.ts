@@ -11,7 +11,7 @@ import { waitFor } from '@testing-library/react'
 import { BROWSER_DOWNLOAD_COPY } from '@/browserDownloads/copy'
 import { browserDownloadsHost } from '@/browserDownloads/host'
 import { BROWSER_OFFLINE_PAGES, browserPlayPathOf } from '@/browserDownloads/paths'
-import { DOWNLOADS_HOSTS } from '@/downloads/host'
+import { APP_HOSTS } from '@/stores/appHost'
 import { bytesOfLength, fakeEngine, fakeServer, stuckAnswer } from '@/test/browserDownloads'
 import { mediaItem } from '@/test/fixtures'
 
@@ -48,7 +48,7 @@ const listOf = async (host: Host) => {
 describe('browserDownloadsHost', () => {
   it('is a host that keeps videos only, with no folder to show and no auto-delete', async () => {
     const { host } = await hosted()
-    expect(host.kind).toBe(DOWNLOADS_HOSTS.browser)
+    expect(host.kind).toBe(APP_HOSTS.browser)
     expect(host).toMatchObject({
       canKeepMusic: false,
       canShowFolder: false,

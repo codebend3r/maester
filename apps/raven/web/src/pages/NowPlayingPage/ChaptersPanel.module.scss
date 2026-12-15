@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 .chapters {
   display: grid;
   gap: var(--space-0);
@@ -40,9 +42,7 @@
 
 .title {
   grid-area: title;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include mixins.one-line;
 }
 
 .start {

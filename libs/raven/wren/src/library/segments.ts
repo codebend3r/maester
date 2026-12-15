@@ -2,8 +2,8 @@ import { LIBRARY_PAGE_COPY } from '@/copy/screens'
 import { WREN_ICONS, type WrenIconName } from '@/icons'
 
 /**
- * Library's lists, each a category page of its own and named in its path: raven's music tabs,
- * under the names raven's own addresses give them, then Songs and Downloads.
+ * Library's lists, each a category page of its own and named in its path: Raven's music tabs,
+ * under the names Raven's own addresses give them, then Songs and Downloads.
  */
 export const LIBRARY_SEGMENTS = {
   albums: 'albums',
@@ -26,7 +26,7 @@ type DeviceSegment = typeof LIBRARY_SEGMENTS.downloads
 export type SharedSegment = Exclude<LibrarySegment, DeviceSegment>
 
 /**
- * The order Library and the sidebars list the categories in: raven's seven music tabs in raven's
+ * The order Library and the sidebars list the categories in: Raven's seven music tabs in Raven's
  * order, then Songs, then Downloads where the device keeps any.
  */
 export const LIBRARY_ORDER = [
@@ -73,3 +73,21 @@ const isSharedSegment = (segment: LibrarySegment): segment is SharedSegment =>
 
 // The categories a browser lists, in Library's order: every one but Downloads.
 export const SHARED_ORDER: readonly SharedSegment[] = LIBRARY_ORDER.filter(isSharedSegment)
+
+// One of Library's categories as a row or a sidebar place draws it: its kind, name and drawing.
+export type LibraryCategory<Kind extends LibrarySegment = LibrarySegment> = {
+  kind: Kind
+  label: string
+  icon: WrenIconName
+}
+
+const categoriesOf = <Kind extends LibrarySegment>(
+  order: readonly Kind[],
+): readonly LibraryCategory<Kind>[] =>
+  order.map((kind) => ({ kind, label: LIBRARY_LABELS[kind], icon: LIBRARY_ICONS[kind] }))
+
+// The phone's and tablet's categories, in `LIBRARY_ORDER`: Downloads last.
+export const DEVICE_CATEGORIES = categoriesOf(LIBRARY_ORDER)
+
+// The categories a browser and a TV list, which keep no downloads, in `SHARED_ORDER`.
+export const SHARED_CATEGORIES = categoriesOf(SHARED_ORDER)

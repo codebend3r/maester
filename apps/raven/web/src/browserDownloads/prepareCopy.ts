@@ -1,7 +1,6 @@
 import { DEVICE_DOWNLOAD_STATES } from '@raven/core'
 import type { DownloadClock } from '@/browserDownloads/clock'
-import { BROWSER_DOWNLOAD_COPY } from '@/browserDownloads/copy'
-import type { BrowserEntry } from '@/browserDownloads/entries'
+import { BROWSER_FAIL_REASONS, type BrowserEntry } from '@/browserDownloads/entries'
 import { ABORTED, OUTCOMES, type Outcome } from '@/browserDownloads/outcomes'
 import type { DownloadServer } from '@/browserDownloads/server'
 import { VARIANT_OF } from '@/browserDownloads/ways'
@@ -29,7 +28,7 @@ export const prepareCopy = async (props: PrepareCopyProps): Promise<Outcome | nu
   if (signal.aborted) return ABORTED
   const variant = VARIANT_OF[entry.way]
   if (variant === null) return null
-  const answer = await server.api.getDeviceDownload({ mediaId: entry.mediaId, variant })
+  const answer = await server.api.getDeviceDownload({ id: entry.mediaId, variant })
   if (signal.aborted) return ABORTED
   switch (answer.state) {
     case DEVICE_DOWNLOAD_STATES.ready:
@@ -40,7 +39,10 @@ export const prepareCopy = async (props: PrepareCopyProps): Promise<Outcome | nu
       onProgress(null)
       return {
         kind: OUTCOMES.failed,
-        message: answer.message === '' ? BROWSER_DOWNLOAD_COPY.noCopy : answer.message,
+        failure:
+          answer.message === ''
+            ? { reason: BROWSER_FAIL_REASONS.noCopy }
+            : { reason: BROWSER_FAIL_REASONS.other, message: answer.message },
       }
     case DEVICE_DOWNLOAD_STATES.preparing:
       onProgress(answer.progress)

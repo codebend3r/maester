@@ -14,9 +14,10 @@ import { Toaster } from '@raven/ui'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
 import { DesktopHost } from '@/desktop/DesktopHost'
-import type { DownloadsData } from '@/desktop/downloadsApi'
-import { DESKTOP_QUERY_KEYS } from '@/desktop/queryKeys'
-import { AUTH_SESSION_STATUSES, useAuthSession } from '@/stores/authSession'
+import type { DownloadsData } from '@/downloads/downloadsApi'
+import { DOWNLOADS_QUERY_KEYS } from '@/downloads/queryKeys'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
+import { useAuthSession } from '@/stores/authSession'
 import { SIGNED_IN } from '@/test/authClient'
 import { Where, where } from '@/test/authPage'
 import {
@@ -157,7 +158,7 @@ describe('DesktopHost and the downloads cache', () => {
       downloads: [view],
       shouldAutoDeleteByDefault: true,
     })
-    expect(queries.getQueryData<DownloadsData>(DESKTOP_QUERY_KEYS.downloads)).toEqual({
+    expect(queries.getQueryData<DownloadsData>(DOWNLOADS_QUERY_KEYS.list)).toEqual({
       downloads: [view],
       shouldAutoDelete: true,
     })

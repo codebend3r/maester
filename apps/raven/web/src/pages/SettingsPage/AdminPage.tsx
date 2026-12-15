@@ -18,6 +18,7 @@ import { RemoteAccessSection } from '@/pages/SettingsPage/RemoteAccessSection'
 import { ScanSwitch } from '@/pages/SettingsPage/ScanSwitch'
 import styles from '@/pages/SettingsPage/SettingsPage.module.scss'
 import { UsersSection } from '@/pages/SettingsPage/UsersSection'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type ResetControlProps = {
   isConfirming: boolean
@@ -77,7 +78,7 @@ const ResetControl = (props: ResetControlProps) => {
 // Admin's second tab: the scans running across the server's libraries.
 const ServerPanel = () => <ScanSwitch />
 
-// Admin's third tab: how raven is reached. Remote access, and the admin lock where it is what guards managing.
+// Admin's third tab: how Raven is reached. Remote access, and the admin lock where it is what guards managing.
 const AccessPanel = () => {
   const { mode } = useManagement()
   return (
@@ -168,10 +169,10 @@ const ServerSettings = () => {
         {reset.isSuccess && hasSettings && isAllAtDefaults ? SETTINGS_COPY.resetDone : ''}
       </output>
       {reset.isError && (
-        <p className={styles.error} role="alert">
+        <Alert tone={ALERT_TONES.error}>
           {SETTINGS_COPY.resetFailed}
           {reset.error.message}
-        </p>
+        </Alert>
       )}
       <Tabs
         label={ADMIN_COPY.tabs.label}

@@ -1,4 +1,7 @@
 export * from '@/auth'
 export * from '@/cookies'
+export * from '@/errors'
 export * from '@/guards'
 export * from '@/http'
+export * from '@/range'
+export * from '@/sleep'

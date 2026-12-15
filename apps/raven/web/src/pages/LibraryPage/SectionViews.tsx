@@ -16,12 +16,15 @@ import { NotMatchedSection } from '@/pages/LibraryPage/sections/NotMatchedSectio
 import { SagasSection } from '@/pages/LibraryPage/sections/SagasSection'
 import type { SectionProps } from '@/pages/LibraryPage/sections/sectionParts'
 
+// A music library's playlists, which bring nothing to the page around them.
+const LibraryPlaylists = ({ frame }: SectionProps) => frame({ children: <PlaylistsSection /> })
+
 // Each tab's content.
 const SECTION_VIEWS = {
   [LIBRARY_SECTIONS.all]: AllSection,
   [LIBRARY_SECTIONS.albums]: AlbumsSection,
   [LIBRARY_SECTIONS.artists]: ArtistsSection,
-  [LIBRARY_SECTIONS.playlists]: PlaylistsSection,
+  [LIBRARY_SECTIONS.playlists]: LibraryPlaylists,
   [LIBRARY_SECTIONS.unmatchedAlbums]: UnmatchedAlbumsSection,
   [LIBRARY_SECTIONS.inProgress]: InProgressSection,
   [LIBRARY_SECTIONS.favourites]: FavouritesSection,
@@ -34,8 +37,8 @@ const SECTION_VIEWS = {
 
 type SectionViewProps = SectionProps & { section: LibrarySection }
 
-// The open tab's content.
-export const SectionView = ({ library, section }: SectionViewProps) => {
+// The open tab, drawn into the page's frame.
+export const SectionView = ({ library, section, frame }: SectionViewProps) => {
   const View = SECTION_VIEWS[section]
-  return <View library={library} />
+  return <View library={library} frame={frame} />
 }

@@ -2,6 +2,7 @@ import type { Account, AdminLock, Library } from '@raven/core'
 import { Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { LibraryPage } from '@/pages/LibraryPage/LibraryPage'
 import { renderWithProviders } from '@/test/render'
+import type { SectionFrame } from '@/pages/LibraryPage/sections/sectionParts'
 
 // Stands in for the player: says which video the page went to.
 const Watching = () => <p>Watching {useParams().id}</p>
@@ -56,3 +57,12 @@ export const renderLibraryPage = ({
     adminLock,
     account,
   })
+
+// A tab drawn on its own: what it brings to the page, in order where it is written.
+export const inPlaceFrame: SectionFrame = ({ play, tools, children }) => (
+  <>
+    {play}
+    {tools}
+    {children}
+  </>
+)

@@ -132,7 +132,7 @@ const fromShow = ({ entry, source }: FromShowProps): Entry =>
     key: showEntryKey(entry.show),
     title: entry.show.title,
     year: entry.show.year,
-    latestAired: entry.latestAired ?? null,
+    latestAired: entry.latestAired,
     bitrate: entry.bitrate,
     addedAt: entry.addedAt,
     score: pickScore({ ratings: entry.show.ratings, source })?.value ?? null,

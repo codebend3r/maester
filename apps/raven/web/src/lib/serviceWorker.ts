@@ -1,4 +1,4 @@
-import { SERVICE_WORKER } from '@raven/core'
+import { SERVICE_WORKER } from '@/serviceWorker/paths'
 
 const PAGE_EVENTS = { load: 'load' } as const
 

@@ -5,6 +5,7 @@ import { Section } from '@/pages/SettingsPage/Section'
 import { type Choices, Setting } from '@/pages/SettingsPage/Setting'
 import { SETTINGS_COPY } from '@/pages/SettingsPage/copy'
 import styles from '@/pages/SettingsPage/SettingsPage.module.scss'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 const COPY = SETTINGS_COPY.dates
 
@@ -37,11 +38,7 @@ const DateFormatChoice = ({ keeping }: DateFormatChoiceProps) => {
           onChange={(dateFormat) => change({ dateFormat })}
         />
       </fieldset>
-      {error !== null && (
-        <p className={styles.error} role="alert">
-          {COPY.failed(error.message)}
-        </p>
-      )}
+      {error !== null && <Alert tone={ALERT_TONES.error}>{COPY.failed(error.message)}</Alert>}
     </Section>
   )
 }

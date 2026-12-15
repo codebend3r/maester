@@ -1,6 +1,7 @@
 import type { ApiClient, ArtistDetails } from '@raven/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { queryKeys } from '@/query/queryClient'
+import { useMemo } from 'react'
+import { ravenQueriesFor } from '@/query/ravenQueries'
 
 type UseChooseArtistBackgroundProps = {
   api: ApiClient
@@ -22,12 +23,13 @@ export const useChooseArtistBackground = ({
   onFailure,
 }: UseChooseArtistBackgroundProps) => {
   const queryClient = useQueryClient()
+  const queries = useMemo(() => ravenQueriesFor(api), [api])
   return useMutation({
     mutationFn: (key: string | null) => api.setArtistBackground({ artistId, key }),
     onSuccess: (details: ArtistDetails) => {
-      queryClient.setQueryData(queryKeys.artist(artistId), details)
+      queryClient.setQueryData(queries.artistQuery(artistId).queryKey, details)
       queryClient
-        .invalidateQueries({ queryKey: queryKeys.artistBackgrounds(artistId) })
+        .invalidateQueries({ queryKey: queries.artistBackgroundsQuery(artistId).queryKey })
         .catch(onFailure)
       onChosen()
     },

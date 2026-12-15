@@ -7,9 +7,9 @@ import {
   themeFor,
   withThemePicked,
 } from '@raven/core'
+import { followColorScheme, systemTone } from '@raven/ui'
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
-import { followSystemTone, systemTone } from '@/lib/systemTone'
 
 /**
  * Where each part of the choice is kept, as a bare word; index.html reads them before first
@@ -124,7 +124,7 @@ export const followTheme = (): (() => void) => {
   const onStorage = (event: StorageEvent) => {
     if (isThemeKey(event.key)) useTheme.setState(wear(readChoice()))
   }
-  const stopSystem = followSystemTone(() => useTheme.setState(wear(useTheme.getState().choice)))
+  const stopSystem = followColorScheme(() => useTheme.setState(wear(useTheme.getState().choice)))
   window.addEventListener(STORAGE, onStorage)
   return () => {
     window.removeEventListener(STORAGE, onStorage)

@@ -299,6 +299,7 @@ export const catalogOf = ({ media, inProgress = [] }: CatalogOfProps): FixtureCa
     {
       show: summary({ ...FIXTURE_SHOW, type: ITEM_TYPES.show, year: null }),
       episodes: episodes.length,
+      latestAired: null,
       seasons: 1,
       totalEpisodes: episodes.length,
       watchedEpisodes: episodes.filter(({ watched }) => watched).length,

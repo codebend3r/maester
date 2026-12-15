@@ -23,7 +23,7 @@ import { createScreenClient, renderScreen, untilIdle } from '@/test/renderScreen
 
 const NO_REQUESTS: TitleRequests = {
   requests: [],
-  budget: { limit: 5, left: 3, nextAt: null },
+  budget: { limit: 5, left: 3, nextAt: null, isUnlimited: false },
   kinds: { movie: true, show: true },
 }
 

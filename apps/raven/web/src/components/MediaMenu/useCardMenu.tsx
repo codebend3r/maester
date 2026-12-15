@@ -1,13 +1,17 @@
 import type { MatchItemType, MediaItem } from '@raven/core'
 import { type MouseEvent, useState } from 'react'
-import { MENU_HOST, MediaMenu } from '@/components/MediaMenu/MediaMenu'
+import {
+  MENU_HOST,
+  MENU_PLACEMENTS,
+  MediaMenu,
+  type MenuPlacement,
+} from '@/components/MediaMenu/MediaMenu'
 import { useSelection } from '@/components/SelectionScope/SelectionScope'
 
 type UseCardMenuProps = {
   media: MediaItem
   matchType: MatchItemType | null
-  inline?: boolean
-  beside?: boolean
+  placement?: MenuPlacement
 }
 
 /**
@@ -19,8 +23,7 @@ type UseCardMenuProps = {
 export const useCardMenu = ({
   media,
   matchType,
-  inline = false,
-  beside = false,
+  placement = MENU_PLACEMENTS.card,
 }: UseCardMenuProps) => {
   const [open, setOpen] = useState(false)
   const selecting = useSelection((state) => state.selecting)
@@ -36,8 +39,7 @@ export const useCardMenu = ({
         media={media}
         open={open}
         onOpenChange={setOpen}
-        inline={inline}
-        beside={beside}
+        placement={placement}
         matchType={matchType}
       />
     ),

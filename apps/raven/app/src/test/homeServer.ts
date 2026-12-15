@@ -120,6 +120,7 @@ export const SEVERANCE_PAGE: ItemDetails = {
   genres: [],
   logoVersion: null,
   favourite: false,
+  userRating: null,
   aiMatch: null,
   credits: [],
   reviews: [],
@@ -155,6 +156,7 @@ export const HOME: Home = {
         {
           show: SEVERANCE_SUMMARY,
           episodes: 9,
+          latestAired: null,
           seasons: 1,
           totalEpisodes: 9,
           watchedEpisodes: 0,
@@ -182,6 +184,7 @@ export const HERO: Hero = [
     entry: {
       show: summaryFor({ id: 5, type: ITEM_TYPES.show, title: 'Pluribus', year: 2025 }),
       episodes: 9,
+      latestAired: null,
       seasons: 1,
       totalEpisodes: 9,
       watchedEpisodes: 9,

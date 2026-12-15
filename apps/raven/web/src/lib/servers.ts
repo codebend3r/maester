@@ -23,7 +23,8 @@ import { serverOrigin } from '@/lib/apiOrigin'
 import { APP_PATHS } from '@/lib/appPaths'
 import { otherServerReadsFor } from '@/lib/otherServers'
 import { authConfigQuery } from '@/lib/queries'
-import { useDesktopBridge, useIsDesktop } from '@/stores/desktop'
+import { useDesktopBridge } from '@/stores/desktop'
+import { type AppHostKind, APP_HOSTS, useAppHost } from '@/stores/appHost'
 
 // The two kinds of server on the list: the one the page came from, and the account's others.
 export const SERVER_KINDS = { home: 'home', account: 'account' } as const
@@ -73,17 +74,23 @@ export const isReachableFromPage = ({
 }: IsReachableFromPageProps): boolean =>
   pageProtocol !== URL_PROTOCOLS.https || !origin.startsWith(URL_PROTOCOLS.http)
 
+// The home server's name when the account gave it none: inside Raven its page's origin names no server.
+const HOME_SERVER_NAMES = {
+  [APP_HOSTS.desktop]: () => DESKTOP_HOST_COPY.homeServer,
+  [APP_HOSTS.browser]: serverNameFor,
+} as const satisfies Record<AppHostKind, (origin: string) => string>
+
 /**
  * The server the page came from: its origin as `serverOrigin` names it, and its id once read.
  * It goes by the name the account gave it, else by its address; inside Raven the page's origin
- * is main's loopback host, so there it goes by raven's name instead.
+ * is main's loopback host, so there it goes by Raven's name instead.
  */
 export const useHomeServer = (): HomeEntry => {
   const serverId = useQuery(authConfigQuery).data?.serverId ?? null
   const names = useQuery(serverNamesQuery(useAccountData())).data ?? []
-  const isDesktop = useIsDesktop()
+  const { kind } = useAppHost()
   const origin = serverOrigin()
-  const fallback = isDesktop ? DESKTOP_HOST_COPY.homeServer : serverNameFor(origin)
+  const fallback = HOME_SERVER_NAMES[kind](origin)
   return {
     kind: SERVER_KINDS.home,
     key: serverId ?? SERVER_KINDS.home,

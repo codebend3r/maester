@@ -1,16 +1,16 @@
 import { isItemSummary, isMediaItem, isUserRating } from '@/contract/items'
 import {
   type Infer,
+  defaulted,
   isBoolean,
   isNumber,
   isString,
   listOf,
+  literal,
   nullable,
   object,
-  optional,
   union,
   wholeNumberIn,
-  literal,
 } from '@/schema'
 import { MAX_WATCH_TARGETS } from '@/watched'
 
@@ -26,7 +26,7 @@ export const isHistoryEntry = object({
   // Whether Mark as watched holds it watched; `plays` and `furthest` count real plays only.
   marked: isBoolean,
   // The poster it stands under: an episode's show's, a movie's own. Absent from an older server.
-  poster: optional(nullable(isItemSummary)),
+  poster: defaulted({ guard: nullable(isItemSummary), fallback: null }),
 })
 
 export type HistoryEntry = Infer<typeof isHistoryEntry>

@@ -1,7 +1,7 @@
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { AUTH_CONFIG_STATES, AUTH_COOKIE, type ReadyAuthConfig } from '@raven/core'
 import type { AuthClient } from '@/lib/authClient'
-import type { SessionSummary } from '@/stores/authSession'
+import type { SessionSummary } from '@raven/ui/auth'
 
 // What the server says about accounts when they are on, pointing at the local stack.
 export const readyConfig: ReadyAuthConfig = {

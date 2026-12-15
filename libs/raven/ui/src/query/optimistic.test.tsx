@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test'
 import { QueryClient, queryOptions } from '@tanstack/react-query'
 import { act, waitFor } from '@testing-library/react'
-import { edit, editAll, editKey, useOptimisticMutation } from '@/query/optimistic'
+import { isNumber } from '@raven/core'
+import { edit, editAll, useOptimisticMutation } from '@/query/optimistic'
 import { renderQueryHook } from '@/test/renderQueryHook'
 
 // A stored count of 1, and a hook that changes it, sending each change through `save`.
@@ -16,7 +17,7 @@ const setUp = (save: (n: number) => Promise<number>) => {
         mutationKey: ['count'],
         mutationFn: save,
         edits: (n: number) => [
-          editAll<number>({ filters: { queryKey: ['count'] }, update: () => n }),
+          editAll({ filters: { queryKey: ['count'] }, is: isNumber, update: () => n }),
         ],
         settle: async () => {
           settled.push('read again')
@@ -69,23 +70,30 @@ describe('useOptimisticMutation', () => {
 describe('edit and editKey', () => {
   const count = queryOptions({ queryKey: ['count'], queryFn: async () => 1 })
 
-  it('changes the one query a tagged key or a bare key names', () => {
+  it('changes the one query a tagged key names', () => {
     const client = new QueryClient()
     client.setQueryData(count.queryKey, 1)
     client.setQueryData(['count', 'other'], 1)
-    const plans = [
-      edit({ queryKey: count.queryKey, update: (n) => n + 1 }),
-      editKey<number>({ queryKey: ['count'], update: (n) => n * 10 }),
-    ].flatMap((change) => change.plan(client))
-    plans.forEach(({ write }) => write())
-    expect(client.getQueryData<number>(['count'])).toBe(20)
+    edit({ queryKey: count.queryKey, update: (n) => n + 1 })
+      .plan(client)
+      .forEach(({ write }) => write())
+    expect(client.getQueryData(count.queryKey)).toBe(2)
     expect(client.getQueryData<number>(['count', 'other'])).toBe(1)
   })
 
-  it('types an edit by its key, or by the type a bare key is given', () => {
+  it('changes only the queries a prefix finds whose data its guard passes', () => {
+    const client = new QueryClient()
+    client.setQueryData(['count', 'one'], 1)
+    client.setQueryData(['count', 'text'], 'one')
+    editAll({ filters: { queryKey: ['count'] }, is: isNumber, update: (n) => n * 10 })
+      .plan(client)
+      .forEach(({ write }) => write())
+    expect(client.getQueryData<number>(['count', 'one'])).toBe(10)
+    expect(client.getQueryData<string>(['count', 'text'])).toBe('one')
+  })
+
+  it('types an edit by its key', () => {
     // @ts-expect-error a tagged key holds numbers, so an update of strings does not fit
     expect(edit({ queryKey: count.queryKey, update: (text: string) => text })).toBeDefined()
-    // @ts-expect-error a bare key with no type given takes no update
-    expect(editKey({ queryKey: ['count'], update: (n: number) => n })).toBeDefined()
   })
 })

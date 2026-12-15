@@ -2,17 +2,18 @@ import type { Session } from '@supabase/supabase-js'
 import { type ReadyAuthConfig, hasSessionCookie } from '@raven/core'
 import { create } from 'zustand'
 import { keptInStorage, STORE_KEYS } from '@/stores/storage'
-import { type AuthClient, AUTH_EVENTS, createAuthClient } from '@/lib/authClient'
+import { type AuthClient, AUTH_EVENTS } from '@/lib/authClient'
 import { clearAccountState } from '@/lib/clearAccountState'
-import { queryKeys } from '@raven/ui/headless'
+import {
+  AUTH_SESSION_STATUSES,
+  type AuthSessionStatus,
+  createAuthClient,
+  followAccount,
+  type SessionSummary,
+  summaryOf,
+} from '@raven/ui/auth'
 import { queryClient } from '@/lib/queryClient'
 import { handled } from '@/lib/handled'
-
-export const AUTH_SESSION_STATUSES = { booting: 'booting', ready: 'ready' } as const
-export type AuthSessionStatus = (typeof AUTH_SESSION_STATUSES)[keyof typeof AUTH_SESSION_STATUSES]
-
-// The two things the app reads off a Supabase session, so no refresh token reaches a component.
-export type SessionSummary = { accessToken: string; userId: string }
 
 type CreateClient = (input: Parameters<typeof createAuthClient>[0]) => Promise<AuthClient>
 
@@ -73,34 +74,6 @@ const isSurelySignedOut = ({ config, page }: IsSurelySignedOutProps): boolean =>
   page.hash === '' &&
   !hasSessionCookie({ cookies: page.cookies, cookieName: config.cookieName })
 
-const summaryOf = (session: Session | null): SessionSummary | null =>
-  session === null ? null : { accessToken: session.access_token, userId: session.user.id }
-
-type FollowAccountProps = {
-  previous: SessionSummary | null
-  next: SessionSummary | null
-}
-
-/**
- * What the previous account left behind is dropped whenever the account
- * changes, a sign out in another tab or an expired session included. A first
- * sign in after nobody was signed in keeps the cache but marks it stale: the
- * server refused what was asked for before, and the account query is keyed by
- * user, so nothing of another account can show. It runs inside Supabase's
- * auth listener, which must not wait on anything, so a refetch that fails is
- * left to the queries that show it.
- */
-const followAccount = ({ previous, next }: FollowAccountProps): void => {
-  if ((previous?.userId ?? null) === (next?.userId ?? null)) return
-  if (previous !== null) {
-    clearAccountState({ queryClient }).catch(() => undefined)
-    return
-  }
-  queryClient
-    .invalidateQueries({ predicate: (query) => query.queryKey[0] !== queryKeys.auth[0] })
-    .catch(() => undefined)
-}
-
 // Who is signed in on this browser, and the token every `/api/` call carries.
 export const useAuthSession = create<AuthSessionState>()(
   keptInStorage({
@@ -136,7 +109,7 @@ export const useAuthSession = create<AuthSessionState>()(
                 (event === AUTH_EVENTS.passwordRecovery ||
                   (get().isRecovery && (previous?.userId ?? null) === next.userId)),
             })
-            followAccount({ previous, next })
+            followAccount({ previous, next, queryClient, clearAccountState })
           })
           client.getSession().then(
             ({ data }) => settle(data.session),

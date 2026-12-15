@@ -52,6 +52,7 @@ const detailsFor = ({ summary, overrides }: DetailsForProps): ItemDetails => ({
   genres: [],
   logoVersion: null,
   favourite: null,
+  userRating: null,
   aiMatch: null,
   credits: [],
   reviews: [],

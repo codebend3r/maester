@@ -7,7 +7,7 @@ import {
 } from '@raven/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { afterRematch, afterRescan } from '@/query/invalidate'
-import { queryKeys } from '@/query/queryClient'
+import { KEY_PREFIXES } from '@/query/keys'
 
 type UseLibraryCallProps = {
   library: Library
@@ -23,7 +23,7 @@ const useLibraryCall = ({ library, call }: UseLibraryCallProps) => {
   return useMutation({
     mutationFn: () => call(library.id),
     onSuccess: (updated) => {
-      queryClient.setQueryData(queryKeys.library(library.id), updated)
+      queryClient.setQueryData(KEY_PREFIXES.library(library.id), updated)
       return afterRescan(queryClient)
     },
   })
@@ -70,7 +70,7 @@ export const useServerLibraryActions = ({
   const rematch = useMutation({
     mutationFn: () => api.matchLibrary(library.id),
     onSuccess: (updated) => {
-      queryClient.setQueryData(queryKeys.library(library.id), updated)
+      queryClient.setQueryData(KEY_PREFIXES.library(library.id), updated)
       return afterRematch({ queryClient, libraryId: library.id })
     },
   })

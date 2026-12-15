@@ -1,7 +1,8 @@
 import { DESKTOP_REPLIES, type OpenReply } from '@raven/core'
 import { useToasts } from '@raven/ui'
 import { type NavigateFunction, useLocation, useNavigate } from 'react-router-dom'
-import { isPlaying, playOriginFor, playPathOf } from '@/desktop/paths'
+import { playPathOf } from '@/desktop/paths'
+import { isPlaying, playOriginFor } from '@/downloads/paths'
 import { useDownloadAsk } from '@/stores/downloadAsk'
 import { handled } from '@/lib/handled'
 

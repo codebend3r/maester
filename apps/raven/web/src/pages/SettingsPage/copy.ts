@@ -1,7 +1,6 @@
 import {
   DATE_FORMATS,
   type DateFormat,
-  MEMBER_STATUSES,
   RESET_NOTICES,
   VIDEO_QUALITIES,
   type VideoQuality,
@@ -12,21 +11,23 @@ import {
   REQUESTS_COPY,
   VIDEO_QUALITY_NAMES,
   type RangeHintProps,
+  SERVER_SETTINGS_COPY,
+  RESET_NOTICE_COPY,
   playbackPrefsCopy,
 } from '@raven/ui/headless'
+import { APP_HOSTS } from '@/stores/appHost'
 
 // What a quality under the highest means for a file larger than it.
 const heldTo = (name: string) =>
   `Up to ${name}. A larger video is converted down when the server can.`
 
 export const SETTINGS_COPY = {
-  resetToDefaults: 'Reset to defaults',
-  resetConfirm: 'Every setting goes back to its default.',
-  resetAll: 'Reset all',
-  resetDone: 'Every setting is back to its default.',
-  resetFailed: 'Could not reset: ',
-  thisApp: 'This app',
-  thisBrowser: 'This browser',
+  ...SERVER_SETTINGS_COPY,
+  // The heading over what this host keeps for itself.
+  hostHeading: {
+    [APP_HOSTS.desktop]: 'This app',
+    [APP_HOSTS.browser]: 'This browser',
+  },
   ...playbackPrefsCopy({ press: 'click' }),
   videoQuality: 'Video quality',
   videoQualityHints: {
@@ -40,25 +41,9 @@ export const SETTINGS_COPY = {
   openInRaven: 'Open videos in Raven',
   openInRavenHint:
     "Offers Raven for videos this browser cannot play, in the player's settings, and Download to Raven on a title's page. Turn it on only where Raven is installed.",
-  playback: 'Playback',
-  playbackHint:
-    'How the server plays video, for every viewer. A change takes effect on the next play.',
-  directPlay: 'Play the original file',
-  transcoding: 'Server conversion',
-  maxHeight: 'Transcode size',
-  quality: 'Transcode quality',
-  hwAccel: 'Hardware acceleration',
-  encodesWith: (encoder: string) => `Transcodes encode with ${encoder} right now.`,
-  tonemap: 'Tone map HDR to SDR on a transcode',
-  tonemapHint: 'Colours are mapped for an SDR screen; off, HDR goes out as it is and looks flat.',
-  tonemapUnavailable: 'This ffmpeg cannot tone map, so HDR goes out as it is whatever this says.',
   markers: 'Intros and credits',
-  detectMarkers: 'Find intros and credits',
   detectMarkersHint:
     "Listens to each season in the background for the intro and end theme its episodes share, and looks for each film's credits crawl, so players offer Skip intro and count down to what is next from the credits. It waits while a video is converted for someone watching. Chapters named Opening, End Credits or the like count either way.",
-  display: 'Display',
-  displayHint: 'How pages look, for every viewer.',
-  movieTitles: 'Movie titles',
   dates: {
     heading: 'Dates',
     help: 'How dates are written, on album cards and wherever else a date is short. Your choice follows your account to every app.',
@@ -207,8 +192,11 @@ export const SETTINGS_COPY = {
     audio: 'Audio',
     servers: 'Servers',
     account: 'Account',
-    thisApp: 'This app',
-    downloads: 'Downloads',
+    // The host's own tab: Raven's sections, or a browser's Downloads.
+    host: {
+      [APP_HOSTS.desktop]: 'This app',
+      [APP_HOSTS.browser]: 'Downloads',
+    },
     advanced: 'Advanced',
     requests: 'Requests',
   },
@@ -305,32 +293,9 @@ export const SOUND_CHOICES_COPY = {
   },
 } as const
 
-// What each tab of Accounts says when it lists no one.
-export const USERS_NOBODY_COPY = {
-  [MEMBER_STATUSES.pending]: 'No one is waiting for approval.',
-  [MEMBER_STATUSES.approved]: 'No one is approved yet.',
-  [MEMBER_STATUSES.revoked]: 'No one has been removed.',
-  [MEMBER_STATUSES.suspended]: 'No one is suspended.',
-} as const
-
-// What Accounts' actions say, and how a screen reader names each among many rows.
-export const USERS_ACTION_COPY = {
-  approve: 'Approve',
-  approveFor: (email: string) => `Approve ${email}`,
-  remove: 'Remove access',
-  removeFor: (email: string) => `Remove access for ${email}`,
-  restore: 'Restore access',
-  restoreFor: (email: string) => `Restore access for ${email}`,
-  reset: 'Send password reset',
-  resetFor: (email: string) => `Send a password reset email to ${email}`,
-} as const
-
 // What Accounts says once a password reset was asked for an account, by what it came to.
 export const USERS_RESET_COPY = {
+  ...RESET_NOTICE_COPY,
   [RESET_NOTICES.sent]: (email: string) =>
     `A link to choose a new password is on its way to ${email}.`,
-  [RESET_NOTICES.rateLimited]: (email: string) =>
-    `${email} was sent an email a moment ago. Wait a minute before sending another.`,
-  [RESET_NOTICES.unreachable]: (email: string) =>
-    `Could not send ${email} a password reset. Check your connection and try again.`,
 } as const

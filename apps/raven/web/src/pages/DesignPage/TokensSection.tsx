@@ -3,7 +3,7 @@ import type { ComponentType } from 'react'
 import { SECTION_IDS } from '@/pages/DesignPage/contents'
 import { DESIGN_COPY } from '@/pages/DesignPage/copy'
 import { DesignSection, Specimen } from '@/pages/DesignPage/DesignSection'
-import { SAMPLES, type Sample, groupTokens } from '@/pages/DesignPage/tokenGroups'
+import { SAMPLES, type Sample, designTokenGroups } from '@/pages/DesignPage/tokenGroups'
 import styles from '@/pages/DesignPage/TokensSection.module.scss'
 
 const COPY = DESIGN_COPY.tokens
@@ -158,7 +158,7 @@ type TokensSectionProps = { tokens: readonly DesignToken[] }
 
 export const TokensSection = ({ tokens }: TokensSectionProps) => (
   <DesignSection id={SECTION_IDS.tokens} intro={COPY.intro}>
-    {groupTokens(tokens).map((group) => (
+    {designTokenGroups(tokens).map((group) => (
       <Specimen key={group.name} name={group.name}>
         <dl className={styles.rows}>
           {group.rows.map((row) => (

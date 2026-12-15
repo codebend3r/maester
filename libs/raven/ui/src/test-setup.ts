@@ -8,7 +8,7 @@ import { usePlayerPrefs } from '@/stores/playerPrefs'
 import { usePlayerServices } from '@/stores/playerServices'
 import { useToasts } from '@/stores/toasts'
 import { failOnActWarnings, listenForActWarnings, settleAsyncHelpers } from '@tooling/web/act'
-import { resetBrowserSupport } from '@/test/canPlay'
+import '@/test/canPlay'
 
 settleAsyncHelpers()
 listenForActWarnings()
@@ -28,6 +28,5 @@ afterEach(() => {
   usePlayerServices.setState(initialServices, true)
   useToasts.setState(initialToasts, true)
   window.localStorage.clear()
-  resetBrowserSupport()
   failOnActWarnings()
 })

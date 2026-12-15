@@ -10,12 +10,11 @@ import {
   themeFor,
   themeOf,
 } from '@raven/core'
-import { Icon, classNames } from '@raven/ui'
+import { Icon, classNames, useSystemTone } from '@raven/ui'
 import { THEME_CHOICE_COPY, themePickerLabelOf } from '@raven/ui/headless'
 import { type FocusEvent, type KeyboardEvent, useId, useState } from 'react'
 import { RadioRow } from '@/components/ThemePicker/RadioRow'
 import { THEME_PICKER_COPY } from '@/components/ThemePicker/copy'
-import { useSystemTone } from '@/lib/systemTone'
 import { useMenu } from '@/lib/useMenu'
 import { useTheme } from '@/stores/theme'
 import styles from '@/components/ThemePicker/ThemePicker.module.scss'

@@ -19,6 +19,7 @@ import { LIBRARY_COPY } from '@/pages/LibraryPage/copy'
 import {
   SectionMessage,
   SectionQuery,
+  type LibraryProps,
   type SectionProps,
 } from '@/pages/LibraryPage/sections/sectionParts'
 import { useAiLookupsDone } from '@/pages/LibraryPage/useAiLookupsDone'
@@ -70,7 +71,7 @@ const NotMatchedShape = ({ matchType }: NotMatchedShapeProps) => {
   return <Bones />
 }
 
-type NotMatchedFilesProps = SectionProps & { files: UnmatchedFile[] }
+type NotMatchedFilesProps = LibraryProps & { files: UnmatchedFile[] }
 
 // A TV library's files not matched, by the show their folder is for.
 const UnmatchedShowFiles = ({ library, files }: NotMatchedFilesProps) => {
@@ -109,7 +110,7 @@ const NotMatchedFiles = ({ library, files }: NotMatchedFilesProps) => {
  * again for its count of files not matched. The lookups run after that, so
  * once they end, the tab reads both again.
  */
-export const NotMatchedSection = ({ library }: SectionProps) => {
+export const NotMatchedSection = ({ library, frame }: SectionProps) => {
   const matchType = matchTypeFor(library.settings.kind)
   const canMatch = useCanMatch()
   const management = useManagement()
@@ -120,19 +121,21 @@ export const NotMatchedSection = ({ library }: SectionProps) => {
   })
   useMatchingPassDone({ libraryId: library.id, files: query.data ?? [] })
   useAiLookupsDone({ libraryId: library.id, files: query.data ?? [] })
-  return (
-    <SectionQuery
-      query={query}
-      shape={<NotMatchedShape matchType={matchType} />}
-      isEmpty={isNone}
-      empty={LIBRARY_COPY.allMatched(library.name)}
-    >
-      {(files) => (
-        <>
-          <SectionMessage message={notMatchedHint({ matchType, management })} />
-          <NotMatchedFiles files={files} library={library} />
-        </>
-      )}
-    </SectionQuery>
-  )
+  return frame({
+    children: (
+      <SectionQuery
+        query={query}
+        shape={<NotMatchedShape matchType={matchType} />}
+        isEmpty={isNone}
+        empty={LIBRARY_COPY.allMatched(library.name)}
+      >
+        {(files) => (
+          <>
+            <SectionMessage message={notMatchedHint({ matchType, management })} />
+            <NotMatchedFiles files={files} library={library} />
+          </>
+        )}
+      </SectionQuery>
+    ),
+  })
 }

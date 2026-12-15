@@ -9,6 +9,8 @@ const peers = [
   '@tanstack/react-query',
   'zustand',
   '@raven/core',
+  '@supabase/ssr',
+  '@supabase/supabase-js',
 ]
 
 export default defineConfig({
@@ -22,6 +24,8 @@ export default defineConfig({
         styles: fileURLToPath(new URL('./src/styles.ts', import.meta.url)),
         index: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
         headless: fileURLToPath(new URL('./src/headless.ts', import.meta.url)),
+        auth: fileURLToPath(new URL('./src/auth.ts', import.meta.url)),
+        queries: fileURLToPath(new URL('./src/queries.ts', import.meta.url)),
         canPlay: fileURLToPath(new URL('./src/lib/canPlay.ts', import.meta.url)),
         designTokens: fileURLToPath(new URL('./src/styles/designTokens.ts', import.meta.url)),
         iconDrawings: fileURLToPath(new URL('./src/components/Icon/drawings.ts', import.meta.url)),

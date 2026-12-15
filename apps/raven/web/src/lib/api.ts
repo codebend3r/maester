@@ -1,9 +1,10 @@
 import { createApiClient, refreshingFetch } from '@raven/core'
+import { refreshSession } from '@raven/ui/auth'
 import { serverClientsFor } from '@raven/ui/headless'
 import { isRelayedByMain, mainOnActiveServer } from '@/desktop/servers'
 import { queryClient } from '@/lib/queryClient'
-import { refreshSession, signOut } from '@/lib/session'
-import { currentAccessToken } from '@/stores/authSession'
+import { signOut } from '@/lib/session'
+import { currentAccessToken, useAuthSession } from '@/stores/authSession'
 
 // The method a progress save goes by, which keeps it alive past the page closing.
 const METHODS = { put: 'PUT' } as const
@@ -11,7 +12,7 @@ const METHODS = { put: 'PUT' } as const
 /**
  * `api` talks to the active server (`useActiveServer`): the page's own `/api` for the home one,
  * which Docker serves from the media server, Vite proxies in development and Netlify proxies to
- * raven, and another server's own origin, with the Bearer and no cookie, once the viewer
+ * Raven, and another server's own origin, with the Bearer and no cookie, once the viewer
  * switches to it. Progress saves use keepalive so the last one still lands when the player page
  * is closing. A build for Netlify names its Image CDN, which the home server's pictures then go
  * through. `apiAt` is one server's own client, for what the page reads of a server it is not
@@ -29,7 +30,7 @@ export const { active: api, at: apiAt } = serverClientsFor({
       return window.fetch(url, { ...init, keepalive: (init?.method ?? null) === METHODS.put })
     },
     accessToken: currentAccessToken,
-    refresh: refreshSession,
+    refresh: () => refreshSession({ client: useAuthSession.getState().client }),
     signOut: () => signOut({ queryClient }),
   }),
 })

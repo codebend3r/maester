@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
 import { act, cleanup, waitFor } from '@testing-library/react'
 import { type Library, RATINGS_REFRESH_STATES, SCAN_KINDS, SCAN_STATES } from '@raven/core'
-import { queryKeys } from '@/query/queryClient'
+import { KEY_PREFIXES } from '@/query/keys'
 import { useServerLibraryActions } from '@/query/useServerLibraryActions'
 import { library } from '@/test/fixtures'
 import { recordingApi } from '@/test/recordingApi'
@@ -28,12 +28,12 @@ type SetUpProps = {
 // The hook for `shown`, library 2 by default, with the libraries list cached.
 const setUp = ({ shown = library(), onMarkersQueued, onAlbumsMerged }: SetUpProps = {}) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(queryKeys.libraries, [shown])
+  client.setQueryData(KEY_PREFIXES.libraries, [shown])
   const { result } = renderQueryHook({
     client,
     hook: () => useServerLibraryActions({ api, library: shown, onMarkersQueued, onAlbumsMerged }),
   })
-  const isStale = () => client.getQueryState(queryKeys.libraries)?.isInvalidated ?? false
+  const isStale = () => client.getQueryState(KEY_PREFIXES.libraries)?.isInvalidated ?? false
   return { result, client, isStale }
 }
 
@@ -105,7 +105,9 @@ describe('useServerLibraryActions', () => {
     await waitFor(() => expect(result.current.isQuickScanning).toBe(true))
     const started = running(SCAN_KINDS.quick)
     answer.resolve(started)
-    await waitFor(() => expect(client.getQueryData<Library>(queryKeys.library(2))).toEqual(started))
+    await waitFor(() =>
+      expect(client.getQueryData<Library>(KEY_PREFIXES.library(2))).toEqual(started),
+    )
     expect(isStale()).toBe(true)
   })
 
@@ -153,7 +155,9 @@ describe('useServerLibraryActions', () => {
     spies.rematch.mockImplementation(async () => matched)
     const { result, client, isStale } = setUp({ shown: library({ unmatchedCount: 4 }) })
     act(() => result.current.rematch.mutate())
-    await waitFor(() => expect(client.getQueryData<Library>(queryKeys.library(2))).toEqual(matched))
+    await waitFor(() =>
+      expect(client.getQueryData<Library>(KEY_PREFIXES.library(2))).toEqual(matched),
+    )
     expect(isStale()).toBe(true)
   })
 })

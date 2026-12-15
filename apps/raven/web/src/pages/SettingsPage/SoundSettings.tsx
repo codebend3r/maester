@@ -16,6 +16,7 @@ import { Titled } from '@/pages/SettingsPage/Titled'
 import { EQ_CHOICE_NAMES, SETTINGS_COPY, SOUND_CHOICES_COPY } from '@/pages/SettingsPage/copy'
 import styles from '@/pages/SettingsPage/SettingsPage.module.scss'
 import soundStyles from '@/pages/SettingsPage/SoundSettings.module.scss'
+import { type AppHostKind, APP_HOSTS, useAppHost } from '@/stores/appHost'
 
 const COPY = SETTINGS_COPY.sound
 
@@ -79,14 +80,10 @@ const RavenCrossfade = () => {
   return <View />
 }
 
-const SOUND_HOSTS = { browser: 'browser', raven: 'raven' } as const
-
-type SoundHost = (typeof SOUND_HOSTS)[keyof typeof SOUND_HOSTS]
-
 const CROSSFADES = {
-  [SOUND_HOSTS.browser]: CrossfadeSlider,
-  [SOUND_HOSTS.raven]: RavenCrossfade,
-} as const satisfies Record<SoundHost, ComponentType>
+  [APP_HOSTS.browser]: CrossfadeSlider,
+  [APP_HOSTS.desktop]: RavenCrossfade,
+} as const satisfies Record<AppHostKind, ComponentType>
 
 // The equalizer: a preset, or each of its ten bands set by hand, which makes it custom.
 const Equalizer = () => {
@@ -163,21 +160,19 @@ const CoverEqualizer = () => {
   )
 }
 
-type SoundSettingsProps = { isDesktop: boolean }
-
 /**
  * How music sounds here, kept by this browser or Raven for itself: whether
  * it plays from the file or a transcode, how its loudness is levelled, how
  * long one track fades into the next, the equalizer, and how the equalizer
  * over Now Playing's cover is drawn.
  */
-export const SoundSettings = ({ isDesktop }: SoundSettingsProps) => {
+export const SoundSettings = () => {
   const musicQuality = usePlayerPrefs((prefs) => prefs.musicQuality)
   const setMusicQuality = usePlayerPrefs((prefs) => prefs.setMusicQuality)
   const levelling = usePlayerPrefs((prefs) => prefs.levelling)
   const setLevelling = usePlayerPrefs((prefs) => prefs.setLevelling)
   const headingId = useId()
-  const Crossfade = CROSSFADES[isDesktop ? SOUND_HOSTS.raven : SOUND_HOSTS.browser]
+  const Crossfade = CROSSFADES[useAppHost().kind]
   return (
     <section className={soundStyles.sound} aria-labelledby={headingId}>
       <h3 id={headingId} className={styles.subheading}>

@@ -19,6 +19,7 @@ import styles from '@/pages/ComingSoonPage/RequestControl.module.scss'
 import { REQUESTS_WEB_COPY } from '@/pages/ComingSoonPage/copy'
 import { useRequesterReads } from '@/pages/ComingSoonPage/useRequesterReads'
 import { useRequestDownload } from '@/lib/useRequestDownload'
+import { Alert } from '@/components/Alert/Alert'
 
 const COPY = REQUESTS_COPY.request
 
@@ -95,9 +96,9 @@ const Open = ({ ask, list }: RequestViewProps) => {
       {list !== undefined && <p className={styles.note}>{COPY.left(list.budget)}</p>}
       <p className={styles.note}>{COPY.explain}</p>
       {download.error !== null && (
-        <p className={styles.error} role="alert">
+        <Alert className={styles.error}>
           {COPY.failed} {download.error.message}
-        </p>
+        </Alert>
       )}
     </>
   )

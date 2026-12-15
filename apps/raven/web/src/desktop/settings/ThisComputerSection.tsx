@@ -20,6 +20,7 @@ import { useComputerName, useDesktop } from '@/stores/desktop'
 import styles from '@/desktop/settings/DesktopSettings.module.scss'
 import settings from '@/pages/SettingsPage/SettingsPage.module.scss'
 import { ToggleChoice } from '@/pages/SettingsPage/ToggleChoice'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type ProfilesForProps = { computer: string }
 
@@ -175,11 +176,7 @@ export const ThisComputerSection = () => {
       title={THIS_COMPUTER_COPY.title}
       help={THIS_COMPUTER_COPY.help(computer)}
     >
-      {read.isError && (
-        <p className={settings.error} role="alert">
-          {read.error.message}
-        </p>
-      )}
+      {read.isError && <Alert tone={ALERT_TONES.error}>{read.error.message}</Alert>}
       {shown !== null && (
         <>
           {!isEngineReady && <p className={settings.hint}>{THIS_COMPUTER_COPY.engineNotRunning}</p>}
@@ -231,11 +228,7 @@ export const ThisComputerSection = () => {
       )}
       {/* Always mounted: a live region is announced when its text changes, not when it appears. */}
       <output className={styles.said}>{status}</output>
-      {refusal !== '' && (
-        <p className={settings.error} role="alert">
-          {refusal}
-        </p>
-      )}
+      {refusal !== '' && <Alert tone={ALERT_TONES.error}>{refusal}</Alert>}
     </Section>
   )
 }

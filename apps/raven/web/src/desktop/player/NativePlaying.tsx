@@ -1,5 +1,5 @@
 import { isEngineStopEvent, PLAYER_COMMANDS, PLAYER_EVENTS, type PlayerSource } from '@raven/core'
-import { Player } from '@raven/ui'
+import { Player } from '@/player/Player'
 import {
   ENGINE_KINDS,
   type NativePlayer,

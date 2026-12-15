@@ -22,6 +22,16 @@ export const shuffled = <T>({ items, roll = Math.random }: ShuffledProps<T>): T[
     [],
   )
 
+const FNV_OFFSET = 2_166_136_261
+const FNV_PRIME = 16_777_619
+
+// FNV-1a over `text`: a cheap, stable unsigned 32-bit number, the same for the same text every time.
+export const fnv1a = (text: string): number =>
+  [...text].reduce(
+    (hash, character) => Math.imul(hash ^ (character.codePointAt(0) ?? 0), FNV_PRIME) >>> 0,
+    FNV_OFFSET,
+  )
+
 type ShuffleChoicesProps = { shows: readonly ShowEntry[]; files: readonly MediaItem[] }
 
 // What a library's Shuffle deals from: each show's next episode, then every file it lists.

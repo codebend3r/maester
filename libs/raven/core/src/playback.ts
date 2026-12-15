@@ -93,14 +93,8 @@ export const VIDEO_RANGE_LABELS = {
   [VIDEO_RANGES.dolbyVision]: 'Dolby Vision',
 } as const satisfies Record<VideoRange, string>
 
-/**
- * The MIME type a container is served and checked as. MOV and M4V are the
- * same ISO media format as MP4, and browsers that refuse video/quicktime
- * play the bytes fine as video/mp4. An audio file's is its audio type; an
- * Opus file is Ogg inside.
- */
-export const containerMimeType = (container: string): string | null => {
-  const types: Record<string, string> = {
+const CONTAINER_MIME_TYPES = new Map(
+  Object.entries({
     mp4: 'video/mp4',
     mov: 'video/mp4',
     '3gp': 'video/3gpp',
@@ -121,9 +115,17 @@ export const containerMimeType = (container: string): string | null => {
     opus: 'audio/ogg',
     wav: 'audio/wav',
     aiff: 'audio/aiff',
-  }
-  return types[container] ?? null
-}
+  }),
+)
+
+/**
+ * The MIME type a container is served and checked as. MOV and M4V are the
+ * same ISO media format as MP4, and browsers that refuse video/quicktime
+ * play the bytes fine as video/mp4. An audio file's is its audio type; an
+ * Opus file is Ogg inside.
+ */
+export const containerMimeType = (container: string): string | null =>
+  CONTAINER_MIME_TYPES.get(container) ?? null
 
 type VideoCodecStringProps = {
   codec: string

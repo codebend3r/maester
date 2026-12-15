@@ -1,7 +1,9 @@
-import { SETTINGS_COPY, STATUS_COPY, NAME_SAVES, serverNameSaveOf, WREN_ICONS } from '@raven/wren'
-import { queryKeys } from '@raven/ui/headless'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { type FormEvent, useState } from 'react'
+import { RENAME_OUTCOMES, type RenameOutcome } from '@raven/core'
+import { SETTINGS_COPY, STATUS_COPY, WREN_ICONS } from '@raven/wren'
+import { useServerNameField } from '@raven/wren-data'
+import { serverNamesQuery } from '@raven/ui/headless'
+import { useQueryClient } from '@tanstack/react-query'
+import type { FormEvent } from 'react'
 import { useAccountData } from '@/lib/accountData'
 import { serverAddress } from '@/lib/serverAddress'
 import { useServerName } from '@/lib/serverName'
@@ -15,47 +17,26 @@ import styles from '@/screens/Settings/ServerGroup.module.scss'
 /**
  * The server Wren plays from: its name, which the listener can change, whether it answers, and
  * its address with its port, which cannot be changed here. The name is the account's, saved as
- * the field is left or sent, so raven and every Wren signed in to it wear it; blank keeps it.
+ * the field is left or sent, so Raven and every Wren signed in to it wear it; blank keeps it.
  */
 export function ServerGroup() {
   const name = useServerName()
   const { client, userId, serverId } = useAccountData()
   const queryClient = useQueryClient()
-  // What is being typed, null while nothing is, when the field shows the account's name.
-  const [draft, setDraft] = useState<string | null>(null)
-  const [isWithoutAccount, setWithoutAccount] = useState(false)
-  const rename = useMutation({
-    mutationFn: async (typed: string) => {
-      if (client === null || userId === null || serverId === null) return false
-      await client.nameServer({ serverId, name: typed })
-      await queryClient.invalidateQueries({ queryKey: queryKeys.serverNames(userId) })
-      return true
-    },
-    onSuccess: (isSaved) => {
-      setWithoutAccount(!isSaved)
-      if (isSaved) setDraft(null)
-    },
-  })
-  const saving = serverNameSaveOf({ text: draft ?? name, current: name })
-
-  const save = () => {
-    if (saving.kind === NAME_SAVES.saved) rename.mutate(saving.name)
-    if (saving.kind === NAME_SAVES.kept) setDraft(null)
+  const rename = async (typed: string): Promise<RenameOutcome> => {
+    if (client === null || userId === null || serverId === null) return RENAME_OUTCOMES.noAccount
+    await client.nameServer({ serverId, name: typed })
+    await queryClient.invalidateQueries({
+      queryKey: serverNamesQuery({ client: null, userId: userId }).queryKey,
+    })
+    return RENAME_OUTCOMES.renamed
   }
+  const field = useServerNameField({ current: name, rename })
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    save()
+    field.onSubmit()
   }
-
-  const typed = (text: string) => {
-    setDraft(text)
-    setWithoutAccount(false)
-  }
-
-  const refusal = isWithoutAccount ? SETTINGS_COPY.serverNameNoAccount : null
-  const problem = saving.kind === NAME_SAVES.refused ? SETTINGS_COPY.serverNameError : refusal
-  const error = rename.isError ? SETTINGS_COPY.serverNameFailed : problem
 
   return (
     <NotedGroup heading={SETTINGS_COPY.server} note={SETTINGS_COPY.serverNote}>
@@ -67,13 +48,13 @@ export function ServerGroup() {
       <form className={styles.edit} onSubmit={submit}>
         <TextField
           autoComplete="off"
-          disabled={rename.isPending}
-          error={error}
+          disabled={field.isSaving}
+          error={field.error}
           label={SETTINGS_COPY.serverName}
-          onBlur={save}
-          onChangeText={typed}
+          onBlur={field.onSubmit}
+          onChangeText={field.onChangeText}
           placeholder={STATUS_COPY.raven}
-          value={draft ?? name}
+          value={field.value}
         />
       </form>
       <FactRow label={SETTINGS_COPY.serverAddress} value={serverAddress()} />

@@ -31,7 +31,7 @@ import {
 } from '@raven/core'
 
 /**
- * raven's music as Wren's screens ask for it, the one library the phone app's tests and the web
+ * Raven's music as Wren's screens ask for it, the one library the phone app's tests and the web
  * app's both read: a films library and a music library holding OK Computer by Radiohead, and the
  * listener's Mixtape. Nothing here is bundled into an app; only tests import it, and each app's
  * `src/test/music.ts` has its own runner answer with it.
@@ -183,7 +183,7 @@ export const MIXTAPE_PAGE: PlaylistDetails = { playlist: MIXTAPE, tracks: [LUCKY
 // Every song of the music library, as one page of its list.
 export const SONGS: TrackPage = { tracks: [AIRBAG, PARANOID, LUCKY], total: 3 }
 
-// A track as the file raven lists it in In progress, Favourites and Recently finished.
+// A track as the file Raven lists it in In progress, Favourites and Recently finished.
 export const mediaOf = (track: Track): MediaItem => ({
   id: track.id,
   libraryId: track.libraryId,
@@ -198,6 +198,8 @@ export const mediaOf = (track: Track): MediaItem => ({
   videoCodec: null,
   videoBitDepth: null,
   hdr: false,
+  isDolbyVisionOnly: false,
+  dolbyVisionProfile: null,
   audioCodec: track.codec,
   audioChannels: 2,
   bitrate: track.bitrate,
@@ -245,5 +247,6 @@ export const FINISHED: HistoryEntry[] = [
     furthest: 300,
     watched: true,
     marked: false,
+    poster: null,
   },
 ]

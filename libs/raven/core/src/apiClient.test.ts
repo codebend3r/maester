@@ -4,6 +4,7 @@ import {
   ApiError,
   createApiClient,
   isLockedError,
+  isNotFoundError,
   parseServerEvent,
 } from '@/apiClient'
 import { WEB_HOST_ERRORS } from '@/desktop/webHost'
@@ -497,6 +498,12 @@ describe('createApiClient', () => {
     const failure = await client.getMedia(7).catch((error: unknown) => error)
     expect(isLockedError(failure)).toBe(true)
     expect(isLockedError(new ApiError({ status: 403, message: 'No' }))).toBe(false)
+  })
+
+  it('tells a missing thing apart from other failures', () => {
+    expect(isNotFoundError(new ApiError({ status: 404, message: 'Gone' }))).toBe(true)
+    expect(isNotFoundError(new ApiError({ status: 423, message: 'Locked' }))).toBe(false)
+    expect(isNotFoundError(new Error('404'))).toBe(false)
   })
 
   it("tells Raven's unreachable server apart from the server's own 502", async () => {

@@ -1,6 +1,7 @@
 import { QueryView, type QueryRead, isNone } from '@raven/ui/headless'
 import type { ReactNode } from 'react'
 import styles from '@/components/ListState/ListState.module.scss'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type ReadOfProps<T> = {
   entries: readonly T[] | undefined
@@ -33,11 +34,7 @@ export const ListState = <T,>({
   <QueryView
     query={readOf({ entries, error })}
     pending={loading}
-    renderFailed={(failure) => (
-      <p className={styles.message} role="alert">
-        {failure.message}
-      </p>
-    )}
+    renderFailed={(failure) => <Alert tone={ALERT_TONES.muted}>{failure.message}</Alert>}
     empty={{ isEmpty: isNone, shown: <p className={styles.message}>{empty}</p> }}
   >
     {children}

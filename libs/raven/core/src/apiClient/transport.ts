@@ -10,9 +10,9 @@ import {
 } from '@/contract'
 import { isUnreachableAnswer } from '@/desktop/webHost'
 import { fillPath, pathWithQuery } from '@/query'
-import { type PathParamName, type PathParams, type RouteMethod } from '@/routes'
-import { type Guard, isRecord, isString, isStringArray } from '@/schema'
-import { CONTENT_TYPES, HEADERS, HTTP_STATUSES } from '@shared/http'
+import { type Route, type RouteMethod } from '@/routes'
+import { type Guard, decode, isRecord, isString, isStringArray } from '@/schema'
+import { CONTENT_TYPES, HEADERS, HTTP_STATUSES, mimeEssence } from '@shared/http'
 
 /**
  * The slice of `fetch` the client uses, spelled out structurally so this
@@ -70,6 +70,10 @@ export const LOCKED_STATUS = HTTP_STATUSES.locked
 export const isLockedError = (error: unknown): error is ApiError =>
   error instanceof ApiError && error.status === LOCKED_STATUS
 
+// A call refused because nothing is there: a 404, which no retry fixes.
+export const isNotFoundError = (error: unknown): error is ApiError =>
+  error instanceof ApiError && error.status === HTTP_STATUSES.notFound
+
 type ErrorMessageProps = { body: unknown; fallback: string }
 
 // Nest's error body carries `message` as a string or, for validation, a list; PostgREST's as a string.
@@ -91,14 +95,9 @@ export const readJson = async (response: FetchResponse): Promise<unknown> => {
 
 export type Transport = ReturnType<typeof createTransport>
 
-// A route's placeholders' values, which a route with none leaves out.
-type RouteParams<P extends string> = [PathParamName<P>] extends [never]
-  ? { params?: undefined }
-  : { params: PathParams<P> }
-
 const CALL_KINDS = { api: 'api', media: 'media' } as const
 
-const ACCEPTS = { json: CONTENT_TYPES.json, vtt: 'text/vtt' } as const
+const ACCEPTS = { json: CONTENT_TYPES.json, vtt: mimeEssence(CONTENT_TYPES.vtt) } as const
 
 const REQUEST_FAILED = 'Request failed'
 
@@ -214,48 +213,38 @@ export const createTransport = ({ baseUrl, fetch, accessToken }: CreateTransport
     guard: Guard<T>
   }
 
+  // An answer, its older server's gaps filled in, once `guard` says it is what was asked for.
   const expect = async <T>({ request, guard }: ExpectProps<T>): Promise<T> => {
-    const value = await request
+    const value = decode({ guard, value: await request })
     if (!guard(value)) {
       throw new ApiError({ status: HTTP_STATUSES.badGateway, message: NOT_UNDERSTOOD })
     }
     return value
   }
 
-  type RouteCallProps<P extends string> = {
-    query?: Record<string, string>
-    body?: unknown
-  } & RouteParams<P>
-
-  type AskProps<T, P extends string> = RouteCallProps<P> & {
-    route: { method: RouteMethod; path: P; reply: Guard<T> }
+  type CallRouteProps = {
+    route: Route
+    params: Record<string, string | number>
+    query: Record<string, string>
+    body: unknown
   }
 
-  type SendRouteProps<P extends string> = RouteCallProps<P> & {
-    route: { method: RouteMethod; path: P }
-  }
-
-  // Calls `route` with its placeholders filled and `query` after them.
-  const sendRoute = <P extends string>({
-    route,
-    params,
-    query = {},
-    body,
-  }: SendRouteProps<P>): Promise<unknown> =>
-    send({
-      path: pathWithQuery({ path: fillPath({ path: route.path, params: params ?? {} }), query }),
+  /**
+   * Calls `route` with its placeholders filled and `query` after them, and answers what it
+   * replied once its guard says it is what the route sends; nothing for a route that sends nothing.
+   */
+  const callRoute = async ({ route, params, query, body }: CallRouteProps): Promise<unknown> => {
+    const request = send({
+      path: pathWithQuery({ path: fillPath({ path: route.path, params }), query }),
       method: route.method,
       body,
     })
-
-  // Calls `route` and answers what it replied, once its guard says it is what the route sends.
-  const ask = <T, P extends string>(props: AskProps<T, P>): Promise<T> =>
-    expect({ request: sendRoute(props), guard: props.route.reply })
-
-  // Calls `route` for what it does, not what it answers.
-  const tell = async <P extends string>(props: SendRouteProps<P>): Promise<void> => {
-    await sendRoute(props)
+    if (route.reply === null) {
+      await request
+      return undefined
+    }
+    return expect({ request, guard: route.reply })
   }
 
-  return { url, isOwnSite, mediaUrl, sendForText, askMedia, ask, tell }
+  return { url, isOwnSite, mediaUrl, sendForText, askMedia, callRoute }
 }

@@ -15,6 +15,7 @@ import { TABLE_SORT_DIRECTIONS, type SortColumn } from '@/lib/tableSort'
 import type { ComponentType } from 'react'
 import { CardLink } from '@/components/CardLink/CardLink'
 import { FavouriteMark } from '@/components/FavouriteMark/FavouriteMark'
+import { MENU_PLACEMENTS } from '@/components/MediaMenu/MediaMenu'
 import { useCardMenu } from '@/components/MediaMenu/useCardMenu'
 import { PosterImage } from '@/components/PosterImage/PosterImage'
 import { SCORE_RING_SIZES, ScoreRing } from '@/components/ScoreRing/ScoreRing'
@@ -86,7 +87,7 @@ type MediaRowProps = {
  * reading order. In a Movies library the title opens the movie's page.
  */
 const MediaRow = ({ media, movies, matchType }: MediaRowProps) => {
-  const menu = useCardMenu({ media, matchType, inline: true })
+  const menu = useCardMenu({ media, matchType, placement: MENU_PLACEMENTS.inline })
   const { title, date } = cardTitle(media)
   const select = useSelectable({ key: mediaEntryKey(media), title })
   const link = cardLink({ media, hasPages: movies })

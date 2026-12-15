@@ -238,7 +238,7 @@ describe('PlaylistPage', () => {
     const copy = spyOn(api, 'copyPlaylist').mockResolvedValue(copied)
     renderTheirs({ copied })
     fireEvent.click(await screen.findByRole('button', { name: 'Copy to my playlists' }))
-    await waitFor(() => expect(copy).toHaveBeenCalledWith({ id: 8 }))
+    await waitFor(() => expect(copy).toHaveBeenCalledWith(8))
     expect(await screen.findByRole('button', { name: 'Rename' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Copy to my playlists' })).toBeNull()
   })

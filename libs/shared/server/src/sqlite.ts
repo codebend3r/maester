@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { Logger } from '@nestjs/common'
 import Sqlite from 'better-sqlite3'
+import { messageOf } from '@shared/http'
 
 type MigrateProps = {
   db: Sqlite.Database
@@ -58,7 +59,7 @@ export const refreshStatistics = ({ db }: RefreshStatisticsProps): void => {
   try {
     db.pragma('optimize = 0x10002')
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error)
+    const reason = messageOf(error)
     // A held write lock fails only after better-sqlite3's busy timeout, every request waiting.
     const ms = Math.round(performance.now() - start)
     logger.warn(

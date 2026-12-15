@@ -13,9 +13,8 @@ import {
 import { Button } from '@raven/ui'
 import { type ReactNode, useId } from 'react'
 import { Link } from 'react-router-dom'
-import { BackButton, HOME } from '@/components/BackButton/BackButton'
+import { HOME } from '@/components/BackButton/BackButton'
 import { ForManagers } from '@/components/NotAuthorized/NotAuthorized'
-import { PageTitle } from '@/components/PageTitle/PageTitle'
 import { Bone, Loading } from '@/components/Skeleton/Skeleton'
 import { useManagement } from '@/lib/management'
 import { everyonesHistoryQuery, playHistoryQuery } from '@/lib/queries'
@@ -26,6 +25,8 @@ import { PLAY_HISTORY_COPY } from '@/pages/PlayHistoryPage/copy'
 import { PlayHistoryTable } from '@/pages/PlayHistoryPage/PlayHistoryTable'
 import styles from '@/pages/PlayHistoryPage/PlayHistoryPage.module.scss'
 import { APP_PATHS } from '@/lib/appPaths'
+import { Alert } from '@/components/Alert/Alert'
+import { MENU_PAGE_SPACINGS, MenuPage } from '@/components/MenuPage/MenuPage'
 
 type HistoryQuery = UseInfiniteQueryResult<InfiniteData<HistoryPage>>
 
@@ -84,10 +85,10 @@ const HistoryResults = ({ history, show, nameOf }: HistoryResultsProps) => {
   return (
     <>
       {history.isError && (
-        <p className={styles.message} role="alert">
+        <Alert className={styles.message}>
           {PLAY_HISTORY_COPY.serverDidNotAnswer}
           {history.error.message}
-        </p>
+        </Alert>
       )}
       {history.isPending && <RowsSkeleton />}
       {history.isSuccess && entries.length === 0 && (
@@ -113,26 +114,26 @@ const HistoryResults = ({ history, show, nameOf }: HistoryResultsProps) => {
   )
 }
 
-type HistoryHeaderProps = {
-  titleId: string
+type HistoryPageProps = {
   title: string
   intro: string
   // A link the page offers beside its title.
   action?: ReactNode
+  children: ReactNode
 }
 
-// A history page's top: the way back, its title and what it holds.
-const HistoryHeader = ({ titleId, title, intro, action }: HistoryHeaderProps) => (
-  <header className={styles.header}>
-    <BackButton fallback={HOME} className={styles.back} />
-    <hgroup className={styles.heading}>
-      <PageTitle id={titleId} icon="history">
-        {title}
-      </PageTitle>
-      <p className={styles.intro}>{intro}</p>
-    </hgroup>
-    {action}
-  </header>
+// A history page: the way back, its title and what it holds, over its entries.
+const HistoryPage = ({ title, intro, action, children }: HistoryPageProps) => (
+  <MenuPage
+    icon="history"
+    title={title}
+    back={HOME}
+    heading={<p className={styles.intro}>{intro}</p>}
+    aside={action}
+    spacing={MENU_PAGE_SPACINGS.apart}
+  >
+    {children}
+  </MenuPage>
 )
 
 /**
@@ -141,27 +142,24 @@ const HistoryHeader = ({ titleId, title, intro, action }: HistoryHeaderProps) =>
  * account's own: the server answers no one else's here.
  */
 export const PlayHistoryPage = () => {
-  const titleId = useId()
   const [show, setShow] = useShow()
   const history = useInfiniteQuery(playHistoryQuery(show))
   const { canManage } = useManagement()
   return (
-    <section className={styles.page} aria-labelledby={titleId}>
-      <HistoryHeader
-        titleId={titleId}
-        title={PLAY_HISTORY_COPY.title}
-        intro={PLAY_HISTORY_COPY.intro}
-        action={
-          canManage && (
-            <Link className={styles.everyone} to={APP_PATHS.everyonesHistory}>
-              {PLAY_HISTORY_COPY.seeEveryone}
-            </Link>
-          )
-        }
-      />
+    <HistoryPage
+      title={PLAY_HISTORY_COPY.title}
+      intro={PLAY_HISTORY_COPY.intro}
+      action={
+        canManage && (
+          <Link className={styles.everyone} to={APP_PATHS.everyonesHistory}>
+            {PLAY_HISTORY_COPY.seeEveryone}
+          </Link>
+        )
+      }
+    >
       <ShowSwitch show={show} onShow={setShow} />
       <HistoryResults history={history} show={show} nameOf={null} />
-    </section>
+    </HistoryPage>
   )
 }
 
@@ -195,19 +193,13 @@ const AccountPicker = ({ accounts, accountId, onAccount }: AccountPickerProps) =
 
 // Everyone's history once the viewer may manage: whose to read, what to show, and the table with an account column.
 const EveryoneHistory = () => {
-  const titleId = useId()
   const [show, setShow] = useShow()
   const [accountId, setAccount] = useAddressValue(PLAY_HISTORY_SEARCH.account)
   const accounts = useAccounts()
   const history = useInfiniteQuery(everyonesHistoryQuery({ accountId, show }))
   const nameOf = accountNamesOf({ accounts, thisServer: PLAY_HISTORY_COPY.thisServer })
   return (
-    <section className={styles.page} aria-labelledby={titleId}>
-      <HistoryHeader
-        titleId={titleId}
-        title={PLAY_HISTORY_COPY.everyoneTitle}
-        intro={PLAY_HISTORY_COPY.everyoneIntro}
-      />
+    <HistoryPage title={PLAY_HISTORY_COPY.everyoneTitle} intro={PLAY_HISTORY_COPY.everyoneIntro}>
       <div className={styles.filters}>
         <ShowSwitch show={show} onShow={setShow} />
         {accounts.length > 0 && (
@@ -215,7 +207,7 @@ const EveryoneHistory = () => {
         )}
       </div>
       <HistoryResults history={history} show={show} nameOf={nameOf} />
-    </section>
+    </HistoryPage>
   )
 }
 

@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 .body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -173,24 +175,9 @@
 }
 
 .overview {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  @include mixins.clamp-lines(2);
   color: var(--color-lichen);
   font-size: var(--font-size-xs);
-}
-
-.error {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-1);
-  align-items: center;
-  font-size: var(--font-size-sm);
-
-  svg {
-    color: var(--color-leaf-bright);
-  }
 }
 
 /*

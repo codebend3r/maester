@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import { ITEM_TYPES, SESSION_KINDS, type ViewingSession, queueStopsOf } from '@raven/core'
+import { ITEM_TYPES, SESSION_KINDS, type ViewingSession } from '@raven/core'
+import { queueStopsOf } from '@/pages/WatchPage/sessionQueue'
 import { queueEntryOf } from '@/pages/WatchPage/queue'
 import { itemSummary, mediaItem } from '@/test/fixtures'
 

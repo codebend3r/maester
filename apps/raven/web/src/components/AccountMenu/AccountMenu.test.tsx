@@ -6,7 +6,7 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import { AccountMenu } from '@/components/AccountMenu/AccountMenu'
 import { accountDataFor } from '@/lib/accountData'
 import type { AuthClient } from '@/lib/authClient'
-import { queryKeys } from '@raven/ui/headless'
+import { ravenQueries } from '@/lib/queries'
 import { useAuthSession } from '@/stores/authSession'
 import { ACCOUNT_ID, fakeAccount, fakeAuthClient, readyConfig } from '@/test/authClient'
 import { held } from '@/test/held'
@@ -138,7 +138,9 @@ describe('AccountMenu', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Sign out' }))
 
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect(client.getQueryData(queryKeys.account(ACCOUNT_ID))).toBeUndefined())
+    await waitFor(() =>
+      expect(client.getQueryData(ravenQueries.accountQuery(ACCOUNT_ID).queryKey)).toBeUndefined(),
+    )
   })
 
   it('is busy while the session ends', async () => {
@@ -152,7 +154,9 @@ describe('AccountMenu', () => {
     expect(screen.getByRole('menuitem', { name: 'Signing out' })).toBeDisabled()
 
     await act(async () => ending.answer({ error: null }))
-    await waitFor(() => expect(client.getQueryData(queryKeys.account(ACCOUNT_ID))).toBeUndefined())
+    await waitFor(() =>
+      expect(client.getQueryData(ravenQueries.accountQuery(ACCOUNT_ID).queryKey)).toBeUndefined(),
+    )
   })
 
   it('says why signing out failed, and offers it again', async () => {

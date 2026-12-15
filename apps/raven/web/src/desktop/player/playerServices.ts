@@ -13,7 +13,8 @@ import type { PlayerServices, ProgressSink } from '@raven/ui/headless'
 import type { DesktopClient } from '@/desktop/client'
 import { handled } from '@/lib/handled'
 import type { MenuHub } from '@/desktop/menuHub'
-import { type DownloadsPage, playPathOf } from '@/desktop/paths'
+import { playPathOf } from '@/desktop/paths'
+import { type DownloadsPage } from '@/downloads/paths'
 import { useWindowChrome } from '@/stores/windowChrome'
 import { NO_HOST_EXTRAS, NO_TITLE_EXTRAS } from '@raven/ui/headless'
 
@@ -131,7 +132,7 @@ type FileServicesForProps = {
   client: DesktopClient
   menu: MenuHub
   engine: EngineUse
-  // The Downloads a download goes back to: raven's, or the music mode's it was opened from.
+  // The Downloads a download goes back to: Raven's, or the music mode's it was opened from.
   downloadsPage: DownloadsPage
 }
 

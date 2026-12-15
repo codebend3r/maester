@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 .section {
   display: grid;
   gap: var(--space-4);
@@ -80,10 +82,7 @@
 }
 
 .text {
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  @include mixins.clamp-lines(4);
   color: var(--color-birch);
   line-height: var(--line-relaxed);
   white-space: pre-line;

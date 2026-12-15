@@ -1,6 +1,7 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
 import { type Library, type LibrarySettings, MEDIA_SORTS, listsShows } from '@raven/core'
-import { LISTING_GC_MS, queryKeys } from '@raven/ui/headless'
+import { LISTING_GC_MS } from '@raven/ui/headless'
+import { ravenQueries } from '@/lib/queries'
 
 // What of a library decides whether and how its listing is read ahead, so a scan's progress changes none of it.
 export type ListedLibrary = Pick<Library, 'id'> & {
@@ -32,14 +33,14 @@ const listingOf = (library: ListedLibrary) => ({
 // The cache key of the index of the listing a library opens on: its shows' for a TV library, its items' otherwise.
 export const indexKeyOf = (library: ListedLibrary) =>
   listsShows(library.settings.kind)
-    ? queryKeys.showIndex(listingOf(library))
-    : queryKeys.mediaIndex(listingOf(library))
+    ? ravenQueries.showIndexQuery(listingOf(library)).queryKey
+    : ravenQueries.mediaIndexQuery(listingOf(library)).queryKey
 
 // The cache key of that listing's first page, the cards a library opens on.
 export const firstPageKeyOf = (library: ListedLibrary) =>
   listsShows(library.settings.kind)
-    ? queryKeys.showPage({ ...listingOf(library), offset: 0 })
-    : queryKeys.mediaPage({ ...listingOf(library), offset: 0 })
+    ? ravenQueries.showPageQuery({ ...listingOf(library), offset: 0 }).queryKey
+    : ravenQueries.mediaPageQuery({ ...listingOf(library), offset: 0 }).queryKey
 
 type SeedQueryProps = {
   queryClient: QueryClient

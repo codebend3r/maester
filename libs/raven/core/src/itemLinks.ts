@@ -10,12 +10,12 @@ import {
 } from '@/contract'
 import { primaryVersion } from '@/items'
 import { toQueryString } from '@/query'
-import { type Infer, isBoolean, object, optional } from '@/schema'
+import { type Infer, decoded, isBoolean, object, optional } from '@/schema'
 
 // An address in the app, from its root.
 export type AppPath = `/${string}`
 
-// The app's pages that raven names from outside a page's own links: the desktop menu and links.
+// The app's pages that Raven names from outside a page's own links: the desktop menu and links.
 export const PAGE_PATHS = {
   settings: '/settings',
   shortcuts: '/shortcuts',
@@ -261,8 +261,10 @@ type ReadWatchStateProps = {
  * What `watchLink` handed over for video `id`; null for a direct visit, a
  * refresh of a link from before, or another video's state.
  */
-export const readWatchState = ({ state, id }: ReadWatchStateProps): WatchState | null =>
-  isWatchState(state) && state.media.id === id ? state : null
+export const readWatchState = ({ state, id }: ReadWatchStateProps): WatchState | null => {
+  const watch = decoded({ guard: isWatchState, value: state })
+  return watch !== null && watch.media.id === id ? watch : null
+}
 
 // Where a card goes: an item's page, or straight to the player.
 export const CARD_DESTINATIONS = { page: 'page', player: 'player' } as const

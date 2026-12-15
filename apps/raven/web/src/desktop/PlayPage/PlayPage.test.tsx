@@ -42,7 +42,8 @@ import '@/test/mediaError'
 import { api } from '@/lib/api'
 import { SIGNED_IN } from '@/test/authClient'
 import { itemDetails, itemSummary, mediaItem } from '@/test/fixtures'
-import { AUTH_SESSION_STATUSES, useAuthSession } from '@/stores/authSession'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
+import { useAuthSession } from '@/stores/authSession'
 import { useServerReach } from '@/stores/serverReach'
 
 const A = FILE_ID

@@ -24,7 +24,6 @@ import { AlbumMatchWhy } from '@/components/AlbumMatchWhy/AlbumMatchWhy'
 import { JumpPicker } from '@/components/JumpPicker/JumpPicker'
 import { MusicSortPicker } from '@/components/MusicSortPicker/MusicSortPicker'
 import { ArtistList, ArtistListSkeleton } from '@/components/ArtistList/ArtistList'
-import { InLibrarySlot } from '@/components/LibrarySlot/LibrarySlot'
 import { PlayButtons } from '@/components/PlayButtons/PlayButtons'
 import { ToolbarSearch } from '@/components/ToolbarSearch/ToolbarSearch'
 import { useCanManage } from '@/lib/management'
@@ -32,41 +31,28 @@ import { libraryTracks } from '@/lib/music'
 import { albumsQuery, artistsQuery } from '@/lib/queries'
 import { useAddressSearch } from '@/lib/useSearch'
 import { LIBRARY_COPY } from '@/pages/LibraryPage/copy'
-import { SectionQuery } from '@/pages/LibraryPage/sections/sectionParts'
+import { SectionQuery, type SectionProps } from '@/pages/LibraryPage/sections/sectionParts'
 import styles from '@/pages/LibraryPage/LibraryPage.module.scss'
 import { useFilledAddress } from '@/lib/useFilledAddress'
 import { api } from '@/lib/api'
-import { LIBRARY_SLOTS } from '@/stores/librarySlots'
 import { libraryChoiceOf, useLibraryViews } from '@/stores/libraryViews'
+import { Alert } from '@/components/Alert/Alert'
 
-type AlbumsToolbarProps = {
+type AlbumsPlayProps = {
   library: Library
   search: Search
   sort: MusicSort
   order: SortDirection
   seed: number
-  onSort: (sort: MusicSort) => void
-  onOrder: () => void
-  // Whether there is anything to play.
-  isPlayable: boolean
 }
 
 // The year as the section opens: read once, so render stays pure.
 const useThisYear = (): number => useState(() => new Date().getFullYear())[0]
 
-// Search and the sort in the page's place for a tab's tools, and Play and Shuffle beside the library's name, which queue its tracks in the order shown.
-const AlbumsToolbar = ({
-  library,
-  search,
-  sort,
-  order,
-  seed,
-  onSort,
-  onOrder,
-  isPlayable,
-}: AlbumsToolbarProps) => {
+// Playing the library's tracks in the order shown, or shuffled.
+const useAlbumsPlay = ({ library, search, sort, order, seed }: AlbumsPlayProps) => {
   const playTracks = useAudioQueue((store) => store.playTracks)
-  const play = useMutation({
+  return useMutation({
     mutationFn: async (isShuffled: boolean) => {
       const tracks = await libraryTracks({
         libraryId: library.id,
@@ -83,41 +69,32 @@ const AlbumsToolbar = ({
       })
     },
   })
-  return (
-    <>
-      <InLibrarySlot name={LIBRARY_SLOTS.play}>
-        <PlayButtons
-          playable={isPlayable && !play.isPending}
-          onPlay={() => play.mutate(false)}
-          onShuffle={() => play.mutate(true)}
-        />
-      </InLibrarySlot>
-      <InLibrarySlot name={LIBRARY_SLOTS.tools}>
-        <div className={styles.musicToolbar}>
-          <ToolbarSearch
-            search={search}
-            label={LIBRARY_COPY.searchLibrary(library.name)}
-            placeholder={LIBRARY_COPY.searchAlbums}
-            className={styles.musicSearch}
-          />
-          <MusicSortPicker
-            sort={sort}
-            order={order}
-            onSort={onSort}
-            onReverse={onOrder}
-            sortClassName={styles.musicSort}
-            orderClassName={styles.musicOrder}
-          />
-        </div>
-      </InLibrarySlot>
-      {play.error && (
-        <p className={styles.message} role="alert">
-          {LIBRARY_COPY.tracksFailed(play.error.message)}
-        </p>
-      )}
-    </>
-  )
 }
+
+type AlbumsToolsProps = Omit<AlbumsPlayProps, 'seed'> & {
+  onSort: (sort: MusicSort) => void
+  onOrder: () => void
+}
+
+// Search and the sort, in the page's place for a tab's tools.
+const AlbumsTools = ({ library, search, sort, order, onSort, onOrder }: AlbumsToolsProps) => (
+  <div className={styles.musicToolbar}>
+    <ToolbarSearch
+      search={search}
+      label={LIBRARY_COPY.searchLibrary(library.name)}
+      placeholder={LIBRARY_COPY.searchAlbums}
+      className={styles.musicSearch}
+    />
+    <MusicSortPicker
+      sort={sort}
+      order={order}
+      onSort={onSort}
+      onReverse={onOrder}
+      sortClassName={styles.musicSort}
+      orderClassName={styles.musicOrder}
+    />
+  </div>
+)
 
 type WithAlbumOrderingProps = { params: URLSearchParams; ordering: AlbumOrdering }
 
@@ -130,10 +107,11 @@ const withAlbumOrdering = ({ params, ordering }: WithAlbumOrderingProps): URLSea
   return next
 }
 
-type AlbumsSectionProps = { library: Library }
-
-// A music library's albums: searched and sorted, with Play and Shuffle.
-export const AlbumsSection = ({ library }: AlbumsSectionProps) => {
+/**
+ * A music library's albums: searched and sorted, with Play and Shuffle beside
+ * the library's name, which queue its tracks in the order shown.
+ */
+export const AlbumsSection = ({ library, frame }: SectionProps) => {
   const cards = useRef<HTMLDivElement>(null)
   const thisYear = useThisYear()
   const search = useAddressSearch()
@@ -169,49 +147,60 @@ export const AlbumsSection = ({ library }: AlbumsSectionProps) => {
     albums: albums.data ?? [],
     thisYear,
   })
-  return (
-    <div
-      ref={cards}
-      className={
-        albums.data?.length && scale ? `${styles.section} ${styles.withJump}` : styles.section
-      }
-    >
-      <AlbumsToolbar
+  const play = useAlbumsPlay({ library, search, sort, order, seed })
+  return frame({
+    play: (
+      <PlayButtons
+        playable={(albums.data?.length ?? 0) > 0 && !play.isPending}
+        onPlay={() => play.mutate(false)}
+        onShuffle={() => play.mutate(true)}
+      />
+    ),
+    tools: (
+      <AlbumsTools
         library={library}
         search={search}
         sort={sort}
         order={order}
-        seed={seed}
         onSort={setSort}
         onOrder={reverse}
-        isPlayable={(albums.data?.length ?? 0) > 0}
       />
-      {albums.data && <output>{LIBRARY_COPY.albumCount(albums.data.length)}</output>}
-      <SectionQuery
-        query={keptRead(albums)}
-        shape={<AlbumGridSkeleton />}
-        isEmpty={isNone}
-        empty={
-          search.query
-            ? LIBRARY_COPY.noAlbumMatches({ name: library.name, query: search.query })
-            : LIBRARY_COPY.noAlbums(library.name)
+    ),
+    children: (
+      <div
+        ref={cards}
+        className={
+          albums.data?.length && scale ? `${styles.section} ${styles.withJump}` : styles.section
         }
       >
-        {(listed) => (
-          <>
-            <AlbumGrid albums={listed} sort={sort} />
-            {scale && <JumpPicker scale={scale} scope={cards} />}
-          </>
+        {play.error && (
+          <Alert className={styles.message}>{LIBRARY_COPY.tracksFailed(play.error.message)}</Alert>
         )}
-      </SectionQuery>
-    </div>
-  )
+        {albums.data && <output>{LIBRARY_COPY.albumCount(albums.data.length)}</output>}
+        <SectionQuery
+          query={keptRead(albums)}
+          shape={<AlbumGridSkeleton />}
+          isEmpty={isNone}
+          empty={
+            search.query
+              ? LIBRARY_COPY.noAlbumMatches({ name: library.name, query: search.query })
+              : LIBRARY_COPY.noAlbums(library.name)
+          }
+        >
+          {(listed) => (
+            <>
+              <AlbumGrid albums={listed} sort={sort} />
+              {scale && <JumpPicker scale={scale} scope={cards} />}
+            </>
+          )}
+        </SectionQuery>
+      </div>
+    ),
+  })
 }
 
-type UnmatchedAlbumsSectionProps = { library: Library }
-
 // Albums whose MusicBrainz match pass found no confident release, alphabetically.
-export const UnmatchedAlbumsSection = ({ library }: UnmatchedAlbumsSectionProps) => {
+export const UnmatchedAlbumsSection = ({ library, frame }: SectionProps) => {
   const cards = useRef<HTMLDivElement>(null)
   const thisYear = useThisYear()
   const queryClient = useQueryClient()
@@ -244,73 +233,71 @@ export const UnmatchedAlbumsSection = ({ library }: UnmatchedAlbumsSectionProps)
       return queryClient.invalidateQueries({ queryKey: list.queryKey })
     },
   })
-  return (
-    <div ref={cards} className={scale ? `${styles.section} ${styles.withJump}` : styles.section}>
-      <div className={styles.playlistsToolbar}>
-        <AdminOnly>
-          <Button
-            icon="wand"
-            disabled={smartMatch.isPending || (unmatched?.length ?? 0) === 0}
-            onClick={() => smartMatch.mutate()}
-          >
-            {LIBRARY_COPY.smartMatchAlbums}
-          </Button>
-        </AdminOnly>
+  return frame({
+    children: (
+      <div ref={cards} className={scale ? `${styles.section} ${styles.withJump}` : styles.section}>
+        <div className={styles.playlistsToolbar}>
+          <AdminOnly>
+            <Button
+              icon="wand"
+              disabled={smartMatch.isPending || (unmatched?.length ?? 0) === 0}
+              onClick={() => smartMatch.mutate()}
+            >
+              {LIBRARY_COPY.smartMatchAlbums}
+            </Button>
+          </AdminOnly>
+        </div>
+        {smartMatch.error && <Alert className={styles.message}>{smartMatch.error.message}</Alert>}
+        <SectionQuery
+          query={keptRead({ data: unmatched, error: albums.error })}
+          shape={<AlbumGridSkeleton />}
+          isEmpty={isNone}
+          empty={LIBRARY_COPY.noUnmatchedAlbums(library.name)}
+        >
+          {(listed) => (
+            <>
+              {/* Why each is unmatched is asked of an owner-only route, so only who may manage sees it. */}
+              <AlbumGrid
+                albums={listed}
+                sort={MUSIC_SORTS.title}
+                hint={canManage ? AlbumMatchWhy : undefined}
+              />
+              {scale && <JumpPicker scale={scale} scope={cards} />}
+            </>
+          )}
+        </SectionQuery>
       </div>
-      {smartMatch.error && (
-        <p className={styles.message} role="alert">
-          {smartMatch.error.message}
-        </p>
-      )}
-      <SectionQuery
-        query={keptRead({ data: unmatched, error: albums.error })}
-        shape={<AlbumGridSkeleton />}
-        isEmpty={isNone}
-        empty={LIBRARY_COPY.noUnmatchedAlbums(library.name)}
-      >
-        {(listed) => (
-          <>
-            {/* Why each is unmatched is asked of an owner-only route, so only who may manage sees it. */}
-            <AlbumGrid
-              albums={listed}
-              sort={MUSIC_SORTS.title}
-              hint={canManage ? AlbumMatchWhy : undefined}
-            />
-            {scale && <JumpPicker scale={scale} scope={cards} />}
-          </>
-        )}
-      </SectionQuery>
-    </div>
-  )
+    ),
+  })
 }
 
-type ArtistsSectionProps = { library: Library }
-
 // A music library's album artists by name, each with how many of its albums are theirs and their tracks.
-export const ArtistsSection = ({ library }: ArtistsSectionProps) => {
+export const ArtistsSection = ({ library, frame }: SectionProps) => {
   const search = useAddressSearch()
   const artists = useQuery(artistsQuery({ libraryId: library.id, search: search.query }))
-  return (
-    <div className={styles.section}>
-      <InLibrarySlot name={LIBRARY_SLOTS.tools}>
-        <div className={styles.musicToolbar}>
-          <ToolbarSearch
-            search={search}
-            label={LIBRARY_COPY.searchArtists}
-            placeholder={LIBRARY_COPY.searchArtists}
-            className={styles.musicSearch}
-          />
-        </div>
-      </InLibrarySlot>
-      <SectionQuery
-        query={keptRead(artists)}
-        shape={<ArtistListSkeleton />}
-        loading={LIBRARY_COPY.loadingArtists}
-        isEmpty={isNone}
-        empty={LIBRARY_COPY.noArtists(library.name)}
-      >
-        {(listed) => <ArtistList artists={listed} label={LIBRARY_COPY.artists} />}
-      </SectionQuery>
-    </div>
-  )
+  return frame({
+    tools: (
+      <div className={styles.musicToolbar}>
+        <ToolbarSearch
+          search={search}
+          label={LIBRARY_COPY.searchArtists}
+          placeholder={LIBRARY_COPY.searchArtists}
+          className={styles.musicSearch}
+        />
+      </div>
+    ),
+    children: (
+      <div className={styles.section}>
+        <SectionQuery
+          query={keptRead(artists)}
+          shape={<ArtistListSkeleton />}
+          loading={LIBRARY_COPY.loadingArtists}
+          isEmpty={isNone}
+          empty={LIBRARY_COPY.noArtists(library.name)}
+        >
+          {(listed) => <ArtistList artists={listed} label={LIBRARY_COPY.artists} />}
+        </SectionQuery>
+      </div>
+    ),
+  })
 }

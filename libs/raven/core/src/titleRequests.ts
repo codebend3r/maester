@@ -13,7 +13,7 @@ import { oneOf } from '@/schema'
 export type LibraryRequest = TitleRequest & { libraryItemId: number }
 
 export const isLibraryRequest = (request: TitleRequest): request is LibraryRequest =>
-  typeof request.libraryItemId === 'number'
+  request.libraryItemId !== null
 
 // Whether a request is fulfilled: a library holds it, or its download is whole and on its way into one.
 const isAddedRequest = (request: TitleRequest): boolean =>
@@ -59,7 +59,7 @@ export const requestsStateOf = ({ query, count }: RequestsStateOfProps): Request
  * lists below, unless it was another account's request.
  */
 const requestedFor = (list: TitleRequests | undefined): TitleRequest[] =>
-  list?.requests.filter((request) => request.isMine || !!request.isHeld) ?? []
+  list?.requests.filter((request) => request.isMine || request.isHeld) ?? []
 
 // The titles on their way for the caller that are not fulfilled yet.
 export const pendingRequestsOf = (list: TitleRequests | undefined): TitleRequest[] =>
@@ -101,12 +101,12 @@ export const shownStatusOf = ({ status, isAwaitingRelease }: ShownStatusOfProps)
     ? SHOWN_STATUSES.awaitingRelease
     : status
 
-// Where a requested title stands, and raven's request for it: null while only its arr holds it.
+// Where a requested title stands, and Raven's request for it: null while only its arr holds it.
 export type RequestStanding = { status: ShownStatus; request: TitleRequest | null }
 
 type RequestStandingOfProps = RequestOfProps & { holding: TitleHolding | undefined }
 
-// raven's request for the title, else its arr's holding of it; null while it is free to request.
+// Raven's request for the title, else its arr's holding of it; null while it is free to request.
 export const requestStandingOf = ({
   list,
   ask,

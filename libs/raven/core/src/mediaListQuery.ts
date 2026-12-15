@@ -1,14 +1,16 @@
-import { MEDIA_SORTS, type MediaSort, isMediaSort } from '@/contract'
+import { MEDIA_SORTS, isMediaSort } from '@/contract'
 import { fromQueryString, toQueryString } from '@/query'
-import { isString } from '@/schema'
+import { type Infer, isNumber, isString, object, optional } from '@/schema'
 
 // What a client asks a library's listing for; anything left out takes its default.
-export type MediaListOptions = {
-  search?: string
-  sort?: MediaSort
+export const isMediaListOptions = object({
+  search: optional(isString),
+  sort: optional(isMediaSort),
   // Only counts with a random sort: the same seed deals the same order.
-  seed?: number
-}
+  seed: optional(isNumber),
+})
+
+export type MediaListOptions = Infer<typeof isMediaListOptions>
 
 // A listing's options as the server reads them, every one filled in.
 export type MediaListParams = Required<MediaListOptions>
@@ -52,12 +54,15 @@ export const LISTING_PAGE = { size: 60, most: 200 } as const
 export const LISTING_PAGE_PARAMS = { offset: 'offset', limit: 'limit' } as const
 
 // A page of a library's listing a client asks for: where it starts and how many it holds.
-export type ListingPageOptions = MediaListOptions & {
+export const isListingPageOptions = object({
+  ...isMediaListOptions.shape,
   // How many entries of the listing come before it.
-  offset?: number
+  offset: optional(isNumber),
   // How many it holds, up to `LISTING_PAGE.most`.
-  limit?: number
-}
+  limit: optional(isNumber),
+})
+
+export type ListingPageOptions = Infer<typeof isListingPageOptions>
 
 // A page's options as the server reads them, every one filled in and held to its bounds.
 export type ListingPageParams = MediaListParams &

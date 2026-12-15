@@ -129,7 +129,7 @@ describe('PlayHistoryPage', () => {
       entries: [
         entry({
           id: 2,
-          played: { ...episode, itemId: undefined, showId: undefined },
+          played: { ...episode, itemId: null, showId: null },
         }),
         entry({ id: 1, played: { ...film, itemId: null } }),
       ],

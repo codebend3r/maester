@@ -1,15 +1,13 @@
 import { Icon, classNames } from '@raven/ui'
 import { Link, useLocation } from 'react-router-dom'
-import { AccountMenu } from '@/components/AccountMenu/AccountMenu'
 import { ShellOutlet } from '@/components/ShellOutlet/ShellOutlet'
-import { BrowseBar } from '@/components/AppShell/BrowseBar'
+import { ShellBar } from '@/components/ShellBar/ShellBar'
 import { FollowServer } from '@/components/AppShell/FollowServer'
 import { useIsCurrent } from '@/components/AppShell/currentPage'
 import { HOME } from '@/components/BackButton/BackButton'
 import { Logo } from '@/components/Logo/Logo'
 import { MUSIC_SHELL_COPY } from '@/components/MusicShell/copy'
 import { Tab, TabStrip, type TabTarget } from '@/components/TabStrip/TabStrip'
-import { ThemePicker } from '@/components/ThemePicker/ThemePicker'
 import { MUSIC_PATHS } from '@/lib/musicPaths'
 import { useScrollReset } from '@/lib/useScrollReset'
 import { useDownloadsHostOrNone } from '@/stores/downloadsHost'
@@ -75,9 +73,9 @@ const PlaceLink = ({ place }: PlaceLinkProps) => {
 }
 
 /**
- * The music mode's frame, over the same player as raven's own: a side menu
- * of Home, Library, Search and, in Raven, Downloads, with Back to raven at
- * its foot; over the page, raven's row of browsing places (Music marked)
+ * The music mode's frame, over the same player as Raven's own: a side menu
+ * of Home, Library, Search and, in Raven, Downloads, with Back to Raven at
+ * its foot; over the page, Raven's row of browsing places (Music marked)
  * level with the theme and account buttons; and on a phone a
  * tab bar along the foot of the screen in the side menu's place. While
  * Raven cannot reach its server, only Downloads and the way back stay.
@@ -116,13 +114,7 @@ export const MusicShell = () => {
         </Link>
       </nav>
       <main className={styles.main}>
-        <div className={styles.bar}>
-          {!isOffline && <BrowseBar hasMusic />}
-          <div className={styles.corner}>
-            <ThemePicker />
-            {!isOffline && <AccountMenu />}
-          </div>
-        </div>
+        <ShellBar className={styles.bar} cornerClassName={styles.corner} hasMusic />
         <div className={styles.page}>
           <ShellOutlet pageKey={key} />
         </div>

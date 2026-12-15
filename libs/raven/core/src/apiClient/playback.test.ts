@@ -220,12 +220,12 @@ describe('playback calls', () => {
   it('asks where the device download copy stands, and refuses an answer it does not know', async () => {
     const preparing = { state: DEVICE_DOWNLOAD_STATES.preparing, progress: 0.25 }
     const { client, calls } = clientReturning(respond({ body: preparing }))
-    await expect(client.getDeviceDownload({ mediaId: 7 })).resolves.toEqual(preparing)
+    await expect(client.getDeviceDownload({ id: 7 })).resolves.toEqual(preparing)
     expect(calls[0]?.url).toBe('http://nas:8484/api/media/7/device-download')
-    await client.getDeviceDownload({ mediaId: 7, variant: DEVICE_DOWNLOAD_VARIANTS.sdr })
+    await client.getDeviceDownload({ id: 7, variant: DEVICE_DOWNLOAD_VARIANTS.sdr })
     expect(calls[1]?.url ?? null).toBe('http://nas:8484/api/media/7/device-download?variant=sdr')
     const { client: confused } = clientReturning(respond({ body: { state: 'done' } }))
-    await expect(confused.getDeviceDownload({ mediaId: 7 })).rejects.toThrow()
+    await expect(confused.getDeviceDownload({ id: 7 })).rejects.toThrow()
   })
 
   it('builds stream URLs', () => {

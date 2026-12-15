@@ -5,6 +5,7 @@ import { api } from '@/lib/api'
 import { librariesQuery } from '@/lib/queries'
 import { ADMIN_COPY } from '@/pages/SettingsPage/adminCopy'
 import styles from '@/pages/SettingsPage/SettingsPage.module.scss'
+import { Alert } from '@/components/Alert/Alert'
 
 const WORK_LABELS = {
   [LIBRARY_WORK_KINDS.quickScan]: ADMIN_COPY.quickScan,
@@ -38,7 +39,7 @@ export const ScanSwitch = () => {
           </Button>
         </>
       )}
-      {error && <p role="alert">{error.message}</p>}
+      {error && <Alert>{error.message}</Alert>}
     </section>
   )
 }

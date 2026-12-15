@@ -1,12 +1,14 @@
+import { SAGA_SHARED_COPY } from '@raven/ui/headless'
+
 type WatchedOfProps = { watched: number; total: number }
 
 export const SAGA_COPY = {
+  ...SAGA_SHARED_COPY,
   noun: 'saga',
   sagas: 'Sagas',
   saga: 'Saga',
   watchedOf: ({ watched, total }: WatchedOfProps) => `${watched} of ${total} watched`,
   editBackdrop: 'Edit backdrop',
-  playAll: 'Play all',
   releaseOrder: 'Release order',
   inOrder: 'In order',
   upNext: 'Up next',

@@ -6,10 +6,12 @@ import {
   type WatchedState,
 } from '@raven/core'
 import { useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { itemWatchedEdits } from '@/query/edits'
 import { afterWatched } from '@/query/invalidate'
 import { useOptimisticMutation } from '@/query/optimistic'
 import { mutationKeys } from '@/query/queryClient'
+import { ravenQueriesFor } from '@/query/ravenQueries'
 
 type UseServerWatchedChangeProps = { api: ApiClient }
 
@@ -22,13 +24,14 @@ type UseServerWatchedChangeProps = { api: ApiClient }
  */
 const useServerWatchedChange = ({ api }: UseServerWatchedChangeProps) => {
   const queryClient = useQueryClient()
+  const queries = useMemo(() => ravenQueriesFor(api), [api])
   return useOptimisticMutation({
     mutationKey: mutationKeys.watched,
     mutationFn: (change: WatchedChange) => api.setWatched(change),
     edits: (change: WatchedChange) =>
       change.targets.flatMap((target) =>
         target.kind === WATCH_TARGET_KINDS.item
-          ? itemWatchedEdits({ itemId: target.id, watched: change.watched })
+          ? itemWatchedEdits({ queries, itemId: target.id, watched: change.watched })
           : [],
       ),
     settle: () => afterWatched(queryClient),

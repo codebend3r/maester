@@ -15,6 +15,7 @@ import { BUTTON_TONES, ButtonLink, Icon, FactParts, classNames } from '@raven/ui
 import { useQuery } from '@tanstack/react-query'
 import { type ComponentType, useId } from 'react'
 import { CardLink } from '@/components/CardLink/CardLink'
+import { MENU_PLACEMENTS } from '@/components/MediaMenu/MediaMenu'
 import { useCardMenu } from '@/components/MediaMenu/useCardMenu'
 import { ResumeBar } from '@/components/ResumeBar/ResumeBar'
 import { SectionHeading } from '@/components/SectionHeading/SectionHeading'
@@ -134,7 +135,7 @@ type ContinueTileProps = { entry: PosterEntry }
  */
 const ContinueTile = ({ entry }: ContinueTileProps) => {
   const { media } = entry
-  const menu = useCardMenu({ media, matchType: null, beside: true })
+  const menu = useCardMenu({ media, matchType: null, placement: MENU_PLACEMENTS.beside })
   const label = mediaLabel(media)
   const { title, line } = tileWords(media)
   const left = timeLeft(media)

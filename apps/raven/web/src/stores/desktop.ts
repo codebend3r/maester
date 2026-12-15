@@ -24,9 +24,6 @@ export const useDesktopBridge = create<DesktopBridge>()(
   devtools((): DesktopBridge => ({ desktop: null }), { name: 'raven/desktop' }),
 )
 
-// Whether the page runs inside Raven.
-export const useIsDesktop = (): boolean => useDesktopBridge((state) => state.desktop !== null)
-
 // What the copy calls the computer Raven runs on: "Mac", or "PC" on Windows.
 export const useComputerName = (): (typeof COMPUTER_NAMES)[keyof typeof COMPUTER_NAMES] =>
   useDesktopBridge(

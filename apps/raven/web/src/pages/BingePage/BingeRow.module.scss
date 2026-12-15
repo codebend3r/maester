@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 /*
  * A row of the list: the poster down the left, the title and its facts
  * beside it over the progress, and the play button at the right. Its
@@ -50,13 +52,11 @@
 }
 
 .title {
-  overflow: hidden;
+  @include mixins.one-line;
   color: var(--color-bark);
   font-family: var(--font-display);
   font-size: var(--font-size-lg);
   text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 
   &:hover {
     text-decoration: underline;

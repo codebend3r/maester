@@ -9,7 +9,7 @@ import { type AuthClient } from '@/lib/authClient'
 import { AUTH_ERRORS, PASSWORD_COPY } from '@/lib/authErrors'
 import { checkEmailPath } from '@/lib/authRoutes'
 import { SignUpPage } from '@/pages/SignUpPage/SignUpPage'
-import { AUTH_SESSION_STATUSES } from '@/stores/authSession'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
 import { fakeAccount, fakeSession } from '@/test/authClient'
 import { type AuthPageOptions, renderAuthPage, where } from '@/test/authPage'
 import { held } from '@/test/held'
@@ -32,7 +32,7 @@ const alreadyRegistered = (): SignUpResult => ({
 
 type RefusedSignUpProps = { code: string; message: string }
 
-// What Supabase says for a weak password under raven's rules.
+// What Supabase says for a weak password under Raven's rules.
 const SUPABASE_WEAK_PASSWORD =
   'Password should be at least 10 characters. Password should contain at least one character of each: abcdefghijklmnopqrstuvwxyz, ABCDEFGHIJKLMNOPQRSTUVWXYZ, 0123456789.'
 

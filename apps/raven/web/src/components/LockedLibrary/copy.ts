@@ -1,5 +1,7 @@
+import { LOCKED_LIBRARY_SHARED_COPY } from '@raven/ui/headless'
+
 export const LOCKED_LIBRARY_COPY = {
-  locked: 'Locked',
+  ...LOCKED_LIBRARY_SHARED_COPY,
   isLocked: 'This library is locked',
   unlock: 'Unlock with PIN',
   unlockAtHome:

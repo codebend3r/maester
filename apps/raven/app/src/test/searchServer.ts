@@ -46,6 +46,7 @@ const DUNE_RESULTS: HomeSearch = [
       {
         show: DUNE_PROPHECY,
         episodes: 6,
+        latestAired: null,
         seasons: 1,
         totalEpisodes: 6,
         watchedEpisodes: 0,

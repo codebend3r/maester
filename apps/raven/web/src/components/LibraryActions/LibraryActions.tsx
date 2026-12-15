@@ -10,8 +10,9 @@ import {
   useToasts,
 } from '@raven/ui'
 import { useRatingsRefreshDone } from '@/components/LibraryActions/useRatingsRefreshDone'
-import { LibraryDialog } from '@/components/LibraryDialog/LibraryDialog'
+import { LIBRARY_DIALOG_MODES, LibraryDialog } from '@/components/LibraryDialog/LibraryDialog'
 import styles from '@/components/LibraryActions/LibraryActions.module.scss'
+import { Alert, type AlertTone } from '@/components/Alert/Alert'
 import { LIBRARY_ACTIONS_COPY } from '@/components/LibraryActions/copy'
 import { Spinner } from '@/components/Spinner/Spinner'
 import { api } from '@/lib/api'
@@ -40,6 +41,7 @@ export const useLibraryActions = (library: Library) => {
 
 type LibraryActionErrorsProps = {
   actions: ReturnType<typeof useLibraryActions>
+  tone?: AlertTone
   className: string
 }
 
@@ -59,6 +61,7 @@ export const LibraryActionErrors = ({
     rematch,
     mergeAlbums,
   },
+  tone,
   className,
 }: LibraryActionErrorsProps) =>
   [
@@ -74,9 +77,9 @@ export const LibraryActionErrors = ({
   ].map(
     ({ verb, failure }) =>
       failure && (
-        <p key={verb} className={className} role="alert">
+        <Alert key={verb} tone={tone} className={className}>
           {LIBRARY_ACTIONS_COPY.couldNot({ verb, message: failure.message })}
-        </p>
+        </Alert>
       ),
   )
 
@@ -233,7 +236,12 @@ export const LibraryActions = ({
             {LIBRARY_ACTIONS_COPY.edit}
             {whose}
           </Button>
-          {isEditing && <LibraryDialog library={library} onClose={() => setEditing(false)} />}
+          {isEditing && (
+            <LibraryDialog
+              mode={{ kind: LIBRARY_DIALOG_MODES.edit, library }}
+              onClose={() => setEditing(false)}
+            />
+          )}
         </AdminOnly>
         {trail}
       </div>

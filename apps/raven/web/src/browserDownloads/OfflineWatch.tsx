@@ -1,11 +1,10 @@
-import { DESKTOP_PATHS } from '@raven/core'
 import type { ComponentType } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import type { BrowserDownloads } from '@/browserDownloads/engine'
 import { browserPlayPathOf } from '@/browserDownloads/paths'
-import { useVisibleDownloads } from '@/desktop/DownloadsPage/useVisibleDownloads'
-import { offlineReturnOf } from '@/desktop/paths'
-import { PlayerMessage } from '@/desktop/player/PlayerMessage'
+import { useVisibleDownloads } from '@/downloads/DownloadsPage/useVisibleDownloads'
+import { offlineReturnOf, DOWNLOADS_PATHS } from '@/downloads/paths'
+import { PlayerMessage } from '@/player/PlayerMessage'
 import { useBrowserDownloads } from '@/stores/browserDownloads'
 
 // What a title's watch page does with no server: waits for the list, plays its download, or gives way.
@@ -19,7 +18,7 @@ type OfflineWatchKind = (typeof OFFLINE_WATCHES)[keyof typeof OFFLINE_WATCHES]
 
 type OfflineWatchViewProps = { downloadId: string | null; returnTo: string }
 
-const Waiting = () => <PlayerMessage message={null} fallback={DESKTOP_PATHS.downloads} />
+const Waiting = () => <PlayerMessage message={null} fallback={DOWNLOADS_PATHS.page} />
 
 type ToDownloadProps = OfflineWatchViewProps
 
@@ -30,7 +29,7 @@ type ToDownloadsProps = OfflineWatchViewProps
 
 // Nothing of the title is here: to Downloads, which goes back to it once the server answers.
 const ToDownloads = ({ returnTo }: ToDownloadsProps) => (
-  <Navigate replace to={DESKTOP_PATHS.downloads} state={offlineReturnOf(returnTo)} />
+  <Navigate replace to={DOWNLOADS_PATHS.page} state={offlineReturnOf(returnTo)} />
 )
 
 const OFFLINE_WATCH_VIEWS = {

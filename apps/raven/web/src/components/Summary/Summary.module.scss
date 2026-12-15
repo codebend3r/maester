@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 .summary {
   display: grid;
   justify-items: start;
@@ -21,10 +23,7 @@
 }
 
 .clamped {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  @include mixins.clamp-lines(3);
 }
 
 // A word on the summary's own left edge, lit only under the pointer.

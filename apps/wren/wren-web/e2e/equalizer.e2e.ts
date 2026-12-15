@@ -29,7 +29,7 @@ const albumTrackIds = async ({ request }: RequestProps): Promise<number[]> => {
   const music = libraries.find((library) => library.name === album.library)
   if (music === undefined) throw new Error('The fixture has no music library')
   const listed: unknown = await (
-    await request.get(pathFor({ path: ROUTES.listTracks.path, params: { id: music.id } }))
+    await request.get(pathFor({ path: ROUTES.listTracks.path, params: { libraryId: music.id } }))
   ).json()
   if (!isTrackPage(listed)) throw new Error('The fixture did not list its tracks')
   return album.tracks.flatMap((title) =>

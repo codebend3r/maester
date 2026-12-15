@@ -1,11 +1,20 @@
 import { afterEach, describe, expect, it } from 'bun:test'
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, type QueryKey } from '@tanstack/react-query'
 import { AUTH_CONFIG_STATES, DEFAULT_SERVER_ORIGIN, MEDIA_ORIGIN_KINDS } from '@raven/core'
 import { followActiveServer } from '@/lib/followActiveServer'
-import { queryKeys } from '@/query/queryClient'
+import { KEY_PREFIXES } from '@/query/keys'
+import { libraryPinsQuery, serverLibrariesQuery } from '@/query/accountQueries'
 import { useActiveServer } from '@/stores/activeServer'
 import { useMediaOrigin } from '@/stores/mediaOrigin'
 import { MELEYS } from '@/test/fixtures'
+import { api } from '@/test/api'
+
+// The account's own rows, held under plain keys so a test may put anything there.
+const PINS_KEY: QueryKey = libraryPinsQuery({ client: null, userId: 'account-1' }).queryKey
+const THEIR_LIBRARIES_KEY: QueryKey = serverLibrariesQuery({
+  serverId: MELEYS.serverId,
+  api,
+}).queryKey
 
 const stops: Array<() => void> = []
 
@@ -15,10 +24,10 @@ type FollowProps = { apiOrigin?: string; onSwitch?: () => void }
 
 const follow = ({ apiOrigin = '', onSwitch }: FollowProps = {}) => {
   const queryClient = new QueryClient()
-  queryClient.setQueryData(queryKeys.libraries, ['home libraries'])
-  queryClient.setQueryData(queryKeys.authConfig, { state: AUTH_CONFIG_STATES.off })
-  queryClient.setQueryData(queryKeys.libraryPins('account-1'), ['a pin'])
-  queryClient.setQueryData(queryKeys.serverLibraries(MELEYS.serverId), ['their libraries'])
+  queryClient.setQueryData(KEY_PREFIXES.libraries, ['home libraries'])
+  queryClient.setQueryData(KEY_PREFIXES.authConfig, { state: AUTH_CONFIG_STATES.off })
+  queryClient.setQueryData(PINS_KEY, ['a pin'])
+  queryClient.setQueryData(THEIR_LIBRARIES_KEY, ['their libraries'])
   stops.push(followActiveServer({ queryClient, apiOrigin, onSwitch }))
   return queryClient
 }
@@ -39,14 +48,12 @@ describe('followActiveServer', () => {
     const switches: string[] = []
     const queryClient = follow({ onSwitch: () => switches.push('switched') })
     useActiveServer.getState().choose(MELEYS)
-    expect(queryClient.getQueryData(queryKeys.libraries)).toBeUndefined()
-    expect(queryClient.getQueryData(queryKeys.authConfig)).toEqual({
+    expect(queryClient.getQueryData(KEY_PREFIXES.libraries)).toBeUndefined()
+    expect(queryClient.getQueryData(KEY_PREFIXES.authConfig)).toEqual({
       state: AUTH_CONFIG_STATES.off,
     })
-    expect(queryClient.getQueryData(queryKeys.libraryPins('account-1'))).toEqual(['a pin'])
-    expect(queryClient.getQueryData(queryKeys.serverLibraries(MELEYS.serverId))).toEqual([
-      'their libraries',
-    ])
+    expect(queryClient.getQueryData(PINS_KEY)).toEqual(['a pin'])
+    expect(queryClient.getQueryData(THEIR_LIBRARIES_KEY)).toEqual(['their libraries'])
     expect(switches).toEqual(['switched'])
   })
 
@@ -66,9 +73,9 @@ describe('followActiveServer', () => {
     const queryClient = follow({ onSwitch: () => switches.push('switched') })
     useActiveServer.getState().choose(null)
     useActiveServer.getState().choose({ ...MELEYS })
-    queryClient.setQueryData(queryKeys.libraries, ['meleys libraries'])
+    queryClient.setQueryData(KEY_PREFIXES.libraries, ['meleys libraries'])
     useActiveServer.getState().choose({ ...MELEYS })
-    expect(queryClient.getQueryData(queryKeys.libraries)).toEqual(['meleys libraries'])
+    expect(queryClient.getQueryData(KEY_PREFIXES.libraries)).toEqual(['meleys libraries'])
     expect(switches).toEqual(['switched'])
   })
 
@@ -76,6 +83,6 @@ describe('followActiveServer', () => {
     const queryClient = follow()
     stops.splice(0).forEach((stop) => stop())
     useActiveServer.getState().choose(MELEYS)
-    expect(queryClient.getQueryData(queryKeys.libraries)).toEqual(['home libraries'])
+    expect(queryClient.getQueryData(KEY_PREFIXES.libraries)).toEqual(['home libraries'])
   })
 })

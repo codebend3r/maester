@@ -8,6 +8,7 @@ import {
   useOptimisticMutation,
 } from '@raven/ui/headless'
 import { api } from '@/lib/api'
+import { ravenQueries } from '@/lib/queries'
 import { moveId, sameOrder } from '@/lib/libraryOrder'
 
 // The ids of `libraries`, in the order they list.
@@ -28,7 +29,7 @@ export const useLibraryOrdering = ({ libraries }: UseLibraryOrderingProps) => {
   const save = useOptimisticMutation({
     mutationKey: mutationKeys.libraryOrder,
     mutationFn: (ids: readonly number[]) => api.reorderLibraries({ ids: [...ids] }),
-    edits: (ids) => libraryOrderEdits({ ids }),
+    edits: (ids) => libraryOrderEdits({ queries: ravenQueries, ids }),
     settle: () => afterLibraryOrder(queryClient),
   })
 

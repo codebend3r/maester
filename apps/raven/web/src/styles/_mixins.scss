@@ -1,0 +1,22 @@
+/**
+ * The blocks more than one module writes the same way. A module reads them with
+ * `@use '../../styles/mixins';`, by its own relative path, since the dead CSS check compiles a
+ * module with sass alone, which resolves no `@/` alias, and each compiles to the declarations
+ * it stands for.
+ */
+
+// One line of text, cut short with an ellipsis where it runs out of room.
+@mixin one-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Wraps to `$lines` lines, the rest cut with an ellipsis.
+@mixin clamp-lines($lines) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: $lines;
+  line-clamp: $lines;
+}

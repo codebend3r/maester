@@ -1,9 +1,9 @@
 import { type Query, type QueryClient, hashKey } from '@tanstack/react-query'
-import { queryKeys } from '@/query/queryClient'
+import { KEY_PREFIXES, KEY_ROOTS } from '@/query/keys'
 import { type ActiveServer, onActiveServerChange, useActiveServer } from '@/stores/activeServer'
 import { mediaOriginOf, useMediaOrigin } from '@/stores/mediaOrigin'
 
-const AUTH_CONFIG_HASH = hashKey(queryKeys.authConfig)
+const AUTH_CONFIG_HASH = hashKey(KEY_PREFIXES.authConfig)
 
 /**
  * What a change of server leaves in the cache: the account's own rows (its servers and pins,
@@ -11,7 +11,7 @@ const AUTH_CONFIG_HASH = hashKey(queryKeys.authConfig)
  * the session is built from. Everything else was the last server's.
  */
 const isKeptAcrossServers = (query: Query): boolean =>
-  query.queryKey[0] === queryKeys.accountData[0] || query.queryHash === AUTH_CONFIG_HASH
+  query.queryKey[0] === KEY_ROOTS.accountData || query.queryHash === AUTH_CONFIG_HASH
 
 type FollowActiveServerProps = {
   queryClient: QueryClient

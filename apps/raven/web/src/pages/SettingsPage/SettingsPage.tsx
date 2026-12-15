@@ -21,15 +21,13 @@ import { Titled } from '@/pages/SettingsPage/Titled'
 import { VideoQualitySetting } from '@/pages/SettingsPage/VideoQualitySetting'
 import { SETTINGS_COPY } from '@/pages/SettingsPage/copy'
 import { HostSettings } from '@/pages/SettingsPage/HostSettings'
-import { useIsDesktop } from '@/stores/desktop'
+import { type AppHost, useAppHost } from '@/stores/appHost'
 import { useDownloadsHostOrNone } from '@/stores/downloadsHost'
 import { useServerReach } from '@/stores/serverReach'
 import styles from '@/pages/SettingsPage/SettingsPage.module.scss'
 import { PageTitle } from '@/components/PageTitle/PageTitle'
 import { COMMON_COPY } from '@/lib/copy'
 import { ToggleChoice } from '@/pages/SettingsPage/ToggleChoice'
-
-type BrowserPlaybackProps = { isDesktop: boolean }
 
 /**
  * Playback that this browser, or Raven, keeps for itself: the video quality it
@@ -38,7 +36,8 @@ type BrowserPlaybackProps = { isDesktop: boolean }
  * `raven://` link nothing handles does nothing in Chrome and shows an error
  * in Safari.
  */
-const BrowserPlayback = ({ isDesktop }: BrowserPlaybackProps) => {
+const BrowserPlayback = () => {
+  const host = useAppHost()
   const countdownId = useId()
   const opensInRavenPlayer = usePlayerPrefs((prefs) => prefs.opensInRavenPlayer)
   const setOpensInRavenPlayer = usePlayerPrefs((prefs) => prefs.setOpensInRavenPlayer)
@@ -53,9 +52,7 @@ const BrowserPlayback = ({ isDesktop }: BrowserPlaybackProps) => {
   return (
     <section className={styles.setting}>
       <h3 className={styles.subheading}>
-        <Titled icon="globe">
-          {isDesktop ? SETTINGS_COPY.thisApp : SETTINGS_COPY.thisBrowser}
-        </Titled>
+        <Titled icon="globe">{SETTINGS_COPY.hostHeading[host.kind]}</Titled>
       </h3>
       <VideoQualitySetting />
       <ToggleChoice
@@ -96,7 +93,7 @@ const BrowserPlayback = ({ isDesktop }: BrowserPlaybackProps) => {
         isChecked={autoSkipIntro}
         onChange={setAutoSkipIntro}
       />
-      {!isDesktop && (
+      {host.canHandOffToRaven && (
         <ToggleChoice
           label={SETTINGS_COPY.openInRaven}
           hint={SETTINGS_COPY.openInRavenHint}
@@ -129,7 +126,7 @@ const OfflineSettings = () => {
   )
 }
 
-type PanelProps = { access: AccessState; isDesktop: boolean }
+type PanelProps = { access: AccessState }
 
 // The account, its profile and how it writes dates, for an approved one, and its scrobbling, which a server without accounts keeps too.
 const AccountPanel = ({ access }: PanelProps) => (
@@ -183,7 +180,7 @@ const isSettingsTab = (value: unknown): value is SettingsTab =>
 type TabsShownProps = {
   access: AccessState
   hasHost: boolean
-  isDesktop: boolean
+  host: AppHost
   requestCount: number | undefined
 }
 
@@ -191,17 +188,16 @@ type TabsShownProps = {
  * The tabs this viewer has: Account while there is an account or scrobbling to show, and the
  * downloads host's own (Raven's sections, or a browser's Downloads) where there is one.
  */
-const tabsShown = ({ access, hasHost, isDesktop, requestCount }: TabsShownProps) => {
+const tabsShown = ({ access, hasHost, host, requestCount }: TabsShownProps) => {
   const hasAccount = access.kind === ACCESS_KINDS.approved || access.kind === ACCESS_KINDS.disabled
   const copy = SETTINGS_COPY.tabs
-  const hostLabel = isDesktop ? copy.thisApp : copy.downloads
   return [
     { value: SETTINGS_TABS.playback, label: copy.playback },
     { value: SETTINGS_TABS.subtitles, label: copy.subtitles },
     { value: SETTINGS_TABS.audio, label: copy.audio },
     { value: SETTINGS_TABS.servers, label: copy.servers },
     ...(hasAccount ? [{ value: SETTINGS_TABS.account, label: copy.account }] : []),
-    ...(hasHost ? [{ value: SETTINGS_TABS.host, label: hostLabel }] : []),
+    ...(hasHost ? [{ value: SETTINGS_TABS.host, label: copy.host[host.kind] }] : []),
     { value: SETTINGS_TABS.advanced, label: copy.advanced },
     {
       value: SETTINGS_TABS.requests,
@@ -213,7 +209,7 @@ const tabsShown = ({ access, hasHost, isDesktop, requestCount }: TabsShownProps)
 
 const ViewerSettings = () => {
   const titleId = useId()
-  const isDesktop = useIsDesktop()
+  const host = useAppHost()
   const access = useAccessState()
   const hasHost = useDownloadsHostOrNone() !== null
   const [params, setParams] = useSearchParams()
@@ -221,7 +217,7 @@ const ViewerSettings = () => {
   const tabs = tabsShown({
     access,
     hasHost,
-    isDesktop,
+    host,
     requestCount: myRequestCountOf(requests),
   })
   const asked = params.get(SETTINGS_TAB_PARAM)
@@ -248,7 +244,7 @@ const ViewerSettings = () => {
       </header>
       <Tabs label={SETTINGS_COPY.tabs.label} tabs={tabs} chosen={tab} onChoose={choose}>
         <div className={styles.panel}>
-          <Panel access={access} isDesktop={isDesktop} />
+          <Panel access={access} />
         </div>
       </Tabs>
     </section>

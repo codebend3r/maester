@@ -5,8 +5,9 @@ import { DEFAULT_THEME, THEMES, type ThemeId, parseThemes, parseTokens } from '@
 
 const globals = readFileSync(join(import.meta.dir, 'globals.scss'), 'utf8')
 const themes = readFileSync(join(import.meta.dir, 'themes.scss'), 'utf8')
-const wrenGlobals = readFileSync(
-  join(import.meta.dir, '../../../../../apps/wren/wren-web/src/styles/globals.scss'),
+// Wren on the web's theme blocks, which its generated tokens partial holds.
+const wrenTokens = readFileSync(
+  join(import.meta.dir, '../../../../../apps/wren/wren-web/src/styles/_tokens.scss'),
   'utf8',
 )
 
@@ -83,7 +84,7 @@ describe('THEMES', () => {
     "wears Wren's %s: each mapped colour is the value Wren on the web gives it",
     (id) => {
       const raven = Object.fromEntries(themeBlock(id))
-      const wren = parseThemes(wrenGlobals)[id] ?? {}
+      const wren = parseThemes(wrenTokens)[id] ?? {}
       expect(Object.keys(wren).length).toBeGreaterThan(0)
       Object.entries(FROM_WREN).forEach(([ravenName, wrenName]) => {
         expect({ [ravenName]: raven[ravenName] }).toEqual({ [ravenName]: wren[wrenName] })

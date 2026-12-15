@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 .set {
   display: grid;
   gap: var(--space-5);
@@ -60,10 +62,8 @@
 
 .name {
   max-width: 100%;
-  overflow: hidden;
+  @include mixins.one-line;
   color: var(--color-lichen);
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

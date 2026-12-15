@@ -1,14 +1,15 @@
 import { useId } from 'react'
 import type { Account } from '@raven/core'
 import { Button, ButtonLink } from '@raven/ui'
+import { MEMBER_STATUS_NAMES } from '@raven/ui/headless'
 import { APP_PATHS } from '@/lib/appPaths'
 import { useSignOut } from '@/lib/useSignOut'
-import { STATUS_NAMES } from '@/pages/SettingsPage/memberStatus'
 import { Titled } from '@/pages/SettingsPage/Titled'
 import { SETTINGS_COPY } from '@/pages/SettingsPage/copy'
 import styles from '@/pages/SettingsPage/SettingsPage.module.scss'
 import accountStyles from '@/pages/SettingsPage/AccountSection.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type AccountSectionProps = { account: Account }
 
@@ -30,7 +31,7 @@ export const AccountSection = ({ account }: AccountSectionProps) => {
           <dt>{SETTINGS_COPY.account.email}</dt>
           <dd>{account.email}</dd>
           <dt>{SETTINGS_COPY.account.access}</dt>
-          <dd>{STATUS_NAMES[account.status]}</dd>
+          <dd>{MEMBER_STATUS_NAMES[account.status]}</dd>
         </dl>
         <div className={accountStyles.actions}>
           <ButtonLink to={APP_PATHS.link} icon="tv">
@@ -42,10 +43,10 @@ export const AccountSection = ({ account }: AccountSectionProps) => {
         </div>
       </div>
       {end.isError && (
-        <p className={styles.error} role="alert">
+        <Alert tone={ALERT_TONES.error}>
           {SETTINGS_COPY.account.signOutFailed}
           {end.error.message}
-        </p>
+        </Alert>
       )}
     </section>
   )

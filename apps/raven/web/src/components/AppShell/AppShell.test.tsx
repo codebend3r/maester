@@ -20,6 +20,7 @@ import { api, apiAt } from '@/lib/api'
 import { ravenVersion } from '@/lib/version'
 import { useAuthSession } from '@/stores/authSession'
 import { useDesktopBridge } from '@/stores/desktop'
+import { APP_HOST_OF, APP_HOSTS, useAppHostStore } from '@/stores/appHost'
 import { useDownloadsHostStore } from '@/stores/downloadsHost'
 import { useServerReach } from '@/stores/serverReach'
 import { useSideMenu } from '@/stores/sideMenu'
@@ -777,6 +778,7 @@ describe('AppShell', () => {
     expect(await within(nav()).findByRole('link', { name: 'Downloads' })).toBeInTheDocument()
     cleanup()
     useDesktopBridge.setState({ desktop: null })
+    useAppHostStore.setState({ host: APP_HOST_OF[APP_HOSTS.browser] })
     useDownloadsHostStore.setState({ host: null })
     renderShell({ route: '/' })
     expect(within(nav()).queryByRole('link', { name: 'Downloads' })).toBeNull()

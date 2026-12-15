@@ -2,7 +2,7 @@ import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import type { Account, ReadyAuthConfig } from '@raven/core'
 import { AUTH_CONFIG_STATES, AUTH_COOKIE, MEMBER_STATUSES } from '@raven/core'
 import type { AuthClient } from '@/lib/authClient'
-import type { SessionSummary } from '@/stores/authSession'
+import type { SessionSummary } from '@raven/ui/auth'
 
 // The home server's id, as its account config names it in these tests.
 export const HOME_ID = '7a0c2d4e-1f3b-4c5d-8e9f-0a1b2c3d4e5f'

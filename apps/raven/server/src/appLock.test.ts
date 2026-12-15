@@ -408,7 +408,7 @@ describe('a library locked behind the PIN', () => {
     expect(shut.tracks).toEqual([])
     const listed = (await api().listPlaylists()).find((each) => each.id === theirs)
     expect(listed?.trackCount ?? null).toBe(0)
-    const copy = await api().copyPlaylist({ id: theirs })
+    const copy = await api().copyPlaylist(theirs)
     expect(copy.playlist).toMatchObject({ name: 'Their lessons', trackCount: 0, isOwn: true })
     // The copy holds what its maker could see, so the PIN finds nothing more in it.
     const { cookie } = await unlock('3001')
@@ -436,7 +436,7 @@ describe('a library locked behind the PIN', () => {
     expect(refused).toEqual(seeds.map(() => expect.objectContaining({ status: 423 })))
     expect((await api().getRecentAlbums()).added).toEqual([])
     await expect(api().listMixes()).resolves.toEqual([])
-    await expect(api().getMix({ id: MIX_KINDS.heavyRotation })).rejects.toMatchObject({
+    await expect(api().getMix(MIX_KINDS.heavyRotation)).rejects.toMatchObject({
       status: 404,
     })
     const unread = [

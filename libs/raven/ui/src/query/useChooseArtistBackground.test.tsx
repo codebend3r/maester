@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import type { ArtistDetails } from '@raven/core'
 import { QueryClient } from '@tanstack/react-query'
 import { act, waitFor } from '@testing-library/react'
-import { queryKeys } from '@/query/queryClient'
 import { useChooseArtistBackground } from '@/query/useChooseArtistBackground'
+import { ravenQueriesFor } from '@/query/ravenQueries'
 import { recordingApi } from '@/test/recordingApi'
 import { renderQueryHook } from '@/test/renderQueryHook'
 
@@ -23,6 +23,7 @@ const ARTIST_PAGE: ArtistDetails = {
 }
 
 const { api } = recordingApi({ body: null })
+const queries = ravenQueriesFor(api)
 
 const freshClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
@@ -34,7 +35,10 @@ describe('useChooseArtistBackground', () => {
   it("sets the choice, puts the answer on the artist's page, reads the options again and closes", async () => {
     spy.mockImplementation(async () => ARTIST_PAGE)
     const client = freshClient()
-    client.setQueryData(queryKeys.artistBackgrounds(ARTIST_PAGE.artist.id), [])
+    client.setQueryData(queries.artistBackgroundsQuery(ARTIST_PAGE.artist.id).queryKey, {
+      chosen: null,
+      options: [],
+    })
     const onChosen = mock()
     const { result } = renderQueryHook({
       client,
@@ -51,9 +55,12 @@ describe('useChooseArtistBackground', () => {
 
     await waitFor(() => expect(onChosen).toHaveBeenCalledTimes(1))
     expect(spy).toHaveBeenCalledWith({ artistId: ARTIST_PAGE.artist.id, key: 'cover-7' })
-    expect(client.getQueryData(queryKeys.artist(ARTIST_PAGE.artist.id))).toEqual(ARTIST_PAGE)
+    expect(client.getQueryData(queries.artistQuery(ARTIST_PAGE.artist.id).queryKey)).toEqual(
+      ARTIST_PAGE,
+    )
     expect(
-      client.getQueryState(queryKeys.artistBackgrounds(ARTIST_PAGE.artist.id))!.isInvalidated,
+      client.getQueryState(queries.artistBackgroundsQuery(ARTIST_PAGE.artist.id).queryKey)!
+        .isInvalidated,
     ).toBe(true)
   })
 

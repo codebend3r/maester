@@ -1,9 +1,9 @@
 import { type ApiClient, type Track, artistNames, levelOf } from '@raven/core'
 import { useQuery } from '@tanstack/react-query'
 import { type RefObject, useCallback, useEffect, useMemo, useRef } from 'react'
-import { failureMessage } from '@/components/Player/useMediaSource'
-import { useMediaPlane } from '@/components/Player/useMediaPlane'
-import { useVideoEvents } from '@/components/Player/useVideoEvents'
+import { failureMessage } from '@/playback/failureMessage'
+import { useMediaPlane } from '@/playback/useMediaPlane'
+import { useVideoEvents } from '@/playback/useVideoEvents'
 import { useTrackListening } from '@/components/AudioHost/useTrackListening'
 import {
   type DeviceSpotOf,
@@ -16,7 +16,7 @@ import {
   useCrossfade,
 } from '@/components/AudioHost/useCrossfade'
 import { hasWebAudio, useSoundGraph } from '@/components/AudioHost/useSoundGraph'
-import { watchPageHide } from '@/components/Player/watchPageHide'
+import { watchPageHide } from '@/playback/watchPageHide'
 import { useIsAudiobook, useTrackBitrate, useTrackRate } from '@/query/useAudiobook'
 import { ravenQueriesFor } from '@/query/ravenQueries'
 import {

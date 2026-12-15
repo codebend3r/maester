@@ -59,6 +59,7 @@ import { COMMON_COPY } from '@/lib/copy'
 import { HomeBinge } from '@/pages/BingePage/BingePage'
 import { PAGE_PARAMS, librarySearchPath } from '@/lib/appPaths'
 import { CARD_PICTURES, type CardPicture } from '@/lib/cardPictures'
+import { Alert } from '@/components/Alert/Alert'
 
 // Every Home shelf scores alike, whatever each library shows on its own page; `pickScore` falls back to TMDB.
 const HOME_RATINGS_SOURCE = RATING_SOURCES.metacritic
@@ -299,47 +300,57 @@ const ShelfOrderToggle = ({ library }: ShelfOrderToggleProps) => {
 
 // Where a row's read is: on its way, failed, or answered.
 const ROW_STATES = { pending: 'pending', failed: 'failed', ready: 'ready' } as const
-type RowState = (typeof ROW_STATES)[keyof typeof ROW_STATES]
 
 type RowRead = Pick<UseQueryResult<HomeRow>, 'data' | 'isError' | 'error'>
 
-// What a row draws for its read; a row that once had its shelf keeps drawing it through a refetch.
-const rowStateOf = ({ data, isError }: RowRead): RowState => {
-  if (data !== undefined) return ROW_STATES.ready
-  return isError ? ROW_STATES.failed : ROW_STATES.pending
-}
+type RowFrameProps = { title: ReactNode; aside: ReactNode }
 
-type RowViewProps = {
-  library: Library
-  title: ReactNode
-  aside: ReactNode
-  read: RowRead
-}
+const PendingRow = ({ title, aside }: RowFrameProps) => (
+  <ShelfSkeleton title={title} aside={aside} />
+)
 
-const PendingRow = ({ title, aside }: RowViewProps) => <ShelfSkeleton title={title} aside={aside} />
+type FailedRowProps = RowFrameProps & { message: string }
 
-const FailedRow = ({ title, aside, read }: RowViewProps) => {
+const FailedRow = ({ title, aside, message }: FailedRowProps) => {
   const id = useId()
   return (
     <section className={frames.section} aria-labelledby={id}>
       <SectionHeading id={id} aside={aside}>
         {title}
       </SectionHeading>
-      <p className={styles.message} role="alert">
-        {read.error?.message ?? ''}
-      </p>
+      <Alert className={styles.message}>{message}</Alert>
     </section>
   )
 }
 
-const ReadyRow = ({ library, aside, read }: RowViewProps) =>
-  read.data !== undefined && <LibraryShelf shelf={read.data} library={library} aside={aside} />
+type ReadyRowProps = { library: Library; aside: ReactNode; shelf: HomeRow }
+
+const ReadyRow = ({ library, aside, shelf }: ReadyRowProps) => (
+  <LibraryShelf shelf={shelf} library={library} aside={aside} />
+)
+
+type RowViewProps = {
+  [ROW_STATES.pending]: RowFrameProps
+  [ROW_STATES.failed]: FailedRowProps
+  [ROW_STATES.ready]: ReadyRowProps
+}
 
 const ROW_VIEWS = {
   [ROW_STATES.pending]: PendingRow,
   [ROW_STATES.failed]: FailedRow,
   [ROW_STATES.ready]: ReadyRow,
-} as const satisfies Record<RowState, ComponentType<RowViewProps>>
+} as const satisfies ViewsOf<RowViewProps>
+
+type RowViewOfProps = RowFrameProps & { library: Library; read: RowRead }
+
+// What a row draws for its read; a row that once had its shelf keeps drawing it through a refetch.
+const rowViewOf = ({ library, title, aside, read }: RowViewOfProps): ViewOf<RowViewProps> => {
+  if (read.data !== undefined)
+    return { key: ROW_STATES.ready, props: { library, aside, shelf: read.data } }
+  if (read.isError)
+    return { key: ROW_STATES.failed, props: { title, aside, message: read.error?.message ?? '' } }
+  return { key: ROW_STATES.pending, props: { title, aside } }
+}
 
 type LibraryRowProps = { library: Library }
 
@@ -356,14 +367,16 @@ const LibraryRow = ({ library }: LibraryRowProps) => {
     enabled: hasBeenNear,
     placeholderData: keepPreviousData,
   })
-  const View = ROW_VIEWS[rowStateOf(read)]
   return (
     <div ref={ref} className={frames.lazyRow}>
-      <View
-        library={library}
-        title={<ShelfHeadingLink to={libraryPath(library.id)}>{library.name}</ShelfHeadingLink>}
-        aside={<ShelfOrderToggle library={library} />}
-        read={read}
+      <KeyedView<RowViewProps>
+        views={ROW_VIEWS}
+        view={rowViewOf({
+          library,
+          title: <ShelfHeadingLink to={libraryPath(library.id)}>{library.name}</ShelfHeadingLink>,
+          aside: <ShelfOrderToggle library={library} />,
+          read,
+        })}
       />
     </div>
   )
@@ -390,11 +403,7 @@ const SearchResults = ({ query, libraries }: SearchResultsProps) => {
       aria-label={HOME_COPY.searchResultsFor(query)}
       aria-busy={results.isFetching}
     >
-      {results.isError && (
-        <p className={styles.message} role="alert">
-          {results.error.message}
-        </p>
-      )}
+      {results.isError && <Alert className={styles.message}>{results.error.message}</Alert>}
       {results.isPending && <SearchSkeleton />}
       {/* The last search's answer stands in while this one is read: it says nothing of this one. */}
       {results.isSuccess && !results.isPlaceholderData && shelves.length === 0 && (
@@ -437,11 +446,7 @@ const Shelves = ({ libraries, areLibrariesPending }: ShelvesProps) => {
       </div>
       <div className={frames.slot3}>
         {inProgress.isPending && <ContinueSkeleton />}
-        {inProgress.isError && (
-          <p className={styles.message} role="alert">
-            {inProgress.error.message}
-          </p>
-        )}
+        {inProgress.isError && <Alert className={styles.message}>{inProgress.error.message}</Alert>}
         {entries.length > 0 && <ContinueWatching entries={entries} />}
       </div>
       <div className={frames.slot4}>

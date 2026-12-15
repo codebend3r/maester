@@ -1,12 +1,13 @@
 import { isMatchItemType } from '@/contract/items'
 import {
   type Infer,
+  defaulted,
+  optional,
   isString,
   listOf,
   nullable,
   object,
   oneOf,
-  optional,
   wholeNumberIn,
 } from '@/schema'
 
@@ -97,7 +98,7 @@ export const isUpcoming = object({
   movies: listOf(isUpcomingTitle),
   shows: listOf(isUpcomingTitle),
   documentaries: listOf(isUpcomingTitle),
-  anime: optional(listOf(isUpcomingTitle)),
+  anime: defaulted({ guard: listOf(isUpcomingTitle), fallback: [] }),
 })
 
 export type Upcoming = Infer<typeof isUpcoming>

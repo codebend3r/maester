@@ -1,6 +1,6 @@
 import { equal, match, ok } from 'node:assert/strict'
-import { HTTP_METHODS } from '@/alert'
 import { ALERT_ENV } from '@/env'
+import { CONTENT_TYPES, HEADERS, HTTP_METHODS, HTTP_STATUSES } from '@/http'
 
 /**
  * A sign-up from start to finish against the local stack: Auth mails the confirmation, the
@@ -30,14 +30,6 @@ const PATHS = {
   mailMessage: '/api/v1/message/',
 } as const
 
-const HEADERS = {
-  apiKey: 'apikey',
-  authorization: 'authorization',
-  contentType: 'content-type',
-} as const
-
-const JSON_TYPE = 'application/json'
-
 const VAULT_NAMES = { url: 'signup_alert_url', secret: 'signup_alert_secret' } as const
 
 const MEMBER_STATUSES = {
@@ -50,7 +42,7 @@ type MemberStatus = (typeof MEMBER_STATUSES)[keyof typeof MEMBER_STATUSES]
 // Every email comes from this address: Auth's through config.toml's [local_smtp], the function's by its default.
 const SENDER = 'admin@maester.tv'
 
-// seed.sql's owner, who approves and suspends through the same RPC raven's Admin page calls.
+// seed.sql's owner, who approves and suspends through the same RPC Raven's Admin page calls.
 const OWNER = { email: 'owner@maester.test', password: 'RavenLocal123!' } as const
 
 const PASSWORD = 'RavenSignUp1234'
@@ -62,7 +54,7 @@ const SUBJECTS = {
 } as const
 
 // The function answers 405 to anything but a POST once it has booted; a boot crash answers 500.
-const BOOTED_STATUS = 405
+const BOOTED_STATUS = HTTP_STATUSES.methodNotAllowed
 
 // The first serve pulls the Edge Runtime image, which takes a while on a fresh runner.
 const BOOT_TIMEOUT_MS = 240_000
@@ -167,7 +159,7 @@ const postApi = async ({ path, key, body, token }: ApiProps) => {
     method: HTTP_METHODS.post,
     headers: {
       [HEADERS.apiKey]: key,
-      [HEADERS.contentType]: JSON_TYPE,
+      [HEADERS.contentType]: CONTENT_TYPES.json,
       ...(token ? { [HEADERS.authorization]: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(body),
@@ -227,7 +219,7 @@ const mailHtml = async ({ ID }: MailSummary) => {
 
 type SignUpProps = { key: string; email: string }
 
-// Signs up, finds the confirmation and follows its link the way raven web's /auth/confirm does.
+// Signs up, finds the confirmation and follows its link the way Raven web's /auth/confirm does.
 const signUpAndConfirm = async ({ key, email }: SignUpProps) => {
   await postApi({ path: PATHS.signUp, key, body: { email, password: PASSWORD } })
   const confirmation = await findMail({ to: email, subject: SUBJECTS.confirm })

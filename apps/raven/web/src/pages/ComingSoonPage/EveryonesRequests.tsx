@@ -24,6 +24,7 @@ import styles from '@/pages/ComingSoonPage/EveryonesRequests.module.scss'
 import { requestPathOf } from '@/pages/ComingSoonPage/requestPath'
 import { RequestStatusPill } from '@/pages/ComingSoonPage/RequestStatusPill'
 import tableStyles from '@/pages/ComingSoonPage/RequestsTable.module.scss'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 const COPY = REQUESTS_COPY.everyone
 
@@ -39,10 +40,10 @@ const Reading = () => (
 )
 
 const Failed = ({ query }: EveryoneViewProps) => (
-  <p className={styles.message} role="alert">
+  <Alert tone={ALERT_TONES.muted}>
     {COPY.failed}
     {query.error?.message ?? ''}
-  </p>
+  </Alert>
 )
 
 const Nothing = () => <p className={styles.message}>{COPY.none}</p>

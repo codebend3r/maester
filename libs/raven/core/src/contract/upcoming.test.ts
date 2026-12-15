@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { ITEM_TYPES } from '@/contract/items'
 import { isUpcomingDetails } from '@/contract/requests'
 import { isUpcomingTitle, uniqueUpcomingTitles } from '@/contract/upcoming'
+import { decoded } from '@/schema'
 
 describe('uniqueUpcomingTitles', () => {
   it('keeps each movie or show once, where it first comes', () => {
@@ -28,6 +29,7 @@ const DETAILS = {
   tagline: null,
   genres: [],
   runtime: null,
+  credits: [],
 }
 
 describe('the Metacritic score of an upcoming title', () => {
@@ -36,7 +38,11 @@ describe('the Metacritic score of an upcoming title', () => {
     expect(isUpcomingTitle({ ...TITLE, metacritic: null })).toBe(true)
     expect(isUpcomingTitle(TITLE)).toBe(true)
     expect(isUpcomingDetails({ ...DETAILS, metacritic: 0 })).toBe(true)
-    expect(isUpcomingDetails(DETAILS)).toBe(true)
+    expect(isUpcomingDetails(DETAILS)).toBe(false)
+    expect(decoded({ guard: isUpcomingDetails, value: DETAILS })).toEqual({
+      ...DETAILS,
+      metacritic: null,
+    })
   })
 
   it('refuses a score that is no whole number out of 100', () => {

@@ -1,7 +1,7 @@
-import { WATCHED_STATES, type WatchedState, watchedStateOf } from '@raven/core'
+import { ITEM_TYPES, WATCHED_STATES, type WatchedState, watchedStateOf } from '@raven/core'
 import type { ComponentType } from 'react'
 import { Icon, classNames } from '@raven/ui'
-import { WATCHED_COUNT_COPY } from '@/components/WatchedCount/copy'
+import { type CountedUnit, WATCHED_COUNT_COPY } from '@/components/WatchedCount/copy'
 import styles from '@/components/WatchedCount/WatchedCount.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 
@@ -9,11 +9,11 @@ type Counted = {
   watched: number
   total: number
   // What the card holds: its episodes, or a saga's movies.
-  unit?: 'episode' | 'movie'
+  unit?: CountedUnit
 }
 
 // "Watched", or "6 unwatched episodes"; null when none is watched.
-const wordsOf = ({ watched, total, unit = 'episode' }: Counted): string | null => {
+const wordsOf = ({ watched, total, unit = ITEM_TYPES.episode }: Counted): string | null => {
   const state = watchedStateOf({ watched, total })
   if (state === WATCHED_STATES.unwatched) return null
   if (state === WATCHED_STATES.watched) return COMMON_COPY.watched

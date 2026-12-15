@@ -22,6 +22,7 @@ import { ToggleChoice } from '@/pages/SettingsPage/ToggleChoice'
 import { SETTINGS_COPY } from '@/pages/SettingsPage/copy'
 import settings from '@/pages/SettingsPage/SettingsPage.module.scss'
 import styles from '@/pages/SettingsPage/ServerSection.module.scss'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 const COPY = SETTINGS_COPY.server
 
@@ -85,15 +86,9 @@ const RenameForm = ({ server, keeping, serverId, onDone }: RenameFormProps) => {
         </Button>
         <Button onClick={onDone}>{COMMON_COPY.cancel}</Button>
       </span>
-      {isBadName && (
-        <p className={settings.error} role="alert">
-          {COPY.badName}
-        </p>
-      )}
+      {isBadName && <Alert tone={ALERT_TONES.error}>{COPY.badName}</Alert>}
       {rename.isError && (
-        <p className={settings.error} role="alert">
-          {COPY.failed(rename.error.message)}
-        </p>
+        <Alert tone={ALERT_TONES.error}>{COPY.failed(rename.error.message)}</Alert>
       )}
     </form>
   )
@@ -173,9 +168,7 @@ const ServerRow = ({ server, keeping }: ServerRowProps) => {
         <RenameForm {...renamable} onDone={() => setRenaming(false)} />
       )}
       {remove.isError && (
-        <p className={settings.error} role="alert">
-          {COPY.failed(remove.error.message)}
-        </p>
+        <Alert tone={ALERT_TONES.error}>{COPY.failed(remove.error.message)}</Alert>
       )}
     </li>
   )
@@ -198,11 +191,7 @@ const PinServersChoice = ({ keeping }: PinServersChoiceProps) => {
         disabled={isBusy}
         onChange={(showPinServers) => change({ showPinServers })}
       />
-      {error !== null && (
-        <p className={settings.error} role="alert">
-          {COPY.failed(error.message)}
-        </p>
-      )}
+      {error !== null && <Alert tone={ALERT_TONES.error}>{COPY.failed(error.message)}</Alert>}
     </>
   )
 }
@@ -271,16 +260,8 @@ const AddServer = ({ servers, keeping }: AddServerProps) => {
       <span id={hintId} className={settings.hint}>
         {COPY.addressHint}
       </span>
-      {problem !== null && (
-        <p className={settings.error} role="alert">
-          {PROBLEM_COPY[problem]}
-        </p>
-      )}
-      {add.isError && (
-        <p className={settings.error} role="alert">
-          {COPY.failed(add.error.message)}
-        </p>
-      )}
+      {problem !== null && <Alert tone={ALERT_TONES.error}>{PROBLEM_COPY[problem]}</Alert>}
+      {add.isError && <Alert tone={ALERT_TONES.error}>{COPY.failed(add.error.message)}</Alert>}
     </form>
   )
 }

@@ -16,7 +16,7 @@ import {
   LibraryActions,
   useLibraryActions,
 } from '@/components/LibraryActions/LibraryActions'
-import { LibraryDialog } from '@/components/LibraryDialog/LibraryDialog'
+import { LIBRARY_DIALOG_MODES, LibraryDialog } from '@/components/LibraryDialog/LibraryDialog'
 import { LibraryIcon } from '@/components/LibraryIcon/LibraryIcon'
 import { RatingsStatus } from '@/components/RatingsStatus/RatingsStatus'
 import { ScanStatus } from '@/components/ScanStatus/ScanStatus'
@@ -44,7 +44,7 @@ import {
 import { foldersByParent } from '@/lib/folders'
 import { libraryPollDelay } from '@/lib/libraryPolling'
 import { useLibraryOrdering } from '@/lib/useLibraryOrdering'
-import { librariesQuery, lockQuery } from '@/lib/queries'
+import { librariesQuery, lockQuery, ravenQueries } from '@/lib/queries'
 import { useActiveServerName } from '@/lib/servers'
 import { LIBRARIES_COPY } from '@/pages/LibrariesPage/copy'
 import { OrderedLibraries } from '@/pages/LibrariesPage/OrderedLibraries'
@@ -53,6 +53,7 @@ import styles from '@/pages/LibrariesPage/LibrariesPage.module.scss'
 import { PageTitle } from '@/components/PageTitle/PageTitle'
 import { COMMON_COPY } from '@/lib/copy'
 import { handled } from '@/lib/handled'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 // How many libraries there are and how many videos they hold between them.
 const summaryOf = (libraries: readonly Library[]): string =>
@@ -74,7 +75,8 @@ const HeroCheckbox = ({ library }: HeroCheckboxProps) => {
   const include = useOptimisticMutation({
     mutationKey: mutationKeys.heroLibrary,
     mutationFn: (inHero: boolean) => api.setLibraryInHero({ id: library.id, inHero }),
-    edits: (inHero) => librarySettingsEdits({ libraryId: library.id, change: { inHero } }),
+    edits: (inHero) =>
+      librarySettingsEdits({ queries: ravenQueries, libraryId: library.id, change: { inHero } }),
     settle: () => afterHeroLibraries(queryClient),
   })
   return (
@@ -194,7 +196,11 @@ const LibraryRow = ({ library, isShut, isOpen, onToggle }: LibraryRowProps) => {
             <div className={styles.status}>
               <ScanStatus scan={library.scan} expected={library.itemCount} />
               <RatingsStatus refresh={library.ratingsRefresh} />
-              <LibraryActionErrors actions={actions} className={styles.error} />
+              <LibraryActionErrors
+                actions={actions}
+                tone={ALERT_TONES.callout}
+                className={styles.error}
+              />
               <AdminOnly>
                 <HeroCheckbox library={library} />
               </AdminOnly>
@@ -256,7 +262,7 @@ const LibrariesFailed = ({ message, onRetry }: LibrariesFailedProps) => (
     <BackButton fallback={HOME} className={styles.back} />
     <div className={styles.emptyBody}>
       <h1 className={styles.emptyTitle}>{LIBRARIES_COPY.noAnswer}</h1>
-      <p role="alert">{message}</p>
+      <Alert>{message}</Alert>
       <Button icon="reset" title={LIBRARIES_COPY.askAgain} onClick={onRetry}>
         {LIBRARIES_COPY.tryAgain}
       </Button>
@@ -362,11 +368,7 @@ const LibrariesListed = ({ libraries, onAdd, dialog, ...list }: LibrariesListedP
           </span>
         </AdminOnly>
       </header>
-      {ordering.failure && (
-        <p role="alert" className={styles.failure}>
-          {ordering.failure.message}
-        </p>
-      )}
+      {ordering.failure && <Alert className={styles.failure}>{ordering.failure.message}</Alert>}
       <KeyedView<ListProps> views={LIST_VIEWS} view={listViewOf(list)} />
       {dialog}
     </section>
@@ -405,7 +407,11 @@ export const LibrariesPage = () => {
   })
 
   const dialog = (
-    <AdminOnly>{adding && <LibraryDialog onClose={() => setAdding(false)} />}</AdminOnly>
+    <AdminOnly>
+      {adding && (
+        <LibraryDialog mode={{ kind: LIBRARY_DIALOG_MODES.add }} onClose={() => setAdding(false)} />
+      )}
+    </AdminOnly>
   )
   const onAdd = () => setAdding(true)
   const listed = {

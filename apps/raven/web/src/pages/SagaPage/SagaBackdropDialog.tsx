@@ -12,10 +12,12 @@ import { BUTTON_TONES, Button } from '@raven/ui'
 import { api } from '@/lib/api'
 import { useModal } from '@/lib/useModal'
 import { afterSagaBackdrop } from '@raven/ui/headless'
+import { ravenQueries } from '@/lib/queries'
 import { SAGA_COPY } from '@/pages/SagaPage/copy'
 import styles from '@/pages/SagaPage/SagaBackdropDialog.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 // A way for the slideshow to go, or `off` for the cover held still.
 const CHOICES = { ...SLIDESHOW_MOTIONS, off: 'off' } as const
@@ -64,9 +66,13 @@ export const SagaBackdropDialog = ({ libraryId, saga, onClose }: SagaBackdropDia
       api.setSagaBackdrop({ libraryId, sagaId: saga.tmdbId, backdrop }),
     // The saga takes the answer at once, so the dialog closes on it, not on the reading again.
     onSuccess: (backdrop) => {
-      afterSagaBackdrop({ queryClient, libraryId, sagaId: saga.tmdbId, backdrop }).catch(
-        () => undefined,
-      )
+      afterSagaBackdrop({
+        queryClient,
+        queries: ravenQueries,
+        libraryId,
+        sagaId: saga.tmdbId,
+        backdrop,
+      }).catch(() => undefined)
       modal.close()
     },
   })
@@ -139,9 +145,7 @@ export const SagaBackdropDialog = ({ libraryId, saga, onClose }: SagaBackdropDia
         )}
 
         {save.isError && (
-          <p className={styles.error} role="alert">
-            {SAGA_COPY.saveFailed(save.error.message)}
-          </p>
+          <Alert tone={ALERT_TONES.callout}>{SAGA_COPY.saveFailed(save.error.message)}</Alert>
         )}
 
         <div className={styles.actions}>

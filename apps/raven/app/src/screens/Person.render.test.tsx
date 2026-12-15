@@ -38,11 +38,12 @@ const DUNE_DETAILS: UpcomingDetails = {
   credits: [
     { personId: 9, name: 'Zendaya', job: CREDIT_JOBS.cast, role: 'Chani', photoVersion: null },
   ],
+  metacritic: null,
 }
 
 const NO_REQUESTS: TitleRequests = {
   requests: [],
-  budget: { limit: 5, left: 3, nextAt: null },
+  budget: { limit: 5, left: 3, nextAt: null, isUnlimited: false },
   kinds: { movie: true, show: true },
 }
 
@@ -56,6 +57,8 @@ const NIGHT_SHIFT_REQUESTED: TitleRequests = {
       status: REQUEST_STATUSES.searching,
       requestedAt: '2026-11-20T15:00:00.000Z',
       isMine: true,
+      isHeld: false,
+      libraryItemId: null,
     },
   ],
 }

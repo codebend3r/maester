@@ -1,13 +1,6 @@
 import { deepEqual, equal } from 'node:assert/strict'
-import {
-  CLAIM_STATUSES,
-  HEADERS,
-  HTTP_METHODS,
-  LINK_TYPE,
-  NO_STORE,
-  PROJECT_PATHS,
-  handleClaim,
-} from '@/claim'
+import { CLAIM_STATUSES, LINK_TYPE, PROJECT_PATHS, handleClaim } from '@/claim'
+import { CACHE_POLICIES, HEADERS, HTTP_METHODS, HTTP_STATUSES } from '@/http'
 
 const PROJECT = { url: 'https://project.test', serviceKey: 'service-key' }
 const DEVICE_CODE = 'a'.repeat(64)
@@ -44,7 +37,7 @@ const run = async ({ request, answers }: RunProps) => {
         body: typeof init.body === 'string' ? JSON.parse(init.body) : null,
         key: headers.get(HEADERS.apiKey),
       })
-      return answers[path] ?? new Response(null, { status: 500 })
+      return answers[path] ?? new Response(null, { status: HTTP_STATUSES.internalServerError })
     },
   })
   const text = await response.text()
@@ -63,7 +56,7 @@ Deno.test('refuses anything but a POST', async () => {
     request: claimRequest({ method: HTTP_METHODS.get, body: null }),
     answers: {},
   })
-  equal(status, 405)
+  equal(status, HTTP_STATUSES.methodNotAllowed)
   deepEqual(calls, [])
 })
 
@@ -72,7 +65,7 @@ Deno.test('refuses a body with no well-formed device code', async () => {
     request: claimRequest({ body: JSON.stringify({ deviceCode: 'short' }) }),
     answers: {},
   })
-  equal(status, 400)
+  equal(status, HTTP_STATUSES.badRequest)
   deepEqual(calls, [])
 })
 
@@ -81,7 +74,7 @@ Deno.test('says pending while nobody has approved, and makes no session', async 
     request: claimRequest({}),
     answers: { [PROJECT_PATHS.claim]: claimed({ status: CLAIM_STATUSES.pending }) },
   })
-  equal(status, 200)
+  equal(status, HTTP_STATUSES.ok)
   deepEqual(body, { status: CLAIM_STATUSES.pending })
   deepEqual(calls, [
     { path: PROJECT_PATHS.claim, body: { device_code: DEVICE_CODE }, key: PROJECT.serviceKey },
@@ -105,7 +98,7 @@ Deno.test("hands an approved TV a session of the approver's, never stored", asyn
       [PROJECT_PATHS.verify]: Response.json(TOKENS),
     },
   })
-  equal(status, 200)
+  equal(status, HTTP_STATUSES.ok)
   deepEqual(body, {
     status: CLAIM_STATUSES.approved,
     session: {
@@ -116,7 +109,7 @@ Deno.test("hands an approved TV a session of the approver's, never stored", asyn
       email: EMAIL,
     },
   })
-  equal(response.headers.get(HEADERS.cacheControl), NO_STORE)
+  equal(response.headers.get(HEADERS.cacheControl), CACHE_POLICIES.noStore)
   deepEqual(calls.slice(1), [
     {
       path: PROJECT_PATHS.generateLink,
@@ -133,7 +126,7 @@ Deno.test("hands an approved TV a session of the approver's, never stored", asyn
 
 Deno.test('answers 502 when the database does not answer', async () => {
   const { status } = await run({ request: claimRequest({}), answers: {} })
-  equal(status, 502)
+  equal(status, HTTP_STATUSES.badGateway)
 })
 
 Deno.test('answers 502 when no session could be made', async () => {
@@ -144,5 +137,5 @@ Deno.test('answers 502 when no session could be made', async () => {
       [PROJECT_PATHS.generateLink]: Response.json({ hashed_token: 'hashed' }),
     },
   })
-  equal(status, 502)
+  equal(status, HTTP_STATUSES.badGateway)
 })

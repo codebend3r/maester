@@ -16,9 +16,10 @@ import { api } from '@/lib/api'
 import { type AuthClient } from '@/lib/authClient'
 import { AUTH_ERRORS } from '@/lib/authErrors'
 import { AUTH_QUERY } from '@/lib/authRoutes'
-import { queryKeys } from '@raven/ui/headless'
+import { KEY_PREFIXES } from '@raven/ui/headless'
 import { CONFIRM_TYPES, ConfirmPage } from '@/pages/ConfirmPage/ConfirmPage'
-import { AUTH_SESSION_STATUSES, useAuthSession } from '@/stores/authSession'
+import { AUTH_SESSION_STATUSES } from '@raven/ui/auth'
+import { useAuthSession } from '@/stores/authSession'
 import {
   ACCOUNT_ID,
   fakeAccount,
@@ -358,7 +359,7 @@ describe('ConfirmPage', () => {
       session: null,
     })
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    queryClient.setQueryData(queryKeys.authConfig, readyConfig)
+    queryClient.setQueryData(KEY_PREFIXES.authConfig, readyConfig)
 
     render(
       <QueryClientProvider client={queryClient}>

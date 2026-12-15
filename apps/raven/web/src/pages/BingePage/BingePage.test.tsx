@@ -19,6 +19,7 @@ type SeasonProps = { id: number; episodeCount: number; watchedCount: number }
 const seasonSummary = ({ id, episodeCount, watchedCount }: SeasonProps): SeasonSummary => ({
   ...itemSummary({ id }),
   type: ITEM_TYPES.season,
+  runtime: null,
   episodeCount,
   watchedCount,
 })

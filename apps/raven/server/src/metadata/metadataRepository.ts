@@ -633,13 +633,14 @@ export class MetadataRepository {
 
   /**
    * An item's page, apart from its files, its children, the AI note, its
-   * favourite mark and each library's pictures, which the caller adds.
+   * favourite mark, the account's rating and each library's pictures, which
+   * the caller adds.
    */
   details(
     id: number,
   ): Omit<
     ItemDetails,
-    'versions' | 'children' | 'aiMatch' | 'favourite' | 'libraryPictures'
+    'versions' | 'children' | 'aiMatch' | 'favourite' | 'userRating' | 'libraryPictures'
   > | null {
     const row = this.db.prepare<[number], ItemRow>('SELECT * FROM shown_items WHERE id = ?').get(id)
     const summary = this.summaries({ ids: [id], libraryId: null }).get(id)

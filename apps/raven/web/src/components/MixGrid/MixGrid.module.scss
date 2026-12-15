@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 // As the album grid lays its covers out, in columns of at least 10rem.
 .grid {
   display: grid;
@@ -40,11 +42,9 @@
 }
 
 .name {
-  overflow: hidden;
+  @include mixins.one-line;
   font-weight: 600;
   line-height: var(--line-tight);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 
   a {
     color: inherit;

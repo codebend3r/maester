@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { parseTokens } from '@raven/core'
-import { groupTokens } from '@/pages/DesignPage/tokenGroups'
+import { designTokenGroups } from '@/pages/DesignPage/tokenGroups'
 
 const TOKENS = parseTokens(`
   :root {
@@ -18,10 +18,10 @@ const TOKENS = parseTokens(`
   }
 `)
 
-describe('groupTokens', () => {
+describe('designTokenGroups', () => {
   it('puts each token but the colours in the first group that has it, with how it is drawn', () => {
     expect(
-      groupTokens(TOKENS).map((group) => [
+      designTokenGroups(TOKENS).map((group) => [
         group.name,
         group.rows.map((row) => `${row.name} ${row.sample}`),
       ]),

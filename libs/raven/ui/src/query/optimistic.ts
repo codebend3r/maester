@@ -9,6 +9,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { useState } from 'react'
+import type { Guard } from '@raven/core'
 
 // A write an edit would make: to the query `queryKey` names, whose data it changes.
 type Write = { queryKey: QueryKey; write: () => void }
@@ -25,25 +26,24 @@ type Snapshot = ReadonlyArray<readonly [QueryKey, unknown]>
 
 type EditAllProps<T> = {
   filters: QueryFilters
-  update: (data: T) => T
+  // What each query must hold to be edited: a query holding anything else is left as it is.
+  is: Guard<T>
+  update: (data: NoInfer<T>) => NoInfer<T>
 }
 
 /**
- * An edit to every query `filters` find, each holding a `T`, as every
- * listing of a library does. `update` hands back the very same data where
- * it changes nothing.
+ * An edit to every query `filters` find whose data `is` passes, as every listing of a library
+ * holds. `update` hands back the very same data where it changes nothing.
  */
-export const editAll = <T>({ filters, update }: EditAllProps<T>): Edit => ({
+export const editAll = <T>({ filters, is, update }: EditAllProps<T>): Edit => ({
   plan: (queryClient) =>
     queryClient
-      .getQueriesData<T>(filters)
-      .filter(([, data]) => data !== undefined && update(data) !== data)
+      .getQueriesData(filters)
+      .filter(([, data]) => is(data) && update(data) !== data)
       .map(([queryKey]) => ({
         queryKey,
         write: () =>
-          queryClient.setQueryData<T>(queryKey, (data) =>
-            data === undefined ? data : update(data),
-          ),
+          queryClient.setQueryData(queryKey, (held: unknown) => (is(held) ? update(held) : held)),
       })),
 })
 
@@ -53,21 +53,19 @@ type EditProps<T> = {
 }
 
 // An edit to the one query `queryKey` names, its data typed as that query's.
-export const edit = <T>({ queryKey, update }: EditProps<T>): Edit =>
-  editAll<T>({ filters: { queryKey, exact: true }, update })
-
-type EditKeyProps<T> = {
-  queryKey: QueryKey
-  update: (data: NoInfer<T>) => NoInfer<T>
-}
-
-/**
- * An edit to the one query a bare key from `queryKeys` names. The key carries
- * no type, so `T` says what the query holds; left out, it is `never` and no
- * `update` fits.
- */
-export const editKey = <T = never>({ queryKey, update }: EditKeyProps<T>): Edit =>
-  editAll<T>({ filters: { queryKey, exact: true }, update })
+export const edit = <T>({ queryKey, update }: EditProps<T>): Edit => ({
+  plan: (queryClient) => {
+    const data = queryClient.getQueryData(queryKey)
+    if (data === undefined || update(data) === data) return []
+    return [
+      {
+        queryKey,
+        write: () =>
+          queryClient.setQueryData(queryKey, (held) => (held === undefined ? held : update(held))),
+      },
+    ]
+  },
+})
 
 type ApplyEditsProps = {
   queryClient: QueryClient

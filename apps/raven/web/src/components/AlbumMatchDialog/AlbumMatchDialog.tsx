@@ -12,6 +12,7 @@ import { ALBUM_MATCH_DIALOG_COPY } from '@/components/AlbumMatchDialog/copy'
 import styles from '@/components/AlbumMatchDialog/AlbumMatchDialog.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { MODAL_WIDTHS, ModalFrame } from '@/components/Modal/Modal'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type CandidateProps = {
   candidate: AlbumMatchCandidate
@@ -60,7 +61,7 @@ type AlbumMatchDialogProps = {
 
 /**
  * Fix match for an album: MusicBrainz's releases for its name, each with
- * how sure raven is, best first; other words can be searched for; Choose
+ * how sure Raven is, best first; other words can be searched for; Choose
  * points the album at a release, and "Not on MusicBrainz" at none.
  */
 export const AlbumMatchDialog = ({ album, onClose, onMatched }: AlbumMatchDialogProps) => {
@@ -94,11 +95,7 @@ export const AlbumMatchDialog = ({ album, onClose, onMatched }: AlbumMatchDialog
           placeholder={ALBUM_MATCH_DIALOG_COPY.searchPlaceholder}
         />
         {candidates.isPending && <p className={styles.note}>{ALBUM_MATCH_DIALOG_COPY.searching}</p>}
-        {candidates.error && (
-          <p className={styles.note} role="alert">
-            {candidates.error.message}
-          </p>
-        )}
+        {candidates.error && <Alert tone={ALERT_TONES.muted}>{candidates.error.message}</Alert>}
         {candidates.data && candidates.data.length === 0 && (
           <p className={styles.note}>{ALBUM_MATCH_DIALOG_COPY.noResults}</p>
         )}
@@ -115,11 +112,7 @@ export const AlbumMatchDialog = ({ album, onClose, onMatched }: AlbumMatchDialog
             ))}
           </ol>
         )}
-        {choose.error && (
-          <p className={styles.note} role="alert">
-            {choose.error.message}
-          </p>
-        )}
+        {choose.error && <Alert tone={ALERT_TONES.muted}>{choose.error.message}</Alert>}
         <footer className={styles.footer}>
           <Button disabled={choose.isPending} onClick={() => choose.mutate(null)}>
             {ALBUM_MATCH_DIALOG_COPY.notOnMusicBrainz}

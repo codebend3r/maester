@@ -1,18 +1,19 @@
 import { isRatingSource } from '@/contract/libraries'
 import {
   type Infer,
+  defaulted,
   isBoolean,
   isNumber,
   isString,
   isStringArray,
   listOf,
+  literal,
   nullable,
   object,
   oneOf,
   optional,
-  wholeNumberIn,
   union,
-  literal,
+  wholeNumberIn,
 } from '@/schema'
 
 export const THUMBNAIL_STATES = { pending: 'pending', ready: 'ready', failed: 'failed' } as const
@@ -102,7 +103,7 @@ export const isItemSummary = object({
    * it gave none, and absent from a server older than this field, which a web
    * app served apart from it (Netlify, a dev server on Vhagar) can still meet.
    */
-  released: optional(nullable(isString)),
+  released: defaulted({ guard: nullable(isString), fallback: null }),
 })
 
 export type ItemSummary = Infer<typeof isItemSummary>
@@ -138,12 +139,12 @@ export const isMediaItem = object({
    * Dolby Vision profile 5, with no base layer anything else can show: a
    * browser plays it purple and green. Absent from an older server.
    */
-  isDolbyVisionOnly: optional(isBoolean),
+  isDolbyVisionOnly: defaulted({ guard: isBoolean, fallback: false }),
   /**
    * The Dolby Vision profile (5, 7, 8), or null without Dolby Vision. Absent
    * from an older server, and null until a scan has probed the file again.
    */
-  dolbyVisionProfile: optional(nullable(isNumber)),
+  dolbyVisionProfile: defaulted({ guard: nullable(isNumber), fallback: null }),
   // ffprobe codec names: 'aac', 'ac3', 'eac3', 'opus', 'truehd', ...
   audioCodec: nullable(isString),
   audioChannels: nullable(isNumber),
@@ -255,7 +256,7 @@ export const isSeasonSummary = object({
    * Minutes of those `episodeCount` episodes, from TMDB; null when none has a
    * runtime, and missing from an older server.
    */
-  runtime: optional(nullable(isNumber)),
+  runtime: defaulted({ guard: nullable(isNumber), fallback: null }),
   // Its poster in each library the caller sees that holds it; missing from an older server.
   libraryPosters: optional(listOf(isLibraryPoster)),
 })
@@ -326,7 +327,7 @@ export const isItemDetails = object({
    */
   favourite: nullable(isBoolean),
   // The mark the account gave it, from 0 to 100; null with none, and left out by an older server.
-  userRating: optional(nullable(isUserRating)),
+  userRating: defaulted({ guard: nullable(isUserRating), fallback: null }),
   /**
    * Why the AI lookup matched it, when it did, being sure; null when a
    * search, an id or Fix match did, and for a season or episode.
@@ -345,7 +346,7 @@ export const isItemDetails = object({
    * library's it was reached from. Absent from a server older than this
    * field, which a web app served apart from it can still meet.
    */
-  libraryPictures: optional(listOf(isLibraryPictures)),
+  libraryPictures: defaulted({ guard: listOf(isLibraryPictures), fallback: [] }),
 })
 
 export type ItemDetails = Infer<typeof isItemDetails>
@@ -366,7 +367,7 @@ export const isShowEntry = object({
    * release sorts go by; null when TMDB names no day for any of them. Left
    * out by an older server, whose release sorts went by the show's first day.
    */
-  latestAired: optional(nullable(isString)),
+  latestAired: defaulted({ guard: nullable(isString), fallback: null }),
   /**
    * The mean bitrate of its files in the library, in bits per second, which
    * the bitrate sorts go by; null until one of them is probed.

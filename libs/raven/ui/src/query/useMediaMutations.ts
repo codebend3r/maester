@@ -1,15 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  type ApiClient,
-  type MediaItem,
-  type MediaPage,
-  type PosterEntry,
-  WATCH_TARGET_KINDS,
-} from '@raven/core'
+import { useMemo } from 'react'
+import { type ApiClient, type MediaItem, type MediaPage, WATCH_TARGET_KINDS } from '@raven/core'
 import { favouriteEdits, watchedEdits, withoutEntry } from '@/query/edits'
 import { afterFavourites, afterWatched } from '@/query/invalidate'
 import { useOptimisticMutation } from '@/query/optimistic'
-import { mutationKeys, queryKeys, wholeListings } from '@/query/queryClient'
+import { KEY_PREFIXES, wholeListings } from '@/query/keys'
+import { mutationKeys } from '@/query/queryClient'
+import { ravenQueriesFor } from '@/query/ravenQueries'
 
 type UseServerMediaMutationsProps = { api: ApiClient; media: MediaItem }
 
@@ -25,14 +22,15 @@ type UseServerMediaMutationsProps = { api: ApiClient; media: MediaItem }
  */
 export const useServerMediaMutations = ({ api, media }: UseServerMediaMutationsProps) => {
   const queryClient = useQueryClient()
-  const lists = wholeListings(queryKeys.mediaLists(media.libraryId))
-  const pages = { queryKey: queryKeys.mediaPages(media.libraryId) }
-  const library = { queryKey: queryKeys.library(media.libraryId) }
+  const queries = useMemo(() => ravenQueriesFor(api), [api])
+  const lists = wholeListings(KEY_PREFIXES.mediaLists(media.libraryId))
+  const pages = { queryKey: KEY_PREFIXES.mediaPages(media.libraryId) }
+  const library = { queryKey: KEY_PREFIXES.library(media.libraryId) }
 
   const favourite = useOptimisticMutation({
     mutationKey: mutationKeys.favourite,
     mutationFn: (isMarked: boolean) => api.setFavourite({ id: media.id, favourite: isMarked }),
-    edits: (isMarked) => favouriteEdits({ media, favourite: isMarked }),
+    edits: (isMarked) => favouriteEdits({ queries, media, favourite: isMarked }),
     settle: () => afterFavourites(queryClient),
   })
 
@@ -43,14 +41,14 @@ export const useServerMediaMutations = ({ api, media }: UseServerMediaMutationsP
         watched: isWatched,
         targets: [{ kind: WATCH_TARGET_KINDS.media, id: media.id }],
       }),
-    edits: (isWatched) => watchedEdits({ media, watched: isWatched }),
+    edits: (isWatched) => watchedEdits({ queries, media, watched: isWatched }),
     settle: () => afterWatched(queryClient),
   })
 
   const remove = useMutation({
     mutationFn: () => api.deleteMedia(media.id),
     onSuccess: () => {
-      queryClient.removeQueries({ queryKey: queryKeys.mediaItem(media.id) })
+      queryClient.removeQueries({ queryKey: KEY_PREFIXES.media(media.id) })
       queryClient.setQueriesData<MediaItem[]>(
         lists,
         (items) => items?.filter((item) => item.id !== media.id) ?? undefined,
@@ -60,8 +58,8 @@ export const useServerMediaMutations = ({ api, media }: UseServerMediaMutationsP
         const items = page.items.filter((item) => item.id !== media.id)
         return items.length === page.items.length ? page : { total: page.total - 1, items }
       })
-      queryClient.setQueryData<PosterEntry[]>(
-        queryKeys.favourites,
+      queryClient.setQueryData(
+        queries.favouritesQuery.queryKey,
         (entries) => entries && withoutEntry({ entries, id: media.id }),
       )
       /**
@@ -69,9 +67,9 @@ export const useServerMediaMutations = ({ api, media }: UseServerMediaMutationsP
        * on, as the lists above already show the video gone.
        */
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.libraries }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.items }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.home }),
+        queryClient.invalidateQueries({ queryKey: KEY_PREFIXES.libraries }),
+        queryClient.invalidateQueries({ queryKey: KEY_PREFIXES.items }),
+        queryClient.invalidateQueries({ queryKey: KEY_PREFIXES.home }),
       ]).catch(() => undefined)
     },
   })
@@ -80,11 +78,11 @@ export const useServerMediaMutations = ({ api, media }: UseServerMediaMutationsP
   const refresh = useMutation({
     mutationFn: (itemId: number) => api.refreshItem(itemId),
     onSuccess: (details) => {
-      queryClient.setQueryData(queryKeys.item(details.id), details)
+      queryClient.setQueryData(queries.itemQuery(details.id).queryKey, details)
       return Promise.all([
         queryClient.invalidateQueries(library),
-        queryClient.invalidateQueries({ queryKey: queryKeys.items }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.home }),
+        queryClient.invalidateQueries({ queryKey: KEY_PREFIXES.items }),
+        queryClient.invalidateQueries({ queryKey: KEY_PREFIXES.home }),
       ])
     },
   })

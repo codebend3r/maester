@@ -1,13 +1,13 @@
 import {
   DESKTOP_REQUESTS,
   fileUrlFor,
-  isOpaqueId,
   type LocalFile,
   MENU_PLAYER_ACTIONS,
   type MenuPlayerAction,
   PLAYER_SOURCE_KINDS,
 } from '@raven/core'
-import { Player, useToasts } from '@raven/ui'
+import { Player } from '@/player/Player'
+import { useToasts } from '@raven/ui'
 import {
   ENGINE_KINDS,
   type NativePlayer,
@@ -15,17 +15,21 @@ import {
   type PlayerServices,
   type TitleLogo,
   useHostPlayer,
+  KeyedView,
+  type ViewOf,
+  type ViewsOf,
 } from '@raven/ui/headless'
 import { useQuery } from '@tanstack/react-query'
 import { type ComponentType, useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { readMain } from '@/desktop/client'
-import { type DownloadsPage, playOriginFor } from '@/desktop/paths'
+import { type DownloadsPage, playOriginFor } from '@/downloads/paths'
 import { useIsOutputFixed } from '@/desktop/output'
 import { PLAY_PAGE_COPY } from '@/desktop/PlayPage/copy'
 import { DESKTOP_QUERY_KEYS } from '@/desktop/queryKeys'
 import { NativePlaying } from '@/desktop/player/NativePlaying'
-import { PlayerMessage } from '@/desktop/player/PlayerMessage'
+import { PlayerMessage } from '@/player/PlayerMessage'
+import { DownloadPlayRoute } from '@/downloads/DownloadPlayRoute'
 import {
   ENGINE_MOVED,
   ENGINE_USES,
@@ -215,40 +219,35 @@ const Playing = ({ file, chosen, isOutputFixed, downloadsPage }: PlayingProps) =
 // Whether the file is ready to play, or the page has a line to show instead.
 const PAGE_KINDS = { playing: 'playing', message: 'message' } as const
 
-type PageKind = (typeof PAGE_KINDS)[keyof typeof PAGE_KINDS]
-
-type PageViewProps = {
-  file: LocalFile | null
-  chosen: Chosen | null
-  isOutputFixed: boolean
-  message: string | null
-  downloadsPage: DownloadsPage
-}
-
-type ReadyFileProps = PageViewProps
-
-const ReadyFile = ({ file, chosen, isOutputFixed, downloadsPage }: ReadyFileProps) =>
-  file !== null &&
-  chosen !== null && (
-    <Playing
-      file={file}
-      chosen={chosen}
-      isOutputFixed={isOutputFixed}
-      downloadsPage={downloadsPage}
-    />
-  )
-
-type FileMessageProps = PageViewProps
+type FileMessageProps = { message: string | null; downloadsPage: DownloadsPage }
 
 // A file that is not playing goes back to Downloads when no page of the app is behind it.
 const FileMessage = ({ message, downloadsPage }: FileMessageProps) => (
   <PlayerMessage message={message} fallback={downloadsPage} />
 )
 
+type PageViewProps = {
+  [PAGE_KINDS.playing]: PlayingProps
+  [PAGE_KINDS.message]: FileMessageProps
+}
+
 const PAGE_VIEWS = {
-  [PAGE_KINDS.playing]: ReadyFile,
+  [PAGE_KINDS.playing]: Playing,
   [PAGE_KINDS.message]: FileMessage,
-} as const satisfies Record<PageKind, ComponentType<PageViewProps>>
+} as const satisfies ViewsOf<PageViewProps>
+
+type PageViewOfProps = Omit<PlayingProps, 'file' | 'chosen'> & {
+  file: LocalFile | undefined
+  chosen: Chosen | null
+  message: string | null
+}
+
+// The file playing once it is read and an engine is chosen, else the line the page shows.
+const pageViewOf = ({ file, chosen, message, ...rest }: PageViewOfProps): ViewOf<PageViewProps> => {
+  if (file === undefined || chosen === null)
+    return { key: PAGE_KINDS.message, props: { message, downloadsPage: rest.downloadsPage } }
+  return { key: PAGE_KINDS.playing, props: { file, chosen, ...rest } }
+}
 
 type PlayPageProps = { fileId: string; queue: string[]; downloadsPage: DownloadsPage }
 
@@ -278,47 +277,19 @@ const PlayPage = ({ fileId, queue, downloadsPage }: PlayPageProps) => {
     retry: false,
   })
 
-  const isReady = file.isSuccess && chosen !== null
-  const View = PAGE_VIEWS[isReady ? PAGE_KINDS.playing : PAGE_KINDS.message]
   return (
-    <View
-      file={file.data ?? null}
-      chosen={chosen}
-      isOutputFixed={isOutputFixed}
-      message={file.isError ? file.error.message : null}
-      downloadsPage={downloadsPage}
+    <KeyedView<PageViewProps>
+      views={PAGE_VIEWS}
+      view={pageViewOf({
+        file: file.isSuccess ? file.data : undefined,
+        chosen,
+        isOutputFixed,
+        message: file.isError ? file.error.message : null,
+        downloadsPage,
+      })}
     />
   )
 }
-
-// Whether main granted an id for the file, so it can be asked for.
-const ROUTE_KINDS = { granted: 'granted', invalid: 'invalid' } as const
-
-type RouteKind = (typeof ROUTE_KINDS)[keyof typeof ROUTE_KINDS]
-
-type RouteViewProps = {
-  fileId: string | undefined
-  queue: string[]
-  downloadsPage: DownloadsPage
-}
-
-type GrantedFileProps = RouteViewProps
-
-const GrantedFile = ({ fileId, queue, downloadsPage }: GrantedFileProps) =>
-  isOpaqueId(fileId) && (
-    <PlayPage key={fileId} fileId={fileId} queue={queue} downloadsPage={downloadsPage} />
-  )
-
-type InvalidFileProps = RouteViewProps
-
-const InvalidFile = ({ downloadsPage }: InvalidFileProps) => (
-  <PlayerMessage message={PLAY_PAGE_COPY.notOpenable} fallback={downloadsPage} />
-)
-
-const ROUTE_VIEWS = {
-  [ROUTE_KINDS.granted]: GrantedFile,
-  [ROUTE_KINDS.invalid]: InvalidFile,
-} as const satisfies Record<RouteKind, ComponentType<RouteViewProps>>
 
 /**
  * A download, by the id main granted for its file. Keyed by file, so a new file
@@ -329,12 +300,10 @@ export const PlayRoute = () => {
   const location = useLocation()
   const state: unknown = location.state
   const queue = isPlayState(state) ? state.queue : []
-  const View = ROUTE_VIEWS[isOpaqueId(fileId) ? ROUTE_KINDS.granted : ROUTE_KINDS.invalid]
+  const downloadsPage = playOriginFor({ state, pathname: location.pathname })
   return (
-    <View
-      fileId={fileId}
-      queue={queue}
-      downloadsPage={playOriginFor({ state, pathname: location.pathname })}
-    />
+    <DownloadPlayRoute id={fileId} refusal={PLAY_PAGE_COPY.notOpenable} fallback={downloadsPage}>
+      {(id) => <PlayPage fileId={id} queue={queue} downloadsPage={downloadsPage} />}
+    </DownloadPlayRoute>
   )
 }

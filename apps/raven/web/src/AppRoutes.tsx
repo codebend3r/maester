@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react'
+import { type ComponentType, Suspense, useEffect } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import {
   AUTH_ROUTES,
@@ -27,10 +27,11 @@ import type { BrowserDownloads } from '@/browserDownloads/engine'
 import { keepOfflinePages } from '@/browserDownloads/keepOffline'
 import { BROWSER_PLAY_PATH } from '@/browserDownloads/paths'
 import { useBrowserDownloads } from '@/stores/browserDownloads'
-import { useIsDesktop } from '@/stores/desktop'
+import { type AppHostKind, APP_HOSTS, useAppHost } from '@/stores/appHost'
 import { useDownloadsHostOrNone } from '@/stores/downloadsHost'
 import { useLogToasts } from '@/lib/useLogToasts'
 import { APP_PATHS, comingSoonShelfPath } from '@/lib/appPaths'
+import { DOWNLOADS_PATHS } from '@/downloads/paths'
 
 // What react-router matches when no other route of a frame does.
 const NOT_FOUND_ROUTE = '*'
@@ -179,7 +180,7 @@ const DesignPage = lazyPage(() =>
   import('@/pages/DesignPage/DesignPage').then((page) => page.DesignPage),
 )
 const loadDownloadsPage = () =>
-  import('@/desktop/DownloadsPage/DownloadsPage').then((page) => page.DownloadsPage)
+  import('@/downloads/DownloadsPage/DownloadsPage').then((page) => page.DownloadsPage)
 const DownloadsPage = lazyPage(loadDownloadsPage)
 const PlayRoute = lazyPage(() =>
   import('@/desktop/PlayPage/PlayPage').then((page) => page.PlayRoute),
@@ -226,17 +227,56 @@ const useKeepOfflinePages = (engine: BrowserDownloads | null): void => {
 }
 
 /**
+ * A download's player, where the downloads host keeps them: Raven's of a file main granted,
+ * the browser's of one it keeps.
+ */
+const DOWNLOAD_PLAYERS = {
+  [APP_HOSTS.desktop]: { path: DESKTOP_PATHS.play, Page: PlayRoute },
+  [APP_HOSTS.browser]: { path: BROWSER_PLAY_PATH, Page: BrowserPlayRoute },
+} as const satisfies Record<AppHostKind, { path: string; Page: ComponentType }>
+
+// Raven's own part of the page, over every route: its downloads, its links, its updates.
+const DesktopLayer = () => (
+  <Suspense>
+    <DesktopHost />
+  </Suspense>
+)
+
+// A browser's downloads, over every route, where it keeps any.
+const BrowserLayer = () => {
+  const engine = useBrowserDownloads((state) => state.engine)
+  return (
+    engine !== null && (
+      <Suspense>
+        <BrowserDownloadsHost engine={engine} />
+      </Suspense>
+    )
+  )
+}
+
+const HOST_LAYERS = {
+  [APP_HOSTS.desktop]: DesktopLayer,
+  [APP_HOSTS.browser]: BrowserLayer,
+} as const satisfies Record<AppHostKind, ComponentType>
+
+// The host's own part of the page.
+const HostLayer = () => {
+  const Layer = HOST_LAYERS[useAppHost().kind]
+  return <Layer />
+}
+
+/**
  * Every page, behind the sign-in gate but the account pages and Get. The
- * browsing pages sit in one of two shells over the one player: raven's own,
+ * browsing pages sit in one of two shells over the one player: Raven's own,
  * and the music mode's under `/music`, which shows the same album, artist,
  * playlist and Now Playing pages. Where the page keeps downloads, inside
  * Raven or in a browser that can, the frame adds Downloads and the host's
  * own part of the page runs over every route, and its player of a download.
  */
 export const AppRoutes = () => {
-  const isDesktop = useIsDesktop()
   const host = useDownloadsHostOrNone()
   const engine = useBrowserDownloads((state) => state.engine)
+  const player = host === null ? null : DOWNLOAD_PLAYERS[host.kind]
 
   useKeepOfflinePages(engine)
   return (
@@ -306,9 +346,7 @@ export const AppRoutes = () => {
                 <Route path={APP_PATHS.admin} element={<AdminPage />} />
                 <Route path={APP_PATHS.shortcuts} element={<ShortcutsPage />} />
                 <Route path={APP_PATHS.design} element={<DesignPage />} />
-                {host !== null && (
-                  <Route path={DESKTOP_PATHS.downloads} element={<DownloadsPage />} />
-                )}
+                {host !== null && <Route path={DOWNLOADS_PATHS.page} element={<DownloadsPage />} />}
                 <Route path={NOT_FOUND_ROUTE} element={<NotFoundPage />} />
               </Route>
               <Route path={MUSIC_PATHS.root} element={<MusicShell />}>
@@ -327,7 +365,7 @@ export const AppRoutes = () => {
                 <Route path={MUSIC_PATHS.nowPlaying} element={<NowPlayingPage />} />
                 <Route path={MUSIC_PATHS.search} element={<MusicSearchPage />} />
                 {!!host?.canKeepMusic && (
-                  <Route path={MUSIC_PATHS.downloads} element={<DownloadsPage />} />
+                  <Route path={DOWNLOADS_PATHS.musicPage} element={<DownloadsPage />} />
                 )}
                 <Route path={NOT_FOUND_ROUTE} element={<NotFoundPage />} />
               </Route>
@@ -336,8 +374,7 @@ export const AppRoutes = () => {
             <Route path={APP_PATHS.watch} element={<WatchPage />} />
             {/* A TV's scanned code: behind the gate, which sends a signed-out phone to sign in and back. */}
             <Route path={APP_PATHS.link} element={<LinkPage />} />
-            {isDesktop && <Route path={DESKTOP_PATHS.play} element={<PlayRoute />} />}
-            {engine !== null && <Route path={BROWSER_PLAY_PATH} element={<BrowserPlayRoute />} />}
+            {player !== null && <Route path={player.path} element={<player.Page />} />}
           </Route>
           {/* So do the account pages, which sit outside the gate they serve, and the page to get raven from. */}
           <Route path={AUTH_ROUTES.signIn} element={<SignInPage />} />
@@ -356,16 +393,7 @@ export const AppRoutes = () => {
       {/* Toasts outlast the page that raised them, as Report this error's does the player. */}
       <Toaster />
       <LogToasts />
-      {isDesktop && (
-        <Suspense>
-          <DesktopHost />
-        </Suspense>
-      )}
-      {engine !== null && (
-        <Suspense>
-          <BrowserDownloadsHost engine={engine} />
-        </Suspense>
-      )}
+      <HostLayer />
     </>
   )
 }

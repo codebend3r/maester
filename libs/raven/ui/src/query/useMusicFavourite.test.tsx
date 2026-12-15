@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
 import { act, waitFor } from '@testing-library/react'
 import type { AlbumDetails, AlbumSummary, Artist, ArtistDetails } from '@raven/core'
-import { queryKeys } from '@/query/queryClient'
 import { musicFavouritesFor } from '@/query/useMusicFavourite'
+import { ravenQueriesFor } from '@/query/ravenQueries'
 import { recordingApi } from '@/test/recordingApi'
 import { renderQueryHook } from '@/test/renderQueryHook'
 import { track } from '@/test/fixtures'
@@ -53,6 +53,7 @@ const ARTIST_PAGE: ArtistDetails = {
 }
 
 const { api } = recordingApi({ body: null })
+const queries = ravenQueriesFor(api)
 const { useAlbumFavourite, useArtistFavourite } = musicFavouritesFor({ api })
 
 const freshClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -66,8 +67,8 @@ describe('useAlbumFavourite', () => {
     const answer = Promise.withResolvers<AlbumDetails>()
     spy.mockImplementation(() => answer.promise)
     const client = freshClient()
-    client.setQueryData(queryKeys.album(ALBUM.id), ALBUM_PAGE)
-    client.setQueryData(queryKeys.favouriteAlbums, [ALBUM])
+    client.setQueryData(queries.albumQuery(ALBUM.id).queryKey, ALBUM_PAGE)
+    client.setQueryData(queries.favouriteAlbumsQuery.queryKey, [ALBUM])
     const { result } = renderQueryHook({
       client,
       hook: () => useAlbumFavourite({ albumId: ALBUM.id }),
@@ -77,10 +78,11 @@ describe('useAlbumFavourite', () => {
 
     await waitFor(() =>
       expect(
-        client.getQueryData<AlbumDetails>(queryKeys.album(ALBUM.id))?.isFavourite ?? null,
+        client.getQueryData<AlbumDetails>(queries.albumQuery(ALBUM.id).queryKey)?.isFavourite ??
+          null,
       ).toBe(false),
     )
-    expect(client.getQueryData<AlbumSummary[]>(queryKeys.favouriteAlbums)).toEqual([])
+    expect(client.getQueryData<AlbumSummary[]>(queries.favouriteAlbumsQuery.queryKey)).toEqual([])
     expect(spy).toHaveBeenCalledWith({ albumId: ALBUM.id, favourite: false })
     answer.resolve({ ...ALBUM_PAGE, isFavourite: false })
   })
@@ -88,7 +90,7 @@ describe('useAlbumFavourite', () => {
   it('puts the page back when the server refuses', async () => {
     spy.mockImplementation(() => Promise.reject(new Error('No')))
     const client = freshClient()
-    client.setQueryData(queryKeys.album(ALBUM.id), ALBUM_PAGE)
+    client.setQueryData(queries.albumQuery(ALBUM.id).queryKey, ALBUM_PAGE)
     const { result } = renderQueryHook({
       client,
       hook: () => useAlbumFavourite({ albumId: ALBUM.id }),
@@ -97,9 +99,9 @@ describe('useAlbumFavourite', () => {
     act(() => result.current.mutate(false))
 
     await waitFor(() => expect(result.current.failure?.message ?? null).toBe('No'))
-    expect(client.getQueryData<AlbumDetails>(queryKeys.album(ALBUM.id))?.isFavourite ?? null).toBe(
-      true,
-    )
+    expect(
+      client.getQueryData<AlbumDetails>(queries.albumQuery(ALBUM.id).queryKey)?.isFavourite ?? null,
+    ).toBe(true)
   })
 })
 
@@ -112,7 +114,7 @@ describe('useArtistFavourite', () => {
     const answer = Promise.withResolvers<ArtistDetails>()
     spy.mockImplementation(() => answer.promise)
     const client = freshClient()
-    client.setQueryData(queryKeys.artist(ARTIST.id), ARTIST_PAGE)
+    client.setQueryData(queries.artistQuery(ARTIST.id).queryKey, ARTIST_PAGE)
     const { result } = renderQueryHook({
       client,
       hook: () => useArtistFavourite({ artistId: ARTIST.id }),
@@ -122,7 +124,8 @@ describe('useArtistFavourite', () => {
 
     await waitFor(() =>
       expect(
-        client.getQueryData<ArtistDetails>(queryKeys.artist(ARTIST.id))?.isFavourite ?? null,
+        client.getQueryData<ArtistDetails>(queries.artistQuery(ARTIST.id).queryKey)?.isFavourite ??
+          null,
       ).toBe(true),
     )
     expect(spy).toHaveBeenCalledWith({ artistId: ARTIST.id, favourite: true })

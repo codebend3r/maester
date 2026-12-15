@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 /*
  * Along the foot of a phone's screen, glass over the page, clear of the
  * home indicator. Its rows, padding and hairline make the shell's
@@ -73,7 +75,5 @@
 
 .label {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include mixins.one-line;
 }

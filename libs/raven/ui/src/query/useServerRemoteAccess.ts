@@ -1,6 +1,6 @@
 import { type ApiClient, type RemoteAccessChange } from '@raven/core'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { queryKeys } from '@/query/queryClient'
+import { KEY_ROOTS } from '@/query/keys'
 
 type UseServerRemoteAccessProps = { api: ApiClient }
 
@@ -12,7 +12,7 @@ type UseServerRemoteAccessProps = { api: ApiClient }
 export const useServerRemoteAccess = ({ api }: UseServerRemoteAccessProps) => {
   const queryClient = useQueryClient()
   const query = queryOptions({
-    queryKey: queryKeys.remoteAccess,
+    queryKey: [KEY_ROOTS.remoteAccess],
     queryFn: () => api.getRemoteAccess(),
   })
   const state = useQuery(query)

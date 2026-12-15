@@ -15,7 +15,7 @@ import {
   listsShows,
   object,
 } from '@raven/core'
-import { queryKeys } from '@raven/ui/headless'
+import { KEY_PREFIXES } from '@raven/ui/headless'
 import {
   type ListedLibrary,
   firstPageKeyOf,
@@ -134,7 +134,7 @@ export const keepListingsSaved = ({
 }: KeepListingsSavedProps): (() => void) =>
   keepSaved({
     queryClient,
-    isSaved: (query) => query.queryKey[0] === queryKeys.libraries[0],
+    isSaved: (query) => query.queryKey[0] === KEY_PREFIXES.libraries[0],
     save: () =>
       saveListings({
         store,

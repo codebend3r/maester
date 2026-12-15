@@ -10,6 +10,7 @@ import { useProfile } from '@/lib/profile'
 import { useSignOut } from '@/lib/useSignOut'
 import styles from '@/components/AccountMenu/AccountMenu.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
+import { Alert } from '@/components/Alert/Alert'
 
 type MenuProps = { account: Account }
 
@@ -80,9 +81,9 @@ const Menu = ({ account }: MenuProps) => {
             </li>
           </ul>
           {end.isError && (
-            <p className={styles.error} role="alert">
+            <Alert className={styles.error}>
               {ACCOUNT_MENU_COPY.signOutFailed(end.error.message)}
-            </p>
+            </Alert>
           )}
         </section>
       )}

@@ -1,4 +1,5 @@
 import { type DesignToken, TOKEN_GROUPS } from '@raven/core'
+import { type GroupedTokensOf, type TokenGroupOf, groupTokens } from '@raven/ui/headless'
 
 // The tokens in ui's `globals.scss` that get a sample of their own.
 const SAMPLED_TOKENS = {
@@ -51,14 +52,6 @@ export const SAMPLES = {
 
 export type Sample = (typeof SAMPLES)[keyof typeof SAMPLES]
 
-export type TokenRow = DesignToken & { sample: Sample }
-
-type Group = {
-  name: string
-  has: (token: DesignToken) => boolean
-  sample: (name: string) => Sample
-}
-
 // Steps that are not --space-* but are spacing all the same.
 const SPACING = new Set(['--gutter', '--section-gap', '--titlebar-inset'])
 
@@ -79,7 +72,7 @@ const sizeSample = (name: string): Sample => {
  * The groups the tokens page shows, in order. A token joins the first group
  * that has it, so the last takes whatever no other group named.
  */
-const GROUPS: readonly Group[] = [
+const GROUPS: ReadonlyArray<TokenGroupOf<Sample>> = [
   {
     name: 'Spacing',
     has: (token) => token.group === TOKEN_GROUPS.space || SPACING.has(token.name),
@@ -130,22 +123,5 @@ const GROUPS: readonly Group[] = [
 ]
 
 // Every token but the colours, in the groups the tokens page shows, each with how it is drawn.
-export const groupTokens = (
-  tokens: readonly DesignToken[],
-): Array<{ name: string; rows: TokenRow[] }> => {
-  const rows = tokens.reduce<TokenRow[][]>(
-    (grouped, token) => {
-      const index = GROUPS.findIndex((group) => group.has(token))
-      const group = GROUPS[index]
-      if (!group) return grouped
-      return grouped.with(index, [
-        ...(grouped[index] ?? []),
-        { ...token, sample: group.sample(token.name) },
-      ])
-    },
-    GROUPS.map(() => []),
-  )
-  return GROUPS.map((group, index) => ({ name: group.name, rows: rows[index] ?? [] })).filter(
-    (group) => group.rows.length > 0,
-  )
-}
+export const designTokenGroups = (tokens: readonly DesignToken[]): GroupedTokensOf<Sample> =>
+  groupTokens({ tokens, groups: GROUPS })

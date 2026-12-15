@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#package": "./package.json"
+    "#package": "./package.json",
+    "#serviceWorkerPaths": "./src/serviceWorker/paths.ts"
   },
   "scripts": {
     "axe": "playwright test --config playwright.axe.config.ts",
@@ -42,7 +43,6 @@
     "@raven/core": "workspace:*",
     "@raven/ui": "workspace:*",
     "@shared/http": "workspace:*",
-    "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.0",
     "@tanstack/react-query": "5.107.1",
     "react": "19.3.0",

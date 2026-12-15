@@ -199,7 +199,7 @@ export const kindOf = ({ kind, type }: KindOfProps): string =>
 
 // A title's facts on its own page: the day it comes out, its Metascore once it has one, its kind, its length and its genres.
 export const titleFactsOf = (details: UpcomingDetails): string[] => {
-  const score = details.metacritic ?? null
+  const score = details.metacritic
   return saidOf([
     formatAirDate(details.released),
     score === null ? null : REQUESTS_COPY.metacritic(score),
@@ -268,7 +268,7 @@ export const requesterOf = ({
   names,
 }: RequesterOfProps): string => {
   const downloader = REQUESTS_COPY.everyone.downloaders[ask.type]
-  if (request === null || !!request.isHeld) return downloader
+  if (request === null || request.isHeld) return downloader
   if (request.isMine) return ownEmail ?? REQUESTS_COPY.request.you
   const listed = everyone?.find((entry) => requestKeyOf(entry) === requestKeyOf(ask)) ?? null
   if (listed === null) return REQUESTS_COPY.request.someone

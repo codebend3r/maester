@@ -20,6 +20,7 @@ import { FIX_MATCH_DIALOG_COPY } from '@/components/FixMatchDialog/copy'
 import styles from '@/components/FixMatchDialog/FixMatchDialog.module.scss'
 import { COMMON_COPY } from '@/lib/copy'
 import { ModalFrame } from '@/components/Modal/Modal'
+import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 const NOT_A = FIX_MATCH_DIALOG_COPY.notA satisfies Record<MatchItemType, string>
 
@@ -216,10 +217,9 @@ export const FixMatchDialog = <T,>({
         </search>
 
         {(choose.isError || results.isError) && (
-          <p role="alert" className={styles.error}>
-            <Icon name="alert" size={16} />
+          <Alert tone={ALERT_TONES.icon}>
             {(choose.error ?? results.error)?.message ?? FIX_MATCH_DIALOG_COPY.failed}
-          </p>
+          </Alert>
         )}
 
         <section

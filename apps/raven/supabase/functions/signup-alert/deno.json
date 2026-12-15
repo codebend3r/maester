@@ -2,6 +2,7 @@
   "imports": {
     "@/alert": "./alert.ts",
     "@/env": "./env.ts",
+    "@/http": "../_shared/http.ts",
     "@/template": "./template.ts",
     "nodemailer": "npm:nodemailer@10.0.15"
   }

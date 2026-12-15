@@ -14,13 +14,14 @@ import {
   type MediaItem,
   SUBTITLE_SOURCES,
   THUMBNAIL_STATES,
+  PAUSE_REASONS,
 } from '@raven/core'
 import { describe, expect, it } from 'bun:test'
 import { waitFor } from '@testing-library/react'
 import { ABORT } from '@/browserDownloads/clock'
 import { BROWSER_DOWNLOAD_COPY } from '@/browserDownloads/copy'
 import type { DownloadsNews } from '@/browserDownloads/engine'
-import { INDEX_PATH, readIndex } from '@/browserDownloads/entries'
+import { BROWSER_FAIL_REASONS, INDEX_PATH, readIndex, viewOf } from '@/browserDownloads/entries'
 import { STALL_MS } from '@/browserDownloads/fetchBytes'
 import { PREPARE_POLL_MS } from '@/browserDownloads/prepareCopy'
 import { DOWNLOAD_WAYS } from '@/browserDownloads/ways'
@@ -605,6 +606,67 @@ describe('browser downloads: the index', () => {
     expect(readIndex('not json')).toEqual([])
     expect(readIndex(JSON.stringify({ version: 2, entries: [entry] }))).toEqual([])
     expect(disk.names()).toEqual([])
+  })
+
+  it('reads an index an older page kept in words back as reasons, worded the same', () => {
+    const entry = {
+      downloadId: '66666666-6666-4666-8666-666666666666',
+      accountId: ACCOUNT,
+      mediaId: 7,
+      label: 'Busboys',
+      group: { kind: DOWNLOAD_KINDS.movie, key: 'movie:7', title: 'Busboys', order: 0 },
+      way: DOWNLOAD_WAYS.file,
+      extension: CONTAINERS.mp4,
+      size: 10,
+      createdAt: 1,
+      artwork: { kind: DOWNLOAD_ARTWORK_KINDS.none },
+      library: null,
+      titleItemId: null,
+      pictures: { art: null, logo: null, isComplete: true },
+      subtitles: [],
+      hasSubtitles: true,
+      facts: { year: null, score: null, bitrate: null, pixels: null, addedAt: '', changedAt: '' },
+      media: MOVIE,
+      tracks: null,
+      position: 0,
+      duration: null,
+    }
+    const worded = [
+      { kind: DOWNLOAD_STATUS_KINDS.paused, bytes: 1, message: null },
+      { kind: DOWNLOAD_STATUS_KINDS.paused, bytes: 2, message: BROWSER_DOWNLOAD_COPY.full },
+      { kind: DOWNLOAD_STATUS_KINDS.paused, bytes: 3, message: BROWSER_DOWNLOAD_COPY.outage },
+      { kind: DOWNLOAD_STATUS_KINDS.failed, bytes: 4, message: BROWSER_DOWNLOAD_COPY.account },
+      {
+        kind: DOWNLOAD_STATUS_KINDS.failed,
+        bytes: 5,
+        message: BROWSER_DOWNLOAD_COPY.answered(502),
+      },
+      { kind: DOWNLOAD_STATUS_KINDS.failed, bytes: 6, message: 'The server said no' },
+    ] as const
+    const text = JSON.stringify({
+      version: 1,
+      entries: worded.map((status) => ({ ...entry, status })),
+    })
+    const read = readIndex(text)
+    expect(read.map(({ status }) => status)).toEqual([
+      { kind: DOWNLOAD_STATUS_KINDS.paused, bytes: 1, reason: PAUSE_REASONS.viewer },
+      { kind: DOWNLOAD_STATUS_KINDS.paused, bytes: 2, reason: PAUSE_REASONS.noSpace },
+      { kind: DOWNLOAD_STATUS_KINDS.paused, bytes: 3, reason: PAUSE_REASONS.unreachable },
+      { kind: DOWNLOAD_STATUS_KINDS.failed, bytes: 4, reason: BROWSER_FAIL_REASONS.account },
+      {
+        kind: DOWNLOAD_STATUS_KINDS.failed,
+        bytes: 5,
+        reason: BROWSER_FAIL_REASONS.answered,
+        status: 502,
+      },
+      {
+        kind: DOWNLOAD_STATUS_KINDS.failed,
+        bytes: 6,
+        reason: BROWSER_FAIL_REASONS.other,
+        message: 'The server said no',
+      },
+    ])
+    expect(read.map((kept) => viewOf(kept).status)).toEqual([...worded])
   })
 
   it('takes up again a download a closed tab cut off, from the bytes that reached the disk', async () => {

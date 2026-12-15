@@ -292,6 +292,7 @@ describe('isHistoryEntry', () => {
         furthest: 5000,
         watched: true,
         marked: false,
+        poster: null,
       }),
     ).toBe(true)
   })

@@ -18,7 +18,7 @@ import {
   nullable,
   object,
 } from '@raven/core'
-import { queryKeys } from '@raven/ui/headless'
+import { KEY_PREFIXES } from '@raven/ui/headless'
 import { keepSaved } from '@/lib/keepSaved'
 import type { ListingStore } from '@/lib/listingStore'
 import { heroQuery, homeInProgressQuery, homeRowQuery } from '@/lib/queries'
@@ -63,8 +63,8 @@ type RowKey = { libraryId: number; order: ShelfOrder }
 const rowKeyOf = (queryKey: QueryKey): RowKey | null => {
   const [first, second, libraryId, order, ...rest] = queryKey
   const isRow =
-    first === queryKeys.homeRows[0] &&
-    second === queryKeys.homeRows[1] &&
+    first === KEY_PREFIXES.homeRows[0] &&
+    second === KEY_PREFIXES.homeRows[1] &&
     rest.length === 0 &&
     isNumber(libraryId) &&
     isShelfOrder(order)
@@ -75,7 +75,7 @@ const rowKeyOf = (queryKey: QueryKey): RowKey | null => {
 const savedRowsOf = (queryClient: QueryClient) =>
   queryClient
     .getQueryCache()
-    .findAll({ queryKey: queryKeys.homeRows })
+    .findAll({ queryKey: KEY_PREFIXES.homeRows })
     .flatMap((query) => {
       const key = rowKeyOf(query.queryKey)
       const { data, dataUpdatedAt } = query.state

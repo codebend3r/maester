@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import type { ApiClient, PlaylistDetails, Track } from '@raven/core'
 import {
   playlistAppendEdits,
@@ -8,7 +9,8 @@ import {
 } from '@/query/edits'
 import { afterPlaylists } from '@/query/invalidate'
 import { useOptimisticMutation } from '@/query/optimistic'
-import { mutationKeys, queryKeys } from '@/query/queryClient'
+import { mutationKeys } from '@/query/queryClient'
+import { ravenQueriesFor } from '@/query/ravenQueries'
 
 type RenameProps = { id: number; name: string }
 
@@ -29,13 +31,16 @@ type UseServerPlaylistMutationsProps = { api: ApiClient }
  */
 export const useServerPlaylistMutations = ({ api }: UseServerPlaylistMutationsProps) => {
   const queryClient = useQueryClient()
+  const queries = useMemo(() => ravenQueriesFor(api), [api])
   /**
    * The answer is the new playlist's page, so only the list is read again, and
    * not waited on: the caller goes on with the playlist as soon as it exists.
    */
   const keep = (details: PlaylistDetails) => {
-    queryClient.setQueryData(queryKeys.playlist(details.playlist.id), details)
-    queryClient.invalidateQueries({ queryKey: queryKeys.playlistList }).catch(() => undefined)
+    queryClient.setQueryData(queries.playlistQuery(details.playlist.id).queryKey, details)
+    queryClient
+      .invalidateQueries({ queryKey: queries.playlistsQuery.queryKey })
+      .catch(() => undefined)
   }
   const create = useMutation({
     mutationFn: (name: string) => api.createPlaylist({ name }),
@@ -45,7 +50,7 @@ export const useServerPlaylistMutations = ({ api }: UseServerPlaylistMutationsPr
   const rename = useOptimisticMutation({
     mutationKey: mutationKeys.playlist,
     mutationFn: ({ id, name }: RenameProps) => api.renamePlaylist({ id, name }),
-    edits: ({ id, name }) => playlistRenameEdits({ id, name }),
+    edits: ({ id, name }) => playlistRenameEdits({ queries, id, name }),
     settle: () => afterPlaylists(queryClient),
   })
 
@@ -53,7 +58,7 @@ export const useServerPlaylistMutations = ({ api }: UseServerPlaylistMutationsPr
     mutationKey: mutationKeys.playlist,
     mutationFn: ({ id, tracks }: SetTracksProps) =>
       api.replacePlaylistTracks({ id, mediaIds: tracks.map((track) => track.id) }),
-    edits: ({ id, tracks }) => playlistTracksEdits({ id, tracks }),
+    edits: ({ id, tracks }) => playlistTracksEdits({ queries, id, tracks }),
     settle: () => afterPlaylists(queryClient),
   })
 
@@ -61,7 +66,7 @@ export const useServerPlaylistMutations = ({ api }: UseServerPlaylistMutationsPr
     mutationKey: mutationKeys.playlist,
     mutationFn: ({ id, tracks }: AppendProps) =>
       api.appendPlaylistTracks({ id, mediaIds: tracks.map((track) => track.id) }),
-    edits: ({ id, tracks }) => playlistAppendEdits({ id, tracks }),
+    edits: ({ id, tracks }) => playlistAppendEdits({ queries, id, tracks }),
     settle: () => afterPlaylists(queryClient),
   })
 
@@ -69,9 +74,9 @@ export const useServerPlaylistMutations = ({ api }: UseServerPlaylistMutationsPr
     mutationKey: mutationKeys.playlist,
     mutationFn: async (id: number) => {
       await api.deletePlaylist(id)
-      queryClient.removeQueries({ queryKey: queryKeys.playlist(id), exact: true })
+      queryClient.removeQueries({ queryKey: queries.playlistQuery(id).queryKey, exact: true })
     },
-    edits: (id) => playlistDeleteEdits({ id }),
+    edits: (id) => playlistDeleteEdits({ queries, id }),
     settle: () => afterPlaylists(queryClient),
   })
 
@@ -81,7 +86,7 @@ export const useServerPlaylistMutations = ({ api }: UseServerPlaylistMutationsPr
   })
 
   const copy = useMutation({
-    mutationFn: (id: number) => api.copyPlaylist({ id }),
+    mutationFn: (id: number) => api.copyPlaylist(id),
     onSuccess: keep,
   })
 

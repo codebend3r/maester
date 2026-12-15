@@ -1,6 +1,8 @@
 import type { InvalidateQueryFilters, QueryClient } from '@tanstack/react-query'
-import type { ItemDetails, Library, Saga, SagaBackdrop } from '@raven/core'
-import { queryKeys } from '@/query/queryClient'
+import type { ItemDetails, Saga, SagaBackdrop } from '@raven/core'
+import { accountServersQuery, serverNamesQuery } from '@/query/accountQueries'
+import { KEY_PREFIXES } from '@/query/keys'
+import type { RavenQueries } from '@/query/ravenQueries'
 
 /**
  * What to read again after each kind of change, named for the change, so a
@@ -20,22 +22,23 @@ export const afterMatch = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
     filters: [
-      { queryKey: queryKeys.libraries },
-      { queryKey: queryKeys.items },
-      { queryKey: queryKeys.favourites },
-      { queryKey: queryKeys.allMedia },
-      { queryKey: queryKeys.home },
+      { queryKey: KEY_PREFIXES.libraries },
+      { queryKey: KEY_PREFIXES.items },
+      { queryKey: KEY_PREFIXES.favourites },
+      { queryKey: KEY_PREFIXES.allMedia },
+      { queryKey: KEY_PREFIXES.home },
     ],
   })
 
-type AfterLibraryDeletedProps = { queryClient: QueryClient; id: number }
+type AfterLibraryDeletedProps = { queryClient: QueryClient; queries: RavenQueries; id: number }
 
 // A library was deleted: the libraries list drops it at once, then reads again as after a save.
 export const afterLibraryDeleted = ({
   queryClient,
+  queries,
   id,
 }: AfterLibraryDeletedProps): Promise<unknown> => {
-  queryClient.setQueryData<Library[]>(queryKeys.libraries, (libraries) =>
+  queryClient.setQueryData(queries.librariesQuery.queryKey, (libraries) =>
     libraries === undefined ? libraries : libraries.filter((library) => library.id !== id),
   )
   return afterLibrarySaved(queryClient)
@@ -49,10 +52,10 @@ export const afterLibrarySaved = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
     filters: [
-      { queryKey: queryKeys.libraries },
-      { queryKey: queryKeys.allMedia },
-      { queryKey: queryKeys.favourites },
-      { queryKey: queryKeys.home },
+      { queryKey: KEY_PREFIXES.libraries },
+      { queryKey: KEY_PREFIXES.allMedia },
+      { queryKey: KEY_PREFIXES.favourites },
+      { queryKey: KEY_PREFIXES.home },
     ],
   })
 
@@ -65,11 +68,11 @@ export const afterFavourites = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
     filters: [
-      { queryKey: queryKeys.libraries },
-      { queryKey: queryKeys.favourites },
-      { queryKey: queryKeys.items },
-      { queryKey: queryKeys.home },
-      { queryKey: queryKeys.allMedia },
+      { queryKey: KEY_PREFIXES.libraries },
+      { queryKey: KEY_PREFIXES.favourites },
+      { queryKey: KEY_PREFIXES.items },
+      { queryKey: KEY_PREFIXES.home },
+      { queryKey: KEY_PREFIXES.allMedia },
     ],
   })
 
@@ -83,12 +86,12 @@ export const afterWatched = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
     filters: [
-      { queryKey: queryKeys.libraries },
-      { queryKey: queryKeys.items },
-      { queryKey: queryKeys.home },
-      { queryKey: queryKeys.favourites },
-      { queryKey: queryKeys.allMedia },
-      { queryKey: queryKeys.bingeState },
+      { queryKey: KEY_PREFIXES.libraries },
+      { queryKey: KEY_PREFIXES.items },
+      { queryKey: KEY_PREFIXES.home },
+      { queryKey: KEY_PREFIXES.favourites },
+      { queryKey: KEY_PREFIXES.allMedia },
+      { queryKey: KEY_PREFIXES.bingeState },
     ],
   })
 
@@ -96,23 +99,23 @@ export const afterWatched = (queryClient: QueryClient): Promise<unknown> =>
 export const afterBingeEvent = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
-    filters: [{ queryKey: queryKeys.bingeState }, { queryKey: queryKeys.home }],
+    filters: [{ queryKey: KEY_PREFIXES.bingeState }, { queryKey: KEY_PREFIXES.home }],
   })
 
 // A notification was logged, here or by the server: the account's log.
 export const afterNotification = (queryClient: QueryClient): Promise<unknown> =>
-  refetch({ queryClient, filters: [{ queryKey: queryKeys.notifications }] })
+  refetch({ queryClient, filters: [{ queryKey: KEY_PREFIXES.notifications }] })
 
 // The admin changed the hero's lineup: the curation, and the hero it decides.
 export const afterHeroCurated = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
-    filters: [{ queryKey: queryKeys.heroCuration }, { queryKey: queryKeys.hero }],
+    filters: [{ queryKey: KEY_PREFIXES.heroCuration }, { queryKey: KEY_PREFIXES.hero }],
   })
 
 // Libraries were pinned or unpinned: the account's pins, which the side menu and home's shelves follow.
 export const afterPins = (queryClient: QueryClient): Promise<unknown> =>
-  refetch({ queryClient, filters: [{ queryKey: queryKeys.accountPins }] })
+  refetch({ queryClient, filters: [{ queryKey: KEY_PREFIXES.accountPins }] })
 
 type AfterServersChangedProps = { queryClient: QueryClient; userId: string | null }
 
@@ -124,9 +127,9 @@ export const afterServersChanged = ({
   refetch({
     queryClient,
     filters: [
-      { queryKey: queryKeys.accountServers(userId) },
-      { queryKey: queryKeys.serverNames(userId) },
-      { queryKey: queryKeys.accountPins },
+      { queryKey: accountServersQuery({ client: null, userId }).queryKey },
+      { queryKey: serverNamesQuery({ client: null, userId }).queryKey },
+      { queryKey: KEY_PREFIXES.accountPins },
     ],
   })
 
@@ -134,7 +137,7 @@ export const afterServersChanged = ({
 export const afterLibraryOrder = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
-    filters: [{ queryKey: queryKeys.libraries }, { queryKey: queryKeys.home }],
+    filters: [{ queryKey: KEY_PREFIXES.libraries }, { queryKey: KEY_PREFIXES.home }],
   })
 
 // A library was included in the hero or left out: every library, and the hero and its curation.
@@ -142,15 +145,15 @@ export const afterHeroLibraries = (queryClient: QueryClient): Promise<unknown> =
   refetch({
     queryClient,
     filters: [
-      { queryKey: queryKeys.libraries },
-      { queryKey: queryKeys.hero },
-      { queryKey: queryKeys.heroCuration },
+      { queryKey: KEY_PREFIXES.libraries },
+      { queryKey: KEY_PREFIXES.hero },
+      { queryKey: KEY_PREFIXES.heroCuration },
     ],
   })
 
 // A library was rescanned: every library and everything listed under them.
 export const afterRescan = (queryClient: QueryClient): Promise<unknown> =>
-  refetch({ queryClient, filters: [{ queryKey: queryKeys.libraries }] })
+  refetch({ queryClient, filters: [{ queryKey: KEY_PREFIXES.libraries }] })
 
 type AfterRematchProps = {
   queryClient: QueryClient
@@ -165,10 +168,10 @@ export const afterRematch = ({ queryClient, libraryId }: AfterRematchProps): Pro
   refetch({
     queryClient,
     filters: [
-      { queryKey: queryKeys.libraries, exact: true },
-      { queryKey: queryKeys.showLists(libraryId) },
-      { queryKey: queryKeys.mediaLists(libraryId) },
-      { queryKey: queryKeys.unmatched(libraryId) },
+      { queryKey: KEY_PREFIXES.libraries, exact: true },
+      { queryKey: KEY_PREFIXES.showLists(libraryId) },
+      { queryKey: KEY_PREFIXES.mediaLists(libraryId) },
+      { queryKey: KEY_PREFIXES.unmatched(libraryId) },
     ],
   })
 
@@ -185,8 +188,8 @@ export const afterLibraryView = ({
   refetch({
     queryClient,
     filters: [
-      { queryKey: queryKeys.library(libraryId), exact: true },
-      { queryKey: queryKeys.libraries, exact: true },
+      { queryKey: KEY_PREFIXES.library(libraryId), exact: true },
+      { queryKey: KEY_PREFIXES.libraries, exact: true },
     ],
   })
 
@@ -201,15 +204,16 @@ export const afterRatingsSource = ({
   refetch({
     queryClient,
     filters: [
-      { queryKey: queryKeys.library(libraryId), exact: true },
-      { queryKey: queryKeys.libraries, exact: true },
-      { queryKey: queryKeys.showLists(libraryId) },
-      { queryKey: queryKeys.mediaLists(libraryId) },
+      { queryKey: KEY_PREFIXES.library(libraryId), exact: true },
+      { queryKey: KEY_PREFIXES.libraries, exact: true },
+      { queryKey: KEY_PREFIXES.showLists(libraryId) },
+      { queryKey: KEY_PREFIXES.mediaLists(libraryId) },
     ],
   })
 
 type AfterSagaBackdropProps = {
   queryClient: QueryClient
+  queries: RavenQueries
   libraryId: number
   sagaId: string
   backdrop: SagaBackdrop
@@ -218,15 +222,16 @@ type AfterSagaBackdropProps = {
 // A saga's backdrop was picked: the saga takes the answer, and the library's sagas, which its page and its deck read, are read again.
 export const afterSagaBackdrop = ({
   queryClient,
+  queries,
   libraryId,
   sagaId,
   backdrop,
 }: AfterSagaBackdropProps): Promise<unknown> => {
   const withBackdrop = (saga: Saga): Saga => (saga.tmdbId === sagaId ? { ...saga, backdrop } : saga)
-  queryClient.setQueryData<Saga[]>(queryKeys.sagas(libraryId), (sagas) =>
+  queryClient.setQueryData(queries.sagasQuery(libraryId).queryKey, (sagas) =>
     sagas === undefined ? sagas : sagas.map(withBackdrop),
   )
-  return refetch({ queryClient, filters: [{ queryKey: queryKeys.sagas(libraryId) }] })
+  return refetch({ queryClient, filters: [{ queryKey: KEY_PREFIXES.sagas(libraryId) }] })
 }
 
 type AfterWatchingProps = {
@@ -244,11 +249,11 @@ export const afterWatching = ({ queryClient, libraryId }: AfterWatchingProps): P
   refetch({
     queryClient,
     filters: [
-      { queryKey: queryKeys.library(libraryId) },
-      { queryKey: queryKeys.home },
-      { queryKey: queryKeys.items },
-      { queryKey: queryKeys.favourites },
-      { queryKey: queryKeys.bingeState },
+      { queryKey: KEY_PREFIXES.library(libraryId) },
+      { queryKey: KEY_PREFIXES.home },
+      { queryKey: KEY_PREFIXES.items },
+      { queryKey: KEY_PREFIXES.favourites },
+      { queryKey: KEY_PREFIXES.bingeState },
     ],
   })
 
@@ -257,6 +262,7 @@ export const EDITED_PARTS = { images: 'images', metadata: 'metadata' } as const
 
 type AfterItemEditedProps = {
   queryClient: QueryClient
+  queries: RavenQueries
   updated: ItemDetails
   part: (typeof EDITED_PARTS)[keyof typeof EDITED_PARTS]
 }
@@ -264,23 +270,24 @@ type AfterItemEditedProps = {
 // An item's pictures or metadata were edited: its page takes the answer, its editor, its show's page and the listings read again.
 export const afterItemEdited = ({
   queryClient,
+  queries,
   updated,
   part,
 }: AfterItemEditedProps): Promise<unknown> => {
-  queryClient.setQueryData(queryKeys.item(updated.id), updated)
+  queryClient.setQueryData(queries.itemQuery(updated.id).queryKey, updated)
   return refetch({
     queryClient,
     filters: [
       {
         queryKey:
           part === EDITED_PARTS.images
-            ? queryKeys.itemImages(updated.id)
-            : queryKeys.itemMetadata(updated.id),
+            ? KEY_PREFIXES.itemImages(updated.id)
+            : KEY_PREFIXES.itemMetadata(updated.id),
       },
-      { queryKey: queryKeys.libraries },
-      { queryKey: queryKeys.home },
+      { queryKey: KEY_PREFIXES.libraries },
+      { queryKey: KEY_PREFIXES.home },
       // A season's poster shows on its card on the show's page too.
-      ...(updated.show == null ? [] : [{ queryKey: queryKeys.item(updated.show.id) }]),
+      ...(updated.show == null ? [] : [{ queryKey: KEY_PREFIXES.item(updated.show.id) }]),
     ],
   })
 }
@@ -298,12 +305,12 @@ export const afterLibraryEvent = ({
   refetch({
     queryClient,
     filters: [
-      { queryKey: queryKeys.library(libraryId) },
-      { queryKey: queryKeys.libraries, exact: true },
-      { queryKey: queryKeys.favourites },
-      { queryKey: queryKeys.items },
-      { queryKey: queryKeys.music },
-      { queryKey: queryKeys.home },
+      { queryKey: KEY_PREFIXES.library(libraryId) },
+      { queryKey: KEY_PREFIXES.libraries, exact: true },
+      { queryKey: KEY_PREFIXES.favourites },
+      { queryKey: KEY_PREFIXES.items },
+      { queryKey: KEY_PREFIXES.music },
+      { queryKey: KEY_PREFIXES.home },
     ],
   })
 
@@ -322,9 +329,9 @@ export const afterSplit = ({ queryClient, libraryId }: AfterSplitProps): Promise
   refetch({
     queryClient,
     filters: [
-      { queryKey: queryKeys.library(libraryId) },
-      { queryKey: queryKeys.home },
-      { queryKey: queryKeys.items },
+      { queryKey: KEY_PREFIXES.library(libraryId) },
+      { queryKey: KEY_PREFIXES.home },
+      { queryKey: KEY_PREFIXES.items },
     ],
   })
 
@@ -333,10 +340,10 @@ export const afterReconnect = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
     filters: [
-      { queryKey: queryKeys.libraries },
-      { queryKey: queryKeys.favourites },
-      { queryKey: queryKeys.items },
-      { queryKey: queryKeys.home },
+      { queryKey: KEY_PREFIXES.libraries },
+      { queryKey: KEY_PREFIXES.favourites },
+      { queryKey: KEY_PREFIXES.items },
+      { queryKey: KEY_PREFIXES.home },
     ],
   })
 
@@ -353,9 +360,9 @@ export const afterMatchingPass = ({
   refetch({
     queryClient,
     filters: [
-      { queryKey: queryKeys.library(libraryId), exact: true },
-      { queryKey: queryKeys.libraries, exact: true },
-      { queryKey: queryKeys.home },
+      { queryKey: KEY_PREFIXES.library(libraryId), exact: true },
+      { queryKey: KEY_PREFIXES.libraries, exact: true },
+      { queryKey: KEY_PREFIXES.home },
     ],
   })
 
@@ -373,9 +380,9 @@ export const afterAiLookups = ({ queryClient, libraryId }: AfterAiLookupsProps):
   refetch({
     queryClient,
     filters: [
-      { queryKey: queryKeys.library(libraryId) },
-      { queryKey: queryKeys.libraries, exact: true },
-      { queryKey: queryKeys.home },
+      { queryKey: KEY_PREFIXES.library(libraryId) },
+      { queryKey: KEY_PREFIXES.libraries, exact: true },
+      { queryKey: KEY_PREFIXES.home },
     ],
   })
 
@@ -391,16 +398,16 @@ export const afterAlbumMatch = ({
 }: AfterAlbumMatchProps): Promise<unknown> =>
   refetch({
     queryClient,
-    filters: [{ queryKey: queryKeys.music }, { queryKey: queryKeys.library(libraryId) }],
+    filters: [{ queryKey: KEY_PREFIXES.music }, { queryKey: KEY_PREFIXES.library(libraryId) }],
   })
 
 // An album or artist was marked or unmarked as a favourite: the favourites, and the album and artist pages.
 export const afterMusicFavourites = (queryClient: QueryClient): Promise<unknown> =>
   refetch({
     queryClient,
-    filters: [{ queryKey: queryKeys.favourites }, { queryKey: queryKeys.music }],
+    filters: [{ queryKey: KEY_PREFIXES.favourites }, { queryKey: KEY_PREFIXES.music }],
   })
 
 // A playlist was made, renamed, filled, put in a new order or deleted: the list and every playlist's page.
 export const afterPlaylists = (queryClient: QueryClient): Promise<unknown> =>
-  refetch({ queryClient, filters: [{ queryKey: queryKeys.playlists }] })
+  refetch({ queryClient, filters: [{ queryKey: KEY_PREFIXES.playlists }] })
