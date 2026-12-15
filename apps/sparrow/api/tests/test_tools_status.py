@@ -3,7 +3,7 @@ from dataclasses import replace
 import pytest
 
 from sparrow.clients import ClientError
-from sparrow.clients.arr import HistoryEvent, QueueItem
+from sparrow.clients.arr_records import HistoryEvent, QueueItem
 from sparrow.clients.radarr import Movie
 from sparrow.clients.sabnzbd import Download
 from sparrow.clients.seerr import ArrRef, MediaDetails, MediaStatus, RequestStatus, Season

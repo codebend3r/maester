@@ -27,8 +27,15 @@ from sparrow.clients import (
     FakeSpeedTest,
     Services,
 )
-from sparrow.clients.arr import HistoryEvent, MediaFile, QueueItem, RootFolder
-from sparrow.clients.arr_library import ArrService, CustomFilter, FakeArrLibrary
+from sparrow.clients.arr import FakeArr, FakeLidarrClient
+from sparrow.clients.arr_records import (
+    ArrService,
+    CustomFilter,
+    HistoryEvent,
+    MediaFile,
+    QueueItem,
+    RootFolder,
+)
 from sparrow.clients.fleet import Vitals
 from sparrow.clients.media import Inspection, Track
 from sparrow.clients.radarr import Movie
@@ -432,38 +439,51 @@ def _raven(seed: RavenSeed) -> FakeRavenClient:
     )
 
 
-def _arr_libraries(
+def _arrs(
     seed: dict[ArrService, dict[str, ArrLibrarySeed]],
-) -> dict[ArrService, dict[str, FakeArrLibrary]]:
+    sonarr: dict[str, FakeSonarrClient],
+    radarr: dict[str, FakeRadarrClient],
+) -> dict[ArrService, dict[str, FakeArr]]:
     """Each arr as a case lists it, by service and host: its records as the arr's API
-    gives them, its saved custom filters and its root folders."""
+    gives them, its saved custom filters and its root folders. A Sonarr or Radarr the
+    case also seeds by host is the same fake, so both sides of it agree."""
+    known: dict[ArrService, dict[str, FakeArr]] = {"sonarr": dict(sonarr), "radarr": dict(radarr)}
+    fresh: dict[ArrService, type[FakeArr]] = {
+        "radarr": FakeRadarrClient,
+        "sonarr": FakeSonarrClient,
+        "lidarr": FakeLidarrClient,
+    }
+
+    def library(service: ArrService, host: str, arr: ArrLibrarySeed) -> FakeArr:
+        seeded = known.get(service, {}).get(host)
+        fake = seeded or fresh[service](host=host)
+        fake.records = [dict(r) for r in arr.records]
+        fake.filters = [CustomFilter(f.label, f.type, tuple(f.filters)) for f in arr.filters]
+        # A Sonarr or Radarr seeded by host keeps its own roots unless the library names some.
+        if arr.roots or seeded is None:
+            fake.roots = [RootFolder(p, 8_000_000_000_000, 16_000_000_000_000) for p in arr.roots]
+        return fake
+
     return {
-        service: {
-            host: FakeArrLibrary(
-                service=service,
-                host=host,
-                records=[dict(r) for r in arr.records],
-                filters=[CustomFilter(f.label, f.type, tuple(f.filters)) for f in arr.filters],
-                roots=[RootFolder(p, 8_000_000_000_000, 16_000_000_000_000) for p in arr.roots],
-            )
-            for host, arr in hosts.items()
-        }
+        service: {host: library(service, host, arr) for host, arr in hosts.items()}
         for service, hosts in seed.items()
     }
 
 
 def build_services(seed: Seed, seerr_user_id: int = 4) -> Services:
     hosts = seed.hosts
+    sonarr = {h: _sonarr(h, seed.sonarr.get(h, SonarrSeed())) for h in hosts}
+    radarr = {h: _radarr(h, seed.radarr.get(h, RadarrSeed())) for h in hosts}
     services = Services(
         seerr=_seerr(seed.seerr, seerr_user_id, hosts),
         raven=_raven(seed.raven),
-        sonarr={h: _sonarr(h, seed.sonarr.get(h, SonarrSeed())) for h in hosts},
-        radarr={h: _radarr(h, seed.radarr.get(h, RadarrSeed())) for h in hosts},
+        sonarr=sonarr,
+        radarr=radarr,
         sabnzbd={h: _sabnzbd(h, seed.sabnzbd.get(h, SabnzbdSeed())) for h in hosts},
         probe=_probe(seed.probe),
         fleet=_fleet(seed.fleet) if seed.fleet is not None else None,
         speedtest=_speedtest(seed.speedtest) if seed.speedtest is not None else None,
-        arr_libraries=_arr_libraries(seed.arr_libraries),
+        arrs=_arrs(seed.arr_libraries, sonarr, radarr),
     )
     for name in seed.down:
         service, _, host = name.partition(":")

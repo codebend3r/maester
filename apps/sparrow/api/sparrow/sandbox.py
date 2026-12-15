@@ -39,14 +39,9 @@ from sparrow.agent.limits import RateLimiter
 from sparrow.agent.tools import AssignableTier, Tier
 from sparrow.chat.identity import IdentityService
 from sparrow.chat.service import ChatService
-from sparrow.clients import RavenClient
-from sparrow.clients.arr_library import (
-    LIBRARY_TIMEOUT,
-    SHAPES,
-    ArrLibrary,
-    ArrService,
-    arr_libraries,
-)
+from sparrow.clients import RavenClient, arr_clients
+from sparrow.clients.arr import LIBRARY_TIMEOUT, SHAPES, ArrLibrary
+from sparrow.clients.arr_records import ArrService
 from sparrow.clients.curl import CurlTransport
 from sparrow.config import DEFAULT_MODEL, Settings, load_env_file, load_settings
 from sparrow.evals import CASES_DIR, FAKE_MODEL, Case, build_agent
@@ -147,7 +142,7 @@ class Sandbox:
         case = self.cases.get(case_id) or Case(name="Blank world", tier=Tier.ADMIN, turns=[])
         registry, services, store = build_world(case.services)
         services.raven = self.raven
-        services.arr_libraries = {**services.arr_libraries, **self.arrs}
+        services.arrs = {**services.arrs, **self.arrs}
         agent = build_agent(self.model, registry, services, store, model_client=self.client)
         agent.limiter = self.limiter
         identity = IdentityService(store, services)
@@ -215,7 +210,7 @@ def app() -> FastAPI:
     sandbox = Sandbox(
         os.environ[CHOICES["model"]],
         raven_url=os.environ[CHOICES["raven"]],
-        arrs=arr_libraries(
+        arrs=arr_clients(
             instances_from_env(os.environ),
             transport=CurlTransport(timeout=LIBRARY_TIMEOUT) if mac else None,
         ),

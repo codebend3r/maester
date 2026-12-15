@@ -35,7 +35,8 @@ from typing import ClassVar
 from urllib.parse import urlsplit
 
 from sparrow.clients import Services
-from sparrow.clients.arr import Arr, MediaFile
+from sparrow.clients.arr import Arr
+from sparrow.clients.arr_records import MediaFile
 from sparrow.clients.seerr import ArrServer, MediaDetails
 from sparrow.clients.sonarr import Episode, Sonarr
 from sparrow.kinds import KINDS, Kind

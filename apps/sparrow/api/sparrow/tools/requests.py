@@ -26,7 +26,7 @@ really is the owner.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from typing import Annotated, Any
 
 from pydantic import Field
@@ -238,21 +238,42 @@ async def standard_copy_bytes(services: Services, details: MediaDetails) -> int 
     return sum(f.size_bytes for f in await owner.files()) or None
 
 
-async def size_tradeoff(services: Services, details: MediaDetails) -> dict[str, Any]:
+@dataclass(frozen=True)
+class SizeTradeoff:
+    """What a 1080p copy already on the server takes, beside what 4K would."""
+
+    standard_copy: str | None = None  # where the 1080p copy stands; None with no copy
+    standard_copy_gb: float | None = None
+    estimated_4k_gb: str | None = None  # "40-80"
+    standard_copy_size: str | None = None  # why the size is unknown, when it is
+
+    def reply(self) -> dict[str, Any]:
+        """The fields known, as the request's reply carries them."""
+        return {k: v for k, v in asdict(self).items() if v is not None}
+
+    def note(self) -> str:
+        if self.standard_copy_gb is None:
+            return ""
+        return (
+            f"The 1080p copy is {self.standard_copy_gb} GB; 4K would be about "
+            f"{self.estimated_4k_gb} GB."
+        )
+
+
+async def size_tradeoff(services: Services, details: MediaDetails) -> SizeTradeoff:
     """What a 1080p copy already takes, so the 4K request can be weighed against it."""
     if details.status not in (MediaStatus.AVAILABLE, MediaStatus.PARTIALLY_AVAILABLE):
-        return {}
-    tradeoff: dict[str, Any] = {"standard_copy": details.status.label}
+        return SizeTradeoff()
+    label = details.status.label
     try:
         size = await standard_copy_bytes(services, details)
     except (OwnerUnknown, ClientError) as exc:  # an estimate is not worth failing the request
-        return {**tradeoff, "standard_copy_size": f"unknown ({exc})"}
-    if size:
-        gb = size / 1e9
-        low, high = UHD_SIZE_FACTOR
-        tradeoff["standard_copy_gb"] = round(gb, 1)
-        tradeoff["estimated_4k_gb"] = f"{round(gb * low)}-{round(gb * high)}"
-    return tradeoff
+        return SizeTradeoff(label, standard_copy_size=f"unknown ({exc})")
+    if not size:
+        return SizeTradeoff(label)
+    gb = size / 1e9
+    low, high = UHD_SIZE_FACTOR
+    return SizeTradeoff(label, round(gb, 1), f"{round(gb * low)}-{round(gb * high)}")
 
 
 @tool(
@@ -330,21 +351,12 @@ async def request_media_4k(
     if full:
         return Refused(
             f"Nothing was requested for {details.display} in 4K: {full}, so 4K requests are "
-            f"paused for now; ask the admin. {size_note(tradeoff)}".strip()
+            f"paused for now; ask the admin. {tradeoff.note()}".strip()
         )
     submitted = await submit(ctx, details, planned, is_4k=True, english_dub=english_dub)
     if isinstance(submitted, Refused):
         return submitted
-    return answer(replace(submitted, reply={**submitted.reply, **tradeoff}))
-
-
-def size_note(tradeoff: dict[str, Any]) -> str:
-    if "standard_copy_gb" not in tradeoff:
-        return ""
-    return (
-        f"The 1080p copy is {tradeoff['standard_copy_gb']} GB; 4K would be about "
-        f"{tradeoff['estimated_4k_gb']} GB."
-    )
+    return answer(replace(submitted, reply={**submitted.reply, **tradeoff.reply()}))
 
 
 async def no_room_for_4k(

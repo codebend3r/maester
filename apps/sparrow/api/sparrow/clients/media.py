@@ -24,7 +24,11 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 
+from pydantic import TypeAdapter, ValidationError, ValidationInfo, model_validator
+from pydantic.dataclasses import dataclass as record
+
 from sparrow.clients.process import Completed, Runner, lines, run_process
+from sparrow.clients.wire import RECORD
 from sparrow.config import media_root_problem
 
 # ffprobe and ffmpeg processes running at once, across every check.
@@ -32,13 +36,14 @@ MAX_PROCESSES = 2
 SIDECAR_EXTENSIONS = frozenset({".srt", ".ass", ".ssa", ".vtt", ".sub", ".sup"})
 # Words in a subtitle file's name that describe it rather than name its language.
 SIDECAR_FLAGS = frozenset({"forced", "sdh", "hi", "cc", "default"})
+NO_DURATION = "ffprobe found no duration in it"
 
 
 class Unreadable(Exception):
     """The file can't be read, so it can't be judged; the message says why."""
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class Track:
     kind: str  # "audio" | "subtitle"
     codec: str
@@ -49,24 +54,31 @@ class Track:
     channels: int = 0  # audio only
     external: bool = False  # a subtitle file next to the video
 
+    @model_validator(mode="before")
     @classmethod
-    def from_stream(cls, raw: dict[str, Any]) -> Track:
-        tags = raw.get("tags") or {}
-        disposition = raw.get("disposition") or {}
-        return cls(
-            kind=raw["codec_type"],
-            codec=raw.get("codec_name") or "",
-            language=tags.get("language") or "",
-            title=tags.get("title") or "",
-            default=bool(disposition.get("default")),
-            forced=bool(disposition.get("forced")),
-            channels=int(raw.get("channels") or 0),
-        )
+    def _from_ffprobe(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        tags = data.get("tags") or {}
+        disposition = data.get("disposition") or {}
+        return {
+            "kind": data["codec_type"],
+            "codec": data.get("codec_name") or "",
+            "language": tags.get("language") or "",
+            "title": tags.get("title") or "",
+            "default": bool(disposition.get("default")),
+            "forced": bool(disposition.get("forced")),
+            "channels": int(data.get("channels") or 0),
+        }
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class Inspection:
-    """What ffprobe reads from a file without decoding it."""
+    """What ffprobe reads from a file without decoding it.
+
+    Read from ffprobe's answer, it takes the path and ffprobe's other lines from
+    `context` (`inspection_from`).
+    """
 
     path: str  # where this container reads it
     duration: float  # seconds, as the container claims
@@ -75,13 +87,17 @@ class Inspection:
     tracks: tuple[Track, ...]  # audio and subtitles, embedded then external
     warnings: tuple[str, ...] = ()  # what ffprobe printed besides its answer
 
+    @model_validator(mode="before")
     @classmethod
-    def from_ffprobe(cls, path: str, raw: dict[str, Any], warnings: Sequence[str]) -> Inspection:
-        streams = raw.get("streams") or []
+    def _from_ffprobe(cls, data: Any, info: ValidationInfo) -> Any:
+        if not isinstance(data, dict):
+            return data
+        context = info.context or {}
+        streams = data.get("streams") or []
         try:
-            duration = float((raw.get("format") or {})["duration"])
+            duration = float((data.get("format") or {})["duration"])
         except (KeyError, TypeError, ValueError):
-            raise Unreadable("ffprobe found no duration in it") from None
+            raise ValueError(NO_DURATION) from None
         video = next(
             (
                 s
@@ -95,18 +111,31 @@ class Inspection:
             (int(d["dv_profile"]) for d in video.get("side_data_list") or [] if "dv_profile" in d),
             0,
         )
-        return cls(
-            path=path,
-            duration=duration,
-            video_codec=video.get("codec_name") or "",
-            dovi_profile=dovi,
-            tracks=tuple(
-                Track.from_stream(s)
-                for s in streams
-                if s.get("codec_type") in ("audio", "subtitle")
-            ),
-            warnings=tuple(warnings),
-        )
+        return {
+            "path": context["path"],
+            "duration": duration,
+            "video_codec": video.get("codec_name") or "",
+            "dovi_profile": dovi,
+            "tracks": tuple(s for s in streams if s.get("codec_type") in ("audio", "subtitle")),
+            "warnings": tuple(context.get("warnings") or ()),
+        }
+
+
+_INSPECTION = TypeAdapter(Inspection)
+
+
+def inspection_from(path: str, raw: Any, warnings: Sequence[str]) -> Inspection:
+    """ffprobe's JSON answer for the file at `path`; `Unreadable` when it doesn't read."""
+    try:
+        return _INSPECTION.validate_python(raw, context={"path": path, "warnings": tuple(warnings)})
+    except ValidationError as exc:
+        if any(NO_DURATION in error["msg"] for error in exc.errors(include_url=False)):
+            raise Unreadable(NO_DURATION) from None
+        raise Unreadable(
+            f"ffprobe's answer didn't read: {exc.errors(include_url=False)[:1]}"
+        ) from None
+    except (AttributeError, KeyError, TypeError) as exc:
+        raise Unreadable(f"ffprobe's answer didn't read: {exc!r}") from None
 
 
 @dataclass(frozen=True)
@@ -229,7 +258,7 @@ class FileProbe:
             raw = json.loads(done.stdout)
         except ValueError:
             raise Unreadable("ffprobe's answer wasn't JSON") from None
-        inspection = Inspection.from_ffprobe(path, raw, lines(done.stderr))
+        inspection = inspection_from(path, raw, lines(done.stderr))
         sidecars = await asyncio.to_thread(sidecar_subtitles, path)
         return replace(inspection, tracks=inspection.tracks + sidecars)
 

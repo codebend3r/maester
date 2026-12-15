@@ -7,9 +7,8 @@ import { RAIL_COPY } from '@/components/Rail/copy'
 import { Sidebar } from '@/components/Sidebar/Sidebar'
 import { SignIn } from '@/components/SignIn/SignIn'
 import { Transcript } from '@/components/Transcript/Transcript'
+import { AUTH_CONFIG_STATES, type AuthConfig } from '@raven/core'
 import {
-  AUTH_CONFIG_STATES,
-  type AuthConfig,
   type Me,
   SIGN_IN_STATES,
   type SandboxState,
@@ -76,7 +75,7 @@ type SignedOutViewProps = {
   isAsking: boolean
 }
 
-// Signed out: the form once raven's sign-in is known to be up and the kept session read, else why not.
+// Signed out: the form once Raven's sign-in is known to be up and the kept session read, else why not.
 const signedOutView = ({ config, isSessionRead, isAsking }: SignedOutViewProps): ShownView => {
   if (config === undefined || isAsking) return SHOWN.waking
   if (config.state !== AUTH_CONFIG_STATES.ready) return SHOWN.signInUnavailable
@@ -118,7 +117,7 @@ const SignInUnavailable = () => (
   </Notice>
 )
 
-// Signed in to raven, but not approved there yet: whom to ask, and a way out to another account.
+// Signed in to Raven, but not approved there yet: whom to ask, and a way out to another account.
 const NotApproved = () => (
   <Notice>
     <p>{CHAT_PAGE_COPY.notApproved}</p>
@@ -179,12 +178,12 @@ const ownerOf = ({ signedIn, world, isSandboxPending }: OwnerOfProps): string | 
   return world === null ? signedIn.id : world.world
 }
 
-// sparrow's one page: the conversation, and in the sandbox, its controls and the case's messages.
+// Sparrow's one page: the conversation, and in the sandbox, its controls and the case's messages.
 export const ChatPage = () => {
   const accountId = useAuthSession((state) => state.session?.userId ?? null)
   const isSessionRead = useAuthSession((state) => state.status === AUTH_SESSION_STATUSES.ready)
   const startSession = useAuthSession((state) => state.start)
-  // Keyed by the account, so signing in, out or as someone else asks sparrow again.
+  // Keyed by the account, so signing in, out or as someone else asks Sparrow again.
   const me = useQuery({ queryKey: [...QUERY_KEYS.me, accountId], queryFn: fetchMe })
   const sandbox = useQuery({ queryKey: QUERY_KEYS.sandbox, queryFn: fetchSandbox })
   const isSignedOut = me.data?.state === SIGN_IN_STATES.signedOut
@@ -203,7 +202,7 @@ export const ChatPage = () => {
     if (owner != null) adopt(owner)
   }, [owner, adopt])
 
-  // Only once sparrow asks for a sign-in: the sandbox never does, and never builds a client.
+  // Only once Sparrow asks for a sign-in: the sandbox never does, and never builds a client.
   useEffect(() => {
     if (config === undefined || config.state !== AUTH_CONFIG_STATES.ready) return
     // The client's load answers null rather than rejecting; the catch only keeps the promise from floating.

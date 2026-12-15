@@ -29,7 +29,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from sparrow.clients import Services
-from sparrow.clients.arr import DiskSpace, RootFolder
+from sparrow.clients.arr_records import DiskSpace, RootFolder
 from sparrow.clients.base import gather_each
 from sparrow.formatting import gigabytes
 from sparrow.kinds import KINDS

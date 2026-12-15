@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from sparrow.clients.arr_library import ArrService
+from sparrow.clients.arr_records import ArrService
 from sparrow.clients.seerr import MediaStatus
 from sparrow.media import MediaType
 

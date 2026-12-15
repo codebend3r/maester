@@ -11,7 +11,6 @@ import asyncio
 import logging
 import os
 from dataclasses import dataclass
-from typing import Any
 
 import anthropic
 import uvicorn
@@ -27,14 +26,12 @@ from sparrow.chat.service import ChatService
 from sparrow.clients import (
     FileProbe,
     OoklaSpeedTest,
-    RadarrClient,
     RavenClient,
     SabnzbdClient,
     SeerrClient,
     Services,
-    SonarrClient,
+    arr_clients,
 )
-from sparrow.clients.arr_library import arr_libraries
 from sparrow.clients.fleet import FleetMonitorClient
 from sparrow.clients.media import MediaPaths
 from sparrow.config import REQUIRED, Settings, load_env_file, refuse_renamed, require, settings
@@ -56,15 +53,17 @@ log = logging.getLogger("sparrow")
 
 
 def build_services(cfg: Settings, instances: list[Instance]) -> Services:
-    def per_host(service: str, cls: type) -> dict[str, Any]:
-        return {i.host: cls(i.host, i.url, i.api_key) for i in instances if i.service == service}
-
+    arrs = arr_clients(instances)
     return Services(
         seerr=SeerrClient(cfg.seerr_url, cfg.seerr_api_key),
         raven=RavenClient(cfg.raven_url),
-        sonarr=per_host("sonarr", SonarrClient),
-        radarr=per_host("radarr", RadarrClient),
-        sabnzbd=per_host("sabnzbd", SabnzbdClient),
+        sonarr=arrs["sonarr"],
+        radarr=arrs["radarr"],
+        sabnzbd={
+            i.host: SabnzbdClient(i.host, i.url, i.api_key)
+            for i in instances
+            if i.service == "sabnzbd"
+        },
         probe=FileProbe(
             MediaPaths(cfg.media_roots, cfg.media_path_map), timeout=cfg.probe_timeout_seconds
         ),
@@ -74,7 +73,7 @@ def build_services(cfg: Settings, instances: list[Instance]) -> Services:
             else None
         ),
         speedtest=OoklaSpeedTest(cfg.speedtest_host) if cfg.speedtest_host else None,
-        arr_libraries=arr_libraries(instances),
+        arrs=arrs,
     )
 
 

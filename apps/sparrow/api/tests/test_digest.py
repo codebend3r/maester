@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from sparrow.clients.arr import DiskSpace, QueueItem
+from sparrow.clients.arr_records import DiskSpace, QueueItem
 from sparrow.clients.sabnzbd import Download
 from sparrow.clients.seerr import Issue, MediaDetails, MediaRequest, MediaStatus, RequestStatus
 from sparrow.config import Guardrails, Settings

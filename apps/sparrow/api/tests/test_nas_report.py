@@ -1,6 +1,6 @@
 from dataclasses import replace
 
-from sparrow.clients.arr import DiskSpace
+from sparrow.clients.arr_records import DiskSpace
 from sparrow.clients.fleet import HostHealth
 from sparrow.config import Settings
 from sparrow.jobs import scheduled

@@ -41,11 +41,14 @@ import asyncio
 import copy
 import enum
 import ipaddress
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Literal, Protocol
 
+from pydantic import AliasChoices, AliasPath, Field, ValidationInfo, model_validator
+from pydantic.dataclasses import dataclass as record
+
 from sparrow.clients.base import ClientError, Downable, HttpClient
+from sparrow.clients.wire import RECORD
 
 SEARCH_PATH = "/api/home/search"
 LIBRARIES_PATH = "/api/libraries"
@@ -101,7 +104,7 @@ def quality_of(width: int | None) -> str | None:
     return "SD"
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class RavenTitle:
     """One library's copy of a title: a movie's file, or a show and its episodes."""
 
@@ -122,38 +125,42 @@ class RavenTitle:
             return None
         return f"{base_url}/{PAGES[self.kind]}/{self.item_id}?library={self.library_id}"
 
+    @model_validator(mode="before")
     @classmethod
-    def from_movie(cls, raw: dict[str, Any], library: str) -> RavenTitle:
-        item = raw.get("item") or {}
-        return cls(
-            library_id=int(raw["libraryId"]),
-            library=library,
-            kind="movie",
-            title=item.get("title") or raw["title"],
-            year=item.get("year") or raw.get("year"),
-            item_id=item.get("id"),
-            quality=quality_of(raw.get("width")),
-            hdr=bool(raw.get("hdr")),
-            versions=int(raw.get("versions") or 1),
-            released=item.get("released"),
-        )
+    def _from_raven(cls, data: Any, info: ValidationInfo) -> Any:
+        """A movie library's file or a show library's show, as `context` says: the
+        listing's `kind`, its `library_id` and the library's name (`library`)."""
+        if not isinstance(data, dict):
+            return data
+        context = info.context or {}
+        if context["kind"] == "show":
+            show = data["show"]
+            return {
+                "library_id": context["library_id"],
+                "library": context["library"],
+                "kind": "show",
+                "title": show["title"],
+                "year": show.get("year"),
+                "item_id": show.get("id"),
+                "episodes": data.get("episodes"),
+                "released": show.get("released"),
+            }
+        item = data.get("item") or {}
+        return {
+            "library_id": int(data["libraryId"]),
+            "library": context["library"],
+            "kind": "movie",
+            "title": item.get("title") or data["title"],
+            "year": item.get("year") or data.get("year"),
+            "item_id": item.get("id"),
+            "quality": quality_of(data.get("width")),
+            "hdr": bool(data.get("hdr")),
+            "versions": int(data.get("versions") or 1),
+            "released": item.get("released"),
+        }
 
-    @classmethod
-    def from_show(cls, raw: dict[str, Any], library_id: int, library: str) -> RavenTitle:
-        show = raw["show"]
-        return cls(
-            library_id=library_id,
-            library=library,
-            kind="show",
-            title=show["title"],
-            year=show.get("year"),
-            item_id=show.get("id"),
-            episodes=raw.get("episodes"),
-            released=show.get("released"),
-        )
 
-
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class PersonMatch:
     """A person whose name a search matched, and how many of raven's titles they are on."""
 
@@ -188,25 +195,6 @@ class Work:
         return f"{base_url}/{PAGES[self.kind]}/{self.item_id}"
 
 
-@dataclass(frozen=True)
-class RavenPerson:
-    """A person as raven's page for them has it: their work, newest first.
-
-    With TMDB's filmography read (`complete`), `works` is everything TMDB
-    credits them on; without it, only the titles raven holds.
-    """
-
-    id: int
-    name: str
-    known_for: str | None
-    works: tuple[Work, ...]
-    complete: bool
-    pending: bool = False  # raven is still fetching the filmography from TMDB
-
-    def link(self, base_url: str) -> str:
-        return f"{base_url}/people/{self.id}"
-
-
 def _work_kind(raw: str) -> TitleKind | None:
     return "movie" if raw == "movie" else "show" if raw == "show" else None
 
@@ -224,12 +212,11 @@ def _held_work(item_id: int, credits: list[dict[str, Any]]) -> Work:
     )
 
 
-def person_from(raw: dict[str, Any]) -> RavenPerson:
-    """raven's person page: the TMDB filmography when it is ready, else raven's own credits."""
-    profile = raw.get("profile") or {}
+def _works(raw: dict[str, Any]) -> list[Work]:
+    """The TMDB filmography when it is ready, else raven's own credits."""
     filmography = raw["filmography"]
     if filmography["state"] == FILMOGRAPHY_READY:
-        works = [
+        return [
             Work(
                 kind=kind,
                 title=entry["title"],
@@ -244,38 +231,73 @@ def person_from(raw: dict[str, Any]) -> RavenPerson:
             for entry in filmography["entries"]
             if (kind := _work_kind(entry["type"])) is not None
         ]
-    else:
-        held: dict[int, list[dict[str, Any]]] = {}
-        for credit in raw["credits"]:
-            held.setdefault(int(credit["item"]["id"]), []).append(credit)
-        works = [_held_work(item_id, credits) for item_id, credits in held.items()]
-    return RavenPerson(
-        id=int(raw["id"]),
-        name=str(raw["name"]),
-        known_for=profile.get("knownFor"),
-        works=tuple(works),
-        complete=filmography["state"] == FILMOGRAPHY_READY,
-        pending=filmography["state"] == FILMOGRAPHY_PENDING,
+    held: dict[int, list[dict[str, Any]]] = {}
+    for credit in raw["credits"]:
+        held.setdefault(int(credit["item"]["id"]), []).append(credit)
+    return [_held_work(item_id, credits) for item_id, credits in held.items()]
+
+
+@record(frozen=True, config=RECORD)
+class RavenPerson:
+    """A person as raven's page for them has it: their work, newest first.
+
+    With TMDB's filmography read (`complete`), `works` is everything TMDB
+    credits them on; without it, only the titles raven holds.
+    """
+
+    id: int
+    name: str
+    known_for: str | None
+    works: tuple[Work, ...]
+    complete: bool
+    pending: bool = False  # raven is still fetching the filmography from TMDB
+
+    def link(self, base_url: str) -> str:
+        return f"{base_url}/people/{self.id}"
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_raven(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        state = data["filmography"]["state"]
+        return {
+            "id": int(data["id"]),
+            "name": str(data["name"]),
+            "known_for": (data.get("profile") or {}).get("knownFor"),
+            "works": tuple(_works(data)),
+            "complete": state == FILMOGRAPHY_READY,
+            "pending": state == FILMOGRAPHY_PENDING,
+        }
+
+
+@record(frozen=True, config=RECORD)
+class Library:
+    """A library the viewer sees: its name, its kind and whether it is locked."""
+
+    id: int
+    name: str
+    kind: str = Field("", validation_alias=AliasChoices("kind", AliasPath("settings", "kind")))
+    locked: bool = Field(
+        False, validation_alias=AliasChoices("locked", AliasPath("settings", "locked"))
     )
 
 
-def titles_from(shelves: list[dict[str, Any]], names: dict[int, str]) -> list[RavenTitle]:
-    found: list[RavenTitle] = []
-    for shelf in shelves:
-        library_id = int(shelf["libraryId"])
-        name = names.get(library_id, f"library {library_id}")
-        if shelf.get("type") == SHELF_TYPES["shows"]:
-            found += [RavenTitle.from_show(s, library_id, name) for s in shelf.get("shows", [])]
-        else:
-            found += [RavenTitle.from_movie(m, name) for m in shelf.get("media", [])]
-    return found
+@record(frozen=True, config=RECORD)
+class Shelf:
+    """One library's search matches: its movie files (`media`) or its shows."""
+
+    library_id: int = Field(validation_alias=AliasChoices("library_id", "libraryId"))
+    type: str | None = None
+    media: tuple[dict[str, Any], ...] = ()
+    shows: tuple[dict[str, Any], ...] = ()
 
 
-def _listed(kind: TitleKind, listing: Any, library_id: int, name: str) -> list[RavenTitle]:
-    """One library's listing: a show library's shows, or a movie library's files."""
-    if kind == "show":
-        return [RavenTitle.from_show(s, library_id, name) for s in listing["shows"]]
-    return [RavenTitle.from_movie(m, name) for m in listing]
+@record(frozen=True, config=RECORD)
+class ShowListing:
+    """A show library's listing."""
+
+    shows: tuple[dict[str, Any], ...]
 
 
 CODEC_NAMES = {"h264": "H.264", "hevc": "HEVC", "av1": "AV1", "vp9": "VP9", "mpeg4": "MPEG-4"}
@@ -289,7 +311,7 @@ class MemberStatus(enum.StrEnum):
     REVOKED = "revoked"
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class RavenAccount:
     """A signed-in person, as raven's `/api/me` has them: a Supabase account."""
 
@@ -298,21 +320,24 @@ class RavenAccount:
     status: MemberStatus
     is_owner: bool
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> RavenAccount:
-        return cls(
-            id=str(raw["id"]),
-            email=str(raw["email"]),
-            status=MemberStatus(raw["status"]),
-            is_owner=bool(raw["isOwner"]),
-        )
+    def _from_raven(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        return {
+            "id": str(data["id"]),
+            "email": str(data["email"]),
+            "status": data["status"],
+            "is_owner": bool(data["isOwner"]),
+        }
 
 
 def _kbps(bits_per_second: Any) -> int | None:
     return round(bits_per_second / 1000) if isinstance(bits_per_second, int | float) else None
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class RavenFile:
     """One file raven holds: what it plays like, as raven probed it."""
 
@@ -339,20 +364,23 @@ class RavenFile:
         named = f"{quality}{picture}" + (f" ({codec})" if codec else "")
         return f"{self.variant}, {named}" if self.variant else named
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> RavenFile:
-        item = raw.get("item") or {}
-        return cls(
-            id=int(raw["id"]),
-            title=str(item.get("title") or raw["title"]),
-            width=raw.get("width"),
-            video_codec=raw.get("videoCodec"),
-            hdr=bool(raw.get("hdr")),
-            dolby_vision=raw.get("dolbyVisionProfile"),
-            bitrate_kbps=_kbps(raw.get("bitrate")),
-            size_bytes=int(raw.get("size") or 0),
-            variant=raw.get("variant"),
-        )
+    def _from_raven(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        item = data.get("item") or {}
+        return {
+            "id": data["id"],
+            "title": str(item.get("title") or data["title"]),
+            "width": data.get("width"),
+            "video_codec": data.get("videoCodec"),
+            "hdr": bool(data.get("hdr")),
+            "dolby_vision": data.get("dolbyVisionProfile"),
+            "bitrate_kbps": _kbps(data.get("bitrate")),
+            "size_bytes": int(data.get("size") or 0),
+            "variant": data.get("variant"),
+        }
 
 
 class PlaybackMode(enum.StrEnum):
@@ -379,7 +407,7 @@ HOME_NETWORKS = tuple(
 PLAY_PURPOSE = "play"
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class LiveStream:
     """A video raven is sending one browser or device right now."""
 
@@ -406,26 +434,29 @@ class LiveStream:
     def player(self) -> str:
         return " on ".join(part for part in (self.browser, self.device) if part) or "a player"
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> LiveStream:
-        media = raw["media"]
-        return cls(
-            file=RavenFile.from_api(media),
-            item_id=(media.get("item") or {}).get("id"),
-            library=str(raw.get("libraryName") or ""),
-            mode=PlaybackMode(raw["mode"]),
-            device=str(raw.get("device") or ""),
-            browser=str(raw.get("browser") or ""),
-            address=str(raw.get("address") or ""),
-            send_kbps=_kbps(raw.get("sendRate")),
-            quality=raw.get("quality"),
-        )
+    def _from_raven(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        media = data["media"]
+        return {
+            "file": media,
+            "item_id": (media.get("item") or {}).get("id"),
+            "library": str(data.get("libraryName") or ""),
+            "mode": data["mode"],
+            "device": str(data.get("device") or ""),
+            "browser": str(data.get("browser") or ""),
+            "address": str(data.get("address") or ""),
+            "send_kbps": _kbps(data.get("sendRate")),
+            "quality": data.get("quality"),
+        }
 
 
 ItemKind = Literal["movie", "show", "season", "episode"]
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class RavenItem:
     """A movie, show or episode raven matched: its TMDB id and every file that is it."""
 
@@ -436,20 +467,27 @@ class RavenItem:
     tmdb_id: int | None  # None for a TV movie, which TMDB numbers apart
     files: tuple[RavenFile, ...]
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> RavenItem:
-        tmdb = str(raw.get("tmdbId") or "")
-        return cls(
-            id=int(raw["id"]),
-            kind=raw["type"],
-            title=str(raw["title"]),
-            year=raw.get("year"),
-            tmdb_id=int(tmdb) if tmdb.isdigit() else None,
-            files=tuple(RavenFile.from_api(f) for f in raw.get("versions") or []),
-        )
+    def _from_raven(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        tmdb = str(data.get("tmdbId") or "")
+        return {
+            "id": data["id"],
+            "kind": data["type"],
+            "title": str(data["title"]),
+            "year": data.get("year"),
+            "tmdb_id": int(tmdb) if tmdb.isdigit() else None,
+            "files": tuple(data.get("versions") or ()),
+        }
 
 
-@dataclass(frozen=True)
+# The kinds of play Raven's history holds that are videos; a track is not.
+PLAYED_VIDEOS = ("video", "episode")
+
+
+@record(frozen=True, config=RECORD)
 class Played:
     """One sitting with a video in the viewer's history: a movie (or other video) or an
     episode, the file played, and when it last played."""
@@ -464,34 +502,48 @@ class Played:
     season: int | None = None
     episode: int | None = None
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> Played | None:
-        """A history entry, or None for a track."""
-        played = raw["played"]
+    def _from_raven(cls, data: Any) -> Any:
+        """A history entry of a video or an episode (`PLAYED_VIDEOS`)."""
+        if not isinstance(data, dict):
+            return data
+        played = data["played"]
         common: dict[str, Any] = {
-            "media_id": int(raw["mediaId"]),
-            "played_at": str(raw["lastPlayedAt"]),
-            "library": str(raw.get("libraryName") or ""),
+            "media_id": data["mediaId"],
+            "played_at": str(data["lastPlayedAt"]),
+            "library": str(data.get("libraryName") or ""),
             "title": str(played["title"]),
             "item_id": played.get("itemId"),
         }
-        match played["kind"]:
-            case "video":
-                return cls(**common)
-            case "episode":
-                return cls(
-                    **common,
-                    show=str(played["show"]),
-                    show_id=played.get("showId"),
-                    season=played.get("season"),
-                    episode=played.get("episode"),
-                )
-        return None
+        if played["kind"] != "episode":
+            return common
+        return {
+            **common,
+            "show": str(played["show"]),
+            "show_id": played.get("showId"),
+            "season": played.get("season"),
+            "episode": played.get("episode"),
+        }
 
 
-def _streams(raw: list[dict[str, Any]]) -> list[LiveStream]:
-    """The plays among raven's live streams; a download being kept isn't watched."""
-    return [LiveStream.from_api(s) for s in raw if s.get("purpose") == PLAY_PURPOSE]
+@record(frozen=True, config=RECORD)
+class Purposed:
+    """A live stream's purpose: a play, or a download being kept."""
+
+    purpose: str | None = None
+
+
+@record(frozen=True, config=RECORD)
+class HistoryEntry:
+    """What kind of thing a history entry played."""
+
+    kind: str = Field(validation_alias=AliasChoices("kind", AliasPath("played", "kind")))
+
+
+@record(frozen=True, config=RECORD)
+class HistoryPage:
+    entries: tuple[dict[str, Any], ...]
 
 
 class Raven(Protocol):
@@ -552,15 +604,15 @@ class RavenClient(HttpClient):
     async def _read(self, path: str, params: dict[str, Any] | None = None) -> Any:
         return await self.get_json(path, params=params, headers=_bearer(self.token))
 
-    def _parse[T](self, path: str, parse: Callable[[Any], T], raw: Any) -> T:
-        """`raw` as `parse` reads it; a body it can't read is raven's error, not sparrow's."""
-        try:
-            return parse(raw)
-        except (KeyError, TypeError, ValueError) as exc:
-            raise ClientError(self.service, "GET", path, 200, "unexpected body") from exc
+    async def _read_as[T](self, kind: type[T] | Any, path: str, **params: Any) -> T:
+        return await self.get_as(kind, path, params=params or None, headers=_bearer(self.token))
 
-    async def _parsed[T](self, path: str, parse: Callable[[Any], T], **params: Any) -> T:
-        return self._parse(path, parse, await self._read(path, params or None))
+    def _titles(
+        self, kind: TitleKind, entries: Any, path: str, library_id: int, library: str
+    ) -> list[RavenTitle]:
+        """One library's movie files or shows, as titles."""
+        context = {"kind": kind, "library_id": library_id, "library": library}
+        return self.parse(list[RavenTitle], entries, path, context=context)
 
     async def me(self, token: str) -> RavenAccount | None:
         """Whose `token` is; None when raven doesn't accept it. Anything else raises."""
@@ -570,7 +622,7 @@ class RavenClient(HttpClient):
             if exc.status == SIGNED_OUT:
                 return None
             raise
-        return self._parse(ME_PATH, RavenAccount.from_api, raw)
+        return self.parse(RavenAccount, raw, ME_PATH)
 
     async def auth_config(self) -> dict[str, Any]:
         raw = await self.get_json(AUTH_CONFIG_PATH)
@@ -581,69 +633,82 @@ class RavenClient(HttpClient):
     async def search(self, query: str) -> list[RavenTitle]:
         """Every library the viewer sees with titles matching `query`, with its name."""
         shelves, libraries = await asyncio.gather(
-            self._read(SEARCH_PATH, {"q": query}), self._read(LIBRARIES_PATH)
+            self._read_as(list[Shelf], SEARCH_PATH, q=query),
+            self._read_as(list[Library], LIBRARIES_PATH),
         )
+        names = {library.id: library.name for library in libraries}
+        return [
+            title
+            for shelf in shelves
+            for title in self._shelf_titles(
+                shelf, names.get(shelf.library_id, f"library {shelf.library_id}")
+            )
+        ]
 
-        def titles(found: list[dict[str, Any]]) -> list[RavenTitle]:
-            return titles_from(found, {int(lib["id"]): str(lib["name"]) for lib in libraries})
-
-        return self._parse(SEARCH_PATH, titles, shelves)
+    def _shelf_titles(self, shelf: Shelf, library: str) -> list[RavenTitle]:
+        if shelf.type == SHELF_TYPES["shows"]:
+            return self._titles("show", shelf.shows, SEARCH_PATH, shelf.library_id, library)
+        return self._titles("movie", shelf.media, SEARCH_PATH, shelf.library_id, library)
 
     async def newest(self, kind: TitleKind) -> list[RavenTitle]:
         """Each unlocked movie (or show) library's titles, the latest released first."""
-
-        def unlocked(libraries: list[dict[str, Any]]) -> list[tuple[int, str]]:
-            return [
-                (int(lib["id"]), str(lib["name"]))
-                for lib in libraries
-                if lib["settings"]["kind"] in KINDS[kind] and not lib["settings"]["locked"]
-            ]
-
-        wanted = await self._parsed(LIBRARIES_PATH, unlocked)
+        libraries = await self._read_as(list[Library], LIBRARIES_PATH)
+        wanted = [lib for lib in libraries if lib.kind in KINDS[kind] and not lib.locked]
+        paths = [f"{LIBRARIES_PATH}/{lib.id}/{LISTINGS[kind]}" for lib in wanted]
         listings = await asyncio.gather(
-            *(
-                self._read(f"{LIBRARIES_PATH}/{library_id}/{LISTINGS[kind]}", {"sort": NEWEST_SORT})
-                for library_id, _ in wanted
-            )
+            *(self._read(path, {"sort": NEWEST_SORT}) for path in paths)
         )
+        return [
+            title
+            for lib, path, listing in zip(wanted, paths, listings, strict=True)
+            for title in self._titles(
+                kind, self._entries(kind, listing, path), path, lib.id, lib.name
+            )
+        ]
 
-        def titles(read: list[Any]) -> list[RavenTitle]:
-            return [
-                title
-                for (library_id, name), listing in zip(wanted, read, strict=True)
-                for title in _listed(kind, listing, library_id, name)
-            ]
-
-        return self._parse(LIBRARIES_PATH, titles, listings)
+    def _entries(self, kind: TitleKind, listing: Any, path: str) -> Any:
+        """A listing's titles: a show library answers `{shows}`, a movie library a list."""
+        if kind == "show":
+            return self.parse(ShowListing, listing, path).shows
+        return listing
 
     async def people(self, query: str) -> list[PersonMatch]:
         """The people whose name holds `query` and who are on a title the viewer sees."""
-
-        def matches(found: list[dict[str, Any]]) -> list[PersonMatch]:
-            return [PersonMatch(int(p["id"]), str(p["name"]), int(p["titles"])) for p in found]
-
-        return await self._parsed(PEOPLE_PATH, matches, q=query)
+        return await self._read_as(list[PersonMatch], PEOPLE_PATH, q=query)
 
     async def person(self, person_id: int) -> RavenPerson:
-        return await self._parsed(f"{PEOPLE_PATH}/{person_id}", person_from)
+        return await self._read_as(RavenPerson, f"{PEOPLE_PATH}/{person_id}")
 
     async def item(self, item_id: int) -> RavenItem:
-        return await self._parsed(f"{ITEMS_PATH}/{item_id}", RavenItem.from_api)
+        return await self.get_as(RavenItem, f"{ITEMS_PATH}/{item_id}", headers=_bearer(self.token))
 
     async def history(self, limit: int) -> list[Played]:
         """The viewer's latest plays of videos, newest first."""
 
-        def entries(page: dict[str, Any]) -> list[Played]:
-            return [p for p in map(Played.from_api, page["entries"]) if p is not None]
+        params = {"limit": limit, **HISTORY_VIDEOS}
+        page = await self.get_as(
+            HistoryPage, HISTORY_PATH, params=params, headers=_bearer(self.token)
+        )
+        videos = [
+            e
+            for e in page.entries
+            if self.parse(HistoryEntry, e, HISTORY_PATH).kind in PLAYED_VIDEOS
+        ]
+        return self.parse(list[Played], videos, HISTORY_PATH)
 
-        return await self._parsed(HISTORY_PATH, entries, limit=limit, **HISTORY_VIDEOS)
+    async def _streams(self, path: str) -> list[LiveStream]:
+        """The plays among raven's live streams; a download being kept isn't watched."""
+        raw = await self._read(path)
+        purposes = self.parse(list[Purposed], raw, path)
+        plays = [s for s, p in zip(raw, purposes, strict=True) if p.purpose == PLAY_PURPOSE]
+        return self.parse(list[LiveStream], plays, path)
 
     async def my_streams(self) -> list[LiveStream]:
-        return await self._parsed(MY_STREAMS_PATH, _streams)
+        return await self._streams(MY_STREAMS_PATH)
 
     async def streams(self) -> list[LiveStream]:
         """Everyone's live streams: raven answers only its owner."""
-        return await self._parsed(STREAMS_PATH, _streams)
+        return await self._streams(STREAMS_PATH)
 
 
 @dataclass

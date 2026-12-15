@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from sparrow.agent.tools import Tier, ToolContext, tool
-from sparrow.clients.arr import HistoryEvent, QueueItem
+from sparrow.clients.arr_records import HistoryEvent, QueueItem
 from sparrow.clients.base import Answers, gather_each
 from sparrow.clients.sabnzbd import Download
 from sparrow.clients.seerr import MediaDetails, MediaRequest, RequestStatus

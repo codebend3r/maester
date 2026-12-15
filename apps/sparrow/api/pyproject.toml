@@ -17,6 +17,7 @@ dependencies = [
 sparrow = "sparrow.__main__:main"
 sparrow-eval = "sparrow.evals:main"
 sparrow-sandbox = "sparrow.sandbox:main"
+sparrow-contract = "sparrow.web.contract:main"
 
 [dependency-groups]
 dev = [

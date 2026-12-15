@@ -13,9 +13,9 @@ from sparrow.clients.seerr.models import (
     IssueType,
     MediaDetails,
     MediaRequest,
-    Quota,
     Quotas,
     RequestRefused,
+    Results,
     Routing,
     SearchResult,
     SeerrUser,
@@ -69,19 +69,17 @@ class SeerrClient(HttpClient):
         super().__init__(base_url, headers={"X-Api-Key": api_key}, **kwargs)
 
     async def search(self, query: str) -> list[SearchResult]:
-        data = await self.get_json("/api/v1/search", params={"query": query, "page": 1})
-        return [
-            SearchResult.from_api(r)
-            for r in data.get("results", [])
-            if r.get("mediaType") in MediaType
-        ]
+        path = "/api/v1/search"
+        page = await self.get_as(Results[dict[str, Any]], path, params={"query": query, "page": 1})
+        found = [r for r in page.results if r.get("mediaType") in MediaType]
+        return self.parse(list[SearchResult], found, path)
 
     async def media_details(self, media_type: MediaType, tmdb_id: int) -> MediaDetails:
         path = f"/api/v1/{media_type}/{tmdb_id}"
-        return MediaDetails.from_api(media_type, await self.get_json(path))
+        return await self.get_as(MediaDetails, path, context={"media_type": media_type})
 
     async def collection(self, collection_id: int) -> Collection:
-        return Collection.from_api(await self.get_json(f"/api/v1/collection/{collection_id}"))
+        return await self.get_as(Collection, f"/api/v1/collection/{collection_id}")
 
     async def create_request(
         self,
@@ -114,10 +112,10 @@ class SeerrClient(HttpClient):
         raw = self._decode(response, path)
         if refused := RequestRefused.from_answer(response.status_code, raw.get("message", "")):
             raise refused
-        return MediaRequest.from_api(raw)
+        return self.parse(MediaRequest, raw, path, method="POST")
 
     async def get_request(self, request_id: int) -> MediaRequest:
-        return MediaRequest.from_api(await self.get_json(f"/api/v1/request/{request_id}"))
+        return await self.get_as(MediaRequest, f"/api/v1/request/{request_id}")
 
     async def list_requests(
         self, *, user_id: int | None = None, take: int = 20, filter: str = "all"
@@ -125,23 +123,22 @@ class SeerrClient(HttpClient):
         params: dict[str, Any] = {"take": take, "sort": "added", "filter": filter}
         if user_id is not None:
             params["requestedBy"] = user_id
-        data = await self.get_json("/api/v1/request", params=params)
-        return [MediaRequest.from_api(r) for r in data.get("results", [])]
+        page = await self.get_as(Results[MediaRequest], "/api/v1/request", params=params)
+        return list(page.results)
 
     async def quota(self, user_id: int) -> Quotas:
-        data = await self.get_json(f"/api/v1/user/{user_id}/quota")
-        return Quotas(Quota.from_api(data.get("movie") or {}), Quota.from_api(data.get("tv") or {}))
+        return await self.get_as(Quotas, f"/api/v1/user/{user_id}/quota")
 
     async def servers(self, kind: str) -> list[ArrServer]:
         """Seerr's Radarr or Sonarr servers, from its settings (the API key is an admin's)."""
-        return [ArrServer.from_api(s) for s in await self.get_json(f"/api/v1/settings/{kind}")]
+        return await self.get_as(list[ArrServer], f"/api/v1/settings/{kind}")
 
     async def server_options(self, kind: str, server_id: int) -> ServerOptions:
-        return ServerOptions.from_api(await self.get_json(f"/api/v1/service/{kind}/{server_id}"))
+        return await self.get_as(ServerOptions, f"/api/v1/service/{kind}/{server_id}")
 
     async def users(self) -> list[SeerrUser]:
-        data = await self.get_json("/api/v1/user", params={"take": 500})
-        return [SeerrUser.from_api(u) for u in data.get("results", [])]
+        page = await self.get_as(Results[SeerrUser], "/api/v1/user", params={"take": 500})
+        return list(page.results)
 
     async def create_issue(
         self,
@@ -174,10 +171,12 @@ class SeerrClient(HttpClient):
 
     async def open_issues(self, take: int = 20) -> list[Issue]:
         """Open issues, newest first."""
-        data = await self.get_json(
-            "/api/v1/issue", params={"take": take, "sort": "added", "filter": "open"}
+        page = await self.get_as(
+            Results[Issue],
+            "/api/v1/issue",
+            params={"take": take, "sort": "added", "filter": "open"},
         )
-        return [Issue.from_api(i) for i in data.get("results", [])]
+        return list(page.results)
 
 
 def _message(detail: str) -> str:

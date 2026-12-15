@@ -1,7 +1,7 @@
 """What Seerr answers with, as typed records: titles, requests, quotas, servers.
 
-Parsing lives here (`from_api`), next to each record, so the client and the
-fake share one shape. Status codes mirror Seerr's own enums.
+Each record reads Seerr's own answer through pydantic (`sparrow/clients/wire.py`),
+so the client and the fake share one shape. Status codes mirror Seerr's own enums.
 """
 
 from __future__ import annotations
@@ -11,6 +11,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from pydantic import AliasChoices, Field, ValidationInfo, model_validator
+from pydantic.dataclasses import dataclass as record
+
+from sparrow.clients.wire import RECORD, Count, Flag, Text, int_or_none
 from sparrow.media import MediaType
 
 # TMDB's "anime" keyword, the id Seerr itself uses to route anime to Sonarr's
@@ -68,10 +72,11 @@ def _year(raw: dict[str, Any]) -> int | None:
     return int(date[:4]) if date[:4].isdigit() else None
 
 
-def int_or_none(value: Any) -> int | None:
-    """An id Seerr may leave out, or render as "" (its webhook template writes every value
-    as a string)."""
-    return int(value) if value not in (None, "") else None
+@record(frozen=True, config=RECORD)
+class Results[T]:
+    """A page of one of Seerr's lists."""
+
+    results: tuple[T, ...] = ()
 
 
 def _user_name(raw: dict[str, Any]) -> str:
@@ -79,7 +84,7 @@ def _user_name(raw: dict[str, Any]) -> str:
     return raw.get("displayName") or raw.get("username") or raw.get("email") or ""
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class SearchResult:
     tmdb_id: int
     media_type: MediaType
@@ -94,19 +99,22 @@ class SearchResult:
     def poster_url(self) -> str | None:
         return f"{TMDB_POSTER}{self.poster_path}" if self.poster_path else None
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> SearchResult:
-        info = raw.get("mediaInfo") or {}
-        return cls(
-            tmdb_id=int(raw["id"]),
-            media_type=MediaType(raw["mediaType"]),
-            title=raw.get("title") or raw.get("name") or "",
-            year=_year(raw),
-            overview=raw.get("overview") or "",
-            poster_path=raw.get("posterPath"),
-            status=MediaStatus(info.get("status", MediaStatus.UNKNOWN)),
-            status_4k=MediaStatus(info.get("status4k", MediaStatus.UNKNOWN)),
-        )
+    def _from_seerr(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        info = data.get("mediaInfo") or {}
+        return {
+            "tmdb_id": data["id"],
+            "media_type": data["mediaType"],
+            "title": data.get("title") or data.get("name") or "",
+            "year": _year(data),
+            "overview": data.get("overview") or "",
+            "poster_path": data.get("posterPath"),
+            "status": info.get("status", MediaStatus.UNKNOWN),
+            "status_4k": info.get("status4k", MediaStatus.UNKNOWN),
+        }
 
 
 @dataclass(frozen=True)
@@ -139,7 +147,7 @@ class Season:
         return self.status_4k if is_4k else self.status
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class MediaDetails:
     """A movie or show as Seerr describes it: TMDB facts plus the server's copies."""
 
@@ -185,12 +193,16 @@ class MediaDetails:
     def arr_for(self, is_4k: bool) -> ArrRef | None:
         return self.arr_4k if is_4k else self.arr
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, media_type: MediaType, raw: dict[str, Any]) -> MediaDetails:
-        info = raw.get("mediaInfo") or {}
-        on_server = {int(s["seasonNumber"]): s for s in info.get("seasons") or []}
+    def _from_seerr(cls, data: Any, info: ValidationInfo) -> Any:
+        """Seerr's movie or show, read with its `media_type` in `context`."""
+        if not isinstance(data, dict):
+            return data
+        media = data.get("mediaInfo") or {}
+        on_server = {int(s["seasonNumber"]): s for s in media.get("seasons") or []}
         seasons = []
-        for tmdb_season in raw.get("seasons") or []:
+        for tmdb_season in data.get("seasons") or []:
             number, episodes = int(tmdb_season["seasonNumber"]), int(tmdb_season["episodeCount"])
             # What Seerr itself offers as "all seasons": no specials, nothing unaired.
             if number > 0 and episodes > 0:
@@ -203,49 +215,52 @@ class MediaDetails:
                         MediaStatus(known.get("status4k", MediaStatus.UNKNOWN)),
                     )
                 )
-        return cls(
-            tmdb_id=int(raw["id"]),
-            media_type=media_type,
-            title=raw.get("title") or raw.get("name") or "",
-            year=_year(raw),
-            overview=raw.get("overview") or "",
-            status=MediaStatus(info.get("status", MediaStatus.UNKNOWN)),
-            status_4k=MediaStatus(info.get("status4k", MediaStatus.UNKNOWN)),
-            arr=ArrRef.from_media(info, is_4k=False),
-            arr_4k=ArrRef.from_media(info, is_4k=True),
-            tvdb_id=int_or_none((raw.get("externalIds") or {}).get("tvdbId") or info.get("tvdbId")),
-            collection_id=int_or_none((raw.get("collection") or {}).get("id")),
-            seasons=tuple(seasons),
-            keyword_ids=frozenset(int(k["id"]) for k in raw.get("keywords") or []),
-            genre_ids=frozenset(int(g["id"]) for g in raw.get("genres") or []),
-            original_language=raw.get("originalLanguage") or "",
-            media_id=int_or_none(info.get("id")),
-            runtime_minutes=int_or_none(
-                raw.get("runtime") or next(iter(raw.get("episodeRunTime") or []), None)
+        return {
+            "tmdb_id": data["id"],
+            "media_type": (info.context or {})["media_type"],
+            "title": data.get("title") or data.get("name") or "",
+            "year": _year(data),
+            "overview": data.get("overview") or "",
+            "status": media.get("status", MediaStatus.UNKNOWN),
+            "status_4k": media.get("status4k", MediaStatus.UNKNOWN),
+            "arr": ArrRef.from_media(media, is_4k=False),
+            "arr_4k": ArrRef.from_media(media, is_4k=True),
+            "tvdb_id": int_or_none(
+                (data.get("externalIds") or {}).get("tvdbId") or media.get("tvdbId")
             ),
-        )
+            "collection_id": int_or_none((data.get("collection") or {}).get("id")),
+            "seasons": tuple(seasons),
+            "keyword_ids": frozenset(int(k["id"]) for k in data.get("keywords") or []),
+            "genre_ids": frozenset(int(g["id"]) for g in data.get("genres") or []),
+            "original_language": data.get("originalLanguage") or "",
+            "media_id": int_or_none(media.get("id")),
+            "runtime_minutes": int_or_none(
+                data.get("runtime") or next(iter(data.get("episodeRunTime") or []), None)
+            ),
+        }
 
 
-@dataclass(frozen=True)
+def _part_order(part: dict[str, Any]) -> tuple[int, str]:
+    """A collection's films oldest first, then by title; undated ones last."""
+    return (_year(part) or 9999, part.get("title") or part.get("name") or "")
+
+
+@record(frozen=True, config=RECORD)
 class Collection:
     id: int
-    name: str
-    parts: tuple[SearchResult, ...]
+    name: Text = ""
+    parts: tuple[SearchResult, ...] = ()
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> Collection:
-        parts = (
-            SearchResult.from_api({"mediaType": MediaType.MOVIE, **p})
-            for p in raw.get("parts") or []
-        )
-        return cls(
-            id=int(raw["id"]),
-            name=raw.get("name") or "",
-            parts=tuple(sorted(parts, key=lambda p: (p.year or 9999, p.title))),
-        )
+    def _from_seerr(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        parts = ({"mediaType": MediaType.MOVIE, **p} for p in data.get("parts") or [])
+        return {**data, "parts": tuple(sorted(parts, key=_part_order))}
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class MediaRequest:
     id: int
     status: RequestStatus
@@ -264,25 +279,26 @@ class MediaRequest:
     def created(self) -> datetime | None:
         return datetime.fromisoformat(self.created_at) if self.created_at else None
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> MediaRequest:
-        media = raw.get("media") or {}
-        is_4k = bool(raw.get("is4k", False))
-        return cls(
-            id=int(raw["id"]),
-            status=RequestStatus(int(raw.get("status", RequestStatus.PENDING))),
-            media_type=MediaType(raw.get("type") or media.get("mediaType")),
-            tmdb_id=int(media.get("tmdbId", 0)),
-            is_4k=is_4k,
-            requested_by_id=int((raw.get("requestedBy") or {}).get("id", 0)),
-            seasons=tuple(int(s["seasonNumber"]) for s in raw.get("seasons") or []),
-            tvdb_id=int_or_none(media.get("tvdbId")),
-            media_status=MediaStatus(
-                media.get("status4k" if is_4k else "status", MediaStatus.UNKNOWN)
-            ),
-            requested_by_name=_user_name(raw.get("requestedBy") or {}),
-            created_at=raw.get("createdAt") or "",
-        )
+    def _from_seerr(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        media = data.get("media") or {}
+        is_4k = bool(data.get("is4k", False))
+        return {
+            "id": data["id"],
+            "status": int(data.get("status", RequestStatus.PENDING)),
+            "media_type": data.get("type") or media.get("mediaType"),
+            "tmdb_id": int(media.get("tmdbId", 0)),
+            "is_4k": is_4k,
+            "requested_by_id": int((data.get("requestedBy") or {}).get("id", 0)),
+            "seasons": tuple(int(s["seasonNumber"]) for s in data.get("seasons") or []),
+            "tvdb_id": int_or_none(media.get("tvdbId")),
+            "media_status": media.get("status4k" if is_4k else "status", MediaStatus.UNKNOWN),
+            "requested_by_name": _user_name(data.get("requestedBy") or {}),
+            "created_at": data.get("createdAt") or "",
+        }
 
 
 class Refusal(enum.StrEnum):
@@ -323,31 +339,40 @@ class RequestRefused(Exception):
         return None
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class Quota:
     """One user's request allowance for a media type; `limit` None means unlimited."""
 
-    limit: int | None
-    days: int | None
-    used: int
-    remaining: int | None
-    restricted: bool
+    limit: int | None = None
+    days: int | None = None
+    used: Count = 0
+    remaining: int | None = None
+    restricted: Flag = False
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> Quota:
-        return cls(
-            limit=raw.get("limit") or None,
-            days=raw.get("days") or None,
-            used=int(raw.get("used") or 0),
-            remaining=raw.get("remaining") if raw.get("limit") else None,
-            restricted=bool(raw.get("restricted", False)),
-        )
+    def _from_seerr(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        return {
+            **data,
+            "limit": data.get("limit") or None,
+            "days": data.get("days") or None,
+            "remaining": data.get("remaining") if data.get("limit") else None,
+        }
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class Quotas:
-    movie: Quota
-    tv: Quota
+    movie: Quota = Quota()
+    tv: Quota = Quota()
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_seerr(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        return {"movie": data.get("movie") or {}, "tv": data.get("tv") or {}}
 
     def of(self, media_type: MediaType) -> Quota:
         return self.movie if media_type == MediaType.MOVIE else self.tv
@@ -356,55 +381,59 @@ class Quotas:
 UNLIMITED = Quota(limit=None, days=None, used=0, remaining=None, restricted=False)
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class Named:
     id: int
-    name: str
+    name: Text = Field("", validation_alias=AliasChoices("name", "label"))
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class ArrServer:
     """A Radarr or Sonarr that Seerr sends approved requests to, as its settings describe it."""
 
     id: int
-    name: str
-    is_4k: bool
-    is_default: bool
-    url: str  # where Seerr reaches it: scheme, host, port and base path
-    root_folder: str = ""  # where Seerr has it put what's requested (`activeDirectory`)
+    name: Text = ""
+    is_4k: Flag = Field(False, validation_alias=AliasChoices("is_4k", "is4k"))
+    is_default: Flag = Field(False, validation_alias=AliasChoices("is_default", "isDefault"))
+    url: str = ""  # where Seerr reaches it: scheme, host, port and base path
+    # Where Seerr has it put what's requested.
+    root_folder: str = Field("", validation_alias=AliasChoices("root_folder", "activeDirectory"))
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> ArrServer:
-        scheme = "https" if raw.get("useSsl") else "http"
-        base = (raw.get("baseUrl") or "").rstrip("/")
-        return cls(
-            id=int(raw["id"]),
-            name=raw.get("name") or "",
-            is_4k=bool(raw.get("is4k", False)),
-            is_default=bool(raw.get("isDefault", False)),
-            url=f"{scheme}://{raw['hostname']}:{int(raw['port'])}{base}",
-            root_folder=raw.get("activeDirectory") or "",
-        )
+    def _from_seerr(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        scheme = "https" if data.get("useSsl") else "http"
+        base = (data.get("baseUrl") or "").rstrip("/")
+        return {
+            **data,
+            "url": f"{scheme}://{data['hostname']}:{int(data['port'])}{base}",
+            "activeDirectory": data.get("activeDirectory") or "",
+        }
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class ServerOptions:
     """A server's profiles and tags, and the tags Seerr applies by default."""
 
     profiles: tuple[Named, ...]
-    tags: tuple[Named, ...]
+    tags: tuple[Named, ...] = ()
     default_tags: tuple[int, ...] = ()
     anime_tags: tuple[int, ...] = ()
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> ServerOptions:
-        server = raw.get("server") or {}
-        return cls(
-            profiles=tuple(Named(int(p["id"]), p.get("name") or "") for p in raw["profiles"]),
-            tags=tuple(Named(int(t["id"]), t.get("label") or "") for t in raw.get("tags") or []),
-            default_tags=tuple(int(t) for t in server.get("activeTags") or []),
-            anime_tags=tuple(int(t) for t in server.get("activeAnimeTags") or []),
-        )
+    def _from_seerr(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        server = data.get("server") or {}
+        return {
+            "profiles": data["profiles"],
+            "tags": data.get("tags") or (),
+            "default_tags": server.get("activeTags") or (),
+            "anime_tags": server.get("activeAnimeTags") or (),
+        }
 
     def tag(self, label: str) -> Named | None:
         return next((t for t in self.tags if t.name.lower() == label.lower()), None)
@@ -422,19 +451,22 @@ class Routing:
     profile_id: int | None = None
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class SeerrUser:
     id: int
-    email: str
-    username: str
+    email: str = ""
+    username: str = ""
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> SeerrUser:
-        return cls(
-            id=int(raw["id"]),
-            email=(raw.get("email") or "").lower(),
-            username=raw.get("displayName") or raw.get("username") or "",
-        )
+    def _from_seerr(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        return {
+            "id": data["id"],
+            "email": (data.get("email") or "").lower(),
+            "username": data.get("displayName") or data.get("username") or "",
+        }
 
 
 class IssueType(enum.IntEnum):
@@ -464,7 +496,7 @@ _ISSUE_LABELS = {
 }
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class Issue:
     """An open Seerr issue: what it's about and who raised it."""
 
@@ -477,16 +509,19 @@ class Issue:
     season: int | None = None
     episode: int | None = None
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> Issue:
-        media = raw.get("media") or {}
-        return cls(
-            id=int(raw["id"]),
-            kind=IssueType.of(raw.get("issueType")).label,
-            media_type=MediaType(media.get("mediaType")),
-            tmdb_id=int(media.get("tmdbId") or 0),
-            reporter=_user_name(raw.get("createdBy") or {}),
-            created_at=raw.get("createdAt") or "",
-            season=raw.get("problemSeason") or None,
-            episode=raw.get("problemEpisode") or None,
-        )
+    def _from_seerr(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        media = data.get("media") or {}
+        return {
+            "id": data["id"],
+            "kind": IssueType.of(data.get("issueType")).label,
+            "media_type": media.get("mediaType"),
+            "tmdb_id": int(media.get("tmdbId") or 0),
+            "reporter": _user_name(data.get("createdBy") or {}),
+            "created_at": data.get("createdAt") or "",
+            "season": data.get("problemSeason") or None,
+            "episode": data.get("problemEpisode") or None,
+        }

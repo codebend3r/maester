@@ -1,7 +1,7 @@
 from dataclasses import replace
 
 from sparrow.agent.tools import Refused, Tier, registry
-from sparrow.clients.arr import HistoryEvent, QueueItem
+from sparrow.clients.arr_records import HistoryEvent, QueueItem
 from sparrow.clients.radarr import Movie
 from sparrow.clients.sabnzbd import Download
 from sparrow.clients.seerr import MediaDetails, MediaStatus

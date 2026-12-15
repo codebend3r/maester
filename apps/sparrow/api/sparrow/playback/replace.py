@@ -30,7 +30,7 @@ from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 
 from sparrow.clients import ClientError, Services
-from sparrow.clients.arr import HistoryEvent
+from sparrow.clients.arr_records import HistoryEvent
 from sparrow.formatting import gigabytes
 from sparrow.notify import AdminPost
 from sparrow.playback.items import LocatedFile

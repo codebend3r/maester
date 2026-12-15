@@ -1,37 +1,31 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, ClassVar, Protocol
+from typing import TYPE_CHECKING, ClassVar, Protocol
 
-from sparrow.clients.arr import Arr, ArrClient, FakeArr, RootFolder, roomy
+from pydantic import AliasChoices, AliasPath, Field
+from pydantic.dataclasses import dataclass as record
+
+from sparrow.clients.arr import Arr, ArrClient, FakeArr, roomy
+from sparrow.clients.arr_records import ArrService, RootFolder
+from sparrow.clients.wire import RECORD, Count, Flag, Text
 
 if TYPE_CHECKING:
     from sparrow.clients.seerr import MediaDetails
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class Movie:
-    id: int
-    title: str
-    tmdb_id: int
-    year: int | None
-    path: str
-    monitored: bool
-    has_file: bool
-    file_id: int | None
-
-    @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> Movie:
-        return cls(
-            id=int(raw.get("id") or 0),
-            title=raw.get("title") or "",
-            tmdb_id=int(raw.get("tmdbId") or 0),
-            year=raw.get("year"),
-            path=raw.get("path") or "",
-            monitored=bool(raw.get("monitored", False)),
-            has_file=bool(raw.get("hasFile", False)),
-            file_id=int(raw["movieFile"]["id"]) if raw.get("movieFile") else None,
-        )
+    id: Count = 0
+    title: Text = ""
+    tmdb_id: Count = Field(0, validation_alias=AliasChoices("tmdb_id", "tmdbId"))
+    year: int | None = None
+    path: Text = ""
+    monitored: Flag = False
+    has_file: Flag = Field(False, validation_alias=AliasChoices("has_file", "hasFile"))
+    file_id: int | None = Field(
+        None, validation_alias=AliasChoices("file_id", AliasPath("movieFile", "id"))
+    )
 
 
 class Radarr(Arr, Protocol):
@@ -41,17 +35,13 @@ class Radarr(Arr, Protocol):
 
 class RadarrClient(ArrClient):
     service = "radarr"
-    history_scope = ("movie", "movieId")
-    queue_includes = ("includeUnknownMovieItems", "includeMovie")
-    file_scope = ("moviefile", "movieId")
-    search_command = ("MoviesSearch", "movieIds")
 
     async def movies(self) -> list[Movie]:
-        return [Movie.from_api(m) for m in await self.get_json(f"{self.api}/movie")]
+        return await self.get_as(list[Movie], self.api_path("movie"))
 
     async def movie_by_tmdb(self, tmdb_id: int) -> Movie | None:
-        rows = await self.get_json(f"{self.api}/movie", params={"tmdbId": tmdb_id})
-        return Movie.from_api(rows[0]) if rows else None
+        rows = await self.get_as(list[Movie], self.api_path("movie"), params={"tmdbId": tmdb_id})
+        return rows[0] if rows else None
 
     async def find_id(self, details: MediaDetails) -> int | None:
         """The movie's id here, by its TMDB id; None when this Radarr hasn't it."""
@@ -61,7 +51,7 @@ class RadarrClient(ArrClient):
 
 @dataclass
 class FakeRadarrClient(FakeArr):
-    service: ClassVar[str] = "radarr"
+    service: ClassVar[ArrService] = "radarr"
 
     roots: list[RootFolder] = field(default_factory=lambda: roomy("/Movies"))
     movie_list: list[Movie] = field(default_factory=list)

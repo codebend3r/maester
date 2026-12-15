@@ -1,9 +1,11 @@
 /**
- * sparrow's own API, on the same origin in every setup: in development Vite
+ * Sparrow's own API, on the same origin in every setup: in development Vite
  * proxies to it, whether the real server or the sandbox is listening. Writes
  * are JSON, which the server requires.
  */
+import { AUTH_CONFIG_STATES, type AuthConfig, isAuthConfig } from '@raven/core'
 import { AUTH_SCHEMES, CONTENT_TYPES, HEADERS, HTTP_METHODS, isRecord } from '@shared/http'
+import type { Schemas } from '@/lib/contract'
 import { CHAT_EVENTS, isPresent, toChatEvent, toNotice } from '@/lib/events'
 import { type RawEvent, readEvents } from '@/lib/sse'
 import { useAuthSession } from '@/stores/authSession'
@@ -21,13 +23,10 @@ export const ROUTES = {
   usage: '/api/chat/usage',
 } as const
 
-// A picker's choice, sent back as the user's next message.
-type PickBody = { label: string; value: string; year: number | null }
-
-// A turn's route and the body it takes: a message, or a picker's choice.
+// A turn's route and its body: a message, or a picker's choice sent back as the next message.
 export type Turn =
-  | { route: typeof ROUTES.chat; body: { text: string } }
-  | { route: typeof ROUTES.pick; body: PickBody }
+  | { route: typeof ROUTES.chat; body: Schemas['Message'] }
+  | { route: typeof ROUTES.pick; body: Schemas['Pick'] }
 
 export const TIERS = {
   friend: 'friend',
@@ -61,7 +60,7 @@ export type Me =
   | { state: typeof SIGN_IN_STATES.notApproved }
   | { state: typeof SIGN_IN_STATES.unavailable }
 
-// Why sparrow turned a request away, as its body's `reason` says.
+// Why Sparrow turned a request away, as its body's `reason` says.
 export const REFUSALS = {
   signedOut: 'signed_out',
   signInUnavailable: 'sign_in_unavailable',
@@ -80,44 +79,9 @@ type Refusal = keyof typeof REFUSED_STATES
 const isRefusal = (value: unknown): value is Refusal =>
   Object.values(REFUSALS).some((reason) => reason === value)
 
-// raven's sign-in setup, as sparrow relays it from raven's `/api/auth/config`.
-export const AUTH_CONFIG_STATES = {
-  off: 'off',
-  unavailable: 'unavailable',
-  ready: 'ready',
-} as const
-
-export type ReadyAuthConfig = {
-  state: typeof AUTH_CONFIG_STATES.ready
-  supabaseUrl: string
-  publishableKey: string
-}
-
-export type AuthConfig =
-  | { state: typeof AUTH_CONFIG_STATES.off }
-  | { state: typeof AUTH_CONFIG_STATES.unavailable }
-  | ReadyAuthConfig
-
 const UNAVAILABLE_CONFIG = { state: AUTH_CONFIG_STATES.unavailable } as const
 
-const toAuthConfig = (value: unknown): AuthConfig => {
-  if (!isRecord(value)) return UNAVAILABLE_CONFIG
-  if (value.state === AUTH_CONFIG_STATES.off) return { state: AUTH_CONFIG_STATES.off }
-  if (
-    value.state === AUTH_CONFIG_STATES.ready &&
-    typeof value.supabaseUrl === 'string' &&
-    typeof value.publishableKey === 'string'
-  ) {
-    return {
-      state: AUTH_CONFIG_STATES.ready,
-      supabaseUrl: value.supabaseUrl,
-      publishableKey: value.publishableKey,
-    }
-  }
-  return UNAVAILABLE_CONFIG
-}
-
-// One message of an eval case, with what the case expects of sparrow's answer.
+// One message of an eval case, with what the case expects of Sparrow's answer.
 export type CaseTurn = {
   user: string
   expectTools: string[]
@@ -130,7 +94,7 @@ type SandboxCase = { id: string; name: string }
 
 export type SandboxState = {
   model: string
-  // The real raven the sandbox searches, or null for the case's fake.
+  // The real Raven the sandbox searches, or null for the case's fake.
   raven: string | null
   // The open world's id, which names its conversation.
   world: string
@@ -223,7 +187,7 @@ const toSandboxState = (value: unknown): SandboxState => {
   }
 }
 
-// Who is signed in, or why nobody may chat: signed out, not approved in raven, or sign-in down.
+// Who is signed in, or why nobody may chat: signed out, not approved in Raven, or sign-in down.
 export const fetchMe = async (): Promise<Me> => {
   const response = await get(ROUTES.me)
   const body = await readJson(response)
@@ -242,11 +206,12 @@ export const fetchMe = async (): Promise<Me> => {
   return { state: SIGN_IN_STATES.signedIn, id: user.id, email: user.email, tier: body.tier }
 }
 
-// raven's sign-in setup; `unavailable` whenever it can't be read.
+// Raven's sign-in setup; `unavailable` whenever it can't be read.
 export const fetchAuthConfig = async (): Promise<AuthConfig> => {
   const response = await fetch(ROUTES.authConfig).catch(() => null)
   if (response === null || !response.ok) return UNAVAILABLE_CONFIG
-  return toAuthConfig(await readJson(response))
+  const config = await readJson(response)
+  return isAuthConfig(config) ? config : UNAVAILABLE_CONFIG
 }
 
 // The sandbox's world, or null when the real server is listening instead.
@@ -300,7 +265,10 @@ type DecideProps = {
 
 export const decide = async ({ pendingId, approve }: DecideProps): Promise<Decision> => {
   const body = await readJson(
-    await post({ url: ROUTES.decide, body: { pending_id: pendingId, approve } }),
+    await post({
+      url: ROUTES.decide,
+      body: { pending_id: pendingId, approve } satisfies Schemas['Press'],
+    }),
   )
   if (!isRecord(body) || typeof body.text !== 'string' || typeof body.settled !== 'boolean') {
     throw new ApiError(502)

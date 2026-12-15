@@ -7,7 +7,7 @@ import pytest
 from sparrow.agent.runner import ToolRunner
 from sparrow.agent.tools import Failed, Ok, Refused, Tier, registry
 from sparrow.clients import ClientError
-from sparrow.clients.arr import HistoryEvent, MediaFile
+from sparrow.clients.arr_records import HistoryEvent, MediaFile
 from sparrow.clients.media import Inspection
 from sparrow.clients.radarr import Movie
 from sparrow.config import Guardrails

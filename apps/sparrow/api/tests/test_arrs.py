@@ -4,8 +4,9 @@ import pytest
 import respx
 
 from sparrow.agent.tools import Failed, Ok, Refused, Tier, ToolContext
-from sparrow.clients.arr import RootFolder
-from sparrow.clients.arr_library import ArrLibraryClient, CustomFilter, FakeArrLibrary, HistoryRow
+from sparrow.clients.arr import Health, LidarrClient
+from sparrow.clients.arr_records import CustomFilter, HistoryRow, RootFolder
+from sparrow.clients.radarr import FakeRadarrClient, RadarrClient
 from sparrow.config import Settings
 from sparrow.memo import Memo
 from sparrow.tools.arr_filters import Pick, UnreadableRule, holds
@@ -42,8 +43,7 @@ def movie(n, title, folder, size=0, **extra):
 
 
 def radarr(**kwargs):
-    return FakeArrLibrary(
-        service="radarr",
+    return FakeRadarrClient(
         host="vermithor",
         records=[
             movie(1, "Love Liza", "/Meleys/Movies/Requests/Love Liza (2002)", 1_500_000_000),
@@ -58,9 +58,9 @@ def radarr(**kwargs):
 
 
 def admin_with(services, *libraries):
-    services.arr_libraries = {}
+    services.arrs = {}
     for lib in libraries:
-        services.arr_libraries.setdefault(lib.service, {})[lib.host] = lib
+        services.arrs.setdefault(lib.service, {})[lib.host] = lib
     return ToolContext("d1", Tier.ADMIN, services, None, Settings(), Memo())
 
 
@@ -127,9 +127,7 @@ async def test_arr_titles_refuses_what_it_cannot_answer(services):
 
 
 async def test_every_host_answers_and_names_its_own(services):
-    other = FakeArrLibrary(
-        service="radarr", host="meleys", records=[movie(9, "Arrival", "/Movies/A/Arrival", 1)]
-    )
+    other = FakeRadarrClient(host="meleys", records=[movie(9, "Arrival", "/Movies/A/Arrival", 1)])
     reply = await arr_titles(admin_with(services, radarr(), other), "radarr", title="arr")
     assert reply.content["titles"] == [
         {**reply.content["titles"][0], "title": "Arrival", "host": "meleys"}
@@ -137,7 +135,9 @@ async def test_every_host_answers_and_names_its_own(services):
 
 
 async def test_arr_overview_counts_each_root_folder_and_shows_the_filters(services):
-    ctx = admin_with(services, radarr(health=["error: root folder missing"], queued=2))
+    ctx = admin_with(
+        services, radarr(checks=[Health(type="error", message="root folder missing")], queued=2)
+    )
     reply = await arr_overview(ctx, "radarr", host="vermithor")
     host = reply.content["hosts"]["vermithor"]
     assert host["titles"]["total"] == 4 and host["titles"]["missing"] == 1
@@ -169,7 +169,7 @@ async def test_arr_history_narrows_to_one_kind_of_event(services):
             None,
         ),
     ]
-    ctx = admin_with(services, radarr(events=events))
+    ctx = admin_with(services, radarr(recent=events))
     failed = await arr_history(ctx, "radarr", event="failed")
     assert failed.content["events"] == [
         {
@@ -248,7 +248,7 @@ async def test_the_client_reads_radarr_and_moves_through_its_editor():
     )
     respx.get(f"{BASE}/api/v3/qualityprofile").respond(json=[{"id": 4, "name": "HD-1080p"}])
     respx.get(f"{BASE}/api/v3/tag").respond(json=[{"id": 1, "label": "1-cjrivas"}])
-    client = ArrLibraryClient("radarr", "vermithor", BASE, "key")
+    client = RadarrClient("vermithor", BASE, "key")
     (liza,) = await client.titles()
     assert (liza.profile, liza.tags, liza.quality, liza.release) == (
         "HD-1080p",
@@ -296,7 +296,7 @@ async def test_lidarr_lists_artists_on_v1_with_their_tracks():
             ]
         }
     )
-    client = ArrLibraryClient("lidarr", "vermithor", base, "key")
+    client = LidarrClient("vermithor", base, "key")
     (chainz,) = await client.titles()
     assert (chainz.title, chainz.have, chainz.want, chainz.size_bytes) == (
         "2 Chainz",
@@ -304,6 +304,6 @@ async def test_lidarr_lists_artists_on_v1_with_their_tracks():
         139,
         3_892_033_756,
     )
-    (event,) = await client.history(5)
+    (event,) = await client.recent_history(5)
     assert event.title == "2 Chainz: Rap or Go to the League"
     assert history.calls.last.request.url.params["pageSize"] == "5"

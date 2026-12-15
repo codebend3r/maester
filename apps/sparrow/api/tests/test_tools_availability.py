@@ -1,6 +1,6 @@
 from dataclasses import replace
 
-from sparrow.clients.arr import MediaFile
+from sparrow.clients.arr_records import MediaFile
 from sparrow.clients.seerr import ANIME_KEYWORD, MediaDetails, MediaStatus, Season
 from sparrow.clients.sonarr import Series
 from sparrow.tools.availability import check_availability

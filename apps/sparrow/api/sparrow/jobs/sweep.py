@@ -30,7 +30,8 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 
 from sparrow.clients import ClientError, Services
-from sparrow.clients.arr import Arr, QueueItem
+from sparrow.clients.arr import Arr
+from sparrow.clients.arr_records import QueueItem
 from sparrow.clients.base import Answers, gather_each
 from sparrow.config import Settings
 from sparrow.formatting import humanized

@@ -2,7 +2,7 @@ from dataclasses import replace
 
 import pytest
 
-from sparrow.clients.arr import MediaFile
+from sparrow.clients.arr_records import MediaFile
 from sparrow.clients.radarr import Movie
 from sparrow.clients.seerr import ArrRef, MediaDetails, MediaStatus
 from sparrow.clients.sonarr import Series
