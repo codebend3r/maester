@@ -7,7 +7,8 @@ import {
   METER_READ_MS,
   measureOf,
 } from '@/main/player/soundMeter'
-import { createFakeMpv, fakeTimers } from '@/main/test/playerFakes'
+import { createFakeMpv } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 
 const RMS = 'lavfi.astats.Overall.RMS_level'
 const PEAK = 'lavfi.astats.Overall.Peak_level'

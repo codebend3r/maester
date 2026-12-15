@@ -31,6 +31,7 @@ import {
   type Track,
   DOWNLOAD_GROUP_PREFIXES,
   downloadGroupKey,
+  decode,
 } from '@raven/core'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { parseJson } from '@/main/parseJson'
@@ -152,7 +153,7 @@ const read = async <T>({ calls, call, guard }: ReadProps<T>): Promise<Read<T>> =
   if (!isSuccessStatus(result.status)) {
     return fail({ reason: EXPAND_REASONS.unreachable, message: CALL_MESSAGES.unreachable })
   }
-  const value = parseJson(result.body)
+  const value = decode({ guard, value: parseJson(result.body) })
   return guard(value)
     ? { ok: true, value }
     : fail({ reason: EXPAND_REASONS.unreadable, message: EXPAND_MESSAGES.unreadable })

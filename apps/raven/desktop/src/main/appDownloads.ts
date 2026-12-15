@@ -13,7 +13,7 @@ import type { SwitchingServer } from '@/main/servers/activeServer'
 import { fetchDownload } from '@/main/netFetches'
 import { makeDir, openPart, removeTree, sizeOf } from '@/main/nodeFs'
 import type { ServerPlumbing } from '@/main/servers/serverPlumbing'
-import type { Timers } from '@shared/desktop'
+import { ELECTRON_EVENTS, type Timers } from '@shared/desktop'
 
 type OpenAppDownloadsProps = {
   stores: AppStores
@@ -86,7 +86,7 @@ export const openAppDownloads = ({
     stat: (path) => stat(path),
     accountIdOf,
   })
-  app.once('before-quit', () => downloads.dispose())
+  app.once(ELECTRON_EVENTS.beforeQuit, () => downloads.dispose())
   // A sign out: the downloads fetched with the account's ticket stop too.
   accessEnds.listen(() => downloads.accessEnded())
   // Another account signed in, or none: what the last one watched stays with it.

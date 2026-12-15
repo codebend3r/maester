@@ -1,10 +1,11 @@
 import { DOWNLOAD_STATUS_KINDS } from '@raven/core'
 import { entryById, type DownloadEntry } from '@/main/downloads/downloadState'
 import type { DownloadsStore } from '@/main/downloads/downloadStore'
-import { errorText } from '@/main/log/errorText'
+import { errorText } from '@shared/desktop'
 import { loggable } from '@/main/servers/serverCalls'
 import type { Timers } from '@shared/desktop'
 import { TIMER_MAX_MS } from '@/main/timers'
+import { whenEnded } from '@/main/bounded'
 
 // A download set to delete once watched goes this long after it counts as watched.
 export const AUTO_DELETE_DELAY_MS = 600_000
@@ -25,6 +26,8 @@ export type AutoDeleteDeps = {
   remove: (downloadId: string) => Promise<boolean>
   onDeleted: (entry: DownloadEntry) => void
   warn: (message: string) => void
+  // Aborted as the service goes: every clock stops and none starts.
+  lifetime: AbortSignal
 }
 
 type ScheduleProps = { downloadId: string }
@@ -51,7 +54,6 @@ export type AutoDelete = {
   rearm: () => void
   // When the clock deletes this download, while it runs; null once it waits on the viewer.
   deletesAt: (input: DeletesAtProps) => number | null
-  dispose: () => void
 }
 
 const CLOCK_KINDS = { running: 'running', held: 'held', deleting: 'deleting' } as const
@@ -89,8 +91,8 @@ export const isDueForDeletion = ({ entry, now }: IsDueForDeletionProps): boolean
 
 export const createAutoDelete = (deps: AutoDeleteDeps): AutoDelete => {
   const { store, timers } = deps
+  const { lifetime } = deps
   const clocks = new Map<string, Clock>()
-  let isDisposed = false
 
   const entryOf = (downloadId: string): DownloadEntry | null =>
     entryById({ state: store.read(), downloadId })
@@ -123,7 +125,7 @@ export const createAutoDelete = (deps: AutoDeleteDeps): AutoDelete => {
 
   // The time came: deletes the download, or holds it while the viewer is still on it.
   const due = (downloadId: string): void => {
-    if (isDisposed || clocks.get(downloadId)?.kind === CLOCK_KINDS.deleting) return
+    if (lifetime.aborted || clocks.get(downloadId)?.kind === CLOCK_KINDS.deleting) return
     const entry = entryOf(downloadId)
     if (entry === null || watchedAtOf(entry) === null) return cancel({ downloadId })
     if (deps.isPlaying(downloadId) || deps.isMidTitle(downloadId)) {
@@ -145,7 +147,7 @@ export const createAutoDelete = (deps: AutoDeleteDeps): AutoDelete => {
    * and the timer then arms the rest, so the clock never runs out early.
    */
   const arm = ({ downloadId, at }: ArmProps): void => {
-    if (isDisposed) return
+    if (lifetime.aborted) return
     const wait = at - deps.now()
     if (wait <= 0) return due(downloadId)
     const timer = timers.set({
@@ -196,10 +198,11 @@ export const createAutoDelete = (deps: AutoDeleteDeps): AutoDelete => {
     return clock?.kind === CLOCK_KINDS.running ? clock.at : null
   }
 
-  const dispose: AutoDelete['dispose'] = () => {
-    isDisposed = true
-    ;[...clocks.keys()].forEach((downloadId) => cancel({ downloadId }))
-  }
+  // Every clock stops as the service goes.
+  whenEnded({
+    lifetime,
+    run: () => [...clocks.keys()].forEach((downloadId) => cancel({ downloadId })),
+  })
 
-  return { rebuild, schedule, cancel, playbackLeft, rearm, deletesAt, dispose }
+  return { rebuild, schedule, cancel, playbackLeft, rearm, deletesAt }
 }

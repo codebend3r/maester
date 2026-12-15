@@ -1,6 +1,6 @@
 import { UPDATE_WORDS, type UpdateStatus } from '@raven/core'
 import { type ConfigStore, setUpdates } from '@/main/desktopConfig'
-import { errorText } from '@/main/log/errorText'
+import { errorText } from '@shared/desktop'
 import {
   isCheckDue,
   RELEASES_URL,

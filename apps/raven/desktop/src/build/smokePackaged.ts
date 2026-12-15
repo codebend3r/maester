@@ -22,6 +22,7 @@ import {
 } from '@/build/smokeVerdict'
 import { LOG_FILE } from '@/main/log/log'
 import { isMissingFile } from '@shared/desktop'
+import { sleep } from '@shared/http'
 
 const POLL_MS = 250
 const RUNNING_PATTERN = 'Raven.app/Contents/MacOS/Raven'
@@ -29,7 +30,6 @@ const MARKS = ['raven-launch-ms ', 'raven-quit-ms '] as const
 const ENV_NAMES = { appData: 'APPDATA' } as const
 
 const execFileAsync = promisify(execFile)
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 type SizeOfProps = { path: string }
 

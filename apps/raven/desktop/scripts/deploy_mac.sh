@@ -14,7 +14,7 @@ INSTALLED="/Applications/Raven.app"
 say() { printf '\n==> %s\n' "$*"; }
 
 if [ ! -d "$PACKAGED" ]; then
-  echo "No packaged Raven at $PACKAGED: run bun run desktop:make first." >&2
+  echo "No packaged Raven at $PACKAGED: run bunx nx run @raven/desktop:make first." >&2
   exit 1
 fi
 

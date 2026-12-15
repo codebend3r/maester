@@ -15,7 +15,7 @@ import { TICKET_OUTCOMES, type TicketOutcome } from '@/main/servers/accountTicke
 import { createOriginPicks } from '@/main/servers/originPicks'
 import { ticks } from '@/main/test/downloadFakes'
 import { pingNetwork, type PingAnswer } from '@/main/test/pingNetwork'
-import { fakeTimers } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 import { fakeCalls, keyOf, ok, type Reply } from '@/main/test/serverFakes'
 
 const SERVER_ID = '6f1c1c0e-3b0a-4f4e-8a55-0d2f3c5b7e11'

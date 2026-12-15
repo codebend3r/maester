@@ -8,7 +8,8 @@ import { type EndReason, type Ending, ENDINGS, type Failure } from '@/main/playe
 import type { FailureExplainer, LoadTarget } from '@/main/player/loadTarget'
 import { PLAYER_PHASES, type ShowingPhase } from '@/main/player/phases'
 import { PLAYER_MESSAGES } from '@/main/player/playerMessages'
-import { messageOf } from '@/shared/messageOf'
+import type { GuardTaker } from '@/main/player/serviceKit'
+import { messageOf } from '@shared/http'
 
 // What a server title's failure says when the server cannot say why.
 export const LOST: Failure = { reason: PLAYER_ERROR_REASONS.network, message: PLAYER_MESSAGES.lost }
@@ -23,8 +24,8 @@ type CreateEndingReportsProps = {
   emit: (event: PlayerEvent) => void
   warn: (message: string) => void
   explain: FailureExplainer
-  // The service's epoch, so an explanation that answers after something newer is dropped.
-  epoch: () => number
+  // The service's guard, so an explanation that answers after something newer is dropped.
+  guard: GuardTaker
 }
 
 type EmitFailureProps = { failure: Failure; during: ShowingPhase; target: LoadTarget }
@@ -38,7 +39,7 @@ export type FinishProps = {
 }
 
 // What a title's end tells the page and the log.
-export const createEndingReports = ({ emit, warn, explain, epoch }: CreateEndingReportsProps) => {
+export const createEndingReports = ({ emit, warn, explain, guard }: CreateEndingReportsProps) => {
   /**
    * An error the page hears: as it is for a file, or as the server explains it for a server
    * title, unless something newer overtook the ending while the server answered.
@@ -48,7 +49,7 @@ export const createEndingReports = ({ emit, warn, explain, epoch }: CreateEnding
       emit({ type: PLAYER_EVENTS.error, ...failure })
       return
     }
-    const token = epoch()
+    const isCurrent = guard()
     const explainSafely = async (): Promise<Failure> => {
       try {
         return await explain({ target, phase: during })
@@ -59,7 +60,7 @@ export const createEndingReports = ({ emit, warn, explain, epoch }: CreateEnding
     }
     const report = async () => {
       const explained = await explainSafely()
-      if (token !== epoch()) return
+      if (!isCurrent()) return
       emit({ type: PLAYER_EVENTS.error, reason: explained.reason, message: explained.message })
     }
     report().catch((error: unknown) => {

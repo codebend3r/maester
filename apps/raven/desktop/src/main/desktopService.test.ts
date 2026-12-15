@@ -14,7 +14,7 @@ import { createStateStore, type StateFs } from '@/main/stateStore'
 import { EMPTY_STATE } from '@/main/playerState'
 import { createDesktopService, MESSAGES } from '@/main/desktopService'
 import { DIRECTORY_MESSAGES } from '@/main/servers/serverDirectory'
-import type { DownloadService } from '@/main/downloads/downloadService'
+import type { DownloadService, PagePlayback } from '@/main/downloads/downloadService'
 import type { ConfigStore, DesktopConfig } from '@/main/desktopConfig'
 import type { ServerTitles } from '@/main/servers/serverTitles'
 import { configFor } from '@/main/test/configFakes'
@@ -93,8 +93,8 @@ const fakeDownloads = ({ grants, savedPosition, serverPosition }: FakeDownloadsP
   const note = (name: string, input: unknown = null) => {
     reached.push({ name, input })
   }
-  const downloads: DownloadService = {
-    pictureOf: () => null,
+  const labelOf: PagePlayback['labelOf'] = ({ path }) => DOWNLOAD_LABELS.get(path) ?? null
+  const playback: PagePlayback = {
     open: async (input) => {
       note('open', input)
       return PLAY_REPLY
@@ -105,12 +105,18 @@ const fakeDownloads = ({ grants, savedPosition, serverPosition }: FakeDownloadsP
     },
     trackPathOf: async () => null,
     sidecarsOf: () => [],
-    fromLabelOf: ({ path }) =>
-      path.startsWith(`${DOWNLOADED}/`) ? 'Downloaded from Vhagar' : null,
-    labelOf: ({ path }) => DOWNLOAD_LABELS.get(path) ?? null,
-    mediaIdOf: ({ path }) => DOWNLOAD_MEDIA.get(path) ?? null,
-    logoOf: () => null,
-    serverPositionOf: () => serverPosition,
+    labelOf,
+    localFileOf: ({ file }) => {
+      const label = labelOf({ path: file.path })
+      if (label === null || !file.path.startsWith(`${DOWNLOADED}/`)) return null
+      return {
+        label,
+        folder: 'Downloaded from Vhagar',
+        mediaId: DOWNLOAD_MEDIA.get(file.path) ?? null,
+        logo: null,
+        serverPosition,
+      }
+    },
     // The first download's next is the second, as its group would have it; any other file has none.
     nextOf: async ({ fileId }) => {
       if (grants.fileOf(fileId)?.path !== DOWNLOAD_ONE) return null
@@ -123,6 +129,10 @@ const fakeDownloads = ({ grants, savedPosition, serverPosition }: FakeDownloadsP
     },
     notePlaying: (input) => note('notePlaying', input),
     playbackLeft: (input) => note('playbackLeft', input),
+  }
+  const downloads: DownloadService = {
+    playback,
+    pictureOf: () => null,
     pageReady: () => note('pageReady'),
     ask: async (input) => {
       note('ask', input)
@@ -227,6 +237,7 @@ const memoryConfig = (): ConfigStore & { set: (config: DesktopConfig) => void } 
     },
     flush: async () => undefined,
     isDirty: () => false,
+    subscribe: () => () => undefined,
     set: (config) => {
       state.value = config
     },

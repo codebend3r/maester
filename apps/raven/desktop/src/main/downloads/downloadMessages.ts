@@ -1,11 +1,13 @@
-import { AUTH_REFUSALS, DOWNLOAD_KINDS, type DownloadKind } from '@raven/core'
-import { SERVER_NAME } from '@/main/desktopConfig'
 import {
+  AUTH_REFUSALS,
+  DOWNLOAD_KINDS,
+  type DownloadKind,
   FAIL_REASONS,
-  type Failure,
   PAUSE_REASONS,
   type PauseReason,
-} from '@/main/downloads/downloadState'
+} from '@raven/core'
+import { SERVER_NAME } from '@/main/desktopConfig'
+import { type Failure } from '@/main/downloads/downloadState'
 import { EXPAND_MESSAGES } from '@/main/downloads/expand'
 import type { AccountRefusal } from '@/main/servers/authRefusals'
 

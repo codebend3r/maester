@@ -5,12 +5,9 @@ import {
   isMediaId,
   isOpaqueId,
   isSidecarTrackId,
-} from '@raven/core'
-import {
   isPictureExtension,
-  isPictureFolder,
-  type SavedPicture,
-} from '@/main/downloads/downloadState'
+} from '@raven/core'
+import { isPictureFolder, type SavedPicture } from '@/main/downloads/downloadState'
 
 // What a download leaves free on the disk, so the system and Raven keep room to work.
 export const SPACE_RESERVE_BYTES = 2 * 1024 ** 3

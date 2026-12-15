@@ -1,6 +1,8 @@
 import {
   EMPTY_DOWNLOADS,
   NO_PENDING,
+  UNASKED_PICTURES,
+  UNFILED,
   type DownloadEntry,
   type DownloadsState,
 } from '@/main/downloads/downloadState'
@@ -26,6 +28,8 @@ export const entry = (overrides: Partial<DownloadEntry> = {}): DownloadEntry => 
   watchedAt: null,
   serverPosition: 0,
   pending: NO_PENDING,
+  filing: UNFILED,
+  pictures: UNASKED_PICTURES,
   createdAt: 100,
   track: undefined,
   ...overrides,

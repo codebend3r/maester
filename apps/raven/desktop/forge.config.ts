@@ -3,16 +3,13 @@ import { MakerZIP } from '@electron-forge/maker-zip'
 import { FusesPlugin } from '@electron-forge/plugin-fuses'
 import type { ForgeConfig } from '@electron-forge/shared-types'
 import { FuseV1Options, FuseVersion } from '@electron/fuses'
-import { MakerDmg, macInfoFor } from '@shared/desktop/build'
+import { FUSES, MakerDmg, isPackagedPath, macInfoFor, signingFrom } from '@shared/desktop/build'
 // Forge loads this file through jiti, which reads no tsconfig `paths`: relative imports only.
 import {
   adHocApps,
   APP_ICON,
   DMG_FILE_STEM,
   FONTS,
-  FUSES,
-  isPackagedPath,
-  signingFrom,
   WEB_DIST,
   WINDOWS_ICON,
 } from './src/build/forgeOptions'

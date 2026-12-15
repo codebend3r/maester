@@ -6,7 +6,7 @@ import {
   type MpvSurface,
   type NativeTarget,
 } from '@raven/mpv'
-import { messageOf } from '@/shared/messageOf'
+import { messageOf } from '@shared/http'
 
 // A surface's kind, or `off` for the test hook's run with no native engine at all.
 export const ENGINE_MODES = { ...MPV_SURFACE_KINDS, off: 'off' } as const
@@ -30,7 +30,7 @@ export const engineModeFrom = ({ isPackaged, env }: EngineModeFromProps): Engine
 const ADDON = 'raven_mpv.node'
 
 type AddonPathForProps = {
-  // The build this process can load, or null where raven has none.
+  // The build this process can load, or null where Raven has none.
   target: NativeTarget | null
   isPackaged: boolean
   appPath: string

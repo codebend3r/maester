@@ -37,7 +37,7 @@ export const isPlayerState = object({
 })
 
 type ResumeEntry = Infer<typeof isResumeEntry>
-export type WindowBounds = Infer<typeof isWindowBounds>
+type WindowBounds = Infer<typeof isWindowBounds>
 export type PlayerState = Infer<typeof isPlayerState>
 
 export type FileFacts = { path: string; size: number; mtimeMs: number }

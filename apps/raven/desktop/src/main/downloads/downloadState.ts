@@ -1,5 +1,20 @@
 import {
+  DOWNLOADING_STATUS,
   DOWNLOAD_STATUS_KINDS,
+  FAILED_FIELDS,
+  FAIL_REASONS,
+  OTHER_FAILURE,
+  PAUSED_STATUS,
+  PAUSE_REASONS,
+  type PauseReason,
+  QUEUED_STATUS,
+  READY_STATUS,
+  advancedFrom,
+  failedWith,
+  isUnderWay,
+  pausedFor,
+  resumedFrom,
+  startedFrom,
   type DownloadLibrary,
   type Infer,
   isBoolean,
@@ -12,6 +27,7 @@ import {
   isMediaId,
   isNumber,
   isOpaqueId,
+  isPictureExtension,
   isSidecarTrackId,
   isString,
   isTrack,
@@ -21,6 +37,7 @@ import {
   object,
   oneOf,
   optional,
+  tagged,
   union,
 } from '@raven/core'
 import { isAccountRefusal } from '@/main/servers/authRefusals'
@@ -28,7 +45,7 @@ import { isAccountRefusal } from '@/main/servers/authRefusals'
 export const DOWNLOADS_FILE = 'downloads.json'
 
 // The version `downloads.json` is written at.
-export const DOWNLOADS_VERSION = 3
+export const DOWNLOADS_VERSION = 4
 
 // A subtitle file kept beside the video: `trackId` is the server's `external-<n>`.
 const isSidecar = object({ trackId: isSidecarTrackId, title: isString, language: isString })
@@ -53,29 +70,6 @@ export const PENDING_FIELDS = {
  */
 export const isPending = object({ ...PENDING_FIELDS, accountId: nullable(isString) })
 
-// Why a download waits paused: the viewer paused it, or the queue did for the disk, a relock or an outage.
-export const PAUSE_REASONS = {
-  viewer: 'viewer',
-  noSpace: 'noSpace',
-  relocked: 'relocked',
-  unreachable: 'unreachable',
-} as const
-
-const isPauseReason = oneOf(Object.values(PAUSE_REASONS))
-
-/**
- * Why a download failed. `account` keeps why the server refused the account and `other` its own
- * words; every other reason says it all.
- */
-export const FAIL_REASONS = {
-  noSpace: 'noSpace',
-  changed: 'changed',
-  unreachable: 'unreachable',
-  gone: 'gone',
-  account: 'account',
-  other: 'other',
-} as const
-
 // The failures that need nothing besides their reason.
 const isPlainFailReason = oneOf([
   FAIL_REASONS.noSpace,
@@ -84,53 +78,40 @@ const isPlainFailReason = oneOf([
   FAIL_REASONS.gone,
 ])
 
-export const QUEUED = object({ kind: oneOf([DOWNLOAD_STATUS_KINDS.queued]) })
-export const DOWNLOADING = object({
-  kind: oneOf([DOWNLOAD_STATUS_KINDS.downloading]),
-  bytes: isNumber,
-})
-export const PAUSED = object({
-  kind: oneOf([DOWNLOAD_STATUS_KINDS.paused]),
-  bytes: isNumber,
-  reason: isPauseReason,
-})
-export const READY = object({ kind: oneOf([DOWNLOAD_STATUS_KINDS.ready]) })
-
 const PLAIN_FAILURE = object({ reason: isPlainFailReason })
 const ACCOUNT_FAILURE = object({
   reason: oneOf([FAIL_REASONS.account]),
   refusal: isAccountRefusal,
 })
-const OTHER_FAILURE = object({ reason: oneOf([FAIL_REASONS.other]), message: isString })
 
 // Why a download failed, as an entry keeps it: the reason, and what that reason needs.
 const isFailure = union(PLAIN_FAILURE, ACCOUNT_FAILURE, OTHER_FAILURE)
 
-// What every failed status keeps besides why: the kind, and the bytes already on disk.
-const FAILED_FIELDS = { kind: oneOf([DOWNLOAD_STATUS_KINDS.failed]), bytes: isNumber }
-
 export type Failure = Infer<typeof isFailure>
+
+/**
+ * A file the outage retry requeued: failing again of the outage is no news, since the row has
+ * said so since it began. The mark goes with the status, at its next change.
+ */
+const AFTER_OUTAGE_STATUS = object({
+  ...QUEUED_STATUS.shape,
+  isRetryAfterOutage: oneOf([true]),
+})
 
 /**
  * A download's status as `downloads.json` keeps it: why it stopped is a reason, and the page's
  * words are built from it when the page reads it.
  */
-const isEntryStatus = union(
-  QUEUED,
-  DOWNLOADING,
-  PAUSED,
+export const isEntryStatus = union(
+  QUEUED_STATUS,
+  AFTER_OUTAGE_STATUS,
+  DOWNLOADING_STATUS,
+  PAUSED_STATUS,
   object({ ...FAILED_FIELDS, ...PLAIN_FAILURE.shape }),
   object({ ...FAILED_FIELDS, ...ACCOUNT_FAILURE.shape }),
   object({ ...FAILED_FIELDS, ...OTHER_FAILURE.shape }),
-  READY,
+  READY_STATUS,
 )
-
-// The kinds of picture file a download keeps, by the extension each is saved under.
-export const PICTURE_EXTENSIONS = { jpg: 'jpg', png: 'png', webp: 'webp', avif: 'avif' } as const
-
-export const isPictureExtension = oneOf(Object.values(PICTURE_EXTENSIONS))
-
-export type PictureExtension = Infer<typeof isPictureExtension>
 
 /**
  * What a picture folder is named after: the item whose art it holds, the album whose cover, or
@@ -153,7 +134,7 @@ export const isPictureFolder = (value: unknown): value is string =>
  * A picture on disk: `pictures/<folder>/<id>.<extension>` under its server's downloads. The id is
  * all the page ever holds of it.
  */
-const isSavedPicture = object({
+export const isSavedPicture = object({
   id: isOpaqueId,
   folder: isPictureFolder,
   extension: isPictureExtension,
@@ -161,25 +142,74 @@ const isSavedPicture = object({
 
 export type SavedPicture = Infer<typeof isSavedPicture>
 
+// The field that tells an entry's pictures and its filing apart.
+const ENTRY_TAG = { kind: 'kind' } as const
+
+// Whether an entry's pictures were asked of its server yet.
+export const PICTURES_KINDS = { unasked: 'unasked', asked: 'asked' } as const
+
 /**
- * The pictures an entry shows from disk, shared by every entry of its title or album. Not
- * `isComplete` while one could not be fetched, so the next pass asks again; complete with a null
- * means the server has none.
+ * The pictures an entry shows from disk, shared by every entry of its title or album. Asked ones
+ * are not `isComplete` while one could not be fetched, so the next pass asks again; complete with
+ * a null means the server has none.
  */
-const isEntryPictures = object({
-  art: nullable(isSavedPicture),
-  logo: nullable(isSavedPicture),
-  isComplete: isBoolean,
+const isEntryPictures = tagged({
+  tag: ENTRY_TAG.kind,
+  variants: {
+    [PICTURES_KINDS.unasked]: {},
+    [PICTURES_KINDS.asked]: {
+      art: nullable(isSavedPicture),
+      logo: nullable(isSavedPicture),
+      isComplete: isBoolean,
+    },
+  },
 })
 
 export type EntryPictures = Infer<typeof isEntryPictures>
 
+type AskedPictures = Extract<EntryPictures, { kind: typeof PICTURES_KINDS.asked }>
+
+// The pictures an entry keeps on disk.
+type SavedPictures = Pick<AskedPictures, 'art' | 'logo'>
+
+const NONE_SAVED = { art: null, logo: null } as const satisfies SavedPictures
+
+// What an entry's pictures saved to disk; nothing before they were asked for.
+export const savedPicturesOf = (pictures: EntryPictures): SavedPictures =>
+  pictures.kind === PICTURES_KINDS.asked ? pictures : NONE_SAVED
+
+// Whether an entry's pictures are settled, so no pass asks for them again.
+export const isPicturesComplete = (pictures: EntryPictures): boolean =>
+  pictures.kind === PICTURES_KINDS.asked && pictures.isComplete
+
+// Whether an entry is filed under its library and its title's item, which come together from the server.
+export const FILING_KINDS = { unfiled: 'unfiled', filed: 'filed' } as const
+
 /**
- * What the Downloads page shows of an entry besides: its pictures, its library and the facts its
- * grid sorts on. A file written before they were kept has none of them, which is fine, so each is
- * optional; `library` and `titleItemId` are filled in together, from the server.
+ * An entry confirmed before its library was kept is unfiled until the server says; a filed one
+ * has its library and the item whose poster and title art it wears (its show's for an episode),
+ * null for none.
  */
-export const ENTRY_FIELDS = {
+const isFiling = tagged({
+  tag: ENTRY_TAG.kind,
+  variants: {
+    [FILING_KINDS.unfiled]: {},
+    [FILING_KINDS.filed]: { library: isDownloadLibrary, titleItemId: nullable(isMediaId) },
+  },
+})
+
+export type Filing = Infer<typeof isFiling>
+
+export const UNFILED = { kind: FILING_KINDS.unfiled } as const satisfies Filing
+
+// The pictures of an entry none was asked for yet.
+export const UNASKED_PICTURES = { kind: PICTURES_KINDS.unasked } as const satisfies EntryPictures
+
+/**
+ * What every version of an entry keeps. What the Downloads page shows besides (its artwork and
+ * the facts its grid sorts on) is optional, since a file written before they were kept has none.
+ */
+export const BASE_ENTRY_FIELDS = {
   downloadId: isOpaqueId,
   serverId: isOpaqueId,
   mediaId: isMediaId,
@@ -202,14 +232,12 @@ export const ENTRY_FIELDS = {
   track: optional(isTrack),
   artwork: optional(isDownloadArtwork),
   facts: optional(isDownloadFacts),
-  library: optional(isDownloadLibrary),
-  // The item whose poster and title art a video wears, its show's for an episode; null for none.
-  titleItemId: optional(nullable(isMediaId)),
-  pictures: optional(isEntryPictures),
 }
 
 export const isDownloadEntry = object({
-  ...ENTRY_FIELDS,
+  ...BASE_ENTRY_FIELDS,
+  filing: isFiling,
+  pictures: isEntryPictures,
   status: isEntryStatus,
   pending: isPending,
 })
@@ -232,7 +260,6 @@ export const isDownloadsState = object({
   owed: listOf(isOwed),
 })
 
-export type PauseReason = Infer<typeof isPauseReason>
 export type EntryStatus = Infer<typeof isEntryStatus>
 export type Sidecar = Infer<typeof isSidecar>
 export type Pending = Infer<typeof isPending>
@@ -271,24 +298,11 @@ export const entryByMedia = ({
 }: EntryByMediaProps): DownloadEntry | null =>
   state.entries.find((entry) => entry.serverId === serverId && entry.mediaId === mediaId) ?? null
 
-// What is on disk: the whole size when ready, else what the status says it has.
-export const bytesOf = (entry: DownloadEntry): number => {
-  const { status } = entry
-  switch (status.kind) {
-    case DOWNLOAD_STATUS_KINDS.queued:
-      return 0
-    case DOWNLOAD_STATUS_KINDS.ready:
-      return entry.size
-    case DOWNLOAD_STATUS_KINDS.downloading:
-    case DOWNLOAD_STATUS_KINDS.paused:
-    case DOWNLOAD_STATUS_KINDS.failed:
-      return status.bytes
-    default: {
-      const unreachable: never = status
-      return unreachable
-    }
-  }
-}
+type WithStatusProps = { entry: DownloadEntry; status: DownloadEntry['status'] }
+
+// `entry` with `status`, or the very entry when the status is the one it has.
+const withStatus = ({ entry, status }: WithStatusProps): DownloadEntry =>
+  status === entry.status ? entry : { ...entry, status }
 
 type ChangeEntryProps = WithState<{
   downloadId: string
@@ -352,10 +366,7 @@ export const start = ({ state, downloadId }: StartProps): DownloadsState =>
   changeEntry({
     state,
     downloadId,
-    change: (entry) =>
-      entry.status.kind === DOWNLOAD_STATUS_KINDS.queued
-        ? { ...entry, status: { kind: DOWNLOAD_STATUS_KINDS.downloading, bytes: 0 } }
-        : entry,
+    change: (entry) => withStatus({ entry, status: startedFrom(entry.status) }),
   })
 
 type AdvanceProps = WithState<{ downloadId: string; bytes: number }>
@@ -364,21 +375,14 @@ export const advance = ({ state, downloadId, bytes }: AdvanceProps): DownloadsSt
   changeEntry({
     state,
     downloadId,
-    change: (entry) =>
-      entry.status.kind === DOWNLOAD_STATUS_KINDS.downloading && entry.status.bytes !== bytes
-        ? { ...entry, status: { kind: DOWNLOAD_STATUS_KINDS.downloading, bytes } }
-        : entry,
+    change: (entry) => withStatus({ entry, status: advancedFrom({ status: entry.status, bytes }) }),
   })
-
-// Whether a file waits to start or is fetching: what the queue still has to do.
-export const isUnderWay = ({ status }: DownloadEntry): boolean =>
-  status.kind === DOWNLOAD_STATUS_KINDS.queued || status.kind === DOWNLOAD_STATUS_KINDS.downloading
 
 type PausedProps = { entry: DownloadEntry; reason: PauseReason }
 
 const paused = ({ entry, reason }: PausedProps): DownloadEntry => ({
   ...entry,
-  status: { kind: DOWNLOAD_STATUS_KINDS.paused, bytes: bytesOf(entry), reason },
+  status: pausedFor({ status: entry.status, size: entry.size, reason }),
 })
 
 type PauseProps = WithState<{ downloadId: string; reason: PauseReason }>
@@ -416,17 +420,34 @@ export const pauseEverything = (state: DownloadsState): DownloadsState =>
     change: (entry) => paused({ entry, reason: PAUSE_REASONS.viewer }),
   })
 
-type ResumeProps = WithState<{ downloadId: string }>
+// Whether the outage retry requeued this file, which has not started since.
+type WithStatusOnly = Pick<DownloadEntry, 'status'>
 
-export const resume = ({ state, downloadId }: ResumeProps): DownloadsState =>
+export const isAfterOutage = ({ status }: WithStatusOnly): boolean =>
+  status.kind === DOWNLOAD_STATUS_KINDS.queued && 'isRetryAfterOutage' in status
+
+type QueuedAsProps = { status: EntryStatus; isRetryAfterOutage: boolean }
+
+// A queued status marked, or not, as the outage retry's; any other status stands.
+const queuedAs = ({ status, isRetryAfterOutage }: QueuedAsProps): EntryStatus => {
+  if (status.kind !== DOWNLOAD_STATUS_KINDS.queued) return status
+  if (isAfterOutage({ status }) === isRetryAfterOutage) return status
+  if (isRetryAfterOutage) return { kind: DOWNLOAD_STATUS_KINDS.queued, isRetryAfterOutage }
+  return { kind: DOWNLOAD_STATUS_KINDS.queued }
+}
+
+type ResumeProps = WithState<{ downloadId: string; isRetryAfterOutage: boolean }>
+
+// A paused or failed file goes back in the queue, marked when the outage retry is what requeued it.
+export const resume = ({ state, downloadId, isRetryAfterOutage }: ResumeProps): DownloadsState =>
   changeEntry({
     state,
     downloadId,
     change: (entry) =>
-      entry.status.kind === DOWNLOAD_STATUS_KINDS.paused ||
-      entry.status.kind === DOWNLOAD_STATUS_KINDS.failed
-        ? { ...entry, status: { kind: DOWNLOAD_STATUS_KINDS.queued } }
-        : entry,
+      withStatus({
+        entry,
+        status: queuedAs({ status: resumedFrom(entry.status), isRetryAfterOutage }),
+      }),
   })
 
 type FailProps = WithState<{ downloadId: string; failure: Failure }>
@@ -439,10 +460,7 @@ export const fail = ({ state, downloadId, failure }: FailProps): DownloadsState 
     change: (entry) =>
       entry.status.kind === DOWNLOAD_STATUS_KINDS.ready
         ? entry
-        : {
-            ...entry,
-            status: { ...failure, kind: DOWNLOAD_STATUS_KINDS.failed, bytes: bytesOf(entry) },
-          },
+        : { ...entry, status: failedWith({ status: entry.status, size: entry.size, failure }) },
   })
 
 type FinishProps = WithState<{ downloadId: string }>
@@ -521,7 +539,7 @@ const mergePending = ({ a, b }: MergePendingProps): Pending => {
 type OweInProps = { owed: readonly Owed[]; item: Owed }
 
 // `owed` with `item` folded in: merged into the item of its title and account, else added.
-const oweIn = ({ owed, item }: OweInProps): Owed[] => {
+export const oweIn = ({ owed, item }: OweInProps): Owed[] => {
   const { serverId, mediaId, pending } = item
   const known = owed.find(isOwedAs({ serverId, mediaId, accountId: pending.accountId }))
   if (known === undefined) return [...owed, item]
@@ -535,7 +553,7 @@ type OweProps = WithState<{ entries: readonly DownloadEntry[] }>
  * `owed` with what these entries still owe their servers folded in, one item per title and
  * account: what one account watched never folds into another's.
  */
-const owe = ({ state, entries }: OweProps): Owed[] =>
+export const owe = ({ state, entries }: OweProps): Owed[] =>
   entries
     .filter(hasPending)
     .reduce<Owed[]>(
@@ -591,66 +609,6 @@ export const removeAll = (state: DownloadsState): DownloadsState =>
     ? state
     : { ...state, entries: [], owed: owe({ state, entries: state.entries }) }
 
-type IsSameListProps<T> = { left: readonly T[]; right: readonly T[] }
-
-const isSameList = <T>({ left, right }: IsSameListProps<T>): boolean =>
-  left.length === right.length && left.every((item, index) => item === right[index])
-
-type AdoptServersProps = WithState<{
-  serverId: string
-  adopted: readonly string[]
-  dropped: readonly string[]
-  moved: ReadonlySet<string>
-}>
-
-/**
- * Files an older Raven's downloads at the first launch after its upgrade. The downloads in
- * `moved`, an adopted server's whose folders now sit under the home server's id, become the home
- * server's, and what an adopted server was owed, or its downloads that did not move still owe, is
- * the home server's too. A `dropped` server's (one an older Raven kept that no account can name,
- * its id being Raven's own) is no longer reached: a ready one stays to play, owing nothing, and the
- * rest go, as does what it was owed. Every other server's downloads are the account's servers' and
- * stay as they are. Nothing to change, as at every launch after the first, hands back the same state.
- */
-export const adoptServers = ({
-  state,
-  serverId,
-  adopted,
-  dropped,
-  moved,
-}: AdoptServersProps): DownloadsState => {
-  const isUnreached = (entry: DownloadEntry): boolean =>
-    dropped.includes(entry.serverId) || adopted.includes(entry.serverId)
-  const entries = state.entries.flatMap((entry): DownloadEntry[] => {
-    if (moved.has(entry.downloadId)) return [{ ...entry, serverId }]
-    if (!isUnreached(entry)) return [entry]
-    if (entry.status.kind !== DOWNLOAD_STATUS_KINDS.ready) return []
-    return [hasPending(entry) ? { ...entry, pending: NO_PENDING } : entry]
-  })
-  /**
-   * An adopted server's download that stayed where it was (a twin of a title the server has, or a
-   * folder that could not move) still owes what was watched of it, now to the server.
-   */
-  const unmoved = state.entries
-    .filter((entry) => adopted.includes(entry.serverId) && !moved.has(entry.downloadId))
-    .map((entry) => ({ ...entry, serverId }))
-  const carried = state.owed
-    .filter((item) => !dropped.includes(item.serverId))
-    .reduce<Owed[]>(
-      (kept, item) =>
-        oweIn({
-          owed: kept,
-          item: adopted.includes(item.serverId) ? { ...item, serverId } : item,
-        }),
-      [],
-    )
-  const owed = owe({ state: { ...state, owed: carried }, entries: unmoved })
-  return isSameList({ left: entries, right: state.entries }) &&
-    isSameList({ left: owed, right: state.owed })
-    ? state
-    : { ...state, entries, owed }
-}
-
 type ClearOwedProps = WithState<OwedKey & Sent>
 
 // What the server took is no longer owed; an item it took all of goes.
@@ -696,20 +654,17 @@ export const setSidecars = ({ state, downloadId, sidecars }: SetSidecarsProps): 
         : { ...entry, sidecars: [...sidecars] },
   })
 
-type SetLibraryProps = WithState<{
-  downloadId: string
-  library: DownloadLibrary
-  titleItemId: number | null
-}>
+type SetFilingProps = WithState<{ downloadId: string; filing: Filing }>
 
 // What the server said of an entry confirmed before its library and its title's item were kept.
-export const setLibrary = ({
-  state,
-  downloadId,
-  library,
-  titleItemId,
-}: SetLibraryProps): DownloadsState =>
-  changeEntry({ state, downloadId, change: (entry) => ({ ...entry, library, titleItemId }) })
+export const setFiling = ({ state, downloadId, filing }: SetFilingProps): DownloadsState =>
+  changeEntry({ state, downloadId, change: (entry) => ({ ...entry, filing }) })
+
+// The library an entry is filed under, null while it is unfiled.
+type WithFiling = Pick<DownloadEntry, 'filing'>
+
+export const libraryOfEntry = ({ filing }: WithFiling): DownloadLibrary | null =>
+  filing.kind === FILING_KINDS.filed ? filing.library : null
 
 type SetArtworkProps = WithState<{ downloadId: string; artwork: DownloadArtwork }>
 
@@ -724,7 +679,7 @@ export const setArtwork = ({ state, downloadId, artwork }: SetArtworkProps): Dow
     change: (entry) => ({
       ...entry,
       artwork,
-      pictures: { art: null, logo: null, isComplete: false },
+      pictures: UNASKED_PICTURES,
     }),
   })
 

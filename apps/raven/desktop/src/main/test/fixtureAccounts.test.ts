@@ -19,16 +19,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { FIXTURE_AUTH_PATHS, GRANT_PARAM, GRANTS } from '@raven/core/fixtureAuth'
+import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import {
   ACCOUNT_TICKET_PREFIX,
-  AUTH_V1,
-  AUTH_V1_PREFIX,
   FIXTURE_ACCOUNT,
   FIXTURE_ACCOUNT_KINDS,
-  FIXTURE_PUBLISHABLE_KEY,
   type FixtureAccounts,
-  GRANT_PARAM,
-  GRANTS,
   MAX_ACCOUNT_TICKETS,
 } from '@/e2e/fixtureAuth'
 import { FIXTURE_ADMIN_KINDS, FIXTURE_LOCK_PATHS } from '@/e2e/fixtureLock'
@@ -76,7 +73,7 @@ type GrantProps = {
 }
 
 const grant = ({ server, kind, body }: GrantProps) =>
-  fetch(`${server.origin}${AUTH_V1.token}?${GRANT_PARAM}=${kind}`, {
+  fetch(`${server.origin}${FIXTURE_AUTH_PATHS.token}?${GRANT_PARAM}=${kind}`, {
     method: SERVER_METHODS.post,
     headers: JSON_HEADERS,
     body: JSON.stringify(body),
@@ -101,7 +98,7 @@ const ticketPathOf = (mediaId: number) =>
 type LogoutProps = { server: FixtureServer; access: string }
 
 const logout = ({ server, access }: LogoutProps) =>
-  fetch(`${server.origin}${AUTH_V1.logout}`, {
+  fetch(`${server.origin}${FIXTURE_AUTH_PATHS.logout}`, {
     method: SERVER_METHODS.post,
     headers: bearer(access),
   })
@@ -178,7 +175,7 @@ describe('the fixture server accounts', () => {
       state: AUTH_CONFIG_STATES.ready,
       supabaseUrl: ready.origin,
       webUrl: ready.origin,
-      publishableKey: FIXTURE_PUBLISHABLE_KEY,
+      publishableKey: FIXTURE_SERVER.accounts.publishableKey,
     })
     await ready.close()
 
@@ -340,10 +337,12 @@ describe('the fixture server accounts', () => {
     expect(minted).toMatchObject({ hasBearer: true, hasAccountTicket: false })
     const file = server.requests.find(({ path }) => path === MEDIA_PATHS.file(FIXTURE_MEDIA.first))
     expect(file).toMatchObject({ hasBearer: false, hasTicket: true, hasAccountTicket: true })
-    expect(server.requests.some(({ path }) => path.startsWith(AUTH_V1_PREFIX))).toBe(true)
+    expect(server.requests.some(({ path }) => path.startsWith(FIXTURE_AUTH_PATHS.prefix))).toBe(
+      true,
+    )
     expect(
       server.requests
-        .filter(({ path }) => path.startsWith(AUTH_V1_PREFIX))
+        .filter(({ path }) => path.startsWith(FIXTURE_AUTH_PATHS.prefix))
         .every(({ body }) => body === null),
     ).toBe(true)
   })

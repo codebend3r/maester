@@ -8,7 +8,7 @@ import {
   openMpv,
 } from '@raven/mpv'
 import { app, type BrowserWindow, MessageChannelMain, type MessagePortMain } from 'electron'
-import { errorText } from '@/main/log/errorText'
+import { ELECTRON_EVENTS, errorText } from '@shared/desktop'
 import { createConnector } from '@/main/player/connector'
 import {
   addonPathFor,
@@ -19,7 +19,7 @@ import {
 } from '@/main/player/engine'
 import { createEngineSlot, type WatchedService, watchService } from '@/main/player/engineSlot'
 import type { PortLike, PortRequest, PortService } from '@/main/player/playerPort'
-import { isPageUrl } from '@/main/security'
+import { PAGE_GUARDS } from '@/main/security'
 import type { Timers } from '@shared/desktop'
 import type { IPC_CHANNELS } from '@/shared/hostNames'
 
@@ -28,7 +28,7 @@ export const engineMode = () => engineModeFrom({ isPackaged: app.isPackaged, env
 
 type OpenAppMpvProps<T> = {
   surface: MpvSurface
-  // The addon build this process loads, or null where raven has none.
+  // The addon build this process loads, or null where Raven has none.
   nativeTarget: NativeTarget | null
   // Set after the engine's own options, before `setUp`.
   options: readonly MpvOption[]
@@ -72,10 +72,10 @@ export const openAppMpv = async <T>({
 // Electron's port behind the bridge's `PortLike`, so the bridge never sees Electron.
 const portLike = (port: MessagePortMain): PortLike => ({
   onMessage: (listener) => {
-    port.on('message', (event) => listener(event.data))
+    port.on(ELECTRON_EVENTS.message, (event) => listener(event.data))
   },
   onClose: (listener) => {
-    port.on('close', listener)
+    port.on(ELECTRON_EVENTS.close, listener)
   },
   post: (message) => port.postMessage(message),
   start: () => port.start(),
@@ -85,7 +85,7 @@ const portLike = (port: MessagePortMain): PortLike => ({
 const isPageLive = (window: BrowserWindow): boolean =>
   !window.isDestroyed() &&
   !window.webContents.isDestroyed() &&
-  isPageUrl(window.webContents.getURL())
+  PAGE_GUARDS.isPageUrl(window.webContents.getURL())
 
 type WindowService<C, E extends PlayerEvent | AudioEvent> = PortService<C, E> & WatchedService<E>
 
@@ -160,7 +160,7 @@ export const attachWindowEngine = <
   })
 
   // Whichever comes first of this and the page's `ready` (through the connector).
-  window.once('ready-to-show', () => {
+  window.once(ELECTRON_EVENTS.readyToShow, () => {
     engine.get().catch((error: unknown) => {
       warn(`Raven could not open its ${words.name}: ${errorText(error)}`)
     })
@@ -170,10 +170,10 @@ export const attachWindowEngine = <
    * Handed over late, it would reach the new page, which keeps the first port it gets, and
    * the new page's own `ready` would then close it under it.
    */
-  window.webContents.on('did-navigate', () => connector.disconnect())
+  window.webContents.on(ELECTRON_EVENTS.didNavigate, () => connector.disconnect())
   // A crashed page holds no port; stop what it was playing until its reload asks again.
-  window.webContents.on('render-process-gone', () => connector.disconnect())
-  window.on('closed', () => connector.disconnect())
+  window.webContents.on(ELECTRON_EVENTS.renderProcessGone, () => connector.disconnect())
+  window.on(ELECTRON_EVENTS.closed, () => connector.disconnect())
 
   return { engine, connect: connector.connect }
 }

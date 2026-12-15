@@ -2,7 +2,8 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { type ElectronApplication, expect, test } from '@playwright/test'
 import { freshUserData, homeTile, removeFolder, withApp } from '@/e2e/harness'
-import { WINDOW_FILE, firstSizeIn, isWindowBounds } from '@/main/windowState'
+import { centredIn, isSavedBounds } from '@shared/desktop'
+import { FIRST_SIZE, WINDOW_FILE } from '@/main/windowState'
 
 // Smaller than the first size and away from where Electron centres it, so a restored window is told apart.
 const MOVED = { inset: 60, width: 900, height: 640 } as const
@@ -23,7 +24,9 @@ const savedBounds = async ({ userData }: SavedBoundsProps) => {
   const text = await readFile(join(userData, WINDOW_FILE), 'utf8').catch(() => '')
   if (text === '') return null
   const saved: unknown = JSON.parse(text)
-  return isWindowBounds(saved) ? saved : null
+  if (!isSavedBounds(saved)) return null
+  const { x, y, width, height } = saved
+  return { x, y, width, height }
 }
 
 test.describe('where the window was', () => {
@@ -46,7 +49,7 @@ test.describe('where the window was', () => {
          * is held to the first size's width, and to no more than its height inside the screen.
          */
         const primary = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().workArea)
-        const first = firstSizeIn(primary)
+        const first = centredIn({ workArea: primary, size: FIRST_SIZE })
         const opened = await boundsOf({ app })
         expect(opened.width).toBe(first.width)
         expect(opened.height).toBeLessThanOrEqual(first.height)

@@ -1,36 +1,14 @@
 import { DESKTOP_EVENTS, DESKTOP_REPLIES, PLAYER_SOURCE_KINDS, TITLE_REFUSALS } from '@raven/core'
 import { describe, expect, it } from 'bun:test'
 import { createOpenBatch, eventForOpen, linksFromArgv } from '@/main/openBatch'
-import type { Timers } from '@shared/desktop'
 import { MAX_QUEUE } from '@/shared/hostNames'
+import { fakeTimers } from '@shared/desktop/testing'
 
 const FILM = '00000000-0000-4000-8000-000000000001'
 const NEXT = '00000000-0000-4000-8000-000000000002'
 
-const createFakeTimers = () => {
-  const pending = new Map<number, { run: () => void; ms: number }>()
-  const counter = { next: 1 }
-  const timers: Timers = {
-    set: ({ run, ms }) => {
-      const handle = counter.next
-      counter.next += 1
-      pending.set(handle, { run, ms })
-      return handle
-    },
-    clear: (handle) => {
-      if (typeof handle === 'number') pending.delete(handle)
-    },
-  }
-  const fire = () => {
-    const due = [...pending.entries()]
-    pending.clear()
-    due.forEach(([, timer]) => timer.run())
-  }
-  return { timers, fire, pending }
-}
-
 const setup = () => {
-  const fake = createFakeTimers()
+  const fake = fakeTimers()
   const delivered: string[][] = []
   const batch = createOpenBatch<string>({
     delayMs: 100,

@@ -5,17 +5,21 @@ import { MakerZIP } from '@electron-forge/maker-zip'
 import { FusesPlugin } from '@electron-forge/plugin-fuses'
 import type { ForgeConfig } from '@electron-forge/shared-types'
 import { FuseV1Options, FuseVersion } from '@electron/fuses'
-import { MakerDmg, PLATFORMS, macInfoFor } from '@shared/desktop/build'
+import {
+  FUSES,
+  MakerDmg,
+  PLATFORMS,
+  isPackagedPath,
+  macInfoFor,
+  signingFrom,
+} from '@shared/desktop/build'
 // Forge loads this file through jiti, which reads no tsconfig `paths`: relative imports only.
 import {
   AD_HOC_SIGNER,
   APP_ICON,
   DMG_FILE_STEM,
-  FUSES,
   WEB_DIST,
   adHocArgs,
-  isPackagedPath,
-  signingFrom,
 } from './src/build/forgeOptions'
 
 const APP_NAME = 'Wren'

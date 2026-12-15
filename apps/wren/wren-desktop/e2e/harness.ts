@@ -11,11 +11,10 @@ import {
 } from '@playwright/test'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { HOME_COPY, WREN_HOST_PORT } from '@raven/wren'
+import { ELECTRON_EVENTS } from '@shared/desktop'
 import { hasExited, quitWithin, removeFolder, withLaunched } from '@tooling/web/electron'
 import { FIXTURE_ORIGIN } from '@/e2e/fixture'
-import { EVENTS } from '@/main/events'
-import { SERVER_ORIGIN_ENV } from '@/main/origins'
-import { USER_DATA_ENV } from '@/main/userData'
+import { TEST_HOOKS } from '@/main/testHooks'
 
 export { browserOpens, removeFolder, stubBrowser } from '@tooling/web/electron'
 
@@ -63,7 +62,7 @@ const closeApp = async ({ app }: CloseAppProps): Promise<void> => {
         setTimeout(() => electronApp.quit(), ms)
       })
     },
-    { beforeQuit: EVENTS.beforeQuit, ms: QUIT_AFTER_MS },
+    { beforeQuit: ELECTRON_EVENTS.beforeQuit, ms: QUIT_AFTER_MS },
   )
   await quitWithin({ app, ms: QUIT_MS, name: 'Wren' })
 }
@@ -92,8 +91,8 @@ const launchApp = async ({ userData }: LaunchAppProps): Promise<Launched> => {
     cwd: PROJECT_DIR,
     env: {
       ...process.env,
-      [USER_DATA_ENV]: userData,
-      [SERVER_ORIGIN_ENV]: FIXTURE_ORIGIN,
+      [TEST_HOOKS.userData]: userData,
+      [TEST_HOOKS.serverOrigin]: FIXTURE_ORIGIN,
     },
   })
   const page = await app.firstWindow().catch(async (error: unknown) => {

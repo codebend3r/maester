@@ -161,49 +161,75 @@ export type MediaRelay = {
   refusalOf: (loadId: string) => AccountRefusal | null
 }
 
-const ROUTE_KINDS = { ticketed: 'ticketed', session: 'session' } as const
+export const ROUTE_KINDS = {
+  // The title's own bytes: its file, or a track's transcode.
+  media: 'media',
+  // A subtitle beside the title, whose refusal mpv plays on past.
+  sidecar: 'sidecar',
+  // A video transcode's HLS master playlist, rewritten before mpv reads it.
+  master: 'master',
+  // The video playlist of the HLS session the master opened, rewritten too.
+  playlist: 'playlist',
+  // An init or segment of that session, passed on as it comes.
+  segment: 'segment',
+} as const
+
+type RouteKind = (typeof ROUTE_KINDS)[keyof typeof ROUTE_KINDS]
 
 /**
- * What a path mpv asks for stands for. A ticketed route is a server path and the query it carries
- * beside an account ticket; a session route is a part of the HLS session the load's master opened,
- * asked for through the load's HLS sessions with that session's key. `isMedia` marks the title's
- * own bytes, the file or its transcode, whose refusal ends the title; a sidecar's does not.
- * `playlist` is set for an HLS playlist, which the load's HLS sessions rewrite before mpv reads it.
+ * What each kind of path mpv asks for carries: a server path and the query it sends beside an
+ * account ticket, or a part of the HLS session the load's master opened, asked for through the
+ * load's HLS sessions with that session's key.
  */
-type Route =
-  | (ServerRequest & {
-      kind: typeof ROUTE_KINDS.ticketed
-      isMedia: boolean
-      playlist: HlsSessions | null
-    })
-  | {
-      kind: typeof ROUTE_KINDS.session
-      part: HlsPart
-      hls: HlsSessions
-      isMedia: true
-      playlist: HlsSessions | null
-    }
-
-type TicketedRoute = Extract<Route, { kind: typeof ROUTE_KINDS.ticketed }>
-
-// What a load is before its routes: what each of its requests is fetched by.
-type LoadBase = {
-  loadId: string
-  // Where requests go, the first that answers: the origin picked, then the server's own address.
-  origins: readonly string[]
-  mediaId: number
-  // `/<secret>/`, which every path of the load begins with.
-  prefix: string
-  // Aborted as the load retires, ending what it fetches of its own.
-  retired: AbortController
+type RouteFields = {
+  [ROUTE_KINDS.media]: { request: ServerRequest }
+  [ROUTE_KINDS.sidecar]: { request: ServerRequest }
+  [ROUTE_KINDS.master]: { request: ServerRequest; hls: HlsSessions }
+  [ROUTE_KINDS.playlist]: { part: HlsPart; hls: HlsSessions }
+  [ROUTE_KINDS.segment]: { part: HlsPart; hls: HlsSessions }
 }
 
-type Load = LoadBase & {
+// What a path mpv asks for stands for, one kind at a time so a lookup by kind stays correlated.
+type Route<K extends RouteKind = RouteKind> = { [P in K]: { kind: P } & RouteFields[P] }[K]
+
+type LoadOriginsProps = { origins: readonly string[] }
+
+// Where a load's requests go, the first that answers, with an origin that did not answer dropped.
+export type LoadOrigins = {
+  list: () => readonly string[]
+  // Drops the origin, answering whether it was still there to drop.
+  drop: (origin: string) => boolean
+}
+
+export const createLoadOrigins = ({ origins }: LoadOriginsProps): LoadOrigins => {
+  let live = origins
+  return {
+    list: () => live,
+    drop: (origin) => {
+      if (!live.includes(origin)) return false
+      live = live.filter((known) => known !== origin)
+      return true
+    },
+  }
+}
+
+type Load = {
+  loadId: string
+  mediaId: number
+  // The media origin picked, then the server's own address.
+  origins: LoadOrigins
+  // `/<secret>/`, which every path of the load begins with.
+  prefix: string
+  // Aborted as the load retires, ending what it fetches of its own and every request it relays.
+  retired: AbortController
   // Each path mpv may ask for besides an HLS session's, to what it stands for.
   routes: ReadonlyMap<string, Route>
   // A transcode's HLS sessions; null for a file.
   hls: HlsSessions | null
 }
+
+// What a load's fetches need of it, before its routes exist.
+type Fetching = Pick<Load, 'loadId' | 'mediaId' | 'origins'>
 
 type MediaRouteOfProps = {
   mediaId: number
@@ -213,34 +239,37 @@ type MediaRouteOfProps = {
 }
 
 // The title's own bytes, what mpv opens for them under the secret, and a transcode's HLS sessions.
-type MediaRoute = { path: string; route: TicketedRoute; hls: HlsSessions | null }
+type MediaRoute = { path: string; route: Route; hls: HlsSessions | null }
 
 // The title's own bytes: its file, a track's transcode, or a video's HLS master playlist.
 const mediaRouteOf = ({ mediaId, media, hlsFor }: MediaRouteOfProps): MediaRoute => {
   const under = `${API_PATHS.media}/${mediaId}`
-  const route = { kind: ROUTE_KINDS.ticketed, isMedia: true } as const
   switch (media.kind) {
     case RELAYED_MEDIA_KINDS.file:
       return {
         path: MEDIA_FILE_PATH,
-        route: { ...route, path: `${under}/${MEDIA_FILE_PATH}`, query: {}, playlist: null },
+        route: {
+          kind: ROUTE_KINDS.media,
+          request: { path: `${under}/${MEDIA_FILE_PATH}`, query: {} },
+        },
         hls: null,
       }
     case RELAYED_MEDIA_KINDS.audio:
       return {
         path: MEDIA_FILE_PATH,
         route: {
-          ...route,
-          path: `${under}/${MEDIA_TRANSCODE_PATH}`,
-          query: { [AUDIO_BITRATE_PARAM]: String(media.kbps) },
-          playlist: null,
+          kind: ROUTE_KINDS.media,
+          request: {
+            path: `${under}/${MEDIA_TRANSCODE_PATH}`,
+            query: { [AUDIO_BITRATE_PARAM]: String(media.kbps) },
+          },
         },
         hls: null,
       }
     case RELAYED_MEDIA_KINDS.transcode: {
-      const master = masterRequestOf({ mediaId, quality: media.quality })
-      const hls = hlsFor(master)
-      return { path: HLS_MASTER_PATH, route: { ...route, ...master, playlist: hls }, hls }
+      const request = masterRequestOf({ mediaId, quality: media.quality })
+      const hls = hlsFor(request)
+      return { path: HLS_MASTER_PATH, route: { kind: ROUTE_KINDS.master, request, hls }, hls }
     }
     default: {
       const unreachable: never = media
@@ -249,7 +278,13 @@ const mediaRouteOf = ({ mediaId, media, hlsFor }: MediaRouteOfProps): MediaRoute
   }
 }
 
-type Request = { loadId: string; controller: AbortController }
+type PartRouteOfProps = { part: HlsPart; hls: HlsSessions }
+
+// A part of the load's HLS session: its video playlist, rewritten, or an init or segment.
+export const partRouteOf = ({ part, hls }: PartRouteOfProps): Route =>
+  part.kind === HLS_PARTS.video
+    ? { kind: ROUTE_KINDS.playlist, part, hls }
+    : { kind: ROUTE_KINDS.segment, part, hls }
 
 const statusForRefusal = (reason: AccountRefusal): number =>
   reason === AUTH_REFUSALS.signedOut ? HTTP_STATUSES.unauthorized : HTTP_STATUSES.forbidden
@@ -362,27 +397,23 @@ export const createMediaRelay = ({
   timers,
   warn,
 }: CreateMediaRelayProps): MediaRelay => {
-  // Oldest first, never more than `capacity`.
-  let loads: readonly Load[] = []
+  // By load id, oldest first, never more than `capacity`.
+  let loads: ReadonlyMap<string, Load> = new Map()
   let refusals: readonly { loadId: string; reason: AccountRefusal }[] = []
-  let requests: readonly Request[] = []
   let listening: Promise<{ port: number }> | null = null
   let opened = 0
 
   const safeWarn = quietly(warn)
 
   const retire = (isRetired: (load: Load) => boolean): void => {
-    const retiring = loads.filter(isRetired)
+    const live = Array.from(loads.values())
+    const retiring = live.filter(isRetired)
     if (retiring.length === 0) return
-    loads = loads.filter((load) => !isRetired(load))
+    loads = new Map(live.filter((load) => !isRetired(load)).map((load) => [load.loadId, load]))
     retiring.forEach((load) => load.retired.abort())
-    const gone = new Set(retiring.map((load) => load.loadId))
-    const ending = requests.filter((request) => gone.has(request.loadId))
-    requests = requests.filter((request) => !gone.has(request.loadId))
-    ending.forEach((request) => request.controller.abort())
   }
 
-  const isCurrent = (load: LoadBase): boolean => loads.some((live) => live.loadId === load.loadId)
+  const isCurrent = (loadId: string): boolean => loads.has(loadId)
 
   type RememberProps = { loadId: string; reason: AccountRefusal }
 
@@ -396,8 +427,8 @@ export const createMediaRelay = ({
   }
 
   type RecordProps = {
-    load: LoadBase
-    route: Route
+    loadId: string
+    plan: RoutePlan
     // Null for a refusal that was no account's: accounts that are down.
     reason: AccountRefusal | null
   }
@@ -406,29 +437,21 @@ export const createMediaRelay = ({
    * Every refusal is logged, but only the file's own is why the title ends: mpv plays on past a
    * sidecar it could not read, so a refused sidecar must not turn the end into an error.
    */
-  const record = ({ load, route, reason }: RecordProps): void => {
+  const record = ({ loadId, plan, reason }: RecordProps): void => {
     // A request of a load already retired answers late; the newer load's record stands.
-    if (reason === null || !isCurrent(load)) return
-    if (route.isMedia) remember({ loadId: load.loadId, reason })
+    if (reason === null || !isCurrent(loadId)) return
+    if (plan.isMedia) remember({ loadId, reason })
     safeWarn(`${SERVER_NAME} refused a relayed request: ${reason}`)
   }
 
-  type FallBackProps = { load: LoadBase; origin: string }
+  type FallBackProps = { fetching: Fetching; origin: string }
 
   /**
    * The load goes on without an origin that did not answer, and the server's pick is let go of.
    * Requests that met it at once (the file and a sidecar) drop it once between them.
    */
-  const fallBack = ({ load, origin }: FallBackProps): void => {
-    const isLive = loads.some(
-      (live) => live.loadId === load.loadId && live.origins.includes(origin),
-    )
-    if (!isLive) return
-    loads = loads.map((live) =>
-      live.loadId === load.loadId
-        ? { ...live, origins: live.origins.filter((known) => known !== origin) }
-        : live,
-    )
+  const fallBack = ({ fetching, origin }: FallBackProps): void => {
+    if (!isCurrent(fetching.loadId) || !fetching.origins.drop(origin)) return
     picks.forget()
     safeWarn(`${SERVER_NAME}'s media origin did not answer; the relay goes to its own address`)
   }
@@ -459,14 +482,14 @@ export const createMediaRelay = ({
     }
   }
 
-  type FetchFirstProps = RelayRequest & { load: LoadBase; origins: readonly string[] }
+  type FetchFirstProps = RelayRequest & { fetching: Fetching; origins: readonly string[] }
 
   /**
    * Fetches from the load's origins in turn: one that fails to answer, or answers too late, gives
    * way to the next, the server's own address last. A request mpv let go of tries no other.
    */
   const fetchFirst = async ({
-    load,
+    fetching,
     origins,
     path,
     method,
@@ -480,35 +503,32 @@ export const createMediaRelay = ({
       return await fetchFrom({ url: `${origin}${path}`, method, headers, signal, hasFallback })
     } catch (error) {
       if (signal.aborted || !hasFallback) throw error
-      fallBack({ load, origin })
-      return fetchFirst({ load, origins: rest, path, method, headers, signal })
+      fallBack({ fetching, origin })
+      return fetchFirst({ fetching, origins: rest, path, method, headers, signal })
     }
   }
 
-  // The load's origins as they stand: an origin dropped since this request began is not tried.
-  const originsOf = (load: LoadBase): readonly string[] =>
-    loads.find((live) => live.loadId === load.loadId)?.origins ?? load.origins
-
   type TicketedProps = Omit<RelayRequest, 'path'> & {
-    load: LoadBase
+    fetching: Fetching
     request: ServerRequest
     isFresh: boolean
   }
 
   const ticketed = async ({
-    load,
+    fetching,
     request,
     method,
     headers,
     signal,
     isFresh,
   }: TicketedProps): Promise<Fetched> => {
-    const outcome = await tickets.ticketFor({ mediaId: load.mediaId, isFresh })
+    const outcome = await tickets.ticketFor({ mediaId: fetching.mediaId, isFresh })
     if (outcome.kind !== TICKET_OUTCOMES.ticket) return outcome
     const query = toQueryString({ ...request.query, [MEDIA_TICKET_PARAM]: outcome.ticket })
+    // The load's origins as they stand: an origin dropped since this request began is not tried.
     const upstream = await fetchFirst({
-      load,
-      origins: originsOf(load),
+      fetching,
+      origins: fetching.origins.list(),
       path: `${request.path}?${query}`,
       method,
       headers,
@@ -528,35 +548,94 @@ export const createMediaRelay = ({
       : first
   }
 
+  type HlsForProps = { fetching: Fetching; retired: AbortSignal }
+
   /**
    * The HLS sessions of a transcode load, asking through the load: its master with a ticket, its
    * parts from its origins as they stand.
    */
   const hlsFor =
-    (load: LoadBase) =>
+    ({ fetching, retired }: HlsForProps) =>
     (master: ServerRequest): HlsSessions =>
       createHlsSessions({
-        mediaId: load.mediaId,
+        mediaId: fetching.mediaId,
         fetchMaster: (signal) =>
-          fetchTicketed({ load, request: master, method: RELAY_METHODS.get, headers: {}, signal }),
-        fetchPath: (request) => fetchFirst({ load, origins: originsOf(load), ...request }),
-        retired: load.retired.signal,
+          fetchTicketed({
+            fetching,
+            request: master,
+            method: RELAY_METHODS.get,
+            headers: {},
+            signal,
+          }),
+        fetchPath: (request) =>
+          fetchFirst({ fetching, origins: fetching.origins.list(), ...request }),
+        retired,
         warn: safeWarn,
       })
 
+  type PlanFetchProps = Omit<RelayRequest, 'path'> & { load: Load }
+
+  // How the relay answers a route: what it fetches, and what its kind makes of the answer.
+  type RoutePlan = {
+    // The title's own bytes, whose refusal ends the title; a sidecar's does not.
+    isMedia: boolean
+    // The HLS sessions that rewrite the playlist the route answers, or null for anything else.
+    playlist: HlsSessions | null
+    fetch: (input: PlanFetchProps) => Promise<SessionFetched>
+  }
+
+  type RoutePlanners = { [K in RouteKind]: (route: Route<K>) => RoutePlan }
+
+  const ticketedFetch =
+    (request: ServerRequest) =>
+    ({ load, method, headers, signal }: PlanFetchProps): Promise<Fetched> =>
+      fetchTicketed({ fetching: load, request, method, headers, signal })
+
+  const partFetch =
+    ({ part, hls }: PartRouteOfProps) =>
+    ({ method, headers, signal }: PlanFetchProps): Promise<SessionFetched> =>
+      hls.fetchPart({ part, method, headers, signal })
+
+  const ROUTE_PLANNERS: RoutePlanners = {
+    [ROUTE_KINDS.media]: ({ request }) => ({
+      isMedia: true,
+      playlist: null,
+      fetch: ticketedFetch(request),
+    }),
+    [ROUTE_KINDS.sidecar]: ({ request }) => ({
+      isMedia: false,
+      playlist: null,
+      fetch: ticketedFetch(request),
+    }),
+    [ROUTE_KINDS.master]: ({ request, hls }) => ({
+      isMedia: true,
+      playlist: hls,
+      fetch: ticketedFetch(request),
+    }),
+    [ROUTE_KINDS.playlist]: (route) => ({
+      isMedia: true,
+      playlist: route.hls,
+      fetch: partFetch(route),
+    }),
+    [ROUTE_KINDS.segment]: (route) => ({ isMedia: true, playlist: null, fetch: partFetch(route) }),
+  }
+
+  const planOf = <K extends RouteKind>(route: Route<K>): RoutePlan =>
+    ROUTE_PLANNERS[route.kind](route)
+
   type PassAnswerProps = {
     load: Load
-    route: Route
+    plan: RoutePlan
     answered: Extract<SessionFetched, { kind: typeof SESSION_ANSWERS.answered }>
     method: RelayMethod
     response: ServerResponse
   }
 
   // What the server answered a reopen in place of a session, passed on as it said.
-  const passAnswer = ({ load, route, answered, method, response }: PassAnswerProps): void => {
+  const passAnswer = ({ load, plan, answered, method, response }: PassAnswerProps): void => {
     const { status, type, text } = answered
     if (status === HTTP_STATUSES.unauthorized || status === HTTP_STATUSES.forbidden) {
-      record({ load, route, reason: accountRefusalOf({ status, body: text }) })
+      record({ loadId: load.loadId, plan, reason: accountRefusalOf({ status, body: text }) })
       answer({ response, status })
       return
     }
@@ -588,19 +667,19 @@ export const createMediaRelay = ({
     response,
     signal,
   }: RelayProps): Promise<void> => {
+    const plan = planOf(route)
     // A playlist is read whole to be rewritten, so it is never asked for in part.
     const headers: Record<string, string> =
-      range === null || route.playlist !== null ? {} : { [HEADERS.range]: range }
-    const outcome: SessionFetched =
-      route.kind === ROUTE_KINDS.session
-        ? await route.hls.fetchPart({ part: route.part, method, headers, signal })
-        : await fetchTicketed({ load, request: route, method, headers, signal })
+      range === null || plan.playlist !== null ? {} : { [HEADERS.range]: range }
+    const outcome = await plan.fetch({ load, method, headers, signal })
     if (outcome.kind === SESSION_ANSWERS.answered) {
-      passAnswer({ load, route, answered: outcome, method, response })
+      passAnswer({ load, plan, answered: outcome, method, response })
       return
     }
     if (outcome.kind !== TICKET_OUTCOMES.ticket) {
-      if (outcome.kind === TICKET_OUTCOMES.refused) record({ load, route, reason: outcome.reason })
+      if (outcome.kind === TICKET_OUTCOMES.refused) {
+        record({ loadId: load.loadId, plan, reason: outcome.reason })
+      }
       answer({ response, status: statusForOutcome(outcome) })
       return
     }
@@ -610,7 +689,11 @@ export const createMediaRelay = ({
       upstream.status === HTTP_STATUSES.forbidden
     ) {
       const body = await readShort(upstream.body)
-      record({ load, route, reason: accountRefusalOf({ status: upstream.status, body }) })
+      record({
+        loadId: load.loadId,
+        plan,
+        reason: accountRefusalOf({ status: upstream.status, body }),
+      })
       answer({ response, status: upstream.status })
       return
     }
@@ -618,11 +701,11 @@ export const createMediaRelay = ({
      * The file served again after a refusal (the owner let the account back in): it plays on,
      * so its end is a plain one.
      */
-    if (route.isMedia && isSuccessStatus(upstream.status) && isCurrent(load)) {
+    if (plan.isMedia && isSuccessStatus(upstream.status) && isCurrent(load.loadId)) {
       forget(load.loadId)
     }
-    if (route.playlist !== null && isSuccessStatus(upstream.status)) {
-      const playlist = await route.playlist.playlistOf({ upstream, method })
+    if (plan.playlist !== null && isSuccessStatus(upstream.status)) {
+      const playlist = await plan.playlist.playlistOf({ upstream, method })
       if (playlist.kind === PLAYLIST_ANSWERS.refused) {
         answer({ response, status: HTTP_STATUSES.badGateway })
         return
@@ -652,7 +735,7 @@ export const createMediaRelay = ({
 
   // The load a path is under and the route it stands for, or null for a path no live load serves.
   const servedOf = (url: string): Served | null => {
-    const load = loads.find((live) => url.startsWith(live.prefix)) ?? null
+    const load = Array.from(loads.values()).find((live) => url.startsWith(live.prefix)) ?? null
     if (load === null) return null
     const fixed = load.routes.get(url)
     if (fixed !== undefined) return { load, route: fixed }
@@ -660,16 +743,7 @@ export const createMediaRelay = ({
     if (hls === null) return null
     const part = hlsPartOf(url.slice(load.prefix.length))
     if (part === null) return null
-    return {
-      load,
-      route: {
-        kind: ROUTE_KINDS.session,
-        part,
-        hls,
-        isMedia: true,
-        playlist: part.kind === HLS_PARTS.video ? hls : null,
-      },
-    }
+    return { load, route: partRouteOf({ part, hls }) }
   }
 
   type ServeProps = {
@@ -684,12 +758,10 @@ export const createMediaRelay = ({
       return
     }
     const { load, route } = served
-    const entry: Request = { loadId: load.loadId, controller: new AbortController() }
-    requests = [...requests, entry]
-    response.once(STREAM_EVENTS.close, () => {
-      entry.controller.abort()
-      requests = requests.filter((known) => known !== entry)
-    })
+    // Ends as mpv lets go of the request or as its load retires.
+    const letGo = new AbortController()
+    const signal = AbortSignal.any([letGo.signal, load.retired.signal])
+    response.once(STREAM_EVENTS.close, () => letGo.abort())
     try {
       await relay({
         load,
@@ -697,10 +769,10 @@ export const createMediaRelay = ({
         method: request.method,
         range: request.headers.range ?? null,
         response,
-        signal: entry.controller.signal,
+        signal,
       })
     } catch {
-      if (!entry.controller.signal.aborted) {
+      if (!signal.aborted) {
         safeWarn(`the media relay could not reach ${SERVER_NAME}`)
       }
       answer({ response, status: HTTP_STATUSES.badGateway })
@@ -730,39 +802,43 @@ export const createMediaRelay = ({
       const secret = newSecret(RELAY_SECRET_BYTES)
       if (!SECRET_PATTERN.test(secret)) throw new Error('The relay needs a random secret.')
       // Room for this load: the oldest go.
-      const retiring = new Set(loads.slice(0, Math.max(0, loads.length - capacity + 1)))
-      retire((load) => retiring.has(load))
+      const retiring = new Set(
+        Array.from(loads.keys()).slice(0, Math.max(0, loads.size - capacity + 1)),
+      )
+      retire((load) => retiring.has(load.loadId))
       // A retired load's refusal was read by now, or never will be.
-      refusals = refusals.filter((known) => loads.some((live) => live.loadId === known.loadId))
+      refusals = refusals.filter((known) => isCurrent(known.loadId))
       opened += 1
       const loadId = String(opened)
       const sidecars = sidecarTrackIds.filter(isSidecarTrackId)
       const prefix = `/${secret}/`
       // The server's own address is the fallback, so a media origin that goes away mid-title is passed over.
-      const origins = [...new Set([origin, serverOrigin()])]
-      const loadBase: LoadBase = {
+      const fetching: Fetching = {
         loadId,
-        origins,
         mediaId,
-        prefix,
-        retired: new AbortController(),
+        origins: createLoadOrigins({ origins: [...new Set([origin, serverOrigin()])] }),
       }
-      const mediaRoute = mediaRouteOf({ mediaId, media, hlsFor: hlsFor(loadBase) })
+      const retired = new AbortController()
+      const mediaRoute = mediaRouteOf({
+        mediaId,
+        media,
+        hlsFor: hlsFor({ fetching, retired: retired.signal }),
+      })
       // mpv asks for `/file` for a file or a track's transcode; the relay knows which bytes it stands for.
       const routes = new Map<string, Route>([
         [`${prefix}${mediaRoute.path}`, mediaRoute.route],
         ...sidecars.map((id): [string, Route] => [
           `${prefix}${subtitlePathOf(id)}`,
           {
-            kind: ROUTE_KINDS.ticketed,
-            path: `${API_PATHS.media}/${mediaId}/${subtitlePathOf(id)}`,
-            query: {},
-            isMedia: false,
-            playlist: null,
+            kind: ROUTE_KINDS.sidecar,
+            request: { path: `${API_PATHS.media}/${mediaId}/${subtitlePathOf(id)}`, query: {} },
           },
         ]),
       ])
-      loads = [...loads, { ...loadBase, routes, hls: mediaRoute.hls }]
+      loads = new Map([
+        ...loads,
+        [loadId, { ...fetching, prefix, retired, routes, hls: mediaRoute.hls }],
+      ])
       const base = `http://${RELAY_HOST}:${port}/${secret}`
       return {
         loadId,
@@ -777,11 +853,11 @@ export const createMediaRelay = ({
      * stops at the end of what mpv holds, and that is read as an account to sign in to again.
      */
     accessEnded: () => {
-      const ended = loads
+      const ended = Array.from(loads.keys())
       retire(() => true)
       ended
-        .filter((load) => !refusals.some((known) => known.loadId === load.loadId))
-        .forEach((load) => remember({ loadId: load.loadId, reason: AUTH_REFUSALS.signedOut }))
+        .filter((loadId) => !refusals.some((known) => known.loadId === loadId))
+        .forEach((loadId) => remember({ loadId, reason: AUTH_REFUSALS.signedOut }))
     },
     closeAll: () => retire(() => true),
     refusalOf: (loadId) => refusals.find((known) => known.loadId === loadId)?.reason ?? null,

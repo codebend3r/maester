@@ -9,7 +9,7 @@ import {
   isOpaqueId,
 } from '@raven/core'
 import { SERVER_NAME, type ServerEntry } from '@/main/desktopConfig'
-import { errorText } from '@/main/log/errorText'
+import { errorText } from '@shared/desktop'
 import { quietly } from '@/main/log/quietly'
 import { loggable } from '@/main/servers/serverCalls'
 

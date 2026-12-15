@@ -20,7 +20,8 @@ import {
   rotationMoves,
   type LogFs,
 } from '@/main/log/log'
-import { ERROR_CODES, isMissingFile, type Timers } from '@shared/desktop'
+import { ERROR_CODES, isMissingFile } from '@shared/desktop'
+import { fakeTimers } from '@shared/desktop/testing'
 
 const DIR = '/logs'
 const FILE = `${DIR}/${LOG_FILE}`
@@ -107,35 +108,11 @@ const createFakeFs = (initial: Record<string, string> = {}) => {
   return { fs, disk, calls, state, inFlight, holdNextAppend, whenAppended }
 }
 
-const createFakeTimers = () => {
-  const pending = new Map<number, () => void>()
-  const delays: number[] = []
-  const counter = { next: 1 }
-  const timers: Timers = {
-    set: ({ run, ms }) => {
-      const handle = counter.next
-      counter.next += 1
-      pending.set(handle, run)
-      delays.push(ms)
-      return handle
-    },
-    clear: (handle) => {
-      if (typeof handle === 'number') pending.delete(handle)
-    },
-  }
-  const fire = () => {
-    const runs = [...pending.values()]
-    pending.clear()
-    runs.forEach((run) => run())
-  }
-  return { timers, fire, pending, delays }
-}
-
 type SetupProps = { files?: Record<string, string>; onError?: (error: unknown) => void }
 
 const setup = ({ files = {}, onError }: SetupProps = {}) => {
   const fake = createFakeFs(files)
-  const clock = createFakeTimers()
+  const clock = fakeTimers()
   const errors: unknown[] = []
   const time = { now: 0 }
   const log = createLog({
@@ -1372,7 +1349,7 @@ describe('createLog', () => {
 
     it('survives a file system call that throws instead of rejecting', async () => {
       const fake = createFakeFs()
-      const clock = createFakeTimers()
+      const clock = fakeTimers()
       const errors: unknown[] = []
       const log = createLog({
         dir: DIR,
@@ -1466,7 +1443,7 @@ describe('logFsFrom over the real file system', () => {
 
   it('writes a private folder and file a log can rotate', async () => {
     const dir = join(folder.path, 'logs')
-    const timers = createFakeTimers()
+    const timers = fakeTimers()
     const errors: unknown[] = []
     const log = createLog({
       dir,

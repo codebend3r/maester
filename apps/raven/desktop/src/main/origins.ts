@@ -4,6 +4,7 @@ import {
   isServerOrigin,
   serverOriginOf,
 } from '@raven/core'
+import { type HookEnv, hookOf } from '@shared/desktop'
 import { DESKTOP_ENV } from '@/shared/platform'
 import type { FixedServer } from '@/main/desktopConfig'
 
@@ -15,36 +16,8 @@ export const AUTH_ORIGIN_HOOK = 'RAVEN_DESKTOP_AUTH_ORIGIN'
 
 type HookInput = {
   isPackaged: boolean
-  env: Readonly<Record<string, string | undefined>>
+  env: HookEnv
   warn: (message: string) => void
-}
-
-// A test hook's value: what an unpackaged run's environment names, else ''.
-const hookOf = ({ isPackaged, env, name }: Omit<HookInput, 'warn'> & { name: string }): string =>
-  isPackaged ? '' : (env[name] ?? '')
-
-/**
- * The server `/api` goes to: the one the build names, which an unpackaged run may replace
- * from the environment (a test hook; a packaged app never reads it), else the local server.
- */
-export const serverOriginFrom = ({
-  isPackaged,
-  built,
-  env,
-  warn,
-}: HookInput & { built: string | undefined }): string => {
-  const hook = hookOf({ isPackaged, env, name: DESKTOP_ENV.serverOrigin })
-  if (isServerOrigin(hook)) return hook
-  if (hook !== '') {
-    warn(`Raven ignored ${DESKTOP_ENV.serverOrigin}: it is not an http or https origin.`)
-  }
-  if (isServerOrigin(built)) return built
-  if ((built ?? '') !== '') {
-    warn(
-      `Raven was built with a ${DESKTOP_ENV.serverOrigin} that is not an http or https origin, so it uses ${DEFAULT_SERVER_ORIGIN}.`,
-    )
-  }
-  return DEFAULT_SERVER_ORIGIN
 }
 
 /**

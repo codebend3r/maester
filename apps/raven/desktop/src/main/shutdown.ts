@@ -1,4 +1,4 @@
-import { messageOf } from '@/shared/messageOf'
+import { messageOf } from '@shared/http'
 
 // How long a quit waits on mpv and the stores before it gives up on them.
 export const QUIT_FLUSH_MS = 1000

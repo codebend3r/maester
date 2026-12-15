@@ -3,6 +3,7 @@ import { MPV_CHOICES, MPV_PROPERTIES, type MpvOption, type MpvTrack } from '@rav
 import type { MpvControl } from '@/main/player/guardedMpv'
 import { OK, type PlayerOutcome, refuse } from '@/main/player/outcomes'
 import { PLAYER_MESSAGES } from '@/main/player/playerMessages'
+import type { Guard, GuardTaker } from '@/main/player/serviceKit'
 import type { createQuietMpv } from '@/main/player/quietMpv'
 import type { Title, Wanted } from '@/main/player/titleState'
 import { aidFor, sidFor } from '@/main/player/tracksFromMpv'
@@ -18,8 +19,8 @@ type CreateTrackPicksProps = {
   isLoading: () => boolean
   // Keeps a pick with the title on screen.
   keep: (wanted: Partial<Wanted>) => void
-  // The service's epoch, so a pick overtaken while mpv answered is not kept.
-  epoch: () => number
+  // The service's guard, so a pick overtaken while mpv answered is not kept.
+  guard: GuardTaker
   overtaken: () => PlayerOutcome
 }
 
@@ -29,7 +30,12 @@ type PickProps = {
   choice: () => MpvOption | null
 }
 
-type SelectLateSubtitleProps = { pending: Promise<boolean>; token: number; id: string }
+type SelectLateSubtitleProps = {
+  pending: Promise<boolean>
+  // The hold the snapshot that found the subtitle missing took.
+  isCurrent: Guard
+  id: string
+}
 
 // The page's audio and subtitle picks, kept with the title and set on mpv once its file is open.
 export const createTrackPicks = ({
@@ -39,7 +45,7 @@ export const createTrackPicks = ({
   title,
   isLoading,
   keep,
-  epoch,
+  guard,
   overtaken,
 }: CreateTrackPicksProps) => {
   // Bumped as each subtitle pick starts, before mpv hears it, so a late sidecar can tell a pick on its way.
@@ -64,9 +70,9 @@ export const createTrackPicks = ({
     }
     const option = choice()
     if (option === null) return refuse(PLAYER_MESSAGES.noTrack)
-    const token = epoch()
+    const isCurrent = guard()
     await mpv.set(option)
-    if (token !== epoch()) return overtaken()
+    if (!isCurrent()) return overtaken()
     keep(wanted)
     return OK
   }
@@ -98,10 +104,10 @@ export const createTrackPicks = ({
    * sidecars are in, it is selected, unless the file changed or the page picked another
    * meanwhile, even one mpv has not answered yet.
    */
-  const selectLateSubtitle = async ({ pending, token, id }: SelectLateSubtitleProps) => {
+  const selectLateSubtitle = async ({ pending, isCurrent, id }: SelectLateSubtitleProps) => {
     const picks = subtitlePicks
     const isWanted = () =>
-      token === epoch() && subtitlePicks === picks && (title()?.wanted.subtitle ?? null) === id
+      isCurrent() && subtitlePicks === picks && (title()?.wanted.subtitle ?? null) === id
     const isStillCurrent = await pending
     if (!isStillCurrent || !isWanted()) return
     const list = await quiet.readOr({ name: MPV_PROPERTIES.trackList, fallback: [] })

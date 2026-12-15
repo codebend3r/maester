@@ -1,6 +1,6 @@
 import { DESKTOP_REPLIES, type DesktopReply, PAGE_ORIGIN } from '@raven/core'
 import { MESSAGES } from '@/main/desktopService'
-import { errorText, isFsError } from '@/main/log/errorText'
+import { errorText, isFsError } from '@shared/desktop'
 
 const REFUSED = {
   type: DESKTOP_REPLIES.refused,

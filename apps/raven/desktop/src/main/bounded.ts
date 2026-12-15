@@ -6,6 +6,17 @@ export const BOUNDED_OUTCOMES = { answered: 'answered', late: 'late', failed: 'f
 // The `AbortSignal` event a stopped run listens for.
 export const SIGNAL_EVENTS = { abort: 'abort' } as const
 
+type WhenEndedProps = { lifetime: AbortSignal; run: () => void }
+
+// Runs `run` once `lifetime` is aborted, at once when it already is.
+export const whenEnded = ({ lifetime, run }: WhenEndedProps): void => {
+  if (lifetime.aborted) {
+    run()
+    return
+  }
+  lifetime.addEventListener(SIGNAL_EVENTS.abort, run, { once: true })
+}
+
 type Bounded<T> =
   | { outcome: typeof BOUNDED_OUTCOMES.answered; result: T }
   | { outcome: typeof BOUNDED_OUTCOMES.late }

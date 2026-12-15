@@ -8,7 +8,7 @@ import {
 } from '@raven/core'
 import type { PlayerOutcome } from '@/main/player/outcomes'
 import { PLAYER_MESSAGES } from '@/main/player/playerMessages'
-import { messageOf } from '@/shared/messageOf'
+import { messageOf } from '@shared/http'
 
 // The few things the bridge needs of a `MessagePortMain`, so `bun test` can hand it a fake.
 export type PortLike = {

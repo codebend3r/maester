@@ -12,7 +12,7 @@ import {
   type StreamFetch,
 } from '@/main/downloads/fetchFile'
 import { brokenBody } from '@/main/test/downloadFakes'
-import { fakeTimers } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 import { HEADERS } from '@shared/http'
 
 type Reply = {

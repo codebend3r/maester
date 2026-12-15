@@ -40,13 +40,8 @@ import {
   openMpv,
 } from '@raven/mpv'
 import { CLIP_SECONDS, type Clips, makeClips, makeTrackClip } from '@/e2e/clips'
-import {
-  AUTH_V1,
-  FIXTURE_ACCOUNT,
-  FIXTURE_ACCOUNT_KINDS,
-  GRANT_PARAM,
-  GRANTS,
-} from '@/e2e/fixtureAuth'
+import { FIXTURE_AUTH_PATHS, GRANT_PARAM, GRANTS } from '@raven/core/fixtureAuth'
+import { FIXTURE_ACCOUNT, FIXTURE_ACCOUNT_KINDS } from '@/e2e/fixtureAuth'
 import { FIXTURE_ADMIN_KINDS, FIXTURE_LOCK_PATHS, type FixtureAdmin } from '@/e2e/fixtureLock'
 import { type FixtureRequest, isTicketOnly } from '@/e2e/fixtureRequests'
 import { type FixtureMode, type FixtureServer, startFixtureServer } from '@/e2e/fixtureServer'
@@ -64,7 +59,7 @@ import {
 } from '@/main/player/loadTarget'
 import { PLAYER_MESSAGES } from '@/main/player/playerMessages'
 import type { PlayerOutcome } from '@/main/player/outcomes'
-import { createPlayerService } from '@/main/player/playerService'
+import { createPlayerService, SERVER_STALL_MS } from '@/main/player/playerService'
 import { SIDECAR_BUDGET_MS } from '@/main/player/sidecars'
 import { fontsDirFor, subtitleLookOptions } from '@/main/player/subtitleLook'
 import { tracksFromMpv } from '@/main/player/tracksFromMpv'
@@ -276,7 +271,7 @@ const openHarness = async ({
   servers = NO_SERVERS,
   explain = noExplanation,
   refusedAccount = noRefusedAccount,
-  serverStallMs,
+  serverStallMs = SERVER_STALL_MS,
 }: OpenHarnessProps = {}) => {
   const events: PlayerEvent[] = []
   // What mpv itself said, in stream order, without the property changes.
@@ -300,7 +295,7 @@ const openHarness = async ({
     canChooseAo: false,
     platform: desktopPlatformFor({ platform: process.platform }),
     timers: createNodeTimers(),
-    ...(serverStallMs === undefined ? {} : { serverStallMs }),
+    serverStallMs,
     onActivity: () => {},
     onFirstFrame: () => {},
     warn: (message) => {
@@ -1652,7 +1647,7 @@ const BUFFER_SHARE = 0.3
 const JWT_HEAD = 'eyJ'
 // Long enough for a request mpv still had to make to reach the relay.
 const QUIET_MS = 1500
-const REFRESH_PATH = `${AUTH_V1.token}?${GRANT_PARAM}=${GRANTS.refresh}`
+const REFRESH_PATH = `${FIXTURE_AUTH_PATHS.token}?${GRANT_PARAM}=${GRANTS.refresh}`
 const ACCOUNT_TICKET_PATH = AUTH_PATHS.ticket.replace(
   `:${AUTH_PARAMS.id}`,
   String(FIXTURE_MEDIA.first),
@@ -1719,11 +1714,14 @@ const pageSessionFor = async ({ fixture, account, now }: PageSessionForProps) =>
   }
 
   const ask = async ({ grant, body }: AskProps) => {
-    const response = await fetch(`${fixture.origin}${AUTH_V1.token}?${GRANT_PARAM}=${grant}`, {
-      method: SERVER_METHODS.post,
-      headers: { [HEADERS.contentType]: 'application/json' },
-      body: JSON.stringify(body),
-    })
+    const response = await fetch(
+      `${fixture.origin}${FIXTURE_AUTH_PATHS.token}?${GRANT_PARAM}=${grant}`,
+      {
+        method: SERVER_METHODS.post,
+        headers: { [HEADERS.contentType]: 'application/json' },
+        body: JSON.stringify(body),
+      },
+    )
     const session: unknown = await response.json()
     assert.ok(isAuthSession(session), `the stub Auth answered ${response.status}`)
     const userId = accountIdOfToken(session.access_token)

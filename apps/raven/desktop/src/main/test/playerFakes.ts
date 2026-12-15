@@ -17,7 +17,6 @@ import type {
 } from '@/main/player/loadTarget'
 import { OK, type PlayerOutcome } from '@/main/player/outcomes'
 import type { PlayerService } from '@/main/player/playerService'
-import type { Timers } from '@shared/desktop'
 
 const NO_SERVERS_MESSAGE = 'This player knows no servers.'
 
@@ -32,29 +31,6 @@ export const noRefusedAccount: AccountRefusalReader = () => null
 // An explainer for a player that never opens a server title.
 export const noExplanation: FailureExplainer = async () => {
   throw new Error(NO_SERVERS_MESSAGE)
-}
-
-// Timers that run only when the test fires them; `pending` holds what is set and not cleared.
-export const fakeTimers = () => {
-  const pending = new Map<number, { run: () => void; ms: number }>()
-  const counter = { next: 1 }
-  const timers: Timers = {
-    set: ({ run, ms }) => {
-      const handle = counter.next
-      counter.next += 1
-      pending.set(handle, { run, ms })
-      return handle
-    },
-    clear: (handle) => {
-      if (typeof handle === 'number') pending.delete(handle)
-    },
-  }
-  const fire = () => {
-    const due = [...pending.values()]
-    pending.clear()
-    due.forEach((timer) => timer.run())
-  }
-  return { timers, fire, pending }
 }
 
 type FakePortProps = { log?: string[] }

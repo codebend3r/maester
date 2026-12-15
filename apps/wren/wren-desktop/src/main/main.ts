@@ -2,24 +2,30 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { WREN_HOST_PORT, WREN_PAGE_ORIGIN } from '@raven/wren'
+import { DEFAULT_SERVER_ORIGIN, isServerOrigin } from '@raven/core'
 import { BrowserWindow, Menu, app, dialog, screen, session, shell } from 'electron'
 import {
+  ELECTRON_EVENTS,
   LOOPBACK_ADDRESSES,
+  type SavedBounds,
   createNodeTimers,
   errorText,
+  hookOf,
   isPortTaken,
+  isSavedBounds,
   listenWebHost,
+  placeWindow,
+  secureContents,
+  serverOriginFrom,
   webRootFor,
 } from '@shared/desktop'
 import { APP_ICON, WEB_DIST } from '@/build/forgeOptions'
 import { DESKTOP_COPY, PRODUCT_NAME } from '@/main/copy'
-import { EVENTS } from '@/main/events'
 import { WEB_SITE, menuTemplate } from '@/main/menu'
-import { serverOriginFrom } from '@/main/origins'
-import { isPermissionAllowed, navigationFor, windowOpenFor } from '@/main/security'
-import { userDataFrom } from '@/main/userData'
+import { PAGE_GUARDS } from '@/main/security'
+import { TEST_HOOKS } from '@/main/testHooks'
 import { createWrenHostHandler } from '@/main/webHost'
-import { MIN_SIZE, WINDOW_FILE, type WindowBounds, placeWindow } from '@/main/windowState'
+import { FIRST_SIZE, MIN_SIZE, WINDOW_FILE } from '@/main/windowState'
 
 // Wren's Night, so the window never flashes white before the page paints.
 const NIGHT = '#101816'
@@ -35,50 +41,18 @@ const openInBrowser = (url: string): void => {
   })
 }
 
-// Every web contents: only the permissions it needs (the camera alone among them), no webview, and it stays on the page.
-const secureContents = (): void => {
-  session.defaultSession.setPermissionRequestHandler((_contents, permission, callback, details) => {
-    const mediaTypes = 'mediaTypes' in details ? (details.mediaTypes ?? []) : []
-    callback(isPermissionAllowed({ permission, mediaTypes }))
-  })
-  session.defaultSession.setPermissionCheckHandler((_contents, permission, _origin, details) =>
-    isPermissionAllowed({
-      permission,
-      mediaTypes: details.mediaType === undefined ? [] : [details.mediaType],
-    }),
-  )
-
-  type KeepOnPageProps = { url: string; preventDefault: () => void }
-
-  // A navigation, or a redirect on the way to one, stays on the page or goes to the browser.
-  const keepOnPage = (event: KeepOnPageProps): void => {
-    const decision = navigationFor(event.url)
-    if (decision.isAllowed) return
-    event.preventDefault()
-    if (decision.shouldOpenExternally) openInBrowser(event.url)
-  }
-
-  app.on(EVENTS.webContentsCreated, (_event, contents) => {
-    contents.on(EVENTS.willNavigate, keepOnPage)
-    contents.on(EVENTS.willRedirect, keepOnPage)
-    contents.on(EVENTS.willAttachWebview, (event) => event.preventDefault())
-    contents.setWindowOpenHandler(({ url }) => {
-      const decision = windowOpenFor(url)
-      if (decision.shouldOpenExternally) openInBrowser(url)
-      return { action: decision.action }
-    })
-  })
-}
-
 const windowFile = (): string => join(app.getPath('userData'), WINDOW_FILE)
 
-const readSavedBounds = (): Promise<unknown> =>
+const readSavedBounds = (): Promise<SavedBounds | null> =>
   readFile(windowFile(), 'utf8').then(
-    (text) => JSON.parse(text),
+    (text) => {
+      const saved: unknown = JSON.parse(text)
+      return isSavedBounds(saved) ? saved : null
+    },
     () => null,
   )
 
-const saveBounds = (bounds: WindowBounds): void => {
+const saveBounds = (bounds: SavedBounds): void => {
   writeFile(windowFile(), JSON.stringify(bounds)).catch((error: unknown) => {
     warn(`Wren could not keep where its window is. ${errorText(error)}`)
   })
@@ -94,8 +68,9 @@ const quitting = { isQuitting: false }
 const openWindow = async (): Promise<BrowserWindow> => {
   const bounds = placeWindow({
     saved: await readSavedBounds(),
-    areas: screen.getAllDisplays().map(({ workArea }) => workArea),
-    primary: screen.getPrimaryDisplay().workArea,
+    displays: screen.getAllDisplays(),
+    primary: screen.getPrimaryDisplay(),
+    size: FIRST_SIZE,
   })
   const window = new BrowserWindow({
     ...bounds,
@@ -114,15 +89,16 @@ const openWindow = async (): Promise<BrowserWindow> => {
       backgroundThrottling: false,
     },
   })
-  window.once(EVENTS.readyToShow, () => window.show())
+  window.once(ELECTRON_EVENTS.readyToShow, () => window.show())
 
   const remember = (): void => {
     if (window.isFullScreen() || window.isMaximized() || window.isMinimized()) return
-    saveBounds(window.getBounds())
+    const current = window.getBounds()
+    saveBounds({ ...current, displayId: screen.getDisplayMatching(current).id })
   }
-  window.on(EVENTS.moved, remember)
-  window.on(EVENTS.resize, remember)
-  window.on(EVENTS.close, (event) => {
+  window.on(ELECTRON_EVENTS.moved, remember)
+  window.on(ELECTRON_EVENTS.resize, remember)
+  window.on(ELECTRON_EVENTS.close, (event) => {
     if (quitting.isQuitting) return
     event.preventDefault()
     window.hide()
@@ -145,6 +121,10 @@ const startWebHost = async (): Promise<void> => {
     isPackaged: app.isPackaged,
     built: process.env.WREN_DESKTOP_SERVER_ORIGIN,
     env: process.env,
+    name: TEST_HOOKS.serverOrigin,
+    appName: PRODUCT_NAME,
+    defaultOrigin: DEFAULT_SERVER_ORIGIN,
+    isOrigin: isServerOrigin,
     warn,
   })
   const handler = createWrenHostHandler({
@@ -181,7 +161,12 @@ const startWebHost = async (): Promise<void> => {
 const start = async (): Promise<void> => {
   await app.whenReady()
   if (!app.isPackaged) app.dock?.setIcon(join(app.getAppPath(), `${APP_ICON}.png`))
-  secureContents()
+  secureContents({
+    app,
+    session: session.defaultSession,
+    guards: PAGE_GUARDS,
+    openExternally: openInBrowser,
+  })
   await startWebHost()
   const window = await openWindow()
   const showWindow = (): void => {
@@ -198,19 +183,19 @@ const start = async (): Promise<void> => {
       }),
     ),
   )
-  app.on(EVENTS.activate, showWindow)
-  app.on(EVENTS.secondInstance, showWindow)
+  app.on(ELECTRON_EVENTS.activate, showWindow)
+  app.on(ELECTRON_EVENTS.secondInstance, showWindow)
 }
 
 app.setName(PRODUCT_NAME)
 // Before the single instance lock, which is keyed by the userData directory.
-const userData = userDataFrom({ isPackaged: app.isPackaged, env: process.env })
-if (userData !== null) app.setPath('userData', userData)
-app.on(EVENTS.beforeQuit, () => {
+const userData = hookOf({ isPackaged: app.isPackaged, env: process.env, name: TEST_HOOKS.userData })
+if (userData !== '') app.setPath('userData', userData)
+app.on(ELECTRON_EVENTS.beforeQuit, () => {
   quitting.isQuitting = true
 })
 // The window hides rather than closes, so this fires only on the way out.
-app.on(EVENTS.windowAllClosed, () => app.quit())
+app.on(ELECTRON_EVENTS.windowAllClosed, () => app.quit())
 
 if (app.requestSingleInstanceLock()) {
   start().catch((error: unknown) => {

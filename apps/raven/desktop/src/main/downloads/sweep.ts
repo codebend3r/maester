@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { isMediaId, isOpaqueId } from '@raven/core'
 import type { DownloadsStore } from '@/main/downloads/downloadStore'
 import { downloadsDirFor } from '@/main/downloads/space'
-import { errorText } from '@/main/log/errorText'
+import { errorText } from '@shared/desktop'
 import { loggable } from '@/main/servers/serverCalls'
 import { isMissingFile } from '@shared/desktop'
 

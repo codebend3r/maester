@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'bun:test'
-import { PICTURE_EXTENSIONS } from '@/main/downloads/downloadState'
 import {
   DOWNLOADS_DIR,
   downloadsDirFor,
@@ -17,6 +16,7 @@ import {
   mediaPathFor,
   type SpaceFs,
 } from '@/main/downloads/space'
+import { PICTURE_EXTENSIONS } from '@raven/core'
 
 const USER_DATA = '/data'
 const SERVER_ID = '6f1c1c0e-3b0a-4f4e-8a55-0d2f3c5b7e11'

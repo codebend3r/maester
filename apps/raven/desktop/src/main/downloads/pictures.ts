@@ -19,20 +19,24 @@ import {
   THUMBNAIL_STATES,
   thumbnailPath,
   titleItemIdOf,
+  PICTURE_CONTENT_TYPES,
+  pictureExtensionOf,
+  decode,
 } from '@raven/core'
 import type { ServerInUse } from '@/main/servers/activeServer'
 import {
   type DownloadEntry,
   type EntryPictures,
-  isPictureExtension,
+  FILING_KINDS,
   isPictureFolder,
-  PICTURE_EXTENSIONS,
   PICTURE_OWNERS,
-  type PictureExtension,
   type PictureOwner,
   type SavedPicture,
   setArtwork,
-  setLibrary,
+  setFiling,
+  isPicturesComplete,
+  PICTURES_KINDS,
+  savedPicturesOf,
   setPictures,
 } from '@/main/downloads/downloadState'
 import type { DownloadsStore } from '@/main/downloads/downloadStore'
@@ -44,7 +48,7 @@ import {
   picturesDirFor,
 } from '@/main/downloads/space'
 import { removeFolder } from '@/main/downloads/sweep'
-import { errorText } from '@/main/log/errorText'
+import { errorText } from '@shared/desktop'
 import { parseJson } from '@/main/parseJson'
 import { type AllowedCall, CALL_NAMES } from '@/main/servers/allowlist'
 import { loggable, type ServerCalls } from '@/main/servers/serverCalls'
@@ -53,19 +57,6 @@ import { HEADERS, HTTP_STATUSES, isSuccessStatus } from '@shared/http'
 
 // The most of a picture kept; a larger one is skipped rather than read whole into memory.
 export const PICTURE_MAX_BYTES = 16 * 1024 ** 2
-
-const PICTURE_TYPES = {
-  [PICTURE_EXTENSIONS.jpg]: 'image/jpeg',
-  [PICTURE_EXTENSIONS.png]: 'image/png',
-  [PICTURE_EXTENSIONS.webp]: 'image/webp',
-  [PICTURE_EXTENSIONS.avif]: 'image/avif',
-} as const satisfies Record<PictureExtension, string>
-
-// The extension a picture of the answer's content type is saved under; null for any other type.
-const extensionOf = (contentType: string | null): PictureExtension | null => {
-  const type = (contentType ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
-  return isPictureExtension.values.find((extension) => PICTURE_TYPES[extension] === type) ?? null
-}
 
 type WriteBytesProps = { path: string; bytes: Uint8Array }
 
@@ -95,6 +86,8 @@ export type DownloadPicturesDeps = {
   timers: Timers
   newId: () => string
   warn: (message: string) => void
+  // Aborted as the service goes: the fetches stop, and a pass under way ends where it is.
+  lifetime: AbortSignal
 }
 
 // A saved picture as the `raven-picture:` scheme serves it.
@@ -111,8 +104,6 @@ export type DownloadPictures = {
   // Removes the picture folders no download names any more. Never rejects.
   sweep: () => Promise<void>
   fileOf: (pictureId: string) => PictureFile | null
-  // Stops the fetches; a pass under way ends where it is.
-  dispose: () => void
 }
 
 // The item or album whose pictures an entry shows.
@@ -120,36 +111,56 @@ type PictureKey = { owner: PictureOwner; id: number }
 
 const folderOf = ({ owner, id }: PictureKey): string => `${owner}-${id}`
 
+// Whose pictures an entry shows: someone's, no one's, or not known while a video is unfiled.
+const WHOSE_KINDS = { some: 'some', none: 'none', unknown: 'unknown' } as const
+
+type Whose =
+  | { kind: typeof WHOSE_KINDS.some; key: PictureKey }
+  | { kind: typeof WHOSE_KINDS.none }
+  | { kind: typeof WHOSE_KINDS.unknown }
+
+const NO_ONES = { kind: WHOSE_KINDS.none } as const satisfies Whose
+
+const someones = (key: PictureKey): Whose => ({ kind: WHOSE_KINDS.some, key })
+
+// An unfiled video's title is not known yet; a filed one shows its title's item, if any.
+const whoseTitle = ({ filing }: DownloadEntry): Whose => {
+  if (filing.kind === FILING_KINDS.unfiled) return { kind: WHOSE_KINDS.unknown }
+  if (filing.titleItemId === null) return NO_ONES
+  return someones({ owner: PICTURE_OWNERS.item, id: filing.titleItemId })
+}
+
 /**
  * Whose pictures an entry shows: its album's for a track, its own file's frame thumbnail for a
- * video that wears one, else its title's. Null when it has none to show, undefined while a
- * video's title is not known yet.
+ * video that wears one, else its title's.
  */
-const keyOf = ({
-  group,
-  titleItemId,
-  artwork,
-  mediaId,
-}: DownloadEntry): PictureKey | null | undefined => {
+const whoseOf = (entry: DownloadEntry): Whose => {
+  const { group, artwork, mediaId } = entry
   if (isMusicGroup(group)) {
-    return group.cover === null ? null : { owner: PICTURE_OWNERS.album, id: group.cover.albumId }
+    return group.cover === null
+      ? NO_ONES
+      : someones({ owner: PICTURE_OWNERS.album, id: group.cover.albumId })
   }
   if (artwork?.kind === DOWNLOAD_ARTWORK_KINDS.thumbnail) {
-    return { owner: PICTURE_OWNERS.media, id: mediaId }
+    return someones({ owner: PICTURE_OWNERS.media, id: mediaId })
   }
-  if (titleItemId === undefined || titleItemId === null) return titleItemId
-  return { owner: PICTURE_OWNERS.item, id: titleItemId }
+  return whoseTitle(entry)
 }
 
 const folderOfEntry = (entry: DownloadEntry): string | null => {
-  const key = keyOf(entry)
-  return key === null || key === undefined ? null : folderOf(key)
+  const whose = whoseOf(entry)
+  return whose.kind === WHOSE_KINDS.some ? folderOf(whose.key) : null
 }
 
 // One title's or album's pictures to fill, for every download of its server that shows them.
 type Want = { serverId: string; key: PictureKey; folder: string }
 
-const NO_PICTURES = { art: null, logo: null, isComplete: true } as const satisfies EntryPictures
+const NO_PICTURES = {
+  kind: PICTURES_KINDS.asked,
+  art: null,
+  logo: null,
+  isComplete: true,
+} as const satisfies EntryPictures
 
 const ANSWER_KINDS = {
   value: 'value',
@@ -205,8 +216,10 @@ const thumbnailPathOf = ({ id, thumbnail, thumbnailVersion }: MediaItem): string
  * video that shows no picture, with no title or a title with no poster. The server is asked once
  * a launch whether its file has one.
  */
-const mayGainThumbnail = ({ group, artwork, titleItemId }: DownloadEntry): boolean =>
-  !isMusicGroup(group) && titleItemId !== undefined && artwork?.kind === DOWNLOAD_ARTWORK_KINDS.none
+const mayGainThumbnail = ({ group, artwork, filing }: DownloadEntry): boolean =>
+  !isMusicGroup(group) &&
+  filing.kind === FILING_KINDS.filed &&
+  artwork?.kind === DOWNLOAD_ARTWORK_KINDS.none
 
 // What `thumbnailsAsked` holds a file by: the same media id on two servers is two files.
 const thumbnailAskOf = ({
@@ -248,9 +261,9 @@ const eachInTurn = <T>({ items, step }: EachInTurnProps<T>): Promise<boolean> =>
 const wantsOf = (entries: readonly DownloadEntry[]): Want[] =>
   entries
     .flatMap((entry): Want[] => {
-      const key = keyOf(entry)
-      if (key === null || key === undefined || !!entry.pictures?.isComplete) return []
-      return [{ serverId: entry.serverId, key, folder: folderOf(key) }]
+      const whose = whoseOf(entry)
+      if (whose.kind !== WHOSE_KINDS.some || isPicturesComplete(entry.pictures)) return []
+      return [{ serverId: entry.serverId, key: whose.key, folder: folderOf(whose.key) }]
     })
     .filter(
       (want, index, wants) =>
@@ -274,7 +287,7 @@ const NOT_SAVED = { picture: null, isSettled: false } as const satisfies Saved
  */
 export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPictures => {
   const { store, fs, userData, warn } = deps
-  const stop = new AbortController()
+  const { lifetime } = deps
   // The files asked this launch whether they have a frame thumbnail, as `<serverId>/<mediaId>`.
   const thumbnailsAsked = new Set<string>()
   // Fills and sweeps run one at a time, so a sweep never meets a picture written but not yet named.
@@ -294,13 +307,13 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
 
   const ask = async <T>({ call, guard }: AskProps<T>): Promise<Answer<T>> => {
     const result = await deps.calls.call({ call }).catch(() => null)
-    if (result === null || !result.ok || stop.signal.aborted) {
+    if (result === null || !result.ok || lifetime.aborted) {
       return { kind: ANSWER_KINDS.unreachable }
     }
     if (result.status === HTTP_STATUSES.notFound) return { kind: ANSWER_KINDS.gone }
     if (result.status >= HTTP_STATUSES.badGateway) return { kind: ANSWER_KINDS.unreachable }
     if (!isSuccessStatus(result.status)) return { kind: ANSWER_KINDS.refused }
-    const value = parseJson(result.body)
+    const value = decode({ guard, value: parseJson(result.body) })
     return guard(value) ? { kind: ANSWER_KINDS.value, value } : { kind: ANSWER_KINDS.refused }
   }
 
@@ -326,11 +339,14 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
     const library = await asked
     if (library.kind !== ANSWER_KINDS.value) return library.kind !== ANSWER_KINDS.unreachable
     store.update((state) =>
-      setLibrary({
+      setFiling({
         state,
         downloadId,
-        library: libraryOf(library.value),
-        titleItemId: titleItemIdOf(media.value),
+        filing: {
+          kind: FILING_KINDS.filed,
+          library: libraryOf(library.value),
+          titleItemId: titleItemIdOf(media.value),
+        },
       }),
     )
     return true
@@ -399,12 +415,12 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
     const server = deps.server.current()
     const late = new AbortController()
     const timer = deps.timers.set({ run: () => late.abort(), ms: DOWNLOAD_STALL_MS })
-    const signal = AbortSignal.any([stop.signal, late.signal])
+    const signal = AbortSignal.any([lifetime, late.signal])
     try {
       // A thumbnail is the account's to see, behind the PIN for a locked library, so it carries both.
       const headers = want.key.owner === PICTURE_OWNERS.media ? await deps.calls.credentials() : {}
       const response = await deps.fetch({ url: `${server.origin}${path}`, headers, signal })
-      const extension = extensionOf(response.headers.get(HEADERS.contentType))
+      const extension = pictureExtensionOf(response.headers.get(HEADERS.contentType))
       if (response.status !== HTTP_STATUSES.ok || extension === null) {
         if (response.body !== null) await response.body.cancel().catch(() => undefined)
         warn(`Raven kept no picture for ${want.folder}: the server answered ${response.status}`)
@@ -418,7 +434,7 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
       await fs.writeBytes({ path: picturePathFor({ userData, serverId, picture }), bytes })
       return { picture, isSettled: true }
     } catch (error) {
-      if (!stop.signal.aborted) {
+      if (!lifetime.aborted) {
         warn(`Raven kept no picture for ${want.folder}: ${loggable(errorText(error))}`)
       }
       return NOT_SAVED
@@ -441,20 +457,20 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
 
   // Saves what a title or album still lacks, for all its downloads; false when the server is out of reach.
   const fillWant = async (want: Want): Promise<boolean> => {
-    const held = membersOf(want).flatMap(({ pictures }) =>
-      pictures === undefined ? [] : [pictures],
-    )
+    const held = membersOf(want).map(({ pictures }) => pictures)
+    const saved = held.map(savedPicturesOf)
     const kept = {
-      art: held.find(({ art }) => art !== null)?.art ?? null,
-      logo: held.find(({ logo }) => logo !== null)?.logo ?? null,
+      art: saved.find(({ art }) => art !== null)?.art ?? null,
+      logo: saved.find(({ logo }) => logo !== null)?.logo ?? null,
     }
+    const settled = { kind: PICTURES_KINDS.asked, ...kept, isComplete: true } as const
     // A download that joins a title whose pictures are settled shows them, with nothing to ask.
-    if (held.some(({ isComplete }) => isComplete)) {
-      share({ want, pictures: { ...kept, isComplete: true } })
+    if (held.some(isPicturesComplete)) {
+      share({ want, pictures: settled })
       return true
     }
     const paths = await pathsOf(want)
-    if (paths.kind === ANSWER_KINDS.gone) share({ want, pictures: { ...kept, isComplete: true } })
+    if (paths.kind === ANSWER_KINDS.gone) share({ want, pictures: settled })
     if (paths.kind !== ANSWER_KINDS.value) return paths.kind !== ANSWER_KINDS.unreachable
     const art =
       kept.art === null
@@ -464,10 +480,11 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
       kept.logo === null
         ? await save({ want, path: paths.value.logo })
         : { picture: kept.logo, isSettled: true }
-    if (stop.signal.aborted) return false
+    if (lifetime.aborted) return false
     share({
       want,
       pictures: {
+        kind: PICTURES_KINDS.asked,
         art: art.picture,
         logo: logo.picture,
         isComplete: art.isSettled && logo.isSettled,
@@ -483,10 +500,10 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
       .entries.filter(({ serverId }) => deps.server.isInUse(serverId) && deps.isSignedIn())
 
   const fillAll = async (): Promise<void> => {
-    if (stop.signal.aborted) return
+    if (lifetime.aborted) return
     const libraries = new Map<number, Promise<Answer<Library>>>()
     const isReached = await eachInTurn({
-      items: askable().filter(({ library }) => library === undefined),
+      items: askable().filter(({ filing }) => filing.kind === FILING_KINDS.unfiled),
       // A switch of server ends the pass: what is left is asked of its own server once it is in use.
       step: async (entry) =>
         deps.server.isInUse(entry.serverId) && fileLibrary({ entry, libraries }),
@@ -502,7 +519,9 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
     // A title with no item, or a playlist with no cover, has no picture to wait for.
     const bare = store
       .read()
-      .entries.filter((entry) => entry.pictures === undefined && keyOf(entry) === null)
+      .entries.filter(
+        (entry) => !isPicturesComplete(entry.pictures) && whoseOf(entry).kind === WHOSE_KINDS.none,
+      )
       .map(({ downloadId }) => downloadId)
     store.update((state) => setPictures({ state, downloadIds: bare, pictures: NO_PICTURES }))
     await eachInTurn({
@@ -521,7 +540,8 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
       store
         .read()
         .entries.filter((entry) => entry.serverId === serverId)
-        .flatMap(({ pictures }) => [pictures?.art ?? null, pictures?.logo ?? null])
+        .map(({ pictures }) => savedPicturesOf(pictures))
+        .flatMap(({ art, logo }) => [art, logo])
         .flatMap((picture) => (picture === null ? [] : [picture.folder])),
     )
     await Promise.all(
@@ -555,19 +575,18 @@ export const createDownloadPictures = (deps: DownloadPicturesDeps): DownloadPict
   }
 
   const fileOf: DownloadPictures['fileOf'] = (pictureId) => {
-    const [found] = store
-      .read()
-      .entries.flatMap(({ serverId, pictures }) =>
-        [pictures?.art ?? null, pictures?.logo ?? null].flatMap((picture) =>
-          picture !== null && picture.id === pictureId ? [{ serverId, picture }] : [],
-        ),
+    const [found] = store.read().entries.flatMap(({ serverId, pictures }) => {
+      const { art, logo } = savedPicturesOf(pictures)
+      return [art, logo].flatMap((picture) =>
+        picture !== null && picture.id === pictureId ? [{ serverId, picture }] : [],
       )
+    })
     if (found === undefined) return null
     return {
       path: picturePathFor({ userData, ...found }),
-      contentType: PICTURE_TYPES[found.picture.extension],
+      contentType: PICTURE_CONTENT_TYPES[found.picture.extension],
     }
   }
 
-  return { fill, sweep: () => inTurn(sweepAll), fileOf, dispose: () => stop.abort() }
+  return { fill, sweep: () => inTurn(sweepAll), fileOf }
 }

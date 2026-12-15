@@ -1,10 +1,11 @@
+import type { GuardTaker } from '@/main/player/serviceKit'
 import type { Timers } from '@shared/desktop'
 
 type CreateStallBudgetProps = {
   timers: Timers
   ms: number
-  // The service's epoch, so a budget armed for one step lapses once another overtook it.
-  epoch: () => number
+  // The service's guard, so a budget armed for one step lapses once another overtook it.
+  guard: GuardTaker
   // Whether the server owes the title something, which is all the budget runs for.
   isOwed: () => boolean
   // The budget ran out with the server still owing the title.
@@ -27,7 +28,7 @@ export type StallBudget = {
 export const createStallBudget = ({
   timers,
   ms,
-  epoch,
+  guard,
   isOwed,
   onStalled,
 }: CreateStallBudgetProps): StallBudget => {
@@ -41,11 +42,11 @@ export const createStallBudget = ({
   const restart = (): void => {
     clear()
     if (!isOwed()) return
-    const token = epoch()
+    const isCurrent = guard()
     handle = timers.set({
       run: () => {
         handle = null
-        if (token !== epoch() || !isOwed()) return
+        if (!isCurrent() || !isOwed()) return
         onStalled()
       },
       ms,

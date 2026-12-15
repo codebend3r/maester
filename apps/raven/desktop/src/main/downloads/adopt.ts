@@ -1,11 +1,77 @@
+import { DOWNLOAD_STATUS_KINDS } from '@raven/core'
 import {
   type DownloadEntry,
   type DownloadsState,
-  adoptServers,
+  hasPending,
+  NO_PENDING,
+  type Owed,
+  owe,
+  oweIn,
 } from '@/main/downloads/downloadState'
 import { entryDirFor, serverDirFor } from '@/main/downloads/space'
-import { errorText } from '@/main/log/errorText'
+import { errorText } from '@shared/desktop'
 import { loggable } from '@/main/servers/serverCalls'
+
+type IsSameListProps<T> = { left: readonly T[]; right: readonly T[] }
+
+const isSameList = <T>({ left, right }: IsSameListProps<T>): boolean =>
+  left.length === right.length && left.every((item, index) => item === right[index])
+
+type AdoptServersProps = {
+  state: DownloadsState
+  serverId: string
+  adopted: readonly string[]
+  dropped: readonly string[]
+  moved: ReadonlySet<string>
+}
+
+/**
+ * Files an older Raven's downloads at the first launch after its upgrade. The downloads in
+ * `moved`, an adopted server's whose folders now sit under the home server's id, become the home
+ * server's, and what an adopted server was owed, or its downloads that did not move still owe, is
+ * the home server's too. A `dropped` server's (one an older Raven kept that no account can name,
+ * its id being Raven's own) is no longer reached: a ready one stays to play, owing nothing, and the
+ * rest go, as does what it was owed. Every other server's downloads are the account's servers' and
+ * stay as they are. Nothing to change, as at every launch after the first, hands back the same state.
+ */
+export const adoptServers = ({
+  state,
+  serverId,
+  adopted,
+  dropped,
+  moved,
+}: AdoptServersProps): DownloadsState => {
+  const isUnreached = (entry: DownloadEntry): boolean =>
+    dropped.includes(entry.serverId) || adopted.includes(entry.serverId)
+  const entries = state.entries.flatMap((entry): DownloadEntry[] => {
+    if (moved.has(entry.downloadId)) return [{ ...entry, serverId }]
+    if (!isUnreached(entry)) return [entry]
+    if (entry.status.kind !== DOWNLOAD_STATUS_KINDS.ready) return []
+    return [hasPending(entry) ? { ...entry, pending: NO_PENDING } : entry]
+  })
+  /**
+   * An adopted server's download that stayed where it was (a twin of a title the server has, or a
+   * folder that could not move) still owes what was watched of it, now to the server.
+   */
+  const unmoved = state.entries
+    .filter((entry) => adopted.includes(entry.serverId) && !moved.has(entry.downloadId))
+    .map((entry) => ({ ...entry, serverId }))
+  const carried = state.owed
+    .filter((item) => !dropped.includes(item.serverId))
+    .reduce<Owed[]>(
+      (kept, item) =>
+        oweIn({
+          owed: kept,
+          item: adopted.includes(item.serverId) ? { ...item, serverId } : item,
+        }),
+      [],
+    )
+  const owed = owe({ state: { ...state, owed: carried }, entries: unmoved })
+  return isSameList({ left: entries, right: state.entries }) &&
+    isSameList({ left: owed, right: state.owed })
+    ? state
+    : { ...state, entries, owed }
+}
 
 type RenameProps = { from: string; to: string }
 

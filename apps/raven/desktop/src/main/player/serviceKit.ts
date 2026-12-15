@@ -4,7 +4,7 @@ import { clamp } from '@/main/player/commandNumbers'
 import type { MpvControl } from '@/main/player/guardedMpv'
 import { ENGINE_GONE, type PlayerOutcome, refuse } from '@/main/player/outcomes'
 import { PLAYER_MESSAGES } from '@/main/player/playerMessages'
-import { messageOf } from '@/shared/messageOf'
+import { messageOf } from '@shared/http'
 
 /**
  * What the video and the music services share. Both run their reports inside the wrapper's event
@@ -29,6 +29,25 @@ export const reporting =
     } catch (error) {
       warn(`${what} failed: ${messageOf(error)}`)
     }
+  }
+
+// Whether nothing overtook a step since it took its hold on the service's generation.
+export type Guard = () => boolean
+
+// Takes a hold on the service's generation as it stands now.
+export type GuardTaker = () => Guard
+
+type CreateGuardProps = {
+  // The service's generation, which moves on whenever an async step should go no further.
+  generation: () => number
+}
+
+// A step takes a hold before it awaits, then asks it whether it is still the newest.
+export const createGuard =
+  ({ generation }: CreateGuardProps): GuardTaker =>
+  () => {
+    const token = generation()
+    return () => token === generation()
   }
 
 type CreateListenersProps = { warn: Warn; what: string }

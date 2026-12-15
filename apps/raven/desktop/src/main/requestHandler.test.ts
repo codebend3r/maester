@@ -3,7 +3,7 @@ import { describe, expect, it } from 'bun:test'
 import { realpath } from 'node:fs/promises'
 import { MESSAGES } from '@/main/desktopService'
 import { createRequestHandler } from '@/main/requestHandler'
-import { isTrustedSender } from '@/main/security'
+import { PAGE_GUARDS } from '@/main/security'
 
 const REQUEST = { type: 'ready' } as const
 
@@ -11,7 +11,7 @@ const setup = (handle: (request: unknown) => Promise<DesktopReply>) => {
   const handled: unknown[] = []
   const warnings: string[] = []
   const handler = createRequestHandler({
-    isTrustedSender,
+    isTrustedSender: PAGE_GUARDS.isTrustedSender,
     handle: (request) => {
       handled.push(request)
       return handle(request)

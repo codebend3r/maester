@@ -12,8 +12,10 @@ import {
   FILE_SCHEME,
   PICTURE_SCHEME,
   LINK_SCHEME,
+  DEFAULT_SERVER_ORIGIN,
+  isServerOrigin,
 } from '@raven/core'
-import { desktopPlatformFor, SYSTEM_NAMES } from '@/shared/platform'
+import { DESKTOP_ENV, desktopPlatformFor, SYSTEM_NAMES } from '@/shared/platform'
 import { nativeTargetOf } from '@raven/mpv'
 import {
   app,
@@ -55,7 +57,6 @@ import { createDesktopService, type DesktopService } from '@/main/desktopService
 import { diagnosticsText, readEngineDiagnostics, unavailableReason } from '@/main/diagnostics'
 import { createGrants } from '@/main/grants'
 import { createHelpActions } from '@/main/help'
-import { errorText } from '@/main/log/errorText'
 import { logsDirFor } from '@/main/log/opens'
 import { menuTemplate } from '@/main/menu'
 import { fetchAccountReads, fetchReleases } from '@/main/netFetches'
@@ -90,10 +91,16 @@ import {
   QUIT_FLUSH_MS,
 } from '@/main/shutdown'
 import { squirrelStepFor, takeSquirrelStep } from '@/main/squirrel'
-import { createNodeTimers } from '@shared/desktop'
+import {
+  ELECTRON_EVENTS,
+  createNodeTimers,
+  errorText,
+  hookOf,
+  serverOriginFrom,
+} from '@shared/desktop'
 import { createMenuCheck, createUpdateService, updateSourceFrom } from '@/main/updateService'
 import { checkForUpdates } from '@/main/updates'
-import { fixedServerFrom, linkOriginsFrom, serverOriginFrom } from '@/main/origins'
+import { fixedServerFrom, linkOriginsFrom } from '@/main/origins'
 import { controlWindow, createWindowResizer } from '@/main/windowChrome'
 import { IPC_CHANNELS } from '@/shared/hostNames'
 
@@ -129,8 +136,8 @@ const nativeTarget = nativeTargetOf({ platform: process.platform, arch: process.
 
 // A test hook: a packaged app never reads it, so the environment cannot move its data.
 const userDataOverrideOf = (): string | null => {
-  const override = app.isPackaged ? undefined : process.env[USER_DATA_HOOK]
-  return override === undefined || override === '' ? null : override
+  const override = hookOf({ isPackaged: app.isPackaged, env: process.env, name: USER_DATA_HOOK })
+  return override === '' ? null : override
 }
 
 const userDataOverride = userDataOverrideOf()
@@ -194,13 +201,13 @@ const startApp = (): void => {
   ])
 
   const quitMark = createQuitMark({ isEnabled: true, now: () => performance.now(), write: mark })
-  app.on('before-quit', quitMark.started)
+  app.on(ELECTRON_EVENTS.beforeQuit, quitMark.started)
   /**
    * Not on `quit`, after which nothing waits for a write: ahead of the quit gate's own
    * `will-quit`, which then finds the mark in the log and holds the quit while it writes.
    * So `raven-quit-ms` ends before that last flush of the log, which it does not count.
    */
-  app.on('will-quit', quitMark.ended)
+  app.on(ELECTRON_EVENTS.willQuit, quitMark.ended)
 
   const marks = createMarks({
     isEnabled: true,
@@ -219,6 +226,10 @@ const startApp = (): void => {
       isPackaged: app.isPackaged,
       built: process.env.RAVEN_DESKTOP_SERVER_ORIGIN,
       env: process.env,
+      name: DESKTOP_ENV.serverOrigin,
+      appName: PRODUCT_NAME,
+      defaultOrigin: DEFAULT_SERVER_ORIGIN,
+      isOrigin: isServerOrigin,
       warn,
     }),
     linkOrigins: linkOriginsFrom({
@@ -342,7 +353,7 @@ const startApp = (): void => {
     },
   })
 
-  app.on('second-instance', (_event, argv) => {
+  app.on(ELECTRON_EVENTS.secondInstance, (_event, argv) => {
     reveal()
     linksFromArgv(argv).forEach(linkBatch.push)
   })
@@ -355,8 +366,8 @@ const startApp = (): void => {
   }
 
   // Registered here so a cold launch from a link still reaches it.
-  app.on('will-finish-launching', () => {
-    app.on('open-url', (event, url) => {
+  app.on(ELECTRON_EVENTS.willFinishLaunching, () => {
+    app.on(ELECTRON_EVENTS.openUrl, (event, url) => {
       event.preventDefault()
       linkBatch.push(url)
     })
@@ -544,7 +555,11 @@ const startApp = (): void => {
       updates,
       downloads,
       account,
-      titles: createServerTitles({ server: active, downloads, tickets: plumbing.tickets }),
+      titles: createServerTitles({
+        server: active,
+        downloads: downloads.playback,
+        tickets: plumbing.tickets,
+      }),
       servers: {
         use: active.use,
         check: directory.check,
@@ -599,8 +614,8 @@ const startApp = (): void => {
       wait: (ms) => sleep(ms),
     })
     // Both, because the page's last `savePosition` can land between them.
-    app.on('before-quit', quitGate)
-    app.on('will-quit', quitGate)
+    app.on(ELECTRON_EVENTS.beforeQuit, quitGate)
+    app.on(ELECTRON_EVENTS.willQuit, quitGate)
 
     await app.whenReady()
     // Packaged, the bundle's own icon is the Dock's; unpackaged, Electron's would be.
@@ -609,8 +624,8 @@ const startApp = (): void => {
      * `powerMonitor` answers only once the app is ready. A sleep stops the downloads where
      * they are, and the wake starts them again.
      */
-    powerMonitor.on('suspend', () => downloads.onSuspend())
-    powerMonitor.on('resume', () => downloads.onResume())
+    powerMonitor.on(ELECTRON_EVENTS.suspend, () => downloads.onSuspend())
+    powerMonitor.on(ELECTRON_EVENTS.resume, () => downloads.onResume())
     await startWebHost({
       serverOrigin: () => active.current().origin,
       homeOrigin: home.origin,
@@ -676,7 +691,13 @@ const startApp = (): void => {
     currentWindow = window
     // A test hook shortens both periods; a packaged app never reads it (Ruling 13).
     const budgetWindow = budgetWindowFrom({ isPackaged: app.isPackaged, env: process.env })
+    /**
+     * Ends as a quit begins or the window closes: a quit holds the window open while it
+     * flushes, so no budget timer may fire meanwhile.
+     */
+    const budgetsEnd = new AbortController()
     const budgets = createBudgets({
+      lifetime: budgetsEnd.signal,
       metrics: () => app.getAppMetrics(),
       timers,
       mark,
@@ -688,7 +709,7 @@ const startApp = (): void => {
       config,
       sources: plumbing.music.sources,
       relay: plumbing.music.relay,
-      downloads,
+      downloads: downloads.playback,
       timers,
       platform,
       nativeTarget,
@@ -704,7 +725,7 @@ const startApp = (): void => {
       relay: plumbing.video.relay,
       marks,
       budgets,
-      downloads,
+      downloads: downloads.playback,
       timers,
       platform,
       nativeTarget,
@@ -712,12 +733,11 @@ const startApp = (): void => {
       warn,
     })
     closeWindowAfterEngines({ window, engines: [windowPlayer.engine, music.engine] })
-    // A quit holds the window open while it flushes, so no budget timer may fire meanwhile.
-    app.once('before-quit', () => budgets.dispose())
-    window.on('closed', () => {
+    app.once(ELECTRON_EVENTS.beforeQuit, () => budgetsEnd.abort())
+    window.on(ELECTRON_EVENTS.closed, () => {
       currentWindow = null
       musicPlayer = null
-      budgets.dispose()
+      budgetsEnd.abort()
     })
     return service
   }
@@ -729,7 +749,7 @@ const startApp = (): void => {
   })
 
   // One window: closing it quits, which runs the quit gate.
-  app.on('window-all-closed', () => app.quit())
+  app.on(ELECTRON_EVENTS.windowAllClosed, () => app.quit())
 }
 
 if (isPrimary) {

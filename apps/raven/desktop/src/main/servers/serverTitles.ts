@@ -1,5 +1,5 @@
 import { DESKTOP_REPLIES, type DesktopReply, PLAYER_SOURCE_KINDS } from '@raven/core'
-import type { DownloadService } from '@/main/downloads/downloadService'
+import type { PagePlayback } from '@/main/downloads/downloadService'
 import { type AccountTickets, TICKET_OUTCOMES } from '@/main/servers/accountTickets'
 import type { ServerInUse } from '@/main/servers/activeServer'
 import { startRefusalOf } from '@/main/servers/serverSources'
@@ -31,7 +31,7 @@ const titleReply = ({ source, at, next }: TitleReplyProps): DesktopReply => ({
 type CreateServerTitlesProps = {
   // The server in use, whose id the page's player names its titles by.
   server: Pick<ServerInUse, 'current'>
-  downloads: Pick<DownloadService, 'openTitle'>
+  downloads: Pick<PagePlayback, 'openTitle'>
   tickets: Pick<AccountTickets, 'ticketFor'>
 }
 

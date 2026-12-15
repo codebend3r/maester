@@ -1,6 +1,6 @@
 import type { MpvOption, MpvProperty, MpvPropertyValue } from '@raven/mpv'
 import type { MpvControl } from '@/main/player/guardedMpv'
-import { messageOf } from '@/shared/messageOf'
+import { messageOf } from '@shared/http'
 
 type CreateQuietMpvProps = {
   mpv: MpvControl

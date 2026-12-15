@@ -53,12 +53,13 @@ import { createSoundMeter, METER_FILTERS } from '@/main/player/soundMeter'
 import {
   applyOutputOptions,
   createCommandHandler,
+  createGuard,
   createListeners,
   reporting,
   setVolume,
 } from '@/main/player/serviceKit'
 import { quietly } from '@/main/log/quietly'
-import { messageOf } from '@/shared/messageOf'
+import { messageOf } from '@shared/http'
 import type { Timers } from '@shared/desktop'
 
 // The properties the music engine follows.
@@ -245,10 +246,11 @@ export const createAudioService = ({
     state = { ...state, ...change }
   }
   /**
-   * Bumped by every load, stop and engine stop, so a step started for one of them notices it
+   * Counted up by every load, stop and engine stop, so a step started for one of them notices it
    * was overtaken.
    */
-  let epoch = 0
+  let generation = 0
+  const guard = createGuard({ generation: () => generation })
   let isPaused = false
   // mpv's speed outlives each file, so it is kept across loads and stops too.
   let rate = 1
@@ -318,7 +320,7 @@ export const createAudioService = ({
   const settle = (next: typeof IDLE | typeof DEAD) => {
     const track = trackOf()
     state = next
-    epoch += 1
+    generation += 1
     retireTrack(track)
     onPlaying(false)
     syncMeter()
@@ -395,9 +397,9 @@ export const createAudioService = ({
   }
 
   const onEndedEarly = async (target: LoadTarget) => {
-    const token = epoch
+    const isCurrent = guard()
     const failure = await failureOf(target)
-    if (token !== epoch) return
+    if (!isCurrent()) return
     emit({ type: AUDIO_EVENTS.error, ...failure })
   }
 
@@ -528,10 +530,10 @@ export const createAudioService = ({
     ) {
       return OK
     }
-    const token = epoch
+    const isCurrent = guard()
     const previous = queued
     await mpv.command({ args: [MPV_COMMANDS.playlistClear] })
-    if (token !== epoch) return overtaken()
+    if (!isCurrent()) return overtaken()
     // mpv moved on to `previous` while it cleared: the page's `advanced` brings a fresh queueNext.
     if ((trackOf()?.queued ?? null) !== previous) return OK
     retire(previous)
@@ -539,7 +541,7 @@ export const createAudioService = ({
     if (next === null) return OK
     const filter = soundFilterOf({ level: next.level, eq })
     const resolved = await resolve({ mediaId: next.mediaId, kbps: next.kbps })
-    if (token !== epoch) {
+    if (!isCurrent()) {
       if (resolved.ok) retire({ mediaId: next.mediaId, target: resolved.target })
       return overtaken()
     }
@@ -557,7 +559,7 @@ export const createAudioService = ({
       retire(held)
       throw error
     }
-    if (token !== epoch) {
+    if (!isCurrent()) {
       retire(held)
       return overtaken()
     }
@@ -568,14 +570,14 @@ export const createAudioService = ({
   const load = async (
     command: Extract<AudioCommand, { type: typeof AUDIO_COMMANDS.load }>,
   ): Promise<PlayerOutcome> => {
-    epoch += 1
-    const token = epoch
+    generation += 1
+    const isCurrent = guard()
     const resolved = await resolve({ mediaId: command.mediaId, kbps: command.kbps })
-    if (token !== epoch) return overtaken()
+    if (!isCurrent()) return overtaken()
     if (!resolved.ok) return refuse(resolved.message)
     const isHardened = await hardening
     if (!isHardened) return refuse(PLAYER_MESSAGES.failed)
-    if (token !== epoch) return overtaken()
+    if (!isCurrent()) return overtaken()
     retireTrack(trackOf())
     const start = Math.max(0, command.start)
     const filter = soundFilterOf({ level: command.level, eq })
@@ -586,9 +588,9 @@ export const createAudioService = ({
     })
     syncMeter()
     await mpv.set({ name: MPV_PROPERTIES.pause, value: false })
-    if (token !== epoch) return overtaken()
+    if (!isCurrent()) return overtaken()
     await loadfile({ target: resolved.target, mode: MPV_LOADFILE_MODES.replace, start, filter })
-    if (token !== epoch) return overtaken()
+    if (!isCurrent()) return overtaken()
     return queueNext({ next: command.next })
   }
 

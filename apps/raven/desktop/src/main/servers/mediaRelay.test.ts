@@ -7,15 +7,20 @@ import {
   TICKET_OUTCOMES,
   type TicketOutcome,
 } from '@/main/servers/accountTickets'
+import { HLS_PARTS } from '@/main/servers/hlsRelay'
+import type { HlsSessions } from '@/main/servers/hlsSessions'
 import {
+  createLoadOrigins,
   createMediaRelay,
   listenOnLoopback,
   ORIGIN_ANSWER_MS,
   RELAY_HOST,
   RELAY_SECRET_BYTES,
   RELAYED_MEDIA_KINDS,
+  partRouteOf,
+  ROUTE_KINDS,
 } from '@/main/servers/mediaRelay'
-import { fakeTimers } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 import {
   type Answer,
   closeRelayServers,
@@ -744,4 +749,39 @@ describe('a relayed request', () => {
     expect(said).not.toContain('127.0.0.1')
     expect(said).not.toContain('raven.example')
   })
+})
+
+describe('createLoadOrigins', () => {
+  test('drops an origin once, keeping the order of the rest', () => {
+    const origins = createLoadOrigins({ origins: [LAN, SERVER.origin] })
+    expect(origins.drop(LAN)).toBe(true)
+    expect(origins.list()).toEqual([SERVER.origin])
+    expect(origins.drop(LAN)).toBe(false)
+    expect(origins.list()).toEqual([SERVER.origin])
+  })
+
+  test('an origin it never had is not dropped', () => {
+    const origins = createLoadOrigins({ origins: [SERVER.origin] })
+    expect(origins.drop(LAN)).toBe(false)
+    expect(origins.list()).toEqual([SERVER.origin])
+  })
+})
+
+describe('partRouteOf', () => {
+  const hls: HlsSessions = {
+    fetchPart: () => Promise.reject(new Error('not asked')),
+    playlistOf: () => Promise.reject(new Error('not asked')),
+  }
+
+  test('the video playlist is a playlist the sessions rewrite', () => {
+    const part = { kind: HLS_PARTS.video } as const
+    expect(partRouteOf({ part, hls })).toEqual({ kind: ROUTE_KINDS.playlist, part, hls })
+  })
+
+  test.each([{ kind: HLS_PARTS.init } as const, { kind: HLS_PARTS.segment, n: 4 } as const])(
+    'an init or segment is passed on as it comes',
+    (part) => {
+      expect(partRouteOf({ part, hls })).toEqual({ kind: ROUTE_KINDS.segment, part, hls })
+    },
+  )
 })

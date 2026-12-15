@@ -14,7 +14,7 @@ import {
   createWebHostHandler,
   isPortTaken,
 } from '@shared/desktop'
-import { errorText } from '@/main/log/errorText'
+import { errorText } from '@shared/desktop'
 import { quietly } from '@/main/log/quietly'
 
 // The log line the packaged smoke waits for: the page has somewhere to load from.

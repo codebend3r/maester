@@ -1,4 +1,5 @@
 import { parseJson } from '@/main/parseJson'
+import { decode } from '@raven/core'
 import { isMissingFile, type Timers } from '@shared/desktop'
 import { EMPTY_STATE, isPlayerState, type PlayerState, upgradeState } from '@/main/playerState'
 
@@ -17,6 +18,8 @@ export type JsonStore<T> = {
   update: (change: (value: T) => T) => void
   flush: () => Promise<void>
   isDirty: () => boolean
+  // Hears every update that changed the value, with the new one; the returned function stops it.
+  subscribe: (listener: (value: T) => void) => () => void
 }
 
 export type StateStore = JsonStore<PlayerState>
@@ -59,7 +62,7 @@ export const readJsonFile = async <T>({
   )
   if (!text.found && isMissingFile(text.error)) return { kind: JSON_READ_KINDS.missing }
   if (text.found) {
-    const parsed = parseJson(text.read)
+    const parsed = decode({ guard, value: parseJson(text.read) })
     if (guard(parsed)) return { kind: JSON_READ_KINDS.read, value: parsed }
   }
   // Keep the unreadable file for a person to inspect; the next save would otherwise replace it.
@@ -96,6 +99,7 @@ export const createJsonStore = <T>({
   let savedVersion = 0
   let timer: unknown
   let queue = Promise.resolve()
+  const listeners = new Set<(value: T) => void>()
 
   const report = (error: unknown): void => {
     try {
@@ -146,10 +150,17 @@ export const createJsonStore = <T>({
         },
         ms: debounceMs,
       })
+      Array.from(listeners).forEach((listener) => listener(next))
     },
     flush: () => {
       cancelTimer()
       return enqueue()
+    },
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
     },
   }
 }

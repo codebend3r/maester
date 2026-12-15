@@ -15,9 +15,9 @@ import {
 import { app, BrowserWindow, powerSaveBlocker, screen } from 'electron'
 import { NIGHT, showWindowButtons } from '@/main/appWindow'
 import type { ConfigStore } from '@/main/desktopConfig'
-import type { DownloadService } from '@/main/downloads/downloadService'
+import type { PagePlayback } from '@/main/downloads/downloadService'
 import type { Grants } from '@/main/grants'
-import { errorText } from '@/main/log/errorText'
+import { ELECTRON_EVENTS, errorText } from '@shared/desktop'
 import { openLine } from '@/main/log/opens'
 import { CLEAR, createActivity } from '@/main/player/activity'
 import { displayReading } from '@/main/player/displayOptions'
@@ -29,6 +29,7 @@ import {
   createPlayerService,
   type PlayerActivity,
   type PlayerService,
+  SERVER_STALL_MS,
 } from '@/main/player/playerService'
 import { createSleepGuard } from '@/main/player/sleepGuard'
 import { fontsDirFor, subtitleLookOptions } from '@/main/player/subtitleLook'
@@ -36,7 +37,7 @@ import { attachWindowEngine, engineMode, openAppMpv } from '@/main/player/window
 import type { MediaRelay } from '@/main/servers/mediaRelay'
 import type { ServerSources } from '@/main/servers/serverSources'
 import type { Timers } from '@shared/desktop'
-import type { createBudgets } from '@/main/budgets'
+import type { Budgets } from '@/main/budgets'
 import { IPC_CHANNELS } from '@/shared/hostNames'
 
 export type NativeEngine = { mpv: Mpv; service: PlayerService }
@@ -71,11 +72,11 @@ type AttachPlayerProps = {
   sources: ServerSources
   relay: Pick<MediaRelay, 'closeAll'>
   marks: ReturnType<typeof createMarks>
-  budgets: ReturnType<typeof createBudgets>
-  downloads: Pick<DownloadService, 'sidecarsOf' | 'notePlaying'>
+  budgets: Budgets
+  downloads: Pick<PagePlayback, 'sidecarsOf' | 'notePlaying'>
   timers: Timers
   platform: DesktopPlatform
-  // The addon build this process loads, or null where raven has none.
+  // The addon build this process loads, or null where Raven has none.
   nativeTarget: NativeTarget | null
   info: (message: string) => void
   warn: (message: string) => void
@@ -174,6 +175,7 @@ export const attachPlayer = ({
           canChooseAo: mode === ENGINE_MODES.window,
           platform,
           timers,
+          serverStallMs: SERVER_STALL_MS,
           onActivity: activity.report,
           onFirstFrame: marks.firstFrame,
           warn,
@@ -240,18 +242,18 @@ export const attachPlayer = ({
       warn(`Raven could not follow the display: ${errorText(error)}`)
     })
   }
-  window.on('moved', followDisplay)
-  window.on('enter-full-screen', followDisplay)
-  window.on('leave-full-screen', followDisplay)
-  screen.on('display-added', followDisplay)
-  screen.on('display-removed', followDisplay)
-  screen.on('display-metrics-changed', followDisplay)
+  window.on(ELECTRON_EVENTS.moved, followDisplay)
+  window.on(ELECTRON_EVENTS.enterFullScreen, followDisplay)
+  window.on(ELECTRON_EVENTS.leaveFullScreen, followDisplay)
+  screen.on(ELECTRON_EVENTS.displayAdded, followDisplay)
+  screen.on(ELECTRON_EVENTS.displayRemoved, followDisplay)
+  screen.on(ELECTRON_EVENTS.displayMetricsChanged, followDisplay)
 
   /**
    * A crashed page holds no port: put the window back for a page with no video even when the
    * service had nothing left to stop.
    */
-  window.webContents.on('render-process-gone', () => activity.hide())
+  window.webContents.on(ELECTRON_EVENTS.renderProcessGone, () => activity.hide())
 
   // Each page load starts with no video, whatever the last one left the window showing.
   const connect = () => {
@@ -259,12 +261,12 @@ export const attachPlayer = ({
     return attached.connect()
   }
 
-  window.on('closed', () => {
+  window.on(ELECTRON_EVENTS.closed, () => {
     sleepGuard.set(false)
     marks.playing(false)
-    screen.off('display-added', followDisplay)
-    screen.off('display-removed', followDisplay)
-    screen.off('display-metrics-changed', followDisplay)
+    screen.off(ELECTRON_EVENTS.displayAdded, followDisplay)
+    screen.off(ELECTRON_EVENTS.displayRemoved, followDisplay)
+    screen.off(ELECTRON_EVENTS.displayMetricsChanged, followDisplay)
   })
 
   return { engine, connect, engineNote: () => engineNote }

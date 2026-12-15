@@ -4,7 +4,7 @@ import { settleWithin, SYNC_DEBOUNCE_MS, SYNC_RETRY_MS } from '@/main/downloads/
 import { CALL_NAMES } from '@/main/servers/allowlist'
 import type { ServerCallResult } from '@/main/servers/serverCalls'
 import { ticks } from '@/main/test/downloadFakes'
-import { fakeTimers } from '@/main/test/playerFakes'
+import { fakeTimers } from '@shared/desktop/testing'
 import { entryFor, gate, ID, NO_CONTENT, NOW, SERVER_ID, setupSync } from '@/main/test/syncWorld'
 
 const OTHER_ID = '00000000-0000-4000-8000-0000000000a1'
@@ -767,7 +767,7 @@ describe('dispose', () => {
     const world = setupSync()
     world.note({ position: 300 })
     expect(world.pending.size).toBe(2)
-    world.sync.dispose()
+    world.dispose()
     expect(world.pending.size).toBe(0)
     world.sync.touch({ downloadId: ID })
     await world.sync.runAll()
@@ -796,7 +796,7 @@ describe('dispose', () => {
     expect(world.log).toEqual([
       { name: CALL_NAMES.saveProgress, mediaId: 11, position: 300, audio: null },
     ])
-    world.sync.dispose()
+    world.dispose()
     held.open(NO_CONTENT)
     await running
     expect(world.log).toEqual([

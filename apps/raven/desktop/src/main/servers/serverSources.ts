@@ -16,6 +16,7 @@ import {
   type SubtitleTrack,
   TITLE_REFUSALS,
   type TitleRefusal,
+  decode,
 } from '@raven/core'
 import { BOUNDED_OUTCOMES, within } from '@/main/bounded'
 import { SERVER_NAME } from '@/main/desktopConfig'
@@ -40,7 +41,7 @@ import { type MediaRelay, RELAYED_MEDIA_KINDS, type RelayedMedia } from '@/main/
 import type { MediaPlace, OriginPicks } from '@/main/servers/originPicks'
 import { loggable, type ServerCallResult, type ServerCalls } from '@/main/servers/serverCalls'
 import { sidecarTracksOf } from '@/main/servers/sidecarTracks'
-import { messageOf } from '@/shared/messageOf'
+import { messageOf } from '@shared/http'
 import { HTTP_STATUSES } from '@shared/http'
 
 export const SOURCE_MESSAGES = {
@@ -235,7 +236,7 @@ export const createServerSources = ({
     if (!result.ok) return { kind: JSON_READS.refused, message: result.message }
     if (result.status !== HTTP_STATUSES.ok)
       return { kind: JSON_READS.status, status: result.status }
-    const parsed = parseJson(result.body)
+    const parsed = decode({ guard, value: parseJson(result.body) })
     if (!guard(parsed)) return { kind: JSON_READS.misshapen }
     return { kind: JSON_READS.read, value: parsed }
   }

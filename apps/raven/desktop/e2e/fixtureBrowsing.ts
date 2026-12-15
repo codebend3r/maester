@@ -17,6 +17,7 @@ import {
   listingPageQuery,
   type ListingPageParams,
   type MediaItem,
+  pathFor,
   ROUTES,
   SERVER_METHODS,
   WATCH_TARGET_KINDS,
@@ -201,9 +202,12 @@ export const createFixtureBrowsing = ({
         inLibrary(ROUTES.getLibraryCounts.path),
         () => countsOf({ media: catalog().movies, sagas: catalog().sagas.length }),
       ],
-      [inLibrary(ROUTES.getMediaIndex.path), () => ({ total: films().length, jumps: null })],
       [
-        inLibrary(ROUTES.listMediaPage.path),
+        pathFor({ path: ROUTES.getMediaIndex.path, params: { libraryId: FIXTURE_ITEMS.library } }),
+        () => ({ total: films().length, jumps: null }),
+      ],
+      [
+        pathFor({ path: ROUTES.listMediaPage.path, params: { libraryId: FIXTURE_ITEMS.library } }),
         () => ({ total: films().length, items: pageOf({ entries: films(), ...params }) }),
       ],
       [
@@ -211,11 +215,17 @@ export const createFixtureBrowsing = ({
         () => countsOf({ media: episodes(), sagas: 0 }),
       ],
       [
-        inShowLibrary(ROUTES.getShowIndex.path),
+        pathFor({
+          path: ROUTES.getShowIndex.path,
+          params: { libraryId: FIXTURE_ITEMS.showLibrary },
+        }),
         () => ({ total: series().length, jumps: null, unmatched: [] }),
       ],
       [
-        inShowLibrary(ROUTES.listShowPage.path),
+        pathFor({
+          path: ROUTES.listShowPage.path,
+          params: { libraryId: FIXTURE_ITEMS.showLibrary },
+        }),
         () => ({ total: series().length, shows: pageOf({ entries: series(), ...params }) }),
       ],
     ]

@@ -1,6 +1,6 @@
 import { type AudioEvent, isEngineStopEvent, type PlayerEvent } from '@raven/core'
 import { ENGINE_STATUSES, type EngineWords, type OpenedEngine } from '@/main/player/engine'
-import { messageOf } from '@/shared/messageOf'
+import { messageOf } from '@shared/http'
 
 // An engine's status once it opened is the slot's state too.
 const SLOT_STATES = {
