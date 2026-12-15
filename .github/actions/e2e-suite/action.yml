@@ -1,0 +1,141 @@
+name: 🎬 An end to end suite
+description: >-
+  Runs one end to end suite on main: the browser suites, Raven on Windows, Wren for Mac and the
+  screen tests. Sets up Bun, Node and ffmpeg as the suite asks, installs, fetches the native
+  build the suite runs on, runs its command and keeps a failed run's traces. The caller checks
+  out the commit and runs nx-remote-cache first.
+
+# Shared by e2e-tests.yml's jobs that need no device: one list of steps, so no job repeats its
+# guard on each. A job that already passed on exactly what the commit holds runs none of it:
+# the `pass` the selection found says so, as raven-app-e2e's does.
+inputs:
+  command:
+    description: The suite's command, run in bash at the repo's root.
+    required: true
+  sha:
+    description: The commit under test, which a pass is remembered under.
+    required: true
+  pass:
+    description: >-
+      JSON, this job's entry in the selection's `passes`: its `key`, and whether the job
+      already `passed` on exactly these inputs, which skips every step here.
+    required: false
+    default: 'null'
+  ffmpeg:
+    description: "'true' when the suite's fixture encodes clips: the runner's OS picks how it is installed."
+    required: false
+    default: 'false'
+  node-version:
+    description: The Node to set up, for a suite that runs on it; none when empty.
+    required: false
+    default: ''
+  native-artifact:
+    description: A native build to download from the run that holds it; none when empty.
+    required: false
+    default: ''
+  native-run:
+    description: The run that holds the native build.
+    required: false
+    default: ''
+  native-path:
+    description: Where the native build goes, back where its job built it.
+    required: false
+    default: ''
+  traces-name:
+    description: The artifact a failed run's Playwright traces go up as; none when empty.
+    required: false
+    default: ''
+  traces-path:
+    description: Where the suite's Playwright traces are.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: ⚡ Already passed
+      if: fromJSON(inputs.pass).passed == true
+      shell: bash
+      env:
+        PASS_KEY: ${{ fromJSON(inputs.pass).key }}
+      run: echo "::notice title=Already passed::Passed before on these inputs ($PASS_KEY); nothing runs again."
+
+    # The plan asks to test a group the merged pull request left no build of, and main
+    # builds nothing, so say so rather than fail on a missing artifact.
+    - name: 🚫 No pull request build
+      if: fromJSON(inputs.pass).passed != true && env.BUILD_MISSING == 'true'
+      shell: bash
+      run: |
+        echo "::error::No build of this group from the merged pull request (none, or expired). Open a pull request so its checks build it."
+        exit 1
+
+    # Bun's version comes from `packageManager` in package.json.
+    - name: 🍞 Set up Bun
+      if: fromJSON(inputs.pass).passed != true
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version-file: package.json
+
+    # jest-expo loads babel.config.ts through Node's type stripping.
+    - name: 🟩 Set up Node
+      if: fromJSON(inputs.pass).passed != true && inputs.node-version != ''
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: 🎞️ Install test system tools
+      if: fromJSON(inputs.pass).passed != true && inputs.ffmpeg == 'true' && runner.os == 'Linux'
+      uses: ./.github/actions/install-ffmpeg
+
+    - name: 🎞️ Install ffmpeg on the Mac
+      if: fromJSON(inputs.pass).passed != true && inputs.ffmpeg == 'true' && runner.os == 'macOS'
+      shell: bash
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: '1'
+        HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
+      run: brew install ffmpeg
+
+    # The runner image lacks it; the test clips are encoded with libx264.
+    - name: 🎞️ Install ffmpeg on Windows
+      if: fromJSON(inputs.pass).passed != true && inputs.ffmpeg == 'true' && runner.os == 'Windows'
+      shell: bash
+      run: choco install ffmpeg --version=7.1.1 --no-progress -y
+
+    - name: 📦 Install
+      if: fromJSON(inputs.pass).passed != true
+      uses: ./.github/actions/bun-install
+
+    # Back where the native job built it, which is where the unpackaged app loads it from. The
+    # token lets it read another run's artifact.
+    - name: 📥 Native build
+      if: fromJSON(inputs.pass).passed != true && inputs.native-artifact != ''
+      uses: actions/download-artifact@v8
+      with:
+        name: ${{ inputs.native-artifact }}
+        run-id: ${{ inputs.native-run }}
+        github-token: ${{ github.token }}
+        path: ${{ inputs.native-path }}
+
+    - name: 🎬 The suite
+      if: fromJSON(inputs.pass).passed != true
+      shell: bash
+      run: ${{ inputs.command }}
+
+    # Playwright keeps a failed test's trace, which shows each step's page.
+    - name: 📤 End to end traces
+      if: failure() && inputs.traces-name != ''
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.traces-name }}-${{ inputs.sha }}
+        path: ${{ inputs.traces-path }}
+        if-no-files-found: ignore
+
+    # The last step, so only a suite whose every step passed is remembered: the next run that
+    # makes the same key skips it. A job with no key remembers nothing.
+    - name: ⚡ Remember the pass
+      if: fromJSON(inputs.pass).passed != true && fromJSON(inputs.pass).key
+      uses: ./.github/actions/remember-pass
+      with:
+        key: ${{ fromJSON(inputs.pass).key }}
+        sha: ${{ inputs.sha }}

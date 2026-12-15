@@ -27,8 +27,8 @@ Run from the repo root, with `run_in_background` and the log in the scratchpad. 
 3. **Or the production build.** To see what Netlify serves (hashed assets, every entry page):
 
    ```bash
-   bun run build:raven:splash
-   bun run preview:raven:splash
+   bunx nx run @raven/splash:build
+   bunx nx run @raven/splash:preview
    ```
 
    Vite preview defaults to http://localhost:4173. Build output goes to `apps/raven/splash/dist`.

@@ -101,7 +101,7 @@ jobs:
 
       # Shares Raven's Developer ID and notarization setup above.
       - name: 🎵 Make Wren for Mac
-        run: bun run wren:desktop:make
+        run: bunx nx run @wren/desktop:make
 
       - name: 🗂️ Gather Wren's release assets
         run: |
@@ -154,19 +154,19 @@ jobs:
 
       # Builds the web app first, which the packaged app serves from its resources.
       - name: 🏗️ Build desktop app
-        run: bun run desktop:build
+        run: bunx nx run @raven/desktop:build
 
       - name: 📦 Make the unsigned installer
-        run: bun run desktop:make
+        run: bunx nx run @raven/desktop:make
 
       - name: 🔎 Audit the packaged app
-        run: bun run desktop:audit:bundle
+        run: bunx nx run @raven/desktop:audit:bundle
 
       - name: 🚬 Smoke the packaged app
-        run: bun run desktop:smoke:packaged
+        run: bunx nx run @raven/desktop:smoke:packaged
 
       - name: 🗂️ Gather the release assets
-        run: bun run desktop:release:assets
+        run: bunx nx run @raven/desktop:release:assets
 
       - name: 📤 Raven release assets
         uses: actions/upload-artifact@v7

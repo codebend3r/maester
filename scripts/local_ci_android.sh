@@ -1,21 +1,20 @@
 #!/usr/bin/env bash
-# What the device app's Android jobs share on top of local_ci_app.sh, sourced by
-# ci_raven_android_tv.sh and ci_raven_android.sh once each has named its own:
+# The Android jobs of Raven and Wren on top of local_ci_app.sh, sourced by ci_device.sh once
+# tooling/ci/devices.json has named the device's own:
 #
-#   JOB           the root script of the whole job, whose steps are `$JOB:<step>`
+#   JOB           the device's root script, which runs each step (`$JOB <step>`)
 #   DEVICE        how the step names and messages call it: "Android TV", "Android phone"
 #   AVD           the emulator the job makes, boots and drives, and no other
-#   IMAGE         the system image it is made from
-#   PROFILE       its hardware profile
-#   BUILD_SCRIPT  the root script that builds the APK
-#   E2E_SCRIPT    the root script that runs the flows
-#   APK, APP_ID   the APK the build makes and the app it installs, raven's device app's unless
-#                 named (Wren on TV names its own)
+#   IMAGE         the system image it is made from, PROFILE its hardware profile and CAMERA
+#                 what its back camera sees (the scan flows hang a TV's QR code in its
+#                 virtual scene)
+#   BUILD_TARGET  the Nx target that builds the APK, and E2E_TARGET the one that runs the flows
+#   APK, APP_ID   the APK the build makes and the app it installs
 #
 # Every step finds the running emulator whose AVD is $AVD and exports its serial as
 # ANDROID_SERIAL, which adb reads and the flows hand to Maestro, so a phone on a cable or the
 # other job's emulator is never the one driven. The emulator is left running so a rerun skips
-# its boot. Each step is a root script of its own, which the whole job runs in order.
+# its boot. The whole job runs each step through the root script, in order.
 
 # shellcheck source=scripts/local_ci_app.sh
 source "$(dirname "${BASH_SOURCE[0]}")/local_ci_app.sh"
@@ -32,8 +31,6 @@ export MAESTRO_DRIVER_STARTUP_TIMEOUT=300000
 export MAESTRO_CLI_NO_ANALYTICS=1
 FAILURE_HINT="Maestro's screenshots and logs: ~/.maestro/tests; $FAILURE_HINT"
 
-APK="${APK:-apps/raven/app/android/app/build/outputs/apk/release/app-release.apk}"
-APP_ID="${APP_ID:-tv.maester.raven}"
 # The SDK's own manager, never another on the path, whose default SDK root is its own folder.
 SDK_TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
 # Outside $WORK, which each step makes afresh, so the wait can show what the start logged.
@@ -60,7 +57,7 @@ find_emulator() {
 require_emulator() {
   find_emulator
   [ -n "$ANDROID_SERIAL" ] || {
-    echo "The $AVD emulator is not running: start it with bun run $JOB:emulator." >&2
+    echo "The $AVD emulator is not running: start it with bun $JOB emulator." >&2
     exit 1
   }
 }
@@ -101,7 +98,7 @@ step_emulator() {
     return
   fi
   # Detached, so it outlives this step and a rerun skips the boot.
-  nohup emulator -avd "$AVD" -no-audio -no-boot-anim -no-snapshot-save -camera-back "${CAMERA:-none}" > "$EMULATOR_LOG" 2>&1 &
+  nohup emulator -avd "$AVD" -no-audio -no-boot-anim -no-snapshot-save -camera-back "$CAMERA" > "$EMULATOR_LOG" 2>&1 &
   disown
   echo "Booting $AVD, logging to $EMULATOR_LOG"
 }
@@ -125,14 +122,14 @@ step_emulator_wait() {
     fi
     sleep 2
   done
-  echo "The emulator did not finish booting: start it with bun run $JOB:emulator." >&2
+  echo "The emulator did not finish booting: start it with bun $JOB emulator." >&2
   [ ! -f "$EMULATOR_LOG" ] || cat "$EMULATOR_LOG" >&2
   exit 1
 }
 
 step_build() {
   step "Build the $DEVICE APK"
-  bun run "$BUILD_SCRIPT" --excludeTaskDependencies
+  bunx nx run "$BUILD_TARGET" --excludeTaskDependencies
 }
 
 step_install() {
@@ -148,16 +145,16 @@ step_install() {
 step_e2e() {
   step 'App end to end'
   require_emulator
-  bun run "$E2E_SCRIPT" "$@"
+  bunx nx run "$E2E_TARGET" "$@"
 }
 
-# The whole job, each step through its own root script.
+# The whole job, each step through the root script.
 run_job() {
-  start_job "$JOB:tools"
-  bun run "$JOB:emulator"
-  bun run "$JOB:build"
-  bun run "$JOB:emulator:wait"
-  bun run "$JOB:install"
-  bun run ci:app:fixture:wait
-  bun run "$JOB:e2e" "$@"
+  start_job
+  job_step emulator
+  job_step build
+  job_step emulator_wait
+  job_step install
+  bun run ci:app fixture_wait
+  job_step e2e "$@"
 }

@@ -92,7 +92,7 @@ Sign in normally. For a backend on the Mac, use the Mac's reachable LAN address,
 
 ## Pitfalls
 
-- `app:build:ios` currently builds with `-sdk iphonesimulator` and disables normal device signing. Its output cannot be installed on a physical iPad.
+- `@raven/app:build:ios` currently builds with `-sdk iphonesimulator` and disables normal device signing. Its output cannot be installed on a physical iPad.
 - `app:dev:ipad` currently selects the simulator named `raven-pad`, not the connected device.
 - `simctl install` installs on simulators only. Use Xcode for this workflow.
 - A Debug build generally needs Metro; use Release for an app that works after disconnecting.

@@ -261,13 +261,13 @@ prepare_lanes() {
   echo
   echo '=== Preparing the device lanes: install, libraries, fixture server ==='
   bun install --frozen-lockfile < /dev/null || return 1
-  bun run ci:app:libraries < /dev/null || return 1
+  bun run ci:app libraries < /dev/null || return 1
   if ! is_listening "$FIXTURE_PORT"; then
-    bun run ci:app:fixture < /dev/null > "$LOGS/fixture.log" 2>&1 &
+    bun run ci:app fixture < /dev/null > "$LOGS/fixture.log" 2>&1 &
     fixture_pid=$!
     echo "The fixture server runs in the background, logging to $LOGS/fixture.log"
   fi
-  bun run ci:app:fixture:wait < /dev/null
+  bun run ci:app fixture_wait < /dev/null
 }
 
 if [ "$IS_PARALLEL" = true ]; then

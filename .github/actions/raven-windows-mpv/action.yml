@@ -48,4 +48,4 @@ runs:
 
     - name: 🔩 Fetch libmpv, build the addon, audit and test them
       shell: bash
-      run: bun run mpv:native:windows
+      run: bunx nx run-many -p @raven/mpv -t audit:native:windows test:native:windows

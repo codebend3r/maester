@@ -39,12 +39,12 @@ What happens: the app's `predev:*` script regenerates `ios/` with `APP_VARIANT=d
 - `ios/` is shared by iOS and tvOS, and `prebuild --clean` rewrites it, so switching devices re-runs the prebuild (a few minutes for `pod install`). Never edit `ios/`; change the Expo config or a plugin.
 - A local server needs `apps/raven/.env` and a library: pull Vhagar's `raven.db`, or use the fixture server (`bunx nx run @raven/server:serve:fixture`, `http://127.0.0.1:8490`).
 - If Vhagar refuses connections, check its container with the `synology-nas-ssh` skill: raven runs there as `raven-blue` and `raven-green` behind `raven-proxy`, and the live slot (`live.conf`) can sit in `Created` when Docker cannot make a `/volume1/Vhagar/<nas>` bind mount; `docker start raven-<slot>` brings it up, and `update.sh`'s next run starts it too.
-- A debugger and native logs: after `bun run app:prebuild:ios`, open `apps/raven/app/ios/Raven.xcworkspace` (the workspace, not the project) in Xcode, pick the `Raven` scheme and a simulator, run it, and keep Metro going with `bun run app:start`. Xcode does not start Metro; a red "no bundle URL" screen means Metro is not running.
+- A debugger and native logs: after `bunx nx run @raven/app:prebuild:ios`, open `apps/raven/app/ios/Raven.xcworkspace` (the workspace, not the project) in Xcode, pick the `Raven` scheme and a simulator, run it, and keep Metro going with `bun run app:start`. Xcode does not start Metro; a red "no bundle URL" screen means Metro is not running.
 
 ## 3. Release build (no hot reload)
 
 ```bash
-APP_VARIANT=development bun run app:build:ios     # or app:build:tvos
+APP_VARIANT=development bunx nx run @raven/app:build:ios     # or @raven/app:build:tvos
 xcrun simctl boot raven-phone && open /Applications/Xcode.app/Contents/Applications/DeviceHub.app   # open -a Simulator before Xcode 27
 xcrun simctl install booted apps/raven/app/build/ios/Build/Products/Release-iphonesimulator/Raven.app
 xcrun simctl launch booted tv.maester.raven
@@ -57,13 +57,13 @@ xcrun simctl launch booted tv.maester.raven
 Needs the development-variant Release build installed on a booted iPhone simulator and the fixture server running.
 
 ```bash
-APP_VARIANT=development bun run app:build:ios
+APP_VARIANT=development bunx nx run @raven/app:build:ios
 bunx nx run @raven/server:serve:fixture            # second terminal; wait for "raven fixture server ready"
 xcrun simctl install booted apps/raven/app/build/ios/Build/Products/Release-iphonesimulator/Raven.app
-JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home MAESTRO_DRIVER_STARTUP_TIMEOUT=300000 bun run app:e2e
+JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home MAESTRO_DRIVER_STARTUP_TIMEOUT=300000 bunx nx run @raven/app:e2e
 ```
 
-`JAVA_HOME` is only needed inline in a shell that has not read `~/.zshrc`. `bun run app:e2e:ipad` runs the flows on an iPad. Maestro cannot drive tvOS, so the Apple TV runs XCUITest instead (`bun run app:e2e:tvos`, the `run-tvos-e2e` skill). Add `--skip-nx-cache` to force a real run, since a pass is cached.
+`JAVA_HOME` is only needed inline in a shell that has not read `~/.zshrc`. `bunx nx run @raven/app:e2e:ipad` runs the flows on an iPad. Maestro cannot drive tvOS, so the Apple TV runs XCUITest instead (`bunx nx run @raven/app:e2e:tvos`, the `run-tvos-e2e` skill). Add `--skip-nx-cache` to force a real run, since a pass is cached.
 
 ## Other checks
 

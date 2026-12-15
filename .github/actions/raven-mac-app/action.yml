@@ -81,24 +81,24 @@ runs:
     - name: 🏗️ Build desktop app
       if: steps.earlier.outputs.reused != 'true'
       shell: bash
-      run: bun run desktop:build
+      run: bunx nx run @raven/desktop:build
 
     - name: 📦 Make the unsigned app
       if: steps.earlier.outputs.reused != 'true'
       shell: bash
-      run: bun run desktop:make
+      run: bunx nx run @raven/desktop:make
 
     # otool, lipo and codesign over every Mach-O file in the app.
     - name: 🔎 Audit the packaged bundle
       if: steps.earlier.outputs.reused != 'true'
       shell: bash
-      run: bun run desktop:audit:bundle
+      run: bunx nx run @raven/desktop:audit:bundle
 
     # Launches the packaged app with no test hooks and checks it starts and quits cleanly.
     - name: 🚬 Smoke the packaged app
       if: steps.earlier.outputs.reused != 'true'
       shell: bash
-      run: bun run desktop:smoke:packaged
+      run: bunx nx run @raven/desktop:smoke:packaged
 
     - name: 📤 Unsigned Raven
       uses: actions/upload-artifact@v7

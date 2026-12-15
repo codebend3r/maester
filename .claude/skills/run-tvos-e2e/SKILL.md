@@ -1,7 +1,7 @@
 ---
 name: run-tvos-e2e
 description: >-
-  Use when running the `🎬 Build Raven Apple TV` and `🎬 E2E Raven Apple TV` CI jobs locally on a Mac, or `app:e2e:tvos`: "run the Apple TV CI locally", "run the tvOS e2e", "run the Siri Remote test", "reproduce the Apple TV build and E2E jobs", "the Apple TV check failed, run it here", "run ci:raven:tvos". Covers the one command that runs the whole job, what it installs, its Nx caching, and what appears on screen.
+  Use when running the `🎬 Build Raven Apple TV` and `🎬 E2E Raven Apple TV` CI jobs locally on a Mac, or `@raven/app:e2e:tvos`: "run the Apple TV CI locally", "run the tvOS e2e", "run the Siri Remote test", "reproduce the Apple TV build and E2E jobs", "the Apple TV check failed, run it here", "run ci:raven:tvos". Covers the one command that runs the whole job, what it installs, its Nx caching, and what appears on screen.
 ---
 
 # Run the Apple TV check locally
@@ -12,7 +12,7 @@ The `🎬 Build Raven Apple TV` and `🎬 E2E Raven Apple TV` jobs (the build in
 bun run ci:raven:tvos
 ```
 
-It is `scripts/ci_raven_tvos.sh`. Run it yourself in the background (it takes up to 30 minutes cold) and report its steps as they print. Before starting, tell the user what will appear on screen (below).
+It is `scripts/ci_device.sh apple-tv`, the `apple-tv` row of `tooling/ci/devices.json` run by the steps in `scripts/local_ci_tvos.sh`. Run it yourself in the background (it takes up to 30 minutes cold) and report its steps as they print. Before starting, tell the user what will appear on screen (below).
 
 The flow is not Maestro (it cannot drive tvOS) but an XCUITest, `apps/raven/app/tvos-e2e/RemoteFlowTests.swift`, which the tvOS prebuild adds as the `RavenRemoteTests` scheme.
 

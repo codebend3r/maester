@@ -72,26 +72,26 @@ runs:
     - name: 🏗️ Build desktop app
       if: steps.earlier.outputs.reused != 'true'
       shell: bash
-      run: bun run desktop:build
+      run: bunx nx run @raven/desktop:build
 
     # Squirrel's setup exe and the portable zip, unsigned.
     - name: 📦 Make the unsigned installer
       if: steps.earlier.outputs.reused != 'true'
       shell: bash
-      run: bun run desktop:make
+      run: bunx nx run @raven/desktop:make
 
     # Every addon and DLL of the engine is x64, the addon loads only Windows, libmpv and
     # Node, and libmpv is the one the lock pins.
     - name: 🔎 Audit the packaged app
       if: steps.earlier.outputs.reused != 'true'
       shell: bash
-      run: bun run desktop:audit:bundle
+      run: bunx nx run @raven/desktop:audit:bundle
 
     # Launches the packaged app with no test hooks and checks it starts and quits cleanly.
     - name: 🚬 Smoke the packaged app
       if: steps.earlier.outputs.reused != 'true'
       shell: bash
-      run: bun run desktop:smoke:packaged
+      run: bunx nx run @raven/desktop:smoke:packaged
 
     # The unsigned installer and zip, for trying the PR's build by hand.
     - name: 📤 Unsigned Raven

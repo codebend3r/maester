@@ -26,18 +26,18 @@ def test_ios_retry_only_recovers_screenshot_driver_crash(
     expected_exit: int,
     attempts: int,
 ):
-    workflow = (ROOT / ".github/workflows/e2e-tests.yml").read_text()
-    step = workflow.split("      - name: 🎬 Flows on the simulator\n", 1)[1]
-    block = step.split("        run: |\n", 1)[1].split("\n      #", 1)[0]
+    action = (ROOT / ".github/actions/raven-app-e2e/action.yml").read_text()
+    step = action.split("    - name: 🎬 Flows on the simulator\n", 1)[1]
+    block = step.split("      run: |\n", 1)[1].split("\n    #", 1)[0]
     # The runner fills the device's flows in before bash reads the script.
-    block = block.replace("${{ env.APP_FLOWS }}", "bun run app:e2e")
+    block = block.replace("${{ env.APP_FLOWS }}", "bunx nx run @raven/app:e2e")
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     logs = tmp_path / ".maestro/tests"
     logs.mkdir(parents=True)
     (logs / "xctest_runner.log").write_text(driver_log)
     commands = {
-        "bun": (
+        "bunx": (
             'echo run >> "$HOME/attempts"\n'
             'if [ "$(wc -l < "$HOME/attempts")" -eq 1 ]; then\n'
             f"  exit {first_exit}\nfi\nexit {second_exit}\n"
