@@ -1,6 +1,6 @@
 import { ALBUM_TYPES } from '@raven/core'
 import { describe, expect, it } from 'vitest'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import {
   MUSICBRAINZ_ERROR_KINDS,
   MusicBrainzClient,
@@ -112,7 +112,7 @@ describe('MusicBrainzClient', () => {
     await expect(client.release('nope')).rejects.toMatchObject({
       kind: MUSICBRAINZ_ERROR_KINDS.notFound,
     })
-    const down: MetadataFetch = async () => new Response('busy', { status: 503 })
+    const down: OutboundFetch = async () => new Response('busy', { status: 503 })
     const away = new MusicBrainzClient(down)
     const failed = await away
       .searchReleases({ album: 'x', artist: null })

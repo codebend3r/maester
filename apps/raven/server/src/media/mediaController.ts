@@ -49,14 +49,22 @@ import {
   STREAM_PURPOSES,
   readSessionQuery,
 } from '@raven/core'
-import { CONTENT_TYPES, HEADERS, HTTP_STATUSES } from '@shared/server'
+import {
+  CONTENT_TYPES,
+  HEADERS,
+  HTTP_STATUSES,
+  parseRange,
+  RANGE_KINDS,
+  RANGE_UNITS,
+  messageOf,
+} from '@shared/server'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { merge } from 'rxjs'
 import { AdminOnly, ForViewers } from '@/admin/adminGuard'
 import { AccessRechecks } from '@/auth/accessRechecks'
 import { OpenedByPass, PASS_KINDS } from '@/auth/accountPasses'
 import { AuthSessions } from '@/auth/authSessions'
-import { ERROR_CODES, errorCode, errorMessage } from '@/errorMessage'
+import { ERROR_CODES, errorCode } from '@/errorMessage'
 import { RAVEN_CACHE_POLICIES, RAVEN_CONTENT_TYPES } from '@/http'
 import { sendImage } from '@/items/sendImage'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
@@ -70,7 +78,7 @@ import { type MediaFile, MediaIndex } from '@/media/mediaIndex'
 import { MediaPlane } from '@/media/mediaPlaneMark'
 import { MediaRepository } from '@/media/mediaRepository'
 import { MEDIA_ROUTES, routeOf } from '@/media/mediaRoutes'
-import { RANGE_OUTCOMES, RANGE_UNITS, parseRange, rangeAsked, validatorsOf } from '@/media/range'
+import { rangeAsked, validatorsOf } from '@/media/range'
 import { ServerEvents } from '@/events/serverEvents'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { ViewingRepository } from '@/media/viewingRepository'
@@ -311,7 +319,7 @@ export class MediaController {
       await unlink(file.path)
     } catch (error) {
       if (errorCode(error) !== ERROR_CODES.enoent) {
-        this.logger.warn(`Could not delete ${file.path}: ${errorMessage(error)}`)
+        this.logger.warn(`Could not delete ${file.path}: ${messageOf(error)}`)
         throw new InternalServerErrorException(deleteFailure(error))
       }
     }
@@ -405,7 +413,7 @@ export class MediaController {
         kbps: bitrate,
       })
       .catch((error: unknown) => {
-        this.logger.warn(`Could not convert media ${id} to AAC: ${errorMessage(error)}`)
+        this.logger.warn(`Could not convert media ${id} to AAC: ${messageOf(error)}`)
         throw new InternalServerErrorException('Could not convert the track.')
       })
     await this.sendRanges({
@@ -530,7 +538,7 @@ export class MediaController {
       mode,
       quality: null,
       audio: null,
-      from: range == null || range === RANGE_OUTCOMES.unsatisfiable ? 0 : range.start,
+      from: range.kind === RANGE_KINDS.range ? range.start : 0,
       request,
       reply,
       onEnd,
@@ -542,14 +550,14 @@ export class MediaController {
       .header(HEADERS.etag, validators.etag)
       .header(HEADERS.lastModified, validators.lastModified)
 
-    if (range === RANGE_OUTCOMES.unsatisfiable) {
+    if (range.kind === RANGE_KINDS.unsatisfiable) {
       await reply
         .code(HTTP_STATUSES.rangeNotSatisfiable)
         .header(HEADERS.contentRange, `${RANGE_UNITS.bytes} */${size}`)
         .send()
       return
     }
-    if (range == null) {
+    if (range.kind === RANGE_KINDS.whole) {
       await reply.header(HEADERS.contentLength, size).send(readFile({ path }))
       return
     }

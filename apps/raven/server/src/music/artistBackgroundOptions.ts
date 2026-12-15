@@ -7,13 +7,13 @@ import {
   type ArtistBackgrounds,
   POSTER_OWN_WIDTH,
 } from '@raven/core'
-import { errorMessage } from '@/errorMessage'
 import { ImageCache } from '@/metadata/imageCache'
 import { AlbumCovers } from '@/music/albumCovers'
 import { ArtistArtClient } from '@/music/artistArtClient'
 import { type ArtistSources, MusicCoverStore } from '@/music/musicCoverStore'
 import { Remembered } from '@/music/remembered'
 import { WikimediaClient } from '@/music/wikimediaClient'
+import { messageOf } from '@shared/server'
 
 // How long the options listed for an artist stay addressable by their keys.
 const REGISTRY_TTL_MS = 30 * 60 * 1000
@@ -87,7 +87,7 @@ export class ArtistBackgroundOptions {
 
   private async commons(mbid: string): Promise<string[]> {
     return this.wikimedia.artistBackgroundPhotos(mbid).catch((error: unknown) => {
-      this.logger.warn(`Could not list the photos of artist ${mbid}: ${errorMessage(error)}`)
+      this.logger.warn(`Could not list the photos of artist ${mbid}: ${messageOf(error)}`)
       return []
     })
   }

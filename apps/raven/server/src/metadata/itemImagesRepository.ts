@@ -22,17 +22,29 @@ export type ImageRef = { source: StoredImageSource; ref: string }
  */
 const IMAGE_REFS = `
   SELECT item_id, source, ref FROM (
-    SELECT item_id, 'chosen' AS source, ref, 0 AS rank FROM library_item_images
+    SELECT item_id, @chosen AS source, ref, 0 AS rank FROM library_item_images
      WHERE library_id = @library AND kind = @kind
        AND item_id IN (SELECT value FROM json_each(@ids))
     UNION ALL
-    SELECT item_id, source, ref, CASE source WHEN 'local' THEN 1 ELSE 2 END AS rank
+    SELECT item_id, source, ref, CASE source WHEN @local THEN 1 ELSE 2 END AS rank
       FROM item_images
-     WHERE kind = @kind AND source <> 'chosen'
+     WHERE kind = @kind AND source <> @chosen
        AND item_id IN (SELECT value FROM json_each(@ids)))
    ORDER BY item_id, rank`
 
-type ImageRefsParams = { library: number | null; kind: string; ids: string }
+type ImageRefsParams = {
+  library: number | null
+  kind: string
+  ids: string
+  chosen: StoredImageSource
+  local: StoredImageSource
+}
+
+// The sources `IMAGE_REFS` ranks by, bound beside each read.
+const RANKED_SOURCES = {
+  chosen: STORED_IMAGE_SOURCES.chosen,
+  local: STORED_IMAGE_SOURCES.local,
+} as const
 
 type ImageRefRow = { item_id: number; source: string; ref: string }
 
@@ -46,9 +58,11 @@ export const lineOf = (line: ItemLine): number[] =>
 const toImageSource = (source: string): StoredImageSource =>
   Object.values(STORED_IMAGE_SOURCES).find((known) => known === source) ?? STORED_IMAGE_SOURCES.tmdb
 
-type ItemImagesRepositorySetLocalImagesProps = {
+type ItemImagesRepositoryReplaceSourceProps = {
   itemId: number
-  images: Partial<Record<ItemImageKind, string>>
+  source: StoredImageSource
+  // A kind left out, or null, has none from `source`.
+  images: Partial<Record<ItemImageKind, string | null>>
 }
 
 type ItemImagesRepositoryImageProps = {
@@ -100,7 +114,7 @@ type BackdropPick = { id: number; version: string }
 /**
  * The pictures each item holds, from TMDB, from beside the media and from
  * Edit images, and which of them it shows. TMDB's own are stored with the
- * rest of an item, by `MetadataRepository.save`.
+ * rest of an item, through `MetadataRepository.save`.
  */
 @Injectable()
 export class ItemImagesRepository {
@@ -113,14 +127,18 @@ export class ItemImagesRepository {
     return this.database.db
   }
 
-  // Replaces an item's pictures from beside the media; a kind left out has none.
-  setLocalImages({ itemId, images }: ItemImagesRepositorySetLocalImagesProps): void {
+  // Replaces every picture an item holds from `source`: TMDB's on a fetch, those beside the media on a read.
+  replaceSource({ itemId, source, images }: ItemImagesRepositoryReplaceSourceProps): void {
     this.db.transaction(() => {
-      this.db.prepare(`DELETE FROM item_images WHERE item_id = ? AND source = 'local'`).run(itemId)
+      this.db
+        .prepare('DELETE FROM item_images WHERE item_id = ? AND source = ?')
+        .run(itemId, source)
       const insert = this.db.prepare(
-        `INSERT INTO item_images (item_id, kind, source, ref) VALUES (?, ?, 'local', ?)`,
+        'INSERT INTO item_images (item_id, kind, source, ref) VALUES (?, ?, ?, ?)',
       )
-      Object.entries(images).forEach(([kind, ref]) => insert.run(itemId, kind, ref))
+      Object.entries(images).forEach(([kind, ref]) => {
+        if (ref != null) insert.run(itemId, kind, source, ref)
+      })
     })()
   }
 
@@ -128,7 +146,7 @@ export class ItemImagesRepository {
   image({ itemId, kind, libraryId }: ItemImagesRepositoryImageProps): ImageRef | null {
     const row = this.db
       .prepare<ImageRefsParams, ImageRefRow>(IMAGE_REFS)
-      .get({ library: libraryId, kind, ids: JSON.stringify([itemId]) })
+      .get({ library: libraryId, kind, ids: JSON.stringify([itemId]), ...RANKED_SOURCES })
     if (!row) return null
     return { source: toImageSource(row.source), ref: row.ref }
   }
@@ -212,7 +230,7 @@ export class ItemImagesRepository {
   versions({ ids, kind, libraryId }: ItemImagesRepositoryVersionsProps): Map<number, string> {
     const rows = this.db
       .prepare<ImageRefsParams, ImageRefRow>(IMAGE_REFS)
-      .all({ library: libraryId, kind, ids: JSON.stringify(ids) })
+      .all({ library: libraryId, kind, ids: JSON.stringify(ids), ...RANKED_SOURCES })
     return rows.reduce(
       (versions, row) =>
         versions.has(row.item_id)

@@ -79,7 +79,7 @@ type UnlistedOfProps = {
   local: readonly LocalCredit[]
 }
 
-// raven's credits on a title in the departments none of TMDB's `listed` ones are in.
+// Raven's credits on a title in the departments none of TMDB's `listed` ones are in.
 const unlistedOf = ({ listed, local }: UnlistedOfProps): FilmographyCredit[] =>
   local
     .map((credit) => {
@@ -88,7 +88,7 @@ const unlistedOf = ({ listed, local }: UnlistedOfProps): FilmographyCredit[] =>
         department,
         role: credit.role,
         episodes: null,
-        // raven's own credits carry no genres, so only the role can say.
+        // Raven's own credits carry no genres, so only the role can say.
         isSelf: department === FILMOGRAPHY_DEPARTMENTS.acting && SELF_ROLE.test(credit.role ?? ''),
       }
     })
@@ -111,13 +111,13 @@ type ToEntriesProps = {
   holding: ReadonlyMap<number, readonly number[]>
   sees: (libraryId: number) => boolean
   summaries: ReadonlyMap<number, ItemSummary>
-  // The person's credits in raven, already narrowed to what the viewer sees.
+  // The person's credits in Raven, already narrowed to what the viewer sees.
   localCredits: readonly LocalCredit[]
 }
 
 /**
  * A person's filmography, one entry per title: TMDB's credits, less the
- * ignored jobs, then raven's own credits in a department TMDB lists none of
+ * ignored jobs, then Raven's own credits in a department TMDB lists none of
  * theirs in for that title, or on a title TMDB does not list at all. An
  * entry's `item` is set only when a library the viewer `sees` holds a file
  * of it, so a title that is only in a locked library, or has no file at all,
@@ -131,7 +131,7 @@ export const toEntries = ({
   localCredits,
 }: ToEntriesProps): FilmographyEntry[] => {
   const kept = rows.filter((row) => !isIgnored(row))
-  const localByItem = groupBy({ items: localCredits, key: (credit) => String(credit.item.id) })
+  const localByItem = groupBy({ items: localCredits, key: (credit) => credit.item.id })
   const listed = [
     ...groupBy({ items: kept, key: (row) => `${row.type}:${row.tmdbId}` }).values(),
   ].flatMap((group): FilmographyEntry[] => {
@@ -145,7 +145,7 @@ export const toEntries = ({
       episodes: row.episodes,
       isSelf: isSelfAppearance(row),
     }))
-    const local = first.itemId == null ? [] : (localByItem.get(String(first.itemId)) ?? [])
+    const local = first.itemId == null ? [] : (localByItem.get(first.itemId) ?? [])
     return [
       {
         type: first.type,
@@ -159,9 +159,7 @@ export const toEntries = ({
       },
     ]
   })
-  const listedItems = new Set(
-    kept.flatMap((row) => (row.itemId == null ? [] : [String(row.itemId)])),
-  )
+  const listedItems = new Set(kept.flatMap((row) => (row.itemId == null ? [] : [row.itemId])))
   const local = [...localByItem.entries()].flatMap(([itemId, credits]): FilmographyEntry[] => {
     const [first] = credits
     if (listedItems.has(itemId) || !first || !isMatchItemType(first.item.type)) return []

@@ -1,6 +1,6 @@
 import { CONTENT_TYPES, HEADERS, HTTP_METHODS } from '@shared/server'
 import type { LastFmKeys } from '@/config'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import {
   LASTFM_API,
   LASTFM_ERRORS,
@@ -9,7 +9,7 @@ import {
   signed,
 } from '@/scrobbling/lastFmScrobbler'
 
-// raven's Last.fm keys in the tests.
+// Raven's Last.fm keys in the tests.
 export const FAKE_LASTFM_KEYS: LastFmKeys = { apiKey: 'fm-key-0001', apiSecret: 'fm-secret-0001' }
 
 type FakeLastFmProps = {
@@ -42,7 +42,7 @@ export const fakeLastFm = ({ tokens = {} }: FakeLastFmProps = {}) => {
   const sessions = new Map<string, string>()
   const scrobbles: Record<string, string>[] = []
   const state: { scrobbleError: number | null } = { scrobbleError: null }
-  const fetch: MetadataFetch = async ({ url, init }) => {
+  const fetch: OutboundFetch = async ({ url, init }) => {
     if (url !== LASTFM_API || init.method !== HTTP_METHODS.post) {
       return json({ body: { error: 3, message: 'Invalid method' }, status: 400 })
     }

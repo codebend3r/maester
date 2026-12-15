@@ -12,7 +12,6 @@ import {
 } from '@nestjs/common'
 import { type Chapter, ENCODER_KINDS, HW_ACCELS, type MediaStreams } from '@raven/core'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
-import { errorMessage } from '@/errorMessage'
 import { SettingsRepository } from '@/settings/settingsRepository'
 import { ScanControl } from '@/scanner/scanControl'
 import { encoderTestArgs } from '@/ffmpeg/args'
@@ -24,6 +23,7 @@ import { type PictureStat, parsePictureStats } from '@/ffmpeg/pictureStats'
 import { type ProbeResult, parseProbe } from '@/ffmpeg/probe'
 import { parseStreams } from '@/ffmpeg/streams'
 import { type FileTracks, parseTracks } from '@/ffmpeg/tracks'
+import { messageOf } from '@shared/server'
 
 const run = promisify(execFile)
 
@@ -34,7 +34,7 @@ const lastLine = (text: string): string =>
     .findLast((line) => line.trim() !== '')
     ?.trim() ?? 'ffmpeg failed'
 
-// The tools raven runs, as a timeout names them.
+// The tools Raven runs, as a timeout names them.
 const TOOLS = { ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' } as const
 
 type Tool = (typeof TOOLS)[keyof typeof TOOLS]
@@ -75,7 +75,7 @@ const failureText = (error: unknown): string => {
   ) {
     return lastLine(error.stderr)
   }
-  return errorMessage(error)
+  return messageOf(error)
 }
 
 // `nice`'s lowest priority.
@@ -97,7 +97,7 @@ type FfmpegServiceAnalyseErrProps = FfmpegServiceRunAnalysisProps
 const PICTURE_FILTERS =
   'fps=1,scale=320:-2,signalstats,blackframe=amount=0:threshold=32,metadata=mode=print:file=-'
 
-// The signals raven sends an ffmpeg it started.
+// The signals Raven sends an ffmpeg it started.
 export const FFMPEG_SIGNALS = { kill: 'SIGKILL' } as const satisfies Record<string, NodeJS.Signals>
 
 // The events an ffmpeg child process and its output streams raise.
@@ -365,8 +365,8 @@ export class FfmpegService implements OnApplicationBootstrap, OnModuleDestroy {
    * use, and says when ffprobe and ffmpeg are different builds.
    */
   onApplicationBootstrap(): void {
-    this.videoEncoder().catch((error: unknown) => this.logger.warn(errorMessage(error)))
-    this.warnOfMismatchedTools().catch((error: unknown) => this.logger.warn(errorMessage(error)))
+    this.videoEncoder().catch((error: unknown) => this.logger.warn(messageOf(error)))
+    this.warnOfMismatchedTools().catch((error: unknown) => this.logger.warn(messageOf(error)))
   }
 
   /**

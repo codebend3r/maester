@@ -1,14 +1,14 @@
 import { Body, Controller, Req, HttpCode, Inject, Put } from '@nestjs/common'
-import { isWatchedChange, MAX_WATCH_TARGETS } from '@raven/core'
+import { MAX_WATCH_TARGETS, type WatchedChange, ROUTES } from '@raven/core'
 import type { FastifyRequest } from 'fastify'
 import { ForViewers } from '@/admin/adminGuard'
 import { LockService } from '@/lock/lockService'
 import { ServerEvents } from '@/events/serverEvents'
 import { WatchedCards } from '@/media/watchedCards'
 import { WatchedRepository } from '@/media/watchedRepository'
-import { parseBody } from '@/parseBody'
 import { ViewingAccount } from '@/media/viewingAccountParam'
 import type { AccountKey } from '@/media/viewingAccountKeys'
+import { routeBody } from '@/routeBody'
 import { HTTP_STATUSES } from '@shared/server'
 
 /**
@@ -31,15 +31,16 @@ export class WatchedController {
   @Put()
   @HttpCode(HTTP_STATUSES.noContent)
   set(
-    @Body() body: unknown,
+    @Body(
+      routeBody({
+        route: ROUTES.setWatched,
+        message: `Send { watched, targets }: 1 to ${MAX_WATCH_TARGETS} targets, each a file or an item.`,
+      }),
+    )
+    change: WatchedChange,
     @Req() request: FastifyRequest,
     @ViewingAccount() account: AccountKey,
   ): void {
-    const change = parseBody({
-      guard: isWatchedChange,
-      body,
-      message: `Send { watched, targets }: 1 to ${MAX_WATCH_TARGETS} targets, each a file or an item.`,
-    })
     this.watched.set({
       cards: this.cards.resolve({
         targets: change.targets,

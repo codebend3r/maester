@@ -19,11 +19,10 @@ import {
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { HTTP_METHODS, HTTP_STATUSES } from '@shared/server'
 import { describe, expect, it } from 'vitest'
+import { AUTH_FIELDS, GRANT_PARAM, GRANTS } from '@raven/core/fixtureAuth'
 import {
-  FIELDS,
+  CLAIM_FIELDS,
   type FixtureAsk,
-  GRANT_PARAM,
-  GRANTS,
   SUPABASE_PATHS,
   createFixtureAccounts,
 } from '@/e2e/fixtureAccounts'
@@ -83,7 +82,7 @@ const standIn = () => {
     ask({
       pathname: SUPABASE_PATHS.token,
       query: { [GRANT_PARAM]: GRANTS.password },
-      body: { [FIELDS.email]: user.email, [FIELDS.password]: password },
+      body: { [AUTH_FIELDS.email]: user.email, [AUTH_FIELDS.password]: password },
     })
   const rpc = ({ name, code, bearer }: RpcProps) =>
     ask({
@@ -92,7 +91,7 @@ const standIn = () => {
       body: { [DEVICE_SIGN_IN_ARGS.code]: code },
     })
   const claim = (deviceCode: string) =>
-    ask({ pathname: SUPABASE_PATHS.claim, body: { [FIELDS.deviceCode]: deviceCode } }).body
+    ask({ pathname: SUPABASE_PATHS.claim, body: { [CLAIM_FIELDS.deviceCode]: deviceCode } }).body
   return { accounts, clock, ask, signIn, rpc, claim }
 }
 
@@ -132,7 +131,7 @@ describe('the fixture’s stand-in Supabase project', () => {
     const renew = {
       pathname: SUPABASE_PATHS.token,
       query: { [GRANT_PARAM]: GRANTS.refresh },
-      body: { [FIELDS.refreshToken]: first.refresh },
+      body: { [AUTH_FIELDS.refreshToken]: first.refresh },
     }
     const second = tokensOf(ask(renew))
     expect(isAccount(ask({ ...me, bearer: second.access }).body)).toBe(true)

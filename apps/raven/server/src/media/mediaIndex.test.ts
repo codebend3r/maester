@@ -4,6 +4,7 @@ import { offerMarkers, strongest, wouldTake } from '@/markers/markerRows'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
 import { MediaIndex } from '@/media/mediaIndex'
 import { testDatabase } from '@/test/database'
+import { replaceFile } from '@/test/replacedFile'
 
 const TRACKS = {
   audio: [{ index: 0, codec: 'aac', language: 'eng', title: null, channels: 2, default: true }],
@@ -53,7 +54,7 @@ describe('the media index', () => {
     const id = add('kept')
     index().saveProbe({ id, probe: PROBE, tracks: TRACKS, chapters: [] })
     expect(index().storedTracks(id)).toEqual(TRACKS)
-    index().markChanged({ id, size: 200, mtimeMs: 2 })
+    replaceFile({ index: index(), id, size: 200, mtimeMs: 2 })
     expect(index().storedTracks(id)).toBeNull()
   })
 
@@ -83,7 +84,7 @@ describe('the media index', () => {
         confidence: 1,
       },
     })
-    index().markChanged({ id, size: 200, mtimeMs: 2 })
+    replaceFile({ index: index(), id, size: 200, mtimeMs: 2 })
     expect(index().storedChapters(id)).toBeNull()
     expect(index().storedMarkers(id)).toEqual({ intro: null, credits: null })
   })
@@ -134,7 +135,7 @@ describe('the media index', () => {
       offer({ id, marker: intro({ source: MARKER_SOURCES.manual, start: 42 }) })
       offer({ id, marker: intro({ source: MARKER_SOURCES.chapter, start: 30 }) })
       expect(introStart(id)).toBe(42)
-      index().markChanged({ id, size: 300, mtimeMs: 3 })
+      replaceFile({ index: index(), id, size: 300, mtimeMs: 3 })
       expect(index().storedMarkers(id).intro?.source ?? null).toBe(MARKER_SOURCES.manual)
     })
 
@@ -162,7 +163,7 @@ describe('the media index', () => {
     expect(index().storedKeyframes(id)).toBeNull()
     index().saveKeyframes({ id, keyframes: [0, 2.5, 4.004] })
     expect(index().storedKeyframes(id)).toEqual([0, 2.5, 4.004])
-    index().markChanged({ id, size: 200, mtimeMs: 2 })
+    replaceFile({ index: index(), id, size: 200, mtimeMs: 2 })
     expect(index().storedKeyframes(id)).toBeNull()
   })
 

@@ -121,7 +121,7 @@ describe('a music library', () => {
     const musicBrainz = fakeMusicBrainz({ releases: RELEASES, cover: await readFile(cover) })
     state.app = await createApp({
       config: testConfig({ dataDir: join(state.root, 'data'), mediaDir: state.root }),
-      metadataFetch: async (request) => {
+      outboundFetch: async (request) => {
         state.onRequest()
         return musicBrainz.fetch(request)
       },

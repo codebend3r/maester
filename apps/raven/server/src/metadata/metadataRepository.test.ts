@@ -91,7 +91,7 @@ describe('the metadata store', () => {
     expect(stored.itemsUnder(state.showId)).toContain(state.seasonId)
     const personId = stored.credits(state.showId)[0]?.personId ?? -1
     const person = peopleRepositoryOf(database.get()).person(personId)
-    expect(person?.credits.map((credit) => credit.item.id)).toEqual([state.showId])
+    expect(person?.credits.map((credit) => credit.item_id)).toEqual([state.showId])
   })
 
   it('keeps a Fix match by place: none, not one at all, or a TMDB id', () => {
@@ -196,7 +196,7 @@ describe('the pictures that stand for an item', () => {
     const db = database.get().db
     db.prepare("UPDATE items SET saga_checked = 0 WHERE tmdb_id IN ('800', '120')").run()
     db.prepare("UPDATE items SET logo_checked = 0 WHERE type = 'movie' AND tmdb_id <> '800'").run()
-    // A movie raven made up is never asked about, whatever it has yet to learn.
+    // A movie Raven made up is never asked about, whatever it has yet to learn.
     expect(stored.extrasUnchecked().map((movie) => movie.tmdbId)).toEqual(['800', '801', '120'])
     stored.saveMovieExtras({ itemId: ids.plain, saga: null, logo: null })
     stored.saveMovieExtras({ itemId: sagaMovie, saga, logo: '/rings.png' })

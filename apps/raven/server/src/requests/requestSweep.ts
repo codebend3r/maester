@@ -6,8 +6,8 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common'
 import { CLOCK, type Clock } from '@/clock'
-import { errorMessage } from '@/errorMessage'
 import { DownloadRequests, SWEEP_MS } from '@/requests/downloadRequests'
+import { messageOf } from '@shared/server'
 
 // What the sweep needs of the requests: only their sweep.
 type Sweeper = Pick<DownloadRequests, 'sweep'>
@@ -49,7 +49,7 @@ export class RequestSweep implements OnApplicationBootstrap, OnModuleDestroy {
         this.requests
           .sweep()
           .catch((error: unknown) => {
-            this.log.warn(`A sweep of the requests failed: ${errorMessage(error)}`)
+            this.log.warn(`A sweep of the requests failed: ${messageOf(error)}`)
           })
           .finally(() => this.schedule(SWEEP_MS))
       },

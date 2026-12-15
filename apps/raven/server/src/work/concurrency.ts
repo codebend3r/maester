@@ -1,3 +1,5 @@
+import { sleep } from '@shared/server'
+
 type MapWithConcurrencyProps<T, R> = {
   items: readonly T[]
   limit: number
@@ -75,20 +77,9 @@ export const createGate = ({ limit }: CreateGateProps): Gate => {
   }
 }
 
-// What a background task is for, the first part of its key in a task queue.
-export const QUEUE_KEYS = {
-  library: 'library',
-  kind: 'kind',
-  preference: 'prefer',
-  layout: 'layout',
-  smartMatch: 'smart-match',
-  season: 'season',
-  media: 'media',
-  album: 'album',
-} as const
-
+// A task's kind, the first part of its key: each queue's owner declares its own as an `as const` object.
 type QueueKeyOfProps = {
-  kind: (typeof QUEUE_KEYS)[keyof typeof QUEUE_KEYS]
+  kind: string
   parts: ReadonlyArray<string | number | null>
 }
 
@@ -193,10 +184,6 @@ export type RateLimit = {
   // Back to the starting rate.
   reset: () => void
 }
-
-// Resolves after `ms`.
-export const sleep = (ms: number): Promise<void> =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 type CreateRateLimitProps = {
   perSecond: number

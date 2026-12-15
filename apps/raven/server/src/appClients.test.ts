@@ -24,8 +24,11 @@ const routes = routeMarks(CONTROLLERS)
 
 const calls = Object.entries(APP_CLIENT_CALLS)
 
+// A path with its placeholders unnamed: a call names each for its argument, the server for its handler.
+const shapeOf = (path: string): string => path.replace(/:[A-Za-z]+/g, ':')
+
 const routeOf = ({ method, path }: AppClientCall) =>
-  routes.find((route) => route.method === method && route.path === path)
+  routes.find((route) => route.method === method && shapeOf(route.path) === shapeOf(path))
 
 /**
  * The spec's writes (progress, plays, watched, the favourites), and the admin lock's

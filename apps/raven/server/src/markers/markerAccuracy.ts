@@ -35,6 +35,7 @@ import { strongest } from '@/markers/markerRows'
 import { REGIONS, type Region } from '@/markers/seasonListen'
 import { detectSeasonMarkers } from '@/markers/seasonMarkers'
 import { withSecretFiles } from '@shared/server'
+import { groupBy } from '@/groupBy'
 
 // An intro's ends, or an end theme's start, within this many seconds count as right.
 const WITHIN_S = 2
@@ -77,12 +78,7 @@ type ShowOf = { title: string; entries: EpisodeEntry[] }
 // The fixture's shows, each one season of episodes in file order.
 const showsOf = (fixture: readonly unknown[]): ShowOf[] =>
   Array.from(
-    fixture
-      .filter(isEpisodeEntry)
-      .reduce(
-        (shows, entry) => shows.set(entry.title, [...(shows.get(entry.title) ?? []), entry]),
-        new Map<string, EpisodeEntry[]>(),
-      ),
+    groupBy({ items: fixture.filter(isEpisodeEntry), key: (entry) => entry.title }),
     ([title, entries]) => ({
       title,
       entries: entries.toSorted((a, b) => a.file.localeCompare(b.file)),

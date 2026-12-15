@@ -19,13 +19,14 @@ import {
   HTTP_METHODS,
   HTTP_STATUSES,
   type HttpMethod,
+  messageOf,
 } from '@shared/server'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
-import { errorMessage } from '@/errorMessage'
-import { METADATA_FETCH, type MetadataFetch } from '@/metadata/tmdbClient'
+import { jsonOf } from '@/externalJson'
+import { OUTBOUND_FETCH, type OutboundFetch } from '@/outboundFetch'
 import type { ArrServer } from '@/requests/requestsConfig'
 
-// How long raven waits on Sonarr or Radarr before it gives up on a call.
+// How long Raven waits on Sonarr or Radarr before it gives up on a call.
 const ARR_TIMEOUT_MS = 15_000
 
 // The header both arrs read their API key from.
@@ -60,7 +61,7 @@ const ADD_VALUES = { released: 'released', allSeasons: 'all' } as const
 // A command's states while it has yet to finish, as both arrs name them.
 const RUNNING_COMMAND_STATES: ReadonlySet<string> = new Set(['queued', 'started'])
 
-// Why a call to an arr failed: not set up, unreachable, or an answer raven could not read.
+// Why a call to an arr failed: not set up, unreachable, or an answer Raven could not read.
 export const ARR_ERROR_KINDS = {
   off: 'off',
   failed: 'failed',
@@ -236,7 +237,7 @@ type QualityProfileProps = { type: MatchItemType; name: string }
 export class ArrClient {
   constructor(
     @Inject(SERVER_CONFIG) private readonly config: ServerConfig,
-    @Inject(METADATA_FETCH) private readonly fetch: MetadataFetch,
+    @Inject(OUTBOUND_FETCH) private readonly fetch: OutboundFetch,
   ) {}
 
   // Whether requests of `type` can go anywhere.
@@ -270,17 +271,14 @@ export class ArrClient {
     }).catch((error: unknown) => {
       throw new ArrError({
         kind: ARR_ERROR_KINDS.failed,
-        message: `Could not reach the ${type} downloader: ${errorMessage(error)}`,
+        message: `Could not reach the ${type} downloader: ${messageOf(error)}`,
       })
     })
     // A 404 is a record that is not there: a command the arr has since forgotten.
     if (response.status === HTTP_STATUSES.notFound) return null
     if (!response.ok) {
-      const reasons = await response.json().then(
-        (answer: unknown) =>
-          listOf(isRefusal)(answer) ? answer.map((each) => each.errorMessage) : [],
-        () => [],
-      )
+      const answer = await jsonOf(response)
+      const reasons = listOf(isRefusal)(answer) ? answer.map((each) => each.errorMessage) : []
       const asked = `${method ?? HTTP_METHODS.get} ${path.split('?')[0] ?? path}`
       throw new ArrError({
         kind: ARR_ERROR_KINDS.failed,
@@ -474,7 +472,7 @@ const hasFileOf = ({ type, held, today }: HasFileOfProps): boolean => {
 
 /**
  * Whether no search can find the title yet. Radarr says so itself, by the
- * minimum availability raven adds a movie with, so a movie in cinemas but not
+ * minimum availability Raven adds a movie with, so a movie in cinemas but not
  * out to download still waits; a show waits for its first episode.
  */
 const isAwaitingReleaseOf = ({ type, held, today }: HasFileOfProps): boolean => {

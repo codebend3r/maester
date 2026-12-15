@@ -1,11 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { isMbid, isNumber, isRecord } from '@raven/core'
-import { CONTENT_TYPES, HEADERS } from '@shared/server'
+import { CONTENT_TYPES, HEADERS, messageOf, sleep } from '@shared/server'
 import { CLOCK, type Clock } from '@/clock'
-import { METADATA_FETCH, type MetadataFetch } from '@/metadata/tmdbClient'
+import { OUTBOUND_FETCH, type OutboundFetch } from '@/outboundFetch'
 import { RAVEN_USER_AGENT } from '@/music/userAgent'
-import { type RateLimit, createRateLimit, sleep } from '@/scanner/concurrency'
-import { errorMessage } from '@/errorMessage'
+import { type RateLimit, createRateLimit } from '@/work/concurrency'
 
 // ListenBrainz's labs API, where its similarity datasets are served.
 export const LISTENBRAINZ_LABS = 'https://labs.api.listenbrainz.org'
@@ -66,7 +65,7 @@ export class ListenBrainzClient {
   private readonly state = { awayUntil: -Infinity }
 
   constructor(
-    @Inject(METADATA_FETCH) private readonly fetch: MetadataFetch,
+    @Inject(OUTBOUND_FETCH) private readonly fetch: OutboundFetch,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(LISTENBRAINZ_TIMEOUT_MS) private readonly timeoutMs: number,
   ) {}
@@ -97,7 +96,7 @@ export class ListenBrainzClient {
     const attempt = async (retriesLeft: number): Promise<unknown> => {
       const response = await ask().catch((error: unknown) => {
         if (this.isAway) throw error
-        throw this.away(errorMessage(error))
+        throw this.away(messageOf(error))
       })
       if (response.status === 503 && retriesLeft > 0) {
         await sleep(1000)

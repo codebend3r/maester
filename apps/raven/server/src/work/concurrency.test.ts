@@ -4,7 +4,7 @@ import {
   createRateLimit,
   createTaskQueue,
   mapWithConcurrency,
-} from '@/scanner/concurrency'
+} from '@/work/concurrency'
 
 const tick = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 

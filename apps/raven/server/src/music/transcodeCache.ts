@@ -14,7 +14,7 @@ import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { MediaIndex } from '@/media/mediaIndex'
 import { type OutputCache, createOutputCache } from '@/media/outputCache'
 import { createOnce } from '@/once'
-import { type Gate, createGate } from '@/scanner/concurrency'
+import { type Gate, createGate } from '@/work/concurrency'
 
 const EXTENSION = 'm4a'
 

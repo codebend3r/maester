@@ -1,4 +1,4 @@
-import { HEADERS } from '@shared/server'
+import { HEADERS, CONTENT_TYPES } from '@shared/server'
 import { createHash } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { rename, rm, stat, writeFile } from 'node:fs/promises'
@@ -17,10 +17,10 @@ import { temporary } from '@/fileNames'
 import { imageScaleArgs } from '@/ffmpeg/args'
 import { FfmpegService } from '@/ffmpeg/ffmpegService'
 import { RAVEN_CONTENT_TYPES } from '@/http'
-import { METADATA_FETCH, type MetadataFetch } from '@/metadata/tmdbClient'
+import { OUTBOUND_FETCH, type OutboundFetch } from '@/outboundFetch'
 import { TMDB_IMAGE_PATH } from '@/metadata/tmdbShapes'
 import { createOnce } from '@/once'
-import { type Gate, createGate } from '@/scanner/concurrency'
+import { type Gate, createGate } from '@/work/concurrency'
 import { removeFiles } from '@/fileSweep'
 
 // What a picture is for: an item's, or a person's photo.
@@ -68,7 +68,7 @@ const exists = async (path: string): Promise<boolean> =>
   )
 
 export const contentTypeOf = (path: string): string =>
-  path.toLowerCase().endsWith('.png') ? RAVEN_CONTENT_TYPES.png : RAVEN_CONTENT_TYPES.jpeg
+  path.toLowerCase().endsWith('.png') ? CONTENT_TYPES.png : CONTENT_TYPES.jpeg
 
 type ImageCacheWarnOnceProps = { key: string; message: string }
 
@@ -152,7 +152,7 @@ export class ImageCache {
 
   constructor(
     @Inject(SERVER_CONFIG) config: ServerConfig,
-    @Inject(METADATA_FETCH) private readonly fetch: MetadataFetch,
+    @Inject(OUTBOUND_FETCH) private readonly fetch: OutboundFetch,
     @Inject(FfmpegService) private readonly ffmpeg: FfmpegService,
   ) {
     this.root = join(config.dataDir, 'images')

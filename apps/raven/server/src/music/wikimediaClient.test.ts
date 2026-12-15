@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { MusicBrainzClient } from '@/music/musicBrainzClient'
 import { articleOf, labelsOf } from '@/music/wikidata'
 import { WikimediaClient, extractOf } from '@/music/wikimediaClient'
 
-const clientOf = (fetch: MetadataFetch): WikimediaClient =>
+const clientOf = (fetch: OutboundFetch): WikimediaClient =>
   new WikimediaClient(new MusicBrainzClient(fetch), fetch)
 
 describe('WikimediaClient', () => {
   it('finds an artist photo through MusicBrainz and Wikidata', async () => {
-    const fetch: MetadataFetch = async ({ url }) => {
+    const fetch: OutboundFetch = async ({ url }) => {
       if (url.includes('musicbrainz.org')) {
         return new Response(
           JSON.stringify({
@@ -33,7 +33,7 @@ describe('WikimediaClient', () => {
   })
 
   it("lists an artist's Commons photos for a background: Wikidata's first, then the category's pictures, no scans", async () => {
-    const fetch: MetadataFetch = async ({ url }) => {
+    const fetch: OutboundFetch = async ({ url }) => {
       if (url.includes('musicbrainz.org')) {
         return Response.json({
           relations: [
@@ -72,7 +72,7 @@ describe('WikimediaClient', () => {
   })
 
   it('lists the photos Wikidata gives when Commons does not answer', async () => {
-    const fetch: MetadataFetch = async ({ url }) => {
+    const fetch: OutboundFetch = async ({ url }) => {
       if (url.includes('musicbrainz.org')) {
         return Response.json({
           relations: [
@@ -101,7 +101,7 @@ describe('WikimediaClient', () => {
 
   it('names the ids it was asked for in one Wikidata call, and asks nothing when there are none', async () => {
     const urls: string[] = []
-    const fetch: MetadataFetch = async ({ url }) => {
+    const fetch: OutboundFetch = async ({ url }) => {
       urls.push(url)
       return Response.json({ entities: { Q1: { labels: { en: { value: 'Toronto' } } } } })
     }

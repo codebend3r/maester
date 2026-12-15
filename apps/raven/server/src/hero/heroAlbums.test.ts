@@ -62,7 +62,7 @@ describe('home hero with albums', () => {
     const musicBrainz = fakeMusicBrainz({ releases: [] })
     state.app = await createApp({
       config: testConfig({ dataDir: join(state.root, 'data'), mediaDir: state.root }),
-      metadataFetch: musicBrainz.fetch,
+      outboundFetch: musicBrainz.fetch,
       quiet: true,
       watch: NOT_WATCHING,
     })

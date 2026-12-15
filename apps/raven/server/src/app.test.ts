@@ -12,15 +12,14 @@ import {
   SHELF_ORDERS,
   isScanning,
 } from '@raven/core'
-import { CACHE_POLICIES, CONTENT_TYPES, ENCODINGS, HEADERS } from '@shared/server'
+import { CACHE_POLICIES, CONTENT_TYPES, ENCODINGS, HEADERS, RANGE_UNITS } from '@shared/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '@/app'
 import { DatabaseService } from '@/db/database'
 import { ServerEvents } from '@/events/serverEvents'
-import { RAVEN_CACHE_POLICIES, RAVEN_CONTENT_TYPES, RAVEN_HEADERS } from '@/http'
+import { RAVEN_CACHE_POLICIES, RAVEN_HEADERS } from '@/http'
 import { LibrariesRepository } from '@/libraries/librariesRepository'
 import { MediaIndex } from '@/media/mediaIndex'
-import { RANGE_UNITS } from '@/media/range'
 import { ScannerService } from '@/scanner/scannerService'
 import {
   BROWSER_ENCODINGS,
@@ -327,7 +326,7 @@ describe('the media server', () => {
         headers: { [HEADERS.acceptEncoding]: BROWSER_ENCODINGS },
       })
       expect(response.statusCode).toBe(200)
-      expect(response.headers[HEADERS.contentType]).toBe(RAVEN_CONTENT_TYPES.jpeg)
+      expect(response.headers[HEADERS.contentType]).toBe(CONTENT_TYPES.jpeg)
       expect(response.headers[HEADERS.contentEncoding]).toBeUndefined()
       expect(response.headers[HEADERS.cacheControl]).toBe(RAVEN_CACHE_POLICIES.privateImmutable)
       expect([...response.rawPayload.subarray(0, 2)]).toEqual([0xff, 0xd8])

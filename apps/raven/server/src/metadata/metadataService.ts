@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common'
+import { Inject, Injectable, Logger } from '@nestjs/common'
 import {
   type AiMatch,
   isMatchItemType,
@@ -22,7 +22,6 @@ import { DatabaseService } from '@/db/database'
 import { MarkerDetection } from '@/markers/markerDetection'
 import { ScanControl } from '@/scanner/scanControl'
 import { LoudnessScan } from '@/music/loudnessScan'
-import { errorMessage } from '@/errorMessage'
 import { groupBy } from '@/groupBy'
 import { type LibraryRecord, LibrariesRepository } from '@/libraries/librariesRepository'
 import { AiClient, AiError } from '@/metadata/aiClient'
@@ -42,6 +41,11 @@ import {
 } from '@/metadata/matchFiles'
 import { createMatchers, type KindMatcher } from '@/metadata/matchers'
 import { MatchPass } from '@/metadata/matchPass'
+import {
+  type LibraryMatching,
+  type LibraryMatchingRetryProps,
+  type MatchSource,
+} from '@/metadata/libraryMatching'
 import { MdblistClient } from '@/metadata/mdblistClient'
 import { MetadataRepository } from '@/metadata/metadataRepository'
 import { AlbumMatching } from '@/music/albumMatching'
@@ -51,9 +55,19 @@ import { filePlace, groupPlaceOf, showPlace } from '@/metadata/places'
 import { Scores } from '@/metadata/scores'
 import { ScoreSweep } from '@/metadata/scoreSweep'
 import { TmdbClient } from '@/metadata/tmdbClient'
-import { createTaskQueue, mapWithConcurrency, QUEUE_KEYS, queueKeyOf } from '@/scanner/concurrency'
+import { createTaskQueue, mapWithConcurrency, queueKeyOf } from '@/work/concurrency'
 import { type LayoutRow, indexedLayoutsOf, planRelayout } from '@/scanner/layout'
-import { StartupWork } from '@/startupWork'
+import { messageOf } from '@shared/server'
+
+// What a task on the metadata queue is for, the first part of its key.
+export const METADATA_QUEUE_KEYS = {
+  library: 'library',
+  kind: 'kind',
+  preference: 'prefer',
+  layout: 'layout',
+  smartMatch: 'smart-match',
+  sweep: 'sweep',
+} as const
 
 type DecisionPlacesOfProps = {
   type: MatchItemType
@@ -129,11 +143,6 @@ type MetadataServiceAiMatchForProps = {
   sees: (libraryId: number) => boolean
 }
 
-type MetadataServiceMatchByProps = {
-  library: LibraryRecord
-  matcher: NonNullable<ReturnType<typeof matcherFor>>
-}
-
 type MetadataServiceMatchOnTmdbProps = { library: LibraryRecord; type: MatchItemType }
 
 type MetadataServiceMatchGroupsProps = {
@@ -197,13 +206,27 @@ type MetadataServiceFixShowMatchProps = {
  * schedules included.
  */
 @Injectable()
-export class MetadataService implements OnApplicationBootstrap {
+export class MetadataService {
   private readonly logger = new Logger(MetadataService.name)
   private readonly queue = createTaskQueue({
     concurrency: 1,
     signal: () => this.scans.signal,
   })
   private readonly matchers: Record<MatchItemType, KindMatcher>
+  // What each source does with a library, so no step switches on where a library is matched.
+  private readonly matchings: Record<MatchSource, LibraryMatching> = {
+    [MATCH_SOURCES.tmdb]: {
+      prepare: (library) =>
+        this.files.retitle({ libraryId: library.id, kind: library.settings.kind }),
+      retry: (props) => this.retryFiles(props),
+      match: (library) => this.matchVideos(library),
+    },
+    [MATCH_SOURCES.musicBrainz]: {
+      prepare: () => undefined,
+      retry: (props) => this.retryAlbums(props),
+      match: (library) => this.matchAlbums(library),
+    },
+  }
   // Each run of AI lookups under way, with how many of its groups wait for or are in one.
   private readonly lookupRuns = new Set<{ left: number }>()
 
@@ -221,7 +244,6 @@ export class MetadataService implements OnApplicationBootstrap {
     @Inject(AiMatcher) private readonly aiMatcher: AiMatcher,
     @Inject(AiDecisions) private readonly decisions: AiDecisions,
     @Inject(DatabaseService) private readonly database: DatabaseService,
-    @Inject(StartupWork) private readonly startup: StartupWork,
     @Inject(MarkerDetection) private readonly markers: Pick<MarkerDetection, 'kick'>,
     @Inject(AlbumMatching) private readonly albums: Pick<AlbumMatching, 'matchLibrary' | 'retry'>,
     @Inject(ScanControl) private readonly scans: ScanControl,
@@ -234,13 +256,13 @@ export class MetadataService implements OnApplicationBootstrap {
    * Files filed under another folder layout, or indexed before letter
    * folders were read, are placed again; names indexed before they were
    * parsed are read again; and every matched library gets a pass for what is
-   * pending. Each library is a step of the work on boot of its own.
+   * pending. Each library is a step of the work on boot (`BootSteps`) of its own.
    */
-  onApplicationBootstrap(): void {
-    this.startup.add([
+  bootSteps(): ReadonlyArray<() => void> {
+    return [
       () => this.metadata.resortTitles(),
       ...this.libraries.list().map((library) => () => this.prepare(library.id)),
-    ])
+    ]
   }
 
   // A library's share of the work on boot; one deleted before its turn has none.
@@ -250,24 +272,12 @@ export class MetadataService implements OnApplicationBootstrap {
     try {
       this.relayoutNow(library.id)
     } catch (error) {
-      this.logger.error(
-        `Could not place the files of "${library.name}" again: ${errorMessage(error)}`,
-      )
+      this.logger.error(`Could not place the files of "${library.name}" again: ${messageOf(error)}`)
     }
-    const { kind } = library.settings
-    const matcher = matcherFor(kind)
+    const matcher = matcherFor(library.settings.kind)
     if (matcher === null) return
-    switch (matcher.by) {
-      case MATCH_SOURCES.tmdb:
-        this.files.retitle({ libraryId: library.id, kind })
-        return this.enqueue(library.id)
-      case MATCH_SOURCES.musicBrainz:
-        return this.enqueue(library.id)
-      default: {
-        const unknown: never = matcher
-        return unknown
-      }
-    }
+    this.matchings[matcher.by].prepare(library)
+    this.enqueue(library.id)
   }
 
   /**
@@ -277,7 +287,7 @@ export class MetadataService implements OnApplicationBootstrap {
    */
   enqueue(libraryId: number): void {
     this.queue.again({
-      key: queueKeyOf({ kind: QUEUE_KEYS.library, parts: [libraryId] }),
+      key: queueKeyOf({ kind: METADATA_QUEUE_KEYS.library, parts: [libraryId] }),
       task: () => this.pass(libraryId),
     })
   }
@@ -295,11 +305,20 @@ export class MetadataService implements OnApplicationBootstrap {
    */
   retryUnmatched(libraryId: number): number {
     const kind = this.libraries.get(libraryId)?.settings.kind
-    if (kind != null && matcherFor(kind)?.by === MATCH_SOURCES.musicBrainz) {
-      const albums = this.albums.retry(libraryId)
-      if (albums > 0) this.enqueue(libraryId)
-      return albums
-    }
+    // A library gone, or of a type never matched, retries its files as a TMDB one does.
+    const source = (kind == null ? null : matcherFor(kind)?.by) ?? MATCH_SOURCES.tmdb
+    return this.matchings[source].retry({ libraryId, kind })
+  }
+
+  // The albums MusicBrainz found nothing for are asked about again.
+  private retryAlbums({ libraryId }: LibraryMatchingRetryProps): number {
+    const albums = this.albums.retry(libraryId)
+    if (albums > 0) this.enqueue(libraryId)
+    return albums
+  }
+
+  // The files TMDB and the AI lookups found nothing for are asked about again.
+  private retryFiles({ libraryId, kind }: LibraryMatchingRetryProps): number {
     // The lookups that chose no id are asked again with the files.
     this.decisions.clearUndecided(libraryId)
     const count = this.files.retryUnmatched(libraryId)
@@ -332,7 +351,7 @@ export class MetadataService implements OnApplicationBootstrap {
    */
   private changeKind({ libraryId, kind }: MetadataServiceChangeKindProps): void {
     this.queue.again({
-      key: queueKeyOf({ kind: QUEUE_KEYS.kind, parts: [libraryId, kind] }),
+      key: queueKeyOf({ kind: METADATA_QUEUE_KEYS.kind, parts: [libraryId, kind] }),
       task: this.logged({
         what: `type change of library ${libraryId}`,
         task: async () => {
@@ -356,7 +375,7 @@ export class MetadataService implements OnApplicationBootstrap {
    */
   private changePreference({ libraryId, kind }: MetadataServiceChangePreferenceProps): void {
     this.queue.again({
-      key: queueKeyOf({ kind: QUEUE_KEYS.preference, parts: [libraryId, kind] }),
+      key: queueKeyOf({ kind: METADATA_QUEUE_KEYS.preference, parts: [libraryId, kind] }),
       task: this.logged({
         what: `type change of library ${libraryId}`,
         task: async () => {
@@ -434,7 +453,7 @@ export class MetadataService implements OnApplicationBootstrap {
    */
   private changeLayout({ libraryId }: MetadataServiceChangeLayoutProps): void {
     this.queue.again({
-      key: queueKeyOf({ kind: QUEUE_KEYS.layout, parts: [libraryId] }),
+      key: queueKeyOf({ kind: METADATA_QUEUE_KEYS.layout, parts: [libraryId] }),
       task: this.logged({
         what: `layout change of library ${libraryId}`,
         task: async () => {
@@ -451,7 +470,7 @@ export class MetadataService implements OnApplicationBootstrap {
       try {
         await task()
       } catch (error) {
-        this.logger.error(`The ${what} failed: ${errorMessage(error)}`)
+        this.logger.error(`The ${what} failed: ${messageOf(error)}`)
       }
     }
   }
@@ -560,7 +579,7 @@ export class MetadataService implements OnApplicationBootstrap {
     const library = this.libraries.get(libraryId)
     const matcher = library == null ? null : matcherFor(library.settings.kind)
     const isStopped =
-      library != null && matcher != null && (await this.matchBy({ library, matcher }))
+      library != null && matcher != null && (await this.matchings[matcher.by].match(library))
     /**
      * The items of files still waiting for TMDB stay, with their edits and
      * pictures, until a pass that gets through matches the files to them
@@ -570,19 +589,16 @@ export class MetadataService implements OnApplicationBootstrap {
     await this.pictures.clearUp()
   }
 
-  // Matches a library with its source: albums go to MusicBrainz, videos to TMDB. Whether TMDB stopped the pass.
-  private async matchBy({ library, matcher }: MetadataServiceMatchByProps): Promise<boolean> {
-    switch (matcher.by) {
-      case MATCH_SOURCES.musicBrainz:
-        await this.albums.matchLibrary({ libraryId: library.id })
-        return false
-      case MATCH_SOURCES.tmdb:
-        return this.matchOnTmdb({ library, type: matcher.type })
-      default: {
-        const unknown: never = matcher
-        return unknown
-      }
-    }
+  // Albums go to MusicBrainz, which never stops a pass.
+  private async matchAlbums(library: LibraryRecord): Promise<boolean> {
+    await this.albums.matchLibrary({ libraryId: library.id })
+    return false
+  }
+
+  // Videos go to TMDB, for the item type their library's kind matches to.
+  private async matchVideos(library: LibraryRecord): Promise<boolean> {
+    const type = matchTypeFor(library.settings.kind)
+    return type !== null && this.matchOnTmdb({ library, type })
   }
 
   // A TMDB pass over the library's pending files, then the AI lookups; whether TMDB stopped it.

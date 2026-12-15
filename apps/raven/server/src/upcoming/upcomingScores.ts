@@ -3,7 +3,6 @@ import { ITEM_TYPES, RATING_KINDS, RATING_SOURCES, requestKeyOf, scoreFigure } f
 import { CLOCK, type Clock, utcDayOf, withinDeadline } from '@/clock'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { DatabaseService } from '@/db/database'
-import { errorMessage } from '@/errorMessage'
 import { DailyBudget } from '@/metadata/dailyBudget'
 import { MdblistClient } from '@/metadata/mdblistClient'
 import { OmdbClient } from '@/metadata/omdbClient'
@@ -13,8 +12,10 @@ import {
   type ScoreSource,
   type ScoreTitle,
 } from '@/metadata/scoreSources'
+import { type ScoreLink, askScoreChain } from '@/metadata/scoreChain'
 import { TmdbClient } from '@/metadata/tmdbClient'
-import { createGate } from '@/scanner/concurrency'
+import { createGate } from '@/work/concurrency'
+import { messageOf } from '@shared/server'
 
 /**
  * The share of OMDb's daily calls Requests may spend, so the libraries'
@@ -60,6 +61,8 @@ type Lookup = { ask: ScoreAsk; imdbIdOf: () => Promise<string | null> }
 type Asking = Lookup & { row: ScoreRow | null }
 
 type AskAboutProps = { due: readonly Lookup[]; kept: ReadonlyMap<string, ScoreRow> }
+
+type AskOmdbProps = Pick<Asking, 'ask' | 'imdbIdOf'> & { keptImdbId: string | null }
 
 type StoreProps = { ask: ScoreAsk; imdbId: string | null; metacritic: number | null }
 
@@ -158,7 +161,7 @@ export class UpcomingScores {
     const asked = this.gate
       .run(() => this.askOne(asking))
       .catch((error: unknown) => {
-        this.log.warn(`No Metascore for ${key}: ${errorMessage(error)}`)
+        this.log.warn(`No Metascore for ${key}: ${messageOf(error)}`)
       })
       .finally(() => this.underway.delete(key))
     this.underway.set(key, asked)
@@ -175,31 +178,38 @@ export class UpcomingScores {
     return type === ITEM_TYPES.movie && this.omdb.enabled() && this.budget.left() > 0
   }
 
-  // One title's Metascore: from MDBList by TMDB id, else, for a movie, from OMDb by IMDb id.
+  /**
+   * One title's Metascore: from MDBList by TMDB id, else, for a movie, from
+   * OMDb by IMDb id. MDBList's answer is kept when OMDb is not asked after it.
+   */
   private async askOne({ ask, row, imdbIdOf }: Asking): Promise<void> {
     const keptImdbId = row?.imdb_id ?? null
-    if (this.mdblist.enabled()) {
-      const answer = await this.mdblist.lookUp({
-        type: ask.type,
-        tmdbId: ask.tmdbId,
-        imdbId: keptImdbId,
-      })
-      if (answer !== SCORE_ANSWERS.unknown || !this.canAskOmdb(ask)) {
-        this.store({ ask, imdbId: keptImdbId, metacritic: metascoreIn(answer) })
-        return
-      }
+    const mdblist: ScoreLink = {
+      canAsk: () => this.mdblist.enabled(),
+      ask: () => this.mdblist.lookUp({ type: ask.type, tmdbId: ask.tmdbId, imdbId: keptImdbId }),
     }
-    if (!this.canAskOmdb(ask)) return
+    const omdb: ScoreLink = {
+      canAsk: () => this.canAskOmdb(ask),
+      ask: () => this.askOmdb({ ask, keptImdbId, imdbIdOf }),
+    }
+    const last = (await askScoreChain([mdblist, omdb])).at(-1)
+    if (last?.link !== mdblist || last.answer === null) return
+    this.store({ ask, imdbId: keptImdbId, metacritic: metascoreIn(last.answer) })
+  }
+
+  // OMDb's answer for a movie by its IMDb id, kept; null when the share was spent meanwhile and nothing was asked.
+  private async askOmdb({ ask, keptImdbId, imdbIdOf }: AskOmdbProps): Promise<ScoreAnswer | null> {
     const imdbId = keptImdbId ?? (await imdbIdOf())
     if (imdbId === null) {
       this.store({ ask, imdbId, metacritic: null })
-      return
+      return SCORE_ANSWERS.unknown
     }
     // While TMDB answered, another title's call may have spent the share.
-    if (!this.canAskOmdb(ask)) return
+    if (!this.canAskOmdb(ask)) return null
     this.budget.spend()
     const answer = await this.omdb.lookUp({ type: ask.type, tmdbId: ask.tmdbId, imdbId })
     this.store({ ask, imdbId, metacritic: metascoreIn(answer) })
+    return answer
   }
 
   // Whether a title is to be asked about: never yet, or not since its wait ran out.

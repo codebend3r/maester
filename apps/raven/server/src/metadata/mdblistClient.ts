@@ -5,12 +5,12 @@ import {
   type MetadataServiceState,
   RATING_SOURCES,
   isNumber,
-  isRecord,
   isString,
 } from '@raven/core'
-import { CONTENT_TYPES, HEADERS } from '@shared/server'
+import { CONTENT_TYPES, HEADERS, sleep } from '@shared/server'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { ERROR_NAMES } from '@/errorMessage'
+import { jsonOf, numberOf, recordOf, recordsOf } from '@/externalJson'
 import {
   type ExternalScore,
   SCORE_ANSWERS,
@@ -19,8 +19,8 @@ import {
   type ScoreSource,
   type ScoreTitle,
 } from '@/metadata/scoreSources'
-import { METADATA_FETCH, type MetadataFetch } from '@/metadata/tmdbClient'
-import { createRateLimit, sleep } from '@/scanner/concurrency'
+import { OUTBOUND_FETCH, type OutboundFetch } from '@/outboundFetch'
+import { createRateLimit } from '@/work/concurrency'
 import { DailyBudget } from '@/metadata/dailyBudget'
 
 const API = 'https://api.mdblist.com'
@@ -54,12 +54,11 @@ const mdblistUrl = ({ type, tmdbId, key }: MdblistUrlProps): string =>
   `${API}/tmdb/${type}/${encodeURIComponent(tmdbId)}/?${new URLSearchParams({ apikey: key }).toString()}`
 
 /**
- * The `ratings` of an answer, or null when it has none. An answer without
- * them is not one raven understands, so it is a failure, never an unknown
+ * Whether an answer has its `ratings`. An answer without
+ * them is not one Raven understands, so it is a failure, never an unknown
  * title: that would wipe the title's stored scores.
  */
-const ratingsIn = (body: unknown): unknown[] | null =>
-  isRecord(body) && Array.isArray(body.ratings) ? body.ratings : null
+const hasRatings = (body: unknown): boolean => Array.isArray(recordOf(body).ratings)
 
 // Whether an answer says MDBList has nothing on the title: a 404, and nothing else.
 const isUnknownTitle = (status: number): boolean => status === 404
@@ -73,15 +72,15 @@ const SOURCES = new Map<string, ExternalScore['source']>([
 
 // The scores in an MDBList answer, each brought to a mark out of 10.
 export const parseMdblistRatings = (body: unknown): ExternalScore[] =>
-  (ratingsIn(body) ?? []).flatMap((entry): ExternalScore[] => {
-    if (!isRecord(entry) || !isString(entry.source) || !isNumber(entry.score)) return []
+  recordsOf(recordOf(body).ratings).flatMap((entry): ExternalScore[] => {
+    if (!isString(entry.source) || !isNumber(entry.score)) return []
     const source = SOURCES.get(entry.source)
     if (source == null || entry.score < 0 || entry.score > 100) return []
     return [
       {
         source,
         value: Math.round(entry.score) / 10,
-        votes: isNumber(entry.votes) ? entry.votes : null,
+        votes: numberOf(entry.votes),
       },
     ]
   })
@@ -105,7 +104,7 @@ type IsDaySpentProps = { body: unknown; headers: Headers }
  * asks to wait past its 5-minute window, or counts no calls left.
  */
 const isDaySpent = ({ body, headers }: IsDaySpentProps): boolean =>
-  (isRecord(body) && body.error === DAILY_LIMIT_ERROR) ||
+  recordOf(body).error === DAILY_LIMIT_ERROR ||
   (wholeHeader(headers.get(HEADERS.retryAfter)) ?? 0) > BURST_WAIT_SECONDS ||
   wholeHeader(headers.get(MDBLIST_HEADERS.remaining)) === 0
 
@@ -138,7 +137,7 @@ export class MdblistClient implements ScoreSource {
 
   constructor(
     @Inject(SERVER_CONFIG) private readonly config: ServerConfig,
-    @Inject(METADATA_FETCH) private readonly fetch: MetadataFetch,
+    @Inject(OUTBOUND_FETCH) private readonly fetch: OutboundFetch,
   ) {
     this.budget = new DailyBudget({ limit: config.mdblistDailyLimit })
   }
@@ -211,7 +210,7 @@ export class MdblistClient implements ScoreSource {
         throw new Error(this.status.error)
       }
       if (response.status === 429) {
-        const body: unknown = await response.json().catch(() => null)
+        const body = await jsonOf(response)
         if (isDaySpent({ body, headers: response.headers })) {
           this.budget.exhaust()
           this.status.error = "MDBList's daily limit is spent."
@@ -231,8 +230,8 @@ export class MdblistClient implements ScoreSource {
         throw new Error(this.status.error)
       }
       if (this.budget.day() === day) this.noteReported({ headers: response.headers, atCall })
-      const body: unknown = await response.json().catch(() => null)
-      if (ratingsIn(body) == null) {
+      const body = await jsonOf(response)
+      if (!hasRatings(body)) {
         this.status.error = 'MDBList answered without ratings.'
         throw new Error(this.status.error)
       }

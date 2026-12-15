@@ -8,14 +8,15 @@ import { OmdbClient } from '@/metadata/omdbClient'
 import { Scores } from '@/metadata/scores'
 import { ScanControl } from '@/scanner/scanControl'
 import { ScoreSweep } from '@/metadata/scoreSweep'
-import { type MetadataFetch, TmdbClient } from '@/metadata/tmdbClient'
+import { TmdbClient } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { BLANK_ITEM } from '@/metadata/tmdbShapes'
 import type { ScannerService } from '@/scanner/scannerService'
 import { testDatabase } from '@/test/database'
 import { repositories } from '@/test/repositories'
 
 // TMDB turning the token down, as it does a wrong one.
-const refusing: MetadataFetch = async () =>
+const refusing: OutboundFetch = async () =>
   new Response(JSON.stringify({ status_code: 7 }), { status: 401 })
 
 describe("a library's ratings", () => {

@@ -1,6 +1,6 @@
 import type { Logger } from '@nestjs/common'
-import { errorMessage } from '@/errorMessage'
 import { TMDB_ERROR_KINDS, TmdbError } from '@/metadata/tmdbClient'
+import { messageOf } from '@shared/server'
 
 // How many files, shows or items a pass works on at once; TMDB's own limit spaces the calls.
 export const PASS_CONCURRENCY = 4
@@ -51,7 +51,7 @@ export class PassGuard {
         this.state = { stopped: true, error }
         return undefined
       }
-      this.options.logger.warn(`${this.options.failed}: ${errorMessage(error)}`)
+      this.options.logger.warn(`${this.options.failed}: ${messageOf(error)}`)
       return undefined
     }
   }
@@ -59,6 +59,6 @@ export class PassGuard {
   // Logs why the pass stopped, when it did.
   reportStop(): void {
     if (!this.state.stopped) return
-    this.options.logger.warn(`${this.options.stopped}: ${errorMessage(this.state.error)}`)
+    this.options.logger.warn(`${this.options.stopped}: ${messageOf(this.state.error)}`)
   }
 }

@@ -66,7 +66,7 @@ describe("the query planner's statistics", () => {
         tmdbApiToken: 'test-token',
       },
       quiet: true,
-      metadataFetch: tmdb.fetch,
+      outboundFetch: tmdb.fetch,
       watch: NOT_WATCHING,
     })
     await state.app.init()

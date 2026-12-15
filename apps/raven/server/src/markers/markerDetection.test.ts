@@ -22,6 +22,7 @@ import { noise, pointsFor, withTheme } from '@/test/fingerprints'
 import { MediaIndex } from '@/media/mediaIndex'
 import { BLANK_ITEM, type FetchedItem } from '@/metadata/tmdbShapes'
 import { testDatabase } from '@/test/database'
+import { replaceFile } from '@/test/replacedFile'
 import { repositories } from '@/test/repositories'
 
 const PROBE = {
@@ -273,7 +274,7 @@ describe('MarkerDetection', () => {
 
   it('analyses a replaced file again, against its season mates’ kept fingerprints', async () => {
     const id = ids.get('Show - S01E02.mkv') ?? -1
-    index().markChanged({ id, size: 200, mtimeMs: 2 })
+    replaceFile({ index: index(), id, size: 200, mtimeMs: 2 })
     index().saveProbe({ id, probe: PROBE, tracks: TRACKS, chapters: [] })
     expect(stateOf('Show - S01E02.mkv')?.markers ?? null).toBe(MARKER_STATES.pending)
     const { ffmpeg, fingerprint } = fakeFfmpeg()
@@ -287,7 +288,7 @@ describe('MarkerDetection', () => {
 
   it('does nothing while the admin has detection off', async () => {
     const id = ids.get('Show - S01E01.mkv') ?? -1
-    index().markChanged({ id, size: 300, mtimeMs: 3 })
+    replaceFile({ index: index(), id, size: 300, mtimeMs: 3 })
     index().saveProbe({ id, probe: PROBE, tracks: TRACKS, chapters: [] })
     const { ffmpeg, fingerprint } = fakeFfmpeg()
     const detection = detectionWith({ ffmpeg, detectMarkers: false })
@@ -335,7 +336,7 @@ describe('MarkerDetection', () => {
 
   it('waits while ffmpeg converts a file for someone watching', async () => {
     const id = ids.get('Show - S01E01.mkv') ?? -1
-    index().markChanged({ id, size: 400, mtimeMs: 4 })
+    replaceFile({ index: index(), id, size: 400, mtimeMs: 4 })
     index().saveProbe({ id, probe: PROBE, tracks: TRACKS, chapters: [] })
     vi.useFakeTimers()
     try {

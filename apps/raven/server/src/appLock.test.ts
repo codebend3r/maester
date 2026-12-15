@@ -130,7 +130,7 @@ describe('a library locked behind the PIN', () => {
       quiet: true,
       watch: NOT_WATCHING,
       // LRCLIB, and MusicBrainz with it, knowing nothing, so the lyrics route asks no network.
-      metadataFetch: fakeLrclib({ records: [] }).fetch,
+      outboundFetch: fakeLrclib({ records: [] }).fetch,
     })
     await state.app.init()
     state.admin = await adminCookie(state.app)
@@ -552,7 +552,7 @@ describe('a library locked behind the PIN', () => {
   })
 })
 
-// A title only a locked library holds is on raven for a person's page only once the PIN opens it.
+// A title only a locked library holds is on Raven for a person's page only once the PIN opens it.
 describe("a person's filmography beside a locked library", () => {
   const tmdb = fakeTmdb({ movies: [{ id: 603, title: 'The Matrix', released: '1999-03-31' }] })
   const state: {
@@ -580,7 +580,7 @@ describe("a person's filmography beside a locked library", () => {
       },
       quiet: true,
       watch: NOT_WATCHING,
-      metadataFetch: tmdb.fetch,
+      outboundFetch: tmdb.fetch,
     })
     await state.app.init()
     state.admin = await adminCookie(state.app)

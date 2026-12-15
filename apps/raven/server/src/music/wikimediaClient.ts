@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { isRecord, isString } from '@raven/core'
-import { METADATA_FETCH, type MetadataFetch } from '@/metadata/tmdbClient'
+import { OUTBOUND_FETCH, type OutboundFetch } from '@/outboundFetch'
 import { MusicBrainzClient } from '@/music/musicBrainzClient'
-import { listAt, recordAt, serviceJson, textAt } from '@/music/serviceJson'
+import { serviceJson } from '@/music/serviceJson'
+import { listAt, recordAt, textOf } from '@/externalJson'
 import {
   WIKIDATA_PROPERTIES,
   WIKI_LANGUAGE,
@@ -58,7 +59,7 @@ const categoryFilesOf = (value: unknown): string[] => {
 
 // The opening of an article in a Wikipedia summary answer.
 export const extractOf = (value: unknown): string | null =>
-  textAt(isRecord(value) ? value.extract : null)?.trim() ?? null
+  textOf(isRecord(value) ? value.extract : null)
 
 // The English names of the ids a `names` call asked for, any of them, in their order, each name once.
 type WikidataNames = (ids: string[]) => string[]
@@ -73,7 +74,7 @@ type WikidataNames = (ids: string[]) => string[]
 export class WikimediaClient {
   constructor(
     @Inject(MusicBrainzClient) private readonly musicBrainz: MusicBrainzClient,
-    @Inject(METADATA_FETCH) private readonly fetch: MetadataFetch,
+    @Inject(OUTBOUND_FETCH) private readonly fetch: OutboundFetch,
   ) {}
 
   // A Wikimedia answer, or null when it is away.

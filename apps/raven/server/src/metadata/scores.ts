@@ -1,22 +1,23 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
-import { METADATA_SERVICE_STATES } from '@raven/core'
-import { errorMessage } from '@/errorMessage'
 import { MdblistClient } from '@/metadata/mdblistClient'
 import { OmdbClient } from '@/metadata/omdbClient'
+import { ScoreChain, askScoreChain } from '@/metadata/scoreChain'
 import { ScoresRepository } from '@/metadata/scoresRepository'
 import {
   SCORE_ANSWERS,
-  SCORE_PROVIDERS,
   type ScoreAnswer,
   type ScoreProvider,
   type ScoreSource,
   type ScoreTitle,
 } from '@/metadata/scoreSources'
+import { messageOf } from '@shared/server'
 
 const NAMES = { omdb: 'OMDb', mdblist: 'MDBList' } as const satisfies Record<ScoreProvider, string>
 
 // A stored movie or show, and what its score sources know it by.
 type ScoresFetchProps = ScoreTitle & { itemId: number }
+
+type ScoresFetchFromProps = ScoresFetchProps & { source: ScoreSource }
 
 type ScoresAskProps = {
   source: ScoreSource
@@ -37,17 +38,15 @@ type ScoresAskProps = {
 export class Scores {
   private readonly logger = new Logger(Scores.name)
 
+  // The order the sources are asked in, which the sweep plans its rounds by.
+  readonly chain: ScoreChain
+
   constructor(
     @Inject(ScoresRepository) private readonly scores: ScoresRepository,
-    @Inject(OmdbClient) private readonly omdb: ScoreSource,
-    @Inject(MdblistClient) private readonly mdblist: ScoreSource,
-  ) {}
-
-  // The source asked first: MDBList when it can be asked, else OMDb when it can, else none.
-  primary(): ScoreSource | null {
-    if (this.mdblist.enabled()) return this.mdblist
-    if (this.omdb.enabled()) return this.omdb
-    return null
+    @Inject(OmdbClient) omdb: ScoreSource,
+    @Inject(MdblistClient) mdblist: ScoreSource,
+  ) {
+    this.chain = new ScoreChain({ mdblist, omdb })
   }
 
   /**
@@ -56,46 +55,15 @@ export class Scores {
    * the primary failed.
    */
   async fetch({ itemId, ...title }: ScoresFetchProps): Promise<boolean> {
-    const primary = this.primary()
-    if (primary == null) return false
-    const answer = await this.ask({ source: primary, itemId, title })
-    if (
-      answer === SCORE_ANSWERS.unknown &&
-      primary.provider === SCORE_PROVIDERS.mdblist &&
-      this.omdb.enabled()
-    ) {
-      await this.ask({ source: this.omdb, itemId, title })
-    }
-    return answer != null
-  }
-
-  /**
-   * The source whose answer settles a Refresh's request for a title: MDBList
-   * while it has a usable key, its calls spent or not, as OMDb has no
-   * Metacritic score for a show; else OMDb while it has one; else none, and
-   * TMDB's own score settles it.
-   */
-  settler(): ScoreSource | null {
-    if (this.mdblist.hasUsableKey()) return this.mdblist
-    if (this.omdb.hasUsableKey()) return this.omdb
-    return null
-  }
-
-  // OMDb while MDBList is the primary and OMDb can be asked too: for the titles MDBList does not know.
-  fallback(): ScoreSource | null {
-    return this.primary() === this.mdblist && this.omdb.enabled() ? this.omdb : null
-  }
-
-  // Asks OMDb alone, for a title MDBList does not know. False when OMDb failed.
-  async fetchFallback({ itemId, ...title }: ScoresFetchProps): Promise<boolean> {
-    return (await this.ask({ source: this.omdb, itemId, title })) != null
-  }
-
-  // The sources with a key whose calls for today are spent, which midnight UTC brings back.
-  spent(): ScoreSource[] {
-    return [this.mdblist, this.omdb].filter(
-      (source) => source.state() !== METADATA_SERVICE_STATES.off && source.remaining() === 0,
+    const [first] = await askScoreChain(
+      this.chain.links((source) => this.ask({ source, itemId, title })),
     )
+    return (first?.answer ?? null) !== null
+  }
+
+  // Asks `source` alone, for a title the sources before it do not know. False when it failed.
+  async fetchFrom({ source, itemId, ...title }: ScoresFetchFromProps): Promise<boolean> {
+    return (await this.ask({ source, itemId, title })) != null
   }
 
   // What `source` answers, saved under its name; null when the call failed.
@@ -107,11 +75,11 @@ export class Scores {
         provider: source.provider,
         scores: answer === SCORE_ANSWERS.unknown ? [] : answer,
       })
-      if (this.settler() === source) this.scores.clearRequest(itemId)
+      if (this.chain.settler() === source) this.scores.clearRequest(itemId)
       return answer
     } catch (error) {
       this.logger.warn(
-        `No ${NAMES[source.provider]} scores for ${title.type} ${title.tmdbId}: ${errorMessage(error)}`,
+        `No ${NAMES[source.provider]} scores for ${title.type} ${title.tmdbId}: ${messageOf(error)}`,
       )
       return null
     }

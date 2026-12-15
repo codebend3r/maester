@@ -10,11 +10,11 @@ import {
   lyricsOfText,
 } from '@raven/core'
 import { DatabaseService } from '@/db/database'
-import { errorMessage } from '@/errorMessage'
 import { MediaIndex } from '@/media/mediaIndex'
 import { AudioReader } from '@/music/audioReader'
 import { LrclibClient, LrclibError, type LrclibLyrics } from '@/music/lrclibClient'
 import { MusicRepository } from '@/music/musicRepository'
+import { messageOf } from '@shared/server'
 
 // The extension of the synced lyrics file kept beside a track, with the track's own name.
 const SIDECAR_EXTENSION = '.lrc'
@@ -114,7 +114,7 @@ export class TrackLyrics {
       return fromLrclib(kept)
     } catch (error) {
       if (!(error instanceof LrclibError)) throw error
-      this.logger.warn(`No lyrics from LRCLIB for now: ${errorMessage(error)}`)
+      this.logger.warn(`No lyrics from LRCLIB for now: ${messageOf(error)}`)
       return NO_LYRICS
     }
   }

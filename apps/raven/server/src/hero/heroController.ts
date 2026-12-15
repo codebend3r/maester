@@ -1,14 +1,20 @@
 import { Body, ConflictException, Controller, Get, Inject, Put, Query, Req } from '@nestjs/common'
-import { type Hero, type HeroCuration, isHeroCurationChange, isString } from '@raven/core'
+import {
+  type Hero,
+  type HeroCuration,
+  isString,
+  type HeroCurationChange,
+  ROUTES,
+} from '@raven/core'
 import type { FastifyRequest } from 'fastify'
 import { AdminOnly } from '@/admin/adminGuard'
 import { HeroRepository } from '@/hero/heroRepository'
 import { HeroSelection } from '@/hero/heroSelection'
 import { LockService } from '@/lock/lockService'
-import { parseBody } from '@/parseBody'
 import { QUERY_PARAMS } from '@/queryValues'
 import { ViewingAccount } from '@/media/viewingAccountParam'
 import type { AccountKey } from '@/media/viewingAccountKeys'
+import { routeBody } from '@/routeBody'
 
 // The admin's lineup for home's hero: what it shows, in what order, and the titles that could join it.
 @Controller('api/hero')
@@ -35,15 +41,17 @@ export class HeroController {
   @AdminOnly()
   @Put('curation')
   replace(
-    @Body() body: unknown,
+    @Body(
+      routeBody({
+        route: ROUTES.setHeroCuration,
+        message: 'picks must be a list of { kind: "item" | "album", id, mediaId?, libraryId? }.',
+      }),
+    )
+    body: HeroCurationChange,
     @Req() request: FastifyRequest,
     @ViewingAccount() account: AccountKey,
   ): HeroCuration {
-    const { picks } = parseBody({
-      guard: isHeroCurationChange,
-      body,
-      message: 'picks must be a list of { kind: "item" | "album", id, mediaId?, libraryId? }.',
-    })
+    const { picks } = body
     const viewer = this.lock.viewer({ request })
     const kept = this.selection.picksToKeep({ picks, viewer, account })
     if (kept.length > this.selection.limit) {

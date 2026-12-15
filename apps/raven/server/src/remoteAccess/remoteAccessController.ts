@@ -16,8 +16,9 @@ import {
   REMOTE_ACCESS_PATHS,
   type RemoteAccessState,
   isEchoNonce,
-  isRemoteAccessChange,
   publicOriginOf,
+  type RemoteAccessChange,
+  ROUTES,
 } from '@raven/core'
 import { CACHE_POLICIES, HEADERS } from '@shared/server'
 import type { FastifyRequest } from 'fastify'
@@ -25,18 +26,18 @@ import { AdminOnly } from '@/admin/adminGuard'
 import { OpenToAnyone } from '@/auth/accountGuard'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
 import { Public } from '@/lock/lockGuard'
-import { parseBody } from '@/parseBody'
 import { StrictlyLimited } from '@/rateLimits/rateTiers'
 import { isAddressForwarded } from '@/remoteAccess/clientNetwork'
 import { Reachability } from '@/remoteAccess/reachability'
 import { SettingsRepository } from '@/settings/settingsRepository'
+import { routeBody } from '@/routeBody'
 
 const NO_CONTENT = 204
 
 type StateProps = { isFresh: boolean }
 
 /**
- * Remote Access, as Plex's settings of that name: how raven is reached from
+ * Remote Access, as Plex's settings of that name: how Raven is reached from
  * outside the home network, and whether it is. Only the owner sees or
  * changes it; the echo is what the outside check reaches.
  */
@@ -75,13 +76,16 @@ export class RemoteAccessController {
   @AdminOnly()
   @Header(HEADERS.cacheControl, CACHE_POLICIES.noStore)
   @Put(REMOTE_ACCESS_PATHS.settings)
-  save(@Body() body: unknown): Promise<RemoteAccessState> {
-    const change = parseBody({
-      guard: isRemoteAccessChange,
-      body,
-      message:
-        'Each setting must be one of the values it takes: a DNS name, ports from 1 to 65535, an upload speed above 0 and a listed limit.',
-    })
+  save(
+    @Body(
+      routeBody({
+        route: ROUTES.setRemoteAccess,
+        message:
+          'Each setting must be one of the values it takes: a DNS name, ports from 1 to 65535, an upload speed above 0 and a listed limit.',
+      }),
+    )
+    change: RemoteAccessChange,
+  ): Promise<RemoteAccessState> {
     this.settings.setRemoteAccess(change)
     return this.state({ isFresh: true })
   }

@@ -14,7 +14,6 @@ import {
   type DeviceDownloadVariant,
 } from '@raven/core'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
-import { errorMessage } from '@/errorMessage'
 import {
   deviceDownloadArgs,
   type FinishedMp4ArgsProps,
@@ -25,7 +24,8 @@ import { sdrDownloadArgs, sdrPictureOf } from '@/ffmpeg/sdrDownloadArgs'
 import { MediaIndex } from '@/media/mediaIndex'
 import { type OutputCache, createOutputCache } from '@/media/outputCache'
 import { createOnce } from '@/once'
-import { type Gate, createGate } from '@/scanner/concurrency'
+import { type Gate, createGate } from '@/work/concurrency'
+import { messageOf } from '@shared/server'
 
 // A conversion that writes no progress for this long is stuck on the share, and is given up.
 const STALL_MS = 5 * 60 * 1000
@@ -202,7 +202,7 @@ export class DeviceDownloadCache implements OnApplicationBootstrap, OnModuleDest
     const job: Running = { progress: 0, done: Promise.resolve() }
     job.done = this.make({ ...props, job })
       .catch((error: unknown) => {
-        this.logger.warn(`Could not copy media ${mediaId} for a device: ${errorMessage(error)}`)
+        this.logger.warn(`Could not copy media ${mediaId} for a device: ${messageOf(error)}`)
         this.failures.set(
           target,
           error instanceof DeviceDownloadRefusal ? error.said : DEVICE_DOWNLOAD_FAILURES.failed,

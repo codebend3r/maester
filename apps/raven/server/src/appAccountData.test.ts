@@ -812,7 +812,7 @@ describe('the viewing from before accounts', () => {
       },
       authKeys: fixture.keys,
       authFetch: fixture.fetcher,
-      metadataFetch: fakeTmdb(ENFORCED_TITLES).fetch,
+      outboundFetch: fakeTmdb(ENFORCED_TITLES).fetch,
       quiet: true,
       watch: NOT_WATCHING,
     })

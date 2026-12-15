@@ -1,7 +1,7 @@
 import { isRecord, isString } from '@raven/core'
-import { listAt, recordAt, textAt } from '@/music/serviceJson'
+import { listAt, recordAt, sentTextOf } from '@/externalJson'
 
-// The Wikidata properties raven reads of an artist.
+// The Wikidata properties Raven reads of an artist.
 export const WIKIDATA_PROPERTIES = {
   image: 'P18',
   commonsCategory: 'P373',
@@ -12,7 +12,7 @@ export const WIKIDATA_PROPERTIES = {
   awards: 'P166',
 } as const
 
-// The language raven reads Wikidata's names and Wikipedia's articles in.
+// The language Raven reads Wikidata's names and Wikipedia's articles in.
 export const WIKI_LANGUAGE = 'en'
 
 // The wiki whose article an entity links for its bio.
@@ -42,7 +42,7 @@ export const claimDataOf = ({ claims, property }: ClaimsByPropertyProps): unknow
 
 // The strings a Wikidata property holds, in the order Wikidata lists them.
 export const claimStringsOf = (props: ClaimsByPropertyProps): string[] =>
-  claimDataOf(props).flatMap((data) => textAt(data) ?? [])
+  claimDataOf(props).flatMap((data) => sentTextOf(data) ?? [])
 
 // The Wikidata ids a property points at (awards, places, countries), each once.
 export const entityIdsOf = ({ claims, property }: ClaimsByPropertyProps): string[] => [

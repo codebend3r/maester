@@ -223,7 +223,7 @@ const startServer = ({
       },
       quiet: true,
       watch: NOT_WATCHING,
-      metadataFetch: tmdb.fetch,
+      outboundFetch: tmdb.fetch,
       aiFetch: claude.fetch,
     })
     await state.app.init()

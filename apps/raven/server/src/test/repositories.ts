@@ -6,6 +6,7 @@ import type { AdoptedCounts } from '@/media/viewingAdoption'
 import { ItemImagesRepository } from '@/metadata/itemImagesRepository'
 import { MetadataRepository } from '@/metadata/metadataRepository'
 import { PictureVersions } from '@/metadata/pictureVersions'
+import { ReviewsRepository } from '@/metadata/reviewsRepository'
 import { MusicRepository } from '@/music/musicRepository'
 import { ScoresRepository } from '@/metadata/scoresRepository'
 import { PeopleRepository } from '@/people/peopleRepository'
@@ -30,13 +31,21 @@ export const repositories = (database: DatabaseService) => {
   const pictureVersions = pictureVersionsOf(database)
   const images = new ItemImagesRepository(database, pictureVersions)
   const scores = new ScoresRepository(database)
-  const metadata = new MetadataRepository(database, images, pictureVersions, scores)
+  const people = new PeopleRepository(database, pictureVersions)
+  const metadata = new MetadataRepository(
+    database,
+    images,
+    pictureVersions,
+    scores,
+    new ReviewsRepository(database, pictureVersions),
+    people,
+  )
   const sagaBackdrops = new SagaBackdrops(database)
   return {
     images,
     scores,
     metadata,
-    people: new PeopleRepository(database, pictureVersions, metadata),
+    people,
     sagaBackdrops,
     media: new MediaRepository(
       database,

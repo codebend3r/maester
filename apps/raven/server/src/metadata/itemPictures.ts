@@ -46,7 +46,7 @@ type ItemPicturesBesideProps = {
 }
 
 /**
- * Item pictures raven looks after itself: the ones kept beside the media,
+ * Item pictures Raven looks after itself: the ones kept beside the media,
  * read from every file under an item so one folder never wipes what another
  * gives, the poster cache warmed for an item just matched, and the cache
  * swept of pictures nothing shows.
@@ -87,7 +87,11 @@ export class ItemPictures {
     if (!item) return
     const files = this.files.under(itemId)
     const pictures = await Promise.all(files.map((file) => this.beside({ item, file, folders })))
-    this.stored.setLocalImages({ itemId, images: firstOfEach(pictures) })
+    this.stored.replaceSource({
+      itemId,
+      source: STORED_IMAGE_SOURCES.local,
+      images: firstOfEach(pictures),
+    })
   }
 
   // The pictures one file has beside it for `item`.

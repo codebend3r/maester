@@ -17,9 +17,14 @@ import {
   type DeviceClaim,
   MEMBER_STATUSES,
   cleanDeviceCode,
-  isRecord,
-  isString,
 } from '@raven/core'
+import {
+  FIXTURE_AUTH_PATHS,
+  type FixtureAuthAnswer,
+  authUserOf,
+  createFixtureSessions,
+  fieldOf,
+} from '@raven/core/fixtureAuth'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import {
   CACHE_POLICIES,
@@ -35,10 +40,10 @@ const { user, publishableKey, paths, params } = FIXTURE_SERVER.accounts
 
 // Supabase's own routes, as the apps call them under the project's address.
 export const SUPABASE_PATHS = {
-  auth: '/auth/v1/',
-  token: '/auth/v1/token',
-  user: '/auth/v1/user',
-  logout: '/auth/v1/logout',
+  auth: FIXTURE_AUTH_PATHS.prefix,
+  token: FIXTURE_AUTH_PATHS.token,
+  user: FIXTURE_AUTH_PATHS.user,
+  logout: FIXTURE_AUTH_PATHS.logout,
   functions: '/functions/v1/',
   claim: DEVICE_SIGN_IN_FUNCTION_PATH,
 } as const
@@ -49,30 +54,8 @@ const SUITE_PATHS: ReadonlySet<string> = new Set(Object.values(paths))
 // Every route under these is the stand-in's own, never the server's.
 const OWN_PREFIXES = [SUPABASE_PATHS.auth, SUPABASE_PATHS.functions, ACCOUNT_REST_PATH] as const
 
-export const GRANT_PARAM = 'grant_type'
-export const GRANTS = { password: 'password', refresh: 'refresh_token' } as const
-
-// The fields the apps send, as Supabase Auth and the Edge Function name them.
-export const FIELDS = {
-  email: 'email',
-  password: 'password',
-  refreshToken: 'refresh_token',
-  deviceCode: 'deviceCode',
-} as const
-
-// The `error_code` Supabase Auth answers a refused sign in or refresh with.
-const AUTH_ERROR_CODES = {
-  invalidCredentials: 'invalid_credentials',
-  refreshTokenNotFound: 'refresh_token_not_found',
-} as const
-
-// What Supabase Auth names in a session and its JWT.
-const SESSION_NAMES = {
-  audience: 'authenticated',
-  tokenType: 'bearer',
-  algorithm: 'ES256',
-  type: 'JWT',
-} as const
+// The field a waiting TV's claim sends its secret in, as the Edge Function names it.
+export const CLAIM_FIELDS = { deviceCode: 'deviceCode' } as const
 
 const MS_PER_SECOND = 1000
 // How long an access token lasts, as the cloud project's does.
@@ -114,7 +97,7 @@ export type FixtureAsk = {
 // What says whether a request is the stand-in's, before its body is read.
 type FixtureAskHead = Pick<FixtureAsk, 'method' | 'pathname' | 'bearer'>
 
-export type FixtureAnswer = { status: number; body: unknown }
+export type FixtureAnswer = FixtureAuthAnswer
 
 // How the stand-in answers one of its routes.
 type Answerer = (ask: FixtureAsk) => FixtureAnswer
@@ -142,35 +125,11 @@ const BAD_TOKEN: FixtureAnswer = {
   body: { message: 'JWT expired' },
 }
 
-// Supabase Auth's refusals of a sign in and of a refresh.
-const BAD_CREDENTIALS: FixtureAnswer = {
-  status: HTTP_STATUSES.badRequest,
-  body: { error_code: AUTH_ERROR_CODES.invalidCredentials, msg: 'Invalid login credentials' },
-}
-
-const BAD_REFRESH: FixtureAnswer = {
-  status: HTTP_STATUSES.badRequest,
-  body: { error_code: AUTH_ERROR_CODES.refreshTokenNotFound, msg: 'Invalid Refresh Token' },
-}
-
-// A sign out's answer, which has no body.
-const SIGNED_OUT_NOW: FixtureAnswer = { status: HTTP_STATUSES.noContent, body: null }
-
 const ACCOUNT: Account = {
   id: user.id,
   email: user.email,
   status: MEMBER_STATUSES.approved,
   isOwner: false,
-}
-
-// The account as Supabase Auth names its user.
-const AUTH_USER = {
-  id: user.id,
-  aud: SESSION_NAMES.audience,
-  email: user.email,
-  app_metadata: {},
-  user_metadata: {},
-  created_at: '2026-10-18T00:00:00Z',
 }
 
 // The Edge Function's answers to a TV whose code is gone, and to one whose code nobody approved yet.
@@ -179,22 +138,6 @@ const PENDING_CLAIM: DeviceClaim = { status: DEVICE_CLAIM_STATUSES.pending }
 
 // The name a suite's waiting code goes under when the suite names no device.
 const FIXTURE_TV = 'Fixture TV'
-
-const base64urlJson = (value: unknown): string =>
-  Buffer.from(JSON.stringify(value)).toString('base64url')
-
-type FieldOfProps = { body: string | null; name: string }
-
-// A string field of a JSON body, or null for no body, no JSON or no such field.
-const fieldOf = ({ body, name }: FieldOfProps): string | null => {
-  try {
-    const value: unknown = JSON.parse(body ?? 'null')
-    const field = isRecord(value) ? value[name] : null
-    return isString(field) ? field : null
-  } catch {
-    return null
-  }
-}
 
 const randomCode = (): string =>
   Array.from({ length: CODE_LENGTH }, () => CODE_LETTERS[randomInt(CODE_LETTERS.length)]).join('')
@@ -223,70 +166,13 @@ type OfferProps = { isOffered: boolean }
  */
 export const createFixtureAccounts = ({ now }: CreateFixtureAccountsProps) => {
   let isOffered = false
-  // Access token to the epoch milliseconds it ends.
-  let sessions: ReadonlyMap<string, number> = new Map()
-  // Refresh token to the access token of its session; a rotation or a sign out removes it.
-  let refreshes: ReadonlyMap<string, string> = new Map()
+  const sessions = createFixtureSessions({
+    user,
+    now,
+    seconds: () => SESSION_SECONDS,
+    randomBytes,
+  })
   let signIns: readonly SignIn[] = []
-
-  const isLive = (token: string | null): boolean => {
-    const end = token === null ? undefined : sessions.get(token)
-    return end !== undefined && now() < end
-  }
-
-  // A new session of the account's, kept, as Supabase Auth answers a sign in with one.
-  const startSession = () => {
-    const endMs = now() + SESSION_SECONDS * MS_PER_SECOND
-    const expiresAt = Math.floor(endMs / MS_PER_SECOND)
-    const access = [
-      base64urlJson({ alg: SESSION_NAMES.algorithm, typ: SESSION_NAMES.type }),
-      base64urlJson({
-        sub: user.id,
-        aud: SESSION_NAMES.audience,
-        exp: expiresAt,
-        jti: randomBytes(12).toString('base64url'),
-      }),
-      randomBytes(16).toString('base64url'),
-    ].join('.')
-    const refresh = randomBytes(12).toString('base64url')
-    sessions = new Map([...sessions, [access, endMs]])
-    refreshes = new Map([...refreshes, [refresh, access]])
-    return { access, refresh, expiresAt }
-  }
-
-  // A session in Supabase Auth's names, as supabase-js and the device app read it.
-  const tokenAnswer = (): FixtureAnswer => {
-    const { access, refresh, expiresAt } = startSession()
-    return answerOf({
-      access_token: access,
-      token_type: SESSION_NAMES.tokenType,
-      expires_in: SESSION_SECONDS,
-      expires_at: expiresAt,
-      refresh_token: refresh,
-      user: AUTH_USER,
-    })
-  }
-
-  const answerToken = ({ query, body }: FixtureAsk): FixtureAnswer => {
-    const grant = query.get(GRANT_PARAM)
-    if (grant === GRANTS.password) {
-      const isRight =
-        fieldOf({ body, name: FIELDS.email }) === user.email &&
-        fieldOf({ body, name: FIELDS.password }) === user.password
-      return isRight ? tokenAnswer() : BAD_CREDENTIALS
-    }
-    if (grant !== GRANTS.refresh) return MISSING
-    const spent = fieldOf({ body, name: FIELDS.refreshToken }) ?? ''
-    if (!refreshes.has(spent)) return BAD_REFRESH
-    refreshes = new Map([...refreshes].filter(([token]) => token !== spent))
-    return tokenAnswer()
-  }
-
-  const answerLogout = ({ bearer }: FixtureAsk): FixtureAnswer => {
-    sessions = new Map([...sessions].filter(([access]) => access !== bearer))
-    refreshes = new Map([...refreshes].filter(([, access]) => access !== bearer))
-    return SIGNED_OUT_NOW
-  }
 
   // The sign-ins still standing: a code past its time is gone, as the database deletes it.
   const standing = (): readonly SignIn[] => signIns.filter(({ expiresAt }) => now() < expiresAt)
@@ -329,12 +215,12 @@ export const createFixtureAccounts = ({ now }: CreateFixtureAccountsProps) => {
 
   // The Edge Function's answer to a waiting TV: an approved code is spent by the claim that takes it.
   const answerClaim = ({ body }: FixtureAsk): FixtureAnswer => {
-    const deviceCode = fieldOf({ body, name: FIELDS.deviceCode })
+    const deviceCode = fieldOf({ body, name: CLAIM_FIELDS.deviceCode })
     const asked = standing().find((each) => each.deviceCode === deviceCode)
     if (asked === undefined) return answerOf(GONE_CLAIM)
     if (asked.status === SIGN_IN_STATUSES.pending) return answerOf(PENDING_CLAIM)
     signIns = signIns.filter((each) => each !== asked)
-    const { access, refresh } = startSession()
+    const { access, refresh } = sessions.start()
     const approved: DeviceClaim = {
       status: DEVICE_CLAIM_STATUSES.approved,
       session: {
@@ -365,7 +251,7 @@ export const createFixtureAccounts = ({ now }: CreateFixtureAccountsProps) => {
       const deviceName = fieldOf({ body, name: DEVICE_SIGN_IN_ARGS.deviceName }) ?? ''
       return answerOf([start({ deviceName, userCode: randomCode() })])
     }
-    if (!isLive(bearer)) return BAD_TOKEN
+    if (!sessions.isLive(bearer)) return BAD_TOKEN
     const rpc = signedInRpcs.get(name)
     if (rpc === undefined) return MISSING
     return rpc({ code: fieldOf({ body, name: DEVICE_SIGN_IN_ARGS.code }) })
@@ -373,8 +259,7 @@ export const createFixtureAccounts = ({ now }: CreateFixtureAccountsProps) => {
 
   // Forgets every session and code, and offers the account or stops offering it.
   const offer = (next: OfferProps): FixtureAnswer => {
-    sessions = new Map()
-    refreshes = new Map()
+    sessions.reset()
     signIns = []
     isOffered = next.isOffered
     return answerOf({ isOffered })
@@ -402,14 +287,17 @@ export const createFixtureAccounts = ({ now }: CreateFixtureAccountsProps) => {
     [routeOf({ method: get, pathname: AUTH_PATHS.config }), (ask) => answerOf(readyConfig(ask))],
     [
       routeOf({ method: get, pathname: AUTH_PATHS.me }),
-      ({ bearer }) => (isLive(bearer) ? answerOf(ACCOUNT) : SIGNED_OUT),
+      ({ bearer }) => (sessions.isLive(bearer) ? answerOf(ACCOUNT) : SIGNED_OUT),
     ],
     [
       routeOf({ method: get, pathname: SUPABASE_PATHS.user }),
-      ({ bearer }) => (isLive(bearer) ? answerOf(AUTH_USER) : BAD_TOKEN),
+      ({ bearer }) => (sessions.isLive(bearer) ? answerOf(authUserOf(user)) : BAD_TOKEN),
     ],
-    [routeOf({ method: post, pathname: SUPABASE_PATHS.token }), answerToken],
-    [routeOf({ method: post, pathname: SUPABASE_PATHS.logout }), answerLogout],
+    [routeOf({ method: post, pathname: SUPABASE_PATHS.token }), sessions.answerToken],
+    [
+      routeOf({ method: post, pathname: SUPABASE_PATHS.logout }),
+      ({ bearer }) => sessions.signOut(bearer),
+    ],
     [routeOf({ method: post, pathname: SUPABASE_PATHS.claim }), answerClaim],
     [routeOf({ method: post, pathname: paths.offer }), () => offer({ isOffered: true })],
     [routeOf({ method: post, pathname: paths.reset }), () => offer({ isOffered: false })],

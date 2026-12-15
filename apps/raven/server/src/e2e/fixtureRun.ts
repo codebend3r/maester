@@ -9,7 +9,7 @@ import type { FastifyInstance } from 'fastify'
 import { createApp } from '@/app'
 import type { RequestsConfig } from '@/requests/requestsConfig'
 import { MetadataService } from '@/metadata/metadataService'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { ScannerService } from '@/scanner/scannerService'
 import { SettingsRepository } from '@/settings/settingsRepository'
 import { ThumbnailService } from '@/thumbnails/thumbnailService'
@@ -31,7 +31,7 @@ type RunFixtureProps = {
   // The built web app's folder, which the server then serves beside its API; null for none.
   webDir: string | null
   // TMDB as this fixture's server sees it, which may read what `prepare` wrote.
-  metadataFetchFor: (folders: FixtureFolders) => MetadataFetch
+  metadataFetchFor: (folders: FixtureFolders) => OutboundFetch
   // Writes the media under `folders.media` and answers the libraries to make over it.
   prepare: (folders: FixtureFolders) => Promise<LibraryInput[]>
   // What to do as the admin once every library is scanned and matched, before the ready line.
@@ -43,7 +43,7 @@ type RunFixtureProps = {
 }
 
 /**
- * Starts a real, accountless raven server over a fixture's media and keeps it running until it is
+ * Starts a real, accountless Raven server over a fixture's media and keeps it running until it is
  * stopped: it writes the media, makes the libraries, waits for their scans, matches and
  * thumbnails, runs `settle`, and only then listens and prints `raven <name> ready at <origin>`,
  * so a runner can wait for either. It listens on
@@ -97,7 +97,7 @@ export const runFixture = async ({
         },
       },
       watch: NOT_WATCHING,
-      metadataFetch: metadataFetchFor(folders),
+      outboundFetch: metadataFetchFor(folders),
     })
     hasShutdownHook = true
     extend({

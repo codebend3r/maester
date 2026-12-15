@@ -1,4 +1,4 @@
-// Header names raven uses beyond `@shared/server`'s `HEADERS`, in lower case as Node hands incoming ones over.
+// Header names Raven uses beyond `@shared/server`'s `HEADERS`, in lower case as Node hands incoming ones over.
 export const RAVEN_HEADERS = {
   // nginx's own: `no` passes a response on as it comes.
   accelBuffering: 'x-accel-buffering',
@@ -8,11 +8,9 @@ export const RAVEN_HEADERS = {
 export const headerOf = (value: string | string[] | undefined): string =>
   (Array.isArray(value) ? value.join(',') : (value ?? '')).trim()
 
-// Content types raven sends or reads beyond `@shared/server`'s `CONTENT_TYPES`.
+// Content types Raven sends or reads beyond `@shared/server`'s `CONTENT_TYPES`.
 export const RAVEN_CONTENT_TYPES = {
   anyImage: 'image/*',
-  jpeg: 'image/jpeg',
-  png: 'image/png',
   mp4: 'video/mp4',
   // An AAC track in an `.m4a`, as the transcode cache keeps it.
   audioMp4: 'audio/mp4',

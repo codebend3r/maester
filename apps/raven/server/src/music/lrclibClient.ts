@@ -1,9 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { isBoolean, isRecord } from '@raven/core'
-import { METADATA_FETCH, type MetadataFetch } from '@/metadata/tmdbClient'
-import { serviceRequest, textAt } from '@/music/serviceJson'
-import { type RateLimit, createRateLimit } from '@/scanner/concurrency'
-import { errorMessage } from '@/errorMessage'
+import { OUTBOUND_FETCH, type OutboundFetch } from '@/outboundFetch'
+import { serviceRequest } from '@/music/serviceJson'
+import { sentTextOf } from '@/externalJson'
+import { type RateLimit, createRateLimit } from '@/work/concurrency'
+import { messageOf } from '@shared/server'
 
 const API = 'https://lrclib.net/api/get'
 
@@ -29,7 +30,10 @@ const toLrclibLyrics = (body: unknown): LrclibLyrics | null => {
   if (!isRecord(body)) return null
   const instrumental = body[LRCLIB_FIELDS.instrumental]
   if (isBoolean(instrumental) && instrumental) return { synced: null, plain: null }
-  return { synced: textAt(body[LRCLIB_FIELDS.synced]), plain: textAt(body[LRCLIB_FIELDS.plain]) }
+  return {
+    synced: sentTextOf(body[LRCLIB_FIELDS.synced]),
+    plain: sentTextOf(body[LRCLIB_FIELDS.plain]),
+  }
 }
 
 type LrclibClientLyricsProps = {
@@ -50,7 +54,7 @@ type LrclibClientLyricsProps = {
 export class LrclibClient {
   private readonly limit: RateLimit = createRateLimit({ perSecond: 2, inFlight: 1 })
 
-  constructor(@Inject(METADATA_FETCH) private readonly fetch: MetadataFetch) {}
+  constructor(@Inject(OUTBOUND_FETCH) private readonly fetch: OutboundFetch) {}
 
   // The track's lyrics, or null when LRCLIB has no record of it.
   async lyrics({
@@ -68,7 +72,7 @@ export class LrclibClient {
     const response = await this.limit
       .run(() => serviceRequest({ fetch: this.fetch, url: `${API}?${query.toString()}` }))
       .catch((error: unknown) => {
-        throw new LrclibError(`LRCLIB did not answer: ${errorMessage(error)}`)
+        throw new LrclibError(`LRCLIB did not answer: ${messageOf(error)}`)
       })
     if (response.status === 404) return null
     if (!response.ok) throw new LrclibError(`LRCLIB answered ${response.status}.`)

@@ -1,15 +1,23 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
   isMatchItemType,
+  ITEM_TYPES,
   isRatingSource,
   type Rating,
   RATING_KINDS,
+  RATING_SOURCES,
   type RatingSource,
 } from '@raven/core'
 import type Sqlite from 'better-sqlite3'
 import { DatabaseService } from '@/db/database'
+import { groupBy } from '@/groupBy'
 import { LOCAL } from '@/metadata/localItems'
-import type { ExternalScore, ScoreProvider, ScoreTitle } from '@/metadata/scoreSources'
+import {
+  type ExternalScore,
+  SCORE_PROVIDERS,
+  type ScoreProvider,
+  type ScoreTitle,
+} from '@/metadata/scoreSources'
 import type { FetchedItem } from '@/metadata/tmdbShapes'
 
 // The column that notes when each provider last answered for an item.
@@ -31,7 +39,7 @@ const SCORES_DUE = {
     AND (omdb_fetched_at IS NULL OR omdb_fetched_at < @before)
     AND (mdblist_fetched_at IS NULL OR mdblist_fetched_at < @before
          OR NOT EXISTS (SELECT 1 FROM ratings r
-                         WHERE r.item_id = items.id AND r.provider = 'mdblist'))`,
+                         WHERE r.item_id = items.id AND r.provider = @mdblist))`,
 } as const satisfies Record<ScoreProvider, string>
 
 /**
@@ -48,10 +56,10 @@ const requestedFrom = (provider: ScoreProvider): string =>
 
 /**
  * The movies and shows whose scores from `provider` are due, by their age
- * or a Refresh, leaving out titles raven made up.
+ * or a Refresh, leaving out titles Raven made up.
  */
 const scoresDueWhere = (provider: ScoreProvider): string =>
-  `type IN ('movie', 'show') AND tmdb_id NOT GLOB @local
+  `type IN (@movie, @show) AND tmdb_id NOT GLOB @local
    AND ((${SCORES_DUE[provider]}) OR ${requestedFrom(provider)})`
 
 /**
@@ -63,14 +71,25 @@ const scoresDueWhere = (provider: ScoreProvider): string =>
 const SCORES_ORDER = {
   mdblist: `CASE WHEN mdblist_fetched_at IS NOT NULL THEN 2
                  WHEN EXISTS (SELECT 1 FROM ratings r
-                               WHERE r.item_id = items.id AND r.source = 'letterboxd')
+                               WHERE r.item_id = items.id AND r.source = @letterboxd)
                   AND EXISTS (SELECT 1 FROM ratings r
-                               WHERE r.item_id = items.id AND r.source = 'metacritic') THEN 1
+                               WHERE r.item_id = items.id AND r.source = @metacritic) THEN 1
                  ELSE 0 END,
             mdblist_fetched_at, id`,
   // MAX of two columns is NULL when either is, so a stamp never set counts as ''.
   omdb: "MAX(COALESCE(omdb_fetched_at, ''), COALESCE(mdblist_fetched_at, '')), id",
 } as const satisfies Record<ScoreProvider, string>
+
+// The identifiers `scoresDueWhere` and `SCORES_ORDER` compare against, bound beside each read.
+const DUE_PARAMS = {
+  movie: ITEM_TYPES.movie,
+  show: ITEM_TYPES.show,
+  mdblist: SCORE_PROVIDERS.mdblist,
+  letterboxd: RATING_SOURCES.letterboxd,
+  metacritic: RATING_SOURCES.metacritic,
+} as const
+
+type DueParams = typeof DUE_PARAMS
 
 // Metacritic is critics; TMDB, IMDb and Letterboxd are audiences.
 const RATING_KIND_OF: Record<RatingSource, Rating['kind']> = {
@@ -148,24 +167,36 @@ export class ScoresRepository {
 
   // Every score each item has, keyed by item, sources in the order the page shows them.
   ratingsFor(ids: readonly number[]): Map<number, Rating[]> {
-    return this.db
-      .prepare<[string], { item_id: number; source: string; value: number; votes: number | null }>(
+    const rows = this.db
+      .prepare<
+        [string, RatingSource, RatingSource, RatingSource],
+        { item_id: number; source: string; value: number; votes: number | null }
+      >(
         `SELECT item_id, source, value, votes FROM ratings
           WHERE item_id IN (SELECT value FROM json_each(?))
-          ORDER BY item_id, CASE source WHEN 'metacritic' THEN 0 WHEN 'letterboxd' THEN 1
-                                        WHEN 'imdb' THEN 2 ELSE 3 END`,
+          ORDER BY item_id, CASE source WHEN ? THEN 0 WHEN ? THEN 1 WHEN ? THEN 2 ELSE 3 END`,
       )
-      .all(JSON.stringify(ids))
-      .reduce((byItem, row) => {
-        if (!isRatingSource(row.source)) return byItem
-        const rating: Rating = {
-          source: row.source,
-          kind: RATING_KIND_OF[row.source],
-          value: row.value,
-          votes: row.votes,
-        }
-        return byItem.set(row.item_id, [...(byItem.get(row.item_id) ?? []), rating])
-      }, new Map<number, Rating[]>())
+      .all(
+        JSON.stringify(ids),
+        RATING_SOURCES.metacritic,
+        RATING_SOURCES.letterboxd,
+        RATING_SOURCES.imdb,
+      )
+    const rated = rows.flatMap((row) => {
+      const { source } = row
+      if (!isRatingSource(source)) return []
+      const rating: Rating = {
+        source,
+        kind: RATING_KIND_OF[source],
+        value: row.value,
+        votes: row.votes,
+      }
+      return [{ itemId: row.item_id, rating }]
+    })
+    const byItem = groupBy({ items: rated, key: (entry) => entry.itemId })
+    return new Map(
+      [...byItem].map(([itemId, entries]) => [itemId, entries.map((entry) => entry.rating)]),
+    )
   }
 
   /**
@@ -184,20 +215,33 @@ export class ScoresRepository {
       this.db
         .prepare(
           `DELETE FROM ratings
-            WHERE item_id = ? AND provider = ? AND source <> 'tmdb'
+            WHERE item_id = ? AND provider = ? AND source <> ?
               AND source NOT IN (SELECT value FROM json_each(?))`,
         )
-        .run(itemId, provider, JSON.stringify(scores.map((score) => score.source)))
+        .run(
+          itemId,
+          provider,
+          RATING_SOURCES.tmdb,
+          JSON.stringify(scores.map((score) => score.source)),
+        )
       const upsert = this.db.prepare(
         `INSERT INTO ratings (item_id, source, value, votes, provider) VALUES (?, ?, ?, ?, ?)
          ON CONFLICT (item_id, source) DO UPDATE
            SET value = excluded.value, votes = excluded.votes, provider = excluded.provider
-         WHERE ratings.provider = excluded.provider OR excluded.provider = 'mdblist'
+         WHERE ratings.provider = excluded.provider OR excluded.provider = ?
             OR (SELECT COALESCE(mdblist_fetched_at, '') FROM items WHERE id = excluded.item_id) < ?`,
       )
       const before = scoresDueBefore()
       scores.forEach((score) =>
-        upsert.run(itemId, score.source, score.value, score.votes, provider, before),
+        upsert.run(
+          itemId,
+          score.source,
+          score.value,
+          score.votes,
+          provider,
+          SCORE_PROVIDERS.mdblist,
+          before,
+        ),
       )
     })()
   }
@@ -205,14 +249,16 @@ export class ScoresRepository {
   // Replaces an item's TMDB score, or drops it for none; nothing for an item that has gone.
   saveTmdbRating({ itemId, rating }: ScoresRepositorySaveTmdbRatingProps): void {
     this.db.transaction(() => {
-      this.db.prepare(`DELETE FROM ratings WHERE item_id = ? AND source = 'tmdb'`).run(itemId)
+      this.db
+        .prepare('DELETE FROM ratings WHERE item_id = ? AND source = ?')
+        .run(itemId, RATING_SOURCES.tmdb)
       if (rating == null) return
       this.db
         .prepare(
           `INSERT INTO ratings (item_id, source, value, votes)
-           SELECT id, 'tmdb', ?, ? FROM items WHERE id = ?`,
+           SELECT id, ?, ?, ? FROM items WHERE id = ?`,
         )
-        .run(rating.value, rating.votes, itemId)
+        .run(RATING_SOURCES.tmdb, rating.value, rating.votes, itemId)
     })()
   }
 
@@ -222,13 +268,13 @@ export class ScoresRepository {
    */
   scoresDue({ provider, before, limit }: ScoresRepositoryScoresDueProps): DueScores[] {
     return this.db
-      .prepare<{ local: string; before: string; limit: number }, DueRow>(
+      .prepare<DueParams & { local: string; before: string; limit: number }, DueRow>(
         `SELECT id, type, tmdb_id, imdb_id, ${requestedFrom(provider)} AS requested FROM items
           WHERE ${scoresDueWhere(provider)}
           ORDER BY requested DESC, ${SCORES_ORDER[provider]}
           LIMIT @limit`,
       )
-      .all({ local: `${LOCAL}*`, before, limit })
+      .all({ ...DUE_PARAMS, local: `${LOCAL}*`, before, limit })
       .flatMap(toDueScores)
   }
 
@@ -299,9 +345,9 @@ export class ScoresRepository {
   // Whether an item's scores from `provider` are still due, by the rule `scoresDue` lists them by.
   isScoreDue({ itemId, provider, before }: ScoresRepositoryIsScoreDueProps): boolean {
     return !!this.db
-      .prepare<{ id: number; local: string; before: string }, { id: number }>(
+      .prepare<DueParams & { id: number; local: string; before: string }, { id: number }>(
         `SELECT id FROM items WHERE id = @id AND ${scoresDueWhere(provider)}`,
       )
-      .get({ id: itemId, local: `${LOCAL}*`, before })
+      .get({ ...DUE_PARAMS, id: itemId, local: `${LOCAL}*`, before })
   }
 }

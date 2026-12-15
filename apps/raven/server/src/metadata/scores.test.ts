@@ -79,7 +79,7 @@ describe('asking for scores', () => {
     const title = movie('1')
     const asking = scores({ omdb: omdb.source, mdblist: mdblist.source })
 
-    expect(asking.primary()).toBe(mdblist.source)
+    expect(asking.chain.primary()).toBe(mdblist.source)
     await expect(asking.fetch(title)).resolves.toBe(true)
     expect(mdblist.lookUp).toHaveBeenCalledWith({ type: 'movie', tmdbId: '1', imdbId: 'tt1' })
     expect(omdb.lookUp).not.toHaveBeenCalled()
@@ -120,7 +120,7 @@ describe('asking for scores', () => {
     const title = movie('4')
     const asking = scores({ omdb: omdb.source, mdblist: mdblist.source })
 
-    expect(asking.primary()).toBe(omdb.source)
+    expect(asking.chain.primary()).toBe(omdb.source)
     await expect(asking.fetch(title)).resolves.toBe(true)
     expect(mdblist.lookUp).not.toHaveBeenCalled()
     expect(rows(title.itemId)).toEqual([{ source: 'letterboxd', value: 5, provider: 'omdb' }])
@@ -131,7 +131,7 @@ describe('asking for scores', () => {
     const omdb = fakeSource({ provider: 'omdb', answer: [], remaining: 0 })
     const asking = scores({ omdb: omdb.source, mdblist: mdblist.source })
 
-    expect(asking.primary()).toBeNull()
+    expect(asking.chain.primary()).toBeNull()
     await expect(asking.fetch(movie('5'))).resolves.toBe(false)
     expect(mdblist.lookUp).not.toHaveBeenCalled()
     expect(omdb.lookUp).not.toHaveBeenCalled()
@@ -158,13 +158,13 @@ describe('asking for scores', () => {
     const title = movie('7')
     const asking = scores({ omdb: omdb.source, mdblist: mdblist.source })
 
-    await expect(asking.fetchFallback(title)).resolves.toBe(true)
+    await expect(asking.fetchFrom({ ...title, source: omdb.source })).resolves.toBe(true)
     expect(mdblist.lookUp).not.toHaveBeenCalled()
     expect(rows(title.itemId)).toEqual([{ source: 'letterboxd', value: 5, provider: 'omdb' }])
     expect(stamps(title.itemId)).toEqual({ omdb: expect.any(String), mdblist: null })
 
     omdb.state.answer = new Error('OMDb could not be reached.')
-    await expect(asking.fetchFallback(movie('8'))).resolves.toBe(false)
+    await expect(asking.fetchFrom({ ...movie('8'), source: omdb.source })).resolves.toBe(false)
   })
 
   it('offers OMDb as the fallback only beside MDBList, and names the sources whose day is spent', () => {
@@ -172,16 +172,16 @@ describe('asking for scores', () => {
     const omdb = fakeSource({ provider: 'omdb', answer: [] })
     const asking = scores({ omdb: omdb.source, mdblist: mdblist.source })
 
-    expect(asking.fallback()).toBe(omdb.source)
-    expect(asking.spent()).toEqual([])
+    expect(asking.chain.fallback()).toBe(omdb.source)
+    expect(asking.chain.spent()).toEqual([])
 
     mdblist.state.remaining = 0
-    expect(asking.primary()).toBe(omdb.source)
-    expect(asking.fallback()).toBeNull()
-    expect(asking.spent()).toEqual([mdblist.source])
+    expect(asking.chain.primary()).toBe(omdb.source)
+    expect(asking.chain.fallback()).toBeNull()
+    expect(asking.chain.spent()).toEqual([mdblist.source])
 
     omdb.state.remaining = 0
-    expect(asking.primary()).toBeNull()
-    expect(asking.spent()).toEqual([mdblist.source, omdb.source])
+    expect(asking.chain.primary()).toBeNull()
+    expect(asking.chain.spent()).toEqual([mdblist.source, omdb.source])
   })
 })

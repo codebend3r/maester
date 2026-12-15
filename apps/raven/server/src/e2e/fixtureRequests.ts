@@ -1,7 +1,7 @@
 import { ITEM_TYPES, type MatchItemType } from '@raven/core'
 import { FIXTURE_SERVER } from '@raven/core/fixtureServer'
 import { CONTENT_TYPES, HEADERS, HTTP_METHODS } from '@shared/server'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import type { RequestsConfig } from '@/requests/requestsConfig'
 import type { FakeMovie, FakeShow } from '@/test/fakeTmdb'
 
@@ -132,7 +132,7 @@ const arrAnswer = ({ url, init }: ArrAnswerProps): Response => {
   if (method === HTTP_METHODS.get && path === ARR_ROUTES.movies) {
     return json(holdings.has(tmdbId) ? [{ id: Number(tmdbId) }] : [])
   }
-  // Neither arr lists a title still to come: the fixture's requests are raven's own.
+  // Neither arr lists a title still to come: the fixture's requests are Raven's own.
   if (path === ARR_ROUTES.calendar) return json([])
   if (method === HTTP_METHODS.get && path === ARR_ROUTES.series) return json([])
   if (method === HTTP_METHODS.post && (path === ARR_ROUTES.movies || path === ARR_ROUTES.series)) {
@@ -153,14 +153,14 @@ const arrAnswer = ({ url, init }: ArrAnswerProps): Response => {
 const isArrOrigin = (origin: string): boolean =>
   Object.values(ARR_ORIGINS).some((each) => each === origin)
 
-type FixtureRequestsFetchProps = { tmdb: MetadataFetch }
+type FixtureRequestsFetchProps = { tmdb: OutboundFetch }
 
 /**
  * The fixture's one fetch: TMDB's `/discover` for Coming soon's shelves, the fake Radarr and
  * Sonarr at their origins, and the fixture's fake TMDB for everything else.
  */
 export const fixtureRequestsFetch =
-  ({ tmdb }: FixtureRequestsFetchProps): MetadataFetch =>
+  ({ tmdb }: FixtureRequestsFetchProps): OutboundFetch =>
   async (call) => {
     const url = new URL(call.url)
     if (isArrOrigin(url.origin)) return arrAnswer({ url, init: call.init })

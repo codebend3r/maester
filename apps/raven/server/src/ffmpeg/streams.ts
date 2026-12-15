@@ -5,7 +5,6 @@ import {
   type VideoRange,
   type VideoStream,
   isRecord,
-  isString,
 } from '@raven/core'
 import {
   CODEC_TYPES,
@@ -15,6 +14,7 @@ import {
   isDolbyVisionOnly,
   numeric,
 } from '@/ffmpeg/probe'
+import { recordOf, recordsOf, textOf } from '@/externalJson'
 
 type Stream = Record<string, unknown>
 
@@ -24,12 +24,9 @@ const PROFILES = { unknown: 'unknown' } as const
 // mkvmerge's tag for a stream's bitrate, `BPS-eng` and the like in older versions.
 const TAGS = { bps: 'BPS' } as const
 
-const text = (value: unknown): string | null =>
-  isString(value) && value.trim() !== '' ? value.trim() : null
-
 // ffprobe says 'unknown' for a codec it has no profile names for.
 const profileOf = (stream: Stream): string | null => {
-  const profile = text(stream.profile)
+  const profile = textOf(stream.profile)
   return profile == null || profile.toLowerCase() === PROFILES.unknown ? null : profile
 }
 
@@ -38,7 +35,7 @@ const profileOf = (stream: Stream): string | null => {
  * own, and mkvmerge writes it as a `BPS` tag (`BPS-eng` in older versions).
  */
 const bitrateOf = (stream: Stream): number | null => {
-  const tags = isRecord(stream.tags) ? stream.tags : {}
+  const tags = recordOf(stream.tags)
   const tagged = Object.entries(tags).find(
     ([name]) => name === TAGS.bps || name.startsWith(`${TAGS.bps}-`),
   )
@@ -63,15 +60,13 @@ const isCoverArt = (stream: Stream): boolean =>
  * `parseTracks` numbers them.
  */
 export const parseStreams = (output: unknown): MediaStreams => {
-  const streams = (isRecord(output) && Array.isArray(output.streams) ? output.streams : []).filter(
-    isRecord,
-  )
+  const streams = recordsOf(recordOf(output).streams)
   const picture = streams.find(
     (stream) => stream.codec_type === CODEC_TYPES.video && !isCoverArt(stream),
   )
   const video: VideoStream | null = picture
     ? {
-        codec: text(picture.codec_name),
+        codec: textOf(picture.codec_name),
         profile: profileOf(picture),
         bitrate: bitrateOf(picture),
         range: rangeOf(picture),
@@ -83,7 +78,7 @@ export const parseStreams = (output: unknown): MediaStreams => {
     .filter((stream) => stream.codec_type === CODEC_TYPES.audio)
     .map((stream, index): AudioStream => ({
       index,
-      codec: text(stream.codec_name),
+      codec: textOf(stream.codec_name),
       profile: profileOf(stream),
       channels: numeric(stream.channels),
       bitrate: bitrateOf(stream),

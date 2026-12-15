@@ -1,5 +1,7 @@
 // SQL the media queries share, written once. Fragments assume `media m` and `libraries l`, `under` aside.
 
+import { RATING_SOURCES } from '@raven/core'
+
 // `%`, `_` and `\` escaped, for a LIKE with `ESCAPE '\'`.
 export const escapeLike = (text: string): string => text.replace(/[\\%_]/g, (char) => `\\${char}`)
 
@@ -55,7 +57,7 @@ type ScoreProps = { item: string; source: string }
 // An item's score: from the source its library shows, else TMDB's own.
 export const score = ({ item, source }: ScoreProps): string =>
   `COALESCE((SELECT r.value FROM ratings r WHERE r.item_id = ${item} AND r.source = ${source}),
-            (SELECT r.value FROM ratings r WHERE r.item_id = ${item} AND r.source = 'tmdb'))`
+            (SELECT r.value FROM ratings r WHERE r.item_id = ${item} AND r.source = '${RATING_SOURCES.tmdb}'))`
 
 /**
  * `under(root, id)`: each item `roots` selects (as `root, id` pairs of

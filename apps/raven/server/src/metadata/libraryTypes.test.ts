@@ -202,7 +202,7 @@ describe('matching by library type', () => {
         libraryPin: '3001',
       },
       quiet: true,
-      metadataFetch: tmdb.fetch,
+      outboundFetch: tmdb.fetch,
     })
     await state.app.init()
     await state.app.getHttpAdapter().getInstance().ready()
@@ -473,7 +473,7 @@ describe('matching by library type', () => {
     })
     const deleted = await asAdmin({ method: 'DELETE', url: `/api/libraries/${id}` })
     expect(deleted.statusCode).toBe(204)
-    // The held search answers, but fetching Ronin, which raven has not stored, stops the pass.
+    // The held search answers, but fetching Ronin, which Raven has not stored, stops the pass.
     tmdb.state.down = true
     release()
     await settle()

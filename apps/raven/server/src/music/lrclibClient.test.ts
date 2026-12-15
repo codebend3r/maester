@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { LrclibClient, LrclibError } from '@/music/lrclibClient'
 import { fakeLrclib } from '@/test/fakeLrclib'
 
@@ -30,8 +30,8 @@ describe('LrclibClient', () => {
   it('fails as away, not as a miss, when LRCLIB is down, errs or sends what it cannot read', async () => {
     const fake = fakeLrclib({ records: [] })
     fake.setDown({ isDown: true })
-    const busy: MetadataFetch = async () => new Response('busy', { status: 503 })
-    const odd: MetadataFetch = async () => new Response('[]', { status: 200 })
+    const busy: OutboundFetch = async () => new Response('busy', { status: 503 })
+    const odd: OutboundFetch = async () => new Response('[]', { status: 200 })
     const failures = await Promise.all(
       [fake.fetch, busy, odd].map((fetch) =>
         new LrclibClient(fetch).lyrics(ASK).catch((error: unknown) => error),

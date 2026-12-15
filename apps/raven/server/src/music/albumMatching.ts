@@ -21,7 +21,7 @@ import {
   scoredOf,
   searchesFor,
 } from '@/music/releaseScoring'
-import { mapWithConcurrency } from '@/scanner/concurrency'
+import { mapWithConcurrency } from '@/work/concurrency'
 import { ScanControl } from '@/scanner/scanControl'
 
 // Whether a MusicBrainz failure means the rest of a pass should wait for the next one.

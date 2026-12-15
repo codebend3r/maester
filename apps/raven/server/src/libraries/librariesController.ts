@@ -15,11 +15,12 @@ import {
 } from '@nestjs/common'
 import {
   isLibraryHeroChange,
-  isLibraryOrder,
   isLibraryViewChange,
   type Library,
   type LibraryInput,
   validateLibraryInput,
+  type LibraryOrder,
+  ROUTES,
 } from '@raven/core'
 import type { FastifyRequest } from 'fastify'
 import { AdminOnly, ForViewers } from '@/admin/adminGuard'
@@ -37,6 +38,7 @@ import { ROUTE_PARAMS } from '@/requestParts'
 import { LibraryWatcher } from '@/scanner/libraryWatcher'
 import { ScannerService } from '@/scanner/scannerService'
 import { LIBRARY_ROUTES } from '@/libraries/libraryRoutes'
+import { routeBody } from '@/routeBody'
 import { HTTP_STATUSES } from '@shared/server'
 
 const parseInput = (body: unknown): LibraryInput => {
@@ -188,12 +190,13 @@ export class LibrariesController {
   @AdminOnly()
   @Put('order')
   @HttpCode(HTTP_STATUSES.noContent)
-  reorder(@Body() body: unknown): void {
-    const { ids } = parseBody({
-      guard: isLibraryOrder,
-      body,
-      message: 'ids must name every library once.',
-    })
+  reorder(
+    @Body(
+      routeBody({ route: ROUTES.reorderLibraries, message: 'ids must name every library once.' }),
+    )
+    body: LibraryOrder,
+  ): void {
+    const { ids } = body
     if (!this.libraries.reorder(ids)) {
       throw new BadRequestException('ids must name every library once.')
     }

@@ -6,13 +6,16 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
-import { errorMessage } from '@/errorMessage'
 import { FfmpegService, FfmpegTimeoutError } from '@/ffmpeg/ffmpegService'
 import { givePlaybackWay } from '@/ffmpeg/playbackYield'
 import { ebur128Args, parseEbur128, trackGainOf } from '@/music/loudness'
 import { type LoudTrack, LoudnessJobs } from '@/music/loudnessJobs'
 import { transcodeTimeoutSeconds } from '@/music/transcodeCache'
-import { createTaskQueue, QUEUE_KEYS, queueKeyOf } from '@/scanner/concurrency'
+import { createTaskQueue, queueKeyOf } from '@/work/concurrency'
+import { messageOf } from '@shared/server'
+
+// What a task on the loudness queue is for, the first part of its key.
+const LOUDNESS_QUEUE_KEYS = { album: 'album' } as const
 
 type LoudnessScanScanTrackProps = LoudTrack
 
@@ -56,7 +59,7 @@ export class LoudnessScan implements OnApplicationBootstrap, OnModuleDestroy {
     if (!this.config.shouldScanLoudness) return
     this.jobs.albumsDue().forEach((albumId) =>
       this.queue.again({
-        key: queueKeyOf({ kind: QUEUE_KEYS.album, parts: [albumId] }),
+        key: queueKeyOf({ kind: LOUDNESS_QUEUE_KEYS.album, parts: [albumId] }),
         task: () => this.scanAlbum(albumId),
       }),
     )
@@ -100,7 +103,7 @@ export class LoudnessScan implements OnApplicationBootstrap, OnModuleDestroy {
       }
       this.jobs.measured({ mediaId, measured: trackGainOf(measured) })
     } catch (error) {
-      this.logger.warn(`Loudness scan failed for ${path}: ${errorMessage(error)}`)
+      this.logger.warn(`Loudness scan failed for ${path}: ${messageOf(error)}`)
       if (!(error instanceof FfmpegTimeoutError)) this.jobs.failed(mediaId)
     }
   }

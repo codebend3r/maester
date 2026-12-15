@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SYSTEM_CLOCK } from '@/clock'
 import { readServerConfig } from '@/config'
 import { MatchFactsCache } from '@/metadata/matchFactsCache'
-import { type MetadataFetch, TmdbClient } from '@/metadata/tmdbClient'
+import { TmdbClient } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { fakeTmdb } from '@/test/fakeTmdb'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -28,7 +29,7 @@ describe('MatchFactsCache', () => {
         { id: 8195, title: 'Ronin', released: '1998-09-25', runtime: 122 },
       ],
     })
-    const fetch: MetadataFetch = async ({ url, init }) => {
+    const fetch: OutboundFetch = async ({ url, init }) => {
       if (held != null && new URL(url).pathname === held.path) await held.until
       return tmdb.fetch({ url, init })
     }

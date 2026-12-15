@@ -3,7 +3,7 @@ import type { FastifyReply } from 'fastify'
 import { sendImage } from '@/items/sendImage'
 import { Public } from '@/lock/lockGuard'
 import { IMAGE_WIDTHS, ImageCache } from '@/metadata/imageCache'
-import { MetadataRepository } from '@/metadata/metadataRepository'
+import { ReviewsRepository } from '@/metadata/reviewsRepository'
 import { ROUTE_PARAMS } from '@/requestParts'
 import { QUERY_PARAMS, queryText } from '@/queryValues'
 
@@ -12,7 +12,7 @@ import { QUERY_PARAMS, queryText } from '@/queryValues'
 @Public()
 export class ReviewsController {
   constructor(
-    @Inject(MetadataRepository) private readonly metadata: MetadataRepository,
+    @Inject(ReviewsRepository) private readonly reviews: ReviewsRepository,
     @Inject(ImageCache) private readonly images: ImageCache,
   ) {}
 
@@ -23,7 +23,7 @@ export class ReviewsController {
     @Query(QUERY_PARAMS.version) version: unknown,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const avatar = this.metadata.reviewAvatar(id)
+    const avatar = this.reviews.avatar(id)
     const path =
       avatar == null ? null : await this.images.tmdb({ path: avatar, width: IMAGE_WIDTHS.photo })
     await sendImage({

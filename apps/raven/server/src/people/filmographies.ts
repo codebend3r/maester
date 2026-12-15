@@ -1,12 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { FILMOGRAPHY_STATES, type PersonFilmography } from '@raven/core'
 import { CLOCK, type Clock, withinDeadline } from '@/clock'
-import { errorMessage } from '@/errorMessage'
 import { MetadataRepository } from '@/metadata/metadataRepository'
 import { TmdbClient } from '@/metadata/tmdbClient'
 import { toEntries } from '@/people/filmography'
 import { type LocalCredit, PeopleRepository } from '@/people/peopleRepository'
-import { createGate } from '@/scanner/concurrency'
+import { createGate } from '@/work/concurrency'
+import { messageOf } from '@shared/server'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -145,7 +145,7 @@ export class Filmographies {
       this.failedAt.delete(personId)
     } catch (error) {
       this.failedAt.set(personId, Date.now())
-      this.logger.warn(`No filmography for TMDB person ${tmdbId}: ${errorMessage(error)}`)
+      this.logger.warn(`No filmography for TMDB person ${tmdbId}: ${messageOf(error)}`)
     }
   }
 }

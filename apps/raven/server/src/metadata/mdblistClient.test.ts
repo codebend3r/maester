@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readServerConfig } from '@/config'
 import { MdblistClient, parseMdblistRatings } from '@/metadata/mdblistClient'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { fakeTmdb } from '@/test/fakeTmdb'
 
 type ConfigProps = { key?: string | null; limit?: number }
@@ -124,16 +124,16 @@ describe('MdblistClient', () => {
   })
 
   it('fails on an answer without ratings, rather than take it for an unknown title', async () => {
-    const bare: MetadataFetch = async () => new Response(JSON.stringify({ id: 100 }))
+    const bare: OutboundFetch = async () => new Response(JSON.stringify({ id: 100 }))
     const client = new MdblistClient(config(), bare)
     await expect(client.lookUp(show)).rejects.toThrow('MDBList answered without ratings.')
     expect(client.state()).toBe('failing')
 
-    const notJson: MetadataFetch = async () => new Response('<html>Moved</html>')
+    const notJson: OutboundFetch = async () => new Response('<html>Moved</html>')
     await expect(new MdblistClient(config(), notJson).lookUp(show)).rejects.toThrow(
       'without ratings',
     )
-    const erring: MetadataFetch = async () =>
+    const erring: OutboundFetch = async () =>
       new Response(JSON.stringify({ error: 'Something went wrong' }))
     await expect(new MdblistClient(config(), erring).lookUp(show)).rejects.toThrow(
       'without ratings',
@@ -144,7 +144,7 @@ describe('MdblistClient', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-10-11T20:00:00Z'))
     const lefts = ['2', null, null]
-    const fetch: MetadataFetch = async () => {
+    const fetch: OutboundFetch = async () => {
       const left = lefts.shift() ?? null
       return new Response(JSON.stringify({ ratings: [{ source: 'imdb', score: 70 }] }), {
         headers: left == null ? {} : { 'x-ratelimit-remaining': left },
@@ -169,7 +169,7 @@ describe('MdblistClient', () => {
   })
 
   it('takes a reported zero left as a spent day', async () => {
-    const fetch: MetadataFetch = async () =>
+    const fetch: OutboundFetch = async () =>
       new Response(JSON.stringify({ ratings: [{ source: 'imdb', score: 70 }] }), {
         headers: { 'x-ratelimit-remaining': '0' },
       })
@@ -182,7 +182,7 @@ describe('MdblistClient', () => {
   it('takes a 429 that waits past the 5-minute window, or counts none left, as a spent day', async () => {
     const spentBy = async (headers: Record<string, string>) => {
       const calls: string[] = []
-      const fetch: MetadataFetch = async ({ url }) => {
+      const fetch: OutboundFetch = async ({ url }) => {
         calls.push(url)
         return new Response(JSON.stringify({ error: 'Too many requests' }), {
           status: 429,
@@ -266,7 +266,7 @@ describe('MdblistClient', () => {
       new Response(JSON.stringify({ ratings: [{ source: 'imdb', score: 70 }] })),
     ]
     const calls: string[] = []
-    const fetch: MetadataFetch = async ({ url }) => {
+    const fetch: OutboundFetch = async ({ url }) => {
       calls.push(url)
       return answers.shift() ?? new Response(null, { status: 500 })
     }
@@ -287,7 +287,7 @@ describe('MdblistClient', () => {
       new Response(JSON.stringify({ ratings: [{ source: 'imdb', score: 70 }] })),
     ]
     const calls: string[] = []
-    const fetch: MetadataFetch = async ({ url }) => {
+    const fetch: OutboundFetch = async ({ url }) => {
       calls.push(url)
       return answers.shift() ?? new Response(null, { status: 500 })
     }

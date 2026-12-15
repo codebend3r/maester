@@ -1,7 +1,7 @@
 import { ITEM_TYPES, REQUEST_STATUSES, isRecord } from '@raven/core'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { readServerConfig } from '@/config'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import { ArrClient } from '@/requests/arrClient'
 import {
   BUDGET_WINDOW_MS,
@@ -64,7 +64,7 @@ const json = (body: unknown, status = 200): Response =>
 
 // Sonarr and Radarr as far as requests talk to them.
 const fakeArrs =
-  (state: FakeArrState): MetadataFetch =>
+  (state: FakeArrState): OutboundFetch =>
   async ({ url, init }) => {
     const parsed = new URL(url)
     const method = init.method ?? 'GET'

@@ -14,9 +14,9 @@ import {
 } from '@raven/core'
 import { CLOCK, type Clock } from '@/clock'
 import { SERVER_CONFIG, type ServerConfig } from '@/config'
-import { errorMessage } from '@/errorMessage'
+import { messageOf } from '@shared/server'
 
-// The one call raven makes to the outside check; `fetch` is one.
+// The one call Raven makes to the outside check; `fetch` is one.
 type ReachabilityInit = { signal: AbortSignal }
 
 type ReachabilityRequest = { url: string; init: ReachabilityInit }
@@ -57,7 +57,7 @@ type ReportOfProps = { url: string }
 type SignatureOfProps = { nonce: string; proxySecret: Uint8Array }
 
 /**
- * What proves a check is raven's: the HMAC-SHA256 of its nonce keyed with
+ * What proves a check is Raven's: the HMAC-SHA256 of its nonce keyed with
  * `RAVEN_PROXY_SECRET`, in lower case hex. The reachability function holds
  * the same secret and answers no check without it, so it is no open probe
  * of any host and port for whoever calls it.
@@ -66,11 +66,11 @@ export const checkSignatureOf = ({ nonce, proxySecret }: SignatureOfProps): stri
   createHmac('sha256', proxySecret).update(nonce).digest('hex')
 
 /**
- * Whether raven is reachable from outside its network. raven can not test
+ * Whether Raven is reachable from outside its network. Raven can not test
  * that from inside the LAN, so it asks the web app's site to: the site's
  * function fetches the public origin's echo with a nonce only a check in
  * flight here holds, and says what it found. The check is signed with
- * `RAVEN_PROXY_SECRET`; without the site's URL or that secret raven can not
+ * `RAVEN_PROXY_SECRET`; without the site's URL or that secret Raven can not
  * ask, and says the check is `unchecked`.
  */
 @Injectable()
@@ -88,7 +88,7 @@ export class Reachability {
   /**
    * Whether a nonce is one a check in flight minted. The echo's request is
    * the outside check's, so whether a trusted proxy forwarded its address
-   * says whether raven sees who calls it from outside.
+   * says whether Raven sees who calls it from outside.
    */
   answerEcho({ nonce, isAddressForwarded }: AnswerEchoProps): boolean {
     const check = this.pending.get(nonce)
@@ -162,7 +162,7 @@ export class Reachability {
       this.logger.warn(`The reachability check answered ${response.status} with no report.`)
       return null
     } catch (error) {
-      this.logger.warn(`The reachability check failed: ${errorMessage(error)}`)
+      this.logger.warn(`The reachability check failed: ${messageOf(error)}`)
       return null
     }
   }

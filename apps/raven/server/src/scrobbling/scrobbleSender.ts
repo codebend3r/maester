@@ -9,7 +9,7 @@ import { SCROBBLE_SERVICES, type ScrobbleService } from '@raven/core'
 import { CLOCK, type Clock } from '@/clock'
 import type { AccountKey } from '@/media/viewingAccountKeys'
 import { MusicRepository } from '@/music/musicRepository'
-import { type RateLimit, createRateLimit, createTaskQueue } from '@/scanner/concurrency'
+import { type RateLimit, createRateLimit, createTaskQueue } from '@/work/concurrency'
 import { LastFmScrobbler } from '@/scrobbling/lastFmScrobbler'
 import { ListenBrainzScrobbler } from '@/scrobbling/listenBrainzScrobbler'
 import {

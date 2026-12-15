@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { MetadataFetch } from '@/metadata/tmdbClient'
+import type { OutboundFetch } from '@/outboundFetch'
 import {
   DEFAULT_LISTENBRAINZ_TIMEOUT_MS,
   LISTENBRAINZ_AWAY_MS,
@@ -48,7 +48,7 @@ describe('ListenBrainzClient', () => {
   })
 
   it('skips what it cannot read, and fails when ListenBrainz is down, errs or sends no list', async () => {
-    const odd: MetadataFetch = async () =>
+    const odd: OutboundFetch = async () =>
       new Response(
         JSON.stringify([
           { artist_mbid: 'nope', score: 1 },
@@ -62,8 +62,8 @@ describe('ListenBrainzClient', () => {
     ).resolves.toEqual([{ mbid: MUSE, score: 2 }])
     const down = fakeListenBrainz({ similar: {} })
     down.setDown({ isDown: true })
-    const broken: MetadataFetch = async () => new Response('oops', { status: 500 })
-    const notList: MetadataFetch = async () => new Response('{}')
+    const broken: OutboundFetch = async () => new Response('oops', { status: 500 })
+    const notList: OutboundFetch = async () => new Response('{}')
     const failures = await Promise.all(
       [down.fetch, broken, notList].map((fetch) =>
         new ListenBrainzClient(fetch, STILL_CLOCK, DEFAULT_LISTENBRAINZ_TIMEOUT_MS)
