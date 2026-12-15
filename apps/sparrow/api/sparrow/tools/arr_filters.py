@@ -13,7 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from sparrow.clients.arr_library import ArrTitle, CustomFilter
+from sparrow.clients.arr_records import ArrTitle, CustomFilter
 
 # A saved filter's rule, `{key, value, type}`, and a title's record, as the arr's API gives them.
 Rule = dict[str, Any]

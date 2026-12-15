@@ -19,7 +19,11 @@ import asyncio
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Protocol
 
+from pydantic import AliasChoices, Field, model_validator
+from pydantic.dataclasses import dataclass as record
+
 from sparrow.clients.base import ClientError, Downable, HttpClient
+from sparrow.clients.wire import RECORD, Flag
 
 # The collector samples every 30 s; a reading older than this doesn't describe "now".
 WINDOW_MINUTES = 5
@@ -33,16 +37,18 @@ class Vitals:
     memory_percent: float | None
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class HostHealth:
     """One NAS as the fleet monitor judges it now (`/fleet`)."""
 
     name: str
-    collected: bool  # False when the collector has no recent reading at all
-    status: str  # ok | warn | unknown
+    collected: Flag = False  # False when the collector has no recent reading at all
+    status: str = "unknown"  # ok | warn | unknown
     disk_mount: str = "/volume1"
     disk_percent: float | None = None
-    disk_free_bytes: int | None = None
+    disk_free_bytes: int | None = Field(
+        None, validation_alias=AliasChoices("disk_free_bytes", "disk_available_bytes")
+    )
     memory_percent: float | None = None
     load_per_core: float | None = None
     uptime_percent_24h: float | None = None
@@ -51,34 +57,42 @@ class HostHealth:
     containers_down: tuple[str, ...] = ()
     containers_unhealthy: tuple[str, ...] = ()
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> HostHealth:
-        metrics = raw.get("metrics") or {}
-        containers = raw.get("containers") or []
-        free = raw.get("disk_available_bytes")
-        return cls(
-            name=raw["name"],
-            collected=bool(raw.get("collected")),
-            status=raw.get("status") or "unknown",
-            disk_mount=raw.get("disk_mount") or "/volume1",
-            disk_percent=raw.get("disk_percent"),
-            disk_free_bytes=int(free) if free is not None else None,
-            memory_percent=raw.get("memory_percent"),
-            load_per_core=raw.get("load_per_core"),
-            uptime_percent_24h=raw.get("uptime_percent_24h"),
-            stale=raw.get("stalest_family") if raw.get("metrics_stale") else None,
-            temperatures={
+    def _from_monitor(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        metrics = data.get("metrics") or {}
+        containers = data.get("containers") or []
+        return {
+            **data,
+            "status": data.get("status") or "unknown",
+            "disk_mount": data.get("disk_mount") or "/volume1",
+            "stale": data.get("stalest_family") if data.get("metrics_stale") else None,
+            "temperatures": {
                 name.removeprefix("temp."): float(value)
                 for name, value in metrics.items()
                 if name.startswith("temp.")
             },
-            containers_down=tuple(c["name"] for c in containers if not c.get("up")),
-            containers_unhealthy=tuple(
+            "containers_down": tuple(c["name"] for c in containers if not c.get("up")),
+            "containers_unhealthy": tuple(
                 c["name"]
                 for c in containers
                 if c.get("up") and c.get("has_healthcheck") and not c.get("healthy")
             ),
-        )
+        }
+
+
+@record(frozen=True, config=RECORD)
+class Fleet:
+    hosts: tuple[HostHealth, ...] = ()
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_monitor(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        return {"hosts": data.get("hosts") or ()}
 
 
 class FleetMonitor(Protocol):
@@ -102,13 +116,7 @@ class FleetMonitorClient(HttpClient):
 
     async def hosts(self) -> list[HostHealth]:
         """Every NAS the monitor watches, as it judges them now."""
-        data = await self.get_json("/fleet")
-        try:
-            return [HostHealth.from_api(h) for h in data.get("hosts") or []]
-        except (AttributeError, KeyError, TypeError, ValueError) as exc:
-            raise ClientError(
-                self.service, "GET", "/fleet", 200, f"unexpected shape: {exc}"
-            ) from exc
+        return list((await self.get_as(Fleet, "/fleet")).hosts)
 
     async def _latest(self, kind: str) -> dict[str, float]:
         """Each host's last reading of one metric family in the window."""

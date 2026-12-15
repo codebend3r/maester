@@ -403,3 +403,13 @@ async def test_a_body_that_is_not_json_names_the_method_that_got_it():
     with pytest.raises(ClientError) as raised:
         await SeerrClient(BASE, "k").post_json("/api/v1/thing", {})
     assert (raised.value.method, raised.value.detail) == ("POST", "not JSON")
+
+
+@respx.mock
+async def test_an_answer_that_does_not_fit_its_record_is_the_services_error():
+    respx.get(f"{BASE}/api/v3/series").respond(json=[{"id": 1, "seasons": [{"no": 1}]}])
+    respx.get(f"{BASE}/api/v3/moviefile").respond(json=[{"path": "/Movies/Dune"}])
+    with pytest.raises(ClientError, match="sonarr GET /api/v3/series failed \\(200\\)"):
+        await SonarrClient("vermithor", BASE, "k").series()
+    with pytest.raises(ClientError, match="unexpected body"):
+        await RadarrClient("vermithor", BASE, "k").files(7)

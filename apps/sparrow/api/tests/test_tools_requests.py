@@ -4,7 +4,7 @@ import pytest
 
 from sparrow.agent.tools import Refused, Result, Tier, registry
 from sparrow.clients import ClientError
-from sparrow.clients.arr import DiskSpace, MediaFile, RootFolder
+from sparrow.clients.arr_records import DiskSpace, MediaFile, RootFolder
 from sparrow.clients.radarr import Movie
 from sparrow.clients.seerr import (
     ANIME_KEYWORD,

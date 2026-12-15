@@ -1,6 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { create } from 'zustand'
-import type { ReadyAuthConfig } from '@/lib/api'
+import type { ReadyAuthConfig } from '@raven/core'
 import { type AuthClient, createAuthClient } from '@/lib/authClient'
 
 export const AUTH_SESSION_STATUSES = { booting: 'booting', ready: 'ready' } as const

@@ -19,7 +19,7 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass
 
-from sparrow.clients.arr import MediaFile
+from sparrow.clients.arr_records import MediaFile
 from sparrow.clients.seerr import MediaDetails
 from sparrow.clients.sonarr import Series
 

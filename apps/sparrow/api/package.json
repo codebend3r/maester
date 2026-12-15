@@ -4,6 +4,7 @@
   "private": true,
   "description": "sparrow's agent, tools, chat and FastAPI app: a Python 3.12 project run through uv",
   "scripts": {
+    "contract": "uv run sparrow-contract",
     "dev": "uv run --directory .. --project api sparrow",
     "eval": "uv run --directory .. --project api sparrow-eval",
     "format": "uv run ruff format .",
@@ -21,6 +22,7 @@
     ],
     "includedScripts": [
       "dev",
+      "contract",
       "sandbox",
       "test",
       "eval",
@@ -28,6 +30,18 @@
       "lint:py:fix",
       "format",
       "format:check"
-    ]
+    ],
+    "targets": {
+      "contract": {
+        "cache": false
+      },
+      "test": {
+        "inputs": [
+          "default",
+          "^production",
+          "{workspaceRoot}/apps/sparrow/web/src/lib/contract.ts"
+        ]
+      }
+    }
   }
 }

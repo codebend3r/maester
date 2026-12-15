@@ -3,9 +3,11 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass
+from functools import cache
 from typing import Any, ClassVar
 
 import httpx
+from pydantic import TypeAdapter, ValidationError
 
 DEFAULT_TIMEOUT = 15.0
 
@@ -17,6 +19,32 @@ class ClientError(RuntimeError):
         self.service, self.method, self.path, self.status = service, method, path, status
         self.detail = detail
         super().__init__(f"{service} {method} {path} failed ({status}): {detail}")
+
+
+@cache
+def _adapter(kind: Any) -> TypeAdapter[Any]:
+    return TypeAdapter(kind)
+
+
+def parse[T](
+    kind: type[T] | Any,
+    raw: Any,
+    *,
+    service: str,
+    path: str,
+    method: str = "GET",
+    context: dict[str, Any] | None = None,
+) -> T:
+    """`raw` as `kind` (a record of `wire.py`'s, or a list of them); an answer that doesn't
+    fit is a `ClientError` naming the service, never Sparrow's own error."""
+    try:
+        return _adapter(kind).validate_python(raw, context=context)
+    except ValidationError as exc:
+        detail = f"unexpected body: {exc.errors(include_url=False)[:3]}"
+        raise ClientError(service, method, path, 200, detail) from exc
+    # A record reading its answer by hand (`model_validator`) finds a key or type missing.
+    except (AttributeError, KeyError, TypeError) as exc:
+        raise ClientError(service, method, path, 200, f"unexpected body: {exc!r}") from exc
 
 
 class HttpClient:
@@ -79,6 +107,29 @@ class HttpClient:
 
     async def get_json(self, path: str, **kwargs: Any) -> Any:
         return self._decode(await self.request("GET", path, **kwargs), path)
+
+    async def get_as[T](
+        self,
+        kind: type[T] | Any,
+        path: str,
+        *,
+        context: dict[str, Any] | None = None,
+        **kwargs: Any,
+    ) -> T:
+        """A GET's answer validated as `kind`."""
+        return self.parse(kind, await self.get_json(path, **kwargs), path, context=context)
+
+    def parse[T](
+        self,
+        kind: type[T] | Any,
+        raw: Any,
+        path: str,
+        *,
+        method: str = "GET",
+        context: dict[str, Any] | None = None,
+    ) -> T:
+        """Part of an answer from `path` validated as `kind`."""
+        return parse(kind, raw, service=self.service, path=path, method=method, context=context)
 
     async def post_json(self, path: str, body: Any = None, **kwargs: Any) -> Any:
         response = await self.request("POST", path, json=body, **kwargs)

@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 from sparrow.agent.tools import ToolContext
-from sparrow.clients.arr import MediaFile
+from sparrow.clients.arr_records import MediaFile
 from sparrow.clients.media import Inspection, Track
 from sparrow.clients.seerr import ArrRef, MediaDetails, MediaStatus
 from sparrow.clients.sonarr import Episode

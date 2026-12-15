@@ -19,7 +19,7 @@ raven  Seerr     Sonarr    Radarr    SABnzbd
 ## Contents
 
 - [What it does](#what-it-does)
-- [Roadmap and tracker](#roadmap-and-tracker)
+- [Roadmap](#roadmap)
 - [Tech stack](#tech-stack)
 - [Structure](#structure)
 - [Getting started](#getting-started)
@@ -47,16 +47,15 @@ For the admin:
 - stalled downloads blocklisted and searched again on their own, and 4K requests refused while their volume is nearly full
 - "why did Dune fail?" answered from SABnzbd and the arr's history
 - tier overrides
+- every night, Sonarr, Radarr and Lidarr kept in a good state (`python -m sparrow.nightly`, below)
 
 Admin approvals, maintenance windows, the kill switch and the console's `/audit`, `/pending` and `/forecast` were removed: nothing in the deployed app reached them, since notices only reach the log. Git history holds that code for when Sparrow's app delivers notices.
 
 Everything Sparrow can change goes through a small set of scoped tools with permission tiers and confirmations. There is no shell, no generic API passthrough.
 
-## Roadmap and tracker
+## Roadmap
 
 Work is tracked in [GitHub Issues](https://github.com/codebend3r/maester/issues): one issue per epic (label `epic`) with stories attached as sub-issues, and milestones M1 to M5 for phases. Each feature has its own GitHub Project with its pull requests as items: `scripts/sync_features.py`, run by the `feature-projects.yml` workflow on every pull request, puts each one on its feature's project, and `scripts/features.py` says which feature that is.
-
-The catalog of epics and stories lives in [`scripts/catalog.py`](../../scripts/catalog.py) at the repo root. The issues are rendered from it by `scripts/sync_tracker.py`, so edit the catalog and re-run the sync rather than editing them by hand.
 
 | Milestone | Goal                                                                                 |
 | --------- | ------------------------------------------------------------------------------------ |
@@ -97,6 +96,7 @@ apps/sparrow/
 │   │   ├── chat/           the chat service, identity and tiers, the admin's tier override
 │   │   ├── web/            FastAPI app: the API, the token check against raven, webhooks, /health
 │   │   ├── jobs/           scheduled work: the digest, the sweeper, space samples, the NAS report
+│   │   ├── nightly/        the arrs' nightly job: path repairs, unmonitoring, filing Seerr's requests
 │   │   ├── store/          SQLite schema, migrations, audit log
 │   │   ├── evals/          the eval runner and the fake world a case runs in
 │   │   ├── sandbox.py      the chat API over an eval case's fakes, with no sign-in, for testing
@@ -113,7 +113,7 @@ apps/sparrow/
 └── VERSION
 ```
 
-Repo tooling (tracker catalog and sync, feature projects, NAS deploy, version bump) lives in [`scripts/`](../../scripts) at the repo root.
+Repo tooling (feature projects, NAS deploy, version bump) lives in [`scripts/`](../../scripts) at the repo root.
 
 ## Getting started
 
@@ -144,6 +144,20 @@ Checks run through Nx from the repo root: `bunx nx run @sparrow/api:test`, `bunx
 **Seerr webhook.** In Seerr, Settings, Notifications, Webhook: set the URL to `http://<sparrow host>:8020/webhooks/seerr`, set *Authorization Header* to the value of `SEERR_WEBHOOK_SECRET`, keep the default JSON payload, and tick *Request Approved*, *Request Declined*, *Request Available*, *Issue Resolved* and *Issue Reopened*. Friends then hear when the admin approves or declines their request in Seerr, and get a message pointing at Raven when it is ready; and resolving a playback report's issue in Seerr closes the report. Other ticked types are acknowledged and ignored.
 
 **File health check.** The container mounts the media shares read-only (`apps/sparrow/docker-compose.yml`) and `MEDIA_ROOTS` lists them; nothing outside them is read. When Sonarr or Radarr report paths under other names than the mounts, map them with `MEDIA_PATH_MAP`.
+
+**The arrs' nightly job.** `python -m sparrow.nightly` keeps Sonarr, Radarr and Lidarr in a good state, every night at about 3:43 a.m. Toronto time from `.github/workflows/arr-nightly.yml`, and from the Actions tab (`🎞️ Arr nightly`, with a dry run option). For each instance it:
+
+1. **Repairs invalid paths.** A title whose path sits under a root the instance reports missing, or whose tracked files have no folder, is repointed (`moveFiles=false`) when exactly one folder of that name exists in another library folder, and rescanned. Anything it cannot fix is listed for a person.
+2. **Files Seerr's requests.** Titles still in the staging folder (`SONARR_VERMITHOR_REQUESTS`, `RADARR_VERMITHOR_REQUESTS`) move to the right library through the instance, by the rules in `api/sparrow/nightly/classify.py`. A title that fits several kinds is decided by Claude from the allowed options.
+3. **Untracks what is downloaded.** Movies, episodes and albums that have files are unmonitored so they are never grabbed again. What is missing stays monitored.
+
+The job summary carries a report written by Claude (a plain one without a key), and the run fails when a person is needed. It needs a self-hosted runner on the home network labelled `arr`, and the repository secrets `ANTHROPIC_API_KEY` and `ARR_ENV`, the latter holding the lines of `~/.config/media-organizer/arr.env`. By hand, with nothing changed:
+
+```sh
+cd apps/sparrow/api
+set -a; . ~/.config/media-organizer/arr.env; set +a
+uv run python -m sparrow.nightly --dry-run
+```
 
 **Deploy.** [`docs/nas-deployment.md`](docs/nas-deployment.md) covers running it as a container on the NAS.
 

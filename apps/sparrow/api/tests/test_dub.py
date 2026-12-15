@@ -1,4 +1,4 @@
-from sparrow.clients.arr import MediaFile
+from sparrow.clients.arr_records import MediaFile
 from sparrow.clients.seerr import ANIMATION_GENRE, ANIME_KEYWORD, MediaDetails, MediaStatus
 from sparrow.clients.sonarr import Series
 from sparrow.dub import dub_coverage, has_english_audio, is_anime, is_english_track

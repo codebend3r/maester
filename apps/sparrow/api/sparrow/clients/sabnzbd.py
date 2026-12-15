@@ -5,14 +5,18 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Protocol
 
+from pydantic import model_validator
+from pydantic.dataclasses import dataclass as record
+
 from sparrow.clients.base import ClientError, Downable, HttpClient
+from sparrow.clients.wire import RECORD
 
 # The stages of a finished download whose lines explain a failure; the rest
 # (download speed, the source) only repeat what worked.
 TROUBLE_STAGES = {"repair", "unpack", "script", "filejoin", "fail"}
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class Download:
     nzo_id: str
     name: str
@@ -25,36 +29,70 @@ class Download:
     trouble: tuple[str, ...] = ()
     completed: int | None = None  # when it finished, as a Unix time
 
-    @classmethod
-    def from_queue(cls, raw: dict[str, Any]) -> Download:
-        return cls(
-            nzo_id=raw.get("nzo_id") or "",
-            name=raw.get("filename") or "",
-            status=raw.get("status") or "",
-            percent=float(raw.get("percentage") or 0),
-            size_mb=float(str(raw.get("mb") or 0)),
-            time_left=raw.get("timeleft"),
-        )
 
+def _queued(raw: Any) -> Any:
+    """A queue slot as a `Download`'s fields."""
+    if not isinstance(raw, dict):
+        return raw
+    return {
+        "nzo_id": raw.get("nzo_id") or "",
+        "name": raw.get("filename") or "",
+        "status": raw.get("status") or "",
+        "percent": float(raw.get("percentage") or 0),
+        "size_mb": float(str(raw.get("mb") or 0)),
+        "time_left": raw.get("timeleft"),
+    }
+
+
+def _finished(raw: Any) -> Any:
+    """A history slot as a `Download`'s fields."""
+    if not isinstance(raw, dict):
+        return raw
+    return {
+        "nzo_id": raw.get("nzo_id") or "",
+        "name": raw.get("name") or "",
+        "status": raw.get("status") or "",
+        "percent": 100.0 if raw.get("status") == "Completed" else 0.0,
+        "size_mb": float(raw.get("bytes") or 0) / 1_048_576,
+        "time_left": None,
+        "fail_message": raw.get("fail_message") or None,
+        "trouble": tuple(
+            f"{stage.get('name') or '?'}: {action}"
+            for stage in raw.get("stage_log") or []
+            if (stage.get("name") or "").lower() in TROUBLE_STAGES
+            for action in stage.get("actions") or []
+            if action
+        ),
+        "completed": int(raw["completed"]) if raw.get("completed") else None,
+    }
+
+
+def _slots(data: Any, section: str) -> list[Any]:
+    return list(((data or {}).get(section) or {}).get("slots", []))
+
+
+@record(frozen=True, config=RECORD)
+class Queue:
+    """`mode=queue`'s answer: what is downloading or waiting."""
+
+    slots: tuple[Download, ...] = ()
+
+    @model_validator(mode="before")
     @classmethod
-    def from_history(cls, raw: dict[str, Any]) -> Download:
-        return cls(
-            nzo_id=raw.get("nzo_id") or "",
-            name=raw.get("name") or "",
-            status=raw.get("status") or "",
-            percent=100.0 if raw.get("status") == "Completed" else 0.0,
-            size_mb=float(raw.get("bytes") or 0) / 1_048_576,
-            time_left=None,
-            fail_message=raw.get("fail_message") or None,
-            trouble=tuple(
-                f"{stage.get('name') or '?'}: {action}"
-                for stage in raw.get("stage_log") or []
-                if (stage.get("name") or "").lower() in TROUBLE_STAGES
-                for action in stage.get("actions") or []
-                if action
-            ),
-            completed=int(raw["completed"]) if raw.get("completed") else None,
-        )
+    def _from_sabnzbd(cls, data: Any) -> Any:
+        return {"slots": tuple(map(_queued, _slots(data, "queue")))}
+
+
+@record(frozen=True, config=RECORD)
+class History:
+    """`mode=history`'s answer: what finished, or failed."""
+
+    slots: tuple[Download, ...] = ()
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_sabnzbd(cls, data: Any) -> Any:
+        return {"slots": tuple(map(_finished, _slots(data, "history")))}
 
 
 class Sabnzbd(Protocol):
@@ -81,12 +119,12 @@ class SabnzbdClient(HttpClient):
             raise ClientError(self.service, "GET", path, 200, data.get("error") or "refused")
 
     async def queue(self) -> list[Download]:
-        data = await self.get_json("/api", params={"mode": "queue"})
-        return [Download.from_queue(s) for s in (data.get("queue") or {}).get("slots", [])]
+        queue = await self.get_as(Queue, "/api", params={"mode": "queue"})
+        return list(queue.slots)
 
     async def history(self, limit: int = 50) -> list[Download]:
-        data = await self.get_json("/api", params={"mode": "history", "limit": limit})
-        return [Download.from_history(s) for s in (data.get("history") or {}).get("slots", [])]
+        history = await self.get_as(History, "/api", params={"mode": "history", "limit": limit})
+        return list(history.slots)
 
 
 @dataclass

@@ -4,8 +4,10 @@
  * shapes below.
  */
 import { isRecord } from '@shared/http'
+import type { Schemas } from '@/lib/contract'
 import type { RawEvent } from '@/lib/sse'
 
+// Every event name the server sends (`ChatEvent` in `sparrow/web/chat.py`), each its own key.
 export const CHAT_EVENTS = {
   tool: 'tool',
   text: 'text',
@@ -16,44 +18,37 @@ export const CHAT_EVENTS = {
   failure: 'failure',
   done: 'done',
   error: 'error',
-} as const
+} as const satisfies { [Name in Schemas['ChatEvent']]: Name }
 
 export const NOTICE_KINDS = {
   adminPost: 'admin_post',
   directMessage: 'direct_message',
-} as const
+} as const satisfies Record<string, Schemas['NoticeKind']>
 
 export type NoticeKind = (typeof NOTICE_KINDS)[keyof typeof NOTICE_KINDS]
 
-export type ToolCall = { name: string; input: Record<string, unknown>; ok: boolean; result: string }
-export type Confirmation = { pendingId: number; summary: string; action: string }
-export type Choice = {
-  label: string
-  value: string
-  year: number | null
-  display: string
-  detail: string
+export type ToolCall = Schemas['ToolBody']
+type ConfirmBody = Schemas['ConfirmBody']
+export type Confirmation = Omit<ConfirmBody, 'pending_id'> & {
+  pendingId: ConfirmBody['pending_id']
 }
-type TitleLink = { label: string; url: string }
+export type Choice = Schemas['ChoiceBody']
+type TitleLink = Schemas['LinkBody']
 // A title a tool found, shown beside the reply: its name and year, and a link per copy.
-export type TitleCard = {
-  key: string
-  title: string
-  year: number | null
-  links: TitleLink[]
-}
-export type Notice = { kind: NoticeKind; text: string; to: string | null }
+export type TitleCard = Schemas['TitleBody']
+// The server always sends `to`, null for a post to the admins.
+export type Notice = Required<Schemas['NoticeBody']>
 
 export type ChatEvent =
   | { name: typeof CHAT_EVENTS.tool; tool: ToolCall }
-  | { name: typeof CHAT_EVENTS.text; text: string }
+  | { name: typeof CHAT_EVENTS.text; text: Schemas['TextBody']['text'] }
   | { name: typeof CHAT_EVENTS.confirm; confirmation: Confirmation }
   | { name: typeof CHAT_EVENTS.choices; choices: Choice[] }
   | { name: typeof CHAT_EVENTS.titles; titles: TitleCard[] }
   | { name: typeof CHAT_EVENTS.notice; notice: Notice }
-  | { name: typeof CHAT_EVENTS.failure; detail: string }
+  | { name: typeof CHAT_EVENTS.failure; detail: Schemas['FailureBody']['detail'] }
   | { name: typeof CHAT_EVENTS.done }
-  | { name: typeof CHAT_EVENTS.error; ref: string }
+  | { name: typeof CHAT_EVENTS.error; ref: Schemas['ErrorBody']['ref'] }
 
 const isNoticeKind = (value: unknown): value is NoticeKind =>
   Object.values(NOTICE_KINDS).some((kind) => kind === value)

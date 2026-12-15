@@ -26,7 +26,8 @@ from pydantic import Field
 
 from sparrow.agent.tools import Failed, Ok, Refused, Result, Tier, ToolContext, tool
 from sparrow.clients import ClientError
-from sparrow.clients.arr_library import ArrLibrary, ArrService, ArrTitle, HistoryRow
+from sparrow.clients.arr import ArrLibrary
+from sparrow.clients.arr_records import ArrService, ArrTitle, HistoryRow
 from sparrow.clients.base import Answers, every_host
 from sparrow.tools.arr_filters import Pick, UnreadableRule, rule_text, text_of
 
@@ -97,7 +98,7 @@ EVENTS: dict[Event, frozenset[str]] = {
 
 
 def _hosts(ctx: ToolContext, service: ArrService, host: str) -> dict[str, ArrLibrary] | Refused:
-    configured = ctx.services.arr_libraries.get(service) or {}
+    configured = ctx.services.arrs.get(service) or {}
     if not configured:
         name = service.upper()
         return Refused(f"No {service} is set up here ({name}_<HOST>_URL and _API_KEY).")
@@ -312,7 +313,9 @@ async def arr_history(
     if isinstance(hosts, Refused):
         return hosts
     wanted = EVENTS[event]
-    answers = await every_host(hosts, lambda lib: lib.history(EVENTS_READ if wanted else count))
+    answers = await every_host(
+        hosts, lambda lib: lib.recent_history(EVENTS_READ if wanted else count)
+    )
     if not answers.answered:
         return Failed(f"No {service} answered: {_unreachable(service, answers)}", retryable=True)
     many = len(hosts) > 1

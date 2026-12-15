@@ -23,7 +23,7 @@ from pydantic import Field
 
 from sparrow.agent.tools import Failed, Refused, Result, Tier, ToolContext, tool
 from sparrow.clients import ClientError
-from sparrow.clients.arr import HistoryEvent, QueueItem
+from sparrow.clients.arr_records import HistoryEvent, QueueItem
 from sparrow.clients.sabnzbd import Download
 from sparrow.library import NotLocated, Owner, owner_of, owner_on
 from sparrow.media import MediaType, Version

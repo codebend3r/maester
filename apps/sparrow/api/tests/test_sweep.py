@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from sparrow.clients import ClientError
-from sparrow.clients.arr import QueueItem
+from sparrow.clients.arr_records import QueueItem
 from sparrow.config import Settings
 from sparrow.jobs.sweep import Sweeper
 from sparrow.notify import AdminPost

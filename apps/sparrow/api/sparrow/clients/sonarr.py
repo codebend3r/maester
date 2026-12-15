@@ -4,63 +4,53 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar, Protocol
 
-from sparrow.clients.arr import Arr, ArrClient, FakeArr, RootFolder, roomy
+from pydantic import AliasChoices, Field, model_validator
+from pydantic.dataclasses import dataclass as record
+
+from sparrow.clients.arr import Arr, ArrClient, FakeArr, roomy
+from sparrow.clients.arr_records import ArrService, RootFolder
+from sparrow.clients.wire import RECORD, Count, Flag, MaybeSet, Text
 
 if TYPE_CHECKING:
     from sparrow.clients.seerr import MediaDetails
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class Series:
-    id: int
-    title: str
-    tvdb_id: int
-    year: int | None
-    path: str
-    monitored: bool
-    series_type: str  # "standard" | "anime" | "daily"
-    season_numbers: tuple[int, ...]
+    id: Count = 0
+    title: Text = ""
+    tvdb_id: Count = Field(0, validation_alias=AliasChoices("tvdb_id", "tvdbId"))
+    year: int | None = None
+    path: Text = ""
+    monitored: Flag = False
+    # "standard" | "anime" | "daily"
+    series_type: str = Field("standard", validation_alias=AliasChoices("series_type", "seriesType"))
+    season_numbers: tuple[int, ...] = ()
 
+    @model_validator(mode="before")
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> Series:
-        return cls(
-            id=int(raw.get("id") or 0),
-            title=raw.get("title") or "",
-            tvdb_id=int(raw.get("tvdbId") or 0),
-            year=raw.get("year"),
-            path=raw.get("path") or "",
-            monitored=bool(raw.get("monitored", False)),
-            series_type=raw.get("seriesType") or "standard",
-            season_numbers=tuple(int(s["seasonNumber"]) for s in raw.get("seasons") or []),
-        )
+    def _from_sonarr(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        return {
+            **data,
+            "seriesType": data.get("seriesType") or "standard",
+            "season_numbers": tuple(int(s["seasonNumber"]) for s in data.get("seasons") or []),
+        }
 
 
-@dataclass(frozen=True)
+@record(frozen=True, config=RECORD)
 class Episode:
     id: int
-    series_id: int
-    season: int
-    number: int
-    title: str
-    has_file: bool
-    file_id: int | None
-    monitored: bool
-    aired: datetime | None = None  # when it first aired; None when not yet known
-
-    @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> Episode:
-        aired = raw.get("airDateUtc")
-        return cls(
-            id=int(raw["id"]),
-            series_id=int(raw.get("seriesId") or 0),
-            season=int(raw.get("seasonNumber") or 0),
-            number=int(raw.get("episodeNumber") or 0),
-            title=raw.get("title") or "",
-            has_file=bool(raw.get("hasFile", False)),
-            file_id=int(raw["episodeFileId"]) if raw.get("episodeFileId") else None,
-            monitored=bool(raw.get("monitored", False)),
-            aired=datetime.fromisoformat(aired) if aired else None,
-        )
+    series_id: Count = Field(0, validation_alias=AliasChoices("series_id", "seriesId"))
+    season: Count = Field(0, validation_alias=AliasChoices("season", "seasonNumber"))
+    number: Count = Field(0, validation_alias=AliasChoices("number", "episodeNumber"))
+    title: Text = ""
+    has_file: Flag = Field(False, validation_alias=AliasChoices("has_file", "hasFile"))
+    file_id: MaybeSet = Field(None, validation_alias=AliasChoices("file_id", "episodeFileId"))
+    monitored: Flag = False
+    # When it first aired; None when not yet known.
+    aired: datetime | None = Field(None, validation_alias=AliasChoices("aired", "airDateUtc"))
 
 
 class Sonarr(Arr, Protocol):
@@ -72,23 +62,18 @@ class Sonarr(Arr, Protocol):
 
 class SonarrClient(ArrClient):
     service = "sonarr"
-    history_scope = ("series", "seriesId")
-    queue_includes = ("includeUnknownSeriesItems", "includeSeries", "includeEpisode")
-    file_scope = ("episodefile", "seriesId")
-    search_command = ("EpisodeSearch", "episodeIds")
 
     async def series(self) -> list[Series]:
-        return [Series.from_api(s) for s in await self.get_json(f"{self.api}/series")]
+        return await self.get_as(list[Series], self.api_path("series"))
 
     async def series_by_tvdb(self, tvdb_id: int) -> Series | None:
-        rows = await self.get_json(f"{self.api}/series", params={"tvdbId": tvdb_id})
-        return Series.from_api(rows[0]) if rows else None
+        rows = await self.get_as(list[Series], self.api_path("series"), params={"tvdbId": tvdb_id})
+        return rows[0] if rows else None
 
     async def episodes(self, series_id: int) -> list[Episode]:
-        return [
-            Episode.from_api(e)
-            for e in await self.get_json(f"{self.api}/episode", params={"seriesId": series_id})
-        ]
+        return await self.get_as(
+            list[Episode], self.api_path("episode"), params={"seriesId": series_id}
+        )
 
     async def find_id(self, details: MediaDetails) -> int | None:
         """The series' id here, by its TVDB id; None when this Sonarr hasn't it (or Seerr
@@ -100,15 +85,15 @@ class SonarrClient(ArrClient):
 
     async def follow(self, series_id: int) -> None:
         """Monitor the show and every season Sonarr learns of from now on."""
-        raw = await self.get_json(f"{self.api}/series/{series_id}")
+        raw = await self.get_json(self.api_path(f"series/{series_id}"))
         raw["monitored"] = True
         raw["monitorNewItems"] = "all"
-        await self.put_json(f"{self.api}/series/{series_id}", raw)
+        await self.put_json(self.api_path(f"series/{series_id}"), raw)
 
 
 @dataclass
 class FakeSonarrClient(FakeArr):
-    service: ClassVar[str] = "sonarr"
+    service: ClassVar[ArrService] = "sonarr"
 
     roots: list[RootFolder] = field(default_factory=lambda: roomy("/TV"))
     series_list: list[Series] = field(default_factory=list)

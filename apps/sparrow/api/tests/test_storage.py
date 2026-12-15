@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from sparrow.clients.arr import DiskSpace, RootFolder
+from sparrow.clients.arr_records import DiskSpace, RootFolder
 from sparrow.clients.base import ClientError
 from sparrow.config import Settings
 from sparrow.jobs.space import sample_space
