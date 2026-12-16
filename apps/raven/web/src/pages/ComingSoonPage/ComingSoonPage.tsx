@@ -13,6 +13,7 @@ import {
   shelfTitlesOf,
   REQUESTS_SHELF_KINDS,
 } from '@raven/core'
+import { Icon } from '@raven/ui'
 import { useQuery } from '@tanstack/react-query'
 import { type ComponentType, useId } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -25,6 +26,7 @@ import { useCanManage } from '@/lib/management'
 import { NotAuthorized } from '@/components/NotAuthorized/NotAuthorized'
 import { everyonesRequestsQuery, requestsQuery, upcomingQuery } from '@/lib/queries'
 import styles from '@/pages/ComingSoonPage/ComingSoonPage.module.scss'
+import { REQUESTS_WEB_COPY } from '@/pages/ComingSoonPage/copy'
 import { UpcomingCard } from '@/pages/ComingSoonPage/UpcomingCard'
 import { APP_PATHS, comingSoonShelfPath } from '@/lib/appPaths'
 import { CARD_PICTURES } from '@/lib/cardPictures'
@@ -69,7 +71,19 @@ const Shelf = ({ name, titles }: ShelfProps) => {
   const shelfClass = `${styles.shelf} ${ROW_CLASSES[SHELF_ROW_COUNTS[name]]}`
   return (
     <section className={styles.section} aria-labelledby={headingId}>
-      <SectionHeading id={headingId}>
+      <SectionHeading
+        id={headingId}
+        aside={
+          <Link
+            to={comingSoonShelfPath(name)}
+            className={styles.seeAll}
+            aria-label={REQUESTS_WEB_COPY.seeAllOf(REQUESTS_COPY.shelves[name])}
+          >
+            {REQUESTS_WEB_COPY.seeAll}
+            <Icon name="next" size={14} />
+          </Link>
+        }
+      >
         <Link to={comingSoonShelfPath(name)} className={styles.shelfLink}>
           {REQUESTS_COPY.shelves[name]}
         </Link>
@@ -182,7 +196,7 @@ export const ComingSoonPage = ({ tab }: ComingSoonPageProps) => {
       icon="calendar"
       title={REQUESTS_COPY.title}
       back={HOME}
-      aside={<p className={styles.intro}>{REQUESTS_COPY.intro}</p>}
+      aside={<p className={styles.intro}>{REQUESTS_WEB_COPY.intros[tab]}</p>}
       spacing={MENU_PAGE_SPACINGS.close}
     >
       <Tabs

@@ -165,12 +165,15 @@ describe('Home on a phone or tablet', () => {
     const toggle = await screen.findByRole('button', {
       name: 'Films: Recently added. Show newly released',
     })
-    expect(cardsOnPage().map((card) => card.props.accessibilityLabel)).toEqual([
-      'Busboys',
-      'Busboys',
-      'Night Train',
-      'Severance',
-    ])
+    // The toggle comes with the library list, before every shelf's row has arrived.
+    await waitFor(() =>
+      expect(cardsOnPage().map((card) => card.props.accessibilityLabel)).toEqual([
+        'Busboys',
+        'Busboys',
+        'Night Train',
+        'Severance',
+      ]),
+    )
     await fireEvent.press(toggle)
     expect(
       await screen.findByRole('button', { name: 'Films: Newly released. Show recently added' }),

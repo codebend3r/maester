@@ -21,6 +21,11 @@ export const REQUESTS_PAGES = {
 
 export type RequestsPage = (typeof REQUESTS_PAGES)[keyof typeof REQUESTS_PAGES]
 
+// Whether a title is out: the day it comes out has come, or is still ahead.
+export const RELEASE_STATES = { out: 'out', coming: 'coming' } as const
+
+export type ReleaseState = (typeof RELEASE_STATES)[keyof typeof RELEASE_STATES]
+
 type RequestedByOnProps = { who: string; day: string }
 
 // Requests' words, the same on the web, the device app and Vega.
@@ -37,6 +42,12 @@ export const REQUESTS_COPY = {
   // A title's Metascore, on its card in place of the day it came out, and among its page's facts.
   metacritic: (score: number) => `Metacritic ${score}`,
   cast: 'Cast',
+  // What stands before the day a title comes out, by whether that day has come, and what stands in for a day TMDB does not have.
+  release: {
+    [RELEASE_STATES.out]: 'Released',
+    [RELEASE_STATES.coming]: 'Coming',
+    unannounced: 'Date to be announced',
+  },
   // What a page's button says aloud: "Show Pending".
   showPage: (name: string) => `Show ${name}`,
   pages: {

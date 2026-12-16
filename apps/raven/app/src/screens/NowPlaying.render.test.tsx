@@ -85,6 +85,7 @@ describe('Now Playing under the thumb', () => {
   })
 
   afterEach(async () => {
+    jest.useRealTimers()
     await untilIdle(shown.client)
   })
 
@@ -94,8 +95,11 @@ describe('Now Playing under the thumb', () => {
     const cover = screen.getByRole('button', { name: /equalizer/ })
     const right = { nativeEvent: { locationX: 10_000 } }
     const left = { nativeEvent: { locationX: 0 } }
-    // Every press at one instant, so a slow machine never lets the gap between two outlast the double tap's window.
-    jest.spyOn(Date, 'now').mockReturnValue(Date.now())
+    /**
+     * Every press at one instant on a stopped clock, so a slow machine never lets the gap between
+     * two outlast the double tap's window, nor a skip's mark fade before it is read.
+     */
+    jest.useFakeTimers({ now: Date.now() })
     await fireEvent.press(cover, right)
     expect(useAudioQueue.getState().seek).toBeNull()
     await fireEvent.press(cover, right)

@@ -32,6 +32,28 @@
   }
 }
 
+// The way to the shelf's own page, said plainly at the end of its heading.
+.seeAll {
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--space-0);
+  color: inherit;
+  white-space: nowrap;
+  text-decoration-color: transparent;
+
+  &:hover {
+    color: var(--color-bark);
+    text-decoration-color: currentcolor;
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--space-0);
+    border-radius: var(--radius-sm);
+  }
+}
+
 .message {
   color: var(--color-lichen);
 }
@@ -40,7 +62,7 @@
 .shelf {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: var(--space-4) var(--space-3);
+  gap: var(--space-5) var(--space-3);
 }
 
 /*

@@ -1,22 +1,54 @@
+@use '../../styles/mixins';
+
 .message {
   color: var(--color-lichen);
 }
 
-// The small poster, then the name, as one link.
+// The small poster, then the name over its kind, as one link.
 .title {
   display: grid;
   grid-template-columns: 2.25rem minmax(0, 1fr);
-  grid-template-areas: 'poster name';
-  align-items: center;
-  gap: var(--space-2);
+  grid-template-areas:
+    'poster name'
+    'poster kind';
+  align-content: center;
+  column-gap: var(--space-2);
+  min-inline-size: 12rem;
   color: inherit;
-  font-weight: 500;
-  text-underline-offset: 0.2em;
+  text-decoration: none;
+
+  &:hover .name {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+// Two lines at most, however long the name; the whole name shows when pointed at.
+.name {
+  grid-area: name;
+  align-self: end;
+  @include mixins.clamp-lines(2);
+  font-weight: 600;
+  line-height: var(--line-caption);
+  overflow-wrap: anywhere;
+}
+
+.kind {
+  grid-area: kind;
+  align-self: start;
+  color: var(--color-lichen);
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+}
+
+.release {
+  font-size: var(--font-size-sm);
 }
 
 // A poster's frame at a list's size, which `POSTER_SIZES.list` measures; the ground shows while TMDB has none.
 .poster {
   grid-area: poster;
+  align-self: center;
   display: grid;
   aspect-ratio: 2 / 3;
   overflow: hidden;

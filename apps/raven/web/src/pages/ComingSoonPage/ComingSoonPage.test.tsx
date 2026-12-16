@@ -95,7 +95,7 @@ describe('ComingSoonPage', () => {
     )
   })
 
-  it('says the Metascore of a title that is out in place of its day, and the day of one to come', async () => {
+  it('says the day each title comes out, and the Metascore of one that has a score', async () => {
     open({
       movies: [
         { ...title({ type: ITEM_TYPES.movie, id: 1, name: 'Out Lately' }), metacritic: 78 },
@@ -110,6 +110,7 @@ describe('ComingSoonPage', () => {
     expect(within(out!).getByText('Metacritic 78')).toBeInTheDocument()
     expect(within(soon!).queryByText(/Metacritic/)).toBeNull()
     expect(within(soon!).getByText(/2026/)).toBeInTheDocument()
+    expect(within(out!).getByText(/2026/)).toBeInTheDocument()
   })
 
   it('says which kind each documentary is, and no kind on the other shelves', async () => {
@@ -434,7 +435,9 @@ describe('ComingSoonPage', () => {
         table.getByText(REQUESTS_COPY.statuses[REQUEST_STATUSES.notDownloadable].label),
       ).toBeInTheDocument()
       expect(await table.findByText('kin@raven.test')).toBeInTheDocument()
-      expect(table.getAllByRole('time')[0]).toHaveAttribute('datetime', '2026-11-15T19:07:59.002Z')
+      expect(table.getAllByRole('time').map((time) => time.getAttribute('datetime'))).toContain(
+        '2026-11-15T19:07:59.002Z',
+      )
       expect(table.getByText(REQUESTS_COPY.everyone.downloaders.show)).toBeInTheDocument()
     })
 

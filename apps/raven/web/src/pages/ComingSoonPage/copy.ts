@@ -1,8 +1,34 @@
-import { UPCOMING_SHELVES, type UpcomingShelf } from '@raven/core'
+import {
+  RELEASE_STATES,
+  type ReleaseState,
+  REQUESTS_COPY,
+  REQUESTS_PAGES,
+  type RequestsPage,
+  UPCOMING_SHELVES,
+  type UpcomingShelf,
+} from '@raven/core'
 
 // The words only the web's Requests says; every app's shared words are core's `REQUESTS_COPY`.
 export const REQUESTS_WEB_COPY = {
   loadingMore: 'Finding more',
+  // The line under the page's title, which says what the chosen tab holds.
+  intros: {
+    [REQUESTS_PAGES.discover]: REQUESTS_COPY.intro,
+    [REQUESTS_PAGES.pending]:
+      'Titles you asked for, and those the downloaders already hold, that are still on their way.',
+    [REQUESTS_PAGES.added]:
+      'Titles you asked for that a library holds now, or that have downloaded.',
+    [REQUESTS_PAGES.everyone]:
+      'Every request any account made, and every title the downloaders hold, newest first.',
+  } as const satisfies Record<RequestsPage, string>,
+  // What each word before a day means, over the Pending and Added tabs' posters.
+  releaseLegend: {
+    [RELEASE_STATES.coming]: 'not out yet',
+    [RELEASE_STATES.out]: 'out already',
+  } as const satisfies Record<ReleaseState, string>,
+  // The link at the end of a shelf's heading, which opens the shelf's own page.
+  seeAll: 'See all',
+  seeAllOf: (shelf: string) => `See all: ${shelf}`,
   viewOnTmdb: 'View on TMDB',
   // What a title's request control is called aloud.
   requestHeading: 'Request',
@@ -13,6 +39,7 @@ export const REQUESTS_WEB_COPY = {
     table: 'Everyone’s requests',
     columns: {
       title: 'Title',
+      release: 'Release',
       status: 'Status',
       requestedBy: 'Requested by',
       requested: 'Requested',
