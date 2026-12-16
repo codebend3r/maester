@@ -16,7 +16,13 @@ import {
   requestKeyOf,
 } from '@/contract'
 import { formatAirDate } from '@/itemFacts'
-import { REQUESTS_COPY, REQUESTS_PAGES, type RequestsPage } from '@/requestsCopy'
+import {
+  RELEASE_STATES,
+  REQUESTS_COPY,
+  REQUESTS_PAGES,
+  type ReleaseState,
+  type RequestsPage,
+} from '@/requestsCopy'
 import {
   REQUEST_STATES,
   type RequestStanding,
@@ -133,6 +139,25 @@ export const requestsOn = ({ page, list }: RequestsOnProps): TitleRequest[] =>
 // The title a request names, which is all its details are read by.
 export const askOf = ({ type, tmdbId }: TitleRequestAsk): TitleRequestAsk => ({ type, tmdbId })
 
+// The day a title comes out, told apart from every other day on its card: whether it has come, and the day as read and as `YYYY-MM-DD`.
+export type TitleRelease = { state: ReleaseState; day: string; date: string }
+
+type ReleaseOfProps = {
+  // `YYYY-MM-DD`, or null while TMDB has no day.
+  released: string | null
+  // The reader's own day, `YYYY-MM-DD`, which the two compare by as text.
+  today: string
+}
+
+// When a title comes out and whether that day has come; null while TMDB has no day for it.
+export const releaseOf = ({ released, today }: ReleaseOfProps): TitleRelease | null => {
+  const day = formatAirDate(released)
+  if (released === null || day === null) return null
+  const date = released.slice(0, 10)
+  const state = date <= today ? RELEASE_STATES.out : RELEASE_STATES.coming
+  return { state, day, date }
+}
+
 type DayOrScoreOfProps = Pick<UpcomingTitle, 'released' | 'metacritic'>
 
 // What a title's card says of it in time: its Metascore once it is out and has one, else the day it comes out.
@@ -148,8 +173,20 @@ type UpcomingFactsOfProps = {
 }
 
 // A title's facts on its card: its Metascore or the day it comes out, and its kind where movies and shows sit together.
-export const upcomingFactsOf = ({ title, isKindShown }: UpcomingFactsOfProps): string[] =>
+const upcomingFactsOf = ({ title, isKindShown }: UpcomingFactsOfProps): string[] =>
   saidOf([dayOrScoreOf(title), isKindShown ? REQUESTS_COPY.kinds[title.type] : null])
+
+/**
+ * What a title's card says under the day it comes out, where that day has a line of its own: its
+ * kind where movies and shows sit together, and its Metascore once it has one.
+ */
+export const upcomingNotesOf = ({ title, isKindShown }: UpcomingFactsOfProps): string[] => {
+  const score = title.metacritic ?? null
+  return saidOf([
+    isKindShown ? REQUESTS_COPY.kinds[title.type] : null,
+    score === null ? null : REQUESTS_COPY.metacritic(score),
+  ])
+}
 
 type UpcomingCardLineOfProps = UpcomingFactsOfProps & { request: TitleRequest | null }
 
@@ -179,8 +216,14 @@ type RequestFactsOfProps = {
   released: string | null
 }
 
+// What a request's card says under the day it comes out, where that day has a line of its own: its kind and the day it was asked for.
+export const requestNotesOf = (request: TitleRequest): string[] => [
+  REQUESTS_COPY.kinds[request.type],
+  REQUESTS_COPY.requests.requestedOn(requestDayOf(request.requestedAt)),
+]
+
 // A request's facts on its card: its kind, the day it comes out and the day it was asked for.
-export const requestFactsOf = ({ request, released }: RequestFactsOfProps): string[] =>
+const requestFactsOf = ({ request, released }: RequestFactsOfProps): string[] =>
   saidOf([
     REQUESTS_COPY.kinds[request.type],
     formatAirDate(released),
@@ -197,17 +240,20 @@ type KindOfProps = Pick<UpcomingDetails, 'kind' | 'type'>
 export const kindOf = ({ kind, type }: KindOfProps): string =>
   kind === undefined ? REQUESTS_COPY.kinds[type] : REQUESTS_COPY.upcomingKinds[kind]
 
-// A title's facts on its own page: the day it comes out, its Metascore once it has one, its kind, its length and its genres.
-export const titleFactsOf = (details: UpcomingDetails): string[] => {
+// A title's facts on its own page but the day it comes out, which a page may set apart: its Metascore once it has one, its kind, its length and its genres.
+export const titleNotesOf = (details: UpcomingDetails): string[] => {
   const score = details.metacritic
   return saidOf([
-    formatAirDate(details.released),
     score === null ? null : REQUESTS_COPY.metacritic(score),
     kindOf(details),
     details.runtime === null ? null : REQUESTS_COPY.minutes(details.runtime),
     ...details.genres,
   ])
 }
+
+// A title's facts on its own page: the day it comes out, its Metascore once it has one, its kind, its length and its genres.
+export const titleFactsOf = (details: UpcomingDetails): string[] =>
+  saidOf([formatAirDate(details.released), ...titleNotesOf(details)])
 
 // An account's email by its id, as the owner reads the members.
 export type AccountNames = ReadonlyMap<string, string>

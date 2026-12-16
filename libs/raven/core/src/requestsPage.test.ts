@@ -12,7 +12,7 @@ import {
 } from '@/contract'
 import { decoded } from '@/schema'
 import { formatAirDate } from '@/itemFacts'
-import { REQUESTS_COPY, REQUESTS_PAGES } from '@/requestsCopy'
+import { RELEASE_STATES, REQUESTS_COPY, REQUESTS_PAGES } from '@/requestsCopy'
 import {
   accountNamesOf,
   dayOrScoreOf,
@@ -26,7 +26,11 @@ import {
   requestDayOf,
   requesterOf,
   requestsOn,
+  releaseOf,
+  requestNotesOf,
   titleFactsOf,
+  titleNotesOf,
+  upcomingNotesOf,
   upcomingCardLineOf,
   upcomingTitlesOf,
 } from '@/requestsPage'
@@ -121,6 +125,42 @@ describe('a card in time', () => {
   })
 })
 
+describe('releaseOf', () => {
+  it('says a day that has come is out, today included, and one ahead is coming', () => {
+    const today = '2026-12-18'
+    expect(releaseOf({ released: DUNE.released, today })).toEqual({
+      state: RELEASE_STATES.out,
+      day: formatAirDate(DUNE.released) ?? '',
+      date: DUNE.released,
+    })
+    expect(releaseOf({ released: DUNE.released, today: '2026-12-17' })?.state).toBe(
+      RELEASE_STATES.coming,
+    )
+  })
+
+  it('has nothing for a title with no day, or one that is no day', () => {
+    expect(releaseOf({ released: null, today: '2026-12-18' })).toBeNull()
+    expect(releaseOf({ released: 'soon', today: '2026-12-18' })).toBeNull()
+  })
+})
+
+describe("a card's notes, under the day it comes out", () => {
+  it("says a title's kind only where asked, and its Metascore once it has one", () => {
+    expect(upcomingNotesOf({ title: DUNE, isKindShown: false })).toEqual([])
+    expect(upcomingNotesOf({ title: { ...SILO, metacritic: 78 }, isKindShown: true })).toEqual([
+      REQUESTS_COPY.kinds.show,
+      'Metacritic 78',
+    ])
+  })
+
+  it("says a request's kind and the day it was asked for", () => {
+    expect(requestNotesOf(requestOf({}))).toEqual([
+      REQUESTS_COPY.kinds.movie,
+      REQUESTS_COPY.requests.requestedOn(requestDayOf(REQUESTED_AT)),
+    ])
+  })
+})
+
 describe('upcomingCardLineOf', () => {
   it('says where a request stands first, then the day, and the kind only where asked', () => {
     expect(upcomingCardLineOf({ title: DUNE, isKindShown: false, request: requestOf({}) })).toBe(
@@ -172,6 +212,10 @@ describe('kindOf and titleFactsOf', () => {
       'Science Fiction',
     ])
     expect(titleFactsOf({ ...DETAILS, metacritic: 81 })).toContain('Metacritic 81')
+  })
+
+  it('leaves the day out of the facts a page sets it apart from', () => {
+    expect(titleNotesOf(DETAILS)).toEqual(titleFactsOf(DETAILS).slice(1))
   })
 })
 

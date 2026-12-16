@@ -59,6 +59,22 @@
   font-size: var(--font-size-hero);
   line-height: var(--line-display);
   overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+// A long name steps down a size and loosens its lines, so it stays a heading and not a wall.
+.longHeading {
+  max-width: var(--measure);
+  font-size: var(--font-size-2xl);
+  line-height: var(--line-heading);
+}
+
+// The day it comes out, boxed apart from the facts under it.
+.release {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-md);
 }
 
 .tagline {
@@ -70,7 +86,7 @@
   font-size: var(--font-size-sm);
 }
 
-// The facts as one run of text that wraps: the date, the kind, the length and the genres.
+// The facts as one run of text that wraps: the Metascore, the kind, the length and the genres.
 .facts {
   color: var(--color-lichen);
   font-size: var(--font-size-sm);

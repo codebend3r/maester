@@ -5,7 +5,7 @@ import {
   isTitleRequestAsk,
   REQUESTS_COPY,
   type TitleRequestAsk,
-  titleFactsOf,
+  titleNotesOf,
   UPCOMING_TITLE_PARAMS,
   type UpcomingDetails,
 } from '@raven/core'
@@ -23,6 +23,7 @@ import { upcomingDetailsQuery } from '@/lib/queries'
 import { tmdbTitleUrl } from '@/lib/tmdbLinks'
 import { APP_PATHS } from '@/lib/appPaths'
 import { REQUESTS_WEB_COPY } from '@/pages/ComingSoonPage/copy'
+import { ReleaseDate } from '@/pages/ComingSoonPage/ReleaseDate'
 import { RequestControl } from '@/pages/ComingSoonPage/RequestControl'
 import styles from '@/pages/ComingSoonPage/UpcomingTitlePage.module.scss'
 import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
@@ -40,18 +41,25 @@ const directorsOf = (credits: readonly Credit[]): string | null => {
   return names.length > 0 ? NAME_LIST.format(names) : null
 }
 
+// How long a name gets before its heading steps down a size, so it never fills the screen.
+const LONG_TITLE = 40
+
+// The heading's classes: a long name's is set smaller.
+const headingClassOf = (title: string): string =>
+  title.length > LONG_TITLE ? `${styles.heading} ${styles.longHeading}` : styles.heading
+
 type TitleDetailsProps = {
   // The title as the address names it, which is all a request sends.
   ask: TitleRequestAsk
   details: UpcomingDetails
 }
 
-// The title's picture, poster, name, facts (its Metascore among them), directors, request, summary and cast.
+// The title's picture, poster, name, the day it comes out, facts (its Metascore among them), directors, request, summary and cast.
 const TitleDetails = ({ ask, details }: TitleDetailsProps) => {
   const headingId = useId()
   const credits = details.credits
   const directors = directorsOf(credits)
-  const facts = titleFactsOf(details)
+  const facts = titleNotesOf(details)
   return (
     <>
       <article className={styles.title} aria-labelledby={headingId}>
@@ -74,10 +82,11 @@ const TitleDetails = ({ ask, details }: TitleDetailsProps) => {
           )}
         </span>
         <div className={styles.details}>
-          <h1 id={headingId} className={styles.heading}>
+          <h1 id={headingId} className={headingClassOf(details.title)}>
             {details.title}
           </h1>
           {details.tagline !== null && <p className={styles.tagline}>{details.tagline}</p>}
+          <ReleaseDate released={details.released} className={styles.release} />
           <ul className={styles.facts}>
             {facts.map((fact) => (
               <li key={fact} className={styles.fact}>

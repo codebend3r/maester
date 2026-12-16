@@ -1,0 +1,33 @@
+// Holds a line's height while the day is read, so nothing under it moves when it lands.
+.release {
+  min-block-size: calc(1em * var(--line-body));
+  color: var(--color-lichen);
+  line-height: var(--line-body);
+}
+
+// The word before the day, small and spaced as a label; a narrow card wraps the day under it.
+.label {
+  display: inline-block;
+  font-size: var(--font-size-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+// Still to come reads as a note; out already reads as good news.
+.label[data-release='coming'] {
+  color: var(--color-amber);
+}
+
+.label[data-release='out'] {
+  color: var(--color-fern);
+}
+
+.day {
+  display: inline-block;
+  color: var(--color-bark);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

@@ -1,15 +1,15 @@
 import {
+  RELEASE_STATES,
   REQUESTS_COPY,
   REQUESTS_PAGES,
   REQUESTS_STATES,
   type RequestsListPage,
   type RequestsState,
-  type ShownStatus,
   type TitleRequest,
   type TitleRequests,
   isLibraryRequest,
-  requestFactsOf,
   requestKeyOf,
+  requestNotesOf,
   requestStandingLabelOf,
   requestsOn,
   requestsStateOf,
@@ -17,16 +17,15 @@ import {
 } from '@raven/core'
 import { type UseQueryResult, useQuery } from '@tanstack/react-query'
 import type { ComponentType, ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { TmdbPoster } from '@/components/PosterImage/PosterImage'
 import { Loading, SkeletonCards } from '@/components/Skeleton/Skeleton'
 import { CARD_PICTURES } from '@/lib/cardPictures'
 import { POSTER_SIZES } from '@/lib/posters'
 import { requestsQuery, upcomingDetailsQuery } from '@/lib/queries'
 import { REQUESTS_WEB_COPY } from '@/pages/ComingSoonPage/copy'
+import { ReleaseLabel } from '@/pages/ComingSoonPage/ReleaseDate'
 import { requestPathOf } from '@/pages/ComingSoonPage/requestPath'
 import styles from '@/pages/ComingSoonPage/RequestsGrid.module.scss'
-import cardStyles from '@/pages/ComingSoonPage/UpcomingCard.module.scss'
+import { CARD_TONES, type CardStanding, TitleCard } from '@/pages/ComingSoonPage/TitleCard'
 import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 type RequestCardProps = { request: TitleRequest }
@@ -57,38 +56,30 @@ const Nothing = ({ page }: RequestsViewProps) => (
   <p className={styles.message}>{REQUESTS_COPY.requests.none[page]}</p>
 )
 
-// The download's status, which a card colours its note by; null for a request in a library.
-const toneOf = (request: TitleRequest): ShownStatus | null =>
-  isLibraryRequest(request) ? null : shownStatusOf(request)
+// Where a request stands on its card: in a library, or how far its download got.
+const standingOf = (request: TitleRequest): CardStanding => ({
+  label: requestStandingLabelOf(request),
+  tone: isLibraryRequest(request) ? CARD_TONES.inLibrary : shownStatusOf(request),
+})
 
 /**
- * One request as a poster card: TMDB's poster, read from the title's own
- * details, its name, its kind, the day it comes out and the day it was
+ * One request as a poster card: TMDB's poster and the day it comes out, both
+ * read from the title's own details, its name, its kind and the day it was
  * asked for, then where it stands.
  */
 const PosterCard = ({ request }: RequestCardProps) => {
   const { data: details } = useQuery(upcomingDetailsQuery(request))
-  const poster = details?.poster ?? null
-  const facts = requestFactsOf({ request, released: details?.released ?? null })
   return (
-    <li className={cardStyles.card}>
-      <Link to={requestPathOf(request)} className={cardStyles.link}>
-        <span className={cardStyles.frame}>
-          {poster !== null && <TmdbPoster poster={poster} sizes={POSTER_SIZES.grid} />}
-        </span>
-        <span className={cardStyles.title}>{request.title}</span>
-      </Link>
-      <span className={cardStyles.facts}>
-        {facts.map((fact) => (
-          <span key={fact} className={cardStyles.fact}>
-            {fact}
-          </span>
-        ))}
-      </span>
-      <span className={cardStyles.status} data-status={toneOf(request) ?? undefined}>
-        {requestStandingLabelOf(request)}
-      </span>
-    </li>
+    <TitleCard
+      to={requestPathOf(request)}
+      name={request.title}
+      poster={details?.poster ?? null}
+      sizes={POSTER_SIZES.grid}
+      released={details?.released ?? null}
+      isReleaseReading={details === undefined}
+      notes={requestNotesOf(request)}
+      standing={standingOf(request)}
+    />
   )
 }
 
@@ -111,6 +102,9 @@ const HAS_BUDGET = {
   [REQUESTS_PAGES.added]: false,
 } as const satisfies Record<RequestsListPage, boolean>
 
+// The words before a day, in the order the legend explains them.
+const LEGEND = [RELEASE_STATES.coming, RELEASE_STATES.out] as const
+
 type RequestsGridProps = { page: RequestsListPage }
 
 // The titles on their way for the caller that a tab holds, newest first, as a grid of posters.
@@ -121,9 +115,21 @@ const RequestsGrid = ({ page }: RequestsGridProps) => {
   const cards = shown.map((request) => <PosterCard key={requestKeyOf(request)} request={request} />)
   return (
     <div className={styles.panel}>
-      {HAS_BUDGET[page] && query.data && (
-        <p className={styles.budget}>{REQUESTS_COPY.request.left(query.data.budget)}</p>
-      )}
+      <div className={styles.top}>
+        {HAS_BUDGET[page] && query.data && (
+          <p className={styles.budget}>{REQUESTS_COPY.request.left(query.data.budget)}</p>
+        )}
+        {shown.length > 0 && (
+          <ul className={styles.legend}>
+            {LEGEND.map((state) => (
+              <li key={state} className={styles.meaning}>
+                <ReleaseLabel state={state} />
+                {REQUESTS_WEB_COPY.releaseLegend[state]}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <View query={query} page={page} cards={cards} />
     </div>
   )

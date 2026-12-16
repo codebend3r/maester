@@ -5,10 +5,12 @@
   display: grid;
   grid-template-areas:
     'link'
+    'release'
     'facts'
     'status';
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
+  gap: var(--space-hair);
   min-width: 0;
 }
 
@@ -79,12 +81,17 @@
   filter: brightness(1.12);
 }
 
+/*
+ * Two lines at most, however long the name, and room for both even when it
+ * needs one, so the days under a row of posters sit on one line.
+ */
 .title {
   grid-area: title;
   @include mixins.clamp-lines(2);
+  min-block-size: calc(2em * var(--line-caption));
   font-size: var(--font-size-sm);
   font-weight: 600;
-  line-height: var(--line-body);
+  line-height: var(--line-caption);
   overflow-wrap: anywhere;
 }
 
@@ -93,26 +100,49 @@
   text-underline-offset: 0.2em;
 }
 
+// The day it comes out, on its own line right under the name.
+.release {
+  grid-area: release;
+  font-size: var(--font-size-xs);
+}
+
 .facts {
   grid-area: facts;
   color: var(--color-lichen);
   font-size: var(--font-size-xs);
   line-height: var(--line-body);
-  font-stretch: 90%;
 }
 
+// A dot in the status's colour, then what it says: quieter than the name and the day.
 .status {
   grid-area: status;
-  justify-self: start;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-1);
   color: var(--color-bark);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--line-body);
+
+  &::before {
+    content: '●' / '';
+    color: var(--color-moss-line);
+    font-size: var(--font-size-2xs);
+  }
 }
 
 // Nothing found yet reads as a note, not as good news.
-.status[data-status='notDownloadable'] {
+.status[data-status='notDownloadable']::before {
   color: var(--color-amber);
+}
+
+// Found, downloading, downloaded or in a library: it is going well.
+.status[data-status='willDownload']::before,
+.status[data-status='downloading']::before,
+.status[data-status='downloaded']::before,
+.status[data-status='inLibrary']::before {
+  color: var(--color-fern);
 }
 
 .fact {

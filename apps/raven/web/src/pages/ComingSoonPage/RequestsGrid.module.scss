@@ -5,7 +5,59 @@
   gap: var(--space-4);
 }
 
-.budget,
+// What is left of today's requests at one end, what the words before a day mean at the other.
+.top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'budget legend';
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.legend {
+  grid-area: legend;
+  justify-self: end;
+  display: grid;
+  grid-auto-flow: column;
+  gap: var(--space-3);
+  list-style: none;
+  color: var(--color-lichen);
+  font-size: var(--font-size-xs);
+}
+
+.meaning {
+  display: grid;
+  grid-auto-flow: column;
+  align-items: baseline;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+@media (max-width: 30rem) {
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'budget'
+      'legend';
+  }
+
+  .legend {
+    justify-self: start;
+  }
+}
+
+// What is left of today's requests, as a quiet tag over the posters.
+.budget {
+  grid-area: budget;
+  justify-self: start;
+  padding: var(--space-0) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-hover);
+  color: var(--color-lichen);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+}
+
 .message {
   color: var(--color-lichen);
 }
@@ -14,7 +66,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 100%), 1fr));
-  gap: calc(var(--space-4) + var(--space-0)) var(--space-3);
+  gap: var(--space-5) var(--space-3);
 }
 
 @media (max-width: 64rem) {

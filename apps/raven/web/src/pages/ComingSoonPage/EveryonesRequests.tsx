@@ -21,6 +21,7 @@ import { everyonesRequestsQuery, upcomingDetailsQuery } from '@/lib/queries'
 import { useAccounts } from '@/lib/useAccounts'
 import { REQUESTS_WEB_COPY } from '@/pages/ComingSoonPage/copy'
 import styles from '@/pages/ComingSoonPage/EveryonesRequests.module.scss'
+import { ReleaseDate } from '@/pages/ComingSoonPage/ReleaseDate'
 import { requestPathOf } from '@/pages/ComingSoonPage/requestPath'
 import { RequestStatusPill } from '@/pages/ComingSoonPage/RequestStatusPill'
 import tableStyles from '@/pages/ComingSoonPage/RequestsTable.module.scss'
@@ -28,7 +29,7 @@ import { Alert, ALERT_TONES } from '@/components/Alert/Alert'
 
 const COPY = REQUESTS_COPY.everyone
 
-const COLUMNS = ['title', 'status', 'requestedBy', 'requested'] as const
+const COLUMNS = ['title', 'release', 'status', 'requestedBy', 'requested'] as const
 
 type EveryoneViewProps = { query: UseQueryResult<MemberRequest[]>; names: AccountNames }
 
@@ -50,20 +51,33 @@ const Nothing = () => <p className={styles.message}>{COPY.none}</p>
 
 type RequestRowProps = { request: MemberRequest; names: AccountNames }
 
-// One request as a row: its small poster and name, where it stands, whose it was and when they asked.
+// One request as a row: its small poster, name and kind, the day it comes out, where it stands, whose it was and when they asked.
 const RequestRow = ({ request, names }: RequestRowProps) => {
   const { data: details } = useQuery(upcomingDetailsQuery(request))
   const poster = details?.poster ?? null
   return (
     <tr>
       <th scope="row">
-        <Link to={requestPathOf(request)} className={styles.title}>
+        <Link
+          to={requestPathOf(request)}
+          className={styles.title}
+          title={request.title}
+          aria-label={request.title}
+        >
           <span className={styles.poster}>
             {poster !== null && <TmdbPoster poster={poster} sizes={POSTER_SIZES.list} />}
           </span>
-          {request.title}
+          <span className={styles.name}>{request.title}</span>
+          <span className={styles.kind}>{REQUESTS_COPY.kinds[request.type]}</span>
         </Link>
       </th>
+      <td>
+        <ReleaseDate
+          released={details?.released ?? null}
+          isReading={details === undefined}
+          className={styles.release}
+        />
+      </td>
       <td>
         <RequestStatusPill status={shownStatusOf(request)} />
       </td>
