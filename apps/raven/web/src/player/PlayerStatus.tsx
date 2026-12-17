@@ -10,6 +10,8 @@ type PlayerStatusProps = {
   media: MediaItem | null
   mode: PlaybackMode
   quality: StreamQuality | null
+  // The playing audio's channels ("5.1", "7.1"); null until they are known.
+  channels: string | null
   // What plays next, under the chips, when the title came with more after it.
   children?: ReactNode
 }
@@ -17,9 +19,10 @@ type PlayerStatusProps = {
 /**
  * The far end of the top bar, one thing under another: the time of day, how
  * the video is playing as chips (the size, codec and range that reach the
- * screen, and the way they get there), then what plays next.
+ * screen, the audio's channels, and the way they get there), then what plays
+ * next.
  */
-export const PlayerStatus = ({ media, mode, quality, children }: PlayerStatusProps) => {
+export const PlayerStatus = ({ media, mode, quality, channels, children }: PlayerStatusProps) => {
   const clock = useClock()
   const resolution = playingResolution({ media, mode, quality })
   const codec = playingCodec({ media, mode })
@@ -41,6 +44,11 @@ export const PlayerStatus = ({ media, mode, quality, children }: PlayerStatusPro
         {range != null && (
           <li>
             <RangeChip range={range} />
+          </li>
+        )}
+        {channels !== null && (
+          <li>
+            <PictureChip>{channels}</PictureChip>
           </li>
         )}
         <li>

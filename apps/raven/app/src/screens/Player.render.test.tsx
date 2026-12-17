@@ -3,6 +3,7 @@ import {
   HTTP_METHODS,
   APP_CLIENT_CALLS,
   DEFAULT_THEME,
+  DOUBLE_TAP_MS,
   HLS_PARAMS,
   HLS_PATHS,
   MEDIA_TICKET_PARAM,
@@ -15,7 +16,13 @@ import {
 import type { ApiForProps } from '@raven/native'
 import type * as Native from '@raven/native'
 import { ACCOUNT_ACCESS_MESSAGES, type AppServer } from '@raven/native/headless'
-import { PLAYBACK_MODE_NAMES, SAVE_EVERY_S, usePlayerPrefs } from '@raven/ui/headless'
+import {
+  CONTROLS_LINGER_SECONDS,
+  PLAYBACK_MODE_NAMES,
+  SAVE_EVERY_S,
+  usePlayerPrefs,
+} from '@raven/ui/headless'
+import { sleep } from '@shared/http'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { ActionSheetIOS, StyleSheet } from 'react-native'
 import type { ReactVideoProps } from 'react-native-video'
@@ -23,7 +30,8 @@ import { SelectedTrackType } from 'react-native-video'
 import { type HeardRequest, STATUSES, pathWithId } from '@raven/native/testing'
 
 import { useAccountSession } from '@/account/session'
-import { chromeLayoutOf } from '@/layouts/PlayerChromeStyles.touch'
+import { TITLE_LINES } from '@/layouts/PlayerChromeStyles.touch'
+import { PLAY_STATE_TEST_IDS, TAP_AREA_TEST_ID } from '@/layouts/PlayerMark.touch'
 import { PLAYER_COPY, SKIP_SECONDS } from '@/layouts/playerKit'
 import { SEEK_GRACE_MS } from '@/player/startUp'
 import { APPLE_ERROR_DOMAINS, URL_ERROR_HTTP_CODES } from '@/player/playerErrors'
@@ -109,6 +117,9 @@ jest.mock('react-native-video', () =>
   jest.requireActual<typeof VideoMock>('@raven/native/testing/video').videoModuleMock(),
 )
 
+// The wash and the play state's mark are hidden from assistive technology, which the queries leave out unless asked.
+const HIDDEN = { includeHiddenElements: true } as const
+
 const shown = { client: createScreenClient() }
 
 let servers = 0
@@ -122,7 +133,9 @@ const renderPlayer = async (params: Record<string, string>) => {
 // The picture under the controls, which takes the taps and the holds.
 const surface = () =>
   screen.getByRole('button', {
-    name: new RegExp(`^(${PLAYER_COPY.pausePicture}|${PLAYER_COPY.playPicture})$`),
+    name: new RegExp(
+      `^(${PLAYER_COPY.showControls}|${PLAYER_COPY.pausePicture}|${PLAYER_COPY.playPicture})$`,
+    ),
   })
 
 // A touch on each half of the jest window, which is 750 points wide.
@@ -186,7 +199,10 @@ describe('Player on a phone or tablet', () => {
     mockServer.ticketStatus = STATUSES.ok
     resetDrawnVideo()
     useAppPrefs.setState(DEFAULT_APP_PREFS)
-    usePlayerPrefs.setState({ subtitles: { on: false, language: null } })
+    usePlayerPrefs.setState({
+      subtitles: { on: false, language: null },
+      controlsLingerSeconds: CONTROLS_LINGER_SECONDS.initial,
+    })
     // A server of its own for each test, so no test plays on a ticket or a probe another held.
     const server = { ...NAS, id: `0f8fad5b-d9cb-469f-a165-${String(++servers).padStart(12, '0')}` }
     useActiveServer.setState({ servers: [server], activeId: server.id })
@@ -368,18 +384,35 @@ describe('Player on a phone or tablet', () => {
     await moveVideoTo({ props, seconds: 100 })
     await fireEvent.press(screen.getByRole('button', { name: 'Forward 10 seconds' }))
     expect(drawnVideo.seek).toHaveBeenLastCalledWith(110)
-    // A lone tap on the right only pauses; the second of the pair plays on and skips.
+    // The first tap of a pair moves nothing and the second skips; neither pauses the video.
     const before = drawnVideo.seek.mock.calls.length
     await fireEvent.press(surface(), RIGHT)
     expect(drawnVideo.seek).toHaveBeenCalledTimes(before)
     await fireEvent.press(surface(), RIGHT)
     expect(drawnVideo.seek).toHaveBeenLastCalledWith(130)
+    expect(videoProps().paused).toBe(false)
     await fireEvent.press(surface(), RIGHT)
     expect(drawnVideo.seek).toHaveBeenLastCalledWith(160)
     expect(screen.getByLabelText(PLAYER_COPY.forward(30))).toBeTruthy()
     await fireEvent.press(surface(), LEFT)
     await fireEvent.press(surface(), LEFT)
     expect(drawnVideo.seek).toHaveBeenLastCalledWith(150)
+  })
+
+  it("clears the wash over the tapped half after a first double tap, whose skip's mark is its sibling", async () => {
+    await renderPlayer({ [APP_ROUTE_PARAMS.mediaId]: String(BUSBOYS_MP4.id) })
+    const props = await loadedVideo()
+    await start(props)
+    await moveVideoTo({ props, seconds: 100 })
+    await fireEvent.press(surface(), RIGHT)
+    await fireEvent.press(surface(), RIGHT)
+    expect(screen.getAllByTestId(TAP_AREA_TEST_ID, HIDDEN)).toHaveLength(1)
+    // The player goes on saying where it is, which draws the chrome again under the wash.
+    await moveVideoTo({ props, seconds: 110 })
+    await moveVideoTo({ props, seconds: 111 })
+    await waitFor(() => expect(screen.queryAllByTestId(TAP_AREA_TEST_ID, HIDDEN)).toHaveLength(0))
+    await moveVideoTo({ props, seconds: 112 })
+    expect(screen.queryAllByTestId(TAP_AREA_TEST_ID, HIDDEN)).toHaveLength(0)
   })
 
   it('plays at twice the speed while a finger rests on the right, and holds the picture to run it back on the left', async () => {
@@ -506,35 +539,73 @@ describe('Player on a phone or tablet', () => {
     expect(screen.queryByText(PLAYER_COPY.subtitles)).toBeNull()
   })
 
-  it('pauses and plays on a tap anywhere on the picture, with the controls up', async () => {
+  it('pauses and plays on a lone tap anywhere on the picture while the controls are up', async () => {
     await renderPlayer({ [APP_ROUTE_PARAMS.mediaId]: String(BUSBOYS_MP4.id) })
     const props = await loadedVideo()
     await start(props)
     expect(videoProps().paused).toBe(false)
     await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.pausePicture }))
-    expect(videoProps().paused).toBe(true)
+    // The tap waits out the double tap's window before it answers.
+    expect(videoProps().paused).toBe(false)
+    await waitFor(() => expect(videoProps().paused).toBe(true))
     expect(screen.getByText(mediaLabel(BUSBOYS_MP4))).toBeTruthy()
     await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.playPicture }))
-    expect(videoProps().paused).toBe(false)
+    await waitFor(() => expect(videoProps().paused).toBe(false))
     expect(screen.getByText(mediaLabel(BUSBOYS_MP4))).toBeTruthy()
   })
 
-  it('runs the title across the row beside Back upright, to four lines, with the corner small at the foot', async () => {
+  it('marks the middle of the picture with the play icon while it plays and the pause icon while paused, inside the controls that fade', async () => {
+    await renderPlayer({ [APP_ROUTE_PARAMS.mediaId]: String(BUSBOYS_MP4.id) })
+    const props = await loadedVideo()
+    await start(props)
+    const playing = screen.getByTestId(PLAY_STATE_TEST_IDS.playing, HIDDEN)
+    expect(screen.queryByTestId(PLAY_STATE_TEST_IDS.paused, HIDDEN)).toBeNull()
+    // The mark is the controls' own, so their fade is its fade.
+    const controls = screen.getByRole('button', { name: PLAYER_COPY.leave })
+    // The nearest view above a node whose opacity fades it.
+    const faderOf = (node: typeof playing | null): typeof playing | null => {
+      if (node === null) return null
+      if (StyleSheet.flatten(node.props.style)?.opacity !== undefined) return node
+      return faderOf(node.parent)
+    }
+    expect(faderOf(playing)).not.toBeNull()
+    expect(faderOf(playing)).toBe(faderOf(controls))
+    await fireEvent.press(screen.getByRole('button', { name: PLAYER_COPY.pause }))
+    expect(screen.getByTestId(PLAY_STATE_TEST_IDS.paused, HIDDEN)).toBeTruthy()
+    expect(screen.queryByTestId(PLAY_STATE_TEST_IDS.playing, HIDDEN)).toBeNull()
+  })
+
+  it('only brings the controls back on a tap once they have gone, and pauses on the next', async () => {
+    await renderPlayer({ [APP_ROUTE_PARAMS.mediaId]: String(BUSBOYS_MP4.id) })
+    const props = await loadedVideo()
+    await start(props)
+    // No linger at all, so the controls go at once.
+    await act(async () => usePlayerPrefs.setState({ controlsLingerSeconds: 0 }))
+    const hidden = await screen.findByRole('button', { name: PLAYER_COPY.showControls })
+    await act(async () =>
+      usePlayerPrefs.setState({ controlsLingerSeconds: CONTROLS_LINGER_SECONDS.max }),
+    )
+    await fireEvent.press(hidden)
+    const picture = await screen.findByRole('button', { name: PLAYER_COPY.pausePicture })
+    // Longer than the double tap's window: the tap that showed the controls never pauses.
+    await act(async () => sleep(DOUBLE_TAP_MS * 2))
+    expect(videoProps().paused).toBe(false)
+    await fireEvent.press(picture)
+    await waitFor(() => expect(videoProps().paused).toBe(true))
+  })
+
+  it('keeps the title to two lines upright, with the corner at the top right and its time smaller', async () => {
     await renderPlayer({ [APP_ROUTE_PARAMS.mediaId]: String(BUSBOYS_MP4.id) })
     await start(await loadedVideo())
-    expect(screen.getByText(mediaLabel(BUSBOYS_MP4)).props.numberOfLines).toBe(
-      chromeLayoutOf(PORTRAIT_WINDOW).titleLines,
-    )
-    expect(cornerClockSize()).toBe(SIZES.textSm)
+    expect(screen.getByText(mediaLabel(BUSBOYS_MP4)).props.numberOfLines).toBe(TITLE_LINES)
+    expect(cornerClockSize()).toBe(SIZES.textLg)
   })
 
   it('keeps the title to two lines sideways, with the corner at the top right in full size', async () => {
     mockWindow.mockImplementation(() => LANDSCAPE_WINDOW)
     await renderPlayer({ [APP_ROUTE_PARAMS.mediaId]: String(BUSBOYS_MP4.id) })
     await start(await loadedVideo())
-    expect(screen.getByText(mediaLabel(BUSBOYS_MP4)).props.numberOfLines).toBe(
-      chromeLayoutOf(LANDSCAPE_WINDOW).titleLines,
-    )
+    expect(screen.getByText(mediaLabel(BUSBOYS_MP4)).props.numberOfLines).toBe(TITLE_LINES)
     expect(cornerClockSize()).toBe(SIZES.textXl)
   })
 

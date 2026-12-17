@@ -297,32 +297,34 @@ export const Controls = ({
         <Icon name="forward" size={24} />
       </ControlButton>
       <NextButton upNext={upNext} countdown={countdown} onNext={onNext} />
-      {duration != null && endsAt != null && <EndTime duration={duration} endsAt={endsAt} />}
-      <div className={styles.volume}>
-        <ControlButton
-          label={muteLabel({ isVolumeFixed, isMuted })}
-          onClick={onToggleMute}
-          disabled={isVolumeFixed}
-        >
-          <Icon name={volumeIconOf({ volume, isMuted })} size={22} />
-        </ControlButton>
-        <input
-          className={styles.volumeSlider}
-          type="range"
-          min={0}
-          max={100}
-          step={1}
-          value={Math.round((isMuted ? 0 : volume) * 100)}
-          aria-label={CONTROLS_COPY.volume}
-          aria-describedby={isVolumeFixed ? fixedNote : undefined}
-          disabled={isVolumeFixed}
-          onChange={(event) => onVolume(Number(event.currentTarget.value) / 100)}
-        />
-        {isVolumeFixed && (
-          <span id={fixedNote} className="visually-hidden">
-            {FIXED_VOLUME_NOTE}
-          </span>
-        )}
+      <div className={styles.start}>
+        <div className={styles.volume}>
+          <ControlButton
+            label={muteLabel({ isVolumeFixed, isMuted })}
+            onClick={onToggleMute}
+            disabled={isVolumeFixed}
+          >
+            <Icon name={volumeIconOf({ volume, isMuted })} size={22} />
+          </ControlButton>
+          <input
+            className={styles.volumeSlider}
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={Math.round((isMuted ? 0 : volume) * 100)}
+            aria-label={CONTROLS_COPY.volume}
+            aria-describedby={isVolumeFixed ? fixedNote : undefined}
+            disabled={isVolumeFixed}
+            onChange={(event) => onVolume(Number(event.currentTarget.value) / 100)}
+          />
+          {isVolumeFixed && (
+            <span id={fixedNote} className="visually-hidden">
+              {FIXED_VOLUME_NOTE}
+            </span>
+          )}
+        </div>
+        {duration != null && endsAt != null && <EndTime duration={duration} endsAt={endsAt} />}
       </div>
       <div className={styles.pills}>
         {sections.map((section) => (

@@ -231,6 +231,8 @@ type TransportControlsProps = Pick<
 > & {
   transport: Transport
   isShown: boolean
+  // Whether the tools take a centred row under the transport, as held upright.
+  areToolsBelow: boolean
   // Skip intro, or Undo skip, while the intro offers one; null otherwise.
   intro: IntroOffer | null
   // A skip either way, by the chrome's one ladder.
@@ -259,8 +261,9 @@ const IntroButton = ({ offer }: IntroButtonProps) => {
 
 /**
  * The web's bar: the time over the line to drag along, then back to the start, skip back, play
- * or pause, skip forward (ten seconds, further when pressed quickly) and next, with the glass icons for subtitles,
- * audio and quality at the right, wrapping under the transport on a narrow screen. iOS plays
+ * or pause, skip forward (ten seconds, further when pressed quickly) and next, in the middle of
+ * the screen as on the TVs, with the volume and the glass icons for subtitles, audio and quality
+ * at the right, or held upright on a centred row of their own under the transport. iOS plays
  * full screen and enters Picture in Picture by itself as the app is left, so there is no
  * button for either.
  */
@@ -272,12 +275,37 @@ export const TransportControls = ({
   next,
   previous,
   isShown,
+  areToolsBelow,
   intro,
   onSkip,
 }: TransportControlsProps) => {
   const { isPaused, position, duration, onTogglePlay, onSeek } = transport
   const length = duration ?? 0
   const styles = useTouchChromeStyles()
+  /**
+   * Beside, the transport stands between two equal sides, the tools on the right one, which is
+   * never narrower than the tools (each a round button), so on a narrow screen the transport
+   * moves left rather than lying under them; below, both centred.
+   */
+  const toolCount = 1 + [subtitles, audio, quality].filter((picker) => picker !== null).length
+  const toolsWidth = toolCount * SIZES.controlLarge + (toolCount - 1) * SIZES.space1
+  const bar = areToolsBelow
+    ? { row: styles.stackedBar, side: null }
+    : { row: styles.bar, side: [styles.side, { minWidth: toolsWidth }] }
+  const tools = (
+    <View style={styles.run}>
+      <VolumeControl isShown={isShown} />
+      {subtitles !== null && (
+        <PickerButton icon={APP_ICONS.captions} label={PLAYER_COPY.subtitles} picker={subtitles} />
+      )}
+      {audio !== null && (
+        <PickerButton icon={APP_ICONS.headphones} label={PLAYER_COPY.audio} picker={audio} />
+      )}
+      {quality !== null && (
+        <PickerButton icon={APP_ICONS.settings} label={PLAYER_COPY.quality} picker={quality} />
+      )}
+    </View>
+  )
   return (
     <View style={styles.bottom}>
       {intro !== null && <IntroButton offer={intro} />}
@@ -288,7 +316,8 @@ export const TransportControls = ({
         </View>
         <Text style={styles.time}>{formatDuration(duration)}</Text>
       </View>
-      <View style={styles.bar}>
+      <View style={bar.row}>
+        {!areToolsBelow && <View style={styles.side} />}
         <View style={styles.run}>
           <IconButton
             icon={APP_ICONS.skipPrevious}
@@ -321,22 +350,7 @@ export const TransportControls = ({
             />
           )}
         </View>
-        <View style={styles.run}>
-          <VolumeControl isShown={isShown} />
-          {subtitles !== null && (
-            <PickerButton
-              icon={APP_ICONS.captions}
-              label={PLAYER_COPY.subtitles}
-              picker={subtitles}
-            />
-          )}
-          {audio !== null && (
-            <PickerButton icon={APP_ICONS.headphones} label={PLAYER_COPY.audio} picker={audio} />
-          )}
-          {quality !== null && (
-            <PickerButton icon={APP_ICONS.settings} label={PLAYER_COPY.quality} picker={quality} />
-          )}
-        </View>
+        {bar.side === null ? tools : <View style={bar.side}>{tools}</View>}
       </View>
     </View>
   )
@@ -368,25 +382,34 @@ export const PlayerLogo = ({ heading, title, lines, maxWidth }: PlayerLogoProps)
           lines={lines}
           textStyle={styles.title}
         />
-        {heading.place !== null && <Text style={styles.place}>{heading.place}</Text>}
+        {heading.place !== null && (
+          <Text numberOfLines={1} style={styles.place}>
+            {heading.place}
+          </Text>
+        )}
       </View>
     )
   )
 }
 
-type CornerProps = Pick<PlayerChromeProps, 'mode' | 'heading'> & {
-  // At the foot, the time of day is set small.
+type CornerProps = Pick<PlayerChromeProps, 'mode' | 'heading' | 'channels'> & {
+  // Held upright, the time of day is set smaller.
   isSmall: boolean
 }
 
 /**
  * The top right corner, as the TV player's: the time of day, the picture's chips, then how the
- * video plays on a line of its own, read out together. Held upright it sits at the foot's right
- * in small text.
+ * video plays on a line of its own, read out together. It stays there held either way, its time
+ * of day set smaller upright.
  */
-export const Corner = ({ mode, heading, isSmall }: CornerProps) => {
+export const Corner = ({ mode, heading, channels, isSmall }: CornerProps) => {
   const styles = useTouchChromeStyles()
-  const { clock, chips, way, label } = cornerFactsOf({ mode, heading, clock: useClock() })
+  const { clock, chips, way, label } = cornerFactsOf({
+    mode,
+    heading,
+    channels,
+    clock: useClock(),
+  })
   return (
     <View accessibilityLabel={label} accessible style={styles.corner}>
       <Text

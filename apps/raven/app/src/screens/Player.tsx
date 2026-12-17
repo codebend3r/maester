@@ -70,6 +70,7 @@ const Waiting = ({ notice, onBack }: WaitingProps) => (
     heading={NO_HEADING}
     isOpening={false}
     mode={null}
+    channels={null}
     intro={null}
     credits={null}
     chapters={NO_CHAPTERS}

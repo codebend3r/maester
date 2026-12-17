@@ -101,6 +101,8 @@ export type PlayerChromeProps = {
   previous: PlayerNext | null
   // How the video plays, for the corner that says so; null while no way has been picked.
   mode: PlaybackMode | null
+  // The playing audio's channels as the corner's chip says them ("5.1", "7.1"); null until known.
+  channels: string | null
   // The file's intro, which Skip intro jumps past while the video is inside it; null while none is known.
   intro: Marker | null
   // The file's credits, where the countdown to what plays next starts; null while none are known.
@@ -160,7 +162,7 @@ export const PLAYER_COPY = {
   subtitles: 'Subtitles',
   quality: 'Quality',
   showControls: 'Show the controls',
-  // The picture itself, which a tap plays or pauses.
+  // The picture itself, which a tap plays or pauses while the controls are up.
   pausePicture: 'Pause the video',
   playPicture: 'Play the video',
   skipIntro: 'Skip intro',
@@ -230,10 +232,13 @@ export const scrubberAccessibilityOf = ({
   },
 })
 
-type PictureChipsOfProps = Pick<PlayerChromeProps, 'mode' | 'heading'>
+type PictureChipsOfProps = Pick<PlayerChromeProps, 'mode' | 'heading' | 'channels'>
 
-// The picture's chips: its size, then, while it reaches the screen as the file has it, its codec and range.
-const pictureChipsOf = ({ mode, heading }: PictureChipsOfProps): FactPart[] =>
+/**
+ * The corner's chips: the picture's size, then, while it reaches the screen as the file has it,
+ * its codec and range, then the playing audio's channels.
+ */
+const pictureChipsOf = ({ mode, heading, channels }: PictureChipsOfProps): FactPart[] =>
   [
     { kind: FACT_PART_KINDS.resolution, text: heading.quality },
     ...(mode === PLAYBACK_MODES.transcode
@@ -242,6 +247,7 @@ const pictureChipsOf = ({ mode, heading }: PictureChipsOfProps): FactPart[] =>
           { kind: FACT_PART_KINDS.codec, text: heading.codec },
           { kind: FACT_PART_KINDS.range, text: heading.range },
         ]),
+    { kind: FACT_PART_KINDS.text, text: channels },
   ].flatMap(({ kind, text }) => (text === null ? [] : [{ kind, text }]))
 
 type CornerFactsOfProps = PictureChipsOfProps & { clock: string }
@@ -250,8 +256,13 @@ type CornerFactsOfProps = PictureChipsOfProps & { clock: string }
 type CornerFacts = { clock: string; chips: FactPart[]; way: string | null; label: string }
 
 // The top right corner both chromes draw: the time of day, the picture's chips, then how the video plays.
-export const cornerFactsOf = ({ mode, heading, clock }: CornerFactsOfProps): CornerFacts => {
-  const chips = pictureChipsOf({ mode, heading })
+export const cornerFactsOf = ({
+  mode,
+  heading,
+  channels,
+  clock,
+}: CornerFactsOfProps): CornerFacts => {
+  const chips = pictureChipsOf({ mode, heading, channels })
   const way = mode === null ? null : PLAYBACK_MODE_NAMES[mode]
   const label = [clock, ...chips.map(({ text }) => text), way]
     .filter((part): part is string => part !== null)

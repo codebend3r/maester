@@ -2,7 +2,14 @@ import { describe, expect, it } from 'bun:test'
 
 import { KEY_ACTIONS, LONG_PRESS_NAMES, REMOTE_KEYS } from '@raven/native/headless'
 
-import { REMOTE_HOLDERS, heldSeekOf, remoteAnswerOf, remoteHolderOf } from '@/layouts/remoteKeys'
+import {
+  CONTROLS_LANDINGS,
+  REMOTE_HOLDERS,
+  controlsLandingOf,
+  heldSeekOf,
+  remoteAnswerOf,
+  remoteHolderOf,
+} from '@/layouts/remoteKeys'
 
 const PLAYING = { isShown: true, isScrubbing: false, isPaused: false }
 
@@ -101,5 +108,15 @@ describe('remoteHolderOf', () => {
     expect(
       remoteHolderOf({ isVisible: false, isUpNextOffered: true, isIntroPrompting: true }),
     ).toBe(REMOTE_HOLDERS.upNext)
+  })
+})
+
+describe('controlsLandingOf', () => {
+  it('brings the controls up on the line after a seek, so the next press seeks again', () => {
+    expect(controlsLandingOf({ isSeek: true })).toBe(CONTROLS_LANDINGS.scrubber)
+  })
+
+  it('brings the controls up on Play after any other press', () => {
+    expect(controlsLandingOf({ isSeek: false })).toBe(CONTROLS_LANDINGS.play)
   })
 })

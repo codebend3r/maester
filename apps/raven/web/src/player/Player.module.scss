@@ -206,6 +206,7 @@
   font-weight: 500;
 }
 
+// Two lines at most, then an ellipsis: the status beside it never gives up its room.
 .title {
   max-width: 100%;
   font-family: var(--font-display);
@@ -213,7 +214,12 @@
   font-weight: 400;
   line-height: var(--line-tight);
   letter-spacing: var(--tracking-tight);
-  @include mixins.one-line;
+  @include mixins.clamp-lines(2);
+
+  // The link runs inline, so the clamp counts its lines.
+  > .home {
+    display: inline;
+  }
 }
 
 // The title's art stands where its name would, as on a Continue watching tile, on a row of its own.

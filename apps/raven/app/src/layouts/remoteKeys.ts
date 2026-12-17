@@ -121,3 +121,22 @@ export const remoteAnswerOf = ({
     }
   }
 }
+
+// Where the remote's focus lands as the controls come up.
+export const CONTROLS_LANDINGS = {
+  // Play or Pause, in the middle of the transport.
+  play: 'play',
+  // The line, where left and right go on seeking.
+  scrubber: 'scrubber',
+} as const
+export type ControlsLanding = (typeof CONTROLS_LANDINGS)[keyof typeof CONTROLS_LANDINGS]
+
+type ControlsLandingOfProps = { isSeek: boolean }
+
+/**
+ * A press that seeks while the controls are hidden (left, right, rewind, fast forward, or a hold)
+ * brings them up on the line, so the next press seeks again rather than move the focus off Play;
+ * any other press brings them up on Play.
+ */
+export const controlsLandingOf = ({ isSeek }: ControlsLandingOfProps): ControlsLanding =>
+  isSeek ? CONTROLS_LANDINGS.scrubber : CONTROLS_LANDINGS.play

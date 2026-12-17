@@ -1,6 +1,6 @@
 import { type SkipStep } from '@raven/core'
 import { usePlayerPrefs } from '@raven/ui/headless'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Animated, Pressable, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Video from 'react-native-video'
@@ -9,7 +9,7 @@ import { LoadingMark } from '@/layouts/LoadingMark'
 import { CaptionText } from '@/layouts/PlayerCaption'
 import { useIntroOffer } from '@/layouts/introOffer'
 import { PictureCaptions } from '@/layouts/PlayerPictureCaption'
-import { HoldMark, SkipMark, TapAreaFlash } from '@/layouts/PlayerMark.touch'
+import { HoldMark, PlayStateMark, SkipMark, TapAreaFlash } from '@/layouts/PlayerMark.touch'
 import { PLAYER_COPY, type PlayerChromeKit, type PlayerChromeProps } from '@/layouts/playerKit'
 import { Text } from '@/layouts/Text'
 import { useControlsLinger } from '@/layouts/useControlsLinger'
@@ -20,25 +20,43 @@ import { SIZES } from '@/theme/appTheme'
 import { APP_ICONS } from '@/theme/icons'
 import {
   ICON_SIZES,
+  TITLE_LINES,
   chromeLayoutOf,
   useTouchChromeStyles,
 } from '@/layouts/PlayerChromeStyles.touch'
 import { Corner, IconButton, TransportControls, PlayerLogo } from '@/layouts/PlayerParts.touch'
 
+// The key each mark over the picture is drawn afresh by, apart from its siblings'.
+const MARK_KEYS = {
+  tap: (count: number) => `tap-${count}`,
+  skip: (count: number) => `skip-${count}`,
+} as const
+
+type PictureLabelOfProps = { isVisible: boolean; isPlaying: boolean }
+
+// What a tap on the picture is called aloud: it shows the controls, and plays or pauses once they are up.
+const pictureLabelOf = ({ isVisible, isPlaying }: PictureLabelOfProps): string => {
+  if (!isVisible) return PLAYER_COPY.showControls
+  return isPlaying ? PLAYER_COPY.pausePicture : PLAYER_COPY.playPicture
+}
+
 /**
  * Raven's controls over the video under the thumb, the web player's, in icons: Back at the top
- * left with what is playing beside it, the time of day, the picture's chips and how the video plays
- * at the top right as the TV's, and along the bottom the time and the line to drag along, then the transport and the
- * glass icons for subtitles, audio, quality and Picture in Picture, all inside the safe area
- * while the video fills the screen. They fade once the video has played untouched for the
- * viewer's linger, and a tap brings them back; what is playing fades with them. A double tap on
- * the picture's right half skips forward and on its left half back, and a finger held there
- * plays on at twice the speed or runs back at it. Every skip, a button's, a key's or a tap's,
- * climbs one ladder: 10 seconds, then 20 and 30 when they come quickly. A hardware
- * keyboard drives it as it drives the web's player, each key bringing the controls back as a tap
- * does. Inside a file's intro Skip intro stands over the time, holding the controls up for the
- * intro's first seconds, as the web player's does. The video plays in Picture in Picture when the app is left, and on AirPlay; the silent
- * switch never mutes it, and leaving the app without Picture in Picture pauses it.
+ * left with what is playing beside it, the time of day, the picture's chips and how the video
+ * plays at the top right as the TV's, and along the bottom the time and the line to drag along,
+ * then the transport and the glass icons for subtitles, audio, quality and Picture in Picture,
+ * all inside the safe area while the video fills the screen. They fade once the video has played
+ * untouched for the viewer's linger, and a tap brings them back and does nothing else; while
+ * they are up a tap on the picture plays or pauses, as Plex's player does. What is playing fades
+ * with them, and so does the play state's mark in the middle of the picture: the play icon while
+ * the video plays, the pause icon while it is paused, never over a video being watched. A double tap on the picture's right half skips forward and on its left half back,
+ * never pausing, and a finger held there plays on at twice the speed or runs back at it. Every
+ * skip, a button's, a key's or a tap's, climbs one ladder: 10 seconds, then 20 and 30 when they
+ * come quickly. A hardware keyboard drives it as it drives the web's player, each key bringing
+ * the controls back as a tap does. Inside a file's intro Skip intro stands over the time,
+ * holding the controls up for the intro's first seconds, as the web player's does. The video
+ * plays in Picture in Picture when the app is left, and on AirPlay; the silent switch never
+ * mutes it, and leaving the app without Picture in Picture pauses it.
  */
 const PlayerChrome = ({
   title,
@@ -56,6 +74,7 @@ const PlayerChrome = ({
   next,
   previous,
   mode,
+  channels,
   intro,
   onBack,
 }: PlayerChromeProps) => {
@@ -77,15 +96,26 @@ const PlayerChrome = ({
   const { skipped, skipBy } = useSkipMark({ transport })
   // The last double tap's side, counted so the same side twice washes afresh.
   const [tapped, setTapped] = useState<{ side: SkipStep['direction']; count: number } | null>(null)
+  // Whether the controls were up as the last tap landed: only then does it play or pause.
+  const hasTapMetControls = useRef(false)
   const gestures = useSurfaceGestures({
     transport,
     width,
     onSkip: (direction) => {
       skipBy(direction)
+      stir()
       setTapped((was) => ({ side: direction, count: (was?.count ?? 0) + 1 }))
     },
-    // A tap anywhere on the picture plays or pauses, as the bar's button does, and brings the controls up.
+    /**
+     * Plex's rule: a tap with the controls away only brings them up, and they go again by
+     * themselves; a tap with them up plays or pauses, once it is sure no double tap follows.
+     */
     onTap: () => {
+      hasTapMetControls.current = isVisible
+      show()
+    },
+    onLone: () => {
+      if (!hasTapMetControls.current) return
       transport?.onTogglePlay()
       show()
     },
@@ -126,7 +156,7 @@ const PlayerChrome = ({
       <PictureCaptions cues={pictures} />
       <Pressable
         {...gestures.surfaceProps}
-        accessibilityLabel={isPlaying ? PLAYER_COPY.pausePicture : PLAYER_COPY.playPicture}
+        accessibilityLabel={pictureLabelOf({ isVisible, isPlaying })}
         accessibilityRole="button"
         style={StyleSheet.absoluteFill}
       />
@@ -155,6 +185,7 @@ const PlayerChrome = ({
         style={[StyleSheet.absoluteFill, { opacity }]}
       >
         <View pointerEvents="none" style={styles.scrim} />
+        {transport !== null && !isOpening && <PlayStateMark isPlaying={isPlaying} />}
         <View pointerEvents="box-none" style={[styles.frame, sides]}>
           <View pointerEvents="box-none" style={styles.top}>
             <IconButton
@@ -164,22 +195,22 @@ const PlayerChrome = ({
               onPress={onBack}
               size={ICON_SIZES.pill}
             />
-            <View
-              pointerEvents="none"
-              style={[styles.logoSlot, layout.isCornerAtFoot && styles.rowLogoSlot]}
-            >
+            <View pointerEvents="none" style={styles.logoSlot}>
               <PlayerLogo
                 heading={heading}
-                lines={layout.titleLines}
+                lines={TITLE_LINES}
                 maxWidth={layout.titleWidthOf(width)}
                 title={title}
               />
             </View>
-            {!layout.isCornerAtFoot && (
-              <View pointerEvents="none" style={styles.cornerSlot}>
-                <Corner heading={heading} isSmall={false} mode={mode} />
-              </View>
-            )}
+            <View pointerEvents="none" style={styles.cornerSlot}>
+              <Corner
+                channels={channels}
+                heading={heading}
+                isSmall={layout.isCornerSmall}
+                mode={mode}
+              />
+            </View>
           </View>
           <View
             onLayout={({ nativeEvent }) => setFootHeight(nativeEvent.layout.height)}
@@ -188,6 +219,7 @@ const PlayerChrome = ({
           >
             {gestures.transport !== null && (
               <TransportControls
+                areToolsBelow={layout.areToolsBelow}
                 audio={audio}
                 intro={introOffer}
                 isShown={isVisible}
@@ -199,17 +231,17 @@ const PlayerChrome = ({
                 transport={gestures.transport}
               />
             )}
-            {layout.isCornerAtFoot && (
-              <View pointerEvents="none" style={styles.footCorner}>
-                <Corner heading={heading} isSmall mode={mode} />
-              </View>
-            )}
           </View>
         </View>
       </Animated.View>
-      {tapped !== null && <TapAreaFlash key={tapped.count} side={tapped.side} />}
+      {/*
+        The wash and the skip's mark are siblings whose counts both start at 1, so each is keyed
+        through MARK_KEYS: a bare count would share a key, and React would draw the wash twice and
+        never take it away.
+      */}
+      {tapped !== null && <TapAreaFlash key={MARK_KEYS.tap(tapped.count)} side={tapped.side} />}
       {skipped !== null && gestures.held === null && (
-        <SkipMark key={skipped.count} sides={sides} step={skipped.step} />
+        <SkipMark isAtSide key={MARK_KEYS.skip(skipped.count)} sides={sides} step={skipped.step} />
       )}
       {gestures.held !== null && <HoldMark side={gestures.held} sides={sides} />}
       {caption !== null && (

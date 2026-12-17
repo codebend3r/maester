@@ -15,6 +15,7 @@ import {
   audioPlaceFor,
   filePlaceFor,
   picturesFor,
+  playingChannelsOf,
   subtitleOptionsOf,
   subtitlePlaceFor,
 } from '@/player/playerTracks'
@@ -199,5 +200,47 @@ describe('subtitlePlaceFor', () => {
     expect(
       subtitlePlaceFor({ mode: PLAYBACK_MODES.direct, tracks: TRACKS, subtitle: ENGLISH.id }),
     ).toBeNull()
+  })
+})
+
+describe('playingChannelsOf', () => {
+  const SURROUND: MediaTracks = {
+    audio: [
+      { index: 0, codec: 'truehd', channels: 8, language: 'en', title: null, default: true },
+      { index: 1, codec: 'eac3', channels: 8, language: 'en', title: null, default: false },
+      { index: 2, codec: 'aac', channels: 2, language: null, title: null, default: false },
+    ],
+    subtitles: [],
+    defaultAudio: 0,
+    frameRate: 24,
+  }
+
+  it('says 7.1 while the file itself plays a 7.1 track', () => {
+    expect(playingChannelsOf({ mode: PLAYBACK_MODES.direct, tracks: SURROUND, audio: 0 })).toBe(
+      '7.1',
+    )
+  })
+
+  it('says 5.1 over HLS for a 7.1 track the server folds into E-AC-3', () => {
+    expect(playingChannelsOf({ mode: PLAYBACK_MODES.remux, tracks: SURROUND, audio: 0 })).toBe(
+      '5.1',
+    )
+  })
+
+  it('keeps 7.1 over HLS for a track the server copies', () => {
+    expect(playingChannelsOf({ mode: PLAYBACK_MODES.transcode, tracks: SURROUND, audio: 1 })).toBe(
+      '7.1',
+    )
+  })
+
+  it('says Stereo for a stereo track', () => {
+    expect(playingChannelsOf({ mode: PLAYBACK_MODES.direct, tracks: SURROUND, audio: 2 })).toBe(
+      'Stereo',
+    )
+  })
+
+  it('says nothing until the track and the way it plays are known', () => {
+    expect(playingChannelsOf({ mode: null, tracks: SURROUND, audio: 0 })).toBeNull()
+    expect(playingChannelsOf({ mode: PLAYBACK_MODES.direct, tracks: null, audio: 0 })).toBeNull()
   })
 })

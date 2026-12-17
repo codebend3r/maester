@@ -15,6 +15,8 @@ type PlayerHeaderProps = {
   // The library file playing; null for a local file.
   media: MediaItem | null
   rendition: Rendition
+  // The playing audio's channels, for the status's chip; null until they are known.
+  channels: string | null
   duration: number | null
   // Where the title resumed, while the notice shows; null once it has gone.
   resumedAt: number | null
@@ -30,6 +32,7 @@ export const PlayerHeader = ({
   isShown,
   media,
   rendition,
+  channels,
   duration,
   resumedAt,
   onBack,
@@ -64,7 +67,12 @@ export const PlayerHeader = ({
         {heading.episode !== null && <p className={styles.episode}>{heading.episode}</p>}
         {!!about && <p className={styles.about}>{about}</p>}
       </div>
-      <PlayerStatus media={media} mode={rendition.mode} quality={rendition.quality}>
+      <PlayerStatus
+        media={media}
+        mode={rendition.mode}
+        quality={rendition.quality}
+        channels={channels}
+      >
         {next && (
           <ButtonLink
             to={next.to}

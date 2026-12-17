@@ -9,6 +9,7 @@ import {
   audioPillLabel,
   endsAtLabel,
   pictureLabel,
+  playingChannels,
   qualityLabel,
   stepDownNote,
   subtitlePillLabel,
@@ -296,5 +297,40 @@ describe('endsAtLabel', () => {
 
   it('says nothing while the length is unknown', () => {
     expect(at({ duration: null })).toBeNull()
+  })
+})
+
+describe('playingChannels', () => {
+  it("says the playing track's own channels while the file itself plays", () => {
+    expect(
+      playingChannels({
+        mode: PLAYBACK_MODES.direct,
+        tracks: TRACKS,
+        audio: null,
+        shouldPlayPickedAudio: false,
+      }),
+    ).toBe('7.1')
+  })
+
+  it('says Stereo once the server converts, whose audio is always stereo AAC', () => {
+    expect(
+      playingChannels({
+        mode: PLAYBACK_MODES.remux,
+        tracks: TRACKS,
+        audio: 0,
+        shouldPlayPickedAudio: false,
+      }),
+    ).toBe('Stereo')
+  })
+
+  it('says nothing until the tracks are read', () => {
+    expect(
+      playingChannels({
+        mode: PLAYBACK_MODES.direct,
+        tracks: null,
+        audio: null,
+        shouldPlayPickedAudio: false,
+      }),
+    ).toBeNull()
   })
 })

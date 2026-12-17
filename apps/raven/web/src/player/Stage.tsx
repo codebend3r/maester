@@ -16,6 +16,7 @@ import { type EngineOf, Icon } from '@raven/ui'
 import { type MenuSection, isMenuSection } from '@/player/menus'
 import {
   audioPillLabel,
+  playingChannels,
   endsAtLabel,
   qualityLabel,
   subtitlePillLabel,
@@ -310,6 +311,7 @@ export const PlayerChrome = ({
         isShown={isChromeShown}
         media={media}
         rendition={rendition}
+        channels={playingChannels(audioPlaying)}
         duration={duration}
         resumedAt={resume.resumedAt}
         onBack={onBack}

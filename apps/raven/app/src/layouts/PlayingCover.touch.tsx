@@ -27,11 +27,12 @@ const NO_SIDES = {} as const
 /**
  * Now Playing's cover under the thumb, as the TV draws it: the equalizer always over it,
  * following the sound, across the cover's lower half, or, for a track with no artwork, the whole
- * square the cover would fill. A press draws the next of the five equalizers, which the player's
- * preferences keep and Settings picks too. Its taps are the video player's (`useTapLadder`): a
- * double tap on its right half skips forward and on its left half back, 10 seconds and then 20
- * and 30 as the taps go on, the pair leaving the equalizer as it was, and how far it went shows
- * in the middle of the cover. A long press opens the playing track's menu.
+ * square the cover would fill. A lone press draws the next of the five equalizers, which the
+ * player's preferences keep and Settings picks too. Its taps are the video player's
+ * (`useTapLadder`): a double tap on its right half skips forward and on its left half back, 10
+ * seconds and then 20 and 30 as the taps go on, the pair leaving the equalizer as it was, since
+ * a lone press waits out the double tap's window, and how far it went shows in the middle of the
+ * cover. A long press opens the playing track's menu.
  */
 export const PlayingCover = ({
   cover,
@@ -47,7 +48,7 @@ export const PlayingCover = ({
   const styles = useStyles()
   const hasCover = cover !== null
   const { skipped, skipBy } = useSkipMark({ transport: { position, onSeek } })
-  const taps = useTapLadder({ onSkip: skipBy, onTap: next })
+  const taps = useTapLadder({ onSkip: skipBy, onLone: next })
   return (
     <Pressable
       accessibilityLabel={coverLabelOf({ hasCover, visualizer })}
@@ -68,7 +69,9 @@ export const PlayingCover = ({
           width={size}
         />
       </View>
-      {skipped !== null && <SkipMark key={skipped.count} sides={NO_SIDES} step={skipped.step} />}
+      {skipped !== null && (
+        <SkipMark isAtSide={false} key={skipped.count} sides={NO_SIDES} step={skipped.step} />
+      )}
     </Pressable>
   )
 }

@@ -45,8 +45,8 @@ type ScrubberProps = {
 
 /**
  * Where the video is, as a line the remote stands on: while it has the focus, left and right
- * skip ten seconds (the chrome hears them) and a press plays or pauses. Up from Play reaches it;
- * the opening focus is Play's. TalkBack reads it as
+ * skip ten seconds (the chrome hears them) and a press plays or pauses. Up from Play reaches it,
+ * and the controls come up on it after a seek, so the remote stays on it while it seeks. TalkBack reads it as
  * the time of the length and skips by its own gesture.
  */
 export const Scrubber = ({ view, transport, chapters, onScrubbing }: ScrubberProps) => {
@@ -120,15 +120,20 @@ export const TrackButton = ({ icon, label, picker, onPicking }: TrackButtonProps
   )
 }
 
-type CornerProps = Pick<PlayerChromeProps, 'mode' | 'heading'>
+type CornerProps = Pick<PlayerChromeProps, 'mode' | 'heading' | 'channels'>
 
 /**
  * The top right corner, one thing under another: the time of day, the picture's chips, then how
  * the video plays on a line of its own, read out together.
  */
-export const Corner = ({ mode, heading }: CornerProps) => {
+export const Corner = ({ mode, heading, channels }: CornerProps) => {
   const styles = useDpadChromeStyles()
-  const { clock, chips, way, label } = cornerFactsOf({ mode, heading, clock: useClock() })
+  const { clock, chips, way, label } = cornerFactsOf({
+    mode,
+    heading,
+    channels,
+    clock: useClock(),
+  })
   return (
     <View accessibilityLabel={label} accessible style={styles.corner}>
       <Text variant={TEXT_VARIANTS.display} numberOfLines={1} style={styles.clock}>
@@ -204,11 +209,15 @@ export const Heading = ({ heading }: HeadingLinesProps) => {
         />
       </View>
       {episodeName !== null && (
-        <Text variant={TEXT_VARIANTS.display} numberOfLines={2} style={styles.title}>
+        <Text variant={TEXT_VARIANTS.display} numberOfLines={1} style={styles.title}>
           {episodeName}
         </Text>
       )}
-      {details !== '' && <Text style={styles.details}>{details}</Text>}
+      {details !== '' && (
+        <Text numberOfLines={1} style={styles.details}>
+          {details}
+        </Text>
+      )}
     </View>
   )
 }
